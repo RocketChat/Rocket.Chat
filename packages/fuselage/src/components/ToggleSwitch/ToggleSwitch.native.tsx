@@ -1,22 +1,28 @@
-import { styled, View } from '@tamagui/core';
+import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
+import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import { useState } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable, Text, useColorScheme } from 'react-native';
 
 import type { ToggleSwitchContract } from './ToggleSwitch.contract';
+import { ToggleSwitchThumbFrame, ToggleSwitchTrackFrame } from './ToggleSwitch.frames';
 import type { ChangeEvents } from '../../types/Attributes.contract';
 
 export type ToggleSwitchProps = ToggleSwitchContract & ChangeEvents<boolean>;
 
-// The track and thumb colors of ToggleSwitch.styles.scss, which React Native cannot read from a stylesheet.
-const trackColors = {
-	off: { default: '$rcx-stroke-medium', disabled: '$rcx-button-background-secondary-disabled' },
-	on: { default: '$rcx-button-background-primary-default', disabled: '$rcx-button-background-primary-disabled' },
-} as const;
-
-/** What the track and the thumb show for a state; a checked thumb keeps its color when disabled, as the stylesheet does. */
-export const toggleSwitchParts = ({ checked, disabled }: { checked: boolean; disabled: boolean }) => {
+const toggleColors = (themeKey: 'light' | 'dark', checked: boolean, disabled: boolean) => {
+	const button = buttonTokens[themeKey];
+	const stroke = strokeTokens[themeKey];
+	const trackColors = {
+		off: {
+			default: stroke.medium,
+			disabled: button.backgroundSecondaryDisabled,
+		},
+		on: {
+			default: button.backgroundPrimaryDefault,
+			disabled: button.backgroundPrimaryDisabled,
+		},
+	} as const;
 	const trackColor = trackColors[checked ? 'on' : 'off'][disabled ? 'disabled' : 'default'];
-
 	return {
 		track: {
 			backgroundColor: trackColor,
@@ -24,27 +30,10 @@ export const toggleSwitchParts = ({ checked, disabled }: { checked: boolean; dis
 			justifyContent: checked ? 'flex-end' : 'flex-start',
 		},
 		thumb: {
-			backgroundColor: disabled && !checked ? '$rcx-button-font-on-secondary-disabled' : '$rcx-button-font-on-primary',
+			backgroundColor: disabled && !checked ? button.fontOnSecondaryDisabled : button.fontOnPrimary,
 		},
 	} as const;
 };
-
-const ToggleSwitchTrack = styled(View, {
-	width: '$size.x36',
-	height: '$size.x18',
-	borderWidth: 1,
-	borderRadius: '$radius.full',
-	flexDirection: 'row',
-	alignItems: 'center',
-	paddingHorizontal: 1,
-});
-
-// The track's inner height minus a pixel of room on each side.
-const ToggleSwitchThumb = styled(View, {
-	width: 14,
-	height: 14,
-	borderRadius: '$radius.full',
-});
 
 function ToggleSwitch({
 	checked,
@@ -59,9 +48,12 @@ function ToggleSwitch({
 	'aria-describedby': ariaDescribedBy,
 	'aria-hidden': ariaHidden,
 }: ToggleSwitchProps) {
+	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
+	const scheme = useColorScheme();
+	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const [uncontrolledChecked, setUncontrolledChecked] = useState(defaultChecked);
 	const isChecked = checked ?? uncontrolledChecked;
-	const { track, thumb } = toggleSwitchParts({ checked: isChecked, disabled });
+	const { track, thumb } = toggleColors(themeKey, isChecked, disabled);
 
 	return (
 		<Pressable
@@ -83,11 +75,10 @@ function ToggleSwitch({
 				onChange?.(next);
 			}}
 		>
-			{/* React Native renders a bare string only inside Text */}
 			{typeof labelChildren === 'string' || typeof labelChildren === 'number' ? <Text>{labelChildren}</Text> : labelChildren}
-			<ToggleSwitchTrack backgroundColor={track.backgroundColor} borderColor={track.borderColor} justifyContent={track.justifyContent}>
-				<ToggleSwitchThumb backgroundColor={thumb.backgroundColor} />
-			</ToggleSwitchTrack>
+			<ToggleSwitchTrackFrame backgroundColor={track.backgroundColor} borderColor={track.borderColor} justifyContent={track.justifyContent}>
+				<ToggleSwitchThumbFrame backgroundColor={thumb.backgroundColor} />
+			</ToggleSwitchTrackFrame>
 		</Pressable>
 	);
 }

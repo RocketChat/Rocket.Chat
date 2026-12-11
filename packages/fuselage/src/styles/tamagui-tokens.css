@@ -44,4 +44,9 @@
 	--t-zIndex-dragShield: 9997;
 	--t-zIndex-dragPreview: 9999;
 	--t-zIndex-dropIndicator: 10000;
+	--t-borderWidth-zero: 0;
+	--t-borderWidth-default: 1px;
+	--t-borderWidth-medium: 2px;
+	--t-borderWidth-large: 4px;
+	--t-borderWidth-extra-large: 8px;
 }

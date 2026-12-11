@@ -151,7 +151,15 @@ const generateFooter = () =>
 	[
 		constant(
 			'footerFrame',
-			textFrame(webDefaults({ render: 'div', display: 'flex', justifyContent: 'end', alignItems: 'center', margin: gutter })),
+			textFrame(
+				webDefaults({
+					render: 'div',
+					display: 'flex',
+					justifyContent: 'end',
+					alignItems: 'center',
+					margin: gutter,
+				}),
+			),
 		),
 		constant('footerJustify', { 'end': {}, 'space-between': { justifyContent: 'space-between' } }),
 	].join('\n\n');

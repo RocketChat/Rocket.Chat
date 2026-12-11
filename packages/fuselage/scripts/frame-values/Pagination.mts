@@ -98,8 +98,14 @@ const generatePagination = () => {
 		flexShrink: 1,
 		minWidth: 'auto',
 		minHeight: 'auto',
+		margin: 0,
+		padding: 0,
+		borderWidth: 0,
+		borderStyle: 'solid',
+		borderColor: 'currentColor',
 		outlineStyle: 'none',
 		backgroundColor: 'transparent',
+		fontFamily: 'inherit',
 	};
 
 	const link = { ...button, cursor: 'pointer', color: themed('font-info') };

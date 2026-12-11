@@ -1,3 +1,4 @@
+import { PaletteStyleTag } from '@rocket.chat/fuselage';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@rocket.chat/icons/dist/rocketchat.css';
@@ -19,6 +20,7 @@ const root = createRoot(rootDiv);
 
 root.render(
 	<StrictMode>
+		<PaletteStyleTag theme='light' tagId='playground-palette' />
 		<Provider>
 			<PersistStore>
 				<PlaygroundServer>

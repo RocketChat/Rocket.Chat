@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { literal } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
-import { fontScale, offScale, rem, space, themed } from './lib/tokens.mts';
+import { borderWidth, fontScale, offScale, rem, space, themed } from './lib/tokens.mts';
 
 const component = (file: string) => join(import.meta.dirname, '../../src/components/Accordion', file);
 
@@ -17,7 +17,7 @@ const generateAccordion = () => {
 		flexShrink: 1,
 		minWidth: 'auto',
 		minHeight: 'auto',
-		borderBottomWidth: offScale(1),
+		borderBottomWidth: borderWidth('default'),
 		borderBottomColor: themed('stroke-extra-light'),
 	};
 
@@ -36,7 +36,7 @@ const generateItem = () => {
 		minHeight: 'auto',
 	};
 
-	const underline = offScale(1);
+	const underline = borderWidth('default');
 	const rule = themed('stroke-extra-light');
 	const focus = themed('stroke-highlight');
 
