@@ -1,9 +1,10 @@
 import { VisuallyHidden } from '@react-aria/visually-hidden';
 import { css } from '@rocket.chat/css-in-js';
 import { Box, Palette } from '@rocket.chat/fuselage';
+import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
 import { useMergedRefsV2 } from '@rocket.chat/ui-client';
 import type { AriaAttributes } from 'react';
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import StreamVideo from './StreamVideo.js';
@@ -39,6 +40,9 @@ const viewportStyles = css`
 	}
 `;
 
+// Long enough for a pinch or a run of wheel notches to end before the zoom it reaches is announced
+const ANNOUNCE_DELAY_MS = 300;
+
 export type ZoomableScreenProps = {
 	stream: MediaStream;
 	zoom: ScreenZoom;
@@ -47,7 +51,7 @@ export type ZoomableScreenProps = {
 
 /**
  * A shared screen filling its box, shown at `zoom`. Ctrl+wheel and trackpad pinches zoom it around the pointer; once
- * zoomed it takes keyboard focus, and dragging or the arrow keys move around it.
+ * zoomed it joins the tab order, and dragging or the arrow keys move around it.
  */
 const ZoomableScreen = ({ stream, zoom, onZoomChange, 'aria-labelledby': labelledBy }: ZoomableScreenProps) => {
 	const { t } = useTranslation();
@@ -57,6 +61,14 @@ const ZoomableScreen = ({ stream, zoom, onZoomChange, 'aria-labelledby': labelle
 	const zoomed = shown.scale > UNZOOMED.scale;
 	const gesturesRef = useScreenZoomGestures({ zoomed, extent, onZoomChange });
 	const ref = useMergedRefsV2(extentRef, gesturesRef);
+	const announcedPercent = useDebouncedValue(Math.round(shown.scale * 100), ANNOUNCE_DELAY_MS);
+
+	// The buttons zoom from what is on screen, not from a position the picture's shape no longer allows.
+	useEffect(() => {
+		if (shown !== zoom) {
+			onZoomChange((current) => confineTo(current, extent));
+		}
+	}, [shown, zoom, extent, onZoomChange]);
 
 	return (
 		<Box
@@ -76,7 +88,7 @@ const ZoomableScreen = ({ stream, zoom, onZoomChange, 'aria-labelledby': labelle
 			<span id={hintId} hidden>
 				{t('Screen_share_zoomed_hint')}
 			</span>
-			<VisuallyHidden role='status'>{t('Zoom_level_percent', { percent: Math.round(shown.scale * 100) })}</VisuallyHidden>
+			<VisuallyHidden role='status'>{t('Zoom_level_percent', { percent: announcedPercent })}</VisuallyHidden>
 		</Box>
 	);
 };

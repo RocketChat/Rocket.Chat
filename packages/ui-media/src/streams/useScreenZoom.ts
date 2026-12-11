@@ -3,6 +3,8 @@ import { useCallback, useState } from 'react';
 import type { ScreenZoom, ScreenZoomChange } from './screenZoom.js';
 import { MAX_ZOOM_SCALE, UNZOOMED, nextZoomStep, previousZoomStep, zoomTo } from './screenZoom.js';
 
+const sameZoom = (a: ScreenZoom, b: ScreenZoom) => a.scale === b.scale && a.x === b.x && a.y === b.y;
+
 type ScreenZoomState = {
 	zoom: ScreenZoom;
 	changeZoom: (change: ScreenZoomChange) => void;
@@ -16,6 +18,9 @@ type ScreenZoomState = {
 /** How far the shared screen `screenId` is zoomed into. Another screen starts unzoomed. */
 export const useScreenZoom = (screenId: string): ScreenZoomState => {
 	const [state, setState] = useState({ screenId, zoom: UNZOOMED });
+	if (state.screenId !== screenId) {
+		setState({ screenId, zoom: UNZOOMED });
+	}
 	const zoom = state.screenId === screenId ? state.zoom : UNZOOMED;
 
 	const changeZoom = useCallback(
@@ -23,7 +28,7 @@ export const useScreenZoom = (screenId: string): ScreenZoomState => {
 			setState((prev) => {
 				const current = prev.screenId === screenId ? prev.zoom : UNZOOMED;
 				const next = change(current);
-				return next === prev.zoom && prev.screenId === screenId ? prev : { screenId, zoom: next };
+				return sameZoom(next, current) && prev.screenId === screenId ? prev : { screenId, zoom: next };
 			}),
 		[screenId],
 	);

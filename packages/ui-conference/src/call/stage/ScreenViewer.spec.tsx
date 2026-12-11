@@ -1,5 +1,5 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
@@ -85,6 +85,7 @@ it('tells its controls when the screen is fullscreen', async () => {
 	});
 
 	expect(screen.queryByRole('button', { name: 'Pin' })).not.toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Fullscreen' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 // Remounting it would drop the reader out of fullscreen and take the focus from under the keyboard.
@@ -97,7 +98,8 @@ it('starts another screen unzoomed, in the same viewer', async () => {
 	rerender(<ScreenViewer stream={streamOf('another-screen')} label={LABEL} />);
 
 	expect(viewer()).toBe(shown);
-	expect(within(viewer()).getByRole('status')).toHaveTextContent('Zoom 100%');
+	// oxlint-disable-next-line testing-library/no-node-access -- a video has no role, so no Testing Library query reaches it
+	expect(viewer().querySelector('video')?.style.transform).toBe('');
 	// Unzoomed, the zoom buttons fold back into the magnifier, which keeps the focus
 	expect(screen.getByRole('button', { name: 'Zoom' })).toHaveFocus();
 });

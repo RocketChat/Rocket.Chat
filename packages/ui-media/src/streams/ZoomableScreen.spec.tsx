@@ -1,5 +1,5 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
@@ -123,13 +123,17 @@ it('hands focus to the other button when the focused one can go no further', asy
 });
 
 // A zoom change shows only as a bigger picture, which a screen reader cannot tell.
-it('announces how far it is zoomed', async () => {
-	const user = userEvent.setup();
+it('announces how far it is zoomed once the zoom settles', async () => {
 	renderViewer();
-
 	expect(within(viewer()).getByRole('status')).toHaveTextContent('Zoom 100%');
-	await user.click(magnifier());
-	expect(within(viewer()).getByRole('status')).toHaveTextContent('Zoom 125%');
+
+	// A pinch is a burst of small ctrl+wheels; only where it ends is announced
+	for (let step = 0; step < 5; step++) {
+		fireEvent.wheel(viewer(), { ctrlKey: true, deltaY: -10, clientX: 500, clientY: 250 });
+	}
+	expect(within(viewer()).getByRole('status')).toHaveTextContent('Zoom 100%');
+
+	await waitFor(() => expect(within(viewer()).getByRole('status')).toHaveTextContent(`Zoom ${Math.round(Math.exp(0.5) * 100)}%`));
 });
 
 it('starts another screen unzoomed', async () => {
@@ -138,6 +142,18 @@ it('starts another screen unzoomed', async () => {
 	await user.click(magnifier());
 
 	rerender(<Viewer screenId='another-screen' />);
+
+	expect(zoomShown().scale).toBe(1);
+	expect(magnifier()).toHaveAttribute('aria-expanded', 'false');
+});
+
+it('starts a screen unzoomed when it comes back after another', async () => {
+	const user = userEvent.setup();
+	const { rerender } = renderViewer();
+	await user.click(magnifier());
+
+	rerender(<Viewer screenId='another-screen' />);
+	rerender(<Viewer screenId='screen' />);
 
 	expect(zoomShown().scale).toBe(1);
 	expect(magnifier()).toHaveAttribute('aria-expanded', 'false');
@@ -155,6 +171,31 @@ it('keeps a letterboxed screen centred until it is zoomed past its bars', async 
 	fireEvent(viewer(), pointer('pointermove', 900, 200));
 
 	expect(zoomShown()).toEqual({ scale: 1.25, x: 0, y: -0.1 });
+});
+
+// Moved to its edge before the screen's shape was known, the picture is shown pulled back; the buttons zoom from there.
+it('zooms from where the screen is shown once its shape confines it', async () => {
+	const user = userEvent.setup();
+	renderViewer();
+	await user.click(magnifier());
+	for (let step = 0; step < 3; step++) {
+		await user.click(screen.getByRole('button', { name: 'Zoom in' }));
+	}
+	fireEvent(viewer(), pointer('pointerdown', 500, 250));
+	fireEvent(viewer(), pointer('pointermove', 1000, 250));
+	expect(zoomShown()).toEqual({ scale: 2, x: 0.5, y: 0 });
+
+	jest.spyOn(HTMLVideoElement.prototype, 'videoWidth', 'get').mockReturnValue(800);
+	jest.spyOn(HTMLVideoElement.prototype, 'videoHeight', 'get').mockReturnValue(600);
+	// oxlint-disable-next-line testing-library/no-node-access -- a video has no role, so no Testing Library query reaches it
+	fireEvent.loadedMetadata(viewer().querySelector('video') as HTMLVideoElement);
+
+	// A 4:3 picture in the 2:1 viewer is two thirds of its width, so at 200% only a sixth of the viewer overhangs each side
+	expect(zoomShown().x).toBeCloseTo(1 / 6);
+
+	await user.click(screen.getByRole('button', { name: 'Zoom in' }));
+	expect(zoomShown().scale).toBe(2.25);
+	expect(zoomShown().x).toBeCloseTo((1 / 6) * 1.125);
 });
 
 // Ctrl+wheel is also what a trackpad pinch arrives as.
@@ -218,8 +259,13 @@ it('leaves the arrow keys held with a modifier to the browser', async () => {
 	await user.click(magnifier());
 	act(() => viewer().focus());
 
+	const defaultPrevented: boolean[] = [];
+	const record = (event: KeyboardEvent) => event.key === 'ArrowLeft' && defaultPrevented.push(event.defaultPrevented);
+	document.addEventListener('keydown', record);
 	await user.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+	document.removeEventListener('keydown', record);
 
+	expect(defaultPrevented).toEqual([false]);
 	expect(zoomShown()).toEqual({ scale: 1.25, x: 0, y: 0 });
 });
 
