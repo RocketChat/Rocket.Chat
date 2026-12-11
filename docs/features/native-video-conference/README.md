@@ -98,6 +98,21 @@ had before there was a choice.
 - **A browser that cannot run RNNoise** (no AudioWorklet) never tries: a remembered *Advanced* runs, and shows, as
   *Standard*.
 
+## Screen audio
+
+A screen is shared with its audio whenever the browser's picker lets it through: the picker is asked for both, and
+the sharer decides there, per share, with the picker's own "share audio" choice. Some browsers and some sources (a
+window, in most) offer no audio at all.
+
+- **The audio is its own track** (`screen_share_audio`), played for everyone else with the rest of the call's audio.
+  It is never played back to the sharer.
+- **The sharer can mute it** from the corner of their own screen, large or thumbnail, without stopping the share.
+  Muting keeps the track published, so unmuting needs no new prompt.
+- **A share is whole or absent.** The screen and its audio are published together; when either cannot be, the other
+  is withdrawn and the capture stopped, so a share never stays listed after its capture ended.
+- **A share started without audio offers no mute control.** Audio cannot be added to a capture the browser already
+  granted; the sharer has to stop and share again.
+
 ## Pinning
 
 A participant can pin one person, themselves included, to see them large. The pin belongs to that call window alone:
@@ -122,6 +137,41 @@ ends the choice of screen, and pinning a screen ends the person pin.
 Tiles offer the control on hover and focus, and always on a touch screen, except tiles narrower than a strip
 thumbnail, which only show the mark; the People panel offers it for everyone in the call's video, including people the
 layout does not draw.
+
+## Keyboard shortcuts
+
+| Shortcut | Does |
+| --- | --- |
+| `Ctrl + D` (`⌘ + D` on a Mac) | Mutes or unmutes the microphone. |
+| Hold `Space` | Push to talk: opens a muted microphone until the key is let go. Off until turned on. |
+| `Ctrl + E` (`⌘ + E` on a Mac) | Turns the camera on or off. |
+| `Ctrl + Alt + H` | Raises or lowers the hand. |
+| `Ctrl + Alt + C` | Shows or hides the chat. |
+| `Ctrl + Alt + P` | Shows or hides the participants. |
+
+They are registered in the shortcut registry under the `conference` scope, which the conference route makes the active
+one, so they exist only in the call window and the workspace's shortcuts do not fire there. The panel shortcuts belong
+to the window and work for every provider; the rest need a call running in the window, since a provider's own page
+keeps its own controls.
+
+- **None of them works while typing**, in a field or with a modal open, like the workspace's own shortcuts.
+- **The `Ctrl + Alt` shortcuts follow the letter, then the key.** A press that reports the letter is matched by it, so
+  the shortcut is on the reader's own H, C or P whatever the layout. A press that reports anything else (a Mac with
+  Option held reports the symbol Option types, and a Cyrillic or Greek layout its own letter) is matched by where a
+  QWERTY keyboard has the letter. tinykeys matches a binding against either, and has no way to ask for one only when
+  the other is missing, so each shortcut is two bindings and the second stands down when the first can answer. It runs
+  one binding per press, the first that matches, so the second is registered as a `fallback`, which the registry
+  binds after everything else: a press that reports H on the key QWERTY gives to P is the hand's, not the
+  participants'.
+- **`Shift + ?` lists them**, registered a second time under `conference` since the workspace's is not active here.
+- **Push to talk is a preference**, kept with the rest of the call preferences and turned on from the microphone menu.
+  Space already scrolls and presses whatever has the focus, so it is not taken until asked for, and even then a button,
+  a menu item or a field that has the focus keeps it.
+- **Push to talk is not the mute button held down.** It asks the provider for the microphone's state outright rather
+  than toggling it, so a tap shorter than the time the microphone takes to open still ends muted, and it is never
+  remembered as how to arrive at the next call. Losing the window's focus counts as letting go, because a key
+  released in another window is never reported. The registry hears the key come up as well as go down (`useHoldShortcut`),
+  even if other modifiers are held and focus moves within the conference window; blur handles leaving it.
 
 ## Data-channel messages
 

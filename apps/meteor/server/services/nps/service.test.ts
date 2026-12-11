@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import * as coreServices from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -25,15 +25,17 @@ const getbannerforadminsMock = sinon.stub();
 
 let NPSService: any;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', { exports: { ...coreServices, ...servicesMock } });
-	mock.module('./sendNpsResults', { exports: { sendNpsResults: sinon.stub() } });
-	mock.module('../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
-	mock.module('./notification', { exports: { notifyAdmins: sinon.stub(), getBannerForAdmins: getbannerforadminsMock } });
-	({ NPSService } = await import('./service'));
-});
-
 describe('NPS Service', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', { exports: { ...coreServices, ...servicesMock } });
+		mock.module('./sendNpsResults', { exports: { sendNpsResults: sinon.stub() } });
+		mock.module('../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
+		mock.module('./notification', { exports: { notifyAdmins: sinon.stub(), getBannerForAdmins: getbannerforadminsMock } });
+		({ NPSService } = await import('./service'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Nps', modelsMock.Nps);
 	});

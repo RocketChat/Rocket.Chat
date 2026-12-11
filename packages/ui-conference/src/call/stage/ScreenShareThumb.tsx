@@ -3,6 +3,7 @@ import { StreamVideo } from '@rocket.chat/ui-media';
 
 import ScreenActions from './ScreenActions.js';
 import { ownBadgeStyles, screenThumbStyles } from './stageStyles.js';
+import ScreenAudioToggle from '../ScreenAudioToggle.js';
 import ScreenPin from '../ScreenPin.js';
 import { useScreenShareLabel } from '../hooks/useScreenShareLabel.js';
 import type { ScreenShare } from '../lib/screenShares.js';
@@ -23,6 +24,7 @@ const ScreenShareThumb = ({ share }: ScreenShareThumbProps) => {
 			</Box>
 			<ScreenActions compact className='rcx-screen-thumb-overlay'>
 				<ScreenPin share={share} />
+				{share.isLocal && <ScreenAudioToggle />}
 			</ScreenActions>
 		</Box>
 	);

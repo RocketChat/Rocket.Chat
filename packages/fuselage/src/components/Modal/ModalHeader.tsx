@@ -45,9 +45,7 @@ const ModalHeader = ({ children, className, ...props }: ModalHeaderProps) => (
 		className={prependClassName(className, 'rcx-box rcx-box--full rcx-modal__header')}
 		render={<header {...pickWebAttributes(props)} />}
 	>
-		<HeaderInnerFrame className='rcx-box rcx-box--full rcx-modal__header-inner' render={<div />}>
-			{children}
-		</HeaderInnerFrame>
+		<HeaderInnerFrame className='rcx-box rcx-box--full rcx-modal__header-inner'>{children}</HeaderInnerFrame>
 	</HeaderFrame>
 );
 

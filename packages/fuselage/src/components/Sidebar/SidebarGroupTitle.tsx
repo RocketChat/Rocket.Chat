@@ -9,6 +9,7 @@ import type { ItemPartAttributes } from '../Item/types';
 
 export type SidebarGroupTitleProps = {
 	expanded?: boolean;
+	noncollapsible?: boolean;
 	empty?: boolean;
 	title?: string;
 	titleId?: string;
@@ -146,6 +147,7 @@ export const SidebarGroupTitle = ({
 	menu,
 	barProps,
 	expanded,
+	noncollapsible,
 	empty,
 	role,
 	className,
@@ -168,7 +170,7 @@ export const SidebarGroupTitle = ({
 							{title}
 						</TitleFrame>
 					)}
-					{expanded !== undefined && <Chevron size='x20' right={!expanded} />}
+					{expanded !== undefined && !noncollapsible && <Chevron size='x20' right={!expanded} />}
 				</HeadingFrame>
 				{tone === 'unread' && badge}
 			</ToggleContentFrame>

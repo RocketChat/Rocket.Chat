@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -21,38 +21,40 @@ const stubs = {
 
 let saveUserIdentity: any;
 
-before(async () => {
-	mock.module('../../database/utils', { exports: { onceTransactionCommitedSuccessfully: async (cb: any, _sess: any) => cb() } });
-	mock.module('../media/file-upload', {
-		exports: {
-			FileUpload: stubs.FileUpload,
-		},
-	});
-	mock.module('./setUsername', {
-		exports: {
-			_setUsername: stubs.setUsername,
-			_setUsernameWithSession: () => stubs.setUsername,
-		},
-	});
-	mock.module('./setRealName', {
-		exports: {
-			setRealName: stubs.setRealName,
-		},
-	});
-	mock.module('../rooms/updateGroupDMsName', {
-		exports: {
-			updateGroupDMsName: sinon.stub(),
-		},
-	});
-	mock.module('../shared/validateName', {
-		exports: {
-			validateName: stubs.validateName,
-		},
-	});
-	({ saveUserIdentity } = await import('./saveUserIdentity'));
-});
-
 describe('Users - saveUserIdentity', () => {
+	before(async () => {
+		mock.module('../../database/utils', { exports: { onceTransactionCommitedSuccessfully: async (cb: any, _sess: any) => cb() } });
+		mock.module('../media/file-upload', {
+			exports: {
+				FileUpload: stubs.FileUpload,
+			},
+		});
+		mock.module('./setUsername', {
+			exports: {
+				_setUsername: stubs.setUsername,
+				_setUsernameWithSession: () => stubs.setUsername,
+			},
+		});
+		mock.module('./setRealName', {
+			exports: {
+				setRealName: stubs.setRealName,
+			},
+		});
+		mock.module('../rooms/updateGroupDMsName', {
+			exports: {
+				updateGroupDMsName: sinon.stub(),
+			},
+		});
+		mock.module('../shared/validateName', {
+			exports: {
+				validateName: stubs.validateName,
+			},
+		});
+		({ saveUserIdentity } = await import('./saveUserIdentity'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', { findOneById: stubs.findOneUserById });
 		mockModel('Messages', {

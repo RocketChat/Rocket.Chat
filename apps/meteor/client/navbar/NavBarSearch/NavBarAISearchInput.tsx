@@ -1,14 +1,13 @@
-import { useFocusManager } from '@react-aria/focus';
 import { useOverlayTrigger } from '@react-aria/overlays';
 import { useOverlayTriggerState } from '@react-stately/overlays';
 import type { NavBarSearchFormValues } from '@rocket.chat/ai-search';
 import { Box, TextInput } from '@rocket.chat/fuselage';
 import { useMergedRefs, useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { useShortcut } from '@rocket.chat/ui-client';
 import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { tinykeys } from 'tinykeys';
 
 import NavBarAISearchListBox from './NavBarAISearchListbox';
 import NavBarSearchInputAddon from './NavBarSearchInputAddon';
@@ -21,7 +20,6 @@ import { useSearchFocus } from './hooks/useSearchFocus';
 
 const NavBarAISearchInput = () => {
 	const { t } = useTranslation();
-	const focusManager = useFocusManager();
 	const shortcut = getShortcutLabel();
 
 	const { control, register, setFocus } = useFormContext<NavBarSearchFormValues>();
@@ -101,30 +99,33 @@ const NavBarAISearchInput = () => {
 		setFocus('filterText');
 	});
 
-	useEffect(() => {
-		const unsubscribe = tinykeys(
-			window,
-			{
-				'$mod+K': (event) => {
-					event.preventDefault();
-					setFocus('filterText');
-				},
-				'$mod+P': (event) => {
-					event.preventDefault();
-					setFocus('filterText');
-				},
-				'Escape': (event) => {
-					event.preventDefault();
-					handleEscSearch();
-				},
-			},
-			{ ignore: () => false },
-		);
+	const handleFocusSearch = useCallback(
+		(event: globalThis.KeyboardEvent) => {
+			event.preventDefault();
+			setFocus('filterText');
+		},
+		[setFocus],
+	);
 
-		return (): void => {
-			unsubscribe();
-		};
-	}, [focusManager, handleEscSearch, setFocus]);
+	const handleEscapeShortcut = useCallback(
+		(event: globalThis.KeyboardEvent) => {
+			event.preventDefault();
+			handleEscSearch();
+		},
+		[handleEscSearch],
+	);
+
+	useShortcut('$mod+K', handleFocusSearch, {
+		descriptionKey: 'Keyboard_Shortcuts_Open_Channel_Slash_User_Search',
+		category: 'Navigation',
+		ignoreInputs: false,
+	});
+	useShortcut('$mod+P', handleFocusSearch, {
+		descriptionKey: 'Keyboard_Shortcuts_Open_Channel_Slash_User_Search',
+		category: 'Navigation',
+		ignoreInputs: false,
+	});
+	useShortcut('Escape', handleEscapeShortcut, { category: 'Navigation', ignoreInputs: false });
 
 	return (
 		<Box

@@ -1,4 +1,4 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -10,19 +10,21 @@ const authenticate = sinon.stub();
 
 let addPassportCustomOAuth: any;
 
-before(async () => {
-	mock.module('passport', { exports: { default: { use: sinon.stub(), unuse: sinon.stub(), authenticate } } });
-	mock.module('./allowPassportOAuthMiddleware', { exports: { allowPassportOAuthMiddleware: () => sinon.stub() } });
-	mock.module('./passportOAuthCallback', { exports: { passportOAuthCallback: () => sinon.stub(), passportOAuthErrorCallback } });
-	mock.module('./removeOAuthRoutes', { exports: { removeOAuthRoutes: sinon.stub() } });
-	mock.module('./verifyFunction', { exports: { verifyFunction: sinon.stub() } });
-	mock.module('../../configuration/configurePassport', { exports: { oAuthRouter: routes } });
-	mock.module('../../settings', { exports: { settings: { get: () => 'https://chat.example.com/' } } });
-	mock.module('../auth-providers/custom-oauth/customOAuth', { exports: { CustomOAuthStrategy: class {} } });
-	({ addPassportCustomOAuth } = await import('./addPassportCustomOAuth'));
-});
-
 describe('addPassportCustomOAuth', () => {
+	before(async () => {
+		mock.module('passport', { exports: { default: { use: sinon.stub(), unuse: sinon.stub(), authenticate } } });
+		mock.module('./allowPassportOAuthMiddleware', { exports: { allowPassportOAuthMiddleware: () => sinon.stub() } });
+		mock.module('./passportOAuthCallback', { exports: { passportOAuthCallback: () => sinon.stub(), passportOAuthErrorCallback } });
+		mock.module('./removeOAuthRoutes', { exports: { removeOAuthRoutes: sinon.stub() } });
+		mock.module('./verifyFunction', { exports: { verifyFunction: sinon.stub() } });
+		mock.module('../../configuration/configurePassport', { exports: { oAuthRouter: routes } });
+		mock.module('../../settings', { exports: { settings: { get: () => 'https://chat.example.com/' } } });
+		mock.module('../auth-providers/custom-oauth/customOAuth', { exports: { CustomOAuthStrategy: class {} } });
+		({ addPassportCustomOAuth } = await import('./addPassportCustomOAuth'));
+	});
+
+	after(() => mock.restoreAll());
+
 	it('should send a canceled sign-in back to the login page and answer other failures with the login error page of its login style', () => {
 		addPassportCustomOAuth(
 			'fakeidp',

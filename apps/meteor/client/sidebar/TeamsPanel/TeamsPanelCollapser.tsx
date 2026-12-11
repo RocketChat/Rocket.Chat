@@ -16,6 +16,7 @@ type TeamsPanelCollapserProps = {
 	onMoveDown: () => void;
 	onSetUnreads: (option: keyof TeamUnreadOptions, value: boolean) => void;
 	onToggle: () => void;
+	noncollapsible?: boolean;
 	dragging?: boolean;
 } & Omit<HTMLAttributes<HTMLDivElement>, 'onClick' | 'onKeyDown' | 'onToggle'>;
 
@@ -27,17 +28,20 @@ const TeamsPanelCollapser = ({
 	onMoveDown,
 	onSetUnreads,
 	onToggle,
+	noncollapsible,
 	...props
 }: TeamsPanelCollapserProps) => {
 	const { t } = useTranslation();
 	const { unreadTitle, unreadVariant, showUnread, unreadCount } = useUnreadDisplay(team.unreadInfo);
 	const { mounted: menuMounted, requestMount, mountNow } = useDeferredMenuMount();
+	const toggleLabel = team.expanded ? t('Collapse_group', { group: team.title }) : t('Expand_group', { group: team.title });
 
 	return (
 		<SidebarCollapseGroup
 			title={team.title}
 			role='listitem'
 			expanded={team.expanded}
+			noncollapsible={noncollapsible}
 			badge={
 				showUnread ? (
 					<Badge variant={unreadVariant} title={unreadTitle} aria-label={unreadTitle} role='status'>
@@ -61,7 +65,7 @@ const TeamsPanelCollapser = ({
 					)}
 				</SidebarCollapseGroupMenu>
 			}
-			aria-label={team.expanded ? t('Collapse_group', { group: team.title }) : t('Expand_group', { group: team.title })}
+			aria-label={noncollapsible ? undefined : toggleLabel}
 			onFocus={mountNow}
 			onPointerEnter={requestMount}
 			onToggle={onToggle}

@@ -1,9 +1,9 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import {
-	Box,
 	Button,
 	Field,
 	FieldLabel,
+	FieldRow,
 	Modal,
 	ModalClose,
 	ModalContent,
@@ -14,12 +14,13 @@ import {
 } from '@rocket.chat/fuselage';
 import { GenericModal } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useId, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import RoomsAvailableForTeamsAutoComplete from './RoomsAvailableForTeamsAutoComplete';
 import AbacAttributesRemovalWarning from '../../../../../components/ABAC/AbacAttributesRemovalWarning';
+import ModalCalloutContent from '../../../../../components/ModalCalloutContent';
 
 type AddExistingModalFormData = {
 	rooms: IRoom['_id'][];
@@ -35,6 +36,7 @@ export type AddExistingModalProps = {
 const AddExistingModal = ({ teamId, onClose, reload }: AddExistingModalProps) => {
 	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
+	const channelsFieldId = useId();
 
 	const addRoomEndpoint = useEndpoint('POST', '/v1/teams.addRooms');
 	const [abacRoomNames, setAbacRoomNames] = useState<string[]>([]);
@@ -87,9 +89,9 @@ const AddExistingModal = ({ teamId, onClose, reload }: AddExistingModalProps) =>
 				onCancel={onClose}
 				onClose={onClose}
 			>
-				<Box paddingBlockStart={16}>
+				<ModalCalloutContent>
 					<AbacAttributesRemovalWarning roomNames={abacRoomNames} />
-				</Box>
+				</ModalCalloutContent>
 			</GenericModal>
 		);
 	}
@@ -101,18 +103,23 @@ const AddExistingModal = ({ teamId, onClose, reload }: AddExistingModalProps) =>
 				<ModalClose onClick={onClose} />
 			</ModalHeader>
 			<ModalContent>
-				<Box paddingBlockEnd={24}>
-					<Field>
-						<FieldLabel>{t('Channels')}</FieldLabel>
+				<Field>
+					<FieldLabel htmlFor={channelsFieldId}>{t('Channels')}</FieldLabel>
+					<FieldRow>
 						<Controller
 							control={control}
 							name='rooms'
 							render={({ field: { value, onChange } }) => (
-								<RoomsAvailableForTeamsAutoComplete value={value} onChange={onChange} onAbacRoomsChange={setAbacRoomNames} />
+								<RoomsAvailableForTeamsAutoComplete
+									id={channelsFieldId}
+									value={value}
+									onChange={onChange}
+									onAbacRoomsChange={setAbacRoomNames}
+								/>
 							)}
 						/>
-					</Field>
-				</Box>
+					</FieldRow>
+				</Field>
 			</ModalContent>
 			<ModalFooter>
 				<ModalFooterControllers>

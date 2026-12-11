@@ -1,4 +1,4 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -6,14 +6,16 @@ import sinon from 'sinon';
 
 let SearchResultValidationService: any;
 
-before(async () => {
-	mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: { userId: () => 'viewer' } } });
-	mock.module('../../authorization', { exports: { canAccessRoomAsync: sinon.stub().resolves(true) } });
-	mock.module('../logger/logger', { exports: { SearchLogger: { debug: sinon.stub() } } });
-	({ SearchResultValidationService } = await import('./SearchResultValidationService'));
-});
-
 describe('SearchResultValidationService', () => {
+	before(async () => {
+		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: { userId: () => 'viewer' } } });
+		mock.module('../../authorization', { exports: { canAccessRoomAsync: sinon.stub().resolves(true) } });
+		mock.module('../logger/logger', { exports: { SearchLogger: { debug: sinon.stub() } } });
+		({ SearchResultValidationService } = await import('./SearchResultValidationService'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', { findOneById: sinon.stub().resolves({ _id: 'author', username: 'alice' }) });
 		mockModel('Rooms', { findOneById: sinon.stub().resolves({ _id: 'room1', name: 'general', t: 'c' }) });

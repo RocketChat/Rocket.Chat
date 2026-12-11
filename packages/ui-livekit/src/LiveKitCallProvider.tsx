@@ -8,7 +8,7 @@ import {
 } from '@livekit/components-react';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useUserDisplayName } from '@rocket.chat/ui-client';
-import type { CallActions, CallSelf, CallState, RemoteParticipantInfo } from '@rocket.chat/ui-conference';
+import type { CallActions, CallSelf, CallState, RemoteParticipantInfo } from '@rocket.chat/ui-conference/window';
 import {
 	CallActionsProvider,
 	CallDiagnosticsProvider,
@@ -18,15 +18,16 @@ import {
 	playJoinChime,
 	playMutedReminder,
 	useUpdateCallPreferences,
-} from '@rocket.chat/ui-conference';
+} from '@rocket.chat/ui-conference/window';
 import { useToastMessageDispatch, useUser, useUserAvatarPath } from '@rocket.chat/ui-contexts';
 import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
 import type { RemoteParticipant } from 'livekit-client';
 import { ConnectionState, Room, RoomEvent, Track } from 'livekit-client';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { connectionStateFor, isAgentParticipant, otherPeople, toRemoteParticipantInfo } from './callParticipants.js';
+import { startScreenShare, stopScreenShare } from './screenShare.js';
 import { useCallDataChannel } from './useCallDataChannel.js';
 import { useCallDeviceSwitching } from './useCallDeviceSwitching.js';
 import { useCallDiagnostics } from './useCallDiagnostics.js';
@@ -130,6 +131,7 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 	const remoteCameraTracks = useTracks([Track.Source.Camera], { room, onlySubscribed: true });
 	const remoteScreenTracks = useTracks([Track.Source.ScreenShare], { room, onlySubscribed: true });
 	const remoteAudioTracks = useTracks([Track.Source.Microphone], { room, onlySubscribed: true });
+	const screenAudioTracks = useTracks([Track.Source.ScreenShareAudio], { room });
 
 	// A participant's identity is their user id, which is what names their avatar.
 	const getUserAvatarPath = useUserAvatarPath();
@@ -154,6 +156,9 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 	const cameraStream = camEnabled ? localCameraTrack?.mediaStream : undefined;
 	const screenStream = screenEnabled ? localScreenPub?.track?.mediaStream : undefined;
 	const microphoneStream = localMicPub?.track?.mediaStream;
+	// Published only when the reader let the browser's picker share audio, so its absence means there is nothing to mute.
+	const localScreenAudioPub = screenAudioTracks.find((t) => t.participant.identity === localParticipant.identity)?.publication;
+	const screenAudioMuted = screenStream ? localScreenAudioPub?.isMuted : undefined;
 
 	const sendResolution = useSendResolution(localCameraTrack);
 	const videoQuality = useVideoQuality(room, camEnabled ? localCameraTrack : undefined, sendResolution?.height);
@@ -201,6 +206,7 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 			muted: !micEnabled,
 			cameraOn: Boolean(cameraStream),
 			screenSharing: Boolean(screenStream),
+			screenAudioMuted,
 			handRaised: localHandRaised,
 			speakingWhileMuted,
 			sendResolution,
@@ -216,6 +222,7 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 			micEnabled,
 			cameraStream,
 			screenStream,
+			screenAudioMuted,
 			localHandRaised,
 			speakingWhileMuted,
 			sendResolution,
@@ -228,17 +235,37 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 		[self, remoteParticipants, raisedHands, activeReactions, startedAt, connectionState],
 	);
 
+	// Whether push to talk is being held, as last asked: what a microphone that opens late is checked against.
+	const talkingRef = useRef(false);
+
 	const actions = useMemo(
 		(): CallActions => ({
 			// Remembered only once the device switched, so a refused prompt is not stored as the next call's choice.
 			toggleMic: () => {
 				localParticipant.setMicrophoneEnabled(!micEnabled).then(() => persistDevicePreference({ mic: !micEnabled }), onToggleError);
 			},
+			pushToTalk: (talking) => {
+				talkingRef.current = talking;
+				localParticipant
+					.setMicrophoneEnabled(talking)
+					.then(() => {
+						// A microphone that took longer to open than the key was held, as one waiting on a permission prompt does.
+						if (talking && !talkingRef.current) {
+							return localParticipant.setMicrophoneEnabled(false);
+						}
+						return undefined;
+					})
+					.catch(onToggleError);
+			},
 			toggleCamera: () => {
 				localParticipant.setCameraEnabled(!camEnabled).then(() => persistDevicePreference({ cam: !camEnabled }), onToggleError);
 			},
 			toggleScreenShare: () => {
-				localParticipant.setScreenShareEnabled(!screenEnabled).catch(onToggleError);
+				(screenEnabled ? stopScreenShare(localParticipant) : startScreenShare(localParticipant)).catch(onToggleError);
+			},
+			toggleScreenAudio: () => {
+				const track = localParticipant.getTrackPublication(Track.Source.ScreenShareAudio)?.audioTrack;
+				(track?.isMuted ? track.unmute() : track?.mute())?.catch(onToggleError);
 			},
 			toggleHand,
 			sendReaction,
