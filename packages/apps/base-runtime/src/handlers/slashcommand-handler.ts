@@ -37,7 +37,7 @@ export default async function slashCommandHandler(request: RequestContext): Prom
 
 		logger.debug({ msg: `Command was successfully executed.`, commandName, method });
 	} catch (error) {
-		logger.debug({ msg: `Command was unsuccessful.`, commandName, method, errorMessage: error.message });
+		logger.debug({ msg: `Command was unsuccessful.`, commandName, method, errorMessage: error?.message });
 
 		return new JsonRpcError(error.message, SERVER_ERROR);
 	}
