@@ -704,7 +704,7 @@ export function Content() {
 					<StatesSubtitle>Try a different search term</StatesSubtitle>
 				</States>
 			</Cell>
-			<Cell name='LinkButton' throws>
+			<Cell name='LinkButton'>
 				<LinkButton onClick={() => undefined}>Resend email</LinkButton>
 				<LinkButton disabled>Disabled</LinkButton>
 			</Cell>
