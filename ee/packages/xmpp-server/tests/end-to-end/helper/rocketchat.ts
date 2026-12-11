@@ -169,17 +169,17 @@ function activitySessionOf(rc: RocketChat, user: LocalUser): Promise<DDPListener
 	return session;
 }
 
-/** The name the activity stream shows the user under, which a typing report must carry. */
-async function shownNameOf(rc: RocketChat, user: LocalUser): Promise<string> {
+/** The name the activity stream shows a user under, which a typing report must carry. */
+export async function shownNameOf(rc: RocketChat, username: string): Promise<string> {
 	if (!(await getSetting<boolean>(rc, 'UI_Use_Real_Name'))) {
-		return user.username;
+		return username;
 	}
-	return (await findUser(rc, user.username))?.name ?? user.username;
+	return (await findUser(rc, username))?.name ?? username;
 }
 
 /** Reports the user typing in a room, or no longer typing, as their Rocket.Chat client does. */
 export async function reportTyping(rc: RocketChat, user: LocalUser, roomId: string, typing: boolean): Promise<void> {
-	const [session, shownName] = await Promise.all([activitySessionOf(rc, user), shownNameOf(rc, user)]);
+	const [session, shownName] = await Promise.all([activitySessionOf(rc, user), shownNameOf(rc, user.username)]);
 	await session.publishUserActivity(roomId, shownName, typing ? ['user-typing'] : []);
 }
 

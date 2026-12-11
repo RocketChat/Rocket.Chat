@@ -17,9 +17,11 @@ const DEFAULT_TIMEOUT_MS = 15_000;
 type Waiter = { predicate: Predicate; after: number; resolve: (stanza: Stanza) => void };
 
 /** `id: null` sends the message without an id. */
-type SendOptions = { id?: string | null; replaces?: string };
+type SendOptions = { id?: string | null; replaces?: string; chatState?: ChatState };
 
 const replaceChild = (replaces?: string): Stanza[] => (replaces ? [xml('replace', { xmlns: NS.correction, id: replaces })] : []);
+
+const chatStateChild = (chatState?: ChatState): Stanza[] => (chatState ? [xml(chatState, { xmlns: NS.chatStates })] : []);
 
 /**
  * A real account on the XMPP server under test, registered in-band (XEP-0077) for one suite.
@@ -149,9 +151,17 @@ export class XmppUser {
 		return this.iq('get', to, xml('query', { xmlns: NS.discoItems }));
 	}
 
-	/** `replaces` sends the message as an XEP-0308 correction of that message id. */
-	sendChat(to: string, body: string, { id = crypto.randomUUID(), replaces }: SendOptions = {}): Promise<void> {
-		return this.send(xml('message', { to, type: 'chat', id: id ?? undefined }, xml('body', {}, body), ...replaceChild(replaces)));
+	/** `replaces` sends the message as an XEP-0308 correction of that message id; `chatState` puts that chat state on it. */
+	sendChat(to: string, body: string, { id = crypto.randomUUID(), replaces, chatState }: SendOptions = {}): Promise<void> {
+		return this.send(
+			xml(
+				'message',
+				{ to, type: 'chat', id: id ?? undefined },
+				xml('body', {}, body),
+				...replaceChild(replaces),
+				...chatStateChild(chatState),
+			),
+		);
 	}
 
 	/** Sends a chat state alone (XEP-0085), as a client does while its user types. */

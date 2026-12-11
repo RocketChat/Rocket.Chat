@@ -2,15 +2,18 @@ import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 
+import { api, Message, Room } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
 import type Element from 'ltx/lib/Element';
 
 import { XMPPServer } from '../../src/XMPPServer';
-import type { IncomingChatMessage, IncomingChatState } from '../../src/events';
+import type { IncomingChatMessage, IncomingChatState, XMPPServerEventMap } from '../../src/events';
 import type { Logger } from '../../src/logger';
 import type { XmppDnsResolver } from '../../src/s2s/dnsResolver';
 import { XMPPServerService } from '../../src/service/XMPPServerService';
+import type { UserActivity } from '../../src/service/helpers/typingIndicators';
 import { xml } from '../../src/xml/build';
+import type { ChatState } from '../../src/xml/chatStates';
 import { NS_CHATSTATES, NS_CONFERENCE, NS_CORRECT, NS_DISCO_INFO, NS_PING, NS_STANZA_ERRORS } from '../../src/xml/namespaces';
 
 const settings = new Map<string, unknown>();
@@ -21,9 +24,9 @@ jest.mock('@rocket.chat/core-services', () => ({
 	},
 	License: { hasModule: async () => true },
 	Settings: { get: async (key: string) => settings.get(key) },
-	api: { broadcast: jest.fn() },
-	Message: {},
-	Room: {},
+	api: { broadcast: jest.fn(async () => undefined) },
+	Message: { saveMessageFromFederation: jest.fn(async () => undefined) },
+	Room: { createDirectMessage: jest.fn() },
 }));
 
 jest.mock('@rocket.chat/logger', () => ({
@@ -130,9 +133,14 @@ describe('XMPPServerService: chat states', () => {
 	const alice = { _id: 'alice-id', username: 'alice' };
 	const carol = { _id: 'carol-id', username: 'carol@b.localhost', federated: true, xmppFederation: { version: 1 } };
 	const users: Record<string, object> = { [alice._id]: alice, [carol._id]: carol };
+	const remoteUsers: Record<string, object> = {
+		'bob@b.localhost': { _id: 'bob-id', username: 'bob@b.localhost', name: 'Bob', federated: true, xmppFederation: { version: 1 } },
+		'frank@b.localhost': { _id: 'frank-id', username: 'frank@b.localhost', name: 'Frank', federated: true, xmppFederation: { version: 1 } },
+	};
 
 	const rooms: Record<string, object> = {
 		dm: { _id: 'dm', xmppFederation: { version: 1, role: 'dm', with: 'bob@b.localhost', origin: 'b.localhost' } },
+		dmWithFrank: { _id: 'dmWithFrank', xmppFederation: { version: 1, role: 'dm', with: 'frank@b.localhost', origin: 'b.localhost' } },
 		hosted: { _id: 'hosted', xmppFederation: { version: 1, role: 'host-muc', muc: 'team@conference.a.localhost', origin: 'a.localhost' } },
 		remote: {
 			_id: 'remote',
@@ -141,10 +149,14 @@ describe('XMPPServerService: chat states', () => {
 		plain: { _id: 'plain' },
 	};
 
+	/** Alice's XMPP DMs by partner. */
+	const directMessages: Record<string, object> = { 'bob@b.localhost': rooms.dm, 'frank@b.localhost': rooms.dmWithFrank };
+
 	const findUserById = jest.fn(async (id: string) => users[id] ?? null);
 	const findDirectMessage = jest.fn(async (uid: string, remoteJid: string) =>
-		uid === alice._id && remoteJid === 'bob@b.localhost' ? rooms.dm : null,
+		uid === alice._id ? (directMessages[remoteJid] ?? null) : null,
 	);
+	const upsertXMPPUser = jest.fn(async (jid: string) => ({ _id: `${jid}-id`, username: jid }));
 
 	const ports = new Map<string, number>();
 	const resolver: XmppDnsResolver = async (domain) => [{ host: '127.0.0.1', port: ports.get(domain) as number }];
@@ -161,6 +173,64 @@ describe('XMPPServerService: chat states', () => {
 	};
 
 	const coreOf = (): XMPPServer => (service as unknown as { server: XMPPServer }).server;
+
+	/** Hands the service an event as its protocol core would emit it. */
+	const emitFromCore = <K extends keyof XMPPServerEventMap>(type: K, event: XMPPServerEventMap[K]): void => {
+		(coreOf() as unknown as { emitter: { emit: (type: K, event: XMPPServerEventMap[K]) => void } }).emitter.emit(type, event);
+	};
+
+	/** Every typing indicator change the service has broadcast. */
+	const typingShown = (): UserActivity[] =>
+		jest
+			.mocked(api.broadcast)
+			.mock.calls.filter(([event]) => event === 'user.activity')
+			.map(([, activity]) => activity as UserActivity);
+
+	const waitForTyping = (activity: UserActivity, since: number): Promise<UserActivity> =>
+		waitFor(() =>
+			typingShown()
+				.slice(since)
+				.find((shown) => shown.roomId === activity.roomId && shown.user === activity.user && shown.isTyping === activity.isTyping),
+		);
+
+	/** Resolves once the service has handled one more `event` than it had by `since`. */
+	const handled = (event: string, since: number) => waitFor(() => settled.slice(since).find((entry) => entry.event === event));
+
+	const sendChatState = (from: string, to: string, chatState: ChatState, body?: string): Promise<void> =>
+		sendRaw(
+			peer,
+			xml(
+				'message',
+				{ from, to, type: 'chat' },
+				body === undefined ? undefined : xml('body', {}, body),
+				xml(chatState, { xmlns: NS_CHATSTATES }),
+			),
+		);
+
+	const sendPresence = (from: string, to: string, type: 'unavailable' | 'error'): Promise<void> =>
+		sendRaw(
+			peer,
+			xml(
+				'presence',
+				{ from, to, type },
+				type === 'error' ? xml('error', { type: 'cancel' }, xml('remote-server-not-found', { xmlns: NS_STANZA_ERRORS })) : undefined,
+			),
+		);
+
+	const bobTyping: UserActivity = { roomId: 'dm', user: 'bob@b.localhost', isTyping: true };
+	const bobStopped: UserActivity = { ...bobTyping, isTyping: false };
+
+	/** Has bob type to alice until the service shows it, sending again while the service is unreachable. */
+	const showBobTyping = async (): Promise<void> => {
+		for (let attempt = 0; attempt < 5; attempt++) {
+			const since = typingShown().length;
+			await sendChatState('bob@b.localhost/pc', 'alice@a.localhost', 'composing');
+			if (await waitForTyping(bobTyping, since).catch(() => undefined)) {
+				return;
+			}
+		}
+		throw new Error('bob is never shown typing');
+	};
 
 	/** Hands a typing report to the service as the broker does, and resolves once it is handled. */
 	const reportActivity = async (rid: string, uid: string, activities: string[]): Promise<void> => {
@@ -208,11 +278,20 @@ describe('XMPPServerService: chat states', () => {
 		mockModel('Users', {
 			findOneById: (id: string) => findUserById(id),
 			findOneLocalByUsernameIgnoringCase: async (username: string) => (username.toLowerCase() === alice.username ? alice : null),
+			findOneByUsername: async (username: string) => remoteUsers[username] ?? null,
+			updateStatusAndStatusDefaultById: async () => undefined,
+			upsertXMPPUser: (jid: string) => upsertXMPPUser(jid),
 		});
 		mockModel('Rooms', {
 			findByXMPPRole: () => ({ toArray: async () => [] }),
 			findOneById: async (id: string) => rooms[id] ?? null,
+			findOneByXMPPMucJid: async (muc: string) =>
+				Object.values(rooms).find((room) => (room as { xmppFederation?: { muc?: string } }).xmppFederation?.muc === muc) ?? null,
 			findOneXMPPDirectMessageByUserIdAndRemoteJid: (uid: string, remoteJid: string) => findDirectMessage(uid, remoteJid),
+		});
+		mockModel('Messages', {
+			findOneByFederationId: async () => null,
+			findOneById: async () => null,
 		});
 
 		const servicePort = await freePort();
@@ -251,8 +330,12 @@ describe('XMPPServerService: chat states', () => {
 	});
 
 	beforeEach(() => {
+		settings.delete('UI_Use_Real_Name');
 		findUserById.mockClear();
 		findDirectMessage.mockClear();
+		upsertXMPPUser.mockClear();
+		jest.mocked(Room.createDirectMessage).mockReset();
+		jest.mocked(Message.saveMessageFromFederation).mockClear();
 	});
 
 	it("answers disco#info on a local user's bare JID to the partner of their XMPP DM (R6, service-discovery R8)", async () => {
@@ -340,6 +423,127 @@ describe('XMPPServerService: chat states', () => {
 		expect(settled.slice(before)).toEqual([{ event: 'room.user-activity', outcome: 'ok' }]);
 	});
 
+	it("clears a partner's typing on unavailable or error presence from their bare JID, not from a resource (R3)", async () => {
+		let since = typingShown().length;
+		await showBobTyping();
+
+		await sendPresence('bob@b.localhost/pc', 'alice@a.localhost', 'unavailable');
+		await sendPresence('bob@b.localhost/pc', 'alice@a.localhost', 'error');
+		await changeSettings({ XMPP_Server_Presence_Enabled: false });
+		await sendPresence('bob@b.localhost', 'alice@a.localhost', 'unavailable');
+		// Answered only once the service has handled everything the peer sent before it
+		await discoInfo('bob@b.localhost/pc', 'alice@a.localhost');
+		await changeSettings({ XMPP_Server_Presence_Enabled: true });
+		expect(typingShown().slice(since)).not.toContainEqual(bobStopped);
+
+		await sendPresence('bob@b.localhost', 'alice@a.localhost', 'unavailable');
+		await waitForTyping(bobStopped, since);
+
+		since = typingShown().length;
+		await showBobTyping();
+		await sendPresence('bob@b.localhost', 'alice@a.localhost', 'error');
+		await waitForTyping(bobStopped, since);
+	});
+
+	it('ignores a chat state from a JID with no DM with the user, creating no room and answering nothing (R5)', async () => {
+		const since = typingShown().length;
+		const handledSince = settled.length;
+		const inboundSince = inbound.length;
+
+		await sendChatState('eve@b.localhost/pc', 'alice@a.localhost', 'composing');
+		await handled('message.chatState', handledSince);
+		// Any error answer would reach the peer before this one
+		await discoInfo('bob@b.localhost/pc', 'alice@a.localhost');
+
+		expect(findDirectMessage).toHaveBeenCalledWith(alice._id, 'eve@b.localhost');
+		expect(typingShown().slice(since)).toEqual([]);
+		expect(Room.createDirectMessage).not.toHaveBeenCalled();
+		expect(inbound.slice(inboundSince).filter((stanza) => stanza.name !== 'iq')).toEqual([]);
+	});
+
+	it('ignores a chat state to a username that does not exist (R5)', async () => {
+		const since = typingShown().length;
+		const handledSince = settled.length;
+		const inboundSince = inbound.length;
+
+		await sendChatState('bob@b.localhost/pc', 'ghost@a.localhost', 'composing');
+		await handled('message.chatState', handledSince);
+		await discoInfo('bob@b.localhost/pc', 'alice@a.localhost');
+
+		expect(typingShown().slice(since)).toEqual([]);
+		expect(Room.createDirectMessage).not.toHaveBeenCalled();
+		expect(inbound.slice(inboundSince).filter((stanza) => stanza.name !== 'iq')).toEqual([]);
+	});
+
+	it('stores a message with a body and a chat state from a non-partner, and shows no indicator (R5)', async () => {
+		// From then on every lookup finds the DM the message creates
+		jest.mocked(Room.createDirectMessage).mockImplementation(async () => {
+			directMessages['mallory@b.localhost'] = { _id: 'dmWithMallory' };
+			return { rid: 'dmWithMallory' };
+		});
+		const since = typingShown().length;
+		const handledSince = settled.length;
+
+		await sendChatState('mallory@b.localhost/pc', 'alice@a.localhost', 'composing', 'hello');
+		await handled('message.received', handledSince);
+		delete directMessages['mallory@b.localhost'];
+
+		expect(Message.saveMessageFromFederation).toHaveBeenCalledWith(expect.objectContaining({ rid: 'dmWithMallory', msg: 'hello' }));
+		expect(typingShown().slice(since)).toEqual([]);
+	});
+
+	it('shows a hosted room occupant typing under the name the workspace shows, leaves it on gone and clears it when they leave, kicked or not (R9)', async () => {
+		settings.set('UI_Use_Real_Name', true);
+		const since = typingShown().length;
+		const handledSince = settled.length;
+		const occupant = { roomId: 'team', fromNick: 'bobby', fromJid: 'bob@b.localhost/pc', raw: xml('message') };
+		const typing: UserActivity = { roomId: 'hosted', user: 'Bob', isTyping: true };
+
+		emitFromCore('muc.chatStateReceived', { ...occupant, chatState: 'composing' });
+		await waitForTyping(typing, since);
+		emitFromCore('muc.chatStateReceived', { ...occupant, chatState: 'gone' });
+		await waitFor(() => settled.slice(handledSince).filter(({ event }) => event === 'muc.chatStateReceived').length === 2 || undefined);
+		expect(typingShown().slice(since)).not.toContainEqual({ ...typing, isTyping: false });
+
+		emitFromCore('muc.occupantLeft', { roomId: 'team', nick: 'bobby', jid: 'bob@b.localhost/pc', reason: 'kicked' });
+		expect(typingShown().at(-1)).toEqual({ ...typing, isTyping: false });
+	});
+
+	it('shows a remote occupant with no record as remote-muc R6 would, creating none, and a copy of the state shown changes nothing (R10)', async () => {
+		const since = typingShown().length;
+		const handledSince = settled.length;
+		const ally = { roomJid: 'team@conference.b.localhost', fromNick: 'Ally', raw: xml('message') };
+		const typing: UserActivity = { roomId: 'remote', user: 'Ally#team@conference.b.localhost', isTyping: true };
+
+		emitFromCore('muc.remoteChatState', { ...ally, chatState: 'composing' });
+		emitFromCore('muc.remoteChatState', { ...ally, chatState: 'composing' });
+		await waitFor(() => settled.slice(handledSince).filter(({ event }) => event === 'muc.remoteChatState').length === 2 || undefined);
+		emitFromCore('muc.remoteOccupantLeft', { roomJid: ally.roomJid, nick: 'Ally' });
+
+		expect(typingShown().slice(since)).toEqual([typing, { ...typing, isTyping: false }]);
+		expect(upsertXMPPUser).not.toHaveBeenCalled();
+	});
+
+	it('clears every indicator shown when chat states are turned off (R12)', async () => {
+		const since = typingShown().length;
+		const frankTyping: UserActivity = { roomId: 'dmWithFrank', user: 'frank@b.localhost', isTyping: true };
+		await showBobTyping();
+		await sendChatState('frank@b.localhost/laptop', 'alice@a.localhost', 'composing');
+		await waitForTyping(frankTyping, since);
+
+		const shown = typingShown().length;
+		await changeSettings({ XMPP_Server_Chat_States_Enabled: false });
+		expect(typingShown().slice(shown)).toHaveLength(2);
+		expect(typingShown().slice(shown)).toEqual(expect.arrayContaining([bobStopped, { ...frankTyping, isTyping: false }]));
+
+		// Nothing is shown while they are off
+		const handledSince = settled.length;
+		await sendChatState('bob@b.localhost/pc', 'alice@a.localhost', 'composing');
+		await handled('message.chatState', handledSince);
+		await changeSettings({ XMPP_Server_Chat_States_Enabled: true });
+		expect(typingShown()).toHaveLength(shown + 2);
+	});
+
 	it('turns chat states off and back on without restarting the listener (R12)', async () => {
 		const core = coreOf();
 
@@ -352,13 +556,31 @@ describe('XMPPServerService: chat states', () => {
 		expect(featuresOf(await discoInfo('bob@b.localhost/pc', 'alice@a.localhost'))).toContain(NS_CHATSTATES);
 	});
 
+	it('clears every indicator when the server stops, whether XMPP is turned off or the listener restarts (R19)', async () => {
+		await showBobTyping();
+		await changeSettings({ XMPP_Server_Enabled: false });
+		expect(service.isRunning()).toBe(false);
+		expect(typingShown().at(-1)).toEqual(bobStopped);
+
+		await changeSettings({ XMPP_Server_Enabled: true });
+		await showBobTyping();
+		const core = coreOf();
+		const port = await freePort();
+		ports.set('a.localhost', port);
+		await changeSettings({ XMPP_Server_Port: port });
+		expect(coreOf()).not.toBe(core);
+		expect(typingShown().at(-1)).toEqual(bobStopped);
+	});
+
 	it('applies a change of the setting that comes with a restart of the listener (R12)', async () => {
+		await showBobTyping();
 		const core = coreOf();
 		const port = await freePort();
 		ports.set('a.localhost', port);
 
 		await changeSettings({ XMPP_Server_Chat_States_Enabled: false, XMPP_Server_Port: port });
 
+		expect(typingShown().at(-1)).toEqual(bobStopped);
 		expect(coreOf()).not.toBe(core);
 		expect(coreOf().getListeningPort()).toBe(port);
 		expect(featuresOf(await discoInfo('bob@b.localhost/pc', 'alice@a.localhost'))).not.toContain(NS_CHATSTATES);

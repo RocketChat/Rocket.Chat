@@ -15,10 +15,15 @@ import {
 	createLocalUser,
 	deleteRoomOnCleanup,
 	findRoomByName,
+	findUser,
+	getSetting,
+	listMessages,
+	observeTyping,
 	overrideSetting,
 	reportTyping,
 	sendMessage,
 	setStatus,
+	shownNameOf,
 	teardown,
 	waitForDirectMessageWith,
 	waitForMessage,
@@ -49,6 +54,28 @@ function verificationStringOf(query: Stanza): string {
 function mirroredRoomNameOf(roomJid: string): string {
 	const hash = createHash('sha256').update(roomJid).digest('hex').slice(0, 8);
 	return `${roomJid.replace(/[^0-9a-zA-Z-_.]/g, '_')}-${hash}`;
+}
+
+/** Waits until a client watching the room would show the user named typing, or no longer typing, after the first `since` entries of the record. */
+async function waitForTyping(
+	record: Awaited<ReturnType<typeof observeTyping>>,
+	nameOf: () => Promise<string>,
+	typing: boolean,
+	since: number,
+): Promise<void> {
+	await retry(
+		`the activity stream to show ${typing ? 'typing' : 'no typing'}`,
+		async () => {
+			const name = await nameOf();
+			const last = record()
+				.slice(since)
+				.filter(({ shownName }) => shownName === name)
+				.at(-1);
+			assert.ok(last, `nothing shown for ${name} yet`);
+			assert.equal(last.activities.includes('user-typing'), typing, `${name} last shown with ${JSON.stringify(last.activities)}`);
+		},
+		federationPolling,
+	);
 }
 
 describe('XMPP federation: chat states', () => {
@@ -156,6 +183,37 @@ describe('XMPP federation: chat states', () => {
 			);
 			await reportTyping(rc, local, room._id, false);
 		});
+
+		it('shows the XMPP contact typing in the DM and clears it when their message arrives (R3)', async () => {
+			const typing = await observeTyping(rc, local, dm._id);
+			const since = typing().length;
+			const aliceShownName = () => shownNameOf(rc, alice.bareJid);
+
+			await alice.sendChatState(local.jid, 'composing');
+			await waitForTyping(typing, aliceShownName, true, since);
+
+			const text = `typed ${uniqueSuffix()}`;
+			await alice.sendChat(local.jid, text, { chatState: 'active' });
+			await waitForTyping(typing, aliceShownName, false, since);
+			await waitForMessage(local, dm, text);
+		});
+
+		it('stores a message carrying a chat state as text, and nothing for a chat state alone (R4)', async () => {
+			const before = new Set((await listMessages(local, dm)).map(({ _id }) => _id));
+
+			await alice.sendChatState(local.jid, 'composing');
+			await alice.sendChatState(local.jid, 'paused');
+			const text = `with a chat state ${uniqueSuffix()}`;
+			await alice.sendChat(local.jid, text, { chatState: 'active' });
+			const stored = await waitForMessage(local, dm, text);
+
+			// The chat states alone went first, so anything stored for them is there by now
+			const added = (await listMessages(local, dm)).filter(({ _id }) => !before.has(_id));
+			assert.deepEqual(
+				added.map(({ _id, msg }) => ({ _id, msg })),
+				[{ _id: stored._id, msg: text }],
+			);
+		});
 	});
 
 	describe('discovery', () => {
@@ -225,6 +283,20 @@ describe('XMPP federation: chat states', () => {
 			await alice.waitFor(isPaused(`${muc}/${local.username}`), 'paused from the member', { after });
 		});
 
+		it('shows an XMPP occupant typing in the hosted channel and clears it when they leave (R9)', async () => {
+			const { room, muc } = await joinHostedRoom('shown');
+			const typing = await observeTyping(rc, local, room._id);
+			const since = typing().length;
+			// Joining renames alice's record to her nick, so it is read again on every check
+			const aliceShownName = () => shownNameOf(rc, alice.bareJid);
+
+			await alice.sendGroupchatChatState(muc, 'composing');
+			await waitForTyping(typing, aliceShownName, true, since);
+
+			await alice.leaveRoom(muc);
+			await waitForTyping(typing, aliceShownName, false, since);
+		});
+
 		it("carries active on a member's message to the hosted room (R11)", async () => {
 			const { room, muc } = await joinHostedRoom('active');
 
@@ -234,10 +306,11 @@ describe('XMPP federation: chat states', () => {
 			assert.equal(chatStateOf(received), 'active');
 		});
 
-		it("sends a local member's typing to the remote room from their session (R7)", async () => {
+		/** A semi-anonymous room alice creates on the XMPP server, which the local user joined from Rocket.Chat. */
+		const joinRemoteRoom = async (label: string): Promise<{ roomJid: string; mirrorId: string }> => {
 			// Rooms live on their own domain, which the allow list must name separately
 			await assertDomainAllowed(rc, config.xmpp.mucDomain);
-			const roomJid = await alice.createRoom(`xe2e-typing-${uniqueSuffix()}`);
+			const roomJid = await alice.createRoom(`xe2e-${label}-${uniqueSuffix()}`);
 			rc.cleanup.add(() => alice.destroyRoom(roomJid));
 
 			const joined = alice.cursor();
@@ -256,12 +329,34 @@ describe('XMPP federation: chat states', () => {
 			);
 			const { _id: mirrorId } = mirror as IRoom;
 			deleteRoomOnCleanup(rc, mirrorId);
+			return { roomJid, mirrorId };
+		};
+
+		it("sends a local member's typing to the remote room from their session (R7)", async () => {
+			const { roomJid, mirrorId } = await joinRemoteRoom('typing');
 
 			const after = alice.cursor();
 			await reportTyping(rc, local, mirrorId, true);
 			await alice.waitFor(isComposing(`${roomJid}/${local.username}`), 'composing from the member session', { after });
 			await reportTyping(rc, local, mirrorId, false);
 			await alice.waitFor(isPaused(`${roomJid}/${local.username}`), 'paused from the member session', { after });
+		});
+
+		it('shows a remote occupant typing in the mirrored channel (R10)', async () => {
+			const { roomJid, mirrorId } = await joinRemoteRoom('shown');
+			const typing = await observeTyping(rc, local, mirrorId);
+			const since = typing().length;
+			// The room hides alice's real JID from our member: she is shown as the record remote-muc R6 would create for her nick
+			const perRoomUsername = `${alice.username}#${roomJid}`;
+			const shownName = (await getSetting<boolean>(rc, 'UI_Use_Real_Name')) ? alice.username : perRoomUsername;
+			const aliceShownName = async () => shownName;
+
+			await alice.sendGroupchatChatState(roomJid, 'composing');
+			await waitForTyping(typing, aliceShownName, true, since);
+			assert.equal(await findUser(rc, perRoomUsername), undefined, 'a record was created for a chat state alone');
+
+			await alice.sendGroupchatChatState(roomJid, 'active');
+			await waitForTyping(typing, aliceShownName, false, since);
 		});
 	});
 });
