@@ -68,8 +68,7 @@ const generateFooter = () =>
 		}),
 	);
 
-const generateFooterContent = () =>
-	constant('contentFrame', textFrame({ render: 'div', display: 'block', ...fontScale('micro') }));
+const generateFooterContent = () => constant('contentFrame', textFrame({ render: 'div', display: 'block', ...fontScale('micro') }));
 
 const generateMedia = () =>
 	constant(
@@ -136,10 +135,7 @@ const generateBanner = () => {
 	return [
 		constant('bannerFrame', frame),
 		constant('bannerTones', tones),
-		constant(
-			'titleFrame',
-			textFrame({ render: 'h5', display: 'block', margin: 0, padding: 0, ...fontScale('h5') }),
-		),
+		constant('titleFrame', textFrame({ render: 'h5', display: 'block', margin: 0, padding: 0, ...fontScale('h5') })),
 		constant('addonFrame', webDefaults({ render: 'div', display: 'flex', alignItems: 'center' })),
 	].join('\n\n');
 };
