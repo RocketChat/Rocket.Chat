@@ -29,11 +29,13 @@ const ScreenShareLayout = ({ featured, others, tiles, orientation, onStopLocalSc
 	return (
 		<Box className={classes.container}>
 			<ScreenViewer stream={featured.stream} label={label}>
-				<ScreenActions>
-					<ScreenPin share={featured} />
-					{featured.isLocal && <ScreenAudioToggle />}
-					{featured.isLocal && onStopLocalScreenShare && <StopShareButton onStop={onStopLocalScreenShare} />}
-				</ScreenActions>
+				{({ fullscreen }) => (
+					<ScreenActions>
+						{!fullscreen && <ScreenPin share={featured} />}
+						{featured.isLocal && <ScreenAudioToggle />}
+						{featured.isLocal && onStopLocalScreenShare && <StopShareButton onStop={onStopLocalScreenShare} />}
+					</ScreenActions>
+				)}
 			</ScreenViewer>
 			<Box className={classes.thumbs}>
 				{others.map((share) => (
