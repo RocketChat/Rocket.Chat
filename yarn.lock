@@ -5588,12 +5588,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@livekit/protocol@npm:1.50.4":
-  version: 1.50.4
-  resolution: "@livekit/protocol@npm:1.50.4"
+"@livekit/protocol@npm:1.56.0":
+  version: 1.56.0
+  resolution: "@livekit/protocol@npm:1.56.0"
   dependencies:
     "@bufbuild/protobuf": "npm:^1.10.0"
-  checksum: 10/314539aeb0b2e7e638f0458b4992bb30f0885b39b7b25e99ba6650a73c28df3765fabc469122a19b94d373db2d7310671660a0aac80a900b15656db9462fb4d9
+  checksum: 10/57ef5fb95b87876f388cd216a8d43594416198d06f2addcca573c4611b6a05fd99c0bcadb8b48d8f86e1c838e30a0c7a71e223a77b701f8034835dde2dce9ca0
   languageName: node
   linkType: hard
 
@@ -11325,7 +11325,7 @@ __metadata:
     ldap-escape: "npm:^2.0.6"
     ldapjs: "npm:^2.3.3"
     limax: "npm:^3.0.0"
-    livekit-client: "npm:^2.20.1"
+    livekit-client: "npm:^2.26.3"
     localforage: "npm:^1.10.0"
     lodash.debounce: "npm:^4.0.8"
     lodash.escape: "npm:^4.0.1"
@@ -12497,7 +12497,7 @@ __metadata:
     "@types/react-dom": "npm:~19.2.7"
     i18next: "npm:~26.4.2"
     jest: "npm:~30.5.2"
-    livekit-client: "npm:^2.20.1"
+    livekit-client: "npm:^2.26.3"
     react: "npm:~19.2.8"
     react-dom: "npm:~19.2.8"
     react-i18next: "npm:~17.0.16"
@@ -16939,6 +16939,13 @@ __metadata:
   dependencies:
     "@types/node": "npm:*"
   checksum: 10/7ece5fbb5d9c8fc76ab0de2f99d705edf92f18e701d4f9d9b0647275e32eb65e656c1badf9dfaa12f4e1ff3e250561c8c9cfe79e8b5f33dd1417ac0f1804f6cc
+  languageName: node
+  linkType: hard
+
+"@types/sdp-transform@npm:^2.15.0":
+  version: 2.15.0
+  resolution: "@types/sdp-transform@npm:2.15.0"
+  checksum: 10/4959381837749f3b870fc74659e7d4b1e9f6539cedb1ce5c013278831cf9a62b840fd2698d27dc283603311c03a28cd5d7e0a4c9a8e870df2862df2fc69b160f
   languageName: node
   linkType: hard
 
@@ -28761,12 +28768,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"livekit-client@npm:^2.20.1":
-  version: 2.22.1
-  resolution: "livekit-client@npm:2.22.1"
+"livekit-client@npm:^2.26.3":
+  version: 2.26.3
+  resolution: "livekit-client@npm:2.26.3"
   dependencies:
     "@livekit/mutex": "npm:1.1.1"
-    "@livekit/protocol": "npm:1.50.4"
+    "@livekit/protocol": "npm:1.56.0"
+    "@types/sdp-transform": "npm:^2.15.0"
     events: "npm:^3.3.0"
     jose: "npm:^6.1.0"
     loglevel: "npm:^1.9.2"
@@ -28777,7 +28785,7 @@ __metadata:
     webrtc-adapter: "npm:9.0.6"
   peerDependencies:
     "@types/dom-mediacapture-record": ^1
-  checksum: 10/5b6824a76551dea3ad7fffca301533dc97979f1c9c3794b84c94cb8e342e5ac9928a50150c1047b1caddbd44e5fba686f25770002e1ecc814053da4f31b27699
+  checksum: 10/24bf94a0cce5fc0588d49fa571d357bdd078a98f47c97c9e5f0a1309a3afdea933b51f392a102e7e5977889ee9c1df680193e976505921a561dd33a7a262e797
   languageName: node
   linkType: hard
 

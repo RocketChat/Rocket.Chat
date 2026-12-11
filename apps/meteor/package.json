@@ -251,7 +251,7 @@
 		"ldap-escape": "^2.0.6",
 		"ldapjs": "^2.3.3",
 		"limax": "^3.0.0",
-		"livekit-client": "^2.20.1",
+		"livekit-client": "^2.26.3",
 		"localforage": "^1.10.0",
 		"lodash.debounce": "^4.0.8",
 		"lodash.escape": "^4.0.1",
