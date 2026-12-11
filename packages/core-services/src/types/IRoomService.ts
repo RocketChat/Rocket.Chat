@@ -1,4 +1,5 @@
 import type { AtLeast, IRoom, ISubscription, IUser, MessageTypesValues, MinimalApp } from '@rocket.chat/core-typings';
+import type { DeleteOptions, DeleteResult, InsertOneResult } from 'mongodb';
 
 export interface ISubscriptionExtraData {
 	open: boolean;
@@ -79,6 +80,10 @@ export interface IRoomService {
 		status?: 'INVITED';
 		roles?: ISubscription['roles'];
 	}): Promise<string | undefined>;
+	addSubscription(room: IRoom, user: IUser, extraData?: Partial<ISubscription>): Promise<InsertOneResult<ISubscription>>;
+	removeSubscription(rid: IRoom['_id'], uid: IUser['_id']): Promise<ISubscription | null>;
+	removeUserSubscriptions(uid: IUser['_id']): Promise<void>;
+	removeRoomSubscriptions(rid: IRoom['_id'], options?: DeleteOptions & { onTrash: (doc: ISubscription) => void }): Promise<DeleteResult>;
 	updateDirectMessageRoomName(
 		room: IRoom,
 		ignoreStatusFromSubs?: string[],

@@ -1950,6 +1950,79 @@ export class AbacRoomCreationTestApp extends App {
 
 </details>
 
+#### Livechat room creation
+
+File name: `livechat-room-creation-test_0.0.1.zip`
+
+An app that creates a livechat room through `ILivechatCreator.createRoom()`, passing the `customFields` of `IExtraRoomParams`. `tests/end-to-end/apps/app-livechat-room-creation.ts` uses it to check that the custom fields an app passes are stored on the room.
+
+**Endpoints:**
+
+- `POST /api/apps/public/:appId/create-livechat-room` with `{ "visitorToken", "agentId"?, "customFields"? }`. Without `customFields` the app passes no extra params. It returns `{ "roomId", "customFields" }`, where `customFields` is what the app reads back on the room `createRoom()` resolved with (`null` when it has none). It returns a 400 with `{ "error": "visitor-not-found" }` when no visitor matches `visitorToken`, or a 400 with `{ "error" }` holding the message of the error `createRoom()` threw.
+
+<details>
+<summary>App source code</summary>
+
+```typescript
+import { App } from '@rocket.chat/apps-engine/definition/App';
+import type { IAppAccessors, IConfigurationExtend, IHttp, ILogger, IModify, IPersistence, IRead } from '@rocket.chat/apps-engine/definition/accessors';
+import { HttpStatusCode } from '@rocket.chat/apps-engine/definition/accessors';
+import { ApiEndpoint, ApiSecurity, ApiVisibility } from '@rocket.chat/apps-engine/definition/api';
+import type { IApiEndpointInfo, IApiRequest, IApiResponse } from '@rocket.chat/apps-engine/definition/api';
+import type { IAppInfo } from '@rocket.chat/apps-engine/definition/metadata';
+import type { IUser } from '@rocket.chat/apps-engine/definition/users';
+
+class CreateLivechatRoomEndpoint extends ApiEndpoint {
+	public path = 'create-livechat-room';
+
+	public async post(
+		request: IApiRequest,
+		_endpoint: IApiEndpointInfo,
+		read: IRead,
+		modify: IModify,
+		_http: IHttp,
+		_persistence: IPersistence,
+	): Promise<IApiResponse> {
+		const { visitorToken, agentId, customFields } = request.content;
+
+		const visitor = await read.getLivechatReader().getLivechatVisitorByToken(visitorToken);
+
+		if (!visitor) {
+			return { status: HttpStatusCode.BAD_REQUEST, content: { error: 'visitor-not-found' } };
+		}
+
+		const agent = agentId ? await read.getUserReader().getById(agentId) : undefined;
+
+		try {
+			const room = await modify
+				.getCreator()
+				.getLivechatCreator()
+				.createRoom(visitor, agent as IUser, customFields === undefined ? undefined : { customFields });
+
+			return { status: HttpStatusCode.OK, content: { roomId: room.id, customFields: room.customFields ?? null } };
+		} catch (error) {
+			return { status: HttpStatusCode.BAD_REQUEST, content: { error: error instanceof Error ? error.message : String(error) } };
+		}
+	}
+}
+
+export class LivechatRoomCreationTestApp extends App {
+	constructor(info: IAppInfo, logger: ILogger, accessors: IAppAccessors) {
+		super(info, logger, accessors);
+	}
+
+	protected async extendConfiguration(configuration: IConfigurationExtend): Promise<void> {
+		await configuration.api.provideApi({
+			visibility: ApiVisibility.PUBLIC,
+			security: ApiSecurity.UNSECURE,
+			endpoints: [new CreateLivechatRoomEndpoint(this)],
+		});
+	}
+}
+```
+
+</details>
+
 #### Apps.RocketChat.Tester
 
 File name: `appsrocketchattester.zip`

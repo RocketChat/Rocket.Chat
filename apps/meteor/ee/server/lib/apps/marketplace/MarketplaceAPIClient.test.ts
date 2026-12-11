@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -10,15 +10,17 @@ class CloudOfflineLicenseError extends Error {}
 
 let MarketplaceAPIClient: typeof import('./MarketplaceAPIClient').MarketplaceAPIClient;
 
-before(async () => {
-	mock.module('@rocket.chat/license', { exports: { License: { hasOfflineLicense: hasOfflineLicenseStub } } });
-	mock.module('@rocket.chat/server-fetch', { exports: { serverFetch: serverFetchStub, Response: class {} } });
-	mock.module('./isTesting', { exports: { isTesting: () => false } });
-	mock.module('../../../../../lib/errors/CloudOfflineLicenseError', { exports: { CloudOfflineLicenseError } });
-	({ MarketplaceAPIClient } = await import('./MarketplaceAPIClient'));
-});
-
 describe('MarketplaceAPIClient', () => {
+	before(async () => {
+		mock.module('@rocket.chat/license', { exports: { License: { hasOfflineLicense: hasOfflineLicenseStub } } });
+		mock.module('@rocket.chat/server-fetch', { exports: { serverFetch: serverFetchStub, Response: class {} } });
+		mock.module('./isTesting', { exports: { isTesting: () => false } });
+		mock.module('../../../../../lib/errors/CloudOfflineLicenseError', { exports: { CloudOfflineLicenseError } });
+		({ MarketplaceAPIClient } = await import('./MarketplaceAPIClient'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		hasOfflineLicenseStub.reset();
 		serverFetchStub.reset();

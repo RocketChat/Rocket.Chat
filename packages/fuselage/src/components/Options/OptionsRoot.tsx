@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import { useState } from 'react';
 
 import { openStyle } from '../../helpers/openStyle';

@@ -1,5 +1,6 @@
 import { Badge, IconButton, SidebarCollapseGroup, SidebarCollapseGroupMenu } from '@rocket.chat/fuselage';
 import { useDeferredMenuMount } from '@rocket.chat/ui-client';
+import type { HTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import TeamsPanelMenu from './TeamsPanelMenu';
@@ -15,9 +16,19 @@ type TeamsPanelCollapserProps = {
 	onMoveDown: () => void;
 	onSetUnreads: (option: keyof TeamUnreadOptions, value: boolean) => void;
 	onToggle: () => void;
-};
+	dragging?: boolean;
+} & Omit<HTMLAttributes<HTMLDivElement>, 'onClick' | 'onKeyDown' | 'onToggle'>;
 
-const TeamsPanelCollapser = ({ team, canMoveUp, canMoveDown, onMoveUp, onMoveDown, onSetUnreads, onToggle }: TeamsPanelCollapserProps) => {
+const TeamsPanelCollapser = ({
+	team,
+	canMoveUp,
+	canMoveDown,
+	onMoveUp,
+	onMoveDown,
+	onSetUnreads,
+	onToggle,
+	...props
+}: TeamsPanelCollapserProps) => {
 	const { t } = useTranslation();
 	const { unreadTitle, unreadVariant, showUnread, unreadCount } = useUnreadDisplay(team.unreadInfo);
 	const { mounted: menuMounted, requestMount, mountNow } = useDeferredMenuMount();
@@ -54,6 +65,7 @@ const TeamsPanelCollapser = ({ team, canMoveUp, canMoveDown, onMoveUp, onMoveDow
 			onFocus={mountNow}
 			onPointerEnter={requestMount}
 			onToggle={onToggle}
+			{...props}
 		/>
 	);
 };

@@ -1,8 +1,10 @@
-import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 
+import WaveformBar from './WaveformBar';
+import WaveformFocusRing from './WaveformFocusRing';
+import WaveformInput from './WaveformInput';
+import WaveformTrack from './WaveformTrack';
 import { formatMediaTime } from '../../helpers/formatMediaTime';
-import { Box } from '../Box';
 
 const BAR_WIDTH = 3;
 const MIN_BAR_GAP = 1;
@@ -79,23 +81,6 @@ const AudioWaveform = ({ peaks, value, maxValue, onChange, 'aria-label': ariaLab
 	const valueText =
 		isSubSecond && Number.isFinite(rangeValue) ? millisecondFormatter.format(Math.max(0, rangeValue) * 1000) : formatMediaTime(value);
 
-	const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-		const { key, currentTarget } = event;
-		const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
-		if (!isSubSecond || (!horizontal && key !== 'ArrowUp' && key !== 'ArrowDown') || event.altKey || event.ctrlKey || event.metaKey) {
-			return;
-		}
-
-		// Keep pointer input unrestricted, but use the same arrow increment in every browser.
-		const direction = key === 'ArrowUp' || key === 'ArrowRight' ? 1 : -1;
-		const rtl = horizontal && getComputedStyle(currentTarget).direction === 'rtl';
-		const current = currentTarget.valueAsNumber;
-		const next = Math.min(maxValue, Math.max(0, current + ((rtl ? -direction : direction) * maxValue) / 100));
-		event.preventDefault();
-		if (next !== current) {
-			onChange(next);
-		}
-	};
 	const [ref, inlineSize] = useInlineSize();
 	const { count, gap } = useMemo(
 		() => (inlineSize === undefined ? { count: peaks.length, gap: MIN_BAR_GAP } : layoutBars(inlineSize, peaks.length)),
@@ -104,52 +89,20 @@ const AudioWaveform = ({ peaks, value, maxValue, onChange, 'aria-label': ariaLab
 	const bars = useMemo(() => fitPeaks(peaks, count), [peaks, count]);
 
 	return (
-		<Box
-			ref={ref}
-			position='relative'
-			display='flex'
-			flexGrow={1}
-			alignItems='center'
-			justifyContent='center'
-			gap={gap}
-			minWidth={0}
-			height='x28'
-			overflow='hidden'
-		>
+		<WaveformTrack ref={ref} gap={gap}>
 			{bars.map((peak, index) => (
-				<Box
-					is='span'
-					key={index}
-					aria-hidden
-					flexShrink={0}
-					width={BAR_WIDTH}
-					borderRadius='full'
-					height={`${Math.max(peak, 0.12) * 100}%`}
-					backgroundColor={(index + 0.5) / bars.length <= progress ? 'badge-background-level-2' : 'badge-background-level-1'}
-				/>
+				<WaveformBar key={index} height={`${Math.max(peak, 0.12) * 100}%`} played={(index + 0.5) / bars.length <= progress} />
 			))}
-			{focusVisible && <Box position='absolute' inset={0} borderRadius='medium' borderWidth='medium' borderColor='highlight' aria-hidden />}
-			<Box
-				is='input'
-				type='range'
-				position='absolute'
-				inset={0}
-				width='full'
-				height='full'
-				margin={0}
-				opacity={0}
-				min={0}
+			{focusVisible && <WaveformFocusRing />}
+			<WaveformInput
 				max={maxValue || 0}
-				step={isSubSecond ? 'any' : 1}
 				value={rangeValue}
 				aria-label={ariaLabel}
 				aria-valuetext={valueText}
-				onKeyDown={handleKeyDown}
-				onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(Number(event.currentTarget.value))}
-				onFocus={(event: FocusEvent<HTMLElement>) => setFocusVisible(event.currentTarget.matches(':focus-visible'))}
-				onBlur={() => setFocusVisible(false)}
+				onChange={onChange}
+				onFocusVisibleChange={setFocusVisible}
 			/>
-		</Box>
+		</WaveformTrack>
 	);
 };
 

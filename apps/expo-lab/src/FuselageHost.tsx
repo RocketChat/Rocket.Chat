@@ -1,4 +1,4 @@
-import { TamaguiProvider } from '@tamagui/web';
+import { TamaguiProvider } from '@tamagui/core';
 import { useFonts } from 'expo-font';
 import type { ReactNode } from 'react';
 import { LogBox, Pressable, Text, View } from 'react-native';

@@ -29,3 +29,20 @@ describe('[Bubble className]', () => {
 		expect(screen.getByRole('button', { name: 'Label' })).toHaveClass('rcx-bubble__button', 'content');
 	});
 });
+
+describe('[Bubble contentProps]', () => {
+	test('a label in a form takes the button type, form and focus its consumer gives', () => {
+		render(
+			<form id='host'>
+				<Bubble contentProps={{ type: 'button', form: 'host', autoFocus: true }} onClick={() => undefined}>
+					Label
+				</Bubble>
+			</form>,
+		);
+
+		const button = screen.getByRole('button', { name: 'Label' });
+		expect(button).toHaveAttribute('type', 'button');
+		expect(button).toHaveAttribute('form', 'host');
+		expect(button).toHaveFocus();
+	});
+});

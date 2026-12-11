@@ -1,4 +1,4 @@
-import { beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -21,36 +21,45 @@ const saveCustomFields = sinon.stub();
 const validateUserEditing = sinon.stub();
 const saveUserIdentity = sinon.stub();
 
-mock.module('@rocket.chat/account-utils', { exports: { hashPassword } });
-mock.module('@rocket.chat/apps', {
-	exports: { Apps: { self: { triggerEvent } }, AppEvents: { IPostUserUpdated: 'IPostUserUpdated' } },
-});
-mock.module('@rocket.chat/core-services', { exports: { ClientSafeError } });
-mock.module('./setEmail', { exports: { setEmailFunction } });
-mock.module('./setUserStatus', { exports: { setUserStatusMethod } });
-mock.module('../../api/lib/getUserInfo', { exports: { getUserInfo } });
-mock.module('../../lib/2fa/twoFactorRequired', {
-	exports: {
-		twoFactorRequired: (fn: (...args: unknown[]) => Promise<unknown>, options: unknown) =>
-			async function (this: unknown, ...args: unknown[]) {
-				twoFactorCall(options, ...args);
-				return fn.apply(this, args);
-			},
-	},
-});
-mock.module('../../lib/auth/passwordPolicy', { exports: { passwordPolicy: { validate: passwordPolicyValidate } } });
-mock.module('../../lib/callbacks', { exports: { callbacks: { run: callbacksRun } } });
-mock.module('../../lib/compareUserPassword', { exports: { compareUserPassword } });
-mock.module('../../lib/compareUserPasswordHistory', { exports: { compareUserPasswordHistory } });
-mock.module('../../lib/notifyListener', { exports: { notifyOnUserChange } });
-mock.module('../../lib/users/saveCustomFields', { exports: { saveCustomFields } });
-mock.module('../../lib/users/saveUser', { exports: { validateUserEditing } });
-mock.module('../../lib/users/saveUserIdentity', { exports: { saveUserIdentity } });
-mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
 // oxlint-disable-next-line @typescript-eslint/no-require-imports
-const { executeSaveUserProfile } = require('./saveUserProfile');
+const loadSaveUserProfile = () => require('./saveUserProfile');
+
+let executeSaveUserProfile: ReturnType<typeof loadSaveUserProfile>['executeSaveUserProfile'];
 
 describe('executeSaveUserProfile', () => {
+	before(() => {
+		mock.module('@rocket.chat/account-utils', { exports: { hashPassword } });
+		mock.module('@rocket.chat/apps', {
+			exports: { Apps: { self: { triggerEvent } }, AppEvents: { IPostUserUpdated: 'IPostUserUpdated' } },
+		});
+		mock.module('@rocket.chat/core-services', { exports: { ClientSafeError } });
+		mock.module('./setEmail', { exports: { setEmailFunction } });
+		mock.module('./setUserStatus', { exports: { setUserStatusMethod } });
+		mock.module('../../api/lib/getUserInfo', { exports: { getUserInfo } });
+		mock.module('../../lib/2fa/twoFactorRequired', {
+			exports: {
+				twoFactorRequired: (fn: (...args: unknown[]) => Promise<unknown>, options: unknown) =>
+					async function (this: unknown, ...args: unknown[]) {
+						twoFactorCall(options, ...args);
+						return fn.apply(this, args);
+					},
+			},
+		});
+		mock.module('../../lib/auth/passwordPolicy', { exports: { passwordPolicy: { validate: passwordPolicyValidate } } });
+		mock.module('../../lib/callbacks', { exports: { callbacks: { run: callbacksRun } } });
+		mock.module('../../lib/compareUserPassword', { exports: { compareUserPassword } });
+		mock.module('../../lib/compareUserPasswordHistory', { exports: { compareUserPasswordHistory } });
+		mock.module('../../lib/notifyListener', { exports: { notifyOnUserChange } });
+		mock.module('../../lib/users/saveCustomFields', { exports: { saveCustomFields } });
+		mock.module('../../lib/users/saveUser', { exports: { validateUserEditing } });
+		mock.module('../../lib/users/saveUserIdentity', { exports: { saveUserIdentity } });
+		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
+		delete require.cache[require.resolve('./saveUserProfile')];
+		({ executeSaveUserProfile } = loadSaveUserProfile());
+	});
+
+	after(() => mock.restoreAll());
+
 	let Users: Record<string, sinon.SinonStub>;
 
 	const context = { userId: 'uid', token: 'login-token' };
@@ -115,18 +124,20 @@ describe('executeSaveUserProfile', () => {
 			expect(twoFactorCall.calledOnceWith({ requireSecondFactor: true }, { newPassword: 'new' }, {})).to.be.true;
 		});
 
-		for (const [description, target, settings] of [
-			['a user forced to change the password', { ...user, requirePasswordChange: true }, { newPassword: 'new' }],
-			['a user without services', { _id: 'uid' }, { newPassword: 'new' }],
-			['a user without emails changing the email', { _id: 'uid' }, { email: 'new@b.c' }],
-			['a change without email or password', user, { bio: 'hi' }],
-		] as const) {
+		(
+			[
+				['a user forced to change the password', { ...user, requirePasswordChange: true }, { newPassword: 'new' }],
+				['a user without services', { _id: 'uid' }, { newPassword: 'new' }],
+				['a user without emails changing the email', { _id: 'uid' }, { email: 'new@b.c' }],
+				['a change without email or password', user, { bio: 'hi' }],
+			] as const
+		).forEach(([description, target, settings]) => {
 			it(`does not require a second factor for ${description}`, async () => {
 				await executeSaveUserProfile.call(context, target, settings);
 
 				expect(twoFactorCall.called).to.be.false;
 			});
-		}
+		});
 	});
 
 	it('refuses when Accounts_AllowUserProfileChange is off', async () => {

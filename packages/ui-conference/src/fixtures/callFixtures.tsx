@@ -52,6 +52,7 @@ export const buildCallState = ({
 
 export const buildCallActions = (): CallActions => ({
 	toggleMic: action('toggleMic'),
+	pushToTalk: action('pushToTalk'),
 	toggleCamera: action('toggleCamera'),
 	toggleScreenShare: action('toggleScreenShare'),
 	toggleHand: action('toggleHand'),

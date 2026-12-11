@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -72,6 +72,8 @@ describe('setUsername', () => {
 		mockModel('Invites', stubs.Invites);
 		mockModel('Subscriptions', stubs.Subscriptions);
 	});
+
+	after(() => mock.restoreAll());
 
 	beforeEach(() => {
 		stubs.Subscriptions.findUserFederatedRoomIds.returns({

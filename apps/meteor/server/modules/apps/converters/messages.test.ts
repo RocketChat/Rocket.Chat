@@ -1,5 +1,5 @@
 import { rejects } from 'node:assert/strict';
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import type { IAppsMessage } from '@rocket.chat/apps';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -17,18 +17,20 @@ import { converterOrchestrator } from '../../../../tests/mocks/server/modules/ap
 
 let AppMessagesConverter: typeof import('./messages').AppMessagesConverter;
 
-before(async () => {
-	mock.module('@rocket.chat/random', {
-		exports: {
-			Random: {
-				id: () => 1,
-			},
-		},
-	});
-	({ AppMessagesConverter } = await import('./messages'));
-});
-
 describe('The AppMessagesConverter instance', () => {
+	before(async () => {
+		mock.module('@rocket.chat/random', {
+			exports: {
+				Random: {
+					id: () => 1,
+				},
+			},
+		});
+		({ AppMessagesConverter } = await import('./messages'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let messagesConverter: InstanceType<typeof AppMessagesConverter>;
 	let messagesMock: MessagesMock;
 

@@ -22,7 +22,7 @@ export const GenericTableHeaderCell = <T extends string = string>({
 	const fn = useCallback(() => onClick && sort && onClick(sort), [sort, onClick]);
 	return (
 		<TableCell clickable={!!sort} onClick={fn} {...props}>
-			<Box display='flex' alignItems='center' wrap='no-wrap'>
+			<Box display='flex' alignItems='center' justifyContent={props.align === 'end' ? 'flex-end' : undefined} wrap='no-wrap'>
 				{children}
 				{sort && <SortIcon direction={active ? direction : undefined} />}
 			</Box>

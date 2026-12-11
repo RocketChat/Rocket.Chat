@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
 export type SelectValueProps = {
@@ -62,7 +62,6 @@ function SelectValue({ placeholder, small, children }: SelectValueProps) {
 				.join(' ')}
 			tone={placeholder ? 'placeholder' : 'value'}
 			small={small || undefined}
-			render={<span />}
 		>
 			{children}
 		</SelectValueFrame>

@@ -1,7 +1,5 @@
 import colors from '@rocket.chat/fuselage-tokens/dist/colors.json' with { type: 'json' };
 import type { ReactNode } from 'react';
-import { useMemo } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 
 import BackgroundImage from './BackgroundImage.js';
 import { Wrapper } from './BackgroundLayer.styles.js';
@@ -17,15 +15,11 @@ const BackgroundLayer = ({ children }: BackgroundLayerProps) => {
 	const darkMode = useDarkMode();
 	const backgroundColor = darkMode ? colors.n800 : colors.n200;
 	const color = darkMode ? colors.white : colors.n800;
-	const backgroundImage = useMemo(
-		() =>
-			(darkMode ? backgroundDark : background) ||
-			`data:image/svg+xml,${encodeURIComponent(renderToStaticMarkup(<BackgroundImage backgroundColor={backgroundColor} />))}`,
-		[background, backgroundColor, backgroundDark, darkMode],
-	);
+	const backgroundImage = darkMode ? backgroundDark : background;
 
 	return (
-		<Wrapper color={color} backgroundImage={backgroundImage} backgroundColor={backgroundColor}>
+		<Wrapper color={color} backgroundImage={backgroundImage}>
+			{!backgroundImage && <BackgroundImage backgroundColor={backgroundColor} />}
 			{children}
 		</Wrapper>
 	);

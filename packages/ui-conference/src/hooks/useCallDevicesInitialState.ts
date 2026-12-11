@@ -37,17 +37,28 @@ export type NoiseMethod = 'none' | 'browser' | 'rnnoise';
 
 export type CallNoiseSuppressionPreference = { noiseMethod: NoiseMethod };
 
+/** Whether holding Space opens a muted microphone for as long as it is held. */
+export type CallPushToTalkPreference = { pushToTalk: boolean };
+
 type StoredCallPreferences = CallPreferences &
 	CallDevices &
 	CallRingPreference &
 	CallVideoQualityPreference &
-	CallNoiseSuppressionPreference;
+	CallNoiseSuppressionPreference &
+	CallPushToTalkPreference;
 
 /**
  * Muted and unseen is the safe way in: it can only surprise in the harmless direction. The browser's filter is what
  * every call had before there was a choice, so nobody's voice changes until they ask for it.
  */
-const DEFAULTS: StoredCallPreferences = { mic: true, cam: false, ring: true, videoQuality: 'auto', noiseMethod: 'browser' };
+const DEFAULTS: StoredCallPreferences = {
+	mic: true,
+	cam: false,
+	ring: true,
+	videoQuality: 'auto',
+	noiseMethod: 'browser',
+	pushToTalk: false,
+};
 
 const STORAGE_KEY = 'videoconf-call-preferences';
 
@@ -195,6 +206,16 @@ export const useNoiseSuppressionPreference = () => {
 	);
 
 	return { noiseMethod, selectNoiseMethod };
+};
+
+/** Whether Space is push to talk, remembered like the rest of it. Off until asked for, since Space also scrolls and presses. */
+export const usePushToTalkPreference = () => {
+	const [stored, setStored] = useStoredCallPreferences();
+
+	const { pushToTalk } = stored;
+	const setPushToTalk = useCallback((enabled: boolean) => setStored((current) => ({ ...current, pushToTalk: enabled })), [setStored]);
+
+	return { pushToTalk, setPushToTalk };
 };
 
 /** Which resolution to ask the camera for, remembered like the rest of it. */

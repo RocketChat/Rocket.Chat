@@ -29,7 +29,8 @@ describe('[CardGrid Props]', () => {
 
 		const grid = screen.getByTestId('grid');
 		expect(grid).toHaveClass('rcx-card-grid', 'custom');
-		expect(grid.style.getPropertyValue('--rcx-card-grid-min-row-height')).toBe('120px');
+		// oxlint-disable-next-line testing-library/no-node-access -- the cell CardGrid wraps a card in has no role or text of its own to query by
+		expect(grid.firstElementChild).toHaveStyle({ minHeight: '120px' });
 		expect(ref.current).toBe(grid);
 	});
 });

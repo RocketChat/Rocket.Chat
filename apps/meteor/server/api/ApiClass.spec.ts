@@ -1,11 +1,22 @@
 // oxlint-disable jest/expect-expect -- these tests assert types at compile time
-import type { PaginatedResult } from '@rocket.chat/rest-typings';
+import type { AuthEndpoints, PaginatedResult } from '@rocket.chat/rest-typings';
 import type { ValidateFunction } from 'ajv';
 
 import type { APIClass, ExtractRoutesFromAPI } from './ApiClass';
 
 type Expect<T extends true> = T;
 type ShallowEqual<X, Y> = X extends Y ? (Y extends X ? true : false) : false;
+
+it('accepts typed password credentials and provider-specific login fields', () => {
+	interface PasswordCredentials {
+		username: string;
+		password: string;
+	}
+	type LoginBody = Parameters<AuthEndpoints['/v1/login']['POST']>[0];
+	true as Expect<PasswordCredentials extends LoginBody ? true : false>;
+	true as Expect<{ resume: string } extends LoginBody ? true : false>;
+	true as Expect<string extends LoginBody ? false : true>;
+});
 
 type API = APIClass<
 	'/v1',

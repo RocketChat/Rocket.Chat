@@ -40,3 +40,4 @@ export * from './useUTCClock';
 export * from './useUserCustomFields';
 export * from './useUserDisplayName';
 export * from './useValidatePassword';
+export * from './useShortcut';

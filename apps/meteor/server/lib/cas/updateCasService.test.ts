@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import sinon from 'sinon';
@@ -11,16 +11,18 @@ const notifyOnLoginServiceConfigurationChangedByService = sandbox.stub();
 
 let updateCasServices: any;
 
-before(async () => {
-	mock.module('./logger', { exports: { logger: { info: sandbox.stub() } } });
-	mock.module('../../settings/cached', { exports: { settings: { get: (id: string) => settingValues.get(id) } } });
-	mock.module('../notifyListener', {
-		exports: { notifyOnLoginServiceConfigurationChanged, notifyOnLoginServiceConfigurationChangedByService },
-	});
-	({ updateCasServices } = await import('./updateCasService'));
-});
-
 describe('updateCasServices', () => {
+	before(async () => {
+		mock.module('./logger', { exports: { logger: { info: sandbox.stub() } } });
+		mock.module('../../settings/cached', { exports: { settings: { get: (id: string) => settingValues.get(id) } } });
+		mock.module('../notifyListener', {
+			exports: { notifyOnLoginServiceConfigurationChanged, notifyOnLoginServiceConfigurationChangedByService },
+		});
+		({ updateCasServices } = await import('./updateCasService'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LoginServiceConfiguration', LoginServiceConfiguration);
 	});

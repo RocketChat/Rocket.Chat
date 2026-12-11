@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -13,12 +13,6 @@ const BridgeMock = sandbox.stub().callsFake(function (this: { init: typeof initM
 
 let startIrcBridge: typeof import('./startIrcBridge').startIrcBridge;
 
-before(async () => {
-	mock.module('./irc-bridge', { exports: { default: { __esModule: true, default: BridgeMock } } });
-	mock.module('../../settings/cached', { exports: { settings: { get: settingsGetMock } } });
-	({ startIrcBridge } = await import('./startIrcBridge'));
-});
-
 const settingValues: Record<string, unknown> = {
 	IRC_Protocol: 'RFC2813',
 	IRC_Host: 'irc.example.com',
@@ -30,6 +24,14 @@ const settingValues: Record<string, unknown> = {
 };
 
 describe('startIrcBridge', () => {
+	before(async () => {
+		mock.module('./irc-bridge', { exports: { default: { __esModule: true, default: BridgeMock } } });
+		mock.module('../../settings/cached', { exports: { settings: { get: settingsGetMock } } });
+		({ startIrcBridge } = await import('./startIrcBridge'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		sandbox.resetHistory();
 		initMock.resolves();

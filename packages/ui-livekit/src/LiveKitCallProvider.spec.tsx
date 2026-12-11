@@ -1,5 +1,5 @@
 import { useLiveKitRoom } from '@livekit/components-react';
-import type { CallActions } from '@rocket.chat/ui-conference';
+import type { CallActions } from '@rocket.chat/ui-conference/window';
 import { act, render } from '@testing-library/react';
 import { ConnectionState } from 'livekit-client';
 import type { ReactNode } from 'react';
@@ -41,7 +41,7 @@ jest.mock('@rocket.chat/ui-client', () => ({
 	useUserDisplayName: () => '',
 }));
 
-jest.mock('@rocket.chat/ui-conference', () => ({
+jest.mock('@rocket.chat/ui-conference/window', () => ({
 	CallStateProvider: ({ children }: { children: ReactNode }) => children,
 	CallActionsProvider: ({ value, children }: { value: CallActions; children: ReactNode }) => {
 		actions = value;
@@ -124,4 +124,44 @@ it('says nothing when the reader cancels the screen picker, but reports a real f
 	localParticipant.setScreenShareEnabled.mockRejectedValueOnce(new Error('not supported'));
 	await act(async () => actions?.toggleScreenShare());
 	expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: expect.any(Error) });
+});
+
+describe('push to talk', () => {
+	// The permission prompt holds the microphone back for as long as the reader takes to answer it.
+	it('closes a microphone that opens after the key was let go', async () => {
+		renderProvider();
+		let opened: () => void = () => undefined;
+		localParticipant.setMicrophoneEnabled.mockReturnValueOnce(
+			new Promise<void>((resolve) => {
+				opened = resolve;
+			}),
+		);
+		localParticipant.setMicrophoneEnabled.mockResolvedValue(undefined);
+
+		await act(async () => actions?.pushToTalk(true));
+		await act(async () => actions?.pushToTalk(false));
+		localParticipant.setMicrophoneEnabled.mockClear();
+		await act(async () => opened());
+
+		expect(localParticipant.setMicrophoneEnabled.mock.calls).toEqual([[false]]);
+	});
+
+	it('leaves a microphone that opens late open while the key is held again', async () => {
+		renderProvider();
+		let opened: () => void = () => undefined;
+		localParticipant.setMicrophoneEnabled.mockReturnValueOnce(
+			new Promise<void>((resolve) => {
+				opened = resolve;
+			}),
+		);
+		localParticipant.setMicrophoneEnabled.mockResolvedValue(undefined);
+
+		await act(async () => actions?.pushToTalk(true));
+		await act(async () => actions?.pushToTalk(false));
+		await act(async () => actions?.pushToTalk(true));
+		localParticipant.setMicrophoneEnabled.mockClear();
+		await act(async () => opened());
+
+		expect(localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
+	});
 });

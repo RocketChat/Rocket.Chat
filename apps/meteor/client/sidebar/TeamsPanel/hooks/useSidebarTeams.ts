@@ -1,5 +1,5 @@
 import type { ISidebarTeam } from '@rocket.chat/core-typings';
-import { useEndpoint, useUserPreference } from '@rocket.chat/ui-contexts';
+import { useEndpoint, useToastMessageDispatch, useUserPreference } from '@rocket.chat/ui-contexts';
 import { useMutation } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
@@ -23,13 +23,18 @@ export const useSidebarTeams = () => {
 export const useSaveSidebarTeams = () => {
 	const { teamsUnreads } = useSidebarTeams();
 	const saveUserPreferences = useEndpoint('POST', '/v1/users.setPreferences');
+	const dispatchToastMessage = useToastMessageDispatch();
 
-	const { mutate: saveSidebarTeams } = useMutation({
+	const { mutate: saveSidebarTeams, mutateAsync: saveSidebarTeamsAsync } = useMutation({
 		mutationFn: (teams: ISidebarTeam[]) => saveUserPreferences({ data: { sidebarTeams: teams } }),
 	});
 
-	const save = (keys: string[], changed?: { key: string; options: TeamUnreadOptions }) =>
-		saveSidebarTeams(keys.map((key) => ({ _id: key, ...teamsUnreads[key], ...(changed?.key === key && changed.options) })));
+	const showOrderError = (error: unknown) => dispatchToastMessage({ type: 'error', message: error });
+
+	const toSidebarTeams = (keys: string[], changed?: { key: string; options: TeamUnreadOptions }) =>
+		keys.map((key) => ({ _id: key, ...teamsUnreads[key], ...(changed?.key === key && changed.options) }));
+
+	const saveTeamOrder = (keys: string[]) => saveSidebarTeamsAsync(toSidebarTeams(keys), { onError: showOrderError });
 
 	const moveTeam = (currentKeys: string[], key: string, direction: 'up' | 'down') => {
 		const index = currentKeys.indexOf(key);
@@ -41,11 +46,11 @@ export const useSaveSidebarTeams = () => {
 
 		const keys = [...currentKeys];
 		[keys[index], keys[target]] = [keys[target], keys[index]];
-		save(keys);
+		saveSidebarTeams(toSidebarTeams(keys), { onError: showOrderError });
 	};
 
 	const setTeamUnreads = (currentKeys: string[], key: string, option: keyof TeamUnreadOptions, value: boolean) =>
-		save(currentKeys, { key, options: { [option]: value } });
+		saveSidebarTeams(toSidebarTeams(currentKeys, { key, options: { [option]: value } }));
 
-	return { moveTeam, setTeamUnreads };
+	return { moveTeam, setTeamUnreads, saveTeamOrder };
 };

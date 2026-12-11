@@ -214,4 +214,14 @@ describe('ToastBarProgress', () => {
 		expect(bar).toHaveClass('rcx-toastbar_progressbar');
 		await expectForwards(container, bar, { ...forwarded, ref });
 	});
+
+	it('renders its children inside the bar', () => {
+		render(
+			<ToastBarProgress data-testid='bar'>
+				<span>inside</span>
+			</ToastBarProgress>,
+		);
+
+		expect(screen.getByTestId('bar')).toContainElement(screen.getByText('inside'));
+	});
 });

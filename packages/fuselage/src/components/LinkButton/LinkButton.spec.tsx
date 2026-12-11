@@ -35,3 +35,11 @@ describe('[LinkButton Component]', () => {
 		expect(screen.getByRole('paragraph')).toHaveTextContent("Didn't receive email? Resend or change email");
 	});
 });
+
+describe('[LinkButton testID]', () => {
+	it('renders the testID as data-testid', () => {
+		render(<LinkButton testID='resend'>Resend</LinkButton>);
+
+		expect(screen.getByTestId('resend')).toBe(screen.getByRole('button', { name: 'Resend' }));
+	});
+});

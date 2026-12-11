@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -7,12 +7,14 @@ const readPrivateAssetText = sinon.stub();
 
 let getMomentLocale: typeof import('./getMomentLocale').getMomentLocale;
 
-before(async () => {
-	mock.module('./privateAssets', { exports: { readPrivateAssetText } });
-	({ getMomentLocale } = await import('./getMomentLocale'));
-});
-
 describe('getMomentLocale', () => {
+	before(async () => {
+		mock.module('./privateAssets', { exports: { readPrivateAssetText } });
+		({ getMomentLocale } = await import('./getMomentLocale'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		readPrivateAssetText.reset();
 	});
