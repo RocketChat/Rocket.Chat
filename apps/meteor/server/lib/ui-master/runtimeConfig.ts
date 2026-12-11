@@ -1,16 +1,19 @@
 import { createHash } from 'node:crypto';
 
+import { getClientVersion } from './clientVersion';
 import { settings } from '../../settings';
 import { setStaticFilesHeaders } from '../cors/cors';
 import { fallbackUrlUnder, routePatternUnder } from '../http/fallbackUrl';
 import { httpApp } from '../http/httpServer';
+
+const { _id: arch, versionRefreshable, versionNonRefreshable } = getClientVersion();
 
 /** The globals the web client reads from the page: where the server is and which build the page loads. */
 export const getRuntimeConfig = () => ({
 	ROOT_URL: __meteor_runtime_config__.ROOT_URL,
 	ROOT_URL_PATH_PREFIX: __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '',
 	isModern: true,
-	autoupdate: { versions: __meteor_runtime_config__.autoupdate?.versions ?? {} },
+	autoupdate: { versions: { [arch]: { versionRefreshable, versionNonRefreshable } } },
 });
 
 // A string literal, so the config can sit inside a <script> tag without closing it.

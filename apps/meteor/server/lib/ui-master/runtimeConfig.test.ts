@@ -12,7 +12,6 @@ describe('runtimeConfig', () => {
 	const config = {
 		ROOT_URL: 'http://localhost:3000/chat',
 		ROOT_URL_PATH_PREFIX: '/chat',
-		autoupdate: { versions: { 'web.browser': { versionRefreshable: 'a', versionNonRefreshable: 'b' } } },
 	};
 
 	before(async () => {
@@ -21,6 +20,9 @@ describe('runtimeConfig', () => {
 		httpApp.notFound((c) => c.text('fallback', 404));
 		mock.module('../http/httpServer', { exports: { httpApp } });
 		mock.module('../cors/cors', { exports: { setStaticFilesHeaders: () => undefined } });
+		mock.module('./clientVersion', {
+			exports: { getClientVersion: () => ({ _id: 'web.browser', version: 'v', versionRefreshable: 'v', versionNonRefreshable: 'v' }) },
+		});
 		mock.module('../../settings', { exports: { settings: { get: (id: string) => id === 'Enable_CSP' && cspEnabled } } });
 		runtimeConfig = await import('./runtimeConfig');
 	});
@@ -44,7 +46,7 @@ describe('runtimeConfig', () => {
 			ROOT_URL: 'http://localhost:3000/chat',
 			ROOT_URL_PATH_PREFIX: '/chat',
 			isModern: true,
-			autoupdate: config.autoupdate,
+			autoupdate: { versions: { 'web.browser': { versionRefreshable: 'v', versionNonRefreshable: 'v' } } },
 		});
 	});
 
