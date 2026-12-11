@@ -9,6 +9,8 @@ import type { NativeSurfaceRenderer } from '../UiKitMessage';
 import { UiKitContext } from '../context';
 
 const widthFlex = { narrow: 1, standard: 2, wide: 3 } as const;
+// Narrow screens wrap items instead of shrinking them below these widths
+const minWidths = { narrow: 64, standard: 96, wide: 128 } as const;
 
 const alignItemsFor = (alignment: string | undefined) => {
 	if (alignment === 'center') return 'center';
@@ -45,6 +47,7 @@ export function LayoutGridBlock({ block, renderer }: { block: UiKit.LayoutGridBl
 							key={ci}
 							style={{
 								flex: widthFlex[item.width ?? 'standard'],
+								minWidth: minWidths[item.width ?? 'standard'],
 								padding: 8,
 								alignItems: alignItemsFor(item.horizontal_alignment),
 							}}
