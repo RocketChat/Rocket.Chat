@@ -5,6 +5,8 @@ export const clearDecryptedFilesCache = async (): Promise<void> => {
 		return;
 	}
 
+	navigator.serviceWorker?.controller?.postMessage({ type: 'clear-decrypted-cache' });
+
 	try {
 		await window.caches.delete(DECRYPTED_FILES_CACHE);
 	} catch (error) {

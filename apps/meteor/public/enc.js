@@ -49,6 +49,19 @@ const getUrlParams = (url) => {
 	return { key, iv, url: newUrl, name, type };
 };
 
+const DECRYPTED_FILES_CACHE = 'v1';
+
+let cacheGeneration = 0;
+
+self.addEventListener('message', (event) => {
+	if (event.data.type !== 'clear-decrypted-cache') {
+		return;
+	}
+
+	cacheGeneration++;
+	event.waitUntil(caches.delete(DECRYPTED_FILES_CACHE));
+});
+
 self.addEventListener('fetch', (event) => {
 	if (!event.request.url.includes('/file-decrypt/')) {
 		return;
@@ -68,6 +81,8 @@ self.addEventListener('fetch', (event) => {
 				if (response) {
 					return response;
 				}
+
+				const generation = cacheGeneration;
 
 				return fetch(requestToFetch)
 					.then(async (res) => {
@@ -90,9 +105,10 @@ self.addEventListener('fetch', (event) => {
 							headers: newHeaders,
 						});
 
-						await caches.open('v1').then((cache) => {
-							cache.put(requestToFetch, response.clone());
-						});
+						const cache = await caches.open(DECRYPTED_FILES_CACHE);
+						if (generation === cacheGeneration) {
+							await cache.put(requestToFetch, response.clone());
+						}
 
 						return response;
 					})
