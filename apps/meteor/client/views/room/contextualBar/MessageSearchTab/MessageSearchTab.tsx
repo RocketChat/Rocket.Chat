@@ -80,7 +80,8 @@ const MessageSearchTab = () => {
 	const roomChosen = useE2EESearchSettings()?.rooms.includes(room._id) ?? false;
 	// A chosen room keeps its encrypted messages in the index after its encryption is turned off, until the user leaves it.
 	const localRoom = !!room.encrypted || (roomChosen && !!subscription);
-	const localBackend = localRoom ? indexBackend : undefined;
+	// A room that is not chosen has no hits in the index, also while a removal of its hits is still running.
+	const localBackend = localRoom && roomChosen ? indexBackend : undefined;
 	// The local index finds the encrypted messages, and the server search finds the others.
 	const localSearch = !!localBackend || (localRoom && indexExpected);
 	const localQuery = useLocalMessageSearchQuery({ backend: localBackend, searchText, limit });
@@ -157,7 +158,7 @@ const MessageSearchTab = () => {
 				{providerQuery.isSuccess && localSearch && (
 					<>
 						{roomChosen ? <LocalSearchIndexStatus backend={localBackend} rid={room._id} /> : <LocalSearchIndexRoomPrompt rid={room._id} />}
-						{!localBackend && indexStatus !== 'opening' && (
+						{!indexBackend && indexStatus !== 'opening' && (
 							<LocalSearchIndexStatusPanel>
 								<Callout
 									type='warning'

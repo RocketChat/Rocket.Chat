@@ -165,6 +165,8 @@ describe('MessageSearchTab local search', () => {
 	afterEach(() => {
 		mockBackend = undefined;
 		mockProgress = undefined;
+		mockChosenRooms = ['r1'];
+		mockIndexExpected = false;
 		jest.restoreAllMocks();
 	});
 
@@ -318,6 +320,21 @@ describe('MessageSearchTab local search', () => {
 		act(() => mockIndexVersion.bump());
 
 		expect(await screen.findByRole('button', { name: /indexed later/ })).toBeInTheDocument();
+	});
+
+	it('removes the hits at once when the user removes the room from the index in the settings', async () => {
+		mockIndexExpected = true;
+		renderTab();
+		await userEvent.type(screen.getByRole('textbox', { name: 'Search_Messages' }), 'note');
+		expect(await screen.findByRole('button', { name: /second note/ })).toBeInTheDocument();
+
+		// The index still holds the hits of the room: its removal from the index has not run yet. The settings mock is not a
+		// store, so a change of the index renders the tab again.
+		mockChosenRooms = [];
+		act(() => mockIndexVersion.bump());
+
+		expect(await screen.findByText('E2E_Local_Search_Room_Not_Chosen_Title')).toBeInTheDocument();
+		await waitFor(() => expect(screen.queryByRole('button', { name: /note/ })).not.toBeInTheDocument());
 	});
 
 	it('ends the loading state when the local index refuses the search', async () => {
