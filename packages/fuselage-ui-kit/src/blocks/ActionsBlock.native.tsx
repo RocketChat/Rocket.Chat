@@ -33,7 +33,11 @@ const ActionsBlock = ({ block, surfaceRenderer }: ActionsBlockProps) => {
 				<View key={`${i}:${element.actionId}`}>{surfaceRenderer.renderActionsBlockElement(element, i)}</View>
 			))}
 			{showMoreVisible && (
-				<Pressable style={[styles.showMore, { backgroundColor: surfaceTokens[theme].neutral }]} onPress={handleShowMore}>
+				<Pressable
+					accessibilityRole='button'
+					style={[styles.showMore, { backgroundColor: surfaceTokens[theme].neutral }]}
+					onPress={handleShowMore}
+				>
 					<Text style={[styles.showMoreText, { color: fontTokens[theme].hint }]}>Show more...</Text>
 				</Pressable>
 			)}
