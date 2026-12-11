@@ -199,7 +199,7 @@ describe('XMPPServerService lifecycle', () => {
 		expect(start).toHaveBeenCalledTimes(2);
 	});
 
-	it('stops without waiting for remote rooms to be rejoined (configuration-and-lifecycle R8)', async () => {
+	it('fails a remote-room rejoin still waiting for its connection when stopped (configuration-and-lifecycle R8)', async () => {
 		const peer = await startSilentPeer();
 		mockRemoteRoomWithTwoMembers();
 		settings.set('XMPP_Server_Enabled', true);

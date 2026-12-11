@@ -62,7 +62,8 @@ under load.
   the database. A failure in that step is logged and does not stop the listener
   ([ADR 0012](../adr/0012-core-state-is-ephemeral-and-rebuilt-from-the-database.md)).
 - **R8** Disabling the feature or stopping the service closes the listener and every S2S
-  connection. Stopping does not wait for remote rooms to be rejoined.
+  connection. Stopping starts no further remote-room rejoin, and fails any rejoin still
+  waiting for its S2S connection.
 - **R9** Inbound handlers run detached from the stanza that triggered them; a handler
   failure is logged and never closes the stream.
 - **R14** While `XMPP_Server_Enabled` is on and the license lacks the `federation` module,
