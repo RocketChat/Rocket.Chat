@@ -286,6 +286,7 @@ runs:
       run: |
         if [[ $(jq 'length' history-data.json) -eq 0 ]]; then
           echo "No previous measurement in history"
+          rm -f baseline-sizes.json
           exit 0
         fi
 
