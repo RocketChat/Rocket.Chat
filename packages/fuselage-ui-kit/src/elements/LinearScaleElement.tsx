@@ -32,7 +32,7 @@ const LinearScaleElement = ({ className, block, context, surfaceRenderer }: Line
 						<Button
 							key={i}
 							disabled={loading}
-							variant={(error && 'danger') || (point === String(value) && 'primary') || undefined}
+							variant={(point === String(value) && 'primary') || (error && 'danger') || undefined}
 							aria-pressed={point === String(value)}
 							compact
 							size='small'

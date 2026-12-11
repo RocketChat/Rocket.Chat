@@ -90,3 +90,18 @@ describe('selecting a point', () => {
 		expect(screen.getByRole('button', { name: '4' })).toHaveAttribute('aria-pressed', 'true');
 	});
 });
+
+it('shows the selected point as selected while the field has an error', () => {
+	const block: UiKit.LinearScaleElement = { type: 'linear_scale', appId: 'test', blockId: 'test', actionId: 'test', minValue: 1, maxValue: 5 };
+
+	render(
+		<MockedServerContext>
+			<UiKitContext.Provider value={{ action: jest.fn(), values: { test: { value: '3' } }, errors: { test: 'Required' } }}>
+				<LinearScaleElement index={0} block={block} context={BlockContext.FORM} surfaceRenderer={messageParser} />
+			</UiKitContext.Provider>
+		</MockedServerContext>,
+	);
+
+	expect(screen.getByRole('button', { name: '3' })).toHaveClass('rcx-button--primary');
+	expect(screen.getByRole('button', { name: '2' })).toHaveClass('rcx-button--danger');
+});
