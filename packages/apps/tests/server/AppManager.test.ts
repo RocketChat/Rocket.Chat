@@ -185,6 +185,21 @@ describe('AppManager', () => {
 			assert.strictEqual(appliedPolicy(manager), 'none');
 		});
 
+		it('keeps the policy the app was built with and reports the failure when the stored one cannot be read', async () => {
+			const { manager, retrieveOne } = managerCompilingFromStorage();
+			const failure = new Error('storage is unavailable');
+			retrieveOne.mock.mockImplementation(() => Promise.reject(failure));
+			const warn = mock.method(console, 'warn', () => {});
+
+			await manager.load();
+
+			assert.strictEqual(appliedPolicy(manager), 'all');
+			assert.deepStrictEqual(
+				warn.mock.calls.map((call) => call.arguments.at(-1)),
+				[failure],
+			);
+		});
+
 		it('applies it to an app another server instance installed', async () => {
 			const { manager, retrieveOne } = managerCompilingFromStorage();
 			retrieveOne.mock.mockImplementationOnce(storageHolding(readBeforeTheChange));
