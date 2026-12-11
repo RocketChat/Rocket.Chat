@@ -49,7 +49,7 @@ const NavBarSection = (props: NavbarSectionProps) => {
 			}
 		>
 			{groups.map((child, index) => (
-				<Fragment key={index}>
+				<Fragment key={child.key ?? index}>
 					{child}
 					{index < groups.length - 1 && <NavBarDivider />}
 				</Fragment>
