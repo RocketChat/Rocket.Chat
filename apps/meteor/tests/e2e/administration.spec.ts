@@ -15,7 +15,7 @@ import {
 } from './page-objects';
 import { AdminDeviceManagement } from './page-objects/admin-device-management';
 import { ToastMessages } from './page-objects/fragments';
-import { createTargetChannel, setSettingValueById } from './utils';
+import { createTargetChannel, deleteChannel, setSettingValueById } from './utils';
 import { test, expect } from './utils/test';
 
 test.use({ storageState: Users.admin.state });
@@ -468,14 +468,16 @@ test.describe.parallel('administration', () => {
 
 		test.describe('Outgoing webhook history', () => {
 			let outgoingIntegrationId: string;
+			let webhookChannel: string;
 
 			test.beforeAll(async ({ api }) => {
+				webhookChannel = await createTargetChannel(api);
 				const response = await api.post('/integrations.create', {
 					type: 'webhook-outgoing',
 					name: faker.string.uuid(),
 					enabled: true,
 					event: 'sendMessage',
-					channel: '#general',
+					channel: `#${webhookChannel}`,
 					urls: ['http://localhost:3000/outgoing-webhook-history'],
 					username: 'rocket.cat',
 					scriptEnabled: false,
@@ -485,7 +487,10 @@ test.describe.parallel('administration', () => {
 			});
 
 			test.afterAll(async ({ api }) => {
-				await api.post('/integrations.remove', { type: 'webhook-outgoing', integrationId: outgoingIntegrationId });
+				if (outgoingIntegrationId) {
+					await api.post('/integrations.remove', { type: 'webhook-outgoing', integrationId: outgoingIntegrationId });
+				}
+				await deleteChannel(api, webhookChannel);
 			});
 
 			test('should show the empty state for a webhook that has no history', async ({ page }) => {
