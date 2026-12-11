@@ -68,17 +68,39 @@ const holdSecondLicenseRead = (): ((granted: boolean) => void) => {
 	return (granted) => finish(granted);
 };
 
+const startSilentPeer = async (): Promise<{ port: number; connections: net.Socket[]; close: () => void }> => {
+	const connections: net.Socket[] = [];
+	const peer = net.createServer((socket) => connections.push(socket));
+	await new Promise<void>((resolve) => peer.listen(0, '127.0.0.1', resolve));
+	const { port } = peer.address() as net.AddressInfo;
+	return {
+		port,
+		connections,
+		close: () => {
+			connections.forEach((socket) => socket.destroy());
+			peer.close();
+		},
+	};
+};
+
+const mockRemoteRoomWithTwoMembers = (): void => {
+	const room = { _id: 'remote-room', xmppFederation: { role: 'remote-muc', muc: 'room@muc.remote.example' } };
+	mockModel('Rooms', {
+		findByXMPPRole: (role: string) => ({ toArray: async () => (role === 'remote-muc' ? [room] : []) }),
+		findOneById: async () => room,
+	});
+	mockModel('Subscriptions', { findByRoomId: () => ({ toArray: async () => [{ u: { _id: 'alice' } }, { u: { _id: 'bob' } }] }) });
+	mockModel('Users', { findOneById: async (_id: string) => ({ _id, username: _id }) });
+};
+
 const settingChangeHandlerOf = (service: XMPPServerService): ((event: { setting: { _id: string } }) => Promise<void>) =>
 	(service as unknown as { onEvent: jest.Mock }).onEvent.mock.calls.find(([event]) => event === 'watch.settings')[1];
 
 describe('XMPPServerService lifecycle', () => {
 	let service: XMPPServerService;
 
-	beforeAll(() => {
-		mockModel('Rooms', { findByXMPPRole: () => ({ toArray: async () => [] }) });
-	});
-
 	beforeEach(async () => {
+		mockModel('Rooms', { findByXMPPRole: () => ({ toArray: async () => [] }) });
 		settings.set('XMPP_Server_Domain', 'a.localhost');
 		settings.set('XMPP_Server_Port', await freePort());
 		settings.delete('XMPP_Server_Domain_Allow_List');
@@ -175,5 +197,57 @@ describe('XMPPServerService lifecycle', () => {
 
 		await changeAllowList('a.tld');
 		expect(start).toHaveBeenCalledTimes(2);
+	});
+
+	it('stops without waiting for remote rooms to be rejoined (configuration-and-lifecycle R8)', async () => {
+		const peer = await startSilentPeer();
+		mockRemoteRoomWithTwoMembers();
+		settings.set('XMPP_Server_Enabled', true);
+		hasModule.mockResolvedValue(true);
+		service = new XMPPServerService({ resolver: async () => [{ host: '127.0.0.1', port: peer.port }] });
+
+		try {
+			void service.started();
+			await waitFor(() => peer.connections.length === 1);
+			const stopRequestedAt = Date.now();
+			await service.stopped();
+
+			expect(Date.now() - stopRequestedAt).toBeLessThan(5000);
+			expect(service.isRunning()).toBe(false);
+			expect(peer.connections).toHaveLength(1);
+		} finally {
+			peer.close();
+		}
+	});
+
+	it('rejoins no remote room once stopped while the listener starts (configuration-and-lifecycle R8)', async () => {
+		const peer = await startSilentPeer();
+		mockRemoteRoomWithTwoMembers();
+		settings.set('XMPP_Server_Enabled', true);
+		hasModule.mockResolvedValue(true);
+		service = new XMPPServerService({ resolver: async () => [{ host: '127.0.0.1', port: peer.port }] });
+		const realStart = XMPPServer.prototype.start;
+		let finishStart: () => void = () => undefined;
+		const start = jest.spyOn(XMPPServer.prototype, 'start').mockImplementation(async function (this: XMPPServer) {
+			await new Promise<void>((resolve) => {
+				finishStart = resolve;
+			});
+			return realStart.call(this);
+		});
+
+		try {
+			void service.started();
+			await waitFor(() => start.mock.calls.length === 1);
+			const stopRequestedAt = Date.now();
+			const stopping = service.stopped();
+			finishStart();
+			await stopping;
+
+			expect(Date.now() - stopRequestedAt).toBeLessThan(5000);
+			expect(service.isRunning()).toBe(false);
+			expect(peer.connections).toHaveLength(0);
+		} finally {
+			peer.close();
+		}
 	});
 });

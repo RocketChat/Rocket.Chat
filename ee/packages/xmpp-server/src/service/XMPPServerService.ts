@@ -171,6 +171,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	override async stopped(): Promise<void> {
 		this.stopRequested = true;
+		await this.stopServer();
 		await this.reconfiguring;
 		this.scheduleRecheck(false);
 		await this.stopServer();
@@ -519,6 +520,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			}
 			const subscriptions = await Subscriptions.findByRoomId(room._id, { projection: { 'u._id': 1 } }).toArray();
 			for (const { u } of subscriptions) {
+				if (this.stopRequested) {
+					return;
+				}
 				await this.joinRemoteMUC(u._id, room._id).catch((err) =>
 					this.logger.warn({ msg: 'Failed to rejoin remote MUC', room: room.xmppFederation.muc, user: u._id, err }),
 				);

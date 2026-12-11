@@ -14,7 +14,10 @@ Supersedes [ADR 0013](0013-reconfigure-restarts-the-listener-only-for-listener-s
   fails, it also reads them again on a timer whose interval doubles up to a minute, since a
   `license.module` event can miss a service that is still starting. Reconfigurations are
   serialized: a burst of setting changes runs one `applyConfiguration` at a time. Stopping
-  the service waits for the reconfiguration in progress, and none runs after it.
+  the service closes the server, waits for the reconfiguration in progress, and closes any
+  server that reconfiguration started; none runs after it. Closing first fails the remote
+  room joins that restoring MUC state has queued, and no join starts once stopping, so the
+  wait never depends on a peer.
 - When the feature is disabled, unlicensed or has no domain, the server is stopped.
 - A fingerprint of the settings only a new listener applies (domain, port, MUC subdomain,
   certificate, key and allow list) decides between a restart and a soft update. The allow
