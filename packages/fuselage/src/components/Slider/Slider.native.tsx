@@ -1,7 +1,7 @@
 import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { PanResponder, View, useColorScheme } from 'react-native';
 
 export type SliderProps = {
@@ -45,7 +45,9 @@ function Slider({ value, defaultValue = 0, onChange, minValue = 0, maxValue = 10
 
 	// The responder is created once, so it reads the latest props through a ref
 	const latest = useRef({ commit, disabled });
-	latest.current = { commit, disabled };
+	useLayoutEffect(() => {
+		latest.current = { commit, disabled };
+	});
 	const grabbedAt = useRef(0);
 
 	const responder = useRef(
