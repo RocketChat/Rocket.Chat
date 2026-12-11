@@ -1,6 +1,6 @@
 import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
 import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
-import { Pressable, Text, useColorScheme } from 'react-native';
+import { ActivityIndicator, Pressable, Text, useColorScheme } from 'react-native';
 
 import type { ButtonContract } from './Button.contract';
 import { mapAccessibilityAttributes } from '../../helpers/mapAccessibilityAttributes';
@@ -133,7 +133,8 @@ function Button({ variant, size, square, compact, disabled, loading, icon, child
 				gap: 4,
 			}}
 		>
-			{icon && <Icon size={small ? 'x12' : 'x16'} name={icon} color={v === 'secondary' ? 'default' : 'white'} />}
+			{loading && <ActivityIndicator size='small' color={font} />}
+			{icon && !loading && <Icon size={small ? 'x12' : 'x16'} name={icon} color={v === 'secondary' ? 'default' : 'white'} />}
 			{children != null && (
 				<Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', textAlign: 'center', color: font }}>{children}</Text>
 			)}
