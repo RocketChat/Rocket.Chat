@@ -28,7 +28,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"dompurify": "~3.4.17"
+		"dompurify": "~3.5.0"
 	},
 	"devDependencies": {
 		"@rocket.chat/core-typings": "workspace:~",

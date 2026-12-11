@@ -10643,7 +10643,7 @@ __metadata:
     "@types/react": "npm:~19.2.18"
     "@types/react-dom": "npm:~19.2.7"
     date-fns: "npm:~4.1.0"
-    dompurify: "npm:~3.4.17"
+    dompurify: "npm:~3.5.0"
     highlight.js: "npm:11.8.0"
     i18next: "npm:~26.4.2"
     identity-obj-proxy: "npm:^3.0.0"
@@ -10871,7 +10871,7 @@ __metadata:
     css-vars-ponyfill: "npm:^2.4.9"
     cssnano: "npm:^7.1.9"
     date-fns: "npm:~4.1.0"
-    dompurify: "npm:~3.4.17"
+    dompurify: "npm:~3.5.0"
     emoji-mart: "npm:^3.0.1"
     history: "npm:~5.3.0"
     i18next: "npm:~26.4.2"
@@ -11281,7 +11281,7 @@ __metadata:
     date.js: "npm:~0.3.3"
     debug: "npm:~4.3.7"
     docker-compose: "npm:^0.24.8"
-    dompurify: "npm:~3.4.17"
+    dompurify: "npm:~3.5.0"
     drachtio-srf: "patch:drachtio-srf@npm%3A5.0.12#~/.yarn/patches/drachtio-srf-npm-5.0.12-b0b1afaad6.patch"
     ejson: "npm:^2.2.3"
     emojibase: "npm:^17.0.0"
@@ -12119,7 +12119,7 @@ __metadata:
     "@types/jest-axe": "npm:~3.5.9"
     "@types/react": "npm:~19.2.18"
     "@types/react-dom": "npm:~19.2.7"
-    dompurify: "npm:~3.4.17"
+    dompurify: "npm:~3.5.0"
     i18next: "npm:~26.4.2"
     jest: "npm:~30.5.2"
     jest-axe: "npm:~11.0.0"
@@ -12438,7 +12438,7 @@ __metadata:
     "@types/jest": "npm:~30.0.0"
     "@types/react": "npm:~19.2.18"
     "@types/react-dom": "npm:~19.2.7"
-    dompurify: "npm:~3.4.17"
+    dompurify: "npm:~3.5.0"
     i18next: "npm:~26.4.2"
     jest: "npm:~30.5.2"
     react: "npm:~19.2.8"
@@ -12600,7 +12600,7 @@ __metadata:
     "@testing-library/react": "npm:~16.3.3"
     "@types/react": "npm:~19.2.18"
     "@types/react-dom": "npm:~19.2.7"
-    dompurify: "npm:~3.4.17"
+    dompurify: "npm:~3.5.0"
     i18next: "npm:~26.4.2"
     jest: "npm:~30.5.2"
     react: "npm:~19.2.8"
@@ -22811,15 +22811,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dompurify@npm:~3.4.17":
-  version: 3.4.17
-  resolution: "dompurify@npm:3.4.17"
+"dompurify@npm:~3.5.0":
+  version: 3.5.0
+  resolution: "dompurify@npm:3.5.0"
   dependencies:
     "@types/trusted-types": "npm:^2.0.7"
   dependenciesMeta:
     "@types/trusted-types":
       optional: true
-  checksum: 10/ae03c068bd351d1201a24a9667cb302c65939f45a0c357edec8b84133108e19ac74f355c2d8b0f30baadadd7f0be2db300d269aa80d3ee15872712ca9ff4e1a8
+  checksum: 10/958811c76d518c10683b78c06701552f3dd5fbc3b2de0070de5ebaa14bfd7587e1e6953e8c60852b87e02ae8e84174666f165849f6940b48efc913379e856423
   languageName: node
   linkType: hard
 
