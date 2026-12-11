@@ -23,7 +23,9 @@ export function VideoConferenceBlock({ block }: { block: UiKit.VideoConferenceBl
 			<Pressable
 				style={{ backgroundColor: '#156ff5', borderRadius: 4, paddingVertical: 8, paddingHorizontal: 16, alignSelf: 'flex-start' }}
 				accessibilityRole='button'
-				onPress={() => onAction({ appId: block.appId, blockId: block.blockId, actionId: 'join', value: block.blockId ?? '' })}
+				onPress={() =>
+					onAction({ appId: block.appId || 'videoconf-core', blockId: block.blockId || '', actionId: 'join', value: block.blockId || '' })
+				}
 			>
 				<Text style={{ color: '#fff', fontWeight: '600', fontSize: 14 }}>Join</Text>
 			</Pressable>
