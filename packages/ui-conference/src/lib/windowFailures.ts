@@ -3,6 +3,10 @@ import type { TranslationKey } from '@rocket.chat/ui-contexts';
 
 /** Why a call window has no call to show, when the reader did not ask it to stop. */
 export enum WindowFailure {
+	/** The call could not be created, or was created and could not be entered. */
+	StartFailed = 'start-failed',
+	/** The server answered the join with a no: the call is over, or no longer this reader's. */
+	JoinRefused = 'join-refused',
 	/** The call could not be reached, before it ever connected. */
 	MediaUnreachable = 'media-unreachable',
 	/** The workspace cannot run calls right now, whoever asks. */
@@ -27,6 +31,19 @@ type WindowFailureState = {
 
 /** What the window says about each failure. */
 export const windowFailures: Record<WindowFailure, WindowFailureState> = {
+	[WindowFailure.StartFailed]: {
+		icon: 'warning',
+		variation: 'warning',
+		title: 'Call_start_failed',
+		subtitle: 'Call_connection_failed_description',
+		retry: 'Try_again',
+	},
+	[WindowFailure.JoinRefused]: {
+		icon: 'circle-exclamation',
+		variation: 'danger',
+		title: 'Call_join_refused',
+		subtitle: 'Call_join_refused_description',
+	},
 	[WindowFailure.MediaUnreachable]: {
 		icon: 'warning',
 		variation: 'warning',

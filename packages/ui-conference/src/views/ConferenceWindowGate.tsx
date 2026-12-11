@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useConference } from '../context/ConferenceContext.js';
 import type { ConferenceMember } from '../context/definitions.js';
 import { PREFLIGHT_FACES_SHOWN } from '../lib/constants.js';
+import { WindowFailure } from '../lib/windowFailures.js';
 import ConferenceFailurePage from './ConferenceFailurePage.js';
 import ConferencePreflight from './ConferencePreflight.js';
 import ConferenceStatePage from './ConferenceStatePage.js';
@@ -33,7 +34,7 @@ const ConferenceWindowGate = ({ present, children }: ConferenceWindowGateProps) 
 
 	if (session.error) {
 		return session.error.kind === 'refused' ? (
-			<>{slots.joinRefused}</>
+			<ConferenceFailurePage failure={WindowFailure.JoinRefused} onClose={actions.leave} />
 		) : (
 			// Back to the preflight rather than straight into another attempt, with the devices they chose intact.
 			<ConferenceStatePage icon='warning' title={t('Something_went_wrong')} action={{ label: t('Retry'), onClick: session.retry }} />
