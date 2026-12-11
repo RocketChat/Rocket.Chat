@@ -11784,6 +11784,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@rocket.chat/poplib@workspace:packages/node-poplib"
   dependencies:
+    "@rocket.chat/tsconfig": "workspace:*"
     typescript: "npm:~7.0.2"
   languageName: unknown
   linkType: soft

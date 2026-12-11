@@ -3,8 +3,10 @@ import net from 'node:net';
 
 import { Logger } from '@rocket.chat/logger';
 
+import type { LocalCommand, LocalCommands } from './localCommandHandlers';
 import localHandlers from './localCommandHandlers';
 import parseMessage from './parseMessage';
+import type { PeerCommand } from './peerCommandHandlers';
 import peerHandlers from './peerCommandHandlers';
 
 const logger = new Logger('IRC Server');
@@ -13,15 +15,18 @@ type Config = {
 	server: { host: string; port: number; name: string; description: string };
 	passwords: { local: string };
 };
-const peerCommandHandlers: Record<string, (this: RFC2813, message: ReturnType<typeof parseMessage>) => unknown> = peerHandlers;
-const localCommandHandlers: Record<string, (this: RFC2813, parameters: unknown, handler: RFC2813) => void> = localHandlers;
+const peerCommandHandlers: Record<string, (this: RFC2813, message: ReturnType<typeof parseMessage>) => PeerCommand | void> = peerHandlers;
 
-class RFC2813 extends EventEmitter {
+class RFC2813 extends EventEmitter<{
+	registered: [];
+	peerCommand: [command: PeerCommand];
+	onReceiveFromLocal: LocalCommand;
+}> {
 	registerSteps: string[] = [];
 
 	isRegistered = false;
 
-	serverPrefix: string | null = null;
+	serverPrefix: string | null | undefined = null;
 
 	private receiveBuffer = '';
 
@@ -115,7 +120,7 @@ class RFC2813 extends EventEmitter {
 	/**
 	 * Sends a command message through the socket
 	 */
-	write(command: { command: string; prefix?: string; parameters?: string[]; trailer?: string }) {
+	write(command: { command: string; prefix?: string; parameters?: (string | number | undefined)[]; trailer?: string }) {
 		let buffer = command.prefix ? `:${command.prefix} ` : '';
 		buffer += command.command;
 
@@ -179,11 +184,11 @@ class RFC2813 extends EventEmitter {
 	 *
 	 *
 	 */
-	onReceiveFromLocal(command: string, parameters: unknown) {
-		if (Object.hasOwn(localCommandHandlers, command)) {
+	onReceiveFromLocal<K extends keyof LocalCommands>(command: K, parameters: LocalCommands[K]) {
+		if (Object.hasOwn(localHandlers, command)) {
 			this.log({ msg: 'Handling local command', command });
 
-			localCommandHandlers[command].call(this, parameters, this);
+			localHandlers[command].call(this, parameters, this);
 		} else {
 			this.log({ msg: 'Unhandled local command', command });
 		}

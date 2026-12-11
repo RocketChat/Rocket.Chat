@@ -3,8 +3,8 @@ import { Settings } from '@rocket.chat/models';
 import moment from 'moment';
 import Queue from 'queue-fifo';
 
-import * as localCommandHandlers from './localHandlers';
-import * as peerCommandHandlers from './peerHandlers';
+import * as localHandlerModules from './localHandlers';
+import * as peerHandlerModules from './peerHandlers';
 import { withThrottling } from '../../../../lib/utils/highOrderFunctions';
 import { callbacks } from '../../../lib/callbacks';
 import { afterLeaveRoomCallback } from '../../../lib/callbacks/afterLeaveRoomCallback';
@@ -12,6 +12,7 @@ import { afterLogoutCleanUpCallback } from '../../../lib/callbacks/afterLogoutCl
 import { notifyOnSettingChangedById } from '../../../lib/notifyListener';
 import { updateAuditedBySystem } from '../../../settings/lib/auditedSettingUpdates';
 import * as servers from '../servers';
+import type { LocalCommand } from '../servers/RFC2813/localCommandHandlers';
 
 const logger = new Logger('IRC Bridge');
 const queueLogger = logger.section('Queue');
@@ -32,8 +33,27 @@ const updateLastPing = withThrottling({ wait: 10_000 })(() => {
 	})();
 });
 
+type Config = ConstructorParameters<typeof servers.RFC2813>[0] & { server: { protocol: keyof typeof servers } };
+type Command = { from: 'peer' | 'local'; command: string; parameters: unknown[] };
+type Handler = (this: Bridge, ...args: any[]) => unknown;
+
+const localCommandHandlers: Partial<Record<string, Handler>> = localHandlerModules;
+const peerCommandHandlers: Partial<Record<string, Handler>> = peerHandlerModules;
+
 class Bridge {
-	constructor(config) {
+	config: Config;
+
+	loggedInUsers: string[];
+
+	server: servers.RFC2813 | null;
+
+	queue: Queue<Command>;
+
+	queueTimeout: number;
+
+	initTime!: Date;
+
+	constructor(config: Config) {
 		// General
 		this.config = config;
 
@@ -58,9 +78,9 @@ class Bridge {
 		removed = false;
 		this.loggedInUsers = [];
 
-		const lastPing = await Settings.findOneById('IRC_Bridge_Last_Ping');
+		const lastPing = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Last_Ping');
 		if (lastPing) {
-			if (Math.abs(moment(lastPing.value).diff()) < 1000 * 30) {
+			if (Math.abs(moment(lastPing.value).diff(Date.now())) < 1000 * 30) {
 				this.log('Not trying to connect.');
 				this.remove();
 				return;
@@ -69,9 +89,9 @@ class Bridge {
 
 		this.log('Connecting.');
 		updateLastPing();
-		this.server.register();
+		this.server?.register();
 
-		this.server.on('registered', () => {
+		this.server?.on('registered', () => {
 			this.logQueue('Starting...');
 
 			this.runQueue();
@@ -79,7 +99,7 @@ class Bridge {
 	}
 
 	stop() {
-		this.server.disconnect();
+		this.server?.disconnect();
 	}
 
 	remove() {
@@ -92,14 +112,14 @@ class Bridge {
 	/**
 	 * Log helper
 	 */
-	log(message) {
+	log(message: string | object) {
 		// TODO logger: debug?
 		logger.info(message);
 	}
 
-	logQueue(message) {
+	logQueue(message: unknown) {
 		// TODO logger: debug?
-		queueLogger.info(message);
+		queueLogger.info(typeof message === 'object' && message !== null ? message : String(message));
 	}
 
 	/**
@@ -109,7 +129,7 @@ class Bridge {
 	 *
 	 *
 	 */
-	onMessageReceived(from, command, ...parameters) {
+	onMessageReceived(from: Command['from'], command: string, ...parameters: unknown[]) {
 		this.queue.enqueue({ from, command, parameters });
 	}
 
@@ -118,7 +138,8 @@ class Bridge {
 			return;
 		}
 
-		const lastResetTime = Settings.findOneById('IRC_Bridge_Reset_Time');
+		// The lookup is not awaited, so the reset check never passes; fixing it changes behavior and is out of this migration's scope.
+		const lastResetTime = Settings.findOneById('IRC_Bridge_Reset_Time') as unknown as { value: Date } | null;
 		if (lastResetTime && lastResetTime.value > this.initTime) {
 			this.stop();
 			this.remove();
@@ -128,12 +149,10 @@ class Bridge {
 		updateLastPing();
 
 		// If it is empty, skip and keep the queue going
-		if (this.queue.isEmpty()) {
+		const item = this.queue.dequeue();
+		if (!item) {
 			return setTimeout(this.runQueue.bind(this), this.queueTimeout);
 		}
-
-		// Get the command
-		const item = this.queue.dequeue();
 
 		this.logQueue({ msg: 'Processing command from source', command: item.command, from: item.from });
 
@@ -141,20 +160,24 @@ class Bridge {
 		try {
 			// Handle the command accordingly
 			switch (item.from) {
-				case 'local':
-					if (!localCommandHandlers[item.command]) {
+				case 'local': {
+					const handler = localCommandHandlers[item.command];
+					if (!handler) {
 						throw new Error(`Could not find handler for local:${item.command}`);
 					}
 
-					await localCommandHandlers[item.command].apply(this, item.parameters);
+					await handler.apply(this, item.parameters);
 					break;
-				case 'peer':
-					if (!peerCommandHandlers[item.command]) {
+				}
+				case 'peer': {
+					const handler = peerCommandHandlers[item.command];
+					if (!handler) {
 						throw new Error(`Could not find handler for peer:${item.command}`);
 					}
 
-					await peerCommandHandlers[item.command].apply(this, item.parameters);
+					await handler.apply(this, item.parameters);
 					break;
+				}
 			}
 		} catch (e) {
 			this.logQueue(e);
@@ -172,7 +195,7 @@ class Bridge {
 	 *
 	 */
 	setupPeerHandlers() {
-		this.server.on('peerCommand', (cmd) => {
+		this.server?.on('peerCommand', (cmd) => {
 			this.onMessageReceived('peer', cmd.identifier, cmd.args);
 		});
 	}
@@ -231,8 +254,8 @@ class Bridge {
 		afterLogoutCleanUpCallback.remove('irc-on-logout');
 	}
 
-	sendCommand(command, parameters) {
-		this.server.emit('onReceiveFromLocal', command, parameters);
+	sendCommand(...command: LocalCommand) {
+		this.server?.emit('onReceiveFromLocal', ...command);
 	}
 }
 

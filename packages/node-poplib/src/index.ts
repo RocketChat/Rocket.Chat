@@ -24,266 +24,339 @@
 
 */
 
-import crypto from 'node:crypto';
-import events from 'node:events';
+import nodeCrypto from 'node:crypto';
+import { EventEmitter } from 'node:events';
 import net from 'node:net';
-import tls from 'node:tls';
+import type { Duplex } from 'node:stream';
+import nodeTls from 'node:tls';
 import util from 'node:util';
 
-// Constructor
-function POP3Client(port, host, options) {
-	if (options === undefined) options = {};
+type Options = {
+	enabletls?: boolean;
+	ignoretlserrs?: boolean;
+	debug?: boolean | typeof console.log;
+	tlsopts?: nodeTls.SecureContextOptions;
+};
 
-	// Optional constructor arguments
-	var enabletls = options.enabletls !== undefined ? options.enabletls : false;
-	var ignoretlserrs = options.ignoretlserrs !== undefined ? options.ignoretlserrs : false;
-	var debug = options.debug || false;
+type ResponseHandler = (ok: boolean, data: string) => void;
 
-	var tlsDirectOpts = options.tlsopts !== undefined ? options.tlsopts : {};
+type StatusEvent = [ok: boolean, response: string];
 
-	// Private variables follow
-	var self = this;
-	var response = null;
-	var checkResp = true;
-	var bufferedData = '';
-	var state = 0;
-	var locked = false;
-	var multiline = false;
-	var socket = null;
-	var tlssock = null;
-	var callback = function (resp, data) {
-		if (resp === false) {
-			locked = false;
-			callback = function () {};
-			self.emit('connect', false, data);
-		} else {
-			// Checking for APOP support
-			var banner = data.trim();
-			var bannerComponents = banner.split(' ');
+type POP3Events = {
+	'connect': [boolean, string | Error];
+	'close': [];
+	'error': [Error];
+	'tls-error': [Error];
+	'invalid-state': [string];
+	'locked': [string];
+	'login': StatusEvent;
+	'auth': [boolean, string | null, string | null];
+	'apop': StatusEvent;
+	'stls': StatusEvent;
+	'top': [boolean, number, string | null, string];
+	'list': [boolean, number, number | undefined, string[] | null, string];
+	'stat': [boolean, { count: string; octets: string } | null, string];
+	'uidl': [boolean, number | undefined, string[] | null, string];
+	'retr': [boolean, number, string | null, string];
+	'dele': [boolean, number, string];
+	'noop': StatusEvent;
+	'rset': StatusEvent;
+	'capa': [boolean, string[] | null, string];
+	'quit': StatusEvent;
+};
 
-			for (var i = 0; i < bannerComponents.length; i++) {
-				if (bannerComponents[i].indexOf('@') > 0) {
-					self.data['apop'] = true;
-					self.data['apop-timestamp'] = bannerComponents[i];
-					break;
+type LegacySecurePair = EventEmitter & {
+	ssl: { verifyError(): string | undefined };
+	encrypted: Duplex;
+	fd?: number;
+	cleartext: net.Socket & {
+		_controlReleased?: boolean;
+		socket: net.Socket;
+		encrypted: Duplex;
+		authorized: boolean;
+		authorizationError: string;
+	};
+};
+
+const crypto: typeof nodeCrypto & { createCredentials?: typeof nodeTls.createSecureContext } = nodeCrypto;
+const tls: typeof nodeTls & { createSecurePair?(context: nodeTls.SecureContext, isServer: boolean): LegacySecurePair } = nodeTls;
+
+interface POP3Client extends EventEmitter<POP3Events> {
+	data: {
+		'host': string;
+		'port': number;
+		'banner': string;
+		'stls': boolean;
+		'apop': boolean;
+		'apop-timestamp'?: string;
+		'username': string;
+		'tls': boolean;
+		'ignoretlserrs': boolean;
+	};
+	setCallback(callback: ResponseHandler): void;
+	getCallback(): ResponseHandler;
+	setState(state: number): void;
+	getState(): number;
+	setLocked(locked: boolean): void;
+	getLocked(): boolean;
+	setMultiline(multiline: boolean): void;
+	getMultiline(): boolean;
+	write(command: string, argument?: string | number): void;
+	end(): void;
+	starttls(options?: nodeTls.SecureContextOptions): void;
+	login(username: string, password: string): void;
+	auth(type: string, username: string, password: string): void;
+	apop(username: string, password: string): void;
+	stls(): void;
+	top(msgnumber: number, lines: number): void;
+	list(msgnumber?: number): void;
+	stat(): void;
+	uidl(msgnumber?: number): void;
+	retr(msgnumber: number): void;
+	dele(msgnumber: number): void;
+	noop(): void;
+	rset(): void;
+	capa(): void;
+	quit(): void;
+}
+
+class POP3Client {
+	constructor(port: number, host: string, options?: Options) {
+		if (options === undefined) options = {};
+
+		const enabletls = options.enabletls !== undefined ? options.enabletls : false;
+		const ignoretlserrs = options.ignoretlserrs !== undefined ? options.ignoretlserrs : false;
+		const debug = options.debug || false;
+
+		const self = this;
+		let response: boolean | null = null;
+		let checkResp = true;
+		let bufferedData = '';
+		let state = 0;
+		let locked = false;
+		let multiline = false;
+		let socket: (net.Socket & { fd?: number }) | null = null;
+
+		let callback: ResponseHandler = function (resp, data) {
+			if (resp === false) {
+				locked = false;
+				callback = function () {};
+				self.emit('connect', false, data);
+			} else {
+				const banner = data.trim();
+				const bannerComponents = banner.split(' ');
+
+				for (let i = 0; i < bannerComponents.length; i++) {
+					if (bannerComponents[i].indexOf('@') > 0) {
+						self.data['apop'] = true;
+						self.data['apop-timestamp'] = bannerComponents[i];
+						break;
+					}
+				}
+
+				state = 1;
+				self.data['banner'] = banner;
+				self.emit('connect', true, data);
+			}
+		};
+
+		this.data = {
+			host: host,
+			port: port,
+			banner: '',
+			stls: false,
+			apop: false,
+			username: '',
+			tls: enabletls,
+			ignoretlserrs: ignoretlserrs,
+		};
+
+		this.setCallback = function (cb) {
+			callback = cb;
+		};
+		this.getCallback = function () {
+			return callback;
+		};
+		this.setState = function (val) {
+			state = val;
+		};
+		this.getState = function () {
+			return state;
+		};
+		this.setLocked = function (val) {
+			locked = val;
+		};
+		this.getLocked = function () {
+			return locked;
+		};
+		this.setMultiline = function (val) {
+			multiline = val;
+		};
+		this.getMultiline = function () {
+			return multiline;
+		};
+
+		this.write = function (command, argument) {
+			let text = command;
+
+			if (argument !== undefined) text = text + ' ' + argument + '\r\n';
+			else text = text + '\r\n';
+
+			if (debug) console.log('Client: ' + util.inspect(text));
+
+			socket!.write(text);
+		};
+
+		this.end = function () {
+			socket!.end();
+		};
+
+		// Upgrades a standard unencrypted TCP connection to use TLS
+		// Liberally copied and modified from https://gist.github.com/848444
+		this.starttls = function (options) {
+			const s = socket!;
+			s.removeAllListeners('end');
+			s.removeAllListeners('data');
+			s.removeAllListeners('error');
+			socket = null;
+
+			const sslcontext = crypto.createCredentials!(options);
+			const pair = tls.createSecurePair!(sslcontext, false);
+			const cleartext = pipe(pair);
+
+			pair.on('secure', function () {
+				const verifyError = pair.ssl.verifyError();
+				cleartext.authorized = true;
+
+				if (verifyError) {
+					cleartext.authorized = false;
+					cleartext.authorizationError = verifyError;
+				}
+
+				cleartext.on('data', onData);
+				cleartext.on('error', onError);
+				cleartext.on('end', onEnd);
+				socket = cleartext;
+				self.getCallback()(cleartext.authorized, cleartext.authorizationError);
+			});
+
+			cleartext._controlReleased = true;
+
+			function pipe(pair: LegacySecurePair) {
+				pair.encrypted.pipe(s);
+				s.pipe(pair.encrypted);
+
+				pair.fd = s.fd;
+				const cleartext = pair.cleartext;
+				cleartext.socket = s;
+				cleartext.encrypted = pair.encrypted;
+				cleartext.authorized = false;
+
+				function onerror(e: Error) {
+					if (cleartext._controlReleased) cleartext.emit('error', e);
+				}
+
+				function onclose() {
+					s.removeListener('error', onerror);
+					s.removeListener('close', onclose);
+				}
+
+				s.on('error', onerror);
+				s.on('close', onclose);
+				return cleartext;
+			}
+		};
+
+		function onData(chunk: Buffer) {
+			const data = chunk.toString('ascii');
+			bufferedData += data;
+
+			if (debug) console.log('Server: ' + util.inspect(data));
+
+			if (checkResp === true) {
+				if (bufferedData.substr(0, 3) === '+OK') {
+					checkResp = false;
+					response = true;
+				} else if (bufferedData.substr(0, 4) === '-ERR') {
+					checkResp = false;
+					response = false;
+
+					// The following is only used for SASL
+				} else if (multiline === false) {
+					checkResp = false;
+					response = true;
 				}
 			}
 
-			state = 1;
-			self.data['banner'] = banner;
-			self.emit('connect', true, data);
-		}
-	};
+			if (checkResp === false) {
+				if (multiline === true && (response === false || bufferedData.substr(bufferedData.length - 5) === '\r\n.\r\n')) {
+					// Make a copy to avoid race conditions
+					const responseCopy = response;
+					const bufferedDataCopy = bufferedData;
 
-	// Public variables follow
-	this.data = {
-		host: host,
-		port: port,
-		banner: '',
-		stls: false,
-		apop: false,
-		username: '',
-		tls: enabletls,
-		ignoretlserrs: ignoretlserrs,
-	};
+					response = null;
+					checkResp = true;
+					multiline = false;
+					bufferedData = '';
 
-	// Privileged methods follow
-	this.setCallback = function (cb) {
-		callback = cb;
-	};
-	this.getCallback = function () {
-		return callback;
-	};
-	this.setState = function (val) {
-		state = val;
-	};
-	this.getState = function () {
-		return state;
-	};
-	this.setLocked = function (val) {
-		locked = val;
-	};
-	this.getLocked = function () {
-		return locked;
-	};
-	this.setMultiline = function (val) {
-		multiline = val;
-	};
-	this.getMultiline = function () {
-		return multiline;
-	};
+					callback(responseCopy!, bufferedDataCopy);
+				} else if (multiline === false) {
+					// Make a copy to avoid race conditions
+					const responseCopy = response;
+					const bufferedDataCopy = bufferedData;
 
-	// Writes to remote server socket
-	this.write = function (command, argument) {
-		var text = command;
+					response = null;
+					checkResp = true;
+					multiline = false;
+					bufferedData = '';
 
-		if (argument !== undefined) text = text + ' ' + argument + '\r\n';
-		else text = text + '\r\n';
-
-		if (debug) console.log('Client: ' + util.inspect(text));
-
-		socket.write(text);
-	};
-
-	// Kills the socket connection
-	this.end = function () {
-		socket.end();
-	};
-
-	// Upgrades a standard unencrypted TCP connection to use TLS
-	// Liberally copied and modified from https://gist.github.com/848444
-	// starttls() should be a private function, but I can't figure out
-	// how to get a public prototypal method (stls) to talk to private method (starttls)
-	// which references private variables without going through a privileged method
-	this.starttls = function (options) {
-		var s = socket;
-		s.removeAllListeners('end');
-		s.removeAllListeners('data');
-		s.removeAllListeners('error');
-		socket = null;
-
-		var sslcontext = crypto.createCredentials(options);
-		var pair = tls.createSecurePair(sslcontext, false);
-		var cleartext = pipe(pair);
-
-		pair.on('secure', function () {
-			var verifyError = pair.ssl.verifyError();
-			cleartext.authorized = true;
-
-			if (verifyError) {
-				cleartext.authorized = false;
-				cleartext.authorizationError = verifyError;
-			}
-
-			cleartext.on('data', onData);
-			cleartext.on('error', onError);
-			cleartext.on('end', onEnd);
-			socket = cleartext;
-			self.getCallback()(cleartext.authorized, cleartext.authorizationError);
-		});
-
-		cleartext._controlReleased = true;
-
-		function pipe(pair) {
-			pair.encrypted.pipe(s);
-			s.pipe(pair.encrypted);
-
-			pair.fd = s.fd;
-			var cleartext = pair.cleartext;
-			cleartext.socket = s;
-			cleartext.encrypted = pair.encrypted;
-			cleartext.authorized = false;
-
-			function onerror(e) {
-				if (cleartext._controlReleased) cleartext.emit('error', e);
-			}
-
-			function onclose() {
-				s.removeListener('error', onerror);
-				s.removeListener('close', onclose);
-			}
-
-			s.on('error', onerror);
-			s.on('close', onclose);
-			return cleartext;
-		}
-	};
-
-	// Private methods follow
-	// Event handlers follow
-	function onData(data) {
-		data = data.toString('ascii');
-		bufferedData += data;
-
-		if (debug) console.log('Server: ' + util.inspect(data));
-
-		if (checkResp === true) {
-			if (bufferedData.substr(0, 3) === '+OK') {
-				checkResp = false;
-				response = true;
-			} else if (bufferedData.substr(0, 4) === '-ERR') {
-				checkResp = false;
-				response = false;
-
-				// The following is only used for SASL
-			} else if (multiline === false) {
-				checkResp = false;
-				response = true;
+					callback(responseCopy!, bufferedDataCopy);
+				}
 			}
 		}
 
-		if (checkResp === false) {
-			if (multiline === true && (response === false || bufferedData.substr(bufferedData.length - 5) === '\r\n.\r\n')) {
-				// Make a copy to avoid race conditions
-				var responseCopy = response;
-				var bufferedDataCopy = bufferedData;
-
-				response = null;
-				checkResp = true;
-				multiline = false;
-				bufferedData = '';
-
-				callback(responseCopy, bufferedDataCopy);
-			} else if (multiline === false) {
-				// Make a copy to avoid race conditions
-				var responseCopy = response;
-				var bufferedDataCopy = bufferedData;
-
-				response = null;
-				checkResp = true;
-				multiline = false;
-				bufferedData = '';
-
-				callback(responseCopy, bufferedDataCopy);
-			}
+		function onError(err: NodeJS.ErrnoException) {
+			if (err.errno === 111) self.emit('connect', false, err);
+			else self.emit('error', err);
 		}
+
+		function onEnd() {
+			self.setState(0);
+			socket = null;
+		}
+
+		function onClose() {
+			self.emit('close');
+		}
+
+		EventEmitter.call(this);
+
+		if (enabletls === true) {
+			const tlssock = tls.connect(
+				{
+					host: host,
+					port: port,
+					rejectUnauthorized: !self.data.ignoretlserrs,
+				},
+				function () {
+					if (tlssock.authorized === false && self.data['ignoretlserrs'] === false) self.emit('tls-error', tlssock.authorizationError);
+				},
+			);
+
+			socket = tlssock;
+		} else socket = net.createConnection(port, host);
+
+		socket.on('data', onData);
+		socket.on('error', onError);
+		socket.on('end', onEnd);
+		socket.on('close', onClose);
 	}
-
-	function onError(err) {
-		if (err.errno === 111) self.emit('connect', false, err);
-		else self.emit('error', err);
-	}
-
-	function onEnd(data) {
-		self.setState(0);
-		socket = null;
-	}
-
-	function onClose() {
-		self.emit('close');
-	}
-
-	// Constructor code follows
-	// Set up EventEmitter constructor function
-	events.EventEmitter.call(this);
-
-	// Remote end socket
-	if (enabletls === true) {
-		tlssock = tls.connect(
-			{
-				host: host,
-				port: port,
-				rejectUnauthorized: !self.data.ignoretlserrs,
-			},
-			function () {
-				if (tlssock.authorized === false && self.data['ignoretlserrs'] === false) self.emit('tls-error', tlssock.authorizationError);
-			},
-		);
-
-		socket = tlssock;
-	} else socket = new net.createConnection(port, host);
-
-	// Set up event handlers
-	socket.on('data', onData);
-	socket.on('error', onError);
-	socket.on('end', onEnd);
-	socket.on('close', onClose);
 }
 
-util.inherits(POP3Client, events.EventEmitter);
+util.inherits(POP3Client, EventEmitter);
 
 POP3Client.prototype.login = function (username, password) {
-	var self = this;
+	const self = this;
 
 	if (self.getState() !== 1) self.emit('invalid-state', 'login');
 	else if (self.getLocked() === true) self.emit('locked', 'login');
@@ -317,9 +390,9 @@ POP3Client.prototype.login = function (username, password) {
 // Currently supports SASL PLAIN and CRAM-MD5
 POP3Client.prototype.auth = function (type, username, password) {
 	type = type.toUpperCase();
-	var self = this;
-	var types = { 'PLAIN': 1, 'CRAM-MD5': 1 };
-	var initialresp = '';
+	const self = this;
+	const types = { 'PLAIN': 1, 'CRAM-MD5': 1 };
+	let initialresp = '';
 
 	if (self.getState() !== 1) self.emit('invalid-state', 'auth');
 	else if (self.getLocked() === true) self.emit('locked', 'auth');
@@ -331,7 +404,7 @@ POP3Client.prototype.auth = function (type, username, password) {
 
 	function tlsok() {
 		if (type === 'PLAIN') {
-			initialresp = ' ' + new Buffer(username + '\u0000' + username + '\u0000' + password).toString('base64') + '=';
+			initialresp = ' ' + Buffer.from(username + '\u0000' + username + '\u0000' + password).toString('base64') + '=';
 			self.setCallback(function (resp, data) {
 				if (resp !== false) self.setState(2);
 				self.emit('auth', resp, data, data);
@@ -340,15 +413,12 @@ POP3Client.prototype.auth = function (type, username, password) {
 			self.setCallback(function (resp, data) {
 				if (resp === false) self.emit('auth', resp, 'Server responded -ERR to AUTH CRAM-MD5', data);
 				else {
-					var challenge = new Buffer(data.trim().substr(2), 'base64').toString();
-					var hmac = crypto.createHmac('md5', password);
-					var response = new Buffer(username + ' ' + hmac.update(challenge).digest('hex')).toString('base64');
+					const challenge = Buffer.from(data.trim().substr(2), 'base64').toString();
+					const hmac = crypto.createHmac('md5', password);
+					const response = Buffer.from(username + ' ' + hmac.update(challenge).digest('hex')).toString('base64');
 
 					self.setCallback(function (resp, data) {
-						var errmsg = null;
-
 						if (resp !== false) self.setState(2);
-						else errmsg = 'Server responded -ERR to response';
 
 						self.emit('auth', resp, null, data);
 					});
@@ -379,7 +449,7 @@ POP3Client.prototype.auth = function (type, username, password) {
 };
 
 POP3Client.prototype.apop = function (username, password) {
-	var self = this;
+	const self = this;
 
 	if (self.getState() !== 1) self.emit('invalid-state', 'apop');
 	else if (self.getLocked() === true) self.emit('locked', 'apop');
@@ -408,7 +478,7 @@ POP3Client.prototype.apop = function (username, password) {
 };
 
 POP3Client.prototype.stls = function () {
-	var self = this;
+	const self = this;
 
 	if (self.getState() !== 1) self.emit('invalid-state', 'stls');
 	else if (self.getLocked() === true) self.emit('locked', 'stls');
@@ -437,20 +507,20 @@ POP3Client.prototype.stls = function () {
 };
 
 POP3Client.prototype.top = function (msgnumber, lines) {
-	var self = this;
+	const self = this;
 
 	if (self.getState() !== 2) self.emit('invalid-state', 'top');
 	else if (self.getLocked() === true) self.emit('locked', 'top');
 	else {
 		self.setCallback(function (resp, data) {
-			var returnValue = null;
+			let returnValue = null;
 			self.setLocked(false);
 			self.setCallback(function () {});
 
 			if (resp !== false) {
 				returnValue = '';
-				var startOffset = data.indexOf('\r\n', 0) + 2;
-				var endOffset = data.indexOf('\r\n.\r\n', 0) + 2;
+				const startOffset = data.indexOf('\r\n', 0) + 2;
+				const endOffset = data.indexOf('\r\n.\r\n', 0) + 2;
 
 				if (endOffset > startOffset) returnValue = data.substr(startOffset, endOffset - startOffset);
 			}
@@ -464,15 +534,15 @@ POP3Client.prototype.top = function (msgnumber, lines) {
 };
 
 POP3Client.prototype.list = function (msgnumber) {
-	var self = this;
+	const self = this;
 
 	if (self.getState() !== 2) self.emit('invalid-state', 'list');
 	else if (self.getLocked() === true) self.emit('locked', 'list');
 	else {
 		self.setLocked(true);
 		self.setCallback(function (resp, data) {
-			var returnValue = null;
-			var msgcount = 0;
+			let returnValue: string[] | null = null;
+			let msgcount = 0;
 			self.setLocked(false);
 			self.setCallback(function () {});
 
@@ -481,15 +551,14 @@ POP3Client.prototype.list = function (msgnumber) {
 
 				if (msgnumber !== undefined) {
 					msgcount = 1;
-					listitem = data.split(' ');
-					returnValue[listitem[1]] = listitem[2];
+					const listitem = data.split(' ');
+					Object.assign(returnValue, { [listitem[1]]: listitem[2] });
 				} else {
-					var offset = 0;
-					var listitem = '';
-					var newoffset = 0;
-					var returnValue = [];
-					var startOffset = data.indexOf('\r\n', 0) + 2;
-					var endOffset = data.indexOf('\r\n.\r\n', 0) + 2;
+					let offset = 0;
+					let newoffset = 0;
+
+					const startOffset = data.indexOf('\r\n', 0) + 2;
+					let endOffset = data.indexOf('\r\n.\r\n', 0) + 2;
 
 					if (endOffset > startOffset) {
 						data = data.substr(startOffset, endOffset - startOffset);
@@ -502,9 +571,8 @@ POP3Client.prototype.list = function (msgnumber) {
 							if (newoffset < 0) break;
 
 							msgcount++;
-							listitem = data.substr(offset, newoffset - offset);
-							listitem = listitem.split(' ');
-							returnValue[listitem[0]] = listitem[1];
+							const listitem = data.substr(offset, newoffset - offset).split(' ');
+							Object.assign(returnValue, { [listitem[0]]: listitem[1] });
 							offset = newoffset + 2;
 						}
 					}
@@ -522,19 +590,19 @@ POP3Client.prototype.list = function (msgnumber) {
 };
 
 POP3Client.prototype.stat = function () {
-	var self = this;
+	const self = this;
 
 	if (self.getState() !== 2) self.emit('invalid-state', 'stat');
 	else if (self.getLocked() === true) self.emit('locked', 'stat');
 	else {
 		self.setLocked(true);
 		self.setCallback(function (resp, data) {
-			var returnValue = null;
+			let returnValue = null;
 			self.setLocked(false);
 			self.setCallback(function () {});
 
 			if (resp !== false) {
-				var listitem = data.split(' ');
+				const listitem = data.split(' ');
 				returnValue = {
 					count: listitem[1].trim(),
 					octets: listitem[2].trim(),
@@ -550,14 +618,14 @@ POP3Client.prototype.stat = function () {
 };
 
 POP3Client.prototype.uidl = function (msgnumber) {
-	var self = this;
+	const self = this;
 
 	if (self.getState() !== 2) self.emit('invalid-state', 'uidl');
 	else if (self.getLocked() === true) self.emit('locked', 'uidl');
 	else {
 		self.setLocked(true);
 		self.setCallback(function (resp, data) {
-			var returnValue = null;
+			let returnValue: string[] | null = null;
 			self.setLocked(false);
 			self.setCallback(function () {});
 
@@ -565,15 +633,14 @@ POP3Client.prototype.uidl = function (msgnumber) {
 				returnValue = [];
 
 				if (msgnumber !== undefined) {
-					listitem = data.split(' ');
-					returnValue[listitem[1]] = listitem[2].trim();
+					const listitem = data.split(' ');
+					Object.assign(returnValue, { [listitem[1]]: listitem[2].trim() });
 				} else {
-					var offset = 0;
-					var listitem = '';
-					var newoffset = 0;
-					var returnValue = [];
-					var startOffset = data.indexOf('\r\n', 0) + 2;
-					var endOffset = data.indexOf('\r\n.\r\n', 0) + 2;
+					let offset = 0;
+					let newoffset = 0;
+
+					const startOffset = data.indexOf('\r\n', 0) + 2;
+					let endOffset = data.indexOf('\r\n.\r\n', 0) + 2;
 
 					if (endOffset > startOffset) {
 						data = data.substr(startOffset, endOffset - startOffset);
@@ -581,9 +648,8 @@ POP3Client.prototype.uidl = function (msgnumber) {
 
 						while (offset < endOffset) {
 							newoffset = data.indexOf('\r\n', offset);
-							listitem = data.substr(offset, newoffset - offset);
-							listitem = listitem.split(' ');
-							returnValue[listitem[0]] = listitem[1];
+							const listitem = data.substr(offset, newoffset - offset).split(' ');
+							Object.assign(returnValue, { [listitem[0]]: listitem[1] });
 							offset = newoffset + 2;
 						}
 					}
@@ -601,20 +667,20 @@ POP3Client.prototype.uidl = function (msgnumber) {
 };
 
 POP3Client.prototype.retr = function (msgnumber) {
-	var self = this;
+	const self = this;
 
 	if (self.getState() !== 2) self.emit('invalid-state', 'retr');
 	else if (self.getLocked() === true) self.emit('locked', 'retr');
 	else {
 		self.setLocked(true);
 		self.setCallback(function (resp, data) {
-			var returnValue = null;
+			let returnValue = null;
 			self.setLocked(false);
 			self.setCallback(function () {});
 
 			if (resp !== false) {
-				var startOffset = data.indexOf('\r\n', 0) + 2;
-				var endOffset = data.indexOf('\r\n.\r\n', 0);
+				const startOffset = data.indexOf('\r\n', 0) + 2;
+				let endOffset = data.indexOf('\r\n.\r\n', 0);
 				returnValue = data.substr(startOffset, endOffset - startOffset);
 			}
 
@@ -627,7 +693,7 @@ POP3Client.prototype.retr = function (msgnumber) {
 };
 
 POP3Client.prototype.dele = function (msgnumber) {
-	var self = this;
+	const self = this;
 
 	if (self.getState() !== 2) self.emit('invalid-state', 'dele');
 	else if (self.getLocked() === true) self.emit('locked', 'dele');
@@ -645,7 +711,7 @@ POP3Client.prototype.dele = function (msgnumber) {
 };
 
 POP3Client.prototype.noop = function () {
-	var self = this;
+	const self = this;
 
 	if (self.getState() !== 2) self.emit('invalid-state', 'noop');
 	else if (self.getLocked() === true) self.emit('locked', 'noop');
@@ -663,7 +729,7 @@ POP3Client.prototype.noop = function () {
 };
 
 POP3Client.prototype.rset = function () {
-	var self = this;
+	const self = this;
 
 	if (self.getState() !== 2) self.emit('invalid-state', 'rset');
 	else if (self.getLocked() === true) self.emit('locked', 'rset');
@@ -681,20 +747,20 @@ POP3Client.prototype.rset = function () {
 };
 
 POP3Client.prototype.capa = function () {
-	var self = this;
+	const self = this;
 
 	if (self.getState() === 0) self.emit('invalid-state', 'quit');
 	else if (self.getLocked() === true) self.emit('locked', 'capa');
 	else {
 		self.setLocked(true);
 		self.setCallback(function (resp, data) {
-			var returnValue = null;
+			let returnValue = null;
 			self.setLocked(false);
 			self.setCallback(function () {});
 
 			if (resp === true) {
-				var startOffset = data.indexOf('\r\n', 0) + 2;
-				var endOffset = data.indexOf('\r\n.\r\n', 0);
+				const startOffset = data.indexOf('\r\n', 0) + 2;
+				let endOffset = data.indexOf('\r\n.\r\n', 0);
 				returnValue = data.substr(startOffset, endOffset - startOffset);
 				returnValue = returnValue.split('\r\n');
 			}
@@ -708,7 +774,7 @@ POP3Client.prototype.capa = function () {
 };
 
 POP3Client.prototype.quit = function () {
-	var self = this;
+	const self = this;
 
 	if (self.getState() === 0) self.emit('invalid-state', 'quit');
 	else if (self.getLocked() === true) self.emit('locked', 'quit');

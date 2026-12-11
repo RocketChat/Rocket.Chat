@@ -1,3 +1,4 @@
+import type { RootMiddleware } from '@rocket.chat/http-router';
 import { InstanceStatus } from '@rocket.chat/instance-status';
 import { Logger } from '@rocket.chat/logger';
 import { tracerActiveSpan } from '@rocket.chat/tracing';
@@ -10,30 +11,36 @@ import { getModifiedHttpHeaders } from './shared/getModifiedHttpHeaders';
 
 const logger = new Logger('Meteor');
 
-let Log_Trace_Methods;
-let Log_Trace_Subscriptions;
-settings.watch('Log_Trace_Methods', (value) => {
+let Log_Trace_Methods: boolean | undefined;
+let Log_Trace_Subscriptions: boolean | undefined;
+settings.watch<boolean>('Log_Trace_Methods', (value) => {
 	Log_Trace_Methods = value;
 });
-settings.watch('Log_Trace_Subscriptions', (value) => {
+settings.watch<boolean>('Log_Trace_Subscriptions', (value) => {
 	Log_Trace_Subscriptions = value;
 });
 
-let Log_Trace_Methods_Filter;
-let Log_Trace_Subscriptions_Filter;
-settings.watch('Log_Trace_Methods_Filter', (value) => {
+let Log_Trace_Methods_Filter: RegExp | undefined;
+let Log_Trace_Subscriptions_Filter: RegExp | undefined;
+settings.watch<string>('Log_Trace_Methods_Filter', (value) => {
 	Log_Trace_Methods_Filter = value ? new RegExp(value) : undefined;
 });
-settings.watch('Log_Trace_Subscriptions_Filter', (value) => {
+settings.watch<string>('Log_Trace_Subscriptions_Filter', (value) => {
 	Log_Trace_Subscriptions_Filter = value ? new RegExp(value) : undefined;
 });
 
-const traceConnection = (enable, filter, prefix, name, connection, userId) => {
+const traceConnection = (
+	enable: boolean | undefined,
+	filter: RegExp | undefined,
+	name: string | null,
+	connection: Meteor.Connection | null,
+	userId: string | null,
+) => {
 	if (!enable) {
 		return;
 	}
 
-	if (filter && !filter.test(name)) {
+	if (filter && !filter.test(String(name))) {
 		return;
 	}
 
@@ -49,16 +56,17 @@ const traceConnection = (enable, filter, prefix, name, connection, userId) => {
 	}
 };
 
-const wrapMethods = function (name, originalHandler, methodsMap) {
+type Method = (this: Meteor.MethodThisType, ...args: unknown[]) => unknown;
+const wrapMethods = function (name: string, originalHandler: Method, methodsMap: Partial<Record<string, Method>>) {
 	methodsMap[name] = function (...originalArgs) {
-		traceConnection(Log_Trace_Methods, Log_Trace_Methods_Filter, 'method', name, this.connection, this.userId);
+		traceConnection(Log_Trace_Methods, Log_Trace_Methods_Filter, name, this.connection, this.userId);
 
-		const method = name === 'stream' ? `${name}:${originalArgs[0]}` : name;
+		const method = name === 'stream' ? `${name}:${String(originalArgs[0])}` : name;
 
 		const meteorMethodLabels = {
 			method,
-			has_connection: this.connection != null,
-			has_user: this.userId != null,
+			has_connection: String(this.connection != null),
+			has_user: String(this.userId != null),
 		};
 
 		const end = metrics.meteorMethods.startTimer(meteorMethodLabels);
@@ -79,7 +87,7 @@ const wrapMethods = function (name, originalHandler, methodsMap) {
 			{
 				attributes: {
 					method: name,
-					userId: this.userId,
+					userId: this.userId ?? undefined,
 				},
 			},
 			async () => {
@@ -94,9 +102,9 @@ const wrapMethods = function (name, originalHandler, methodsMap) {
 
 const originalMeteorMethods = Meteor.methods;
 
-Meteor.methods = function (methodMap) {
+Meteor.methods = function (methodMap: Partial<Record<string, Method>>) {
 	Object.entries(methodMap).forEach(([name, handler]) => {
-		wrapMethods(name, handler, methodMap);
+		if (handler) wrapMethods(name, handler, methodMap);
 	});
 	originalMeteorMethods(methodMap);
 };
@@ -105,7 +113,7 @@ const originalMeteorPublish = Meteor.publish;
 
 Meteor.publish = function (name, func) {
 	return originalMeteorPublish(name, function (...args) {
-		traceConnection(Log_Trace_Subscriptions, Log_Trace_Subscriptions_Filter, 'subscription', name, this.connection, this.userId);
+		traceConnection(Log_Trace_Subscriptions, Log_Trace_Subscriptions_Filter, name, this.connection, this.userId);
 
 		logger.subscription({
 			publication: name,
@@ -116,10 +124,10 @@ Meteor.publish = function (name, func) {
 			instanceId: InstanceStatus.id(),
 		});
 
-		const end = metrics.meteorSubscriptions.startTimer({ subscription: name });
-		const endHistogram = metrics.meteorSubscriptionsSeconds.startTimer({ subscription: name });
+		const end = metrics.meteorSubscriptions.startTimer({ subscription: String(name) });
+		const endHistogram = metrics.meteorSubscriptionsSeconds.startTimer({ subscription: String(name) });
 
-		const originalReady = this.ready;
+		const originalReady: (...args: unknown[]) => void = this.ready;
 		this.ready = function () {
 			end();
 			endHistogram();
@@ -130,8 +138,7 @@ Meteor.publish = function (name, func) {
 	});
 };
 
-/** @type {import('@rocket.chat/http-router').RootMiddleware} */
-export const instanceIdHeader = async (c, next) => {
+export const instanceIdHeader: RootMiddleware = async (c, next) => {
 	c.env.outgoing.setHeader('X-Instance-ID', InstanceStatus.id());
 	return next();
 };
