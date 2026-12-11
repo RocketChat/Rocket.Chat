@@ -4,14 +4,9 @@ import url from 'node:url';
 import type { RootMiddleware } from '@rocket.chat/http-router';
 import { Logger } from '@rocket.chat/logger';
 import { parseCookie, stringifySetCookie } from 'cookie';
-import type { StaticFiles } from 'meteor/webapp';
-import { WebAppInternals } from 'meteor/webapp';
 
 import { settings } from '../../settings';
 import { getWorkspaceURL } from '../utils/getURL';
-
-// Taken from 'connect' types
-type NextFunction = (err?: any) => void;
 
 const logger = new Logger('CORS');
 
@@ -103,34 +98,12 @@ export const securityHeaders: RootMiddleware = async (c, next) => {
 	return next();
 };
 
-const _staticFilesMiddleware = WebAppInternals.staticFilesMiddleware;
-
 let cachingVersion = '';
 export function setCachingVersion(value: string): void {
 	cachingVersion = value.trim();
 }
 
-// @ts-expect-error - accessing internal property of webapp
-WebAppInternals.staticFilesMiddleware = function (
-	staticFiles: StaticFiles,
-	req: http.IncomingMessage & { cookies: Record<string, string> },
-	res: http.ServerResponse & { cookie: (cookie: string, value: string) => void },
-	next: NextFunction,
-) {
-	res.setHeader('Access-Control-Allow-Origin', '*');
-
-	if (cachingVersion && req.cookies.cache_version !== cachingVersion) {
-		res.cookie('cache_version', cachingVersion);
-		res.setHeader('Clear-Site-Data', '"cache"');
-	}
-
-	return _staticFilesMiddleware(staticFiles, req, res, next);
-};
-
-/**
- * Gives an answer of the root app what Meteor's static files step gives every answer of the fallback: any origin may
- * read it, and a client whose cache predates the forced caching version is told to clear it.
- */
+/** Lets any origin read a static answer, and tells a client whose cache predates the forced caching version to clear it. */
 export const setStaticFilesHeaders = (req: http.IncomingMessage, res: http.ServerResponse): void => {
 	res.setHeader('Access-Control-Allow-Origin', '*');
 

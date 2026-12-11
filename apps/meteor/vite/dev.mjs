@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { copyLivechatWidget } from './livechat.mjs';
 import { distOnlyWorkspacePackages, publicAssetWorkspacePackages } from './workspacePackages.mjs';
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -49,11 +50,12 @@ if (build.status !== 0) {
 // A client built for production (`yarn build:client`) would make the local server add it to the page next to Vite's.
 if (!remoteServerUrl) {
 	rmSync(join(appRoot, 'private/vite-manifest.json'), { force: true });
+	copyLivechatWidget(appRoot);
 }
 
 const children = [
 	!remoteServerUrl &&
-		run('meteor', ['run', '--port', meteorPort, '--exclude-archs', 'web.browser.legacy,web.cordova'], {
+		run('meteor', ['run', '--port', meteorPort, '--exclude-archs', 'web.browser,web.browser.legacy,web.cordova'], {
 			// Links the server builds (emails, OAuth callbacks, Site_Url) point at the Vite origin.
 			ROOT_URL: process.env.ROOT_URL || `http://localhost:${port}`,
 		}),

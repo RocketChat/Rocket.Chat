@@ -20,12 +20,6 @@ const respond = (cookie?: string) => {
 
 describe('setStaticFilesHeaders', () => {
 	before(async () => {
-		mock.module(require.resolve('meteor/webapp'), {
-			exports: {
-				WebApp: { connectHandlers: { use: () => undefined }, categorizeRequest: () => ({}) },
-				WebAppInternals: { staticFilesMiddleware: () => undefined },
-			},
-		});
 		mock.module('../../settings', { exports: { settings: { get: () => undefined } } });
 		mock.module('../utils/getURL', { exports: { getWorkspaceURL: () => 'http://localhost' } });
 		cors = await import('./cors');
