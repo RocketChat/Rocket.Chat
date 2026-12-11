@@ -13,7 +13,8 @@ const widthFlex = { narrow: 1, standard: 2, wide: 3 } as const;
 const alignItemsFor = (alignment: string | undefined) => {
 	if (alignment === 'center') return 'center';
 	if (alignment === 'end') return 'flex-end';
-	return 'flex-start';
+	if (alignment === 'start') return 'flex-start';
+	return 'stretch';
 };
 
 export function LayoutGridBlock({ block, renderer }: { block: UiKit.LayoutGridBlock; renderer: NativeSurfaceRenderer }) {
