@@ -164,4 +164,164 @@ describe('RoomHistoryManager', () => {
 			);
 		},
 	);
+
+	it('emits room-cleared before removing room messages from Messages.state in clear()', () => {
+		const events: string[] = [];
+		const offCleared = RoomHistoryManager.on('room-cleared', (rid: string) => {
+			events.push(`room-cleared:${rid}`);
+		});
+		(Messages.state.remove as jest.Mock).mockImplementationOnce(() => {
+			events.push('messages-remove');
+		});
+
+		RoomHistoryManager.clear('room-a');
+
+		expect(events).toEqual(['room-cleared:room-a', 'messages-remove']);
+		offCleared();
+	});
+
+	it('sets isClosing synchronously only during Messages.state.remove in close() and cleans up on error', () => {
+		const onCleared = jest.fn();
+		const offCleared = RoomHistoryManager.on('room-cleared', onCleared);
+		let closingDuringRemove = false;
+
+		(Messages.state.remove as jest.Mock).mockImplementationOnce(() => {
+			closingDuringRemove = RoomHistoryManager.isClosing('room-a');
+		});
+
+		RoomHistoryManager.close('room-a');
+
+		expect(closingDuringRemove).toBe(true);
+		expect(RoomHistoryManager.isClosing('room-a')).toBe(false);
+		expect(onCleared).not.toHaveBeenCalled();
+
+		(Messages.state.remove as jest.Mock).mockImplementationOnce(() => {
+			expect(RoomHistoryManager.isClosing('room-a')).toBe(true);
+			throw new Error('remove failed');
+		});
+
+		expect(() => RoomHistoryManager.close('room-a')).toThrow('remove failed');
+		expect(RoomHistoryManager.isClosing('room-a')).toBe(false);
+
+		offCleared();
+	});
+
+	it('preserves isClosing across nested/re-entrant close() calls until the outer call completes', () => {
+		let innerWasClosing = false;
+		let afterInnerWasStillClosing = false;
+
+		(Messages.state.remove as jest.Mock).mockImplementationOnce(() => {
+			expect(RoomHistoryManager.isClosing('room-a')).toBe(true);
+			RoomHistoryManager.close('room-a');
+			innerWasClosing = true;
+			afterInnerWasStillClosing = RoomHistoryManager.isClosing('room-a');
+		});
+
+		RoomHistoryManager.close('room-a');
+
+		expect(innerWasClosing).toBe(true);
+		expect(afterInnerWasStillClosing).toBe(true);
+		expect(RoomHistoryManager.isClosing('room-a')).toBe(false);
+	});
+
+	it('emits loaded-messages with rid in getMoreNext after cursorNext, hasMoreNext, and room.loaded are updated', async () => {
+		RoomHistoryManager.updateRoom('room-a', {
+			hasMoreNext: true,
+			cursorNext: 'next-cursor-1',
+			loaded: 10,
+		});
+
+		mockedGet.mockResolvedValueOnce({
+			messages: [createMessage('room-a', 'next-msg-1'), createMessage('room-a', 'next-msg-2')],
+			cursor: { next: 'next-cursor-2' },
+		} as never);
+
+		const loadedEvents: Array<{
+			rid: string;
+			loaded: number | undefined;
+			cursorNext: string | null | undefined;
+			hasMoreNext: boolean;
+		}> = [];
+		const offLoaded = RoomHistoryManager.on('loaded-messages', (rid: string) => {
+			const state = RoomHistoryManager.getRoom(rid);
+			loadedEvents.push({
+				rid,
+				loaded: state.loaded,
+				cursorNext: state.cursorNext,
+				hasMoreNext: state.hasMoreNext,
+			});
+		});
+
+		await RoomHistoryManager.getMoreNext('room-a');
+
+		expect(loadedEvents).toEqual([
+			{
+				rid: 'room-a',
+				loaded: 12,
+				cursorNext: 'next-cursor-2',
+				hasMoreNext: true,
+			},
+		]);
+
+		offLoaded();
+	});
+
+	it('emits loaded-messages with rid only once after recursive empty-visible pagination completes', async () => {
+		const hiddenReply = {
+			...createMessage('room-a', 'hidden-reply'),
+			tmid: 'parent-id',
+		};
+		const visibleMsg = createMessage('room-a', 'visible-msg');
+
+		mockedGet
+			.mockResolvedValueOnce({
+				messages: [hiddenReply],
+				cursor: { previous: 'cursor-1' },
+				unreadNotLoaded: 0,
+			} as never)
+			.mockResolvedValueOnce({
+				messages: [visibleMsg],
+				cursor: { previous: null },
+				unreadNotLoaded: 0,
+			} as never);
+
+		const loadedEvents: Array<{ rid: string; isLoaded: boolean; loaded: number | undefined }> = [];
+		const offLoaded = RoomHistoryManager.on('loaded-messages', (rid: string) => {
+			loadedEvents.push({
+				rid,
+				isLoaded: RoomHistoryManager.isLoaded(rid),
+				loaded: RoomHistoryManager.getRoom(rid).loaded,
+			});
+		});
+
+		await RoomHistoryManager.getMore('room-a');
+
+		expect(mockedGet).toHaveBeenCalledTimes(2);
+		expect(loadedEvents).toEqual([{ rid: 'room-a', isLoaded: true, loaded: 1 }]);
+
+		offLoaded();
+	});
+
+	it('emits loaded-messages with rid in loadSurroundingMessages after room.loaded is updated', async () => {
+		(Messages.state.some as jest.Mock).mockReturnValue(false);
+		mockedGet.mockResolvedValueOnce({
+			messages: [createMessage('room-a', 'msg-1'), createMessage('room-a', 'msg-2')],
+			cursor: { previous: null, next: 'next-1' },
+		} as never);
+
+		const loadedEvents: Array<{ rid: string; isLoaded: boolean; loaded: number | undefined }> = [];
+		const offLoaded = RoomHistoryManager.on('loaded-messages', (rid: string) => {
+			loadedEvents.push({
+				rid,
+				isLoaded: RoomHistoryManager.isLoaded(rid),
+				loaded: RoomHistoryManager.getRoom(rid).loaded,
+			});
+		});
+
+		await RoomHistoryManager.getSurroundingMessages({ _id: 'msg-1', rid: 'room-a' });
+
+		expect(loadedEvents).toEqual([{ rid: 'room-a', isLoaded: true, loaded: 2 }]);
+
+		offLoaded();
+	});
 });

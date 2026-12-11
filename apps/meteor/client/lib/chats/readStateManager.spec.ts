@@ -15,7 +15,9 @@ jest.mock('../RoomHistoryManager', () => ({
 		getRoom: jest.fn(() => ({ unreadNotLoaded: 0 })),
 		updateRoom: jest.fn(),
 		on: jest.fn(),
+		subscribeToRoom: jest.fn(),
 		subscribeToRoomMessages: jest.fn(),
+		isClosing: jest.fn(() => false),
 	},
 }));
 
@@ -72,7 +74,9 @@ const registerCleanup = (cleanup: () => void): (() => void) => {
 beforeEach(() => {
 	jest.clearAllMocks();
 	(RoomHistoryManager.on as jest.Mock).mockReset().mockImplementation(() => jest.fn());
+	(RoomHistoryManager.subscribeToRoom as jest.Mock).mockReset().mockImplementation(() => jest.fn());
 	(RoomHistoryManager.subscribeToRoomMessages as jest.Mock).mockReset().mockImplementation(() => jest.fn());
+	(RoomHistoryManager.isClosing as jest.Mock).mockReset().mockReturnValue(false);
 	(RoomHistoryManager.getRoom as jest.Mock).mockReset().mockReturnValue({ unreadNotLoaded: 0 });
 	(RoomHistoryManager.updateRoom as jest.Mock).mockReset();
 	(LegacyRoomManager.setPropertyByRid as jest.Mock).mockReset();
@@ -149,20 +153,35 @@ describe('ReadStateManager.attemptMarkAsRead', () => {
 });
 
 describe('ReadStateManager.subscribeToMessages', () => {
-	it('subscribes to both loaded-messages and room-specific message stream', () => {
+	it('subscribes to room-cleared, loaded-messages, room state, and room-specific message stream', () => {
+		const offCleared = jest.fn();
 		const offLoaded = jest.fn();
+		const offRoomState = jest.fn();
 		const offRoom = jest.fn();
-		(RoomHistoryManager.on as jest.Mock).mockReturnValue(offLoaded);
+		(RoomHistoryManager.on as jest.Mock).mockImplementation((event: string) => {
+			if (event === 'room-cleared') {
+				return offCleared;
+			}
+			if (event === 'loaded-messages') {
+				return offLoaded;
+			}
+			return jest.fn();
+		});
+		(RoomHistoryManager.subscribeToRoom as jest.Mock).mockReturnValue(offRoomState);
 		(RoomHistoryManager.subscribeToRoomMessages as jest.Mock).mockReturnValue(offRoom);
 
 		const manager = new ReadStateManager('room-id');
 		const unsubscribe = registerCleanup(manager.subscribeToMessages());
 
+		expect(RoomHistoryManager.on).toHaveBeenCalledWith('room-cleared', expect.any(Function));
 		expect(RoomHistoryManager.on).toHaveBeenCalledWith('loaded-messages', expect.any(Function));
+		expect(RoomHistoryManager.subscribeToRoom).toHaveBeenCalledWith('room-id', expect.any(Function));
 		expect(RoomHistoryManager.subscribeToRoomMessages).toHaveBeenCalledWith('room-id', expect.any(Function));
 
 		unsubscribe();
+		expect(offCleared).toHaveBeenCalledTimes(1);
 		expect(offLoaded).toHaveBeenCalledTimes(1);
+		expect(offRoomState).toHaveBeenCalledTimes(1);
 		expect(offRoom).toHaveBeenCalledTimes(1);
 	});
 
@@ -610,8 +629,260 @@ describe('ReadStateManager.subscribeToMessages', () => {
 
 		unsubscribe();
 		restoreHasFocusSpy();
+	});
+
+	describe('cache reset and reload lifecycle', () => {
+		const setupHistoryCallbacks = () => {
+			let roomClearedCallback: ((rid: string) => void) | undefined;
+			let loadedMessagesCallback: ((rid?: string) => void) | undefined;
+			let roomStateCallback: ((state: { isLoading: boolean }) => void) | undefined;
+			let roomMessageCallback: ((msg: IMessage) => void) | undefined;
+
+			(RoomHistoryManager.on as jest.Mock).mockImplementation((event: string, cb: (...args: any[]) => void) => {
+				if (event === 'room-cleared') {
+					roomClearedCallback = cb;
+				}
+				if (event === 'loaded-messages') {
+					loadedMessagesCallback = cb;
+				}
+				return jest.fn();
+			});
+			(RoomHistoryManager.subscribeToRoom as jest.Mock).mockImplementation((_rid: string, cb: (state: { isLoading: boolean }) => void) => {
+				roomStateCallback = cb;
+				return jest.fn();
+			});
+			(RoomHistoryManager.subscribeToRoomMessages as jest.Mock).mockImplementation((_rid: string, cb: (msg: IMessage) => void) => {
+				roomMessageCallback = cb;
+				return jest.fn();
+			});
+
+			return {
+				emitRoomCleared: (rid: string) => roomClearedCallback?.(rid),
+				emitLoadedMessages: (rid?: string) => loadedMessagesCallback?.(rid),
+				emitRoomState: (isLoading: boolean) => roomStateCallback?.({ isLoading }),
+				emitRoomMessage: (msg: IMessage) => roomMessageCallback?.(msg),
+			};
+		};
+
+		const makeMsg = (id: string, tsIso: string, rid = 'room-id'): IMessage => ({
+			_id: id,
+			rid,
+			ts: new Date(tsIso),
+			msg: `message ${id}`,
+			u: { _id: 'other-user', username: 'other.user' },
+			_updatedAt: new Date(tsIso),
 		});
+
+		it('preserves marker across cache reset and unrelated updates, ignores other-room loaded-messages, and recalculates on same-room loaded-messages', () => {
+			const hooks = setupHistoryCallbacks();
+			const msg1 = makeMsg('msg-1', '2026-01-02T00:00:00.000Z');
+			Messages.state.replaceAll([msg1]);
+
+			const manager = createManager();
+			const unsubscribe = registerCleanup(manager.subscribeToMessages());
+
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-1');
+
+			// Cache reset starts (clear emits room-cleared before removing messages)
+			hooks.emitRoomCleared('room-id');
+			Messages.state.remove((record) => record.rid === 'room-id');
+
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-1');
+
+			// Unrelated room store update during reload must not clear the marker
+			Messages.state.store(makeMsg('other-msg', '2026-01-02T01:00:00.000Z', 'other-room-id'));
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-1');
+
+			// Subscription update and realtime message while awaiting reload must not recalculate against empty store
+			manager.updateSubscription({
+				rid: 'room-id',
+				unread: 2,
+				alert: true,
+				ls: new Date('2026-01-01T00:00:00.000Z'),
+			} as ISubscription);
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-1');
+
+			hooks.emitRoomMessage(makeMsg('new-msg-during-reload', '2026-01-03T00:00:00.000Z'));
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-1');
+
+			// Another room finishing load must not end this room's reload
+			hooks.emitLoadedMessages('other-room-id');
+			Messages.state.store(makeMsg('other-msg-2', '2026-01-02T02:00:00.000Z', 'other-room-id'));
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-1');
+
+			// Same room finishes loading -> marker recalculates from reloaded messages
+			const reloadedFirstUnread = makeMsg('reloaded-unread', '2026-01-02T12:00:00.000Z');
+			Messages.state.store(reloadedFirstUnread);
+			hooks.emitLoadedMessages('room-id');
+
+			expect(manager.getFirstUnreadRecordId()).toBe('reloaded-unread');
+
+			unsubscribe();
+		});
+
+		it('does not call markAsRead in attemptMarkAsRead while awaiting reload, even when firstUnreadRecordId is undefined', () => {
+			const hooks = setupHistoryCallbacks();
+			Messages.state.replaceAll([]);
+
+			const manager = createManager();
+			const unsubscribe = registerCleanup(manager.subscribeToMessages());
+
+			expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+
+			hooks.emitRoomCleared('room-id');
+			manager.attemptMarkAsRead();
+
+			expect(sdk.rest.post).not.toHaveBeenCalled();
+
+			// Once reload completes with loaded-messages, normal attemptMarkAsRead behavior resumes
+			hooks.emitLoadedMessages('room-id');
+			manager.attemptMarkAsRead();
+
+			expect(sdk.rest.post).toHaveBeenCalledWith('/v1/subscriptions.read', { rid: 'room-id' });
+
+			unsubscribe();
+		});
+
+		it('ignores clear() immediate isLoading:false and recovers when an active reload fails (isLoading true -> false without loaded-messages)', () => {
+			const hooks = setupHistoryCallbacks();
+			const msg1 = makeMsg('msg-1', '2026-01-02T00:00:00.000Z');
+			const msg2 = makeMsg('msg-2', '2026-01-03T00:00:00.000Z');
+			Messages.state.replaceAll([msg1]);
+
+			const manager = createManager();
+			const unsubscribe = registerCleanup(manager.subscribeToMessages());
+
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-1');
+
+			// clear() emits room-cleared, removes messages, then emits isLoading: false before getMore starts
+			hooks.emitRoomCleared('room-id');
+			Messages.state.remove((record) => record.rid === 'room-id');
+			hooks.emitRoomState(false);
+
+			// Must still be awaiting reload (not falsely recovered on clear()'s isLoading: false)
+			Messages.state.store(makeMsg('other-msg', '2026-01-02T01:00:00.000Z', 'other-room-id'));
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-1');
+
+			// Reload starts (isLoading: true) and then fails (isLoading: false without loaded-messages)
+			hooks.emitRoomState(true);
+			hooks.emitRoomState(false);
+
+			// After recovery, real deletions recalculate normally again
+			Messages.state.replaceAll([msg1, msg2]);
+			Messages.state.delete('msg-1');
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-2');
+
+			unsubscribe();
+		});
+
+		it('ignores synchronous removal while RoomHistoryManager.isClosing is true without activating reload state', () => {
+			const msg1 = makeMsg('msg-1', '2026-01-02T00:00:00.000Z');
+			const msg2 = makeMsg('msg-2', '2026-01-03T00:00:00.000Z');
+			Messages.state.replaceAll([msg1, msg2]);
+
+			const manager = createManager();
+			const unsubscribe = registerCleanup(manager.subscribeToMessages());
+
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-1');
+
+			// Simulate close() synchronously removing room messages while isClosing('room-id') is true
+			(RoomHistoryManager.isClosing as jest.Mock).mockReturnValue(true);
+			Messages.state.remove((record) => record.rid === 'room-id');
+			(RoomHistoryManager.isClosing as jest.Mock).mockReturnValue(false);
+
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-1');
+
+			// Since close() did not activate isAwaitingReload, normal deletions still work
+			Messages.state.replaceAll([msg1, msg2]);
+			Messages.state.delete('msg-1');
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-2');
+
+			unsubscribe();
+		});
+
+		it('still recalculates on real message deletions immediately before and after a cache reset', () => {
+			const hooks = setupHistoryCallbacks();
+			const msg1 = makeMsg('msg-1', '2026-01-02T00:00:00.000Z');
+			const msg2 = makeMsg('msg-2', '2026-01-03T00:00:00.000Z');
+			const msg3 = makeMsg('msg-3', '2026-01-04T00:00:00.000Z');
+			Messages.state.replaceAll([msg1, msg2, msg3]);
+
+			const manager = createManager();
+			const unsubscribe = registerCleanup(manager.subscribeToMessages());
+
+			// Real deletion before reload
+			Messages.state.delete('msg-1');
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-2');
+
+			// Cache reset preserves msg-2 until reload finishes
+			hooks.emitRoomCleared('room-id');
+			Messages.state.remove((record) => record.rid === 'room-id');
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-2');
+
+			// Reload completes with msg2 and msg3
+			Messages.state.storeMany([msg2, msg3]);
+			hooks.emitLoadedMessages('room-id');
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-2');
+
+			// Real deletion after reload
+			Messages.state.delete('msg-2');
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-3');
+
+			unsubscribe();
+		});
+
+		it('accepts loaded-messages with undefined rid for backward compatibility', () => {
+			const hooks = setupHistoryCallbacks();
+			const msg1 = makeMsg('msg-1', '2026-01-02T00:00:00.000Z');
+			const reloadedMsg = makeMsg('reloaded-msg', '2026-01-03T00:00:00.000Z');
+			Messages.state.replaceAll([msg1]);
+
+			const manager = createManager();
+			const unsubscribe = registerCleanup(manager.subscribeToMessages());
+
+			hooks.emitRoomCleared('room-id');
+			Messages.state.remove((record) => record.rid === 'room-id');
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-1');
+
+			Messages.state.store(reloadedMsg);
+			hooks.emitLoadedMessages(undefined);
+
+			expect(manager.getFirstUnreadRecordId()).toBe('reloaded-msg');
+
+			// Reload state is cleared, so real deletions recalculate immediately
+			Messages.state.delete('reloaded-msg');
+			expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+
+			unsubscribe();
+		});
+
+		it('resets reload flags on unsubscribe so re-subscribing mid-reload starts clean', () => {
+			const hooks = setupHistoryCallbacks();
+			const msg1 = makeMsg('msg-1', '2026-01-02T00:00:00.000Z');
+			const msg2 = makeMsg('msg-2', '2026-01-03T00:00:00.000Z');
+			Messages.state.replaceAll([msg1, msg2]);
+
+			const manager = createManager();
+			const firstUnsubscribe = registerCleanup(manager.subscribeToMessages());
+
+			hooks.emitRoomCleared('room-id');
+			firstUnsubscribe();
+
+			const secondUnsubscribe = registerCleanup(manager.subscribeToMessages());
+
+			// New subscription must not be stuck in isAwaitingReload
+			Messages.state.delete('msg-1');
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-2');
+
+			manager.setIsUnreadMarkVisibleCallback(() => true);
+			manager.attemptMarkAsRead();
+			expect(sdk.rest.post).toHaveBeenCalledWith('/v1/subscriptions.read', { rid: 'room-id' });
+
+			secondUnsubscribe();
+		});
+	});
 });
+
 describe('ReadStateManager.markAsRead', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
