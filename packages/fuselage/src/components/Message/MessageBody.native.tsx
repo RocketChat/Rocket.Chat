@@ -1,18 +1,19 @@
-import { styled, Text } from '@tamagui/core';
+import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import type { ReactNode } from 'react';
+import { Text, useColorScheme } from 'react-native';
 
 export type MessageBodyProps = {
 	children?: ReactNode;
 };
 
-const BodyFrame = styled(Text, {
-	color: '$rcx-font-default',
-	fontSize: 14,
-	lineHeight: 20,
-	fontWeight: '400',
-	paddingVertical: 2,
-});
-
-const MessageBody = ({ children }: MessageBodyProps) => <BodyFrame>{children}</BodyFrame>;
+const MessageBody = ({ children }: MessageBodyProps) => {
+	const scheme = useColorScheme();
+	const theme = scheme === 'dark' ? 'dark' : 'light';
+	return (
+		<Text style={{ color: fontTokens[theme].default, fontSize: 14, lineHeight: 20, fontWeight: '400', paddingVertical: 2 }}>
+			{children}
+		</Text>
+	);
+};
 
 export default MessageBody;

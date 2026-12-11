@@ -1,27 +1,21 @@
-import { styled, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
+import { View } from 'react-native';
 
 export type ItemMediaProps = {
 	children?: ReactNode;
 	variant?: 'default' | 'icon' | 'slot';
 };
 
-const ItemMediaFrame = styled(View, {
-	flexDirection: 'row',
-	alignItems: 'center',
-	justifyContent: 'center',
-	flexShrink: 0,
-	flexGrow: 0,
+const sizes = {
+	default: {},
+	icon: { width: 20, height: 20 },
+	slot: { minWidth: 20, minHeight: 20 },
+} as const;
 
-	variants: {
-		variant: {
-			default: {},
-			icon: { width: 20, height: 20 },
-			slot: { minWidth: 20, minHeight: 20 },
-		},
-	} as const,
-});
-
-const ItemMedia = ({ children, variant = 'default' }: ItemMediaProps) => <ItemMediaFrame variant={variant}>{children}</ItemMediaFrame>;
+const ItemMedia = ({ children, variant = 'default' }: ItemMediaProps) => (
+	<View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexShrink: 0, flexGrow: 0, ...sizes[variant] }}>
+		{children}
+	</View>
+);
 
 export default ItemMedia;
