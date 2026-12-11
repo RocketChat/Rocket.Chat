@@ -36,7 +36,7 @@ export type SendPresenceParams = {
 	availability: 'available' | 'unavailable';
 	show?: 'away' | 'chat' | 'dnd' | 'xa';
 	status?: string;
-	/** The id of the probe this presence answers (chat-states R15). */
+	/** The id of the probe this presence answers (presence R8). */
 	id?: string;
 };
 export type SubscriptionType = 'subscribe' | 'subscribed' | 'unsubscribe' | 'unsubscribed';
@@ -234,7 +234,7 @@ export class XMPPServer {
 		await this.send(xml('presence', { from: params.from, to: params.to, type: 'probe' }));
 	}
 
-	/** Sends subscription presence, which never carries caps (chat-states R13); `id` is that of the probe it answers (chat-states R15). */
+	/** Sends subscription presence, which never carries caps (chat-states R13); `id` is that of the probe it answers (presence R8). */
 	async sendSubscription(params: { from: string; to: string; type: SubscriptionType; id?: string }): Promise<void> {
 		await this.send(xml('presence', { from: params.from, to: params.to, type: params.type, id: params.id }));
 	}

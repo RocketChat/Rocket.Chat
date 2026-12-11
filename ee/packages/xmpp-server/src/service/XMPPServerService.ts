@@ -20,7 +20,7 @@ import { normalizeDomain, normalizeUserBareJid } from '../jid/normalize';
 import type { Logger as CoreLogger } from '../logger';
 import type { XmppDnsResolver } from '../s2s/dnsResolver';
 import type { ChatState } from '../xml/chatStates';
-import { XMPPServer } from '../XMPPServer';
+import { XMPPServer, type SendPresenceParams } from '../XMPPServer';
 import type { XMPPServerConfiguration } from './configuration';
 import { isXMPPSettingKey, readXMPPServerConfiguration } from './configuration';
 import { activityDisplayName, remoteOccupantRecord } from './helpers/activityDisplayName';
@@ -66,6 +66,9 @@ type InboundMessage = InboundEventKey & {
 	body: string;
 	replaceId?: string;
 };
+
+/** The settings that decide whether DM partners get presence and which caps it carries. */
+type PresenceSettings = Pick<XMPPServerConfiguration, 'presenceEnabled' | 'chatStatesEnabled'>;
 
 const INBOUND_EVENTS = [
 	'connection.established',
@@ -144,6 +147,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	private presenceEnabled = false;
 
 	private chatStatesEnabled = false;
+
+	/** Whether a listener has run under the two settings above, so that a change of them can be told from the first start. */
+	private listenerHasRun = false;
+
+	/** The resend a change of those settings calls for (presence R9, chat-states R13), kept until it completes on the listener running then, so that a restart sends it again. */
+	private presenceResend: { availableOnly: boolean; runningOn?: XMPPServer } | undefined;
 
 	private readonly typing = new TypingIndicators((activity) => {
 		void api.broadcast('user.activity', activity);
@@ -272,6 +281,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		this.messageIdSecret = config.messageIdSecret;
 
 		const fingerprint = this.fingerprintOf(config);
+		const previous: PresenceSettings | undefined = this.listenerHasRun
+			? { presenceEnabled: this.presenceEnabled, chatStatesEnabled: this.chatStatesEnabled }
+			: undefined;
 
 		if (this.server?.isRunning && this.fingerprint === fingerprint) {
 			this.presenceEnabled = config.presenceEnabled;
@@ -281,6 +293,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 				// chat-states R12; a restart clears them in stopServer
 				this.typing.clearAll();
 			}
+			this.resendPresenceAfterChange(previous, config);
 			this.logger.debug('XMPP server configuration updated (no restart required)');
 			return;
 		}
@@ -300,11 +313,14 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			this.fingerprint = fingerprint;
 			this.presenceEnabled = config.presenceEnabled;
 			this.chatStatesEnabled = config.chatStatesEnabled;
+			this.listenerHasRun = true;
 			this.logger.info(`XMPP server started for domain ${config.domain} on port ${config.port}`);
 		} catch (error) {
 			this.logger.error({ msg: 'Failed to start XMPP server', err: error });
 			throw error;
 		}
+
+		this.resendPresenceAfterChange(previous, config);
 
 		// A failure here degrades group chat but must not take the listener down with it.
 		await this.restoreMucState().catch((error) => this.logger.error({ msg: 'Failed to restore MUC state', err: error }));
@@ -895,6 +911,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			this.track('presence.subscriptionRequest', this.onSubscriptionRequest(event), 'Failed to handle XMPP subscription request');
 		});
 
+		server.on('presence.probe', (event) => {
+			this.track('presence.probe', this.onPresenceProbe(event), 'Failed to answer XMPP presence probe');
+		});
+
 		server.on('muc.occupantJoined', (event) => {
 			this.track(
 				'muc.occupantJoined',
@@ -999,8 +1019,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	}
 
 	/** The user of this server a JID on our domain names in any case, never a remote user whose username its localpart unescapes to. */
-	private async findLocalUser(jid: string): Promise<Pick<IUser, '_id' | 'username'> | null> {
-		return Users.findOneLocalByUsernameIgnoringCase(localUsernameOf(jid), { projection: { _id: 1, username: 1 } });
+	private async findLocalUser(jid: string): Promise<Pick<IUser, '_id' | 'username' | 'status'> | null> {
+		return Users.findOneLocalByUsernameIgnoringCase(localUsernameOf(jid), { projection: { _id: 1, username: 1, status: 1 } });
 	}
 
 	/** The JID a local user acts under on the XMPP network, or none when their username cannot be one (addressing R13). */
@@ -1250,9 +1270,81 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		});
 	}
 
-	/** Accepts a presence subscription only from a remote user who shares a DM with the addressee. */
+	/** Sends every local user's current presence to each partner of their XMPP DMs; with `availableOnly`, only that of users shown as available (presence R1). */
+	private async resendLocalPresence(server: XMPPServer, { availableOnly }: { availableOnly: boolean }): Promise<void> {
+		const rooms = await Rooms.findByXMPPRole('dm', { projection: { uids: 1, xmppFederation: 1 } }).toArray();
+		const members = await Users.findByIds([...new Set(rooms.flatMap(({ uids }) => uids ?? []))], {
+			projection: { _id: 1, username: 1, status: 1, xmppFederation: 1 },
+		}).toArray();
+
+		const senders = new Map<string, Omit<SendPresenceParams, 'to'>>();
+		for (const member of members) {
+			const presence = mapStatusToPresence(member.status);
+			if (isUserXMPPFederated(member) || (availableOnly && presence.availability !== 'available')) {
+				continue;
+			}
+			const from = this.addressOf(member);
+			if (from) {
+				senders.set(member._id, { from, ...presence });
+			}
+		}
+		// presence R5: turning presence off or restarting the listener during the reads ends this resend
+		if (this.server !== server || !this.presenceEnabled) {
+			return;
+		}
+
+		const sending: Promise<void>[] = [];
+		for (const { uids, xmppFederation } of rooms) {
+			const to = xmppFederation?.role === 'dm' ? xmppFederation.with : undefined;
+			for (const sender of (uids ?? []).map((uid) => senders.get(uid))) {
+				if (to && sender) {
+					sending.push(server.sendPresence({ ...sender, to }).catch(() => undefined));
+				}
+			}
+		}
+		await Promise.all(sending);
+	}
+
+	/** Lets every DM partner see a change of the presence or chat-states setting in the presence they hold (presence R9, chat-states R13). */
+	private resendPresenceAfterChange(previous: PresenceSettings | undefined, config: PresenceSettings): void {
+		if (!config.presenceEnabled) {
+			// Turning presence back on sends everything again
+			this.presenceResend = undefined;
+			return;
+		}
+		const presenceTurnedOn = previous !== undefined && !previous.presenceEnabled;
+		if (presenceTurnedOn || (previous !== undefined && previous.chatStatesEnabled !== config.chatStatesEnabled)) {
+			// A resend of every user still owed stays one
+			this.presenceResend = { availableOnly: !presenceTurnedOn && (this.presenceResend?.availableOnly ?? true) };
+		}
+
+		const { server } = this;
+		const resend = this.presenceResend;
+		if (!server || !resend || resend.runningOn === server) {
+			return;
+		}
+		resend.runningOn = server;
+		// Detached: each send waits for its peer's connection, which must not hold up the next reconfiguration
+		this.resendLocalPresence(server, resend).then(
+			() => {
+				if (this.presenceResend === resend && this.server === server) {
+					this.presenceResend = undefined;
+				}
+			},
+			(err) => {
+				// The resend stays owed, and the next reconfiguration tries it again
+				if (this.presenceResend === resend && resend.runningOn === server) {
+					resend.runningOn = undefined;
+				}
+				this.logger.error({ msg: "Failed to send local users' presence after a change of the settings", err });
+			},
+		);
+	}
+
+	/** Accepts a presence subscription only from a remote user who shares a DM with the addressee, and shows them the addressee's presence at once (presence R3, R7). */
 	private async onSubscriptionRequest(event: { from: string; to: string }): Promise<void> {
-		if (!this.server || !this.presenceEnabled) {
+		const { server } = this;
+		if (!server || !this.presenceEnabled) {
 			return;
 		}
 		const remoteJid = remoteUsernameOf(event.from);
@@ -1264,12 +1356,48 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			remoteUser &&
 			(await Rooms.findOneXMPPDirectMessageByUserIdAndRemoteJid(localUser._id, remoteJid, { projection: { _id: 1 } }));
 
-		if (sharesDm) {
-			await this.server.sendSubscription({ from: event.to, to: event.from, type: 'subscribed' });
-			await this.server.sendSubscription({ from: event.to, to: event.from, type: 'subscribe' });
-		} else {
-			await this.server.sendSubscription({ from: event.to, to: event.from, type: 'unsubscribed' });
+		// presence R5: turning presence off or restarting the listener during the reads leaves the request unanswered
+		if (this.server !== server || !this.presenceEnabled) {
+			return;
 		}
+		if (localUser && sharesDm) {
+			await server.sendSubscription({ from: event.to, to: event.from, type: 'subscribed' });
+			// presence R5: turning presence off or restarting the listener while `subscribed` waits for its route ends the answer there
+			if (this.server !== server || !this.presenceEnabled) {
+				return;
+			}
+			await server.sendPresence({ from: toBareJid(event.to), to: event.from, ...mapStatusToPresence(localUser.status) });
+			await server.sendSubscription({ from: event.to, to: event.from, type: 'subscribe' });
+		} else {
+			await server.sendSubscription({ from: event.to, to: event.from, type: 'unsubscribed' });
+		}
+	}
+
+	/** Shows the addressee's DM partner their current presence, and tells anyone else they are not subscribed (presence R8). */
+	private async onPresenceProbe({ from, to, id }: XMPPServerEventMap['presence.probe']): Promise<void> {
+		const { server } = this;
+		const userJid = toBareJid(to);
+		// A probe to the server's own domain names no user
+		if (!server || !this.presenceEnabled || !userJid.includes('@')) {
+			return;
+		}
+		const prober = remoteUsernameOf(from);
+
+		const user = await this.findLocalUser(to);
+		const dm = user && prober && (await Rooms.findOneXMPPDirectMessageByUserIdAndRemoteJid(user._id, prober, { projection: { _id: 1 } }));
+		// presence R5: turning presence off or restarting the listener during the reads leaves the probe unanswered
+		if (this.server !== server || !this.presenceEnabled) {
+			return;
+		}
+		if (!user || !dm) {
+			await server.sendSubscription({ from: userJid, to: from, type: 'unsubscribed', id });
+			return;
+		}
+
+		// presence R8: no full JID of a local user is available to their partners
+		const presence = to === userJid ? mapStatusToPresence(user.status) : { availability: 'unavailable' as const };
+		// RFC 6121 §4.3.2.1: an available answer keeps the id of the presence it repeats, which has none; unavailable mirrors the probe's
+		await server.sendPresence({ from: userJid, to: from, ...presence, id: presence.availability === 'unavailable' ? id : undefined });
 	}
 
 	/** Changes exactly when a setting that only a new listener applies changes. */
