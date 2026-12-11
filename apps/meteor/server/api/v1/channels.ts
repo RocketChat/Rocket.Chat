@@ -671,19 +671,19 @@ API.v1.get(
 		const { offset, count } = await getPaginationItems(this.queryParams);
 		const { sort } = await this.parseJsonQuery();
 
-		const mentions = await getUserMentionsByChannel(this.userId, roomId, {
+		const { cursor, totalCount } = await getUserMentionsByChannel(this.userId, roomId, {
 			sort: sort || { ts: 1 },
 			skip: offset,
 			limit: count,
 		});
 
-		const allMentions = await getUserMentionsByChannel(this.userId, roomId, {});
+		const [mentions, total] = await Promise.all([cursor.toArray(), totalCount]);
 
 		return API.v1.success({
 			mentions,
 			count: mentions.length,
 			offset,
-			total: allMentions.length,
+			total,
 		});
 	},
 );
