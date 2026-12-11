@@ -40,6 +40,7 @@ it('keeps every checked option checked when there is no initial selection', asyn
 	await userEvent.click(screen.getByRole('checkbox', { name: 'Bananas' }));
 	await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
 
+	expect(action.mock.calls.map(([payload]) => payload.value)).toEqual(['a', 'b']);
 	expect(screen.getByRole('checkbox', { name: 'Apples' })).toBeChecked();
 	expect(screen.getByRole('checkbox', { name: 'Bananas' })).toBeChecked();
 	expect(screen.getByRole('checkbox', { name: 'Cherries' })).not.toBeChecked();
@@ -53,6 +54,7 @@ it('unchecks an option when it is clicked again', async () => {
 	await userEvent.click(screen.getByRole('checkbox', { name: 'Apples' }));
 	await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
 
+	expect(action.mock.calls.map(([payload]) => payload.value)).toEqual(['a', 'a']);
 	expect(screen.getByRole('checkbox', { name: 'Apples' })).not.toBeChecked();
 });
 

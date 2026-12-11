@@ -75,7 +75,8 @@ describe('checkbox selection', () => {
 	const renderCheckbox = (block: CheckboxElement) => {
 		const updateState = jest.fn();
 		const action = jest.fn();
-		const wrapper = ({ children }: { children: ReactNode }) => createElement(UiKitContext.Provider, { value: { action, updateState, values: {} } }, children);
+		const wrapper = ({ children }: { children: ReactNode }) =>
+			createElement(UiKitContext.Provider, { value: { action, updateState, values: {} } }, children);
 		const { result } = renderHook(() => useUiKitState(block, BlockContext.FORM), { wrapper });
 		const toggle = async (value: string) => {
 			await act(async () => {
