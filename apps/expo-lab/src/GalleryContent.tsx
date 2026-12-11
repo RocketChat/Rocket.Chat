@@ -698,7 +698,7 @@ export function Content() {
 				</States>
 			</Cell>
 			<Cell name='LinkButton'>
-				<LinkButton onClick={() => undefined}>Resend email</LinkButton>
+				<LinkButton onPress={() => undefined}>Resend email</LinkButton>
 				<LinkButton disabled>Disabled</LinkButton>
 			</Cell>
 		</>
