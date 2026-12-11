@@ -12,6 +12,8 @@ export const NS_PING = 'urn:xmpp:ping';
 export const NS_MUC = 'http://jabber.org/protocol/muc';
 export const NS_MUC_USER = 'http://jabber.org/protocol/muc#user';
 export const NS_CONFERENCE = 'jabber:x:conference';
+/** XEP-0115 entity capabilities. */
+export const NS_CAPS = 'http://jabber.org/protocol/caps';
 /** XEP-0085 chat state notifications. */
 export const NS_CHATSTATES = 'http://jabber.org/protocol/chatstates';
 /** XEP-0359 unique and stable stanza ids. */

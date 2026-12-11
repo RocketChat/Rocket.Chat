@@ -4,7 +4,7 @@ import type Element from 'ltx/lib/Element';
 import type { ResolvedXMPPServerConfig } from '../config';
 import type { XMPPServerEventMap } from '../events';
 import { getSubscriptionType, parseAvailabilityPresence, parseChatMessage, parseChatStateMessage } from '../handlers/parse';
-import { buildDiscoReply } from '../iq/disco';
+import { buildDiscoReply, buildUserDiscoReply } from '../iq/disco';
 import type { DiscoItemsProvider, MucRoomDescriber } from '../iq/disco';
 import { buildPingReply, isPing } from '../iq/ping';
 import type { Logger } from '../logger';
@@ -18,6 +18,7 @@ export type StanzaRouterDeps = {
 	reply: (stanza: Element) => void;
 	listPublicRooms: DiscoItemsProvider;
 	describeRoom?: MucRoomDescriber;
+	chatStatesEnabled: () => boolean;
 	/** Returns true when it consumed the MUC-domain stanza. */
 	handleMucStanza?: (stanza: Element) => boolean;
 };
@@ -113,6 +114,15 @@ export class StanzaRouter {
 
 		if (isPing(stanza)) {
 			return this.deps.reply(buildPingReply(stanza));
+		}
+
+		const userDisco = buildUserDiscoReply(stanza, this.deps.config, {
+			chatStatesEnabled: this.deps.chatStatesEnabled,
+			logger: this.logger,
+		});
+		if (userDisco) {
+			void userDisco.then((reply) => this.deps.reply(reply));
+			return;
 		}
 
 		const disco = buildDiscoReply(stanza, this.deps.config, this.deps.listPublicRooms, this.deps.describeRoom);

@@ -3,6 +3,7 @@ import { parse } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
 import { resolveConfig } from '../config';
+import type { XMPPServerDelegates } from '../config';
 import type { XMPPServerEventMap } from '../events';
 import type { Logger } from '../logger';
 import { StanzaRouter } from './StanzaRouter';
@@ -19,7 +20,9 @@ const parseStanza = (xmlString: string): Element => parse(xmlString) as unknown 
 
 const NS_CHATSTATES = 'http://jabber.org/protocol/chatstates';
 
-const setup = () => {
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+const setup = (delegates?: XMPPServerDelegates) => {
 	const events = new Emitter<XMPPServerEventMap>();
 	const replies: Element[] = [];
 	const captured: Partial<Record<keyof XMPPServerEventMap, unknown>> = {};
@@ -32,11 +35,12 @@ const setup = () => {
 	);
 
 	const router = new StanzaRouter({
-		config: resolveConfig({ domain: 'rc.tld', requireTls: false, logger: silentLogger }),
+		config: resolveConfig({ domain: 'rc.tld', requireTls: false, logger: silentLogger, delegates }),
 		events,
 		logger: silentLogger,
 		reply: (stanza) => replies.push(stanza),
 		listPublicRooms: () => [{ jid: 'team@conference.rc.tld', name: 'Team' }],
+		chatStatesEnabled: () => true,
 	});
 
 	return { router, replies, captured };
@@ -133,14 +137,41 @@ describe('StanzaRouter', () => {
 		expect(replies[0].getChild('error')?.getChild('service-unavailable')).toBeDefined();
 	});
 
-	it('answers disco on a user JID with service-unavailable (service-discovery R8)', () => {
+	it('answers disco on a user JID with service-unavailable without authorizeUserDisco (service-discovery R8)', async () => {
 		const { router, replies } = setup();
 		router.dispatch(
 			parseStanza(
 				"<iq from='a@peer.tld/pc' to='alice@rc.tld' type='get' id='d1'><query xmlns='http://jabber.org/protocol/disco#info'/></iq>",
 			),
 		);
-		expect(replies[0].getChild('error')?.getChild('service-unavailable')).toBeDefined();
+		router.dispatch(
+			parseStanza(
+				"<iq from='a@peer.tld/pc' to='alice@rc.tld' type='get' id='d2'><query xmlns='http://jabber.org/protocol/disco#items'/></iq>",
+			),
+		);
+		await flush();
+
+		expect(replies.map((reply) => [reply.attrs.id, reply.getChild('error')?.getChild('service-unavailable') !== undefined])).toEqual(
+			expect.arrayContaining([
+				['d1', true],
+				['d2', true],
+			]),
+		);
+	});
+
+	it("answers disco#info on a local user's bare JID once authorizeUserDisco allows the requester (R6)", async () => {
+		const { router, replies } = setup({ authorizeUserDisco: async () => true });
+		router.dispatch(
+			parseStanza(
+				"<iq from='a@peer.tld/pc' to='alice@rc.tld' type='get' id='d1'><query xmlns='http://jabber.org/protocol/disco#info'/></iq>",
+			),
+		);
+		expect(replies).toHaveLength(0);
+
+		await flush();
+		expect(replies).toHaveLength(1);
+		expect(replies[0].attrs).toMatchObject({ type: 'result', id: 'd1', from: 'alice@rc.tld', to: 'a@peer.tld/pc' });
+		expect(replies[0].getChild('query')?.getChild('identity')?.attrs).toMatchObject({ category: 'account', type: 'registered' });
 	});
 
 	it('routes MUC-addressed stanzas to the MUC handler', () => {
@@ -152,6 +183,7 @@ describe('StanzaRouter', () => {
 			logger: silentLogger,
 			reply: () => undefined,
 			listPublicRooms: () => [],
+			chatStatesEnabled: () => true,
 			handleMucStanza: (stanza) => {
 				handled.push(stanza);
 				return true;
