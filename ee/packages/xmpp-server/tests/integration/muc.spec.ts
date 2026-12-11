@@ -182,7 +182,7 @@ describe('MUC integration: hosted room joined across servers', () => {
 	});
 
 	// After the tests above: stopping the remote server ends the S2S sessions they rely on.
-	it('removes an occupant once the room cannot reach their server, but not when the connection merely closes (hosted-muc R19)', async () => {
+	it('removes an occupant once the room cannot reach their server, but not when the connection merely closes (hosted-muc R20)', async () => {
 		hostServer.mucCreateRoom({ roomId: 'dropped', public: true });
 
 		const roomJid = `dropped@${hostServer.mucDomain}`;
@@ -209,7 +209,7 @@ describe('MUC integration: hosted room joined across servers', () => {
 		expect(hostServer.listMucOccupants('dropped')?.map((o) => o.nick)).not.toContain('heidi');
 	});
 	// Last in the file: it stops the hosting server.
-	it('removes nobody when the hosting server stops while stanzas to an unreachable occupant wait (hosted-muc R19)', async () => {
+	it('removes nobody when the hosting server stops while stanzas to an unreachable occupant wait (hosted-muc R20)', async () => {
 		// Its own server for b.localhost, so the suite's shared one is left to afterAll
 		const ivansServer = await startServer('b.localhost');
 		try {

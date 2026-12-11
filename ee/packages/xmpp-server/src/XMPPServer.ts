@@ -350,7 +350,7 @@ export class XMPPServer {
 		});
 	}
 
-	/** Like `reply`, but a recipient whose server cannot be reached is taken out of the rooms (hosted-muc R19). */
+	/** Like `reply`, but a recipient whose server cannot be reached is taken out of the rooms (hosted-muc R20). */
 	private sendFromRoom(stanza: Element): void {
 		const { s2s } = this;
 		this.send(stanza).catch((error: Error) => {

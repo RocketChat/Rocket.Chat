@@ -103,7 +103,7 @@ describe('XMPPServer remote rooms', () => {
 describe('XMPPServer hosted rooms', () => {
 	type Inbound = { handleInboundStanza: (stanza: Element) => void };
 
-	it('removes an occupant whose invitation bounces, instead of taking the bounce for an invitation (hosted-muc R19)', async () => {
+	it('removes an occupant whose invitation bounces, instead of taking the bounce for an invitation (hosted-muc R20)', async () => {
 		const server = makeServer();
 		const inbound = server as unknown as Inbound;
 		const invites: unknown[] = [];

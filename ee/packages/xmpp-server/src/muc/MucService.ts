@@ -13,7 +13,7 @@ import { parseMucInvite, splitOccupantJid } from './stanzas';
 
 /**
  * The message errors that say the occupant is gone: XEP-0045 §18.1.2's list, plus the three
- * Prosody and ejabberd also act on (hosted-muc R19).
+ * Prosody and ejabberd also act on (hosted-muc R20).
  */
 const DELIVERY_ERROR_CONDITIONS: ReadonlySet<string> = new Set([
 	'gone',
@@ -137,7 +137,7 @@ export class MucService {
 		return true;
 	}
 
-	/** Takes a remote occupant who can no longer be reached out of every room they are in (hosted-muc R19). */
+	/** Takes a remote occupant who can no longer be reached out of every room they are in (hosted-muc R20). */
 	removeUnreachable(realJid: string, cause: UnreachableCause): void {
 		for (const room of this.rooms.values()) {
 			for (const occupant of room.removeUnreachable(realJid)) {

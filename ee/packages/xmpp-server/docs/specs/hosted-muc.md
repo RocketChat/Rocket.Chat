@@ -112,7 +112,7 @@ history in Rocket.Chat and lets remote users join with nothing but a room addres
   after the room is registered MUST be published as an occupant: every remote occupant
   receives their presence from `<room>@<MUC domain>/<username>`, with role `moderator` for
   the owner and `participant` otherwise (XEP-0045 §7.2.2).
-- **R19** A remote occupant MUST be removed from every hosted room they occupy under a real JID
+- **R20** A remote occupant MUST be removed from every hosted room they occupy under a real JID
   (XEP-0045 §18.1.2) when any error `presence` comes from that JID; when an error `message`
   from it carries `gone`, `internal-server-error`, `item-not-found`, `jid-malformed`,
   `recipient-unavailable`, `redirect`, `remote-server-not-found`, `remote-server-timeout` or
@@ -172,7 +172,7 @@ Parts of XEP-0045 not implemented:
 
 - Room configuration forms (§10), owner and admin IQ, affiliations beyond what disco reports.
 - Moderation initiated from the XMPP side: kick, ban, voice, role changes.
-- Pinging idle occupants to find ghosts (XEP-0045 §18.1.2 MAY, XEP-0199): R19 acts only on
+- Pinging idle occupants to find ghosts (XEP-0045 §18.1.2 MAY, XEP-0199): R20 acts only on
   failures that traffic to the occupant reveals.
 - Discussion history on join (§7.2.13, §7.2.14): the newcomer receives no backlog.
 - Room passwords, nick changes (status 303), and an owner destroying the room over XMPP
