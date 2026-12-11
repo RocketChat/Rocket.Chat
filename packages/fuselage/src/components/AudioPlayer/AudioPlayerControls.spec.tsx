@@ -1,6 +1,7 @@
 import { composeStories } from '@storybook/react';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { I18nProvider } from 'react-aria';
 
 import * as stories from './AudioPlayerControls.stories';
 import { render } from '../../testing';
@@ -79,5 +80,80 @@ describe('[AudioPlayerControls Component]', () => {
 		// oxlint-disable-next-line testing-library/prefer-user-event -- user-event cannot move a range input
 		fireEvent.change(range, { target: { value: '18' } });
 		expect(onSeek).toHaveBeenCalledWith(18);
+	});
+
+	it('seeks and exposes fractional progress on a sub-second waveform', () => {
+		const onSeek = jest.fn();
+		const waveformIn = (locale: string, time: number) => (
+			<I18nProvider locale={locale}>
+				<Waveform currentTime={time} durationTime={0.6} onSeek={onSeek} />
+			</I18nProvider>
+		);
+		const { rerender } = render(waveformIn('en-US', 0));
+		const range = screen.getByRole('slider', { name: 'Audio Playback Range' });
+		expect(range).toHaveAttribute('step', 'any');
+		expect(range).toHaveAttribute('aria-valuetext', '0 milliseconds');
+		// oxlint-disable-next-line testing-library/prefer-user-event -- user-event cannot move a range input
+		fireEvent.change(range, { target: { value: '0.3' } });
+		expect(onSeek).toHaveBeenCalledWith(0.3);
+
+		rerender(waveformIn('de-DE', 0.3));
+		expect(range).toHaveValue('0.3');
+		expect(range).toHaveAttribute('aria-valuetext', '300 Millisekunden');
+
+		rerender(waveformIn('en-US', 0.8));
+		expect(range).toHaveValue('0.6');
+		expect(range).toHaveAttribute('aria-valuetext', '600 milliseconds');
+	});
+
+	it('moves by one percent with arrow keys and clamps the final step', async () => {
+		const onSeek = jest.fn();
+		const { rerender } = render(<Waveform currentTime={0} durationTime={0.6} onSeek={onSeek} />);
+		const range = screen.getByRole('slider', { name: 'Audio Playback Range' });
+		act(() => range.focus());
+		await userEvent.keyboard('{ArrowRight}');
+		expect(onSeek).toHaveBeenLastCalledWith(0.006);
+
+		rerender(<Waveform currentTime={0.597} durationTime={0.6} onSeek={onSeek} />);
+		await userEvent.keyboard('{ArrowUp}');
+		expect(onSeek).toHaveBeenLastCalledWith(0.6);
+
+		rerender(<Waveform currentTime={0.003} durationTime={0.6} onSeek={onSeek} />);
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(onSeek).toHaveBeenLastCalledWith(0);
+	});
+
+	it('keeps stepping while the controlled time has not updated', async () => {
+		const onSeek = jest.fn();
+		const { rerender } = render(<Waveform currentTime={0} durationTime={0.6} onSeek={onSeek} />);
+		const range = screen.getByRole('slider', { name: 'Audio Playback Range' });
+		act(() => range.focus());
+		await userEvent.keyboard('{ArrowRight>3/}');
+		expect(onSeek).toHaveBeenCalledTimes(3);
+		[0.006, 0.012, 0.018].forEach((time, index) => {
+			expect(onSeek.mock.calls[index][0]).toBeCloseTo(time, 6);
+		});
+
+		rerender(<Waveform currentTime={0.3} durationTime={0.6} onSeek={onSeek} />);
+		await userEvent.keyboard('{ArrowRight}');
+		expect(onSeek.mock.lastCall?.[0]).toBeCloseTo(0.306, 6);
+
+		// oxlint-disable-next-line testing-library/prefer-user-event -- user-event cannot move a range input
+		fireEvent.change(range, { target: { value: '0.15' } });
+		expect(onSeek).toHaveBeenLastCalledWith(0.15);
+		await userEvent.keyboard('{ArrowRight}');
+		expect(onSeek.mock.lastCall?.[0]).toBeCloseTo(0.306, 6);
+	});
+
+	it.each([1, 24])('keeps native whole-second stepping for a %s-second waveform', async (durationTime) => {
+		const onSeek = jest.fn();
+		render(<Waveform currentTime={0} durationTime={durationTime} onSeek={onSeek} />);
+		const range = screen.getByRole('slider', { name: 'Audio Playback Range' });
+		expect(range).toHaveAttribute('step', '1');
+		expect(range).toHaveAttribute('aria-valuetext', '0:00');
+		act(() => range.focus());
+		await userEvent.keyboard('{ArrowRight}');
+		// jsdom does not implement the native arrow-key action; no custom seek should run.
+		expect(onSeek).not.toHaveBeenCalled();
 	});
 });
