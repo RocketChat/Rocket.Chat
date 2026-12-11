@@ -27,7 +27,7 @@ const bannerFrame = {
 	paddingBlock: 14,
 	paddingInline: '$space.x16',
 	color: '$rcx-font-default',
-	borderTopWidth: '$space.x4',
+	borderTopWidth: '$borderWidth.large',
 	borderTopStyle: 'solid',
 	borderBottomWidth: 1,
 	borderBottomStyle: 'solid',

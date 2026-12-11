@@ -4,7 +4,7 @@ import { literal } from './lib/literal.mts';
 import type { Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
-import { fontScale, offScale, radius, size, space, themed } from './lib/tokens.mts';
+import { borderWidth, fontScale, offScale, radius, size, space, themed } from './lib/tokens.mts';
 
 const component = (file: string) => join(import.meta.dirname, '../../src/components/Tabs', file);
 
@@ -152,7 +152,7 @@ const generateItem = () => {
 
 	// A tab bar with a divider holds the underline at 1px: the divider's rule came after the hover and press rules. The
 	// width is part of the look because the compiler can't resolve two conditionals that both contribute a border
-	const grows = { borderBottomWidth: { default: underline, hover: space('x4'), press: space('x4') } };
+	const grows = { borderBottomWidth: { default: underline, hover: borderWidth('large'), press: borderWidth('large') } };
 	looks['idle-grows'] = { ...(looks.idle as Record<string, Value>), ...grows };
 	looks['disabled-grows'] = { ...(looks.disabled as Record<string, Value>), ...grows };
 

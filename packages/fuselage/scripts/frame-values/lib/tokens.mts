@@ -53,6 +53,9 @@ export const radius = (name: keyof typeof tokens.radius) => `$radius.${name}`;
 
 export const zIndex = (name: keyof typeof tokens.zIndex) => `$zIndex.${name}`;
 
+/** A width on the border scale. Every border width reads this scale, so one on the spacing scale does not resolve. */
+export const borderWidth = (name: keyof typeof tokens.borderWidth) => `$borderWidth.${name}`;
+
 /** A length the spacing scale has no step for, in pixels. A length on the scale must use `space()`. */
 export const offScale = (pixels: number) => {
 	if (Object.hasOwn(tokens.space, `x${pixels}`)) {
