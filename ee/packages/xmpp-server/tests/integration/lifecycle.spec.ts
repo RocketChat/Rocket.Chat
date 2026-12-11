@@ -4,6 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { mockModel } from '@rocket.chat/models/testing';
 
 import { XMPPServer } from '../../src/XMPPServer';
+import { ConnectionFailedError } from '../../src/errors';
 import { XMPPServerService } from '../../src/service/XMPPServerService';
 
 const settings = new Map<string, unknown>();
@@ -92,6 +93,8 @@ const mockRemoteRoomWithTwoMembers = (): void => {
 	mockModel('Subscriptions', { findByRoomId: () => ({ toArray: async () => [{ u: { _id: 'alice' } }, { u: { _id: 'bob' } }] }) });
 	mockModel('Users', { findOneById: async (_id: string) => ({ _id, username: _id }) });
 };
+
+const warningsOf = (service: XMPPServerService): jest.Mock => (service as unknown as { logger: { warn: jest.Mock } }).logger.warn;
 
 const settingChangeHandlerOf = (service: XMPPServerService): ((event: { setting: { _id: string } }) => Promise<void>) =>
 	(service as unknown as { onEvent: jest.Mock }).onEvent.mock.calls.find(([event]) => event === 'watch.settings')[1];
@@ -215,6 +218,9 @@ describe('XMPPServerService lifecycle', () => {
 			expect(Date.now() - stopRequestedAt).toBeLessThan(5000);
 			expect(service.isRunning()).toBe(false);
 			expect(peer.connections).toHaveLength(1);
+			expect(warningsOf(service)).toHaveBeenCalledWith(
+				expect.objectContaining({ msg: 'Failed to rejoin remote MUC', user: 'alice', err: expect.any(ConnectionFailedError) }),
+			);
 		} finally {
 			peer.close();
 		}
