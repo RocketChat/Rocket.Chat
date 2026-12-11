@@ -4,10 +4,6 @@ import { Suspense } from 'react';
 import { MarkupInteractionContext } from '.';
 import Markup from './Markup';
 
-jest.mock('highlight.js', () => ({
-	highlightElement: (): void => undefined,
-}));
-
 it('renders empty', () => {
 	const { container } = render(<Markup tokens={[]} />);
 	expect(container).toBeEmptyDOMElement();

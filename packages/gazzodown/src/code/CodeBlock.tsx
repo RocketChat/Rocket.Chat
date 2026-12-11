@@ -6,6 +6,7 @@ import hljs from 'highlight.js';
 import { Fragment, useContext, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { codeBlockClassName, highlightCode } from './highlightCode';
 import { MarkupInteractionContext } from '../MarkupInteractionContext';
 
 export type CodeBlockProps = {
@@ -61,10 +62,12 @@ const CodeBlock = ({ lines = [], language }: CodeBlockProps) => {
 		return code;
 	}, [code, highlightRegex]);
 
+	const highlighted = useMemo(() => (highlightRegex ? undefined : highlightCode(language, code)), [highlightRegex, language, code]);
+
 	useLayoutEffect(() => {
 		const element = ref.current;
 
-		if (!element) {
+		if (!element || highlighted) {
 			return;
 		}
 
@@ -72,7 +75,7 @@ const CodeBlock = ({ lines = [], language }: CodeBlockProps) => {
 		if (!element.classList.contains('hljs')) {
 			element.classList.add('hljs');
 		}
-	}, [language, content]);
+	}, [language, content, highlighted]);
 
 	const handleCopy = useCallback(async () => {
 		try {
@@ -97,13 +100,17 @@ const CodeBlock = ({ lines = [], language }: CodeBlockProps) => {
 				/>
 			</Box>
 			<span className='copyonly'>```</span>
-			<code
-				key={language + code}
-				ref={ref}
-				className={((!language || language === 'none') && 'code-colors') || `code-colors language-${language}`}
-			>
-				{content}
-			</code>
+			{highlighted ? (
+				<code
+					key={`highlighted-${language}${code}`}
+					className={highlighted.className}
+					dangerouslySetInnerHTML={{ __html: highlighted.html }}
+				/>
+			) : (
+				<code key={`marked-${language}${code}`} ref={ref} className={codeBlockClassName(language)}>
+					{content}
+				</code>
+			)}
 			<span className='copyonly'>```</span>
 		</Box>
 	);
