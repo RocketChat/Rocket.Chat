@@ -10993,8 +10993,6 @@ __metadata:
   resolution: "@rocket.chat/message-parser-napi@workspace:packages/message-parser-napi"
   dependencies:
     "@napi-rs/cli": "npm:^2.18.0"
-    "@rocket.chat/message-parser": "workspace:~"
-    "@rocket.chat/tsconfig": "workspace:*"
   languageName: unknown
   linkType: soft
 

@@ -1,16 +1,4 @@
-import type { Block, Emoji, Inline, Plain } from './ast';
-
-type Event =
-	| { t: 1 | 2; sk: number }
-	| { t: 3; s: number; e: number }
-	| { t: 4; sk: number; s: number; e: number }
-	| { t: 5; v: string; sc: string }
-	| { t: 6; u: string }
-	| { t: 7 | 8 }
-	| { t: 9; d: string }
-	| { t: 10; v: number };
-
-type Context = { events: Event[]; pos: number; input: string };
+'use strict';
 
 const SK_NAMES = [
 	'PARAGRAPH',
@@ -84,16 +72,15 @@ const SK = {
 	Plain: 32,
 };
 
-function plain(text: string): Plain {
+function plain(text) {
 	return { type: 'PLAIN_TEXT', value: text };
 }
 
-function reducePlain(items: Inline[]): Inline[] {
-	const out: Inline[] = [];
+function reducePlain(items) {
+	const out = [];
 	for (const item of items) {
-		const prev = out[out.length - 1];
-		if (item.type === 'PLAIN_TEXT' && prev?.type === 'PLAIN_TEXT') {
-			prev.value += item.value;
+		if (item.type === 'PLAIN_TEXT' && out.length > 0 && out[out.length - 1].type === 'PLAIN_TEXT') {
+			out[out.length - 1].value += item.value;
 		} else {
 			out.push(item);
 		}
@@ -101,8 +88,8 @@ function reducePlain(items: Inline[]): Inline[] {
 	return out;
 }
 
-function collectInlines(ctx: Context, parent: number): { inlines: Inline[]; dataStr: string | null } {
-	const inlines: Inline[] = [];
+function collectInlines(ctx, parent) {
+	const inlines = [];
 	let dataStr = null;
 	while (ctx.pos < ctx.events.length) {
 		const ev = ctx.events[ctx.pos];
@@ -131,7 +118,7 @@ function collectInlines(ctx: Context, parent: number): { inlines: Inline[]; data
 					break;
 				case SK.Link: {
 					const href = childData || '';
-					let label: Inline[];
+					let label;
 					if (reduced.length > 0) {
 						label = reduced;
 					} else if (href) {
@@ -211,14 +198,14 @@ function collectInlines(ctx: Context, parent: number): { inlines: Inline[]; data
 	return { inlines, dataStr };
 }
 
-function buildBlocks(ctx: Context): Block[] {
-	const nodes: Block[] = [];
+function buildBlocks(ctx) {
+	const nodes = [];
 	while (ctx.pos < ctx.events.length) {
 		const ev = ctx.events[ctx.pos];
 		if (ev.t === 1) {
 			ctx.pos++;
 			const { inlines } = collectInlines(ctx, ev.sk);
-			let node: Block;
+			let node;
 			switch (ev.sk) {
 				case SK.Paragraph:
 					node = { type: 'PARAGRAPH', value: reducePlain(inlines) };
@@ -261,7 +248,7 @@ function buildBlocks(ctx: Context): Block[] {
 			nodes.push({ type: 'PARAGRAPH', value: [plain(ctx.input.slice(ev.s, ev.e))] });
 			ctx.pos++;
 		} else if (ev.t === 5 || ev.t === 6) {
-			const emojiValues: Emoji[] = [];
+			const emojiValues = [];
 			while (ctx.pos < ctx.events.length) {
 				const e = ctx.events[ctx.pos];
 				if (e.t === 5) {
@@ -293,17 +280,7 @@ function buildBlocks(ctx: Context): Block[] {
 }
 
 class FlatTree {
-	buf: Uint8Array;
-
-	view: DataView;
-
-	input: string;
-
-	eventCount: number;
-
-	strTableOff: number;
-
-	constructor(buffer: Uint8Array, input: string) {
+	constructor(buffer, input) {
 		this.buf = buffer;
 		this.view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
 		this.input = input;
@@ -311,13 +288,13 @@ class FlatTree {
 		this.strTableOff = this.view.getUint32(4, true);
 	}
 
-	_str(off: number, len: number) {
+	_str(off, len) {
 		const start = this.strTableOff + off;
 		return Buffer.from(this.buf.buffer, this.buf.byteOffset + start, len).toString('utf8');
 	}
 
 	readEvents() {
-		const events: Event[] = [];
+		const events = [];
 		let pos = 8;
 		const end = this.strTableOff;
 		while (pos < end) {
@@ -397,4 +374,4 @@ class FlatTree {
 	}
 }
 
-export = { FlatTree, SK, SK_NAMES };
+module.exports = { FlatTree, SK, SK_NAMES };

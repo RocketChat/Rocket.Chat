@@ -2,5 +2,3 @@ target/
 *.node
 Cargo.lock
 index.d.ts
-/decode.js
-/flat-tree.cjs
