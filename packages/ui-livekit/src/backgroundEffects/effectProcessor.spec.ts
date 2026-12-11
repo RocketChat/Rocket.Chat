@@ -11,6 +11,7 @@ const mockLibrary = {
 	frames: true,
 	transformers: [] as { frame: FrameListener }[],
 	switches: [] as unknown[],
+	released: 0,
 };
 
 jest.mock('./effectDiagnostics.js', () => ({
@@ -38,6 +39,10 @@ jest.mock('@livekit/track-processors', () => {
 
 		frame() {
 			this.options.onFrameProcessed();
+		}
+
+		async destroy() {
+			mockLibrary.released += 1;
 		}
 	}
 
@@ -95,6 +100,7 @@ beforeEach(() => {
 	mockLibrary.frames = true;
 	mockLibrary.transformers = [];
 	mockLibrary.switches = [];
+	mockLibrary.released = 0;
 	setVisibility('visible');
 });
 
@@ -124,6 +130,93 @@ it('leaves the camera without an effect that produces no frame within the start 
 
 	expect(processorOf(track)).toBeUndefined();
 	expect(track.stopProcessor).toHaveBeenCalled();
+});
+
+/** A camera as the library's: it is held while a processor is put on it, and stopping the processor waits for that. */
+const heldTrack = (putOn: Promise<void>) => {
+	let held: Promise<unknown> = Promise.resolve();
+	const events: string[] = [];
+	const queued = (step: () => Promise<void> | void) => {
+		const run = held.then(step);
+		held = run.catch(() => undefined);
+		return run;
+	};
+	const track = {
+		mediaStreamTrack: { getSettings: () => ({ height: 720 }) },
+		setProcessor: jest.fn(() =>
+			queued(async () => {
+				await putOn;
+				events.push('put on');
+			}),
+		),
+		stopProcessor: jest.fn(() =>
+			queued(() => {
+				events.push('taken off');
+			}),
+		),
+	} as unknown as LocalVideoTrack;
+	return { track, events };
+};
+
+it('fails at the start limit while the processor is still being put on the camera, and takes it off once it is there', async () => {
+	let finish: () => void = () => undefined;
+	const { track, events } = heldTrack(
+		new Promise((resolve) => {
+			finish = resolve;
+		}),
+	);
+
+	const starting = startEffect(track, BLUR, sourceFor);
+	starting.catch(() => undefined);
+	await jest.advanceTimersByTimeAsync(EFFECT_START_LIMIT_MS + 1_000);
+	await expect(starting).rejects.toThrow(`within ${EFFECT_START_LIMIT_MS}ms`);
+	expect(processorOf(track)).toBeUndefined();
+
+	finish();
+	await jest.advanceTimersByTimeAsync(100);
+	expect(events).toEqual(['put on', 'taken off']);
+	expect(mockLibrary.released).toBe(0);
+});
+
+it('frees a processor the camera never took', async () => {
+	const { track } = heldTrack(Promise.reject(new Error('The model could not be loaded')));
+
+	await expect(startEffect(track, BLUR, sourceFor)).rejects.toThrow('The model could not be loaded');
+
+	expect(processorOf(track)).toBeUndefined();
+	expect(mockLibrary.released).toBe(1);
+});
+
+it('ends at once when it is abandoned while the processor is being put on the camera', async () => {
+	const { track } = heldTrack(new Promise(() => undefined));
+	const abandoned = new AbortController();
+
+	const starting = startEffect(track, BLUR, sourceFor, abandoned.signal);
+	starting.catch(() => undefined);
+	await jest.advanceTimersByTimeAsync(100);
+	abandoned.abort();
+
+	await expect(starting).rejects.toThrow('no longer wanted');
+	expect(processorOf(track)).toBeUndefined();
+});
+
+it('puts nothing on the camera when it is abandoned while what the effect needs is still loading', async () => {
+	const track = fakeTrack();
+	const abandoned = new AbortController();
+	let loaded: (source: EffectSource) => void = () => undefined;
+	const loading = new Promise<EffectSource>((resolve) => {
+		loaded = resolve;
+	});
+
+	const starting = startEffect(track, BLUR, () => loading, abandoned.signal);
+	starting.catch(() => undefined);
+	abandoned.abort();
+	await expect(starting).rejects.toThrow('no longer wanted');
+
+	loaded(source);
+	await jest.advanceTimersByTimeAsync(100);
+	expect(track.setProcessor).not.toHaveBeenCalled();
+	expect(processorOf(track)).toBeUndefined();
 });
 
 it('leaves the camera without an effect whose picture cannot be shown', async () => {
