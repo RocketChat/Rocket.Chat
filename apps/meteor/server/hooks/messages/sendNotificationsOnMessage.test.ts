@@ -1,4 +1,4 @@
-import { after, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -18,6 +18,7 @@ const scheduleItem = sinon.stub();
 const shortnameToUnicode = sinon.stub();
 
 const usersFindOneById = sinon.stub();
+const pushTokenFindFirstByUserId = sinon.stub();
 
 let sendNotification: any;
 
@@ -62,10 +63,12 @@ describe('sendNotification', () => {
 
 	before(() => {
 		mockModel('Users', { findOneById: usersFindOneById });
+		mockModel('PushToken', { findFirstByUserId: pushTokenFindFirstByUserId });
 	});
 
 	beforeEach(() => {
 		settingsValues.Troubleshoot_Disable_Notifications = false;
+		settingsValues.Offline_Message_Delay_After_Push = 0;
 		hasPermissionAsync.reset();
 		hasPermissionAsync.resolves(true);
 		parseMessageTextPerUser.reset();
@@ -87,6 +90,8 @@ describe('sendNotification', () => {
 		shortnameToUnicode.reset();
 		shortnameToUnicode.callsFake((text: string) => `unicode(${text})`);
 		usersFindOneById.reset();
+		pushTokenFindFirstByUserId.reset();
+		pushTokenFindFirstByUserId.resolves({ _id: 'token-id' });
 
 		subscription = {
 			u: { _id: 'receiver-id' },
@@ -423,5 +428,78 @@ describe('sendNotification', () => {
 			{ type: 'push', data: { push: true } },
 			{ type: 'email', data: { email: true } },
 		]);
+	});
+
+	describe('when the email waits for the push notification', () => {
+		const now = new Date('2026-01-01T00:00:00.000Z');
+		const minutesFromNow = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
+		const pushItem = { type: 'push', data: { push: true } };
+		const emailItem = { type: 'email', data: { email: true } };
+		const recipient = { user: receiver, uid: 'receiver-id', rid: 'room-id', mid: 'message-id' };
+
+		let clock: sinon.SinonFakeTimers;
+
+		beforeEach(() => {
+			clock = sinon.useFakeTimers({ now, toFake: ['Date'] });
+			settingsValues.Offline_Message_Delay_After_Push = 15;
+			shouldNotifyMobile.returns(true);
+			shouldNotifyEmail.returns(true);
+		});
+
+		afterEach(() => clock.restore());
+
+		it('should queue the email apart, held back by the delay, for a receiver with the mobile app', async () => {
+			await sendNotification(params);
+
+			expect(pushTokenFindFirstByUserId.calledOnceWithExactly('receiver-id', { projection: { _id: 1 } })).to.equal(true);
+			expect(scheduleItem.calledTwice).to.equal(true);
+			expect(scheduleItem.firstCall.args[0]).to.deep.equal({ ...recipient, items: [pushItem] });
+			expect(scheduleItem.secondCall.args[0]).to.deep.equal({ ...recipient, items: [emailItem], notBefore: minutesFromNow(15) });
+		});
+
+		// The notification queue drops entries after two hours, so a longer wait would lose the email.
+		it('should hold the email back for 60 minutes at most', async () => {
+			settingsValues.Offline_Message_Delay_After_Push = 500;
+
+			await sendNotification(params);
+
+			expect(scheduleItem.secondCall.args[0].notBefore).to.deep.equal(minutesFromNow(60));
+		});
+
+		it('should queue the email with the push for a receiver without the mobile app', async () => {
+			pushTokenFindFirstByUserId.resolves(null);
+
+			await sendNotification(params);
+
+			expect(scheduleItem.calledOnceWithExactly({ ...recipient, items: [pushItem, emailItem] })).to.equal(true);
+		});
+
+		it('should not hold the email back when no push notification is sent', async () => {
+			shouldNotifyMobile.returns(false);
+
+			await sendNotification(params);
+
+			expect(pushTokenFindFirstByUserId.called).to.equal(false);
+			expect(scheduleItem.calledOnceWithExactly({ ...recipient, items: [emailItem] })).to.equal(true);
+		});
+
+		it('should not look for the mobile app when the delay is 0', async () => {
+			settingsValues.Offline_Message_Delay_After_Push = 0;
+
+			await sendNotification(params);
+
+			expect(pushTokenFindFirstByUserId.called).to.equal(false);
+			expect(scheduleItem.calledOnceWithExactly({ ...recipient, items: [pushItem, emailItem] })).to.equal(true);
+		});
+
+		// The setting's description promises that values below 0 behave like 0.
+		it('should treat a negative delay as 0', async () => {
+			settingsValues.Offline_Message_Delay_After_Push = -5;
+
+			await sendNotification(params);
+
+			expect(pushTokenFindFirstByUserId.called).to.equal(false);
+			expect(scheduleItem.calledOnceWithExactly({ ...recipient, items: [pushItem, emailItem] })).to.equal(true);
+		});
 	});
 });

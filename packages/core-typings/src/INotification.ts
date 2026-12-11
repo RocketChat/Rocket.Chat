@@ -44,6 +44,8 @@ export interface INotification extends IRocketChatRecord {
 	mid: string;
 	ts: Date;
 	schedule?: Date;
+	// Unlike `schedule`, it holds even once the user's other notifications start sending.
+	notBefore?: Date;
 	sending?: Date;
 	error?: string;
 	items: NotificationItem[];

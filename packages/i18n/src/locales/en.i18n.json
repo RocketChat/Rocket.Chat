@@ -5075,6 +5075,8 @@
   "Offline_Mention_Email": "Mention email subject",
   "Offline_Message": "Offline message",
   "Offline_message": "Offline message",
+  "Offline_Message_Delay_After_Push": "Wait before emailing a user who got a push notification (in minutes)",
+  "Offline_Message_Delay_After_Push_Description": "When a user with the mobile app gets a push notification for a message, the email about it waits this many minutes. If the user reads messages in any room during that time, all of their pending notifications are cleared and the email is not sent. Enter 0 to send the email right away. Values below 0 are treated as 0, and values above 60 as 60.",
   "Offline_Message_Use_DeepLink": "Use deep link URL format",
   "Offline_messages": "Offline messages",
   "Offline_success_message": "Offline success message",

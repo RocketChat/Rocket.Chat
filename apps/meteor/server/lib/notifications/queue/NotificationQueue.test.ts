@@ -10,6 +10,7 @@ const notificationQueueModelStub = {
 	removeById: sinon.stub(),
 	unsetSendingById: sinon.stub(),
 	setErrorById: sinon.stub(),
+	insertOne: sinon.stub(),
 };
 const pushNotificationStub = { send: sinon.stub() };
 
@@ -75,5 +76,25 @@ describe('NotificationQueue worker', () => {
 		} finally {
 			clock.restore();
 		}
+	});
+
+	describe('scheduleItem', () => {
+		const offlineUser = { statusConnection: 'offline' };
+		const items = [{ type: 'email', data: {} }];
+
+		it('stores the time the items must not be sent before', async () => {
+			const notBefore = new Date('2026-01-01T00:15:00.000Z');
+
+			await Notification.scheduleItem({ uid: 'user1', rid: 'room1', mid: 'msg1', items, user: offlineUser, notBefore });
+
+			expect(notificationQueueModelStub.insertOne.calledOnce).to.be.true;
+			expect(notificationQueueModelStub.insertOne.firstCall.args[0]).to.include({ uid: 'user1', rid: 'room1', mid: 'msg1', items, notBefore });
+		});
+
+		it('stores no notBefore when none is given', async () => {
+			await Notification.scheduleItem({ uid: 'user1', rid: 'room1', mid: 'msg1', items, user: offlineUser });
+
+			expect(notificationQueueModelStub.insertOne.firstCall.args[0]).to.not.have.property('notBefore');
+		});
 	});
 });
