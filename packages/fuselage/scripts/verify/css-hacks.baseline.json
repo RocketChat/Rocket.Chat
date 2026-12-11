@@ -314,6 +314,15 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
+	"StepperCollapsed/StepperCollapsed.styles.scss": {
+		"rules": 2,
+		"nested": 0,
+		"combinators": 0,
+		"important": 0,
+		"specificityBumps": 0,
+		"negativeMargins": 0,
+		"displayContents": 0
+	},
 	"Table/Table.styles.scss": {
 		"rules": 4,
 		"nested": 1,
