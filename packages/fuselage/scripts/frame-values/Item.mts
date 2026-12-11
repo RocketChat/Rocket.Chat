@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 
 import { literal, type Value } from './lib/literal.mts';
-import { highlightedRow as highlighted, rowMeta } from './lib/rowFrames.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
 import { fontScale, fraction, offScale, percent, radius, rem, size, space, themed, zIndex } from './lib/tokens.mts';
@@ -281,6 +280,9 @@ const slot = {
 const iconBox = { width: size('x20'), height: size('x20') };
 const atLeastIconBox = { minWidth: size('x20'), minHeight: size('x20') };
 
+// The emphasis of a highlighted row changes the weight of whatever step of the type scale a part is on
+const highlighted = { color: themed('font-titles-labels'), fontWeight: '500' };
+
 const generateItemMedia = () =>
 	[constant('itemMediaFrame', viewFrame(slot)), constant('itemMediaVariants', { default: {}, icon: iconBox, slot: atLeastIconBox })].join(
 		'\n\n',
@@ -346,11 +348,25 @@ const generateItemDescription = () => {
 };
 
 const generateItemMeta = () => {
+	const frame = textFrame({
+		render: 'div',
+		display: 'block',
+		flexGrow: 0,
+		flexShrink: 0,
+		flexBasis: 'auto',
+		whiteSpace: 'nowrap',
+		color: themed('font-secondary-info'),
+		...fontScale('c1'),
+	});
+
+	const info = { color: themed('font-info') };
+
 	return [
-		constant('itemMetaFrame', textFrame(rowMeta)),
+		constant('itemMetaFrame', frame),
 		constant('itemMetaVariants', {
 			truncate: { true: { overflow: 'hidden', flexShrink: 1, minWidth: 0, textOverflow: 'ellipsis' } },
-			highlighted: { true: highlighted },
+			// One owner of the color and the weight: the color of a tone wins over the highlighted row's
+			emphasis: { highlighted, info, 'highlighted-info': { ...highlighted, ...info } },
 		}),
 	].join('\n\n');
 };

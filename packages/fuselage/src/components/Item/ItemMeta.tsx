@@ -40,9 +40,16 @@ const itemMetaVariants = {
 			textOverflow: 'ellipsis',
 		},
 	},
-	highlighted: {
-		true: {
+	emphasis: {
+		'highlighted': {
 			color: '$rcx-font-titles-labels',
+			fontWeight: '500',
+		},
+		'info': {
+			color: '$rcx-font-info',
+		},
+		'highlighted-info': {
+			color: '$rcx-font-info',
 			fontWeight: '500',
 		},
 	},
@@ -55,19 +62,27 @@ const ItemMetaFrame = styled(Text, {
 	variants: itemMetaVariants,
 });
 
+const emphasisOf = (info: boolean, highlighted: boolean) => {
+	if (info) {
+		return highlighted ? 'highlighted-info' : 'info';
+	}
+	return highlighted ? 'highlighted' : undefined;
+};
+
 /**
  * Short trailing text, such as a timestamp, count or file size. It never truncates unless `truncate` is set.
  */
 const ItemMeta = (props: ItemMetaProps) => {
-	const { is = 'div', truncate, children } = props;
+	const { is = 'div', truncate, tone = 'default', children } = props;
 	const { highlighted } = useItemContext();
 	const classes = joinClasses(truncate ? 'rcx-item__meta rcx-item__meta--truncate' : 'rcx-item__meta', props.className);
+	const emphasis = emphasisOf(tone === 'info', highlighted);
 
 	// One literal element per tag: the zero-runtime compiler has to know the tag
 	return is === 'span' ? (
 		<ItemMetaFrame
 			truncate={!!truncate}
-			highlighted={highlighted}
+			emphasis={emphasis}
 			className={classes}
 			render={
 				<span
@@ -87,7 +102,7 @@ const ItemMeta = (props: ItemMetaProps) => {
 	) : (
 		<ItemMetaFrame
 			truncate={!!truncate}
-			highlighted={highlighted}
+			emphasis={emphasis}
 			className={classes}
 			render={
 				<div

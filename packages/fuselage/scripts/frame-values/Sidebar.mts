@@ -2,7 +2,6 @@ import { join } from 'node:path';
 
 import { literal } from './lib/literal.mts';
 import type { Value } from './lib/literal.mts';
-import { highlightedRow, rowMeta } from './lib/rowFrames.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
 import { fontScale, offScale, percent, radius, size, space, themed } from './lib/tokens.mts';
@@ -232,15 +231,6 @@ const generateGroupTitle = () =>
 		constant('titleUnread', fontScale('c2')),
 	].join('\n\n');
 
-// The time of a room is the trailing text of a row, with a look of its own on an unread room. One owner of its color and
-// weight there: the info color tells the room apart at a glance, and is too faint on the selected surface, where the time
-// takes the emphasis of the row
-const generateItemTimestamp = () =>
-	[
-		constant('timestampFrame', textFrame(rowMeta)),
-		constant('timestampUnread', { resting: { ...highlightedRow, color: themed('font-info') }, selected: highlightedRow }),
-	].join('\n\n');
-
 export default [
 	{ file: component('Sidebar.tsx'), generate: generateSidebar },
 	{ file: component('SidebarSection.tsx'), generate: generateSection },
@@ -254,5 +244,4 @@ export default [
 	{ file: component('SidebarBanner/SidebarBannerButton.tsx'), generate: generateBannerButton },
 	{ file: component('SidebarCollapseGroup.tsx'), generate: generateCollapseGroup },
 	{ file: component('SidebarGroupTitle.tsx'), generate: generateGroupTitle },
-	{ file: component('SidebarItem/SidebarItemTimestamp.tsx'), generate: generateItemTimestamp },
 ] satisfies Target[];
