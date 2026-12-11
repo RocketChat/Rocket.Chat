@@ -3,7 +3,14 @@ import type Element from 'ltx/lib/Element';
 
 import type { ResolvedXMPPServerConfig } from '../config';
 import type { XMPPServerEventMap } from '../events';
-import { getSubscriptionType, parseAvailabilityPresence, parseChatMessage, parseChatStateMessage } from '../handlers/parse';
+import {
+	getSubscriptionType,
+	parseAvailabilityPresence,
+	parseChatMessage,
+	parseChatStateMessage,
+	parseReceivedMessage,
+} from '../handlers/parse';
+import type { ReceivedMessage } from '../handlers/parse';
 import { buildDiscoReply, buildUserDiscoReply } from '../iq/disco';
 import type { DiscoItemsProvider, MucRoomDescriber } from '../iq/disco';
 import { buildPingReply, isPing } from '../iq/ping';
@@ -19,6 +26,8 @@ export type StanzaRouterDeps = {
 	listPublicRooms: DiscoItemsProvider;
 	describeRoom?: MucRoomDescriber;
 	chatStatesEnabled: () => boolean;
+	/** Told of every `chat` or `normal` message before it is emitted, since any may stop or resume chat states to its sender (chat-states R8). */
+	receivedMessage: (message: ReceivedMessage) => void;
 	/** Returns true when it consumed the MUC-domain stanza. */
 	handleMucStanza?: (stanza: Element) => boolean;
 };
@@ -61,6 +70,11 @@ export class StanzaRouter {
 	}
 
 	private handleMessage(stanza: Element): void {
+		const received = parseReceivedMessage(stanza);
+		if (received) {
+			this.deps.receivedMessage(received);
+		}
+
 		const message = parseChatMessage(stanza);
 		if (message) {
 			this.deps.events.emit('message.received', message);

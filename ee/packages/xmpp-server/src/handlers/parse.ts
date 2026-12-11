@@ -2,6 +2,7 @@ import type Element from 'ltx/lib/Element';
 
 import type { IncomingChatMessage, IncomingChatState, IncomingPresence } from '../events';
 import { parseChatState } from '../xml/chatStates';
+import type { ChatState } from '../xml/chatStates';
 import { parseReplaceId } from '../xml/correction';
 
 const isChatOrNormal = (stanza: Element): boolean => {
@@ -54,6 +55,23 @@ export function parseChatStateMessage(stanza: Element): IncomingChatState | unde
 	}
 
 	return { from, to, chatState, raw: stanza };
+}
+
+/** A `chat` or `normal` message, with or without a body, as far as it tells whether its sender takes chat states (chat-states R8). */
+export type ReceivedMessage = { from: string; to: string; hasBody: boolean; chatState?: ChatState };
+
+/** Parses any `chat` or `normal` message for chat-states R8; `undefined` for any other stanza. */
+export function parseReceivedMessage(stanza: Element): ReceivedMessage | undefined {
+	if (!isChatOrNormal(stanza)) {
+		return undefined;
+	}
+
+	const { from, to } = stanza.attrs;
+	if (!from || !to) {
+		return undefined;
+	}
+
+	return { from, to, hasBody: Boolean(stanza.getChildText('body')), chatState: parseChatState(stanza) };
 }
 
 const VALID_SHOW = new Set(['away', 'chat', 'dnd', 'xa']);

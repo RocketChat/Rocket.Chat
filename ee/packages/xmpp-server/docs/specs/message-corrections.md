@@ -46,8 +46,9 @@ occupants unchanged.
 
 - **R1** An edit by the author of a message in an XMPP room is sent as a `<message/>` with a
   fresh id, the edited text as body, and `<replace xmlns='urn:xmpp:message-correct:0' id='<original message _id>'/>`:
-  type `chat` to the DM partner, `groupchat` to every remote occupant of a hosted room,
-  `groupchat` to the remote room from the member's own session.
+  type `chat` to the DM partner, carrying `<active/>` as a DM message does
+  ([direct-messages R5](direct-messages.md)), `groupchat` to every remote occupant of a
+  hosted room, `groupchat` to the remote room from the member's own session.
 - **R2** An edit by anyone other than the author stays local. XMPP accepts a correction only
   from the original sender.
 - **R3** A `<replace/>` on an inbound chat message, on a `groupchat` sent to a hosted room or
