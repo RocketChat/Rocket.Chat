@@ -1,0 +1,19 @@
+ee/packages/xmpp-server/src/service/XMPPServerService.ts
+  s_a6cb18ce95c2ed::t_ee81a4a8f6abdc 612
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "89c244f7494c37a0ea6a498e56be8bff880c3e88",
+  "prompts": {},
+  "sessions": {
+    "s_a6cb18ce95c2ed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f500b871-4133-4c45-8d7a-fb266f1fdd6a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
