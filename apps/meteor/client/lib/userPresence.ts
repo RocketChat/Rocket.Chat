@@ -25,6 +25,8 @@ export class UserPresence {
 
 	private idle = false;
 
+	private desktopDetectsIdle = false;
+
 	private goOnline: () => Promise<boolean | undefined> = async () => undefined;
 
 	private goAway: () => Promise<boolean | undefined> = async () => undefined;
@@ -99,6 +101,11 @@ export class UserPresence {
 	private readonly reassertPresence = () => {
 		this.setStatus.cancel();
 
+		// The desktop app knows the real idle state, which may have changed while the client could not hear it.
+		if (this.desktopDetectsIdle && this.askDesktopToReassert()) {
+			return;
+		}
+
 		if (!this.isIdle()) {
 			void this.applyStatus(UserStatus.ONLINE);
 			return;
@@ -106,6 +113,16 @@ export class UserPresence {
 
 		void this.applyStatus(UserStatus.AWAY, { force: true });
 	};
+
+	private askDesktopToReassert(): boolean {
+		return (
+			callDesktopBridge((desktop) => {
+				if (!desktop.reassertUserPresenceDetection) return false;
+				desktop.reassertUserPresenceDetection();
+				return true;
+			}) === true
+		);
+	}
 
 	readonly use = () => {
 		const user = useUser() ?? undefined;
@@ -121,6 +138,7 @@ export class UserPresence {
 
 		this.user = user;
 		this.connected = connected;
+		this.desktopDetectsIdle = desktopDetectsIdle;
 		this.goOnline = useMethod('UserPresence:online');
 		this.goAway = useMethod('UserPresence:away');
 		this.storeUser = Users.useStore((state) => state.store);
