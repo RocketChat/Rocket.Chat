@@ -168,7 +168,11 @@ runs:
             image_name="$base_service"
           fi
 
-          image="$REGISTRY/$ORG/$image_name:$TAG$tag_suffix"
+          baseline_suffix="$tag_suffix"
+          # Pull requests build rocketchat with coverage instrumentation; develop publishes that build as -cov
+          [[ "$service" == "rocketchat" && "$CURRENT_TAG" != "$TAG" ]] && baseline_suffix="-cov"
+
+          image="$REGISTRY/$ORG/$image_name:$TAG$baseline_suffix"
 
           # The current image was just published, so failing to read it anonymously means the package is private
           if ! docker manifest inspect "$REGISTRY/$ORG/$image_name:$CURRENT_TAG$tag_suffix" > /dev/null 2>&1; then
