@@ -404,6 +404,9 @@ export const ComputedStyles: Story = {
 		await expect(computed(byId(canvasElement, 'input'), 'min-width')).toBe('20px');
 		await expect(computed(byId(canvasElement, 'input'), 'justify-content')).toBe('flex-end');
 
+		// The control keeps 24px after the content: its own 20px plus the 4px gap of the row
+		await expect(computed(byId(canvasElement, 'input'), 'margin-left')).toBe('20px');
+
 		// The block description wraps in body type, in the description's color
 		const block = byId(canvasElement, 'description-block');
 		await expect(computed(block, 'font-size')).toBe('14px');

@@ -107,7 +107,8 @@ export type ItemActionsContract = ItemPartContract & {
 	 */
 	reveal?: 'always' | 'hover';
 	/**
-	 * `end` packs the actions at the end of a slot of at least 20px, as the control of an option.
+	 * `end` packs the actions at the end of a slot of at least 20px that keeps 24px after the content of the row, as the
+	 * control of an option.
 	 */
 	justify?: 'start' | 'end';
 };

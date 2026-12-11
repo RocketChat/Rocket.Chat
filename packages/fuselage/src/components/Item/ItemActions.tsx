@@ -89,6 +89,16 @@ const itemActionsEnd = {
 	minHeight: '$size.x20',
 } as const;
 
+const itemActionsLeads = {
+	none: {},
+	narrow: {
+		marginInlineStart: '$space.x20',
+	},
+	wide: {
+		marginInlineStart: '$space.x16',
+	},
+} as const;
+
 const itemActionsOverhang = {
 	alignContent: 'center',
 	height: 0,
@@ -116,6 +126,7 @@ const ItemActionsFrame = styled(View, {
 	variants: {
 		overhang: { true: itemActionsOverhang, false: {} },
 		end: { true: itemActionsEnd, false: {} },
+		lead: itemActionsLeads,
 	},
 });
 
@@ -151,11 +162,20 @@ const ItemActions = (props: ItemActionsProps) => {
 	const overhang = onLine && (hidden || row.fixedHeight);
 	const classes = joinClasses(hidden ? 'rcx-item__actions rcx-item__actions--reveal-hover' : 'rcx-item__actions', props.className);
 
+	// The control of an option keeps its room after the content whatever the gap of the row in front of its slot
+	const leadOf = () => {
+		if (justify !== 'end') {
+			return 'none';
+		}
+		return wide && !row ? 'wide' : 'narrow';
+	};
+
 	if (!hidden) {
 		return (
 			<ItemActionsFrame
 				overhang={overhang}
 				end={justify === 'end'}
+				lead={leadOf()}
 				className={classes}
 				render={
 					<div

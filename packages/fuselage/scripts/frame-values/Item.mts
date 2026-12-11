@@ -428,11 +428,20 @@ const generateItemActions = () => {
 		open: { opacity: 1, gridTemplateColumns: fraction(1), marginInlineStart: 0 },
 	};
 
+	// One owner of the margin of shown actions as well: the control of an option keeps 24px after the content of its row,
+	// counting the gap in front of the slot, and other actions keep none
+	const leads = {
+		none: {},
+		narrow: { marginInlineStart: space('x20') },
+		wide: { marginInlineStart: space('x16') },
+	};
+
 	return [
 		constant('itemActionsFrame', viewFrame({ ...actions, display: 'flex' })),
 		constant('itemActionsHoverFrame', hover),
 		constant('itemActionsReveals', reveals),
 		constant('itemActionsEnd', { justifyContent: 'flex-end', ...atLeastIconBox }),
+		constant('itemActionsLeads', leads),
 		// The actions on a line overhang it instead of growing it
 		constant('itemActionsOverhang', { alignContent: 'center', height: 0 }),
 		constant(
