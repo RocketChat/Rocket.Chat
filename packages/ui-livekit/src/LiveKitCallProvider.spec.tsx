@@ -21,6 +21,7 @@ const localParticipant = {
 	setMicrophoneEnabled: jest.fn(),
 	setCameraEnabled: jest.fn(),
 	setScreenShareEnabled: jest.fn(),
+	createScreenTracks: jest.fn(),
 };
 const dispatchToastMessage = jest.fn();
 let actions: CallActions | undefined;
@@ -139,22 +140,24 @@ it('keeps a call it is in when something inside it fails', () => {
 it('says nothing when the reader cancels the screen picker, but reports a real failure', async () => {
 	renderProvider();
 
-	localParticipant.setScreenShareEnabled.mockRejectedValueOnce(Object.assign(new Error('cancelled'), { name: 'NotAllowedError' }));
+	localParticipant.createScreenTracks.mockRejectedValueOnce(Object.assign(new Error('cancelled'), { name: 'NotAllowedError' }));
 	await act(async () => actions?.toggleScreenShare());
 	expect(dispatchToastMessage).not.toHaveBeenCalled();
 
-	localParticipant.setScreenShareEnabled.mockRejectedValueOnce(new Error('not supported'));
+	localParticipant.createScreenTracks.mockRejectedValueOnce(new Error('not supported'));
 	await act(async () => actions?.toggleScreenShare());
 	expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: expect.any(Error) });
 });
 
-it('asks the picker for the audio of the screen along with the screen', async () => {
+it('stops the share the reader is in', async () => {
+	sharing = { audio: true };
 	renderProvider();
 
 	localParticipant.setScreenShareEnabled.mockResolvedValueOnce(undefined);
 	await act(async () => actions?.toggleScreenShare());
 
-	expect(localParticipant.setScreenShareEnabled).toHaveBeenCalledWith(true, { audio: true });
+	expect(localParticipant.setScreenShareEnabled).toHaveBeenCalledWith(false);
+	expect(localParticipant.createScreenTracks).not.toHaveBeenCalled();
 });
 
 // The picker decides whether a share carries audio, and none can be added to it afterwards.

@@ -108,6 +108,8 @@ window, in most) offer no audio at all.
   It is never played back to the sharer.
 - **The sharer can mute it** from the corner of their own screen, large or thumbnail, without stopping the share.
   Muting keeps the track published, so unmuting needs no new prompt.
+- **A share is whole or absent.** The screen and its audio are published together; when either cannot be, the other
+  is withdrawn and the capture stopped, so a share never stays listed after its capture ended.
 - **A share started without audio offers no mute control.** Audio cannot be added to a capture the browser already
   granted; the sharer has to stop and share again.
 
