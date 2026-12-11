@@ -88,6 +88,8 @@ export interface IRocketChatDesktop {
 		idleThreshold: number | null;
 		setUserOnline: (online: boolean) => void;
 	}) => void;
+	/** Asks the desktop app to report the current system idle state through `setUserPresenceDetection`'s `setUserOnline`, changed or not. Desktop 4.18 and newer. */
+	reassertUserPresenceDetection?: () => void;
 	setUserPresenceState?: (presence: DesktopUserPresence) => void;
 	setUserStatusChangeHandler?: (handler: (request: DesktopUserStatusChangeRequest) => Promise<void>) => void;
 	setUserThemeAppearance: (themeAppearance: ThemeAppearance) => void;
