@@ -17,6 +17,8 @@ import {
 import { useState } from 'react';
 import { Text as RNText, View } from 'react-native';
 
+import { useTheme } from './chat/theme';
+
 export function FormsContent() {
 	const [name, setName] = useState('');
 	const [email, setEmail] = useState('');
@@ -28,6 +30,7 @@ export function FormsContent() {
 	const [plan, setPlan] = useState(0);
 	const [submitted, setSubmitted] = useState(false);
 
+	const theme = useTheme();
 	const nameError = submitted && !name ? 'Name is required' : undefined;
 	const emailError = submitted && !email ? 'Email is required' : undefined;
 
@@ -100,12 +103,12 @@ export function FormsContent() {
 
 			<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
 				<CheckBox checked={agree} onChange={() => setAgree((v) => !v)} aria-label='I agree' />
-				<RNText style={{ fontSize: 14 }}>I agree to the terms</RNText>
+				<RNText style={{ fontSize: 14, color: theme.font.default }}>I agree to the terms</RNText>
 			</View>
 
 			<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
 				<ToggleSwitch checked={notify} onChange={() => setNotify((v) => !v)} aria-label='Notifications' />
-				<RNText style={{ fontSize: 14 }}>Enable notifications</RNText>
+				<RNText style={{ fontSize: 14, color: theme.font.default }}>Enable notifications</RNText>
 			</View>
 
 			<Field>
@@ -114,7 +117,7 @@ export function FormsContent() {
 					{['Community', 'Starter', 'Enterprise'].map((label, i) => (
 						<View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
 							<RadioButton checked={plan === i} onChange={() => setPlan(i)} />
-							<RNText style={{ fontSize: 14 }}>{label}</RNText>
+							<RNText style={{ fontSize: 14, color: theme.font.default }}>{label}</RNText>
 						</View>
 					))}
 				</View>
