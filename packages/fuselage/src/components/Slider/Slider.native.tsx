@@ -28,13 +28,15 @@ function Slider({ value, defaultValue = 0, onChange, minValue = 0, maxValue = 10
 	const [width, setWidth] = useState(0);
 	const current = Math.min(maxValue, Math.max(minValue, value ?? inner));
 	const ratio = maxValue === minValue ? 0 : (current - minValue) / (maxValue - minValue);
+	// A touch on the thumb keeps its value: touches map onto the interval the thumb's center travels
+	const travel = Math.max(0, width - THUMB);
 	const fill = disabled ? btn.backgroundPrimaryDisabled : btn.backgroundPrimaryDefault;
 
 	const commit = (x: number) => {
-		if (disabled || !width) {
+		if (disabled || !travel) {
 			return;
 		}
-		const raw = minValue + (x / width) * (maxValue - minValue);
+		const raw = minValue + ((x - THUMB / 2) / travel) * (maxValue - minValue);
 		const stepped = step > 0 && Number.isFinite(step) ? minValue + Math.round((raw - minValue) / step) * step : raw;
 		const next = Math.min(maxValue, Math.max(minValue, stepped));
 		if (value === undefined) {
@@ -79,7 +81,7 @@ function Slider({ value, defaultValue = 0, onChange, minValue = 0, maxValue = 10
 			<View pointerEvents='none' style={{ height: 4, borderRadius: 2, backgroundColor: stroke.light }}>
 				<View
 					style={{
-						width: `${ratio * 100}%`,
+						width: THUMB / 2 + ratio * travel,
 						height: 4,
 						borderRadius: 2,
 						backgroundColor: fill,
@@ -90,7 +92,7 @@ function Slider({ value, defaultValue = 0, onChange, minValue = 0, maxValue = 10
 				pointerEvents='none'
 				style={{
 					position: 'absolute',
-					left: Math.max(0, ratio * width - THUMB / 2),
+					left: ratio * travel,
 					width: THUMB,
 					height: THUMB,
 					borderRadius: THUMB / 2,
