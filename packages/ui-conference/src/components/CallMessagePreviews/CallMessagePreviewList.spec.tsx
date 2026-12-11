@@ -2,7 +2,7 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
-import CallMessagePreviews from './CallMessagePreviews.js';
+import CallMessagePreviewList from './CallMessagePreviewList.js';
 import { ConferenceContext } from '../../context/ConferenceContext.js';
 import type { ConferenceNewMessage } from '../../context/definitions.js';
 import { buildConferenceContext } from '../../fixtures/storyFixtures.js';
@@ -25,7 +25,7 @@ const renderPreviews = ({ container, compact = false }: { container?: HTMLElemen
 
 	const previewsIn = (compact: boolean) => (
 		<ConferenceContext.Provider value={context}>
-			<CallMessagePreviews compact={compact} onOpen={onOpen} onFocusLeave={onFocusLeave} />
+			<CallMessagePreviewList compact={compact} onOpen={onOpen} onFocusLeave={onFocusLeave} />
 		</ConferenceContext.Provider>
 	);
 

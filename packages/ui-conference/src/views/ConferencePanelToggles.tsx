@@ -2,7 +2,7 @@ import { Badge, Icon, IconButton } from '@rocket.chat/fuselage';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import CallMessagePreviews from '../components/CallMessagePreviews/CallMessagePreviews.js';
+import CallMessagePreviewList from '../components/CallMessagePreviews/CallMessagePreviewList.js';
 import CallStageNoticesPortal from '../components/CallStageNoticesPortal.js';
 import type { ConferencePanel } from '../context/ConferenceContext.js';
 import type { ConferenceRoom } from '../context/definitions.js';
@@ -76,7 +76,7 @@ const ConferencePanelToggles = ({
 			/>
 			{messagePreviewLayout && (
 				<CallStageNoticesPortal>
-					<CallMessagePreviews
+					<CallMessagePreviewList
 						compact={messagePreviewLayout === 'compact'}
 						onOpen={(mid) => {
 							onOpenMessage(mid);

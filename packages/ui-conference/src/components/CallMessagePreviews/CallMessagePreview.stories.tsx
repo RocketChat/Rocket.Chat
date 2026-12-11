@@ -1,16 +1,16 @@
+import { Stack } from '@rocket.chat/fuselage';
 import type { Decorator, Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
 import CallMessagePreview from './CallMessagePreview.js';
-import CallMessagePreviewList from './CallMessagePreviewList.js';
 import { CallSurface, conferenceAppRoot, onPhone, withConferenceWindow } from '../../fixtures/storyFixtures.js';
 
 const inList: Decorator = (Story) => (
 	<CallSurface height='16rem'>
 		<div style={{ alignSelf: 'flex-end', width: 'min(20rem, 100%)', padding: 12 }}>
-			<CallMessagePreviewList aria-label='New messages' onFocusLeave={action('onFocusLeave')}>
+			<Stack is='ul' gap='x8' aria-label='New messages'>
 				<Story />
-			</CallMessagePreviewList>
+			</Stack>
 		</div>
 	</CallSurface>
 );
@@ -22,8 +22,10 @@ const meta = {
 		username: 'ada',
 		name: 'Ada Lovelace',
 		text: 'Can everyone see my screen?',
+		held: false,
 		onOpen: action('onOpen'),
 		onDismiss: action('onDismiss'),
+		onExpire: action('onExpire'),
 	},
 	decorators: [inList, withConferenceWindow(conferenceAppRoot())],
 } satisfies Meta<typeof CallMessagePreview>;

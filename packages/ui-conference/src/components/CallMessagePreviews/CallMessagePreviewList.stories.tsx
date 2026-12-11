@@ -1,7 +1,7 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
-import CallMessagePreviews from './CallMessagePreviews.js';
+import CallMessagePreviewList from './CallMessagePreviewList.js';
 import type { ConferenceRoom } from '../../context/definitions.js';
 import { CallSurface, conferenceAppRoot, onPhone, withConference, withConferenceWindow } from '../../fixtures/storyFixtures.js';
 
@@ -41,7 +41,7 @@ const withCallSurface: Decorator = (Story) => (
 );
 
 const meta = {
-	component: CallMessagePreviews,
+	component: CallMessagePreviewList,
 	parameters: { layout: 'fullscreen' },
 	args: {
 		onOpen: action('onOpen'),
@@ -52,7 +52,7 @@ const meta = {
 		withConference({ room: { onNewMessage: replayConversation }, viewer: { useRealName: true } }),
 		withConferenceWindow(conferenceAppRoot()),
 	],
-} satisfies Meta<typeof CallMessagePreviews>;
+} satisfies Meta<typeof CallMessagePreviewList>;
 
 export default meta;
 
