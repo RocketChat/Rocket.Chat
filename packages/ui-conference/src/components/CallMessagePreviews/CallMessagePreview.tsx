@@ -1,7 +1,5 @@
 import { css } from '@rocket.chat/css-in-js';
 import {
-	IconButton,
-	ItemActions,
 	ItemDescription,
 	ItemLink,
 	ItemMedia,
@@ -75,8 +73,6 @@ const CallMessagePreview = ({ username, name, text, compact = false, held, onOpe
 		return () => clearTimeout(timer);
 	}, [held, expire]);
 
-	const dismissLabel = t('Dismiss_message_from_name', { name });
-
 	return (
 		<ToastBarSurface
 			is='li'
@@ -99,14 +95,7 @@ const CallMessagePreview = ({ username, name, text, compact = false, held, onOpe
 				</ItemTitle>
 				<ItemDescription size='large'>{text}</ItemDescription>
 			</ToastBarMessage>
-			{compact ? (
-				// A larger button than `ToastBarClose`'s, for the touch screens the compact layout is for.
-				<ItemActions>
-					<IconButton icon='cross' size='small' aria-label={dismissLabel} onPress={onDismiss} />
-				</ItemActions>
-			) : (
-				<ToastBarClose label={dismissLabel} onClose={onDismiss} />
-			)}
+			<ToastBarClose label={t('Dismiss_message_from_name', { name })} onClose={onDismiss} />
 		</ToastBarSurface>
 	);
 };
