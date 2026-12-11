@@ -5,7 +5,8 @@ import type { Element } from '@xmldom/xmldom';
 import { asConfidentialityLabel, STANAG_4774_NAMESPACE, unsignedBinder } from './binder';
 import type { LabelBinder } from './binder';
 import { confidentialityLabelElement, labelFromConfidentialityLabel } from './confidentialityLabel';
-import { DEFAULT_MAX_LABEL_BYTES, XEP_0258_NAMESPACE } from './constants';
+import { DEFAULT_MAX_LABEL_BYTES, STANAG_4778_BINDING_NAMESPACE, STANAG_4778_XMPP_NAMESPACE, XEP_0258_NAMESPACE } from './constants';
+import { sameLabel } from '../catalog';
 import { LabelCodecError } from '../errors';
 import { displayMarking } from '../marking/displayMarking';
 import type { SecurityPolicy } from '../policy/types';
@@ -78,10 +79,48 @@ export const encodeBoundSecurityLabel = (
 	return serialize(root);
 };
 
+/** The one child of `parent` named `name` in `namespace`; anything else there is refused. */
+const soleChild = (parent: Element, namespace: string, name: string): Element => {
+	const children = elementChildren(parent);
+	const matches = children.filter(({ namespaceURI, localName }) => namespaceURI === namespace && localName === name);
+	if (matches.length !== 1) {
+		throw new LabelCodecError('unsupported-binding', `<${parent.localName}> must hold exactly one <${name}>, found ${matches.length}`);
+	}
+	return matches[0];
+};
+
 /**
- * Reads an XEP-0258 `<securitylabel>` as a label of the active policy. The sender's display marking and any
- * equivalent labels are ignored: what is shown is the marking the local policy gives. Throws a
- * {@link LabelCodecError} on anything it cannot read as such a label. Provisional until G3.
+ * The ADatP-4774 label a STANAG 4778 `<BindingData>` binds to the whole message that carries it, as the public
+ * example of the XMPP profile writes it: one binding, one label, unsigned. A binding to part of the message, or one
+ * that carries more, is refused. Provisional until G3.
+ */
+const labelOfBindingData = (root: Element): Element => {
+	const information = soleChild(
+		soleChild(root, STANAG_4778_XMPP_NAMESPACE, 'BindingDataObject'),
+		STANAG_4778_BINDING_NAMESPACE,
+		'BindingInformation',
+	);
+	const binding = soleChild(
+		soleChild(information, STANAG_4778_BINDING_NAMESPACE, 'MetadataBindingContainer'),
+		STANAG_4778_BINDING_NAMESPACE,
+		'MetadataBinding',
+	);
+	const references = elementChildren(binding).filter(({ localName }) => localName === 'DataReference');
+	if (references.some((reference) => (reference.getAttribute('URI') ?? '') !== '')) {
+		throw new LabelCodecError('unsupported-binding', 'The binding labels part of the message, not all of it');
+	}
+	const [label, ...rest] = elementChildren(soleChild(binding, STANAG_4778_BINDING_NAMESPACE, 'Metadata'));
+	if (!label || rest.length) {
+		throw new LabelCodecError('unsupported-binding', '<Metadata> must hold exactly one ADatP-4774 label');
+	}
+	return asConfidentialityLabel(label);
+};
+
+/**
+ * Reads the label a message carries, as an XEP-0258 `<securitylabel>` or a STANAG 4778 `<BindingData>`, as a label of
+ * the active policy. The sender's display marking and any equivalent labels are ignored: what is shown is the marking
+ * the local policy gives. Throws a {@link LabelCodecError} on anything it cannot read as such a label. Provisional
+ * until G3.
  */
 export const decodeBoundSecurityLabel = (
 	policy: SecurityPolicy,
@@ -89,6 +128,9 @@ export const decodeBoundSecurityLabel = (
 	{ binder = unsignedBinder, maxBytes = DEFAULT_MAX_LABEL_BYTES }: BoundDecodeOptions = {},
 ): ISecurityLabel => {
 	const root = parseXml(xml, maxBytes);
+	if (root.namespaceURI === STANAG_4778_XMPP_NAMESPACE && root.localName === 'BindingData') {
+		return labelFromConfidentialityLabel(policy, labelOfBindingData(root));
+	}
 	if (root.namespaceURI !== XEP_0258_NAMESPACE || root.localName !== 'securitylabel') {
 		throw new LabelCodecError('malformed', `Expected <securitylabel xmlns="${XEP_0258_NAMESPACE}">, found <${root.localName}>`);
 	}
@@ -118,4 +160,31 @@ export const decodeConfidentialityLabel = (
 	{ maxBytes = DEFAULT_MAX_LABEL_BYTES }: Pick<BoundDecodeOptions, 'maxBytes'> = {},
 ): ISecurityLabel => {
 	return labelFromConfidentialityLabel(policy, asConfidentialityLabel(parseXml(xml, maxBytes)));
+};
+
+/**
+ * Reads the label of a message that may carry it in both forms a peer can use, an XEP-0258 `<securitylabel>` and a
+ * STANAG 4778 `<BindingData>`: at most one of each, and both the same label. Nothing when the message carries none.
+ * Provisional until G3.
+ */
+export const decodeMessageSecurityLabel = (
+	policy: SecurityPolicy,
+	xmls: string[],
+	{ binder = unsignedBinder, maxBytes = DEFAULT_MAX_LABEL_BYTES }: BoundDecodeOptions = {},
+): ISecurityLabel | undefined => {
+	const forms = new Set<string>();
+	const labels = xmls.map((xml) => {
+		const root = parseXml(xml, maxBytes);
+		const form = `${root.namespaceURI} ${root.localName}`;
+		if (forms.has(form)) {
+			throw new LabelCodecError('malformed', `The message carries more than one <${root.localName}>`);
+		}
+		forms.add(form);
+		return decodeBoundSecurityLabel(policy, xml, { binder, maxBytes });
+	});
+	const [label, ...others] = labels;
+	if (label && others.some((other) => !sameLabel(other, label))) {
+		throw new LabelCodecError('malformed', "The forms of the message's label are different labels");
+	}
+	return label;
 };

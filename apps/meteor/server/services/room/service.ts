@@ -15,6 +15,8 @@ import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 import { getNameForDMs } from './getNameForDMs';
 import { FederationActions } from './hooks/BeforeFederationActions';
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';
+import { banUserFromRoomMethod } from '../../lib/banUserFromRoom';
+import { eraseRoom } from '../../lib/eraseRoom';
 import { getSubscriptionAutotranslateDefaultConfig } from '../../lib/getSubscriptionAutotranslateDefaultConfig';
 import { readThread } from '../../lib/messaging/threads/functions';
 import {
@@ -27,20 +29,27 @@ import { performAcceptRoomInvite } from '../../lib/rooms/acceptRoomInvite';
 import { addUserToRoom } from '../../lib/rooms/addUserToRoom';
 import { performUserBan } from '../../lib/rooms/banUserFromRoom';
 import { createRoom } from '../../lib/rooms/createRoom'; // TODO remove this import
+import { deleteRoom } from '../../lib/rooms/deleteRoom';
 import { executeUnbanUserFromRoom } from '../../lib/rooms/executeUnbanUserFromRoom';
 import { removeUserFromRoom, performUserRemoval } from '../../lib/rooms/removeUserFromRoom';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 import { saveRoomName } from '../../lib/rooms/settings';
 import { saveRoomTopic } from '../../lib/rooms/settings/saveRoomTopic';
+import { unbanUserFromRoom } from '../../lib/unbanUserFromRoom';
 import { getDefaultSubscriptionPref } from '../../lib/utils/lib/getDefaultSubscriptionPref';
 import { getValidRoomName } from '../../lib/utils/lib/getValidRoomName';
 import { createDirectMessage } from '../../meteor-methods/messages/createDirectMessage';
 import { addRoomLeader } from '../../meteor-methods/rooms/addRoomLeader';
 import { addRoomModerator } from '../../meteor-methods/rooms/addRoomModerator';
 import { addRoomOwner } from '../../meteor-methods/rooms/addRoomOwner';
+import { addUsersToRoomMethod } from '../../meteor-methods/rooms/addUsersToRoom';
+import { muteUserInRoom } from '../../meteor-methods/rooms/muteUserInRoom';
 import { removeRoomLeader } from '../../meteor-methods/rooms/removeRoomLeader';
 import { removeRoomModerator } from '../../meteor-methods/rooms/removeRoomModerator';
 import { removeRoomOwner } from '../../meteor-methods/rooms/removeRoomOwner';
+import { removeUserFromRoomMethod } from '../../meteor-methods/rooms/removeUserFromRoom';
+import { saveRoomSettings } from '../../meteor-methods/rooms/saveRoomSettings';
+import { unmuteUserInRoom } from '../../meteor-methods/rooms/unmuteUserInRoom';
 
 export class RoomService extends ServiceClassInternal implements IRoomService {
 	protected name = 'room';
@@ -289,6 +298,58 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 				return;
 			}
 		}
+	}
+
+	async removeUserRoleRoomScoped(fromUserId: string, userId: string, roomId: string, role: 'moderator' | 'owner'): Promise<void> {
+		await (role === 'owner' ? removeRoomOwner : removeRoomModerator)(fromUserId, roomId, userId);
+	}
+
+	async addModeratorForRoomModerator(fromUserId: string, roomId: string, userId: string): Promise<void> {
+		const requester = await Subscriptions.findOneByRoomIdAndUserId(roomId, fromUserId, { projection: { roles: 1 } });
+		if (!requester?.roles?.includes('moderator')) {
+			throw new ClientSafeError('error-not-allowed', 'Not allowed', { method: 'addModeratorForRoomModerator' });
+		}
+		await addRoomModerator(fromUserId, roomId, userId, { byRoomModerator: true });
+	}
+
+	async setMemberVoice(fromUserId: string, roomId: string, username: string, voice: boolean): Promise<void> {
+		await (voice ? unmuteUserInRoom : muteUserInRoom)(fromUserId, { rid: roomId, username });
+	}
+
+	async addUsersToRoomAs(fromUserId: string, roomId: string, usernames: string[]): Promise<void> {
+		await addUsersToRoomMethod(fromUserId, { rid: roomId, users: usernames });
+	}
+
+	async removeUserFromRoomAs(fromUserId: string, roomId: string, username: string): Promise<void> {
+		await removeUserFromRoomMethod(fromUserId, { rid: roomId, username });
+	}
+
+	async setUserBanned(fromUserId: string, roomId: string, username: string, banned: boolean): Promise<void> {
+		await (banned ? banUserFromRoomMethod : unbanUserFromRoom)(fromUserId, { rid: roomId, username });
+	}
+
+	async saveRoomSettingsAs(
+		fromUserId: string,
+		roomId: string,
+		settings: Partial<{ roomName: string; roomDescription: string; roomType: 'c' | 'p'; readOnly: boolean; joinCode: string }>,
+	): Promise<void> {
+		await saveRoomSettings(fromUserId, roomId, settings);
+	}
+
+	async eraseRoomAs(fromUserId: string, roomId: string): Promise<void> {
+		const user = await Users.findOneById(fromUserId, { projection: { name: 1, username: 1, roles: 1 } });
+		if (!user) {
+			throw new ClientSafeError('error-invalid-user', 'Invalid user');
+		}
+		await eraseRoom(roomId, user);
+	}
+
+	async deleteEmptyRoom(roomId: string): Promise<boolean> {
+		if ((await Subscriptions.countByRoomId(roomId)) > 0) {
+			return false;
+		}
+		await deleteRoom(roomId);
+		return true;
 	}
 
 	async createUserSubscription({

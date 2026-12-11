@@ -1,6 +1,6 @@
 import Element from 'ltx/lib/Element';
 
-type Child = Element | string | undefined | null;
+type Child = Element | Element[] | string | undefined | null;
 
 /** Builds an ltx Element tree, skipping nullish children (convenient for conditional parts). */
 export function xml(name: string, attrs: Record<string, string | undefined> = {}, ...children: Child[]): Element {
@@ -18,6 +18,8 @@ export function xml(name: string, attrs: Record<string, string | undefined> = {}
 		}
 		if (typeof child === 'string') {
 			el.t(child);
+		} else if (Array.isArray(child)) {
+			child.forEach((element) => el.cnode(element));
 		} else {
 			el.cnode(child);
 		}

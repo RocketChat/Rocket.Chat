@@ -28,11 +28,13 @@
 		"@rocket.chat/models": "workspace:^",
 		"@rocket.chat/random": "workspace:^",
 		"@xmpp/jid": "~0.13.1",
+		"jsrsasign": "^11.1.5",
 		"ltx": "^2.10.0",
 		"pino": "10.3.1"
 	},
 	"devDependencies": {
 		"@rocket.chat/jest-presets": "workspace:^",
+		"@types/jsrsasign": "^10.5.15",
 		"@types/node": "~24.13.6",
 		"@types/xmpp__client": "^0",
 		"@xmpp/client": "~0.14.0",

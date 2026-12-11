@@ -61,8 +61,8 @@ export class XmppUser {
 		});
 		// A dropped connection must fail the test that caused it, not heal silently behind it
 		xmpp.reconnect.stop();
-		// Roster pushes (RFC 6121 §2.1.6) must be acknowledged; the suite never reads the roster
-		xmpp.iqCallee.set('jabber:iq:roster', 'query', () => true);
+		// Roster pushes (RFC 6121 §2.1.6) must be acknowledged
+		xmpp.iqCallee.set(NS.roster, 'query', () => true);
 		xmpp.on('error', (error) => {
 			if (!/User removed/.test(error.message)) {
 				console.warn(`[xmpp ${username}]`, error.message);
@@ -71,6 +71,8 @@ export class XmppUser {
 
 		const user = new XmppUser(username, xmpp);
 		await xmpp.start();
+		// Only a resource that asked for the roster gets subscription approvals and refusals (RFC 6121 §3.1.6)
+		await xmpp.iqCaller.get(xml('query', { xmlns: NS.roster }));
 		await xmpp.send(xml('presence'));
 		cleanup.add(() => user.unregister());
 		return user;
@@ -219,6 +221,11 @@ export class XmppUser {
 	/** Adds a JID to a members-only room's member list, which a join from it requires. */
 	async grantMembership(roomJid: string, jid: string): Promise<void> {
 		await this.iq('set', roomJid, xml('query', { xmlns: NS.mucAdmin }, xml('item', { affiliation: 'member', jid })));
+	}
+
+	/** Gives up this user's membership of a room for good (XEP-0077 §3.2 sent to the room). */
+	async giveUpMembership(roomJid: string): Promise<void> {
+		await this.iq('set', roomJid, xml('query', { xmlns: NS.register }, xml('remove')));
 	}
 
 	/** Mediated invitation (XEP-0045 §7.8.2): the room relays it to the invitee. */

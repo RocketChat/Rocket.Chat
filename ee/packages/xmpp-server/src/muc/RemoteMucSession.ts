@@ -3,12 +3,12 @@ import type Element from 'ltx/lib/Element';
 import type { MucRemoteOccupant } from '../events';
 import { MUC_STATUS, splitOccupantJid } from './stanzas';
 import { normalizeRoomJid } from '../jid/normalize';
+import { LOCAL_USER_RESOURCE } from '../jid/resource';
 import { xml } from '../xml/build';
 import { buildReplace, parseReplaceId } from '../xml/correction';
 import { NS_MUC, NS_MUC_USER, NS_OCCUPANT_ID, NS_SID } from '../xml/namespaces';
-import { parseSecurityLabel, securityLabelChild } from '../xml/securityLabel';
-
-const REMOTE_RESOURCE = 'rocketchat';
+import { buildRetraction, parseRetractId } from '../xml/retraction';
+import { parseSecurityLabel, securityLabelChildren } from '../xml/securityLabel';
 
 export type RemoteMucSessionState = 'joining' | 'joined' | 'leaving' | 'closed';
 
@@ -19,6 +19,8 @@ export type RemoteMucSessionDeps = {
 	nick: string;
 	/** Caps the discussion history the room replays on join; omitted leaves it to the room's default. */
 	maxHistoryStanzas?: number;
+	/** The room's password, given with every join of this session (fmn-spiral-6 remote-rooms R10) */
+	password?: string;
 	send: (stanza: Element) => Promise<void>;
 	onJoined: (occupants: MucRemoteOccupant[]) => void;
 	onJoinFailed: (condition: string) => void;
@@ -32,9 +34,12 @@ export type RemoteMucSessionDeps = {
 		senderId?: string;
 		occupantId?: string;
 		replaceId?: string;
+		retractId?: string;
 		securityLabel?: Element;
 		raw: Element;
 	}) => void;
+	/** The room stamped its archive id on a message this session sent, which is the id a retraction of it must name */
+	onOwnMessageArchived?: (params: { id: string; stanzaId: string }) => void;
 };
 
 /** The client side of joining a MUC hosted on a remote server, on behalf of a local Rocket.Chat user. */
@@ -49,21 +54,31 @@ export class RemoteMucSession {
 		return this.deps.roomJid;
 	}
 
+	/** The nick this session's local user holds in the room */
+	get nick(): string {
+		return this.deps.nick;
+	}
+
 	/** The real JID the room disclosed for the occupant now holding `nick`, if it disclosed one to this session. */
 	realJidOf(nick: string): string | undefined {
 		return this.occupants.get(nick)?.jid;
 	}
 
 	private get occupantJid(): string {
-		return `${this.deps.localBareJid}/${REMOTE_RESOURCE}`;
+		return `${this.deps.localBareJid}/${LOCAL_USER_RESOURCE}`;
 	}
 
 	async join(): Promise<void> {
 		this.state = 'joining';
-		const { maxHistoryStanzas } = this.deps;
+		const { maxHistoryStanzas, password } = this.deps;
 		const history = maxHistoryStanzas === undefined ? undefined : xml('history', { maxstanzas: String(maxHistoryStanzas) });
+		const secret = password === undefined ? undefined : xml('password', {}, password);
 		await this.deps.send(
-			xml('presence', { from: this.occupantJid, to: `${this.deps.roomJid}/${this.deps.nick}` }, xml('x', { xmlns: NS_MUC }, history)),
+			xml(
+				'presence',
+				{ from: this.occupantJid, to: `${this.deps.roomJid}/${this.deps.nick}` },
+				xml('x', { xmlns: NS_MUC }, history, secret),
+			),
 		);
 	}
 
@@ -73,14 +88,15 @@ export class RemoteMucSession {
 		this.state = 'closed';
 	}
 
-	async sendMessage(params: { body: string; id?: string; replaceId?: string; securityLabel?: Element }): Promise<void> {
+	async sendMessage(params: { body: string; id?: string; replaceId?: string; retractId?: string; securityLabel?: Element }): Promise<void> {
 		await this.deps.send(
 			xml(
 				'message',
 				{ from: this.occupantJid, to: this.deps.roomJid, type: 'groupchat', id: params.id },
 				xml('body', {}, params.body),
 				buildReplace(params.replaceId),
-				securityLabelChild(params.securityLabel),
+				buildRetraction(params.retractId),
+				securityLabelChildren(params.securityLabel),
 			),
 		);
 	}
@@ -128,22 +144,28 @@ export class RemoteMucSession {
 	handleMessage(message: Element): void {
 		const [roomJid, nick] = splitOccupantJid(message.attrs.from ?? '');
 		const body = message.getChildText('body');
-		if (roomJid !== this.deps.roomJid || !nick || !body) {
-			return;
-		}
-		const isOwnReflection = nick === this.deps.nick;
-		if (isOwnReflection) {
+		const retractId = parseRetractId(message);
+		if (roomJid !== this.deps.roomJid || !nick || (!body && !retractId)) {
 			return;
 		}
 		const originId = message.getChild('origin-id', NS_SID)?.attrs.id ?? message.attrs.id;
+		const stanzaId = this.roomStanzaId(message);
+		const isOwnReflection = nick === this.deps.nick;
+		if (isOwnReflection) {
+			if (originId && stanzaId && !retractId && !parseReplaceId(message)) {
+				this.deps.onOwnMessageArchived?.({ id: originId, stanzaId });
+			}
+			return;
+		}
 		this.deps.onMessage({
 			fromNick: nick,
-			body,
-			id: this.roomStanzaId(message),
+			body: body ?? '',
+			id: stanzaId,
 			originId,
 			senderId: message.attrs.id,
 			occupantId: message.getChild('occupant-id', NS_OCCUPANT_ID)?.attrs.id,
 			replaceId: parseReplaceId(message),
+			retractId,
 			securityLabel: parseSecurityLabel(message)?.label,
 			raw: message,
 		});

@@ -826,6 +826,17 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		return this.findOne<T, O>(query, options);
 	}
 
+	findByXMPPMucJids<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		mucJids: string[],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		const query: Filter<IRoom> = {
+			'xmppFederation.muc': { $in: mucJids },
+		};
+
+		return this.find<T, O>(query, options);
+	}
+
 	findXMPPDirectMessagesByUserId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		uid: IUser['_id'],
 		options?: O,

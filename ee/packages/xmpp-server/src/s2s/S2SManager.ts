@@ -3,6 +3,7 @@ import net from 'node:net';
 import type { Emitter } from '@rocket.chat/emitter';
 import type Element from 'ltx/lib/Element';
 
+import { isHostedDomain } from '../config';
 import type { ResolvedXMPPServerConfig } from '../config';
 import { ConnectionFailedError, DomainNotAllowedError, InvalidJidError, QueueOverflowError } from '../errors';
 import type { ConnectionStatus, XMPPServerEventMap } from '../events';
@@ -10,6 +11,8 @@ import { Backoff } from './backoff';
 import type { DialbackVerdict } from './dialback';
 import { verifyDialbackKey } from './dialback';
 import type { XmppDnsResolver } from './dnsResolver';
+import { OcspChecker } from './ocsp';
+import { PeerRevocationCheck } from './revocation';
 import { isDomainAllowed, normalizeDomain } from '../jid/normalize';
 import type { Logger } from '../logger';
 import { InboundSession } from '../stream/InboundSession';
@@ -39,6 +42,8 @@ export type S2SManagerDeps = {
 	config: ResolvedXMPPServerConfig;
 	logger: Logger;
 	resolver: XmppDnsResolver;
+	/** Asks OCSP responders about peer certificates under the FMN Spiral 6 profile; the default suits production. */
+	ocspChecker?: OcspChecker;
 	events: Emitter<XMPPServerEventMap>;
 	/** Delivery target for authenticated inbound stanzas. */
 	onStanza: (stanza: Element, meta: { authenticatedFromDomains: Set<string> }) => void;
@@ -63,8 +68,13 @@ export class S2SManager {
 
 	private readonly logger: Logger;
 
+	private readonly revocation: PeerRevocationCheck | undefined;
+
 	constructor(private readonly deps: S2SManagerDeps) {
 		this.logger = deps.logger.child({ component: 's2s' });
+		const { ocsp, tls } = deps.config;
+		const revocationList = [tls?.crl ?? []].flat().some((list) => list.length > 0);
+		this.revocation = ocsp ? new PeerRevocationCheck(deps.ocspChecker ?? new OcspChecker(), revocationList, this.logger) : undefined;
 	}
 
 	async startListener(): Promise<void> {
@@ -156,11 +166,11 @@ export class S2SManager {
 		const localDomain = normalizeDomain(from.split('/')[0].split('@').pop() as string);
 		const { config } = this.deps;
 
-		if (domain === config.domain || domain === config.mucDomain) {
+		if (isHostedDomain(config, domain)) {
 			throw new InvalidJidError(`Stanza addressed to the local domain: ${to}`);
 		}
 
-		if (localDomain !== config.domain && localDomain !== config.mucDomain) {
+		if (!isHostedDomain(config, localDomain)) {
 			throw new InvalidJidError(`Stanza not originated by the local domain: ${from}`);
 		}
 
@@ -225,6 +235,8 @@ export class S2SManager {
 			targetDomain: domain,
 			resolver: this.deps.resolver,
 			answerDialbackVerify: (req) => this.answerDialbackVerify(req),
+			onPeerRejected: (rejection) => this.deps.events.emit('tls.peerRejected', { ...rejection, domain, direction: 'outbound' }),
+			revocation: this.revocation,
 			onClosed: (error) => {
 				if (route.session !== session) {
 					return;
@@ -328,6 +340,8 @@ export class S2SManager {
 			onStanza: (stanza, inbound) => {
 				this.deps.onStanza(stanza, { authenticatedFromDomains: inbound.authenticatedFromDomains });
 			},
+			onPeerRejected: (rejection) => this.deps.events.emit('tls.peerRejected', { ...rejection, direction: 'inbound' }),
+			revocation: this.revocation,
 			onClosed: (inbound, error) => {
 				this.inboundSessions.delete(inbound);
 				for (const domain of inbound.authenticatedFromDomains) {
@@ -362,6 +376,9 @@ export class S2SManager {
 			localDomain: req.receivingDomain,
 			targetDomain: req.originatingDomain,
 			resolver: this.deps.resolver,
+			onPeerRejected: (rejection) =>
+				this.deps.events.emit('tls.peerRejected', { ...rejection, domain: req.originatingDomain, direction: 'outbound' }),
+			revocation: this.revocation,
 		});
 
 		this.dialbackVerificationsInFlight += 1;
@@ -383,8 +400,8 @@ export class S2SManager {
 
 		try {
 			const originatingDomain = normalizeDomain(req.originatingDomain);
-			// We issue keys both as the server domain and as the MUC service domain
-			if (originatingDomain !== config.domain && originatingDomain !== config.mucDomain) {
+			// We issue keys as the server domain and as each of its services' domains
+			if (!isHostedDomain(config, originatingDomain)) {
 				return 'invalid';
 			}
 			return verifyDialbackKey(config.dialbackSecret, normalizeDomain(req.receivingDomain), originatingDomain, req.streamId, req.key)

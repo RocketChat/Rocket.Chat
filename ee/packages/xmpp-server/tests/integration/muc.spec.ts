@@ -121,13 +121,33 @@ describe('MUC integration: hosted room joined across servers', () => {
 		expect(reflected).toMatchObject({ fromNick: 'grace', fromJid: undefined });
 	});
 
+	it('tells our own users in a remote room apart from its other occupants (fmn-spiral-6 remote-rooms R9)', async () => {
+		hostServer.mucCreateRoom({ roomId: 'telling', public: true });
+		hostServer.mucAddLocalOccupant({ roomId: 'telling', localJid: 'diego@a.localhost', nick: 'diego' });
+
+		const roomJid = `telling@${hostServer.mucDomain}`;
+		const seen: string[] = [];
+		remoteServer.on('muc.remoteJoined', (e) => {
+			if (e.roomJid === roomJid) {
+				seen.push(...e.occupants.map(({ nick }) => nick));
+			}
+		});
+
+		await remoteServer.mucJoinRemoteRoom({ localJid: 'henry@b.localhost', roomJid, nick: 'henry' });
+		await waitFor(() => (seen.includes('diego') ? true : undefined));
+
+		expect(remoteServer.remoteOccupantOf(roomJid, 'henry')).toEqual({ ours: true });
+		expect(remoteServer.remoteOccupantOf(roomJid, 'diego')).toEqual({ ours: false, jid: 'diego@a.localhost' });
+		expect(remoteServer.remoteOccupantOf(roomJid, 'nobody')).toEqual({ ours: false, jid: undefined });
+	});
+
 	it('invites a remote user into a hosted room and lets them accept (hosted-muc R11, remote-muc R1)', async () => {
 		hostServer.mucCreateRoom({ roomId: 'invited', public: false });
 		hostServer.mucAddLocalOccupant({
 			roomId: 'invited',
 			localJid: 'diego@a.localhost',
 			nick: 'diego',
-			role: 'moderator',
+			affiliation: 'owner',
 		});
 
 		const roomJid = `invited@${hostServer.mucDomain}`;

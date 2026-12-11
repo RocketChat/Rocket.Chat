@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+
 import { Emitter } from '@rocket.chat/emitter';
 import type { EventHandlerOf, OffCallbackHandler } from '@rocket.chat/emitter';
 import type Element from 'ltx/lib/Element';
@@ -6,12 +8,22 @@ import type { XMPPServerConfig, ResolvedXMPPServerConfig } from './config';
 import { resolveConfig } from './config';
 import { NotJoinedToRemoteRoomError, ServerNotRunningError } from './errors';
 import type { ConnectionStatus, XMPPServerEventMap } from './events';
+import { IqRegistry } from './iq/IqRegistry';
+import type { IqRequestHandler, IqRequestType } from './iq/IqRegistry';
+import { IqTracker } from './iq/IqTracker';
+import { registerInfoHandlers } from './iq/info';
+import { registerUserSearch } from './iq/search';
 import { normalizeRoomJid, normalizeUserBareJid } from './jid/normalize';
+import { asLocalFullJid } from './jid/resource';
 import type { Logger } from './logger';
 import type { MucOccupant } from './muc/MucRoom';
 import { MucService } from './muc/MucService';
 import { RemoteMucSession } from './muc/RemoteMucSession';
+import { NS_REGISTER } from './muc/register';
+import type { MucRoomSettings, MucStanding } from './muc/standing';
 import { splitOccupantJid } from './muc/stanzas';
+import { SUBMITTED_NODE_PREFIX, buildItemNotification, buildNodeDeletedNotification, registerFormsService } from './pubsub/forms';
+import type { PubSubFormItem } from './pubsub/forms';
 import { StanzaRouter } from './router/StanzaRouter';
 import { S2SManager } from './s2s/S2SManager';
 import type { XmppDnsResolver } from './s2s/dnsResolver';
@@ -19,7 +31,9 @@ import { resolveXmppServer } from './s2s/dnsResolver';
 import { xml } from './xml/build';
 import { buildReplace } from './xml/correction';
 import { buildStanzaError } from './xml/errors';
-import { securityLabelChild } from './xml/securityLabel';
+import { NS_MAM, NS_MUC_ADMIN, NS_MUC_OWNER, NS_PING } from './xml/namespaces';
+import { buildRetraction } from './xml/retraction';
+import { securityLabelChildren } from './xml/securityLabel';
 
 export type XMPPServerOptions = {
 	/** Replaces the DNS lookup of remote domains. */
@@ -33,6 +47,7 @@ export type SendChatMessageParams = {
 	id?: string;
 	thread?: string;
 	replaceId?: string;
+	retractId?: string;
 	/** An XEP-0258 `<securitylabel>`, sent as given */
 	securityLabel?: Element;
 };
@@ -57,11 +72,17 @@ export class XMPPServer {
 
 	private readonly router: StanzaRouter;
 
+	private readonly iqHandlers = new IqRegistry();
+
+	private readonly iqRequests: IqTracker;
+
 	private readonly muc: MucService;
 
 	private readonly remoteMucSessions = new Map<string, RemoteMucSession>();
 
 	private s2s: S2SManager | undefined;
+
+	private startedAt: number | undefined;
 
 	constructor(config: XMPPServerConfig, options: XMPPServerOptions = {}) {
 		this.config = resolveConfig(config);
@@ -73,6 +94,9 @@ export class XMPPServer {
 			logger: this.logger,
 			send: (stanza) => this.reply(stanza),
 		});
+		// Registered before the router's own ping, which answers every other address
+		this.iqHandlers.register('get', 'ping', NS_PING, (iq) => this.muc.answerOccupantPing(iq));
+		this.iqRequests = new IqTracker({ send: (stanza) => this.send(stanza), timeoutMs: this.config.iqTimeoutMs });
 		this.router = new StanzaRouter({
 			config: this.config,
 			events: this.emitter,
@@ -81,7 +105,31 @@ export class XMPPServer {
 			listPublicRooms: () => this.muc.listPublicRooms(),
 			describeRoom: (roomId) => this.muc.describeRoom(roomId),
 			handleMucStanza: (stanza) => this.muc.handleStanza(stanza),
+			iq: this.iqHandlers,
+			settleIq: (response) => this.iqRequests.settle(response),
 		});
+		for (const type of ['get', 'set'] as const) {
+			this.iqHandlers.register(type, 'query', NS_MAM, (iq) => this.muc.answerArchiveQuery(iq));
+			this.iqHandlers.register(type, 'query', NS_MUC_ADMIN, (iq) => this.muc.answerAdminQuery(iq));
+			this.iqHandlers.register(type, 'query', NS_MUC_OWNER, (iq) => this.muc.answerOwnerQuery(iq));
+			this.iqHandlers.register(type, 'query', NS_REGISTER, (iq) => this.muc.answerRegisterQuery(iq));
+		}
+		registerInfoHandlers(this.iqHandlers, {
+			config: this.config,
+			uptimeSeconds: () => (this.startedAt === undefined ? 0 : (Date.now() - this.startedAt) / 1000),
+		});
+		registerUserSearch(this.iqHandlers, this.config);
+		registerFormsService(this.iqHandlers, this.config);
+	}
+
+	/** Answers `type` requests whose payload is `<name xmlns=xmlns>` with `handler`; the returned function stops it. */
+	handleIq(type: IqRequestType, name: string, xmlns: string, handler: IqRequestHandler): () => void {
+		return this.iqHandlers.register(type, name, xmlns, handler);
+	}
+
+	/** Sends a request IQ to a remote entity and settles with its result; rejects with its error, a time-out or a failed send. */
+	requestIq(iq: Element, options?: { timeoutMs?: number }): Promise<Element> {
+		return this.iqRequests.request(iq, options);
 	}
 
 	get domain(): string {
@@ -90,6 +138,10 @@ export class XMPPServer {
 
 	get mucDomain(): string {
 		return this.config.mucDomain;
+	}
+
+	get pubsubDomain(): string {
+		return this.config.pubsubDomain;
 	}
 
 	get isRunning(): boolean {
@@ -111,6 +163,7 @@ export class XMPPServer {
 
 		await s2s.startListener();
 		this.s2s = s2s;
+		this.startedAt = Date.now();
 		this.emitter.emit('server.started', { port: s2s.listeningPort ?? this.config.port });
 	}
 
@@ -120,7 +173,9 @@ export class XMPPServer {
 		}
 		const { s2s } = this;
 		this.s2s = undefined;
+		this.startedAt = undefined;
 		await s2s.stopAll();
+		this.iqRequests.cancelAll(new ServerNotRunningError());
 		for (const session of this.remoteMucSessions.values()) {
 			session.markStale();
 		}
@@ -152,10 +207,11 @@ export class XMPPServer {
 	async sendChatMessage(params: SendChatMessageParams): Promise<void> {
 		const message = xml(
 			'message',
-			{ from: params.from, to: params.to, type: 'chat', id: params.id },
+			{ from: asLocalFullJid(params.from, this.domain), to: params.to, type: 'chat', id: params.id },
 			xml('body', {}, params.body),
 			buildReplace(params.replaceId),
-			securityLabelChild(params.securityLabel),
+			buildRetraction(params.retractId),
+			securityLabelChildren(params.securityLabel),
 		);
 		if (params.thread) {
 			message.cnode(xml('thread', {}, params.thread));
@@ -175,7 +231,7 @@ export class XMPPServer {
 
 	async sendPresence(params: SendPresenceParams): Promise<void> {
 		const presence = xml('presence', {
-			from: params.from,
+			from: asLocalFullJid(params.from, this.domain),
 			to: params.to,
 			type: params.availability === 'unavailable' ? 'unavailable' : undefined,
 		});
@@ -198,16 +254,27 @@ export class XMPPServer {
 
 	// --- Hosted MUC ---
 
-	mucCreateRoom(params: { roomId: string; public?: boolean; subject?: string; subjectLabel?: Element }): void {
+	mucCreateRoom(params: { roomId: string; public?: boolean; subject?: string; subjectLabel?: Element; settings?: MucRoomSettings }): void {
 		this.muc.createRoom(params);
 	}
 
-	mucDestroyRoom(roomId: string): void {
-		this.muc.destroyRoom(roomId);
+	mucDestroyRoom(roomId: string, reason?: string): void {
+		this.muc.destroyRoom(roomId, reason);
 	}
 
-	mucAddLocalOccupant(params: { roomId: string; localJid: string; nick: string; role?: 'moderator' | 'participant' }): void {
-		this.muc.createRoom({ roomId: params.roomId }).addLocalOccupant({ nick: params.nick, realJid: params.localJid, role: params.role });
+	mucAddLocalOccupant({
+		roomId,
+		localJid,
+		nick,
+		...standing
+	}: { roomId: string; localJid: string; nick: string } & Partial<MucStanding>): void {
+		this.muc.createRoom({ roomId }).addLocalOccupant({ nick, realJid: asLocalFullJid(localJid, this.domain), ...standing });
+	}
+
+	/** Gives an occupant of a hosted room, local or remote, their standing as Rocket.Chat now holds it (fmn-spiral-6 managed-rooms R7) */
+	mucUpdateStanding(params: { roomId: string; bareJid: string } & MucStanding): void {
+		const { roomId, bareJid, ...standing } = params;
+		this.muc.getRoom(roomId)?.updateStanding(bareJid, standing);
 	}
 
 	mucRemoveLocalOccupant(params: { roomId: string; nick: string }): void {
@@ -228,16 +295,18 @@ export class XMPPServer {
 		body: string;
 		id?: string;
 		replaceId?: string;
+		retractId?: string;
 		securityLabel?: Element;
 	}): Promise<void> {
 		return this.muc.getRoom(roomId)?.broadcastFromLocal(message) ?? Promise.resolve();
 	}
 
-	mucInvite(params: { roomId: string; inviteeJid: string; inviterJid: string; reason?: string }): void {
+	mucInvite(params: { roomId: string; inviteeJid: string; inviterJid: string; reason?: string; password?: string }): void {
 		this.muc.getRoom(params.roomId)?.invite({
 			inviteeJid: params.inviteeJid,
-			inviterJid: params.inviterJid,
+			inviterJid: asLocalFullJid(params.inviterJid, this.domain),
 			reason: params.reason,
+			password: params.password,
 		});
 	}
 
@@ -253,9 +322,44 @@ export class XMPPServer {
 		}
 	}
 
+	// --- Forms over pub-sub ---
+
+	/**
+	 * Notifies each subscriber of a form's new completed form (fmn-spiral-6 pubsub-forms R8); the caller has left out those
+	 * not cleared for its label. A failed delivery is logged, not thrown.
+	 */
+	async notifyFormItem(params: { name: string; item: PubSubFormItem; subscribers: string[] }): Promise<void> {
+		const node = `${SUBMITTED_NODE_PREFIX}${params.name}`;
+		await Promise.all(
+			params.subscribers.map((to) =>
+				this.send(buildItemNotification({ from: this.pubsubDomain, to, node, item: params.item, id: crypto.randomUUID() })).catch(
+					(error: Error) => this.logger.debug({ err: error, to }, 'Failed to notify a pub-sub subscriber'),
+				),
+			),
+		);
+	}
+
+	/** Tells a retracted form's subscribers its nodes are gone (R11); a failed delivery is logged, not thrown */
+	async notifyFormDeleted(params: { name: string; subscribers: string[] }): Promise<void> {
+		const node = `${SUBMITTED_NODE_PREFIX}${params.name}`;
+		await Promise.all(
+			params.subscribers.map((to) =>
+				this.send(buildNodeDeletedNotification({ from: this.pubsubDomain, to, node, id: crypto.randomUUID() })).catch((error: Error) =>
+					this.logger.debug({ err: error, to }, 'Failed to tell a pub-sub subscriber a node is gone'),
+				),
+			),
+		);
+	}
+
 	// --- Remote MUC (we join as a client on behalf of a local user) ---
 
-	async mucJoinRemoteRoom(params: { localJid: string; roomJid: string; nick: string; maxHistoryStanzas?: number }): Promise<void> {
+	async mucJoinRemoteRoom(params: {
+		localJid: string;
+		roomJid: string;
+		nick: string;
+		maxHistoryStanzas?: number;
+		password?: string;
+	}): Promise<void> {
 		const key = this.remoteKey(params.localJid, params.roomJid);
 		if (this.remoteMucSessions.has(key)) {
 			return;
@@ -265,6 +369,7 @@ export class XMPPServer {
 			localBareJid: params.localJid,
 			nick: params.nick,
 			maxHistoryStanzas: params.maxHistoryStanzas,
+			password: params.password,
 			send: (stanza) => this.send(stanza),
 			onJoined: (occupants) =>
 				this.emitter.emit('muc.remoteJoined', { roomJid: params.roomJid, localJid: params.localJid, nick: params.nick, occupants }),
@@ -274,6 +379,8 @@ export class XMPPServer {
 			},
 			onOccupantJoined: (occupant) => this.emitter.emit('muc.remoteOccupantJoined', { roomJid: params.roomJid, occupant }),
 			onOccupantLeft: (nick) => this.emitter.emit('muc.remoteOccupantLeft', { roomJid: params.roomJid, nick }),
+			onOwnMessageArchived: ({ id, stanzaId }) =>
+				this.emitter.emit('muc.remoteOwnMessageArchived', { roomJid: params.roomJid, localJid: params.localJid, id, stanzaId }),
 			onMessage: (msg) =>
 				this.emitter.emit('muc.remoteMessage', {
 					roomJid: params.roomJid,
@@ -302,6 +409,17 @@ export class XMPPServer {
 		}
 	}
 
+	/**
+	 * Who holds `nick` in a remote room as our sessions see it: one of our own users, or someone else, with the real JID the
+	 * room disclosed to any of our sessions (fmn-spiral-6 remote-rooms R9)
+	 */
+	remoteOccupantOf(roomJid: string, nick: string): { ours: true } | { ours: false; jid?: string } {
+		if ([...this.remoteMucSessions.values()].some((session) => session.roomJid === roomJid && session.nick === nick)) {
+			return { ours: true };
+		}
+		return { ours: false, jid: this.disclosedRemoteOccupantJid(roomJid, nick) };
+	}
+
 	/** Whether we hold a session for this user in this remote room (sessions do not survive a restart). */
 	hasRemoteMucSession(params: { localJid: string; roomJid: string }): boolean {
 		return this.remoteMucSessions.has(this.remoteKey(params.localJid, params.roomJid));
@@ -317,6 +435,7 @@ export class XMPPServer {
 		body: string;
 		id?: string;
 		replaceId?: string;
+		retractId?: string;
 		securityLabel?: Element;
 	}): Promise<void> {
 		const session = this.remoteMucSessions.get(this.remoteKey(localJid, roomJid));

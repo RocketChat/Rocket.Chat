@@ -126,6 +126,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 	unsetFederationReactionEventId(federationEventId: string, _id: string, reaction: string): Promise<void>;
 
 	findOneByFederationId(federationEventId: string): Promise<IMessage | null>;
+	setXmppRoomStanzaIdByIdAndRoomId(_id: IMessage['_id'], rid: IMessage['rid'], stanzaId: string): Promise<UpdateResult>;
 
 	findLatestFederationThreadMessageByTmid(tmid: string, messageId: IMessage['_id']): Promise<IMessage | null>;
 
@@ -262,6 +263,35 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		showThreadMessages?: boolean,
 		inclusive?: boolean,
 	): FindCursor<DocumentWithProjection<T, O>>;
+	/**
+	 * A page of the messages people wrote in a room, and the reader may see, ordered by time and then id. `after` and
+	 * `before` page past a message already seen; `newestFirst` reads from the end.
+	 */
+	findVisibleUserMessagesPage(
+		reader: MessageReader,
+		roomId: string,
+		page: {
+			start?: Date;
+			end?: Date;
+			after?: Pick<IMessage, '_id' | 'ts'>;
+			before?: Pick<IMessage, '_id' | 'ts'>;
+			limit: number;
+			newestFirst?: boolean;
+		},
+		options?: Omit<FindOptions<IMessage>, 'sort' | 'limit'>,
+	): FindCursor<IMessage>;
+	/**
+	 * A page of the completed forms of a form, the items of its submitted node, newest first; `before` pages past an item
+	 * already seen (fmn-spiral-6 pubsub-forms R4).
+	 */
+	findXmppFormItemsPage(
+		roomId: string,
+		formId: string,
+		page: { before?: Pick<IMessage, '_id' | 'ts'>; limit: number },
+		options?: Omit<FindOptions<IMessage>, 'sort' | 'limit'>,
+	): FindCursor<IMessage>;
+	/** The completed forms of a form among the given message ids (R4) */
+	findXmppFormItemsByIds(roomId: string, formId: string, ids: string[], options?: FindOptions<IMessage>): FindCursor<IMessage>;
 	countVisibleByRoomIdBetweenTimestampsNotContainingTypes(
 		reader: MessageReader,
 		roomId: string,

@@ -530,6 +530,17 @@ describe('AbacService security labels', () => {
 				expect(await decide([xml(secret)])).toEqual({ accept: true, label: secret });
 			});
 
+			it('takes labels in every room federated over XMPP without the room enabling them (security-labels R24)', async () => {
+				await turnOn();
+				for (const xmppFederation of [
+					{ version: 1, role: 'remote-muc', origin: 'peer.example', muc: 'ops@peer.example' },
+					{ version: 1, role: 'host-muc', origin: 'rc.example', muc: 'lobby@conference.rc.example' },
+				] as const) {
+					stored = { _id: 'r1', t: 'c', securityLabels: undefined, xmppFederation };
+					expect(await decide([xml(secret)])).toEqual({ accept: true, label: secret });
+				}
+			});
+
 			it('names, among the peers, only those cleared for a label (security-labels R10, R20)', async () => {
 				await turnOn();
 				const peers = [
@@ -546,6 +557,25 @@ describe('AbacService security labels', () => {
 
 				beforeAll(() => {
 					mockModel('Messages', { findOneById: async (id: string) => originals[id] ?? null });
+				});
+
+				it('accepts a label carried in two forms only when both are the same label (security-labels R23)', async () => {
+					await turnOn();
+					const restricted = label({ pol: 'NORTH SHIELD', cls: 'RESTRICTED' });
+					const binding = (sent: ISecurityLabel): string => {
+						const confidentialityLabel = /<ConfidentialityLabel[\s\S]*<\/ConfidentialityLabel>/.exec(xml(sent))?.[0] ?? '';
+						return `<BindingData xmlns="urn:nato:stanag:4778:profile:xmpp:1:0"><BindingDataObject><BindingInformation xmlns="urn:nato:stanag:4778:bindinginformation:1:0"><MetadataBindingContainer><MetadataBinding><Metadata>${confidentialityLabel.replace(/ConfidentialityLabel/g, 'originatorConfidentialityLabel')}</Metadata><DataReference URI=""/></MetadataBinding></MetadataBindingContainer></BindingInformation></BindingDataObject></BindingData>`;
+					};
+					const authorize = (labels: string[]) =>
+						service.authorizeXmppMessage({ labels, peerDomain: 'peer.example', peerAttributes: clearances['peer.example'], rid: 'r1' });
+
+					expect(await authorize([xml(secret), binding(secret)])).toEqual({ accept: true, label: secret });
+					expect(await authorize([binding(secret)])).toEqual({ accept: true, label: secret });
+					expect(await authorize([xml(secret), binding(restricted)])).toEqual({
+						accept: false,
+						condition: 'not-acceptable',
+						reason: 'invalid-label',
+					});
 				});
 
 				it('refuses with not-acceptable a correction whose label differs from the message it replaces (security-labels R18)', async () => {
@@ -616,6 +646,23 @@ describe('AbacService security labels', () => {
 					await changeSetting('ABAC_Security_Labels_Enabled', false);
 					expect(await service.xmppSubjectLabel('r1')).toBeUndefined();
 				});
+				it('marks the header of a room limited to a classification with the highest it accepts (security-labels R21)', async () => {
+					await turnOn();
+					expect(await service.roomHeaderLabel('r1')).toEqual({
+						policyId: secret.policyId,
+						classification: secret.classification,
+						categories: [],
+					});
+
+					stored = { ...stored, abacAttributes: stored.abacAttributes?.filter(({ key }) => key !== 'classification') };
+					expect(await service.roomHeaderLabel('r1')).toBeUndefined();
+				});
+
+				it('marks no room header while labels are off (security-labels R21)', async () => {
+					await turnOn();
+					await changeSetting('ABAC_Security_Labels_Enabled', false);
+					expect(await service.roomHeaderLabel('r1')).toBeUndefined();
+				});
 			});
 
 			describe('sent by a local member', () => {
@@ -675,6 +722,20 @@ describe('AbacService security labels', () => {
 
 					clearances['peer.example'] = [];
 					expect((await service.getSecurityLabelOptions('r1', { senderId: 'lucas' })).classifications).toEqual([]);
+				});
+
+				it('offers labels in a public channel hosted over XMPP, and in no other public channel (security-labels R24)', async () => {
+					await turnOn();
+					stored = {
+						_id: 'r1',
+						t: 'c',
+						name: 'lobby',
+						xmppFederation: { version: 1, role: 'host-muc', origin: 'rc.example', muc: 'lobby@conference.rc.example' },
+					};
+					expect((await service.getSecurityLabelOptions('r1', { senderId: 'lucas' })).classifications.length).toBeGreaterThan(0);
+
+					stored = { _id: 'r1', t: 'c', name: 'general' };
+					await expect(service.getSecurityLabelOptions('r1', { senderId: 'lucas' })).rejects.toThrow();
 				});
 
 				it('writes a stored label in the form it is sent in, and nothing while labels are off (security-labels R1, R4)', async () => {

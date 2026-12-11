@@ -75,17 +75,24 @@ describe('Routing integration: message + presence over S2S', () => {
 
 		const message = await waitFor(() => received.find((m) => m.id === 'r1'));
 		expect(message.body).toBe('hey bob');
-		expect(message.from).toBe('alice@a.localhost');
+		// A local user's message leaves from their full JID (fmn-spiral-6 full-jid R1)
+		expect(message.from).toBe('alice@a.localhost/rocketchat');
 	});
 
 	it('delivers presence as a presence.received event (presence R1, R2)', async () => {
 		const statuses: string[] = [];
-		serverB.on('presence.received', (p) => statuses.push(`${p.availability}:${p.show ?? ''}`));
+		const senders: string[] = [];
+		serverB.on('presence.received', (p) => {
+			statuses.push(`${p.availability}:${p.show ?? ''}`);
+			senders.push(p.from);
+		});
 
 		await serverA.sendPresence({ from: 'alice@a.localhost', to: 'bob@b.localhost', availability: 'available', show: 'away' });
 
 		await waitFor(() => (statuses.includes('available:away') ? true : undefined));
 		expect(statuses).toContain('available:away');
+		// fmn-spiral-6 full-jid R1
+		expect(senders).toContain('alice@a.localhost/rocketchat');
 	});
 
 	it('surfaces a subscription request (presence R3)', async () => {

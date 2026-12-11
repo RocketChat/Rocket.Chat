@@ -34,7 +34,9 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 	const keepHistory = settings.get('Message_KeepHistory') || isThread;
 	const showDeletedStatus = settings.get('Message_ShowDeletedStatus') || isThread;
 
-	const room = await Rooms.findOneById(message.rid, { projection: { lastMessage: 1, prid: 1, mid: 1, federated: 1, federation: 1 } });
+	const room = await Rooms.findOneById(message.rid, {
+		projection: { lastMessage: 1, prid: 1, mid: 1, federated: 1, federation: 1, xmppFederation: 1 },
+	});
 
 	if (deletedMsg) {
 		const prevent = await Apps.self?.triggerEvent(AppEvents.IPreMessageDeletePrevent, deletedMsg);

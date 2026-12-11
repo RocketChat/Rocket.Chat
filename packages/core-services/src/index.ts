@@ -93,7 +93,21 @@ export type { IServiceContext, IServiceClass } from './types/ServiceClass';
 export { ServiceClass, ServiceClassInternal } from './types/ServiceClass';
 
 export type { IFederationMatrixService } from './types/IFederationMatrixService';
-export type { IXMPPServerService } from './types/IXMPPServerService';
+export type {
+	IXMPPServerService,
+	XmppFormInput,
+	XmppFormOutcome,
+	XmppFormRefusal,
+	XmppFormSubmission,
+	XmppRemoteRefusal,
+	XmppRemoteRefusalReason,
+	XmppRemoteRoom,
+	XmppRemoteRoomJoin,
+	XmppRemoteRoomList,
+	XmppUserSearchField,
+	XmppUserSearchForm,
+	XmppUserSearchResults,
+} from './types/IXMPPServerService';
 
 export type {
 	ConversationData,

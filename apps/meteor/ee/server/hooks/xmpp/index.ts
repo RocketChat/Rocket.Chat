@@ -12,15 +12,19 @@ import { Subscriptions, Users } from '@rocket.chat/models';
 import { isBareJid } from '@rocket.chat/tools';
 import { escapeLocalpart, XMPP_SERVER_DEFAULTS } from '@rocket.chat/xmpp-server';
 
+import { XmppMembershipRequestModule } from './membershipRequest';
 import { callbacks } from '../../../../server/lib/callbacks';
 import { afterLeaveRoomCallback } from '../../../../server/lib/callbacks/afterLeaveRoomCallback';
 import { afterRemoveFromRoomCallback } from '../../../../server/lib/callbacks/afterRemoveFromRoomCallback';
 import { beforeAddUsersToRoom } from '../../../../server/lib/callbacks/beforeAddUserToRoom';
 import { beforeCreateRoomCallback } from '../../../../server/lib/callbacks/beforeCreateRoomCallback';
 import { filterXMPPJids, isXMPPServerEnabled } from '../../../../server/services/federation/utils';
+import { registerCoreApp } from '../../../../server/services/uikit-core-app/service';
 import { settings } from '../../../../server/settings';
 
 const logger = new Logger('XMPPServerHooks');
+
+registerCoreApp(new XmppMembershipRequestModule());
 
 callbacks.add(
 	'afterSaveMessage',
@@ -45,6 +49,27 @@ callbacks.add(
 	},
 	callbacks.priority.HIGH,
 	'xmpp-server-after-save-message',
+);
+
+callbacks.add(
+	'afterDeleteMessage',
+	async (message, { room, user }) => {
+		if (!message || !room || !isRoomXMPPFederated(room)) {
+			return;
+		}
+		// Only the author's own delete of a message written here reaches XMPP; a moderator's stays local (fmn-spiral-6 message-retraction R5)
+		if (message.federation?.eventId || message.t || message.u._id !== user._id) {
+			return;
+		}
+
+		try {
+			await XMPPServer.retractMessage(message, room, user);
+		} catch (error) {
+			logger.error({ msg: 'Failed to retract a message over XMPP', err: error });
+		}
+	},
+	callbacks.priority.HIGH,
+	'xmpp-server-after-delete-message',
 );
 
 callbacks.add('federation.beforeCreateDirectMessage', async (roomUsers, extraData) => {
@@ -98,10 +123,11 @@ beforeCreateRoomCallback.add(
 		if (!isXMPPServerEnabled()) {
 			throw new ClientSafeError('error-xmpp-federation-disabled', 'XMPP federation is not enabled');
 		}
-		if (data.federated || data.encrypted || data.ro) {
+		// A read-only room is a moderated room, which XMPP occupants see and obey (fmn-spiral-6 managed-rooms R3)
+		if (data.federated || data.encrypted || data.broadcast) {
 			throw new ClientSafeError(
 				'error-xmpp-room-options-not-allowed',
-				'An XMPP federated room cannot also be Matrix federated, encrypted, read-only or broadcast',
+				'An XMPP federated room cannot also be Matrix federated, encrypted or broadcast',
 			);
 		}
 		if (!data.name) {

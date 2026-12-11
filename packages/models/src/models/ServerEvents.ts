@@ -1,13 +1,21 @@
 import type {
 	ExtractDataToParams,
 	IAuditServerActor,
+	IRoom,
 	IServerEvent,
 	IServerEvents,
 	RocketChatRecordDeleted,
 } from '@rocket.chat/core-typings';
 import { ServerEventType } from '@rocket.chat/core-typings';
-import type { InsertionModel, IServerEventsModel } from '@rocket.chat/model-typings';
-import type { Collection, Db, IndexDescription } from 'mongodb';
+import type {
+	DocumentWithProjection,
+	FindOptionsWithProjection,
+	FindPaginated,
+	InsertionModel,
+	IServerEventsModel,
+} from '@rocket.chat/model-typings';
+import { escapeRegExp } from '@rocket.chat/tools';
+import type { Collection, Db, Document, FindCursor, IndexDescription } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
 
@@ -17,7 +25,11 @@ export class ServerEventsRaw extends BaseRaw<IServerEvent> implements IServerEve
 	}
 
 	protected override modelIndexes(): IndexDescription[] {
-		return [{ key: { t: 1, ip: 1, ts: -1 } }, { key: { 't': 1, 'u.username': 1, 'ts': -1 } }];
+		return [
+			{ key: { t: 1, ip: 1, ts: -1 } },
+			{ key: { 't': 1, 'u.username': 1, 'ts': -1 } },
+			{ key: { 'data.value._id': 1 }, sparse: true },
+		];
 	}
 
 	async findLastFailedAttemptByIp(ip: string): Promise<IServerEvent | null> {
@@ -94,6 +106,48 @@ export class ServerEventsRaw extends BaseRaw<IServerEvent> implements IServerEve
 		await this.insertMany(
 			events.map(({ key, data, actor }) => toAuditServerEvent(key, data, actor)),
 			{ ordered: false },
+		);
+	}
+
+	findAuditEventsByRoomIdInPeriod<T extends Document = IServerEvent, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		rid: IRoom['_id'],
+		start: Date,
+		end: Date,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>(
+			{
+				data: { $elemMatch: { 'key': { $in: ['room', 'object'] }, 'value._id': rid } },
+				ts: { $gte: start, $lte: end },
+			},
+			options,
+		);
+	}
+
+	findPaginatedXmppAuditEventsInPeriod<
+		T extends Document = IServerEvent,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		{ types, start, end, domain }: { types: IServerEvent['t'][]; start: Date; end: Date; domain?: string },
+		options?: O,
+	): FindPaginated<FindCursor<DocumentWithProjection<T, O>>> {
+		const text = domain && escapeRegExp(domain);
+		return this.findPaginated<T, O>(
+			{
+				t: { $in: types },
+				ts: { $gte: start, $lte: end },
+				...(text && {
+					data: {
+						$elemMatch: {
+							$or: [
+								{ key: 'domain', value: { $regex: text, $options: 'i' } },
+								{ key: 'occupant', value: { $regex: `@[^/]*${text}[^/]*(/|$)`, $options: 'i' } },
+							],
+						},
+					},
+				}),
+			},
+			options,
 		);
 	}
 }

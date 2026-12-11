@@ -2,10 +2,11 @@ import { AbacAttributeStoreExternalError, AbacContractError, AbacErrorCode, getP
 import { Abac } from '@rocket.chat/core-services';
 import type { AbacRoomAttributesGrant } from '@rocket.chat/core-services';
 import type { IServerEvents, IUser } from '@rocket.chat/core-typings';
-import { ServerEvents } from '@rocket.chat/models';
+import { ServerEvents, XmppPeerClearances } from '@rocket.chat/models';
 import {
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
+	validateNotFoundErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import { convertSubObjectsIntoPaths } from '@rocket.chat/tools';
@@ -21,6 +22,7 @@ import {
 	POSTRoomAbacAttributesBodySchema,
 	POSTRoomSecurityLabelsBodySchema,
 	GETRoomSecurityLabelOptionsQuerySchema,
+	GETRoomSecurityLabelMarkingResponseSchema,
 	GETRoomSecurityLabelOptionsResponseSchema,
 	POSTSecurityLabelDescribeBodySchema,
 	POSTSecurityLabelDescribeResponseSchema,
@@ -43,6 +45,7 @@ import {
 	POSTAbacSecurityPolicyCheckResponseSchema,
 	POSTAbacSecurityPolicyResponseSchema,
 	GETAbacSecurityPolicyResponseSchema,
+	GETXmppPeerClearancesQuerySchema,
 	GETXmppPeerClearancesResponseSchema,
 	PUTXmppPeerClearanceBodySchema,
 	PUTXmppPeerClearanceResponseSchema,
@@ -202,6 +205,26 @@ const abacEndpoints = API.v1
 				lang: this.user.language || settings.get<string>('Language'),
 			});
 			return API.v1.success({ options });
+		},
+	)
+	.get(
+		'abac/rooms/:rid/security-labels/marking',
+		{
+			authRequired: true,
+			response: {
+				200: GETRoomSecurityLabelMarkingResponseSchema,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+			license: ['abac'],
+		},
+		async function action() {
+			const { rid } = this.urlParams;
+			if (!(await canAccessRoomIdAsync(rid, this.userId))) {
+				return API.v1.forbidden('User does not have the permissions required for this action');
+			}
+			const label = await Abac.roomHeaderLabel(rid);
+			return API.v1.success(label ? { label } : {});
 		},
 	)
 	.post(
@@ -801,6 +824,7 @@ const abacEndpoints = API.v1
 			authRequired: true,
 			permissionsRequired: ['abac-management', 'manage-abac-admin-settings'],
 			license: ['abac'],
+			query: GETXmppPeerClearancesQuerySchema,
 			response: {
 				200: GETXmppPeerClearancesResponseSchema,
 				400: GenericErrorSchema,
@@ -809,7 +833,37 @@ const abacEndpoints = API.v1
 			},
 		},
 		async function action() {
-			return API.v1.success({ peers: await Abac.listXmppPeerClearances() });
+			const { offset, count } = await getPaginationItems(this.queryParams);
+			const { cursor, totalCount } = XmppPeerClearances.findPaginatedByDomainText(this.queryParams.filter, {
+				sort: { _id: 1 },
+				skip: offset,
+				limit: count,
+			});
+			const [peers, total] = await Promise.all([cursor.toArray(), totalCount]);
+
+			return API.v1.success({ peers, count: peers.length, offset, total });
+		},
+	)
+	.get(
+		'abac/xmpp/peers/:domain/clearance',
+		{
+			authRequired: true,
+			permissionsRequired: ['abac-management', 'manage-abac-admin-settings'],
+			license: ['abac'],
+			response: {
+				200: PUTXmppPeerClearanceResponseSchema,
+				400: GenericErrorSchema,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+				404: validateNotFoundErrorResponse,
+			},
+		},
+		async function action() {
+			const peer = await XmppPeerClearances.findOneByDomain(this.urlParams.domain);
+			if (!peer) {
+				return API.v1.notFound();
+			}
+			return API.v1.success({ peer });
 		},
 	)
 	.put(

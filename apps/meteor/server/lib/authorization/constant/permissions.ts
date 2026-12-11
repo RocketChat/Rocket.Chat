@@ -226,6 +226,7 @@ export const permissions = [
 	{ _id: 'mobile-upload-file', roles: ['user', 'federated-external', 'admin'] },
 	{ _id: 'send-mail', roles: ['admin'] },
 	{ _id: 'view-federation-data', roles: ['admin'] },
+	{ _id: 'manage-xmpp-forms', roles: ['admin'] },
 	{ _id: 'access-federation', roles: ['admin', 'user', 'federated-external'] },
 	{ _id: 'add-all-to-room', roles: ['admin'] },
 	{ _id: 'get-server-info', roles: ['admin'] },

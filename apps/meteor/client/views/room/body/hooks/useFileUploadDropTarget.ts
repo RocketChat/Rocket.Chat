@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useDropTarget } from './useDropTarget';
 import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
+import { roomTakesFiles } from '../../../../lib/rooms/roomTakesFiles';
 import { useIsRoomOverMacLimit } from '../../../omnichannel/hooks/useIsRoomOverMacLimit';
 import { useChat } from '../../contexts/ChatContext';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
@@ -79,6 +80,14 @@ export const useFileUploadDropTarget = (): readonly [
 			} as const;
 		}
 
+		if (!roomTakesFiles(room)) {
+			return {
+				enabled: false,
+				reason: t('XMPP_Files_Not_Shared'),
+				...overlayProps,
+			} as const;
+		}
+
 		if (!fileUploadAllowedForUser || !subscription || isEditing) {
 			return {
 				enabled: false,
@@ -92,7 +101,7 @@ export const useFileUploadDropTarget = (): readonly [
 			onFileDrop,
 			...overlayProps,
 		} as const;
-	}, [isEditing, fileUploadAllowedForUser, fileUploadEnabled, isRoomOverMacLimit, onFileDrop, overlayProps, subscription, t]);
+	}, [isEditing, fileUploadAllowedForUser, fileUploadEnabled, isRoomOverMacLimit, onFileDrop, overlayProps, room, subscription, t]);
 
 	return [triggerProps, allOverlayProps] as const;
 };

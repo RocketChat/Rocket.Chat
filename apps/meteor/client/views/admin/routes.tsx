@@ -108,6 +108,10 @@ declare module '@rocket.chat/ui-contexts' {
 			pathname: '/admin/ABAC';
 			pattern: '/admin/ABAC/:tab?/:context?/:id?';
 		};
+		'admin-xmpp-forms': {
+			pathname: `/admin/xmpp-forms${`/${string}` | ''}${`/${string}` | ''}`;
+			pattern: '/admin/xmpp-forms/:context?/:id?';
+		};
 		'admin-ai-center': {
 			pathname: `/admin/ai-center${`/${string}` | ''}`;
 			pattern: '/admin/ai-center/:section?';
@@ -254,4 +258,9 @@ registerAdminRoute('/feature-preview', {
 registerAdminRoute('/ABAC/:tab?/:context?/:id?', {
 	name: 'admin-ABAC',
 	component: lazy(() => import('./ABAC/AdminABACRoute')),
+});
+
+registerAdminRoute('/xmpp-forms/:context?/:id?', {
+	name: 'admin-xmpp-forms',
+	component: lazy(() => import('./xmppForms/XmppFormsRoute')),
 });

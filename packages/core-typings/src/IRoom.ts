@@ -141,13 +141,21 @@ export const isRoomNativeFederated = (room: Partial<IRoom>): room is IRoomNative
 
 type XMPPFederationRole<TRole extends string, TFields> = { version: 1; role: TRole; origin: string } & TFields;
 
+type XMPPHostedMucFields = {
+	muc: string;
+	/** Who may see occupants' real JIDs (XEP-0045 `muc#roomconfig_whois`); absent means `anyone` */
+	whois?: 'anyone' | 'moderators';
+	/** Deleted when its last member leaves (XEP-0045 temporary room), as its owner chose under the FMN profile; absent means persistent */
+	temporary?: boolean;
+};
+
 /**
  * How a room is federated over native XMPP; such a room never sets `federated` ([ADR 0006](../../../ee/packages/xmpp-server/docs/adr/0006-remote-users-are-local-users-keyed-by-bare-jid.md)).
  * A `host-muc` room's `muc` is `<room>@<mucSubdomain>.<domain>`.
  */
 export type IRoomXMPPFederation =
 	| XMPPFederationRole<'dm', { with: string }>
-	| XMPPFederationRole<'host-muc', { muc: string }>
+	| XMPPFederationRole<'host-muc', XMPPHostedMucFields>
 	| XMPPFederationRole<'remote-muc', { muc: string }>;
 
 export interface IRoomXMPPFederated extends IRoom {
@@ -173,9 +181,9 @@ export interface IRoomXMPPRemoteMuc extends IRoomXMPPFederated {
 export const isRoomXMPPRemoteMuc = (room: Partial<IRoom>): room is IRoomXMPPRemoteMuc =>
 	isRoomXMPPFederated(room) && room.xmppFederation.role === 'remote-muc' && !!room.xmppFederation.muc;
 
-/** Whether messages in a room carry security labels: rooms that turned them on, and every XMPP direct message. */
+/** Whether messages in a room carry security labels: rooms that turned them on, and every room federated over XMPP (xmpp-server security-labels R24). */
 export const roomTakesSecurityLabels = (room: Pick<IRoom, 'securityLabels' | 'xmppFederation'>): boolean =>
-	!!room.securityLabels?.enabled || room.xmppFederation?.role === 'dm';
+	!!room.securityLabels?.enabled || room.xmppFederation !== undefined;
 
 export interface ICreatedRoom extends IRoom {
 	rid: string;

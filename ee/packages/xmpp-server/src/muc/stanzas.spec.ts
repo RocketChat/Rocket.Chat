@@ -32,6 +32,7 @@ describe('buildOccupantPresence', () => {
 			nick: 'alice',
 			to: 'bob@remote.tld',
 			realJid: 'alice@rc.tld',
+			affiliation: 'member',
 			role: 'participant',
 			statusCodes: [MUC_STATUS.selfPresence, MUC_STATUS.kicked],
 		});
@@ -91,6 +92,18 @@ describe('buildMediatedInvite', () => {
 		expect(element?.attrs.xmlns).toBe('http://jabber.org/protocol/muc#user');
 		expect(element?.getChild('invite')?.attrs.from).toBe('diego@rc.tld');
 		expect(element?.getChild('invite')?.getChildText('reason')).toBe('join us');
+	});
+
+	it('carries the room password beside the invitation, and round-trips it (fmn-spiral-6 remote-rooms R12)', () => {
+		const invite = buildMediatedInvite({
+			roomJid: 'team@conference.rc.tld',
+			inviterJid: 'diego@rc.tld',
+			to: 'alice@remote.tld',
+			password: '1234',
+		});
+
+		expect(invite.getChild('x')?.getChildText('password')).toBe('1234');
+		expect(parseMucInvite(invite, 'alice@remote.tld')?.password).toBe('1234');
 	});
 
 	it('round-trips through the invite parser', () => {

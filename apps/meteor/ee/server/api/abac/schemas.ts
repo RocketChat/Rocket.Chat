@@ -359,13 +359,23 @@ const XmppPeerClearance = {
 	additionalProperties: false,
 };
 
-export const GETXmppPeerClearancesResponseSchema = ajv.compile<{ peers: IXmppPeerClearance[] }>({
+export const GETXmppPeerClearancesQuerySchema = ajvQuery.compile<PaginatedRequest<{ filter?: string }>>({
+	type: 'object',
+	properties: {
+		filter: { type: 'string' },
+		...paginationQueryProperties,
+	},
+	additionalProperties: false,
+});
+
+export const GETXmppPeerClearancesResponseSchema = ajv.compile<PaginatedResult<{ peers: IXmppPeerClearance[] }>>({
 	type: 'object',
 	properties: {
 		success: { type: 'boolean', enum: [true] },
 		peers: { type: 'array', items: XmppPeerClearance },
+		...paginatedResponseProperties,
 	},
-	required: ['peers'],
+	required: ['peers', 'count', 'offset', 'total'],
 	additionalProperties: false,
 });
 
@@ -426,6 +436,16 @@ export const GETRoomSecurityLabelOptionsResponseSchema = ajv.compile<{ options: 
 		options: { type: 'object' },
 	},
 	required: ['success', 'options'],
+	additionalProperties: false,
+});
+
+export const GETRoomSecurityLabelMarkingResponseSchema = ajv.compile<{ label?: ISecurityLabel }>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [true] },
+		label: SecurityLabelSchema,
+	},
+	required: ['success'],
 	additionalProperties: false,
 });
 

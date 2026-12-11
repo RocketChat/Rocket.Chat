@@ -21,6 +21,19 @@ describe('parseChatMessage', () => {
 		expect(parseChatMessage(p("<message from='a@x' to='b@y' type='chat'><composing/></message>"))).toBeUndefined();
 	});
 
+	it('takes a retraction, with or without a fallback body (fmn-spiral-6 message-retraction R3)', () => {
+		const bodyless = parseChatMessage(
+			p("<message from='a@x' to='b@y' type='chat' id='r1'><retract xmlns='urn:xmpp:message-retract:1' id='m1'/></message>"),
+		);
+		expect(bodyless).toMatchObject({ body: '', retractId: 'm1' });
+		const withFallback = parseChatMessage(
+			p(
+				"<message from='a@x' to='b@y' type='chat' id='r2'><body>old client</body><retract xmlns='urn:xmpp:message-retract:1' id='m1'/></message>",
+			),
+		);
+		expect(withFallback).toMatchObject({ retractId: 'm1' });
+	});
+
 	it('captures a XEP-0308 correction id', () => {
 		const message = parseChatMessage(
 			p("<message from='a@x' to='b@y' type='chat'><body>fixed</body><replace id='old1' xmlns='urn:xmpp:message-correct:0'/></message>"),

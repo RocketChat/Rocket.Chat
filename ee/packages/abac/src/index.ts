@@ -58,6 +58,7 @@ import {
 	checkSpif,
 	CLASSIFICATION_ATTRIBUTE_KEY,
 	combineLabels,
+	decodeMessageSecurityLabel,
 	decodeSecurityLabel,
 	defaultCatalogEntries,
 	describePolicy,
@@ -723,7 +724,8 @@ export class AbacService extends ServiceClass implements IAbacService {
 	 */
 	async getSecurityLabelOptions(rid: string, { senderId, lang }: { senderId?: string; lang?: string }): Promise<SecurityLabelOptions> {
 		const room = await Rooms.findOneById<PeerRoom>(rid, { projection: PEER_ROOM_PROJECTION });
-		if (!room || (room.t !== 'p' && room.xmppFederation?.role !== 'dm')) {
+		// Private groups and every room federated over XMPP take labels (security-labels R24)
+		if (!room || (room.t !== 'p' && room.xmppFederation === undefined)) {
 			throw new AbacRoomNotFoundError();
 		}
 		const sender = senderId
@@ -952,20 +954,23 @@ export class AbacService extends ServiceClass implements IAbacService {
 	}
 
 	/**
-	 * The label a hosted room's subject is sent with, in XEP-0258 form: the highest classification the room accepts
-	 * (security-labels R15, FMN SREQ-60). None while labels are off or in a room that does not take them.
+	 * The label a room is marked with: its highest accepted classification, with no category. None while labels are off,
+	 * and none for a room without a classification attribute unless `anyRoom` (security-labels R15, R21; FMN SREQ-60).
 	 */
-	async xmppSubjectLabel(rid: string): Promise<string | undefined> {
+	private async roomMarkingLabel(rid: string, { anyRoom }: { anyRoom: boolean }): Promise<ISecurityLabel | undefined> {
 		const policy = this.securityPolicy;
 		const clearanceOf = this.pdp?.clearanceOf?.bind(this.pdp);
 		if (!this.securityLabelsOn() || !policy || !clearanceOf) {
 			return undefined;
 		}
 		const room = await Rooms.findOneById<PeerRoom>(rid, { projection: PEER_ROOM_PROJECTION });
-		if (!room?.securityLabels?.enabled) {
+		if (!room) {
 			return undefined;
 		}
 		const limited = room.abacAttributes?.some(({ key }) => key === CLASSIFICATION_ATTRIBUTE_KEY);
+		if (!limited && !anyRoom) {
+			return undefined;
+		}
 		const accepted = limited ? (clearanceOf(room.abacAttributes)?.classifications ?? []) : undefined;
 		const highest = policy.classifications
 			.filter(({ lacv }) => !accepted || accepted.includes(lacv))
@@ -973,21 +978,45 @@ export class AbacService extends ServiceClass implements IAbacService {
 				(top, next) => (!top || next.hierarchy > top.hierarchy ? next : top),
 				undefined,
 			);
-		return highest ? this.encodeXmppLabel({ policyId: policy.id, classification: highest.lacv, categories: [] }) : undefined;
+		return highest && { policyId: policy.id, classification: highest.lacv, categories: [] };
 	}
 
+	/**
+	 * The label a hosted room's subject is sent with, in XEP-0258 form: the highest classification the room accepts
+	 * (security-labels R15, FMN SREQ-60). None while labels are off or in a room that does not take them.
+	 */
+	async xmppSubjectLabel(rid: string): Promise<string | undefined> {
+		const room = await Rooms.findOneById<PeerRoom>(rid, { projection: PEER_ROOM_PROJECTION });
+		if (!room?.securityLabels?.enabled) {
+			return undefined;
+		}
+		const label = await this.roomMarkingLabel(rid, { anyRoom: true });
+		return label && this.encodeXmppLabel(label);
+	}
+
+	/**
+	 * The label the room header shows for a room with a classification attribute (security-labels R21).
+	 */
+	async roomHeaderLabel(rid: string): Promise<ISecurityLabel | undefined> {
+		return this.roomMarkingLabel(rid, { anyRoom: false });
+	}
+
+	/**
+	 * E1 then E2 for what a peer sent: its label, carried once or in each of the forms the peer used, which must all be
+	 * the same label (security-labels R2, R23).
+	 */
 	private decodedPeerLabelDecision(
 		labels: string[],
 		room: PeerRoom,
 		peerAttributes: IAbacAttributeDefinition[] | undefined,
 	): PeerLabelDecision {
 		const policy = this.securityPolicy;
-		if (!policy || labels.length > 1) {
-			return refusePeer(policy ? 'invalid-label' : 'peer-not-cleared');
+		if (!policy) {
+			return refusePeer('peer-not-cleared');
 		}
 		let sent: ISecurityLabel | undefined;
 		try {
-			sent = labels.length ? decodeSecurityLabel(policy, labels[0]) : undefined;
+			sent = decodeMessageSecurityLabel(policy, labels);
 		} catch {
 			return refusePeer('invalid-label');
 		}

@@ -373,6 +373,8 @@ type RoomsSaveRoomSettingsProps = {
 	retentionFilesOnly?: boolean;
 	retentionIgnoreThreads?: boolean;
 	retentionOverrideGlobal?: boolean;
+	/** Who sees members' real XMPP addresses in a room this server hosts over XMPP */
+	xmppWhois?: 'anyone' | 'moderators';
 };
 
 const RoomsSaveRoomSettingsSchema = {
@@ -457,6 +459,7 @@ const RoomsSaveRoomSettingsSchema = {
 		retentionFilesOnly: { type: 'boolean', nullable: true },
 		retentionIgnoreThreads: { type: 'boolean', nullable: true },
 		retentionOverrideGlobal: { type: 'boolean', nullable: true },
+		xmppWhois: { type: 'string', enum: ['anyone', 'moderators'] },
 	},
 	required: ['rid'],
 	additionalProperties: false,

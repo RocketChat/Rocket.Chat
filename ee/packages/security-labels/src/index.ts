@@ -6,6 +6,7 @@ export { buildCatalog, defaultCatalogEntries, sameLabel } from './catalog';
 export {
 	DEFAULT_MAX_LABEL_BYTES,
 	decodeConfidentialityLabel,
+	decodeMessageSecurityLabel,
 	decodeSecurityLabel,
 	encodeConfidentialityLabel,
 	encodeSecurityLabel,

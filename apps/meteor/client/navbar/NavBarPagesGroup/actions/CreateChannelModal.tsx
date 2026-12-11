@@ -159,6 +159,9 @@ const CreateChannelModal = ({ teamId = '', mainRoom, onClose, reload, onSuccess,
 		if (federated || xmppFederated) {
 			setValue('encrypted', false);
 			setValue('broadcast', false);
+		}
+		// An XMPP hosted room can be moderated (fmn-spiral-6 managed-rooms R3)
+		if (federated) {
 			setValue('readOnly', false);
 		}
 	}, [federated, xmppFederated, setValue]);
@@ -322,7 +325,7 @@ const CreateChannelModal = ({ teamId = '', mainRoom, onClose, reload, onSuccess,
 						control={control}
 						name='readOnly'
 						render={({ field: { value, ...field } }) => (
-							<ToggleSwitch {...field} checked={value} disabled={!canSetReadOnly || broadcast || federated || xmppFederated} />
+							<ToggleSwitch {...field} checked={value} disabled={!canSetReadOnly || broadcast || federated} />
 						)}
 					/>
 				</FieldRow>
