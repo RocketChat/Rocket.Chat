@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import sinon from 'sinon';
@@ -31,6 +31,7 @@ describe('IRC command queue', () => {
 		});
 		({ default: Bridge } = await import('.'));
 	});
+	after(() => mock.restoreAll());
 	it('processes saved messages in order', async (t) => {
 		t.mock.timers.enable({ apis: ['setTimeout'] });
 		const bridge = new Bridge({

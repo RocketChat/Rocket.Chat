@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import sinon from 'sinon';
 
@@ -30,6 +30,7 @@ describe('Meteor method and publication tracing', () => {
 		});
 		await import('./debug');
 	});
+	after(() => mock.restoreAll());
 	it('preserves method arguments, context, and the returned promise result', async () => {
 		const context = { userId: 'alice', connection: null };
 		meteor.methods({
