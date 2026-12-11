@@ -346,17 +346,20 @@ describe('MucRoom', () => {
 		expect(events).toEqual([]);
 	});
 
-	it('refuses a join still being authorized when the room is destroyed (R21)', async () => {
-		let admit!: () => void;
+	it.each([
+		['would be admitted', { allow: true }],
+		['would be refused as members-only', { allow: false, reason: 'members-only' }],
+	] as const)('refuses a join still being authorized when the room is destroyed and it %s (R21)', async (_, decision) => {
+		let decide!: () => void;
 		const { room, sent, events } = setup(
 			() =>
 				new Promise((resolve) => {
-					admit = () => resolve({ allow: true });
+					decide = () => resolve(decision);
 				}),
 		);
 		const joining = room.handleJoin(join('alice@remote.tld/pc', 'alice'));
 		room.destroy();
-		admit();
+		decide();
 		await joining;
 
 		expect(room.listOccupants()).toEqual([]);

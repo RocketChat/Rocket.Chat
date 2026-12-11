@@ -144,12 +144,12 @@ export class MucRoom {
 		if (this.deps.authorizeJoin) {
 			const bansBefore = this.bansIssued;
 			const decision = await this.deps.authorizeJoin({ roomId: this.roomId, occupantJid: realJid, nick: parsed.nick });
-			if (!decision.allow) {
-				this.deps.send(buildStanzaError(presence, decision.reason === 'members-only' ? 'registration-required' : 'forbidden', 'auth'));
-				return;
-			}
 			if (this.destroyed) {
 				this.deps.send(buildStanzaError(presence, 'forbidden', 'auth'));
+				return;
+			}
+			if (!decision.allow) {
+				this.deps.send(buildStanzaError(presence, decision.reason === 'members-only' ? 'registration-required' : 'forbidden', 'auth'));
 				return;
 			}
 			// A ban issued while this join was being authorized may be for its user
