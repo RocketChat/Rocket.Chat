@@ -73,7 +73,10 @@ const getViewFromInteraction = (interaction: UiKit.ServerInteraction): UiKit.Vie
 
 type UseUiKitViewReturnType<TView extends UiKit.View> = {
 	view: TView;
+	/** The errors the fields show: what the app sent, minus the fields the user changed since. */
 	errors?: { [field: string]: string }[];
+	/** The errors as the app sent them. It changes only when the app answers, so focus can follow it without moving while the user types. */
+	receivedErrors?: { [field: string]: string }[];
 	values: { [actionId: string]: { value: unknown; blockId?: string } };
 	updateValues: Dispatch<{ actionId: string; payload: { value: unknown; blockId?: string } }>;
 	state: {
@@ -85,6 +88,7 @@ type UseUiKitViewReturnType<TView extends UiKit.View> = {
 
 export function useUiKitView<S extends UiKit.View>(initialView: S): UseUiKitViewReturnType<S> {
 	const [errors, setErrors] = useSafely(useState<{ [field: string]: string }[] | undefined>());
+	const [receivedErrors, setReceivedErrors] = useSafely(useState<{ [field: string]: string }[] | undefined>());
 	const [values, dispatchValues] = useSafely(useReducer(reduceValues, initialView.blocks, extractInitialStateFromLayout));
 	const updateValues = useCallback<UseUiKitViewReturnType<S>['updateValues']>(
 		({ actionId, payload }) => {
@@ -116,6 +120,7 @@ export function useUiKitView<S extends UiKit.View>(initialView: S): UseUiKitView
 		const handleUpdate = (interaction: UiKit.ServerInteraction): void => {
 			if (interaction.type === 'errors') {
 				setErrors(interaction.errors);
+				setReceivedErrors(interaction.errors);
 				return;
 			}
 
@@ -132,7 +137,7 @@ export function useUiKitView<S extends UiKit.View>(initialView: S): UseUiKitView
 		return (): void => {
 			actionManager.off(viewId, handleUpdate);
 		};
-	}, [actionManager, setErrors, updateView, dispatchValues, viewId]);
+	}, [actionManager, setErrors, setReceivedErrors, updateView, dispatchValues, viewId]);
 
-	return { view, errors, values, updateValues, state };
+	return { view, errors, receivedErrors, values, updateValues, state };
 }

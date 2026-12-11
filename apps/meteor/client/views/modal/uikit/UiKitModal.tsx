@@ -20,7 +20,7 @@ export type UiKitModalProps = {
 
 const UiKitModal = ({ initialView }: UiKitModalProps) => {
 	const actionManager = useUiKitActionManager();
-	const { view, errors, values, updateValues, state } = useUiKitView(initialView);
+	const { view, errors, receivedErrors, values, updateValues, state } = useUiKitView(initialView);
 	// The room on screen, for the elements that default to the current conversation.
 	const rid = useOpenedRoom();
 	const contextValue = useModalContextValue({ view, errors, values, updateValues, rid });
@@ -102,7 +102,15 @@ const UiKitModal = ({ initialView }: UiKitModalProps) => {
 					convertAsciiToEmoji,
 				}}
 			>
-				<ModalBlock view={view} errors={errors} appId={view.appId} onSubmit={handleSubmit} onCancel={handleCancel} onClose={handleClose} />
+				<ModalBlock
+					view={view}
+					// `ModalBlock` moves focus when its errors change, which must not happen while the user fixes a field.
+					errors={receivedErrors}
+					appId={view.appId}
+					onSubmit={handleSubmit}
+					onCancel={handleCancel}
+					onClose={handleClose}
+				/>
 			</MarkupInteractionContext.Provider>
 		</UiKitContext.Provider>
 	);
