@@ -320,6 +320,7 @@ runs:
         fi
 
         baseline_total=$(jq -r '.total' baseline-sizes.json)
+        current_total=$(jq -s '.[0].services as $baseline | .[1].services | to_entries | map(select(($baseline[.key] // 0) > 0) | .value) | add // 0' baseline-sizes.json current-sizes.json)
         diff=$((current_total - baseline_total))
 
         if [[ $baseline_total -gt 0 ]]; then
@@ -371,7 +372,7 @@ runs:
 
         | Service | Current | Baseline | Change | Percent |
         |---------|---------|----------|--------|---------|
-        | **sum of all images** | **$(numfmt --to=iec-i --suffix=B $current_total)** | **$(numfmt --to=iec-i --suffix=B $baseline_total)** | **${sign}$(numfmt --to=iec-i --suffix=B ${diff#-})** | $badge |
+        | **sum of images with a baseline** | **$(numfmt --to=iec-i --suffix=B $current_total)** | **$(numfmt --to=iec-i --suffix=B $baseline_total)** | **${sign}$(numfmt --to=iec-i --suffix=B ${diff#-})** | $badge |
         EOF
 
         # Get services dynamically from current-sizes.json, sorted by size (largest first)
