@@ -1,5 +1,5 @@
 import type { IIntegration, IUser } from '@rocket.chat/core-typings';
-import type { AggregateOptions, FindCursor, Document } from 'mongodb';
+import type { AggregateOptions, FindCursor, Document, UpdateOptions } from 'mongodb';
 
 import type { IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
@@ -22,7 +22,11 @@ export interface IIntegrationsModel extends IBaseModel<IIntegration> {
 	removeByIdAndCreatedByIfExists(params: { _id: IIntegration['_id']; createdBy?: IUser['_id'] }): Promise<IIntegration | null>;
 	findOneByUrl(url: string): Promise<IIntegration | null>;
 	updateRoomName(oldRoomName: string, newRoomName: string): ReturnType<IBaseModel<IIntegration>['updateMany']>;
-	updateUsername(oldUsername: string, newUsername: string): ReturnType<IBaseModel<IIntegration>['updateMany']>;
+	updateUsername(
+		oldUsername: string,
+		newUsername: string,
+		options?: Pick<UpdateOptions, 'session'>,
+	): ReturnType<IBaseModel<IIntegration>['updateMany']>;
 	findOneByIdAndToken<P extends Document = IIntegration, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
 		id: IIntegration['_id'],
 		token: string,

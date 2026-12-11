@@ -6,7 +6,7 @@ import type {
 	DocumentWithProjection,
 	FindOptionsWithProjection,
 } from '@rocket.chat/model-typings';
-import type { AggregateOptions, Collection, Db, FindCursor, IndexDescription, Document } from 'mongodb';
+import type { AggregateOptions, Collection, Db, FindCursor, IndexDescription, Document, UpdateOptions } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
 
@@ -39,7 +39,11 @@ export class IntegrationsRaw extends BaseRaw<IIntegration> implements IIntegrati
 		);
 	}
 
-	updateUsername(oldUsername: string, newUsername: string): ReturnType<IBaseModel<IIntegration>['updateMany']> {
+	updateUsername(
+		oldUsername: string,
+		newUsername: string,
+		options?: Pick<UpdateOptions, 'session'>,
+	): ReturnType<IBaseModel<IIntegration>['updateMany']> {
 		return this.updateMany(
 			{
 				channel: `@${oldUsername}`,
@@ -50,6 +54,7 @@ export class IntegrationsRaw extends BaseRaw<IIntegration> implements IIntegrati
 				},
 			},
 			{
+				...options,
 				arrayFilters: [{ target: `@${oldUsername}` }],
 			},
 		);

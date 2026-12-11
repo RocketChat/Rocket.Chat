@@ -63,6 +63,7 @@ export async function saveUserIdentity({
 	const nameChanged = previousName !== name;
 	const usernameChanged = previousUsername !== username;
 
+	let integrationsUpdated = false;
 	if (typeof rawUsername !== 'undefined' && usernameChanged) {
 		if (!validateName(username)) {
 			return false;
@@ -72,6 +73,11 @@ export async function saveUserIdentity({
 			return false;
 		}
 		user.username = username;
+
+		if (previousUsername) {
+			const { modifiedCount } = await Integrations.updateUsername(previousUsername, username, { session });
+			integrationsUpdated = modifiedCount > 0;
+		}
 	}
 
 	if (typeof rawName !== 'undefined' && nameChanged) {
@@ -81,6 +87,10 @@ export async function saveUserIdentity({
 	}
 
 	const updateReferences = async () => {
+		if (integrationsUpdated) {
+			void notifyOnIntegrationChangedByChannels([`@${username}`]);
+		}
+
 		if (previousUsername) {
 			const handleUpdateParams = {
 				username,
@@ -167,11 +177,6 @@ async function updateUsernameReferences({
 
 		if (responses[0]?.modifiedCount || responses[1]?.modifiedCount || responses[2]?.modifiedCount) {
 			void notifyOnRoomChangedByUsernamesOrUids([user._id], [previousUsername, username]);
-		}
-
-		const integrationsResponse = await Integrations.updateUsername(previousUsername, username);
-		if (integrationsResponse.modifiedCount) {
-			void notifyOnIntegrationChangedByChannels([`@${username}`]);
 		}
 	}
 
