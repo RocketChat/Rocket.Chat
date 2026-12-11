@@ -386,6 +386,7 @@ runs:
         EOF
 
         new_rows=""
+        new_total=0
 
         # Get services dynamically from current-sizes.json, sorted by size (largest first)
         for service in $(jq -r '.services | to_entries | sort_by(-.value) | .[].key' current-sizes.json); do
@@ -397,6 +398,7 @@ runs:
 
           if [[ $baseline -eq 0 ]]; then
             new_rows+="| $label | $(numfmt --to=iec-i --suffix=B $current) |"$'\n'
+            new_total=$((new_total + current))
             continue
           fi
 
@@ -468,6 +470,7 @@ runs:
             echo ""
             echo "| Service | Current |"
             echo "|---------|---------|"
+            echo "| **sum of images without a baseline** | **$(numfmt --to=iec-i --suffix=B $new_total)** |"
             printf '%s' "$new_rows"
           } >> report.md
         fi
