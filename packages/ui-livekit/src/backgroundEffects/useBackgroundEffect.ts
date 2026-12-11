@@ -143,6 +143,31 @@ export const useBackgroundEffect = ({ track, onStalled }: UseBackgroundEffectOpt
 		void apply(effect);
 	});
 
+	/** A picture that became ready while another effect was being put in place, with the count of choices it was added at. */
+	const readyPicture = useRef<{ effect: BackgroundEffect; choice: number }>(undefined);
+
+	/** Chooses a picture added at `choice`, right after whatever is being put in place: nothing under way waits for it. */
+	const choosePicture = useStableCallback((effect: BackgroundEffect, choice: number) => {
+		// A choice made while the picture was prepared stands.
+		if (choices.current !== choice) {
+			return;
+		}
+		if (applying) {
+			readyPicture.current = { effect, choice };
+			return;
+		}
+		select(effect);
+	});
+
+	useEffect(() => {
+		const ready = readyPicture.current;
+		if (applying || !ready) {
+			return;
+		}
+		readyPicture.current = undefined;
+		choosePicture(ready.effect, ready.choice);
+	}, [applying, choosePicture]);
+
 	const selection = useMemo(
 		(): BackgroundEffectSelection => ({
 			supported,
@@ -156,12 +181,7 @@ export const useBackgroundEffect = ({ track, onStalled }: UseBackgroundEffectOpt
 			addImage: (file) => {
 				const choice = choices.current;
 				addImage(file).then(
-					(image) => {
-						// A choice made while the picture was prepared stands.
-						if (choices.current === choice) {
-							select({ kind: 'image', id: image.id });
-						}
-					},
+					(image) => choosePicture({ kind: 'image', id: image.id }, choice),
 					(err: unknown) => {
 						logEffectFailure(`the picture could not be used as a background (${file.type}, ${file.size} bytes)`, err);
 						reportFailure(t('Background_image_could_not_be_used'));
@@ -189,6 +209,7 @@ export const useBackgroundEffect = ({ track, onStalled }: UseBackgroundEffectOpt
 			select,
 			usableHistory,
 			addImage,
+			choosePicture,
 			reportFailure,
 			t,
 			forgetBackgroundEffect,

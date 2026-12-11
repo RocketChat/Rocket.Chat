@@ -4,6 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useBackgroundEffect } from './useBackgroundEffect.js';
 
 const selectBackgroundEffect = jest.fn();
+const mockAddImage = jest.fn();
 
 const BLUR: BackgroundEffect = { kind: 'blur', level: 'medium' };
 const PRESET: BackgroundEffect = { kind: 'preset', id: 'dusk-light' };
@@ -22,7 +23,7 @@ jest.mock('@rocket.chat/ui-conference/window', () => ({
 		loaded: true,
 		whenLoaded: async () => undefined,
 		imageLimit: 5,
-		addImage: jest.fn(),
+		addImage: mockAddImage,
 		removeImage: jest.fn(),
 		getImageUrl: () => undefined,
 	}),
@@ -37,6 +38,72 @@ jest.mock('./useEffectStallWatchdog.js', () => ({ useEffectStallWatchdog: () => 
 
 beforeEach(() => {
 	selectBackgroundEffect.mockReset();
+	mockAddImage.mockReset();
+});
+
+const PICTURE = { id: 'mine', name: 'room.png', url: 'blob:mine' };
+
+/** A camera starting with the effect chosen, and a picture added just before, each finished by hand. */
+const startCameraWhilePictureIsPrepared = () => {
+	const { result } = renderHook(() => useBackgroundEffect({}));
+	let pictureReady: (image: typeof PICTURE) => void = () => undefined;
+	let finishStart: (published: boolean) => void = () => undefined;
+	let starting: Promise<boolean> = Promise.resolve(false);
+	mockAddImage.mockReturnValue(
+		new Promise((resolve) => {
+			pictureReady = resolve;
+		}),
+	);
+
+	act(() => result.current.selection.addImage(new File([], PICTURE.name)));
+	act(() => {
+		starting = result.current.holdChoicesWhile(
+			() =>
+				new Promise((resolve) => {
+					finishStart = resolve;
+				}),
+		);
+	});
+
+	return {
+		result,
+		pictureIsReady: () => act(async () => pictureReady(PICTURE)),
+		startEnds: (published: boolean) =>
+			act(async () => {
+				finishStart(published);
+				await starting;
+			}),
+	};
+};
+
+it('chooses a picture that became ready while a camera was starting, once the start is over', async () => {
+	const { result, pictureIsReady, startEnds } = startCameraWhilePictureIsPrepared();
+
+	await pictureIsReady();
+	expect(result.current.selection.applying).toEqual(BLUR);
+	expect(selectBackgroundEffect).not.toHaveBeenCalled();
+
+	await startEnds(true);
+	expect(selectBackgroundEffect).toHaveBeenCalledWith({ kind: 'image', id: PICTURE.id });
+});
+
+it('leaves that picture unchosen when another choice was made while it waited', async () => {
+	const { result, pictureIsReady, startEnds } = startCameraWhilePictureIsPrepared();
+
+	await pictureIsReady();
+	act(() => result.current.selection.select(PRESET));
+	await startEnds(true);
+
+	expect(selectBackgroundEffect).not.toHaveBeenCalled();
+});
+
+it('chooses a picture at once when nothing is being put in place', async () => {
+	const { result } = renderHook(() => useBackgroundEffect({}));
+	mockAddImage.mockResolvedValue(PICTURE);
+
+	await act(async () => result.current.selection.addImage(new File([], PICTURE.name)));
+
+	expect(selectBackgroundEffect).toHaveBeenCalledWith({ kind: 'image', id: PICTURE.id });
 });
 
 // A choice made meanwhile would be blamed for the failure of the effect the camera is starting with.
