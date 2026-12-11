@@ -8,7 +8,7 @@ import {
 } from '@livekit/components-react';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useUserDisplayName } from '@rocket.chat/ui-client';
-import type { CallActions, CallSelf, CallState, RemoteParticipantInfo } from '@rocket.chat/ui-conference/window';
+import type { CallActions, CallSelf, CallState, RemoteParticipantInfo, WindowFailure } from '@rocket.chat/ui-conference/window';
 import {
 	CallActionsProvider,
 	CallDiagnosticsProvider,
@@ -21,11 +21,12 @@ import {
 } from '@rocket.chat/ui-conference/window';
 import { useToastMessageDispatch, useUser, useUserAvatarPath } from '@rocket.chat/ui-contexts';
 import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
-import type { RemoteParticipant } from 'livekit-client';
+import type { DisconnectReason, RemoteParticipant } from 'livekit-client';
 import { ConnectionState, Room, RoomEvent, Track } from 'livekit-client';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { failureForConnectError, failureForCredentialsError, failureForDisconnect } from './callFailure.js';
 import { connectionStateFor, isAgentParticipant, otherPeople, toRemoteParticipantInfo } from './callParticipants.js';
 import { startScreenShare, stopScreenShare } from './screenShare.js';
 import { useCallDataChannel } from './useCallDataChannel.js';
@@ -43,8 +44,10 @@ export type LiveKitCallProviderProps = {
 	connect: boolean;
 	/** How the preflight left the devices, read as the call connects. */
 	preferences?: { mic?: boolean; cam?: boolean; micId?: string; camId?: string; speakerId?: string };
-	/** The call ended for this user, whoever ended it. */
-	onEnded: () => void;
+	/** The reader chose to leave. */
+	onLeft: () => void;
+	/** The call stopped without the reader asking: it could not be reached, or it went from under them. */
+	onFailed: (failure: WindowFailure) => void;
 	/** Where the workspace serves RNNoise's worklet and WebAssembly from. */
 	rnnoiseBaseUrl: string;
 	children: ReactNode;
@@ -69,25 +72,40 @@ const useArrivalPreferences = (preferences: LiveKitCallProviderProps['preference
  * Mounted around the window before the join: the room exists from the first render and `connect` is what flips,
  * so nothing it wraps remounts when the call starts.
  */
-export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnnoiseBaseUrl, children }: LiveKitCallProviderProps) => {
+export const LiveKitCallProvider = ({
+	callId,
+	connect,
+	preferences,
+	onLeft,
+	onFailed,
+	rnnoiseBaseUrl,
+	children,
+}: LiveKitCallProviderProps) => {
 	const dispatchToastMessage = useToastMessageDispatch();
 	const { data: credentials, error: transportError } = useLiveKitTransport(callId, connect);
 	const [room] = useState(() => new Room());
 
+	const fail = useStableCallback(onFailed);
+
 	// Failing before the call is up leaves no call to sit in; failing inside one, as a device refusing to publish
 	// does, leaves the call as it was.
 	const onCallError = useStableCallback((error: Error) => {
-		dispatchToastMessage({ type: 'error', message: error });
-		if (room.state === ConnectionState.Disconnected) {
-			onEnded();
+		if (room.state !== ConnectionState.Disconnected) {
+			dispatchToastMessage({ type: 'error', message: error });
+			return;
+		}
+
+		const failure = failureForConnectError(error);
+		if (failure) {
+			fail(failure);
 		}
 	});
 
 	useEffect(() => {
 		if (transportError) {
-			onCallError(transportError);
+			fail(failureForCredentialsError(transportError));
 		}
-	}, [transportError, onCallError]);
+	}, [transportError, fail]);
 
 	// A picker or permission prompt the reader dismissed is them changing their mind, not something to report.
 	const onToggleError = useStableCallback((error: unknown) => {
@@ -99,7 +117,19 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 
 	const arrival = useArrivalPreferences(preferences, connect);
 	const [startedAt, setStartedAt] = useState(() => new Date());
-	const onConnected = useCallback(() => setStartedAt(new Date()), []);
+	const wasConnected = useRef(false);
+	const onConnected = useStableCallback(() => {
+		wasConnected.current = true;
+		setStartedAt(new Date());
+	});
+
+	const onDisconnected = useStableCallback((reason?: DisconnectReason) => {
+		const failure = failureForDisconnect(reason, wasConnected.current);
+		wasConnected.current = false;
+		if (failure) {
+			fail(failure);
+		}
+	});
 
 	useLiveKitRoom({
 		room,
@@ -110,7 +140,7 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 		audio: arrival?.mic ?? true,
 		video: arrival?.cam ?? false,
 		onConnected,
-		onDisconnected: onEnded,
+		onDisconnected,
 		onError: onCallError,
 	});
 
@@ -270,7 +300,7 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 			toggleHand,
 			sendReaction,
 			muteParticipant,
-			leave: onEnded,
+			leave: onLeft,
 		}),
 		[
 			persistDevicePreference,
@@ -281,7 +311,7 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 			toggleHand,
 			sendReaction,
 			muteParticipant,
-			onEnded,
+			onLeft,
 			onToggleError,
 		],
 	);

@@ -1,3 +1,4 @@
+import type { WindowFailure } from '@rocket.chat/ui-conference/window';
 import type { ComponentType, ReactNode } from 'react';
 
 export type EmbeddedCallProviderProps = {
@@ -6,8 +7,10 @@ export type EmbeddedCallProviderProps = {
 	connect: boolean;
 	/** How the preflight left the devices, read as the call connects. */
 	preferences?: { mic?: boolean; cam?: boolean; micId?: string; camId?: string; speakerId?: string };
-	/** The call ended for this user, whoever ended it. */
-	onEnded: () => void;
+	/** The reader chose to leave. */
+	onLeft: () => void;
+	/** The call stopped without the reader asking: it could not be reached, or it went from under them. */
+	onFailed: (failure: WindowFailure) => void;
 	children: ReactNode;
 };
 

@@ -1,6 +1,8 @@
 import { useEndpoint, useSetting } from '@rocket.chat/ui-contexts';
 import { useCallback, useEffect, useRef } from 'react';
 
+import { movedCallIn } from '../../../../conference/lib/callWindow';
+
 /** How often to look at the call window. Cheap, and a second's delay in ending a call nobody is in is nothing. */
 const POLL_INTERVAL = 1_000;
 
@@ -15,11 +17,26 @@ export const useLeaveCallOnWindowClose = () => {
 	const leaveCall = useEndpoint('POST', '/v1/video-conference.leave');
 	const conferenceWindowEnabled = useSetting('VideoConf_Conference_Window_Enabled', false);
 	const watching = useRef<ReturnType<typeof setInterval>>(undefined);
+	const watchedCall = useRef<string>(undefined);
 
 	const stop = useCallback(() => {
 		clearInterval(watching.current);
 		watching.current = undefined;
+		watchedCall.current = undefined;
 	}, []);
+
+	// A call held somewhere else is not left by the window that lost it going away.
+	useEffect(() => {
+		const onMessage = (event: MessageEvent) => {
+			if (watchedCall.current && movedCallIn(event) === watchedCall.current) {
+				stop();
+			}
+		};
+
+		window.addEventListener('message', onMessage);
+
+		return () => window.removeEventListener('message', onMessage);
+	}, [stop]);
 
 	// Not on unmount of whatever is watching: the main app reloading or navigating away is not the call window
 	// closing, and the call window is deliberately outliving both.
@@ -34,6 +51,7 @@ export const useLeaveCallOnWindowClose = () => {
 				return;
 			}
 
+			watchedCall.current = callId;
 			watching.current = setInterval(() => {
 				if (!target.closed) {
 					return;
