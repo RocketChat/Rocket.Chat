@@ -1,9 +1,12 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
+import { ServerContext } from '@rocket.chat/ui-contexts';
 import { composeStories } from '@storybook/react';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, onlineManager } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
+import type { ReactNode } from 'react';
+import { useContext, useMemo } from 'react';
 
 import AppLogStorageField from './AppLogStorageField';
 import * as stories from './AppLogStorageField.stories';
@@ -154,4 +157,68 @@ it('stores a pending save under the app it was made for after the admin opens an
 
 	expect(queryClient.getQueryData(marketplaceQueryKeys.appLogStorage('app-a'))).toEqual({ policy: 'none' });
 	expect(screen.getByRole('combobox', { name: 'Logs to store' })).toHaveTextContent('Errors only');
+});
+
+it("leaves another app's field usable while a save is pending", async () => {
+	const getLogStorage = jest
+		.fn<Promise<{ policy: 'all' | 'errors' }>, []>()
+		.mockResolvedValueOnce({ policy: 'all' })
+		.mockResolvedValue({ policy: 'errors' });
+	const wrapper = withTranslations()
+		.withEndpoint('GET', '/apps/:id/log-storage', getLogStorage)
+		.withEndpoint('POST', '/apps/:id/log-storage', () => new Promise<{ policy: 'none' }>(() => undefined))
+		.build();
+	const { rerender } = render(<AppLogStorageFieldWithData appId='app-a' />, { wrapper });
+
+	await userEvent.click(await screen.findByRole('combobox', { name: 'Logs to store' }));
+	await userEvent.click(await screen.findByRole('option', { name: 'None' }));
+
+	rerender(<AppLogStorageFieldWithData appId='app-b' />);
+
+	await waitFor(() => expect(screen.getByRole('combobox', { name: 'Logs to store' })).toHaveTextContent('Errors only'));
+	expect(screen.getByRole('combobox', { name: 'Logs to store' })).toBeEnabled();
+});
+
+it('sends a save that was held back to the app it was made for after the admin opens another app', async () => {
+	const savedTo: string[] = [];
+	const RecordSaves = ({ children }: { children: ReactNode }) => {
+		const server = useContext(ServerContext);
+		const recording = useMemo(
+			(): typeof server => ({
+				...server,
+				callEndpoint: (args) => {
+					if (args.method === 'POST') {
+						savedTo.push((args.keys as { id: string }).id);
+					}
+					return server.callEndpoint(args);
+				},
+			}),
+			[server],
+		);
+
+		return <ServerContext.Provider value={recording}>{children}</ServerContext.Provider>;
+	};
+	const AppRoot = withTranslations()
+		.withEndpoint('GET', '/apps/:id/log-storage', () => ({ policy: 'all' as const }))
+		.withEndpoint('POST', '/apps/:id/log-storage', () => ({ policy: 'none' as const }))
+		.build();
+	const { rerender } = render(<AppLogStorageFieldWithData appId='app-a' />, {
+		wrapper: ({ children }) => (
+			<AppRoot>
+				<RecordSaves>{children}</RecordSaves>
+			</AppRoot>
+		),
+	});
+	const select = await screen.findByRole('combobox', { name: 'Logs to store' });
+
+	try {
+		onlineManager.setOnline(false);
+		await userEvent.click(select);
+		await userEvent.click(await screen.findByRole('option', { name: 'None' }));
+		rerender(<AppLogStorageFieldWithData appId='app-b' />);
+	} finally {
+		act(() => onlineManager.setOnline(true));
+	}
+
+	await waitFor(() => expect(savedTo).toEqual(['app-a']));
 });
