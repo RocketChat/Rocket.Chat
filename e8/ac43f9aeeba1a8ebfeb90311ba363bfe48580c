@@ -1,0 +1,19 @@
+ee/packages/xmpp-server/docs/adr/0017-reconfigure-restarts-the-listener-for-listener-settings-and-the-allow-list.md
+  s_582ebda56ed5af::t_b3d75c32652afc 19-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e8ac43f9aeeba1a8ebfeb90311ba363bfe48580c",
+  "prompts": {},
+  "sessions": {
+    "s_582ebda56ed5af": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "af528086-80a5-4c86-aa3f-a8383006a916",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
