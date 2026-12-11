@@ -1,14 +1,14 @@
-import { Icon } from '@rocket.chat/fuselage';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
-import type * as UiKit from '@rocket.chat/ui-kit';
+import * as UiKit from '@rocket.chat/ui-kit';
 import { useContext } from 'react';
 import { Image, Text, View } from 'react-native';
 
 import { isRemoteImage } from './elements';
 import type { NativeSurfaceRenderer } from '../UiKitMessage';
 import { UiKitContext } from '../context';
+import { renderTextObject } from '../text';
 
 export function CardBlock({ block, renderer }: { block: UiKit.CardBlock; renderer: NativeSurfaceRenderer }) {
 	const { theme } = useContext(UiKitContext);
@@ -65,34 +65,36 @@ export function InfoCardBlock({ block, renderer }: { block: UiKit.InfoCardBlock;
 	const font = fontTokens[theme];
 	const stroke = strokeTokens[theme];
 	const surface = surfaceTokens[theme];
-	const bgVariant: Record<string, Record<string, string>> = {
-		light: { default: surface.light, success: '#e8f5e9', danger: '#ffebee', warning: '#fff8e1' },
-		dark: { default: surface.light, success: '#1b3a2a', danger: '#3d1519', warning: '#3d3517' },
-	};
-	const bg = bgVariant[theme]?.[block.background ?? 'default'] ?? surface.light;
 
 	return (
-		<View style={{ borderWidth: 1, borderColor: stroke.extraLight, borderRadius: 8, backgroundColor: bg, padding: 12, gap: 8 }}>
-			{/* oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unavailable in web workspace */}
-			{block.elements?.map((el, i) => {
-				if ('type' in el && el.type === 'icon') {
-					return (
-						<View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-							<Icon name={(el as UiKit.IconElement).name as any} size='x20' />
-							{'text' in el && typeof el.text === 'object' && <Text style={{ fontSize: 14, color: font.default }}>{el.text.text}</Text>}
-						</View>
-					);
-				}
-				if ('type' in el && (el.type === 'plain_text' || el.type === 'mrkdwn')) {
-					return (
-						<Text key={i} style={{ fontSize: 14, color: font.default }}>
-							{(el as UiKit.TextObject).text}
-						</Text>
-					);
-				}
-				return null;
-			})}
-			{block.action && <View style={{ marginTop: 4 }}>{renderer.renderActionsBlockElement(block.action, 0)}</View>}
+		<View style={{ borderWidth: 1, borderColor: stroke.extraLight, borderRadius: 8, backgroundColor: surface.tint, overflow: 'hidden' }}>
+			{block.rows.map((row, rowIndex) => (
+				<View
+					key={rowIndex}
+					style={{
+						padding: 16,
+						backgroundColor: row.background === 'default' ? surface.light : undefined,
+						flexDirection: 'row',
+						alignItems: 'center',
+						justifyContent: 'space-between',
+						gap: 8,
+					}}
+				>
+					<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+						{row.elements.map((element, index) => {
+							if (element.type === 'icon') {
+								return renderer.icon(element, UiKit.BlockContext.NONE, index);
+							}
+							return (
+								<Text key={index} style={{ fontSize: 14, color: font.default }}>
+									{renderTextObject(element, UiKit.BlockContext.NONE, index)}
+								</Text>
+							);
+						})}
+					</View>
+					{row.action && renderer.renderActionsBlockElement(row.action, rowIndex)}
+				</View>
+			))}
 		</View>
 	);
 }
