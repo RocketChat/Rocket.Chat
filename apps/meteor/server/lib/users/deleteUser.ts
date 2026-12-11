@@ -157,8 +157,8 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 		await Integrations.disableByUserId(userId);
 		void notifyOnIntegrationChangedByUserId(userId);
 
-		const { modifiedCount } = await Integrations.disableByUsername(user.username);
-		if (modifiedCount) {
+		const { matchedCount } = await Integrations.disableByUsername(user.username);
+		if (matchedCount) {
 			void notifyOnIntegrationChangedByChannels([`@${user.username}`]);
 		}
 

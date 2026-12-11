@@ -41,6 +41,7 @@ describe('deleteUser', () => {
 			exports: {
 				notifyOnRoomChangedById,
 				notifyOnIntegrationChangedByUserId,
+				notifyOnIntegrationChangedByChannels,
 				notifyOnLivechatDepartmentAgentChanged,
 				notifyOnUserChange,
 			},
@@ -93,7 +94,7 @@ describe('deleteUser', () => {
 		};
 		LivechatUnitMonitors = { removeByMonitorId: sinon.stub() };
 		LivechatVisitors = { removeContactManagerByUsername: sinon.stub() };
-		Integrations = { disableByUserId: sinon.stub(), disableByUsername: sinon.stub().resolves({ modifiedCount: 0 }) };
+		Integrations = { disableByUserId: sinon.stub(), disableByUsername: sinon.stub().resolves({ matchedCount: 0, modifiedCount: 0 }) };
 		CalendarEvent = { deleteByUserId: sinon.stub() };
 		ExchangeCalendarSyncState = { deleteByUserId: sinon.stub() };
 		Users.findOneById.withArgs('rocket.cat').resolves(rocketCat);
@@ -322,7 +323,15 @@ describe('deleteUser', () => {
 	});
 
 	it('notifies the integrations listening on the username when any of them is disabled', async () => {
-		Integrations.disableByUsername.resolves({ modifiedCount: 1 });
+		Integrations.disableByUsername.resolves({ matchedCount: 1, modifiedCount: 1 });
+
+		await deleteUser('uid');
+
+		expect(notifyOnIntegrationChangedByChannels.calledOnceWith(['@jane'])).to.be.true;
+	});
+
+	it('notifies the integrations listening on the username even when they already post as the deleted user', async () => {
+		Integrations.disableByUsername.resolves({ matchedCount: 1, modifiedCount: 0 });
 
 		await deleteUser('uid');
 
