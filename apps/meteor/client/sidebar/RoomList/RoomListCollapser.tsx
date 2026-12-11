@@ -3,6 +3,7 @@ import { useDeferredMenuMount } from '@rocket.chat/ui-client';
 import type { HTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import RoomListActivityFilterChip from './RoomListActivityFilterChip';
 import CategoryMenu from '../categories/CategoryMenu';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
@@ -13,6 +14,9 @@ type RoomListCollapserProps = {
 	canMoveDown: boolean;
 	onMoveUp: () => void;
 	onMoveDown: () => void;
+	onToggleInactive: () => void;
+	/** The user chose a window from the group's Filter submenu; `undefined` means "All". */
+	onActivityFilterChange: (activityFilterHours: number | undefined) => void;
 	onClick: () => void;
 	noncollapsible?: boolean;
 	dragging?: boolean;
@@ -24,6 +28,8 @@ const RoomListCollapser = ({
 	canMoveDown,
 	onMoveUp,
 	onMoveDown,
+	onToggleInactive,
+	onActivityFilterChange,
 	onClick,
 	noncollapsible,
 	...props
@@ -36,6 +42,17 @@ const RoomListCollapser = ({
 	// The Unread group can neither be reordered nor hold unread options, so it has nothing to open a menu for.
 	const hasMenu = group.key !== 'Unread';
 	const toggleLabel = group.collapsed ? t('Expand_group', { group: title }) : t('Collapse_group', { group: title });
+
+	// Shown whenever the expanded group has a filter, even one that hides nothing right now, so the filter is seen.
+	const filterChip =
+		!group.collapsed && group.activityFilterHours ? (
+			<RoomListActivityFilterChip
+				activityFilterHours={group.activityFilterHours}
+				inactiveCount={group.inactiveCount}
+				applied={!group.showingInactive}
+				onToggle={onToggleInactive}
+			/>
+		) : undefined;
 
 	return (
 		<SidebarCollapseGroup
@@ -51,6 +68,7 @@ const RoomListCollapser = ({
 					</Badge>
 				) : undefined
 			}
+			actions={filterChip}
 			menu={
 				hasMenu ? (
 					<SidebarCollapseGroupMenu>
@@ -60,10 +78,12 @@ const RoomListCollapser = ({
 								groupKey={group.key}
 								showUnreads={group.showUnreads}
 								keepUnreadsOnTop={group.keepUnreadsOnTop}
+								activityFilterHours={group.activityFilterHours}
 								canMoveUp={canMoveUp}
 								canMoveDown={canMoveDown}
 								onMoveUp={onMoveUp}
 								onMoveDown={onMoveDown}
+								onActivityFilterChange={onActivityFilterChange}
 							/>
 						) : (
 							<IconButton tabIndex={-1} aria-hidden size='mini' icon='kebab' onPointerDown={mountNow} />
