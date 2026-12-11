@@ -5,13 +5,16 @@ import { setStaticFilesHeaders } from '../cors/cors';
 import { fallbackUrlUnder, routePatternUnder } from '../http/fallbackUrl';
 import { httpApp } from '../http/httpServer';
 import { getRootUrl, getRootUrlPathPrefix } from '../rootUrl';
+import { getClientVersion } from './clientVersion';
+
+const { _id: arch, versionRefreshable, versionNonRefreshable } = getClientVersion();
 
 /** The globals the web client reads from the page: where the server is and which build the page loads. */
 export const getRuntimeConfig = () => ({
 	ROOT_URL: getRootUrl(),
 	ROOT_URL_PATH_PREFIX: getRootUrlPathPrefix(),
 	isModern: true,
-	autoupdate: { versions: __meteor_runtime_config__.autoupdate?.versions ?? {} },
+	autoupdate: { versions: { [arch]: { versionRefreshable, versionNonRefreshable } } },
 });
 
 // A string literal, so the config can sit inside a <script> tag without closing it.
