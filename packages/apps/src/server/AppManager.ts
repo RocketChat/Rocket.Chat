@@ -849,11 +849,16 @@ export class AppManager {
 	 *
 	 * The app was built from a storage item read earlier. A policy the admin stored since then reached no app
 	 * on this instance, or reached the app this one replaces.
+	 *
+	 * When the stored policy cannot be read, the app keeps the policy it was built with and the failure is reported.
+	 * Storing nothing instead would drop the app's logs on any storage failure.
 	 */
 	private async register(app: ProxiedApp): Promise<void> {
 		this.apps.set(app.getID(), app);
 
-		await this.settingsManager.applyStoredLogStoragePolicy(app.getID()).catch(() => {});
+		await this.settingsManager
+			.applyStoredLogStoragePolicy(app.getID())
+			.catch((error) => console.warn(`Error while reading the stored log storage policy of the App (${app.getID()}):`, error));
 	}
 
 	public async updateAndStartupLocal(stored: IAppStorageItem, appPackageOrInstance: ProxiedApp | Buffer, silenceStatus = true) {
