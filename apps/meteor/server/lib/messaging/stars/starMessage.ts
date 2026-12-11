@@ -20,10 +20,10 @@ export const starMessage = async (user: IUser, message: Pick<IMessage, 'rid' | '
 		projection: { _id: 1 },
 	});
 	if (!subscription) {
-		throw new ClientSafeError('not-authorized', 'Not Authorized', { method: 'starMessage' });
+		return false;
 	}
 	if (!(await Messages.findOneByRoomIdAndMessageId(message.rid, message._id))) {
-		throw new ClientSafeError('error-message-not-found', 'The provided message does not exist.', { method: 'starMessage' });
+		return false;
 	}
 
 	const room = await Rooms.findOneById(message.rid, { projection: { ...roomAccessAttributes, lastMessage: 1 } });

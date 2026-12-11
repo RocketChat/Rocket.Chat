@@ -398,8 +398,6 @@ const chatEndpoints = API.v1
 			response: {
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
-				403: validateForbiddenErrorResponse,
-				404: validateNotFoundErrorResponse,
 				200: ajv.compile<void>({
 					type: 'object',
 					properties: {
@@ -437,8 +435,6 @@ const chatEndpoints = API.v1
 			response: {
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
-				403: validateForbiddenErrorResponse,
-				404: validateNotFoundErrorResponse,
 				200: ajv.compile<void>({
 					type: 'object',
 					properties: {
