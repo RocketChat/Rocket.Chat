@@ -153,6 +153,32 @@ describe('ui-master inject', () => {
 		});
 	});
 
+	describe('addScript', () => {
+		const send = async (target: string, method = 'GET') => {
+			const env = { incoming: { url: target }, outgoing: {} };
+			return { res: await httpApp.request(target, { method }, env), env };
+		};
+
+		it('should link the script in the head and serve multi-byte UTF-8 content with exact Content-Length', async () => {
+			const scriptContent = 'console.log("Hello, 🌍! Café au lait — Привет");';
+			inject.addScript('analytics', scriptContent);
+			await nextTick();
+
+			const html = headHtml();
+			const src = html.match(/src="([^"]+)"/)?.[1];
+			expect(src).to.match(/^\/chat\/analytics_[0-9a-f]{40}\.js$/);
+
+			const { res, env } = await send(src as string);
+
+			expect(res.status).to.equal(200);
+			expect(res.headers.get('Content-Type')).to.equal('application/javascript; charset=UTF-8');
+			expect(res.headers.get('Cache-Control')).to.equal('public, max-age=31536000');
+			expect(res.headers.get('Content-Length')).to.equal(String(Buffer.byteLength(scriptContent)));
+			expect(await res.text()).to.equal(scriptContent);
+			expect(setStaticFilesHeaders.calledOnceWithExactly(env.incoming, env.outgoing)).to.equal(true);
+		});
+	});
+
 	describe('applyHeadInjections', () => {
 		it('should return the html unchanged when there are no injections', () => {
 			expect(inject.applyHeadInjections([])('<head></head>')).to.equal('<head></head>');
