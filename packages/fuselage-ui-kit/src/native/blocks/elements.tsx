@@ -98,9 +98,8 @@ export function ButtonElement({ block }: { block: UiKit.ButtonElement }) {
 				if (block.url && UiKit.isSafeUrl(block.url)) {
 					// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 					Linking.openURL(block.url).catch(() => undefined);
-				} else {
-					onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value: block.value });
 				}
+				onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value: block.value });
 			}}
 		>
 			<Text style={[styles.label, { color: paint.color }]}>{block.text?.text}</Text>
