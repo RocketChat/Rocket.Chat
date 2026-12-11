@@ -7,7 +7,7 @@ import { Pressable, Text, View } from 'react-native';
 import { UiKitContext } from '../context';
 
 export function VideoConferenceBlock({ block }: { block: UiKit.VideoConferenceBlock }) {
-	const { theme } = useContext(UiKitContext);
+	const { theme, onAction } = useContext(UiKitContext);
 	const font = fontTokens[theme];
 	const stroke = strokeTokens[theme];
 	return (
@@ -23,6 +23,7 @@ export function VideoConferenceBlock({ block }: { block: UiKit.VideoConferenceBl
 			<Pressable
 				style={{ backgroundColor: '#156ff5', borderRadius: 4, paddingVertical: 8, paddingHorizontal: 16, alignSelf: 'flex-start' }}
 				accessibilityRole='button'
+				onPress={() => onAction({ appId: block.appId, blockId: block.blockId, actionId: 'join', value: block.blockId ?? '' })}
 			>
 				<Text style={{ color: '#fff', fontWeight: '600', fontSize: 14 }}>Join</Text>
 			</Pressable>
