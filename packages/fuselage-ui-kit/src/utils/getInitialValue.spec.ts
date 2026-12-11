@@ -3,3 +3,7 @@ import { getInitialValue } from './getInitialValue';
 it('keeps an initial_date_time of 0', () => {
 	expect(getInitialValue({ type: 'datetimepicker', appId: 'app', blockId: 'block', actionId: 'when', initial_date_time: 0 })).toBe(0);
 });
+
+it('keeps a linear-scale initialValue of 0', () => {
+	expect(getInitialValue({ type: 'linear_scale', appId: 'app', blockId: 'block', actionId: 'score', minValue: 0, maxValue: 10, initialValue: 0 })).toBe(0);
+});

@@ -31,6 +31,22 @@ const reduceValues = (values: Values, action: ValuesAction): Values => {
 	}
 };
 
+type ViewErrors = { [field: string]: string }[] | { [field: string]: string };
+
+// A field's error describes the value the app rejected, so it no longer applies once the user changes that value.
+export const withoutFieldError = (errors: ViewErrors | undefined, actionId: string): ViewErrors | undefined => {
+	if (Array.isArray(errors)) {
+		return errors.map(({ [actionId]: _, ...rest }) => rest).filter((error) => Object.keys(error).length > 0);
+	}
+
+	if (errors && actionId in errors) {
+		const { [actionId]: _, ...rest } = errors;
+		return rest;
+	}
+
+	return errors;
+};
+
 const getViewId = (view: UiKit.View): string => {
 	if ('id' in view && typeof view.id === 'string') {
 		return view.id;
@@ -70,10 +86,12 @@ type UseUiKitViewReturnType<TView extends UiKit.View> = {
 export function useUiKitView<S extends UiKit.View>(initialView: S): UseUiKitViewReturnType<S> {
 	const [errors, setErrors] = useSafely(useState<{ [field: string]: string }[] | undefined>());
 	const [values, dispatchValues] = useSafely(useReducer(reduceValues, initialView.blocks, extractInitialStateFromLayout));
-	const updateValues = useCallback(
-		({ actionId, payload }: { actionId: string; payload: { value: unknown; blockId?: string } }) =>
-			dispatchValues({ type: 'update', actionId, payload }),
-		[dispatchValues],
+	const updateValues = useCallback<UseUiKitViewReturnType<S>['updateValues']>(
+		({ actionId, payload }) => {
+			dispatchValues({ type: 'update', actionId, payload });
+			setErrors((errors) => withoutFieldError(errors, actionId) as typeof errors);
+		},
+		[dispatchValues, setErrors],
 	);
 	const [view, updateView] = useSafely(useState(initialView));
 	const actionManager = useUiKitActionManager();
