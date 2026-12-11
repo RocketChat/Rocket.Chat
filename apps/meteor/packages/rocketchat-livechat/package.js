@@ -9,7 +9,6 @@ Package.registerBuildPlugin({
 	use: ['ecmascript'],
 	sources: ['plugin/build-livechat.js'],
 	npmDependencies: {
-		typescript: '5.9.3',
 		'uglify-js': '2.8.29',
 	},
 });
