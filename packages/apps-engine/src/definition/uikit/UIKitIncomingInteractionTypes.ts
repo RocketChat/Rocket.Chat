@@ -50,6 +50,7 @@ export interface IUIKitViewSubmitIncomingInteraction extends IUIKitBaseIncomingI
 
 export interface IUIKitViewCloseIncomingInteraction extends IUIKitBaseIncomingInteraction {
 	view: IUIKitSurface;
+	triggerId: string;
 	isCleared: boolean;
 }
 

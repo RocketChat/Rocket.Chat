@@ -32,5 +32,6 @@ export interface IUIKitLivechatViewSubmitIncomingInteraction extends IUIKitLivec
 
 export interface IUIKitLivechatViewCloseIncomingInteraction extends IUIKitLivechatBaseIncomingInteraction {
 	view: IUIKitSurface;
+	triggerId: string;
 	isCleared: boolean;
 }
