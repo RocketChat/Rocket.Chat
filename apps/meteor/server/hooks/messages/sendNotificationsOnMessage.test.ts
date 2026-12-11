@@ -19,6 +19,7 @@ const shortnameToUnicode = sinon.stub();
 
 const usersFindOneById = sinon.stub();
 const pushTokenFindFirstByUserId = sinon.stub();
+const systemLoggerError = sinon.stub();
 
 let sendNotification: any;
 
@@ -42,6 +43,7 @@ describe('sendNotification', () => {
 		mock.module('../../../lib/emoji-native/shortnameToUnicode', { exports: { shortnameToUnicode } });
 		mock.module('../../lib/authorization/hasPermission', { exports: { hasPermissionAsync } });
 		mock.module('../../lib/callbacks', { exports: { callbacks: {} } });
+		mock.module('../../lib/logger/system', { exports: { SystemLogger: { error: systemLoggerError } } });
 		mock.module('../../lib/notifications/message', {
 			exports: { parseMessageTextPerUser, replaceMentionedUsernamesWithFullNames: sinon.stub() },
 		});
@@ -92,6 +94,7 @@ describe('sendNotification', () => {
 		usersFindOneById.reset();
 		pushTokenFindFirstByUserId.reset();
 		pushTokenFindFirstByUserId.resolves({ _id: 'token-id' });
+		systemLoggerError.reset();
 
 		subscription = {
 			u: { _id: 'receiver-id' },
@@ -472,6 +475,16 @@ describe('sendNotification', () => {
 			await sendNotification(params);
 
 			expect(scheduleItem.calledOnceWithExactly({ ...recipient, items: [pushItem, emailItem] })).to.equal(true);
+		});
+
+		// Losing the push notification and the email is worse than sending the email early.
+		it('should queue the email with the push when the push token lookup fails', async () => {
+			pushTokenFindFirstByUserId.rejects(new Error('lookup failed'));
+
+			await sendNotification(params);
+
+			expect(scheduleItem.calledOnceWithExactly({ ...recipient, items: [pushItem, emailItem] })).to.equal(true);
+			expect(systemLoggerError.calledOnce).to.equal(true);
 		});
 
 		it('should not hold the email back when no push notification is sent', async () => {

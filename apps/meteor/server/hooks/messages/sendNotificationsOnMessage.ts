@@ -16,6 +16,7 @@ import { getMentions } from './notifyUsersOnMessage';
 import { shortnameToUnicode } from '../../../lib/emoji-native/shortnameToUnicode';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { callbacks } from '../../lib/callbacks';
+import { SystemLogger } from '../../lib/logger/system';
 import { parseMessageTextPerUser, replaceMentionedUsernamesWithFullNames } from '../../lib/notifications/message';
 import { notifyDesktopUser, shouldNotifyDesktop } from '../../lib/notifications/message/desktop';
 import { getEmailData, shouldNotifyEmail } from '../../lib/notifications/message/email';
@@ -41,7 +42,10 @@ const getEmailNotBeforeAfterPush = async (uid: IUser['_id']): Promise<Date | und
 		return;
 	}
 
-	const pushToken = await PushToken.findFirstByUserId(uid, { projection: { _id: 1 } });
+	const pushToken = await PushToken.findFirstByUserId(uid, { projection: { _id: 1 } }).catch((err) => {
+		SystemLogger.error({ msg: 'Failed to look up push tokens, emailing without waiting for the push notification', err, uid });
+		return null;
+	});
 	if (!pushToken) {
 		return;
 	}

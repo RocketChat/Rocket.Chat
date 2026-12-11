@@ -5,4 +5,4 @@
 '@rocket.chat/i18n': minor
 ---
 
-Adds the "Wait before emailing a user who got a push notification" setting (Email > Offline message). When a user with the mobile app gets a push notification for a message, the email about it waits the set number of minutes, up to 60, and is not sent if the user reads messages in any room in the meantime. The default of 0 keeps sending both at once
+Adds the "Delay the email after a push notification is sent" setting (Email > Offline message). When Rocket.Chat sends a push notification about a message to a user's mobile app, the email about the same message waits the set number of minutes, up to 60, whether or not the push notification reaches the phone. The email is not sent if the user reads messages in any room in the meantime. The default of 0 keeps sending both at once
