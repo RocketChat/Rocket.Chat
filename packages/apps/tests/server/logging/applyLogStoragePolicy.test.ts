@@ -25,7 +25,7 @@ describe('applyLogStoragePolicy', () => {
 		_createdAt: new Date(),
 	});
 
-	it("keeps the entry unchanged when no policy is set", () => {
+	it('keeps the entry unchanged when no policy is set', () => {
 		const entry = storageEntry(LogMessageSeverity.DEBUG, LogMessageSeverity.ERROR);
 
 		assert.strictEqual(applyLogStoragePolicy(entry, undefined), entry);
