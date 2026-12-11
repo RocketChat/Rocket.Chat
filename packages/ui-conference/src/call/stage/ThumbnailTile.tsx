@@ -20,6 +20,7 @@ const ThumbnailTile = ({ tile }: ThumbnailTileProps) =>
 			reaction={tile.reaction}
 			participantId={tile.id}
 			sendHeight={tile.sendHeight}
+			cameraStarting={tile.cameraStarting}
 		/>
 	) : (
 		<ParticipantThumbnail

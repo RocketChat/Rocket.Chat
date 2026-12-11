@@ -173,6 +173,69 @@ keeps its own controls.
   released in another window is never reported. The registry hears the key come up as well as go down (`useHoldShortcut`),
   even if other modifiers are held and focus moves within the conference window; blur handles leaving it.
 
+## Background effects
+
+The backgrounds panel (beside the call; a dialog over the preflight) shows the participant's own camera above an
+*Enable effects* switch and one choice: *Light*, *Medium* or *Strong* blur, a preset picture, or a picture of the
+participant's own. Beside the call, the preview and the switch stay in view while the choices scroll. The switch turns the last effect
+used back on (*Medium* blur for someone who never used one); choosing an effect turns effects on. The camera menu's
+*Background* section only leads to the panel. Processing is `@livekit/track-processors` on the participant's device:
+MediaPipe's selfie segmenter model finds the participant, and the library blends its mask into the frame.
+
+- **Remembered per account in this browser,** with the other call preferences, along with the effects used before:
+  what the switch turns back on, and what takes over when a picture in use is removed (the last of them still
+  available). A choice made with the camera off is remembered at once; one made with it on, once it is in place. A
+  failure leaves the remembered effect alone.
+- **A camera that starts with an effect chosen never sends the others a frame of the room.** Such a camera (on
+  arrival, or turned on with an effect chosen since) is opened, given its processor and published only once that
+  processor has produced a frame; until then the camera button is busy, the self tile says the effect is starting and
+  the backgrounds panel holds its choices, as it does during a switch. A camera still starting when the call is left is
+  stopped at once and never published, in that call or the next. A camera turned back on with a processor that has
+  already produced frames, and whose effect is still the one chosen, goes through LiveKit's own unmute, since that
+  processor sends no unprocessed frame when restarted. Changing effects keeps the old one until the new one is ready,
+  and keeps it if the new one fails.
+- **An effect chosen for a camera asked for without one takes over once it is ready.** The others receive that
+  camera's untreated frames until then, whether it was already on or still starting when the effect was chosen: it
+  goes out as it was asked for.
+- **Pictures cannot fail the processor later.** Every picture, preset or the participant's own, reaches the processor
+  as a copy that is known to decode and stays loadable for the rest of the page, since the processor loads its picture
+  again whenever the camera restarts. The library is patched (`.yarn/patches`) so that a picture that does not load
+  fails the start, where it would otherwise pass the camera through unprocessed.
+- **Failures:** an effect that is not in place within the start limit fails with a toast; if it was starting the
+  camera, the camera stays off and effects are off for the call. The limit counts from the request for the files to the
+  first frame, but not the browser asking for the camera, and it holds while the library is still loading its files:
+  whatever the library finishes afterwards is taken off the camera again. A running effect that stops producing frames
+  turns the camera off with the same toast, and only then is taken off the camera, so a camera that cannot be turned
+  off keeps sending nothing. Only time on a visible page counts for either limit.
+- **An effect that cannot run counts as failed:** a remembered picture no longer in this browser, a preset the
+  workspace no longer serves, or a browser that cannot run effects. The camera does not go out on arrival, and turning
+  it on asks first. After a failure that kept the camera off or turned it off, turning it on without the effect asks
+  first, until the participant agrees or chooses an effect again. An effect that fails on a camera already on leaves
+  that camera as it was, with the toast, and changes nothing about what is remembered.
+- **Blur strength** is a share of the frame's height, so a level looks the same at every resolution. Each level has a
+  floor, since the library blurs a quarter-size copy and small radii would otherwise all look alike.
+- **The mask is smoothed over time** by the library, so a still edge does not shimmer: each new mask is blended with
+  the one before, keeping mostly the old one where the picture did not change. The library is patched (`.yarn/patches`)
+  so that a large change in the mask itself also counts as movement; without it, the mask trails behind someone moving
+  in front of anything close to their own colour. The patch goes once the library does this itself.
+- **The participant's own pictures** are decoded, turned upright and scaled down in the browser, and kept in IndexedDB
+  for their account, up to a fixed number of them, counting those still being prepared. They are never uploaded. A
+  picture still being prepared is chosen once ready, unless another choice was made meanwhile. Adding another picture
+  is such a choice: of several being prepared, the one added last is chosen. One that is ready while another effect is
+  being put in place, as while a camera starts, is chosen right after: nothing under way waits for it. A picture the
+  browser could not store stays usable until the page is closed and is gone on the next load.
+- **The workspace serves the files** under `/video-conference/background-effects/`: the MediaPipe runtime from the
+  installed `@mediapipe/tasks-vision`, the model and the preset pictures from `@rocket.chat/background-effects-assets`.
+  `GET /api/v1/video-conference.backgroundEffects` names them, each as a path from the site's root; every URL carries
+  its version (runtime version, model checksum, picture hash) and is cached for a year. The model is fetched at build
+  time and checked against a pinned SHA-256. Nothing is fetched until an effect first starts, apart from that list and
+  the preset thumbnails.
+- **The runtime, the model and `@livekit/track-processors` are Apache-2.0,** unlike the rest of the feature. Their
+  license text, notices and the change the patch makes are in `apps/meteor/licenses/THIRD-PARTY-LICENSES.md`, which
+  has to follow any change of model, runtime or patch.
+- **Where it cannot run** (no WebGL2, no `OffscreenCanvas`, hardware acceleration off), no effect is offered, and a
+  remembered one stays remembered: the camera asks before going out without it.
+
 ## Data-channel messages
 
 | Type | Reliable | Payload | Meaning |
@@ -209,4 +272,6 @@ The preflight's **Ring participants** switch lets the caller decide, and is reme
 - The resolution picker restarts the camera with a capture preset, which is a hint to the camera rather than a cap on
   the encoder. Publish options would be the right tool.
 - No e2e coverage for the native flow yet.
-- Background blur ships in a follow-up.
+- Background effects segment on the page's main thread, tens of milliseconds per frame, and blur a quarter-size copy,
+  so a 1080p background is blockier than a 360p one. In Firefox and Safari a hidden tab runs the effect at about one
+  frame per second: the library's frame ticker needs a `blob:` worker, which the Content-Security-Policy refuses.

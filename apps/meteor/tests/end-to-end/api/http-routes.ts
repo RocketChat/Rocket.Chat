@@ -740,6 +740,37 @@ describe('[HTTP routes outside the REST API]', () => {
 		});
 	});
 
+	describe('background effects', () => {
+		it('serves every file the REST API names, to be cached for a year', async () => {
+			const { body } = await request.get(api('video-conference.backgroundEffects')).set(credentials).expect(200);
+
+			expect(body.presets).to.not.have.lengthOf(0);
+
+			const files: string[] = [
+				body.model,
+				`${body.runtime}/vision_wasm_internal.wasm`,
+				...body.presets.map((preset: { path: string }) => preset.path),
+			];
+			for (const file of files) {
+				const res = await request.get(`/${file}`).buffer(true).expect(200);
+
+				expect(res.headers, file).to.have.property('cache-control', 'public, max-age=31536000, immutable');
+			}
+		});
+
+		it('names the files only to a logged in user', async () => {
+			await request.get(api('video-conference.backgroundEffects')).expect(401);
+		});
+
+		it('answers 404 to other methods, other files and the bare path', async () => {
+			const { body } = await request.get(api('video-conference.backgroundEffects')).set(credentials).expect(200);
+
+			await request.post(`/${body.model}`).expect(404);
+			await request.get('/video-conference/background-effects/manifest.json').expect(404);
+			await request.get('/video-conference/background-effects').expect(404);
+		});
+	});
+
 	describe('routing shared by these paths', () => {
 		let user: TestUser<IUser>;
 		let userCredentials: Credentials;
@@ -762,6 +793,7 @@ describe('[HTTP routes outside the REST API]', () => {
 			'/robots.txt',
 			'/file-decrypt/x',
 			'/video-conference/rnnoise/rnnoise.wasm',
+			'/video-conference/background-effects/unknown.png',
 		];
 
 		it('sends Access-Control-Allow-Origin: * on every route, whatever the status', async () => {
