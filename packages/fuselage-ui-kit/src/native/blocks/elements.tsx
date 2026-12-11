@@ -4,7 +4,7 @@ import * as UiKit from '@rocket.chat/ui-kit';
 import { useContext } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text } from 'react-native';
 
-import { confirmThen } from '../confirm';
+import { useConfirmThen } from '../confirm';
 import { UiKitContext } from '../context';
 
 type ButtonVariant =
@@ -48,8 +48,8 @@ const styles = StyleSheet.create({
 });
 
 export function ButtonElement({ block }: { block: UiKit.ButtonElement }) {
-	const { onAction } = useContext(UiKitContext);
-	const { theme } = useContext(UiKitContext);
+	const { onAction, theme } = useContext(UiKitContext);
+	const confirmThen = useConfirmThen(JSON.stringify([block.actionId, block.blockId]));
 	const colors = buttonTokens[theme];
 	const variantStyles: Record<ButtonVariant, { backgroundColor: string; color: string; borderColor: string }> = {
 		'primary': {
