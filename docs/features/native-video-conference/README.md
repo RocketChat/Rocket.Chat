@@ -186,15 +186,17 @@ MediaPipe's selfie segmenter model finds the participant, and the library blends
   what the switch turns back on, and what takes over when a picture in use is removed (the last of them still
   available). A choice made with the camera off is remembered at once; one made with it on, once it is in place. A
   failure leaves the remembered effect alone.
-- **Others never receive a frame of the room while an effect is wanted.** A camera starting with an effect (on arrival,
-  or turned on with one chosen since) is opened, given its processor and published only once that processor has
-  produced a frame; until then the camera button is busy, the self tile says the effect is starting and the backgrounds
-  panel holds its choices, as it does during a switch. A camera still starting when the call is left is stopped at once
-  and never published, in that call or the next. A camera turned back on with a processor that has already produced
-  frames, and whose effect is still the one chosen, goes through LiveKit's own unmute, since that processor sends no
-  unprocessed frame when restarted. Changing effects keeps the old one until the new one is ready, and keeps it if the
-  new one fails. This covers a camera that starts with an effect chosen: an effect chosen after a camera was asked for
-  without one takes over once it is ready, as on a camera already on.
+- **A camera that starts with an effect chosen never sends the others a frame of the room.** Such a camera (on
+  arrival, or turned on with an effect chosen since) is opened, given its processor and published only once that
+  processor has produced a frame; until then the camera button is busy, the self tile says the effect is starting and
+  the backgrounds panel holds its choices, as it does during a switch. A camera still starting when the call is left is
+  stopped at once and never published, in that call or the next. A camera turned back on with a processor that has
+  already produced frames, and whose effect is still the one chosen, goes through LiveKit's own unmute, since that
+  processor sends no unprocessed frame when restarted. Changing effects keeps the old one until the new one is ready,
+  and keeps it if the new one fails.
+- **An effect chosen for a camera asked for without one takes over once it is ready.** The others receive that
+  camera's untreated frames until then, whether it was already on or still starting when the effect was chosen: it
+  goes out as it was asked for.
 - **Pictures cannot fail the processor later.** Every picture, preset or the participant's own, reaches the processor
   as a copy that is known to decode and stays loadable for the rest of the page, since the processor loads its picture
   again whenever the camera restarts. The library is patched (`.yarn/patches`) so that a picture that does not load
@@ -207,8 +209,9 @@ MediaPipe's selfie segmenter model finds the participant, and the library blends
   off keeps sending nothing. Only time on a visible page counts for either limit.
 - **An effect that cannot run counts as failed:** a remembered picture no longer in this browser, a preset the
   workspace no longer serves, or a browser that cannot run effects. The camera does not go out on arrival, and turning
-  it on asks first. After any failure, turning the camera on without the effect asks first, until the participant agrees
-  or chooses an effect again.
+  it on asks first. After a failure that kept the camera off or turned it off, turning it on without the effect asks
+  first, until the participant agrees or chooses an effect again. An effect that fails on a camera already on leaves
+  that camera as it was, with the toast, and changes nothing about what is remembered.
 - **Blur strength** is a share of the frame's height, so a level looks the same at every resolution. Each level has a
   floor, since the library blurs a quarter-size copy and small radii would otherwise all look alike.
 - **The mask is smoothed over time** by the library, so a still edge does not shimmer: each new mask is blended with
@@ -217,7 +220,8 @@ MediaPipe's selfie segmenter model finds the participant, and the library blends
   in front of anything close to their own colour. The patch goes once the library does this itself.
 - **The participant's own pictures** are decoded, turned upright and scaled down in the browser, and kept in IndexedDB
   for their account, up to a fixed number of them, counting those still being prepared. They are never uploaded. A
-  picture still being prepared is chosen once ready, unless another choice was made meanwhile.
+  picture still being prepared is chosen once ready, unless another choice was made meanwhile. A picture the browser
+  could not store stays usable until the page is closed and is gone on the next load.
 - **The workspace serves the files** under `/video-conference/background-effects/`: the MediaPipe runtime from the
   installed `@mediapipe/tasks-vision`, the model and the preset pictures from `@rocket.chat/background-effects-assets`.
   `GET /api/v1/video-conference.backgroundEffects` names them, each as a path from the site's root; every URL carries
