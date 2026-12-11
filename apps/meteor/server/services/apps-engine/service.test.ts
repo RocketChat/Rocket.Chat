@@ -22,6 +22,13 @@ const apiMock = {
 
 const isRunningMsMock = sinon.stub();
 
+const SystemLoggerMock = {
+	errors: [] as unknown[],
+	error(error: unknown) {
+		this.errors.push(error);
+	},
+};
+
 let AppsEngineService: any;
 let AppsEngineNoNodesFoundError: any;
 
@@ -37,7 +44,7 @@ describe('AppsEngineService', () => {
 			},
 		});
 		mock.module('../../lib/isRunningMs', { exports: { isRunningMs: isRunningMsMock } });
-		mock.module('../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
+		mock.module('../../lib/logger/system', { exports: { SystemLogger: SystemLoggerMock } });
 		({ AppsEngineService, AppsEngineNoNodesFoundError } = await import('./service'));
 	});
 
@@ -240,8 +247,9 @@ describe('AppsEngineService', () => {
 			expect(settingsManager.updateLogStoragePolicy.called).to.be.false;
 		});
 
-		it('survives a stored policy that could not be read', async () => {
-			const settingsManager = { applyStoredLogStoragePolicy: sinon.stub().rejects(new Error('storage unavailable')) };
+		it('logs a stored policy that could not be read', async () => {
+			const failure = new Error('storage unavailable');
+			const settingsManager = { applyStoredLogStoragePolicy: sinon.stub().rejects(failure) };
 			AppsMock.self.getManager.returns({ getSettingsManager: () => settingsManager });
 			const instance = new AppsEngineService();
 			const [, handler] = instance.onEvent
@@ -249,6 +257,7 @@ describe('AppsEngineService', () => {
 				.find((call: sinon.SinonSpyCall) => call.args[0] === 'apps.logStoragePolicyUpdated').args;
 
 			await expect(handler('app-id')).to.be.fulfilled;
+			expect(SystemLoggerMock.errors).to.include(failure);
 		});
 	});
 });
