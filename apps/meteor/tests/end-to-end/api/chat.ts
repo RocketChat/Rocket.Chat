@@ -5210,6 +5210,85 @@ describe('Threads', () => {
 		});
 	});
 
+	describe('a reply also sent to the channel', () => {
+		let sender: TestUser<IUser>;
+		let follower: TestUser<IUser>;
+		let member: TestUser<IUser>;
+		let senderCredentials: Credentials;
+		let followerCredentials: Credentials;
+		let memberCredentials: Credentials;
+		let channel: IRoom;
+		let parentMessage: IMessage;
+
+		const replyToChannel = (msg: string) =>
+			sendMessage({
+				message: { rid: channel._id, msg, tmid: parentMessage._id, tshow: true },
+				requestCredentials: senderCredentials,
+			}).expect(200);
+
+		before(async () => {
+			[sender, follower, member] = await Promise.all([createUser(), createUser(), createUser()]);
+			[senderCredentials, followerCredentials, memberCredentials] = await Promise.all([
+				login(sender.username, password),
+				login(follower.username, password),
+				login(member.username, password),
+			]);
+			channel = (
+				await createRoom({
+					type: 'c',
+					name: `thread-reply-unread-${Date.now()}`,
+					members: [sender.username, follower.username, member.username],
+				})
+			).body.channel;
+		});
+
+		beforeEach(async () => {
+			parentMessage = (await sendSimpleMessage({ roomId: channel._id, userCredentials: followerCredentials })).body.message;
+			await Promise.all(
+				[followerCredentials, memberCredentials].map((userCredentials) =>
+					request.post(api('subscriptions.read')).set(userCredentials).send({ rid: channel._id, readThreads: true }).expect(200),
+				),
+			);
+		});
+
+		after(() =>
+			Promise.all([deleteRoom({ type: 'c', roomId: channel._id }), deleteUser(sender), deleteUser(follower), deleteUser(member)]),
+		);
+
+		it('should mark the channel unread for every member but the sender', async () => {
+			await replyToChannel('hello');
+
+			const [senderSubscription, followerSubscription, memberSubscription] = await Promise.all([
+				getSubscriptionByRoomId(channel._id, senderCredentials),
+				getSubscriptionByRoomId(channel._id, followerCredentials),
+				getSubscriptionByRoomId(channel._id, memberCredentials),
+			]);
+			expect(senderSubscription.alert).to.be.false;
+			expect(followerSubscription.alert).to.be.true;
+			expect(memberSubscription.alert).to.be.true;
+		});
+
+		it('should count a group mention in the room only for members who do not follow the thread', async () => {
+			await replyToChannel('@all hello');
+
+			const [followerSubscription, memberSubscription] = await Promise.all([
+				getSubscriptionByRoomId(channel._id, followerCredentials),
+				getSubscriptionByRoomId(channel._id, memberCredentials),
+			]);
+			expect(memberSubscription).to.include({ unread: 1, groupMentions: 1 });
+			expect(followerSubscription).to.include({ unread: 0, groupMentions: 0 });
+			expect(followerSubscription.tunread).to.include(parentMessage._id);
+		});
+
+		it('should count a user mention in the thread instead of the room', async () => {
+			await replyToChannel(`@${member.username} hello`);
+
+			const memberSubscription = await getSubscriptionByRoomId(channel._id, memberCredentials);
+			expect(memberSubscription).to.include({ alert: true, unread: 0, userMentions: 0 });
+			expect(memberSubscription.tunreadUser).to.include(parentMessage._id);
+		});
+	});
+
 	describe('[/chat.syncThreadMessages]', () => {
 		let testChannel: IRoom;
 		let threadMessage: IThreadMessage;

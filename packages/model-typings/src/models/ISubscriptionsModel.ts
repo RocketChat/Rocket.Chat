@@ -311,8 +311,9 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 
 	updateDirectNameAndFnameByName(name: string, newName?: string, newFname?: string): Promise<UpdateResult | Document>;
 
-	incGroupMentionsAndUnreadForRoomIdExcludingUserId(
+	incGroupMentionsAndUnreadForRoomIdExcludingUserIds(
 		roomId: IRoom['_id'],
+		excludedUserIds: IUser['_id'][],
 		senderId: IUser['_id'],
 		incGroup?: number,
 		incUnread?: number,
