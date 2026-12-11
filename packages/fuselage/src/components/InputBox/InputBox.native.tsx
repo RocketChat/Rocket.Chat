@@ -2,7 +2,7 @@ import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import { styled, View as TamaguiView } from '@tamagui/core';
-import { isValidElement, useState } from 'react';
+import { Children, isValidElement, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, Text as RNText, TextInput, View, useColorScheme } from 'react-native';
 import type { KeyboardTypeOptions } from 'react-native';
@@ -55,7 +55,9 @@ const renderAddon = (addon: ReactNode, disabled: boolean | undefined) => {
 	if (!Object.keys(handlers).length) {
 		return (
 			<View style={{ opacity: disabled ? 0.5 : 1 }}>
-				{isValidElement(addon) ? addon : <RNText>{typeof addon === 'string' || typeof addon === 'number' ? String(addon) : null}</RNText>}
+				{Children.map(addon, (child) =>
+					typeof child === 'string' || typeof child === 'number' ? <RNText>{String(child)}</RNText> : child,
+				)}
 			</View>
 		);
 	}
