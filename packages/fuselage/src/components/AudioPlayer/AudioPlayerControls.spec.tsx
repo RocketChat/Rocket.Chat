@@ -1,6 +1,7 @@
 import { composeStories } from '@storybook/react';
 import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { I18nProvider } from 'react-aria';
 
 import * as stories from './AudioPlayerControls.stories';
 import { render } from '../../testing';
@@ -83,7 +84,12 @@ describe('[AudioPlayerControls Component]', () => {
 
 	it('seeks and exposes fractional progress on a sub-second waveform', () => {
 		const onSeek = jest.fn();
-		const { rerender } = render(<Waveform currentTime={0} durationTime={0.6} onSeek={onSeek} />);
+		const waveformIn = (locale: string, time: number) => (
+			<I18nProvider locale={locale}>
+				<Waveform currentTime={time} durationTime={0.6} onSeek={onSeek} />
+			</I18nProvider>
+		);
+		const { rerender } = render(waveformIn('en-US', 0));
 		const range = screen.getByRole('slider', { name: 'Audio Playback Range' });
 		expect(range).toHaveAttribute('step', 'any');
 		expect(range).toHaveAttribute('aria-valuetext', '0 milliseconds');
@@ -91,11 +97,11 @@ describe('[AudioPlayerControls Component]', () => {
 		fireEvent.change(range, { target: { value: '0.3' } });
 		expect(onSeek).toHaveBeenCalledWith(0.3);
 
-		rerender(<Waveform currentTime={0.3} durationTime={0.6} onSeek={onSeek} />);
+		rerender(waveformIn('de-DE', 0.3));
 		expect(range).toHaveValue('0.3');
-		expect(range).toHaveAttribute('aria-valuetext', '300 milliseconds');
+		expect(range).toHaveAttribute('aria-valuetext', '300 Millisekunden');
 
-		rerender(<Waveform currentTime={0.8} durationTime={0.6} onSeek={onSeek} />);
+		rerender(waveformIn('en-US', 0.8));
 		expect(range).toHaveValue('0.6');
 		expect(range).toHaveAttribute('aria-valuetext', '600 milliseconds');
 	});

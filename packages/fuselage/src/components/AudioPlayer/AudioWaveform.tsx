@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useNumberFormatter } from 'react-aria';
 
 import WaveformBar from './WaveformBar';
 import WaveformFocusRing from './WaveformFocusRing';
@@ -9,12 +10,12 @@ import { formatMediaTime } from '../../helpers/formatMediaTime';
 const BAR_WIDTH = 3;
 const MIN_BAR_GAP = 1;
 
-const millisecondFormatter = new Intl.NumberFormat(undefined, {
+const millisecondFormat = {
 	style: 'unit',
 	unit: 'millisecond',
 	unitDisplay: 'long',
 	maximumFractionDigits: 0,
-});
+} as const;
 
 /**
  * Picks how many bars to draw and the whole-pixel gap between them, so every gap
@@ -74,6 +75,7 @@ export type AudioWaveformProps = {
  * covers the bars, so pointer, keyboard and screen readers behave like a slider.
  */
 const AudioWaveform = ({ peaks, value, maxValue, onChange, 'aria-label': ariaLabel }: AudioWaveformProps) => {
+	const millisecondFormatter = useNumberFormatter(millisecondFormat);
 	const [focusVisible, setFocusVisible] = useState(false);
 	const progress = maxValue > 0 ? value / maxValue : 0;
 	const isSubSecond = maxValue > 0 && maxValue < 1;
