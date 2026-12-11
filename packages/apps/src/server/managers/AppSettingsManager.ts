@@ -1,6 +1,7 @@
 import { AppMethod } from '@rocket.chat/apps-engine/definition/metadata';
 import type { ISetting } from '@rocket.chat/apps-engine/definition/settings';
 import type { ISettingUpdateContext } from '@rocket.chat/apps-engine/definition/settings/ISettingUpdateContext';
+import type { AppLogStoragePolicy } from '@rocket.chat/core-typings';
 
 import type { AppManager } from '../AppManager';
 import { Utilities } from '../misc/Utilities';
@@ -53,5 +54,33 @@ export class AppSettingsManager {
 		this.manager.getBridges().getAppDetailChangesBridge().doOnAppSettingsChange(appId, decoratedSetting);
 
 		await rl.call(AppMethod.ONSETTINGUPDATED, decoratedSetting);
+	}
+
+	/**
+	 * Sets the admin's log storage policy for the app and tells the other server instances.
+	 */
+	public async updateLogStoragePolicy(appId: string, policy: AppLogStoragePolicy): Promise<void> {
+		const rl = this.manager.getOneById(appId);
+
+		if (!rl) {
+			throw new Error('No App found by the provided id.');
+		}
+
+		await this.manager.getStorage().updateLogStoragePolicy(rl.getStorageItem()._id, policy);
+
+		this.setLogStoragePolicyLocal(appId, policy);
+
+		this.manager.getBridges().getAppDetailChangesBridge().doOnAppLogStoragePolicyChange(appId, policy);
+	}
+
+	/**
+	 * Applies a log storage policy another server instance already stored, to the app running on this one.
+	 */
+	public setLogStoragePolicyLocal(appId: string, policy: AppLogStoragePolicy): void {
+		const storageItem = this.manager.getOneById(appId)?.getStorageItem();
+
+		if (storageItem) {
+			storageItem.logStoragePolicy = policy;
+		}
 	}
 }

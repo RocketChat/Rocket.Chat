@@ -54,6 +54,7 @@ import { registerAppGeneralLogsHandler } from './endpoints/appGeneralLogsHandler
 import { registerAppLogsDistinctInstanceHandler } from './endpoints/appLogsDistinctInstanceHandler';
 import { registerAppLogsExportHandler } from './endpoints/appLogsExportHandler';
 import { registerAppLogsHandler } from './endpoints/appLogsHandler';
+import { registerAppLogStorageHandler } from './endpoints/appLogStorageHandler';
 import { registerAppsCountHandler } from './endpoints/appsCountHandler';
 
 const rocketChatVersion = Info.version;
@@ -419,6 +420,7 @@ export class AppsRestApi {
 		registerAppLogsHandler(this);
 		registerAppLogsExportHandler(this);
 		registerAppGeneralLogsHandler(this);
+		registerAppLogStorageHandler(this);
 
 		this.api.get(
 			'incompatibleModal',

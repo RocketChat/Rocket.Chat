@@ -54,6 +54,9 @@ describe('AppSettingsManager', () => {
 			updateSetting(appId: string, setting: ISetting): Promise<boolean> {
 				return Promise.resolve(true);
 			},
+			updateLogStoragePolicy(): Promise<boolean> {
+				return Promise.resolve(true);
+			},
 		} as AppMetadataStorage;
 
 		const st = mockStorage;
@@ -147,5 +150,39 @@ describe('AppSettingsManager', () => {
 		const onsettingupdatedCalls = callSpy.mock.calls.filter((c: any) => c.arguments[0] === AppMethod.ONSETTINGUPDATED);
 		assert.strictEqual(onsettingupdatedCalls.length, 1);
 		assert.deepStrictEqual(onsettingupdatedCalls[0].arguments, [AppMethod.ONSETTINGUPDATED, set]);
+	});
+
+	describe('log storage policy', () => {
+		it("stores the admin's policy, applies it to the running app and tells the other server instances", async () => {
+			const asm = new AppSettingsManager(mockManager);
+			const updateLogStoragePolicySpy = mock.method(mockStorage, 'updateLogStoragePolicy');
+			const notifySpy = mock.method((mockBridges as TestsAppBridges).getAppDetailChangesBridge(), 'doOnAppLogStoragePolicyChange');
+
+			await asm.updateLogStoragePolicy('testing', 'errors');
+
+			assert.deepStrictEqual(updateLogStoragePolicySpy.mock.calls[0].arguments, ['test_underscore_id', 'errors']);
+			assert.strictEqual(mockStorageItem.logStoragePolicy, 'errors');
+			assert.deepStrictEqual(notifySpy.mock.calls[0].arguments, ['testing', 'errors']);
+		});
+
+		it('rejects an unknown app without storing anything', async () => {
+			const asm = new AppSettingsManager(mockManager);
+			const updateLogStoragePolicySpy = mock.method(mockStorage, 'updateLogStoragePolicy');
+
+			await assert.rejects(() => asm.updateLogStoragePolicy('fake', 'none'), { message: 'No App found by the provided id.' });
+			assert.strictEqual(updateLogStoragePolicySpy.mock.calls.length, 0);
+		});
+
+		it("applies another instance's policy without storing or broadcasting it again", () => {
+			const asm = new AppSettingsManager(mockManager);
+			const updateLogStoragePolicySpy = mock.method(mockStorage, 'updateLogStoragePolicy');
+			const notifySpy = mock.method((mockBridges as TestsAppBridges).getAppDetailChangesBridge(), 'doOnAppLogStoragePolicyChange');
+
+			asm.setLogStoragePolicyLocal('testing', 'none');
+
+			assert.strictEqual(mockStorageItem.logStoragePolicy, 'none');
+			assert.strictEqual(updateLogStoragePolicySpy.mock.calls.length, 0);
+			assert.strictEqual(notifySpy.mock.calls.length, 0);
+		});
 	});
 });

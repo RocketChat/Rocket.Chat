@@ -1,6 +1,7 @@
 import type { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { IAppInfo } from '@rocket.chat/apps-engine/definition/metadata';
 import type { ISetting } from '@rocket.chat/apps-engine/definition/settings';
+import type { AppLogStoragePolicy } from '@rocket.chat/core-typings';
 
 import type { IMarketplaceInfo } from '../../../src/server/marketplace';
 import type { IAppStorageItem } from '../../../src/server/storage';
@@ -105,6 +106,15 @@ export class TestsAppStorage extends AppMetadataStorage {
 			return Promise.resolve(false);
 		}
 		this.db.set(id, { ...existing, marketplaceInfo, updatedAt: new Date() });
+		return Promise.resolve(true);
+	}
+
+	public updateLogStoragePolicy(id: string, policy: AppLogStoragePolicy): Promise<boolean> {
+		const existing = this.db.get(id);
+		if (!existing) {
+			return Promise.resolve(false);
+		}
+		this.db.set(id, { ...existing, logStoragePolicy: policy, updatedAt: new Date() });
 		return Promise.resolve(true);
 	}
 }
