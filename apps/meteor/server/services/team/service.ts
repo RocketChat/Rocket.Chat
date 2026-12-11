@@ -52,8 +52,32 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 
 	async create(
 		uid: string,
-		{ team, room = { name: team.name, extraData: {} }, members, owner, abacAttributes }: ITeamCreateParams,
+		{ team: teamParams, room: requestedRoom, members, owner, abacAttributes }: ITeamCreateParams,
 	): Promise<ITeam & { skippedMembers?: string[] }> {
+		if (!teamParams || typeof teamParams.name !== 'string' || !teamParams.name.trim()) {
+			throw new Error('invalid-team-name');
+		}
+
+		if (teamParams.type !== TeamType.PUBLIC && teamParams.type !== TeamType.PRIVATE) {
+			throw new Error('invalid-team-type');
+		}
+
+		if (members != null && (!Array.isArray(members) || members.some((member) => member !== undefined && typeof member !== 'string'))) {
+			throw new Error('invalid-members');
+		}
+
+		if (owner != null && (typeof owner !== 'string' || !owner.trim())) {
+			throw new Error('invalid-owner');
+		}
+
+		if (requestedRoom?.id !== undefined && (typeof requestedRoom.id !== 'string' || !requestedRoom.id)) {
+			throw new Error('invalid-room');
+		}
+
+		const team = { ...teamParams, name: teamParams.name.trim() };
+		const room: ITeamCreateParams['room'] = requestedRoom ?? { name: team.name, extraData: {} };
+		const validMembers = (members ?? []).filter((member) => typeof member === 'string' && member !== '');
+
 		if (!(await checkUsernameAvailability(team.name, 'room'))) {
 			throw new Error('team-name-already-exists');
 		}
@@ -75,16 +99,17 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 					projection: { name: 1, abacAttributes: 1 },
 				})
 			: null;
+		if (room.id && !convertedRoom) {
+			throw new Error('invalid-room');
+		}
 		if (convertedRoom) {
 			await assertCanRemoveRoomAbacAttributes(convertedRoom, createdBy);
 		}
 
-		// TODO add validations to `data` and `members`
-
 		const membersResult =
-			!members || !Array.isArray(members) || members.length === 0
+			validMembers.length === 0
 				? []
-				: await Users.findActiveByIdsOrUsernames(members, {
+				: await Users.findActiveByIdsOrUsernames(validMembers, {
 						projection: { username: 1 },
 					}).toArray();
 		const memberUsernames = membersResult.map(({ username }) => username);
