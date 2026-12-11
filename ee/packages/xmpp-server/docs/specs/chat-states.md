@@ -132,7 +132,11 @@ This spec predates the intent stage, so no intent produced it.
   ([message-corrections](message-corrections.md)) and
   `jabber:x:conference` ([remote-muc](remote-muc.md)), each of which gains a requirement
   naming its feature in the same PR as the code. The same query from any other JID, or on a
-  username that does not exist, MUST be answered `service-unavailable`. The server domain's
+  username that does not exist, MUST be answered `service-unavailable`. A server that asks
+  from its own domain on its users' behalf, as Openfire does for entity caps (R14), is such
+  a JID: it learns none of the user's features and may ask again at each presence, which is
+  accepted, since chat states are negotiated in the messages themselves (XEP-0085 §5.1; a
+  Rocket.Chat decision). The server domain's
   features stay those of [service-discovery R1](service-discovery.md); service-discovery R8
   and its Out of scope entry on XEP-0115 change in the same PR as the code (XEP-0030 §3.1,
   §8; XEP-0085 §4; XEP-0115 §7).
@@ -216,6 +220,14 @@ This spec predates the intent stage, so no intent produced it.
   off for themselves alone, which departs from the MUST of XEP-0085 §5.2 and §9 that a
   client let its user do so (XEP-0085 §2, §4, §5.2, §9; a Rocket.Chat decision, as Matrix
   federation's `Federation_Service_EDU_Process_Typing`).
+- **R19** When the server stops, because XMPP is turned off or the license loses
+  `federation` ([configuration-and-lifecycle R2](configuration-and-lifecycle.md)), a change
+  of the listener settings restarts it (configuration-and-lifecycle R6), or the service
+  stops (configuration-and-lifecycle R8), every indicator R3, R9 and R10 show MUST be
+  cleared at once, as turning R12's setting off clears them. After a restart, an indicator
+  comes back only with that partner's or occupant's next chat state. A service that exits
+  without stopping, as in a crash, clears nothing, and the Rocket.Chat client's own expiry
+  ends each indicator within 15 seconds (a Rocket.Chat decision).
 
 **Capabilities**
 
@@ -409,6 +421,16 @@ None; not implemented.
   indicator does, and whatever R12 says by then. Rocket.Chat runs that expiry in
   each receiving client and the server emits nothing for it, so the service keeps the same
   time itself. A restart in the middle is accepted. R18 now says so.
+- **Q11** ~~Openfire sends the caps `disco#info` from its own server domain, not from the
+  user who received the presence, so R6 and R14 refuse it; it caches nothing and asks again
+  at each presence carrying the same `<ver>`. Should R6 also answer the server of a DM
+  partner?~~ No. A peer's clients learn chat state support from the messages themselves
+  (XEP-0085 §5.1), so the refusal breaks nothing, and the answers stay limited to the DM
+  partner. R6 now says so.
+- **Q12** ~~When the server stops, the indicators the service shows stay until R3's
+  30 seconds pass. Should stopping clear them at once?~~ Yes, as turning R12's setting off
+  does: a server that cannot receive a partner's next chat state should not keep showing
+  their last one. R19 now says so.
 
 ## References
 
