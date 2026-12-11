@@ -404,7 +404,7 @@ POP3Client.prototype.auth = function (type, username, password) {
 
 	function tlsok() {
 		if (type === 'PLAIN') {
-			initialresp = ' ' + new Buffer(username + '\u0000' + username + '\u0000' + password).toString('base64') + '=';
+			initialresp = ' ' + Buffer.from(username + '\u0000' + username + '\u0000' + password).toString('base64') + '=';
 			self.setCallback(function (resp, data) {
 				if (resp !== false) self.setState(2);
 				self.emit('auth', resp, data, data);
@@ -413,9 +413,9 @@ POP3Client.prototype.auth = function (type, username, password) {
 			self.setCallback(function (resp, data) {
 				if (resp === false) self.emit('auth', resp, 'Server responded -ERR to AUTH CRAM-MD5', data);
 				else {
-					const challenge = new Buffer(data.trim().substr(2), 'base64').toString();
+					const challenge = Buffer.from(data.trim().substr(2), 'base64').toString();
 					const hmac = crypto.createHmac('md5', password);
-					const response = new Buffer(username + ' ' + hmac.update(challenge).digest('hex')).toString('base64');
+					const response = Buffer.from(username + ' ' + hmac.update(challenge).digest('hex')).toString('base64');
 
 					self.setCallback(function (resp, data) {
 						if (resp !== false) self.setState(2);
