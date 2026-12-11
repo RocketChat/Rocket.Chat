@@ -54,7 +54,7 @@ const renderAddon = (addon: ReactNode, disabled: boolean | undefined) => {
 
 	if (!Object.keys(handlers).length) {
 		return (
-			<View style={{ opacity: disabled ? 0.5 : 1 }}>
+			<View pointerEvents={disabled ? 'none' : 'auto'} style={{ opacity: disabled ? 0.5 : 1 }}>
 				{Children.map(addon, (child) =>
 					typeof child === 'string' || typeof child === 'number' ? <RNText>{String(child)}</RNText> : child,
 				)}
