@@ -1,7 +1,6 @@
 import { configureCAS } from './cas';
 import { configureAssets } from './configureAssets';
 import { configureBoilerplate } from './configureBoilerplate';
-import { configureCDN } from './configureCDN';
 import { configureCORS } from './configureCORS';
 import { configureDirectReply } from './configureDirectReply';
 import { configureIRC } from './configureIRC';
@@ -26,7 +25,6 @@ export async function configureServer(settings: ICachedSettings) {
 		configureOAuth(settings),
 		configureAssets(settings),
 		configureCORS(settings),
-		configureCDN(settings),
 		configurePushNotifications(settings),
 		configureDirectReply(settings),
 		configureIRC(settings),

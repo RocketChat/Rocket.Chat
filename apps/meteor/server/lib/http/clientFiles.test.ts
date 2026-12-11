@@ -45,10 +45,9 @@ describe('clientFiles', () => {
 		mock.module(require.resolve('meteor/webapp'), {
 			exports: {
 				WebApp: { connectHandlers: { use: () => undefined }, categorizeRequest: () => ({}) },
-				WebAppInternals: { staticFilesMiddleware: () => undefined, setInlineScriptsAllowed: () => undefined },
+				WebAppInternals: { staticFilesMiddleware: () => undefined },
 			},
 		});
-		mock.module('../../configuration/configureBoilerplate', { exports: { getWebAppHash: () => undefined } });
 		mock.module('../../settings', { exports: { settings: { get: () => undefined } } });
 		mock.module('../utils/getURL', { exports: { getWorkspaceURL: () => 'http://localhost' } });
 		cors = await import('../cors/cors');

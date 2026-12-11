@@ -5,9 +5,8 @@ import type { RootMiddleware } from '@rocket.chat/http-router';
 import { Logger } from '@rocket.chat/logger';
 import { parseCookie, stringifySetCookie } from 'cookie';
 import type { StaticFiles } from 'meteor/webapp';
-import { WebApp, WebAppInternals } from 'meteor/webapp';
+import { WebAppInternals } from 'meteor/webapp';
 
-import { getWebAppHash } from '../../configuration/configureBoilerplate';
 import { settings } from '../../settings';
 import { getWorkspaceURL } from '../utils/getURL';
 
@@ -15,11 +14,6 @@ import { getWorkspaceURL } from '../utils/getURL';
 type NextFunction = (err?: any) => void;
 
 const logger = new Logger('CORS');
-
-let templatePromise: Promise<void> | void;
-export async function setInlineScriptsAllowed(allowed: boolean): Promise<void> {
-	templatePromise = WebAppInternals.setInlineScriptsAllowed(allowed);
-}
 
 const localhostRegexp = /^\s*(127\.0\.0\.1|::1)\s*$/;
 const isLocalhost = (address: string) => localhostRegexp.test(address);
@@ -51,10 +45,6 @@ export const forceSsl: RootMiddleware = async (c, next) => {
 // set on the node response so they reach both our routes and the ones Meteor still answers
 export const securityHeaders: RootMiddleware = async (c, next) => {
 	const res = c.env.outgoing;
-	if (templatePromise) {
-		await templatePromise;
-		templatePromise = void 0;
-	}
 
 	// XSS Protection for old browsers (IE)
 	res.setHeader('X-XSS-Protection', '1');
@@ -128,25 +118,10 @@ WebAppInternals.staticFilesMiddleware = function (
 	next: NextFunction,
 ) {
 	res.setHeader('Access-Control-Allow-Origin', '*');
-	const { arch, path, url } = WebApp.categorizeRequest(req);
 
 	if (cachingVersion && req.cookies.cache_version !== cachingVersion) {
 		res.cookie('cache_version', cachingVersion);
 		res.setHeader('Clear-Site-Data', '"cache"');
-	}
-
-	// Prevent meteor_runtime_config.js to load from a different expected hash possibly causing
-	// a cache of the file for the wrong hash and start a client loop due to the mismatch
-	// of the hashes of ui versions which would be checked against a websocket response
-	if (path === '/meteor_runtime_config.js') {
-		const hash = getWebAppHash(arch);
-
-		if (!hash || hash !== url.query.hash) {
-			res.writeHead(404);
-			return res.end();
-		}
-
-		res.setHeader('Cache-Control', 'public, max-age=3600');
 	}
 
 	return _staticFilesMiddleware(staticFiles, req, res, next);
