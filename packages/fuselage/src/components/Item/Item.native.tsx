@@ -3,7 +3,6 @@ import type { ViewStyle } from 'react-native';
 import { Pressable, View } from 'react-native';
 
 import type { ItemProps as WebItemProps } from './Item';
-import { paintOf, toneOf } from './Item.frames';
 import { ItemContext } from './ItemContext';
 import { holdsLines } from './holdsLines';
 import { mapPressHandlers } from '../../helpers/mapPressHandlers';
@@ -32,10 +31,7 @@ const Item = (props: ItemProps) => {
 		align = 'center',
 		selected,
 		highlighted,
-		focused,
 		disabled,
-		editing,
-		variant,
 		multiline,
 		wrap,
 		grabbable,
@@ -73,9 +69,6 @@ const Item = (props: ItemProps) => {
 		[highlighted, grabbable, dragging, wide, multiline, heldLines, reportLines],
 	);
 
-	const tone = toneOf({ editing, disabled, variant });
-	const paint = paintOf({ editing, disabled, selected, focused: focused || pressed, reactsToPointer: false });
-
 	let opacity = 1;
 	if (disabled) {
 		opacity = 0.5;
@@ -85,6 +78,7 @@ const Item = (props: ItemProps) => {
 
 	const frameStyle: ViewStyle = {
 		flexDirection: 'row',
+		flexWrap: wrap ? 'wrap' : 'nowrap',
 		alignItems: align === 'start' ? 'flex-start' : 'center',
 		gap: wide ? 8 : 4,
 		paddingHorizontal: inlineInsets[inset],
