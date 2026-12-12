@@ -2,6 +2,8 @@ import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 
 import { RESPONSE_ALREADY_SENT, createMiddlewareSlot, createNodeServer, createRootApp } from '@rocket.chat/http-router';
+import type { HttpBindings } from '@rocket.chat/http-router';
+import type { Context } from 'hono';
 import { WebApp } from 'meteor/webapp';
 
 import { listen } from './listening/listen';
@@ -26,7 +28,23 @@ httpApp.use(baseMiddlewares.middleware);
  */
 export const addBaseMiddlewares = baseMiddlewares.add;
 
+type PageRoute = (c: Context<{ Bindings: HttpBindings }>) => Response | undefined;
+
+let pageRoute: PageRoute = () => undefined;
+
+/**
+ * Sets what answers, after every route, the requests for the web client's page; it returns `undefined` for the others,
+ * which go to Meteor.
+ */
+export const setPageRoute = (route: PageRoute): void => {
+	pageRoute = route;
+};
+
 httpApp.notFound((c) => {
+	const page = pageRoute(c);
+	if (page) {
+		return page;
+	}
 	// not through Meteor's own server, whose request listeners would reset the socket timeout set below
 	WebApp.expressApp(c.env.incoming, c.env.outgoing);
 	return RESPONSE_ALREADY_SENT;

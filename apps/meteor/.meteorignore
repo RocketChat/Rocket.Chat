@@ -2,5 +2,5 @@ coverage
 data
 dist
 vite
-client/**/*.css
 _public
+client

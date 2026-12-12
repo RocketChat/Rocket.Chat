@@ -6,7 +6,6 @@
 # Server-only runtime (DDP, accounts, mongo, webapp, ...); see packages/rocketchat-server-runtime.
 rocketchat:server-runtime
 
-rocketchat:livechat
 rocketchat:version
 
 meteor@2.3.1
@@ -14,6 +13,3 @@ meteor@2.3.1
 ecmascript@0.19.1
 typescript@5.11.1
 
-# photoswipe
-
-standard-minifier-js@3.2.0

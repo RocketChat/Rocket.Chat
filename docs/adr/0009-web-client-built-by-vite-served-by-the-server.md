@@ -51,8 +51,8 @@ Rejected alternatives:
   `develop`, so a bug that shows only without instrumentation is found there.
 - Under a `ROOT_URL` path prefix the REST API still answers at `/api`, and the E2EE service worker registers at the
   root. Neither changed with this decision.
-- Meteor still builds an empty `web.browser` program, only for its page, runtime config and static files. Dropping it
-  is the next step: the server renders the page and serves `public/` itself (#43236).
+- Meteor no longer builds a client program. The server renders the page, serves the runtime config and the static
+  files, and publishes the client version itself.
 - The client ships in a few hundred chunks rather than one per module. Startup loads a handful of grouped chunks
   (libraries, app code, and the startup routes with the layout every page renders), so the login page requests six
   scripts plus one per highlight.js language the workspace enables. Common chunks under 20 kB are copied into the lazy

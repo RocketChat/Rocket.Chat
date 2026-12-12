@@ -10,8 +10,6 @@ import { userAvatarByUsername, userAvatarById } from './user';
 import { setStaticFilesHeaders } from '../../lib/cors/cors';
 import { httpApp } from '../../lib/http/httpServer';
 
-import './middlewares';
-
 const prefix = __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '';
 
 const queryOf = (url = ''): qs.ParsedQs => {

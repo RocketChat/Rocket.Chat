@@ -18,6 +18,7 @@ import notifications from '../../lib/notifications/core/lib/Notifications';
 import { notifyGuestStatusChanged } from '../../lib/omnichannel/guests';
 import { onlineAgents, monitorAgents } from '../../lib/omnichannel/stream/agentStatus';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
+import { getClientVersion } from '../../lib/ui-master/clientVersion';
 import { getURL } from '../../lib/utils/getURL';
 import { settings } from '../../settings';
 import { use } from '../../settings/Middleware';
@@ -138,27 +139,14 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 		}
 	}
 
+	// Pages still running the previous build learn of this one at a random point 2 to 9 minutes after start, so they don't all reload at once.
 	override async started(): Promise<void> {
-		// Even after server startup, client versions might not be updated yet, the only way
-		// to make sure we can send the most up to date versions is using the publication below.
-		// Since it receives each document one at a time, we have to store them to be able to send
-		// them all when needed (i.e.: on ddp-streamer startup).
-		Meteor.server.publish_handlers.meteor_autoupdate_clientVersions.call({
-			added(_collection: string, _id: string, version: AutoUpdateRecord) {
-				clientVersionsStore.set(_id, version);
-				void api.broadcast('meteor.clientVersionUpdated', version);
-			},
-			changed(_collection: string, _id: string, version: AutoUpdateRecord) {
-				clientVersionsStore.set(_id, version);
-				void api.broadcast('meteor.clientVersionUpdated', version);
-			},
-			onStop() {
-				//
-			},
-			ready() {
-				//
-			},
-		});
+		const version = getClientVersion();
+		const delay = process.env.NODE_ENV === 'production' ? (Math.floor(Math.random() * 8) + 2) * 60_000 : 0;
+		setTimeout(() => {
+			clientVersionsStore.set(version._id, version);
+			void api.broadcast('meteor.clientVersionUpdated', version);
+		}, delay).unref();
 	}
 
 	async getAutoUpdateClientVersions(): Promise<Record<string, AutoUpdateRecord>> {

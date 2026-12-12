@@ -9,6 +9,7 @@ import { settings } from '../../settings';
 import { getURL } from '../utils/getURL';
 
 import './clientEntry';
+import './page';
 import './scripts';
 
 export * from './inject';
