@@ -373,10 +373,7 @@
 			"error",
 			{
 				"newlines-between": "always",
-				"groups": ["builtin", ["external", "internal"], ["parent", "sibling", "index"]],
-				"alphabetize": {
-					"order": "asc"
-				}
+				"groups": ["builtin", ["external", "internal"], ["parent", "sibling", "index"]]
 			}
 		],
 		"importx/no-useless-path-segments": "error",

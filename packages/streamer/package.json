@@ -36,7 +36,7 @@
 		"@rocket.chat/ddp-client": "workspace:^",
 		"@rocket.chat/jest-presets": "workspace:~",
 		"@rocket.chat/media-signaling": "workspace:^",
-		"@types/node": "~24.13.6",
+		"@types/node": "~26.6.11",
 		"jest": "~30.5.2",
 		"typescript": "~7.0.2"
 	},
