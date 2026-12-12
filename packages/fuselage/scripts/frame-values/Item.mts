@@ -5,6 +5,7 @@ import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
 import { fontScale, fraction, offScale, percent, radius, rem, size, space, themed, zIndex } from './lib/tokens.mts';
 import { webDefaults } from './lib/webDefaults.mts';
+import { tokens } from '../../src/tamagui.tokens.ts';
 
 const component = (file: string) => join(import.meta.dirname, '../../src/components/Item', file);
 
@@ -102,6 +103,30 @@ const rowInsets = (inline: Record<string, Value>, block: Record<string, Value>) 
 		),
 	);
 
+// The start indent of each depth past the top-level group: level 1 steps past the parent's disclosure (and, extended,
+// aligns the smaller child avatar's end with the parent's); deeper levels step less so titles keep their room
+const indents = { compact: [20, 32, 44, 56], extended: [32, 48, 64, 80] };
+
+// The gap between the slots of a row, narrow or wide
+const gutters = { narrow: 4, wide: 8 };
+
+// A width on the size scale, or in pixels where the scale has no step for it
+const width = (pixels: number) => (Object.hasOwn(tokens.size, `x${pixels}`) ? `$size.x${pixels}` : offScale(pixels));
+
+// The leading slot that indents a row of a nested group, named `<density>-<depth>-<gutter>`. The row's gap follows it, so
+// it is that much narrower than the indent: the padding of a row has one owner, its inset
+const rowIndents = () =>
+	Object.fromEntries(
+		Object.entries(indents).flatMap(([density, steps]) =>
+			steps.flatMap((indent, index) =>
+				Object.entries(gutters).map(([gutter, gap]) => [`${density}-${index + 1}-${gutter}`, { width: width(indent - gap) }]),
+			),
+		),
+	);
+
+// The column of an `ItemDisclosure`, which a row without one keeps in a group where another row has one
+const disclosureBox = { width: size('x16'), height: size('x20') };
+
 const generateItem = () => {
 	const frame = viewFrame({
 		render: 'div',
@@ -182,6 +207,9 @@ const generateItem = () => {
 		constant('itemFrame', frame),
 		constant('itemSurfaces', surfaces),
 		constant('itemInsets', rowInsets(edges, blockEdges)),
+		constant('itemIndentFrame', viewFrame({ ...slot, height: size('x20') })),
+		constant('itemIndents', rowIndents()),
+		constant('itemDisclosureSpacerFrame', viewFrame({ ...slot, ...disclosureBox })),
 		constant('itemGutters', { narrow: { gap: space('x4') }, wide: { gap: space('x8') } }),
 		constant('itemTones', tones),
 		constant('itemPaints', paints),
@@ -549,11 +577,33 @@ const generateItemGroupTitle = () => {
 	].join('\n\n');
 };
 
+const generateItemDisclosure = () => {
+	const frame = viewFrame({
+		...slot,
+		render: 'button',
+		position: 'relative',
+		zIndex: zIndex('raised'),
+		...disclosureBox,
+		margin: 0,
+		padding: 0,
+		cursor: 'pointer',
+		borderWidth: 0,
+		borderStyle: 'none',
+		color: { default: themed('font-secondary-info'), hover: themed('font-default') },
+		backgroundColor: { default: 'transparent', hover: themed('surface-selected') },
+		borderRadius: radius('small'),
+		...whenFocusVisible(focusRing),
+	});
+
+	return constant('itemDisclosureFrame', frame);
+};
+
 export default [
 	{ file: component('Item.tsx'), generate: generateItem },
 	{ file: component('ItemActions.tsx'), generate: generateItemActions },
 	{ file: component('ItemContent.tsx'), generate: generateItemContent },
 	{ file: component('ItemDescription.tsx'), generate: generateItemDescription },
+	{ file: component('ItemDisclosure.tsx'), generate: generateItemDisclosure },
 	{ file: component('ItemDivider.tsx'), generate: generateItemDivider },
 	{ file: component('ItemDragHandle.tsx'), generate: generateItemDragHandle },
 	{ file: component('ItemDropSlot.tsx'), generate: generateItemDropSlot },

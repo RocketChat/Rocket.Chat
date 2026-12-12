@@ -2,7 +2,7 @@ import { styled, View } from '@tamagui/core';
 import { useMemo } from 'react';
 
 import type { ItemGroupContract } from './Item.contract';
-import { ItemGroupContext } from './ItemGroupContext';
+import { ItemGroupContext, useItemGroupContext } from './ItemGroupContext';
 import type { ItemPartProps } from './types';
 import { useIdRegistry } from './useIdRegistry';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
@@ -83,6 +83,9 @@ const itemGroupInsets = {
 
 // end of generated
 
+// Deeper groups keep the indent of this depth, so titles never run out of room
+const maxIndentDepth = 4;
+
 // The group names the container its rows measure: a row in a narrow list gives up part of its inset
 const ItemGroupFrame = styled(View, {
 	...itemGroupFrame,
@@ -113,18 +116,44 @@ const ringOf = (dropTarget: ItemGroupProps['dropTarget']) => {
 
 /**
  * A list of `Item` rows. An `ItemGroupTitle` inside it labels the group, and its width drives the narrow layout.
+ * Placed inside a row's list item, it becomes that row's sub-list and indents one level.
  */
 const ItemGroup = (props: ItemGroupProps) => {
-	const { is = 'div', insetBlock = 'none', dragging, dropTarget, dropIndicator, dropDisabled, dropped, hidden, children } = props;
+	const {
+		is = 'div',
+		insetBlock = 'none',
+		density: densityProp,
+		guide,
+		dragging,
+		dropTarget,
+		dropIndicator,
+		dropDisabled,
+		dropped,
+		hidden,
+		children,
+	} = props;
+	const parent = useItemGroupContext();
+	const depth = Math.min(parent.depth + 1, maxIndentDepth);
+	const density = densityProp ?? parent.density;
 	const [titleIds, registerTitle] = useIdRegistry();
+	const [disclosureIds, registerDisclosure] = useIdRegistry();
+	const disclosures = disclosureIds.length > 0;
+	const guided = !!guide && depth > 0;
 
-	const contextValue = useMemo(() => ({ registerTitle }), [registerTitle]);
+	const contextValue = useMemo(
+		() => ({ registerTitle, registerDisclosure, disclosures, depth, density }),
+		[registerTitle, registerDisclosure, disclosures, depth, density],
+	);
 
 	const hasOwnLabel = !!props['aria-label'] || !!props['aria-labelledby'];
 	const ariaLabelledBy = !hasOwnLabel && titleIds.length > 0 ? titleIds.join(' ') : undefined;
 
 	const classes = cx(
 		cxx('rcx-item-group')({
+			[`depth-${depth}`]: depth > 0,
+			'extended': density === 'extended',
+			'guide': guided,
+			[`guide-${density}-${depth}`]: guided,
 			'dragging': !!dragging,
 			'drop-target': dropTarget ?? false,
 			'drop': dropIndicator ?? false,
@@ -146,7 +175,7 @@ const ItemGroup = (props: ItemGroupProps) => {
 					paint={paint}
 					ring={ring}
 					cursor={dropDisabled ? 'not-allowed' : undefined}
-					positioned={!!dropIndicator}
+					positioned={!!dropIndicator || guided}
 					insetBlock={insetBlock}
 					hidden={!!hidden}
 					className={classes}
@@ -178,7 +207,7 @@ const ItemGroup = (props: ItemGroupProps) => {
 					paint={paint}
 					ring={ring}
 					cursor={dropDisabled ? 'not-allowed' : undefined}
-					positioned={!!dropIndicator}
+					positioned={!!dropIndicator || guided}
 					insetBlock={insetBlock}
 					hidden={!!hidden}
 					className={classes}
@@ -209,7 +238,7 @@ const ItemGroup = (props: ItemGroupProps) => {
 				paint={paint}
 				ring={ring}
 				cursor={dropDisabled ? 'not-allowed' : undefined}
-				positioned={!!dropIndicator}
+				positioned={!!dropIndicator || guided}
 				insetBlock={insetBlock}
 				hidden={!!hidden}
 				className={classes}

@@ -1,3 +1,4 @@
+@use 'sass:list';
 @use 'sass:map';
 @use '~@rocket.chat/fuselage-tokens/dist/zIndex.scss' as layers;
 @use '../../styles/colors.scss';
@@ -85,6 +86,47 @@ button.rcx-item-group-title:focus-visible::after,
 	pointer-events: none;
 
 	border-block-end: lengths.border-width(default) solid colors.stroke(extra-light);
+}
+
+// A pseudo-element: the guide of a nested group, which drops from the centre of the parent row's disclosure. It
+// assumes rows without an inset.
+$item-edge: lengths.padding(4);
+$item-disclosure-width: lengths.size(16);
+$item-guide-starts: (
+	compact: (
+		0,
+		20,
+		32,
+		44,
+	),
+	extended: (
+		0,
+		32,
+		48,
+		64,
+	),
+);
+
+.rcx-item-group--guide::after {
+	position: absolute;
+	z-index: layer('raised');
+	inset-block: 0;
+
+	width: lengths.border-width(default);
+
+	content: '';
+
+	pointer-events: none;
+
+	background-color: colors.stroke(medium);
+}
+
+@each $density, $starts in $item-guide-starts {
+	@for $depth from 1 through 4 {
+		.rcx-item-group--guide-#{$density}-#{$depth}::after {
+			inset-inline-start: calc(#{$item-edge + lengths.margin(list.nth($starts, $depth))} + #{$item-disclosure-width} / 2);
+		}
+	}
 }
 
 // A pseudo-element: the line of a divider.
