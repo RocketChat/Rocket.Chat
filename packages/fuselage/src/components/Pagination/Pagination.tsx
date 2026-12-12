@@ -256,6 +256,8 @@ const Pagination = (props: PaginationProps) => {
 	const hasItemsPerPageSelection = itemsPerPageOptions.length > 1;
 	const currentPage = Math.floor(current / itemsPerPage);
 	const pages = Math.ceil(count / itemsPerPage);
+	const previousDisabled = pages === 0 || currentPage === 0;
+	const nextDisabled = currentPage >= pages - 1;
 	const displayedPages = useMemo(() => {
 		if (pages <= 7) {
 			// 0 1 2 3 4 5 6
@@ -348,15 +350,15 @@ const Pagination = (props: PaginationProps) => {
 								press={{
 									'role': 'button',
 									'aria-label': 'Previous page',
-									'disabled': currentPage === 0,
+									'disabled': previousDisabled,
 									'onPress': handleSetPageLinkClick(currentPage - 1),
 								}}
 							>
 								<PaginationStep
-									kind={currentPage === 0 ? 'disabled' : 'enabled'}
+									kind={previousDisabled ? 'disabled' : 'enabled'}
 									className='rcx-box rcx-box--full rcx-pagination__back'
 									render={
-										<button disabled={currentPage === 0} aria-label='Previous page' onClick={handleSetPageLinkClick(currentPage - 1)} />
+										<button disabled={previousDisabled} aria-label='Previous page' onClick={handleSetPageLinkClick(currentPage - 1)} />
 									}
 								>
 									<Chevron left size='x16' />
@@ -398,15 +400,15 @@ const Pagination = (props: PaginationProps) => {
 								press={{
 									'role': 'button',
 									'aria-label': 'Next page',
-									'disabled': currentPage === pages - 1,
+									'disabled': nextDisabled,
 									'onPress': handleSetPageLinkClick(currentPage + 1),
 								}}
 							>
 								<PaginationStep
-									kind={currentPage === pages - 1 ? 'disabled' : 'enabled'}
+									kind={nextDisabled ? 'disabled' : 'enabled'}
 									className='rcx-box rcx-box--full rcx-pagination__forward'
 									render={
-										<button disabled={currentPage === pages - 1} aria-label='Next page' onClick={handleSetPageLinkClick(currentPage + 1)} />
+										<button disabled={nextDisabled} aria-label='Next page' onClick={handleSetPageLinkClick(currentPage + 1)} />
 									}
 								>
 									<Chevron right size='x16' />
