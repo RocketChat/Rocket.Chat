@@ -76,7 +76,7 @@ const getEncryptedContent = async (filesToUpload: readonly EncryptedUpload[], e2
 	});
 };
 
-async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
+async function continueSendingMessage(chat: ChatAPI, store: UploadsAPI, message: IMessage) {
 	const { msg, rid, tmid } = message;
 	const e2eRoom = await e2e.getInstanceByRoomId(rid);
 	const shouldConvertSentMessages = await e2eRoom?.shouldConvertSentMessages({ msg });
@@ -94,10 +94,10 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 		}
 
 		/**
-		 * The first message will keep the composedMessage,
-		 * subsequent messages will have a empty text
+		 * The first queued upload will keep the composedMessage,
+		 * subsequent messages will have an empty text
 		 * */
-		const currentMsg = upload === validFiles[0] ? msg : '';
+		const currentMsg = confirmFilesQueue.length === 0 ? msg : '';
 
 		let content;
 		if (!e2eRoom || !isEncryptedUpload(upload)) {
@@ -130,6 +130,10 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 		store.setProcessingUploads(true);
 		for (const fileToConfirm of confirmFilesQueue) {
 			await sdk.rest.post(`/v1/rooms.mediaConfirm/${rid}/${fileToConfirm._id}`, fileToConfirm.composedMessage);
+			// Only clear the composer once the first upload (which carries the message text) is confirmed.
+			if (fileToConfirm === confirmFilesQueue[0]) {
+				chat.composer?.clear();
+			}
 			store.removeUpload(fileToConfirm._id);
 		}
 	} catch (error: unknown) {
@@ -157,7 +161,7 @@ export const processMessageUploads = async (chat: ChatAPI, message: IMessage): P
 	const failedUploads = filesToUpload.filter((upload) => upload.error);
 
 	if (!failedUploads.length) {
-		return continueSendingMessage(store, message);
+		return continueSendingMessage(chat, store, message);
 	}
 
 	const allUploadsFailed = failedUploads.length === filesToUpload.length;
@@ -185,7 +189,7 @@ export const processMessageUploads = async (chat: ChatAPI, message: IMessage): P
 					onConfirm: () => {
 						imperativeModal.close();
 						failedUploads.forEach((upload) => store.removeUpload(upload.id));
-						resolve(continueSendingMessage(store, message));
+						resolve(continueSendingMessage(chat, store, message));
 					},
 					onCancel: () => {
 						imperativeModal.close();
