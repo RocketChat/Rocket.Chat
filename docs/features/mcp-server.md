@@ -102,7 +102,22 @@ MCP / the Anthropic tools API require each `inputSchema` to be a plain object sc
 - resolves `oneOf`/`anyOf`/`allOf` by adopting the first branch (so a value union like `string | string[]` keeps a concrete type, and a sub-schema union yields a clean object);
 - forces a top-level `type: "object"`.
 
+Because the first branch is the one advertised, a route lists first the branch a tool should show.
+
 Tool **descriptions** are sourced from the route schema's own `description` (added in `rest-typings`), falling back to a per-route string.
+
+### Intelligent search tools
+
+The extended set includes intelligent search as two tools:
+
+- `get_ai_search` maps to `GET /api/v1/ai.search`. It finds messages by meaning, by exact terms, or both, in the rooms the caller is a member of.
+- `post_ai_search_answer` maps to `POST /api/v1/ai.search.answer`. It writes an answer to a question from messages the caller passes.
+
+An agent searches first, then passes the `_id` of the results it wants to the answer tool.
+
+Both REST endpoints keep their own gates: the AI license, `AI_Intelligent_Search_Enabled`, and, for the answer, answer generation and its LLM provider. With intelligent search off, `get_ai_search` returns no results and a `meta` object that says which part is missing. With answer generation off, `post_ai_search_answer` fails with `error-ai-not-enabled`.
+
+`GET /api/v1/ai.llm.models` is not exposed. It helps admins configure the LLM provider and has nothing to do with search.
 
 ## Dispatch
 
@@ -172,5 +187,5 @@ curl -s "${H[@]}" http://localhost:3000/api/v1/mcp \
 | EE module load                                                               | `apps/meteor/ee/server/api/index.ts`                                                               |
 | Settings (license-gated)                                                     | `apps/meteor/server/settings/ai.ts`                                                                |
 | License module                                                               | `packages/ai-search/src/constants.ts` (`AI_LICENSE_MODULE`)                                        |
-| Schema descriptions reused as tool docs                                      | `packages/rest-typings/src/v1/chat.ts`, `packages/rest-typings/src/v1/users/UsersInfoParamsGet.ts` |
+| Schema descriptions reused as tool docs                                      | `packages/rest-typings/src/v1/chat.ts`, `packages/rest-typings/src/v1/users/UsersInfoParamsGet.ts`, `packages/rest-typings/src/v1/aiSearch.ts` |
 | i18n                                                                         | `packages/i18n/src/locales/en.i18n.json` (`MCP_*` keys)                                            |

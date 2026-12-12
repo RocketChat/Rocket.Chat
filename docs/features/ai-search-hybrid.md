@@ -35,6 +35,9 @@ list.
 Results never include messages from rooms the person is not in: every result is re-checked against their
 own room access before it is shown.
 
+Agents reach the same search through the MCP server, with the same filters and the same room access
+checks. See [Intelligent search tools](mcp-server.md#intelligent-search-tools).
+
 A match percentage appears on some results and not others, depending on how the list was ranked — see
 [Score conventions](#score-conventions).
 
