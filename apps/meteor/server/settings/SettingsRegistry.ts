@@ -171,6 +171,16 @@ export class SettingsRegistry {
 
 		const { _id: _, ...settingProps } = settingFromCodeOverwritten;
 
+		// An action value names the method or endpoint the button calls, not administrator data, so the code always wins.
+		if (settingStored && settingFromCode.type === 'action' && !isEqual(settingStored.value, settingFromCodeOverwritten.value)) {
+			const overwrittenKeys = Object.keys(settingFromCodeOverwritten);
+			const removedKeys = Object.keys(settingStored).filter((key) => !['_updatedAt'].includes(key) && !overwrittenKeys.includes(key));
+
+			await this.saveUpdatedSetting(_id, settingProps, removedKeys);
+			this.store.set(settingFromCodeOverwritten);
+			return;
+		}
+
 		if (settingStored && !compareSettings(settingStored, settingFromCodeOverwritten)) {
 			const { value: _value, ...settingOverwrittenProps } = settingFromCodeOverwritten;
 
