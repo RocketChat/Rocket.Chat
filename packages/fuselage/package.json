@@ -61,6 +61,7 @@
 		"visual-regression-update": "visual-regression --update-snapshots"
 	},
 	"dependencies": {
+		"@react-stately/selection": "~3.19.0",
 		"@rocket.chat/css-in-js": "workspace:~",
 		"@rocket.chat/fuselage-tokens": "workspace:^",
 		"@rocket.chat/memo": "workspace:~",

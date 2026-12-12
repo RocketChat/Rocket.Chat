@@ -106,12 +106,12 @@ test.describe.serial('sidebar custom categories', () => {
 		test('should show a reduced menu without Rename / Delete / New channel / New category / Create new', async () => {
 			await poHomeChannel.sidebar.openCategoryMenu('Channels');
 
-			await expect(poHomeChannel.page.getByRole('menuitemcheckbox', { name: 'Move up', exact: true })).toBeVisible();
-			await expect(poHomeChannel.page.getByRole('menuitemcheckbox', { name: 'Move down', exact: true })).toBeVisible();
+			await expect(poHomeChannel.page.getByRole('menuitem', { name: 'Move up', exact: true })).toBeVisible();
+			await expect(poHomeChannel.page.getByRole('menuitem', { name: 'Move down', exact: true })).toBeVisible();
 			await expect(poHomeChannel.page.getByRole('menuitemcheckbox', { name: 'Always display' })).toBeVisible();
 
-			await expect(poHomeChannel.page.getByRole('menuitemcheckbox', { name: 'Manage', exact: true })).toHaveCount(0);
-			await expect(poHomeChannel.page.getByRole('menuitemcheckbox', { name: 'Delete', exact: true })).toHaveCount(0);
+			await expect(poHomeChannel.page.getByRole('menuitem', { name: 'Manage', exact: true })).toHaveCount(0);
+			await expect(poHomeChannel.page.getByRole('menuitem', { name: 'Delete', exact: true })).toHaveCount(0);
 			await expect(poHomeChannel.page.getByRole('menuitem', { name: 'Create new', exact: true })).toHaveCount(0);
 			await poHomeChannel.page.keyboard.press('Escape');
 		});
