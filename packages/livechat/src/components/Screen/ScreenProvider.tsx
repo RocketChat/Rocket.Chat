@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { createContext } from 'preact';
 import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
-import { parse } from 'query-string';
+import queryString from 'query-string';
 
 import { isActiveSession } from '../../helpers/isActiveSession';
 import { loadConfig } from '../../lib/main';
@@ -10,6 +10,8 @@ import { loadMessages } from '../../lib/room';
 import Triggers from '../../lib/triggers';
 import type { StoreState } from '../../store';
 import { StoreContext } from '../../store';
+
+const { parse } = queryString;
 
 export type ScreenTheme = {
 	color: string;
