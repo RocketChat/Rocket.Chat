@@ -47,6 +47,10 @@ describe('isLoginAttempt', () => {
 			expect(isLoginAttempt(payload)).to.be.true;
 		});
 
+		it('accepts a null clientAddress', () => {
+			expect(isLoginAttempt(attempt({ resume: 'token123' }, { connection: { clientAddress: null } }))).to.be.true;
+		});
+
 		it('accepts extra properties on methodArguments', () => {
 			expect(isLoginAttempt(attempt({ ldap: true, ldapOptions: { foo: 'bar' }, saml: true }))).to.be.true;
 		});
