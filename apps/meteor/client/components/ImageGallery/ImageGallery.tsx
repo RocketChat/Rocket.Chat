@@ -209,7 +209,7 @@ export const ImageGallery = ({ images, initialImageId, onClose, loadPrevious, lo
 							onReachEnd={loadNext}
 							initialSlide={initialIndex === -1 ? images.length - 1 : initialIndex}
 						>
-							{images.map(({ _id, path, url, description }) => (
+							{images.map(({ _id, path, url, name, description }) => (
 								<SwiperSlide key={_id}>
 									<div className='swiper-zoom-container'>
 										{/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events */}
@@ -224,6 +224,19 @@ export const ImageGallery = ({ images, initialImageId, onClose, loadPrevious, lo
 											<Throbber inheritColor />
 										</div>
 									</div>
+									{name && (
+										<Box
+											display='flex'
+											justifyContent='center'
+											color='font-pure-white'
+											fontScale='p2'
+											pbs={8}
+											withTruncatedText
+											onClick={preventPropagation}
+										>
+											{name}
+										</Box>
+									)}
 								</SwiperSlide>
 							))}
 						</Swiper>

@@ -9,12 +9,14 @@ import { useTranslation } from 'react-i18next';
 import type { VirtualizerHandle } from 'virtua';
 import { VList } from 'virtua';
 
+import { FileGroupMessage } from './FileGroupMessage';
 import { MessageListItem } from './MessageListItem';
 import { useRoomSubscription } from '../contexts/RoomContext';
 import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
 import { SelectedMessagesProvider } from '../providers/SelectedMessagesProvider';
 import { useMessages } from './hooks/useMessages';
 import useTryToJumpToMessage from './hooks/useTryToJumpToMessage';
+import { isFileMessage } from './lib/isFileMessage';
 import { isMessageSequential } from './lib/isMessageSequential';
 import MessageListProvider from './providers/MessageListProvider';
 import { RoomManager } from '../../../lib/RoomManager';
@@ -52,6 +54,53 @@ export type MessageListProps = {
 	setShouldJumpToBottom: Dispatch<SetStateAction<boolean>>;
 	debouncedMessageRead: () => void;
 	setKeepAtBottom: (keepAtBottom: () => void) => void;
+};
+
+/**
+ * Computes file groups: consecutive sequential file-only messages are grouped together.
+ * Batch boundaries are determined by the `groupable` flag set during upload:
+ * the first file in a batch has `groupable: false`, subsequent files have `groupable: true`.
+ */
+const computeFileGroups = (messages: IMessage[], messageGroupingPeriod: number) => {
+	const groupLeaders = new Map<string, IMessage[]>();
+	const groupedIds = new Set<string>();
+
+	let i = 0;
+	while (i < messages.length) {
+		const msg = messages[i];
+		if (!isFileMessage(msg) || MessageTypes.isSystemMessage(msg) || isThreadMessage(msg)) {
+			i++;
+			continue;
+		}
+
+		const group: IMessage[] = [msg];
+		let j = i + 1;
+		while (j < messages.length) {
+			const next = messages[j];
+			const prev = messages[j - 1];
+			if (
+				!isFileMessage(next) ||
+				MessageTypes.isSystemMessage(next) ||
+				isThreadMessage(next) ||
+				!isMessageSequential(next, prev, messageGroupingPeriod)
+			) {
+				break;
+			}
+			group.push(next);
+			j++;
+		}
+
+		if (group.length >= 2) {
+			groupLeaders.set(msg._id, group);
+			for (let k = 1; k < group.length; k++) {
+				groupedIds.add(group[k]._id);
+			}
+		}
+
+		i = j;
+	}
+
+	return { groupLeaders, groupedIds };
 };
 
 export const MessageList = function MessageList({
@@ -228,6 +277,7 @@ export const MessageList = function MessageList({
 
 	const showUserAvatar = !!useUserPreference<boolean>('displayAvatars');
 	const messageGroupingPeriod = useSetting('Message_GroupingPeriod', 300);
+	const { groupLeaders, groupedIds } = useMemo(() => computeFileGroups(messages, messageGroupingPeriod), [messages, messageGroupingPeriod]);
 	const { t } = useTranslation();
 
 	const unreadMarkIndex = useRef<number | null>(null);
@@ -331,6 +381,25 @@ export const MessageList = function MessageList({
 
 						if (showUnreadDivider) {
 							unreadMarkIndex.current = index;
+						}
+
+						if (groupedIds.has(message._id)) {
+							return <div key={message._id} role='presentation' />;
+						}
+
+						const fileGroup = groupLeaders.get(message._id);
+						if (fileGroup && visible) {
+							return (
+								<Fragment key={message._id}>
+									<FileGroupMessage
+										messages={fileGroup}
+										previous={previous}
+										showUnreadDivider={showUnreadDivider}
+										showUserAvatar={showUserAvatar}
+										sequential={sequential}
+									/>
+								</Fragment>
+							);
 						}
 
 						return (
