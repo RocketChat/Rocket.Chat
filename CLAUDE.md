@@ -85,6 +85,7 @@ Read the doc that matches the task instead of scanning `docs/` wholesale.
 - [ee/packages/xmpp-server/docs/](ee/packages/xmpp-server/docs/README.md) — the XMPP server is developed spec-first; its specs, ADRs, plans and compliance matrix live in the package, not here; `/xmpp-intent`, `/xmpp-spec` and `/xmpp-plan` drive its authoring stages from any directory
 - [docs/features/](docs/features/) — per-feature notes
   - [uikit/](docs/features/uikit/README.md) — UiKit blocks, surfaces, rendering, interactions; field reference and per-surface support matrix
+  - [air-gapped-restriction.md](docs/features/air-gapped-restriction.md) — when a workspace without statistics reports becomes read-only, and why only an offline license lifts it
   - [client-boot.md](docs/features/client-boot.md) — the path to the first screen, and why components on it must not suspend
   - [web-client-hosting.md](docs/features/web-client-hosting.md) — how the server serves the Vite-built client (manifest, entry injection, CDN, cache) and how to serve the client from another host
   - [fuselage-tokens.md](docs/features/fuselage-tokens.md) — how the design tokens are layered (base colors, specialized colors per theme, scales), a token's path against its `dist` shape, who reads each output, the names Fuselage writes, Fuselage's Tamagui config, adding a token and its dark and high-contrast values
