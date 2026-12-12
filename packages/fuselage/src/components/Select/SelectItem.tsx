@@ -66,7 +66,7 @@ function SelectItem({ placeholder, emphasis = 'regular', children }: SelectItemP
 
 	return (
 		<SelectItemFrame
-			className={marked ? 'rcx-box rcx-box--full rcx-select__item rcx-select__item--placeholder' : 'rcx-box rcx-box--full rcx-select__item'}
+			className={marked ? 'rcx-box rcx-box--full rcx-input-box__item rcx-input-box__item--placeholder' : 'rcx-box rcx-box--full rcx-input-box__item'}
 			tone={placeholder ? 'placeholder' : 'value'}
 			emphasis={emphasis}
 		>
