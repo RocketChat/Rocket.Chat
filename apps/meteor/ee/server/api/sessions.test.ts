@@ -6,10 +6,10 @@ import { expect } from 'chai';
 import { ServiceBroker } from 'moleculer';
 import sinon from 'sinon';
 
-describe('session logout when the broker cannot send user.forceLogout', () => {
+describe('session logout', () => {
 	const routes: Record<string, (this: { userId: string; bodyParams: { sessionId: string } }) => Promise<unknown>> = {};
 	const transport = new ServiceBroker({ logger: false, skipProcessEventRegistration: true });
-	const broadcast = sinon.stub(transport, 'broadcast').rejects(new Error('broker unavailable'));
+	const broadcast = sinon.stub(transport, 'broadcast');
 	const unsetOneLoginToken = sinon.stub().resolves();
 	const logoutByloginTokenAndUserId = sinon.stub().resolves();
 	const session = { userId: 'owner', sessionId: 'session', loginToken: 'token' };
@@ -32,6 +32,7 @@ describe('session logout when the broker cannot send user.forceLogout', () => {
 				routes[path] = action;
 			},
 			success: (body: unknown) => body,
+			internalError: (error: string) => ({ statusCode: 500, error }),
 		};
 		mock.module('../../../server/api/api', { exports: { API: { v1 } } });
 		await import('./sessions');
@@ -40,7 +41,7 @@ describe('session logout when the broker cannot send user.forceLogout', () => {
 	after(() => mock.restoreAll());
 
 	beforeEach(() => {
-		broadcast.resetHistory();
+		broadcast.reset();
 		unsetOneLoginToken.resetHistory();
 		logoutByloginTokenAndUserId.resetHistory();
 	});
@@ -49,7 +50,8 @@ describe('session logout when the broker cannot send user.forceLogout', () => {
 		['sessions/logout.me', 'owner'],
 		['sessions/logout', 'admin'],
 	]) {
-		it(`revokes the targeted token and records the logout for ${path}`, async () => {
+		it(`revokes the token and reports a failed disconnect for ${path}`, async () => {
+			broadcast.rejects(new Error('broker unavailable'));
 			const result = await routes[path].call({ userId, bodyParams: { sessionId: 'session' } });
 
 			expect(broadcast.args).to.deep.equal([['user.forceLogout', ['owner', 'session']]]);
@@ -59,6 +61,13 @@ describe('session logout when the broker cannot send user.forceLogout', () => {
 				loginToken: 'token',
 				...(userId === 'admin' && { logoutBy: 'admin' }),
 			});
+			expect(result).to.have.property('statusCode', 500);
+		});
+
+		it(`returns the session ID when ${path} sends the disconnect`, async () => {
+			broadcast.resolves();
+			const result = await routes[path].call({ userId, bodyParams: { sessionId: 'session' } });
+
 			expect(result).to.deep.equal({ sessionId: 'session' });
 		});
 	}

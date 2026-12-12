@@ -13,7 +13,7 @@ import type { ServiceClass, IServiceClass } from './types/ServiceClass';
 type ExtendedServiceClass = { instance: IServiceClass; dependencies: string[]; isStarted: boolean };
 
 export type ClusterTransport = {
-	publish(event: string, args: unknown[]): void;
+	publish(event: string, args: unknown[]): Promise<void>;
 };
 
 const logger = new Logger('LocalBroker');
@@ -113,9 +113,16 @@ export class LocalBroker implements IBroker {
 	}
 
 	async broadcast<T extends keyof EventSignatures>(event: T, ...args: Parameters<EventSignatures[T]>): Promise<void> {
-		void this.broadcastLocal(event, ...args);
+		return this.broadcastOrThrow(event, ...args).catch((err) => logger.error({ msg: `Failed to send event ${event}`, err }));
+	}
 
-		this.clusterTransport?.publish(event, args);
+	async broadcastOrThrow<T extends keyof EventSignatures>(event: T, ...args: Parameters<EventSignatures[T]>): Promise<void> {
+		const local = this.broadcastLocal(event, ...args);
+		if (!this.clusterTransport) {
+			return local;
+		}
+
+		await Promise.all([local, this.clusterTransport.publish(event, args)]);
 	}
 
 	async broadcastLocal<T extends keyof EventSignatures>(event: T, ...args: Parameters<EventSignatures[T]>): Promise<void> {

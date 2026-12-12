@@ -89,19 +89,26 @@ describe('service', () => {
 				return LocalBrokerMock.setClusterTransport.firstCall.args[0] as ClusterTransport;
 			};
 
-			it('should send local broker broadcasts to the other instances', () => {
+			it('should send local broker broadcasts to the other instances', async () => {
 				const transport = startBroadcast();
 
-				transport.publish('user.name', [{ _id: 'u1' }]);
+				await transport.publish('user.name', [{ _id: 'u1' }]);
 
 				expect(ServiceBrokerMock.broadcast.calledOnceWith('event', { event: 'user.name', args: [{ _id: 'u1' }] })).to.be.true;
 			});
 
-			it('should not send anything while instance broadcast is disabled for troubleshooting', () => {
+			it('should propagate failed sends to the local broker', async () => {
+				const transport = startBroadcast();
+				ServiceBrokerMock.broadcast.rejects(new Error('broker unavailable'));
+
+				await expect(transport.publish('user.forceLogout', ['u1', 's1'])).to.be.rejectedWith('broker unavailable');
+			});
+
+			it('should not send anything while instance broadcast is disabled for troubleshooting', async () => {
 				const transport = startBroadcast();
 				(service as any).troubleshootDisableInstanceBroadcast = true;
 
-				transport.publish('user.name', [{ _id: 'u1' }]);
+				await transport.publish('user.name', [{ _id: 'u1' }]);
 
 				expect(ServiceBrokerMock.broadcast.called).to.be.false;
 			});

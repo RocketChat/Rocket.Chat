@@ -13,6 +13,9 @@ export interface IApiService {
 
 	broadcast<T extends keyof EventSignatures>(event: T, ...args: Parameters<EventSignatures[T]>): Promise<void>;
 
+	/** Rejects on send failure. A successful send does not confirm delivery. */
+	broadcastOrThrow<T extends keyof EventSignatures>(event: T, ...args: Parameters<EventSignatures[T]>): Promise<void>;
+
 	broadcastToServices<T extends keyof EventSignatures>(
 		services: string[],
 		event: T,
