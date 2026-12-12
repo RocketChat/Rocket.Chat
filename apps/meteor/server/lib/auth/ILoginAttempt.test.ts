@@ -2,7 +2,8 @@ import { describe, it } from 'node:test';
 
 import { expect } from 'chai';
 
-import { isLoginAttempt } from './ILoginAttempt';
+import { getLoginOptions, isLoginAttempt } from './ILoginAttempt';
+import type { ILoginAttempt } from './ILoginAttempt';
 
 const password = { digest: 'abc123', algorithm: 'sha-256' };
 
@@ -50,6 +51,14 @@ describe('isLoginAttempt', () => {
 		it('accepts extra properties on methodArguments', () => {
 			expect(isLoginAttempt(attempt({ ldap: true, ldapOptions: { foo: 'bar' }, saml: true }))).to.be.true;
 		});
+
+		it('accepts a password reset with token and new password', () => {
+			expect(isLoginAttempt(attempt({}, { methodName: 'resetPassword', methodArguments: ['reset-token', 'new-password'] }))).to.be.true;
+		});
+
+		it('accepts an email verification with token', () => {
+			expect(isLoginAttempt(attempt({}, { methodName: 'verifyEmail', methodArguments: ['verify-token'] }))).to.be.true;
+		});
 	});
 
 	describe('injection payloads', () => {
@@ -94,6 +103,10 @@ describe('isLoginAttempt', () => {
 			});
 		}
 
+		it('rejects a non-string, non-object method argument', () => {
+			expect(isLoginAttempt(attempt({}, { methodArguments: [42] }))).to.be.false;
+		});
+
 		it('rejects an empty methodArguments array', () => {
 			expect(isLoginAttempt(attempt({}, { methodArguments: [] }))).to.be.false;
 		});
@@ -122,6 +135,18 @@ describe('isLoginAttempt', () => {
 		it('accepts allowed: false without a user', () => {
 			const { user: _omitted, ...payload } = attempt({ resume: 'token123' }, { allowed: false });
 			expect(isLoginAttempt(payload)).to.be.true;
+		});
+	});
+
+	describe('getLoginOptions', () => {
+		it('returns the options of a login', () => {
+			const login = attempt({ user: { username: 'admin' }, password }) as unknown as ILoginAttempt;
+			expect(getLoginOptions(login)?.user?.username).to.equal('admin');
+		});
+
+		it('returns undefined for a password reset', () => {
+			const login = attempt({}, { methodArguments: ['reset-token', 'new-password'] }) as unknown as ILoginAttempt;
+			expect(getLoginOptions(login)).to.be.undefined;
 		});
 	});
 });

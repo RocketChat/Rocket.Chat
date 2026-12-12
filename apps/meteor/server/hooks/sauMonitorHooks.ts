@@ -4,7 +4,7 @@ import { getHeader } from '@rocket.chat/tools';
 import { Accounts } from 'meteor/accounts-base';
 import { Meteor } from 'meteor/meteor';
 
-import type { ILoginAttempt } from '../lib/auth/ILoginAttempt';
+import type { ILoginAttempt, IMethodArgument } from '../lib/auth/ILoginAttempt';
 import { deviceManagementEvents } from '../services/device-management/events';
 import { sauEvents } from '../services/sauMonitor/events';
 
@@ -18,7 +18,7 @@ Accounts.onLogin((info: ILoginAttempt) => {
 		return;
 	}
 
-	const { resume } = methodArguments.find((arg) => 'resume' in arg) ?? {};
+	const { resume } = methodArguments.find((arg): arg is IMethodArgument => typeof arg === 'object' && 'resume' in arg) ?? {};
 	const loginToken = resume ? hashLoginToken(resume) : '';
 	const instanceId = InstanceStatus.id();
 	const clientAddress = info.connection.clientAddress || getHeader(httpHeaders, 'x-real-ip');
