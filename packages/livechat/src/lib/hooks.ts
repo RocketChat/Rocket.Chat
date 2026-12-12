@@ -11,6 +11,9 @@ import { createToken } from './random';
 import { loadMessages } from './room';
 import Triggers from './triggers';
 
+type Theme = StoreState['iframe']['theme'];
+type ThemeUpdate = { [Key in keyof Theme]?: Theme[Key] | null };
+
 export const evaluateChangesAndLoadConfigByFields = async (fn: () => Promise<void>) => {
 	const oldStore = JSON.parse(
 		JSON.stringify({
@@ -142,21 +145,24 @@ const api = {
 		CustomFields.setCustomField(key, value, overwrite);
 	},
 
-	setTheme: (theme: StoreState['iframe']['theme']) => {
+	setTheme: (theme: ThemeUpdate) => {
+		if (!theme || typeof theme !== 'object') {
+			return;
+		}
+
 		const {
 			iframe,
 			iframe: { theme: currentTheme },
 		} = store.state;
+		const nextTheme = { ...currentTheme, ...theme } as Theme;
 
-		store.setState({
-			iframe: {
-				...iframe,
-				theme: {
-					...currentTheme,
-					...theme,
-				},
-			},
-		});
+		for (const key of Object.keys(theme) as Array<keyof Theme>) {
+			if (theme[key] === null) {
+				delete nextTheme[key];
+			}
+		}
+
+		store.setState({ iframe: { ...iframe, theme: nextTheme } });
 	},
 
 	setDepartment: async (value: string) => {
@@ -344,13 +350,21 @@ function onNewMessageHandler(event: MessageEvent<LivechatMessageEventData<HooksW
 
 	const { fn, args } = event.data;
 
-	if (!Object.hasOwn(api, fn)) {
+	if (!Object.hasOwn(api, fn) || !Array.isArray(args)) {
+		return;
+	}
+
+	// Messages come from other windows: keep only JSON-compatible data while preserving undefined as an explicit reset.
+	let normalizedArgs: unknown[];
+	try {
+		normalizedArgs = JSON.parse(JSON.stringify(args, (_key, value: unknown) => (value === undefined ? null : value))) as unknown[];
+	} catch {
 		return;
 	}
 
 	// There is an existing issue with overload resolution with type union arguments please see https://github.com/microsoft/TypeScript/issues/14107
 	// @ts-expect-error: A spread argument must either have a tuple type or be passed to a rest parameter
-	void api[fn](...args);
+	void api[fn](...normalizedArgs);
 }
 
 class Hooks {
