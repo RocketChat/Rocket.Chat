@@ -45,67 +45,18 @@ export const fileTypes: Record<string, FileMessageType> = {
 export class FederationMatrix extends ServiceClass implements IFederationMatrixService {
 	protected name = 'federation-matrix';
 
-	private serverName: string;
-
-	private serviceEnabled: boolean;
-
-	private processEDUTyping: boolean;
-
-	private processEDUPresence: boolean;
-
-	private processEDUReceipt: boolean;
-
-	private validateUserDomain: boolean;
-
 	private readonly logger = new Logger(this.name);
 
+	/** The domain this server federates as. */
+	private get serverName(): string {
+		return federationSDK.getConfig('serverName');
+	}
+
 	override async created(): Promise<void> {
-		this.onSettingChanged('Federation_Service_Domain', async ({ setting }): Promise<void> => {
-			const { value } = setting;
-			if (typeof value === 'string') {
-				this.serverName = value;
-			}
-		});
-
-		this.onSettingChanged('Federation_Service_Enabled', async ({ setting }): Promise<void> => {
-			const { value } = setting;
-			if (typeof value === 'boolean') {
-				this.serviceEnabled = value;
-			}
-		});
-
-		this.onSettingChanged('Federation_Service_EDU_Process_Typing', async ({ setting }): Promise<void> => {
-			const { value } = setting;
-			if (typeof value === 'boolean') {
-				this.processEDUTyping = value;
-			}
-		});
-
-		this.onSettingChanged('Federation_Service_EDU_Process_Presence', async ({ setting }): Promise<void> => {
-			const { value } = setting;
-			if (typeof value === 'boolean') {
-				this.processEDUPresence = value;
-			}
-		});
-
-		this.onSettingChanged('Federation_Service_EDU_Process_Receipt', async ({ setting }): Promise<void> => {
-			const { value } = setting;
-			if (typeof value === 'boolean') {
-				this.processEDUReceipt = value;
-			}
-		});
-
-		this.onSettingChanged('Federation_Service_Validate_User_Domain', async ({ setting }): Promise<void> => {
-			const { value } = setting;
-			if (typeof value === 'boolean') {
-				this.validateUserDomain = value;
-			}
-		});
-
 		this.onEvent(
 			'presence.status',
 			async ({ user }: { user: Pick<IUser, '_id' | 'username' | 'status' | 'statusText' | 'name' | 'roles'> }): Promise<void> => {
-				if (!this.processEDUPresence) {
+				if (!(await Settings.get<boolean>('Federation_Service_EDU_Process_Presence'))) {
 					return;
 				}
 
@@ -194,15 +145,6 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 				}
 			}
 		});
-	}
-
-	override async started(): Promise<void> {
-		this.serverName = (await Settings.get<string>('Federation_Service_Domain')) || '';
-		this.serviceEnabled = (await Settings.get<boolean>('Federation_Service_Enabled')) || false;
-		this.processEDUTyping = (await Settings.get<boolean>('Federation_Service_EDU_Process_Typing')) || false;
-		this.processEDUPresence = (await Settings.get<boolean>('Federation_Service_EDU_Process_Presence')) || false;
-		this.processEDUReceipt = (await Settings.get<boolean>('Federation_Service_EDU_Process_Receipt')) || false;
-		this.validateUserDomain = (await Settings.get<boolean>('Federation_Service_Validate_User_Domain')) || false;
 	}
 
 	async createRoom(room: IRoom, owner: IUser): Promise<{ room_id: string; event_id: string }> {
@@ -857,7 +799,10 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 	}
 
 	private async notifyUserTyping(rid: string, uid: IUser['_id'], isTyping: boolean) {
-		if (!this.serviceEnabled || !this.processEDUTyping) {
+		if (
+			!(await Settings.get<boolean>('Federation_Service_Enabled')) ||
+			!(await Settings.get<boolean>('Federation_Service_EDU_Process_Typing'))
+		) {
 			return;
 		}
 
@@ -979,7 +924,7 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 			return false;
 		}
 
-		if (!this.validateUserDomain) {
+		if (!(await Settings.get<boolean>('Federation_Service_Validate_User_Domain'))) {
 			return true;
 		}
 
@@ -992,7 +937,7 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 	}
 
 	async notifyRoomRead({ room, userId, threadId }: { room: IRoomNativeFederated; userId: string; threadId?: string }): Promise<void> {
-		if (!this.processEDUReceipt) {
+		if (!(await Settings.get<boolean>('Federation_Service_EDU_Process_Receipt'))) {
 			return;
 		}
 
