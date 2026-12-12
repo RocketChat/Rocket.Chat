@@ -1,6 +1,17 @@
 import { unescapeHTML } from './unescapeHTML.js';
 
 describe('unescapeHTML', () => {
+	it.each([
+		['A&&#39;B', "A&'B"],
+		['&&amp;', '&&'],
+		['&&#x1F600;', '&😀'],
+		['&oops &amp;&amp;', '&oops &&'],
+		['&unknown; &unterminated', '&unknown; &unterminated'],
+		['&#x110000; &amp;lt;', '&#x110000; &lt;'],
+	])('decodes references independently in %s', (input, expected) => {
+		expect(unescapeHTML(input)).toBe(expected);
+	});
+
 	it('works', () => {
 		expect(unescapeHTML('&lt;div&gt;Blah &amp; &quot;blah&quot; &amp; &apos;blah&#39;&lt;/div&gt;')).toBe(
 			'<div>Blah & "blah" & \'blah\'</div>',
