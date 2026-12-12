@@ -7,6 +7,7 @@ code:
     src/muc/MucService.ts,
     src/muc/MucRoom.ts,
     src/muc/stanzas.ts,
+    src/xml/errors.ts,
     src/iq/disco.ts,
     src/XMPPServer.ts,
     src/service/XMPPServerService.ts,
@@ -19,6 +20,7 @@ tests:
     src/muc/MucRoom.spec.ts,
     src/muc/MucService.spec.ts,
     src/muc/stanzas.spec.ts,
+    src/xml/errors.spec.ts,
     tests/integration/muc.spec.ts,
     tests/end-to-end/hosted-muc.spec.ts,
   ]
@@ -94,6 +96,20 @@ history in Rocket.Chat and lets remote users join with nothing but a room addres
   after the room is registered MUST be published as an occupant: every remote occupant
   receives their presence from `<room>@<MUC domain>/<username>`, with role `moderator` for
   the owner and `participant` otherwise (XEP-0045 §7.2.2).
+- **R19** A remote occupant MUST be removed from every hosted room they occupy under a real JID
+  (XEP-0045 §18.1.2) when any error `presence` comes from that JID; when an error `message`
+  from it carries `gone`, `internal-server-error`, `item-not-found`, `jid-malformed`,
+  `recipient-unavailable`, `redirect`, `remote-server-not-found`, `remote-server-timeout` or
+  `service-unavailable`; or when a stanza the room sends to it is dropped because its server
+  cannot be connected to. Every error presence, and the conditions `internal-server-error`,
+  `jid-malformed` and `service-unavailable`, go beyond §18.1.2's list, as Prosody and ejabberd
+  do: a server whose user's resource is gone answers a groupchat message with
+  `service-unavailable` (RFC 6121 §8.5.3.2.1). The remaining remote occupants receive the
+  removed occupant's `unavailable` presence with status code 333 and no 307 (XEP-0045 §11.1).
+  The removed occupant's Rocket.Chat subscription stays, so they can join again as R4 admits an
+  invited member. A closed S2S connection removes nobody: peers close idle streams (RFC 6120
+  §4.6.3), and a removal waits for one of the triggers above. Neither does a stanza this server
+  abandons because it is stopping.
 
 **Invitations**
 
@@ -127,7 +143,8 @@ MUC domain. `MucRoom` is the state machine: occupants keyed by nick with an `isL
 join authorization through the `authorizeMucJoin` delegate, presence fan-out to remote
 occupants only, groupchat reflection. The service implements the delegate against the
 rooms and subscriptions collections, handles `muc.occupantJoined`, `muc.occupantLeft` (left
-only, a kick is the echo of a removal) and `muc.messageReceived`, and exposes
+only: a kick is the echo of a removal, and an unreachable occupant keeps their membership)
+and `muc.messageReceived`, and exposes
 `registerHostedRoom`, `addHostedRoomMember`, `removeHostedRoomMember` and
 `inviteToHostedRoom` to the Meteor hooks. Flows are drawn in
 [architecture.md](../architecture.md#message-flow-end-to-end).
@@ -138,6 +155,8 @@ Parts of XEP-0045 not implemented:
 
 - Room configuration forms (§10), owner and admin IQ, affiliations beyond what disco reports.
 - Moderation other than kick: ban, voice, role changes initiated from the XMPP side.
+- Pinging idle occupants to find ghosts (XEP-0045 §18.1.2 MAY, XEP-0199): R19 acts only on
+  failures that traffic to the occupant reveals.
 - Discussion history on join (§7.2.13, §7.2.14): the newcomer receives no backlog.
 - Room passwords, nick changes (status 303), room destruction (§10.9).
 - Private messages between occupants (§7.5), subject changes from occupants (§8.1):
@@ -148,16 +167,6 @@ Parts of XEP-0045 not implemented:
 - Membership changes to the Rocket.Chat room by remote moderators.
 
 ## Known defects
-
-### D2 Occupants are never removed when their server's connection drops
-
-Hosted-room occupants are keyed by JID and only leave on an `unavailable` presence or a
-kick. When the S2S connection to their server is lost nothing removes them, so later
-messages keep being sent to them and the room roster is stale until their server
-reconnects. Where: nothing acts on `connection.lost` on behalf of the rooms. Test:
-`tests/integration/muc.spec.ts`, "drops the occupants of a server whose connection is
-lost"; the end-to-end harness cannot sever the link to ejabberd, so this one is an
-integration test.
 
 ### D4 A deleted room keeps running until the service restarts
 

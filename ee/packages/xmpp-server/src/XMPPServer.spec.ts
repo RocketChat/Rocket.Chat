@@ -1,7 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { parse } from 'ltx';
+import type Element from 'ltx/lib/Element';
+
 import { XMPPServer } from './XMPPServer';
+import type { XMPPServerEventMap } from './events';
 import type { Logger } from './logger';
 
 const silentLogger: Logger = {
@@ -11,6 +15,8 @@ const silentLogger: Logger = {
 	error: () => undefined,
 	child: () => silentLogger,
 };
+
+const p = (xmlString: string): Element => parse(xmlString) as unknown as Element;
 
 const fixture = (name: string) => fs.readFileSync(path.join(__dirname, '..', 'tests', 'fixtures', name), 'utf8');
 
@@ -91,5 +97,35 @@ describe('XMPPServer remote rooms', () => {
 		await expect(server.mucJoinRemoteRoom(join)).rejects.toThrow();
 		expect(server.hasRemoteMucSession(join)).toBe(false);
 		await expect(server.mucJoinRemoteRoom(join)).rejects.toThrow();
+	});
+});
+
+describe('XMPPServer hosted rooms', () => {
+	type Inbound = { handleInboundStanza: (stanza: Element) => void };
+
+	it('removes an occupant whose invitation bounces, instead of taking the bounce for an invitation (hosted-muc R19)', async () => {
+		const server = makeServer();
+		const inbound = server as unknown as Inbound;
+		const invites: unknown[] = [];
+		const left: XMPPServerEventMap['muc.occupantLeft'][] = [];
+		server.on('muc.inviteReceived', (event) => invites.push(event));
+		server.on('muc.occupantLeft', (event) => left.push(event));
+		server.mucCreateRoom({ roomId: 'team', public: true });
+		const joined = new Promise((resolve) => server.once('muc.occupantJoined', resolve));
+		inbound.handleInboundStanza(
+			p(
+				`<presence from='alice@remote.tld/pc' to='team@conference.a.localhost/alice'><x xmlns='http://jabber.org/protocol/muc'/></presence>`,
+			),
+		);
+		await joined;
+
+		inbound.handleInboundStanza(
+			p(
+				`<message from='alice@remote.tld/pc' to='team@conference.a.localhost' type='error'><x xmlns='http://jabber.org/protocol/muc#user'><invite from='diego@a.localhost'/></x><error type='wait'><recipient-unavailable xmlns='urn:ietf:params:xml:ns:xmpp-stanzas'/></error></message>`,
+			),
+		);
+
+		expect(invites).toEqual([]);
+		expect(left).toMatchObject([{ roomId: 'team', nick: 'alice', reason: 'unreachable' }]);
 	});
 });

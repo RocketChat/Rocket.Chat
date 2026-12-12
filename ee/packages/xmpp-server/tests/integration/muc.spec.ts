@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { XMPPServer } from '../../src/XMPPServer';
+import type { XMPPServerEventMap } from '../../src/events';
 import type { Logger } from '../../src/logger';
 import type { XmppDnsResolver } from '../../src/s2s/dnsResolver';
 
@@ -180,23 +181,64 @@ describe('MUC integration: hosted room joined across servers', () => {
 		expect(hostSaw).toBe('bob:hello all');
 	});
 
-	// Known defect: ../../docs/specs/hosted-muc.md#d2-occupants-are-never-removed-when-their-servers-connection-drops
-	// Last in the file: stopping the remote server ends the S2S sessions the tests above rely on.
-	it.skip('drops the occupants of a server whose connection is lost (hosted-muc D2)', async () => {
+	// After the tests above: stopping the remote server ends the S2S sessions they rely on.
+	it('removes an occupant once the room cannot reach their server, but not when the connection merely closes (hosted-muc R19)', async () => {
 		hostServer.mucCreateRoom({ roomId: 'dropped', public: true });
 
 		const roomJid = `dropped@${hostServer.mucDomain}`;
-		const hostSideJoins: string[] = [];
-		const hostSideLeaves: string[] = [];
-		hostServer.on('muc.occupantJoined', (e) => hostSideJoins.push(e.nick));
-		hostServer.on('muc.occupantLeft', (e) => hostSideLeaves.push(e.nick));
+		const hostSideLeaves: XMPPServerEventMap['muc.occupantLeft'][] = [];
+		const lostOutbound: string[] = [];
+		hostServer.on('muc.occupantLeft', (e) => hostSideLeaves.push(e));
+		hostServer.on('connection.lost', (e) => e.direction === 'outbound' && lostOutbound.push(e.domain));
+
+		const remoteSideJoins: string[] = [];
+		remoteServer.on('muc.remoteJoined', (e) => remoteSideJoins.push(e.roomJid));
 
 		await remoteServer.mucJoinRemoteRoom({ localJid: 'heidi@b.localhost', roomJid, nick: 'heidi' });
-		await waitFor(() => (hostSideJoins.includes('heidi') ? true : undefined));
+		// The join completes over the room's own connection to b.localhost, which must be up before b goes away
+		await waitFor(() => (remoteSideJoins.includes(roomJid) ? true : undefined));
 
 		await remoteServer.stop();
+		await waitFor(() => (lostOutbound.includes('b.localhost') ? true : undefined));
+		expect(hostServer.listMucOccupants('dropped')?.map((o) => o.nick)).toContain('heidi');
 
-		await waitFor(() => (hostSideLeaves.includes('heidi') ? true : undefined));
+		hostServer.mucBroadcastMessage({ roomId: 'dropped', fromNick: 'system', body: 'anyone there?' });
+
+		const left = await waitFor(() => hostSideLeaves.find((e) => e.roomId === 'dropped'));
+		expect(left).toMatchObject({ nick: 'heidi', reason: 'unreachable' });
 		expect(hostServer.listMucOccupants('dropped')?.map((o) => o.nick)).not.toContain('heidi');
+	});
+	// Last in the file: it stops the hosting server.
+	it('removes nobody when the hosting server stops while stanzas to an unreachable occupant wait (hosted-muc R19)', async () => {
+		// Its own server for b.localhost, so the suite's shared one is left to afterAll
+		const ivansServer = await startServer('b.localhost');
+		try {
+			hostServer.mucCreateRoom({ roomId: 'stopping', public: true });
+
+			const roomJid = `stopping@${hostServer.mucDomain}`;
+			const hostSideLeaves: XMPPServerEventMap['muc.occupantLeft'][] = [];
+			const lostOutbound: string[] = [];
+			hostServer.on('muc.occupantLeft', (e) => hostSideLeaves.push(e));
+			hostServer.on('connection.lost', (e) => e.direction === 'outbound' && lostOutbound.push(e.domain));
+
+			const remoteSideJoins: string[] = [];
+			ivansServer.on('muc.remoteJoined', (e) => remoteSideJoins.push(e.roomJid));
+
+			await ivansServer.mucJoinRemoteRoom({ localJid: 'ivan@b.localhost', roomJid, nick: 'ivan' });
+			// The join completes over the room's own connection to b.localhost, which must be up before b goes away
+			await waitFor(() => (remoteSideJoins.includes(roomJid) ? true : undefined));
+
+			await ivansServer.stop();
+			await waitFor(() => (lostOutbound.includes('b.localhost') ? true : undefined));
+
+			// Queued while the route to the stopped server reconnects, then abandoned by the stop
+			hostServer.mucBroadcastMessage({ roomId: 'stopping', fromNick: 'system', body: 'anyone there?' });
+			await hostServer.stop();
+			await new Promise((resolve) => setTimeout(resolve, 100));
+
+			expect(hostSideLeaves.filter((e) => e.roomId === 'stopping')).toEqual([]);
+		} finally {
+			await ivansServer.stop();
+		}
 	});
 });
