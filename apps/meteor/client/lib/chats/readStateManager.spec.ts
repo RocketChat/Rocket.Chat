@@ -766,10 +766,42 @@ describe('ReadStateManager.subscribeToMessages', () => {
 			// Reload starts (isLoading: true) and then fails (isLoading: false without loaded-messages)
 			hooks.emitRoomState(true);
 			hooks.emitRoomState(false);
+			expect(manager.getFirstUnreadRecordId()).toBeUndefined();
 
-			// After recovery, real deletions recalculate normally again
+			// After recovery, real-time messages and real deletions recalculate normally again
 			Messages.state.replaceAll([msg1, msg2]);
+			hooks.emitRoomMessage(msg1);
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-1');
 			Messages.state.delete('msg-1');
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-2');
+
+			unsubscribe();
+		});
+
+		it('recalculates skipped updates from the current store when a started reload fails, without triggering on clear() isLoading:false', () => {
+			const hooks = setupHistoryCallbacks();
+			const msg1 = makeMsg('msg-1', '2026-01-02T00:00:00.000Z');
+			const msg2 = makeMsg('msg-2', '2026-01-03T00:00:00.000Z');
+			Messages.state.replaceAll([msg1]);
+
+			const manager = createManager();
+			const unsubscribe = registerCleanup(manager.subscribeToMessages());
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-1');
+
+			// clear() removes messages and emits initial isLoading: false; must not recalculate yet
+			hooks.emitRoomCleared('room-id');
+			Messages.state.remove((record) => record.rid === 'room-id');
+			hooks.emitRoomState(false);
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-1');
+
+			// Reload starts; a realtime message arrives during reload and is skipped while awaiting reload
+			hooks.emitRoomState(true);
+			Messages.state.store(msg2);
+			hooks.emitRoomMessage(msg2);
+			expect(manager.getFirstUnreadRecordId()).toBe('msg-1');
+
+			// Started reload settles without loaded-messages (failure) -> must recalculate from store
+			hooks.emitRoomState(false);
 			expect(manager.getFirstUnreadRecordId()).toBe('msg-2');
 
 			unsubscribe();

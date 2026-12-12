@@ -71,6 +71,7 @@ export class ReadStateManager extends Emitter {
 			if (this.hasReloadStarted) {
 				this.isAwaitingReload = false;
 				this.hasReloadStarted = false;
+				this.updateFirstUnreadRecordId();
 			}
 		});
 		const offRoomMessages = RoomHistoryManager.subscribeToRoomMessages(this.rid, (msg) => {

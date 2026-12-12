@@ -222,7 +222,7 @@ class RoomHistoryManagerClass extends Emitter {
 
 			// `count` bounds raw messages, so a whole page can render as nothing and stall the scroll.
 			if (room.hasMore && visibleMessages.length === 0) {
-				return this.getMore(rid);
+				return await this.getMore(rid);
 			}
 
 			this.emit('loaded-messages', rid);

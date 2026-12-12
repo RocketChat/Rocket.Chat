@@ -233,7 +233,7 @@ describe('RoomHistoryManager', () => {
 
 		mockedGet.mockResolvedValueOnce({
 			messages: [createMessage('room-a', 'next-msg-1'), createMessage('room-a', 'next-msg-2')],
-			cursor: { next: 'next-cursor-2' },
+			cursor: { next: null },
 		} as never);
 
 		const loadedEvents: Array<{
@@ -258,8 +258,8 @@ describe('RoomHistoryManager', () => {
 			{
 				rid: 'room-a',
 				loaded: 12,
-				cursorNext: 'next-cursor-2',
-				hasMoreNext: true,
+				cursorNext: null,
+				hasMoreNext: false,
 			},
 		]);
 
@@ -300,6 +300,54 @@ describe('RoomHistoryManager', () => {
 		expect(loadedEvents).toEqual([{ rid: 'room-a', isLoaded: true, loaded: 1 }]);
 
 		offLoaded();
+	});
+
+	it('keeps isLoading true while recursive getMore pagination is pending', async () => {
+		const hiddenReply = {
+			...createMessage('room-a', 'hidden-reply'),
+			tmid: 'parent-id',
+		};
+		const visibleMsg = createMessage('room-a', 'visible-msg');
+
+		let resolveSecondPage!: (value: unknown) => void;
+		const secondPageStarted = new Promise<void>((resolve) => {
+			mockedGet
+				.mockResolvedValueOnce({
+					messages: [hiddenReply],
+					cursor: { previous: 'cursor-1' },
+					unreadNotLoaded: 0,
+				} as never)
+				.mockImplementationOnce(() => {
+					resolve();
+					return new Promise((res) => {
+						resolveSecondPage = res;
+					}) as never;
+				});
+		});
+
+		const loadingStates: boolean[] = [];
+		const offState = RoomHistoryManager.subscribeToRoom('room-a', (state) => {
+			loadingStates.push(state.isLoading);
+		});
+
+		const pending = RoomHistoryManager.getMore('room-a');
+		await secondPageStarted;
+		await Promise.resolve();
+
+		expect(RoomHistoryManager.isLoading('room-a')).toBe(true);
+		expect(loadingStates.every(Boolean)).toBe(true);
+
+		resolveSecondPage({
+			messages: [visibleMsg],
+			cursor: { previous: null },
+			unreadNotLoaded: 0,
+		});
+		await pending;
+
+		expect(mockedGet).toHaveBeenCalledTimes(2);
+		expect(RoomHistoryManager.isLoading('room-a')).toBe(false);
+
+		offState();
 	});
 
 	it('emits loaded-messages with rid in loadSurroundingMessages after room.loaded is updated', async () => {
