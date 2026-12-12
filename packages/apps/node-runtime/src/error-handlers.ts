@@ -1,3 +1,5 @@
+import process from 'node:process';
+
 import * as Messenger from '@rocket.chat/apps/base-runtime/dist/lib/messenger';
 
 export default function registerErrorListeners() {

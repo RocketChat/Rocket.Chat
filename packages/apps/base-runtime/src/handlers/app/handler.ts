@@ -1,3 +1,5 @@
+import { types } from 'node:util';
+
 import handleConstructApp from './construct';
 import handleGetStatus from './handleGetStatus';
 import handleInitialize from './handleInitialize';
@@ -106,7 +108,7 @@ export default async function handleApp(request: RequestContext): Promise<Define
 			return e;
 		}
 
-		if (!(e instanceof Error)) {
+		if (!types.isNativeError(e)) {
 			return new JsonRpcError('Unknown error', SERVER_ERROR, e);
 		}
 

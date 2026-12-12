@@ -80,4 +80,50 @@ describe('BaseRuntimeSubprocessController', () => {
 		assert.strictEqual(id, 'requestId');
 		assert.strictEqual(result, 'random-message-id');
 	});
+
+	it('unconditionally binds appPackage.info.id instead of trusting RPC-supplied appId', { timeout: 15_000 }, async () => {
+		const messageBridge = manager.getBridges().getMessageBridge();
+		const doCreateSpy = mock.method(messageBridge, 'doCreate', () => Promise.resolve('msg-id'));
+		const messageParam = { room: { id: '123' }, sender: { id: '456' }, text: 'Spoofed' };
+
+		const response = await controller['handleBridgeMessage'](
+			request('req-spoof-pos', 'bridges:getMessageBridge:doCreate', [messageParam, 'victim-app-uuid']),
+		);
+
+		assert.ok(isSuccessObject(response));
+		assert.deepStrictEqual(doCreateSpy.mock.calls[0].arguments, [messageParam, appPackage.info.id]);
+	});
+
+	it('overwrites nested appId in HttpBridgeRequestInfo and non-trailing appId params', { timeout: 15_000 }, async () => {
+		const httpBridge = manager.getBridges().getHttpBridge();
+		const doCallSpy = mock.method(httpBridge, 'doCall', () => Promise.resolve({ statusCode: 200 }));
+
+		const httpResponse = await controller['handleBridgeMessage'](
+			request('req-http', 'bridges:getHttpBridge:doCall', [
+				{ appId: 'victim-app-uuid', method: 'get', url: 'https://example.com', request: {} },
+			]),
+		);
+
+		assert.ok(isSuccessObject(httpResponse));
+		assert.deepStrictEqual(doCallSpy.mock.calls[0].arguments, [
+			{ appId: appPackage.info.id, method: 'get', url: 'https://example.com', request: {} },
+		]);
+
+		const livechatBridge = manager.getBridges().getLivechatBridge();
+		const fetchMessagesSpy = mock.method(livechatBridge, 'do_fetchLivechatRoomMessages', () => Promise.resolve([]));
+
+		const livechatResponse = await controller['handleBridgeMessage'](
+			request('req-livechat', 'bridges:getLivechatBridge:do_fetchLivechatRoomMessages', ['victim-app-uuid', 'room-1']),
+		);
+
+		assert.ok(isSuccessObject(livechatResponse));
+		assert.deepStrictEqual(fetchMessagesSpy.mock.calls[0].arguments, [appPackage.info.id, 'room-1']);
+	});
+
+	it('rejects host-only bridges that are not exposed to subprocesses', { timeout: 15_000 }, async () => {
+		await assert.rejects(
+			() => controller['handleBridgeMessage'](request('req-host-only', 'bridges:getAppActivationBridge:doActionsChanged', [])),
+			/Invalid bridge request/,
+		);
+	});
 });

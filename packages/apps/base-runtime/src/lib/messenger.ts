@@ -34,6 +34,14 @@ const COMMAND_PONG = '_zPONG';
 
 export const RPCResponseObserver = new EventEmitter();
 
+export type IpcSender = (message: unknown) => void | Promise<void>;
+
+let customSender: IpcSender | undefined;
+
+export function setIpcSender(sender: IpcSender): void {
+	customSender = sender;
+}
+
 /**
  * The IPC channel connecting this runtime to the host process that spawned it.
  *
@@ -43,13 +51,19 @@ export const RPCResponseObserver = new EventEmitter();
  */
 export const ipcChannel = {
 	send(message: jsonrpc.JsonRpc | typeof COMMAND_PONG): Promise<void> {
+		const sanitized = sanitizeForIpc(message);
+
+		if (customSender) {
+			return Promise.resolve(customSender(sanitized));
+		}
+
 		return new Promise((resolve, reject) => {
 			if (typeof process.send !== 'function') {
 				reject(new Error('No IPC channel available to communicate with the host process'));
 				return;
 			}
 
-			process.send(sanitizeForIpc(message), undefined, undefined, (error) => (error ? reject(error) : resolve()));
+			process.send(sanitized, undefined, undefined, (error) => (error ? reject(error) : resolve()));
 		});
 	},
 };

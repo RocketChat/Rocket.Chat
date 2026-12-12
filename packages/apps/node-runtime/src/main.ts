@@ -1,10 +1,10 @@
 import './lib/loader-hook';
 
-import { setSandboxGlobals, setSandboxRequire } from '@rocket.chat/apps/base-runtime/dist/handlers/app/construct';
-import { startMainLoop } from '@rocket.chat/apps/base-runtime/dist/mainLoop';
+import * as path from 'node:path';
+import { Worker } from 'node:worker_threads';
 
-import registerErrorListeners from './error-handlers';
-import { sandboxRequire } from './lib/require';
+import { sanitizeForIpc } from '@rocket.chat/apps/dist/lib/IpcSanitizer';
+import * as jsonrpc from '@rocket.chat/apps/dist/lib/jsonrpc';
 
 if (!process.argv.includes('--subprocess') || typeof process.send !== 'function') {
 	console.error(`
@@ -16,11 +16,26 @@ if (!process.argv.includes('--subprocess') || typeof process.send !== 'function'
 	process.exit(1);
 }
 
-// The sandbox `require` handed to the app is Node's own global `require`; it
-// needs no extra globals beyond the common ones the base eval shell binds.
-setSandboxRequire(sandboxRequire);
-setSandboxGlobals({});
+if (!process.connected) {
+	process.exit(0);
+}
 
-registerErrorListeners();
+const worker = new Worker(path.resolve(__dirname, 'worker.js'), {
+	env: {},
+});
 
-startMainLoop();
+process.on('message', (message) => worker.postMessage(message));
+process.on('disconnect', () => void worker.terminate().finally(() => process.exit(0)));
+
+worker.on('message', (message) => {
+	process.send?.(sanitizeForIpc(message));
+});
+
+worker.on('error', (error) => {
+	process.send?.(sanitizeForIpc(jsonrpc.notification('uncaughtException', [error.stack || error])));
+	process.exit(1);
+});
+
+worker.on('exit', (code) => {
+	process.exit(code);
+});
