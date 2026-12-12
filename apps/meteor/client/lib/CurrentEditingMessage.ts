@@ -6,6 +6,8 @@ export class CurrentEditingMessage {
 
 	private mid?: string;
 
+	private sessionId = 0;
+
 	private queue: {
 		resolve: (release: () => void) => void;
 	}[] = [];
@@ -63,8 +65,16 @@ export class CurrentEditingMessage {
 				return;
 			}
 
-			await this.chat.data.discardDraft(this.mid);
-			this.chat.composer?.setText((await this.chat.data.getDraft(undefined)) ?? '');
+			// Clear the active edit target before restoring the room draft.
+			const { mid } = this;
+			this.mid = undefined;
+			clearHighlightMessage();
+			await this.chat.data.discardDraft(mid);
+
+			const roomDraft = (await this.chat.data.getDraft(undefined)) ?? '';
+			await this.chat.data.discardDraft(undefined);
+			this.chat.composer?.setEditingMode(false);
+			this.chat.composer?.setText(roomDraft);
 		});
 	};
 
@@ -101,8 +111,13 @@ export class CurrentEditingMessage {
 		return this.mid;
 	}
 
+	public getSessionId() {
+		return this.sessionId;
+	}
+
 	public setMID(mid: string) {
 		this.mid = mid;
+		this.sessionId += 1;
 	}
 
 	private async runExclusive<T>(callback: () => Promise<T>) {

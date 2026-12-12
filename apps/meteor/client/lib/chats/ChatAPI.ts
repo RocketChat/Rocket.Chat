@@ -143,6 +143,7 @@ export type ChatAPI = {
 	readonly currentEditingMessage: {
 		setMID(mid: IMessage['_id']): void;
 		getMID(): string | undefined;
+		getSessionId?(): number;
 		reset(): Promise<boolean>;
 		stop(): Promise<void>;
 		cancel(): Promise<void>;
