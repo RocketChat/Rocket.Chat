@@ -114,14 +114,18 @@ const api = {
 			return;
 		}
 
+		// The modal belongs to the widget and is not part of the state a popout receives.
+		const state = { ...data };
+		delete state.modal;
+
 		void evaluateChangesAndLoadConfigByFields(async () => {
 			const { user } = store.state;
 
-			if (user && data.token && user.token !== data.token) {
-				await createOrUpdateGuest({ token: data.token });
+			if (user && state.token && user.token !== state.token) {
+				await createOrUpdateGuest({ token: state.token });
 			}
 
-			store.setState(data);
+			store.setState(state);
 		});
 	},
 
