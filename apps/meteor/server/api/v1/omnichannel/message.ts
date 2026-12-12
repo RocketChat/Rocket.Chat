@@ -130,7 +130,7 @@ API.v1.addRoute(
 			}
 
 			// TODO: projection
-			const msg = await Messages.findOneById(_id);
+			const msg = await Messages.findOneByRoomIdAndMessageId(rid, _id);
 			if (!msg) {
 				throw new Error('invalid-message');
 			}
@@ -172,7 +172,7 @@ API.v1.addRoute(
 				throw new Error('invalid-room');
 			}
 
-			const message = await Messages.findOneById(_id);
+			const message = await Messages.findOneByRoomIdAndMessageId(rid, _id);
 			if (!message) {
 				throw new Error('invalid-message');
 			}
