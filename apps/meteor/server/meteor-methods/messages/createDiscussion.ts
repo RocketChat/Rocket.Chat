@@ -228,5 +228,10 @@ export const createDiscussion = async (
 		});
 	}
 
-	return create({ prid, pmid, t_name: discussionName, reply, users, user, encrypted, topic });
+	const trimmedName = discussionName?.trim();
+	if (!trimmedName) {
+		throw new ClientSafeError('error-invalid-arguments', 'Discussion name cannot be empty', { method: 'DiscussionCreation' });
+	}
+
+	return create({ prid, pmid, t_name: trimmedName, reply, users, user, encrypted, topic });
 };

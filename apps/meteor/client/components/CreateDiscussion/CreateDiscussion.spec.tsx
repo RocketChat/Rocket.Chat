@@ -21,20 +21,22 @@ const testCases = Object.values(composeStories(stories)).map((Story) => [Story.s
 const room1 = createFakeRoom({ encrypted: true, fname: 'Encrypted Room 1' });
 const room2 = createFakeRoom({ encrypted: false, fname: 'Unencrypted Room 2' });
 
+const createDiscussion = jest.fn((_params: { t_name: string }) => ({
+	success: true,
+	discussion: {
+		...createFakeRoom({
+			_id: 'discussion-id',
+			t: 'p' as const,
+			name: 'discussion-name',
+			fname: 'Discussion Name',
+			prid: 'parent-room-id',
+		}),
+		rid: 'discussion-id',
+	} as any,
+}));
+
 const appRoot = mockAppRoot()
-	.withEndpoint('POST', '/v1/rooms.createDiscussion', () => ({
-		success: true,
-		discussion: {
-			...createFakeRoom({
-				_id: 'discussion-id',
-				t: 'p' as const,
-				name: 'discussion-name',
-				fname: 'Discussion Name',
-				prid: 'parent-room-id',
-			}),
-			rid: 'discussion-id',
-		} as any,
-	}))
+	.withEndpoint('POST', '/v1/rooms.createDiscussion', createDiscussion)
 	.withEndpoint(
 		'GET',
 		'/v1/rooms.autocomplete.channelAndPrivate',
@@ -51,11 +53,34 @@ const appRoot = mockAppRoot()
 	.build();
 
 describe('CreateDiscussion', () => {
+	beforeEach(() => {
+		createDiscussion.mockClear();
+	});
+
 	test.each(testCases)('%s should have no a11y violations', async (_storyname, Story) => {
 		const { container } = render(<Story />, { wrapper: appRoot });
 
 		const results = await axe(container);
 		expect(results).toHaveNoViolations();
+	});
+
+	it('should reject a name that contains only whitespace', async () => {
+		render(<CreateDiscussion onClose={jest.fn()} defaultParentRoom={room2._id} />, { wrapper: appRoot });
+
+		await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), '   ');
+		await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+
+		expect(await screen.findByText('Required_field')).toBeInTheDocument();
+		expect(createDiscussion).not.toHaveBeenCalled();
+	});
+
+	it('should trim the name before creating the discussion', async () => {
+		render(<CreateDiscussion onClose={jest.fn()} defaultParentRoom={room2._id} />, { wrapper: appRoot });
+
+		await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), '  Release plan  ');
+		await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+
+		await waitFor(() => expect(createDiscussion).toHaveBeenCalledWith(expect.objectContaining({ t_name: 'Release plan' })));
 	});
 
 	describe('Encrypted parent room behavior', () => {
