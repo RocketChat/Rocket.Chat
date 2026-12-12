@@ -56,6 +56,10 @@ export class RolesRaw extends BaseRaw<IRole> implements IRolesModel {
 		return this.find(query, options || {}) as P extends Pick<IRole, '_id'> ? FindCursor<P> : FindCursor<IRole>;
 	}
 
+	countInIds(ids: IRole['_id'][]): Promise<number> {
+		return this.countDocuments({ _id: { $in: ids } });
+	}
+
 	findInIdsOrNames<P>(
 		_idsOrNames: IRole['_id'][],
 		options?: FindOptions<IRole>,
