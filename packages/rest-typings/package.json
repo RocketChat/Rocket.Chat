@@ -31,7 +31,7 @@
 	},
 	"devDependencies": {
 		"@rocket.chat/apps-engine": "workspace:^",
-		"mongodb": "6.16.0",
+		"mongodb": "7.8.0",
 		"tsx": "~4.22.5",
 		"typescript": "~7.0.2"
 	},
