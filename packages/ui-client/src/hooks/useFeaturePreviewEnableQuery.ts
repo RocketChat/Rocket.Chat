@@ -2,19 +2,18 @@ import { useMemo } from 'react';
 
 import type { FeaturePreviewProps } from './useFeaturePreviewList';
 
-const handleFeaturePreviewEnableQuery = (item: FeaturePreviewProps, _: any, features: FeaturePreviewProps[]) => {
-	if (item.enableQuery) {
-		const expected = item.enableQuery.value;
-		const received = features.find((el) => el.name === item.enableQuery?.name)?.value;
-		if (expected !== received) {
-			item.disabled = true;
-			item.value = false;
-		} else {
-			item.disabled = false;
+export const disableBlockedFeaturePreviews = (features: FeaturePreviewProps[]): FeaturePreviewProps[] =>
+	features.map((item) => {
+		if (!item.enableQuery) {
+			return item;
 		}
-	}
-	return item;
-};
+		const { name, value } = item.enableQuery;
+		if (features.find((feature) => feature.name === name)?.value === value) {
+			const { disabled: _disabled, ...unblocked } = item;
+			return unblocked;
+		}
+		return { ...item, disabled: true, value: false };
+	});
 
 const groupFeaturePreview = (features: FeaturePreviewProps[]) =>
 	Object.entries(
@@ -28,5 +27,5 @@ const groupFeaturePreview = (features: FeaturePreviewProps[]) =>
 	);
 
 export const useFeaturePreviewEnableQuery = (features: FeaturePreviewProps[]) => {
-	return useMemo(() => groupFeaturePreview(features.map(handleFeaturePreviewEnableQuery)), [features]);
+	return useMemo(() => groupFeaturePreview(disableBlockedFeaturePreviews(features)), [features]);
 };

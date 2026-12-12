@@ -33,3 +33,17 @@ it('should return true if featurePreviewEnabled is true and feature is in userPr
 
 	expect(result.current).toBe(true);
 });
+
+it('should return false for secondarySidebar when sidebarRail is also on in userPreferences', () => {
+	const { result } = renderHook(() => useFeaturePreview('secondarySidebar'), {
+		wrapper: mockAppRoot()
+			.withSetting('Accounts_AllowFeaturePreview', true)
+			.withUserPreference('featuresPreview', [
+				{ name: 'secondarySidebar', value: true },
+				{ name: 'sidebarRail', value: true },
+			])
+			.build(),
+	});
+
+	expect(result.current).toBe(false);
+});
