@@ -94,10 +94,10 @@ async function continueSendingMessage(chat: ChatAPI, store: UploadsAPI, message:
 		}
 
 		/**
-		 * The first message will keep the composedMessage,
-		 * subsequent messages will have a empty text
+		 * The first queued upload will keep the composedMessage,
+		 * subsequent messages will have an empty text
 		 * */
-		const currentMsg = upload === validFiles[0] ? msg : '';
+		const currentMsg = confirmFilesQueue.length === 0 ? msg : '';
 
 		let content;
 		if (!e2eRoom || !isEncryptedUpload(upload)) {

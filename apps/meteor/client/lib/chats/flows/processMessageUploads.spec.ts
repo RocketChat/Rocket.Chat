@@ -50,7 +50,7 @@ const createChat = (uploads: Upload[]) => {
 };
 
 beforeEach(() => {
-	mockedGetE2ERoom.mockResolvedValue(undefined);
+	mockedGetE2ERoom.mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -104,5 +104,22 @@ describe('processMessageUploads', () => {
 		expect(clear).toHaveBeenCalledTimes(1);
 		expect(removeUpload).toHaveBeenNthCalledWith(1, 'file-1');
 		expect(removeUpload).toHaveBeenNthCalledWith(2, 'file-2');
+	});
+
+	it('should attach message text to the first queued upload even if an earlier upload lacks url', async () => {
+		const skippedUpload = { id: 'file-0', file: new File(['x'], 'pending.txt', { type: 'text/plain' }), percentage: 0 } as Upload;
+		const readyUpload = createUpload('file-1', 'ready.txt');
+		const { chat, clear } = createChat([skippedUpload, readyUpload]);
+		const message: IMessage = createFakeMessage({ msg: 'hello world' });
+
+		mockedPost.mockResolvedValueOnce({} as never);
+
+		await processMessageUploads(chat, message);
+
+		expect(mockedPost).toHaveBeenCalledWith(
+			expect.stringContaining('/file-1'),
+			expect.objectContaining({ msg: 'hello world' }),
+		);
+		expect(clear).toHaveBeenCalledTimes(1);
 	});
 });
