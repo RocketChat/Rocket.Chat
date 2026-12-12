@@ -1,6 +1,6 @@
 // Runs the Rocket.Chat server and the Vite client together. The browser only
-// talks to Vite (PORT, default 3000), which serves the page Meteor renders with
-// its own client in it and proxies server routes to Meteor (METEOR_PORT, default 3100).
+// talks to Vite (PORT, default 3000), which serves the page the server renders with
+// its own client in it and proxies server routes to the server (METEOR_PORT, default 3100).
 // With RC_SERVER_URL set, only Vite starts and it proxies to that server instead.
 import { spawn, spawnSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
