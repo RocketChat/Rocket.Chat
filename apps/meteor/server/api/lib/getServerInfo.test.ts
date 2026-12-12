@@ -1,37 +1,51 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
+import type { IWorkspaceInfo } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-const hasAllPermissionAsyncMock = sinon.stub();
+const hasPermissionAsyncMock = sinon.stub();
 const getCachedSupportedVersionsTokenMock = sinon.stub();
+const wrapPromiseMock = sinon.stub();
+const settingsGetMock = sinon.stub();
 
-// #ToDo: Fix those tests in a separate PR
-describe.skip('#getServerInfo()', () => {
-	let getServerInfo: any;
+const minimumClientVersions = { desktop: '3.0.0', mobile: '3.0.0' };
+const commonInfo = {
+	workspaceUrl: 'https://open.rocket.chat',
+	hashedWorkspaceUrl: 'hashed-url',
+	minimumClientVersions,
+	cloudWorkspaceId: 'workspace-id',
+};
+
+describe('#getServerInfo()', () => {
+	let getServerInfo: (userId?: string) => Promise<IWorkspaceInfo>;
 
 	before(async () => {
 		mock.module('../../../rocketchat.info', {
 			exports: {
-				Info: {
-					version: '3.0.1',
+				Info: { version: '3.0.1' },
+				minimumClientVersions,
+			},
+		});
+		mock.module('@rocket.chat/license', {
+			exports: {
+				License: {
+					getWorkspaceUrl: () => commonInfo.workspaceUrl,
+					getHashedWorkspaceUrl: () => commonInfo.hashedWorkspaceUrl,
 				},
 			},
 		});
 		mock.module('../../lib/authorization/hasPermission', {
-			exports: {
-				hasPermissionAsync: hasAllPermissionAsyncMock,
-			},
+			exports: { hasPermissionAsync: hasPermissionAsyncMock },
 		});
 		mock.module('../../lib/cloud/supportedVersionsToken/supportedVersionsToken', {
 			exports: {
 				getCachedSupportedVersionsToken: getCachedSupportedVersionsTokenMock,
+				wrapPromise: wrapPromiseMock,
 			},
 		});
 		mock.module('../../settings', {
-			exports: {
-				settings: new Map(),
-			},
+			exports: { settings: { get: settingsGetMock } },
 		});
 		({ getServerInfo } = await import('./getServerInfo'));
 	});
@@ -39,29 +53,41 @@ describe.skip('#getServerInfo()', () => {
 	after(() => mock.restoreAll());
 
 	beforeEach(() => {
-		hasAllPermissionAsyncMock.reset();
+		hasPermissionAsyncMock.reset();
 		getCachedSupportedVersionsTokenMock.reset();
+		wrapPromiseMock.reset();
+		wrapPromiseMock.resolves({ success: false, error: new Error('unavailable') });
+		settingsGetMock.reset();
+		settingsGetMock.withArgs('Cloud_Workspace_Id').returns(commonInfo.cloudWorkspaceId);
 	});
 
-	it('should return only the version (without the patch info) when the user is not present', async () => {
-		expect(await getServerInfo(undefined)).to.be.eql({ version: '3.0' });
+	it('should return the version without the patch number when there is no user', async () => {
+		expect(await getServerInfo(undefined)).to.be.eql({ ...commonInfo, version: '3.0' });
+		expect(hasPermissionAsyncMock.notCalled).to.be.true;
 	});
 
-	it('should return only the version (without the patch info) when the user present but they dont have permission', async () => {
-		hasAllPermissionAsyncMock.resolves(false);
-		expect(await getServerInfo('userId')).to.be.eql({ version: '3.0' });
+	it('should return the version without the patch number when the user cannot view statistics', async () => {
+		hasPermissionAsyncMock.resolves(false);
+
+		expect(await getServerInfo('userId')).to.be.eql({ ...commonInfo, version: '3.0' });
+		expect(hasPermissionAsyncMock.calledOnceWithExactly('userId', 'view-statistics')).to.be.true;
 	});
 
-	it('should return the info object + the supportedVersions from the cloud when the request to the cloud was a success', async () => {
-		const signedJwt = 'signedJwt';
-		hasAllPermissionAsyncMock.resolves(true);
-		getCachedSupportedVersionsTokenMock.resolves(signedJwt);
-		expect(await getServerInfo('userId')).to.be.eql({ info: { version: '3.0.1', supportedVersions: signedJwt } });
+	it('should return the full version and info when the user can view statistics', async () => {
+		hasPermissionAsyncMock.resolves(true);
+
+		expect(await getServerInfo('userId')).to.be.eql({ ...commonInfo, version: '3.0.1', info: { version: '3.0.1' } });
 	});
 
-	it('should return the info object ONLY from the cloud when the request to the cloud was NOT a success', async () => {
-		hasAllPermissionAsyncMock.resolves(true);
-		getCachedSupportedVersionsTokenMock.rejects();
-		expect(await getServerInfo('userId')).to.be.eql({ info: { version: '3.0.1' } });
+	it('should include the signed supported versions when the cloud token is available', async () => {
+		wrapPromiseMock.resolves({ success: true, result: 'signedJwt' });
+
+		expect(await getServerInfo(undefined)).to.be.eql({ ...commonInfo, version: '3.0', supportedVersions: { signed: 'signedJwt' } });
+	});
+
+	it('should leave out the supported versions when the cloud token is empty', async () => {
+		wrapPromiseMock.resolves({ success: true, result: '' });
+
+		expect(await getServerInfo(undefined)).to.be.eql({ ...commonInfo, version: '3.0' });
 	});
 });
