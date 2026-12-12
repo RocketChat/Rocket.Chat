@@ -133,7 +133,7 @@ const LITERAL_LETTER = /[a-zA-Z]/;
  *  2. Moment uses `Z`/`ZZ` for timezone offsets; date-fns has no `Z` token at all.
  *
  * The translator tokenizes left-to-right: it recognizes Moment's `[literal]` escape
- * syntax, longest-matches a known Moment token, and quotes any other letter as a
+ * syntax and backslash escapes, longest-matches a known Moment token, and quotes any other letter as a
  * date-fns literal so admin-configured formats keep working after the moment→date-fns
  * migration. Used by Message_DateFormat / Message_TimeFormat / Message_TimeAndDateFormat.
  */
@@ -144,13 +144,24 @@ export const momentFormatToDateFns = (momentFormat: string): string => {
 
 	const flushLiteral = () => {
 		if (literal) {
-			out += `'${literal.replace(/'/g, "''")}'`;
+			const escaped = literal.replace(/'/g, "''");
+			out += /^'+$/.test(literal) ? escaped : `'${escaped}'`;
 			literal = '';
 		}
 	};
 
 	while (i < momentFormat.length) {
 		const ch = momentFormat[i];
+
+		if (ch === '\\' && i + 1 < momentFormat.length) {
+			const next = i + 1;
+			const escaped = MOMENT_TO_DATE_FNS_TOKENS.find(([token]) => momentFormat.startsWith(token, next))?.[0] ?? momentFormat[next];
+			if (escaped && escaped !== '\\') {
+				literal += escaped;
+			}
+			i += 1 + escaped.length;
+			continue;
+		}
 
 		if (ch === '[') {
 			const end = momentFormat.indexOf(']', i + 1);
@@ -214,7 +225,12 @@ const safeFormat = (d: Date, momentFormat: string, locale?: Locale): string => {
 		useAdditionalDayOfYearTokens: true,
 	};
 	try {
-		return format(d, momentFormatToDateFns(momentFormat), options);
+		const translated = momentFormatToDateFns(momentFormat);
+		// date-fns rejects an empty pattern; a pair of Moment escape characters emits nothing.
+		if (!translated && momentFormat.includes('\\') && !Number.isNaN(d.getTime())) {
+			return '';
+		}
+		return format(d, translated, options);
 	} catch {
 		return format(d, FALLBACK_FORMAT, options);
 	}
