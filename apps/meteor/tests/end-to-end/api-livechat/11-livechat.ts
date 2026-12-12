@@ -3,7 +3,8 @@ import { after, before, describe, it } from 'node:test';
 import type { Credentials } from '@rocket.chat/api-client';
 import type { ILivechatDepartment, IUser } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
-
+import type { IMessage } from '@rocket.chat/core-typings';
+import { withDatabase } from '../../data/database.helper';
 import { sleep } from '../../../lib/utils/sleep';
 import { getCredentials, api, request, credentials } from '../../data/api-data';
 import { createCustomField, deleteCustomField } from '../../data/livechat/custom-fields';
@@ -272,16 +273,28 @@ describe('LIVECHAT - Utils', () => {
 				.send({ token: 'test', rid: 'test', pageInfo: { change: 'test', title: 'test', location: { href: 'test' } } });
 			expect(body).to.have.property('success', true);
 		});
-		it('should store values for 1 month if visitor has no room yet', async () => {
-			const { body } = await request
-				.post(api('livechat/page.visited'))
-				.set(credentials)
-				.send({ token: 'test', rid: 'test', pageInfo: { change: 'url', title: 'Rocket.Chat', location: { href: 'https://rocket.chat' } } });
-			expect(body).to.have.property('success', true);
-			expect(body).to.have.property('page');
-			expect(body.page).to.have.property('navigation');
-			expect(body.page).to.have.property('msg');
-		});
+it('should store values for 1 month if visitor has no room yet', async () => {
+    const token = getRandomVisitorToken();
+
+    const { body } = await request
+        .post(api('livechat/page.visited'))
+        .set(credentials)
+        .send({
+            token,
+            pageInfo: { change: 'url', title: 'Rocket.Chat', location: { href: 'https://rocket.chat' } },
+        });
+
+    expect(body).to.have.property('success', true);
+    expect(body).to.have.property('page');
+
+    const message = await withDatabase((db) =>
+        db.collection('rocketchat_message').findOne({ 'navigation.token': token }),
+    );
+
+    expect(message).to.not.be.null;
+    expect(message?.expireAt).to.be.instanceOf(Date);
+    expect(message?.expireAt?.getTime()).to.be.closeTo(message!.ts.getTime() + 2592000000, 5000);
+});
 		it('should store values correctly on visitor room when room is valid', async () => {
 			const visitor = await createVisitor();
 			const room = await createLivechatRoom(visitor.token);
