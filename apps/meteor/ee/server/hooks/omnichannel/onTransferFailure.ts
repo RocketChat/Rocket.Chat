@@ -27,8 +27,7 @@ const onTransferFailure = async (
 		return false;
 	}
 
-	// TODO: find enabled not archived here
-	const fallbackDepartment = await LivechatDepartment.findOneById<Pick<ILivechatDepartment, '_id' | 'name'>>(
+	const fallbackDepartment = await LivechatDepartment.findOneEnabledAndNotArchivedById<Pick<ILivechatDepartment, '_id' | 'name'>>(
 		department.fallbackForwardDepartment,
 		{
 			projection: { name: 1, _id: 1 },
