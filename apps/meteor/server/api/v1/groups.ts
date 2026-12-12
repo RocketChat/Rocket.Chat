@@ -776,19 +776,11 @@ API.v1.get(
 
 		const inclusive = this.queryParams.inclusive === 'true';
 
-		let count = 20;
-		if (this.queryParams.count) {
-			count = parseInt(String(this.queryParams.count));
-		}
-
-		let offset = 0;
-		if (this.queryParams.offset) {
-			offset = parseInt(String(this.queryParams.offset));
-		}
+		const { offset, count } = await getPaginationItems(this.queryParams);
 
 		const unreads = this.queryParams.unreads === 'true';
 
-		const showThreadMessages = this.queryParams.showThreadMessages !== 'false';
+		const showThreadMessages = this.queryParams.showThreadMessages === 'true';
 
 		const result = await getChannelHistory({
 			rid: findResult.rid,
