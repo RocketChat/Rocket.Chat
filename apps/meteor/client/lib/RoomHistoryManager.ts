@@ -58,6 +58,7 @@ export type RoomHistoryState = {
 };
 
 const roomStateEvent = (rid: IRoom['_id']) => `state:${rid}` as const;
+const roomMessageEvent = (rid: IRoom['_id']) => `message:${rid}` as const;
 
 class RoomHistoryManagerClass extends Emitter {
 	private lastRequest?: Date;
@@ -67,6 +68,8 @@ class RoomHistoryManagerClass extends Emitter {
 	// Bumped by `clear`/`close`. In-flight requests capture it at entry and discard their
 	// response if it changed, so a page from a dead window can't touch the rebuilt one.
 	private generations: Record<IRoom['_id'], number> = {};
+
+	private closingCounts: Record<IRoom['_id'], number> = {};
 
 	private requestsList: string[] = [];
 
@@ -97,6 +100,14 @@ class RoomHistoryManagerClass extends Emitter {
 
 	public subscribeToRoom(rid: IRoom['_id'], cb: (state: RoomHistoryState) => void): () => void {
 		return this.on(roomStateEvent(rid), cb);
+	}
+
+	public emitRoomMessage(msg: IMessage): void {
+		this.emit(roomMessageEvent(msg.rid), msg);
+	}
+
+	public subscribeToRoomMessages(rid: IRoom['_id'], cb: (msg: IMessage) => void): () => void {
+		return this.on(roomMessageEvent(rid), cb);
 	}
 
 	private async queue(): Promise<void> {
@@ -201,8 +212,6 @@ class RoomHistoryManagerClass extends Emitter {
 				return;
 			}
 
-			this.emit('loaded-messages');
-
 			if (!room.loaded) {
 				room.loaded = 0;
 			}
@@ -216,7 +225,7 @@ class RoomHistoryManagerClass extends Emitter {
 				return this.getMore(rid);
 			}
 
-			this.emit('loaded-messages');
+			this.emit('loaded-messages', rid);
 		} finally {
 			// When stale, `clear` already reset the flag and the rebuild owns it now.
 			if (generation === this.generation(rid)) {
@@ -275,8 +284,6 @@ class RoomHistoryManagerClass extends Emitter {
 				return;
 			}
 
-			this.emit('loaded-messages');
-
 			this.updateRoom(rid, {
 				cursorNext: result.cursor.next,
 				hasMoreNext: result.cursor.next !== null,
@@ -286,6 +293,8 @@ class RoomHistoryManagerClass extends Emitter {
 			}
 
 			room.loaded += messages.length;
+
+			this.emit('loaded-messages', rid);
 		} finally {
 			if (generation === this.generation(rid)) {
 				this.updateRoom(rid, { isLoading: false });
@@ -314,15 +323,30 @@ class RoomHistoryManagerClass extends Emitter {
 		return this.getRoom(rid).isLoading;
 	}
 
+	public isClosing(rid: IRoom['_id']) {
+		return (this.closingCounts[rid] ?? 0) > 0;
+	}
+
 	public close(rid: IRoom['_id']) {
 		this.generations[rid] = this.generation(rid) + 1;
-		Messages.state.remove((record) => record.rid === rid);
-		delete this.histories[rid];
+		this.closingCounts[rid] = (this.closingCounts[rid] ?? 0) + 1;
+		try {
+			Messages.state.remove((record) => record.rid === rid);
+			delete this.histories[rid];
+		} finally {
+			const remaining = (this.closingCounts[rid] ?? 1) - 1;
+			if (remaining <= 0) {
+				delete this.closingCounts[rid];
+			} else {
+				this.closingCounts[rid] = remaining;
+			}
+		}
 	}
 
 	public clear(rid: IRoom['_id']) {
 		this.generations[rid] = this.generation(rid) + 1;
 		const room = this.getRoom(rid);
+		this.emit('room-cleared', rid);
 		Messages.state.remove((record) => record.rid === rid);
 		room.loaded = undefined;
 		this.updateRoom(rid, {
@@ -332,7 +356,6 @@ class RoomHistoryManagerClass extends Emitter {
 			cursorPrevious: undefined,
 			cursorNext: undefined,
 		});
-		this.emit('room-cleared', rid);
 	}
 
 	public async getSurroundingMessages(message?: Pick<IMessage, '_id' | 'rid'> & { ts?: Date }) {
@@ -406,12 +429,12 @@ class RoomHistoryManagerClass extends Emitter {
 				hasMoreNext: result.cursor.next !== null,
 			});
 
-			this.emit('loaded-messages');
-
 			if (!room.loaded) {
 				room.loaded = 0;
 			}
 			room.loaded += messages.length;
+
+			this.emit('loaded-messages', message.rid);
 		} catch (error) {
 			if (generation !== this.generation(message.rid)) {
 				return;

@@ -15,6 +15,10 @@ export class ReadStateManager extends Emitter {
 
 	private subscription?: ISubscription;
 
+	private isAwaitingReload = false;
+
+	private hasReloadStarted = false;
+
 	public constructor(rid: IRoom['_id']) {
 		super();
 		this.rid = rid;
@@ -33,7 +37,72 @@ export class ReadStateManager extends Emitter {
 	};
 
 	public subscribeToMessages() {
-		return RoomHistoryManager.on('loaded-messages', () => this.updateFirstUnreadRecordId());
+		const offRoomCleared = RoomHistoryManager.on('room-cleared', (rid: IRoom['_id']) => {
+			if (rid !== this.rid) {
+				return;
+			}
+
+			this.isAwaitingReload = true;
+			this.hasReloadStarted = false;
+		});
+		const offLoadedMessages = RoomHistoryManager.on('loaded-messages', (rid?: IRoom['_id']) => {
+			if (rid !== undefined && rid !== this.rid) {
+				return;
+			}
+
+			this.isAwaitingReload = false;
+			this.hasReloadStarted = false;
+			this.updateFirstUnreadRecordId();
+		});
+		const offRoomState = RoomHistoryManager.subscribeToRoom(this.rid, (state) => {
+			if (!this.isAwaitingReload) {
+				return;
+			}
+
+			if (state.isLoading) {
+				this.hasReloadStarted = true;
+				return;
+			}
+
+			if (this.hasReloadStarted) {
+				this.isAwaitingReload = false;
+				this.hasReloadStarted = false;
+			}
+		});
+		const offRoomMessages = RoomHistoryManager.subscribeToRoomMessages(this.rid, (msg) => {
+			if (msg.u?._id === getUserId()) {
+				return;
+			}
+
+			if (this.isAwaitingReload) {
+				return;
+			}
+
+			if (document.hasFocus() && this.firstUnreadRecordId && Messages.state.has(this.firstUnreadRecordId)) {
+				return;
+			}
+
+			this.updateFirstUnreadRecordId();
+		});
+		const offStoreMessages = Messages.useStore.subscribe((state) => {
+			if (this.isAwaitingReload || RoomHistoryManager.isClosing(this.rid)) {
+				return;
+			}
+
+			if (this.firstUnreadRecordId && !state.has(this.firstUnreadRecordId)) {
+				this.updateFirstUnreadRecordId();
+			}
+		});
+
+		return () => {
+			this.isAwaitingReload = false;
+			this.hasReloadStarted = false;
+			offRoomCleared?.();
+			offLoadedMessages?.();
+			offRoomState?.();
+			offRoomMessages?.();
+			offStoreMessages?.();
+		};
 	}
 
 	public updateSubscription(subscription?: ISubscription) {
@@ -51,12 +120,16 @@ export class ReadStateManager extends Emitter {
 			return;
 		}
 
+		if (this.isAwaitingReload) {
+			return;
+		}
+
 		if (firstUpdate) {
 			this.updateFirstUnreadRecordId();
 			return;
 		}
 
-		if (document.hasFocus() && this.firstUnreadRecordId) {
+		if (document.hasFocus() && this.firstUnreadRecordId && Messages.state.has(this.firstUnreadRecordId)) {
 			return;
 		}
 
@@ -81,6 +154,10 @@ export class ReadStateManager extends Emitter {
 	}
 
 	private setFirstUnreadRecordId(firstUnreadRecordId: string | undefined) {
+		if (this.firstUnreadRecordId === firstUnreadRecordId) {
+			return;
+		}
+
 		this.firstUnreadRecordId = firstUnreadRecordId;
 		this.emit('unread-state-change', this.firstUnreadRecordId);
 	}
@@ -130,6 +207,10 @@ export class ReadStateManager extends Emitter {
 		}
 
 		if (!document.hasFocus()) {
+			return;
+		}
+
+		if (this.isAwaitingReload) {
 			return;
 		}
 
