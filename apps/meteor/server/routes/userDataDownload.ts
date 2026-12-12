@@ -10,6 +10,7 @@ import { match } from 'path-to-regexp';
 import { setStaticFilesHeaders } from '../lib/cors/cors';
 import { httpApp } from '../lib/http/httpServer';
 import { FileUpload } from '../lib/media/file-upload';
+import { getRootUrlPathPrefix } from '../lib/rootUrl';
 import { settings } from '../settings';
 
 const matchUID = async (uid: string | undefined, token: string | undefined, ownerUID: string) => {
@@ -88,4 +89,4 @@ const userDataDownloadHandler = async (req: IncomingMessage, res: ServerResponse
 	sendUserDataFile(file)(req, res, next);
 };
 
-mountNodeHandler(httpApp, userDataDownloadHandler, { prefix: __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '', path: '/data-export' });
+mountNodeHandler(httpApp, userDataDownloadHandler, { prefix: getRootUrlPathPrefix(), path: '/data-export' });

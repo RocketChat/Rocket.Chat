@@ -2,10 +2,11 @@ import crypto from 'node:crypto';
 
 import { handleDdpUpgrade } from './websocket';
 import { addUpgradeHandler, httpApp } from '../http/httpServer';
+import { getRootUrlPathPrefix } from '../rootUrl';
 
 addUpgradeHandler(handleDdpUpgrade);
 
-const pathPrefix = __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '';
+const pathPrefix = getRootUrlPathPrefix();
 const sockJsPath = `${pathPrefix}/sockjs`;
 
 // the websocket endpoint asked for without an upgrade gets SockJS's answer

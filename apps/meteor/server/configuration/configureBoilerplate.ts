@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { Meteor } from 'meteor/meteor';
 import { WebApp, WebAppInternals } from 'meteor/webapp';
 
+import { setRootUrl } from '../lib/rootUrl';
 import type { ICachedSettings } from '../settings/CachedSettings';
 
 const webAppHashes: Record<string, string> = {};
@@ -44,7 +45,7 @@ export function configureBoilerplate(settings: ICachedSettings): void {
 				host = match[1];
 				// prefix = match[2].replace(/\/$/, '');
 			}
-			(global as any).__meteor_runtime_config__.ROOT_URL = value;
+			setRootUrl(value);
 
 			// hostname = host.replace(/^https?:\/\//, '');
 			process.env.MOBILE_ROOT_URL = host;

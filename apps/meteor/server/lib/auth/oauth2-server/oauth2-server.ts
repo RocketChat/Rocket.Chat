@@ -15,6 +15,7 @@ import { serveAuthorizationServerMetadata } from '../../../oauth2-server/metadat
 import { OAuth2Server } from '../../../oauth2-server/oauth';
 import { settings } from '../../../settings/cached';
 import { httpApp } from '../../http/httpServer';
+import { getRootUrlPathPrefix } from '../../rootUrl';
 import { getWorkspaceURL } from '../../utils/getURL';
 
 const oauth2server = new OAuth2Server({
@@ -130,7 +131,7 @@ export const mountOAuth2Server = (): void => {
 			res.setHeader('Access-Control-Allow-Origin', '*');
 			return handle(req, res, next);
 		},
-		{ prefix: __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '', paths: ['/oauth'] },
+		{ prefix: getRootUrlPathPrefix(), paths: ['/oauth'] },
 	);
 };
 

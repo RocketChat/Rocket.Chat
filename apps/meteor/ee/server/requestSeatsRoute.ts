@@ -9,6 +9,7 @@ import { getSeatsRequestLink } from './lib/license/getSeatsRequestLink';
 import { authenticationMiddleware, hasPermissionMiddleware } from '../../server/api/v1/middlewares/authentication';
 import { getCheckoutUrl, fallback } from '../../server/lib/cloud/getCheckoutUrl';
 import { httpApp } from '../../server/lib/http/httpServer';
+import { getRootUrlPathPrefix } from '../../server/lib/rootUrl';
 
 const apiServer = express();
 apiServer.disable('x-powered-by');
@@ -51,5 +52,5 @@ mountNodeHandler(
 		res.setHeader('Access-Control-Allow-Origin', '*');
 		return handle(req, res, next);
 	},
-	{ prefix: __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '', paths: ['/requestSeats', '/links/manage-subscription'] },
+	{ prefix: getRootUrlPathPrefix(), paths: ['/requestSeats', '/links/manage-subscription'] },
 );
