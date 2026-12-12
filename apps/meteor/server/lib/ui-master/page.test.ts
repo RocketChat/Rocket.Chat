@@ -72,7 +72,7 @@ describe('page', () => {
 		expect(page.isPageRequest('/channel/general')).to.equal(true);
 		expect(page.isPageRequest('/_cas')).to.equal(true);
 		expect(page.isPageRequest('/_saml')).to.equal(true);
-		for (const path of ['/favicon.ico', '/robots.txt', '/app.manifest', '/voice-call-popup.html', '/_cas/x', '/_saml/authorize/x']) {
+		for (const path of ['/favicon.ico', '/robots.txt', '/voice-call-popup.html', '/_cas/x', '/_saml/authorize/x']) {
 			expect(page.isPageRequest(path), path).to.equal(false);
 		}
 	});

@@ -8,7 +8,7 @@ import { fallbackUrlUnder, pathnameOf } from '../http/fallbackUrl';
 import { setPageRoute } from '../http/httpServer';
 
 // Paths that are never the page, as Meteor's webapp decided: well-known files and the routes Meteor's packages declare.
-const NOT_PAGES = ['/favicon.ico', '/robots.txt', '/app.manifest', '/voice-call-popup.html'];
+const NOT_PAGES = ['/favicon.ico', '/robots.txt', '/voice-call-popup.html'];
 const NOT_PAGE_PREFIXES = ['/_cas/', '/_saml/'];
 
 /** Whether a path inside the `ROOT_URL` path prefix, with the prefix removed, gets the web client's page. */
