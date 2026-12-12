@@ -1,4 +1,5 @@
-import type { IRocketChatRecord } from '@rocket.chat/core-typings';
+import type { EncryptedMessageContent, IMessage, IRocketChatRecord, ISubscription } from '@rocket.chat/core-typings';
+import { isEncryptedMessageContent, isRemovedFileAttachment } from '@rocket.chat/core-typings';
 import type { StreamNames } from '@rocket.chat/ddp-client';
 import { isTruthy } from '@rocket.chat/tools';
 import localforage from 'localforage';
@@ -15,6 +16,7 @@ import { getDdpSdk } from '../sdk/ddpSdk';
 import { STORAGE_KEYS, getStoredItem } from '../sdk/storage';
 import { getUserId } from '../user';
 import { getConfig } from '../utils/getConfig';
+import { getSubscriptionDraft } from '../utils/getSubscriptionDraft';
 
 type Name = 'rooms' | 'subscriptions' | 'permissions' | 'public-settings' | 'private-settings';
 
@@ -35,7 +37,97 @@ const hasUnserializedUpdatedAt = <T>(record: T): record is T & { _updatedAt: Con
 	'_updatedAt' in record &&
 	!((record as unknown as { _updatedAt: unknown })._updatedAt instanceof Date);
 
+// The server keeps the unsent drafts of an encrypted room in plain text: keep them off the disk.
+const hasEncryptedRoomDraft = (record: unknown): record is { encrypted: true; draft?: unknown; threadDrafts?: unknown } =>
+	typeof record === 'object' &&
+	record !== null &&
+	'encrypted' in record &&
+	record.encrypted === true &&
+	('draft' in record || 'threadDrafts' in record);
+
+// Marks a cached record whose draft was left out. The sync skips an unchanged record, so the store fetches its draft after a reload.
+const DRAFT_OMITTED = 'hadDraft';
+
+const hasOmittedDraft = (record: unknown): boolean =>
+	typeof record === 'object' && record !== null && DRAFT_OMITTED in record && record[DRAFT_OMITTED] === true;
+
+// The form of a file id that the server gives (`Random.id`). Another value in a decrypted marker can be plaintext.
+const FILE_ID = /^[A-Za-z0-9]{17,24}$/;
+
+// The cache is written to disk (IndexedDB), and the client decrypts end-to-end encrypted last messages in memory.
+// Keep only the ciphertext form of an encrypted last message, so the client decrypts it again after a reload.
+// An old-format message carried its ciphertext in `msg`, which the decryption replaced: drop it.
+const toCacheRecord = <T>(input: T): T => {
+	let record = input;
+	if (hasEncryptedRoomDraft(record)) {
+		const { draft, threadDrafts, ...rest } = record;
+		const hadDraft = !!getSubscriptionDraft({ draft, threadDrafts } as Pick<ISubscription, 'draft' | 'threadDrafts'>);
+		record = (hadDraft ? { ...rest, [DRAFT_OMITTED]: true } : rest) as T;
+	}
+
+	if (typeof record !== 'object' || record === null || !('lastMessage' in record)) {
+		return record;
+	}
+
+	const { lastMessage } = record;
+	if (typeof lastMessage !== 'object' || lastMessage === null || !('t' in lastMessage) || lastMessage.t !== 'e2e') {
+		return record;
+	}
+
+	if (!isEncryptedMessageContent(lastMessage)) {
+		if (!('e2e' in lastMessage) || lastMessage.e2e !== 'done') {
+			return record;
+		}
+		const { lastMessage: _decrypted, ...rest } = record;
+		return rest as T;
+	}
+
+	const { _id, rid, ts, u, _updatedAt, tmid, content, attachments, e2e } = lastMessage as Partial<IMessage> & EncryptedMessageContent;
+	// Server markers of removed files, so the search index leaves those files out after a reload. After decryption, a
+	// marker keeps only its type and a file id: the payload can put plaintext in any other field.
+	const markers = attachments?.filter(isRemovedFileAttachment) ?? [];
+	const removedFiles =
+		e2e === 'done'
+			? markers.flatMap(({ fileId }) => {
+					if (fileId === undefined) return [{ type: 'removed-file' as const }];
+					return FILE_ID.test(fileId) ? [{ type: 'removed-file' as const, fileId }] : [];
+				})
+			: markers;
+	return {
+		...record,
+		lastMessage: {
+			_id,
+			rid,
+			ts,
+			u,
+			_updatedAt,
+			...(tmid && { tmid }),
+			t: 'e2e',
+			e2e: 'pending',
+			content,
+			...(removedFiles.length > 0 && { attachments: removedFiles }),
+		},
+	};
+};
+
+const hasDecryptedLastMessage = (record: unknown): boolean => {
+	if (typeof record !== 'object' || record === null || !('lastMessage' in record)) {
+		return false;
+	}
+	const { lastMessage } = record;
+	return (
+		typeof lastMessage === 'object' &&
+		lastMessage !== null &&
+		't' in lastMessage &&
+		lastMessage.t === 'e2e' &&
+		'e2e' in lastMessage &&
+		lastMessage.e2e === 'done'
+	);
+};
+
 localforage.config({ name: baseURI });
+
+type CacheData = { version: number; token: unknown; records: unknown[]; updatedAt: Date | string };
 
 export interface IWithManageableCache {
 	clearCacheOnLogout(): void;
@@ -64,6 +156,11 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 
 	readonly useReady = create(() => false);
 
+	private readonly scrubbedCache: Promise<void>;
+
+	// What the startup scrub read, so the first load does not read the disk again. Dropped when the cache changes.
+	private startupCache: { data: CacheData | null } | undefined;
+
 	constructor({ name, eventType, store }: { name: Name; eventType: StreamNames; store: UseBoundStore<StoreApi<IDocumentMapStore<T>>> }) {
 		this.name = name;
 		this.eventType = eventType;
@@ -74,6 +171,32 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 			: () => undefined;
 
 		CachedStoresManager.register(this);
+
+		this.scrubbedCache = this.scrubPersistedCache();
+	}
+
+	// Older clients wrote decrypted last messages and drafts of encrypted rooms to the cache.
+	// Rewrite such a cache in place when the store starts, also with no login, and keep the rest of it.
+	private async scrubPersistedCache() {
+		try {
+			const data = await localforage.getItem<CacheData>(this.name);
+			if (!data || !Array.isArray(data.records)) {
+				this.startupCache = { data };
+				return;
+			}
+
+			if (!data.records.some((record) => hasDecryptedLastMessage(record) || hasEncryptedRoomDraft(record))) {
+				this.startupCache = { data };
+				return;
+			}
+
+			const scrubbed = { ...data, records: data.records.map(toCacheRecord) };
+			await localforage.setItem(this.name, scrubbed);
+			this.startupCache = { data: scrubbed };
+			this.log('scrubbed decrypted messages from the cache');
+		} catch (error) {
+			console.error(`CachedCollection ${this.name}: could not scrub the cache`, error);
+		}
 	}
 
 	protected get eventName(): `${Name}-changed` | `${string}/${Name}-changed` {
@@ -86,7 +209,10 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 	protected abstract getToken(): unknown;
 
 	private async loadFromCache() {
-		const data = await localforage.getItem<{ version: number; token: unknown; records: unknown[]; updatedAt: Date | string }>(this.name);
+		await this.scrubbedCache;
+		const { startupCache } = this;
+		this.startupCache = undefined;
+		const data = startupCache ? startupCache.data : await localforage.getItem<CacheData>(this.name);
 
 		if (!data) {
 			return false;
@@ -187,28 +313,58 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 		// This method can be overridden to handle sync events
 	}
 
+	// Fetches the drafts that the cache left out of these records, and gives each one to restoreDraft.
+	protected async restoreOmittedDrafts(_records: T[]): Promise<void> {
+		// This method can be overridden by stores whose records carry drafts
+	}
+
+	// Puts a fetched draft back on a record that the server has not replaced since the cache load.
+	protected restoreDraft(_id: T['_id'], drafts: Partial<T>): void {
+		const current = this.store.getState().get(_id);
+		if (!current || !hasOmittedDraft(current)) {
+			return;
+		}
+		const { [DRAFT_OMITTED]: _mark, ...record } = current as T & { [DRAFT_OMITTED]?: true };
+		this.store.getState().store({ ...record, ...drafts } as T);
+	}
+
 	private async loadFromServerAndPopulate() {
 		await this.loadFromServer();
 		await this.save();
 	}
 
-	private save = withDebouncing({ wait: 1000 })(async () => {
+	private saving: Promise<void> = Promise.resolve();
+
+	private save = withDebouncing({ wait: 1000 })(() => {
+		const write = this.writeCache();
+		this.saving = write.catch(() => undefined);
+		return write;
+	});
+
+	private async writeCache() {
+		await this.scrubbedCache;
+		this.startupCache = undefined;
 		this.log('saving cache');
 		await localforage.setItem(this.name, {
 			updatedAt: this.updatedAt,
 			version: this.version,
 			token: this.getToken(),
-			records: Array.from(this.store.getState().records.values()),
+			records: Array.from(this.store.getState().records.values(), toCacheRecord),
 		});
 		this.log('saving cache (done)');
-	});
+	}
 
 	abstract clearCacheOnLogout(): void;
 
 	protected async clearCache() {
 		this.log('clearing cache');
-		await localforage.removeItem(this.name);
+		// Old records must not survive logout through a pending save or an unfinished cache write.
 		this.store.getState().replaceAll([]);
+		this.save.cancel();
+		await this.scrubbedCache;
+		this.startupCache = undefined;
+		await this.saving;
+		await localforage.removeItem(this.name);
 	}
 
 	protected setupListener() {
@@ -285,11 +441,13 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 				const actionTime = newRecord._deletedAt;
 				changes.push({
 					action: () => {
+						// A removal can carry only `_id` and `_deletedAt`: the stored record gives the listener the rest.
+						const removed = this.store.getState().get(newRecord._id) ?? newRecord;
 						this.store.getState().delete(newRecord._id);
 						if (actionTime > this.updatedAt) {
 							this.updatedAt = actionTime;
 						}
-						this.handleSyncEvent('removed', newRecord);
+						this.handleSyncEvent('removed', removed);
 					},
 					timestamp: actionTime.getTime(),
 				});
@@ -310,10 +468,14 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 	private listenerUnsubscriber: (() => void) | undefined;
 
 	private async performInitialization() {
-		if (await this.loadFromCache()) {
-			this.trySync();
-		} else {
+		if (!(await this.loadFromCache())) {
 			await this.loadFromServerAndPopulate();
+		} else {
+			this.trySync();
+			const omitted = Array.from(this.store.getState().records.values()).filter(hasOmittedDraft);
+			if (omitted.length > 0) {
+				await this.restoreOmittedDrafts(omitted).catch(console.error);
+			}
 		}
 
 		this.reconnectionUnsubscribe?.();

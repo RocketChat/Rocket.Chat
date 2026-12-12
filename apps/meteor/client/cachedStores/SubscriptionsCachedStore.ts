@@ -2,7 +2,9 @@ import type { IOmnichannelRoom, IRoom, IRoomWithRetentionPolicy, ISubscription }
 import { DEFAULT_SLA_CONFIG, isRoomNativeFederated, LivechatPriorityWeight } from '@rocket.chat/core-typings';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
+import { sdk } from '../lib/SDKClient';
 import { PrivateCachedStore } from '../lib/cachedStores/CachedStore';
+import { subscriptionRemovals } from '../lib/e2eeSearch/subscriptionRemovals';
 import { Rooms, Subscriptions } from '../stores';
 
 const mapRoomFields = (room: IRoom | undefined) => ({
@@ -82,6 +84,30 @@ class SubscriptionsCachedStore extends PrivateCachedStore<SubscriptionWithRoom, 
 
 			lm: subscription.lr ? new Date(Math.max(subscription.lr.getTime(), lastRoomUpdate?.getTime() || 0)) : lastRoomUpdate,
 		};
+	}
+
+	// Publishes the rooms of the subscriptions that a sync removed.
+	protected override handleSyncEvent(action: 'removed' | 'changed', record: SubscriptionWithRoom): void {
+		if (action === 'removed' && record.rid) subscriptionRemovals.emit('removed', { rid: record.rid });
+	}
+
+	// One request for all rooms: the server limits each route to a few calls per minute, and a user can have many drafts.
+	protected override async restoreOmittedDrafts(records: SubscriptionWithRoom[]): Promise<void> {
+		if (records.length === 0) return;
+		try {
+			const { update } = await sdk.rest.get('/v1/subscriptions.get', {});
+			const byId = new Map(update.map((subscription) => [subscription._id, subscription]));
+			for (const { _id } of records) {
+				const subscription = byId.get(_id);
+				if (!subscription) continue;
+				this.restoreDraft(_id, {
+					...(subscription.draft !== undefined && { draft: subscription.draft }),
+					...(subscription.threadDrafts !== undefined && { threadDrafts: subscription.threadDrafts }),
+				});
+			}
+		} catch (error) {
+			console.error(`CachedCollection ${this.name}: could not restore the drafts of ${records.length} rooms`, error);
+		}
 	}
 
 	async upsertSubscription(record: ISubscription): Promise<void> {
