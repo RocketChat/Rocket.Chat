@@ -120,6 +120,19 @@ describe('AppSlashCommandManager', () => {
 		assert.strictEqual(ascm.isAlreadyDefined('command'), false);
 		(ascm as any).providedCommands.set('testing', reg);
 		assert.strictEqual(ascm.isAlreadyDefined('command'), true);
+		assert.strictEqual(ascm.isAlreadyDefined('command', 'testing'), false);
+		assert.strictEqual(ascm.isAlreadyDefined('command', 'otherApp'), true);
+	});
+
+	it('addCommand allows re-adding a command already owned by the same app', async () => {
+		setupMocks();
+		const ascm = new AppSlashCommandManager(mockManager);
+
+		await ascm.addCommand('testing', TestData.getSlashCommand('reEnableCmd'));
+		await assert.doesNotReject(ascm.addCommand('testing', TestData.getSlashCommand('reEnableCmd')));
+	});
+		(ascm as any).providedCommands.set('testing', reg);
+		assert.strictEqual(ascm.isAlreadyDefined('command'), true);
 		assert.strictEqual(ascm.isAlreadyDefined('cOMMand'), true);
 		assert.strictEqual(ascm.isAlreadyDefined(' command '), true);
 		assert.strictEqual(ascm.isAlreadyDefined('c0mmand'), false);
