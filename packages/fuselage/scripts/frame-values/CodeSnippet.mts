@@ -24,7 +24,7 @@ const generate = () => {
 		...boxDefaults,
 		display: 'block',
 		marginInlineEnd: space('x8'),
-		whiteSpace: 'pre-line',
+		whiteSpace: 'pre-wrap',
 		wordBreak: 'break-all',
 	};
 
