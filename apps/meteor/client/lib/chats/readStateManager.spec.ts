@@ -894,3 +894,190 @@ describe('ReadStateManager.markAsRead', () => {
 		expect(sdk.rest.post).not.toHaveBeenCalled();
 	});
 });
+
+describe('ReadStateManager.clearUnreadMark', () => {
+	const makeMessage = (id: string, tsIso: string, overrides: Partial<IMessage> = {}): IMessage => ({
+		_id: id,
+		rid: 'room-id',
+		ts: new Date(tsIso),
+		msg: `message ${id}`,
+		u: { _id: 'other-user', username: 'other.user' },
+		_updatedAt: new Date(tsIso),
+		...overrides,
+	});
+
+	const setupRoomMessageHook = () => {
+		let roomMessageCallback: ((msg: IMessage) => void) | undefined;
+
+		(RoomHistoryManager.subscribeToRoomMessages as jest.Mock).mockImplementation((_rid: string, cb: (msg: IMessage) => void) => {
+			roomMessageCallback = cb;
+			return jest.fn();
+		});
+
+		return (msg: IMessage) => roomMessageCallback?.(msg);
+	};
+
+	it('keeps a cleared marker from returning on cached message A when message B arrives before ls advances', () => {
+		const emitRoomMessage = setupRoomMessageHook();
+		const msgA = makeMessage('msg-a', '2026-01-02T00:00:00.000Z');
+		const msgB = makeMessage('msg-b', '2026-01-03T00:00:00.000Z');
+		Messages.state.replaceAll([msgA]);
+
+		const manager = createManager();
+		const unsubscribe = registerCleanup(manager.subscribeToMessages());
+
+		expect(manager.getFirstUnreadRecordId()).toBe('msg-a');
+
+		manager.clearUnreadMark();
+		expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+
+		// Subscription update before ls advances must not restore cached message A
+		manager.updateSubscription({
+			rid: 'room-id',
+			unread: 2,
+			alert: true,
+			ls: new Date('2026-01-01T00:00:00.000Z'),
+		} as ISubscription);
+		expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+
+		// A genuinely new message B from another user creates a marker on B, not A
+		Messages.state.store(msgB);
+		emitRoomMessage(msgB);
+		expect(manager.getFirstUnreadRecordId()).toBe('msg-b');
+
+		unsubscribe();
+	});
+
+	it('ignores own messages and thread replies not shown in channel after clearUnreadMark', () => {
+		const emitRoomMessage = setupRoomMessageHook();
+		const msgA = makeMessage('msg-a', '2026-01-02T00:00:00.000Z');
+		Messages.state.replaceAll([msgA]);
+
+		const manager = createManager();
+		const unsubscribe = registerCleanup(manager.subscribeToMessages());
+
+		expect(manager.getFirstUnreadRecordId()).toBe('msg-a');
+
+		manager.clearUnreadMark();
+		expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+
+		const ownMessage = makeMessage('own-msg', '2026-01-03T00:00:00.000Z', {
+			u: { _id: 'user-id', username: 'user' },
+		});
+		Messages.state.store(ownMessage);
+		emitRoomMessage(ownMessage);
+		expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+
+		const hiddenThreadReply = makeMessage('thread-hidden', '2026-01-04T00:00:00.000Z', {
+			tmid: 'msg-a',
+			tshow: false,
+		});
+		Messages.state.store(hiddenThreadReply);
+		emitRoomMessage(hiddenThreadReply);
+		expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+
+		const shownThreadReply = makeMessage('thread-shown', '2026-01-05T00:00:00.000Z', {
+			tmid: 'msg-a',
+			tshow: true,
+		});
+		Messages.state.store(shownThreadReply);
+		emitRoomMessage(shownThreadReply);
+		expect(manager.getFirstUnreadRecordId()).toBe('thread-shown');
+
+		unsubscribe();
+	});
+
+	it('resets the cleared boundary when subscription.ls changes (Mark as unread)', () => {
+		const msg0 = makeMessage('msg-0', '2026-01-01T12:00:00.000Z');
+		const msgA = makeMessage('msg-a', '2026-01-02T00:00:00.000Z');
+		Messages.state.replaceAll([msg0, msgA]);
+
+		const manager = new ReadStateManager('room-id');
+		manager.updateSubscription({
+			rid: 'room-id',
+			unread: 1,
+			alert: true,
+			ls: new Date('2026-01-01T18:00:00.000Z'),
+		} as ISubscription);
+
+		expect(manager.getFirstUnreadRecordId()).toBe('msg-a');
+
+		manager.clearUnreadMark();
+		expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+
+		// Same ls keeps the marker cleared
+		manager.updateSubscription({
+			rid: 'room-id',
+			unread: 1,
+			alert: true,
+			ls: new Date('2026-01-01T18:00:00.000Z'),
+		} as ISubscription);
+		expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+
+		// Marking an earlier message as unread updates ls and restores the marker
+		manager.updateSubscription({
+			rid: 'room-id',
+			unread: 2,
+			alert: true,
+			ls: new Date('2026-01-01T11:59:59.999Z'),
+		} as ISubscription);
+		expect(manager.getFirstUnreadRecordId()).toBe('msg-0');
+
+		// Advancing ls on read then marking msgA as unread also works
+		manager.clearUnreadMark();
+		manager.updateSubscription({
+			rid: 'room-id',
+			unread: 0,
+			alert: false,
+			ls: new Date('2026-01-02T01:00:00.000Z'),
+		} as ISubscription);
+		expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+
+		manager.updateSubscription({
+			rid: 'room-id',
+			unread: 1,
+			alert: true,
+			ls: new Date('2026-01-01T23:59:59.999Z'),
+		} as ISubscription);
+		expect(manager.getFirstUnreadRecordId()).toBe('msg-a');
+	});
+
+	it('does not regress clearedUntil on repeated clearUnreadMark calls or let hidden thread replies hide visible messages', () => {
+		const emitRoomMessage = setupRoomMessageHook();
+		const msgA = makeMessage('msg-a', '2026-01-02T00:00:00.000Z');
+		const hiddenThreadReply = makeMessage('thread-hidden', '2026-01-04T00:00:00.000Z', {
+			tmid: 'msg-a',
+			tshow: false,
+		});
+		const msgB = makeMessage('msg-b', '2026-01-03T00:00:00.000Z');
+		Messages.state.replaceAll([msgA, hiddenThreadReply]);
+
+		const manager = createManager();
+		const unsubscribe = registerCleanup(manager.subscribeToMessages());
+
+		expect(manager.getFirstUnreadRecordId()).toBe('msg-a');
+
+		manager.clearUnreadMark();
+		expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+
+		// Clearing again when cache is empty must not reset clearedUntil back to 0
+		Messages.state.replaceAll([]);
+		manager.clearUnreadMark();
+
+		Messages.state.store(msgA);
+		manager.updateSubscription({
+			rid: 'room-id',
+			unread: 1,
+			alert: true,
+			ls: new Date('2026-01-01T00:00:00.000Z'),
+		} as ISubscription);
+		expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+
+		// Visible message newer than msgA (even if older than the hidden thread reply) creates a marker
+		Messages.state.store(msgB);
+		emitRoomMessage(msgB);
+		expect(manager.getFirstUnreadRecordId()).toBe('msg-b');
+
+		unsubscribe();
+	});
+});

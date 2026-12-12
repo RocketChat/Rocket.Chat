@@ -19,6 +19,8 @@ export class ReadStateManager extends Emitter {
 
 	private hasReloadStarted = false;
 
+	private clearedUntil = 0;
+
 	public constructor(rid: IRoom['_id']) {
 		super();
 		this.rid = rid;
@@ -112,6 +114,10 @@ export class ReadStateManager extends Emitter {
 
 		const firstUpdate = !this.subscription;
 
+		if (this.subscription && this.subscription.ls?.getTime() !== subscription.ls?.getTime()) {
+			this.clearedUntil = 0;
+		}
+
 		this.subscription = subscription;
 		LegacyRoomManager.setPropertyByRid(this.rid, 'unreadSince', this.subscription.ls);
 
@@ -144,7 +150,7 @@ export class ReadStateManager extends Emitter {
 		const firstUnreadRecord = Messages.state.findFirst(
 			(record) =>
 				record.rid === this.subscription?.rid &&
-				record.ts.getTime() > (this.subscription.ls?.getTime() ?? 0) &&
+				record.ts.getTime() > Math.max(this.subscription.ls?.getTime() ?? 0, this.clearedUntil) &&
 				record.u._id !== getUserId() &&
 				(!record.tmid || record.tshow === true),
 			(a, b) => a.ts.getTime() - b.ts.getTime(),
@@ -163,6 +169,11 @@ export class ReadStateManager extends Emitter {
 	}
 
 	public clearUnreadMark() {
+		const latest = Messages.state.findFirst(
+			(record) => record.rid === this.rid && record.u._id !== getUserId() && (!record.tmid || record.tshow === true),
+			(a, b) => b.ts.getTime() - a.ts.getTime(),
+		);
+		this.clearedUntil = Math.max(this.clearedUntil, latest?.ts.getTime() ?? 0);
 		this.setFirstUnreadRecordId(undefined);
 	}
 
