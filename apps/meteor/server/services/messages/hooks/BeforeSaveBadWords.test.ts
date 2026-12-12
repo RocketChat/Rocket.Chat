@@ -170,4 +170,52 @@ describe('Filter bad words before saving message', () => {
 
 		expect(result.msg).to.be.equal('my *******');
 	});
+
+	it('should not filter non ascii bad words listed as good words', async () => {
+		const badWords = new BeforeSaveBadWords();
+		await badWords.configure('バカ,c++', 'バカ');
+
+		const message = createMessage('バカ c++');
+
+		const result = await badWords.filterBadWords({ message });
+
+		expect(result.msg).to.be.equal('バカ ***');
+	});
+
+	it('should match good words against non ascii bad words case-insensitively', async () => {
+		const badWords = new BeforeSaveBadWords();
+		await badWords.configure('Ärger', 'ärger');
+
+		const message = createMessage('Ärger');
+
+		const result = await badWords.filterBadWords({ message });
+
+		expect(result.msg).to.be.equal('Ärger');
+	});
+
+	it('should stop filtering with the non ascii matcher when every custom bad word becomes a good word', async () => {
+		const badWords = new BeforeSaveBadWords();
+		await badWords.configure('バカ');
+		await badWords.configure('バカ', 'バカ');
+
+		const message = createMessage('バカ');
+
+		const result = await badWords.filterBadWords({ message });
+
+		expect(badWords.badWordsRegex).to.be.null;
+		expect(result.msg).to.be.equal('バカ');
+	});
+
+	it('should ignore empty custom bad word entries', async () => {
+		const badWords = new BeforeSaveBadWords();
+		await badWords.configure(',バカ, ,,');
+
+		const result = await badWords.filterBadWords({ message: createMessage('hello バカ') });
+
+		expect(result.msg).to.be.equal('hello **');
+
+		await badWords.configure(' , ,');
+
+		expect(badWords.badWordsRegex).to.be.null;
+	});
 });

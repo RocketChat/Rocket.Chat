@@ -24,6 +24,7 @@ export class BeforeSaveBadWords {
 				?.split(',')
 				.map((word) => word.trim())
 				.filter(Boolean) || [];
+		const goodWords = goodWordsList?.length ? goodWordsList.split(',').map((word) => word.trim()) : [];
 
 		const options = {
 			list: badWords,
@@ -38,15 +39,21 @@ export class BeforeSaveBadWords {
 
 		this.badWords = new Filter(options);
 
-		try {
-			this.badWordsRegex = new RegExp(`(?<=^|[\\p{P}\\p{Z}])(${badWords.map(escapeBadWord).join('|')})(?=$|[\\p{P}\\p{Z}])`, 'gmiu');
-		} catch (err) {
-			this.badWordsRegex = null;
-			this.logger.error({ msg: 'Error when initializing bad words filter', err });
+		// Good words are never masked, matching the library's case-insensitive exclusion
+		const excludedWords = new Set(goodWords.map((word) => word.toLowerCase()));
+		const regexWords = badWords.filter((word) => !excludedWords.has(word.toLowerCase()));
+
+		this.badWordsRegex = null;
+		if (regexWords.length) {
+			try {
+				this.badWordsRegex = new RegExp(`(?<=^|[\\p{P}\\p{Z}])(${regexWords.map(escapeBadWord).join('|')})(?=$|[\\p{P}\\p{Z}])`, 'gmiu');
+			} catch (err) {
+				this.logger.error({ msg: 'Error when initializing bad words filter', err });
+			}
 		}
 
-		if (goodWordsList?.length) {
-			this.badWords.removeWords(...goodWordsList.split(',').map((word) => word.trim()));
+		if (goodWords.length) {
+			this.badWords.removeWords(...goodWords);
 		}
 	}
 
