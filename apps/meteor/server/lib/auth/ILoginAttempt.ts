@@ -19,7 +19,7 @@ interface ILoginAttemptBase {
 	type: string;
 	methodName: string;
 	methodArguments: IMethodArgument[];
-	connection: IMethodConnection;
+	connection: Omit<IMethodConnection, 'clientAddress'> & { clientAddress?: string | null };
 	error?: ClientSafeError;
 }
 
@@ -103,9 +103,8 @@ const loginAttemptSchema = {
 		connection: {
 			type: 'object',
 			properties: {
-				clientAddress: { type: 'string' },
+				clientAddress: { type: 'string', nullable: true },
 			},
-			required: ['clientAddress'],
 		},
 	},
 	required: ['type', 'allowed', 'methodName', 'methodArguments', 'connection'],
