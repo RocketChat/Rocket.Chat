@@ -295,6 +295,10 @@ them:
   draft against the rules in "Writing a spec".
 - `/xmpp-plan <planned spec>` produces `plans/<slug>.md` in plan mode.
 
+A fourth, `/xmpp-review <pull request>`, reviews a change once it is a pull request: it
+checks each finding against the standards and Openfire, reproduces the ones that depend on
+another server on the Openfire stack, and drafts the review as markdown for you to post.
+
 [examples.md](examples.md) shows each one with the prompt to type, what comes back, what to
 check, and which model to run it with.
 

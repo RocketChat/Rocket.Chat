@@ -25,8 +25,9 @@ yarn workspace @rocket.chat/xmpp-server-service ms   # the only process that hos
   and deletes the entry.
 - Work on a `planned` spec starts in plan mode with the spec attached and produces
   `docs/plans/<slug>.md` before any code.
-- The `/xmpp-intent`, `/xmpp-spec` and `/xmpp-plan` skills run the authoring stages; worked
-  prompts and the model to use for each stage are in `docs/examples.md`.
+- The `/xmpp-intent`, `/xmpp-spec` and `/xmpp-plan` skills run the authoring stages, and
+  `/xmpp-review` reviews a pull request; worked prompts and the model to use for each stage
+  are in `docs/examples.md`.
 - Decisions that constrain later work go to `docs/adr/`. Check the existing ones before
   proposing a change to the data model, the auth flow or the room model.
 - `docs/compliance.md` mirrors spec frontmatter and records standards named by intents.

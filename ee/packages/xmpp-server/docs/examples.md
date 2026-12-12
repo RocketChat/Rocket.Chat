@@ -17,6 +17,7 @@ A skill cannot switch the model. Run `/model <alias>` first, then the slash comm
 | `/xmpp-plan` | `opus`, in plan mode | The plan is the most leveraged document: a wrong order or a missing Proof row is paid for in every step. `fable` when the plan crosses into Meteor or the data model. |
 | Implementing a plan | `sonnet` for steps the plan calls routine; `opus` for steps the Risks section names, and for any step whose test fails for a reason the plan did not foresee | Each step already names the `R` it proves and the test that proves it. `opusplan` gives this split when you plan and build in one session. `/fast` pays off on long Opus runs against ejabberd. |
 | Recording a defect | `sonnet` | A `D` entry and an `it.skip` from a reproduction you already have. |
+| `/xmpp-review` | `opus` | A finding is only as good as its reading of the standard and of what Openfire sends; most of the time goes to verifying, not reading the diff. `fable` when the change crosses addressing, rooms and the Meteor hooks at once. |
 | Fixing a defect | `opus` | The cause is rarely where the symptom is; hosted-muc D1 was a recipients list built after the delete. |
 | Reviewing a PR | `opus` | Reads the spec diff as carefully as the code diff. |
 
