@@ -142,7 +142,7 @@ export const createRichTextComposerAPI = (
 		setSelectionRange(input, selectionStart, selEnd);
 		focus();
 
-		const replacement = pattern.replace('{{text}}', selectedText);
+		const replacement = pattern.replace('{{text}}', () => selectedText);
 		const newStart = selectionStart + pattern.indexOf('{{text}}');
 		const newEnd = newStart + selectedText.length;
 
