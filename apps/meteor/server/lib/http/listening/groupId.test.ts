@@ -40,7 +40,7 @@ describe('groupId', () => {
 	});
 
 	describe('groupIdFromGroupFile', () => {
-		const contents = ['# comment', 'root:x:0:', 'rocketchat:x:1001:rc,admin', 'rocket:x:1002:', 'broken', ''].join('\n');
+		const contents = ['# comment', 'root:x:0:', 'rocketchat:x:1001:rc,admin', 'rocket:x:1002:', 'emptygid:x::alice', 'badgid:x:abc:alice', 'hugegid:x:99999999999999999999:alice', 'toobiggid:x:4294967296:', 'maxgid:x:4294967295:', 'broken', ''].join('\n');
 
 		it('finds the group by its exact name', () => {
 			expect(groupIdFromGroupFile(contents, 'root')).to.equal(0);
@@ -52,6 +52,17 @@ describe('groupId', () => {
 			expect(groupIdFromGroupFile(contents, 'rocke')).to.be.undefined;
 			expect(groupIdFromGroupFile(contents, 'broken')).to.be.undefined;
 			expect(groupIdFromGroupFile('', 'root')).to.be.undefined;
+		});
+
+		it('treats an empty or non-numeric group id as a missing group', () => {
+			expect(groupIdFromGroupFile(contents, 'emptygid')).to.be.undefined;
+			expect(groupIdFromGroupFile(contents, 'badgid')).to.be.undefined;
+		});
+
+		it('treats a group id outside the supported range as a missing group', () => {
+			expect(groupIdFromGroupFile(contents, 'hugegid')).to.be.undefined;
+			expect(groupIdFromGroupFile(contents, 'toobiggid')).to.be.undefined;
+			expect(groupIdFromGroupFile(contents, 'maxgid')).to.equal(4294967295);
 		});
 	});
 
