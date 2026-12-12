@@ -1,7 +1,7 @@
 export { XMPPServer } from './XMPPServer';
 export type { XMPPServerOptions, SendChatMessageParams, SendPresenceParams, SubscriptionType } from './XMPPServer';
 export { XMPP_SERVER_DEFAULTS } from './config';
-export type { XMPPServerConfig, TlsConfig, MucDelegates, MucJoinDecision } from './config';
+export type { XMPPServerConfig, TlsConfig, XMPPServerDelegates, MucJoinDecision } from './config';
 export type { ConnectionStatus, IncomingChatMessage, IncomingPresence, MucRemoteOccupant, XMPPServerEventMap } from './events';
 export { escapeLocalpart, unescapeLocalpart } from './jid/escaping';
 export { normalizeDomain } from './jid/normalize';

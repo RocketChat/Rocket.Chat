@@ -19,8 +19,10 @@ tests:
     src/muc/MucRoom.spec.ts,
     src/muc/MucService.spec.ts,
     src/muc/stanzas.spec.ts,
+    src/XMPPServer.spec.ts,
     tests/integration/muc.spec.ts,
     tests/end-to-end/hosted-muc.spec.ts,
+    tests/end-to-end/chat-states.spec.ts,
   ]
 ---
 
@@ -107,11 +109,17 @@ history in Rocket.Chat and lets remote users join with nothing but a room addres
 
 - **R13** A `groupchat` message with a body from a current occupant (identified by their
   real JID) is reflected to every remote occupant, the sender included (XEP-0045 §7.4),
-  under the occupant's nick with the original id, and stored in the Rocket.Chat room with the occupant's user as author,
-  renamed to their nick.
+  under the occupant's nick with the original id and the chat state the occupant put on it,
+  if any, and stored in the Rocket.Chat room with the occupant's user as author, renamed to
+  their nick. A `groupchat` without a body that carries a chat state is reflected the same
+  way but not stored; one that carries none is dropped ([chat-states R4, R9,
+  R11](chat-states.md)). While chat states are off ([chat-states R12](chat-states.md)), a
+  message with a body is still reflected, without its chat state, and a chat state alone is
+  reflected to no one.
 - **R14** A message saved by a local member is sent to every remote occupant as a `groupchat`
-  from `<room>/<username>` with the message `_id` as id. Edits are sent as corrections
-  ([message-corrections](message-corrections.md)).
+  from `<room>/<username>` with the message `_id` as id, carrying `<active/>` unless chat
+  states are off ([chat-states R11, R12](chat-states.md)). Edits are sent as corrections
+  ([message-corrections](message-corrections.md)), carrying `<active/>` the same way.
 - **R15** Local members receive remote messages through Rocket.Chat only; no stanza is ever
   sent to a virtual occupant.
 - **R17** Every message and presence addressed to the MUC domain stays with the rooms; none

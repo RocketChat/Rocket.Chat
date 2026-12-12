@@ -9,6 +9,7 @@ export type XMPPServerConfiguration = {
 	mucSubdomain: string;
 	domainAllowList: string[];
 	presenceEnabled: boolean;
+	chatStatesEnabled: boolean;
 	messageIdSecret: string;
 };
 
@@ -21,6 +22,7 @@ export const XMPP_SETTING_KEYS = [
 	'XMPP_Server_MUC_Subdomain',
 	'XMPP_Server_Domain_Allow_List',
 	'XMPP_Server_Presence_Enabled',
+	'XMPP_Server_Chat_States_Enabled',
 	'XMPP_Server_Message_Id_Secret',
 ] as const;
 
@@ -49,6 +51,7 @@ export async function readXMPPServerConfiguration(
 		mucSubdomain: await get('XMPP_Server_MUC_Subdomain', XMPP_SERVER_DEFAULTS.mucSubdomain),
 		domainAllowList: parseAllowList(await get('XMPP_Server_Domain_Allow_List', '')),
 		presenceEnabled: await get('XMPP_Server_Presence_Enabled', true),
+		chatStatesEnabled: await get('XMPP_Server_Chat_States_Enabled', XMPP_SERVER_DEFAULTS.chatStatesEnabled),
 		messageIdSecret: await get('XMPP_Server_Message_Id_Secret', ''),
 	};
 }

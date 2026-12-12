@@ -2,8 +2,16 @@
 status: implemented
 standards: [XEP-0030]
 adrs: [0008]
-code: [src/iq/disco.ts, src/muc/MucService.ts, src/router/StanzaRouter.ts]
-tests: [src/iq/disco.spec.ts, src/muc/MucService.spec.ts, src/router/StanzaRouter.spec.ts, tests/end-to-end/connectivity.spec.ts]
+code: [src/iq/disco.ts, src/xml/caps.ts, src/muc/MucService.ts, src/router/StanzaRouter.ts, src/service/XMPPServerService.ts]
+tests:
+  [
+    src/iq/disco.spec.ts,
+    src/muc/MucService.spec.ts,
+    src/router/StanzaRouter.spec.ts,
+    tests/integration/chat-states.spec.ts,
+    tests/end-to-end/connectivity.spec.ts,
+    tests/end-to-end/chat-states.spec.ts,
+  ]
 ---
 
 # Spec: Service discovery
@@ -36,19 +44,26 @@ XEP-0030 nothing else interoperates.
   `muc_membersonly` depending on whether the room is a public channel.
 - **R6** `disco#info` on a room JID the server does not host is answered `item-not-found`.
 - **R7** `disco#items` on a room JID discloses no occupants.
-- **R8** A disco query on a user JID at our domain is not answered with a disco result; it
-  falls to the generic `service-unavailable` of [s2s-connectivity R12](s2s-connectivity.md).
+- **R8** `disco#info` on a local user's bare JID is answered on their behalf to the partners
+  of their XMPP DMs, as [chat-states R6 and R14](chat-states.md) say, and
+  `service-unavailable` to any other requester, a server domain included. Every other disco
+  query on a user JID at our domain, `disco#info` on a full JID and `disco#items` on any, is
+  answered `service-unavailable`; `disco#items` falls to the generic one of
+  [s2s-connectivity R12](s2s-connectivity.md).
 
 ## Design
 
 `buildDiscoReply` in `src/iq/disco.ts` is a pure function over the resolved config, a
 public-room lister and a room describer, both supplied by `MucService`. `StanzaRouter` calls
-it for every IQ that is not a ping.
+it for every IQ that is not a ping. R8's answer on a user's JID is `buildUserDiscoReply`,
+which the router tries first; it asks the service's `authorizeUserDisco` delegate whether
+the requester is a DM partner, and takes the features from `src/xml/caps.ts`.
 
 ## Out of scope
 
-- Entity capabilities (XEP-0115) and extended disco info (XEP-0128) such as room occupant
-  counts or descriptions.
+- Entity capabilities (XEP-0115) of the server domain and of rooms: only local users publish
+  caps ([chat-states R13, R14](chat-states.md)). Extended disco info (XEP-0128) such as room
+  occupant counts or descriptions.
 - Advertising features of capabilities that are not implemented. Each spec that adds a
   feature says which `var` it adds here.
 

@@ -1,5 +1,7 @@
 import type Element from 'ltx/lib/Element';
 
+import type { ChatState } from './xml/chatStates';
+
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'failed';
 
 export type IncomingChatMessage = {
@@ -11,6 +13,16 @@ export type IncomingChatMessage = {
 	thread?: string;
 	/** The sender's id for the message this one corrects (XEP-0308). */
 	replaceId?: string;
+	chatState?: ChatState;
+	raw: Element;
+};
+
+/** A `chat` or `normal` message without a body that carries exactly one chat state. */
+export type IncomingChatState = {
+	/** Full JIDs, domain-normalized. */
+	from: string;
+	to: string;
+	chatState: ChatState;
 	raw: Element;
 };
 
@@ -40,16 +52,30 @@ export type XMPPServerEventMap = {
 	'error': { scope: 'stream' | 'stanza' | 'dialback' | 'muc' | 'internal'; domain?: string; error: Error; raw?: Element };
 
 	'message.received': IncomingChatMessage;
+	'message.chatState': IncomingChatState;
 	'message.error': { originalId?: string; from: string; to: string; condition: string; raw: Element };
 	'presence.received': IncomingPresence;
 	'presence.subscriptionRequest': { from: string; to: string };
 	'presence.subscribed': { from: string; to: string };
 	'presence.unsubscribed': { from: string; to: string };
-	'presence.probe': { from: string; to: string };
+	'presence.probe': { from: string; to: string; id?: string };
+	/** `condition` is the RFC 6120 defined condition the error carries. */
+	'presence.error': { from: string; to: string; condition: string; raw: Element };
 
 	'muc.occupantJoined': { roomId: string; nick: string; jid: string; role: string };
 	'muc.occupantLeft': { roomId: string; nick: string; jid: string; reason?: 'left' | 'kicked' };
-	'muc.messageReceived': { roomId: string; fromNick: string; fromJid: string; body: string; id?: string; replaceId?: string; raw: Element };
+	'muc.messageReceived': {
+		roomId: string;
+		fromNick: string;
+		fromJid: string;
+		body: string;
+		id?: string;
+		replaceId?: string;
+		chatState?: ChatState;
+		raw: Element;
+	};
+	/** A `groupchat` without a body from a current occupant of a hosted room that carries exactly one chat state. */
+	'muc.chatStateReceived': { roomId: string; fromNick: string; fromJid: string; chatState: ChatState; raw: Element };
 	'muc.subjectChanged': { roomId: string; fromNick: string; subject: string };
 	'muc.inviteReceived': { roomJid: string; toLocalJid: string; fromJid: string; reason?: string; password?: string };
 
@@ -72,6 +98,17 @@ export type XMPPServerEventMap = {
 		/** The XEP-0421 id that tells apart occupants who held the same nick. */
 		occupantId?: string;
 		replaceId?: string;
+		/** Never set on a message from any of our members' nicks, whose typing is shown locally already (chat-states R10). */
+		chatState?: ChatState;
+		raw: Element;
+	};
+	/** A `groupchat` without a body from a remote room that carries exactly one chat state, from a nick none of our members' sessions holds. */
+	'muc.remoteChatState': {
+		roomJid: string;
+		fromNick: string;
+		/** As on `muc.remoteMessage`. */
+		fromJid?: string;
+		chatState: ChatState;
 		raw: Element;
 	};
 	'muc.remoteSessionLost': { roomJid: string; localJid: string };

@@ -1,12 +1,18 @@
 import type Element from 'ltx/lib/Element';
 
-import type { IncomingChatMessage, IncomingPresence } from '../events';
+import type { IncomingChatMessage, IncomingChatState, IncomingPresence } from '../events';
+import { parseChatState } from '../xml/chatStates';
+import type { ChatState } from '../xml/chatStates';
 import { parseReplaceId } from '../xml/correction';
+
+const isChatOrNormal = (stanza: Element): boolean => {
+	const type = stanza.attrs.type ?? 'normal';
+	return type === 'chat' || type === 'normal';
+};
 
 /** Parses a `<message>` stanza into a chat message, or `undefined` for non-chat/bodyless messages. */
 export function parseChatMessage(stanza: Element): IncomingChatMessage | undefined {
-	const type = stanza.attrs.type ?? 'normal';
-	if (type !== 'chat' && type !== 'normal') {
+	if (!isChatOrNormal(stanza)) {
 		return undefined;
 	}
 
@@ -27,8 +33,45 @@ export function parseChatMessage(stanza: Element): IncomingChatMessage | undefin
 		id: stanza.attrs.id,
 		thread: stanza.getChildText('thread') ?? undefined,
 		replaceId: parseReplaceId(stanza),
+		chatState: parseChatState(stanza),
 		raw: stanza,
 	};
+}
+
+/** Parses a bodyless `chat` or `normal` message carrying exactly one chat state; `undefined` for any other stanza. */
+export function parseChatStateMessage(stanza: Element): IncomingChatState | undefined {
+	if (!isChatOrNormal(stanza) || stanza.getChildText('body')) {
+		return undefined;
+	}
+
+	const { from, to } = stanza.attrs;
+	if (!from || !to) {
+		return undefined;
+	}
+
+	const chatState = parseChatState(stanza);
+	if (!chatState) {
+		return undefined;
+	}
+
+	return { from, to, chatState, raw: stanza };
+}
+
+/** A `chat` or `normal` message, with or without a body, as far as it tells whether its sender takes chat states (chat-states R8). */
+export type ReceivedMessage = { from: string; to: string; hasBody: boolean; chatState?: ChatState };
+
+/** Parses any `chat` or `normal` message for chat-states R8; `undefined` for any other stanza. */
+export function parseReceivedMessage(stanza: Element): ReceivedMessage | undefined {
+	if (!isChatOrNormal(stanza)) {
+		return undefined;
+	}
+
+	const { from, to } = stanza.attrs;
+	if (!from || !to) {
+		return undefined;
+	}
+
+	return { from, to, hasBody: Boolean(stanza.getChildText('body')), chatState: parseChatState(stanza) };
 }
 
 const VALID_SHOW = new Set(['away', 'chat', 'dnd', 'xa']);

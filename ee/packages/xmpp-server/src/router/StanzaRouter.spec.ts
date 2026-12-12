@@ -3,7 +3,9 @@ import { parse } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
 import { resolveConfig } from '../config';
+import type { XMPPServerDelegates } from '../config';
 import type { XMPPServerEventMap } from '../events';
+import type { ReceivedMessage } from '../handlers/parse';
 import type { Logger } from '../logger';
 import { StanzaRouter } from './StanzaRouter';
 
@@ -17,25 +19,48 @@ const silentLogger: Logger = {
 
 const parseStanza = (xmlString: string): Element => parse(xmlString) as unknown as Element;
 
-const setup = () => {
+const NS_CHATSTATES = 'http://jabber.org/protocol/chatstates';
+const NS_STANZAS = 'urn:ietf:params:xml:ns:xmpp-stanzas';
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+const setup = (delegates?: XMPPServerDelegates) => {
 	const events = new Emitter<XMPPServerEventMap>();
 	const replies: Element[] = [];
 	const captured: Partial<Record<keyof XMPPServerEventMap, unknown>> = {};
-	(['message.received', 'presence.received', 'presence.subscriptionRequest', 'presence.probe'] as const).forEach((type) => {
+	// What reached chat-states R8 and each event, in the order they did
+	const sequence: string[] = [];
+	const received: ReceivedMessage[] = [];
+	(
+		[
+			'message.received',
+			'message.chatState',
+			'presence.received',
+			'presence.subscriptionRequest',
+			'presence.probe',
+			'presence.error',
+		] as const
+	).forEach((type) => {
 		events.on(type, (e) => {
 			captured[type] = e;
+			sequence.push(type);
 		});
 	});
 
 	const router = new StanzaRouter({
-		config: resolveConfig({ domain: 'rc.tld', requireTls: false, logger: silentLogger }),
+		config: resolveConfig({ domain: 'rc.tld', requireTls: false, logger: silentLogger, delegates }),
 		events,
 		logger: silentLogger,
 		reply: (stanza) => replies.push(stanza),
 		listPublicRooms: () => [{ jid: 'team@conference.rc.tld', name: 'Team' }],
+		chatStatesEnabled: () => true,
+		receivedMessage: (message) => {
+			received.push(message);
+			sequence.push('receivedMessage');
+		},
 	});
 
-	return { router, replies, captured };
+	return { router, replies, captured, received, sequence };
 };
 
 describe('StanzaRouter', () => {
@@ -49,6 +74,70 @@ describe('StanzaRouter', () => {
 		const { router, captured } = setup();
 		router.dispatch(parseStanza("<message from='a@x.tld' to='b@rc.tld' type='chat'><composing/></message>"));
 		expect(captured['message.received']).toBeUndefined();
+		expect(captured['message.chatState']).toBeUndefined();
+	});
+
+	it('emits a chat state alone as a chat state, never as a message (R4)', () => {
+		const { router, captured } = setup();
+		router.dispatch(
+			parseStanza(`<message from='a@x.tld/pc' to='b@rc.tld' type='chat' id='c1'><composing xmlns='${NS_CHATSTATES}'/></message>`),
+		);
+		expect(captured['message.chatState']).toMatchObject({ from: 'a@x.tld/pc', to: 'b@rc.tld', chatState: 'composing' });
+		expect(captured['message.received']).toBeUndefined();
+	});
+
+	it('emits nothing for a bodyless message carrying two chat states (R3)', () => {
+		const { router, captured } = setup();
+		router.dispatch(
+			parseStanza(
+				`<message from='a@x.tld' to='b@rc.tld' type='chat'><composing xmlns='${NS_CHATSTATES}'/><paused xmlns='${NS_CHATSTATES}'/></message>`,
+			),
+		);
+		expect(captured['message.chatState']).toBeUndefined();
+		expect(captured['message.received']).toBeUndefined();
+	});
+
+	it('carries the chat state of a message with a body on message.received only (R3, R4)', () => {
+		const { router, captured } = setup();
+		router.dispatch(
+			parseStanza(`<message from='a@x.tld' to='b@rc.tld' type='chat'><body>hi</body><active xmlns='${NS_CHATSTATES}'/></message>`),
+		);
+		expect(captured['message.received']).toMatchObject({ body: 'hi', chatState: 'active' });
+		expect(captured['message.chatState']).toBeUndefined();
+	});
+
+	it('tells chat states of every chat or normal message, with or without a body, before emitting it (R8)', () => {
+		const { router, received, sequence } = setup();
+		router.dispatch(parseStanza("<message from='a@x.tld/pc' to='b@rc.tld' type='chat'><body>hi</body></message>"));
+		router.dispatch(parseStanza(`<message from='a@x.tld/pc' to='b@rc.tld'><body>hi</body><active xmlns='${NS_CHATSTATES}'/></message>`));
+		router.dispatch(parseStanza(`<message from='a@x.tld/pc' to='b@rc.tld' type='chat'><paused xmlns='${NS_CHATSTATES}'/></message>`));
+		router.dispatch(
+			parseStanza("<message from='a@x.tld/pc' to='b@rc.tld' type='chat'><received xmlns='urn:xmpp:receipts' id='m1'/></message>"),
+		);
+
+		expect(received).toEqual([
+			{ from: 'a@x.tld/pc', to: 'b@rc.tld', hasBody: true, chatState: undefined },
+			{ from: 'a@x.tld/pc', to: 'b@rc.tld', hasBody: true, chatState: 'active' },
+			{ from: 'a@x.tld/pc', to: 'b@rc.tld', hasBody: false, chatState: 'paused' },
+			{ from: 'a@x.tld/pc', to: 'b@rc.tld', hasBody: false, chatState: undefined },
+		]);
+		expect(sequence).toEqual([
+			'receivedMessage',
+			'message.received',
+			'receivedMessage',
+			'message.received',
+			'receivedMessage',
+			'message.chatState',
+			'receivedMessage',
+		]);
+	});
+
+	it('tells chat states nothing of a groupchat, headline or error message (R8)', () => {
+		const { router, received } = setup();
+		for (const type of ['groupchat', 'headline', 'error']) {
+			router.dispatch(parseStanza(`<message from='a@x.tld/pc' to='b@rc.tld' type='${type}'><body>hi</body></message>`));
+		}
+		expect(received).toEqual([]);
 	});
 
 	it('emits presence.received for availability presence', () => {
@@ -61,6 +150,32 @@ describe('StanzaRouter', () => {
 		const { router, captured } = setup();
 		router.dispatch(parseStanza("<presence from='a@x.tld' to='b@rc.tld' type='subscribe'/>"));
 		expect(captured['presence.subscriptionRequest']).toEqual({ from: 'a@x.tld', to: 'b@rc.tld' });
+	});
+
+	it("puts a probe's id on presence.probe, and none when the probe has none (presence R8)", () => {
+		const { router, captured } = setup();
+
+		router.dispatch(parseStanza("<presence from='a@x.tld/pc' to='b@rc.tld' type='probe' id='p1'/>"));
+		expect(captured['presence.probe']).toEqual({ from: 'a@x.tld/pc', to: 'b@rc.tld', id: 'p1' });
+
+		router.dispatch(parseStanza("<presence from='a@x.tld' to='b@rc.tld/pc' type='probe'/>"));
+		expect(captured['presence.probe']).toEqual({ from: 'a@x.tld', to: 'b@rc.tld/pc' });
+	});
+
+	it('emits presence.error for an error presence, with its condition, never presence.received (R3)', () => {
+		const { router, captured, sequence } = setup();
+
+		router.dispatch(
+			parseStanza(
+				`<presence from='a@x.tld' to='b@rc.tld' type='error'><error type='cancel'><remote-server-not-found xmlns='${NS_STANZAS}'/><text xmlns='${NS_STANZAS}'>gone</text></error></presence>`,
+			),
+		);
+		expect(captured['presence.error']).toMatchObject({ from: 'a@x.tld', to: 'b@rc.tld', condition: 'remote-server-not-found' });
+
+		router.dispatch(parseStanza("<presence from='a@x.tld/pc' to='b@rc.tld' type='error'/>"));
+		expect(captured['presence.error']).toMatchObject({ from: 'a@x.tld/pc', to: 'b@rc.tld', condition: 'undefined-condition' });
+
+		expect(sequence).toEqual(['presence.error', 'presence.error']);
 	});
 
 	it('replies to XEP-0199 ping with an empty result', () => {
@@ -99,14 +214,41 @@ describe('StanzaRouter', () => {
 		expect(replies[0].getChild('error')?.getChild('service-unavailable')).toBeDefined();
 	});
 
-	it('answers disco on a user JID with service-unavailable (service-discovery R8)', () => {
+	it('answers disco on a user JID with service-unavailable without authorizeUserDisco (service-discovery R8)', async () => {
 		const { router, replies } = setup();
 		router.dispatch(
 			parseStanza(
 				"<iq from='a@peer.tld/pc' to='alice@rc.tld' type='get' id='d1'><query xmlns='http://jabber.org/protocol/disco#info'/></iq>",
 			),
 		);
-		expect(replies[0].getChild('error')?.getChild('service-unavailable')).toBeDefined();
+		router.dispatch(
+			parseStanza(
+				"<iq from='a@peer.tld/pc' to='alice@rc.tld' type='get' id='d2'><query xmlns='http://jabber.org/protocol/disco#items'/></iq>",
+			),
+		);
+		await flush();
+
+		expect(replies.map((reply) => [reply.attrs.id, reply.getChild('error')?.getChild('service-unavailable') !== undefined])).toEqual(
+			expect.arrayContaining([
+				['d1', true],
+				['d2', true],
+			]),
+		);
+	});
+
+	it("answers disco#info on a local user's bare JID once authorizeUserDisco allows the requester (R6)", async () => {
+		const { router, replies } = setup({ authorizeUserDisco: async () => true });
+		router.dispatch(
+			parseStanza(
+				"<iq from='a@peer.tld/pc' to='alice@rc.tld' type='get' id='d1'><query xmlns='http://jabber.org/protocol/disco#info'/></iq>",
+			),
+		);
+		expect(replies).toHaveLength(0);
+
+		await flush();
+		expect(replies).toHaveLength(1);
+		expect(replies[0].attrs).toMatchObject({ type: 'result', id: 'd1', from: 'alice@rc.tld', to: 'a@peer.tld/pc' });
+		expect(replies[0].getChild('query')?.getChild('identity')?.attrs).toMatchObject({ category: 'account', type: 'registered' });
 	});
 
 	it('routes MUC-addressed stanzas to the MUC handler', () => {
@@ -118,6 +260,8 @@ describe('StanzaRouter', () => {
 			logger: silentLogger,
 			reply: () => undefined,
 			listPublicRooms: () => [],
+			chatStatesEnabled: () => true,
+			receivedMessage: () => undefined,
 			handleMucStanza: (stanza) => {
 				handled.push(stanza);
 				return true;

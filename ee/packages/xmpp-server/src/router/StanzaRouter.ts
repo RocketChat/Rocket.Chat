@@ -3,8 +3,15 @@ import type Element from 'ltx/lib/Element';
 
 import type { ResolvedXMPPServerConfig } from '../config';
 import type { XMPPServerEventMap } from '../events';
-import { getSubscriptionType, parseAvailabilityPresence, parseChatMessage } from '../handlers/parse';
-import { buildDiscoReply } from '../iq/disco';
+import {
+	getSubscriptionType,
+	parseAvailabilityPresence,
+	parseChatMessage,
+	parseChatStateMessage,
+	parseReceivedMessage,
+} from '../handlers/parse';
+import type { ReceivedMessage } from '../handlers/parse';
+import { buildDiscoReply, buildUserDiscoReply } from '../iq/disco';
 import type { DiscoItemsProvider, MucRoomDescriber } from '../iq/disco';
 import { buildPingReply, isPing } from '../iq/ping';
 import type { Logger } from '../logger';
@@ -18,6 +25,9 @@ export type StanzaRouterDeps = {
 	reply: (stanza: Element) => void;
 	listPublicRooms: DiscoItemsProvider;
 	describeRoom?: MucRoomDescriber;
+	chatStatesEnabled: () => boolean;
+	/** Told of every `chat` or `normal` message before it is emitted, since any may stop or resume chat states to its sender (chat-states R8). */
+	receivedMessage: (message: ReceivedMessage) => void;
 	/** Returns true when it consumed the MUC-domain stanza. */
 	handleMucStanza?: (stanza: Element) => boolean;
 };
@@ -60,12 +70,24 @@ export class StanzaRouter {
 	}
 
 	private handleMessage(stanza: Element): void {
+		const received = parseReceivedMessage(stanza);
+		if (received) {
+			this.deps.receivedMessage(received);
+		}
+
 		const message = parseChatMessage(stanza);
-		if (!message) {
-			this.logger.debug({ id: stanza.attrs.id }, 'Ignoring non-chat or bodyless message');
+		if (message) {
+			this.deps.events.emit('message.received', message);
 			return;
 		}
-		this.deps.events.emit('message.received', message);
+
+		const chatState = parseChatStateMessage(stanza);
+		if (chatState) {
+			this.deps.events.emit('message.chatState', chatState);
+			return;
+		}
+
+		this.logger.debug({ id: stanza.attrs.id }, 'Ignoring message that is neither a chat message nor a chat state');
 	}
 
 	private handlePresence(stanza: Element): void {
@@ -88,7 +110,13 @@ export class StanzaRouter {
 		}
 
 		if (stanza.attrs.type === 'probe') {
-			return this.deps.events.emit('presence.probe', { from, to });
+			return this.deps.events.emit('presence.probe', { from, to, id: stanza.attrs.id });
+		}
+
+		if (stanza.attrs.type === 'error') {
+			// RFC 6120 §8.3.2: the defined condition is the error's first child
+			const condition = stanza.getChild('error')?.getChildElements()[0]?.name ?? 'undefined-condition';
+			return this.deps.events.emit('presence.error', { from, to, condition, raw: stanza });
 		}
 
 		const presence = parseAvailabilityPresence(stanza);
@@ -106,6 +134,15 @@ export class StanzaRouter {
 
 		if (isPing(stanza)) {
 			return this.deps.reply(buildPingReply(stanza));
+		}
+
+		const userDisco = buildUserDiscoReply(stanza, this.deps.config, {
+			chatStatesEnabled: this.deps.chatStatesEnabled,
+			logger: this.logger,
+		});
+		if (userDisco) {
+			void userDisco.then((reply) => this.deps.reply(reply));
+			return;
 		}
 
 		const disco = buildDiscoReply(stanza, this.deps.config, this.deps.listPublicRooms, this.deps.describeRoom);

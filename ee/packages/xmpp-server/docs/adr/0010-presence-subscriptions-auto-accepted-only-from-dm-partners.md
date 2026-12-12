@@ -1,6 +1,6 @@
 # Presence subscriptions are auto-accepted only from existing DM partners
 
-- **Status:** accepted
+- **Status:** superseded by 0017
 - **Date:** 2026-08
 - **Scope:** `src/service/XMPPServerService.ts` (`onSubscriptionRequest`, `broadcastLocalPresence`)
 

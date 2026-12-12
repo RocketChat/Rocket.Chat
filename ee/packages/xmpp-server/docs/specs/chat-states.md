@@ -1,9 +1,46 @@
 ---
-status: planned
-standards: [XEP-0085, XEP-0030, XEP-0045, XEP-0115, RFC 6121]
-adrs: [0006, 0009, 0010, 0012, 0015]
-code: []
-tests: []
+status: implemented
+standards: [XEP-0085, XEP-0030, XEP-0045, XEP-0115]
+adrs: [0006, 0009, 0010, 0012, 0015, 0017]
+code:
+  [
+    src/xml/chatStates.ts,
+    src/xml/caps.ts,
+    src/handlers/parse.ts,
+    src/chatstates/OutboundChatStates.ts,
+    src/router/StanzaRouter.ts,
+    src/iq/disco.ts,
+    src/muc/stanzas.ts,
+    src/muc/MucRoom.ts,
+    src/muc/MucService.ts,
+    src/muc/RemoteMucSession.ts,
+    src/XMPPServer.ts,
+    src/config.ts,
+    src/service/configuration.ts,
+    src/service/XMPPServerService.ts,
+    src/service/helpers/typingIndicators.ts,
+    src/service/helpers/activityDisplayName.ts,
+    apps/meteor/server/settings/federation-service.ts,
+  ]
+tests:
+  [
+    src/xml/chatStates.spec.ts,
+    src/xml/caps.spec.ts,
+    src/handlers/parse.spec.ts,
+    src/chatstates/OutboundChatStates.spec.ts,
+    src/router/StanzaRouter.spec.ts,
+    src/iq/disco.spec.ts,
+    src/muc/stanzas.spec.ts,
+    src/muc/MucRoom.spec.ts,
+    src/muc/MucService.spec.ts,
+    src/muc/RemoteMucSession.spec.ts,
+    src/XMPPServer.spec.ts,
+    src/service/helpers/typingIndicators.spec.ts,
+    src/service/helpers/activityDisplayName.spec.ts,
+    tests/integration/chat-states.spec.ts,
+    tests/integration/routing.spec.ts,
+    tests/end-to-end/chat-states.spec.ts,
+  ]
 ---
 
 # Spec: Chat states
@@ -60,9 +97,13 @@ This spec predates the intent stage, so no intent produced it.
   a body. In a room (R7, R11), it is kept for each member and room instead, whoever the
   occupants are, and is recorded even when a hosted room has no remote occupant to send it
   to: an occupant who joins while a member types learns of it at that member's next change.
-  It is discarded by an R8 stop, by a restart (R8) and by R12's setting being turned off or
-  on: after any of them, the next report of `user-typing` that may be sent sends
-  `<composing/>`. A partner may then keep a `<composing/>` sent before. After a restart they
+  It is discarded by an R8 stop, by a restart (R8), by R12's setting being turned off or
+  on, by a member leaving a hosted room or being removed from it, whose `unavailable`
+  ends their `<composing/>` for the occupants (R18), and by a member's session in a remote
+  room ending, when they leave the room, whose `unavailable` the room relays to its
+  occupants the same way, or when their join fails ([remote-muc R3, R5](remote-muc.md)):
+  after any of them, the next report of `user-typing` that may be sent sends `<composing/>`.
+  A partner may then keep a `<composing/>` sent before. After a restart they
   keep it until the user's next message, or until the user's next typing, whose
   `<composing/>` R16 or R18 then ends; after a change of the setting, R18 ends it. After an
   R8 stop, as when a partner stops us from one client while another shows the indicator,
@@ -132,7 +173,11 @@ This spec predates the intent stage, so no intent produced it.
   ([message-corrections](message-corrections.md)) and
   `jabber:x:conference` ([remote-muc](remote-muc.md)), each of which gains a requirement
   naming its feature in the same PR as the code. The same query from any other JID, or on a
-  username that does not exist, MUST be answered `service-unavailable`. The server domain's
+  username that does not exist, MUST be answered `service-unavailable`. A server that asks
+  from its own domain on its users' behalf, as Openfire does for entity caps (R14), is such
+  a JID: it learns none of the user's features and may ask again at each presence, which is
+  accepted, since chat states are negotiated in the messages themselves (XEP-0085 §5.1; a
+  Rocket.Chat decision). The server domain's
   features stay those of [service-discovery R1](service-discovery.md); service-discovery R8
   and its Out of scope entry on XEP-0115 change in the same PR as the code (XEP-0030 §3.1,
   §8; XEP-0085 §4; XEP-0115 §7).
@@ -216,6 +261,14 @@ This spec predates the intent stage, so no intent produced it.
   off for themselves alone, which departs from the MUST of XEP-0085 §5.2 and §9 that a
   client let its user do so (XEP-0085 §2, §4, §5.2, §9; a Rocket.Chat decision, as Matrix
   federation's `Federation_Service_EDU_Process_Typing`).
+- **R19** When the server stops, because XMPP is turned off or the license loses
+  `federation` ([configuration-and-lifecycle R2](configuration-and-lifecycle.md)), a change
+  of the listener settings restarts it (configuration-and-lifecycle R6), or the service
+  stops (configuration-and-lifecycle R8), every indicator R3, R9 and R10 show MUST be
+  cleared at once, as turning R12's setting off clears them. After a restart, an indicator
+  comes back only with that partner's or occupant's next chat state. A service that exits
+  without stopping, as in a crash, clears nothing, and the Rocket.Chat client's own expiry
+  ends each indicator within 15 seconds (a Rocket.Chat decision).
 
 **Capabilities**
 
@@ -226,11 +279,11 @@ This spec predates the intent stage, so no intent produced it.
   and features R6 answers. When R12's setting changes those features while presence is
   enabled ([presence R5](presence.md)), the current presence of every local user whose
   status presence R1 sends as available, carrying the new `<ver>`, MUST be sent to each of
-  their DM partners. When presence is turned back on, the current presence of every local
+  their DM partners. ~~When presence is turned back on, the current presence of every local
   user, `unavailable` included, MUST be sent to each of their DM partners, so that no
   partner keeps a `<ver>` or an availability from before; R15 says why this presence
-  behaviour is specified here. presence R1 and R5 change in the same PR as the code
-  (XEP-0115 §5.1, §6.1, §9.1).
+  behaviour is specified here.~~ Moved to [presence R9](presence.md). presence R1 and R5
+  change in the same PR as the code (XEP-0115 §5.1, §6.1, §9.1).
 - **R14** A `disco#info` with node `<node>#<ver>`, carrying the current `<ver>`, on a local
   user's bare JID MUST be answered to the requesters R6 answers with the same identity and
   features, echoing the node. Any other node from those requesters MUST be answered
@@ -239,7 +292,7 @@ This spec predates the intent stage, so no intent produced it.
   MUST be answered `service-unavailable`, as [service-discovery R8](service-discovery.md)
   answers it today: R13's caps go out from the bare JID (XEP-0115 §6.2; XEP-0030 §3.1,
   §3.2, §7, §8).
-- **R15** While presence is enabled ([presence R5](presence.md)), a local user's current
+- **R15** ~~While presence is enabled ([presence R5](presence.md)), a local user's current
   presence, carrying R13's caps, MUST be sent to a DM partner right after the server
   answers that partner's `subscribe` with `subscribed` and before its own `subscribe`
   ([presence R3](presence.md)), and in reply to a `probe` from that partner, as
@@ -263,11 +316,63 @@ This spec predates the intent stage, so no intent produced it.
   That PR also adds an ADR that supersedes
   [ADR 0010](../adr/0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md),
   keeping its decision: its consequence that probes are not answered no longer holds
-  (RFC 6121 §3.1.5, §4.3.2, §4.3.2.1, §8.5.1).
+  (RFC 6121 §3.1.5, §4.3.2, §4.3.2.1, §8.5.1).~~ Moved to [presence R7 and
+  R8](presence.md), with [ADR 0017](../adr/0017-presence-probes-are-answered-for-dm-partners.md).
 
 ## Design
 
-Decided in the plan.
+What goes out on a local user's behalf is decided in the protocol core; what Rocket.Chat
+shows of a remote user's typing is decided in the service.
+
+`OutboundChatStates` (`src/chatstates/`) holds every rule on outbound chat states: the last
+state sent and the once-per-change rule (R1, R16, R17), the stops of R8, the wait of R18 and
+the setting (R12). It is pure, keyed by bare JIDs per DM partner or per member and room,
+sends nothing itself but R18's `<paused/>`, and takes its clock from its caller, so its tests
+drive the wait. `XMPPServer` owns the one instance together with the chat-states flag, which
+`setChatStatesEnabled()` changes at runtime, and cancels its waits on `stop()`.
+`reportActivity()` takes a report of a local user's activity in a DM, a hosted room or a
+remote room: for a DM the facade sends what the state machine decides, in a hosted room
+`MucRoom` sends it from the member's nick to every remote occupant, and in a remote room the
+member's `RemoteMucSession` sends it, so a member without a session sends nothing (R7). The
+same three put `<active/>` on a message with a body (R2, R11), and the room and the session
+end a member's chat session there when they leave (R17, R18). The router tells the state
+machine of every inbound `chat` or `normal` message before emitting it, since any of them may
+stop or resume chat states to its sender (R8).
+
+`src/xml/chatStates.ts` reads the chat state a stanza carries, and none when it carries more
+than one (R3). A chat state alone gets an event of its own, `message.chatState`,
+`muc.chatStateReceived` or `muc.remoteChatState`, never a message event (R4); one on a
+message with a body rides on that message's event. `MucRoom` reflects a current occupant's
+chat state to every remote occupant, alone or on their message, and none while chat states
+are off (R9, R11, R12). The facade drops a chat state that a remote room reflects from the
+nick of any of our members' sessions (R10).
+
+`src/xml/caps.ts` holds a local user's identity and features and computes R13's `<ver>`
+from them. `src/iq/disco.ts` answers `disco#info` on a user's bare JID (R6, R14) only when
+the `authorizeUserDisco` delegate allows the requester: only the database knows a user's DM
+partners, so the core asks the service, as it asks `authorizeMucJoin` about joins. With no
+delegate, in decode-only mode, every user `disco#info` is answered `service-unavailable` and
+presence carries no `<c/>`, so no peer is pointed at a node it cannot read. The answer and
+the caps on presence read the chat-states flag each time, so turning R12's setting off or on
+changes the features and `<ver>` at once.
+
+`XMPPServerService` turns the broker event `room.user-activity` into `reportActivity()` for
+a room whose `xmppFederation.role` is `dm`, `host-muc` or `remote-muc`. Any other room costs
+one read, and the handler is counted with the inbound ones in `/stats` and `/metrics`. The
+service implements `authorizeUserDisco` as "the user has an XMPP DM with the requester".
+Inbound chat states go to `TypingIndicators` (`src/service/helpers/typingIndicators.ts`),
+which keeps one indicator per remote user and conversation and shows it through the
+`user.activity` broadcast the Matrix service also uses. It renews the indicator before the
+client's own expiry and clears it on any other chat state, on a message without one, or
+after 30 seconds without a new one (R3, R9, R10). Whether the sender may be shown, and under
+which name (`src/service/helpers/activityDisplayName.ts`, which also names an occupant with
+no record as remote-muc R6 would), is read only when an indicator is to appear, and for a DM
+before the message can create the room (R5). The service clears indicators on the presence
+R3 names, when an occupant leaves, when the setting is turned off and whenever the server
+stops (R12, R19). `applyConfiguration` gives the setting to the core whether or not the
+listener restarts, and keeps it out of the listener's fingerprint. With presence enabled, a
+change of the setting sends every available user's presence again with the new `<ver>`
+(R13), through the same path as [presence R9](presence.md).
 
 ## Out of scope
 
@@ -308,9 +413,6 @@ Decided in the plan.
 - The server's own entity caps as a stream feature (XEP-0115 §6.3), and caps optimization
   (§8.4), which strips repeated caps from the presence a server relays to its connected
   clients. Both are optional, and the server has no client connections.
-- The time a user went offline, as a `<delay/>` on the `unavailable` that answers a probe
-  (R15), which RFC 6121 §4.3.2 says the answer SHOULD carry: Rocket.Chat keeps no such
-  time and shows none to its own users.
 - Acting on an error a DM partner's server returns for a chat state, such as the
   `service-unavailable` RFC 6121 §8.5.2.2.1 allows for a `chat` message to a user with no
   available resource. The error is ignored: R3 reads only `chat` and `normal` messages, and
@@ -332,7 +434,7 @@ Decided in the plan.
 
 ## Known defects
 
-None; not implemented.
+None.
 
 ## Open questions
 
@@ -409,6 +511,16 @@ None; not implemented.
   indicator does, and whatever R12 says by then. Rocket.Chat runs that expiry in
   each receiving client and the server emits nothing for it, so the service keeps the same
   time itself. A restart in the middle is accepted. R18 now says so.
+- **Q11** ~~Openfire sends the caps `disco#info` from its own server domain, not from the
+  user who received the presence, so R6 and R14 refuse it; it caches nothing and asks again
+  at each presence carrying the same `<ver>`. Should R6 also answer the server of a DM
+  partner?~~ No. A peer's clients learn chat state support from the messages themselves
+  (XEP-0085 §5.1), so the refusal breaks nothing, and the answers stay limited to the DM
+  partner. R6 now says so.
+- **Q12** ~~When the server stops, the indicators the service shows stay until R3's
+  30 seconds pass. Should stopping clear them at once?~~ Yes, as turning R12's setting off
+  does: a server that cannot receive a partner's next chat state should not keep showing
+  their last one. R19 now says so.
 
 ## References
 
@@ -430,7 +542,8 @@ None; not implemented.
   exist), §8.5.2.2.1 (a message to a user with no available resource)
 - [ADR 0006](../adr/0006-remote-users-are-local-users-keyed-by-bare-jid.md) (the
   `xmppFederation` stamp that gives a room its role and a DM its partner),
-  [ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md), [ADR 0010](../adr/0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md) (DM partners are the
+  [ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md), [ADR 0010](../adr/0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md), superseded by
+  [ADR 0017](../adr/0017-presence-probes-are-answered-for-dm-partners.md) (DM partners are the
   requesters entitled to a user's presence), [ADR 0012](../adr/0012-core-state-is-ephemeral-and-rebuilt-from-the-database.md) (what R8 and R17 keep lasts only
   while the service runs), [ADR 0015](../adr/0015-remote-room-occupants-are-the-user-their-disclosed-jid-names.md)
 - Root repo [ADR 0005](../../../../../docs/adr/0005-stream-fan-out-rides-the-service-broker.md): how `room.user-activity` reaches a service

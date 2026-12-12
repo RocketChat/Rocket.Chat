@@ -13,7 +13,7 @@ import { Logger } from '@rocket.chat/logger';
 import { Messages, Rooms, Subscriptions, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 
-import { XMPPServer } from '../XMPPServer';
+import { XMPPServer, type SendPresenceParams } from '../XMPPServer';
 import { XMPP_SERVER_DEFAULTS, type MucJoinDecision, type XMPPServerConfig } from '../config';
 import { InvalidJidError } from '../errors';
 import type { IncomingChatMessage, IncomingPresence, XMPPServerEventMap } from '../events';
@@ -21,13 +21,18 @@ import type { XMPPServerConfiguration } from './configuration';
 import { normalizeDomain, normalizeUserBareJid } from '../jid/normalize';
 import type { Logger as CoreLogger } from '../logger';
 import { isXMPPSettingKey, readXMPPServerConfiguration } from './configuration';
+import { activityDisplayName, remoteOccupantRecord } from './helpers/activityDisplayName';
+import type { ActivityNamedUser } from './helpers/activityDisplayName';
 import { domainOfJid, localJidOf, localUsernameOf, remoteUsernameOf, toBareJid } from './helpers/jid';
 import { deriveInboundEventId, deriveInboundMessageId } from './helpers/messageId';
 import type { InboundEventKey, InboundMessageKey } from './helpers/messageId';
 import { mapPresenceToStatus, mapStatusToPresence } from './helpers/presence';
 import { mirroredRoomDisplayName, mirroredRoomName } from './helpers/remoteRoom';
+import { TypingIndicators } from './helpers/typingIndicators';
+import type { TypingIndicatorKey, TypingIndicatorPlace } from './helpers/typingIndicators';
 import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './helpers/xmppUser';
 import type { XmppDnsResolver } from '../s2s/dnsResolver';
+import type { ChatState } from '../xml/chatStates';
 
 function toCoreLogger(logger: Logger): CoreLogger {
 	const log = (level: 'debug' | 'info' | 'warn' | 'error') => (obj: unknown, msg?: string) => {
@@ -59,21 +64,27 @@ type InboundMessage = InboundEventKey & {
 	replaceId?: string;
 };
 
+/** The settings that decide whether DM partners get presence and which caps it carries. */
+type PresenceSettings = Pick<XMPPServerConfiguration, 'presenceEnabled' | 'chatStatesEnabled'>;
+
 const INBOUND_EVENTS = [
 	'connection.established',
 	'connection.lost',
 	'connection.failed',
 	'error',
 	'message.received',
+	'message.chatState',
 	'message.error',
 	'presence.received',
 	'presence.subscriptionRequest',
 	'presence.subscribed',
 	'presence.unsubscribed',
 	'presence.probe',
+	'presence.error',
 	'muc.occupantJoined',
 	'muc.occupantLeft',
 	'muc.messageReceived',
+	'muc.chatStateReceived',
 	'muc.subjectChanged',
 	'muc.inviteReceived',
 	'muc.remoteJoined',
@@ -81,11 +92,24 @@ const INBOUND_EVENTS = [
 	'muc.remoteOccupantJoined',
 	'muc.remoteOccupantLeft',
 	'muc.remoteMessage',
+	'muc.remoteChatState',
 	'muc.remoteSessionLost',
 ] as const satisfies readonly (keyof XMPPServerEventMap)[];
 
-/** Called when an inbound event starts being handled; the returned callback is called once it settles. */
-export type InboundHandlerObserver = (event: keyof XMPPServerEventMap) => (outcome: 'ok' | 'error') => void;
+/** A DM partner's typing indicator, which all their resources share (chat-states R3); none when either JID names no user. */
+const directIndicatorOf = ({ from, to }: { from: string; to: string }): TypingIndicatorKey | undefined => {
+	try {
+		return { room: normalizeUserBareJid(to), user: normalizeUserBareJid(from) };
+	} catch {
+		return undefined;
+	}
+};
+
+/** An event the service handles detached: one the protocol core decoded, or a local user's activity in a room. */
+type HandledEvent = keyof XMPPServerEventMap | 'room.user-activity';
+
+/** Called when an event starts being handled; the returned callback is called once it settles. */
+export type InboundHandlerObserver = (event: HandledEvent) => (outcome: 'ok' | 'error') => void;
 
 export type XMPPServerServiceOptions = {
 	/** When false, inbound traffic is decoded and counted but never reaches Rocket.Chat. Default true. */
@@ -119,6 +143,15 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	private presenceEnabled = false;
 
+	private chatStatesEnabled = false;
+
+	/** Whether a listener has run under the two settings above, so that a change of them can be told from the first start. */
+	private listenerHasRun = false;
+
+	private readonly typing = new TypingIndicators((activity) => {
+		void api.broadcast('user.activity', activity);
+	});
+
 	private messageIdSecret = '';
 
 	private reconfiguring: Promise<void> = Promise.resolve();
@@ -134,6 +167,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 				return;
 			}
 			await this.broadcastLocalPresence(user);
+		});
+
+		this.onEvent('room.user-activity', async (activity): Promise<void> => {
+			if (this.server) {
+				this.track('room.user-activity', this.sendLocalActivity(activity), "Failed to send a local user's chat state");
+			}
 		});
 
 		this.onEvent('watch.settings', async ({ setting }): Promise<void> => {
@@ -194,9 +233,19 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		this.messageIdSecret = config.messageIdSecret;
 
 		const fingerprint = this.fingerprintOf(config);
+		const previous: PresenceSettings | undefined = this.listenerHasRun
+			? { presenceEnabled: this.presenceEnabled, chatStatesEnabled: this.chatStatesEnabled }
+			: undefined;
 
 		if (this.server?.isRunning && this.fingerprint === fingerprint) {
 			this.presenceEnabled = config.presenceEnabled;
+			this.chatStatesEnabled = config.chatStatesEnabled;
+			this.server.setChatStatesEnabled(config.chatStatesEnabled);
+			if (!config.chatStatesEnabled) {
+				// chat-states R12; a restart clears them in stopServer
+				this.typing.clearAll();
+			}
+			this.resendPresenceAfterChange(previous, config);
 			this.logger.debug('XMPP server configuration updated (no restart required)');
 			return;
 		}
@@ -215,11 +264,15 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			this.server = server;
 			this.fingerprint = fingerprint;
 			this.presenceEnabled = config.presenceEnabled;
+			this.chatStatesEnabled = config.chatStatesEnabled;
+			this.listenerHasRun = true;
 			this.logger.info(`XMPP server started for domain ${config.domain} on port ${config.port}`);
 		} catch (error) {
 			this.logger.error({ msg: 'Failed to start XMPP server', err: error });
 			throw error;
 		}
+
+		this.resendPresenceAfterChange(previous, config);
 
 		// A failure here degrades group chat but must not take the listener down with it.
 		await this.restoreMucState().catch((error) => this.logger.error({ msg: 'Failed to restore MUC state', err: error }));
@@ -237,6 +290,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		const { server } = this;
 		this.server = undefined;
 		this.fingerprint = undefined;
+		// A stopped server cannot receive the chat state that would clear them (chat-states R19)
+		this.typing.clearAll();
 		try {
 			await server.stop();
 			this.logger.info('XMPP server stopped');
@@ -284,6 +339,44 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 						body: message.msg,
 						...stanza,
 					});
+				}
+				break;
+		}
+	}
+
+	/** Sends the chat state a local user's typing, or its end, calls for in an XMPP room (chat-states R1, R7, R16). */
+	private async sendLocalActivity({ rid, uid, activities }: { rid: string; uid: string; activities: string[] }): Promise<void> {
+		// Every room of the workspace reports typing: one that is not an XMPP room must cost no more than this read
+		const room = await Rooms.findOneById(rid, { projection: { xmppFederation: 1 } });
+		if (!room || !isRoomXMPPFederated(room)) {
+			return;
+		}
+		const user = await Users.findOneById(uid, { projection: { username: 1, federated: 1, xmppFederation: 1 } });
+		if (!user?.username || isUserXMPPFederated(user)) {
+			return;
+		}
+		const { server } = this;
+		const localJid = this.addressOf(user);
+		if (!server || !localJid) {
+			return;
+		}
+
+		const typing = activities.includes('user-typing');
+		const federation = room.xmppFederation;
+		switch (federation.role) {
+			case 'dm':
+				if (federation.with) {
+					await server.reportActivity({ kind: 'dm', userJid: localJid, partnerJid: federation.with, typing });
+				}
+				break;
+			case 'host-muc':
+				if (federation.muc) {
+					await server.reportActivity({ kind: 'host-muc', roomId: coreRoomIdOf(federation.muc), nick: user.username, typing });
+				}
+				break;
+			case 'remote-muc':
+				if (federation.muc) {
+					await server.reportActivity({ kind: 'remote-muc', localJid, roomJid: federation.muc, typing });
 				}
 				break;
 		}
@@ -498,6 +591,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	/** Stores a remote user's direct message in their DM with the addressee. */
 	private async onIncomingDirectMessage(event: IncomingChatMessage): Promise<void> {
+		// Decided before this message can create the DM, so that a new contact's chat state shows nothing (chat-states R5)
+		await this.applyChatStateOf(this.receiveDirectChatState(event));
+
 		const localUser = await this.findLocalUser(event.to);
 		if (!localUser) {
 			this.logger.debug({ msg: 'XMPP message for unknown local user', to: event.to });
@@ -525,6 +621,98 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		});
 	}
 
+	/** Shows or clears a DM partner's typing; a chat state from anyone else, or to a username that does not exist, shows nothing (chat-states R3, R5). */
+	private async receiveDirectChatState(event: { from: string; to: string; chatState?: ChatState }): Promise<void> {
+		const key = directIndicatorOf(event);
+		if (!this.server || !this.chatStatesEnabled || !key) {
+			return;
+		}
+		return this.typing.receive(key, event.chatState, {
+			conversation: 'dm',
+			resolve: async () => {
+				const localUser = await this.findLocalUser(event.to);
+				const dm =
+					localUser && (await Rooms.findOneXMPPDirectMessageByUserIdAndRemoteJid(localUser._id, key.user, { projection: { _id: 1 } }));
+				if (!dm) {
+					return undefined;
+				}
+				const partner = await Users.findOneByUsername(key.user, { projection: { username: 1, name: 1 } });
+				return this.typingPlace(dm._id, partner ?? { username: key.user });
+			},
+		});
+	}
+
+	/** Shows or clears a hosted room occupant's typing, as for a DM partner except that `gone` leaves it as it is (chat-states R9). */
+	private async receiveHostedChatState(
+		mucJid: string,
+		{ fromJid, fromNick, chatState }: { fromJid: string; fromNick: string; chatState?: ChatState },
+	): Promise<void> {
+		const occupantJid = remoteUsernameOf(fromJid);
+		if (!this.server || !this.chatStatesEnabled || !occupantJid) {
+			return;
+		}
+		return this.typing.receive({ room: mucJid, user: occupantJid }, chatState, {
+			conversation: 'host-muc',
+			resolve: async () => {
+				const room = await Rooms.findOneByXMPPMucJid(mucJid, { projection: { _id: 1 } });
+				if (!room) {
+					return undefined;
+				}
+				// A chat state can arrive before the join has created the occupant's record
+				const occupant = await Users.findOneByUsername(occupantJid, { projection: { username: 1, name: 1 } });
+				return this.typingPlace(room._id, occupant ?? { username: occupantJid, name: fromNick });
+			},
+		});
+	}
+
+	/** Shows or clears a remote room occupant's typing as the user remote-muc R6 resolves for their nick, without creating that user (chat-states R10). */
+	private async receiveRemoteChatState({
+		roomJid,
+		fromNick,
+		fromJid,
+		chatState,
+	}: {
+		roomJid: string;
+		fromNick: string;
+		fromJid?: string;
+		chatState?: ChatState;
+	}): Promise<void> {
+		if (!this.server || !this.chatStatesEnabled) {
+			return;
+		}
+		return this.typing.receive({ room: roomJid, user: fromNick }, chatState, {
+			conversation: 'remote-muc',
+			resolve: async () => {
+				const room = await Rooms.findOneByXMPPMucJid(roomJid, { projection: { _id: 1 } });
+				if (!room) {
+					return undefined;
+				}
+				const record = remoteOccupantRecord({ roomJid, nick: fromNick, fromJid });
+				const occupant = await Users.findOneByUsername(record.username, { projection: { username: 1, name: 1 } });
+				return this.typingPlace(room._id, occupant ?? record);
+			},
+		});
+	}
+
+	/** An `unavailable` or error presence from a DM partner's bare JID ends their typing while presence is enabled; one from a resource leaves it (chat-states R3). */
+	private clearPartnerTyping(presence: { from: string; to: string }): void {
+		const key = directIndicatorOf(presence);
+		if (this.presenceEnabled && key && toBareJid(presence.from) === presence.from) {
+			this.typing.clear(key);
+		}
+	}
+
+	/** The room a remote user's typing shows in, under the name the activity stream gives them. */
+	private async typingPlace(roomId: string, user: ActivityNamedUser): Promise<TypingIndicatorPlace | undefined> {
+		const name = activityDisplayName(user, (await Settings.get<boolean>('UI_Use_Real_Name')) ?? false);
+		return name ? { roomId, name } : undefined;
+	}
+
+	/** Applies what a message says of its sender's typing without letting a failure there keep the message from being handled. */
+	private applyChatStateOf(applying: Promise<void>): Promise<void> {
+		return applying.catch((err) => this.logger.error({ msg: "Failed to show an XMPP user's chat state", err }));
+	}
+
 	private toCoreConfig(config: XMPPServerConfiguration): XMPPServerConfig {
 		const tlsProvided = config.tlsCert.trim() !== '' && config.tlsKey.trim() !== '';
 		return {
@@ -533,11 +721,13 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			mucSubdomain: config.mucSubdomain,
 			...(tlsProvided ? { requireTls: true, tls: { cert: config.tlsCert, key: config.tlsKey } } : { requireTls: false }),
 			allowedDomains: config.domainAllowList,
+			chatStatesEnabled: config.chatStatesEnabled,
 			// Decode-only mode must not read the database
 			...(this.forwardToRocketChat && {
 				delegates: {
 					authorizeMucJoin: (params) =>
 						this.authorizeMucJoin(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					authorizeUserDisco: (params) => this.authorizeUserDisco(params),
 				},
 			}),
 			logger: toCoreLogger(this.logger),
@@ -588,17 +778,37 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		return { allow: true };
 	}
 
+	/** A local user's disco#info is answered only to the partners of their XMPP DMs (chat-states R6). */
+	private async authorizeUserDisco({ userJid, requesterJid }: { userJid: string; requesterJid: string }): Promise<boolean> {
+		const user = await this.findLocalUser(userJid);
+		const dm = user && (await Rooms.findOneXMPPDirectMessageByUserIdAndRemoteJid(user._id, requesterJid, { projection: { _id: 1 } }));
+		return !!dm;
+	}
+
 	private attachHandlers(server: XMPPServer, _config: XMPPServerConfiguration): void {
 		server.on('message.received', (event) => {
 			this.track('message.received', this.onIncomingDirectMessage(event), 'Failed to handle inbound XMPP message');
 		});
 
+		server.on('message.chatState', (event) => {
+			this.track('message.chatState', this.receiveDirectChatState(event), "Failed to show an XMPP user's chat state");
+		});
+
 		server.on('presence.received', (event) => {
+			if (event.availability === 'unavailable') {
+				this.clearPartnerTyping(event);
+			}
 			this.track('presence.received', this.onIncomingPresence(event), 'Failed to handle inbound XMPP presence');
 		});
 
+		server.on('presence.error', (event) => this.clearPartnerTyping(event));
+
 		server.on('presence.subscriptionRequest', (event) => {
 			this.track('presence.subscriptionRequest', this.onSubscriptionRequest(event), 'Failed to handle XMPP subscription request');
+		});
+
+		server.on('presence.probe', (event) => {
+			this.track('presence.probe', this.onPresenceProbe(event), 'Failed to answer XMPP presence probe');
 		});
 
 		server.on('muc.occupantJoined', (event) => {
@@ -609,8 +819,13 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			);
 		});
 
-		// A kick is the echo of a Rocket.Chat removal — only a voluntary leave has to be mirrored back.
 		server.on('muc.occupantLeft', (event) => {
+			// Leaving ends the occupant's typing, kicked or not (chat-states R9)
+			const occupantJid = remoteUsernameOf(event.jid);
+			if (occupantJid) {
+				this.typing.clear({ room: `${event.roomId}@${server.mucDomain}`, user: occupantJid });
+			}
+			// A kick is the echo of a Rocket.Chat removal — only a voluntary leave has to be mirrored back.
 			if (event.reason === 'kicked') {
 				return;
 			}
@@ -629,17 +844,32 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			);
 		});
 
+		server.on('muc.chatStateReceived', (event) => {
+			this.track(
+				'muc.chatStateReceived',
+				this.receiveHostedChatState(`${event.roomId}@${server.mucDomain}`, event),
+				"Failed to show an XMPP user's chat state",
+			);
+		});
+
 		server.on('muc.remoteMessage', (event) => {
 			this.track('muc.remoteMessage', this.onRemoteMucMessage(event), 'Failed to persist remote MUC message');
 		});
+
+		server.on('muc.remoteChatState', (event) => {
+			this.track('muc.remoteChatState', this.receiveRemoteChatState(event), "Failed to show an XMPP user's chat state");
+		});
+
+		// As in a hosted room, leaving ends the occupant's typing (chat-states R9, R10)
+		server.on('muc.remoteOccupantLeft', ({ roomJid, nick }) => this.typing.clear({ room: roomJid, user: nick }));
 
 		server.on('muc.inviteReceived', (event) => {
 			this.track('muc.inviteReceived', this.handleInviteInTurn(event), 'Failed to handle MUC invite');
 		});
 	}
 
-	/** Handlers run detached from the stanza that triggered them; failures are logged, never thrown back into the stream. */
-	private track(event: keyof XMPPServerEventMap, handling: Promise<void>, failureMessage: string): void {
+	/** Handlers run detached from the stanza or broker event that triggered them; failures are logged, never thrown back into the stream. */
+	private track(event: HandledEvent, handling: Promise<void>, failureMessage: string): void {
 		const settle = this.observeHandler?.(event);
 		handling.then(
 			() => settle?.('ok'),
@@ -685,8 +915,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	}
 
 	/** The user of this server a JID on our domain names in any case, never a remote user whose username its localpart unescapes to. */
-	private async findLocalUser(jid: string): Promise<Pick<IUser, '_id' | 'username'> | null> {
-		return Users.findOneLocalByUsernameIgnoringCase(localUsernameOf(jid), { projection: { _id: 1, username: 1 } });
+	private async findLocalUser(jid: string): Promise<Pick<IUser, '_id' | 'username' | 'status'> | null> {
+		return Users.findOneLocalByUsernameIgnoringCase(localUsernameOf(jid), { projection: { _id: 1, username: 1, status: 1 } });
 	}
 
 	/** The JID a local user acts under on the XMPP network, or none when their username cannot be one (addressing R13). */
@@ -706,10 +936,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	}
 
 	/** Persists a message received in a hosted MUC room (author addressed by real JID). */
-	private async persistMucMessage(
-		mucJid: string,
-		{ fromJid, fromNick, body, id, replaceId }: XMPPServerEventMap['muc.messageReceived'],
-	): Promise<void> {
+	private async persistMucMessage(mucJid: string, message: XMPPServerEventMap['muc.messageReceived']): Promise<void> {
+		await this.applyChatStateOf(this.receiveHostedChatState(mucJid, message));
+
+		const { fromJid, fromNick, body, id, replaceId } = message;
 		const room = await Rooms.findOneByXMPPMucJid(mucJid, { projection: { _id: 1 } });
 		if (!room) {
 			return;
@@ -738,7 +968,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		senderId,
 		occupantId,
 		replaceId,
+		chatState,
 	}: XMPPServerEventMap['muc.remoteMessage']): Promise<void> {
+		await this.applyChatStateOf(this.receiveRemoteChatState({ roomJid, fromNick, fromJid, chatState }));
+
 		const room = await Rooms.findOneByXMPPMucJid(roomJid);
 		if (!room) {
 			return;
@@ -930,9 +1163,57 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		});
 	}
 
-	/** Accepts a presence subscription only from a remote user who shares a DM with the addressee. */
+	/** Sends every local user's current presence to each partner of their XMPP DMs; with `availableOnly`, only that of users shown as available (presence R1). */
+	private async resendLocalPresence(server: XMPPServer, { availableOnly }: { availableOnly: boolean }): Promise<void> {
+		const rooms = await Rooms.findByXMPPRole('dm', { projection: { uids: 1, xmppFederation: 1 } }).toArray();
+		const members = await Users.findByIds([...new Set(rooms.flatMap(({ uids }) => uids ?? []))], {
+			projection: { _id: 1, username: 1, status: 1, xmppFederation: 1 },
+		}).toArray();
+
+		const senders = new Map<string, Omit<SendPresenceParams, 'to'>>();
+		for (const member of members) {
+			const presence = mapStatusToPresence(member.status);
+			if (isUserXMPPFederated(member) || (availableOnly && presence.availability !== 'available')) {
+				continue;
+			}
+			const from = this.addressOf(member);
+			if (from) {
+				senders.set(member._id, { from, ...presence });
+			}
+		}
+
+		const sending: Promise<void>[] = [];
+		for (const { uids, xmppFederation } of rooms) {
+			const to = xmppFederation?.role === 'dm' ? xmppFederation.with : undefined;
+			for (const sender of (uids ?? []).map((uid) => senders.get(uid))) {
+				if (to && sender) {
+					sending.push(server.sendPresence({ ...sender, to }).catch(() => undefined));
+				}
+			}
+		}
+		await Promise.all(sending);
+	}
+
+	/** Lets every DM partner see a change of the presence or chat-states setting in the presence they hold (presence R9, chat-states R13). */
+	private resendPresenceAfterChange(previous: PresenceSettings | undefined, config: PresenceSettings): void {
+		const { server } = this;
+		if (!server || !previous || !config.presenceEnabled) {
+			return;
+		}
+		const presenceTurnedOn = !previous.presenceEnabled;
+		if (!presenceTurnedOn && previous.chatStatesEnabled === config.chatStatesEnabled) {
+			return;
+		}
+		// Detached: each send waits for its peer's connection, which must not hold up the next reconfiguration
+		this.resendLocalPresence(server, { availableOnly: !presenceTurnedOn }).catch((err) =>
+			this.logger.error({ msg: "Failed to send local users' presence after a change of the settings", err }),
+		);
+	}
+
+	/** Accepts a presence subscription only from a remote user who shares a DM with the addressee, and shows them the addressee's presence at once (presence R3, R7). */
 	private async onSubscriptionRequest(event: { from: string; to: string }): Promise<void> {
-		if (!this.server || !this.presenceEnabled) {
+		const { server } = this;
+		if (!server || !this.presenceEnabled) {
 			return;
 		}
 		const remoteJid = remoteUsernameOf(event.from);
@@ -944,12 +1225,36 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			remoteUser &&
 			(await Rooms.findOneXMPPDirectMessageByUserIdAndRemoteJid(localUser._id, remoteJid, { projection: { _id: 1 } }));
 
-		if (sharesDm) {
-			await this.server.sendSubscription({ from: event.to, to: event.from, type: 'subscribed' });
-			await this.server.sendSubscription({ from: event.to, to: event.from, type: 'subscribe' });
+		if (localUser && sharesDm) {
+			await server.sendSubscription({ from: event.to, to: event.from, type: 'subscribed' });
+			await server.sendPresence({ from: toBareJid(event.to), to: event.from, ...mapStatusToPresence(localUser.status) });
+			await server.sendSubscription({ from: event.to, to: event.from, type: 'subscribe' });
 		} else {
-			await this.server.sendSubscription({ from: event.to, to: event.from, type: 'unsubscribed' });
+			await server.sendSubscription({ from: event.to, to: event.from, type: 'unsubscribed' });
 		}
+	}
+
+	/** Shows the addressee's DM partner their current presence, and tells anyone else they are not subscribed (presence R8). */
+	private async onPresenceProbe({ from, to, id }: XMPPServerEventMap['presence.probe']): Promise<void> {
+		const { server } = this;
+		const userJid = toBareJid(to);
+		// A probe to the server's own domain names no user
+		if (!server || !this.presenceEnabled || !userJid.includes('@')) {
+			return;
+		}
+		const prober = remoteUsernameOf(from);
+
+		const user = await this.findLocalUser(to);
+		const dm = user && prober && (await Rooms.findOneXMPPDirectMessageByUserIdAndRemoteJid(user._id, prober, { projection: { _id: 1 } }));
+		if (!user || !dm) {
+			await server.sendSubscription({ from: userJid, to: from, type: 'unsubscribed', id });
+			return;
+		}
+
+		// presence R8: no full JID of a local user is available to their partners
+		const presence = to === userJid ? mapStatusToPresence(user.status) : { availability: 'unavailable' as const };
+		// RFC 6121 §4.3.2.1: an available answer keeps the id of the presence it repeats, which has none; unavailable mirrors the probe's
+		await server.sendPresence({ from: userJid, to: from, ...presence, id: presence.availability === 'unavailable' ? id : undefined });
 	}
 
 	/** Changes exactly when a setting the listener is bound to changes. */

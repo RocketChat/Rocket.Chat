@@ -3,7 +3,7 @@ import { after, before, describe, it } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { federationPolling, uniqueSuffix } from './helper/config';
-import { isPresenceFrom } from './helper/predicates';
+import { capsOf, isPresenceFrom } from './helper/predicates';
 import type { Predicate } from './helper/predicates';
 import {
 	connectSession,
@@ -17,7 +17,7 @@ import {
 	waitForMessage,
 } from './helper/rocketchat';
 import type { LocalUser, RocketChat } from './helper/rocketchat';
-import { assertFederationReachable, registerXmppUser, setupSuite } from './helper/suite';
+import { assertFederationReachable, registerXmppUser, serviceStats, setupSuite } from './helper/suite';
 import type { XmppUser } from './helper/xmpp-client';
 import { retry } from '../../../../../apps/meteor/tests/data/retry';
 
@@ -137,5 +137,30 @@ describe('XMPP federation: presence', () => {
 		const dm = await waitForDirectMessageWith(rc, local, alice.bareJid);
 		await waitForMessage(local, dm, text);
 		assert.equal((await findUser(rc, alice.bareJid))?.status, 'busy');
+	});
+
+	it("sends the user's presence with caps when the contact's server probes (R8)", async () => {
+		// The XMPP server probes only a contact the user is subscribed to, so this contact subscribes for the first time
+		const dora = await registerXmppUser(rc, 'dora');
+		const text = `hello from dora ${uniqueSuffix()}`;
+		await dora.sendChat(local.jid, text);
+		await waitForMessage(local, await waitForDirectMessageWith(rc, local, dora.bareJid), text);
+		const subscribed = dora.cursor();
+		await dora.sendPresence({ to: local.jid, type: 'subscribe' });
+		await dora.waitFor(isSubscriptionReply(local.jid, 'subscribed'), 'the subscription approval', { after: subscribed });
+
+		const probesBefore = (await serviceStats())?.decoded['presence.probe'] ?? 0;
+		const loggedIn = dora.cursor();
+		await dora.logInAgain();
+
+		const presence = await dora.waitFor(
+			(stanza) => isPresenceFrom(local.jid)(stanza) && [undefined, 'unavailable'].includes(stanza.attrs.type),
+			"the local user's presence after logging in again",
+			{ after: loggedIn },
+		);
+		const caps = capsOf(presence);
+		assert.ok(caps, `no caps on ${presence.toString()}`);
+		assert.equal(caps.node, 'https://rocket.chat');
+		assert.ok(((await serviceStats())?.decoded['presence.probe'] ?? 0) > probesBefore, 'the XMPP server sent no probe');
 	});
 });
