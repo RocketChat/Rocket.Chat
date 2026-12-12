@@ -21,7 +21,6 @@ export class NodeRuntimeSubprocessController extends BaseRuntimeSubprocessContro
 
 		const args = [
 			'--permission',
-			'--allow-worker',
 			...allowedDirs.map((dir) => `--allow-fs-read=${dir}`),
 			this.scriptRuntimePath,
 			'--subprocess',

@@ -120,10 +120,15 @@ describe('BaseRuntimeSubprocessController', () => {
 		assert.deepStrictEqual(fetchMessagesSpy.mock.calls[0].arguments, [appPackage.info.id, 'room-1']);
 	});
 
-	it('rejects host-only bridges that are not exposed to subprocesses', { timeout: 15_000 }, async () => {
-		await assert.rejects(
-			() => controller['handleBridgeMessage'](request('req-host-only', 'bridges:getAppActivationBridge:doActionsChanged', [])),
-			/Invalid bridge request/,
-		);
+	it('rejects host-only bridges and host-only InternalBridge methods', { timeout: 15_000 }, async () => {
+		for (const method of [
+			'bridges:getAppActivationBridge:doActionsChanged',
+			'bridges:getApiBridge:doUnregisterApis',
+			'bridges:getCommandBridge:doDoesCommandExist',
+			'bridges:getInternalBridge:doGetUsernamesOfRoomByIdSync',
+			'bridges:getInternalBridge:doGetWorkspacePublicKey',
+		]) {
+			await assert.rejects(() => controller['handleBridgeMessage'](request('req-host-only', method, [])), /Invalid bridge request/);
+		}
 	});
 });

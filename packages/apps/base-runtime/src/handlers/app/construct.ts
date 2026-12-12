@@ -38,7 +38,16 @@ export function setSandboxGlobals(globals: SandboxGlobals): void {
 
 const SAFE_GLOBAL_NAMES = [
 	'Buffer',
-	'console',
+	'URL',
+	'URLSearchParams',
+	'TextEncoder',
+	'TextDecoder',
+	'AbortController',
+	'AbortSignal',
+	'crypto',
+] as const;
+
+const WRAPPED_FN_NAMES = [
 	'setTimeout',
 	'clearTimeout',
 	'setInterval',
@@ -46,20 +55,16 @@ const SAFE_GLOBAL_NAMES = [
 	'setImmediate',
 	'clearImmediate',
 	'queueMicrotask',
-	'URL',
-	'URLSearchParams',
-	'TextEncoder',
-	'TextDecoder',
-	'AbortController',
-	'AbortSignal',
 	'atob',
 	'btoa',
 	'structuredClone',
-	'crypto',
 ] as const;
 
-const PATCH_CROSS_REALM_ERROR = `(() => {
+const VM_BOOTSTRAP = `(host) => {
+	const exports = {};
+	const module = { exports };
 	const defaultHasInstance = Function.prototype[Symbol.hasInstance];
+
 	Object.defineProperty(Error, Symbol.hasInstance, {
 		value(v) {
 			if (this === Error) {
@@ -68,15 +73,45 @@ const PATCH_CROSS_REALM_ERROR = `(() => {
 			return defaultHasInstance.call(this, v);
 		},
 	});
-})();`;
+
+	const wrapFn = (fn) => (...args) => fn(...args);
+
+	const require = (id) => {
+		try {
+			return host.require(id);
+		} catch (e) {
+			throw new Error(e && typeof e.message === 'string' ? e.message : String(e));
+		}
+	};
+
+	const consoleFacade = {};
+	if (host.console && typeof host.console === 'object') {
+		for (const method of Object.keys(host.console)) {
+			if (typeof host.console[method] === 'function') {
+				consoleFacade[method] = (...args) => host.console[method](...args);
+			}
+		}
+	}
+	globalThis.console = consoleFacade;
+
+	for (const [name, fn] of Object.entries(host.fns)) {
+		if (typeof fn === 'function') {
+			globalThis[name] = wrapFn(fn);
+		}
+	}
+
+	globalThis.exports = exports;
+	globalThis.module = module;
+	globalThis.require = require;
+
+	return { exports, module, require };
+}`;
 
 function wrapAppCode(code: string): (require: SandboxRequire) => Promise<Record<string, unknown>> {
 	const globals = sandboxGlobals;
-	const exports: Record<string, unknown> = {};
-	const module = { exports };
 
 	return async (require: SandboxRequire) => {
-		const contextGlobals: Record<string, unknown> = { exports, module, require };
+		const contextGlobals: Record<string, unknown> = {};
 		const hostGlobals = globalThis as Record<string, unknown>;
 
 		for (const name of SAFE_GLOBAL_NAMES) {
@@ -86,8 +121,15 @@ function wrapAppCode(code: string): (require: SandboxRequire) => Promise<Record<
 		}
 
 		for (const [key, value] of Object.entries(globals)) {
-			if (key !== 'process' && key !== 'global') {
+			if (key !== 'process' && key !== 'global' && key !== 'module' && key !== 'exports' && key !== 'require') {
 				contextGlobals[key] = value;
+			}
+		}
+
+		const wrappedFns: Record<string, unknown> = {};
+		for (const name of WRAPPED_FN_NAMES) {
+			if (typeof hostGlobals[name] === 'function') {
+				wrappedFns[name] = hostGlobals[name];
 			}
 		}
 
@@ -95,10 +137,20 @@ function wrapAppCode(code: string): (require: SandboxRequire) => Promise<Record<
 			codeGeneration: { strings: true, wasm: false },
 		});
 
-		vm.runInContext(PATCH_CROSS_REALM_ERROR, context);
-		await vm.runInContext(`(async () => {\n${code}\n})()`, context);
+		const bootstrap = vm.runInContext(VM_BOOTSTRAP, context) as (host: {
+			require: SandboxRequire;
+			console: Console;
+			fns: Record<string, unknown>;
+		}) => { exports: Record<string, unknown>; module: { exports: Record<string, unknown> }; require: SandboxRequire };
 
-		return module.exports;
+		const vmBindings = bootstrap({ require, console, fns: wrappedFns });
+		await vm.runInContext(`(async (exports, module, require) => {\n${code}\n})`, context)(
+			vmBindings.exports,
+			vmBindings.module,
+			vmBindings.require,
+		);
+
+		return vmBindings.module.exports;
 	};
 }
 

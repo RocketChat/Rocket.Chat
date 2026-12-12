@@ -112,11 +112,6 @@ async function handleIncomingMessage(message: unknown): Promise<void> {
 	}
 }
 
-export type MainLoopTransport = {
-	send: (message: unknown) => void | Promise<void>;
-	onMessage: (listener: (message: unknown) => void) => void;
-};
-
 /**
  * The platform-agnostic message loop shared by every runtime.
  *
@@ -125,20 +120,15 @@ export type MainLoopTransport = {
  * this loop. It receives messages from the host over the IPC channel and
  * dispatches them to the shared handlers.
  */
-export function startMainLoop(transport?: MainLoopTransport): void {
-	if (transport) {
-		Messenger.setIpcSender(transport.send);
-		transport.onMessage((message) => void handleIncomingMessage(message));
-	} else {
-		process.on('message', (message) => void handleIncomingMessage(message));
+export function startMainLoop(): void {
+	process.on('message', (message) => void handleIncomingMessage(message));
 
-		// Without a connected IPC channel this process has no host to serve; exit
-		// instead of lingering as an orphan when the host dies or disconnects
-		process.on('disconnect', () => process.exit(0));
+	// Without a connected IPC channel this process has no host to serve; exit
+	// instead of lingering as an orphan when the host dies or disconnects
+	process.on('disconnect', () => process.exit(0));
 
-		if (!process.connected) {
-			process.exit(0);
-		}
+	if (!process.connected) {
+		process.exit(0);
 	}
 
 	// The host waits for this notification before sending any message

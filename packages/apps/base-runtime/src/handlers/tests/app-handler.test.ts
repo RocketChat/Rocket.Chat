@@ -52,6 +52,8 @@ describe('handlers > app', () => {
 						fnThisProcess: typeof Function('return this')().process,
 						evalThisProcess: typeof (0, eval)('this').process,
 						typeofFetch: typeof fetch,
+						moduleRealmMatchesVm: module.constructor.constructor('return this')() === globalThis,
+						requireRealmMatchesVm: require.constructor('return this')() === globalThis,
 					};
 				}
 			};
@@ -69,7 +71,7 @@ describe('handlers > app', () => {
 			}),
 		);
 
-		const app = AppObjectRegistry.get<{ probe(): Record<string, string> }>('app');
+		const app = AppObjectRegistry.get<{ probe(): Record<string, unknown> }>('app');
 		assert.deepStrictEqual(
 			{ ...app?.probe() },
 			{
@@ -79,6 +81,8 @@ describe('handlers > app', () => {
 				fnThisProcess: 'undefined',
 				evalThisProcess: 'undefined',
 				typeofFetch: 'undefined',
+				moduleRealmMatchesVm: true,
+				requireRealmMatchesVm: true,
 			},
 		);
 	});

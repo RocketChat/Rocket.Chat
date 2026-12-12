@@ -6,6 +6,9 @@ const ALLOWED_PACKAGES = ['uuid', '@rocket.chat/apps-engine'] as const;
 
 const ALLOWED_BUILTIN_SET = new Set<string>(ALLOWED_BUILTINS);
 
+// Built-ins that may only exist under `node:` or in newer Node versions (e.g. `node:sqlite` on Node 22 vs 24).
+const BLOCKED_PREFIXED_BUILTINS = new Set<string>(['sqlite', 'sea', 'test']);
+
 function isAllowedSpecifier(specifier: string, allowlist: readonly string[]): boolean {
 	if (specifier.includes('..') || specifier.includes('\\')) {
 		return false;
@@ -19,6 +22,7 @@ export function isBlockedBuiltinModule(specifier: string): boolean {
 	const root = normalized.split('/')[0];
 
 	if (
+		BLOCKED_PREFIXED_BUILTINS.has(root) ||
 		builtinModules.includes(specifier) ||
 		builtinModules.includes(normalized) ||
 		builtinModules.includes(root) ||

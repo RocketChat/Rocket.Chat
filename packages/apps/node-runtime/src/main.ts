@@ -1,10 +1,12 @@
 import './lib/loader-hook';
 
-import * as path from 'node:path';
-import { Worker } from 'node:worker_threads';
+import { registerHooks } from 'node:module';
 
-import { sanitizeForIpc } from '@rocket.chat/apps/dist/lib/IpcSanitizer';
-import * as jsonrpc from '@rocket.chat/apps/dist/lib/jsonrpc';
+import { setSandboxGlobals, setSandboxRequire } from '@rocket.chat/apps/base-runtime/dist/handlers/app/construct';
+import { startMainLoop } from '@rocket.chat/apps/base-runtime/dist/mainLoop';
+
+import registerErrorListeners from './error-handlers';
+import { isBlockedBuiltinModule, sandboxRequire } from './lib/require';
 
 if (!process.argv.includes('--subprocess') || typeof process.send !== 'function') {
 	console.error(`
@@ -16,26 +18,34 @@ if (!process.argv.includes('--subprocess') || typeof process.send !== 'function'
 	process.exit(1);
 }
 
-if (!process.connected) {
-	process.exit(0);
+// The sandbox `require` handed to the app is the filtered allowlist wrapper; it
+// needs no extra globals beyond the safe defaults bound inside the VM context.
+setSandboxRequire(sandboxRequire);
+setSandboxGlobals({});
+
+registerErrorListeners();
+
+registerHooks({
+	resolve(specifier, context, nextResolve) {
+		if (isBlockedBuiltinModule(specifier)) {
+			throw new Error(`Module ${specifier} is not allowed`);
+		}
+
+		return nextResolve(specifier, context);
+	},
+});
+
+for (const key of ['getBuiltinModule', 'binding', '_linkedBinding', 'dlopen'] as const) {
+	if (key in process) {
+		Object.defineProperty(process, key, { value: undefined, writable: false, configurable: false });
+	}
 }
 
-const worker = new Worker(path.resolve(__dirname, 'worker.js'), {
-	env: {},
-});
+startMainLoop();
 
-process.on('message', (message) => worker.postMessage(message));
-process.on('disconnect', () => void worker.terminate().finally(() => process.exit(0)));
-
-worker.on('message', (message) => {
-	process.send?.(sanitizeForIpc(message));
-});
-
-worker.on('error', (error) => {
-	process.send?.(sanitizeForIpc(jsonrpc.notification('uncaughtException', [error.stack || error])));
-	process.exit(1);
-});
-
-worker.on('exit', (code) => {
-	process.exit(code);
-});
+const hostGlobals = globalThis as Record<string, unknown>;
+for (const key of ['process', 'global', 'fetch', 'WebSocket', 'EventSource'] as const) {
+	if (key in hostGlobals) {
+		Object.defineProperty(hostGlobals, key, { value: undefined, writable: false, configurable: false });
+	}
+}

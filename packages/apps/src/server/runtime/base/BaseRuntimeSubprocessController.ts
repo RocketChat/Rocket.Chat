@@ -46,9 +46,10 @@ const bindUiNotifyUser = (params: unknown[], appId: string): unknown[] => {
 };
 
 // Explicit map of subprocess-callable bridges and methods to how caller `appId` is bound.
+// Host-only bridges (`getApiBridge`, `getCommandBridge`, `getAppActivationBridge`,
+// `getAppDetailChangesBridge`, `getListenerBridge`, `getInternalFederationBridge`) are excluded.
 // Never trust RPC-supplied `appId` (or 'APP_ID' sentinels) — always bind `this.appPackage.info.id`.
 const BRIDGE_APP_ID_BINDINGS: Record<string, Record<string, BridgeParamBinder>> = {
-	getApiBridge: { doRegisterApi: 1, doUnregisterApis: 0 },
 	getAppResourceBridge: {
 		doProvideSlashCommand: 1,
 		doModifySlashCommand: 1,
@@ -68,19 +69,11 @@ const BRIDGE_APP_ID_BINDINGS: Record<string, Record<string, BridgeParamBinder>> 
 	},
 	getCallHistoryBridge: { doGetById: 2, doGetByCallId: 2, doSearch: 3 },
 	getCloudWorkspaceBridge: { doGetWorkspaceToken: 1 },
-	getCommandBridge: {
-		doDoesCommandExist: 1,
-		doEnableCommand: 1,
-		doDisableCommand: 1,
-		doModifyCommand: 1,
-		doRegisterCommand: 1,
-		doUnregisterCommand: 1,
-	},
 	getContactBridge: { doGetById: 1, doVerifyContact: 1, doAddContactEmail: 2 },
 	getEmailBridge: { doSendEmail: 1 },
 	getEnvironmentalVariableBridge: { doGetValueByName: 1, doIsReadable: 1, doIsSet: 1 },
 	getHttpBridge: { doCall: bindHttpCall },
-	getInternalBridge: { doGetUsernamesOfRoomById: null, doGetUsernamesOfRoomByIdSync: null, doGetWorkspacePublicKey: null },
+	getInternalBridge: { doGetUsernamesOfRoomById: null },
 	getLivechatBridge: {
 		doIsOnline: 1,
 		doIsOnlineAsync: 1,
