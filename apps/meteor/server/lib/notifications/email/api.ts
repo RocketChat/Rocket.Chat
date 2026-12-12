@@ -79,7 +79,10 @@ export const wrap = (html: string, data: { [key: string]: unknown } = {}): strin
 		throw new Error('error-email-body-not-initialized');
 	}
 
-	return replaceEscaped(body.replace('{{body}}', () => html), data);
+	return replaceEscaped(
+		body.replace('{{body}}', () => html),
+		data,
+	);
 };
 
 export const inlinecss = (html: string): string => {
