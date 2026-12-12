@@ -59,6 +59,36 @@ it('should never call the timeout callback if the reset method is called', async
 	expect(timeoutCallback).not.toHaveBeenCalled();
 });
 
+it('should not reset timeout on incoming ping messages', () => {
+	let messageHandler: ((message: { msg: string }) => void) | undefined;
+	const closeMock = jest.fn();
+	const pingMock = jest.fn();
+
+	const mockDdp = {
+		ping: pingMock,
+		onMessage: (cb: (message: { msg: string }) => void) => {
+			messageHandler = cb;
+			return () => undefined;
+		},
+	} as unknown as Parameters<typeof TimeoutControl.create>[0];
+
+	const mockConnection = {
+		ws: { close: closeMock },
+		on: jest.fn(),
+	} as unknown as Parameters<typeof TimeoutControl.create>[1];
+
+	const timeout = TimeoutControl.create(mockDdp, mockConnection, 100, 50);
+	timeout.reset();
+
+	// Incoming ping from server should not reset the timeout
+	jest.advanceTimersByTime(40);
+	messageHandler?.({ msg: 'ping' });
+
+	jest.advanceTimersByTime(60);
+	expect(pingMock).toHaveBeenCalledTimes(1);
+	expect(closeMock).toHaveBeenCalledTimes(1);
+});
+
 afterEach(() => {
 	jest.clearAllMocks();
 });
