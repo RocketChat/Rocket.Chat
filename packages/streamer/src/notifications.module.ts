@@ -468,40 +468,83 @@ export class NotificationsModule {
 					publication._session.socket.send(payload);
 				};
 
-				const subscriptions = await Subscriptions.find<Pick<ISubscription, 'rid'>>(
-					{ 'u._id': userId },
-					{ projection: { rid: 1 } },
-				).toArray();
-
-				subscriptions.forEach(({ rid }) => {
-					streamer.on(rid, roomEvent);
+				const rids = new Set<string>();
+				let stopped = false;
+				// subscription events are applied one at a time in arrival order, starting once the snapshot is read
+				let releaseQueue!: () => void;
+				let queue = new Promise<void>((resolve) => {
+					releaseQueue = resolve;
 				});
 
-				const userEvent = async (clientAction: string, { rid }: Partial<ISubscription> = {}): Promise<void> => {
-					if (!rid) {
+				const addRoom = (rid: string): void => {
+					if (stopped || rids.has(rid)) {
+						return;
+					}
+					rids.add(rid);
+					streamer.on(rid, roomEvent);
+				};
+
+				const applyUserEvent = async (clientAction: string, { rid }: Partial<ISubscription> = {}): Promise<void> => {
+					if (!rid || stopped) {
 						return;
 					}
 
 					switch (clientAction) {
-						case 'inserted':
-							subscriptions.push({ rid });
-							streamer.on(rid, roomEvent);
+						case 'inserted': {
+							addRoom(rid);
 
 							// after a subscription is added need to emit the room again
-							roomEvent('inserted', await Rooms.findOneById(rid));
+							const room = await Rooms.findOneById(rid);
+							if (!stopped && rids.has(rid)) {
+								roomEvent('inserted', room);
+							}
 							break;
+						}
 
 						case 'removed':
+							rids.delete(rid);
 							streamer.removeListener(rid, roomEvent);
 							break;
 					}
 				};
+
+				const userEvent = (clientAction: string, sub: Partial<ISubscription> = {}): void => {
+					queue = queue
+						.then(() => applyUserEvent(clientAction, sub))
+						.catch((err) => {
+							logger.error({ msg: 'Failed to apply rooms-changed subscription event', err });
+						});
+				};
 				streamer.on(userId, userEvent);
 
 				publication.onStop(() => {
+					stopped = true;
 					streamer.removeListener(userId, userEvent);
-					subscriptions.forEach(({ rid }) => streamer.removeListener(rid, roomEvent));
+					rids.forEach((rid) => streamer.removeListener(rid, roomEvent));
+					rids.clear();
 				});
+
+				try {
+					const subscriptions = await Subscriptions.find<Pick<ISubscription, 'rid'>>(
+						{ 'u._id': userId },
+						{ projection: { rid: 1 } },
+					).toArray();
+
+					subscriptions.forEach(({ rid }) => addRoom(rid));
+				} catch (err) {
+					logger.error({ msg: 'Failed to read subscriptions for rooms-changed', err });
+					// without the snapshot the room listeners cannot be set up, so stop listening for this publication
+					stopped = true;
+					streamer.removeListener(userId, userEvent);
+					rids.forEach((rid) => streamer.removeListener(rid, roomEvent));
+					rids.clear();
+					// end the subscription so the client is told and can subscribe again
+					if (StreamerModule.isPublicationActive(publication)) {
+						publication.stop();
+					}
+				} finally {
+					releaseQueue();
+				}
 			}
 		});
 

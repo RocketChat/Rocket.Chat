@@ -1,3 +1,5 @@
+import { EventEmitter } from 'events';
+
 import { api, MediaCall, Settings, VideoConf } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
 
@@ -38,8 +40,12 @@ const processSerializedSignal = jest.mocked(MediaCall.processSerializedSignal);
 const subscriptionsModel = {
 	countByRoomIdAndUserId: jest.fn(),
 	findByRoomIdAndNotUserId: jest.fn(),
+	find: jest.fn(),
 };
 const usersModel = {
+	findOneById: jest.fn(),
+};
+const roomsModel = {
 	findOneById: jest.fn(),
 };
 
@@ -49,6 +55,7 @@ describe('NotificationsModule', () => {
 	beforeAll(() => {
 		mockModel('Subscriptions', subscriptionsModel);
 		mockModel('Users', usersModel);
+		mockModel('Rooms', roomsModel);
 	});
 
 	let notifications: NotificationsModule;
@@ -243,6 +250,96 @@ describe('NotificationsModule', () => {
 			});
 
 			expect(emitToOne).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('rooms-changed', () => {
+		const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+		let streamer: EventEmitter & { subscriptionName: string; changedPayload: () => string };
+		let publication: {
+			_session: { userId: string; socket: { send: jest.Mock } };
+			_isDeactivated: () => boolean;
+			onStop: (fn: () => void) => void;
+			stop: jest.Mock;
+		};
+		let stopPublication: () => void;
+		let resolveSnapshot: (subscriptions: { rid: string }[]) => void;
+		let rejectSnapshot: (err: Error) => void;
+
+		const afterPublish = () => {
+			const streamUser = notifications.streamUser as unknown as Streamer<'notify-user'>;
+			const [listener] = streamUser.listeners('_afterPublish');
+			return listener(streamer, publication, 'u1/rooms-changed') as Promise<void>;
+		};
+
+		beforeEach(() => {
+			streamer = Object.assign(new EventEmitter(), { subscriptionName: 'stream-notify-user', changedPayload: () => 'payload' });
+			let stopped = false;
+			const stopCallbacks: (() => void)[] = [];
+			stopPublication = () => {
+				stopped = true;
+				stopCallbacks.forEach((fn) => fn());
+			};
+			publication = {
+				_session: { userId: 'u1', socket: { send: jest.fn() } },
+				_isDeactivated: () => stopped,
+				onStop: (fn) => stopCallbacks.push(fn),
+				stop: jest.fn(),
+			};
+			subscriptionsModel.find.mockReset();
+			subscriptionsModel.find.mockReturnValue({
+				toArray: () =>
+					new Promise((resolve, reject) => {
+						resolveSnapshot = resolve;
+						rejectSnapshot = reject;
+					}),
+			});
+			roomsModel.findOneById.mockReset();
+			roomsModel.findOneById.mockResolvedValue({ _id: 'r2' });
+		});
+
+		it('applies subscription events that arrive during the snapshot read after the snapshot, in order', async () => {
+			const done = afterPublish();
+			streamer.emit('u1', 'removed', { rid: 'r1' });
+			streamer.emit('u1', 'inserted', { rid: 'r2' });
+
+			resolveSnapshot([{ rid: 'r1' }]);
+			await done;
+			await flush();
+
+			expect(streamer.listenerCount('r1')).toBe(0);
+			expect(streamer.listenerCount('r2')).toBe(1);
+			expect(publication._session.socket.send).toHaveBeenCalledTimes(1);
+		});
+
+		it('leaves no listeners behind when the subscription stops during the snapshot read', async () => {
+			const done = afterPublish();
+			streamer.emit('u1', 'inserted', { rid: 'r2' });
+			stopPublication();
+
+			resolveSnapshot([{ rid: 'r1' }]);
+			await done;
+			await flush();
+
+			expect(streamer.listenerCount('u1')).toBe(0);
+			expect(streamer.listenerCount('r1')).toBe(0);
+			expect(streamer.listenerCount('r2')).toBe(0);
+			expect(publication._session.socket.send).not.toHaveBeenCalled();
+		});
+
+		it('stops listening and ends the subscription when the snapshot read fails', async () => {
+			const done = afterPublish();
+			streamer.emit('u1', 'inserted', { rid: 'r2' });
+
+			rejectSnapshot(new Error('read failed'));
+			await done;
+			await flush();
+
+			expect(streamer.listenerCount('u1')).toBe(0);
+			expect(streamer.listenerCount('r2')).toBe(0);
+			expect(publication.stop).toHaveBeenCalledTimes(1);
+			expect(publication._session.socket.send).not.toHaveBeenCalled();
 		});
 	});
 });

@@ -87,7 +87,7 @@ function resolveEndActive(user: PresenceUser, statusId?: string): Intent {
 			set: {
 				statusDefault: prev.statusDefault,
 				statusSource: prev.statusSource,
-				...(prev.statusText != null && { statusText: prev.statusText }),
+				statusText: prev.statusText ?? '',
 				...(prev.statusExpiresAt && { statusExpiresAt: prev.statusExpiresAt }),
 				...(prev.statusId && { statusId: prev.statusId }),
 			},

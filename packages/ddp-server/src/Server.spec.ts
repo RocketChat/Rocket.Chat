@@ -1,5 +1,6 @@
 import type { IServiceMetrics } from '@rocket.chat/core-services';
 import { ClientSafeError } from '@rocket.chat/core-services';
+import { Logger } from '@rocket.chat/logger';
 import WebSocket from 'ws';
 
 import { Publication } from './Publication';
@@ -322,6 +323,39 @@ describe('Server subscriptions', () => {
 		await server.subscribe(session, makeSubscription());
 
 		expect(onStop).toHaveBeenCalledTimes(1);
+	});
+
+	it('logs the error of a publication that stopped and then failed, without a second nosub', async () => {
+		const loggerError = jest.mocked(new Logger('test').error);
+		loggerError.mockClear();
+		const failure = new Error('late failure');
+		server.publish('messages', function (this: Publication) {
+			this.stop();
+			throw failure;
+		});
+
+		await server.subscribe(session, makeSubscription());
+
+		expect(sentPackets(session)).toEqual([{ msg: 'nosub', id: 'test-id' }]);
+		expect(loggerError).toHaveBeenCalledWith({ msg: 'Subscription error', err: failure });
+	});
+
+	it('does not send ready or changes once the subscription has stopped', async () => {
+		let resume!: () => void;
+		server.publish('messages', async function (this: Publication) {
+			await new Promise<void>((resolve) => {
+				resume = resolve;
+			});
+			this.added('users', 'u1', {});
+			this.ready();
+		});
+
+		const subscribing = server.subscribe(session, makeSubscription());
+		session.subscriptions.get('test-id')?.stop();
+		resume();
+		await subscribing;
+
+		expect(sentPackets(session)).toEqual([{ msg: 'nosub', id: 'test-id' }]);
 	});
 
 	it('still answers a failed subscription when one of its stop callbacks throws', async () => {
