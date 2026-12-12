@@ -2680,6 +2680,18 @@ describe('[Rooms]', () => {
 			expect(res.body).to.have.property('success', false);
 			expect(res.body.error).to.include("must have required property 'selector'");
 		});
+		it('should return an error when the "selector" parameter is not a JSON object', async () => {
+			const res = await request
+				.get(api('rooms.autocomplete.channelAndPrivate'))
+				.set(credentials)
+				.query({ selector: '[]' })
+				.expect('Content-Type', 'application/json')
+				.expect(400);
+
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.have.property('errorType', 'error-invalid-params');
+			expect(res.body.error).to.include('The selector must be a JSON object');
+		});
 		it('should return the rooms to fill auto complete', async () => {
 			const res = await request
 				.get(api('rooms.autocomplete.channelAndPrivate'))
