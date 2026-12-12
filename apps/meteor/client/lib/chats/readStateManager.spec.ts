@@ -1080,4 +1080,46 @@ describe('ReadStateManager.clearUnreadMark', () => {
 
 		unsubscribe();
 	});
+
+	it('creates a marker on a distinct message sharing the cleared message millisecond without restoring already-seen messages', () => {
+		const emitRoomMessage = setupRoomMessageHook();
+		const sharedTs = '2026-01-02T00:00:00.500Z';
+		const msgA1 = makeMessage('msg-a1', sharedTs);
+		const msgA2 = makeMessage('msg-a2', sharedTs);
+		const msgB = makeMessage('msg-b', sharedTs);
+		const msgC = makeMessage('msg-c', sharedTs);
+		Messages.state.replaceAll([msgA1, msgA2]);
+
+		const manager = createManager();
+		const unsubscribe = registerCleanup(manager.subscribeToMessages());
+
+		expect(manager.getFirstUnreadRecordId()).toBe('msg-a1');
+
+		manager.clearUnreadMark();
+		expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+
+		// A distinct message arriving at the exact same millisecond must become the marker,
+		// while neither msgA1 nor msgA2 returns.
+		Messages.state.store(msgB);
+		emitRoomMessage(msgB);
+		expect(manager.getFirstUnreadRecordId()).toBe('msg-b');
+
+		// Clearing again at the same millisecond excludes msgB too while allowing msgC later.
+		manager.clearUnreadMark();
+		expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+
+		manager.updateSubscription({
+			rid: 'room-id',
+			unread: 3,
+			alert: true,
+			ls: new Date('2026-01-01T00:00:00.000Z'),
+		} as ISubscription);
+		expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+
+		Messages.state.store(msgC);
+		emitRoomMessage(msgC);
+		expect(manager.getFirstUnreadRecordId()).toBe('msg-c');
+
+		unsubscribe();
+	});
 });

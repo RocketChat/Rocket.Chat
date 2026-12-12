@@ -21,6 +21,8 @@ export class ReadStateManager extends Emitter {
 
 	private clearedUntil = 0;
 
+	private clearedIdsAtBoundary = new Set<IMessage['_id']>();
+
 	public constructor(rid: IRoom['_id']) {
 		super();
 		this.rid = rid;
@@ -116,6 +118,7 @@ export class ReadStateManager extends Emitter {
 
 		if (this.subscription && this.subscription.ls?.getTime() !== subscription.ls?.getTime()) {
 			this.clearedUntil = 0;
+			this.clearedIdsAtBoundary.clear();
 		}
 
 		this.subscription = subscription;
@@ -142,17 +145,32 @@ export class ReadStateManager extends Emitter {
 		this.updateFirstUnreadRecordId();
 	}
 
+	private isUnreadCandidate(record: IMessage, rid: IRoom['_id'] | undefined) {
+		return record.rid === rid && record.u._id !== getUserId() && (!record.tmid || record.tshow === true);
+	}
+
+	private isAfterClearedBoundary(record: IMessage, lsTime: number) {
+		const recordTs = record.ts.getTime();
+		if (recordTs <= lsTime) {
+			return false;
+		}
+
+		if (this.clearedUntil <= lsTime) {
+			return true;
+		}
+
+		return recordTs > this.clearedUntil || (recordTs === this.clearedUntil && !this.clearedIdsAtBoundary.has(record._id));
+	}
+
 	private updateFirstUnreadRecordId() {
 		if (!this.subscription?.ls) {
 			return;
 		}
 
+		const lsTime = this.subscription.ls.getTime();
+
 		const firstUnreadRecord = Messages.state.findFirst(
-			(record) =>
-				record.rid === this.subscription?.rid &&
-				record.ts.getTime() > Math.max(this.subscription.ls?.getTime() ?? 0, this.clearedUntil) &&
-				record.u._id !== getUserId() &&
-				(!record.tmid || record.tshow === true),
+			(record) => this.isUnreadCandidate(record, this.subscription?.rid) && this.isAfterClearedBoundary(record, lsTime),
 			(a, b) => a.ts.getTime() - b.ts.getTime(),
 		);
 
@@ -170,10 +188,24 @@ export class ReadStateManager extends Emitter {
 
 	public clearUnreadMark() {
 		const latest = Messages.state.findFirst(
-			(record) => record.rid === this.rid && record.u._id !== getUserId() && (!record.tmid || record.tshow === true),
+			(record) => this.isUnreadCandidate(record, this.rid),
 			(a, b) => b.ts.getTime() - a.ts.getTime(),
 		);
-		this.clearedUntil = Math.max(this.clearedUntil, latest?.ts.getTime() ?? 0);
+		const latestTs = latest?.ts.getTime() ?? 0;
+
+		if (latestTs > this.clearedUntil) {
+			this.clearedUntil = latestTs;
+			this.clearedIdsAtBoundary.clear();
+		}
+
+		if (latestTs > 0 && latestTs === this.clearedUntil) {
+			for (const record of Messages.state.filter(
+				(record) => this.isUnreadCandidate(record, this.rid) && record.ts.getTime() === this.clearedUntil,
+			)) {
+				this.clearedIdsAtBoundary.add(record._id);
+			}
+		}
+
 		this.setFirstUnreadRecordId(undefined);
 	}
 
