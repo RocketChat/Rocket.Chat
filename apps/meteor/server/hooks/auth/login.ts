@@ -3,14 +3,12 @@ import { Accounts } from 'meteor/accounts-base';
 
 import { isLoginAttempt } from '../../lib/auth/ILoginAttempt';
 import type { ILoginAttempt } from '../../lib/auth/ILoginAttempt';
-import { logFailedLoginAttempts } from '../../lib/auth/logLoginAttempts';
-import { saveFailedLoginAttempts, saveSuccessfulLogin } from '../../lib/auth/restrictLoginAttempts';
+import { recordFailedLoginAttempt } from '../../lib/auth/recordFailedLoginAttempt';
+import { saveSuccessfulLogin } from '../../lib/auth/restrictLoginAttempts';
 import { callbacks } from '../../lib/callbacks';
 import { settings } from '../../settings';
 
 const logger = new Logger('LoginProtection');
-
-const ignoredErrorTypes = ['totp-required', 'error-login-blocked-for-user'];
 
 Accounts.onLoginFailure(async (login: unknown) => {
 	if (!isLoginAttempt(login)) {
@@ -18,15 +16,7 @@ Accounts.onLoginFailure(async (login: unknown) => {
 		return;
 	}
 
-	if (
-		settings.get('Block_Multiple_Failed_Logins_Enabled') &&
-		login.error?.error &&
-		!ignoredErrorTypes.includes(String(login.error.error))
-	) {
-		await saveFailedLoginAttempts(login);
-	}
-
-	logFailedLoginAttempts(login);
+	await recordFailedLoginAttempt(login);
 });
 
 callbacks.add('afterValidateLogin', (login: ILoginAttempt) => {

@@ -56,6 +56,14 @@ const LOGIN_SUBMIT_ERRORS = {
 		type: 'danger',
 		i18n: 'registration.page.login.errors.serviceLoginFailed',
 	},
+	'error-passkey-invalid': {
+		type: 'danger',
+		i18n: 'registration.page.login.errors.passkeyInvalid',
+	},
+	'passkey-failed': {
+		type: 'danger',
+		i18n: 'registration.page.login.errors.passkeyFailed',
+	},
 } as const;
 
 export type LoginErrors = keyof typeof LOGIN_SUBMIT_ERRORS | 'totp-canceled' | string;

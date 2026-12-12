@@ -53,6 +53,8 @@ import {
 	OAuthAuthCodesRaw,
 	LoginCodesRaw,
 	UiKitViewsRaw,
+	PasskeysRaw,
+	PasskeyChallengesRaw,
 	OAuthRefreshTokensRaw,
 	OEmbedCacheRaw,
 	PermissionsRaw,
@@ -138,6 +140,8 @@ registerModel('IOAuthAppsModel', new OAuthAppsRaw(db));
 registerModel('IOAuthAuthCodesModel', new OAuthAuthCodesRaw(db));
 registerModel('ILoginCodesModel', new LoginCodesRaw(db));
 registerModel('IUiKitViewsModel', new UiKitViewsRaw(db));
+registerModel('IPasskeysModel', new PasskeysRaw(db));
+registerModel('IPasskeyChallengesModel', new PasskeyChallengesRaw(db));
 registerModel('IOAuthRefreshTokensModel', new OAuthRefreshTokensRaw(db));
 registerModel('IOEmbedCacheModel', new OEmbedCacheRaw(db));
 registerModel('IPermissionsModel', new PermissionsRaw(db, trash));
