@@ -10,6 +10,7 @@ import {
 	usePagination,
 	useSort,
 	GenericNoResults as GenericNoResult,
+	GenericError,
 } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
@@ -26,7 +27,6 @@ export type CustomUserStatusProps = {
 	children?: ReactNode;
 };
 
-// TODO: Missing error state
 const CustomUserStatus = ({ reload, onClick, children }: CustomUserStatusProps) => {
 	const { t } = useTranslation();
 	const [text, setText] = useState('');
@@ -48,7 +48,7 @@ const CustomUserStatus = ({ reload, onClick, children }: CustomUserStatusProps) 
 
 	const getCustomUserStatus = useEndpoint('GET', '/v1/custom-user-status.list');
 
-	const { data, isLoading, refetch, isFetched } = useQuery({
+	const { data, isLoading, isError, isSuccess, refetch, isFetched } = useQuery({
 		queryKey: ['custom-user-statuses', query],
 
 		queryFn: async () => {
@@ -66,36 +66,43 @@ const CustomUserStatus = ({ reload, onClick, children }: CustomUserStatusProps) 
 		};
 	}, [reload, refetch]);
 
-	if (!data) {
-		return null;
-	}
+	const headers = (
+		<>
+			<GenericTableHeaderCell key='name' direction={sortDirection} active={sortBy === 'name'} onClick={setSort} sort='name'>
+				{t('Status_name')}
+			</GenericTableHeaderCell>
+			<GenericTableHeaderCell
+				key='presence'
+				direction={sortDirection}
+				active={sortBy === 'statusType'}
+				onClick={setSort}
+				sort='statusType'
+			>
+				{t('Presence')}
+			</GenericTableHeaderCell>
+		</>
+	);
 
 	return (
 		<>
 			<FilterByText value={text} onChange={(event) => setText(event.target.value)}>
 				{children}
 			</FilterByText>
-			{data.length === 0 && <GenericNoResult />}
-			{data && data.length > 0 && (
+			{isLoading && (
+				<GenericTable>
+					<GenericTableHeader>{headers}</GenericTableHeader>
+					<GenericTableBody>
+						<GenericTableLoadingTable headerCells={2} />
+					</GenericTableBody>
+				</GenericTable>
+			)}
+			{isSuccess && data.length === 0 && <GenericNoResult />}
+			{isSuccess && data.length > 0 && (
 				<>
 					<GenericTable>
-						<GenericTableHeader>
-							<GenericTableHeaderCell key='name' direction={sortDirection} active={sortBy === 'name'} onClick={setSort} sort='name'>
-								{t('Status_name')}
-							</GenericTableHeaderCell>
-							<GenericTableHeaderCell
-								key='presence'
-								direction={sortDirection}
-								active={sortBy === 'statusType'}
-								onClick={setSort}
-								sort='statusType'
-							>
-								{t('Presence')}
-							</GenericTableHeaderCell>
-						</GenericTableHeader>
+						<GenericTableHeader>{headers}</GenericTableHeader>
 						<GenericTableBody>
-							{isLoading && <GenericTableLoadingTable headerCells={2} />}
-							{data?.map((status) => (
+							{data.map((status) => (
 								<CustomUserStatusRow key={status._id} status={status} onClick={onClick} />
 							))}
 						</GenericTableBody>
@@ -112,6 +119,7 @@ const CustomUserStatus = ({ reload, onClick, children }: CustomUserStatusProps) 
 					)}
 				</>
 			)}
+			{isError && <GenericError buttonAction={refetch} />}
 		</>
 	);
 };
