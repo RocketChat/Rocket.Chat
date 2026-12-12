@@ -32,7 +32,10 @@ round is `docs/plans/<slug>-2.md`.
 ## Read before planning
 
 - The spec, every `R`, Out of scope and Open questions. An open question that blocks a step
-  is a blocker for the plan: say so instead of deciding it silently.
+  is a blocker for the plan: say so instead of deciding it silently. So is a case the spec
+  leaves unsaid: when a step or a test name needs a choice that a peer, a user or the
+  database could observe and no `R` makes it, stop and ask. The answer goes into the spec,
+  which stays `planned`, in a commit before the plan's.
 - Every ADR in the spec's `adrs` list, and any other ADR that touches what you will change
   (`docs/adr/`). A plan that contradicts an ADR needs a superseding ADR as its first step.
 - Every file in the spec's `code` list and `docs/architecture.md`, so the steps name real
@@ -52,13 +55,16 @@ From the template, `Status: approved`, dated today.
   that adds behaviour adds its test in the same step.
 - **Risks**: which peers (Prosody, ejabberd, Openfire) might read the standard differently
   and how the plan finds out; what data is left half-migrated if work stops after step n;
-  which existing requirement could regress.
+  which existing requirement could regress. Never a list of interpretations for someone to
+  confirm: a choice of behaviour goes back to the spec, as above. A design choice the spec
+  leaves to the plan, such as a timer's period or what restarts the listener, is stated as
+  decided in the step that makes it.
 - **Proof**: one row per `R` the plan touches, naming the test file and the test name,
   which ends in `(R<n>)` or `(<slug> R<n>)` when it lives in another spec's file. A
   requirement without a row will not be proven; say so if one cannot be tested and why.
 
 ## Hand-over
 
-Say that committing the plan by itself is the approval, and give the first step's commit
-message. Then stop; implementation is a separate session per step, with the model the
+Say that committing the plan by itself is the approval, so it must hold nothing still
+awaiting a decision, and give the first step's commit message. Then stop; implementation is a separate session per step, with the model the
 engineer chooses (`docs/examples.md` has the table).

@@ -15,7 +15,8 @@ names and internal state are not requirements.
 ## 2. Names the case
 
 Who sends what, to whom, in which state. If two engineers could write different tests for
-it, it is too broad.
+it, it is too broad. Find out by writing the test's name: if that needs a choice the `R`
+does not make, such as whether an answer carries the request's id, the `R` names no case.
 
 - Bad: "Presence is relayed."
 - Good: "An `unavailable` presence from a remote occupant removes them from the room, is
@@ -38,6 +39,21 @@ reading. A requirement that is a Rocket.Chat decision rather than a standard say
 - Bad: "Invitations follow XEP-0045."
 - Good: "A remote JID added as a member receives a mediated invitation (XEP-0045 §7.8.2)
   from the room on behalf of the inviter."
+
+## The set leaves no case unsaid
+
+The four rules judge one `R` at a time, so they cannot find an `R` that is missing. For
+each piece of state the spec creates, list the events that create, renew or end it,
+Rocket.Chat's as well as the standard's: the server stopping, a setting changing, a
+lookup failing, a peer answering with an error, one remote entity reaching us through
+several sessions, and so on. Every pair is settled by an `R`, an Out of scope entry or an
+open question.
+
+- Bad: typing indicators are shown on a chat state and cleared on another chat state, on a
+  message and when the setting is turned off; nothing says what happens to them when the
+  server stops, so the plan has to decide.
+- Good: an `R` or an Out of scope entry says what happens to the indicators shown when the
+  server stops.
 
 ## Shape
 

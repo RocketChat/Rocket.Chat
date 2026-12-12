@@ -165,18 +165,23 @@ When the review agrees, change the status to `planned`.
 Situation: a spec such as [specs/chat-states.md](specs/chat-states.md) was drafted from
 the XEP and still has open questions.
 
+In a new session, not the one that wrote the spec:
+
 ```text
 /model opus
 /xmpp-spec docs/specs/chat-states.md
 ```
 
 Given a `draft` spec instead of an intent, the skill reviews. It walks each open question
-and each `R` against the rules in "Writing a spec", rewrites in place any `R` that cannot be
-observed or that names no case, and ends with either "ready for `planned`" or the list of
-what blocks it, for example an open question that needs a decision before a plan.
+and each `R` against the rules in "Writing a spec", names the test that would prove each
+`R`, rewrites in place any `R` that cannot be observed or that names no case, checks every
+piece of state against the events that can end it, and ends with either "ready for
+`planned`" or the list of what blocks it, for example an open question that needs a
+decision before a plan.
 
 Check: the rewritten `R`s mean the same thing or the change is intended; nothing was
-renumbered. The status change to `planned` is your edit, not the skill's.
+renumbered; the state and events the reply lists include Rocket.Chat's own, such as the
+server stopping. The status change to `planned` is your edit, not the skill's.
 
 ## Planning
 
@@ -206,7 +211,8 @@ Proof table:
 
 Check: every `R` the plan touches has a Proof row with a real test name; the order puts the
 parser and the outbound trigger before anything that depends on them; the Risks section says
-what a peer could disagree with. Commit the plan by itself; that commit is the approval.
+what a peer could disagree with, and nothing in it waits for someone to confirm. Commit the
+plan by itself; that commit is the approval.
 Then implement step by step (see the model table), and in the PR mark the plan `done`, fill
 in the spec's Design, `code` and `tests`, move its status, and update the matrix rows.
 
