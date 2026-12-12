@@ -8,6 +8,7 @@ import { settings } from '../../../../settings';
 import { setStaticFilesHeaders } from '../../../cors/cors';
 import { httpApp } from '../../../http/httpServer';
 import { SystemLogger } from '../../../logger/system';
+import { getRootUrlPathPrefix } from '../../../rootUrl';
 import { RocketChatFile } from '../../file';
 
 type RocketChatFileStore = InstanceType<(typeof RocketChatFile)['GridFS' | 'FileSystem']>;
@@ -125,6 +126,6 @@ const serveCustomEmoji = async (req: IncomingMessage, res: ServerResponse) => {
 	file.readStream.pipe(res);
 };
 
-mountNodeHandler(httpApp, serveCustomEmoji, { prefix: __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '', path: '/emoji-custom' });
+mountNodeHandler(httpApp, serveCustomEmoji, { prefix: getRootUrlPathPrefix(), path: '/emoji-custom' });
 
 settings.watchMultiple(['EmojiUpload_Storage_Type', 'EmojiUpload_FileSystemPath'], initializeEmojiCustomStorage);

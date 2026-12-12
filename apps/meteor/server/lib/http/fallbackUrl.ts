@@ -1,6 +1,6 @@
-const PATHS_SERVED_OUTSIDE_PREFIX = ['/favicon.ico', '/robots.txt'];
+import { getRootUrlPathPrefix } from '../rootUrl';
 
-const runtimePrefix = (): string => __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '';
+const PATHS_SERVED_OUTSIDE_PREFIX = ['/favicon.ico', '/robots.txt'];
 
 const decodedPath = (path: string): string => {
 	try {
@@ -17,7 +17,8 @@ export const pathnameOf = (url: string): string => url.split(/[?#]/, 1)[0];
  * The root app route pattern for every path under `mountPath` (`''` for none) inside the `ROOT_URL` path prefix. Hono
  * matches the decoded request path, so a percent-encoded prefix is decoded.
  */
-export const routePatternUnder = (mountPath: string, prefix = runtimePrefix()): string => `${decodedPath(`${prefix}${mountPath}`)}/*`;
+export const routePatternUnder = (mountPath: string, prefix = getRootUrlPathPrefix()): string =>
+	`${decodedPath(`${prefix}${mountPath}`)}/*`;
 
 const pathSegments = (path: string): string[] => {
 	const segments = path.split('/');
@@ -47,7 +48,7 @@ const urlWithoutPrefix = (url: string, prefix: string): string | undefined => {
  * `undefined` when the fallback would not reach that handler with this request target: one that is not a path, one
  * outside the `ROOT_URL` path prefix, or one whose path, as received, is not under `mountPath`.
  */
-export const fallbackUrlUnder = (target: string | undefined, mountPath: string, prefix = runtimePrefix()): string | undefined => {
+export const fallbackUrlUnder = (target: string | undefined, mountPath: string, prefix = getRootUrlPathPrefix()): string | undefined => {
 	if (!target?.startsWith('/')) {
 		return;
 	}

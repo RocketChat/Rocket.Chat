@@ -7,6 +7,7 @@ import { settings } from '../../../../settings';
 import { setStaticFilesHeaders } from '../../../cors/cors';
 import { httpApp } from '../../../http/httpServer';
 import { SystemLogger } from '../../../logger/system';
+import { getRootUrlPathPrefix } from '../../../rootUrl';
 import { RocketChatFile } from '../../file';
 
 type RocketChatFileStore = InstanceType<(typeof RocketChatFile)['GridFS' | 'FileSystem']>;
@@ -104,6 +105,6 @@ const serveCustomSound = async (req: IncomingMessage, res: ServerResponse) => {
 	file.readStream.pipe(res);
 };
 
-mountNodeHandler(httpApp, serveCustomSound, { prefix: __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '', path: '/custom-sounds' });
+mountNodeHandler(httpApp, serveCustomSound, { prefix: getRootUrlPathPrefix(), path: '/custom-sounds' });
 
 settings.watchMultiple(['CustomSounds_Storage_Type', 'CustomSounds_FileSystemPath'], initializeCustomSoundsStorage);

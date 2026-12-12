@@ -6,6 +6,7 @@ import { injectIntoBody, injectIntoHead } from './inject';
 import { getMessageMaxParseLength } from '../../../lib/getMessageMaxParseLength';
 import { withDebouncing } from '../../../lib/utils/highOrderFunctions';
 import { settings } from '../../settings';
+import { getRootUrlPathPrefix } from '../rootUrl';
 import { getURL } from '../utils/getURL';
 
 import './clientEntry';
@@ -112,7 +113,7 @@ const baseUrl = ((prefix) => {
 	}
 
 	return /\/$/.test(prefix) ? prefix : `${prefix}/`;
-})(__meteor_runtime_config__.ROOT_URL_PATH_PREFIX);
+})(getRootUrlPathPrefix());
 
 injectIntoHead('base', `<base href="${baseUrl}">`);
 
