@@ -13,6 +13,7 @@ import * as z from 'zod';
 
 import { registerActionButtonsHandler } from './endpoints/actionButtonsHandler';
 import { registerAppGeneralLogsHandler } from './endpoints/appGeneralLogsHandler';
+import { registerAppLogStorageHandler } from './endpoints/appLogStorageHandler';
 import { registerAppLogsDistinctInstanceHandler } from './endpoints/appLogsDistinctInstanceHandler';
 import { registerAppLogsExportHandler } from './endpoints/appLogsExportHandler';
 import { registerAppLogsHandler } from './endpoints/appLogsHandler';
@@ -136,6 +137,7 @@ export class AppsRestApi {
 		registerAppLogsHandler(this);
 		registerAppLogsExportHandler(this);
 		registerAppGeneralLogsHandler(this);
+		registerAppLogStorageHandler(this);
 
 		this.api.addRoute(
 			'incompatibleModal',

@@ -24,6 +24,10 @@ export class AppServerNotifier {
 		void api.broadcast('apps.settingUpdated', appId, setting);
 	}
 
+	async appLogStoragePolicyChange(appId: string): Promise<void> {
+		void api.broadcast('apps.logStoragePolicyUpdated', appId);
+	}
+
 	async commandAdded(command: string): Promise<void> {
 		void api.broadcast('command.added', command);
 	}

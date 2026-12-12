@@ -15,10 +15,12 @@ import type {
 } from '@rocket.chat/core-typings';
 import type * as UiKit from '@rocket.chat/ui-kit';
 
+import type { AppLogStorage, AppLogStoragePolicyProps } from './appLogStorageProps';
 import type { AppLogsExportProps } from './appLogsExportProps';
 import type { AppLogsProps } from './appLogsProps';
 import type { PaginatedResult } from '../helpers/PaginatedResult';
 
+export * from './appLogStorageProps';
 export * from './appLogsExportProps';
 export * from './appLogsProps';
 
@@ -113,6 +115,11 @@ export type AppsEndpoints = {
 
 	'/apps/:id/export-logs': {
 		GET: (params: AppLogsExportProps) => Buffer;
+	};
+
+	'/apps/:id/log-storage': {
+		GET: () => AppLogStorage;
+		POST: (params: AppLogStoragePolicyProps) => AppLogStorage;
 	};
 
 	'/apps/:id/apis': {

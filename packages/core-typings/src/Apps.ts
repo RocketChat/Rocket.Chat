@@ -2,6 +2,9 @@ import type { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 
 import type { ExternalModuleName } from './license';
 
+/** Which of an app's log entries the server stores: every entry, only error entries, or none. */
+export type AppLogStoragePolicy = 'all' | 'errors' | 'none';
+
 export type AppScreenshot = {
 	id: string;
 	appId: string;

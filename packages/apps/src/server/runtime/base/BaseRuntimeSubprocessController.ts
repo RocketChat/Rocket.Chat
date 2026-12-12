@@ -16,6 +16,7 @@ import type { AppBridges } from '../../bridges';
 import { AppResourceBridge } from '../../bridges/AppResourceBridge';
 import type { IParseAppPackageResult } from '../../compiler';
 import { AppConsole, type ILoggerStorageEntry } from '../../logging';
+import { applyLogStoragePolicy } from '../../logging/applyLogStoragePolicy';
 import type { AppLogStorage, IAppStorageItem } from '../../storage';
 import type { IRuntimeController } from '../IRuntimeController';
 
@@ -283,7 +284,7 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 			logger.error({ msg: "Failed to restart app's subprocess", err: e });
 			throw e;
 		} finally {
-			await this.logStorage.storeEntries(AppConsole.toStorageEntry(this.getAppId(), logger));
+			await this.storeLogs(AppConsole.toStorageEntry(this.getAppId(), logger));
 		}
 	}
 
@@ -493,7 +494,15 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 		const logger = new AppConsole(method);
 		logger.error(message);
 
-		await this.logStorage.storeEntries(AppConsole.toStorageEntry(this.getAppId(), logger));
+		await this.storeLogs(AppConsole.toStorageEntry(this.getAppId(), logger));
+	}
+
+	private async storeLogs(entry: ILoggerStorageEntry): Promise<void> {
+		const allowed = applyLogStoragePolicy(entry, this.storageItem.logStoragePolicy);
+
+		if (allowed) {
+			await this.logStorage.storeEntries(allowed);
+		}
 	}
 
 	private async handleResultMessage(message: jsonrpc.ErrorObject | jsonrpc.SuccessObject): Promise<void> {
@@ -514,7 +523,7 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 
 		// Should we try to make sure all result messages have logs?
 		if (logs) {
-			await this.logStorage.storeEntries(logs);
+			await this.storeLogs(logs);
 		}
 
 		this.emit(`result:${id}`, result, error);

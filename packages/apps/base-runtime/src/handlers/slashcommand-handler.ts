@@ -24,7 +24,7 @@ export default async function slashCommandHandler(request: RequestContext): Prom
 
 	let result: Awaited<ReturnType<typeof handleExecutor>>;
 
-	logger.debug({ msg: `Command is being executed...`, commandName, method, params });
+	logger.debug({ msg: `Command is being executed...`, commandName, method });
 
 	try {
 		if (method === 'executor' || method === 'previewer') {
@@ -37,7 +37,7 @@ export default async function slashCommandHandler(request: RequestContext): Prom
 
 		logger.debug({ msg: `Command was successfully executed.`, commandName, method });
 	} catch (error) {
-		logger.debug({ msg: `Command was unsuccessful.`, commandName, method, err: error });
+		logger.debug({ msg: `Command was unsuccessful.`, commandName, method, errorMessage: error?.message });
 
 		return new JsonRpcError(error.message, SERVER_ERROR);
 	}

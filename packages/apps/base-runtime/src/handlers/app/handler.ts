@@ -34,15 +34,11 @@ export default async function handleApp(request: RequestContext): Promise<Define
 				logger.debug({
 					msg: `'${appMethod}' was unsuccessful.`,
 					appMethod,
-					err: result,
+					errorCode: result.code,
 					errorMessage: result.message,
 				});
 			} else {
-				logger.debug({
-					msg: `'${appMethod}' was successfully called! The result is:`,
-					appMethod,
-					result,
-				});
+				logger.debug({ msg: `'${appMethod}' was successfully called!`, appMethod });
 			}
 
 			return result;

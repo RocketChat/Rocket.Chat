@@ -64,7 +64,17 @@ export class AppSignatureManager {
 	private getFieldsForChecksum(obj: IAppStorageItem): string {
 		// These fields don't hold valuable information and should NOT invalidate
 		// the checksum
-		const fieldsToIgnore = ['_id', 'status', 'signature', 'updatedAt', 'createdAt', '_updatedAt', '_createdAt', 'settings'];
+		const fieldsToIgnore = [
+			'_id',
+			'status',
+			'signature',
+			'updatedAt',
+			'createdAt',
+			'_updatedAt',
+			'_createdAt',
+			'settings',
+			'logStoragePolicy',
+		];
 
 		// TODO revisit algorithm
 		const allKeys: Array<string> = [];

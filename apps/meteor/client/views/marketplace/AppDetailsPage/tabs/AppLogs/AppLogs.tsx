@@ -8,6 +8,8 @@ import { useTranslation } from 'react-i18next';
 
 import AppLogsItem from './AppLogsItem';
 import { AppLogsFilter } from './Filters/AppLogsFilter';
+import AppLogStorageFieldWithData from './LogStorage/AppLogStorageFieldWithData';
+import { AppLogsHeader } from './layout/AppLogsHeader';
 import { CollapsiblePanel } from './layout/CollapsiblePanel';
 import { useAppLogsFilterFormContext } from './useAppLogsFilterForm';
 import ListViewport from '../../../../../components/ListViewport';
@@ -115,14 +117,17 @@ const AppLogs = ({ id }: AppLogsProps) => {
 		<>
 			<Stack gap='x16' grow>
 				<AppDetailsTabContent>
-					<AppLogsFilter
-						appId={id}
-						noResults={isFetching || !isSuccess || data?.logs?.length === 0}
-						isLoading={isFetching}
-						expandAll={() => handleExpandAll()}
-						collapseAll={() => handleCollapseAll()}
-						refetchLogs={() => refetch()}
-					/>
+					<AppLogsHeader>
+						<AppLogStorageFieldWithData appId={id} />
+						<AppLogsFilter
+							appId={id}
+							noResults={isFetching || !isSuccess || data?.logs?.length === 0}
+							isLoading={isFetching}
+							expandAll={() => handleExpandAll()}
+							collapseAll={() => handleCollapseAll()}
+							refetchLogs={() => refetch()}
+						/>
+					</AppLogsHeader>
 				</AppDetailsTabContent>
 				<ListViewport>
 					{isFetching && <AccordionLoading />}

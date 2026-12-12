@@ -43,7 +43,6 @@ describe('AppSettingsManager', () => {
 			getStorageItem() {
 				return si;
 			},
-			setStorageItem(item: IAppStorageItem) {},
 			call(method: AppMethod, ...args: Array<any>): Promise<any> {
 				return Promise.resolve();
 			},
@@ -55,7 +54,13 @@ describe('AppSettingsManager', () => {
 			updateSetting(appId: string, setting: ISetting): Promise<boolean> {
 				return Promise.resolve(true);
 			},
-		} as AppMetadataStorage;
+			updateLogStoragePolicy(): Promise<boolean> {
+				return Promise.resolve(true);
+			},
+			retrieveOne(): Promise<IAppStorageItem | null> {
+				return Promise.resolve(null);
+			},
+		} as unknown as AppMetadataStorage;
 
 		const st = mockStorage;
 		const bri = mockBridges;
@@ -148,5 +153,82 @@ describe('AppSettingsManager', () => {
 		const onsettingupdatedCalls = callSpy.mock.calls.filter((c: any) => c.arguments[0] === AppMethod.ONSETTINGUPDATED);
 		assert.strictEqual(onsettingupdatedCalls.length, 1);
 		assert.deepStrictEqual(onsettingupdatedCalls[0].arguments, [AppMethod.ONSETTINGUPDATED, set]);
+	});
+
+	describe('log storage policy', () => {
+		const stored = (logStoragePolicy?: IAppStorageItem['logStoragePolicy']) => ({ ...mockStorageItem, logStoragePolicy });
+
+		it("stores the admin's policy, applies it to the running app and tells the other server instances", async () => {
+			const asm = new AppSettingsManager(mockManager);
+			const updateLogStoragePolicySpy = mock.method(mockStorage, 'updateLogStoragePolicy');
+			mock.method(mockStorage, 'retrieveOne', () => Promise.resolve(stored('errors')));
+			const notifySpy = mock.method((mockBridges as TestsAppBridges).getAppDetailChangesBridge(), 'doOnAppLogStoragePolicyChange');
+
+			await asm.updateLogStoragePolicy('testing', 'errors');
+
+			assert.deepStrictEqual(updateLogStoragePolicySpy.mock.calls[0].arguments, ['test_underscore_id', 'errors']);
+			assert.strictEqual(mockStorageItem.logStoragePolicy, 'errors');
+			assert.deepStrictEqual(notifySpy.mock.calls[0].arguments, ['testing']);
+		});
+
+		it('rejects an unknown app without storing anything', async () => {
+			const asm = new AppSettingsManager(mockManager);
+			const updateLogStoragePolicySpy = mock.method(mockStorage, 'updateLogStoragePolicy');
+
+			await assert.rejects(() => asm.updateLogStoragePolicy('fake', 'none'), { message: 'No App found by the provided id.' });
+			assert.strictEqual(updateLogStoragePolicySpy.mock.calls.length, 0);
+		});
+
+		it('ends on the stored policy when another instance stored a newer one while this one was storing its own', async () => {
+			const asm = new AppSettingsManager(mockManager);
+			mock.method(mockStorage, 'retrieveOne', () => Promise.resolve(stored('none')));
+
+			await asm.updateLogStoragePolicy('testing', 'errors');
+
+			assert.strictEqual(mockStorageItem.logStoragePolicy, 'none');
+		});
+
+		it('applies the stored policy without storing or broadcasting it again', async () => {
+			const asm = new AppSettingsManager(mockManager);
+			const updateLogStoragePolicySpy = mock.method(mockStorage, 'updateLogStoragePolicy');
+			mock.method(mockStorage, 'retrieveOne', () => Promise.resolve(stored('none')));
+			const notifySpy = mock.method((mockBridges as TestsAppBridges).getAppDetailChangesBridge(), 'doOnAppLogStoragePolicyChange');
+
+			await asm.applyStoredLogStoragePolicy('testing');
+
+			assert.strictEqual(mockStorageItem.logStoragePolicy, 'none');
+			assert.strictEqual(updateLogStoragePolicySpy.mock.calls.length, 0);
+			assert.strictEqual(notifySpy.mock.calls.length, 0);
+		});
+
+		it('ends on the latest stored policy when an earlier read answers late', async () => {
+			const asm = new AppSettingsManager(mockManager);
+			let answerEarlierRead: (item: IAppStorageItem) => void = () => undefined;
+			const earlierAnswer = new Promise<IAppStorageItem>((resolve) => {
+				answerEarlierRead = resolve;
+			});
+			const answers = [earlierAnswer, Promise.resolve(stored('none'))];
+			mock.method(mockStorage, 'retrieveOne', () => answers.shift());
+
+			const earlier = asm.applyStoredLogStoragePolicy('testing');
+			const later = asm.applyStoredLogStoragePolicy('testing');
+			await new Promise((resolve) => setImmediate(resolve));
+			answerEarlierRead(stored('errors'));
+			await Promise.all([earlier, later]);
+
+			assert.strictEqual(mockStorageItem.logStoragePolicy, 'none');
+		});
+
+		it('keeps applying stored policies after a read fails', async () => {
+			const asm = new AppSettingsManager(mockManager);
+			const retrieveOne = mock.method(mockStorage, 'retrieveOne', () => Promise.reject(new Error('storage unavailable')));
+
+			await assert.rejects(() => asm.applyStoredLogStoragePolicy('testing'), { message: 'storage unavailable' });
+
+			retrieveOne.mock.mockImplementation(() => Promise.resolve(stored('none')));
+			await asm.applyStoredLogStoragePolicy('testing');
+
+			assert.strictEqual(mockStorageItem.logStoragePolicy, 'none');
+		});
 	});
 });

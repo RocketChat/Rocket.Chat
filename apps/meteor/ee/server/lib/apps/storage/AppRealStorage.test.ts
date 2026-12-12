@@ -20,6 +20,7 @@ describe('AppRealStorage', () => {
 		findOneAndUpdate: sinon.SinonStub;
 		deleteOne: sinon.SinonStub;
 		updateOne: sinon.SinonStub;
+		setLogStoragePolicyById: sinon.SinonStub;
 	};
 
 	beforeEach(() => {
@@ -30,6 +31,7 @@ describe('AppRealStorage', () => {
 			findOneAndUpdate: sinon.stub(),
 			deleteOne: sinon.stub(),
 			updateOne: sinon.stub(),
+			setLogStoragePolicyById: sinon.stub(),
 		};
 
 		storage = new AppRealStorage(mockDb as any);
@@ -198,6 +200,15 @@ describe('AppRealStorage', () => {
 					{ returnDocument: 'after' },
 				),
 			).to.be.true;
+		});
+
+		it("leaves the admin's log storage policy as it is stored", async () => {
+			mockDb.findOneAndUpdate.resolves({ ...mockAppStorageItem, logStoragePolicy: 'none' });
+
+			await storage.updatePartialAndReturnDocument({ ...mockAppStorageItem, _id: 'test-id', logStoragePolicy: 'all' });
+
+			const [, update] = mockDb.findOneAndUpdate.firstCall.args;
+			expect(update.$set).to.not.have.property('logStoragePolicy');
 		});
 
 		it('should not unset permissionsGranted when unsetPermissionsGranted is false', async () => {
@@ -402,6 +413,17 @@ describe('AppRealStorage', () => {
 
 			expect(result).to.be.false;
 			expect(mockDb.updateOne.calledWith({ _id: 'test-id' }, { $set: { marketplaceInfo: mockMarketplaceInfo } })).to.be.true;
+		});
+	});
+
+	describe('updateLogStoragePolicy', () => {
+		it("stores the admin's policy on the app", async () => {
+			mockDb.setLogStoragePolicyById.resolves({ modifiedCount: 1 });
+
+			const result = await storage.updateLogStoragePolicy('test-id', 'errors');
+
+			expect(result).to.be.true;
+			expect(mockDb.setLogStoragePolicyById.calledOnceWith('test-id', 'errors')).to.be.true;
 		});
 	});
 });

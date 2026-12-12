@@ -22,7 +22,7 @@ export class ProxiedApp {
 
 	constructor(
 		private readonly manager: AppManager,
-		private storageItem: IAppStorageItem,
+		private readonly storageItem: IAppStorageItem,
 		private readonly appRuntime: IRuntimeController,
 	) {
 		this.previousStatus = storageItem.status;
@@ -40,10 +40,6 @@ export class ProxiedApp {
 
 	public getStorageItem(): IAppStorageItem {
 		return this.storageItem;
-	}
-
-	public setStorageItem(item: IAppStorageItem): void {
-		this.storageItem = item;
 	}
 
 	public getPreviousStatus(): AppStatus {

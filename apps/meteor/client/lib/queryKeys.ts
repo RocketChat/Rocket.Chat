@@ -188,6 +188,7 @@ export const marketplaceQueryKeys = {
 	appsStored: (...args: unknown[]) => [...marketplaceQueryKeys.all, 'apps-stored', ...args] as const,
 	app: (appId: string) => [...marketplaceQueryKeys.all, 'apps', appId] as const,
 	appStatus: (appId: string) => [...marketplaceQueryKeys.app(appId), 'status'] as const,
+	appLogStorage: (appId: string) => [...marketplaceQueryKeys.app(appId), 'log-storage'] as const,
 	appLogs: (
 		appId: string,
 		query: {

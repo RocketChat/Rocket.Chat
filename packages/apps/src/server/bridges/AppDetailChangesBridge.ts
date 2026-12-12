@@ -13,5 +13,11 @@ export abstract class AppDetailChangesBridge extends BaseBridge {
 		return this.onAppSettingsChange(appId, setting);
 	}
 
+	public doOnAppLogStoragePolicyChange(appId: string): void {
+		return this.onAppLogStoragePolicyChange(appId);
+	}
+
 	protected abstract onAppSettingsChange(appId: string, setting: ISetting): void;
+
+	protected abstract onAppLogStoragePolicyChange(appId: string): void;
 }

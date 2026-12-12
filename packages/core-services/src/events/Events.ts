@@ -302,6 +302,7 @@ export type EventSignatures = {
 	'apps.updated'(appId: string, originInstanceId?: string): void;
 	'apps.statusUpdate'(appId: string, status: AppStatus): void;
 	'apps.settingUpdated'(appId: string, setting: AppsSetting): void;
+	'apps.logStoragePolicyUpdated'(appId: string): void;
 	'command.added'(command: string): void;
 	'command.disabled'(command: string): void;
 	'command.updated'(command: string): void;

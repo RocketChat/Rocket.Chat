@@ -6,6 +6,7 @@ export interface IAppServerNotifier {
 	appUpdated(appId: string): Promise<void>;
 	appStatusUpdated(appId: string, status: AppStatus): Promise<void>;
 	appSettingsChange(appId: string, setting: IAppsSetting): Promise<void>;
+	appLogStoragePolicyChange(appId: string): Promise<void>;
 	commandAdded(command: string): Promise<void>;
 	commandDisabled(command: string): Promise<void>;
 	commandUpdated(command: string): Promise<void>;

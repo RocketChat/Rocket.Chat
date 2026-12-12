@@ -16,4 +16,11 @@ export class AppDetailChangesBridge extends DetailChangesBridge {
 			logFailure();
 		}
 	}
+
+	protected onAppLogStoragePolicyChange(appId: string): void {
+		this.orch
+			.getNotifier()
+			.appLogStoragePolicyChange(appId)
+			.catch(() => console.warn('failed to notify about the log storage policy change.', appId));
+	}
 }

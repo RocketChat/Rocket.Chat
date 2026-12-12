@@ -22,6 +22,13 @@ const apiMock = {
 
 const isRunningMsMock = sinon.stub();
 
+const SystemLoggerMock = {
+	errors: [] as unknown[],
+	error(error: unknown) {
+		this.errors.push(error);
+	},
+};
+
 let AppsEngineService: any;
 let AppsEngineNoNodesFoundError: any;
 
@@ -37,7 +44,7 @@ describe('AppsEngineService', () => {
 			},
 		});
 		mock.module('../../lib/isRunningMs', { exports: { isRunningMs: isRunningMsMock } });
-		mock.module('../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
+		mock.module('../../lib/logger/system', { exports: { SystemLogger: SystemLoggerMock } });
 		({ AppsEngineService, AppsEngineNoNodesFoundError } = await import('./service'));
 	});
 
@@ -222,6 +229,35 @@ describe('AppsEngineService', () => {
 				.resolves(undefined);
 
 			await expect(service.getAppsStatusInNodes()).to.be.rejectedWith('Failed to get apps status from node node2');
+		});
+	});
+
+	describe("'apps.logStoragePolicyUpdated' event", () => {
+		it('applies the stored policy to the app on this instance without storing or broadcasting it again', async () => {
+			const settingsManager = { applyStoredLogStoragePolicy: sinon.stub().resolves(), updateLogStoragePolicy: sinon.stub() };
+			AppsMock.self.getManager.returns({ getSettingsManager: () => settingsManager });
+			const instance = new AppsEngineService();
+			const [, handler] = instance.onEvent
+				.getCalls()
+				.find((call: sinon.SinonSpyCall) => call.args[0] === 'apps.logStoragePolicyUpdated').args;
+
+			await handler('app-id');
+
+			expect(settingsManager.applyStoredLogStoragePolicy.calledOnceWithExactly('app-id')).to.be.true;
+			expect(settingsManager.updateLogStoragePolicy.called).to.be.false;
+		});
+
+		it('logs a stored policy that could not be read', async () => {
+			const failure = new Error('storage unavailable');
+			const settingsManager = { applyStoredLogStoragePolicy: sinon.stub().rejects(failure) };
+			AppsMock.self.getManager.returns({ getSettingsManager: () => settingsManager });
+			const instance = new AppsEngineService();
+			const [, handler] = instance.onEvent
+				.getCalls()
+				.find((call: sinon.SinonSpyCall) => call.args[0] === 'apps.logStoragePolicyUpdated').args;
+
+			await expect(handler('app-id')).to.be.fulfilled;
+			expect(SystemLoggerMock.errors).to.include(failure);
 		});
 	});
 });

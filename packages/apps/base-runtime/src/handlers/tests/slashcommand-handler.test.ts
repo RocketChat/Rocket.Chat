@@ -8,7 +8,7 @@ import { AppObjectRegistry } from '../../AppObjectRegistry';
 import { createMockRequest } from './helpers/mod';
 import type { AppAccessors } from '../../lib/accessors/mod';
 import { Room } from '../../lib/room';
-import { handleExecutor, handlePreviewItem } from '../slashcommand-handler';
+import slashCommandHandler, { handleExecutor, handlePreviewItem } from '../slashcommand-handler';
 
 describe('handlers > slashcommand', () => {
 	const mockAppAccessors = {
@@ -49,6 +49,57 @@ describe('handlers > slashcommand', () => {
 		AppObjectRegistry.clear();
 		AppObjectRegistry.set('slashcommand:executor-only', mockCommandExecutorOnly);
 		AppObjectRegistry.set('slashcommand:executor-and-preview', mockCommandExecutorAndPreview);
+	});
+
+	it('logs that a command ran without logging the arguments the user typed', async () => {
+		const sentinel = 'SENTINEL-command-args';
+		const request = createMockRequest({
+			method: 'slashcommand:executor-only:executor',
+			params: [{ sender: { __type: 'sender' }, room: { __type: 'room' }, params: [sentinel] }],
+		});
+
+		await slashCommandHandler(request);
+
+		const logged = JSON.stringify(request.context.logger.getEntries());
+		assert.ok(!logged.includes(sentinel), 'the command arguments are not logged');
+		assert.match(logged, /Command is being executed/);
+		assert.match(logged, /Command was successfully executed/);
+	});
+
+	it('logs why a command failed without logging what the thrown error carries', async () => {
+		const sentinel = 'SENTINEL-command-args';
+		AppObjectRegistry.set('slashcommand:failing', {
+			...mockCommandExecutorOnly,
+			command: 'failing',
+			executor: () => Promise.reject(Object.assign(new Error('command failed'), { args: [sentinel] })),
+		});
+		const request = createMockRequest({
+			method: 'slashcommand:failing:executor',
+			params: [{ sender: { __type: 'sender' }, room: { __type: 'room' }, params: [sentinel] }],
+		});
+
+		await slashCommandHandler(request);
+
+		const logged = JSON.stringify(request.context.logger.getEntries());
+		assert.ok(!logged.includes(sentinel), 'the fields of the thrown error are not logged');
+		assert.match(logged, /Command was unsuccessful/);
+		assert.match(logged, /command failed/);
+	});
+
+	it('logs that a command failed when it rejects with nothing', async () => {
+		AppObjectRegistry.set('slashcommand:failing', {
+			...mockCommandExecutorOnly,
+			command: 'failing',
+			executor: () => Promise.reject(undefined),
+		});
+		const request = createMockRequest({
+			method: 'slashcommand:failing:executor',
+			params: [{ sender: { __type: 'sender' }, room: { __type: 'room' }, params: [] }],
+		});
+
+		await slashCommandHandler(request).catch(() => undefined);
+
+		assert.match(JSON.stringify(request.context.logger.getEntries()), /Command was unsuccessful/);
 	});
 
 	it('correctly handles execution of a slash command', async () => {
