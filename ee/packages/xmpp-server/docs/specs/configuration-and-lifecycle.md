@@ -16,6 +16,7 @@ tests:
     src/XMPPServer.spec.ts,
     tests/integration/service-observer.spec.ts,
     tests/integration/lifecycle.spec.ts,
+    tests/integration/chat-states.spec.ts,
     tests/end-to-end/connectivity.spec.ts,
     apps/meteor/server/services/federation/utils.test.ts,
   ]
