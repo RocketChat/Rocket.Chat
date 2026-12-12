@@ -23,8 +23,9 @@ under the path prefix. It holds:
 
 - the head and body injections of `server/lib/ui-master` (title, metas, favicons, theme variables, custom CSS and the
   `Custom_Script_*` scripts);
-- `__meteor_runtime_config__`, with `ROOT_URL`, `ROOT_URL_PATH_PREFIX` and the client's version: inline, or loaded
-  from `/meteor_runtime_config.js?hash=<sha1>` under the path prefix when the Content-Security-Policy is on;
+- `__meteor_runtime_config__`, with `ROOT_URL`, `ROOT_URL_PATH_PREFIX`, `isModern` and the client's version under
+  `autoupdate.versions`: inline, or loaded from `/meteor_runtime_config.js?hash=<sha1>` under the path prefix when the
+  Content-Security-Policy is on;
 - the client's entry, below.
 
 The new-version notice compares that version with the one the server publishes to `meteor_autoupdate_clientVersions`.
