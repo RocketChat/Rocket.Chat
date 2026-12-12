@@ -19,8 +19,10 @@ tests:
     src/muc/MucRoom.spec.ts,
     src/muc/MucService.spec.ts,
     src/muc/stanzas.spec.ts,
+    src/XMPPServer.spec.ts,
     tests/integration/muc.spec.ts,
     tests/end-to-end/hosted-muc.spec.ts,
+    tests/end-to-end/chat-states.spec.ts,
   ]
 ---
 

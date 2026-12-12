@@ -49,10 +49,13 @@ Exports only the deliberate API:
 
 Events use `@rocket.chat/emitter` (`on()` returns an unsubscribe function). The map in
 `src/events.ts` covers transport (`server.*`, `connection.*`, `error`), 1:1 traffic
-(`message.received`, `message.error`, `presence.*`), hosted MUC (`muc.occupantJoined/Left`,
-`muc.messageReceived`, `muc.subjectChanged`, `muc.inviteReceived`) and remote MUC
-(`muc.remote*`). Not every declared event is emitted today; each spec lists the ones its
-capability relies on.
+(`message.received`, `message.chatState`, `message.error`, `presence.*`), hosted MUC
+(`muc.occupantJoined/Left`, `muc.messageReceived`, `muc.chatStateReceived`,
+`muc.subjectChanged`, `muc.inviteReceived`) and remote MUC (`muc.remote*`). A chat state
+alone has an event of its own (`message.chatState`, `muc.chatStateReceived`,
+`muc.remoteChatState`); one on a message with a body is the `chatState` of that message's
+event. Not every declared event is emitted today; each spec lists the ones its capability
+relies on.
 
 The only request/response hooks are the `authorizeMucJoin` and `authorizeUserDisco` config
 delegates: join authorization and who may read a local user's `disco#info` cannot be expressed
@@ -62,7 +65,8 @@ over a fire-and-forget emitter.
 
 | Path | Responsibility |
 | --- | --- |
-| `src/XMPPServer.ts` | Facade. Resolves config, owns `S2SManager`, `StanzaRouter`, `MucService`, the emitter and the remote-MUC session map (keyed `localBareJid\|roomJid`). Inbound stanzas are tried against remote-MUC sessions, then invites, then the router |
+| `src/XMPPServer.ts` | Facade. Resolves config, owns `S2SManager`, `StanzaRouter`, `MucService`, `OutboundChatStates`, the chat-states flag, the emitter and the remote-MUC session map (keyed `localBareJid\|roomJid`). Inbound stanzas are tried against remote-MUC sessions, then invites, then the router. `reportActivity()` sends a local user's chat state to a DM partner, a hosted room or a remote room |
+| `src/chatstates/OutboundChatStates.ts` | Decides which chat states go out on a local user's behalf: the last state sent per DM partner or per member and room, the stops when a partner replies without them, and the 15-second wait that ends a `<composing/>` with `<paused/>`. Pure, keyed by bare JIDs, with an injectable clock ([chat-states](specs/chat-states.md)) |
 | `src/config.ts` | `XMPPServerConfig`, `XMPPServerDelegates`, and `resolveConfig()` with the defaults (port 5269, TLS required, random dialback secret, `conference` subdomain, 256 KiB stanza cap, 15 s connect timeout, 10 min idle timeout, queue of 256) |
 | `src/events.ts` | The typed event map |
 | `src/errors.ts` | `XmppError` subclasses: invalid JID, domain not allowed, queue overflow, connection failed, not joined to remote room, server not running |
@@ -70,7 +74,8 @@ over a fire-and-forget emitter.
 | `src/jid/escaping.ts` | XEP-0106 localpart escaping with the 1023-byte limit |
 | `src/xml/StanzaParser.ts` | Streaming framing on ltx's SAX parser. Rejects DOCTYPE, entities, comments, CDATA and processing instructions (RFC 6120 §11.1), caps size and depth, `reset()` for the restart after STARTTLS |
 | `src/xml/TopLevelBoundaries.ts` | Finds where the stream header and each top-level element end across reads, so the size cap applies to each element alone |
-| `src/xml/build.ts`, `errors.ts`, `resolve.ts`, `namespaces.ts`, `correction.ts` | Element builder, `buildStanzaError()` (RFC 6120 §8.3), namespace resolution from the stream header, namespace constants, XEP-0308 `<replace/>` build and parse |
+| `src/xml/build.ts`, `errors.ts`, `resolve.ts`, `namespaces.ts`, `correction.ts`, `chatStates.ts` | Element builder, `buildStanzaError()` (RFC 6120 §8.3), namespace resolution from the stream header, namespace constants, XEP-0308 `<replace/>` and XEP-0085 chat state build and parse |
+| `src/xml/caps.ts` | A local user's disco identity and features, their XEP-0115 verification string and the `<c/>` their presence carries |
 | `src/stream/XmppStream.ts` | One socket plus one parser: open, send, `upgradeToTls`, restart, close, with hard timeouts |
 | `src/stream/InboundSession.ts` | Receiving-server state machine: header, STARTTLS, SASL EXTERNAL or dialback, ready. Owns `authenticatedFromDomains`; every content stanza's `from` domain must be in it (spoofing protection) and its `to` domain must be ours. Answers `db:verify` as authoritative server. Applies the allow and deny lists |
 | `src/stream/OutboundSession.ts` | Originating-server state machine (resolve, connect, STARTTLS, SASL EXTERNAL or dialback, ready), plus a one-shot `verifyDialback` mode |
@@ -79,13 +84,13 @@ over a fire-and-forget emitter.
 | `src/s2s/saslExternal.ts` | Peer certificate for domain: `socket.authorized` plus a dNSName match through Node's `checkServerIdentity`. XmppAddr and SRVName otherName entries are not evaluated yet, and the CN still matches when there is no dNSName ([ADR 0005](adr/0005-peer-certificates-name-a-domain-by-dnsname-srvname-or-xmppaddr.md)) |
 | `src/s2s/dnsResolver.ts` | `_xmpp-server._tcp` SRV with RFC 2782 ordering, A/AAAA on 5269 fallback, the `.` target convention. Injectable |
 | `src/s2s/backoff.ts` | Exponential backoff with full jitter, 1 s to 5 min |
-| `src/router/StanzaRouter.ts` | Dispatch of authenticated stanzas: MUC-addressed traffic to `MucService`, `message` and `presence` to typed events, IQ ping and disco to auto-replies, any other IQ get or set to `service-unavailable` |
-| `src/handlers/parse.ts` | Pure parsers: chat message (body, thread, XEP-0308 replace id), availability presence, subscription type |
-| `src/iq/disco.ts`, `src/iq/ping.ts` | XEP-0030 on the server domain, the MUC domain and individual room JIDs (clients disco a room before joining and refuse it unless it is `conference/text`); XEP-0199 |
+| `src/router/StanzaRouter.ts` | Dispatch of authenticated stanzas: MUC-addressed traffic to `MucService`, `message` and `presence` to typed events, IQ ping and disco to auto-replies, any other IQ get or set to `service-unavailable`. Tells `OutboundChatStates` of every `chat` or `normal` message before emitting it |
+| `src/handlers/parse.ts` | Pure parsers: chat message (body, thread, XEP-0308 replace id, chat state), a chat state alone, availability presence, subscription type |
+| `src/iq/disco.ts`, `src/iq/ping.ts` | XEP-0030 on the server domain, the MUC domain and individual room JIDs (clients disco a room before joining and refuse it unless it is `conference/text`), and on a local user's bare JID for the requesters `authorizeUserDisco` allows; XEP-0199 |
 | `src/muc/MucService.ts` | Registry of hosted rooms plus which are public; routes room-addressed stanzas; detects invites addressed to local users |
-| `src/muc/MucRoom.ts` | Hosted-room state machine: occupants keyed by nick, nick conflicts, join authorization, presence fan-out with status 110 and 307 (never 201, the room always pre-exists in Rocket.Chat), the subject that closes a join, groupchat reflection, mediated invitations. Rocket.Chat members are **virtual occupants**: in the roster, delivered via events rather than sockets |
-| `src/muc/RemoteMucSession.ts` | A local user joined into a remote MUC as a client over S2S, fixed resource `rocketchat`. Tracks join state and the remote roster, with the real JIDs the room discloses; prefers the XEP-0359 stanza id for dedup; skips its own reflections. One session per local member ([ADR 0009](adr/0009-one-remote-muc-session-per-local-member.md)); a member without one cannot speak, so `mucSendToRemoteRoom` throws instead of dropping |
-| `src/muc/stanzas.ts` | Pure builders and parsers for `muc#user` presence, groupchat (with replace), subject, join presence, mediated invites (XEP-0045 §7.8.2) and invite parsing (mediated and XEP-0249 direct) |
+| `src/muc/MucRoom.ts` | Hosted-room state machine: occupants keyed by nick, nick conflicts, join authorization, presence fan-out with status 110 and 307 (never 201, the room always pre-exists in Rocket.Chat), the subject that closes a join, groupchat reflection with chat states, a local member's chat states, mediated invitations. Rocket.Chat members are **virtual occupants**: in the roster, delivered via events rather than sockets |
+| `src/muc/RemoteMucSession.ts` | A local user joined into a remote MUC as a client over S2S, fixed resource `rocketchat`. Tracks join state and the remote roster, with the real JIDs the room discloses; prefers the XEP-0359 stanza id for dedup; skips its own reflections; sends the member's chat states. One session per local member ([ADR 0009](adr/0009-one-remote-muc-session-per-local-member.md)); a member without one cannot speak, so `mucSendToRemoteRoom` throws instead of dropping |
+| `src/muc/stanzas.ts` | Pure builders and parsers for `muc#user` presence, groupchat (with replace and chat state), a groupchat chat state alone, subject, join presence, mediated invites (XEP-0045 §7.8.2) and invite parsing (mediated and XEP-0249 direct) |
 | `src/types/ltx.d.ts` | Types for the CommonJS parts of `ltx` and `@xmpp/jid` the package uses |
 
 ### State ownership
@@ -114,14 +119,20 @@ as `XMPPServer` and exposes `sendMessage`, `registerHostedRoom`,
   listener down.
 - The `authorizeMucJoin` and `authorizeUserDisco` delegates are the only request/response
   paths into Rocket.Chat. `authorizeMucJoin` allows any federated domain into a public channel
-  and requires an existing subscription for a private group.
+  and requires an existing subscription for a private group. `authorizeUserDisco` lets only
+  the partner of one of the user's XMPP DMs read their `disco#info`.
 - Inbound handlers are private methods of `XMPPServerService`, attached in `attachHandlers`
   when the core starts. Each runs detached from the stanza that triggered it; failures are
   logged and reported to the `observeHandler` hook, never thrown back into the stream.
+- Chat states: a handler of the broker event `room.user-activity`, a local user's typing in
+  any room, reports it to the core for an XMPP room, and is counted with the inbound handlers.
+  The inbound chat-state events, and the chat state on inbound messages, show or clear a
+  remote user's typing through `helpers/typingIndicators.ts`.
 - `src/service/helpers/xmppUser.ts` upserts remote users; `helpers/presence.ts` maps status
   to presence and back; `helpers/jid.ts` has `toBareJid` and `domainOfJid`;
-  `helpers/messageId.ts` derives the `_id` of inbound messages; `configuration.ts` reads the
-  settings.
+  `helpers/messageId.ts` derives the `_id` of inbound messages; `helpers/typingIndicators.ts`
+  keeps the typing indicators shown for remote users and `helpers/activityDisplayName.ts`
+  names them as the workspace shows users; `configuration.ts` reads the settings.
 
 ## Data model and Matrix coexistence
 
@@ -212,11 +223,30 @@ remote server connects (or reuses a session) → InboundSession authenticates th
       occupants    → upsert user, create/remove subscription
       MUC invite   → see above
       presence     → map show/type → Users.updateOne + api.broadcast('presence.status')
-      subscribe    → 'subscribed' + 'subscribe' when a DM is shared, else 'unsubscribed'
+      subscribe    → 'subscribed' + current presence + 'subscribe' when a DM is shared,
+                     else 'unsubscribed'
+      probe        → current presence when a DM is shared, else 'unsubscribed'
 ```
 
 **Presence outgoing**: the service listens to the broker event `presence.status` and fans the
-mapped presence out to the remote bare JIDs of the user's XMPP DM rooms.
+mapped presence out to the remote bare JIDs of the user's XMPP DM rooms. It carries the
+user's entity caps, except in decode-only mode, which answers no `disco#info` on their behalf.
+
+**Typing**:
+
+```
+local user types       → room.user-activity (broker) → bail unless the room is an XMPP room
+                         and the user is local with a JID
+                       → core.reportActivity → OutboundChatStates decides the state, if any
+      role 'dm'         → from the user's JID to room.xmppFederation.with
+      role 'host-muc'   → MucRoom, from <room>/<username> to every remote occupant
+      role 'remote-muc' → the member's RemoteMucSession; nothing without one
+remote user types      → message.chatState / muc.chatStateReceived / muc.remoteChatState,
+                         or the chatState of a message event
+                       → TypingIndicators → api.broadcast('user.activity'), renewed until
+                         another chat state, a message without one, the partner going
+                         unavailable, the occupant leaving or 30 s of silence clears it
+```
 
 ## Client touch points
 

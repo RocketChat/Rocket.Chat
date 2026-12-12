@@ -1,6 +1,6 @@
 # Plan: Chat states (from specs/chat-states.md, 2026-12-10)
 
-Status: approved.
+Status: done.
 
 The outbound rules (R1, R16, R17, R18, R8, R12) live in one pure state machine in the protocol
 core. It is keyed by JIDs and driven by a clock the tests replace, so the hardest

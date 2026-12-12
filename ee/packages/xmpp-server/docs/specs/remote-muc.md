@@ -27,6 +27,7 @@ tests:
     tests/integration/chat-states.spec.ts,
     tests/integration/service-invites.spec.ts,
     tests/end-to-end/remote-muc.spec.ts,
+    tests/end-to-end/chat-states.spec.ts,
   ]
 ---
 
