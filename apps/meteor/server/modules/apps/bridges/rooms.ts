@@ -18,6 +18,7 @@ import { Subscriptions, Users, Rooms, Messages } from '@rocket.chat/models';
 import { ajv } from '@rocket.chat/rest-typings';
 import type { FindOptions, Sort } from 'mongodb';
 
+import { canAccessRoomIdAsync } from '../../../lib/authorization/canAccessRoom';
 import { addUserToRoom } from '../../../lib/rooms/addUserToRoom';
 import { deleteRoom } from '../../../lib/rooms/deleteRoom';
 import { removeUserFromRoom } from '../../../lib/rooms/removeUserFromRoom';
@@ -440,5 +441,11 @@ export class AppRoomBridge extends RoomBridge {
 
 		const members = await Users.findUsersByUsernames(usernames, { limit: 50 }).toArray();
 		await Promise.all(members.map((user) => removeUserFromRoom(roomId, user)));
+	}
+
+	protected async canAccess(roomId: string, userId: string, appId: string): Promise<boolean> {
+		this.orch.debugLog(`The App ${appId} is checking if user "${userId}" can access room "${roomId}"`);
+
+		return canAccessRoomIdAsync(roomId, userId);
 	}
 }

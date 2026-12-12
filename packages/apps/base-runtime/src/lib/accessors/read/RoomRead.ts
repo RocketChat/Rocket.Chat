@@ -100,6 +100,10 @@ export class RoomRead implements IRoomRead {
 		return bridgeCall<number>(this.senderFn, 'getRoomBridge', 'doGetUserUnreadMessageCount', roomId, uid, 'APP_ID');
 	}
 
+	public canAccess(roomId: string, userId: string): Promise<boolean> {
+		return bridgeCall<boolean>(this.senderFn, 'getRoomBridge', 'doCanAccess', roomId, userId, 'APP_ID');
+	}
+
 	// If there are any invalid fields or values, throw
 	private validateSort(sort: Record<string, unknown>) {
 		Object.entries(sort).forEach(([key, value]) => {
