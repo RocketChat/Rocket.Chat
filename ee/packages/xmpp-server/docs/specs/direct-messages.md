@@ -11,7 +11,15 @@ code:
     apps/meteor/ee/server/hooks/xmpp/index.ts,
     apps/meteor/server/meteor-methods/messages/createDirectMessage.ts,
   ]
-tests: [src/handlers/parse.spec.ts, tests/integration/routing.spec.ts, tests/end-to-end/direct-messages.spec.ts]
+tests:
+  [
+    src/handlers/parse.spec.ts,
+    src/XMPPServer.spec.ts,
+    tests/integration/routing.spec.ts,
+    tests/integration/chat-states.spec.ts,
+    tests/end-to-end/direct-messages.spec.ts,
+    tests/end-to-end/chat-states.spec.ts,
+  ]
 ---
 
 # Spec: Direct messages

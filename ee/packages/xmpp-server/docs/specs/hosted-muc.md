@@ -23,8 +23,10 @@ tests:
     src/muc/stanzas.spec.ts,
     src/xml/errors.spec.ts,
     src/jid/normalize.spec.ts,
+    src/XMPPServer.spec.ts,
     tests/integration/muc.spec.ts,
     tests/end-to-end/hosted-muc.spec.ts,
+    tests/end-to-end/chat-states.spec.ts,
   ]
 ---
 

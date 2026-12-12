@@ -22,6 +22,7 @@ tests:
     src/muc/RemoteMucSession.spec.ts,
     src/muc/stanzas.spec.ts,
     src/service/helpers/messageId.spec.ts,
+    src/XMPPServer.spec.ts,
     tests/integration/chat-states.spec.ts,
     tests/end-to-end/direct-messages.spec.ts,
     tests/end-to-end/hosted-muc.spec.ts,
