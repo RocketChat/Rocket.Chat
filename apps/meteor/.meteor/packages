@@ -9,11 +9,11 @@ rocketchat:server-runtime
 rocketchat:livechat
 rocketchat:version
 
-meteor@2.3.1
+meteor@2.3.3
 
-ecmascript@0.19.1
-typescript@5.11.1
+ecmascript@0.19.3
+typescript@5.11.2
 
 # photoswipe
 
-standard-minifier-js@3.2.0
+standard-minifier-js@3.3.1
