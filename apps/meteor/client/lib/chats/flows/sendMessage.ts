@@ -1,4 +1,5 @@
 import type { IMessage } from '@rocket.chat/core-typings';
+import { isQuoteAttachment } from '@rocket.chat/core-typings';
 
 import { t } from '../../../../lib/i18n';
 import { closeUnclosedCodeBlock } from '../../../../lib/utils/closeUnclosedCodeBlock';
@@ -150,7 +151,10 @@ export const sendMessage = async (
 			const originalMessage = await chat.data.findMessageByID(mid);
 
 			if (originalMessage?.t === 'e2e' && originalMessage.attachments && originalMessage.attachments.length > 0) {
-				message.attachments = originalMessage.attachments;
+				const nonQuoteAttachments = originalMessage.attachments.filter((attachment) => !isQuoteAttachment(attachment));
+				if (nonQuoteAttachments.length > 0) {
+					message.attachments = nonQuoteAttachments;
+				}
 				message.file = originalMessage.file;
 			}
 		}
