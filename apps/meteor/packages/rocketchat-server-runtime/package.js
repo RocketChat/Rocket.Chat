@@ -5,12 +5,12 @@ Package.describe({
 	git: '',
 });
 
-// The web client talks to the server over DDPSDK and REST only, so the DDP client, accounts, minimongo and
-// hot-code-push halves of these packages must not ship to the browser.
+// The web client talks to the server over DDPSDK and REST only, so the DDP client, accounts and minimongo halves of
+// these packages must not ship to the browser.
 const serverPackages = [
 	// Sets the Mongo connection options, so it has to load before any package creates a collection.
 	'rocketchat:mongo-config',
-	'meteor-base@1.5.2',
+	'ddp@1.4.3',
 	'accounts-base@3.5.0',
 	'accounts-password@3.3.5',
 	'ddp-rate-limiter@1.3.1',
