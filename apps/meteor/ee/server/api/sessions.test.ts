@@ -1,6 +1,5 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { api } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
 import { MoleculerBroker } from '@rocket.chat/network-broker';
 import { expect } from 'chai';
@@ -9,14 +8,14 @@ import sinon from 'sinon';
 
 describe('session logout when the broker cannot send user.forceLogout', () => {
 	const routes: Record<string, (this: { userId: string; bodyParams: { sessionId: string } }) => Promise<unknown>> = {};
-	const transport = new ServiceBroker({ logger: false });
+	const transport = new ServiceBroker({ logger: false, skipProcessEventRegistration: true });
 	const broadcast = sinon.stub(transport, 'broadcast').rejects(new Error('broker unavailable'));
 	const unsetOneLoginToken = sinon.stub().resolves();
 	const logoutByloginTokenAndUserId = sinon.stub().resolves();
 	const session = { userId: 'owner', sessionId: 'session', loginToken: 'token' };
 
 	before(async () => {
-		api.setBroker(new MoleculerBroker(transport));
+		mock.module('@rocket.chat/core-services', { exports: { api: new MoleculerBroker(transport) } });
 		mockModel('Users', { unsetOneLoginToken });
 		mockModel('Sessions', {
 			findOneBySessionIdAndUserId: sinon.stub().resolves(session),
