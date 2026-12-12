@@ -1,4 +1,4 @@
-import type { IRoom } from '@rocket.chat/core-typings';
+import type { IRoom, IUser } from '@rocket.chat/core-typings';
 import { Roles, Subscriptions, Users } from '@rocket.chat/models';
 import _ from 'underscore';
 
@@ -29,15 +29,19 @@ export async function getRoomRoles(rid: IRoom['_id']): Promise<RoomRoles[]> {
 		},
 	}).toArray();
 
-	if (!useRealName) {
+	if (!useRealName || !subscriptions.length) {
 		return subscriptions;
 	}
 
-	return Promise.all(
-		subscriptions.map(async (subscription) => {
-			const user = await Users.findOneById(subscription.u._id);
-			subscription.u.name = user?.name;
-			return subscription;
-		}),
-	);
+	const users = await Users.findByIds<Pick<IUser, '_id' | 'name'>>(
+		subscriptions.map(({ u }) => u._id),
+		{ projection: { name: 1 } },
+	).toArray();
+	const namesById = new Map(users.map(({ _id, name }) => [_id, name]));
+
+	for (const subscription of subscriptions) {
+		subscription.u.name = namesById.get(subscription.u._id);
+	}
+
+	return subscriptions;
 }
