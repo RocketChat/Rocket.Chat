@@ -10,6 +10,7 @@ import {
 	paginationQueryProperties,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
+	validateInternalErrorResponse,
 	validateNotFoundErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
@@ -17,6 +18,7 @@ import { escapeRegExp } from '@rocket.chat/tools';
 
 import { API } from '../../../server/api/api';
 import { getPaginationItems } from '../../../server/api/lib/getPaginationItems';
+import { SystemLogger } from '../../../server/lib/logger/system';
 
 type SessionsProps = {
 	sessionId: string;
@@ -215,6 +217,17 @@ API.v1.get(
 	},
 );
 
+async function disconnectSession(userId: string, sessionId: string) {
+	try {
+		await api.broadcastOrThrow('user.forceLogout', userId, sessionId);
+	} catch (err) {
+		SystemLogger.error({ msg: 'Failed to send event user.forceLogout', err });
+		return API.v1.internalError('Login token revoked, but the request to disconnect the live session failed.');
+	}
+
+	return API.v1.success({ sessionId });
+}
+
 API.v1.post(
 	'sessions/logout.me',
 	{
@@ -227,6 +240,7 @@ API.v1.post(
 			400: validateBadRequestErrorResponse,
 			403: validateForbiddenErrorResponse,
 			404: validateNotFoundErrorResponse,
+			500: validateInternalErrorResponse,
 		},
 	},
 	async function action() {
@@ -241,14 +255,12 @@ API.v1.post(
 			return API.v1.notFound('Session not found');
 		}
 
-		await api.broadcast('user.forceLogout', sessionObj.userId, sessionId);
-
 		await Promise.all([
 			Users.unsetOneLoginToken(this.userId, sessionObj.loginToken),
 			Sessions.logoutByloginTokenAndUserId({ loginToken: sessionObj.loginToken, userId: this.userId }),
 		]);
 
-		return API.v1.success({ sessionId });
+		return disconnectSession(sessionObj.userId, sessionId);
 	},
 );
 
@@ -346,6 +358,7 @@ API.v1.post(
 			400: validateBadRequestErrorResponse,
 			403: validateForbiddenErrorResponse,
 			404: validateNotFoundErrorResponse,
+			500: validateInternalErrorResponse,
 		},
 	},
 	async function action() {
@@ -360,13 +373,11 @@ API.v1.post(
 			return API.v1.notFound('Session not found');
 		}
 
-		await api.broadcast('user.forceLogout', sessionObj.userId, sessionId);
-
 		await Promise.all([
 			Users.unsetOneLoginToken(sessionObj.userId, sessionObj.loginToken),
 			Sessions.logoutByloginTokenAndUserId({ loginToken: sessionObj.loginToken, userId: sessionObj.userId, logoutBy: this.userId }),
 		]);
 
-		return API.v1.success({ sessionId });
+		return disconnectSession(sessionObj.userId, sessionId);
 	},
 );

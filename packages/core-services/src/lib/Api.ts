@@ -49,6 +49,14 @@ export class Api implements IApiService {
 		return this.broker.broadcast(event, ...args);
 	}
 
+	async broadcastOrThrow<T extends keyof EventSignatures>(event: T, ...args: Parameters<EventSignatures[T]>): Promise<void> {
+		if (!this.broker) {
+			throw new Error(`No broker set to broadcast: ${event}`);
+		}
+
+		return this.broker.broadcastOrThrow(event, ...args);
+	}
+
 	async broadcastToServices<T extends keyof EventSignatures>(
 		services: string[],
 		event: T,

@@ -1,5 +1,6 @@
 import { ServiceClass } from '../src';
 import { LocalBroker } from '../src/LocalBroker';
+import { Api } from '../src/lib/Api';
 
 describe('LocalBroker', () => {
 	describe('#createService()', () => {
@@ -186,6 +187,16 @@ describe('LocalBroker', () => {
 			broker.setClusterTransport({ publish });
 			return { broker, publish };
 		};
+
+		it('should report a failed cluster send to a caller requiring a disconnect', async () => {
+			const { broker, publish } = brokerWithTransport();
+			const api = new Api();
+			api.setBroker(broker);
+			const error = new Error('broker unavailable');
+			publish.mockRejectedValue(error);
+
+			await expect(api.broadcastOrThrow('user.forceLogout', 'u1', 's1')).rejects.toBe(error);
+		});
 
 		it('should hand every broadcast to the transport with its arguments', async () => {
 			const { broker, publish } = brokerWithTransport();
