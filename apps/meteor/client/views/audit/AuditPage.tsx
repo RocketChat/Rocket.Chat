@@ -1,5 +1,5 @@
 import type { IRoom } from '@rocket.chat/core-typings';
-import { Box, Callout, States, StatesIcon, StatesSubtitle, StatesTitle, Text } from '@rocket.chat/fuselage';
+import { Callout, States, StatesIcon, StatesSubtitle, StatesTitle, Text } from '@rocket.chat/fuselage';
 import { ListSkeleton, Page, PageHeader, PageScrollableContentWithShadow } from '@rocket.chat/ui-client';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -30,15 +30,13 @@ const AuditPage = () => {
 				selected={type}
 				onSelect={setType}
 			/>
-			<PageScrollableContentWithShadow gap={8}>
+			<PageScrollableContentWithShadow gap='x8'>
 				<AuditForm key={type} type={type} setSelectedRoom={setSelectedRoom} onSubmit={auditMutation.mutate} />
 				{selectedRoom?.encrypted && type === '' ? (
-					<Box paddingBlock={16}>
-						<Callout type='warning' icon='circle-exclamation'>
-							<Text fontScale='p2b'>{t('Encrypted_content_cannot_be_searched_and_audited')}</Text>
-							{t('Encrypted_content_cannot_be_searched_and_audited_subtitle')}
-						</Callout>
-					</Box>
+					<Callout type='warning' icon='circle-exclamation'>
+						<Text fontScale='p2b'>{t('Encrypted_content_cannot_be_searched_and_audited')}</Text>
+						{t('Encrypted_content_cannot_be_searched_and_audited_subtitle')}
+					</Callout>
 				) : null}
 				{auditMutation.isPending && <ListSkeleton listCount={5} />}
 				{auditMutation.isError && (

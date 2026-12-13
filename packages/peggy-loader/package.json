@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/peggy-loader",
-	"version": "0.32.0-rc.0",
+	"version": "0.32.0",
 	"description": "Peggy loader for webpack",
 	"type": "module",
 	"exports": {
@@ -35,12 +35,14 @@
 	],
 	"scripts": {
 		"build": "rm -rf dist && tsc -p tsconfig.build.json",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {
 		"@types/node": "~24.13.6",
-		"peggy": "4.1.1",
+		"peggy": "5.1.1",
 		"typescript": "~7.0.2",
 		"webpack": "~5.104.1"
 	},

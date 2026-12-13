@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert';
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import type { IRoom, IRoomAbacRedaction } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -16,23 +16,25 @@ const scopeRoomsForAdmin = sinon.stub();
 const findOneById = sinon.stub();
 let scope: Scope;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', { exports: { Abac: { scopeRoomsForAdmin } } });
-	mock.module('@rocket.chat/license', { exports: { License: { hasModule: () => true } } });
-	mock.module('../../../../server/api/lib/scopeAdminRoomsForAbac', {
-		exports: {
-			scopeAdminRoomsForAbac: {
-				patch: (fn: Scope) => {
-					scope = fn;
+describe('scopeAdminRoomsForAbac', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', { exports: { Abac: { scopeRoomsForAdmin } } });
+		mock.module('@rocket.chat/license', { exports: { License: { hasModule: () => true } } });
+		mock.module('../../../../server/api/lib/scopeAdminRoomsForAbac', {
+			exports: {
+				scopeAdminRoomsForAbac: {
+					patch: (fn: Scope) => {
+						scope = fn;
+					},
 				},
 			},
-		},
+		});
+		mock.module('../../../../server/settings', { exports: { settings: { get: () => true } } });
+		await import('./scopeAdminRoomsForAbac');
 	});
-	mock.module('../../../../server/settings', { exports: { settings: { get: () => true } } });
-	await import('./scopeAdminRoomsForAbac');
-});
 
-describe('scopeAdminRoomsForAbac', () => {
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', { findOneById });
 	});

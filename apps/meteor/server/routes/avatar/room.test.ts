@@ -1,4 +1,4 @@
-import { afterEach, before, describe, it, mock } from 'node:test';
+import { after, afterEach, before, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -19,19 +19,21 @@ const mocks = {
 
 let roomAvatar: any;
 
-before(async () => {
-	mock.module('./utils', { exports: { default: mocks.utils } });
-	mock.module('../../lib/rooms/roomCoordinator', {
-		exports: {
-			roomCoordinator: {
-				getRoomName: mocks.getRoomName,
-			},
-		},
-	});
-	({ roomAvatar } = await import('./room'));
-});
-
 describe('#roomAvatar()', () => {
+	before(async () => {
+		mock.module('./utils', { exports: { default: mocks.utils } });
+		mock.module('../../lib/rooms/roomCoordinator', {
+			exports: {
+				roomCoordinator: {
+					getRoomName: mocks.getRoomName,
+				},
+			},
+		});
+		({ roomAvatar } = await import('./room'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const response = {
 		setHeader: sinon.spy(),
 		writeHead: sinon.spy(),

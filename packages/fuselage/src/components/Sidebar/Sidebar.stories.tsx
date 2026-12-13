@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import { useState } from 'react';
 import { action } from 'storybook/actions';
 
 import {
@@ -9,13 +10,11 @@ import {
 	SidebarBannerLink,
 	SidebarCollapseGroup,
 	SidebarFooterContent,
-	SidebarItemAction,
 	SidebarLink,
 	SidebarItemBadge,
 	SidebarMedia,
 	SidebarMediaTitle,
 	SidebarMediaController,
-	SidebarListItem,
 	SidebarSection,
 	SidebarFooter,
 } from '.';
@@ -39,10 +38,6 @@ export default {
 		},
 	},
 	argTypes: {
-		collapsed: {
-			control: 'boolean',
-			description: 'Renders the sidebar in its collapsed (narrow) state.',
-		},
 		children: {
 			control: false,
 			description: 'Content of the sidebar.',
@@ -155,9 +150,6 @@ export const Default: Story = {
 							}
 						>
 							<Condensed />
-							<SidebarListItem>
-								<SidebarItemAction onClick={action('add team')}>Add team</SidebarItemAction>
-							</SidebarListItem>
 						</SidebarCollapseGroup>
 						<SidebarCollapseGroup
 							title='Discussions'
@@ -174,9 +166,6 @@ export const Default: Story = {
 							}
 						>
 							<Condensed />
-							<SidebarListItem>
-								<SidebarItemAction onClick={action('add team')}>Add discussion</SidebarItemAction>
-							</SidebarListItem>
 						</SidebarCollapseGroup>
 					</SidebarAccordionItem>
 				</SidebarAccordion>
@@ -197,6 +186,35 @@ export const Default: Story = {
 						</Box>
 					</SidebarFooterContent>
 				</SidebarFooter>
+			</Sidebar>
+		</Box>
+	),
+};
+
+const ControlledCollapseGroup = () => {
+	const [expanded, setExpanded] = useState(true);
+
+	return (
+		<SidebarCollapseGroup
+			title='Favorites'
+			expanded={expanded}
+			onToggle={(next) => {
+				action('toggle')(next);
+				setExpanded(next);
+			}}
+		>
+			{Array.from({ length: 4 }).map((_, i) => (
+				<GenericNoAvatarItem key={i} i={i} />
+			))}
+		</SidebarCollapseGroup>
+	);
+};
+
+export const Controlled: Story = {
+	render: () => (
+		<Box width='x280'>
+			<Sidebar>
+				<ControlledCollapseGroup />
 			</Sidebar>
 		</Box>
 	),

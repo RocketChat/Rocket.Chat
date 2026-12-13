@@ -1,12 +1,35 @@
-import { WebApp } from 'meteor/webapp';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+
+import { mountNodeHandler } from '@rocket.chat/http-router';
+import qs from 'qs';
 
 import { contactAvatar } from './contact';
+import { protectAvatars, protectAvatarsWithFallback } from './middlewares/auth';
 import { roomAvatar } from './room';
 import { userAvatarByUsername, userAvatarById } from './user';
+import { setStaticFilesHeaders } from '../../lib/cors/cors';
+import { httpApp } from '../../lib/http/httpServer';
 
 import './middlewares';
 
-WebApp.connectHandlers.use('/avatar/room/', roomAvatar);
-WebApp.connectHandlers.use('/avatar/contact/', contactAvatar);
-WebApp.connectHandlers.use('/avatar/uid/', userAvatarById);
-WebApp.connectHandlers.use('/avatar/', userAvatarByUsername);
+const prefix = __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '';
+
+const queryOf = (url = ''): qs.ParsedQs => {
+	const start = url.indexOf('?');
+	return start === -1 ? {} : qs.parse(url.slice(start + 1));
+};
+
+const setQueryAndStaticFilesHeaders = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+	setStaticFilesHeaders(req, res);
+	Object.assign(req, { query: queryOf(req.url) });
+	next();
+};
+
+mountNodeHandler(httpApp, setQueryAndStaticFilesHeaders, { prefix, path: '/avatar' });
+mountNodeHandler(httpApp, protectAvatars, { prefix, path: '/avatar/uid' });
+mountNodeHandler(httpApp, protectAvatars, { prefix, path: '/avatar/contact' });
+mountNodeHandler(httpApp, protectAvatarsWithFallback, { prefix, path: '/avatar' });
+mountNodeHandler(httpApp, roomAvatar, { prefix, path: '/avatar/room' });
+mountNodeHandler(httpApp, contactAvatar, { prefix, path: '/avatar/contact' });
+mountNodeHandler(httpApp, userAvatarById, { prefix, path: '/avatar/uid' });
+mountNodeHandler(httpApp, userAvatarByUsername, { prefix, path: '/avatar' });

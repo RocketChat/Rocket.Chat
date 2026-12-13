@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUsersModel } from '@rocket.chat/model-typings';
@@ -18,15 +18,6 @@ const unsetLoginTokens = sinon.stub();
 
 let resetTOTP: any;
 
-before(async () => {
-	mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
-	mock.module('../../i18n', { exports: { i18n: { getFixedT } } });
-	mock.module('../../isUserIdFederated', { exports: { isUserIdFederated } });
-	mock.module('../../notifications/email/api', { exports: { send: sendEmail } });
-	mock.module('../../notifyListener', { exports: { notifyOnUserChange } });
-	({ resetTOTP } = await import('./resetTOTP'));
-});
-
 const userWithVerifiedEmail = {
 	language: 'pt-BR',
 	emails: [
@@ -36,6 +27,17 @@ const userWithVerifiedEmail = {
 };
 
 describe('resetTOTP', () => {
+	before(async () => {
+		mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
+		mock.module('../../i18n', { exports: { i18n: { getFixedT } } });
+		mock.module('../../isUserIdFederated', { exports: { isUserIdFederated } });
+		mock.module('../../notifications/email/api', { exports: { send: sendEmail } });
+		mock.module('../../notifyListener', { exports: { notifyOnUserChange } });
+		({ resetTOTP } = await import('./resetTOTP'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		registerModel('IUsersModel', { findOneById, resetTOTPById, unsetLoginTokens } as unknown as IUsersModel);
 	});

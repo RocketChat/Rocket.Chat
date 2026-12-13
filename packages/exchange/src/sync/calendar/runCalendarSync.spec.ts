@@ -13,12 +13,14 @@ const getCalendarSyncWindow = jest.fn();
 const candidates = jest.fn();
 const acquireLease = jest.fn();
 const releaseLease = jest.fn();
+const findOneUserById = jest.fn();
 
 jest.mock('@rocket.chat/models', () => ({
 	ExchangeSyncLease: {
 		acquireLease: (...args: unknown[]) => acquireLease(...args),
 		releaseLease: (...args: unknown[]) => releaseLease(...args),
 	},
+	Users: { findOneById: (...args: unknown[]) => findOneUserById(...args) },
 }));
 jest.mock('./syncCalendarWindow', () => ({ syncCalendarWindow: (...args: unknown[]) => syncCalendarWindow(...args) }));
 jest.mock('./applyDeferredSideEffects', () => ({
@@ -30,6 +32,7 @@ jest.mock('../../registry', () => ({
 	getCalendarSyncWindow: (...args: unknown[]) => getCalendarSyncWindow(...args),
 	isServerSyncEnabled: () => isServerSyncEnabled(),
 }));
+jest.mock('../limits', () => ({ ...jest.requireActual('../limits'), MAX_THROTTLED_MAILBOXES_IN_A_ROW: 3 }));
 
 const outcome = (over: Partial<CalendarSyncOutcome> = {}): CalendarSyncOutcome => ({
 	upserted: 0,
@@ -68,6 +71,7 @@ describe('runCalendarSync', () => {
 		candidates.mockImplementation(from([{ uid: 'a', mailbox: 'a@corp.example' }]));
 		acquireLease.mockResolvedValue({ upsertedCount: 1, modifiedCount: 0 });
 		releaseLease.mockResolvedValue({ deletedCount: 1 });
+		findOneUserById.mockImplementation(async (uid: string) => ({ _id: uid }));
 	});
 
 	it('counts a user with no resolvable mailbox as skipped and syncs the rest', async () => {
@@ -77,6 +81,22 @@ describe('runCalendarSync', () => {
 
 		expect(summary).toMatchObject({ skipped: 1, mailboxes: 1 });
 		expect(syncCalendarWindow).toHaveBeenCalledTimes(1);
+	});
+
+	it('skips a user deleted after the run listed them', async () => {
+		candidates.mockImplementation(
+			from([
+				{ uid: 'a', mailbox: 'a@corp.example' },
+				{ uid: 'b', mailbox: 'b@corp.example' },
+			]),
+		);
+		findOneUserById.mockImplementation(async (uid: string) => (uid === 'a' ? null : { _id: uid }));
+
+		const summary = await runCalendarSync();
+
+		expect(summary).toMatchObject({ skipped: 1, mailboxes: 1 });
+		expect(syncCalendarWindow).toHaveBeenCalledTimes(1);
+		expect(syncCalendarWindow).toHaveBeenCalledWith(expect.anything(), 'b', 'b@corp.example', expect.anything());
 	});
 
 	it('gives each mailbox the window of its own owner', async () => {
@@ -119,6 +139,32 @@ describe('runCalendarSync', () => {
 
 		expect(summary.aborted).toBe(true);
 		expect(syncCalendarWindow.mock.calls.length).toBe(1);
+	});
+
+	it('stops the run at the third mailbox in a row that comes back throttled', async () => {
+		candidates.mockImplementation(from(Array.from({ length: 20 }, (_, i) => ({ uid: `u${i}`, mailbox: `u${i}@x` }))));
+		syncCalendarWindow.mockImplementation(async (_provider: unknown, uid: string) =>
+			['u0', 'u1', 'u2'].includes(uid)
+				? outcome({ failed: true, error: new ExchangeError('mailbox-rate-limited', 'throttled') })
+				: outcome(),
+		);
+
+		const summary = await runCalendarSync();
+
+		expect(summary.aborted).toBe(true);
+		expect(syncCalendarWindow.mock.calls.map(([, uid]) => uid)).toEqual(['u0', 'u1', 'u2']);
+	});
+
+	it('keeps going while no three throttled mailboxes come in a row', async () => {
+		candidates.mockImplementation(from(Array.from({ length: 20 }, (_, i) => ({ uid: `u${i}`, mailbox: `u${i}@x` }))));
+		syncCalendarWindow.mockImplementation(async (_provider: unknown, uid: string) =>
+			Number(uid.slice(1)) % 3 === 2 ? outcome() : outcome({ failed: true, error: new ExchangeError('mailbox-rate-limited', 'throttled') }),
+		);
+
+		const summary = await runCalendarSync();
+
+		expect(summary.aborted).toBe(false);
+		expect(syncCalendarWindow).toHaveBeenCalledTimes(20);
 	});
 
 	it('leaves a mailbox alone while another sync holds its lease', async () => {

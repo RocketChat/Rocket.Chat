@@ -1,6 +1,7 @@
 import { Box } from '@rocket.chat/fuselage';
 import { GenericNoResults, useMergedRefsV2, useShortTimeAgo } from '@rocket.chat/ui-client';
 import { useUserPreference, useUserId } from '@rocket.chat/ui-contexts';
+import type { ReactNode } from 'react';
 import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { VirtualizerHandle } from 'virtua';
@@ -39,15 +40,17 @@ const SIDEBAR_VIRTUAL_BUFFER_ROWS = 5;
 
 type RoomListProps = {
 	filterText?: string;
+	categories?: readonly string[];
+	empty?: ReactNode;
 };
 
-const RoomList = ({ filterText = '' }: RoomListProps) => {
+const RoomList = ({ filterText = '', categories, empty }: RoomListProps) => {
 	const { t } = useTranslation();
 	const userId = useUserId();
 	const isAnonymous = !userId;
 
 	const { collapsedGroups, handleClick } = useCollapsedGroups();
-	const { groups, groupKeys, filtering } = useRoomList({ collapsedGroups, filterText });
+	const { groups, groupKeys, filtering } = useRoomList({ collapsedGroups, filterText, categories });
 	const moveCategory = useMoveCategoryPosition();
 	const virtualizerRef = useRef<VirtualizerHandle>(null);
 	const { previousUnread, nextUnread, handleRangeChange } = useOffscreenUnreads({ groups });
@@ -94,6 +97,10 @@ const RoomList = ({ filterText = '' }: RoomListProps) => {
 		return <GenericNoResults />;
 	}
 
+	if (empty && groups.length === 0) {
+		return empty;
+	}
+
 	return (
 		<Box position='relative' overflow='hidden' height='full' ref={ref}>
 			<SidebarVirtualList
@@ -114,7 +121,8 @@ const RoomList = ({ filterText = '' }: RoomListProps) => {
 						canMoveDown={!filtering && canMoveGroup(groups, index, 'down')}
 						onMoveUp={() => moveCategory(groupKeys, group.key, 'up')}
 						onMoveDown={() => moveCategory(groupKeys, group.key, 'down')}
-						onClick={() => !filtering && handleClick(group.key)}
+						noncollapsible={filtering}
+						onClick={() => handleClick(group.key)}
 					/>
 				)}
 				renderItem={(item, _itemIndex, group, _groupIndex, rowIndex) => (

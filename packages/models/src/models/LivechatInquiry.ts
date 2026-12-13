@@ -8,7 +8,6 @@ import type {
 import { LivechatInquiryStatus } from '@rocket.chat/core-typings';
 import type { ILivechatInquiryModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
 import type {
-	Collection,
 	Db,
 	Document,
 	FindOptions,
@@ -23,13 +22,13 @@ import type {
 	WithId,
 } from 'mongodb';
 
-import { BaseRaw } from './BaseRaw';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 import { readSecondaryPreferred } from '../readSecondaryPreferred';
 
 const { INQUIRY_LOCK_TIMEOUT = '10000' } = process.env;
 
 export class LivechatInquiryRaw extends BaseRaw<ILivechatInquiryRecord> implements ILivechatInquiryModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ILivechatInquiryRecord>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<ILivechatInquiryRecord>>) {
 		super(db, 'livechat_inquiry', trash);
 	}
 
@@ -118,19 +117,17 @@ export class LivechatInquiryRaw extends BaseRaw<ILivechatInquiryRecord> implemen
 	}
 
 	getDistinctQueuedDepartments(options: AggregateOptions): Promise<{ _id: string | null }[]> {
-		return this.col
-			.aggregate<{ _id: string | null }>(
-				[
-					{ $match: { status: LivechatInquiryStatus.QUEUED } },
-					{
-						$group: {
-							_id: '$department',
-						},
+		return this.aggregate<{ _id: string | null }>(
+			[
+				{ $match: { status: LivechatInquiryStatus.QUEUED } },
+				{
+					$group: {
+						_id: '$department',
 					},
-				],
-				options,
-			)
-			.toArray();
+				},
+			],
+			options,
+		).toArray();
 	}
 
 	async setDepartmentByInquiryId(inquiryId: string, department: string): Promise<ILivechatInquiryRecord | null> {
@@ -253,11 +250,12 @@ export class LivechatInquiryRaw extends BaseRaw<ILivechatInquiryRecord> implemen
 			filter.push({ $match: { _id: inquiryId } });
 		}
 
-		return this.col
-			.aggregate<Pick<ILivechatInquiryRecord, '_id' | 'rid' | 'name' | 'ts' | 'status' | 'department'> & { position: number }>(filter, {
+		return this.aggregate<Pick<ILivechatInquiryRecord, '_id' | 'rid' | 'name' | 'ts' | 'status' | 'department'> & { position: number }>(
+			filter,
+			{
 				readPreference: readSecondaryPreferred(),
-			})
-			.toArray();
+			},
+		).toArray();
 	}
 
 	setSlaForRoom(_rid: string, _data: { estimatedWaitingTimeQueue: number; slaId: string }): Promise<null | WithId<ILivechatInquiryRecord>> {
@@ -444,8 +442,7 @@ export class LivechatInquiryRaw extends BaseRaw<ILivechatInquiryRecord> implemen
 	}
 
 	async markInquiryActiveForPeriod(rid: ILivechatInquiryRecord['rid'], period: string): Promise<ILivechatInquiryRecord | null> {
-		// goes through this.col since BaseRaw's setUpdatedAt mishandles pipeline updates
-		return this.col.findOneAndUpdate(
+		return this.findOneAndUpdateWithPipeline(
 			{ rid },
 			[{ $set: { 'v.activity': { $setUnion: [{ $ifNull: ['$v.activity', []] }, [period]] }, '_updatedAt': '$$NOW' } }],
 			{ returnDocument: 'after' },

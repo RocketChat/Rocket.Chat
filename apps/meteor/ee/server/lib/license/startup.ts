@@ -45,7 +45,7 @@ export const startLicense = async () => {
 
 	License.onRemoveLicense(async () => {
 		if ((await Settings.updateValueById('Enterprise_License', '')).modifiedCount) {
-			void notifyOnSettingChangedById('Enterprise_License_Status');
+			void notifyOnSettingChangedById('Enterprise_License');
 		}
 
 		if ((await Settings.updateValueById('Enterprise_License_Status', 'Invalid')).modifiedCount) {

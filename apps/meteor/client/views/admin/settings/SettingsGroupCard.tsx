@@ -1,19 +1,12 @@
 import type { ISetting } from '@rocket.chat/core-typings';
-import { css } from '@rocket.chat/css-in-js';
-import { Button, Box, Card, CardTitle, CardBody, CardControls } from '@rocket.chat/fuselage';
+import { Button, Card, CardTitle, CardBody, CardControls } from '@rocket.chat/fuselage';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { useRouter } from '@rocket.chat/ui-contexts';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import SettingsGroupCardDescription from './layout/SettingsGroupCardDescription';
 import MarkdownText from '../../../components/MarkdownText';
-
-const clampStyle = css`
-	display: -webkit-box;
-	overflow: hidden;
-	-webkit-line-clamp: 5;
-	-webkit-box-orient: vertical;
-`;
 
 export type SettingsGroupCardProps = {
 	id: ISetting['_id'];
@@ -31,9 +24,9 @@ const SettingsGroupCard = ({ id, title, description, ...props }: SettingsGroupCa
 		<Card data-qa-id={id} aria-labelledby={cardId} aria-describedby={descriptionId} {...props} role='region'>
 			<CardTitle id={cardId}>{t(title)}</CardTitle>
 			<CardBody>
-				<Box className={clampStyle} id={descriptionId}>
+				<SettingsGroupCardDescription id={descriptionId}>
 					{description && i18n.exists(description as string) && <MarkdownText variant='inlineWithoutBreaks' content={t(description)} />}
-				</Box>
+				</SettingsGroupCardDescription>
 			</CardBody>
 			<CardControls>
 				<Button

@@ -37,20 +37,6 @@ const matchesQuery = (user: StoredUser, query: Record<string, any>) =>
 
 let SAML: any;
 
-before(async () => {
-	mock.module('../../../../../server/lib/auth/insertUser', { exports: { insertUser } });
-	mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
-	mock.module('./ServiceProvider', { exports: {} });
-	mock.module('../../../../../lib/i18n', { exports: { i18n: { languages: ['en', 'pt-BR'] } } });
-	mock.module('../../../../../server/lib/rooms/addUserToRoom', { exports: { addUserToRoom } });
-	mock.module('../../../../../server/lib/rooms/createRoom', { exports: { createRoom } });
-	mock.module('../../../../../server/lib/users/getUsernameSuggestion', { exports: { generateUsernameSuggestion } });
-	mock.module('../../../../../server/lib/users/saveUserIdentity', { exports: { saveUserIdentity } });
-	mock.module('../../../../../server/lib/utils/getURL', { exports: {} });
-	mock.module('../../../../../server/settings', { exports: { settings: { get: settingsGet } } });
-	({ SAML } = await import('./SAML'));
-});
-
 const buildUserObject = (overrides: Partial<ISAMLUser> = {}): ISAMLUser => ({
 	samlLogin: { provider: 'test-sp', idp: 'issuer', idpSession: 'session', nameID: 'name-id' },
 	emailList: ['jane.doe@company.com'],
@@ -72,6 +58,22 @@ const createOptions = () => insertUser.firstCall.args[0];
 const updatedFields = () => updateOne.firstCall.args[1].$set;
 
 describe('SAML.insertOrUpdateSAMLUser', () => {
+	before(async () => {
+		mock.module('../../../../../server/lib/auth/insertUser', { exports: { insertUser } });
+		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
+		mock.module('./ServiceProvider', { exports: {} });
+		mock.module('../../../../../lib/i18n', { exports: { i18n: { languages: ['en', 'pt-BR'] } } });
+		mock.module('../../../../../server/lib/rooms/addUserToRoom', { exports: { addUserToRoom } });
+		mock.module('../../../../../server/lib/rooms/createRoom', { exports: { createRoom } });
+		mock.module('../../../../../server/lib/users/getUsernameSuggestion', { exports: { generateUsernameSuggestion } });
+		mock.module('../../../../../server/lib/users/saveUserIdentity', { exports: { saveUserIdentity } });
+		mock.module('../../../../../server/lib/utils/getURL', { exports: {} });
+		mock.module('../../../../../server/settings', { exports: { settings: { get: settingsGet } } });
+		({ SAML } = await import('./SAML'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const originalSettings = { ...SAMLUtils.globalSettings };
 
 	before(() => {

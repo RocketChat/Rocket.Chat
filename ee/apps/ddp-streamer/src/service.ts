@@ -1,6 +1,6 @@
 import os from 'os';
 
-import { api, getConnection, getTrashCollection } from '@rocket.chat/core-services';
+import { api, getConnection } from '@rocket.chat/core-services';
 import {
 	ConnectionLifecycle,
 	ConnectionRegistry,
@@ -26,7 +26,7 @@ void (async () => {
 
 	startTracing({ service: 'ddp-streamer', db: client });
 
-	registerServiceModels(db, await getTrashCollection());
+	registerServiceModels(db);
 
 	api.setBroker(
 		startBroker({

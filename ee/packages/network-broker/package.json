@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/network-broker",
-	"version": "0.2.42-rc.0",
+	"version": "0.2.42",
 	"private": true,
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",
@@ -9,6 +9,8 @@
 	],
 	"scripts": {
 		"build": "tsc",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		"test": "jest",
@@ -17,6 +19,7 @@
 	},
 	"dependencies": {
 		"@rocket.chat/core-services": "workspace:^",
+		"@rocket.chat/tools": "workspace:^",
 		"ejson": "^2.2.3",
 		"moleculer": "^0.14.36",
 		"pino": "10.3.1"

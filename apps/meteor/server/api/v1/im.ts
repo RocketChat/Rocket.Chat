@@ -421,7 +421,7 @@ const dmCountersAction = <Path extends string>(_path: Path): TypedAction<typeof 
 		if (access || joined) {
 			msgs = room.msgs;
 			latest = lm;
-			members = await Users.countActiveUsersInDMRoom(room._id);
+			members = await Users.countActiveUsersByIds(room.uids ?? []);
 		}
 
 		return API.v1.success({

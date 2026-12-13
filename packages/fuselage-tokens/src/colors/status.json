@@ -3,6 +3,7 @@
     "light": {
       "info": { "value": "{colors.b200}" },
       "font-on-info": { "value": "{colors.b600}" },
+      "font-on-primary": { "value": "{colors.b600}" },
       "success": { "value": "{colors.g200}" },
       "font-on-success": { "value": "{colors.g800}" },
       "danger": { "value": "{colors.r200}" },
@@ -21,6 +22,7 @@
     "high-contrast": {
       "info": { "value": "{colors.b200}" },
       "font-on-info": { "value": "{colors.b800}" },
+      "font-on-primary": { "value": "{colors.b800}" },
       "success": { "value": "{colors.g200}" },
       "font-on-success": { "value": "{colors.g1000}" },
       "danger": { "value": "{colors.r200}" },
@@ -39,6 +41,7 @@
     "dark": {
       "info": { "value": "#A8C3EB", "type": "color" },
       "font-on-info": { "value": "#8DB6FC", "type": "color" },
+      "font-on-primary": { "value": "#8DB6FC", "type": "color" },
       "success": { "value": "#C1EBDD", "type": "color" },
       "font-on-success": { "value": "#58AD90", "type": "color" },
       "danger": { "value": "#F7CFD4", "type": "color" },

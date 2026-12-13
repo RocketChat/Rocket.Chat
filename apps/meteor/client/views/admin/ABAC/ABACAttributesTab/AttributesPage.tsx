@@ -1,4 +1,4 @@
-import { Box, Button, Pagination, type TableColumnWidth } from '@rocket.chat/fuselage';
+import { Button, Pagination, type TableColumnWidth } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import {
 	GenericTable,
@@ -71,9 +71,7 @@ const AttributesPage = () => {
 				</Button>
 			</FilterByText>
 			{(!data || data.attributes?.length === 0) && !isLoading ? (
-				<Box display='flex' justifyContent='center' height='full'>
-					<GenericNoResults icon='list-alt' title={t('ABAC_No_attributes')} description={t('ABAC_No_attributes_description')} />
-				</Box>
+				<GenericNoResults icon='list-alt' title={t('ABAC_No_attributes')} description={t('ABAC_No_attributes_description')} />
 			) : (
 				<>
 					<GenericTable columns={columns}>

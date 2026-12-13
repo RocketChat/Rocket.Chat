@@ -1,3 +1,4 @@
+import { Logger } from '@rocket.chat/logger';
 import Ajv from 'ajv';
 import request from 'supertest';
 
@@ -221,6 +222,24 @@ describe('Router', () => {
 
 			expect(invalidTypeResponse.status).toBe(400);
 			expect(invalidTypeResponse.body).toHaveProperty('errorType', 'error-invalid-params');
+		});
+
+		it('keeps credentials out of request body validation warnings', async () => {
+			const api = new Router('/hooks');
+			api.post('add/:token', { body: ajv.compile({ type: 'object', required: ['event'] }), response: {} }, () => ({
+				statusCode: 200,
+				body: {},
+			}));
+
+			const warn = jest.spyOn(Logger.prototype, 'warn');
+			try {
+				await request(serve(api)).post('/hooks/add/path-secret').send({ target_url: 'https://example.org/body-secret' }).expect(400);
+
+				expect(warn).toHaveBeenCalledWith(expect.objectContaining({ path: '/hooks/add/:token' }));
+				expect(JSON.stringify(warn.mock.calls)).not.toMatch(/path-secret|body-secret/);
+			} finally {
+				warn.mockRestore();
+			}
 		});
 
 		it('should validate response body in test mode', async () => {

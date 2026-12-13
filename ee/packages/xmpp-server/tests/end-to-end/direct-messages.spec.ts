@@ -19,14 +19,12 @@ import {
 	updateMessage,
 	waitForDirectMessageWith,
 	waitForMessage,
+	WIDENED_USERNAMES,
 } from './helper/rocketchat';
 import type { LocalUser, RocketChat } from './helper/rocketchat';
 import { assertFederationReachable, registerXmppUser, setupSuite } from './helper/suite';
 import type { XmppUser } from './helper/xmpp-client';
 import { escapeLocalpart } from '../../src/jid/escaping';
-
-// Lets usernames hold `@` and `'`, as SAML, LDAP or an admin can
-const WIDENED_USERNAMES = "[0-9a-zA-Z-_.@']+";
 
 describe('XMPP federation: direct messages', () => {
 	let rc: RocketChat;
@@ -99,6 +97,17 @@ describe('XMPP federation: direct messages', () => {
 		await stranger.waitFor(isChat({ from: local.jid, body: text }), 'the DM from Rocket.Chat');
 	});
 
+	it('keeps one record and DM for a JID typed in upper case, which its replies reach (R7, addressing R3)', async () => {
+		const shouter = await registerXmppUser(rc, 'shouter');
+		const room = await createDirectMessage(rc, local, shouter.bareJid.toUpperCase());
+		assert.ok(room.xmppFederation?.role === 'dm', `expected a dm room, got ${room.xmppFederation?.role}`);
+		assert.equal(room.xmppFederation.with, shouter.bareJid);
+
+		const reply = `reply to an upper-case JID ${uniqueSuffix()}`;
+		await shouter.sendChat(local.jid, reply);
+		await waitForMessage(local, room, reply);
+	});
+
 	it('opens a federated DM with a known XMPP user from a Rocket.Chat user who had none (R7)', async () => {
 		const other = await createLocalUser(rc, 'dm-other');
 		const room = await createDirectMessage(rc, other, alice.bareJid);
@@ -140,12 +149,11 @@ describe('XMPP federation: direct messages', () => {
 		await alice.expectNone(isChat({ from: local.jid, body: text }), 'an echo of her own message', { after });
 	});
 
-	// Known defect: ../../docs/specs/addressing.md#d1-a-local-username-shaped-like-a-bare-jid-is-taken-for-an-xmpp-account
-	it.skip('treats a local user whose username looks like a JID as that local user (addressing D1)', async () => {
+	it('treats a local user whose username looks like a JID as that local user (addressing R12)', async () => {
 		await overrideSetting(rc, 'UTF8_User_Names_Validation', WIDENED_USERNAMES);
 		const username = `xe2e-lookalike-${uniqueSuffix()}@corp.example`;
-		// The username doubles as the email, as when a SAML or LDAP sync copies one into the other.
-		const lookalike = await createLocalUser(rc, 'lookalike', username, username);
+		// The username doubles as the email, as when a SAML or LDAP sync copies one into the other along with a display name.
+		const lookalike = await createLocalUser(rc, 'lookalike', username, { email: username, name: 'Look Alike' });
 
 		const room = await createDirectMessage(rc, lookalike, alice.bareJid);
 		assert.ok(room.xmppFederation?.role === 'dm', `expected a dm room, got ${room.xmppFederation?.role}`);
@@ -154,8 +162,7 @@ describe('XMPP federation: direct messages', () => {
 		await inviteToRoom(local, await createPlainGroup(rc, local), lookalike.username);
 	});
 
-	// Known defect: ../../docs/specs/addressing.md#d2-local-jids-are-not-escaped
-	it.skip('sends from the escaped JID of a local user whose username needs escaping (addressing D2)', async () => {
+	it('sends from the escaped JID of a local user whose username needs escaping (addressing R1)', async () => {
 		await overrideSetting(rc, 'UTF8_User_Names_Validation', WIDENED_USERNAMES);
 		const quoted = await createLocalUser(rc, "o'quote");
 		const escapedJid = `${escapeLocalpart(quoted.username)}@${rc.domain}`;
@@ -168,5 +175,26 @@ describe('XMPP federation: direct messages', () => {
 		const reply = `reply ${uniqueSuffix()}`;
 		await alice.sendChat(escapedJid, reply);
 		await waitForMessage(quoted, room, reply);
+	});
+
+	// A peer may case-map the address it routes, as Openfire does with what its clients send
+	it('reaches a local user whose username has upper case at the lowercased JID (addressing R1)', async () => {
+		const upper = await createLocalUser(rc, 'upper', `XE2E-Upper-${uniqueSuffix()}`);
+		const room = await createDirectMessage(rc, upper, alice.bareJid);
+
+		const reply = `lowercased ${uniqueSuffix()}`;
+		await alice.sendChat(upper.jid.toLowerCase(), reply);
+		await waitForMessage(upper, room, reply);
+	});
+
+	it('reaches a local user whose username looks like a mixed-case JID at the lowercased JID (addressing R1, R12)', async () => {
+		await overrideSetting(rc, 'UTF8_User_Names_Validation', WIDENED_USERNAMES);
+		const username = `XE2E-Carol-${uniqueSuffix()}@Corp.Example`;
+		const carol = await createLocalUser(rc, 'carol', username, { email: username, name: 'Carol Corp' });
+		const room = await createDirectMessage(rc, carol, alice.bareJid);
+
+		const reply = `lowercased escaped ${uniqueSuffix()}`;
+		await alice.sendChat(carol.jid.toLowerCase(), reply);
+		await waitForMessage(carol, room, reply);
 	});
 });

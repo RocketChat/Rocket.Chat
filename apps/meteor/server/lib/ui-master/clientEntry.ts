@@ -5,7 +5,7 @@ import { settings } from '../../settings';
 import { SystemLogger } from '../logger/system';
 import { readPrivateAssetText } from '../privateAssets';
 
-// The web client is built by Vite into `public/bundle`; the page the server renders loads it through these tags.
+// The web client is built by Vite; the page the server renders loads it through these tags.
 const MANIFEST = 'vite-manifest.json';
 
 // The bundle gets the prefix Meteor gives the JS and CSS of its own bundle.

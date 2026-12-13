@@ -44,7 +44,7 @@ const DeploymentCard = ({
 					{workspaceUrl && <WorkspaceCardDetail label={t('Site_Url')}>{workspaceUrl}</WorkspaceCardDetail>}
 					{hashedWorkspaceUrl && (
 						<WorkspaceCardDetail label={t('Hashed_Site_Url')}>
-							<Text is='span' style={{ lineBreak: 'anywhere' }}>
+							<Text is='span' breakWords>
 								{hashedWorkspaceUrl}
 							</Text>
 						</WorkspaceCardDetail>

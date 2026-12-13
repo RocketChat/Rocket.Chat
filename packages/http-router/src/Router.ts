@@ -2,6 +2,7 @@ import { Logger } from '@rocket.chat/logger';
 import type { Method } from '@rocket.chat/rest-typings';
 import type { Context, HonoRequest, MiddlewareHandler } from 'hono';
 import { Hono } from 'hono';
+import { routePath } from 'hono/route';
 import type { StatusCode } from 'hono/utils/http-status';
 
 import type { ResponseSchema, TypedOptions } from './definition';
@@ -163,10 +164,8 @@ export class Router<
 					logger.warn({
 						msg: 'Request body validation failed - route spec does not match request payload',
 						method: req.method,
-						path: req.url,
+						path: routePath(c),
 						error: validatorFn.errors?.map((error) => error.message).join('\n '),
-						bodyParams,
-						queryParams: undefined,
 					});
 					return c.json(
 						{

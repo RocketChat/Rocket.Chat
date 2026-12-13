@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { secondsToHHMMSS } from '../../../../lib/utils/secondsToHHMMSS';
 import { drawLineChart } from '../chartHandler';
-import Chart from '../realTimeMonitoring/charts/Chart';
+import Chart from '../realTimeMonitoring/layout/Chart';
 
 const getChartTooltips = (chartName: string) => {
 	switch (chartName) {
@@ -37,15 +37,10 @@ const InterchangeableChart = ({
 	departmentId,
 	dateRange,
 	chartName,
-	...props
 }: {
 	departmentId: string;
 	dateRange: { start: string; end: string };
 	chartName: string;
-	flexShrink: number;
-	height: string;
-	width: string;
-	alignSelf: string;
 }) => {
 	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
@@ -113,7 +108,7 @@ const InterchangeableChart = ({
 		});
 	}, [chartName, departmentId, draw, end, start, t, loadData]);
 
-	return <Chart canvasRef={canvas} {...props} />;
+	return <Chart canvasRef={canvas} />;
 };
 
 export default InterchangeableChart;

@@ -1,6 +1,6 @@
 import type { JoinableVideoConference } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { buildJoinableCall as call } from '@rocket.chat/ui-conference';
+import { buildJoinableCall as call } from '@rocket.chat/ui-conference/window';
 import { act, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 

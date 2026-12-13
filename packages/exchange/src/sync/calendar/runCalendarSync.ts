@@ -1,4 +1,5 @@
 import type { IUser } from '@rocket.chat/core-typings';
+import { Users } from '@rocket.chat/models';
 
 import { applyDeferredSideEffects } from './applyDeferredSideEffects';
 import { isExchangeError } from '../../errors';
@@ -9,6 +10,7 @@ import { MAILBOX_CONCURRENCY } from '../limits';
 import { iterateMailboxCandidates } from '../resolveMailboxes';
 import { syncCalendarWindow } from './syncCalendarWindow';
 import { acquireSyncLease } from '../syncLease';
+import { createThrottledStreak } from '../throttledStreak';
 
 export type CalendarSyncRunSummary = {
 	mailboxes: number;
@@ -53,6 +55,7 @@ export const runCalendarSync = async (): Promise<CalendarSyncRunSummary> => {
 		const now = new Date();
 
 		const candidates = iterateMailboxCandidates();
+		const throttledTooOften = createThrottledStreak();
 
 		await forEachWithConcurrency(candidates, MAILBOX_CONCURRENCY, async ({ uid, mailbox, utcOffset }) => {
 			if (summary.aborted || !isServerSyncEnabled()) {
@@ -61,6 +64,12 @@ export const runCalendarSync = async (): Promise<CalendarSyncRunSummary> => {
 
 			// One unmappable user must not end the run.
 			if (!mailbox) {
+				summary.skipped++;
+				return;
+			}
+
+			// A run can take long, so a user listed at its start may be deleted before their turn comes.
+			if (!(await Users.findOneById(uid, { projection: { _id: 1 } }))) {
 				summary.skipped++;
 				return;
 			}
@@ -94,7 +103,7 @@ export const runCalendarSync = async (): Promise<CalendarSyncRunSummary> => {
 					dirty.add(uid);
 				}
 
-				if (outcome.fatal) {
+				if (outcome.fatal || throttledTooOften(outcome.error)) {
 					summary.aborted = true;
 
 					await candidates.return(undefined);

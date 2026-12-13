@@ -1,9 +1,11 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
-import { CheckBox, Margins } from '@rocket.chat/fuselage';
+import { CheckBox } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
+import { useId } from 'react';
 
 import { RoomIcon } from '../../../../../../components/RoomIcon';
+import ChannelSelectionCell from '../../../../layout/ChannelSelectionCell';
 
 export type ChannelDeletionTableRowProps = {
 	room: Serialized<IRoom>;
@@ -13,16 +15,19 @@ export type ChannelDeletionTableRowProps = {
 
 const ChannelDeletionTableRow = ({ room, onChange, selected }: ChannelDeletionTableRowProps) => {
 	const { name, fname, usersCount } = room;
+	const checkboxId = useId();
 	const handleChange = useStableCallback(() => onChange(room));
 
 	return (
 		<GenericTableRow action>
 			<GenericTableCell truncate>
-				<CheckBox checked={selected} onChange={handleChange} />
-				<Margins inline='x8'>
-					<RoomIcon room={room} />
+				<ChannelSelectionCell
+					checkbox={<CheckBox id={checkboxId} checked={selected} onChange={handleChange} />}
+					checkboxId={checkboxId}
+					icon={<RoomIcon room={room} />}
+				>
 					{fname ?? name}
-				</Margins>
+				</ChannelSelectionCell>
 			</GenericTableCell>
 			<GenericTableCell align='end' truncate>
 				{usersCount}

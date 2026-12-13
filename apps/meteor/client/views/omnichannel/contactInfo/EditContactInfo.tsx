@@ -1,5 +1,5 @@
 import type { ILivechatContact, Serialized } from '@rocket.chat/core-typings';
-import { Box, ButtonGroup, Button, IconButton, Divider, Stack } from '@rocket.chat/fuselage';
+import { ButtonGroup, Button, IconButton, Divider, Stack } from '@rocket.chat/fuselage';
 import { Field, FieldLabel, FieldRow, FieldError, TextInput } from '@rocket.chat/fuselage-forms';
 import { validateEmail } from '@rocket.chat/tools';
 import {
@@ -218,7 +218,7 @@ const EditContactInfo = ({ contactData, onClose, onCancel }: ContactNewEditProps
 				<Field>
 					<FieldLabel>{t('Email')}</FieldLabel>
 					<Stack gap={8}>
-						<Box display='flex' flexDirection='column'>
+						<Stack>
 							{emailFields.map((field, index) => (
 								<Fragment key={field.id}>
 									<FieldRow>
@@ -240,7 +240,7 @@ const EditContactInfo = ({ contactData, onClose, onCancel }: ContactNewEditProps
 									{errors.emails?.[index]?.address && <FieldError>{errors.emails?.[index]?.address?.message}</FieldError>}
 								</Fragment>
 							))}
-						</Box>
+						</Stack>
 						<Button
 							onClick={validateMultipleFields(emailFields.length, hasLicense) ? handleOpenUpSellModal : () => appendEmail({ address: '' })}
 						>
@@ -251,7 +251,7 @@ const EditContactInfo = ({ contactData, onClose, onCancel }: ContactNewEditProps
 				<Field>
 					<FieldLabel>{t('Phone')}</FieldLabel>
 					<Stack gap={8}>
-						<Box display='flex' flexDirection='column'>
+						<Stack>
 							{phoneFields.map((field, index) => (
 								<Fragment key={field.id}>
 									<FieldRow>
@@ -273,7 +273,7 @@ const EditContactInfo = ({ contactData, onClose, onCancel }: ContactNewEditProps
 									{errors.phones?.[index]?.phoneNumber && <FieldError>{errors.phones?.[index]?.phoneNumber?.message}</FieldError>}
 								</Fragment>
 							))}
-						</Box>
+						</Stack>
 						<Button
 							onClick={
 								validateMultipleFields(phoneFields.length, hasLicense) ? handleOpenUpSellModal : () => appendPhone({ phoneNumber: '' })

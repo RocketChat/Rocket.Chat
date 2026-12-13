@@ -5,7 +5,6 @@ import {
 	Field,
 	FieldLabel,
 	FieldRow,
-	Box,
 	States,
 	StatesIcon,
 	StatesTitle,
@@ -146,19 +145,17 @@ const MonitorsTable = () => {
 
 	return (
 		<>
-			<Box display='flex' flexDirection='column'>
-				<Field>
-					<FieldLabel htmlFor={usernameFieldId}>{t('Username')}</FieldLabel>
-					<FieldRow>
-						<Stack direction='row' align='center' justify='space-between' grow gap={8}>
-							<UserAutoComplete id={usernameFieldId} name='monitor' value={username} onChange={setUsername as () => void} />
-							<Button variant='primary' disabled={!username} loading={addMutation.isPending} onClick={() => handleAdd()}>
-								{t('Add_monitor')}
-							</Button>
-						</Stack>
-					</FieldRow>
-				</Field>
-			</Box>
+			<Field>
+				<FieldLabel htmlFor={usernameFieldId}>{t('Username')}</FieldLabel>
+				<FieldRow>
+					<Stack direction='row' align='center' justify='space-between' grow gap={8}>
+						<UserAutoComplete id={usernameFieldId} name='monitor' value={username} onChange={setUsername as () => void} />
+						<Button variant='primary' disabled={!username} loading={addMutation.isPending} onClick={() => handleAdd()}>
+							{t('Add_monitor')}
+						</Button>
+					</Stack>
+				</FieldRow>
+			</Field>
 			{((isSuccess && data?.monitors.length > 0) || queryHasChanged) && (
 				<FilterByText value={text} onChange={(event) => setText(event.target.value)} />
 			)}

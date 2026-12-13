@@ -94,6 +94,10 @@ test('a reference the config lacks is unresolved, whoever wrote it', () => {
 	assert.deepEqual(unresolvedReferences(body), ['$rcx-typo', '$space.x5', '$radius.none', '$x8', '$size.x7', '$p2', '$font.p2']);
 });
 
+test('a condition the config lacks is unresolved, even as the only key of a value', () => {
+	assert.deepEqual(unresolvedReferences(`const frame = ${literal({ gap: { pointerCoars: 8 } })} as const;`), ['pointerCoars']);
+});
+
 test('a step of the type scale is its four values, lengths in rem on the web and a weight that is not a length', () => {
 	assert.deepEqual(values({ ...fontScale('p2') }), { fontSize: '0.875rem', lineHeight: '1.25rem', fontWeight: '400', letterSpacing: 0 });
 	assert.deepEqual(values({ ...fontScale('h1') }), { fontSize: '2rem', lineHeight: '2.5rem', fontWeight: '700', letterSpacing: 0 });

@@ -1,6 +1,7 @@
 import {
 	MAILBOX_CONCURRENCY,
 	acquireSyncLease,
+	createThrottledStreak,
 	forEachWithConcurrency,
 	getExchangeProvider,
 	isExchangeError,
@@ -8,7 +9,7 @@ import {
 	iterateMailboxCandidates,
 	logger,
 } from '@rocket.chat/exchange';
-import { ExchangeContactSyncState } from '@rocket.chat/models';
+import { ExchangeContactSyncState, Users } from '@rocket.chat/models';
 
 import { syncUserContacts } from './syncUserContacts';
 import { settings } from '../../../../../../server/settings';
@@ -69,6 +70,7 @@ export const runContactSync = async (): Promise<ContactSyncRunSummary> => {
 		const dueSince = new Date(Date.now() - intervalDays * DAY_MS + DAY_MS / 2);
 
 		const candidates = iterateMailboxCandidates();
+		const throttledTooOften = createThrottledStreak();
 
 		await forEachWithConcurrency(candidates, MAILBOX_CONCURRENCY, async ({ uid, mailbox }) => {
 			if (summary.aborted) {
@@ -77,6 +79,12 @@ export const runContactSync = async (): Promise<ContactSyncRunSummary> => {
 
 			// One unmappable user must not end the run.
 			if (!mailbox) {
+				summary.skipped++;
+				return;
+			}
+
+			// A run can take long, so a user listed at its start may be deleted before their turn comes.
+			if (!(await Users.findOneById(uid, { projection: { _id: 1 } }))) {
 				summary.skipped++;
 				return;
 			}
@@ -109,7 +117,7 @@ export const runContactSync = async (): Promise<ContactSyncRunSummary> => {
 				summary.pruned += outcome.pruned;
 				summary.failed += outcome.failed;
 
-				if (outcome.fatal) {
+				if (outcome.fatal || throttledTooOften(outcome.error)) {
 					summary.aborted = true;
 
 					await candidates.return(undefined);

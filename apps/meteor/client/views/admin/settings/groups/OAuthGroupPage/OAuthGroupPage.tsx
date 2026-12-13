@@ -1,5 +1,5 @@
 import type { ISetting } from '@rocket.chat/core-typings';
-import { Button } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup } from '@rocket.chat/fuselage';
 import { capitalize } from '@rocket.chat/tools';
 import { GenericModal } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useAbsoluteUrl, useEndpoint, useSetModal } from '@rocket.chat/ui-contexts';
@@ -125,11 +125,11 @@ function OAuthGroupPage({ _id, onClickBack, ...group }: OAuthGroupPageProps) {
 							sectionName={sectionName}
 							solo={solo}
 						>
-							<div className='submit'>
+							<ButtonGroup>
 								<Button variant='secondary-danger' onClick={handleRemoveCustomOAuthButtonClick}>
 									{t('Remove_custom_oauth')}
 								</Button>
-							</div>
+							</ButtonGroup>
 						</SettingsSection>
 					);
 				}

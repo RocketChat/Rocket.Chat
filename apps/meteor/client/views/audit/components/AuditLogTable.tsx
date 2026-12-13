@@ -72,7 +72,7 @@ const AuditLogTable = () => {
 			<Field>
 				<FieldLabel>{t('Date')}</FieldLabel>
 				<FieldRow>
-					<DateRangePicker flexGrow={1} value={dateRange} onChange={setDateRange} />
+					<DateRangePicker value={dateRange} onChange={setDateRange} />
 				</FieldRow>
 			</Field>
 			{isLoading && (
