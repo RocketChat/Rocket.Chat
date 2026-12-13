@@ -19,7 +19,12 @@ import { getConfig } from '../utils/getConfig';
 
 type Name = 'rooms' | 'subscriptions' | 'permissions' | 'public-settings' | 'private-settings';
 
-const hasId = <T>(record: T): record is T & { _id: string } => typeof record === 'object' && record !== null && '_id' in record;
+const hasId = <T>(record: T): record is T & { _id: string } =>
+	typeof record === 'object' &&
+	record !== null &&
+	'_id' in record &&
+	typeof (record as { _id: unknown })._id === 'string' &&
+	(record as { _id: string })._id.length > 0;
 const hasUpdatedAt = <T>(record: T): record is T & { _updatedAt: Date } =>
 	typeof record === 'object' &&
 	record !== null &&
@@ -107,6 +112,20 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 		}
 
 		if (Date.now() - data.updatedAt.getTime() >= 1000 * CachedStore.MAX_CACHE_TIME) {
+			return false;
+		}
+
+		// Do not accept a cache whose records cannot be assigned a stable ID.
+		// Otherwise several malformed records can collapse into the same empty Map key.
+		const hasUnsupportedId = data.records.some((record) => {
+			if (typeof record !== 'object' || record === null || !('_id' in record)) {
+				return false;
+			}
+
+			return normalizeId((record as { _id: unknown })._id) === '';
+		});
+
+		if (hasUnsupportedId) {
 			return false;
 		}
 
