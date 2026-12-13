@@ -7,8 +7,12 @@ const sandbox = sinon.createSandbox();
 
 const settingsGetMock = sandbox.stub();
 const initMock = sandbox.stub();
-const BridgeMock = sandbox.stub().callsFake(function (this: { init: typeof initMock }) {
+const stopMock = sandbox.stub();
+const removeMock = sandbox.stub();
+const BridgeMock = sandbox.stub().callsFake(function (this: { init: typeof initMock; stop: typeof stopMock; remove: typeof removeMock }) {
 	this.init = initMock;
+	this.stop = stopMock;
+	this.remove = removeMock;
 });
 
 let startIrcBridge: typeof import('./startIrcBridge').startIrcBridge;
@@ -78,5 +82,17 @@ describe('startIrcBridge', () => {
 		resolveInit();
 		await starting;
 		expect(started).to.be.true;
+	});
+
+	it('should stop and remove the previous bridge when starting a new one', async () => {
+		await startIrcBridge();
+		stopMock.resetHistory();
+		removeMock.resetHistory();
+
+		await startIrcBridge();
+
+		expect(stopMock.calledOnce).to.be.true;
+		expect(removeMock.calledOnce).to.be.true;
+		expect(stopMock.calledBefore(removeMock)).to.be.true;
 	});
 });

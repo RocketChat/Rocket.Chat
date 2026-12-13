@@ -17,21 +17,23 @@ import type { LocalCommand } from '../servers/RFC2813/localCommandHandlers';
 const logger = new Logger('IRC Bridge');
 const queueLogger = logger.section('Queue');
 
-let removed = false;
-const updateLastPing = withThrottling({ wait: 10_000 })(() => {
-	if (removed) {
-		return;
-	}
+const RESET_CHECK_INTERVAL_MS = 1000;
 
-	void (async () => {
-		const updatedValue = await updateAuditedBySystem({
-			reason: 'updateLastPing',
-		})(Settings.updateValueById, 'IRC_Bridge_Last_Ping', new Date(), { upsert: true });
-		if (updatedValue.modifiedCount || updatedValue.upsertedCount) {
-			void notifyOnSettingChangedById('IRC_Bridge_Last_Ping');
+const createPingUpdater = (isRemoved: () => boolean) =>
+	withThrottling({ wait: 10_000 })(() => {
+		if (isRemoved()) {
+			return;
 		}
-	})();
-});
+
+		void (async () => {
+			const updatedValue = await updateAuditedBySystem({
+				reason: 'updateLastPing',
+			})(Settings.updateValueById, 'IRC_Bridge_Last_Ping', new Date(), { upsert: true });
+			if (updatedValue.modifiedCount || updatedValue.upsertedCount) {
+				void notifyOnSettingChangedById('IRC_Bridge_Last_Ping');
+			}
+		})();
+	});
 
 type Config = ConstructorParameters<typeof servers.RFC2813>[0] & { server: { protocol: keyof typeof servers } };
 type Command = { from: 'peer' | 'local'; command: string; parameters: unknown[] };
@@ -53,6 +55,14 @@ class Bridge {
 
 	initTime!: Date;
 
+	removed: boolean;
+
+	lastResetCheck: number;
+
+	queueTimer: ReturnType<typeof setTimeout> | undefined;
+
+	updateLastPing: ReturnType<typeof createPingUpdater>;
+
 	constructor(config: Config) {
 		// General
 		this.config = config;
@@ -71,12 +81,19 @@ class Bridge {
 		// Command queue
 		this.queue = new Queue();
 		this.queueTimeout = 5;
+		this.removed = false;
+		this.lastResetCheck = 0;
+		this.queueTimer = undefined;
+		this.updateLastPing = createPingUpdater(() => this.removed);
 	}
 
 	async init() {
 		this.initTime = new Date();
-		removed = false;
+		this.removed = false;
 		this.loggedInUsers = [];
+		this.lastResetCheck = 0;
+		clearTimeout(this.queueTimer);
+		this.queueTimer = undefined;
 
 		const lastPing = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Last_Ping');
 		if (lastPing) {
@@ -88,7 +105,7 @@ class Bridge {
 		}
 
 		this.log('Connecting.');
-		updateLastPing();
+		this.updateLastPing();
 		this.server?.register();
 
 		this.server?.on('registered', () => {
@@ -103,8 +120,15 @@ class Bridge {
 	}
 
 	remove() {
+		if (this.removed) {
+			return;
+		}
+
 		this.log('Removing current connection.');
-		removed = true;
+		this.removed = true;
+		clearTimeout(this.queueTimer);
+		this.queueTimer = undefined;
+		this.updateLastPing.cancel();
 		this.server = null;
 		this.removeLocalHandlers();
 	}
@@ -134,24 +158,31 @@ class Bridge {
 	}
 
 	async runQueue() {
-		if (!this.server) {
+		if (!this.server || this.removed) {
 			return;
 		}
 
-		// The lookup is not awaited, so the reset check never passes; fixing it changes behavior and is out of this migration's scope.
-		const lastResetTime = Settings.findOneById('IRC_Bridge_Reset_Time') as unknown as { value: Date } | null;
-		if (lastResetTime && lastResetTime.value > this.initTime) {
-			this.stop();
-			this.remove();
-			return;
+		const now = Date.now();
+		if (now - this.lastResetCheck >= RESET_CHECK_INTERVAL_MS) {
+			this.lastResetCheck = now;
+			const lastResetTime = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Time');
+			if (!this.server || this.removed) {
+				return;
+			}
+			if (lastResetTime?.value && lastResetTime.value > this.initTime) {
+				this.stop();
+				this.remove();
+				return;
+			}
 		}
 
-		updateLastPing();
+		this.updateLastPing();
 
 		// If it is empty, skip and keep the queue going
 		const item = this.queue.dequeue();
 		if (!item) {
-			return setTimeout(this.runQueue.bind(this), this.queueTimeout);
+			this.queueTimer = setTimeout(this.runQueue.bind(this), this.queueTimeout);
+			return;
 		}
 
 		this.logQueue({ msg: 'Processing command from source', command: item.command, from: item.from });
@@ -184,7 +215,9 @@ class Bridge {
 		}
 
 		// Keep the queue going
-		setTimeout(this.runQueue.bind(this), this.queueTimeout);
+		if (!this.removed) {
+			this.queueTimer = setTimeout(this.runQueue.bind(this), this.queueTimeout);
+		}
 	}
 
 	/**
