@@ -7,7 +7,7 @@ import { hasPermissionAsync } from '../../../lib/authorization/hasPermission';
 import { notifyOnSettingChangedById } from '../../../lib/notifyListener';
 import { settings } from '../../../settings';
 import { updateAuditedByUser } from '../../../settings/lib/auditedSettingUpdates';
-import { startIrcBridge } from '../startIrcBridge';
+import { startIrcBridge, stopIrcBridge } from '../startIrcBridge';
 
 declare module '@rocket.chat/ddp-client' {
 	interface ServerMethods {
@@ -39,6 +39,8 @@ Meteor.methods<ServerMethods>({
 			ip: this.connection?.clientAddress || '',
 			useragent: this.connection?.httpHeaders['user-agent'] || '',
 		});
+
+		await stopIrcBridge();
 
 		const updatedLastPingValue = await auditSettingOperation(Settings.updateValueById, 'IRC_Bridge_Last_Ping', new Date(0), {
 			upsert: true,

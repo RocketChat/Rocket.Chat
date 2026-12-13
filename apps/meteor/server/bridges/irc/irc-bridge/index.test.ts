@@ -169,4 +169,59 @@ describe('IRC Bridge', () => {
 		expect(() => bridge.stop()).to.not.throw();
 		expect(serverDisconnect.called).to.be.false;
 	});
+
+	it('keeps running runQueue if IRC_Bridge_Reset_Time lookup throws transiently', async () => {
+		const bridge = createBridge();
+		await bridge.init();
+
+		findOneById.withArgs('IRC_Bridge_Reset_Time').rejects(new Error('transient db error'));
+		await bridge.runQueue();
+
+		expect(bridge.removed).to.be.false;
+		expect(serverDisconnect.called).to.be.false;
+
+		findOneById.withArgs('IRC_Bridge_Reset_Time').resolves({ _id: 'IRC_Bridge_Reset_Time', value: new Date(Date.now() + 500) });
+		await clock.tickAsync(1_000);
+
+		expect(serverDisconnect.calledOnce).to.be.true;
+		expect(bridge.removed).to.be.true;
+	});
+
+	it('aborts init() without registering if removed while awaiting Last_Ping', async () => {
+		let resolveLastPing!: (value: unknown) => void;
+		findOneById.withArgs('IRC_Bridge_Last_Ping').returns(
+			new Promise((resolve) => {
+				resolveLastPing = resolve;
+			}),
+		);
+
+		const bridge = createBridge();
+		const initializing = bridge.init();
+
+		bridge.remove();
+		resolveLastPing(null);
+		await initializing;
+
+		expect(serverRegister.called).to.be.false;
+		expect(updateValueById.called).to.be.false;
+	});
+
+	it('awaits in-flight Last_Ping updates and skips notifying after remove()', async () => {
+		let resolveUpdate!: (value: { modifiedCount: number; upsertedCount: number }) => void;
+		updateValueById.returns(
+			new Promise((resolve) => {
+				resolveUpdate = resolve;
+			}),
+		);
+
+		const bridge = createBridge();
+		await bridge.init();
+
+		bridge.remove();
+		const pending = bridge.waitForPendingUpdates();
+		resolveUpdate({ modifiedCount: 1, upsertedCount: 0 });
+		await pending;
+
+		expect(notifyOnSettingChangedById.called).to.be.false;
+	});
 });
