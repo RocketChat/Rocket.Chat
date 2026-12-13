@@ -113,22 +113,26 @@ class Bridge {
 	}
 
 	private async waitForResetAdmission(resetTime: Date): Promise<boolean> {
-		const deadline = Date.now() + RESET_CHECK_INTERVAL_MS * 2;
+		const deadline = Date.now() + RESET_CHECK_INTERVAL_MS * 3;
 
 		while (!this.removed && this.server) {
-			const [ack, currentReset] = await Promise.all([
-				Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Ack'),
-				Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Time'),
-			]);
-			if (this.removed || !this.server) {
-				return false;
-			}
-			if (currentReset?.value && currentReset.value > resetTime) {
-				return false;
-			}
-			if (ack?.value && ack.value >= resetTime) {
-				const claim = await Settings.updateValueById('IRC_Bridge_Reset_Claimed', resetTime, { upsert: true });
-				return Boolean(claim.modifiedCount || claim.upsertedCount);
+			try {
+				const [ack, currentReset] = await Promise.all([
+					Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Ack'),
+					Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Time'),
+				]);
+				if (this.removed || !this.server) {
+					return false;
+				}
+				if (currentReset?.value && currentReset.value > resetTime) {
+					return false;
+				}
+				if (ack?.value && ack.value >= resetTime) {
+					const claim = await Settings.updateValueById('IRC_Bridge_Reset_Claimed', resetTime, { upsert: true });
+					return Boolean(claim.modifiedCount || claim.upsertedCount);
+				}
+			} catch (err) {
+				this.logQueue(err);
 			}
 
 			const remaining = deadline - Date.now();
@@ -152,6 +156,24 @@ class Bridge {
 		return false;
 	}
 
+	private async acknowledgeReset(resetTime: Date): Promise<void> {
+		const maxAttempts = 5;
+		for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+			if (!this.removed) {
+				return;
+			}
+			try {
+				await Settings.updateValueById('IRC_Bridge_Reset_Ack', resetTime, { upsert: true });
+				return;
+			} catch (err) {
+				this.logQueue(err);
+				if (attempt < maxAttempts) {
+					await new Promise((resolve) => setTimeout(resolve, 200));
+				}
+			}
+		}
+	}
+
 	async init(options?: { resetTime?: Date }) {
 		this.initTime = new Date();
 		this.removed = false;
@@ -165,7 +187,14 @@ class Bridge {
 		this.initWaitResolve = undefined;
 		this.updateLastPing.cancel();
 
-		const lastPing = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Last_Ping');
+		let lastPing: { value: Date } | null;
+		try {
+			lastPing = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Last_Ping');
+		} catch (err) {
+			this.logQueue(err);
+			this.remove();
+			return;
+		}
 		if (this.removed || !this.server) {
 			return;
 		}
@@ -259,7 +288,7 @@ class Bridge {
 					this.stop();
 					this.remove();
 					await this.waitForPendingUpdates();
-					await Settings.updateValueById('IRC_Bridge_Reset_Ack', lastResetTime.value, { upsert: true }).catch((err) => this.logQueue(err));
+					await this.acknowledgeReset(lastResetTime.value);
 					return;
 				}
 			} catch (err) {

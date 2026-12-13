@@ -110,7 +110,7 @@ describe('IRC Bridge', () => {
 			now: 1_000_000,
 			toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
 		});
-		sinon.resetHistory();
+		sinon.reset();
 		findOneById.resolves(null);
 		updateValueById.resolves({ modifiedCount: 0, upsertedCount: 0 });
 	});
@@ -321,5 +321,59 @@ describe('IRC Bridge', () => {
 		await nonResetBridge.init();
 		expect(nonResetBridge.removed).to.be.true;
 		expect(serverRegister.called).to.be.false;
+	});
+
+	it('retries transient admission read/claim errors and removes candidate on terminal failure', async () => {
+		const resetTime = new Date(Date.now() - 200);
+		const staleHeartbeat = new Date(resetTime.getTime() + 100);
+		findOneById.withArgs('IRC_Bridge_Last_Ping').resolves({ _id: 'IRC_Bridge_Last_Ping', value: staleHeartbeat });
+		findOneById.withArgs('IRC_Bridge_Reset_Time').resolves({ _id: 'IRC_Bridge_Reset_Time', value: resetTime });
+		findOneById.withArgs('IRC_Bridge_Reset_Ack').resolves({ _id: 'IRC_Bridge_Reset_Ack', value: resetTime });
+		updateValueById
+			.withArgs('IRC_Bridge_Reset_Claimed', resetTime, { upsert: true })
+			.onFirstCall()
+			.rejects(new Error('transient claim error'))
+			.onSecondCall()
+			.resolves({ modifiedCount: 1, upsertedCount: 0 });
+
+		const recoveredBridge = createBridge();
+		const recovering = recoveredBridge.init({ resetTime });
+		await clock.tickAsync(250);
+		await recovering;
+
+		expect(recoveredBridge.removed).to.be.false;
+		expect(serverRegister.calledOnce).to.be.true;
+
+		// Terminal failure removes candidate cleanly without throwing
+		serverRegister.resetHistory();
+		findOneById.withArgs('IRC_Bridge_Reset_Ack').rejects(new Error('persistent db error'));
+		const failedBridge = createBridge();
+		const failing = failedBridge.init({ resetTime });
+		await clock.tickAsync(3_500);
+		await failing;
+
+		expect(failedBridge.removed).to.be.true;
+		expect(serverRegister.called).to.be.false;
+	});
+
+	it('retries failed IRC_Bridge_Reset_Ack writes after removal', async () => {
+		const bridge = createBridge();
+		await bridge.init();
+
+		const resetTime = new Date(Date.now() + 500);
+		findOneById.withArgs('IRC_Bridge_Reset_Time').resolves({ _id: 'IRC_Bridge_Reset_Time', value: resetTime });
+		updateValueById
+			.withArgs('IRC_Bridge_Reset_Ack', resetTime, { upsert: true })
+			.onFirstCall()
+			.rejects(new Error('transient ack failure'))
+			.onSecondCall()
+			.resolves({ modifiedCount: 1, upsertedCount: 0 });
+
+		const running = bridge.runQueue();
+		await clock.tickAsync(200);
+		await running;
+
+		expect(bridge.removed).to.be.true;
+		expect(updateValueById.withArgs('IRC_Bridge_Reset_Ack', resetTime, { upsert: true }).callCount).to.equal(2);
 	});
 });
