@@ -14,19 +14,39 @@ const excludeOtherShards = (): RegExp[] => {
 		return [];
 	}
 
-	// Balance whole files by observed CI time. New files join a range without editing a manifest.
-	const starts = constants.IS_EE
-		? ['', 'e2e-encryption/e2ee-key-reset', 'messaging.spec.ts', 'omnichannel/omnichannel-monitor-department', 'search-discussion']
-		: ['', 'embedded-layout', 'message-mentions', 'report-message'];
-	const index = Number(E2E_SHARD) - 1;
-	if (Number(E2E_TOTAL_SHARD) !== starts.length || starts[index] === undefined) {
-		throw new Error(`Invalid E2E shard ${E2E_SHARD}/${E2E_TOTAL_SHARD}. Expected ${starts.length} shards.`);
+	// Pair two ranges per shard so slow suites in the same directory don't all land together.
+	const boundaries = constants.IS_EE
+		? [
+				'apps/uikit-capabilities.spec.ts',
+				'e2e-encryption/e2ee-pdf-export.spec.ts',
+				'jump-to-thread-message.spec.ts',
+				'omnichannel/omnichannel-auto-transfer-unanswered-chat.spec.ts',
+				'omnichannel/omnichannel-livechat-queue-management.spec.ts',
+				'omnichannel/omnichannel-triggers-after-registration.spec.ts',
+				'retention-policy.spec.ts',
+				'sidebar.spec.ts',
+				'translations.spec.ts',
+			]
+		: [
+				'anonymous-user.spec.ts',
+				'delete-account.spec.ts',
+				'files-management.spec.ts',
+				'message-composer.spec.ts',
+				'omnichannel/omnichannel-livechat-typing-indicator.spec.ts',
+				'sidebar-administration-menu.spec.ts',
+				'system-messages.spec.ts',
+			];
+	const total = (boundaries.length + 1) / 2;
+	const shard = Number(E2E_SHARD);
+	if (Number(E2E_TOTAL_SHARD) !== total || !Number.isInteger(shard) || shard < 1 || shard > total) {
+		throw new Error(`Invalid E2E shard ${E2E_SHARD}/${E2E_TOTAL_SHARD}. Expected ${total} shards.`);
 	}
 
 	return readdirSync(testDir, { recursive: true, encoding: 'utf8' })
 		.filter((file) => {
 			const path = file.split(sep).join('/');
-			return path < starts[index] || (index + 1 < starts.length && path >= starts[index + 1]);
+			const range = boundaries.filter((start) => path >= start).length;
+			return (range % total) + 1 !== shard;
 		})
 		.map((file) => new RegExp(`^${escapeRegExp(join(testDir, file))}$`));
 };
