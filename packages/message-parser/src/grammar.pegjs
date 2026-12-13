@@ -949,7 +949,9 @@ EndOfLine = "\r\n" / "\n" / "\r"
 
 Space = " " / "\t" / "\u00a0"
 
-Escaped = "\\" t:[*_~`#.] { return plain(t); }
+Escaped
+  = "\\" t:[*_~`#.] { return plain(t); }
+  / & { return options.katex?.parenthesisSyntax; } "\\" delimiter:$("\\" [()]) { return plain(delimiter); }
 
 Any = t:[^\r\n] { return plain(t); }
 

@@ -2,6 +2,10 @@ import { inlineKatex, katex, paragraph, plain } from './helpers.js';
 import { parse } from '../src/index.js';
 
 test.each([
+	[String.raw`\\(a\\)`, [paragraph([plain(String.raw`\(a\)`)])]],
+	[String.raw`\\(a\)`, [paragraph([plain(String.raw`\(a\)`)])]],
+	[String.raw`show \\(x\\) then \(y\)`, [paragraph([plain(String.raw`show \(x\) then `), inlineKatex('y')])]],
+	[String.raw`\\server\share`, [paragraph([plain(String.raw`\\server\share`)])]],
 	[
 		`\\[
       \\f\\relax{x} = \\int_{-\\infty}^\\infty
@@ -21,6 +25,11 @@ test.each([
 	expect(parse(input, { katex: { parenthesisSyntax: true } })).toEqual(output);
 });
 
+test('preserves doubled backslashes when only dollar syntax is enabled', () => {
+	const input = String.raw`\\(a\\)`;
+	expect(parse(input, { katex: { dollarSyntax: true } })).toEqual([paragraph([plain(input)])]);
+});
+
 test.each([
 	['$$E = mc^2$$', [katex('E = mc^2')]],
 	['$E = mc^2$', [paragraph([inlineKatex('E = mc^2')])]],
@@ -34,6 +43,7 @@ test.each([
 });
 
 test.each([
+	[String.raw`\\(a\\)`, [paragraph([plain(String.raw`\\(a\\)`)])]],
 	['$$E = mc^2$$', [paragraph([plain('$$E = mc^2$$')])]],
 	['$E = mc^2$', [paragraph([plain('$E = mc^2$')])]],
 	['\\(E = mc^2\\)', [paragraph([plain('\\(E = mc^2\\)')])]],
