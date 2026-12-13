@@ -96,3 +96,26 @@ it('should enable password confirmation when policy is met and validate mismatch
 
 	expect(await screen.findByText('registration.component.form.invalidConfirmPass')).toBeInTheDocument();
 });
+
+it('should clear and re-trigger password complexity error without one-keystroke lag after failed submit', async () => {
+	render(<RegisterForm setLoginRoute={jest.fn()} />, { wrapper: buildWrapper() });
+
+	await waitFor(() => {
+		expect(screen.queryByTestId('password-verifier-skeleton')).not.toBeInTheDocument();
+	});
+
+	const passwordInput = screen.getByLabelText('registration.component.form.password', { exact: false });
+
+	await userEvent.type(passwordInput, '12345');
+	await userEvent.click(screen.getByRole('button', { name: 'registration.component.form.joinYourTeam' }));
+
+	expect(await screen.findByText('Password_must_meet_the_complexity_requirements')).toBeInTheDocument();
+
+	await userEvent.type(passwordInput, '6');
+	await waitFor(() => {
+		expect(screen.queryByText('Password_must_meet_the_complexity_requirements')).not.toBeInTheDocument();
+	});
+
+	await userEvent.type(passwordInput, '{Backspace}');
+	expect(await screen.findByText('Password_must_meet_the_complexity_requirements')).toBeInTheDocument();
+});

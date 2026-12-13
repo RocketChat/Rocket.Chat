@@ -1,6 +1,7 @@
 import { Field, FieldError, FieldLabel, FieldRow, PasswordInput } from '@rocket.chat/fuselage';
-import { PasswordVerifier, useValidatePassword } from '@rocket.chat/ui-client';
-import { useId } from 'react';
+import { PasswordVerifier } from '@rocket.chat/ui-client';
+import { usePasswordPolicy, usePasswordPolicyOptions } from '@rocket.chat/ui-contexts';
+import { useId, useMemo } from 'react';
 import { useWatch } from 'react-hook-form';
 import type { Control, FieldErrors, UseFormGetValues, UseFormRegister } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -35,7 +36,9 @@ const RegisterPasswordFields = ({
 	const passwordConfirmationId = useId();
 
 	const password = useWatch({ control, name: 'password', defaultValue: '' });
-	const passwordIsValid = useValidatePassword(password);
+	const passwordPolicyOptions = usePasswordPolicyOptions();
+	const verifyPasswordPolicy = usePasswordPolicy(passwordPolicyOptions);
+	const passwordIsValid = useMemo(() => verifyPasswordPolicy(password).valid, [password, verifyPasswordPolicy]);
 
 	return (
 		<>
@@ -47,7 +50,8 @@ const RegisterPasswordFields = ({
 					<PasswordInput
 						{...register('password', {
 							required: t('Required_field', { field: t('registration.component.form.password') }),
-							validate: () => (!passwordIsValid ? t('Password_must_meet_the_complexity_requirements') : true),
+							validate: (val: string) =>
+								verifyPasswordPolicy(val || '').valid ? true : t('Password_must_meet_the_complexity_requirements'),
 						})}
 						error={errors.password?.message}
 						aria-required='true'
