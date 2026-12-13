@@ -308,6 +308,73 @@ export async function testFileUploads(
 		await Promise.all([nameFilterTest, typeGroupFilterTest]);
 	});
 
+	it('should treat regex characters in the name filter literally', async () => {
+		const literalDotName = 'report.v1.png';
+		const regexWildcardName = 'reportXv1.png';
+		const parenName = 'shot (1).png';
+		const fileIdsToConfirm: string[] = [];
+
+		await Promise.all(
+			[literalDotName, regexWildcardName, parenName].map((filename) =>
+				request
+					.post(api(`rooms.media/${testRoom._id}`))
+					.set(credentials)
+					.attach('file', imgURL, { filename })
+					.expect('Content-Type', 'application/json')
+					.expect(200)
+					.expect((res: Response) => {
+						expect(res.body).to.have.property('success', true);
+						fileIdsToConfirm.push(res.body.file._id);
+					}),
+			),
+		);
+
+		await Promise.all(
+			fileIdsToConfirm.map((fileId) =>
+				request
+					.post(api(`rooms.mediaConfirm/${testRoom._id}/${fileId}`))
+					.set(credentials)
+					.expect('Content-Type', 'application/json')
+					.expect(200),
+			),
+		);
+
+		// A dot must match a literal dot, not any character, so the wildcard-shaped name is not returned
+		const literalDotFilter = request
+			.get(api(filesEndpoint))
+			.set(credentials)
+			.query({
+				roomId: testRoom._id,
+				name: 'report.v1',
+			})
+			.expect('Content-Type', 'application/json')
+			.expect(200)
+			.expect((res: Response) => {
+				expect(res.body).to.have.property('success', true);
+				expect(res.body).to.have.property('files').and.to.be.an('array').with.lengthOf(1);
+				expect(res.body.files[0].name).to.equal(literalDotName);
+			});
+
+		// An unbalanced parenthesis would be an invalid regex if not escaped, so the request must still succeed
+		const unbalancedParenFilter = request
+			.get(api(filesEndpoint))
+			.set(credentials)
+			.query({
+				roomId: testRoom._id,
+				name: '(',
+			})
+			.expect('Content-Type', 'application/json')
+			.expect(200)
+			.expect((res: Response) => {
+				expect(res.body).to.have.property('success', true);
+				expect(res.body).to.have.property('files').and.to.be.an('array');
+				const names = res.body.files.map((file: { name: string }) => file.name);
+				expect(names).to.include(parenName);
+			});
+
+		await Promise.all([literalDotFilter, unbalancedParenFilter]);
+	});
+
 	describe('with another user', () => {
 		let anotherUserCreds: Credentials;
 		let anotherUser: TestUser<IUser>;
