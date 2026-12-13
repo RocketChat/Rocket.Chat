@@ -1,9 +1,9 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import {
-	Box,
 	Button,
 	Field,
 	FieldLabel,
+	FieldRow,
 	Modal,
 	ModalClose,
 	ModalContent,
@@ -12,12 +12,15 @@ import {
 	ModalHeader,
 	ModalTitle,
 } from '@rocket.chat/fuselage';
+import { GenericModal } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useId, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import RoomsAvailableForTeamsAutoComplete from './RoomsAvailableForTeamsAutoComplete';
+import AbacAttributesRemovalWarning from '../../../../../components/ABAC/AbacAttributesRemovalWarning';
+import ModalCalloutContent from '../../../../../components/ModalCalloutContent';
 
 type AddExistingModalFormData = {
 	rooms: IRoom['_id'][];
@@ -33,8 +36,11 @@ export type AddExistingModalProps = {
 const AddExistingModal = ({ teamId, onClose, reload }: AddExistingModalProps) => {
 	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
+	const channelsFieldId = useId();
 
 	const addRoomEndpoint = useEndpoint('POST', '/v1/teams.addRooms');
+	const [abacRoomNames, setAbacRoomNames] = useState<string[]>([]);
+	const [roomsToConfirm, setRoomsToConfirm] = useState<IRoom['_id'][]>();
 
 	const {
 		control,
@@ -61,29 +67,64 @@ const AddExistingModal = ({ teamId, onClose, reload }: AddExistingModalProps) =>
 		[addRoomEndpoint, teamId, onClose, dispatchToastMessage, reload, t],
 	);
 
+	const handleSubmitRooms = useCallback(
+		async ({ rooms }: AddExistingModalFormData) => {
+			if (abacRoomNames.length) {
+				setRoomsToConfirm(rooms);
+				return;
+			}
+
+			await handleAddChannels({ rooms });
+		},
+		[abacRoomNames, handleAddChannels],
+	);
+
+	if (roomsToConfirm) {
+		return (
+			<GenericModal
+				variant='warning'
+				title={t('Confirmation')}
+				confirmText={t('Add')}
+				onConfirm={() => handleAddChannels({ rooms: roomsToConfirm })}
+				onCancel={onClose}
+				onClose={onClose}
+			>
+				<ModalCalloutContent>
+					<AbacAttributesRemovalWarning roomNames={abacRoomNames} />
+				</ModalCalloutContent>
+			</GenericModal>
+		);
+	}
+
 	return (
-		<Modal
-			aria-label={t('Team_Add_existing_channels')}
-			wrapperFunction={(props) => <Box is='form' onSubmit={handleSubmit(handleAddChannels)} {...props} />}
-		>
+		<Modal aria-label={t('Team_Add_existing_channels')} onSubmit={handleSubmit(handleSubmitRooms)}>
 			<ModalHeader>
 				<ModalTitle>{t('Team_Add_existing_channels')}</ModalTitle>
 				<ModalClose onClick={onClose} />
 			</ModalHeader>
 			<ModalContent>
-				<Field marginBlockEnd={24}>
-					<FieldLabel>{t('Channels')}</FieldLabel>
-					<Controller
-						control={control}
-						name='rooms'
-						render={({ field: { value, onChange } }) => <RoomsAvailableForTeamsAutoComplete value={value} onChange={onChange} />}
-					/>
+				<Field>
+					<FieldLabel htmlFor={channelsFieldId}>{t('Channels')}</FieldLabel>
+					<FieldRow>
+						<Controller
+							control={control}
+							name='rooms'
+							render={({ field: { value, onChange } }) => (
+								<RoomsAvailableForTeamsAutoComplete
+									id={channelsFieldId}
+									value={value}
+									onChange={onChange}
+									onAbacRoomsChange={setAbacRoomNames}
+								/>
+							)}
+						/>
+					</FieldRow>
 				</Field>
 			</ModalContent>
 			<ModalFooter>
 				<ModalFooterControllers>
 					<Button onClick={onClose}>{t('Cancel')}</Button>
-					<Button disabled={!isDirty} type='submit' primary>
+					<Button disabled={!isDirty} type='submit' variant='primary'>
 						{t('Add')}
 					</Button>
 				</ModalFooterControllers>

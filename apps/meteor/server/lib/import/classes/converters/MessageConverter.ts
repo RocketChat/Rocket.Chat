@@ -25,8 +25,18 @@ type IMessageReaction = {
 
 type IMessageReactions = Record<string, IMessageReaction>;
 
+const createUniqueClock = () => {
+	let last = 0;
+	return (): Date => {
+		last = Math.max(Date.now(), last + 1);
+		return new Date(last);
+	};
+};
+
 export class MessageConverter extends RecordConverter<IImportMessageRecord> {
 	private rids: string[] = [];
+
+	private readonly importTime = createUniqueClock();
 
 	override async convertData({ afterImportAllMessagesFn, ...callbacks }: MessageConversionCallbacks = {}): Promise<void> {
 		this.rids = [];
@@ -49,8 +59,8 @@ export class MessageConverter extends RecordConverter<IImportMessageRecord> {
 	}
 
 	protected async insertMessage(data: IImportMessage): Promise<void> {
-		if (!data.ts || isNaN(data.ts as unknown as number)) {
-			throw new Error('importer-message-invalid-timestamp');
+		if (!(Number(data.ts) > 0)) {
+			data.ts = this.importTime();
 		}
 
 		const creator = await this._cache.findImportedUser(data.u._id);
@@ -130,7 +140,7 @@ export class MessageConverter extends RecordConverter<IImportMessageRecord> {
 				continue;
 			}
 
-			message.msg = message.msg.replace(new RegExp(`\#${importId}`, 'gi'), `#${name}`);
+			message.msg = message.msg.replace(new RegExp(`#${importId}`, 'gi'), `#${name}`);
 
 			result.push({
 				_id,
@@ -171,11 +181,11 @@ export class MessageConverter extends RecordConverter<IImportMessageRecord> {
 				throw new Error('importer-message-mentioned-username-not-found');
 			}
 
-			message.msg = message.msg.replace(new RegExp(`\@${importId}`, 'gi'), `@${data.username}`);
+			message.msg = message.msg.replace(new RegExp(`@${importId}`, 'gi'), `@${data.username}`);
 
 			result.push({
 				_id: data._id,
-				username: data.username as 'string',
+				username: data.username,
 				name,
 			});
 		}
@@ -188,7 +198,7 @@ export class MessageConverter extends RecordConverter<IImportMessageRecord> {
 		const reactions: IMessageReactions = {};
 
 		for (const name of Object.keys(importedReactions)) {
-			if (!importedReactions.hasOwnProperty(name)) {
+			if (!Object.hasOwn(importedReactions, name)) {
 				continue;
 			}
 			const { users } = importedReactions[name];

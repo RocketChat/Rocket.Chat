@@ -8,31 +8,34 @@ import {
 } from '@livekit/components-react';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useUserDisplayName } from '@rocket.chat/ui-client';
-import type { CallActions, CallSelf, CallState, RemoteParticipantInfo } from '@rocket.chat/ui-conference';
+import type { CallActions, CallSelf, CallState, RemoteParticipantInfo } from '@rocket.chat/ui-conference/window';
 import {
 	CallActionsProvider,
 	CallDiagnosticsProvider,
 	CallStateProvider,
+	NoiseSuppressionProvider,
 	VideoQualityProvider,
 	playJoinChime,
 	playMutedReminder,
 	useUpdateCallPreferences,
-} from '@rocket.chat/ui-conference';
+} from '@rocket.chat/ui-conference/window';
 import { useToastMessageDispatch, useUser, useUserAvatarPath } from '@rocket.chat/ui-contexts';
 import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
 import type { RemoteParticipant } from 'livekit-client';
 import { ConnectionState, Room, RoomEvent, Track } from 'livekit-client';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { connectionStateFor, isAgentParticipant, otherPeople, toRemoteParticipantInfo } from './callParticipants';
-import { useCallDataChannel } from './useCallDataChannel';
-import { useCallDeviceSwitching } from './useCallDeviceSwitching';
-import { useCallDiagnostics } from './useCallDiagnostics';
-import { useLiveKitTransport } from './useLiveKitTransport';
-import { useSendResolution } from './useSendResolution';
-import { useSpeakingWhileMuted } from './useSpeakingWhileMuted';
-import { useVideoQuality } from './useVideoQuality';
+import { connectionStateFor, isAgentParticipant, otherPeople, toRemoteParticipantInfo } from './callParticipants.js';
+import { startScreenShare, stopScreenShare } from './screenShare.js';
+import { useCallDataChannel } from './useCallDataChannel.js';
+import { useCallDeviceSwitching } from './useCallDeviceSwitching.js';
+import { useCallDiagnostics } from './useCallDiagnostics.js';
+import { useLiveKitTransport } from './useLiveKitTransport.js';
+import { useNoiseSuppression } from './useNoiseSuppression.js';
+import { useSendResolution } from './useSendResolution.js';
+import { useSpeakingWhileMuted } from './useSpeakingWhileMuted.js';
+import { useVideoQuality } from './useVideoQuality.js';
 
 export type LiveKitCallProviderProps = {
 	callId: string;
@@ -42,6 +45,8 @@ export type LiveKitCallProviderProps = {
 	preferences?: { mic?: boolean; cam?: boolean; micId?: string; camId?: string; speakerId?: string };
 	/** The call ended for this user, whoever ended it. */
 	onEnded: () => void;
+	/** Where the workspace serves RNNoise's worklet and WebAssembly from. */
+	rnnoiseBaseUrl: string;
 	children: ReactNode;
 };
 
@@ -64,7 +69,7 @@ const useArrivalPreferences = (preferences: LiveKitCallProviderProps['preference
  * Mounted around the window before the join: the room exists from the first render and `connect` is what flips,
  * so nothing it wraps remounts when the call starts.
  */
-export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, children }: LiveKitCallProviderProps) => {
+export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnnoiseBaseUrl, children }: LiveKitCallProviderProps) => {
 	const dispatchToastMessage = useToastMessageDispatch();
 	const { data: credentials, error: transportError } = useLiveKitTransport(callId, connect);
 	const [room] = useState(() => new Room());
@@ -126,6 +131,7 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, chi
 	const remoteCameraTracks = useTracks([Track.Source.Camera], { room, onlySubscribed: true });
 	const remoteScreenTracks = useTracks([Track.Source.ScreenShare], { room, onlySubscribed: true });
 	const remoteAudioTracks = useTracks([Track.Source.Microphone], { room, onlySubscribed: true });
+	const screenAudioTracks = useTracks([Track.Source.ScreenShareAudio], { room });
 
 	// A participant's identity is their user id, which is what names their avatar.
 	const getUserAvatarPath = useUserAvatarPath();
@@ -150,9 +156,13 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, chi
 	const cameraStream = camEnabled ? localCameraTrack?.mediaStream : undefined;
 	const screenStream = screenEnabled ? localScreenPub?.track?.mediaStream : undefined;
 	const microphoneStream = localMicPub?.track?.mediaStream;
+	// Published only when the reader let the browser's picker share audio, so its absence means there is nothing to mute.
+	const localScreenAudioPub = screenAudioTracks.find((t) => t.participant.identity === localParticipant.identity)?.publication;
+	const screenAudioMuted = screenStream ? localScreenAudioPub?.isMuted : undefined;
 
 	const sendResolution = useSendResolution(localCameraTrack);
 	const videoQuality = useVideoQuality(room, camEnabled ? localCameraTrack : undefined, sendResolution?.height);
+	const noiseSuppression = useNoiseSuppression(room, localMicPub?.audioTrack, rnnoiseBaseUrl);
 
 	const diagnostics = useCallDiagnostics(
 		room,
@@ -196,6 +206,7 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, chi
 			muted: !micEnabled,
 			cameraOn: Boolean(cameraStream),
 			screenSharing: Boolean(screenStream),
+			screenAudioMuted,
 			handRaised: localHandRaised,
 			speakingWhileMuted,
 			sendResolution,
@@ -211,6 +222,7 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, chi
 			micEnabled,
 			cameraStream,
 			screenStream,
+			screenAudioMuted,
 			localHandRaised,
 			speakingWhileMuted,
 			sendResolution,
@@ -223,17 +235,37 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, chi
 		[self, remoteParticipants, raisedHands, activeReactions, startedAt, connectionState],
 	);
 
+	// Whether push to talk is being held, as last asked: what a microphone that opens late is checked against.
+	const talkingRef = useRef(false);
+
 	const actions = useMemo(
 		(): CallActions => ({
 			// Remembered only once the device switched, so a refused prompt is not stored as the next call's choice.
 			toggleMic: () => {
 				localParticipant.setMicrophoneEnabled(!micEnabled).then(() => persistDevicePreference({ mic: !micEnabled }), onToggleError);
 			},
+			pushToTalk: (talking) => {
+				talkingRef.current = talking;
+				localParticipant
+					.setMicrophoneEnabled(talking)
+					.then(() => {
+						// A microphone that took longer to open than the key was held, as one waiting on a permission prompt does.
+						if (talking && !talkingRef.current) {
+							return localParticipant.setMicrophoneEnabled(false);
+						}
+						return undefined;
+					})
+					.catch(onToggleError);
+			},
 			toggleCamera: () => {
 				localParticipant.setCameraEnabled(!camEnabled).then(() => persistDevicePreference({ cam: !camEnabled }), onToggleError);
 			},
 			toggleScreenShare: () => {
-				localParticipant.setScreenShareEnabled(!screenEnabled).catch(onToggleError);
+				(screenEnabled ? stopScreenShare(localParticipant) : startScreenShare(localParticipant)).catch(onToggleError);
+			},
+			toggleScreenAudio: () => {
+				const track = localParticipant.getTrackPublication(Track.Source.ScreenShareAudio)?.audioTrack;
+				(track?.isMuted ? track.unmute() : track?.mute())?.catch(onToggleError);
 			},
 			toggleHand,
 			sendReaction,
@@ -259,10 +291,12 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, chi
 			<CallActionsProvider value={actions}>
 				<DeviceSelectionProvider value={deviceSelection}>
 					<VideoQualityProvider value={videoQuality}>
-						<CallDiagnosticsProvider value={diagnostics ?? null}>
-							{children}
-							<RoomAudioRenderer room={room} />
-						</CallDiagnosticsProvider>
+						<NoiseSuppressionProvider value={noiseSuppression}>
+							<CallDiagnosticsProvider value={diagnostics ?? null}>
+								{children}
+								<RoomAudioRenderer room={room} />
+							</CallDiagnosticsProvider>
+						</NoiseSuppressionProvider>
 					</VideoQualityProvider>
 				</DeviceSelectionProvider>
 			</CallActionsProvider>

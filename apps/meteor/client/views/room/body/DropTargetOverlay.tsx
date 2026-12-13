@@ -41,11 +41,11 @@ function DropTargetOverlay({ enabled, reason, onFileDrop, visible = true, onDism
 
 		if (files.length === 0 && event.dataTransfer.types.includes('text/uri-list') && event.dataTransfer.types.includes('text/html')) {
 			const fragment = document.createRange().createContextualFragment(event.dataTransfer.getData('text/html'));
-			for await (const { src } of Array.from(fragment.querySelectorAll('img'))) {
+			for (const { src } of Array.from(fragment.querySelectorAll('img'))) {
 				try {
 					const response = await fetch(src);
 					const data = await response.blob();
-					const extension = (await import('../../../../app/utils/lib/mimeTypes')).mime.extension(data.type);
+					const extension = (await import('../../../../lib/mimeTypes')).mime.extension(data.type);
 					const filename = `File - ${formatDateAndTime(new Date())}.${extension}`;
 					const file = new File([data], filename, { type: data.type });
 					files.push(file);

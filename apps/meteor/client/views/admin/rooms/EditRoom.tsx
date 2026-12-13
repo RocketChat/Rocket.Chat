@@ -1,11 +1,12 @@
-import type { IRoom, RoomAdminFieldsType } from '@rocket.chat/core-typings';
-import { isRoomFederated } from '@rocket.chat/core-typings';
+import type { IRoom, IRoomAbacRedaction, RoomAdminFieldsType } from '@rocket.chat/core-typings';
+import { isPrivateRoom, isPublicRoom, isRoomFederated } from '@rocket.chat/core-typings';
 import {
-	Box,
+	Stack,
 	Button,
 	ButtonGroup,
 	TextInput,
 	Field,
+	FieldGroup,
 	FieldLabel,
 	FieldRow,
 	FieldHint,
@@ -14,21 +15,23 @@ import {
 	FieldError,
 } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
-import { ContextualbarScrollableContent, ContextualbarFooter } from '@rocket.chat/ui-client';
-import { useEndpoint, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
+import { ContextualbarScrollableContent, ContextualbarFooter, GenericModal, getDirtyFields } from '@rocket.chat/ui-client';
+import { useEndpoint, useSetModal, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useId } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useWatch, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { useEditAdminRoomPermissions } from './useEditAdminRoomPermissions';
+import AbacAttributesRemovalWarning from '../../../components/ABAC/AbacAttributesRemovalWarning';
+import ModalCalloutContent from '../../../components/ModalCalloutContent';
 import RoomAvatarEditor from '../../../components/avatar/RoomAvatarEditor';
-import { getDirtyFields } from '../../../lib/getDirtyFields';
 import { roomCoordinator } from '../../../lib/rooms/roomCoordinator';
 import { useArchiveRoom } from '../../hooks/roomActions/useArchiveRoom';
 import { useDeleteRoom } from '../../hooks/roomActions/useDeleteRoom';
+import { useIsABACManagedRoom } from '../ABAC/hooks/useIsABACManagedRoom';
 
 export type EditRoomProps = {
-	room: IRoom;
+	room: IRoom & IRoomAbacRedaction;
 	onChange: () => void;
 	onDelete: () => void;
 	onClose: () => void;
@@ -67,14 +70,11 @@ const getInitialValues = (room: Pick<IRoom, RoomAdminFieldsType>): EditRoomFormD
 const EditRoom = ({ room, onChange, onDelete, onClose }: EditRoomProps) => {
 	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
+	const setModal = useSetModal();
+	const isAbacManaged = useIsABACManagedRoom(room) || !!room.abacAttributesRedacted;
 
-	const {
-		control,
-		watch,
-		reset,
-		handleSubmit,
-		formState: { isDirty, errors, dirtyFields },
-	} = useForm<EditRoomFormData>({ values: getInitialValues(room) });
+	const { control, reset, handleSubmit } = useForm<EditRoomFormData>({ values: getInitialValues(room) });
+	const { isDirty, errors, dirtyFields } = useFormState({ control });
 
 	const {
 		canViewName,
@@ -87,7 +87,11 @@ const EditRoom = ({ room, onChange, onDelete, onClose }: EditRoomProps) => {
 		canViewReactWhenReadOnly,
 	} = useEditAdminRoomPermissions(room);
 
-	const { roomType, readOnly, archived, isDefault } = watch();
+	const watched = useWatch({ control });
+	const roomType = watched.roomType ?? room.t;
+	const readOnly = watched.readOnly ?? false;
+	const archived = watched.archived ?? false;
+	const isDefault = watched.isDefault ?? false;
 
 	const changeArchiving = archived !== !!room.archived;
 
@@ -117,9 +121,34 @@ const EditRoom = ({ room, onChange, onDelete, onClose }: EditRoomProps) => {
 		}
 	});
 
-	const handleSave = useStableCallback((data: EditRoomFormData) =>
-		Promise.all([isDirty && handleUpdateRoomData(data), changeArchiving && handleArchive()].filter(Boolean)),
-	);
+	const removesAbacAttributes = isPrivateRoom(room) && isPublicRoom({ t: roomType }) && !!room.abacAttributes?.length;
+
+	const handleSave = useStableCallback((data: EditRoomFormData) => {
+		const save = () =>
+			Promise.all([isDirty ? handleUpdateRoomData(data) : Promise.resolve(), changeArchiving ? handleArchive() : Promise.resolve()]);
+
+		if (!removesAbacAttributes) {
+			return save();
+		}
+
+		setModal(
+			<GenericModal
+				variant='warning'
+				title={t('Confirmation')}
+				confirmText={t('Save')}
+				onConfirm={async () => {
+					setModal(null);
+					await save();
+				}}
+				onCancel={() => setModal(null)}
+				onClose={() => setModal(null)}
+			>
+				<ModalCalloutContent>
+					<AbacAttributesRemovalWarning />
+				</ModalCalloutContent>
+			</GenericModal>,
+		);
+	});
 
 	const formId = useId();
 	const roomNameField = useId();
@@ -140,226 +169,230 @@ const EditRoom = ({ room, onChange, onDelete, onClose }: EditRoomProps) => {
 	return (
 		<>
 			<ContextualbarScrollableContent id={formId} is='form' onSubmit={handleSubmit(handleSave)}>
-				{room.t !== 'd' && (
-					<Box paddingBlockEnd={24} display='flex' justifyContent='center'>
-						<Controller
-							name='roomAvatar'
-							control={control}
-							render={({ field: { value, onChange } }) => (
-								<RoomAvatarEditor disabled={roomIsFederated} roomAvatar={value} room={room} onChangeAvatar={onChange} />
-							)}
-						/>
-					</Box>
-				)}
-				<Field>
-					<FieldLabel htmlFor={roomNameField} required>
-						{t('Name')}
-					</FieldLabel>
-					<FieldRow>
-						<Controller
-							name='roomName'
-							rules={{ required: t('Required_field', { field: t('Name') }) }}
-							control={control}
-							render={({ field }) => (
-								<TextInput
-									id={roomNameField}
-									{...field}
-									disabled={isDeleting || !canViewName}
-									aria-required={true}
-									aria-invalid={Boolean(errors?.roomName)}
-									aria-describedby={`${roomNameField}-error`}
-								/>
-							)}
-						/>
-					</FieldRow>
-					{errors?.roomName && (
-						<FieldError aria-live='assertive' id={`${roomNameField}-error`}>
-							{errors.roomName.message}
-						</FieldError>
+				<FieldGroup>
+					{room.t !== 'd' && (
+						<Stack direction='row' justify='center'>
+							<Controller
+								name='roomAvatar'
+								control={control}
+								render={({ field: { value, onChange } }) => (
+									<RoomAvatarEditor disabled={roomIsFederated} roomAvatar={value} room={room} onChangeAvatar={onChange} />
+								)}
+							/>
+						</Stack>
 					)}
-				</Field>
-				{room.t !== 'd' && (
-					<>
-						{room.u && (
-							<Field>
-								<FieldLabel htmlFor={ownerField}>{t('Owner')}</FieldLabel>
-								<FieldRow>
-									<TextInput id={ownerField} name='roomOwner' readOnly value={room.u?.username} />
-								</FieldRow>
-							</Field>
-						)}
-						{canViewDescription && (
-							<Field>
-								<FieldLabel htmlFor={roomDescription}>{t('Description')}</FieldLabel>
-								<FieldRow>
-									<Controller
-										name='roomDescription'
-										control={control}
-										render={({ field }) => (
-											<TextAreaInput id={roomDescription} {...field} rows={4} disabled={isDeleting || roomIsFederated} />
-										)}
+					<Field>
+						<FieldLabel htmlFor={roomNameField} required>
+							{t('Name')}
+						</FieldLabel>
+						<FieldRow>
+							<Controller
+								name='roomName'
+								rules={{ required: t('Required_field', { field: t('Name') }) }}
+								control={control}
+								render={({ field }) => (
+									<TextInput
+										id={roomNameField}
+										{...field}
+										disabled={isDeleting || !canViewName}
+										aria-required={true}
+										aria-invalid={Boolean(errors?.roomName)}
+										aria-describedby={`${roomNameField}-error`}
 									/>
-								</FieldRow>
-							</Field>
+								)}
+							/>
+						</FieldRow>
+						{errors?.roomName && (
+							<FieldError aria-live='assertive' id={`${roomNameField}-error`}>
+								{errors.roomName.message}
+							</FieldError>
 						)}
-						{canViewAnnouncement && (
-							<Field>
-								<FieldLabel htmlFor={roomAnnouncement}>{t('Announcement')}</FieldLabel>
-								<FieldRow>
-									<Controller
-										name='roomAnnouncement'
-										control={control}
-										render={({ field }) => (
-											<TextAreaInput id={roomAnnouncement} {...field} rows={4} disabled={isDeleting || roomIsFederated} />
-										)}
-									/>
-								</FieldRow>
-							</Field>
-						)}
-						{canViewTopic && (
-							<Field>
-								<FieldLabel htmlFor={roomTopicField}>{t('Topic')}</FieldLabel>
-								<FieldRow>
-									<Controller
-										name='roomTopic'
-										control={control}
-										render={({ field }) => <TextAreaInput id={roomTopicField} {...field} rows={4} disabled={isDeleting} />}
-									/>
-								</FieldRow>
-							</Field>
-						)}
-						{canViewType && (
-							<Field>
-								<FieldRow>
-									<FieldLabel htmlFor={roomTypeField}>{t('Private')}</FieldLabel>
-									<Controller
-										name='roomType'
-										control={control}
-										render={({ field: { value, onChange, ...field } }) => (
-											<ToggleSwitch
-												{...field}
-												id={roomTypeField}
-												disabled={isDeleting || roomIsFederated}
-												checked={roomType === 'p'}
-												onChange={() => onChange(value === 'p' ? 'c' : 'p')}
-												aria-describedby={`${roomTypeField}-hint`}
-											/>
-										)}
-									/>
-								</FieldRow>
-								<FieldHint id={`${roomTypeField}-hint`}>{t('Just_invited_people_can_access_this_channel')}</FieldHint>
-							</Field>
-						)}
-						{canViewReadOnly && (
-							<Field>
-								<FieldRow>
-									<FieldLabel htmlFor={readOnlyField}>{t('Read_only')}</FieldLabel>
-									<Controller
-										name='readOnly'
-										control={control}
-										render={({ field: { value, ...field } }) => (
-											<ToggleSwitch
-												id={readOnlyField}
-												{...field}
-												disabled={isDeleting || roomIsFederated}
-												checked={value}
-												aria-describedby={`${readOnlyField}-hint`}
-											/>
-										)}
-									/>
-								</FieldRow>
-								<FieldHint id={`${readOnlyField}-hint`}>{t('Only_authorized_users_can_write_new_messages')}</FieldHint>
-							</Field>
-						)}
-						{canViewReactWhenReadOnly && readOnly && (
-							<Field>
-								<FieldRow>
-									<FieldLabel htmlFor={reactWhenReadOnly}>{t('React_when_read_only')}</FieldLabel>
-									<Controller
-										name='reactWhenReadOnly'
-										control={control}
-										render={({ field: { value, ...field } }) => (
-											<ToggleSwitch
-												id={reactWhenReadOnly}
-												{...field}
-												checked={value || roomIsFederated}
-												aria-describedby={`${reactWhenReadOnly}-hint`}
-											/>
-										)}
-									/>
-								</FieldRow>
-								<FieldHint id={`${reactWhenReadOnly}-hint`}>{t('React_when_read_only_changed_successfully')}</FieldHint>
-							</Field>
-						)}
-						{canViewArchived && (
-							<Field>
-								<FieldRow>
-									<FieldLabel htmlFor={archivedField}>{t('Room_archivation_state_true')}</FieldLabel>
-									<Controller
-										name='archived'
-										control={control}
-										render={({ field: { value, ...field } }) => (
-											<ToggleSwitch id={archivedField} {...field} disabled={isDeleting || roomIsFederated} checked={value} />
-										)}
-									/>
-								</FieldRow>
-							</Field>
-						)}
-					</>
-				)}
-				<Field>
-					<FieldRow>
-						<FieldLabel htmlFor={isDefaultField}>{t('Default')}</FieldLabel>
-						<Controller
-							name='isDefault'
-							control={control}
-							render={({ field: { value, ...field } }) => (
-								<ToggleSwitch id={isDefaultField} {...field} disabled={isDeleting || roomIsFederated} checked={value} />
+					</Field>
+					{room.t !== 'd' && (
+						<>
+							{room.u && (
+								<Field>
+									<FieldLabel htmlFor={ownerField}>{t('Owner')}</FieldLabel>
+									<FieldRow>
+										<TextInput id={ownerField} name='roomOwner' readOnly value={room.u?.username} />
+									</FieldRow>
+								</Field>
 							)}
-						/>
-					</FieldRow>
-				</Field>
-				<Field>
-					<FieldRow>
-						<FieldLabel htmlFor={favoriteField}>{t('Favorite')}</FieldLabel>
-						<Controller
-							name='favorite'
-							control={control}
-							render={({ field: { value, ...field } }) => (
-								<ToggleSwitch id={favoriteField} {...field} disabled={isDeleting || !isDefault} checked={value} />
+							{canViewDescription && (
+								<Field>
+									<FieldLabel htmlFor={roomDescription}>{t('Description')}</FieldLabel>
+									<FieldRow>
+										<Controller
+											name='roomDescription'
+											control={control}
+											render={({ field }) => (
+												<TextAreaInput id={roomDescription} {...field} rows={4} disabled={isDeleting || roomIsFederated} />
+											)}
+										/>
+									</FieldRow>
+								</Field>
 							)}
-						/>
-					</FieldRow>
-				</Field>
-				<Field>
-					<FieldRow>
-						<FieldLabel htmlFor={featuredField}>{t('Featured')}</FieldLabel>
-						<Controller
-							name='featured'
-							control={control}
-							render={({ field: { value, ...field } }) => (
-								<ToggleSwitch id={featuredField} {...field} disabled={isDeleting || roomIsFederated} checked={value} />
+							{canViewAnnouncement && (
+								<Field>
+									<FieldLabel htmlFor={roomAnnouncement}>{t('Announcement')}</FieldLabel>
+									<FieldRow>
+										<Controller
+											name='roomAnnouncement'
+											control={control}
+											render={({ field }) => (
+												<TextAreaInput id={roomAnnouncement} {...field} rows={4} disabled={isDeleting || roomIsFederated} />
+											)}
+										/>
+									</FieldRow>
+								</Field>
 							)}
-						/>
-					</FieldRow>
-				</Field>
+							{canViewTopic && (
+								<Field>
+									<FieldLabel htmlFor={roomTopicField}>{t('Topic')}</FieldLabel>
+									<FieldRow>
+										<Controller
+											name='roomTopic'
+											control={control}
+											render={({ field }) => <TextAreaInput id={roomTopicField} {...field} rows={4} disabled={isDeleting} />}
+										/>
+									</FieldRow>
+								</Field>
+							)}
+							{canViewType && (
+								<Field>
+									<FieldRow>
+										<FieldLabel htmlFor={roomTypeField}>{t('Private')}</FieldLabel>
+										<Controller
+											name='roomType'
+											control={control}
+											render={({ field: { value, onChange, ...field } }) => (
+												<ToggleSwitch
+													{...field}
+													id={roomTypeField}
+													disabled={isDeleting || roomIsFederated || isAbacManaged}
+													checked={roomType === 'p'}
+													onChange={() => onChange(value === 'p' ? 'c' : 'p')}
+													aria-describedby={`${roomTypeField}-hint`}
+												/>
+											)}
+										/>
+									</FieldRow>
+									<FieldHint id={`${roomTypeField}-hint`}>
+										{isAbacManaged ? t('ABAC_Managed_Room_Stays_Private_Hint') : t('Just_invited_people_can_access_this_channel')}
+									</FieldHint>
+								</Field>
+							)}
+							{canViewReadOnly && (
+								<Field>
+									<FieldRow>
+										<FieldLabel htmlFor={readOnlyField}>{t('Read_only')}</FieldLabel>
+										<Controller
+											name='readOnly'
+											control={control}
+											render={({ field: { value, ...field } }) => (
+												<ToggleSwitch
+													id={readOnlyField}
+													{...field}
+													disabled={isDeleting || roomIsFederated}
+													checked={value}
+													aria-describedby={`${readOnlyField}-hint`}
+												/>
+											)}
+										/>
+									</FieldRow>
+									<FieldHint id={`${readOnlyField}-hint`}>{t('Only_authorized_users_can_write_new_messages')}</FieldHint>
+								</Field>
+							)}
+							{canViewReactWhenReadOnly && readOnly && (
+								<Field>
+									<FieldRow>
+										<FieldLabel htmlFor={reactWhenReadOnly}>{t('React_when_read_only')}</FieldLabel>
+										<Controller
+											name='reactWhenReadOnly'
+											control={control}
+											render={({ field: { value, ...field } }) => (
+												<ToggleSwitch
+													id={reactWhenReadOnly}
+													{...field}
+													checked={value || roomIsFederated}
+													aria-describedby={`${reactWhenReadOnly}-hint`}
+												/>
+											)}
+										/>
+									</FieldRow>
+									<FieldHint id={`${reactWhenReadOnly}-hint`}>{t('React_when_read_only_changed_successfully')}</FieldHint>
+								</Field>
+							)}
+							{canViewArchived && (
+								<Field>
+									<FieldRow>
+										<FieldLabel htmlFor={archivedField}>{t('Room_archivation_state_true')}</FieldLabel>
+										<Controller
+											name='archived'
+											control={control}
+											render={({ field: { value, ...field } }) => (
+												<ToggleSwitch id={archivedField} {...field} disabled={isDeleting || roomIsFederated} checked={value} />
+											)}
+										/>
+									</FieldRow>
+								</Field>
+							)}
+						</>
+					)}
+					<Field>
+						<FieldRow>
+							<FieldLabel htmlFor={isDefaultField}>{t('Default')}</FieldLabel>
+							<Controller
+								name='isDefault'
+								control={control}
+								render={({ field: { value, ...field } }) => (
+									<ToggleSwitch id={isDefaultField} {...field} disabled={isDeleting || roomIsFederated} checked={value} />
+								)}
+							/>
+						</FieldRow>
+					</Field>
+					<Field>
+						<FieldRow>
+							<FieldLabel htmlFor={favoriteField}>{t('Favorite')}</FieldLabel>
+							<Controller
+								name='favorite'
+								control={control}
+								render={({ field: { value, ...field } }) => (
+									<ToggleSwitch id={favoriteField} {...field} disabled={isDeleting || !isDefault} checked={value} />
+								)}
+							/>
+						</FieldRow>
+					</Field>
+					<Field>
+						<FieldRow>
+							<FieldLabel htmlFor={featuredField}>{t('Featured')}</FieldLabel>
+							<Controller
+								name='featured'
+								control={control}
+								render={({ field: { value, ...field } }) => (
+									<ToggleSwitch id={featuredField} {...field} disabled={isDeleting || roomIsFederated} checked={value} />
+								)}
+							/>
+						</FieldRow>
+					</Field>
+				</FieldGroup>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
-				<ButtonGroup stretch>
-					<Button type='reset' disabled={!isDirty || isDeleting} onClick={() => reset()}>
-						{t('Reset')}
-					</Button>
-					<Button form={formId} type='submit' disabled={!isDirty || isDeleting}>
-						{t('Save')}
-					</Button>
-				</ButtonGroup>
-				<Box marginBlockStart={8}>
+				<Stack gap='x8'>
 					<ButtonGroup stretch>
-						<Button icon='trash' danger loading={isDeleting} disabled={!canDeleteRoom || roomIsFederated} onClick={handleDelete}>
+						<Button type='reset' disabled={!isDirty || isDeleting} onClick={() => reset()}>
+							{t('Reset')}
+						</Button>
+						<Button form={formId} type='submit' disabled={!isDirty || isDeleting}>
+							{t('Save')}
+						</Button>
+					</ButtonGroup>
+					<ButtonGroup stretch>
+						<Button icon='trash' variant='danger' loading={isDeleting} disabled={!canDeleteRoom || roomIsFederated} onClick={handleDelete}>
 							{t('Delete')}
 						</Button>
 					</ButtonGroup>
-				</Box>
+				</Stack>
 			</ContextualbarFooter>
 		</>
 	);

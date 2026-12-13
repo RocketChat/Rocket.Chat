@@ -1,4 +1,4 @@
-import { FederationMatrix, MeteorError, Room, Team } from '@rocket.chat/core-services';
+import { FederationMatrix, ClientSafeError, Room, Team } from '@rocket.chat/core-services';
 import {
 	type IRoom,
 	type IRoomAbacRedaction,
@@ -12,45 +12,48 @@ import {
 	type UserStatus,
 } from '@rocket.chat/core-typings';
 import { Messages, Rooms, Users, Uploads, Subscriptions } from '@rocket.chat/models';
-import type { Notifications } from '@rocket.chat/rest-typings';
+import type { Notifications, RoomAvailableForTeams, RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import {
 	ajv,
 	ajvQuery,
 	isGETRoomsNameExists,
-	isRoomsImagesProps,
-	isRoomsMuteUnmuteUserProps,
-	isRoomsBanUserProps,
-	isRoomsUnbanUserProps,
-	isRoomsBannedUsersProps,
-	isRoomsExportProps,
-	isRoomsIsMemberProps,
-	isRoomsCleanHistoryProps,
-	isRoomsOpenProps,
-	isRoomsJoinProps,
-	isRoomsMembersOrderedByRoleProps,
-	isRoomsChangeArchivationStateProps,
-	isRoomsHideProps,
-	isRoomsInviteProps,
-	isRoomsCreateDiscussionProps,
+	isRoomsAdminRoomsGetRoomProps,
 	isRoomsAdminRoomsProps,
 	isRoomsAutocompleteAdminRoomsPayload,
-	isRoomsAdminRoomsGetRoomProps,
+	isRoomsAutocompleteAvailableForTeamsProps,
 	isRoomsAutoCompleteChannelAndPrivateProps,
 	isRoomsAutocompleteChannelAndPrivateWithPaginationProps,
-	isRoomsAutocompleteAvailableForTeamsProps,
-	isRoomsSaveRoomSettingsProps,
+	isRoomsBannedUsersProps,
+	isRoomsBanUserProps,
+	isRoomsChangeArchivationStateProps,
+	isRoomsCleanHistoryProps,
+	isRoomsCreateDiscussionProps,
+	isRoomsExportProps,
+	isRoomsHideProps,
 	isRoomsHistoryProps,
+	isRoomsImagesProps,
+	isRoomsInviteProps,
+	isRoomsIsMemberProps,
+	isRoomsJoinProps,
+	isRoomsMembersOrderedByRoleProps,
+	isRoomsMuteUnmuteUserProps,
+	isRoomsOpenProps,
+	isRoomsSaveRoomSettingsProps,
+	isRoomsUnbanUserProps,
+	paginatedResponseProperties,
+	paginationQueryProperties,
 	validateBadRequestErrorResponse,
-	validateUnauthorizedErrorResponse,
 	validateForbiddenErrorResponse,
+	validateInternalErrorResponse,
 	validateNotFoundErrorResponse,
+	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import { isTruthy } from '@rocket.chat/tools';
-import { Meteor } from 'meteor/meteor';
 
 import { adminFields } from '../../../lib/rooms/adminFields';
 import { omit } from '../../../lib/utils/omit';
 import { canAccessRoomAsync, canAccessRoomIdAsync, roomAccessAttributes } from '../../lib/authorization/canAccessRoom';
+import { getRoomAbacLockContext } from '../../lib/authorization/getRoomAbacLockContext';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { isABACManagedRoom, stripABACManagedFieldsForAdmin } from '../../lib/authorization/isABACManagedRoom';
 import { banUserFromRoomMethod } from '../../lib/banUserFromRoom';
@@ -67,7 +70,7 @@ import { syncRolePrioritiesForRoomIfRequired } from '../../lib/rooms/syncRolePri
 import { getUsersHiddenFrom } from '../../lib/statusVisibility/hiddenUsers';
 import { unbanUserFromRoom } from '../../lib/unbanUserFromRoom';
 import { createDiscussion } from '../../meteor-methods/messages/createDiscussion';
-import { sendFileMessage } from '../../meteor-methods/messages/sendFileMessage';
+import { fileMessageDataSchema, sendFileMessage } from '../../meteor-methods/messages/sendFileMessage';
 import { executeArchiveRoom } from '../../meteor-methods/rooms/archiveRoom';
 import { cleanRoomHistoryMethod } from '../../meteor-methods/rooms/cleanRoomHistory';
 import { executeGetRoomRoles } from '../../meteor-methods/rooms/getRoomRoles';
@@ -87,7 +90,9 @@ import { API } from '../api';
 import { MultipartUploadHandler } from '../lib/MultipartUploadHandler';
 import { composeRoomWithLastMessage } from '../lib/composeRoomWithLastMessage';
 import { getPaginationItems } from '../lib/getPaginationItems';
+import { getRoomClassificationBanner } from '../lib/getRoomClassificationBanner';
 import { getUserFromParams } from '../lib/getUserFromParams';
+import { normalizeLegacyUfsLocation } from '../lib/normalizeLegacyUfsLocation';
 import {
 	findAdminRoom,
 	findAdminRooms,
@@ -113,9 +118,9 @@ export async function findRoomByIdOrName({
 }): Promise<IRoom> {
 	if (
 		(!('roomId' in params) && !('roomName' in params)) ||
-		('roomId' in params && !(params as { roomId?: string }).roomId && 'roomName' in params && !(params as { roomName?: string }).roomName)
+		('roomId' in params && !params.roomId && 'roomName' in params && !(params as { roomName?: string }).roomName)
 	) {
-		throw new Meteor.Error('error-roomid-param-not-provided', 'The parameter "roomId" or "roomName" is required');
+		throw new ClientSafeError('error-roomid-param-not-provided', 'The parameter "roomId" or "roomName" is required');
 	}
 
 	const projection = { ...API.v1.defaultFieldsToExclude };
@@ -128,10 +133,10 @@ export async function findRoomByIdOrName({
 	}
 
 	if (!room) {
-		throw new Meteor.Error('error-room-not-found', 'The required "roomId" or "roomName" param provided does not match any channel');
+		throw new ClientSafeError('error-room-not-found', 'The required "roomId" or "roomName" param provided does not match any channel');
 	}
 	if (checkedArchived && room.archived) {
-		throw new Meteor.Error('error-room-archived', `The channel, ${room.name}, is archived`);
+		throw new ClientSafeError('error-room-archived', `The channel, ${room.name}, is archived`);
 	}
 
 	return room;
@@ -203,13 +208,13 @@ const roomDeleteEndpoint = API.v1.post(
 		const room = await Rooms.findOneById(roomId);
 
 		if (!room) {
-			throw new MeteorError('error-invalid-room', 'Invalid room', {
+			throw new ClientSafeError('error-invalid-room', 'Invalid room', {
 				method: 'eraseRoom',
 			});
 		}
 
 		if (room.teamMain) {
-			throw new Meteor.Error('error-cannot-delete-team-channel', 'Cannot delete a team channel', {
+			throw new ClientSafeError('error-cannot-delete-team-channel', 'Cannot delete a team channel', {
 				method: 'eraseRoom',
 			});
 		}
@@ -245,7 +250,7 @@ API.v1.get(
 		let updatedSinceDate;
 		if (updatedSince) {
 			if (isNaN(Date.parse(updatedSince))) {
-				throw new Meteor.Error('error-updatedSince-param-invalid', 'The "updatedSince" query parameter must be a valid date.');
+				throw new ClientSafeError('error-updatedSince-param-invalid', 'The "updatedSince" query parameter must be a valid date.');
 			} else {
 				updatedSinceDate = new Date(updatedSince);
 			}
@@ -267,113 +272,6 @@ API.v1.get(
 	},
 );
 
-API.v1.addRoute(
-	'rooms.media/:rid',
-	{ authRequired: true },
-	{
-		async post() {
-			if (!(await canAccessRoomIdAsync(this.urlParams.rid, this.userId))) {
-				return API.v1.forbidden();
-			}
-
-			const { file, fields } = await MultipartUploadHandler.parseRequest(this.incoming, {
-				field: 'file',
-				maxSize: settings.get<number>('FileUpload_MaxFileSize'),
-			});
-
-			if (!file) {
-				throw new Meteor.Error('error-no-file-uploaded', 'No file was uploaded');
-			}
-
-			const expiresAt = new Date();
-			expiresAt.setHours(expiresAt.getHours() + 24);
-
-			let content;
-
-			if (fields.content) {
-				try {
-					content = JSON.parse(fields.content);
-				} catch (e) {
-					console.error(e);
-					throw new Meteor.Error('invalid-field-content');
-				}
-			}
-
-			const details = {
-				name: file.filename,
-				size: file.size,
-				type: file.mimetype,
-				rid: this.urlParams.rid,
-				userId: this.userId,
-				content,
-				expiresAt,
-			};
-
-			// TODO: In the future, we should isolate file receival from storage and post-processing.
-			const fileStore = FileUpload.getStore('Uploads');
-			const uploadedFile = await fileStore.insert(details, file.tempFilePath);
-
-			uploadedFile.path = FileUpload.getPath(`${uploadedFile._id}/${encodeURI(uploadedFile.name || '')}`);
-
-			await Uploads.updateFileComplete(uploadedFile._id, this.userId, omit(uploadedFile, '_id'));
-
-			return API.v1.success({
-				file: {
-					_id: uploadedFile._id,
-					url: uploadedFile.path,
-				},
-			});
-		},
-	},
-);
-
-API.v1.addRoute(
-	'rooms.mediaConfirm/:rid/:fileId',
-	{ authRequired: true },
-	{
-		async post() {
-			if (!(await canAccessRoomIdAsync(this.urlParams.rid, this.userId))) {
-				return API.v1.forbidden();
-			}
-
-			const file = await Uploads.findOneByIdAndUserIdAndRoomId(this.urlParams.fileId, this.userId, this.urlParams.rid);
-
-			if (!file) {
-				throw new Meteor.Error('invalid-file');
-			}
-
-			if ((this.bodyParams.description?.length ?? 0) > settings.get<number>('Message_MaxAllowedSize')) {
-				throw new Meteor.Error('error-message-size-exceeded');
-			}
-
-			file.description = this.bodyParams.description;
-			delete this.bodyParams.description;
-
-			if (this.bodyParams.fileName) {
-				file.name = this.bodyParams.fileName;
-				delete this.bodyParams.fileName;
-			}
-
-			if (this.bodyParams.fileContent) {
-				file.content = this.bodyParams.fileContent;
-				delete this.bodyParams.fileContent;
-			}
-
-			await applyAirGappedRestrictionsValidation(() =>
-				sendFileMessage(this.userId, { roomId: this.urlParams.rid, file, msgData: this.bodyParams }),
-			);
-
-			await Uploads.confirmTemporaryFile(this.urlParams.fileId, this.userId);
-
-			const message = await Messages.getMessageByFileIdAndUsername(file._id, this.userId);
-
-			return API.v1.success({
-				message,
-			});
-		},
-	},
-);
-
 const saveNotificationBodySchema = ajv.compile<{
 	roomId: string;
 	notifications: Record<string, string>;
@@ -391,7 +289,7 @@ const saveNotificationBodySchema = ajv.compile<{
 	additionalProperties: false,
 });
 
-const saveNotificationResponseSchema = ajv.compile({
+const saveNotificationResponseSchema = ajv.compile<{ success: boolean }>({
 	type: 'object',
 	properties: {
 		success: { type: 'boolean', enum: [true] },
@@ -426,6 +324,8 @@ const roomsSaveNotificationEndpoint = API.v1.post(
 
 const saveDraftBodySchema = ajv.compile<{ rid: IRoom['_id']; draft: string; tmid?: IMessage['_id'] }>({
 	type: 'object',
+	description:
+		"Save the authenticated user's unsent composer text for a room, or for a thread when `tmid` is given. An empty `draft` clears it.",
 	properties: {
 		rid: { type: 'string', minLength: 1 },
 		draft: { type: 'string' },
@@ -464,7 +364,7 @@ const roomsSaveDraftEndpoint = API.v1.post(
 
 		const subscription = await Subscriptions.updateDraftByRoomIdAndUserId(rid, this.userId, draft || undefined, tmid);
 		if (!subscription) {
-			throw new Meteor.Error('error-invalid-subscription', 'Invalid subscription');
+			throw new ClientSafeError('error-invalid-subscription', 'Invalid subscription');
 		}
 
 		void notifyOnSubscriptionChanged(subscription);
@@ -491,6 +391,7 @@ API.v1.post(
 			}),
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
+			403: validateForbiddenErrorResponse,
 		},
 	},
 	async function action() {
@@ -498,10 +399,21 @@ API.v1.post(
 		const { _id } = room;
 
 		if (!room || !(await canAccessRoomAsync(room, { _id: this.userId }))) {
-			return API.v1.failure('User does not have access to the room [error-not-allowed]', 'error-not-allowed');
+			return API.v1.forbidden('User does not have access to the room');
 		}
 
-		const { latest, oldest, inclusive = false, limit, excludePinned, filesOnly, ignoreThreads, ignoreDiscussion, users } = this.bodyParams;
+		const {
+			latest,
+			oldest,
+			inclusive = false,
+			limit,
+			excludePinned,
+			filesOnly,
+			ignoreThreads,
+			ignoreDiscussion,
+			ignoreDiscussionOrigin,
+			users,
+		} = this.bodyParams;
 
 		const count = await cleanRoomHistoryMethod(this.userId, {
 			roomId: _id,
@@ -513,6 +425,7 @@ API.v1.post(
 			filesOnly: [true, 'true', 1, '1'].includes(filesOnly ?? false),
 			ignoreThreads: [true, 'true', 1, '1'].includes(ignoreThreads ?? false),
 			ignoreDiscussion: [true, 'true', 1, '1'].includes(ignoreDiscussion ?? false),
+			ignoreDiscussionOrigin: [true, 'true', 1, '1'].includes(ignoreDiscussionOrigin ?? false),
 			fromUsers: users?.filter(isTruthy) || [],
 		});
 
@@ -531,6 +444,8 @@ API.v1.get(
 					room: { type: ['object', 'null'] },
 					team: { type: 'object' },
 					parent: { type: 'object' },
+					classificationBanner: { type: 'object' },
+					abacRequiredAttributes: { type: 'array', items: { type: 'string' } },
 					success: { type: 'boolean', enum: [true] },
 				},
 				required: ['room', 'success'],
@@ -538,6 +453,7 @@ API.v1.get(
 			}),
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
+			403: validateForbiddenErrorResponse,
 		},
 	},
 	async function action() {
@@ -551,7 +467,7 @@ API.v1.get(
 				(await hasPermissionAsync(this.userId, 'view-room-administration')));
 
 		if (!canAccess) {
-			return API.v1.failure('not-allowed', 'Not Allowed');
+			return API.v1.forbidden('User does not have access to the room');
 		}
 
 		const discussionParent =
@@ -561,11 +477,15 @@ API.v1.get(
 			}));
 		const { team, parentRoom } = await Team.getRoomInfo(room);
 		const parent = discussionParent || parentRoom;
+		const classificationBanner = await getRoomClassificationBanner(room);
+		const { enforcementOn, requiredAttributeKeys } = getRoomAbacLockContext();
 
 		return API.v1.success({
 			room: await Rooms.findOneByIdOrName(room._id, { projection: fields }),
 			...(team && { team }),
 			...(parent && { parent }),
+			...(classificationBanner && { classificationBanner }),
+			...(enforcementOn && { abacRequiredAttributes: requiredAttributeKeys }),
 		});
 	},
 );
@@ -617,9 +537,7 @@ API.v1.get(
 				type: 'object',
 				properties: {
 					discussions: { type: 'array', items: { type: 'object' } }, // relaxed: discussions have extra room fields
-					count: { type: 'number' },
-					offset: { type: 'number' },
-					total: { type: 'number' },
+					...paginatedResponseProperties,
 					success: { type: 'boolean', enum: [true] },
 				},
 				required: ['discussions', 'count', 'offset', 'total', 'success'],
@@ -627,20 +545,21 @@ API.v1.get(
 			}),
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
+			403: validateForbiddenErrorResponse,
 		},
 	},
 	async function action() {
 		const room = await findRoomByIdOrName({ params: this.queryParams });
 		const { offset, count } = await getPaginationItems(this.queryParams);
-		const { sort, fields, query } = await this.parseJsonQuery();
+		const { sort, fields } = await this.parseJsonQuery();
 
 		if (!room || !(await canAccessRoomAsync(room, { _id: this.userId }))) {
-			return API.v1.failure('not-allowed', 'Not Allowed');
+			return API.v1.forbidden('User does not have access to the room');
 		}
 
-		const ourQuery = Object.assign(query, { prid: room._id });
+		const ourQuery = { prid: room._id };
 
-		const { cursor, totalCount } = await Rooms.findPaginated(ourQuery, {
+		const { cursor, totalCount } = Rooms.findPaginated(ourQuery, {
 			sort: sort || { fname: 1 },
 			skip: offset,
 			limit: count,
@@ -668,9 +587,7 @@ API.v1.get(
 				type: 'object',
 				properties: {
 					files: { type: 'array', items: { type: 'object' } }, // relaxed: IUpload with user transform
-					count: { type: 'number' },
-					offset: { type: 'number' },
-					total: { type: 'number' },
+					...paginatedResponseProperties,
 					success: { type: 'boolean', enum: [true] },
 				},
 				required: ['files', 'count', 'offset', 'total', 'success'],
@@ -690,17 +607,27 @@ API.v1.get(
 			return API.v1.forbidden();
 		}
 
-		let initialImage: IUpload | null = null;
-		if (this.queryParams.startingFromId) {
-			initialImage = await Uploads.findOneById(this.queryParams.startingFromId);
-			if (initialImage && initialImage.rid !== room._id) {
-				initialImage = null;
-			}
-		}
+		const initialImage = this.queryParams.startingFromId
+			? await Uploads.findOneConfirmedImageByIdAndRoomId(this.queryParams.startingFromId, room._id)
+			: null;
 
 		const { offset, count } = await getPaginationItems(this.queryParams);
 
-		const { cursor, totalCount } = Uploads.findImagesByRoomId(room._id, initialImage?.uploadedAt, {
+		if (this.queryParams.direction === 'newer') {
+			if (!initialImage?.uploadedAt) {
+				return API.v1.success({ files: [], count, offset, total: 0 });
+			}
+
+			const { cursor, totalCount } = Uploads.findConfirmedImagesByRoomIdUploadedAfter(room._id, initialImage.uploadedAt, {
+				skip: offset,
+				limit: count,
+			});
+			const [files, total] = await Promise.all([cursor.toArray(), totalCount]);
+
+			return API.v1.success({ files: files.map(normalizeLegacyUfsLocation), count, offset, total });
+		}
+
+		const { cursor, totalCount } = Uploads.findConfirmedImagesByRoomId(room._id, initialImage?.uploadedAt, {
 			skip: offset,
 			limit: count,
 		});
@@ -708,12 +635,12 @@ API.v1.get(
 		const [files, total] = await Promise.all([cursor.toArray(), totalCount]);
 
 		// If the initial image was not returned in the query, insert it as the first element of the list
-		if (initialImage && !files.find(({ _id }) => _id === initialImage._id)) {
+		if (offset === 0 && initialImage && !files.find(({ _id }) => _id === initialImage._id)) {
 			files.splice(0, 0, initialImage);
 		}
 
 		return API.v1.success({
-			files,
+			files: files.map(normalizeLegacyUfsLocation),
 			count,
 			offset,
 			total,
@@ -736,9 +663,7 @@ API.v1.get(
 				type: 'object',
 				properties: {
 					rooms: { type: 'array', items: { type: 'object' } }, // relaxed: IRoom with admin fields + optional ABAC redaction
-					count: { type: 'number' },
-					offset: { type: 'number' },
-					total: { type: 'number' },
+					...paginatedResponseProperties,
 					success: { type: 'boolean', enum: [true] },
 				},
 				required: ['rooms', 'count', 'offset', 'total', 'success'],
@@ -746,6 +671,7 @@ API.v1.get(
 			}),
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
+			403: validateForbiddenErrorResponse,
 		},
 	},
 	async function action() {
@@ -785,6 +711,7 @@ API.v1.get(
 			}),
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
+			403: validateForbiddenErrorResponse,
 		},
 	},
 	async function action() {
@@ -820,6 +747,7 @@ API.v1.get(
 			}),
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
+			403: validateForbiddenErrorResponse,
 		},
 	},
 	async function action() {
@@ -830,7 +758,7 @@ API.v1.get(
 		});
 
 		if (!room) {
-			return API.v1.failure('not-allowed', 'Not Allowed');
+			return API.v1.forbidden('User does not have access to the room');
 		}
 		return API.v1.success(room);
 	},
@@ -912,7 +840,7 @@ API.v1.get(
 		authRequired: true,
 		query: isRoomsAutocompleteAvailableForTeamsProps,
 		response: {
-			200: ajv.compile<{ items: IRoom[] }>({
+			200: ajv.compile<{ items: RoomAvailableForTeams[] }>({
 				type: 'object',
 				properties: {
 					items: { type: 'array', items: { type: 'object' } }, // relaxed: IRoom autocomplete subset
@@ -1019,18 +947,18 @@ API.v1.post(
 		const { rid, type } = this.bodyParams;
 
 		if (!(await hasPermissionAsync(this.user, 'mail-messages', rid))) {
-			throw new Meteor.Error('error-action-not-allowed', 'Mailing is not allowed');
+			throw new ClientSafeError('error-action-not-allowed', 'Mailing is not allowed');
 		}
 
 		const room = await Rooms.findOneById(rid);
 		if (!room) {
-			throw new Meteor.Error('error-invalid-room');
+			throw new ClientSafeError('error-invalid-room');
 		}
 
 		const user = await Users.findOneById(this.userId);
 
 		if (!user || !(await canAccessRoomAsync(room, user))) {
-			throw new Meteor.Error('error-not-allowed', 'Not Allowed');
+			throw new ClientSafeError('error-not-allowed', 'Not Allowed');
 		}
 
 		if (type === 'file') {
@@ -1042,7 +970,7 @@ API.v1.post(
 			convertedDateTo.setDate(convertedDateTo.getDate() + 1);
 
 			if (convertedDateFrom > convertedDateTo) {
-				throw new Meteor.Error('error-invalid-dates', 'From date cannot be after To date');
+				throw new ClientSafeError('error-invalid-dates', 'From date cannot be after To date');
 			}
 
 			void dataExport.sendFile(
@@ -1061,7 +989,7 @@ API.v1.post(
 			const { toUsers, toEmails, subject, messages } = this.bodyParams;
 
 			if ((!toUsers || toUsers.length === 0) && (!toEmails || toEmails.length === 0)) {
-				throw new Meteor.Error('error-invalid-recipient');
+				throw new ClientSafeError('error-invalid-recipient');
 			}
 
 			const result = await dataExport.sendViaEmail(
@@ -1136,9 +1064,7 @@ API.v1.get(
 				type: 'object',
 				properties: {
 					members: { type: 'array', items: { type: 'object' } }, // relaxed: projected IUser with role priority
-					count: { type: 'number' },
-					offset: { type: 'number' },
-					total: { type: 'number' },
+					...paginatedResponseProperties,
 					success: { type: 'boolean', enum: [true] },
 				},
 				required: ['members', 'count', 'offset', 'total', 'success'],
@@ -1146,6 +1072,7 @@ API.v1.get(
 			}),
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
+			403: validateForbiddenErrorResponse,
 			404: validateNotFoundErrorResponse,
 		},
 	},
@@ -1164,7 +1091,7 @@ API.v1.get(
 		}
 
 		if (findResult.broadcast && !(await hasPermissionAsync(this.user, 'view-broadcast-member-list', findResult._id))) {
-			return API.v1.unauthorized();
+			return API.v1.forbidden();
 		}
 
 		// Ensures that role priorities for the specified room are synchronized correctly.
@@ -1305,13 +1232,14 @@ API.v1.post(
 			200: successResponseSchema,
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
+			403: validateForbiddenErrorResponse,
 		},
 	},
 	async function action() {
 		const { roomId } = this.bodyParams;
 
 		if (!(await canAccessRoomIdAsync(roomId, this.userId))) {
-			return API.v1.unauthorized();
+			return API.v1.forbidden();
 		}
 
 		const user = await Users.findOneById(this.userId, { projection: { _id: 1 } });
@@ -1426,9 +1354,7 @@ const roomsBannedUsersResponseSchema = ajv.compile<{
 				additionalProperties: false,
 			},
 		},
-		count: { type: 'number' },
-		offset: { type: 'number' },
-		total: { type: 'number' },
+		...paginatedResponseProperties,
 	},
 	required: ['success', 'bannedUsers', 'count', 'offset', 'total'],
 	additionalProperties: false,
@@ -1455,7 +1381,154 @@ const roomsHistoryResponseSchema = ajv.compile<RoomHistoryResult>({
 	additionalProperties: false,
 });
 
+const mediaErrors = {
+	400: validateBadRequestErrorResponse,
+	401: validateUnauthorizedErrorResponse,
+	403: validateForbiddenErrorResponse,
+	429: validateInternalErrorResponse,
+};
+const mediaUploadSchema = {
+	type: 'object',
+	properties: { file: { type: 'string', contentMediaType: 'application/octet-stream' }, content: { type: 'string' } },
+};
+const mediaUploadBody = ajv.compile<{ file: File }>(mediaUploadSchema);
+const mediaUploadResponse = ajv.compile<{ file: { _id: string; url?: string } }>({
+	type: 'object',
+	properties: {
+		success: { const: true },
+		file: {
+			type: 'object',
+			properties: { _id: { type: 'string' }, url: { type: 'string' } },
+			required: ['_id'],
+			additionalProperties: false,
+		},
+	},
+	required: ['success', 'file'],
+	additionalProperties: false,
+});
+const mediaConfirmBody = ajv.compile<RoomsMediaConfirmProps>({
+	...fileMessageDataSchema,
+	properties: {
+		...fileMessageDataSchema.properties,
+		description: { type: 'string' },
+		fileName: { type: 'string' },
+		fileContent: { type: 'object' },
+	},
+});
+const mediaConfirmResponse = ajv.compile<{ message: IMessage | null }>({
+	type: 'object',
+	properties: { success: { const: true }, message: { anyOf: [{ $ref: '#/components/schemas/IMessage' }, { type: 'null' }] } },
+	required: ['success', 'message'],
+	additionalProperties: false,
+});
+
 export const roomEndpoints = API.v1
+	.post(
+		'rooms.media/:rid',
+		{
+			authRequired: true,
+			description: 'Attach a file to a room using a required multipart file field and optional content metadata.',
+			bodyContentType: 'multipart/form-data',
+			bodySchema: { ...mediaUploadSchema, required: ['file'] },
+			body: mediaUploadBody,
+			response: { 200: mediaUploadResponse, ...mediaErrors },
+		},
+		async function action() {
+			if (!(await canAccessRoomIdAsync(this.urlParams.rid, this.userId))) {
+				return API.v1.forbidden();
+			}
+
+			const { file, fields } = await MultipartUploadHandler.parseRequest(this.incoming, {
+				field: 'file',
+				maxSize: settings.get<number>('FileUpload_MaxFileSize'),
+			});
+
+			if (!file) {
+				throw new ClientSafeError('error-no-file-uploaded', 'No file was uploaded');
+			}
+
+			const expiresAt = new Date();
+			expiresAt.setHours(expiresAt.getHours() + 24);
+
+			let content;
+
+			if (fields.content) {
+				try {
+					content = JSON.parse(fields.content);
+				} catch (e) {
+					console.error(e);
+					throw new ClientSafeError('invalid-field-content');
+				}
+			}
+
+			const details = {
+				name: file.filename,
+				size: file.size,
+				type: file.mimetype,
+				rid: this.urlParams.rid,
+				userId: this.userId,
+				content,
+				expiresAt,
+			};
+
+			// TODO: In the future, we should isolate file receival from storage and post-processing.
+			const fileStore = FileUpload.getStore('Uploads');
+			const uploadedFile = await fileStore.insert(details, file.tempFilePath);
+
+			await Uploads.updateFileComplete(uploadedFile._id, this.userId, omit(uploadedFile, '_id'));
+
+			return API.v1.success({
+				file: {
+					_id: uploadedFile._id,
+					url: uploadedFile.path,
+				},
+			});
+		},
+	)
+	.post(
+		'rooms.mediaConfirm/:rid/:fileId',
+		{ authRequired: true, body: mediaConfirmBody, response: { 200: mediaConfirmResponse, ...mediaErrors } },
+		async function action() {
+			if (!(await canAccessRoomIdAsync(this.urlParams.rid, this.userId))) {
+				return API.v1.forbidden();
+			}
+
+			const file = await Uploads.findOneByIdAndUserIdAndRoomId(this.urlParams.fileId, this.userId, this.urlParams.rid);
+
+			if (!file) {
+				throw new ClientSafeError('invalid-file');
+			}
+
+			if ((this.bodyParams.description?.length ?? 0) > settings.get<number>('Message_MaxAllowedSize')) {
+				throw new ClientSafeError('error-message-size-exceeded');
+			}
+
+			file.description = this.bodyParams.description;
+			delete this.bodyParams.description;
+
+			if (this.bodyParams.fileName) {
+				file.name = this.bodyParams.fileName;
+				delete this.bodyParams.fileName;
+			}
+
+			if (this.bodyParams.fileContent) {
+				file.content = this.bodyParams.fileContent;
+				delete this.bodyParams.fileContent;
+			}
+
+			await applyAirGappedRestrictionsValidation(() =>
+				sendFileMessage(this.userId, { roomId: this.urlParams.rid, file, msgData: this.bodyParams }),
+			);
+
+			await Uploads.confirmTemporaryFile(this.urlParams.fileId, this.userId);
+
+			const message = await Messages.getMessageByFileIdAndUsername(file._id, this.userId);
+
+			return API.v1.success({
+				message,
+			});
+		},
+	)
 	.get(
 		'rooms.roles',
 		{
@@ -1516,8 +1589,7 @@ export const roomEndpoints = API.v1
 				type: 'object',
 				properties: {
 					filter: { type: 'string' },
-					offset: { type: 'number' },
-					count: { type: 'number' },
+					...paginationQueryProperties,
 					sort: { type: 'string' },
 				},
 				additionalProperties: true,
@@ -1525,7 +1597,7 @@ export const roomEndpoints = API.v1
 			response: {
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
-				403: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
 				200: ajv.compile<{
 					rooms: Array<Pick<IRoom, RoomAdminFieldsType> & IRoomAbacRedaction>;
 					count: number;
@@ -1538,9 +1610,7 @@ export const roomEndpoints = API.v1
 							type: 'array',
 							items: { type: 'object' }, // relaxed: IRoom subset
 						},
-						count: { type: 'number' },
-						offset: { type: 'number' },
-						total: { type: 'number' },
+						...paginatedResponseProperties,
 						success: { type: 'boolean', enum: [true] },
 					},
 					required: ['rooms', 'count', 'offset', 'total', 'success'],
@@ -1729,13 +1799,14 @@ export const roomEndpoints = API.v1
 			response: {
 				200: roomsBannedUsersResponseSchema,
 				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
 			},
 		},
 		async function action() {
 			const { roomId } = this.queryParams;
 
 			if (!(await canAccessRoomIdAsync(roomId, this.userId))) {
-				return API.v1.unauthorized();
+				return API.v1.forbidden();
 			}
 
 			const { offset, count } = await getPaginationItems(this.queryParams);
@@ -1782,7 +1853,7 @@ export const roomEndpoints = API.v1
 			const { roomId, next, previous, aroundId, lastSeen, showThreadMessages = true } = this.queryParams;
 
 			if ([next, previous, aroundId].filter(Boolean).length > 1) {
-				throw new MeteorError('error-cursor-conflict', 'Only one of "next", "previous" and "aroundId" can be provided');
+				throw new ClientSafeError('error-cursor-conflict', 'Only one of "next", "previous" and "aroundId" can be provided');
 			}
 
 			// Defaults to 20 (matching the replaced DDP method) instead of API_Default_Count, but still
@@ -1838,6 +1909,6 @@ type RoomEndpoints = ExtractRoutesFromAPI<typeof roomEndpoints> &
 	ExtractRoutesFromAPI<typeof roomsSaveDraftEndpoint>;
 
 declare module '@rocket.chat/rest-typings' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends RoomEndpoints {}
 }

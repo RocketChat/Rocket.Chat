@@ -1,5 +1,5 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
-import { Message } from '@rocket.chat/core-services';
+import { Message, Room } from '@rocket.chat/core-services';
 import type { ILivechatDepartment, ILivechatInquiryRecord, IOmnichannelRoom, IOmnichannelRoomClosingInfo } from '@rocket.chat/core-typings';
 import { isOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatDepartment, LivechatInquiry, LivechatRooms, Subscriptions, Users } from '@rocket.chat/models';
@@ -52,7 +52,7 @@ export async function closeRoom(params: CloseRoomParams, attempts = 2): Promise<
 				return closeRoom(params, attempts - 1);
 			}
 
-			throw new Error('error-room-cannot-be-closed-try-again');
+			throw new Error('error-room-cannot-be-closed-try-again', { cause: e });
 		}
 		throw e;
 	} finally {
@@ -183,8 +183,8 @@ async function doCloseRoom(
 	if (!params.forceClose && removedInquiry && removedInquiry.deletedCount !== 1) {
 		throw new Error('Error removing inquiry');
 	}
-	if (removedInquiry.deletedCount) {
-		void notifyOnLivechatInquiryChanged(inquiry!, 'removed');
+	if (removedInquiry.deletedCount && inquiry) {
+		void notifyOnLivechatInquiryChanged(inquiry, 'removed');
 	}
 
 	const updatedRoom = await LivechatRooms.closeRoomById(rid, closeData, { session });
@@ -194,7 +194,7 @@ async function doCloseRoom(
 
 	const subs = await Subscriptions.countByRoomId(rid, { session });
 	if (subs) {
-		const removedSubs = await Subscriptions.removeByRoomId(rid, {
+		const removedSubs = await Room.removeRoomSubscriptions(rid, {
 			async onTrash(doc) {
 				void notifyOnSubscriptionChanged(doc, 'removed');
 			},

@@ -15,7 +15,7 @@ import {
 } from './page-objects';
 import { AdminDeviceManagement } from './page-objects/admin-device-management';
 import { ToastMessages } from './page-objects/fragments';
-import { createTargetChannel, setSettingValueById } from './utils';
+import { createOutgoingWebhook, createTargetChannel, deleteChannel, deleteOutgoingWebhook, setSettingValueById } from './utils';
 import { test, expect } from './utils/test';
 
 test.use({ storageState: Users.admin.state });
@@ -85,7 +85,7 @@ test.describe.parallel('administration', () => {
 			await poAdminUsers.btnNewUser.click();
 			await poAdminUsers.editUser.inputEmail.fill(faker.internet.email());
 			await poAdminUsers.editUser.inputName.fill(faker.person.firstName());
-			await poAdminUsers.editUser.inputUserName.fill(faker.internet.userName());
+			await poAdminUsers.editUser.inputUserName.fill(faker.internet.username());
 			await poAdminUsers.editUser.inputSetManually.click();
 			await poAdminUsers.editUser.inputPassword.fill('P@ssw0rd1234.!');
 			await poAdminUsers.editUser.inputConfirmPassword.fill('P@ssw0rd1234.!');
@@ -100,7 +100,7 @@ test.describe.parallel('administration', () => {
 		});
 
 		test('expect to show join default channels option only when creating new users, not when editing users', async () => {
-			const username = faker.internet.userName();
+			const username = faker.internet.username();
 
 			await poAdminUsers.btnNewUser.click();
 			await poAdminUsers.editUser.inputName.fill(faker.person.firstName());
@@ -136,7 +136,7 @@ test.describe.parallel('administration', () => {
 					email: faker.internet.email(),
 					name: faker.person.fullName(),
 					password: faker.internet.password(),
-					username: faker.internet.userName(),
+					username: faker.internet.username(),
 				});
 
 				user = (await createUserResponse.json()).user;
@@ -145,7 +145,7 @@ test.describe.parallel('administration', () => {
 					email: faker.internet.email(),
 					name: faker.person.fullName(),
 					password: faker.internet.password(),
-					username: faker.internet.userName(),
+					username: faker.internet.username(),
 				});
 
 				ownerUser = (await createOwnerUserResponse.json()).user;
@@ -208,7 +208,7 @@ test.describe.parallel('administration', () => {
 
 		test('should find "general" channel', async ({ page }) => {
 			await poAdminRooms.inputSearchRooms.type('general');
-			await page.waitForSelector('[qa-room-id="GENERAL"]');
+			await page.waitForSelector('[data-qa-room-id="GENERAL"]');
 		});
 
 		test('should edit target channel name', async () => {
@@ -464,6 +464,29 @@ test.describe.parallel('administration', () => {
 		test('should be able to delete an incoming integration', async () => {
 			await poAdminIntegrations.deleteIntegrationByName(incomingIntegrationName);
 			await expect(poAdminIntegrations.getIntegrationByName(incomingIntegrationName)).not.toBeVisible();
+		});
+
+		test.describe('Outgoing webhook history', () => {
+			let outgoingIntegrationId: string;
+			let webhookChannel: string;
+
+			test.beforeAll(async ({ api }) => {
+				webhookChannel = await createTargetChannel(api);
+				outgoingIntegrationId = await createOutgoingWebhook(api, webhookChannel);
+			});
+
+			test.afterAll(async ({ api }) => {
+				if (outgoingIntegrationId) {
+					await deleteOutgoingWebhook(api, outgoingIntegrationId);
+				}
+				await deleteChannel(api, webhookChannel);
+			});
+
+			test('should show the empty state for a webhook that has no history', async () => {
+				await poAdminIntegrations.gotoOutgoingHistory(outgoingIntegrationId);
+
+				await expect(poAdminIntegrations.outgoingHistoryEmptyState).toBeVisible();
+			});
 		});
 	});
 });

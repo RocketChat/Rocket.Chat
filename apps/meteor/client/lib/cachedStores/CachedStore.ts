@@ -139,7 +139,9 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 			this.updatedAt = new Date(updatedAt);
 		}
 
-		this.store.getState().replaceAll(deserializedRecords.filter(hasId));
+		const records = deserializedRecords.filter(hasId);
+		this.store.getState().replaceAll(records);
+		this.handleLoadedFromServer(records);
 
 		this.updatedAt = data.updatedAt || this.updatedAt;
 
@@ -276,7 +278,7 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 		const startTime = new Date();
 		const lastTime = this.updatedAt;
 
-		this.log(`syncing from ${this.updatedAt}`);
+		this.log(`syncing from ${this.updatedAt.toString()}`);
 
 		const data = await this.callSync(this.updatedAt);
 		const changes = [];

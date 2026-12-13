@@ -4,10 +4,13 @@ import { Box, Icon, Palette, borderRadius } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import VoiceActivity from '../VoiceActivity';
-import { useSpeakingRing } from '../hooks/useSpeakingRing';
-import { speakingRingThickness } from '../lib/speakingRing';
-import type { TileParticipant } from '../lib/stageTiles';
+import TileBadge from './TileBadge.js';
+import TilePin from './TilePin.js';
+import VoiceActivity from '../VoiceActivity.js';
+import { useSpeakingRing } from '../hooks/useSpeakingRing.js';
+import { REACTION_VISIBLE_MS } from '../lib/reactions.js';
+import { speakingRingThickness } from '../lib/speakingRing.js';
+import type { TileParticipant } from '../lib/stageTiles.js';
 
 const tileStyles = css`
 	position: relative;
@@ -18,6 +21,8 @@ const tileStyles = css`
 	height: 100%;
 	overflow: hidden;
 	border-radius: ${borderRadius('large')};
+	/* Keeps the layering of the ring and the badges inside the tile, under whatever floats over the stage. */
+	isolation: isolate;
 	container-type: inline-size;
 	color: ${Palette.text['font-pure-white'].toString()};
 `;
@@ -44,16 +49,24 @@ const labelStyles = css`
 	pointer-events: none;
 `;
 
-const sendBadgeStyles = css`
+/** The top-left corner: what the reader's own tile is sending, and the latest reaction from whoever's tile it is. */
+const leftIndicatorRowStyles = css`
 	position: absolute;
 	top: 0.25rem;
 	left: 0.25rem;
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	pointer-events: none;
+	z-index: 2;
+`;
+
+const sendBadgeStyles = css`
 	padding: 0.125rem 0.25rem;
 	border-radius: ${borderRadius('medium')};
 	background-color: ${Palette.surface['surface-overlay'].toString()};
 	color: ${Palette.text['font-pure-white'].toString()};
 	font-variant-numeric: tabular-nums;
-	pointer-events: none;
 `;
 
 const indicatorRowStyles = css`
@@ -63,28 +76,64 @@ const indicatorRowStyles = css`
 	display: flex;
 	gap: 0.25rem;
 	pointer-events: none;
+	z-index: 2;
 `;
 
-const indicatorBadgeStyles = css`
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 1.75rem;
-	height: 1.75rem;
-	border-radius: 50%;
-	background-color: ${Palette.surface['surface-overlay'].toString()};
-	color: ${Palette.text['font-pure-white'].toString()};
+/** Seen for exactly as long as the same reaction rises over the call. */
+const reactionBadgeStyles = css`
+	font-size: 1rem;
+	line-height: 1;
+	animation: rcx-tile-reaction ${REACTION_VISIBLE_MS}ms ease-out forwards;
+
+	@keyframes rcx-tile-reaction {
+		0% {
+			opacity: 0;
+			transform: scale(0.6);
+		}
+		12% {
+			opacity: 1;
+			transform: scale(1);
+		}
+		75% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+		}
+	}
+
+	/* For anyone who asked for less motion: no pop, but still gone when the reaction is. */
+	@media (prefers-reduced-motion: reduce) {
+		animation-name: rcx-tile-reaction-fade;
+	}
+
+	@keyframes rcx-tile-reaction-fade {
+		75% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+		}
+	}
 `;
 
+/** A raised hand waiting its turn: a plate, fixed white like the name it holds, so it reads over any picture. */
 const handRaisedLabelStyles = css`
-	/* Palette carries no button colours: this is the token fuselage's success button is drawn with. */
-	background-color: var(--rcx-color-button-background-success-default);
+	background-color: ${Palette.text['font-pure-white'].toString()};
+	color: ${Palette.text['font-pure-black'].toString()};
 	padding: 0.25rem 0.75rem;
 	border-radius: ${borderRadius('full')};
 	text-shadow: none;
 `;
 
-export type TileFrameProps = Pick<TileParticipant, 'displayName' | 'muted' | 'held' | 'audioStream' | 'handPosition'> & {
+/** The hand at the front of the queue, the one whose turn is next: green, so it stands out from the rest of the line. */
+const nextHandLabelStyles = css`
+	/* Palette carries no button colours: this is the token fuselage's success button is drawn with. */
+	background-color: var(--rcx-color-button-background-success-default);
+	color: ${Palette.text['font-pure-white'].toString()};
+`;
+
+export type TileFrameProps = Pick<TileParticipant, 'displayName' | 'muted' | 'held' | 'audioStream' | 'handPosition' | 'reaction'> & {
 	/** How wide the speaking ring gets at full volume. */
 	ringWidth: number;
 	/**
@@ -92,19 +141,32 @@ export type TileFrameProps = Pick<TileParticipant, 'displayName' | 'muted' | 'he
 	 * else's encoder is doing is not something this client can honestly claim.
 	 */
 	sendHeight?: number;
+	/** Whose tile it is, where the tile offers to pin them. */
+	participantId?: string;
 	/** The picture: their camera, or their avatar. */
 	children: ReactNode;
 };
 
-/** Everything a tile says over the picture: who it is, whether they are speaking, their microphone, their hand. */
-const TileFrame = ({ displayName, muted, held, audioStream, handPosition, ringWidth, sendHeight, children }: TileFrameProps) => {
+/** Everything a tile says over the picture: who it is, whether they are speaking, their microphone, their hand, their reaction. */
+const TileFrame = ({
+	displayName,
+	muted,
+	held,
+	audioStream,
+	handPosition,
+	reaction,
+	ringWidth,
+	sendHeight,
+	participantId,
+	children,
+}: TileFrameProps) => {
 	const { t } = useTranslation();
 	const { audioLevel: rawLevel, ringLevel: displayLevel } = useSpeakingRing(audioStream ?? null, muted);
 	const ringThickness = speakingRingThickness(displayLevel, ringWidth);
 	const ringColor = Palette.stroke['stroke-highlight'].toString();
 
 	return (
-		<Box className={tileStyles}>
+		<Box className={tileStyles} data-tile>
 			{displayLevel > 0 && (
 				<Box
 					style={{
@@ -119,36 +181,55 @@ const TileFrame = ({ displayName, muted, held, audioStream, handPosition, ringWi
 				/>
 			)}
 			{children}
-			<Box className={[labelStyles, handPosition !== undefined ? handRaisedLabelStyles : null]} fontScale='p1'>
+			<Box
+				className={[
+					labelStyles,
+					handPosition !== undefined ? handRaisedLabelStyles : null,
+					handPosition === 1 ? nextHandLabelStyles : null,
+				]}
+				fontScale='p1'
+			>
 				{handPosition !== undefined && (
 					<>
-						<span aria-hidden>✋</span>
+						<Icon name='hand' size='x20' />
 						<VisuallyHidden>{t('Raised_hand')}</VisuallyHidden> ({handPosition}){'  '}
 					</>
 				)}
 				{displayName}
 			</Box>
-			{/* What is sent rather than captured: the encoder drops to a smaller layer when bandwidth or CPU says so. */}
-			{sendHeight && (
-				<Box className={sendBadgeStyles} fontScale='c1'>
-					{sendHeight}p
+			{(sendHeight || reaction) && (
+				<Box className={leftIndicatorRowStyles}>
+					{/* What is sent rather than captured: the encoder drops to a smaller layer when bandwidth or CPU says so. */}
+					{sendHeight && (
+						<Box className={sendBadgeStyles} fontScale='c1'>
+							{sendHeight}p
+						</Box>
+					)}
+					{/* Keyed by the reaction, so a newer one starts over instead of taking up the fade of the one it replaces.
+					    Hidden from assistive technology: the call already announces each reaction as it arrives. */}
+					{reaction && (
+						<TileBadge key={reaction.id} className={reactionBadgeStyles} aria-hidden>
+							{reaction.emoji}
+						</TileBadge>
+					)}
 				</Box>
 			)}
 			<Box className={indicatorRowStyles}>
+				{participantId && <TilePin participantId={participantId} name={displayName} />}
 				{/* The corner always says something about the microphone: crossed out when off, moving with the voice when on. */}
 				{muted ? (
-					<Box className={indicatorBadgeStyles} title={t('Microphone_muted')}>
+					<TileBadge title={t('Microphone_muted')}>
 						<Icon name='mic-off' size='x16' />
 						<VisuallyHidden>{t('Microphone_muted')}</VisuallyHidden>
-					</Box>
+					</TileBadge>
 				) : (
 					<VoiceActivity level={rawLevel} size={18} badge />
 				)}
 				{held && (
-					<Box className={indicatorBadgeStyles} title={t('On_Hold')}>
+					<TileBadge title={t('On_Hold')}>
 						<Icon name='pause-shape-unfilled' size='x16' />
 						<VisuallyHidden>{t('On_Hold')}</VisuallyHidden>
-					</Box>
+					</TileBadge>
 				)}
 			</Box>
 		</Box>

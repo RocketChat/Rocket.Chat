@@ -17,6 +17,7 @@ export type ListItem = {
 	type: 'LIST_ITEM';
 	value: Inlines[];
 	number?: number;
+	nested?: NestedList[];
 };
 
 export type Tasks = {
@@ -27,7 +28,10 @@ export type Task = {
 	type: 'TASK';
 	status: boolean;
 	value: Inlines[];
+	nested?: NestedList[];
 };
+
+export type NestedList = OrderedList | UnorderedList | Tasks;
 
 export type CodeLine = {
 	type: 'CODE_LINE';
@@ -38,7 +42,7 @@ export type TableCellAlignment = 'left' | 'center' | 'right' | undefined;
 
 export type TableCell = {
 	type: 'TABLE_CELL';
-	align: TableCellAlignment;
+	align?: TableCellAlignment | null;
 	value: Inlines[];
 };
 
@@ -289,6 +293,17 @@ export type Inlines =
 	| InlineKaTeX;
 
 export type Blocks =
-	Code | Heading | Quote | SpoilerBlock | ListItem | Tasks | OrderedList | UnorderedList | LineBreak | KaTeX | HorizontalRule | Table;
+	| Code
+	| Heading
+	| Quote
+	| SpoilerBlock
+	| ListItem
+	| Tasks
+	| OrderedList
+	| UnorderedList
+	| LineBreak
+	| KaTeX
+	| HorizontalRule
+	| Table;
 
 export type Root = Array<Paragraph | Blocks> | [BigEmoji];

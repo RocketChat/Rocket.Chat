@@ -1,9 +1,9 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
-import { MeteorError, Presence, StatusVisibility } from '@rocket.chat/core-services';
+import { ClientSafeError, Presence, StatusVisibility } from '@rocket.chat/core-services';
 import { isUserFederated, UserStatus } from '@rocket.chat/core-typings';
 import type { IUser, IRole, IUserSettings, RequiredField } from '@rocket.chat/core-typings';
+import type { Updater } from '@rocket.chat/model-typings';
 import { Users } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
 import type { ClientSession } from 'mongodb';
 
 import { handleBio } from './handleBio';
@@ -25,6 +25,8 @@ import { resolveUsersByUsernames } from '../../statusVisibility/resolveUsers';
 import { saveCustomFields } from '../saveCustomFields';
 import { saveUserIdentity } from '../saveUserIdentity';
 import { setEmail } from '../setEmail';
+
+const isBroken = shouldBreakInVersion('9.0.0');
 
 export type SaveUserData = {
 	_id?: IUser['_id'];
@@ -55,7 +57,8 @@ export type SaveUserData = {
 	presenceDisabledByAdmin?: boolean;
 	statusVisibilityDeniedByAdmin?: string[];
 
-	freeSwitchExtension?: string;
+	sipExtension?: string;
+	phones?: IUser['phones'];
 };
 export type UpdateUserData = RequiredField<SaveUserData, '_id'>;
 export const isUpdateUserData = (params: SaveUserData): params is UpdateUserData => '_id' in params && !!params._id;
@@ -67,7 +70,7 @@ type SaveUserOptions = {
 const findUserById = async (uid: IUser['_id']): Promise<IUser> => {
 	const user = await Users.findOneById(uid);
 	if (!user) {
-		throw new Meteor.Error('error-invalid-user', 'Invalid user');
+		throw new ClientSafeError('error-invalid-user', 'Invalid user');
 	}
 
 	return user;
@@ -102,13 +105,94 @@ const getOwnStatus = ({ statusDefault, statusSource, previousState }: IUser): Us
 	return UserStatus.ONLINE;
 };
 
+const applyRandomPasswordRequest = (userData: SaveUserData): boolean => {
+	let sendPassword = false;
+
+	if (Object.hasOwn(userData, 'setRandomPassword')) {
+		if (userData.setRandomPassword) {
+			userData.password = generatePassword();
+			userData.requirePasswordChange = true;
+			sendPassword = true;
+		}
+
+		delete userData.setRandomPassword;
+	}
+
+	return sendPassword;
+};
+
+const setProfileFields = (updater: Updater<IUser>, userData: SaveUserData): void => {
+	if (typeof userData.bio !== 'undefined') {
+		handleBio(updater, userData.bio);
+	}
+
+	if (typeof userData.nickname !== 'undefined') {
+		handleNickname(updater, userData.nickname);
+	}
+
+	if (userData.roles) {
+		updater.set('roles', userData.roles);
+	}
+	if (userData.settings) {
+		updater.set('settings', { preferences: userData.settings.preferences });
+	}
+
+	if (userData.language) {
+		updater.set('language', userData.language);
+	}
+
+	if (typeof userData.requirePasswordChange !== 'undefined') {
+		updater.set('requirePasswordChange', userData.requirePasswordChange);
+		if (!userData.requirePasswordChange) {
+			updater.unset('requirePasswordChangeReason');
+		}
+	}
+};
+
+const setSipExtension = (updater: Updater<IUser>, userData: SaveUserData, oldUserData: IUser): void => {
+	if (typeof userData.sipExtension === 'string' && userData.sipExtension !== (oldUserData?.sipExtension ?? '')) {
+		if (userData.sipExtension.trim() === '') {
+			updater.unset('sipExtension');
+		} else {
+			updater.set('sipExtension', userData.sipExtension);
+		}
+	}
+};
+
+const setEmailVerification = (updater: Updater<IUser>, userData: SaveUserData, oldUserData: IUser): void => {
+	if (typeof userData.verified === 'boolean') {
+		if (oldUserData && 'emails' in oldUserData && oldUserData.emails?.some(({ address }) => address === userData.email)) {
+			const index = oldUserData.emails.findIndex(({ address }) => address === userData.email);
+			updater.set(`emails.${index}.verified`, userData.verified);
+		}
+		if (!userData.email) {
+			updater.set(`emails.0.verified`, userData.verified);
+		}
+	}
+};
+
+const setPresenceDisabledByAdmin = (updater: Updater<IUser>, userData: SaveUserData, oldUserData: IUser): boolean => {
+	const presenceChanged =
+		userData.presenceDisabledByAdmin !== undefined && userData.presenceDisabledByAdmin !== (oldUserData?.presenceDisabledByAdmin === true);
+
+	if (presenceChanged) {
+		if (userData.presenceDisabledByAdmin) {
+			updater.set('presenceDisabledByAdmin', true);
+		} else {
+			updater.unset('presenceDisabledByAdmin');
+		}
+	}
+
+	return presenceChanged;
+};
+
 const _saveUser = (session?: ClientSession) =>
 	async function (userId: IUser['_id'], userData: SaveUserData, options?: SaveUserOptions) {
 		const performedBy = await findUserById(userId);
 
 		const oldUserData = userData._id && (await Users.findOneById(userData._id));
 		if (oldUserData && isUserFederated(oldUserData)) {
-			throw new Meteor.Error('Edit_Federated_User_Not_Allowed', 'Not possible to edit a federated user');
+			throw new ClientSafeError('Edit_Federated_User_Not_Allowed', 'Not possible to edit a federated user');
 		}
 
 		await validateUserData(userId, userData);
@@ -118,17 +202,7 @@ const _saveUser = (session?: ClientSession) =>
 			oldUser: oldUserData,
 		});
 
-		let sendPassword = false;
-
-		if (userData.hasOwnProperty('setRandomPassword')) {
-			if (userData.setRandomPassword) {
-				userData.password = generatePassword();
-				userData.requirePasswordChange = true;
-				sendPassword = true;
-			}
-
-			delete userData.setRandomPassword;
-		}
+		let sendPassword = applyRandomPasswordRequest(userData);
 
 		if (!isUpdateUserData(userData)) {
 			// TODO audit new users
@@ -136,7 +210,7 @@ const _saveUser = (session?: ClientSession) =>
 		}
 
 		if (!oldUserData) {
-			throw new MeteorError('error-user-not-found', 'User not found', {
+			throw new ClientSafeError('error-user-not-found', 'User not found', {
 				method: 'saveUser',
 			});
 		}
@@ -148,7 +222,7 @@ const _saveUser = (session?: ClientSession) =>
 		// update user
 		const updater = Users.getUpdater();
 
-		if (userData.hasOwnProperty('username') || userData.hasOwnProperty('name')) {
+		if (Object.hasOwn(userData, 'username') || Object.hasOwn(userData, 'name')) {
 			if (
 				!(await saveUserIdentity({
 					_id: userData._id,
@@ -159,7 +233,7 @@ const _saveUser = (session?: ClientSession) =>
 					session,
 				}))
 			) {
-				throw new Meteor.Error('error-could-not-save-identity', 'Could not save user identity', {
+				throw new ClientSafeError('error-could-not-save-identity', 'Could not save user identity', {
 					method: 'saveUser',
 				});
 			}
@@ -186,56 +260,25 @@ const _saveUser = (session?: ClientSession) =>
 			sendPassword = false;
 		}
 
-		handleBio(updater, userData.bio);
-		handleNickname(updater, userData.nickname);
+		setProfileFields(updater, userData);
 
-		if (userData.roles) {
-			updater.set('roles', userData.roles);
-		}
-		if (userData.settings) {
-			updater.set('settings', { preferences: userData.settings.preferences });
-		}
+		setSipExtension(updater, userData, oldUserData);
 
-		if (userData.language) {
-			updater.set('language', userData.language);
-		}
+		const unset: Record<string, number> = {};
 
-		if (typeof userData.requirePasswordChange !== 'undefined') {
-			updater.set('requirePasswordChange', userData.requirePasswordChange);
-			if (!userData.requirePasswordChange) {
-				updater.unset('requirePasswordChangeReason');
-			}
-		}
-
-		if (typeof userData.freeSwitchExtension === 'string' && userData.freeSwitchExtension !== (oldUserData?.freeSwitchExtension ?? '')) {
-			if (userData.freeSwitchExtension.trim() === '') {
-				updater.unset('freeSwitchExtension');
+		if (Array.isArray(userData.phones)) {
+			if (userData.phones.length === 0) {
+				updater.unset('phones');
+				delete userData.phones;
+				unset.phones = 1;
 			} else {
-				updater.set('freeSwitchExtension', userData.freeSwitchExtension);
+				updater.set('phones', userData.phones);
 			}
 		}
 
-		if (typeof userData.verified === 'boolean') {
-			if (oldUserData && 'emails' in oldUserData && oldUserData.emails?.some(({ address }) => address === userData.email)) {
-				const index = oldUserData.emails.findIndex(({ address }) => address === userData.email);
-				updater.set(`emails.${index}.verified`, userData.verified);
-			}
-			if (!userData.email) {
-				updater.set(`emails.0.verified`, userData.verified);
-			}
-		}
+		setEmailVerification(updater, userData, oldUserData);
 
-		const presenceChanged =
-			userData.presenceDisabledByAdmin !== undefined &&
-			userData.presenceDisabledByAdmin !== (oldUserData?.presenceDisabledByAdmin === true);
-
-		if (presenceChanged) {
-			if (userData.presenceDisabledByAdmin) {
-				updater.set('presenceDisabledByAdmin', true);
-			} else {
-				updater.unset('presenceDisabledByAdmin');
-			}
-		}
+		const presenceChanged = setPresenceDisabledByAdmin(updater, userData, oldUserData);
 
 		const deniedByAdmin =
 			userData.statusVisibilityDeniedByAdmin !== undefined
@@ -261,7 +304,9 @@ const _saveUser = (session?: ClientSession) =>
 			await saveCustomFields(userData._id, userData.customFields, { _updater: updater, session });
 		}
 
-		await Users.updateFromUpdater({ _id: userData._id }, updater, { session });
+		if (updater.hasChanges()) {
+			await Users.updateFromUpdater({ _id: userData._id }, updater, { session });
+		}
 
 		await onceTransactionCommitedSuccessfully(async () => {
 			if (presenceChanged || deniedByAdminChanged) {
@@ -284,8 +329,13 @@ const _saveUser = (session?: ClientSession) =>
 				if (userData.active !== undefined) {
 					updater.set('active', userData.active);
 				}
-				options.auditStore.setUpdateFilter(updater.getRawUpdateFilter());
-				void options.auditStore.commitAuditEvent();
+				if (userData.username && userData.username !== oldUserData.username) {
+					updater.set('username', userData.username);
+				}
+				if (updater.hasChanges()) {
+					options.auditStore.setUpdateFilter(updater.getRawUpdateFilter());
+					void options.auditStore.commitAuditEvent();
+				}
 			}
 
 			// App IPostUserUpdated event hook
@@ -311,6 +361,7 @@ const _saveUser = (session?: ClientSession) =>
 			if (typeof userData.verified === 'boolean') {
 				delete userData.verified;
 			}
+
 			const { statusVisibilityDeniedByAdmin: _adminOnly, statusText: _presenceOwned, ...notifiableUserData } = userData;
 
 			void notifyOnUserChange({
@@ -320,13 +371,13 @@ const _saveUser = (session?: ClientSession) =>
 					...notifiableUserData,
 					emails: userUpdated?.emails,
 				},
+				unset,
 			});
 		}, session);
 
 		return true;
 	};
 
-const isBroken = shouldBreakInVersion('9.0.0');
 export const saveUser = (() => {
 	if (!process.env.DEBUG_DISABLE_USER_AUDIT) {
 		return wrapInSessionTransaction(_saveUser);

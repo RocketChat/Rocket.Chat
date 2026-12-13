@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 
-import ToggleButton from './ToggleButton';
+import ToggleButton from './ToggleButton.js';
 
 export default {
 	component: ToggleButton,
@@ -19,5 +19,16 @@ export const ToggleButtonStory: StoryObj<typeof ToggleButton> = {
 				onToggle={() => setPressed(!pressed)}
 			/>
 		);
+	},
+};
+
+/** Pressed, for something the user is doing rather than something they have turned off: the glyph goes blue. */
+export const PressedInfo: StoryObj<typeof ToggleButton> = {
+	args: {
+		label: 'Raise hand',
+		titles: ['Raise hand', 'Lower hand'],
+		icons: ['hand', 'hand'],
+		pressed: true,
+		info: true,
 	},
 };

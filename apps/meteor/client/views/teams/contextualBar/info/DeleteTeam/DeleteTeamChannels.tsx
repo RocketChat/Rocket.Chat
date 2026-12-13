@@ -1,9 +1,11 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
-import { Box } from '@rocket.chat/fuselage';
+import { Text } from '@rocket.chat/fuselage';
 import { GenericModal } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
 import ChannelDeletionTable from './ChannelDeletionTable';
+import ModalBody from '../../../../../components/ModalBody';
+import ModalParagraph from '../../../../../components/ModalParagraph';
 
 export type DeleteTeamChannelsProps = {
 	rooms: Serialized<IRoom>[];
@@ -33,21 +35,23 @@ const DeleteTeamChannels = ({
 			onClose={onCancel}
 			confirmText={t('Continue')}
 		>
-			<Box withRichContent marginBlockEnd={16}>
-				<Box is='span' color='status-font-on-danger' fontWeight='bold'>
-					{t('Team_Delete_Channel_modal_content_danger')}{' '}
-				</Box>
-				{t('Teams_delete_team_Warning')}
-			</Box>
-			<Box>
-				{t('Teams_delete_team_choose_channels')} {t('Teams_delete_team_public_notice')}
-			</Box>
-			<ChannelDeletionTable
-				rooms={rooms}
-				onToggleAllRooms={onToggleAllRooms}
-				onChangeRoomSelection={onChangeRoomSelection}
-				selectedRooms={selectedRooms}
-			/>
+			<ModalBody>
+				<ModalParagraph>
+					<Text is='strong' color='status-font-on-danger'>
+						{t('Team_Delete_Channel_modal_content_danger')}
+					</Text>{' '}
+					{t('Teams_delete_team_Warning')}
+				</ModalParagraph>
+				<ModalParagraph>
+					{t('Teams_delete_team_choose_channels')} {t('Teams_delete_team_public_notice')}
+				</ModalParagraph>
+				<ChannelDeletionTable
+					rooms={rooms}
+					onToggleAllRooms={onToggleAllRooms}
+					onChangeRoomSelection={onChangeRoomSelection}
+					selectedRooms={selectedRooms}
+				/>
+			</ModalBody>
 		</GenericModal>
 	);
 };

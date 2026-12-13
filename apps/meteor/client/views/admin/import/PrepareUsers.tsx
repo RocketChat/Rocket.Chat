@@ -1,4 +1,5 @@
-import { CheckBox, Table, Tag, Pagination, TableHead, TableRow, TableCell, TableBody } from '@rocket.chat/fuselage';
+import { CheckBox, Tag, Pagination, TableHead, TableRow, TableCell, TableBody } from '@rocket.chat/fuselage';
+import { GenericTable } from '@rocket.chat/ui-client';
 import type { Dispatch, SetStateAction, ChangeEvent } from 'react';
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,10 +26,10 @@ const PrepareUsers = ({ usersCount, users, setUsers }: PrepareUsersProps) => {
 
 	return (
 		<>
-			<Table>
+			<GenericTable fixed={false} columns={['x36', 'auto', 'auto', 'auto']}>
 				<TableHead>
 					<TableRow>
-						<TableCell width='x36'>
+						<TableCell>
 							<CheckBox
 								checked={usersCount > 0}
 								indeterminate={usersCount > 0 && usersCount !== users.length}
@@ -50,15 +51,15 @@ const PrepareUsers = ({ usersCount, users, setUsers }: PrepareUsersProps) => {
 								}}
 							/>
 						</TableCell>
-						<TableCell is='th'>{t('Username')}</TableCell>
-						<TableCell is='th'>{t('Email')}</TableCell>
-						<TableCell is='th'></TableCell>
+						<TableCell>{t('Username')}</TableCell>
+						<TableCell>{t('Email')}</TableCell>
+						<TableCell></TableCell>
 					</TableRow>
 				</TableHead>
 				<TableBody>
 					{users.slice(current, current + itemsPerPage).map((user) => (
 						<TableRow key={user.user_id}>
-							<TableCell width='x36'>
+							<TableCell>
 								<CheckBox
 									checked={user.do_import}
 									onChange={(event: ChangeEvent<HTMLInputElement>): void => {
@@ -73,8 +74,9 @@ const PrepareUsers = ({ usersCount, users, setUsers }: PrepareUsersProps) => {
 						</TableRow>
 					))}
 				</TableBody>
-			</Table>
+			</GenericTable>
 			<Pagination
+				divider
 				current={current}
 				itemsPerPage={itemsPerPage}
 				count={users.length || 0}

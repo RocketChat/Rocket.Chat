@@ -1,6 +1,8 @@
 import { RoomHistoryManager } from './RoomHistoryManager';
 import { sdk } from './SDKClient';
-import { Messages } from '../stores';
+import { getUserPreference } from './getUserPreference';
+import { getUserId } from './user';
+import { Messages, PublicSettings } from '../stores';
 
 jest.mock('./SDKClient', () => ({
 	sdk: {
@@ -40,6 +42,11 @@ jest.mock('../stores', () => ({
 			some: jest.fn(),
 		},
 	},
+	PublicSettings: {
+		state: {
+			get: jest.fn(),
+		},
+	},
 	Subscriptions: {
 		state: {
 			find: jest.fn(),
@@ -48,6 +55,8 @@ jest.mock('../stores', () => ({
 }));
 
 const mockedGet = jest.mocked(sdk.rest.get);
+const mockedGetUserId = jest.mocked(getUserId);
+const mockedGetSetting = jest.mocked(PublicSettings.state.get);
 
 const createMessage = (rid: string, _id: string) => ({
 	_id,
@@ -96,4 +105,36 @@ describe('RoomHistoryManager', () => {
 		expect(RoomHistoryManager.isLoading('room-a')).toBe(false);
 		expect(RoomHistoryManager.isLoading('room-b')).toBe(false);
 	});
+
+	it('does not request history once the session ended', async () => {
+		mockedGetUserId.mockReturnValue(undefined);
+
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+		await expect(RoomHistoryManager.getSurroundingMessages({ _id: 'message-id', rid: 'room-a' })).resolves.toBeUndefined();
+
+		expect(mockedGet).not.toHaveBeenCalled();
+	});
+
+	it('requests history without a user when anonymous read is enabled', async () => {
+		mockedGetUserId.mockReturnValue(undefined);
+		mockedGetSetting.mockReturnValue({ value: true } as never);
+
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+
+		expect(mockedGet).toHaveBeenCalledWith('/v1/rooms.history', { roomId: 'room-a', count: 50, showThreadMessages: false });
+	});
+
+	it.each([true, false])(
+		'loads the main feed around a message following the thread messages preference (%s)',
+		async (showThreadsInMainChannel) => {
+			jest.mocked(getUserPreference).mockReturnValue(showThreadsInMainChannel);
+
+			await RoomHistoryManager.getSurroundingChannelMessages({ _id: 'message-id', rid: 'room-a' });
+
+			expect(mockedGet).toHaveBeenCalledWith(
+				'/v1/rooms.history',
+				expect.objectContaining({ roomId: 'room-a', aroundId: 'message-id', showThreadMessages: showThreadsInMainChannel }),
+			);
+		},
+	);
 });

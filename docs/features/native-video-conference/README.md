@@ -24,9 +24,14 @@ Because the call only renders in the window, the server registers the provider o
 **and** `VideoConf_Conference_Window_Enabled` is on. A provider in the registry is one the camera button offers, and
 offering one that has nowhere to render turns a misconfiguration into a silent, audio-only call.
 
+LiveKit is also sold apart from the rest of video conferencing: it needs the `video-conference-native` license module
+on top of `videoconference-enterprise`. The provider is registered only while the license includes it, and is withdrawn
+as soon as a license without it is applied, no restart needed. `video-conference.callConfig` checks it too, since a call
+started while it was licensed outlives the license: from then on nobody can join or rejoin it.
+
 ## Settings
 
-Under **Video Conference → LiveKit** (enterprise):
+Under **Video Conference → LiveKit** (the `video-conference-native` module):
 
 | Setting | Purpose |
 | --- | --- |
@@ -70,16 +75,123 @@ The camera menu offers *Auto / 1080p / 720p / 360p / 180p*, and the local tile s
 Choosing restarts the camera at the new preset, and the choice is remembered only once the restart succeeded. Chosen
 with the camera off, it is remembered straight away and applied when the camera comes back on.
 
+## Noise cancellation
+
+The microphone menu offers *Off / Standard / Advanced*: no filter, the browser's `noiseSuppression`, or RNNoise
+(`@sapphi-red/web-noise-suppressor`) in an AudioWorklet. The browser's filter is the default, since it is what calls
+had before there was a choice.
+
+- **RNNoise never runs on top of the browser's filter.** Two suppressors in a row eat into the voice, so choosing it
+  first restarts the microphone with `noiseSuppression: false`, and the room's audio capture defaults follow the
+  choice so a microphone opened later starts that way. The restart passes every constraint the track has: the ones
+  passed replace them all, and without the device the restart opens the browser's default microphone.
+- **RNNoise gets its own 48 kHz `AudioContext`.** It was trained at that rate, and the room's context runs at the
+  output device's, often 44.1 kHz.
+- **It fails rather than sends silence.** A context the browser keeps suspended (no user gesture yet in this window), or
+  one the browser cannot feed a microphone into at another rate (Firefox), would publish a silent track. The processor
+  throws instead and the call falls back to the browser's filter. A failure at the start of the call keeps the choice
+  on offer, since choosing it from the menu is the gesture it lacked; a failure the reader asked for hides it.
+- **The workspace serves the files** at `/video-conference/rnnoise/` from the installed package, by its package exports,
+  so clients never reach a third party. About 125 KB gzipped, fetched the first time it is chosen; the WebAssembly is
+  kept for the page. The URLs carry no version, so the files are revalidated (`Last-Modified`) rather than cached for
+  a while: an upgrade would otherwise pair a new client with an old worklet.
+- **A browser that cannot run RNNoise** (no AudioWorklet) never tries: a remembered *Advanced* runs, and shows, as
+  *Standard*.
+
+## Screen audio
+
+A screen is shared with its audio whenever the browser's picker lets it through: the picker is asked for both, and
+the sharer decides there, per share, with the picker's own "share audio" choice. Some browsers and some sources (a
+window, in most) offer no audio at all.
+
+- **The audio is its own track** (`screen_share_audio`), played for everyone else with the rest of the call's audio.
+  It is never played back to the sharer.
+- **The sharer can mute it** from the corner of their own screen, large or thumbnail, without stopping the share.
+  Muting keeps the track published, so unmuting needs no new prompt.
+- **A share is whole or absent.** The screen and its audio are published together; when either cannot be, the other
+  is withdrawn and the capture stopped, so a share never stays listed after its capture ended.
+- **A share started without audio offers no mute control.** Audio cannot be added to a capture the browser already
+  granted; the sharer has to stop and share again.
+
+## Pinning
+
+A participant can pin one person, themselves included, to see them large. The pin belongs to that call window alone:
+nothing is sent to the server or to the other participants, and nobody else's stage changes.
+
+- In Sidebar and Spotlight the pinned person replaces the active speaker as the large view. In Grid, and in Spotlight
+  while a share is live, the stage takes the sidebar arrangement while the pin lasts, and the layout setting stays as
+  chosen.
+- A pin takes the stage over screen shares too: while someone is pinned, every share is a thumbnail at the head of
+  the strip, a share that starts joins them there, and choosing a share from its thumbnail ends the pin.
+- When the pinned person drops out of the call's video, the stage carries on unpinned. If they are back within 30
+  seconds, as after a reconnect or a reload of their window, the pin applies again; otherwise it is forgotten.
+- Changing layout or opening a panel keeps it; leaving the call, the call ending or reloading the window clears it.
+
+Screens follow the same rule: the reader's choice holds. With nothing chosen, the share that started last is on the
+stage. A share pinned from its thumbnail, or from the sharer's row in the People panel, stays there whatever starts
+after it. Unpinning the share on the stage, chosen or not, returns the reader's layout: shares then lead the grid's
+cells or the sidebar's thumbnails (Spotlight draws none; they are pinned from the People panel), and a share that
+starts joins them, until the reader pins one or nobody is sharing anymore. One pin holds at a time: pinning a person
+ends the choice of screen, and pinning a screen ends the person pin.
+
+Tiles offer the control on hover and focus, and always on a touch screen, except tiles narrower than a strip
+thumbnail, which only show the mark; the People panel offers it for everyone in the call's video, including people the
+layout does not draw.
+
+## Keyboard shortcuts
+
+| Shortcut | Does |
+| --- | --- |
+| `Ctrl + D` (`⌘ + D` on a Mac) | Mutes or unmutes the microphone. |
+| Hold `Space` | Push to talk: opens a muted microphone until the key is let go. Off until turned on. |
+| `Ctrl + E` (`⌘ + E` on a Mac) | Turns the camera on or off. |
+| `Ctrl + Alt + H` | Raises or lowers the hand. |
+| `Ctrl + Alt + C` | Shows or hides the chat. |
+| `Ctrl + Alt + P` | Shows or hides the participants. |
+
+They are registered in the shortcut registry under the `conference` scope, which the conference route makes the active
+one, so they exist only in the call window and the workspace's shortcuts do not fire there. The panel shortcuts belong
+to the window and work for every provider; the rest need a call running in the window, since a provider's own page
+keeps its own controls.
+
+- **None of them works while typing**, in a field or with a modal open, like the workspace's own shortcuts.
+- **The `Ctrl + Alt` shortcuts follow the letter, then the key.** A press that reports the letter is matched by it, so
+  the shortcut is on the reader's own H, C or P whatever the layout. A press that reports anything else (a Mac with
+  Option held reports the symbol Option types, and a Cyrillic or Greek layout its own letter) is matched by where a
+  QWERTY keyboard has the letter. tinykeys matches a binding against either, and has no way to ask for one only when
+  the other is missing, so each shortcut is two bindings and the second stands down when the first can answer. It runs
+  one binding per press, the first that matches, so the second is registered as a `fallback`, which the registry
+  binds after everything else: a press that reports H on the key QWERTY gives to P is the hand's, not the
+  participants'.
+- **`Shift + ?` lists them**, registered a second time under `conference` since the workspace's is not active here.
+- **Push to talk is a preference**, kept with the rest of the call preferences and turned on from the microphone menu.
+  Space already scrolls and presses whatever has the focus, so it is not taken until asked for, and even then a button,
+  a menu item or a field that has the focus keeps it.
+- **Push to talk is not the mute button held down.** It asks the provider for the microphone's state outright rather
+  than toggling it, so a tap shorter than the time the microphone takes to open still ends muted, and it is never
+  remembered as how to arrive at the next call. Losing the window's focus counts as letting go, because a key
+  released in another window is never reported. The registry hears the key come up as well as go down (`useHoldShortcut`),
+  even if other modifiers are held and focus moves within the conference window; blur handles leaving it.
+
 ## Data-channel messages
 
 | Type | Reliable | Payload | Meaning |
 | --- | --- | --- | --- |
 | `hand` | yes | `{ raised, raisedAt, rebroadcast? }` | Raised hands. `rebroadcast` restates a hand for someone who arrived later; only new hands chime. |
-| `reaction` | no | `{ emoji, reactionId? }` | Floating reactions, 3.5s on receivers. |
+| `reaction` | no | `{ emoji, reactionId? }` | Floating reactions: seen for 3s, kept for 3.5s on receivers. |
 | `mute` | yes | `{ target }` | Asks one participant to mute. Only the target acts on it, by muting itself; nothing reaches into anyone's machine. |
 
 Reactions rise from the call area with the sender's name, and raised hands are listed next to the participants button,
 because a call can be larger than the tiles it shows.
+
+Raised hands are a queue. The top bar names the front of it — "You" when that is the reader — and lists the whole line,
+including hands whose tiles are not on screen. On the tiles that are, only the front of the queue gets a green plate:
+anyone else in line gets a white one with their place in it, so whose turn is next reads at a glance however many hands
+are up.
+
+A sender's latest reaction also sits in the top-left corner of their own tile, opposite the microphone, for exactly as
+long as it rises (`REACTION_VISIBLE_MS`) — not for the provider's longer `REACTION_TTL_MS`, which only bounds how long it
+is kept. A newer reaction from the same person replaces it and starts the time over.
 
 ## Who gets rung
 
@@ -97,4 +209,4 @@ The preflight's **Ring participants** switch lets the caller decide, and is reme
 - The resolution picker restarts the camera with a capture preset, which is a hint to the camera rather than a cap on
   the encoder. Publish options would be the right tool.
 - No e2e coverage for the native flow yet.
-- Background blur and noise suppression ship in a follow-up.
+- Background blur ships in a follow-up.

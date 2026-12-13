@@ -166,15 +166,8 @@ const normalizeKey = (id: unknown): string => (typeof id === 'string' ? id : nor
 
 const normalizeDoc = <T extends { _id: string }>(doc: T): T | undefined => {
 	const id = normalizeKey(doc._id);
-
-	if (!id) {
-		return undefined;
-	}
-
-	if (doc._id === id) {
-		return doc;
-	}
-
+	if (!id) return undefined;
+	if (doc._id === id) return doc;
 	return { ...doc, _id: id };
 };
 
@@ -240,18 +233,14 @@ export const createDocumentMapStore = <T extends { _id: string }>({ onInvalidate
 			const normalizedRecords = new Map<T['_id'], T>();
 			for (const record of records) {
 				const doc = normalizeDoc(record);
-				if (doc) {
-					normalizedRecords.set(doc._id, doc);
-				}
+				if (doc) normalizedRecords.set(doc._id, doc);
 			}
 			set({ records: normalizedRecords });
 			onInvalidateAll?.();
 		},
 		store: (doc) => {
 			const item = normalizeDoc(doc);
-			if (!item) {
-				return;
-			}
+			if (!item) return;
 			set((state) => ({ records: new Map(state.records).set(item._id, item) }));
 			onInvalidate?.(item);
 		},
@@ -259,29 +248,24 @@ export const createDocumentMapStore = <T extends { _id: string }>({ onInvalidate
 			const normalizedDocs: T[] = [];
 			set((state) => {
 				const records = new Map(state.records);
-
 				for (const doc of docs) {
 					const item = normalizeDoc(doc);
-					if (!item) {
-						continue;
-					}
+					if (!item) continue;
 					records.set(item._id, item);
 					normalizedDocs.push(item);
 				}
-
 				return { records };
 			});
 			onInvalidate?.(...normalizedDocs);
 		},
 		delete: (_id) => {
 			const id = normalizeKey(_id);
-			if (!id) {
-				return;
-			}
+			if (!id) return;
 			const affected: T[] = [];
 			set((state) => {
 				const records = new Map(state.records);
-				if (onInvalidate && state.records.has(id)) affected.push(state.records.get(id)!);
+				const record = state.records.get(id);
+				if (onInvalidate && record) affected.push(record);
 				records.delete(id);
 				return { records };
 			});
@@ -311,7 +295,7 @@ export const createDocumentMapStore = <T extends { _id: string }>({ onInvalidate
 
 			const records = new Map<T['_id'], T>();
 
-			for await (const record of get().records.values()) {
+			for (const record of get().records.values()) {
 				if (predicate(record)) {
 					const newRecord = await modifier(record);
 					records.set(record._id, newRecord);

@@ -1,5 +1,5 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import { Box, MessageDivider, Throbber } from '@rocket.chat/fuselage';
+import { MessageDivider } from '@rocket.chat/fuselage';
 import type { Keys as IconName } from '@rocket.chat/icons';
 import { MessageTypes } from '@rocket.chat/message-types';
 import {
@@ -10,6 +10,7 @@ import {
 	ContextualbarTitle,
 	ContextualbarClose,
 	ContextualbarEmptyContent,
+	ContextualbarSkeletonContent,
 	ContextualbarDialog,
 } from '@rocket.chat/ui-client';
 import { useUserPreference, useRoomToolbox } from '@rocket.chat/ui-contexts';
@@ -18,9 +19,11 @@ import type { ReactNode } from 'react';
 import { useCallback } from 'react';
 import { Virtuoso } from 'react-virtuoso';
 
+import ListViewport from '../../../components/ListViewport';
 import RoomMessage from '../../../components/message/variants/RoomMessage';
 import SystemMessage from '../../../components/message/variants/SystemMessage';
 import { useFormatDate } from '../../../hooks/useFormatDate';
+import { useMessageRowListNavigation } from '../../../hooks/useMessageRowListNavigation';
 import type { MessageActionContext } from '../../../lib/MessageAction';
 import MessageListErrorBoundary from '../MessageList/MessageListErrorBoundary';
 import { isMessageNewDay } from '../MessageList/lib/isMessageNewDay';
@@ -37,6 +40,7 @@ export type MessageListTabProps = {
 
 const MessageListTab = ({ iconName, title, emptyResultMessage, context, queryResult }: MessageListTabProps) => {
 	const formatDate = useFormatDate();
+	const messageListRef = useMessageRowListNavigation();
 	const showUserAvatar = !!useUserPreference<boolean>('displayAvatars');
 
 	const { closeTab } = useRoomToolbox();
@@ -53,12 +57,8 @@ const MessageListTab = ({ iconName, title, emptyResultMessage, context, queryRes
 				<ContextualbarTitle>{title}</ContextualbarTitle>
 				<ContextualbarClose onClick={handleTabBarCloseButtonClick} />
 			</ContextualbarHeader>
-			<ContextualbarContent flexShrink={1} flexGrow={1} paddingInline={0}>
-				{queryResult.isLoading && (
-					<Box paddingInline={24} paddingBlock={12}>
-						<Throbber size='x12' />
-					</Box>
-				)}
+			<ContextualbarContent flush>
+				{queryResult.isLoading && <ContextualbarSkeletonContent />}
 				{queryResult.isSuccess && (
 					<>
 						{queryResult.data.length === 0 && <ContextualbarEmptyContent title={emptyResultMessage} />}
@@ -66,7 +66,7 @@ const MessageListTab = ({ iconName, title, emptyResultMessage, context, queryRes
 						{queryResult.data.length > 0 && (
 							<MessageListErrorBoundary>
 								<MessageListProvider>
-									<Box is='section' display='flex' flexDirection='column' flexGrow={1} flexShrink={1} flexBasis='auto' height='full'>
+									<ListViewport ref={messageListRef}>
 										<VirtualizedScrollbars>
 											<Virtuoso
 												totalCount={queryResult.data.length}
@@ -105,7 +105,7 @@ const MessageListTab = ({ iconName, title, emptyResultMessage, context, queryRes
 												}}
 											/>
 										</VirtualizedScrollbars>
-									</Box>
+									</ListViewport>
 								</MessageListProvider>
 							</MessageListErrorBoundary>
 						)}

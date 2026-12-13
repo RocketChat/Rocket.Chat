@@ -32,13 +32,20 @@ export async function sendTargetChannelMessage(api: BaseTest['api'], roomName: s
 		channel: { _id: rid },
 	}: { channel: IRoom } = await response.json();
 
-	await api.post('/chat.sendMessage', {
+	const { pinned, ...messageOptions } = options ?? {};
+
+	const sendResponse = await api.post('/chat.sendMessage', {
 		message: {
 			rid,
 			msg: options?.msg || 'simple message',
-			...options,
+			...messageOptions,
 		},
 	});
+
+	if (pinned) {
+		const { message }: { message: IMessage } = await sendResponse.json();
+		await api.post('/chat.pinMessage', { messageId: message._id });
+	}
 
 	return options?.msg || 'simple message';
 }
@@ -128,25 +135,13 @@ export async function createTargetDiscussion(api: BaseTest['api']): Promise<Reco
 	return discussion;
 }
 
-export async function createChannelWithTeam(api: BaseTest['api']): Promise<Record<string, string>> {
-	const channelName = faker.string.uuid();
-	const teamName = faker.string.uuid();
-
-	const teamResponse = await api.post('/teams.create', { name: teamName, type: 1, members: ['user2'] });
-	const { team } = await teamResponse.json();
-
-	await api.post('/channels.create', { name: channelName, members: ['user1'], extraData: { teamId: team._id } });
-
-	return { channelName, teamName };
-}
-
 export async function createArchivedChannel(api: BaseTest['api']): Promise<string> {
 	const { channel } = await createTargetChannelAndReturnFullRoom(api);
 
 	try {
 		await api.post('/channels.archive', { roomId: channel._id });
 	} catch (error) {
-		throw new Error(`Error archiving the channel: ${error}`);
+		throw new Error(`Error archiving the channel: ${error}`, { cause: error });
 	}
 
 	if (!channel.name) {

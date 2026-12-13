@@ -1,3 +1,4 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type {
 	IIntegrationHistory,
 	IMessage,
@@ -11,20 +12,19 @@ import type {
 import { Integrations, Users, Rooms, Messages } from '@rocket.chat/models';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 import { wrapExceptions } from '@rocket.chat/tools';
-import { Meteor } from 'meteor/meteor';
 import _ from 'underscore';
 
 import type { OutgoingRequestData } from './ScriptEngine';
 import { IsolatedVMScriptEngine } from './isolated-vm/isolated-vm';
 import { updateHistory } from './updateHistory';
-import { outgoingEvents } from '../../../../app/integrations/lib/outgoingEvents';
+import { outgoingEvents } from '../../../../lib/integrations/outgoingEvents';
 import { settings } from '../../../settings';
 import { processWebhookMessage } from '../../messages/processWebhookMessage';
 import { notifyOnIntegrationChangedById } from '../../notifyListener';
 import { getRoomByNameOrIdWithOptionToJoin } from '../../rooms/getRoomByNameOrIdWithOptionToJoin';
 import { outgoingLogger } from '../logger';
 
-type Trigger = Record<string, Record<string, any>>;
+type Trigger = Record<string, Record<string, IOutgoingIntegration>>;
 
 type MessageWithEditedAt = IMessage & { editedAt?: Date };
 type ArgumentsObject = {
@@ -70,7 +70,7 @@ class RocketChatIntegrationHandler {
 
 	addIntegration(record: IOutgoingIntegration): void {
 		outgoingLogger.debug({ msg: 'Adding integration', integrationName: record.name, event: record.event });
-		let channels = [];
+		let channels: string[];
 		if (record.event && !outgoingEvents[record.event].use.channel) {
 			outgoingLogger.debug('The integration doesnt rely on channels.');
 			// We don't use any channels, so it's special ;)
@@ -486,11 +486,12 @@ class RocketChatIntegrationHandler {
 		}
 	}
 
-	// Ensure that any errors thrown by the script engine will contibue to be compatible with Meteor.Error
+	// Script engine errors are rethrown as client-safe ClientSafeError
 	async wrapScriptEngineCall(getter: () => Promise<any>) {
+		// oxlint-disable-next-line typescript/no-unsafe-return -- integration script results are untyped by design and callers read arbitrary fields
 		return wrapExceptions(getter).catch((error) => {
 			if (error instanceof Error) {
-				throw new Meteor.Error(error.message);
+				throw new ClientSafeError(error.message);
 			}
 
 			throw error;
@@ -527,7 +528,7 @@ class RocketChatIntegrationHandler {
 			}
 		}
 
-		if (message && message.editedAt && !trigger.runOnEdits) {
+		if (message?.editedAt && !trigger.runOnEdits) {
 			outgoingLogger.debug({ msg: 'Trigger run on edits disabled and message was edited', triggerName: trigger.name });
 			return;
 		}
@@ -592,6 +593,7 @@ class RocketChatIntegrationHandler {
 
 		// based on HTTP.call implementation
 		if (opts.auth) {
+			// oxlint-disable-next-line typescript/no-unsafe-call -- wrapScriptEngineCall returns the script result untyped
 			if (opts.auth.indexOf(':') < 0) {
 				throw new Error('auth option should be of the form "username:password"');
 			}
@@ -639,6 +641,7 @@ class RocketChatIntegrationHandler {
 					}
 
 					try {
+						// oxlint-disable-next-line typescript/no-unsafe-return -- the webhook response body is arbitrary JSON consumed as a message
 						return JSON.parse(content);
 					} catch (_error) {
 						return null;
@@ -738,7 +741,7 @@ class RocketChatIntegrationHandler {
 									// 2 second, 4 seconds, 6 seconds, etc
 									waitTime = (tries + 1) * 2 * 1000;
 									break;
-								default:
+								default: {
 									const er = new Error("The integration's retryDelay setting is invalid.");
 									await updateHistory({
 										historyId,
@@ -747,6 +750,7 @@ class RocketChatIntegrationHandler {
 										errorStack: er.stack,
 									});
 									return;
+								}
 							}
 
 							outgoingLogger.info({ msg: 'Retrying integration', integrationName: trigger.name, url, waitTime });
@@ -797,11 +801,11 @@ class RocketChatIntegrationHandler {
 
 	async replay(integration: IOutgoingIntegration, history: IIntegrationHistory) {
 		if (integration?.type !== 'webhook-outgoing') {
-			throw new Meteor.Error('integration-type-must-be-outgoing', 'The integration type to replay must be an outgoing webhook.');
+			throw new ClientSafeError('integration-type-must-be-outgoing', 'The integration type to replay must be an outgoing webhook.');
 		}
 
 		if (!history?.data) {
-			throw new Meteor.Error('history-data-must-be-defined', 'The history data must be defined to replay an integration.');
+			throw new ClientSafeError('history-data-must-be-defined', 'The history data must be defined to replay an integration.');
 		}
 
 		const { event } = history;

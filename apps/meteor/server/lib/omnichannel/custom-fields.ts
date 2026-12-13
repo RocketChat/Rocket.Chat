@@ -2,7 +2,7 @@ import type { ILivechatContact, ILivechatCustomField, ILivechatVisitor } from '@
 import { LivechatContacts, LivechatCustomField, LivechatRooms, LivechatVisitors } from '@rocket.chat/models';
 
 import { livechatLogger } from './logger';
-import { i18n } from '../../../app/utils/lib/i18n';
+import { i18n } from '../../../lib/i18n';
 
 export const validateRequiredCustomFields = (
 	customFields: string[],
@@ -40,7 +40,7 @@ export async function updateContactsCustomFields(
 			prev.conflictingFields.push({ field: `customFields.${curr.key}`, value: curr.value });
 			return prev;
 		},
-		{} as Record<string, any>,
+		{} as Pick<ILivechatContact, 'conflictingFields'> & { [field: `customFields.${string}`]: string },
 	);
 
 	if (!Object.keys(contactCustomFieldsToUpdate).length) {
@@ -96,7 +96,8 @@ export async function setCustomFields({
 		return 0;
 	}
 
-	return result.modifiedCount;
+	const modifiedCount: number = result.modifiedCount;
+	return modifiedCount;
 }
 
 export async function setMultipleVisitorCustomFields(

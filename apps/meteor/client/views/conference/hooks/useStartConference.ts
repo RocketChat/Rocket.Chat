@@ -1,4 +1,4 @@
-import type { CallPreferences } from '@rocket.chat/ui-conference';
+import type { CallPreferences } from '@rocket.chat/ui-conference/window';
 import { useEndpoint, usePermission, useRouter } from '@rocket.chat/ui-contexts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 

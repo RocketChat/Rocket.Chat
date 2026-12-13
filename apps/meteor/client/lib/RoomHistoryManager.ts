@@ -8,10 +8,12 @@ import { sdk } from './SDKClient';
 import { getUserPreference } from './getUserPreference';
 import { onClientMessageReceived } from './onClientMessageReceived';
 import { dispatchToastMessage } from './toast';
-import { Messages, Subscriptions } from '../stores';
+import { Messages, PublicSettings, Subscriptions } from '../stores';
 import { getUserId } from './user';
 import { getConfig } from './utils/getConfig';
 import { mapMessageFromApi } from './utils/mapMessageFromApi';
+
+const canReadHistory = () => Boolean(getUserId()) || PublicSettings.state.get('Accounts_AllowAnonymousRead')?.value === true;
 
 const processMessage = async (msg: IMessage & { ignored?: boolean }, { subscription }: { subscription?: ISubscription }) => {
 	const userId = msg.u?._id;
@@ -53,10 +55,6 @@ export type RoomHistoryState = {
 	loaded: number | undefined;
 	cursorPrevious?: string | null;
 	cursorNext?: string | null;
-	scroll?: {
-		scrollHeight: number;
-		scrollTop: number;
-	};
 };
 
 const roomStateEvent = (rid: IRoom['_id']) => `state:${rid}` as const;
@@ -144,7 +142,7 @@ class RoomHistoryManagerClass extends Emitter {
 	public async getMore(rid: IRoom['_id'], { limit = defaultLimit }: { limit?: number } = {}): Promise<void> {
 		const room = this.getRoom(rid);
 
-		if (room.hasMore !== true) {
+		if (room.hasMore !== true || !canReadHistory()) {
 			return;
 		}
 
@@ -194,14 +192,6 @@ class RoomHistoryManagerClass extends Emitter {
 				hasMore: result.cursor.previous !== null,
 			});
 
-			const wrapper = document.querySelector<HTMLElement>('.messages-box .wrapper [data-overlayscrollbars-viewport]');
-			if (wrapper) {
-				room.scroll = {
-					scrollHeight: wrapper.scrollHeight,
-					scrollTop: wrapper.scrollTop,
-				};
-			}
-
 			await upsertMessageBulk({
 				msgs: messages.filter((msg) => msg.t !== 'command'),
 				subscription,
@@ -235,26 +225,9 @@ class RoomHistoryManagerClass extends Emitter {
 		}
 	}
 
-	public restoreScroll(rid: IRoom['_id']) {
-		const room = this.getRoom(rid);
-		const wrapper = document.querySelector('.messages-box .wrapper [data-overlayscrollbars-viewport]');
-
-		if (room.scroll === undefined) {
-			return;
-		}
-
-		if (!wrapper) {
-			return;
-		}
-
-		const heightDiff = wrapper.scrollHeight - (room.scroll.scrollHeight ?? NaN);
-		wrapper.scrollTop = room.scroll.scrollTop + heightDiff;
-		room.scroll = undefined;
-	}
-
 	public async getMoreNext(rid: IRoom['_id']) {
 		const room = this.getRoom(rid);
-		if (room.hasMoreNext !== true) {
+		if (room.hasMoreNext !== true || !canReadHistory()) {
 			return;
 		}
 
@@ -358,9 +331,6 @@ class RoomHistoryManagerClass extends Emitter {
 			hasMoreNext: false,
 			cursorPrevious: undefined,
 			cursorNext: undefined,
-			// The snapshot describes the DOM of the window being discarded; a stale restoreScroll
-			// resuming after this clear must no-op instead of applying it to the rebuilt window.
-			scroll: undefined,
 		});
 		this.emit('room-cleared', rid);
 	}
@@ -370,11 +340,11 @@ class RoomHistoryManagerClass extends Emitter {
 	}
 
 	public async getSurroundingChannelMessages(message?: Pick<IMessage, '_id' | 'rid'> & { ts?: Date }) {
-		return this.loadSurroundingMessages(message, false);
+		return this.loadSurroundingMessages(message, getUserPreference(getUserId(), 'showThreadsInMainChannel', false));
 	}
 
 	private async loadSurroundingMessages(message: (Pick<IMessage, '_id' | 'rid'> & { ts?: Date }) | undefined, showThreadMessages: boolean) {
-		if (!message?.rid) {
+		if (!message?.rid || !canReadHistory()) {
 			return;
 		}
 

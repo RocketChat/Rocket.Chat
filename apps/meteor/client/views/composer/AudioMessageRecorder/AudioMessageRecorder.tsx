@@ -1,5 +1,5 @@
 import type { IRoom } from '@rocket.chat/core-typings';
-import { Box, Icon, Throbber } from '@rocket.chat/fuselage';
+import { Box, Throbber, Icon } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { MessageComposerAction } from '@rocket.chat/ui-composer';
 import { useEffect, useState } from 'react';
@@ -17,6 +17,7 @@ export type AudioMessageRecorderProps = {
 
 const AudioMessageRecorder = ({ rid, isMicrophoneDenied }: AudioMessageRecorderProps) => {
 	const { t } = useTranslation();
+	const chat = useChat();
 
 	const [state, setState] = useState<'loading' | 'recording'>('recording');
 	const [time, setTime] = useState('00:00');
@@ -78,8 +79,6 @@ const AudioMessageRecorder = ({ rid, isMicrophoneDenied }: AudioMessageRecorderP
 		await stopRecording();
 	});
 
-	const chat = useChat();
-
 	const handleDoneButtonClick = useStableCallback(async () => {
 		setState('loading');
 
@@ -117,7 +116,7 @@ const AudioMessageRecorder = ({ rid, isMicrophoneDenied }: AudioMessageRecorderP
 				<>
 					<MessageComposerAction icon='circle-cross' title={t('Cancel_recording')} onClick={handleCancelButtonClick} />
 					<Box display='flex' alignItems='center' marginInline={4} justifyContent='center'>
-						<Icon name='rec' color='red' />
+						<Icon name='rec' color='danger' />
 						<Box fontScale='p2' marginInlineStart={4} is='span' minWidth='x40'>
 							{time}
 						</Box>

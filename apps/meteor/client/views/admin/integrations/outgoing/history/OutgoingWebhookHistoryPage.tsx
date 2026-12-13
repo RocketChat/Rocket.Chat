@@ -1,16 +1,17 @@
 import { Button, ButtonGroup, Pagination } from '@rocket.chat/fuselage';
-import { CustomScrollbars, usePagination, Page, PageHeader, PageContent } from '@rocket.chat/ui-client';
-import { useToastMessageDispatch, useRouteParameter, useTranslation, useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
+import { CustomScrollbars, GenericNoResults, usePagination, Page, PageHeader, PageContent } from '@rocket.chat/ui-client';
+import { useToastMessageDispatch, useRouteParameter, useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 import { useMemo, useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import HistoryContent from './HistoryContent';
 import { sdk } from '../../../../../lib/SDKClient';
 
 const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 	const dispatchToastMessage = useToastMessageDispatch();
-	const t = useTranslation();
+	const { t } = useTranslation();
 	const router = useRouter();
 
 	const { itemsPerPage, setItemsPerPage, current, setCurrent, itemsPerPageLabel, showingResultsLabel } = usePagination();
@@ -107,24 +108,30 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 				onClickBack={() => router.navigate(`/admin/integrations/edit/outgoing/${id}`)}
 			>
 				<ButtonGroup>
-					<Button icon='trash' danger onClick={handleClearHistory} disabled={total === 0}>
+					<Button icon='trash' variant='danger' onClick={handleClearHistory} disabled={total === 0}>
 						{t('clear_history')}
 					</Button>
 				</ButtonGroup>
 			</PageHeader>
 			<PageContent>
-				<CustomScrollbars>
-					<HistoryContent key='historyContent' data={data?.history || []} isLoading={isPending} />
-				</CustomScrollbars>
-				<Pagination
-					current={current}
-					itemsPerPage={itemsPerPage}
-					itemsPerPageLabel={itemsPerPageLabel}
-					showingResultsLabel={showingResultsLabel}
-					count={data?.total || 0}
-					onSetItemsPerPage={setItemsPerPage}
-					onSetCurrent={setCurrent}
-				/>
+				{!isPending && !data?.total ? (
+					<GenericNoResults icon='history' title={t('Integration_Outgoing_WebHook_No_History')} />
+				) : (
+					<>
+						<CustomScrollbars>
+							<HistoryContent data={data?.history ?? []} isLoading={isPending} />
+						</CustomScrollbars>
+						<Pagination
+							current={current}
+							itemsPerPage={itemsPerPage}
+							itemsPerPageLabel={itemsPerPageLabel}
+							showingResultsLabel={showingResultsLabel}
+							count={data?.total || 0}
+							onSetItemsPerPage={setItemsPerPage}
+							onSetCurrent={setCurrent}
+						/>
+					</>
+				)}
 			</PageContent>
 		</Page>
 	);

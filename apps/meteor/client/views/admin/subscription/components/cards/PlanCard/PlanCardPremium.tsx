@@ -1,12 +1,12 @@
 import type { ILicenseV3 } from '@rocket.chat/core-typings';
-import { Box, Card, CardBody, Icon, Skeleton } from '@rocket.chat/fuselage';
+import { Card, CardBody, Icon, Skeleton, Stack, Text } from '@rocket.chat/fuselage';
 import { ExternalLink, useLicenseName } from '@rocket.chat/ui-client';
 import { Trans, useTranslation } from 'react-i18next';
 
 import PlanCardHeader from './PlanCardHeader';
 import PlanCardLicenseDetails from './PlanCardLicenseDetails';
 import { useFormatDate } from '../../../../../../hooks/useFormatDate';
-import { useIsSelfHosted } from '../../../../../../hooks/useIsSelfHosted';
+import { useIsSelfHosted } from '../../../hooks/useIsSelfHosted';
 import { CONTACT_SALES_LINK } from '../../../utils/links';
 
 type LicenseLimits = {
@@ -29,19 +29,19 @@ const PlanCardPremium = ({ licenseInformation, licenseLimits }: PlanCardProps) =
 	const { visualExpiration } = licenseInformation;
 
 	return (
-		<Card height='full'>
+		<Card>
 			<PlanCardHeader name={planName.data ?? ''} />
 			<CardBody flexDirection='column'>
 				{licenseLimits?.activeUsers.max === Infinity && (
-					<Box display='flex' alignItems='center'>
-						<Icon name='lightning' size='x24' marginInlineEnd={12} />
+					<Stack direction='row' align='center' gap='x12'>
+						<Icon name='lightning' size='x24' />
 						{t('Unlimited_seats')}
-					</Box>
+					</Stack>
 				)}
 				{visualExpiration && (
-					<Box display='flex' alignItems='center'>
-						<Icon name='calendar' size='x24' marginInlineEnd={12} />
-						<span>
+					<Stack direction='row' align='center' gap='x12'>
+						<Icon name='calendar' size='x24' />
+						<Text is='span'>
 							{isAutoRenew ? (
 								t('Renews_DATE', { date: formatDate(visualExpiration || '') })
 							) : (
@@ -49,13 +49,13 @@ const PlanCardPremium = ({ licenseInformation, licenseLimits }: PlanCardProps) =
 									<ExternalLink to={CONTACT_SALES_LINK}>Contact sales</ExternalLink> to check plan renew date.
 								</Trans>
 							)}
-						</span>
-					</Box>
+						</Text>
+					</Stack>
 				)}
 				{!isLoading ? (
-					<Box display='flex' alignItems='center'>
-						<Icon name='cloud-plus' size='x24' marginInlineEnd={12} /> {isSelfHosted ? t('Self_managed_hosting') : t('Cloud_hosting')}
-					</Box>
+					<Stack direction='row' align='center' gap='x12'>
+						<Icon name='cloud-plus' size='x24' /> {isSelfHosted ? t('Self_managed_hosting') : t('Cloud_hosting')}
+					</Stack>
 				) : (
 					<Skeleton />
 				)}

@@ -1,11 +1,12 @@
-/* eslint-disable react-hooks/rules-of-hooks */
+/* oxlint-disable react-hooks/rules-of-hooks */
 import type { IUser } from '@rocket.chat/core-typings';
 import { UserStatus } from '@rocket.chat/core-typings';
 import { useConnectionStatus, useIsLoggingIn, useMethod, useUser, useUserPreference } from '@rocket.chat/ui-contexts';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { withDebouncing } from '../../lib/utils/highOrderFunctions';
 import { Users } from '../stores';
+import { callDesktopBridge } from './utils/callDesktopBridge';
 
 // TODO: merge this with the current React-based implementation of idle detection
 
@@ -23,6 +24,8 @@ export class UserPresence {
 	private lastActivityAt = Date.now();
 
 	private idle = false;
+
+	private desktopDetectsIdle = false;
 
 	private goOnline: () => Promise<boolean | undefined> = async () => undefined;
 
@@ -98,6 +101,11 @@ export class UserPresence {
 	private readonly reassertPresence = () => {
 		this.setStatus.cancel();
 
+		// The desktop app knows the real idle state, which may have changed while the client could not hear it.
+		if (this.desktopDetectsIdle && this.askDesktopToReassert()) {
+			return;
+		}
+
 		if (!this.isIdle()) {
 			void this.applyStatus(UserStatus.ONLINE);
 			return;
@@ -106,6 +114,16 @@ export class UserPresence {
 		void this.applyStatus(UserStatus.AWAY, { force: true });
 	};
 
+	private askDesktopToReassert(): boolean {
+		return (
+			callDesktopBridge((desktop) => {
+				if (!desktop.reassertUserPresenceDetection) return false;
+				desktop.reassertUserPresenceDetection();
+				return true;
+			}) === true
+		);
+	}
+
 	readonly use = () => {
 		const user = useUser() ?? undefined;
 		const { connected } = useConnectionStatus();
@@ -113,39 +131,54 @@ export class UserPresence {
 		const enableAutoAway = useUserPreference<boolean>('enableAutoAway');
 		const idleTimeLimit = useUserPreference<number>('idleTimeLimit') ?? 300;
 		const { RocketChatDesktop } = window;
+		// The desktop app detects idleness itself; when it cannot, the browser's own detection takes over.
+		const [desktopDetectsIdle, setDesktopDetectsIdle] = useState(() => Boolean(RocketChatDesktop));
 
-		const awayTime = enableAutoAway && !RocketChatDesktop ? idleTimeLimit * 1000 : undefined;
+		const awayTime = enableAutoAway && !desktopDetectsIdle ? idleTimeLimit * 1000 : undefined;
 
 		this.user = user;
 		this.connected = connected;
+		this.desktopDetectsIdle = desktopDetectsIdle;
 		this.goOnline = useMethod('UserPresence:online');
 		this.goAway = useMethod('UserPresence:away');
-		this.storeUser = Users.use((state) => state.store);
+		this.storeUser = Users.useStore((state) => state.store);
 
 		useEffect(() => {
 			if (!RocketChatDesktop) return;
 
-			RocketChatDesktop.setUserPresenceDetection({
-				isAutoAwayEnabled: enableAutoAway ?? false,
-				idleThreshold: idleTimeLimit,
-				setUserOnline: (online) => {
-					this.idle = !online;
-					this.setStatus.cancel();
-					this.setStatus(online ? UserStatus.ONLINE : UserStatus.AWAY, { force: true });
-				},
-			});
+			const registered =
+				callDesktopBridge((desktop) => {
+					desktop.setUserPresenceDetection({
+						isAutoAwayEnabled: enableAutoAway ?? false,
+						idleThreshold: idleTimeLimit,
+						setUserOnline: (online) => {
+							this.idle = !online;
+							this.setStatus.cancel();
+							this.setStatus(online ? UserStatus.ONLINE : UserStatus.AWAY, { force: true });
+						},
+					});
+					return true;
+				}) === true;
+			setDesktopDetectsIdle(registered);
+			if (!registered) {
+				// The browser saw no activity while the desktop app detected it, so its countdown starts now for an active user.
+				if (!this.idle) this.lastActivityAt = Date.now();
+				return;
+			}
 
 			return () => {
-				RocketChatDesktop.setUserPresenceDetection({
-					isAutoAwayEnabled: false,
-					idleThreshold: null,
-					setUserOnline: () => undefined,
-				});
+				callDesktopBridge((desktop) =>
+					desktop.setUserPresenceDetection({
+						isAutoAwayEnabled: false,
+						idleThreshold: null,
+						setUserOnline: () => undefined,
+					}),
+				);
 			};
 		}, [RocketChatDesktop, enableAutoAway, idleTimeLimit]);
 
 		useEffect(() => {
-			if (RocketChatDesktop) return;
+			if (desktopDetectsIdle) return;
 
 			const documentEvents = ['mousemove', 'mousedown', 'touchend', 'keydown'] as const;
 			documentEvents.forEach((key) => document.addEventListener(key, this.registerActivity));
@@ -155,7 +188,7 @@ export class UserPresence {
 				documentEvents.forEach((key) => document.removeEventListener(key, this.registerActivity));
 				window.removeEventListener('focus', this.registerActivity);
 			};
-		}, [RocketChatDesktop]);
+		}, [desktopDetectsIdle]);
 
 		useEffect(() => {
 			this.awayTime = awayTime;

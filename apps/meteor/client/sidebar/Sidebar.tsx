@@ -1,17 +1,28 @@
 import { Sidebar as FuselageSidebar } from '@rocket.chat/fuselage';
-import { useUserPreference } from '@rocket.chat/ui-contexts';
+import { FeaturePreview, FeaturePreviewOff, FeaturePreviewOn } from '@rocket.chat/ui-client';
+import { useLayout, useUserPreference } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import DraftsPanel from './DraftsPanel';
+import Inbox from './Inbox';
+import OmnichannelPanel from './OmnichannelPanel';
 import SidebarRoomList from './RoomList';
+import TeamsPanel from './TeamsPanel';
 import SidebarFooter from './footer';
+import { useSidebarRailSection } from './hooks/useSidebarRailSection';
 import BannerSection from './sections/BannerSection';
 import NowPlayingSection from './sections/NowPlayingSection';
 
 const Sidebar = () => {
 	const { t } = useTranslation();
-	const sidebarViewMode = useUserPreference('sidebarViewMode');
+	const sidebarViewMode = useUserPreference<string>('sidebarViewMode');
 	const sidebarHideAvatar = !useUserPreference('sidebarDisplayAvatar');
+	const {
+		isEmbedded,
+		sidebar: { shouldToggle },
+	} = useLayout();
+	const { section } = useSidebarRailSection();
 
 	return (
 		<FuselageSidebar
@@ -19,14 +30,24 @@ const Sidebar = () => {
 			className={[
 				'rcx-sidebar--main',
 				'sidebar-region-item',
-				`rcx-sidebar--${sidebarViewMode}`,
+				sidebarViewMode && `rcx-sidebar--${sidebarViewMode}`,
 				sidebarHideAvatar && 'rcx-sidebar--hide-avatar',
 			]
 				.filter(Boolean)
 				.join(' ')}
 		>
 			<BannerSection />
-			<SidebarRoomList />
+			<FeaturePreview feature='sidebarRail' disabled={shouldToggle || isEmbedded}>
+				<FeaturePreviewOn>
+					{section === 'teams' && <TeamsPanel />}
+					{section === 'omnichannel' && <OmnichannelPanel />}
+					{section === 'drafts' && <DraftsPanel />}
+					{section === 'inbox' && <Inbox />}
+				</FeaturePreviewOn>
+				<FeaturePreviewOff>
+					<SidebarRoomList />
+				</FeaturePreviewOff>
+			</FeaturePreview>
 			<NowPlayingSection />
 			<SidebarFooter />
 		</FuselageSidebar>

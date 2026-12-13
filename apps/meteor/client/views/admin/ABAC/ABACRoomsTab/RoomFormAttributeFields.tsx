@@ -1,4 +1,4 @@
-import { Box, Field, FieldLabel, InputBoxSkeleton } from '@rocket.chat/fuselage';
+import { Field, FieldLabel, InputBoxSkeleton, Text } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
 import RoomFormAttributeField from './RoomFormAttributeField';
@@ -24,9 +24,9 @@ const RoomFormAttributeFields = ({ fields, remove, disabled = false }: RoomFormA
 	return (
 		<>
 			{isExternalAttributeStore && (
-				<Box marginBlockEnd={8} color='annotation' fontSize='p2'>
+				<Text is='p' fontScale='p2' color='annotation'>
 					{t('ABAC_Picker_External_Store_Helper')}
-				</Box>
+				</Text>
 			)}
 			{fields.map((field, index) => (
 				<Field key={field.id}>

@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { userEvent, within } from 'storybook/test';
 
-import CallRaisedHands from './CallRaisedHands';
-import { CallSurface, conferenceAppRoot, withConferenceWindow } from '../fixtures/storyFixtures';
+import CallRaisedHands from './CallRaisedHands.js';
+import { CallSurface, conferenceAppRoot, withConferenceWindow } from '../fixtures/storyFixtures.js';
 
 const queue = [
 	{ id: 'alan', name: 'Alan Turing' },
@@ -35,6 +35,11 @@ export const OneHand: Story = {
 /** The front of the queue named, and how many are behind them. */
 export const Queue: Story = {
 	args: { hands: queue },
+};
+
+/** The reader first in line: called "You", as they would say it. */
+export const OwnHandNext: Story = {
+	args: { hands: [{ id: 'reader', name: 'Rodrigo Nascimento', isLocal: true }, ...queue] },
 };
 
 /** The whole line, in order. */

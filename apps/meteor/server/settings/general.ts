@@ -96,13 +96,6 @@ export const createGeneralSettings = async () => {
 			type: 'boolean',
 		});
 
-		await this.add('Use_RC_SDK', false, {
-			type: 'boolean',
-			public: true,
-			alert: 'Use_RC_SDK_Alert',
-			i18nDescription: 'Use_RC_SDK_Description',
-		});
-
 		await this.add('Extra_CSP_Domains', '', {
 			type: 'string',
 			multiline: true,
@@ -294,6 +287,11 @@ export const createGeneralSettings = async () => {
 				type: 'int',
 				public: true,
 				i18nDescription: 'Notifications_Max_Room_Members_Description',
+			});
+			await this.add('Reaction_Notifications_Enabled', true, {
+				type: 'boolean',
+				public: true,
+				i18nDescription: 'Reaction_Notifications_Enabled_Description',
 			});
 		});
 		await this.section('REST API', async function () {

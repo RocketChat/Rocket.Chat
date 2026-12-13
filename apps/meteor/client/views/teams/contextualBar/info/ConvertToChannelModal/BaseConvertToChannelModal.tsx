@@ -16,6 +16,7 @@ export type BaseConvertToChannelModalProps = {
 	onConfirm: (deletedRooms: { [key: string]: Serialized<IRoom> }) => void;
 	currentStep?: string;
 	rooms?: (Serialized<IRoom> & { isLastOwner?: boolean })[];
+	removesAbacAttributes?: boolean;
 };
 
 const BaseConvertToChannelModal = ({
@@ -24,6 +25,7 @@ const BaseConvertToChannelModal = ({
 	onConfirm,
 	rooms,
 	currentStep = rooms?.length === 0 ? STEPS.CONFIRM_CONVERT : STEPS.LIST_ROOMS,
+	removesAbacAttributes,
 }: BaseConvertToChannelModalProps) => {
 	const [step, setStep] = useState(currentStep);
 	const [selectedRooms, setSelectedRooms] = useState<{ [key: string]: Serialized<IRoom> }>({});
@@ -36,8 +38,9 @@ const BaseConvertToChannelModal = ({
 	const onChangeRoomSelection = useCallback((room: Serialized<IRoom>) => {
 		setSelectedRooms((selectedRooms) => {
 			if (selectedRooms[room._id]) {
-				delete selectedRooms[room._id];
-				return { ...selectedRooms };
+				const next = { ...selectedRooms };
+				delete next[room._id];
+				return next;
 			}
 			return { ...selectedRooms, [room._id]: room };
 		});
@@ -58,6 +61,7 @@ const BaseConvertToChannelModal = ({
 				onCancel={rooms && rooms.length > 0 ? onReturn : onCancel}
 				deletedRooms={selectedRooms}
 				rooms={rooms}
+				removesAbacAttributes={removesAbacAttributes}
 			/>
 		);
 	}

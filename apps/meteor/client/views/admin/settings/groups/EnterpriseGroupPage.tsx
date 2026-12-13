@@ -1,10 +1,10 @@
-import { Accordion, Box } from '@rocket.chat/fuselage';
+import { Accordion, Text } from '@rocket.chat/fuselage';
 import { PageScrollableContentWithShadow } from '@rocket.chat/ui-client';
 import { useRouter } from '@rocket.chat/ui-contexts';
-import { useCallback } from 'react';
 import type { MouseEvent } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
+import ContentColumn from '../../../../components/ContentColumn';
 import { useEditableSettingsGroupSections } from '../../EditableSettingsContext';
 import SettingsGroupPage from '../SettingsGroupPage';
 import Section from '../SettingsSection';
@@ -17,32 +17,33 @@ type EnterpriseGroupPageProps = {
 	onClickBack?: () => void;
 };
 
-const useRedirectToRouteLink = (onClick: (event: MouseEvent<HTMLAnchorElement>) => void) => {
-	const handleClick = useCallback(
-		(event: MouseEvent<HTMLAnchorElement>) => {
-			event.preventDefault();
-			onClick(event);
-		},
-		[onClick],
-	);
-
-	return { href: '#', onClick: handleClick };
-};
+const subscriptionRoute = { name: 'subscription' } as const;
 
 const EnterpriseGroupPage = ({ _id, i18nLabel, hasReset, currentTab, onClickBack, ...props }: EnterpriseGroupPageProps) => {
 	const { t } = useTranslation();
-	const { navigate } = useRouter();
-	const redirectProps = useRedirectToRouteLink(() => navigate('/admin/subscription'));
+	const router = useRouter();
+	const handleSubscriptionClick = (event: MouseEvent<HTMLAnchorElement>) => {
+		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+			return;
+		}
+		event.preventDefault();
+		router.navigate(subscriptionRoute);
+	};
 	const sections = useEditableSettingsGroupSections(_id);
 
 	return (
 		<SettingsGroupPage isCustom _id={_id} i18nLabel={i18nLabel} onClickBack={onClickBack} {...props}>
 			<PageScrollableContentWithShadow>
-				<Box marginBlock='none' marginInline='auto' width='full' maxWidth='x580'>
-					<Trans
-						i18nKey='Workspace_license_is_now_managed_from_the_subscription_page'
-						components={{ a: <Box is='a' fontScale='p2' color='info' {...redirectProps} /> }}
-					/>
+				<ContentColumn>
+					<Text is='p' fontScale='p2'>
+						<Trans
+							i18nKey='Workspace_license_is_now_managed_from_the_subscription_page'
+							components={{
+								// oxlint-disable-next-line jsx-a11y/anchor-has-content -- Trans fills the link with the translated text
+								a: <a href={router.buildRoutePath(subscriptionRoute)} onClick={handleSubscriptionClick} />,
+							}}
+						/>
+					</Text>
 					<Accordion>
 						{sections.map((sectionName) => (
 							<Section
@@ -56,7 +57,7 @@ const EnterpriseGroupPage = ({ _id, i18nLabel, hasReset, currentTab, onClickBack
 							/>
 						))}
 					</Accordion>
-				</Box>
+				</ContentColumn>
 			</PageScrollableContentWithShadow>
 		</SettingsGroupPage>
 	);

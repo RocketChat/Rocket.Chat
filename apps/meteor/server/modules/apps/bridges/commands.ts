@@ -73,7 +73,7 @@ export class AppCommandsBridge extends CommandBridge {
 
 	// command: { command, paramsExample, i18nDescription, executor: function }
 	protected async modifyCommand(command: ISlashCommand, appId: string): Promise<void> {
-		this.orch.debugLog(`The App ${appId} is attempting to modify the command: "${command}"`);
+		this.orch.debugLog(`The App ${appId} is attempting to modify the command: "${command.command}"`);
 
 		this._verifyCommand(command);
 
@@ -86,6 +86,7 @@ export class AppCommandsBridge extends CommandBridge {
 
 		item.params = command.i18nParamsExample ? command.i18nParamsExample : item.params;
 		item.description = command.i18nDescription ? command.i18nDescription : item.params;
+		item.permission = command.permission ? command.permission : item.permission;
 		item.callback = this._appCommandExecutor.bind(this);
 		item.providesPreview = command.providesPreview;
 		item.previewer = command.previewer ? this._appCommandPreviewer.bind(this) : item.previewer;
@@ -112,7 +113,8 @@ export class AppCommandsBridge extends CommandBridge {
 			providesPreview: command.providesPreview,
 			previewer: command.providesPreview ? this._appCommandPreviewer.bind(this) : undefined,
 			previewCallback: (command.providesPreview ? this._appCommandPreviewExecutor.bind(this) : undefined) as
-				(typeof slashCommands.commands)[string]['previewCallback'] | undefined,
+				| (typeof slashCommands.commands)[string]['previewCallback']
+				| undefined,
 		} as SlashCommand;
 
 		slashCommands.commands[command.command.toLowerCase()] = item;

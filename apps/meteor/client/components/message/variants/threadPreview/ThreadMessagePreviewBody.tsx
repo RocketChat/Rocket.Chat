@@ -41,7 +41,7 @@ const ThreadMessagePreviewBody = ({ message }: ThreadMessagePreviewBodyProps) =>
 		}
 		if (!isEncryptedMessage || message.e2e === 'done') {
 			return mdTokens?.length ? (
-				<GazzodownText>
+				<GazzodownText channels={message.channels}>
 					<PreviewMarkup tokens={mdTokens} />
 				</GazzodownText>
 			) : (

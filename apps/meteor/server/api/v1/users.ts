@@ -1,40 +1,42 @@
-import { MeteorError, Presence, Team } from '@rocket.chat/core-services';
-import type { IExportOperation, ILoginToken, IPersonalAccessToken, IUser, UserStatus } from '@rocket.chat/core-typings';
+import { hashLoginToken } from '@rocket.chat/account-utils';
+import { ClientSafeError, Presence, Team, isClientSafeError } from '@rocket.chat/core-services';
+import type { IExportOperation, ILoginToken, IPersonalAccessToken, IUser } from '@rocket.chat/core-typings';
+import { UserStatus } from '@rocket.chat/core-typings';
 import { Users, Subscriptions, Sessions, OAuthAccessTokens, OAuthRefreshTokens, OAuthAuthCodes } from '@rocket.chat/models';
+import type { DefaultUserInfo, PaginatedResult } from '@rocket.chat/rest-typings';
 import {
+	ajv,
+	ajvQuery,
 	isUserCreateParamsPOST,
-	isUserSetActiveStatusParamsPOST,
 	isUserDeactivateIdleParamsPOST,
-	isUsersInfoParamsGetProps,
-	isUsersListStatusProps,
-	isUsersListStatusVisibilityParamsGET,
-	isUsersSendWelcomeEmailProps,
-	isUserRegisterParamsPOST,
 	isUserLogoutParamsPOST,
-	isUsersListTeamsProps,
+	isUserRegisterParamsPOST,
 	isUsersAutocompleteProps,
-	isUsersSetAvatarProps,
-	isUsersUpdateParamsPOST,
-	isUsersUpdateOwnBasicInfoParamsPOST,
-	isUsersSetPreferencesParamsPOST,
 	isUsersCheckUsernameAvailabilityParamsGET,
-	isUsersSendConfirmationEmailParamsPOST,
-	isUsersListParamsGET,
-	isUsersPresenceParamsGET,
-	isUsersRequestDataDownloadParamsGET,
+	isUserSetActiveStatusParamsPOST,
 	isUsersGetPresenceParamsGET,
 	isUsersGetStatusParamsGET,
-	ajv,
+	isUsersInfoParamsGetProps,
+	isUsersListParamsGET,
+	isUsersListStatusProps,
+	isUsersListStatusVisibilityParamsGET,
+	isUsersListTeamsProps,
+	isUsersPresenceParamsGET,
+	isUsersRequestDataDownloadParamsGET,
+	isUsersSendConfirmationEmailParamsPOST,
+	isUsersSendWelcomeEmailProps,
+	isUsersSetAvatarProps,
+	isUsersSetPreferencesParamsPOST,
+	isUsersUpdateOwnBasicInfoParamsPOST,
+	isUsersUpdateParamsPOST,
+	paginatedResponseProperties,
 	validateBadRequestErrorResponse,
-	validateUnauthorizedErrorResponse,
 	validateForbiddenErrorResponse,
+	validateInternalErrorResponse,
+	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import { isHiddenFor } from '@rocket.chat/streamer';
 import { escapeRegExp, getLoginExpirationInMs } from '@rocket.chat/tools';
-import { Accounts } from 'meteor/accounts-base';
-import { Match, check } from 'meteor/check';
-import { Meteor } from 'meteor/meteor';
-import type { Mongo } from 'meteor/mongo';
 import type { Filter } from 'mongodb';
 
 import { generatePersonalAccessTokenOfUser } from '../../../imports/personal-access-tokens/server/api/methods/generateToken';
@@ -45,6 +47,7 @@ import { getUserForCheck, emailCheck } from '../../lib/2fa/code';
 import { resetTOTP } from '../../lib/2fa/functions/resetTOTP';
 import { codesRemainingTotp, disableTotp, enableTotp, regenerateTotpCodes, validateTotpTempToken } from '../../lib/2fa/functions/totp';
 import { UserChangedAuditStore } from '../../lib/auditServerEvents/userChanged';
+import { triggerPostUserCreated } from '../../lib/auth/triggerPostUserCreated';
 import { hasAllPermissionAsync, hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { i18n } from '../../lib/i18n';
 import { SystemLogger } from '../../lib/logger/system';
@@ -61,7 +64,6 @@ import { deleteUser } from '../../lib/users/deleteUser';
 import { getAvatarSuggestionForUser } from '../../lib/users/getAvatarSuggestionForUser';
 import { getFullUserDataByUniqueSearchTerm, defaultFields, fullFields } from '../../lib/users/getFullUserData';
 import { generateUsernameSuggestion } from '../../lib/users/getUsernameSuggestion';
-import { runAfterVerifyEmail } from '../../lib/users/runAfterVerifyEmail';
 import { saveCustomFields } from '../../lib/users/saveCustomFields';
 import { saveCustomFieldsWithoutValidation } from '../../lib/users/saveCustomFieldsWithoutValidation';
 import { saveUser } from '../../lib/users/saveUser';
@@ -95,24 +97,6 @@ import { isUserFromParams } from '../lib/isUserFromParams';
 import { isValidQuery } from '../lib/isValidQuery';
 import { queryFiltersStatus } from '../lib/queryFiltersStatus';
 import { findPaginatedUsersByStatus, findUsersToAutocomplete, getInclusiveFields, getNonEmptyFields, getNonEmptyQuery } from '../lib/users';
-
-API.v1.addRoute(
-	'users.getAvatar',
-	{ authRequired: true },
-	{
-		async get() {
-			const user = await getUserFromParams(this.queryParams);
-
-			const url = getURL(`/avatar/${user.username}`, { cdn: false, full: true });
-			this.response.headers.set('Location', url);
-
-			return {
-				statusCode: 307,
-				body: url,
-			};
-		},
-	},
-);
 
 const voidSuccessResponse = ajv.compile<void>({
 	type: 'object',
@@ -189,7 +173,7 @@ API.v1
 			userWithoutUsername: true,
 			body: isUsersUpdateOwnBasicInfoParamsPOST,
 			rateLimiterOptions: {
-				numRequestsAllowed: 1,
+				numRequestsAllowed: 5,
 				intervalTimeInMS: 60000,
 			},
 			response: {
@@ -209,6 +193,7 @@ API.v1
 				statusType: this.bodyParams.data.statusType,
 				newPassword: this.bodyParams.data.newPassword,
 				typedPassword: this.bodyParams.data.currentPassword,
+				phones: this.bodyParams.data.phones,
 			};
 
 			if (userData.realname && !validateNameChars(userData.realname)) {
@@ -247,11 +232,11 @@ API.v1
 				this.bodyParams.userId !== this.userId &&
 				!(await hasPermissionAsync(this.user, 'edit-other-user-info'))
 			) {
-				throw new Meteor.Error('error-action-not-allowed', 'Editing user is not allowed');
+				throw new ClientSafeError('error-action-not-allowed', 'Editing user is not allowed');
 			}
 			const userId = this.bodyParams.userId ? this.bodyParams.userId : this.userId;
 			if (!(await Users.findOneById(userId))) {
-				throw new Meteor.Error('error-invalid-user', 'The optional "userId" param provided does not match any users');
+				throw new ClientSafeError('error-invalid-user', 'The optional "userId" param provided does not match any users');
 			}
 
 			const { statusVisibilityDenied: _ownBlockList, ...preferences } = this.bodyParams.data;
@@ -304,7 +289,7 @@ API.v1
 			const canEditOtherUserAvatar = await hasPermissionAsync(this.user, 'edit-other-user-avatar');
 
 			if (!settings.get('Accounts_AllowUserAvatarChange') && !canEditOtherUserAvatar) {
-				throw new Meteor.Error('error-not-allowed', 'Change avatar is not allowed', {
+				throw new ClientSafeError('error-not-allowed', 'Change avatar is not allowed', {
 					method: 'users.setAvatar',
 				});
 			}
@@ -351,12 +336,12 @@ API.v1
 				}
 
 				if (!user) {
-					throw new Meteor.Error('error-invalid-user', 'The optional "userId" or "username" param provided does not match any users');
+					throw new ClientSafeError('error-invalid-user', 'The optional "userId" or "username" param provided does not match any users');
 				}
 
 				const isAnotherUser = this.userId !== user._id;
 				if (isAnotherUser && !(await hasPermissionAsync(this.user, 'edit-other-user-avatar'))) {
-					throw new Meteor.Error('error-not-allowed', 'Not allowed');
+					throw new ClientSafeError('error-not-allowed', 'Not allowed');
 				}
 			}
 
@@ -398,19 +383,25 @@ API.v1
 				validateCustomFields(this.bodyParams.customFields);
 			}
 
-			if (this.bodyParams.freeSwitchExtension && !(await canEditExtension(this.bodyParams.freeSwitchExtension))) {
+			if (this.bodyParams.sipExtension && !(await canEditExtension(this.bodyParams.sipExtension))) {
 				return API.v1.failure('Setting user voice call extension is not allowed', 'error-action-not-allowed');
 			}
 
 			const newUserId = await saveUser(this.userId, this.bodyParams);
 			const userId = typeof newUserId !== 'string' ? this.userId : newUserId;
 
-			if (this.bodyParams.customFields) {
-				await saveCustomFieldsWithoutValidation(userId, this.bodyParams.customFields);
-			}
+			try {
+				if (this.bodyParams.customFields) {
+					await saveCustomFieldsWithoutValidation(userId, this.bodyParams.customFields);
+				}
 
-			if (typeof this.bodyParams.active !== 'undefined') {
-				await executeSetUserActiveStatus(this.userId, userId, this.bodyParams.active);
+				if (typeof this.bodyParams.active !== 'undefined') {
+					await executeSetUserActiveStatus(this.userId, userId, this.bodyParams.active);
+				}
+			} finally {
+				if (typeof newUserId === 'string') {
+					void triggerPostUserCreated(newUserId, this.user);
+				}
 			}
 
 			const { fields } = await this.parseJsonQuery();
@@ -492,7 +483,7 @@ API.v1.post(
 	},
 	async function action() {
 		if (!settings.get('Accounts_AllowDeleteOwnAccount')) {
-			throw new Meteor.Error('error-not-allowed', 'Not allowed');
+			throw new ClientSafeError('error-not-allowed', 'Not allowed');
 		}
 
 		const { confirmRelinquish = false } = this.bodyParams;
@@ -612,13 +603,12 @@ API.v1.get(
 		},
 	},
 	async function action() {
-		const searchTerms: [string, 'id' | 'username' | 'importId' | 'email' | 'freeSwitchExtension'] | false =
+		const searchTerms: [string, 'id' | 'username' | 'importId' | 'email' | 'sipExtension'] | false =
 			('userId' in this.queryParams && !!this.queryParams.userId && [this.queryParams.userId, 'id']) ||
 			('username' in this.queryParams && !!this.queryParams.username && [this.queryParams.username, 'username']) ||
 			('importId' in this.queryParams && !!this.queryParams.importId && [this.queryParams.importId, 'importId']) ||
 			('email' in this.queryParams && !!this.queryParams.email && [this.queryParams.email, 'email']) ||
-			('freeSwitchExtension' in this.queryParams &&
-				!!this.queryParams.freeSwitchExtension && [this.queryParams.freeSwitchExtension, 'freeSwitchExtension']);
+			('sipExtension' in this.queryParams && !!this.queryParams.sipExtension && [this.queryParams.sipExtension, 'sipExtension']);
 
 		if (!searchTerms) {
 			return API.v1.failure('Invalid search query.');
@@ -660,160 +650,6 @@ API.v1.get(
 	},
 );
 
-// users.list accepts arbitrary query filter fields (name, username, etc.)
-// that cannot be statically defined — keeping as addRoute until params are known
-API.v1.addRoute(
-	'users.list',
-	{
-		authRequired: true,
-		queryOperations: ['$or', '$and'],
-		permissionsRequired: ['view-d-room'],
-		query: isUsersListParamsGET,
-	},
-	{
-		async get() {
-			if (
-				settings.get('API_Apply_permission_view-outside-room_on_users-list') &&
-				!(await hasPermissionAsync(this.user, 'view-outside-room'))
-			) {
-				return API.v1.forbidden();
-			}
-			const canViewFullOtherUserInfo = await hasPermissionAsync(this.user, 'view-full-other-user-info');
-			const { customFields, includeCustomFields } = this.queryParams;
-
-			if ((customFields || includeCustomFields) && !canViewFullOtherUserInfo) {
-				return API.v1.forbidden();
-			}
-
-			const { offset, count } = await getPaginationItems(this.queryParams);
-			const { sort, fields, query } = await this.parseJsonQuery();
-
-			const nonEmptyFields = getNonEmptyFields(fields);
-
-			const inclusiveFields = getInclusiveFields(nonEmptyFields);
-
-			const inclusiveFieldsKeys = Object.keys(inclusiveFields);
-
-			const nonEmptyQuery = getNonEmptyQuery(query, canViewFullOtherUserInfo);
-
-			if ('email' in this.queryParams && this.queryParams.email) {
-				if (!canViewFullOtherUserInfo) {
-					return API.v1.forbidden();
-				}
-				const escapedEmail = escapeRegExp(this.queryParams.email);
-				nonEmptyQuery['emails.address'] = {
-					$regex: `^${escapedEmail}$`,
-					$options: 'i',
-				};
-			}
-
-			// if user provided a query, validate it with their allowed operators
-			// otherwise we use the default query (with $regex and $options)
-			if (
-				!isValidQuery(
-					nonEmptyQuery,
-					[
-						...inclusiveFieldsKeys,
-						inclusiveFieldsKeys.includes('emails') && 'emails.address.*',
-						inclusiveFieldsKeys.includes('username') && 'username.*',
-						inclusiveFieldsKeys.includes('name') && 'name.*',
-						inclusiveFieldsKeys.includes('type') && 'type.*',
-						inclusiveFieldsKeys.includes('customFields') && 'customFields.*',
-					].filter(Boolean) as string[],
-					// At this point, we have already validated the user query not containing malicious fields
-					// On here we are using our own query so we can allow some extra fields
-					[...this.queryOperations, '$regex', '$options'],
-				)
-			) {
-				throw new Meteor.Error('error-invalid-query', isValidQuery.errors.join('\n'));
-			}
-
-			if (customFields) {
-				for (const [key, value] of Object.entries(customFields)) {
-					nonEmptyQuery[`customFields.${key}`] = value;
-				}
-			}
-
-			if ('username' in this.queryParams && this.queryParams.username) {
-				nonEmptyQuery.username = { $regex: escapeRegExp(this.queryParams.username), $options: 'i' };
-			}
-
-			const hidden = await getUsersHiddenFrom(this.userId);
-
-			if (queryFiltersStatus(query)) {
-				nonEmptyQuery.$and = [...(nonEmptyQuery.$and ?? []), excludingHiddenFilter(hidden) as Mongo.Query<IUser>];
-			}
-
-			const actualSort = sort ? { ...sort } : { username: 1 };
-
-			if (sort?.status) {
-				actualSort.active = sort.status;
-				delete actualSort.status;
-			}
-
-			if (sort?.name) {
-				actualSort.nameInsensitive = sort.name;
-			}
-
-			const limit =
-				count !== 0
-					? [
-							{
-								$limit: count,
-							},
-						]
-					: [];
-
-			const result = await Users.col
-				.aggregate<{ sortedResults: IUser[]; totalCount: { total: number }[] }>([
-					{
-						$match: nonEmptyQuery,
-					},
-					{
-						$project: {
-							...inclusiveFields,
-							...(includeCustomFields && { customFields: 1 }),
-						},
-					},
-					{
-						$addFields: {
-							nameInsensitive: {
-								$toLower: '$name',
-							},
-						},
-					},
-					{
-						$facet: {
-							sortedResults: [
-								{
-									$sort: actualSort,
-								},
-								{
-									$skip: offset,
-								},
-								...limit,
-							],
-							totalCount: [{ $group: { _id: null, total: { $sum: 1 } } }],
-						},
-					},
-				])
-				.toArray();
-
-			const {
-				sortedResults: users,
-				totalCount: [{ total } = { total: 0 }],
-			} = result[0];
-
-			return API.v1.success({
-				users: redactHiddenUsers(users, hidden),
-				count: users.length,
-				offset,
-				total,
-			});
-		},
-	},
-);
-
 API.v1.get(
 	'users.listByStatus',
 	{
@@ -825,10 +661,8 @@ API.v1.get(
 				type: 'object',
 				properties: {
 					// user shape varies by projection and permissions
-					users: { type: 'array' },
-					count: { type: 'number' },
-					offset: { type: 'number' },
-					total: { type: 'number' },
+					users: { type: 'array', items: {} },
+					...paginatedResponseProperties,
 					success: { type: 'boolean', enum: [true] },
 				},
 				required: ['users', 'count', 'offset', 'total', 'success'],
@@ -976,7 +810,7 @@ API.v1.post(
 		const { email } = this.bodyParams;
 
 		if (!isSMTPConfigured()) {
-			throw new MeteorError('error-email-send-failed', 'SMTP is not configured', {
+			throw new ClientSafeError('error-email-send-failed', 'SMTP is not configured', {
 				method: 'sendWelcomeEmail',
 			});
 		}
@@ -984,7 +818,7 @@ API.v1.post(
 		const user = await Users.findOneByEmailAddress(email.trim(), { projection: { name: 1 } });
 
 		if (!user) {
-			throw new MeteorError('error-invalid-user', 'Invalid user', {
+			throw new ClientSafeError('error-invalid-user', 'Invalid user', {
 				method: 'sendWelcomeEmail',
 			});
 		}
@@ -1034,6 +868,10 @@ API.v1.post(
 			try {
 				validateCustomFields(this.bodyParams.customFields);
 			} catch (e) {
+				if (isClientSafeError(e)) {
+					const { isClientSafe, errorType, error, reason, message, details } = e;
+					return API.v1.failure({ isClientSafe, errorType, error, reason, message, details });
+				}
 				return API.v1.failure(e);
 			}
 		}
@@ -1048,20 +886,24 @@ API.v1.post(
 			return API.v1.failure('Error creating user');
 		}
 
-		// Now set their username
-		const { fields } = await this.parseJsonQuery();
-		await setUsernameWithValidation(userId, this.bodyParams.username);
+		try {
+			// Now set their username
+			const { fields } = await this.parseJsonQuery();
+			await setUsernameWithValidation(userId, this.bodyParams.username);
 
-		const user = await Users.findOneById(userId, { projection: fields });
-		if (!user) {
-			return API.v1.failure('User not found');
+			const user = await Users.findOneById(userId, { projection: fields });
+			if (!user) {
+				return API.v1.failure('User not found');
+			}
+
+			if (this.bodyParams.customFields) {
+				await saveCustomFields(userId, this.bodyParams.customFields);
+			}
+
+			return API.v1.success({ user });
+		} finally {
+			void triggerPostUserCreated(userId);
 		}
-
-		if (this.bodyParams.customFields) {
-			await saveCustomFields(userId, this.bodyParams.customFields);
-		}
-
-		return API.v1.success({ user });
 	},
 );
 
@@ -1095,7 +937,7 @@ API.v1.post(
 		) {
 			await resetAvatar(this.userId, user._id);
 		} else {
-			throw new Meteor.Error('error-not-allowed', 'Reset avatar is not allowed', {
+			throw new ClientSafeError('error-not-allowed', 'Reset avatar is not allowed', {
 				method: 'users.resetAvatar',
 			});
 		}
@@ -1104,7 +946,124 @@ API.v1.post(
 	},
 );
 
+const userReadErrors = { 400: validateBadRequestErrorResponse, 401: validateUnauthorizedErrorResponse, 429: validateInternalErrorResponse };
+const avatarQuery = ajvQuery.compile<{ userId?: string; username?: string; user?: string }>({
+	type: 'object',
+	properties: { userId: { type: 'string' }, username: { type: 'string' }, user: { type: 'string' } },
+});
+const avatarRedirectResponse = ajv.compile<string>({ type: 'string' });
+const usersListResponse = ajv.compile<PaginatedResult<{ users: (DefaultUserInfo & Pick<Partial<IUser>, 'customFields'>)[] }>>({
+	type: 'object',
+	properties: { success: { const: true }, users: { type: 'array', items: { type: 'object' } }, ...paginatedResponseProperties },
+	required: ['success', 'users', 'count', 'offset', 'total'],
+	additionalProperties: false,
+});
+
 const usersEndpoints = API.v1
+	.get(
+		'users.getAvatar',
+		{
+			authRequired: true,
+			query: avatarQuery,
+			response: { 307: avatarRedirectResponse, ...userReadErrors },
+			responseHeaders: { 307: { Location: { schema: { type: 'string', format: 'uri' } } } },
+		},
+		async function action() {
+			const user = await getUserFromParams(this.queryParams);
+
+			const url = getURL(`/avatar/${user.username}`, { cdn: false, full: true });
+			this.response.headers.set('Location', url);
+
+			return {
+				statusCode: 307,
+				body: url,
+			};
+		},
+	)
+	.get(
+		'users.list',
+		{
+			authRequired: true,
+			query: isUsersListParamsGET,
+			permissionsRequired: ['view-d-room'],
+			response: { 200: usersListResponse, ...userReadErrors, 403: validateForbiddenErrorResponse },
+		},
+		async function action() {
+			if (
+				settings.get('API_Apply_permission_view-outside-room_on_users-list') &&
+				!(await hasPermissionAsync(this.user, 'view-outside-room'))
+			) {
+				return API.v1.forbidden();
+			}
+			const canViewFullOtherUserInfo = await hasPermissionAsync(this.user, 'view-full-other-user-info');
+			const { customFields, includeCustomFields } = this.queryParams;
+
+			if ((customFields || includeCustomFields) && !canViewFullOtherUserInfo) {
+				return API.v1.forbidden();
+			}
+
+			const { offset, count } = await getPaginationItems(this.queryParams);
+			const { sort, fields } = await this.parseJsonQuery();
+
+			const nonEmptyFields = getNonEmptyFields(fields);
+
+			const inclusiveFields = getInclusiveFields(nonEmptyFields);
+
+			const nonEmptyQuery = getNonEmptyQuery(canViewFullOtherUserInfo);
+
+			if ('email' in this.queryParams && this.queryParams.email) {
+				if (!canViewFullOtherUserInfo) {
+					return API.v1.forbidden();
+				}
+				const escapedEmail = escapeRegExp(this.queryParams.email);
+				nonEmptyQuery['emails.address'] = {
+					$regex: `^${escapedEmail}$`,
+					$options: 'i',
+				};
+			}
+
+			if (customFields) {
+				for (const [key, value] of Object.entries(customFields)) {
+					nonEmptyQuery[`customFields.${key}`] = value;
+				}
+			}
+
+			if ('username' in this.queryParams && this.queryParams.username) {
+				nonEmptyQuery.username = { $regex: escapeRegExp(this.queryParams.username), $options: 'i' };
+			}
+
+			const hidden = await getUsersHiddenFrom(this.userId);
+
+			const actualSort: Record<string, 1 | -1> = sort ? { ...sort } : { username: 1 };
+
+			if (sort?.status) {
+				actualSort.active = sort.status;
+				delete actualSort.status;
+			}
+
+			if (sort?.name) {
+				actualSort.nameInsensitive = sort.name;
+			}
+
+			const {
+				sortedResults: users,
+				totalCount: [{ total } = { total: 0 }],
+			} = await Users.findPaginatedWithCaseInsensitiveName(
+				nonEmptyQuery,
+				{ ...inclusiveFields, ...(includeCustomFields && { customFields: 1 }) },
+				actualSort,
+				offset,
+				count,
+			);
+
+			return API.v1.success({
+				users: redactHiddenUsers(users, hidden),
+				count: users.length,
+				offset,
+				total,
+			});
+		},
+	)
 	.post(
 		'users.createToken',
 		{
@@ -1253,7 +1212,7 @@ API.v1.get(
 	async function action() {
 		const user = await Users.findOneById(this.userId);
 		if (user?.settings) {
-			const { preferences = {} } = user?.settings;
+			const { preferences = {} } = user.settings;
 			preferences.language = user?.language;
 
 			return API.v1.success({
@@ -1511,7 +1470,7 @@ API.v1
 		async function action() {
 			const hasUnverifiedEmail = this.user.emails?.some((email) => !email.verified);
 			if (hasUnverifiedEmail) {
-				throw new MeteorError('error-invalid-user', 'You need to verify your emails before setting up 2FA');
+				throw new ClientSafeError('error-invalid-user', 'You need to verify your emails before setting up 2FA');
 			}
 
 			await Users.enableEmail2FAByUserId(this.userId);
@@ -1522,10 +1481,10 @@ API.v1
 				return API.v1.success();
 			}
 
-			const hashedToken = Accounts._hashLoginToken(xAuthToken);
+			const hashedToken = hashLoginToken(xAuthToken);
 
 			if (!(await Users.removeNonPATLoginTokensExcept(this.userId, hashedToken))) {
-				throw new MeteorError('error-logging-out-other-clients', 'Error logging out other clients');
+				throw new ClientSafeError('error-logging-out-other-clients', 'Error logging out other clients');
 			}
 
 			// TODO this can be optmized so places that care about loginTokens being removed are invoked directly
@@ -1588,6 +1547,10 @@ API.v1
 				required: ['emailOrUsername'],
 				additionalProperties: false,
 			}),
+			rateLimiterOptions: {
+				numRequestsAllowed: 5,
+				intervalTimeInMS: 60000,
+			},
 			response: {
 				200: voidSuccessResponse,
 				400: validateBadRequestErrorResponse,
@@ -1645,7 +1608,7 @@ API.v1.get(
 				type: 'object',
 				properties: {
 					// user shape varies by projection and permissions
-					users: { type: 'array' },
+					users: { type: 'array', items: {} },
 					full: { type: 'boolean' },
 					success: { type: 'boolean', enum: [true] },
 				},
@@ -1776,12 +1739,12 @@ API.v1
 			const xAuthToken = this.request.headers.get('x-auth-token') as string;
 
 			if (!xAuthToken) {
-				throw new Meteor.Error('error-parameter-required', 'x-auth-token is required');
+				throw new ClientSafeError('error-parameter-required', 'x-auth-token is required');
 			}
-			const hashedToken = Accounts._hashLoginToken(xAuthToken);
+			const hashedToken = hashLoginToken(xAuthToken);
 
 			if (!(await Users.removeNonPATLoginTokensExcept(this.userId, hashedToken))) {
-				throw new Meteor.Error('error-invalid-user-id', 'Invalid user id');
+				throw new ClientSafeError('error-invalid-user-id', 'Invalid user id');
 			}
 
 			const me = (await Users.findOneById(this.userId, { projection: { 'services.resume.loginTokens': 1 } })) as Pick<IUser, 'services'>;
@@ -1815,7 +1778,7 @@ API.v1.get(
 				type: 'object',
 				properties: {
 					// autocomplete items shape varies by permissions
-					items: { type: 'array' },
+					items: { type: 'array', items: {} },
 					success: { type: 'boolean', enum: [true] },
 				},
 				required: ['items', 'success'],
@@ -1895,11 +1858,11 @@ API.v1
 			if ('userId' in this.bodyParams || 'username' in this.bodyParams || 'user' in this.bodyParams) {
 				const user = await getUserFromParams(this.bodyParams);
 				if (!user) {
-					throw new Meteor.Error('error-invalid-user-id', 'Invalid user id');
+					throw new ClientSafeError('error-invalid-user-id', 'Invalid user id');
 				}
 
 				if (!(await hasPermissionAsync(this.user, 'edit-other-user-e2ee'))) {
-					throw new Meteor.Error('error-not-allowed', 'Not allowed');
+					throw new ClientSafeError('error-not-allowed', 'Not allowed');
 				}
 
 				if (!(await resetUserE2EEncriptionKey(user._id, true))) {
@@ -1936,16 +1899,16 @@ API.v1
 		async function action() {
 			if ('userId' in this.bodyParams || 'username' in this.bodyParams || 'user' in this.bodyParams) {
 				if (!(await hasPermissionAsync(this.user, 'edit-other-user-totp'))) {
-					throw new Meteor.Error('error-not-allowed', 'Not allowed');
+					throw new ClientSafeError('error-not-allowed', 'Not allowed');
 				}
 
 				if (!settings.get('Accounts_TwoFactorAuthentication_Enabled')) {
-					throw new Meteor.Error('error-two-factor-not-enabled', 'Two factor authentication is not enabled');
+					throw new ClientSafeError('error-two-factor-not-enabled', 'Two factor authentication is not enabled');
 				}
 
 				const user = await getUserFromParams(this.bodyParams);
 				if (!user) {
-					throw new Meteor.Error('error-invalid-user-id', 'Invalid user id');
+					throw new ClientSafeError('error-invalid-user-id', 'Invalid user id');
 				}
 
 				await resetTOTP(user._id, true);
@@ -1967,7 +1930,7 @@ API.v1
 				200: ajv.compile<{ teams: unknown[] }>({
 					type: 'object',
 					properties: {
-						teams: { type: 'array' },
+						teams: { type: 'array', items: {} },
 						success: { type: 'boolean', enum: [true] },
 					},
 					required: ['teams', 'success'],
@@ -1978,13 +1941,6 @@ API.v1
 			},
 		},
 		async function action() {
-			check(
-				this.queryParams,
-				Match.ObjectIncluding({
-					userId: Match.Maybe(String),
-				}),
-			);
-
 			const { userId } = this.queryParams;
 
 			// If the caller has permission to view all teams, there's no need to filter the teams
@@ -2028,7 +1984,7 @@ API.v1
 
 			// this method logs the user out automatically, if successful returns 1, otherwise 0
 			if (!(await Users.unsetLoginTokens(userId))) {
-				throw new Meteor.Error('error-invalid-user-id', 'Invalid user id');
+				throw new ClientSafeError('error-invalid-user-id', 'Invalid user id');
 			}
 
 			await Sessions.logoutAllByUserId(userId, this.userId);
@@ -2122,19 +2078,9 @@ API.v1
 			},
 		},
 		async function action() {
-			check(
-				this.bodyParams,
-				Match.OneOf(
-					Match.ObjectIncluding({
-						status: Match.Maybe(String),
-						message: String,
-					}),
-					Match.ObjectIncluding({
-						status: String,
-						message: Match.Maybe(String),
-					}),
-				),
-			);
+			if (typeof this.bodyParams.status !== 'string' && typeof this.bodyParams.message !== 'string') {
+				return API.v1.failure("The 'status' or 'message' param is required");
+			}
 
 			const user = await (async () => {
 				if (isUserFromParams(this.bodyParams, this.userId, this.user)) {
@@ -2152,30 +2098,30 @@ API.v1
 			const { status, message, expiresAt } = this.bodyParams;
 
 			if (message && !settings.get('Accounts_AllowUserStatusMessageChange')) {
-				throw new Meteor.Error('error-not-allowed', 'Change status is not allowed', {
+				throw new ClientSafeError('error-not-allowed', 'Change status is not allowed', {
 					method: 'users.setStatus',
 				});
 			}
 
 			const statusExpiresAt = expiresAt ? new Date(expiresAt) : undefined;
 			if (statusExpiresAt && Number.isNaN(statusExpiresAt.getTime())) {
-				throw new Meteor.Error('error-invalid-date', 'Invalid expiresAt date string', {
+				throw new ClientSafeError('error-invalid-date', 'Invalid expiresAt date string', {
 					method: 'users.setStatus',
 				});
 			}
 
 			if (statusExpiresAt && statusExpiresAt.getTime() <= Date.now()) {
-				throw new Meteor.Error('error-invalid-date', 'expiresAt must be a future date', {
+				throw new ClientSafeError('error-invalid-date', 'expiresAt must be a future date', {
 					method: 'users.setStatus',
 				});
 			}
 
 			// If status is missing (message-only update), keep the user's chosen status (statusDefault),
 			// not the computed status — otherwise a transient auto-away/offline gets pinned as a manual claim.
-			const effectiveStatus = status || user.statusDefault || ('online' as UserStatus);
+			const effectiveStatus = status || user.statusDefault || UserStatus.ONLINE;
 
-			if (effectiveStatus === 'offline' && !settings.get('Accounts_AllowInvisibleStatusOption')) {
-				throw new Meteor.Error('error-status-not-allowed', 'Invisible status is disabled', {
+			if (effectiveStatus === UserStatus.OFFLINE && !settings.get('Accounts_AllowInvisibleStatusOption')) {
+				throw new ClientSafeError('error-status-not-allowed', 'Invisible status is disabled', {
 					method: 'users.setStatus',
 				});
 			}
@@ -2259,8 +2205,6 @@ API.v1.post(
 		}
 
 		await verifyEmail(user, token);
-
-		await runAfterVerifyEmail(user._id);
 
 		return API.v1.success();
 	},
@@ -2435,6 +2379,6 @@ settings.watch<number>('Rate_Limiter_Limit_RegisterUser', (value) => {
 type UsersEndpoints = ExtractRoutesFromAPI<typeof usersEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends UsersEndpoints {}
 }
