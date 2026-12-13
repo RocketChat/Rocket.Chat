@@ -93,37 +93,70 @@ describe('notifyUsersOnMessage', () => {
 		modelsMock.Subscriptions.setAsReadByRoomIdAndUserId.resolves({ modifiedCount: 0 });
 	});
 
-	it('counts the group mention for the other members even when the message also mentions a user directly', async () => {
-		await notifyUsersOnMessage(
-			makeMessage([
-				{ _id: 'all', username: 'all' },
-				{ _id: 'bob', username: 'bob' },
-			]),
-			room,
-			roomUpdater,
-		);
+	for (const groupMention of ['all', 'here'] as const) {
+		describe(`with @${groupMention}`, () => {
+			it('counts the group mention for the other members even when the message also mentions a user directly', async () => {
+				await notifyUsersOnMessage(
+					makeMessage([
+						{ _id: groupMention, username: groupMention },
+						{ _id: 'bob', username: 'bob' },
+					]),
+					room,
+					roomUpdater,
+				);
 
-		expect(modelsMock.Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds.calledOnceWith(room._id, ['bob'], 1, 1, 'sender')).to
-			.be.true;
-		expect(
-			modelsMock.Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserIds.calledOnceWith(
-				room._id,
-				['sender', 'bob'],
-				1,
-				1,
-				'sender',
-			),
-		).to.be.true;
-	});
+				expect(modelsMock.Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds.calledOnceWith(room._id, ['bob'], 1, 1, 'sender'))
+					.to.be.true;
+				expect(
+					modelsMock.Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserIds.calledOnceWith(
+						room._id,
+						['sender', 'bob'],
+						1,
+						1,
+						'sender',
+					),
+				).to.be.true;
+			});
 
-	it('counts the group mention for everyone but the sender when only @all is used', async () => {
-		await notifyUsersOnMessage(makeMessage([{ _id: 'all', username: 'all' }]), room, roomUpdater);
+			it('counts the group mention for everyone but the sender when no user is mentioned', async () => {
+				await notifyUsersOnMessage(makeMessage([{ _id: groupMention, username: groupMention }]), room, roomUpdater);
 
-		expect(modelsMock.Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds.called).to.be.false;
-		expect(
-			modelsMock.Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserIds.calledOnceWith(room._id, ['sender'], 1, 1, 'sender'),
-		).to.be.true;
-	});
+				expect(modelsMock.Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds.called).to.be.false;
+				expect(
+					modelsMock.Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserIds.calledOnceWith(
+						room._id,
+						['sender'],
+						1,
+						1,
+						'sender',
+					),
+				).to.be.true;
+			});
+
+			it('sends realtime updates that match the stored counters', async () => {
+				await notifyUsersOnMessage(
+					makeMessage([
+						{ _id: groupMention, username: groupMention },
+						{ _id: 'bob', username: 'bob' },
+					]),
+					room,
+					roomUpdater,
+				);
+
+				const updates = notifyOnSubscriptionChangedStub.getCalls().map((call) => call.args[0]);
+				const bob = updates.find((sub) => sub.u._id === 'bob');
+				const carol = updates.find((sub) => sub.u._id === 'carol');
+
+				// The directly mentioned user gets a user mention, not a group mention
+				expect(bob).to.include({ userMentions: 1, unread: 1 });
+				expect(bob).to.not.have.property('groupMentions', 1);
+
+				// Everyone else gets the group mention
+				expect(carol).to.include({ groupMentions: 1, unread: 1 });
+				expect(carol).to.not.have.property('userMentions', 1);
+			});
+		});
+	}
 
 	it('does not count a group mention when the message only mentions a user', async () => {
 		await notifyUsersOnMessage(makeMessage([{ _id: 'bob', username: 'bob' }]), room, roomUpdater);
@@ -132,26 +165,47 @@ describe('notifyUsersOnMessage', () => {
 		expect(modelsMock.Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserIds.called).to.be.false;
 	});
 
-	it('sends realtime updates that match the stored counters', async () => {
-		await notifyUsersOnMessage(
-			makeMessage([
-				{ _id: 'all', username: 'all' },
-				{ _id: 'bob', username: 'bob' },
-			]),
-			room,
-			roomUpdater,
-		);
+	describe('Unread_Count mode', () => {
+		// The mention counters always increment by one; only the unread increment follows the setting.
+		const cases = [
+			{ mode: 'all_messages', userUnreadInc: 1, groupUnreadInc: 1 },
+			{ mode: 'user_mentions_only', userUnreadInc: 1, groupUnreadInc: 0 },
+			{ mode: 'group_mentions_only', userUnreadInc: 0, groupUnreadInc: 1 },
+			{ mode: 'user_and_group_mentions_only', userUnreadInc: 1, groupUnreadInc: 1 },
+		] as const;
 
-		const updates = notifyOnSubscriptionChangedStub.getCalls().map((call) => call.args[0]);
-		const bob = updates.find((sub) => sub.u._id === 'bob');
-		const carol = updates.find((sub) => sub.u._id === 'carol');
+		for (const { mode, userUnreadInc, groupUnreadInc } of cases) {
+			it(`counts the mention but increments unread per the ${mode} setting`, async () => {
+				settingsGetStub.withArgs('Unread_Count').returns(mode);
 
-		// The directly mentioned user gets a user mention, not a group mention
-		expect(bob).to.include({ userMentions: 1, unread: 1 });
-		expect(bob).to.not.have.property('groupMentions', 1);
+				await notifyUsersOnMessage(
+					makeMessage([
+						{ _id: 'all', username: 'all' },
+						{ _id: 'bob', username: 'bob' },
+					]),
+					room,
+					roomUpdater,
+				);
 
-		// Everyone else gets the group mention from @all
-		expect(carol).to.include({ groupMentions: 1, unread: 1 });
-		expect(carol).to.not.have.property('userMentions', 1);
+				expect(
+					modelsMock.Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds.calledOnceWith(
+						room._id,
+						['bob'],
+						1,
+						userUnreadInc,
+						'sender',
+					),
+				).to.be.true;
+				expect(
+					modelsMock.Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserIds.calledOnceWith(
+						room._id,
+						['sender', 'bob'],
+						1,
+						groupUnreadInc,
+						'sender',
+					),
+				).to.be.true;
+			});
+		}
 	});
 });
