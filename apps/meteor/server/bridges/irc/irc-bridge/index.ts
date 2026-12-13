@@ -20,14 +20,14 @@ const queueLogger = logger.section('Queue');
 const RESET_CHECK_INTERVAL_MS = 1000;
 
 const createPingUpdater = (isRemoved: () => boolean) => {
-	let pending: Promise<void> | undefined;
+	const pending = new Set<Promise<void>>();
 
 	const throttled = withThrottling({ wait: 10_000 })(() => {
-		if (isRemoved()) {
+		if (isRemoved() || pending.size > 0) {
 			return;
 		}
 
-		pending = (async () => {
+		const update = (async () => {
 			try {
 				const updatedValue = await updateAuditedBySystem({
 					reason: 'updateLastPing',
@@ -38,13 +38,19 @@ const createPingUpdater = (isRemoved: () => boolean) => {
 			} catch (err) {
 				logger.error({ msg: 'Failed to update IRC_Bridge_Last_Ping', err });
 			} finally {
-				pending = undefined;
+				pending.delete(update);
 			}
 		})();
+
+		pending.add(update);
 	});
 
 	return Object.assign(throttled, {
-		waitForPending: () => pending ?? Promise.resolve(),
+		waitForPending: async () => {
+			while (pending.size > 0) {
+				await Promise.all([...pending]);
+			}
+		},
 	});
 };
 
@@ -74,6 +80,10 @@ class Bridge {
 
 	queueTimer: ReturnType<typeof setTimeout> | undefined;
 
+	initWaitTimer: ReturnType<typeof setTimeout> | undefined;
+
+	initWaitResolve: (() => void) | undefined;
+
 	updateLastPing: ReturnType<typeof createPingUpdater>;
 
 	constructor(config: Config) {
@@ -97,6 +107,8 @@ class Bridge {
 		this.removed = false;
 		this.lastResetCheck = 0;
 		this.queueTimer = undefined;
+		this.initWaitTimer = undefined;
+		this.initWaitResolve = undefined;
 		this.updateLastPing = createPingUpdater(() => this.removed);
 	}
 
@@ -107,13 +119,54 @@ class Bridge {
 		this.lastResetCheck = 0;
 		clearTimeout(this.queueTimer);
 		this.queueTimer = undefined;
+		clearTimeout(this.initWaitTimer);
+		this.initWaitTimer = undefined;
+		this.initWaitResolve?.();
+		this.initWaitResolve = undefined;
+		this.updateLastPing.cancel();
 
 		const lastPing = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Last_Ping');
 		if (this.removed || !this.server) {
 			return;
 		}
-		if (lastPing) {
-			if (Math.abs(moment(lastPing.value).diff(Date.now())) < 1000 * 30) {
+		if (lastPing && Math.abs(moment(lastPing.value).diff(Date.now())) < 1000 * 30) {
+			const lastReset = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Time');
+			if (this.removed || !this.server) {
+				return;
+			}
+
+			const resetTime = lastReset?.value;
+			const pingTime = lastPing.value;
+			const pingBeforeReset = Boolean(resetTime && pingTime <= resetTime);
+			const pingDuringResetGraceWindow = Boolean(
+				resetTime && pingTime > resetTime && pingTime.getTime() - resetTime.getTime() <= RESET_CHECK_INTERVAL_MS,
+			);
+
+			if (pingDuringResetGraceWindow && resetTime) {
+				const remainingMs = Math.max(0, RESET_CHECK_INTERVAL_MS - (Date.now() - resetTime.getTime()));
+				if (remainingMs > 0) {
+					await new Promise<void>((resolve) => {
+						this.initWaitResolve = resolve;
+						this.initWaitTimer = setTimeout(() => {
+							this.initWaitTimer = undefined;
+							this.initWaitResolve = undefined;
+							resolve();
+						}, remainingMs);
+					});
+				}
+				if (this.removed || !this.server) {
+					return;
+				}
+				const latestPing = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Last_Ping');
+				if (this.removed || !this.server) {
+					return;
+				}
+				if (latestPing && latestPing.value.getTime() - resetTime.getTime() > RESET_CHECK_INTERVAL_MS) {
+					this.log('Not trying to connect.');
+					this.remove();
+					return;
+				}
+			} else if (!pingBeforeReset) {
 				this.log('Not trying to connect.');
 				this.remove();
 				return;
@@ -144,6 +197,10 @@ class Bridge {
 		this.removed = true;
 		clearTimeout(this.queueTimer);
 		this.queueTimer = undefined;
+		clearTimeout(this.initWaitTimer);
+		this.initWaitTimer = undefined;
+		this.initWaitResolve?.();
+		this.initWaitResolve = undefined;
 		this.updateLastPing.cancel();
 		this.server = null;
 		this.removeLocalHandlers();

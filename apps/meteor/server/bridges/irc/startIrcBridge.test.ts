@@ -132,4 +132,25 @@ describe('startIrcBridge', () => {
 		expect(removeMock.called).to.be.true;
 		expect(waitForPendingUpdatesMock.calledOnce).to.be.true;
 	});
+
+	it('should invalidate queued start requests when stopIrcBridge is called', async () => {
+		let resolveFirstInit: () => void = () => undefined;
+		initMock.onFirstCall().returns(
+			new Promise<void>((resolve) => {
+				resolveFirstInit = resolve;
+			}),
+		);
+
+		const firstStart = startIrcBridge();
+		await new Promise((resolve) => setImmediate(resolve));
+		expect(BridgeMock.calledOnce).to.be.true;
+
+		const queuedStart = startIrcBridge();
+		await stopIrcBridge();
+
+		resolveFirstInit();
+		await Promise.all([firstStart, queuedStart]);
+
+		expect(BridgeMock.calledOnce).to.be.true;
+	});
 });

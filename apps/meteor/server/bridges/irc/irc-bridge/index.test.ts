@@ -249,4 +249,61 @@ describe('IRC Bridge', () => {
 		expect(notifyOnSettingChangedById.called).to.be.false;
 		await bridge.waitForPendingUpdates();
 	});
+
+	it('skips starting an overlapping Last_Ping write while one is already in flight', async () => {
+		let resolveFirstUpdate!: (value: { modifiedCount: number; upsertedCount: number }) => void;
+		updateValueById.onFirstCall().returns(
+			new Promise((resolve) => {
+				resolveFirstUpdate = resolve;
+			}),
+		);
+
+		const bridge = createBridge();
+		await bridge.init();
+		expect(updateValueById.callCount).to.equal(1);
+
+		await clock.tickAsync(10_000);
+		await bridge.init();
+		expect(updateValueById.callCount).to.equal(1);
+
+		let drained = false;
+		const waiting = bridge.waitForPendingUpdates().then(() => {
+			drained = true;
+		});
+		await new Promise((resolve) => setImmediate(resolve));
+		expect(drained).to.be.false;
+
+		resolveFirstUpdate({ modifiedCount: 1, upsertedCount: 0 });
+		await waiting;
+		expect(drained).to.be.true;
+	});
+
+	it('admits a replacement after a reset even if the old instance pinged during its shutdown window', async () => {
+		const resetTime = new Date(Date.now() - 200);
+		const staleHeartbeat = new Date(resetTime.getTime() + 100);
+		findOneById.withArgs('IRC_Bridge_Last_Ping').resolves({ _id: 'IRC_Bridge_Last_Ping', value: staleHeartbeat });
+		findOneById.withArgs('IRC_Bridge_Reset_Time').resolves({ _id: 'IRC_Bridge_Reset_Time', value: resetTime });
+
+		const bridge = createBridge();
+		const initializing = bridge.init();
+
+		await clock.tickAsync(800);
+		await initializing;
+
+		expect(bridge.removed).to.be.false;
+		expect(serverRegister.calledOnce).to.be.true;
+	});
+
+	it('rejects connection when a recent Last_Ping is from an active post-reset bridge', async () => {
+		const resetTime = new Date(Date.now() - 5_000);
+		const activeHeartbeat = new Date(resetTime.getTime() + 2_000);
+		findOneById.withArgs('IRC_Bridge_Last_Ping').resolves({ _id: 'IRC_Bridge_Last_Ping', value: activeHeartbeat });
+		findOneById.withArgs('IRC_Bridge_Reset_Time').resolves({ _id: 'IRC_Bridge_Reset_Time', value: resetTime });
+
+		const bridge = createBridge();
+		await bridge.init();
+
+		expect(bridge.removed).to.be.true;
+		expect(serverRegister.called).to.be.false;
+	});
 });

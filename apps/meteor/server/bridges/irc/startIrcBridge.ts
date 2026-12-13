@@ -3,6 +3,7 @@ import { settings } from '../../settings/cached';
 
 let current: Bridge | undefined;
 let starting: Promise<void> = Promise.resolve();
+let startGeneration = 0;
 
 const detachCurrent = (): Bridge | undefined => {
 	const previous = current;
@@ -16,19 +17,29 @@ const detachCurrent = (): Bridge | undefined => {
 	return previous;
 };
 
-export async function stopIrcBridge(): Promise<void> {
+const cleanupCurrent = async (): Promise<void> => {
 	const previous = detachCurrent();
 	await previous?.waitForPendingUpdates?.();
+};
+
+export async function stopIrcBridge(): Promise<void> {
+	startGeneration += 1;
+	await cleanupCurrent();
 }
 
 export function startIrcBridge(): Promise<void> {
+	const generation = ++startGeneration;
 	const previous = detachCurrent();
 
 	const run = starting
 		.catch(() => undefined)
 		.then(async () => {
 			await previous?.waitForPendingUpdates?.();
-			await stopIrcBridge();
+			await cleanupCurrent();
+
+			if (generation !== startGeneration) {
+				return;
+			}
 
 			const config = {
 				server: {
