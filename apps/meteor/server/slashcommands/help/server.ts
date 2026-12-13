@@ -60,7 +60,7 @@ slashCommands.add({
 			msg = `${msg}\n${i18n.t(key.key, {
 				interpolation: { escapeValue: false },
 				shortcut: key.command,
-				lng: user?.language || settings.get('language') || 'en',
+				lng: user?.language || settings.get<string>('Language') || 'en',
 			})}`;
 		});
 		void api.broadcast('notify.ephemeralMessage', userId, message.rid, {
