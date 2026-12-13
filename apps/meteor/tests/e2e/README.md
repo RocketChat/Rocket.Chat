@@ -19,11 +19,11 @@ Or all the tests with
 $ yarn test:e2e
 ```
 
-To reproduce a CI shard, check out the same revision and use the fraction in the job name.
+CI groups whole files into path ranges based on recent CE and EE runtimes. To reproduce a shard, check out the same revision and use the fraction in the job name.
 For example, to run shard 3 of 5 against an Enterprise test server, run this from `apps/meteor`.
 
 ```sh
-$ IS_EE=true yarn test:e2e --shard=3/5
+$ IS_EE=true E2E_SHARD=3 E2E_TOTAL_SHARD=5 yarn test:e2e
 ```
 
 For Community Edition, leave `IS_EE` unset. Append `--list` to inspect the selected tests without launching a browser.

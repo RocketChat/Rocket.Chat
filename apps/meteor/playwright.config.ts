@@ -1,6 +1,35 @@
+import { readdirSync } from 'node:fs';
+import { join, sep } from 'node:path';
+
 import type { PlaywrightTestConfig } from '@playwright/test';
+import { escapeRegExp } from '@rocket.chat/tools';
 
 import * as constants from './tests/e2e/config/constants';
+
+const testDir = join(__dirname, 'tests/e2e');
+
+const excludeOtherShards = (): RegExp[] => {
+	const { E2E_SHARD, E2E_TOTAL_SHARD } = process.env;
+	if (!E2E_SHARD && !E2E_TOTAL_SHARD) {
+		return [];
+	}
+
+	// Balance whole files by observed CI time. New files join a range without editing a manifest.
+	const starts = constants.IS_EE
+		? ['', 'e2e-encryption/e2ee-key-reset', 'messaging.spec.ts', 'omnichannel/omnichannel-monitor-department', 'search-discussion']
+		: ['', 'embedded-layout', 'message-mentions', 'report-message'];
+	const index = Number(E2E_SHARD) - 1;
+	if (Number(E2E_TOTAL_SHARD) !== starts.length || starts[index] === undefined) {
+		throw new Error(`Invalid E2E shard ${E2E_SHARD}/${E2E_TOTAL_SHARD}. Expected ${starts.length} shards.`);
+	}
+
+	return readdirSync(testDir, { recursive: true, encoding: 'utf8' })
+		.filter((file) => {
+			const path = file.split(sep).join('/');
+			return path < starts[index] || (index + 1 < starts.length && path >= starts[index + 1]);
+		})
+		.map((file) => new RegExp(`^${escapeRegExp(join(testDir, file))}$`));
+};
 
 export default {
 	globalSetup: require.resolve('./tests/e2e/config/global-setup.ts'),
@@ -63,7 +92,8 @@ export default {
 			},
 		],
 	].filter(Boolean) as unknown as PlaywrightTestConfig['reporter'],
-	testDir: 'tests/e2e',
+	testDir,
+	testIgnore: excludeOtherShards(),
 	workers: 1,
 	timeout: 60 * 1000,
 	globalTimeout: (process.env.IS_EE === 'true' ? 50 : 40) * 60 * 1000,
