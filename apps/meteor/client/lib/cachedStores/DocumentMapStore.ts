@@ -164,11 +164,18 @@ export interface IDocumentMapStoreHooks<T extends { _id: string }> {
 
 const normalizeKey = (id: unknown): string => (typeof id === 'string' ? id : normalizeId(id));
 
-const normalizeDoc = <T extends { _id: string }>(doc: T): T => {
-	if (typeof doc._id === 'string') {
+const normalizeDoc = <T extends { _id: string }>(doc: T): T | undefined => {
+	const id = normalizeKey(doc._id);
+
+	if (!id) {
+		return undefined;
+	}
+
+	if (doc._id === id) {
 		return doc;
 	}
-	return { ...doc, _id: normalizeId(doc._id) };
+
+	return { ...doc, _id: id };
 };
 
 /**
@@ -180,8 +187,14 @@ const normalizeDoc = <T extends { _id: string }>(doc: T): T => {
 export const createDocumentMapStore = <T extends { _id: string }>({ onInvalidate, onInvalidateAll }: IDocumentMapStoreHooks<T> = {}) =>
 	create<IDocumentMapStore<T>>()((set, get) => ({
 		records: new Map(),
-		has: (id: T['_id']) => get().records.has(normalizeKey(id)),
-		get: (id: T['_id']) => get().records.get(normalizeKey(id)),
+		has: (id: T['_id']) => {
+			const key = normalizeKey(id);
+			return key !== '' && get().records.has(key);
+		},
+		get: (id: T['_id']) => {
+			const key = normalizeKey(id);
+			return key ? get().records.get(key) : undefined;
+		},
 		some: (predicate: (record: T) => boolean) => {
 			for (const record of get().records.values()) {
 				if (predicate(record)) return true;
@@ -224,18 +237,21 @@ export const createDocumentMapStore = <T extends { _id: string }>({ onInvalidate
 			return index;
 		},
 		replaceAll: (records: T[]) => {
-			set({
-				records: new Map(
-					records.map((record) => {
-						const doc = normalizeDoc(record);
-						return [doc._id, doc];
-					}),
-				),
-			});
+			const normalizedRecords = new Map<T['_id'], T>();
+			for (const record of records) {
+				const doc = normalizeDoc(record);
+				if (doc) {
+					normalizedRecords.set(doc._id, doc);
+				}
+			}
+			set({ records: normalizedRecords });
 			onInvalidateAll?.();
 		},
 		store: (doc) => {
 			const item = normalizeDoc(doc);
+			if (!item) {
+				return;
+			}
 			set((state) => ({ records: new Map(state.records).set(item._id, item) }));
 			onInvalidate?.(item);
 		},
@@ -246,6 +262,9 @@ export const createDocumentMapStore = <T extends { _id: string }>({ onInvalidate
 
 				for (const doc of docs) {
 					const item = normalizeDoc(doc);
+					if (!item) {
+						continue;
+					}
 					records.set(item._id, item);
 					normalizedDocs.push(item);
 				}
@@ -256,6 +275,9 @@ export const createDocumentMapStore = <T extends { _id: string }>({ onInvalidate
 		},
 		delete: (_id) => {
 			const id = normalizeKey(_id);
+			if (!id) {
+				return;
+			}
 			const affected: T[] = [];
 			set((state) => {
 				const records = new Map(state.records);
