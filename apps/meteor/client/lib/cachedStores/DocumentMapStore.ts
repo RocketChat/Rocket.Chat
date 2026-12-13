@@ -166,8 +166,12 @@ const normalizeKey = (id: unknown): string => (typeof id === 'string' ? id : nor
 
 const normalizeDoc = <T extends { _id: string }>(doc: T): T | undefined => {
 	const id = normalizeKey(doc._id);
-	if (!id) return undefined;
-	if (doc._id === id) return doc;
+	if (!id) {
+		return undefined;
+	}
+	if (doc._id === id) {
+		return doc;
+	}
 	return { ...doc, _id: id };
 };
 
@@ -233,14 +237,18 @@ export const createDocumentMapStore = <T extends { _id: string }>({ onInvalidate
 			const normalizedRecords = new Map<T['_id'], T>();
 			for (const record of records) {
 				const doc = normalizeDoc(record);
-				if (doc) normalizedRecords.set(doc._id, doc);
+				if (doc) {
+					normalizedRecords.set(doc._id, doc);
+				}
 			}
 			set({ records: normalizedRecords });
 			onInvalidateAll?.();
 		},
 		store: (doc) => {
 			const item = normalizeDoc(doc);
-			if (!item) return;
+			if (!item) {
+				return;
+			}
 			set((state) => ({ records: new Map(state.records).set(item._id, item) }));
 			onInvalidate?.(item);
 		},
@@ -250,7 +258,9 @@ export const createDocumentMapStore = <T extends { _id: string }>({ onInvalidate
 				const records = new Map(state.records);
 				for (const doc of docs) {
 					const item = normalizeDoc(doc);
-					if (!item) continue;
+					if (!item) {
+						continue;
+					}
 					records.set(item._id, item);
 					normalizedDocs.push(item);
 				}
