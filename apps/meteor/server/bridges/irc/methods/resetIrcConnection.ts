@@ -49,7 +49,8 @@ Meteor.methods<ServerMethods>({
 			void notifyOnSettingChangedById('IRC_Bridge_Last_Ping');
 		}
 
-		const updatedResetTimeValue = await auditSettingOperation(Settings.updateValueById, 'IRC_Bridge_Reset_Time', new Date(), {
+		const resetTime = new Date();
+		const updatedResetTimeValue = await auditSettingOperation(Settings.updateValueById, 'IRC_Bridge_Reset_Time', resetTime, {
 			upsert: true,
 		});
 		if (updatedResetTimeValue.modifiedCount || updatedResetTimeValue.upsertedCount) {
@@ -63,7 +64,7 @@ Meteor.methods<ServerMethods>({
 			};
 		}
 
-		setTimeout(() => void startIrcBridge(), 300);
+		setTimeout(() => void startIrcBridge({ resetTime }), 300);
 
 		return {
 			message: 'Connection_Reset',

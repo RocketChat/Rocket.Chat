@@ -123,7 +123,8 @@ describe('IRC Bridge', () => {
 		const bridge = createBridge();
 		await bridge.init();
 
-		findOneById.withArgs('IRC_Bridge_Reset_Time').resolves({ _id: 'IRC_Bridge_Reset_Time', value: new Date(Date.now() + 500) });
+		const resetTime = new Date(Date.now() + 500);
+		findOneById.withArgs('IRC_Bridge_Reset_Time').resolves({ _id: 'IRC_Bridge_Reset_Time', value: resetTime });
 
 		await bridge.runQueue();
 
@@ -131,6 +132,7 @@ describe('IRC Bridge', () => {
 		expect(serverDisconnect.calledOnce).to.be.true;
 		expect(bridge.server).to.be.null;
 		expect(bridge.removed).to.be.true;
+		expect(updateValueById.calledWithExactly('IRC_Bridge_Reset_Ack', resetTime, { upsert: true })).to.be.true;
 		expect(callbacksRemove.callCount).to.equal(6);
 		expect(afterLeaveRemove.calledOnceWithExactly('irc-on-leave-room')).to.be.true;
 		expect(afterLogoutRemove.calledOnceWithExactly('irc-on-logout')).to.be.true;
@@ -278,32 +280,46 @@ describe('IRC Bridge', () => {
 		expect(drained).to.be.true;
 	});
 
-	it('admits a replacement after a reset even if the old instance pinged during its shutdown window', async () => {
+	it('admits a replacement after explicit shutdown ack and claim even with a recent Last_Ping', async () => {
 		const resetTime = new Date(Date.now() - 200);
 		const staleHeartbeat = new Date(resetTime.getTime() + 100);
 		findOneById.withArgs('IRC_Bridge_Last_Ping').resolves({ _id: 'IRC_Bridge_Last_Ping', value: staleHeartbeat });
 		findOneById.withArgs('IRC_Bridge_Reset_Time').resolves({ _id: 'IRC_Bridge_Reset_Time', value: resetTime });
+		findOneById.withArgs('IRC_Bridge_Reset_Ack').resolves(null);
+		updateValueById.withArgs('IRC_Bridge_Reset_Claimed', resetTime, { upsert: true }).resolves({ modifiedCount: 1, upsertedCount: 0 });
 
 		const bridge = createBridge();
-		const initializing = bridge.init();
+		const initializing = bridge.init({ resetTime });
 
-		await clock.tickAsync(800);
+		await clock.tickAsync(250);
+		expect(serverRegister.called).to.be.false;
+
+		findOneById.withArgs('IRC_Bridge_Reset_Ack').resolves({ _id: 'IRC_Bridge_Reset_Ack', value: resetTime });
+		await clock.tickAsync(250);
 		await initializing;
 
 		expect(bridge.removed).to.be.false;
 		expect(serverRegister.calledOnce).to.be.true;
 	});
 
-	it('rejects connection when a recent Last_Ping is from an active post-reset bridge', async () => {
-		const resetTime = new Date(Date.now() - 5_000);
-		const activeHeartbeat = new Date(resetTime.getTime() + 2_000);
+	it('rejects connection when an active replacement already claimed the reset or no ack arrives', async () => {
+		const resetTime = new Date(Date.now() - 500);
+		const activeHeartbeat = new Date(resetTime.getTime() + 100);
 		findOneById.withArgs('IRC_Bridge_Last_Ping').resolves({ _id: 'IRC_Bridge_Last_Ping', value: activeHeartbeat });
 		findOneById.withArgs('IRC_Bridge_Reset_Time').resolves({ _id: 'IRC_Bridge_Reset_Time', value: resetTime });
+		findOneById.withArgs('IRC_Bridge_Reset_Ack').resolves({ _id: 'IRC_Bridge_Reset_Ack', value: resetTime });
+		updateValueById.withArgs('IRC_Bridge_Reset_Claimed', resetTime, { upsert: true }).resolves({ modifiedCount: 0, upsertedCount: 0 });
 
-		const bridge = createBridge();
-		await bridge.init();
+		// A competing replacement that loses the claim is rejected
+		const competingReplacement = createBridge();
+		await competingReplacement.init({ resetTime });
+		expect(competingReplacement.removed).to.be.true;
+		expect(serverRegister.called).to.be.false;
 
-		expect(bridge.removed).to.be.true;
+		// A normal startup (no resetTime) is rejected when an active replacement is pinging
+		const nonResetBridge = createBridge();
+		await nonResetBridge.init();
+		expect(nonResetBridge.removed).to.be.true;
 		expect(serverRegister.called).to.be.false;
 	});
 });

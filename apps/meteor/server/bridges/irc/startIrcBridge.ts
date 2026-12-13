@@ -27,7 +27,7 @@ export async function stopIrcBridge(): Promise<void> {
 	await cleanupCurrent();
 }
 
-export function startIrcBridge(): Promise<void> {
+export function startIrcBridge(options?: { resetTime?: Date }): Promise<void> {
 	const generation = ++startGeneration;
 	const previous = detachCurrent();
 
@@ -57,7 +57,7 @@ export function startIrcBridge(): Promise<void> {
 
 			const bridge = new Bridge(config);
 			current = bridge;
-			await bridge.init();
+			await bridge.init(options);
 		});
 
 	starting = run;
