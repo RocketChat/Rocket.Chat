@@ -5,6 +5,10 @@ describe('normalizeId', () => {
 		expect(normalizeId('6a7fc7b8376b837b4b8aa6c3')).toBe('6a7fc7b8376b837b4b8aa6c3');
 	});
 
+	it('should normalize EJSON extended JSON ObjectId { $oid: string }', () => {
+		expect(normalizeId({ $oid: '6A7FC7B8376B837B4B8AA6C3' })).toBe('6a7fc7b8376b837b4b8aa6c3');
+	});
+
 	it('should normalize BSON ObjectId with toHexString()', () => {
 		const oid = {
 			toHexString: () => '6a7fc7b8376b837b4b8aa6c3',
