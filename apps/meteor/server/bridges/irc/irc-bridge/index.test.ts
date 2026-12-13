@@ -18,6 +18,7 @@ const serverRegister = sinon.stub();
 const serverDisconnect = sinon.stub();
 const serverOn = sinon.stub();
 const serverEmit = sinon.stub();
+const loggerError = sinon.stub();
 
 class FakeServer {
 	register = serverRegister;
@@ -40,6 +41,8 @@ describe('IRC Bridge', () => {
 			exports: {
 				Logger: class {
 					info = sinon.stub();
+
+					error = loggerError;
 
 					section = () => ({ info: sinon.stub() });
 				},
@@ -223,5 +226,27 @@ describe('IRC Bridge', () => {
 		await pending;
 
 		expect(notifyOnSettingChangedById.called).to.be.false;
+	});
+
+	it('catches and logs in-flight Last_Ping errors without rejecting waitForPendingUpdates()', async () => {
+		let rejectUpdate!: (err: Error) => void;
+		updateValueById.returns(
+			new Promise((_, reject) => {
+				rejectUpdate = reject;
+			}),
+		);
+
+		const bridge = createBridge();
+		await bridge.init();
+
+		bridge.remove();
+		const pending = bridge.waitForPendingUpdates();
+		const dbError = new Error('ping write failed');
+		rejectUpdate(dbError);
+		await pending;
+
+		expect(loggerError.calledOnceWithExactly({ msg: 'Failed to update IRC_Bridge_Last_Ping', err: dbError })).to.be.true;
+		expect(notifyOnSettingChangedById.called).to.be.false;
+		await bridge.waitForPendingUpdates();
 	});
 });

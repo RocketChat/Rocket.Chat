@@ -35,6 +35,8 @@ const createPingUpdater = (isRemoved: () => boolean) => {
 				if (!isRemoved() && (updatedValue.modifiedCount || updatedValue.upsertedCount)) {
 					void notifyOnSettingChangedById('IRC_Bridge_Last_Ping');
 				}
+			} catch (err) {
+				logger.error({ msg: 'Failed to update IRC_Bridge_Last_Ping', err });
 			} finally {
 				pending = undefined;
 			}
