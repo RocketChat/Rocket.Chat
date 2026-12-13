@@ -19,6 +19,8 @@ export class ReadStateManager extends Emitter {
 
 	private hasReloadStarted = false;
 
+	private hasReloadFailed = false;
+
 	private clearedUntil = 0;
 
 	private clearedIdsAtBoundary = new Set<IMessage['_id']>();
@@ -56,6 +58,7 @@ export class ReadStateManager extends Emitter {
 
 			this.isAwaitingReload = false;
 			this.hasReloadStarted = false;
+			this.hasReloadFailed = false;
 			this.updateFirstUnreadRecordId();
 		});
 		const offRoomState = RoomHistoryManager.subscribeToRoom(this.rid, (state) => {
@@ -71,6 +74,7 @@ export class ReadStateManager extends Emitter {
 			if (this.hasReloadStarted) {
 				this.isAwaitingReload = false;
 				this.hasReloadStarted = false;
+				this.hasReloadFailed = true;
 				this.updateFirstUnreadRecordId();
 			}
 		});
@@ -254,7 +258,7 @@ export class ReadStateManager extends Emitter {
 			return;
 		}
 
-		if (this.isAwaitingReload) {
+		if (this.isAwaitingReload || this.hasReloadFailed) {
 			return;
 		}
 

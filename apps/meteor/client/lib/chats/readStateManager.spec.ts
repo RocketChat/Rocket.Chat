@@ -912,6 +912,95 @@ describe('ReadStateManager.subscribeToMessages', () => {
 
 			secondUnsubscribe();
 		});
+
+		it('blocks automatic mark-as-read on focus, new messages, and subscription updates after a failed reload until history loads', () => {
+			const hooks = setupHistoryCallbacks();
+			const msg1 = makeMsg('msg-1', '2026-01-02T00:00:00.000Z');
+			const msg2 = makeMsg('msg-2', '2026-01-03T00:00:00.000Z');
+			Messages.state.replaceAll([msg1]);
+
+			const manager = createManager();
+			registerCleanup(manager.subscribeToMessages());
+			registerCleanup(manager.handleWindowEvents());
+
+			// Start reload and fail without loaded-messages
+			hooks.emitRoomCleared('room-id');
+			Messages.state.remove((record) => record.rid === 'room-id');
+			hooks.emitRoomState(true);
+			hooks.emitRoomState(false);
+
+			expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+
+			// Window focus after failed reload must not call subscriptions.read
+			window.dispatchEvent(new Event('focus'));
+			expect(sdk.rest.post).not.toHaveBeenCalled();
+
+			// New message, subscription update, hasUserReachedLatestMessage, and another room loading must not unblock it
+			manager.setHasUserReachedLatestMessageCallback(() => true);
+			Messages.state.store(msg2);
+			hooks.emitRoomMessage(msg2);
+			manager.updateSubscription({
+				rid: 'room-id',
+				unread: 2,
+				alert: true,
+				ls: new Date('2026-01-01T00:00:00.000Z'),
+			} as ISubscription);
+			hooks.emitLoadedMessages('other-room-id');
+			window.dispatchEvent(new Event('focus'));
+			expect(sdk.rest.post).not.toHaveBeenCalled();
+
+			// Successful history load for this room clears the block and allows focus to mark as read again
+			hooks.emitLoadedMessages('room-id');
+			window.dispatchEvent(new Event('focus'));
+			expect(sdk.rest.post).toHaveBeenCalledWith('/v1/subscriptions.read', { rid: 'room-id' });
+		});
+
+		it('still allows explicit Escape mark-as-read after a failed reload', () => {
+			const hooks = setupHistoryCallbacks();
+			const msg1 = makeMsg('msg-1', '2026-01-02T00:00:00.000Z');
+			Messages.state.replaceAll([msg1]);
+
+			const manager = createManager();
+			registerCleanup(manager.subscribeToMessages());
+			registerCleanup(manager.handleWindowEvents());
+
+			hooks.emitRoomCleared('room-id');
+			Messages.state.remove((record) => record.rid === 'room-id');
+			hooks.emitRoomState(true);
+			hooks.emitRoomState(false);
+
+			window.dispatchEvent(new Event('focus'));
+			expect(sdk.rest.post).not.toHaveBeenCalled();
+
+			window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+			expect(sdk.rest.post).toHaveBeenCalledWith('/v1/subscriptions.read', { rid: 'room-id' });
+		});
+
+		it('keeps automatic mark-as-read blocked across unsubscribe and resubscribe after a failed reload until history loads', () => {
+			const hooks = setupHistoryCallbacks();
+			const msg1 = makeMsg('msg-1', '2026-01-02T00:00:00.000Z');
+			Messages.state.replaceAll([msg1]);
+
+			const manager = createManager();
+			const firstUnsubscribe = registerCleanup(manager.subscribeToMessages());
+
+			hooks.emitRoomCleared('room-id');
+			Messages.state.remove((record) => record.rid === 'room-id');
+			hooks.emitRoomState(true);
+			hooks.emitRoomState(false);
+			firstUnsubscribe();
+
+			const secondUnsubscribe = registerCleanup(manager.subscribeToMessages());
+			manager.setHasUserReachedLatestMessageCallback(() => true);
+			manager.attemptMarkAsRead();
+			expect(sdk.rest.post).not.toHaveBeenCalled();
+
+			hooks.emitLoadedMessages('room-id');
+			manager.attemptMarkAsRead();
+			expect(sdk.rest.post).toHaveBeenCalledWith('/v1/subscriptions.read', { rid: 'room-id' });
+
+			secondUnsubscribe();
+		});
 	});
 });
 
