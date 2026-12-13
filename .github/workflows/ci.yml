@@ -297,7 +297,8 @@ jobs:
         with:
           path: |
             /tmp/RocketChat-packages-build.tar.gz
-          key: ${{ runner.arch }}-${{ runner.os }}-packages-build-${{ needs.release-versions.outputs.source-hash }}
+          # Force a cold package build for the trial even though only workflows changed.
+          key: ${{ runner.arch }}-${{ runner.os }}-packages-build-${{ needs.release-versions.outputs.source-hash }}-writeback-trial
 
       - name: Cache observability (packages-build)
         run: |
@@ -315,6 +316,12 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.packages-cache-build.outputs.cache-hit != 'true'
+
+      - name: Delay writeback for the package build
+        if: steps.packages-cache-build.outputs.cache-hit != 'true'
+        run: |
+          sudo sysctl -w vm.dirty_background_ratio=50 vm.dirty_ratio=80 \
+            vm.dirty_expire_centisecs=60000 vm.dirty_writeback_centisecs=60000
 
       - name: Setup NodeJS
         id: setup-node-packages
@@ -350,6 +357,13 @@ jobs:
       - name: Build Rocket.Chat Packages
         if: steps.packages-cache-build.outputs.cache-hit != 'true'
         run: yarn build
+
+      - name: Check memory pressure and swap after the build
+        if: always() && steps.packages-cache-build.outputs.cache-hit != 'true'
+        run: |
+          cat /proc/pressure/memory
+          grep -E '^pswp(in|out) ' /proc/vmstat
+          free -h
 
       - name: Archive packages build output
         if: steps.packages-cache-build.outputs.cache-hit != 'true'
