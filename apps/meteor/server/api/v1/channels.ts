@@ -235,7 +235,7 @@ API.v1.post(
 		const { activeUsersOnly, ...params } = this.bodyParams;
 		const findResult = await findChannelByIdOrName({ params, userId: this.userId });
 
-		await addAllUserToRoomFn(this.userId, findResult._id, activeUsersOnly === 'true' || activeUsersOnly === 1);
+		await addAllUserToRoomFn(this.userId, findResult._id, activeUsersOnly === true);
 
 		return API.v1.success({
 			channel: await findChannelByIdOrName({ params, userId: this.userId }),
