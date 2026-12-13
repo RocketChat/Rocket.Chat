@@ -43,14 +43,25 @@ describe('DocumentMapStore', () => {
 			expect(record?._id).toBe(hexId);
 		});
 
-		it('should delete document by canonical ID when stored with non-string representation', () => {
+		it('should delete a document when delete receives the original EJSON binary ID', () => {
 			const store = createDocumentMapStore<{ _id: string; name: string }>();
 
 			store.getState().store({ _id: ejsonRaw as unknown as string, name: 'To Delete' });
 			expect(store.getState().records.size).toBe(1);
 
-			store.getState().delete(hexId);
+			store.getState().delete(ejsonRaw as unknown as string);
 			expect(store.getState().records.size).toBe(0);
+		});
+
+		it('should ignore documents whose IDs cannot be normalized', () => {
+			const store = createDocumentMapStore<{ _id: string; name: string }>();
+			const unsupportedId = { unsupported: true } as unknown as string;
+
+			store.getState().store({ _id: unsupportedId, name: 'Invalid ID' });
+
+			expect(store.getState().records.size).toBe(0);
+			expect(store.getState().has('')).toBe(false);
+			expect(store.getState().get('')).toBeUndefined();
 		});
 
 		it('should normalize documents and notify onInvalidate in storeMany', () => {
