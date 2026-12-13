@@ -153,4 +153,48 @@ describe('startIrcBridge', () => {
 
 		expect(BridgeMock.calledOnce).to.be.true;
 	});
+
+	it('should ignore stale resetTime before incrementing generation or detaching current bridge, while allowing newer resets', async () => {
+		const t1 = new Date(1_000_000);
+		const t2 = new Date(2_000_000);
+		const t3 = new Date(3_000_000);
+
+		let resolveFirst!: () => void;
+		initMock.onFirstCall().returns(
+			new Promise<void>((resolve) => {
+				resolveFirst = resolve;
+			}),
+		);
+
+		const startingT2 = startIrcBridge({ resetTime: t2 });
+		await new Promise((resolve) => setImmediate(resolve));
+		expect(BridgeMock.calledOnce).to.be.true;
+
+		// Stale resetTime (< t2) while t2 is still initializing must not increment generation or detach t2
+		await startIrcBridge({ resetTime: t1 });
+		expect(stopMock.called).to.be.false;
+		expect(removeMock.called).to.be.false;
+		expect(BridgeMock.calledOnce).to.be.true;
+
+		resolveFirst();
+		await startingT2;
+		expect(initMock.calledOnceWithExactly({ resetTime: t2 })).to.be.true;
+
+		// Stale resetTime (< t2) after t2 completed must also return without detaching current bridge
+		stopMock.resetHistory();
+		removeMock.resetHistory();
+		BridgeMock.resetHistory();
+		initMock.resetHistory();
+		await startIrcBridge({ resetTime: t1 });
+		expect(stopMock.called).to.be.false;
+		expect(removeMock.called).to.be.false;
+		expect(BridgeMock.called).to.be.false;
+
+		// Newer resetTime (>= t2) must replace the active bridge normally
+		await startIrcBridge({ resetTime: t3 });
+		expect(stopMock.calledOnce).to.be.true;
+		expect(removeMock.calledOnce).to.be.true;
+		expect(BridgeMock.calledOnce).to.be.true;
+		expect(initMock.calledOnceWithExactly({ resetTime: t3 })).to.be.true;
+	});
 });

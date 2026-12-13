@@ -4,6 +4,7 @@ import { settings } from '../../settings/cached';
 let current: Bridge | undefined;
 let starting: Promise<void> = Promise.resolve();
 let startGeneration = 0;
+let latestResetTime: number | undefined;
 
 const detachCurrent = (): Bridge | undefined => {
 	const previous = current;
@@ -29,6 +30,14 @@ export async function stopIrcBridge(): Promise<boolean> {
 }
 
 export function startIrcBridge(options?: { resetTime?: Date }): Promise<void> {
+	if (options?.resetTime) {
+		const resetTimestamp = options.resetTime.getTime();
+		if (latestResetTime !== undefined && resetTimestamp < latestResetTime) {
+			return Promise.resolve();
+		}
+		latestResetTime = resetTimestamp;
+	}
+
 	const generation = ++startGeneration;
 	const previous = detachCurrent();
 
