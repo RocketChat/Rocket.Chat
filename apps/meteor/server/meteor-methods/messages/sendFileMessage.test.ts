@@ -116,13 +116,21 @@ describe('sendFileMessage', () => {
 			await sendFileMessage('user123', {
 				roomId: 'room123',
 				file,
-				msgData: { msg: 'hi', groupable: true, content: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'x' } },
+				msgData: { msg: 'hi', groupable: true, tmid: 'thread123', tshow: true, content: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'x' } },
 			});
 
 			expect(executeSendMessage.calledOnce).to.equal(true);
+			expect(executeSendMessage.getCall(0).args[1]).to.include({ tmid: 'thread123', tshow: true });
 		});
 
-		[{ u: { _id: 'other' } }, { msg: {} }, { groupable: 'yes' }, { content: { algorithm: 'a' } }, { content: null }].forEach((msgData) => {
+		[
+			{ u: { _id: 'other' } },
+			{ msg: {} },
+			{ groupable: 'yes' },
+			{ tshow: 'yes' },
+			{ content: { algorithm: 'a' } },
+			{ content: null },
+		].forEach((msgData) => {
 			it(`should reject msgData ${JSON.stringify(msgData)}`, async () => {
 				await expect(sendFileMessage('user123', { roomId: 'room123', file, msgData })).to.be.rejectedWith('Invalid arguments');
 				expect(executeSendMessage.called).to.equal(false);
