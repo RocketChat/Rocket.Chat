@@ -104,11 +104,16 @@ import { scopeAdminRoomsForAbac } from '../lib/scopeAdminRoomsForAbac';
 
 // Rejects a malformed `selector` with a client error instead of letting the request fail.
 const parseRoomSelector = (selector: string): { name: string } => {
+	let parsed: unknown;
 	try {
-		return JSON.parse(selector);
+		parsed = JSON.parse(selector);
 	} catch {
 		throw new ClientSafeError('error-invalid-selector', 'The "selector" query param must be a valid JSON string');
 	}
+	if (typeof parsed !== 'object' || parsed === null) {
+		throw new ClientSafeError('error-invalid-selector', 'The "selector" query param must be a JSON object');
+	}
+	return parsed as { name: string };
 };
 
 export async function findRoomByIdOrName({

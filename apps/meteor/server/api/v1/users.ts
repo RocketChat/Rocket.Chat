@@ -1778,8 +1778,8 @@ API.v1.get(
 		let selector: { exceptions: Required<IUser>['username'][]; conditions: Filter<IUser>; term: string };
 		try {
 			selector = JSON.parse(selectorRaw);
-		} catch (e) {
-			return API.v1.failure(e);
+		} catch {
+			return API.v1.failure('error-invalid-selector');
 		}
 
 		try {
