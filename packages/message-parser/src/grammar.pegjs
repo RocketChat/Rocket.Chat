@@ -448,7 +448,7 @@ References
   = "[" title:LinkTitle* "](" href:MarkdownLinkRef ")" { return title.length ? link(href, reducePlainTexts(title)) : link(href); }
   / "<" href:LinkRef "|" title:LinkTitle2 ">" { return link(href, [plain(title)]); }
 
-// Stop the plain run before link boundaries, emphasis markers and escaped KaTeX delimiters.
+// Markdown link labels should preserve literal KaTeX delimiters just like paragraph text.
 LinkTitle
   = (Whitespace / Emphasis)
   / EscapedKatexDelimiter
