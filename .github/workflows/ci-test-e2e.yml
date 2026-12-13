@@ -105,17 +105,6 @@ jobs:
           echo fs.nr_open=20000500 | sudo tee -a /etc/sysctl.conf
           sudo sysctl -p
 
-      - name: Compare Docker cleanup with and without online discard
-        env:
-          SHARD: ${{ matrix.shard }}
-        run: |
-          options=$(findmnt -no OPTIONS /)
-          echo "Initial root mount options: $options"
-          if (( SHARD % 2 )) && [[ ",$options," == *,discard,* ]]; then
-            sudo mount -o remount,nodiscard /
-          fi
-          findmnt -no TARGET,OPTIONS -T /var/lib/docker
-
       - name: Login to GitHub Container Registry
         if: (github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop') && github.actor != 'dependabot[bot]'
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0

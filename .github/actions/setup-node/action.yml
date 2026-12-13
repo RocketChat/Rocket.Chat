@@ -73,6 +73,8 @@ runs:
       if: inputs.install
       shell: bash
       run: |
+        # Each hosted runner installs once, so a shared hardlink store adds work without reuse.
+        yarn config set nmMode classic
         yarn config set supportedArchitectures --json '{"os": ["linux"], "cpu": ["arm64", "x64"], "libc": ["glibc", "musl"]}'
 
     - name: yarn install

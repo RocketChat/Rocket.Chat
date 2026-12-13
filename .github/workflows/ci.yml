@@ -297,8 +297,7 @@ jobs:
         with:
           path: |
             /tmp/RocketChat-packages-build.tar.gz
-          # Force a cold package build for the trial even though only workflows changed.
-          key: ${{ runner.arch }}-${{ runner.os }}-packages-build-${{ needs.release-versions.outputs.source-hash }}-writeback-trial
+          key: ${{ runner.arch }}-${{ runner.os }}-packages-build-${{ needs.release-versions.outputs.source-hash }}
 
       - name: Cache observability (packages-build)
         run: |
@@ -316,12 +315,6 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.packages-cache-build.outputs.cache-hit != 'true'
-
-      - name: Delay writeback for the package build
-        if: steps.packages-cache-build.outputs.cache-hit != 'true'
-        run: |
-          sudo sysctl -w vm.dirty_background_ratio=50 vm.dirty_ratio=80 \
-            vm.dirty_expire_centisecs=60000 vm.dirty_writeback_centisecs=60000
 
       - name: Setup NodeJS
         id: setup-node-packages
@@ -357,13 +350,6 @@ jobs:
       - name: Build Rocket.Chat Packages
         if: steps.packages-cache-build.outputs.cache-hit != 'true'
         run: yarn build
-
-      - name: Check memory pressure and swap after the build
-        if: always() && steps.packages-cache-build.outputs.cache-hit != 'true'
-        run: |
-          cat /proc/pressure/memory
-          grep -E '^pswp(in|out) ' /proc/vmstat
-          free -h
 
       - name: Archive packages build output
         if: steps.packages-cache-build.outputs.cache-hit != 'true'
@@ -409,12 +395,12 @@ jobs:
           source-hash: ${{ needs.release-versions.outputs.packages-build-cache-key }}-${{ needs.release-versions.outputs.meteor-rc-cache-key }}
           type: ${{ matrix.type }}
 
-  build-gh-docker:
-    name: 🚢 Build Docker
-    needs: [build, release-versions]
+  build-service-images:
+    name: 🚢 Build service images
+    needs: [packages-build, release-versions]
     runs-on: ubuntu-24.04${{ matrix.arch == 'arm64' && '-arm' || '' }}
 
-    env:
+    env: &image-env
       DOCKER_TAG: ${{ needs.release-versions.outputs.gh-docker-tag }}-${{ matrix.arch }}
       LOWERCASE_REPOSITORY: ${{ needs.release-versions.outputs.lowercase-repo }}
 
@@ -426,7 +412,6 @@ jobs:
           [
             [authorization-service, queue-worker-service, ddp-streamer-service, xmpp-server-service],
             [account-service, presence-service, omnichannel-transcript-service],
-            [rocketchat],
           ]
         type:
           - ${{ (github.event_name != 'release' && github.ref != 'refs/heads/develop') && 'coverage' || 'production' }}
@@ -436,13 +421,6 @@ jobs:
             type: fips
           # drop the whole fips leg when there is nothing downstream to consume it (fork PRs)
           - type: ${{ needs.release-versions.outputs.fips-skip == 'all' && 'fips' || '' }}
-        include:
-          - arch: amd64
-            service: [rocketchat]
-            type: coverage
-          - arch: arm64
-            service: [rocketchat]
-            type: coverage
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -450,7 +428,8 @@ jobs:
       - uses: ./.github/actions/restore-packages
 
       # we only build and publish the actual docker images if not a PR from a fork
-      - name: Image ${{ matrix.service[0] }}
+      - &build-first-image
+        name: Image ${{ matrix.service[0] }}
         uses: ./.github/actions/build-docker
         if: github.actor != 'dependabot[bot]'
         env:
@@ -514,9 +493,30 @@ jobs:
           publish-image: ${{ github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop' }}
           setup-docker: false
 
+  build-gh-docker:
+    name: 🚢 Build Rocket.Chat image
+    needs: [build, release-versions]
+    runs-on: ubuntu-24.04${{ matrix.arch == 'arm64' && '-arm' || '' }}
+    env: *image-env
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, amd64]
+        service: [[rocketchat]]
+        type: [coverage, production, fips]
+        exclude:
+          - arch: arm64
+            type: fips
+          - type: ${{ needs.release-versions.outputs.fips-skip == 'all' && 'fips' || '' }}
+          - type: ${{ (github.event_name != 'release' && github.ref != 'refs/heads/develop') && 'production' || '' }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *build-first-image
+
   build-gh-docker-publish:
     name: 🚢 Publish Docker Images (ghcr.io)
-    needs: [build-gh-docker, release-versions]
+    needs: [build-gh-docker, build-service-images, release-versions]
     runs-on: ubuntu-24.04-arm
 
     env:
@@ -757,8 +757,8 @@ jobs:
       release: ce
       transporter: 'nats://nats:4222'
       enterprise-license: ${{ needs.release-versions.outputs.enterprise-license }}
-      shard: '[1, 2, 3, 4]'
-      total-shard: 4
+      shard: '[1, 2, 3, 4, 5, 6]'
+      total-shard: 6
       node-version: ${{ needs.release-versions.outputs.node-version }}
       lowercase-repo: ${{ needs.release-versions.outputs.lowercase-repo }}
       gh-docker-tag: ${{ needs.release-versions.outputs.gh-docker-tag }}
@@ -822,8 +822,8 @@ jobs:
       release: ee
       transporter: 'nats://nats:4222'
       enterprise-license: ${{ needs.release-versions.outputs.enterprise-license }}
-      shard: '[1, 2, 3, 4, 5]'
-      total-shard: 5
+      shard: '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]'
+      total-shard: 11
       mongodb-version: "['9.0']"
       coverage: '9.0'
       node-version: ${{ needs.release-versions.outputs.node-version }}
