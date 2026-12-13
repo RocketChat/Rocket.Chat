@@ -48,7 +48,7 @@ export const loginWithPasswordAndTOTP = (
 	);
 
 registerLoginWithMethod('loginWithPassword', (userDescriptor: UserDescriptor, password: string, callback?: LoginCallback) => {
-	// The two-factor prompt and retry both reuse the original login arguments.
+	// Normalize the email so the initial login, prompt, and retry use the same address.
 	const user = typeof userDescriptor === 'string' && userDescriptor.includes('@') ? userDescriptor.trim() : userDescriptor;
 	overrideLoginMethod(loginWithPassword, [user, password], callback, loginWithPasswordAndTOTP);
 });
