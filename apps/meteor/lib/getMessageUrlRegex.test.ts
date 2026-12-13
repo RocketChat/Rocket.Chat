@@ -20,6 +20,22 @@ describe('getMessageUrlRegex', () => {
 		assert.deepEqual(`'${first}' and '${second}'`.match(getMessageUrlRegex()), [first, second]);
 	});
 
+	it('keeps the parenthesized part of a Wikipedia path but excludes surrounding parentheses', () => {
+		const url = 'https://en.wikipedia.org/wiki/Spanner_(database)';
+		assert.deepEqual(`See (${url})`.match(getMessageUrlRegex()), [url]);
+	});
+
+	it('keeps repeated parenthesized segments and a message query', () => {
+		const url = "https://example.org/O'Brien_(film)/part_(2)?msg=abc123";
+		assert.deepEqual(url.match(getMessageUrlRegex()), [url]);
+	});
+
+	it('stops before an unmatched parenthesis without swallowing the next URL', () => {
+		const first = 'https://example.org/path';
+		const second = 'https://example.org/next';
+		assert.deepEqual(`${first}(unfinished ${second})`.match(getMessageUrlRegex()), [first, second]);
+	});
+
 	it('preserves encoded apostrophes and message permalinks', () => {
 		const url = 'https://example.org/channel/O%27Brien?msg=abc123';
 		assert.deepEqual(url.match(getMessageUrlRegex()), [url]);
