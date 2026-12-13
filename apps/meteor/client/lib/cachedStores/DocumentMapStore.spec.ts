@@ -58,7 +58,12 @@ describe('DocumentMapStore', () => {
 			const unsupportedId = { unsupported: true } as unknown as string;
 
 			store.getState().store({ _id: unsupportedId, name: 'Invalid ID' });
+			expect(store.getState().records.size).toBe(0);
 
+			store.getState().storeMany([{ _id: unsupportedId, name: 'Invalid batch ID' }]);
+			expect(store.getState().records.size).toBe(0);
+
+			store.getState().replaceAll([{ _id: unsupportedId, name: 'Invalid replacement ID' }]);
 			expect(store.getState().records.size).toBe(0);
 			expect(store.getState().has('')).toBe(false);
 			expect(store.getState().get('')).toBeUndefined();
