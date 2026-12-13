@@ -193,6 +193,17 @@ describe('Filter bad words before saving message', () => {
 		expect(result.msg).to.be.equal('Ärger');
 	});
 
+	it('should not filter good words that only match non ascii bad words through unicode case folding', async () => {
+		const badWords = new BeforeSaveBadWords();
+		await badWords.configure('ſ,ς', 's,σ');
+
+		const message = createMessage('s σ');
+
+		const result = await badWords.filterBadWords({ message });
+
+		expect(result.msg).to.be.equal('s σ');
+	});
+
 	it('should stop filtering with the non ascii matcher when every custom bad word becomes a good word', async () => {
 		const badWords = new BeforeSaveBadWords();
 		await badWords.configure('バカ');

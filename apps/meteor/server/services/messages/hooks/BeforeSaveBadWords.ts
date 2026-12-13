@@ -6,6 +6,11 @@ import type BadWordsFilter from 'bad-words';
 // Bad words are matched as literal text, never as patterns
 const escapeBadWord = (word: string) => escapeRegExp(word).replace(/\\([-=!:])/g, '$1');
 
+const masksGoodWord = (badWord: string, goodWords: string[]) => {
+	const matcher = new RegExp(`^(?:${escapeBadWord(badWord)})$`, 'iu');
+	return goodWords.some((goodWord) => matcher.test(goodWord));
+};
+
 export class BeforeSaveBadWords {
 	badWords: BadWordsFilter | null = null;
 
@@ -39,17 +44,15 @@ export class BeforeSaveBadWords {
 
 		this.badWords = new Filter(options);
 
-		// Good words are never masked, matching the library's case-insensitive exclusion
-		const excludedWords = new Set(goodWords.map((word) => word.toLowerCase()));
-		const regexWords = badWords.filter((word) => !excludedWords.has(word.toLowerCase()));
-
 		this.badWordsRegex = null;
-		if (regexWords.length) {
-			try {
+		try {
+			// Good words are never masked
+			const regexWords = badWords.filter((word) => !masksGoodWord(word, goodWords));
+			if (regexWords.length) {
 				this.badWordsRegex = new RegExp(`(?<=^|[\\p{P}\\p{Z}])(${regexWords.map(escapeBadWord).join('|')})(?=$|[\\p{P}\\p{Z}])`, 'gmiu');
-			} catch (err) {
-				this.logger.error({ msg: 'Error when initializing bad words filter', err });
 			}
+		} catch (err) {
+			this.logger.error({ msg: 'Error when initializing bad words filter', err });
 		}
 
 		if (goodWords.length) {
