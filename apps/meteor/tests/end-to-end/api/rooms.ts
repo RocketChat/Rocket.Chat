@@ -533,6 +533,53 @@ describe('[Rooms]', () => {
 					expect(res.body.message.files[0]).to.have.property('name', 'lst-test.lst');
 				});
 		});
+
+		describe('thread replies sent to the channel too', () => {
+			let tmid: IMessage['_id'];
+
+			const uploadFile = async () => {
+				const res = await request
+					.post(api(`rooms.media/${testChannel._id}`))
+					.set(credentials)
+					.attach('file', lstURL)
+					.expect(200);
+				return res.body.file._id as string;
+			};
+
+			before(async () => {
+				tmid = (await sendSimpleMessage({ roomId: testChannel._id, text: 'thread parent' })).body.message._id;
+			});
+
+			it('should save a thread reply with a file with tshow', async () => {
+				const fileId = await uploadFile();
+
+				const res = await request
+					.post(api(`rooms.mediaConfirm/${testChannel._id}/${fileId}`))
+					.set(credentials)
+					.send({ tmid, tshow: true })
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(res.body).to.have.property('success', true);
+				expect(res.body.message).to.have.property('tmid', tmid);
+				expect(res.body.message).to.have.property('tshow', true);
+			});
+
+			it('should save a thread reply with a file without tshow when it is not set', async () => {
+				const fileId = await uploadFile();
+
+				const res = await request
+					.post(api(`rooms.mediaConfirm/${testChannel._id}/${fileId}`))
+					.set(credentials)
+					.send({ tmid })
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(res.body.message).to.have.property('tmid', tmid);
+				expect(res.body.message).to.not.have.property('tshow');
+			});
+		});
+
 		describe('/rooms.media - Max allowed size', () => {
 			before(async () => updateSetting('Message_MaxAllowedSize', 10));
 			after(async () => updateSetting('Message_MaxAllowedSize', 5000));

@@ -170,6 +170,7 @@ export const fileMessageDataSchema = {
 		groupable: { type: 'boolean' },
 		msg: { type: 'string' },
 		tmid: { type: 'string' },
+		tshow: { type: 'boolean' },
 		customFields: { type: 'string' },
 		t: { type: 'string' },
 		content: {
