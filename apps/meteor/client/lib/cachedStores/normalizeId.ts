@@ -9,6 +9,11 @@ export const normalizeId = (id: unknown): string => {
 	}
 
 	if (id && typeof id === 'object') {
+		// EJSON extended JSON representation after JSON serialization.
+		if ('$oid' in id && typeof id.$oid === 'string' && /^[0-9a-fA-F]{24}$/.test(id.$oid)) {
+			return id.$oid.toLowerCase();
+		}
+
 		// 1. BSON / Mongo ObjectId
 		if ('toHexString' in id && typeof (id as { toHexString: () => unknown }).toHexString === 'function') {
 			const hex = (id as { toHexString: () => unknown }).toHexString();
