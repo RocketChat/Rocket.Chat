@@ -294,7 +294,7 @@ jobs:
         run: |
           set -o xtrace
 
-          yarn test:e2e --shard="$E2E_SHARD/$E2E_TOTAL_SHARD"
+          yarn test:e2e
 
       - name: Merge ui coverage files
         if: inputs.type == 'ui' && inputs.coverage == matrix.mongodb-version
