@@ -3,7 +3,7 @@ import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
 import CodeSnippet from './CodeSnippet';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
+import { ariaSnapshot, classContract, expectComputed, expectForwards, isJsdom } from '../../testing/g0';
 
 // G0 characterization of CodeSnippet on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.
@@ -98,11 +98,17 @@ export const CopyButton: Story = {
 	},
 };
 
+const indentedSnippet = 'services:\n  chat:\n    image: example/rocket.chat';
+
 export const Content: Story = {
-	render: () => <CodeSnippet>{'line one\nline two'}</CodeSnippet>,
+	render: () => <CodeSnippet>{indentedSnippet}</CodeSnippet>,
 	play: async ({ canvasElement }) => {
 		const code = canvasElement.querySelector('[role="code"]') as HTMLElement;
-		await expect(code.textContent).toBe('line one\nline two');
+		await expect(code.textContent).toBe(indentedSnippet);
+
+		if (!isJsdom()) {
+			await expectComputed(code, 'white-space', 'pre-wrap');
+		}
 	},
 };
 

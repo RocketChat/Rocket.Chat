@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
-import { expect } from 'storybook/test';
 
 import CodeSnippet from './CodeSnippet';
 
@@ -84,9 +83,5 @@ export const DisabledButton: Story = {
 export const Indented: Story = {
 	args: {
 		children: 'services:\n  chat:\n    image: example/rocket.chat',
-	},
-	play: async ({ canvas }) => {
-		const code = canvas.getByRole('code');
-		await expect(getComputedStyle(code).whiteSpace).toBe('pre-wrap');
 	},
 };
