@@ -19,6 +19,11 @@ const queueLogger = logger.section('Queue');
 
 const RESET_CHECK_INTERVAL_MS = 1000;
 
+const isRecentPing = (lastPing: { value: Date } | null): lastPing is { value: Date } =>
+	Boolean(lastPing && Math.abs(moment(lastPing.value).diff(Date.now())) < 1000 * 30);
+
+const isDuplicateKeyError = (err: unknown): boolean => typeof err === 'object' && err !== null && 'code' in err && err.code === 11000;
+
 const createPingUpdater = (isRemoved: () => boolean) => {
 	const pending = new Set<Promise<void>>();
 
@@ -37,12 +42,13 @@ const createPingUpdater = (isRemoved: () => boolean) => {
 				}
 			} catch (err) {
 				logger.error({ msg: 'Failed to update IRC_Bridge_Last_Ping', err });
-			} finally {
-				pending.delete(update);
 			}
 		})();
 
 		pending.add(update);
+		void update.finally(() => {
+			pending.delete(update);
+		});
 	});
 
 	return Object.assign(throttled, {
@@ -112,24 +118,61 @@ class Bridge {
 		this.updateLastPing = createPingUpdater(() => this.removed);
 	}
 
-	private async waitForResetAdmission(resetTime: Date): Promise<boolean> {
+	private async tryClaimReset(resetTime: Date): Promise<'claimed' | 'rejected'> {
+		const [currentReset, currentClaim] = await Promise.all([
+			Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Time'),
+			Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Claimed'),
+		]);
+		if (this.removed || !this.server) {
+			return 'rejected';
+		}
+		if (currentReset?.value && currentReset.value > resetTime) {
+			return 'rejected';
+		}
+		if (currentClaim?.value && currentClaim.value >= resetTime) {
+			return 'rejected';
+		}
+
+		try {
+			const claim = await Settings.updateOne(
+				{
+					_id: 'IRC_Bridge_Reset_Claimed',
+					blocked: { $ne: true },
+					$or: [{ value: { $exists: false } }, { value: { $lt: resetTime } }],
+				},
+				{ $set: { value: resetTime } },
+				{ upsert: true },
+			);
+			return claim.modifiedCount || claim.upsertedCount ? 'claimed' : 'rejected';
+		} catch (err) {
+			if (isDuplicateKeyError(err)) {
+				return 'rejected';
+			}
+			throw err;
+		}
+	}
+
+	private async waitForResetAdmission(resetTime: Date, requireAck: boolean): Promise<boolean> {
 		const deadline = Date.now() + RESET_CHECK_INTERVAL_MS * 3;
 
 		while (!this.removed && this.server) {
 			try {
-				const [ack, currentReset] = await Promise.all([
-					Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Ack'),
-					Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Time'),
-				]);
-				if (this.removed || !this.server) {
-					return false;
-				}
-				if (currentReset?.value && currentReset.value > resetTime) {
-					return false;
-				}
-				if (ack?.value && ack.value >= resetTime) {
-					const claim = await Settings.updateValueById('IRC_Bridge_Reset_Claimed', resetTime, { upsert: true });
-					return Boolean(claim.modifiedCount || claim.upsertedCount);
+				if (requireAck) {
+					const [ack, currentReset] = await Promise.all([
+						Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Ack'),
+						Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Time'),
+					]);
+					if (this.removed || !this.server) {
+						return false;
+					}
+					if (currentReset?.value && currentReset.value > resetTime) {
+						return false;
+					}
+					if (ack?.value && ack.value >= resetTime) {
+						return (await this.tryClaimReset(resetTime)) === 'claimed';
+					}
+				} else {
+					return (await this.tryClaimReset(resetTime)) === 'claimed';
 				}
 			} catch (err) {
 				this.logQueue(err);
@@ -166,6 +209,9 @@ class Bridge {
 				await Settings.updateValueById('IRC_Bridge_Reset_Ack', resetTime, { upsert: true });
 				return;
 			} catch (err) {
+				if (isDuplicateKeyError(err)) {
+					return;
+				}
 				this.logQueue(err);
 				if (attempt < maxAttempts) {
 					await new Promise((resolve) => setTimeout(resolve, 200));
@@ -188,8 +234,12 @@ class Bridge {
 		this.updateLastPing.cancel();
 
 		let lastPing: { value: Date } | null;
+		let currentReset: { value: Date } | null = null;
 		try {
 			lastPing = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Last_Ping');
+			if (!options?.resetTime && lastPing?.value?.getTime() === 0) {
+				currentReset = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Time');
+			}
 		} catch (err) {
 			this.logQueue(err);
 			this.remove();
@@ -198,16 +248,25 @@ class Bridge {
 		if (this.removed || !this.server) {
 			return;
 		}
-		if (lastPing && Math.abs(moment(lastPing.value).diff(Date.now())) < 1000 * 30) {
-			const admitted = options?.resetTime ? await this.waitForResetAdmission(options.resetTime) : false;
-			if (this.removed || !this.server) {
-				return;
-			}
-			if (!admitted) {
-				this.log('Not trying to connect.');
-				this.remove();
-				return;
-			}
+
+		const resetTime =
+			options?.resetTime ??
+			(currentReset?.value && Math.abs(moment(currentReset.value).diff(Date.now())) < 1000 * 30 ? currentReset.value : undefined);
+
+		let admitted = true;
+		if (isRecentPing(lastPing)) {
+			admitted = options?.resetTime ? await this.waitForResetAdmission(options.resetTime, true) : false;
+		} else if (resetTime) {
+			admitted = await this.waitForResetAdmission(resetTime, false);
+		}
+
+		if (this.removed || !this.server) {
+			return;
+		}
+		if (!admitted) {
+			this.log('Not trying to connect.');
+			this.remove();
+			return;
 		}
 
 		this.log('Connecting.');

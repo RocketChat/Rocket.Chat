@@ -5,6 +5,7 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 const findOneById = sinon.stub();
+const updateOne = sinon.stub();
 const updateValueById = sinon.stub();
 const notifyOnSettingChangedById = sinon.stub();
 const callbacksAdd = sinon.stub();
@@ -36,7 +37,7 @@ describe('IRC Bridge', () => {
 	let clock: sinon.SinonFakeTimers;
 
 	before(async () => {
-		mockModel('Settings', { findOneById, updateValueById });
+		mockModel('Settings', { findOneById, updateOne, updateValueById });
 		mock.module('@rocket.chat/logger', {
 			exports: {
 				Logger: class {
@@ -102,6 +103,10 @@ describe('IRC Bridge', () => {
 				host: 'localhost',
 				port: 6667,
 				name: 'irc.rocket.chat',
+				description: 'Rocket.Chat IRC Bridge',
+			},
+			passwords: {
+				local: 'password',
 			},
 		});
 
@@ -112,6 +117,7 @@ describe('IRC Bridge', () => {
 		});
 		sinon.reset();
 		findOneById.resolves(null);
+		updateOne.resolves({ modifiedCount: 0, upsertedCount: 0 });
 		updateValueById.resolves({ modifiedCount: 0, upsertedCount: 0 });
 	});
 
@@ -286,7 +292,7 @@ describe('IRC Bridge', () => {
 		findOneById.withArgs('IRC_Bridge_Last_Ping').resolves({ _id: 'IRC_Bridge_Last_Ping', value: staleHeartbeat });
 		findOneById.withArgs('IRC_Bridge_Reset_Time').resolves({ _id: 'IRC_Bridge_Reset_Time', value: resetTime });
 		findOneById.withArgs('IRC_Bridge_Reset_Ack').resolves(null);
-		updateValueById.withArgs('IRC_Bridge_Reset_Claimed', resetTime, { upsert: true }).resolves({ modifiedCount: 1, upsertedCount: 0 });
+		updateOne.resolves({ modifiedCount: 1, upsertedCount: 0 });
 
 		const bridge = createBridge();
 		const initializing = bridge.init({ resetTime });
@@ -308,7 +314,7 @@ describe('IRC Bridge', () => {
 		findOneById.withArgs('IRC_Bridge_Last_Ping').resolves({ _id: 'IRC_Bridge_Last_Ping', value: activeHeartbeat });
 		findOneById.withArgs('IRC_Bridge_Reset_Time').resolves({ _id: 'IRC_Bridge_Reset_Time', value: resetTime });
 		findOneById.withArgs('IRC_Bridge_Reset_Ack').resolves({ _id: 'IRC_Bridge_Reset_Ack', value: resetTime });
-		updateValueById.withArgs('IRC_Bridge_Reset_Claimed', resetTime, { upsert: true }).resolves({ modifiedCount: 0, upsertedCount: 0 });
+		updateOne.resolves({ modifiedCount: 0, upsertedCount: 0 });
 
 		// A competing replacement that loses the claim is rejected
 		const competingReplacement = createBridge();
@@ -329,12 +335,7 @@ describe('IRC Bridge', () => {
 		findOneById.withArgs('IRC_Bridge_Last_Ping').resolves({ _id: 'IRC_Bridge_Last_Ping', value: staleHeartbeat });
 		findOneById.withArgs('IRC_Bridge_Reset_Time').resolves({ _id: 'IRC_Bridge_Reset_Time', value: resetTime });
 		findOneById.withArgs('IRC_Bridge_Reset_Ack').resolves({ _id: 'IRC_Bridge_Reset_Ack', value: resetTime });
-		updateValueById
-			.withArgs('IRC_Bridge_Reset_Claimed', resetTime, { upsert: true })
-			.onFirstCall()
-			.rejects(new Error('transient claim error'))
-			.onSecondCall()
-			.resolves({ modifiedCount: 1, upsertedCount: 0 });
+		updateOne.onFirstCall().rejects(new Error('transient claim error')).onSecondCall().resolves({ modifiedCount: 1, upsertedCount: 0 });
 
 		const recoveredBridge = createBridge();
 		const recovering = recoveredBridge.init({ resetTime });
@@ -375,5 +376,40 @@ describe('IRC Bridge', () => {
 
 		expect(bridge.removed).to.be.true;
 		expect(updateValueById.withArgs('IRC_Bridge_Reset_Ack', resetTime, { upsert: true }).callCount).to.equal(2);
+	});
+
+	it('claims reset ownership even when IRC_Bridge_Last_Ping is epoch and blocks competing or un-acked startups', async () => {
+		const resetTime = new Date(Date.now() - 100);
+		findOneById.withArgs('IRC_Bridge_Last_Ping').resolves({ _id: 'IRC_Bridge_Last_Ping', value: new Date(0) });
+		findOneById.withArgs('IRC_Bridge_Reset_Time').resolves({ _id: 'IRC_Bridge_Reset_Time', value: resetTime });
+		findOneById.withArgs('IRC_Bridge_Reset_Claimed').resolves(null);
+		updateOne.resolves({ modifiedCount: 1, upsertedCount: 0 });
+
+		const winner = createBridge();
+		await winner.init({ resetTime });
+		expect(winner.removed).to.be.false;
+		expect(serverRegister.calledOnce).to.be.true;
+
+		// Once claimed, another candidate via epoch or duplicate-key race cannot register
+		findOneById.withArgs('IRC_Bridge_Reset_Claimed').resolves({ _id: 'IRC_Bridge_Reset_Claimed', value: resetTime });
+		const epochCompetitor = createBridge();
+		await epochCompetitor.init({ resetTime });
+		expect(epochCompetitor.removed).to.be.true;
+		expect(serverRegister.calledOnce).to.be.true;
+
+		// Concurrent duplicate-key race on upsert is treated as claim loss, not retried as transient error
+		findOneById.withArgs('IRC_Bridge_Reset_Claimed').resolves(null);
+		updateOne.rejects(Object.assign(new Error('E11000 duplicate key error'), { code: 11000 }));
+		const dupKeyCompetitor = createBridge();
+		await dupKeyCompetitor.init({ resetTime });
+		expect(dupKeyCompetitor.removed).to.be.true;
+		expect(serverRegister.calledOnce).to.be.true;
+
+		// A normal startup (no resetTime) during the active reset epoch is also rejected
+		findOneById.withArgs('IRC_Bridge_Reset_Claimed').resolves({ _id: 'IRC_Bridge_Reset_Claimed', value: resetTime });
+		const normalCompetitor = createBridge();
+		await normalCompetitor.init();
+		expect(normalCompetitor.removed).to.be.true;
+		expect(serverRegister.calledOnce).to.be.true;
 	});
 });

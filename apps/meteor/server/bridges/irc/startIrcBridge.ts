@@ -17,14 +17,15 @@ const detachCurrent = (): Bridge | undefined => {
 	return previous;
 };
 
-const cleanupCurrent = async (): Promise<void> => {
+const cleanupCurrent = async (): Promise<boolean> => {
 	const previous = detachCurrent();
 	await previous?.waitForPendingUpdates?.();
+	return Boolean(previous);
 };
 
-export async function stopIrcBridge(): Promise<void> {
+export async function stopIrcBridge(): Promise<boolean> {
 	startGeneration += 1;
-	await cleanupCurrent();
+	return cleanupCurrent();
 }
 
 export function startIrcBridge(options?: { resetTime?: Date }): Promise<void> {
@@ -58,6 +59,9 @@ export function startIrcBridge(options?: { resetTime?: Date }): Promise<void> {
 			const bridge = new Bridge(config);
 			current = bridge;
 			await bridge.init(options);
+			if (current === bridge && bridge.removed) {
+				current = undefined;
+			}
 		});
 
 	starting = run;

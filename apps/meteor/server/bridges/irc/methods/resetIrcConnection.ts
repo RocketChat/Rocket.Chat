@@ -40,13 +40,17 @@ Meteor.methods<ServerMethods>({
 			useragent: this.connection?.httpHeaders['user-agent'] || '',
 		});
 
-		await stopIrcBridge();
+		const stoppedLocal = await stopIrcBridge();
+		const lastPing = stoppedLocal ? null : await Settings.findOneById<{ value: Date }>('IRC_Bridge_Last_Ping');
+		const hasActiveRemoteBridge = Boolean(lastPing?.value && Math.abs(Date.now() - lastPing.value.getTime()) < 1000 * 30);
 
-		const updatedLastPingValue = await auditSettingOperation(Settings.updateValueById, 'IRC_Bridge_Last_Ping', new Date(0), {
-			upsert: true,
-		});
-		if (updatedLastPingValue.modifiedCount || updatedLastPingValue.upsertedCount) {
-			void notifyOnSettingChangedById('IRC_Bridge_Last_Ping');
+		if (!hasActiveRemoteBridge) {
+			const updatedLastPingValue = await auditSettingOperation(Settings.updateValueById, 'IRC_Bridge_Last_Ping', new Date(0), {
+				upsert: true,
+			});
+			if (updatedLastPingValue.modifiedCount || updatedLastPingValue.upsertedCount) {
+				void notifyOnSettingChangedById('IRC_Bridge_Last_Ping');
+			}
 		}
 
 		const resetTime = new Date();
