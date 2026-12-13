@@ -86,6 +86,7 @@ jobs:
       COVERAGE_DIR: '/tmp/coverage/${{ startsWith(inputs.type, ''api'') && ''api'' || inputs.type }}'
       COVERAGE_FILE_NAME: '${{ inputs.type }}-${{ matrix.shard }}.json'
       COVERAGE_REPORTER: ${{ inputs.coverage == matrix.mongodb-version && 'json' || '' }}
+      FIPS_OVERRIDE: ${{ inputs.fips && '-f docker-compose-ci.fips.yml' || '' }}
 
     strategy:
       fail-fast: false
@@ -106,6 +107,7 @@ jobs:
           sudo sysctl -p
 
       - name: Login to GitHub Container Registry
+        id: registry
         if: (github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop') && github.actor != 'dependabot[bot]'
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
@@ -114,6 +116,19 @@ jobs:
           password: ${{ secrets.CR_PAT }}
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Prefetch test images during dependency installation
+        if: steps.registry.outcome == 'success'
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          read -r -a fips_override <<< "$FIPS_OVERRIDE"
+          services=()
+          if [[ "$RELEASE" == ce ]]; then
+            services=(rocketchat)
+          fi
+          # Prefetch is optional. Compose up still pulls missing images and checks readiness.
+          docker compose -f docker-compose-ci.yml "${fips_override[@]}" pull --include-deps --quiet "${services[@]}" > "$RUNNER_TEMP/compose-pull.log" 2>&1 &
 
       - name: Setup NodeJS
         uses: ./.github/actions/setup-node
@@ -196,7 +211,6 @@ jobs:
           TRANSPORTER: ${{ inputs.transporter }}
           COMPOSE_PROFILES: ${{ (inputs.type == 'api' || inputs.type == 'ui') && inputs.type || '' }}
           TEST_MODE: ${{ startsWith(inputs.type, 'api') && 'api' || 'true' }}
-          FIPS_OVERRIDE: ${{ inputs.fips && '-f docker-compose-ci.fips.yml' || '' }}
         run: |
           read -r -a fips_override <<< "$FIPS_OVERRIDE"
           DEBUG_LOG_LEVEL=${DEBUG_LOG_LEVEL:-0} docker compose -f docker-compose-ci.yml "${fips_override[@]}" up -d --wait

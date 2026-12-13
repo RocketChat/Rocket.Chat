@@ -231,3 +231,14 @@ which comes from [`./utils/sendMessage`](./utils/sendMessage.ts).
 | Delete team                          | `deleteTeam(api, teamName)`                               | `/teams.delete`           |
 
 Add missing helpers under `utils/` and re-export them from `utils/index.ts` so other specs can reuse them.
+
+## Run a CI shard locally
+
+To reproduce a CI shard, check out the same revision and use the fraction in the job name.
+For example, to run shard 3 of 11 against an Enterprise test server, run this from `apps/meteor`.
+
+```sh
+$ IS_EE=true yarn test:e2e --shard=3/11
+```
+
+For Community Edition, leave `IS_EE` unset. Append `--list` to inspect the selected tests without launching a browser.
