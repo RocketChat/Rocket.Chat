@@ -715,9 +715,10 @@ jobs:
       enterprise-license: ${{ needs.release-versions.outputs.enterprise-license }}
       cache-only: true
 
+  # E2E uses architecture-specific images, so manifest publication can run in parallel.
   test-api:
     name: 🔨 Test API (CE)
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: &e2e-needs [checks, build-gh-docker, build-service-images, release-versions]
 
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
@@ -733,7 +734,7 @@ jobs:
 
   test-api-livechat:
     name: 🔨 Test API Livechat (CE)
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: *e2e-needs
 
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
@@ -749,7 +750,7 @@ jobs:
 
   test-ui:
     name: 🔨 Test UI (CE)
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: *e2e-needs
 
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
@@ -774,7 +775,7 @@ jobs:
 
   test-api-ee:
     name: 🔨 Test API (EE)
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: *e2e-needs
 
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
@@ -794,7 +795,7 @@ jobs:
 
   test-api-livechat-ee:
     name: 🔨 Test API Livechat (EE)
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: *e2e-needs
 
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
@@ -814,7 +815,7 @@ jobs:
 
   test-ui-ee:
     name: 🔨 Test UI (EE)
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: *e2e-needs
 
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
@@ -843,7 +844,7 @@ jobs:
   test-api-fips:
     name: 🔨 Test API (FIPS)
     if: needs.release-versions.outputs.fips-skip != 'all'
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: *e2e-needs
 
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
@@ -864,7 +865,7 @@ jobs:
   test-api-livechat-fips:
     name: 🔨 Test API Livechat (FIPS)
     if: needs.release-versions.outputs.fips-skip != 'all'
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: *e2e-needs
 
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
@@ -886,7 +887,7 @@ jobs:
     name: 🔨 Test UI (FIPS)
     # only the 'fips' label opts a PR into the UI shards
     if: needs.release-versions.outputs.fips-skip == 'none'
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: *e2e-needs
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
       type: ui
@@ -912,7 +913,7 @@ jobs:
 
   test-federation-matrix:
     name: 🔨 Test Federation Matrix
-    needs: [checks, build-gh-docker-publish, packages-build, release-versions]
+    needs: [checks, build-gh-docker, packages-build, release-versions]
     runs-on: ubuntu-24.04
 
     steps:
@@ -1063,11 +1064,15 @@ jobs:
   tests-done:
     name: ✅ Tests Done
     runs-on: ubuntu-24.04-arm
-    needs: [test-guard, checks, test-unit, test-visual-regression, test-api, test-ui, test-api-ee, test-ui-ee, test-api-livechat, test-api-livechat-ee, test-api-fips, test-api-livechat-fips, test-ui-fips, test-federation-matrix, lockfile]
+    needs: [test-guard, build-gh-docker-publish, checks, test-unit, test-visual-regression, test-api, test-ui, test-api-ee, test-ui-ee, test-api-livechat, test-api-livechat-ee, test-api-fips, test-api-livechat-fips, test-ui-fips, test-federation-matrix, lockfile]
     if: always() && needs.test-guard.outputs.skip-tests != 'true'
     steps:
       - name: Test finish aggregation
         run: |
+          if [[ '${{ needs.build-gh-docker-publish.result }}' != 'success' ]]; then
+            exit 1
+          fi
+
           if [[ '${{ needs.checks.result }}' != 'success' ]]; then
             exit 1
           fi
