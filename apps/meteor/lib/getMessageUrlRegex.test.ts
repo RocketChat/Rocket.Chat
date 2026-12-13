@@ -14,6 +14,12 @@ describe('getMessageUrlRegex', () => {
 		assert.deepEqual(url.match(getMessageUrlRegex()), [url]);
 	});
 
+	it('keeps consecutive apostrophes and apostrophes before a slash inside quoted links', () => {
+		const first = "https://example.org/O''Brien";
+		const second = "https://example.org/a'/b";
+		assert.deepEqual(`'${first}' and '${second}'`.match(getMessageUrlRegex()), [first, second]);
+	});
+
 	it('excludes surrounding quotes from links in the same message', () => {
 		const first = "https://example.org/O'Brien";
 		const second = 'https://example.org/path';
