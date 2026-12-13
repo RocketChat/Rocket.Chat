@@ -61,6 +61,8 @@ runs:
       run: |
         # Use Node's bundled headers so parallel native builds can't overwrite each other's headers.
         node -p "'npm_config_nodedir=' + require('node:path').resolve(process.execPath, '../..')" >> "$GITHUB_ENV"
+        # Each hosted runner installs once, so a shared hardlink store adds work without reuse.
+        yarn config set nmMode classic
         yarn config set supportedArchitectures --json '{"os": ["linux"], "cpu": ["arm64", "x64"], "libc": ["glibc", "musl"]}'
 
     - name: yarn install
