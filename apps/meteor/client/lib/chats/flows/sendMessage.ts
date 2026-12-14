@@ -59,7 +59,7 @@ const runOptimisticSendMessage = async (message: Partial<IMessage> & { rid: IMes
 	}
 };
 
-const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[], isSlashCommandAllowed?: boolean): Promise<void> => {
+const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[], slashCommandText?: string): Promise<void> => {
 	const mid = chat.currentEditingMessage.getMID();
 
 	if (await processSetReaction(chat, message)) {
@@ -70,7 +70,7 @@ const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[],
 		return;
 	}
 
-	if (isSlashCommandAllowed && (await processSlashCommand(chat, message))) {
+	if (slashCommandText !== undefined && (await processSlashCommand(chat, { ...message, msg: slashCommandText }))) {
 		return;
 	}
 
@@ -162,7 +162,8 @@ export const sendMessage = async (
 			// resolved request leaves the quote stuck in the composer when the REST call
 			// rejects even though the message was already broadcast over the stream.
 			chat.composer?.dismissAllQuotedMessages();
-			await process(chat, message, previewUrls, isSlashCommandAllowed);
+			// A command is recognized in the text the user typed, whatever messages it quotes.
+			await process(chat, message, previewUrls, isSlashCommandAllowed ? text : undefined);
 			await afterSendMessageCallback(message, message.rid);
 		} catch (error) {
 			dispatchToastMessage({ type: 'error', message: error });
