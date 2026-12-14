@@ -513,7 +513,11 @@ export class HomeContent {
 	}
 
 	get btnVideoCall(): Locator {
-		return this.page.locator('[role=toolbar][aria-label="Primary room actions"]').getByRole('button', { name: 'Video call' });
+		return this.primaryRoomActionsToolbar.getByRole('button', { name: 'Video call', exact: true });
+	}
+
+	get btnVideoCallOptions(): Locator {
+		return this.primaryRoomActionsToolbar.getByRole('button', { name: 'Video call options', exact: true });
 	}
 
 	get btnToolbarOptions(): Locator {
