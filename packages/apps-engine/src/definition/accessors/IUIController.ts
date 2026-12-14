@@ -1,11 +1,15 @@
-import type { IUIKitErrorInteraction, IUIKitInteraction, IUIKitSurface } from '../uikit';
+import type { IUIKitContextualBarSurface, IUIKitErrorInteraction, IUIKitInteraction, IUIKitSurface, UIKitSurfaceType } from '../uikit';
 import type { IUIKitContextualBarViewParam, IUIKitModalViewParam } from '../uikit/UIKitInteractionResponder';
 import type { IUser } from '../users';
 
 export type IUIKitInteractionParam = Omit<IUIKitInteraction, 'appId' | 'type'>;
 export type IUIKitErrorInteractionParam = Omit<IUIKitErrorInteraction, 'type' | 'appId' | 'triggerId'>;
 
-export type IUIKitSurfaceViewParam = Omit<IUIKitSurface, 'appId' | 'id'> & Partial<Pick<IUIKitSurface, 'id'>>;
+export type IUIKitSurfaceViewParam = (
+	| (Omit<IUIKitSurface, 'appId' | 'id' | 'type'> & { type: Exclude<UIKitSurfaceType, UIKitSurfaceType.CONTEXTUAL_BAR> })
+	| Omit<IUIKitContextualBarSurface, 'appId' | 'id'>
+) &
+	Partial<Pick<IUIKitSurface, 'id'>>;
 
 export interface IUIController {
 	/**

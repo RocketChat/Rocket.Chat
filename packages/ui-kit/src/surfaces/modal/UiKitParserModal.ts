@@ -13,6 +13,7 @@ export const modalSurfaceLayoutBlockTypes = [
 	'data_visualization',
 	'divider',
 	'header',
+	'iframe',
 	'image',
 	'input',
 	'layout',

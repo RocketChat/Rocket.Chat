@@ -212,6 +212,22 @@ Source: [`packages/ui-kit/src/blocks/layout/HeaderBlock.ts`](../../../packages/u
 | `appId` | `string` | no |  |
 | `blockId` | `string` | no |  |
 
+### `iframe`
+
+Source: [`packages/ui-kit/src/blocks/layout/IframeBlock.ts`](../../../packages/ui-kit/src/blocks/layout/IframeBlock.ts). Bridge protocol: [iframe.md](iframe.md).
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `type` | `'iframe'` | yes |  |
+| `url` | `string` | yes | An absolute `https` URL from another origin than the workspace, or a `/api/apps/public/<appId>/…` path of the block's own app. Anything else is not loaded. |
+| `title` | `string` | yes | Names the frame for screen readers; shown in its place when the URL is refused. |
+| `height` | `number` | no | Pixels, default 320, clamped to 40–4000. The page can change it with `resize`. Ignored in a full-iframe contextual bar. |
+| `data` | `unknown` | no | JSON value posted to the page; posted again when the app sends a different value. |
+| `actionId` | `string` | no | Without it the page cannot send actions or state. |
+| `allow` | `IframeBlockPermission[]` | no | Browser features delegated to the page. Not applied to app endpoints, whose origin is opaque. |
+| `appId` | `string` | no |  |
+| `blockId` | `string` | no | Defaults to `actionId`, or to `'iframe'` when both are omitted. |
+
 ### `image`
 
 Source: [`packages/ui-kit/src/blocks/layout/ImageBlock.ts`](../../../packages/ui-kit/src/blocks/layout/ImageBlock.ts)
@@ -1096,6 +1112,7 @@ Source: [`packages/ui-kit/src/surfaces/contextualBar/ContextualBarView.ts`](../.
 | `hash` | `string` | no | Set by the server on every save. An update that carries a different `hash` is stale and is dropped. |
 | `clearOnClose` | `boolean` | no | Closing the view closes every modal of the app (modal only). |
 | `notifyOnClose` | `boolean` | no | Whether closing the view sends `viewClosed` to the app. Defaults to `true`, so views that do not set it keep notifying. |
+| `iframe` | `IframeBlock` | no | Fills the body with the frame; `blocks` are not drawn. Header and footer buttons stay. |
 
 ## Size limits
 

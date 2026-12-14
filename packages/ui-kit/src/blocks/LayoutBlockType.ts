@@ -29,4 +29,5 @@ export const LayoutBlockType = {
 	DATA_VISUALIZATION: 'data_visualization',
 	CONTAINER: 'container',
 	LAYOUT: 'layout',
+	IFRAME: 'iframe',
 } as const satisfies Record<Uppercase<LayoutBlock['type']>, LayoutBlock['type']>;

@@ -8,7 +8,7 @@ import type {
 	IUIKitResponse,
 } from './IUIKitInteractionType';
 import { UIKitInteractionType } from './IUIKitInteractionType';
-import type { IUIKitSurface } from './IUIKitSurface';
+import type { IUIKitContextualBarSurface, IUIKitSurface } from './IUIKitSurface';
 import type { IUIKitBaseIncomingInteraction } from './UIKitIncomingInteractionTypes';
 import {
 	formatContextualBarInteraction,
@@ -19,7 +19,7 @@ import {
 import type { IUIKitErrorInteractionParam } from '../accessors/IUIController';
 
 export type IUIKitModalViewParam = Omit<IUIKitSurface, 'appId' | 'id' | 'type'> & Partial<Pick<IUIKitSurface, 'id'>>;
-export type IUIKitContextualBarViewParam = Omit<IUIKitSurface, 'appId' | 'id' | 'type'> & Partial<Pick<IUIKitSurface, 'id'>>;
+export type IUIKitContextualBarViewParam = Omit<IUIKitContextualBarSurface, 'appId' | 'id' | 'type'> & Partial<Pick<IUIKitSurface, 'id'>>;
 
 export class UIKitInteractionResponder {
 	constructor(private readonly baseContext: IUIKitBaseIncomingInteraction) {}
