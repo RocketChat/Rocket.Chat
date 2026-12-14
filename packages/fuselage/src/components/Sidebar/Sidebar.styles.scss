@@ -1,0 +1,15 @@
+@use '../../styles/colors.scss';
+
+.rcx-sidebar {
+	// A pseudo-element: the line of a divider, in the stroke the sidebar's other parts border with
+	&--divider.rcx-item-divider::before {
+		border-color: colors.stroke(light);
+	}
+
+	&-accordion-item {
+		// A property a frame has no key for, inherited by the rows the panel holds
+		&__panel {
+			list-style: none;
+		}
+	}
+}

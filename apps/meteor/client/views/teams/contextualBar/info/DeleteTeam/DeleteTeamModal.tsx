@@ -7,7 +7,7 @@ import DeleteTeamConfirmation from './DeleteTeamConfirmation';
 
 const STEPS = { LIST_ROOMS: 'LIST_ROOMS', CONFIRM_DELETE: 'CONFIRM_DELETE' };
 
-type DeleteTeamModalProps = {
+export type DeleteTeamModalProps = {
 	onCancel: () => void;
 	onConfirm: (roomsToDelete: IRoom['_id'][]) => void;
 	rooms: Serialized<IRoom>[];
@@ -23,8 +23,9 @@ const DeleteTeamModal = ({ onCancel, onConfirm, rooms }: DeleteTeamModalProps) =
 	const onChangeRoomSelection = useStableCallback((room: Serialized<IRoom>) => {
 		if (deletedRooms[room._id]) {
 			setDeletedRooms((deletedRooms) => {
-				delete deletedRooms[room._id];
-				return { ...deletedRooms };
+				const next = { ...deletedRooms };
+				delete next[room._id];
+				return next;
 			});
 			return;
 		}

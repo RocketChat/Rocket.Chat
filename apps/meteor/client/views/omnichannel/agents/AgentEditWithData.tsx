@@ -1,6 +1,5 @@
 import type { ILivechatAgent } from '@rocket.chat/core-typings';
-import { Box } from '@rocket.chat/fuselage';
-import { ContextualbarSkeletonBody } from '@rocket.chat/ui-client';
+import { ContextualbarEmptyContent, ContextualbarSkeletonBody } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +7,9 @@ import { useTranslation } from 'react-i18next';
 import AgentEdit from './AgentEdit';
 import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 
-const AgentEditWithData = ({ uid }: { uid: ILivechatAgent['_id'] }) => {
+export type AgentEditWithDataProps = { uid: ILivechatAgent['_id'] };
+
+const AgentEditWithData = ({ uid }: AgentEditWithDataProps) => {
 	const { t } = useTranslation();
 
 	const getAgentById = useEndpoint('GET', '/v1/livechat/users/agent/:_id', { _id: uid });
@@ -35,7 +36,7 @@ const AgentEditWithData = ({ uid }: { uid: ILivechatAgent['_id'] }) => {
 	}
 
 	if (error || agentsDepartmentsError || !data?.user) {
-		return <Box p={16}>{t('User_not_found')}</Box>;
+		return <ContextualbarEmptyContent icon='user' title={t('User_not_found')} />;
 	}
 
 	return <AgentEdit agentData={data.user} agentDepartments={agentDepartments.departments} />;
