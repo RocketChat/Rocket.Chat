@@ -7,3 +7,4 @@ export * from './updatePermissions';
 export * from './setUserPreferences';
 export * from './updateOwnUserInfo';
 export * from './integrations';
+export * from './video-conference';
