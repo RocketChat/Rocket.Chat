@@ -1,7 +1,7 @@
-import { isToday, isYesterday, parseISO } from 'date-fns';
+import { isToday, isYesterday, parseISO, startOfTomorrow } from 'date-fns';
 import type { TFunction } from 'i18next';
 import type { CSSProperties } from 'preact/compat';
-import { memo } from 'preact/compat';
+import { memo, useEffect, useState } from 'preact/compat';
 import { useTranslation } from 'react-i18next';
 
 import styles from './styles.module.scss';
@@ -34,6 +34,27 @@ const formatDateLabel = (date: string, t: TFunction): string => {
 // TODO: find a better way to pass `use` and do not default to a string
 const MessageSeparator = ({ date, unread, use: Element = 'div', className, style = {} }: MessageSeparatorProps) => {
 	const { t } = useTranslation();
+	const [midnightTick, setMidnightTick] = useState(0);
+
+	useEffect(() => {
+		if (!date) {
+			return;
+		}
+
+		const parsedDate = parseISO(date);
+		if (!isToday(parsedDate) && !isYesterday(parsedDate)) {
+			return;
+		}
+
+		const delay = Math.max(0, startOfTomorrow().getTime() - Date.now()) + 1000;
+		const timer = setTimeout(() => {
+			setMidnightTick((tick) => tick + 1);
+		}, delay);
+
+		return () => {
+			clearTimeout(timer);
+		};
+	}, [date, midnightTick]);
 
 	return (
 		<Element
