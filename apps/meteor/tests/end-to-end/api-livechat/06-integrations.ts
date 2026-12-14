@@ -141,6 +141,7 @@ describe('LIVECHAT - Integrations', () => {
 
 			(IS_EE ? it : it.skip)('should route the chat to the department passed in the query, ignoring other query params', async () => {
 				await updateSetting('Livechat_accept_chats_with_no_agents', true);
+				await updateSetting('Omnichannel_enable_department_removal', true);
 				const department = await createDepartment();
 				const visitor = await createVisitor(undefined, 'sms-department-visitor', undefined, '+12345678911');
 
@@ -158,6 +159,7 @@ describe('LIVECHAT - Integrations', () => {
 				await closeOmnichannelRoom(roomId);
 				await deleteVisitor(visitor.token);
 				await deleteDepartment(department._id);
+				await updateSetting('Omnichannel_enable_department_removal', false);
 				await updateSetting('Livechat_accept_chats_with_no_agents', false);
 			});
 		});
