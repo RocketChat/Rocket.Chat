@@ -1,7 +1,9 @@
 import type {
+	ConferenceInstructions,
 	IRoom,
 	IStats,
 	IUser,
+	IVideoConferenceRoom,
 	IVoIPVideoConference,
 	VideoConference,
 	JoinableVideoConference,
@@ -19,6 +21,8 @@ export type VideoConferenceJoinOptions = {
 	mic?: boolean;
 	cam?: boolean;
 };
+
+export type VideoConferenceRoomWithOngoingCall = IVideoConferenceRoom & { ongoingCallId?: VideoConference['_id'] };
 
 export interface IVideoConfService {
 	create(data: VideoConferenceCreateData, useAppUser?: boolean): Promise<VideoConferenceInstructions>;
@@ -63,4 +67,17 @@ export interface IVideoConfService {
 
 	renameCall(uid: IUser['_id'], callId: VideoConference['_id'], title: string): Promise<void>;
 	createVoIP(data: InsertionModel<IVoIPVideoConference>): Promise<IVoIPVideoConference['_id'] | undefined>;
+
+	getRoom(conferenceRoomId: IVideoConferenceRoom['_id']): Promise<IVideoConferenceRoom | null>;
+	getRoomByUrl(url: IVideoConferenceRoom['url']): Promise<VideoConferenceRoomWithOngoingCall | null>;
+	canRunLink(link: Pick<IVideoConferenceRoom, 'providerName'>): Promise<boolean>;
+	createRoom(uid: IUser['_id'], rid: IRoom['_id'], title: string): Promise<IVideoConferenceRoom>;
+	renameRoom(conferenceRoomId: IVideoConferenceRoom['_id'], title: string): Promise<IVideoConferenceRoom>;
+	deleteRoom(conferenceRoomId: IVideoConferenceRoom['_id']): Promise<void>;
+	listRooms(rid: IRoom['_id']): Promise<VideoConferenceRoomWithOngoingCall[]>;
+	startRoom(
+		caller: IUser['_id'],
+		conferenceRoomId: IVideoConferenceRoom['_id'],
+		options: { allowRinging?: boolean },
+	): Promise<ConferenceInstructions>;
 }

@@ -1,6 +1,6 @@
 import { afterEach, before, beforeEach, describe, it } from 'node:test';
 
-import type { IDirectVideoConference, IVideoConferenceUser, VideoConference } from '@rocket.chat/core-typings';
+import type { IDirectVideoConference, IGroupVideoConference, IVideoConferenceUser, VideoConference } from '@rocket.chat/core-typings';
 import { isInVideoConference, VideoConferenceStatus, VIDEO_CONF_RINGING_WINDOW_MS } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -45,6 +45,9 @@ const VideoConferenceModelMock = {
 	}),
 	setUserJoinedById: sinon.stub().resolves(),
 	setStatusById: sinon.stub().resolves(),
+	setRingingById: sinon.stub().callsFake(async (_callId: string, ringing: boolean) => {
+		(fixture as IGroupVideoConference).ringing = ringing;
+	}),
 	find: sinon.stub().returns({ toArray: async () => [] }),
 };
 
@@ -54,6 +57,14 @@ const VideoConferenceModelMock = {
 const UsersMock = {
 	findOneById: sinon.stub().resolves({ _id: 'caller', username: 'caller.user', name: 'Caller User' }),
 	find: sinon.stub().returns({ toArray: sinon.stub().resolves([]) }),
+	findByIds: sinon.stub(),
+};
+
+// The room's other members, as the subscriptions of a link conference's DM list them.
+let roomMemberIds: string[] = [];
+const SubscriptionsMock = {
+	findByRoomId: sinon.stub().returns({ toArray: sinon.stub().resolves([]) }),
+	findByRoomIdAndNotUserId: sinon.stub(),
 };
 
 const broadcastStub = sinon.stub().resolves();
@@ -67,7 +78,7 @@ describe('ringing', () => {
 	before(() => {
 		VideoConfService = createService({
 			broadcast: broadcastStub,
-			models: { VideoConference: VideoConferenceModelMock, Users: UsersMock },
+			models: { VideoConference: VideoConferenceModelMock, Users: UsersMock, Subscriptions: SubscriptionsMock },
 		});
 	});
 
@@ -96,8 +107,11 @@ describe('ringing', () => {
 			VideoConferenceModelMock.setUsersRingingById,
 			VideoConferenceModelMock.setUserJoinedById,
 			VideoConferenceModelMock.addMemberById,
+			VideoConferenceModelMock.setRingingById,
 			UsersMock.findOneById,
 			UsersMock.find,
+			UsersMock.findByIds,
+			SubscriptionsMock.findByRoomIdAndNotUserId,
 			broadcastStub,
 		);
 		VideoConferenceModelMock.findOneById.callsFake(async () => cloneFixture(fixture));
@@ -106,6 +120,10 @@ describe('ringing', () => {
 		});
 		UsersMock.findOneById.resolves({ _id: 'caller', username: 'caller.user', name: 'Caller User' });
 		UsersMock.find.returns({ toArray: sinon.stub().resolves([]) });
+		UsersMock.findByIds.callsFake((ids: string[]) => ({ toArray: async () => ids.map(buildUser) }));
+		SubscriptionsMock.findByRoomIdAndNotUserId.callsFake((_rid: string, uid: string) => ({
+			toArray: async () => roomMemberIds.filter((id) => id !== uid).map((id) => ({ u: { _id: id } })),
+		}));
 		broadcastStub.resolves();
 	};
 
@@ -417,6 +435,78 @@ describe('ringing', () => {
 			expect(VideoConferenceModelMock.setUsersRingingById.calledOnce).to.be.true;
 			expect(VideoConferenceModelMock.setUsersRingingById.firstCall.args[1]).to.deep.equal(['callee']);
 			expect(ringedUserIds(broadcastStub)).to.deep.equal(['callee']);
+		});
+	});
+
+	// A direct call has no name to carry a link's, so a link started in a DM is a group conference; it rings the DM's
+	// other members the way a direct call rings its callee, when its starter arrives.
+	describe("VideoConfService: ringing a DM when a link's conference starter arrives", () => {
+		beforeEach(setUp);
+
+		const linkCall = (overrides: Partial<IGroupVideoConference> = {}): IGroupVideoConference =>
+			buildGroupCall([], { conferenceRoomId: 'link1', ringing: true, ...overrides });
+
+		beforeEach(() => {
+			fixture = linkCall();
+			roomMemberIds = ['creator', 'other'];
+			UsersMock.findOneById.callsFake(async (uid: string) => buildUser(uid));
+			providerCapabilities.current = { embedded: true };
+		});
+
+		afterEach(() => {
+			providerCapabilities.current = undefined;
+		});
+
+		it("rings a one-to-one DM's other member once", async () => {
+			await service.addUser('call1', 'creator');
+
+			expect(ringedUserIds(broadcastStub)).to.deep.equal(['other']);
+			expect(VideoConferenceModelMock.addMemberById.calledWithMatch('call1', { _id: 'other' })).to.be.true;
+			expect(VideoConferenceModelMock.setUsersRingingById.calledOnceWith('call1', ['other'])).to.be.true;
+			expect(VideoConferenceModelMock.setRingingById.calledWith('call1', false)).to.be.true;
+		});
+
+		it("rings a group DM's other members", async () => {
+			roomMemberIds = ['creator', 'second', 'third'];
+
+			await service.addUser('call1', 'creator');
+
+			expect(ringedUserIds(broadcastStub)).to.have.members(['second', 'third']);
+		});
+
+		// A channel's link conference is created without the ring: the call is announced there, not rung.
+		it('rings nobody for a conference created without the ring', async () => {
+			fixture = linkCall({ ringing: false });
+
+			await service.addUser('call1', 'creator');
+
+			expect(ringedUserIds(broadcastStub)).to.deep.equal([]);
+			expect(SubscriptionsMock.findByRoomIdAndNotUserId.called).to.be.false;
+		});
+
+		it('rings nobody when someone other than the starter arrives', async () => {
+			await service.addUser('call1', 'other');
+
+			expect(ringedUserIds(broadcastStub)).to.deep.equal([]);
+		});
+
+		it('rings nobody again when the starter rejoins', async () => {
+			await service.addUser('call1', 'creator');
+			fixture.users = fixture.users.map((user) => (user._id === 'creator' ? { ...user, joined: true, leftAt: new Date() } : user));
+			resetAll(broadcastStub, VideoConferenceModelMock.setUsersRingingById);
+
+			await service.addUser('call1', 'creator');
+
+			expect(ringedUserIds(broadcastStub)).to.deep.equal([]);
+			expect(VideoConferenceModelMock.setUsersRingingById.called).to.be.false;
+		});
+
+		it('rings nobody who was already asked', async () => {
+			fixture = linkCall({ users: [buildMember({ _id: 'other', joined: false, joinedAt: undefined, declined: true })] });
+
+			await service.addUser('call1', 'creator');
+
+			expect(ringedUserIds(broadcastStub)).to.deep.equal([]);
 		});
 	});
 });

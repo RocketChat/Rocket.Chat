@@ -1,7 +1,7 @@
 import { Apps } from '@rocket.chat/apps';
 import type { VideoConfData, VideoConfDataExtended } from '@rocket.chat/apps-engine/definition/videoConfProviders';
 import type { AppVideoConfProviderManager } from '@rocket.chat/apps/dist/server/managers/AppVideoConfProviderManager';
-import type { IVideoConfService, VideoConferenceJoinOptions } from '@rocket.chat/core-services';
+import type { IVideoConfService, VideoConferenceJoinOptions, VideoConferenceRoomWithOngoingCall } from '@rocket.chat/core-services';
 import { api, ServiceClassInternal, Message, Presence, Room } from '@rocket.chat/core-services';
 import type {
 	IDirectVideoConference,
@@ -26,6 +26,8 @@ import type {
 	Optional,
 	ExternalVideoConference,
 	IVoIPVideoConference,
+	IVideoConferenceRoom,
+	ISubscription,
 } from '@rocket.chat/core-typings';
 import {
 	UserStatus,
@@ -38,7 +40,7 @@ import {
 } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import type { InsertionModel } from '@rocket.chat/model-typings';
-import { Users, VideoConference as VideoConferenceModel, Rooms, Messages, Subscriptions } from '@rocket.chat/models';
+import { Users, VideoConference as VideoConferenceModel, VideoConferenceRooms, Rooms, Messages, Subscriptions } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import type { PaginatedResult } from '@rocket.chat/rest-typings';
 import { wrapExceptions } from '@rocket.chat/tools';
@@ -50,6 +52,7 @@ import { conferenceNameFor } from '../../../lib/videoConference/conferenceName';
 import { availabilityErrors, CALL_FACES_SHOWN, EMPTY_CALL_GRACE_MS, shouldRingRecipients } from '../../../lib/videoConference/constants';
 import { canRingConferenceMember, isUnaskedConferenceMember } from '../../../lib/videoConference/memberStatus';
 import { expiredPresenceLeases, INFERRED_LEAVE_REASONS } from '../../../lib/videoConference/presence';
+import { isDuplicateKeyError } from '../../database/isDuplicateKeyError';
 import { readSecondaryPreferred } from '../../database/readSecondaryPreferred';
 import { db } from '../../database/utils';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
@@ -70,12 +73,16 @@ import { updateCounter } from '../../lib/statistics/functions/updateStatsCounter
 import { getWorkspaceURL } from '../../lib/utils/getURL';
 import { getUserAvatarURL } from '../../lib/utils/getUserAvatarURL';
 import { getUserPreference } from '../../lib/utils/lib/getUserPreference';
+import { generateConferenceLinkAddress } from '../../lib/videoConference/generateConferenceLinkAddress';
 import { videoConfProviders } from '../../lib/videoConfProviders';
 import { videoConfTypes } from '../../lib/videoConfTypes';
 import { addUsersToRoomMethod } from '../../meteor-methods/rooms/addUsersToRoom';
 import { settings } from '../../settings';
 
 const logger = new Logger('VideoConference');
+
+/** How many addresses a new link draws when the one it drew is taken. */
+const LINK_URL_ATTEMPTS = 3;
 
 export class VideoConfService extends ServiceClassInternal implements IVideoConfService {
 	protected name = 'video-conference';
@@ -114,10 +121,13 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			const title = (data as Partial<IGroupVideoConference>).title || room.fname || room.name || '';
 			return this.startGroup(providerName, user, room._id, title, data, useAppUser);
 		}).catch((err) => {
-			logger.error({
-				name: 'Error on VideoConf.create',
-				err,
-			});
+			// A start that lost the race for a link is answered with the conference that won it.
+			if (!isDuplicateKeyError(err)) {
+				logger.error({
+					name: 'Error on VideoConf.create',
+					err,
+				});
+			}
 			throw err;
 		});
 	}
@@ -151,6 +161,209 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			});
 			throw err;
 		});
+	}
+
+	/**
+	 * Starts the link's conference, or answers the one already live from it: a link never has two at once.
+	 *
+	 * Always a group conference titled after the link.
+	 */
+	public async startRoom(
+		caller: IUser['_id'],
+		conferenceRoomId: IVideoConferenceRoom['_id'],
+		{ allowRinging }: { allowRinging?: boolean },
+	): Promise<ConferenceInstructions> {
+		return wrapExceptions(async () => {
+			const providerName = await this.getValidatedProvider();
+			if (!this.isEmbeddedProvider(providerName)) {
+				throw new Error('error-video-conf-links-not-supported');
+			}
+
+			const link = await VideoConferenceRooms.findOneById<Pick<IVideoConferenceRoom, '_id' | 'rid' | 'title' | 'providerName'>>(
+				conferenceRoomId,
+				{ projection: { rid: 1, title: 1, providerName: 1 } },
+			);
+			if (!link) {
+				throw new Error('error-invalid-conference-room');
+			}
+
+			if (!(await this.canRunLink(link))) {
+				throw new Error('error-video-conf-links-not-supported');
+			}
+
+			const live = await this.getLiveConferenceOfLink(link._id);
+			if (live) {
+				return live;
+			}
+
+			const data = {
+				...(await this.getTypeForLink(link.rid, Boolean(allowRinging))),
+				createdBy: caller,
+				rid: link.rid,
+				providerName,
+			};
+			if (data.type !== 'videoconference') {
+				throw new Error('error-video-conf-links-not-supported');
+			}
+			data.title = link.title;
+			data.conferenceRoomId = link._id;
+
+			try {
+				const started = (await this.create(data, false)) as ConferenceInstructions;
+				// Told to the room at once, so the link shows its conference before anyone has joined it.
+				this.notifyVideoConfUpdate(started.rid, started.callId);
+				return started;
+			} catch (error) {
+				if (!isDuplicateKeyError(error)) {
+					throw error;
+				}
+
+				// Another start from the same link won the race; its conference is the one to answer.
+				const winner = await this.getLiveConferenceOfLink(link._id);
+				if (!winner) {
+					throw error;
+				}
+				return winner;
+			}
+		}).catch((err) => {
+			logger.error({
+				name: 'Error on VideoConf.startRoom',
+				err,
+			});
+			throw err;
+		});
+	}
+
+	/** Whether the active provider can run the link's conferences: it is the one the link was made for, and embedded. */
+	public async canRunLink(link: Pick<IVideoConferenceRoom, 'providerName'>): Promise<boolean> {
+		const providerName = videoConfProviders.getActiveProvider();
+		return Boolean(providerName) && providerName === link.providerName && this.isEmbeddedProvider(link.providerName);
+	}
+
+	private async getLiveConferenceOfLink(linkId: IVideoConferenceRoom['_id']): Promise<ConferenceInstructions | null> {
+		const call = await VideoConferenceModel.findOneActiveByConferenceRoomId<Pick<VideoConference, '_id' | 'rid'>>(linkId, {
+			projection: { _id: 1, rid: 1 },
+		});
+
+		return call && { type: 'videoconference', callId: call._id, rid: call.rid };
+	}
+
+	/**
+	 * The type a start from a link takes in this room: always a group conference, since a direct call has no name to
+	 * carry the link's. Where the room would ring a direct call, the group conference rings instead.
+	 */
+	private async getTypeForLink(rid: IRoom['_id'], allowRinging: boolean): Promise<AtLeast<VideoConferenceCreateData, 'type'>> {
+		const withRinging = await this.getTypeForNewVideoConference(rid, allowRinging);
+		if (withRinging.type !== 'direct') {
+			return withRinging;
+		}
+
+		return { ...(await this.getTypeForNewVideoConference(rid, false)), ringing: true };
+	}
+
+	public async getRoom(conferenceRoomId: IVideoConferenceRoom['_id']): Promise<IVideoConferenceRoom | null> {
+		return VideoConferenceRooms.findOneById(conferenceRoomId);
+	}
+
+	public async createRoom(uid: IUser['_id'], rid: IRoom['_id'], title: string): Promise<IVideoConferenceRoom> {
+		const providerName = await this.getValidatedProvider();
+		if (!this.isEmbeddedProvider(providerName)) {
+			throw new Error('error-video-conf-links-not-supported');
+		}
+
+		const room = await Rooms.findOneById<Pick<IRoom, '_id' | 't'>>(rid, { projection: { t: 1 } });
+		if (!room) {
+			throw new Error('invalid-room');
+		}
+
+		if (room.t === 'l') {
+			throw new Error('error-video-conf-links-not-supported');
+		}
+
+		const user = await Users.findOneById<Pick<IUser, '_id' | 'name' | 'username'>>(uid, { projection: { name: 1, username: 1 } });
+		if (!user) {
+			throw new Error('failed-to-load-own-data');
+		}
+
+		const linkId = await this.retryLinkUrl(async () =>
+			VideoConferenceRooms.create({
+				rid,
+				providerName,
+				title: title.trim(),
+				url: generateConferenceLinkAddress(),
+				createdBy: { _id: user._id, name: user.name, username: user.username },
+			}),
+		);
+
+		const link = await VideoConferenceRooms.findOneById(linkId);
+		if (!link) {
+			throw new Error('error-invalid-conference-room');
+		}
+
+		return link;
+	}
+
+	/** Renames a link; its address stays. A conference live from it goes on. */
+	public async renameRoom(conferenceRoomId: IVideoConferenceRoom['_id'], title: string): Promise<IVideoConferenceRoom> {
+		const renamed = await VideoConferenceRooms.setTitleById(conferenceRoomId, title.trim());
+		if (!renamed) {
+			throw new Error('error-invalid-conference-room');
+		}
+
+		return renamed;
+	}
+
+	/** Removes a link. A conference live from it goes on. */
+	public async deleteRoom(conferenceRoomId: IVideoConferenceRoom['_id']): Promise<void> {
+		const { deletedCount } = await VideoConferenceRooms.removeById(conferenceRoomId);
+		if (!deletedCount) {
+			throw new Error('error-invalid-conference-room');
+		}
+	}
+
+	/** The room's links, oldest first, each with the conference live from it. */
+	public async listRooms(rid: IRoom['_id']): Promise<VideoConferenceRoomWithOngoingCall[]> {
+		const links = await VideoConferenceRooms.findByRoomId(rid).toArray();
+		if (!links.length) {
+			return [];
+		}
+
+		const live = await VideoConferenceModel.findActiveByConferenceRoomIds<Pick<IGroupVideoConference, '_id' | 'conferenceRoomId'>>(
+			links.map(({ _id }) => _id),
+			{ projection: { conferenceRoomId: 1 } },
+		).toArray();
+		const ongoingCallIds = new Map(live.map(({ _id, conferenceRoomId }) => [conferenceRoomId, _id]));
+
+		return links.map((link) => {
+			const ongoingCallId = ongoingCallIds.get(link._id);
+			return ongoingCallId ? { ...link, ongoingCallId } : link;
+		});
+	}
+
+	/** The link at an address, with the conference live from it. */
+	public async getRoomByUrl(url: IVideoConferenceRoom['url']): Promise<VideoConferenceRoomWithOngoingCall | null> {
+		const link = await VideoConferenceRooms.findOneByUrl(url);
+		if (!link) {
+			return null;
+		}
+
+		const live = await VideoConferenceModel.findOneActiveByConferenceRoomId<Pick<VideoConference, '_id'>>(link._id, {
+			projection: { _id: 1 },
+		});
+
+		return live ? { ...link, ongoingCallId: live._id } : link;
+	}
+
+	private async retryLinkUrl<T>(write: () => Promise<T>): Promise<T> {
+		for (let attempt = 1; ; attempt++) {
+			try {
+				return await write();
+			} catch (error) {
+				if (!isDuplicateKeyError(error) || attempt >= LINK_URL_ATTEMPTS) {
+					throw error;
+				}
+			}
+		}
 	}
 
 	public async join(uid: IUser['_id'] | undefined, callId: VideoConference['_id'], options: VideoConferenceJoinOptions): Promise<string> {
@@ -1300,6 +1513,10 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		// sent during the call. `follow` uses $addToSet and is idempotent.
 		await this.autoFollowCallThread(call, _id);
 
+		if (call.type === 'videoconference' && call.ringing && call.conferenceRoomId && call.createdBy._id === _id) {
+			await this.ringRoomOnStarterArrival(call, _id);
+		}
+
 		if (call.type === 'direct') {
 			// Asked of the call rather than of the setting, so an admin toggling the window mid-call cannot decide
 			// differently than its creation did.
@@ -1553,6 +1770,35 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		await Promise.all(absent.map(({ _id }) => this.sendPushNotification(call, _id)));
 
 		return true;
+	}
+
+	/**
+	 * Rings the room's other members when the starter of a link's conference arrives in it, as a direct call rings
+	 * its callee. The ring goes once: a rejoin rings nobody, and members already asked are left alone.
+	 */
+	private async ringRoomOnStarterArrival(call: Pick<IGroupVideoConference, '_id' | 'rid' | 'users'>, uid: IUser['_id']): Promise<void> {
+		await VideoConferenceModel.setRingingById(call._id, false);
+
+		const asked = new Set(call.users.filter((user) => !isUnaskedConferenceMember(user)).map(({ _id }) => _id));
+		const roomMembers = await Subscriptions.findByRoomIdAndNotUserId<Pick<ISubscription, 'u'>>(call.rid, uid, {
+			projection: { 'u._id': 1 },
+		}).toArray();
+		const memberIds = roomMembers.map(({ u }) => u._id).filter((memberId) => !asked.has(memberId));
+		if (!shouldRingRecipients(memberIds.length)) {
+			return;
+		}
+
+		const known = new Set(call.users.map(({ _id }) => _id));
+		const newMembers = await Users.findByIds<Required<Pick<IUser, '_id' | 'username' | 'name' | 'avatarETag'>>>(
+			memberIds.filter((memberId) => !known.has(memberId)),
+			{ projection: { username: 1, name: 1, avatarETag: 1 } },
+		).toArray();
+		const ts = new Date();
+		for (const member of newMembers) {
+			await VideoConferenceModel.addMemberById(call._id, { ...member, ts });
+		}
+
+		await this.ringUsers(call._id, call.rid, uid, memberIds);
 	}
 
 	/**

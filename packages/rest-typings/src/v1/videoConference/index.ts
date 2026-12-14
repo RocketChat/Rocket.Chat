@@ -26,6 +26,12 @@ export * from './VideoConfCallIdProps';
 export * from './VideoConfAddParticipantsProps';
 export * from './VideoConfShareChatProps';
 export * from './VideoConfRenameProps';
+export * from './VideoConfRoomCreateProps';
+export * from './VideoConfRoomRenameProps';
+export * from './VideoConfRoomDeleteProps';
+export * from './VideoConfRoomListProps';
+export * from './VideoConfRoomInfoProps';
+export * from './VideoConfRoomStartProps';
 
 export type VideoConferenceEndpoints = {
 	'/v1/video-conference.start': {
