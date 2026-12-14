@@ -114,7 +114,7 @@ export class PasswordPolicy {
 		return false;
 	}
 
-		sendValidationMessage(rawPassword: string | null | undefined): PasswordPolicyValidation[] {
+	sendValidationMessage(rawPassword: string | null | undefined): PasswordPolicyValidation[] {
 		const validationReturn: PasswordPolicyValidation[] = [];
 
 		if (!this.enabled) {
