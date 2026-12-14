@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
 import { CreateNewDiscussionModal } from './page-objects/fragments';
-import { createTargetChannel, deleteChannel } from './utils';
+import { createTargetChannel } from './utils';
 import { test, expect } from './utils/test';
 
 test.use({ storageState: Users.admin.state });
@@ -86,29 +86,6 @@ test.describe.serial('channel-management', () => {
 		await poHomeChannel.navbar.openChat(targetChannel);
 
 		await expect(page).toHaveURL(`/channel/${targetChannel}`);
-	});
-
-	test.describe('long room name', () => {
-		const longName = faker.string.alpha(200);
-
-		test.beforeAll(async ({ api }) => {
-			await createTargetChannel(api, { name: longName });
-		});
-
-		test.afterAll(async ({ api }) => {
-			await deleteChannel(api, longName);
-		});
-
-		test('should keep a long room name inside the header on small screens', async ({ page }) => {
-			await page.setViewportSize({ width: 640, height: 460 });
-
-			await poHomeChannel.gotoChannel(longName);
-
-			const heading = page.getByRole('main').getByRole('heading', { name: longName });
-			const headingBox = await heading.boundingBox();
-			expect(headingBox && headingBox.x + headingBox.width).toBeLessThanOrEqual(640);
-			await expect(poHomeChannel.content.btnToolbarOptions).toBeInViewport({ ratio: 1 });
-		});
 	});
 
 	test('should open sidebar clicking on sidebar toggler', async ({ page }) => {

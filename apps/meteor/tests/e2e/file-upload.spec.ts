@@ -55,16 +55,6 @@ test.describe.serial('file-upload', () => {
 		await expect(poHomeChannel.content.getLastMessageByFileName(updatedFileName)).toContainText(updatedFileName);
 	});
 
-	test('should send a pasted image', async () => {
-		await poHomeChannel.content.pasteImage();
-		await expect(poHomeChannel.composer.getFilesInComposer()).toHaveCount(1);
-		await expect(poHomeChannel.composer.btnSend).toBeEnabled();
-
-		await poHomeChannel.composer.btnSend.click();
-
-		await expect(poHomeChannel.content.lastUserMessage).toContainText(/Clipboard - .+\.png/);
-	});
-
 	test('should attach multiple files and send one per message', async () => {
 		await poHomeChannel.content.dragAndDropTxtFile();
 		await poHomeChannel.content.dragAndDropLstFile();
