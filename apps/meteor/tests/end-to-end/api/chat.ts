@@ -2838,6 +2838,48 @@ describe('[Chat]', () => {
 			});
 		});
 
+		describe('when deleting a reply from a thread that still has replies', () => {
+			let room: IRoom;
+			let reader: TestUser<IUser>;
+			let readerCredentials: Credentials;
+
+			before(async () => {
+				reader = await createUser();
+				readerCredentials = await login(reader.username, password);
+				room = (await createRoom({ type: 'c', name: `chat.thread-unread-${Date.now()}`, members: [reader.username] })).body.channel;
+			});
+
+			after(() => Promise.all([deleteRoom({ type: 'c', roomId: room._id }), deleteUser(reader)]));
+
+			it('should keep the thread unread until its last reply is deleted', async () => {
+				const sendReply = async (tmid: IMessage['_id'], text: string): Promise<IMessage['_id']> =>
+					(await sendSimpleMessage({ roomId: room._id, tmid, text })).body.message._id;
+				const readerUnreadThreads = async () => (await getSubscriptionByRoomId(room._id, readerCredentials)).tunread;
+
+				const parentId: IMessage['_id'] = (await sendSimpleMessage({ roomId: room._id })).body.message._id;
+				const olderReplyIds = [await sendReply(parentId, 'first reply'), await sendReply(parentId, 'second reply')];
+
+				await request.post(api('chat.readThread')).set(readerCredentials).send({ tmid: parentId }).expect(200);
+
+				const newerReplyIds = [
+					await sendReply(parentId, `@${reader.username} third reply`),
+					await sendReply(parentId, `@${reader.username} fourth reply`),
+				];
+
+				expect(await readerUnreadThreads()).to.include(parentId);
+
+				await deleteMessage({ msgId: olderReplyIds[0], roomId: room._id }).expect(200);
+
+				expect(await readerUnreadThreads()).to.include(parentId);
+
+				await deleteMessage({ msgId: olderReplyIds[1], roomId: room._id }).expect(200);
+				await deleteMessage({ msgId: newerReplyIds[0], roomId: room._id }).expect(200);
+				await deleteMessage({ msgId: newerReplyIds[1], roomId: room._id }).expect(200);
+
+				expect(await readerUnreadThreads()).to.not.include(parentId);
+			});
+		});
+
 		describe('in read-only rooms with unmuted users', () => {
 			let readOnlyChannel: IRoom;
 			let unmutedUser: TestUser<IUser>;
