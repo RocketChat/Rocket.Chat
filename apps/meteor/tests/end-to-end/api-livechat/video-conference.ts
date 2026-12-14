@@ -27,6 +27,7 @@ const joinUrlsIn = (messages: IMessage[], callId: string) =>
 	let room: IOmnichannelRoom;
 	let visitor: ILivechatVisitor;
 	let originalProvider: SettingValue;
+	let originalLivechatEnabled: SettingValue;
 
 	before((_t, done) => getCredentials(done));
 
@@ -34,6 +35,7 @@ const joinUrlsIn = (messages: IMessage[], callId: string) =>
 		await cleanupApps();
 		await installTestApp();
 		originalProvider = await getSettingValueById('VideoConf_Default_Provider');
+		originalLivechatEnabled = await getSettingValueById('Livechat_enabled');
 		await updateSetting('Livechat_enabled', true);
 		await updateSetting('VideoConf_Default_Provider', 'test');
 		await createAgent();
@@ -45,6 +47,7 @@ const joinUrlsIn = (messages: IMessage[], callId: string) =>
 		await closeOmnichannelRoom(room._id);
 		await deleteVisitor(visitor.token);
 		await updateSetting('VideoConf_Default_Provider', originalProvider);
+		await updateSetting('Livechat_enabled', originalLivechatEnabled);
 		await cleanupApps();
 	});
 
