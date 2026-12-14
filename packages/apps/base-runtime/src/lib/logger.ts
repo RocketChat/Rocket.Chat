@@ -1,3 +1,5 @@
+import { types } from 'node:util';
+
 import type { ILogEntry } from '@rocket.chat/apps-engine/definition/accessors/ILogEntry';
 import type { ILogger } from '@rocket.chat/apps-engine/definition/accessors/ILogger';
 import type { AppMethod } from '@rocket.chat/apps-engine/definition/metadata/AppMethod';
@@ -82,7 +84,7 @@ export class Logger implements ILogger {
 
 	private addEntry(severity: LogMessageSeverity, caller: string, ...items: Array<unknown>): void {
 		const i = items.map((args): unknown => {
-			if (args instanceof Error) {
+			if (types.isNativeError(args)) {
 				return JSON.stringify(args, Object.getOwnPropertyNames(args));
 			}
 			if (typeof args === 'object' && args !== null && 'stack' in args) {

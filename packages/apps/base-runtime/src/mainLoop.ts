@@ -1,4 +1,5 @@
 import process from 'node:process';
+import { types } from 'node:util';
 
 import apiHandler from './handlers/api-handler';
 import handleApp from './handlers/app/handler';
@@ -62,7 +63,7 @@ async function requestRouter(message: Messenger.JsonRpcRequest): Promise<void> {
 	}
 
 	const result = await handler(context).catch((reason) =>
-		JsonRpcError.internalError({ cause: reason instanceof Error ? reason.toString() : reason }),
+		JsonRpcError.internalError({ cause: types.isNativeError(reason) ? reason.toString() : reason }),
 	);
 
 	if (result instanceof JsonRpcError) {

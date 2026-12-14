@@ -1,3 +1,5 @@
+import { types } from 'node:util';
+
 import { App } from '@rocket.chat/apps-engine/definition/App';
 
 /**
@@ -6,7 +8,11 @@ import { App } from '@rocket.chat/apps-engine/definition/App';
  * channel untouched.
  */
 const isNativelyCloneable = (value: object): boolean =>
-	value instanceof Date || value instanceof RegExp || value instanceof Error || value instanceof ArrayBuffer || ArrayBuffer.isView(value);
+	types.isDate(value) ||
+	types.isRegExp(value) ||
+	types.isNativeError(value) ||
+	types.isArrayBuffer(value) ||
+	ArrayBuffer.isView(value);
 
 function sanitize(value: unknown, seen: WeakMap<object, unknown>): unknown {
 	if (typeof value === 'function' || typeof value === 'symbol') {
@@ -26,7 +32,7 @@ function sanitize(value: unknown, seen: WeakMap<object, unknown>): unknown {
 	}
 
 	// V8 clones an error's `cause` too, so a cause can hold non-cloneable values
-	if (value instanceof Error && 'cause' in value) {
+	if (types.isNativeError(value) && 'cause' in value) {
 		const result = new Error(value.message);
 		seen.set(value, result);
 
@@ -52,7 +58,7 @@ function sanitize(value: unknown, seen: WeakMap<object, unknown>): unknown {
 		return result;
 	}
 
-	if (value instanceof Map) {
+	if (types.isMap(value)) {
 		const result = new Map<unknown, unknown>();
 		seen.set(value, result);
 
@@ -61,7 +67,7 @@ function sanitize(value: unknown, seen: WeakMap<object, unknown>): unknown {
 		return result;
 	}
 
-	if (value instanceof Set) {
+	if (types.isSet(value)) {
 		const result = new Set<unknown>();
 		seen.set(value, result);
 

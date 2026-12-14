@@ -1,3 +1,5 @@
+import * as vm from 'node:vm';
+
 import type { IParseAppPackageResult } from '@rocket.chat/apps/dist/server/compiler/IParseAppPackageResult';
 import type { App } from '@rocket.chat/apps-engine/definition/App';
 
@@ -9,9 +11,7 @@ import { sanitizeDeprecatedUsage } from '../../lib/sanitizeDeprecatedUsage';
 /**
  * A platform-dependent `require` used to resolve the modules an app is allowed
  * to load (native `node:` modules, a small allow-list of npm packages, and
- * apps-engine files). Each runtime injects its own via {@link setSandboxRequire}
- * — Node hands over its global `require`, Deno hands over its `createRequire`
- * shim that knows how to resolve compiled apps-engine paths.
+ * apps-engine files). Each runtime injects its own via {@link setSandboxRequire}.
  */
 type SandboxRequire = (module: string) => unknown;
 
@@ -26,10 +26,7 @@ export function setSandboxRequire(newRequire: SandboxRequire): void {
 }
 
 /**
- * Extra globals bound into the app's eval shell on top of the common ones
- * (`exports`, `module`, `require`, `globalThis`). Node needs none;
- * Deno injects a `Buffer` and shadows `Deno` with `undefined`. Injecting them
- * as data keeps the eval-shell skeleton single-source.
+ * Extra globals bound into the app's VM context on top of the safe defaults.
  */
 type SandboxGlobals = Record<string, unknown>;
 
@@ -39,31 +36,122 @@ export function setSandboxGlobals(globals: SandboxGlobals): void {
 	sandboxGlobals = globals;
 }
 
+const SAFE_GLOBAL_NAMES = [
+	'Buffer',
+	'URL',
+	'URLSearchParams',
+	'TextEncoder',
+	'TextDecoder',
+	'AbortController',
+	'AbortSignal',
+	'crypto',
+] as const;
+
+const WRAPPED_FN_NAMES = [
+	'setTimeout',
+	'clearTimeout',
+	'setInterval',
+	'clearInterval',
+	'setImmediate',
+	'clearImmediate',
+	'queueMicrotask',
+	'atob',
+	'btoa',
+	'structuredClone',
+] as const;
+
+const VM_BOOTSTRAP = `(host) => {
+	const exports = {};
+	const module = { exports };
+	const defaultHasInstance = Function.prototype[Symbol.hasInstance];
+
+	Object.defineProperty(Error, Symbol.hasInstance, {
+		value(v) {
+			if (this === Error) {
+				return typeof Error.isError === 'function' ? Error.isError(v) : defaultHasInstance.call(this, v);
+			}
+			return defaultHasInstance.call(this, v);
+		},
+	});
+
+	const wrapFn = (fn) => (...args) => fn(...args);
+
+	const require = (id) => {
+		try {
+			return host.require(id);
+		} catch (e) {
+			throw new Error(e && typeof e.message === 'string' ? e.message : String(e));
+		}
+	};
+
+	const consoleFacade = {};
+	if (host.console && typeof host.console === 'object') {
+		for (const method of Object.keys(host.console)) {
+			if (typeof host.console[method] === 'function') {
+				consoleFacade[method] = (...args) => host.console[method](...args);
+			}
+		}
+	}
+	globalThis.console = consoleFacade;
+
+	for (const [name, fn] of Object.entries(host.fns)) {
+		if (typeof fn === 'function') {
+			globalThis[name] = wrapFn(fn);
+		}
+	}
+
+	globalThis.exports = exports;
+	globalThis.module = module;
+	globalThis.require = require;
+
+	return { exports, module, require };
+}`;
+
 function wrapAppCode(code: string): (require: SandboxRequire) => Promise<Record<string, unknown>> {
 	const globals = sandboxGlobals;
-	// The common globals are bound by name; any platform-specific extras are
-	// spread in by name from the injected `sandboxGlobals`, so the shell
-	// skeleton stays identical across runtimes.
-	const extraNames = Object.keys(globals);
-	const extraParams = extraNames.length ? `,${extraNames.join(',')}` : '';
-	const extraArgs = extraNames.map((name) => `,__globals[${JSON.stringify(name)}]`).join('');
 
-	// oxlint-disable-next-line @typescript-eslint/no-implied-eval -- This is the reason we run in a separate process
-	const fn = new Function(
-		'require',
-		'__globals',
-		`
-        const exports = {};
-        const module = { exports };
+	return async (require: SandboxRequire) => {
+		const contextGlobals: Record<string, unknown> = {};
+		const hostGlobals = globalThis as Record<string, unknown>;
 
-        const result = (async (exports,module,require,globalThis${extraParams}) => {
-            ${code};
-        })(exports,module,require,undefined${extraArgs});
+		for (const name of SAFE_GLOBAL_NAMES) {
+			if (name in hostGlobals) {
+				contextGlobals[name] = hostGlobals[name];
+			}
+		}
 
-        return result.then(() => module.exports);`,
-	) as (require: SandboxRequire, globals: SandboxGlobals) => Promise<Record<string, unknown>>;
+		for (const [key, value] of Object.entries(globals)) {
+			if (key !== 'process' && key !== 'global' && key !== 'module' && key !== 'exports' && key !== 'require') {
+				contextGlobals[key] = value;
+			}
+		}
 
-	return (require: SandboxRequire) => fn(require, globals);
+		const wrappedFns: Record<string, unknown> = {};
+		for (const name of WRAPPED_FN_NAMES) {
+			if (typeof hostGlobals[name] === 'function') {
+				wrappedFns[name] = hostGlobals[name];
+			}
+		}
+
+		const context = vm.createContext(contextGlobals, {
+			codeGeneration: { strings: true, wasm: false },
+		});
+
+		const bootstrap = vm.runInContext(VM_BOOTSTRAP, context) as (host: {
+			require: SandboxRequire;
+			console: Console;
+			fns: Record<string, unknown>;
+		}) => { exports: Record<string, unknown>; module: { exports: Record<string, unknown> }; require: SandboxRequire };
+
+		const vmBindings = bootstrap({ require, console, fns: wrappedFns });
+		await vm.runInContext(`(async (exports, module, require) => {\n${code}\n})`, context)(
+			vmBindings.exports,
+			vmBindings.module,
+			vmBindings.require,
+		);
+
+		return vmBindings.module.exports;
+	};
 }
 
 type AppConstructor = new (...args: unknown[]) => App;

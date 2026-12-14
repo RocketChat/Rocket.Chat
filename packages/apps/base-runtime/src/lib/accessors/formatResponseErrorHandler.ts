@@ -1,3 +1,5 @@
+import { types } from 'node:util';
+
 import { isErrorObject } from '../jsonrpc';
 
 export const formatErrorResponse = (error: any): Error => {
@@ -5,7 +7,7 @@ export const formatErrorResponse = (error: any): Error => {
 		return new Error(error.error.message);
 	}
 
-	if (error instanceof Error) {
+	if (types.isNativeError(error)) {
 		return error;
 	}
 

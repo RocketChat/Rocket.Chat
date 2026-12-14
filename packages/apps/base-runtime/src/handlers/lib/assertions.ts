@@ -23,7 +23,7 @@ export function isPlainObject(v: unknown): v is Record<string, unknown> {
 
 	const prototype = Object.getPrototypeOf(v);
 
-	return prototype === null || prototype.constructor === Object;
+	return prototype === null || Object.getPrototypeOf(prototype) === null;
 }
 
 /**
@@ -46,7 +46,7 @@ export function assertAppAvailable(v: unknown): asserts v is App {
 
 // oxlint-disable-next-line @typescript-eslint/no-unsafe-function-type
 export function assertHandlerFunction(v: unknown): asserts v is Function {
-	if (v instanceof Function) return;
+	if (typeof v === 'function') return;
 
 	throw JsonRpcError.internalError({ err: `Expected handler function, got ${typeof v}`, code: Errors.DRT_EVENT_HANDLER_FUNCTION_MISSING });
 }

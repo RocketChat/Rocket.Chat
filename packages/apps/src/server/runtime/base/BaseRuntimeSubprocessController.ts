@@ -21,6 +21,186 @@ import type { IRuntimeController } from '../IRuntimeController';
 
 const inspect = (value: unknown) => utilInspect(value, { depth: 10, compact: true, breakLength: Infinity });
 
+type BridgeParamBinder = number | null | ((params: unknown[], appId: string) => unknown[]);
+
+const bindObjectAppId =
+	(index: number) =>
+	(params: unknown[], appId: string): unknown[] => {
+		const target = params[index];
+		if (!target || typeof target !== 'object' || Array.isArray(target)) {
+			throw new Error('Invalid bridge request');
+		}
+		const boundParams = params.slice();
+		boundParams[index] = { ...(target as Record<string, unknown>), appId };
+		return boundParams;
+	};
+
+const bindHttpCall = bindObjectAppId(0);
+
+const bindUiNotifyUser = (params: unknown[], appId: string): unknown[] => {
+	const interaction =
+		params[1] && typeof params[1] === 'object' && !Array.isArray(params[1])
+			? { ...(params[1] as Record<string, unknown>), appId }
+			: params[1];
+	return [params[0], interaction, appId];
+};
+
+// Explicit map of subprocess-callable bridges and methods to how caller `appId` is bound.
+// Host-only bridges (`getApiBridge`, `getCommandBridge`, `getAppActivationBridge`,
+// `getAppDetailChangesBridge`, `getListenerBridge`, `getInternalFederationBridge`) are excluded.
+// Never trust RPC-supplied `appId` (or 'APP_ID' sentinels) — always bind `this.appPackage.info.id`.
+const BRIDGE_APP_ID_BINDINGS: Record<string, Record<string, BridgeParamBinder>> = {
+	getAppResourceBridge: {
+		doProvideSlashCommand: 1,
+		doModifySlashCommand: 1,
+		doEnableSlashCommand: 1,
+		doDisableSlashCommand: 1,
+		doProvideApi: 1,
+		doListApis: 0,
+		doRegisterProcessors: 1,
+		doRegisterActionButton: 1,
+		doRegisterExternalComponent: 1,
+		doProvideVideoConfProvider: 1,
+		doRegisterOutboundProvider: 1,
+		doProvideSetting: 1,
+		doGetSettingById: 1,
+		doUpdateSettingValue: 2,
+		doUpdateSettingSelectOptions: 2,
+	},
+	getCallHistoryBridge: { doGetById: 2, doGetByCallId: 2, doSearch: 3 },
+	getCloudWorkspaceBridge: { doGetWorkspaceToken: 1 },
+	getContactBridge: { doGetById: 1, doVerifyContact: 1, doAddContactEmail: 2 },
+	getEmailBridge: { doSendEmail: 1 },
+	getEnvironmentalVariableBridge: { doGetValueByName: 1, doIsReadable: 1, doIsSet: 1 },
+	getHttpBridge: { doCall: bindHttpCall },
+	getInternalBridge: { doGetUsernamesOfRoomById: null },
+	getLivechatBridge: {
+		doIsOnline: 1,
+		doIsOnlineAsync: 1,
+		doCreateMessage: 1,
+		doGetMessageById: 1,
+		doUpdateMessage: 1,
+		doCreateVisitor: 1,
+		doCreateAndReturnVisitor: 1,
+		doFindVisitors: 1,
+		doFindVisitorById: 1,
+		doFindVisitorByEmail: 1,
+		doFindVisitorByToken: 1,
+		doFindVisitorByPhoneNumber: 1,
+		doResolveVisitor: 2,
+		doTransferVisitor: 2,
+		doUpdateVisitorExternalId: 2,
+		doCreateRoom: 2,
+		doCloseRoom: 3,
+		doCountOpenRoomsByAgentId: 1,
+		doFindOpenRoomsByAgentId: 1,
+		doFindRooms: 2,
+		doFindDepartmentByIdOrName: 1,
+		doFindDepartmentsEnabledWithAgents: 0,
+		do_fetchLivechatRoomMessages: 0,
+		doSetCustomFields: 1,
+	},
+	getMessageBridge: {
+		doCreate: 1,
+		doUpdate: 1,
+		doNotifyUser: 2,
+		doNotifyRoom: 2,
+		doTyping: 1,
+		doGetById: 1,
+		doDelete: 2,
+		doAddReaction: 3,
+		doRemoveReaction: 3,
+	},
+	getModerationBridge: { doReport: 3, doDismissReportsByMessageId: 3, doDismissReportsByUserId: 3 },
+	getOAuthAppsBridge: { doCreate: 1, doGetByid: 1, doGetByName: 1, doUpdate: 2, doDelete: 1, doPurge: 0 },
+	getOutboundMessageBridge: { doRegisterPhoneProvider: 1, doRegisterEmailProvider: 1, doUnRegisterProvider: 1 },
+	getPersistenceBridge: {
+		doPurge: 0,
+		doCreate: 1,
+		doCreateWithAssociations: 2,
+		doReadById: 1,
+		doReadByAssociations: 1,
+		doRemove: 1,
+		doRemoveByAssociations: 1,
+		doUpdate: 3,
+		doUpdateByAssociations: 3,
+	},
+	getRoleBridge: { doGetOneByIdOrName: 1, doGetCustomRoles: 0 },
+	getRoomBridge: {
+		doCreate: 2,
+		doGetById: 1,
+		doGetByName: 1,
+		doGetCreatorById: 1,
+		doGetCreatorByName: 1,
+		doGetDirectByUsernames: 1,
+		doGetMembers: 1,
+		doGetAllRooms: 2,
+		doUpdate: 2,
+		doCreateDiscussion: 4,
+		doDelete: 1,
+		doGetModerators: 1,
+		doGetOwners: 1,
+		doGetLeaders: 1,
+		doGetMessages: 2,
+		doRemoveUsers: 2,
+		doGetUnreadByUser: 3,
+		doGetUserUnreadMessageCount: 2,
+	},
+	getSchedulerBridge: { doRegisterProcessors: 1, doScheduleOnce: 1, doScheduleRecurring: 1, doCancelJob: 1, doCancelAllJobs: 0 },
+	getServerSettingBridge: {
+		doGetAll: 0,
+		doGetOneById: 1,
+		doHideGroup: 1,
+		doHideSetting: 1,
+		doIsReadableById: 1,
+		doUpdateOne: 1,
+		doIncrementValue: 2,
+	},
+	getThreadBridge: { doGetById: 1 },
+	getUiInteractionBridge: { doNotifyUser: bindUiNotifyUser },
+	getUploadBridge: { doGetById: 1, doGetBuffer: 1, doCreateUpload: 2 },
+	getUserBridge: {
+		doGetById: 1,
+		doGetByUsername: 1,
+		doGetBySipExtension: 1,
+		doGetAppUser: 0,
+		doCreate: 1,
+		doRemove: 1,
+		doUpdate: 2,
+		doGetUserUnreadMessageCount: 1,
+		doGetUserRoomIds: 1,
+		doDeleteUsersCreatedByApp: 0,
+		doDeactivate: 2,
+		doSetActiveState: 2,
+		doEndActiveState: 1,
+	},
+	getVideoConferenceBridge: { doGetById: 1, doCreate: 1, doUpdate: 1, doRegisterProvider: 1, doUnRegisterProvider: 1 },
+};
+
+function bindBridgeParams(bridgeName: string, bridgeMethod: string, params: unknown[], appId: string): unknown[] {
+	const bridgeSpec = Object.hasOwn(BRIDGE_APP_ID_BINDINGS, bridgeName) ? BRIDGE_APP_ID_BINDINGS[bridgeName] : undefined;
+	const methodSpec = bridgeSpec && Object.hasOwn(bridgeSpec, bridgeMethod) ? bridgeSpec[bridgeMethod] : undefined;
+
+	if (methodSpec === undefined) {
+		throw new Error('Invalid bridge request');
+	}
+
+	if (methodSpec === null) {
+		return params;
+	}
+
+	if (typeof methodSpec === 'function') {
+		return methodSpec(params, appId);
+	}
+
+	const boundParams = params.slice();
+	for (let i = boundParams.length; i < methodSpec; i++) {
+		boundParams[i] = undefined;
+	}
+	boundParams[methodSpec] = appId;
+	return boundParams;
+}
+
 const COMMAND_PONG = '_zPONG';
 
 export const JSONRPC_METHOD_NOT_FOUND = -32601;
@@ -396,13 +576,21 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 	}
 
 	private async handleBridgeMessage({ method, id, params }: jsonrpc.RequestObject): Promise<jsonrpc.SuccessObject | jsonrpc.ErrorObject> {
-		const [bridgeName, bridgeMethod] = method.substring(8).split(':');
+		const parts = method.substring(8).split(':');
+
+		if (parts.length !== 2) {
+			throw new Error('Invalid bridge request');
+		}
+
+		const [bridgeName, bridgeMethod] = parts;
 
 		this.debug('Handling bridge message %s().%s() with params %s', bridgeName, bridgeMethod, inspect(params));
 
 		if (!bridgeMethod.startsWith('do') || !Array.isArray(params)) {
 			throw new Error('Invalid bridge request');
 		}
+
+		const boundParams = bindBridgeParams(bridgeName, bridgeMethod, params, this.appPackage.info.id);
 
 		let bridgeInstance: unknown;
 
@@ -433,12 +621,7 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 
 		let result;
 		try {
-			result = await methodRef.apply(
-				bridgeInstance,
-				// Should the protocol expect the placeholder APP_ID value or should the Deno process send the actual appId?
-				// If we do not expect the APP_ID, the Deno process will be able to impersonate other apps, potentially
-				params.map((value: unknown) => (value === 'APP_ID' ? this.appPackage.info.id : value)),
-			);
+			result = await methodRef.apply(bridgeInstance, boundParams);
 		} catch (error) {
 			this.debug('Error executing bridge method %s().%s() %s', bridgeName, bridgeMethod, inspect(error.message));
 			const jsonRpcError = new jsonrpc.JsonRpcError(error.message, jsonrpc.SERVER_ERROR, error);
