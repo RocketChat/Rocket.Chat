@@ -1,5 +1,6 @@
 import { getCuratedTools, getExtendedTools, type McpTool } from './catalog';
 import { dispatchTool, type McpResponseBudget } from './dispatch';
+import { toToolContent } from './toolContent';
 import { SUPPORTED_PROTOCOL_VERSIONS } from './transport';
 import { getTrimmedServerVersion } from '../../../../server/api/lib/getTrimmedServerVersion';
 import { settings } from '../../../../server/settings/cached';
@@ -137,7 +138,7 @@ export const handleRpcMessage = async (
 				const dispatch = await dispatchTool(tool, args ?? {}, auth, clientIp, responseBudget);
 				return respond(
 					result(id, {
-						content: [{ type: 'text', text: JSON.stringify(dispatch.body) }],
+						content: toToolContent(tool, dispatch.ok, dispatch.body),
 						isError: !dispatch.ok,
 					}),
 				);

@@ -176,6 +176,22 @@ describe('MCP tool catalog', () => {
 									},
 								},
 							},
+							'/api/v1/rooms.getFile': {
+								get: {
+									tags: ['Rooms'],
+									parameters: [
+										{
+											schema: {
+												type: 'object',
+												description: 'Read a file',
+												properties: { fileId: { type: 'string' } },
+												required: ['fileId'],
+												additionalProperties: false,
+											},
+										},
+									],
+								},
+							},
 							'/api/v1/users.delete': {
 								post: {
 									tags: ['Users'],
@@ -255,6 +271,14 @@ describe('MCP tool catalog', () => {
 		sinon.assert.match(tool, { path: '/api/v1/rooms.sendFile', method: 'post', description: 'Send a file' });
 		expect(tool?.inputSchema.required).to.deep.equal(['rid', 'fileName', 'content']);
 		expect(getCuratedTools().some(({ name }) => name === 'post_rooms_sendFile')).to.equal(false);
+	});
+
+	it('exposes rooms.getFile only in the extended catalog', () => {
+		const tool = getExtendedTools().find(({ name }) => name === 'get_rooms_getFile');
+
+		sinon.assert.match(tool, { path: '/api/v1/rooms.getFile', method: 'get', description: 'Read a file' });
+		expect(tool?.inputSchema.required).to.deep.equal(['fileId']);
+		expect(getCuratedTools().some(({ name }) => name === 'get_rooms_getFile')).to.equal(false);
 	});
 
 	it('keeps curated tool names stable when the extended catalog is enabled', () => {

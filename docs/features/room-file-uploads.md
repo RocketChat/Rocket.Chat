@@ -28,7 +28,7 @@ When posting fails after the file is stored, for example because the thread does
 
 ## Reading a file as JSON
 
-A client that can download files reads them through the file route, `/file-upload/:id/:name`, which streams the bytes. `GET /api/v1/rooms.getFile?fileId=` returns the same file in a JSON body instead, for clients that can only read JSON: `file` holds its `_id`, `name`, `type`, `size`, `rid` and the `url` to download it from, and `content` holds its bytes in base64.
+A client that can download files reads them through the file route, `/file-upload/:id/:name`, which streams the bytes. `GET /api/v1/rooms.getFile?fileId=` returns the same file in a JSON body instead, for clients that can only read JSON, such as the [MCP server](mcp-server.md#reading-files)'s tools: `file` holds its `_id`, `name`, `type`, `size`, `rid` and the `url` to download it from, and `content` holds its bytes in base64.
 
 - **Who can read it.** The same users who can download it. Both the file route and `rooms.getFile` ask `FileUpload.canUserAccessFile`, which follows `FileUpload_ProtectFiles`, `FileUpload_Restrict_to_room_members` and `FileUpload_Restrict_to_users_who_can_access_room`. The file route answers it for the user its request carries; `rooms.getFile` for the user the API authenticated, whatever way they signed in.
 - **Size.** The file is read whole into memory and returned a third larger as base64, where the file route streams it. And the MCP server rejects a tool response over 5 MiB, which a 3 MiB file reaches once encoded. So a file read as JSON can have at most 3 MiB. For an image, the `files` of its message also list a thumbnail, which is smaller.
