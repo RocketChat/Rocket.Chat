@@ -37,16 +37,17 @@ const shouldShowMediaPreview = (file: File, fileType: FilePreviewType | undefine
 	return true;
 };
 
-type FilePreviewProps = {
+export type FilePreviewProps = {
 	file: File;
+	url?: string;
 	altText?: string;
 };
 
-const FilePreview = ({ file, altText }: FilePreviewProps) => {
+const FilePreview = ({ file, url, altText }: FilePreviewProps) => {
 	const fileType = getFileType(file.type);
 
 	if (shouldShowMediaPreview(file, fileType)) {
-		return <MediaPreview file={file} fileType={fileType as FilePreviewType} altText={altText} />;
+		return <MediaPreview file={file} url={url} fileType={fileType as FilePreviewType} altText={altText} />;
 	}
 
 	return <GenericPreview file={file} />;

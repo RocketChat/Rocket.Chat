@@ -1,5 +1,5 @@
 import type { IAuditServerAppActor, IAuditServerSystemActor, IAuditServerUserActor } from '@rocket.chat/core-typings';
-import { Box, Button, ButtonGroup, Field, FieldLabel, Margins, Pagination } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, Field, FieldLabel, FieldRow, Pagination } from '@rocket.chat/fuselage';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import {
 	GenericTable,
@@ -9,18 +9,20 @@ import {
 	GenericTableHeaderCell,
 	GenericTableLoadingRow,
 	GenericTableRow,
+	usePaginatedQuery,
 	usePagination,
+	GenericNoResults,
 } from '@rocket.chat/ui-client';
 import { useEndpoint, useSetModal } from '@rocket.chat/ui-contexts';
-import { useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
+import { format } from 'date-fns/format';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import SecurityLogDisplayModal from './SecurityLogDisplayModal';
 import { SettingSelect } from './SettingSelect';
 import DateRangePicker from './forms/DateRangePicker';
-import GenericNoResults from '../../../components/GenericNoResults';
+import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
+import SecurityLogsFilters from '../layout/SecurityLogsFilters';
 import type { DateRange } from '../utils/dateRange';
 import { getTypeTranslation } from '../utils/getAppTypeTranslation';
 
@@ -41,7 +43,16 @@ const SecurityLogsTable = () => {
 		settingId: '',
 	});
 
-	const { current, itemsPerPage, setItemsPerPage: onSetItemsPerPage, setCurrent: onSetCurrent, ...paginationProps } = usePagination();
+	const queryKey = ['audit.settings', query];
+	const {
+		current,
+		itemsPerPage,
+		setItemsPerPage: onSetItemsPerPage,
+		setCurrent: onSetCurrent,
+		...paginationProps
+	} = usePagination({
+		resetKey: queryKey,
+	});
 
 	const handleClearFilters = () => {
 		setSetting('');
@@ -51,7 +62,6 @@ const SecurityLogsTable = () => {
 			end: new Date().toISOString(),
 			settingId: '',
 		});
-		onSetCurrent(0);
 	};
 
 	const handleApplyFilters = () => {
@@ -61,7 +71,6 @@ const SecurityLogsTable = () => {
 			end: end?.toISOString() ?? new Date().toISOString(),
 			settingId: setting,
 		});
-		onSetCurrent(0);
 	};
 
 	const handleItemClick = ({
@@ -91,40 +100,46 @@ const SecurityLogsTable = () => {
 
 	const getAudits = useEndpoint('GET', '/v1/audit.settings');
 
-	const { data, isLoading, isSuccess } = useQuery({
-		queryKey: ['audit.settings', query, itemsPerPage, current],
-
-		queryFn: async () => {
-			return getAudits({ ...query, ...(itemsPerPage && { count: itemsPerPage }), ...(current && { offset: current }) });
+	const { data, isLoading, isSuccess } = usePaginatedQuery({
+		query: {
+			queryKey,
+			queryFn: (page) => getAudits({ ...query, ...page }),
 		},
+		itemsKey: 'events',
+		offset: current,
+		count: itemsPerPage,
 	});
 
 	return (
 		<>
-			<Box mb={16} display='flex' flexWrap='wrap' alignItems='flex-end'>
-				<Field width='unset' flexShrink={1} flexGrow={1}>
-					<Margins inline={6}>
+			<SecurityLogsFilters
+				range={
+					<Field>
 						<FieldLabel>{t('Date')}</FieldLabel>
-						<DateRangePicker display='flex' flexGrow={1} value={dateRange} onChange={setDateRange} />
-					</Margins>
-				</Field>
-				<Field width={300}>
-					<Margins inline={6}>
+						<FieldRow>
+							<DateRangePicker value={dateRange} onChange={setDateRange} />
+						</FieldRow>
+					</Field>
+				}
+				setting={
+					<Field>
 						<FieldLabel>{t('Setting')}</FieldLabel>
-						<SettingSelect value={setting} onChange={setSetting} />
-					</Margins>
-				</Field>
-				<ButtonGroup>
-					<Margins blockStart={12} inline={6}>
-						<Button secondary onClick={handleClearFilters}>
+						<FieldRow>
+							<SettingSelect value={setting} onChange={setSetting} />
+						</FieldRow>
+					</Field>
+				}
+				actions={
+					<ButtonGroup>
+						<Button variant='secondary' onClick={handleClearFilters}>
 							{t('Clear_filters')}
 						</Button>
-						<Button primary onClick={handleApplyFilters}>
+						<Button variant='primary' onClick={handleApplyFilters}>
 							{t('Apply_filters')}
 						</Button>
-					</Margins>
-				</ButtonGroup>
-			</Box>
+					</ButtonGroup>
+				}
+			/>
 
 			{isLoading && (
 				<GenericTable>
@@ -160,43 +175,38 @@ const SecurityLogsTable = () => {
 					<GenericTableBody>
 						{data.events.map((item) => {
 							const setting = item.data.find((item) => item.key === 'id')?.value;
-							const previous = item.data.find((item) => item.key === 'previous')?.value || t('Empty');
-							const current = item.data.find((item) => item.key === 'current')?.value || t('Empty');
+							const previousValue = item.data.find((item) => item.key === 'previous')?.value ?? t('Empty');
+							const currentValue = item.data.find((item) => item.key === 'current')?.value ?? t('Empty');
+							const previous = typeof previousValue === 'object' ? JSON.stringify(previousValue) : String(previousValue);
+							const current = typeof currentValue === 'object' ? JSON.stringify(currentValue) : String(currentValue);
 							return (
 								<GenericTableRow
 									key={item._id}
 									role='link'
 									action
 									tabIndex={0}
-									height={44}
 									onClick={() =>
 										handleItemClick({
 											actor: item.actor,
 											timestamp: item.ts,
 											setting,
-											changedFrom: String(previous),
-											changedTo: String(current),
+											changedFrom: previous,
+											changedTo: current,
 										})
 									}
 								>
-									<GenericTableCell withTruncatedText>
-										<Box display='flex' alignItems='center'>
-											{item.actor.type === 'user' && (
-												<Box mie={4}>
-													<UserAvatar size='x24' userId={item.actor._id} />
-												</Box>
-											)}
-											<Box fontScale='p2m' withTruncatedText color='default'>
-												{item.actor.type === 'user' ? item.actor.username : t(getTypeTranslation(item.actor.type))}
-											</Box>
-										</Box>
+									<GenericTableCell truncate>
+										<TableIdentityCell
+											media={item.actor.type === 'user' && <UserAvatar size='x24' userId={item.actor._id} />}
+											title={item.actor.type === 'user' ? item.actor.username : t(getTypeTranslation(item.actor.type))}
+										/>
 									</GenericTableCell>
-									<GenericTableCell withTruncatedText>{format(new Date(item.ts), 'MMMM d yyyy, h:mm:ss a')}</GenericTableCell>
-									<GenericTableCell withTruncatedText title={setting && String(setting)}>
+									<GenericTableCell truncate>{format(new Date(item.ts), 'MMMM d yyyy, h:mm:ss a')}</GenericTableCell>
+									<GenericTableCell truncate title={setting && String(setting)}>
 										{setting && String(setting)}
 									</GenericTableCell>
-									<GenericTableCell withTruncatedText>{String(previous)}</GenericTableCell>
-									<GenericTableCell withTruncatedText>{String(current)}</GenericTableCell>
+									<GenericTableCell truncate>{previous}</GenericTableCell>
+									<GenericTableCell truncate>{current}</GenericTableCell>
 								</GenericTableRow>
 							);
 						})}

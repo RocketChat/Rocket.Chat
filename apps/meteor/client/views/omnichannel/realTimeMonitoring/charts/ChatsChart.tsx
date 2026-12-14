@@ -1,18 +1,17 @@
 import type { ILivechatDepartment } from '@rocket.chat/core-typings';
-import type { Box } from '@rocket.chat/fuselage';
-import { useEndpoint, type TranslationKey } from '@rocket.chat/ui-contexts';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import type * as chartjs from 'chart.js';
 import type { TFunction } from 'i18next';
-import type { ComponentPropsWithoutRef, MutableRefObject } from 'react';
+import type { MutableRefObject } from 'react';
 import { useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Chart from './Chart';
 import { useChartContext } from './useChartContext';
 import { useUpdateChartData } from './useUpdateChartData';
-import { drawDoughnutChart } from '../../../../../app/livechat/client/lib/chartHandler';
 import { omnichannelQueryKeys } from '../../../../lib/queryKeys';
+import { drawDoughnutChart } from '../../chartHandler';
+import Chart from '../layout/Chart';
 
 const labels = ['Open', 'Queued', 'On_Hold_Chats', 'Closed'];
 
@@ -28,16 +27,16 @@ const init = (canvas: HTMLCanvasElement, context: chartjs.Chart<'doughnut'> | un
 		canvas,
 		t('Chats'),
 		context,
-		labels.map((l) => t(l as TranslationKey)),
+		labels.map((l) => t(l)),
 		Object.values(initialData),
 	);
 
-type ChatsChartProps = {
+export type ChatsChartProps = {
 	departmentId: ILivechatDepartment['_id'];
 	dateRange: { start: string; end: string };
-} & ComponentPropsWithoutRef<typeof Box>;
+};
 
-const ChatsChart = ({ departmentId, dateRange, ...props }: ChatsChartProps) => {
+const ChatsChart = ({ departmentId, dateRange }: ChatsChartProps) => {
 	const { t } = useTranslation();
 
 	const canvas: MutableRefObject<HTMLCanvasElement | null> = useRef(null);
@@ -79,7 +78,7 @@ const ChatsChart = ({ departmentId, dateRange, ...props }: ChatsChartProps) => {
 		updateChartData(t('Queued'), [queued]);
 	}, [context, closed, open, queued, onhold, isSuccess, t, updateChartData]);
 
-	return <Chart canvasRef={canvas} {...props} />;
+	return <Chart canvasRef={canvas} />;
 };
 
 export default ChatsChart;

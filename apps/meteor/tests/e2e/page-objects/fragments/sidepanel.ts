@@ -36,18 +36,30 @@ export class Sidepanel {
 	}
 
 	getTeamItemByName(name: string): Locator {
-		return this.sidepanelList
+		return this.sidepanelList.locator(this.getTeamLink(name));
+	}
+
+	getMainRoomByName(name: string): Locator {
+		return this.sidepanelList.getByRole('listitem').filter({ has: this.getTeamLink(name) });
+	}
+
+	getItemByName(name: string): Locator {
+		return this.sidepanelList.getByRole('listitem').filter({ has: this.getRoomLink(name) });
+	}
+
+	getItemLinkByName(name: string): Locator {
+		return this.sidepanelList.locator(this.getRoomLink(name));
+	}
+
+	private getTeamLink(name: string): Locator {
+		return this.page
 			.getByRole('link')
 			.filter({ hasText: name })
 			.filter({ hasNot: this.page.getByRole('button', { name }) });
 	}
 
-	getMainRoomByName(name: string): Locator {
-		return this.getTeamItemByName(name);
-	}
-
-	getItemByName(name: string): Locator {
-		return this.sidepanelList.getByRole('link', { name });
+	private getRoomLink(name: string): Locator {
+		return this.page.getByRole('link', { name });
 	}
 
 	getSidepanelItem(name: string, subtitle?: string): Locator {
