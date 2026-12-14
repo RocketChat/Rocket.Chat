@@ -2,6 +2,8 @@ import type { IIntegration, Serialized } from '@rocket.chat/core-typings';
 import { Text } from '@rocket.chat/fuselage';
 import { GenericTableCell, GenericTableRow, useFormatDateAndTime } from '@rocket.chat/ui-client';
 
+import { formatIntegrationChannels } from './helpers/formatIntegrationChannels';
+
 export type IntegrationRowProps = {
 	integration: Serialized<IIntegration>;
 	isMobile: boolean;
@@ -18,7 +20,7 @@ const IntegrationRow = ({ integration, onClick, isMobile }: IntegrationRowProps)
 				<Text truncate>{name}</Text>
 			</GenericTableCell>
 			<GenericTableCell>
-				<Text truncate>{channel.join(', ')}</Text>
+				<Text truncate>{formatIntegrationChannels(channel)}</Text>
 			</GenericTableCell>
 			<GenericTableCell>
 				<Text truncate>{_createdBy?.username}</Text>
