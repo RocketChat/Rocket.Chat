@@ -6,6 +6,7 @@ import {
 	type IUpload,
 	type RequiredField,
 	type RoomAdminFieldsType,
+	isE2EEUpload,
 	isPrivateRoom,
 	isPublicRoom,
 	type IUser,
@@ -61,6 +62,7 @@ import { applyAirGappedRestrictionsValidation } from '../../lib/cloud/license/ai
 import * as dataExport from '../../lib/dataExport';
 import { eraseRoom } from '../../lib/eraseRoom';
 import { findUsersOfRoomOrderedByRole } from '../../lib/findUsersOfRoomOrderedByRole';
+import { FileUpload } from '../../lib/media/file-upload';
 import { postUploadAsMessage } from '../../lib/media/file-upload/postUploadAsMessage';
 import { storeTemporaryUpload } from '../../lib/media/file-upload/storeTemporaryUpload';
 import { loadRoomHistory, type RoomHistoryResult } from '../../lib/messages/loadRoomHistory';
@@ -1536,6 +1538,92 @@ const roomsSendFileEndpoint = API.v1.post(
 	},
 );
 
+type RoomsGetFileResponse = {
+	file: Pick<IUpload, '_id' | 'name' | 'type' | 'size' | 'rid' | 'url'>;
+	content: string;
+};
+
+// Why a file read as JSON has a limit of its own: ../../../../../docs/features/room-file-uploads.md#reading-a-file-as-json
+const GET_FILE_MAX_SIZE_MIB = 3;
+const GET_FILE_MAX_SIZE = GET_FILE_MAX_SIZE_MIB * 1024 * 1024;
+
+const getFileQuerySchema = ajvQuery.compile<{ fileId: IUpload['_id'] }>({
+	type: 'object',
+	properties: {
+		fileId: {
+			type: 'string',
+			minLength: 1,
+			description: 'The ID of the file, as in `files[]._id` of a message. For an image, `files` also lists its thumbnail.',
+		},
+	},
+	required: ['fileId'],
+	additionalProperties: false,
+});
+
+const getFileResponseSchema = ajv.compile<RoomsGetFileResponse>({
+	type: 'object',
+	properties: {
+		success: { const: true },
+		file: {
+			type: 'object',
+			properties: {
+				_id: { type: 'string' },
+				name: { type: 'string' },
+				type: { type: 'string' },
+				size: { type: 'number' },
+				rid: { type: 'string' },
+				url: { type: 'string', description: 'The address to download the file from.' },
+			},
+			required: ['_id', 'size'],
+			additionalProperties: false,
+		},
+		content: { type: 'string', contentEncoding: 'base64', description: 'The file content, in base64.' },
+	},
+	required: ['success', 'file', 'content'],
+	additionalProperties: false,
+});
+
+const roomsGetFileEndpoint = API.v1.get(
+	'rooms.getFile',
+	{
+		authRequired: true,
+		summary: 'Read a file sent to a room',
+		description: `Returns a file sent to a room, such as a message attachment, with its content in base64, for clients that can only read JSON. The file can have up to ${GET_FILE_MAX_SIZE_MIB} MiB; for a larger image, read its thumbnail. The same users who can download the file can read it.`,
+		tags: ['Rooms'],
+		query: getFileQuerySchema,
+		response: { 200: getFileResponseSchema, ...mediaErrors, 404: validateNotFoundErrorResponse },
+	},
+	async function action() {
+		const file = await Uploads.findOneById(this.queryParams.fileId);
+		if (!file) {
+			return API.v1.notFound();
+		}
+
+		if (!(await FileUpload.canUserAccessFile(this.userId, file))) {
+			return API.v1.forbidden();
+		}
+
+		if (isE2EEUpload(file)) {
+			throw new ClientSafeError('error-file-encrypted', 'The file is end-to-end encrypted, so the server cannot read it.');
+		}
+
+		if (file.size === undefined || file.size > GET_FILE_MAX_SIZE) {
+			throw new ClientSafeError(
+				'error-file-too-large',
+				`The file is too large. rooms.getFile returns files of up to ${GET_FILE_MAX_SIZE_MIB} MiB; for an image, read its thumbnail.`,
+			);
+		}
+
+		const data = await FileUpload.getBuffer(file);
+		const { url } = normalizeLegacyUfsLocation(file);
+
+		return API.v1.success({
+			file: { _id: file._id, name: file.name, type: file.type, size: file.size, rid: file.rid, url },
+			content: data.toString('base64'),
+		});
+	},
+);
+
 export const roomEndpoints = API.v1
 	.post(
 		'rooms.media/:rid',
@@ -1985,7 +2073,8 @@ type RoomEndpoints = ExtractRoutesFromAPI<typeof roomEndpoints> &
 	ExtractRoutesFromAPI<typeof roomDeleteEndpoint> &
 	ExtractRoutesFromAPI<typeof roomsSaveNotificationEndpoint> &
 	ExtractRoutesFromAPI<typeof roomsSaveDraftEndpoint> &
-	ExtractRoutesFromAPI<typeof roomsSendFileEndpoint>;
+	ExtractRoutesFromAPI<typeof roomsSendFileEndpoint> &
+	ExtractRoutesFromAPI<typeof roomsGetFileEndpoint>;
 
 declare module '@rocket.chat/rest-typings' {
 	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type

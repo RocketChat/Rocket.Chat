@@ -1034,6 +1034,139 @@ describe('[Rooms]', () => {
 		});
 	});
 
+	describe('/rooms.getFile', () => {
+		let testChannel: IRoom;
+		let outsider: TestUser<IUser>;
+		let outsiderCredentials: Credentials;
+		let restrictToRoomMembers: SettingValue;
+
+		const sendFile = async (body: Record<string, string>) => {
+			const res = await request
+				.post(api('rooms.sendFile'))
+				.set(credentials)
+				.send({ rid: testChannel._id, ...body })
+				.expect(200);
+			return res.body.message;
+		};
+
+		before(async () => {
+			outsider = await createUser({ joinDefaultChannels: false });
+			outsiderCredentials = await login(outsider.username, password);
+			testChannel = (await createRoom({ type: 'c', name: `channel.test.getFile.${Date.now()}-${Math.random()}` })).body.channel;
+			restrictToRoomMembers = await getSettingValueById('FileUpload_Restrict_to_room_members');
+		});
+
+		after(() =>
+			Promise.all([
+				deleteRoom({ type: 'c', roomId: testChannel._id }),
+				deleteUser(outsider),
+				updateSetting('FileUpload_Restrict_to_room_members', restrictToRoomMembers),
+			]),
+		);
+
+		it('should return a text file with its content in base64', async () => {
+			const message = await sendFile({ fileName: 'notes.md', content: '# Notes', encoding: 'utf8' });
+
+			const res = await request
+				.get(api('rooms.getFile'))
+				.set(credentials)
+				.query({ fileId: message.files[0]._id })
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			const { url, ...details } = res.body.file;
+			expect(res.body).to.have.property('success', true);
+			expect(details).to.deep.equal({
+				_id: message.files[0]._id,
+				name: 'notes.md',
+				type: 'text/markdown',
+				size: 7,
+				rid: testChannel._id,
+			});
+			expect(url)
+				.to.be.a('string')
+				.and.satisfy((value: string) => value.endsWith(message.attachments[0].title_link));
+			expect(Buffer.from(res.body.content, 'base64').toString('utf8')).to.equal('# Notes');
+		});
+
+		it('should return an image and its thumbnail', async () => {
+			const image = fs.readFileSync(imgURL);
+			const message = await sendFile({ fileName: '1024x1024.png', content: image.toString('base64') });
+
+			const original = await request.get(api('rooms.getFile')).set(credentials).query({ fileId: message.files[0]._id }).expect(200);
+			expect(original.body.file).to.have.property('type', 'image/png');
+			expect(original.body.content).to.equal(image.toString('base64'));
+
+			const thumbnail = await request.get(api('rooms.getFile')).set(credentials).query({ fileId: message.files[1]._id }).expect(200);
+			expect(thumbnail.body.file).to.have.property('type', 'image/png');
+			expect(thumbnail.body.file.size).to.be.below(image.length);
+		});
+
+		it('should let the same users read a file as download it', async () => {
+			const message = await sendFile({ fileName: 'notes.md', content: '# Notes', encoding: 'utf8' });
+			const fileId = message.files[0]._id;
+			const downloadUrl = message.attachments[0].title_link;
+
+			await updateSetting('FileUpload_Restrict_to_room_members', true);
+			await request.get(downloadUrl).set(outsiderCredentials).expect(403);
+			await request.get(api('rooms.getFile')).set(outsiderCredentials).query({ fileId }).expect(403);
+
+			await updateSetting('FileUpload_Restrict_to_room_members', false);
+			await request.get(downloadUrl).set(outsiderCredentials).expect(200);
+			await request.get(api('rooms.getFile')).set(outsiderCredentials).query({ fileId }).expect(200);
+		});
+
+		it('should reject a file larger than 3 MiB', async () => {
+			const message = await sendFile({ fileName: 'large.txt', content: 'a'.repeat(3 * 1024 * 1024 + 1), encoding: 'utf8' });
+
+			const res = await request
+				.get(api('rooms.getFile'))
+				.set(credentials)
+				.query({ fileId: message.files[0]._id })
+				.expect('Content-Type', 'application/json')
+				.expect(400);
+
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.have.property('errorType', 'error-file-too-large');
+		});
+
+		it('should reject an end-to-end encrypted file', async () => {
+			const upload = await request
+				.post(api(`rooms.media/${testChannel._id}`))
+				.set(credentials)
+				.attach('file', fs.createReadStream(path.join(__dirname, '../../mocks/files/diagram.drawio')), {
+					contentType: 'application/octet-stream',
+				})
+				.field({ content: JSON.stringify({ algorithm: 'rc.v1.aes-sha2', ciphertext: 'something' }) })
+				.expect(200);
+
+			const res = await request
+				.get(api('rooms.getFile'))
+				.set(credentials)
+				.query({ fileId: upload.body.file._id })
+				.expect('Content-Type', 'application/json')
+				.expect(400);
+
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.have.property('errorType', 'error-file-encrypted');
+		});
+
+		it('should return 404 for a file that does not exist', async () => {
+			await request
+				.get(api('rooms.getFile'))
+				.set(credentials)
+				.query({ fileId: 'unknown-file-id' })
+				.expect('Content-Type', 'application/json')
+				.expect(404);
+		});
+
+		it('should require the file ID', async () => {
+			const res = await request.get(api('rooms.getFile')).set(credentials).expect('Content-Type', 'application/json').expect(400);
+
+			expect(res.body).to.have.property('errorType', 'error-invalid-params');
+		});
+	});
+
 	describe('/rooms.favorite', () => {
 		let testChannel: IRoom;
 		const testChannelName = `channel.test.${Date.now()}-${Math.random()}`;
