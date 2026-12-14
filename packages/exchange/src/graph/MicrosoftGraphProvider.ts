@@ -28,6 +28,8 @@ const REQUEST_TIMEOUT_MS = 30000;
 /** Outlook takes at most four requests at once from one app on one mailbox. */
 const MASTER_FETCH_BATCH_SIZE = 4;
 
+const CACHED_SERIES_MASTERS_TTL_MS = 5 * 60 * 1000;
+
 /** Without this, Graph answers in the mailbox's own timezone with the zone in a sibling field. */
 const PREFER_UTC = 'outlook.timezone="UTC"';
 
@@ -146,6 +148,8 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 
 	private readonly configuredGraphHost: string;
 
+	private readonly cachedSeriesMastersByNextLink = new Map<string, { cachedMasters: Map<string, GraphEvent>; storedAt: number }>();
+
 	constructor(config: GraphTokenClientConfig, tokenClient = new GraphTokenClient(config)) {
 		this.tokenClient = tokenClient;
 		this.configuredGraphHost = config.graphHost || DEFAULT_GRAPH_HOST;
@@ -174,7 +178,12 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 
 		const raw = Array.isArray(payload.value) ? (payload.value as GraphEvent[]) : [];
 		const nextLink = asString(payload['@odata.nextLink']);
-		const { events, unresolvedSeries } = await this.resolveSeries(mailbox, raw);
+		const cachedMasters = this.takeCachedSeriesMasters(cursor);
+		const { events, unresolvedSeries } = await this.resolveSeries(mailbox, raw, cachedMasters);
+
+		if (nextLink) {
+			this.cachedSeriesMastersByNextLink.set(nextLink, { cachedMasters, storedAt: Date.now() });
+		}
 
 		return {
 			items: events.map((event) => this.toExchangeEvent(event)).filter((event): event is ExchangeEvent => event !== undefined),
@@ -404,24 +413,45 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 		};
 	}
 
+	/** The cached masters of the read continued by `cursor`, or none when `cursor` starts a read. */
+	private takeCachedSeriesMasters(cursor: string | undefined): Map<string, GraphEvent> {
+		const now = Date.now();
+		for (const [nextLink, { storedAt }] of this.cachedSeriesMastersByNextLink) {
+			if (now - storedAt > CACHED_SERIES_MASTERS_TTL_MS) {
+				this.cachedSeriesMastersByNextLink.delete(nextLink);
+			}
+		}
+
+		const carried = cursor ? this.cachedSeriesMastersByNextLink.get(cursor) : undefined;
+
+		if (cursor) {
+			this.cachedSeriesMastersByNextLink.delete(cursor);
+		}
+
+		return carried?.cachedMasters ?? new Map<string, GraphEvent>();
+	}
+
 	/**
 	 * Turns a delta page into the events of the window. A recurring series arrives as its master plus one
 	 * stub per occurrence: the stub carries the times and nothing else, so it is read on top of its master,
 	 * and the master itself is dropped because the occurrences are what happens in the window.
 	 */
-	private async resolveSeries(mailbox: string, raw: GraphEvent[]): Promise<{ events: GraphEvent[]; unresolvedSeries: string[] }> {
-		const masters = new Map<string, GraphEvent>();
+	private async resolveSeries(
+		mailbox: string,
+		raw: GraphEvent[],
+		cachedMasters: Map<string, GraphEvent>,
+	): Promise<{ events: GraphEvent[]; unresolvedSeries: string[] }> {
 		for (const event of raw) {
 			const id = asString(event.id);
 			if (id && event.type === 'seriesMaster') {
-				masters.set(id, event);
+				cachedMasters.set(id, event);
 			}
 		}
 
 		const missing = new Set<string>();
 		for (const event of raw) {
 			const masterId = asString(event.seriesMasterId);
-			if (masterId && !event['@removed'] && !masters.has(masterId)) {
+			if (masterId && !event['@removed'] && !cachedMasters.has(masterId)) {
 				missing.add(masterId);
 			}
 		}
@@ -434,7 +464,7 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 
 			for (const [id, master] of fetched) {
 				if (master) {
-					masters.set(id, master);
+					cachedMasters.set(id, master);
 				}
 			}
 		}
@@ -454,7 +484,7 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 				continue;
 			}
 
-			const master = masters.get(masterId);
+			const master = cachedMasters.get(masterId);
 
 			if (!master) {
 				unresolvedSeries.push(masterId);
