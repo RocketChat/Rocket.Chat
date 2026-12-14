@@ -1,4 +1,6 @@
-FROM php:8.2-apache-bookworm
+FROM php:8.3-apache-bookworm
+
+RUN printf 'display_errors = Off\nlog_errors = On\nerror_reporting = E_ALL & ~E_DEPRECATED & ~E_STRICT\n' > "$PHP_INI_DIR/conf.d/zz-simplesamlphp.ini"
 
 # Utilities
 RUN apt-get update && \
