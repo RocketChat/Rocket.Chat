@@ -53,6 +53,7 @@ export abstract class RoomBridge extends BaseBridge {
 		if (this.hasReadPermission(appId)) {
 			return this.canAccess(roomId, userId, appId);
 		}
+		return false;
 	}
 
 	public async doGetByName(roomName: string, appId: string): Promise<IRoom> {
