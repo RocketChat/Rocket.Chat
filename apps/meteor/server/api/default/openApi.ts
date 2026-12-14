@@ -8,6 +8,7 @@ import express from 'express';
 import swaggerUi from 'swagger-ui-express';
 
 import { httpApp } from '../../lib/http/httpServer';
+import { getRootUrlPathPrefix } from '../../lib/rootUrl';
 import { settings } from '../../settings';
 import { API } from '../api';
 import type { SuccessResult } from '../definition';
@@ -161,5 +162,5 @@ mountNodeHandler(
 		res.setHeader('Access-Control-Allow-Origin', '*');
 		return handle(req, res, next);
 	},
-	{ prefix: __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '', paths: ['/api-docs'] },
+	{ prefix: getRootUrlPathPrefix(), paths: ['/api-docs'] },
 );
