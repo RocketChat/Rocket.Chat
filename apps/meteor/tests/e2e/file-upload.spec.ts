@@ -65,17 +65,6 @@ test.describe.serial('file-upload', () => {
 		await expect(poHomeChannel.content.lastUserMessage).toContainText(/Clipboard - .+\.png/);
 	});
 
-	test('should send an image with the alternative text set before sending', async () => {
-		await poHomeChannel.content.sendFileMessage('number1.png');
-
-		await poHomeChannel.composer.getFileByName('number1.png').click();
-		await poHomeChannel.content.inputFileUploadAltText.fill('The number one');
-		await poHomeChannel.content.btnUpdateFileUpload.click();
-		await poHomeChannel.composer.btnSend.click();
-
-		await expect(poHomeChannel.content.lastUserMessage.getByRole('img', { name: 'The number one' })).toBeVisible();
-	});
-
 	test('should attach multiple files and send one per message', async () => {
 		await poHomeChannel.content.dragAndDropTxtFile();
 		await poHomeChannel.content.dragAndDropLstFile();

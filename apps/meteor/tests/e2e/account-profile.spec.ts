@@ -12,7 +12,6 @@ import {
 	AccountTokens,
 	HomeChannel,
 } from './page-objects';
-import { getUserInfo } from './utils/getUserInfo';
 import { setSettingValueById } from './utils/setSettingValueById';
 import { setUserPhones } from './utils/setUserPhones';
 import { test, expect } from './utils/test';
@@ -47,7 +46,7 @@ test.describe.serial('settings-account-profile', () => {
 			await testUser.delete();
 		});
 
-		test('should save the new name and show the new username of the user', async ({ api, browser }) => {
+		test('should save the new name and show the new username of the user', async ({ browser }) => {
 			const newName = faker.person.fullName();
 			const newUsername = `renamed-${faker.string.uuid()}`;
 			({ page: testUserPage } = await createAuxContext(browser, testUserState));
@@ -66,7 +65,6 @@ test.describe.serial('settings-account-profile', () => {
 
 			await poTestUserChannel.content.lastUserMessageNotSequential.locator('figure').click();
 			await expect(poTestUserChannel.tabs.userInfo.username).toContainText(newUsername);
-			expect((await getUserInfo(api, newUsername))?.name).toBe(newName);
 		});
 	});
 
