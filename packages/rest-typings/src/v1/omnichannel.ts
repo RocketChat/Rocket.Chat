@@ -1,5 +1,4 @@
 import type {
-	IOmnichannelCannedResponse,
 	ILivechatAgent,
 	ILivechatDepartment,
 	ILivechatDepartmentAgents,
@@ -9,18 +8,15 @@ import type {
 	IMessage,
 	IOmnichannelRoom,
 	IRoom,
-	ISetting,
 	ILivechatCustomField,
 	IOmnichannelSystemMessage,
 	Serialized,
-	ILivechatBusinessHour,
 	LivechatDepartmentDTO,
 	ILivechatTriggerCondition,
 	ILivechatTriggerAction,
 	ILivechatContact,
 	IUser,
 	OmichannelRoutingConfig,
-	UserStatus,
 } from '@rocket.chat/core-typings';
 import { ILivechatAgentStatus } from '@rocket.chat/core-typings';
 
@@ -4328,13 +4324,6 @@ export type ILivechatContactWithManagerData = Omit<ILivechatContact, 'contactMan
 };
 
 export type OmnichannelEndpoints = {
-	'/v1/livechat/appearance': {
-		GET: () => {
-			appearance: ISetting[];
-		};
-		POST: (params: POSTLivechatAppearanceParams) => void;
-	};
-
 	'/v1/livechat/departments.by-unit/': {
 		GET: (params: LivechatDepartmentsByUnitProps) => PaginatedResult<{
 			departments: ILivechatDepartment[];
@@ -4407,21 +4396,6 @@ export type OmnichannelEndpoints = {
 		GET: (params: { enableDepartmentsOnly: 'true' | 'false' | '0' | '1' }) => { departments: ILivechatDepartmentAgents[] };
 	};
 
-	'/v1/canned-responses': {
-		GET: (params: CannedResponsesProps) => PaginatedResult<{
-			cannedResponses: IOmnichannelCannedResponse[];
-		}>;
-		POST: (params: POSTCannedResponsesProps) => void;
-	};
-
-	'/v1/canned-responses/:_id': {
-		GET: () => { cannedResponse: IOmnichannelCannedResponse };
-	};
-
-	'/v1/canned-responses.get': {
-		GET: () => { responses: IOmnichannelCannedResponse[] };
-	};
-
 	'/v1/livechat/agent.info/:rid/:token': {
 		GET: () => { agent: ILivechatAgent | { hiddenInfo: true } };
 	};
@@ -4438,9 +4412,6 @@ export type OmnichannelEndpoints = {
 	};
 	'/v1/livechat/custom.fields': {
 		POST: (params: POSTLivechatCustomFieldsParams) => { fields: { Key: string; value: string; overwrite: boolean }[] };
-	};
-	'/v1/livechat/transfer.history/:rid': {
-		GET: () => PaginatedResult<{ history: IOmnichannelSystemMessage['transferData'][] }>;
 	};
 	'/v1/livechat/transcript': {
 		POST: (params: POSTLivechatTranscriptParams) => { message: string };
@@ -4474,27 +4445,6 @@ export type OmnichannelEndpoints = {
 	'/v1/livechat/room.survey': {
 		POST: (params: POSTLivechatRoomSurveyParams) => { rid: string; data: unknown };
 	};
-	'/v1/livechat/agents/:agentId/departments': {
-		GET: (params?: GETLivechatAgentsAgentIdDepartmentsParams) => {
-			departments: (ILivechatDepartmentAgents & { departmentName: string })[];
-		};
-	};
-	'/v1/livechat/business-hour': {
-		GET: (params: GETBusinessHourParams) => { businessHour: ILivechatBusinessHour };
-	};
-	'/v1/livechat/queue': {
-		GET: (params: GETLivechatQueueParams) => PaginatedResult<{
-			queue: {
-				_id: string;
-				user: { _id: string; userId: string; username: string; status: UserStatus };
-				department: { _id: string; name: string };
-				chats: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/integrations.settings': {
-		GET: () => { settings: ISetting[]; success: boolean };
-	};
 	'/v1/livechat/upload/:rid': {
 		POST: (params: { file: File }) => IMessage & { newRoom: boolean; showConnecting: boolean };
 	};
@@ -4506,16 +4456,4 @@ export type OmnichannelEndpoints = {
 	};
 } & {
 	// EE
-	'/v1/omnichannel/:rid/request-transcript': {
-		POST: () => void;
-	};
-	'/v1/omnichannel/integrations': {
-		POST: (params: POSTomnichannelIntegrations) => void;
-	};
-	'/v1/livechat/inquiry.setSLA': {
-		PUT: (params: { roomId: string; sla: string }) => void;
-	};
-	'/v1/livechat/webhook.test': {
-		POST: () => void;
-	};
 };

@@ -1,31 +1,70 @@
-import type { ISettingSelectOption } from '@rocket.chat/core-typings';
+import type { ISetting, ISettingSelectOption } from '@rocket.chat/core-typings';
 import { Settings } from '@rocket.chat/models';
-import { isPOSTLivechatAppearanceParams } from '@rocket.chat/rest-typings';
+import {
+	ajv,
+	isPOSTLivechatAppearanceParams,
+	validateBadRequestErrorResponse,
+	validateForbiddenErrorResponse,
+	validateUnauthorizedErrorResponse,
+} from '@rocket.chat/rest-typings';
 import { isTruthy } from '@rocket.chat/tools';
 
 import { API } from '../..';
 import { notifyOnSettingChangedById } from '../../../lib/notifyListener';
 import { updateAuditedByUser } from '../../../settings/lib/auditedSettingUpdates';
+import type { ExtractRoutesFromAPI } from '../../ApiClass';
 import { findAppearance } from './lib/appearance';
 
-API.v1.addRoute(
-	'livechat/appearance',
-	{
-		authRequired: true,
-		permissionsRequired: ['view-livechat-manager'],
-		validateParams: {
-			POST: isPOSTLivechatAppearanceParams,
+const successResponseSchema = ajv.compile<void>({
+	type: 'object',
+	properties: { success: { type: 'boolean', enum: [true] } },
+	required: ['success'],
+	additionalProperties: false,
+});
+
+const livechatAppearanceEndpoints = API.v1
+	.get(
+		'livechat/appearance',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-livechat-manager'],
+			response: {
+				200: ajv.compile<{ appearance: ISetting[] }>({
+					type: 'object',
+					properties: {
+						appearance: { type: 'array', items: { type: 'object' } },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['appearance', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
 		},
-	},
-	{
-		async get() {
+		async function action() {
 			const { appearance } = await findAppearance();
 
 			return API.v1.success({
 				appearance,
 			});
 		},
-		async post() {
+	)
+	.post(
+		'livechat/appearance',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-livechat-manager'],
+			body: isPOSTLivechatAppearanceParams,
+			response: {
+				200: successResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const settings = this.bodyParams;
 
 			const validSettingList = [
@@ -98,7 +137,7 @@ API.v1.addRoute(
 			const auditSettingOperation = updateAuditedByUser({
 				_id: this.userId,
 				username: this.user.username,
-				ip: this.requestIp,
+				ip: this.requestIp as string,
 				useragent: this.request.headers.get('user-agent') || '',
 			});
 
@@ -111,8 +150,14 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-	},
-);
+	);
+
+type LivechatAppearanceEndpoints = ExtractRoutesFromAPI<typeof livechatAppearanceEndpoints>;
+
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends LivechatAppearanceEndpoints {}
+}
 
 function validateValues(values: string[], allowedValues: ISettingSelectOption[] = []): boolean {
 	return values.every((value) => allowedValues.some((allowedValue) => allowedValue.key === value));
