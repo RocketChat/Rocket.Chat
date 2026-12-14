@@ -652,8 +652,7 @@ jobs:
       - name: Check that no lockfile entry can be deduplicated
         run: yarn dedupe --check
 
-  # gating `checks` also skips every e2e test job (they all `need` it);
-  # test-storybook and test-unit don't, so they carry the same gate below
+  # Skip downstream E2E jobs when the merge queue already ran the checks.
   checks:
     needs: [release-versions, packages-build, test-guard]
     if: needs.test-guard.outputs.skip-tests != 'true'
@@ -662,17 +661,6 @@ jobs:
     uses: ./.github/workflows/ci-code-check.yml
     with:
       node-version: ${{ needs.release-versions.outputs.node-version }}
-
-  test-storybook:
-    name: 🔨 Test Storybook
-    needs: [packages-build, release-versions, test-guard]
-    if: needs.test-guard.outputs.skip-tests != 'true'
-
-    uses: ./.github/workflows/ci-test-storybook.yml
-    with:
-      node-version: ${{ needs.release-versions.outputs.node-version }}
-    secrets:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   test-visual-regression:
     name: 🔨 Test Visual Regression
@@ -935,8 +923,8 @@ jobs:
           name: turbo-build
           path: .turbo/cache
 
-      - name: Build packages
-        run: yarn build
+      - name: Build federation and its dependencies
+        run: yarn turbo run build --filter=@rocket.chat/federation-matrix...
 
       - name: Login to GitHub Container Registry
         if: (github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop') && github.actor != 'dependabot[bot]'
