@@ -5,8 +5,6 @@ import { Messages, Subscriptions, Rooms } from '@rocket.chat/models';
 import moment from 'moment';
 
 import { callbacks } from '../../lib/callbacks';
-import { getThreadUnreadUserIds } from '../../lib/messaging/threads/threadFollowers';
-import type { ThreadParentMessage } from '../../lib/messaging/threads/threadFollowers';
 import { messageContainsHighlight } from '../../lib/notifications/message/messageContainsHighlight';
 import {
 	notifyOnSubscriptionChanged,
@@ -86,6 +84,23 @@ const getUnreadSettingCount = (roomType: RoomType): UnreadCountType => {
 	return settings.get(unreadSetting);
 };
 
+type ThreadParentMessage = Pick<IMessage, 'u' | 'tcount' | 'replies'>;
+
+const getThreadUnreadUserIds = (
+	{ u, tcount, replies = [] }: ThreadParentMessage,
+	room: IRoom,
+	userIds: IUser['_id'][],
+	senderId: IUser['_id'],
+) =>
+	[
+		...new Set([
+			...replies,
+			...(!tcount || !replies.length ? [u._id] : []),
+			...(!tcount && room.t === 'd' ? (room.uids ?? []) : []),
+			...userIds,
+		]),
+	].filter((userId) => userId !== senderId);
+
 async function updateUsersSubscriptions(message: IMessage, room: IRoom, threadParentMessage?: ThreadParentMessage | null): Promise<void> {
 	if (!room || (message.tmid && !message.tshow)) {
 		return;
@@ -95,9 +110,7 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom, threadPa
 
 	const { toAll, toHere, mentionIds } = mentions;
 	const userIds = [...new Set([...mentionIds, ...highlightIds])];
-	const unreadInThreadUserIds = threadParentMessage
-		? getThreadUnreadUserIds(threadParentMessage, room, { mentionIds, highlightIds, senderId: message.u._id })
-		: [];
+	const unreadInThreadUserIds = threadParentMessage ? getThreadUnreadUserIds(threadParentMessage, room, userIds, message.u._id) : [];
 	const roomMentionIds = threadParentMessage ? [] : userIds;
 	const unreadCount = getUnreadSettingCount(room.t);
 	const unreadAllMessages = unreadCount === 'all_messages';
