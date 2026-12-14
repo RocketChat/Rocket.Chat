@@ -62,6 +62,8 @@ services:
       OVERWRITE_SETTING_Cloud_Workspace_Client_Secret: temp_secret
       OVERWRITE_SETTING_XMPP_Server_Enabled: 'true'
       OVERWRITE_SETTING_XMPP_Server_Domain: rc.test
+      # above the proxy's 90s idle timeout, so the proxy closes keep-alive connections before Rocket.Chat does
+      HTTP_SOCKET_TIMEOUT_MS: 120000
     volumes:
       - ./docker-compose/certs/generated:/certs:ro
     labels:
