@@ -340,14 +340,10 @@ const livechatVisitorDepartmentTransfer = API.v1.post(
 		if (!visitor) {
 			return API.v1.failure('invalid-token');
 		}
-		const room = await LivechatRooms.findOneById(rid);
 
-		if (room?.t !== 'l') {
+		const room = await LivechatRooms.findOneOpenByRoomIdAndVisitorToken(rid, token);
+		if (!room || room.v?._id !== visitor._id) {
 			return API.v1.failure('error-invalid-room');
-		}
-
-		if (!room.open) {
-			return API.v1.failure('This_conversation_is_already_closed');
 		}
 
 		// As this is a visitor endpoint, we should not show the mac limit error
