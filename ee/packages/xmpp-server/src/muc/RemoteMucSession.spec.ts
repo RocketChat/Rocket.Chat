@@ -208,6 +208,28 @@ describe('RemoteMucSession', () => {
 		expect(onMessage.mock.calls.map(([message]) => message.id)).toEqual(['room-id', undefined]);
 	});
 
+	// Known defect: ../../docs/fmn-spiral-6/room-rejoin/spec.md#d1-rocketchat-does-not-notice-it-left-a-room-hosted-on-another-server
+	it.skip('joins again when the room answers its message with not-acceptable (fmn-spiral-6 room-rejoin D1)', async () => {
+		const { session, sent } = createSession();
+		await session.join();
+		session.handlePresence(
+			p(
+				"<presence from='team@conference.remote.tld/alice'><x xmlns='http://jabber.org/protocol/muc#user'><item affiliation='member' role='participant'/><status code='110'/></x></presence>",
+			),
+		);
+		await session.sendMessage({ body: 'anyone?', id: 'm1' });
+
+		session.handleMessage(
+			p(
+				"<message from='team@conference.remote.tld' type='error' id='m1'><error type='modify'><not-acceptable xmlns='urn:ietf:params:xml:ns:xmpp-stanzas'/></error></message>",
+			),
+		);
+		await Promise.resolve();
+
+		const joins = sent.filter((stanza) => stanza.name === 'presence' && stanza.getChild('x', NS_MUC));
+		expect(joins.map((presence) => presence.attrs.to)).toEqual(['team@conference.remote.tld/alice', 'team@conference.remote.tld/alice']);
+	});
+
 	// Known defect: ../../docs/specs/message-deduplication.md#d4-a-room-without-xep-0359-passes-an-occupants-stanza-id-on
 	it.skip('takes no room stanza-id from a room that has not advertised XEP-0359 (message-deduplication D4)', () => {
 		const onMessage = jest.fn();

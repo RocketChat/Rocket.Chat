@@ -42,7 +42,16 @@ JID, so the router keeps answering every other ping.
 
 ## Known defects
 
-None.
+### D1 Rocket.Chat does not notice it left a room hosted on another server
+
+The other half of this spec's motivation, with Rocket.Chat as the client: when the server hosting a
+room restarts, the room forgets the Rocket.Chat members who were in it, while their sessions here stay
+`joined`. The room answers their messages with `not-acceptable` (R1 on a Rocket.Chat host), which the
+session drops, and the session never self-pings, so nothing rejoins until this side's service restarts
+([remote-muc](../../specs/remote-muc.md) R4). Found 2026-12-14 on the AWS pair: after rc2's XMPP
+service restarted, alice@rc1 stayed in rc2's room on rc1, and messages stopped in both directions; a
+room created after the restart worked. Expected: a `not-acceptable` answer to a message this session
+sent, or a failed self-ping, rejoins the room. Test: `RemoteMucSession.spec.ts`, skipped.
 
 ## References
 
