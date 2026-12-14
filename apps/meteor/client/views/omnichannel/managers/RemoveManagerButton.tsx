@@ -1,15 +1,16 @@
 import { IconButton } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
-import { GenericModal, GenericTableCell } from '@rocket.chat/ui-client';
+import { GenericModal, GenericTableCell, useEndpointMutation } from '@rocket.chat/ui-client';
 import { useSetModal, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import type { MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useEndpointMutation } from '../../../hooks/useEndpointMutation';
 import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 
-const RemoveManagerButton = ({ _id }: { _id: string }) => {
+export type RemoveManagerButtonProps = { _id: string };
+
+const RemoveManagerButton = ({ _id }: RemoveManagerButtonProps) => {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const { mutateAsync: deleteAction } = useEndpointMutation('DELETE', '/v1/livechat/users/manager/:_id', {
@@ -31,7 +32,9 @@ const RemoveManagerButton = ({ _id }: { _id: string }) => {
 				await handleRemoveClick();
 				dispatchToastMessage({ type: 'success', message: t('Manager_removed') });
 			} catch (error: unknown) {
-				(typeof error === 'string' || error instanceof Error) && dispatchToastMessage({ type: 'error', message: error });
+				if (typeof error === 'string' || error instanceof Error) {
+					dispatchToastMessage({ type: 'error', message: error });
+				}
 			}
 			setModal();
 		};
@@ -48,8 +51,8 @@ const RemoveManagerButton = ({ _id }: { _id: string }) => {
 	});
 
 	return (
-		<GenericTableCell fontScale='p2' color='hint' withTruncatedText>
-			<IconButton small icon='trash' title={t('Remove')} onClick={handleDelete} />
+		<GenericTableCell color='hint' truncate>
+			<IconButton size='small' icon='trash' title={t('Remove')} onClick={handleDelete} />
 		</GenericTableCell>
 	);
 };

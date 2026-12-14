@@ -1,10 +1,9 @@
-import { Box, Icon } from '@rocket.chat/fuselage';
+import { Icon, Item, ItemContent, ItemDescription, ItemIcon, ItemTitle, Text } from '@rocket.chat/fuselage';
 import type { Keys } from '@rocket.chat/icons';
 import type { ReactNode } from 'react';
-import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-type PreviewItemProps = {
+export type PreviewItemProps = {
 	label: string;
 	icon: Keys;
 	children: ReactNode;
@@ -12,24 +11,23 @@ type PreviewItemProps = {
 
 const PreviewItem = ({ icon, label, children }: PreviewItemProps) => {
 	const { t } = useTranslation();
-	const id = useId();
 
 	return (
-		<Box display='flex'>
-			<Icon size={18} name={icon} />
-			<Box mis={6}>
-				<Box is='span' id={id} fontScale='p2m'>
-					{label}
-				</Box>
-				<div aria-labelledby={id}>
+		<Item is='li' inset='none' align='start' multiline>
+			<ItemIcon>
+				<Icon name={icon} size='x20' />
+			</ItemIcon>
+			<ItemContent>
+				<ItemTitle>{label}</ItemTitle>
+				<ItemDescription truncate={false}>
 					{children ?? (
-						<Box fontScale='p2' color='disabled'>
+						<Text is='span' color='disabled'>
 							{t('None')}
-						</Box>
+						</Text>
 					)}
-				</div>
-			</Box>
-		</Box>
+				</ItemDescription>
+			</ItemContent>
+		</Item>
 	);
 };
 

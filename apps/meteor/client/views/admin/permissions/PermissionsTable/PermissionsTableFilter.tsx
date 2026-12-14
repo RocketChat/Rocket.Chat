@@ -1,11 +1,10 @@
-import { TextInput } from '@rocket.chat/fuselage';
 import { useStableCallback, useDebouncedValue } from '@rocket.chat/fuselage-hooks';
 import type { ChangeEvent } from 'react';
 import { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+
+import FilterByText from '../../../../components/FilterByText';
 
 const PermissionsTableFilter = ({ onChange }: { onChange: (debouncedFilter: string) => void }) => {
-	const { t } = useTranslation();
 	const [filter, setFilter] = useState('');
 	const debouncedFilter = useDebouncedValue(filter, 500);
 
@@ -17,7 +16,7 @@ const PermissionsTableFilter = ({ onChange }: { onChange: (debouncedFilter: stri
 		setFilter(value);
 	});
 
-	return <TextInput value={filter} onChange={handleFilter} placeholder={t('Search')} flexGrow={0} />;
+	return <FilterByText value={filter} onChange={handleFilter} />;
 };
 
 export default PermissionsTableFilter;

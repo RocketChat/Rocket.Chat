@@ -2,4 +2,4 @@
 '@rocket.chat/meteor': patch
 ---
 
-Fix: Message search now includes attachment text fields (text, title, description, pretext, author_name) in the MongoDB text index so searching works on post attachments, not just message body.
+Extended the messages MongoDB text index to include attachment text fields (`text`, `title`, `description`, `pretext`, and `author_name`) so message search matches attachment content.

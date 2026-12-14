@@ -19,7 +19,7 @@ type OptionProps = {
 	onMouseDown(event: SyntheticEvent): void;
 };
 
-type AutoCompleteContactProps = Omit<
+export type AutoCompleteContactProps = Omit<
 	ComponentProps<typeof PaginatedSelectFiltered>,
 	'filter' | 'setFilter' | 'options' | 'endReached' | 'renderItem' | 'value' | 'onChange'
 > & {
@@ -49,7 +49,6 @@ const AutoCompleteContact = ({ value, placeholder, disabled, renderItem, onChang
 			aria-disabled={isPending || disabled}
 			disabled={isPending || disabled}
 			value={value}
-			flexShrink={0}
 			filter={contactsFilter}
 			setFilter={setContactFilter as (value: string | number | undefined) => void}
 			options={contactsItems}

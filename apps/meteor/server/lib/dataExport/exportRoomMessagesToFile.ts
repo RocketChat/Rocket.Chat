@@ -2,16 +2,16 @@ import { mkdir, writeFile } from 'node:fs/promises';
 
 import type { IMessage, IRoom, IUser, MessageAttachment, FileProp, RoomType, IExportOperation } from '@rocket.chat/core-typings';
 import { Messages } from '@rocket.chat/models';
-import { escapeHTML } from '@rocket.chat/string-helpers';
+import { escapeHTML } from '@rocket.chat/tools';
 
-import { settings } from '../../../app/settings/server';
 import { readSecondaryPreferred } from '../../database/readSecondaryPreferred';
+import { settings } from '../../settings';
 import { joinPath } from '../fileUtils';
 import { i18n } from '../i18n';
 
 const hideUserName = (username: string, userData: Pick<IUser, 'username'> | undefined, usersMap: Record<string, string>) => {
 	if (!usersMap[username]) {
-		if (userData && username === userData.username) {
+		if (username === userData?.username) {
 			usersMap[username] = username;
 		} else {
 			usersMap[username] = `User_${Object.keys(usersMap).length + 1}`;
@@ -50,7 +50,7 @@ const getAttachmentData = (attachment: MessageAttachment, message: IMessage) => 
 };
 
 export type MessageData = Pick<IMessage, 'msg' | 'ts'> & {
-	username?: IUser['username'] | IUser['name'];
+	username?: IUser['username'];
 	attachments?: ReturnType<typeof getAttachmentData>[];
 	type?: IMessage['t'];
 };
@@ -148,7 +148,7 @@ export const getMessageData = (
 			});
 			break;
 		case 'wm':
-			messageObject.msg = i18n.t('Welcome', { user: username });
+			messageObject.msg = i18n.t('Welcome', { interpolation: { escapeValue: false }, user: username });
 			break;
 		case 'livechat-close':
 			messageObject.msg = i18n.t('Conversation_finished');
@@ -158,6 +158,9 @@ export const getMessageData = (
 			break;
 		case 'abac-removed-user-from-room':
 			messageObject.msg = i18n.t('abac_removed_user_from_the_room');
+			break;
+		case 'abac-removed-users-from-room':
+			messageObject.msg = i18n.t('abac_removed_users_from_the_room', { count: Number(msg.msg) });
 			break;
 	}
 
@@ -274,7 +277,7 @@ export const exportRoomMessagesToFile = async function (
 
 	const limit =
 		settings.get<number>('UserData_MessageLimitPerRequest') > 0 ? settings.get<number>('UserData_MessageLimitPerRequest') : 1000;
-	for await (const exportOpRoomData of roomList) {
+	for (const exportOpRoomData of roomList) {
 		if (!('targetFile' in exportOpRoomData)) {
 			continue;
 		}

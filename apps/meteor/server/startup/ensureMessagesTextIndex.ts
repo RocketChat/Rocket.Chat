@@ -12,21 +12,20 @@ const ATTACHMENT_TEXT_FIELDS = [
 	'attachments.author_name',
 ] as const;
 
-const TEXT_INDEX_FIELDS = { msg: 'text' as const, ...Object.fromEntries(ATTACHMENT_TEXT_FIELDS.map((f) => [f, 'text' as const])) };
+const TEXT_INDEX_FIELDS = {
+	msg: 'text' as const,
+	...Object.fromEntries(ATTACHMENT_TEXT_FIELDS.map((f) => [f, 'text' as const])),
+};
 
 // MongoDB stores a text index's key with `_fts: 'text'` / `_ftsx: 1` placeholders
 // and tracks the original text fields in `weights`. Classify by looking at the
 // non-placeholder prefix fields plus weights.
 const classifyTextIndex = (idx: { key: Record<string, unknown>; weights?: Record<string, number> }) => {
 	const { weights, key } = idx;
-
 	const expectedWeightKeys = Object.keys(TEXT_INDEX_FIELDS);
 	const actualWeightKeys = Object.keys(weights ?? {});
 
-	if (
-		actualWeightKeys.length !== expectedWeightKeys.length ||
-		!expectedWeightKeys.every((k) => weights?.[k] === 1)
-	) {
+	if (actualWeightKeys.length !== expectedWeightKeys.length || !expectedWeightKeys.every((k) => weights?.[k] === 1)) {
 		return 'other';
 	}
 
@@ -53,7 +52,7 @@ export const ensureMessagesTextIndex = async (): Promise<void> => {
 
 	let existing;
 	try {
-		existing = await Messages.col.indexes();
+		existing = await Messages.indexes();
 	} catch (err) {
 		SystemLogger.error({ msg: 'failed to list messages indexes; skipping text index check', err });
 		return;
@@ -78,7 +77,7 @@ export const ensureMessagesTextIndex = async (): Promise<void> => {
 			shape: classifyTextIndex(idx),
 		});
 		try {
-			await Messages.col.dropIndex(idx.name);
+			await Messages.dropIndex(idx.name);
 			SystemLogger.startup({ msg: 'dropped messages text index', name: idx.name });
 		} catch (err) {
 			SystemLogger.error({ msg: 'failed to drop messages text index; aborting', name: idx.name, err });
@@ -96,7 +95,7 @@ export const ensureMessagesTextIndex = async (): Promise<void> => {
 		shape: desiredShape,
 	});
 	try {
-		const name = await Messages.col.createIndex(
+		const name = await Messages.createIndex(
 			desiredShape === 'room-scoped' ? { rid: 1, ...TEXT_INDEX_FIELDS } : TEXT_INDEX_FIELDS,
 			{ name: desiredShape === 'room-scoped' ? 'messages_text_room' : 'messages_text' },
 		);
