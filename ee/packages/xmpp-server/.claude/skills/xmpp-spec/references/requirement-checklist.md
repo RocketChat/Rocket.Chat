@@ -47,8 +47,8 @@ each piece of state the spec creates, list the events that create, renew or end 
 Rocket.Chat's as well as the standard's: the server stopping, a setting changing, a
 lookup failing, a peer answering with an error, one remote entity reaching us through
 several sessions, and so on. Do the same for each request the spec answers, such as a
-`disco#info` or a probe: what the answer is when what decides it cannot be read, such as
-the database being unreachable. Every pair is settled by an `R`, an Out of scope entry or
+`disco#info` or a probe: what the answer is when the data it depends on cannot be read, such
+as the database being unreachable. Every pair is settled by an `R`, an Out of scope entry or
 an open question.
 
 - Bad: typing indicators are shown on a chat state and cleared on another chat state, on a
