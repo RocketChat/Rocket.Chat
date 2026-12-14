@@ -108,11 +108,19 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom): Promise
 		onlyRead: !toAll && !toHere && !unreadAllMessages,
 	}).toArray();
 
-	// Give priority to user mentions over group mentions
+	// A user mention takes priority over a group mention only for the people it names;
+	// everyone else in the room still gets the group mention from @all / @here.
 	if (userIds.length) {
 		await Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds(room._id, userIds, 1, userMentionInc, message.u._id);
-	} else if (toAll || toHere) {
-		await Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserId(room._id, message.u._id, 1, groupMentionInc);
+	}
+	if (toAll || toHere) {
+		await Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserIds(
+			room._id,
+			[message.u._id, ...userIds],
+			1,
+			groupMentionInc,
+			message.u._id,
+		);
 	}
 
 	if (!toAll && !toHere && unreadAllMessages) {
@@ -134,15 +142,26 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom): Promise
 		}
 
 		const hasUserMention = userIds.includes(sub.u._id);
-		const shouldIncUnread = hasUserMention || toAll || toHere || unreadAllMessages;
+		const hasGroupMention = (toAll || toHere) && !hasUserMention;
+
+		// Keep the realtime update in step with the counters written to the database above.
+		let unreadInc = 0;
+		if (hasUserMention) {
+			unreadInc = userMentionInc;
+		} else if (hasGroupMention) {
+			unreadInc = groupMentionInc;
+		} else if (unreadAllMessages) {
+			unreadInc = 1;
+		}
+
 		void notifyOnSubscriptionChanged(
 			{
 				...sub,
 				alert: true,
 				open: true,
-				...(shouldIncUnread && { unread: sub.unread + 1 }),
+				...(unreadInc > 0 && { unread: sub.unread + unreadInc }),
 				...(hasUserMention && { userMentions: sub.userMentions + 1 }),
-				...((toAll || toHere) && { groupMentions: sub.groupMentions + 1 }),
+				...(hasGroupMention && { groupMentions: sub.groupMentions + 1 }),
 			},
 			'updated',
 		);
