@@ -22,6 +22,9 @@ const systemLoggerStub = {
 const roomCoordinatorStub = {
 	getRoomDirectives: sinon.stub(),
 };
+const subscriptionsModelStub = { findOneByRoomIdAndUserId: sinon.stub() };
+const usersModelStub = { findOneByIdAndLoginToken: sinon.stub() };
+const canAccessRoomIdStub = sinon.stub();
 
 let FileUpload: any;
 let FileUploadClass: any;
@@ -34,6 +37,9 @@ describe('FileUpload', () => {
 		mock.module('../../../i18n', { exports: {} });
 		mock.module('../../../logger/system', { exports: { SystemLogger: systemLoggerStub } });
 		mock.module('../../../rooms/roomCoordinator', { exports: { roomCoordinator: roomCoordinatorStub } });
+		mock.module('../../../authorization/canAccessRoom', {
+			exports: { canAccessRoomAsync: sinon.stub(), canAccessRoomIdAsync: canAccessRoomIdStub },
+		});
 		mock.module('../../../../ufs', { exports: {} });
 		mock.module('../../../../ufs/ufs-methods', { exports: {} });
 		mock.module('../../../../settings', { exports: { settings: settingsStub } });
@@ -54,6 +60,8 @@ describe('FileUpload', () => {
 
 	before(() => {
 		mockModel('Messages', messagesModelStub);
+		mockModel('Subscriptions', subscriptionsModelStub);
+		mockModel('Users', usersModelStub);
 		new FileUploadClass({ name: 'fakeStorage:Uploads', model: fakeStorageModel, store: {} });
 		settingsGetMap.set('FileUpload_Storage_Type', 'fakeStorage');
 		settingsStub.get.callsFake((settingName) => settingsGetMap.get(settingName));
@@ -66,6 +74,9 @@ describe('FileUpload', () => {
 		validateAndDecodeJWTStub.reset();
 		systemLoggerStub.error.reset();
 		roomCoordinatorStub.getRoomDirectives.reset();
+		subscriptionsModelStub.findOneByRoomIdAndUserId.reset();
+		usersModelStub.findOneByIdAndLoginToken.reset();
+		canAccessRoomIdStub.reset();
 		settingsGetMap.clear();
 		settingsGetMap.set('FileUpload_Storage_Type', 'fakeStorage');
 	});
@@ -353,6 +364,76 @@ describe('FileUpload', () => {
 				const result = await FileUpload.requestCanAccessFiles(request, file);
 				expect(result).to.be.false;
 			});
+		});
+
+		it('should apply the room membership rule to a user signed in with a login token', async () => {
+			settingsGetMap.set('FileUpload_ProtectFiles', true);
+			settingsGetMap.set('FileUpload_Restrict_to_room_members', true);
+			usersModelStub.findOneByIdAndLoginToken.resolves({ _id: 'user-1' });
+			subscriptionsModelStub.findOneByRoomIdAndUserId.resolves(null);
+
+			const request = {
+				headers: { 'x-user-id': 'user-1', 'x-auth-token': 'auth-token' },
+				url: '/file-upload/test-file-id/test-file.png',
+			} as any;
+
+			const result = await FileUpload.requestCanAccessFiles(request, { _id: 'test-file-id', rid: 'room-1' });
+			expect(result).to.be.false;
+			sinon.assert.calledOnceWithExactly(usersModelStub.findOneByIdAndLoginToken, 'user-1', 'hashed_auth-token', sinon.match.any);
+			sinon.assert.calledOnceWithExactly(subscriptionsModelStub.findOneByRoomIdAndUserId, 'room-1', 'user-1', sinon.match.any);
+		});
+	});
+
+	describe('canUserAccessFile', () => {
+		const file = { _id: 'test-file-id', rid: 'room-1' };
+
+		it('should allow any user when files are not protected', async () => {
+			settingsGetMap.set('FileUpload_ProtectFiles', false);
+			settingsGetMap.set('FileUpload_Restrict_to_room_members', true);
+
+			expect(await FileUpload.canUserAccessFile('user-1', file)).to.be.true;
+			sinon.assert.notCalled(subscriptionsModelStub.findOneByRoomIdAndUserId);
+		});
+
+		it('should allow any user when the file belongs to no room', async () => {
+			settingsGetMap.set('FileUpload_ProtectFiles', true);
+			settingsGetMap.set('FileUpload_Restrict_to_room_members', true);
+
+			expect(await FileUpload.canUserAccessFile('user-1', { _id: 'test-file-id' })).to.be.true;
+		});
+
+		it('should allow any user when no restriction is set', async () => {
+			settingsGetMap.set('FileUpload_ProtectFiles', true);
+
+			expect(await FileUpload.canUserAccessFile('user-1', file)).to.be.true;
+		});
+
+		it('should allow only the room members when restricted to room members', async () => {
+			settingsGetMap.set('FileUpload_ProtectFiles', true);
+			settingsGetMap.set('FileUpload_Restrict_to_room_members', true);
+			subscriptionsModelStub.findOneByRoomIdAndUserId.withArgs('room-1', 'member').resolves({ _id: 'sub-1' });
+			subscriptionsModelStub.findOneByRoomIdAndUserId.withArgs('room-1', 'outsider').resolves(null);
+
+			expect(await FileUpload.canUserAccessFile('member', file)).to.be.true;
+			expect(await FileUpload.canUserAccessFile('outsider', file)).to.be.false;
+		});
+
+		it('should allow the users who can access the room when restricted to them', async () => {
+			settingsGetMap.set('FileUpload_ProtectFiles', true);
+			settingsGetMap.set('FileUpload_Restrict_to_users_who_can_access_room', true);
+			canAccessRoomIdStub.withArgs('room-1', 'reader').resolves(true);
+			canAccessRoomIdStub.withArgs('room-1', 'outsider').resolves(false);
+
+			expect(await FileUpload.canUserAccessFile('reader', file)).to.be.true;
+			expect(await FileUpload.canUserAccessFile('outsider', file)).to.be.false;
+		});
+
+		it('should deny every user when both restrictions are set', async () => {
+			settingsGetMap.set('FileUpload_ProtectFiles', true);
+			settingsGetMap.set('FileUpload_Restrict_to_room_members', true);
+			settingsGetMap.set('FileUpload_Restrict_to_users_who_can_access_room', true);
+
+			expect(await FileUpload.canUserAccessFile('user-1', file)).to.be.false;
 		});
 	});
 
