@@ -3,10 +3,10 @@ import type { IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatRooms, Subscriptions } from '@rocket.chat/models';
 import { isLivechatRoomOnHoldProps, isLivechatRoomResumeOnHoldProps, isPOSTLivechatRoomPriorityParams } from '@rocket.chat/rest-typings';
 
-import { removePriorityFromRoom, updateRoomPriority } from './lib/priorities';
 import { API } from '../../../../../server/api';
 import { hasPermissionAsync } from '../../../../../server/lib/authorization/hasPermission';
 import { i18n } from '../../../../../server/lib/i18n';
+import { removePriorityFromRoom, updateRoomPriority } from './lib/priorities';
 
 API.v1.addRoute(
 	'livechat/room.onHold',

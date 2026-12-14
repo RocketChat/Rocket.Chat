@@ -1,8 +1,8 @@
 import type { AutoUpdateRecord } from '@rocket.chat/core-services';
 
-import { publishMeteorCollection } from './meteorCollection';
-import type { Server } from '../Server';
 import { MeteorCollection } from '../lib/MeteorCollection';
+import type { Server } from '../Server';
+import { publishMeteorCollection } from './meteorCollection';
 
 export type ClientVersion = Omit<AutoUpdateRecord, '_id'>;
 

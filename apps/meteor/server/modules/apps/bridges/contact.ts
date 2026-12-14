@@ -1,6 +1,6 @@
 import type { IAppServerOrchestrator } from '@rocket.chat/apps';
-import { ContactBridge } from '@rocket.chat/apps/dist/server/bridges/ContactBridge';
 import type { ILivechatContact } from '@rocket.chat/apps-engine/definition/livechat';
+import { ContactBridge } from '@rocket.chat/apps/dist/server/bridges/ContactBridge';
 
 import { addContactEmail } from '../../../lib/omnichannel/contacts/addContactEmail';
 import { verifyContactChannel } from '../../../lib/omnichannel/contacts/verifyContactChannel';

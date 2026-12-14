@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 
-import type { ItemMediaContract } from './Item.contract';
-import { joinClasses } from './classes';
-import type { ItemPartProps } from './types';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebDivRef } from '../../types/WebElementAttributes';
+import { joinClasses } from './classes';
+import type { ItemMediaContract } from './Item.contract';
+import type { ItemPartProps } from './types';
 
 export type ItemMediaProps = ItemPartProps<ItemMediaContract>;
 

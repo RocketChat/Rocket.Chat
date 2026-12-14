@@ -7,6 +7,8 @@ export type TableIdentityCellProps = {
 	title: ReactNode;
 	/** An icon before the name, such as the room's type. */
 	titleIcon?: ReactNode;
+	/** Shown after the name on its line and never cut, such as the room's tags; the name truncates first. */
+	titleAddon?: ReactNode;
 	/** A quieter line under the name, such as the username. */
 	subtitle?: ReactNode;
 	/** Shown under the name and subtitle, such as a row of tags. */
@@ -16,7 +18,7 @@ export type TableIdentityCellProps = {
 /**
  * Who or what a table row is about: an optional avatar or icon, the name, and a quieter line under it.
  */
-const TableIdentityCell = ({ media, title, titleIcon, subtitle, children }: TableIdentityCellProps) => {
+const TableIdentityCell = ({ media, title, titleIcon, titleAddon, subtitle, children }: TableIdentityCellProps) => {
 	const name = (
 		<Text fontScale='p2m' color='default' truncate>
 			{title}
@@ -32,10 +34,19 @@ const TableIdentityCell = ({ media, title, titleIcon, subtitle, children }: Tabl
 			)}
 			<Box display='flex' flexDirection='column' rowGap='x4' withTruncatedText>
 				<div>
-					{titleIcon ? (
-						<Box display='flex' alignItems='center' gap='x4' color='hint' withTruncatedText>
-							{titleIcon}
+					{titleIcon || titleAddon ? (
+						<Box display='flex' alignItems='center' gap='x4' withTruncatedText>
+							{titleIcon && (
+								<Box display='flex' color='hint' flexShrink={0}>
+									{titleIcon}
+								</Box>
+							)}
 							{name}
+							{titleAddon && (
+								<Box display='flex' flexShrink={0}>
+									{titleAddon}
+								</Box>
+							)}
 						</Box>
 					) : (
 						name

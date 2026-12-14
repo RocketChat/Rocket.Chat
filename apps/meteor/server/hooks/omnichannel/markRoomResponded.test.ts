@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -25,15 +25,17 @@ const isMessageFromBotMock = { isMessageFromBot: Sinon.stub() };
 
 let markRoomResponded: any;
 
-before(async () => {
-	mock.module('../../lib/callbacks', { exports: { callbacks: { add: Sinon.stub(), priority: { HIGH: 'high' } } } });
-	mock.module('../../lib/notifyListener', { exports: { notifyOnLivechatInquiryChanged: Sinon.stub() } });
-	mock.module('../../settings', { exports: { settings: settingsGetMock } });
-	mock.module('../../lib/omnichannel/isMessageFromBot', { exports: { default: isMessageFromBotMock } });
-	({ markRoomResponded } = await import('./markRoomResponded'));
-});
-
 describe('markRoomResponded', () => {
+	before(async () => {
+		mock.module('../../lib/callbacks', { exports: { callbacks: { add: Sinon.stub(), priority: { HIGH: 'high' } } } });
+		mock.module('../../lib/notifyListener', { exports: { notifyOnLivechatInquiryChanged: Sinon.stub() } });
+		mock.module('../../settings', { exports: { settings: settingsGetMock } });
+		mock.module('../../lib/omnichannel/isMessageFromBot', { exports: { default: isMessageFromBotMock } });
+		({ markRoomResponded } = await import('./markRoomResponded'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LivechatContacts', models.LivechatContacts);
 		mockModel('LivechatInquiry', models.LivechatInquiry);

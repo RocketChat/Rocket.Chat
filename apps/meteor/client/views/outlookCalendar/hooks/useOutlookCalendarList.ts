@@ -2,9 +2,9 @@ import { useToastMessageDispatch, useEndpoint, useSetting } from '@rocket.chat/u
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { useOutlookAuthenticationMutation } from './useOutlookAuthentication';
 import { getErrorMessage } from '../../../lib/errorHandling';
 import { syncOutlookEvents } from '../lib/syncOutlookEvents';
+import { useOutlookAuthenticationMutation } from './useOutlookAuthentication';
 
 export const useOutlookCalendarListForToday = () => {
 	return useOutlookCalendarList(new Date());

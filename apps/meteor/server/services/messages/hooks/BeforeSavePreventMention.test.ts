@@ -1,4 +1,4 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
@@ -10,24 +10,26 @@ class ClientSafeError extends Error {}
 
 let BeforeSavePreventMention: any;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', {
-		exports: {
-			Authorization,
-			ClientSafeError,
-		},
-	});
-	mock.module('../../../lib/i18n', {
-		exports: {
-			i18n: {
-				t: (s: any) => s,
-			},
-		},
-	});
-	({ BeforeSavePreventMention } = await import('./BeforeSavePreventMention'));
-});
-
 describe('Prevent mention on messages', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', {
+			exports: {
+				Authorization,
+				ClientSafeError,
+			},
+		});
+		mock.module('../../../lib/i18n', {
+			exports: {
+				i18n: {
+					t: (s: any) => s,
+				},
+			},
+		});
+		({ BeforeSavePreventMention } = await import('./BeforeSavePreventMention'));
+	});
+
+	after(() => mock.restoreAll());
+
 	it('should return void if message has no mentions', async () => {
 		const preventMention = new BeforeSavePreventMention();
 

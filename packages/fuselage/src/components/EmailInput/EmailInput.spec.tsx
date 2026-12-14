@@ -1,8 +1,8 @@
 import { composeStories } from '@storybook/react';
 import { axe } from 'jest-axe';
 
-import * as stories from './EmailInput.stories';
 import { render } from '../../testing';
+import * as stories from './EmailInput.stories';
 
 const { Default } = composeStories(stories);
 

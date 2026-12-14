@@ -4,8 +4,6 @@ import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
 import type { ReactNode } from 'react';
 import { Suspense, useMemo } from 'react';
 
-import { PreviewMediaContextProvider } from './PreviewMediaContext.js';
-import { useCallDevicePreview } from './useCallDevicePreview.js';
 import { NOISE_METHOD_LABELS, VIDEO_QUALITY_LABELS, choicesOf } from '../call/lib/mediaChoiceLabels.js';
 import type { PreflightMedia } from '../context/definitions.js';
 import type { NoiseSuppressionSelection } from '../devices/NoiseSuppressionContext.js';
@@ -17,6 +15,8 @@ import {
 	useNoiseSuppressionPreference,
 	useVideoQualityPreference,
 } from '../hooks/useCallDevicesInitialState.js';
+import { PreviewMediaContextProvider } from './PreviewMediaContext.js';
+import { useCallDevicePreview } from './useCallDevicePreview.js';
 
 const QUALITIES = choicesOf(VIDEO_QUALITY_LABELS);
 

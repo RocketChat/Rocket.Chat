@@ -1,10 +1,10 @@
 import { LivechatPriority } from '@rocket.chat/models';
 import { isGETLivechatPrioritiesParams, isPUTLivechatPriority } from '@rocket.chat/rest-typings';
 
-import { findPriority, updatePriority } from './lib/priorities';
 import { API } from '../../../../../server/api';
 import { getPaginationItems } from '../../../../../server/api/lib/getPaginationItems';
 import { notifyOnLivechatPriorityChanged } from '../../../../../server/lib/notifyListener';
+import { findPriority, updatePriority } from './lib/priorities';
 
 API.v1.addRoute(
 	'livechat/priorities',

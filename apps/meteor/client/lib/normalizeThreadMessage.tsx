@@ -5,10 +5,10 @@ import type { Root } from '@rocket.chat/message-parser';
 import { MessageTypes } from '@rocket.chat/message-types';
 import type { TFunction } from 'i18next';
 
-import { getMarkdownParserLimit } from './getMarkdownParserLimit';
-import { toPlainTextRoot } from './toPlainTextRoot';
 import { filterMarkdown } from '../../lib/markdown/parser/filtered/filtered';
 import GazzodownText from '../components/GazzodownText';
+import { getMarkdownParserLimit } from './getMarkdownParserLimit';
+import { toPlainTextRoot } from './toPlainTextRoot';
 
 const tryParseWithLimit = (text: string): Root | undefined => {
 	if (text.length > getMarkdownParserLimit()) {

@@ -15,13 +15,13 @@ import { Random } from '@rocket.chat/random';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
 import { API } from '../..';
-import { setCustomField } from './lib/customFields';
 import { getFileExtension } from '../../../../lib/utils/getFileExtension';
 import { FileUpload } from '../../../lib/media/file-upload';
 import type { ILivechatMessage } from '../../../lib/omnichannel/localTypes';
 import { sendMessage } from '../../../lib/omnichannel/messages';
 import { createRoom } from '../../../lib/omnichannel/rooms';
 import { settings } from '../../../settings';
+import { setCustomField } from './lib/customFields';
 
 const logger = new Logger('SMS');
 

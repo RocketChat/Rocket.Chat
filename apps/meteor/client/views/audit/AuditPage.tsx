@@ -4,12 +4,12 @@ import { ListSkeleton, Page, PageHeader, PageScrollableContentWithShadow } from 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTabs } from '../../components/PageTabs';
+import { getErrorMessage } from '../../lib/errorHandling';
 import AuditForm from './components/AuditForm';
 import AuditResult from './components/AuditResult';
 import { useAuditMutation } from './hooks/useAuditMutation';
 import { useAuditTab } from './hooks/useAuditTab';
-import { PageTabs } from '../../components/PageTabs';
-import { getErrorMessage } from '../../lib/errorHandling';
 
 const AuditPage = () => {
 	const [type, setType] = useAuditTab();

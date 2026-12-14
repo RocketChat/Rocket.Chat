@@ -1,6 +1,7 @@
 import { Box, Divider } from '@rocket.chat/fuselage';
-import { GenericModal } from '@rocket.chat/ui-client';
-import { Fragment, memo } from 'react';
+import { GenericModal, useRegisteredShortcuts } from '@rocket.chat/ui-client';
+import type { ShortcutEntry } from '@rocket.chat/ui-client';
+import { Fragment, memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 type KeyCombo = {
@@ -9,57 +10,82 @@ type KeyCombo = {
 };
 
 type ShortcutDefinition = {
-	id: string;
 	descriptionKey: string;
 	combos: readonly KeyCombo[];
 };
 
-const SHORTCUTS: readonly ShortcutDefinition[] = [
+const parseKeyToken = (token: string): { mac: string; other: string } => {
+	switch (token) {
+		case '$mod':
+			return { mac: 'Command', other: 'Control' };
+		case 'Shift':
+			return { mac: 'Shift', other: 'Shift' };
+		case 'Control':
+			return { mac: 'Control', other: 'Control' };
+		case 'Alt':
+			return { mac: 'Option', other: 'Alt' };
+		case 'Meta':
+			return { mac: 'Command', other: 'Meta' };
+		default:
+			return { mac: token, other: token };
+	}
+};
+
+const parseTinykeysCombo = (key: string): KeyCombo => {
+	const steps = key.split(' ');
+	const allParts = steps.flatMap((step) => step.split('+').map(parseKeyToken));
+
+	return {
+		mac: allParts.map((p) => p.mac),
+		other: allParts.map((p) => p.other),
+	};
+};
+
+const groupRegisteredShortcuts = (entries: ShortcutEntry[]): ShortcutDefinition[] => {
+	const grouped = new Map<string, ShortcutDefinition>();
+
+	for (const entry of entries) {
+		if (!entry.descriptionKey) {
+			continue;
+		}
+
+		const existing = grouped.get(entry.descriptionKey);
+		const combo = parseTinykeysCombo(entry.key);
+
+		if (existing) {
+			existing.combos = [...existing.combos, combo];
+		} else {
+			grouped.set(entry.descriptionKey, {
+				descriptionKey: entry.descriptionKey,
+				combos: [combo],
+			});
+		}
+	}
+
+	return Array.from(grouped.values());
+};
+
+// Shortcuts handled by React onKeyDown handlers in the composer, not registered in the ShortcutRegistry.
+const COMPOSER_SHORTCUTS: readonly ShortcutDefinition[] = [
 	{
-		id: 'openKeyboardShortcuts',
-		descriptionKey: 'Keyboard_Shortcuts_Show_Keyboard_Shortcuts',
-		combos: [{ mac: ['Shift', '?'], other: ['Shift', '?'] }],
-	},
-	{
-		id: 'openSearch',
-		descriptionKey: 'Keyboard_Shortcuts_Open_Channel_Slash_User_Search',
-		combos: [
-			{ mac: ['Command', 'P'], other: ['Control', 'P'] },
-			{ mac: ['Command', 'K'], other: ['Control', 'K'] },
-		],
-	},
-	{
-		id: 'markAllAsRead',
-		descriptionKey: 'Keyboard_Shortcuts_Mark_all_as_read',
-		combos: [{ mac: ['Shift', 'Escape'], other: ['Control', 'Escape'] }],
-	},
-	{
-		id: 'editPreviousMessage',
 		descriptionKey: 'Keyboard_Shortcuts_Edit_Previous_Message',
 		combos: [{ mac: ['ArrowUp'], other: ['ArrowUp'] }],
 	},
 	{
-		id: 'moveToBeginningHorizontal',
 		descriptionKey: 'Keyboard_Shortcuts_Move_To_Beginning_Of_Message',
-		combos: [{ mac: ['Command', 'ArrowLeft'], other: ['Alt', 'ArrowLeft'] }],
+		combos: [
+			{ mac: ['Command', 'ArrowLeft'], other: ['Alt', 'ArrowLeft'] },
+			{ mac: ['Command', 'ArrowUp'], other: ['Alt', 'ArrowUp'] },
+		],
 	},
 	{
-		id: 'moveToBeginningVertical',
-		descriptionKey: 'Keyboard_Shortcuts_Move_To_Beginning_Of_Message',
-		combos: [{ mac: ['Command', 'ArrowUp'], other: ['Alt', 'ArrowUp'] }],
-	},
-	{
-		id: 'moveToEndHorizontal',
 		descriptionKey: 'Keyboard_Shortcuts_Move_To_End_Of_Message',
-		combos: [{ mac: ['Command', 'ArrowRight'], other: ['Alt', 'ArrowRight'] }],
+		combos: [
+			{ mac: ['Command', 'ArrowRight'], other: ['Alt', 'ArrowRight'] },
+			{ mac: ['Command', 'ArrowDown'], other: ['Alt', 'ArrowDown'] },
+		],
 	},
 	{
-		id: 'moveToEndVertical',
-		descriptionKey: 'Keyboard_Shortcuts_Move_To_End_Of_Message',
-		combos: [{ mac: ['Command', 'ArrowDown'], other: ['Alt', 'ArrowDown'] }],
-	},
-	{
-		id: 'newLine',
 		descriptionKey: 'Keyboard_Shortcuts_New_Line_In_Message',
 		combos: [{ mac: ['Shift', 'Enter'], other: ['Shift', 'Enter'] }],
 	},
@@ -89,12 +115,15 @@ export type KeyboardShortcutsModalProps = {
 const KeyboardShortcutsModal = ({ onClose }: KeyboardShortcutsModalProps) => {
 	const { t } = useTranslation();
 	const isMac = isMacPlatform();
+	const { entries } = useRegisteredShortcuts();
+
+	const shortcuts = useMemo(() => [...groupRegisteredShortcuts(entries), ...COMPOSER_SHORTCUTS], [entries]);
 
 	return (
 		<GenericModal icon='keyboard' variant='info' title={t('Keyboard_Shortcuts_Title')} cancelText={t('Close')} onCancel={onClose}>
 			<Box is='dl' aria-label={t('Keyboard_Shortcuts_Title')} margin={0}>
-				{SHORTCUTS.map(({ id, descriptionKey, combos }) => (
-					<Box key={id} marginBlockEnd={12}>
+				{shortcuts.map(({ descriptionKey, combos }) => (
+					<Box key={descriptionKey} marginBlockEnd={12}>
 						<Box is='dt' fontScale='p2m' fontWeight='700' marginBlockEnd={4}>
 							{t(descriptionKey)}
 						</Box>

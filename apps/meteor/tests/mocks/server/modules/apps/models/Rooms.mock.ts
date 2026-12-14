@@ -2,9 +2,9 @@ import type { IAppsRoom } from '@rocket.chat/apps';
 import { RoomType } from '@rocket.chat/apps-engine/definition/rooms';
 import type { IRoom } from '@rocket.chat/core-typings';
 
+import { createFakeOmnichannelRoom } from '../../../../data';
 import { BaseModelMock } from './BaseModel.mock';
 import { UsersMock } from './Users.mock';
-import { createFakeOmnichannelRoom } from '../../../../data';
 
 export class RoomsMock extends BaseModelMock {
 	data = {

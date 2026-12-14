@@ -1,9 +1,9 @@
 import type { IUpload } from '@rocket.chat/core-typings';
 import type { ObjectId } from 'mongodb';
 
+import { db, GridFSBucket } from '../database/utils';
 import { UploadFS } from './ufs';
 import type { StoreOptions } from './ufs-store';
-import { db, GridFSBucket } from '../database/utils';
 
 type GridFSStoreOptions = StoreOptions & {
 	chunkSize: number;

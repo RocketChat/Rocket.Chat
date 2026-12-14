@@ -1,5 +1,5 @@
-import type { AvatarAccessibilityAttributes, AvatarSize } from './AvatarContainer.contract';
 import type { CommonAttributes, PressEvents } from '../../types/Attributes.contract';
+import type { AvatarAccessibilityAttributes, AvatarSize } from './AvatarContainer.contract';
 
 export type AvatarObjectFit = 'contain' | 'cover' | 'fill' | 'none' | 'scale-down';
 

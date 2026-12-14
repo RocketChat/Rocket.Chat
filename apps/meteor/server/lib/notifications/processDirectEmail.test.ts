@@ -36,17 +36,6 @@ const authorization = new AuthorizationDouble();
 
 let processDirectEmail: any;
 
-before(async () => {
-	mock.module('../../hooks/rooms/beforeSendMessageToRoom', { exports: { beforeSendMessageToRoom } });
-	mock.module('../../settings', { exports: { settings: { get: (id: string) => settingValues[id] } } });
-	mock.module('../authorization', { exports: { canAccessRoomAsync } });
-	mock.module('../messages/sendMessage', { exports: { sendMessage } });
-	mock.module('../metrics', {
-		exports: { metrics: { messagesSent: { inc: sandbox.stub() }, messagesSentTotal: { inc: sandbox.stub() } } },
-	});
-	({ processDirectEmail } = await import('./processDirectEmail'));
-});
-
 const mid = 'message-id';
 const rid = 'room-id';
 const replier = { _id: 'replier-id', username: 'replier', name: 'Replier' };
@@ -67,6 +56,19 @@ const postedMessage = () => {
 };
 
 describe('processDirectEmail', () => {
+	before(async () => {
+		mock.module('../../hooks/rooms/beforeSendMessageToRoom', { exports: { beforeSendMessageToRoom } });
+		mock.module('../../settings', { exports: { settings: { get: (id: string) => settingValues[id] } } });
+		mock.module('../authorization', { exports: { canAccessRoomAsync } });
+		mock.module('../messages/sendMessage', { exports: { sendMessage } });
+		mock.module('../metrics', {
+			exports: { metrics: { messagesSent: { inc: sandbox.stub() }, messagesSentTotal: { inc: sandbox.stub() } } },
+		});
+		({ processDirectEmail } = await import('./processDirectEmail'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		api.setBroker(new LocalBroker());
 		api.registerService(authorization);

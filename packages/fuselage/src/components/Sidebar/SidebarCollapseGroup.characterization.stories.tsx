@@ -3,9 +3,6 @@ import { createRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { expect, fireEvent, fn, userEvent } from 'storybook/test';
 
-import { SidebarCollapseGroup } from './SidebarCollapseGroup';
-import { SidebarCollapseGroupMenu } from './SidebarCollapseGroupMenu';
-import { SidebarItem, SidebarItemBadge, SidebarItemLink, SidebarItemTitle } from './SidebarItem';
 import {
 	ariaSnapshot,
 	computed,
@@ -17,6 +14,9 @@ import {
 	shellClasses,
 } from '../../testing/g0';
 import { IconButton } from '../Button';
+import { SidebarCollapseGroup } from './SidebarCollapseGroup';
+import { SidebarCollapseGroupMenu } from './SidebarCollapseGroupMenu';
+import { SidebarItem, SidebarItemBadge, SidebarItemLink, SidebarItemTitle } from './SidebarItem';
 
 // G0 characterization of SidebarCollapseGroup, SidebarGroupTitle and SidebarCollapseGroupMenu on their develop implementation.
 // A rewrite passes these unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md.
@@ -194,6 +194,43 @@ export const OwnCollapsing: Story = {
 		// Nothing toggles a group whose `expanded` belongs to the consumer
 		await userEvent.click(bar('fixed'));
 		await expect(bar('fixed')).toHaveAttribute('aria-expanded', 'true');
+	},
+};
+
+const onFixedToggle = fn();
+
+export const Noncollapsible: Story = {
+	render: () => (
+		<SidebarCollapseGroup
+			title='Favorites'
+			expanded={false}
+			noncollapsible
+			badge={<SidebarItemBadge>1</SidebarItemBadge>}
+			onToggle={onFixedToggle}
+		>
+			{row('general')}
+		</SidebarCollapseGroup>
+	),
+	play: async ({ canvasElement }) => {
+		onFixedToggle.mockClear();
+		const bar = canvasElement.querySelector('[role=button]') as HTMLElement;
+		await expect(bar).toHaveAttribute('aria-disabled', 'true');
+		await expect(bar).toHaveAttribute('aria-expanded', 'true');
+		await expect(bar).toHaveAttribute('tabindex', '0');
+
+		await userEvent.click(bar);
+		bar.focus();
+		await userEvent.keyboard('{Enter}');
+		await userEvent.keyboard(' ');
+		await expect(onFixedToggle).not.toHaveBeenCalled();
+		await expect(canvasElement.querySelector('.rcx-sidebar-collapse-group__panel')).toHaveClass(
+			'rcx-sidebar-collapse-group__panel--expanded',
+		);
+		await expect(bar.querySelector('.rcx-chevron')).toBeNull();
+		await expect(canvasElement.querySelector('.rcx-sidebar-collapse-group__bar')).not.toHaveClass(
+			'rcx-sidebar-collapse-group__bar--unread',
+		);
+		await expect(bar).not.toHaveTextContent('1');
 	},
 };
 

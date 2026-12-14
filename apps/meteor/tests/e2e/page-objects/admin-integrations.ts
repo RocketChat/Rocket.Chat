@@ -39,6 +39,18 @@ export class AdminIntegrations extends Admin {
 		return this.page.getByRole('textbox', { name: 'Webhook URL' });
 	}
 
+	get outgoingHistoryHeading(): Locator {
+		return this.page.getByRole('heading', { name: 'Outgoing WebHook integration history', exact: true });
+	}
+
+	get outgoingHistoryEmptyState(): Locator {
+		return this.page.getByText('This outgoing webhook integration has yet to have any history recorded.');
+	}
+
+	async gotoOutgoingHistory(integrationId: string): Promise<void> {
+		await this.navigateTo(`${this.route}/history/outgoing/${integrationId}`, this.outgoingHistoryHeading);
+	}
+
 	async deleteIntegrationByName(name: string) {
 		await this.getIntegrationByName(name).click();
 		await this.btnDelete.click();

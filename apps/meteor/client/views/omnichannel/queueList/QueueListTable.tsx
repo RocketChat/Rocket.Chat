@@ -19,8 +19,8 @@ import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { QueueListFilter } from './QueueListFilter';
 import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
+import { QueueListFilter } from './QueueListFilter';
 
 const QueueListTable = () => {
 	const { t } = useTranslation();

@@ -8,8 +8,8 @@ import { Utilities } from '../../../../ee/lib/misc/Utilities';
 import { useUiKitActionManager } from '../../../hooks/uikit/useUiKitActionManager';
 import { useAppActionButtons, getIdForActionButton } from '../../../hooks/useAppActionButtons';
 import { useApplyButtonFilters } from '../../../hooks/useApplyButtonFilters';
-import type { MessageActionContext, MessageActionConfig } from '../../../lib/MessageAction';
 import { UiKitTriggerTimeoutError } from '../../../lib/errors/UiKitTriggerTimeoutError';
+import type { MessageActionContext, MessageActionConfig } from '../../../lib/MessageAction';
 
 const filterActionsByContext = (context: string | undefined, action: IUIActionButton) => {
 	if (!context) {

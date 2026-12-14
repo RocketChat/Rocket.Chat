@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 import type { CSSProperties } from 'react';
 
-import type { ToastBarProgressProps } from './ToastBarWebProps';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { openStyle } from '../../helpers/openStyle';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
+import type { ToastBarProgressProps } from './ToastBarWebProps';
 
 export type { ToastBarProgressProps } from './ToastBarWebProps';
 

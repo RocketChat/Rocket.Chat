@@ -1,43 +1,18 @@
+import { useShortcut } from '@rocket.chat/ui-client';
+import type { ShortcutScope } from '@rocket.chat/ui-client';
 import { useSetModal } from '@rocket.chat/ui-contexts';
-import { useEffect } from 'react';
-import { tinykeys } from 'tinykeys';
 
 import KeyboardShortcutsModal from '../../../navbar/NavBarSettingsToolbar/UserMenu/KeyboardShortcutsModal';
 
-const shouldIgnoreKeyStroke = (target: EventTarget | null): boolean => {
-	if (!(target instanceof Element)) {
-		return false;
-	}
-
-	if (target instanceof HTMLElement && target.isContentEditable) {
-		return true;
-	}
-
-	const { tagName } = target;
-	if (tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT') {
-		return true;
-	}
-
-	return target.closest('dialog[open]') !== null;
-};
-
-export const useKeyboardShortcutsHotkey = () => {
+export const useKeyboardShortcutsHotkey = (scope: ShortcutScope = 'workspace') => {
 	const setModal = useSetModal();
 
-	useEffect(() => {
-		const handler = (event: KeyboardEvent) => {
-			if (shouldIgnoreKeyStroke(event.target)) {
-				return;
-			}
-
+	useShortcut(
+		'Shift+?',
+		(event) => {
 			event.preventDefault();
-
-			const handleClose = () => setModal(null);
-			setModal(<KeyboardShortcutsModal onClose={handleClose} />);
-		};
-
-		return tinykeys(window, {
-			'Shift+?': handler,
-		});
-	}, [setModal]);
+			setModal(<KeyboardShortcutsModal onClose={() => setModal(null)} />);
+		},
+		{ scope, descriptionKey: 'Keyboard_Shortcuts_Show_Keyboard_Shortcuts', category: 'General' },
+	);
 };

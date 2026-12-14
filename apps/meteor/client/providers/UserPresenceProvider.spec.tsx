@@ -4,8 +4,8 @@ import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useContext } from 'react';
 
-import UserPresenceProvider from './UserPresenceProvider';
 import { Presence } from '../lib/presence';
+import UserPresenceProvider from './UserPresenceProvider';
 
 jest.mock('../lib/presence', () => ({
 	Presence: {

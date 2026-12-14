@@ -3,6 +3,12 @@ import { styled, View } from '@tamagui/core';
 import { isValidElement, useCallback, useMemo, useState } from 'react';
 import type { ElementType, ReactNode } from 'react';
 
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import { pickWebRowHandlers } from '../../helpers/pickWebRowHandlers';
+import type { WebAnchorRef, WebDivRef, WebLabelRef, WebLiRef } from '../../types/WebElementAttributes';
+import { PressTarget } from '../PressTarget';
 import type { ItemContract } from './Item.contract';
 import ItemContent from './ItemContent';
 import { ItemContext } from './ItemContext';
@@ -10,12 +16,6 @@ import { useItemSurface, type ItemSurface } from './ItemSurfaceContext';
 import { countLines, forEachSlot } from './lines';
 import type { ItemAttributes } from './types';
 import { useIdRegistry } from './useIdRegistry';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { pickWebRowHandlers } from '../../helpers/pickWebRowHandlers';
-import type { WebAnchorRef, WebDivRef, WebLabelRef, WebLiRef } from '../../types/WebElementAttributes';
-import { PressTarget } from '../PressTarget';
 
 export type { ItemAttributes } from './types';
 

@@ -1,9 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { FlexTab } from './flextab';
 import { MenuMore } from '../menu';
 import { ConfirmDeleteTeamModal, ConfirmDeleteRoomModal } from '../modals';
 import { Modal } from '../modals/modal';
+import { FlexTab } from './flextab';
 
 class ConfirmLeaveRoomModal extends Modal {
 	constructor(page: Page) {

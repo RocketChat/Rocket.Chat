@@ -1,9 +1,9 @@
 import type { Meta, StoryFn } from '@storybook/preact';
 
-import SwitchDepartment, { type SwitchDepartmentProps } from './index';
 import { screenDecorator, storeDecorator } from '../../../.storybook/helpers';
 import type { Department } from '../../definitions/departments';
 import store, { type StoreState } from '../../store';
+import SwitchDepartment, { type SwitchDepartmentProps } from './index';
 
 type StoryArgs = SwitchDepartmentProps & Partial<StoreState>;
 

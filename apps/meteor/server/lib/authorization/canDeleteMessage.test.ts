@@ -7,8 +7,8 @@ import { registerModel } from '@rocket.chat/models';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { canDeleteMessageAsync } from './canDeleteMessage';
 import { setValue } from '../../settings/raw';
+import { canDeleteMessageAsync } from './canDeleteMessage';
 
 const sandbox = sinon.createSandbox();
 

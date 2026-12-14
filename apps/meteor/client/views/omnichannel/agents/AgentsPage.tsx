@@ -3,10 +3,10 @@ import { ContextualbarDialog, Page, PageHeader, PageContent } from '@rocket.chat
 import { usePermission, useRouteParameter, useRouter } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
+import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
 import AgentEditWithData from './AgentEditWithData';
 import AgentInfo from './AgentInfo';
 import AgentsTable from './AgentsTable';
-import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
 
 const AgentsPage = () => {
 	const { t } = useTranslation();

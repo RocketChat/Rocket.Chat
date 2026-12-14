@@ -13,9 +13,9 @@ import { MucService } from './muc/MucService';
 import { RemoteMucSession } from './muc/RemoteMucSession';
 import { splitOccupantJid } from './muc/stanzas';
 import { StanzaRouter } from './router/StanzaRouter';
-import { S2SManager } from './s2s/S2SManager';
 import type { XmppDnsResolver } from './s2s/dnsResolver';
 import { resolveXmppServer } from './s2s/dnsResolver';
+import { S2SManager } from './s2s/S2SManager';
 import { xml } from './xml/build';
 import { buildReplace } from './xml/correction';
 
@@ -215,10 +215,20 @@ export class XMPPServer {
 
 	mucKickOccupantByJid(params: { roomId: string; bareJid: string; reason?: string }): void {
 		const room = this.muc.getRoom(params.roomId);
-		const occupant = room?.findOccupantByJid(params.bareJid);
-		if (room && occupant) {
+		if (!room) {
+			return;
+		}
+		for (const occupant of room.findOccupantsByJid(params.bareJid)) {
 			room.kick(occupant.nick, params.reason);
 		}
+	}
+
+	mucBanOccupantByJid(params: { roomId: string; bareJid: string }): void {
+		const room = this.muc.getRoom(params.roomId);
+		if (!room) {
+			return;
+		}
+		room.ban(params.bareJid);
 	}
 
 	// --- Remote MUC (we join as a client on behalf of a local user) ---

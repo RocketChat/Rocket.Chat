@@ -1,8 +1,8 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { WebContextualbarFooterProps } from './ContextualbarWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import type { WebContextualbarFooterProps } from './ContextualbarWebProps';
 
 export type ContextualbarFooterProps = WebContextualbarFooterProps;
 

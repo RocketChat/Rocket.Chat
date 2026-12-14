@@ -15,8 +15,8 @@ import { getSupportedLanguages } from '../../lib/autotranslate/functions/getSupp
 import { saveAutoTranslateSettings } from '../../lib/autotranslate/functions/saveSettings';
 import { translateMessage } from '../../lib/autotranslate/functions/translateMessage';
 import { settings } from '../../settings';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 
 type AutotranslateTranslateMessageParamsPOST = {
 	messageId: string;

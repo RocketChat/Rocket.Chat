@@ -1,5 +1,5 @@
 import type { IRoom } from '@rocket.chat/core-typings';
-import { Box, Button, Callout, IconButton } from '@rocket.chat/fuselage';
+import { Button, Callout, IconButton } from '@rocket.chat/fuselage';
 import { RoomAvatar } from '@rocket.chat/ui-avatar';
 import {
 	GenericMenu,
@@ -21,12 +21,12 @@ import {
 } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import { useTeamActions } from './useTeamActions';
 import RetentionPolicyCallout from '../../../../components/InfoPanel/RetentionPolicyCallout';
 import MarkdownText from '../../../../components/MarkdownText';
-import RoomInfoABACSection from '../../../room/contextualBar/Info/RoomInfo/ABAC/RoomInfoABACSection';
 import { useSplitRoomActions } from '../../../room/contextualBar/Info/hooks/useSplitRoomActions';
+import RoomInfoABACSection from '../../../room/contextualBar/Info/RoomInfo/ABAC/RoomInfoABACSection';
 import { useRetentionPolicy } from '../../../room/hooks/useRetentionPolicy';
+import { useTeamActions } from './useTeamActions';
 
 export type TeamsInfoProps = {
 	room: IRoom;
@@ -73,13 +73,13 @@ const TeamsInfo = ({ room, onClickClose, onClickEdit, onClickViewChannels }: Tea
 						</InfoPanelActionGroup>
 					</InfoPanelSection>
 
-					<InfoPanelSection>
-						{room.archived && (
-							<Box marginBlock={16}>
+					{room.archived && (
+						<InfoPanelSection>
+							<InfoPanelField>
 								<Callout type='warning'>{t('Room_archived')}</Callout>
-							</Box>
-						)}
-					</InfoPanelSection>
+							</InfoPanelField>
+						</InfoPanelSection>
+					)}
 
 					<InfoPanelSection>
 						<InfoPanelTitle title={room.fname || room.name || ''} icon='team' />

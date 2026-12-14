@@ -2,8 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test';
 
-import Accordion from './Accordion';
-import AccordionItem from './AccordionItem';
 import {
 	ariaSnapshot,
 	classContract,
@@ -14,6 +12,8 @@ import {
 	forcePseudo,
 	isJsdom,
 } from '../../testing/g0';
+import Accordion from './Accordion';
+import AccordionItem from './AccordionItem';
 
 // G0 characterization of Accordion and AccordionItem on their develop implementation. A rewrite passes these unedited, in jest and
 // in the compiled zero-runtime Storybook; see src/testing/README.md.

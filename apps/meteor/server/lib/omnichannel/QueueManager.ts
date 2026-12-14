@@ -17,13 +17,6 @@ import type { InsertionModel } from '@rocket.chat/model-typings';
 import { LivechatContacts, LivechatDepartment, LivechatInquiry, LivechatRooms, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 
-import { createLivechatRoom, createLivechatInquiry, allowAgentSkipQueue, prepareLivechatRoom } from './Helper';
-import { RoutingManager } from './RoutingManager';
-import { isVerifiedChannelInSource } from './contacts/isVerifiedChannelInSource';
-import { checkOnlineForDepartment } from './departmentsLib';
-import { afterInquiryQueued, afterRoomQueued, beforeDelegateAgent, beforeRouteChat, onNewRoom } from './hooks';
-import { checkOnlineAgents, getOnlineAgents } from './service-status';
-import { getInquirySortMechanismSetting } from './settings';
 import { dispatchInquiryPosition } from '../../../ee/server/lib/omnichannel/Helper';
 import { i18n } from '../../../lib/i18n';
 import { getOmniChatSortQuery } from '../../../lib/livechat/inquiries';
@@ -31,6 +24,13 @@ import { client, shouldRetryTransaction } from '../../database/utils';
 import { sendNotification } from '../../hooks/messages/sendNotificationsOnMessage';
 import { settings } from '../../settings';
 import { notifyOnLivechatInquiryChangedById, notifyOnLivechatInquiryChanged } from '../notifyListener';
+import { isVerifiedChannelInSource } from './contacts/isVerifiedChannelInSource';
+import { checkOnlineForDepartment } from './departmentsLib';
+import { createLivechatRoom, createLivechatInquiry, allowAgentSkipQueue, prepareLivechatRoom } from './Helper';
+import { afterInquiryQueued, afterRoomQueued, beforeDelegateAgent, beforeRouteChat, onNewRoom } from './hooks';
+import { RoutingManager } from './RoutingManager';
+import { checkOnlineAgents, getOnlineAgents } from './service-status';
+import { getInquirySortMechanismSetting } from './settings';
 
 const logger = new Logger('QueueManager');
 

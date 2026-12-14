@@ -3,8 +3,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import AdminUserForm from './AdminUserForm';
 import { createFakeLicenseInfo } from '../../../../tests/mocks/data';
+import AdminUserForm from './AdminUserForm';
 
 const statusDisabledAlice = {
 	_id: 'alice-id',

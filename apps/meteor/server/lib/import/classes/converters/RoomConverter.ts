@@ -3,13 +3,13 @@ import { Subscriptions, Rooms, Users } from '@rocket.chat/models';
 import { removeEmpty } from '@rocket.chat/tools';
 import limax from 'limax';
 
-import { RecordConverter } from './RecordConverter';
 import { createDirectMessage } from '../../../../meteor-methods/messages/createDirectMessage';
 import { createChannelMethod } from '../../../../meteor-methods/rooms/createChannel';
 import { createPrivateGroupMethod } from '../../../../meteor-methods/rooms/createPrivateGroup';
 import { saveRoomSettings } from '../../../../meteor-methods/rooms/saveRoomSettings';
 import { notifyOnSubscriptionChangedByRoomId } from '../../../notifyListener';
 import type { IConversionCallbacks } from '../../definitions/IConversionCallbacks';
+import { RecordConverter } from './RecordConverter';
 
 export class RoomConverter extends RecordConverter<IImportChannelRecord> {
 	public startedByUserId: string;

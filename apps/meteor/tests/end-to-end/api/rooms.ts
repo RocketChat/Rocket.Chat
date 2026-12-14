@@ -39,7 +39,7 @@ import { createUser, deleteUser, login } from '../../data/users.helper';
 import { IS_EE } from '../../e2e/config/constants';
 
 const lstURL = './tests/e2e/fixtures/files/lst-test.lst';
-const svgLogoURL = './public/images/logo/logo.svg';
+const svgLogoURL = './_public/images/logo/logo.svg';
 const svgLogoFileName = 'logo.svg';
 
 describe('[Rooms]', () => {
@@ -6296,6 +6296,26 @@ describe('[/rooms.history]', () => {
 		expect(res.body.messages[0].attachments).to.be.an('array');
 
 		await deleteRoom({ type: 'c', roomId: discussion.body.discussion._id });
+	});
+
+	it('should return messages with a table whose columns have no alignment', async () => {
+		const tableChannel = (await createRoom({ type: 'c', name: `rooms-history-table-${Date.now()}` })).body.channel;
+
+		try {
+			const sent = await sendMessage({ message: { rid: tableChannel._id, msg: '| a | b |\n|---|---|\n| 1 | 2 |' } }).expect(200);
+
+			const res = await request
+				.get(api('rooms.history'))
+				.set(credentials)
+				.query({ roomId: tableChannel._id })
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(res.body.messages[0]._id).to.equal(sent.body.message._id);
+			expect(res.body.messages[0].md[0]).to.have.property('type', 'TABLE');
+		} finally {
+			await deleteRoom({ type: 'c', roomId: tableChannel._id });
+		}
 	});
 
 	it('should build a window around `aroundId` and expose both cursors', async () => {
