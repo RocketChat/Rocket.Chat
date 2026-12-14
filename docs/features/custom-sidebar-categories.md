@@ -355,7 +355,7 @@ Placed before the room title in `RoomHeader`, for subscribed non-omnichannel roo
 | Unit (activity filter read, write + clock) | `apps/meteor/client/sidebar/categories/hooks/useActivityFilter.spec.ts` |
 | Unit (activity filter lifts) | `apps/meteor/client/sidebar/hooks/useLiftedActivityFilters.spec.ts` |
 | Unit (activity filter announcement) | `apps/meteor/client/sidebar/hooks/useActivityFilterAnnouncement.spec.tsx` |
-| Unit (rejected write toast) | `apps/meteor/client/sidebar/categories/hooks/usePersistCategoriesMutation.spec.tsx` |
+| Unit (rejected write toast) | `apps/meteor/client/sidebar/categories/hooks/useUpsertGroupEntry.spec.tsx` |
 | Unit (session toggle + announcement wiring) | `apps/meteor/client/sidebar/RoomList/RoomList.spec.tsx` |
 | Unit (filter chip) | `apps/meteor/client/sidebar/RoomList/RoomListCollapser.spec.tsx` |
 | Unit (activity filter range validation) | `apps/meteor/server/meteor-methods/users/saveUserPreferences.spec.ts` |

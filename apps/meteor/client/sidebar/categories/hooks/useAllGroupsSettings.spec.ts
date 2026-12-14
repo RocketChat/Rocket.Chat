@@ -8,6 +8,7 @@ import { useUserSidebarCategories } from './useUserSidebarCategories';
 
 jest.mock('@rocket.chat/ui-contexts', () => ({
 	useUserPreference: jest.fn(),
+	useToastMessageDispatch: () => jest.fn(),
 }));
 
 jest.mock('./usePersistCategoriesMutation', () => ({
