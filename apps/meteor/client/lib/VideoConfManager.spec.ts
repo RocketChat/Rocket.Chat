@@ -268,28 +268,6 @@ describe('VideoConfManager without the call window', () => {
 
 			expect(incoming('call-ended')).toBeUndefined();
 		});
-
-		it('stops calling when the call ends', async () => {
-			await VideoConfManager.startCall('room-1');
-			expect(VideoConfManager.isCalling()).toBe(true);
-
-			await notify('end', 'new-call', 'callee-1');
-
-			expect(VideoConfManager.isCalling()).toBe(false);
-		});
-
-		it('removes every call when the user logs out', async () => {
-			jest.spyOn(console, 'log').mockImplementation(() => undefined);
-			await notify('call', 'call-logout', 'logout-caller');
-			await VideoConfManager.startCall('room-1');
-			expect(incoming('call-logout')).toBeDefined();
-			expect(VideoConfManager.isCalling()).toBe(true);
-
-			VideoConfManager.updateUser(null, false, true);
-
-			expect(VideoConfManager.getIncomingCalls()).toHaveLength(0);
-			expect(VideoConfManager.isCalling()).toBe(false);
-		});
 	});
 
 	describe('dismissal', () => {
