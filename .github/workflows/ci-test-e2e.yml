@@ -218,6 +218,8 @@ jobs:
 
       - uses: ./.github/actions/setup-playwright
         if: inputs.type == 'ui'
+        with:
+          chromium-only: 'true'
 
       - name: Wait services to start up
         if: inputs.release == 'ee'

@@ -100,7 +100,7 @@ export default {
 			},
 		],
 		process.env.FLAKINESS_PROJECT && ['@flakiness/playwright', { flakinessProject: process.env.FLAKINESS_PROJECT }],
-		[
+		(process.env.GITHUB_ACTIONS !== 'true' || process.env.QASE_REPORT === 'true') && [
 			'playwright-qase-reporter',
 			{
 				apiToken: `${process.env.QASE_API_TOKEN}`,
