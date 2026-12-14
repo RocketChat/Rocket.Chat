@@ -1,5 +1,5 @@
-import { parse } from '../src';
-import { bold, plain, orderedList, listItem, emoji } from './helpers';
+import { bold, plain, orderedList, listItem, emoji } from './helpers.js';
+import { parse } from '../src/index.js';
 
 test.each([
 	[
@@ -25,5 +25,5 @@ test.each([
 		],
 	],
 ])('parses %p', (input, output) => {
-	expect(parse(input)).toMatchObject(output);
+	expect(parse(input)).toEqual(output);
 });

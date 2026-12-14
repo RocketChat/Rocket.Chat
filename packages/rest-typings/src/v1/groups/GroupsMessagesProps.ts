@@ -1,6 +1,6 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 
-import { ajv } from '../Ajv';
+import { ajvQuery } from '../Ajv';
 import { withGroupBaseProperties } from './BaseProps';
 import type { PaginatedRequest } from '../../helpers/PaginatedRequest';
 
@@ -9,7 +9,6 @@ export type GroupsMessagesProps = PaginatedRequest<
 		mentionIds?: string;
 		starredIds?: string;
 		pinned?: boolean;
-		query?: Record<string, any>;
 	}
 >;
 
@@ -41,10 +40,6 @@ const GroupsMessagesPropsSchema = withGroupBaseProperties({
 		type: 'string',
 		nullable: true,
 	},
-	query: {
-		type: 'string',
-		nullable: true,
-	},
 });
 
-export const isGroupsMessagesProps = ajv.compile<GroupsMessagesProps>(GroupsMessagesPropsSchema);
+export const isGroupsMessagesProps = ajvQuery.compile<GroupsMessagesProps>(GroupsMessagesPropsSchema);

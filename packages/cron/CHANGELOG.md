@@ -1,13 +1,341 @@
 # @rocket.chat/cron
 
+## 0.1.63
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [9a6c98b451d84dd15d9cf7b628641b7bbb5924d1, 1cb836204af9f9e59b64db1dba9df53836e927a0, 46cba6391140d334aecbe764a0fc3341feb27ce9, 17b9f5a0a07f83c42e4b198c38a6bf2fc9d5589e, e6ba4ca30f3b4352101f0aa35960c1d106363a55, 25a232e58bd49fa2cbad86f13a8e935c0a703170, fe0c8f942f64643988f6f0a089c4402fcdb5a55b, c5122522318b69d930199043b89ce2aadcbf51ae, 42f9f7efa463480e5168ff054a66f9c086bbf809, 42f9f7efa463480e5168ff054a66f9c086bbf809]:</summary>
+  - @rocket.chat/models@3.1.0
+  - @rocket.chat/core-typings@9.1.0
+  - @rocket.chat/logger@1.0.3
+
+  </details>
+
+## 0.1.63-rc.0
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [9a6c98b451d84dd15d9cf7b628641b7bbb5924d1, 1cb836204af9f9e59b64db1dba9df53836e927a0, 46cba6391140d334aecbe764a0fc3341feb27ce9, 17b9f5a0a07f83c42e4b198c38a6bf2fc9d5589e, 25a232e58bd49fa2cbad86f13a8e935c0a703170, fe0c8f942f64643988f6f0a089c4402fcdb5a55b, c5122522318b69d930199043b89ce2aadcbf51ae, 42f9f7efa463480e5168ff054a66f9c086bbf809, 42f9f7efa463480e5168ff054a66f9c086bbf809]:</summary>
+  - @rocket.chat/models@3.1.0-rc.0
+  - @rocket.chat/core-typings@9.1.0-rc.0
+  - @rocket.chat/logger@1.0.3-rc.0
+
+  </details>
+
+## 0.1.62
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [4f350b4ffb76024d9bf44c02f3322c8f9071f1cf, 1034e1f85d8e82788ca9590a185370aaf6efc4fb, 1034e1f85d8e82788ca9590a185370aaf6efc4fb, 1034e1f85d8e82788ca9590a185370aaf6efc4fb, 1034e1f85d8e82788ca9590a185370aaf6efc4fb, 687d88ff58975ac7d21ec059a0d151dcb75d8bd6, 6bb0d3bca9b5da401050697d51bc99e89871bbb7, 6be3614cd2660ab4024635802fdf9cd7dd7b502f, 3dcddc61941c7896bc750220220cc7d5b72b9b46, 588311c49bfce08e7106e7c0bb32741334fa5321, 10b4e00e08951ace8f9c27d83fc0c48be010bdc7, 5e82e67eaa4c998870d3eb0597f485b30c244f02, a9b2bb76d88e4d2743e0817b15e6447e7c9c46eb, cdd948cb67ecf282f6cc8f411615c3de0db0b9f1, 6b3ec3e667c99015e381a4e8ea43146accb5f7f7, a11ffff8acb74fd016e9ddb972da6eebda0c3e5e, 4c152661022d34bfbe9bf78811eac286a31c47a5, eaf5cedcce9f8e800415b4c49bce242f661462ea, f3fa7abd6b9d311f76619d0fe27793ac68f6d208, 40243c4ba0ed19120a571d37883aec203af1b747, daa677895dad92d6aab1e84a09f190efd2755ef9, 642d9e528a8572208e2f0bb51f45ea78400bcea3, bd92e8abc5a8f0161f3de5308979a0f88d09f351, 39a6e6e1397e1e89bc631fe4ab1cc10fa93b59e8, eb808dd70cfbd41a127d8655c62a21c4658fd2c0, bff76c34b21caddbc316d69b62fac858a73d7164, a39b03fe5c248079365162e31994e1dece63e7c2]:</summary>
+  - @rocket.chat/core-typings@9.0.0
+  - @rocket.chat/models@3.0.0
+  - @rocket.chat/logger@1.0.2
+
+  </details>
+
+## 0.1.62-rc.0
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [4f350b4ffb76024d9bf44c02f3322c8f9071f1cf, 1034e1f85d8e82788ca9590a185370aaf6efc4fb, 1034e1f85d8e82788ca9590a185370aaf6efc4fb, 1034e1f85d8e82788ca9590a185370aaf6efc4fb, 1034e1f85d8e82788ca9590a185370aaf6efc4fb, 6bb0d3bca9b5da401050697d51bc99e89871bbb7, 6be3614cd2660ab4024635802fdf9cd7dd7b502f, 588311c49bfce08e7106e7c0bb32741334fa5321, 10b4e00e08951ace8f9c27d83fc0c48be010bdc7, 5e82e67eaa4c998870d3eb0597f485b30c244f02, a9b2bb76d88e4d2743e0817b15e6447e7c9c46eb, cdd948cb67ecf282f6cc8f411615c3de0db0b9f1, 6b3ec3e667c99015e381a4e8ea43146accb5f7f7, a11ffff8acb74fd016e9ddb972da6eebda0c3e5e, eaf5cedcce9f8e800415b4c49bce242f661462ea, f3fa7abd6b9d311f76619d0fe27793ac68f6d208, 40243c4ba0ed19120a571d37883aec203af1b747, daa677895dad92d6aab1e84a09f190efd2755ef9, 642d9e528a8572208e2f0bb51f45ea78400bcea3, bd92e8abc5a8f0161f3de5308979a0f88d09f351, 39a6e6e1397e1e89bc631fe4ab1cc10fa93b59e8, eb808dd70cfbd41a127d8655c62a21c4658fd2c0, a39b03fe5c248079365162e31994e1dece63e7c2]:</summary>
+  - @rocket.chat/core-typings@9.0.0-rc.0
+  - @rocket.chat/models@3.0.0-rc.0
+  - @rocket.chat/random@1.2.4
+  - @rocket.chat/logger@1.0.2-rc.0
+
+  </details>
+
+## 0.1.61
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [75e5b937aab6f6884df522af9e4aee2b6463fdfd, e7fd972c86b04b8cf80e7be8ec825f176939203b, 17dfc71b4ad7294655e7fab9043cddbea23cb071, 71add68eca423511c0189f2f541b5a2c46a5e7a0, 53b519cc692587a63beaeb780e28d368ed70e94c, 71cb69992cf9f6a85fff7278dbf5481b64b5c735, 7d7a5c403e175df889afe303c34b9154c4ad6d70, bab7af7e18ea2e70e2b3211904a4adfc6ae33e7c, 6b7ce0cc0f32cda7a78b91effaff5fc02aab4340, 37faaa89ad1b4b721d6054e40a91327bd8140525, 4964afe2dd4301ae02ba0299231fc946920837b9]:</summary>
+  - @rocket.chat/models@2.6.0
+  - @rocket.chat/core-typings@8.9.0
+  - @rocket.chat/random@1.2.4
+
+  </details>
+
+## 0.1.61-rc.0
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [75e5b937aab6f6884df522af9e4aee2b6463fdfd, e7fd972c86b04b8cf80e7be8ec825f176939203b, 17dfc71b4ad7294655e7fab9043cddbea23cb071, 71add68eca423511c0189f2f541b5a2c46a5e7a0, 53b519cc692587a63beaeb780e28d368ed70e94c, 71cb69992cf9f6a85fff7278dbf5481b64b5c735, 7d7a5c403e175df889afe303c34b9154c4ad6d70, bab7af7e18ea2e70e2b3211904a4adfc6ae33e7c, 6b7ce0cc0f32cda7a78b91effaff5fc02aab4340, 37faaa89ad1b4b721d6054e40a91327bd8140525, 4964afe2dd4301ae02ba0299231fc946920837b9]:</summary>
+  - @rocket.chat/models@2.6.0-rc.0
+  - @rocket.chat/core-typings@8.9.0-rc.0
+  - @rocket.chat/random@1.2.4-rc.0
+
+  </details>
+
+## 0.1.60
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [4947601bbf042cd1b2385f8f5dda438e608faea7, 0869925e52ca61a440a01a6646935b89af8c7aae, b89a8d411ef65f6931a5fd1cd057740bc00cd9ba, 5deefe2766132f13118f38dc42cf1c9895208961, 8984df841e1ecc46198e073982adabc1f069c352, a9f3e6cd3f31eac17bec626287fcf815d802e9b9, 742009a09148e33d141f50691cdec0f7e9818535]:</summary>
+  - @rocket.chat/core-typings@8.8.0
+  - @rocket.chat/models@2.5.0
+
+  </details>
+
+## 0.1.60-rc.0
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [4947601bbf042cd1b2385f8f5dda438e608faea7, 0869925e52ca61a440a01a6646935b89af8c7aae, b89a8d411ef65f6931a5fd1cd057740bc00cd9ba, 5deefe2766132f13118f38dc42cf1c9895208961, 8984df841e1ecc46198e073982adabc1f069c352, a9f3e6cd3f31eac17bec626287fcf815d802e9b9, 742009a09148e33d141f50691cdec0f7e9818535]:</summary>
+  - @rocket.chat/core-typings@8.8.0-rc.0
+  - @rocket.chat/models@2.5.0-rc.0
+  - @rocket.chat/random@1.2.3
+
+  </details>
+
+## 0.1.59
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [c7aff48a40a9a78924cbf27fd38930c536ee11e5, 5f92f9a27dca70d506d919351612bd32dc04241a, 13b4a7b2dc203959b77b3b0c5f154d3e34fe2058, 4b34bd62f2ac8d51efd2f48caea7092e87f30ce7, 1bf84cbe288df03fc622fbddbc0e434bda291c2f, 8d8cd01d0a4e6872ed543320c966efd52140e884, ffe1b646226eeeda5a4d4697c831e568ec1eec64, 3cd7db677a72521439b564dca7a4ca6d6c3a1c07, 719e3db9734708e812ceb33483ffaa2e064b4d59, 615ae2bf74bba0402e0151d9c0b8e4f8dd04cb17, 1cc7bbdef9330899a8207d3d55130f48321d68f1]:</summary>
+  - @rocket.chat/core-typings@8.7.0
+  - @rocket.chat/models@2.4.0
+
+  </details>
+
+## 0.1.59-rc.0
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [c7aff48a40a9a78924cbf27fd38930c536ee11e5, 5f92f9a27dca70d506d919351612bd32dc04241a, 13b4a7b2dc203959b77b3b0c5f154d3e34fe2058, 4b34bd62f2ac8d51efd2f48caea7092e87f30ce7, 1bf84cbe288df03fc622fbddbc0e434bda291c2f, 8d8cd01d0a4e6872ed543320c966efd52140e884, ffe1b646226eeeda5a4d4697c831e568ec1eec64, 3cd7db677a72521439b564dca7a4ca6d6c3a1c07, 719e3db9734708e812ceb33483ffaa2e064b4d59, 615ae2bf74bba0402e0151d9c0b8e4f8dd04cb17, 1cc7bbdef9330899a8207d3d55130f48321d68f1]:</summary>
+  - @rocket.chat/core-typings@8.7.0-rc.0
+  - @rocket.chat/models@2.4.0-rc.0
+
+  </details>
+
+## 0.1.58
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [73e12e1707baea845395e0582892f65456598672, 7380c44c751eff9ee624d80bf26370411ffed78b, 6bd9182ae1d914a55e70866db43e8d2038f7be28, 6fa5378a940cbc809800b3c7d7c0639810bb0ab8, f63b965f82b0ddc590c633706f7c31c8c5251b53]:</summary>
+  - @rocket.chat/models@2.3.1
+  - @rocket.chat/core-typings@8.6.0
+
+  </details>
+
+## 0.1.58-rc.0
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [73e12e1707baea845395e0582892f65456598672, 7380c44c751eff9ee624d80bf26370411ffed78b, 6bd9182ae1d914a55e70866db43e8d2038f7be28, f63b965f82b0ddc590c633706f7c31c8c5251b53]:</summary>
+  - @rocket.chat/models@2.3.1-rc.0
+  - @rocket.chat/core-typings@8.6.0-rc.0
+
+  </details>
+
+## 0.1.57
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [f7d47dd3517ec14ca2ec5c3c95fcdf9e1e2fb8b0, b6b04aadfcc8558f888b334e37c46a77e5816237, 4704bf81ca370f120af32185a7c55407a26f8514, 12897e25d0dc25b7373f5264d38f38a5a7444257, e45585b70a3a7b75434c88e4b2ea9af0a0764a76]:</summary>
+  - @rocket.chat/models@2.3.0
+  - @rocket.chat/core-typings@8.5.0
+
+  </details>
+
+## 0.1.57-rc.0
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [f7d47dd3517ec14ca2ec5c3c95fcdf9e1e2fb8b0, ae9f740d6af20557eac61b4af902c868b4132b49, b6b04aadfcc8558f888b334e37c46a77e5816237, 4704bf81ca370f120af32185a7c55407a26f8514, 12897e25d0dc25b7373f5264d38f38a5a7444257, e45585b70a3a7b75434c88e4b2ea9af0a0764a76]:</summary>
+  - @rocket.chat/models@2.3.0-rc.0
+  - @rocket.chat/core-typings@8.5.0-rc.0
+
+  </details>
+
+## 0.1.56
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [21cd54f87de5837fe6c999a44bd15be34b9fe905, 278b84f78360e53792a2e5d7620615039a0e15e9, 12c44d2db65af9f90c741da621164f5738fc19f5, 24b3671fe61b8b09c6a1b5dc6401b503b3fb92a0, 9713af36f5c0d673f2d2093015f322341706bab0, f3fa3ee2f2e53b777de9abd466f1b76a1ec1b96c, 8c0e16ca29b393cfa50b425520db48ba5a74f678, f4dfb8ddc2049692371aeb084110b5768151b5df]:</summary>
+  - @rocket.chat/models@2.2.0
+  - @rocket.chat/core-typings@8.4.0
+
+  </details>
+
+## 0.1.56-rc.2
+
+### Patch Changes
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@8.4.0-rc.2
+  - @rocket.chat/models@2.2.0-rc.2
+
+  </details>
+
+## 0.1.56-rc.1
+
+### Patch Changes
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@8.4.0-rc.1
+  - @rocket.chat/models@2.2.0-rc.1
+
+  </details>
+
+## 0.1.55
+
+### Patch Changes
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@8.3.2
+  - @rocket.chat/models@2.1.4
+
+  </details>
+
+## 0.1.54
+
+### Patch Changes
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@8.3.1
+  - @rocket.chat/models@2.1.3
+
+  </details>
+
+## 0.1.56-rc.0
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [21cd54f87de5837fe6c999a44bd15be34b9fe905, 278b84f78360e53792a2e5d7620615039a0e15e9, 12c44d2db65af9f90c741da621164f5738fc19f5, 24b3671fe61b8b09c6a1b5dc6401b503b3fb92a0, 9713af36f5c0d673f2d2093015f322341706bab0, f3fa3ee2f2e53b777de9abd466f1b76a1ec1b96c, 8c0e16ca29b393cfa50b425520db48ba5a74f678, f4dfb8ddc2049692371aeb084110b5768151b5df]:</summary>
+  - @rocket.chat/models@2.2.0-rc.0
+  - @rocket.chat/core-typings@8.4.0-rc.0
+
+  </details>
+
+## 0.1.53
+
+### Patch Changes
+
+- ([#38989](https://github.com/RocketChat/Rocket.Chat/pull/38989)) chore(eslint): Upgrades ESLint and its configuration
+
+- <details><summary>Updated dependencies [602b20a8c570b895eb296ecfe39c9b7fcb12fabd, e2068892bf1ffc88b15ab71ad743cf84e5d31ed5, cd2fc208d351032c0b729755af4886665dca08b6, 539659af22bc19880eda047dfc0b152472ccb65c, 78e37dc3deae4ff05f5e33f9134c7094fd6c1330, d83a1a9753464ee916845b3c88757bbcf76884a5, eae3fb3136bd0b48294c050a71b0a36d05ca02b0, 722df6f60bc86c51b204e28a39acb3dc8710bdeb, c117492ad90d291a361eedc929506f557495caf7]:</summary>
+  - @rocket.chat/models@2.1.2
+  - @rocket.chat/core-typings@8.3.0
+  - @rocket.chat/agenda@0.1.1
+  - @rocket.chat/logger@1.0.1
+  - @rocket.chat/random@1.2.3
+
+  </details>
+
+## 0.1.53-rc.4
+
+### Patch Changes
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@8.3.0-rc.4
+  - @rocket.chat/models@2.1.2-rc.4
+
+  </details>
+
+## 0.1.53-rc.3
+
+### Patch Changes
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@8.3.0-rc.3
+  - @rocket.chat/models@2.1.2-rc.3
+
+  </details>
+
+## 0.1.53-rc.2
+
+### Patch Changes
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@8.3.0-rc.2
+  - @rocket.chat/models@2.1.2-rc.2
+
+  </details>
+
+## 0.1.53-rc.1
+
+### Patch Changes
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@8.3.0-rc.1
+  - @rocket.chat/models@2.1.2-rc.1
+
+  </details>
+
+## 0.1.53-rc.0
+
+### Patch Changes
+
+- ([#38989](https://github.com/RocketChat/Rocket.Chat/pull/38989)) chore(eslint): Upgrades ESLint and its configuration
+
+- <details><summary>Updated dependencies [602b20a8c570b895eb296ecfe39c9b7fcb12fabd, e2068892bf1ffc88b15ab71ad743cf84e5d31ed5, cd2fc208d351032c0b729755af4886665dca08b6, 539659af22bc19880eda047dfc0b152472ccb65c, 78e37dc3deae4ff05f5e33f9134c7094fd6c1330, d83a1a9753464ee916845b3c88757bbcf76884a5, eae3fb3136bd0b48294c050a71b0a36d05ca02b0, 722df6f60bc86c51b204e28a39acb3dc8710bdeb, c117492ad90d291a361eedc929506f557495caf7]:</summary>
+  - @rocket.chat/models@2.1.2-rc.0
+  - @rocket.chat/core-typings@8.3.0-rc.0
+  - @rocket.chat/agenda@0.1.1-rc.0
+  - @rocket.chat/logger@1.0.1-rc.0
+  - @rocket.chat/random@1.2.3-rc.0
+
+  </details>
+
+## 0.1.52
+
+### Patch Changes
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@8.2.1
+  - @rocket.chat/models@2.1.1
+
+  </details>
+
+## 0.1.51
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [d3758a7d57ab602745369ef9d2ccdbf9271cf305, fbc4935dec220495201cf905017170d3cd1e275c, e57f15845e4df048dd2f08f11aa08215780a2c34, 3b003e6b69c11b280d55bcc8db2f3e4ae7a4a573, 508b4a17d76dc1cd7d3a55bdba826216f51432e2, 123aebec2caa74b17d2b5dcbd2a2db2e687cf3ac]:</summary>
+  - @rocket.chat/core-typings@8.2.0
+  - @rocket.chat/models@2.1.0
+
+  </details>
+
+## 0.1.51-rc.2
+
+### Patch Changes
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@8.2.0-rc.2
+  - @rocket.chat/models@2.1.0-rc.2
+
+  </details>
+
+## 0.1.51-rc.1
+
+### Patch Changes
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@8.2.0-rc.1
+  - @rocket.chat/models@2.1.0-rc.1
+
+  </details>
+
+## 0.1.51-rc.0
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [d3758a7d57ab602745369ef9d2ccdbf9271cf305, fbc4935dec220495201cf905017170d3cd1e275c, e57f15845e4df048dd2f08f11aa08215780a2c34, 3b003e6b69c11b280d55bcc8db2f3e4ae7a4a573, 508b4a17d76dc1cd7d3a55bdba826216f51432e2, 123aebec2caa74b17d2b5dcbd2a2db2e687cf3ac]:</summary>
+  - @rocket.chat/core-typings@8.2.0-rc.0
+  - @rocket.chat/models@2.1.0-rc.0
+
+  </details>
+
 ## 0.1.50
 
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@8.1.1
   - @rocket.chat/models@2.0.3
+
   </details>
 
 ## 0.1.49
@@ -15,9 +343,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [f4fa393fccb6abefbe6fb6550563e8ca21fc792d, 6654c5b481f91bdcb03d68ee0f3a12d58201137e, 020dfbcab6a940ca2e03d802d0f6b54714a34aa2, 5fa150953b86ff36face25083ed49e8c97a8044d, 05c415b94cb91907de39a39c6d277579258f334e]:</summary>
-
   - @rocket.chat/models@2.0.2
   - @rocket.chat/core-typings@8.1.0
+
   </details>
 
 ## 0.1.49-rc.2
@@ -25,9 +353,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@8.1.0-rc.2
   - @rocket.chat/models@2.0.2-rc.2
+
   </details>
 
 ## 0.1.49-rc.1
@@ -44,7 +372,6 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [f4fa393fccb6abefbe6fb6550563e8ca21fc792d, 6654c5b481f91bdcb03d68ee0f3a12d58201137e, 020dfbcab6a940ca2e03d802d0f6b54714a34aa2, 5fa150953b86ff36face25083ed49e8c97a8044d, 05c415b94cb91907de39a39c6d277579258f334e]:</summary>
-
   - @rocket.chat/models@2.0.1-rc.0
   - @rocket.chat/core-typings@8.1.0-rc.0
 
@@ -65,9 +392,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [176d5eae3fb249d7d20c3e260d9fadc1a56a2fca, ac11ea05ffadeca978c794ff38d5199d9acb2c29, ac11ea05ffadeca978c794ff38d5199d9acb2c29, ddc935727e9a7275813006d9dcaa7fe866610844, 73d9eb2783176954f42aa2cbeda8abf1d49ac260, be80b724a636877294b5e5baa501d070941131dd]:</summary>
-
   - @rocket.chat/core-typings@8.0.0
   - @rocket.chat/models@2.0.0
+
   </details>
 
 ## 0.1.47-rc.5
@@ -75,9 +402,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@8.0.0-rc.5
   - @rocket.chat/models@2.0.0-rc.5
+
   </details>
 
 ## 0.1.47-rc.4
@@ -85,9 +412,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@8.0.0-rc.4
   - @rocket.chat/models@2.0.0-rc.4
+
   </details>
 
 ## 0.1.47-rc.3
@@ -95,9 +422,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@8.0.0-rc.3
   - @rocket.chat/models@2.0.0-rc.3
+
   </details>
 
 ## 0.1.47-rc.2
@@ -105,9 +432,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@8.0.0-rc.2
   - @rocket.chat/models@2.0.0-rc.2
+
   </details>
 
 ## 0.1.47-rc.1
@@ -115,9 +442,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@8.0.0-rc.1
   - @rocket.chat/models@2.0.0-rc.1
+
   </details>
 
 ## 0.1.47-rc.0
@@ -125,9 +452,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [176d5eae3fb249d7d20c3e260d9fadc1a56a2fca, ac11ea05ffadeca978c794ff38d5199d9acb2c29, ac11ea05ffadeca978c794ff38d5199d9acb2c29, ddc935727e9a7275813006d9dcaa7fe866610844, 73d9eb2783176954f42aa2cbeda8abf1d49ac260, be80b724a636877294b5e5baa501d070941131dd]:</summary>
-
   - @rocket.chat/core-typings@8.0.0-rc.0
   - @rocket.chat/models@2.0.0-rc.0
+
   </details>
 
 ## 0.1.46
@@ -135,9 +462,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.13.2
   - @rocket.chat/models@1.8.2
+
   </details>
 
 ## 0.1.45
@@ -145,9 +472,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.13.1
   - @rocket.chat/models@1.8.1
+
   </details>
 
 ## 0.1.44
@@ -155,9 +482,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [83642cbe499ba399329449fb8cd652a0405c0795, 7f1b834a55b1240c226afde77713262da47f45dc, 5c7e8ec1de894e7b8eeb6e57b0c8a43bd22d2d46, 65fbcbed9f64004b953dd9d4182b3fccb8147339]:</summary>
-
   - @rocket.chat/models@1.8.0
   - @rocket.chat/core-typings@7.13.0
+
   </details>
 
 ## 0.1.44-rc.2
@@ -165,9 +492,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.13.0-rc.2
   - @rocket.chat/models@1.8.0-rc.2
+
   </details>
 
 ## 0.1.44-rc.1
@@ -184,9 +511,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [83642cbe499ba399329449fb8cd652a0405c0795, 7f1b834a55b1240c226afde77713262da47f45dc, 5c7e8ec1de894e7b8eeb6e57b0c8a43bd22d2d46, 65fbcbed9f64004b953dd9d4182b3fccb8147339]:</summary>
-
   - @rocket.chat/models@1.8.0-rc.0
   - @rocket.chat/core-typings@7.13.0-rc.0
+
   </details>
 
 ## 0.1.43
@@ -194,9 +521,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.12.2
   - @rocket.chat/models@1.7.3
+
   </details>
 
 ## 0.1.42
@@ -204,9 +531,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [8cbd9bfd0566cbd7d86d8b40ea7d58d6ef382742]:</summary>
-
   - @rocket.chat/models@1.7.2
   - @rocket.chat/core-typings@7.12.1
+
   </details>
 
 ## 0.1.41
@@ -214,9 +541,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [d166e2a1ffba4e59361d5f79e8c376fca5cbf12f]:</summary>
-
   - @rocket.chat/core-typings@7.12.0
   - @rocket.chat/models@1.7.1
+
   </details>
 
 ## 0.1.41-rc.4
@@ -224,9 +551,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.12.0-rc.4
   - @rocket.chat/models@1.7.1-rc.4
+
   </details>
 
 ## 0.1.41-rc.3
@@ -234,9 +561,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.12.0-rc.3
   - @rocket.chat/models@1.7.1-rc.3
+
   </details>
 
 ## 0.1.41-rc.2
@@ -244,9 +571,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.12.0-rc.2
   - @rocket.chat/models@1.7.1-rc.2
+
   </details>
 
 ## 0.1.41-rc.1
@@ -254,9 +581,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.12.0-rc.1
   - @rocket.chat/models@1.7.1-rc.1
+
   </details>
 
 ## 0.1.41-rc.0
@@ -264,9 +591,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [d166e2a1ffba4e59361d5f79e8c376fca5cbf12f]:</summary>
-
   - @rocket.chat/core-typings@7.12.0-rc.0
   - @rocket.chat/models@1.7.1-rc.0
+
   </details>
 
 ## 0.1.40
@@ -274,9 +601,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [c102712222cc18c050f45f9279f8eafcff3e7e8a, 3e177dbd0b65d70bce8587287ba73b30170eb0f7, b0a4602a4461200b9872b2b073ec56fa55ecb466]:</summary>
-
   - @rocket.chat/models@1.7.0
   - @rocket.chat/core-typings@7.11.0
+
   </details>
 
 ## 0.1.40-rc.7
@@ -284,9 +611,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.11.0-rc.7
   - @rocket.chat/models@1.7.0-rc.7
+
   </details>
 
 ## 0.1.40-rc.6
@@ -294,9 +621,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.11.0-rc.6
   - @rocket.chat/models@1.7.0-rc.6
+
   </details>
 
 ## 0.1.39-rc.5
@@ -304,9 +631,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.11.0-rc.5
   - @rocket.chat/models@1.7.0-rc.5
+
   </details>
 
 ## 0.1.39-rc.4
@@ -314,9 +641,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.11.0-rc.4
   - @rocket.chat/models@1.7.0-rc.4
+
   </details>
 
 ## 0.1.39-rc.3
@@ -324,9 +651,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.11.0-rc.3
   - @rocket.chat/models@1.7.0-rc.3
+
   </details>
 
 ## 0.1.39-rc.2
@@ -343,9 +670,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.11.0-rc.1
   - @rocket.chat/models@1.7.0-rc.1
+
   </details>
 
 ## 0.1.39-rc.0
@@ -353,7 +680,6 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [c102712222cc18c050f45f9279f8eafcff3e7e8a, 3e177dbd0b65d70bce8587287ba73b30170eb0f7, b0a4602a4461200b9872b2b073ec56fa55ecb466]:</summary>
-
   - @rocket.chat/models@1.7.0-rc.0
   - @rocket.chat/core-typings@7.11.0-rc.0
 
@@ -364,9 +690,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.10.2
   - @rocket.chat/models@1.6.2
+
   </details>
 
 ## 0.1.38
@@ -384,9 +710,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [b25f05acd07762387fa45d67a1241b982c192f5d, fd32867fd4949bc2951a22075498ccb551cc6bbc, 17bca96ecbf23ea807aba2e6e8abc95ebd66b0d0, c7db598e9f3c2ad47f6a6be2a9ba7078533c245b]:</summary>
-
   - @rocket.chat/models@1.6.0
   - @rocket.chat/core-typings@7.10.0
+
   </details>
 
 ## 0.1.37-rc.6
@@ -394,9 +720,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.10.0-rc.6
   - @rocket.chat/models@1.6.0-rc.6
+
   </details>
 
 ## 0.1.37-rc.5
@@ -404,9 +730,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.10.0-rc.5
   - @rocket.chat/models@1.6.0-rc.5
+
   </details>
 
 ## 0.1.34-rc.4
@@ -432,9 +758,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.10.0-rc.2
   - @rocket.chat/models@1.6.0-rc.2
+
   </details>
 
 ## 0.1.34-rc.1
@@ -442,9 +768,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.10.0-rc.1
   - @rocket.chat/models@1.6.0-rc.1
+
   </details>
 
 ## 0.1.34-rc.0
@@ -452,9 +778,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [b25f05acd07762387fa45d67a1241b982c192f5d, fd32867fd4949bc2951a22075498ccb551cc6bbc, 17bca96ecbf23ea807aba2e6e8abc95ebd66b0d0, c7db598e9f3c2ad47f6a6be2a9ba7078533c245b]:</summary>
-
   - @rocket.chat/models@1.6.0-rc.0
   - @rocket.chat/core-typings@7.10.0-rc.0
+
   </details>
 
 ## 0.1.36
@@ -471,9 +797,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.9.2
   - @rocket.chat/models@1.5.14
+
   </details>
 
 ## 0.1.34
@@ -490,9 +816,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [459f635a5160fcb0f73fb96b267f76145c11b3e4, 2cec8acd5beddf5ad0c67c29fe632487cb82b026, fd478a7d45a4505ad53d2d7aec8b44e9bf8fa41a, 0b4f3d3c2745ded2c3d299aa6aef01e107cb2de0, 68426bdfae63f7be8db55d17bd40b076290fd102, e5eda7eb5c3e45ff0798559922c732f5b537d023]:</summary>
-
   - @rocket.chat/models@1.5.12
   - @rocket.chat/core-typings@7.9.0
+
   </details>
 
 ## 0.1.33-rc.2
@@ -500,9 +826,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.9.0-rc.2
   - @rocket.chat/models@1.5.11-rc.2
+
   </details>
 
 ## 0.1.33-rc.1
@@ -510,9 +836,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.9.0-rc.1
   - @rocket.chat/models@1.5.11-rc.1
+
   </details>
 
 ## 0.1.33-rc.0
@@ -520,7 +846,6 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [459f635a5160fcb0f73fb96b267f76145c11b3e4, 2cec8acd5beddf5ad0c67c29fe632487cb82b026, fd478a7d45a4505ad53d2d7aec8b44e9bf8fa41a, 0b4f3d3c2745ded2c3d299aa6aef01e107cb2de0, 68426bdfae63f7be8db55d17bd40b076290fd102, e5eda7eb5c3e45ff0798559922c732f5b537d023]:</summary>
-
   - @rocket.chat/models@1.5.11-rc.0
   - @rocket.chat/core-typings@7.9.0-rc.0
 
@@ -538,9 +863,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [617caa8e7be9c650b96cc1fcc5b836eaa3e7ae39]:</summary>
-
   - @rocket.chat/models@1.5.10
   - @rocket.chat/core-typings@7.8.2
+
   </details>
 
 ## 0.1.30
@@ -548,9 +873,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.8.1
   - @rocket.chat/models@1.5.9
+
   </details>
 
 ## 0.1.29
@@ -558,9 +883,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [2f8213e4c5b64201eb11c97e6e33d2488df9089d, 2de3aa60aa84bb262d3748065654b4ca7a000858, dc26071ba3e0242d1ea7cf819f05c76ab307b229, 3d024a900426c8bbf646e7ebedce0e17c9f7c140, 3779de0e8c5787f266bdeda5052b27c023c65f1c]:</summary>
-
   - @rocket.chat/models@1.5.8
   - @rocket.chat/core-typings@7.8.0
+
   </details>
 
 ## 0.1.29-rc.9
@@ -568,9 +893,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.8.0-rc.9
   - @rocket.chat/models@1.5.8-rc.9
+
   </details>
 
 ## 0.1.26-rc.8
@@ -578,9 +903,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.8.0-rc.8
   - @rocket.chat/models@1.5.5-rc.8
+
   </details>
 
 ## 0.1.26-rc.7
@@ -588,9 +913,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.8.0-rc.7
   - @rocket.chat/models@1.5.5-rc.7
+
   </details>
 
 ## 0.1.26-rc.6
@@ -598,9 +923,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.8.0-rc.6
   - @rocket.chat/models@1.5.5-rc.6
+
   </details>
 
 ## 0.1.26-rc.5
@@ -608,9 +933,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.8.0-rc.5
   - @rocket.chat/models@1.5.5-rc.5
+
   </details>
 
 ## 0.1.26-rc.4
@@ -618,9 +943,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.8.0-rc.4
   - @rocket.chat/models@1.5.5-rc.4
+
   </details>
 
 ## 0.1.26-rc.3
@@ -628,9 +953,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/models@1.5.5-rc.3
   - @rocket.chat/core-typings@7.8.0-rc.3
+
   </details>
 
 ## 0.1.26-rc.2
@@ -638,9 +963,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.8.0-rc.2
   - @rocket.chat/models@1.5.5-rc.2
+
   </details>
 
 ## 0.1.26-rc.1
@@ -659,7 +984,6 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [2f8213e4c5b64201eb11c97e6e33d2488df9089d, 2de3aa60aa84bb262d3748065654b4ca7a000858, dc26071ba3e0242d1ea7cf819f05c76ab307b229, 3d024a900426c8bbf646e7ebedce0e17c9f7c140, 3779de0e8c5787f266bdeda5052b27c023c65f1c]:</summary>
-
   - @rocket.chat/models@1.5.5-rc.0
   - @rocket.chat/core-typings@7.8.0-rc.0
 
@@ -679,9 +1003,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.7.3
   - @rocket.chat/models@1.5.6
+
   </details>
 
 ## 0.1.26
@@ -689,7 +1013,6 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/models@1.5.5
   - @rocket.chat/core-typings@7.7.2
 
@@ -700,9 +1023,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [710f6b2bc211ba1d06d701f99d17bf2405d19b32]:</summary>
-
   - @rocket.chat/models@1.5.4
   - @rocket.chat/core-typings@7.7.1
+
   </details>
 
 ## 0.1.24
@@ -710,9 +1033,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [0c3ac1f67922e25f8122f4e34c22f4d7278ad97a, 6d36fc25a47281aad298edc6fc3a6e981d279f61]:</summary>
-
   - @rocket.chat/models@1.5.3
   - @rocket.chat/core-typings@7.7.0
+
   </details>
 
 ## 0.1.24-rc.6
@@ -720,9 +1043,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.7.0-rc.6
   - @rocket.chat/models@1.5.3-rc.6
+
   </details>
 
 ## 0.1.24-rc.5
@@ -730,9 +1053,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.7.0-rc.5
   - @rocket.chat/models@1.5.3-rc.5
+
   </details>
 
 ## 0.1.24-rc.4
@@ -740,9 +1063,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.7.1-rc.4
   - @rocket.chat/models@1.5.3-rc.4
+
   </details>
 
 ## 0.1.24-rc.3
@@ -768,9 +1091,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.7.0-rc.1
   - @rocket.chat/models@1.5.1-rc.1
+
   </details>
 
 ## 0.1.24-rc.0
@@ -778,9 +1101,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [0c3ac1f67922e25f8122f4e34c22f4d7278ad97a, 6d36fc25a47281aad298edc6fc3a6e981d279f61]:</summary>
-
   - @rocket.chat/models@1.5.1-rc.0
   - @rocket.chat/core-typings@7.7.0-rc.0
+
   </details>
 
 ## 0.1.23
@@ -797,9 +1120,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.6.1
   - @rocket.chat/models@1.5.1
+
   </details>
 
 ## 0.1.21
@@ -807,9 +1130,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [aec9eaa941fe9dad81f38d8d18d1b58edd700eb1, 2c190740d0ff166a4cefe8e833b0b2682a41fab1, 3f1cddac558a1edc68c94d635698e1245c7172e2, 45a93a7713546ed2e3e0b3988e1f989371ebf53a, 5f11fea4ab1dc149f82b7d8c5fc556a2cf09fa5e, a8896a7ed96021f1c0d0b1eb44945ee3f69a080b, d8eb824d242cbbeafb11b1c4a806860e4541ba79, bbd0b0d9ed181a156430e2a446d3b56092e3f645, 47ae69912cd90743e7bf836fdee4be481a01bbba, 4b28126ac94cf1d3312b30ad9863ca02673f49d4]:</summary>
-
   - @rocket.chat/core-typings@7.6.0
   - @rocket.chat/models@1.5.0
+
   </details>
 
 ## 0.1.21-rc.8
@@ -817,9 +1140,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.6.0-rc.8
   - @rocket.chat/models@1.5.0-rc.8
+
   </details>
 
 ## 0.1.21-rc.7
@@ -827,9 +1150,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.6.0-rc.7
   - @rocket.chat/models@1.5.0-rc.7
+
   </details>
 
 ## 0.1.21-rc.6
@@ -837,9 +1160,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.6.0-rc.6
   - @rocket.chat/models@1.5.0-rc.6
+
   </details>
 
 ## 0.1.21-rc.5
@@ -847,9 +1170,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.6.0-rc.5
   - @rocket.chat/models@1.5.0-rc.5
+
   </details>
 
 ## 0.1.21-rc.4
@@ -857,9 +1180,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.6.0-rc.4
   - @rocket.chat/models@1.5.0-rc.4
+
   </details>
 
 ## 0.1.21-rc.3
@@ -867,9 +1190,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.6.0-rc.3
   - @rocket.chat/models@1.5.0-rc.3
+
   </details>
 
 ## 0.1.21-rc.2
@@ -877,9 +1200,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.6.0-rc.2
   - @rocket.chat/models@1.5.0-rc.2
+
   </details>
 
 ## 0.1.21-rc.1
@@ -887,9 +1210,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.6.0-rc.1
   - @rocket.chat/models@1.5.0-rc.1
+
   </details>
 
 ## 0.1.21-rc.0
@@ -897,9 +1220,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [aec9eaa941fe9dad81f38d8d18d1b58edd700eb1, 2c190740d0ff166a4cefe8e833b0b2682a41fab1, 3f1cddac558a1edc68c94d635698e1245c7172e2, 45a93a7713546ed2e3e0b3988e1f989371ebf53a, 5f11fea4ab1dc149f82b7d8c5fc556a2cf09fa5e, a8896a7ed96021f1c0d0b1eb44945ee3f69a080b, d8eb824d242cbbeafb11b1c4a806860e4541ba79, bbd0b0d9ed181a156430e2a446d3b56092e3f645, 47ae69912cd90743e7bf836fdee4be481a01bbba, 4b28126ac94cf1d3312b30ad9863ca02673f49d4]:</summary>
-
   - @rocket.chat/core-typings@7.6.0-rc.0
   - @rocket.chat/models@1.5.0-rc.0
+
   </details>
 
 ## 0.1.20
@@ -907,9 +1230,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.5.1
   - @rocket.chat/models@1.4.1
+
   </details>
 
 ## 0.1.19
@@ -917,9 +1240,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [3b5406172c5575f09e9f5a2cb3ff99122900afde, 25592391b04a5a9c5e4be57a3878bca7c7db66b2, c904862b1496cab943e97d28b36d3a24deac21c1, cc4111cf0b1458dd97369baf8969734f337650dc, 4129dbc934f240a9972aa92ab159ee34e518587a]:</summary>
-
   - @rocket.chat/models@1.4.0
   - @rocket.chat/core-typings@7.5.0
+
   </details>
 
 ## 0.1.19-rc.5
@@ -927,9 +1250,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.5.0-rc.5
   - @rocket.chat/models@1.4.0-rc.5
+
   </details>
 
 ## 0.1.19-rc.4
@@ -937,9 +1260,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.5.0-rc.4
   - @rocket.chat/models@1.4.0-rc.4
+
   </details>
 
 ## 0.1.19-rc.3
@@ -947,9 +1270,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.5.0-rc.3
   - @rocket.chat/models@1.4.0-rc.3
+
   </details>
 
 ## 0.1.19-rc.2
@@ -957,9 +1280,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [cc4111cf0b1458dd97369baf8969734f337650dc]:</summary>
-
   - @rocket.chat/models@1.4.0-rc.2
   - @rocket.chat/core-typings@7.5.0-rc.2
+
   </details>
 
 ## 0.1.19-rc.1
@@ -967,9 +1290,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.5.0-rc.1
   - @rocket.chat/models@1.4.0-rc.1
+
   </details>
 
 ## 0.1.19-rc.0
@@ -977,9 +1300,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [3b5406172c5575f09e9f5a2cb3ff99122900afde, 25592391b04a5a9c5e4be57a3878bca7c7db66b2, c904862b1496cab943e97d28b36d3a24deac21c1, 4129dbc934f240a9972aa92ab159ee34e518587a]:</summary>
-
   - @rocket.chat/models@1.4.0-rc.0
   - @rocket.chat/core-typings@7.5.0-rc.0
+
   </details>
 
 ## 0.1.18
@@ -987,9 +1310,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.4.1
   - @rocket.chat/models@1.3.1
+
   </details>
 
 ## 0.1.17
@@ -997,9 +1320,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [eba8e364e4bef7ed71ebb527738515e8f7914ec7, d5175eeb5be81bab061e5ff8c6991c589bfeb0f4, 0df16c4ca50a6ad8613cfdc11a8ef6cb216fb6a4, 89964144e042c8d9282b51efd89e1e684077fdd7, f80ac66b006080313f4aa5a04706ff9c8790622b, f85da08765a9d3f8c5aabd9291fd08be6dfdeb85, be5031a21bdcda31270d53d319f7d183e77d84d7]:</summary>
-
   - @rocket.chat/models@1.3.0
   - @rocket.chat/core-typings@7.4.0
+
   </details>
 
 ## 0.1.17-rc.5
@@ -1007,9 +1330,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.4.0-rc.5
   - @rocket.chat/models@1.3.0-rc.5
+
   </details>
 
 ## 0.1.17-rc.4
@@ -1017,9 +1340,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.4.0-rc.4
   - @rocket.chat/models@1.3.0-rc.4
+
   </details>
 
 ## 0.1.16-rc.3
@@ -1036,9 +1359,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.4.0-rc.2
   - @rocket.chat/models@1.3.0-rc.2
+
   </details>
 
 ## 0.1.16-rc.1
@@ -1046,9 +1369,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.4.0-rc.1
   - @rocket.chat/models@1.3.0-rc.1
+
   </details>
 
 ## 0.1.16-rc.0
@@ -1056,9 +1379,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [eba8e364e4bef7ed71ebb527738515e8f7914ec7, d5175eeb5be81bab061e5ff8c6991c589bfeb0f4, 0df16c4ca50a6ad8613cfdc11a8ef6cb216fb6a4, 89964144e042c8d9282b51efd89e1e684077fdd7, f80ac66b006080313f4aa5a04706ff9c8790622b, f85da08765a9d3f8c5aabd9291fd08be6dfdeb85, be5031a21bdcda31270d53d319f7d183e77d84d7]:</summary>
-
   - @rocket.chat/models@1.3.0-rc.0
   - @rocket.chat/core-typings@7.4.0-rc.0
+
   </details>
 
 ## 0.1.16
@@ -1066,9 +1389,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.3.3
   - @rocket.chat/models@1.2.3
+
   </details>
 
 ## 0.1.15
@@ -1076,9 +1399,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.3.2
   - @rocket.chat/models@1.2.2
+
   </details>
 
 ## 0.1.14
@@ -1086,9 +1409,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [b7905dfebe48d27d0d774fb23cc579ea9dfd01f4]:</summary>
-
   - @rocket.chat/models@1.2.1
   - @rocket.chat/core-typings@7.3.1
+
   </details>
 
 ## 0.1.13
@@ -1096,9 +1419,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [5506c406f4a22145ece065ad2b797225e94423ca, 8942b0032af976738a7c602fa389803dda30c0dc, bfa92f4dba1a16973d7da5a9c0f5d0df998bf944, c0fa1c884cccab47f4e68dd81457c424cf176f11]:</summary>
-
   - @rocket.chat/models@1.2.0
   - @rocket.chat/core-typings@7.3.0
+
   </details>
 
 ## 0.1.13-rc.5
@@ -1106,9 +1429,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.3.0-rc.5
   - @rocket.chat/models@1.2.0-rc.5
+
   </details>
 
 ## 0.1.13-rc.4
@@ -1116,9 +1439,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.3.0-rc.4
   - @rocket.chat/models@1.2.0-rc.4
+
   </details>
 
 ## 0.1.13-rc.3
@@ -1126,9 +1449,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.3.0-rc.3
   - @rocket.chat/models@1.2.0-rc.3
+
   </details>
 
 ## 0.1.13-rc.2
@@ -1136,9 +1459,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.3.0-rc.2
   - @rocket.chat/models@1.2.0-rc.2
+
   </details>
 
 ## 0.1.13-rc.1
@@ -1146,9 +1469,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.3.0-rc.1
   - @rocket.chat/models@1.2.0-rc.1
+
   </details>
 
 ## 0.1.13-rc.0
@@ -1156,9 +1479,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [5506c406f4a22145ece065ad2b797225e94423ca, 8942b0032af976738a7c602fa389803dda30c0dc, bfa92f4dba1a16973d7da5a9c0f5d0df998bf944]:</summary>
-
   - @rocket.chat/models@1.2.0-rc.0
   - @rocket.chat/core-typings@7.3.0-rc.0
+
   </details>
 
 ## 0.1.12
@@ -1166,9 +1489,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.2.1
   - @rocket.chat/models@1.1.1
+
   </details>
 
 ## 0.1.11
@@ -1176,9 +1499,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [76f6239ff1a9f34f163c03c140c4ceba62563b4e, c43220dcd8c1df86a6143d6553964ad2173903b3, 76f6239ff1a9f34f163c03c140c4ceba62563b4e, 475120dc19fb8cc400fd8af21559cd6f3cc17eb8, 2e4af86f6463166ba4d0b37b153b89ab246e112a, 76f6239ff1a9f34f163c03c140c4ceba62563b4e, 75a14b2e013aca7361cac56316f2b7e8c07d9dc8]:</summary>
-
   - @rocket.chat/core-typings@7.2.0
   - @rocket.chat/models@1.1.0
+
   </details>
 
 ## 0.1.11-rc.3
@@ -1186,9 +1509,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.2.0-rc.3
   - @rocket.chat/models@1.1.0-rc.3
+
   </details>
 
 ## 0.1.11-rc.2
@@ -1196,9 +1519,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [c43220dcd8c1df86a6143d6553964ad2173903b3]:</summary>
-
   - @rocket.chat/models@1.1.0-rc.2
   - @rocket.chat/core-typings@7.2.0-rc.2
+
   </details>
 
 ## 0.1.11-rc.1
@@ -1206,9 +1529,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.2.0-rc.1
   - @rocket.chat/models@1.1.0-rc.1
+
   </details>
 
 ## 0.1.11-rc.0
@@ -1216,9 +1539,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [76f6239ff1a9f34f163c03c140c4ceba62563b4e, 76f6239ff1a9f34f163c03c140c4ceba62563b4e, 475120dc19fb8cc400fd8af21559cd6f3cc17eb8, 2e4af86f6463166ba4d0b37b153b89ab246e112a, 76f6239ff1a9f34f163c03c140c4ceba62563b4e, 75a14b2e013aca7361cac56316f2b7e8c07d9dc8]:</summary>
-
   - @rocket.chat/core-typings@7.2.0-rc.0
   - @rocket.chat/models@1.1.0-rc.0
+
   </details>
 
 ## 0.1.10
@@ -1226,9 +1549,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [80e36bfc3938775eb26aa5576f1b9b98896e1cc4, 32d93a0666fa1cbe857d02889e93d9bbf45bd4f0]:</summary>
-
   - @rocket.chat/core-typings@7.1.0
   - @rocket.chat/models@1.0.1
+
   </details>
 
 ## 0.1.10-rc.3
@@ -1236,9 +1559,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.1.0-rc.3
   - @rocket.chat/models@1.0.1-rc.3
+
   </details>
 
 ## 0.1.10-rc.2
@@ -1246,9 +1569,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.1.0-rc.2
   - @rocket.chat/models@1.0.1-rc.2
+
   </details>
 
 ## 0.1.10-rc.1
@@ -1256,9 +1579,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.1.0-rc.1
   - @rocket.chat/models@1.0.1-rc.1
+
   </details>
 
 ## 0.1.10-rc.0
@@ -1266,9 +1589,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [80e36bfc3938775eb26aa5576f1b9b98896e1cc4, 32d93a0666fa1cbe857d02889e93d9bbf45bd4f0]:</summary>
-
   - @rocket.chat/core-typings@7.1.0-rc.0
   - @rocket.chat/models@1.0.1-rc.0
+
   </details>
 
 ## 0.1.9
@@ -1276,9 +1599,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [bcacbb1cee, b338807d76, 3ea02d3cc1, e3629e065b, 03d148524b, 81998f3450, 509143d6dd]:</summary>
-
   - @rocket.chat/core-typings@7.0.0
   - @rocket.chat/models@1.0.0
+
   </details>
 
 ## 0.1.9-rc.6
@@ -1286,9 +1609,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.0.0-rc.6
   - @rocket.chat/models@1.0.0-rc.6
+
   </details>
 
 ## 0.1.9-rc.5
@@ -1296,9 +1619,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.0.0-rc.5
   - @rocket.chat/models@1.0.0-rc.5
+
   </details>
 
 ## 0.1.9-rc.4
@@ -1306,9 +1629,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.0.0-rc.4
   - @rocket.chat/models@1.0.0-rc.4
+
   </details>
 
 ## 0.1.9-rc.3
@@ -1316,9 +1639,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.0.0-rc.3
   - @rocket.chat/models@1.0.0-rc.3
+
   </details>
 
 ## 0.1.9-rc.2
@@ -1326,9 +1649,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.0.0-rc.2
   - @rocket.chat/models@1.0.0-rc.2
+
   </details>
 
 ## 0.1.9-rc.1
@@ -1336,9 +1659,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@7.0.0-rc.1
   - @rocket.chat/models@1.0.0-rc.1
+
   </details>
 
 ## 0.1.9-rc.0
@@ -1346,9 +1669,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [7726d68374, bcacbb1cee, b338807d76, 3ea02d3cc1, e3629e065b, 03d148524b, 81998f3450, 509143d6dd]:</summary>
-
   - @rocket.chat/core-typings@7.0.0-rc.0
   - @rocket.chat/models@1.0.0-rc.0
+
   </details>
 
 ## 0.1.8
@@ -1356,9 +1679,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [274f4f5881, 927710d778, 12d6307998]:</summary>
-
   - @rocket.chat/core-typings@6.13.0
   - @rocket.chat/models@0.3.0
+
   </details>
 
 ## 0.1.8-rc.6
@@ -1366,9 +1689,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.13.0-rc.6
   - @rocket.chat/models@0.3.0-rc.6
+
   </details>
 
 ## 0.1.8-rc.5
@@ -1376,9 +1699,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.13.0-rc.5
   - @rocket.chat/models@0.3.0-rc.5
+
   </details>
 
 ## 0.1.8-rc.4
@@ -1386,9 +1709,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.13.0-rc.4
   - @rocket.chat/models@0.3.0-rc.4
+
   </details>
 
 ## 0.1.8-rc.3
@@ -1396,9 +1719,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.13.0-rc.3
   - @rocket.chat/models@0.3.0-rc.3
+
   </details>
 
 ## 0.1.8-rc.2
@@ -1406,9 +1729,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.13.0-rc.2
   - @rocket.chat/models@0.3.0-rc.2
+
   </details>
 
 ## 0.1.8-rc.1
@@ -1416,9 +1739,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.13.0-rc.1
   - @rocket.chat/models@0.3.0-rc.1
+
   </details>
 
 ## 0.1.8-rc.0
@@ -1426,9 +1749,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [274f4f5881, 927710d778, 12d6307998]:</summary>
-
   - @rocket.chat/core-typings@6.13.0-rc.0
   - @rocket.chat/models@0.3.0-rc.0
+
   </details>
 
 ## 0.1.7
@@ -1436,9 +1759,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.12.1
   - @rocket.chat/models@0.2.4
+
   </details>
 
 ## 0.1.6
@@ -1446,9 +1769,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [7937ff741a, 58c0efc732, e28be46db7, 58c0efc732]:</summary>
-
   - @rocket.chat/core-typings@6.12.0
   - @rocket.chat/models@0.2.3
+
   </details>
 
 ## 0.1.6-rc.6
@@ -1456,9 +1779,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.12.0-rc.6
   - @rocket.chat/models@0.2.3-rc.6
+
   </details>
 
 ## 0.1.6-rc.5
@@ -1466,9 +1789,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.12.0-rc.5
   - @rocket.chat/models@0.2.3-rc.5
+
   </details>
 
 ## 0.1.6-rc.4
@@ -1476,9 +1799,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.12.0-rc.4
   - @rocket.chat/models@0.2.3-rc.4
+
   </details>
 
 ## 0.1.6-rc.3
@@ -1486,9 +1809,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.12.0-rc.3
   - @rocket.chat/models@0.2.2-rc.3
+
   </details>
 
 ## 0.1.6-rc.2
@@ -1496,9 +1819,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.12.0-rc.2
   - @rocket.chat/models@0.2.2-rc.2
+
   </details>
 
 ## 0.1.6-rc.1
@@ -1506,9 +1829,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.12.0-rc.1
   - @rocket.chat/models@0.2.2-rc.1
+
   </details>
 
 ## 0.1.6-rc.0
@@ -1516,9 +1839,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [7937ff741a, 58c0efc732, e28be46db7, 58c0efc732]:</summary>
-
   - @rocket.chat/core-typings@6.12.0-rc.0
   - @rocket.chat/models@0.2.1-rc.0
+
   </details>
 
 ## 0.1.5
@@ -1526,9 +1849,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.11.2
   - @rocket.chat/models@0.2.2
+
   </details>
 
 ## 0.1.4
@@ -1536,9 +1859,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.11.1
   - @rocket.chat/models@0.2.1
+
   </details>
 
 ## 0.1.3
@@ -1546,9 +1869,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [2d89a0c448, 24f7df4894, b8e5887fb9]:</summary>
-
   - @rocket.chat/core-typings@6.11.0
   - @rocket.chat/models@0.2.0
+
   </details>
 
 ## 0.1.3-rc.6
@@ -1556,9 +1879,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.11.0-rc.6
   - @rocket.chat/models@0.2.0-rc.6
+
   </details>
 
 ## 0.1.3-rc.5
@@ -1566,9 +1889,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.11.0-rc.5
   - @rocket.chat/models@0.2.0-rc.5
+
   </details>
 
 ## 0.1.3-rc.4
@@ -1576,9 +1899,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.11.0-rc.4
   - @rocket.chat/models@0.2.0-rc.4
+
   </details>
 
 ## 0.1.3-rc.3
@@ -1586,9 +1909,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.11.0-rc.3
   - @rocket.chat/models@0.2.0-rc.3
+
   </details>
 
 ## 0.1.3-rc.2
@@ -1596,9 +1919,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.11.0-rc.2
   - @rocket.chat/models@0.2.0-rc.2
+
   </details>
 
 ## 0.1.3-rc.1
@@ -1606,9 +1929,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.11.0-rc.1
   - @rocket.chat/models@0.2.0-rc.1
+
   </details>
 
 ## 0.1.3-rc.0
@@ -1616,9 +1939,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [2d89a0c448, 24f7df4894, b8e5887fb9]:</summary>
-
   - @rocket.chat/core-typings@6.11.0-rc.0
   - @rocket.chat/models@0.2.0-rc.0
+
   </details>
 
 ## 0.1.2
@@ -1626,9 +1949,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [ca6a9d8de8, ca6a9d8de8, ca6a9d8de8, ca6a9d8de8]:</summary>
-
   - @rocket.chat/core-typings@6.10.2
   - @rocket.chat/models@0.1.2
+
   </details>
 
 ## 0.1.1
@@ -1636,9 +1959,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.10.1
   - @rocket.chat/models@0.1.1
+
   </details>
 
 ## 0.1.0
@@ -1650,9 +1973,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [1240c874a5, 5f95c4ec6b, f75a2cb4bb, 4f72d62aa7, dfa49bdbb2]:</summary>
-
   - @rocket.chat/core-typings@6.10.0
   - @rocket.chat/models@0.1.0
+
   </details>
 
 ## 0.1.0-rc.7
@@ -1660,9 +1983,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.10.0-rc.7
   - @rocket.chat/models@0.1.0-rc.7
+
   </details>
 
 ## 0.1.0-rc.6
@@ -1670,9 +1993,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.10.0-rc.6
   - @rocket.chat/models@0.1.0-rc.6
+
   </details>
 
 ## 0.1.0-rc.5
@@ -1680,9 +2003,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.10.0-rc.5
   - @rocket.chat/models@0.1.0-rc.5
+
   </details>
 
 ## 0.1.0-rc.4
@@ -1690,9 +2013,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.10.0-rc.4
   - @rocket.chat/models@0.1.0-rc.4
+
   </details>
 
 ## 0.1.0-rc.3
@@ -1700,9 +2023,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.10.0-rc.3
   - @rocket.chat/models@0.1.0-rc.3
+
   </details>
 
 ## 0.1.0-rc.2
@@ -1710,9 +2033,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.10.0-rc.2
   - @rocket.chat/models@0.1.0-rc.2
+
   </details>
 
 ## 0.1.0-rc.1
@@ -1720,9 +2043,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.10.0-rc.1
   - @rocket.chat/models@0.1.0-rc.1
+
   </details>
 
 ## 0.1.0-rc.0
@@ -1734,7 +2057,6 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [1240c874a5, 5f95c4ec6b, f75a2cb4bb, 4f72d62aa7, dfa49bdbb2]:</summary>
-
   - @rocket.chat/core-typings@6.10.0-rc.0
   - @rocket.chat/models@0.1.0-rc.0
 
@@ -1743,9 +2065,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.9.3
   - @rocket.chat/models@0.0.42
+
   </details>
 
 ## 0.0.37
@@ -1753,9 +2075,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.9.2
   - @rocket.chat/models@0.0.41
+
   </details>
 
 ## 0.0.36
@@ -1763,9 +2085,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.9.1
   - @rocket.chat/models@0.0.40
+
   </details>
 
 ## 0.0.35
@@ -1773,9 +2095,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [ff4e396416, 70ab2a7b7b]:</summary>
-
   - @rocket.chat/core-typings@6.9.0
   - @rocket.chat/models@0.0.39
+
   </details>
 
 ## 0.0.35-rc.2
@@ -1783,9 +2105,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.9.0-rc.2
   - @rocket.chat/models@0.0.39-rc.2
+
   </details>
 
 ## 0.0.35-rc.1
@@ -1793,9 +2115,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.9.0-rc.1
   - @rocket.chat/models@0.0.39-rc.1
+
   </details>
 
 ## 0.0.35-rc.0
@@ -1803,9 +2125,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [ff4e396416, 70ab2a7b7b]:</summary>
-
   - @rocket.chat/core-typings@6.9.0-rc.0
   - @rocket.chat/models@0.0.39-rc.0
+
   </details>
 
 ## 0.0.34
@@ -1813,10 +2135,10 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [c47a8e3514, b94ca7c30b, 4aba7c8a26]:</summary>
-
   - @rocket.chat/core-typings@6.8.0
   - @rocket.chat/models@0.0.38
   - @rocket.chat/random@1.2.2
+
   </details>
 
 ## 0.0.34-rc.2
@@ -1824,9 +2146,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [b94ca7c30b]:</summary>
-
   - @rocket.chat/core-typings@6.8.0-rc.2
   - @rocket.chat/models@0.0.38-rc.2
+
   </details>
 
 ## 0.0.34-rc.1
@@ -1834,9 +2156,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.8.0-rc.1
   - @rocket.chat/models@0.0.37-rc.1
+
   </details>
 
 ## 0.0.34-rc.0
@@ -1844,7 +2166,6 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [c47a8e3514, 4aba7c8a26]:</summary>
-
   - @rocket.chat/core-typings@6.8.0-rc.0
   - @rocket.chat/models@0.0.36-rc.0
   - @rocket.chat/random@1.2.2
@@ -1854,9 +2175,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.7.2
   - @rocket.chat/models@0.0.37
+
   </details>
 
 ## 0.0.32
@@ -1864,9 +2185,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.7.1
   - @rocket.chat/models@0.0.36
+
   </details>
 
 ## 0.0.31
@@ -1874,10 +2195,10 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [b9ef630816, 3eb4dd7f50, b9e897a8f5, e203c40471]:</summary>
-
   - @rocket.chat/core-typings@6.7.0
   - @rocket.chat/models@0.0.35
   - @rocket.chat/random@1.2.2
+
   </details>
 
 ## 0.0.31-rc.4
@@ -1885,9 +2206,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.7.0-rc.4
   - @rocket.chat/models@0.0.35-rc.4
+
   </details>
 
 ## 0.0.31-rc.3
@@ -1895,9 +2216,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.7.0-rc.3
   - @rocket.chat/models@0.0.35-rc.3
+
   </details>
 
 ## 0.0.31-rc.2
@@ -1905,9 +2226,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.7.0-rc.2
   - @rocket.chat/models@0.0.35-rc.2
+
   </details>
 
 ## 0.0.31-rc.1
@@ -1915,9 +2236,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.7.0-rc.1
   - @rocket.chat/models@0.0.35-rc.1
+
   </details>
 
 ## 0.0.31-rc.0
@@ -1925,10 +2246,10 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [b9ef630816, 3eb4dd7f50, b9e897a8f5, e203c40471]:</summary>
-
   - @rocket.chat/core-typings@6.7.0-rc.0
   - @rocket.chat/models@0.0.35-rc.0
   - @rocket.chat/random@1.2.2
+
   </details>
 
 ## 0.0.30
@@ -1936,9 +2257,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies [ada096901a]:</summary>
-
   - @rocket.chat/models@0.0.34
   - @rocket.chat/core-typings@6.6.6
+
   </details>
 
 ## 0.0.29
@@ -1946,9 +2267,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.6.5
   - @rocket.chat/models@0.0.33
+
   </details>
 
 ## 0.0.28
@@ -1956,9 +2277,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.6.4
   - @rocket.chat/models@0.0.32
+
   </details>
 
 ## 0.0.27
@@ -1966,9 +2287,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.6.3
   - @rocket.chat/models@0.0.31
+
   </details>
 
 ## 0.0.26
@@ -1976,9 +2297,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.6.2
   - @rocket.chat/models@0.0.30
+
   </details>
 
 ## 0.0.25
@@ -1986,9 +2307,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.6.1
   - @rocket.chat/models@0.0.29
+
   </details>
 
 ## 0.0.24
@@ -1998,11 +2319,11 @@
 - ([#31138](https://github.com/RocketChat/Rocket.Chat/pull/31138)) feat(uikit): Move `@rocket.chat/ui-kit` package to the main monorepo
 
 - <details><summary>Updated dependencies [b223cbde14, dbb08ef948, fdd9852079, b4b2cd20a8, db2551906c]:</summary>
-
   - @rocket.chat/core-typings@6.6.0
   - @rocket.chat/agenda@0.1.0
   - @rocket.chat/models@0.0.28
   - @rocket.chat/random@1.2.2
+
   </details>
 
 ## 0.0.24-rc.7
@@ -2010,9 +2331,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.6.0-rc.7
   - @rocket.chat/models@0.0.28-rc.7
+
   </details>
 
 ## 0.0.24-rc.6
@@ -2020,9 +2341,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.6.0-rc.6
   - @rocket.chat/models@0.0.28-rc.6
+
   </details>
 
 ## 0.0.24-rc.5
@@ -2030,9 +2351,9 @@
 ### Patch Changes
 
 - <details><summary>Updated dependencies []:</summary>
-
   - @rocket.chat/core-typings@6.6.0-rc.5
   - @rocket.chat/models@0.0.28-rc.5
+
   </details>
 
 ## 0.0.24-rc.4

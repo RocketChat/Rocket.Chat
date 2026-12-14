@@ -1,16 +1,20 @@
 import { Emitter } from '@rocket.chat/emitter';
 
-import { MediaStreamWrapper } from './MediaStreamWrapper';
-import type { IMediaSignalLogger } from '../../definition';
-import type { IMediaStreamManager, MediaStreamManagerEvents } from '../../definition/media/IMediaStreamManager';
-import type { MediaStreamIdentification } from '../../definition/media/MediaStreamIdentification';
+import { MediaStreamWrapper } from './MediaStreamWrapper.js';
+import type { IMediaSignalLogger } from '../../definition/index.js';
+import type { IMediaStreamManager, MediaStreamManagerEvents } from '../../definition/media/IMediaStreamManager.js';
+import type { MediaStreamIdentification } from '../../definition/media/MediaStreamIdentification.js';
 
 export class MediaStreamManager implements IMediaStreamManager {
 	public readonly emitter: Emitter<MediaStreamManagerEvents>;
 
 	public readonly mainLocal: MediaStreamWrapper;
 
+	public readonly screenShareLocal: MediaStreamWrapper;
+
 	public readonly mainRemote: MediaStreamWrapper;
+
+	public readonly screenShareRemote: MediaStreamWrapper;
 
 	constructor(
 		protected readonly peer: RTCPeerConnection,
@@ -18,11 +22,14 @@ export class MediaStreamManager implements IMediaStreamManager {
 	) {
 		this.emitter = new Emitter();
 		this.mainLocal = this.createStream(false, 'main');
+		this.screenShareLocal = this.createStream(false, 'screen-share');
 		this.mainRemote = this.createStream(true, 'main');
+		this.screenShareRemote = this.createStream(true, 'screen-share');
 	}
 
 	public stopRemoteStreams(): void {
 		this.mainRemote.stop();
+		this.screenShareRemote.stop();
 	}
 
 	public setRemoteIds(streams: MediaStreamIdentification[]): void {
@@ -59,11 +66,11 @@ export class MediaStreamManager implements IMediaStreamManager {
 	}
 
 	public getLocalStreams(): MediaStreamWrapper[] {
-		return [this.mainLocal];
+		return [this.mainLocal, this.screenShareLocal];
 	}
 
 	public getRemoteStreams(): MediaStreamWrapper[] {
-		return [this.mainRemote];
+		return [this.mainRemote, this.screenShareRemote];
 	}
 
 	public getLocalStreamByTag(tag: string): MediaStreamWrapper | null {
@@ -72,6 +79,10 @@ export class MediaStreamManager implements IMediaStreamManager {
 
 	public getRemoteStreamByTag(tag: string): MediaStreamWrapper | null {
 		return this.getRemoteStreams().find((stream) => stream.tag === tag) || null;
+	}
+
+	public hasAllRequiredTracks(): boolean {
+		return this.mainLocal.hasAudio();
 	}
 
 	private findStreamWrappersForRemoteTrack(track: MediaStreamTrack, streams: readonly MediaStream[]): MediaStreamWrapper[] {
@@ -90,9 +101,9 @@ export class MediaStreamManager implements IMediaStreamManager {
 			return [this.mainRemote];
 		}
 
-		// A video track for an unidentified stream, let's ignore it
-		this.logger?.debug('unidentified stream, ignoring video track');
-		return [];
+		// A video track for an unidentified stream - since the only video we support now is screen share, assume that's what this is
+		this.logger?.debug('unidentified stream, assuming screen-share');
+		return [this.screenShareRemote];
 	}
 
 	private createStream(remote: boolean, tag: string): MediaStreamWrapper {

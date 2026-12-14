@@ -1,7 +1,8 @@
-import { parse } from '../src';
-import { link, paragraph, plain } from './helpers';
+import { link, paragraph, plain } from './helpers.js';
+import { parse } from '../src/index.js';
 
 test.each([
+	['☀user@example.com', [paragraph([link('mailto:☀user@example.com', [plain('☀user@example.com')])])]],
 	['joe@joe.com', [paragraph([link('mailto:joe@joe.com', [plain('joe@joe.com')])])]],
 	["joe@joe.com is Joe's email", [paragraph([link('mailto:joe@joe.com', [plain('joe@joe.com')]), plain(" is Joe's email")])]],
 	[
@@ -47,5 +48,5 @@ test.each([
 	['My email is fake@gmail.c', [paragraph([plain('My email is fake@gmail.c')])]],
 	['My email is fake@gmail.comf', [paragraph([plain('My email is fake@gmail.comf')])]],
 ])('parses %p', (input, output) => {
-	expect(parse(input)).toMatchObject(output);
+	expect(parse(input)).toEqual(output);
 });

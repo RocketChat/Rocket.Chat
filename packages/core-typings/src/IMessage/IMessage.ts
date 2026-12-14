@@ -1,4 +1,4 @@
-import type { UrlWithStringQuery } from 'url';
+import type { UrlWithStringQuery } from 'node:url';
 
 import type Icons from '@rocket.chat/icons';
 import type { Root } from '@rocket.chat/message-parser';
@@ -74,6 +74,8 @@ const MessageTypes = [
 	'room_e2e_disabled',
 	'user-muted',
 	'user-unmuted',
+	'user-banned',
+	'user-unbanned',
 	'room-removed-read-only',
 	'room-set-read-only',
 	'room-allowed-reacting',
@@ -90,6 +92,7 @@ const MessageTypes = [
 	'leader-removed',
 	'discussion-created',
 	'abac-removed-user-from-room',
+	'abac-removed-users-from-room',
 	...TeamMessageTypesValues,
 	...LivechatMessageTypesValues,
 ] as const;
@@ -149,7 +152,7 @@ export interface IMessage extends IRocketChatRecord {
 	mentions?: MessageMention[];
 
 	groupable?: boolean;
-	channels?: Pick<IRoom, '_id' | 'name'>[];
+	channels?: Pick<IRoom, '_id' | 'name' | 'fname'>[];
 	u: Required<Pick<IUser, '_id' | 'username'>> & Pick<IUser, 'name'>;
 	blocks?: MessageSurfaceLayout;
 	alias?: string;
@@ -237,6 +240,9 @@ export interface IMessage extends IRocketChatRecord {
 	customFields?: Record<string, any>;
 
 	content?: EncryptedContent;
+
+	// Read receipts migration flag
+	receiptsArchived?: boolean;
 }
 
 export type EncryptedMessageContent = Required<Pick<IMessage, 'content'>>;

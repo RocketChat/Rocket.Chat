@@ -5,7 +5,7 @@ import json5 from 'json5';
 import { useEffect, useContext } from 'react';
 
 import { updatePayloadAction, context } from '../../Context';
-import { type ILayoutBlock } from '../../Context/initialState';
+import type { ILayoutBlock } from '../../Context/initialState';
 import useCodeMirror from '../../hooks/useCodeMirror';
 import codePrettier from '../../utils/codePrettier';
 
@@ -37,7 +37,7 @@ const CodeEditor = ({ extensions }: CodeMirrorProps) => {
 				// do nothing
 			}
 		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// oxlint-disable-next-line react-hooks/exhaustive-deps
 	}, [changes?.value]);
 
 	useEffect(() => {
@@ -48,14 +48,14 @@ const CodeEditor = ({ extensions }: CodeMirrorProps) => {
 				});
 			});
 		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// oxlint-disable-next-line react-hooks/exhaustive-deps
 	}, [debounceValue]);
 
 	useEffect(() => {
 		if (!screens[activeScreen].changedByEditor) {
 			setValue(JSON.stringify(screens[activeScreen].payload, undefined, 4), {});
 		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// oxlint-disable-next-line react-hooks/exhaustive-deps
 	}, [screens[activeScreen].payload]);
 
 	return (

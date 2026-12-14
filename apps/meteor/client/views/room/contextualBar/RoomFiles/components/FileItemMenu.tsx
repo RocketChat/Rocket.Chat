@@ -1,17 +1,18 @@
-import type { IUpload } from '@rocket.chat/core-typings';
+import type { IRoom, IUpload } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
-import { Box } from '@rocket.chat/fuselage';
+import { Text } from '@rocket.chat/fuselage';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { GenericMenu } from '@rocket.chat/ui-client';
-import { useTranslation, useUserId } from '@rocket.chat/ui-contexts';
+import { useUserId } from '@rocket.chat/ui-contexts';
 import { memo, useEffect, useId } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { getURL } from '../../../../../../app/utils/client';
 import { download, downloadAs } from '../../../../../lib/download';
-import { useRoom } from '../../../contexts/RoomContext';
+import { getURL } from '../../../../../lib/getURL';
 import { useMessageDeletionIsAllowed } from '../hooks/useMessageDeletionIsAllowed';
 
-type FileItemMenuProps = {
+export type FileItemMenuProps = {
+	rid: IRoom['_id'];
 	fileData: IUpload;
 	onClickDelete: (id: IUpload['_id']) => void;
 };
@@ -28,11 +29,10 @@ if ('serviceWorker' in navigator) {
 	});
 }
 
-const FileItemMenu = ({ fileData, onClickDelete }: FileItemMenuProps) => {
-	const t = useTranslation();
-	const room = useRoom();
+const FileItemMenu = ({ rid, fileData, onClickDelete }: FileItemMenuProps) => {
+	const { t } = useTranslation();
 	const userId = useUserId();
-	const isDeletionAllowed = useMessageDeletionIsAllowed(room._id, fileData, userId);
+	const isDeletionAllowed = useMessageDeletionIsAllowed(rid, fileData, userId);
 	const canDownloadFile = !fileData.encryption || 'serviceWorker' in navigator;
 
 	const { controller } = navigator?.serviceWorker || {};
@@ -66,11 +66,11 @@ const FileItemMenu = ({ fileData, onClickDelete }: FileItemMenuProps) => {
 					return;
 				}
 
-				if (fileData.url && fileData.name) {
+				if (fileData.name) {
 					const URL = window.webkitURL ?? window.URL;
-					const href = getURL(fileData.url);
+					const href = getURL(`/file-upload/${fileData._id}/${encodeURIComponent(fileData.name)}`);
 					download(href, fileData.name);
-					URL.revokeObjectURL(fileData.url);
+					URL.revokeObjectURL(href);
 				}
 			},
 			disabled: !canDownloadFile,
@@ -79,7 +79,7 @@ const FileItemMenu = ({ fileData, onClickDelete }: FileItemMenuProps) => {
 			? [
 					{
 						id: 'delete',
-						content: <Box color='status-font-on-danger'>{t('Delete')}</Box>,
+						content: <Text color='status-font-on-danger'>{t('Delete')}</Text>,
 						onClick: () => onClickDelete(fileData._id),
 						icon: 'trash',
 						iconColor: 'status-font-on-danger',

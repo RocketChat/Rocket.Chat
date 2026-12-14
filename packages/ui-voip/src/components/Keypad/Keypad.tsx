@@ -1,10 +1,11 @@
+import { FocusScope } from '@react-aria/focus';
 import { Box } from '@rocket.chat/fuselage';
-import { FocusScope } from 'react-aria';
 
 import Key from './Key';
 
-type KeypadProps = {
+export type KeypadProps = {
 	onKeyPress(key: string): void;
+	autoFocus?: boolean;
 };
 
 const DIGITS = [
@@ -22,9 +23,9 @@ const DIGITS = [
 	['#', ''],
 ];
 
-const Keypad = ({ onKeyPress }: KeypadProps) => (
-	<FocusScope autoFocus>
-		<Box display='flex' justifyContent='center' flexWrap='wrap' maxWidth={196}>
+const Keypad = ({ onKeyPress, autoFocus = true }: KeypadProps) => (
+	<FocusScope autoFocus={autoFocus}>
+		<Box display='flex' justifyContent='center' flexWrap='wrap' maxWidth={196} gap={8} padding={4}>
 			{DIGITS.map(([primaryDigit, alternativeDigit, longPressDigit]) => (
 				<Key
 					large={primaryDigit === '*'}

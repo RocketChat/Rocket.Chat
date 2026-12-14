@@ -1,10 +1,13 @@
-import { parse } from '../src';
-import { paragraph, plain, mentionUser, mentionChannel } from './helpers';
+import { paragraph, plain, mentionUser, mentionChannel, bold, emojiUnicode } from './helpers.js';
+import { parse } from '../src/index.js';
 
 test.each([
 	['@guilherme.gazzo', [paragraph([mentionUser('guilherme.gazzo')])]],
 	['@guilherme.gazzo. ', [paragraph([mentionUser('guilherme.gazzo.'), plain(' ')])]],
 	['#GENERAL', [paragraph([mentionChannel('GENERAL')])]],
+	['<#general>', [paragraph([plain('<#general>')])]],
+	['!#general', [paragraph([plain('!#general')])]],
+	['☀#general', [paragraph([emojiUnicode('☀'), mentionChannel('general')])]],
 	['@user:server.com', [paragraph([mentionUser('user:server.com')])]],
 	['@marcos.defendi:matrix.org', [paragraph([mentionUser('marcos.defendi:matrix.org')])]],
 	['@username@example.com', [paragraph([mentionUser('username@example.com')])]],
@@ -17,6 +20,8 @@ test.each([
 	['@Владимир', [paragraph([mentionUser('Владимир')])]],
 	['@Кириллица', [paragraph([mentionUser('Кириллица')])]],
 	['test @Кириллица test', [paragraph([plain('test '), mentionUser('Кириллица'), plain(' test')])]],
+	['@here\u00a0@john.doe', [paragraph([mentionUser('here'), plain('\u00a0'), mentionUser('john.doe')])]],
+	['**hi\u00a0@john.doe**', [paragraph([bold([plain('hi\u00a0'), mentionUser('john.doe')])])]],
 ])('parses %p', (input, output) => {
-	expect(parse(input)).toMatchObject(output);
+	expect(parse(input)).toEqual(output);
 });

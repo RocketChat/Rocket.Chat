@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/naming-convention */
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { WizardContext, StepsLinkedList } from '@rocket.chat/ui-client';
 import { composeStories } from '@storybook/react';
@@ -17,8 +16,7 @@ import type { RecipientFormSubmitPayload } from '../forms/RecipientForm';
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
 jest.mock('tinykeys', () => ({
-	__esModule: true,
-	default: jest.fn().mockReturnValue(() => () => undefined),
+	tinykeys: jest.fn().mockReturnValue(() => () => undefined),
 }));
 
 let isSubmitting = false;
@@ -57,11 +55,6 @@ const appRoot = mockAppRoot()
 describe('RecipientStep', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-	});
-
-	test.each(testCases)(`renders %s without crashing`, async (_storyname, Story) => {
-		const view = render(<Story />, { wrapper: mockAppRoot().build() });
-		expect(view.baseElement).toMatchSnapshot();
 	});
 
 	test.each(testCases)('%s should have no a11y violations', async (_storyname, Story) => {

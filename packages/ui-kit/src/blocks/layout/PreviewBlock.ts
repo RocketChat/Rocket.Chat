@@ -1,7 +1,6 @@
-import type { LayoutBlockType } from '../LayoutBlockType';
-import type { LayoutBlockish } from '../LayoutBlockish';
-import type { TextObject } from '../TextObject';
-import type { ContextBlock } from './ContextBlock';
+import type { LayoutBlockish } from '../LayoutBlockish.js';
+import type { TextObject } from '../TextObject.js';
+import type { ContextBlock } from './ContextBlock.js';
 
 type Image = {
 	url: string;
@@ -12,7 +11,7 @@ type Image = {
 };
 
 export type PreviewBlockBase = LayoutBlockish<{
-	type: `${LayoutBlockType.PREVIEW}`;
+	type: 'preview';
 	title: TextObject[];
 	description: TextObject[];
 	footer?: ContextBlock;

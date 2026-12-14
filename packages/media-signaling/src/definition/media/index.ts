@@ -1,3 +1,3 @@
-export * from './IMediaStreamManager';
-export * from './IMediaStreamWrapper';
-export * from './MediaStreamIdentification';
+export type * from './IMediaStreamManager.js';
+export type * from './IMediaStreamWrapper.js';
+export type * from './MediaStreamIdentification.js';

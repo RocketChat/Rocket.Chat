@@ -1,5 +1,5 @@
 import type { IAppLogsModel } from '@rocket.chat/model-typings';
-import type { Db, DeleteResult, Filter, IndexDescription } from 'mongodb';
+import type { Db, IndexDescription } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
 
@@ -46,17 +46,11 @@ export class AppsLogsModel extends BaseRaw<any> implements IAppLogsModel {
 		 * The following aggregation uses the 'appId_indexed_query_v2' index to retrieve the distinct values
 		 * The execution is fully covered by the index, meaning the database should not need to scan any documents.
 		 */
-		const [{ instanceIds, methods }] = await this.col
-			.aggregate([
-				{ $match: { appId } },
-				{ $group: { _id: null, instanceIds: { $addToSet: '$instanceId' }, methods: { $addToSet: '$method' } } },
-			])
-			.toArray();
+		const [{ instanceIds, methods }] = await this.aggregate([
+			{ $match: { appId } },
+			{ $group: { _id: null, instanceIds: { $addToSet: '$instanceId' }, methods: { $addToSet: '$method' } } },
+		]).toArray();
 
 		return { instanceIds, methods };
-	}
-
-	remove(query: Filter<any>): Promise<DeleteResult> {
-		return this.col.deleteMany(query);
 	}
 }

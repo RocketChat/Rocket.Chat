@@ -1,15 +1,15 @@
 import type { SelectOption } from '@rocket.chat/fuselage';
-import { Box, Select, Margins, Option } from '@rocket.chat/fuselage';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
+import { Field, FieldLabel, FieldRow, Select, Option } from '@rocket.chat/fuselage';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { Page, PageHeader, PageScrollableContentWithShadow } from '@rocket.chat/ui-client';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Key } from 'react';
-import { useState, useMemo, useEffect, Fragment } from 'react';
+import { useId, useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import DashboardColumns from '../../../components/dashboards/DashboardColumns';
 import { getDateRange } from '../../../lib/utils/getDateRange';
 import AutoCompleteDepartment from '../components/AutoCompleteDepartment';
-import Label from '../components/Label';
 import AgentStatusChart from './charts/AgentStatusChart';
 import ChatDurationChart from './charts/ChatDurationChart';
 import ChatsChart from './charts/ChatsChart';
@@ -20,6 +20,9 @@ import AgentsOverview from './overviews/AgentsOverview';
 import ChatsOverview from './overviews/ChatsOverview';
 import ConversationOverview from './overviews/ConversationOverview';
 import ProductivityOverview from './overviews/ProductivityOverview';
+import { FilterFields } from '../../../components/FilterBar';
+import WrappingOptionLabel from '../../../components/WrappingOptionLabel';
+import DashboardSections from '../../../components/dashboards/DashboardSections';
 import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 
 const dateRange = getDateRange();
@@ -29,10 +32,12 @@ const RealTimeMonitoringPage = () => {
 
 	const [reloadFrequency, setReloadFrequency] = useState(5);
 	const [departmentId, setDepartment] = useState('');
+	const departmentsLabelId = useId();
+	const updateEveryField = useId();
 
 	const queryClient = useQueryClient();
 
-	const reloadCharts = useEffectEvent(() => {
+	const reloadCharts = useStableCallback(() => {
 		queryClient.invalidateQueries({ queryKey: omnichannelQueryKeys.analytics.all(departmentId) });
 	});
 
@@ -44,12 +49,12 @@ const RealTimeMonitoringPage = () => {
 		};
 	}, [reloadCharts, reloadFrequency]);
 
-	const reloadOptions = useMemo(
+	const reloadOptions = useMemo<SelectOption[]>(
 		() => [
-			[5, <Fragment key='5 seconds'>5 {t('seconds')}</Fragment>] as unknown as SelectOption,
-			[10, <Fragment key='10 seconds'>10 {t('seconds')}</Fragment>] as unknown as SelectOption,
-			[30, <Fragment key='30 seconds'>30 {t('seconds')}</Fragment>] as unknown as SelectOption,
-			[60, <Fragment key='1 minute'>1 {t('minute')}</Fragment>] as unknown as SelectOption,
+			['5', `5 ${t('seconds')}`],
+			['10', `10 ${t('seconds')}`],
+			['30', `30 ${t('seconds')}`],
+			['60', `1 ${t('minute')}`],
 		],
 		[t],
 	);
@@ -58,56 +63,51 @@ const RealTimeMonitoringPage = () => {
 		<Page>
 			<PageHeader title={t('Real_Time_Monitoring')} />
 			<PageScrollableContentWithShadow>
-				<Margins block='x4'>
-					<Box flexDirection='row' display='flex' justifyContent='space-between' alignSelf='center' w='full'>
-						<Box maxWidth='50%' display='flex' mi={4} flexGrow={1} flexDirection='column'>
-							<Label mb={4}>{t('Departments')}</Label>
-							<AutoCompleteDepartment
-								value={departmentId}
-								onChange={setDepartment}
-								placeholder={t('All')}
-								label={t('All')}
-								onlyMyDepartments
-								withTitle={false}
-								renderItem={({ label, ...props }) => <Option {...props} label={<span style={{ whiteSpace: 'normal' }}>{label}</span>} />}
-							/>
-						</Box>
-						<Box maxWidth='50%' display='flex' mi={4} flexGrow={1} flexDirection='column'>
-							<Label mb={4}>{t('Update_every')}</Label>
-							<Select
-								options={reloadOptions}
-								onChange={useEffectEvent((val: Key) => setReloadFrequency(val as number))}
-								value={reloadFrequency}
-							/>
-						</Box>
-					</Box>
-					<Box display='flex' flexDirection='row' w='full' alignItems='stretch' flexShrink={1}>
-						<ConversationOverview flexGrow={1} flexShrink={1} width='50%' departmentId={departmentId} dateRange={dateRange} />
-					</Box>
-					<Box display='flex' flexDirection='row' w='full' alignItems='stretch' flexShrink={1}>
-						<ChatsChart flexGrow={1} flexShrink={1} width='50%' mie={2} departmentId={departmentId} dateRange={dateRange} />
-						<ChatsPerAgentChart flexGrow={1} flexShrink={1} width='50%' mis={2} departmentId={departmentId} dateRange={dateRange} />
-					</Box>
-					<Box display='flex' flexDirection='row' w='full' alignItems='stretch' flexShrink={1}>
-						<ChatsOverview flexGrow={1} flexShrink={1} width='50%' departmentId={departmentId} dateRange={dateRange} />
-					</Box>
-					<Box display='flex' flexDirection='row' w='full' alignItems='stretch' flexShrink={1}>
-						<AgentStatusChart flexGrow={1} flexShrink={1} width='50%' mie={2} departmentId={departmentId} />
-						<ChatsPerDepartmentChart flexGrow={1} flexShrink={1} width='50%' mis={2} departmentId={departmentId} dateRange={dateRange} />
-					</Box>
-					<Box display='flex' flexDirection='row' w='full' alignItems='stretch' flexShrink={1}>
-						<AgentsOverview flexGrow={1} flexShrink={1} departmentId={departmentId} dateRange={dateRange} />
-					</Box>
-					<Box display='flex' w='full' flexShrink={1}>
-						<ChatDurationChart flexGrow={1} flexShrink={1} w='100%' departmentId={departmentId} dateRange={dateRange} />
-					</Box>
-					<Box display='flex' flexDirection='row' w='full' alignItems='stretch' flexShrink={1}>
-						<ProductivityOverview flexGrow={1} flexShrink={1} departmentId={departmentId} dateRange={dateRange} />
-					</Box>
-					<Box display='flex' w='full' flexShrink={1}>
-						<ResponseTimesChart flexGrow={1} flexShrink={1} w='100%' departmentId={departmentId} dateRange={dateRange} />
-					</Box>
-				</Margins>
+				<DashboardSections>
+					<FilterFields>
+						<Field>
+							<FieldLabel id={departmentsLabelId}>{t('Departments')}</FieldLabel>
+							<FieldRow>
+								<AutoCompleteDepartment
+									aria-labelledby={departmentsLabelId}
+									value={departmentId}
+									onChange={setDepartment}
+									placeholder={t('All')}
+									onlyMyDepartments
+									withTitle={false}
+									renderItem={({ label, ...props }) => <Option {...props} label={<WrappingOptionLabel>{label}</WrappingOptionLabel>} />}
+								/>
+							</FieldRow>
+						</Field>
+						<Field>
+							<FieldLabel htmlFor={updateEveryField}>{t('Update_every')}</FieldLabel>
+							<FieldRow>
+								<Select
+									id={updateEveryField}
+									options={reloadOptions}
+									onChange={useStableCallback((val: Key) => setReloadFrequency(Number(val)))}
+									value={String(reloadFrequency)}
+								/>
+							</FieldRow>
+						</Field>
+					</FilterFields>
+					<ConversationOverview departmentId={departmentId} dateRange={dateRange} />
+					<DashboardColumns
+						gap='x16'
+						start={<ChatsChart departmentId={departmentId} dateRange={dateRange} />}
+						end={<ChatsPerAgentChart departmentId={departmentId} dateRange={dateRange} />}
+					/>
+					<ChatsOverview departmentId={departmentId} dateRange={dateRange} />
+					<DashboardColumns
+						gap='x16'
+						start={<AgentStatusChart departmentId={departmentId} />}
+						end={<ChatsPerDepartmentChart departmentId={departmentId} dateRange={dateRange} />}
+					/>
+					<AgentsOverview departmentId={departmentId} dateRange={dateRange} />
+					<ChatDurationChart departmentId={departmentId} dateRange={dateRange} />
+					<ProductivityOverview departmentId={departmentId} dateRange={dateRange} />
+					<ResponseTimesChart departmentId={departmentId} dateRange={dateRange} />
+				</DashboardSections>
 			</PageScrollableContentWithShadow>
 		</Page>
 	);
