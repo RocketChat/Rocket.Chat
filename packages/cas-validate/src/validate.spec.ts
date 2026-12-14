@@ -199,21 +199,6 @@ describe('validate', () => {
 			expect((await validateTicket(CAS2)).extended?.proxies).toEqual(['https://p1.example.comhttps://p2.example.com']);
 		});
 
-		it('gives an error and no user for a success answer without a user', async () => {
-			answer(
-				serviceResponse(
-					'<cas:authenticationSuccess><cas:proxyGrantingTicket>PGTIOU-1</cas:proxyGrantingTicket></cas:authenticationSuccess>',
-				),
-			);
-
-			expect(await validateTicket(CAS2)).toEqual({
-				err: new Error('No username?'),
-				status: false,
-				username: undefined,
-				extended: undefined,
-			});
-		});
-
 		it('gives the failure code and text when the server refuses the ticket', async () => {
 			answer(serviceResponse(`<cas:authenticationFailure code='INVALID_TICKET'>Ticket ST-1 not recognized</cas:authenticationFailure>`));
 

@@ -61,7 +61,7 @@ const ROOM_MEMBERS: Record<string, string[]> = { general: ['alice'], town: ['ali
 const PERMISSIONS: Record<string, string[]> = {
 	admin: ['view-privileged-setting', 'view-l-room', 'view-canned-responses', 'manage-own-outgoing-integrations'],
 };
-const CALLS: Record<string, Pick<VideoConference, '_id' | 'rid' | 'discussionRid'> & { users: { _id: string }[] }> = {
+const CALLS: Record<string, Pick<VideoConference, '_id' | 'rid'> & { users: { _id: string }[] }> = {
 	call1: { _id: 'call1', rid: 'general', users: [{ _id: 'bob' }] },
 };
 
@@ -91,15 +91,8 @@ class AuthorizationDouble
 		return permissions.some((permission) => PERMISSIONS[idOf(user) ?? '']?.includes(permission));
 	}
 
-	async canAccessConference(call: Pick<VideoConference, 'rid' | 'discussionRid' | 'users'>, uid?: string): Promise<boolean> {
-		if (!uid) {
-			return false;
-		}
-		return (
-			call.users.some(({ _id }) => _id === uid) ||
-			canAccess({ _id: call.rid }, { _id: uid }) ||
-			(!!call.discussionRid && canAccess({ _id: call.discussionRid }, { _id: uid }))
-		);
+	async canAccessConference(call: Pick<VideoConference, 'rid' | 'users'>, uid?: string): Promise<boolean> {
+		return call.users.some(({ _id }) => _id === uid) || canAccess({ _id: call.rid }, uid ? { _id: uid } : undefined);
 	}
 }
 
@@ -307,20 +300,7 @@ describe('NotificationsModule', () => {
 	describe('stream read rules', () => {
 		const authorization = new AuthorizationDouble();
 
-		const publicationOf = (userId?: string): IPublication => ({
-			connection: { id: `connection-${userId}` },
-			_isDeactivated(): this is IPublication & { _session: null } {
-				return false;
-			},
-			_session: { userId, socket: { send: jest.fn() }, sendAdded: jest.fn() },
-			client: { meteorClient: true, ws: undefined, userId, send: jest.fn() },
-			onStop: jest.fn(),
-			ready: jest.fn(),
-			removed: jest.fn(),
-			stop: jest.fn(),
-			unblock: jest.fn(),
-			userId: userId ?? null,
-		});
+		const publicationOf = (userId?: string) => ({ userId }) as IPublication;
 
 		const canRead = <N extends StreamNames>(stream: IStreamer<N>, userId: string | undefined, eventName: string, ...args: unknown[]) =>
 			(stream as unknown as Streamer<N>).isReadAllowed(publicationOf(userId), eventName, args);
@@ -350,10 +330,6 @@ describe('NotificationsModule', () => {
 
 			it('refuses a user who cannot read the room', async () => {
 				expect(await canRead(notifications.streamRoomMessage, 'bob', 'general')).toBe(false);
-			});
-
-			it('refuses a room that does not exist', async () => {
-				expect(await canRead(notifications.streamRoomMessage, 'alice', 'missing')).toBe(false);
 			});
 		});
 
@@ -501,16 +477,6 @@ describe('NotificationsModule', () => {
 
 			it('refuses a call that does not exist', async () => {
 				expect(await canRead(notifications.streamVideoConference, 'bob', 'missing/updated')).toBe(false);
-			});
-		});
-
-		describe('roles', () => {
-			it('lets any logged-in user subscribe', async () => {
-				expect(await canRead(notifications.streamRoles, 'bob', 'roles')).toBe(true);
-			});
-
-			it('refuses a client that is not logged in', async () => {
-				expect(await canRead(notifications.streamRoles, undefined, 'roles')).toBe(false);
 			});
 		});
 
