@@ -1,22 +1,25 @@
 import { after, before, describe, it } from 'node:test';
 
 import type { Credentials } from '@rocket.chat/api-client';
-import type { ILivechatVisitor, IOmnichannelRoom, ISetting, IUser } from '@rocket.chat/core-typings';
+import type { ILivechatDepartment, ILivechatVisitor, IOmnichannelRoom, ISetting, IUser } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
 
 import { getCredentials, api, request, credentials } from '../../data/api-data';
+import { createDepartmentWithAnOnlineAgent, deleteDepartment } from '../../data/livechat/department';
 import {
 	closeOmnichannelRoom,
 	createAgent,
+	createDepartment,
 	createLivechatRoom,
 	createVisitor,
 	deleteVisitor,
+	fetchMessages,
 	getLivechatRoomInfo,
 	startANewLivechatRoomAndTakeIt,
 } from '../../data/livechat/rooms';
 import { sleep } from '../../data/livechat/utils';
 import { getLivechatVisitorByToken } from '../../data/livechat/visitor';
-import { updatePermission, updateSetting } from '../../data/permissions.helper';
+import { getSettingValueById, updatePermission, updateSetting } from '../../data/permissions.helper';
 import { password } from '../../data/user';
 import type { TestUser } from '../../data/users.helper';
 import { createUser, deleteUser, login } from '../../data/users.helper';
@@ -64,21 +67,75 @@ describe('LIVECHAT - Integrations', () => {
 	});
 
 	describe('Incoming SMS', () => {
-		let smsVisitor: ILivechatVisitor;
-		let smsRoom: string;
+		const mediaServerUrl = process.env.WEBHOOK_TEST_URL || 'https://httpbin.org';
+		const visitors: ILivechatVisitor[] = [];
+		const departments: ILivechatDepartment[] = [];
+		const agents: IUser[] = [];
+		let previousSsrfAllowlist: Awaited<ReturnType<typeof getSettingValueById>>;
+
+		const createSmsVisitor = async () => {
+			const visitor = await createVisitor(undefined, undefined, undefined, `+1555${Math.floor(Math.random() * 10000000)}`);
+			visitors.push(visitor);
+			return visitor;
+		};
+
+		const createSmsDepartment = async () => {
+			const { department, agent } = await createDepartmentWithAnOnlineAgent();
+			departments.push(department);
+			agents.push(agent.user);
+			return department;
+		};
+
+		const sendSms = (
+			from: string,
+			fields: Record<string, string> = {},
+			query: Record<string, string> = { department: departments[0]._id },
+		) =>
+			request
+				.post(api('livechat/sms-incoming/twilio'))
+				.query(query)
+				.type('form')
+				.send({ From: from, To: '+15550000000', Body: 'Hello', ...fields })
+				.expect('Content-Type', 'text/xml')
+				.expect(200);
+
+		const getSmsRoom = async (visitor: ILivechatVisitor) => {
+			const roomId = (await getLivechatVisitorByToken(visitor.token)).lastChat?._id;
+			expect(roomId).to.be.a('string');
+			return getLivechatRoomInfo(roomId as string);
+		};
 
 		before(async () => {
-			await updateSetting('SMS_Enabled', true);
-			await updateSetting('SMS_Service', '');
+			previousSsrfAllowlist = await getSettingValueById('SSRF_Allowlist');
+			await Promise.all([
+				updateSetting('SMS_Enabled', true),
+				updateSetting('SMS_Service', ''),
+				updateSetting('SSRF_Allowlist', new URL(mediaServerUrl).hostname),
+				updateSetting('Omnichannel_enable_department_removal', true),
+				createSmsDepartment(),
+			]);
 		});
 
 		after(async () => {
-			await closeOmnichannelRoom(smsRoom);
-
-			await deleteVisitor(smsVisitor.token);
-
-			await updateSetting('SMS_Default_Omnichannel_Department', '');
-			await updateSetting('SMS_Service', 'twilio');
+			await Promise.all(
+				visitors.map(async (visitor) => {
+					const roomId = (await getLivechatVisitorByToken(visitor.token)).lastChat?._id;
+					if (roomId) {
+						await closeOmnichannelRoom(roomId);
+					}
+				}),
+			);
+			await Promise.all([
+				...visitors.map((visitor) => deleteVisitor(visitor.token)),
+				...departments.map((department) => deleteDepartment(department._id)),
+				...agents.map((agent) => deleteUser(agent)),
+			]);
+			await Promise.all([
+				updateSetting('Omnichannel_enable_department_removal', false),
+				updateSetting('SMS_Default_Omnichannel_Department', ''),
+				updateSetting('SMS_Service', 'twilio'),
+				updateSetting('SSRF_Allowlist', previousSsrfAllowlist ?? ''),
+			]);
 		});
 
 		// Twilio sends the body as a x-www-form-urlencoded, the tests should do the same
@@ -103,37 +160,104 @@ describe('LIVECHAT - Integrations', () => {
 					.expect(400);
 			});
 
-			it('should throw an error if SMS_Default_Omnichannel_Department does not exists', async () => {
-				await updateSetting('SMS_Default_Omnichannel_Department', '123');
-
-				await request
-					.post(api('livechat/sms-incoming/twilio'))
-					.set(credentials)
-					.send('From=%2B123456789&To=%2B123456789&Body=Hello')
-					.expect('Content-Type', 'application/json')
-					.expect(400);
-			});
-
 			it('should return headers and <Response> as body on success', async () => {
-				await updateSetting('SMS_Default_Omnichannel_Department', '');
 				await updateSetting('SMS_Service', 'twilio');
+				const visitor = await createSmsVisitor();
 
-				// Create visitor with the phone number that will be used in SMS
-				smsVisitor = await createVisitor(undefined, 'sms-visitor', undefined, '+12345678910');
-
-				const response = await request
-					.post(api('livechat/sms-incoming/twilio'))
-					.set(credentials)
-					.send('From=%2B12345678910&To=%2B123456789&Body=Hello')
-					.expect('Content-Type', 'text/xml')
-					.expect(200);
+				const response = await sendSms(visitor.phone?.[0].phoneNumber as string);
 
 				expect(response).to.have.property('text', '<Response></Response>');
+				expect(await getSmsRoom(visitor)).to.have.nested.property('source.type', 'sms');
+			});
 
-				const lastChat = (await getLivechatVisitorByToken(smsVisitor.token)).lastChat?._id;
-				expect(lastChat).to.exist;
+			it('should put the next SMS of the same visitor in their open room', async () => {
+				const visitor = await createSmsVisitor();
+				const from = visitor.phone?.[0].phoneNumber as string;
 
-				smsRoom = lastChat as string;
+				await sendSms(from, { Body: 'first' });
+				const { _id: roomId } = await getSmsRoom(visitor);
+				await sendSms(from, { Body: 'second' });
+
+				expect((await getSmsRoom(visitor))._id).to.equal(roomId);
+				const messages = await fetchMessages(roomId, visitor.token);
+				expect(messages.map(({ msg }) => msg)).to.include.members(['first', 'second']);
+			});
+
+			it('should open the room in the department given by id', async () => {
+				const department = await createSmsDepartment();
+				const visitor = await createSmsVisitor();
+
+				await sendSms(visitor.phone?.[0].phoneNumber as string, {}, { department: department._id });
+
+				expect(await getSmsRoom(visitor)).to.have.property('departmentId', department._id);
+			});
+
+			it('should open the room in the department given by name', async () => {
+				const department = await createDepartment([{ agentId: agents[0]._id }], `sms-department-${Date.now()}`);
+				departments.push(department);
+				const visitor = await createSmsVisitor();
+
+				await sendSms(visitor.phone?.[0].phoneNumber as string, {}, { department: department.name });
+
+				expect(await getSmsRoom(visitor)).to.have.property('departmentId', department._id);
+			});
+
+			it('should open the room in the default SMS department when the given department does not exist', async () => {
+				const [defaultDepartment] = departments;
+				await updateSetting('SMS_Default_Omnichannel_Department', defaultDepartment._id);
+				const visitor = await createSmsVisitor();
+
+				await sendSms(visitor.phone?.[0].phoneNumber as string, {}, { department: 'unknown-department' });
+
+				expect(await getSmsRoom(visitor)).to.have.property('departmentId', defaultDepartment._id);
+			});
+
+			it('should still open the room when SMS_Default_Omnichannel_Department does not exist', async () => {
+				await updateSetting('SMS_Default_Omnichannel_Department', 'unknown-department');
+				const visitor = await createSmsVisitor();
+
+				await sendSms(visitor.phone?.[0].phoneNumber as string, {}, {});
+
+				expect(await getSmsRoom(visitor)).to.have.property('open', true);
+				await updateSetting('SMS_Default_Omnichannel_Department', '');
+			});
+
+			it('should attach image, audio, video and other media as the matching attachment type', async () => {
+				const visitor = await createSmsVisitor();
+				const from = visitor.phone?.[0].phoneNumber as string;
+				const mediaUrls = {
+					'image/png': `${mediaServerUrl}/image/png`,
+					'audio/mpeg': `${mediaServerUrl}/bytes/16`,
+					'video/mp4': `${mediaServerUrl}/bytes/16`,
+					'application/pdf': `${mediaServerUrl}/bytes/16`,
+				};
+
+				for await (const [contentType, url] of Object.entries(mediaUrls)) {
+					await sendSms(from, { Body: contentType, NumMedia: '1', MediaUrl0: url, MediaContentType0: contentType });
+				}
+
+				const messages = await fetchMessages((await getSmsRoom(visitor))._id, visitor.token);
+				const attachmentOf = (body: string) => messages.find(({ msg }) => msg === body)?.attachments?.[0];
+				expect(attachmentOf('image/png')).to.include({ image_type: 'image/png' }).and.to.have.property('image_url');
+				expect(attachmentOf('audio/mpeg')).to.include({ audio_type: 'audio/mpeg' }).and.to.have.property('audio_url');
+				expect(attachmentOf('video/mp4')).to.include({ video_type: 'video/mp4' }).and.to.have.property('video_url');
+				expect(attachmentOf('application/pdf')).to.include({ type: 'file', title_link_download: true }).and.to.have.property('title_link');
+			});
+
+			it('should deliver the text with an upload failed attachment when the media download fails', async () => {
+				const visitor = await createSmsVisitor();
+
+				await sendSms(visitor.phone?.[0].phoneNumber as string, {
+					Body: 'media is gone',
+					NumMedia: '1',
+					MediaUrl0: `${mediaServerUrl}/status/404`,
+					MediaContentType0: 'image/png',
+				});
+
+				const messages = await fetchMessages((await getSmsRoom(visitor))._id, visitor.token);
+				const message = messages.find(({ msg }) => msg === 'media is gone');
+				expect(message?.attachments).to.have.lengthOf(1);
+				expect(message?.attachments?.[0]).to.include({ title: 'Attachment upload failed' });
 			});
 		});
 	});

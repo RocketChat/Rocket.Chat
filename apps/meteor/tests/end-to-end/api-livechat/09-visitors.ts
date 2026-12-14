@@ -988,6 +988,19 @@ describe('LIVECHAT - visitors', () => {
 					expect(visitor._id).to.be.equal(createdVisitor._id);
 				});
 		});
+
+		it('should ignore query operators sent as selector.conditions', async () => {
+			const createdVisitor = await createVisitor();
+
+			const response = await request
+				.get(api('livechat/visitors.autocomplete'))
+				.query({ selector: JSON.stringify({ term: createdVisitor.name, conditions: { _id: { $ne: createdVisitor._id } } }) })
+				.set(credentials)
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(response.body.items.map(({ _id }: ILivechatVisitor) => _id)).to.include(createdVisitor._id);
+		});
 	});
 
 	describe('livechat/visitors.searchChats/room/:roomId/visitor/:visitorId', () => {
