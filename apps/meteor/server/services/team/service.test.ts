@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -36,73 +36,75 @@ const filterDefaultChannelsForUser = sinon.stub();
 
 let service: any;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', {
-		exports: {
-			Room,
-			Authorization: {},
-			Message,
-			ServiceClassInternal: class {},
-			api: {},
-		},
-	});
-	mock.module('@rocket.chat/tools', {
-		exports: {
-			escapeRegExp: (value: string) => value,
-		},
-	});
-	mock.module('../../lib/rooms/settings', {
-		exports: {
-			saveRoomName: sinon.stub(),
-		},
-	});
-	mock.module('../../lib/rooms/settings/saveRoomType', {
-		exports: {
-			saveRoomType: sinon.stub(),
-		},
-	});
-	mock.module('../../lib/rooms/addUserToRoom', {
-		exports: {
-			addUserToRoom,
-		},
-	});
-	mock.module('../../lib/rooms/filterDefaultChannelsForUser', {
-		exports: {
-			filterDefaultChannelsForUser,
-		},
-	});
-	mock.module('../../lib/users/checkUsernameAvailability', {
-		exports: {
-			checkUsernameAvailability,
-		},
-	});
-	mock.module('../../lib/rooms/getRoomsWithSingleOwner', {
-		exports: {
-			getSubscribedRoomsForUserWithDetails: sinon.stub(),
-		},
-	});
-	mock.module('../../lib/rooms/removeUserFromRoom', {
-		exports: {
-			removeUserFromRoom: sinon.stub(),
-		},
-	});
-	mock.module('../../lib/notifyListener', {
-		exports: {
-			notifyOnSubscriptionChangedByRoomIdAndUserId: sinon.stub(),
-			notifyOnRoomChangedById: sinon.stub(),
-		},
-	});
-	mock.module('../../settings', {
-		exports: {
-			settings: { get: sinon.stub() },
-		},
-	});
-	const { TeamService } = await import('./service');
-
-	service = new TeamService();
-});
-
 describe('Team service', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', {
+			exports: {
+				Room,
+				Authorization: {},
+				Message,
+				ServiceClassInternal: class {},
+				api: {},
+			},
+		});
+		mock.module('@rocket.chat/tools', {
+			exports: {
+				escapeRegExp: (value: string) => value,
+			},
+		});
+		mock.module('../../lib/rooms/settings', {
+			exports: {
+				saveRoomName: sinon.stub(),
+			},
+		});
+		mock.module('../../lib/rooms/settings/saveRoomType', {
+			exports: {
+				saveRoomType: sinon.stub(),
+			},
+		});
+		mock.module('../../lib/rooms/addUserToRoom', {
+			exports: {
+				addUserToRoom,
+			},
+		});
+		mock.module('../../lib/rooms/filterDefaultChannelsForUser', {
+			exports: {
+				filterDefaultChannelsForUser,
+			},
+		});
+		mock.module('../../lib/users/checkUsernameAvailability', {
+			exports: {
+				checkUsernameAvailability,
+			},
+		});
+		mock.module('../../lib/rooms/getRoomsWithSingleOwner', {
+			exports: {
+				getSubscribedRoomsForUserWithDetails: sinon.stub(),
+			},
+		});
+		mock.module('../../lib/rooms/removeUserFromRoom', {
+			exports: {
+				removeUserFromRoom: sinon.stub(),
+			},
+		});
+		mock.module('../../lib/notifyListener', {
+			exports: {
+				notifyOnSubscriptionChangedByRoomIdAndUserId: sinon.stub(),
+				notifyOnRoomChangedById: sinon.stub(),
+			},
+		});
+		mock.module('../../settings', {
+			exports: {
+				settings: { get: sinon.stub() },
+			},
+		});
+		const { TeamService } = await import('./service');
+
+		service = new TeamService();
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Team', Team);
 		mockModel('Rooms', Rooms);

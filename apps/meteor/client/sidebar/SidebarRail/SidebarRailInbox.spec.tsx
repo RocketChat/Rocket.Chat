@@ -17,6 +17,7 @@ let sidebarRegion: HTMLElement | undefined;
 afterEach(() => {
 	sidebarRegion?.remove();
 	sidebarRegion = undefined;
+	localStorage.clear();
 });
 
 it.each(testCases)('%s should have no a11y violations', async (_storyname, Story) => {
@@ -55,5 +56,19 @@ it('is not pressed or current while a page shows its own sidebar over the room l
 	);
 
 	expect(screen.getByRole('button', { name: 'Inbox_and_home' })).toHaveClass('rcx-button--icon-pressed');
+	expect(screen.getByRole('button', { name: 'Inbox_and_home' })).toHaveAttribute('aria-current', 'page');
+});
+
+it('is current when the saved rail section is Omnichannel but omnichannel is disabled', () => {
+	localStorage.setItem('fuselage-localStorage-sidebarRail.section', JSON.stringify('omnichannel'));
+
+	render(<SidebarRailInbox />, {
+		wrapper: mockAppRoot()
+			.withSetting('Accounts_AllowFeaturePreview', true)
+			.withUserPreference('featuresPreview', [{ name: 'sidebarRail', value: true }])
+			.withSubscriptions([])
+			.build(),
+	});
+
 	expect(screen.getByRole('button', { name: 'Inbox_and_home' })).toHaveAttribute('aria-current', 'page');
 });

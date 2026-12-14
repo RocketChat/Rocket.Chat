@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import { useContext } from 'react';
 
 import type { AvatarContainerContract } from './AvatarContainer.contract';

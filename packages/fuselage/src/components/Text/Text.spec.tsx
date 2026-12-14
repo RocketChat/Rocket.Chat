@@ -1,5 +1,6 @@
 import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import Text from './Text';
 import * as stories from './Text.stories';
@@ -40,9 +41,15 @@ describe('[Text Component]', () => {
 		);
 	});
 
+	it('maps breakWords to its class', () => {
+		render(<Text breakWords>text</Text>);
+		expect(screen.getByText('text')).toHaveClass('rcx-text--break-words');
+	});
+
 	it('adds no variation classes without variations', () => {
 		render(<Text>text</Text>);
-		expect(screen.getByText('text')).toHaveAttribute('class', 'rcx-text');
+		const classes = [...screen.getByText('text').classList].filter((name) => name.startsWith('rcx-'));
+		expect(classes).toEqual(['rcx-text']);
 	});
 
 	it('forwards DOM attributes', () => {
@@ -53,5 +60,20 @@ describe('[Text Component]', () => {
 		);
 		expect(screen.getByText('Name')).toHaveAttribute('for', 'input');
 		expect(screen.getByText('Name')).toHaveAttribute('id', 'label');
+	});
+});
+
+describe('[Text press and testID]', () => {
+	it('calls onPress on a click and renders the testID as data-testid', async () => {
+		const onPress = jest.fn();
+		render(
+			<Text is='span' onPress={onPress} testID='text'>
+				Hello
+			</Text>,
+		);
+
+		await userEvent.click(screen.getByTestId('text'));
+		expect(onPress).toHaveBeenCalledTimes(1);
+		expect(screen.getByTestId('text')).not.toHaveAttribute('onPress');
 	});
 });

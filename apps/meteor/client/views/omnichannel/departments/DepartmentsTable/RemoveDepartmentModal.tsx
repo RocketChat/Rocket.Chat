@@ -1,9 +1,9 @@
-import { Box, Input } from '@rocket.chat/fuselage';
+import { Field, FieldGroup, FieldLabel, FieldRow, TextInput } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { GenericModal } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
 import type { ChangeEvent } from 'react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export type RemoveDepartmentModalProps = {
@@ -16,6 +16,7 @@ export type RemoveDepartmentModalProps = {
 const RemoveDepartmentModal = ({ _id = '', name, reset, onClose }: RemoveDepartmentModalProps) => {
 	const { t } = useTranslation();
 	const [text, setText] = useState('');
+	const confirmationFieldId = useId();
 
 	const removeDepartment = useEndpoint('DELETE', '/v1/livechat/department/:_id', { _id });
 	const dispatchToast = useToastMessageDispatch();
@@ -41,15 +42,19 @@ const RemoveDepartmentModal = ({ _id = '', name, reset, onClose }: RemoveDepartm
 			variant='danger'
 			confirmDisabled={text !== name}
 		>
-			<Box marginBlockEnd={16}>{t('Are_you_sure_delete_department')}</Box>
-			<Box marginBlockEnd={16} display='flex' justifyContent='stretch'>
-				<Input
-					value={text}
-					aria-label={t('Department_name')}
-					name='confirmDepartmentName'
-					onChange={(event: ChangeEvent<HTMLInputElement>) => setText(event.currentTarget.value)}
-				/>
-			</Box>
+			<FieldGroup>
+				<Field>
+					<FieldLabel htmlFor={confirmationFieldId}>{t('Are_you_sure_delete_department')}</FieldLabel>
+					<FieldRow>
+						<TextInput
+							id={confirmationFieldId}
+							value={text}
+							name='confirmDepartmentName'
+							onChange={(event: ChangeEvent<HTMLInputElement>) => setText(event.currentTarget.value)}
+						/>
+					</FieldRow>
+				</Field>
+			</FieldGroup>
 		</GenericModal>
 	);
 };

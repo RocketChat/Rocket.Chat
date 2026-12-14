@@ -333,7 +333,7 @@ export class SAUMonitorClass {
 
 		logger.info({ msg: '[aggregate] - Aggregating data.', period });
 
-		for await (const record of aggregates.dailySessions(Sessions.col, period)) {
+		for await (const record of aggregates.dailySessions(Sessions, period)) {
 			await Sessions.updateDailySessionById(`${record.userId}-${record.year}-${record.month}-${record.day}`, record);
 		}
 

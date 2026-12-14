@@ -46,7 +46,11 @@ const pixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQ
 export const Forwarding: Story = {
 	render: () => (
 		<MessageGenericPreview {...forwarded('root')} title='root title' {...rootHandlers}>
-			<MessageGenericPreviewContent thumb={<MessageGenericPreviewThumb {...forwarded('thumb')} {...thumbHandlers} />}>
+			<MessageGenericPreviewContent
+				data-qa='content-qa'
+				aria-label='content label'
+				thumb={<MessageGenericPreviewThumb {...forwarded('thumb')} {...thumbHandlers} />}
+			>
 				<MessageGenericPreviewTitle {...forwarded('title')} {...titleHandlers}>
 					Title
 				</MessageGenericPreviewTitle>
@@ -61,7 +65,7 @@ export const Forwarding: Story = {
 				</MessageGenericPreviewFooter>
 			</MessageGenericPreviewContent>
 			<MessageGenericPreviewImage {...forwarded('image')} url={pixel} {...imageHandlers} />
-			<MessageGenericPreviewCoverImage className='cover-class' url={pixel} width={20} height={10} />
+			<MessageGenericPreviewCoverImage className='cover-class' data-qa='cover-qa' url={pixel} width={20} height={10} />
 		</MessageGenericPreview>
 	),
 	play: async ({ canvasElement }) => {
@@ -82,7 +86,11 @@ export const Forwarding: Story = {
 			...forwarded('image'),
 			handlers: { onClick: imageHandlers.onClick },
 		});
-		await expectForwards(canvasElement, '.rcx-message-generic-preview__preview', { className: 'cover-class' });
+		await expectForwards(canvasElement, '.rcx-message-generic-preview__content-wrapper', {
+			'data-qa': 'content-qa',
+			'aria-label': 'content label',
+		});
+		await expectForwards(canvasElement, '.rcx-message-generic-preview__preview', { 'className': 'cover-class', 'data-qa': 'cover-qa' });
 	},
 };
 

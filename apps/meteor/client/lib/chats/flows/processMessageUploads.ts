@@ -1,4 +1,5 @@
-import type { AtLeast, FileAttachmentProps, IE2EEMessage, IMessage, IUploadToConfirm } from '@rocket.chat/core-typings';
+import type { FileAttachmentProps, IMessage, IUploadToConfirm } from '@rocket.chat/core-typings';
+import type { RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import { imperativeModal, GenericModal } from '@rocket.chat/ui-client';
 
 import { t } from '../../../../lib/i18n';
@@ -82,11 +83,7 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 	const filesToUpload = store.get();
 
 	const confirmFilesQueue: (IUploadToConfirm & {
-		composedMessage: AtLeast<IMessage, 'msg' | 'tmid' | 't' | 'content'> & {
-			fileName?: string;
-			fileContent?: IE2EEMessage['content'];
-			description?: string;
-		};
+		composedMessage: RoomsMediaConfirmProps;
 	})[] = [];
 
 	const validFiles = filesToUpload.filter((file) => !file.error);

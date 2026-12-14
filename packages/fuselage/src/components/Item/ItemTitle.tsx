@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 import { useEffect, useId } from 'react';
 
 import type { ItemTitleContract } from './Item.contract';

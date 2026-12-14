@@ -1,5 +1,5 @@
 import { useBorderBoxSize, useButtonPattern, useMergedRefs } from '@rocket.chat/fuselage-hooks';
-import { styled, Text, View } from '@tamagui/web';
+import { styled, Text, View } from '@tamagui/core';
 import { useCallback, useMemo, useRef } from 'react';
 
 import type { BannerContract, BannerVariant } from './Banner.contract';

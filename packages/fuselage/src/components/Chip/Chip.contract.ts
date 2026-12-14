@@ -11,6 +11,8 @@ export type ChipContract = ActionContract & {
 	small?: boolean;
 	/** Renders the text in uppercase, for chips that categorize rather than select. */
 	label?: boolean;
+	/** Truncates the chip past 150px, for a row of chips whose labels can be long. */
+	capped?: boolean;
 	/** A chip with no press handler is disabled unless this says otherwise. */
 	disabled?: boolean;
 };

@@ -1,7 +1,7 @@
 import { hashPassword } from '@rocket.chat/account-utils';
-import { ClientSafeError } from '@rocket.chat/core-services';
+import { Authorization, ClientSafeError } from '@rocket.chat/core-services';
 import { UserStatus, type IUser } from '@rocket.chat/core-typings';
-import { Settings, Rooms, Users, Roles } from '@rocket.chat/models';
+import { Settings, Rooms, Users } from '@rocket.chat/models';
 import { validateEmail } from '@rocket.chat/tools';
 import colors from 'colors/safe';
 import { Meteor } from 'meteor/meteor';
@@ -17,7 +17,7 @@ import { settings } from '../settings';
 
 export async function insertAdminUserFromEnv() {
 	if (process.env.ADMIN_PASS) {
-		if ((await Roles.countUsersInRole('admin')) === 0) {
+		if ((await Authorization.countUsersInRole('admin')) === 0) {
 			const adminUser: Partial<IUser> = {
 				name: process.env.ADMIN_NAME || 'Administrator',
 				username: 'admin',
@@ -186,7 +186,7 @@ export const insertInitialData = async (): Promise<void> => {
 		}
 	}
 
-	if ((await Roles.countUsersInRole('admin')) === 0) {
+	if ((await Authorization.countUsersInRole('admin')) === 0) {
 		const oldestUser = await Users.getOldest({ projection: { _id: 1, username: 1, name: 1 } });
 
 		if (oldestUser) {
@@ -195,7 +195,7 @@ export const insertInitialData = async (): Promise<void> => {
 		}
 	}
 
-	if ((await Roles.countUsersInRole('admin')) !== 0) {
+	if ((await Authorization.countUsersInRole('admin')) !== 0) {
 		if (settings.get('Show_Setup_Wizard') === 'pending') {
 			console.log('Setting Setup Wizard to "in_progress" because, at least, one admin was found');
 

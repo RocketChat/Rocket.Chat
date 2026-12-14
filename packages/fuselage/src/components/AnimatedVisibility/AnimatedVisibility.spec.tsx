@@ -16,8 +16,7 @@ describe('[AnimatedVisibility Component]', () => {
 			</AnimatedVisibility>,
 		);
 
-		expect(screen.getByTestId('child')).toHaveClass('own');
-		expect(screen.getByTestId('child')).toHaveCssInJsClass();
+		expect(screen.getByTestId('child')).toHaveClass('own', 'rcx-animated-visibility--visible');
 	});
 
 	it('keeps a css function className of the child', () => {
@@ -33,7 +32,9 @@ describe('[AnimatedVisibility Component]', () => {
 		);
 
 		expect(screen.getByTestId('child').className).not.toMatch(/=>|function/);
-		expect(cssClassCount(screen.getByTestId('child'))).toBeGreaterThanOrEqual(2);
+		// The child's own css class, and the component's
+		expect(cssClassCount(screen.getByTestId('child'))).toBe(1);
+		expect(screen.getByTestId('child')).toHaveClass('rcx-animated-visibility--visible');
 	});
 
 	it('keeps an array className of the child', () => {
@@ -53,7 +54,9 @@ describe('[AnimatedVisibility Component]', () => {
 
 		expect(screen.getByTestId('child')).toHaveClass('own');
 		expect(screen.getByTestId('child').className).not.toMatch(/=>|function/);
-		expect(cssClassCount(screen.getByTestId('child'))).toBeGreaterThanOrEqual(2);
+		// The child's own css class, and the component's
+		expect(cssClassCount(screen.getByTestId('child'))).toBe(1);
+		expect(screen.getByTestId('child')).toHaveClass('rcx-animated-visibility--visible');
 	});
 
 	it('runs the child onAnimationEnd and still hides once the animation ends', () => {

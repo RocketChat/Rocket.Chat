@@ -1,7 +1,7 @@
 import type { IImport, IImporterSelection, IImporterSelectionContact, Serialized } from '@rocket.chat/core-typings';
-import { Badge, Box, Button, ButtonGroup, ProgressBar, Text, Throbber } from '@rocket.chat/fuselage';
+import { Badge, Button, ButtonGroup, Stack, Text, Throbber } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useSafely } from '@rocket.chat/fuselage-hooks';
-import { Page, PageHeader, PageScrollableContentWithShadow } from '@rocket.chat/ui-client';
+import { Page, PageContent, PageHeader } from '@rocket.chat/ui-client';
 import { useEndpoint, useStream, useRouter } from '@rocket.chat/ui-contexts';
 import { useEffect, useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import PrepareChannels from './PrepareChannels';
 import PrepareContacts from './PrepareContacts';
 import PrepareUsers from './PrepareUsers';
 import type { UserDescriptor } from './UserDescriptor';
+import ImportProgress from './layout/ImportProgress';
 import { useErrorHandler } from './useErrorHandler';
 import {
 	ProgressStep,
@@ -20,7 +21,8 @@ import {
 	ImportingStartedStates,
 	ImportingErrorStates,
 } from '../../../../lib/importer/ImporterProgressStep';
-import { numberFormat } from '../../../../lib/utils/stringUtils';
+import ContentColumn from '../../../components/ContentColumn';
+import FillingColumn from '../../../components/FillingColumn';
 import { PageTabs } from '../../../components/PageTabs';
 
 const waitFor = <T, U extends T>(fn: () => Promise<T>, predicate: (arg: T) => arg is U) =>
@@ -201,57 +203,37 @@ function PrepareImportPage() {
 					</Button>
 				</ButtonGroup>
 			</PageHeader>
-			<PageScrollableContentWithShadow>
-				<Box
-					marginInline='auto'
-					marginBlock='x24'
-					width='full'
-					maxWidth='590px'
-					display='flex'
-					flexDirection='column'
-					gap={24}
-					paddingBlockEnd={24}
-				>
-					<Box>
-						<Text is='h2' fontScale='p2m'>
-							{statusDebounced && t(statusDebounced.replace('importer_', 'importer_status_'))}
-						</Text>
-						{!isPreparing && (
-							<PageTabs
-								items={[
-									{ id: 'users', label: t('Users'), counter: <Badge>{usersCount}</Badge> },
-									{ id: 'contacts', label: t('Contacts'), counter: <Badge>{contactsCount}</Badge> },
-									{ id: 'channels', label: t('Channels'), counter: <Badge>{channelsCount}</Badge> },
-									{ id: 'messages', label: t('Messages'), counter: <Badge>{messageCount}</Badge>, disabled: true },
-								]}
-								selected={tab}
-								onSelect={setTab}
-							/>
-						)}
-					</Box>
-					{isPreparing && (
-						<>
-							{progressRate ? (
-								<Box display='flex' justifyContent='center' fontScale='p2'>
-									<ProgressBar percentage={Math.floor(progressRate)} />
-									<Box is='span' marginInlineStart='x24'>
-										{numberFormat(progressRate, 0)}%
-									</Box>
-								</Box>
-							) : (
-								<Throbber />
+			<PageContent>
+				<ContentColumn padded fill>
+					<FillingColumn gap='x24'>
+						<Stack>
+							<Text is='h2' fontScale='p2m'>
+								{statusDebounced && t(statusDebounced.replace('importer_', 'importer_status_'))}
+							</Text>
+							{!isPreparing && (
+								<PageTabs
+									items={[
+										{ id: 'users', label: t('Users'), counter: <Badge>{usersCount}</Badge> },
+										{ id: 'contacts', label: t('Contacts'), counter: <Badge>{contactsCount}</Badge> },
+										{ id: 'channels', label: t('Channels'), counter: <Badge>{channelsCount}</Badge> },
+										{ id: 'messages', label: t('Messages'), counter: <Badge>{messageCount}</Badge>, disabled: true },
+									]}
+									selected={tab}
+									onSelect={setTab}
+								/>
 							)}
-						</>
-					)}
-					{!isPreparing && tab === 'users' && <PrepareUsers usersCount={usersCount} users={users} setUsers={setUsers} />}
-					{!isPreparing && tab === 'contacts' && (
-						<PrepareContacts contactsCount={contactsCount} contacts={contacts} setContacts={setContacts} />
-					)}
-					{!isPreparing && tab === 'channels' && (
-						<PrepareChannels channels={channels} channelsCount={channelsCount} setChannels={setChannels} />
-					)}
-				</Box>
-			</PageScrollableContentWithShadow>
+						</Stack>
+						{isPreparing && <>{progressRate ? <ImportProgress percentage={progressRate} /> : <Throbber />}</>}
+						{!isPreparing && tab === 'users' && <PrepareUsers usersCount={usersCount} users={users} setUsers={setUsers} />}
+						{!isPreparing && tab === 'contacts' && (
+							<PrepareContacts contactsCount={contactsCount} contacts={contacts} setContacts={setContacts} />
+						)}
+						{!isPreparing && tab === 'channels' && (
+							<PrepareChannels channels={channels} channelsCount={channelsCount} setChannels={setChannels} />
+						)}
+					</FillingColumn>
+				</ContentColumn>
+			</PageContent>
 		</Page>
 	);
 }

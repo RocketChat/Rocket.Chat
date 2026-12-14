@@ -93,7 +93,7 @@ const generateIconButton = () => {
 	}
 	for (const [tone, kind] of Object.entries(ghostTones)) {
 		paints[`ghost-${tone}`] = ghostStyle(kind);
-		paints[`ghost-${tone}-disabled`] = { cursor: 'not-allowed', ...ghostStyle(kind) };
+		paints[`ghost-${tone}-disabled`] = disabledPaint(kindColors(kind));
 	}
 
 	const corner = (block: 'insetBlockStart' | 'insetBlockEnd') => ({

@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import type { TabsContract } from './Tabs.contract';
 import { TabsContext, tabsValue } from './TabsContext';

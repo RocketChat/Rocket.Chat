@@ -1,4 +1,15 @@
-import { Box, Button, ButtonGroup, TextInput, Field, FieldLabel, FieldRow, IconButton } from '@rocket.chat/fuselage';
+import {
+	Stack,
+	Button,
+	ButtonGroup,
+	TextInput,
+	Field,
+	FieldGroup,
+	FieldHint,
+	FieldLabel,
+	FieldRow,
+	IconButton,
+} from '@rocket.chat/fuselage';
 import {
 	GenericModal,
 	ContextualbarScrollableContent,
@@ -9,7 +20,7 @@ import {
 import { useSetModal, useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
 import fileSize from 'filesize';
 import type { ChangeEvent } from 'react';
-import { useCallback, useState, useMemo, useEffect } from 'react';
+import { useCallback, useState, useMemo, useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { validate } from './lib';
@@ -27,6 +38,7 @@ export type EditSoundProps = {
 
 function EditSound({ close, onChange, data, ...props }: EditSoundProps) {
 	const { t } = useTranslation();
+	const soundFileLabelId = useId();
 	const dispatchToastMessage = useToastMessageDispatch();
 	const setModal = useSetModal();
 
@@ -116,38 +128,40 @@ function EditSound({ close, onChange, data, ...props }: EditSoundProps) {
 	return (
 		<>
 			<ContextualbarScrollableContent {...props}>
-				<Field>
-					<FieldLabel>{t('Name')}</FieldLabel>
-					<FieldRow>
-						<TextInput
-							value={name}
-							onChange={(e: ChangeEvent<HTMLInputElement>): void => setName(e.currentTarget.value)}
-							placeholder={t('Name')}
-						/>
-					</FieldRow>
-				</Field>
-				<Field>
-					<FieldLabel>{t('Sound File')}</FieldLabel>
-					<Box display='flex' flexDirection='row' marginBlockStart='none' alignItems='center' gap={4} paddingInlineStart={4}>
-						<IconButton variant='secondary' size='small' icon='upload' onClick={clickUpload} />
-						{file?.name || (data?.name && data?.extension && `${data.name}.${data.extension}`) || t('None')}
-					</Box>
-				</Field>
+				<FieldGroup>
+					<Field>
+						<FieldLabel>{t('Name')}</FieldLabel>
+						<FieldRow>
+							<TextInput
+								value={name}
+								onChange={(e: ChangeEvent<HTMLInputElement>): void => setName(e.currentTarget.value)}
+								placeholder={t('Name')}
+							/>
+						</FieldRow>
+					</Field>
+					<Field>
+						<FieldRow>
+							<FieldLabel id={soundFileLabelId}>{t('Sound File')}</FieldLabel>
+							<IconButton aria-labelledby={soundFileLabelId} variant='secondary' size='small' icon='upload' onClick={clickUpload} />
+						</FieldRow>
+						<FieldHint>{file?.name || (data?.name && data?.extension && `${data.name}.${data.extension}`) || t('None')}</FieldHint>
+					</Field>
+				</FieldGroup>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
-				<ButtonGroup stretch>
-					<Button onClick={close}>{t('Cancel')}</Button>
-					<Button variant='primary' onClick={handleSave} disabled={!hasUnsavedChanges}>
-						{t('Save')}
-					</Button>
-				</ButtonGroup>
-				<Box marginBlockStart={8}>
+				<Stack gap='x8'>
+					<ButtonGroup stretch>
+						<Button onClick={close}>{t('Cancel')}</Button>
+						<Button variant='primary' onClick={handleSave} disabled={!hasUnsavedChanges}>
+							{t('Save')}
+						</Button>
+					</ButtonGroup>
 					<ButtonGroup stretch>
 						<Button icon='trash' variant='danger' onClick={handleDeleteButtonClick}>
 							{t('Delete')}
 						</Button>
 					</ButtonGroup>
-				</Box>
+				</Stack>
 			</ContextualbarFooter>
 		</>
 	);

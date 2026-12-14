@@ -17,8 +17,8 @@ import type { MouseEventHandler } from 'react';
 import { memo, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import TagList from '../../../../../components/TagList';
 import { useScopeDict } from '../../../hooks/useScopeDict';
-import CannedResponseTagList from '../../layout/CannedResponseTagList';
 
 export type CannedResponseProps = {
 	allowEdit: boolean;
@@ -72,9 +72,7 @@ const CannedResponse = ({
 					</InfoPanelField>
 					<InfoPanelField>
 						<InfoPanelLabel id={tagsLabelId}>{t('Tags')}</InfoPanelLabel>
-						<InfoPanelText>
-							{tags && tags.length > 0 ? <CannedResponseTagList tags={tags} aria-labelledby={tagsLabelId} /> : '-'}
-						</InfoPanelText>
+						<InfoPanelText>{tags && tags.length > 0 ? <TagList tags={tags} aria-labelledby={tagsLabelId} /> : '-'}</InfoPanelText>
 					</InfoPanelField>
 				</InfoPanel>
 			</ContextualbarScrollableContent>

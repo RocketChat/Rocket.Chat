@@ -1,6 +1,7 @@
 import { ToastBarContext, type ToastBarVariant } from './ToastBarContext';
 import { cx } from '../../helpers/composeClassNames';
 import Item, { type ItemProps } from '../Item/Item';
+import { ItemSurfaceContext } from '../Item/ItemSurfaceContext';
 
 export type ToastBarSurfaceProps = {
 	/**
@@ -24,18 +25,23 @@ const ToastBarSurface = ({
 	insetBlock = 'lg',
 	align = 'start',
 	className,
+	children,
 	...props
 }: ToastBarSurfaceProps) => (
 	<ToastBarContext.Provider value={variant}>
-		<Item
-			{...props}
-			multiline
-			is={is}
-			inset={inset}
-			insetBlock={insetBlock}
-			align={align}
-			className={cx('rcx-toastbar', variant && `rcx-toastbar--${variant}`, className)}
-		/>
+		<ItemSurfaceContext.Provider value='toast'>
+			<Item
+				{...props}
+				multiline
+				is={is}
+				inset={inset}
+				insetBlock={insetBlock}
+				align={align}
+				className={cx('rcx-toastbar', variant && `rcx-toastbar--${variant}`, className)}
+			>
+				<ItemSurfaceContext.Provider value='none'>{children}</ItemSurfaceContext.Provider>
+			</Item>
+		</ItemSurfaceContext.Provider>
 	</ToastBarContext.Provider>
 );
 

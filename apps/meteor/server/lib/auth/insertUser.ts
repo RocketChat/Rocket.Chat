@@ -1,6 +1,6 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
-import { Roles, Settings, Users } from '@rocket.chat/models';
+import { Settings, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import { escapeRegExp, removeEmpty } from '@rocket.chat/tools';
 
@@ -10,6 +10,7 @@ import { parseCSV } from '../../../lib/utils/parseCSV';
 import { getNewUserRoles } from '../../services/user/lib/getNewUserRoles';
 import { settings } from '../../settings';
 import { applyCustomOAuthUserFields } from '../auth-providers/custom-oauth/customOAuth';
+import { getUsersInRole } from '../authorization/getUsersInRole';
 import { callbacks } from '../callbacks';
 import { beforeCreateUserCallback } from '../callbacks/beforeCreateUserCallback';
 import * as Mailer from '../notifications/email/api';
@@ -66,7 +67,7 @@ const collectRoles = (options: InsertUserOptions, user: NewUser): string[] => {
 
 const notifyAdminsOfUserToActivate = async (options: InsertUserOptions, user: NewUser) => {
 	const destinations: string[] = [];
-	const admins = await Roles.findUsersInRole('admin');
+	const admins = await getUsersInRole('admin');
 	await admins.forEach((admin) => {
 		admin.emails?.forEach((email) => destinations.push(`${admin.name}<${email.address}>`));
 	});

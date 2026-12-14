@@ -1,5 +1,5 @@
 import { UserStatus as Status } from '@rocket.chat/core-typings';
-import { Box, Text } from '@rocket.chat/fuselage';
+import { ButtonGroup } from '@rocket.chat/fuselage';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { GenericMenu, GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
@@ -8,7 +8,9 @@ import { useTranslation } from 'react-i18next';
 
 import type { ManagedPresenceUser } from './useManagedPresenceUsers';
 import { useResetUserPresenceRules } from './useResetUserPresenceRules';
+import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
 import { UserStatus } from '../../../components/UserStatus';
+import WrappingOptionLabel from '../../../components/WrappingOptionLabel';
 
 export type UserPresenceTabRowProps = {
 	user: ManagedPresenceUser;
@@ -36,11 +38,7 @@ const UserPresenceTabRow = ({ user, onClick }: UserPresenceTabRowProps) => {
 		{
 			id: 'reset',
 			icon: 'undo',
-			content: (
-				<Box wordBreak='break-word' style={{ whiteSpace: 'normal' }}>
-					{t('Reset_managed_status_settings')}
-				</Box>
-			),
+			content: <WrappingOptionLabel>{t('Reset_managed_status_settings')}</WrappingOptionLabel>,
 			onClick: () => resetRules(user),
 		},
 	];
@@ -48,24 +46,22 @@ const UserPresenceTabRow = ({ user, onClick }: UserPresenceTabRowProps) => {
 	return (
 		<GenericTableRow key={_id} action tabIndex={0} onClick={handleClick} onKeyDown={handleKeyDown}>
 			<GenericTableCell truncate>
-				<Box display='flex' alignItems='center'>
-					<UserAvatar size='x28' username={username ?? ''} />
-					<Box display='flex' alignItems='center' marginInline={8} withTruncatedText>
-						<Box marginInlineEnd={8}>
+				<TableIdentityCell
+					media={
+						<>
+							<UserAvatar size='x28' username={username ?? ''} />
 							<UserStatus status={presenceDisabledByAdmin ? Status.OFFLINE : status || Status.OFFLINE} />
-						</Box>
-						<Text fontScale='p2' truncate color='default'>
-							{name || username}
-						</Text>
-					</Box>
-				</Box>
+						</>
+					}
+					title={name || username}
+				/>
 			</GenericTableCell>
 			<GenericTableCell truncate>{presenceDisabledByAdmin ? t('Hidden') : t('Visible')}</GenericTableCell>
 			<GenericTableCell truncate>{presenceDisabledByAdmin ? t('Everyone') : statusVisibilityDeniedByAdmin.join(', ')}</GenericTableCell>
 			<GenericTableCell onClick={stopPropagation} onKeyDown={stopPropagation}>
-				<Box display='flex' justifyContent='flex-end'>
+				<ButtonGroup align='end'>
 					<GenericMenu detached title={t('More_actions')} sections={[{ title: '', items: menuItems }]} placement='bottom-end' />
-				</Box>
+				</ButtonGroup>
 			</GenericTableCell>
 		</GenericTableRow>
 	);

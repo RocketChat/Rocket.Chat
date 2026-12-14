@@ -1,4 +1,4 @@
-import { Box, Button, Margins, Pagination, Select, type TableColumnWidth } from '@rocket.chat/fuselage';
+import { Button, Margins, Pagination, Select, type TableColumnWidth } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import {
 	GenericTable,
@@ -92,9 +92,7 @@ const RoomsPage = () => {
 				</Button>
 			</FilterBar>
 			{(!data || data.rooms?.length === 0) && !isLoading ? (
-				<Box display='flex' justifyContent='center' height='full'>
-					<GenericNoResults icon='list-alt' title={t('ABAC_No_rooms')} description={t('ABAC_No_rooms_description')} />
-				</Box>
+				<GenericNoResults icon='list-alt' title={t('ABAC_No_rooms')} description={t('ABAC_No_rooms_description')} />
 			) : (
 				<>
 					<GenericTable columns={columns}>

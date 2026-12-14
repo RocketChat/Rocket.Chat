@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
 import CallStageArea from './CallStageArea.js';
-import { remoteParticipants, withCall } from '../fixtures/callFixtures.js';
+import { buildScreenStream, remoteParticipants, withCall } from '../fixtures/callFixtures.js';
 import { CallSurface, conferenceAppRoot, withConferenceWindow } from '../fixtures/storyFixtures.js';
 
 /** The tiles of a call running in this window in each layout, with the reactions rising over them. */
@@ -63,4 +63,22 @@ export const HandsAndReactions: Story = {
 			},
 		}),
 	],
+};
+
+/** The reader's own screen on the stage, shared with its audio: they can mute it or stop sharing from its corner. */
+export const SharingScreenWithAudio: Story = {
+	decorators: [
+		withCall({ state: { remoteParticipants, self: { screenSharing: true, screenStream: buildScreenStream(), screenAudioMuted: false } } }),
+	],
+};
+
+export const SharingScreenWithAudioMuted: Story = {
+	decorators: [
+		withCall({ state: { remoteParticipants, self: { screenSharing: true, screenStream: buildScreenStream(), screenAudioMuted: true } } }),
+	],
+};
+
+/** Shared without audio, so there is none to mute. */
+export const SharingScreenWithoutAudio: Story = {
+	decorators: [withCall({ state: { remoteParticipants, self: { screenSharing: true, screenStream: buildScreenStream() } } })],
 };

@@ -1,5 +1,5 @@
 /* oxlint-disable jsx-a11y/heading-has-content -- the children are the consumer's title */
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 import { useContext, useEffect, useId, useLayoutEffect } from 'react';
 
 import type { ItemGroupTitleContract } from './Item.contract';
@@ -174,9 +174,10 @@ const ItemGroupTitle = (props: ItemGroupTitleProps) => {
 		);
 	}
 
+	// A `div` that acts as a button, around content a `button` cannot hold such as a heading, looks like one
 	return (
 		<ItemGroupTitleFrame
-			button={false}
+			button={props.role === 'button'}
 			className={classes}
 			render={
 				<div

@@ -3,6 +3,7 @@ import url from 'node:url';
 
 import type { RootMiddleware } from '@rocket.chat/http-router';
 import { Logger } from '@rocket.chat/logger';
+import { parseCookie, stringifySetCookie } from 'cookie';
 import type { StaticFiles } from 'meteor/webapp';
 import { WebApp, WebAppInternals } from 'meteor/webapp';
 
@@ -77,7 +78,7 @@ export const securityHeaders: RootMiddleware = async (c, next) => {
 		const inlineHashes = [
 			// Hash for `window.close()`, required by the CAS login popup.
 			"'sha256-jqxtvDkBbRAl9Hpqv68WdNOieepg8tJSYu1xIy7zT34='",
-			// Hash for /apps/meteor/packages/rocketchat-livechat/assets/demo.html:25
+			// Hash for /apps/meteor/_public/packages/rocketchat_livechat/assets/demo.html:25
 			"'sha256-aui5xYk3Lu1dQcnsPlNZI+qDTdfzdUv3fzsw80VLJgw='",
 		]
 			.filter(Boolean)
@@ -148,16 +149,21 @@ WebAppInternals.staticFilesMiddleware = function (
 		res.setHeader('Cache-Control', 'public, max-age=3600');
 	}
 
-	// The web client's files are named by their content hash, so they never change under the same URL.
-	if (path.startsWith('/bundle/')) {
-		res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-	}
-
 	return _staticFilesMiddleware(staticFiles, req, res, next);
 };
 
-// A chunk missing from the build must fail to load, not be cached for good as the page.
-WebApp.connectHandlers.use('/bundle/', (_req: http.IncomingMessage, res: http.ServerResponse) => {
-	res.writeHead(404, { 'Cache-Control': 'no-cache' });
-	res.end();
-});
+/**
+ * Gives an answer of the root app what Meteor's static files step gives every answer of the fallback: any origin may
+ * read it, and a client whose cache predates the forced caching version is told to clear it.
+ */
+export const setStaticFilesHeaders = (req: http.IncomingMessage, res: http.ServerResponse): void => {
+	res.setHeader('Access-Control-Allow-Origin', '*');
+
+	if (cachingVersion && parseCookie(req.headers.cookie ?? '').cache_version !== cachingVersion) {
+		res.appendHeader(
+			'Set-Cookie',
+			stringifySetCookie({ name: 'cache_version', value: cachingVersion, path: '/' }, { encode: encodeURIComponent }),
+		);
+		res.setHeader('Clear-Site-Data', '"cache"');
+	}
+};

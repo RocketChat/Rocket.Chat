@@ -21,7 +21,6 @@ const DocumentationCard = (props: Omit<ComponentProps<typeof Card>, 'type'>) => 
 					{t('See_documentation')}
 				</GenericCardButton>,
 			]}
-			width='x340'
 			{...props}
 		/>
 	);

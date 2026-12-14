@@ -1,9 +1,10 @@
-import { Box, Field, FieldLabel, FieldRow, FieldError, Stack } from '@rocket.chat/fuselage';
+import { Field, FieldLabel, FieldRow, FieldError, Stack } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { useController } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import FieldPair from '../../../../components/FieldPair';
 import AutoCompleteAgent from '../../../omnichannel/components/AutoCompleteAgent';
 import type { AuditFields } from '../../hooks/useAuditForm';
 import VisitorAutoComplete from '../forms/VisitorAutoComplete';
@@ -28,8 +29,8 @@ const OmnichannelTab = ({ form: { control }, actions }: OmnichannelTabProps) => 
 	});
 
 	return (
-		<>
-			<Box width='full'>
+		<FieldPair
+			start={
 				<Field>
 					<FieldLabel>{t('Visitor')}</FieldLabel>
 					<FieldRow>
@@ -43,8 +44,8 @@ const OmnichannelTab = ({ form: { control }, actions }: OmnichannelTabProps) => 
 					{visitorFieldState.error?.type === 'required' && <FieldError>{t('Required_field', { field: t('Visitor') })}</FieldError>}
 					{visitorFieldState.error?.type === 'validate' && <FieldError>{visitorFieldState.error.message}</FieldError>}
 				</Field>
-			</Box>
-			<Box width='full'>
+			}
+			end={
 				<Field>
 					<FieldLabel>{t('Agent')}</FieldLabel>
 					<FieldRow>
@@ -67,8 +68,8 @@ const OmnichannelTab = ({ form: { control }, actions }: OmnichannelTabProps) => 
 					{agentFieldState.error?.type === 'required' && <FieldError>{t('Required_field', { field: t('Agent') })}</FieldError>}
 					{agentFieldState.error?.type === 'validate' && <FieldError>{agentFieldState.error.message}</FieldError>}
 				</Field>
-			</Box>
-		</>
+			}
+		/>
 	);
 };
 

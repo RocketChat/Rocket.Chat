@@ -1,6 +1,7 @@
 import type {
 	AvailableAgentsAggregation,
 	IUser,
+	ISubscription,
 	IRole,
 	ILivechatAgent,
 	UserStatus,
@@ -17,6 +18,7 @@ import type {
 	Document,
 	UpdateResult,
 	FindCursor,
+	AggregationCursor,
 	FindOptions,
 	Filter,
 	InsertOneResult,
@@ -30,7 +32,31 @@ import type {
 import type { FindPaginated, IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 
+export type RoomMembersByRoleOptions = {
+	rid: string;
+	matchUserFilter: Document;
+	visibleStatus: string | Document;
+	sortCriteria: Document;
+	skip: number;
+	limit: number;
+	subscriptionsCollection: string;
+};
+
+export type UserWithRoleAndSubscriptionData = IUser & {
+	subscription: Pick<ISubscription, '_id' | 'status' | 'ts' | 'roles'>;
+};
+
 export interface IUsersModel extends IBaseModel<IUser> {
+	findRoomMembersSortedByRole(options: RoomMembersByRoleOptions): AggregationCursor<UserWithRoleAndSubscriptionData>;
+
+	findPaginatedWithCaseInsensitiveName(
+		query: Document,
+		projection: Document,
+		sort: Document,
+		offset: number,
+		count: number,
+	): Promise<{ sortedResults: IUser[]; totalCount: { total: number }[] }>;
+
 	addRolesByUserId(uid: IUser['_id'], roles: IRole['_id'][]): Promise<UpdateResult>;
 	findUsersInRoles<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		roles: IRole['_id'][] | IRole['_id'],
@@ -49,6 +75,13 @@ export interface IUsersModel extends IBaseModel<IUser> {
 		username: string,
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
+	findOneByIrcNick<O extends FindOptionsWithProjection<IUser> = FindOptionsWithProjection<IUser>>(
+		nick: string,
+		options?: O,
+	): Promise<DocumentWithProjection<IUser, O> | null>;
+	setLocalIrcProfile(_id: IUser['_id'], nick: string): Promise<IUser | null>;
+	loginIrcUser(profile: { username: string; nick: string; host: string }): Promise<Pick<IUser, '_id'> | null>;
+	setIrcNick(_id: IUser['_id'], nick: string): Promise<UpdateResult>;
 	findOneAgentById<T extends Document = ILivechatAgent, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		_id: IUser['_id'],
 		options?: O,
@@ -124,6 +157,11 @@ export interface IUsersModel extends IBaseModel<IUser> {
 
 	findOneByUsernameIgnoringCase<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		username: IUser['username'],
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
+
+	findOneLocalByUsernameIgnoringCase<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		username: string,
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
 
@@ -547,10 +585,6 @@ export interface IUsersModel extends IBaseModel<IUser> {
 		updatedFrom: Date,
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
-	findByRoomId<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		roomId: string,
-		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<T, O>>>;
 	findByUsernames<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		usernames: string[],
 		options?: O,
@@ -674,7 +708,7 @@ export interface IUsersModel extends IBaseModel<IUser> {
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
 	countActiveUsersInNonDMRoom(rid: string): Promise<number>;
-	countActiveUsersInDMRoom(rid: string): Promise<number>;
+	countActiveUsersByIds(ids: IUser['_id'][]): Promise<number>;
 	addEmailVerificationToken(_id: IUser['_id'], tokenRecord: EmailVerificationTokenRecord): Promise<UpdateResult>;
 	verifyEmailByAddress(_id: IUser['_id'], emailAddress: string): Promise<UpdateResult>;
 	findOneByEmailVerificationToken<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(

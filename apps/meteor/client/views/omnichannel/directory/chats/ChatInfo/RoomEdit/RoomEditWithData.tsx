@@ -1,5 +1,4 @@
-import { Box } from '@rocket.chat/fuselage';
-import { FormSkeleton } from '@rocket.chat/ui-client';
+import { ContextualbarEmptyContent, FormSkeleton } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
 import RoomEdit from './RoomEdit';
@@ -26,11 +25,11 @@ function RoomEditWithData({ id: roomId, reload, reloadInfo, onClose }: RoomEditW
 	}
 
 	if (isRoomError || !room) {
-		return <Box marginBlockStart={16}>{t('Room_not_found')}</Box>;
+		return <ContextualbarEmptyContent title={t('Room_not_found')} />;
 	}
 
 	if (isVisitorError || !visitor) {
-		return <Box marginBlockStart={16}>{t('Visitor_not_found')}</Box>;
+		return <ContextualbarEmptyContent icon='user' title={t('Visitor_not_found')} />;
 	}
 
 	return <RoomEdit room={room} visitor={visitor} reload={reload} reloadInfo={reloadInfo} onClose={onClose} />;

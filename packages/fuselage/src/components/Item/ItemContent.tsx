@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import { useLayoutEffect } from 'react';
 
 import type { ItemContentContract } from './Item.contract';

@@ -25,6 +25,7 @@ import { useStoreScrollPosition } from '../body/hooks/useStoreScrollPosition';
 import { useChat } from '../contexts/ChatContext';
 import type { RetentionPolicy } from '../hooks/useRetentionPolicy';
 import { useKeepMountedMessages } from './hooks/useKeepMountedMessages';
+import { usePrependShift } from './hooks/usePrependShift';
 import { getDistanceFromBottom } from './lib/getDistanceFromBottom';
 import { isMessageNewDay } from './lib/isMessageNewDay';
 
@@ -75,11 +76,7 @@ export const MessageList = function MessageList({
 	debouncedMessageRead,
 	setKeepAtBottom,
 }: MessageListProps) {
-	// Prepend ref needed for adjusting the message list shift
-	// https://inokawa.github.io/virtua/?path=/story/advanced-chat--default
-	const isPrepend = useRef<boolean>(false);
 	useLayoutEffect(() => {
-		isPrepend.current = false;
 		// FIXME: isAtBottom should be better calculated, as it does no alwas represent the correct value
 		if (hasMoreNextMessages) {
 			isAtBottom.current = false;
@@ -90,6 +87,7 @@ export const MessageList = function MessageList({
 	const lastScrollSizeRef = useRef(0);
 
 	const messages = useMessages({ rid });
+	const shift = usePrependShift(messages);
 
 	// Virtua's cache is positional, so only reuse it when the message count still matches the one it was captured against.
 	const initialCacheRef = useRef(
@@ -115,16 +113,10 @@ export const MessageList = function MessageList({
 
 	useTryToJumpToMessage({ rid, virtualizerRef, setIsJumpingToMessage, messages, leadingRows: canPreview ? 1 : 0 });
 
-	const handlePrepend = useCallback(
+	const updateIsAtBottom = useCallback(
 		(offset: number) => {
 			if (!isRoomInitialized.current) {
 				return;
-			}
-			// If the offset is less than 200, it means the user is reaching the top of the list,
-			// so the prepend need to be enabled for smooth scrolling,
-			// if the prepend is enabled when a new message is added, the list will misalign.
-			if (offset < 200) {
-				isPrepend.current = true;
 			}
 
 			if (hasMoreNextMessages) {
@@ -299,7 +291,7 @@ export const MessageList = function MessageList({
 			<SelectedMessagesProvider>
 				<VList
 					ref={virtualizerRef}
-					shift={isPrepend.current === true}
+					shift={shift}
 					style={{ height: '100%' }}
 					aria-label={t('Message_list')}
 					aria-busy={isLoadingMoreMessages}
@@ -308,7 +300,7 @@ export const MessageList = function MessageList({
 					keepMounted={keepMountedMessages}
 					cache={initialCacheRef.current}
 					onScroll={(offset: number) => {
-						handlePrepend(offset);
+						updateIsAtBottom(offset);
 						storeScrollPosition();
 						debouncedClearNewMessagesOnScroll();
 

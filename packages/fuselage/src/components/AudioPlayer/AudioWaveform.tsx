@@ -1,8 +1,10 @@
-import type { ChangeEvent, FocusEvent } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 
+import WaveformBar from './WaveformBar';
+import WaveformFocusRing from './WaveformFocusRing';
+import WaveformInput from './WaveformInput';
+import WaveformTrack from './WaveformTrack';
 import { formatMediaTime } from '../../helpers/formatMediaTime';
-import { Box } from '../Box';
 
 const BAR_WIDTH = 3;
 const MIN_BAR_GAP = 1;
@@ -75,51 +77,20 @@ const AudioWaveform = ({ peaks, value, maxValue, onChange, 'aria-label': ariaLab
 	const bars = useMemo(() => fitPeaks(peaks, count), [peaks, count]);
 
 	return (
-		<Box
-			ref={ref}
-			position='relative'
-			display='flex'
-			flexGrow={1}
-			alignItems='center'
-			justifyContent='center'
-			gap={gap}
-			minWidth={0}
-			height='x28'
-			overflow='hidden'
-		>
+		<WaveformTrack ref={ref} gap={gap}>
 			{bars.map((peak, index) => (
-				<Box
-					is='span'
-					key={index}
-					aria-hidden
-					flexShrink={0}
-					width={BAR_WIDTH}
-					borderRadius='full'
-					height={`${Math.max(peak, 0.12) * 100}%`}
-					backgroundColor={(index + 0.5) / bars.length <= progress ? 'badge-background-level-2' : 'badge-background-level-1'}
-				/>
+				<WaveformBar key={index} height={`${Math.max(peak, 0.12) * 100}%`} played={(index + 0.5) / bars.length <= progress} />
 			))}
-			{focusVisible && <Box position='absolute' inset={0} borderRadius='medium' borderWidth='medium' borderColor='highlight' aria-hidden />}
-			<Box
-				is='input'
-				type='range'
-				position='absolute'
-				inset={0}
-				width='full'
-				height='full'
-				margin={0}
-				opacity={0}
-				min={0}
+			{focusVisible && <WaveformFocusRing />}
+			<WaveformInput
 				max={maxValue || 0}
-				step={1}
 				value={Math.min(value, maxValue || 0)}
 				aria-label={ariaLabel}
 				aria-valuetext={formatMediaTime(value)}
-				onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(Number(event.currentTarget.value))}
-				onFocus={(event: FocusEvent<HTMLElement>) => setFocusVisible(event.currentTarget.matches(':focus-visible'))}
-				onBlur={() => setFocusVisible(false)}
+				onChange={onChange}
+				onFocusVisibleChange={setFocusVisible}
 			/>
-		</Box>
+		</WaveformTrack>
 	);
 };
 

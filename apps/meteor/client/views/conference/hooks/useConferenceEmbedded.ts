@@ -2,7 +2,7 @@ import type { Serialized } from '@rocket.chat/core-typings';
 import { isInVideoConference } from '@rocket.chat/core-typings';
 import type { OperationResult } from '@rocket.chat/rest-typings';
 import { useUserDisplayName } from '@rocket.chat/ui-client';
-import type { CallPreferences, ConferenceChatAccess } from '@rocket.chat/ui-conference';
+import type { CallPreferences, ConferenceChatAccess } from '@rocket.chat/ui-conference/window';
 import {
 	useConnectionStatus,
 	useEndpoint,
