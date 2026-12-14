@@ -20,9 +20,8 @@ const joinUrlsIn = (messages: IMessage[], callId: string) =>
 	messages
 		.filter(({ t }) => t === 'videoconf')
 		.flatMap(({ blocks = [] }) => blocks)
-		.flatMap((block) => ('elements' in block ? block.elements : []))
-		.filter((element) => 'url' in element && element.blockId === callId)
-		.map((element) => ('url' in element ? element.url : undefined));
+		.flatMap((block) => (block.type === 'actions' && block.blockId === callId ? block.elements : []))
+		.flatMap((element) => (element.type === 'button' && element.url ? [element.url] : []));
 
 (IS_EE ? describe : describe.skip)('LIVECHAT - video conference', () => {
 	let room: IOmnichannelRoom;

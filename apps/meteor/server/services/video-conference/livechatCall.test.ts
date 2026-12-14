@@ -15,10 +15,10 @@ import {
 	createService,
 } from './testHarness';
 
-const { calleeId: _calleeId, ...directCall } = buildDirectCall([buildMember({ _id: 'agent' })], {
-	createdBy: { _id: 'agent', username: 'agent.user', name: 'Agent' },
-});
-const fixture: ILivechatVideoConference = { ...directCall, type: 'livechat' };
+const fixture: ILivechatVideoConference = {
+	...buildDirectCall([buildMember({ _id: 'agent' })], { createdBy: { _id: 'agent', username: 'agent.user', name: 'Agent' } }),
+	type: 'livechat',
+};
 
 const providerManager = {
 	onNewVideoConference: sinon.stub().resolves(),
