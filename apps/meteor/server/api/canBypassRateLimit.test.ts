@@ -1,4 +1,4 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
@@ -10,22 +10,24 @@ const userPermissions: Record<string, string[]> = {
 
 let canBypassRateLimit: any;
 
-before(async () => {
-	mock.module('../lib/authorization/hasPermission', {
-		exports: {
-			hasAtLeastOnePermissionAsync: async (userId: string, permissions: string[]): Promise<boolean> =>
-				permissions.some((permission) => userPermissions[userId].includes(permission)),
-		},
-	});
-	mock.module('../lib/deprecationWarningLogger', {
-		exports: {
-			apiDeprecationLogger: { endpoint: () => undefined },
-		},
-	});
-	({ canBypassRateLimit } = await import('./api.helpers'));
-});
-
 describe('canBypassRateLimit', () => {
+	before(async () => {
+		mock.module('../lib/authorization/hasPermission', {
+			exports: {
+				hasAtLeastOnePermissionAsync: async (userId: string, permissions: string[]): Promise<boolean> =>
+					permissions.some((permission) => userPermissions[userId].includes(permission)),
+			},
+		});
+		mock.module('../lib/deprecationWarningLogger', {
+			exports: {
+				apiDeprecationLogger: { endpoint: () => undefined },
+			},
+		});
+		({ canBypassRateLimit } = await import('./api.helpers'));
+	});
+
+	after(() => mock.restoreAll());
+
 	it('should let a user holding api-bypass-rate-limit through on any route', async () => {
 		expect(await canBypassRateLimit('bot')).to.be.true;
 	});

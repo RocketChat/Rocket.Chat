@@ -7,6 +7,108 @@ const press = (key: string, target: EventTarget = window) => {
 };
 
 describe('shortcutRegistry', () => {
+	it('lets a fallback answer only a press no other shortcut matched', async () => {
+		const fallback = jest.fn();
+		const letter = jest.fn();
+
+		const unregister = [
+			shortcutRegistry.registerShortcut({ key: 'KeyQ', handler: fallback, scope: 'workspace', ignoreInputs: false, fallback: true }),
+			shortcutRegistry.registerShortcut({ key: 'z', handler: letter, scope: 'workspace', ignoreInputs: false }),
+		];
+		await flush();
+
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyQ', bubbles: true }));
+		expect(letter).toHaveBeenCalledTimes(1);
+		expect(fallback).not.toHaveBeenCalled();
+
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'я', code: 'KeyQ', bubbles: true }));
+		expect(fallback).toHaveBeenCalledTimes(1);
+
+		unregister.forEach((fn) => fn());
+		await flush();
+	});
+
+	it('keeps a fallback out of a press an ordinary shortcut spelled the same way answers', async () => {
+		const fallback = jest.fn();
+		const ordinary = jest.fn();
+
+		const unregister = [
+			shortcutRegistry.registerShortcut({ key: 'KeyQ', handler: fallback, scope: 'workspace', ignoreInputs: false, fallback: true }),
+			shortcutRegistry.registerShortcut({ key: 'KeyQ', handler: ordinary, scope: 'workspace', ignoreInputs: false }),
+		];
+		await flush();
+
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'q', code: 'KeyQ', bubbles: true }));
+		expect(ordinary).toHaveBeenCalledTimes(1);
+		expect(fallback).not.toHaveBeenCalled();
+
+		unregister.forEach((fn) => fn());
+		await flush();
+	});
+
+	it('answers a key coming up in the middle of a composition', async () => {
+		const down = jest.fn();
+		const up = jest.fn();
+
+		const unregister = [
+			shortcutRegistry.registerShortcut({ key: 'u', handler: down, scope: 'workspace', ignoreInputs: false }),
+			shortcutRegistry.registerShortcut({ key: 'u', event: 'keyup', handler: up, scope: 'workspace', ignoreInputs: false }),
+		];
+		await flush();
+
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'u', code: 'KeyU', bubbles: true, isComposing: true }));
+		window.dispatchEvent(new KeyboardEvent('keyup', { key: 'u', code: 'KeyU', bubbles: true, isComposing: true }));
+		expect(down).not.toHaveBeenCalled();
+		expect(up).toHaveBeenCalledTimes(1);
+
+		unregister.forEach((fn) => fn());
+		await flush();
+	});
+
+	it('answers a key coming up only for the shortcuts that asked for it', async () => {
+		const down = jest.fn();
+		const up = jest.fn();
+
+		const unregister = [
+			shortcutRegistry.registerShortcut({ key: 'u', handler: down, scope: 'workspace', ignoreInputs: false }),
+			shortcutRegistry.registerShortcut({ key: 'u', event: 'keyup', handler: up, scope: 'workspace', ignoreInputs: false }),
+		];
+		await flush();
+
+		press('u');
+		expect(down).toHaveBeenCalledTimes(1);
+		expect(up).not.toHaveBeenCalled();
+
+		window.dispatchEvent(new KeyboardEvent('keyup', { key: 'u', code: 'KeyU', bubbles: true }));
+		expect(down).toHaveBeenCalledTimes(1);
+		expect(up).toHaveBeenCalledTimes(1);
+
+		unregister.forEach((fn) => fn());
+		await flush();
+	});
+
+	it('hears a key come up inside a widget that keeps the event to itself', async () => {
+		const up = jest.fn();
+		const widget = document.body.appendChild(document.createElement('div'));
+		widget.addEventListener('keyup', (event) => event.stopPropagation());
+
+		const unregister = shortcutRegistry.registerShortcut({
+			key: 'u',
+			event: 'keyup',
+			handler: up,
+			scope: 'workspace',
+			ignoreInputs: false,
+		});
+		await flush();
+
+		widget.dispatchEvent(new KeyboardEvent('keyup', { key: 'u', code: 'KeyU', bubbles: true }));
+		expect(up).toHaveBeenCalledTimes(1);
+
+		widget.remove();
+		unregister();
+		await flush();
+	});
+
 	it('global handlers shadow same-key handlers in other scopes', async () => {
 		const workspace = jest.fn();
 		const conference = jest.fn();

@@ -36,7 +36,7 @@ test.each([
 	['__', [paragraph([plain('__')])]],
 	['_ _', [paragraph([plain('_ _')])]],
 	['__ _', [paragraph([plain('__ _')])]],
-	['__ __', [paragraph([italic([plain(' ')])])]],
+	['__ __', [paragraph([plain('__ __')])]],
 	['_ Hello_', [paragraph([italic([plain(' Hello')])])]],
 	['_Hello _', [paragraph([italic([plain('Hello ')])])]],
 	[':custom_emoji_case:', [bigEmoji([emoji('custom_emoji_case')])]],

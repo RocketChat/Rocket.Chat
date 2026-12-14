@@ -58,14 +58,14 @@ const getURLStub = {
 let ServiceProviderMetadata: any;
 let SAMLServiceProvider: any;
 
-before(async () => {
-	mock.module('../../../../../server/lib/utils/getURL', { exports: getURLStub });
-	({ ServiceProviderMetadata } = await import('./generators/ServiceProviderMetadata'));
-	({ SAMLServiceProvider } = await import('./ServiceProvider'));
-	mock.restoreAll();
-});
-
 describe('SAML', () => {
+	before(async () => {
+		mock.module('../../../../../server/lib/utils/getURL', { exports: getURLStub });
+		({ ServiceProviderMetadata } = await import('./generators/ServiceProviderMetadata'));
+		({ SAMLServiceProvider } = await import('./ServiceProvider'));
+		mock.restoreAll();
+	});
+
 	describe('[AuthorizeRequest]', () => {
 		describe('AuthorizeRequest.generate', () => {
 			it('should use the custom templates to generate the request', () => {

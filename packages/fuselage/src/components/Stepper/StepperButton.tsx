@@ -28,9 +28,9 @@ function StepperButton({ disabled, className, ref, 'aria-describedby': described
 	const [entry] = useState<StepperButtonEntry>(() => ({
 		index,
 		disabled: !!disabled,
-		focus: () => {
+		focus: (options) => {
 			if (!buttonRef.current) return false;
-			buttonRef.current.focus();
+			buttonRef.current.focus(options);
 			return true;
 		},
 	}));

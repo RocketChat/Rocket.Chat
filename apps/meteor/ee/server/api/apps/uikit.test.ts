@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -9,35 +9,6 @@ const AppEvents = {
 };
 
 let AppUIKitInteractionApi: any;
-
-before(async () => {
-	mock.module('@rocket.chat/apps', { exports: { AppEvents } });
-	mock.module('@rocket.chat/core-services', { exports: { UiKitCoreApp: { isRegistered: sinon.stub() } } });
-	mock.module('@rocket.chat/http-router', { exports: { nodeHandler: () => () => undefined } });
-	mock.module('@rocket.chat/logger', { exports: { Logger: class {} } });
-	mock.module('../../../../server/api/v1/middlewares/authentication', { exports: { authenticationMiddleware: () => () => undefined } });
-	mock.module('../../../../server/api/v1/middlewares/logger', { exports: { nodeLoggerMiddleware: () => () => undefined } });
-	mock.module('../../../../server/lib/http/httpServer', { exports: { httpApp: { use: sinon.stub() } } });
-	mock.module('../../../../server/lib/uikit/confirmViewFiles', { exports: { confirmViewFiles: sinon.stub().resolves() } });
-	mock.module('../../../../server/lib/uikit/interactionResponses', {
-		exports: {
-			withDefaultCloseTarget: sinon.stub().resolves(),
-			viewSubmitAnswer: (_delivered: boolean, body: unknown) => ({ status: 200, body }),
-		},
-	});
-	mock.module('../../../../server/lib/uikit/recordedViews', {
-		exports: {
-			recordInteractionView: sinon.stub().resolves(true),
-			withRecordedView: async (view: unknown) => view,
-		},
-	});
-	mock.module('../../../../server/lib/uikit/reportInvalidBlocks', {
-		exports: { reportInvalidInteractionBlocks: sinon.stub().returns(false) },
-	});
-	mock.module('../../../../server/settings', { exports: { settings: { watch: sinon.stub(), get: sinon.stub() } } });
-	mock.module('../../lib/apps/orchestrator', { exports: { Apps: {} } });
-	({ AppUIKitInteractionApi } = await import('./uikit'));
-});
 
 const convertToApp = sinon.stub();
 const convertMessageById = sinon.stub();
@@ -59,6 +30,37 @@ const buildRes = () => {
 };
 
 describe('AppUIKitInteractionApi routeHandler', () => {
+	before(async () => {
+		mock.module('@rocket.chat/apps', { exports: { AppEvents } });
+		mock.module('@rocket.chat/core-services', { exports: { UiKitCoreApp: { isRegistered: sinon.stub() } } });
+		mock.module('@rocket.chat/http-router', { exports: { nodeHandler: () => () => undefined } });
+		mock.module('@rocket.chat/logger', { exports: { Logger: class {} } });
+		mock.module('../../../../server/api/v1/middlewares/authentication', { exports: { authenticationMiddleware: () => () => undefined } });
+		mock.module('../../../../server/api/v1/middlewares/logger', { exports: { nodeLoggerMiddleware: () => () => undefined } });
+		mock.module('../../../../server/lib/http/httpServer', { exports: { httpApp: { use: sinon.stub() } } });
+		mock.module('../../../../server/lib/uikit/confirmViewFiles', { exports: { confirmViewFiles: sinon.stub().resolves() } });
+		mock.module('../../../../server/lib/uikit/interactionResponses', {
+			exports: {
+				withDefaultCloseTarget: sinon.stub().resolves(),
+				viewSubmitAnswer: (_delivered: boolean, body: unknown) => ({ status: 200, body }),
+			},
+		});
+		mock.module('../../../../server/lib/uikit/recordedViews', {
+			exports: {
+				recordInteractionView: sinon.stub().resolves(true),
+				withRecordedView: async (view: unknown) => view,
+			},
+		});
+		mock.module('../../../../server/lib/uikit/reportInvalidBlocks', {
+			exports: { reportInvalidInteractionBlocks: sinon.stub().returns(false) },
+		});
+		mock.module('../../../../server/settings', { exports: { settings: { watch: sinon.stub(), get: sinon.stub() } } });
+		mock.module('../../lib/apps/orchestrator', { exports: { Apps: {} } });
+		({ AppUIKitInteractionApi } = await import('./uikit'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let api: InstanceType<typeof AppUIKitInteractionApi>;
 	let res: ReturnType<typeof buildRes>;
 

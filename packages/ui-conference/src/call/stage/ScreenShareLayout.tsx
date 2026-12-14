@@ -7,6 +7,7 @@ import StopShareButton from './StopShareButton.js';
 import ThumbSlot from './ThumbSlot.js';
 import ThumbnailTile from './ThumbnailTile.js';
 import { spotlightClasses } from './stageStyles.js';
+import ScreenAudioToggle from '../ScreenAudioToggle.js';
 import ScreenPin from '../ScreenPin.js';
 import { useScreenShareLabel } from '../hooks/useScreenShareLabel.js';
 import type { ScreenShare } from '../lib/screenShares.js';
@@ -30,6 +31,7 @@ const ScreenShareLayout = ({ featured, others, tiles, orientation, onStopLocalSc
 			<ScreenViewer stream={featured.stream} label={label}>
 				<ScreenActions>
 					<ScreenPin share={featured} />
+					{featured.isLocal && <ScreenAudioToggle />}
 					{featured.isLocal && onStopLocalScreenShare && <StopShareButton onStop={onStopLocalScreenShare} />}
 				</ScreenActions>
 			</ScreenViewer>

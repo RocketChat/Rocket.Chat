@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -28,15 +28,17 @@ process.env.CREATE_TOKENS_FOR_USERS_SECRET = 'V@9#mK2$pL8!nQ5^rT1&wX6*jY3%uZ7';
 
 let generateAccessToken: any;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', {
-		exports: { Authorization: AuthorizationMock, ClientSafeError: MeteorErrorMock, User: UserMock },
-	});
-	mock.module('../../lib/auth/issueLoginToken', { exports: { issueLoginToken: issueLoginTokenStub } });
-	({ generateAccessToken } = await import('./createToken'));
-});
-
 describe('generateAccessToken', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', {
+			exports: { Authorization: AuthorizationMock, ClientSafeError: MeteorErrorMock, User: UserMock },
+		});
+		mock.module('../../lib/auth/issueLoginToken', { exports: { issueLoginToken: issueLoginTokenStub } });
+		({ generateAccessToken } = await import('./createToken'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		hasPermissionStub.reset();
 		issueLoginTokenStub.reset();

@@ -204,6 +204,12 @@ export class RoomSidebar extends Sidebar {
 		return this.root.getByRole('listitem', { name: `Collapse ${name}`, exact: true }).first();
 	}
 
+	getNonCollapsibleCategory(name: string): Locator {
+		return this.root
+			.getByRole('listitem', { name, exact: true })
+			.filter({ has: this.page.getByRole('button', { name, exact: true, disabled: true }) });
+	}
+
 	getCategoryKebab(name: string): Locator {
 		return this.getCategoryCollapser(name).getByRole('button', { name: 'Options', exact: true });
 	}
@@ -286,12 +292,29 @@ export class RoomSidebar extends Sidebar {
 		return labels.map((label) => label.replace(/^(Collapse|Expand) /, ''));
 	}
 
+	async getNonCollapsibleCategoryOrder(): Promise<string[]> {
+		return this.root
+			.getByRole('listitem')
+			.filter({ has: this.page.getByRole('button', { disabled: true, expanded: true }) })
+			.evaluateAll((elements) =>
+				elements.map((element) => document.getElementById(element.getAttribute('aria-labelledby') ?? '')?.textContent ?? ''),
+			);
+	}
+
 	async dragRoomToCategory(roomName: string, categoryName: string): Promise<void> {
 		await this.dragWithPointer(this.getSidebarItemLinkByName(roomName), this.getCategoryCollapser(categoryName), 'middle');
 	}
 
 	async dragCategoryAbove(categoryName: string, targetName: string): Promise<void> {
 		await this.dragWithPointer(this.getCategoryCollapser(categoryName), this.getCategoryCollapser(targetName), 'top');
+	}
+
+	async dragRoomToNonCollapsibleCategory(roomName: string, categoryName: string): Promise<void> {
+		await this.dragWithPointer(this.getSidebarItemLinkByName(roomName), this.getNonCollapsibleCategory(categoryName), 'middle');
+	}
+
+	async dragNonCollapsibleCategoryAbove(categoryName: string, targetName: string): Promise<void> {
+		await this.dragWithPointer(this.getNonCollapsibleCategory(categoryName), this.getNonCollapsibleCategory(targetName), 'top');
 	}
 
 	/** Presses, moves in steps and releases, so the list sees a drag rather than a click. */

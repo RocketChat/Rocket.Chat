@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -9,17 +9,19 @@ const SystemLogger = { info: sinon.stub(), warn: sinon.stub() };
 let configureMailTransport: any;
 let sendMail: any;
 
-before(async () => {
-	mock.module('nodemailer', { exports: { default: { createTransport } } });
-	mock.module('../../logger/system', { exports: { SystemLogger } });
-	({ configureMailTransport, sendMail } = await import('./transport'));
-});
-
 const fakeTransport = () => ({ sendMail: sinon.stub().resolves(), close: sinon.stub() });
 
 const mail = { to: 'someone@example.com', from: 'rocket.chat@example.com', subject: 'Hello', text: 'Hello' };
 
 describe('email transport', () => {
+	before(async () => {
+		mock.module('nodemailer', { exports: { default: { createTransport } } });
+		mock.module('../../logger/system', { exports: { SystemLogger } });
+		({ configureMailTransport, sendMail } = await import('./transport'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const originalEnv = { TEST_MODE: process.env.TEST_MODE, NODE_ENV: process.env.NODE_ENV };
 
 	beforeEach(() => {
