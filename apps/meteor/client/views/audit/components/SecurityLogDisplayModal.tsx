@@ -4,8 +4,8 @@ import { GenericModal, InfoPanelField, InfoPanelLabel, InfoPanelText } from '@ro
 import { format } from 'date-fns/format';
 import { useTranslation } from 'react-i18next';
 
-import { AppInfoField } from './AppInfoField';
 import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
+import { AppInfoField } from './AppInfoField';
 
 type SecurityLogDisplayProps = {
 	timestamp: string;

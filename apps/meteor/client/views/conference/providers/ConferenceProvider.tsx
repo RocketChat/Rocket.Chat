@@ -12,10 +12,10 @@ import { setMessageJumpQueryStringParameter } from '../../../lib/utils/setMessag
 import { embeddedCallProviders } from '../../../lib/videoConference/embeddedCallProviders';
 import { useUnreadDisplay } from '../../../sidebar/hooks/useUnreadDisplay';
 import PageLoading from '../../root/PageLoading';
+import ConferenceUserPicker from '../components/ConferenceUserPicker';
 import ConferenceChat from '../ConferenceChat';
 import ConferencePageError from '../ConferencePageError';
 import ConferenceUnauthorizedPage from '../ConferenceUnauthorizedPage';
-import ConferenceUserPicker from '../components/ConferenceUserPicker';
 import { useConferenceEmbedded } from '../hooks/useConferenceEmbedded';
 import { useConferencePresenceLease } from '../hooks/useConferencePresenceLease';
 import { useConferenceSubscription } from '../hooks/useConferenceSubscription';

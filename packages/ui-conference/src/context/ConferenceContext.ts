@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 
+import type { ProviderPluginControls } from '../lib/providerPlugin.js';
 import type {
 	ConferenceActions,
 	ConferenceCall,
@@ -8,7 +9,6 @@ import type {
 	ConferenceSlots,
 	ConferenceViewer,
 } from './definitions.js';
-import type { ProviderPluginControls } from '../lib/providerPlugin.js';
 
 /** What the window can show beside the call. */
 export type ConferencePanel = 'members' | 'chat' | 'diagnostics';

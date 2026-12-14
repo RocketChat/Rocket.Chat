@@ -4,9 +4,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
+import { createFakeSubscription } from '../../../tests/mocks/data';
 import TeamsPanel from './TeamsPanel';
 import { useTeamsPanelStore } from './teamsPanelStore';
-import { createFakeSubscription } from '../../../tests/mocks/data';
 
 type MockGroup = { key: string; group: unknown; items: SubscriptionWithRoom[] };
 

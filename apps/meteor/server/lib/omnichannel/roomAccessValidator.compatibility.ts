@@ -3,8 +3,8 @@ import type { IUser, IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatInquiryStatus } from '@rocket.chat/core-typings';
 import { LivechatDepartmentAgents, LivechatInquiry, LivechatRooms, LivechatDepartment } from '@rocket.chat/models';
 
-import { RoutingManager } from './RoutingManager';
 import { hasPermissionAsync } from '../authorization/hasPermission';
+import { RoutingManager } from './RoutingManager';
 
 type OmnichannelRoomAccessValidator = (
 	room: IOmnichannelRoom,

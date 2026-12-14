@@ -4,7 +4,6 @@ import { parameters, decorators } from '@rocket.chat/storybook-config/preview';
 import type { Preview } from '@storybook/react';
 
 import { RocketChatDecorator } from './decorators';
-
 import '../client/styles/main.css';
 import 'highlight.js/styles/github.css';
 

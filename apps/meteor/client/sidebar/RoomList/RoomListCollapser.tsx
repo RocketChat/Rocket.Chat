@@ -3,12 +3,12 @@ import { useDeferredMenuMount } from '@rocket.chat/ui-client';
 import type { HTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import RoomListActivityFilterChip from './RoomListActivityFilterChip';
 import ArchivedGroupMenu from '../categories/ArchivedGroupMenu';
 import CategoryMenu from '../categories/CategoryMenu';
 import { SIDEBAR_ARCHIVED_GROUP_KEY } from '../hooks/useCategoryList';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
+import RoomListActivityFilterChip from './RoomListActivityFilterChip';
 
 type RoomListCollapserProps = {
 	group: SidebarRoomListGroup;

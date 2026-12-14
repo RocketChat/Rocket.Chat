@@ -7,12 +7,6 @@ import { VisuallyHidden } from 'react-aria';
 import { useTranslation } from 'react-i18next';
 import type { VirtualizerHandle } from 'virtua';
 
-import MoreUnreadsBubble from './MoreUnreadsBubble';
-import RoomListCollapser from './RoomListCollapser';
-import RoomListRow from './RoomListRow';
-import RoomListRowWrapper from './RoomListRowWrapper';
-import RoomListWrapper from './RoomListWrapper';
-import { useSidebarListDrag } from './useSidebarListDrag';
 import { useMoveCategoryPosition } from '../categories/hooks/useMoveCategoryPosition';
 import SidebarVirtualList from '../components/SidebarVirtualList';
 import { useActivityFilterAnnouncement } from '../hooks/useActivityFilterAnnouncement';
@@ -24,6 +18,12 @@ import { usePreventDefault } from '../hooks/usePreventDefault';
 import { useRingingCalls } from '../hooks/useRingingCalls';
 import { useRoomList } from '../hooks/useRoomList';
 import { useShortcutOpenMenu } from '../hooks/useShortcutOpenMenu';
+import MoreUnreadsBubble from './MoreUnreadsBubble';
+import RoomListCollapser from './RoomListCollapser';
+import RoomListRow from './RoomListRow';
+import RoomListRowWrapper from './RoomListRowWrapper';
+import RoomListWrapper from './RoomListWrapper';
+import { useSidebarListDrag } from './useSidebarListDrag';
 
 // The dynamic groups stay first and the archived placeholder stays last, so neither moves nor is moved past.
 const isPinnedGroup = (key: string): boolean => SIDEBAR_DYNAMIC_GROUP_KEYS.includes(key) || key === SIDEBAR_ARCHIVED_GROUP_KEY;

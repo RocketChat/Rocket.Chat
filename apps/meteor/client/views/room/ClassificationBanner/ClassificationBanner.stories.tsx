@@ -2,8 +2,8 @@ import type { ClassificationBannerPayload, IRoom } from '@rocket.chat/core-typin
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { Meta, StoryObj } from '@storybook/react';
 
-import ClassificationBanner from './ClassificationBanner';
 import FakeRoomProvider from '../../../../tests/mocks/client/FakeRoomProvider';
+import ClassificationBanner from './ClassificationBanner';
 
 const roomArgs: Partial<IRoom> = {
 	_id: 'classifiedRoom',

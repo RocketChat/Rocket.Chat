@@ -7,8 +7,6 @@ import { useUserSubscriptions } from '@rocket.chat/ui-contexts';
 import { useVideoConfIncomingCalls, useVideoConfWindowEnabled } from '@rocket.chat/ui-video-conf';
 import { useMemo } from 'react';
 
-import { SIDEBAR_ARCHIVED_GROUP_KEY, filterGroupVisibility, getRoomCategory, useCategoryList } from './useCategoryList';
-import type { LiftedActivityFilters } from './useLiftedActivityFilters';
 import { useArchivedRooms } from '../../hooks/useArchivedRooms';
 import { useSortQueryOptions } from '../../hooks/useSortQueryOptions';
 import { useOpenedRoom } from '../../lib/RoomManager';
@@ -19,6 +17,8 @@ import { useToggleUnreads } from '../categories/hooks/useToggleUnreads';
 import { useUserSidebarCategories } from '../categories/hooks/useUserSidebarCategories';
 import type { GroupUnreadInfo } from '../lib/unreadRooms';
 import { buildUnreadInfo, emptyUnreadInfo, isUnreadRoom } from '../lib/unreadRooms';
+import { SIDEBAR_ARCHIVED_GROUP_KEY, filterGroupVisibility, getRoomCategory, useCategoryList } from './useCategoryList';
+import type { LiftedActivityFilters } from './useLiftedActivityFilters';
 
 const query = { open: { $ne: false } };
 

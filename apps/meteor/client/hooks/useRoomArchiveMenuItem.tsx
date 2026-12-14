@@ -2,8 +2,8 @@ import type { RoomType } from '@rocket.chat/core-typings';
 import { useIsEnterprise } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import { useArchiveRoomAction } from './useArchiveRoomAction';
 import { useArchivedRooms } from './useArchivedRooms';
+import { useArchiveRoomAction } from './useArchiveRoomAction';
 import { useHideRoomAction } from './useHideRoomAction';
 import { useUnarchiveRoomAction } from './useUnarchiveRoomAction';
 

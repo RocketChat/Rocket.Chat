@@ -16,11 +16,11 @@ import { getDepartmentAgentUsernames } from '@rocket.chat/omni-core';
 import { makeFunction } from '@rocket.chat/patch-injection';
 import { isTruthy } from '@rocket.chat/tools';
 
-import { setUserStatusLivechat } from './utils';
 import { sendToCRM } from '../../hooks/omnichannel/sendToCRM';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { notifyOnLivechatDepartmentAgentChangedByDepartmentId } from '../notifyListener';
+import { setUserStatusLivechat } from './utils';
 
 export async function afterAgentUserActivated(user: IUser) {
 	if (!user.roles.includes('livechat-agent')) {

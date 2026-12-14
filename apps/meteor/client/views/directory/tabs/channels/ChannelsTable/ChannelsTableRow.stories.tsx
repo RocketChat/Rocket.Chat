@@ -4,9 +4,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { GenericTable, GenericTableBody } from '@rocket.chat/ui-client';
 import type { Meta, StoryObj } from '@storybook/react';
 
-import ChannelsTableRow from './ChannelsTableRow';
-import '../../../../../lib/rooms/roomTypes/public';
 import { createFakeRoom } from '../../../../../../tests/mocks/data';
+import '../../../../../lib/rooms/roomTypes/public';
+import ChannelsTableRow from './ChannelsTableRow';
 
 export default {
 	component: ChannelsTableRow,

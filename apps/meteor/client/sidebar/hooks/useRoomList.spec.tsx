@@ -3,10 +3,10 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { VideoConfContext } from '@rocket.chat/ui-video-conf';
 import { renderHook, waitFor } from '@testing-library/react';
 
+import { createFakeLicenseInfo, createFakeRoom, createFakeSubscription, createFakeUser } from '../../../tests/mocks/data';
 import type { LiftedActivityFilters } from './useLiftedActivityFilters';
 import { useRoomList } from './useRoomList';
 import type { SidebarRoomListGroup } from './useRoomList';
-import { createFakeLicenseInfo, createFakeRoom, createFakeSubscription, createFakeUser } from '../../../tests/mocks/data';
 
 let mockOpenedRoom: string | undefined;
 
@@ -102,7 +102,7 @@ const getWrapperSettings = ({
 		keepUnreadsOnTop?: boolean;
 		activityFilterHours?: number;
 	}[];
-	/** The activity filter still needs a license, unlike the categories; it resolves asynchronously from the mock endpoint. */
+	/** The archived group needs a license, unlike the categories and the activity filter; it resolves asynchronously from the mock endpoint. */
 	isEnterprise?: boolean;
 }) => {
 	// UI-PREVIEW ONLY: the activity filters are read from localStorage, so the preference entries seed it.
@@ -502,18 +502,15 @@ describe('the activity filter', () => {
 		activityFilterHours,
 		collapsedGroups = [],
 		liftedFilters,
-		isEnterprise = true,
 	}: {
 		activityFilterHours: number;
 		collapsedGroups?: string[];
 		liftedFilters?: LiftedActivityFilters;
-		isEnterprise?: boolean;
 	}) =>
 		renderHook(() => useRoomList({ collapsedGroups, liftedFilters }), {
 			wrapper: getWrapperSettings({
 				rooms: channels,
 				sidebarGroupByType: true,
-				isEnterprise,
 				sidebarCategories: [{ _id: 'Channels', name: 'Channels', default: true, activityFilterHours }],
 			}).build(),
 		});
@@ -567,7 +564,6 @@ describe('the activity filter', () => {
 			wrapper: getWrapperSettings({
 				rooms: [onTheCutoff, dormantRead],
 				sidebarGroupByType: true,
-				isEnterprise: true,
 				sidebarCategories: [{ _id: 'Channels', name: 'Channels', default: true, activityFilterHours: 24 }],
 			}).build(),
 		});
@@ -614,7 +610,6 @@ describe('the activity filter', () => {
 			wrapper: getWrapperSettings({
 				rooms,
 				sidebarGroupByType: true,
-				isEnterprise: true,
 				sidebarCategories: [{ _id: 'Direct_Messages', name: 'Direct_Messages', default: true, activityFilterHours: 24 * 30 }],
 			}).build(),
 		});
@@ -623,15 +618,6 @@ describe('the activity filter', () => {
 		await waitFor(() => expect(directGroupOf()?.activityFilterHours).toBe(24 * 30));
 		expect(namesOf(directGroupOf())).toEqual(['no-dates-at-all', 'read-recently']);
 		expect(directGroupOf()?.inactiveCount).toBe(1);
-	});
-
-	it('does nothing without the license module', () => {
-		const { result } = renderChannels({ activityFilterHours: 24, isEnterprise: false });
-
-		const group = channelsGroupOf(result.current.groups);
-		expect(group?.activityFilterHours).toBeUndefined();
-		expect(namesOf(group)).toHaveLength(channels.length);
-		expect(group?.inactiveCount).toBe(0);
 	});
 });
 

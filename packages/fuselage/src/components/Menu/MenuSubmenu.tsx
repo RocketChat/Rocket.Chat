@@ -7,8 +7,8 @@ import { useSubmenuTriggerState } from 'react-stately';
 
 import { Icon } from '../Icon';
 import { Item, ItemIcon } from '../Item';
-import MenuDropDown from './MenuDropdown';
 import type { OptionProps } from '../Option';
+import MenuDropDown from './MenuDropdown';
 import MenuPopover from './MenuPopover';
 import type { MenuSubmenuTriggerProps } from './stately/MenuSubmenuTrigger';
 

@@ -2,12 +2,12 @@ import type { ILivechatUnitMonitor, IOmnichannelBusinessUnit, OmnichannelBusines
 import { ajv } from '@rocket.chat/rest-typings';
 import type { PaginatedResult, PaginatedRequest } from '@rocket.chat/rest-typings';
 
-import { findUnits, findUnitById, findUnitMonitors, findUnitsOfUser } from './lib/units';
 import { API } from '../../../../../server/api';
 import { getPaginationItems } from '../../../../../server/api/lib/getPaginationItems';
 import { hasPermissionAsync } from '../../../../../server/lib/authorization/hasPermission';
 import { findAllDepartmentsAvailable, findAllDepartmentsByUnit } from '../../../lib/omnichannel/Department';
 import { LivechatEnterprise } from '../../../lib/omnichannel/LivechatEnterprise';
+import { findUnits, findUnitById, findUnitMonitors, findUnitsOfUser } from './lib/units';
 
 declare module '@rocket.chat/rest-typings' {
 	interface Endpoints {

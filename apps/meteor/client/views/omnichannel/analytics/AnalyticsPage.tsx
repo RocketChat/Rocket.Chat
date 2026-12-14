@@ -4,15 +4,15 @@ import { Page, PageHeader, PageScrollableContentWithShadow } from '@rocket.chat/
 import { useId, useMemo, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import ChartBesideTable from '../../../components/dashboards/ChartBesideTable';
+import DashboardSections from '../../../components/dashboards/DashboardSections';
+import { FilterFields } from '../../../components/FilterBar';
+import WrappingOptionLabel from '../../../components/WrappingOptionLabel';
+import AutoCompleteDepartment from '../components/AutoCompleteDepartment';
 import AgentOverview from './AgentOverview';
 import DateRangePicker from './DateRangePicker';
 import InterchangeableChart from './InterchangeableChart';
 import Overview from './Overview';
-import { FilterFields } from '../../../components/FilterBar';
-import WrappingOptionLabel from '../../../components/WrappingOptionLabel';
-import ChartBesideTable from '../../../components/dashboards/ChartBesideTable';
-import DashboardSections from '../../../components/dashboards/DashboardSections';
-import AutoCompleteDepartment from '../components/AutoCompleteDepartment';
 
 const useOptions = (type: string): SelectOption[] => {
 	const { t } = useTranslation();

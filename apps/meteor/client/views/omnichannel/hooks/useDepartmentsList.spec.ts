@@ -2,8 +2,8 @@ import type { ILivechatDepartment, Serialized } from '@rocket.chat/core-typings'
 import { MockedAppRootBuilder } from '@rocket.chat/mock-providers/dist/MockedAppRootBuilder';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import { useDepartmentsList } from './useDepartmentsList';
 import { createFakeDepartment } from '../../../../tests/mocks/data';
+import { useDepartmentsList } from './useDepartmentsList';
 
 const formatDepartmentItem = (department: Serialized<ILivechatDepartment>) => ({
 	_id: department._id,

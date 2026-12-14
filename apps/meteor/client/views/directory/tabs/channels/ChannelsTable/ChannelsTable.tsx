@@ -17,9 +17,9 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ChannelsTableRow from './ChannelsTableRow';
 import FilterByText from '../../../../../components/FilterByText';
 import { useDirectoryQuery } from '../../../hooks/useDirectoryQuery';
+import ChannelsTableRow from './ChannelsTableRow';
 
 const ChannelsTable = () => {
 	const { t } = useTranslation();

@@ -9,12 +9,12 @@ import { InstanceStatus as InstanceStatusRaw } from '@rocket.chat/models';
 import type { BrokerNode } from 'moleculer';
 import { ServiceBroker, Transporters, Serializers } from 'moleculer';
 
-import { getEncryption, getEncryptionWarning } from './getEncryption';
-import { getLogger } from './getLogger';
-import { getTransporter } from './getTransporter';
 import { SystemLogger } from '../../../../server/lib/logger/system';
 import { AppsEngineNoNodesFoundError } from '../../../../server/services/apps-engine/service';
 import type { IInstanceService } from '../../sdk/types/IInstanceService';
+import { getEncryption, getEncryptionWarning } from './getEncryption';
+import { getLogger } from './getLogger';
+import { getTransporter } from './getTransporter';
 
 const hostIP = process.env.INSTANCE_IP ? String(process.env.INSTANCE_IP).trim() : 'localhost';
 

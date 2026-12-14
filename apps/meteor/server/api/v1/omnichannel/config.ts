@@ -2,11 +2,11 @@ import { GETLivechatConfigRouting, isGETLivechatConfigParams } from '@rocket.cha
 import mem from 'mem';
 
 import { API } from '../..';
-import { settings, findOpenRoom, getExtraConfigInfo, findAgent, findGuestWithoutActivity } from './lib/livechat';
 import { RoutingManager } from '../../../lib/omnichannel/RoutingManager';
 import { online } from '../../../lib/omnichannel/service-status';
 import { settings as serverSettings } from '../../../settings';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { settings, findOpenRoom, getExtraConfigInfo, findAgent, findGuestWithoutActivity } from './lib/livechat';
 
 const cachedSettings = mem(settings, {
 	maxAge: process.env.TEST_MODE === 'true' || process.env.TEST_MODE === 'api' ? 1 : 1000,

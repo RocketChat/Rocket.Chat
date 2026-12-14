@@ -1,8 +1,8 @@
 import typia from 'typia';
 
-import type { LayoutBlock } from './LayoutBlock.js';
 import type { BlockLimitOptions } from './blockLimits.js';
 import { checkBlockLimits, maxBlocksPerMessage } from './blockLimits.js';
+import type { LayoutBlock } from './LayoutBlock.js';
 import { withElementIds } from './withElementIds.js';
 
 export type LayoutBlockError = {

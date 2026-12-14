@@ -146,7 +146,7 @@ export default defineConfig(({ command }) => ({
 		alias: [
 			// Fuselage is compiled from its source, by the Tamagui compiler above.
 			{ find: /^@rocket\.chat\/fuselage$/, replacement: join(fuselageRoot, 'src/index.ts') },
-			{ find: /^react$/, replacement: join(here, 'reactCompat.mjs') },
+			{ find: /^react$/, replacement: join(here, 'reactCompat.mts') },
 			{ find: 'react', replacement: 'preact/compat' },
 			{ find: 'react-dom', replacement: 'preact/compat' },
 			// date-fns' `exports` map hides the locale files from the dynamic import that picks one.

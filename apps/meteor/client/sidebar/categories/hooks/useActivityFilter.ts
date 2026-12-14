@@ -1,5 +1,4 @@
 import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
-import { useIsEnterprise } from '@rocket.chat/ui-client';
 import { useUserId } from '@rocket.chat/ui-contexts';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -25,20 +24,16 @@ export const useStoredActivityFilters = () => {
 	return useLocalStorage<StoredActivityFilters>(`sidebarActivityFilters-${userId ?? 'anonymous'}`, {});
 };
 
-/**
- * Reads the activity filter of each group. It needs an enterprise license: without one the stored filters read
- * as none, so no caller has to check the license itself. A dynamic group never has one either, whatever is stored.
- */
+/** Reads the activity filter of each group. A dynamic group never has one, whatever is stored. */
 export const useActivityFilterHours = () => {
-	const { data: { isEnterprise = false } = {} } = useIsEnterprise();
 	const [filters] = useStoredActivityFilters();
 
 	const getActivityFilterHours = useCallback(
-		(id: string): number | undefined => (isEnterprise && isActivityFilterable(id) ? filters[id] : undefined),
-		[isEnterprise, filters],
+		(id: string): number | undefined => (isActivityFilterable(id) ? filters[id] : undefined),
+		[filters],
 	);
 
-	const hasActivityFilters = isEnterprise && Object.entries(filters).some(([id, hours]) => hours && isActivityFilterable(id));
+	const hasActivityFilters = Object.entries(filters).some(([id, hours]) => hours && isActivityFilterable(id));
 
 	return { getActivityFilterHours, hasActivityFilters };
 };

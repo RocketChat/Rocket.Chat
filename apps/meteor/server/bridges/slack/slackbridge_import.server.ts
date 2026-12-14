@@ -6,10 +6,10 @@
 import { Rooms, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 
-import { SlackBridge } from './slackbridge';
 import { i18n } from '../../lib/i18n';
 import { msgStream } from '../../lib/messaging/msgStream';
 import { slashCommands } from '../../lib/utils/slashCommand';
+import { SlackBridge } from './slackbridge';
 
 async function SlackBridgeImport({ command, message, userId }) {
 	if (command !== 'slackbridge-import') {

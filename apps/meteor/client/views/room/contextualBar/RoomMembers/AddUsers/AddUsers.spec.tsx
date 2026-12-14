@@ -4,10 +4,10 @@ import { QueryClient } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import AddUsers from './AddUsers';
 import FakeRoomProvider from '../../../../../../tests/mocks/client/FakeRoomProvider';
 import { createFakeRoom } from '../../../../../../tests/mocks/data';
 import { roomsQueryKeys } from '../../../../../lib/queryKeys';
+import AddUsers from './AddUsers';
 
 jest.mock('../../../../../components/UserAutoCompleteMultiple', () => ({
 	__esModule: true,

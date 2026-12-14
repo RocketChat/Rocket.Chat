@@ -2,6 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
+import { ariaSnapshot, computed, expectForwards, isJsdom, shellClasses } from '../../testing/g0';
+import { IconButton } from '../Button';
+import { ItemDivider } from '../Item';
 import { Sidebar } from './Sidebar';
 import { SidebarBanner, SidebarBannerLink } from './SidebarBanner';
 import { SidebarButtonGroup } from './SidebarButtonGroup';
@@ -9,9 +12,6 @@ import { SidebarDivider } from './SidebarDivider';
 import { SidebarFooter, SidebarFooterContent } from './SidebarFooter';
 import { SidebarMedia, SidebarMediaController, SidebarMediaTitle } from './SidebarMedia';
 import { SidebarSection } from './SidebarSection';
-import { ariaSnapshot, computed, expectForwards, isJsdom, shellClasses } from '../../testing/g0';
-import { IconButton } from '../Button';
-import { ItemDivider } from '../Item';
 
 // G0 characterization of the Sidebar root, Section, Footer, Banner and Media on their develop implementation. A rewrite passes
 // these unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md.
@@ -78,7 +78,10 @@ export const PartsForwarding: Story = {
 		for (const [name, tag, ref, partHandlers] of parts) {
 			const element = canvasElement.querySelector(`#${name}-id`) as HTMLElement;
 			await expect(element.tagName).toBe(tag);
-			await expectForwards(canvasElement, element, { ...attributes(name), ref, handlers: partHandlers });
+			// The root's generated class lands after the consumer's: the order is not part of the contract
+			const { className, ...rest } = attributes(name);
+			await expectForwards(canvasElement, element, { ...rest, ref, handlers: partHandlers });
+			await expect(element).toHaveClass(className);
 		}
 		// The section's own element is the inner one: the outer one only holds it with the divider
 		const section = canvasElement.querySelector('#section-id') as HTMLElement;

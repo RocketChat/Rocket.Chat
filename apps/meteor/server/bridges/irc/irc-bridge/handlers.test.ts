@@ -4,8 +4,8 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import handleOnLeaveRoom from './localHandlers/onLeaveRoom';
 import { createFakeMessage, createFakeRoom, createFakeUser } from '../../../../tests/mocks/data';
+import handleOnLeaveRoom from './localHandlers/onLeaveRoom';
 
 const findUser = sinon.stub();
 const createUser = sinon.stub();

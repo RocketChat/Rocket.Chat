@@ -2,13 +2,14 @@ import type { ISidebarCategory } from '@rocket.chat/core-typings';
 import { useUserPreference } from '@rocket.chat/ui-contexts';
 import { act, renderHook } from '@testing-library/react';
 
-import { useAllGroupsGroupKeys, useAllGroupsSettings } from './useAllGroupsSettings';
+import { useAllGroupsSettings } from './useAllGroupsSettings';
 import { usePersistCategoriesMutation } from './usePersistCategoriesMutation';
 import { useUserSidebarCategories } from './useUserSidebarCategories';
 
 jest.mock('@rocket.chat/ui-contexts', () => ({
 	useUserPreference: jest.fn(),
 	useUserId: () => 'user-1',
+	useToastMessageDispatch: () => jest.fn(),
 }));
 
 jest.mock('./usePersistCategoriesMutation', () => ({
@@ -39,21 +40,6 @@ beforeEach(() => {
 	jest.mocked(useUserPreference).mockReturnValue(undefined); // sidebarSectionsOrder falls back to SIDEBAR_SYSTEM_GROUP_KEYS
 	jest.mocked(usePersistCategoriesMutation).mockReturnValue({ mutate } as any);
 	withCategories([]);
-});
-
-describe('useAllGroupsGroupKeys', () => {
-	it('lists the static system groups and the custom categories, never the dynamic groups', () => {
-		withCategories([
-			{ _id: 'Unread', name: 'Unread', default: true, activityFilterHours: 24 },
-			{ _id: 'work', name: 'Work' },
-		]);
-
-		const { result } = renderHook(() => useAllGroupsGroupKeys());
-
-		expect(result.current).toEqual(expect.arrayContaining([...STATIC_GROUPS, 'work']));
-		expect(result.current).not.toContain('Unread');
-		expect(result.current).not.toContain('Incoming_Calls');
-	});
 });
 
 describe('useAllGroupsSettings', () => {

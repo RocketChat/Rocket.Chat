@@ -1,8 +1,8 @@
 import { MongoServerError } from 'mongodb';
 
-import { runCalendarSync } from './runCalendarSync';
 import { ExchangeError } from '../../errors';
 import { MAILBOX_CONCURRENCY } from '../limits';
+import { runCalendarSync } from './runCalendarSync';
 import type { CalendarSyncOutcome } from './syncCalendarWindow';
 
 const syncCalendarWindow = jest.fn();

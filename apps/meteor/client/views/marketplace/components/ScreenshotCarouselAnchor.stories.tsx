@@ -2,8 +2,8 @@ import type { AppScreenshot } from '@rocket.chat/core-typings';
 import { ImageGalleryContext } from '@rocket.chat/ui-client';
 import type { Meta, StoryObj } from '@storybook/react';
 
-import ScreenshotCarouselAnchor from './ScreenshotCarouselAnchor';
 import LazyImageGallery from '../../../components/LazyImageGallery';
+import ScreenshotCarouselAnchor from './ScreenshotCarouselAnchor';
 
 const sampleImage = (label: string, fill: string) =>
 	`data:image/svg+xml,${encodeURIComponent(

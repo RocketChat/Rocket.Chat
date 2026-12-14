@@ -4,8 +4,8 @@ import { Palette, Tooltip } from '@rocket.chat/fuselage';
 import type { ComponentProps, ReactNode, JSX } from 'react';
 import { useMemo } from 'react';
 
-import { REPORTS_CHARTS_THEME } from './constants';
 import ScrollableChartFrame from '../layout/ScrollableChartFrame';
+import { REPORTS_CHARTS_THEME } from './constants';
 
 type axisItem = {
 	ticksPosition?: 'before' | 'after';

@@ -9,9 +9,9 @@ import type Element from 'ltx/lib/Element';
 import { resolveConfig } from '../../src/config';
 import type { XMPPServerEventMap } from '../../src/events';
 import type { Logger } from '../../src/logger';
-import { S2SManager } from '../../src/s2s/S2SManager';
 import { generateDialbackKey } from '../../src/s2s/dialback';
 import type { XmppDnsResolver } from '../../src/s2s/dnsResolver';
+import { S2SManager } from '../../src/s2s/S2SManager';
 import { xml } from '../../src/xml/build';
 
 jest.setTimeout(30000);
@@ -235,8 +235,7 @@ describe('Inbound stanza addressing (s2s-connectivity R6)', () => {
 		expect(dispatched[0].attrs.from).toBe('alice@a.localhost');
 	});
 
-	// Known defect: ../../docs/specs/s2s-connectivity.md#d1-an-xml-declaration-split-across-reads-closes-the-stream
-	it.skip('opens a stream whose XML declaration arrives split across reads (R7, D1)', async () => {
+	it('opens a stream whose XML declaration arrives split across reads (R7)', async () => {
 		const peer = await RawPeer.connect(ports.get('b.localhost') as number);
 		peers.push(peer);
 		peer.write('<?xm');

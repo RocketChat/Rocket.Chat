@@ -1,3 +1,4 @@
+import { getRootUrlPathPrefix } from '../../../../server/lib/rootUrl';
 import type { McpTool } from './catalog';
 import type { McpAuth } from './server';
 
@@ -94,12 +95,7 @@ export const dispatchTool = async (
 	responseBudget?: McpResponseBudget,
 ): Promise<DispatchResult> => {
 	const port = process.env.PORT || '3000';
-	const runtimeConfig = (
-		globalThis as typeof globalThis & {
-			__meteor_runtime_config__?: { ROOT_URL_PATH_PREFIX?: string };
-		}
-	).__meteor_runtime_config__;
-	const base = `http://127.0.0.1:${port}${runtimeConfig?.ROOT_URL_PATH_PREFIX ?? ''}`;
+	const base = `http://127.0.0.1:${port}${getRootUrlPathPrefix()}`;
 
 	const headers: Record<string, string> = {
 		'Content-Type': 'application/json',

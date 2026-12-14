@@ -6,12 +6,12 @@ import { useLanguage, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import DateInput from './DateInput';
-import { HOUR } from './hooks/useActivityFilter';
 import { useArchivedRooms } from '../../hooks/useArchivedRooms';
 import { useOpenedRoom } from '../../lib/RoomManager';
 import { getLastActivity } from '../hooks/useRoomList';
 import { isUnreadRoom } from '../lib/unreadRooms';
+import DateInput from './DateInput';
+import { HOUR } from './hooks/useActivityFilter';
 
 const DAY = 24 * HOUR;
 

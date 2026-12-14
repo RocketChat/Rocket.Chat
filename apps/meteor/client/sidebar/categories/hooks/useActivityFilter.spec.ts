@@ -1,20 +1,13 @@
-import { useIsEnterprise } from '@rocket.chat/ui-client';
 import { useUserId } from '@rocket.chat/ui-contexts';
 import { act, renderHook } from '@testing-library/react';
 
-import { isActivityFilterable, useActivityFilterClock, useActivityFilterHours, useSetActivityFilterHours } from './useActivityFilter';
 import { SIDEBAR_DYNAMIC_GROUP_KEYS } from '../../hooks/useCategoryList';
+import { isActivityFilterable, useActivityFilterClock, useActivityFilterHours, useSetActivityFilterHours } from './useActivityFilter';
 
 jest.mock('@rocket.chat/ui-contexts', () => ({
 	useUserId: jest.fn(),
 }));
 
-jest.mock('@rocket.chat/ui-client', () => ({
-	...jest.requireActual('@rocket.chat/ui-client'),
-	useIsEnterprise: jest.fn(),
-}));
-
-const mockedUseIsEnterprise = jest.mocked(useIsEnterprise);
 const mockedUseUserId = jest.mocked(useUserId);
 
 // UI-PREVIEW ONLY: the filters live in localStorage, under the key fuselage-hooks derives.
@@ -25,7 +18,6 @@ const withStored = (filters: Record<string, number>) => localStorage.setItem(STO
 
 beforeEach(() => {
 	localStorage.clear();
-	mockedUseIsEnterprise.mockReturnValue({ data: { isEnterprise: true } } as any);
 	mockedUseUserId.mockReturnValue('user-1');
 });
 
@@ -38,16 +30,6 @@ describe('useActivityFilterHours', () => {
 		expect(result.current.getActivityFilterHours('Channels')).toBe(168);
 		expect(result.current.getActivityFilterHours('Direct_Messages')).toBeUndefined();
 		expect(result.current.hasActivityFilters).toBe(true);
-	});
-
-	it('reads no filter without the license module', () => {
-		withStored({ Channels: 168 });
-		mockedUseIsEnterprise.mockReturnValue({ data: { isEnterprise: false } } as any);
-
-		const { result } = renderHook(() => useActivityFilterHours());
-
-		expect(result.current.getActivityFilterHours('Channels')).toBeUndefined();
-		expect(result.current.hasActivityFilters).toBe(false);
 	});
 
 	it('reads no filter for a dynamic group, whatever is stored', () => {

@@ -1,6 +1,6 @@
+import { withMatchMediaMock } from '../mocks/withMatchMediaMock.js';
 import { renderHook } from './testing.js';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion.js';
-import { withMatchMediaMock } from '../mocks/withMatchMediaMock.js';
 
 const setViewport = withMatchMediaMock();
 

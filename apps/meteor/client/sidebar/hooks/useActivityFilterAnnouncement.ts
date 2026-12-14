@@ -2,16 +2,15 @@ import { useLanguage } from '@rocket.chat/ui-contexts';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { SidebarRoomListGroup } from './useRoomList';
 import { getActivityFilterLabel } from '../categories/hooks/useActivityFilterItems';
+import type { SidebarRoomListGroup } from './useRoomList';
 
 type PendingChoice = { groupKey: string; activityFilterHours: number | undefined };
 
 /**
  * Words the outcome of choosing an activity filter for a status region. The menu closes and the list changes
  * without moving focus, so nothing else tells a screen reader user what happened. Only a choice made here is
- * announced, once the groups reflect it; a filter that changes on its own (another device, the license
- * arriving) stays quiet.
+ * announced, once the groups reflect it; a filter that changes on its own (from another device) stays quiet.
  */
 export const useActivityFilterAnnouncement = (groups: SidebarRoomListGroup[]) => {
 	const { t } = useTranslation();

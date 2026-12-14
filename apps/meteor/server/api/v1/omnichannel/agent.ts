@@ -13,13 +13,13 @@ import {
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
-import { findRoom, findGuest, findAgent, findOpenRoom } from './lib/livechat';
 import { hasPermissionAsync } from '../../../lib/authorization/hasPermission';
-import { RoutingManager } from '../../../lib/omnichannel/RoutingManager';
 import { getRequiredDepartment } from '../../../lib/omnichannel/departmentsLib';
 import { saveAgentInfo } from '../../../lib/omnichannel/omni-users';
+import { RoutingManager } from '../../../lib/omnichannel/RoutingManager';
 import { setUserStatusLivechat, allowAgentChangeServiceStatus } from '../../../lib/omnichannel/utils';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { findRoom, findGuest, findAgent, findOpenRoom } from './lib/livechat';
 
 API.v1.addRoute('livechat/agent.info/:rid/:token', {
 	async get() {

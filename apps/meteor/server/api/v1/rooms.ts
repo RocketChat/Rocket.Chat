@@ -85,13 +85,13 @@ import { saveNotificationSettingsMethod } from '../../meteor-methods/users/saveN
 import type { NotificationFieldType } from '../../meteor-methods/users/saveNotificationSettings';
 import { roomsGetMethod } from '../../publications/room';
 import { settings } from '../../settings';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
-import { MultipartUploadHandler } from '../lib/MultipartUploadHandler';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { composeRoomWithLastMessage } from '../lib/composeRoomWithLastMessage';
 import { getPaginationItems } from '../lib/getPaginationItems';
 import { getRoomClassificationBanner } from '../lib/getRoomClassificationBanner';
 import { getUserFromParams } from '../lib/getUserFromParams';
+import { MultipartUploadHandler } from '../lib/MultipartUploadHandler';
 import { normalizeLegacyUfsLocation } from '../lib/normalizeLegacyUfsLocation';
 import {
 	findAdminRoom,

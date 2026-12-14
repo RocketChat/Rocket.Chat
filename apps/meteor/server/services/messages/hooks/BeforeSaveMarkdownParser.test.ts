@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import { expect } from 'chai';
 
-import { BeforeSaveMarkdownParser } from './BeforeSaveMarkdownParser';
 import { MESSAGE_MAX_PARSE_LENGTH_DEFAULT } from '../../../../lib/constants';
+import { BeforeSaveMarkdownParser } from './BeforeSaveMarkdownParser';
 
 const createMessage = (msg?: string, extra: any = {}) => ({
 	_id: 'random',

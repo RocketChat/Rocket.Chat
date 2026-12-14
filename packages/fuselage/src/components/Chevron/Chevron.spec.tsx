@@ -2,9 +2,9 @@ import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { render } from '../../testing';
 import Chevron from './Chevron';
 import * as stories from './Chevron.stories';
-import { render } from '../../testing';
 
 const { Default } = composeStories(stories);
 

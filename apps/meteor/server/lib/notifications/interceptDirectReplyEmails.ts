@@ -1,9 +1,9 @@
 import POP3Lib from '@rocket.chat/poplib';
 import { simpleParser } from 'mailparser';
 
-import { processDirectEmail } from './processDirectEmail';
 import { IMAPInterceptor } from '../../email/IMAPInterceptor';
 import { settings } from '../../settings';
+import { processDirectEmail } from './processDirectEmail';
 
 type IMAPInterceptorArgs = ConstructorParameters<typeof IMAPInterceptor>;
 

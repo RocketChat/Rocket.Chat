@@ -3,9 +3,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
+import { createFakeSubscription } from '../../../tests/mocks/data';
 import RoomListItem from './RoomListItem';
 import type { RoomListItemProps, RoomListItemViewMode } from './RoomListItem';
-import { createFakeSubscription } from '../../../tests/mocks/data';
 
 const room = createFakeSubscription({ t: 'c', name: 'general', fname: 'general' });
 

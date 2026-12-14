@@ -10,8 +10,8 @@ import { useCallback, useEffect, useMemo } from 'react';
 
 import { PublicSettingsCachedStore, PrivateSettingsCachedStore } from '../cachedStores';
 import { useShowSettingAlerts } from '../hooks/useShowSettingAlerts';
-import { PrivateCachedStore } from '../lib/cachedStores/CachedStore';
 import { applyQueryOptions } from '../lib/cachedStores/applyQueryOptions';
+import { PrivateCachedStore } from '../lib/cachedStores/CachedStore';
 import { getCodeSettingError } from '../lib/utils/getCodeSettingError';
 import PageLoading from '../views/root/PageLoading';
 

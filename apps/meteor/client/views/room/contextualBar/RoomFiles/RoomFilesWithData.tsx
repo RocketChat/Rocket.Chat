@@ -3,10 +3,10 @@ import { useRoomToolbox } from '@rocket.chat/ui-contexts';
 import type { ChangeEvent } from 'react';
 import { useState, useCallback } from 'react';
 
-import RoomFiles from './RoomFiles';
+import { useRoom } from '../../contexts/RoomContext';
 import { useDeleteFile } from './hooks/useDeleteFile';
 import { useFilesList } from './hooks/useFilesList';
-import { useRoom } from '../../contexts/RoomContext';
+import RoomFiles from './RoomFiles';
 
 const RoomFilesWithData = () => {
 	const room = useRoom();

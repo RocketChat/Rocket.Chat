@@ -2,8 +2,8 @@ import { ModalContext } from '@rocket.chat/ui-contexts';
 import { render } from '@testing-library/react';
 import type { ContextType, ReactNode } from 'react';
 
-import { AutoupdateToastMessage } from './AutoupdateToastMessage';
 import { useIdleActiveEvents } from '../hooks/useIdleActiveEvents';
+import { AutoupdateToastMessage } from './AutoupdateToastMessage';
 
 jest.mock('../hooks/useIdleActiveEvents', () => ({
 	useIdleActiveEvents: jest.fn(),

@@ -6,8 +6,8 @@ import '@testing-library/jest-dom';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
-import RoomMenu from './RoomMenu';
 import { createFakeLicenseInfo, createFakeSubscription } from '../../tests/mocks/data';
+import RoomMenu from './RoomMenu';
 
 jest.mock('../../client/lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: {

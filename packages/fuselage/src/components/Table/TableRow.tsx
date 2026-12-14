@@ -1,11 +1,11 @@
 import { styled, View } from '@tamagui/core';
 
-import type { WebTableRowProps } from './TableWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import { PressTarget } from '../PressTarget';
+import type { WebTableRowProps } from './TableWebProps';
 
 export type TableRowProps = WebTableRowProps;
 
