@@ -2,4 +2,4 @@
 '@rocket.chat/meteor': patch
 ---
 
-fix(navbar): hide Create New button when user has no creation permissions
+Fixed an issue where the Create New button and empty creation section could be shown when a user has no creation permissions.

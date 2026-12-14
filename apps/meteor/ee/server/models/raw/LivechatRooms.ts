@@ -8,10 +8,9 @@ import type {
 } from '@rocket.chat/core-typings';
 import { LivechatPriorityWeight, DEFAULT_SLA_CONFIG } from '@rocket.chat/core-typings';
 import type { FindPaginated, ILivechatRoomsModel } from '@rocket.chat/model-typings';
-import type { Updater } from '@rocket.chat/models';
-import { LivechatRoomsRaw } from '@rocket.chat/models';
-import { escapeRegExp } from '@rocket.chat/string-helpers';
-import type { FindCursor, UpdateResult, Document, FindOptions, Db, Collection, Filter, AggregationCursor, UpdateOptions } from 'mongodb';
+import { LivechatRoomsRaw, type TrashStore, type Updater } from '@rocket.chat/models';
+import { escapeRegExp } from '@rocket.chat/tools';
+import type { FindCursor, UpdateResult, Document, FindOptions, Db, Filter, AggregationCursor, UpdateOptions } from 'mongodb';
 
 import { readSecondaryPreferred } from '../../../../server/database/readSecondaryPreferred';
 
@@ -27,7 +26,6 @@ declare module '@rocket.chat/model-typings' {
 		unsetAllPredictedVisitorAbandonment(): Promise<void>;
 		setOnHoldByRoomId(roomId: string): Promise<UpdateResult>;
 		unsetOnHoldByRoomId(roomId: string): Promise<UpdateResult>;
-		unsetOnHoldAndPredictedVisitorAbandonmentByRoomId(roomId: string): Promise<UpdateResult>;
 		setSlaForRoomById(
 			roomId: string,
 			sla: Pick<IOmnichannelServiceLevelAgreements, '_id' | 'dueTimeInMinutes'>,
@@ -76,7 +74,7 @@ declare module '@rocket.chat/model-typings' {
 }
 
 export class LivechatRoomsRawEE extends LivechatRoomsRaw implements ILivechatRoomsModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<IOmnichannelRoom>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IOmnichannelRoom>>) {
 		super(db, trash);
 	}
 
@@ -111,20 +109,6 @@ export class LivechatRoomsRawEE extends LivechatRoomsRaw implements ILivechatRoo
 
 	override unsetOnHoldByRoomId(roomId: string): Promise<UpdateResult> {
 		return this.updateOne({ _id: roomId }, { $unset: { onHold: 1 } });
-	}
-
-	override unsetOnHoldAndPredictedVisitorAbandonmentByRoomId(roomId: string): Promise<UpdateResult> {
-		return this.updateOne(
-			{
-				_id: roomId,
-			},
-			{
-				$unset: {
-					'omnichannel.predictedVisitorAbandonmentAt': 1,
-					'onHold': 1,
-				},
-			},
-		);
 	}
 
 	override setSlaForRoomById(
@@ -307,7 +291,7 @@ export class LivechatRoomsRawEE extends LivechatRoomsRaw implements ILivechatRoo
 	}
 
 	override getConversationsBySource(start: Date, end: Date, extraQuery: Filter<IOmnichannelRoom>): AggregationCursor<ReportResult> {
-		return this.col.aggregate(
+		return this.aggregate(
 			[
 				{
 					$match: {
@@ -359,7 +343,7 @@ export class LivechatRoomsRawEE extends LivechatRoomsRaw implements ILivechatRoo
 	}
 
 	override getConversationsByStatus(start: Date, end: Date, extraQuery: Filter<IOmnichannelRoom>): AggregationCursor<ReportResult> {
-		return this.col.aggregate(
+		return this.aggregate(
 			[
 				{
 					$match: {
@@ -471,7 +455,7 @@ export class LivechatRoomsRawEE extends LivechatRoomsRaw implements ILivechatRoo
 		sort: Record<string, 1 | -1>,
 		extraQuery: Filter<IOmnichannelRoom>,
 	): AggregationCursor<ReportResult> {
-		return this.col.aggregate(
+		return this.aggregate(
 			[
 				{
 					$match: {
@@ -566,7 +550,7 @@ export class LivechatRoomsRawEE extends LivechatRoomsRaw implements ILivechatRoo
 		sort: Record<string, 1 | -1>,
 		extraQuery: Filter<IOmnichannelRoom>,
 	): AggregationCursor<ReportResult> {
-		return this.col.aggregate(
+		return this.aggregate(
 			[
 				{
 					$match: {
@@ -653,7 +637,7 @@ export class LivechatRoomsRawEE extends LivechatRoomsRaw implements ILivechatRoo
 		sort: Record<string, 1 | -1>,
 		extraQuery: Filter<IOmnichannelRoom>,
 	): AggregationCursor<ReportResult> {
-		return this.col.aggregate(
+		return this.aggregate(
 			[
 				{
 					$match: {

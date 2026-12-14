@@ -1,7 +1,11 @@
+import { mockModel } from '@rocket.chat/models/testing';
+
 import { VirtruAttributeStore } from './VirtruAttributeStore';
 
 const usersFindOneById = jest.fn();
-jest.mock('@rocket.chat/models', () => ({ Users: { findOneById: (...a: unknown[]) => usersFindOneById(...a) } }));
+const registerModels = () => {
+	mockModel('Users', { findOneById: (...a: unknown[]) => usersFindOneById(...a) });
+};
 
 const cfg = {
 	baseUrl: 'http://pdp',
@@ -20,9 +24,13 @@ const mkClient = (over: Partial<Record<'isAvailable' | 'apiCall' | 'getConfig', 
 		getConfig: over.getConfig ?? jest.fn().mockReturnValue(cfg),
 	}) as any;
 
-beforeEach(() => usersFindOneById.mockReset().mockResolvedValue({ _id: 'u1', emails: [{ address: 'bob@x.com' }], username: 'bob' }));
+beforeEach(() =>
+	usersFindOneById.mockReset().mockResolvedValue({ _id: 'u1', emails: [{ address: 'bob@x.com', verified: true }], username: 'bob' }),
+);
 
 describe('VirtruAttributeStore.entitlementsOf / list', () => {
+	beforeAll(registerModels);
+
 	it('parses FQN map keys into grouped {key,values}', async () => {
 		const apiCall = jest.fn().mockResolvedValue({
 			entitlements: [
@@ -44,6 +52,26 @@ describe('VirtruAttributeStore.entitlementsOf / list', () => {
 			]),
 		);
 		expect(r).toMatchObject({ offset: 0, total: 2 });
+	});
+
+	it('listAttributeKeys returns every entitled key, unaffected by list pagination', async () => {
+		const apiCall = jest.fn().mockResolvedValue({
+			entitlements: [
+				{
+					actionsPerAttributeValueFqn: {
+						'https://example.com/attr/clearance/value/secret': {},
+						'https://example.com/attr/team/value/blue': {},
+					},
+				},
+			],
+		});
+		const store = new VirtruAttributeStore(mkClient({ apiCall }));
+		await expect(store.listAttributeKeys(actor)).resolves.toEqual(expect.arrayContaining(['clearance', 'team']));
+	});
+
+	it('listAttributeKeys without an actor throws entity resolution failed', async () => {
+		const store = new VirtruAttributeStore(mkClient({ apiCall: jest.fn() }));
+		await expect(store.listAttributeKeys(undefined)).rejects.toMatchObject({ code: 'error-virtru-entity-resolution-failed' });
 	});
 
 	it('malformed FQNs from PDP are skipped, valid ones returned', async () => {
@@ -87,7 +115,7 @@ describe('VirtruAttributeStore.entitlementsOf / list', () => {
 		const apiCall = jest.fn().mockResolvedValue({ entitlements: [{ actionsPerAttributeValueFqn: {} }] });
 		const store = new VirtruAttributeStore(mkClient({ apiCall }));
 		await store.entitlementsOf(actor);
-		usersFindOneById.mockResolvedValue({ _id: 'u2', emails: [{ address: 'alice@x.com' }], username: 'alice' });
+		usersFindOneById.mockResolvedValue({ _id: 'u2', emails: [{ address: 'alice@x.com', verified: true }], username: 'alice' });
 		await store.entitlementsOf({ _id: 'u2', username: 'alice', name: 'A' });
 		expect(apiCall).toHaveBeenCalledTimes(2);
 	});
@@ -98,8 +126,9 @@ describe('VirtruAttributeStore.entitlementsOf / list', () => {
 			.mockResolvedValue({ entitlements: [{ actionsPerAttributeValueFqn: { 'https://example.com/attr/clearance/value/secret': {} } }] });
 		const store = new VirtruAttributeStore(mkClient({ apiCall }));
 		await expect(store.validateAssignable([{ key: 'clearance', values: ['secret'] }], actor)).resolves.toBeUndefined();
-		await expect(store.validateAssignable([{ key: 'clearance', values: ['topsecret'] }], actor)).rejects.toMatchObject({
+		await expect(store.validateAssignable([{ key: 'clearance', values: ['secret', 'topsecret'] }], actor)).rejects.toMatchObject({
 			code: 'error-invalid-attribute-values',
+			details: { attributes: [{ key: 'clearance', values: ['topsecret'] }] },
 		});
 		expect(apiCall).toHaveBeenCalledTimes(1);
 	});
@@ -172,11 +201,11 @@ describe('VirtruAttributeStore.entitlementsOf / list', () => {
 		expect(apiCall).toHaveBeenCalledTimes(1);
 
 		apiCall.mockRejectedValueOnce(new Error('pdp blip'));
-		usersFindOneById.mockResolvedValue({ _id: 'u2', emails: [{ address: 'alice@x.com' }], username: 'alice' });
+		usersFindOneById.mockResolvedValue({ _id: 'u2', emails: [{ address: 'alice@x.com', verified: true }], username: 'alice' });
 		await expect(store.entitlementsOf({ _id: 'u2', username: 'alice', name: 'A' })).rejects.toThrow('pdp blip');
 		expect(apiCall).toHaveBeenCalledTimes(2);
 
-		usersFindOneById.mockResolvedValue({ _id: 'u1', emails: [{ address: 'bob@x.com' }], username: 'bob' });
+		usersFindOneById.mockResolvedValue({ _id: 'u1', emails: [{ address: 'bob@x.com', verified: true }], username: 'bob' });
 		const result = await store.entitlementsOf(actor);
 		expect(result.get('clearance')).toEqual(new Set(['secret']));
 		expect(apiCall).toHaveBeenCalledTimes(2);
@@ -206,6 +235,8 @@ describe('VirtruAttributeStore.entitlementsOf / list', () => {
 });
 
 describe('VirtruAttributeStore.scopeRoomsPage', () => {
+	beforeAll(registerModels);
+
 	const rooms = [
 		{ _id: 'rPermit', abacAttributes: [{ key: 'clearance', values: ['secret'] }] },
 		{ _id: 'rDeny', abacAttributes: [{ key: 'clearance', values: ['topsecret'] }] },
@@ -248,6 +279,8 @@ describe('VirtruAttributeStore.scopeRoomsPage', () => {
 });
 
 describe('VirtruAttributeStore.assertCanModifyRoom', () => {
+	beforeAll(registerModels);
+
 	it("resolves when PDP PERMITs the room's current attributes", async () => {
 		const apiCall = jest
 			.fn()

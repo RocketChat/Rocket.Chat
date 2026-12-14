@@ -1,10 +1,10 @@
 import type { ComponentChildren } from 'preact';
 import { toChildArray } from 'preact';
 
-import styles from './styles.scss';
+import styles from './styles.module.scss';
 import { createClassName } from '../../helpers/createClassName';
 
-type HeaderSubTitleProps = {
+export type HeaderSubTitleProps = {
 	children?: ComponentChildren;
 	className?: string;
 };

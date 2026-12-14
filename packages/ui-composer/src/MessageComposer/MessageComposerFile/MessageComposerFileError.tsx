@@ -1,9 +1,9 @@
 import type { AllHTMLAttributes, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import MessageComposerFile from './MessageComposerFile';
+import MessageComposerFile from './MessageComposerFile.js';
 
-type MessageComposerFileErrorProps = {
+export type MessageComposerFileErrorProps = {
 	fileTitle: string;
 	fileFormat: string;
 	error: Error;
