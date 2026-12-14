@@ -1,7 +1,6 @@
 import type { IMessage, ISubscription } from '@rocket.chat/core-typings';
-import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
-import { useTranslation } from 'react-i18next';
 
+import { useCopyWithToast } from '../../../hooks/useCopyWithToast';
 import type { MessageActionConfig } from '../../../lib/MessageAction';
 
 const getMainMessageText = (message: IMessage): IMessage => {
@@ -15,8 +14,7 @@ export const useCopyAction = (
 	message: IMessage,
 	{ subscription }: { subscription: ISubscription | undefined },
 ): MessageActionConfig | null => {
-	const { t } = useTranslation();
-	const dispatchToastMessage = useToastMessageDispatch();
+	const copy = useCopyWithToast();
 
 	if (!subscription) {
 		return null;
@@ -29,9 +27,7 @@ export const useCopyAction = (
 		context: ['message', 'message-mobile', 'threads', 'federated'],
 		type: 'duplication',
 		async action() {
-			const msgText = getMainMessageText(message).msg;
-			await navigator.clipboard.writeText(msgText);
-			dispatchToastMessage({ type: 'success', message: t('Copied') });
+			await copy(getMainMessageText(message).msg);
 		},
 		order: 6,
 		group: 'menu',
