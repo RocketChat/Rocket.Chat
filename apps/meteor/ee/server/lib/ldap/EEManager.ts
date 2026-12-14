@@ -20,6 +20,9 @@ import { settings } from '../../../../server/settings';
 import { syncUserRoles } from '../syncUserRoles';
 
 export class LDAPEEManager extends LDAPManager {
+	// Every group of every user is checked on each sync, so an incomplete setup is reported once instead of filling the log.
+	private static reportedMissingGroupSearch = new Set<string>();
+
 	public static async sync(): Promise<void> {
 		if (settings.get('LDAP_Enable') !== true || settings.get('LDAP_Background_Sync') !== true) {
 			return;
@@ -290,7 +293,11 @@ export class LDAPEEManager extends LDAPManager {
 		groupName: string,
 	): Promise<boolean> {
 		if (!filter || !baseDN) {
-			logger.error('Please setup LDAP Group Filter and LDAP Group BaseDN in LDAP Settings.');
+			const missingConfiguration = JSON.stringify([baseDN, filter]);
+			if (!this.reportedMissingGroupSearch.has(missingConfiguration)) {
+				this.reportedMissingGroupSearch.add(missingConfiguration);
+				logger.error('Please setup LDAP Group Filter and LDAP Group BaseDN in LDAP Settings.');
+			}
 			return false;
 		}
 		const searchOptions: ldapjs.SearchOptions = {

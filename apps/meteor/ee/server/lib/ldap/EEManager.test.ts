@@ -133,6 +133,69 @@ describe('EEManager', () => {
 		});
 	});
 
+	describe('LDAPEEManager group membership checked for each group', () => {
+		const missingSetupMessage = 'Please setup LDAP Group Filter and LDAP Group BaseDN in LDAP Settings.';
+		const ldap = { searchRaw: sinon.stub() };
+
+		const useGroupSearch = (baseDN: string, filter: string) => {
+			settingsStub.get.withArgs('LDAP_Sync_User_Data_Channels_GroupMembershipValidationStrategy').returns('each_group');
+			settingsStub.get.withArgs('LDAP_Sync_User_Data_Channels_BaseDN').returns(baseDN);
+			settingsStub.get.withArgs('LDAP_Sync_User_Data_Channels_Filter').returns(filter);
+		};
+
+		const syncUsers = async (count: number) => {
+			for (let i = 0; i < count; i++) {
+				await (LDAPEEManager as any).syncUserChannels(ldap, { _id: `user${i}`, username: `user${i}` }, `uid=user${i}`);
+			}
+		};
+
+		const missingSetupReports = () => loggerStub.error.getCalls().filter((call) => call.args[0] === missingSetupMessage).length;
+
+		before(() => {
+			mockModel('Users', usersStub);
+			mockModel('Subscriptions', subscriptionsStub);
+			mockModel('Rooms', roomsStub);
+		});
+
+		beforeEach(() => {
+			(LDAPEEManager as any).reportedMissingGroupSearch?.clear();
+			loggerStub.error.resetHistory();
+			ldap.searchRaw.reset();
+			ldap.searchRaw.resolves([]);
+			roomsStub.findOneByNonValidatedName.reset();
+			roomsStub.findOneByNonValidatedName.resolves(null);
+			setupSettings(channelsMap);
+		});
+
+		it('should report a missing group filter or base DN once, not for every group of every user', async () => {
+			useGroupSearch('', '');
+
+			await syncUsers(3);
+
+			expect(missingSetupReports()).to.equal(1);
+			expect(ldap.searchRaw.called).to.be.false;
+		});
+
+		it('should report a different incomplete setup again', async () => {
+			useGroupSearch('', '');
+			await syncUsers(1);
+
+			useGroupSearch('', '(member=#{userdn})');
+			await syncUsers(1);
+
+			expect(missingSetupReports()).to.equal(2);
+		});
+
+		it('should search each group once the filter and base DN are set', async () => {
+			useGroupSearch('ou=groups,dc=example', '(&(cn=#{groupName})(member=#{userdn}))');
+
+			await syncUsers(1);
+
+			expect(ldap.searchRaw.callCount).to.equal(Object.keys(channelsMap).length);
+			expect(missingSetupReports()).to.equal(0);
+		});
+	});
+
 	describe('LDAPEEManager updateExistingUsers', () => {
 		before(() => {
 			mockModel('Users', usersStub);
