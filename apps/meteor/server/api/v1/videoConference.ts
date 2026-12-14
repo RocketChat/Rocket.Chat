@@ -20,8 +20,8 @@ import {
 
 import { availabilityErrors } from '../../../lib/videoConference/constants';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
-import { canSendMessageAsync } from '../../lib/authorization/canSendMessage';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
+import { canStartConference } from '../../lib/videoConference/canStartConference';
 import { videoConfProviders } from '../../lib/videoConfProviders';
 import { API } from '../api';
 import { getPaginationItems } from '../lib/getPaginationItems';
@@ -230,18 +230,9 @@ API.v1.post(
 		const { roomId, title, allowRinging: requestRinging } = this.bodyParams;
 		const { userId } = this;
 
-		if (!(await hasPermissionAsync(this.user, 'call-management', roomId))) {
-			return API.v1.forbidden('User does not have the permissions required for this action');
-		}
-
-		try {
-			await canSendMessageAsync(roomId, {
-				uid: userId,
-				username: this.user.username,
-				type: this.user.type ?? 'user',
-			});
-		} catch {
-			return API.v1.forbidden('User cannot send messages in this room');
+		const permission = await canStartConference(this.user, roomId);
+		if (!permission.canStart) {
+			return API.v1.forbidden(permission.reason);
 		}
 
 		try {
