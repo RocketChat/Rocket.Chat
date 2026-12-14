@@ -1,3 +1,4 @@
+import type { Selection } from '@react-types/shared';
 import type { StoryFn, Meta } from '@storybook/react';
 import type { ComponentProps, ReactNode } from 'react';
 import { forwardRef, useState } from 'react';
@@ -465,6 +466,43 @@ export const WithRichSubmenuTrigger: StoryFn<typeof Menu> = (args) => (
 );
 WithRichSubmenuTrigger.args = {
 	onAction: action('click'),
+};
+
+export const WithRadioSubmenu: StoryFn<typeof Menu> = (args) => {
+	const [sortBy, setSortBy] = useState<Selection>(new Set(['name']));
+
+	return (
+		<Menu title='Menu with a radio submenu' {...args}>
+			<MenuItem key='rename'>Rename</MenuItem>
+			<MenuSubmenuTrigger
+				key='sort'
+				textValue='Sort by'
+				selectionMode='single'
+				selectedKeys={sortBy}
+				onSelectionChange={setSortBy}
+				disabledKeys={['size']}
+			>
+				<MenuItem aria-label='Sort by'>
+					<MenuItemIcon name='sort' />
+					<MenuItemContent>Sort by</MenuItemContent>
+				</MenuItem>
+				<MenuItem key='name'>Name</MenuItem>
+				<MenuItem key='activity'>Activity</MenuItem>
+				<MenuItem key='size'>Size</MenuItem>
+			</MenuSubmenuTrigger>
+		</Menu>
+	);
+};
+WithRadioSubmenu.args = {
+	onAction: action('click'),
+};
+WithRadioSubmenu.parameters = {
+	docs: {
+		description: {
+			story:
+				'A submenu declares its own selection on its trigger. With `selectionMode="single"` its items are radio items that announce which one is checked from `selectedKeys`. Its `disabledKeys` are declared there too.',
+		},
+	},
 };
 
 export const WithItemParts: StoryFn<typeof Menu> = (args) => (
