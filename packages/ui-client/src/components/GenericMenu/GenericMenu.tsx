@@ -1,4 +1,5 @@
 import { IconButton, MenuItem, MenuSection, Menu } from '@rocket.chat/fuselage';
+import type { MenuSectionProps } from '@rocket.chat/fuselage';
 import { cloneElement, type ComponentProps, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,13 +15,19 @@ type GenericMenuCommonProps = {
 	isOpen?: boolean;
 };
 
+type GenericMenuSection = {
+	title?: ReactNode;
+	items: GenericMenuItemProps[];
+	permission?: boolean | '' | 0 | null | undefined;
+	/** How the rows of this section are picked, apart from the menu: `none` makes them plain commands. Left out, the section follows the menu. */
+	selectionMode?: MenuSectionProps<GenericMenuItemProps>['selectionMode'];
+	/** The rows of this section shown as picked, when it has a `selectionMode` of its own. */
+	selectedKeys?: MenuSectionProps<GenericMenuItemProps>['selectedKeys'];
+};
+
 type GenericMenuConditionalProps =
 	| {
-			sections?: {
-				title?: ReactNode;
-				items: GenericMenuItemProps[];
-				permission?: boolean | '' | 0 | null | undefined;
-			}[];
+			sections?: GenericMenuSection[];
 			items?: never;
 	  }
 	| {
@@ -69,11 +76,13 @@ const GenericMenu = ({ title, icon = 'menu', disabled, onAction, callbackAction,
 					{...(disabledKeys && { disabledKeys })}
 					{...props}
 				>
-					{sections.map(({ title, items }, key) => (
+					{sections.map(({ title, items, selectionMode, selectedKeys }, key) => (
 						<MenuSection
 							title={typeof title === 'string' && i18n.exists(title) ? t(title) : title}
 							items={handleItems(items)}
 							key={typeof title === 'string' ? `${title}-${key}` : key}
+							selectionMode={selectionMode}
+							selectedKeys={selectedKeys}
 						>
 							{(item) => (
 								<MenuItem key={item.id} {...(item.textValue && { textValue: item.textValue })}>

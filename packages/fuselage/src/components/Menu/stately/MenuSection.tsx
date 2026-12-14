@@ -1,9 +1,17 @@
-import type { SectionProps } from '@react-types/shared';
+import type { MultipleSelection, SectionProps, SelectionMode } from '@react-types/shared';
 import { Children } from 'react';
 
 import type { PartialNode } from './PartialNode';
 
-export type MenuSectionProps<T> = SectionProps<T>;
+export type MenuSectionProps<T> = SectionProps<T> &
+	Pick<MultipleSelection, 'selectedKeys' | 'defaultSelectedKeys' | 'onSelectionChange' | 'disallowEmptySelection'> & {
+		/**
+		 * How the rows of this section are chosen, apart from the rest of the menu: `none` makes them plain commands,
+		 * `single` a group of radios and `multiple` checkboxes. Left out, the section follows the menu's own selection, and
+		 * its other selection props are ignored.
+		 */
+		selectionMode?: SelectionMode;
+	};
 
 function MenuSection<T>(_props: MenuSectionProps<T>) {
 	return null;

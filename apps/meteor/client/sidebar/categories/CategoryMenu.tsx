@@ -142,6 +142,9 @@ const CategoryMenu = ({
 	const allItems = [...orderItems, ...(category ? manageItems : []), ...createItems, ...unreadItems];
 	const hasMainSection = orderItems.length > 0 || Boolean(category);
 	const disabledKeys = allItems.filter(({ disabled }) => disabled).map(({ id }) => id);
+	const unreadKeysOn = disableUnreadItems
+		? []
+		: [...(showUnreads ? ['show-unreads'] : []), ...(keepUnreadsOnTop ? ['keep-unreads-on-top'] : [])];
 
 	const handleAction = useHandleMenuAction(allItems);
 
@@ -150,7 +153,6 @@ const CategoryMenu = ({
 			icon='kebab'
 			title={t('Options')}
 			size='mini'
-			selectionMode='multiple'
 			isOpen={isOpen}
 			onOpenChange={toggleOpen}
 			{...(disabledKeys.length ? { disabledKeys } : {})}
@@ -159,7 +161,7 @@ const CategoryMenu = ({
 			{[
 				...(hasMainSection
 					? [
-							<MenuSection key='main' aria-label={t('Options')}>
+							<MenuSection key='main' aria-label={t('Options')} selectionMode='none'>
 								<>
 									{orderItems.map((item) => (
 										<MenuItem key={item.id}>
@@ -192,7 +194,7 @@ const CategoryMenu = ({
 					: []),
 				...(unreadItems.length
 					? [
-							<MenuSection key='unreads' title={t('Unreads')} items={unreadItems}>
+							<MenuSection key='unreads' title={t('Unreads')} items={unreadItems} selectionMode='multiple' selectedKeys={unreadKeysOn}>
 								{(item: GenericMenuItemProps) => (
 									<MenuItem key={item.id}>
 										<GenericMenuItem {...item} />

@@ -1,3 +1,4 @@
+import type { SelectionManager } from '@react-stately/selection';
 import type { Node } from '@react-types/shared';
 import type { ReactNode } from 'react';
 import { useRef } from 'react';
@@ -14,19 +15,21 @@ type MenuItemProps = {
 		variant?: OptionProps['variant'];
 	}>;
 	state: TreeState<unknown>;
+	/** The selection of the section the item is in, when the section holds its own; the menu's otherwise. */
+	selectionManager?: SelectionManager;
 };
 
 /**
  * Renders a menu item as an `Item` row, so its content is composed from `Item` parts.
  */
-function MenuItem({ item, state }: MenuItemProps) {
+function MenuItem({ item, state, selectionManager }: MenuItemProps) {
 	const ref = useRef<HTMLLabelElement>(null);
 	const { isFocusVisible } = useFocusVisible();
 	const {
 		menuItemProps: { onPointerUp, ...menuItemProps },
 		isFocused,
 		isDisabled,
-	} = useMenuItem({ key: item.key }, state, ref);
+	} = useMenuItem({ key: item.key, selectionManager }, state, ref);
 
 	const description = item.value?.description;
 

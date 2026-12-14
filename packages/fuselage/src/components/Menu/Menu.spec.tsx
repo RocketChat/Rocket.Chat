@@ -4,13 +4,15 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
+import { Menu, MenuItem, MenuSection } from '.';
 import * as stories from './Menu.stories';
 import { withResizeObserverMock } from '../../../mocks/withResizeObserverMock';
 import { render } from '../../testing';
 
 withResizeObserverMock();
 
-const { Simple, Complex, WithSections, WithSubmenu, WithRichSubmenuTrigger, WithItemParts, WithItemAliases } = composeStories(stories);
+const { Simple, Complex, WithSections, WithSubmenu, WithRichSubmenuTrigger, WithItemParts, WithItemAliases, WithSectionSelectionModes } =
+	composeStories(stories);
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
@@ -306,6 +308,149 @@ describe('[Menu Component]', () => {
 			// both the submenu and the root menu close
 			await waitFor(() => expect(screen.queryByText('Inbox')).not.toBeInTheDocument());
 			expect(screen.queryByText('New')).not.toBeInTheDocument();
+		});
+	});
+
+	describe('Section selection', () => {
+		const openMenu = async (user: ReturnType<typeof userEvent.setup>) => {
+			await user.click(screen.getByRole('button'));
+			expect(await screen.findByRole('menu')).toBeInTheDocument();
+		};
+
+		it('should read the rows of a section by its own selection mode, apart from the menu', async () => {
+			const user = userEvent.setup();
+			render(<WithSectionSelectionModes />);
+
+			await openMenu(user);
+
+			expect(screen.getByRole('menuitemradio', { name: 'Front camera' })).toHaveAttribute('aria-checked', 'true');
+			expect(screen.getByRole('menuitemradio', { name: 'Back camera' })).toHaveAttribute('aria-checked', 'false');
+			expect(screen.getByRole('menuitemcheckbox', { name: 'Blur background' })).toHaveAttribute('aria-checked', 'true');
+			expect(screen.getByRole('menuitemcheckbox', { name: 'Mirror video' })).toHaveAttribute('aria-checked', 'false');
+			expect(screen.getByRole('menuitem', { name: 'Settings' })).not.toHaveAttribute('aria-checked');
+		});
+
+		it('should keep following the menu in a section without a selection mode of its own', async () => {
+			const user = userEvent.setup();
+			render(
+				<Menu title='Follows the menu' selectionMode='multiple' selectedKeys={['bold']}>
+					<MenuSection title='Styles'>
+						<MenuItem key='bold'>Bold</MenuItem>
+						<MenuItem key='italic'>Italic</MenuItem>
+					</MenuSection>
+				</Menu>,
+			);
+
+			await openMenu(user);
+
+			expect(screen.getByRole('menuitemcheckbox', { name: 'Bold' })).toHaveAttribute('aria-checked', 'true');
+			expect(screen.getByRole('menuitemcheckbox', { name: 'Italic' })).toHaveAttribute('aria-checked', 'false');
+		});
+
+		it('should run a command row and close the menu, in a menu that stays open on its choices', async () => {
+			const user = userEvent.setup();
+			const onAction = jest.fn();
+			render(<WithSectionSelectionModes onAction={onAction} />);
+
+			await openMenu(user);
+			await user.click(screen.getByRole('menuitemcheckbox', { name: 'Mirror video' }));
+			expect(screen.getByRole('menuitemcheckbox', { name: 'Mirror video' })).toHaveAttribute('aria-checked', 'true');
+
+			await user.click(screen.getByRole('menuitem', { name: 'Settings' }));
+
+			expect(onAction).toHaveBeenLastCalledWith('settings');
+			await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+		});
+
+		it('should run a command row and close the menu with Space', async () => {
+			const user = userEvent.setup();
+			const onAction = jest.fn();
+			render(<WithSectionSelectionModes onAction={onAction} />);
+
+			await openMenu(user);
+			await user.keyboard('{End}');
+			await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveFocus());
+			await user.keyboard(' ');
+
+			expect(onAction).toHaveBeenCalledWith('settings');
+			await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+		});
+
+		it('should pick one row of a single section and close the menu, keeping the pick in the section', async () => {
+			const user = userEvent.setup();
+			render(<WithSectionSelectionModes />);
+
+			await openMenu(user);
+			await user.click(screen.getByRole('menuitemradio', { name: 'Back camera' }));
+			await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+
+			await openMenu(user);
+			expect(screen.getByRole('menuitemradio', { name: 'Back camera' })).toHaveAttribute('aria-checked', 'true');
+			expect(screen.getByRole('menuitemradio', { name: 'Front camera' })).toHaveAttribute('aria-checked', 'false');
+			expect(screen.getByRole('menuitemcheckbox', { name: 'Blur background' })).toHaveAttribute('aria-checked', 'true');
+		});
+
+		it('should move the focus across sections that hold their own selection with the arrow keys', async () => {
+			const user = userEvent.setup();
+			render(<WithSectionSelectionModes />);
+
+			await user.tab();
+			expect(screen.getByRole('button')).toHaveFocus();
+			await user.keyboard('{Enter}');
+			await waitFor(() => expect(screen.getByRole('menuitemradio', { name: 'Front camera' })).toHaveFocus());
+
+			const order = [
+				screen.getByRole('menuitemradio', { name: 'Back camera' }),
+				screen.getByRole('menuitemcheckbox', { name: 'Blur background' }),
+				screen.getByRole('menuitemcheckbox', { name: 'Mirror video' }),
+				screen.getByRole('menuitem', { name: 'Settings' }),
+			];
+			for await (const row of order) {
+				await user.keyboard('{ArrowDown}');
+				await waitFor(() => expect(row).toHaveFocus());
+			}
+
+			await user.keyboard('{ArrowUp}');
+			await waitFor(() => expect(screen.getByRole('menuitemcheckbox', { name: 'Mirror video' })).toHaveFocus());
+		});
+
+		it('should move the arrow keys on from the row the pointer last rested on in a section with its own selection', async () => {
+			const user = userEvent.setup();
+			render(<WithSectionSelectionModes />);
+
+			await openMenu(user);
+			const blur = screen.getByRole('menuitemcheckbox', { name: 'Blur background' });
+			await user.hover(blur);
+			await waitFor(() => expect(blur).toHaveClass('rcx-item--focused'));
+
+			await user.keyboard('{ArrowDown}');
+
+			await waitFor(() => expect(screen.getByRole('menuitemcheckbox', { name: 'Mirror video' })).toHaveFocus());
+			expect(blur).not.toHaveClass('rcx-item--focused');
+		});
+
+		it('should keep the rows the menu disables disabled in a section with its own selection', async () => {
+			const user = userEvent.setup();
+			const onAction = jest.fn();
+			const onSelectionChange = jest.fn();
+			render(
+				<Menu title='Camera' disabledKeys={['back']} onAction={onAction}>
+					<MenuSection title='Camera' selectionMode='single' defaultSelectedKeys={['front']} onSelectionChange={onSelectionChange}>
+						<MenuItem key='front'>Front camera</MenuItem>
+						<MenuItem key='back'>Back camera</MenuItem>
+					</MenuSection>
+				</Menu>,
+			);
+
+			await openMenu(user);
+			const back = screen.getByRole('menuitemradio', { name: 'Back camera' });
+			expect(back).toHaveAttribute('aria-disabled', 'true');
+
+			await user.click(back);
+
+			expect(onAction).not.toHaveBeenCalled();
+			expect(onSelectionChange).not.toHaveBeenCalled();
+			expect(back).toHaveAttribute('aria-checked', 'false');
 		});
 	});
 

@@ -1,3 +1,4 @@
+import type { Selection } from '@react-types/shared';
 import type { StoryFn, Meta } from '@storybook/react';
 import type { ComponentProps, ReactNode } from 'react';
 import { forwardRef, useState } from 'react';
@@ -95,6 +96,53 @@ WithSections.parameters = {
 		description: {
 			story:
 				'Use `<MenuSection>` to group the menu items. The `title` prop is optional. If provided, a **title** and a **divider** is added - otherwise, only the divider is added.',
+		},
+	},
+};
+
+const PickableRow = ({ picked, children }: { picked: boolean; children: string }) => (
+	<>
+		<ItemIcon>{picked && <Icon name='check' size='x20' />}</ItemIcon>
+		<ItemContent>
+			<ItemTitle>{children}</ItemTitle>
+		</ItemContent>
+	</>
+);
+
+export const WithSectionSelectionModes: StoryFn<typeof Menu> = (args) => {
+	const [camera, setCamera] = useState<Selection>(new Set(['front']));
+	const [effects, setEffects] = useState<Selection>(new Set(['blur']));
+	const isPicked = (selection: Selection, key: string) => selection === 'all' || selection.has(key);
+
+	return (
+		<Menu title='Camera options' selectionMode='multiple' {...args}>
+			<MenuSection title='Camera' selectionMode='single' disallowEmptySelection selectedKeys={camera} onSelectionChange={setCamera}>
+				<MenuItem key='front' textValue='Front camera'>
+					<PickableRow picked={isPicked(camera, 'front')}>Front camera</PickableRow>
+				</MenuItem>
+				<MenuItem key='back' textValue='Back camera'>
+					<PickableRow picked={isPicked(camera, 'back')}>Back camera</PickableRow>
+				</MenuItem>
+			</MenuSection>
+			<MenuSection title='Effects' selectionMode='multiple' selectedKeys={effects} onSelectionChange={setEffects}>
+				<MenuItem key='blur' textValue='Blur background'>
+					<PickableRow picked={isPicked(effects, 'blur')}>Blur background</PickableRow>
+				</MenuItem>
+				<MenuItem key='mirror' textValue='Mirror video'>
+					<PickableRow picked={isPicked(effects, 'mirror')}>Mirror video</PickableRow>
+				</MenuItem>
+			</MenuSection>
+			<MenuSection title='Background' selectionMode='none'>
+				<MenuItem key='settings'>Settings</MenuItem>
+			</MenuSection>
+		</Menu>
+	);
+};
+WithSectionSelectionModes.parameters = {
+	docs: {
+		description: {
+			story:
+				'A `MenuSection` can pick its rows apart from the rest of the menu with its own `selectionMode` and `selectedKeys`: `single` rows are read as radios, `multiple` rows as checkboxes, and `none` rows as plain commands, which close the menu. The arrow keys still move across every section.',
 		},
 	},
 };

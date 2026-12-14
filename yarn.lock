@@ -9312,7 +9312,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@react-stately/selection@npm:^3.19.0":
+"@react-stately/selection@npm:^3.19.0, @react-stately/selection@npm:~3.19.0":
   version: 3.19.0
   resolution: "@react-stately/selection@npm:3.19.0"
   dependencies:
@@ -10535,6 +10535,7 @@ __metadata:
   resolution: "@rocket.chat/fuselage@workspace:packages/fuselage"
   dependencies:
     "@react-aria/ssr": "npm:^3.9.7"
+    "@react-stately/selection": "npm:~3.19.0"
     "@rocket.chat/css-in-js": "workspace:~"
     "@rocket.chat/fuselage-hooks": "workspace:^"
     "@rocket.chat/fuselage-tokens": "workspace:^"
