@@ -58,10 +58,11 @@ point at "Changing the behaviour of an implemented capability" in the README or 
 ## Review
 
 If this session wrote the spec, say so in one line and recommend running the review in a
-new session, which reads only what step 1 lists: a review that shares the author's reading
-fills the same gaps the same way without seeing them. Go on if the user asks.
+new session: a review that shares the author's reading fills the same gaps the same way
+without seeing them. Go on if the user asks.
 
-1. Read the spec, the ADRs it lists and the standard sections it cites.
+1. Read the spec, the ADRs it lists, the specs it links to and the standard sections it
+   cites.
 2. Walk each open question. Where the answer is already in an ADR or another spec, say so
    and propose the `R` text that follows. Where it needs a human decision, leave it.
 3. Walk each `R` against the checklist. For each, write in your reply the name of the test
