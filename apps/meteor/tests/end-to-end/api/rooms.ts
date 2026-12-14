@@ -144,7 +144,8 @@ describe('[Rooms]', () => {
 
 			expect(res.body).to.have.property('errorType', 'error-direct-message-file-upload-not-allowed');
 			expect(await fileCount('im.files', directMessage._id)).to.equal(0);
-			await upload(channel._id).expect(200);
+			const channelUpload = await upload(channel._id).expect(200);
+			await request.post(api(`rooms.mediaConfirm/${channel._id}/${channelUpload.body.file._id}`)).set(credentials).expect(200);
 		});
 	});
 

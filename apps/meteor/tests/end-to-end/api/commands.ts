@@ -575,12 +575,11 @@ describe('[Commands]', () => {
 		let directMessageRoom: IRoom;
 		let user1: TestUser<IUser>;
 		let user2: TestUser<IUser>;
-		let user1Credentials: Credentials;
+		let user2Credentials: Credentials;
 		before(async () => {
 			user1 = await createUser();
 			user2 = await createUser();
-
-			[user1Credentials] = await Promise.all([login(user1.username, password)]);
+			user2Credentials = await login(user2.username, password);
 		});
 
 		before(async () => {
@@ -595,19 +594,15 @@ describe('[Commands]', () => {
 			await Promise.all([deleteUser(user1), deleteUser(user2)]);
 		});
 
-		it('should fail when trying to invite a user to a direct message room', async () => {
-			const res = await request
+		it('should not add a user invited to a direct message room', async () => {
+			await request
 				.post(api('commands.run'))
-				.set(user1Credentials)
+				.set(credentials)
 				.send({ command: 'invite', roomId: directMessageRoom._id, params: user2.username })
-				.expect(403);
+				.expect(200);
 
-			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('error').that.is.a('string');
-			expect(res.body.errorType).to.be.equal('error-forbidden');
-
-			const roomInfo = await request.get(api('rooms.info')).set(credentials).query({ roomId: directMessageRoom._id }).expect(200);
-			expect(roomInfo.body.room.usernames).to.not.include(user2.username);
+			const res = await request.get(api('subscriptions.getOne')).set(user2Credentials).query({ roomId: directMessageRoom._id }).expect(200);
+			expect(res.body.subscription).to.be.null;
 		});
 	});
 
