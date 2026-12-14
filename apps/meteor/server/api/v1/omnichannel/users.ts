@@ -2,10 +2,10 @@ import { Users } from '@rocket.chat/models';
 import { isLivechatUsersManagerGETProps, isPOSTLivechatUsersTypeProps } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
-import { findAgents, findManagers } from './lib/users';
 import { hasAtLeastOnePermissionAsync, hasPermissionAsync } from '../../../lib/authorization/hasPermission';
 import { addManager, addAgent, removeAgent, removeManager } from '../../../lib/omnichannel/omni-users';
 import { getPaginationItems } from '../../lib/getPaginationItems';
+import { findAgents, findManagers } from './lib/users';
 
 const emptyStringArray: string[] = [];
 

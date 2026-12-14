@@ -4,9 +4,9 @@ import * as UiKit from '@rocket.chat/ui-kit';
 import { useContext } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
 
+import { UiKitContext } from '../context';
 import { isRemoteImage, ButtonElement } from './elements';
 import type { BlockProps } from './layout';
-import { UiKitContext } from '../context';
 
 const cardWidth = 280;
 

@@ -27,8 +27,8 @@ import { parse, type Root } from '@rocket.chat/message-parser';
 import { Platform, Text as RNText, View } from 'react-native';
 
 import { AppAvatar } from './AppAvatar';
-import { Cell } from './GalleryContent';
 import { useTheme } from './chat/theme';
+import { Cell } from './GalleryContent';
 import { mockAvatar, mockMessages } from './mockData';
 
 const astSamples = [

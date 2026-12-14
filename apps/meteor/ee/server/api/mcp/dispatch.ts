@@ -1,6 +1,6 @@
+import { getRootUrlPathPrefix } from '../../../../server/lib/rootUrl';
 import type { McpTool } from './catalog';
 import type { McpAuth } from './server';
-import { getRootUrlPathPrefix } from '../../../../server/lib/rootUrl';
 
 export type DispatchResult = {
 	ok: boolean;

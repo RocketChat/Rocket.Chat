@@ -19,10 +19,10 @@ import typography from '@rocket.chat/fuselage-tokens/dist/typography.json';
 import zIndex from '@rocket.chat/fuselage-tokens/dist/zIndex.json';
 import { stylePropsAll } from '@tamagui/core';
 
-import { formatSource } from './frame-values/lib/format.mts';
-import { toRem } from './frame-values/lib/literal.mts';
 import { themeKey } from '../src/components/PaletteStyleTag/helpers/convertToCss.ts';
 import { getThemePalette } from '../src/components/PaletteStyleTag/helpers/getPalette.ts';
+import { formatSource } from './frame-values/lib/format.mts';
+import { toRem } from './frame-values/lib/literal.mts';
 
 const file = join(import.meta.dirname, '../src/tamagui.tokens.ts');
 

@@ -1,7 +1,7 @@
 import { Box, MessageGenericPreviewImage } from '@rocket.chat/fuselage';
 
-import type { UrlPreviewMetadata } from './UrlPreviewMetadata';
 import { useOembedLayout } from '../../hooks/useOembedLayout';
+import type { UrlPreviewMetadata } from './UrlPreviewMetadata';
 
 const UrlImagePreview = ({ url }: Pick<UrlPreviewMetadata, 'url'>) => {
 	const { maxHeight: oembedMaxHeight } = useOembedLayout();

@@ -1,6 +1,6 @@
-import { usePosition } from './index.js';
 import { withResizeObserverMock } from '../../mocks/withResizeObserverMock.js';
 import { act, renderHook } from '../testing.js';
+import { usePosition } from './index.js';
 
 withResizeObserverMock();
 

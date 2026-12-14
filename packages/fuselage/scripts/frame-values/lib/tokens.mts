@@ -1,7 +1,7 @@
-import { Rem } from './literal.mts';
 import { media } from '../../../src/tamagui.media.ts';
 import { media as breakpoints, fontScale as scale, themes, tokens } from '../../../src/tamagui.tokens.ts';
 import { unknownConditions, unresolvedTokens } from '../../verify/zero-stylesheet.mjs';
+import { Rem } from './literal.mts';
 
 type Unprefixed<Key> = Key extends `rcx-${infer Name}` ? Name : never;
 

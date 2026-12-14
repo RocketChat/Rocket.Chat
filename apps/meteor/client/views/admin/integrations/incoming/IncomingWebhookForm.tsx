@@ -22,11 +22,11 @@ import { useId, useMemo } from 'react';
 import { Controller, useFormContext, useWatch, useFormState } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 
-import type { EditIncomingWebhookFormData } from './EditIncomingWebhook';
 import ContentColumn from '../../../../components/ContentColumn';
 import { useHighlightedCode } from '../../../../hooks/useHighlightedCode';
 import { useExampleData } from '../hooks/useExampleIncomingData';
 import CodeSample from '../layout/CodeSample';
+import type { EditIncomingWebhookFormData } from './EditIncomingWebhook';
 
 export type IncomingWebhookFormProps = { webhookData?: Serialized<IIncomingIntegration> };
 

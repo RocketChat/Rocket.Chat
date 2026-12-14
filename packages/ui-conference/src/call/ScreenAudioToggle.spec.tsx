@@ -3,10 +3,10 @@ import { userEvent } from '@testing-library/user-event';
 import i18next from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
-import ScreenAudioToggle from './ScreenAudioToggle.js';
+import { buildCallState } from '../fixtures/callFixtures.js';
 import type { CallActions } from './context.js';
 import { CallActionsProvider, CallStateProvider } from './context.js';
-import { buildCallState } from '../fixtures/callFixtures.js';
+import ScreenAudioToggle from './ScreenAudioToggle.js';
 
 const i18n = i18next.createInstance();
 void i18n.use(initReactI18next).init({

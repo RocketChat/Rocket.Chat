@@ -3,12 +3,12 @@ import type { UserStatus, IUser } from '@rocket.chat/core-typings';
 import { LivechatDepartment, LivechatDepartmentAgents, LivechatRooms, Users } from '@rocket.chat/models';
 import { removeEmpty } from '@rocket.chat/tools';
 
-import { updateDepartmentAgents } from './Helper';
-import { afterAgentAdded, afterRemoveAgent } from './hooks';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { addUserRolesAsync } from '../roles/addUserRoles';
 import { removeUserFromRolesAsync } from '../roles/removeUserFromRoles';
+import { updateDepartmentAgents } from './Helper';
+import { afterAgentAdded, afterRemoveAgent } from './hooks';
 
 export async function notifyAgentStatusChanged(userId: string, status?: UserStatus) {
 	if (!status) {

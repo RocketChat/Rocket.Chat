@@ -5,8 +5,8 @@ import { useEffect, useId, useState } from 'react';
 import type { KeyboardEvent, ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import OutboundMessageCloseConfirmationModal from './OutboundMessageCloseConfirmationModal';
 import OutboundMessageWizard from '../../components/OutboundMessageWizard';
+import OutboundMessageCloseConfirmationModal from './OutboundMessageCloseConfirmationModal';
 
 export type OutboundMessageModalProps = {
 	defaultValues?: ComponentProps<typeof OutboundMessageWizard>['defaultValues'];

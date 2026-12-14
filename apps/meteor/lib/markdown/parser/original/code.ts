@@ -6,8 +6,8 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { unescapeHTML } from '@rocket.chat/tools';
 
-import { addAsToken } from './token';
 import hljs, { register } from '../../hljs';
+import { addAsToken } from './token';
 
 const inlinecode = (message: any) => {
 	// Support `text`

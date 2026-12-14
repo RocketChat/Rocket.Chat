@@ -2,9 +2,9 @@ import { LivechatRooms } from '@rocket.chat/models';
 import { isGETLivechatRoomsParams } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
-import { findRooms } from './lib/rooms';
 import { hasPermissionAsync } from '../../../lib/authorization/hasPermission';
 import { getPaginationItems } from '../../lib/getPaginationItems';
+import { findRooms } from './lib/rooms';
 
 const validateDateParams = (property: string, date?: string) => {
 	let parsedDate: { start?: string; end?: string } | undefined = undefined;

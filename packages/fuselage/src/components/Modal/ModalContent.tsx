@@ -1,10 +1,10 @@
 import { styled, Text } from '@tamagui/core';
 
-import ModalContentScroller from './ModalContentScroller';
-import type { ModalContentProps } from './ModalWebProps';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import { Scrollable } from '../Scrollable';
+import ModalContentScroller from './ModalContentScroller';
+import type { ModalContentProps } from './ModalWebProps';
 
 export type { ModalContentProps } from './ModalWebProps';
 

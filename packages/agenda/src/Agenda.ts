@@ -5,11 +5,11 @@ import humanInterval from 'human-interval';
 import { MongoClient } from 'mongodb';
 import type { MongoClientOptions, Db, Document, Collection, InsertOneResult } from 'mongodb';
 
-import { Job } from './Job.js';
-import { JobProcessingQueue } from './JobProcessingQueue.js';
 import { createJob } from './createJob.js';
 import type { IJob } from './definition/IJob.js';
 import type { JobDefinition, JobOptions } from './definition/JobDefinition.js';
+import { Job } from './Job.js';
+import { JobProcessingQueue } from './JobProcessingQueue.js';
 import { hasMongoProtocol } from './lib/hasMongoProtocol.js';
 import { noCallback } from './lib/noCallback.js';
 

@@ -5,8 +5,8 @@ import type { MouseEvent } from 'react';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ThreadMetricsBadge, { getBadgeVariantAndTitle } from './ThreadMetricsUnreadBadge';
 import { useToggleFollowingThreadMutation } from '../../../views/room/contextualBar/Threads/hooks/useToggleFollowingThreadMutation';
+import ThreadMetricsBadge, { getBadgeVariantAndTitle } from './ThreadMetricsUnreadBadge';
 
 export type ThreadMetricsFollowProps = {
 	following: boolean;

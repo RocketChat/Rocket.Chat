@@ -1,13 +1,13 @@
 import { styled, View } from '@tamagui/core';
 
-import type { ItemDividerContract } from './Item.contract';
-import type { ItemPartProps } from './types';
-import { wrapText } from './wrapText';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebDivRef, WebLiRef } from '../../types/WebElementAttributes';
+import type { ItemDividerContract } from './Item.contract';
+import type { ItemPartProps } from './types';
+import { wrapText } from './wrapText';
 
 export type ItemDividerProps = ItemPartProps<ItemDividerContract> & {
 	/**

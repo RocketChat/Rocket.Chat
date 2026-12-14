@@ -4,8 +4,8 @@ import { ImportData } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import type { FindCursor } from 'mongodb';
 
-import { ConverterCache } from './ConverterCache';
 import type { IConversionCallbacks } from '../../definitions/IConversionCallbacks';
+import { ConverterCache } from './ConverterCache';
 
 export type RecordConverterOptions = {
 	workInMemory?: boolean;

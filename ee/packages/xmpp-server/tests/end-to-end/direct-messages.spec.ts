@@ -4,6 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import type { IRoom } from '@rocket.chat/core-typings';
 
+import { escapeLocalpart } from '../../src/jid/escaping';
 import { uniqueSuffix, withUppercaseDomain } from './helper/config';
 import { isChat, replacedId } from './helper/predicates';
 import {
@@ -24,7 +25,6 @@ import {
 import type { LocalUser, RocketChat } from './helper/rocketchat';
 import { assertFederationReachable, registerXmppUser, setupSuite } from './helper/suite';
 import type { XmppUser } from './helper/xmpp-client';
-import { escapeLocalpart } from '../../src/jid/escaping';
 
 describe('XMPP federation: direct messages', () => {
 	let rc: RocketChat;

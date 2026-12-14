@@ -24,9 +24,9 @@ import { memo, useId } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { QuoteAttachment } from '../../../../components/message/content/attachments/QuoteAttachment';
 import UserAndRoomAutoCompleteMultiple from '../../../../components/UserAndRoomAutoCompleteMultiple';
 import UserAvatarChip from '../../../../components/UserAutoCompleteMultiple/UserAvatarChip';
-import { QuoteAttachment } from '../../../../components/message/content/attachments/QuoteAttachment';
 import { prependReplies } from '../../../../lib/utils/prependReplies';
 
 export type DMRecipient = MessageMention & { username: string };

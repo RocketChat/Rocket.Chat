@@ -10,8 +10,8 @@ import { roomsQueryKeys } from '../../../lib/queryKeys';
 import { roomCoordinator } from '../../../lib/rooms/roomCoordinator';
 import { mapSubscriptionFromApi } from '../../../lib/utils/mapSubscriptionFromApi';
 import { Rooms } from '../../../stores';
-import PageLoading from '../PageLoading';
 import { useMainReady } from '../hooks/useMainReady';
+import PageLoading from '../PageLoading';
 
 export type EmbeddedPreloadProps = { children: ReactNode };
 

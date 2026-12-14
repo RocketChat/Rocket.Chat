@@ -5,9 +5,9 @@ import type * as UiKit from '@rocket.chat/ui-kit';
 import { useContext } from 'react';
 import { Text, View } from 'react-native';
 
+import { UiKitContext } from '../context';
 import type { BlockProps } from './layout';
 import { TaskCardContent } from './taskCard';
-import { UiKitContext } from '../context';
 
 export function PlanBlock({ block }: BlockProps<UiKit.PlanBlock>) {
 	const { theme } = useContext(UiKitContext);

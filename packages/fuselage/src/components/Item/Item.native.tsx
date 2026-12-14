@@ -2,10 +2,10 @@ import { useCallback, useMemo, useState } from 'react';
 import type { ViewStyle } from 'react-native';
 import { Pressable, View } from 'react-native';
 
+import { mapPressHandlers } from '../../helpers/mapPressHandlers';
+import { holdsLines } from './holdsLines';
 import type { ItemProps as WebItemProps } from './Item';
 import { ItemContext } from './ItemContext';
-import { holdsLines } from './holdsLines';
-import { mapPressHandlers } from '../../helpers/mapPressHandlers';
 
 export type { ItemAttributes } from './types';
 export { holdsLines };

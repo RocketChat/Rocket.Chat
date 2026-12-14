@@ -2,8 +2,8 @@ import type { IAbacMembershipPreview } from '@rocket.chat/core-typings';
 import { Box, Callout, Skeleton } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
-import AbacPreviewMemberGroup from './AbacPreviewMemberGroup';
 import AbacErrorCallout from '../AbacErrorCallout';
+import AbacPreviewMemberGroup from './AbacPreviewMemberGroup';
 
 type AbacMembershipPreviewProps = {
 	data?: IAbacMembershipPreview;

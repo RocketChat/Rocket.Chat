@@ -6,8 +6,8 @@ import type { ChangeEvent } from 'react';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import SettingsGroupCard from './SettingsGroupCard';
 import { useSettingsGroups } from './hooks/useSettingsGroups';
+import SettingsGroupCard from './SettingsGroupCard';
 
 const SettingsPage = () => {
 	const { t } = useTranslation();

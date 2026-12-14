@@ -2,8 +2,8 @@ import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import { useEffect, useRef } from 'react';
 import { Animated, useColorScheme } from 'react-native';
 
-import type { SkeletonContract } from './Skeleton.contract';
 import type { CommonAttributes } from '../../types/Attributes.contract';
+import type { SkeletonContract } from './Skeleton.contract';
 
 export type SkeletonProps = CommonAttributes & SkeletonContract;
 

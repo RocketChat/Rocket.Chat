@@ -3,9 +3,9 @@ import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import { useState } from 'react';
 import { Pressable, Text, useColorScheme } from 'react-native';
 
+import type { ChangeEvents } from '../../types/Attributes.contract';
 import type { ToggleSwitchContract } from './ToggleSwitch.contract';
 import { ToggleSwitchThumbFrame, ToggleSwitchTrackFrame } from './ToggleSwitch.frames';
-import type { ChangeEvents } from '../../types/Attributes.contract';
 
 export type ToggleSwitchProps = ToggleSwitchContract & ChangeEvents<boolean>;
 

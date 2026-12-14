@@ -6,9 +6,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ProgressStep } from '../../../../lib/importer/ImporterProgressStep';
 import ImportOperationSummary from './ImportOperationSummary';
 import ImportOperationSummarySkeleton from './ImportOperationSummarySkeleton';
-import { ProgressStep } from '../../../../lib/importer/ImporterProgressStep';
 
 // TODO: review inner logic
 function ImportHistoryPage() {

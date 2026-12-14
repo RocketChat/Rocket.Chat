@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, renderHook } from '@testing-library/react';
 
-import { useUserMediaCallAction } from './useUserMediaCallAction';
 import { createFakeRoom, createFakeSubscription, createFakeUser } from '../../../../../../tests/mocks/data';
+import { useUserMediaCallAction } from './useUserMediaCallAction';
 
 const usePeekMediaSessionStateMock = jest.fn().mockReturnValue('available');
 const toggleWidgetMock = jest.fn();

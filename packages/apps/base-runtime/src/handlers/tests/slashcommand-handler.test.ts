@@ -5,10 +5,10 @@ import type { IRead, IModify, IHttp, IPersistence } from '@rocket.chat/apps-engi
 import type { ISlashCommand, SlashCommandContext } from '@rocket.chat/apps-engine/definition/slashcommands';
 
 import { AppObjectRegistry } from '../../AppObjectRegistry';
-import { createMockRequest } from './helpers/mod';
 import type { AppAccessors } from '../../lib/accessors/mod';
 import { Room } from '../../lib/room';
 import { handleExecutor, handlePreviewItem } from '../slashcommand-handler';
+import { createMockRequest } from './helpers/mod';
 
 describe('handlers > slashcommand', () => {
 	const mockAppAccessors = {

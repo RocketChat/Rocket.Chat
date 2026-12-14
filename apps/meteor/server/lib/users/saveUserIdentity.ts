@@ -12,8 +12,6 @@ import {
 } from '@rocket.chat/models';
 import type { ClientSession } from 'mongodb';
 
-import { setRealName } from './setRealName';
-import { _setUsername } from './setUsername';
 import { onceTransactionCommitedSuccessfully } from '../../database/utils';
 import { SystemLogger } from '../logger/system';
 import { FileUpload } from '../media/file-upload';
@@ -25,6 +23,8 @@ import {
 } from '../notifyListener';
 import { updateGroupDMsName } from '../rooms/updateGroupDMsName';
 import { validateName } from '../shared/validateName';
+import { setRealName } from './setRealName';
+import { _setUsername } from './setUsername';
 
 /**
  *

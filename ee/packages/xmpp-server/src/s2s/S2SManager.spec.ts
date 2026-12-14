@@ -1,12 +1,12 @@
 import { Emitter } from '@rocket.chat/emitter';
 
-import { S2SManager } from './S2SManager';
 import { resolveConfig } from '../config';
 import { ConnectionFailedError, QueueOverflowError } from '../errors';
 import type { XMPPServerEventMap } from '../events';
 import type { Logger } from '../logger';
 import { OutboundSession } from '../stream/OutboundSession';
 import { xml } from '../xml/build';
+import { S2SManager } from './S2SManager';
 
 const silentLogger: Logger = {
 	debug: () => undefined,

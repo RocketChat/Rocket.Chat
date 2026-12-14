@@ -1,12 +1,12 @@
 import { styled, Text, View } from '@tamagui/core';
 
-import type { MessageDividerContract } from './MessageDivider.contract';
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
 import type { WebInteractiveDivProps } from '../../../types/WebAttributes';
 import { PressTarget } from '../../PressTarget';
+import type { MessageDividerContract } from './MessageDivider.contract';
 
 export type MessageDividerProps = WebInteractiveDivProps<MessageDividerContract>;
 

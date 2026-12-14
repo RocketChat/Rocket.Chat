@@ -1,6 +1,5 @@
 import { styled, View } from '@tamagui/core';
 
-import type { MessageReactionActionContract } from './MessageReactions.contract';
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
@@ -8,6 +7,7 @@ import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
 import type { WebPressableDivProps } from '../../../types/WebBoundProps';
 import { Icon } from '../../Icon';
 import { PressTarget } from '../../PressTarget';
+import type { MessageReactionActionContract } from './MessageReactions.contract';
 
 export type MessageReactionActionProps = WebPressableDivProps<MessageReactionActionContract> & { title?: string };
 

@@ -5,13 +5,13 @@ import { registerGuest } from '@rocket.chat/omni-core';
 import { isLivechatVisitorStatusProps, isPOSTLivechatVisitorProps } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
-import { findGuest, normalizeHttpHeaderData } from './lib/livechat';
 import { callbacks } from '../../../lib/callbacks';
 import { setMultipleVisitorCustomFields } from '../../../lib/omnichannel/custom-fields';
 import { notifyGuestStatusChanged, removeContactsByVisitorId } from '../../../lib/omnichannel/guests';
 import { livechatLogger } from '../../../lib/omnichannel/logger';
 import { saveRoomInfo } from '../../../lib/omnichannel/rooms';
 import { settings } from '../../../settings';
+import { findGuest, normalizeHttpHeaderData } from './lib/livechat';
 
 API.v1.addRoute(
 	'livechat/visitor',

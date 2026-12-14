@@ -1,10 +1,10 @@
 import { join } from 'node:path';
 
+import { framedIconKinds } from '../../src/components/FramedIcon/FramedIcon.contract.ts';
 import { iconFrames } from './lib/iconFrames.mts';
 import { literal } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { radius, space, themed } from './lib/tokens.mts';
-import { framedIconKinds } from '../../src/components/FramedIcon/FramedIcon.contract.ts';
 
 const generate = () => {
 	const frame = {

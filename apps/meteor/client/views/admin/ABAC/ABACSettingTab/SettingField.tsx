@@ -7,9 +7,9 @@ import { useTranslation } from 'react-i18next';
 
 import MarkdownText from '../../../../components/MarkdownText';
 import { useEditableSetting, useEditableSettingVisibilityQuery } from '../../EditableSettingsContext';
-import MemoizedSetting from '../../settings/Setting/MemoizedSetting';
 import { useHasSettingModule } from '../../settings/hooks/useHasSettingModule';
 import { useSettingAlert } from '../../settings/hooks/useSettingAlert';
+import MemoizedSetting from '../../settings/Setting/MemoizedSetting';
 
 export type SettingFieldProps = {
 	className?: string;

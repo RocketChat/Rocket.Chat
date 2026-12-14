@@ -3,11 +3,11 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { Meta, StoryObj } from '@storybook/react';
 import { useId, useState } from 'react';
 
-import ZoomableScreen from './ZoomableScreen.js';
-import { useScreenZoom } from './useScreenZoom.js';
 import FullscreenButton from '../components/FullscreenButton.js';
 import ScreenZoomStepper from '../components/ScreenZoomStepper.js';
 import { useFullscreenToggle } from '../fullscreen/useFullscreenToggle.js';
+import { useScreenZoom } from './useScreenZoom.js';
+import ZoomableScreen from './ZoomableScreen.js';
 
 // A labelled grid stands in for a shared screen, so zooming and moving around it can be seen.
 const createScreenStream = () => {

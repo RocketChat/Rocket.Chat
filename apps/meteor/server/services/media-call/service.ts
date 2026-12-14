@@ -23,6 +23,12 @@ import { CallHistory, MediaCalls, Rooms, Users } from '@rocket.chat/models';
 import { ajv } from '@rocket.chat/rest-typings';
 import { callStateToTranslationKey, getHistoryMessagePayload } from '@rocket.chat/ui-voip/dist/ui-kit/getHistoryMessagePayload';
 
+import { resolveCallerContact } from '../../../ee/server/lib/contacts/resolveCallerContact';
+import { turnServersSchema } from '../../../ee/server/settings/turnServersSchema';
+import { i18n } from '../../lib/i18n';
+import { sendMessage } from '../../lib/messages/sendMessage';
+import { createDirectMessage } from '../../meteor-methods/messages/createDirectMessage';
+import { settings } from '../../settings';
 import {
 	notifyAppsOfMediaCallEnded,
 	notifyAppsOfMediaCallParticipantJoined,
@@ -31,12 +37,6 @@ import {
 } from './appEvents';
 import { logger } from './logger';
 import { sendVoipPushNotification } from './push/sendVoipPushNotification';
-import { resolveCallerContact } from '../../../ee/server/lib/contacts/resolveCallerContact';
-import { turnServersSchema } from '../../../ee/server/settings/turnServersSchema';
-import { i18n } from '../../lib/i18n';
-import { sendMessage } from '../../lib/messages/sendMessage';
-import { createDirectMessage } from '../../meteor-methods/messages/createDirectMessage';
-import { settings } from '../../settings';
 
 const isValidTurnServers = ajv.compile<IceServerConfig[]>(turnServersSchema);
 

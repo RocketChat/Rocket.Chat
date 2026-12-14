@@ -1,7 +1,7 @@
 import { usePermission } from '@rocket.chat/ui-contexts';
 
-import ContactTable from './ContactTable';
 import NotAuthorizedPage from '../../../notAuthorized/NotAuthorizedPage';
+import ContactTable from './ContactTable';
 
 const ContactTab = () => {
 	const hasAccess = usePermission('view-l-room');

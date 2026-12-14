@@ -2,10 +2,10 @@ import { SHA256 } from '@rocket.chat/sha256';
 import { imperativeModal } from '@rocket.chat/ui-client';
 import { lazy } from 'react';
 
+import { getUser } from '../user';
 import type { LoginCallback } from './overrideLoginMethod';
 import type { MeteorErrorLike } from './types';
 import { isTotpInvalidError, isTotpRequiredError } from './utils';
-import { getUser } from '../user';
 
 const TwoFactorModal = lazy(() => import('../../components/TwoFactorModal'));
 

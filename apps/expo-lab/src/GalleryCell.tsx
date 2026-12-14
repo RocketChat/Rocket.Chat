@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
-import { ErrorCell } from './ErrorCell';
 import { useTheme } from './chat/theme';
+import { ErrorCell } from './ErrorCell';
 
 // EXPO_PUBLIC_GALLERY_ONLY=Item,NavBar shows only the cells whose name contains one of them, to look at a part of a long gallery
 const only: string[] | undefined = process.env.EXPO_PUBLIC_GALLERY_ONLY?.split(',').filter(Boolean);

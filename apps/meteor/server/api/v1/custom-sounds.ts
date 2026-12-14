@@ -24,8 +24,8 @@ import { SystemLogger } from '../../lib/logger/system';
 import { deleteCustomSound } from '../../lib/media/custom-sounds/lib/deleteCustomSound';
 import { insertOrUpdateSound } from '../../lib/media/custom-sounds/lib/insertOrUpdateSound';
 import { uploadCustomSound } from '../../lib/media/custom-sounds/lib/uploadCustomSound';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { getPaginationItems } from '../lib/getPaginationItems';
 import { getUploadFormData } from '../lib/getUploadFormData';
 

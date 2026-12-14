@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text as RNText, View } from 'react-native';
 
+import { useTheme } from './chat/theme';
 import { FuselageHost } from './FuselageHost';
 import { Content } from './GalleryContent';
 import { FormsContent } from './GalleryForms';
 import { MarkdownContent } from './GalleryMarkdown';
 import { UiKitContent } from './GalleryUiKit';
-import { useTheme } from './chat/theme';
 
 type Tab = 'fuselage' | 'forms' | 'markdown' | 'uikit';
 

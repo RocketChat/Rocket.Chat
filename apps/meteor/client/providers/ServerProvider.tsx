@@ -15,8 +15,8 @@ import { compile } from 'path-to-regexp';
 import type { ReactNode } from 'react';
 
 import { Info as info } from '../../rocketchat.info';
-import { sdk } from '../lib/SDKClient';
 import { absoluteUrl } from '../lib/absoluteUrl';
+import { sdk } from '../lib/SDKClient';
 
 const callMethod = <MethodName extends ServerMethodName>(
 	methodName: MethodName,

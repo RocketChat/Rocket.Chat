@@ -3,15 +3,15 @@ import { usePermission, useSetModal, useCurrentModal, useRouter, useRouteParamet
 import { memo, useEffect, useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import AdminABACPage from './AdminABACPage';
-import type { ABACTab } from './hooks/useABACTabPermissions';
-import { ABAC_TAB_ORDER, useABACTabPermissions } from './hooks/useABACTabPermissions';
-import { useIsExternalAttributeStore } from './hooks/useIsExternalAttributeStore';
 import ABACUpsellModal from '../../../components/ABAC/ABACUpsellModal/ABACUpsellModal';
 import { useUpsellActions } from '../../../components/GenericUpsellModal/hooks';
 import SettingsProvider from '../../../providers/SettingsProvider';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
 import EditableSettingsProvider from '../settings/EditableSettingsProvider';
+import AdminABACPage from './AdminABACPage';
+import type { ABACTab } from './hooks/useABACTabPermissions';
+import { ABAC_TAB_ORDER, useABACTabPermissions } from './hooks/useABACTabPermissions';
+import { useIsExternalAttributeStore } from './hooks/useIsExternalAttributeStore';
 
 const AdminABACRoute = () => {
 	const { t } = useTranslation();

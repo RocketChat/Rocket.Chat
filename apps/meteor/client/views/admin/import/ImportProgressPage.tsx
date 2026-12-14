@@ -7,10 +7,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ImportProgress from './layout/ImportProgress';
-import { useErrorHandler } from './useErrorHandler';
 import { ImportingStartedStates } from '../../../../lib/importer/ImporterProgressStep';
 import ContentColumn from '../../../components/ContentColumn';
+import ImportProgress from './layout/ImportProgress';
+import { useErrorHandler } from './useErrorHandler';
 
 // TODO: review inner logic
 const ImportProgressPage = function ImportProgressPage() {

@@ -3,9 +3,9 @@ import type { IUser } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import { VideoConference as VideoConferenceModel } from '@rocket.chat/models';
 
+import { settings } from '../../../../server/settings';
 import { getLiveKitConfig, isLiveKitFullyConfigured, isLiveKitLicensed } from './config';
 import { createLiveKitAccessToken } from './token';
-import { settings } from '../../../../server/settings';
 
 const logger = new Logger('VideoConference/CallConfig');
 

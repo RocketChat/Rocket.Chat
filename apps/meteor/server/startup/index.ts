@@ -1,15 +1,15 @@
 import './appcache';
 import './callbacks';
-import { ensureMessagesTextIndex } from './ensureMessagesTextIndex';
+import { isRunningMs } from '../lib/isRunningMs';
 import './coreApps';
-import { generateFederationKeys } from './generateKeys';
+import { ensureMessagesTextIndex } from './ensureMessagesTextIndex';
 import './presenceTroubleshoot';
 import './disconnectGracePeriod';
 import '../hooks';
 import '../lib/rooms/roomTypes';
 import '../lib/settingsRegenerator';
+import { generateFederationKeys } from './generateKeys';
 import { performMigrationProcedure } from './migrations';
-import { isRunningMs } from '../lib/isRunningMs';
 
 export const startup = async () => {
 	await performMigrationProcedure();

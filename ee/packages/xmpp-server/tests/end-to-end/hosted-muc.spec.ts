@@ -4,6 +4,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import type { IRoom } from '@rocket.chat/core-typings';
 
+import { retry } from '../../../../../apps/meteor/tests/data/retry';
+import { createRoom } from '../../../../../apps/meteor/tests/data/rooms.helper';
 import { DUPLICATE_SETTLE_MS, federationPolling, uniqueSuffix, withUppercaseDomain } from './helper/config';
 import { isGroupchat, isOccupantPresence, isRoomInvite, isRoomSubject, replacedId, statusCodes } from './helper/predicates';
 import {
@@ -35,8 +37,6 @@ import { NS } from './helper/stanza';
 import { assertFederationReachable, registerXmppUser, setupSuite } from './helper/suite';
 import { StanzaError } from './helper/xmpp-client';
 import type { XmppUser } from './helper/xmpp-client';
-import { retry } from '../../../../../apps/meteor/tests/data/retry';
-import { createRoom } from '../../../../../apps/meteor/tests/data/rooms.helper';
 
 const mucJidOf = (room: IRoom): string => {
 	assert.ok(room.xmppFederation?.role === 'host-muc', `expected a host-muc room, got ${room.xmppFederation?.role}`);

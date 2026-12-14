@@ -2,11 +2,17 @@ import * as UiKit from '@rocket.chat/ui-kit';
 import { Component, useMemo, type ReactElement, type ReactNode } from 'react';
 import { View, useColorScheme } from 'react-native';
 
-import { Unsupported } from './Unsupported';
+import WebActionsBlock from '../blocks/ActionsBlock';
+import WebAlertBlock from '../blocks/AlertBlock';
+import WebCalloutBlock from '../blocks/CalloutBlock';
+import WebContextActionsBlock from '../blocks/ContextActionsBlock';
+import WebDividerBlock from '../blocks/DividerBlock';
+import WebHeaderBlock from '../blocks/HeaderBlock';
+import WebSectionBlock from '../blocks/SectionBlock';
+import WebIconElement from '../elements/IconElement';
 import { CardBlock, InfoCardBlock } from './blocks/card';
 import { CarouselBlock } from './blocks/carousel';
 import { ContainerBlock } from './blocks/container';
-import WebContextActionsBlock from '../blocks/ContextActionsBlock';
 import { CheckboxElement, LinearScaleElement, OverflowElement, RadioButtonElement, ToggleSwitchElement } from './blocks/controls';
 import { DataTableBlock } from './blocks/dataTable';
 import { DataVisualizationBlock } from './blocks/dataVisualization';
@@ -14,7 +20,6 @@ import { DatePickerElement, DateTimePickerElement, TimePickerElement } from './b
 import { ButtonElement, ImageElement } from './blocks/elements';
 import { FileInputElement } from './blocks/fileInput';
 import { FeedbackButtonsElement, IconButtonElement } from './blocks/icon';
-import WebIconElement from '../elements/IconElement';
 import {
 	EmailTextInputElement,
 	InputBlock,
@@ -24,7 +29,6 @@ import {
 	UrlTextInputElement,
 } from './blocks/input';
 import { ContextBlock as NativeContextBlock, MarkdownBlock } from './blocks/layout';
-import WebSectionBlock from '../blocks/SectionBlock';
 import { LayoutGridBlock } from './blocks/layoutGrid';
 import { ImageBlock, VideoBlock } from './blocks/media';
 import { PlanBlock } from './blocks/plan';
@@ -46,11 +50,7 @@ import { TaskCardBlock } from './blocks/taskCard';
 import { VideoConferenceBlock } from './blocks/videoConference';
 import { UiKitContext, type UiKitAction } from './context';
 import { renderTextObject } from './text';
-import WebActionsBlock from '../blocks/ActionsBlock';
-import WebAlertBlock from '../blocks/AlertBlock';
-import WebCalloutBlock from '../blocks/CalloutBlock';
-import WebDividerBlock from '../blocks/DividerBlock';
-import WebHeaderBlock from '../blocks/HeaderBlock';
+import { Unsupported } from './Unsupported';
 
 class BlockBoundary extends Component<{ type: string; children: ReactNode }, { failed: boolean }> {
 	override state = { failed: false };

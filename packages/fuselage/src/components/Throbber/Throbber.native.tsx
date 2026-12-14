@@ -2,8 +2,8 @@ import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
 import { useEffect, useRef } from 'react';
 import { Animated, View, useColorScheme } from 'react-native';
 
-import type { ThrobberContract } from './Throbber.contract';
 import type { CommonAttributes } from '../../types/Attributes.contract';
+import type { ThrobberContract } from './Throbber.contract';
 
 export type ThrobberProps = CommonAttributes & ThrobberContract;
 

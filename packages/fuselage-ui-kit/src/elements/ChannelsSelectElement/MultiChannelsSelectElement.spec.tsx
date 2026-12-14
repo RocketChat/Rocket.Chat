@@ -4,9 +4,9 @@ import { BlockContext } from '@rocket.chat/ui-kit';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import MultiChannelsSelectElement from './MultiChannelsSelectElement';
 import { contextualBarParser } from '../../surfaces';
 import { useChannelsData } from './hooks/useChannelsData';
+import MultiChannelsSelectElement from './MultiChannelsSelectElement';
 
 const channelsBlock: MultiChannelsSelectElementType = {
 	type: 'multi_channels_select',

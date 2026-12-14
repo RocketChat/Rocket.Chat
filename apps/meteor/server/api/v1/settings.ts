@@ -27,11 +27,11 @@ import { disableCustomScripts } from '../../lib/shared/disableCustomScripts';
 import { addOAuthServiceMethod } from '../../meteor-methods/auth/addOAuthService';
 import { removeCustomOAuthSettings } from '../../meteor-methods/auth/removeOAuthService';
 import { SettingsEvents, settings } from '../../settings';
-import type { FetchedSetting } from '../../settings/SettingsRegistry';
 import { checkSettingValueBounds } from '../../settings/checkSettingValueBonds';
 import { updateAuditedByUser } from '../../settings/lib/auditedSettingUpdates';
 import { saveSettingsBulk } from '../../settings/lib/saveSettingsBulk';
 import { setValue } from '../../settings/raw';
+import type { FetchedSetting } from '../../settings/SettingsRegistry';
 import { API } from '../api';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
