@@ -7,6 +7,7 @@ import { FileUpload } from './FileUpload';
 import { setStaticFilesHeaders } from '../../../cors/cors';
 import { httpApp } from '../../../http/httpServer';
 import { SystemLogger } from '../../../logger/system';
+import { getRootUrlPathPrefix } from '../../../rootUrl';
 
 const hasReplyWithRedirectUrlParam = (req: IncomingMessage) => {
 	if (!req.url) {
@@ -65,4 +66,4 @@ const serveUpload = async (req: IncomingMessage, res: ServerResponse, next: () =
 	res.end();
 };
 
-mountNodeHandler(httpApp, serveUpload, { prefix: __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '', path: FileUpload.getPath() });
+mountNodeHandler(httpApp, serveUpload, { prefix: getRootUrlPathPrefix(), path: FileUpload.getPath() });
