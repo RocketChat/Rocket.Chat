@@ -1,14 +1,14 @@
-import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { ILivechatInquiryRecord, ILivechatVisitor, IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatInquiryStatus, OmnichannelSourceType } from '@rocket.chat/core-typings';
+import type { InsertionModel } from '@rocket.chat/model-typings';
 import { LivechatInquiryRaw, LivechatRoomsRaw } from '@rocket.chat/models';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import type { Db, Document } from 'mongodb';
 import { MongoClient } from 'mongodb';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
-import proxyquire from 'proxyquire';
 
 const guest = { _id: 'visitor-id', username: 'guest-1', token: 'visitor-token', activity: [] } as unknown as ILivechatVisitor;
 const roomInfo = { source: { type: OmnichannelSourceType.WIDGET } };
@@ -40,41 +40,41 @@ describe('QueueManager.startConversation', () => {
 		mockModel('LivechatRooms', rooms);
 		mockModel('LivechatInquiry', inquiries);
 
-		const databaseUtils = proxyquire.noCallThru().load('../../database/utils', {
-			'meteor/mongo': {
+		mock.module(require.resolve('meteor/mongo'), {
+			exports: {
 				MongoInternals: { defaultRemoteCollectionDriver: () => ({ mongo: { db, client } }), NpmModules: { mongodb: { module: {} } } },
 			},
 		});
+		for (const specifier of [
+			'./RoutingManager',
+			'./departmentsLib',
+			'./hooks',
+			'./service-status',
+			'./settings',
+			'./transfer',
+			'../../../ee/server/lib/omnichannel/Helper',
+			'../../hooks/messages/sendNotificationsOnMessage',
+			'../../settings',
+		]) {
+			mock.module(specifier, { exports: {} });
+		}
 
-		const helper = proxyquire.noCallThru().load('./Helper', {
-			'./QueueManager': {},
-			'./RoutingManager': {},
-			'./hooks': {},
-			'./service-status': {},
-			'./transfer': {},
-			'../../hooks/messages/sendNotificationsOnMessage': {},
-			'../../settings': {},
-		});
-
-		const { QueueManager } = proxyquire.noCallThru().load('./QueueManager', {
-			'../../database/utils': databaseUtils,
-			'./Helper': helper,
-			'./RoutingManager': {},
-			'./departmentsLib': {},
-			'./hooks': {},
-			'./service-status': {},
-			'./settings': {},
-			'../../../ee/server/lib/omnichannel/Helper': {},
-			'../../hooks/messages/sendNotificationsOnMessage': {},
-			'../../settings': {},
-		});
+		const { QueueManager } = await import('./QueueManager');
 		QueueManager.patchInquiryStatus(async () => LivechatInquiryStatus.READY);
 
 		startConversation = (room = { fname: 'Guest 1' }) =>
-			QueueManager.startConversation('rid', { _id: 'rid', t: 'l', ...room }, guest, roomInfo, undefined, 'hello');
+			QueueManager.startConversation(
+				'rid',
+				{ _id: 'rid', t: 'l', ...room } as InsertionModel<IOmnichannelRoom>,
+				guest,
+				roomInfo,
+				undefined,
+				'hello',
+			);
 	});
 
 	after(async () => {
+		mock.restoreAll();
 		await client.close();
 		await replSet.stop();
 	});
