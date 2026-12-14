@@ -91,7 +91,6 @@ test.describe('OC - Livechat Triggers - Time on site', () => {
 		await poLiveChat.btnOpenOnlineLiveChat('Rocket.Chat').click();
 
 		await expect(poLiveChat.page.locator('role=main')).toContainText('Chat started');
-		await poLiveChat.page.waitForTimeout(1000);
 		await expect(poLiveChat.txtChatMessage('This is a trigger message time on site')).not.toBeVisible();
 	});
 });

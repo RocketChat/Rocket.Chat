@@ -606,10 +606,6 @@ test.describe('SAML', () => {
 		});
 	});
 
-	test.fixme('User Merge - By Custom Identifier', async () => {
-		// Test user merge with a custom identifier configured in the fieldmap
-	});
-
 	test.describe('Logout Request Signature Validation', () => {
 		// This is a valid logout request for user samluser1
 		const logoutRequest =
@@ -679,16 +675,6 @@ test.describe('SAML', () => {
 				await expectLoggedOutAfterLogoutRequest(page);
 			});
 		});
-	});
-
-	test.fixme('Login - User without username', async () => {
-		// Test login with a SAML user with no username
-		// Test different variations of the Immutable Property setting
-	});
-
-	test.fixme('Login - User without email', async () => {
-		// Test login with a SAML user with no email
-		// Test different variations of the Immutable Property setting
 	});
 
 	test('Login - User without name', async ({ page, api }) => {
@@ -837,7 +823,27 @@ test.describe('SAML', () => {
 		});
 	});
 
-	test.fixme('Data Sync - Custom Field Map', async () => {
-		// Test the data sync using a custom fieldmap setting
+	test.describe('Data Sync - Custom Field Map', () => {
+		test.beforeAll(async ({ api }) => {
+			await doChangeSetting(api, 'SAML_Custom_Default_user_data_custom_fieldmap', '{"eduPersonAffiliation":"affiliation"}');
+		});
+
+		test.afterAll(async ({ api }) => {
+			await doChangeSetting(
+				api,
+				'SAML_Custom_Default_user_data_custom_fieldmap',
+				'{"custom1":"custom1", "custom2":"custom2", "custom3":"custom3"}',
+			);
+		});
+
+		test('should save the IdP attributes in the custom fields the map names', async ({ page }) => {
+			await doLoginStep(page, 'samluser1');
+
+			const connection = await MongoClient.connect(constants.URL_MONGODB);
+			const user = await connection.db().collection('users').findOne({ username: 'samluser1' });
+			await connection.close();
+
+			expect(user?.customFields).toMatchObject({ affiliation: ['group1'] });
+		});
 	});
 });

@@ -220,6 +220,73 @@ describe('VideoConfManager without the call window', () => {
 		});
 	});
 
+	describe('direct call ringing', () => {
+		beforeEach(() => {
+			jest.useFakeTimers();
+			manager.userId = 'my-user';
+			mockStartAndJoin();
+		});
+
+		afterEach(() => {
+			clearCurrentCall();
+			jest.useRealTimers();
+		});
+
+		it('stops ringing for the callee when the caller cancels', async () => {
+			await notify('call', 'call-canceled', 'canceling-caller');
+			expect(incoming('call-canceled')).toBeDefined();
+
+			await notify('canceled', 'call-canceled', 'canceling-caller');
+
+			expect(incoming('call-canceled')).toBeUndefined();
+		});
+
+		it('stops ringing for the callee when the caller stops calling', async () => {
+			await notify('call', 'call-silent', 'silent-caller');
+
+			jest.advanceTimersByTime(10_000);
+
+			expect(incoming('call-silent')).toBeUndefined();
+		});
+
+		it('stops calling and cancels the ring for the callee when nobody answers', async () => {
+			await VideoConfManager.startCall('room-1');
+			expect(VideoConfManager.isCalling()).toBe(true);
+
+			jest.advanceTimersByTime(30_000);
+
+			expect(VideoConfManager.isCalling()).toBe(false);
+			expect(publishedActions()).toContain('canceled');
+		});
+
+		it('removes the incoming call when the call ends', async () => {
+			await notify('call', 'call-ended', 'ended-caller');
+
+			await notify('end', 'call-ended', 'ended-caller');
+
+			expect(incoming('call-ended')).toBeUndefined();
+		});
+
+		it('stops calling when the call ends', async () => {
+			await VideoConfManager.startCall('room-1');
+
+			await notify('end', 'new-call', 'callee-1');
+
+			expect(VideoConfManager.isCalling()).toBe(false);
+		});
+
+		it('removes every call when the user logs out', async () => {
+			jest.spyOn(console, 'log').mockImplementation(() => undefined);
+			await notify('call', 'call-logout', 'logout-caller');
+			await VideoConfManager.startCall('room-1');
+
+			VideoConfManager.updateUser(null, false, true);
+
+			expect(VideoConfManager.getIncomingCalls()).toHaveLength(0);
+			expect(VideoConfManager.isCalling()).toBe(false);
+		});
+	});
+
 	describe('dismissal', () => {
 		beforeEach(() => {
 			manager.userId = 'my-user';
