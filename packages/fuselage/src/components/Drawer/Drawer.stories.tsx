@@ -41,7 +41,17 @@ const Panel = ({ children }: { children?: ReactNode }) => (
 	</Box>
 );
 
-const Shell = ({ drawer, position, onToggle, open }: { drawer: ReactNode; position: DrawerProps['position']; onToggle: () => void; open: boolean }) => (
+const Shell = ({
+	drawer,
+	position,
+	onToggle,
+	open,
+}: {
+	drawer: ReactNode;
+	position: DrawerProps['position'];
+	onToggle: () => void;
+	open: boolean;
+}) => (
 	<Box position='relative' display='flex' height='100vh' overflow='hidden' flexDirection={position === 'end' ? 'row-reverse' : 'row'}>
 		{drawer}
 		<Box flexGrow={1} backgroundColor='light' padding='x24'>
