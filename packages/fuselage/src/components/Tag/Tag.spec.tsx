@@ -1,5 +1,6 @@
 import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
 import Tag from './Tag';
@@ -33,5 +34,72 @@ describe('[Tag Rendering]', () => {
 
 		expect(tag).toHaveClass('rcx-tag');
 		expect(tag).not.toHaveClass('rcx-tag--pill');
+	});
+
+	test('only a link takes href', () => {
+		const button = (
+			// @ts-expect-error a button is not a link
+			<Tag is='button' href='#'>
+				7 days
+			</Tag>
+		);
+		const span = (
+			// @ts-expect-error neither is a span
+			<Tag is='span' href='#'>
+				john.doe
+			</Tag>
+		);
+		const link = (
+			<Tag is='a' href='#'>
+				john.doe
+			</Tag>
+		);
+
+		render(
+			<>
+				{button}
+				{span}
+				{link}
+			</>,
+		);
+
+		expect(screen.getAllByRole('link')).toHaveLength(1);
+	});
+
+	test('renders a button that does not submit forms', () => {
+		render(<Tag is='button'>7 days</Tag>);
+
+		expect(screen.getByRole('button', { name: '7 days' })).toHaveAttribute('type', 'button');
+	});
+
+	test('works as a toggle with aria-pressed, from the pointer and the keyboard', async () => {
+		const onPress = jest.fn();
+		render(
+			<Tag is='button' aria-pressed onPress={onPress}>
+				7 days
+			</Tag>,
+		);
+		const tag = screen.getByRole('button', { name: '7 days', pressed: true });
+
+		await userEvent.click(tag);
+		tag.focus();
+		await userEvent.keyboard('{Enter}');
+
+		expect(onPress).toHaveBeenCalledTimes(2);
+	});
+
+	test('disables the button when disabled', async () => {
+		const onPress = jest.fn();
+		render(
+			<Tag is='button' disabled onPress={onPress}>
+				7 days
+			</Tag>,
+		);
+		const tag = screen.getByRole('button', { name: '7 days' });
+
+		expect(tag).toBeDisabled();
+
+		await userEvent.click(tag);
+		expect(onPress).not.toHaveBeenCalled();
 	});
 });
