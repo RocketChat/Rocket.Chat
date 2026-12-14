@@ -56,6 +56,23 @@ describe('CachedStore', () => {
 		expect(recordsOf(cachedStore)).toEqual([fresh]);
 	});
 
+	it('reloads from the server when a cached record has an unsupported non-string ID', async () => {
+		const cachedStore = new TestCachedStore();
+		localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'current-session-token');
+		mockGetItem.mockResolvedValue({
+			version: 19,
+			token: 'current-session-token',
+			records: [{ _id: { unsupported: true }, rid: 'GENERAL', _updatedAt: new Date(1) }],
+			updatedAt: new Date(),
+		});
+		mockCall.mockResolvedValue([fresh]);
+
+		await cachedStore.init();
+
+		expect(mockCall).toHaveBeenCalledWith('subscriptions/get');
+		expect(recordsOf(cachedStore)).toEqual([fresh]);
+	});
+
 	it('drops them when the cache belongs to a previous session, which is what a deleted user leaves behind', async () => {
 		const cachedStore = new TestCachedStore();
 		cachedStore.store.getState().store(stale);
