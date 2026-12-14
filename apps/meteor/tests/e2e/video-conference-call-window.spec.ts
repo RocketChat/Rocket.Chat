@@ -118,9 +118,7 @@ test.describe('video conference call window', () => {
 	});
 
 	test.afterEach(async ({ api, page, request }) => {
-		// The aux contexts go first, and whole: closing a context takes the call windows opened inside it with it,
-		// and each of those reports its user leaving on the way out. That is what keeps a call from being offered
-		// to the next test.
+		await Promise.all(auxSessions.flatMap((auxPage) => auxPage.context().pages()).map((openPage) => openPage.close()));
 		await Promise.all(auxSessions.map((auxPage) => auxPage.context().close()));
 		auxSessions = [];
 
