@@ -261,9 +261,9 @@ describe('processDataDownloads', () => {
 
 		const currentOperation = () => exportOperation as IExportOperation;
 
-		const interruptUpload = async (changes: Partial<IExportOperation>) => {
+		const interruptUpload = async (changes: Partial<IExportOperation>, fullExport = true) => {
 			exportOperation = null;
-			await requestDataDownload({ userData, fullExport: true });
+			await requestDataDownload({ userData, fullExport });
 			await processDataDownloads();
 
 			exportOperation = {
@@ -289,6 +289,15 @@ describe('processDataDownloads', () => {
 
 		it('should skip the operation when the export folder is gone too, so it stops blocking the queue', async () => {
 			await interruptUpload({ exportPath: missingPath });
+
+			await processDataDownloads();
+
+			expect(exportOperation?.status).to.equal('skipped');
+			expect(uploadZipFileStub.called).to.be.false;
+		});
+
+		it('should skip an HTML export whose export folder is gone', async () => {
+			await interruptUpload({ exportPath: missingPath }, false);
 
 			await processDataDownloads();
 

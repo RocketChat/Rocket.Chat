@@ -75,7 +75,10 @@ const generateUserFile = async (exportOperation: IExportOperation, userData?: IU
 	return new Promise<void>((resolve, reject) => {
 		const stream = createWriteStream(fileName, { encoding: 'utf8' });
 
-		stream.on('finish', resolve);
+		stream.on('finish', () => {
+			exportOperation.generatedUserFile = true;
+			resolve();
+		});
 		stream.on('error', reject);
 
 		stream.write('<!DOCTYPE html>\n');
@@ -154,21 +157,16 @@ const pathExists = async (path: string | undefined): Promise<boolean> => {
 	try {
 		await access(path);
 		return true;
-	} catch {
-		return false;
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+			return false;
+		}
+		throw error;
 	}
 };
 
 const continueExportOperation = async function (exportOperation: IExportOperation): Promise<void> {
 	if (exportOperation.status === 'completed') {
-		return;
-	}
-
-	// Temporary files don't survive a restart, and an operation that keeps failing is never old enough to be
-	// skipped, so it would block every export queued behind it.
-	if (exportOperation.generatedUserFile && !(await pathExists(exportOperation.exportPath))) {
-		console.error(`Skipping export operation ${exportOperation._id}: its export folder no longer exists`);
-		exportOperation.status = 'skipped';
 		return;
 	}
 
@@ -185,6 +183,14 @@ const continueExportOperation = async function (exportOperation: IExportOperatio
 	}
 
 	try {
+		// Temporary files don't survive a restart, and an operation that keeps failing is never old enough to be
+		// skipped, so it would block every export queued behind it.
+		if (exportOperation.generatedUserFile && !(await pathExists(exportOperation.exportPath))) {
+			console.error(`Skipping export operation ${exportOperation._id}: its export folder no longer exists`);
+			exportOperation.status = 'skipped';
+			return;
+		}
+
 		if (!exportOperation.generatedUserFile) {
 			await generateUserFile(exportOperation, exportOperation.userData);
 		}
