@@ -2,11 +2,11 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef, useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
+import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
 import Select from './Select';
 import SelectFiltered from './SelectFiltered';
 import type { SelectOption } from './SelectLegacy';
 import SelectLegacy from './SelectLegacy';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
 
 // G0 characterization of Select, SelectLegacy and SelectFiltered on their develop implementation. A rewrite passes these
 // unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md. The lists render in a portal, so

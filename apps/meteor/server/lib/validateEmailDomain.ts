@@ -4,8 +4,8 @@ import util from 'node:util';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { validateEmail } from '@rocket.chat/tools';
 
-import { emailDomainDefaultBlackList } from './defaultBlockedDomainsList';
 import { settings } from '../settings';
+import { emailDomainDefaultBlackList } from './defaultBlockedDomainsList';
 
 const dnsResolveMx = util.promisify(dns.resolveMx);
 

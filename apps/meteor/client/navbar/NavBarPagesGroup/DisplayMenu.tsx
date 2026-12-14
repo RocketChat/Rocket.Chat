@@ -5,8 +5,8 @@ import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import type { ElementType } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useSortMenu } from './hooks/useSortMenu';
 import { useAllGroupsItems } from '../../sidebar/categories/hooks/useAllGroupsItems';
+import { useSortMenu } from './hooks/useSortMenu';
 
 type DisplayMenuProps = {
 	/** The component rendering the trigger, an icon button. */

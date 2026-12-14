@@ -9,25 +9,25 @@ import { useTranslation } from 'react-i18next';
 import type { VirtualizerHandle } from 'virtua';
 import { VList } from 'virtua';
 
-import { MessageListItem } from './MessageListItem';
-import { useRoomSubscription } from '../contexts/RoomContext';
-import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
-import { SelectedMessagesProvider } from '../providers/SelectedMessagesProvider';
-import { useMessages } from './hooks/useMessages';
-import useTryToJumpToMessage from './hooks/useTryToJumpToMessage';
-import { isMessageSequential } from './lib/isMessageSequential';
-import MessageListProvider from './providers/MessageListProvider';
 import { RoomManager } from '../../../lib/RoomManager';
+import { useStoreScrollPosition } from '../body/hooks/useStoreScrollPosition';
 import LoadingMessagesIndicator from '../body/LoadingMessagesIndicator';
 import RetentionPolicyWarning from '../body/RetentionPolicyWarning';
 import RoomForeword from '../body/RoomForeword/RoomForeword';
-import { useStoreScrollPosition } from '../body/hooks/useStoreScrollPosition';
 import { useChat } from '../contexts/ChatContext';
+import { useRoomSubscription } from '../contexts/RoomContext';
+import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
 import type { RetentionPolicy } from '../hooks/useRetentionPolicy';
+import { SelectedMessagesProvider } from '../providers/SelectedMessagesProvider';
 import { useKeepMountedMessages } from './hooks/useKeepMountedMessages';
+import { useMessages } from './hooks/useMessages';
 import { usePrependShift } from './hooks/usePrependShift';
+import useTryToJumpToMessage from './hooks/useTryToJumpToMessage';
 import { getDistanceFromBottom } from './lib/getDistanceFromBottom';
 import { isMessageNewDay } from './lib/isMessageNewDay';
+import { isMessageSequential } from './lib/isMessageSequential';
+import { MessageListItem } from './MessageListItem';
+import MessageListProvider from './providers/MessageListProvider';
 
 const AT_BOTTOM_THRESHOLD_PX = 60;
 

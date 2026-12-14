@@ -4,10 +4,10 @@ import { LivechatVisitors, Users, LivechatRooms, LivechatInquiry, Rooms, Subscri
 import { getNextVisitorUsername } from '@rocket.chat/omni-core';
 import type { MatchKeysAndValues, OnlyFieldsOfType } from 'mongodb';
 
-import { getAllowedCustomFields } from './getAllowedCustomFields';
-import { validateCustomFields } from './validateCustomFields';
 import { callbacks } from '../../callbacks';
 import { notifyOnRoomChangedById, notifyOnSubscriptionChangedByRoomId, notifyOnLivechatInquiryChangedByRoom } from '../../notifyListener';
+import { getAllowedCustomFields } from './getAllowedCustomFields';
+import { validateCustomFields } from './validateCustomFields';
 
 type RegisterContactProps = {
 	_id?: string;

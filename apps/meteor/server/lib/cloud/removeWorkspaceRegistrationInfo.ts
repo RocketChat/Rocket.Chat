@@ -1,8 +1,8 @@
 import { Settings, WorkspaceCredentials } from '@rocket.chat/models';
 
-import { retrieveRegistrationStatus } from './retrieveRegistrationStatus';
 import { updateAuditedBySystem } from '../../settings/lib/auditedSettingUpdates';
 import { notifyOnSettingChangedById } from '../notifyListener';
+import { retrieveRegistrationStatus } from './retrieveRegistrationStatus';
 
 export async function removeWorkspaceRegistrationInfo() {
 	const { workspaceRegistered } = await retrieveRegistrationStatus();

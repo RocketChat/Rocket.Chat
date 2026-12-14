@@ -29,9 +29,9 @@ import { useTranslation } from 'react-i18next';
 
 import ContentColumn from '../../../components/ContentColumn';
 import { useEditableSetting } from '../EditableSettingsContext';
-import FeaturePreviewImage from './layout/FeaturePreviewImage';
 import Setting from '../settings/Setting';
 import SettingsGroupPageSkeleton from '../settings/SettingsGroupPage/SettingsGroupPageSkeleton';
+import FeaturePreviewImage from './layout/FeaturePreviewImage';
 
 const AdminFeaturePreviewPage = () => {
 	const { t } = useTranslation();

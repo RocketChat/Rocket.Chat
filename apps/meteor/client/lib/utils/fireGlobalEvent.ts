@@ -1,5 +1,5 @@
-import { fireGlobalEventBase } from './fireGlobalEventBase';
 import { settings } from '../settings';
+import { fireGlobalEventBase } from './fireGlobalEventBase';
 
 export const fireGlobalEvent = (eventName: string, detail?: unknown): void => {
 	const dispatchIframeMessage = fireGlobalEventBase(eventName, detail);

@@ -6,11 +6,11 @@ import { useToastMessageDispatch, useAbsoluteUrl, useEndpoint, useSetModal } fro
 import { memo, useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
-import CreateOAuthModal from './CreateOAuthModal';
 import { strRight } from '../../../../../../lib/utils/stringUtils';
 import { useEditableSettingsGroupSections } from '../../../EditableSettingsContext';
 import SettingsGroupPage from '../../SettingsGroupPage';
 import SettingsSection from '../../SettingsSection';
+import CreateOAuthModal from './CreateOAuthModal';
 
 export type OAuthGroupPageProps = ISetting & {
 	onClickBack?: () => void;

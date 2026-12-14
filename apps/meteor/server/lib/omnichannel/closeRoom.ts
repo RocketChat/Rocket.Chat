@@ -6,9 +6,6 @@ import { LivechatDepartment, LivechatInquiry, LivechatRooms, Subscriptions, User
 import { applyDepartmentRestrictions } from '@rocket.chat/omni-core';
 import type { ClientSession } from 'mongodb';
 
-import type { CloseRoomParams, CloseRoomParamsByUser, CloseRoomParamsByVisitor } from './localTypes';
-import { livechatLogger as logger } from './logger';
-import { parseTranscriptRequest } from './parseTranscriptRequest';
 import { client, shouldRetryTransaction } from '../../database/utils';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
@@ -18,6 +15,9 @@ import {
 	notifyOnRoomChangedById,
 	notifyOnSubscriptionChanged,
 } from '../notifyListener';
+import type { CloseRoomParams, CloseRoomParamsByUser, CloseRoomParamsByVisitor } from './localTypes';
+import { livechatLogger as logger } from './logger';
+import { parseTranscriptRequest } from './parseTranscriptRequest';
 
 type ChatCloser = { _id: string; username: string | undefined };
 

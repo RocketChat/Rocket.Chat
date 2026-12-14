@@ -1,9 +1,9 @@
 import type { IRoom, IUpload } from '@rocket.chat/core-typings';
 import type { ReadPreferenceLike, FindCursor, WithId, Filter, FindOptions, UpdateResult, Document } from 'mongodb';
 
+import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 import type { FindPaginated } from './IBaseModel';
 import type { IBaseUploadsModel } from './IBaseUploadsModel';
-import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 
 export interface IUploadsModel extends IBaseUploadsModel<IUpload> {
 	getTotalSize(readPreference: ReadPreferenceLike): Promise<number>;

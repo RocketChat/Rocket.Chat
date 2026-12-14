@@ -7,7 +7,6 @@ import { OAuthAccessTokens, Users } from '@rocket.chat/models';
 import type { NextFunction, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 
-import { registerOAuthClient } from './registerOAuthClient';
 import { isPlainObject } from '../../../../lib/utils/isPlainObject';
 import { API } from '../../../api';
 import { nodeLoggerMiddleware } from '../../../api/v1/middlewares/logger';
@@ -15,7 +14,9 @@ import { serveAuthorizationServerMetadata } from '../../../oauth2-server/metadat
 import { OAuth2Server } from '../../../oauth2-server/oauth';
 import { settings } from '../../../settings/cached';
 import { httpApp } from '../../http/httpServer';
+import { getRootUrlPathPrefix } from '../../rootUrl';
 import { getWorkspaceURL } from '../../utils/getURL';
+import { registerOAuthClient } from './registerOAuthClient';
 
 const oauth2server = new OAuth2Server({
 	// If you're developing something related to oauth servers, you should change this to true
@@ -130,7 +131,7 @@ export const mountOAuth2Server = (): void => {
 			res.setHeader('Access-Control-Allow-Origin', '*');
 			return handle(req, res, next);
 		},
-		{ prefix: __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '', paths: ['/oauth'] },
+		{ prefix: getRootUrlPathPrefix(), paths: ['/oauth'] },
 	);
 };
 

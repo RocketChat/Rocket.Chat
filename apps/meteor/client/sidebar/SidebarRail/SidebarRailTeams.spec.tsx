@@ -2,10 +2,10 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import SidebarRailInbox from './SidebarRailInbox';
-import SidebarRailTeams from './SidebarRailTeams';
 import { createFakeSubscription } from '../../../tests/mocks/data';
 import { useTeamsPanelStore } from '../TeamsPanel/teamsPanelStore';
+import SidebarRailInbox from './SidebarRailInbox';
+import SidebarRailTeams from './SidebarRailTeams';
 
 const mockRoomOpenedHandlers = new Set<(rid: string) => void>();
 

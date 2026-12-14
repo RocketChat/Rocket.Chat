@@ -2,8 +2,8 @@ import { beforeEach, describe, it } from 'node:test';
 
 import { expect } from 'chai';
 
-import { MentionsParser } from './MentionsParser';
 import { createFakeMessage } from '../tests/mocks/data';
+import { MentionsParser } from './MentionsParser';
 
 let mentionsParser: MentionsParser;
 

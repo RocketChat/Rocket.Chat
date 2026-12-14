@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { HTMLAttributes, ReactNode } from 'react';
 
-import RoomList from './RoomList';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
+import RoomList from './RoomList';
 
 const mockCollapsedGroups: string[] = [];
 const mockHandleClick = jest.fn();

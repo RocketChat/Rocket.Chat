@@ -5,8 +5,8 @@ import { registerModel } from '@rocket.chat/models';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { SAMLUtils } from './Utils';
 import type { ISAMLUser } from '../definition/ISAMLUser';
+import { SAMLUtils } from './Utils';
 
 const NEW_USER_ID = 'new-user-id';
 

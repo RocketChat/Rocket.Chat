@@ -2,8 +2,8 @@ import { useLanguage } from '@rocket.chat/ui-contexts';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { SidebarRoomListGroup } from './useRoomList';
 import { getActivityFilterLabel } from '../categories/hooks/useActivityFilterItems';
+import type { SidebarRoomListGroup } from './useRoomList';
 
 type PendingChoice = { groupKey: string; activityFilterHours: number | undefined };
 

@@ -2,9 +2,9 @@ import type { IMessage, IRoom, ISubscription, IE2EEMessage, IUpload } from '@roc
 import type { IActionManager } from '@rocket.chat/ui-contexts';
 import type { RefObject } from 'react';
 
-import type { Upload, EncryptedFile } from './Upload';
-import type { ReadStateManager } from './readStateManager';
 import type { FormattingButton } from '../messageBoxFormatting';
+import type { ReadStateManager } from './readStateManager';
+import type { Upload, EncryptedFile } from './Upload';
 
 type Subscribable<T> = {
 	get(): T;

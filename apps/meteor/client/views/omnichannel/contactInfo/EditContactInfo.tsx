@@ -21,13 +21,13 @@ import { Fragment, useId } from 'react';
 import { Controller, useFieldArray, useForm, useWatch, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import AdvancedContactModal from './AdvancedContactModal';
-import { useCreateContact } from './hooks/useCreateContact';
-import { useEditContact } from './hooks/useEditContact';
 import { hasAtLeastOnePermission } from '../../../lib/authorization';
 import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 import { ContactManagerInput } from '../additionalForms';
 import { useCustomFieldsMetadata } from '../directory/hooks/useCustomFieldsMetadata';
+import AdvancedContactModal from './AdvancedContactModal';
+import { useCreateContact } from './hooks/useCreateContact';
+import { useEditContact } from './hooks/useEditContact';
 
 type ContactNewEditProps = {
 	contactData?: Serialized<ILivechatContact> | null;

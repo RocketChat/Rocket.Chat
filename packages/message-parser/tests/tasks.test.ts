@@ -1,5 +1,5 @@
-import { plain, tasks, task, mentionUser, mentionChannel, link, bold, emoji } from './helpers.js';
 import { parse } from '../src/index.js';
+import { plain, tasks, task, mentionUser, mentionChannel, link, bold, emoji } from './helpers.js';
 
 test.each([
 	[

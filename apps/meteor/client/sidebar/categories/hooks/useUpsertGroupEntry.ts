@@ -2,10 +2,10 @@ import type { ISidebarCategory } from '@rocket.chat/core-typings';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useCallback } from 'react';
 
-import { usePersistCategoriesMutation } from './usePersistCategoriesMutation';
-import { useUserSidebarCategories } from './useUserSidebarCategories';
 import { withDynamicFirst } from '../../hooks/useCategoryList';
 import { useSidebarSectionsOrder } from '../../hooks/useSidebarSectionsOrder';
+import { usePersistCategoriesMutation } from './usePersistCategoriesMutation';
+import { useUserSidebarCategories } from './useUserSidebarCategories';
 
 /** Persists display metadata for a group, creating its `sidebarCategories` entry when it has none yet. */
 export const useUpsertGroupEntry = () => {

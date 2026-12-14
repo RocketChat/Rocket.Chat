@@ -1,9 +1,9 @@
 /* oxlint-disable react-hooks/rules-of-hooks */
 import { Settings } from '@rocket.chat/models';
 
+import { settings } from './cached';
 import { use } from './Middleware';
 import { SettingsRegistry } from './SettingsRegistry';
-import { settings } from './cached';
 import { initializeSettings } from './startup';
 import './applyMiddlewares';
 

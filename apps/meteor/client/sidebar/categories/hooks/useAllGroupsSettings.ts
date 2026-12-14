@@ -2,11 +2,11 @@ import type { ISidebarCategory } from '@rocket.chat/core-typings';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useCallback, useMemo } from 'react';
 
+import { withDynamicFirst } from '../../hooks/useCategoryList';
+import { useSidebarSectionsOrder } from '../../hooks/useSidebarSectionsOrder';
 import { isActivityFilterable } from './useActivityFilter';
 import { usePersistCategoriesMutation } from './usePersistCategoriesMutation';
 import { useUserSidebarCategories } from './useUserSidebarCategories';
-import { withDynamicFirst } from '../../hooks/useCategoryList';
-import { useSidebarSectionsOrder } from '../../hooks/useSidebarSectionsOrder';
 
 /** A setting read across every group: the value they all share, or `mixed` once they disagree. */
 export type SharedSetting<T> = { mixed: false; value: T } | { mixed: true };

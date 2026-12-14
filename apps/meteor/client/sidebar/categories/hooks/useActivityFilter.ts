@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { SIDEBAR_DYNAMIC_GROUP_KEYS } from '../../hooks/useCategoryList';
 import { useUpsertGroupEntry } from './useUpsertGroupEntry';
 import { useUserSidebarCategories } from './useUserSidebarCategories';
-import { SIDEBAR_DYNAMIC_GROUP_KEYS } from '../../hooks/useCategoryList';
 
 export const HOUR = 60 * 60 * 1000;
 

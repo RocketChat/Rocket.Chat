@@ -1,11 +1,11 @@
 import { useHasLicenseModule } from '@rocket.chat/ui-client';
 
+import { useIsFederationEnabled } from '../../../../hooks/useIsFederationEnabled';
 import type { ComposerMessageProps } from '../ComposerMessage';
 import ComposerMessage from '../ComposerMessage';
 import ComposerFederationDisabled from './ComposerFederationDisabled';
 import ComposerFederationInvalidVersion from './ComposerFederationInvalidVersion';
 import ComposerFederationJoinRoomDisabled from './ComposerFederationJoinRoomDisabled';
-import { useIsFederationEnabled } from '../../../../hooks/useIsFederationEnabled';
 
 export type ComposerFederationProps = ComposerMessageProps & {
 	blocked?: boolean;

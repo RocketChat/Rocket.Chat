@@ -21,14 +21,14 @@ import { useId } from 'react';
 import { useForm, Controller, useWatch, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { useEditAdminRoomPermissions } from './useEditAdminRoomPermissions';
 import AbacAttributesRemovalWarning from '../../../components/ABAC/AbacAttributesRemovalWarning';
-import ModalCalloutContent from '../../../components/ModalCalloutContent';
 import RoomAvatarEditor from '../../../components/avatar/RoomAvatarEditor';
+import ModalCalloutContent from '../../../components/ModalCalloutContent';
 import { roomCoordinator } from '../../../lib/rooms/roomCoordinator';
 import { useArchiveRoom } from '../../hooks/roomActions/useArchiveRoom';
 import { useDeleteRoom } from '../../hooks/roomActions/useDeleteRoom';
 import { useIsABACManagedRoom } from '../ABAC/hooks/useIsABACManagedRoom';
+import { useEditAdminRoomPermissions } from './useEditAdminRoomPermissions';
 
 export type EditRoomProps = {
 	room: IRoom & IRoomAbacRedaction;

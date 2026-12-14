@@ -5,15 +5,15 @@ import { useLayout, useSetting, useCurrentRoutePath, useRouter } from '@rocket.c
 import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 
-import AccessibilityShortcut from './AccessibilityShortcut';
-import MainContent from './MainContent';
-import { MainLayoutStyleTags } from './MainLayoutStyleTags';
 import NavBar from '../../../navbar';
 import Sidebar from '../../../sidebar';
 import SidebarRail from '../../../sidebar/SidebarRail';
 import SidebarRailHeader from '../../../sidebar/SidebarRail/SidebarRailHeader';
 import NavigationRegion from '../../navigation';
 import RoomsNavigationProvider from '../../navigation/providers/RoomsNavigationProvider';
+import AccessibilityShortcut from './AccessibilityShortcut';
+import MainContent from './MainContent';
+import { MainLayoutStyleTags } from './MainLayoutStyleTags';
 
 const INVALID_ROOM_NAME_PREFIXES = ['#', '?'] as const;
 // TODO: Agree on a more permanent solution for discerning what page has a sidebar

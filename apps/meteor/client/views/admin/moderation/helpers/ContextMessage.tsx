@@ -19,16 +19,16 @@ import { useFormatTime, useUserDisplayName, useFormatDateAndTime } from '@rocket
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import ReportReasonCollapsible from './ReportReasonCollapsible';
-import MessageContentBody from '../../../../components/message/MessageContentBody';
 import Attachments from '../../../../components/message/content/Attachments';
+import MessageContentBody from '../../../../components/message/MessageContentBody';
 import MessageToolbarReveal, { messageToolbarScope } from '../../../../components/message/toolbar/MessageToolbarReveal';
 import UiKitMessageBlock from '../../../../components/message/uikit/UiKitMessageBlock';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import { toPlainTextRoot } from '../../../../lib/toPlainTextRoot';
-import MessageReportInfo from '../MessageReportInfo';
 import useDeleteMessage from '../hooks/useDeleteMessage';
 import { useDismissMessageAction } from '../hooks/useDismissMessageAction';
+import MessageReportInfo from '../MessageReportInfo';
+import ReportReasonCollapsible from './ReportReasonCollapsible';
 
 const ContextMessage = ({
 	message,

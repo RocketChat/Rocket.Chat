@@ -1,10 +1,10 @@
 import type { IMessage, MessageAttachment, IProviderMetadata, ITranslationResult, ISupportedLanguage } from '@rocket.chat/core-typings';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
-import { TranslationProviderRegistry, AutoTranslate } from './autotranslate';
-import { libreLogger } from './logger';
 import { settings } from '../../settings';
 import { i18n } from '../i18n';
+import { TranslationProviderRegistry, AutoTranslate } from './autotranslate';
+import { libreLogger } from './logger';
 
 interface ILibreTranslateLanguage {
 	code: string;

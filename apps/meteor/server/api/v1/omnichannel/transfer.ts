@@ -1,8 +1,8 @@
 import { LivechatRooms } from '@rocket.chat/models';
 
 import { API } from '../..';
-import { findLivechatTransferHistory } from './lib/transfer';
 import { getPaginationItems } from '../../lib/getPaginationItems';
+import { findLivechatTransferHistory } from './lib/transfer';
 
 API.v1.addRoute(
 	'livechat/transfer.history/:rid',

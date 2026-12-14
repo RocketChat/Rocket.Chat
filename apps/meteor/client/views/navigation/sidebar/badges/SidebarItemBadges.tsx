@@ -2,9 +2,9 @@ import { isInviteSubscription } from '@rocket.chat/core-typings';
 import { Box } from '@rocket.chat/fuselage';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
-import UnreadBadge from './UnreadBadge';
 import InvitationBadge from '../../../../components/InvitationBadge';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
+import UnreadBadge from './UnreadBadge';
 
 export type SidebarItemBadgesProps = {
 	room: SubscriptionWithRoom;

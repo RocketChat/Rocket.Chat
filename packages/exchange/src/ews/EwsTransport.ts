@@ -7,9 +7,9 @@ import type { TLSSocket } from 'tls';
 
 import { computeChannelBindingHash, createType1Message, createType3Message, decodeType2Message } from '@rocket.chat/ntlm';
 
-import type { IEwsTransport } from './IEwsTransport';
 import { ExchangeError } from '../errors';
 import { logger } from '../logger';
+import type { IEwsTransport } from './IEwsTransport';
 
 /**
  * A bespoke agent rather than `@rocket.chat/server-fetch`, for two structural reasons: the NTLM handshake

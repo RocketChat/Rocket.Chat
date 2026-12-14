@@ -1,10 +1,10 @@
 import { Component, type ComponentProps } from 'preact';
 
+import { createClassName } from '../../helpers/createClassName';
+import { normalizeDOMRect } from '../../helpers/normalizeDOMRect';
 import { PopoverContext } from './PopoverContext';
 import PopoverOverlay from './PopoverOverlay';
 import styles from './styles.module.scss';
-import { createClassName } from '../../helpers/createClassName';
-import { normalizeDOMRect } from '../../helpers/normalizeDOMRect';
 
 export type PopoverContainerProps = {
 	children?: any;

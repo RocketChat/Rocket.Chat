@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { CardBodyContract } from './Card.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps, WebScrollHandler } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import type { CardBodyContract } from './Card.contract';
 
 export type CardBodyProps = WebDivProps<CardBodyContract> & WebScrollHandler;
 

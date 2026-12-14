@@ -4,13 +4,13 @@ import { Box, Icon, Palette, borderRadius } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import TileBadge from './TileBadge.js';
-import TilePin from './TilePin.js';
-import VoiceActivity from '../VoiceActivity.js';
 import { useSpeakingRing } from '../hooks/useSpeakingRing.js';
 import { REACTION_VISIBLE_MS } from '../lib/reactions.js';
 import { speakingRingThickness } from '../lib/speakingRing.js';
 import type { TileParticipant } from '../lib/stageTiles.js';
+import VoiceActivity from '../VoiceActivity.js';
+import TileBadge from './TileBadge.js';
+import TilePin from './TilePin.js';
 
 const tileStyles = css`
 	position: relative;

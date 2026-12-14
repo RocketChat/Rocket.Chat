@@ -1,11 +1,11 @@
 import type { IUser, IMessage } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 
+import { createDirectMessage } from '../meteor-methods/messages/createDirectMessage';
+import { executeSendMessage } from '../meteor-methods/messages/sendMessage';
 import { getUsersInRole } from './authorization/getUsersInRole';
 import { SystemLogger } from './logger/system';
 import { notifyOnUserChangeAsync } from './notifyListener';
-import { createDirectMessage } from '../meteor-methods/messages/createDirectMessage';
-import { executeSendMessage } from '../meteor-methods/messages/sendMessage';
 
 type Banner = {
 	id: string;

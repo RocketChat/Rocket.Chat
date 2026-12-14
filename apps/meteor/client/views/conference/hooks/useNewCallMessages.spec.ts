@@ -3,9 +3,9 @@ import type { StreamControllerRef } from '@rocket.chat/mock-providers';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { DECRYPT_TIMEOUT_MS, isIncomingCallMessage, useNewCallMessages } from './useNewCallMessages';
 import { createFakeMessage } from '../../../../tests/mocks/data';
 import { e2e } from '../../../lib/e2ee/rocketchat.e2e';
+import { DECRYPT_TIMEOUT_MS, isIncomingCallMessage, useNewCallMessages } from './useNewCallMessages';
 
 jest.mock('../../../lib/e2ee/rocketchat.e2e', () => ({ e2e: { decryptMessage: jest.fn() } }));
 

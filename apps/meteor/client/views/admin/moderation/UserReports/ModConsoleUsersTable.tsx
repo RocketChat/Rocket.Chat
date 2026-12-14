@@ -17,8 +17,8 @@ import { keepPreviousData } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ModConsoleUserTableRow from './ModConsoleUserTableRow';
 import ModerationFilter from '../helpers/ModerationFilter';
+import ModConsoleUserTableRow from './ModConsoleUserTableRow';
 
 const ModConsoleUsersTable = () => {
 	const [text, setText] = useState('');

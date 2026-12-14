@@ -3,10 +3,10 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { VideoConfContext } from '@rocket.chat/ui-video-conf';
 import { renderHook, waitFor } from '@testing-library/react';
 
+import { createFakeRoom, createFakeSubscription, createFakeUser } from '../../../tests/mocks/data';
 import type { LiftedActivityFilters } from './useLiftedActivityFilters';
 import { useRoomList } from './useRoomList';
 import type { SidebarRoomListGroup } from './useRoomList';
-import { createFakeRoom, createFakeSubscription, createFakeUser } from '../../../tests/mocks/data';
 
 let mockOpenedRoom: string | undefined;
 

@@ -1,8 +1,8 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import ThreadMessage from './ThreadMessage';
 import { render } from '../../../testing';
+import ThreadMessage from './ThreadMessage';
 
 it('renders without crashing', () => {
 	render(<ThreadMessage data-testid='thread' />);

@@ -2,9 +2,9 @@ import type { RestClientInterface } from '@rocket.chat/api-client';
 import type { SDK, ClientStream, StreamKeys, StreamNames, StreamerCallbackArgs, ServerMethods } from '@rocket.chat/ddp-client';
 import { Emitter } from '@rocket.chat/emitter';
 
+import { callMethod } from '../meteor/connection';
 import { APIClient } from './RestApiClient';
 import { ensureConnectedAndAuthenticated, getDdpSdk } from './sdk/ddpSdk';
-import { callMethod } from '../meteor/connection';
 
 declare module '@rocket.chat/ddp-client' {
 	interface SDK {

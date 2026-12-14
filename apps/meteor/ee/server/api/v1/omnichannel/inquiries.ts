@@ -1,5 +1,5 @@
-import { setSLAToInquiry } from './lib/inquiries';
 import { API } from '../../../../../server/api';
+import { setSLAToInquiry } from './lib/inquiries';
 
 API.v1.addRoute(
 	'livechat/inquiry.setSLA',

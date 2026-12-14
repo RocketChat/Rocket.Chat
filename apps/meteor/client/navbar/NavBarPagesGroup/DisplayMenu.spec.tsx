@@ -4,9 +4,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
-import DisplayMenu from './DisplayMenu';
 import { usePersistCategoriesMutation } from '../../sidebar/categories/hooks/usePersistCategoriesMutation';
 import { useUserSidebarCategories } from '../../sidebar/categories/hooks/useUserSidebarCategories';
+import DisplayMenu from './DisplayMenu';
 
 jest.mock('../../sidebar/categories/hooks/usePersistCategoriesMutation', () => ({
 	usePersistCategoriesMutation: jest.fn(),
