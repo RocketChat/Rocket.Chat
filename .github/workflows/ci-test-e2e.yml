@@ -132,6 +132,9 @@ jobs:
 
       - name: Setup NodeJS
         uses: ./.github/actions/setup-node
+        env:
+          # UI runners drive the browser against the prebuilt server image.
+          YARN_ENABLE_SCRIPTS: ${{ inputs.type != 'ui' }}
         with:
           node-version: ${{ inputs.node-version }}
           cache-modules: true

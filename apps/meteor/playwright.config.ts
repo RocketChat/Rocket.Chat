@@ -57,9 +57,9 @@ export default {
 		channel: 'chromium',
 		headless: true,
 		ignoreHTTPSErrors: true,
-		trace: 'retain-on-failure',
+		trace: { mode: 'retain-on-failure', screenshots: !process.env.CI },
 		baseURL: constants.BASE_URL,
-		screenshot: process.env.CI ? 'off' : 'only-on-failure',
+		screenshot: 'only-on-failure',
 		video: process.env.CI ? 'off' : 'retain-on-failure',
 		launchOptions: {
 			// force GPU hardware acceleration
