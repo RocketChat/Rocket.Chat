@@ -56,9 +56,9 @@ From the template, `Status: approved`, dated today.
 - **Risks**: which peers (Prosody, ejabberd, Openfire) might read the standard differently
   and how the plan finds out; what data is left half-migrated if work stops after step n;
   which existing requirement could regress. Never a list of interpretations for someone to
-  confirm: a choice of behaviour goes back to the spec, as above. A design choice the spec
-  leaves to the plan, such as a timer's period or what restarts the listener, is stated as
-  decided in the step that makes it.
+  confirm: a choice of behaviour goes back to the spec, as above. A choice no peer, user or
+  database could observe, such as which module owns a piece of state or how a stanza moves
+  between modules, is the plan's: it is stated as decided in the step that makes it.
 - **Proof**: one row per `R` the plan touches, naming the test file and the test name,
   which ends in `(R<n>)` or `(<slug> R<n>)` when it lives in another spec's file. A
   requirement without a row will not be proven; say so if one cannot be tested and why.
@@ -66,5 +66,6 @@ From the template, `Status: approved`, dated today.
 ## Hand-over
 
 Say that committing the plan by itself is the approval, so it must hold nothing still
-awaiting a decision, and give the first step's commit message. Then stop; implementation is a separate session per step, with the model the
-engineer chooses (`docs/examples.md` has the table).
+awaiting a decision, and give the first step's commit message. Then stop; implementation
+is a separate session per step, with the model the engineer chooses (`docs/examples.md`
+has the table).
