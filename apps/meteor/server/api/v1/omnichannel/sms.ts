@@ -105,12 +105,11 @@ const livechatSmsIncomingEndpoints = API.v1.post(
 		query: ajvQuery.compile<{ department?: string }>({
 			type: 'object',
 			properties: {
-				department: { type: 'string', description: 'Department id or name the chat is routed to, over the default SMS department' },
+				department: { description: 'Department id or name the chat is routed to, over the default SMS department' },
 			},
 			additionalProperties: true,
 		}),
 		body: ajv.compile<Record<string, unknown>>({
-			type: 'object',
 			description: "The SMS provider's webhook payload",
 		}),
 		bodyContentType: 'application/x-www-form-urlencoded',

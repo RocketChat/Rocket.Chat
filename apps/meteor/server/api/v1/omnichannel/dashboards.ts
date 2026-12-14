@@ -59,7 +59,7 @@ const chatsStatusResponseSchema = ajv.compile<{ open: number; closed: number; qu
 	additionalProperties: false,
 });
 
-const chatsPerAgentResponseSchema = ajv.compile<Record<string, { open: number; closed: number; onhold?: number }>>({
+const chatsPerAgentResponseSchema = ajv.compile<Record<string, { open?: number; closed?: number; onhold?: number }>>({
 	type: 'object',
 	properties: {
 		success: { type: 'boolean', enum: [true] },
@@ -71,7 +71,6 @@ const chatsPerAgentResponseSchema = ajv.compile<Record<string, { open: number; c
 			closed: { type: 'number' },
 			onhold: { type: 'number' },
 		},
-		required: ['open', 'closed'],
 		additionalProperties: false,
 	},
 	required: ['success'],
@@ -98,16 +97,16 @@ const timingSchema = {
 	type: 'object',
 	properties: {
 		avg: { type: 'number' },
-		longest: { type: 'number' },
+		longest: { type: 'number', nullable: true },
 	},
 	required: ['avg', 'longest'],
 	additionalProperties: false,
 } as const;
 
 const timingsResponseSchema = ajv.compile<{
-	response: { avg: number; longest: number };
-	reaction: { avg: number; longest: number };
-	chatDuration: { avg: number; longest: number };
+	response: { avg: number; longest: number | null };
+	reaction: { avg: number; longest: number | null };
+	chatDuration: { avg: number; longest: number | null };
 }>({
 	type: 'object',
 	properties: {

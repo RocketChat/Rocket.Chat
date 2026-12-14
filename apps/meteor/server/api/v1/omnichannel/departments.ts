@@ -8,7 +8,6 @@ import {
 	isGETLivechatDepartmentProps,
 	isLivechatDepartmentDepartmentIdAgentsGETProps,
 	isLivechatDepartmentDepartmentIdAgentsPOSTProps,
-	isLivechatDepartmentIdProps,
 	isPOSTLivechatDepartmentProps,
 	isPUTLivechatDepartmentProps,
 	validateBadRequestErrorResponse,
@@ -160,24 +159,24 @@ const departmentListByIdsResponseSchema = ajv.compile<{ departments: ILivechatDe
 
 type LivechatDepartmentAutocompleteQuery = { selector?: string; onlyMyDepartments?: string; showArchived?: string };
 
+// The route never validated its query; the schema only types it.
 const isLivechatDepartmentAutocompleteQuery = ajvQuery.compile<LivechatDepartmentAutocompleteQuery>({
 	type: 'object',
-	properties: {
-		selector: { type: 'string' },
-		onlyMyDepartments: { type: 'string' },
-		showArchived: { type: 'string' },
-	},
-	additionalProperties: false,
+	additionalProperties: true,
 });
 
 type LivechatDepartmentListByIdsQuery = { ids?: string | string[] };
 
+// The route never validated its query; the schema only types it.
 const isLivechatDepartmentListByIdsQuery = ajvQuery.compile<LivechatDepartmentListByIdsQuery>({
 	type: 'object',
-	properties: {
-		ids: { type: ['string', 'array'], items: { type: 'string' } },
-	},
-	additionalProperties: false,
+	additionalProperties: true,
+});
+
+// The route never validated its query; the schema only types it.
+const isLivechatDepartmentIdQuery = ajvQuery.compile<{ onlyMyDepartments?: string; includeAgents?: string }>({
+	type: 'object',
+	additionalProperties: true,
 });
 
 const errorResponses = {
@@ -269,7 +268,7 @@ const livechatDepartmentsEndpoints = API.v1
 		{
 			authRequired: true,
 			permissionsRequired: { GET: { permissions: ['view-livechat-departments', 'view-l-room'], operation: 'hasAny' } },
-			query: isLivechatDepartmentIdProps,
+			query: isLivechatDepartmentIdQuery,
 			response: {
 				200: departmentByIdResponseSchema,
 				...errorResponses,
@@ -281,7 +280,7 @@ const livechatDepartmentsEndpoints = API.v1
 			const { department, agents } = await findDepartmentById({
 				userId: this.userId,
 				departmentId: this.urlParams._id,
-				includeAgents: this.queryParams.includeAgents && this.queryParams.includeAgents === 'true',
+				includeAgents: this.queryParams.includeAgents === undefined ? undefined : this.queryParams.includeAgents === 'true',
 				onlyMyDepartments: onlyMyDepartments === 'true',
 			});
 

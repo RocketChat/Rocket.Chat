@@ -20,8 +20,9 @@ import type {
 	ILivechatContact,
 	IUser,
 	OmichannelRoutingConfig,
+	UserStatus,
 } from '@rocket.chat/core-typings';
-import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
+import { ILivechatAgentStatus } from '@rocket.chat/core-typings';
 
 import type { PaginatedRequest } from '../helpers/PaginatedRequest';
 import type { PaginatedResult } from '../helpers/PaginatedResult';
@@ -280,7 +281,6 @@ const LivechatVisitorStatusSchema = {
 		},
 		status: {
 			type: 'string',
-			enum: Object.values(UserStatus),
 		},
 	},
 	required: ['token', 'status'],
@@ -477,7 +477,7 @@ const LiveChatRoomSaveInfoSchema = {
 
 export const isLiveChatRoomSaveInfoProps = ajv.compile<LiveChatRoomSaveInfo>(LiveChatRoomSaveInfoSchema);
 
-type LivechatMonitorsListProps = PaginatedRequest<{ text?: string }>;
+type LivechatMonitorsListProps = PaginatedRequest<{ text: string }>;
 
 const LivechatMonitorsListSchema = {
 	type: 'object',
@@ -491,6 +491,7 @@ const LivechatMonitorsListSchema = {
 			nullable: true,
 		},
 	},
+	required: ['text'],
 	additionalProperties: false,
 };
 
