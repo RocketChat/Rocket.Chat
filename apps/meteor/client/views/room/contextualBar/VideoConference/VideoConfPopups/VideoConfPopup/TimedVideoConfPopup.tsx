@@ -40,9 +40,9 @@ const TimedVideoConfPopup = ({ id, rid, isReceiving = false, isCalling = false, 
 	// Whether anything renders below at all — the same condition, so the two cannot drift. Focusing when nothing
 	// does looks for the parent of a node the focus scope never got, and throws.
 	//
-	// An incoming call needs no room only with the call window, where it can reach a conference member who has no
-	// access to the room it belongs to. Without it, a popup with no room renders nothing, as it always did.
-	const hasPopup = Boolean(room) || (conferenceWindowEnabled && isReceiving);
+	// An incoming call can arrive from a server-originated ring for a conference whose room the user cannot see,
+	// even without the call window. Outgoing and start-call popups still require a room.
+	const hasPopup = Boolean(room) || isReceiving;
 
 	useEffect(() => {
 		if (!hasPopup) {
@@ -83,12 +83,6 @@ const TimedVideoConfPopup = ({ id, rid, isReceiving = false, isCalling = false, 
 		// Without a call window the wait is still here, in the outgoing popup this would close.
 		dismissOutgoing();
 	};
-
-	// Without the call window every popup is about a room, so there is nothing to show until it is there — which
-	// is what this rendered before an incoming call could arrive for a room the user cannot see.
-	if (!room && !conferenceWindowEnabled) {
-		return null;
-	}
 
 	if (isReceiving) {
 		return <IncomingPopup room={room} id={id} position={position} onClose={handleClose} onMute={handleMute} onConfirm={handleConfirm} />;

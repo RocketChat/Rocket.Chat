@@ -95,14 +95,12 @@ describe('VideoConfManager without the call window', () => {
 			expect(incoming('call-plain-ring')).toBeDefined();
 		});
 
-		// The server has always broadcast `ring` for group calls, and a client with no case for it ignored them.
-		// Ringing a whole channel for every group call is exactly the change that has to wait for the setting.
-		it('should ignore a server-originated ring', async () => {
+		it('should register an incoming call from a server-originated ring', async () => {
 			manager.userId = 'my-user';
 
-			await notify('ring', 'call-dark-ring', 'dark-ring-caller');
+			await notify('ring', 'call-group-ring', 'group-ring-caller');
 
-			expect(incoming('call-dark-ring')).toBeUndefined();
+			expect(incoming('call-group-ring')).toBeDefined();
 		});
 	});
 
@@ -132,6 +130,16 @@ describe('VideoConfManager without the call window', () => {
 
 			expect(sdk.rest.post).toHaveBeenCalledWith('/v1/video-conference.join', expect.objectContaining({ callId: 'call-handshake-accept' }));
 		});
+
+		it('joins outright for a server-originated ring without publishing an accepted notification', async () => {
+			await notify('ring', 'call-ring-accept-ce', 'ring-accept-ce-caller');
+			VideoConfManager.acceptIncomingCall('call-ring-accept-ce');
+			await flushPromises();
+
+			expect(publishedActions()).not.toContain('accepted');
+			expect(sdk.rest.post).toHaveBeenCalledWith('/v1/video-conference.join', expect.objectContaining({ callId: 'call-ring-accept-ce' }));
+			expect(incoming('call-ring-accept-ce')).toBeUndefined();
+		});
 	});
 
 	describe('declining an incoming call', () => {
@@ -157,6 +165,16 @@ describe('VideoConfManager without the call window', () => {
 			await flushPromises();
 
 			expect(sdk.rest.post).not.toHaveBeenCalledWith('/v1/video-conference.decline', expect.anything());
+		});
+
+		it('does not publish rejected or record the decline for a server-originated ring', async () => {
+			await notify('ring', 'call-ring-decline-ce', 'ring-decline-ce-caller');
+			VideoConfManager.rejectIncomingCall('call-ring-decline-ce');
+			await flushPromises();
+
+			expect(publishedActions()).not.toContain('rejected');
+			expect(sdk.rest.post).not.toHaveBeenCalledWith('/v1/video-conference.decline', expect.anything());
+			expect(incoming('call-ring-decline-ce')).toBeUndefined();
 		});
 	});
 

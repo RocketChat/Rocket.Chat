@@ -119,10 +119,9 @@ Being rung into a call whose caller is still choosing a camera means answering t
 this avoids. The screen says as much before it happens ("Alice will be notified when you start the call") and the
 button is the call itself rather than a join.
 
-Without the call window there is no preflight to wait for, so nothing changes: the caller's own client rings the
-callee from the room, on the 1:1 handshake it always used. A server-originated `ring` — which the server has
-always broadcast for group calls — is ignored by the client then, exactly as it was before this work, so a group
-call does not start ringing a whole channel.
+Without the call window there is no preflight to wait for, so 1:1 calls stay on the caller-driven handshake they
+always used. Server-originated `ring` notifications for group DMs are still handled and join directly on accept
+(channels, private groups, and teams do not ring on start).
 
 ### How the call window is opened
 
