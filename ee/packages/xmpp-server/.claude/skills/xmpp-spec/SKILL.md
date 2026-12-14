@@ -84,6 +84,10 @@ without seeing them. Go on if the user asks.
 7. End with one of two verdicts: "ready for `planned`", or the list of open questions that
    block it. Do not change the status yourself: that edit is the reviewer's, in the PR.
 
+When the user answers an open question in this session, one the spec had or one the review
+added, write the answer as `R` text that says it is a Rocket.Chat decision, or as an Out of
+scope entry, and strike the question through, naming what answers it.
+
 ## Boundaries
 
 - Never write code or a plan here. If a requirement can only be stated by describing the

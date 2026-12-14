@@ -179,8 +179,8 @@ its meaning is kept, checks every piece of state against the events that can end
 every request against what it answers when its data cannot be read, and ends with either
 "ready for `planned`" or the list of what blocks it, for example an open question that
 needs a decision before a plan.
-A choice no ADR, spec or standard makes comes back as an open question, never as `R` text
-the skill wrote.
+A choice no ADR, spec or standard makes comes back as an open question for you to answer,
+never as `R` text the skill wrote.
 
 Check: the rewritten `R`s mean the same thing or the change is intended; nothing was
 renumbered; the state and events the reply lists include Rocket.Chat's own, such as the
