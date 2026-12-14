@@ -90,22 +90,27 @@ describe('ReadStateManager.attemptMarkAsRead', () => {
 	});
 });
 
-describe('ReadStateManager.updateSubscription', () => {
-	it('should clear the first unread record when the subscription becomes read', () => {
-		const manager = createManager();
+describe('ReadStateManager.handleWindowEvents', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+	});
 
+	it('should mark as read and clear the first unread record when Escape is pressed', () => {
+		const manager = createManager();
 		expect(manager.getFirstUnreadRecordId()).toBe('first-unread');
 
-		manager.updateSubscription({
-			rid: 'room-id',
-			unread: 0,
-			alert: false,
-			ls: new Date('2026-01-02'),
-		} as ISubscription);
+		const cleanup = manager.handleWindowEvents();
+		try {
+			window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
 
-		expect(manager.getFirstUnreadRecordId()).toBeUndefined();
-        });
+			expect(sdk.rest.post).toHaveBeenCalledWith('/v1/subscriptions.read', { rid: 'room-id' });
+			expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+		} finally {
+			cleanup();
+		}
+	});
 });
+
 describe('ReadStateManager.markAsRead', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
