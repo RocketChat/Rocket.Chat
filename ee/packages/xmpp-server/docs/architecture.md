@@ -268,7 +268,7 @@ Deliberately minimal:
 ### End-to-end tests
 
 ```
-                ┌─ @xmpp/client (C2S) ──▶ XMPP server (ejabberd) ──S2S──┐
+                ┌─ @xmpp/client (C2S) ──▶ XMPP server (Openfire) ──S2S──┐
 node --test ────┤                                                        ▼
                 └─ REST ──────────────▶ Rocket.Chat ──broker──▶ xmpp-server-service
 ```

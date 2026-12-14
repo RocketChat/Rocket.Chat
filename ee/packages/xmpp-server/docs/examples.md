@@ -15,7 +15,7 @@ A skill cannot switch the model. Run `/model <alias>` first, then the slash comm
 | `/xmpp-intent` | `sonnet` | An interview and a one-page document in your own words from a template; the reading is one compliance table and one spec. Quick turns matter more than depth. `opus` when the problem spans several specs. |
 | `/xmpp-spec`, create or review | `opus` | Requirements must be observable, cite the right section of the standard and not contradict an ADR; a wrong reading here costs a whole plan round. `fable` when the standard interacts with several others (archive queries with stanza ids, deduplication and history on join). |
 | `/xmpp-plan` | `opus`, in plan mode | The plan is the most leveraged document: a wrong order or a missing Proof row is paid for in every step. `fable` when the plan crosses into Meteor or the data model. |
-| Implementing a plan | `sonnet` for steps the plan calls routine; `opus` for steps the Risks section names, and for any step whose test fails for a reason the plan did not foresee | Each step already names the `R` it proves and the test that proves it. `opusplan` gives this split when you plan and build in one session. `/fast` pays off on long Opus runs against ejabberd. |
+| Implementing a plan | `sonnet` for steps the plan calls routine; `opus` for steps the Risks section names, and for any step whose test fails for a reason the plan did not foresee | Each step already names the `R` it proves and the test that proves it. `opusplan` gives this split when you plan and build in one session. `/fast` pays off on long Opus runs against the Openfire stack. |
 | Recording a defect | `sonnet` | A `D` entry and an `it.skip` from a reproduction you already have. |
 | Fixing a defect | `opus` | The cause is rarely where the symptom is; hosted-muc D1 was a recipients list built after the delete. |
 | Reviewing a PR | `opus` | Reads the spec diff as carefully as the code diff. |
@@ -26,7 +26,7 @@ spec change.
 
 ## Recording a defect found in the field
 
-Situation: testing against ejabberd showed that a topic changed in Rocket.Chat reaches only
+Situation: testing against Openfire showed that a topic changed in Rocket.Chat reaches only
 whoever joins the hosted room next. Nobody had written it down.
 
 ```text
@@ -76,9 +76,10 @@ Fix hosted-muc D1.
 ```
 
 Expected sequence: Claude reads the `D1` entry and the test it names, changes `it.skip` to
-`it`, runs it against ejabberd (`yarn test:e2e`, see [operations.md](operations.md)) and
-shows it failing, fixes `MucRoom.kick`, runs it green, then deletes the `D1` entry and the
-`// Known defect:` comment. One commit, body `hosted-muc D1: ...`. No plan: the fix is local.
+`it`, runs it on the Openfire stack (`yarn test:e2e:stack`, see [operations.md](operations.md))
+and shows it failing, fixes `MucRoom.kick`, runs it green, then deletes the `D1` entry and
+the `// Known defect:` comment. One commit, body `hosted-muc D1: ...`. No plan: the fix is
+local.
 
 Check: the diff deletes the entry and un-skips the test in the same commit; no `R` text
 changed, because the spec already required the behaviour; `D1` is not reused later.
