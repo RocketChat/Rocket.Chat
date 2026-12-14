@@ -1,6 +1,6 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { api, ClientSafeError, Room } from '@rocket.chat/core-services';
-import { isUserFederated, type IUser } from '@rocket.chat/core-typings';
+import { isUserFederated, type IRoom, type IUser } from '@rocket.chat/core-typings';
 import {
 	CalendarEvent,
 	ExchangeCalendarSyncState,
@@ -14,6 +14,7 @@ import {
 	ReadReceiptsArchive,
 	LivechatUnitMonitors,
 	ModerationReports,
+	VideoConferenceRooms,
 } from '@rocket.chat/models';
 
 import { deleteUserContacts } from '../../../ee/server/lib/contacts/deleteUserContacts';
@@ -112,7 +113,11 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 		}
 
 		await Rooms.updateGroupDMsRemovingUsernamesByUsername(user.username, userId); // Remove direct rooms with the user
+		const directRoomIds = (
+			await Rooms.findDirectRoomsContainingUsername<Pick<IRoom, '_id'>>(user.username, { projection: { _id: 1 } }).toArray()
+		).map(({ _id }) => _id);
 		await Rooms.removeDirectRoomContainingUsername(user.username); // Remove direct rooms with the user
+		await VideoConferenceRooms.removeByRoomIds(directRoomIds);
 
 		const rids = subscribedRooms.map((room) => room.rid);
 		void notifyOnRoomChangedById(rids);

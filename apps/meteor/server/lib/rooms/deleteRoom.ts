@@ -1,5 +1,5 @@
 import { Room } from '@rocket.chat/core-services';
-import { Messages, Rooms } from '@rocket.chat/models';
+import { Messages, Rooms, VideoConferenceRooms } from '@rocket.chat/models';
 
 import { callbacks } from '../callbacks';
 import { FileUpload } from '../media/file-upload';
@@ -19,6 +19,8 @@ export const deleteRoom = async function (rid: string): Promise<void> {
 	});
 
 	await FileUpload.getStore('Avatars').deleteByRoomId(rid);
+
+	await VideoConferenceRooms.removeByRoomId(rid);
 
 	await callbacks.run('afterDeleteRoom', rid);
 

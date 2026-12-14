@@ -9,8 +9,15 @@ import type {
 	VideoConferenceLeaveReason,
 } from '@rocket.chat/core-typings';
 import { VideoConferenceStatus } from '@rocket.chat/core-typings';
-import type { FindPaginated, InsertionModel, IVideoConferenceModel } from '@rocket.chat/model-typings';
 import type {
+	DocumentWithProjection,
+	FindOptionsWithProjection,
+	FindPaginated,
+	InsertionModel,
+	IVideoConferenceModel,
+} from '@rocket.chat/model-typings';
+import type {
+	Document,
 	FindCursor,
 	UpdateOptions,
 	UpdateFilter,
@@ -41,6 +48,15 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 				key: { status: 1, createdAt: -1 },
 				unique: false,
 				partialFilterExpression: { status: { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] } },
+			},
+			// At most one live conference per link.
+			{
+				key: { conferenceRoomId: 1 },
+				unique: true,
+				partialFilterExpression: {
+					conferenceRoomId: { $exists: true },
+					status: { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] },
+				},
 			},
 		];
 	}
@@ -117,8 +133,10 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 
 	public async createGroup({
 		providerName,
+		conferenceRoomId,
 		...callDetails
-	}: Required<Pick<IGroupVideoConference, 'rid' | 'title' | 'createdBy' | 'providerName' | 'ringing'>>): Promise<string> {
+	}: Required<Pick<IGroupVideoConference, 'rid' | 'title' | 'createdBy' | 'providerName' | 'ringing'>> &
+		Pick<IGroupVideoConference, 'conferenceRoomId'>): Promise<string> {
 		const call: InsertionModel<IGroupVideoConference> = {
 			type: 'videoconference',
 			users: [],
@@ -128,6 +146,8 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 			createdAt: new Date(),
 			providerName: providerName.toLowerCase(),
 			...callDetails,
+			// An `undefined` would be stored as `null`, which the unique link index treats as a link.
+			...(conferenceRoomId !== undefined && { conferenceRoomId }),
 		};
 
 		return (await this.insertOne(call)).insertedId;
@@ -440,6 +460,26 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 				endedAt: { $exists: false },
 			},
 			{ projection: { _id: 1, rid: 1, users: 1, providerName: 1 } },
+		);
+	}
+
+	public findOneActiveByConferenceRoomId<
+		T extends Document = VideoConference,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(conferenceRoomId: NonNullable<IGroupVideoConference['conferenceRoomId']>, options?: O): Promise<DocumentWithProjection<T, O> | null> {
+		return this.findOne<T, O>(
+			{ conferenceRoomId, status: { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] } },
+			options,
+		);
+	}
+
+	public findActiveByConferenceRoomIds<
+		T extends Document = VideoConference,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(conferenceRoomIds: NonNullable<IGroupVideoConference['conferenceRoomId']>[], options?: O): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>(
+			{ conferenceRoomId: { $in: conferenceRoomIds }, status: { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] } },
+			options,
 		);
 	}
 }

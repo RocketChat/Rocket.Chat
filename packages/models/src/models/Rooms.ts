@@ -2031,6 +2031,13 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		return this.deleteMany({ _id: { $in: ids } });
 	}
 
+	findDirectRoomsContainingUsername<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		username: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ t: 'd', usernames: username, usersCount: { $lte: 2 } }, options);
+	}
+
 	removeDirectRoomContainingUsername(username: string): Promise<DeleteResult> {
 		const query: Filter<IRoom> = {
 			t: 'd',
