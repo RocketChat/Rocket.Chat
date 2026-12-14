@@ -9,6 +9,10 @@ export const makeZipFile = (folderToZip: string, targetFile: string): Promise<vo
 		const archive = archiver('zip');
 
 		output.on('close', () => resolve());
+		output.on('error', (error) => {
+			archive.abort();
+			reject(error);
+		});
 
 		archive.on('error', (error) => reject(error));
 

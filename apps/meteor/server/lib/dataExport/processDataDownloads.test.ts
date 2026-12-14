@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IExportOperation } from '@rocket.chat/core-typings';
@@ -294,6 +296,28 @@ describe('processDataDownloads', () => {
 
 			expect(exportOperation?.status).to.equal('skipped');
 			expect(uploadZipFileStub.called).to.be.false;
+		});
+
+		it('should upload the zip when it survived but the export folder is gone', async () => {
+			const survivingZip = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'export-')), 'export.zip');
+			fs.writeFileSync(survivingZip, 'zip');
+			const lostExportPath = path.join(os.tmpdir(), `lost-export-${Date.now()}`);
+			await interruptUpload({ exportPath: lostExportPath, generatedFile: survivingZip });
+
+			await processDataDownloads();
+
+			expect(exportOperation?.status).to.equal('completed');
+			expect(uploadZipFileStub.calledOnceWith(survivingZip)).to.be.true;
+		});
+
+		it('should let the user request a new download after the operation is skipped', async () => {
+			await interruptUpload({ exportPath: missingPath });
+			await processDataDownloads();
+
+			const result = await requestDataDownload({ userData, fullExport: true });
+
+			expect(result.requested).to.be.true;
+			expect(result.exportOperation.status).to.equal('pending');
 		});
 
 		it('should skip an HTML export whose export folder is gone', async () => {

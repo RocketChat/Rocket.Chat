@@ -37,7 +37,7 @@ export const requestDataDownload = async ({
 		const yesterday = new Date();
 		yesterday.setUTCDate(yesterday.getUTCDate() - 1);
 
-		if (lastOperation.createdAt > yesterday) {
+		if (lastOperation.createdAt > yesterday && lastOperation.status !== 'skipped') {
 			if (lastOperation.status === 'completed') {
 				const file = lastOperation.fileId
 					? await UserDataFiles.findOneById(lastOperation.fileId)

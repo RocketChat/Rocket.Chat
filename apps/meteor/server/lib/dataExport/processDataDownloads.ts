@@ -185,7 +185,8 @@ const continueExportOperation = async function (exportOperation: IExportOperatio
 	try {
 		// Temporary files don't survive a restart, and an operation that keeps failing is never old enough to be
 		// skipped, so it would block every export queued behind it.
-		if (exportOperation.generatedUserFile && !(await pathExists(exportOperation.exportPath))) {
+		const canUploadZip = exportOperation.status === 'uploading' && (await pathExists(exportOperation.generatedFile));
+		if (exportOperation.generatedUserFile && !canUploadZip && !(await pathExists(exportOperation.exportPath))) {
 			console.error(`Skipping export operation ${exportOperation._id}: its export folder no longer exists`);
 			exportOperation.status = 'skipped';
 			return;
