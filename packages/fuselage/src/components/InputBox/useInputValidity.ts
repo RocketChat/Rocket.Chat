@@ -1,5 +1,5 @@
 import type { RefCallback } from 'react';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { startTransition, useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { observeFieldsets } from '../../helpers/fieldsetDisabled';
 
@@ -42,7 +42,8 @@ export const useInputValidity = (error: string | undefined): [InputValidity, Ref
 		}
 
 		const next = read(element);
-		setValidity((current) => (same(current, next) ? current : next));
+		// Not urgent, so a controlled field takes its new value before the field renders again
+		startTransition(() => setValidity((current) => (same(current, next) ? current : next)));
 	}, []);
 
 	// Props a render changes, like `required`, `disabled` or a controlled value, can change the validity

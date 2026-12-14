@@ -1,5 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { useInputValidity } from './useInputValidity';
 
@@ -134,4 +136,32 @@ it('should keep a message set by someone else while the field was disabled', asy
 
 	await waitFor(() => expect(state()).toHaveAttribute('data-disabled', 'false'));
 	expect(screen.getByRole('textbox')).toBeInvalid();
+});
+
+it('should keep the character that makes a controlled field valid', async () => {
+	const ControlledEmail = () => {
+		const [value, setValue] = useState('');
+		const [validity, ref] = useInputValidity(undefined);
+		const attach = (input: HTMLInputElement | null) => {
+			const detach = ref(input as HTMLInputElement);
+			// A browser runs the updates React queued between the listeners of a keystroke, before React's own handler
+			const flushBetweenListeners = () => flushSync(() => undefined);
+			input?.addEventListener('input', flushBetweenListeners);
+			return () => {
+				input?.removeEventListener('input', flushBetweenListeners);
+				detach?.();
+			};
+		};
+		return (
+			<div data-testid='state' data-invalid={validity.invalid}>
+				<input aria-label='field' type='email' value={value} onChange={(event) => setValue(event.target.value)} ref={attach} />
+			</div>
+		);
+	};
+	render(<ControlledEmail />);
+
+	await userEvent.type(screen.getByRole('textbox'), 'a@gmail.com');
+
+	expect(screen.getByRole('textbox')).toHaveValue('a@gmail.com');
+	expect(state()).toHaveAttribute('data-invalid', 'false');
 });
