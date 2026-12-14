@@ -990,6 +990,7 @@ describe('LIVECHAT - visitors', () => {
 		});
 
 		it('should ignore query operators sent as selector.conditions', async () => {
+			await updatePermission('view-l-room', ['admin', 'livechat-agent']);
 			const createdVisitor = await createVisitor();
 
 			const response = await request

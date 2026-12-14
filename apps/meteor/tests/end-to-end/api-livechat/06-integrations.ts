@@ -117,25 +117,28 @@ describe('LIVECHAT - Integrations', () => {
 		});
 
 		after(async () => {
-			await Promise.all(
-				visitors.map(async (visitor) => {
-					const roomId = (await getLivechatVisitorByToken(visitor.token)).lastChat?._id;
-					if (roomId) {
-						await closeOmnichannelRoom(roomId);
-					}
-				}),
-			);
-			await Promise.all([
-				...visitors.map((visitor) => deleteVisitor(visitor.token)),
-				...departments.map((department) => deleteDepartment(department._id)),
-				...agents.map((agent) => deleteUser(agent)),
-			]);
-			await Promise.all([
-				updateSetting('Omnichannel_enable_department_removal', false),
-				updateSetting('SMS_Default_Omnichannel_Department', ''),
-				updateSetting('SMS_Service', 'twilio'),
-				updateSetting('SSRF_Allowlist', previousSsrfAllowlist ?? ''),
-			]);
+			try {
+				await Promise.all(
+					visitors.map(async (visitor) => {
+						const roomId = (await getLivechatVisitorByToken(visitor.token)).lastChat?._id;
+						if (roomId) {
+							await closeOmnichannelRoom(roomId);
+						}
+					}),
+				);
+				await Promise.all([
+					...visitors.map((visitor) => deleteVisitor(visitor.token)),
+					...departments.map((department) => deleteDepartment(department._id)),
+					...agents.map((agent) => deleteUser(agent)),
+				]);
+			} finally {
+				await Promise.all([
+					updateSetting('Omnichannel_enable_department_removal', false),
+					updateSetting('SMS_Default_Omnichannel_Department', ''),
+					updateSetting('SMS_Service', 'twilio'),
+					updateSetting('SSRF_Allowlist', previousSsrfAllowlist ?? ''),
+				]);
+			}
 		});
 
 		// Twilio sends the body as a x-www-form-urlencoded, the tests should do the same
