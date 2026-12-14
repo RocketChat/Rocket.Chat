@@ -10,6 +10,9 @@ export const uploadFileFromUser = async (request: APIRequestContext, user: IUser
 		headers,
 		multipart: { file: { name: fileName, mimeType: 'text/plain', buffer: Buffer.from(fileName) } },
 	});
+	if (!media.ok()) {
+		throw new Error(`rooms.media failed with ${media.status()}: ${await media.text()}`);
+	}
 	const { file } = await media.json();
 
 	return request.post(`${BASE_API_URL}/rooms.mediaConfirm/${rid}/${file._id}`, { headers, data: {} });

@@ -781,11 +781,15 @@ test.describe('SAML', () => {
 		test('should save the IdP attributes in the custom fields the map names', async ({ page }) => {
 			await loginViaProvider(page, 'samluser1');
 
-			const connection = await MongoClient.connect(constants.URL_MONGODB);
-			const user = await connection.db().collection('users').findOne({ username: 'samluser1' });
-			await connection.close();
-
-			expect(user?.customFields).toMatchObject({ affiliation: ['group1'] });
+			await test.step('expect the mapped attribute in the custom fields of the user', async () => {
+				const connection = await MongoClient.connect(constants.URL_MONGODB);
+				try {
+					const user = await connection.db().collection('users').findOne({ username: 'samluser1' });
+					expect(user?.customFields).toMatchObject({ affiliation: ['group1'] });
+				} finally {
+					await connection.close();
+				}
+			});
 		});
 	});
 });

@@ -80,19 +80,27 @@ test.describe.serial('channel-management', () => {
 		await expect(page).toHaveURL(`/channel/${targetChannel}`);
 	});
 
-	test('should keep a long room name inside the header on small screens', async ({ api, page }) => {
+	test.describe('long room name', () => {
 		const longName = faker.string.alpha(200);
-		await api.post('/channels.create', { name: longName });
-		await page.setViewportSize({ width: 640, height: 460 });
 
-		await poHomeChannel.gotoChannel(longName);
+		test.beforeAll(async ({ api }) => {
+			await createTargetChannel(api, { name: longName });
+		});
 
-		const heading = page.getByRole('main').getByRole('heading', { name: longName });
-		const headingBox = await heading.boundingBox();
-		expect(headingBox && headingBox.x + headingBox.width).toBeLessThanOrEqual(640);
-		await expect(poHomeChannel.content.btnToolbarOptions).toBeInViewport({ ratio: 1 });
+		test.afterAll(async ({ api }) => {
+			await deleteChannel(api, longName);
+		});
 
-		await deleteChannel(api, longName);
+		test('should keep a long room name inside the header on small screens', async ({ page }) => {
+			await page.setViewportSize({ width: 640, height: 460 });
+
+			await poHomeChannel.gotoChannel(longName);
+
+			const heading = page.getByRole('main').getByRole('heading', { name: longName });
+			const headingBox = await heading.boundingBox();
+			expect(headingBox && headingBox.x + headingBox.width).toBeLessThanOrEqual(640);
+			await expect(poHomeChannel.content.btnToolbarOptions).toBeInViewport({ ratio: 1 });
+		});
 	});
 
 	test('should open sidebar clicking on sidebar toggler', async ({ page }) => {

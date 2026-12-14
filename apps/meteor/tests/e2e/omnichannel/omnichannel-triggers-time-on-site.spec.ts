@@ -86,11 +86,13 @@ test.describe('OC - Livechat Triggers - Time on site', () => {
 
 		await expect(poLiveChat.page.locator('role=main')).toContainText('Chat started');
 
+		const triggerSkipped = poLiveChat.page.waitForEvent('console', (message) => message.text().includes('User already registered'));
 		await poLiveChat.page.reload();
 
 		await poLiveChat.btnOpenOnlineLiveChat('Rocket.Chat').click();
 
 		await expect(poLiveChat.page.locator('role=main')).toContainText('Chat started');
+		await triggerSkipped;
 		await expect(poLiveChat.txtChatMessage('This is a trigger message time on site')).not.toBeVisible();
 	});
 });

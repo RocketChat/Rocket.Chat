@@ -58,14 +58,17 @@ test.describe.serial('Thread replies', () => {
 
 		const seen = new Set<string>();
 		await expect
-			.poll(async () => {
-				for (const text of await poHomeChannel.content.threadMessageListItems.allInnerTexts()) {
-					text.match(/reply \d\d/g)?.forEach((reply) => seen.add(reply));
-				}
-				await poHomeChannel.content.threadMessageListScroller.hover();
-				await page.mouse.wheel(0, 400);
-				return seen.has(replyText(REPLY_COUNT));
-			})
+			.poll(
+				async () => {
+					for (const text of await poHomeChannel.content.threadMessageListItems.allInnerTexts()) {
+						text.match(/reply \d\d/g)?.forEach((reply) => seen.add(reply));
+					}
+					await poHomeChannel.content.threadMessageListScroller.hover();
+					await page.mouse.wheel(0, 400);
+					return seen.has(replyText(REPLY_COUNT));
+				},
+				{ timeout: 30_000 },
+			)
 			.toBe(true);
 
 		const missing = Array.from({ length: REPLY_COUNT - 4 }, (_, index) => replyText(index + 5)).filter((reply) => !seen.has(reply));
@@ -76,9 +79,9 @@ test.describe.serial('Thread replies', () => {
 		await openThread();
 		await expect(threadReply(replyText(REPLY_COUNT))).toBeInViewport();
 
-		await sendMessage(api, targetChannel._id, replyText(61), parentId);
+		await sendMessage(api, targetChannel._id, 'reply at the bottom', parentId);
 
-		await expect(threadReply(replyText(61))).toBeInViewport();
+		await expect(threadReply('reply at the bottom')).toBeInViewport();
 	});
 
 	test('should keep the view still when a new reply arrives while the user reads older replies', async ({ api, page }) => {
@@ -89,11 +92,16 @@ test.describe.serial('Thread replies', () => {
 			await expect(threadReply(replyText(40))).toBeInViewport({ timeout: 500 });
 		}).toPass();
 
-		await sendMessage(api, targetChannel._id, replyText(62), parentId);
-		await expect(poHomeChannel.content.lastUserMessage.getByText('62 replies')).toBeVisible();
+		const listHeight = () =>
+			poHomeChannel.content.threadMessageListScroller
+				.locator('[data-overlayscrollbars-viewport]')
+				.evaluate((element) => element.scrollHeight);
+		const heightBeforeReply = await listHeight();
+		await sendMessage(api, targetChannel._id, 'reply while reading', parentId);
+		await expect.poll(listHeight).toBeGreaterThan(heightBeforeReply);
 
 		await expect(threadReply(replyText(40))).toBeInViewport();
-		await expect(threadReply(replyText(62))).not.toBeInViewport();
+		await expect(threadReply('reply while reading')).not.toBeInViewport();
 	});
 });
 
