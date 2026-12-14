@@ -142,7 +142,7 @@ describe('[AudioPlayerControls Component]', () => {
 		fireEvent.change(range, { target: { value: '0.15' } });
 		expect(onSeek).toHaveBeenLastCalledWith(0.15);
 		await userEvent.keyboard('{ArrowRight}');
-		expect(onSeek.mock.lastCall?.[0]).toBeCloseTo(0.306, 6);
+		expect(onSeek.mock.lastCall?.[0]).toBeCloseTo(0.156, 6);
 	});
 
 	it.each([1, 24])('keeps native whole-second stepping for a %s-second waveform', async (durationTime) => {

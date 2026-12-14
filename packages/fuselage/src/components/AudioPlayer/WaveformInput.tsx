@@ -77,8 +77,9 @@ const WaveformInput = ({ max, value, onChange, onFocusVisibleChange, ...aria }: 
 					aria-valuetext={aria['aria-valuetext']}
 					onKeyDown={handleKeyDown}
 					onChange={(event) => {
-						pendingSeek.current = null;
-						onChange(Number(event.currentTarget.value));
+						const next = Number(event.currentTarget.value);
+						pendingSeek.current = next;
+						onChange(next);
 					}}
 					onFocus={(event) => onFocusVisibleChange(event.currentTarget.matches(':focus-visible'))}
 					onBlur={() => {
