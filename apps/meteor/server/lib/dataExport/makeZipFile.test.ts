@@ -15,7 +15,7 @@ describe('makeZipFile', () => {
 
 		await makeZipFile(folder, target);
 
-		expect(fs.statSync(target).size).to.be.greaterThan(0);
+		expect(fs.readFileSync(target).includes('user.json')).to.be.true;
 	});
 
 	it('should reject when the target file cannot be written', async () => {

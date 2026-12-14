@@ -320,6 +320,21 @@ describe('processDataDownloads', () => {
 			expect(result.exportOperation.status).to.equal('pending');
 		});
 
+		it('should count the queue ahead of the new request, not of the skipped one', async () => {
+			const skippedAt = new Date(Date.now() - 60 * 60 * 1000);
+			await interruptUpload({ exportPath: missingPath, createdAt: skippedAt });
+			await processDataDownloads();
+			const countSpy = Sinon.spy(modelsMock.ExportOperations, 'countAllPendingBeforeMyRequest');
+
+			try {
+				await requestDataDownload({ userData, fullExport: true });
+
+				expect(countSpy.firstCall.args[0].getTime()).to.be.greaterThan(skippedAt.getTime());
+			} finally {
+				countSpy.restore();
+			}
+		});
+
 		it('should skip an HTML export whose export folder is gone', async () => {
 			await interruptUpload({ exportPath: missingPath }, false);
 
