@@ -16,7 +16,7 @@
 			"outputs": ["dist/**"]
 		},
 		"test-storybook": {
-			"outputs": ["coverage/**"]
+			"outputs": []
 		},
 		"testunit": {
 			"dependsOn": ["^build"],
