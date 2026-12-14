@@ -22,7 +22,14 @@ const serializedRuntimeConfig = (): string => JSON.stringify(encodeURIComponent(
 
 const runtimeConfigScript = (serialized: string): string => `__meteor_runtime_config__ = JSON.parse(decodeURIComponent(${serialized}))`;
 
-const hashOf = (serialized: string): string => createHash('sha1').update(serialized).digest('hex');
+let lastHash: { serialized: string; hash: string } | undefined;
+
+const hashOf = (serialized: string): string => {
+	if (lastHash?.serialized !== serialized) {
+		lastHash = { serialized, hash: createHash('sha1').update(serialized).digest('hex') };
+	}
+	return lastHash.hash;
+};
 
 /**
  * The tag that gives the page its runtime config: inline, or, while the Content-Security-Policy forbids inline scripts,

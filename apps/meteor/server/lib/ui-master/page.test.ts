@@ -13,6 +13,9 @@ describe('page', () => {
 	let page: typeof import('./page');
 	let server: http.Server;
 	let inheritedConfig: unknown;
+	let revision = 0;
+	let configTag = '<script>config</script>';
+	let headRenders = 0;
 
 	before(async () => {
 		inheritedConfig = (globalThis as { __meteor_runtime_config__?: unknown }).__meteor_runtime_config__;
@@ -24,8 +27,17 @@ describe('page', () => {
 			pageRoute = route;
 		};
 		mock.module('../http/httpServer', { exports: { setPageRoute } });
-		mock.module('./inject', { exports: { headHtml: () => '<title>t</title>', bodyHtml: () => '<div id="react-root"></div>\n' } });
-		mock.module('./runtimeConfig', { exports: { runtimeConfigTag: () => '<script>config</script>' } });
+		mock.module('./inject', {
+			exports: {
+				headHtml: () => {
+					headRenders += 1;
+					return `<title>${revision}</title>`;
+				},
+				bodyHtml: () => '<div id="react-root"></div>\n',
+				injectionsRevision: () => revision,
+			},
+		});
+		mock.module('./runtimeConfig', { exports: { runtimeConfigTag: () => configTag } });
 		mock.module('../cors/cors', {
 			exports: {
 				setStaticFilesHeaders: (_req: http.IncomingMessage, res: http.ServerResponse) => res.setHeader('Access-Control-Allow-Origin', '*'),
@@ -62,8 +74,25 @@ describe('page', () => {
 
 	it('renders the head, the body and then the runtime config', () => {
 		expect(page.renderPage()).to.equal(
-			'<!DOCTYPE html>\n<html>\n<head><title>t</title>\n</head>\n<body>\n<div id="react-root"></div>\n\n<script>config</script>\n</body>\n</html>',
+			'<!DOCTYPE html>\n<html>\n<head><title>0</title>\n</head>\n<body>\n<div id="react-root"></div>\n\n<script>config</script>\n</body>\n</html>',
 		);
+	});
+
+	it('renders again only once an injection or the runtime config changes', () => {
+		const first = page.renderPage();
+		const rendersBefore = headRenders;
+		expect(page.renderPage()).to.equal(first);
+		expect(headRenders).to.equal(rendersBefore);
+
+		revision = 1;
+		expect(page.renderPage()).to.include('<title>1</title>');
+
+		configTag = '<script>other</script>';
+		expect(page.renderPage()).to.include('<script>other</script>');
+		expect(headRenders).to.equal(rendersBefore + 2);
+
+		revision = 0;
+		configTag = '<script>config</script>';
 	});
 
 	it('gives the page for any path but the well-known files and the routes Meteor packages declare', () => {

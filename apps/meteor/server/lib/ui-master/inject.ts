@@ -15,6 +15,7 @@ type Injection =
 
 const headInjections = new Map<string, Injection>();
 const bodyInjections = new Map<string, string>();
+let revision = 0;
 
 const contentTypes = {
 	JS: 'application/javascript; charset=UTF-8',
@@ -51,6 +52,7 @@ httpApp.on(['GET', 'OPTIONS'], routePatternUnder(''), (c, next) => {
 
 export const injectIntoHead = (key: string, value: Injection): void => {
 	headInjections.set(key, value);
+	revision += 1;
 };
 
 export const addScript = (key: string, content: string): void => {
@@ -91,7 +93,11 @@ export const addStyle = (key: string, content: string): void => {
 
 export const injectIntoBody = (key: string, value: string): void => {
 	bodyInjections.set(key, value);
+	revision += 1;
 };
+
+/** A number that changes whenever the head or the body is injected into. */
+export const injectionsRevision = (): number => revision;
 
 /** What the page's head holds, in the order its keys were first injected; an asset with no content is left out. */
 export const headHtml = (): string =>

@@ -56,6 +56,18 @@ describe('ui-master inject', () => {
 		});
 	});
 
+	describe('injectionsRevision', () => {
+		it('should change on every injection into the head or the body', () => {
+			const start = inject.injectionsRevision();
+			inject.injectIntoHead('a', '<meta name="a">');
+			const afterHead = inject.injectionsRevision();
+			inject.injectIntoBody('b', '<div></div>');
+
+			expect(afterHead).to.not.equal(start);
+			expect(inject.injectionsRevision()).to.not.equal(afterHead);
+		});
+	});
+
 	describe('bodyHtml', () => {
 		it('should list the injections in the order their keys were first injected, each on its own line', () => {
 			inject.injectIntoBody('a', '<div id="a"></div>');
