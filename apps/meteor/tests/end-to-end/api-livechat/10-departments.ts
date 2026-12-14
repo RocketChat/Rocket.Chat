@@ -745,6 +745,8 @@ import { IS_EE } from '../../e2e/config/constants';
 		});
 
 		it('should ignore query operators sent as selector.conditions', async () => {
+			await updatePermission('view-livechat-departments', ['admin']);
+			await updatePermission('view-l-room', ['admin']);
 			const department = await createDepartment(undefined, `autocomplete-${Date.now()}`);
 
 			const response = await request
