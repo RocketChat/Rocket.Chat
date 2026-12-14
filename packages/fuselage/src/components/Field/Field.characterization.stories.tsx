@@ -83,7 +83,10 @@ export const Forwarding: Story = {
 
 		await expectForwards(canvasElement, part('.rcx-field'), { ...common('field'), ref: refs.field, handlers: spy.field });
 		await expectForwards(canvasElement, part('.rcx-field__label'), { ...common('label'), ref: refs.label, handlers: spy.label });
-		await expectForwards(canvasElement, part('.rcx-field__row'), { ...common('row'), ref: refs.row, handlers: spy.row });
+		// The row's generated layout class lands after the consumer's: the order is not part of the contract
+		const { className: rowClass, ...row } = common('row');
+		await expectForwards(canvasElement, part('.rcx-field__row'), { ...row, ref: refs.row, handlers: spy.row });
+		await expect(part('.rcx-field__row')).toHaveClass(rowClass);
 		await expectForwards(canvasElement, part('.rcx-field__description'), {
 			...common('description'),
 			ref: refs.description,

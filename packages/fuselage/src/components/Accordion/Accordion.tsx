@@ -18,7 +18,7 @@ const accordionFrame = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	borderBottomWidth: 1,
+	borderBottomWidth: '$borderWidth.default',
 	borderBottomColor: '$rcx-stroke-extra-light',
 } as const;
 

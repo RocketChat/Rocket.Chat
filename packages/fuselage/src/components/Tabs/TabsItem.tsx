@@ -130,8 +130,8 @@ const tabsItemLooks = {
 		},
 		borderBottomWidth: {
 			default: 1,
-			hover: '$space.x4',
-			press: '$space.x4',
+			hover: '$borderWidth.large',
+			press: '$borderWidth.large',
 		},
 	},
 	'disabled-grows': {
@@ -150,8 +150,8 @@ const tabsItemLooks = {
 		},
 		borderBottomWidth: {
 			default: 1,
-			hover: '$space.x4',
-			press: '$space.x4',
+			hover: '$borderWidth.large',
+			press: '$borderWidth.large',
 		},
 	},
 } as const;

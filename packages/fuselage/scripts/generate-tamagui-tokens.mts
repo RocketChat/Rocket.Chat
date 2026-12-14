@@ -30,9 +30,15 @@ const file = join(import.meta.dirname, '../src/tamagui.tokens.ts');
 // which the palette writer would then have to supply too.
 
 // Tamagui rejects a token named after a CSS-wide keyword.
-const RENAMED_RADII: Record<string, string> = { none: 'zero' };
+const RENAMED: Record<string, string> = { none: 'zero' };
 
-const radius = Object.fromEntries(Object.entries(border.radius).map(([name, value]) => [RENAMED_RADII[name] ?? name, value]));
+const renamed = (values: Record<string, number>) =>
+	Object.fromEntries(Object.entries(values).map(([name, value]) => [RENAMED[name] ?? name, value]));
+
+const radius = renamed(border.radius);
+
+// Every border width property reads this category instead of the spacing scale.
+const borderWidth = renamed(border.width);
 
 /** The palette `PaletteStyleTag` writes as `--rcx-color-*`, under the keys a frame reads it by. */
 const theme = (name: Parameters<typeof getThemePalette>[0]) => {
@@ -51,9 +57,9 @@ if (keysOf(themes.light) !== keysOf(themes.dark) || keysOf(themes.light) !== key
 	throw new Error('The light, dark and high-contrast palettes do not hold the same colors');
 }
 
-const tokens = { space: spacing, size, radius, zIndex };
+const tokens = { space: spacing, size, radius, zIndex, borderWidth };
 
-// The stylesheets these tokens replace wrote a size and a radius in `rem` and a spacing in pixels.
+// The stylesheets these tokens replace wrote a size and a radius in `rem`, and a spacing and a border width in pixels.
 const IN_REM: ReadonlySet<string> = new Set(['size', 'radius']);
 
 // `xs` has no minimum width, so it is no media query.
