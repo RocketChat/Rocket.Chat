@@ -4,8 +4,9 @@ import { injectIntoHead } from './inject';
 import { settings } from '../../settings';
 import { SystemLogger } from '../logger/system';
 import { readPrivateAssetText } from '../privateAssets';
+import { getRootUrlPathPrefix } from '../rootUrl';
 
-// The web client is built by Vite into `public/bundle`; the page the server renders loads it through these tags.
+// The web client is built by Vite; the page the server renders loads it through these tags.
 const MANIFEST = 'vite-manifest.json';
 
 // The bundle gets the prefix Meteor gives the JS and CSS of its own bundle.
@@ -22,7 +23,7 @@ const getBundlePrefix = (): string => {
 		return cdnJsCssPrefix;
 	}
 
-	return __meteor_runtime_config__.ROOT_URL_PATH_PREFIX;
+	return getRootUrlPathPrefix();
 };
 
 const readManifest = async (): Promise<ViteManifest | undefined> => {

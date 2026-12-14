@@ -56,6 +56,11 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
 
+	findByRoomIdExceptBanned<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+
 	findUnarchivedByRoomId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		roomId: string,
 		options?: O,

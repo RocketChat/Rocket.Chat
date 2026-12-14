@@ -39,7 +39,7 @@ import { createUser, deleteUser, login } from '../../data/users.helper';
 import { IS_EE } from '../../e2e/config/constants';
 
 const lstURL = './tests/e2e/fixtures/files/lst-test.lst';
-const svgLogoURL = './public/images/logo/logo.svg';
+const svgLogoURL = './_public/images/logo/logo.svg';
 const svgLogoFileName = 'logo.svg';
 
 describe('[Rooms]', () => {

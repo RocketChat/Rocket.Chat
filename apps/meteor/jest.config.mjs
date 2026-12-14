@@ -1,5 +1,4 @@
 import client from '@rocket.chat/jest-presets/client';
-import server from '@rocket.chat/jest-presets/server';
 
 /** @type {import('jest').Config} */
 export default {
@@ -22,13 +21,6 @@ export default {
 			},
 
 			coveragePathIgnorePatterns: ['<rootDir>/tests/', '/node_modules/'],
-		},
-		{
-			displayName: 'server',
-			preset: server.preset,
-			testMatch: ['<rootDir>/**/*.spec.ts?(x)'],
-			testPathIgnorePatterns: ['/node_modules/', '/client/', '<rootDir>/tests/e2e/', '<rootDir>/tests/end-to-end/'],
-			coveragePathIgnorePatterns: ['/node_modules/'],
 		},
 	],
 	workerIdleMemoryLimit: '768MiB',

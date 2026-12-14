@@ -3,7 +3,6 @@ import './lib/2fa/MethodInvocationOverride';
 import './lib/2fa/loginHandler';
 import './api';
 import './lib/auth-providers/apple/loginHandler';
-import './lib/auth-providers/apple/applePassportOAuth';
 import './lib/media/assets';
 import './lib/authorization';
 import './lib/autotranslate';

@@ -14,6 +14,7 @@ const actions: jest.Mocked<CallActions> = {
 	pushToTalk: jest.fn(),
 	toggleCamera: jest.fn(),
 	toggleScreenShare: jest.fn(),
+	toggleScreenAudio: jest.fn(),
 	toggleHand: jest.fn(),
 	sendReaction: jest.fn(),
 	muteParticipant: jest.fn(),
