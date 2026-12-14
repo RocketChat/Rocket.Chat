@@ -1,10 +1,10 @@
 import { useRoomAvatarPath } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 
-import type { BaseAvatarProps } from './BaseAvatar';
-import Avatar from './BaseAvatar';
+import type { BaseAvatarProps } from './BaseAvatar.js';
+import Avatar from './BaseAvatar.js';
 
-type RoomAvatarProps = Pick<BaseAvatarProps, 'size'> & {
+export type RoomAvatarProps = Pick<BaseAvatarProps, 'size'> & {
 	url?: string;
 	room: {
 		_id: string;

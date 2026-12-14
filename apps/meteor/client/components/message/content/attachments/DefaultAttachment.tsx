@@ -25,10 +25,12 @@ const applyMarkdownIfRequires = (
 	variant: ComponentProps<typeof MarkdownText>['variant'] = 'inline',
 ): ReactNode => (list?.includes(key) ? <MarkdownText parseEmoji variant={variant} content={text} /> : text);
 
-type DefaultAttachmentProps = MessageAttachmentDefault;
+export type DefaultAttachmentProps = MessageAttachmentDefault & {
+	collapseKey?: string;
+};
 
-const DefaultAttachment = (attachment: DefaultAttachmentProps) => {
-	const [collapsed, toggleCollapse] = useCollapse(!!attachment.collapsed);
+const DefaultAttachment = ({ collapseKey, ...attachment }: DefaultAttachmentProps) => {
+	const [collapsed, toggleCollapse] = useCollapse(!!attachment.collapsed, collapseKey);
 
 	return (
 		<AttachmentBlock
@@ -56,7 +58,7 @@ const DefaultAttachment = (attachment: DefaultAttachmentProps) => {
 					</AttachmentAuthor>
 				)}
 				{attachment.title && (
-					<AttachmentRow>
+					<AttachmentRow gap={2}>
 						<AttachmentTitle
 							{...(attachment.title_link && {
 								is: 'a',
@@ -66,7 +68,7 @@ const DefaultAttachment = (attachment: DefaultAttachmentProps) => {
 							})}
 						>
 							{attachment.title}
-						</AttachmentTitle>{' '}
+						</AttachmentTitle>
 						<CollapsibleContent key='collapsible-content-action' collapsed={collapsed} onClick={toggleCollapse} />
 					</AttachmentRow>
 				)}
@@ -91,7 +93,7 @@ const DefaultAttachment = (attachment: DefaultAttachmentProps) => {
 											<MarkdownText variant='inline' parseEmoji content={title.replace(/(.*)/g, (line: string) => `${line}  `)} />
 										) : null,
 										value: value ? (
-											<MarkdownText variant='inline' parseEmoji content={value.replace(/(.*)/g, (line: string) => `${line}  `)} />
+											<MarkdownText variant='inline' parseEmoji content={String(value).replace(/(.*)/g, (line: string) => `${line}  `)} />
 										) : null,
 									};
 								})}

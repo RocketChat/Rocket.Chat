@@ -4,7 +4,7 @@ import * as UiKit from '@rocket.chat/ui-kit';
 import IconElement from '../elements/IconElement';
 import type { BlockProps } from '../utils/BlockProps';
 
-type InfoCardProps = BlockProps<UiKit.InfoCardBlock>;
+export type InfoCardProps = BlockProps<UiKit.InfoCardBlock>;
 
 const InfoCard = ({ block, surfaceRenderer, context }: InfoCardProps) => {
 	const { rows, blockId } = block;
@@ -12,10 +12,9 @@ const InfoCard = ({ block, surfaceRenderer, context }: InfoCardProps) => {
 		<Box
 			display='flex'
 			flexDirection='column'
-			borderWidth={1}
-			borderRadius='x4'
+			borderWidth='default'
+			borderRadius='large'
 			borderColor='extra-light'
-			maxWidth='345px'
 			backgroundColor='surface-tint'
 			overflow='hidden'
 			color='default'
@@ -32,18 +31,18 @@ const InfoCard = ({ block, surfaceRenderer, context }: InfoCardProps) => {
 						justifyContent='space-between'
 						flexDirection='row'
 					>
-						<Box display='flex' alignItems='center' flexDirection='row' mi={-4}>
+						<Box display='flex' alignItems='center' flexDirection='row' gap='x8'>
 							{elements.map((element, index) => {
 								if (element.type === 'icon') {
 									return (
-										<Box key={index} mi={4}>
+										<Box key={index}>
 											<IconElement block={element} context={context} surfaceRenderer={surfaceRenderer} index={index} />
 										</Box>
 									);
 								}
 								if (element.type === 'plain_text' || element.type === 'mrkdwn') {
 									return (
-										<Box key={index} mi={4}>
+										<Box key={index}>
 											<>{surfaceRenderer.renderTextObject(element, index, UiKit.BlockContext.NONE)}</>
 										</Box>
 									);

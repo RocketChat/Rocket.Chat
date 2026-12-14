@@ -14,7 +14,7 @@ import {
 } from '@rocket.chat/ui-client';
 import { usePermission, useRoomToolbox } from '@rocket.chat/ui-contexts';
 import { useContext, useEffect, useId, useMemo } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { useDownloadExportMutation } from './useDownloadExportMutation';
@@ -46,16 +46,7 @@ const ExportMessages = () => {
 
 	const roomName = room?.t && roomCoordinator.getRoomName(room.t, room);
 
-	const {
-		control,
-		formState: { errors, isSubmitting, isDirty, isSubmitted },
-		watch,
-		register,
-		setValue,
-		handleSubmit,
-		clearErrors,
-		reset,
-	} = useForm<ExportMessagesFormValues>({
+	const { control, getValues, register, setValue, handleSubmit, clearErrors, reset } = useForm<ExportMessagesFormValues>({
 		defaultValues: {
 			type: isE2ERoom ? 'download' : 'email',
 			dateFrom: '',
@@ -63,13 +54,11 @@ const ExportMessages = () => {
 			toUsers: [],
 			additionalEmails: '',
 			messagesCount: 0,
-			subject: t('Mail_Messages_Subject', {
-				postProcess: 'sprintf',
-				sprintf: [roomName],
-			}),
+			subject: t('Mail_Messages_Subject', { roomName }),
 			format: isE2ERoom ? 'json' : 'html',
 		},
 	});
+	const { errors, isSubmitting, isDirty, isSubmitted } = useFormState({ control });
 
 	const exportOptions = useMemo<SelectOption[]>(
 		() => [
@@ -109,7 +98,9 @@ const ExportMessages = () => {
 	const { selectedMessageStore } = useContext(SelectedMessageContext);
 	const messageCount = useCountSelected();
 
-	const { type, toUsers } = watch();
+	const watched = useWatch({ control });
+	const { type } = watched;
+	const toUsers = watched.toUsers ?? [];
 
 	useEffect(() => {
 		if (type === 'email') {
@@ -194,7 +185,7 @@ const ExportMessages = () => {
 				<ContextualbarTitle id={`${formId}-title`}>{t('Export_Messages')}</ContextualbarTitle>
 				<ContextualbarClose onClick={closeTab} />
 			</ContextualbarHeader>
-			<ContextualbarScrollableContent>
+			<ContextualbarScrollableContent paddingBlockEnd='x32'>
 				<form ref={formFocus} tabIndex={-1} aria-labelledby={`${formId}-title`} id={formId} onSubmit={handleSubmit(handleExport)}>
 					<FieldGroup>
 						<Field>
@@ -280,7 +271,7 @@ const ExportMessages = () => {
 											rules={{
 												validate: {
 													validateRecipient: (toUsers) => {
-														const additionalEmails = watch('additionalEmails');
+														const additionalEmails = getValues('additionalEmails');
 														if (toUsers?.length > 0 || additionalEmails !== '') {
 															return undefined;
 														}
@@ -323,7 +314,7 @@ const ExportMessages = () => {
 															return undefined;
 														}
 
-														return t('Mail_Message_Invalid_emails', { postProcess: 'sprintf', sprintf: [additionalEmails] });
+														return t('Mail_Message_Invalid_emails', { emails: additionalEmails });
 													},
 													validateRecipient: (additionalEmails) => {
 														if (additionalEmails !== '' || toUsers?.length > 0) {
@@ -343,7 +334,7 @@ const ExportMessages = () => {
 													}}
 													onBlur={onBlur}
 													placeholder={t('Email_Placeholder_any')}
-													addon={<Icon name='mail' size='x20' />}
+													endAddon={<Icon name='mail' size='x20' />}
 													error={errors?.additionalEmails?.message}
 												/>
 											)}
@@ -357,7 +348,7 @@ const ExportMessages = () => {
 										<Controller
 											name='subject'
 											control={control}
-											render={({ field }) => <TextAreaInput rows={3} {...field} addon={<Icon name='edit' size='x20' />} />}
+											render={({ field }) => <TextAreaInput rows={3} {...field} endAddon={<Icon name='edit' size='x20' />} />}
 										/>
 									</FieldRow>
 								</Field>
@@ -388,7 +379,7 @@ const ExportMessages = () => {
 					<Button type='reset' disabled={!isDirty || isSubmitting} onClick={() => reset()}>
 						{t('Reset')}
 					</Button>
-					<Button loading={isSubmitting} form={formId} primary type='submit'>
+					<Button loading={isSubmitting} form={formId} variant='primary' type='submit'>
 						{type === 'download' ? t('Download') : t('Send')}
 					</Button>
 				</ButtonGroup>
