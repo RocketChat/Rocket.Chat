@@ -90,12 +90,31 @@ describe('ReadStateManager.attemptMarkAsRead', () => {
 	});
 });
 
+const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe('ReadStateManager.updateSubscription', () => {
+	it('should preserve the first unread record when the subscription becomes read', () => {
+		const manager = createManager();
+		expect(manager.getFirstUnreadRecordId()).toBe('first-unread');
+
+		manager.updateSubscription({
+			rid: 'room-id',
+			unread: 0,
+			alert: false,
+			ls: new Date('2026-01-02'),
+		} as ISubscription);
+
+		expect(manager.getFirstUnreadRecordId()).toBe('first-unread');
+	});
+});
+
 describe('ReadStateManager.handleWindowEvents', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		(sdk.rest.post as jest.Mock).mockResolvedValue({});
 	});
 
-	it('should mark as read and clear the first unread record when Escape is pressed', () => {
+	it('should mark as read and clear the first unread record after markAsRead resolves when Escape is pressed', async () => {
 		const manager = createManager();
 		expect(manager.getFirstUnreadRecordId()).toBe('first-unread');
 
@@ -104,8 +123,33 @@ describe('ReadStateManager.handleWindowEvents', () => {
 			window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
 
 			expect(sdk.rest.post).toHaveBeenCalledWith('/v1/subscriptions.read', { rid: 'room-id' });
+			expect(manager.getFirstUnreadRecordId()).toBe('first-unread');
+
+			await flushPromises();
+
 			expect(manager.getFirstUnreadRecordId()).toBeUndefined();
 		} finally {
+			cleanup();
+		}
+	});
+
+	it('should keep the first unread record when markAsRead rejects on Escape', async () => {
+		const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		(sdk.rest.post as jest.Mock).mockRejectedValueOnce(new Error('Network error'));
+		const manager = createManager();
+		expect(manager.getFirstUnreadRecordId()).toBe('first-unread');
+
+		const cleanup = manager.handleWindowEvents();
+		try {
+			window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+
+			await flushPromises();
+
+			expect(sdk.rest.post).toHaveBeenCalledWith('/v1/subscriptions.read', { rid: 'room-id' });
+			expect(manager.getFirstUnreadRecordId()).toBe('first-unread');
+			expect(consoleErrorSpy).toHaveBeenCalled();
+		} finally {
+			consoleErrorSpy.mockRestore();
 			cleanup();
 		}
 	});
