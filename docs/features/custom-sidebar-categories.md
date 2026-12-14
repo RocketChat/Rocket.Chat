@@ -351,13 +351,5 @@ Placed before the room title in `RoomHeader`, for subscribed non-omnichannel roo
 | Kind | File |
 |------|------|
 | API (preference persistence + validation) | `apps/meteor/tests/end-to-end/api/sidebar-custom-categories.ts` |
-| Unit (grouping, activity filter) | `apps/meteor/client/sidebar/hooks/useRoomList.spec.tsx` |
-| Unit (activity filter read, write + clock) | `apps/meteor/client/sidebar/categories/hooks/useActivityFilter.spec.ts` |
-| Unit (activity filter lifts) | `apps/meteor/client/sidebar/hooks/useLiftedActivityFilters.spec.ts` |
-| Unit (activity filter announcement) | `apps/meteor/client/sidebar/hooks/useActivityFilterAnnouncement.spec.tsx` |
-| Unit (rejected write toast) | `apps/meteor/client/sidebar/categories/hooks/useUpsertGroupEntry.spec.tsx` |
-| Unit (session toggle + announcement wiring) | `apps/meteor/client/sidebar/RoomList/RoomList.spec.tsx` |
-| Unit (filter chip) | `apps/meteor/client/sidebar/RoomList/RoomListCollapser.spec.tsx` |
-| Unit (activity filter range validation) | `apps/meteor/server/meteor-methods/users/saveUserPreferences.spec.ts` |
 | E2E (Playwright) | `apps/meteor/tests/e2e/sidebar-custom-categories.spec.ts` |
 | E2E page object | `apps/meteor/tests/e2e/page-objects/fragments/sidebar.ts` (custom-category helpers) |

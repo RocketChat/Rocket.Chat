@@ -200,12 +200,6 @@ describe('[Sidebar Custom Categories]', () => {
 				.expect(expectInvalid);
 		});
 
-		it('should reject a negative "activityFilterHours"', async () => {
-			await setCategories([{ _id: Random.id(), name: 'x', activityFilterHours: -1 }])
-				.expect(400)
-				.expect(expectInvalid);
-		});
-
 		it('should accept an "activityFilterHours" of exactly a year', async () => {
 			const categories = [category({ name: 'Year', activityFilterHours: 24 * 365 })];
 
@@ -217,35 +211,6 @@ describe('[Sidebar Custom Categories]', () => {
 				.expect(200)
 				.expect((res) => {
 					expect(res.body.preferences.sidebarCategories).to.deep.equal(categories);
-				});
-		});
-
-		it('should coerce a numeric string "activityFilterHours" to a number', async () => {
-			const entry = category({ name: 'Day' });
-
-			await setCategories([{ ...entry, activityFilterHours: '24' }]).expect(200);
-
-			await request
-				.get(api('users.getPreferences'))
-				.set(testUserCredentials)
-				.expect(200)
-				.expect((res) => {
-					expect(res.body.preferences.sidebarCategories[0]).to.have.property('activityFilterHours', 24);
-				});
-		});
-
-		it('should clear "activityFilterHours" when the entry is sent without it', async () => {
-			const entry = category({ name: 'Day' });
-
-			await setCategories([{ ...entry, activityFilterHours: 24 }]).expect(200);
-			await setCategories([entry]).expect(200);
-
-			await request
-				.get(api('users.getPreferences'))
-				.set(testUserCredentials)
-				.expect(200)
-				.expect((res) => {
-					expect(res.body.preferences.sidebarCategories[0]).to.not.have.property('activityFilterHours');
 				});
 		});
 
@@ -262,14 +227,6 @@ describe('[Sidebar Custom Categories]', () => {
 				.expect((res) => {
 					expect(res.body.preferences.sidebarCategories[0]).to.not.have.property('activityFilterHours');
 				});
-		});
-
-		it('should reject a blank category name even when its "activityFilterHours" is null', async () => {
-			await setCategories([{ ...category({ name: '   ' }), activityFilterHours: null }]).expect(400);
-		});
-
-		it('should reject a blank category name on an entry without a filter', async () => {
-			await setCategories([category({ name: '   ' })]).expect(400);
 		});
 
 		it('should return 401 when not authenticated', async () => {

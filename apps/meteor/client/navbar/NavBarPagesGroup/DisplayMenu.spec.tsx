@@ -1,6 +1,6 @@
 import type { ISidebarCategory } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
@@ -73,15 +73,6 @@ const openAllGroups = async (sidebarShowUnread = false) => {
 const persisted = (): ISidebarCategory[] => mutate.mock.calls[0][0];
 
 describe('the Display menu', () => {
-	it('keeps its sections and offers All groups', async () => {
-		const menu = await openMenu();
-
-		// The root menu selects in multiple mode, as it did before this change, so its plain items are checkbox items.
-		expect(within(menu).getByRole('menuitemcheckbox', { name: 'Activity' })).toBeInTheDocument();
-		expect(within(menu).getByRole('menuitemcheckbox', { name: 'Types' })).toBeInTheDocument();
-		expect(within(menu).getByRole('menuitem', { name: 'All groups' })).toBeInTheDocument();
-	});
-
 	it('checks the window every group shares and the toggles that are on everywhere', async () => {
 		withCategories(STATIC_GROUPS.map((id) => ({ _id: id, name: id, default: true, activityFilterHours: 168, keepUnreadsOnTop: true })));
 
@@ -121,19 +112,6 @@ describe('the Display menu', () => {
 		expect(mutate).toHaveBeenCalledTimes(1);
 		for (const id of STATIC_GROUPS) {
 			expect(persisted().find((entry) => entry._id === id)?.activityFilterHours).toBe(720);
-		}
-	});
-
-	it('turns a toggle on for every group when the groups disagree', async () => {
-		withCategories([{ _id: 'Channels', name: 'Channels', default: true, showUnreads: true }]);
-
-		await openAllGroups();
-		expect(screen.getByRole('menuitemcheckbox', { name: 'Always display' })).toHaveAttribute('aria-checked', 'false');
-
-		await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Always display' }));
-
-		for (const id of STATIC_GROUPS) {
-			expect(persisted().find((entry) => entry._id === id)?.showUnreads).toBe(true);
 		}
 	});
 

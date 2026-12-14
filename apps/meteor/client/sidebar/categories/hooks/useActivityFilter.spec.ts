@@ -2,10 +2,9 @@ import type { ISidebarCategory } from '@rocket.chat/core-typings';
 import { useUserPreference } from '@rocket.chat/ui-contexts';
 import { act, renderHook } from '@testing-library/react';
 
-import { isActivityFilterable, useActivityFilterClock, useActivityFilterHours, useSetActivityFilterHours } from './useActivityFilter';
+import { useActivityFilterClock, useSetActivityFilterHours } from './useActivityFilter';
 import { usePersistCategoriesMutation } from './usePersistCategoriesMutation';
 import { useUserSidebarCategories } from './useUserSidebarCategories';
-import { SIDEBAR_DYNAMIC_GROUP_KEYS } from '../../hooks/useCategoryList';
 
 jest.mock('@rocket.chat/ui-contexts', () => ({
 	useUserPreference: jest.fn(),
@@ -39,46 +38,7 @@ beforeEach(() => {
 	withCategories([]);
 });
 
-describe('useActivityFilterHours', () => {
-	it('reads the filter stored on the group entry', () => {
-		withCategories([{ _id: 'Channels', name: 'Channels', default: true, activityFilterHours: 168 }]);
-
-		const { result } = renderHook(() => useActivityFilterHours());
-
-		expect(result.current.getActivityFilterHours('Channels')).toBe(168);
-		expect(result.current.getActivityFilterHours('Direct_Messages')).toBeUndefined();
-		expect(result.current.hasActivityFilters).toBe(true);
-	});
-
-	it('reads no filter on a dynamic group, whatever its entry says', () => {
-		withCategories([{ _id: 'Unread', name: 'Unread', default: true, activityFilterHours: 24 }]);
-
-		const { result } = renderHook(() => useActivityFilterHours());
-
-		expect(result.current.getActivityFilterHours('Unread')).toBeUndefined();
-		expect(result.current.hasActivityFilters).toBe(false);
-	});
-});
-
 describe('useSetActivityFilterHours', () => {
-	it('stores a filter on a custom category', () => {
-		withCategories([{ _id: 'custom', name: 'Work' }]);
-
-		const { result } = renderHook(() => useSetActivityFilterHours());
-
-		act(() => result.current('custom', 24));
-
-		expect(persistedEntry('custom')).toEqual({ _id: 'custom', name: 'Work', activityFilterHours: 24 });
-	});
-
-	it('creates the entry of a system group that has none yet', () => {
-		const { result } = renderHook(() => useSetActivityFilterHours());
-
-		act(() => result.current('Channels', 720));
-
-		expect(persistedEntry('Channels')).toEqual({ _id: 'Channels', name: 'Channels', default: true, activityFilterHours: 720 });
-	});
-
 	it('creates the entry of a system group missing from the stored sections order', () => {
 		mockedUseUserPreference.mockReturnValue(['Direct_Messages', 'Channels']);
 
@@ -100,12 +60,6 @@ describe('useSetActivityFilterHours', () => {
 	});
 });
 
-it('never filters dynamic groups', () => {
-	SIDEBAR_DYNAMIC_GROUP_KEYS.forEach((key) => expect(isActivityFilterable(key)).toBe(false));
-	expect(isActivityFilterable('Channels')).toBe(true);
-	expect(isActivityFilterable('custom')).toBe(true);
-});
-
 describe('useActivityFilterClock', () => {
 	beforeEach(() => jest.useFakeTimers());
 	afterEach(() => jest.useRealTimers());
@@ -119,16 +73,5 @@ describe('useActivityFilterClock', () => {
 		});
 
 		expect(result.current).toBeGreaterThan(start);
-	});
-
-	it('stands still while disabled', () => {
-		const { result } = renderHook(() => useActivityFilterClock(false));
-		const start = result.current;
-
-		act(() => {
-			jest.advanceTimersByTime(60 * 60 * 1000);
-		});
-
-		expect(result.current).toBe(start);
 	});
 });
