@@ -128,7 +128,10 @@ jobs:
             services=(rocketchat)
           fi
           # Prefetch is optional. Compose up still pulls missing images and checks readiness.
-          docker compose -f docker-compose-ci.yml "${fips_override[@]}" pull --include-deps --quiet "${services[@]}" > "$RUNNER_TEMP/compose-pull.log" 2>&1 &
+          (
+            docker compose -f docker-compose-ci.yml "${fips_override[@]}" pull --include-deps --quiet "${services[@]}" &&
+              touch "$RUNNER_TEMP/compose-pull.done"
+          ) > "$RUNNER_TEMP/compose-pull.log" 2>&1 &
 
       - name: Setup NodeJS
         uses: ./.github/actions/setup-node
@@ -233,7 +236,13 @@ jobs:
           done;
 
       - name: Remove unused Docker images
-        run: docker system prune -af
+        run: |
+          if [[ -f "$RUNNER_TEMP/compose-pull.log" && ! -f "$RUNNER_TEMP/compose-pull.done" ]]; then
+            echo "::warning::Image prefetch failed or is still running. Skipping Docker cleanup."
+            awk '{print "compose pull: " $0}' "$RUNNER_TEMP/compose-pull.log"
+            exit 0
+          fi
+          docker system prune -af
 
       - name: E2E Test API
         if: inputs.type == 'api'

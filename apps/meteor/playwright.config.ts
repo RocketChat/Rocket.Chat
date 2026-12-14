@@ -37,6 +37,10 @@ const excludeOtherShards = (): RegExp[] => {
 				'system-messages.spec.ts',
 			];
 	const total = (boundaries.length + 1) / 2;
+	if (!Number.isInteger(total)) {
+		throw new Error('E2E shard boundaries must define two file ranges per shard. Use an odd number of boundaries.');
+	}
+
 	const shard = Number(E2E_SHARD);
 	if (Number(E2E_TOTAL_SHARD) !== total || !Number.isInteger(shard) || shard < 1 || shard > total) {
 		throw new Error(`Invalid E2E shard ${E2E_SHARD}/${E2E_TOTAL_SHARD}. Expected ${total} shards.`);
