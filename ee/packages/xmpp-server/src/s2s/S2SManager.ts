@@ -6,14 +6,14 @@ import type Element from 'ltx/lib/Element';
 import type { ResolvedXMPPServerConfig } from '../config';
 import { ConnectionFailedError, DomainNotAllowedError, InvalidJidError, QueueOverflowError } from '../errors';
 import type { ConnectionStatus, XMPPServerEventMap } from '../events';
-import { Backoff } from './backoff';
-import type { DialbackVerdict } from './dialback';
-import { verifyDialbackKey } from './dialback';
-import type { XmppDnsResolver } from './dnsResolver';
 import { isDomainAllowed, normalizeDomain } from '../jid/normalize';
 import type { Logger } from '../logger';
 import { InboundSession } from '../stream/InboundSession';
 import { OutboundSession } from '../stream/OutboundSession';
+import { Backoff } from './backoff';
+import type { DialbackVerdict } from './dialback';
+import { verifyDialbackKey } from './dialback';
+import type { XmppDnsResolver } from './dnsResolver';
 
 const MAX_CONSECUTIVE_FAILURES = 3;
 const IDLE_REAP_INTERVAL_MS = 60000;

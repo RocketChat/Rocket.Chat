@@ -2,6 +2,8 @@ import { Avatar, Icon } from '@rocket.chat/fuselage';
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
+import VideoConfButton from '../VideoConfButton/index.js';
+import VideoConfController from '../VideoConfController/index.js';
 import VideoConfPopup from './VideoConfPopup.js';
 import VideoConfPopupBackdrop from './VideoConfPopupBackdrop.js';
 import VideoConfPopupContent from './VideoConfPopupContent.js';
@@ -12,8 +14,6 @@ import VideoConfPopupHeader from './VideoConfPopupHeader.js';
 import VideoConfPopupInfo from './VideoConfPopupInfo.js';
 import VideoConfPopupSkeleton from './VideoConfPopupSkeleton.js';
 import VideoConfPopupTitle from './VideoConfPopupTitle.js';
-import VideoConfButton from '../VideoConfButton/index.js';
-import VideoConfController from '../VideoConfController/index.js';
 
 export default {
 	component: VideoConfPopup,

@@ -1,5 +1,5 @@
-import { useControlAltShortcut } from './useControlAltShortcut.js';
 import type { ConferencePanel } from '../context/ConferenceContext.js';
+import { useControlAltShortcut } from './useControlAltShortcut.js';
 
 /** Shows or hides the chat and the participants from the keyboard. */
 export const usePanelShortcuts = (togglePanel: (panel: ConferencePanel) => void): void => {

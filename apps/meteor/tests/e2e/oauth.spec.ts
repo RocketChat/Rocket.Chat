@@ -2,13 +2,13 @@ import { randomUUID } from 'crypto';
 
 import type { IUser, LoginServiceConfiguration } from '@rocket.chat/core-typings';
 
+import { mockServerReset, mockServerSetMany } from '../data/mock-server.helper';
 import { BASE_URL, IS_EE, MOCK_SERVER_URL_FROM_SERVER } from './config/constants';
 import { Registration } from './page-objects';
 import { getSettingValueById } from './utils/getSettingValueById';
 import { setSettingValueById } from './utils/setSettingValueById';
 import type { BaseTest } from './utils/test';
 import { test, expect } from './utils/test';
-import { mockServerReset, mockServerSetMany } from '../data/mock-server.helper';
 
 type ServiceConfigurations = {
 	configurations: Array<LoginServiceConfiguration & { loginStyle?: string }>;

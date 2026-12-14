@@ -6,7 +6,6 @@ import { GenericTableCell, GenericTableRow } from '@rocket.chat/ui-client';
 import { usePermission } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import RemoveChatButton from './RemoveChatButton';
 import { OmnichannelRoomIcon } from '../../../../../components/RoomIcon/OmnichannelRoomIcon';
 import TableIconLabel from '../../../../../components/TableCells/TableIconLabel';
 import TableIdentityCell from '../../../../../components/TableCells/TableIdentityCell';
@@ -20,6 +19,7 @@ import { useOmnichannelPriorities } from '../../../hooks/useOmnichannelPrioritie
 import { useOmnichannelSource } from '../../../hooks/useOmnichannelSource';
 import { PriorityIcon } from '../../../priorities/PriorityIcon';
 import { useOmnichannelDirectoryRouter } from '../../hooks/useOmnichannelDirectoryRouter';
+import RemoveChatButton from './RemoveChatButton';
 
 /**
  * TODO: We should have a variant for aligning row cell instead of using custom CSS

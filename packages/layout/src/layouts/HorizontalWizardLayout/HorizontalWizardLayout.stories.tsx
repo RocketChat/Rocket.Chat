@@ -1,6 +1,8 @@
 import { Field, FieldDescription, FieldError, FieldHint, FieldLabel, FieldRow, InputBoxSkeleton } from '@rocket.chat/fuselage';
 import type { Meta, StoryFn } from '@storybook/react-webpack5';
 
+import ActionLink from '../../components/ActionLink/ActionLink.js';
+import { Form, FormHeader, FormFooter, FormContainer, FormTitle, FormSubtitle } from '../../components/FormPageLayout/index.js';
 import HorizontalWizardLayout from './HorizontalWizardLayout.js';
 import HorizontalWizardLayoutAside from './HorizontalWizardLayoutAside.js';
 import HorizontalWizardLayoutContent from './HorizontalWizardLayoutContent.js';
@@ -8,8 +10,6 @@ import HorizontalWizardLayoutDescription from './HorizontalWizardLayoutDescripti
 import HorizontalWizardLayoutSubtitle from './HorizontalWizardLayoutSubtitle.js';
 import HorizontalWizardLayoutTitle from './HorizontalWizardLayoutTitle.js';
 import HorizontalWizardTextHighlight from './HorizontalWizardTextHighlight.js';
-import ActionLink from '../../components/ActionLink/ActionLink.js';
-import { Form, FormHeader, FormFooter, FormContainer, FormTitle, FormSubtitle } from '../../components/FormPageLayout/index.js';
 
 export default {
 	title: 'layouts/HorizontalWizardLayout',

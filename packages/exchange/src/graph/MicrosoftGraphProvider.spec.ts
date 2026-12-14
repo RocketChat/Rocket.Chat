@@ -1,6 +1,6 @@
-import { MicrosoftGraphProvider, parseGraphDateTime } from './MicrosoftGraphProvider';
 import type { ExchangeEventUpsert } from '../definition/types';
 import { MAX_CONTACT_PHOTO_BYTES } from '../sync/limits';
+import { MicrosoftGraphProvider, parseGraphDateTime } from './MicrosoftGraphProvider';
 
 const serverFetch = jest.fn();
 

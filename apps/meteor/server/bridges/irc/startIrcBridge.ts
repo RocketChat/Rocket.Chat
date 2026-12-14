@@ -1,5 +1,5 @@
-import Bridge from './irc-bridge';
 import { settings } from '../../settings/cached';
+import Bridge from './irc-bridge';
 
 let current: Bridge | undefined;
 

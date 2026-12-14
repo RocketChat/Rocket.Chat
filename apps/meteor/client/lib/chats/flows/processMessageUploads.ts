@@ -4,9 +4,9 @@ import { imperativeModal, GenericModal } from '@rocket.chat/ui-client';
 
 import { t } from '../../../../lib/i18n';
 import { getFileExtension } from '../../../../lib/utils/getFileExtension';
-import { sdk } from '../../SDKClient';
 import { e2e } from '../../e2ee/rocketchat.e2e';
 import type { E2ERoom } from '../../e2ee/rocketchat.e2e.room';
+import { sdk } from '../../SDKClient';
 import { dispatchToastMessage } from '../../toast';
 import type { ChatAPI, UploadsAPI } from '../ChatAPI';
 import { isEncryptedUpload, type EncryptedUpload } from '../Upload';

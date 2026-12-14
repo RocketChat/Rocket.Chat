@@ -13,13 +13,14 @@ import { Logger } from '@rocket.chat/logger';
 import { Messages, Rooms, Subscriptions, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 
-import { XMPPServer } from '../XMPPServer';
 import { XMPP_SERVER_DEFAULTS, type MucJoinDecision, type XMPPServerConfig } from '../config';
 import { InvalidJidError } from '../errors';
 import type { IncomingChatMessage, IncomingPresence, XMPPServerEventMap } from '../events';
-import type { XMPPServerConfiguration } from './configuration';
 import { normalizeDomain, normalizeUserBareJid } from '../jid/normalize';
 import type { Logger as CoreLogger } from '../logger';
+import type { XmppDnsResolver } from '../s2s/dnsResolver';
+import { XMPPServer } from '../XMPPServer';
+import type { XMPPServerConfiguration } from './configuration';
 import { isXMPPSettingKey, readXMPPServerConfiguration } from './configuration';
 import { domainOfJid, localJidOf, localUsernameOf, remoteUsernameOf, toBareJid } from './helpers/jid';
 import { deriveInboundEventId, deriveInboundMessageId } from './helpers/messageId';
@@ -27,7 +28,6 @@ import type { InboundEventKey, InboundMessageKey } from './helpers/messageId';
 import { mapPresenceToStatus, mapStatusToPresence } from './helpers/presence';
 import { mirroredRoomDisplayName, mirroredRoomName } from './helpers/remoteRoom';
 import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './helpers/xmppUser';
-import type { XmppDnsResolver } from '../s2s/dnsResolver';
 
 function toCoreLogger(logger: Logger): CoreLogger {
 	const log = (level: 'debug' | 'info' | 'warn' | 'error') => (obj: unknown, msg?: string) => {

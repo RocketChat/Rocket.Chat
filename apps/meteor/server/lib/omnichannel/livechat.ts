@@ -4,9 +4,9 @@ import jsdom from 'jsdom';
 import mem from 'mem';
 import { WebApp } from 'meteor/webapp';
 
-import { addServerUrlToIndex } from './Assets';
 import { settings } from '../../settings';
 import { readPrivateAssetText } from '../privateAssets';
+import { addServerUrlToIndex } from './Assets';
 
 let indexHtml: string | undefined;
 

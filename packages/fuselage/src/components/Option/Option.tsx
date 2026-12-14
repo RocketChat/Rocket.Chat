@@ -6,8 +6,8 @@ import { prevent } from '../../helpers/prevent';
 import { useArrayLikeClassNameProp } from '../../hooks/useArrayLikeClassNameProp';
 import { Icon, type IconProps } from '../Icon';
 import { Item, ItemContent, ItemIcon, ItemMedia, ItemTitle, type ItemAttributes } from '../Item';
-import { OptionListPointerContext } from './OptionListPointerContext';
 import { wrapText } from '../Item/wrapText';
+import { OptionListPointerContext } from './OptionListPointerContext';
 
 export type OptionProps<TLabel = ReactNode> = RefAttributes<HTMLElement> & {
 	is?: 'li' | 'div';

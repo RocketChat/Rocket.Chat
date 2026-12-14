@@ -2,9 +2,9 @@ import type { IUser } from '@rocket.chat/core-typings';
 import { Rooms, Users } from '@rocket.chat/models';
 import { pick } from '@rocket.chat/tools';
 
-import { logger } from './logger';
 import { insertUser } from '../auth/insertUser';
 import { createRoom } from '../rooms/createRoom';
+import { logger } from './logger';
 
 type CASUserOptions = {
 	attributes: Record<string, string | undefined>;

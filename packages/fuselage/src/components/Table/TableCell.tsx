@@ -2,13 +2,13 @@
 import { styled, Text, View } from '@tamagui/core';
 import { useContext } from 'react';
 
-import { TableHeadContext } from './TableHead';
-import type { WebTableCellProps } from './TableWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import { PressTarget } from '../PressTarget';
+import { TableHeadContext } from './TableHead';
+import type { WebTableCellProps } from './TableWebProps';
 
 export type TableCellProps = WebTableCellProps;
 

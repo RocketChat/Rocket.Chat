@@ -6,10 +6,10 @@ import type { HttpBindings } from '@rocket.chat/http-router';
 import type { Context } from 'hono';
 import serveStatic from 'serve-static';
 
-import { fallbackUrlUnder, pathnameOf, routePatternUnder } from './fallbackUrl';
-import { httpApp } from './httpServer';
 import { setStaticFilesHeaders } from '../cors/cors';
 import { SystemLogger } from '../logger/system';
+import { fallbackUrlUnder, pathnameOf, routePatternUnder } from './fallbackUrl';
+import { httpApp } from './httpServer';
 
 type RootContext = Context<{ Bindings: HttpBindings }>;
 

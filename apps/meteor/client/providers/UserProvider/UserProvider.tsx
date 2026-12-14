@@ -10,14 +10,9 @@ import type { ContextType, ReactNode } from 'react';
 import { useEffect, useMemo, useRef } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 
-import { useClearRemovedRoomsHistory } from './hooks/useClearRemovedRoomsHistory';
-import { useDeleteUser } from './hooks/useDeleteUser';
-import { useEmailVerificationWarning } from './hooks/useEmailVerificationWarning';
-import { useReloadAfterLogin } from './hooks/useReloadAfterLogin';
-import { useUpdateAvatar } from './hooks/useUpdateAvatar';
 import { useIdleConnection } from '../../hooks/useIdleConnection';
-import type { IDocumentMapStore } from '../../lib/cachedStores/DocumentMapStore';
 import { applyQueryOptions } from '../../lib/cachedStores/applyQueryOptions';
+import type { IDocumentMapStore } from '../../lib/cachedStores/DocumentMapStore';
 import { getDdpSdk } from '../../lib/sdk/ddpSdk';
 import { settings } from '../../lib/settings';
 import { useUserIdStore } from '../../lib/user';
@@ -25,6 +20,11 @@ import { logout } from '../../meteor/accounts';
 import { logoutFromSamlIdp } from '../../meteor/login/saml';
 import { Users, Rooms, Subscriptions } from '../../stores';
 import { useSamlInviteToken } from '../../views/invite/hooks/useSamlInviteToken';
+import { useClearRemovedRoomsHistory } from './hooks/useClearRemovedRoomsHistory';
+import { useDeleteUser } from './hooks/useDeleteUser';
+import { useEmailVerificationWarning } from './hooks/useEmailVerificationWarning';
+import { useReloadAfterLogin } from './hooks/useReloadAfterLogin';
+import { useUpdateAvatar } from './hooks/useUpdateAvatar';
 
 export type UserProviderProps = {
 	children: ReactNode;

@@ -5,10 +5,10 @@ import * as UiKit from '@rocket.chat/ui-kit';
 import { useContext } from 'react';
 import { Image, Text, View } from 'react-native';
 
-import { isRemoteImage } from './elements';
-import type { NativeSurfaceRenderer } from '../UiKitMessage';
 import { UiKitContext } from '../context';
 import { renderTextObject } from '../text';
+import type { NativeSurfaceRenderer } from '../UiKitMessage';
+import { isRemoteImage } from './elements';
 
 export function CardBlock({ block, renderer }: { block: UiKit.CardBlock; renderer: NativeSurfaceRenderer }) {
 	const { theme } = useContext(UiKitContext);

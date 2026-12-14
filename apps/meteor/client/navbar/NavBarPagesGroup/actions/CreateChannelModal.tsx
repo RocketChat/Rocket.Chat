@@ -15,7 +15,6 @@ import type { ComponentProps } from 'react';
 import { useId, useEffect, useMemo } from 'react';
 import { useForm, Controller, FormProvider, useWatch, useFormState } from 'react-hook-form';
 
-import { useEncryptedRoomDescription } from './useEncryptedRoomDescription';
 import type { AbacRoomCreation } from '../../../components/ABAC/AbacRoomCreation';
 import {
 	AbacManagedField,
@@ -28,6 +27,7 @@ import UserAutoCompleteMultiple from '../../../components/UserAutoCompleteMultip
 import { useCreateChannelTypePermission } from '../../../hooks/useCreateChannelTypePermission';
 import { useIsFederationEnabled } from '../../../hooks/useIsFederationEnabled';
 import { useGoToRoom } from '../../../views/room/hooks/useGoToRoom';
+import { useEncryptedRoomDescription } from './useEncryptedRoomDescription';
 
 export type CreateChannelModalProps = {
 	teamId?: string;

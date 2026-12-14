@@ -4,9 +4,9 @@ import * as UiKit from '@rocket.chat/ui-kit';
 import { useState, useContext } from 'react';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
 
+import { UiKitContext } from '../context';
 import { isRemoteImage } from './elements';
 import type { BlockProps } from './layout';
-import { UiKitContext } from '../context';
 
 const maxImageHeight = 360;
 

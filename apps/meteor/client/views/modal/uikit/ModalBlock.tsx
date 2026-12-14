@@ -17,8 +17,8 @@ import type * as UiKit from '@rocket.chat/ui-kit';
 import type { FormEvent, FormEventHandler } from 'react';
 import { useContext, useId, useCallback, useEffect, useMemo, useRef } from 'react';
 
-import { getButtonStyle } from './getButtonStyle';
 import { getURL } from '../../../lib/getURL';
+import { getButtonStyle } from './getButtonStyle';
 
 const focusableElementsString = `
 	a[href]:not([tabindex="-1"]),

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import type { ReactNode } from 'react';
 
 import { Avatar } from '../Avatar';
+import { avatarUrl } from './helpers';
 import Message, { type MessageProps } from './Message';
 import MessageBlock from './MessageBlock';
 import MessageBody from './MessageBody';
@@ -25,7 +26,6 @@ import { MessageStatusIndicator, MessageStatusIndicatorItem } from './MessageSta
 import MessageTimestamp from './MessageTimestamp';
 import { MessageToolbar, MessageToolbarItem, MessageToolbarWrapper } from './MessageToolbar';
 import MessageUsername from './MessageUsername';
-import { avatarUrl } from './helpers';
 
 export default {
 	title: 'Message/Message on Item',

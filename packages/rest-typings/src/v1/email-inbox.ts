@@ -1,9 +1,9 @@
 import type { IEmailInbox } from '@rocket.chat/core-typings';
 
-import { ajv, ajvQuery } from './Ajv';
-import { paginationQueryProperties } from './pagination';
 import type { PaginatedRequest } from '../helpers/PaginatedRequest';
 import type { PaginatedResult } from '../helpers/PaginatedResult';
+import { ajv, ajvQuery } from './Ajv';
+import { paginationQueryProperties } from './pagination';
 
 type EmailInboxListProps = PaginatedRequest<Record<never, never>>;
 

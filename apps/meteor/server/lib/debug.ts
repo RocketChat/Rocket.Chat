@@ -4,9 +4,9 @@ import { Logger } from '@rocket.chat/logger';
 import { tracerActiveSpan } from '@rocket.chat/tracing';
 import { Meteor } from 'meteor/meteor';
 
+import { settings } from '../settings';
 import { getMethodArgs } from './logger/logPayloads';
 import { metrics } from './metrics';
-import { settings } from '../settings';
 import { getModifiedHttpHeaders } from './shared/getModifiedHttpHeaders';
 
 const logger = new Logger('Meteor');

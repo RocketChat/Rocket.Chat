@@ -22,15 +22,14 @@ import {
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
-import { findGuest, findRoom, settings, findAgent } from './lib/livechat';
 import { canAccessRoomAsync } from '../../../lib/authorization';
 import { hasPermissionAsync } from '../../../lib/authorization/hasPermission';
 import { callbacks } from '../../../lib/callbacks';
 import { i18n } from '../../../lib/i18n';
-import { normalizeTransferredByData } from '../../../lib/omnichannel/Helper';
 import { closeLivechatRoom } from '../../../lib/omnichannel/closeLivechatRoom';
 import { closeRoom } from '../../../lib/omnichannel/closeRoom';
 import { saveGuest } from '../../../lib/omnichannel/guests';
+import { normalizeTransferredByData } from '../../../lib/omnichannel/Helper';
 import type { CloseRoomParams } from '../../../lib/omnichannel/localTypes';
 import { livechatLogger } from '../../../lib/omnichannel/logger';
 import { createRoom, removeOmnichannelRoom, saveRoomInfo } from '../../../lib/omnichannel/rooms';
@@ -39,6 +38,7 @@ import { addUserToRoom } from '../../../lib/rooms/addUserToRoom';
 import { settings as rcSettings } from '../../../settings';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
 import { isWidget } from '../../lib/isWidget';
+import { findGuest, findRoom, settings, findAgent } from './lib/livechat';
 
 const isAgentWithInfo = (agentObj: ILivechatAgent | { hiddenInfo: boolean }): agentObj is ILivechatAgent => !('hiddenInfo' in agentObj);
 

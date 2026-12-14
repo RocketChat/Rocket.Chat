@@ -3,9 +3,9 @@ import { CheckBox } from '@rocket.chat/fuselage';
 import { GenericTable, GenericTableHeaderCell, GenericTableBody, GenericTableHeader, useSort } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import ChannelDeletionTableRow from './ChannelDeletionTableRow';
 import ChannelSelectionFrame from '../../../../layout/ChannelSelectionFrame';
 import SelectAllHeader from '../../../../layout/SelectAllHeader';
+import ChannelDeletionTableRow from './ChannelDeletionTableRow';
 
 export type ChannelDeletionTableProps = {
 	rooms: Serialized<IRoom>[];

@@ -4,13 +4,13 @@ import { Random } from '@rocket.chat/random';
 import { useRouter, useUserPreference } from '@rocket.chat/ui-contexts';
 import { useVideoConfJoinCall } from '@rocket.chat/ui-video-conf';
 
-import { useNotificationAllowed } from './useNotificationAllowed';
 import { stripTags } from '../../../lib/utils/stringUtils';
-import { sdk } from '../../lib/SDKClient';
 import { getUserAvatarURL } from '../../lib/getUserAvatarURL';
 import { onClientMessageReceived } from '../../lib/onClientMessageReceived';
 import { isSeenLater, openNotifications } from '../../lib/openNotifications';
+import { sdk } from '../../lib/SDKClient';
 import { Subscriptions } from '../../stores';
+import { useNotificationAllowed } from './useNotificationAllowed';
 
 export const useNotification = () => {
 	const requireInteractionPreference = useUserPreference('desktopNotificationRequireInteraction');

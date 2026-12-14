@@ -2,12 +2,12 @@ import { useBorderBoxSize, useButtonPattern, useMergedRefs } from '@rocket.chat/
 import { styled, Text, View } from '@tamagui/core';
 import { useCallback, useMemo, useRef } from 'react';
 
-import type { BannerContract, BannerVariant } from './Banner.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivElement, WebDivProps } from '../../types/WebElementProps';
 import { IconButton } from '../Button';
+import type { BannerContract, BannerVariant } from './Banner.contract';
 
 export type { BannerVariant } from './Banner.contract';
 

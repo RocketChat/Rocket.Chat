@@ -10,10 +10,10 @@ import type {
 	To,
 } from '@rocket.chat/ui-contexts';
 
-import { Context, Page } from './page';
 import { appLayout } from '../lib/appLayout';
 import { getRootUrlPathPrefix } from '../lib/meteorRuntimeConfig';
 import { roomCoordinator } from '../lib/rooms/roomCoordinator';
+import { Context, Page } from './page';
 
 export class Router implements RouterContextValue {
 	private readonly pathRegExp = /(:[\w()\\+*.?[\]-]+)+/g;

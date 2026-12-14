@@ -6,9 +6,9 @@ import { useEffect } from 'react';
 import { useForm, Controller, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { getErrorMessage } from '../../lib/errorHandling';
 import type { OnConfirm } from './TwoFactorModal';
 import { Method } from './TwoFactorModal';
-import { getErrorMessage } from '../../lib/errorHandling';
 
 export type TwoFactorEmailModalProps = {
 	onConfirm: OnConfirm;

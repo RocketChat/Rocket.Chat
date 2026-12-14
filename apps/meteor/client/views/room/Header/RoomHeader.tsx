@@ -5,17 +5,17 @@ import type { ReactNode } from 'react';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useUserIsSubscribed } from '../contexts/RoomContext';
 import FederatedRoomOriginServer from './FederatedRoomOriginServer';
+import Encrypted from './icons/Encrypted';
+import Favorite from './icons/Favorite';
+import RoomHeaderCategoryMenu from './icons/RoomHeaderCategoryMenu';
+import Translate from './icons/Translate';
 import ParentRoom from './ParentRoom';
 import RoomMemberStatus from './RoomMemberStatus';
 import RoomTitle from './RoomTitle';
 import RoomToolbox from './RoomToolbox';
 import RoomTopic from './RoomTopic';
-import Encrypted from './icons/Encrypted';
-import Favorite from './icons/Favorite';
-import RoomHeaderCategoryMenu from './icons/RoomHeaderCategoryMenu';
-import Translate from './icons/Translate';
-import { useUserIsSubscribed } from '../contexts/RoomContext';
 
 export type RoomHeaderProps = {
 	room: IRoom;

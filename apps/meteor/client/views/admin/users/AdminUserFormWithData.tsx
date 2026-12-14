@@ -4,8 +4,8 @@ import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { ContextualbarContent, FormSkeleton } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import AdminUserForm from './AdminUserForm';
 import { useUserInfoQuery } from '../../../hooks/useUserInfoQuery';
+import AdminUserForm from './AdminUserForm';
 
 export type AdminUserFormWithDataProps = {
 	uid: IUser['_id'];

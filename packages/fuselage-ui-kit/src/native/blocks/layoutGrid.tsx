@@ -5,8 +5,8 @@ import { useContext } from 'react';
 import { Text, View } from 'react-native';
 
 import { renderNestedBlocks } from '../../utils/renderNestedBlocks';
-import type { NativeSurfaceRenderer } from '../UiKitMessage';
 import { UiKitContext } from '../context';
+import type { NativeSurfaceRenderer } from '../UiKitMessage';
 
 const widthFlex = { narrow: 1, standard: 2, wide: 3 } as const;
 // Narrow screens wrap items instead of shrinking them below these widths

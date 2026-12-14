@@ -1,7 +1,5 @@
 import type { ExtendedFetchOptions, Response } from '@rocket.chat/server-fetch';
 
-import { DEFAULT_GRAPH_HOST, GraphTokenClient } from './GraphTokenClient';
-import type { GraphTokenClientConfig } from './GraphTokenClient';
 import type { IExchangeProvider } from '../definition/IExchangeProvider';
 import type {
 	ContactFolder,
@@ -20,6 +18,8 @@ import { ExchangeError, isExchangeError } from '../errors';
 import { fetchGraphWithRetry } from '../http/fetchGraphWithRetry';
 import { logger } from '../logger';
 import { MAX_CONTACT_PHOTO_BYTES } from '../sync/limits';
+import { DEFAULT_GRAPH_HOST, GraphTokenClient } from './GraphTokenClient';
+import type { GraphTokenClientConfig } from './GraphTokenClient';
 
 const GRAPH_API_VERSION = 'v1.0';
 

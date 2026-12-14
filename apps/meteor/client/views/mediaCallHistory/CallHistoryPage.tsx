@@ -8,6 +8,7 @@ import type { CallHistoryContact } from '@rocket.chat/ui-voip/views';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import UserInfoWithData from '../room/contextualBar/UserInfo/UserInfoWithData';
 import CallHistoryPageFilters, { useCallHistoryPageFilters } from './CallHistoryPageFilters';
 import type { CallHistoryTab } from './CallHistoryPageLayout';
 import CallHistoryPageLayout from './CallHistoryPageLayout';
@@ -16,7 +17,6 @@ import CallHistoryRowInternalUser from './CallHistoryRowInternalUser';
 import CallHistoryRowUnknownUser from './CallHistoryRowUnknownUser';
 import MediaCallHistoryContextualbar from './MediaCallHistoryContextualbar';
 import { getExternalContact } from './MediaCallHistoryExternal';
-import UserInfoWithData from '../room/contextualBar/UserInfo/UserInfoWithData';
 
 const getSort = (sortBy: 'contact' | 'type' | 'status' | 'timestamp', sortDirection: 'asc' | 'desc') => {
 	const sortDirectionValue = sortDirection === 'asc' ? 1 : -1;

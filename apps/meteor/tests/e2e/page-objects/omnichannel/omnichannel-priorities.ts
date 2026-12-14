@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 
-import { OmnichannelAdmin, OmnichannelSectionsHref } from './omnichannel-admin';
 import { ToastMessages } from '../fragments';
 import { FlexTab } from '../fragments/flextabs/flextab';
 import { OmnichannelResetPrioritiesModal } from '../fragments/modals';
+import { OmnichannelAdmin, OmnichannelSectionsHref } from './omnichannel-admin';
 
 class OmnichannelEditPriorityFlexTab extends FlexTab {
 	readonly toastMessage: ToastMessages;

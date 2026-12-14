@@ -5,9 +5,9 @@ import * as UiKit from '@rocket.chat/ui-kit';
 import { useContext } from 'react';
 import { Linking, Text, View } from 'react-native';
 
+import { UiKitContext } from '../context';
 import type { BlockProps } from './layout';
 import { RichTextBlock } from './richText';
-import { UiKitContext } from '../context';
 
 const dummyRenderer = {} as any;
 

@@ -27,9 +27,9 @@ import { useId, useMemo } from 'react';
 import { FormProvider, useForm, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 import { CustomFieldsAdditionalForm } from '../additionalForms';
 import { useRemoveCustomField } from './useRemoveCustomField';
-import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 
 export type EditCustomFieldsFormData = {
 	field: string;

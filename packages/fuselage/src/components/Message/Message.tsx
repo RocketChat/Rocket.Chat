@@ -1,8 +1,8 @@
-import type { MessageContract } from './Message.contract';
-import { MessagePendingContext } from './MessageContext';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import Item from '../Item/Item';
 import type { ItemAttributes, ItemInset } from '../Item/types';
+import type { MessageContract } from './Message.contract';
+import { MessagePendingContext } from './MessageContext';
 
 export type MessageProps = Omit<MessageContract, 'ref'> &
 	ItemAttributes & {

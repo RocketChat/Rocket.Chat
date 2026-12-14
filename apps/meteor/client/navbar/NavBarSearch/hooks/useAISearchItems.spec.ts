@@ -5,8 +5,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { AISearchResult } from '@rocket.chat/rest-typings';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import { useAISearchItems } from './useAISearchItems';
 import { createFakeSubscription } from '../../../../tests/mocks/data';
+import { useAISearchItems } from './useAISearchItems';
 
 let mockDebounce: (value: unknown) => unknown = (value) => value;
 

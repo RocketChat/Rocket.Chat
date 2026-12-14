@@ -4,10 +4,10 @@ import * as UiKit from '@rocket.chat/ui-kit';
 import { useMemo, useState, useContext } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 
-import { isRemoteImage } from './elements';
-import type { BlockProps } from './layout';
 import { renderNestedBlocks } from '../../utils/renderNestedBlocks';
 import { UiKitContext } from '../context';
+import { isRemoteImage } from './elements';
+import type { BlockProps } from './layout';
 
 const maxWidths: Record<string, number | undefined> = { narrow: 280, standard: undefined, wide: 640, full: undefined };
 

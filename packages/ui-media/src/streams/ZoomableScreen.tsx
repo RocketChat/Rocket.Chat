@@ -7,9 +7,9 @@ import type { AriaAttributes } from 'react';
 import { useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import StreamVideo from './StreamVideo.js';
 import type { ScreenZoom, ScreenZoomChange } from './screenZoom.js';
 import { UNZOOMED, confineTo, screenZoomTransform } from './screenZoom.js';
+import StreamVideo from './StreamVideo.js';
 import { usePictureExtent } from './usePictureExtent.js';
 import { useScreenZoomGestures } from './useScreenZoomGestures.js';
 

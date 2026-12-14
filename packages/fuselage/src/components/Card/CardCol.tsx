@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 import { useContext } from 'react';
 
-import { CardContext } from './CardContext';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { ContainerContract } from '../../types/Container.contract';
 import type { WebDivProps } from '../../types/WebBoundProps';
+import { CardContext } from './CardContext';
 
 export type CardColProps = WebDivProps<ContainerContract>;
 

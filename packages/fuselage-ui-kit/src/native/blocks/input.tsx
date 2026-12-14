@@ -4,9 +4,9 @@ import * as UiKit from '@rocket.chat/ui-kit';
 import { useContext, useState } from 'react';
 import { View, Text } from 'react-native';
 
-import type { NativeSurfaceRenderer } from '../UiKitMessage';
 import { UiKitContext } from '../context';
 import { renderTextObject } from '../text';
+import type { NativeSurfaceRenderer } from '../UiKitMessage';
 
 type InputType = 'text' | 'number' | 'email' | 'url' | 'textarea';
 

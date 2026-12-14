@@ -14,8 +14,8 @@ import { useId } from 'react';
 import { Controller, useFieldArray, useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { ConditionForm } from './ConditionForm';
 import { ActionForm } from './actions/ActionForm';
+import { ConditionForm } from './ConditionForm';
 
 export type TriggersPayload = {
 	name: string;

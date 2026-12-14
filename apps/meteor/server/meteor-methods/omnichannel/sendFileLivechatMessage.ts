@@ -10,8 +10,8 @@ import { LivechatVisitors, LivechatRooms } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import { ajv } from '@rocket.chat/rest-typings';
 
-import { sendMessageLivechat } from './sendMessageLivechat';
 import { FileUpload } from '../../lib/media/file-upload';
+import { sendMessageLivechat } from './sendMessageLivechat';
 
 interface ISendFileLivechatMessage {
 	roomId: string;

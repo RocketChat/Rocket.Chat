@@ -1,6 +1,5 @@
 import { faker } from '@faker-js/faker';
 
-import { resetOwnE2EKey } from './resetOwnE2EKey';
 import { ADMIN_CREDENTIALS } from '../config/constants';
 import { Users } from '../fixtures/userStates';
 import { EncryptedRoomPage } from '../page-objects/encrypted-room';
@@ -10,6 +9,7 @@ import { LoginPage } from '../page-objects/login';
 import { deletePrivateRoomsByName } from '../utils';
 import { preserveSettings } from '../utils/preserveSettings';
 import { test, expect } from '../utils/test';
+import { resetOwnE2EKey } from './resetOwnE2EKey';
 
 const settingsList = [
 	'E2E_Enable',
