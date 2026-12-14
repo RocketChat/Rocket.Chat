@@ -346,6 +346,11 @@ The service's `/stats` is on `XMPP_STACK_SERVICE_PORT` (3039), and the DDP strea
 `XMPP_STACK_DDP_PORT` (4000). The license is validated against `XMPP_STACK_ROOT_URL`,
 `http://rc.host` by default.
 
+`XMPP_STACK_RC_PORT` is a proxy, as in a microservices deployment: it sends `/websocket` and
+`/sockjs` to the DDP streamer and everything else to Rocket.Chat. A user is online only while
+they hold a DDP streamer session, so a browser on that port is what shows a Rocket.Chat user
+online to XMPP contacts. XMPP clients such as Gajim send typing only to a contact who is online.
+
 Inside the stack each server's domain and `conference.` subdomain are network aliases, with
 no SRV records, so both sides reach each other on 5269. The `certs` container issues a private
 CA and both servers' certificates on the first start, into `docker-compose/certs/generated/`
