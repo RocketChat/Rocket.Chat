@@ -134,7 +134,7 @@ describe('MucService.handlePossibleInvite', () => {
 	});
 });
 
-describe('MucService.handlePossibleInvite with a bounce (hosted-muc R20)', () => {
+describe('MucService.handlePossibleInvite with a bounce (hosted-muc R22)', () => {
 	it.each([
 		['mediated', `<x xmlns='http://jabber.org/protocol/muc#user'><invite from='diego@rc.tld'/></x>`],
 		['direct', `<x xmlns='jabber:x:conference' jid='team@conference.rc.tld'/>`],
@@ -233,7 +233,7 @@ describe('MucService.handleStanza (hosted-muc R17)', () => {
 	});
 });
 
-describe('MucService delivery errors (hosted-muc R20)', () => {
+describe('MucService delivery errors (hosted-muc R22)', () => {
 	const setupWithOccupant = async (logger?: Logger) => {
 		const { muc, sent, events } = setup(logger);
 		const left: XMPPServerEventMap['muc.occupantLeft'][] = [];

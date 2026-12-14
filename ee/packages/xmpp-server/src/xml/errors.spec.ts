@@ -7,7 +7,7 @@ const p = (xmlString: string): Element => parse(xmlString) as unknown as Element
 
 const NS = 'urn:ietf:params:xml:ns:xmpp-stanzas';
 
-describe('stanzaErrorCondition (hosted-muc R20)', () => {
+describe('stanzaErrorCondition (hosted-muc R22)', () => {
 	it.each([
 		['declared on the condition', `<error type='wait'><recipient-unavailable xmlns='${NS}'/></error>`],
 		['declared under a prefix on the error', `<error type='wait' xmlns:e='${NS}'><e:recipient-unavailable/></error>`],

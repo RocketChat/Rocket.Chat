@@ -510,7 +510,7 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 			await erin.joinRoom(muc);
 		});
 
-		it('removes an occupant who bounces a delivery error with 333, keeping them a member who can join again (R20, R4)', async () => {
+		it('removes an occupant who bounces a delivery error with 333, keeping them a member who can join again (R22, R4)', async () => {
 			// What the room gets back when a stanza it sent to erin could not be delivered (RFC 6120 §8.3.3.13)
 			await erin.send(
 				xml(
