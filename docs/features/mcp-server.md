@@ -111,13 +111,27 @@ Tool **descriptions** are sourced from the route schema's own `description` (add
 - the caller's credential — `X-User-Id` + `X-Auth-Token` for a PAT, `Authorization: Bearer` for an OAuth access token — so all validation and permission checks run exactly as for a real REST client — **zero duplicated business logic**;
 - `X-Real-IP` set to the resolved client address (`this.requestIp`), so the target endpoint's per-route rate limiter keys on the real client rather than the loopback address.
 
-The REST response is wrapped as MCP `content` (`type: "text"`); a non-2xx REST response is returned with `isError: true`. Internal calls time out after 20 seconds. REST bodies and final encoded MCP responses are capped at 5 MiB; batched calls use bounded concurrency and share a single streaming body budget to limit retained response data.
+The REST response is wrapped as MCP `content` (`type: "text"`), except a file, which is returned as itself ([Reading files](#reading-files)); a non-2xx REST response is returned with `isError: true`. Internal calls time out after 20 seconds. REST bodies and final encoded MCP responses are capped at 5 MiB; batched calls use bounded concurrency and share a single streaming body budget to limit retained response data.
 
 ## Sending files
 
-The arguments of an MCP tool call are JSON inside the JSON-RPC message, so a tool cannot take a `multipart/form-data` upload: the file has to travel as a string, in base64 or as plain text. The extended set exposes `post_rooms_sendFile` for this. It maps to `rooms.sendFile`, which takes the file in a JSON body and stores and posts it through the same code as `rooms.media` and `rooms.mediaConfirm`, so the workspace upload rules apply as for any other upload. Its size limit, and why a file sent as JSON has one, are in [Sending files to rooms](room-file-uploads.md#sending-a-file-as-json).
+The arguments of an MCP tool call are JSON inside the JSON-RPC message, so a tool cannot take a `multipart/form-data` upload: the file has to travel as a string, in base64 or as plain text. The extended set exposes `post_rooms_sendFile` for this. It maps to `rooms.sendFile`, which takes the file in a JSON body and stores and posts it through the same code as `rooms.media` and `rooms.mediaConfirm`, so the workspace upload rules apply as for any other upload. Its size limit, and why a file sent as JSON has one, are in [Sending and reading files in rooms](room-file-uploads.md#sending-a-file-as-json).
 
-The model writes the content of the call itself, so a text file it wrote is best sent with `encoding: "utf8"`, and a binary file costs its whole base64 encoding in output tokens. Reading the content of a file is not exposed.
+The model writes the content of the call itself, so a text file it wrote is best sent with `encoding: "utf8"`, and a binary file costs its whole base64 encoding in output tokens.
+
+## Reading files
+
+The extended set exposes `get_rooms_getFile`, which maps to `rooms.getFile`: it returns a file sent to a room, with its content in base64, to the users who can download it. The ID of a file is in the `files` of the message that posted it, which for an image also lists its thumbnail. The size limit, who can read a file, and why encrypted files are rejected are in [Sending and reading files in rooms](room-file-uploads.md#reading-a-file-as-json).
+
+Base64 in a text block would cost the model its whole length in input tokens, and the model could not see an image through it. So the server returns the file as itself, after a text block with the file's details:
+
+| Media type | Content block |
+| --- | --- |
+| `image/png`, `image/jpeg`, `image/gif`, `image/webp` | `image`, the image types MCP clients pass to a model |
+| `text/*`, `application/json`, `application/xml`, `application/yaml`, `application/javascript`, `application/sql`, `application/x-sh`, and types ending in `+json` or `+xml` | `text`, with the file decoded as UTF-8 |
+| Any other, or a text file that is not valid UTF-8 | `resource`, with the content as a `blob` and the file's download address as its `uri` |
+
+Which routes return a file, and how each block is built, is in `toolContent.ts`. A failed call, and any other route, is returned as JSON text.
 
 ## Rate limiting
 
@@ -174,6 +188,7 @@ curl -s "${H[@]}" http://localhost:3000/api/v1/mcp \
 | JSON-RPC handlers (`initialize`/`tools/list`/`tools/call`/…)                 | `apps/meteor/ee/server/api/mcp/server.ts`                                                          |
 | Tool catalog (curated + extended allow-list, variants, schema normalization) | `apps/meteor/ee/server/api/mcp/catalog.ts`                                                         |
 | Tool dispatch (loopback to REST as the user)                                 | `apps/meteor/ee/server/api/mcp/dispatch.ts`                                                        |
+| Tool results as MCP content (a file as itself, anything else as JSON)        | `apps/meteor/ee/server/api/mcp/toolContent.ts`                                                     |
 | License-gated permission seed (`access-mcp`)                                | `apps/meteor/ee/server/startup/mcp.ts`                                                             |
 | EE module load                                                               | `apps/meteor/ee/server/api/index.ts`                                                               |
 | Settings (license-gated)                                                     | `apps/meteor/server/settings/ai.ts`                                                                |

@@ -168,6 +168,30 @@ describe('MCP JSON-RPC server', () => {
 		});
 	});
 
+	it('returns a file a tool reads as the file itself', async () => {
+		const getFileTool = { ...tool, name: 'get_rooms_getFile', path: '/api/v1/rooms.getFile' };
+		const file = { _id: 'file-id', name: 'logo.png', type: 'image/png', size: 4, rid: 'room-id' };
+		getCuratedTools.returns([getFileTool]);
+		dispatchTool.resolves({ ok: true, status: 200, body: { success: true, file, content: 'cG5nIQ==' } });
+
+		const response = await handleRpcMessage(
+			{ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: getFileTool.name, arguments: { fileId: 'file-id' } } },
+			auth,
+		);
+
+		expect(response).to.deep.equal({
+			jsonrpc: '2.0',
+			id: 7,
+			result: {
+				content: [
+					{ type: 'text', text: JSON.stringify({ file }) },
+					{ type: 'image', data: 'cG5nIQ==', mimeType: 'image/png' },
+				],
+				isError: false,
+			},
+		});
+	});
+
 	it('marks unsuccessful REST responses as tool errors', async () => {
 		dispatchTool.resolves({ ok: false, status: 403, body: { error: 'Forbidden' } });
 

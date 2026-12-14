@@ -74,6 +74,7 @@ const ALLOWED_TOOL_NAMES = new Set<string>([
 	'get_rooms_autocomplete_channelAndPrivate',
 	'get_rooms_get',
 	'get_rooms_getDiscussions',
+	'get_rooms_getFile',
 	'get_rooms_info',
 	'get_rooms_isMember',
 	'get_rooms_membersOrderedByRole',

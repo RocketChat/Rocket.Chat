@@ -528,7 +528,12 @@ export const FileUpload = {
 			return false;
 		}
 
-		if (!file?.rid) {
+		return this.canUserAccessFile(user._id, file);
+	},
+
+	/** Whether a signed-in user may read a file, by the workspace's file protection settings. */
+	async canUserAccessFile(userId: string, file?: Pick<IUpload, 'rid'>): Promise<boolean> {
+		if (!settings.get('FileUpload_ProtectFiles') || !file?.rid) {
 			return true;
 		}
 
@@ -540,12 +545,12 @@ export const FileUpload = {
 		}
 
 		if (fileUploadRestrictedToMembers && !fileUploadRestrictToUsersWhoCanAccessRoom) {
-			const sub = await Subscriptions.findOneByRoomIdAndUserId(file.rid, user._id, { projection: { _id: 1 } });
+			const sub = await Subscriptions.findOneByRoomIdAndUserId(file.rid, userId, { projection: { _id: 1 } });
 			return !!sub;
 		}
 
 		if (fileUploadRestrictToUsersWhoCanAccessRoom && !fileUploadRestrictedToMembers) {
-			return canAccessRoomIdAsync(file.rid, user._id);
+			return canAccessRoomIdAsync(file.rid, userId);
 		}
 
 		return false;
