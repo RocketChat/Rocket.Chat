@@ -168,6 +168,10 @@ export class OAuth2Server {
 				return res.status(401).send('No token');
 			}
 
+			if (typeof req.body.access_token !== 'string') {
+				return res.status(401).send('Invalid token');
+			}
+
 			const user = await Users.findOne(
 				{
 					'services.resume.loginTokens.hashedToken': hashLoginToken(req.body.access_token),

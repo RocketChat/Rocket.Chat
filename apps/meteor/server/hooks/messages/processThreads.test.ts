@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -13,21 +13,23 @@ const callbacksRunAsyncMock = sinon.stub();
 
 let processThreads: typeof import('./processThreads').processThreads;
 
-before(async () => {
-	mock.module('./notifyUsersOnMessage', { exports: { updateThreadUsersSubscriptions: sinon.stub(), getMentions: getMentionsMock } });
-	mock.module('./sendNotificationsOnMessage', { exports: { sendMessageNotifications: sinon.stub() } });
-	mock.module('../../lib/callbacks', {
-		exports: {
-			callbacks: { runAsync: callbacksRunAsyncMock, add: sinon.stub(), remove: sinon.stub(), priority: { LOW: 'low' } },
-		},
-	});
-	mock.module('../../lib/messaging/threads/functions', { exports: { reply: replyMock } });
-	mock.module('../../lib/notifyListener', { exports: { notifyOnMessageChange: sinon.stub() } });
-	mock.module('../../settings', { exports: { settings: { watch: sinon.stub() } } });
-	({ processThreads } = await import('./processThreads'));
-});
-
 describe('processThreads', () => {
+	before(async () => {
+		mock.module('./notifyUsersOnMessage', { exports: { updateThreadUsersSubscriptions: sinon.stub(), getMentions: getMentionsMock } });
+		mock.module('./sendNotificationsOnMessage', { exports: { sendMessageNotifications: sinon.stub() } });
+		mock.module('../../lib/callbacks', {
+			exports: {
+				callbacks: { runAsync: callbacksRunAsyncMock, add: sinon.stub(), remove: sinon.stub(), priority: { LOW: 'low' } },
+			},
+		});
+		mock.module('../../lib/messaging/threads/functions', { exports: { reply: replyMock } });
+		mock.module('../../lib/notifyListener', { exports: { notifyOnMessageChange: sinon.stub() } });
+		mock.module('../../settings', { exports: { settings: { watch: sinon.stub() } } });
+		({ processThreads } = await import('./processThreads'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const room = createFakeRoom();
 	const parentMessage = createFakeMessage({ rid: room._id, tcount: 1, replies: [] });
 	const author = { _id: 'authorId', username: 'author' };

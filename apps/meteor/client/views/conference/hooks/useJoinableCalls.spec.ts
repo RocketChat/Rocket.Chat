@@ -1,6 +1,6 @@
 import type { StreamControllerRef } from '@rocket.chat/mock-providers';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { buildJoinableCall } from '@rocket.chat/ui-conference';
+import { buildJoinableCall } from '@rocket.chat/ui-conference/window';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import { useJoinableCalls } from './useJoinableCalls';

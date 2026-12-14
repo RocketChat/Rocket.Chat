@@ -25,3 +25,4 @@ export { runContactSync } from './sync/contacts/runContactSync';
 export type { ContactSyncRunSummary } from './sync/contacts/runContactSync';
 export { syncContactsForUser } from './sync/contacts/syncContactsForUser';
 export { whenSyncsIdle } from './sync/syncLease';
+export { deleteUserContactAvatars } from './sync/contacts/contactAvatars';

@@ -4,7 +4,7 @@ import { literal } from './lib/literal.mts';
 import type { Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
-import { fontScale, percent, radius, size, space, themed } from './lib/tokens.mts';
+import { fontScale, offScale, percent, radius, size, space, themed } from './lib/tokens.mts';
 import { webDefaults } from './lib/webDefaults.mts';
 
 const component = (file: string) => join(import.meta.dirname, '../../src/components/Sidebar', file);
@@ -173,6 +173,64 @@ const generateBannerButton = () =>
 		constant('buttonLooks', { enabled: {}, disabled: { cursor: 'not-allowed' } }),
 	].join('\n');
 
+// The group stacks its header over its panel; a group being dragged is dimmed as a dragged `ItemGroup` is
+const generateCollapseGroup = () =>
+	[
+		constant('collapseGroupFrame', webDefaults({ render: 'div', display: 'flex', flexDirection: 'column' })),
+		constant('collapseGroupDragging', { opacity: 0.4 }),
+	].join('\n\n');
+
+// The heading holds the title and the chevron; the header's states tint them, and the badge and menu keep their own colors.
+// The toggle's content sits 1px in from its edges, where the toggle's focus border was
+const generateGroupTitle = () =>
+	[
+		constant(
+			'toggleContentFrame',
+			webDefaults({
+				render: 'div',
+				display: 'flex',
+				alignItems: 'center',
+				flexGrow: 1,
+				minWidth: 0,
+				padding: offScale(1),
+				columnGap: space('x4'),
+			}),
+		),
+		constant(
+			'headingFrame',
+			webDefaults({
+				render: 'div',
+				display: 'flex',
+				alignItems: 'center',
+				flexGrow: 1,
+				flexShrink: 1,
+				flexBasis: 0,
+				minWidth: 0,
+				columnGap: space('x4'),
+			}),
+		),
+		constant('headingTones', {
+			empty: { color: themed('font-disabled') },
+			unread: { color: themed('font-titles-labels') },
+		}),
+		constant(
+			'titleFrame',
+			textFrame({
+				render: 'h4',
+				display: 'block',
+				flexGrow: 0,
+				flexShrink: 1,
+				flexBasis: 'auto',
+				margin: 0,
+				overflow: 'hidden',
+				whiteSpace: 'nowrap',
+				textOverflow: 'ellipsis',
+				...fontScale('c1'),
+			}),
+		),
+		constant('titleUnread', fontScale('c2')),
+	].join('\n\n');
+
 export default [
 	{ file: component('Sidebar.tsx'), generate: generateSidebar },
 	{ file: component('SidebarSection.tsx'), generate: generateSection },
@@ -184,4 +242,6 @@ export default [
 	{ file: component('SidebarBanner/SidebarBanner.tsx'), generate: generateBanner },
 	{ file: component('SidebarBanner/SidebarBannerLink.tsx'), generate: generateBannerLink },
 	{ file: component('SidebarBanner/SidebarBannerButton.tsx'), generate: generateBannerButton },
+	{ file: component('SidebarCollapseGroup.tsx'), generate: generateCollapseGroup },
+	{ file: component('SidebarGroupTitle.tsx'), generate: generateGroupTitle },
 ] satisfies Target[];

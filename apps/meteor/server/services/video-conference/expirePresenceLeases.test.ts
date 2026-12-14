@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import type { IVideoConferenceUser, VideoConference, VideoConferenceCapabilities } from '@rocket.chat/core-typings';
 import { VideoConferenceStatus } from '@rocket.chat/core-typings';
@@ -40,21 +40,25 @@ const VideoConferenceModelMock = {
 
 const UsersMock = { findOneById: sinon.stub().resolves(null) };
 
-const VideoConfService = createService({
-	models: {
-		Users: UsersMock,
-		VideoConference: VideoConferenceModelMock,
-	},
-	overrides: {
-		'../../lib/videoConfProviders': {
-			videoConfProviders: {
-				getProviderCapabilities: () => ({ embedded: true }),
-			},
-		},
-	},
-});
+let VideoConfService: ReturnType<typeof createService>;
 
 describe('VideoConfService.expirePresenceLeases', () => {
+	before(() => {
+		VideoConfService = createService({
+			models: {
+				Users: UsersMock,
+				VideoConference: VideoConferenceModelMock,
+			},
+			overrides: {
+				'../../lib/videoConfProviders': {
+					videoConfProviders: {
+						getProviderCapabilities: () => ({ embedded: true }),
+					},
+				},
+			},
+		});
+	});
+
 	let service: any;
 
 	beforeEach(() => {
@@ -151,15 +155,19 @@ describe('VideoConfService.expirePresenceLeases', () => {
 			setStatusById: sinon.stub().resolves(),
 		};
 
-		const NonEmbeddedService = createService({
-			models: { VideoConference: NonEmbeddedModelMock },
-			overrides: {
-				'../../lib/videoConfProviders': {
-					videoConfProviders: {
-						getProviderCapabilities: (): VideoConferenceCapabilities => ({}),
+		let NonEmbeddedService: ReturnType<typeof createService>;
+
+		before(() => {
+			NonEmbeddedService = createService({
+				models: { VideoConference: NonEmbeddedModelMock },
+				overrides: {
+					'../../lib/videoConfProviders': {
+						videoConfProviders: {
+							getProviderCapabilities: (): VideoConferenceCapabilities => ({}),
+						},
 					},
 				},
-			},
+			});
 		});
 
 		let nonEmbeddedService: any;

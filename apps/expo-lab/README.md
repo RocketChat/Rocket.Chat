@@ -32,7 +32,7 @@ The command starts Metro with the sweep as the first screen and a local receiver
 - `@rocket.chat/fuselage` resolves to the **source** `packages/fuselage/src/index.runtime.ts`, not to `dist`. Editing a component under `packages/fuselage/src` reloads in the app. `packages/fuselage` is added to `watchFolders`.
 - `*.css` and `*.scss` imports resolve to an empty module (`stubs/empty.js`). The web CSS is not available natively, which is the point of the baseline.
 - `react`, `react-dom`, `react-native` and `scheduler` always resolve from the lab, so the monorepo's hoisted React and Expo's pinned React never both load.
-- `@tamagui/web` resolves to a single copy.
+- `@tamagui/core` and `@tamagui/web`, subpaths included, also always resolve from the lab, so each loads once.
 - `src/FuselageHost.tsx` imports the shared Tamagui config from `packages/fuselage/src/tamagui.config` and the icon font from `packages/icons/dist/font/rocketchat.ttf`, so `@rocket.chat/icons` must be built.
 
 `src/pressProps.d.ts` adds `onPress` to React's `HTMLAttributes` for this app only. Components that are still web-only type their props from the DOM and would otherwise reject the native press handler the gallery passes; once a component declares `onPress` itself the augmentation is harmless.

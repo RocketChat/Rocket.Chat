@@ -1,7 +1,7 @@
 import { UserStatus } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
-import { render, screen } from '@testing-library/react';
+import type { LocationPathname, SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
+import { act, render, screen } from '@testing-library/react';
 
 import RoomTopic from './RoomTopic';
 import FakeRoomProvider from '../../../../tests/mocks/client/FakeRoomProvider';
@@ -48,6 +48,43 @@ describe('RoomTopic', () => {
 		);
 
 		expect(screen.getByText('Add_topic')).toBeInTheDocument();
+	});
+
+	it('should point Add Topic at the current room after the route changes', () => {
+		const room = createFakeRoom({ topic: '', t: 'c', u: { _id: user._id, username: user.username, name: user.name } });
+		const subscription = createFakeSubscription({ t: 'c', rid: room._id, u: room.u, roles: ['owner'] });
+
+		let pathname: LocationPathname = '/channel/qa-a';
+		const listeners = new Set<() => void>();
+
+		render(
+			<FakeRoomProvider roomOverrides={room} subscriptionOverrides={subscription}>
+				<RoomTopic room={room} />
+			</FakeRoomProvider>,
+			{
+				wrapper: mockAppRoot()
+					.withSubscriptions([{ ...subscription, ...room }] as unknown as SubscriptionWithRoom[])
+					.withPermission('edit-room')
+					.withUser(user)
+					.withRouter({
+						getLocationPathname: () => pathname,
+						subscribeToRouteChange: (listener) => {
+							listeners.add(listener);
+							return () => listeners.delete(listener);
+						},
+					})
+					.build(),
+			},
+		);
+
+		expect(screen.getByText('Add_topic')).toHaveAttribute('href', '/channel/qa-a/channel-settings');
+
+		act(() => {
+			pathname = '/channel/qa-b';
+			listeners.forEach((listener) => listener());
+		});
+
+		expect(screen.getByText('Add_topic')).toHaveAttribute('href', '/channel/qa-b/channel-settings');
 	});
 
 	it('should not render Add Topic when no topic is present and user cannot edit room', () => {

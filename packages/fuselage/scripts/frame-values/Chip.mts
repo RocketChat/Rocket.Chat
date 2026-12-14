@@ -4,7 +4,7 @@ import { boxDefaults } from './lib/boxDefaults.mts';
 import { literal } from './lib/literal.mts';
 import type { Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
-import { fontScale, radius, size, space, themed } from './lib/tokens.mts';
+import { fontScale, radius, rem, size, space, themed } from './lib/tokens.mts';
 
 const generate = () => {
 	// The chip has no border, so no state sets a border color
@@ -70,6 +70,8 @@ const generate = () => {
 		constant('chipDisabled', disabled),
 		constant('chipRegular', { height: size('x28'), minHeight: size('x28') }),
 		constant('chipSmall', { height: size('x20'), minHeight: size('x20') }),
+		// A capped chip truncates past the width of a short label
+		constant('chipCapped', { maxWidth: rem(150), whiteSpace: 'nowrap', textOverflow: 'ellipsis' }),
 		constant('chipText', text),
 		// A Text frame takes the color of the chip only where the platform inherits it, so it states the chip's own
 		constant('chipTextLooks', { enabled: { color: enabled.color }, disabled: { color: disabled.color } }),

@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import ContextualbarContent from './ContextualbarContent';
 import type { ContextualbarContentProps } from './ContextualbarContent';

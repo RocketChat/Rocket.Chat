@@ -1,4 +1,5 @@
 import type { IMessage } from '@rocket.chat/core-typings';
+import { Stack } from '@rocket.chat/fuselage';
 import { GenericNoResults } from '@rocket.chat/ui-client';
 import { memo } from 'react';
 
@@ -15,9 +16,9 @@ const AuditResult = ({ className, messages }: AuditResultProps) => {
 	}
 
 	return (
-		<div className={className} role='list' aria-live='polite'>
+		<Stack className={className} role='list' aria-live='polite'>
 			<AuditMessageList messages={messages} />
-		</div>
+		</Stack>
 	);
 };
 

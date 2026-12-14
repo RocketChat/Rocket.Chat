@@ -50,12 +50,12 @@ const ContentForHours = ({ displacement, onPreviousDateClick, onNextDateClick, t
 				dateWidth='25%'
 				previous={
 					<Button square size='small' onClick={onPreviousDateClick}>
-						<Chevron left size='x20' style={{ verticalAlign: 'middle' }} />
+						<Chevron left size='x20' align='middle' />
 					</Button>
 				}
 				next={
 					<Button square size='small' disabled={displacement === 0} onClick={onNextDateClick}>
-						<Chevron right size='x20' style={{ verticalAlign: 'middle' }} />
+						<Chevron right size='x20' align='middle' />
 					</Button>
 				}
 			>

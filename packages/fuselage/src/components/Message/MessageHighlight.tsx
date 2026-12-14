@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 
 import type { MessageHighlightContract } from './Message.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';

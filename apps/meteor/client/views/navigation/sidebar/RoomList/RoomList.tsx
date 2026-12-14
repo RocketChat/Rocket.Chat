@@ -12,9 +12,9 @@ import RoomListGroupWrapper from './RoomListGroupWrapper';
 import RoomListRow from './RoomListRow';
 import RoomListRowWrapper from './RoomListRowWrapper';
 import RoomListWrapper from './RoomListWrapper';
+import { useShortcutOpenMenu } from '../../../../sidebar/hooks/useShortcutOpenMenu';
 import { useSideBarRoomsList, sidePanelFiltersConfig } from '../../contexts/RoomsNavigationContext';
 import { usePreventDefault } from '../hooks/usePreventDefault';
-import { useShortcutOpenMenu } from '../hooks/useShortcutOpenMenu';
 
 const RoomList = () => {
 	const { t } = useTranslation();

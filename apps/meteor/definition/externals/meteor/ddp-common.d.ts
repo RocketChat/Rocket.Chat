@@ -3,6 +3,8 @@ declare module 'meteor/ddp-common' {
 		function stringifyDDP(msg: EJSONable): string;
 		function parseDDP(msg: string): EJSONable;
 		class MethodInvocation {
+			twoFactorChecked?: boolean;
+
 			constructor(options: {
 				connection: {
 					id: string;

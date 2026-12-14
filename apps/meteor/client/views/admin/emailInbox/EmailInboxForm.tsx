@@ -9,7 +9,7 @@ import {
 	Field,
 	ToggleSwitch,
 	FieldGroup,
-	Box,
+	Stack,
 	NumberInput,
 	PasswordInput,
 	FieldLabel,
@@ -627,7 +627,7 @@ const EmailInboxForm = ({ inboxData }: EmailInboxFormProps) => {
 					</AccordionItem>
 					<Field>
 						<FieldRow>
-							<Box display='flex' flexDirection='column' flexGrow={1} gap={22}>
+							<Stack gap={22} grow>
 								<ButtonGroup stretch>
 									<Button onClick={handleBack}>{t('Cancel')}</Button>
 									<Button disabled={!isDirty} variant='primary' onClick={handleSubmit(handleSave)}>
@@ -641,7 +641,7 @@ const EmailInboxForm = ({ inboxData }: EmailInboxFormProps) => {
 										</Button>
 									)}
 								</ButtonGroup>
-							</Box>
+							</Stack>
 						</FieldRow>
 					</Field>
 				</Accordion>

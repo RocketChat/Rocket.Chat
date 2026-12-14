@@ -5,6 +5,10 @@ export type TableIdentityCellProps = {
 	/** An avatar or an icon shown before the name. */
 	media?: ReactNode;
 	title: ReactNode;
+	/** An icon before the name, such as the room's type. */
+	titleIcon?: ReactNode;
+	/** Shown after the name on its line and never cut, such as the room's tags; the name truncates first. */
+	titleAddon?: ReactNode;
 	/** A quieter line under the name, such as the username. */
 	subtitle?: ReactNode;
 	/** Shown under the name and subtitle, such as a row of tags. */
@@ -14,23 +18,49 @@ export type TableIdentityCellProps = {
 /**
  * Who or what a table row is about: an optional avatar or icon, the name, and a quieter line under it.
  */
-const TableIdentityCell = ({ media, title, subtitle, children }: TableIdentityCellProps) => (
-	<Box display='flex' alignItems='center' gap='x8' withTruncatedText>
-		{media}
-		<Box display='flex' flexDirection='column' rowGap='x4' withTruncatedText>
-			<div>
-				<Text fontScale='p2m' color='default' truncate>
-					{title}
-				</Text>
-				{subtitle && (
-					<Text fontScale='p2' color='hint' truncate>
-						{subtitle}
-					</Text>
-				)}
-			</div>
-			{children}
+const TableIdentityCell = ({ media, title, titleIcon, titleAddon, subtitle, children }: TableIdentityCellProps) => {
+	const name = (
+		<Text fontScale='p2m' color='default' truncate>
+			{title}
+		</Text>
+	);
+
+	return (
+		<Box display='flex' alignItems='center' gap='x8' withTruncatedText>
+			{media && (
+				<Box display='flex' alignItems='center' gap='x8' flexShrink={0}>
+					{media}
+				</Box>
+			)}
+			<Box display='flex' flexDirection='column' rowGap='x4' withTruncatedText>
+				<div>
+					{titleIcon || titleAddon ? (
+						<Box display='flex' alignItems='center' gap='x4' withTruncatedText>
+							{titleIcon && (
+								<Box display='flex' color='hint' flexShrink={0}>
+									{titleIcon}
+								</Box>
+							)}
+							{name}
+							{titleAddon && (
+								<Box display='flex' flexShrink={0}>
+									{titleAddon}
+								</Box>
+							)}
+						</Box>
+					) : (
+						name
+					)}
+					{subtitle && (
+						<Text fontScale='p2' color='hint' truncate>
+							{subtitle}
+						</Text>
+					)}
+				</div>
+				{children}
+			</Box>
 		</Box>
-	</Box>
-);
+	);
+};
 
 export default TableIdentityCell;

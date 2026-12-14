@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -25,25 +25,27 @@ const modelsMock = {
 
 let createDirectMessage: any;
 
-before(async () => {
-	mock.module('@rocket.chat/federation-matrix', { exports: { validateFederatedUsername: validateFederatedUsernameMock } });
-	mock.module('../../lib/authorization/hasPermission', { exports: { hasPermissionAsync: hasPermissionMock } });
-	mock.module('../../lib/callbacks', { exports: { callbacks: { run: sandbox.stub() } } });
-	mock.module('../../lib/rooms/createRoom', { exports: { createRoom: createRoomMock } });
-	mock.module('../../services/federation/utils', {
-		exports: {
-			isFederationEnabled: isFederationEnabledMock,
-			isXMPPServerEnabled: isXMPPServerEnabledMock,
-		},
-	});
-	mock.module('../../settings', { exports: { settings: { get: settingsGetMock } } });
-	({ createDirectMessage } = await import('./createDirectMessage'));
-});
-
 const me = { _id: 'me', username: 'me' };
 const other = { _id: 'other', username: 'Other' };
 
 describe('createDirectMessage', () => {
+	before(async () => {
+		mock.module('@rocket.chat/federation-matrix', { exports: { validateFederatedUsername: validateFederatedUsernameMock } });
+		mock.module('../../lib/authorization/hasPermission', { exports: { hasPermissionAsync: hasPermissionMock } });
+		mock.module('../../lib/callbacks', { exports: { callbacks: { run: sandbox.stub() } } });
+		mock.module('../../lib/rooms/createRoom', { exports: { createRoom: createRoomMock } });
+		mock.module('../../services/federation/utils', {
+			exports: {
+				isFederationEnabled: isFederationEnabledMock,
+				isXMPPServerEnabled: isXMPPServerEnabledMock,
+			},
+		});
+		mock.module('../../settings', { exports: { settings: { get: settingsGetMock } } });
+		({ createDirectMessage } = await import('./createDirectMessage'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', modelsMock.Users);
 		mockModel('Rooms', modelsMock.Rooms);

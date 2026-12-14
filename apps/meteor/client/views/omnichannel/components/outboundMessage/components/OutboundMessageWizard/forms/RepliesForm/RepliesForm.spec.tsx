@@ -231,7 +231,9 @@ describe('RepliesForm', () => {
 			wrapper: appRoot(['outbound.can-assign-self-only']).build(),
 		});
 
-		await userEvent.click(screen.getByLabelText('Agent (optional)'));
+		const agentInput = screen.getByLabelText('Agent (optional)');
+		await waitFor(() => expect(agentInput).toBeEnabled());
+		await userEvent.click(agentInput);
 
 		const agentOneOption = await screen.findByRole('option', { name: 'agent.one' });
 		const agentTwoOption = screen.queryByRole('option', { name: 'agent.two' });
@@ -245,7 +247,9 @@ describe('RepliesForm', () => {
 			wrapper: appRoot(['outbound.can-assign-any-agent']).build(),
 		});
 
-		await userEvent.click(screen.getByLabelText('Agent (optional)'));
+		const agentInput = screen.getByLabelText('Agent (optional)');
+		await waitFor(() => expect(agentInput).toBeEnabled());
+		await userEvent.click(agentInput);
 
 		const agentOneOption = await screen.findByRole('option', { name: 'agent.one' });
 		const agentTwoOption = await screen.findByRole('option', { name: 'agent.two' });

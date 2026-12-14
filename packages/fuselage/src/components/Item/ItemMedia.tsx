@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import type { ItemMediaContract } from './Item.contract';
 import { joinClasses } from './classes';

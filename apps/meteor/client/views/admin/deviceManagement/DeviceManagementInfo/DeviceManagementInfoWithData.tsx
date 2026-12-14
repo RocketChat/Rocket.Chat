@@ -1,13 +1,7 @@
 import type { Serialized, DeviceManagementPopulatedSession } from '@rocket.chat/core-typings';
-import { Box, States, StatesIcon, StatesTitle, StatesSubtitle } from '@rocket.chat/fuselage';
-import {
-	ContextualbarHeader,
-	ContextualbarClose,
-	ContextualbarContent,
-	ContextualbarTitle,
-	ContextualbarSkeletonBody,
-} from '@rocket.chat/ui-client';
-import { useEndpoint } from '@rocket.chat/ui-contexts';
+import { ContextualbarEmptyContent } from '@rocket.chat/fuselage';
+import { ContextualbarHeader, ContextualbarClose, ContextualbarTitle, ContextualbarSkeletonBody } from '@rocket.chat/ui-client';
+import { useEndpoint, useRoute } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
@@ -28,9 +22,10 @@ export type DeviceInfoWithDataProps = { deviceId: string };
 
 const DeviceInfoWithData = ({ deviceId }: DeviceInfoWithDataProps) => {
 	const { t } = useTranslation();
+	const deviceManagementRouter = useRoute('device-management');
 
 	const getSessionInfo = useEndpoint('GET', '/v1/sessions/info.admin');
-	const { isPending, isError, error, data } = useQuery({
+	const { isPending, isError, data } = useQuery({
 		queryKey: deviceManagementQueryKeys.sessionInfo(deviceId),
 		queryFn: () => getSessionInfo({ sessionId: deviceId }),
 	});
@@ -44,18 +39,14 @@ const DeviceInfoWithData = ({ deviceId }: DeviceInfoWithDataProps) => {
 			<>
 				<ContextualbarHeader>
 					<ContextualbarTitle>{t('Device_Info')}</ContextualbarTitle>
-					<ContextualbarClose />
+					<ContextualbarClose onClick={() => deviceManagementRouter.push({})} />
 				</ContextualbarHeader>
-				<ContextualbarContent>
-					<Box display='flex' justifyContent='center' alignItems='center' height='100%'>
-						<States>
-							<StatesIcon name='warning' variation='danger' />
-							<StatesTitle>{t('Something_went_wrong')}</StatesTitle>
-							<StatesSubtitle>{t('We_Could_not_retrive_any_data')}</StatesSubtitle>
-							<StatesSubtitle>{error.message}</StatesSubtitle>
-						</States>
-					</Box>
-				</ContextualbarContent>
+				<ContextualbarEmptyContent
+					icon='warning'
+					iconVariation='danger'
+					title={t('Something_went_wrong')}
+					subtitle={t('We_Could_not_retrive_any_data')}
+				/>
 			</>
 		);
 	}

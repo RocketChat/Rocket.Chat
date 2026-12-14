@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { suppliesAbacAttributes } from '@rocket.chat/apps/dist/server/bridges/RoomBridge';
 import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms';
@@ -13,19 +13,6 @@ const createDirectMessage = sinon.stub();
 const getSetting = sinon.stub();
 
 let AppRoomBridge: any;
-
-before(async () => {
-	mock.module('@rocket.chat/apps/dist/server/bridges/RoomBridge', { exports: { RoomBridge: class {}, suppliesAbacAttributes } });
-	mock.module('../../../lib/rooms/addUserToRoom', { exports: {} });
-	mock.module('../../../lib/rooms/deleteRoom', { exports: {} });
-	mock.module('../../../lib/rooms/removeUserFromRoom', { exports: {} });
-	mock.module('../../../meteor-methods/messages/createDirectMessage', { exports: { createDirectMessage } });
-	mock.module('../../../meteor-methods/messages/createDiscussion', { exports: {} });
-	mock.module('../../../meteor-methods/rooms/createChannel', { exports: { createChannelMethod } });
-	mock.module('../../../meteor-methods/rooms/createPrivateGroup', { exports: { createPrivateGroupMethod } });
-	mock.module('../../../settings', { exports: { settings: { get: getSetting } } });
-	({ AppRoomBridge } = await import('./rooms'));
-});
 
 const orchestrator = {
 	debugLog: () => undefined,
@@ -46,6 +33,21 @@ const buildRoom = (type: RoomType, attributes?: IRoom['abacAttributes']): IRoom 
 	}) as IRoom;
 
 describe('AppRoomBridge.create', () => {
+	before(async () => {
+		mock.module('@rocket.chat/apps/dist/server/bridges/RoomBridge', { exports: { RoomBridge: class {}, suppliesAbacAttributes } });
+		mock.module('../../../lib/rooms/addUserToRoom', { exports: {} });
+		mock.module('../../../lib/rooms/deleteRoom', { exports: {} });
+		mock.module('../../../lib/rooms/removeUserFromRoom', { exports: {} });
+		mock.module('../../../meteor-methods/messages/createDirectMessage', { exports: { createDirectMessage } });
+		mock.module('../../../meteor-methods/messages/createDiscussion', { exports: {} });
+		mock.module('../../../meteor-methods/rooms/createChannel', { exports: { createChannelMethod } });
+		mock.module('../../../meteor-methods/rooms/createPrivateGroup', { exports: { createPrivateGroupMethod } });
+		mock.module('../../../settings', { exports: { settings: { get: getSetting } } });
+		({ AppRoomBridge } = await import('./rooms'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let bridge: any;
 
 	before(() => {

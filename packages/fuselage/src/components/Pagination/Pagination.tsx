@@ -1,4 +1,4 @@
-import { styled, Text, View } from '@tamagui/web';
+import { styled, Text, View } from '@tamagui/core';
 import { useId, useMemo } from 'react';
 
 import type { ItemsPerPage } from './Pagination.contract';

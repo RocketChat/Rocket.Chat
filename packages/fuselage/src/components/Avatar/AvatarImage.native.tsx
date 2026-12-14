@@ -1,4 +1,4 @@
-import { styled } from '@tamagui/web';
+import { styled } from '@tamagui/core';
 import { useContext } from 'react';
 import { Image } from 'react-native';
 

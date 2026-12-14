@@ -1,10 +1,13 @@
-import type { IncomingMessage } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import { mountNodeHandler } from '@rocket.chat/http-router';
 import { Uploads } from '@rocket.chat/models';
-import { WebApp } from 'meteor/webapp';
 
 import { FileUpload } from './FileUpload';
+import { setStaticFilesHeaders } from '../../../cors/cors';
+import { httpApp } from '../../../http/httpServer';
 import { SystemLogger } from '../../../logger/system';
+import { getRootUrlPathPrefix } from '../../../rootUrl';
 
 const hasReplyWithRedirectUrlParam = (req: IncomingMessage) => {
 	if (!req.url) {
@@ -19,7 +22,9 @@ const hasReplyWithRedirectUrlParam = (req: IncomingMessage) => {
 	return replyWithRedirectUrl === 'true' || replyWithRedirectUrl === '1';
 };
 
-WebApp.connectHandlers.use(FileUpload.getPath(), async (req, res, next) => {
+const serveUpload = async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+	setStaticFilesHeaders(req, res);
+
 	const match = /^\/([^/]+)\/(.*)/.exec(req.url || '');
 
 	if (match?.[1]) {
@@ -59,4 +64,6 @@ WebApp.connectHandlers.use(FileUpload.getPath(), async (req, res, next) => {
 
 	res.writeHead(404);
 	res.end();
-});
+};
+
+mountNodeHandler(httpApp, serveUpload, { prefix: getRootUrlPathPrefix(), path: FileUpload.getPath() });

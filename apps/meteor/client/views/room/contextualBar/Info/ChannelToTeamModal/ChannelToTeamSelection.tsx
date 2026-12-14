@@ -1,6 +1,7 @@
 import type { IRoom } from '@rocket.chat/core-typings';
-import { Stack, Text } from '@rocket.chat/fuselage';
+import { Field, FieldLabel, FieldRow, Stack, Text } from '@rocket.chat/fuselage';
 import { GenericModal } from '@rocket.chat/ui-client';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import TeamAutocomplete from '../../../../teams/contextualBar/TeamAutocomplete';
@@ -14,6 +15,7 @@ export type ChannelToTeamSelectionProps = {
 
 const ChannelToTeamSelection = ({ teamId, onCancel, onChange, onConfirm }: ChannelToTeamSelectionProps) => {
 	const { t } = useTranslation();
+	const teamFieldId = useId();
 
 	return (
 		<GenericModal
@@ -31,9 +33,12 @@ const ChannelToTeamSelection = ({ teamId, onCancel, onChange, onConfirm }: Chann
 				<Text>{t('Teams_move_channel_to_team_description_second')}</Text>
 				<Text>{t('Teams_move_channel_to_team_description_third')}</Text>
 				<Text>{t('Teams_move_channel_to_team_description_fourth')}</Text>
-				<Stack direction='row'>
-					<TeamAutocomplete onChange={onChange} value={teamId} />
-				</Stack>
+				<Field>
+					<FieldLabel htmlFor={teamFieldId}>{t('Team')}</FieldLabel>
+					<FieldRow>
+						<TeamAutocomplete id={teamFieldId} onChange={onChange} value={teamId} />
+					</FieldRow>
+				</Field>
 			</Stack>
 		</GenericModal>
 	);

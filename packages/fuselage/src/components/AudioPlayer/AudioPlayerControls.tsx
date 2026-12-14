@@ -1,6 +1,11 @@
 import type { MouseEvent } from 'react';
 
-import { Box, Button, Icon, IconButton } from '../..';
+import { Button, Icon, IconButton } from '../..';
+import AudioPlayerControlsRow from './AudioPlayerControlsRow';
+import AudioPlayerError from './AudioPlayerError';
+import AudioPlayerRange from './AudioPlayerRange';
+import AudioPlayerSpeed from './AudioPlayerSpeed';
+import AudioPlayerTime from './AudioPlayerTime';
 import AudioWaveform from './AudioWaveform';
 import { formatMediaTime } from '../../helpers/formatMediaTime';
 import { Slider } from '../Slider';
@@ -68,15 +73,15 @@ const AudioPlayerControls = ({
 }: AudioPlayerControlsProps) => {
 	if (error) {
 		return (
-			<Box className='rcx-audio-player__controls' role='alert'>
+			<AudioPlayerControlsRow role='alert'>
 				<Icon name='circle-exclamation' size='x20' color='danger' />
-				<Box className='rcx-audio-player__error'>{errorLabel}</Box>
+				<AudioPlayerError>{errorLabel}</AudioPlayerError>
 				{onRetry && (
 					<Button variant='secondary' size='small' onClick={onRetry}>
 						{retryLabel}
 					</Button>
 				)}
-			</Box>
+			</AudioPlayerControlsRow>
 		);
 	}
 
@@ -85,7 +90,7 @@ const AudioPlayerControls = ({
 		: { label: playLabel, icon: 'play-shape-filled' as const };
 
 	return (
-		<Box className='rcx-audio-player__controls'>
+		<AudioPlayerControlsRow>
 			<IconButton
 				variant='primary'
 				size='medium'
@@ -103,7 +108,7 @@ const AudioPlayerControls = ({
 					onChange={onSeek}
 				/>
 			) : (
-				<Box className='rcx-audio-player__range'>
+				<AudioPlayerRange>
 					<Slider
 						aria-label={audioPlaybackRangeLabel}
 						showOutput={false}
@@ -111,17 +116,16 @@ const AudioPlayerControls = ({
 						maxValue={durationTime}
 						onChange={(value) => onSeek(Array.isArray(value) ? value[0] : value)}
 					/>
-				</Box>
+				</AudioPlayerRange>
 			)}
-			<Box className={loading ? 'rcx-audio-player__time rcx-audio-player__time--loading' : 'rcx-audio-player__time'}>
+			<AudioPlayerTime loading={loading}>
 				{durationTime ? `${formatMediaTime(currentTime)} / ${formatMediaTime(durationTime)}` : '-:-- / -:--'}
-			</Box>
-			{/* Fixed slot so the slider keeps its width when the label grows from 1x to 1.25x. */}
-			<Box className='rcx-audio-player__speed'>
+			</AudioPlayerTime>
+			<AudioPlayerSpeed>
 				<Button variant='secondary' size='medium' onClick={onChangePlaybackSpeed} aria-label={changePlaybackSpeedLabel}>
 					{playbackSpeed}x
 				</Button>
-			</Box>
+			</AudioPlayerSpeed>
 			{download && (
 				<IconButton
 					size='medium'
@@ -133,7 +137,7 @@ const AudioPlayerControls = ({
 					onClick={onDownload}
 				/>
 			)}
-		</Box>
+		</AudioPlayerControlsRow>
 	);
 };
 

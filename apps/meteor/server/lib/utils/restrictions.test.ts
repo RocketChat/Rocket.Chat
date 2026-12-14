@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
@@ -6,12 +6,14 @@ const settingValues = new Map<string, string>();
 
 let fileUploadIsValidContentType: typeof import('./restrictions').fileUploadIsValidContentType;
 
-before(async () => {
-	mock.module('../../settings', { exports: { settings: { get: (settingId: string) => settingValues.get(settingId) } } });
-	({ fileUploadIsValidContentType } = await import('./restrictions'));
-});
-
 describe('fileUploadIsValidContentType', () => {
+	before(async () => {
+		mock.module('../../settings', { exports: { settings: { get: (settingId: string) => settingValues.get(settingId) } } });
+		({ fileUploadIsValidContentType } = await import('./restrictions'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		settingValues.set('FileUpload_MediaTypeWhiteList', 'image/*');
 		settingValues.set('FileUpload_MediaTypeBlackList', 'image/svg+xml');

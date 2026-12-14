@@ -1,10 +1,10 @@
+import { Authorization } from '@rocket.chat/core-services';
 import type { IUser, IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatInquiryStatus } from '@rocket.chat/core-typings';
 import { LivechatDepartmentAgents, LivechatInquiry, LivechatRooms, LivechatDepartment } from '@rocket.chat/models';
 
 import { RoutingManager } from './RoutingManager';
 import { hasPermissionAsync } from '../authorization/hasPermission';
-import { hasRoleAsync } from '../authorization/hasRole';
 
 type OmnichannelRoomAccessValidator = (
 	room: IOmnichannelRoom,
@@ -48,7 +48,7 @@ export const validators: OmnichannelRoomAccessValidator[] = [
 		}
 
 		let departmentIds;
-		if (!(await hasRoleAsync(user._id, 'livechat-manager'))) {
+		if (!(await Authorization.hasAnyRole(user._id, ['livechat-manager']))) {
 			const departmentAgents = (await LivechatDepartmentAgents.findByAgentId(user._id, { projection: { departmentId: 1 } }).toArray()).map(
 				(d) => d.departmentId,
 			);

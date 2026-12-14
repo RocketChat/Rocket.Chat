@@ -333,7 +333,9 @@ describe('RecipientForm', () => {
 			wrapper: appRoot.build(),
 		});
 
-		await userEvent.click(screen.getByLabelText('From*'));
+		const senderField = screen.getByLabelText('From*');
+		await waitFor(() => expect(senderField).toBeEnabled());
+		await userEvent.click(senderField);
 
 		const phoneOption = await screen.findByRole('option', { name: '+1 212-777-4567' });
 		expect(phoneOption).toBeInTheDocument();

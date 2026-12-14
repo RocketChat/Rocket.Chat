@@ -15,7 +15,6 @@ import {
 
 import { getUsersInRolePaginated } from '../../lib/authorization/getUsersInRole';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
-import { hasRoleAsync, hasAnyRoleAsync } from '../../lib/authorization/hasRole';
 import { notifyOnRoleChanged } from '../../lib/notifyListener';
 import { removeUserFromRolesAsync } from '../../lib/roles/removeUserFromRoles';
 import { addUserToRole } from '../../meteor-methods/auth/addUserToRole';
@@ -139,7 +138,7 @@ const rolesRoutes = API.v1
 				return API.v1.failure('error-role-not-found', 'Role not found');
 			}
 
-			if (await hasRoleAsync(user._id, role._id, roomId)) {
+			if (await Authorization.hasAnyRole(user._id, [role._id], roomId)) {
 				throw new ClientSafeError('error-user-already-in-role', 'User already in role');
 			}
 
@@ -242,7 +241,7 @@ const rolesRoutes = API.v1
 				throw new ClientSafeError('error-role-protected', 'Cannot delete a protected role');
 			}
 
-			if ((await Roles.countUsersInRole(role._id)) > 0) {
+			if ((await Authorization.countUsersInRole(role._id)) > 0) {
 				throw new ClientSafeError('error-role-in-use', "Cannot delete role because it's in use");
 			}
 
@@ -292,12 +291,12 @@ const rolesRoutes = API.v1
 				throw new ClientSafeError('error-invalid-roleId', 'This role does not exist');
 			}
 
-			if (!(await hasAnyRoleAsync(user._id, [role._id], scope))) {
+			if (!(await Authorization.hasAnyRole(user._id, [role._id], scope))) {
 				throw new ClientSafeError('error-user-not-in-role', 'User is not in this role');
 			}
 
 			if (role._id === 'admin') {
-				const adminCount = await Roles.countUsersInRole('admin');
+				const adminCount = await Authorization.countUsersInRole('admin');
 				if (adminCount === 1) {
 					throw new ClientSafeError('error-admin-required', 'You need to have at least one admin');
 				}

@@ -132,7 +132,9 @@ export const AlignItems: Story = {
 					{Array.from({ length: 3 }, (_, i) => (
 						<FlexItem key={i}>
 							<Box>
-								<Tile style={{ height: i * 100 }}>#{i + 1}</Tile>
+								<Box is={Tile} height={i * 100}>
+									#{i + 1}
+								</Box>
 							</Box>
 						</FlexItem>
 					))}
@@ -144,7 +146,7 @@ export const AlignItems: Story = {
 
 export const AlignContent: Story = {
 	render: () => (
-		<Tile style={{ display: 'flex', minHeight: 400 }}>
+		<Box is={Tile} display='flex' minHeight={400}>
 			<FlexContainer wrap='wrap' alignContent='end'>
 				<Box flexGrow={1}>
 					{Array.from({ length: 12 }, (_, i) => (
@@ -156,7 +158,7 @@ export const AlignContent: Story = {
 					))}
 				</Box>
 			</FlexContainer>
-		</Tile>
+		</Box>
 	),
 };
 
@@ -266,7 +268,7 @@ export const Basis: Story = {
 
 export const Align: Story = {
 	render: () => (
-		<Tile style={{ display: 'flex', minHeight: 400 }}>
+		<Box is={Tile} display='flex' minHeight={400}>
 			<FlexContainer alignItems='center'>
 				<Box flexGrow={1}>
 					<FlexItem>
@@ -286,6 +288,6 @@ export const Align: Story = {
 					</FlexItem>
 				</Box>
 			</FlexContainer>
-		</Tile>
+		</Box>
 	),
 };

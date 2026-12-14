@@ -237,8 +237,8 @@ export class UploadService extends ServiceClassInternal implements IUploadServic
 		void api.broadcast('user.avatarUpdate', { username: user.username, avatarETag: undefined });
 	}
 
-	async insertContactAvatar({ userId, contactId, contentType, buffer }: IInsertContactAvatarParams): Promise<void> {
-		await FileUpload.getStore('Avatars').insert({ userId, contactId, type: contentType, size: buffer.byteLength }, buffer);
+	async insertContactAvatar({ userId, contactId, contentType, buffer }: IInsertContactAvatarParams): Promise<IAvatar> {
+		return FileUpload.getStore('Avatars').insert({ userId, contactId, type: contentType, size: buffer.byteLength }, buffer);
 	}
 
 	async deleteContactAvatar({ _id, store }: Required<Pick<IAvatar, '_id' | 'store'>>): Promise<void> {

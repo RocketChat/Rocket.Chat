@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import { Fragment } from 'react';
 import { isElement } from 'react-is';
 import flattenChildren from 'react-keyed-flatten-children';
@@ -49,7 +49,7 @@ const NavBarSection = (props: NavbarSectionProps) => {
 			}
 		>
 			{groups.map((child, index) => (
-				<Fragment key={index}>
+				<Fragment key={child.key ?? index}>
 					{child}
 					{index < groups.length - 1 && <NavBarDivider />}
 				</Fragment>

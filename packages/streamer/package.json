@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/streamer",
-	"version": "0.1.3-rc.0",
+	"version": "0.1.3",
 	"private": true,
 	"description": "Streamer seam, stream catalogue and broker-event listeners shared by apps/meteor and ddp-streamer",
 	"keywords": [
@@ -29,8 +29,7 @@
 		"@rocket.chat/logger": "workspace:^",
 		"@rocket.chat/message-parser": "workspace:^",
 		"@rocket.chat/models": "workspace:^",
-		"eventemitter3": "^5.0.4",
-		"mongodb": "6.16.0"
+		"eventemitter3": "^5.0.4"
 	},
 	"devDependencies": {
 		"@rocket.chat/apps-engine": "workspace:^",

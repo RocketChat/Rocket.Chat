@@ -15,7 +15,6 @@ import {
 	validateNotFoundErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
-import type { RateLimiterOptionsToCheck } from 'meteor/rate-limit';
 import _ from 'underscore';
 
 import type { ExtractRoutesFromAPI } from './ApiClass';
@@ -23,6 +22,7 @@ import { APIClass, refusalErrorCodes } from './ApiClass';
 import type { RateLimiterOptions } from './api';
 import { API, defaultRateLimiterOptions } from './api';
 import type { FailureResult, ForbiddenResult, InternalError, NotFoundResult, SuccessResult, UnavailableResult } from './definition';
+import type { RateLimiterOptionsToCheck } from './lib/routeRateLimiters';
 import type { APIActionContext } from './router';
 import { isPlainObject } from '../../lib/utils/isPlainObject';
 import { hasPermissionAsync } from '../lib/authorization/hasPermission';

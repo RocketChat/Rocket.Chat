@@ -1,5 +1,5 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
-import { api, ClientSafeError } from '@rocket.chat/core-services';
+import { api, ClientSafeError, Room } from '@rocket.chat/core-services';
 import { isUserFederated, type IUser } from '@rocket.chat/core-typings';
 import {
 	CalendarEvent,
@@ -9,7 +9,6 @@ import {
 	LivechatDepartmentAgents,
 	Messages,
 	Rooms,
-	Subscriptions,
 	Users,
 	ReadReceipts,
 	ReadReceiptsArchive,
@@ -18,6 +17,7 @@ import {
 } from '@rocket.chat/models';
 
 import { getUserSingleOwnedRooms } from './getUserSingleOwnedRooms';
+import { deleteUserContacts } from '../../../ee/server/lib/contacts/deleteUserContacts';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { i18n } from '../i18n';
@@ -25,6 +25,7 @@ import { FileUpload } from '../media/file-upload';
 import {
 	notifyOnRoomChangedById,
 	notifyOnIntegrationChangedByUserId,
+	notifyOnIntegrationChangedByChannels,
 	notifyOnLivechatDepartmentAgentChanged,
 	notifyOnUserChange,
 } from '../notifyListener';
@@ -116,7 +117,7 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 		const rids = subscribedRooms.map((room) => room.rid);
 		void notifyOnRoomChangedById(rids);
 
-		await Subscriptions.removeByUserId(userId);
+		await Room.removeUserSubscriptions(userId);
 
 		// Remove user as livechat agent
 		if (user.roles.includes('livechat-agent')) {
@@ -156,6 +157,11 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 		await Integrations.disableByUserId(userId);
 		void notifyOnIntegrationChangedByUserId(userId);
 
+		const { matchedCount } = await Integrations.disableByUsername(user.username);
+		if (matchedCount) {
+			void notifyOnIntegrationChangedByChannels([`@${user.username}`]);
+		}
+
 		// Don't broadcast user.deleted for Erasure Type of 'Keep' so that messages don't disappear from logged in sessions
 		if (messageErasureType === 'Delete') {
 			void api.broadcast('user.deleted', user, {
@@ -185,6 +191,7 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 
 	await callbacks.run('afterDeleteUser', user);
 
+	await deleteUserContacts(userId);
 	await CalendarEvent.deleteByUserId(userId);
 	await ExchangeCalendarSyncState.deleteByUserId(userId);
 

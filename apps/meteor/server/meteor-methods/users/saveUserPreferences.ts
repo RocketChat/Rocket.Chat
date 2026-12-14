@@ -1,5 +1,5 @@
 import { StatusVisibility, ClientSafeError } from '@rocket.chat/core-services';
-import type { ISidebarCategory, ISubscription, ThemePreference } from '@rocket.chat/core-typings';
+import type { ISidebarCategory, ISidebarTeam, ISubscription, ThemePreference } from '@rocket.chat/core-typings';
 import { Subscriptions, Users } from '@rocket.chat/models';
 import type { FontSize } from '@rocket.chat/rest-typings';
 
@@ -45,6 +45,7 @@ type UserPreferences = {
 	sidebarDisplayAvatar: boolean;
 	sidebarGroupByType: boolean;
 	sidebarCategories: ISidebarCategory[];
+	sidebarTeams: ISidebarTeam[];
 	muteFocusedConversations: boolean;
 	dontAskAgainList: { action: string; label: string }[];
 	themeAppearence: ThemePreference;
@@ -53,6 +54,7 @@ type UserPreferences = {
 	notifyCalendarEvents: boolean;
 	enableMobileRinging: boolean;
 	mentionsWithSymbol?: boolean;
+	receiveReactionNotifications?: boolean;
 	utcOffset?: number;
 	statusVisibilityDenied?: string[];
 };

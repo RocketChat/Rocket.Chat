@@ -6,6 +6,7 @@ import { WebSocketServer } from 'ws';
 
 import { ddpServer } from './ddpServer';
 import { lifecycle } from './sessions';
+import { getRootUrlPathPrefix } from '../rootUrl';
 
 type DdpTransport = 'raw' | 'sockjs';
 
@@ -36,7 +37,7 @@ const wss = new WebSocketServer({ noServer: true });
 export const handleDdpUpgrade = (req: IncomingMessage, socket: Duplex, head: Buffer): boolean => {
 	// `new URL` throws on request targets such as `//a:b@/`, and nothing catches a throw from the upgrade listener
 	const [pathname] = (req.url ?? '/').split('?', 1);
-	const transport = getDdpTransport(pathname, __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '');
+	const transport = getDdpTransport(pathname, getRootUrlPathPrefix());
 	if (!transport) {
 		return false;
 	}

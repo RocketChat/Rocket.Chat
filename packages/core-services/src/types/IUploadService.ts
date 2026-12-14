@@ -53,6 +53,6 @@ export interface IUploadService {
 	uploadFileFromStream({ streamParam, details }: { streamParam: Stream.Readable; details: Omit<IUploadDetails, 'size'> }): Promise<IUpload>;
 	setUserAvatar(user: Pick<IUser, '_id' | 'username'>, buffer: Buffer, contentType: string, service: 'rest'): Promise<void>;
 	resetUserAvatar(user: AtLeast<IUser, '_id' | 'username'>): Promise<void>;
-	insertContactAvatar(params: IInsertContactAvatarParams): Promise<void>;
+	insertContactAvatar(params: IInsertContactAvatarParams): Promise<IAvatar>;
 	deleteContactAvatar(avatar: Required<Pick<IAvatar, '_id' | 'store'>>): Promise<void>;
 }

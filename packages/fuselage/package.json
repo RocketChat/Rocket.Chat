@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/fuselage",
-	"version": "2.0.0-rc.0",
+	"version": "2.0.0",
 	"description": "Rocket.Chat's React Components Library",
 	"keywords": [
 		"react",
@@ -82,8 +82,8 @@
 		"@storybook/react": "~10.6.5",
 		"@storybook/react-vite": "~10.6.5",
 		"@storybook/test-runner": "~0.26.0",
+		"@tamagui/core": "3.0.18",
 		"@tamagui/vite-plugin": "3.0.18",
-		"@tamagui/web": "3.0.18",
 		"@testing-library/dom": "~10.4.2",
 		"@testing-library/react": "~16.3.3",
 		"@testing-library/user-event": "~14.6.7",
@@ -117,10 +117,10 @@
 		"vite": "~8.2.2"
 	},
 	"peerDependencies": {
-		"@rocket.chat/fuselage-hooks": "0.44.1-rc.0",
-		"@rocket.chat/icons": "0.53.0-rc.0",
-		"react": "^19.0.0",
-		"react-dom": "^19.0.0",
+		"@rocket.chat/fuselage-hooks": "0.44.1",
+		"@rocket.chat/icons": "0.53.0",
+		"react": "*",
+		"react-dom": "*",
 		"react-virtuoso": "*"
 	},
 	"volta": {

@@ -5,7 +5,6 @@ import { Logger } from '@rocket.chat/logger';
 import { Users } from '@rocket.chat/models';
 import { capitalize, isAbsoluteURL } from '@rocket.chat/tools';
 import { Accounts } from 'meteor/accounts-base';
-import type { DoneCallback } from 'passport';
 import type { VerifyFunction, StrategyOptions } from 'passport-oauth2';
 import { Strategy } from 'passport-oauth2';
 
@@ -230,11 +229,10 @@ export class CustomOAuthStrategy extends Strategy {
 
 		identity.displayName = identity.name || identity.displayName;
 
-		// oxlint-disable-next-line typescript/no-unsafe-return -- transform_helpers is untyped JavaScript
 		return renameInvalidProperties(identity);
 	}
 
-	override userProfile(accessToken: string, done: DoneCallback) {
+	override userProfile(accessToken: string, done: Parameters<Strategy['userProfile']>[1]) {
 		if (!this.identityPath) {
 			return done(new Error(`identityPath is required for ${this.name} custom oauth`));
 		}

@@ -1,5 +1,5 @@
 import type { IUserInRole, Serialized } from '@rocket.chat/core-typings';
-import { Box, IconButton, Text } from '@rocket.chat/fuselage';
+import { IconButton } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
@@ -7,6 +7,7 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { getUserEmailAddress } from '../../../../../../lib/getUserEmailAddress';
+import TableIdentityCell from '../../../../../components/TableCells/TableIdentityCell';
 
 export type UsersInRoleTableRowProps = {
 	user: Serialized<IUserInRole>;
@@ -25,19 +26,11 @@ const UsersInRoleTableRow = ({ user, onRemove }: UsersInRoleTableRowProps) => {
 	return (
 		<GenericTableRow key={_id} tabIndex={0} role='link'>
 			<GenericTableCell truncate>
-				<Box display='flex' alignItems='center'>
-					<UserAvatar size='x40' username={username ?? ''} etag={avatarETag} />
-					<Box display='flex' withTruncatedText marginInline={8}>
-						<Text fontScale='p2m' truncate color='default'>
-							{name || username}
-						</Text>
-						{name && (
-							<Box marginInlineStart={4} fontScale='p2' color='hint' withTruncatedText>
-								{`@${username}`}
-							</Box>
-						)}
-					</Box>
-				</Box>
+				<TableIdentityCell
+					media={<UserAvatar size='x40' username={username ?? ''} etag={avatarETag} />}
+					title={name || username}
+					subtitle={name && `@${username}`}
+				/>
 			</GenericTableCell>
 			<GenericTableCell truncate>{email}</GenericTableCell>
 			<GenericTableCell>

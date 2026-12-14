@@ -42,7 +42,7 @@ export class TeamMemberRaw extends BaseRaw<ITeamMember> implements ITeamMemberMo
 		userId: string,
 		options?: FindOptions<ITeamMember> | FindOptions<P extends ITeamMember ? ITeamMember : P>,
 	): FindCursor<P> | FindCursor<ITeamMember> {
-		return options ? this.col.find({ userId }, options) : this.col.find({ userId }, options);
+		return this.find<P>({ userId }, options);
 	}
 
 	findOneByUserIdAndTeamId(userId: string, teamId: string): Promise<ITeamMember | null>;
@@ -56,7 +56,7 @@ export class TeamMemberRaw extends BaseRaw<ITeamMember> implements ITeamMemberMo
 		teamId: string,
 		options?: FindOptions<ITeamMember> | FindOptions<P extends ITeamMember ? ITeamMember : P>,
 	): Promise<P | null | ITeamMember> {
-		return options ? this.col.findOne({ userId, teamId }, options) : this.col.findOne({ userId, teamId }, options);
+		return this.findOne<P>({ userId, teamId }, options);
 	}
 
 	findByTeamId(teamId: string): FindCursor<ITeamMember>;
@@ -69,7 +69,7 @@ export class TeamMemberRaw extends BaseRaw<ITeamMember> implements ITeamMemberMo
 		teamId: string,
 		options?: FindOptions<ITeamMember> | FindOptions<P extends ITeamMember ? ITeamMember : P>,
 	): FindCursor<P> | FindCursor<ITeamMember> {
-		return options ? this.col.find({ teamId }, options) : this.col.find({ teamId }, options);
+		return this.find<P>({ teamId }, options);
 	}
 
 	countByTeamId(teamId: string): Promise<number> {
@@ -86,7 +86,7 @@ export class TeamMemberRaw extends BaseRaw<ITeamMember> implements ITeamMemberMo
 		teamIds: Array<string>,
 		options?: FindOptions<ITeamMember> | FindOptions<P extends ITeamMember ? ITeamMember : P>,
 	): FindCursor<P> | FindCursor<ITeamMember> {
-		return options ? this.col.find({ teamId: { $in: teamIds } }, options) : this.col.find({ teamId: { $in: teamIds } }, options);
+		return this.find<P>({ teamId: { $in: teamIds } }, options);
 	}
 
 	countByTeamIdAndRole(teamId: string, role: IRole['_id']): Promise<number> {
@@ -101,7 +101,7 @@ export class TeamMemberRaw extends BaseRaw<ITeamMember> implements ITeamMemberMo
 			},
 		};
 
-		return this.col.find(query, options);
+		return this.find(query, options);
 	}
 
 	findPaginatedMembersInfoByTeamId(
@@ -172,14 +172,14 @@ export class TeamMemberRaw extends BaseRaw<ITeamMember> implements ITeamMemberMo
 	}
 
 	deleteByUserIdAndTeamId(userId: string, teamId: string): Promise<DeleteResult> {
-		return this.col.deleteOne({
+		return this.deleteOne({
 			teamId,
 			userId,
 		});
 	}
 
 	deleteByTeamId(teamId: string): Promise<DeleteResult> {
-		return this.col.deleteMany({
+		return this.deleteMany({
 			teamId,
 		});
 	}

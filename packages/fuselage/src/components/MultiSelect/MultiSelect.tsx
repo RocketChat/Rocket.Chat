@@ -5,7 +5,6 @@ import { useState, useRef, useEffect } from 'react';
 import { prevent } from '../../helpers/prevent';
 import type { ElementProps } from '../../types/ElementProps';
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Box } from '../Box';
 import type { IconProps } from '../Icon';
 import { Icon } from '../Icon';
 import { CheckOption } from '../Option';
@@ -16,8 +15,11 @@ import MultiSelectAnchor from './MultiSelectAnchor';
 import type { MultiSelectAnchorParams } from './MultiSelectAnchorParams';
 import { SelectedOptions } from './SelectedOptions';
 import SelectAddon from '../Select/SelectAddon';
+import SelectBox from '../Select/SelectBox';
+import SelectField from '../Select/SelectField';
+import SelectValues from '../Select/SelectValues';
 
-export type MultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'ref' | 'onChange'> &
+export type MultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'ref' | 'onChange' | 'style'> &
 	RefAttributes<HTMLInputElement> & {
 		name?: string;
 		disabled?: boolean;
@@ -135,19 +137,18 @@ function MultiSelect({
 	} = props;
 
 	return (
-		<Box
+		<SelectBox
 			is='div'
+			layout='regular'
 			animated
-			rcx-select
-			rcx-select--invalid={!!error}
-			rcx-select--disabled={disabled}
+			invalid={!!error}
+			disabled={disabled}
 			ref={containerRef}
 			onClick={handleClick}
-			disabled={disabled}
 			{...containerProps}
 		>
-			<Box is='div' rcx-select__field>
-				<Box is='div' rcx-select__values>
+			<SelectField>
+				<SelectValues>
 					<Anchor
 						ref={anchorRef}
 						disabled={disabled ?? false}
@@ -199,8 +200,8 @@ function MultiSelect({
 							</SelectedOptions>
 						);
 					})}
-				</Box>
-			</Box>
+				</SelectValues>
+			</SelectField>
 			<SelectAddon>
 				<Icon name={visible === AnimatedVisibility.VISIBLE ? 'chevron-up' : addonIcon || 'chevron-down'} size='x20' />
 			</SelectAddon>
@@ -217,7 +218,7 @@ function MultiSelect({
 					customEmpty={customEmpty}
 				/>
 			</PositionAnimated>
-		</Box>
+		</SelectBox>
 	);
 }
 

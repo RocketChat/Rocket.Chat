@@ -1,4 +1,4 @@
-import { styled, Text, View } from '@tamagui/web';
+import { styled, Text, View } from '@tamagui/core';
 
 import type { RadioButtonContract } from './RadioButton.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';

@@ -1,4 +1,4 @@
-import { Box, Text } from '@rocket.chat/fuselage';
+import { Text } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { GenericModal } from '@rocket.chat/ui-client';
@@ -67,7 +67,7 @@ export const useAttributeOptions = (attribute: { _id: string; key: string }): Ge
 					<Trans
 						i18nKey='ABAC_Cannot_delete_attribute_content'
 						values={{ attributeName: attribute.key }}
-						components={{ bold: <Box is='span' fontWeight='bold' /> }}
+						components={{ bold: <strong /> }}
 					/>
 				</GenericModal>,
 			);
@@ -83,11 +83,7 @@ export const useAttributeOptions = (attribute: { _id: string; key: string }): Ge
 				}}
 				onCancel={() => setModal(null)}
 			>
-				<Trans
-					i18nKey='ABAC_Delete_room_attribute_content'
-					values={{ attributeName: attribute.key }}
-					components={{ bold: <Box is='span' fontWeight='bold' /> }}
-				/>
+				<Trans i18nKey='ABAC_Delete_room_attribute_content' values={{ attributeName: attribute.key }} components={{ bold: <strong /> }} />
 			</GenericModal>,
 		);
 	});

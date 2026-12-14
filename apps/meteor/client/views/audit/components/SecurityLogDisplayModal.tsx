@@ -1,14 +1,11 @@
 import type { IAuditServerUserActor, IAuditServerSystemActor, IAuditServerAppActor } from '@rocket.chat/core-typings';
-import { Box } from '@rocket.chat/fuselage';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
-import { GenericModal } from '@rocket.chat/ui-client';
+import { GenericModal, InfoPanelField, InfoPanelLabel, InfoPanelText } from '@rocket.chat/ui-client';
 import { format } from 'date-fns/format';
 import { useTranslation } from 'react-i18next';
 
 import { AppInfoField } from './AppInfoField';
-import AuditModalField from './AuditModalField';
-import AuditModalLabel from './AuditModalLabel';
-import AuditModalText from './AuditModalText';
+import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
 
 type SecurityLogDisplayProps = {
 	timestamp: string;
@@ -24,60 +21,50 @@ const SecurityLogDisplayModal = ({ timestamp, actor, setting, changedFrom, chang
 
 	return (
 		<GenericModal maxHeight={550} icon={null} onClose={onCancel} title={t('Setting_change')}>
-			<AuditModalField>
-				<AuditModalLabel>{t('Timestamp')}</AuditModalLabel>
-				<AuditModalText>{format(new Date(timestamp), 'MMMM d yyyy, h:mm:ss a')}</AuditModalText>
-			</AuditModalField>
+			<InfoPanelField is='dl'>
+				<InfoPanelLabel is='dt'>{t('Timestamp')}</InfoPanelLabel>
+				<InfoPanelText is='dd'>{format(new Date(timestamp), 'MMMM d yyyy, h:mm:ss a')}</InfoPanelText>
+			</InfoPanelField>
 
 			{actor.type === 'user' && (
-				<AuditModalField>
-					<AuditModalLabel>{t('Actor')}</AuditModalLabel>
-					<Box display='flex' alignItems='center'>
-						{actor.type === 'user' && <UserAvatar size='x24' userId={actor._id} />}
-						<Box
-							marginInline={actor.type === 'user' ? 8 : 0}
-							fontScale='p2m'
-							display='flex'
-							flexDirection='column'
-							alignSelf='center'
-							withTruncatedText
-						>
-							{actor.username}
-						</Box>
-					</Box>
-				</AuditModalField>
+				<InfoPanelField is='dl'>
+					<InfoPanelLabel is='dt'>{t('Actor')}</InfoPanelLabel>
+					<InfoPanelText is='dd'>
+						<TableIdentityCell media={<UserAvatar size='x24' userId={actor._id} />} title={actor.username} />
+					</InfoPanelText>
+				</InfoPanelField>
 			)}
 
 			{actor.type === 'app' && <AppInfoField appId={actor._id} />}
 
 			{actor.type === 'system' && (
 				<>
-					<AuditModalField>
-						<AuditModalLabel>{t('Actor')}</AuditModalLabel>
-						<AuditModalText>{t('System')}</AuditModalText>
-					</AuditModalField>
+					<InfoPanelField is='dl'>
+						<InfoPanelLabel is='dt'>{t('Actor')}</InfoPanelLabel>
+						<InfoPanelText is='dd'>{t('System')}</InfoPanelText>
+					</InfoPanelField>
 
-					<AuditModalField>
-						<AuditModalLabel>{t('Reason')}</AuditModalLabel>
-						<AuditModalText>{actor.reason}</AuditModalText>
-					</AuditModalField>
+					<InfoPanelField is='dl'>
+						<InfoPanelLabel is='dt'>{t('Reason')}</InfoPanelLabel>
+						<InfoPanelText is='dd'>{actor.reason}</InfoPanelText>
+					</InfoPanelField>
 				</>
 			)}
 
-			<AuditModalField>
-				<AuditModalLabel>{t('Setting')}</AuditModalLabel>
-				<AuditModalText>{t(setting)}</AuditModalText>
-			</AuditModalField>
+			<InfoPanelField is='dl'>
+				<InfoPanelLabel is='dt'>{t('Setting')}</InfoPanelLabel>
+				<InfoPanelText is='dd'>{t(setting)}</InfoPanelText>
+			</InfoPanelField>
 
-			<AuditModalField>
-				<AuditModalLabel>{t('Changed_from')}</AuditModalLabel>
-				<AuditModalText>{changedFrom}</AuditModalText>
-			</AuditModalField>
+			<InfoPanelField is='dl'>
+				<InfoPanelLabel is='dt'>{t('Changed_from')}</InfoPanelLabel>
+				<InfoPanelText is='dd'>{changedFrom}</InfoPanelText>
+			</InfoPanelField>
 
-			<AuditModalField>
-				<AuditModalLabel>{t('Changed_to')}</AuditModalLabel>
-				<AuditModalText>{changedTo}</AuditModalText>
-			</AuditModalField>
+			<InfoPanelField is='dl'>
+				<InfoPanelLabel is='dt'>{t('Changed_to')}</InfoPanelLabel>
+				<InfoPanelText is='dd'>{changedTo}</InfoPanelText>
+			</InfoPanelField>
 		</GenericModal>
 	);
 };

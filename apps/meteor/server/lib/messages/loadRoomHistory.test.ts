@@ -1,4 +1,4 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -8,19 +8,21 @@ const findBefore = sinon.stub();
 
 let loadRoomHistory: any;
 
-before(async () => {
-	mock.module('../../settings/cached', { exports: { settings: { get: () => [] } } });
-	mock.module('../utils/lib/normalizeMessagesForUser', {
-		exports: { normalizeMessagesForUser: async (messages: unknown[]) => messages },
-	});
-	({ loadRoomHistory } = await import('./loadRoomHistory'));
-});
-
 const pageOf = (...timestamps: number[]) => ({
 	toArray: async () => timestamps.map((ts, i) => ({ _id: `m${i}`, rid: 'room', ts: new Date(ts) })),
 });
 
 describe('loadRoomHistory', () => {
+	before(async () => {
+		mock.module('../../settings/cached', { exports: { settings: { get: () => [] } } });
+		mock.module('../utils/lib/normalizeMessagesForUser', {
+			exports: { normalizeMessagesForUser: async (messages: unknown[]) => messages },
+		});
+		({ loadRoomHistory } = await import('./loadRoomHistory'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Messages', { findVisibleByRoomIdBeforeTimestampNotContainingTypes: findBefore });
 	});

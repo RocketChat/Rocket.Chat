@@ -39,11 +39,15 @@ const RoomsMock = {
 	findOneById: sinon.stub().callsFake(async (rid: string) => ({ _id: rid, name: `name-of-${rid}`, fname: `name-of-${rid}` })),
 };
 
-const VideoConfService = createService({
-	models: { VideoConference: VideoConferenceModelMock, Subscriptions: SubscriptionsMock, Rooms: RoomsMock },
-});
+let VideoConfService: ReturnType<typeof createService>;
 
 describe('VideoConfService.listJoinableCalls', () => {
+	before(() => {
+		VideoConfService = createService({
+			models: { VideoConference: VideoConferenceModelMock, Subscriptions: SubscriptionsMock, Rooms: RoomsMock },
+		});
+	});
+
 	let service: any;
 
 	before(() => {

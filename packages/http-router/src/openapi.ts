@@ -70,8 +70,10 @@ export type OpenAPIDocumentation = {
 	params?: ValidateFunction;
 	/** Defaults to `application/json`; use for `multipart/form-data` uploads and friends. */
 	bodyContentType?: string;
-	/** Defaults to `application/json`; per status code, for endpoints answering images, text or files. */
-	responseContentType?: Partial<Record<number, string>>;
+	/** Schema on the wire when the handler parses the body itself, e.g. a multipart stream. */
+	bodySchema?: AnySchema;
+	/** Defaults to `application/json`; set null for a response with no body. */
+	responseContentType?: Partial<Record<number, string | null>>;
 	responseDescriptions?: Partial<Record<number, string>>;
 	/** Response headers worth documenting, per status code. Rate limit headers are added on their own. */
 	responseHeaders?: Partial<Record<number, Record<string, { description?: string; schema: AnySchema }>>>;
@@ -458,17 +460,20 @@ export const buildOperation = (method: string, path: string, options: OpenAPIDoc
 		}
 
 		const code = Number(status);
+		const contentType = options.responseContentType?.[code];
 
 		responses[code] = {
 			description: describeStatus(code, options),
-			content: {
-				[options.responseContentType?.[code] ?? 'application/json']: {
+			...buildResponseHeaders(code, options, rateLimited),
+		};
+		if (contentType !== null) {
+			responses[code].content = {
+				[contentType ?? 'application/json']: {
 					schema: referenceSchema(getSchema(validator)),
 					...buildMediaExamples(options.examples?.response?.[code]),
 				},
-			},
-			...buildResponseHeaders(code, options, rateLimited),
-		};
+			};
+		}
 	}
 
 	// `responses` is required by the spec, and undocumented (legacy) routes declare none. A declared
@@ -476,7 +481,7 @@ export const buildOperation = (method: string, path: string, options: OpenAPIDoc
 	if (!Object.keys(responses).some((status) => Number(status) < 400)) {
 		responses[200] = {
 			description: describeStatus(200, options),
-			content: { 'application/json': { schema: SUCCESS_RESPONSE_REF } },
+			...(options.responseContentType?.[200] !== null && { content: { 'application/json': { schema: SUCCESS_RESPONSE_REF } } }),
 			...buildResponseHeaders(200, options, rateLimited),
 		};
 	}
@@ -496,7 +501,7 @@ export const buildOperation = (method: string, path: string, options: OpenAPIDoc
 		...(options.twoFactorRequired ? TWO_FACTOR_PARAMETERS : []),
 	];
 
-	const bodySchema = getSchema(options.body);
+	const bodySchema = getSchema(options.bodySchema ?? options.body);
 	const permissions = normalizePermissions(method, options.permissionsRequired);
 	const description = buildDescription(method, options);
 
