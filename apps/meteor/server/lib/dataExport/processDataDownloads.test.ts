@@ -343,5 +343,27 @@ describe('processDataDownloads', () => {
 			expect(exportOperation?.status).to.equal('skipped');
 			expect(uploadZipFileStub.called).to.be.false;
 		});
+
+		it('should skip an export saved without the user file flag whose export folder is gone', async () => {
+			await interruptUpload({ exportPath: missingPath, generatedUserFile: false }, false);
+
+			await processDataDownloads();
+
+			expect(exportOperation?.status).to.equal('skipped');
+			expect(uploadZipFileStub.called).to.be.false;
+		});
+
+		it('should upload a surviving zip without recreating the export folder', async () => {
+			const survivingZip = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'export-')), 'export.zip');
+			fs.writeFileSync(survivingZip, 'zip');
+			const lostExportPath = path.join(os.tmpdir(), `lost-export-${Date.now()}`);
+			await interruptUpload({ exportPath: lostExportPath, generatedFile: survivingZip, generatedUserFile: false, generatedAvatar: false });
+
+			await processDataDownloads();
+
+			expect(exportOperation?.status).to.equal('completed');
+			expect(uploadZipFileStub.calledOnceWith(survivingZip)).to.be.true;
+			expect(fs.existsSync(lostExportPath)).to.be.false;
+		});
 	});
 });
