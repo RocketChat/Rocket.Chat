@@ -67,7 +67,11 @@ export class TimeoutControl
 			connection.ws?.close();
 		});
 
-		ddp.onMessage(() => timeoutControl.reset());
+		ddp.onMessage((message) => {
+			if (message.msg !== 'ping') {
+				timeoutControl.reset();
+			}
+		});
 
 		connection.on('close', () => {
 			timeoutControl.stop();

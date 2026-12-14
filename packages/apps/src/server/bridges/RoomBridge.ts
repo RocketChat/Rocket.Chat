@@ -49,6 +49,13 @@ export abstract class RoomBridge extends BaseBridge {
 		}
 	}
 
+	public async doCanAccess(roomId: string, userId: string, appId: string): Promise<boolean> {
+		if (this.hasReadPermission(appId)) {
+			return this.canAccess(roomId, userId, appId);
+		}
+		return false;
+	}
+
 	public async doGetByName(roomName: string, appId: string): Promise<IRoom> {
 		if (this.hasReadPermission(appId)) {
 			return this.getByName(roomName, appId);
@@ -237,6 +244,8 @@ export abstract class RoomBridge extends BaseBridge {
 
 		return false;
 	}
+
+	protected abstract canAccess(roomId: string, userId: string, appId: string): Promise<boolean>;
 
 	private hasViewAllRoomsPermission(appId: string): boolean {
 		if (AppPermissionManager.hasPermission(appId, AppPermissions.room['system-view-all'])) {

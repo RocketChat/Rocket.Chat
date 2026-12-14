@@ -119,4 +119,13 @@ export interface IRoomRead {
 	 * @param uid user's id
 	 */
 	getUserUnreadMessageCount(roomId: string, uid: string): Promise<number>;
+
+	/**
+	 * Checks whether a user can access a room.
+	 *
+	 * @param roomId the room's id
+	 * @param userId the user's id
+	 * @returns true if the user can access the room, false otherwise
+	 */
+	canAccess(roomId: string, userId: string): Promise<boolean>;
 }

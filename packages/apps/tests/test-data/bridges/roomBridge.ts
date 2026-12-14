@@ -78,4 +78,8 @@ export class TestsRoomBridge extends RoomBridge {
 	protected getUserUnreadMessageCount(roomId: string, uid: string, appId: string): Promise<number> {
 		throw new Error('Method not implemented.');
 	}
+
+	protected canAccess(roomId: string, userId: string, appId: string): Promise<boolean> {
+		throw new Error('Method not implemented.');
+	}
 }
