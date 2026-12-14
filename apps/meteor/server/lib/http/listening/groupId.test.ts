@@ -42,7 +42,17 @@ describe('groupId', () => {
 	});
 
 	describe('groupIdFromGroupFile', () => {
-		const contents = ['# comment', 'root:x:0:', 'rocketchat:x:1001:rc,admin', 'rocket:x:1002:', 'empty-gid:x::', 'invalid-gid:x:abc:', 'negative-gid:x:-5:', 'broken', ''].join('\n');
+		const contents = [
+			'# comment',
+			'root:x:0:',
+			'rocketchat:x:1001:rc,admin',
+			'rocket:x:1002:',
+			'empty-gid:x::',
+			'invalid-gid:x:abc:',
+			'negative-gid:x:-5:',
+			'broken',
+			'',
+		].join('\n');
 
 		it('finds the group by its exact name', () => {
 			expect(groupIdFromGroupFile(contents, 'root')).to.equal(0);
