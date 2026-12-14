@@ -218,7 +218,8 @@ The requirements as a set must also leave no case unsaid. Take each piece of sta
 creates, such as a typing indicator, a stop or a timer, and each event that can create,
 renew or end it. Events come from Rocket.Chat as well as from the standard, such as the
 server stopping, a setting changing, a lookup failing, or one remote entity reaching us
-through several sessions. Each pair is settled by an `R`, an Out of scope entry or an open
+through several sessions. Each request the spec answers needs its answer for when what
+decides it cannot be read. Each pair is settled by an `R`, an Out of scope entry or an open
 question. Checking requirements one by one cannot find one that is missing; a plan that
 finds it later has to decide behaviour nobody reviewed.
 

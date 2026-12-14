@@ -66,14 +66,19 @@ fills the same gaps the same way without seeing them. Go on if the user asks.
    and propose the `R` text that follows. Where it needs a human decision, leave it.
 3. Walk each `R` against the checklist. For each, write in your reply the name of the test
    that would prove it, as a plan's Proof row would read; a choice you had to make to write
-   it means the `R` names no case. Rewrite in place one that fails; never renumber, never
-   delete. Say what you changed and why in your reply, not in the spec.
-4. Check the set as the checklist's "The set leaves no case unsaid" says. Show the state
-   and events you checked in your reply. For a pair nothing settles, propose the `R`, or
-   add an open question when it needs a human decision.
-5. Check Out of scope covers every part of the standard the `R`s do not, and that
+   it means the `R` names no case. Write the name at the level of that choice, such as which
+   presences carry caps, not "carries caps on presence". Rewrite in place one that fails;
+   never renumber, never delete. Say what you changed and why in your reply, not in the
+   spec.
+4. Check the set as the checklist's "The set leaves no case unsaid" says. Show the state,
+   requests and events you checked in your reply.
+5. A rewrite or a missing case that an ADR, another spec or the standard decides becomes
+   `R` text, naming its source. Any other becomes an open question, even when you have an
+   answer in mind: put that answer in the question. A reviewer who settles behaviour
+   themselves only moves the unreviewed choice from the plan into the spec diff.
+6. Check Out of scope covers every part of the standard the `R`s do not, and that
    `standards` in the frontmatter matches what the `R`s cite.
-6. End with one of two verdicts: "ready for `planned`", or the list of open questions that
+7. End with one of two verdicts: "ready for `planned`", or the list of open questions that
    block it. Do not change the status yourself: that edit is the reviewer's, in the PR.
 
 ## Boundaries

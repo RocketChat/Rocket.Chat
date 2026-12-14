@@ -175,9 +175,11 @@ In a new session, not the one that wrote the spec:
 Given a `draft` spec instead of an intent, the skill reviews. It walks each open question
 and each `R` against the rules in "Writing a spec", names the test that would prove each
 `R`, rewrites in place any `R` that cannot be observed or that names no case, checks every
-piece of state against the events that can end it, and ends with either "ready for
-`planned`" or the list of what blocks it, for example an open question that needs a
-decision before a plan.
+piece of state against the events that can end it and every request against what it
+answers when its data cannot be read, and ends with either "ready for `planned`" or the
+list of what blocks it, for example an open question that needs a decision before a plan.
+A choice no ADR, spec or standard makes comes back as an open question, never as `R` text
+the skill wrote.
 
 Check: the rewritten `R`s mean the same thing or the change is intended; nothing was
 renumbered; the state and events the reply lists include Rocket.Chat's own, such as the
