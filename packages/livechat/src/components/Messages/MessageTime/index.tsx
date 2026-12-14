@@ -5,8 +5,8 @@ import type { CSSProperties } from 'preact/compat';
 import { memo } from 'preact/compat';
 import { useTranslation } from 'react-i18next';
 
-import styles from './styles.module.scss';
 import { createClassName } from '../../../helpers/createClassName';
+import styles from './styles.module.scss';
 
 const parseDate = (ts: number, t: TFunction) => {
 	const timestamp = new Date(ts).toISOString();

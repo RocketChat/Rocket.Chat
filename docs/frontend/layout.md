@@ -14,13 +14,14 @@ Screens compose named layout containers. They don't lay themselves out with `Box
 | a side panel                                                        | `Contextualbar` and its parts                                                                                               |
 | a dialog                                                            | `GenericModal`, or `Modal` and its parts                                                                                    |
 | a list of records                                                   | `GenericTable`                                                                                                              |
-| who or what a table row is about                                    | `TableIdentityCell` (avatar or icon, name with an optional icon, quieter line)                                              |
+| who or what a table row is about                                    | `TableIdentityCell` (avatar or icon, name with an optional icon and a trailing addon such as tags, quieter line)            |
 | a table cell's value led by an icon, or a date over "x ago"         | `TableIconLabel`, `TableTimestamp`                                                                                          |
 | tags in a row that wraps, or removable chips                        | `TagList`, `ChipList`                                                                                                       |
 | a list that fills the rest of a panel and scrolls inside it         | `ListViewport`                                                                                                              |
 | a form                                                              | `FieldGroup` › `Field` › `FieldLabel` / `FieldRow` / `FieldHint` / `FieldError`                                             |
 | a modal that submits its fields                                     | `GenericModal`'s `onSubmit` (or `Modal`'s `onSubmit` and `formId`); the handler takes no event                              |
 | a callout that is a modal's whole content                           | `ModalCalloutContent`                                                                                                       |
+| a modal's paragraphs, fields and tables, evenly spaced              | `ModalBody` › `ModalParagraph`                                                                                              |
 | a row of a `role='list'` container that isn't a Fuselage item       | `ListRow`                                                                                                                   |
 | a list whose rows the arrow keys move between, as a Virtuoso `List` | `NavigableList`                                                                                                             |
 | a page's or a tab's content in a centred column                     | `ContentColumn` (`size='form'`, 600px; `size='wide'`, 640px; `padded` for 24px above and below; `fill` for a table that scrolls with its pagination at the bottom) |
@@ -93,7 +94,7 @@ Buttons go in a `ButtonGroup`. An icon-only action is an `IconButton`; a counter
 
 ### Modal
 
-`ModalHeader`, `ModalContent` and `ModalFooter` own their padding. Inside `ModalContent`, a `Stack` or a `FieldGroup` spaces the blocks. Content that brings its own footer uses `ModalContent fill`.
+`ModalHeader`, `ModalContent` and `ModalFooter` own their padding. Inside `ModalContent` (or a `GenericModal`), `ModalBody` spaces the blocks and each paragraph is a `ModalParagraph`, so every modal shares one gap and one text style; a form is a `FieldGroup`. Content that brings its own footer uses `ModalContent fill`.
 
 ## When no container fits
 

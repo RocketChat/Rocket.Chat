@@ -1,5 +1,5 @@
-import { turnServersSchema } from './turnServersSchema';
 import { settingsRegistry } from '../../../server/settings';
+import { turnServersSchema } from './turnServersSchema';
 
 export function addSettings(): Promise<void> {
 	return settingsRegistry.addGroup('VoIP_TeamCollab', async function () {

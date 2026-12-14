@@ -62,7 +62,6 @@ function SelectValue({ placeholder, small, children }: SelectValueProps) {
 				.join(' ')}
 			tone={placeholder ? 'placeholder' : 'value'}
 			small={small || undefined}
-			render={<span />}
 		>
 			{children}
 		</SelectValueFrame>

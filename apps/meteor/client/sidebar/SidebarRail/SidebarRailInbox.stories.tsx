@@ -2,8 +2,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import type { Meta, StoryObj } from '@storybook/react';
 
-import SidebarRailInbox from './SidebarRailInbox';
 import { createFakeRoom, createFakeSubscription } from '../../../tests/mocks/data';
+import SidebarRailInbox from './SidebarRailInbox';
 
 const room = (subscription: Parameters<typeof createFakeSubscription>[0]) =>
 	({

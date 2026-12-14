@@ -2,8 +2,8 @@ import { LivechatTrigger } from '@rocket.chat/models';
 import { isGETLivechatTriggersParams, isPOSTLivechatTriggersParams } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
-import { findTriggers, findTriggerById, deleteTrigger } from './lib/triggers';
 import { getPaginationItems } from '../../lib/getPaginationItems';
+import { findTriggers, findTriggerById, deleteTrigger } from './lib/triggers';
 
 API.v1.addRoute(
 	'livechat/triggers',

@@ -7,13 +7,13 @@ import { useSettingStructure } from '@rocket.chat/ui-contexts';
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import MemoizedSetting from './MemoizedSetting';
 import LabelWithTag from '../../../../components/LabelWithTag';
 import MarkdownText from '../../../../components/MarkdownText';
 import { getCodeSettingError } from '../../../../lib/utils/getCodeSettingError';
 import { useEditableSetting, useEditableSettingsDispatch, useEditableSettingVisibilityQuery } from '../../EditableSettingsContext';
 import { useHasSettingModule } from '../hooks/useHasSettingModule';
 import { useSettingAlert } from '../hooks/useSettingAlert';
+import MemoizedSetting from './MemoizedSetting';
 
 const PRICING_URL = links.go.pricing;
 

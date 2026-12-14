@@ -16,6 +16,7 @@
 		"**/storybook-static",
 		".yarn/**",
 		"apps/meteor/**/public",
+		"apps/meteor/_public",
 		"apps/meteor/**/private/moment-locales",
 		"apps/meteor/**/imports",
 		"apps/meteor/**/packages",
@@ -566,27 +567,6 @@
 			"files": ["packages/mp3-encoder/src/lame/**/*.ts"],
 			"rules": {
 				"new-cap": "off"
-			}
-		},
-		{
-			"files": ["apps/meteor/tests/e2e/**/*"],
-			"rules": {
-				"importx/order": [
-					"error",
-					{
-						"newlines-between": "always",
-						"groups": ["builtin", "external", "internal", ["parent", "sibling", "index"]],
-						"alphabetize": {
-							"order": "asc"
-						}
-					}
-				]
-			}
-		},
-		{
-			"files": ["ee/packages/federation-matrix/src/api/.well-known/server.ts"],
-			"rules": {
-				"importx/order": "warn"
 			}
 		},
 		{

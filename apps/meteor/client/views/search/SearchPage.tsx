@@ -6,13 +6,13 @@ import type { ReactElement } from 'react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import AISearchErrorCallout from '../../components/AISearchErrorCallout';
+import ResultsLiveRegion from '../../components/ResultsLiveRegion';
+import { useAISearchAnswer } from './hooks/useAISearchAnswer';
+import { useAISearchResults } from './hooks/useAISearchResults';
 import SearchAnswerPanel from './SearchAnswerPanel';
 import SearchResultsHeader from './SearchResultsHeader';
 import SearchSourceResult from './SearchSourceResult';
-import { useAISearchAnswer } from './hooks/useAISearchAnswer';
-import { useAISearchResults } from './hooks/useAISearchResults';
-import AISearchErrorCallout from '../../components/AISearchErrorCallout';
-import ResultsLiveRegion from '../../components/ResultsLiveRegion';
 
 const getSearchCalloutFlags = ({
 	hasIntelligentSearchLicense,

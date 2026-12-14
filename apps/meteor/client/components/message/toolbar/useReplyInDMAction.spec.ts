@@ -4,10 +4,10 @@ import { renderHook } from '@testing-library/react';
 import type { ContextType } from 'react';
 import { createElement } from 'react';
 
-import { useReplyInDMAction } from './useReplyInDMAction';
 import { createFakeMessage, createFakeRoom, createFakeSubscription, createFakeUser } from '../../../../tests/mocks/data';
 import { roomCoordinator } from '../../../lib/rooms/roomCoordinator';
 import { Rooms, Subscriptions } from '../../../stores';
+import { useReplyInDMAction } from './useReplyInDMAction';
 
 jest.mock('../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: {

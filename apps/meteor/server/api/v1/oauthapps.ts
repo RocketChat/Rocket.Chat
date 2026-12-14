@@ -12,8 +12,8 @@ import { addOAuthApp } from '../../lib/auth/oauth2-server/addOAuthApp';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { deleteOAuthApp } from '../../meteor-methods/auth/deleteOAuthApp';
 import { updateOAuthApp } from '../../meteor-methods/auth/updateOAuthApp';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 
 type DeleteOAuthAppParams = {
 	appId: string;

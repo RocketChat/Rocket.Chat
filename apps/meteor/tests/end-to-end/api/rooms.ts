@@ -39,7 +39,7 @@ import { createUser, deleteUser, login } from '../../data/users.helper';
 import { IS_EE } from '../../e2e/config/constants';
 
 const lstURL = './tests/e2e/fixtures/files/lst-test.lst';
-const svgLogoURL = './public/images/logo/logo.svg';
+const svgLogoURL = './_public/images/logo/logo.svg';
 const svgLogoFileName = 'logo.svg';
 
 describe('[Rooms]', () => {
@@ -4095,6 +4095,74 @@ describe('[Rooms]', () => {
 
 			await deleteRoom({ type: 'p', roomId });
 		});
+		describe('with direction "newer"', () => {
+			let roomId: IRoom['_id'];
+			let fileIds: string[];
+
+			before(async () => {
+				const { body } = await createRoom({ type: 'p', name: `test-${Date.now()}` });
+				roomId = body.group._id;
+				const upload = async () => {
+					const { title_link } = await uploadFile({ roomId, file: fs.createReadStream(path.join(process.cwd(), imgURL)) });
+					return getIdFromImgPath(title_link);
+				};
+				fileIds = [await upload(), await upload(), await upload()];
+			});
+
+			after(() => deleteRoom({ type: 'p', roomId }));
+
+			it('should return the images uploaded after startingFromId, oldest first, without the starting image', async () => {
+				await request
+					.get(api('rooms.images'))
+					.set(credentials)
+					.query({ roomId, startingFromId: fileIds[0], direction: 'newer' })
+					.expect(200)
+					.expect((res) => {
+						expect(res.body).to.have.property('success', true);
+						expect((res.body.files as IUpload[]).map(({ _id }) => _id)).to.deep.equal([fileIds[1], fileIds[2]]);
+						expect(res.body).to.have.property('total', 2);
+					});
+			});
+
+			it('should paginate relative to startingFromId', async () => {
+				await request
+					.get(api('rooms.images'))
+					.set(credentials)
+					.query({ roomId, startingFromId: fileIds[0], direction: 'newer', offset: 1, count: 1 })
+					.expect(200)
+					.expect((res) => {
+						expect((res.body.files as IUpload[]).map(({ _id }) => _id)).to.deep.equal([fileIds[2]]);
+						expect(res.body).to.have.property('total', 2);
+					});
+			});
+
+			it('should return an empty list when startingFromId is the newest image', async () => {
+				await request
+					.get(api('rooms.images'))
+					.set(credentials)
+					.query({ roomId, startingFromId: fileIds[2], direction: 'newer' })
+					.expect(200)
+					.expect((res) => {
+						expect(res.body).to.have.property('files').and.to.have.lengthOf(0);
+						expect(res.body).to.have.property('total', 0);
+					});
+			});
+
+			it('should return an empty list when startingFromId is not given', async () => {
+				await request
+					.get(api('rooms.images'))
+					.set(credentials)
+					.query({ roomId, direction: 'newer' })
+					.expect(200)
+					.expect((res) => {
+						expect(res.body).to.have.property('files').and.to.have.lengthOf(0);
+					});
+			});
+
+			it('should reject an unknown direction', async () => {
+				await request.get(api('rooms.images')).set(credentials).query({ roomId, direction: 'sideways' }).expect(400);
+			});
+		});
 	});
 
 	describe('/rooms.muteUser', () => {
@@ -6228,6 +6296,26 @@ describe('[/rooms.history]', () => {
 		expect(res.body.messages[0].attachments).to.be.an('array');
 
 		await deleteRoom({ type: 'c', roomId: discussion.body.discussion._id });
+	});
+
+	it('should return messages with a table whose columns have no alignment', async () => {
+		const tableChannel = (await createRoom({ type: 'c', name: `rooms-history-table-${Date.now()}` })).body.channel;
+
+		try {
+			const sent = await sendMessage({ message: { rid: tableChannel._id, msg: '| a | b |\n|---|---|\n| 1 | 2 |' } }).expect(200);
+
+			const res = await request
+				.get(api('rooms.history'))
+				.set(credentials)
+				.query({ roomId: tableChannel._id })
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(res.body.messages[0]._id).to.equal(sent.body.message._id);
+			expect(res.body.messages[0].md[0]).to.have.property('type', 'TABLE');
+		} finally {
+			await deleteRoom({ type: 'c', roomId: tableChannel._id });
+		}
 	});
 
 	it('should build a window around `aroundId` and expose both cursors', async () => {

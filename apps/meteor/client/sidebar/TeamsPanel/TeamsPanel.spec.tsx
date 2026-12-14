@@ -1,12 +1,12 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
+import { createFakeSubscription } from '../../../tests/mocks/data';
 import TeamsPanel from './TeamsPanel';
 import { useTeamsPanelStore } from './teamsPanelStore';
-import { createFakeSubscription } from '../../../tests/mocks/data';
 
 type MockGroup = { key: string; group: unknown; items: SubscriptionWithRoom[] };
 
@@ -77,6 +77,8 @@ it('should filter teams and rooms while the search is open, and list every team 
 
 	expect(screen.getByText(/backend/)).toBeInTheDocument();
 	expect(screen.queryByText('Operations')).not.toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Engineering' })).toHaveAttribute('aria-disabled', 'true');
+	expect(screen.queryByRole('listitem', { name: /Collapse_group|Expand_group/ })).not.toBeInTheDocument();
 
 	await userEvent.keyboard('{Escape}');
 
@@ -93,4 +95,25 @@ it('should list the rooms of a team once its header expands it, with the ringing
 
 	expect(useTeamsPanelStore.getState().expandedTeams).toEqual(['eng']);
 	expect(screen.getByText('backend is ringing')).toBeInTheDocument();
+});
+
+it('should move a team up with Cmd+Shift+ArrowUp on its header, and save the new order', async () => {
+	const setPreferences = jest.fn();
+	render(<TeamsPanel />, {
+		wrapper: mockAppRoot()
+			.withSubscriptions([
+				subscription({ rid: 'eng-main', name: 'engineering', fname: 'Engineering', teamId: 'eng', teamMain: true }),
+				subscription({ rid: 'ops-main', name: 'operations', fname: 'Operations', teamId: 'ops', teamMain: true }),
+			])
+			.withEndpoint('POST', '/v1/users.setPreferences', (params) => {
+				setPreferences(params);
+				return { user: { _id: 'user', settings: {} } };
+			})
+			.build(),
+	});
+
+	screen.getByRole('button', { name: 'Operations' }).focus();
+	await userEvent.keyboard('{Meta>}{Shift>}{ArrowUp}{/Shift}{/Meta}');
+
+	await waitFor(() => expect(setPreferences).toHaveBeenCalledWith({ data: { sidebarTeams: [{ _id: 'ops' }, { _id: 'eng' }] } }));
 });

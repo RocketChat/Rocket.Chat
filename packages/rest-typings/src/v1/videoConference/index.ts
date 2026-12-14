@@ -6,6 +6,7 @@ import type {
 	VideoConferenceChatAccess,
 } from '@rocket.chat/core-typings';
 
+import type { PaginatedResult } from '../../helpers/PaginatedResult';
 import type { VideoConfAddParticipantsProps } from './VideoConfAddParticipantsProps';
 import type { VideoConfCallIdProps } from './VideoConfCallIdProps';
 import type { VideoConfInfoProps } from './VideoConfInfoProps';
@@ -15,7 +16,6 @@ import type { VideoConfRenameProps } from './VideoConfRenameProps';
 import type { VideoConfRingProps } from './VideoConfRingProps';
 import type { VideoConfShareChatProps } from './VideoConfShareChatProps';
 import type { VideoConfStartProps } from './VideoConfStartProps';
-import type { PaginatedResult } from '../../helpers/PaginatedResult';
 
 export * from './VideoConfInfoProps';
 export * from './VideoConfListProps';

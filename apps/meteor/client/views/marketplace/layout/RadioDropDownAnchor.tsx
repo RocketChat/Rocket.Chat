@@ -3,8 +3,8 @@ import { Box, Icon } from '@rocket.chat/fuselage';
 import type { ComponentProps, MouseEvent } from 'react';
 import { forwardRef } from 'react';
 
-import { dropDownAnchorStyle } from './dropDownAnchorStyle';
 import type { RadioDropDownGroup } from '../definitions/RadioDropDownDefinitions';
+import { dropDownAnchorStyle } from './dropDownAnchorStyle';
 
 type RadioDropdownAnchorProps = {
 	onClick: (event: MouseEvent<HTMLElement>) => void;

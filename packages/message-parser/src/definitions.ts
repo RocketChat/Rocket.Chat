@@ -42,7 +42,7 @@ export type TableCellAlignment = 'left' | 'center' | 'right' | undefined;
 
 export type TableCell = {
 	type: 'TABLE_CELL';
-	align: TableCellAlignment;
+	align?: TableCellAlignment | null;
 	value: Inlines[];
 };
 

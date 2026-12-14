@@ -4,10 +4,10 @@ import { ExternalLink, useLicenseName } from '@rocket.chat/ui-client';
 import { differenceInDays } from 'date-fns/differenceInDays';
 import { Trans, useTranslation } from 'react-i18next';
 
-import PlanCardHeader from './PlanCardHeader';
-import PlanCardLicenseDetails from './PlanCardLicenseDetails';
 import { DOWNGRADE_LINK, TRIAL_LINK } from '../../../utils/links';
 import UpgradeButton from '../../UpgradeButton';
+import PlanCardHeader from './PlanCardHeader';
+import PlanCardLicenseDetails from './PlanCardLicenseDetails';
 
 type PlanCardProps = {
 	licenseInformation: ILicenseV3['information'];

@@ -3,7 +3,6 @@ import { PageScrollableContent, Page } from '@rocket.chat/ui-client';
 import { useAtLeastOnePermission, useSetting, useRole, usePermission } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import HomePageHeader from './HomePageHeader';
 import AddUsersCard from './cards/AddUsersCard';
 import CreateChannelsCard from './cards/CreateChannelsCard';
 import CustomContentCard from './cards/CustomContentCard';
@@ -11,6 +10,8 @@ import DesktopAppsCard from './cards/DesktopAppsCard';
 import DocumentationCard from './cards/DocumentationCard';
 import JoinRoomsCard from './cards/JoinRoomsCard';
 import MobileAppsCard from './cards/MobileAppsCard';
+import HomePageHeader from './HomePageHeader';
+import HomeCardCell from './layout/HomeCardCell';
 
 const CREATE_CHANNEL_PERMISSIONS = ['create-c', 'create-p'];
 
@@ -35,12 +36,28 @@ const DefaultHomePage = () => {
 				</Box>
 				<Box marginInline='neg-x8'>
 					<CardGroup wrap stretch>
-						{canAddUsers && <AddUsersCard />}
-						{canCreateChannel && <CreateChannelsCard />}
-						<JoinRoomsCard />
-						<MobileAppsCard />
-						<DesktopAppsCard />
-						<DocumentationCard />
+						{canAddUsers && (
+							<HomeCardCell>
+								<AddUsersCard />
+							</HomeCardCell>
+						)}
+						{canCreateChannel && (
+							<HomeCardCell>
+								<CreateChannelsCard />
+							</HomeCardCell>
+						)}
+						<HomeCardCell>
+							<JoinRoomsCard />
+						</HomeCardCell>
+						<HomeCardCell>
+							<MobileAppsCard />
+						</HomeCardCell>
+						<HomeCardCell>
+							<DesktopAppsCard />
+						</HomeCardCell>
+						<HomeCardCell>
+							<DocumentationCard />
+						</HomeCardCell>
 						{(isAdmin || (isCustomContentVisible && !isCustomContentBodyEmpty)) && <CustomContentCard />}
 					</CardGroup>
 				</Box>

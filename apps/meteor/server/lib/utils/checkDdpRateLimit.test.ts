@@ -1,12 +1,23 @@
-import { afterEach, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
+import { ClientSafeError } from '@rocket.chat/core-services';
 import { expect } from 'chai';
 
-import { checkDdpRateLimit } from './checkDdpRateLimit';
+import type * as subject from './checkDdpRateLimit';
 
 const login = { type: 'method', name: 'login', userId: null, connectionId: 'conn-1', clientAddress: '203.0.113.7' };
 
 describe('checkDdpRateLimit', () => {
+	let checkDdpRateLimit: typeof subject.checkDdpRateLimit;
+
+	before(async () => {
+		// mocking gives the suite its own copy of the shared limiter, so the windows its clock moves ahead stay out of later suites
+		mock.module('@rocket.chat/core-services', { exports: { ClientSafeError } });
+		({ checkDdpRateLimit } = await import('./checkDdpRateLimit'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		mock.timers.enable({ apis: ['Date'], now: Date.now() + 60_000 });
 	});

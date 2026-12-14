@@ -1,7 +1,7 @@
+import type { PaginatedRequest } from '../../helpers/PaginatedRequest';
 import { ajvQuery } from '../Ajv';
 import { paginationQueryProperties } from '../pagination';
 import type { GroupsBaseProps } from './BaseProps';
-import type { PaginatedRequest } from '../../helpers/PaginatedRequest';
 
 export type GroupsFilesProps = PaginatedRequest<GroupsBaseProps> & {
 	name?: string;

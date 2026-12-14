@@ -3,8 +3,8 @@ import { useRouter } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
 import { Suspense, useEffect } from 'react';
 
-import AccountSidebar from './AccountSidebar';
 import SidebarPortal from '../../portals/SidebarPortal';
+import AccountSidebar from './AccountSidebar';
 
 export type AccountRouterProps = {
 	children?: ReactNode;

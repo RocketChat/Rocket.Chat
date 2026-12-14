@@ -1,3 +1,4 @@
+import type { LayoutBlockish } from '../LayoutBlockish.js';
 import type { ActionsBlock } from './ActionsBlock.js';
 import type { AlertBlock } from './AlertBlock.js';
 import type { CardBlock } from './CardBlock.js';
@@ -15,7 +16,6 @@ import type { RichTextBlock } from './RichTextBlock.js';
 import type { SectionBlock } from './SectionBlock.js';
 import type { TableBlock } from './TableBlock.js';
 import type { VideoBlock } from './VideoBlock.js';
-import type { LayoutBlockish } from '../LayoutBlockish.js';
 
 /** The block types a layout accepts in its items. */
 export const layoutItemBlockTypes = [

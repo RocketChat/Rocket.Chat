@@ -6,7 +6,6 @@ import { validateEmail } from '@rocket.chat/tools';
 import colors from 'colors/safe';
 import { Meteor } from 'meteor/meteor';
 
-import { addCallHistoryTestData } from './callHistoryTestData';
 import { FileUpload } from '../lib/media/file-upload';
 import { notifyOnSettingChangedById } from '../lib/notifyListener';
 import { readPrivateAsset } from '../lib/privateAssets';
@@ -14,6 +13,7 @@ import { addUserRolesAsync } from '../lib/roles/addUserRoles';
 import { addUserToDefaultChannels } from '../lib/rooms/addUserToDefaultChannels';
 import { checkUsernameAvailability } from '../lib/users/checkUsernameAvailability';
 import { settings } from '../settings';
+import { addCallHistoryTestData } from './callHistoryTestData';
 
 export async function insertAdminUserFromEnv() {
 	if (process.env.ADMIN_PASS) {

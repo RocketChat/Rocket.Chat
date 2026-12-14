@@ -1,13 +1,13 @@
 import { styled, View } from '@tamagui/core';
 
-import type { ItemRowContract } from './Item.contract';
-import { ItemRowContext } from './ItemContext';
-import { joinClasses } from './classes';
-import type { ItemPartProps } from './types';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebDivRef } from '../../types/WebElementAttributes';
+import { joinClasses } from './classes';
+import type { ItemRowContract } from './Item.contract';
+import { ItemRowContext } from './ItemContext';
+import type { ItemPartProps } from './types';
 
 export type ItemRowProps = ItemPartProps<ItemRowContract>;
 

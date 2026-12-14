@@ -4,9 +4,9 @@ import { Box } from '@rocket.chat/fuselage';
 import { useLayout, useLayoutSizes } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 
+import { NAVIGATION_REGION_ID } from '../../lib/constants';
 import Sidebar from './sidebar';
 import SidePanel from './sidepanel';
-import { NAVIGATION_REGION_ID } from '../../lib/constants';
 
 const navMobileStyle = css`
 	position: absolute;

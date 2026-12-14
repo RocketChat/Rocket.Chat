@@ -1,7 +1,7 @@
 import { usePermission } from '@rocket.chat/ui-contexts';
 
-import ViewLogsPage from './ViewLogsPage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import ViewLogsPage from './ViewLogsPage';
 
 const ViewLogsRoute = () => {
 	const canViewLogs = usePermission('view-logs');

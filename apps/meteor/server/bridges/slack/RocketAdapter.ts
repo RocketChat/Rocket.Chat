@@ -9,7 +9,6 @@ import { Messages, Rooms, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import _ from 'underscore';
 
-import { rocketLogger } from './logger';
 import { sleep } from '../../../lib/utils/sleep';
 import { createUser } from '../../lib/auth/createUser';
 import { triggerPostUserCreated } from '../../lib/auth/triggerPostUserCreated';
@@ -19,6 +18,7 @@ import { createRoom } from '../../lib/rooms/createRoom';
 import { setUserAvatar } from '../../lib/users/setUserAvatar';
 import { getWorkspaceURL } from '../../lib/utils/getURL';
 import { settings } from '../../settings';
+import { rocketLogger } from './logger';
 
 export default class RocketAdapter {
 	constructor(slackBridge) {

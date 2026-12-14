@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IAppServerOrchestrator } from '@rocket.chat/apps';
 import { expect } from 'chai';
@@ -19,15 +19,17 @@ const orch = {
 
 let codec: any;
 
-before(async () => {
-	mock.module('../../../../lib/utils/getURL', {
-		exports: { getURL: (path: string) => `http://localhost:3000${path}` },
-	});
-	const { createUploadsCodec } = await import('./uploads');
-	codec = createUploadsCodec(orch);
-});
-
 describe('createUploadsCodec', () => {
+	before(async () => {
+		mock.module('../../../../lib/utils/getURL', {
+			exports: { getURL: (path: string) => `http://localhost:3000${path}` },
+		});
+		const { createUploadsCodec } = await import('./uploads');
+		codec = createUploadsCodec(orch);
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		sandbox.reset();
 		converters.rooms.convertById.resolves({ id: 'room-1' });

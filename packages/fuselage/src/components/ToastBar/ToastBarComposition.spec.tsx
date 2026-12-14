@@ -6,9 +6,9 @@ import { axe } from 'jest-axe';
 import { createRef } from 'react';
 
 import { ToastBarClose, ToastBarIcon, ToastBarMessage, ToastBarProgress, ToastBarSurface } from '.';
-import * as stories from './ToastBarComposition.stories';
 import { render } from '../../testing';
 import { expectForwards } from '../../testing/g0';
+import * as stories from './ToastBarComposition.stories';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
@@ -213,5 +213,15 @@ describe('ToastBarProgress', () => {
 
 		expect(bar).toHaveClass('rcx-toastbar_progressbar');
 		await expectForwards(container, bar, { ...forwarded, ref });
+	});
+
+	it('renders its children inside the bar', () => {
+		render(
+			<ToastBarProgress data-testid='bar'>
+				<span>inside</span>
+			</ToastBarProgress>,
+		);
+
+		expect(screen.getByTestId('bar')).toContainElement(screen.getByText('inside'));
 	});
 });

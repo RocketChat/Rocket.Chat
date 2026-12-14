@@ -1,8 +1,8 @@
 import { MessageFooterCallout, MessageFooterCalloutAction, MessageFooterCalloutContent } from '@rocket.chat/ui-composer';
 import { useTranslation } from 'react-i18next';
 
-import { useResumeChatOnHoldMutation } from './hooks/useResumeChatOnHoldMutation';
 import { useOmnichannelRoom } from '../../contexts/RoomContext';
+import { useResumeChatOnHoldMutation } from './hooks/useResumeChatOnHoldMutation';
 
 export const ComposerOmnichannelOnHold = () => {
 	const resumeChatOnHoldMutation = useResumeChatOnHoldMutation();

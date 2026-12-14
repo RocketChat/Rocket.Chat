@@ -4,9 +4,9 @@ import { isPOSTLivechatAppearanceParams } from '@rocket.chat/rest-typings';
 import { isTruthy } from '@rocket.chat/tools';
 
 import { API } from '../..';
-import { findAppearance } from './lib/appearance';
 import { notifyOnSettingChangedById } from '../../../lib/notifyListener';
 import { updateAuditedByUser } from '../../../settings/lib/auditedSettingUpdates';
+import { findAppearance } from './lib/appearance';
 
 API.v1.addRoute(
 	'livechat/appearance',

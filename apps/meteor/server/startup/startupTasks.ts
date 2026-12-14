@@ -1,5 +1,3 @@
-import { insertInitialData } from './initialData';
-import { reportServerRunning } from './serverRunning';
 import { addUiKitRateLimiter } from '../../ee/server/api/apps/uikit';
 import { configureOutlookCalendar } from '../../ee/server/configuration/exchange';
 import { configureLdapEnterprise } from '../../ee/server/configuration/ldap';
@@ -10,6 +8,7 @@ import { OmnichannelQueueInactivityMonitor } from '../../ee/server/lib/omnichann
 import { syncSettingsWithLicense } from '../../ee/server/settings/settings';
 import { registerHadTrialHandler } from '../../ee/server/startup/upsell';
 import { startEmailInboxes } from '../features/EmailInbox/EmailInbox';
+import { configureAppleOAuth } from '../lib/auth-providers/apple/applePassportOAuth';
 import { createAutoTranslatePermissions } from '../lib/autotranslate/permissions';
 import { startCloudWorkspaceSync } from '../lib/cloud';
 import { scheduleVersionCheck } from '../lib/cloud/version-check';
@@ -24,6 +23,8 @@ import { searchProviderService } from '../lib/search/service';
 import { startSessionsMonitor } from '../lib/statistics/startup/monitor';
 import { removeLegacyThemeSettings } from '../settings/theme/server';
 import { ensureUploadTempDirectory } from '../ufs/ufs-server';
+import { insertInitialData } from './initialData';
+import { reportServerRunning } from './serverRunning';
 
 /**
  * Runs, one after another, the work that has to wait for the whole boot (migrations, license, apps, REST) and must be done before the server
@@ -35,6 +36,7 @@ export const runStartupTasks = async (): Promise<void> => {
 	await createAutoTranslatePermissions();
 	registerHadTrialHandler();
 	await watchPrometheusSettings();
+	configureAppleOAuth();
 	startSessionsMonitor();
 	await startCloudWorkspaceSync();
 	registerMarkdownRenderers();

@@ -31,11 +31,6 @@ import {
 } from '@rocket.chat/models';
 import moment from 'moment';
 
-import { getAppsStatistics } from './getAppsStatistics';
-import { getContactVerificationStatistics } from './getContactVerificationStatistics';
-import { getStatistics as getEnterpriseStatistics } from './getEEStatistics';
-import { getImporterStatistics } from './getImporterStatistics';
-import { getServicesStatistics } from './getServicesStatistics';
 import { Info } from '../../../../rocketchat.info';
 import { readSecondaryPreferred } from '../../../database/readSecondaryPreferred';
 import { db } from '../../../database/utils';
@@ -45,6 +40,11 @@ import { isRunningMs } from '../../isRunningMs';
 import { getControl } from '../../migrations';
 import { getMongoInfo } from '../../utils/functions/getMongoInfo';
 import { getSettingsStatistics } from '../getSettingsStatistics';
+import { getAppsStatistics } from './getAppsStatistics';
+import { getContactVerificationStatistics } from './getContactVerificationStatistics';
+import { getStatistics as getEnterpriseStatistics } from './getEEStatistics';
+import { getImporterStatistics } from './getImporterStatistics';
+import { getServicesStatistics } from './getServicesStatistics';
 
 const getUserLanguages = async (totalUsers: number): Promise<{ [key: string]: number }> => {
 	const result = await Users.getUserLanguages();

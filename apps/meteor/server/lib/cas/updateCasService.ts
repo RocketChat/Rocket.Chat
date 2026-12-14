@@ -1,9 +1,9 @@
 import type { LoginServiceConfiguration as LoginServiceConfigurationData } from '@rocket.chat/core-typings';
 import { LoginServiceConfiguration } from '@rocket.chat/models';
 
-import { logger } from './logger';
 import { settings } from '../../settings/cached';
 import { notifyOnLoginServiceConfigurationChanged, notifyOnLoginServiceConfigurationChangedByService } from '../notifyListener';
+import { logger } from './logger';
 
 export async function updateCasServices(): Promise<void> {
 	const data: Partial<LoginServiceConfigurationData> = {

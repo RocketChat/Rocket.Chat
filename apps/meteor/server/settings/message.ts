@@ -1,6 +1,6 @@
 import { settingsRegistry } from '.';
-import { validCron } from './functions/validationRuleBuilders';
 import { MessageTypesValues } from '../../lib/MessageTypes';
+import { validCron } from './functions/validationRuleBuilders';
 
 export const createMessageSettings = () =>
 	settingsRegistry.addGroup('Message', async function () {

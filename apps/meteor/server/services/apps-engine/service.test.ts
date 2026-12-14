@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IAppsEngineService } from '@rocket.chat/core-services';
 import { expect } from 'chai';
@@ -25,22 +25,24 @@ const isRunningMsMock = sinon.stub();
 let AppsEngineService: any;
 let AppsEngineNoNodesFoundError: any;
 
-before(async () => {
-	mock.module('@rocket.chat/apps', { exports: { Apps: AppsMock } });
-	mock.module('@rocket.chat/core-services', {
-		exports: {
-			api: apiMock,
-			ServiceClassInternal: class {
-				onEvent = sinon.stub();
-			},
-		},
-	});
-	mock.module('../../lib/isRunningMs', { exports: { isRunningMs: isRunningMsMock } });
-	mock.module('../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
-	({ AppsEngineService, AppsEngineNoNodesFoundError } = await import('./service'));
-});
-
 describe('AppsEngineService', () => {
+	before(async () => {
+		mock.module('@rocket.chat/apps', { exports: { Apps: AppsMock } });
+		mock.module('@rocket.chat/core-services', {
+			exports: {
+				api: apiMock,
+				ServiceClassInternal: class {
+					onEvent = sinon.stub();
+				},
+			},
+		});
+		mock.module('../../lib/isRunningMs', { exports: { isRunningMs: isRunningMsMock } });
+		mock.module('../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
+		({ AppsEngineService, AppsEngineNoNodesFoundError } = await import('./service'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let service: IAppsEngineService;
 
 	it('should instantiate properly', () => {

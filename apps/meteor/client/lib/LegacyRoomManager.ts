@@ -4,11 +4,11 @@ import { createPredicateFromFilter } from '@rocket.chat/mongo-adapter';
 import { clientCallbacks } from '@rocket.chat/ui-client';
 import type { Filter } from 'mongodb';
 
-import { RoomManager } from './RoomManager';
 import { Messages, Subscriptions } from '../stores';
 import { upsertMessage, RoomHistoryManager } from './RoomHistoryManager';
-import { sdk } from './SDKClient';
+import { RoomManager } from './RoomManager';
 import { roomCoordinator } from './rooms/roomCoordinator';
+import { sdk } from './SDKClient';
 import { fireGlobalEvent } from './utils/fireGlobalEvent';
 import { getConfig } from './utils/getConfig';
 import { modifyMessageOnFilesDelete } from './utils/modifyMessageOnFilesDelete';

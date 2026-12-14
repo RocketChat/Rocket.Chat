@@ -8,13 +8,13 @@ import { useId, useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import TemplateField from './components/TemplateField';
-import TemplatePlaceholderField from './components/TemplatePlaceholderField';
-import TemplatePreviewForm from './components/TemplatePreviewField';
 import OutboundMessageStep from '../../../../layout/OutboundMessageStep';
 import type { TemplateParameters } from '../../../../types/template';
 import { extractParameterMetadata } from '../../../../utils/template';
 import { FormFetchError } from '../../utils/errors';
+import TemplateField from './components/TemplateField';
+import TemplatePlaceholderField from './components/TemplatePlaceholderField';
+import TemplatePreviewForm from './components/TemplatePreviewField';
 
 export type MessageFormData = {
 	templateId: string;

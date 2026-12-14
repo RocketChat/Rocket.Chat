@@ -9,11 +9,11 @@ import type { ChangeEvent } from 'react';
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { UserAvatarSuggestion } from './UserAvatarSuggestion';
-import UserAvatarSuggestions from './UserAvatarSuggestions';
-import { readFileAsDataURL } from './readFileAsDataURL';
 import { isSafeAvatarUrl } from '../../../lib/utils/isSafeAvatarUrl';
 import { isValidImageFormat } from '../../../lib/utils/isValidImageFormat';
+import { readFileAsDataURL } from './readFileAsDataURL';
+import type { UserAvatarSuggestion } from './UserAvatarSuggestion';
+import UserAvatarSuggestions from './UserAvatarSuggestions';
 
 export type UserAvatarEditorProps = {
 	currentUsername: IUser['username'];

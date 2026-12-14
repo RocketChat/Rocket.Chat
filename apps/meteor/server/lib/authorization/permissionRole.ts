@@ -2,9 +2,9 @@ import { AuthorizationUtils } from '@rocket.chat/authorization/dist/Authorizatio
 import { License, ClientSafeError } from '@rocket.chat/core-services';
 import { Permissions, Roles } from '@rocket.chat/models';
 
-import { hasPermissionAsync } from './hasPermission';
 import { CONSTANTS } from '../../../lib/authorization';
 import { notifyOnPermissionChangedById } from '../notifyListener';
+import { hasPermissionAsync } from './hasPermission';
 
 export const addPermissionToRoleMethod = async (uid: string, permissionId: string, role: string): Promise<void> => {
 	if (role === 'guest' && !AuthorizationUtils.hasRestrictionsToRole(role) && (await License.hasValidLicense())) {

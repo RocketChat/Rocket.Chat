@@ -4,9 +4,9 @@ import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import CannedResponseEdit from './CannedResponseEdit';
 import { omnichannelQueryKeys } from '../../../../lib/queryKeys';
 import NotAvailableCallout from '../../components/NotAvailableCallout';
+import CannedResponseEdit from './CannedResponseEdit';
 
 const CannedResponseEditWithDepartmentData = ({
 	cannedResponseData,

@@ -1,12 +1,12 @@
 import { styled, Text, View } from '@tamagui/core';
 import type { ReactElement } from 'react';
 
-import type { CodeSnippetContract } from './CodeSnippet.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebPreProps } from '../../types/WebElementProps';
 import { Button } from '../Button';
 import { Skeleton } from '../Skeleton';
+import type { CodeSnippetContract } from './CodeSnippet.contract';
 
 export type CodeSnippetProps = WebPreProps<CodeSnippetContract> & {
 	/** @deprecated Use `onPress`. */
