@@ -8,6 +8,8 @@ import Sinon from 'sinon';
 
 let exportOperation: IExportOperation | null = null;
 
+const uploadZipFileStub = Sinon.stub().resolves({ _id: 'file1' });
+
 const modelsMock = {
 	ExportOperations: {
 		findLastOperationByUser: async (userId: string, fullExport = false) => {
@@ -178,7 +180,7 @@ describe('processDataDownloads', () => {
 		});
 		mock.module('./uploadZipFile', {
 			exports: {
-				uploadZipFile: Sinon.stub().resolves({ _id: 'file1' }),
+				uploadZipFile: uploadZipFileStub,
 			},
 		});
 		({ requestDataDownload } = (await import('../../meteor-methods/platform/requestDataDownload')) as unknown as {
@@ -248,6 +250,50 @@ describe('processDataDownloads', () => {
 			);
 			expect(exportOperation?.generatedFile).to.be.string;
 			expect(fs.existsSync(exportOperation?.generatedFile as string)).to.be.true;
+		});
+	});
+
+	// Temporary files are lost when the server restarts mid-export.
+	describe('resume an upload whose temporary files are gone', () => {
+		before(registerModels);
+
+		const missingPath = '/nonexistent/rocketchat-export';
+
+		const currentOperation = () => exportOperation as IExportOperation;
+
+		const interruptUpload = async (changes: Partial<IExportOperation>) => {
+			exportOperation = null;
+			await requestDataDownload({ userData, fullExport: true });
+			await processDataDownloads();
+
+			exportOperation = {
+				...currentOperation(),
+				status: 'uploading',
+				generatedFile: `${missingPath}.zip`,
+				...changes,
+			};
+			uploadZipFileStub.resetHistory();
+		};
+
+		it('should rebuild the zip from the export folder and upload it', async () => {
+			await interruptUpload({});
+
+			await processDataDownloads();
+
+			expect(exportOperation?.status).to.equal('completed');
+			expect(uploadZipFileStub.calledOnce).to.be.true;
+			const [uploadedFile] = uploadZipFileStub.firstCall.args;
+			expect(uploadedFile).to.not.equal(`${missingPath}.zip`);
+			expect(fs.existsSync(uploadedFile)).to.be.true;
+		});
+
+		it('should skip the operation when the export folder is gone too, so it stops blocking the queue', async () => {
+			await interruptUpload({ exportPath: missingPath });
+
+			await processDataDownloads();
+
+			expect(exportOperation?.status).to.equal('skipped');
+			expect(uploadZipFileStub.called).to.be.false;
 		});
 	});
 });

@@ -146,8 +146,29 @@ const isExportComplete = (exportOperation: IExportOperation) => {
 	return !incomplete;
 };
 
+const pathExists = async (path: string | undefined): Promise<boolean> => {
+	if (!path) {
+		return false;
+	}
+
+	try {
+		await access(path);
+		return true;
+	} catch {
+		return false;
+	}
+};
+
 const continueExportOperation = async function (exportOperation: IExportOperation): Promise<void> {
 	if (exportOperation.status === 'completed') {
+		return;
+	}
+
+	// Temporary files don't survive a restart, and an operation that keeps failing is never old enough to be
+	// skipped, so it would block every export queued behind it.
+	if (exportOperation.generatedUserFile && !(await pathExists(exportOperation.exportPath))) {
+		console.error(`Skipping export operation ${exportOperation._id}: its export folder no longer exists`);
+		exportOperation.status = 'skipped';
 		return;
 	}
 
@@ -213,6 +234,10 @@ const continueExportOperation = async function (exportOperation: IExportOperatio
 			const targetFile = joinPath(zipFolder, `${generatedFileName}.zip`);
 			await rm(targetFile, { force: true });
 
+			exportOperation.status = 'compressing';
+		}
+
+		if (exportOperation.status === 'uploading' && !(await pathExists(exportOperation.generatedFile))) {
 			exportOperation.status = 'compressing';
 		}
 
