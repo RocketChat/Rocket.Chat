@@ -1,6 +1,3 @@
-import QueryString from 'querystring';
-import URL from 'url';
-
 import type { IE2EEMessage, IMessage, IRoom, IUser, IUploadWithUser, Serialized, IE2EEPinnedMessage } from '@rocket.chat/core-typings';
 import { isE2EEMessage, isEncryptedMessageContent } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
@@ -15,17 +12,17 @@ import { generatePassphrase } from './helper';
 import { Keychain } from './keychain';
 import { createLogger } from './logger';
 import { E2ERoom } from './rocketchat.e2e.room';
-import { limitQuoteChain } from '../../../app/ui-message/client/messageBox/limitQuoteChain';
-import { getUserAvatarURL } from '../../../app/utils/client';
-import { sdk } from '../../../app/utils/client/lib/SDKClient';
-import { t } from '../../../app/utils/lib/i18n';
 import { createQuoteAttachment } from '../../../lib/createQuoteAttachment';
 import { getMessageUrlRegex } from '../../../lib/getMessageUrlRegex';
+import { t } from '../../../lib/i18n';
 import { Rooms, Subscriptions } from '../../stores';
 import EnterE2EPasswordModal from '../../views/e2e/EnterE2EPasswordModal';
 import SaveE2EPasswordModal from '../../views/e2e/SaveE2EPasswordModal';
+import { sdk } from '../SDKClient';
 import * as banners from '../banners';
 import type { LegacyBannerPayload } from '../banners';
+import { getUserAvatarURL } from '../getUserAvatarURL';
+import { limitQuoteChain } from '../limitQuoteChain';
 import { getDdpSdk } from '../sdk/ddpSdk';
 import { STORAGE_KEYS, getStoredItem, removeStoredItem, setStoredItem } from '../sdk/storage';
 import { settings } from '../settings';
@@ -164,7 +161,7 @@ class E2E extends Emitter {
 		const span = log.span('observeSubscriptions');
 		this.unsubscribeFromSubscriptions?.();
 
-		this.unsubscribeFromSubscriptions = Subscriptions.use.subscribe((state) => {
+		this.unsubscribeFromSubscriptions = Subscriptions.useStore.subscribe((state) => {
 			const subscriptions = Array.from(state.records.values()).filter((sub) => sub.encrypted || sub.E2EKey);
 
 			const subscribed = new Set(subscriptions.map((sub) => sub.rid));
@@ -233,7 +230,7 @@ class E2E extends Emitter {
 
 			if (room) resolve(room);
 
-			const unsubscribe = Rooms.use.subscribe((state) => {
+			const unsubscribe = Rooms.useStore.subscribe((state) => {
 				const room = state.get(rid);
 				if (room) {
 					unsubscribe();
@@ -513,7 +510,7 @@ class E2E extends Emitter {
 	}
 
 	async requestSubscriptionKeys(): Promise<void> {
-		await sdk.call('e2e.requestSubscriptionKeys');
+		await sdk.rest.post('/v1/e2e.requestSubscriptionKeys');
 	}
 
 	async createRandomPassword(): Promise<string> {
@@ -731,15 +728,18 @@ class E2E extends Emitter {
 					return;
 				}
 
-				const urlObj = URL.parse(url);
-				// if the URL doesn't have query params (doesn't reference message) skip
-				if (!urlObj.query) {
+				// URLs come from regex-matched message content, so they may be malformed; skip those instead of throwing
+				let urlObj: URL;
+				try {
+					urlObj = new URL(url);
+				} catch (error) {
 					return;
 				}
 
-				const { msg: msgId } = QueryString.parse(urlObj.query);
+				const [msgId, ...extraMsgIds] = urlObj.searchParams.getAll('msg');
 
-				if (!msgId || Array.isArray(msgId)) {
+				// skip if the msg param is missing, empty, or duplicated
+				if (!msgId || extraMsgIds.length) {
 					return;
 				}
 
@@ -748,7 +748,7 @@ class E2E extends Emitter {
 					const getQuotedMessage = await sdk.rest.get('/v1/chat.getMessage', { msgId });
 					quotedMessage = getQuotedMessage?.message;
 				} catch (error) {
-					console.error(`Error getting quoted message: ${error}`);
+					log.span('parseQuoteAttachment').error('Error getting quoted message', error);
 					return;
 				}
 
@@ -776,6 +776,7 @@ class E2E extends Emitter {
 
 	async getSuggestedE2EEKeys(usersWaitingForE2EKeys: Record<IRoom['_id'], { _id: IUser['_id']; public_key: string }[]>) {
 		const roomIds = Object.keys(usersWaitingForE2EKeys);
+		// oxlint-disable-next-line typescript/no-unsafe-return -- typing the pairs exposes `key: string | undefined` (encryptGroupKeyForParticipant can fail), which the endpoint type does not accept
 		return Object.fromEntries(
 			(
 				await Promise.all(
@@ -806,7 +807,7 @@ class E2E extends Emitter {
 		const randomRoomIds = sampleSize(roomIds, ROOM_KEY_EXCHANGE_SIZE);
 
 		const sampleIds: string[] = [];
-		for await (const roomId of randomRoomIds) {
+		for (const roomId of randomRoomIds) {
 			const e2eroom = await this.getInstanceByRoomId(roomId);
 			if (!e2eroom?.hasSessionKey()) {
 				continue;
@@ -878,6 +879,8 @@ class E2E extends Emitter {
 }
 
 export const e2e = new E2E();
+
+window.__rocketChatE2E = e2e;
 
 getDdpSdk().account.onLogout(() => {
 	void e2e.stopClient();

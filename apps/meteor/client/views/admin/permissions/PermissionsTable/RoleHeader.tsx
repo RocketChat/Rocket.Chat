@@ -5,7 +5,7 @@ import { GenericTableHeaderCell } from '@rocket.chat/ui-client';
 import { useRoute } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 
-type RoleHeaderProps = {
+export type RoleHeaderProps = {
 	_id: IRole['_id'];
 	name: IRole['name'];
 	description: IRole['description'];
@@ -22,8 +22,8 @@ const RoleHeader = ({ _id, name, description }: RoleHeaderProps) => {
 	});
 
 	return (
-		<GenericTableHeaderCell pi={4} p={8}>
-			<Button small icon='edit' secondary onClick={handleEditRole}>
+		<GenericTableHeaderCell>
+			<Button size='small' icon='edit' variant='secondary' onClick={handleEditRole}>
 				{description || name}
 			</Button>
 		</GenericTableHeaderCell>

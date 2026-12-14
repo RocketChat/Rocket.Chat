@@ -3,9 +3,8 @@ import { useRouter } from '@rocket.chat/ui-contexts';
 import type { Dispatch, SetStateAction } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { RoomHistoryManager } from '../../../../../app/ui-utils/client';
-import { useRoomHistoryState } from '../../../../../app/ui-utils/client/lib/RoomHistoryManager';
 import { withDebouncing } from '../../../../../lib/utils/highOrderFunctions';
+import { RoomHistoryManager, useRoomHistoryState } from '../../../../lib/RoomHistoryManager';
 import { useOpenedRoomUnreadSince } from '../../../../lib/RoomManager';
 import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
 import { setMessageJumpQueryStringParameter } from '../../../../lib/utils/setMessageJumpQueryStringParameter';
@@ -52,8 +51,8 @@ export const useHandleUnread = (
 
 	const chat = useChat();
 
-	const findFirstMessage = Messages.use((state) => state.findFirst);
-	const filterMessages = Messages.use((state) => state.filter);
+	const findFirstMessage = Messages.useStore((state) => state.findFirst);
+	const filterMessages = Messages.useStore((state) => state.filter);
 
 	if (!chat) {
 		throw new Error('No ChatContext provided');

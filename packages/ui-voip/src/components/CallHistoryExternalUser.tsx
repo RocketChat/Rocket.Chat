@@ -2,23 +2,23 @@ import { Box, Icon, FramedIcon } from '@rocket.chat/fuselage';
 
 import type { CallHistoryExternalContact } from '../definitions';
 
-type CallHistoryExternalUserProps = {
+export type CallHistoryExternalUserProps = {
 	contact: CallHistoryExternalContact;
 	showIcon?: boolean;
 };
 
-const CallHistoryExternalUser = ({ contact: { number }, showIcon = true }: CallHistoryExternalUserProps) => {
+const CallHistoryExternalUser = ({ contact: { number, displayName }, showIcon = true }: CallHistoryExternalUserProps) => {
 	return (
 		<Box display='flex' flexDirection='row' alignItems='center'>
-			<Box mie={8}>
-				<FramedIcon icon='user' size={28} />
+			<Box marginInlineEnd={8}>
+				<FramedIcon icon='user' />
 			</Box>
 			{showIcon && (
-				<Box mie={8}>
+				<Box marginInlineEnd={8}>
 					<Icon name='phone' size={20} />
 				</Box>
 			)}
-			<Box>{number}</Box>
+			<Box>{displayName || number}</Box>
 		</Box>
 	);
 };

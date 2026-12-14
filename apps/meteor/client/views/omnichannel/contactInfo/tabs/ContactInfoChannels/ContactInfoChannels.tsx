@@ -1,15 +1,22 @@
 import type { ILivechatContact } from '@rocket.chat/core-typings';
-import { Box, States, StatesIcon, StatesTitle, Throbber } from '@rocket.chat/fuselage';
-import { VirtualizedScrollbars, ContextualbarContent, ContextualbarEmptyContent } from '@rocket.chat/ui-client';
+import { States, StatesIcon, StatesTitle } from '@rocket.chat/fuselage';
+import {
+	VirtualizedScrollbars,
+	ContextualbarContent,
+	ContextualbarEmptyContent,
+	ContextualbarSkeletonContent,
+} from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
 import ContactInfoChannelsItem from './ContactInfoChannelsItem';
+import ContextualbarListSummary from '../../../../../components/ContextualbarListSummary';
+import ListViewport from '../../../../../components/ListViewport';
 import useOutboundProvidersList from '../../../components/outboundMessage/hooks/useOutboundProvidersList';
 
-type ContactInfoChannelsProps = {
+export type ContactInfoChannelsProps = {
 	contact: Pick<ILivechatContact, '_id' | 'unknown'>;
 };
 
@@ -28,17 +35,15 @@ const ContactInfoChannels = ({ contact }: ContactInfoChannelsProps) => {
 
 	if (isPending) {
 		return (
-			<ContextualbarContent>
-				<Box pb={12}>
-					<Throbber size='x12' />
-				</Box>
+			<ContextualbarContent flush>
+				<ContextualbarSkeletonContent />
 			</ContextualbarContent>
 		);
 	}
 
 	if (isError) {
 		return (
-			<ContextualbarContent paddingInline={0}>
+			<ContextualbarContent flush>
 				<States>
 					<StatesIcon name='warning' variation='danger' />
 					<StatesTitle>{t('Something_went_wrong')}</StatesTitle>
@@ -48,16 +53,14 @@ const ContactInfoChannels = ({ contact }: ContactInfoChannelsProps) => {
 	}
 
 	return (
-		<ContextualbarContent paddingInline={0}>
+		<ContextualbarContent flush spaced>
 			{data.channels?.length === 0 && (
 				<ContextualbarEmptyContent icon='balloon' title={t('No_channels_yet')} subtitle={t('No_channels_yet_description')} />
 			)}
 			{data.channels && data.channels.length > 0 && (
 				<>
-					<Box is='span' fontScale='p2' pbs={24} pis={24} mbe={8}>
-						{t('Last_contacts')}
-					</Box>
-					<Box role='list' flexGrow={1} flexShrink={1} overflow='hidden' display='flex'>
+					<ContextualbarListSummary>{t('Last_contacts')}</ContextualbarListSummary>
+					<ListViewport role='list' aria-label={t('Last_contacts')}>
 						<VirtualizedScrollbars>
 							<Virtuoso
 								totalCount={data.channels.length}
@@ -73,7 +76,7 @@ const ContactInfoChannels = ({ contact }: ContactInfoChannelsProps) => {
 								)}
 							/>
 						</VirtualizedScrollbars>
-					</Box>
+					</ListViewport>
 				</>
 			)}
 		</ContextualbarContent>

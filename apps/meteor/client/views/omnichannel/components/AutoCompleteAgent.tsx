@@ -5,7 +5,7 @@ import { memo, useState } from 'react';
 
 import { useAgentsList } from '../hooks/useAgentsList';
 
-type AutoCompleteAgentProps = Omit<
+export type AutoCompleteAgentProps = Omit<
 	ComponentProps<typeof PaginatedSelectFiltered>,
 	'filter' | 'setFilter' | 'options' | 'endReached' | 'renderItem'
 > & {
@@ -44,7 +44,6 @@ const AutoCompleteAgent = ({
 		<PaginatedSelectFiltered
 			{...props}
 			value={value}
-			flexShrink={0}
 			filter={agentsFilter}
 			setFilter={setAgentsFilter as (value: string | number | undefined) => void}
 			options={agentsItems}

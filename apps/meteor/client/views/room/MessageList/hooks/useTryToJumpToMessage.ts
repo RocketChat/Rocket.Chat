@@ -1,14 +1,16 @@
 import { isThreadMainMessage, isThreadMessage } from '@rocket.chat/core-typings';
-import { useEndpoint, useSearchParameter } from '@rocket.chat/ui-contexts';
+import { useEndpoint, useRouteParameter, useSearchParameter } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { WindowVirtualizerHandle } from 'virtua';
 
-import { RoomHistoryManager } from '../../../../../app/ui-utils/client';
+import { RoomHistoryManager } from '../../../../lib/RoomHistoryManager';
 import { messagesQueryKeys } from '../../../../lib/queryKeys';
 import { mapMessageFromApi } from '../../../../lib/utils/mapMessageFromApi';
 import { setMessageJumpQueryStringParameter } from '../../../../lib/utils/setMessageJumpQueryStringParameter';
+import { useGoToRoom } from '../../hooks/useGoToRoom';
+import { useRoomMessages } from '../../hooks/useRoomMessages';
 import { clearHighlightMessage, setHighlightMessage } from '../providers/messageHighlightSubscription';
 
 type UseTryToJumpToMessageProps = {
@@ -16,14 +18,28 @@ type UseTryToJumpToMessageProps = {
 	virtualizerRef: MutableRefObject<WindowVirtualizerHandle | null>;
 	setIsJumpingToMessage: Dispatch<SetStateAction<boolean>>;
 	messages: { _id: string }[];
+	/** Rows the list renders above the first message, such as the start-of-room header. */
+	leadingRows: number;
 };
 
-const useTryToJumpToMessage = ({ rid, virtualizerRef, setIsJumpingToMessage, messages }: UseTryToJumpToMessageProps) => {
+const useTryToJumpToMessage = ({ rid, virtualizerRef, setIsJumpingToMessage, messages, leadingRows }: UseTryToJumpToMessageProps) => {
 	const messageJumpParam = useSearchParameter('msg');
+	const tab = useRouteParameter('tab');
+	const context = useRouteParameter('context');
+
+	// A thread already open when the jump starts handles its own replies; the main feed only follows permalinks into a thread.
+	const [jumpOrigin, setJumpOrigin] = useState({ msg: messageJumpParam, openThread: tab === 'thread' ? context : undefined });
+	if (jumpOrigin.msg !== messageJumpParam) {
+		setJumpOrigin({ msg: messageJumpParam, openThread: tab === 'thread' ? context : undefined });
+	}
+
+	const { isLoadingMoreMessages } = useRoomMessages();
 
 	const getMessage = useEndpoint('GET', '/v1/chat.getMessage');
 
-	const { data: message } = useQuery({
+	const goToRoom = useGoToRoom();
+
+	const { data: message, isError } = useQuery({
 		queryKey: messageJumpParam ? messagesQueryKeys.message(messageJumpParam) : [],
 		queryFn: async () => {
 			if (!messageJumpParam) return null;
@@ -33,47 +49,70 @@ const useTryToJumpToMessage = ({ rid, virtualizerRef, setIsJumpingToMessage, mes
 		enabled: !!messageJumpParam,
 	});
 
-	useEffect(() => {
-		if (!messageJumpParam) {
-			setIsJumpingToMessage(false);
-			return;
-		}
-		if (!message) {
-			return;
-		}
-		// Thread deep links are handled by useTryToJumpToThreadMessage; do not use the main list virtualizer
-		// If tshow is true, there is a preview on the main list, in this case we scroll to it
-		if (message && isThreadMessage(message) && !isThreadMainMessage(message) && message.tshow !== true) {
-			setIsJumpingToMessage(false);
-			return;
-		}
+	const isThreadReply = !!message && isThreadMessage(message) && !isThreadMainMessage(message) && message.tshow !== true;
+	const isOwnedByOpenThread =
+		isThreadReply &&
+		jumpOrigin.msg === messageJumpParam &&
+		jumpOrigin.openThread === message.tmid &&
+		tab === 'thread' &&
+		context === message.tmid;
+	const threadTargetId = isOwnedByOpenThread ? undefined : message?.tmid;
+	const targetId = isThreadReply ? threadTargetId : messageJumpParam;
 
-		if (!virtualizerRef.current) {
+	useEffect(() => {
+		if (!targetId || !message) {
 			return;
 		}
 
 		setIsJumpingToMessage(true);
 
-		if (RoomHistoryManager.isLoading(rid) || messages.length === 0) {
+		if (message.rid !== rid) {
 			return;
 		}
 
-		const loadedMessage = messages.find((message) => message._id === messageJumpParam);
-		if (!loadedMessage) {
-			if (message) {
-				RoomHistoryManager.getSurroundingChannelMessages(message);
-			}
+		void RoomHistoryManager.getSurroundingChannelMessages({ _id: targetId, rid })
+			.catch(() => undefined)
+			.finally(() => setIsJumpingToMessage(false));
+	}, [targetId, rid, message, setIsJumpingToMessage]);
+
+	useEffect(() => {
+		if (!messageJumpParam) {
+			setIsJumpingToMessage(false);
+			return;
+		}
+		if (isError) {
+			setIsJumpingToMessage(false);
+			setMessageJumpQueryStringParameter(null);
+			return;
+		}
+		if (!message) {
+			return;
+		}
+		if (!isThreadMessage(message) && !isThreadMainMessage(message) && message.rid !== rid) {
+			setIsJumpingToMessage(false);
+			goToRoom(message.rid);
+			return;
+		}
+		if (!virtualizerRef.current) {
 			return;
 		}
 
-		const messageIndex = messages.indexOf(loadedMessage);
+		if (isLoadingMoreMessages || messages.length === 0) {
+			return;
+		}
+
+		const targetIndex = targetId ? messages.findIndex((current) => current._id === targetId) : -1;
+
+		if (!targetId || targetIndex < 0) {
+			return;
+		}
 
 		// TODO: Calculate the offset of the page, for the message to be in the center of the page
-		virtualizerRef.current?.scrollToIndex(messageIndex, {
+		virtualizerRef.current?.scrollToIndex(leadingRows + targetIndex, {
 			align: 'center',
 		});
 
-		setHighlightMessage(loadedMessage._id);
+		setHighlightMessage(targetId);
 
 		setTimeout(() => {
 			clearHighlightMessage();
@@ -81,9 +120,23 @@ const useTryToJumpToMessage = ({ rid, virtualizerRef, setIsJumpingToMessage, mes
 
 		setTimeout(() => {
 			setIsJumpingToMessage(false);
-			setMessageJumpQueryStringParameter(null);
+			if (targetId === messageJumpParam) {
+				setMessageJumpQueryStringParameter(null);
+			}
 		}, 500);
-	}, [messageJumpParam, virtualizerRef, setIsJumpingToMessage, rid, messages, message]);
+	}, [
+		messageJumpParam,
+		virtualizerRef,
+		setIsJumpingToMessage,
+		rid,
+		messages,
+		message,
+		isError,
+		isLoadingMoreMessages,
+		targetId,
+		goToRoom,
+		leadingRows,
+	]);
 };
 
 export default useTryToJumpToMessage;

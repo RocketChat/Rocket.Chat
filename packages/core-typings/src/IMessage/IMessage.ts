@@ -92,6 +92,7 @@ const MessageTypes = [
 	'leader-removed',
 	'discussion-created',
 	'abac-removed-user-from-room',
+	'abac-removed-users-from-room',
 	...TeamMessageTypesValues,
 	...LivechatMessageTypesValues,
 ] as const;
@@ -151,7 +152,7 @@ export interface IMessage extends IRocketChatRecord {
 	mentions?: MessageMention[];
 
 	groupable?: boolean;
-	channels?: Pick<IRoom, '_id' | 'name'>[];
+	channels?: Pick<IRoom, '_id' | 'name' | 'fname'>[];
 	u: Required<Pick<IUser, '_id' | 'username'>> & Pick<IUser, 'name'>;
 	blocks?: MessageSurfaceLayout;
 	alias?: string;

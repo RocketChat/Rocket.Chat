@@ -1,11 +1,6 @@
 import type { CallHistoryItem, IInternalMediaCallHistoryItem, IMediaCall, Serialized } from '@rocket.chat/core-typings';
-import {
-	CallHistoryContextualBar,
-	useWidgetExternalControls,
-	usePeekMediaSessionState,
-	type CallHistoryExternalContact,
-	type CallHistoryUnknownContact,
-} from '@rocket.chat/ui-voip';
+import { useWidgetExternalControls, usePeekMediaSessionState } from '@rocket.chat/ui-voip';
+import { CallHistoryContextualBar, type CallHistoryExternalContact, type CallHistoryUnknownContact } from '@rocket.chat/ui-voip/views';
 import { useMemo } from 'react';
 
 type ExternalCallEndpointData = Serialized<{
@@ -13,7 +8,7 @@ type ExternalCallEndpointData = Serialized<{
 	call?: IMediaCall;
 }>;
 
-type MediaCallHistoryExternalProps = {
+export type MediaCallHistoryExternalProps = {
 	data: ExternalCallEndpointData;
 	onClose: () => void;
 };
@@ -22,6 +17,7 @@ export const getExternalContact = (item: ExternalCallEndpointData['item']): Call
 	if (item.type === 'media-call') {
 		return {
 			number: item.contactExtension,
+			...(item.externalContactName && { displayName: item.externalContactName }),
 		};
 	}
 
@@ -41,6 +37,7 @@ const MediaCallHistoryExternal = ({ data, onClose }: MediaCallHistoryExternalPro
 			duration: data.item.duration,
 			startedAt: new Date(data.item.ts),
 			state: data.item.state,
+			preventedBy: data.call?.preventedBy,
 		};
 	}, [data]);
 	const state = usePeekMediaSessionState();

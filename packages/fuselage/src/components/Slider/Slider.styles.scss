@@ -1,0 +1,57 @@
+@use '../../styles/colors.scss';
+
+// Web only. The line of the track is a pseudo-element it draws itself, which a frame cannot style; the track writes the
+// filled range it paints (`--slider-start`, `--slider-end`) in its inline style, from the value react-aria holds.
+
+@mixin -track-gradient($direction) {
+	&.rcx-slider__track--single::before {
+		background: linear-gradient($direction, colors.stroke(highlight) var(--slider-start), colors.stroke(light) 0%);
+	}
+
+	&.rcx-slider__track--multi::before {
+		background: linear-gradient(
+			$direction,
+			colors.stroke(light) var(--slider-start),
+			colors.stroke(highlight) 0,
+			colors.stroke(highlight) var(--slider-end),
+			colors.stroke(light) 0
+		);
+	}
+}
+
+.rcx-slider__track {
+	&::before {
+		position: absolute;
+
+		display: block;
+
+		content: '';
+		transform: translateX(-50%);
+
+		border-radius: 1rem;
+	}
+
+	&--horizontal {
+		&::before {
+			top: 50%;
+
+			width: 100%;
+			height: 4px;
+
+			transform: translateY(-50%);
+		}
+
+		@include -track-gradient(to right);
+	}
+
+	&--vertical {
+		&::before {
+			left: 50%;
+
+			width: 4px;
+			height: 100%;
+		}
+
+		@include -track-gradient(to top);
+	}
+}
