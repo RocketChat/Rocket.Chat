@@ -571,8 +571,7 @@ describe('[Commands]', () => {
 		});
 	});
 
-	// TODO: invite never fails
-	describe.skip('Command "invite"', () => {
+	describe('Command "invite"', () => {
 		let directMessageRoom: IRoom;
 		let user1: TestUser<IUser>;
 		let user2: TestUser<IUser>;
@@ -600,12 +599,15 @@ describe('[Commands]', () => {
 			const res = await request
 				.post(api('commands.run'))
 				.set(user1Credentials)
-				.send({ command: 'invite', roomId: directMessageRoom._id, params: 'g1' })
+				.send({ command: 'invite', roomId: directMessageRoom._id, params: user2.username })
 				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
 			expect(res.body).to.have.property('error').that.is.a('string');
 			expect(res.body.errorType).to.be.equal('error-forbidden');
+
+			const roomInfo = await request.get(api('rooms.info')).set(credentials).query({ roomId: directMessageRoom._id }).expect(200);
+			expect(roomInfo.body.room.usernames).to.not.include(user2.username);
 		});
 	});
 

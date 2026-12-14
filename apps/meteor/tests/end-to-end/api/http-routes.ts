@@ -362,9 +362,13 @@ describe('[HTTP routes outside the REST API]', () => {
 		let fileName: string;
 		let fileSize: number;
 		let protectFiles: ISetting['value'];
+		let outsider: TestUser<IUser>;
+		let outsiderCredentials: Credentials;
 
 		before(async () => {
 			protectFiles = await getSettingValueById('FileUpload_ProtectFiles');
+			outsider = await createUser({ joinDefaultChannels: false });
+			outsiderCredentials = await login(outsider.username, password);
 			room = (await createRoom({ type: 'c', name: `http-routes-upload-${Date.now()}` })).body.channel;
 			const { message } = await uploadFileToRC(room._id, imgURL, 'http routes', { request, credentials });
 			const file = message.files?.[0];
@@ -373,7 +377,13 @@ describe('[HTTP routes outside the REST API]', () => {
 			fileSize = file?.size ?? 0;
 		});
 
-		after(() => Promise.all([deleteRoom({ type: 'c', roomId: room._id }), updateSetting('FileUpload_ProtectFiles', protectFiles)]));
+		after(() =>
+			Promise.all([
+				deleteRoom({ type: 'c', roomId: room._id }),
+				deleteUser(outsider),
+				updateSetting('FileUpload_ProtectFiles', protectFiles),
+			]),
+		);
 
 		describe('with files protected', () => {
 			before(() => updateSetting('FileUpload_ProtectFiles', true));
@@ -390,6 +400,11 @@ describe('[HTTP routes outside the REST API]', () => {
 				for (const res of [byQuery, byCookie, byHeaders]) {
 					expect(res.headers).to.have.property('content-type', 'image/png');
 				}
+			});
+
+			it('refuses credentials in the query or in cookies of a user outside the room', async () => {
+				await request.get(fileUrl).query({ rc_uid: outsider._id, rc_token: outsiderCredentials['X-Auth-Token'] }).expect(403);
+				await request.get(fileUrl).set('Cookie', `rc_uid=${outsider._id}; rc_token=${outsiderCredentials['X-Auth-Token']}`).expect(403);
 			});
 
 			it('sends the file with its security, cache and download headers', async () => {

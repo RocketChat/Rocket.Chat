@@ -99,6 +99,16 @@ export const commonServiceStubs = {
 	'../../settings': { settings: { get: (key: string) => settingValues[key] } },
 };
 
+export const appsWithProviderManager = (manager: object) => ({
+	Apps: { self: { isLoaded: () => true, getManager: () => ({ getVideoConfProviderManager: () => manager }) } },
+});
+
+export const availableProviders = {
+	videoConfProviders: { ...commonServiceStubs['../../lib/videoConfProviders'].videoConfProviders, isProviderAvailable: () => true },
+};
+
+export const appManagedCalls = { videoConfTypes: { isCallManagedByApp: () => true, getTypeForRoom: () => ({}) } };
+
 /**
  * Loads the service with the stubs a spec actually cares about, and the inert ones filled in.
  *
