@@ -78,8 +78,8 @@ describe('saveRoomName', () => {
 		modelsMock.Rooms.findOneById.resolves(team);
 		modelsMock.Rooms.setNameById.resolves({ modifiedCount: 1 });
 		modelsMock.Subscriptions.updateNameAndAlertByRoomId.resolves({ modifiedCount: 1 });
-		// A team's own name is never available: the team holds it.
-		checkUsernameAvailabilityMock.callsFake(async (name: string) => name !== team.name);
+		// A team's own name is never available, whatever its case: the team holds it.
+		checkUsernameAvailabilityMock.callsFake(async (name: string) => name.toLowerCase() !== team.name?.toLowerCase());
 	});
 
 	it('should leave a team alone when it is saved with its current display name', async () => {
@@ -99,6 +99,28 @@ describe('saveRoomName', () => {
 
 		expect(result).to.equal('Test team!');
 		expect(modelsMock.Rooms.setNameById.calledOnceWith(team._id, 'test-team', 'Test team!')).to.be.true;
+	});
+
+	it('should leave a team alone when its handle differs from the slug of its display name only in case', async () => {
+		modelsMock.Rooms.findOneById.resolves({ ...team, name: 'komanda-sit', fname: 'Komanda SIT' });
+		checkUsernameAvailabilityMock.callsFake(async (name: string) => name.toLowerCase() !== 'komanda-sit');
+		getValidRoomNameMock.resolves('Komanda-SIT');
+
+		const result = await saveRoomName(team._id, 'Komanda SIT', user);
+
+		expect(result).to.be.undefined;
+		expect(modelsMock.Rooms.setNameById.called).to.be.false;
+	});
+
+	it("should change a team's display name when its handle changes only in case", async () => {
+		modelsMock.Rooms.findOneById.resolves({ ...team, name: 'komanda-sit', fname: 'Komanda SIT' });
+		checkUsernameAvailabilityMock.callsFake(async (name: string) => name.toLowerCase() !== 'komanda-sit');
+		getValidRoomNameMock.resolves('Komanda-SIT');
+
+		const result = await saveRoomName(team._id, 'Komanda SIT!', user);
+
+		expect(result).to.equal('Komanda SIT!');
+		expect(modelsMock.Rooms.setNameById.calledOnceWith(team._id, 'Komanda-SIT', 'Komanda SIT!')).to.be.true;
 	});
 
 	it('should rename a team to an available name', async () => {
