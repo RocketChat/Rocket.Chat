@@ -79,3 +79,9 @@ export const DisabledButton: Story = {
 		buttonDisabled: true,
 	},
 };
+
+export const Indented: Story = {
+	args: {
+		children: 'services:\n  chat:\n    image: example/rocket.chat',
+	},
+};
