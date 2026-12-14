@@ -120,6 +120,90 @@ describe('[SidebarCollapseGroup]', () => {
 	});
 });
 
+describe('[SidebarCollapseGroup actions]', () => {
+	it('renders the actions after the title, outside the toggle and before the menu', async () => {
+		const { container } = render(
+			<SidebarCollapseGroup
+				title='Channels'
+				defaultExpanded
+				actions={<button type='button'>Filter</button>}
+				menu={
+					<SidebarCollapseGroupMenu>
+						<button type='button'>Options</button>
+					</SidebarCollapseGroupMenu>
+				}
+			>
+				<div role='listitem'>general</div>
+			</SidebarCollapseGroup>,
+		);
+
+		const toggle = screen.getByRole('button', { name: 'Channels' });
+		const filter = screen.getByRole('button', { name: 'Filter' });
+		const options = screen.getByRole('button', { name: 'Options' });
+
+		expect(toggle).not.toContainElement(filter);
+		expect(toggle.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(filter.compareDocumentPosition(options) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+		const results = await axe(container);
+		expect(results).toHaveNoViolations();
+	});
+
+	it('moves focus to the title when the focused action disappears', () => {
+		const { rerender } = render(
+			<SidebarCollapseGroup title='Channels' defaultExpanded actions={<button type='button'>Filter</button>}>
+				<div role='listitem'>general</div>
+			</SidebarCollapseGroup>,
+		);
+
+		screen.getByRole('button', { name: 'Filter' }).focus();
+		rerender(
+			<SidebarCollapseGroup title='Channels' defaultExpanded>
+				<div role='listitem'>general</div>
+			</SidebarCollapseGroup>,
+		);
+
+		expect(screen.getByRole('button', { name: 'Channels' })).toHaveFocus();
+	});
+
+	it('leaves focus where the user put it when an action disappears unfocused', async () => {
+		const { rerender } = render(
+			<SidebarCollapseGroup
+				title='Channels'
+				defaultExpanded
+				actions={<button type='button'>Filter</button>}
+				menu={
+					<SidebarCollapseGroupMenu>
+						<button type='button'>Options</button>
+					</SidebarCollapseGroupMenu>
+				}
+			>
+				<div role='listitem'>general</div>
+			</SidebarCollapseGroup>,
+		);
+
+		screen.getByRole('button', { name: 'Filter' }).focus();
+		await userEvent.tab();
+		expect(screen.getByRole('button', { name: 'Options' })).toHaveFocus();
+
+		rerender(
+			<SidebarCollapseGroup
+				title='Channels'
+				defaultExpanded
+				menu={
+					<SidebarCollapseGroupMenu>
+						<button type='button'>Options</button>
+					</SidebarCollapseGroupMenu>
+				}
+			>
+				<div role='listitem'>general</div>
+			</SidebarCollapseGroup>,
+		);
+
+		expect(screen.getByRole('button', { name: 'Options' })).toHaveFocus();
+	});
+});
+
 describe('[SidebarDivider]', () => {
 	it('should render a separator as `ItemDivider`', () => {
 		render(<SidebarDivider />);
