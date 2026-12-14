@@ -70,16 +70,8 @@ const tagPaints = {
 	},
 	'default|muted': {
 		cursor: 'not-allowed',
-		color: '$rcx-font-secondary-info',
-		backgroundColor: '$rcx-surface-neutral',
-	},
-	'default|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary',
-		backgroundColor: {
-			default: '$rcx-surface-neutral',
-			hover: '$rcx-button-background-secondary-hover',
-		},
+		color: '$rcx-button-font-on-secondary-disabled',
+		backgroundColor: '$rcx-button-background-secondary-default',
 	},
 	'primary|rest': {
 		color: '$rcx-button-font-on-primary',
@@ -95,16 +87,8 @@ const tagPaints = {
 	},
 	'primary|muted': {
 		cursor: 'not-allowed',
-		color: '$rcx-font-secondary-info',
-		backgroundColor: '$rcx-surface-neutral',
-	},
-	'primary|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-primary',
-		backgroundColor: {
-			default: '$rcx-surface-neutral',
-			hover: '$rcx-button-background-primary-hover',
-		},
+		color: '$rcx-button-font-on-secondary-disabled',
+		backgroundColor: '$rcx-button-background-secondary-default',
 	},
 	'secondary|rest': {
 		color: '$rcx-button-font-on-secondary',
@@ -120,16 +104,8 @@ const tagPaints = {
 	},
 	'secondary|muted': {
 		cursor: 'not-allowed',
-		color: '$rcx-font-secondary-info',
-		backgroundColor: '$rcx-surface-neutral',
-	},
-	'secondary|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary',
-		backgroundColor: {
-			default: '$rcx-surface-neutral',
-			hover: '$rcx-button-background-secondary-hover',
-		},
+		color: '$rcx-button-font-on-secondary-disabled',
+		backgroundColor: '$rcx-button-background-secondary-default',
 	},
 	'danger|rest': {
 		color: '$rcx-button-font-on-danger',
@@ -145,16 +121,8 @@ const tagPaints = {
 	},
 	'danger|muted': {
 		cursor: 'not-allowed',
-		color: '$rcx-font-secondary-info',
-		backgroundColor: '$rcx-surface-neutral',
-	},
-	'danger|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-danger',
-		backgroundColor: {
-			default: '$rcx-surface-neutral',
-			hover: '$rcx-button-background-danger-hover',
-		},
+		color: '$rcx-button-font-on-secondary-disabled',
+		backgroundColor: '$rcx-button-background-secondary-default',
 	},
 	'warning|rest': {
 		color: '$rcx-button-font-on-warning',
@@ -170,16 +138,8 @@ const tagPaints = {
 	},
 	'warning|muted': {
 		cursor: 'not-allowed',
-		color: '$rcx-font-secondary-info',
-		backgroundColor: '$rcx-surface-neutral',
-	},
-	'warning|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-warning',
-		backgroundColor: {
-			default: '$rcx-surface-neutral',
-			hover: '$rcx-button-background-warning-hover',
-		},
+		color: '$rcx-button-font-on-secondary-disabled',
+		backgroundColor: '$rcx-button-background-secondary-default',
 	},
 	'featured|rest': {
 		color: '$rcx-button-font-on-primary',
@@ -195,16 +155,8 @@ const tagPaints = {
 	},
 	'featured|muted': {
 		cursor: 'not-allowed',
-		color: '$rcx-font-secondary-info',
-		backgroundColor: '$rcx-surface-neutral',
-	},
-	'featured|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-primary',
-		backgroundColor: {
-			default: '$rcx-surface-neutral',
-			hover: '$rcx-surface-featured-hover',
-		},
+		color: '$rcx-button-font-on-secondary-disabled',
+		backgroundColor: '$rcx-button-background-secondary-default',
 	},
 	'secondary-danger|rest': {
 		color: '$rcx-button-font-on-secondary-danger',
@@ -220,16 +172,8 @@ const tagPaints = {
 	},
 	'secondary-danger|muted': {
 		cursor: 'not-allowed',
-		color: '$rcx-font-secondary-info',
-		backgroundColor: '$rcx-surface-neutral',
-	},
-	'secondary-danger|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary-danger',
-		backgroundColor: {
-			default: '$rcx-surface-neutral',
-			hover: '$rcx-button-background-secondary-danger-hover',
-		},
+		color: '$rcx-button-font-on-secondary-disabled',
+		backgroundColor: '$rcx-button-background-secondary-default',
 	},
 	'secondary-warning|rest': {
 		color: '$rcx-status-font-on-warning',
@@ -245,16 +189,8 @@ const tagPaints = {
 	},
 	'secondary-warning|muted': {
 		cursor: 'not-allowed',
-		color: '$rcx-font-secondary-info',
-		backgroundColor: '$rcx-surface-neutral',
-	},
-	'secondary-warning|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-status-font-on-warning',
-		backgroundColor: {
-			default: '$rcx-surface-neutral',
-			hover: '$rcx-button-background-secondary-hover',
-		},
+		color: '$rcx-button-font-on-secondary-disabled',
+		backgroundColor: '$rcx-button-background-secondary-default',
 	},
 	'secondary-info|rest': {
 		color: '$rcx-status-font-on-info',
@@ -270,16 +206,8 @@ const tagPaints = {
 	},
 	'secondary-info|muted': {
 		cursor: 'not-allowed',
-		color: '$rcx-font-secondary-info',
-		backgroundColor: '$rcx-surface-neutral',
-	},
-	'secondary-info|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-status-font-on-info',
-		backgroundColor: {
-			default: '$rcx-surface-neutral',
-			hover: '$rcx-button-background-secondary-hover',
-		},
+		color: '$rcx-button-font-on-secondary-disabled',
+		backgroundColor: '$rcx-button-background-secondary-default',
 	},
 } as const;
 const tagShapes = {
@@ -290,10 +218,7 @@ const tagShapes = {
 		},
 	},
 	pill: {
-		borderRadius: {
-			'default': '$radius.full',
-			'focus-visible': '$radius.medium',
-		},
+		borderRadius: '$radius.full',
 	},
 } as const;
 const tagScales = {
@@ -334,7 +259,7 @@ const TagFrame = styled(Text, {
 const TagInner = styled(Text, tagInner);
 
 const stateOf = (clickable: boolean, disabled: boolean) => {
-	if (disabled) return clickable ? 'clickable-disabled' : 'muted';
+	if (disabled) return 'muted';
 	return clickable ? 'clickable' : 'rest';
 };
 
