@@ -193,6 +193,24 @@ A sender's latest reaction also sits in the top-left corner of their own tile, o
 long as it rises (`REACTION_VISIBLE_MS`) — not for the provider's longer `REACTION_TTL_MS`, which only bounds how long it
 is kept. A newer reaction from the same person replaces it and starts the time over.
 
+## Zoom and fullscreen on a shared screen
+
+- **Zoom is the reader's own, and only a magnifier.** It enlarges the picture already received, up to four times;
+  nothing is asked of whoever is sharing. The picture never leaves the viewer: it moves only as far as the picture
+  itself overhangs, so the empty bands beside a screen of another shape than the viewer never come into reach. A
+  share that takes the stage starts unzoomed, even one that was zoomed the last time it was there.
+- **Every gesture has a button or a key.** Ctrl+wheel and trackpad pinches zoom around the pointer and dragging moves
+  around; the zoom buttons and, with the screen focused, the arrow keys do the same. The zoom is announced once it
+  settles, not at every step of a pinch or a run of wheel notches.
+- **The zoom buttons are folded into a magnifier while the screen is unzoomed.** The magnifier zooms in a step, and
+  the buttons stay unfolded for as long as the screen is zoomed, however it was zoomed, so the zoom level is in sight
+  whenever it isn't 100%. Back at 100%, by the buttons or by resetting, they fold back. The buttons step by 25% up
+  to 250% and by 50% past it, picking up from wherever a pinch or the wheel left the zoom.
+- **Fullscreen shows the viewer, not the call**: the screen with its label and its controls. The keyboard stays inside
+  it until fullscreen ends. The button is absent where the browser cannot show an element fullscreen, as on an iPhone.
+  The screen's pin button is left out while it is fullscreen: what a pin rearranges, the rest of the stage, is out
+  of sight.
+
 ## Who gets rung
 
 | Room | Rings | Why |
@@ -210,3 +228,6 @@ The preflight's **Ring participants** switch lets the caller decide, and is reme
   the encoder. Publish options would be the right tool.
 - No e2e coverage for the native flow yet.
 - Background blur ships in a follow-up.
+- While a shared screen is fullscreen, what the app mounts on the page rather than in the viewer — toasts, tooltips,
+  modals — is not shown.
+- A shared screen has no pinch to zoom on touch screens, nor on Safari's trackpad; the buttons zoom there.

@@ -12525,6 +12525,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@rocket.chat/ui-media@workspace:packages/ui-media"
   dependencies:
+    "@react-aria/visually-hidden": "npm:^3.8.19"
     "@rocket.chat/css-in-js": "workspace:^"
     "@rocket.chat/fuselage": "workspace:~"
     "@rocket.chat/fuselage-hooks": "workspace:^"
@@ -12553,6 +12554,7 @@ __metadata:
     storybook: "npm:~10.6.5"
     typescript: "npm:~7.0.2"
   peerDependencies:
+    "@react-aria/visually-hidden": "*"
     "@rocket.chat/css-in-js": "workspace:^"
     "@rocket.chat/fuselage": 2.0.0
     "@rocket.chat/fuselage-hooks": 0.44.1
@@ -12717,6 +12719,7 @@ __metadata:
   resolution: "@rocket.chat/ui-voip@workspace:packages/ui-voip"
   dependencies:
     "@playwright/test": "npm:~1.52.0"
+    "@react-aria/visually-hidden": "npm:^3.8.19"
     "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/css-in-js": "workspace:~"
     "@rocket.chat/desktop-api": "workspace:^"
@@ -12759,6 +12762,7 @@ __metadata:
     storybook: "npm:~10.6.5"
     typescript: "npm:~7.0.2"
   peerDependencies:
+    "@react-aria/visually-hidden": "*"
     "@rocket.chat/css-in-js": "workspace:^"
     "@rocket.chat/fuselage": 2.0.0
     "@rocket.chat/fuselage-hooks": 0.44.1
