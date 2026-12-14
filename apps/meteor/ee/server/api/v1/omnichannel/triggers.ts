@@ -70,137 +70,137 @@ const externalServiceTriggerErrorSchema = ajv.compile<{
 	additionalProperties: false,
 });
 
-const livechatTriggersEndpoints = API.v1
-	.post(
-		'livechat/triggers/external-service/test',
-		{
-			authRequired: true,
-			permissionsRequired: ['view-livechat-manager'],
-			body: isLivechatTriggerWebhookTestParams,
-			rateLimiterOptions: { numRequestsAllowed: 15, intervalTimeInMS: 60000 },
-			license: ['livechat-enterprise'],
-			response: {
-				200: externalServiceTriggerResponseSchema,
-				400: externalServiceTriggerErrorSchema,
-				401: validateUnauthorizedErrorResponse,
-				403: validateForbiddenErrorResponse,
-			},
+const livechatTriggersEndpoints = API.v1.post(
+	'livechat/triggers/external-service/test',
+	{
+		authRequired: true,
+		permissionsRequired: ['view-livechat-manager'],
+		body: isLivechatTriggerWebhookTestParams,
+		rateLimiterOptions: { numRequestsAllowed: 15, intervalTimeInMS: 60000 },
+		license: ['livechat-enterprise'],
+		response: {
+			200: externalServiceTriggerResponseSchema,
+			400: externalServiceTriggerErrorSchema,
+			401: validateUnauthorizedErrorResponse,
+			403: validateForbiddenErrorResponse,
 		},
-		async function action() {
-			const { webhookUrl, timeout, fallbackMessage, extraData: clientParams } = this.bodyParams;
+	},
+	async function action() {
+		const { webhookUrl, timeout, fallbackMessage, extraData: clientParams } = this.bodyParams;
 
-			const token = settings.get<string>('Livechat_secret_token');
+		const token = settings.get<string>('Livechat_secret_token');
 
-			if (!token) {
-				throw new Error('Livechat secret token is not configured');
-			}
+		if (!token) {
+			throw new Error('Livechat secret token is not configured');
+		}
 
-			const body = {
-				metadata: clientParams,
-				visitorToken: '1234567890',
-			};
+		const body = {
+			metadata: clientParams,
+			visitorToken: '1234567890',
+		};
 
-			const headers = {
-				'Accept': 'application/json',
-				'Content-Type': 'application/json',
-				'X-RocketChat-Livechat-Token': token,
-			};
+		const headers = {
+			'Accept': 'application/json',
+			'Content-Type': 'application/json',
+			'X-RocketChat-Livechat-Token': token,
+		};
 
-			const response = await callTriggerExternalService({
-				url: webhookUrl,
-				timeout,
-				fallbackMessage,
-				body,
-				headers,
-			});
+		const response = await callTriggerExternalService({
+			url: webhookUrl,
+			timeout,
+			fallbackMessage,
+			body,
+			headers,
+		});
 
-			if (response.error) {
-				return API.v1.failure({
-					triggerId: 'test-trigger',
-					...response,
-				});
-			}
-
-			return API.v1.success({
+		if (response.error) {
+			return API.v1.failure({
 				triggerId: 'test-trigger',
 				...response,
 			});
+		}
+
+		return API.v1.success({
+			triggerId: 'test-trigger',
+			...response,
+		});
+	},
+);
+
+API.v1.post(
+	'livechat/triggers/:_id/external-service/call',
+	{
+		authRequired: false,
+		rateLimiterOptions: {
+			numRequestsAllowed: 10,
+			intervalTimeInMS: 60000,
 		},
-	)
-	.post(
-		'livechat/triggers/:_id/external-service/call',
-		{
-			authRequired: false,
-			rateLimiterOptions: {
-				numRequestsAllowed: 10,
-				intervalTimeInMS: 60000,
-			},
-			body: isLivechatTriggerWebhookCallParams,
-			license: ['livechat-enterprise'],
-			response: {
-				200: externalServiceTriggerResponseSchema,
-				400: externalServiceTriggerErrorSchema,
-			},
+		body: isLivechatTriggerWebhookCallParams,
+		license: ['livechat-enterprise'],
+		response: {
+			200: externalServiceTriggerResponseSchema,
+			400: externalServiceTriggerErrorSchema,
 		},
-		async function action() {
-			const { _id: triggerId } = this.urlParams;
-			const { token: visitorToken, extraData } = this.bodyParams;
+	},
+	async function action() {
+		const { _id: triggerId } = this.urlParams;
+		const { token: visitorToken, extraData } = this.bodyParams;
 
-			const trigger = await LivechatTrigger.findOneById(triggerId);
+		const trigger = await LivechatTrigger.findOneById(triggerId);
 
-			if (!trigger) {
-				throw new Error('Invalid trigger');
-			}
+		if (!trigger) {
+			throw new Error('Invalid trigger');
+		}
 
-			if (!trigger?.actions.length || !isExternalServiceTrigger(trigger)) {
-				throw new Error('Trigger is not configured to use an external service');
-			}
+		if (!trigger?.actions.length || !isExternalServiceTrigger(trigger)) {
+			throw new Error('Trigger is not configured to use an external service');
+		}
 
-			const { params: { serviceTimeout = 5000, serviceUrl, serviceFallbackMessage = 'trigger-default-fallback-message' } = {} } =
-				trigger.actions[0];
+		const { params: { serviceTimeout = 5000, serviceUrl, serviceFallbackMessage = 'trigger-default-fallback-message' } = {} } =
+			trigger.actions[0];
 
-			if (!serviceUrl) {
-				throw new Error('Invalid service URL');
-			}
+		if (!serviceUrl) {
+			throw new Error('Invalid service URL');
+		}
 
-			const token = settings.get<string>('Livechat_secret_token');
+		const token = settings.get<string>('Livechat_secret_token');
 
-			if (!token) {
-				throw new Error('Livechat secret token is not configured');
-			}
+		if (!token) {
+			throw new Error('Livechat secret token is not configured');
+		}
 
-			const body = {
-				metadata: extraData,
-				visitorToken,
-			};
+		const body = {
+			metadata: extraData,
+			visitorToken,
+		};
 
-			const headers = {
-				'Accept': 'application/json',
-				'Content-Type': 'application/json',
-				'X-RocketChat-Livechat-Token': token,
-			};
+		const headers = {
+			'Accept': 'application/json',
+			'Content-Type': 'application/json',
+			'X-RocketChat-Livechat-Token': token,
+		};
 
-			const response = await callTriggerExternalService({
-				url: serviceUrl,
-				timeout: serviceTimeout,
-				fallbackMessage: serviceFallbackMessage,
-				body,
-				headers,
-			});
+		const response = await callTriggerExternalService({
+			url: serviceUrl,
+			timeout: serviceTimeout,
+			fallbackMessage: serviceFallbackMessage,
+			body,
+			headers,
+		});
 
-			if (response.error) {
-				return API.v1.failure({
-					triggerId,
-					...response,
-				});
-			}
-
-			return API.v1.success({
+		if (response.error) {
+			return API.v1.failure({
 				triggerId,
 				...response,
 			});
-		},
-	);
+		}
+
+		return API.v1.success({
+			triggerId,
+			...response,
+		});
+	},
+);
 
 type LivechatTriggersEndpoints = ExtractRoutesFromAPI<typeof livechatTriggersEndpoints>;
 

@@ -4497,6 +4497,12 @@ export type OmnichannelEndpoints = {
 	'/v1/livechat/upload/:rid': {
 		POST: (params: { file: File }) => IMessage & { newRoom: boolean; showConnecting: boolean };
 	};
+	'/v1/livechat/triggers/:_id/external-service/call': {
+		POST: (params: LivechatTriggerWebhookCallParams) => {
+			triggerId: string;
+			response: { statusCode: number; contents: { msg: string; order: number }[] };
+		};
+	};
 } & {
 	// EE
 	'/v1/omnichannel/:rid/request-transcript': {
