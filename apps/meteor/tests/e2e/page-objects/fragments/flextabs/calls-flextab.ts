@@ -87,13 +87,6 @@ export class CallsFlexTab extends FlexTab {
 		return this.textCreateLinkDialog.or(this.textRenameLinkDialog).getByRole('textbox', { name: 'Link name' });
 	}
 
-	get textRenameHint(): Locator {
-		return this.textRenameLinkDialog.getByText(
-			"The link's address changes with its name. Share the new address with anyone who used the old one.",
-			{ exact: true },
-		);
-	}
-
 	getTextDeleteLink(title: string): Locator {
 		return this.textDeleteLinkDialog.getByText(`Delete ${title}?`);
 	}

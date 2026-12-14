@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { expect } from '../utils/test';
 import { Listbox } from './fragments/listbox';
 
 /**
@@ -12,7 +13,8 @@ import { Listbox } from './fragments/listbox';
  *
  * Two screens live behind the same URL. `/conference/new?rid=…` is the preflight for a call that does not exist
  * yet — confirming it is what creates the conference — and `/conference/<callId>` is either the join preflight
- * or the call itself, depending on whether this window has joined.
+ * or the call itself, depending on whether this window has joined. A conference link, `/conference/r/<address>`,
+ * is the preflight that starts the link's conference, and moves to `/conference/<callId>` once it runs.
  */
 export class ConferenceWindow {
 	constructor(public readonly page: Page) {}
@@ -36,6 +38,19 @@ export class ConferenceWindow {
 
 		// The test provider's relative iframe URL would boot another Rocket.Chat client and steal focus.
 		await opened.route('**/test/videoconference/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
+
+		return window;
+	}
+
+	/**
+	 * The call window as someone reaches it with an address they were given, such as a conference link: `page` is
+	 * taken to that address and handed back once it shows `screen`, the one the caller expects there.
+	 */
+	static async openAt(page: Page, address: string, screen: (window: ConferenceWindow) => Locator): Promise<ConferenceWindow> {
+		const window = new ConferenceWindow(page);
+		window.recordDdp();
+		await page.goto(address);
+		await expect(screen(window)).toBeVisible();
 
 		return window;
 	}
@@ -81,6 +96,11 @@ export class ConferenceWindow {
 
 	get inputCallName(): Locator {
 		return this.page.getByRole('textbox', { name: 'Call name' });
+	}
+
+	/** The name a conference link's preflight shows, which nobody can change there. */
+	getTextCallName(title: string): Locator {
+		return this.page.getByRole('heading', { level: 3, name: title, exact: true });
 	}
 
 	get checkboxRingPeople(): Locator {
@@ -286,6 +306,16 @@ export class ConferenceWindow {
 
 	getStateTitle(title: string): Locator {
 		return this.page.getByRole('heading', { name: title, level: 3 });
+	}
+
+	/** What a conference link shows someone who may not start it, until its conference starts. */
+	getTextNotStarted(title: string): Locator {
+		return this.getStateTitle(`${title} has not started yet`);
+	}
+
+	/** What the address of a conference link shows once the link is renamed or deleted. */
+	get textLinkGone(): Locator {
+		return this.page.getByText('This conference link no longer exists.');
 	}
 
 	get btnClose(): Locator {
