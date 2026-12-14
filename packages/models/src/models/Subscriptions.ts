@@ -1,19 +1,12 @@
+import type { AtLeast, IRole, IRoom, ISubscription, IUser, RocketChatRecordDeleted, SpotlightUser } from '@rocket.chat/core-typings';
 import type {
-	AtLeast,
-	IRole,
-	IRoom,
-	ISubscription,
-	IUser,
-	RocketChatRecordDeleted,
-	RoomType,
-	SpotlightUser,
-} from '@rocket.chat/core-typings';
-import type { ISubscriptionsModel } from '@rocket.chat/model-typings';
-import { escapeRegExp } from '@rocket.chat/string-helpers';
-import { compact } from 'lodash';
-import mem from 'mem';
+	SubscriptionAggregation,
+	ISubscriptionsModel,
+	DocumentWithProjection,
+	FindOptionsWithProjection,
+} from '@rocket.chat/model-typings';
+import { escapeRegExp } from '@rocket.chat/tools';
 import type {
-	Collection,
 	FindCursor,
 	Db,
 	Filter,
@@ -33,11 +26,10 @@ import type {
 	ClientSession,
 } from 'mongodb';
 
-import { Rooms, Users } from '../index';
-import { BaseRaw } from './BaseRaw';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscriptionsModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ISubscription>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<ISubscription>>) {
 		super(db, 'subscription', trash);
 	}
 
@@ -56,9 +48,6 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			{ key: { alert: 1 } },
 			{ key: { ts: 1 } },
 			{ key: { ls: 1 } },
-			{ key: { desktopNotifications: 1 }, sparse: true },
-			{ key: { mobilePushNotifications: 1 }, sparse: true },
-			{ key: { emailNotifications: 1 }, sparse: true },
 			{ key: { autoTranslate: 1 }, sparse: true },
 			{ key: { autoTranslateLanguage: 1 }, sparse: true },
 			{ key: { 'userHighlights.0': 1 }, sparse: true },
@@ -70,32 +59,77 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		];
 	}
 
-	async getBadgeCount(uid: string): Promise<number> {
-		const [result] = await this.col
-			.aggregate<{ total: number }>([
-				{ $match: { 'u._id': uid, 'archived': { $ne: true } } },
-				{
-					$group: {
-						_id: 'total',
-						total: { $sum: '$unread' },
-					},
+	findNotificationRecipients(query: Filter<ISubscription>): Promise<SubscriptionAggregation[]> {
+		return this.aggregate<SubscriptionAggregation>([
+			{ $match: query },
+			{
+				$lookup: {
+					from: 'users',
+					localField: 'u._id',
+					foreignField: '_id',
+					as: 'receiver',
 				},
-			])
-			.toArray();
+			},
+			{
+				$match: {
+					'receiver.active': true,
+				},
+			},
+			{
+				$project: {
+					'desktopNotifications': 1,
+					'emailNotifications': 1,
+					'mobilePushNotifications': 1,
+					'muteGroupMentions': 1,
+					'name': 1,
+					'rid': 1,
+					'userHighlights': 1,
+					'u._id': 1,
+					'receiver.active': 1,
+					'receiver.emails': 1,
+					'receiver.language': 1,
+					'receiver.status': 1,
+					'receiver.statusConnection': 1,
+					'receiver.username': 1,
+					'receiver.settings.preferences.enableMobileRinging': 1,
+					'audioNotificationValue': 1,
+				},
+			},
+		]).toArray();
+	}
+
+	async getBadgeCount(uid: string): Promise<number> {
+		const [result] = await this.aggregate<{ total: number }>([
+			{ $match: { 'u._id': uid, 'archived': { $ne: true } } },
+			{
+				$group: {
+					_id: 'total',
+					total: { $sum: '$unread' },
+				},
+			},
+		]).toArray();
 
 		return result?.total || 0;
 	}
 
-	findOneByRoomIdAndUserId(rid: string, uid: string, options: FindOptions<ISubscription> = {}): Promise<ISubscription | null> {
+	findOneByRoomIdAndUserId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		rid: string,
+		uid: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null> {
 		const query = {
 			rid,
 			'u._id': uid,
 		};
 
-		return this.findOne(query, options);
+		return this.findOne<T, O>(query, options);
 	}
 
-	findByUserIdAndRoomIds(userId: string, roomIds: Array<string>, options: FindOptions<ISubscription> = {}): FindCursor<ISubscription> {
+	findByUserIdAndRoomIds<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		userId: string,
+		roomIds: Array<string>,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			'u._id': userId,
 			'rid': {
@@ -103,28 +137,47 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			},
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
-	findByRoomId(roomId: string, options: FindOptions<ISubscription> = {}): FindCursor<ISubscription> {
+	findByRoomId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			rid: roomId,
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
-	findUnarchivedByRoomId(roomId: string, options: FindOptions<ISubscription> = {}): FindCursor<ISubscription> {
+	findByRoomIdExceptBanned<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		const query: Filter<ISubscription> = { rid: roomId, status: { $ne: 'BANNED' as const } };
+
+		return this.find<T, O>(query, options);
+	}
+
+	findUnarchivedByRoomId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			'rid': roomId,
 			'archived': { $ne: true },
 			'u._id': { $exists: true },
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
-	findByRoomIdAndNotUserId(roomId: string, userId: string, options: FindOptions<ISubscription> = {}): FindCursor<ISubscription> {
+	findByRoomIdAndNotUserId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: string,
+		userId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			'rid': roomId,
 			'u._id': {
@@ -132,18 +185,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			},
 		};
 
-		return this.find(query, options);
-	}
-
-	findByLivechatRoomIdAndNotUserId(roomId: string, userId: string, options: FindOptions<ISubscription> = {}): FindCursor<ISubscription> {
-		const query = {
-			'rid': roomId,
-			'servedBy._id': {
-				$ne: userId,
-			},
-		};
-
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
 	countByRoomIdAndUserId(rid: string, uid: string | undefined, includeInvitations = false): Promise<number> {
@@ -238,34 +280,6 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateOne(query, update);
 	}
 
-	findUsersInRoles(roles: IRole['_id'][], rid: string | undefined): Promise<FindCursor<IUser>>;
-
-	findUsersInRoles(roles: IRole['_id'][], rid: string | undefined, options: FindOptions<IUser>): Promise<FindCursor<IUser>>;
-
-	findUsersInRoles<P extends Document = IUser>(
-		roles: IRole['_id'][],
-		rid: string | undefined,
-		options: FindOptions<P extends IUser ? IUser : P>,
-	): Promise<FindCursor<P>>;
-
-	async findUsersInRoles<P extends Document = IUser>(
-		roles: IRole['_id'][],
-		rid: IRoom['_id'] | undefined,
-		options?: FindOptions<P extends IUser ? IUser : P>,
-	): Promise<FindCursor<P>> {
-		const query = {
-			roles: { $in: roles },
-			...(rid && { rid }),
-		};
-
-		const subscriptions = await this.find(query, { projection: { 'u._id': 1 } }).toArray();
-
-		const users = compact(subscriptions.map((subscription) => subscription.u?._id).filter(Boolean));
-
-		// TODO remove dependency to other models - this logic should be inside a function/service
-		return Users.find<P>({ _id: { $in: users } }, options || {});
-	}
-
 	async countUsersInRoles(roles: IRole['_id'][], rid: IRoom['_id'] | undefined): Promise<number> {
 		const query = {
 			roles: { $in: roles },
@@ -280,7 +294,9 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 	addRolesByUserId(uid: IUser['_id'], roles: IRole['_id'][], rid?: IRoom['_id']): Promise<UpdateResult> {
 		if (!Array.isArray(roles)) {
 			roles = [roles];
-			process.env.NODE_ENV === 'development' && console.warn('[WARN] Subscriptions.addRolesByUserId: roles should be an array');
+			if (process.env.NODE_ENV === 'development') {
+				console.warn('[WARN] Subscriptions.addRolesByUserId: roles should be an array');
+			}
 		}
 
 		const query = {
@@ -314,25 +330,24 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return !!found;
 	}
 
-	async updateAllRoomTypesByRoomId(roomId: IRoom['_id'], roomType: RoomType): Promise<void> {
-		await this.updateMany({ rid: roomId }, { $set: { t: roomType } });
-	}
-
-	async updateAllRoomNamesByRoomId(roomId: IRoom['_id'], name: string, fname: string): Promise<void> {
-		await this.updateMany({ rid: roomId }, { $set: { name, fname } });
-	}
-
-	findByRolesAndRoomId({ roles, rid }: { roles: string; rid?: string }, options?: FindOptions<ISubscription>): FindCursor<ISubscription> {
-		return this.find(
+	findByRolesAndRoomId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		{ roles, rid }: { roles: string; rid?: string },
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>(
 			{
 				roles,
 				...(rid && { rid }),
 			},
-			options || {},
+			options,
 		);
 	}
 
-	findByUserIdAndTypes(userId: string, types: ISubscription['t'][], options?: FindOptions<ISubscription>): FindCursor<ISubscription> {
+	findByUserIdAndTypes<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		userId: string,
+		types: ISubscription['t'][],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			'u._id': userId,
 			't': {
@@ -340,19 +355,25 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			},
 		};
 
-		return this.find(query, options || {});
+		return this.find<T, O>(query, options);
 	}
 
-	findOpenByVisitorIds(visitorIds: string[], options?: FindOptions<ISubscription>): FindCursor<ISubscription> {
+	findOpenByVisitorIds<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		visitorIds: string[],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			'open': true,
 			'v._id': { $in: visitorIds },
 		};
 
-		return this.find(query, options || {});
+		return this.find<T, O>(query, options);
 	}
 
-	findByRoomIdAndNotAlertOrOpenExcludingUserIds(
+	findByRoomIdAndNotAlertOrOpenExcludingUserIds<
+		T extends Document = ISubscription,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
 		{
 			roomId,
 			uidsExclude,
@@ -364,8 +385,8 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			uidsInclude?: ISubscription['u']['_id'][];
 			onlyRead: boolean;
 		},
-		options?: FindOptions<ISubscription>,
-	) {
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			rid: roomId,
 			...(uidsExclude?.length && {
@@ -376,7 +397,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			}),
 		};
 
-		return this.find(query, options || {});
+		return this.find<T, O>(query, options);
 	}
 
 	async removeByRoomId(
@@ -387,30 +408,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			rid: roomId,
 		};
 
-		const deleteResult = await this.deleteMany(query, options);
-
-		if (deleteResult?.deletedCount) {
-			await Rooms.incUsersCountByIds([roomId], -deleteResult.deletedCount, { session: options?.session });
-		}
-
-		await Users.removeRoomByRoomId(roomId, { session: options?.session });
-
-		return deleteResult;
-	}
-
-	findByRoomIdExcludingUserIds(
-		roomId: ISubscription['rid'],
-		userIds: ISubscription['u']['_id'][],
-		options: FindOptions<ISubscription> = {},
-	): FindCursor<ISubscription> {
-		const query = {
-			'rid': roomId,
-			'u._id': {
-				$nin: userIds,
-			},
-		};
-
-		return this.find(query, options);
+		return this.deleteMany(query, options);
 	}
 
 	async findConnectedUsersExcept(
@@ -433,108 +431,118 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			[] as { [x: string]: RegExp }[],
 		);
 
-		return this.col
-			.aggregate<SpotlightUser>(
-				[
-					// Match all subscriptions of the requester
-					{
-						$match: {
-							'u._id': userId,
-							...(roomType ? { t: roomType } : {}),
+		return this.aggregate<SpotlightUser>(
+			[
+				// Match all subscriptions of the requester
+				{
+					$match: {
+						'u._id': userId,
+						...(roomType ? { t: roomType } : {}),
+					},
+				},
+				// Group by room id and drop all other subcription data
+				{
+					$group: {
+						_id: '$rid',
+					},
+				},
+				// find all subscriptions to the same rooms by other users
+				{
+					$lookup: {
+						from: 'rocketchat_subscription',
+						as: 'subscription',
+						let: {
+							rid: '$_id',
+						},
+						// Only `u._id` is read downstream (next $group); projecting it away keeps the
+						// $unwind/$group volume tiny instead of carrying full subscription documents.
+						pipeline: [
+							{ $match: { '$expr': { $eq: ['$rid', '$$rid'] }, 'u._id': { $ne: userId } } },
+							{ $project: { '_id': 0, 'u._id': 1 } },
+						],
+					},
+				},
+				// Unwind the subscription so we have a separate document for each
+				{
+					$unwind: {
+						path: '$subscription',
+					},
+				},
+				// Group the data by user id, keeping track of how many documents each user had
+				{
+					$group: {
+						_id: '$subscription.u._id',
+						score: {
+							$sum: 1,
 						},
 					},
-					// Group by room id and drop all other subcription data
-					{
-						$group: {
-							_id: '$rid',
-						},
-					},
-					// find all subscriptions to the same rooms by other users
-					{
-						$lookup: {
-							from: 'rocketchat_subscription',
-							as: 'subscription',
-							let: {
-								rid: '$_id',
-							},
-							pipeline: [{ $match: { '$expr': { $eq: ['$rid', '$$rid'] }, 'u._id': { $ne: userId } } }],
-						},
-					},
-					// Unwind the subscription so we have a separate document for each
-					{
-						$unwind: {
-							path: '$subscription',
-						},
-					},
-					// Group the data by user id, keeping track of how many documents each user had
-					{
-						$group: {
-							_id: '$subscription.u._id',
-							score: {
-								$sum: 1,
-							},
-						},
-					},
-					// Load the data for the subscription's user, ignoring those who don't match the search terms
-					{
-						$lookup: {
-							from: 'users',
-							as: 'user',
-							let: { id: '$_id' },
-							pipeline: [
-								{
-									$match: {
-										$expr: { $eq: ['$_id', '$$id'] },
-										...extraConditions,
-										active: true,
-										username: {
-											$exists: true,
-											...(exceptions.length > 0 && { $nin: exceptions }),
-										},
-										...(searchTerm && orStatement.length > 0 && { $or: orStatement }),
+				},
+				// Load the data for the subscription's user, ignoring those who don't match the search terms
+				{
+					$lookup: {
+						from: 'users',
+						as: 'user',
+						let: { id: '$_id' },
+						pipeline: [
+							{
+								$match: {
+									$expr: { $eq: ['$_id', '$$id'] },
+									...extraConditions,
+									active: true,
+									username: {
+										$exists: true,
+										...(exceptions.length > 0 && { $nin: exceptions }),
 									},
+									...(searchTerm && orStatement.length > 0 && { $or: orStatement }),
 								},
-							],
-						},
-					},
-					// Discard documents that didn't load any user data in the previous step:
-					{
-						$unwind: {
-							path: '$user',
-						},
-					},
-					// Use group to organize the data at the same time that we pick what to project to the end result
-					{
-						$group: {
-							_id: '$_id',
-							score: {
-								$sum: '$score',
 							},
-							name: { $first: '$user.name' },
-							username: { $first: '$user.username' },
-							nickname: { $first: '$user.nickname' },
-							status: { $first: '$user.status' },
-							statusText: { $first: '$user.statusText' },
-							avatarETag: { $first: '$user.avatarETag' },
+							// Only these fields are read by the final $group; avoid hauling full user documents.
+							{ $project: { name: 1, username: 1, nickname: 1, status: 1, statusText: 1, avatarETag: 1 } },
+						],
+					},
+				},
+				// Discard documents that didn't load any user data in the previous step:
+				{
+					$unwind: {
+						path: '$user',
+					},
+				},
+				// Use group to organize the data at the same time that we pick what to project to the end result
+				{
+					$group: {
+						_id: '$_id',
+						score: {
+							$sum: '$score',
 						},
+						name: { $first: '$user.name' },
+						username: { $first: '$user.username' },
+						nickname: { $first: '$user.nickname' },
+						status: { $first: '$user.status' },
+						statusText: { $first: '$user.statusText' },
+						avatarETag: { $first: '$user.avatarETag' },
 					},
-					// Sort by score
-					{
-						$sort: {
-							score: -1,
-						},
+				},
+				// Sort by score
+				{
+					$sort: {
+						score: -1,
 					},
-					// Limit the number of results
-					{
-						$limit: limit,
-					},
-				],
-				options,
-			)
-			.toArray();
+				},
+				// Limit the number of results
+				{
+					$limit: limit,
+				},
+			],
+			options,
+		).toArray();
 	}
 
-	incUnreadForRoomIdExcludingUserIds(roomId: IRoom['_id'], userIds: IUser['_id'][], inc: number): Promise<UpdateResult | Document> {
+	incUnreadForRoomIdExcludingUserIds(
+		roomId: IRoom['_id'],
+		userIds: IUser['_id'][],
+		inc: number,
+		senderId: IUser['_id'],
+	): Promise<UpdateResult | Document> {
 		if (inc == null) {
 			inc = 1;
 		}
@@ -543,6 +551,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			'u._id': {
 				$nin: userIds,
 			},
+			'ignored': { $ne: senderId },
 		};
 
 		const update = {
@@ -558,12 +567,13 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateMany(query, update);
 	}
 
-	setAlertForRoomIdExcludingUserId(roomId: IRoom['_id'], userId: IUser['_id']): Promise<UpdateResult | Document> {
+	setAlertForRoomIdExcludingUserId(roomId: IRoom['_id'], senderId: IUser['_id']): Promise<UpdateResult | Document> {
 		const query = {
 			'rid': roomId,
 			'u._id': {
-				$ne: userId,
+				$ne: senderId,
 			},
+			'ignored': { $ne: senderId },
 			'alert': { $ne: true },
 		};
 
@@ -589,19 +599,6 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 				open: true,
 			},
 		};
-		return this.updateMany(query, update);
-	}
-
-	updateNameAndFnameByRoomId(roomId: string, name: string, fname: string): Promise<UpdateResult | Document> {
-		const query = { rid: roomId };
-
-		const update = {
-			$set: {
-				name,
-				fname,
-			},
-		};
-
 		return this.updateMany(query, update);
 	}
 
@@ -667,32 +664,6 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateOne({ rid }, { $unset: { onHold: 1 } });
 	}
 
-	findByRoomIds(roomIds: ISubscription['u']['_id'][], options?: FindOptions<ISubscription>): FindCursor<ISubscription> {
-		const query = {
-			rid: {
-				$in: roomIds,
-			},
-		};
-
-		return this.find(query, options);
-	}
-
-	removeByVisitorToken(token: string): Promise<DeleteResult> {
-		const query = {
-			'v.token': token,
-		};
-
-		return this.deleteMany(query);
-	}
-
-	findByToken(token: string, options?: FindOptions): FindCursor<ISubscription> {
-		const query = {
-			'v.token': token,
-		};
-
-		return this.find<ISubscription>(query, options);
-	}
-
 	updateAutoTranslateById(_id: string, autoTranslate: boolean): Promise<UpdateResult> {
 		const query = {
 			_id,
@@ -707,8 +678,8 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			};
 		} else {
 			update = {
-				$unset: {
-					autoTranslate: 1,
+				$set: {
+					autoTranslate: false,
 				},
 			};
 		}
@@ -716,39 +687,43 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateOne(query, update);
 	}
 
-	updateDraftByRoomIdAndUserId(rid: string, uid: string, draft: string | undefined): Promise<null | WithId<ISubscription>> {
+	updateDraftByRoomIdAndUserId(rid: string, uid: string, draft: string | undefined, tmid?: string): Promise<null | WithId<ISubscription>> {
 		const query = { rid, 'u._id': uid };
-		const update = draft ? { $set: { draft } } : { $unset: { draft: 1 as const } };
+
+		const field = tmid ? `threadDrafts.${tmid}` : 'draft';
+		const update = draft ? { $set: { [field]: draft } } : { $unset: { [field]: 1 as const } };
 
 		return this.findOneAndUpdate(query, update, { returnDocument: 'after' });
 	}
 
-	updateAllAutoTranslateLanguagesByUserId(userId: IUser['_id'], language: string): Promise<UpdateResult | Document> {
-		const query = {
-			'u._id': userId,
-			'autoTranslate': true,
-		};
+	setAutoTranslateByUserId(userId: IUser['_id'], language: string | null): Promise<UpdateResult | Document> {
+		if (language) {
+			return Promise.all([
+				this.updateMany({ 'u._id': userId, 'autoTranslate': true }, { $set: { autoTranslateLanguage: language } }),
+				this.updateMany(
+					{ 'u._id': userId, 'autoTranslate': { $exists: false } },
+					{ $set: { autoTranslate: true, autoTranslateLanguage: language } },
+				),
+			]).then(([updateResult, enableResult]) => ({
+				...updateResult,
+				modifiedCount: updateResult.modifiedCount + enableResult.modifiedCount,
+			}));
+		}
 
-		const update: UpdateFilter<ISubscription> = {
-			$set: {
-				autoTranslateLanguage: language,
-			},
-		};
-
-		return this.updateMany(query, update);
+		return this.updateMany({ 'u._id': userId, 'autoTranslate': true }, { $unset: { autoTranslate: 1, autoTranslateLanguage: 1 } });
 	}
 
-	findByAutoTranslateAndUserId(
+	findByAutoTranslateAndUserId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		userId: ISubscription['u']['_id'],
 		autoTranslate: ISubscription['autoTranslate'] = true,
-		options?: FindOptions<ISubscription>,
-	): FindCursor<ISubscription> {
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			'u._id': userId,
 			autoTranslate,
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
 	disableAutoTranslateByRoomId(roomId: IRoom['_id']): Promise<UpdateResult | Document> {
@@ -779,23 +754,13 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			'u._id': { $ne: userId },
 			'autoTranslate': true,
 		};
-		return this.col.distinct('autoTranslateLanguage', query);
+		return this.distinct('autoTranslateLanguage', query);
 	}
 
-	/**
-	 * @param {string} userId
-	 * @param {string} scope the value for the role scope (room id)
-	 */
-	roleBaseQuery(userId: string, scope?: string): Filter<ISubscription> | void {
-		if (scope == null) {
-			return;
-		}
-
-		const query = { 'u._id': userId, ...(scope !== undefined && { rid: scope }) };
-		return query;
-	}
-
-	findByRidWithoutE2EKey(rid: string, options: FindOptions<ISubscription>): FindCursor<ISubscription> {
+	findByRidWithoutE2EKey<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		rid: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			rid,
 			E2EKey: {
@@ -803,7 +768,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			},
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
 	findUsersWithPublicE2EKeyByRids(
@@ -811,7 +776,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		excludeUserId: IUser['_id'],
 		usersLimit = 50,
 	): AggregationCursor<{ rid: IRoom['_id']; users: { _id: IUser['_id']; public_key: string }[] }> {
-		return this.col.aggregate([
+		return this.aggregate([
 			{
 				$match: {
 					'rid': {
@@ -1005,53 +970,6 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateOne(query, update);
 	}
 
-	findAlwaysNotifyDesktopUsersByRoomId(roomId: string): FindCursor<ISubscription> {
-		const query: Filter<ISubscription> = {
-			rid: roomId,
-			desktopNotifications: 'all',
-		};
-
-		return this.find(query);
-	}
-
-	findDontNotifyDesktopUsersByRoomId(roomId: string): FindCursor<ISubscription> {
-		const query: Filter<ISubscription> = {
-			rid: roomId,
-			desktopNotifications: 'nothing',
-		};
-
-		return this.find(query);
-	}
-
-	findAlwaysNotifyMobileUsersByRoomId(roomId: string): FindCursor<ISubscription> {
-		const query: Filter<ISubscription> = {
-			rid: roomId,
-			mobilePushNotifications: 'all',
-		};
-
-		return this.find(query);
-	}
-
-	findDontNotifyMobileUsersByRoomId(roomId: string): FindCursor<ISubscription> {
-		const query: Filter<ISubscription> = {
-			rid: roomId,
-			mobilePushNotifications: 'nothing',
-		};
-
-		return this.find(query);
-	}
-
-	findWithSendEmailByRoomId(roomId: string): FindCursor<ISubscription> {
-		const query = {
-			rid: roomId,
-			emailNotifications: {
-				$exists: true,
-			},
-		};
-
-		return this.find(query, { projection: { emailNotifications: 1, u: 1 } });
-	}
-
 	resetUserE2EKey(userId: string): Promise<UpdateResult | Document> {
 		return this.updateMany(
 			{ 'u._id': userId },
@@ -1065,7 +983,10 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		);
 	}
 
-	findByUserIdWithoutE2E(userId: string, options?: FindOptions<ISubscription>): FindCursor<ISubscription> {
+	findByUserIdWithoutE2E<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		userId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			'u._id': userId,
 			'E2EKey': {
@@ -1073,56 +994,56 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			},
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
-	findOneByRoomIdAndUsername(roomId: string, username: string, options: FindOptions<ISubscription>): Promise<ISubscription | null> {
+	findOneByRoomIdAndUsername<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: string,
+		username: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null> {
 		const query = {
 			'rid': roomId,
 			'u.username': username,
 		};
 
-		return this.findOne(query, options);
-	}
-
-	findOneByRoomNameAndUserId(roomName: string, userId: string): Promise<ISubscription | null> {
-		const query = {
-			'name': roomName,
-			'u._id': userId,
-		};
-
-		return this.findOne(query);
+		return this.findOne<T, O>(query, options);
 	}
 
 	// FIND
-	findByUserId(userId: string, options?: FindOptions<ISubscription>): FindCursor<ISubscription> {
+	findByUserId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		userId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query: Filter<ISubscription> = { 'u._id': userId, 'status': { $ne: 'BANNED' as const } };
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
-	cachedFindByUserId = mem(this.findByUserId.bind(this), { maxAge: 5000 });
-
-	findByUserIdExceptType(
+	findByUserIdExceptType<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		userId: string,
 		typeException: ISubscription['t'],
-		options?: FindOptions<ISubscription>,
-	): FindCursor<ISubscription> {
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query: Filter<ISubscription> = {
 			'u._id': userId,
 			't': { $ne: typeException },
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
-	findByUserIdAndType(userId: string, type: ISubscription['t'], options?: FindOptions<ISubscription>): FindCursor<ISubscription> {
+	findByUserIdAndType<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		userId: string,
+		type: ISubscription['t'],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query: Filter<ISubscription> = {
 			'u._id': userId,
 			't': type,
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
 	/**
@@ -1130,44 +1051,35 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 	 * @param {IRole['_id'][]} roles
 	 * @param {any} options
 	 */
-	findByUserIdAndRoles(userId: string, roles: string[], options?: FindOptions<ISubscription>): FindCursor<ISubscription> {
+	findByUserIdAndRoles<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		userId: string,
+		roles: string[],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			'u._id': userId,
 			'roles': { $in: roles },
 		};
 
-		return this.find(query, options);
-	}
-
-	findByUserIdUpdatedAfter(userId: string, updatedAt: Date, options?: FindOptions<ISubscription>): FindCursor<ISubscription> {
-		const query = {
-			'u._id': userId,
-			'_updatedAt': {
-				$gt: updatedAt,
-			},
-		};
-
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
 	/**
 	 * @param {string} roomId
 	 * @param {IRole['_id'][]} roles the list of roles
-	 * @param {any} options
 	 */
-	findByRoomIdAndRoles: ISubscriptionsModel['findByRoomIdAndRoles'] = (
+	findByRoomIdAndRoles<P extends Document = ISubscription, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
 		roomId: string,
 		roles: string[],
-		options?: FindOptions<ISubscription>,
-	) => {
-		const rolesArray = ([] as string[]).concat(roles);
+		options?: O,
+	): FindCursor<DocumentWithProjection<P, O>> {
 		const query = {
 			rid: roomId,
-			roles: { $in: rolesArray },
+			roles: { $in: ([] as string[]).concat(roles) },
 		};
 
-		return this.find(query, options);
-	};
+		return this.find<P, O>(query, options);
+	}
 
 	countByRoomIdAndRoles(roomId: string, roles: string[]): Promise<number> {
 		roles = ([] as string[]).concat(roles);
@@ -1200,32 +1112,42 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.countDocuments(query);
 	}
 
-	findByType(types: ISubscription['t'][], options?: FindOptions<ISubscription>): FindCursor<ISubscription> {
+	findByType<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		types: ISubscription['t'][],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query: Filter<ISubscription> = {
 			t: {
 				$in: types,
 			},
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
-	findByTypeAndUserId(type: ISubscription['t'], userId: string, options?: FindOptions<ISubscription>): FindCursor<ISubscription> {
+	findByTypeAndUserId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		type: ISubscription['t'],
+		userId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query: Filter<ISubscription> = {
 			't': type,
 			'u._id': userId,
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
-	findByRoomWithUserHighlights(roomId: string, options?: FindOptions<ISubscription>): FindCursor<ISubscription> {
+	findByRoomWithUserHighlights<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			'rid': roomId,
 			'userHighlights.0': { $exists: true },
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
 	async getLastSeen(options: FindOptions<ISubscription> = { projection: { _id: 0, ls: 1 } }): Promise<Date | undefined> {
@@ -1235,11 +1157,11 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return subscription?.ls;
 	}
 
-	findByRoomIdAndUserIds(
+	findByRoomIdAndUserIds<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		roomId: ISubscription['rid'],
 		userIds: ISubscription['u']['_id'][],
-		options?: FindOptions<ISubscription>,
-	): FindCursor<ISubscription> {
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			'rid': roomId,
 			'u._id': {
@@ -1247,26 +1169,25 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			},
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
-	findByRoomIdAndUserIdsOrAllMessages(roomId: string, userIds: string[]): FindCursor<ISubscription> {
-		return this.find({
-			rid: roomId,
-			$or: [{ 'u._id': { $in: userIds } }, { emailNotifications: 'all' }],
-		});
-	}
-
-	findByRoomIdWhenUserIdExists(rid: string, options?: FindOptions<ISubscription>): FindCursor<ISubscription> {
+	findByRoomIdWhenUserIdExists<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		rid: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = { rid, 'u._id': { $exists: true } };
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
-	findByRoomIdWhenUsernameExists(rid: string, options?: FindOptions<ISubscription>): FindCursor<ISubscription> {
+	findByRoomIdWhenUsernameExists<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		rid: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = { rid, 'u.username': { $exists: true } };
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
 	countByRoomIdWhenUsernameExists(rid: string): Promise<number> {
@@ -1275,18 +1196,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.countDocuments(query);
 	}
 
-	findUnreadByUserId(userId: string): FindCursor<ISubscription> {
-		const query = {
-			'u._id': userId,
-			'unread': {
-				$gt: 0,
-			},
-		};
-
-		return this.find(query, { projection: { unread: 1 } });
-	}
-
-	getMinimumLastSeenByRoomId(rid: string): Promise<ISubscription | null> {
+	getMinimumLastSeenByRoomId(rid: string): Promise<Pick<ISubscription, '_id' | 'ls'> | null> {
 		return this.findOne(
 			{
 				rid,
@@ -1318,12 +1228,18 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateMany(query, update);
 	}
 
-	findArchivedByRoomId(roomId: string, options?: FindOptions<ISubscription>): FindCursor<ISubscription> {
-		return this.find({ rid: roomId, archived: true }, options);
+	findArchivedByRoomId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ rid: roomId, archived: true }, options);
 	}
 
-	findArchivedByUserId(userId: string, options?: FindOptions<ISubscription>): FindCursor<ISubscription> {
-		return this.find({ 'u._id': userId, 'archived': true }, options);
+	findArchivedByUserId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		userId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ 'u._id': userId, 'archived': true }, options);
 	}
 
 	unarchiveByIds(ids: string[]): Promise<UpdateResult | Document> {
@@ -1384,23 +1300,23 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateMany(query, update);
 	}
 
-	findByUserIdAndRoomType(
+	findByUserIdAndRoomType<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		userId: ISubscription['u']['_id'],
 		type: ISubscription['t'],
-		options?: FindOptions<ISubscription>,
-	): FindCursor<ISubscription> {
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			'u._id': userId,
 			't': type,
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
-	findByNameAndRoomType(
+	findByNameAndRoomType<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		filter: Partial<Pick<ISubscription, 'name' | 't'>>,
-		options?: FindOptions<ISubscription>,
-	): FindCursor<ISubscription> {
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		if (!filter.name && !filter.t) {
 			throw new Error('invalid filter');
 		}
@@ -1408,7 +1324,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			...(filter.name && { name: filter.name }),
 			...(filter.t && { t: filter.t }),
 		};
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
 	setFavoriteByRoomIdAndUserId(roomId: string, userId: string, favorite?: boolean): Promise<UpdateResult> {
@@ -1420,13 +1336,21 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			'u._id': userId,
 		};
 
-		const update: UpdateFilter<ISubscription> = {
-			$set: {
-				f: favorite,
-			},
-		};
+		const update: UpdateFilter<ISubscription> = favorite ? { $set: { f: true }, $unset: { category: 1 } } : { $set: { f: false } };
 
 		return this.updateOne(query, update);
+	}
+
+	setCategoryByRoomIdsAndUserId(roomIds: string[], userId: string, category: string | null): Promise<UpdateResult | Document> {
+		const query: Filter<ISubscription> = {
+			'u._id': userId,
+			'rid': { $in: roomIds },
+			't': { $ne: 'l' },
+		};
+
+		const update: UpdateFilter<ISubscription> = category !== null ? { $set: { category, f: false } } : { $unset: { category: 1 } };
+
+		return this.updateMany(query, update);
 	}
 
 	updateNameAndAlertByRoomId(roomId: string, name: string, fname: string): Promise<UpdateResult | Document> {
@@ -1498,21 +1422,6 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateMany(query, update);
 	}
 
-	setNameForDirectRoomsWithOldName(oldName: string, name: string): Promise<UpdateResult | Document> {
-		const query: Filter<ISubscription> = {
-			name: oldName,
-			t: 'd',
-		};
-
-		const update: UpdateFilter<ISubscription> = {
-			$set: {
-				name,
-			},
-		};
-
-		return this.updateMany(query, update);
-	}
-
 	updateDirectNameAndFnameByName(name: string, newName?: string, newFname?: string): Promise<UpdateResult | Document> {
 		const query: Filter<ISubscription> = {
 			name,
@@ -1531,15 +1440,16 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 
 	incGroupMentionsAndUnreadForRoomIdExcludingUserId(
 		roomId: IRoom['_id'],
-		userId: IUser['_id'],
+		senderId: IUser['_id'],
 		incGroup = 1,
 		incUnread = 1,
 	): Promise<UpdateResult | Document> {
 		const query = {
 			'rid': roomId,
 			'u._id': {
-				$ne: userId,
+				$ne: senderId,
 			},
+			'ignored': { $ne: senderId },
 		};
 
 		const update: UpdateFilter<ISubscription> = {
@@ -1559,14 +1469,16 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 	incUserMentionsAndUnreadForRoomIdAndUserIds(
 		roomId: IRoom['_id'],
 		userIds: IUser['_id'][],
-		incUser = 1,
-		incUnread = 1,
+		incUser: number,
+		incUnread: number,
+		senderId: IUser['_id'],
 	): Promise<UpdateResult | Document> {
 		const query = {
 			'rid': roomId,
 			'u._id': {
 				$in: userIds,
 			},
+			'ignored': { $ne: senderId },
 		};
 
 		const update: UpdateFilter<ISubscription> = {
@@ -1597,10 +1509,15 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateOne(query, update);
 	}
 
-	setAlertForRoomIdAndUserIds(roomId: ISubscription['rid'], uids: ISubscription['u']['_id'][]): Promise<UpdateResult | Document> {
+	setAlertForRoomIdAndUserIds(
+		roomId: ISubscription['rid'],
+		uids: ISubscription['u']['_id'][],
+		senderId: IUser['_id'],
+	): Promise<UpdateResult | Document> {
 		const query = {
 			'rid': roomId,
 			'u._id': { $in: uids },
+			'ignored': { $ne: senderId },
 			'alert': { $ne: true },
 		};
 
@@ -1821,12 +1738,12 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateMany(query, update);
 	}
 
-	findByUserPreferences(
+	findByUserPreferences<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		userId: string,
 		notificationOriginField: keyof ISubscription,
 		notificationOriginValue: 'user' | 'subscription',
-		options?: FindOptions<ISubscription>,
-	): FindCursor<ISubscription> {
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const value = notificationOriginValue === 'user' ? 'user' : { $ne: 'subscription' };
 
 		const query: Filter<ISubscription> = {
@@ -1834,7 +1751,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			[notificationOriginField]: value,
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
 	updateUserHighlights(userId: string, userHighlights: any): Promise<UpdateResult | Document> {
@@ -1847,30 +1764,6 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 				userHighlights,
 			},
 		};
-
-		return this.updateMany(query, update);
-	}
-
-	updateDirectFNameByName(name: string, fname: string): Promise<UpdateResult | Document> {
-		const query: Filter<ISubscription> = {
-			t: 'd' as const,
-			name,
-		};
-
-		let update: UpdateFilter<ISubscription>;
-		if (fname) {
-			update = {
-				$set: {
-					fname,
-				},
-			};
-		} else {
-			update = {
-				$unset: {
-					fname: true,
-				},
-			};
-		}
 
 		return this.updateMany(query, update);
 	}
@@ -1899,15 +1792,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		};
 
 		// @ts-expect-error - types not good :(
-		const result = await this.insertOne(subscription);
-
-		await Rooms.incUsersCountById(room._id, 1);
-
-		if (!['d', 'l'].includes(room.t)) {
-			await Users.addRoomByUserId(user._id, room._id);
-		}
-
-		return result;
+		return this.insertOne(subscription);
 	}
 
 	async createWithRoomAndManyUsers(
@@ -1945,17 +1830,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			'u._id': userId,
 		};
 
-		const roomIds = (await this.findByUserId(userId).toArray()).map((s) => s.rid);
-
-		const result = (await this.deleteMany(query)).deletedCount;
-
-		if (typeof result === 'number' && result > 0) {
-			await Rooms.incUsersCountNotDMsByIds(roomIds, -1);
-		}
-
-		await Users.removeAllRoomsByUserId(userId);
-
-		return result;
+		return (await this.deleteMany(query)).deletedCount;
 	}
 
 	async removeByRoomIdAndUserId(roomId: string, userId: string): Promise<ISubscription | null> {
@@ -1964,35 +1839,21 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			'u._id': userId,
 		};
 
-		const doc = await this.findOneAndDelete(query);
+		return this.findOneAndDelete(query);
+	}
 
-		if (doc) {
-			await Rooms.incUsersCountById(roomId, -1);
-		}
+	removeInvitedByRoomIdAndUserId(roomId: string, userId: string): Promise<ISubscription | null> {
+		const query = {
+			'rid': roomId,
+			'u._id': userId,
+			'status': 'INVITED' as const,
+		};
 
-		await Users.removeRoomByUserId(userId, roomId);
-
-		return doc;
+		return this.findOneAndDelete(query);
 	}
 
 	async removeByRoomIds(rids: string[], options?: { onTrash: (doc: ISubscription) => void }): Promise<DeleteResult> {
-		const result = await this.deleteMany({ rid: { $in: rids } }, options);
-
-		await Users.removeRoomByRoomIds(rids);
-
-		return result;
-	}
-
-	async removeByRoomIdsAndUserId(rids: string[], userId: string): Promise<number> {
-		const result = (await this.deleteMany({ 'rid': { $in: rids }, 'u._id': userId })).deletedCount;
-
-		if (typeof result === 'number' && result > 0) {
-			await Rooms.incUsersCountByIds(rids, -1);
-		}
-
-		await Users.removeRoomsByRoomIdsAndUserId(rids, userId);
-
-		return result;
+		return this.deleteMany({ rid: { $in: rids } }, options);
 	}
 
 	// //////////////////////////////////////////////////////////////////
@@ -2002,6 +1863,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		rid: string,
 		users: string[],
 		tmid: string,
+		senderId: IUser['_id'],
 		{ groupMention = false, userMention = false }: { groupMention?: boolean; userMention?: boolean } = {},
 	): Promise<UpdateResult | Document | void> {
 		if (!users) {
@@ -2012,6 +1874,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			{
 				'u._id': { $in: users },
 				rid,
+				'ignored': { $ne: senderId },
 			},
 			{
 				$addToSet: {
@@ -2062,17 +1925,17 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateMany(query, update);
 	}
 
-	findUnreadThreadsByRoomId(
+	findUnreadThreadsByRoomId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		rid: ISubscription['rid'],
 		tunread: ISubscription['tunread'],
-		options?: FindOptions<ISubscription>,
-	): FindCursor<ISubscription> {
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			rid,
 			tunread: { $in: tunread },
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
 	openByRoomIdAndUserId(roomId: string, userId: string): Promise<UpdateResult> {
@@ -2091,7 +1954,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 	}
 
 	findUserFederatedRoomIds(userId: IUser['_id']): AggregationCursor<{ _id: IRoom['_id']; externalRoomId: string }> {
-		return this.col.aggregate<{ _id: IRoom['_id']; externalRoomId: string }>([
+		return this.aggregate<{ _id: IRoom['_id']; externalRoomId: string }>([
 			{
 				$match: {
 					'u._id': userId,
@@ -2151,13 +2014,6 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		});
 	}
 
-	findBannedByRoomId(roomId: ISubscription['rid']) {
-		return this.find({
-			rid: roomId,
-			status: 'BANNED',
-		});
-	}
-
 	async banByRoomIdAndUserId(roomId: string, userId: string): Promise<UpdateResult> {
 		return this.updateOne(
 			{ 'rid': roomId, 'u._id': userId },
@@ -2167,16 +2023,6 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 					open: false,
 					alert: false,
 				},
-			},
-		);
-	}
-
-	async unbanByRoomIdAndUserId(roomId: string, userId: string): Promise<UpdateResult> {
-		return this.updateOne(
-			{ 'rid': roomId, 'u._id': userId, 'status': 'BANNED' },
-			{
-				$unset: { status: 1 },
-				$set: { open: true, alert: false },
 			},
 		);
 	}
@@ -2203,8 +2049,11 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateOne(query, update);
 	}
 
-	findJoinedByUserId<T extends Document = ISubscription>(userId: ISubscription['u']['_id'], options?: FindOptions<T>): FindCursor<T> {
-		return this.find(
+	findJoinedByUserId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		userId: ISubscription['u']['_id'],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>(
 			{
 				'u._id': userId,
 				'status': { $exists: false },

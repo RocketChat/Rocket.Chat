@@ -1,32 +1,17 @@
-import type { AtLeast, FileAttachmentProps, IE2EEMessage, IMessage, IUploadToConfirm } from '@rocket.chat/core-typings';
+import type { FileAttachmentProps, IMessage, IUploadToConfirm } from '@rocket.chat/core-typings';
+import type { RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import { imperativeModal, GenericModal } from '@rocket.chat/ui-client';
 
-import { sdk } from '../../../../app/utils/client/lib/SDKClient';
-import { t } from '../../../../app/utils/lib/i18n';
+import { t } from '../../../../lib/i18n';
 import { getFileExtension } from '../../../../lib/utils/getFileExtension';
+import { sdk } from '../../SDKClient';
 import { e2e } from '../../e2ee/rocketchat.e2e';
 import type { E2ERoom } from '../../e2ee/rocketchat.e2e.room';
 import { dispatchToastMessage } from '../../toast';
 import type { ChatAPI, UploadsAPI } from '../ChatAPI';
 import { isEncryptedUpload, type EncryptedUpload } from '../Upload';
 
-const getHeightAndWidthFromDataUrl = (dataURL: string): Promise<{ height: number; width: number }> => {
-	return new Promise((resolve, reject) => {
-		const img = new Image();
-		img.onload = () => {
-			resolve({
-				height: img.height,
-				width: img.width,
-			});
-		};
-		img.onerror = () => {
-			reject(new Error('Failed to load image for dimensions'));
-		};
-		img.src = dataURL;
-	});
-};
-
-const getAttachmentForFile = async (fileToUpload: EncryptedUpload): Promise<FileAttachmentProps> => {
+const getAttachmentForFile = (fileToUpload: EncryptedUpload): FileAttachmentProps => {
 	const attachment: FileAttachmentProps = {
 		title: fileToUpload.file.name,
 		type: 'file',
@@ -58,8 +43,8 @@ const getAttachmentForFile = async (fileToUpload: EncryptedUpload): Promise<File
 		[`${fileType}_type`]: fileToUpload.file.type,
 		[`${fileType}_size`]: fileToUpload.file.size,
 		...(fileType === 'image' && {
-			image_dimensions: await getHeightAndWidthFromDataUrl(window.URL.createObjectURL(fileToUpload.file)),
-			description: fileToUpload.description,
+			image_dimensions: fileToUpload.imageDimensions,
+			image_alt: fileToUpload.altText,
 		}),
 	};
 };
@@ -69,7 +54,7 @@ const getEncryptedContent = async (filesToUpload: readonly EncryptedUpload[], e2
 
 	const arrayOfFiles = await Promise.all(
 		filesToUpload.map(async (fileToUpload) => {
-			attachments.push(await getAttachmentForFile(fileToUpload));
+			attachments.push(getAttachmentForFile(fileToUpload));
 
 			const file = {
 				_id: fileToUpload.id,
@@ -98,11 +83,7 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 	const filesToUpload = store.get();
 
 	const confirmFilesQueue: (IUploadToConfirm & {
-		composedMessage: AtLeast<IMessage, 'msg' | 'tmid' | 't' | 'content'> & {
-			fileName?: string;
-			fileContent?: IE2EEMessage['content'];
-			description?: string;
-		};
+		composedMessage: RoomsMediaConfirmProps;
 	})[] = [];
 
 	const validFiles = filesToUpload.filter((file) => !file.error);
@@ -123,7 +104,7 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 			confirmFilesQueue.push({
 				_id: upload.id,
 				name: upload.file.name,
-				composedMessage: { tmid, msg: currentMsg, fileName: upload.file.name, description: upload.description },
+				composedMessage: { tmid, msg: currentMsg, fileName: upload.file.name, description: upload.altText || undefined },
 			});
 			continue;
 		}
@@ -163,7 +144,7 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 export const processMessageUploads = async (chat: ChatAPI, message: IMessage): Promise<boolean> => {
 	const store = chat.composer?.uploads;
 
-	if (!store) {
+	if (!store || chat.currentEditingMessage.getMID()) {
 		return false;
 	}
 

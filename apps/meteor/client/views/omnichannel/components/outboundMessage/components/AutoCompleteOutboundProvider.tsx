@@ -8,7 +8,7 @@ import { useTimeFromNow } from '../../../../../hooks/useTimeFromNow';
 import useOutboundProvidersList from '../hooks/useOutboundProvidersList';
 import { findLastChatFromChannel } from '../utils/findLastChatFromChannel';
 
-type AutoCompleteOutboundProviderProps = Omit<
+export type AutoCompleteOutboundProviderProps = Omit<
 	ComponentProps<typeof PaginatedSelectFiltered>,
 	'filter' | 'setFilter' | 'options' | 'endReached' | 'renderItem'
 > & {
@@ -39,7 +39,6 @@ const AutoCompleteOutboundProvider = ({ contact, disabled, value, placeholder, o
 			aria-disabled={isPending || disabled}
 			disabled={isPending || disabled}
 			value={value}
-			flexShrink={0}
 			filter={channelsFilter}
 			setFilter={setChannelsFilter as (value: string | number | undefined) => void}
 			options={options}

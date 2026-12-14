@@ -10,7 +10,7 @@ const LEAVE_TEAM_STEPS = {
 	CONFIRM_LEAVE: 'CONFIRM_LEAVE',
 } as const;
 
-type LeaveTeamModalProps = {
+export type LeaveTeamModalProps = {
 	rooms: (Serialized<IRoom> & { isLastOwner?: boolean })[];
 	onCancel: () => void;
 	onConfirm: () => void;
@@ -29,8 +29,9 @@ const LeaveTeamModal = ({ rooms, onCancel, onConfirm }: LeaveTeamModalProps) => 
 	const onChangeRoomSelection = useCallback((room: Serialized<IRoom>) => {
 		setSelectedRooms((selectedRooms) => {
 			if (selectedRooms[room._id]) {
-				delete selectedRooms[room._id];
-				return { ...selectedRooms };
+				const next = { ...selectedRooms };
+				delete next[room._id];
+				return next;
 			}
 			return { ...selectedRooms, [room._id]: room };
 		});

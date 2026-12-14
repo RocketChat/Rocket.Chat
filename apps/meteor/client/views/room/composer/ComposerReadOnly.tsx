@@ -10,7 +10,7 @@ const ComposerReadOnly = () => {
 	const { t } = useTranslation();
 	const room = useRoom();
 	const isSubscribed = useUserIsSubscribed();
-	const joinChannel = useEndpoint('POST', '/v1/channels.join');
+	const joinChannel = useEndpoint('POST', '/v1/rooms.join');
 
 	const dispatchToastMessage = useToastMessageDispatch();
 
@@ -26,7 +26,7 @@ const ComposerReadOnly = () => {
 		<MessageFooterCallout>
 			<MessageFooterCalloutContent>{t('room_is_read_only')}</MessageFooterCalloutContent>
 			{!isSubscribed && (
-				<Button primary onClick={() => join.mutate()} loading={join.isPending}>
+				<Button variant='primary' onClick={() => join.mutate()} loading={join.isPending}>
 					{t('Join')}
 				</Button>
 			)}

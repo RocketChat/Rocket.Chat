@@ -1,0 +1,9 @@
+@use '../../styles/typography.scss' as *;
+
+// Web only. The native button's own look, which a frame cannot state, and the font family, which the Tamagui config has
+// no token for.
+.rcx-chip {
+	font-family: font-family('sans');
+
+	appearance: none;
+}

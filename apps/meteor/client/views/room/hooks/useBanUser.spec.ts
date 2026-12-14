@@ -1,10 +1,12 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
+import { QueryClient } from '@tanstack/react-query';
 import { renderHook, waitFor, act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useBanUser } from './useBanUser';
 import { createFakeRoom } from '../../../../tests/mocks/data';
+import { roomsQueryKeys } from '../../../lib/queryKeys';
 
 jest.mock('../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: {
@@ -56,6 +58,22 @@ describe('useBanUser', () => {
 		await userEvent.click(screen.getByRole('button', { name: 'Yes, ban user' }));
 
 		await waitFor(() => expect(banEndpoint).toHaveBeenCalledWith({ roomId: fakeRoom._id, username: 'testuser' }));
+	});
+
+	it('should mark the banned user membership as outdated', async () => {
+		const queryClient = new QueryClient();
+		const membership = roomsQueryKeys.isMember(fakeRoom._id, 'testuser');
+		queryClient.setQueryData(membership, { isMember: true });
+
+		const { result } = renderHook(() => useBanUser({ roomId: fakeRoom._id }), {
+			wrapper: appRoot().withQueryClient(queryClient).build(),
+		});
+
+		act(() => result.current('testuser'));
+
+		await userEvent.click(screen.getByRole('button', { name: 'Yes, ban user' }));
+
+		await waitFor(() => expect(queryClient.getQueryState(membership)?.isInvalidated).toBe(true));
 	});
 
 	it('should close the modal after mutation settles', async () => {
