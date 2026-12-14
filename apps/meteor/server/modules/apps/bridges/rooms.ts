@@ -1,11 +1,17 @@
 import { AbacContractError, AbacErrorCode } from '@rocket.chat/abac';
+import { Authorization } from '@rocket.chat/core-services';
 import type { IAppServerOrchestrator } from '@rocket.chat/apps';
+import { Authorization } from '@rocket.chat/core-services';
 import type { GetMessagesOptions, GetRoomsFilters, GetRoomsOptions } from '@rocket.chat/apps/dist/server/bridges/RoomBridge';
 import { RoomBridge, suppliesAbacAttributes } from '@rocket.chat/apps/dist/server/bridges/RoomBridge';
+import { Authorization } from '@rocket.chat/core-services';
 import type { IMessage, IMessageRaw } from '@rocket.chat/apps-engine/definition/messages';
+import { Authorization } from '@rocket.chat/core-services';
 import type { IRoom, IRoomRaw } from '@rocket.chat/apps-engine/definition/rooms';
 import { RoomType } from '@rocket.chat/apps-engine/definition/rooms';
+import { Authorization } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
+import { Authorization } from '@rocket.chat/core-services';
 import type {
 	IAbacAttributeDefinition,
 	ISubscription,
@@ -16,9 +22,9 @@ import type {
 } from '@rocket.chat/core-typings';
 import { Subscriptions, Users, Rooms, Messages } from '@rocket.chat/models';
 import { ajv } from '@rocket.chat/rest-typings';
+import { Authorization } from '@rocket.chat/core-services';
 import type { FindOptions, Sort } from 'mongodb';
 
-import { canAccessRoomIdAsync } from '../../../lib/authorization/canAccessRoom';
 import { addUserToRoom } from '../../../lib/rooms/addUserToRoom';
 import { deleteRoom } from '../../../lib/rooms/deleteRoom';
 import { removeUserFromRoom } from '../../../lib/rooms/removeUserFromRoom';
@@ -446,6 +452,13 @@ export class AppRoomBridge extends RoomBridge {
 	protected async canAccess(roomId: string, userId: string, appId: string): Promise<boolean> {
 		this.orch.debugLog(`The App ${appId} is checking if user "${userId}" can access room "${roomId}"`);
 
-		return canAccessRoomIdAsync(roomId, userId);
+		const room = await Rooms.findOneById(roomId, {
+			projection: { _id: 1, t: 1, teamId: 1, prid: 1, abacAttributes: 1 },
+		});
+		if (!room) {
+			return false;
+		}
+
+		return Authorization.canReadRoom(room, { _id: userId });
 	}
 }
