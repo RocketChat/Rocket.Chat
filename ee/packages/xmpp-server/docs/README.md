@@ -220,8 +220,9 @@ renew or end it. Events come from Rocket.Chat as well as from the standard, such
 server stopping, a setting changing, a lookup failing, or one remote entity reaching us
 through several sessions. Each request the spec answers needs its answer for when what
 decides it cannot be read. Each pair is settled by an `R`, an Out of scope entry or an open
-question. Checking requirements one by one cannot find one that is missing; a plan that
-finds it later has to decide behaviour nobody reviewed.
+question. Checking requirements one by one cannot find one that is missing, and a plan that
+finds it later has to stop and send it back to the spec instead of deciding behaviour
+nobody reviewed.
 
 Everything a capability deliberately does not do goes under Out of scope, with the reason
 when it is not obvious. That list is what turns a status into `partial` instead of

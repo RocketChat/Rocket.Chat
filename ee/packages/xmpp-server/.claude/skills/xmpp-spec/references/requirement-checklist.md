@@ -53,7 +53,7 @@ an open question.
 
 - Bad: typing indicators are shown on a chat state and cleared on another chat state, on a
   message and when the setting is turned off; nothing says what happens to them when the
-  server stops, so the plan has to decide.
+  server stops, so the plan has to stop and ask.
 - Good: an `R` or an Out of scope entry says what happens to the indicators shown when the
   server stops.
 
