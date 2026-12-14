@@ -6,7 +6,7 @@ import { isScriptEngineFrozen } from './validateScriptEngine';
 import { validateScriptSyntax } from './validateScriptSyntax';
 import { outgoingEvents } from '../../../../lib/integrations/outgoingEvents';
 import { parseCSV } from '../../../../lib/utils/parseCSV';
-import { hasPermissionAsync, hasAllPermissionAsync } from '../../authorization/hasPermission';
+import { hasPermissionAsync } from '../../authorization/hasPermission';
 
 const scopedChannels = ['all_public_channels', 'all_private_groups', 'all_direct_messages'];
 const validChannelChars = ['@', '#'];
@@ -79,8 +79,17 @@ async function _verifyUserHasPermissionForChannels(userId: IUser['_id'], channel
 				});
 			}
 
+			if (channelType === '@') {
+				if (record._id !== userId && !(await hasPermissionAsync(userId, 'manage-outgoing-integrations'))) {
+					throw new ClientSafeError('error-invalid-channel', 'Invalid Channel', {
+						function: 'validateOutgoing._verifyUserHasPermissionForChannels',
+					});
+				}
+				continue;
+			}
+
 			if (
-				!(await hasAllPermissionAsync(userId, ['manage-outgoing-integrations', 'manage-own-outgoing-integrations'])) &&
+				!(await hasPermissionAsync(userId, 'manage-outgoing-integrations')) &&
 				!(await Subscriptions.findOneByRoomIdAndUserId(record._id, userId, { projection: { _id: 1 } }))
 			) {
 				throw new ClientSafeError('error-invalid-channel', 'Invalid Channel', {
