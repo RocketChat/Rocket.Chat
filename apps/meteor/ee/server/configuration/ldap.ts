@@ -35,7 +35,9 @@ export const configureLdapEnterprise = async (): Promise<void> => {
 					return ldapIntervalValuesToCronMap[interval] ?? (isValidCron(interval) ? interval : undefined);
 				};
 				const schedule =
-					toCron(settings.get<string>(intervalSetting)) ?? toCron((await Settings.findOneById(intervalSetting))?.packageValue);
+					toCron(settings.get<string>(intervalSetting)) ??
+					toCron((await Settings.findOneById(intervalSetting))?.packageValue) ??
+					ldapIntervalValuesToCronMap.every_24_hours;
 				if (schedule) {
 					if (schedule !== lastSchedule && (await cronJobs.has(jobName))) {
 						await cronJobs.remove(jobName);

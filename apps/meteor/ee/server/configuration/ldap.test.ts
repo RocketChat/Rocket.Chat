@@ -145,6 +145,14 @@ describe('LDAP background jobs', () => {
 		});
 	}
 
+	it('should run the sync daily when neither the interval nor its default is usable', async () => {
+		findSetting.withArgs('LDAP_Background_Sync_Interval').resolves({ packageValue: 'Every 24 hours' });
+
+		await changeSettings({ LDAP_Enable: true, LDAP_Background_Sync: true, LDAP_Background_Sync_Interval: '' }, 'LDAP_Background_Sync');
+
+		expect(scheduledJobs.get('LDAP_Sync')?.schedule).to.equal('0 0 * * *');
+	});
+
 	it('should fall back to a default interval that is a cron expression', async () => {
 		findSetting.withArgs('LDAP_Background_Sync_Avatars_Interval').resolves({ packageValue: '0 0 * * *' });
 
