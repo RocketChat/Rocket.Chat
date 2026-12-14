@@ -79,7 +79,11 @@ const encode = (array: ArrayLike<number> | string) => {
 const decode = (str: string) => {
 	for (let i = 0; i < str.length; i++) {
 		const ch = str.charAt(i);
-		if (ch !== '=' && BASE_64_VALS[ch] === undefined) {
+		if (
+			(ch !== '=' && BASE_64_VALS[ch] === undefined) ||
+			(ch === '=' &&
+				(str.length % 4 !== 0 || i < str.length - 2 || (i === str.length - 2 && str.charAt(i + 1) !== '=')))
+		) {
 			throw new Error('invalid base64 string');
 		}
 	}
