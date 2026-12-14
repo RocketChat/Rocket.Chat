@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import type { Page } from '@playwright/test';
 
 import { createAuxContext } from './fixtures/createAuxContext';
 import type { IUserState } from './fixtures/userStates';
@@ -11,6 +12,7 @@ import {
 	AccountTokens,
 	HomeChannel,
 } from './page-objects';
+import { getUserInfo } from './utils/getUserInfo';
 import { setSettingValueById } from './utils/setSettingValueById';
 import { setUserPhones } from './utils/setUserPhones';
 import { test, expect } from './utils/test';
@@ -30,23 +32,30 @@ test.describe.serial('settings-account-profile', () => {
 	test.describe('Profile identity', () => {
 		let testUser: ITestUser;
 		let testUserState: IUserState;
+		let testUserPage: Page;
 
 		test.beforeAll(async ({ api }) => {
 			testUser = await createTestUser(api);
 			testUserState = await loginTestUser(api, testUser);
 		});
 
+		test.afterEach(async () => {
+			await testUserPage?.close();
+		});
+
 		test.afterAll(async () => {
 			await testUser.delete();
 		});
 
-		test('should show the new username on the user messages after the user saves it', async ({ browser }) => {
+		test('should save the new name and show the new username of the user', async ({ api, browser }) => {
+			const newName = faker.person.fullName();
 			const newUsername = `renamed-${faker.string.uuid()}`;
-			const { page } = await createAuxContext(browser, testUserState);
-			const poTestUserProfile = new AccountProfile(page);
-			const poTestUserChannel = new HomeChannel(page);
+			({ page: testUserPage } = await createAuxContext(browser, testUserState));
+			const poTestUserProfile = new AccountProfile(testUserPage);
+			const poTestUserChannel = new HomeChannel(testUserPage);
 			await poTestUserProfile.goto();
 
+			await poTestUserProfile.inputName.fill(newName);
 			await poTestUserProfile.inputUsername.fill(newUsername);
 			await poTestUserProfile.btnSubmit.click();
 			await poTestUserProfile.toastMessage.waitForDisplay();
@@ -56,9 +65,8 @@ test.describe.serial('settings-account-profile', () => {
 			await expect(poTestUserChannel.content.lastUserMessageNotSequential).toContainText(newUsername);
 
 			await poTestUserChannel.content.lastUserMessageNotSequential.locator('figure').click();
-			await expect(poTestUserChannel.tabs.userInfo.root).toContainText(newUsername);
-
-			await page.close();
+			await expect(poTestUserChannel.tabs.userInfo.username).toContainText(newUsername);
+			expect((await getUserInfo(api, newUsername))?.name).toBe(newName);
 		});
 	});
 

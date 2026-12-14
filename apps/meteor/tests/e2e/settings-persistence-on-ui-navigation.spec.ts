@@ -14,7 +14,7 @@ test.describe.serial('settings-persistence-on-ui-navigation', () => {
 		const poAdminSettings = new AdminSettings(page);
 		await poAdminSettings.gotoSection('Message');
 
-		let releaseSave = () => undefined;
+		let releaseSave: () => void = () => undefined;
 		const saveHeld = new Promise<void>((resolve) => {
 			releaseSave = resolve;
 		});

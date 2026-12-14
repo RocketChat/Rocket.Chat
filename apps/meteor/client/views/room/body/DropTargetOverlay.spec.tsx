@@ -30,4 +30,22 @@ describe('DropTargetOverlay', () => {
 		await waitFor(() => expect(onFileDrop).toHaveBeenCalled());
 		expect(onFileDrop).toHaveBeenCalledWith([image]);
 	});
+
+	it('queues the image of the markup when the drag from another page carries no file', async () => {
+		const onFileDrop = jest.fn();
+		render(<DropTargetOverlay enabled onFileDrop={onFileDrop} />, { wrapper: mockAppRoot().build() });
+
+		fireEvent.drop(screen.getByRole('dialog'), {
+			dataTransfer: {
+				files: [],
+				types: ['text/uri-list', 'text/html'],
+				getData: () => '<img src="https://example.com/image.png">',
+			},
+		});
+
+		await waitFor(() => expect(onFileDrop).toHaveBeenCalled());
+		expect(onFileDrop).toHaveBeenCalledWith([
+			expect.objectContaining({ name: expect.stringMatching(/^File - .+\.png$/), type: 'image/png' }),
+		]);
+	});
 });

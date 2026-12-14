@@ -243,6 +243,7 @@ describe('VideoConfManager without the call window', () => {
 
 		it('stops ringing for the callee when the caller stops calling', async () => {
 			await notify('call', 'call-silent', 'silent-caller');
+			expect(incoming('call-silent')).toBeDefined();
 
 			jest.advanceTimersByTime(10_000);
 
@@ -261,6 +262,7 @@ describe('VideoConfManager without the call window', () => {
 
 		it('removes the incoming call when the call ends', async () => {
 			await notify('call', 'call-ended', 'ended-caller');
+			expect(incoming('call-ended')).toBeDefined();
 
 			await notify('end', 'call-ended', 'ended-caller');
 
@@ -269,6 +271,7 @@ describe('VideoConfManager without the call window', () => {
 
 		it('stops calling when the call ends', async () => {
 			await VideoConfManager.startCall('room-1');
+			expect(VideoConfManager.isCalling()).toBe(true);
 
 			await notify('end', 'new-call', 'callee-1');
 
@@ -279,6 +282,8 @@ describe('VideoConfManager without the call window', () => {
 			jest.spyOn(console, 'log').mockImplementation(() => undefined);
 			await notify('call', 'call-logout', 'logout-caller');
 			await VideoConfManager.startCall('room-1');
+			expect(incoming('call-logout')).toBeDefined();
+			expect(VideoConfManager.isCalling()).toBe(true);
 
 			VideoConfManager.updateUser(null, false, true);
 
