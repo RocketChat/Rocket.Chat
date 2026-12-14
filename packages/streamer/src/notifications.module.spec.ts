@@ -61,8 +61,9 @@ const ROOM_MEMBERS: Record<string, string[]> = { general: ['alice'], town: ['ali
 const PERMISSIONS: Record<string, string[]> = {
 	admin: ['view-privileged-setting', 'view-l-room', 'view-canned-responses', 'manage-own-outgoing-integrations'],
 };
-const CALLS: Record<string, Pick<VideoConference, '_id' | 'rid'> & { users: { _id: string }[] }> = {
+const CALLS: Record<string, Pick<VideoConference, '_id' | 'rid' | 'discussionRid'> & { users: { _id: string }[] }> = {
 	call1: { _id: 'call1', rid: 'general', users: [{ _id: 'bob' }] },
+	call2: { _id: 'call2', rid: 'general', discussionRid: 'town', users: [] },
 };
 
 const idOf = (user: string | Pick<IUser, '_id'> | undefined) => (typeof user === 'string' ? user : user?._id);
@@ -91,8 +92,13 @@ class AuthorizationDouble
 		return permissions.some((permission) => PERMISSIONS[idOf(user) ?? '']?.includes(permission));
 	}
 
-	async canAccessConference(call: Pick<VideoConference, 'rid' | 'users'>, uid?: string): Promise<boolean> {
-		return call.users.some(({ _id }) => _id === uid) || canAccess({ _id: call.rid }, uid ? { _id: uid } : undefined);
+	async canAccessConference(call: Pick<VideoConference, 'rid' | 'discussionRid' | 'users'>, uid?: string): Promise<boolean> {
+		const user = uid ? { _id: uid } : undefined;
+		return (
+			call.users.some(({ _id }) => _id === uid) ||
+			canAccess({ _id: call.rid }, user) ||
+			(!!call.discussionRid && canAccess({ _id: call.discussionRid }, user))
+		);
 	}
 }
 
@@ -309,7 +315,12 @@ describe('NotificationsModule', () => {
 			api.setBroker(new LocalBroker());
 			api.registerService(authorization);
 			mockModel('Rooms', { findOneById: async (rid: string) => ROOMS[rid] ?? null });
-			mockModel('VideoConference', { findOneById: async (callId: string) => CALLS[callId] ?? null });
+			mockModel('VideoConference', {
+				findOneById: async (callId: string, { projection }: { projection: Record<string, 1> }) => {
+					const call = CALLS[callId];
+					return call ? Object.fromEntries(Object.keys(projection).map((key) => [key, call[key as keyof typeof call]])) : null;
+				},
+			});
 		});
 
 		afterAll(async () => {
@@ -469,6 +480,10 @@ describe('NotificationsModule', () => {
 		describe('video-conference', () => {
 			it('lets a member of the call subscribe', async () => {
 				expect(await canRead(notifications.streamVideoConference, 'bob', 'call1/updated')).toBe(true);
+			});
+
+			it('lets a user who can access the call discussion subscribe', async () => {
+				expect(await canRead(notifications.streamVideoConference, 'bob', 'call2/updated')).toBe(true);
 			});
 
 			it('refuses a user who is not in the call and cannot access its room', async () => {
