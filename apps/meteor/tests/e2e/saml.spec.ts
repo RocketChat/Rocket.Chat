@@ -843,7 +843,7 @@ test.describe('SAML', () => {
 				const connection = await MongoClient.connect(constants.URL_MONGODB);
 				try {
 					const user = await connection.db().collection('users').findOne({ username: 'samluser1' });
-					expect(user?.customFields).toMatchObject({ affiliation: ['group1'] });
+					expect(user?.customFields).toMatchObject({ affiliation: 'group1' });
 				} finally {
 					await connection.close();
 				}
