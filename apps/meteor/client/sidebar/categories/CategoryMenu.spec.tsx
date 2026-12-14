@@ -8,11 +8,6 @@ import CategoryMenu from './CategoryMenu';
 import { usePersistCategoriesMutation } from './hooks/usePersistCategoriesMutation';
 import { useUserSidebarCategories } from './hooks/useUserSidebarCategories';
 
-jest.mock('@rocket.chat/ui-client', () => ({
-	...jest.requireActual('@rocket.chat/ui-client'),
-	useIsEnterprise: () => ({ data: { isEnterprise: true } }),
-}));
-
 jest.mock('./hooks/usePersistCategoriesMutation', () => ({
 	usePersistCategoriesMutation: jest.fn(),
 }));

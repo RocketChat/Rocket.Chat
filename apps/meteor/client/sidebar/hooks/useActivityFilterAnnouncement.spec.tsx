@@ -27,7 +27,7 @@ describe('useActivityFilterAnnouncement', () => {
 
 		expect(result.current.announcement).toBe('');
 
-		// The filter changing on its own (another device, the license arriving) is not announced.
+		// The filter changing on its own (from another device) is not announced.
 		rerender({ groups: [group('Channels', 24, 2)] });
 		expect(result.current.announcement).toBe('');
 	});

@@ -1,5 +1,4 @@
 import type { ISidebarCategory } from '@rocket.chat/core-typings';
-import { useIsEnterprise } from '@rocket.chat/ui-client';
 import { useUserPreference } from '@rocket.chat/ui-contexts';
 import { act, renderHook } from '@testing-library/react';
 
@@ -20,12 +19,6 @@ jest.mock('./useUserSidebarCategories', () => ({
 	useUserSidebarCategories: jest.fn(),
 }));
 
-jest.mock('@rocket.chat/ui-client', () => ({
-	...jest.requireActual('@rocket.chat/ui-client'),
-	useIsEnterprise: jest.fn(),
-}));
-
-const mockedUseIsEnterprise = jest.mocked(useIsEnterprise);
 const mockedUseUserPreference = jest.mocked(useUserPreference);
 const mockedUsePersistCategoriesMutation = jest.mocked(usePersistCategoriesMutation);
 const mockedUseUserSidebarCategories = jest.mocked(useUserSidebarCategories);
@@ -40,7 +33,6 @@ const withCategories = (rawCategories: ISidebarCategory[]) =>
 
 beforeEach(() => {
 	mutate.mockClear();
-	mockedUseIsEnterprise.mockReturnValue({ data: { isEnterprise: true } } as any);
 	mockedUseUserPreference.mockReturnValue(undefined); // sidebarSectionsOrder falls back to SIDEBAR_SYSTEM_GROUP_KEYS
 	mockedUsePersistCategoriesMutation.mockReturnValue({ mutate } as any);
 	withCategories([]);
@@ -55,16 +47,6 @@ describe('useActivityFilterHours', () => {
 		expect(result.current.getActivityFilterHours('Channels')).toBe(168);
 		expect(result.current.getActivityFilterHours('Direct_Messages')).toBeUndefined();
 		expect(result.current.hasActivityFilters).toBe(true);
-	});
-
-	it('reads no filter without the license module', () => {
-		mockedUseIsEnterprise.mockReturnValue({ data: { isEnterprise: false } } as any);
-		withCategories([{ _id: 'Channels', name: 'Channels', default: true, activityFilterHours: 168 }]);
-
-		const { result } = renderHook(() => useActivityFilterHours());
-
-		expect(result.current.getActivityFilterHours('Channels')).toBeUndefined();
-		expect(result.current.hasActivityFilters).toBe(false);
 	});
 
 	it('reads no filter on a dynamic group, whatever its entry says', () => {
