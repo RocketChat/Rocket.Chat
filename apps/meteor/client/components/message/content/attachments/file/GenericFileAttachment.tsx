@@ -7,6 +7,7 @@ import {
 	MessageGenericPreviewTitle,
 	MessageGenericPreviewDescription,
 } from '@rocket.chat/fuselage';
+import { useMediaUrl, useSetModal } from '@rocket.chat/ui-contexts';
 import { useMediaUrl, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useId } from 'react';
 import type { UIEvent } from 'react';
@@ -19,6 +20,7 @@ import MarkdownText from '../../../../MarkdownText';
 import MessageCollapsible from '../../../MessageCollapsible';
 import MessageContentBody from '../../../MessageContentBody';
 import AttachmentSize from '../structure/AttachmentSize';
+import PdfPreviewModal from './PdfPreviewModal';
 
 const openDocumentViewer = window.RocketChatDesktop?.openDocumentViewer;
 const supportedDocumentViewerFormats = window.RocketChatDesktop?.supportedDocumentViewerFormats;
@@ -39,6 +41,7 @@ const GenericFileAttachment = ({
 	collapsed,
 }: GenericFileAttachmentProps) => {
 	const getURL = useMediaUrl();
+	const setModal = useSetModal();
 	const uid = useId();
 	const { t } = useTranslation();
 	const openEncryptedPdf = useOpenEncryptedPdf();
@@ -49,6 +52,40 @@ const GenericFileAttachment = ({
 			return;
 		}
 
+		if (link.includes('/file-decrypt/')) {
+			event.preventDefault();
+
+			registerDownloadForUid(uid, t, title);
+			forAttachmentDownload(uid, link);
+			return;
+		}
+
+		if (format === 'PDF') {
+			event.preventDefault();
+
+			const previewUrl = new URL(getURL(link), window.location.origin);
+			previewUrl.searchParams.set('contentDisposition', 'inline');
+
+			const downloadUrl = hasDownload ? getExternalUrl() : undefined;
+
+			const handleClose = () => setModal(null);
+			const openInApp = openDocumentViewer
+				? () => {
+						openDocumentViewer(previewUrl.toString(), format, '');
+						handleClose();
+				  }
+				: undefined;
+
+			setModal(
+				<PdfPreviewModal
+					title={title}
+					url={previewUrl.toString()}
+					onClose={handleClose}
+					downloadUrl={downloadUrl}
+					onOpenInApp={openInApp}
+				/>,
+			);
+			return;
 		const isEncrypted = link.includes('/file-decrypt/');
 		const isMarkdown = MARKDOWN_FILE_FORMATS.includes(format ?? '');
 
@@ -84,6 +121,7 @@ const GenericFileAttachment = ({
 		} catch (error) {
 			dispatchToastMessage({ type: 'error', message: t('FileUpload_Error_Trying_To_Open_File') });
 		}
+
 	};
 
 	const getExternalUrl = () => {
@@ -95,7 +133,9 @@ const GenericFileAttachment = ({
 			return url.toString();
 		}
 
-		return getURL(link);
+		const url = new URL(getURL(link), window.location.origin);
+		url.searchParams.set('download', '');
+		return url.toString();
 	};
 
 	return (
