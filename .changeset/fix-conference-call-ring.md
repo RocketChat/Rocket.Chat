@@ -2,21 +2,13 @@
 '@rocket.chat/meteor': patch
 ---
 
-fix(video-conference): ring notification for group calls and channels not shown
+fix(video-conference): enable ring notifications for group DM calls
 
-Group video conference calls (channels and group DMs) sent a `ring` action to room members
-but the client's VideoConfManager never handled it — no incoming call popup or ringtone
-was shown to any member regardless of license tier.
-
-Additionally, accepting a group call ring incorrectly triggered the 1-1 direct-call
-accept/confirm handshake, causing a 5-second timeout error for anyone who clicked Accept.
+Group DM video conference calls sent a `ring` action to room members, but `VideoConfManager` ignored `ring` notifications whenever the Enterprise conference window setting (`VideoConf_Conference_Window_Enabled`) was disabled, and Community Edition did not register a ringing type handler for group DMs.
 
 Fixes:
-- Add `ring` case in `VideoConfManager.onVideoConfNotification` delegating to new
-  `onGroupCallRing` method which marks the call with `isGroupCall: true`
-- In `acceptIncomingCall`, group calls skip the accepted→confirmed signalling and
-  call `joinCall` directly
-- Register a CE video conference type handler (priority 0) that enables `ringing: true`
-  for non-livechat rooms with ≤10 members, so CE installs also dispatch ring notifications
+- Handle `ring` notifications in `VideoConfManager.onVideoConfNotification` regardless of the conference window setting, reusing the existing `handshake: false` direct-join flow
+- Register a CE video conference type handler (priority 0) in `apps/meteor/server/configuration/videoConference.ts` that enables `ringing: true` for group DMs (`t === 'd'` with more than 2 members), matching Enterprise policy
+- Update `VideoConfManager` unit tests to cover server-originated `ring` handling, direct-join acceptance, and decline behavior without the conference window
 
 Closes #34910
