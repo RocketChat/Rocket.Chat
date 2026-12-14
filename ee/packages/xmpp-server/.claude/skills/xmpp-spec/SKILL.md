@@ -68,14 +68,16 @@ without seeing them. Go on if the user asks.
 3. Walk each `R` against the checklist. For each, write in your reply the name of the test
    that would prove it, as a plan's Proof row would read; a choice you had to make to write
    it means the `R` names no case. Write the name at the level of that choice, such as which
-   presences carry caps, not "carries caps on presence". Rewrite in place one that fails;
-   never renumber, never delete. Say what you changed and why in your reply, not in the
-   spec.
+   presences carry caps, not "carries caps on presence". Rewrite in place one that fails
+   when the rewrite keeps its meaning; one that needs a new choice goes to step 5. Never
+   renumber, never delete. Say what you changed and why in your reply, not in the spec.
 4. Check the set as the checklist's "The set leaves no case unsaid" says. Show the state,
    requests and events you checked in your reply.
-5. A rewrite or a missing case that an ADR, another spec or the standard decides becomes
-   `R` text, naming its source. Any other becomes an open question, even when you have an
-   answer in mind: put that answer in the question. A reviewer who settles behaviour
+5. A new choice that a rewrite or a missing case needs becomes `R` text when an ADR,
+   another spec or the standard makes it, naming its source. A missing case that an ADR or
+   another spec leaves out of this capability becomes an Out of scope entry instead, naming
+   that source. Any other choice becomes an open question and changes no `R`, even when you
+   have an answer in mind: put that answer in the question. A reviewer who settles behaviour
    themselves only moves the unreviewed choice from the plan into the spec diff.
 6. Check Out of scope covers every part of the standard the `R`s do not, and that
    `standards` in the frontmatter matches what the `R`s cite.
