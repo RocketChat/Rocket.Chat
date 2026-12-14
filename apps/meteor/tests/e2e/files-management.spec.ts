@@ -56,7 +56,6 @@ test.describe.serial('files-management', () => {
 
 test.describe('files-management with many files', () => {
 	const fileNames = Array.from({ length: 25 }, (_, index) => `file-${String(index + 1).padStart(2, '0')}.txt`);
-	let poHomeChannel: HomeChannel;
 	let targetChannel: string;
 
 	test.beforeAll(async ({ api, request }) => {
@@ -73,7 +72,7 @@ test.describe('files-management with many files', () => {
 	});
 
 	test('should load the older files when the user scrolls the files list', async ({ page }) => {
-		poHomeChannel = new HomeChannel(page);
+		const poHomeChannel = new HomeChannel(page);
 		await poHomeChannel.gotoChannel(targetChannel);
 		await poHomeChannel.roomToolbar.openMoreOptions();
 		await poHomeChannel.roomToolbar.menuItemFiles.click();

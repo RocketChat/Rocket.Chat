@@ -226,10 +226,6 @@ export class HomeContent {
 		return this.fileUploadModal.getByRole('textbox', { name: 'File name' });
 	}
 
-	get inputFileUploadAltText(): Locator {
-		return this.fileUploadModal.getByRole('textbox', { name: 'Alternative text' });
-	}
-
 	get btnUpdateFileUpload(): Locator {
 		return this.fileUploadModal.getByRole('button', { name: 'Update' });
 	}
