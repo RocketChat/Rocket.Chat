@@ -7,6 +7,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator, APIResponse, APIRequestContext, ExpectMatcherState } from '@playwright/test';
 import { test as baseTest, request as baseRequest } from '@playwright/test';
 
+import { installCoverage, WorkerCoverage } from './coverage';
 import { BASE_API_URL, API_PREFIX, ADMIN_CREDENTIALS } from '../config/constants';
 import { Users } from '../fixtures/userStates';
 
@@ -25,43 +26,40 @@ export type BaseTest = {
 	};
 	makeAxeBuilder: () => AxeBuilder;
 };
-declare global {
-	interface Window {
-		collectIstanbulCoverage: (coverageJSON: string) => void;
-		__coverage__: Record<string, unknown>;
-	}
-}
 
 let apiContext: APIRequestContext;
 
 const cacheFromCredentials = new Map<string, string>();
 
-export const test = baseTest.extend<BaseTest>({
-	context: async ({ context }, use) => {
-		if (!process.env.E2E_COVERAGE) {
+export const test = baseTest.extend<BaseTest, { workerCoverage: WorkerCoverage | undefined }>({
+	workerCoverage: [
+		async ({ browserName }, use) => {
+			const coverage = process.env.E2E_COVERAGE ? new WorkerCoverage() : undefined;
+			await use(coverage);
+			if (coverage?.map.files().length) {
+				await fs.promises.mkdir(PATH_NYC_OUTPUT, { recursive: true });
+				const filename = `playwright_coverage_${browserName}_${randomUUID()}.json`;
+				await fs.promises.writeFile(path.join(PATH_NYC_OUTPUT, filename), JSON.stringify(coverage.map));
+			}
+		},
+		{ scope: 'worker' },
+	],
+	context: async ({ context, workerCoverage }, use) => {
+		if (!workerCoverage) {
 			await use(context);
 			await context.close();
 
 			return;
 		}
 
-		await context.addInitScript(() =>
-			window.addEventListener('beforeunload', () => window.collectIstanbulCoverage(JSON.stringify(window.__coverage__))),
-		);
-
-		await fs.promises.mkdir(PATH_NYC_OUTPUT, { recursive: true });
-
-		await context.exposeFunction('collectIstanbulCoverage', (coverageJSON: string) => {
-			if (coverageJSON) {
-				fs.writeFileSync(path.join(PATH_NYC_OUTPUT, `playwright_coverage_${randomUUID()}.json`), coverageJSON);
-			}
-		});
+		await context.exposeFunction('collectIstanbulCoverage', (json: string) => workerCoverage.collect(json));
+		await context.addInitScript(installCoverage, workerCoverage.knownHashes);
 
 		await use(context);
 
 		await Promise.all(
 			context.pages().map(async (page) => {
-				await page.evaluate(() => window.collectIstanbulCoverage(JSON.stringify(window.__coverage__)));
+				await page.evaluate(() => window.flushIstanbulCoverage());
 				await page.close();
 			}),
 		);
