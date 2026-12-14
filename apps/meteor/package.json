@@ -154,6 +154,7 @@
 		"@rocket.chat/presence": "workspace:^",
 		"@rocket.chat/random": "workspace:^",
 		"@rocket.chat/rest-typings": "workspace:^",
+		"@rocket.chat/security-labels": "workspace:^",
 		"@rocket.chat/server-cloud-communication": "workspace:^",
 		"@rocket.chat/server-fetch": "workspace:^",
 		"@rocket.chat/sha256": "workspace:^",
