@@ -96,8 +96,14 @@ export class ReadStateManager extends Emitter {
 
 		const handleWindowKeyUp = (event: KeyboardEvent) => {
 			if (event.key === 'Escape') {
-				this.markAsRead();
-				this.updateFirstUnreadRecordId();
+				const markedRecordId = this.firstUnreadRecordId;
+				this.markAsRead()
+					.then(() => {
+						if (this.firstUnreadRecordId === markedRecordId) {
+							this.clearUnreadMark();
+						}
+					})
+					.catch(console.error);
 			}
 		};
 

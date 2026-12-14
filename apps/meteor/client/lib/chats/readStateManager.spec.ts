@@ -1,6 +1,7 @@
 import type { ISubscription } from '@rocket.chat/core-typings';
 
 import { ReadStateManager } from './readStateManager';
+import { Messages } from '../../stores';
 import { RoomHistoryManager } from '../RoomHistoryManager';
 import { sdk } from '../SDKClient';
 
@@ -87,6 +88,106 @@ describe('ReadStateManager.attemptMarkAsRead', () => {
 		manager.attemptMarkAsRead();
 
 		expect(sdk.rest.post).not.toHaveBeenCalled();
+	});
+});
+
+const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe('ReadStateManager.updateSubscription', () => {
+	it('should preserve the first unread record when the subscription becomes read', () => {
+		const manager = createManager();
+		expect(manager.getFirstUnreadRecordId()).toBe('first-unread');
+
+		manager.updateSubscription({
+			rid: 'room-id',
+			unread: 0,
+			alert: false,
+			ls: new Date('2026-01-02'),
+		} as ISubscription);
+
+		expect(manager.getFirstUnreadRecordId()).toBe('first-unread');
+	});
+});
+
+describe('ReadStateManager.handleWindowEvents', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		(sdk.rest.post as jest.Mock).mockResolvedValue({});
+	});
+
+	it('should mark as read and clear the first unread record after markAsRead resolves when Escape is pressed', async () => {
+		const manager = createManager();
+		expect(manager.getFirstUnreadRecordId()).toBe('first-unread');
+
+		const cleanup = manager.handleWindowEvents();
+		try {
+			window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+
+			expect(sdk.rest.post).toHaveBeenCalledWith('/v1/subscriptions.read', { rid: 'room-id' });
+			expect(manager.getFirstUnreadRecordId()).toBe('first-unread');
+
+			await flushPromises();
+
+			expect(manager.getFirstUnreadRecordId()).toBeUndefined();
+		} finally {
+			cleanup();
+		}
+	});
+
+	it('should keep the first unread record when markAsRead rejects on Escape', async () => {
+		const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		(sdk.rest.post as jest.Mock).mockRejectedValueOnce(new Error('Network error'));
+		const manager = createManager();
+		expect(manager.getFirstUnreadRecordId()).toBe('first-unread');
+
+		const cleanup = manager.handleWindowEvents();
+		try {
+			window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+
+			await flushPromises();
+
+			expect(sdk.rest.post).toHaveBeenCalledWith('/v1/subscriptions.read', { rid: 'room-id' });
+			expect(manager.getFirstUnreadRecordId()).toBe('first-unread');
+			expect(consoleErrorSpy).toHaveBeenCalled();
+		} finally {
+			consoleErrorSpy.mockRestore();
+			cleanup();
+		}
+	});
+
+	it('should keep a newer unread mark when Escape read request resolves after another message updates it', async () => {
+		let resolveRead!: (value?: unknown) => void;
+		(sdk.rest.post as jest.Mock).mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					resolveRead = resolve;
+				}),
+		);
+		const hasFocusSpy = jest.spyOn(document, 'hasFocus').mockReturnValue(false);
+		const manager = createManager();
+		expect(manager.getFirstUnreadRecordId()).toBe('first-unread');
+
+		const cleanup = manager.handleWindowEvents();
+		try {
+			window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+
+			(Messages.state.findFirst as jest.Mock).mockReturnValueOnce({ _id: 'newer-unread' });
+			manager.updateSubscription({
+				rid: 'room-id',
+				unread: 1,
+				alert: true,
+				ls: new Date('2026-01-02'),
+			} as ISubscription);
+			expect(manager.getFirstUnreadRecordId()).toBe('newer-unread');
+
+			resolveRead({});
+			await flushPromises();
+
+			expect(manager.getFirstUnreadRecordId()).toBe('newer-unread');
+		} finally {
+			hasFocusSpy.mockRestore();
+			cleanup();
+		}
 	});
 });
 
