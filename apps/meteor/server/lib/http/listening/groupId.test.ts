@@ -7,6 +7,8 @@ import { expect } from 'chai';
 const GETENT_ENTRIES: Record<string, string> = {
 	'directory-only-group': 'directory-only-group:*:5000:alice,bob\n',
 	'5001': 'numbered-group:*:5001:\n',
+	'empty-gid-group': 'empty-gid-group:*::\n',
+	'invalid-gid-group': 'invalid-gid-group:*:abc:\n',
 };
 
 const getentMissing = Object.assign(new Error('spawnSync getent ENOENT'), { code: 'ENOENT' });
@@ -40,7 +42,7 @@ describe('groupId', () => {
 	});
 
 	describe('groupIdFromGroupFile', () => {
-		const contents = ['# comment', 'root:x:0:', 'rocketchat:x:1001:rc,admin', 'rocket:x:1002:', 'broken', ''].join('\n');
+		const contents = ['# comment', 'root:x:0:', 'rocketchat:x:1001:rc,admin', 'rocket:x:1002:', 'empty-gid:x::', 'invalid-gid:x:abc:', 'negative-gid:x:-5:', 'broken', ''].join('\n');
 
 		it('finds the group by its exact name', () => {
 			expect(groupIdFromGroupFile(contents, 'root')).to.equal(0);
@@ -48,8 +50,11 @@ describe('groupId', () => {
 			expect(groupIdFromGroupFile(contents, 'rocket')).to.equal(1002);
 		});
 
-		it('finds nothing for a missing group or a line without a group id', () => {
+		it('finds nothing for a missing group or a line without a valid group id', () => {
 			expect(groupIdFromGroupFile(contents, 'rocke')).to.be.undefined;
+			expect(groupIdFromGroupFile(contents, 'empty-gid')).to.be.undefined;
+			expect(groupIdFromGroupFile(contents, 'invalid-gid')).to.be.undefined;
+			expect(groupIdFromGroupFile(contents, 'negative-gid')).to.be.undefined;
 			expect(groupIdFromGroupFile(contents, 'broken')).to.be.undefined;
 			expect(groupIdFromGroupFile('', 'root')).to.be.undefined;
 		});
@@ -80,6 +85,11 @@ describe('groupId', () => {
 		it('finds nothing for a group neither knows', () => {
 			expect(findGroupId('no-such-group-for-test')).to.be.undefined;
 			expect(execFileSync.mock.callCount()).to.equal(1);
+		});
+
+		it('finds nothing for a getent entry with an empty or non-numeric group id', () => {
+			expect(findGroupId('empty-gid-group')).to.be.undefined;
+			expect(findGroupId('invalid-gid-group')).to.be.undefined;
 		});
 
 		it('finds nothing outside /etc/group when getent is not installed', () => {
