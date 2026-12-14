@@ -166,7 +166,8 @@ user sends message → afterSaveMessage callback
 **Membership**, for rooms with role `host-muc`:
 
 ```
-room created           → beforeCreateRoom turns the transient xmppFederated flag into xmppFederation
+room created           → beforeCreateRoom turns the transient xmppFederated flag into xmppFederation,
+                         then refuses XMPP accounts among the members of a room that is not hosted
                        → afterCreateRoom → registerHostedRoom
                        → each initial member: local → addHostedRoomMember (virtual occupant)
                                               JID   → inviteToHostedRoom (mediated invite)
@@ -176,9 +177,15 @@ member added later     → beforeAddUsersToRoom: bare JIDs are materialized as l
                        → afterAddedToRoom: same local/remote split, skipped when the inviter is remote
 member leaves/removed  → local → occupant presence 'unavailable'
                        → JID   → kicked from the room (status 307)
+member banned          → afterBanFromRoom → removed from the room as an outcast (status 301);
+                         the banned subscription stays, so joins and messages are refused
+room deleted           → beforeDeleteRoom, before its messages and members go → destroyHostedRoom:
+                         each remote occupant gets an 'unavailable' presence carrying <destroy/>,
+                         then the room is unregistered
 remote occupant joins  → muc.occupantJoined → upsert user + subscription (so they appear as a member)
 remote occupant leaves → muc.occupantLeft ('left' only) → performUserRemoval, which runs no
-                         callbacks and therefore cannot bounce back as a kick
+                         callbacks and therefore cannot bounce back as a kick; a banned
+                         subscription is kept
 ```
 
 For `remote-muc` (mirrored) rooms, where membership is a client session rather than a roster
