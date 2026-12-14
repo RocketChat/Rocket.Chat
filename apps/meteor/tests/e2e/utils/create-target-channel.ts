@@ -10,9 +10,9 @@ import { BASE_API_URL } from '../config/constants';
  * createTargetChannel:
  *  - Usefull to create a target channel for message related tests
  */
-export async function createTargetChannel(api: BaseTest['api'], options?: Omit<ChannelsCreateProps, 'name'>): Promise<string> {
-	const name = faker.string.uuid();
-	await api.post('/channels.create', { name, ...options });
+export async function createTargetChannel(api: BaseTest['api'], options?: Partial<ChannelsCreateProps>): Promise<string> {
+	const name = options?.name ?? faker.string.uuid();
+	await api.post('/channels.create', { ...options, name });
 
 	return name;
 }

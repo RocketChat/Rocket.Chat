@@ -27,7 +27,7 @@ export class UserInfoFlexTab extends FlexTab {
 	}
 
 	get username(): Locator {
-		return this.root.getByLabel('Username');
+		return this.root.getByLabel('Username', { exact: true });
 	}
 
 	phoneLinkWithLabel(phoneNumber: string, label: string): Locator {

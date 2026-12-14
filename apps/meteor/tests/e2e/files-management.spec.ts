@@ -1,7 +1,8 @@
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
-import { createTargetChannel } from './utils';
+import { createTargetChannel, createTargetChannelAndReturnFullRoom, deleteChannel } from './utils';
 import { expect, test } from './utils/test';
+import { uploadFileFromUser } from './utils/uploadFile';
 
 test.use({ storageState: Users.user1.state });
 
@@ -50,5 +51,37 @@ test.describe.serial('files-management', () => {
 			await expect(poHomeChannel.tabs.files.getFileByName(TEST_FILE_TXT)).toHaveCount(0);
 			await expect(poHomeChannel.content.getLastMessageByFileName(TEST_FILE_TXT)).not.toBeVisible();
 		});
+	});
+});
+
+test.describe('files-management with many files', () => {
+	const fileNames = Array.from({ length: 25 }, (_, index) => `file-${String(index + 1).padStart(2, '0')}.txt`);
+	let targetChannel: string;
+
+	test.beforeAll(async ({ api, request }) => {
+		const { channel } = await createTargetChannelAndReturnFullRoom(api, { members: ['user1'] });
+		targetChannel = channel.name as string;
+
+		for (const fileName of fileNames) {
+			expect((await uploadFileFromUser(request, Users.user1, channel._id, fileName)).status()).toBe(200);
+		}
+	});
+
+	test.afterAll(async ({ api }) => {
+		await deleteChannel(api, targetChannel);
+	});
+
+	test('should load the older files when the user scrolls the files list', async ({ page }) => {
+		const poHomeChannel = new HomeChannel(page);
+		await poHomeChannel.gotoChannel(targetChannel);
+		await poHomeChannel.roomToolbar.openMoreOptions();
+		await poHomeChannel.roomToolbar.menuItemFiles.click();
+		await expect(poHomeChannel.tabs.files.getFileByName('file-25.txt')).toBeVisible();
+
+		await expect(async () => {
+			await poHomeChannel.tabs.files.fileList.hover();
+			await page.mouse.wheel(0, 5000);
+			await expect(poHomeChannel.tabs.files.getFileByName('file-01.txt')).toBeVisible({ timeout: 1000 });
+		}).toPass();
 	});
 });

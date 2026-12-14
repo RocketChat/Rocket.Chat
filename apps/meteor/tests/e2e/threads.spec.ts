@@ -24,7 +24,7 @@ test.describe.serial('Threads', () => {
 		await poHomeChannel.content.openReplyInThread();
 		await poHomeChannel.content.sendMessageInThread('first thread reply');
 
-		await page.waitForTimeout(200);
+		await expect(poHomeChannel.content.lastUserMessage.getByRole('button', { name: 'View thread' })).toBeVisible();
 		await expect(page.getByTitle('Mark as read')).not.toBeVisible();
 	});
 

@@ -88,19 +88,6 @@ test.describe.serial('channel-management', () => {
 		await expect(page).toHaveURL(`/channel/${targetChannel}`);
 	});
 
-	test.skip('should truncate the room name for small screens', async ({ page }) => {
-		const hugeName = faker.string.alpha(200);
-		await poHomeChannel.navbar.openChat(targetChannel);
-		await poHomeChannel.roomToolbar.openRoomInfo();
-		await poHomeChannel.tabs.room.btnEdit.click();
-		await poHomeChannel.tabs.editRoom.inputName.fill(hugeName);
-		await poHomeChannel.tabs.editRoom.btnSave.click();
-		targetChannel = hugeName;
-
-		await page.setViewportSize({ width: 640, height: 460 });
-		await expect(page.getByRole('heading', { name: hugeName })).toHaveCSS('width', '407px');
-	});
-
 	test('should open sidebar clicking on sidebar toggler', async ({ page }) => {
 		await poHomeChannel.navbar.openChat(targetChannel);
 

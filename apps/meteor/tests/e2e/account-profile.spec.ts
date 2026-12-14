@@ -1,5 +1,8 @@
 import { faker } from '@faker-js/faker';
+import type { Page } from '@playwright/test';
 
+import { createAuxContext } from './fixtures/createAuxContext';
+import type { IUserState } from './fixtures/userStates';
 import { Users } from './fixtures/userStates';
 import {
 	AccountAccessibility,
@@ -12,42 +15,62 @@ import {
 import { setSettingValueById } from './utils/setSettingValueById';
 import { setUserPhones } from './utils/setUserPhones';
 import { test, expect } from './utils/test';
+import { createTestUser, loginTestUser, type ITestUser } from './utils/user-helpers';
 
 test.use({ storageState: Users.user3.state });
 
 test.describe.serial('settings-account-profile', () => {
-	let poHomeChannel: HomeChannel;
 	let poAccountProfile: AccountProfile;
 
 	const token = faker.string.alpha(10);
 
 	test.beforeEach(async ({ page }) => {
-		poHomeChannel = new HomeChannel(page);
 		poAccountProfile = new AccountProfile(page);
+	});
+
+	test.describe('Profile identity', () => {
+		let testUser: ITestUser;
+		let testUserState: IUserState;
+		let testUserPage: Page;
+
+		test.beforeAll(async ({ api }) => {
+			testUser = await createTestUser(api);
+			testUserState = await loginTestUser(api, testUser);
+		});
+
+		test.afterEach(async () => {
+			await testUserPage?.close();
+		});
+
+		test.afterAll(async () => {
+			await testUser.delete();
+		});
+
+		test('should save the new name and show the new username of the user', async ({ browser }) => {
+			const newName = faker.person.fullName();
+			const newUsername = `renamed-${faker.string.uuid()}`;
+			({ page: testUserPage } = await createAuxContext(browser, testUserState));
+			const poTestUserProfile = new AccountProfile(testUserPage);
+			const poTestUserChannel = new HomeChannel(testUserPage);
+			await poTestUserProfile.goto();
+
+			await poTestUserProfile.inputName.fill(newName);
+			await poTestUserProfile.inputUsername.fill(newUsername);
+			await poTestUserProfile.btnSubmit.click();
+			await poTestUserProfile.toastMessage.waitForDisplay();
+
+			await poTestUserChannel.gotoChannel('general');
+			await poTestUserChannel.content.sendMessage('any_message');
+			await expect(poTestUserChannel.content.lastUserMessageNotSequential).toContainText(newUsername);
+
+			await poTestUserChannel.content.lastUserMessageNotSequential.locator('figure').click();
+			await expect(poTestUserChannel.tabs.userInfo.username).toContainText(newUsername);
+		});
 	});
 
 	test.describe('Profile', () => {
 		test.beforeEach(async () => {
 			await poAccountProfile.goto();
-		});
-
-		// FIXME: solve test intermitencies
-		test.skip('expect update profile with new name/username', async () => {
-			const newName = faker.person.fullName();
-			const newUsername = faker.internet.username({ firstName: newName });
-
-			await poAccountProfile.inputName.fill(newName);
-			await poAccountProfile.inputUsername.fill(newUsername);
-			await poAccountProfile.btnSubmit.click();
-			await poAccountProfile.btnClose.click();
-			await poHomeChannel.navbar.openChat('general');
-			await poHomeChannel.content.sendMessage('any_message');
-
-			await expect(poHomeChannel.content.lastUserMessageNotSequential).toContainText(newUsername);
-
-			await poHomeChannel.content.lastUserMessageNotSequential.locator('figure').click();
-
-			await expect(poHomeChannel.tabs.userInfo.username).toHaveText(newUsername);
 		});
 
 		test.describe('Avatar', () => {
