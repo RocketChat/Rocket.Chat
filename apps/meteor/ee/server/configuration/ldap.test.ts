@@ -132,14 +132,27 @@ describe('LDAP background jobs', () => {
 		expect(scheduledJobs.get('LDAP_Sync')?.schedule).to.equal('*/15 * * * *');
 	});
 
-	it('should schedule the raw default interval name when the interval is not a valid cron expression', async () => {
-		findSetting.withArgs('LDAP_Background_Sync_Interval').resolves({ packageValue: 'every_24_hours' });
+	for (const interval of ['not a cron', '']) {
+		it(`should fall back to the schedule of the default interval when the interval is ${JSON.stringify(interval)}`, async () => {
+			findSetting.withArgs('LDAP_Background_Sync_Interval').resolves({ packageValue: 'every_24_hours' });
+
+			await changeSettings(
+				{ LDAP_Enable: true, LDAP_Background_Sync: true, LDAP_Background_Sync_Interval: interval },
+				'LDAP_Background_Sync',
+			);
+
+			expect(scheduledJobs.get('LDAP_Sync')?.schedule).to.equal('0 0 * * *');
+		});
+	}
+
+	it('should fall back to a default interval that is a cron expression', async () => {
+		findSetting.withArgs('LDAP_Background_Sync_Avatars_Interval').resolves({ packageValue: '0 0 * * *' });
 
 		await changeSettings(
-			{ LDAP_Enable: true, LDAP_Background_Sync: true, LDAP_Background_Sync_Interval: 'not a cron' },
-			'LDAP_Background_Sync',
+			{ LDAP_Enable: true, LDAP_Background_Sync_Avatars: true, LDAP_Background_Sync_Avatars_Interval: '' },
+			'LDAP_Background_Sync_Avatars',
 		);
 
-		expect(scheduledJobs.get('LDAP_Sync')?.schedule).to.equal('every_24_hours');
+		expect(scheduledJobs.get('LDAP_AvatarSync')?.schedule).to.equal('0 0 * * *');
 	});
 });
