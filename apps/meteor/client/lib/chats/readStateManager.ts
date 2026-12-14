@@ -15,6 +15,16 @@ export class ReadStateManager extends Emitter {
 
 	private subscription?: ISubscription;
 
+	private isAwaitingReload = false;
+
+	private hasReloadStarted = false;
+
+	private hasReloadFailed = false;
+
+	private clearedUntil = 0;
+
+	private clearedIdsAtBoundary = new Set<IMessage['_id']>();
+
 	public constructor(rid: IRoom['_id']) {
 		super();
 		this.rid = rid;
@@ -33,7 +43,75 @@ export class ReadStateManager extends Emitter {
 	};
 
 	public subscribeToMessages() {
-		return RoomHistoryManager.on('loaded-messages', () => this.updateFirstUnreadRecordId());
+		const offRoomCleared = RoomHistoryManager.on('room-cleared', (rid: IRoom['_id']) => {
+			if (rid !== this.rid) {
+				return;
+			}
+
+			this.isAwaitingReload = true;
+			this.hasReloadStarted = false;
+		});
+		const offLoadedMessages = RoomHistoryManager.on('loaded-messages', (rid?: IRoom['_id']) => {
+			if (rid !== undefined && rid !== this.rid) {
+				return;
+			}
+
+			this.isAwaitingReload = false;
+			this.hasReloadStarted = false;
+			this.hasReloadFailed = false;
+			this.updateFirstUnreadRecordId();
+		});
+		const offRoomState = RoomHistoryManager.subscribeToRoom(this.rid, (state) => {
+			if (!this.isAwaitingReload) {
+				return;
+			}
+
+			if (state.isLoading) {
+				this.hasReloadStarted = true;
+				return;
+			}
+
+			if (this.hasReloadStarted) {
+				this.isAwaitingReload = false;
+				this.hasReloadStarted = false;
+				this.hasReloadFailed = true;
+				this.updateFirstUnreadRecordId();
+			}
+		});
+		const offRoomMessages = RoomHistoryManager.subscribeToRoomMessages(this.rid, (msg) => {
+			if (msg.u?._id === getUserId()) {
+				return;
+			}
+
+			if (this.isAwaitingReload) {
+				return;
+			}
+
+			if (document.hasFocus() && this.firstUnreadRecordId && Messages.state.has(this.firstUnreadRecordId)) {
+				return;
+			}
+
+			this.updateFirstUnreadRecordId();
+		});
+		const offStoreMessages = Messages.useStore.subscribe((state) => {
+			if (this.isAwaitingReload || RoomHistoryManager.isClosing(this.rid)) {
+				return;
+			}
+
+			if (this.firstUnreadRecordId && !state.has(this.firstUnreadRecordId)) {
+				this.updateFirstUnreadRecordId();
+			}
+		});
+
+		return () => {
+			this.isAwaitingReload = false;
+			this.hasReloadStarted = false;
+			offRoomCleared?.();
+			offLoadedMessages?.();
+			offRoomState?.();
+			offRoomMessages?.();
+			offStoreMessages?.();
+		};
 	}
 
 	public updateSubscription(subscription?: ISubscription) {
@@ -43,6 +121,11 @@ export class ReadStateManager extends Emitter {
 
 		const firstUpdate = !this.subscription;
 
+		if (this.subscription && this.subscription.ls?.getTime() !== subscription.ls?.getTime()) {
+			this.clearedUntil = 0;
+			this.clearedIdsAtBoundary.clear();
+		}
+
 		this.subscription = subscription;
 		LegacyRoomManager.setPropertyByRid(this.rid, 'unreadSince', this.subscription.ls);
 
@@ -51,16 +134,37 @@ export class ReadStateManager extends Emitter {
 			return;
 		}
 
+		if (this.isAwaitingReload) {
+			return;
+		}
+
 		if (firstUpdate) {
 			this.updateFirstUnreadRecordId();
 			return;
 		}
 
-		if (document.hasFocus() && this.firstUnreadRecordId) {
+		if (document.hasFocus() && this.firstUnreadRecordId && Messages.state.has(this.firstUnreadRecordId)) {
 			return;
 		}
 
 		this.updateFirstUnreadRecordId();
+	}
+
+	private isUnreadCandidate(record: IMessage, rid: IRoom['_id'] | undefined) {
+		return record.rid === rid && record.u._id !== getUserId() && (!record.tmid || record.tshow === true);
+	}
+
+	private isAfterClearedBoundary(record: IMessage, lsTime: number) {
+		const recordTs = record.ts.getTime();
+		if (recordTs <= lsTime) {
+			return false;
+		}
+
+		if (this.clearedUntil <= lsTime) {
+			return true;
+		}
+
+		return recordTs > this.clearedUntil || (recordTs === this.clearedUntil && !this.clearedIdsAtBoundary.has(record._id));
 	}
 
 	private updateFirstUnreadRecordId() {
@@ -68,12 +172,10 @@ export class ReadStateManager extends Emitter {
 			return;
 		}
 
+		const lsTime = this.subscription.ls.getTime();
+
 		const firstUnreadRecord = Messages.state.findFirst(
-			(record) =>
-				record.rid === this.subscription?.rid &&
-				record.ts.getTime() > (this.subscription.ls?.getTime() ?? 0) &&
-				record.u._id !== getUserId() &&
-				(!record.tmid || record.tshow === true),
+			(record) => this.isUnreadCandidate(record, this.subscription?.rid) && this.isAfterClearedBoundary(record, lsTime),
 			(a, b) => a.ts.getTime() - b.ts.getTime(),
 		);
 
@@ -81,11 +183,34 @@ export class ReadStateManager extends Emitter {
 	}
 
 	private setFirstUnreadRecordId(firstUnreadRecordId: string | undefined) {
+		if (this.firstUnreadRecordId === firstUnreadRecordId) {
+			return;
+		}
+
 		this.firstUnreadRecordId = firstUnreadRecordId;
 		this.emit('unread-state-change', this.firstUnreadRecordId);
 	}
 
 	public clearUnreadMark() {
+		const latest = Messages.state.findFirst(
+			(record) => this.isUnreadCandidate(record, this.rid),
+			(a, b) => b.ts.getTime() - a.ts.getTime(),
+		);
+		const latestTs = latest?.ts.getTime() ?? 0;
+
+		if (latestTs > this.clearedUntil) {
+			this.clearedUntil = latestTs;
+			this.clearedIdsAtBoundary.clear();
+		}
+
+		if (latestTs > 0 && latestTs === this.clearedUntil) {
+			for (const record of Messages.state.filter(
+				(record) => this.isUnreadCandidate(record, this.rid) && record.ts.getTime() === this.clearedUntil,
+			)) {
+				this.clearedIdsAtBoundary.add(record._id);
+			}
+		}
+
 		this.setFirstUnreadRecordId(undefined);
 	}
 
@@ -130,6 +255,10 @@ export class ReadStateManager extends Emitter {
 		}
 
 		if (!document.hasFocus()) {
+			return;
+		}
+
+		if (this.isAwaitingReload || this.hasReloadFailed) {
 			return;
 		}
 
