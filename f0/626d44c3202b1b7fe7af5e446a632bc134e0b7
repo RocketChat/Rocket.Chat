@@ -1,0 +1,3126 @@
+.changeset/native-call-screen-audio.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-8
+apps/meteor/server/api/canBypassRateLimit.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,13-26,29-30
+apps/meteor/client/navbar/NavBarSearch/NavBarAISearchListbox.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 9
+apps/meteor/ee/server/lib/apps/marketplace/MarketplaceAPIClient.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,14-23
+apps/meteor/server/bridges/irc/irc-bridge/localHandlers/onLeaveRoom.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-7
+apps/meteor/server/hooks/omnichannel/processRoomAbandonment.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,32-46,49-50
+.github/actions/docker-image-size-tracker/action.yml
+  s_b10171cbe51f8b::t_28f463b30b595d 145,152,160-176,230-231,282-300,340,342,353-354,405,408-410,415-424,483,486-496
+  s_b10171cbe51f8b::t_09fb64d8ebdc0e 497
+apps/meteor/server/api/v1/middlewares/cors.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-327
+.github/workflows/ci-test-unit.yml
+  s_b10171cbe51f8b::t_28f463b30b595d 12-15,56,60,65
+apps/meteor/packages/rocketchat-livechat/plugin/build.sh
+  s_b10171cbe51f8b::t_28f463b30b595d 3,27
+apps/meteor/client/views/conference/hooks/useNewCallMessages.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-256
+apps/meteor/client/views/conference/ConferenceThreadChat.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/server/lib/media/file-upload/lib/requests.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,3,7-8,10,25-27,67-69
+apps/meteor/server/lib/rooms/addUserToDefaultChannels.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,21
+apps/meteor/client/views/navigation/sidepanel/SidepanelItem/SidepanelItem.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 7,58-59,70-79
+apps/meteor/client/views/teams/layout/ChannelSelectionFrame.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-17
+apps/meteor/server/meteor-methods/integrations/incoming/updateIncomingIntegration.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,26-28,35-46,100,108,237-240,242-246
+apps/meteor/client/components/message/uikit/UiKitMessageBlock.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 13,16,22
+apps/meteor/server/settings/general.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,59-63
+packages/core-services/src/types/IRoomService.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,83-86
+apps/meteor/client/views/teams/contextualBar/info/DeleteTeam/ChannelDeletionTable/ChannelDeletionTableRow.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,5,8,18,24-28,30
+ee/packages/xmpp-server/src/service/configuration.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 5-6,33-34,36,38-39,46,49-50
+.changeset/call-message-previews.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-6
+apps/meteor/client/navbar/NavBarSearch/NavBarSearch.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 5-6,50-56,58-76
+apps/meteor/server/bridges/irc/irc-bridge/localHandlers/onSaveMessage.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-35
+apps/meteor/ee/server/lib/exchange/sync/contacts/registerContactSyncJob.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-176
+apps/meteor/server/modules/apps/bridges/router.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-98
+apps/meteor/server/bridges/irc/irc-bridge/index.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-262
+apps/meteor/server/lib/import/csv/CsvImporter.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 90-98
+apps/meteor/server/lib/omnichannel/sendTranscript.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,62-79,82-83,160-172
+  s_b10171cbe51f8b::t_2cb82d34ab8d20 173
+apps/meteor/client/views/audit/components/SecurityLogDisplayModal.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 3,8,24-27,30-35,42-45,47-50,54-57,59-62,64-67
+apps/meteor/server/api/v1/middlewares/remoteAddressMiddleware.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-135
+apps/meteor/server/lib/import/classes/converters/RoomConverter.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,23-33
+apps/meteor/client/views/admin/settings/Setting/layout/SettingFrame.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-18
+apps/meteor/client/views/navigation/sidebar/RoomList/RoomList.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 15
+apps/meteor/server/lib/dataExport/exportRoomMessagesToFile.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,26-31,33-46,49,51-57,59-60,62-64,66-67,69-73,75-76,78-84,87-88,90-94,97-107,110-122,125-130,133,135-137,139-144,146-147,150-156,158-160,162-188,190-191,194-196,198-199,202-210,213-214,216-223,225-226,228-234,237-263,265-287
+apps/meteor/server/lib/http/compression.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 27-28,30-34,36-45,48-57,59-90,92-94,96-98,101-102,104-196,199-202,204-207,209-210,212-219,221-222,224-227,229-236,238-240,242-244,246-250,252-259,261-262,264-266,268-272,274-278,280,282-286,288-293,295-296,298-300,302-303,305-307,309-310,312-315,317-318,320-321,324-333,335-336,339-354,356,359-361,363-368,371-401,403-404,407-417,419-426,428-431,433,435-438,440-443,445,447-450,452-455,457,459-462,464-466,468-469
+apps/meteor/server/routes/avatar/middlewares/browserVersion.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,9-13,15-16,19,21-30,32-40,43-52,54-55,57-65,67-68,70-77,79-109
+apps/meteor/server/lib/cas/loginHandler.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,16-22,24-29,32-33
+apps/meteor/tests/end-to-end/api/openapi.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 109-150
+apps/meteor/ee/server/lib/abac/discussionEnforcementOverride.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,41-51
+ee/packages/xmpp-server/src/xml/StanzaParser.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 23-36,55-58,153-155,159,163-171,209-210
+apps/meteor/ee/server/lib/authorization/validateUserRoles.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-288
+apps/meteor/ee/server/lib/livekit/config.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,12-16,19,21-29,31-33,35-36,38,41-43,45-47,49-50,52-53,55-56,58,61-63,65-67,70-75,77-81
+apps/meteor/server/lib/rooms/addUserToRoom.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,16,28,42-56,242,254,258,268,277,286
+apps/meteor/client/views/admin/integrations/NewZapier.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,5,22,53-70,72-73
+apps/meteor/server/lib/auth/updateOrCreateUserFromExternalService.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,28-38
+apps/meteor/ee/server/hooks/xmpp/index.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 16,120-130,247-277
+apps/meteor/server/lib/http/clientFiles.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-229
+apps/meteor/server/lib/oauth/addPassportCustomOAuth.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,14-27
+apps/meteor/server/api/checkPermissionsForInvocation.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,17-26,28-33,35-36,39-40
+apps/meteor/server/lib/uikit/interactionResponses.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-95
+apps/meteor/client/sidebar/TeamsPanel/hooks/useTeamsListDrag.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-70
+apps/meteor/server/services/video-conference/getChatAccess.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,37,40-55
+apps/meteor/client/views/admin/settings/SettingsGroupCard.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,8,27,29
+apps/meteor/server/lib/uikit/reportInvalidBlocks.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-113
+apps/meteor/client/views/admin/sidebar/AdminSidebarPages.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 13
+apps/meteor/client/views/admin/customUserStatus/CustomUserStatusFormWithData.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2-3,47,49
+apps/meteor/ee/server/api/exchange.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 26,89
+apps/meteor/server/lib/cloud/userLogout.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,17-28
+apps/meteor/server/lib/notifications/message/desktop.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,16-26,29-30
+apps/meteor/ee/server/api/apps/uikit.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 258,285,343,451
+apps/meteor/server/lib/omnichannel/contacts/ContactMerger.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,18-24
+apps/meteor/server/services/team/service.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,39-103,106
+ee/packages/license/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-12
+apps/meteor/client/views/admin/customEmoji/AddCustomEmoji.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,9-10,87-110
+apps/meteor/ee/server/startup/index.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,14-31
+apps/meteor/client/views/conference/hooks/useConferenceEmbedded.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 5
+packages/authorization/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-13
+apps/meteor/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-365
+apps/meteor/client/meteorShell.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/server/lib/ui-master/clientEntry.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 7,9,26
+.changeset/fuselage-tamagui-l11.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-20
+apps/meteor/client/views/admin/settings/Setting/inputs/CodeMirror/CodeMirrorBox.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,7-8,17-30,35,41,43-44
+apps/meteor/client/views/mediaCallHistory/MediaCallHistoryExternal.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2-3
+apps/meteor/client/components/FillingColumn.stories.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-47
+apps/meteor/server/startup/robots.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-22
+apps/meteor/server/lib/auth-providers/custom-oauth/customOAuth.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-900
+apps/meteor/server/lib/notifications/reaction/notifyAuthorOnReaction.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,31-40,43-44,180-190
+  s_b10171cbe51f8b::t_ae36636475560a 191-192
+apps/meteor/server/features/EmailInbox/EmailInbox.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,61-70
+apps/meteor/server/lib/e2e/functions/resetRoomKey.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,32-40,43,45-48,50-51,53-56,58-62,66-96,99-104,106-112,114-115,117-118,120-121,123,125,127,129,131-132,134-135,137-139,141-142,144,146-147,149-154,157-195,198-203,206-208,210-211,213,215-218
+apps/meteor/tests/end-to-end/api/LDAP.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,11-13,562-848
+apps/meteor/server/lib/auditServerEvents/userChanged.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-323
+apps/meteor/server/lib/auth/ILoginAttempt.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 46-47
+apps/meteor/server/lib/notifications/message/mobile.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-142
+apps/meteor/client/views/marketplace/AppDetailsPage/tabs/AppLogs/layout/CollapseButton.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 40
+apps/meteor/server/lib/omnichannel/sendTranscript.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 163
+apps/meteor/client/views/room/MessageList/hooks/usePrependShift.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-40
+apps/meteor/ee/server/requestSeatsRoute.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-2,4-6,11-12,15,23-27,29-32,36-38,40,42-47,49-56
+apps/meteor/server/publications/messages.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,27-60,62-64,67-68,70-73,75-78,80-84,86-90,92-96,99-103,105-107,109-112,114-116,118-121,123-124,127-132,134-136,138-141,143-146,148-151,153-156,159-164,166-168,170-173,175-178,180-183,185-188,190-193,196-199,201-204,206-208,210-211,213-214,216,218-221,223-230,232-235,237-238,240,242-249,251-253,255-256,258,260-263,267-270,272-276,278,280-285,287-291,293,295-298,300-303,305,307-309,312-314,316-318,320-325,327-328,330-335,337-338,340-345,347-349,351-353,355-356,358-361
+apps/meteor/server/lib/users/saveUser/validateUserData.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,16-28
+apps/uikit-playground/src/hooks/useAuth.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/server/lib/omnichannel/closeLivechatRoom.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,27-35,38-39
+ee/apps/omnichannel-transcript/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/lib/utils/isJSON.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-29
+ee/packages/xmpp-server/docs/specs/service-discovery.md
+  s_b10171cbe51f8b::t_28f463b30b595d 57
+apps/meteor/vite/buildForServer.mjs
+  s_b10171cbe51f8b::t_28f463b30b595d 1-3,18-21
+docs/features/native-video-conference/README.md
+  s_b10171cbe51f8b::t_28f463b30b595d 101-115,141-175,196-213,231-233
+ee/packages/xmpp-server/src/muc/stanzas.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 8,24,29,42-48
+  s_b10171cbe51f8b::t_ccb485dd966721 13
+  s_b10171cbe51f8b::t_362e1de4a5a557 49-50
+apps/meteor/client/views/admin/settings/SettingsGroupPage/SettingsGroupPageSkeleton.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,4,11,20
+apps/meteor/ee/server/lib/omnichannel/AutoCloseOnHoldScheduler.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,58-67
+apps/uikit-playground/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-22
+apps/meteor/client/sidebar/SidebarRail/SidebarRailInbox.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 20,61-72
+  s_b10171cbe51f8b::t_ca75309b590786 73-74
+apps/meteor/tests/end-to-end/api/outgoing-integrations.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 13,247-318,882-971
+ee/packages/xmpp-server/docs/specs/configuration-and-lifecycle.md
+  s_b10171cbe51f8b::t_28f463b30b595d 4,18,50-51,57-60,65-66,69-73,107
+.changeset/fuselage-sidebar-collapse-group-noncollapsible.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/server/bridges/irc/irc-bridge/localHandlers/onLogout.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-9
+apps/meteor/server/lib/http/fallbackUrl.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-73
+apps/meteor/server/lib/users/saveUserIdentity.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,20-21,26-63,66-67,80,152-184
+apps/meteor/server/lib/cas/findExistingCASUser.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,17-23
+apps/meteor/server/lib/users/saveUserIdentity.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 3-12,21,75-83
+ee/apps/account-service/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-19
+apps/meteor/server/lib/cors/cors.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-64
+apps/meteor/client/sidebar/hooks/useShortcutOpenMenu.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/client/views/room/body/MediaCallRoom.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 4-5
+apps/meteor/server/lib/2fa/code/checkCodeForUser.verification.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 47-57
+apps/meteor/server/lib/media/assets/assets.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,8,13-16,419,421-422,424-428,430,432-436,439-448,452-462,464-466,469-477,479-483
+apps/meteor/tests/e2e/page-objects/fragments/sidepanel.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 39,43,47-62
+ee/packages/xmpp-server/tests/integration/service-unaddressable.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 78-79
+apps/meteor/server/lib/utils/checkDdpRateLimit.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,3,6,11-20
+ee/packages/xmpp-server/src/s2s/S2SManager.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 8,94-124
+  s_b10171cbe51f8b::t_6bb8f7bf7aa235 125
+packages/apps-engine/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-20
+apps/meteor/ee/server/lib/livekit/callConfig.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,16-25,27-33,36
+apps/meteor/server/services/media-call/appEvents.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,45-52,55,57-85,87-95,97-99,101-102,104-105,107-117,120,122-124,126-130,133-134,136,138-141,143-144,146,148-155,157-162,164,166-168,170-171,173-174,176-179,181-182,185-190,192-197,199-200,202-204,207-210,212,214,216-221,223-224,226-228,231-253,255-256,258,260-262,264-265,267-268,270-271,273-275,277-279,281-282,284-285,288-292,294,297-304,308-329,331-332,334,336-337,340-341,345-347,351-353,355-357,359-361,364-366,368-370,372-373,375,377,379,381-385,387-389,391,393-395,397-400,402-407,409,411-412,415-416,418-419,421-423,425-432,434,437-442,444-450,453-458,460,462,465-470,472,474-477,480-492,494-501,503,506-519,521,523,526-531,533,535-537,540-548,550-555,558-563,565,567,570-577,579-583,586-596,598-600,602-607,610-611,613-616,619-625,628-632,634,637-639,641-644,649-651,653-657,659-669,671-675,677-680,683-689,691-706,708-709,711-714,716-717,719-722,724-726,728-731,733-737,739-740,742
+apps/meteor/client/sidebar/hooks/useRoomList.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 50,54,67-71
+ee/packages/xmpp-server/docs/architecture.md
+  s_b10171cbe51f8b::t_28f463b30b595d 169-170,180-184,187-188
+ee/apps/authorization-service/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-20
+apps/meteor/client/sidebar/hooks/useSidebarRailSection.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 5-11,16,24-25
+ee/packages/xmpp-server/tests/end-to-end/remote-muc.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 178-193
+apps/meteor/ee/server/hooks/abac/filterUsersAllowedInRoom.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,27-39,41-44,47-49,52,54,56-59,61-62,64,66-67,69,71-76,78-82,84-85,87-89,91-92,94-96,98-99,101-103,105-108,110-111,113-115,117-118,120-122,124-128,130-133,136-138,140-144,146-150,152-153,155-157,159-162,164-165,167-169,171-172,174-176,178-179,181-184
+apps/meteor/client/views/audit/components/AppInfoField.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,27-39
+apps/meteor/client/views/directory/tabs/channels/ChannelsTable/ChannelsTableRow.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,8,28-34
+apps/meteor/ee/server/lib/audit/functions.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,22-32
+apps/meteor/server/lib/migrations.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-272
+apps/meteor/ee/server/hooks/omnichannel/manageDepartmentUnit.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,24-36,39-40
+ee/apps/ddp-streamer/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+docs/backend-folder-structure.md
+  s_b10171cbe51f8b::t_28f463b30b595d 80,123-125,127-130,136-137
+apps/meteor/server/lib/import/classes/converters/MessageConverter.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,12-18
+apps/meteor/server/lib/users/deleteUser.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,11,20,24,28-52,55-56,97,121,130,134,193,195,284,303,307-308,316,325-340,363-370
+  s_b10171cbe51f8b::t_233cf02c90cbb0 371
+apps/meteor/ee/server/lib/ldap/EEManager.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,24-46,49,51,53-57,59,61-133,136-212
+apps/meteor/client/views/teams/contextualBar/members/RemoveUsersModal/RemoveUsersFirstStep.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 5-6,45-55
+apps/meteor/server/bridges/irc/irc-bridge/localHandlers/onJoinRoom.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-7
+apps/meteor/server/lib/rooms/removeUserFromRoom.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 55
+apps/meteor/server/bridges/irc/servers/RFC2813/commandHandlers.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-33
+apps/meteor/server/ufs/ufs-local.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 19-23,25-27
+apps/meteor/server/services/video-conference/renameCall.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,18,21-24
+.changeset/fuselage-stepper-collapsed.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/ee/server/lib/exchange/sync/contacts/syncContactsForUser.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-165
+apps/meteor/server/lib/rooms/cleanRoomHistory.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,48-63
+ee/packages/abac/src/user-auto-removal.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,18
+ee/packages/xmpp-server/src/service/XMPPServerService.ts
+  s_b10171cbe51f8b::t_12ff1848da827f 687,689
+  s_b10171cbe51f8b::t_28f463b30b595d 53-55,129-134,168,173-176,192-205,215-227,426-457,476,555-557,748,881,888-890,1033,1035
+apps/meteor/server/services/federation/utils.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,14-18,20,22-26,28,30-33,35-37,40-45,47-50,53-56,58,60,62-65,67-70,72-75,78-81,83,85,87-94,97-98,100-103,106-107,109-110,112-115
+apps/meteor/server/lib/refreshLoginServices.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,15-23
+apps/meteor/client/views/mediaCallHistory/CallHistoryPage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 6-7
+ee/packages/xmpp-server/docs/specs/chat-states.md
+  s_b10171cbe51f8b::t_28f463b30b595d 2-4,14-15,25-33,38-138,142-266,270,274-278,280-331,339,342-351,353-411,415-435
+apps/meteor/vite/staticBox/StaticBox.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/server/lib/notifications/mail-messages/functions/sendMail.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,30-44
+apps/meteor/server/lib/statusVisibility/resolveUsers.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-53
+apps/meteor/_public/images/logo/icon.svg
+  s_b10171cbe51f8b::t_28f463b30b595d 1-6
+apps/meteor/client/components/message/variants/room/RoomMessageContent.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 87-92
+apps/meteor/client/sidebar/TeamsPanel/TeamsPanel.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 13,24,74-77,106,129-132,139-140,143-145
+apps/meteor/client/views/admin/aiCenter/layout/AICenterCapabilityCard.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-40
+apps/meteor/client/views/admin/settings/Setting/inputs/BooleanSettingInput.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,32,35
+apps/meteor/client/views/conference/hooks/useStartConference.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/server/lib/callbacks.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 68
+apps/meteor/client/views/admin/viewLogs/layout/UsageDataPreview.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-19
+apps/meteor/client/views/audit/AuditPage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,33,36-39
+apps/meteor/server/lib/oauth/removeOAuthService.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,13-19
+apps/meteor/client/views/admin/integrations/NewBot.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,5-6,8-15
+apps/meteor/server/lib/omnichannel/departmentsLib.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,14-16,28-52,55,60,237
+apps/meteor/tests/e2e/admin-room.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 33,59
+ee/packages/federation-matrix/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+packages/css-in-js/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-17
+packages/apps/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-31
+apps/meteor/tests/end-to-end/api/rooms.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 42,3645-3695,4098-4165,6301-6318
+  s_b10171cbe51f8b::t_82cfbb15adeabb 6319-6320
+apps/meteor/client/views/room/MessageList/providers/MessageListProvider.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 5
+ee/packages/xmpp-server/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+.changeset/quiet-transcript-descriptions.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/_public/images/join-chat.svg
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/server/lib/omnichannel/Helper.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 3,297
+apps/meteor/client/views/root/MainLayout/MainLayout.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 11-12,20-21
+apps/meteor/client/sidebar/RoomList/RoomList.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 4,43-44,47,53,100-103,124-125
+apps/meteor/server/lib/rooms/removeUserFromRoom.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,12-25
+apps/meteor/ee/server/lib/exchange/sync/contacts/contactAvatars.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-87
+apps/meteor/_public/manifest.webapp
+  s_b10171cbe51f8b::t_28f463b30b595d 1-17
+apps/meteor/client/components/message/content/attachments/QuoteAttachment.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-57
+apps/meteor/client/views/home/HomePageHeader.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 3,9
+apps/meteor/server/routes/fileDecrypt.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-3,5-13
+apps/meteor/server/modules/apps/bridges/rooms.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,36-50
+apps/meteor/server/services/omnichannel-integrations/providers/twilio.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,45-54
+apps/meteor/.docker/Dockerfile.alpine
+  s_b10171cbe51f8b::t_28f463b30b595d 17,21
+apps/meteor/client/views/admin/customSounds/AddCustomSound.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,6,26,83-101
+ee/packages/xmpp-server/src/muc/MucRoom.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 6,16,20-27,59-62,94-100,146,148-151,156-159,239-259,264,266-274,277,281,283
+apps/meteor/server/lib/omnichannel/business-hour/filterBusinessHoursThatMustBeOpened.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-553
+apps/meteor/tests/e2e/image-gallery.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 122-143
+apps/expo-lab/tsconfig.json
+  s_b10171cbe51f8b::t_28f463b30b595d 6-9
+.changeset/irc-bridge-handler-events.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/server/lib/omnichannel/guests.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,113
+apps/meteor/server/lib/auth/oauth2-server/registerOAuthClient.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-190
+apps/meteor/client/views/admin/subscription/SubscriptionPage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 11,38-44
+apps/meteor/server/lib/debug.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-144
+apps/meteor/server/lib/omnichannel/business-hour/BusinessHourManager.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,35-44
+apps/meteor/client/views/conference/hooks/useProviderPlugin.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/client/views/teams/contextualBar/info/DeleteTeam/ChannelDeletionTable/ChannelDeletionTable.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,7-8,47-49,57,59,65,74
+ee/packages/xmpp-server/docs/specs/hosted-muc.md
+  s_b10171cbe51f8b::t_28f463b30b595d 59-63,68-74,96-108,135-136,178-179
+  s_b10171cbe51f8b::t_c1c7e01179b896 163
+  s_b10171cbe51f8b::t_6e212d602ebc95 174
+apps/meteor/server/services/video-conference/leaveCall.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,53-74,76-81,85-118,120-124,126-134,136,138-140,142-144,146,148-149,151-153,155-159,161,163,166-172,174,176-177,179-182,184,186-187,189-192,194,196-198,200,202-204,206-207,209-210,212,214-215,217-222,224,226-227,229-233,235,237-239,241-248,250,252-254,256-261,263,265-267,269-271,273,275-276,278-282,284,286-287,289-291,293,295-296,300-327,329-334,336-339,341-342,344-348,350-351,353-354,356-372,376-380,382-384,386-387,389,391-392,394-395,397,399-402
+apps/meteor/client/views/admin/rooms/EditRoom.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 4,9,172-182,184-200,202-208,210-283,285-304,306-324,326-378,381-389,395
+apps/meteor/server/services/video-conference/declineCall.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,39,47-53
+apps/meteor/server/lib/ui-master/inject.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 3-4,10-12,15-17,19-21,42,93-97,99,104-106,108-131,133-152
+apps/meteor/server/bridges/irc/irc-bridge/peerHandlers/userRegistered.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-37
+apps/meteor/server/api/v1/twoFactorChallenges.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 5-11,16,20-43,76-84,123,135-140
+apps/meteor/server/lib/cloud/version-check/functions/buildVersionUpdateMessage.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-147
+apps/meteor/server/hooks/messages/mentionUserNotInChannel.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 3,105-109
+apps/meteor/client/views/teams/contextualBar/TeamAutocomplete/TeamAutocomplete.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,8-9,39
+apps/meteor/server/lib/omnichannel/contacts/isVerifiedChannelInSource.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 8-11
+apps/meteor/server/services/calendar/service.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 64,67-70
+apps/meteor/server/services/video-conference/callMessage.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 29-41
+apps/meteor/client/styles/imports/general/react-root.css
+  s_b10171cbe51f8b::t_28f463b30b595d 9
+apps/meteor/server/lib/2fa/code/checkCodeForUser.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 61-67,69-83,86,88,90-96,99-103,105-106,108-110,112-123,126-132,134-137,139-140,142,146,148-149,151-162,164-165,167-174,176-192,195-202,205-207,209-216,218-222,224-225,227-229,231-234,236-242,244-247
+apps/meteor/.gitignore
+  s_b10171cbe51f8b::t_28f463b30b595d 74,91
+apps/meteor/tests/mocks/meteor-packages/meteor/ddp.js
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/server/lib/rootUrl.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-15
+apps/meteor/server/lib/users/saveUser/sendUserEmail.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 61-62
+ee/packages/xmpp-server/tests/integration/service-hosted-room-membership.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-149
+packages/cron/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/client/views/admin/integrations/outgoing/history/HistoryItem.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,11,59,67,74,80,86,92,98,105,113,121,129,137,145,153,161
+apps/meteor/client/views/conference/ConferenceUnauthorizedPage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/client/providers/SettingsProvider.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 6,23
+apps/meteor/server/lib/media/custom-sounds/startup/custom-sounds.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 3,7-8,10,47-49,106-108
+apps/meteor/server/lib/rooms/createRoom.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 61
+apps/meteor/client/views/root/MainLayout/AccessibilityShortcut.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 3,8
+apps/meteor/server/lib/realtime/websocket.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-46
+apps/meteor/_public/images/404.svg
+  s_b10171cbe51f8b::t_28f463b30b595d 1-323
+apps/meteor/client/views/admin/settings/groups/LDAPGroupPage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,78
+apps/meteor/server/lib/users/saveUser/saveUser.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 84-87
+apps/meteor/server/bridges/irc/startIrcBridge.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 9-13,16-17
+apps/meteor/server/meteor-methods/rooms/saveRoomSettings.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 91-93,120-137,211,233,298-303,315,416,443,527,530,540-554,569-572,574-579,581-591,593-597,624,628,656
+apps/meteor/lib/emoji-native/generateEmojiData.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-201
+ee/apps/presence-service/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/server/api/lib/getUserInfo.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-262
+apps/meteor/client/views/admin/engagementDashboard/users/ContentForHours.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 53,58
+apps/meteor/client/views/teams/contextualBar/info/LeaveTeam/LeaveTeamModal/LeaveTeamModalChannels.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 5-6,41-51
+apps/meteor/tests/e2e/video-conference-call-window.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 747-752
+apps/meteor/vite/workspacePackages.mjs
+  s_b10171cbe51f8b::t_28f463b30b595d 13
+ee/apps/ddp-streamer/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-21
+apps/meteor/_public/public/icons.html
+  s_b10171cbe51f8b::t_28f463b30b595d 1-404
+apps/meteor/server/lib/cas/createNewUser.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,19-26
+docs/frontend/fuselage-tamagui-components.md
+  s_b10171cbe51f8b::t_28f463b30b595d 55,121,123,126,134-138,158
+apps/meteor/server/lib/2fa/code/TOTPCheckForOAuth.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 26-32
+ee/packages/xmpp-server/src/muc/MucService.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 94
+apps/meteor/server/oauth2-server/oauth.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-413
+apps/meteor/server/services/video-conference/ringing.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,64,66-71,74-110,112-113,115-118,120,122-124,126-133,135,137-139,141-143,145,147-149,151-154,156,158-160,162-168,170,172-173,176-192,194-197,199,201-203,205-210,212,214-216,219-220,222-227,229,231-234,236-239,241-260,262-265,267,269-271,273-276,278,280-283,285-288,290,292-294,296-311,314-335,337-339,341-342,344-348,350-351,353-356,358,360-361,363-364,366,368-369,371-372,374,376,379-385,387,389-391,393-400,402,404-413,415,417-420
+apps/meteor/client/views/admin/emailInbox/EmailInboxForm.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 12,630,644
+apps/meteor/server/bridges/irc/irc-bridge/peerHandlers/nickChanged.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-18
+apps/meteor/server/lib/omnichannel/parseTranscriptRequest.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,23-29
+packages/apps-engine/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/client/views/admin/integrations/outgoing/OutgoingWebhookForm.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 27,417
+apps/meteor/client/views/teams/contextualBar/channels/TeamsChannels.stories.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-61
+apps/meteor/server/lib/dataExport/processDataDownloads.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,117-124,127-132,134-145,148-151,153-187,190,192,194-200,202-203,205-207,209-210,212-219,221-251
+apps/meteor/server/oauth2-server/metadata.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-122
+apps/meteor/client/views/admin/import/PrepareChannels.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-2,33,81,83
+.changeset/xmpp-startup-framing-shutdown-allow-list.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/server/configuration/configureBoilerplate.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 6,48
+apps/meteor/client/views/admin/import/PrepareImportPage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,4,14,24-25,206-223,225-236
+apps/meteor/server/modules/apps/bridges/uploads.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,24-35
+apps/meteor/client/views/mediaCallHistory/MediaCallHistoryInternal.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2
+apps/meteor/ee/server/hooks/abac/beforeRemoveRoomAbacAttributes.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,24-48
+apps/meteor/server/lib/statistics/functions/sendUsageReport.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,31-41
+apps/meteor/client/views/directory/tabs/teams/TeamsTable/TeamsTableRow.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,8,27-33
+apps/meteor/client/views/mediaCallHistory/CallHistoryRowInternalUser.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2-4
+apps/meteor/ee/server/lib/omnichannel/business-hour/Custom.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,51-60
+apps/meteor/client/views/admin/rooms/RoomRow.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 3,11,64-68
+apps/meteor/client/views/conference/ConferenceThreadOverRoom.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/server/lib/2fa/code/TOTPCheck.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,19-26
+apps/meteor/server/lib/cloud/syncWorkspace/syncCloudData.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,15-33,36-37
+apps/meteor/server/meteor-methods/platform/updateGroupKey.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,20-29,32-33
+apps/meteor/server/services/video-conference/busyStatus.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 72-94
+apps/meteor/tests/e2e/sidebar-rail-teams.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 137-148
+ee/packages/omni-core-ee/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-14
+packages/css-in-js/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/server/hooks/messages/sendNotificationsOnMessage.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,39-58
+apps/meteor/client/views/conference/ConferenceRoute.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,3,5-9
+apps/meteor/_public/images/manifest.json
+  s_b10171cbe51f8b::t_28f463b30b595d 1-19
+apps/meteor/ee/server/patches/mergeContacts.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,29-38
+apps/meteor/client/sidebar/DraftsPanel/DraftsPanel.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-86
+apps/meteor/ee/server/lib/omnichannel/QueueInactivityMonitor.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,34-45,48-49
+apps/meteor/client/views/admin/settings/groups/SAMLGroupPage/SamlMetadataModal.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,94-95
+apps/meteor/server/lib/rooms/addUserToRoom.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 108
+apps/meteor/server/lib/utils/lib/JWTHelper.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,25-31
+apps/meteor/_public/workers/index.js
+  s_b10171cbe51f8b::t_28f463b30b595d 1-108
+apps/meteor/server/lib/cloud/registerPreIntentWorkspaceWizard.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,15-25
+ee/packages/network-broker/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-11
+apps/meteor/client/lib/userPresence.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 28-29,104-108,117-126,141
+apps/meteor/_public/packages/rocketchat_livechat/assets/demo.html
+  s_b10171cbe51f8b::t_28f463b30b595d 1-39
+apps/meteor/client/views/room/body/hooks/useGetMore.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 8-9,50-51,53
+apps/meteor/server/lib/integrations/lib/validateOutgoingIntegration.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 9,82-90,92
+ee/packages/federation-matrix/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-32
+apps/meteor/client/components/TableCells/TableIdentityCell.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 8-11,21-61,63-64
+apps/meteor/server/bridges/irc/servers/RFC2813/parseMessage.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-27
+apps/meteor/tests/e2e/page-objects/admin-integrations.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 42-53
+apps/meteor/server/api/v1/middlewares/permissions.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-151
+apps/meteor/server/bridges/irc/servers/RFC2813/localCommandHandlers.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-116
+ee/packages/omni-core-ee/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/_public/images/gallery-skin.svg
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+.changeset/smaller-startup-chunk.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-6
+apps/meteor/client/views/admin/viewLogs/AnalyticsReports.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,5-7,17,21-22,24-34
+apps/meteor/client/views/room/ImageGallery/hooks/useImagesList.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 9-16,22,27
+ee/apps/xmpp-server-service/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-15
+apps/meteor/client/sidebar/TeamsPanel/TeamsPanel.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 3,80-81,99-118
+  s_b10171cbe51f8b::t_9023e13b1c097f 119
+apps/meteor/server/configuration/configureSMTP.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,31-38
+apps/meteor/server/cron/usageReport.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-66
+docs/getting-started.md
+  s_b10171cbe51f8b::t_28f463b30b595d 161-162
+apps/meteor/client/views/marketplace/layout/CategoryDropDownAnchor.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 7-8,17,27
+packages/authorization/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/client/views/conference/components/ConferenceRoomError.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/server/startup/initialData.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 38-51,54-241,244-246,248-252,254,256-314
+apps/meteor/server/lib/import/slack/SlackImporter.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,11-52,54-66,68-71,74-75
+apps/meteor/tests/e2e/message-mentions.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 139-142
+apps/meteor/client/views/audit/components/tabs/OmnichannelTab.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,7,32-33,47-48,71-72
+apps/meteor/server/settings/bots.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 5,11
+apps/meteor/server/lib/rooms/relinquishRoomOwnerships.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,40-47
+apps/meteor/client/sidebar/SidebarRail/SidebarRailOmnichannel.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-39
+apps/meteor/client/views/teams/ChannelDesertionTable/ChannelDesertionTableRow.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,7-8,25-33
+apps/meteor/ee/server/lib/saml/lib/insertOrUpdateSAMLUser.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 61-76
+ee/packages/xmpp-server/tests/end-to-end/connectivity.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 59
+apps/meteor/server/lib/messages/loadRoomHistory.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,16-25
+apps/meteor/server/lib/realtime/websocket.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 9,40
+apps/meteor/server/lib/users/getFullUserData.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,22-30,32-40,43
+apps/meteor/ee/server/lib/exchange/sync/contacts/runContactSync.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 4,12,73,86-91,120
+apps/meteor/ee/server/lib/contacts/deleteUserContacts.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-59
+apps/meteor/server/lib/omnichannel/closeRoom.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,197
+ee/packages/xmpp-server/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-15
+packages/apps/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/client/views/admin/customUserStatus/CustomUserStatusForm.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 3,102,124,127-134,140-141
+apps/meteor/client/views/admin/settings/Setting/inputs/ColorSettingInput.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,9,60-89,91-93,97-98,100-101
+apps/meteor/server/lib/autotranslate/autotranslate.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,36
+  s_b10171cbe51f8b::t_1e182757363985 37
+apps/meteor/server/lib/uikit/confirmViewFiles.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-111
+apps/meteor/client/views/teams/contextualBar/channels/TeamsChannels.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 3,14,24-25,103-104,108-109,114-117
+ee/packages/pdf-worker/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/server/api/ApiClass.refusals.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-131
+apps/meteor/client/sidebar/Sidebar.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 7,9,41-46
+apps/meteor/tests/end-to-end/api/request-seats.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-48
+apps/meteor/server/bridges/irc/startIrcBridge.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,27-34
+apps/meteor/vite/dev.mjs
+  s_b10171cbe51f8b::t_28f463b30b595d 51
+ee/packages/xmpp-server/tests/integration/inbound-addressing.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 238
+apps/meteor/client/sidebar/Inbox.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 9-10,19,62
+apps/meteor/server/lib/omnichannel/Assets.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-2,4
+apps/meteor/ee/server/lib/exchange/sync/calendar/registerCalendarSyncJob.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-282
+apps/meteor/server/lib/auth-providers/apple/loginHandler.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-109
+apps/meteor/client/views/conference/ConferenceStartPage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/server/lib/settingValidationRules.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 84
+apps/meteor/client/sidebar/OmnichannelPanel/index.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/ee/server/models/raw/LivechatUnit.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 3,102
+apps/expo-lab/src/FuselageHost.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/client/views/admin/settings/Setting/inputs/layout/AssetSettingControl.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-48
+apps/meteor/server/lib/uikit/interactionResponses.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 29-33
+apps/meteor/definition/externals/meteor/ddp.d.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,6-7
+apps/meteor/client/views/admin/settings/groups/OAuthGroupPage/OAuthGroupPage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,128,132
+apps/meteor/client/views/admin/settings/Setting/Setting.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 3,11,143-144,146
+apps/meteor/client/views/room/body/hooks/useGetMore.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 69-97
+  s_b10171cbe51f8b::t_c4e4a158b65967 98-99
+apps/meteor/ee/server/api/mcp/metadata.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-109
+apps/meteor/server/bridges/irc/irc-bridge/peerHandlers/disconnected.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-16
+apps/meteor/server/bridges/irc/servers/RFC2813/peerCommandHandlers.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-120
+.changeset/omnichannel-in-sidebar-rail.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-6
+apps/meteor/client/views/admin/integrations/incoming/IncomingWebhookForm.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 29,119
+apps/meteor/client/views/conference/providers/ConferenceProvider.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-2,11,24,81-89,196-197,240-241
+apps/meteor/ee/server/lib/apps/orchestrator.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 184
+apps/meteor/client/views/admin/subscription/components/cards/PlanCard/ManageLicenseModal/ManageLicenseModal.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 45,48
+apps/meteor/server/features/EmailInbox/EmailInbox_Incoming.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,49-66
+apps/meteor/ee/server/lib/ldap/Connection.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,13-28,31-32
+apps/meteor/server/lib/auth-providers/apple/handleIdentityToken.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-141
+apps/meteor/server/lib/validateEmailDomain.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-72
+docs/features/http-server.md
+  s_b10171cbe51f8b::t_28f463b30b595d 27-35,37-38,44-56,89-94
+ee/apps/omnichannel-transcript/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-21
+apps/meteor/server/lib/cloud/supportedVersionsToken/supportedVersionsChooseLatest.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-26
+ee/packages/media-calls/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-19
+apps/meteor/client/views/conference/hooks/useJoinableCalls.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/ee/server/lib/license/startup.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,18-31
+apps/meteor/server/modules/apps/converters/messages.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,20-26,28-29,32-33
+apps/meteor/server/routes/rnnoise.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 5,7-9,28-29,31-39,41,49,54,60-61,64,66,69-71,74-75
+ee/packages/presence/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-15
+ee/packages/xmpp-server/docs/adr/0013-reconfigure-restarts-the-listener-only-for-listener-settings.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/server/lib/omnichannel/contacts/mapVisitorToContact.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,193-204
+apps/meteor/server/bridges/irc/servers/RFC2813/index.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-198
+apps/meteor/server/lib/notifications/processDirectEmail.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 59-71
+apps/meteor/server/meteor-methods/messages/sendFileMessage.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,15-16,18,20-29,35,37-39,41-46,48-59,61,63,65,67-72,75-103,107-108,110-112,115-120,122,124-131
+ee/packages/xmpp-server/docs/operations.md
+  s_b10171cbe51f8b::t_28f463b30b595d 37-39,41-44
+packages/core-typings/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-31
+packages/css-supports/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-15
+apps/meteor/server/lib/omnichannel/contacts/registerContact.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 32-35
+apps/meteor/client/views/room/composer/messageBox/RichTextMessageBox.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 412-420
+apps/meteor/client/sidebar/TeamsPanel/TeamsPanelCollapser.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 3,19-21,23-33,37,44,68,72
+apps/meteor/server/lib/auth/restrictLoginAttempts.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,35-42
+apps/meteor/server/routes/avatar/index.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-4,7,10-12,16-36
+apps/meteor/ee/server/api/v1/middlewares/licenseRequired.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-49
+apps/meteor/client/views/conference/ConferenceChat.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 12
+apps/meteor/ee/server/api/mcp/dispatch.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-191
+apps/meteor/ee/server/lib/exchange/sync/contacts/runContactSync.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-351
+apps/meteor/definition/externals/node-dogstatsd.d.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/ee/server/lib/saml/lib/processRequest.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,84-103
+apps/meteor/lib/mimeTypes.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 5,18-102
+  s_b10171cbe51f8b::t_7015da260f1ccc 103
+apps/meteor/server/services/nps/service.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,29-38
+ee/packages/xmpp-server/docs/examples.md
+  s_b10171cbe51f8b::t_28f463b30b595d 165-166,176
+apps/meteor/ee/server/lib/exchange/sync/contacts/syncContactFolder.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 143,145-156,161-168,208,216-219,249,251
+apps/meteor/server/bridges/irc/irc-bridge/IrcUser.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/ee/server/lib/contacts/deleteUserContacts.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-10
+apps/meteor/server/lib/debug.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-57
+apps/meteor/server/lib/http/clientFiles.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-122
+apps/meteor/server/lib/ui-master/inject.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 5-7,20-30,34-36,38-42,45-51
+apps/meteor/ee/server/lib/license/airGappedRestrictions.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,46-51,53-71,74-75
+apps/meteor/server/lib/compareUserPasswordHistory.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,24-30
+apps/meteor/server/lib/auth/expireLoginTokens.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,18-24
+apps/meteor/_public/images/teams-voip-config.svg
+  s_b10171cbe51f8b::t_28f463b30b595d 1-104
+apps/meteor/server/bridges/irc/irc-bridge/peerHandlers/sentMessage.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-31
+apps/meteor/server/api/checkPermissions.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,10-16,18-19,22-23
+apps/meteor/server/lib/cloud/getWorkspaceAccessTokenWithScope.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,25-38
+apps/meteor/client/views/admin/users/AdminUsersPage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,57
+apps/meteor/server/bridges/irc/irc-bridge/peerHandlers/leftChannel.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-21
+apps/meteor/_public/images/logo/logo_dark.svg
+  s_b10171cbe51f8b::t_28f463b30b595d 1-17
+apps/meteor/server/meteor-methods/messages/sendFileMessage.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 164,182-184
+apps/meteor/tests/end-to-end/apps/app-livechat-room-creation.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-88
+apps/meteor/tests/mocks/meteor-packages/meteor/ddp-common.js
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/ee/server/lib/omnichannel/Helper.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,17-26
+apps/meteor/tests/setup/deferTracingSdk.cjs
+  s_b10171cbe51f8b::t_28f463b30b595d 1-25
+apps/meteor/tsconfig.json
+  s_b10171cbe51f8b::t_28f463b30b595d 50
+apps/meteor/server/lib/auth/accountEmails.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,45-61
+apps/meteor/ee/server/hooks/abac/scopeAdminRoomsForAbac.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,19-28,31-33,36-37
+apps/meteor/server/lib/ui-master/clientEntryTags.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-57
+apps/meteor/server/routes/avatar/contact.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,36-47
+ee/packages/xmpp-server/src/xml/StanzaParser.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 97-174
+packages/css-supports/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/client/components/TagList.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,6,15,19-21
+apps/meteor/client/views/admin/settings/layout/SettingsGroupCardDescription.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-26
+docs/coverage.md
+  s_b10171cbe51f8b::t_28f463b30b595d 100
+apps/meteor/client/lib/queryKeys.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 41-42
+apps/meteor/tests/data/apps/app-packages/index.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 34-35
+apps/meteor/client/components/ModalParagraph.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-17
+apps/meteor/ee/server/api/mcp/catalog.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-274
+apps/meteor/tests/e2e/utils/index.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 9
+apps/meteor/_public/images/abac-upsell-modal.svg
+  s_b10171cbe51f8b::t_28f463b30b595d 1-96
+apps/meteor/client/views/admin/integrations/outgoing/history/OutgoingWebhookHistoryPage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,117-134
+apps/meteor/client/views/admin/subscription/components/UpgradeToGetMore.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 63
+apps/meteor/client/views/audit/components/SecurityLogsTable.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,24-25,115-116,118-121,123-124,126-127,129,131-142,199-202
+apps/meteor/client/views/audit/layout/SecurityLogsFilters.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-26
+apps/meteor/client/views/mediaCallHistory/CallHistoryRowExternalUser.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2-4
+apps/meteor/ee/server/api/apps/uikit.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,13-14,36-59,69-70,76-77,334-346,396-428
+apps/meteor/server/lib/rooms/createRoom.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,15,54-75,373,386,388
+apps/meteor/_public/images/browserconfig.xml
+  s_b10171cbe51f8b::t_28f463b30b595d 1-13
+apps/meteor/server/meteor-methods/users/saveUserProfile.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,25-27,30-62,127-134,140
+apps/meteor/client/components/RoomAvatarLabel.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-20
+apps/meteor/server/lib/utils/lib/normalizeMessagesForUser.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,13-19
+.changeset/injected-files-byte-length.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/tests/e2e/administration.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 18,468-489
+  s_b10171cbe51f8b::t_daf18ac4cce2de 490
+apps/meteor/client/views/directory/RoomTags.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 4-5,13-14,16-21
+apps/meteor/client/views/audit/components/AuditLogEntry.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 9,28-32
+apps/meteor/tests/e2e/fixtures/addCustomOAuth.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 16
+apps/meteor/ee/server/api/mcp/server.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-209
+apps/meteor/ee/server/lib/contacts/resolveCallerContact.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-95
+apps/meteor/client/sidebar/DraftsPanel/DraftsListWrapper.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-14
+apps/meteor/client/views/admin/customSounds/EditSound.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2-12,23,41,131-149,152-158,164
+  s_b10171cbe51f8b::t_4377893180b37e 1
+apps/meteor/server/routes/avatar/room.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,22-29,31-32,35-36
+apps/meteor/client/views/directory/tabs/users/UsersTable/UsersTableRow.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 7,30-41
+apps/meteor/server/lib/banUserFromRoom.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,36-51,54-55
+apps/meteor/server/lib/import/classes/converters/RecordConverter.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 20-32
+  s_b10171cbe51f8b::t_48c3502a5310de 33
+apps/meteor/server/services/user/service.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,27-33
+apps/meteor/server/routes/i18n.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 3-5,10,12-15,17,19-20,22,25-26
+apps/meteor/server/services/apps-engine/service.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,28-36,38-41,44-45
+apps/meteor/tests/setup/deferTracingSdk.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-29
+ee/apps/presence-service/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-19
+.changeset/calm-rooms-scroll.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/lib/emoji-native/shortnameToUnicode.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-58
+ee/apps/xmpp-server-service/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+.changeset/safari-react-root-height.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+packages/core-services/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-30
+apps/meteor/ee/server/lib/apps/disableAppsWithAddonsCallback.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,17-29
+apps/meteor/client/views/marketplace/layout/dropDownAnchorStyle.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-27
+apps/meteor/server/lib/rooms/retention/cronPruneMessages.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,14-24,27-35,38-40,43
+apps/meteor/server/routes/avatar/utils.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,14,16-44,47-81,84-99,105,108-110,112-118,120-125,128-140,143-149,152-189,192-198,200-206,208-211,213-215,217-221,224-227,229-238,240-250,252-253,255-256,258-260
+apps/meteor/client/views/admin/integrations/EditIntegrationsPageWithData.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,24,28-34
+.changeset/fuselage-tamagui-l10.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-22
+apps/meteor/client/views/conference/ConferenceChat.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2-3
+.changeset/desktop-presence-reassert.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-6
+apps/meteor/client/views/admin/featurePreview/layout/FeaturePreviewImage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-12
+apps/meteor/client/views/admin/import/NewImportPage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 8,25,220-221,223,226-227,230-231,234-238,240-289,291,293,296-308
+apps/meteor/client/views/audit/components/AuditLogTable.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 75
+apps/meteor/server/bridges/irc/irc-bridge/localHandlers/onLogin.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-7
+apps/meteor/client/sidebar/DraftsPanel/DraftsPanel.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-70
+apps/meteor/tests/mocks/meteor-packages/meteor/facts-base.js
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/client/sidebar/RoomList/RoomListCollapser.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 17,21-30,38,46,74
+docs/frontend/layout.md
+  s_b10171cbe51f8b::t_28f463b30b595d 17,24,27-28,97
+apps/meteor/server/modules/apps/converters/converters.lookup.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,55-63,65-194,197-199,201-203,205,207-209,211-213,215-217,219-221,223-226,228-229,231-232,234-239,242-244,246-247
+.changeset/image-gallery-both-directions.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-8
+apps/meteor/client/views/admin/import/ImportProgressPage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,10,13,166-169,171,173,175-185
+apps/meteor/client/views/room/Header/RoomTopic.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 4,17
+apps/meteor/server/services/ai-search/service.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,68-100
+apps/meteor/server/api/default/openApi.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-2,5,10-11,18,156-165
+  s_b10171cbe51f8b::t_81c209170bbfea 166
+.changeset/table-cell-align-null.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/client/sidebar/OmnichannelPanel/OmnichannelPanelEmpty.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-22
+apps/meteor/client/lib/userPresence.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 205-241
+apps/meteor/server/bridges/slack/RocketAdapter.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-59
+apps/meteor/client/hooks/useWorkspaceInfo.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 4
+apps/meteor/client/views/admin/customUserStatus/layout/PresenceServiceLayout.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-25
+apps/meteor/ee/server/lib/saml/lib/saml.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 62-68,453-507
+  s_b10171cbe51f8b::t_53350ba82986f2 508
+apps/meteor/server/lib/2fa/twoFactorRequired.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-62
+apps/meteor/server/lib/http/listening/groupId.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,35
+  s_b10171cbe51f8b::t_a7f2f3fe840994 36
+apps/meteor/ee/server/lib/omnichannel/AutoTransferChatScheduler.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,63-74,77-78
+apps/meteor/client/components/RoomAvatarChip.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-22
+apps/meteor/server/lib/notifications/push/apn.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,26-33,35-37,40,42-57,60-64,66-68,70-73,75,78-82,84,87-91,93,96-100,102-104,107-111,113,116-128,131-132,134-140,144-148,150-152,154-155,157-158,160-163,165-167,169-170,172-173
+apps/meteor/server/lib/import/startup/store.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-8
+apps/meteor/server/lib/oauth/passportOAuthCallback.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,20-28,30-31,34,36-37,39-48,50-79,81,83-86,88-94,96-97,99-100,104-106,108-115,117-118,120-121,123-129,132-134,136-137,139-143,145-146,148-151,154-155,157-160,162-163,165-168,171-172,174,176-178,182-185,187-191,193-194,196-197,199-200,202-203,205-207,209-211,213-214,216-217
+.changeset/deep-plants-relax.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/server/lib/oauth/updateOAuthServices.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,17-24,26-31,34-35
+apps/meteor/server/lib/omnichannel/contacts/updateContact.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,19-44,47-48
+.changeset/forwarded-message-attachment-order.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/_public/images/logo/logo.svg
+  s_b10171cbe51f8b::t_28f463b30b595d 1-17
+apps/meteor/ee/server/hooks/abac/beforeCreateRoom.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,31-55
+apps/meteor/client/views/admin/import/PrepareContacts.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2-3,19,60,62
+apps/meteor/server/lib/auth-providers/custom-oauth/customOAuth.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 235
+apps/meteor/server/lib/media/file-upload/lib/FileUpload.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 4,29-50,53-54
+apps/meteor/server/api/v1/users.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 6,9,35,949-961,963-1066
+apps/meteor/client/components/ImageGallery/ImageGallery.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 107-110,113,118,201-206,208-209
+apps/meteor/server/lib/rooms/getRoomByNameOrIdWithOptionToJoin.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,61-75,78-79
+apps/meteor/server/lib/settingValidationRules.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,27-40,60,63
+apps/meteor/server/meteor-methods/messages/createDirectMessage.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,32-48
+apps/meteor/server/lib/2fa/functions/resetTOTP.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,30-40
+apps/meteor/tests/e2e/page-objects/fragments/sidebar.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 100-103,207-212,295-303,312-318
+  s_b10171cbe51f8b::t_7c0c2c8c5266f3 319
+apps/meteor/tests/end-to-end/api/contacts.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 4,23,344-374
+  s_b10171cbe51f8b::t_86be636dc0624c 375-377
+apps/meteor/vite/staticBox/plugin.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 29,95,97,99,119,121-123,125,183,219,287,352,366,378
+apps/uikit-playground/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+.changeset/outgoing-webhook-own-username.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/server/lib/import/startup/setImportsToInvalid.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-15
+apps/meteor/_public/enc.js
+  s_b10171cbe51f8b::t_28f463b30b595d 1-136
+.changeset/screen-share-zoom-fullscreen.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-8
+.changeset/bot-helpers-user-fields-deprecated.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-6
+.changeset/native-video-keyboard-shortcuts.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-9
+apps/meteor/server/lib/getMomentLocale.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,11-17
+apps/meteor/server/lib/utils/getURL.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 15-21
+apps/meteor/client/views/admin/import/PrepareUsers.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-2,29,77,79
+apps/meteor/client/views/admin/workspace/DeploymentCard/DeploymentCard.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 47
+apps/meteor/client/views/admin/sidebarItems.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,55,154-156,162
+apps/meteor/server/bridges/irc/irc-bridge/queue.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-54
+apps/meteor/server/lib/integrations/lib/triggerHandler.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-1010
+apps/meteor/server/api/lib/removeAttachmentMarkdown.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,7-12,15-16
+apps/meteor/server/lib/http/fallbackUrl.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-109
+apps/meteor/.storybook/main.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 35
+apps/meteor/client/views/home/DefaultHomePage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 14,39-60
+apps/meteor/client/navbar/NavBarSearch/NavBarAISearchInput.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 6,8,102-128
+apps/meteor/client/sidebar/DraftsPanel/index.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/server/lib/omnichannel/contacts/disableContact.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,26-33
+apps/meteor/server/lib/spotlight.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-320
+apps/meteor/server/meteor-methods/import/downloadPublicImportFile.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,34-45,48-49
+.github/workflows/ci.yml
+  s_b10171cbe51f8b::t_28f463b30b595d 693-703
+ee/packages/abac/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/ee/server/cron/notifyAdminsAboutRenewedApps.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-70
+apps/meteor/server/api/definition.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 295,331
+apps/meteor/client/views/audit/components/forms/DateRangePicker.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,14,130,137,204,208
+apps/meteor/server/lib/cas/middleware.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,28-36
+apps/meteor/server/lib/resetUserE2EKey.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,41-52
+apps/meteor/server/bridges/irc/servers/RFC2813/codes.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-521
+apps/meteor/client/lib/chats/flows/processMessageUploads.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-2,86
+apps/meteor/ee/server/lib/oauth/addOAuthService.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,77-83
+apps/meteor/ee/server/local-services/instance/service.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 61-66,68-69,71-74,76-83,85-90,92-93,95,97-98,100-102,104,106-107,109-114,116-117,119-120,122-123,125-126,130-133,135,137-139,141-142,144,146-148,151-177,180-184,186-187,189-191,193-197,199,201-203,207-219,221-228,230,232-242,244-251,253-254
+apps/meteor/server/lib/oauth/configureOAuthServices.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,27-40
+apps/meteor/client/views/audit/components/tabs/RoomsTab.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,23-43
+apps/meteor/client/views/root/hooks/useEscapeKeyStroke.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,20-43
+apps/meteor/server/bridges/irc/irc-bridge/localHandlers/onCreateUser.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-8
+apps/meteor/server/lib/rooms/createDirectRoom.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,35-45
+docs/features/outlook-server-to-server.md
+  s_b10171cbe51f8b::t_28f463b30b595d 94-98
+apps/meteor/server/lib/notifications/message/getEmailContent.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 24,26
+ee/packages/omnichannel-services/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-20
+apps/meteor/server/lib/notifications/queue/NotificationQueue.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,21-30
+apps/meteor/tests/setup/moduleCachePerSuite.cjs
+  s_b10171cbe51f8b::t_28f463b30b595d 1-87
+apps/meteor/server/lib/import/classes/converters/UserConverter.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,27-41
+apps/meteor/client/views/omnichannel/components/outboundMessage/components/OutboundMessageWizard/steps/MessageStep.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 19
+apps/meteor/server/startup/rateLimiter.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,94
+  s_b10171cbe51f8b::t_90016e9a651a93 95
+apps/meteor/tests/e2e/sidebar-rail-search.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 105,107-108,114-115,117
+ee/apps/queue-worker/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/client/views/admin/viewLogs/layout/UsageDataBriefing.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-38
+apps/meteor/server/lib/omnichannel/contacts/migrateVisitorToContactId.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,22-26,28-33,35-43,46-47
+.github/CODEOWNERS
+  s_b10171cbe51f8b::t_28f463b30b595d 9-10,18,21,27-53,56-90
+apps/meteor/client/views/teams/contextualBar/info/DeleteTeam/DeleteTeamChannels.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,7-8,38-54
+apps/meteor/lib/MentionsParser.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 9-15,18-25,29-42,45-47,49-51,53-55,58-69,74-80,84-89,92-94,96-98,100-102,105-116,120-125,129-134,140-151,153-158,160,162-165,167-170,172-175,177-182,185-188,190-193,195-196,198-201,203-208,210-211,213-218,220-225,227-230,232-237,240-244,246,248-251,253-256,258-261,264-269,271-277,279-283,285-289,292-295,297-301,303-309,311-315,317-321
+apps/meteor/client/views/admin/customUserStatus/CustomUserStatusService.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 5,8-9,16,19,22,27,38,44,49,55,64-65,67-87,89-114,117-118,126
+ee/packages/xmpp-server/docs/specs/remote-muc.md
+  s_b10171cbe51f8b::t_28f463b30b595d 84,86,171-181
+  s_b10171cbe51f8b::t_d01176ccc8469d 182
+apps/meteor/server/hooks/messages/processThreads.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,16-28,31-32
+ee/packages/xmpp-server/src/muc/MucRoom.spec.ts
+  s_b10171cbe51f8b::t_067498eff643ea 394-395
+  s_b10171cbe51f8b::t_28f463b30b595d 231,233-235,237-239,289-393
+apps/meteor/ee/server/lib/deviceManagement/session.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 21,23,62
+apps/meteor/tests/data/apps/app-packages/README.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1953-2025
+apps/meteor/ee/server/hooks/omnichannel/beforeNewRoom.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,11-18,21-22
+apps/meteor/ee/server/configuration/ldap.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-145
+apps/meteor/server/api/router.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-64
+apps/meteor/ee/server/api/mcp/dispatch.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 3,98
+apps/meteor/server/lib/2fa/code/EmailCheck.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-308
+apps/meteor/server/hooks/omnichannel/markRoomResponded.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,29-38
+apps/meteor/server/services/messages/hooks/BeforeSavePreventMention.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,13-25,27-28,31-32
+apps/meteor/server/lib/search/service/SearchResultValidationService.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,10-18
+ee/packages/media-calls/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/expo-lab/README.md
+  s_b10171cbe51f8b::t_28f463b30b595d 35
+apps/meteor/client/views/room/ImageGallery/ImageGalleryData.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 13-14,16,20,24-38
+apps/meteor/server/lib/metrics/lib/statsTracker.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-9
+apps/meteor/server/lib/2fa/code/PasswordCheckFallback.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,15-22
+apps/meteor/server/lib/notifications/message/email.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-269
+apps/meteor/tests/e2e/e2e-encryption/e2ee-encrypted-channels.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 186-187,227-228,232
+apps/meteor/lib/emoji-native/getEmojiConfig.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-99
+apps/meteor/client/views/admin/settings/Setting/MemoizedSetting.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,26,96,108
+apps/meteor/client/views/audit/components/AuditResult.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,19,21
+apps/meteor/client/views/admin/settings/Setting/inputs/AssetSettingInput.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,8,65-69,71-73,75-85,87-98
+apps/meteor/client/views/mediaCallHistory/useMediaCallInternalHistoryActions.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 4-5
+apps/meteor/server/lib/http/listening/meteorCompat/clusterWorkerSocketPath.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,16
+  s_b10171cbe51f8b::t_ea9ef7a18e54e8 17
+apps/meteor/server/lib/messaging/mentions/Mentions.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 11-45
+apps/meteor/server/meteor-methods/auth/createToken.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,31-37,40-41
+apps/meteor/client/sidebar/OmnichannelPanel/OmnichannelPanel.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-48
+apps/meteor/server/lib/omnichannel/departmentsLib.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 105-107
+docs/features/web-client-hosting.md
+  s_b10171cbe51f8b::t_28f463b30b595d 11-13,15-18,27-28,43,53-54,72
+packages/cron/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-13
+apps/meteor/server/routes/avatar/middlewares/auth.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,16-19,22-82,85-130
+apps/meteor/server/lib/utils/restrictions.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,10-16
+apps/meteor/client/views/teams/contextualBar/channels/AddExistingModal/AddExistingModal.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 6,17,23,39,92,94,106-108,113-118,121-122
+docs/features/video-conference-persistent-chat/README.md
+  s_b10171cbe51f8b::t_28f463b30b595d 325-334
+apps/meteor/ee/server/patches/airGappedRestrictionsWrapper.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,16-28,31-32
+apps/meteor/server/bridges/irc/servers/RFC2813/parseMessage.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-83
+ee/packages/xmpp-server/src/s2s/S2SManager.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 111,120-122,126,250-253
+apps/meteor/server/lib/rooms/banUserFromRoom.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,34-45,48-49
+apps/meteor/server/services/import/service.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-432
+apps/meteor/ee/server/lib/exchange/ExchangeProviderRegistry.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-114
+apps/meteor/client/views/root/hooks/useKeyboardShortcutsHotkey.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-2,7,10-12,14-17
+.changeset/outgoing-webhook-follow-username.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-7
+apps/meteor/client/views/conference/hooks/useProviderPlugin.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 8-9
+apps/meteor/ee/server/api/mcp/index.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-518
+apps/meteor/_public/images/outbound-message-upsell.svg
+  s_b10171cbe51f8b::t_28f463b30b595d 1-132
+apps/meteor/client/views/admin/customEmoji/layout/EmojiPreview.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-17
+apps/meteor/server/lib/2fa/lib/totp.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-60
+apps/meteor/_public/images/logo/safari-pinned-tab.svg
+  s_b10171cbe51f8b::t_28f463b30b595d 1-6
+apps/meteor/client/views/admin/settings/Setting/inputs/layout/ColorEditorRow.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-25
+apps/meteor/client/navbar/NavBarSettingsToolbar/UserMenu/KeyboardShortcutsModal.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2-4,17-69,76-79,83-86,118-120,125-126
+apps/meteor/server/lib/auth/oauth2-server/oauth2-server.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 18,134
+apps/meteor/client/views/omnichannel/components/outboundMessage/components/OutboundMessageWizard/forms/RecipientForm/RecipientForm.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 336-338
+apps/meteor/client/sidebar/lib/isSmallSearch.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-3
+apps/meteor/server/api/v1/rooms.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 15,47,73,616-629,638,1384-1424,1426-1531
+apps/meteor/server/lib/statusVisibility/effectiveStatus.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-88
+apps/meteor/server/lib/users/validateUsername.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,22
+  s_b10171cbe51f8b::t_408b23296453bf 23
+apps/meteor/client/components/FillingColumn.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-20
+apps/meteor/client/lib/ActionManager.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 83-90,108,164
+apps/meteor/client/views/admin/statusAndPresence/UserPresenceEditorForm.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 115
+apps/meteor/client/views/room/Header/RoomTopic.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 3-4,53-87
+  s_b10171cbe51f8b::t_129ee343cb784f 88-89
+apps/meteor/ee/server/lib/exchange/sync/contacts/contactAvatars.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 3,13,55-76
+  s_b10171cbe51f8b::t_7cb89b136c591f 77-78
+apps/meteor/client/views/admin/statusAndPresence/UserPresenceTabRow.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,11,13,41,49-52,54-57,62,64
+apps/meteor/server/lib/auth-providers/custom-oauth/transform_helpers.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-169
+apps/meteor/server/settings/lib/auditedSettingUpdates.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-321
+apps/meteor/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 28-30,60-61,308,317,412,440
+apps/meteor/server/api/lib/logMethodCallError.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,33
+  s_b10171cbe51f8b::t_8b29d27cb7884d 34
+apps/meteor/client/views/omnichannel/components/outboundMessage/components/OutboundMessageWizard/forms/RepliesForm/RepliesForm.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 234-236,250-252
+apps/meteor/ee/server/lib/omnichannel/requestPdfTranscript.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 11-20,22-23,26-27
+apps/meteor/server/api/webhooks.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-945
+apps/meteor/server/lib/users/deleteUser.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,20,28,120,160-164,194
+apps/meteor/server/routes/avatar/user.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,26-32,34-41,44,46-54,57-63,65,67-69,71-74,76-77,79-97,99-102,104-107,109-121,124-125,127-128,130,132-134,136-137,139,141,143-146,148-150,152-153,155-156,158-160,162-164,166-167,169,171-174,176-178,180-182,184,186-195,198-204,206,208-210,212-215,217-218,220-226,228-234,236-237,239-242,244-247,249,251,253-259,261-296,299-300,302-303,305,307-309,311-312,314,318-319,322-326,328-335,337,344
+ee/packages/abac/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-18
+ee/packages/xmpp-server/tests/end-to-end/hosted-muc.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 191,198,201-206,215-228,350,352,360-375,573,579,581-582
+ee/packages/presence/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/client/views/conference/lib/conferencePreflightMedia.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+apps/meteor/client/views/admin/aiCenter/AICenterOverview.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,8,42,45-46,50,53-54,56,83-84
+apps/meteor/server/lib/auth-providers/apple/applePassportOAuth.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 64-82,85-87,89-92,94,96-100,102-177,180-201
+.changeset/await-team-type-on-room-save.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/server/lib/utils/getURL.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 3,19
+apps/meteor/server/meteor-methods/rooms/removeUserFromRoom.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 88
+apps/meteor/client/views/marketplace/layout/RadioDropDownAnchor.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 6,18,27
+apps/meteor/client/views/admin/settings/SettingsGroupPage/SettingsGroupPage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,11,151,159
+apps/meteor/server/services/push/service.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,17-24,26-27,30-31
+apps/meteor/server/services/room/service.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 14,301-341,365
+apps/meteor/client/sidebar/SidebarRail/SidebarRailCallPanel.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 4
+apps/meteor/client/sidebar/DraftsPanel/DraftRow.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-35
+apps/meteor/client/views/admin/customEmoji/EditCustomEmoji.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,27-28,180,182,187-193,199
+apps/meteor/client/views/admin/integrations/outgoing/history/HistoryContent.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,12-19,21
+apps/meteor/server/services/statusVisibility/service.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-446
+.oxlintrc.json
+  s_b10171cbe51f8b::t_28f463b30b595d 19,513-528,563,622-660
+apps/meteor/client/views/conference/hooks/useNewCallMessages.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-151
+apps/meteor/client/views/conference/components/ConferenceUserPicker.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2
+apps/meteor/server/lib/ui-master/index.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 9,116
+apps/meteor/server/services/video-conference/expirePresenceLeases.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,43,46-61,158-167,170
+apps/meteor/client/navbar/NavBarSearch/NavBarAISearch.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 10
+apps/meteor/client/views/conference/ConferenceRoomPanel.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+ee/packages/xmpp-server/docs/compliance.md
+  s_b10171cbe51f8b::t_28f463b30b595d 17,28-29,42-43
+.github/workflows/ci-code-check.yml
+  s_b10171cbe51f8b::t_28f463b30b595d 112
+apps/meteor/server/api/lib/splitSendMessageFields.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 8-14,16-18,20,22-24,26-27,29,32-59,61-62,64,66-69,72-96,98-111
+apps/meteor/server/lib/oauth/verifyFunction.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,11-17
+apps/meteor/client/views/teams/layout/SelectAllHeader.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-20
+apps/meteor/ee/server/lib/exchange/legacyIntegrationRemoval.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-14
+apps/meteor/server/lib/notifications/email/transport.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,17-24
+apps/meteor/client/lib/e2ee/getDecryptedFileUrl.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 9
+apps/meteor/server/lib/notifications/push/push.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,18-30
+apps/meteor/server/lib/uikit/recordedViews.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-243
+ee/packages/xmpp-server/tests/integration/lifecycle.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-259
+apps/meteor/ee/server/patches/isAgentAvailableToTakeContactInquiry.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,19-26,29-30
+apps/meteor/server/api/v1/middlewares/metrics.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-355
+ee/apps/queue-worker/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-18
+ee/packages/license/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+ee/packages/xmpp-server/docs/specs/s2s-connectivity.md
+  s_b10171cbe51f8b::t_28f463b30b595d 108-109,166
+apps/meteor/server/lib/notifications/interceptDirectReplyEmails.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-158
+packages/apps/src/server/bridges/IListenerBridge.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 4
+apps/meteor/server/lib/http/listening/socketFile.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 16-86,88-95,97,99,101-102,104-106,108-184,187-190,192-196,199-244
+apps/meteor/server/modules/apps/converters/codecs/uploads.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,22-28,31-32
+apps/meteor/.docker/Dockerfile.debian
+  s_b10171cbe51f8b::t_28f463b30b595d 46,50
+ee/packages/pdf-worker/CHANGELOG.md
+  s_b10171cbe51f8b::t_28f463b30b595d 3-14
+apps/meteor/client/views/admin/featurePreview/AdminFeaturePreviewPage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 12,32,84-85,90-116
+apps/meteor/server/lib/auth/createUser.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,21-29
+apps/meteor/tests/e2e/oauth.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 17
+.changeset/navbar-section-stable-groups.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/client/views/teams/ChannelDesertionTable/ChannelDesertionTable.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,8-9,61,65-67,69-70,85
+apps/meteor/ee/server/lib/exchange/sync/contacts/syncUserContacts.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-156
+apps/meteor/client/views/teams/contextualBar/channels/TeamsChannelsListWrapper.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-12
+apps/meteor/server/lib/media/emoji-custom/startup/emoji-custom.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 3,8-9,11,77-79,127-129
+apps/meteor/client/views/omnichannel/cannedResponses/layout/CannedResponsesComposerPreview.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-2,7-35,46,52
+apps/meteor/client/views/admin/integrations/layout/CodeSample.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-32
+apps/meteor/client/views/teams/contextualBar/channels/AddExistingModal/RoomsAvailableForTeamsAutoComplete.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,9,69-71
+apps/meteor/jest.config.mjs
+  s_b10171cbe51f8b::t_28f463b30b595d 18,26-27
+apps/meteor/server/services/video-conference/addUserToCall.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 60-73,75-83
+apps/meteor/client/sidebar/Inbox.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 36
+apps/meteor/client/sidebar/SidebarRail/SidebarRail.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 8,11,15,53-54,72-74
+apps/meteor/client/views/teams/layout/ChannelSelectionCell.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-40
+apps/meteor/server/api/ApiClass.auth.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-111
+apps/meteor/client/views/omnichannel/sidebarItems.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-2,88
+apps/meteor/server/bridges/irc/irc-bridge/handlers.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-80
+apps/meteor/server/services/omnichannel-analytics/utils.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1
+ee/packages/omnichannel-services/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+.changeset/siderail-drafts.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/client/views/audit/components/AuditFiltersDisplay.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,20,28
+apps/meteor/server/bridges/irc/irc-bridge/registerLocalUser.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-33
+apps/meteor/server/lib/cas/updateCasService.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,14-21,24-25
+apps/meteor/server/lib/statistics/lib/UAParserCustom.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-74
+apps/meteor/server/routes/userDataDownload.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 5,10-11,13,61-65,92
+apps/meteor/tests/e2e/feature-preview.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 172-173,207-209,222,335,401,500,609,615,617,620,624,626
+apps/meteor/tests/end-to-end/api/users.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 4073,4075-4091,4095,4100-4102
+apps/meteor/client/views/conference/ConferenceRouteContent.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-58
+apps/meteor/client/views/admin/oauthApps/EditOauthAppWithData.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,36
+apps/meteor/server/lib/cors/cors.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 6,81,155-169
+apps/meteor/server/lib/omnichannel/contacts/resolveContactConflicts.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,22-34,37-38
+apps/meteor/server/lib/omnichannel/Helper.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,71-106,109-110
+apps/meteor/server/api/v1/middlewares/logger.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-119
+apps/meteor/server/meteor-methods/rooms/saveRoomSettings.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 262,267,310
+apps/meteor/server/bridges/irc/irc-bridge/peerHandlers/joinedChannel.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-25
+apps/meteor/server/modules/apps/converters/converters.golden.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,493
+  s_b10171cbe51f8b::t_e969c923a8a99c 494
+apps/meteor/client/views/conference/hooks/useJoinOrSwitchCallModal.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/ee/server/cron/notifyAdminsAboutInvalidApps.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-64
+apps/meteor/client/views/teams/contextualBar/info/TeamsInfo.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,76-78,80-82
+ee/packages/xmpp-server/src/events.ts
+  s_b10171cbe51f8b::t_ccb485dd966721 27
+apps/meteor/server/meteor-methods/auth/sendForgotPasswordEmail.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,14-22
+apps/meteor/server/services/omnichannel/queue.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 48-52,54-60,62-79,82-83
+apps/meteor/ee/server/patches/verifyContactChannel.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,43-52,55-56
+apps/meteor/ee/server/lib/saml/loginHandler.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,22-36,39-54,57-58
+apps/meteor/client/views/admin/settings/groups/EnterpriseGroupPage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,7,20,24-31,37-46,60
+apps/meteor/ee/server/hooks/abac/filterDefaultChannelsForUser.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,42-62
+apps/meteor/server/hooks/omnichannel/sendToCRM.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,15-22,25-34,37-38
+apps/meteor/server/lib/2fa/code/EmailCheckForOAuth.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-124
+apps/meteor/server/meteor-methods/rooms/addAllUserToRoom.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,54,64
+ee/packages/xmpp-server/tests/integration/s2s.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 145
+packages/core-services/src/types/IXMPPServerService.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 14-17
+apps/meteor/client/components/ContentColumn.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 7-10,22-32
+apps/meteor/server/settings/theme/server.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 10,28
+apps/meteor/client/views/mediaCallHistory/CallHistoryRowUnknownUser.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2-3
+apps/meteor/client/components/message/variants/thread/ThreadMessageContent.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 71-76
+apps/meteor/ee/server/hooks/omnichannel/afterInquiryQueued.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,18-35,38-39
+apps/meteor/server/routes/userDataDownload.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,10-11,17,63-77,95-96,99-120,226-244
+  s_b10171cbe51f8b::t_969d703220f529 245
+apps/meteor/client/views/audit/components/tabs/UsersTab.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,32-47
+apps/meteor/server/services/media-call/service.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,64-97
+apps/meteor/server/api/ApiClass.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-74
+.oxfmtrc.json
+  s_b10171cbe51f8b::t_28f463b30b595d 20
+apps/meteor/server/services/room/service.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,19-24,30-33,37-44,82-124,588-672
+  s_b10171cbe51f8b::t_3c5fdc1a92a55d 673
+apps/meteor/client/views/room/MessageList/hooks/usePrependShift.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-16
+apps/meteor/client/sidebar/TeamsPanel/hooks/useSidebarTeams.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,26,28,32-37,49,53,55
+apps/meteor/client/components/ModalBody.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-13
+apps/meteor/ee/server/lib/livekit/capabilities.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,20-26
+apps/meteor/tests/data/livechat/department.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 9
+apps/meteor/server/api/lib/getServerInfo.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,39
+  s_b10171cbe51f8b::t_d5abef3ce79963 40
+apps/meteor/client/views/omnichannel/components/outboundMessage/components/OutboundMessageWizard/OutboundMessageWizard.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 20
+apps/meteor/client/views/teams/contextualBar/info/ConvertToChannelModal/ModalSteps/FirstStep.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 5-6,45-56
+apps/meteor/ee/server/requestSeatsRoute.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-151
+apps/meteor/server/hooks/messages/notifyAuthorOnReaction.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,12-26,29-30,33-34
+apps/meteor/server/features/EmailInbox/EmailInbox_Outgoing.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,54-70
+.github/VULNERABILITY_REPORT.yml
+  s_b10171cbe51f8b::t_28f463b30b595d 1-60
+apps/meteor/client/views/home/layout/HomeCardCell.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-18
+apps/meteor/client/sidebar/DraftsPanel/useDrafts.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-34
+apps/meteor/server/api/ApiClass.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 9-16,19,58,73-109,157,468-485,865,886-899,944,1011,1041,1044-1045,1047-1050,1052-1104,1106-1112,1115-1121
+  s_b10171cbe51f8b::t_8449461b97e12d 1122
+apps/meteor/ee/server/lib/omnichannel/LivechatEnterprise.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 3-11,20-59,110-113,151-155
+apps/meteor/server/lib/import/classes/Importer.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,65-79
+apps/meteor/server/lib/notifications/reaction/notifyAuthorOnReaction.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 79
+apps/meteor/server/lib/shared/disableCustomScripts.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,13-20
+apps/meteor/client/views/teams/contextualBar/channels/TeamsChannels.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 4-5,8,10,15,19-20,65-70
+  s_b10171cbe51f8b::t_9906a8104fc4b7 71
+apps/meteor/server/lib/omnichannel/rooms.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 2,288
+apps/expo-lab/metro.config.js
+  s_b10171cbe51f8b::t_28f463b30b595d 9-10
+apps/meteor/server/meteor-methods/messages/sendMessage.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,27-41
+apps/meteor/server/modules/apps/bridges/bridges.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-242
+apps/meteor/client/views/admin/statusAndPresence/useResetUserPresenceRules.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 33
+apps/meteor/tests/e2e/admin-users.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 37
+apps/meteor/server/lib/users/setUsername.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,76
+  s_b10171cbe51f8b::t_342131c57bdfe6 77
+apps/meteor/.meteorignore
+  s_b10171cbe51f8b::t_28f463b30b595d 6
+apps/meteor/tests/data/interactions.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-2
+ee/packages/xmpp-server/src/XMPPServer.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 218-221,226-231
+  s_b10171cbe51f8b::t_e04ff7a4b8afd7 232-233
+ee/apps/authorization-service/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+.changeset/rate-limit-before-validation.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/client/views/conference/providers/useOngoingCallsList.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/_public/images/conf-call-config.svg
+  s_b10171cbe51f8b::t_28f463b30b595d 1-142
+apps/meteor/server/api/v1/ai-search.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 121-139
+apps/meteor/client/views/admin/mailer/MailerPage.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 23,70-180
+apps/meteor/server/lib/2fa/MethodInvocationOverride.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-15
+apps/meteor/server/lib/messaging/reactions/setReaction.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,38-52,55-56
+apps/meteor/client/views/admin/settings/Setting/inputs/CodeMirror/layout/CodeEditorFrame.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-50
+apps/meteor/tests/end-to-end/api/http-routes.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 11,36-43,675,688,707,743-844,919-929,937-956
+ee/packages/xmpp-server/docs/adr/0017-reconfigure-restarts-the-listener-for-listener-settings-and-the-allow-list.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-50
+apps/meteor/server/lib/realtime/routes.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 5,9
+apps/meteor/server/lib/auth/insertUser.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,33-64
+apps/meteor/client/sidebar/SidebarRail/SidebarRailDrafts.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-43
+apps/meteor/client/views/audit/components/AuditForm.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,7,53-55,62-63,67,72-78
+apps/meteor/tests/e2e/page-objects/conference-window.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 3-4,266-269,274-276
+apps/meteor/client/lib/ActionManager.spec.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 14,151,158-161,170,172,177-189
+apps/meteor/client/views/room/contextualBar/Info/ChannelToTeamModal/ChannelToTeamSelection.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 2,4,18,36-41
+.changeset/sidebar-search-group-header.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/meteor/definition/externals/meteor/ddp-common.d.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 6-7
+apps/meteor/client/views/room/MessageList/MessageList.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 28,90,116,294,303
+apps/meteor/ee/server/cron/readReceiptsArchive.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-225
+apps/meteor/client/components/message/content/attachments/QuoteAttachment.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 19,42-43,68,70,74-78
+apps/meteor/packages/rocketchat-livechat/plugin/build.bat
+  s_b10171cbe51f8b::t_28f463b30b595d 8
+apps/meteor/client/views/admin/import/layout/ImportProgress.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-21
+apps/meteor/client/views/audit/components/tabs/DirectTab.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1,32-47
+apps/meteor/client/views/omnichannel/components/outboundMessage/components/OutboundMessageWizard/steps/RecipientStep.spec.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 19
+apps/meteor/server/api/v1/middlewares/experimental.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-89
+apps/meteor/client/sidebar/RoomList/SidebarItemTemplateWithData.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 23-28,39-40,55,70-71,84-88,116,195
+  s_b10171cbe51f8b::t_633cddc640b357 196-197
+apps/meteor/ee/server/api/mcp/transport.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-76
+apps/meteor/server/lib/dataExport/uploadZipFile.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,19-25,27-30,32-45,48-49
+apps/meteor/client/sidebar/OmnichannelPanel/OmnichannelPanelEmpty.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-44
+apps/meteor/server/bridges/irc/irc-bridge/localHandlers/onCreateRoom.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-14
+apps/meteor/server/lib/notifications/email/api.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,44-51,53-71,74-77,80-83,86-89,92-95,98-101,104-107,110-113,116-119,124-125,127-129,131-136,138-142,144,147-154,156-160,162-163,165-167,169-170,172,175-180,182-183,185-186,188,190-193,195-196,198,200-203,205-206,208-209,211-231,233-234,236-239,241-242,244-247,249-251,253,255-257,259-262
+apps/meteor/server/services/upload/service.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-427
+apps/meteor/tests/e2e/utils/integrations.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-24
+apps/meteor/vite/vite.config.mts
+  s_b10171cbe51f8b::t_28f463b30b595d 5,25,337-358,364-365,369,373-375,384-385,387,392-395,446,482-491,523-524
+ee/packages/network-broker/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/ee/server/lib/exchange/sync/contacts/syncContactFolder.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-453
+packages/core-services/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/server/services/video-conference/listJoinableCalls.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 42,45-50
+apps/meteor/client/components/WrappingOptionLabel.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 10-12
+apps/meteor/client/views/admin/settings/Setting/inputs/CodeMirror/layout/CodeEditorSurface.tsx
+  s_b10171cbe51f8b::t_28f463b30b595d 1-29
+apps/meteor/server/lib/rooms/deleteRoom.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-2,13-15
+ee/apps/account-service/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 3
+apps/meteor/server/lib/users/validateCustomFields.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1-52
+.changeset/mention-not-in-room-warning.md
+  s_b10171cbe51f8b::t_28f463b30b595d 1-5
+apps/expo-lab/package.json
+  s_b10171cbe51f8b::t_28f463b30b595d 17
+apps/meteor/ee/server/lib/exchange/sync/contacts/syncUserContacts.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 73-79
+apps/meteor/server/startup/startupTasks.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 13,39
+apps/meteor/server/lib/omnichannel/conditionalLockAgent.test.ts
+  s_b10171cbe51f8b::t_28f463b30b595d 1,21-28
+SECURITY.md
+  s_b10171cbe51f8b::t_864cfd5eaac5a1 51-58
+packages/ddp-client/CHANGELOG.md
+  s_b10171cbe51f8b::t_4c6ef70ad8d4c4 3-17
+packages/ddp-client/package.json
+  s_b10171cbe51f8b::t_2dde1785cc8f18 3
+packages/ddp-server/CHANGELOG.md
+  s_b10171cbe51f8b::t_f23363379020d4 3-16
+packages/ddp-server/package.json
+  s_b10171cbe51f8b::t_65609bd951f51f 3
+packages/desktop-api/src/index.ts
+  s_b10171cbe51f8b::t_ee977256623904 91-92
+packages/emitter/CHANGELOG.md
+  s_b10171cbe51f8b::t_1e32dcaf9b9bf0 3-8
+packages/emitter/package.json
+  s_b10171cbe51f8b::t_22907541bc6950 3
+packages/exchange/CHANGELOG.md
+  s_b10171cbe51f8b::t_376b534fa504ec 3-24
+packages/exchange/package.json
+  s_b10171cbe51f8b::t_fbef2727a78345 3
+packages/exchange/src/definition/IExchangeProvider.ts
+  s_b10171cbe51f8b::t_f5fdb30953c112 18-20
+packages/exchange/src/definition/types.ts
+  s_b10171cbe51f8b::t_8e482d1f4ee9eb 53,90-91,97-103
+packages/exchange/src/errors.ts
+  s_b10171cbe51f8b::t_5bf5434e332300 22,24-25
+packages/exchange/src/ews/EwsTransport.spec.ts
+  s_b10171cbe51f8b::t_1369d5f33c682b 3-4,17-21,174-222
+packages/exchange/src/ews/EwsTransport.ts
+  s_b10171cbe51f8b::t_fb6cb84996e8d9 41-43,102-103,116-117,155-158,170-172,175,183-188,308-316,321-326,339-343
+packages/exchange/src/ews/EwsTransportPool.spec.ts
+  s_b10171cbe51f8b::t_1eada88bf0fb1e 14,25,82-92
+packages/exchange/src/ews/EwsTransportPool.ts
+  s_b10171cbe51f8b::t_9229c8600e5d61 27-32
+packages/exchange/src/ews/ExchangeEwsProvider.spec.ts
+  s_b10171cbe51f8b::t_5a60b4fe5403e3 34-35,46-53
+packages/exchange/src/ews/ExchangeEwsProvider.ts
+  s_b10171cbe51f8b::t_393be59052fd55 125-128,489
+packages/exchange/src/ews/IEwsTransport.ts
+  s_b10171cbe51f8b::t_903d7f7a25f18a 7-9
+packages/exchange/src/graph/GraphTokenClient.spec.ts
+  s_b10171cbe51f8b::t_dfe7664ed58d55 249-255
+packages/exchange/src/graph/MicrosoftGraphProvider.spec.ts
+  s_b10171cbe51f8b::t_2fe72b3c6d04c3 256-266,288-295,475-488,508,513-579,608-611
+packages/exchange/src/graph/MicrosoftGraphProvider.ts
+  s_b10171cbe51f8b::t_a1cb1355c40242 19,28-29,177,184,186,251,256,266-270,272-276,278-281,283-286,288-290,292-295,297-302,304-307,309,311,313-327,331-338,412,443,460,468-473,476,502-505,584-594
+packages/exchange/src/http/fetchGraphWithRetry.ts
+  s_b10171cbe51f8b::t_3203129da29fb7 18-19,51-55,115-117
+packages/exchange/src/index.ts
+  s_b10171cbe51f8b::t_dd1ee3cdd4733d 27
+packages/exchange/src/registry.spec.ts
+  s_b10171cbe51f8b::t_6e527b6aeb05ad 55-56,63,74-93
+packages/exchange/src/registry.ts
+  s_b10171cbe51f8b::t_dfbb94410dc822 14,16-19
+packages/exchange/src/sync/calendar/runCalendarSync.spec.ts
+  s_b10171cbe51f8b::t_1cef53797fe8a1 35,144-169
+packages/exchange/src/sync/calendar/runCalendarSync.ts
+  s_b10171cbe51f8b::t_9eeaf95b57329a 13,58,106
+packages/exchange/src/sync/calendar/syncCalendarWindow.spec.ts
+  s_b10171cbe51f8b::t_cb2861a72b7d77 129-144,346
+packages/exchange/src/sync/calendar/syncCalendarWindow.ts
+  s_b10171cbe51f8b::t_0c17eb6555e171 76,113,125
+packages/exchange/src/sync/limits.ts
+  s_b10171cbe51f8b::t_045279cf0cbc82 7-9
+packages/exchange/src/sync/throttledStreak.ts
+  s_b10171cbe51f8b::t_8edf00809ea54b 1-3,5-6,8-9,11-13,15
+packages/fuselage-forms/CHANGELOG.md
+  s_b10171cbe51f8b::t_6a3ba34f0a37f6 3-13
+packages/fuselage-forms/package.json
+  s_b10171cbe51f8b::t_e74b1b043fce77 3,74-77
+packages/fuselage-hooks/CHANGELOG.md
+  s_b10171cbe51f8b::t_02555f11aa3df2 3-12
+packages/fuselage-hooks/package.json
+  s_b10171cbe51f8b::t_f0976fcf843c25 3
+packages/fuselage-toastbar/CHANGELOG.md
+  s_b10171cbe51f8b::t_0cad68df1da4ed 3-14
+packages/fuselage-toastbar/package.json
+  s_b10171cbe51f8b::t_324d51f80a4c64 3,72-75
+packages/fuselage-tokens/CHANGELOG.md
+  s_b10171cbe51f8b::t_b5e09d9ea9cc1b 3-12
+packages/fuselage-tokens/package.json
+  s_b10171cbe51f8b::t_e4d0abf3303a3f 3
+packages/fuselage-ui-kit/CHANGELOG.md
+  s_b10171cbe51f8b::t_a9856f7d6c13d1 3-74
+packages/fuselage-ui-kit/package.json
+  s_b10171cbe51f8b::t_230a5807e511ec 3,92-95
+packages/fuselage-ui-kit/src/blocks/CarouselBlock.spec.tsx
+  s_b10171cbe51f8b::t_bfecf0c75aaff0 2,4-5,26-43,55,63-73,75-78,80-106
+packages/fuselage-ui-kit/src/blocks/CarouselBlock.tsx
+  s_b10171cbe51f8b::t_1416953ecdb072 19,30-31,33-34,38,44,48,50-51
+packages/fuselage-ui-kit/src/blocks/DataTableBlock.tsx
+  s_b10171cbe51f8b::t_ebd6153136efeb 176,183
+packages/fuselage-ui-kit/src/blocks/ImageBlock.spec.tsx
+  s_b10171cbe51f8b::t_cc517edf43fa64 1-54
+packages/fuselage-ui-kit/src/blocks/InfoCard.spec.tsx
+  s_b10171cbe51f8b::t_05efd5a7912d23 1-49
+packages/fuselage-ui-kit/src/blocks/InputBlock.spec.tsx
+  s_b10171cbe51f8b::t_ad12ef7969235b 2,4,6,9-34,50-84
+packages/fuselage/CHANGELOG.md
+  s_b10171cbe51f8b::t_828fb68cf7a896 3-123
+packages/fuselage/README.md
+  s_b10171cbe51f8b::t_c24eef8c37e5a5 30
+packages/fuselage/package.json
+  s_b10171cbe51f8b::t_6f11d65db40588 3,85,120-123
+packages/fuselage/scripts/frame-values/AudioPlayer.mts
+  s_b10171cbe51f8b::t_5b2d43edd776a6 1-105
+packages/fuselage/scripts/frame-values/AutoComplete.mts
+  s_b10171cbe51f8b::t_32cf83117bc7ab 1-29
+packages/fuselage/scripts/frame-values/Bubble.mts
+  s_b10171cbe51f8b::t_4e922e4be1dfc0 1-126
+packages/fuselage/scripts/frame-values/Card.mts
+  s_b10171cbe51f8b::t_ca018ae6f181d3 1-97
+packages/fuselage/scripts/frame-values/CardGroup.mts
+  s_b10171cbe51f8b::t_d32bfcaa0cc0fb 1,3-57
+packages/fuselage/scripts/frame-values/Chevron.mts
+  s_b10171cbe51f8b::t_d8a124ed6e319d 1-30
+packages/fuselage/scripts/frame-values/Chip.mts
+  s_b10171cbe51f8b::t_994d0a93768b59 7,73-74
+packages/fuselage/scripts/frame-values/Dropdown.mts
+  s_b10171cbe51f8b::t_199f0c589370f5 1-29
+packages/fuselage/scripts/frame-values/Grid.mts
+  s_b10171cbe51f8b::t_7a2eb8bee7afc4 1-76
+packages/fuselage/scripts/frame-values/InputBox.mts
+  s_b10171cbe51f8b::t_f871f6338700b3 1-288
+packages/fuselage/scripts/frame-values/Item.mts
+  s_b10171cbe51f8b::t_27952ec19651ab 6,52-54,134-137,139-142,157-174,177-180,183
+packages/fuselage/scripts/frame-values/LinkButton.mts
+  s_b10171cbe51f8b::t_1f95d21eaa1321 1,3-49
+packages/fuselage/scripts/frame-values/Menu.mts
+  s_b10171cbe51f8b::t_e65bf02248a59e 1-42
+packages/fuselage/scripts/frame-values/MessageGenericPreview.mts
+  s_b10171cbe51f8b::t_2cf591ee6c021a 1-231
+packages/fuselage/scripts/frame-values/MessageReactions.mts
+  s_b10171cbe51f8b::t_aaf953b0bb65b7 6,62-82,91
+packages/fuselage/scripts/frame-values/Modal.mts
+  s_b10171cbe51f8b::t_afbab3e93ba276 1-175
+packages/fuselage/scripts/frame-values/Options.mts
+  s_b10171cbe51f8b::t_6928c2e0693808 1-40
+packages/fuselage/scripts/frame-values/PopoverSurface.mts
+  s_b10171cbe51f8b::t_e7a30c2454c257 1-35
+packages/fuselage/scripts/frame-values/Select.mts
+  s_b10171cbe51f8b::t_615691061d93ff 1-203
+packages/fuselage/scripts/frame-values/Slider.mts
+  s_b10171cbe51f8b::t_233a594d2d00ab 1-67
+packages/fuselage/scripts/frame-values/SplitButton.mts
+  s_b10171cbe51f8b::t_d39584266880a0 1-37
+packages/fuselage/scripts/frame-values/Stack.mts
+  s_b10171cbe51f8b::t_ec139baad7f121 1-57
+packages/fuselage/scripts/frame-values/StepperCollapsed.mts
+  s_b10171cbe51f8b::t_05913c4965356a 1,3-46
+packages/fuselage/scripts/frame-values/Text.mts
+  s_b10171cbe51f8b::t_52fcab647939b2 1-73
+packages/fuselage/scripts/frame-values/Tile.mts
+  s_b10171cbe51f8b::t_7b67753b080c0d 1-23
+packages/fuselage/scripts/frame-values/ToastBar.mts
+  s_b10171cbe51f8b::t_bcb165959de685 1-29
+packages/fuselage/scripts/frame-values/Tooltip.mts
+  s_b10171cbe51f8b::t_592fc54903ea38 1-38
+packages/fuselage/scripts/frame-values/VideoPlayer.mts
+  s_b10171cbe51f8b::t_aed968403a5668 1-194
+packages/fuselage/scripts/frame-values/lib/fixture/Probe.tsx
+  s_b10171cbe51f8b::t_fdce9cd2bb7126 1
+packages/fuselage/scripts/frame-values/lib/tileFrames.mts
+  s_b10171cbe51f8b::t_94ab73d6713954 1-26
+packages/fuselage/scripts/generate-tamagui-tokens.mts
+  s_b10171cbe51f8b::t_5a1fd009764b2a 20
+packages/fuselage/scripts/verify/css-hacks.baseline.json
+  s_b10171cbe51f8b::t_e2dc12695de69b 2,4,30-32,56-58,75-76,119-120,123,147-149,183-184,218-220,227-228,254-257,260,291-292,299-301,308-309,317-318,345-346,363-364,367,381-382
+packages/fuselage/scripts/verify/frame-platform.test.mjs
+  s_b10171cbe51f8b::t_ba260f5bd01186 9,12
+packages/fuselage/scripts/verify/selector-inventory.baseline.json
+  s_b10171cbe51f8b::t_2ca5026ad26380 4,26,60,62-63,66
+packages/fuselage/src/components/Accordion/Accordion.tsx
+  s_b10171cbe51f8b::t_42c6fbf4a7e0b4 1
+packages/fuselage/src/components/Accordion/AccordionItem.tsx
+  s_b10171cbe51f8b::t_51a91761dfcf67 2
+packages/fuselage/src/components/AnimatedVisibility/AnimatedVisibility.characterization.stories.tsx
+  s_b10171cbe51f8b::t_d5297e18b5dfcb 1-152
+packages/fuselage/src/components/AnimatedVisibility/AnimatedVisibility.spec.tsx
+  s_b10171cbe51f8b::t_4ff63ca98d23c2 19,35-37,57-59
+packages/fuselage/src/components/AnimatedVisibility/AnimatedVisibility.styles.scss
+  s_b10171cbe51f8b::t_ee4ef2ca22b0fd 1-10,12-16,18-19,21-22,24-26,28,31-34,36,38-42,45-48
+packages/fuselage/src/components/AnimatedVisibility/AnimatedVisibility.tsx
+  s_b10171cbe51f8b::t_6f74d32ddedc40 40-41
+packages/fuselage/src/components/AudioPlayer/AudioPlayer.characterization.stories.tsx
+  s_b10171cbe51f8b::t_e9e494926825f1 1-449
+packages/fuselage/src/components/AudioPlayer/AudioPlayer.tsx
+  s_b10171cbe51f8b::t_6de0d251492966 5,7,14,92,168
+packages/fuselage/src/components/AudioPlayer/AudioPlayerBox.tsx
+  s_b10171cbe51f8b::t_80c24eda35e6ac 1-47
+packages/fuselage/src/components/AudioPlayer/AudioPlayerControls.tsx
+  s_b10171cbe51f8b::t_f9923211dbb625 3-8,76,78,84,93,111,119,121,123-124,128,140
+packages/fuselage/src/components/AudioPlayer/AudioPlayerControlsRow.tsx
+  s_b10171cbe51f8b::t_f67e254b8a43f9 1-29
+packages/fuselage/src/components/AudioPlayer/AudioPlayerError.tsx
+  s_b10171cbe51f8b::t_521ebc7bfca9ed 1-2,4,6-23,25-34
+packages/fuselage/src/components/AudioPlayer/AudioPlayerRange.tsx
+  s_b10171cbe51f8b::t_3c26f492fd23e7 1-26
+packages/fuselage/src/components/AudioPlayer/AudioPlayerSpeed.tsx
+  s_b10171cbe51f8b::t_52564c243fd685 1-27
+packages/fuselage/src/components/AudioPlayer/AudioPlayerTime.tsx
+  s_b10171cbe51f8b::t_bbd095f113f862 1-54
+packages/fuselage/src/components/AudioPlayer/AudioWaveform.tsx
+  s_b10171cbe51f8b::t_ed923d91f189e5 3-6,80,82,84-85,90-91,93
+packages/fuselage/src/components/AudioPlayer/WaveformBar.tsx
+  s_b10171cbe51f8b::t_5bcc7c6760b8f2 1-42
+packages/fuselage/src/components/AudioPlayer/WaveformFocusRing.tsx
+  s_b10171cbe51f8b::t_3d27fc7b7c0002 1,3,5-31
+packages/fuselage/src/components/AudioPlayer/WaveformInput.tsx
+  s_b10171cbe51f8b::t_f002b684c1ff56 1-58
+packages/fuselage/src/components/AudioPlayer/WaveformTrack.tsx
+  s_b10171cbe51f8b::t_d915675013b966 1-35
+packages/fuselage/src/components/AudioPlayer/download.ts
+  s_b10171cbe51f8b::t_705d751dacdc2b 1-43
+packages/fuselage/src/components/AutoComplete/AutoComplete.characterization.stories.tsx
+  s_b10171cbe51f8b::t_3a68ba9f0b0bd7 1-242
+packages/fuselage/src/components/AutoComplete/AutoComplete.tsx
+  s_b10171cbe51f8b::t_b15a431d84e87e 15-17,22,51,156-159,161-162,166-167,187-188,190,194
+packages/fuselage/src/components/AutoComplete/AutoCompleteAddon.tsx
+  s_b10171cbe51f8b::t_900a5c43ed4321 1-33
+packages/fuselage/src/components/AutoComplete/AutoCompleteGroup.tsx
+  s_b10171cbe51f8b::t_d1ae334e8a7120 1-36
+packages/fuselage/src/components/AutoComplete/AutoCompleteInput.tsx
+  s_b10171cbe51f8b::t_e8384ea6e0580e 1-25
+packages/fuselage/src/components/Avatar/AvatarContainer.tsx
+  s_b10171cbe51f8b::t_151645301ff9d7 1
+packages/fuselage/src/components/Avatar/AvatarImage.native.tsx
+  s_b10171cbe51f8b::t_0c16b8137a054b 1
+packages/fuselage/src/components/Avatar/AvatarImage.tsx
+  s_b10171cbe51f8b::t_ba1e9fe947c013 1
+packages/fuselage/src/components/Avatar/AvatarStack.tsx
+  s_b10171cbe51f8b::t_c67f6705e05cd7 1
+packages/fuselage/src/components/Badge/Badge.tsx
+  s_b10171cbe51f8b::t_ccaddcafe72de6 1
+packages/fuselage/src/components/Banner/Banner.tsx
+  s_b10171cbe51f8b::t_ea2bf831c940ca 2
+packages/fuselage/src/components/Box/useFrameBoxTransform.ts
+  s_b10171cbe51f8b::t_92ba6b82ef2f58 1-35
+packages/fuselage/src/components/Bubble/Bubble.contract.ts
+  s_b10171cbe51f8b::t_86a7e93b52ee61 1-24
+packages/fuselage/src/components/Bubble/Bubble.spec.tsx
+  s_b10171cbe51f8b::t_30b4aab7967db8 32-48
+packages/fuselage/src/components/Bubble/Bubble.styles.scss
+  s_b10171cbe51f8b::t_4f756620f41950 3-6,8-13,15-17
+packages/fuselage/src/components/Bubble/Bubble.tsx
+  s_b10171cbe51f8b::t_2f9be08e49be47 1,3-5,7-9,11-78
+packages/fuselage/src/components/Bubble/BubbleButton.tsx
+  s_b10171cbe51f8b::t_da99e7efe91c53 2-3,5-9,11-154,157-158,160-200
+packages/fuselage/src/components/Bubble/BubbleContent.tsx
+  s_b10171cbe51f8b::t_55a75f34ca502f 1-104
+packages/fuselage/src/components/Bubble/BubbleItem.tsx
+  s_b10171cbe51f8b::t_57fb3f16bcbf04 2-3,5-8,10-102,105-106,108-109,111-128,130-131
+packages/fuselage/src/components/Button/Button.tsx
+  s_b10171cbe51f8b::t_79bf657fe91ff7 1
+packages/fuselage/src/components/Button/IconButton.tsx
+  s_b10171cbe51f8b::t_fba914b37d12c7 1
+packages/fuselage/src/components/ButtonGroup/ButtonGroup.tsx
+  s_b10171cbe51f8b::t_2aa2f6545cdf5c 1
+packages/fuselage/src/components/Callout/Callout.tsx
+  s_b10171cbe51f8b::t_e4a7378a5ccc33 2
+packages/fuselage/src/components/Card/Card.contract.ts
+  s_b10171cbe51f8b::t_edd153a4d28ac6 1-23
+packages/fuselage/src/components/Card/Card.spec.tsx
+  s_b10171cbe51f8b::t_7529241fa70f32 2,6,8,20-33
+packages/fuselage/src/components/Card/Card.tsx
+  s_b10171cbe51f8b::t_47bfdbe5197b02 1-138
+packages/fuselage/src/components/Card/CardBody.tsx
+  s_b10171cbe51f8b::t_926349cd758f78 1-91
+packages/fuselage/src/components/Card/CardCol.tsx
+  s_b10171cbe51f8b::t_11342332886020 1-2,4-9,11,13-66
+packages/fuselage/src/components/Card/CardContext.ts
+  s_b10171cbe51f8b::t_9cce0f9b76326d 1-4
+packages/fuselage/src/components/Card/CardControls.tsx
+  s_b10171cbe51f8b::t_a4bbaeae4bd5d6 1,3-7,9,11-51
+packages/fuselage/src/components/Card/CardHeader.tsx
+  s_b10171cbe51f8b::t_8cb08a56b12c0c 1,3-7,9,11-50
+packages/fuselage/src/components/Card/CardRow.tsx
+  s_b10171cbe51f8b::t_f0f89e3fca96fb 1,3-7,9,11-51
+packages/fuselage/src/components/Card/CardTitle.tsx
+  s_b10171cbe51f8b::t_3d3009260f6edc 1,3-8,11-136
+packages/fuselage/src/components/CardGrid/CardGrid.characterization.stories.tsx
+  s_b10171cbe51f8b::t_4ebec428ca650b 1-161
+packages/fuselage/src/components/CardGrid/CardGrid.spec.tsx
+  s_b10171cbe51f8b::t_57156400b8b492 32-33
+packages/fuselage/src/components/CardGrid/CardGrid.tsx
+  s_b10171cbe51f8b::t_0e277e87f1f5f4 1-2,5-9,11,18-22,24-30,32-45
+packages/fuselage/src/components/CardGroup/CardGroup.contract.ts
+  s_b10171cbe51f8b::t_4cef2673bc5631 1-12
+packages/fuselage/src/components/CardGroup/CardGroup.stories.tsx
+  s_b10171cbe51f8b::t_7a1bc39bce4dc4 4,83-86,119-134
+packages/fuselage/src/components/CardGroup/CardGroup.styles.scss
+  s_b10171cbe51f8b::t_61e7f0626b6387 1-4
+packages/fuselage/src/components/CardGroup/CardGroup.tsx
+  s_b10171cbe51f8b::t_22ad110c55ecc0 1,3,5,7-129
+packages/fuselage/src/components/CheckBox/CheckBox.tsx
+  s_b10171cbe51f8b::t_dc03727467f20b 1
+packages/fuselage/src/components/Chevron/Chevron.contract.ts
+  s_b10171cbe51f8b::t_6194d0e940538b 1-19
+packages/fuselage/src/components/Chevron/Chevron.spec.tsx
+  s_b10171cbe51f8b::t_b31690134bde56 3,5,17-26
+packages/fuselage/src/components/Chevron/Chevron.styles.scss
+  s_b10171cbe51f8b::t_4ddecdd4bb3577 1-2
+packages/fuselage/src/components/Chevron/Chevron.tsx
+  s_b10171cbe51f8b::t_acb8373aa0acfc 1,4-64,68-83,85
+packages/fuselage/src/components/Chip/Chip.contract.ts
+  s_b10171cbe51f8b::t_2aa4492f9430ae 14-15
+packages/fuselage/src/components/Chip/Chip.stories.tsx
+  s_b10171cbe51f8b::t_ef6da193608f1c 54-58,117-124
+packages/fuselage/src/components/Chip/Chip.tsx
+  s_b10171cbe51f8b::t_81fd19b6f65a10 1,62-66,119-122,156,168
+packages/fuselage/src/components/CodeSnippet/CodeSnippet.tsx
+  s_b10171cbe51f8b::t_91ce34e560bfc5 1
+packages/fuselage/src/components/Contextualbar/Contextualbar.tsx
+  s_b10171cbe51f8b::t_db58704bb63768 1
+packages/fuselage/src/components/Contextualbar/ContextualbarContent.tsx
+  s_b10171cbe51f8b::t_d6cb435ecce834 1
+packages/fuselage/src/components/Contextualbar/ContextualbarEmptyContent.tsx
+  s_b10171cbe51f8b::t_897743fb9f6378 1
+packages/fuselage/src/components/Contextualbar/ContextualbarFooter.tsx
+  s_b10171cbe51f8b::t_6be01948016d48 1
+packages/fuselage/src/components/Contextualbar/ContextualbarHeader.tsx
+  s_b10171cbe51f8b::t_9e1dfada87a0d1 1
+packages/fuselage/src/components/Contextualbar/ContextualbarSection.tsx
+  s_b10171cbe51f8b::t_97d678a526bdaf 1
+packages/fuselage/src/components/Contextualbar/ContextualbarSkeletonContent.tsx
+  s_b10171cbe51f8b::t_960bb6f372a4fc 1
+packages/fuselage/src/components/Contextualbar/ContextualbarTitle.tsx
+  s_b10171cbe51f8b::t_b41ec84ef013bb 1
+packages/fuselage/src/components/Divider/Divider.tsx
+  s_b10171cbe51f8b::t_0db149faa5316a 1
+packages/fuselage/src/components/Dropdown/Dropdown.characterization.stories.tsx
+  s_b10171cbe51f8b::t_f2ae178e33378a 1-196
+packages/fuselage/src/components/Dropdown/Dropdown.styles.scss
+  s_b10171cbe51f8b::t_612c1fa0626474 1-6,9
+packages/fuselage/src/components/Dropdown/DropdownDesktop.tsx
+  s_b10171cbe51f8b::t_044eed7803c577 1-2,4-5,8-31,36
+packages/fuselage/src/components/Dropdown/DropdownMobile.tsx
+  s_b10171cbe51f8b::t_1a13ecf12c970c 1-2,5,8-30,41
+packages/fuselage/src/components/Field/Field.tsx
+  s_b10171cbe51f8b::t_a6c9be91f3b7ea 1
+packages/fuselage/src/components/Field/FieldDescription.tsx
+  s_b10171cbe51f8b::t_dca33ca27cc0d1 1
+packages/fuselage/src/components/Field/FieldError.tsx
+  s_b10171cbe51f8b::t_8b0d15a44f4681 1
+packages/fuselage/src/components/Field/FieldHint.tsx
+  s_b10171cbe51f8b::t_d1386f41a8d940 1
+packages/fuselage/src/components/Field/FieldLink.tsx
+  s_b10171cbe51f8b::t_ab265976cebfe0 1
+packages/fuselage/src/components/Field/FieldRow.tsx
+  s_b10171cbe51f8b::t_c9a83dd4cf9f34 1
+packages/fuselage/src/components/FieldGroup/FieldGroup.tsx
+  s_b10171cbe51f8b::t_1f7a1d348dc6d5 1
+packages/fuselage/src/components/Flex/Flex.stories.tsx
+  s_b10171cbe51f8b::t_d88319cb9234da 135-137,149,161,271,291
+packages/fuselage/src/components/FramedIcon/FramedIcon.web.tsx
+  s_b10171cbe51f8b::t_9266b2fa31d878 1
+packages/fuselage/src/components/Grid/Grid.characterization.stories.tsx
+  s_b10171cbe51f8b::t_d80340bcbdbe50 1-224
+packages/fuselage/src/components/Grid/Grid.contract.ts
+  s_b10171cbe51f8b::t_00b8101f075213 1-8
+packages/fuselage/src/components/Grid/Grid.tsx
+  s_b10171cbe51f8b::t_0131f13130853e 1-6,8-13,15-49,51-108
+packages/fuselage/src/components/Grid/GridContext.ts
+  s_b10171cbe51f8b::t_2956a10f063183 1-23
+packages/fuselage/src/components/Grid/GridItem.contract.ts
+  s_b10171cbe51f8b::t_ba2b1453b80b68 1-9
+packages/fuselage/src/components/Grid/GridItem.tsx
+  s_b10171cbe51f8b::t_5adee635304553 1-269,271-346
+packages/fuselage/src/components/Icon/Icon.web.tsx
+  s_b10171cbe51f8b::t_276cda837084a3 1
+packages/fuselage/src/components/InputBox/Input.tsx
+  s_b10171cbe51f8b::t_a85a11ce7c2019 1-4,6-8,11-23
+packages/fuselage/src/components/InputBox/InputBox.contract.ts
+  s_b10171cbe51f8b::t_58b838695f9af3 1-18
+packages/fuselage/src/components/InputBox/InputBox.spec.tsx
+  s_b10171cbe51f8b::t_aecb697f504884 3,8-9,44-87,116-126
+packages/fuselage/src/components/InputBox/InputBox.styles.scss
+  s_b10171cbe51f8b::t_d023bbbf250e43 4,6-8,11-12,15-17,20-22,24-27,29-30,32,34-35,40-58
+packages/fuselage/src/components/InputBox/InputBox.tsx
+  s_b10171cbe51f8b::t_dc1a9ad3b265cb 1-2,4,6,9-11,13-58,80,84-85,99-101,105-106,113,115-119,125-139,143,145-149,151-155
+packages/fuselage/src/components/InputBox/InputBoxAddon.tsx
+  s_b10171cbe51f8b::t_d4b1f594a5d2c4 1-2,4-52,57-62
+packages/fuselage/src/components/InputBox/InputBoxSkeleton.tsx
+  s_b10171cbe51f8b::t_c20c885d9af0b6 1-6,9-52,54-61
+packages/fuselage/src/components/InputBox/InputBoxWrapper.tsx
+  s_b10171cbe51f8b::t_fced315af0873f 1,3-7,10,12-14,17-176
+packages/fuselage/src/components/InputBox/InputField.tsx
+  s_b10171cbe51f8b::t_570068bf1b5dfc 1-354
+packages/fuselage/src/components/InputBox/useInputValidity.spec.tsx
+  s_b10171cbe51f8b::t_0bac19559b49d1 1-137
+packages/fuselage/src/components/InputBox/useInputValidity.ts
+  s_b10171cbe51f8b::t_6ac52b2f534d12 1-42,44-61,64-92,94-95
+packages/fuselage/src/components/Item/Item.contract.ts
+  s_b10171cbe51f8b::t_330f0f81d75db7 67-70
+packages/fuselage/src/components/Item/Item.tsx
+  s_b10171cbe51f8b::t_513e01ac012a3a 2,9,126-133,296,299,302,305,308,311,314,319-327,392-434,443,452,458,461,480-482,508-514,546,555,644-653,655,662,671,698,707,737,746,771,780
+packages/fuselage/src/components/Item/ItemActions.tsx
+  s_b10171cbe51f8b::t_a5fe7457b94b8e 1
+packages/fuselage/src/components/Item/ItemContent.tsx
+  s_b10171cbe51f8b::t_9d88a5300d2bc4 1
+packages/fuselage/src/components/Item/ItemDescription.tsx
+  s_b10171cbe51f8b::t_257021f8c6fbbb 1
+packages/fuselage/src/components/Item/ItemDivider.tsx
+  s_b10171cbe51f8b::t_37fd66ec0aeb8f 1
+packages/fuselage/src/components/Item/ItemDragHandle.tsx
+  s_b10171cbe51f8b::t_899dbfa50ee70e 1
+packages/fuselage/src/components/Item/ItemDropSlot.tsx
+  s_b10171cbe51f8b::t_9e9293fd48ab93 1
+packages/fuselage/src/components/Item/ItemGroup.tsx
+  s_b10171cbe51f8b::t_e77cde07e15ffe 1
+packages/fuselage/src/components/Item/ItemGroupHeader.tsx
+  s_b10171cbe51f8b::t_6981ac0dd9c689 1
+packages/fuselage/src/components/Item/ItemGroupTitle.tsx
+  s_b10171cbe51f8b::t_d19f8fea063c3a 2
+packages/fuselage/src/components/Item/ItemIcon.tsx
+  s_b10171cbe51f8b::t_26ed0f54f339a6 1
+packages/fuselage/src/components/Item/ItemLink.tsx
+  s_b10171cbe51f8b::t_403499af3d5206 1
+packages/fuselage/src/components/Item/ItemMedia.tsx
+  s_b10171cbe51f8b::t_80e92f845dfa8b 1
+packages/fuselage/src/components/Item/ItemMeta.tsx
+  s_b10171cbe51f8b::t_66375cdec93e07 1
+packages/fuselage/src/components/Item/ItemRow.tsx
+  s_b10171cbe51f8b::t_b5db6fefb0efb5 1
+packages/fuselage/src/components/Item/ItemSurfaceContext.ts
+  s_b10171cbe51f8b::t_b0200624479acb 1-8
+packages/fuselage/src/components/Item/ItemTitle.tsx
+  s_b10171cbe51f8b::t_c252ef5b23ceed 1
+packages/fuselage/src/components/Label/LabelBase.tsx
+  s_b10171cbe51f8b::t_ac3da143f1d96f 1
+packages/fuselage/src/components/Label/LabelInfo.tsx
+  s_b10171cbe51f8b::t_2f0a91616ac92d 1
+packages/fuselage/src/components/LinkButton/LinkButton.characterization.stories.tsx
+  s_b10171cbe51f8b::t_5ac3cba8fa2f10 1-99
+packages/fuselage/src/components/LinkButton/LinkButton.contract.ts
+  s_b10171cbe51f8b::t_5da6ddbdcfda5b 1,3,5-8
+packages/fuselage/src/components/LinkButton/LinkButton.spec.tsx
+  s_b10171cbe51f8b::t_c80221361e60b4 38-45
+packages/fuselage/src/components/LinkButton/LinkButton.styles.scss
+  s_b10171cbe51f8b::t_31ce306977b37a 1-2
+packages/fuselage/src/components/LinkButton/LinkButton.tsx
+  s_b10171cbe51f8b::t_bc6a516657683d 1,3-9,11-77,82-104
+packages/fuselage/src/components/Listbox/Listbox.spec.tsx
+  s_b10171cbe51f8b::t_ecddcd4d3b27f6 1,3-4,6-13
+packages/fuselage/src/components/Listbox/Listbox.tsx
+  s_b10171cbe51f8b::t_445158e8f5cb64 1-2,4-7,13-31,36-42,44-49
+packages/fuselage/src/components/Menu/Menu.characterization.stories.tsx
+  s_b10171cbe51f8b::t_d108724e29088e 160-186
+packages/fuselage/src/components/Menu/MenuItem.tsx
+  s_b10171cbe51f8b::t_fbf1b6563586ec 9,46,56
+packages/fuselage/src/components/Menu/MenuItemDescription.tsx
+  s_b10171cbe51f8b::t_49d7885da7caa1 1-34
+packages/fuselage/src/components/Menu/MenuPopover.tsx
+  s_b10171cbe51f8b::t_1dfca899deb5d9 11,13,30,74,76,78
+packages/fuselage/src/components/Menu/MenuPopup.tsx
+  s_b10171cbe51f8b::t_93340341fecdf9 1-55
+packages/fuselage/src/components/Menu/MenuPortalMount.tsx
+  s_b10171cbe51f8b::t_998d8d9ef37a85 1-31
+packages/fuselage/src/components/Message/MessageBlock.tsx
+  s_b10171cbe51f8b::t_19261e22e2c0eb 1
+packages/fuselage/src/components/Message/MessageBody.tsx
+  s_b10171cbe51f8b::t_94850a422179b1 1
+packages/fuselage/src/components/Message/MessageContainerFixed.tsx
+  s_b10171cbe51f8b::t_9586ecba69a1f2 1
+packages/fuselage/src/components/Message/MessageDivider/MessageDivider.tsx
+  s_b10171cbe51f8b::t_cf2c97d43cb78a 1
+packages/fuselage/src/components/Message/MessageGenericPreview/MessageGenericPreview.characterization.stories.tsx
+  s_b10171cbe51f8b::t_8801a381d75ec4 49-53,68,89-93
+packages/fuselage/src/components/Message/MessageGenericPreview/MessageGenericPreview.styles.scss
+  s_b10171cbe51f8b::t_55d9b832b7fce2 5-9,11-14
+packages/fuselage/src/components/Message/MessageGenericPreview/MessageGenericPreview.tsx
+  s_b10171cbe51f8b::t_f95fc4105a1781 1,3-4,6,8-43
+packages/fuselage/src/components/Message/MessageGenericPreview/MessageGenericPreviewContent.tsx
+  s_b10171cbe51f8b::t_6b76860cbb9f83 1,4-5,11-59
+packages/fuselage/src/components/Message/MessageGenericPreview/MessageGenericPreviewCoverImage.tsx
+  s_b10171cbe51f8b::t_a1d5ed4851e47a 1-4,14-53,55-56
+packages/fuselage/src/components/Message/MessageGenericPreview/MessageGenericPreviewDescription.tsx
+  s_b10171cbe51f8b::t_e88208c3f9b8dc 1-2,4-5,9,11,13-55,57-62,65
+packages/fuselage/src/components/Message/MessageGenericPreview/MessageGenericPreviewFooter.tsx
+  s_b10171cbe51f8b::t_7122eb1cca5af3 1-2,4-5,9,11-39,41-44,46
+packages/fuselage/src/components/Message/MessageGenericPreview/MessageGenericPreviewIcon.tsx
+  s_b10171cbe51f8b::t_7941508b462b0e 1-2,9-58,60,62-63
+packages/fuselage/src/components/Message/MessageGenericPreview/MessageGenericPreviewImage.tsx
+  s_b10171cbe51f8b::t_0d6b1f67973557 1,3,5,10,12-32,34-37
+packages/fuselage/src/components/Message/MessageGenericPreview/MessageGenericPreviewThumb.tsx
+  s_b10171cbe51f8b::t_93d51baff9e563 1,3-4,6,8-33
+packages/fuselage/src/components/Message/MessageGenericPreview/MessageGenericPreviewTitle.tsx
+  s_b10171cbe51f8b::t_07bf0f5115d267 1,3-4,7,9,11-71,74-85,88,93-97,99
+packages/fuselage/src/components/Message/MessageHighlight.tsx
+  s_b10171cbe51f8b::t_73ad4604445b44 1
+packages/fuselage/src/components/Message/MessageLeftContainer.tsx
+  s_b10171cbe51f8b::t_35368e8c360f62 1
+packages/fuselage/src/components/Message/MessageMetrics/MessageMetrics.tsx
+  s_b10171cbe51f8b::t_38b77fe1644736 1
+packages/fuselage/src/components/Message/MessageMetrics/MessageMetricsItem/MessageMetricsItem.tsx
+  s_b10171cbe51f8b::t_9b076b302b5399 1
+packages/fuselage/src/components/Message/MessageMetrics/MessageMetricsItem/MessageMetricsItemAvatarRow.tsx
+  s_b10171cbe51f8b::t_fe8ced7b2a0381 1
+packages/fuselage/src/components/Message/MessageMetrics/MessageMetricsItem/MessageMetricsItemLabel.tsx
+  s_b10171cbe51f8b::t_41949d5b66d804 1
+packages/fuselage/src/components/Message/MessageName.tsx
+  s_b10171cbe51f8b::t_198a86f6d205c9 1
+packages/fuselage/src/components/Message/MessageNameContainer.tsx
+  s_b10171cbe51f8b::t_a89a9a11912752 1
+packages/fuselage/src/components/Message/MessageReactions/MessageReaction.tsx
+  s_b10171cbe51f8b::t_10781d607cc245 1
+packages/fuselage/src/components/Message/MessageReactions/MessageReactionAction.tsx
+  s_b10171cbe51f8b::t_652c7332e6d6ca 1
+packages/fuselage/src/components/Message/MessageReactions/MessageReactionCounter.tsx
+  s_b10171cbe51f8b::t_ab38fbc0dc8d2b 1
+packages/fuselage/src/components/Message/MessageReactions/MessageReactionEmoji.tsx
+  s_b10171cbe51f8b::t_411b894779726d 1,3-5,7-48
+packages/fuselage/src/components/Message/MessageReactions/MessageReactions.tsx
+  s_b10171cbe51f8b::t_03e52051cf92b3 1
+packages/fuselage/src/components/Message/MessageStatusIndicator/MessageStatusIndicator.tsx
+  s_b10171cbe51f8b::t_1d80206d403a32 1
+packages/fuselage/src/components/Message/MessageStatusIndicator/MessageStatusPrivateIndicator.tsx
+  s_b10171cbe51f8b::t_cbcc0842d96951 1
+packages/fuselage/src/components/Message/MessageSystem/MessageSystemBody.tsx
+  s_b10171cbe51f8b::t_fdb75dc2ce0ec5 1
+packages/fuselage/src/components/Message/MessageSystem/MessageSystemContainer.tsx
+  s_b10171cbe51f8b::t_a7941ebb923150 1
+packages/fuselage/src/components/Message/MessageSystem/MessageSystemName.tsx
+  s_b10171cbe51f8b::t_f4725722e21d8c 1
+packages/fuselage/src/components/Message/MessageToolbar/MessageToolbar.tsx
+  s_b10171cbe51f8b::t_825725e91405d9 1
+packages/fuselage/src/components/Message/MessageToolbar/MessageToolbarWrapper.tsx
+  s_b10171cbe51f8b::t_42834c915463b5 1
+packages/fuselage/src/components/Message/MessageUsername.tsx
+  s_b10171cbe51f8b::t_25aef0226dd53a 1
+packages/fuselage/src/components/Message/ThreadMessage/ThreadMessage.tsx
+  s_b10171cbe51f8b::t_623344baa4b7e4 1
+packages/fuselage/src/components/Message/ThreadMessage/ThreadMessageBody.tsx
+  s_b10171cbe51f8b::t_fa8cc8582da308 1
+packages/fuselage/src/components/Message/ThreadMessage/ThreadMessageContainer.tsx
+  s_b10171cbe51f8b::t_36cefff05fdf9f 1
+packages/fuselage/src/components/Message/ThreadMessage/ThreadMessageOrigin.tsx
+  s_b10171cbe51f8b::t_7e16c324e61391 1
+packages/fuselage/src/components/Message/ThreadMessage/ThreadMessageRow.tsx
+  s_b10171cbe51f8b::t_0dd1fbf66b8973 1
+packages/fuselage/src/components/Modal/Modal.classContract.stories.tsx
+  s_b10171cbe51f8b::t_00cf5e460a39f4 83,85
+packages/fuselage/src/components/Modal/Modal.tsx
+  s_b10171cbe51f8b::t_881479e1233675 1-94,96-106,109,111,113
+packages/fuselage/src/components/Modal/ModalBackdrop.tsx
+  s_b10171cbe51f8b::t_7f818826360c9f 1-60
+packages/fuselage/src/components/Modal/ModalContent.tsx
+  s_b10171cbe51f8b::t_07bb91880a1520 1-6,9-42,44,46-54,56-57
+packages/fuselage/src/components/Modal/ModalContentScroller.tsx
+  s_b10171cbe51f8b::t_ff1dfc55818066 1-34
+packages/fuselage/src/components/Modal/ModalFooter.tsx
+  s_b10171cbe51f8b::t_5a2247c2e1d203 1,3-5,7-49
+packages/fuselage/src/components/Modal/ModalFooterAnnotation.tsx
+  s_b10171cbe51f8b::t_19140b517211eb 1,3-5,7-40
+packages/fuselage/src/components/Modal/ModalHeader.tsx
+  s_b10171cbe51f8b::t_cf1a2d720bda8c 1,3-5,7-49
+packages/fuselage/src/components/Modal/ModalHeaderText.tsx
+  s_b10171cbe51f8b::t_7e1a6bde8a7d62 1,3-5,7-35,37
+packages/fuselage/src/components/Modal/ModalHeroImage.tsx
+  s_b10171cbe51f8b::t_b43dd456d59aa7 1-51
+packages/fuselage/src/components/Modal/ModalIcon.tsx
+  s_b10171cbe51f8b::t_abb75f0355c265 1-67,69
+packages/fuselage/src/components/Modal/ModalTagline.tsx
+  s_b10171cbe51f8b::t_7cbde7576836b3 1,3-5,7-51,53
+packages/fuselage/src/components/Modal/ModalThumb.tsx
+  s_b10171cbe51f8b::t_d5d7136162cec4 6,8
+packages/fuselage/src/components/Modal/ModalTitle.tsx
+  s_b10171cbe51f8b::t_acdcabfe1a72c6 1,3-5,7-43,45
+packages/fuselage/src/components/Modal/ModalWebProps.ts
+  s_b10171cbe51f8b::t_56b5b0a95e37d7 1-93
+packages/fuselage/src/components/MultiSelect/MultiSelect.characterization.stories.tsx
+  s_b10171cbe51f8b::t_3971e826489f6c 1-254
+packages/fuselage/src/components/MultiSelect/MultiSelect.tsx
+  s_b10171cbe51f8b::t_3ad9b2677b459e 18-20,22,140,142,144-145,150-151,203-204,221
+packages/fuselage/src/components/MultiSelect/MultiSelectAnchor.tsx
+  s_b10171cbe51f8b::t_147b4174e54451 3,18
+packages/fuselage/src/components/MultiSelect/MultiSelectFilteredAnchor.tsx
+  s_b10171cbe51f8b::t_b137e6b61cfb9e 20-21
+packages/fuselage/src/components/NavBar/NavBar.spec.tsx
+  s_b10171cbe51f8b::t_e3580c0497a988 2,4,7-8,20-41
+packages/fuselage/src/components/NavBar/NavBar.tsx
+  s_b10171cbe51f8b::t_1e5ec35ba55380 1
+packages/fuselage/src/components/NavBar/NavBarSection.tsx
+  s_b10171cbe51f8b::t_a1001e33ce4929 1,52
+packages/fuselage/src/components/Option/Option.tsx
+  s_b10171cbe51f8b::t_b7c0434067c3e8 2,9,59,70
+packages/fuselage/src/components/Option/OptionDescriptionBlock.tsx
+  s_b10171cbe51f8b::t_4a82ebdcfd916e 1
+packages/fuselage/src/components/Option/OptionListPointerContext.ts
+  s_b10171cbe51f8b::t_b65ab912fd2d49 1-4
+packages/fuselage/src/components/Options/OptionContainer.tsx
+  s_b10171cbe51f8b::t_4b8d395281b4b2 1-2,6,8-9,11,14,17
+packages/fuselage/src/components/Options/Options.spec.tsx
+  s_b10171cbe51f8b::t_4a2254b18ba547 7,136-151
+packages/fuselage/src/components/Options/Options.tsx
+  s_b10171cbe51f8b::t_187949a87eb815 11-12,14,106,109,111-113,123,126
+packages/fuselage/src/components/Options/OptionsList.tsx
+  s_b10171cbe51f8b::t_ac560edcd925d1 1,3-6,8-15,17,19-45,47,49-54,56-64,66,68-77,79-91
+packages/fuselage/src/components/Options/OptionsRoot.tsx
+  s_b10171cbe51f8b::t_269df81595411d 1-69
+packages/fuselage/src/components/OptionsPaginated/OptionsPaginated.tsx
+  s_b10171cbe51f8b::t_c1119b342454dc 2,8,12,72,88
+packages/fuselage/src/components/PaginatedSelect/PaginatedMultiSelect.tsx
+  s_b10171cbe51f8b::t_fee822bbf3a6dd 14-15,17,24,139-141,162,174-175,194
+packages/fuselage/src/components/PaginatedSelect/PaginatedMultiSelectFiltered.tsx
+  s_b10171cbe51f8b::t_ed89559836b6c5 15-23,29-30
+packages/fuselage/src/components/PaginatedSelect/PaginatedSelect.characterization.stories.tsx
+  s_b10171cbe51f8b::t_4a479560d45762 1-294
+packages/fuselage/src/components/PaginatedSelect/PaginatedSelect.tsx
+  s_b10171cbe51f8b::t_e9fa077f818ac5 13,15-16,86-87,89,91,109,122
+packages/fuselage/src/components/PaginatedSelect/PaginatedSelectFiltered.stories.tsx
+  s_b10171cbe51f8b::t_e1754afafb4302 16-22
+packages/fuselage/src/components/PaginatedSelect/PaginatedSelectFiltered.tsx
+  s_b10171cbe51f8b::t_149f494dace64d 6,16-22
+packages/fuselage/src/components/Pagination/Pagination.tsx
+  s_b10171cbe51f8b::t_9510849d64958a 1
+packages/fuselage/src/components/PopoverSurface/PopoverSurface.characterization.stories.tsx
+  s_b10171cbe51f8b::t_b240331915f66b 1-117
+packages/fuselage/src/components/PopoverSurface/PopoverSurface.contract.ts
+  s_b10171cbe51f8b::t_3181622d07ba34 1-10
+packages/fuselage/src/components/PopoverSurface/PopoverSurface.spec.tsx
+  s_b10171cbe51f8b::t_f1ee0d6ff87be9 24,28-29
+packages/fuselage/src/components/PopoverSurface/PopoverSurface.styles.scss
+  s_b10171cbe51f8b::t_3de39ea265c113 1-4,7-8
+packages/fuselage/src/components/PopoverSurface/PopoverSurface.tsx
+  s_b10171cbe51f8b::t_9c71e210503bbd 1-14,17-73,78-173
+packages/fuselage/src/components/PositionAnimated/PositionAnimated.stories.tsx
+  s_b10171cbe51f8b::t_2c8808eb17eb9a 61
+packages/fuselage/src/components/ProgressBar/ProgressBar.tsx
+  s_b10171cbe51f8b::t_ad6eb7e7be81e4 1
+packages/fuselage/src/components/RadioButton/RadioButton.tsx
+  s_b10171cbe51f8b::t_12fc6f137fbc8f 1
+packages/fuselage/src/components/Scrollable/Scrollable.characterization.stories.tsx
+  s_b10171cbe51f8b::t_757a10dc9b66ff 1-167
+packages/fuselage/src/components/Scrollable/Scrollable.spec.tsx
+  s_b10171cbe51f8b::t_944755faf5bb92 1-2,7-10,20-45
+packages/fuselage/src/components/Scrollable/Scrollable.stories.tsx
+  s_b10171cbe51f8b::t_2134b512e7289f 5,42-44,48,50,58,60,68,70,78,80,88,90
+packages/fuselage/src/components/Scrollable/Scrollable.styles.scss
+  s_b10171cbe51f8b::t_d58c586cc25b7a 1-4,6-8,11-12,15-16,19-20,23-24,27-28,31-32,35-36
+packages/fuselage/src/components/Scrollable/Scrollable.tsx
+  s_b10171cbe51f8b::t_7890a3bd75da33 66-72,76
+packages/fuselage/src/components/Select/Select.characterization.stories.tsx
+  s_b10171cbe51f8b::t_06064ed8e2e7c3 1-348
+packages/fuselage/src/components/Select/Select.spec.tsx
+  s_b10171cbe51f8b::t_977ea67340d816 2,68,82,102,110-121,125,136,157,189-190,204,222-223,225
+packages/fuselage/src/components/Select/Select.tsx
+  s_b10171cbe51f8b::t_c928e5e441e7eb 2,11,13-14,31,290,293,303-304,312,314-316,325,347
+packages/fuselage/src/components/Select/SelectAddon.tsx
+  s_b10171cbe51f8b::t_ed26d842e57d3b 1-3,5,7-63
+packages/fuselage/src/components/Select/SelectBox.spec.tsx
+  s_b10171cbe51f8b::t_9c55728bc6c616 1-18
+packages/fuselage/src/components/Select/SelectBox.tsx
+  s_b10171cbe51f8b::t_0b9799ec7ad63c 1-254
+packages/fuselage/src/components/Select/SelectField.tsx
+  s_b10171cbe51f8b::t_58fd7a741fef6b 1-31
+packages/fuselage/src/components/Select/SelectFilter.tsx
+  s_b10171cbe51f8b::t_fe5fa245a8f6f0 1-35
+packages/fuselage/src/components/Select/SelectFilteredAnchor.tsx
+  s_b10171cbe51f8b::t_1558e896637ae7 4,13
+packages/fuselage/src/components/Select/SelectFocus.tsx
+  s_b10171cbe51f8b::t_22956b3e7802af 1-2,4-6,8-14,16-101
+packages/fuselage/src/components/Select/SelectItem.tsx
+  s_b10171cbe51f8b::t_31569dd32f89b3 1-78
+packages/fuselage/src/components/Select/SelectLegacy.spec.tsx
+  s_b10171cbe51f8b::t_b1bcc46c62d25d 88
+packages/fuselage/src/components/Select/SelectLegacy.tsx
+  s_b10171cbe51f8b::t_cafcc81ad7560e 12,14-15,19,133-134,145,165,177
+packages/fuselage/src/components/Select/SelectPopup.tsx
+  s_b10171cbe51f8b::t_400b49262ad07a 1-69
+packages/fuselage/src/components/Select/SelectValue.tsx
+  s_b10171cbe51f8b::t_133dbe349a0f08 1-71
+packages/fuselage/src/components/Select/SelectValues.tsx
+  s_b10171cbe51f8b::t_ce5b03caa329bb 1-2,4-9,11,13-31,33,35-40,42-53,56-57
+packages/fuselage/src/components/Select/SelectWrapper.tsx
+  s_b10171cbe51f8b::t_a947d5a61cc358 1-43,45-49,51-52
+packages/fuselage/src/components/Select/SelectWrapperContext.ts
+  s_b10171cbe51f8b::t_c23496e94d273f 1-19
+packages/fuselage/src/components/Select/useElementDisabled.spec.tsx
+  s_b10171cbe51f8b::t_345e29e761b6b8 1-61
+packages/fuselage/src/components/Select/useElementDisabled.ts
+  s_b10171cbe51f8b::t_5ad3d1408f14b4 2,4-33
+packages/fuselage/src/components/Sidebar/Sidebar.tsx
+  s_b10171cbe51f8b::t_cd8278f9722cf1 1
+packages/fuselage/src/components/Sidebar/SidebarAccordion.characterization.stories.tsx
+  s_b10171cbe51f8b::t_16a43ec523ba23 147
+packages/fuselage/src/components/Sidebar/SidebarAccordion.tsx
+  s_b10171cbe51f8b::t_faea4be18a8b94 1
+packages/fuselage/src/components/Sidebar/SidebarAccordionItem.tsx
+  s_b10171cbe51f8b::t_b3c5abededaa21 2
+packages/fuselage/src/components/Sidebar/SidebarBanner/SidebarBanner.tsx
+  s_b10171cbe51f8b::t_d698a5d96b58cd 1
+packages/fuselage/src/components/Sidebar/SidebarBanner/SidebarBannerButton.tsx
+  s_b10171cbe51f8b::t_28a1586852a6d3 1
+packages/fuselage/src/components/Sidebar/SidebarBanner/SidebarBannerLink.tsx
+  s_b10171cbe51f8b::t_1e6e33672b86be 1
+packages/fuselage/src/components/Sidebar/SidebarCollapseGroup.characterization.stories.tsx
+  s_b10171cbe51f8b::t_0e6ece89835b11 200-236
+packages/fuselage/src/components/Sidebar/SidebarCollapseGroup.contract.ts
+  s_b10171cbe51f8b::t_54beaac45cd20c 9
+packages/fuselage/src/components/Sidebar/SidebarCollapseGroup.tsx
+  s_b10171cbe51f8b::t_746f62ec91c53b 1,39,42,64-65
+packages/fuselage/src/components/Sidebar/SidebarFooter/SidebarFooter.tsx
+  s_b10171cbe51f8b::t_e5fe4bfb854b79 1
+packages/fuselage/src/components/Sidebar/SidebarFooter/SidebarFooterContent.tsx
+  s_b10171cbe51f8b::t_6c27a0b0c03b31 1
+packages/fuselage/src/components/Sidebar/SidebarGroupTitle.tsx
+  s_b10171cbe51f8b::t_16b615b038cc66 1,11,120,153
+packages/fuselage/src/components/Sidebar/SidebarMedia/SidebarMedia.tsx
+  s_b10171cbe51f8b::t_48e28b4ff8ecc3 1
+packages/fuselage/src/components/Sidebar/SidebarMedia/SidebarMediaController.tsx
+  s_b10171cbe51f8b::t_4de2dc806c3cac 1
+packages/fuselage/src/components/Sidebar/SidebarMedia/SidebarMediaTitle.tsx
+  s_b10171cbe51f8b::t_bc1365bf7bf71f 1
+packages/fuselage/src/components/Sidebar/SidebarSection.tsx
+  s_b10171cbe51f8b::t_041324db5276f1 1
+packages/fuselage/src/components/Sidebar/hooks/useCollapse.tsx
+  s_b10171cbe51f8b::t_53c1c0a2d8d375 84
+packages/fuselage/src/components/Sidepanel/Sidepanel.tsx
+  s_b10171cbe51f8b::t_9dab35287c2c57 1
+packages/fuselage/src/components/Sidepanel/SidepanelHeader.tsx
+  s_b10171cbe51f8b::t_d65f79d341fc8e 1
+packages/fuselage/src/components/Sidepanel/SidepanelHeaderTitle.tsx
+  s_b10171cbe51f8b::t_c42018fb515cc0 1
+packages/fuselage/src/components/Sidepanel/SidepanelSection.tsx
+  s_b10171cbe51f8b::t_12f786f2d29b3a 1
+packages/fuselage/src/components/Skeleton/Skeleton.tsx
+  s_b10171cbe51f8b::t_b9f2bffcb7f3e7 1
+packages/fuselage/src/components/Slider/Slider.characterization.stories.tsx
+  s_b10171cbe51f8b::t_c64e43f8e89700 1-208
+packages/fuselage/src/components/Slider/Slider.contract.ts
+  s_b10171cbe51f8b::t_eba3fab2c87be6 1-43
+packages/fuselage/src/components/Slider/Slider.spec.tsx
+  s_b10171cbe51f8b::t_53ab66909d9847 53-54,58-63
+packages/fuselage/src/components/Slider/Slider.styles.scss
+  s_b10171cbe51f8b::t_ee2c15c133f9e0 3-5,22-24,26,28-29,31,34-36,38-39,41,44,47,49,51,55
+packages/fuselage/src/components/Slider/Slider.tsx
+  s_b10171cbe51f8b::t_7e8749f284854b 1-2,8,12,14,16-56,90,101-102,104,118
+packages/fuselage/src/components/Slider/SliderHead.tsx
+  s_b10171cbe51f8b::t_a029fde7cbae93 1-2,10-11,16-45,63,68
+packages/fuselage/src/components/Slider/SliderThumb.tsx
+  s_b10171cbe51f8b::t_6e4e36cc3ef506 1-2,5,7-68,80-84,89,93,95-101,105
+packages/fuselage/src/components/Slider/SliderTrack.tsx
+  s_b10171cbe51f8b::t_2e2fca06dea8e4 1-2,4,7-10,12-13,19-59,79,81,87-92,94
+packages/fuselage/src/components/SplitButton/SplitButton.contract.ts
+  s_b10171cbe51f8b::t_40f790aab83881 1-12
+packages/fuselage/src/components/SplitButton/SplitButton.stories.tsx
+  s_b10171cbe51f8b::t_fb6992f1814dc0 8,35
+packages/fuselage/src/components/SplitButton/SplitButton.tsx
+  s_b10171cbe51f8b::t_83e5f5a2ecd6a8 1,3-5,9-53,60-61,67-68,79-92,99
+packages/fuselage/src/components/Stack/Stack.characterization.stories.tsx
+  s_b10171cbe51f8b::t_e85ed5ce92c511 1-217
+packages/fuselage/src/components/Stack/Stack.contract.ts
+  s_b10171cbe51f8b::t_23d266d5aa44ff 1-14
+packages/fuselage/src/components/Stack/Stack.spec.tsx
+  s_b10171cbe51f8b::t_a469f6a7afc02f 4,7,56-79
+packages/fuselage/src/components/Stack/Stack.tsx
+  s_b10171cbe51f8b::t_d4587453e3371a 1,3-8,10-12,17-125,127-154,157-158,162-186,188,190-283
+packages/fuselage/src/components/Stack/index.ts
+  s_b10171cbe51f8b::t_c751f4a8308b45 1
+packages/fuselage/src/components/States/States.tsx
+  s_b10171cbe51f8b::t_f99801fa31fff2 1
+packages/fuselage/src/components/States/StatesIcon.tsx
+  s_b10171cbe51f8b::t_e9b5f75d53e0d6 1
+packages/fuselage/src/components/States/StatesLink.tsx
+  s_b10171cbe51f8b::t_f7d9592ffcfe33 1
+packages/fuselage/src/components/States/StatesSubtitle.tsx
+  s_b10171cbe51f8b::t_0b2a5d99a32f4b 1
+packages/fuselage/src/components/States/StatesSuggestion.tsx
+  s_b10171cbe51f8b::t_2d7467058e5a45 1
+packages/fuselage/src/components/States/StatesSuggestionList.tsx
+  s_b10171cbe51f8b::t_4b59a99e123020 1
+packages/fuselage/src/components/States/StatesSuggestionListItem.tsx
+  s_b10171cbe51f8b::t_de32986b28b4ca 1,41
+packages/fuselage/src/components/States/StatesSuggestionText.tsx
+  s_b10171cbe51f8b::t_28914ce5df56bc 1
+packages/fuselage/src/components/States/StatesTitle.tsx
+  s_b10171cbe51f8b::t_ff42edab50b907 1
+packages/fuselage/src/components/StatusBullet/StatusBullet.tsx
+  s_b10171cbe51f8b::t_6880eed1a2fa91 1
+packages/fuselage/src/components/Stepper/Stepper.tsx
+  s_b10171cbe51f8b::t_25d51a458d6561 1-2,5,82-93
+packages/fuselage/src/components/Stepper/StepperButton.tsx
+  s_b10171cbe51f8b::t_57b3ac2b3919ae 31,33
+packages/fuselage/src/components/Stepper/StepperContext.ts
+  s_b10171cbe51f8b::t_c3b3dc7ba38d0a 7-11,18-24,53-55
+packages/fuselage/src/components/Stepper/StepperValue.tsx
+  s_b10171cbe51f8b::t_9da783e658b970 1
+packages/fuselage/src/components/StepperCollapsed/StepperCollapsed.characterization.stories.tsx
+  s_b10171cbe51f8b::t_7655326db1c1d9 1-303
+packages/fuselage/src/components/StepperCollapsed/StepperCollapsed.contract.ts
+  s_b10171cbe51f8b::t_3715e8bb1b329a 1,3-24
+packages/fuselage/src/components/StepperCollapsed/StepperCollapsed.spec.tsx
+  s_b10171cbe51f8b::t_9f12ef64b6b310 1-231
+packages/fuselage/src/components/StepperCollapsed/StepperCollapsed.stories.tsx
+  s_b10171cbe51f8b::t_fd72e325162159 1-187
+packages/fuselage/src/components/StepperCollapsed/StepperCollapsed.styles.scss
+  s_b10171cbe51f8b::t_d9f06cb366c6dd 3,5,7-11,13,15-18,20-21,23-24
+packages/fuselage/src/components/StepperCollapsed/StepperCollapsed.tsx
+  s_b10171cbe51f8b::t_c94bcd86f168bc 1-2,4-163
+packages/fuselage/src/components/StepperCollapsed/index.ts
+  s_b10171cbe51f8b::t_61887cb94a0884 1
+packages/fuselage/src/components/StepperCollapsed/useExpandedFocus.ts
+  s_b10171cbe51f8b::t_19fa900cb87e3b 1-45
+packages/fuselage/src/components/Table/Table.tsx
+  s_b10171cbe51f8b::t_b46fa75d0946c9 1
+packages/fuselage/src/components/Table/TableBody.tsx
+  s_b10171cbe51f8b::t_9cfe8931839ad2 1
+packages/fuselage/src/components/Table/TableCell.tsx
+  s_b10171cbe51f8b::t_b0de8f5274d084 2,161
+packages/fuselage/src/components/Table/TableFoot.tsx
+  s_b10171cbe51f8b::t_1aef738be1da88 1
+packages/fuselage/src/components/Table/TableHead.tsx
+  s_b10171cbe51f8b::t_ec44357d3ee3cc 1
+packages/fuselage/src/components/Table/TableRow.tsx
+  s_b10171cbe51f8b::t_1a079301bf062c 1
+packages/fuselage/src/components/Table/TableSelection/TableSelection.tsx
+  s_b10171cbe51f8b::t_b2859d57e72b6a 1
+packages/fuselage/src/components/Tabs/Tabs.tsx
+  s_b10171cbe51f8b::t_7cafaa1be7a623 1
+packages/fuselage/src/components/Tabs/TabsItem.tsx
+  s_b10171cbe51f8b::t_7d9f6f725bac97 1
+packages/fuselage/src/components/Tag/Tag.tsx
+  s_b10171cbe51f8b::t_2e95a0bb9b6eff 1
+packages/fuselage/src/components/Text/Text.characterization.stories.tsx
+  s_b10171cbe51f8b::t_a6086f64780cd5 1-341
+packages/fuselage/src/components/Text/Text.contract.ts
+  s_b10171cbe51f8b::t_b6fdba4dba711a 1,3-36
+packages/fuselage/src/components/Text/Text.spec.tsx
+  s_b10171cbe51f8b::t_2def011a1d477c 3,51-52,65-79
+packages/fuselage/src/components/Text/Text.styles.scss
+  s_b10171cbe51f8b::t_6d3971e6a7266d 3
+packages/fuselage/src/components/Text/Text.tsx
+  s_b10171cbe51f8b::t_f701aa52d564a6 1,3,5-7,9,11,35-250,255-503
+packages/fuselage/src/components/Text/index.ts
+  s_b10171cbe51f8b::t_aa9a033da68d39 1
+packages/fuselage/src/components/Throbber/Throbber.tsx
+  s_b10171cbe51f8b::t_b464fa3b218c8a 1
+packages/fuselage/src/components/Tile/Tile.contract.ts
+  s_b10171cbe51f8b::t_ff713096c6c939 1-8
+packages/fuselage/src/components/Tile/Tile.tsx
+  s_b10171cbe51f8b::t_ff4b54618601b0 1,3-11,13-108
+packages/fuselage/src/components/ToastBar/ToastBar.styles.scss
+  s_b10171cbe51f8b::t_510f1ed6909665 4-5,21,26,30,32,34-37,39-40,42,44,46-47,49-50
+packages/fuselage/src/components/ToastBar/ToastBarComposition.spec.tsx
+  s_b10171cbe51f8b::t_dc79601e90c932 217-226
+packages/fuselage/src/components/ToastBar/ToastBarIcon.tsx
+  s_b10171cbe51f8b::t_ab1376d0ecdb1f 12-18,29
+packages/fuselage/src/components/ToastBar/ToastBarProgress.tsx
+  s_b10171cbe51f8b::t_4c67c58ac335d1 1-2,4,6-7,9-32,37-38,40-44
+packages/fuselage/src/components/ToastBar/ToastBarSurface.tsx
+  s_b10171cbe51f8b::t_b87a0d3f2cb831 4,28,32-44
+packages/fuselage/src/components/ToastBar/ToastBarWebProps.ts
+  s_b10171cbe51f8b::t_2f6799d1fff755 1,3-14
+packages/fuselage/src/components/ToggleSwitch/ToggleSwitch.native.tsx
+  s_b10171cbe51f8b::t_7cb9c3492703f0 1
+packages/fuselage/src/components/ToggleSwitch/ToggleSwitch.tsx
+  s_b10171cbe51f8b::t_4c6b662f818b1a 1
+packages/fuselage/src/components/Tooltip/Tooltip.characterization.stories.tsx
+  s_b10171cbe51f8b::t_4db36c3232bbe5 127,141
+packages/fuselage/src/components/Tooltip/Tooltip.contract.ts
+  s_b10171cbe51f8b::t_e14c6862386fed 1-25
+packages/fuselage/src/components/Tooltip/Tooltip.styles.scss
+  s_b10171cbe51f8b::t_2958dc9364eca4 3-5,19
+packages/fuselage/src/components/Tooltip/Tooltip.tsx
+  s_b10171cbe51f8b::t_4ec1af1f0accd1 1-58,70-71,75-103
+packages/fuselage/src/components/VideoPlayer/VideoPlayer.characterization.stories.tsx
+  s_b10171cbe51f8b::t_b6805532801917 1-349
+packages/fuselage/src/components/VideoPlayer/VideoPlayer.tsx
+  s_b10171cbe51f8b::t_1df5edf0180d18 2-3,8-9,19-20,38,41-221,248-249,298,349-364,366-404,409-411,414,420,424,426,431-432,435-436,441,443,473
+packages/fuselage/src/components/VideoPlayer/VideoPlayerButton.tsx
+  s_b10171cbe51f8b::t_8c71a996ecb2ee 1,4,6-7,11-12,15-87,90
+packages/fuselage/src/components/VideoPlayer/VideoPlayerControls.tsx
+  s_b10171cbe51f8b::t_6813d251107b0a 1-2,7,13-14,38-180,211-214,216-236,238-239,251,253-254,267-268
+packages/fuselage/src/components/VideoPlayer/VideoPlayerSeekTrack.tsx
+  s_b10171cbe51f8b::t_1ac1182c76efcd 1,3-60,63-65
+packages/fuselage/src/components/index.scss
+  s_b10171cbe51f8b::t_251374185781b6 5,17,25,28,35
+packages/fuselage/src/components/index.ts
+  s_b10171cbe51f8b::t_96fbe0b8ddafb5 65
+packages/fuselage/src/helpers/fieldsetDisabled.ts
+  s_b10171cbe51f8b::t_d27841200b69c2 1-7,10-16,20-21,23-28,30-31,34-35
+packages/fuselage/src/helpers/mergeRefs.spec.tsx
+  s_b10171cbe51f8b::t_d82138d7410423 1-38
+packages/fuselage/src/helpers/mergeRefs.ts
+  s_b10171cbe51f8b::t_31e49a75c25e2b 1,3,5,7-8,10-12,15-16,18-32,34,37-53
+packages/fuselage/src/helpers/pickPositionStyle.spec.ts
+  s_b10171cbe51f8b::t_10f5dabb3aa61d 1-22
+packages/fuselage/src/helpers/pickPositionStyle.ts
+  s_b10171cbe51f8b::t_1bca9c27f657f7 1,3,5-6,8-12,14-17,19-20
+packages/fuselage/src/helpers/pickWebAttributes.spec.ts
+  s_b10171cbe51f8b::t_45e10af588133f 1-22
+packages/fuselage/src/helpers/pickWebAttributes.ts
+  s_b10171cbe51f8b::t_ade27e8e859455 1-25
+packages/fuselage/src/styles/normalize.scss
+  s_b10171cbe51f8b::t_ad638959860c55 3
+packages/fuselage/src/tamagui.composeRefs.spec.tsx
+  s_b10171cbe51f8b::t_b3f2f149250528 1
+packages/fuselage/src/tamagui.config.spec.ts
+  s_b10171cbe51f8b::t_b93a6f969cdd6a 4
+packages/fuselage/src/tamagui.config.ts
+  s_b10171cbe51f8b::t_815bae44c8c368 1
+packages/fuselage/src/types/WebAttributes.ts
+  s_b10171cbe51f8b::t_4ab502dc554a74 73-75
+packages/fuselage/src/types/WebBoundProps.ts
+  s_b10171cbe51f8b::t_cfba14c78fc3f0 1-14,16,18,33-43,72-153
+packages/fuselage/src/types/WebElementProps.ts
+  s_b10171cbe51f8b::t_6ee69f034cc924 1,35-54
+packages/gazzodown-alt/CHANGELOG.md
+  s_b10171cbe51f8b::t_8ef1f91fc1ef7a 3-11
+packages/gazzodown-alt/package.json
+  s_b10171cbe51f8b::t_d9dbf4ffda1ca0 3
+packages/gazzodown/CHANGELOG.md
+  s_b10171cbe51f8b::t_8d9d5533c67d92 3-18
+packages/gazzodown/package.json
+  s_b10171cbe51f8b::t_0effb4f2f1091a 3,71-72,74
+packages/http-router/CHANGELOG.md
+  s_b10171cbe51f8b::t_ebb037d20966bb 3-13
+packages/http-router/package.json
+  s_b10171cbe51f8b::t_a1da1977c43a6d 3
+packages/http-router/src/openapi.spec.ts
+  s_b10171cbe51f8b::t_a1e54a2fe0753e 191-199,201-202,269-277
+packages/http-router/src/openapi.ts
+  s_b10171cbe51f8b::t_be1510dc42d2a6 73-76,463,467-471,475-476,484,504
+packages/i18n/CHANGELOG.md
+  s_b10171cbe51f8b::t_e3d53a9d3b1015 3-37
+packages/i18n/package.json
+  s_b10171cbe51f8b::t_aecb1bd7ac5e41 3
+packages/i18n/src/locales/en.i18n.json
+  s_b10171cbe51f8b::t_ce53624c068a8b 1238,1460,2316,2358-2361,3757,3760-3761,3763-3764,3766,4792,4952-4953,5016-5017,5628-5629,5935,6211,6502,7261,8032,8034
+packages/i18n/src/locales/sv.i18n.json
+  s_b10171cbe51f8b::t_5a0d1a0f788fd3 1253,2909,3506,4961-4962,5633-5635,5660,6252,6477
+packages/icons/CHANGELOG.md
+  s_b10171cbe51f8b::t_a0cd8b952f7c76 3-14
+packages/icons/package.json
+  s_b10171cbe51f8b::t_2be125fefecae1 3
+packages/instance-status/CHANGELOG.md
+  s_b10171cbe51f8b::t_c35bb8277120a3 3-11
+packages/instance-status/package.json
+  s_b10171cbe51f8b::t_444f55ab582c77 3
+packages/layout/CHANGELOG.md
+  s_b10171cbe51f8b::t_a4a4f086e55fbb 3-19
+packages/layout/package.json
+  s_b10171cbe51f8b::t_54a168bc3fd80a 3,67
+packages/layout/src/components/BackgroundLayer/BackgroundImage.tsx
+  s_b10171cbe51f8b::t_579abe1eeca635 1-10,12-79
+packages/layout/src/components/BackgroundLayer/BackgroundLayer.styles.tsx
+  s_b10171cbe51f8b::t_d41da950372562 3-4,7-8,16,23-31
+packages/layout/src/components/BackgroundLayer/BackgroundLayer.tsx
+  s_b10171cbe51f8b::t_cdc1f82e714ef9 18,21-22
+packages/livechat/CHANGELOG.md
+  s_b10171cbe51f8b::t_b4a987925bd46d 3-26
+packages/livechat/package.json
+  s_b10171cbe51f8b::t_8ebd82247c29b4 3,106-107
+packages/livechat/reactCompat.mts
+  s_b10171cbe51f8b::t_2e41c6ecf47e80 4-5,9
+packages/livechat/src/index.html
+  s_b10171cbe51f8b::t_e096d294e49d35 5
+packages/livechat/tsconfig.json
+  s_b10171cbe51f8b::t_a143bca8391a2e 19
+packages/livechat/vite.config.mts
+  s_b10171cbe51f8b::t_550c57b5eea588 149
+packages/logger/CHANGELOG.md
+  s_b10171cbe51f8b::t_c6ce20d8955214 3-11
+packages/logger/package.json
+  s_b10171cbe51f8b::t_d1c44d2bfdb754 3
+packages/logo/CHANGELOG.md
+  s_b10171cbe51f8b::t_5f42f730c0f9e8 3-12
+packages/logo/package.json
+  s_b10171cbe51f8b::t_d64c8ee92a56fd 3
+packages/media-signaling/CHANGELOG.md
+  s_b10171cbe51f8b::t_e33d1bf52ed5d3 3-15
+packages/media-signaling/package.json
+  s_b10171cbe51f8b::t_8a40f3f5aade63 11
+packages/memo/CHANGELOG.md
+  s_b10171cbe51f8b::t_9680ab76e8c16b 3-8
+packages/memo/package.json
+  s_b10171cbe51f8b::t_53dcc55ccf21b9 3
+packages/message-parser/CHANGELOG.md
+  s_b10171cbe51f8b::t_130917d5cf3e03 3-10
+packages/message-parser/package.json
+  s_b10171cbe51f8b::t_a84676e4ebb664 3
+packages/message-parser/src/definitions.ts
+  s_b10171cbe51f8b::t_ee7f329f2f91b4 45
+packages/message-parser/src/grammar.pegjs
+  s_b10171cbe51f8b::t_3ce974f1caedea 380,422-423,575-576
+packages/message-parser/src/toPlainText.ts
+  s_b10171cbe51f8b::t_f7c4c8691193a1 15-19,53-54,61-62,79-82
+packages/message-parser/tests/email.test.ts
+  s_b10171cbe51f8b::t_ea6af8d970eeab 5
+packages/message-parser/tests/emphasis.test.ts
+  s_b10171cbe51f8b::t_cc335532497ee3 39
+packages/message-parser/tests/mention.test.ts
+  s_b10171cbe51f8b::t_c3c5801025231e 1,8-10
+packages/message-parser/tests/toPlainText.test.ts
+  s_b10171cbe51f8b::t_aca95988809b22 100-113
+packages/message-parser/tests/url.test.ts
+  s_b10171cbe51f8b::t_9f34eeb713f7f3 1,94-100
+packages/mock-providers/CHANGELOG.md
+  s_b10171cbe51f8b::t_530faf8c7c7311 3-17
+packages/mock-providers/package.json
+  s_b10171cbe51f8b::t_75fd9449965c9b 3
+packages/model-typings/CHANGELOG.md
+  s_b10171cbe51f8b::t_019e82f34a0a05 3-30
+packages/model-typings/package.json
+  s_b10171cbe51f8b::t_d15d14c55c694d 3
+packages/model-typings/src/models/IAvatarsModel.ts
+  s_b10171cbe51f8b::t_282f414c77226e 11
+packages/model-typings/src/models/IContactsModel.ts
+  s_b10171cbe51f8b::t_49c4baab966ea5 56
+packages/model-typings/src/models/IExchangeContactSyncStateModel.ts
+  s_b10171cbe51f8b::t_1a3a93b1795603 2,23-24
+packages/model-typings/src/models/IIntegrationsModel.ts
+  s_b10171cbe51f8b::t_439dc3d0979067 2,18,20,25-29
+packages/model-typings/src/models/ISubscriptionsModel.ts
+  s_b10171cbe51f8b::t_8c3e724def6308 59-63
+packages/model-typings/src/models/IUploadsModel.ts
+  s_b10171cbe51f8b::t_3659414b8a47b4 21-26
+packages/model-typings/src/models/IUsersModel.ts
+  s_b10171cbe51f8b::t_ca78bb83afc839 78-84
+packages/models/.oxlintrc.json
+  s_b10171cbe51f8b::t_39f6f8cd302c53 16-21
+packages/models/CHANGELOG.md
+  s_b10171cbe51f8b::t_115a78afef2504 3-37
+packages/models/package.json
+  s_b10171cbe51f8b::t_a99000601f8579 3
+packages/models/src/models/Avatars.ts
+  s_b10171cbe51f8b::t_718430204d013e 40-43
+packages/models/src/models/Contacts.ts
+  s_b10171cbe51f8b::t_18bee5b898dfab 205-208
+packages/models/src/models/ExchangeContactSyncState.ts
+  s_b10171cbe51f8b::t_d288416ac740dc 3,61-68
+packages/models/src/models/Integrations.ts
+  s_b10171cbe51f8b::t_8c5772c5edcd4c 9,42-62,87-92
+packages/models/src/models/Subscriptions.ts
+  s_b10171cbe51f8b::t_37ea9b7eac2f93 154-162,411,1795,1833,1842,1856
+packages/models/src/models/Uploads.ts
+  s_b10171cbe51f8b::t_a73bbaf3a5510f 95-113
+packages/models/src/models/Users.ts
+  s_b10171cbe51f8b::t_33bf3a4ca4ed2c 433-466
+packages/mp3-encoder/CHANGELOG.md
+  s_b10171cbe51f8b::t_3bdc96ceab983a 3-8
+packages/mp3-encoder/package.json
+  s_b10171cbe51f8b::t_7585906e893f11 3
+packages/node-poplib/package.json
+  s_b10171cbe51f8b::t_3d1cc6d059aef6 7-17,20
+packages/node-poplib/src/index.ts
+  s_b10171cbe51f8b::t_0dec1e39abece3 27-28,30-31,34-39,41-66,68-77,79,81-94,96-121,123-125,127-129,131-138,140-155,157-159,161-234,236-241,243,245-247,249-253,255-257,259-262,264-289,291-314,318-320,323-326,328-330,332-352,356,359,393-395,407,416-418,452,481,510,516,522-523,537,544-545,554-555,557-561,574-575,593,600,605,621,628,636-637,639-643,651-652,670,677,682-683,696,714,732,750,757,762-763,777
+packages/node-poplib/test/client.spec.ts
+  s_b10171cbe51f8b::t_2742156dcba3b3 1-43
+packages/node-poplib/tsconfig.json
+  s_b10171cbe51f8b::t_2ecfe1800a972a 1-12
+packages/ntlm/CHANGELOG.md
+  s_b10171cbe51f8b::t_a047c7f8ca0a5b 3-8
+packages/ntlm/package.json
+  s_b10171cbe51f8b::t_3b8d4be5a91231 3
+packages/omni-core/CHANGELOG.md
+  s_b10171cbe51f8b::t_e753a423385b94 3-11
+packages/omni-core/package.json
+  s_b10171cbe51f8b::t_213e0e12d720a8 3
+packages/onboarding-ui/CHANGELOG.md
+  s_b10171cbe51f8b::t_8368e0eb3fe9c1 3-16
+packages/onboarding-ui/package.json
+  s_b10171cbe51f8b::t_3a855a85a41893 3,75-80
+packages/peggy-loader/CHANGELOG.md
+  s_b10171cbe51f8b::t_09ed10514b2c37 3-8
+packages/peggy-loader/package.json
+  s_b10171cbe51f8b::t_f1daf764a99d0a 3
+packages/rest-typings/CHANGELOG.md
+  s_b10171cbe51f8b::t_054c3f2279c582 3-48
+packages/rest-typings/src/v1/auth.ts
+  s_b10171cbe51f8b::t_000a66b0370068 1-2,12,14-17,22,26-27
+packages/rest-typings/src/v1/rooms.ts
+  s_b10171cbe51f8b::t_0385e17522cc25 648-652,666-670,878-892,968,972
+packages/server-fetch/CHANGELOG.md
+  s_b10171cbe51f8b::t_b16c6babb7099e 3-13
+packages/server-fetch/package.json
+  s_b10171cbe51f8b::t_7d7ac6f947c901 3
+packages/storybook-config/CHANGELOG.md
+  s_b10171cbe51f8b::t_80481ae0d7eed9 3-16
+packages/storybook-config/package.json
+  s_b10171cbe51f8b::t_fe4d4a5f8b6557 3,62-63
+packages/streamer/CHANGELOG.md
+  s_b10171cbe51f8b::t_fadb7d9a32175f 3-16
+packages/streamer/package.json
+  s_b10171cbe51f8b::t_71152f45422d01 3
+packages/styled/CHANGELOG.md
+  s_b10171cbe51f8b::t_06450566cf69a6 3-15
+packages/styled/package.json
+  s_b10171cbe51f8b::t_3454e87d4f8353 3
+packages/stylis-logical-props-middleware/CHANGELOG.md
+  s_b10171cbe51f8b::t_2159df56652283 3-15
+packages/stylis-logical-props-middleware/package.json
+  s_b10171cbe51f8b::t_ad6261256dda46 3
+packages/tools/CHANGELOG.md
+  s_b10171cbe51f8b::t_3069d1c75adde3 3-8
+packages/tools/package.json
+  s_b10171cbe51f8b::t_8869feb49ecc19 3
+packages/ui-account/CHANGELOG.md
+  s_b10171cbe51f8b::t_297a44014a879a 3-21
+packages/ui-account/package.json
+  s_b10171cbe51f8b::t_4a5b505ac00e3d 3,30,67-69
+packages/ui-avatar/CHANGELOG.md
+  s_b10171cbe51f8b::t_b716efa6e4a410 3-12
+packages/ui-avatar/package.json
+  s_b10171cbe51f8b::t_e8102b9612a836 3,43
+packages/ui-client/CHANGELOG.md
+  s_b10171cbe51f8b::t_3d7e9d034bd35c 3-31
+packages/ui-client/package.json
+  s_b10171cbe51f8b::t_11d18bce35fe3c 3,25-26,69-71
+packages/ui-client/src/components/GenericTable/GenericTableHeaderCell.tsx
+  s_b10171cbe51f8b::t_1c9d12e9cf8281 25
+packages/ui-client/src/components/Modal/ModalBackdrop.tsx
+  s_b10171cbe51f8b::t_f7ac27e4c0aacc 4,6,64-70
+packages/ui-client/src/components/MultiSelectCustom/MultiSelectCustomAnchor.tsx
+  s_b10171cbe51f8b::t_eae3e717914bbc 2,21,23-34,36,39-49,63-64
+packages/ui-client/src/hooks/index.ts
+  s_b10171cbe51f8b::t_a62e8697cedeae 43
+packages/ui-client/src/hooks/useFeaturePreviewList.ts
+  s_b10171cbe51f8b::t_5481700cac2f7e 60
+packages/ui-client/src/hooks/useShortcut.ts
+  s_b10171cbe51f8b::t_d7b561e2faee86 1-89
+packages/ui-client/src/lib/index.ts
+  s_b10171cbe51f8b::t_decbb99f673ecb 5
+packages/ui-client/src/lib/shortcutRegistry.spec.ts
+  s_b10171cbe51f8b::t_03c934ffe14591 1,3,5-7,9-18,20-22,24-25,27-28,31-39,41-43,45-46,49-57,59-62,64-65,68-70,72-76,78-84,86-87,90-105,107-109,112-115,117-121,124-127,129-130,132-134,136,139-140,143-145,147-150,153-154,156-157,159-160,163-167,169-177,179,181-182,184-187,189,192-193,196-206,208,211-214,216-218,220,222,224-236,239-241,243-246,249-254
+packages/ui-client/src/lib/shortcutRegistry.ts
+  s_b10171cbe51f8b::t_ff2abefd31ebc2 1-2,4,6-7,9-22,24-31,34-35,38-40,43-44,46,48-49,51,53,55,57,59-62,65-72,74,77-85,87,90-91,94-101,104-127,130-142,144-177,181
+packages/ui-client/src/providers/ShortcutScopeProvider.tsx
+  s_b10171cbe51f8b::t_5eae3cb115989d 1-16
+packages/ui-client/src/providers/index.ts
+  s_b10171cbe51f8b::t_7158229732cc7f 2
+packages/ui-client/tsconfig.json
+  s_b10171cbe51f8b::t_a97cc9f8e2675c 5-8
+packages/ui-composer/CHANGELOG.md
+  s_b10171cbe51f8b::t_de703cfd622baa 3-13
+packages/ui-composer/package.json
+  s_b10171cbe51f8b::t_ccd027153176b6 3,60-61
+packages/ui-composer/src/MessageComposer/MessageComposer.tsx
+  s_b10171cbe51f8b::t_ec97d124d03475 1-2,12-42,45,47-48
+packages/ui-composer/src/MessageComposer/MessageComposerFile/MessageComposerFile.tsx
+  s_b10171cbe51f8b::t_466772d08c1bb8 35-48,82-83
+packages/ui-conference/CHANGELOG.md
+  s_b10171cbe51f8b::t_5bc34ecaffdd6c 3-30
+packages/ui-conference/package.json
+  s_b10171cbe51f8b::t_6f585e9da6d268 3,10-13,34-35,76-80
+packages/ui-conference/src/call/AudioDevicePicker.tsx
+  s_b10171cbe51f8b::t_aea7d76bd6ea2c 7,22,31
+packages/ui-conference/src/call/CallControls.tsx
+  s_b10171cbe51f8b::t_2ce6f542626a1b 25,162
+packages/ui-conference/src/call/CallStageArea.stories.tsx
+  s_b10171cbe51f8b::t_4dae80c76de82b 4,67-84
+packages/ui-conference/src/call/ScreenAudioToggle.spec.tsx
+  s_b10171cbe51f8b::t_e600cb50f4e45d 1-4,6-55
+packages/ui-conference/src/call/ScreenAudioToggle.tsx
+  s_b10171cbe51f8b::t_450ef35457442e 1-32
+packages/ui-conference/src/call/callStories.spec.tsx
+  s_b10171cbe51f8b::t_b43d85e548a073 16-17,32-33,44-49
+packages/ui-conference/src/call/context.ts
+  s_b10171cbe51f8b::t_a8e12cfad4556d 13-14,55-56,59-60
+packages/ui-conference/src/call/hooks/useCallShortcuts.spec.tsx
+  s_b10171cbe51f8b::t_174eb4e12ad4b4 1-272
+packages/ui-conference/src/call/hooks/useCallShortcuts.ts
+  s_b10171cbe51f8b::t_51e4441f69c06a 1-23
+packages/ui-conference/src/call/hooks/usePushToTalk.ts
+  s_b10171cbe51f8b::t_5646ed90651ba3 1,3-4,6-21,23-37,40-41,43-46
+packages/ui-conference/src/call/stage/ScreenShareLayout.tsx
+  s_b10171cbe51f8b::t_e8da88c1baeda4 10,32-38
+packages/ui-conference/src/call/stage/ScreenShareThumb.tsx
+  s_b10171cbe51f8b::t_0893e4033a9358 6,27
+packages/ui-conference/src/call/stage/ScreenViewer.spec.tsx
+  s_b10171cbe51f8b::t_730a59237d67dd 1-129
+packages/ui-conference/src/call/stage/ScreenViewer.tsx
+  s_b10171cbe51f8b::t_ab08de905936f1 1-3,5,7,12-13,16-19,21-24,26-49
+packages/ui-conference/src/call/stage/stageStyles.ts
+  s_b10171cbe51f8b::t_532d3e6195cd78 69-100
+packages/ui-conference/src/components/CallMessagePreviews/CallMessageAnnouncement.tsx
+  s_b10171cbe51f8b::t_b11db907b5fcda 1-23
+packages/ui-conference/src/components/CallMessagePreviews/CallMessagePreview.stories.tsx
+  s_b10171cbe51f8b::t_5a26c8054204c7 1-92
+packages/ui-conference/src/components/CallMessagePreviews/CallMessagePreview.tsx
+  s_b10171cbe51f8b::t_612f51da8dea90 1-16,18-20,22-103
+packages/ui-conference/src/components/CallMessagePreviews/CallMessagePreviewList.spec.tsx
+  s_b10171cbe51f8b::t_b4c9fcb3902b58 1-447
+packages/ui-conference/src/components/CallMessagePreviews/CallMessagePreviewList.stories.tsx
+  s_b10171cbe51f8b::t_74547d5aaa67e9 1-2,4-6,8-15,17-19,21-28,30,32-33,35-41,43-55,57-71
+packages/ui-conference/src/components/CallMessagePreviews/CallMessagePreviewList.tsx
+  s_b10171cbe51f8b::t_df67308e0e9428 1-137
+packages/ui-conference/src/components/CallMessagePreviews/CallMessagePreviewListContext.ts
+  s_b10171cbe51f8b::t_0f9fa28b506e03 1-21
+packages/ui-conference/src/components/CallStageNoticesHost.tsx
+  s_b10171cbe51f8b::t_a71b18ae26f1d1 1-32
+packages/ui-conference/src/components/CallStageNoticesPortal.tsx
+  s_b10171cbe51f8b::t_cb3212ce53862a 1-17
+packages/ui-conference/src/context/CallStageNoticesContext.ts
+  s_b10171cbe51f8b::t_fbaa8e1664c18f 1-6
+packages/ui-conference/src/context/ConferenceContext.ts
+  s_b10171cbe51f8b::t_1baef17575b642 86-87
+packages/ui-conference/src/context/definitions.ts
+  s_b10171cbe51f8b::t_330710c4f6aeec 90-102
+packages/ui-conference/src/devices/usePushToTalkChoices.ts
+  s_b10171cbe51f8b::t_6afc6aa8002c31 1-18
+packages/ui-conference/src/fixtures/callFixtures.tsx
+  s_b10171cbe51f8b::t_deed0368e66be2 40-60,76,79
+packages/ui-conference/src/hooks/useCallDevicesInitialState.ts
+  s_b10171cbe51f8b::t_d735fa12b8ab06 40-42,47-48,54-61,211-220
+packages/ui-conference/src/hooks/useControlAltShortcut.ts
+  s_b10171cbe51f8b::t_fc5e86e3f3d632 1,3,5,7-12,14,16-21,24-26
+packages/ui-conference/src/hooks/useHeld.ts
+  s_b10171cbe51f8b::t_e7c1f71dceb95d 1-72
+packages/ui-conference/src/hooks/usePanelShortcuts.spec.ts
+  s_b10171cbe51f8b::t_2d9ed41bafc5e4 1-52
+packages/ui-conference/src/hooks/usePanelShortcuts.ts
+  s_b10171cbe51f8b::t_9aa3dea8741ed4 1-8
+packages/ui-conference/src/hooks/useSwipeToDismiss.spec.ts
+  s_b10171cbe51f8b::t_e2fe61b293e131 1-63
+packages/ui-conference/src/hooks/useSwipeToDismiss.ts
+  s_b10171cbe51f8b::t_c2a53a0aeba651 1-79
+packages/ui-conference/src/index.ts
+  s_b10171cbe51f8b::t_c90a46c53be97d 1-3
+packages/ui-conference/src/lib/constants.ts
+  s_b10171cbe51f8b::t_69f781b6b509c5 6-15
+packages/ui-conference/src/lib/shortcuts.ts
+  s_b10171cbe51f8b::t_40b4156e6a3442 1-16
+packages/ui-conference/src/views/ConferencePanelToggles.tsx
+  s_b10171cbe51f8b::t_cd1b7c34c44490 2,5-6,9,15-16,18-19,22-29,31-32,35-37,61,77-88
+packages/ui-conference/src/views/ConferenceWindow.spec.tsx
+  s_b10171cbe51f8b::t_9a3d6f5e2fb979 2,5-6,40,43,133-136,164-200,236-285
+packages/ui-conference/src/views/ConferenceWindow.tsx
+  s_b10171cbe51f8b::t_2cdb486212bd34 19,24,69-72,91-101,108-147,150-153,155-165
+packages/ui-conference/src/window.ts
+  s_b10171cbe51f8b::t_e4c9aeb92d05bf 1-91
+packages/ui-contacts/CHANGELOG.md
+  s_b10171cbe51f8b::t_49655464ecf191 3-19
+packages/ui-contacts/package.json
+  s_b10171cbe51f8b::t_6cb4375ba26e84 3,22,55-57
+packages/ui-contexts/CHANGELOG.md
+  s_b10171cbe51f8b::t_ccd92ca753102b 3-24
+packages/ui-contexts/package.json
+  s_b10171cbe51f8b::t_37f33a8b3e5919 3,50
+packages/ui-contexts/src/SettingsContext.ts
+  s_b10171cbe51f8b::t_eeed0706e71a31 30-31
+packages/ui-contexts/src/hooks/useLocationPathname.ts
+  s_b10171cbe51f8b::t_a4c230c05547af 1-8
+packages/ui-contexts/src/index.ts
+  s_b10171cbe51f8b::t_eed2a529e519ac 19,55
+packages/ui-emoji-picker/CHANGELOG.md
+  s_b10171cbe51f8b::t_d9a42c62ce4fa4 3-18
+packages/ui-emoji-picker/package.json
+  s_b10171cbe51f8b::t_022a70b7e8c460 3,63-64
+packages/ui-emoji-picker/src/components/EmojiPickerContainer.tsx
+  s_b10171cbe51f8b::t_e166af7a6516ce 13-14
+packages/ui-emoji-picker/src/components/EmojiPickerDesktopDropdown.tsx
+  s_b10171cbe51f8b::t_add293ee235c45 20-23,27-29,40-41,48,67,73-75
+packages/ui-emoji-picker/src/components/EmojiPickerListArea.tsx
+  s_b10171cbe51f8b::t_d86e3c2ce8913f 5
+packages/ui-kit/CHANGELOG.md
+  s_b10171cbe51f8b::t_3900d7dfc84711 3-51
+packages/ui-kit/package.json
+  s_b10171cbe51f8b::t_6908dd754722a3 3,62
+packages/ui-kit/src/blocks/blockLimits.spec.ts
+  s_b10171cbe51f8b::t_f2e59342b738c5 1-2,198-206,208-212,214-215
+packages/ui-livekit/CHANGELOG.md
+  s_b10171cbe51f8b::t_b80d8d71008a8a 3-16
+packages/ui-livekit/package.json
+  s_b10171cbe51f8b::t_aaa8fe89849b52 3,56
+packages/ui-livekit/src/LiveKitCallProvider.spec.tsx
+  s_b10171cbe51f8b::t_271f4c56ed1842 2,10-16,19-20,24,28,38-43,45-48,62-66,116-117,143,147,151-228
+packages/ui-livekit/src/LiveKitCallProvider.tsx
+  s_b10171cbe51f8b::t_e1f7efb6dd3def 11,21,27,30,134,159-161,209,225,238-240,247-259,264-268
+packages/ui-livekit/src/PreviewVideoProvider.tsx
+  s_b10171cbe51f8b::t_c580f7c2de5bec 1-2
+packages/ui-livekit/src/callDataProtocol.spec.ts
+  s_b10171cbe51f8b::t_a76603c4c33cfb 1
+packages/ui-livekit/src/callDataProtocol.ts
+  s_b10171cbe51f8b::t_258bcd7653cbd0 1
+packages/ui-livekit/src/callParticipants.ts
+  s_b10171cbe51f8b::t_72d3db6a0e8787 1
+packages/ui-livekit/src/screenShare.spec.ts
+  s_b10171cbe51f8b::t_1481c81b3ad371 1-98
+packages/ui-livekit/src/screenShare.ts
+  s_b10171cbe51f8b::t_588b3aef4ac585 1-59
+packages/ui-livekit/src/useCallDataChannel.ts
+  s_b10171cbe51f8b::t_35e9201d8e2183 1-2
+packages/ui-livekit/src/useCallDeviceSwitching.spec.ts
+  s_b10171cbe51f8b::t_88e9fb58e04e3e 8
+packages/ui-livekit/src/useCallDeviceSwitching.ts
+  s_b10171cbe51f8b::t_9452e42d002420 1
+packages/ui-livekit/src/useCallDiagnostics.ts
+  s_b10171cbe51f8b::t_5f087f112f6a1c 2
+packages/ui-livekit/src/useNoiseSuppression.spec.ts
+  s_b10171cbe51f8b::t_aad83af7e31f7d 1,13
+packages/ui-livekit/src/useNoiseSuppression.ts
+  s_b10171cbe51f8b::t_3648694ff31e53 2-3
+packages/ui-livekit/src/usePreviewVideoTrack.spec.ts
+  s_b10171cbe51f8b::t_7a92da19a1d074 1
+packages/ui-livekit/src/usePreviewVideoTrack.ts
+  s_b10171cbe51f8b::t_e184d4eb14297a 2
+packages/ui-livekit/src/useVideoQuality.spec.ts
+  s_b10171cbe51f8b::t_2c0d62e201fa38 1,11
+packages/ui-livekit/src/useVideoQuality.ts
+  s_b10171cbe51f8b::t_b8da8b24a6fcb6 2-3
+packages/ui-media/CHANGELOG.md
+  s_b10171cbe51f8b::t_344f544e1fdfd3 3-16
+packages/ui-media/package.json
+  s_b10171cbe51f8b::t_8fe2f7a120fab4 3,31,61,63-65
+packages/ui-media/src/components/FullscreenButton.stories.tsx
+  s_b10171cbe51f8b::t_6a6d8ea1079887 1-40
+packages/ui-media/src/components/FullscreenButton.tsx
+  s_b10171cbe51f8b::t_dca2b3112f4ef7 1-26
+packages/ui-media/src/components/ScreenZoomStepper.stories.tsx
+  s_b10171cbe51f8b::t_3ff37f2ce05338 1-38
+packages/ui-media/src/components/ScreenZoomStepper.tsx
+  s_b10171cbe51f8b::t_65fdc0efe7a92c 1-37
+packages/ui-media/src/fullscreen/useFullscreenToggle.spec.tsx
+  s_b10171cbe51f8b::t_3b345f4ed51cdb 161-200
+packages/ui-media/src/fullscreen/useFullscreenToggle.ts
+  s_b10171cbe51f8b::t_3c39fd48c2d94f 3-4,8,15,17-18,21-23,34-35,38-41,43-44,46,48-61,64,73,84
+packages/ui-media/src/index.ts
+  s_b10171cbe51f8b::t_eace8c97d24924 14-17,23-26
+packages/ui-media/src/streams/ZoomableScreen.spec.tsx
+  s_b10171cbe51f8b::t_121ebb79ac2f03 1-301
+packages/ui-media/src/streams/ZoomableScreen.stories.tsx
+  s_b10171cbe51f8b::t_bb77bf67e3ca0c 1-129
+packages/ui-media/src/streams/ZoomableScreen.tsx
+  s_b10171cbe51f8b::t_aab0c89c504b40 1-19,23-24,27-30,33-38,41-96
+packages/ui-media/src/streams/screenZoom.spec.ts
+  s_b10171cbe51f8b::t_3c343c8f8517e3 1-144
+packages/ui-media/src/streams/screenZoom.ts
+  s_b10171cbe51f8b::t_d3b674a3a74db5 1-73
+packages/ui-media/src/streams/usePictureExtent.ts
+  s_b10171cbe51f8b::t_3d39951ad4c146 1-33
+packages/ui-media/src/streams/useScreenZoom.ts
+  s_b10171cbe51f8b::t_61712cf2e4a585 1-42
+packages/ui-media/src/streams/useScreenZoomGestures.ts
+  s_b10171cbe51f8b::t_1830dd7b225a00 1-114
+packages/ui-registration/CHANGELOG.md
+  s_b10171cbe51f8b::t_fd6b007fee39cd 3-15
+packages/ui-registration/package.json
+  s_b10171cbe51f8b::t_3f8aa7afdbb69e 3,68
+packages/ui-setup-wizard/CHANGELOG.md
+  s_b10171cbe51f8b::t_c4ae38f8039fdd 3-18
+packages/ui-setup-wizard/package.json
+  s_b10171cbe51f8b::t_966cc3a3344849 3,63-65
+packages/ui-video-conf/CHANGELOG.md
+  s_b10171cbe51f8b::t_3d368d1fdfabe8 3-18
+packages/ui-video-conf/package.json
+  s_b10171cbe51f8b::t_a3350a7ae89f2e 3,62-65
+packages/ui-voip/CHANGELOG.md
+  s_b10171cbe51f8b::t_29aa8f192a3748 3-26
+packages/ui-voip/package.json
+  s_b10171cbe51f8b::t_afcec9e82cccd9 3,5-18,47,86,88-89,91-92
+packages/ui-voip/src/index.ts
+  s_b10171cbe51f8b::t_56cda9a2e1f104 1-2
+packages/ui-voip/src/providers/MediaCallInstanceProvider.tsx
+  s_b10171cbe51f8b::t_1bd9f9be991ea3 1,13,16
+packages/ui-voip/src/providers/MediaCallProvider.spec.tsx
+  s_b10171cbe51f8b::t_6e19f746adc9e1 1-26
+packages/ui-voip/src/providers/MediaCallProvider.tsx
+  s_b10171cbe51f8b::t_c612ed6336867c 1,3,6-14,21,23-29,31-35
+packages/ui-voip/src/providers/MediaCallSession.tsx
+  s_b10171cbe51f8b::t_c7ac2873431487 1-39
+packages/ui-voip/src/views/MediaCallWidget/MediaCallWidgetViewRouter.tsx
+  s_b10171cbe51f8b::t_99ec511ffc150a 1-3,5
+packages/ui-voip/src/views/index.ts
+  s_b10171cbe51f8b::t_2985580a8c09ba 1-4,6
+packages/ui-voip/src/views/usePopoutWindow.ts
+  s_b10171cbe51f8b::t_0870a334bde5ab 28-34,96-97
+scripts/spacing-scale/baseline.json
+  s_b10171cbe51f8b::t_d3d3f3b75bacaa 85,88,91,93,168
+yarn.lock
+  s_b10171cbe51f8b::t_9b83d0cad2bad2 845-846,849,851-853,855-856,863,867-869,876,902-904,907,909,911,915,954-956,958-961,975-977,981,984,1017-1019,1021,1023,1026,1072-1074,1078,1082,1500-1501,1506,1535-1536,1539,1542-1543,1546,1747-1749,1751,1755,1869-1870,1873,1876,1904-1905,1908,1912,2082-2084,2087,2093,2255-2256,2261-2262,2265,2300-2302,2317-2319,2322,2328,2332,3592-3593,3597-3598,3602,3607-3608,3613,3615,3624,3670,3683-3685,3699,3710-3712,3714,3722,3810-3812,3814-3815,3830-3831,3833,3835,3866-3868,3874,3902,3906-3908,3915,4009-4011,4013-4014,4023,4043-4045,4067,4102-4106,4109,4154-4155,4158,4664-4666,4669,4683-4685,4688,4692-4694,4697,7692-7695,7994-7996,7998-8000,8002,8006,8636-8638,8640-8642,8647,9647-9649,9652,10243-10245,10292,10392-10395,10451-10454,10517-10520,10551,10590-10593,10665-10666,10668,10796,10911-10912,11233,11345,11399,11417,11703-11708,11788,12000-12001,12103,12137-12139,12167,12215,12220-12222,12267-12268,12279-12280,12320-12324,12341,12371-12373,12413,12454-12455,12478,12510,12528,12557,12559-12561,12618,12662-12664,12705-12708,12722,12765,12767-12768,12770-12771,16960-16969,16979-16989,18779-18781,18784,19682-19683,19730,19739,23078-23084,24000,24174-24175,24177,24184,24188-24190,24198,24224-24225,24229,24318-24319,24322,24716,25127-25128,25130,25132,25211-25217,26225,30147,32206,32342-32343,32347,33677-33678,33682-33683,35905-35923,35961-35972,36402-36405,36620-36626,36645-36646,36648-36649,37564-37565,37567-37568,37573-37574,37580,37861-37864
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f0626d44c3202b1b7fe7af5e446a632bc134e0b7",
+  "prompts": {},
+  "sessions": {
+    "s_b10171cbe51f8b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33cc323e-fb56-448a-a74c-719795c3646e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
