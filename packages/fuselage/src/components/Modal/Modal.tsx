@@ -1,9 +1,9 @@
 import { styled, Text, View } from '@tamagui/core';
 
-import { dialogRef, modalSizes, type ModalProps } from './ModalWebProps';
 import { openStyle } from '../../helpers/openStyle';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import { dialogRef, modalSizes, type ModalProps } from './ModalWebProps';
 
 export type { ModalProps, ModalSize } from './ModalWebProps';
 
@@ -108,9 +108,7 @@ const Modal = ({ children, onSubmit, formId, width, height, maxHeight, hidden, c
 				{children}
 			</InnerFrame>
 		) : (
-			<InnerFrame className='rcx-box rcx-box--full rcx-modal__inner' render={<div />}>
-				{children}
-			</InnerFrame>
+			<InnerFrame className='rcx-box rcx-box--full rcx-modal__inner'>{children}</InnerFrame>
 		)}
 	</DialogFrame>
 );

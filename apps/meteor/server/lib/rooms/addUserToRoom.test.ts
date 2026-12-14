@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
 import { ClientSafeError, isClientSafeError } from '@rocket.chat/core-services';
@@ -31,19 +31,6 @@ const AppEvents = { IPreRoomUserJoined: 'IPreRoomUserJoined', IPostRoomUserJoine
 
 let addUserToRoom: any;
 
-before(async () => {
-	mock.module('@rocket.chat/abac', { exports: { AbacContractError } });
-	mock.module('@rocket.chat/apps', { exports: { Apps: { self: { triggerEvent } }, AppEvents } });
-	mock.module('@rocket.chat/core-services', { exports: { Message, Team, Room, ClientSafeError, isClientSafeError } });
-	mock.module('./roomCoordinator', { exports: { roomCoordinator: { getRoomDirectives } } });
-	mock.module('../../hooks/rooms/beforeAddUserToRoom', { exports: { beforeAddUserToRoom: beforeAddUserToRoomPatch } });
-	mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
-	mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
-	mock.module('../callbacks/beforeAddUserToRoom', { exports: { beforeAddUserToRoom } });
-	mock.module('../notifyListener', { exports: { notifyOnRoomChangedById, notifyOnSubscriptionChanged } });
-	({ addUserToRoom } = await import('./addUserToRoom'));
-});
-
 const room = { _id: 'rid1', t: 'c' };
 const user = { _id: 'u1', username: 'alice' };
 const inviter = { _id: 'inv1', username: 'boss' };
@@ -52,6 +39,21 @@ const inviterDoc = { _id: 'inv1', username: 'boss', name: 'Boss' };
 const nextMacrotask = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('addUserToRoom', () => {
+	before(async () => {
+		mock.module('@rocket.chat/abac', { exports: { AbacContractError } });
+		mock.module('@rocket.chat/apps', { exports: { Apps: { self: { triggerEvent } }, AppEvents } });
+		mock.module('@rocket.chat/core-services', { exports: { Message, Team, Room, ClientSafeError, isClientSafeError } });
+		mock.module('./roomCoordinator', { exports: { roomCoordinator: { getRoomDirectives } } });
+		mock.module('../../hooks/rooms/beforeAddUserToRoom', { exports: { beforeAddUserToRoom: beforeAddUserToRoomPatch } });
+		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
+		mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
+		mock.module('../callbacks/beforeAddUserToRoom', { exports: { beforeAddUserToRoom } });
+		mock.module('../notifyListener', { exports: { notifyOnRoomChangedById, notifyOnSubscriptionChanged } });
+		({ addUserToRoom } = await import('./addUserToRoom'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		sandbox.reset();
 		mockModel('Rooms', Rooms);

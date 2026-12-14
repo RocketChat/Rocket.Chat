@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
+import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
+import { TextInput } from '../TextInput';
 import Field from './Field';
 import FieldDescription from './FieldDescription';
 import FieldError from './FieldError';
@@ -10,8 +12,6 @@ import FieldLabel from './FieldLabel';
 import FieldLabelInfo from './FieldLabelInfo';
 import FieldLink from './FieldLink';
 import FieldRow from './FieldRow';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
-import { TextInput } from '../TextInput';
 
 // G0 characterization of the Field family on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.
@@ -83,7 +83,10 @@ export const Forwarding: Story = {
 
 		await expectForwards(canvasElement, part('.rcx-field'), { ...common('field'), ref: refs.field, handlers: spy.field });
 		await expectForwards(canvasElement, part('.rcx-field__label'), { ...common('label'), ref: refs.label, handlers: spy.label });
-		await expectForwards(canvasElement, part('.rcx-field__row'), { ...common('row'), ref: refs.row, handlers: spy.row });
+		// The row's generated layout class lands after the consumer's: the order is not part of the contract
+		const { className: rowClass, ...row } = common('row');
+		await expectForwards(canvasElement, part('.rcx-field__row'), { ...row, ref: refs.row, handlers: spy.row });
+		await expect(part('.rcx-field__row')).toHaveClass(rowClass);
 		await expectForwards(canvasElement, part('.rcx-field__description'), {
 			...common('description'),
 			ref: refs.description,

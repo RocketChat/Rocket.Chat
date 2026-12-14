@@ -4,9 +4,9 @@ import type { ExchangeContactUpsert, IExchangeProvider } from '@rocket.chat/exch
 import type { ImportedContact } from '@rocket.chat/model-typings';
 import { Contacts, ExchangeContactSyncState } from '@rocket.chat/models';
 
+import { settings } from '../../../../../../server/settings';
 import { deleteContactAvatars, deleteFolderContactAvatars, saveContactAvatar } from './contactAvatars';
 import { normalizeE164 } from './normalizeE164';
-import { settings } from '../../../../../../server/settings';
 
 const MAX_CONTACT_PAGES = 50;
 

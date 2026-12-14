@@ -1,8 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { Modal } from './modal';
 import { expect } from '../../../utils/test';
 import { Listbox } from '../listbox';
+import { Modal } from './modal';
 
 export class OmnichannelContactReviewModal extends Modal {
 	readonly listbox: Listbox;

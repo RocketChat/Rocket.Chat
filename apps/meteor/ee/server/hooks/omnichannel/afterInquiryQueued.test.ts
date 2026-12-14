@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import moment from 'moment';
@@ -15,26 +15,28 @@ const queueMonitorStub = {
 
 let afterInquiryQueued: any;
 
-before(async () => {
-	mock.module('../../../../server/settings', {
-		exports: {
-			settings: settingStub,
-		},
-	});
-	mock.module('../../lib/omnichannel/QueueInactivityMonitor', {
-		exports: {
-			OmnichannelQueueInactivityMonitor: queueMonitorStub,
-		},
-	});
-	mock.module('../../../../server/lib/omnichannel/hooks', {
-		exports: {
-			afterInquiryQueued: { patch: sinon.stub() },
-		},
-	});
-	({ afterInquiryQueuedFunc: afterInquiryQueued } = await import('./afterInquiryQueued'));
-});
-
 describe('hooks/afterInquiryQueued', () => {
+	before(async () => {
+		mock.module('../../../../server/settings', {
+			exports: {
+				settings: settingStub,
+			},
+		});
+		mock.module('../../lib/omnichannel/QueueInactivityMonitor', {
+			exports: {
+				OmnichannelQueueInactivityMonitor: queueMonitorStub,
+			},
+		});
+		mock.module('../../../../server/lib/omnichannel/hooks', {
+			exports: {
+				afterInquiryQueued: { patch: sinon.stub() },
+			},
+		});
+		({ afterInquiryQueuedFunc: afterInquiryQueued } = await import('./afterInquiryQueued'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		queueMonitorStub.scheduleInquiry.resetHistory();
 		settingStub.get.resetHistory();

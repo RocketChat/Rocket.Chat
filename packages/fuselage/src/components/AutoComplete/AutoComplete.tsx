@@ -12,14 +12,14 @@ import type {
 import { useEffect, useRef, useMemo, useState } from 'react';
 
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import AutoCompleteAddon from './AutoCompleteAddon';
-import AutoCompleteGroup from './AutoCompleteGroup';
-import AutoCompleteInput from './AutoCompleteInput';
 import { Chip } from '../Chip';
 import { Icon } from '../Icon';
 import { useCursor, Options, type OptionType } from '../Options';
 import { PositionAnimated } from '../PositionAnimated';
 import SelectBox from '../Select/SelectBox';
+import AutoCompleteAddon from './AutoCompleteAddon';
+import AutoCompleteGroup from './AutoCompleteGroup';
+import AutoCompleteInput from './AutoCompleteInput';
 
 export type AutoCompleteOption<TLabel> = {
 	value: string;

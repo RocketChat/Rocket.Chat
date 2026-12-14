@@ -8,21 +8,23 @@ const queueWorkStub = sinon.stub();
 
 let requestPdfTranscript: any;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', {
-		exports: {
-			OmnichannelTranscript: {
-				workOnPdf: workOnPdfStub,
-			},
-			QueueWorker: {
-				queueWork: queueWorkStub,
-			},
-		},
-	});
-	({ requestPdfTranscript } = await import('./requestPdfTranscript'));
-});
-
 describe('requestPdfTranscript', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', {
+			exports: {
+				OmnichannelTranscript: {
+					workOnPdf: workOnPdfStub,
+				},
+				QueueWorker: {
+					queueWork: queueWorkStub,
+				},
+			},
+		});
+		({ requestPdfTranscript } = await import('./requestPdfTranscript'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const currentTestModeValue = process.env.TEST_MODE;
 
 	beforeEach(() => {

@@ -2,8 +2,8 @@ import { Box, Divider } from '@rocket.chat/fuselage';
 import { usePermission } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import RoomListFiltersItem from './RoomListFiltersItem';
 import { sidePanelFiltersConfig } from '../../contexts/RoomsNavigationContext';
+import RoomListFiltersItem from './RoomListFiltersItem';
 
 const OmnichannelFilters = () => {
 	const { t } = useTranslation();

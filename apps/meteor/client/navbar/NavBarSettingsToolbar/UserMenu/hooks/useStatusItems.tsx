@@ -6,8 +6,6 @@ import { useSetting } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useCustomStatusModalHandler } from './useCustomStatusModalHandler';
-import { useStatusVisibilityModalHandler } from './useStatusVisibilityModalHandler';
 import MarkdownText from '../../../../components/MarkdownText';
 import { UserStatus } from '../../../../components/UserStatus';
 import UserStatusDisabledInfo from '../../../../components/UserStatusDisabledInfo';
@@ -16,6 +14,8 @@ import { useSetUserStatus } from '../../../../hooks/useSetUserStatus';
 import { useUserStatuses } from '../../../../hooks/useUserStatuses';
 import { userStatuses } from '../../../../lib/userStatuses';
 import { useStatusDisabledModal } from '../../../../views/admin/customUserStatus/hooks/useStatusDisabledModal';
+import { useCustomStatusModalHandler } from './useCustomStatusModalHandler';
+import { useStatusVisibilityModalHandler } from './useStatusVisibilityModalHandler';
 
 export const useStatusItems = (user?: IUser): GenericMenuItemProps[] => {
 	const invisibleAllowed = useSetting('Accounts_AllowInvisibleStatusOption', true);

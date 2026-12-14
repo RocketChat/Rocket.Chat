@@ -1,16 +1,16 @@
-import { AppClientManager } from '@rocket.chat/apps/dist/client/AppClientManager';
-import type { AppsEngineUIHost } from '@rocket.chat/apps/dist/client/AppsEngineUIHost';
 import type { IPermission } from '@rocket.chat/apps-engine/definition/permissions/IPermission';
 import type { ISetting } from '@rocket.chat/apps-engine/definition/settings';
+import { AppClientManager } from '@rocket.chat/apps/dist/client/AppClientManager';
+import type { AppsEngineUIHost } from '@rocket.chat/apps/dist/client/AppsEngineUIHost';
 import type { Serialized } from '@rocket.chat/core-typings';
 
-import { RealAppsEngineUIHost } from './RealAppsEngineUIHost';
 import type { IAppExternalURL } from '../../definitions/IAppExternalURL';
 import type { ICategory } from '../../definitions/ICategory';
 import type { App } from '../../views/marketplace/types';
-import { sdk } from '../SDKClient';
 import { hasAtLeastOnePermission } from '../authorization';
+import { sdk } from '../SDKClient';
 import { dispatchToastMessage } from '../toast';
+import { RealAppsEngineUIHost } from './RealAppsEngineUIHost';
 
 const isErrorObject = (e: unknown): e is { error: string } =>
 	typeof e === 'object' && e !== null && 'error' in e && typeof e.error === 'string';

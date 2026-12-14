@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -11,16 +11,18 @@ const buildRegistrationDataStub = sinon.stub();
 
 let registerPreIntentWorkspaceWizard: typeof import('./registerPreIntentWorkspaceWizard').registerPreIntentWorkspaceWizard;
 
-before(async () => {
-	mock.module('@rocket.chat/license', { exports: { License: { hasOfflineLicense: hasOfflineLicenseStub } } });
-	mock.module('@rocket.chat/server-fetch', { exports: { serverFetch: fetchStub } });
-	mock.module('./buildRegistrationData', { exports: { buildWorkspaceRegistrationData: buildRegistrationDataStub } });
-	mock.module('../../settings', { exports: { settings: { get: sinon.stub().returns('https://cloud.rocket.chat') } } });
-	mock.module('../logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
-	({ registerPreIntentWorkspaceWizard } = await import('./registerPreIntentWorkspaceWizard'));
-});
-
 describe('registerPreIntentWorkspaceWizard', () => {
+	before(async () => {
+		mock.module('@rocket.chat/license', { exports: { License: { hasOfflineLicense: hasOfflineLicenseStub } } });
+		mock.module('@rocket.chat/server-fetch', { exports: { serverFetch: fetchStub } });
+		mock.module('./buildRegistrationData', { exports: { buildWorkspaceRegistrationData: buildRegistrationDataStub } });
+		mock.module('../../settings', { exports: { settings: { get: sinon.stub().returns('https://cloud.rocket.chat') } } });
+		mock.module('../logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
+		({ registerPreIntentWorkspaceWizard } = await import('./registerPreIntentWorkspaceWizard'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', { getOldest: getOldestStub });
 	});

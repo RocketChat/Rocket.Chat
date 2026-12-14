@@ -151,6 +151,15 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.find<T, O>(query, options);
 	}
 
+	findByRoomIdExceptBanned<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		const query: Filter<ISubscription> = { rid: roomId, status: { $ne: 'BANNED' as const } };
+
+		return this.find<T, O>(query, options);
+	}
+
 	findUnarchivedByRoomId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		roomId: string,
 		options?: O,

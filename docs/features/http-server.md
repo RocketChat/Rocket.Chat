@@ -30,14 +30,29 @@ Every request goes through three stages:
    - the file handlers, under the path prefix: avatars, uploads, `/file-decrypt/`, `/data-export/`, custom emoji and
      sounds, `/assets/`, RNNoise, `/i18n/`, `/robots.txt` (also at the root) and the page's injected script and
      stylesheet. Their answers carry the CORS header and the cache version reset that Meteor's static files give the
-     fallback's. The default file of an asset with none uploaded is handed on to Meteor's static files.
+     fallback's;
+   - the web client's files (`GET` and `HEAD`, under the path prefix, and `/favicon.ico` also at the root), after the
+     routes above (see [Client files](#client-files)). The default file of an asset with none uploaded is answered the same way.
 3. **Meteor's app** gets every request no route answered, untouched. That is still most of the product's pages and
-   files: the client page, `public/`, `/bundle/`, the browser check, livechat, SAML, CAS and every
+   files: the client page, the browser check, livechat, SAML, CAS and every
    other `WebApp.connectHandlers` site. Meteor strips the `ROOT_URL` path prefix and serves its static files before
    those handlers run, as it always did.
 
 WebSocket upgrades take a separate path: a handler registered with `addUpgradeHandler` may claim an upgrade, and the
 DDP server claims its endpoints. Any other upgrade goes to Meteor's server.
+
+## Client files
+
+The root app serves the web client's files with the `serve-static` package (`server/lib/http/clientFiles.ts`):
+`apps/meteor/_public/` and the Vite chunks under `/bundle/`, under the path prefix, and `/favicon.ico` also at the root.
+They come from `bundle/programs/client` in a server bundle and from `apps/meteor/_public` under `yarn dev`, whose dev
+server proxies `/assets` to the server. At startup the server lists that directory. Only a file on the list, with the
+exact case, is served; dotfiles and files behind a link to a directory are not. Any other path outside `/bundle/` goes
+on to the next route, which ends at the client page.
+
+A hit under `/bundle/` gets `Cache-Control: public, max-age=31536000, immutable`, and a miss there is a 404 with
+`no-cache`, so a chunk missing from the build fails to load instead of being cached as the page.
+Meteor still builds `web.browser` to render the page, but the root app serves these client files.
 
 ## Adding a route
 

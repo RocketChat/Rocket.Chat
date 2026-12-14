@@ -1,3 +1,6 @@
+import type { LayoutBlockish } from '../LayoutBlockish.js';
+import type { PlainText } from '../text/PlainText.js';
+import type { TextObject } from '../TextObject.js';
 import type { ActionsBlock } from './ActionsBlock.js';
 import type { CardImage } from './CardBlock.js';
 import type { ContextBlock } from './ContextBlock.js';
@@ -11,9 +14,6 @@ import type { RichTextBlock } from './RichTextBlock.js';
 import type { SectionBlock } from './SectionBlock.js';
 import type { TableBlock } from './TableBlock.js';
 import type { VideoBlock } from './VideoBlock.js';
-import type { LayoutBlockish } from '../LayoutBlockish.js';
-import type { TextObject } from '../TextObject.js';
-import type { PlainText } from '../text/PlainText.js';
 
 /** The block types a container accepts as children. */
 export const containerChildBlockTypes = [

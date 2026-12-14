@@ -13,9 +13,9 @@ import type { StreamerCallbackArgs, StreamKeys, StreamNames } from '@rocket.chat
 import { Logger } from '@rocket.chat/logger';
 import { Rooms, Subscriptions, Users, VideoConference } from '@rocket.chat/models';
 
-import { emit, StreamPresence } from './StreamPresence';
 import { getCachedUserForPublication } from './publication-user-cache';
 import { Streamer as StreamerModule } from './streamer.module';
+import { emit, StreamPresence } from './StreamPresence';
 import type { IStreamer, IStreamerConstructor, StreamerOptions, StreamRelay } from './types';
 
 const logger = new Logger('NotificationsModule');

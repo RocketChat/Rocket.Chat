@@ -8,8 +8,8 @@ import type { ReactNode } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 
 import { videoConferenceQueryKeys } from '../../../lib/queryKeys';
-import { useJoinOrSwitchCallModal } from '../hooks/useJoinOrSwitchCallModal';
 import { useJoinableCalls } from '../hooks/useJoinableCalls';
+import { useJoinOrSwitchCallModal } from '../hooks/useJoinOrSwitchCallModal';
 
 /**
  * The calls this user could walk into, and what the list of them can do.

@@ -1,8 +1,8 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { ModalTaglineProps } from './ModalWebProps';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import type { ModalTaglineProps } from './ModalWebProps';
 
 export type { ModalTaglineProps } from './ModalWebProps';
 

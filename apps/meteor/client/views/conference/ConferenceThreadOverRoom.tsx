@@ -1,4 +1,4 @@
-import { ConferenceThreadModal } from '@rocket.chat/ui-conference';
+import { ConferenceThreadModal } from '@rocket.chat/ui-conference/window';
 import { useCurrentModal, useSetModal } from '@rocket.chat/ui-contexts';
 import { lazy, useEffect, useRef } from 'react';
 

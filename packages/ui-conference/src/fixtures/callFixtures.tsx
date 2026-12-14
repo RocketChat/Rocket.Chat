@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { action } from 'storybook/actions';
 
-import { JOHN_DOE_ID } from './storyFixtures.js';
 import CallPinScope from '../call/CallPinScope.js';
 import type { CallActions, CallDiagnosticsData, CallSelf, CallState, RemoteParticipantInfo } from '../call/context.js';
 import { CallActionsProvider, CallDiagnosticsProvider, CallStateProvider } from '../call/context.js';
@@ -13,6 +12,7 @@ import type { NoiseSuppressionSelection } from '../devices/NoiseSuppressionConte
 import { NoiseSuppressionProvider } from '../devices/NoiseSuppressionContext.js';
 import type { VideoQualitySelection } from '../devices/VideoQualityContext.js';
 import { VideoQualityProvider } from '../devices/VideoQualityContext.js';
+import { JOHN_DOE_ID } from './storyFixtures.js';
 
 export const buildCallSelf = (overrides: Partial<CallSelf> = {}): CallSelf => ({
 	id: JOHN_DOE_ID,
@@ -37,6 +37,27 @@ export const remoteParticipants: RemoteParticipantInfo[] = [
 	buildRemoteParticipant({ id: 'katherine', displayName: 'Katherine Johnson', held: true }),
 ];
 
+/** A drawn frame standing in for a shared screen, since a story has no screen to capture. */
+export const buildScreenStream = (): MediaStream => {
+	const canvas = document.createElement('canvas');
+	canvas.width = 1280;
+	canvas.height = 720;
+	// Neither exists outside a browser, where the story is only checked for what surrounds the picture.
+	if (typeof canvas.captureStream !== 'function') {
+		return {} as MediaStream;
+	}
+	const context = canvas.getContext('2d');
+	if (context) {
+		context.fillStyle = '#1f2329';
+		context.fillRect(0, 0, canvas.width, canvas.height);
+		context.fillStyle = '#e4e7ea';
+		context.fillRect(80, 80, canvas.width - 160, 64);
+		context.fillRect(80, 184, 720, 456);
+		context.fillRect(840, 184, 360, 456);
+	}
+	return canvas.captureStream();
+};
+
 export const buildCallState = ({
 	self,
 	...overrides
@@ -52,8 +73,10 @@ export const buildCallState = ({
 
 export const buildCallActions = (): CallActions => ({
 	toggleMic: action('toggleMic'),
+	pushToTalk: action('pushToTalk'),
 	toggleCamera: action('toggleCamera'),
 	toggleScreenShare: action('toggleScreenShare'),
+	toggleScreenAudio: action('toggleScreenAudio'),
 	toggleHand: action('toggleHand'),
 	sendReaction: action('sendReaction'),
 	muteParticipant: action('muteParticipant'),

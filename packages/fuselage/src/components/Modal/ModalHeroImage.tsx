@@ -1,9 +1,9 @@
 import { styled, View } from '@tamagui/core';
 
-import { modalSizes, type ModalHeroImageProps } from './ModalWebProps';
 import { openStyle } from '../../helpers/openStyle';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import { modalSizes, type ModalHeroImageProps } from './ModalWebProps';
 
 export type { ModalHeroImageProps } from './ModalWebProps';
 
@@ -42,7 +42,7 @@ const HeroWrapperFrame = styled(View, heroWrapperFrame);
 const HeroImageFrame = styled(View, heroImageFrame);
 
 const ModalHeroImage = ({ width, height, className, ...props }: ModalHeroImageProps) => (
-	<HeroWrapperFrame className='rcx-modal__hero-image-wrapper' render={<figure />}>
+	<HeroWrapperFrame className='rcx-modal__hero-image-wrapper'>
 		<HeroImageFrame
 			className={prependClassName(className, 'rcx-box rcx-box--full rcx-modal__hero-image')}
 			// oxlint-disable-next-line jsx-a11y/alt-text -- the consumer's `alt` is among the attributes it passes

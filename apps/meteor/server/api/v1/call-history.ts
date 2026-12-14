@@ -14,8 +14,8 @@ import {
 } from '@rocket.chat/rest-typings';
 
 import { ensureArray } from '../../../lib/utils/arrayUtils';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
 type CallHistoryList = PaginatedRequest<{

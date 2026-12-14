@@ -4,9 +4,9 @@ import { useSetting } from '@rocket.chat/ui-contexts';
 import type { ComponentProps, ReactNode } from 'react';
 import { memo } from 'react';
 
-import NavBarSearchItem from './NavBarSearchItem';
 import { ReactiveUserStatus } from '../../components/UserStatus';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
+import NavBarSearchItem from './NavBarSearchItem';
 
 export type NavBarSearchUserRowProps = {
 	room: SubscriptionWithRoom;

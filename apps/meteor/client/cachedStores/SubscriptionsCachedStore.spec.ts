@@ -1,9 +1,9 @@
 import type { IRoom, ISubscription } from '@rocket.chat/core-typings';
 
-import { SubscriptionsCachedStore } from './SubscriptionsCachedStore';
 import { createFakeRoom, createFakeSubscription } from '../../tests/mocks/data';
 import { STORAGE_KEYS } from '../lib/sdk/storage';
 import { Rooms, Subscriptions } from '../stores';
+import { SubscriptionsCachedStore } from './SubscriptionsCachedStore';
 
 jest.mock('localforage', () => ({
 	config: jest.fn(),

@@ -1,8 +1,8 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import { renderHook } from '@testing-library/react';
 
-import { useCanManageRoomAbacAttributes } from './useCanManageRoomAbacAttributes';
 import { createFakeRoom } from '../../../../tests/mocks/data';
+import { useCanManageRoomAbacAttributes } from './useCanManageRoomAbacAttributes';
 
 const isABACAvailable = jest.fn(() => true);
 const isLocked = jest.fn(() => false);

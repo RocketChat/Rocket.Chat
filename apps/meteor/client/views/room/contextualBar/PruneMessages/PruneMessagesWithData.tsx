@@ -6,8 +6,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { useForm, useWatch, FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import PruneMessages from './PruneMessages';
 import { useRoom } from '../../contexts/RoomContext';
+import PruneMessages from './PruneMessages';
 
 const getTimeZoneOffset = (): string => {
 	const offset = new Date().getTimezoneOffset();

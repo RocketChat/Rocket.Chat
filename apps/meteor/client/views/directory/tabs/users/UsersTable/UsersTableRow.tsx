@@ -1,10 +1,10 @@
 import type { IDirectoryUserResult, IUser, Serialized } from '@rocket.chat/core-typings';
-import { Box, FlexContainer, FlexItem, Text } from '@rocket.chat/fuselage';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
 import type { KeyboardEvent, MouseEvent } from 'react';
 
 import MarkdownText from '../../../../../components/MarkdownText';
+import TableIdentityCell from '../../../../../components/TableCells/TableIdentityCell';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
 
 export type UsersTableRowProps = {
@@ -27,24 +27,18 @@ const UsersTableRow = ({
 	return (
 		<GenericTableRow key={_id} onKeyDown={onClick(username)} onClick={onClick(username)} tabIndex={0} role='link' action>
 			<GenericTableCell>
-				<FlexContainer>
-					<Box>
-						<FlexItem>{username && <UserAvatar size='x40' username={username} etag={avatarETag} />}</FlexItem>
-						<Box withTruncatedText marginInline={8}>
-							<Box display='flex'>
-								<Text fontScale='p2m' truncate>
-									{name || username}
-									{nickname && ` (${nickname})`}
-								</Text>{' '}
-								<Box marginInline={4} />{' '}
-								<Text fontScale='p2' color='hint' truncate>
-									{username}
-								</Text>
-							</Box>
-							<MarkdownText variant='inline' fontScale='p2' color='hint' content={bio} />
-						</Box>
-					</Box>
-				</FlexContainer>
+				<TableIdentityCell
+					media={username && <UserAvatar size='x40' username={username} etag={avatarETag} />}
+					title={
+						<>
+							{name || username}
+							{nickname && ` (${nickname})`}
+						</>
+					}
+					subtitle={name && `@${username}`}
+				>
+					{bio && <MarkdownText variant='inline' fontScale='p2' color='hint' withTruncatedText content={bio} />}
+				</TableIdentityCell>
 			</GenericTableCell>
 			{mediaQuery && canViewFullOtherUserInfo && <GenericTableCell truncate>{emails?.length && emails[0].address}</GenericTableCell>}
 			{federation && <GenericTableCell truncate>{domain}</GenericTableCell>}

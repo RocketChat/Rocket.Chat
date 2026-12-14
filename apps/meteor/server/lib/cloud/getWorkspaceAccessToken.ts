@@ -2,10 +2,10 @@ import type { IWorkspaceCredentials } from '@rocket.chat/core-typings';
 import { License } from '@rocket.chat/license';
 import { WorkspaceCredentials } from '@rocket.chat/models';
 
+import { SystemLogger } from '../logger/system';
 import { getWorkspaceAccessTokenWithScope } from './getWorkspaceAccessTokenWithScope';
 import { workspaceScopes } from './oauthScopes';
 import { retrieveRegistrationStatus } from './retrieveRegistrationStatus';
-import { SystemLogger } from '../logger/system';
 
 const hasWorkspaceAccessTokenExpired = (credentials: IWorkspaceCredentials): boolean => new Date() >= credentials.expirationDate;
 

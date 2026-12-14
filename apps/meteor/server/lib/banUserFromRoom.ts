@@ -2,11 +2,11 @@ import { Authorization } from '@rocket.chat/core-services';
 import { isBannedSubscription } from '@rocket.chat/core-typings';
 import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 
+import { RoomMemberActions } from '../../definition/IRoomTypeConfig';
 import { canAccessRoomAsync } from './authorization';
 import { hasPermissionAsync } from './authorization/hasPermission';
 import { banUserFromRoom } from './rooms/banUserFromRoom';
 import { roomCoordinator } from './rooms/roomCoordinator';
-import { RoomMemberActions } from '../../definition/IRoomTypeConfig';
 
 export const banUserFromRoomMethod = async (fromId: string, data: { rid: string; username: string }): Promise<boolean> => {
 	if (!(await hasPermissionAsync(fromId, 'ban-user', data.rid))) {

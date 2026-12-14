@@ -1,8 +1,8 @@
+import { setStorageBackend } from '../sdk/storage';
+import { sdk } from '../SDKClient';
 import type { EncryptedFileUploadContent } from './ChatAPI';
 import { isEncryptedUpload } from './Upload';
 import { createUploadsAPI, forgetOtherUsersSavedUploads } from './uploads';
-import { sdk } from '../SDKClient';
-import { setStorageBackend } from '../sdk/storage';
 
 jest.mock('../SDKClient', () => ({
 	sdk: { rest: { upload: jest.fn() } },

@@ -8,9 +8,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ContactsPageFilters from './ContactsPageFilters';
 import type { CallHistoryTab } from '../mediaCallHistory/CallHistoryPageLayout';
 import CallHistoryPageLayout from '../mediaCallHistory/CallHistoryPageLayout';
+import ContactsPageFilters from './ContactsPageFilters';
 
 type ContactsTabProps = {
 	tab: Exclude<CallHistoryTab, 'calls'>;

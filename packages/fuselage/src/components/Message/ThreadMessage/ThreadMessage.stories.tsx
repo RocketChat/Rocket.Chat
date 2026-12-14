@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
+import { Avatar } from '../../Avatar';
+import { Box } from '../../Box';
+import MessageLeftContainer from '../MessageLeftContainer';
 import ThreadMessage from './ThreadMessage';
 import ThreadMessageBody from './ThreadMessageBody';
 import ThreadMessageContainer from './ThreadMessageContainer';
@@ -9,9 +12,6 @@ import ThreadMessageIconThread from './ThreadMessageIconThread';
 import ThreadMessageOrigin from './ThreadMessageOrigin';
 import ThreadMessageRow from './ThreadMessageRow';
 import ThreadMessageUnfollow from './ThreadMessageUnfollow';
-import { Avatar } from '../../Avatar';
-import { Box } from '../../Box';
-import MessageLeftContainer from '../MessageLeftContainer';
 
 export default {
 	title: 'Message/ThreadMessage',

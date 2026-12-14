@@ -21,8 +21,8 @@ import {
 	ItemSkeleton,
 	ItemTitle,
 } from '.';
-import * as stories from './Item.stories';
 import { render } from '../../testing';
+import * as stories from './Item.stories';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 

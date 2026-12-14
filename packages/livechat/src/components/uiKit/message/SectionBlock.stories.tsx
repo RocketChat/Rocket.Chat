@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/preact';
 import { action } from 'storybook/actions';
 
 import { renderMessageBlocks } from '.';
-import Surface from './Surface';
 import { accessoryImage } from '../../../../.storybook/helpers';
 import { PopoverContainer } from '../../Popover';
+import Surface from './Surface';
 
 export default {
 	parameters: {

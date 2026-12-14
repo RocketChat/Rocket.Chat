@@ -1,6 +1,6 @@
-import type { ItemPartContract } from './Item.contract';
 import type { WebRowHandlers } from '../../helpers/pickWebRowHandlers';
 import type { WebAnchorAttributes, WebElementProps } from '../../types/WebElementAttributes';
+import type { ItemPartContract } from './Item.contract';
 
 export type { ItemDensity, ItemInset } from './Item.contract';
 

@@ -1,8 +1,8 @@
 import { isGETLivechatQueueParams } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
-import { findQueueMetrics } from './lib/queue';
 import { getPaginationItems } from '../../lib/getPaginationItems';
+import { findQueueMetrics } from './lib/queue';
 
 API.v1.addRoute(
 	'livechat/queue',

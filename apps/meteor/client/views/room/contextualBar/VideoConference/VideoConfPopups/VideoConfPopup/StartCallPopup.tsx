@@ -17,9 +17,9 @@ import {
 import { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useVideoConfRoomName } from '../../hooks/useVideoConfRoomName';
 import VideoConfPopupDeviceControllers from './VideoConfPopupDeviceControllers';
 import VideoConfPopupRoomInfo from './VideoConfPopupRoomInfo';
-import { useVideoConfRoomName } from '../../hooks/useVideoConfRoomName';
 
 export type StartCallPopupProps = {
 	id: string;

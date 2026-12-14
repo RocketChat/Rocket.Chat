@@ -10,13 +10,13 @@ import { useEffect, useId, useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { omnichannelQueryKeys } from '../../../../../../../../lib/queryKeys';
+import OutboundMessageStep from '../../../../layout/OutboundMessageStep';
+import { ContactNotFoundError, ProviderNotFoundError } from '../../utils/errors';
 import ChannelField from './components/ChannelField';
 import ContactField from './components/ContactField';
 import RecipientField from './components/RecipientField';
 import SenderField from './components/SenderField';
-import { omnichannelQueryKeys } from '../../../../../../../../lib/queryKeys';
-import OutboundMessageStep from '../../../../layout/OutboundMessageStep';
-import { ContactNotFoundError, ProviderNotFoundError } from '../../utils/errors';
 
 export type RecipientFormData = {
 	contactId: string;

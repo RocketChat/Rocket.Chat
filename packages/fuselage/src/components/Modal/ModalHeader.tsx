@@ -1,8 +1,8 @@
 import { styled, Text, View } from '@tamagui/core';
 
-import type { ModalHeaderProps } from './ModalWebProps';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import type { ModalHeaderProps } from './ModalWebProps';
 
 export type { ModalHeaderProps } from './ModalWebProps';
 
@@ -45,9 +45,7 @@ const ModalHeader = ({ children, className, ...props }: ModalHeaderProps) => (
 		className={prependClassName(className, 'rcx-box rcx-box--full rcx-modal__header')}
 		render={<header {...pickWebAttributes(props)} />}
 	>
-		<HeaderInnerFrame className='rcx-box rcx-box--full rcx-modal__header-inner' render={<div />}>
-			{children}
-		</HeaderInnerFrame>
+		<HeaderInnerFrame className='rcx-box rcx-box--full rcx-modal__header-inner'>{children}</HeaderInnerFrame>
 	</HeaderFrame>
 );
 

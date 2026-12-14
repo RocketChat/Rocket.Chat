@@ -3,14 +3,14 @@ import type { ComponentChild } from 'preact';
 import { useCallback, useState } from 'preact/hooks';
 import { useTranslation } from 'react-i18next';
 
-import { ErrorsContext } from './InputField';
-import { modalParser } from './ModalParser';
-import { createModalState, isInputElementBlock, recordInput } from './state';
-import type { ModalViewState } from './state';
 import { Button } from '../../Button';
 import { ButtonGroup } from '../../ButtonGroup';
 import { Modal } from '../../Modal';
 import Surface from '../message/Surface';
+import { ErrorsContext } from './InputField';
+import { modalParser } from './ModalParser';
+import { createModalState, isInputElementBlock, recordInput } from './state';
+import type { ModalViewState } from './state';
 
 type ViewBlock = { type: string; blockId?: string; [key: string]: any };
 
