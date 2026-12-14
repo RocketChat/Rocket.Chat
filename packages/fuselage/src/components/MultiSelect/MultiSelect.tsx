@@ -11,13 +11,13 @@ import { CheckOption } from '../Option';
 import { Options, useCursor } from '../Options';
 import { PositionAnimated } from '../PositionAnimated';
 import type { SelectOption } from '../Select';
-import MultiSelectAnchor from './MultiSelectAnchor';
-import type { MultiSelectAnchorParams } from './MultiSelectAnchorParams';
-import { SelectedOptions } from './SelectedOptions';
 import SelectAddon from '../Select/SelectAddon';
 import SelectBox from '../Select/SelectBox';
 import SelectField from '../Select/SelectField';
 import SelectValues from '../Select/SelectValues';
+import MultiSelectAnchor from './MultiSelectAnchor';
+import type { MultiSelectAnchorParams } from './MultiSelectAnchorParams';
+import { SelectedOptions } from './SelectedOptions';
 
 export type MultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'ref' | 'onChange' | 'style'> &
 	RefAttributes<HTMLInputElement> & {

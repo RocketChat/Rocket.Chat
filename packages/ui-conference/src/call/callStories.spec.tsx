@@ -3,20 +3,20 @@ import { render } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import type { ComponentType } from 'react';
 
+import * as callBar from '../components/CallBar.stories.js';
+import * as callMessagePreview from '../components/CallMessagePreviews/CallMessagePreview.stories.js';
+import * as callMessagePreviewList from '../components/CallMessagePreviews/CallMessagePreviewList.stories.js';
+import * as callPresenting from '../components/CallPresenting.stories.js';
+import * as callRaisedHands from '../components/CallRaisedHands.stories.js';
 import * as audioDevicePicker from './AudioDevicePicker.stories.js';
 import * as callControls from './CallControls.stories.js';
 import * as callHeader from './CallHeader.stories.js';
 import * as callReactions from './CallReactions.stories.js';
 import * as callStageArea from './CallStageArea.stories.js';
 import * as cameraPicker from './CameraPicker.stories.js';
-import * as voiceActivity from './VoiceActivity.stories.js';
 import * as callDiagnosticsPanel from './diagnostics/CallDiagnosticsPanel.stories.js';
 import * as participantTile from './tile/ParticipantTile.stories.js';
-import * as callBar from '../components/CallBar.stories.js';
-import * as callMessagePreview from '../components/CallMessagePreviews/CallMessagePreview.stories.js';
-import * as callMessagePreviewList from '../components/CallMessagePreviews/CallMessagePreviewList.stories.js';
-import * as callPresenting from '../components/CallPresenting.stories.js';
-import * as callRaisedHands from '../components/CallRaisedHands.stories.js';
+import * as voiceActivity from './VoiceActivity.stories.js';
 
 type ComposedStory = ComponentType & { storyName?: string; play?: (context: { canvasElement: HTMLElement }) => Promise<void> };
 

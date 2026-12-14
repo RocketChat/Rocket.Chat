@@ -7,14 +7,6 @@ import { VisuallyHidden } from 'react-aria';
 import { useTranslation } from 'react-i18next';
 import type { VirtualizerHandle } from 'virtua';
 
-import MoreUnreadsBubble from './MoreUnreadsBubble';
-import RoomListCollapser from './RoomListCollapser';
-import RoomListFilterEmpty from './RoomListFilterEmpty';
-import RoomListFilters from './RoomListFilters';
-import RoomListRow from './RoomListRow';
-import RoomListRowWrapper from './RoomListRowWrapper';
-import RoomListWrapper from './RoomListWrapper';
-import { useSidebarListDrag } from './useSidebarListDrag';
 import { useMoveCategoryPosition } from '../categories/hooks/useMoveCategoryPosition';
 import SidebarVirtualList from '../components/SidebarVirtualList';
 import { useActivityFilterAnnouncement } from '../hooks/useActivityFilterAnnouncement';
@@ -28,6 +20,14 @@ import { useRoomList } from '../hooks/useRoomList';
 import { useRoomListFilterAnnouncement } from '../hooks/useRoomListFilterAnnouncement';
 import { useShortcutOpenMenu } from '../hooks/useShortcutOpenMenu';
 import type { RoomListFilter } from '../lib/roomListFilters';
+import MoreUnreadsBubble from './MoreUnreadsBubble';
+import RoomListCollapser from './RoomListCollapser';
+import RoomListFilterEmpty from './RoomListFilterEmpty';
+import RoomListFilters from './RoomListFilters';
+import RoomListRow from './RoomListRow';
+import RoomListRowWrapper from './RoomListRowWrapper';
+import RoomListWrapper from './RoomListWrapper';
+import { useSidebarListDrag } from './useSidebarListDrag';
 
 const canMoveGroup = (groups: { key: string }[], index: number, direction: 'up' | 'down'): boolean => {
 	if (SIDEBAR_DYNAMIC_GROUP_KEYS.includes(groups[index].key)) return false;

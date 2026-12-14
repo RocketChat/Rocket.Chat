@@ -1,6 +1,6 @@
 import type { IAppServerOrchestrator } from '@rocket.chat/apps';
-import { EmailBridge } from '@rocket.chat/apps/dist/server/bridges/EmailBridge';
 import type { IEmail } from '@rocket.chat/apps-engine/definition/email';
+import { EmailBridge } from '@rocket.chat/apps/dist/server/bridges/EmailBridge';
 
 import * as Mailer from '../../../lib/notifications/email/api';
 import { settings } from '../../../settings';

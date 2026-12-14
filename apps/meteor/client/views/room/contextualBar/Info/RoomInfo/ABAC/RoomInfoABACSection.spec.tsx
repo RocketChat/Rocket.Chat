@@ -3,8 +3,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
-import RoomInfoABACSection from './RoomInfoABACSection';
 import { createFakeRoom } from '../../../../../../../tests/mocks/data';
+import RoomInfoABACSection from './RoomInfoABACSection';
 
 type RoomWithABAC = IRoom & {
 	abacAttributes?: {

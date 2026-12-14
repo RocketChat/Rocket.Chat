@@ -2,8 +2,8 @@ import { Stack } from '@rocket.chat/fuselage';
 import type { Decorator, Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
-import CallMessagePreview from './CallMessagePreview.js';
 import { CallSurface, conferenceAppRoot, onPhone, withConferenceWindow } from '../../fixtures/storyFixtures.js';
+import CallMessagePreview from './CallMessagePreview.js';
 
 const inList: Decorator = (Story) => (
 	<CallSurface height='16rem'>

@@ -3,9 +3,9 @@ import { ContextualbarSkeletonBody } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 
+import NotAvailableCallout from '../components/NotAvailableCallout';
 import UnitEdit from './UnitEdit';
 import { useRemoveUnit } from './useRemoveUnit';
-import NotAvailableCallout from '../components/NotAvailableCallout';
 
 const UnitEditWithData = ({ unitId, onClose }: { unitId: IOmnichannelBusinessUnit['_id']; onClose: () => void }) => {
 	const getUnitById = useEndpoint('GET', '/v1/livechat/units/:id', { id: unitId });

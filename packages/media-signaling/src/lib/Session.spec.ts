@@ -1,8 +1,8 @@
 import { Emitter } from '@rocket.chat/emitter';
 
-import { MediaSignalingSession } from './Session.js';
 import type { ClientMediaSignal, IWebRTCProcessor } from '../definition/index.js';
 import type { ServerMediaSignalNewCall } from '../definition/signals/server/index.js';
+import { MediaSignalingSession } from './Session.js';
 
 const makeWebRtcProcessor = () =>
 	({

@@ -7,13 +7,6 @@ import { isTruthy } from '@rocket.chat/tools';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { SAMLUtils } from './Utils';
-import { AuthorizeRequest } from './generators/AuthorizeRequest';
-import { LogoutRequest } from './generators/LogoutRequest';
-import { LogoutResponse } from './generators/LogoutResponse';
-import { LogoutRequestParser } from './parsers/LogoutRequest';
-import { LogoutResponseParser } from './parsers/LogoutResponse';
-import { ResponseParser } from './parsers/Response';
 import { getURLWithoutSettings } from '../../../../../lib/getURL';
 import {
 	serviceProviderOptions,
@@ -50,6 +43,13 @@ import {
 	makeLogoutRequestEnvelope,
 	makeLogoutResponseEnvelope,
 } from '../../../../../tests/mocks/server/lib/saml/helpers';
+import { AuthorizeRequest } from './generators/AuthorizeRequest';
+import { LogoutRequest } from './generators/LogoutRequest';
+import { LogoutResponse } from './generators/LogoutResponse';
+import { LogoutRequestParser } from './parsers/LogoutRequest';
+import { LogoutResponseParser } from './parsers/LogoutResponse';
+import { ResponseParser } from './parsers/Response';
+import { SAMLUtils } from './Utils';
 
 const getURLStub = {
 	getWorkspaceURL: (path = '') => getURLWithoutSettings(path, { full: true, cdn: false }, '', 'http://localhost:3000', ''),

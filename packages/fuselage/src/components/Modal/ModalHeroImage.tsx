@@ -1,9 +1,9 @@
 import { styled, View } from '@tamagui/core';
 
-import { modalSizes, type ModalHeroImageProps } from './ModalWebProps';
 import { openStyle } from '../../helpers/openStyle';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import { modalSizes, type ModalHeroImageProps } from './ModalWebProps';
 
 export type { ModalHeroImageProps } from './ModalWebProps';
 

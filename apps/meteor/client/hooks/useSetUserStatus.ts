@@ -2,9 +2,9 @@ import { clientCallbacks } from '@rocket.chat/ui-client';
 import { useEndpoint, useSetting } from '@rocket.chat/ui-contexts';
 import { useMutation } from '@tanstack/react-query';
 
-import { useFireGlobalEvent } from './useFireGlobalEvent';
 import { userStatuses } from '../lib/userStatuses';
 import type { UserStatusDescriptor } from '../lib/userStatuses';
+import { useFireGlobalEvent } from './useFireGlobalEvent';
 
 export const useSetUserStatus = () => {
 	const allowUserStatusMessageChange = useSetting('Accounts_AllowUserStatusMessageChange', true);

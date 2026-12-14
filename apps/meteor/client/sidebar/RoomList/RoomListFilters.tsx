@@ -1,9 +1,9 @@
 import { Box } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
-import RoomListFilterPill from './RoomListFilterPill';
 import type { RoomListFilter, RoomListFilterCounts } from '../lib/roomListFilters';
 import { ROOM_LIST_FILTERS } from '../lib/roomListFilters';
+import RoomListFilterPill from './RoomListFilterPill';
 
 type RoomListFiltersProps = {
 	/** The filter narrowing the list, if any. Only one applies at a time. */

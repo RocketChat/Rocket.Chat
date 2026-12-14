@@ -38,20 +38,20 @@ import { useId, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch, useFormState } from 'react-hook-form';
 import { Trans } from 'react-i18next';
 
-import AdminUserEmailField from './AdminUserEmailField';
-import AdminUserSetRandomPasswordContent from './AdminUserSetRandomPasswordContent';
-import AdminUserSetRandomPasswordRadios from './AdminUserSetRandomPasswordRadios';
-import PasswordFieldSkeleton from './PasswordFieldSkeleton';
-import { useSmtpQuery } from './hooks/useSmtpQuery';
-import { useShowVoipExtension } from './useShowVoipExtension';
 import { parseCSV } from '../../../../lib/utils/parseCSV';
+import UserAvatarEditor from '../../../components/avatar/UserAvatarEditor';
 import PhoneNumberFieldList, { getInitialPhones, getPersistedPhones } from '../../../components/PhoneNumberFieldList';
 import UserAutoCompleteMultiple from '../../../components/UserAutoCompleteMultiple';
-import UserAvatarEditor from '../../../components/avatar/UserAvatarEditor';
 import { useCanManageUserStatus } from '../../../hooks/useCanManageUserStatus';
 import { useUpdateAvatar } from '../../../hooks/useUpdateAvatar';
 import { USER_STATUS_TEXT_MAX_LENGTH, BIO_TEXT_MAX_LENGTH } from '../../../lib/constants';
 import { managedPresenceQueryKeys } from '../../../lib/queryKeys';
+import AdminUserEmailField from './AdminUserEmailField';
+import AdminUserSetRandomPasswordContent from './AdminUserSetRandomPasswordContent';
+import AdminUserSetRandomPasswordRadios from './AdminUserSetRandomPasswordRadios';
+import { useSmtpQuery } from './hooks/useSmtpQuery';
+import PasswordFieldSkeleton from './PasswordFieldSkeleton';
+import { useShowVoipExtension } from './useShowVoipExtension';
 
 export type AdminUserFormProps = {
 	userData?: Serialized<IUser>;

@@ -10,8 +10,8 @@ import type { ILayoutBlock } from '../../../Context/initialState';
 import routes from '../../../Routes/Routes';
 import { formatDate } from '../../../utils/formatDate';
 import RenderPayload from '../../RenderPayload/RenderPayload';
-import EditMenu from '../../ScreenThumbnail/EditMenu';
 import EditableLabel from '../../ScreenThumbnail/EditableLabel/EditableLabel';
+import EditMenu from '../../ScreenThumbnail/EditMenu';
 import ScreenThumbnailWrapper from '../../ScreenThumbnail/ScreenThumbnailWrapper';
 import Thumbnail from '../../ScreenThumbnail/Thumbnail';
 

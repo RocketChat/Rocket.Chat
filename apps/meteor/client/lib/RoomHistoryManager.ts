@@ -4,11 +4,11 @@ import { Random } from '@rocket.chat/random';
 import { differenceInMilliseconds } from 'date-fns/differenceInMilliseconds';
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { sdk } from './SDKClient';
+import { Messages, PublicSettings, Subscriptions } from '../stores';
 import { getUserPreference } from './getUserPreference';
 import { onClientMessageReceived } from './onClientMessageReceived';
+import { sdk } from './SDKClient';
 import { dispatchToastMessage } from './toast';
-import { Messages, PublicSettings, Subscriptions } from '../stores';
 import { getUserId } from './user';
 import { getConfig } from './utils/getConfig';
 import { mapMessageFromApi } from './utils/mapMessageFromApi';

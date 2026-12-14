@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
 
+import { formatMediaTime } from '../../helpers/formatMediaTime';
 import WaveformBar from './WaveformBar';
 import WaveformFocusRing from './WaveformFocusRing';
 import WaveformInput from './WaveformInput';
 import WaveformTrack from './WaveformTrack';
-import { formatMediaTime } from '../../helpers/formatMediaTime';
 
 const BAR_WIDTH = 3;
 const MIN_BAR_GAP = 1;

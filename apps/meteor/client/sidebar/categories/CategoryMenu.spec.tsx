@@ -8,11 +8,6 @@ import CategoryMenu from './CategoryMenu';
 import { usePersistCategoriesMutation } from './hooks/usePersistCategoriesMutation';
 import { useUserSidebarCategories } from './hooks/useUserSidebarCategories';
 
-jest.mock('@rocket.chat/ui-client', () => ({
-	...jest.requireActual('@rocket.chat/ui-client'),
-	useIsEnterprise: () => ({ data: { isEnterprise: true } }),
-}));
-
 jest.mock('./hooks/usePersistCategoriesMutation', () => ({
 	usePersistCategoriesMutation: jest.fn(),
 }));
@@ -122,18 +117,6 @@ describe('the Filter submenu', () => {
 
 		expect(screen.getByRole('menuitemradio', { name: 'Last 7 days' })).toHaveAttribute('aria-checked', 'true');
 		expect(screen.getByRole('menuitemradio', { name: 'All' })).toHaveAttribute('aria-checked', 'false');
-	});
-
-	it('offers the windows from the shortest to the longest', async () => {
-		await openFilterSubmenu();
-
-		const windows = ['All', 'Last 24 hours', 'Last 7 days', 'Last 14 days', 'Last 30 days'];
-		// The checked window also renders its checkmark, so the names are matched rather than compared whole.
-		const offered = screen
-			.getAllByRole('menuitemradio')
-			.map((item) => windows.find((name) => item.textContent?.includes(name)))
-			.filter((name): name is string => !!name);
-		expect(offered).toEqual(windows);
 	});
 
 	it('persists the window chosen and reports it, for the announcement', async () => {

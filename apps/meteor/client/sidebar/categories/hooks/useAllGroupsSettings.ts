@@ -1,11 +1,12 @@
 import type { ISidebarCategory } from '@rocket.chat/core-typings';
+import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useCallback, useMemo } from 'react';
 
+import { withDynamicFirst } from '../../hooks/useCategoryList';
+import { useSidebarSectionsOrder } from '../../hooks/useSidebarSectionsOrder';
 import { isActivityFilterable } from './useActivityFilter';
 import { usePersistCategoriesMutation } from './usePersistCategoriesMutation';
 import { useUserSidebarCategories } from './useUserSidebarCategories';
-import { withDynamicFirst } from '../../hooks/useCategoryList';
-import { useSidebarSectionsOrder } from '../../hooks/useSidebarSectionsOrder';
 
 /** A setting read across every group: the value they all share, or `mixed` once they disagree. */
 export type SharedSetting<T> = { mixed: false; value: T } | { mixed: true };
@@ -41,7 +42,7 @@ export const useAllGroupsSettings = () => {
 	const { rawCategories } = useUserSidebarCategories();
 	const sidebarSectionsOrder = useSidebarSectionsOrder();
 	const groupKeys = useAllGroupsGroupKeys();
-	// A rejected write is reported by the mutation itself, so there is nothing for a caller to await or catch.
+	const dispatchToastMessage = useToastMessageDispatch();
 	const { mutate: persistCategories } = usePersistCategoriesMutation();
 
 	const entries = useMemo(() => groupKeys.map((id) => rawCategories.find((entry) => entry._id === id)), [groupKeys, rawCategories]);
@@ -61,9 +62,12 @@ export const useAllGroupsSettings = () => {
 			// written too, the way `useUpsertGroupEntry` does for one group.
 			const merged = withDynamicFirst([...entryMap.keys()], sidebarSectionsOrder);
 
-			persistCategories(merged.map((key) => entryMap.get(key) ?? { _id: key, name: key, default: true }));
+			persistCategories(
+				merged.map((key) => entryMap.get(key) ?? { _id: key, name: key, default: true }),
+				{ onError: (error) => dispatchToastMessage({ type: 'error', message: error }) },
+			);
 		},
-		[rawCategories, groupKeys, sidebarSectionsOrder, persistCategories],
+		[rawCategories, groupKeys, sidebarSectionsOrder, persistCategories, dispatchToastMessage],
 	);
 
 	const setActivityFilterHours = useCallback(

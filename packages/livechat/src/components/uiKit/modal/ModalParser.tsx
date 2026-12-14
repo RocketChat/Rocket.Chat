@@ -4,8 +4,8 @@ import { useCallback, useState } from 'preact/hooks';
 
 import { TextInput } from '../../Form';
 import { MessageParser } from '../message';
-import InputField from './InputField';
 import Block, { useBlockActionDispatcher } from '../message/Block';
+import InputField from './InputField';
 
 const PlainTextInputElement = ({ actionId, initialValue, placeholder, multiline }: any) => {
 	const dispatch = useBlockActionDispatcher(actionId);

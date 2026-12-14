@@ -1,7 +1,7 @@
+import { isCallHistoryExternalContact, isCallHistoryInternalContact, type CallHistoryContact } from '../definitions';
 import CallHistoryExternalUser from './CallHistoryExternalUser';
 import CallHistoryInternalUser from './CallHistoryInternalUser';
 import CallHistoryUnknownUser from './CallHistoryUnknownUser';
-import { isCallHistoryExternalContact, isCallHistoryInternalContact, type CallHistoryContact } from '../definitions';
 
 export type CallHistoryUserProps = {
 	contact: CallHistoryContact;

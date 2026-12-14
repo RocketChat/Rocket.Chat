@@ -23,6 +23,16 @@ import { DDPCommon } from 'meteor/ddp-common';
 import { Meteor } from 'meteor/meteor';
 import _ from 'underscore';
 
+import { license } from '../../ee/server/api/v1/middlewares/license';
+import { licenseRequired } from '../../ee/server/api/v1/middlewares/licenseRequired';
+import { isObject } from '../../lib/utils/isObject';
+import { checkCodeForUser } from '../lib/2fa/code';
+import { getNestedProp } from '../lib/getNestedProp';
+import { notifyOnUserChangeAsync } from '../lib/notifyListener';
+import { shouldBreakInVersion } from '../lib/shouldBreakInVersion';
+import { createMeteorInvocation } from '../lib/utils/createMeteorInvocation';
+import { getDefaultUserFields } from '../lib/utils/functions/getDefaultUserFields';
+import { settings } from '../settings';
 import { canBypassRateLimit, checkPermissions, parseDeprecation } from './api.helpers';
 import type {
 	FailureResult,
@@ -57,18 +67,8 @@ import {
 } from './lib/routeRateLimiters';
 import type { APIActionContext, HonoContext } from './router';
 import { RocketChatAPIRouter } from './router';
-import { isObject } from '../../lib/utils/isObject';
-import { checkCodeForUser } from '../lib/2fa/code';
-import { getNestedProp } from '../lib/getNestedProp';
-import { notifyOnUserChangeAsync } from '../lib/notifyListener';
-import { shouldBreakInVersion } from '../lib/shouldBreakInVersion';
 import { authenticationMiddlewareForHono } from './v1/middlewares/authenticationHono';
 import { permissionsMiddleware } from './v1/middlewares/permissions';
-import { license } from '../../ee/server/api/v1/middlewares/license';
-import { licenseRequired } from '../../ee/server/api/v1/middlewares/licenseRequired';
-import { createMeteorInvocation } from '../lib/utils/createMeteorInvocation';
-import { getDefaultUserFields } from '../lib/utils/functions/getDefaultUserFields';
-import { settings } from '../settings';
 
 const authErrors = { 400: validateBadRequestErrorResponse, 429: validateInternalErrorResponse };
 const loginBody = ajv.compile<LoginRequest>({ type: 'object' });

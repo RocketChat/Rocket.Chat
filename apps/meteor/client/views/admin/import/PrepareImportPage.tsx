@@ -6,13 +6,6 @@ import { useEndpoint, useStream, useRouter } from '@rocket.chat/ui-contexts';
 import { useEffect, useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { ChannelDescriptor } from './ChannelDescriptor';
-import PrepareChannels from './PrepareChannels';
-import PrepareContacts from './PrepareContacts';
-import PrepareUsers from './PrepareUsers';
-import type { UserDescriptor } from './UserDescriptor';
-import ImportProgress from './layout/ImportProgress';
-import { useErrorHandler } from './useErrorHandler';
 import {
 	ProgressStep,
 	ImportWaitingStates,
@@ -24,6 +17,13 @@ import {
 import ContentColumn from '../../../components/ContentColumn';
 import FillingColumn from '../../../components/FillingColumn';
 import { PageTabs } from '../../../components/PageTabs';
+import type { ChannelDescriptor } from './ChannelDescriptor';
+import ImportProgress from './layout/ImportProgress';
+import PrepareChannels from './PrepareChannels';
+import PrepareContacts from './PrepareContacts';
+import PrepareUsers from './PrepareUsers';
+import { useErrorHandler } from './useErrorHandler';
+import type { UserDescriptor } from './UserDescriptor';
 
 const waitFor = <T, U extends T>(fn: () => Promise<T>, predicate: (arg: T) => arg is U) =>
 	new Promise<U>((resolve, reject) => {

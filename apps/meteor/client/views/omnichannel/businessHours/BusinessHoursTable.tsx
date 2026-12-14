@@ -14,8 +14,8 @@ import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import BusinessHoursRow from './BusinessHoursRow';
 import FilterByText from '../../../components/FilterByText';
+import BusinessHoursRow from './BusinessHoursRow';
 
 const BusinessHoursTable = () => {
 	const { t } = useTranslation();

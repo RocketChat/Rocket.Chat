@@ -2,8 +2,8 @@ import { describe, it } from 'node:test';
 
 import { expect } from 'chai';
 
-import { compareSettings } from './SettingsRegistry';
 import { getSettingDefaults } from './functions/getSettingDefaults';
+import { compareSettings } from './SettingsRegistry';
 
 const testSetting = getSettingDefaults({
 	_id: 'my_dummy_setting',

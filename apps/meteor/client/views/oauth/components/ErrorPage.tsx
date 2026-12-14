@@ -1,8 +1,8 @@
 import { States, StatesIcon, StatesSubtitle, StatesTitle } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
-import Layout from './Layout';
 import { getErrorMessage } from '../../../lib/errorHandling';
+import Layout from './Layout';
 
 export type ErrorPageProps = {
 	error: unknown;

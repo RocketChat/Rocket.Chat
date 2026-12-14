@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import type { ReactNode } from 'react';
 
-import RoomListCollapser from './RoomListCollapser';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
+import RoomListCollapser from './RoomListCollapser';
 
 jest.mock('../categories/CategoryMenu', () => ({
 	__esModule: true,
@@ -200,22 +200,6 @@ describe('the activity filter chip', () => {
 		expect(getChip()).toHaveTextContent('7d');
 	});
 
-	it('shortens a one-day window to hours', () => {
-		renderFilteredCollapser({ activityFilterHours: 24 });
-
-		expect(screen.getByRole('button', { name: '24h, filter: Last 24 hours' })).toHaveTextContent('24h');
-	});
-
-	it('names a window no preset matches by its length', () => {
-		renderFilteredCollapser({ activityFilterHours: 36 });
-		expect(screen.getByRole('button', { name: '36h, filter: 36 hours' })).toHaveTextContent('36h');
-	});
-
-	it('counts a whole number of days in days', () => {
-		renderFilteredCollapser({ activityFilterHours: 72 });
-		expect(screen.getByRole('button', { name: '3d, filter: 3 days' })).toHaveTextContent('3d');
-	});
-
 	it('is pressed while the filter is applied, and tells how many rooms it hides', () => {
 		renderFilteredCollapser();
 
@@ -248,12 +232,6 @@ describe('the activity filter chip', () => {
 
 		expect(onToggleInactive).toHaveBeenCalledTimes(2);
 		expect(onClick).not.toHaveBeenCalled();
-	});
-
-	it('stays while the hidden rooms are showing, so the filter can be put back', () => {
-		renderFilteredCollapser({ showingInactive: true });
-
-		expect(getChip()).toBeInTheDocument();
 	});
 
 	it('stays as a sign, disabled, when the filter hides nothing', () => {

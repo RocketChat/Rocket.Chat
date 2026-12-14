@@ -8,10 +8,10 @@ import type {
 
 import type { AppManager } from '../AppManager';
 import type { OutboundMessageBridge } from '../bridges';
-import { OutboundMessageProvider } from './AppOutboundCommunicationProvider';
-import { AppPermissionManager } from './AppPermissionManager';
 import { PermissionDeniedError } from '../errors/PermissionDeniedError';
 import { AppPermissions } from '../permissions/AppPermissions';
+import { OutboundMessageProvider } from './AppOutboundCommunicationProvider';
+import { AppPermissionManager } from './AppPermissionManager';
 
 export class AppOutboundCommunicationProviderManager {
 	private readonly bridge: OutboundMessageBridge;

@@ -3,10 +3,10 @@ import * as UiKit from '@rocket.chat/ui-kit';
 import type { KeyboardEvent } from 'react';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { useStringFromTextObject } from './useStringFromTextObject';
 import { UiKitContext } from '../contexts/UiKitContext';
 import { askConfirmation } from '../utils/askConfirmation';
 import { getInitialValue } from '../utils/getInitialValue';
+import { useStringFromTextObject } from './useStringFromTextObject';
 
 const getElementValueFromState = (
 	actionId: string,

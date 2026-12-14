@@ -1,3 +1,8 @@
+import { JsonRpcError, METHOD_NOT_FOUND, SERVER_ERROR, type Defined } from '../../lib/jsonrpc';
+import type { RequestContext } from '../../lib/requestContext';
+import { isOneOf } from '../lib/assertions';
+import handleListener from '../listener/handler';
+import handleUIKitInteraction, { uikitInteractions } from '../uikit/handler';
 import handleConstructApp from './construct';
 import handleGetStatus from './handleGetStatus';
 import handleInitialize from './handleInitialize';
@@ -10,11 +15,6 @@ import handleOnUninstall from './handleOnUninstall';
 import handleOnUpdate from './handleOnUpdate';
 import handleSetStatus from './handleSetStatus';
 import handleUploadEvents, { uploadEvents } from './handleUploadEvents';
-import { JsonRpcError, METHOD_NOT_FOUND, SERVER_ERROR, type Defined } from '../../lib/jsonrpc';
-import type { RequestContext } from '../../lib/requestContext';
-import { isOneOf } from '../lib/assertions';
-import handleListener from '../listener/handler';
-import handleUIKitInteraction, { uikitInteractions } from '../uikit/handler';
 
 export default async function handleApp(request: RequestContext): Promise<Defined | JsonRpcError> {
 	const { method } = request;

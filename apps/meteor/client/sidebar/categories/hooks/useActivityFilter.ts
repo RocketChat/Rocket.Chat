@@ -1,9 +1,8 @@
-import { useIsEnterprise } from '@rocket.chat/ui-client';
 import { useCallback, useEffect, useState } from 'react';
 
+import { SIDEBAR_DYNAMIC_GROUP_KEYS } from '../../hooks/useCategoryList';
 import { useUpsertGroupEntry } from './useUpsertGroupEntry';
 import { useUserSidebarCategories } from './useUserSidebarCategories';
-import { SIDEBAR_DYNAMIC_GROUP_KEYS } from '../../hooks/useCategoryList';
 
 export const HOUR = 60 * 60 * 1000;
 
@@ -13,22 +12,17 @@ const CLOCK_INTERVAL = 5 * 60 * 1000;
 // them may be hidden for being quiet.
 export const isActivityFilterable = (groupKey: string): boolean => !SIDEBAR_DYNAMIC_GROUP_KEYS.includes(groupKey);
 
-/**
- * Reads the activity filter of each group. It needs an enterprise license: without one the stored filters read
- * as none, so no caller has to check the license itself. A dynamic group never has one either, whatever its
- * entry says.
- */
+/** Reads the activity filter of each group. A dynamic group never has one, whatever its entry says. */
 export const useActivityFilterHours = () => {
-	const { data: { isEnterprise = false } = {} } = useIsEnterprise();
 	const { rawCategories } = useUserSidebarCategories();
 
 	const getActivityFilterHours = useCallback(
 		(id: string): number | undefined =>
-			isEnterprise && isActivityFilterable(id) ? rawCategories.find((entry) => entry._id === id)?.activityFilterHours : undefined,
-		[isEnterprise, rawCategories],
+			isActivityFilterable(id) ? rawCategories.find((entry) => entry._id === id)?.activityFilterHours : undefined,
+		[rawCategories],
 	);
 
-	const hasActivityFilters = isEnterprise && rawCategories.some((entry) => entry.activityFilterHours && isActivityFilterable(entry._id));
+	const hasActivityFilters = rawCategories.some((entry) => entry.activityFilterHours && isActivityFilterable(entry._id));
 
 	return { getActivityFilterHours, hasActivityFilters };
 };

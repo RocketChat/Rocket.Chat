@@ -9,7 +9,6 @@ import { DDP } from 'meteor/ddp';
 import { DDPCommon } from 'meteor/ddp-common';
 import { Meteor } from 'meteor/meteor';
 
-import { processOnChange } from './userReactivity';
 import { configureEmailInboxes } from '../../features/EmailInbox/EmailInbox';
 import { isOutgoingIntegration } from '../../lib/integrations/lib/definition';
 import { triggerHandler } from '../../lib/integrations/lib/triggerHandler';
@@ -22,6 +21,7 @@ import { getURL } from '../../lib/utils/getURL';
 import { settings } from '../../settings';
 import { use } from '../../settings/Middleware';
 import { setValue, updateValue } from '../../settings/raw';
+import { processOnChange } from './userReactivity';
 
 const disableMsgRoundtripTracking = ['yes', 'true'].includes(String(process.env.DISABLE_MESSAGE_ROUNDTRIP_TRACKING).toLowerCase());
 

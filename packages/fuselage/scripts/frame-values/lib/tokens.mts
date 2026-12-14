@@ -1,7 +1,7 @@
-import { Rem } from './literal.mts';
 import { media } from '../../../src/tamagui.media.ts';
 import { media as breakpoints, fontScale as scale, themes, tokens } from '../../../src/tamagui.tokens.ts';
 import { unknownConditions, unresolvedTokens } from '../../verify/zero-stylesheet.mjs';
+import { Rem } from './literal.mts';
 
 type Unprefixed<Key> = Key extends `rcx-${infer Name}` ? Name : never;
 
@@ -52,6 +52,9 @@ export const ch = (value: number) => `${value}ch`;
 export const radius = (name: keyof typeof tokens.radius) => `$radius.${name}`;
 
 export const zIndex = (name: keyof typeof tokens.zIndex) => `$zIndex.${name}`;
+
+/** A width on the border scale. Every border width reads this scale, so one on the spacing scale does not resolve. */
+export const borderWidth = (name: keyof typeof tokens.borderWidth) => `$borderWidth.${name}`;
 
 /** A length the spacing scale has no step for, in pixels. A length on the scale must use `space()`. */
 export const offScale = (pixels: number) => {

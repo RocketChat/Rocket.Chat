@@ -10,5 +10,5 @@ export const distOnlyWorkspacePackages = [
 	'@rocket.chat/ui-kit',
 ];
 
-// Built only for the files public/ links to (the audio recording worker, the voice call popout page).
+// Built only for the files _public/ links to (the audio recording worker, the voice call popout page).
 export const publicAssetWorkspacePackages = ['@rocket.chat/mp3-encoder', '@rocket.chat/ui-voip'];

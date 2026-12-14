@@ -2,8 +2,8 @@ import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { SidebarRoomListGroup } from './useRoomList';
 import type { RoomListFilter } from '../lib/roomListFilters';
+import type { SidebarRoomListGroup } from './useRoomList';
 
 const messages: Readonly<Record<RoomListFilter, TranslationKey>> = {
 	unread: 'Rooms_listed_unread',

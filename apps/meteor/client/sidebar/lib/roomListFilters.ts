@@ -1,8 +1,8 @@
 import type { Keys as IconName } from '@rocket.chat/icons';
 import type { SubscriptionWithRoom, TranslationKey } from '@rocket.chat/ui-contexts';
 
-import { isUnreadRoom } from './unreadRooms';
 import { getSubscriptionDraft } from '../../lib/utils/getSubscriptionDraft';
+import { isUnreadRoom } from './unreadRooms';
 
 /** What the pills over the room list narrow it down to, in the order they are shown. */
 export const ROOM_LIST_FILTERS = ['unread', 'mentions', 'drafts'] as const;

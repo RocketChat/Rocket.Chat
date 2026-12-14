@@ -1,9 +1,9 @@
 import type { ILivechatContactVisitorAssociation } from '@rocket.chat/core-typings';
 import { ContactVisitorAssociationSchema, ajv } from '@rocket.chat/rest-typings';
 
-import { changeContactBlockStatus, closeBlockedRoom, ensureSingleContactLicense } from './lib/contacts';
 import { API } from '../../../../../server/api';
 import { logger } from '../../../lib/omnichannel/logger';
+import { changeContactBlockStatus, closeBlockedRoom, ensureSingleContactLicense } from './lib/contacts';
 
 type blockContactProps = {
 	visitor: ILivechatContactVisitorAssociation;

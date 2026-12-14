@@ -171,9 +171,6 @@ What it does, in `makeGroup` (`useRoomList.ts`):
 - **Dynamic groups are never filtered** (`isActivityFilterable`): calls, queued / open / on-hold chats and
   the Unread group list rooms that need attention now. The menu offers no filter for them, and
   `useActivityFilterHours` reads none for them whatever their entry says.
-- Enterprise only: without an enterprise license the stored filter is ignored. `useActivityFilterHours`
-  decides this once (it reads `useIsEnterprise` and reports no filter without a license), so its consumers
-  never check the license themselves.
 - `useActivityFilterClock` re-evaluates the cutoff every 5 minutes while any group has a filter, so a room
   drops out once it ages past the window even when no subscription changes. The cutoff can therefore lag
   by up to 5 minutes.
@@ -218,7 +215,7 @@ group's normal sort order.
   "Last 7 days: 3 inactive rooms hidden in Channels" — `Inactive_rooms_hidden_in_group` — or
   `Activity_filter_cleared_in_group`), since the menu closes and the list changes without moving focus. The
   choice is reported up from the submenu (`onActivityFilterChange`) and announced once the groups reflect
-  it, so a filter that changes on its own — another device, the license arriving — stays quiet, and the
+  it, so a filter that changes on its own — from another device — stays quiet, and the
   window in the message keeps two choices with the same count from reading the same.
 
 ### Delete — `useDeleteCategory`
@@ -271,8 +268,7 @@ checked (`aria-checked`) and marked with a checkmark. Picking one closes the men
 The sidebar's Display menu (the sort icon in the rail, named "Sidebar preferences" there, and in the navbar
 without the secondary sidebar) is a Fuselage `Menu` since it gained a submenu; `NavBarItemSort` and
 `SidebarRailPreferences` only pick the trigger, its placement and its title. Its
-sections are unchanged (Display / Sort by / Group by, from `useSortMenu`). On a licensed workspace a last
-section holds **All groups ›**, a submenu that sets every group at once:
+sections are unchanged (Display / Sort by / Group by, from `useSortMenu`). A last section holds **All groups ›**, a submenu that sets every group at once:
 
 - Filter: All / Last 24 hours / Last 7 days / Last 14 days / Last 30 days
 - Unreads: Always display / Keep on top toggles (disabled, like the per-group ones, while the Unread group is on)
@@ -355,13 +351,5 @@ Placed before the room title in `RoomHeader`, for subscribed non-omnichannel roo
 | Kind | File |
 |------|------|
 | API (preference persistence + validation) | `apps/meteor/tests/end-to-end/api/sidebar-custom-categories.ts` |
-| Unit (grouping, activity filter) | `apps/meteor/client/sidebar/hooks/useRoomList.spec.tsx` |
-| Unit (activity filter read, write + clock) | `apps/meteor/client/sidebar/categories/hooks/useActivityFilter.spec.ts` |
-| Unit (activity filter lifts) | `apps/meteor/client/sidebar/hooks/useLiftedActivityFilters.spec.ts` |
-| Unit (activity filter announcement) | `apps/meteor/client/sidebar/hooks/useActivityFilterAnnouncement.spec.tsx` |
-| Unit (rejected write toast) | `apps/meteor/client/sidebar/categories/hooks/usePersistCategoriesMutation.spec.tsx` |
-| Unit (session toggle + announcement wiring) | `apps/meteor/client/sidebar/RoomList/RoomList.spec.tsx` |
-| Unit (filter chip) | `apps/meteor/client/sidebar/RoomList/RoomListCollapser.spec.tsx` |
-| Unit (activity filter range validation) | `apps/meteor/server/meteor-methods/users/saveUserPreferences.spec.ts` |
 | E2E (Playwright) | `apps/meteor/tests/e2e/sidebar-custom-categories.spec.ts` |
 | E2E page object | `apps/meteor/tests/e2e/page-objects/fragments/sidebar.ts` (custom-category helpers) |

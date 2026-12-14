@@ -4,9 +4,9 @@ import { Contextualbar } from '@rocket.chat/ui-client';
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
-import TeamsChannels from './TeamsChannels';
-import '../../../../lib/rooms/roomTypes/public';
 import { createFakeRoom } from '../../../../../tests/mocks/data';
+import '../../../../lib/rooms/roomTypes/public';
+import TeamsChannels from './TeamsChannels';
 
 const mainRoom = createFakeRoom({ name: 'Main Room', teamMain: true });
 const channels = Array.from({ length: 10 }, (_, index) => createFakeRoom({ t: 'c', name: `channel-${index}`, teamDefault: index === 0 }));

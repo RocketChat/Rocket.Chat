@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import VideoPlayer from './VideoPlayer';
 import { Box } from '../Box';
+import VideoPlayer from './VideoPlayer';
 
 export default {
 	title: 'Media/VideoPlayer',

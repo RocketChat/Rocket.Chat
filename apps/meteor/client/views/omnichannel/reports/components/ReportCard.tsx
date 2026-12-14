@@ -2,10 +2,10 @@ import { Icon } from '@rocket.chat/fuselage';
 import type { ComponentProps, ReactNode } from 'react';
 import { forwardRef } from 'react';
 
-import { ReportCardContent } from './ReportCardContent';
 import DownloadDataButton from '../../../../components/dashboards/DownloadDataButton';
 import PeriodSelector from '../../../../components/dashboards/PeriodSelector';
 import ReportCardFrame from '../layout/ReportCardFrame';
+import { ReportCardContent } from './ReportCardContent';
 
 export type ReportCardProps = {
 	id: string;

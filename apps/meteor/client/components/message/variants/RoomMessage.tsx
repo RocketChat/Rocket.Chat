@@ -17,15 +17,15 @@ import {
 	useCountSelected,
 } from '../../../views/room/MessageList/contexts/SelectedMessagesContext';
 import Emoji from '../../Emoji';
+import { getCheckboxLabel } from '../helpers/getCheckboxLabel';
 import IgnoredContent from '../IgnoredContent';
+import { useMessageListReadReceipts } from '../list/MessageListContext';
 import MessageContentFallback from '../MessageContentFallback';
 import MessageHeader from '../MessageHeader';
 import MessageToolbarHolder from '../MessageToolbarHolder';
 import StatusIndicators from '../StatusIndicators';
-import RoomMessageContent from './room/RoomMessageContent';
-import { getCheckboxLabel } from '../helpers/getCheckboxLabel';
-import { useMessageListReadReceipts } from '../list/MessageListContext';
 import { messageToolbarScope } from '../toolbar/MessageToolbarReveal';
+import RoomMessageContent from './room/RoomMessageContent';
 
 export type RoomMessageProps = {
 	message: IMessage & { ignored?: boolean };

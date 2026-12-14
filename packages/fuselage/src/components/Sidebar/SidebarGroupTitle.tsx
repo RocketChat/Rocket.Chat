@@ -1,11 +1,11 @@
 import { styled, Text, View } from '@tamagui/core';
 import type { AriaAttributes, ReactNode } from 'react';
 
-import { useGroupActions } from './hooks/useGroupActions';
 import { cx } from '../../helpers/composeClassNames';
 import { Chevron } from '../Chevron';
 import { ItemGroupHeader, ItemGroupTitle } from '../Item';
 import type { ItemPartAttributes } from '../Item/types';
+import { useGroupActions } from './hooks/useGroupActions';
 
 export type SidebarGroupTitleProps = {
 	expanded?: boolean;

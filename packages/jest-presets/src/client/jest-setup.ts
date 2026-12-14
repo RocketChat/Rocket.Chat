@@ -3,7 +3,6 @@ import { TextEncoder, TextDecoder } from 'node:util';
 
 import type { IToHaveNoViolations } from 'jest-axe';
 import * as uuid from 'uuid';
-
 import '@testing-library/jest-dom';
 
 expect.extend({

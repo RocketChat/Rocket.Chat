@@ -2,10 +2,10 @@ import type { App } from '@rocket.chat/core-typings';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useState, useEffect } from 'react';
 
-import { useApps } from './useApps';
 import { AppClientOrchestratorInstance } from '../../../lib/apps/orchestrator';
 import type { AppInfo } from '../definitions/AppInfo';
 import type { ISettings } from '../definitions/ISettings';
+import { useApps } from './useApps';
 
 const getBundledInApp = async (app: App): Promise<App['bundledIn']> => {
 	const { bundledIn = [] } = app;

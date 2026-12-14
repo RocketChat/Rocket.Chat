@@ -3,8 +3,8 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
-import RoomListFilters from './RoomListFilters';
 import type { RoomListFilter, RoomListFilterCounts } from '../lib/roomListFilters';
+import RoomListFilters from './RoomListFilters';
 
 const appRoot = mockAppRoot()
 	.withTranslations('en', 'core', {

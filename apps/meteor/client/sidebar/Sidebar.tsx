@@ -5,14 +5,14 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DraftsPanel from './DraftsPanel';
+import SidebarFooter from './footer';
+import { useSidebarRailSection } from './hooks/useSidebarRailSection';
 import Inbox from './Inbox';
 import OmnichannelPanel from './OmnichannelPanel';
 import SidebarRoomList from './RoomList';
-import TeamsPanel from './TeamsPanel';
-import SidebarFooter from './footer';
-import { useSidebarRailSection } from './hooks/useSidebarRailSection';
 import BannerSection from './sections/BannerSection';
 import NowPlayingSection from './sections/NowPlayingSection';
+import TeamsPanel from './TeamsPanel';
 
 const Sidebar = () => {
 	const { t } = useTranslation();

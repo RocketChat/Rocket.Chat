@@ -5,11 +5,11 @@ import { useRoute, usePermission, useSetModal } from '@rocket.chat/ui-contexts';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTabs } from '../../../components/PageTabs';
 import CustomRoleUpsellModal from './CustomRoleUpsellModal';
+import { usePermissionsAndRoles } from './hooks/usePermissionsAndRoles';
 import PermissionsContextBar from './PermissionsContextBar';
 import PermissionsTable from './PermissionsTable';
-import { usePermissionsAndRoles } from './hooks/usePermissionsAndRoles';
-import { PageTabs } from '../../../components/PageTabs';
 
 export type PermissionsPageProps = { isEnterprise: boolean };
 

@@ -5,10 +5,10 @@ import type { ChangeEvent, KeyboardEvent } from 'react';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import SidebarRoomList from './RoomList';
-import { isSmallSearch } from './lib/isSmallSearch';
 import type { RoomListItemViewMode } from '../components/RoomListItem/RoomListItem';
 import { useCreateNewMenu } from '../navbar/NavBarPagesGroup/hooks/useCreateNewMenu';
+import { isSmallSearch } from './lib/isSmallSearch';
+import SidebarRoomList from './RoomList';
 
 const Inbox = () => {
 	const { t } = useTranslation();

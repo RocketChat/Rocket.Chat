@@ -1,9 +1,9 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, renderHook } from '@testing-library/react';
 
-import { useNotifyUser } from './useNotifyUser';
 import { createFakeSubscription, createFakeUser } from '../../../../../tests/mocks/data';
 import { openNotifications } from '../../../../lib/openNotifications';
+import { useNotifyUser } from './useNotifyUser';
 
 const mockStreamCallbacks = new Map<string, (...args: unknown[]) => void>();
 

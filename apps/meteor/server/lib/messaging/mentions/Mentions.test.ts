@@ -3,8 +3,8 @@ import { beforeEach, describe, it } from 'node:test';
 import { parse } from '@rocket.chat/message-parser';
 import { expect } from 'chai';
 
-import { MentionsServer } from './Mentions';
 import { createFakeMessage } from '../../../../tests/mocks/data';
+import { MentionsServer } from './Mentions';
 
 let mention: MentionsServer;
 

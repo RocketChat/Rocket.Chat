@@ -3,9 +3,9 @@ import { useUserId, useRoomToolbox } from '@rocket.chat/ui-contexts';
 import type { ChangeEvent } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 
+import { useRoom } from '../../contexts/RoomContext';
 import DiscussionsList from './DiscussionsList';
 import { useDiscussionsList } from './useDiscussionsList';
-import { useRoom } from '../../contexts/RoomContext';
 
 const DiscussionListContextBar = () => {
 	const userId = useUserId();

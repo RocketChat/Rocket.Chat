@@ -3,8 +3,8 @@ import { ajv, validateBadRequestErrorResponse, validateUnauthorizedErrorResponse
 import type { JSONSchemaType } from 'ajv';
 
 import { issueLoginToken } from '../../lib/auth/issueLoginToken';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 
 const loginCodeRedeemResponse = ajv.compile<{ loginToken: string; userId: string }>({
 	type: 'object',

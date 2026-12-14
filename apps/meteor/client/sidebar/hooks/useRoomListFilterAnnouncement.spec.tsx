@@ -1,9 +1,9 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, renderHook } from '@testing-library/react';
 
+import type { RoomListFilter } from '../lib/roomListFilters';
 import type { SidebarRoomListGroup } from './useRoomList';
 import { useRoomListFilterAnnouncement } from './useRoomListFilterAnnouncement';
-import type { RoomListFilter } from '../lib/roomListFilters';
 
 const group = (key: string, rooms: number): SidebarRoomListGroup =>
 	({

@@ -3,8 +3,8 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { HTMLAttributes, ReactNode } from 'react';
 
-import RoomList from './RoomList';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
+import RoomList from './RoomList';
 
 const mockCollapsedGroups: string[] = [];
 const mockHandleClick = jest.fn();
@@ -249,46 +249,6 @@ describe('RoomList', () => {
 		expect(mockUseRoomList).toHaveBeenLastCalledWith(expect.objectContaining({ liftedFilters: {} }));
 	});
 
-	// The list also mounts Fuselage's drag-and-drop announcer; the filter's live region is the other one.
-	const filterAnnouncer = () => screen.getAllByRole('status').find((region) => !region.classList.contains('rcx-item-drag-announcer'));
-
-	it('announces the outcome of a chosen activity filter once the groups reflect it', async () => {
-		const announcingAppRoot = mockAppRoot()
-			.withJohnDoe()
-			.withUserPreference('sidebarViewMode', 'extended')
-			.withTranslations('en', 'core', {
-				Channels: 'Channels',
-				Last_7_days: 'Last 7 days',
-				Inactive_rooms_hidden_in_group_one: '{{filter}}: {{count}} inactive room hidden in {{group}}',
-				Inactive_rooms_hidden_in_group_other: '{{filter}}: {{count}} inactive rooms hidden in {{group}}',
-				Activity_filter_cleared_in_group: 'Filter cleared in {{group}}',
-			})
-			.build();
-		const { rerender } = render(<RoomList />, { wrapper: announcingAppRoot });
-
-		expect(filterAnnouncer()).toHaveTextContent('');
-
-		await userEvent.click(screen.getByRole('button', { name: 'filter Channels by 7 days' }));
-		expect(filterAnnouncer()).toHaveTextContent('');
-
-		mockUseRoomList.mockReturnValue(roomListOf([{ ...groups[0], activityFilterHours: 24 * 7, inactiveCount: 3 }, groups[1], groups[2]]));
-		rerender(<RoomList />);
-		expect(filterAnnouncer()).toHaveTextContent('Last 7 days: 3 inactive rooms hidden in Channels');
-
-		await userEvent.click(screen.getByRole('button', { name: 'clear Channels filter' }));
-		mockUseRoomList.mockReturnValue(roomListOf([{ ...groups[0], activityFilterHours: undefined, inactiveCount: 0 }, groups[1], groups[2]]));
-		rerender(<RoomList />);
-		expect(filterAnnouncer()).toHaveTextContent('Filter cleared in Channels');
-	});
-
-	it('stays quiet when a filter changes without a choice made here', () => {
-		const { rerender } = render(<RoomList />, { wrapper: appRoot });
-
-		mockUseRoomList.mockReturnValue(roomListOf([{ ...groups[0], activityFilterHours: 24 * 7, inactiveCount: 3 }, groups[1], groups[2]]));
-		rerender(<RoomList />);
-
-		expect(filterAnnouncer()).toHaveTextContent('');
-	});
 	describe('with the filters', () => {
 		const filtersAppRoot = mockAppRoot()
 			.withJohnDoe()

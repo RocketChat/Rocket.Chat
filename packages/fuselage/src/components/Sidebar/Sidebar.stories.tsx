@@ -19,9 +19,9 @@ import {
 	SidebarFooter,
 } from '.';
 import { IconButton, TextInput, Icon, Box, Tag } from '../..';
+import { GenericNoAvatarItem, MenuTemplate } from './helpers';
 import { SidebarCollapseGroupMenu } from './SidebarCollapseGroupMenu';
 import { CondensedItems as Condensed } from './SidebarItem/SidebarItem.stories';
-import { GenericNoAvatarItem, MenuTemplate } from './helpers';
 
 export default {
 	title: 'Navigation/Sidebar',

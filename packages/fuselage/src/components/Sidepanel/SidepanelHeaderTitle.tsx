@@ -1,10 +1,10 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { SidepanelHeaderTitleContract } from './Sidepanel.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps } from '../../types/WebBoundProps';
+import type { SidepanelHeaderTitleContract } from './Sidepanel.contract';
 
 export type SidepanelHeaderTitleProps = WebDivProps<SidepanelHeaderTitleContract>;
 
