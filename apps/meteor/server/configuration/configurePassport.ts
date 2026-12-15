@@ -1,4 +1,4 @@
-import { nodeHandler } from '@rocket.chat/http-router';
+import { mountNodeHandler, nodeHandler } from '@rocket.chat/http-router';
 import { Logger } from '@rocket.chat/logger';
 import { Users } from '@rocket.chat/models';
 import bodyParser from 'body-parser';
@@ -10,10 +10,12 @@ import passport from 'passport';
 
 import { nodeLoggerMiddleware } from '../api/v1/middlewares/logger';
 import { client } from '../database/utils';
+import { routePatternUnder } from '../lib/http/fallbackUrl';
 import { httpApp } from '../lib/http/httpServer';
 import { configureOAuthServices } from '../lib/oauth/configureOAuthServices';
 import { createOAuthServiceConfig } from '../lib/oauth/createOAuthServiceConfig';
 import { getOAuthServices } from '../lib/oauth/getOAuthServices';
+import { getRootUrlPathPrefix } from '../lib/rootUrl';
 import type { ICachedSettings } from '../settings/CachedSettings';
 
 const oAuthPaths = ['/oauth', '/_oauth'];
@@ -103,4 +105,9 @@ export const configurePassport = (settings: ICachedSettings) => {
 	const logRequest = nodeHandler(nodeLoggerMiddleware(oAuthLogger));
 	const oAuthHandler = nodeHandler(oAuthApp);
 	oAuthPaths.forEach((path) => httpApp.use(`${path}/*`, logRequest, oAuthHandler));
+	const prefix = getRootUrlPathPrefix();
+	if (prefix) {
+		oAuthPaths.forEach((path) => httpApp.use(routePatternUnder(path), logRequest));
+		mountNodeHandler(httpApp, oAuthApp, { prefix, paths: oAuthPaths });
+	}
 };

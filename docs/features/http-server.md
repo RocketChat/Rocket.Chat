@@ -89,8 +89,10 @@ Meteor still builds `web.browser` to render the page, but the root app serves th
 Routes on the root app see the request before Meteor strips the `ROOT_URL` path prefix, so each keeps the URL the
 handler it replaced answered at. A route moved off `WebApp.connectHandlers`, which Meteor reached with the prefix
 stripped, adds the prefix to its path, such as `/theme.css`, the OAuth2 server and the file handlers; so do the DDP
-endpoints, as Meteor's did. A route that replaced a raw handler answers at the root, such as the REST API, webhooks and
-health probes ([ADR 0009](../adr/0009-web-client-built-by-vite-served-by-the-server.md)). `/_timesync` answers at the
+endpoints, as Meteor's did. A route that replaced a raw handler answers at the root, such as the health probes
+([ADR 0009](../adr/0009-web-client-built-by-vite-served-by-the-server.md)). The REST API, webhooks, the apps'
+endpoints, `ui.interaction` and the passport OAuth paths answer both at the root and under the prefix, where the web
+client and the URLs built from `ROOT_URL` reach them: `mountRouter` and `mountNodeHandler` take the prefix. `/_timesync` answers at the
 root as well: it reads a prefix global that is never set.
 
 The Hono and Node plumbing (`createRootApp`, `createNodeServer`, `createMiddlewareSlot`, `mountRouter`, `nodeHandler`,

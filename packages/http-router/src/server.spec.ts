@@ -180,6 +180,23 @@ describe('mountRouter', () => {
 
 		expect(response.text).toBe('fallback');
 	});
+
+	it('answers under the prefix with the path the routes see without it, and still at the root', async () => {
+		const app = createRootApp();
+		const router = new Router('/api');
+		router.get('echo', {}, async (c) => ({ statusCode: 200, body: { path: new URL(c.req.url).pathname } }));
+		mountRouter(app, router, '/chat');
+		app.notFound((c) => c.text('fallback', 404));
+		const server = createNodeServer(app);
+
+		const prefixed = await request(server).get('/chat/api/echo?a=1');
+		const root = await request(server).get('/api/echo');
+		const otherPrefix = await request(server).get('/chatx/api/echo');
+
+		expect(prefixed.body).toEqual({ path: '/api/echo' });
+		expect(root.body).toEqual({ path: '/api/echo' });
+		expect(otherPrefix.text).toBe('fallback');
+	});
 });
 
 describe('createMiddlewareSlot', () => {

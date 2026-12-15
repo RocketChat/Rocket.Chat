@@ -1,6 +1,6 @@
 import { AppEvents, type IAppServerOrchestrator } from '@rocket.chat/apps';
 import { UiKitCoreApp } from '@rocket.chat/core-services';
-import { nodeHandler } from '@rocket.chat/http-router';
+import { mountNodeHandler, nodeHandler } from '@rocket.chat/http-router';
 import { Logger } from '@rocket.chat/logger';
 import type { OperationParams, OperationResult, UrlParams } from '@rocket.chat/rest-typings';
 import bodyParser from 'body-parser';
@@ -11,7 +11,9 @@ import rateLimit from 'express-rate-limit';
 
 import { authenticationMiddleware } from '../../../../server/api/v1/middlewares/authentication';
 import { nodeLoggerMiddleware } from '../../../../server/api/v1/middlewares/logger';
+import { routePatternUnder } from '../../../../server/lib/http/fallbackUrl';
 import { httpApp } from '../../../../server/lib/http/httpServer';
+import { getRootUrlPathPrefix } from '../../../../server/lib/rootUrl';
 import { confirmViewFiles } from '../../../../server/lib/uikit/confirmViewFiles';
 import { viewSubmitAnswer, withDefaultCloseTarget } from '../../../../server/lib/uikit/interactionResponses';
 import { recordInteractionView, withRecordedView } from '../../../../server/lib/uikit/recordedViews';
@@ -41,7 +43,13 @@ settings.watch('API_CORS_Origin', (value: string) => {
 
 const logger = new Logger('APPS');
 
-httpApp.use('/api/apps/ui.interaction/*', nodeHandler(nodeLoggerMiddleware(logger)), nodeHandler(apiServer));
+const logRequest = nodeHandler(nodeLoggerMiddleware(logger));
+httpApp.use('/api/apps/ui.interaction/*', logRequest, nodeHandler(apiServer));
+const prefix = getRootUrlPathPrefix();
+if (prefix) {
+	httpApp.use(routePatternUnder('/api/apps/ui.interaction'), logRequest);
+	mountNodeHandler(httpApp, apiServer, { prefix, paths: ['/api/apps/ui.interaction'] });
+}
 
 // oxlint-disable-next-line new-cap
 const router = express.Router();

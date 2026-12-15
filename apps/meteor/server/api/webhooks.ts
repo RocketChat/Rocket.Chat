@@ -25,6 +25,7 @@ import { incomingLogger, integrationLogger } from '../lib/integrations/logger';
 import type { WebhookResponseItem } from '../lib/messages/processWebhookMessage';
 import { processWebhookMessage } from '../lib/messages/processWebhookMessage';
 import { metrics } from '../lib/metrics';
+import { getRootUrlPathPrefix } from '../lib/rootUrl';
 import { addOutgoingIntegration } from '../meteor-methods/integrations/outgoing/addOutgoingIntegration';
 import { deleteOutgoingIntegration } from '../meteor-methods/integrations/outgoing/deleteOutgoingIntegration';
 import { settings } from '../settings';
@@ -592,4 +593,4 @@ declare module '@rocket.chat/rest-typings' {
 	interface Endpoints extends HookEndpoints {}
 }
 
-mountRouter(httpApp, Api.router);
+mountRouter(httpApp, Api.router, getRootUrlPathPrefix());

@@ -73,8 +73,8 @@ const lazyBody = (incoming: IncomingMessage): ReadableStream<Uint8Array> => {
  * A request whose body is read from the incoming message only as it is consumed, so cloning it reads nothing and a
  * route may still stream the body from the incoming message itself.
  */
-const lazyBodyRequest = (raw: Request, incoming: IncomingMessage): Request =>
-	new Request(raw.url, {
+const lazyBodyRequest = (url: string, raw: Request, incoming: IncomingMessage): Request =>
+	new Request(url, {
 		method: raw.method,
 		headers: raw.headers,
 		signal: raw.signal,
@@ -82,9 +82,19 @@ const lazyBodyRequest = (raw: Request, incoming: IncomingMessage): Request =>
 	});
 
 /**
- * Answers every request under the router's base with the routes the router has when it is mounted.
+ * Answers every request under the router's base with the routes the router has when it is mounted, at the root and,
+ * when a `prefix` is given, under it too, where the routes see the path without the prefix.
  */
-export const mountRouter = (app: RootApp, router: Pick<Router<string>, 'base' | 'toHono'>): void => {
+export const mountRouter = (app: RootApp, router: Pick<Router<string>, 'base' | 'toHono'>, prefix = ''): void => {
 	const routed = router.toHono();
-	app.all(`${router.base}/*`, (c) => routed.fetch(lazyBodyRequest(c.req.raw, c.env.incoming), c.env));
+	app.all(`${router.base}/*`, (c) => routed.fetch(lazyBodyRequest(c.req.raw.url, c.req.raw, c.env.incoming), c.env));
+
+	if (!prefix) {
+		return;
+	}
+	app.all(`${prefix}${router.base}/*`, (c) => {
+		const url = new URL(c.req.raw.url);
+		url.pathname = url.pathname.slice(prefix.length);
+		return routed.fetch(lazyBodyRequest(url.href, c.req.raw, c.env.incoming), c.env);
+	});
 };

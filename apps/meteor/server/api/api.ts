@@ -5,6 +5,7 @@ import { Logger } from '@rocket.chat/logger';
 
 import { httpApp } from '../lib/http/httpServer';
 import { metrics } from '../lib/metrics';
+import { getRootUrlPathPrefix } from '../lib/rootUrl';
 import { settings } from '../settings';
 import { APIClass } from './ApiClass';
 import type { RateLimiterOptions } from './definition';
@@ -157,6 +158,7 @@ export const startRestAPI = () => {
 			.use(API.v1.router)
 			.use(API.experimental.router)
 			.use(API.default.router),
+		getRootUrlPathPrefix(),
 	);
 };
 

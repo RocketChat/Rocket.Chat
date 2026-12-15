@@ -3,7 +3,7 @@ import type { RequestMethod } from '@rocket.chat/apps-engine/definition/accessor
 import type { IApiRequest, IApiEndpoint, IApi } from '@rocket.chat/apps-engine/definition/api';
 import { ApiBridge } from '@rocket.chat/apps/dist/server/bridges/ApiBridge';
 import type { AppApi } from '@rocket.chat/apps/dist/server/managers/AppApi';
-import { nodeHandler } from '@rocket.chat/http-router';
+import { mountNodeHandler, nodeHandler } from '@rocket.chat/http-router';
 import { Logger } from '@rocket.chat/logger';
 import type { Response, Request, IRouter, RequestHandler } from 'express';
 import express from 'express';
@@ -11,7 +11,9 @@ import { Meteor } from 'meteor/meteor';
 
 import { authenticationMiddleware } from '../../../api/v1/middlewares/authentication';
 import { nodeLoggerMiddleware } from '../../../api/v1/middlewares/logger';
+import { routePatternUnder } from '../../../lib/http/fallbackUrl';
 import { httpApp } from '../../../lib/http/httpServer';
+import { getRootUrlPathPrefix } from '../../../lib/rootUrl';
 import { apiServer } from './router';
 
 const logger = new Logger('APPS');
@@ -21,8 +23,13 @@ const censorPrivateHash = (url: string) => url.replace(/(\/api\/apps\/private\/[
 
 const logRequest = nodeHandler(nodeLoggerMiddleware(logger, { censor: censorPrivateHash }));
 const apiHandler = nodeHandler(apiServer);
-httpApp.use('/api/apps/private/*', logRequest, apiHandler);
-httpApp.use('/api/apps/public/*', logRequest, apiHandler);
+const apiPaths = ['/api/apps/private', '/api/apps/public'];
+apiPaths.forEach((path) => httpApp.use(`${path}/*`, logRequest, apiHandler));
+const prefix = getRootUrlPathPrefix();
+if (prefix) {
+	apiPaths.forEach((path) => httpApp.use(routePatternUnder(path), logRequest));
+	mountNodeHandler(httpApp, apiServer, { prefix, paths: apiPaths });
+}
 
 interface IRequestWithPrivateHash extends Request {
 	_privateHash?: string;
