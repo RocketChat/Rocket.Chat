@@ -7,6 +7,7 @@ code:
     src/muc/MucService.ts,
     src/muc/MucRoom.ts,
     src/muc/stanzas.ts,
+    src/jid/normalize.ts,
     src/xml/errors.ts,
     src/iq/disco.ts,
     src/XMPPServer.ts,
@@ -21,6 +22,7 @@ tests:
     src/muc/MucService.spec.ts,
     src/muc/stanzas.spec.ts,
     src/xml/errors.spec.ts,
+    src/jid/normalize.spec.ts,
     tests/integration/muc.spec.ts,
     tests/end-to-end/hosted-muc.spec.ts,
   ]
@@ -113,8 +115,9 @@ history in Rocket.Chat and lets remote users join with nothing but a room addres
   receives their presence from `<room>@<MUC domain>/<username>`, with role `moderator` for
   the owner and `participant` otherwise (XEP-0045 §7.2.2).
 - **R22** A remote occupant MUST be removed from every hosted room they occupy under a real JID
-  (XEP-0045 §18.1.2) when any error `presence` comes from that JID; when an error `message`
-  from it carries `gone`, `internal-server-error`, `item-not-found`, `jid-malformed`,
+  (XEP-0045 §18.1.2), whatever letter case their server sent its localpart and domain in but
+  with its resource as sent, when any error `presence` comes from that JID; when an error
+  `message` from it carries `gone`, `internal-server-error`, `item-not-found`, `jid-malformed`,
   `recipient-unavailable`, `redirect`, `remote-server-not-found`, `remote-server-timeout` or
   `service-unavailable`; or when a stanza the room sends to it is dropped because its server
   cannot be connected to. Every error presence, and the conditions `internal-server-error`,

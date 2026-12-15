@@ -2,7 +2,7 @@ import type Element from 'ltx/lib/Element';
 
 import type { MucJoinDecision } from '../config';
 import type { MucLeaveReason } from '../events';
-import { normalizeUserBareJid } from '../jid/normalize';
+import { normalizeUserBareJid, normalizeUserFullJid } from '../jid/normalize';
 import { parseReplaceId } from '../xml/correction';
 import { buildStanzaError } from '../xml/errors';
 import {
@@ -22,6 +22,14 @@ const userOf = (jid: string): string | undefined => {
 		return normalizeUserBareJid(jid);
 	} catch {
 		return undefined;
+	}
+};
+
+const fullJidKey = (jid: string): string => {
+	try {
+		return normalizeUserFullJid(jid);
+	} catch {
+		return jid;
 	}
 };
 
@@ -285,7 +293,8 @@ export class MucRoom {
 
 	/** Takes out, and returns, every nick a remote real JID holds once it can no longer be delivered to (hosted-muc R22). */
 	removeUnreachable(realJid: string): MucOccupant[] {
-		const unreachable = this.remoteOccupants().filter((o) => o.realJid === realJid);
+		const target = fullJidKey(realJid);
+		const unreachable = this.remoteOccupants().filter((o) => fullJidKey(o.realJid) === target);
 		// All of them leave before any removal is announced, so none is announced to another of them
 		for (const occupant of unreachable) {
 			this.occupants.delete(occupant.nick);
