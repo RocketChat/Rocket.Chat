@@ -4,9 +4,9 @@ import { parse } from '@rocket.chat/message-parser';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 
-import InquireSidePanelItem from './InquireSidePanelItem';
 import { createFakeMessage } from '../../../../../tests/mocks/data';
 import type { LivechatInquiryLocalRecord } from '../../../../hooks/useLivechatInquiryStore';
+import InquireSidePanelItem from './InquireSidePanelItem';
 
 jest.mock('../../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: { getRoomName: () => 'Alice', getRouteLink: () => '/live/room-id' },
