@@ -100,6 +100,7 @@ test.describe.serial('teams-management', () => {
 			});
 
 			await expect(page).toHaveURL(`/group/${targetTeam}`);
+			await poHomeTeam.toastMessage.dismissToast();
 		});
 
 		await test.step('should send hello in the targetTeam and reply in a thread', async () => {
@@ -131,6 +132,7 @@ test.describe.serial('teams-management', () => {
 			});
 
 			await expect(page).toHaveURL(`/channel/${targetTeamNonPrivate}`);
+			await poHomeTeam.toastMessage.dismissToast();
 		});
 
 		await test.step('should remove user1 from targetTeamNonPrivate', async () => {
@@ -140,6 +142,7 @@ test.describe.serial('teams-management', () => {
 			await poHomeTeam.tabs.members.openMemberOptionMoreActions('user1');
 			await poHomeTeam.tabs.members.getMenuItemAction('Remove from team').click();
 			await poHomeTeam.tabs.members.confirmRemoveUser();
+			await poHomeTeam.toastMessage.dismissToast();
 			await expect(poHomeTeam.tabs.members.memberOption('user1')).not.toBeVisible();
 		});
 
@@ -302,12 +305,14 @@ test.describe.serial('teams-management', () => {
 			await poHomeTeam.gotoGroup(targetTeam);
 			await poHomeTeam.headerToolbar.openTeamChannels();
 			await poHomeTeam.tabs.channels.addExistingChannel(name);
+			await poHomeTeam.toastMessage.dismissToast();
 			await expect(poHomeTeam.tabs.channels.channelsList).toContainText(name);
 			await poHomeTeam.tabs.channels.openChannelOptionMoreActions(name);
 			const deleteItem = page.getByRole('menu', { exact: true }).getByRole('menuitem', { name: 'Delete' });
 			await expect(deleteItem).toBeVisible();
 			await deleteItem.click();
 			await poHomeTeam.tabs.channels.confirmDeleteRoom();
+			await poHomeTeam.toastMessage.dismissToast();
 
 			await poHomeTeam.navbar.openChat(targetTeam);
 			await poHomeTeam.headerToolbar.openTeamChannels();

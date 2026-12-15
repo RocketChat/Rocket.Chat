@@ -39,7 +39,7 @@ test.describe.serial('channel-management', () => {
 		await expect(poHomeChannel.content.getSystemMessageByText('added user1')).toBeVisible();
 	});
 
-	test('should edit topic of targetChannel', async () => {
+	test('edit the channel topic, announcement, description and name', async ({ page }) => {
 		await poHomeChannel.roomToolbar.openRoomInfo();
 		await poHomeChannel.tabs.room.btnEdit.click();
 		await poHomeChannel.tabs.editRoom.inputTopic.fill('hello-topic-edited');
@@ -50,10 +50,7 @@ test.describe.serial('channel-management', () => {
 
 		await expect(poHomeChannel.tabs.room.root).toContainText('hello-topic-edited');
 		await expect(poHomeChannel.content.getSystemMessageByText('changed room topic to hello-topic-edited')).toBeVisible();
-	});
 
-	test('should edit announcement of targetChannel', async () => {
-		await poHomeChannel.roomToolbar.openRoomInfo();
 		await poHomeChannel.tabs.room.btnEdit.click();
 		await poHomeChannel.tabs.editRoom.inputAnnouncement.fill('hello-announcement-edited');
 		await poHomeChannel.tabs.editRoom.btnSave.click();
@@ -62,10 +59,7 @@ test.describe.serial('channel-management', () => {
 		await poHomeChannel.roomToolbar.openRoomInfo();
 		await expect(poHomeChannel.tabs.room.root).toContainText('hello-announcement-edited');
 		await expect(poHomeChannel.content.getSystemMessageByText('changed room announcement to: hello-announcement-edited')).toBeVisible();
-	});
 
-	test('should edit description of targetChannel', async () => {
-		await poHomeChannel.roomToolbar.openRoomInfo();
 		await poHomeChannel.tabs.room.btnEdit.click();
 		await poHomeChannel.tabs.editRoom.inputDescription.fill('hello-description-edited');
 		await poHomeChannel.tabs.editRoom.btnSave.click();
@@ -74,10 +68,7 @@ test.describe.serial('channel-management', () => {
 		await poHomeChannel.roomToolbar.openRoomInfo();
 		await expect(poHomeChannel.tabs.room.root).toContainText('hello-description-edited');
 		await expect(poHomeChannel.content.getSystemMessageByText('changed room description to: hello-description-edited')).toBeVisible();
-	});
 
-	test('should edit name of targetChannel', async ({ page }) => {
-		await poHomeChannel.roomToolbar.openRoomInfo();
 		await poHomeChannel.tabs.room.btnEdit.click();
 		await poHomeChannel.tabs.editRoom.inputName.fill(`NAME-EDITED-${targetChannel}`);
 		await poHomeChannel.tabs.editRoom.btnSave.click();
@@ -169,7 +160,7 @@ test.describe.serial('channel-management', () => {
 			user1Page = undefined;
 		});
 
-		test('should mute user1', async ({ browser }) => {
+		test('mute and unmute user1 while they have the channel open', async ({ browser }) => {
 			await poHomeChannel.roomToolbar.openMembersTab();
 			await poHomeChannel.tabs.members.showAllUsers();
 			await poHomeChannel.tabs.members.muteUser('user1');
@@ -178,16 +169,11 @@ test.describe.serial('channel-management', () => {
 
 			const user1Channel = await openAsUser1(browser);
 			await expect(user1Channel.composer.readOnlyFooter).toBeVisible();
-		});
 
-		test('should unmuteUser user1', async ({ browser }) => {
-			await poHomeChannel.roomToolbar.openMembersTab();
-			await poHomeChannel.tabs.members.showAllUsers();
 			await poHomeChannel.tabs.members.unmuteUser('user1');
 
 			await expect(poHomeChannel.content.getSystemMessageByText('unmuted user1')).toBeVisible();
 
-			const user1Channel = await openAsUser1(browser);
 			await expect(user1Channel.composer.inputMessage).toBeVisible();
 		});
 
