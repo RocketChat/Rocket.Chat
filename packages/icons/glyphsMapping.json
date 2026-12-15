@@ -1171,5 +1171,18 @@
 	},
 	"magnifier-plus": {
 		"start": "\ue1d5"
+	},
+	"line-arrow": {
+		"start": "\ue1d7"
+	},
+	"line": {
+		"start": "\ue1d9"
+	},
+	"pen-nib": {
+		"start": "\u301a",
+		"end": "\u301b"
+	},
+	"rectangle": {
+		"start": "\ue1db"
 	}
 }
