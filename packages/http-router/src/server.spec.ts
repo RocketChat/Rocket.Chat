@@ -201,6 +201,7 @@ describe('mountRouter', () => {
 	it.each([
 		['/chat', '/%63hat/api/echo'],
 		['/caf%C3%A9', '/caf%C3%A9/api/echo'],
+		['/%25chat', '/%25chat/api/echo'],
 		['/api', '/api/api/echo'],
 	])('answers under the prefix %s when asked for %s', async (prefix, path) => {
 		const app = createRootApp();

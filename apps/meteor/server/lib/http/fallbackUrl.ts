@@ -1,24 +1,14 @@
+import { routePattern } from '@rocket.chat/http-router';
+
 import { getRootUrlPathPrefix } from '../rootUrl';
 
 const PATHS_SERVED_OUTSIDE_PREFIX = ['/favicon.ico', '/robots.txt'];
 
-const decodedPath = (path: string): string => {
-	try {
-		return decodeURI(path);
-	} catch {
-		return path;
-	}
-};
-
 /** The path of a request target, up to its query string or fragment. */
 export const pathnameOf = (url: string): string => url.split(/[?#]/, 1)[0];
 
-/**
- * The root app route pattern for every path under `mountPath` (`''` for none) inside the `ROOT_URL` path prefix. Hono
- * matches the decoded request path, so a percent-encoded prefix is decoded.
- */
-export const routePatternUnder = (mountPath: string, prefix = getRootUrlPathPrefix()): string =>
-	`${decodedPath(`${prefix}${mountPath}`)}/*`;
+/** The root app route pattern for every path under `mountPath` (`''` for none) inside the `ROOT_URL` path prefix. */
+export const routePatternUnder = (mountPath: string, prefix = getRootUrlPathPrefix()): string => routePattern(prefix, mountPath);
 
 const pathSegments = (path: string): string[] => {
 	const segments = path.split('/');

@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { finished } from 'node:stream';
 
 import { RESPONSE_ALREADY_SENT } from '@hono/node-server/utils/response';
+import { tryDecodeURI } from 'hono/utils/url';
 
 import type { RootApp, RootMiddleware } from '../server';
 
@@ -67,16 +68,8 @@ const withoutPrefix = (url: string, prefix: string): string | undefined => {
 	return `/${segments.slice(prefixSegments.length).join('/')}${parsed.search}`;
 };
 
-const decodedPath = (path: string): string => {
-	try {
-		return decodeURI(path);
-	} catch {
-		return path;
-	}
-};
-
-// Hono routes match the decoded request path.
-export const routePattern = (prefix: string, path: string): string => `${decodedPath(`${prefix}${path}`)}/*`;
+// Hono routes match the request path decoded as its `getPath` decodes it, which leaves `%25` encoded.
+export const routePattern = (prefix: string, path: string): string => `${tryDecodeURI(`${prefix}${path}`.replaceAll('%25', '%2525'))}/*`;
 
 // case-sensitive, as Hono's route patterns are
 const isUnderMountPath = (pathname: string, mountPath: string): boolean => {

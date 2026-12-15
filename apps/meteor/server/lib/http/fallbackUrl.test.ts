@@ -96,6 +96,7 @@ describe('fallbackUrlUnder', () => {
 			expect(routePatternUnder('/i18n', '/ch%C3%A4t')).to.equal('/chät/i18n/*');
 			expect(routePatternUnder('', '/my%20chat')).to.equal('/my chat/*');
 			expect(routePatternUnder('/i18n', '/bad%E0')).to.equal('/bad%E0/i18n/*');
+			expect(routePatternUnder('/i18n', '/%25chat')).to.equal('/%25chat/i18n/*');
 		});
 	});
 
