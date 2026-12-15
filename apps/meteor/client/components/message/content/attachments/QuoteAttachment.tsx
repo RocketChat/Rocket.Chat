@@ -1,28 +1,26 @@
 import type { MessageQuoteAttachment } from '@rocket.chat/core-typings';
 import { css } from '@rocket.chat/css-in-js';
-import { Box, Palette } from '@rocket.chat/fuselage';
+import { Palette } from '@rocket.chat/fuselage';
+import { useTimeAgo } from '@rocket.chat/ui-client';
 import { useUserPreference } from '@rocket.chat/ui-contexts';
-import type { ReactElement } from 'react';
 
-import { useTimeAgo } from '../../../../hooks/useTimeAgo';
+import { toPlainTextRoot } from '../../../../lib/toPlainTextRoot';
+import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachments';
 import MessageContentBody from '../../MessageContentBody';
 import Attachments from '../Attachments';
+import type { AudioAttachmentSource } from './file/AudioAttachment';
 import AttachmentAuthor from './structure/AttachmentAuthor';
 import AttachmentAuthorAvatar from './structure/AttachmentAuthorAvatar';
 import AttachmentAuthorName from './structure/AttachmentAuthorName';
+import AttachmentAuthorTimestamp from './structure/AttachmentAuthorTimestamp';
 import AttachmentContent from './structure/AttachmentContent';
 import AttachmentDetails from './structure/AttachmentDetails';
 import AttachmentInner from './structure/AttachmentInner';
+import AttachmentMessageLink from './structure/AttachmentMessageLink';
 
 // TODO: remove this team collaboration
 const quoteStyles = css`
-	.rcx-attachment__details {
-		.rcx-message-body {
-			color: ${Palette.text['font-default']};
-		}
-	}
-	&:hover,
-	&:focus {
+	&:hover {
 		.rcx-attachment__details {
 			background: ${Palette.surface['surface-hover']};
 			border-color: ${Palette.stroke['stroke-light']};
@@ -31,20 +29,25 @@ const quoteStyles = css`
 	}
 `;
 
-type QuoteAttachmentProps = {
+export type QuoteAttachmentProps = {
 	attachment: MessageQuoteAttachment;
+	source?: AudioAttachmentSource;
+	/** This quote's own path, used to prefix its nested attachments' collapse-state keys. */
+	path?: string;
 };
 
-export const QuoteAttachment = ({ attachment }: QuoteAttachmentProps): ReactElement => {
+export const QuoteAttachment = ({ attachment, source, path }: QuoteAttachmentProps) => {
 	const formatTime = useTimeAgo();
 	const displayAvatarPreference = useUserPreference<boolean>('displayAvatars');
+	const { quotes, attachments: files } = splitQuoteAttachments(attachment.attachments ?? []);
+	const attachmentsSource = source && { rid: source.rid, mid: source.mid, name: attachment.author_name };
 
 	return (
 		<>
 			<AttachmentContent className={quoteStyles} width='full'>
 				<AttachmentDetails
 					is='blockquote'
-					borderRadius='x2'
+					borderRadius='medium'
 					borderWidth='default'
 					borderStyle='solid'
 					borderColor='extra-light'
@@ -58,20 +61,21 @@ export const QuoteAttachment = ({ attachment }: QuoteAttachmentProps): ReactElem
 							{attachment.author_name}
 						</AttachmentAuthorName>
 						{attachment.ts && (
-							<Box
-								fontScale='c1'
-								{...(attachment.message_link ? { is: 'a', href: attachment.message_link, color: 'default' } : { color: 'default' })}
-							>
-								{formatTime(attachment.ts)}
-							</Box>
+							<AttachmentAuthorTimestamp href={attachment.message_link}>{formatTime(attachment.ts)}</AttachmentAuthorTimestamp>
 						)}
+						{attachment.message_link && <AttachmentMessageLink href={attachment.message_link} />}
 					</AttachmentAuthor>
-					{attachment.attachments && (
+					{!!quotes.length && (
 						<AttachmentInner>
-							<Attachments attachments={attachment.attachments} id={attachment.attachments[0]?.title_link} />
+							<Attachments attachments={quotes} source={attachmentsSource} keyPrefix={path} />
 						</AttachmentInner>
 					)}
-					{attachment.md ? <MessageContentBody md={attachment.md} /> : attachment.text.substring(attachment.text.indexOf('\n') + 1)}
+					<MessageContentBody md={attachment.md ?? toPlainTextRoot(attachment.text)} />
+					{!!files.length && (
+						<AttachmentInner>
+							<Attachments attachments={files} id={files[0]?.title_link} source={attachmentsSource} keyPrefix={path} />
+						</AttachmentInner>
+					)}
 				</AttachmentDetails>
 			</AttachmentContent>
 		</>

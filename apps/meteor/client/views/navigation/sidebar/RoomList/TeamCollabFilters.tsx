@@ -2,8 +2,8 @@ import { Divider, Box } from '@rocket.chat/fuselage';
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import RoomListFiltersItem from './RoomListFiltersItem';
 import { sidePanelFiltersConfig } from '../../contexts/RoomsNavigationContext';
+import RoomListFiltersItem from './RoomListFiltersItem';
 
 const TeamCollabFilters = () => {
 	const { t } = useTranslation();
@@ -15,8 +15,11 @@ const TeamCollabFilters = () => {
 				<RoomListFiltersItem group='all' icon={sidePanelFiltersConfig.all.icon} />
 				<RoomListFiltersItem group='favorites' icon={sidePanelFiltersConfig.favorites.icon} />
 				{isDiscussionEnabled && <RoomListFiltersItem group='discussions' icon={sidePanelFiltersConfig.discussions.icon} />}
+				<RoomListFiltersItem group='drafts' icon={sidePanelFiltersConfig.drafts.icon} />
 			</Box>
-			<Divider borderColor='stroke-light' mb={4} mi={16} />
+			<Box paddingBlock={4} paddingInline={12}>
+				<Divider variation='light' flush />
+			</Box>
 		</>
 	);
 };

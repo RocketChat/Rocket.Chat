@@ -2,19 +2,19 @@ import type { IRocketChatRecord } from '@rocket.chat/core-typings';
 import type { StreamNames } from '@rocket.chat/ddp-client';
 import { isTruthy } from '@rocket.chat/tools';
 import localforage from 'localforage';
-import { Accounts } from 'meteor/accounts-base';
-import { Meteor } from 'meteor/meteor';
-import { Tracker } from 'meteor/tracker';
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
 
+import { withDebouncing } from '../../../lib/utils/highOrderFunctions';
+import { hasPendingMethods } from '../../meteor/connection';
 import { baseURI } from '../baseURI';
 import { onLoggedIn } from '../loggedIn';
-import { CachedStoresManager } from './CachedStoresManager';
-import type { IDocumentMapStore } from './DocumentMapStore';
-import { sdk } from '../../../app/utils/client/lib/SDKClient';
-import { withDebouncing } from '../../../lib/utils/highOrderFunctions';
+import { getDdpSdk } from '../sdk/ddpSdk';
+import { STORAGE_KEYS, getStoredItem } from '../sdk/storage';
+import { sdk } from '../SDKClient';
 import { getUserId } from '../user';
 import { getConfig } from '../utils/getConfig';
+import { CachedStoresManager } from './CachedStoresManager';
+import type { IDocumentMapStore } from './DocumentMapStore';
 
 type Name = 'rooms' | 'subscriptions' | 'permissions' | 'public-settings' | 'private-settings';
 
@@ -119,7 +119,9 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 			this.updatedAt = new Date(updatedAt);
 		}
 
-		this.store.getState().replaceAll(deserializedRecords.filter(hasId));
+		const records = deserializedRecords.filter(hasId);
+		this.store.getState().replaceAll(records);
+		this.handleLoadedFromServer(records);
 
 		this.updatedAt = data.updatedAt || this.updatedAt;
 
@@ -167,7 +169,7 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 			return mapped;
 		});
 
-		this.store.getState().storeMany(newRecords);
+		this.store.getState().replaceAll(newRecords);
 		this.handleLoadedFromServer(newRecords);
 
 		this.updatedAt = this.updatedAt === lastTime ? startTime : this.updatedAt;
@@ -240,14 +242,14 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 	}
 
 	protected async sync() {
-		if (!this.updatedAt || this.updatedAt.getTime() === 0 || Meteor.connection._outstandingMethodBlocks.length !== 0) {
+		if (!this.updatedAt || this.updatedAt.getTime() === 0 || hasPendingMethods()) {
 			return false;
 		}
 
 		const startTime = new Date();
 		const lastTime = this.updatedAt;
 
-		this.log(`syncing from ${this.updatedAt}`);
+		this.log(`syncing from ${this.updatedAt.toString()}`);
 
 		const data = await this.callSync(this.updatedAt);
 		const changes = [];
@@ -314,16 +316,16 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 			await this.loadFromServerAndPopulate();
 		}
 
-		this.reconnectionComputation?.stop();
-		let wentOffline = Tracker.nonreactive(() => Meteor.status().status === 'offline');
-		this.reconnectionComputation = Tracker.autorun(() => {
-			const { status } = Meteor.status();
-
-			if (status === 'offline') {
+		this.reconnectionUnsubscribe?.();
+		const sdk = getDdpSdk();
+		let wentOffline = sdk.connection.status !== 'connected';
+		this.reconnectionUnsubscribe = sdk.connection.on('connection', () => {
+			if (sdk.connection.status !== 'connected') {
 				wentOffline = true;
+				return;
 			}
-
-			if (status === 'connected' && wentOffline) {
+			if (wentOffline) {
+				wentOffline = false;
 				this.trySync();
 			}
 		});
@@ -361,7 +363,7 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 		this.setReady(false);
 	}
 
-	private reconnectionComputation: Tracker.Computation | undefined;
+	private reconnectionUnsubscribe: (() => void) | undefined;
 
 	setReady(ready: boolean) {
 		this.useReady.setState(ready);
@@ -380,7 +382,7 @@ export class PublicCachedStore<T extends IRocketChatRecord, U = T> extends Cache
 
 export class PrivateCachedStore<T extends IRocketChatRecord, U = T> extends CachedStore<T, U> {
 	protected override getToken() {
-		return Accounts._storedLoginToken();
+		return getStoredItem(STORAGE_KEYS.LOGIN_TOKEN);
 	}
 
 	override clearCacheOnLogout() {
@@ -396,7 +398,7 @@ export class PrivateCachedStore<T extends IRocketChatRecord, U = T> extends Cach
 			void this.init();
 		});
 
-		Accounts.onLogout(() => {
+		getDdpSdk().account.onLogout(() => {
 			this.release();
 		});
 	}

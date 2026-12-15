@@ -1,14 +1,14 @@
-import { Box } from '@rocket.chat/fuselage';
+import { FormSkeleton, GenericNoResults } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
-import type { ReactElement } from 'react';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import EditOauthApp from './EditOauthApp';
-import { FormSkeleton } from '../../../components/Skeleton';
 
-const EditOauthAppWithData = ({ _id, ...props }: { _id: string }): ReactElement => {
+export type EditOauthAppWithDataProps = { _id: string };
+
+const EditOauthAppWithData = ({ _id, ...props }: EditOauthAppWithDataProps) => {
 	const { t } = useTranslation();
 
 	const getOauthApps = useEndpoint('GET', '/v1/oauth-apps.get');
@@ -29,15 +29,11 @@ const EditOauthAppWithData = ({ _id, ...props }: { _id: string }): ReactElement 
 	}, [refetch]);
 
 	if (isPending) {
-		return <FormSkeleton pi={20} />;
+		return <FormSkeleton paddingInline={20} />;
 	}
 
 	if (error || !data || !_id) {
-		return (
-			<Box fontScale='h2' pb={20}>
-				{t('error-application-not-found')}
-			</Box>
-		);
+		return <GenericNoResults icon='warning' title={t('error-application-not-found')} />;
 	}
 
 	return <EditOauthApp data={data.oauthApp} onChange={onChange} {...props} />;

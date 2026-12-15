@@ -14,11 +14,11 @@ import { DEFAULT_CALL_FEATURES } from '../constants';
 import type { InternalCallParams, SignalProcessingOptions } from '../definition/common';
 import { logger } from '../logger';
 import { mediaCallDirector } from '../server/CallDirector';
-import { UserActorAgent } from './agents/UserActorAgent';
 import { getCallRoleForUser } from '../server/getCallRoleForUser';
 import { getNewCallSignal } from '../server/signals/getNewCallSignal';
 import { getSignalsForExistingCall } from '../server/signals/getSignalsForExistingCall';
 import { stripSensitiveDataFromSignal } from '../server/stripSensitiveData';
+import { UserActorAgent } from './agents/UserActorAgent';
 
 export type SignalProcessorEvents = {
 	signalRequest: { toUid: IUser['_id']; signal: ServerMediaSignal };
@@ -144,7 +144,7 @@ export class GlobalSignalProcessor {
 			return;
 		}
 
-		await Promise.all(calls.map((call) => this.reactToUnknownCall(uid, call, signal).catch(() => null)));
+		await Promise.allSettled(calls.map((call) => this.reactToUnknownCall(uid, call, signal)));
 	}
 
 	private async reactToUnknownCall(uid: IUser['_id'], call: IMediaCall, signal: ClientMediaSignalRegister): Promise<void> {

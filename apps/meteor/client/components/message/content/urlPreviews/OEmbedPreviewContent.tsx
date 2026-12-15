@@ -7,21 +7,12 @@ import {
 } from '@rocket.chat/fuselage';
 import type { ReactElement, ReactNode } from 'react';
 
-import type { OEmbedPreviewMetadata } from './OEmbedPreviewMetadata';
 import MarkdownText from '../../../MarkdownText';
+import type { OEmbedPreviewMetadata } from './OEmbedPreviewMetadata';
 
-type OEmbedPreviewContentProps = { thumb?: ReactElement; children?: ReactNode } & OEmbedPreviewMetadata;
+export type OEmbedPreviewContentProps = { thumb?: ReactElement<any>; children?: ReactNode } & OEmbedPreviewMetadata;
 
-const OEmbedPreviewContent = ({
-	title,
-	description,
-	url,
-	thumb,
-	authorName,
-	authorUrl,
-	siteName,
-	siteUrl,
-}: OEmbedPreviewContentProps): ReactElement => {
+const OEmbedPreviewContent = ({ title, description, url, thumb, authorName, authorUrl, siteName, siteUrl }: OEmbedPreviewContentProps) => {
 	const showSiteName = siteName && siteUrl;
 	const showAuthorName = authorName && authorUrl;
 	const showFooterSeparator = showSiteName && showAuthorName;

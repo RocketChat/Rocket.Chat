@@ -2,8 +2,8 @@ import type { IDirectMessageRoom, IRoom, IMessage } from '@rocket.chat/core-typi
 import { Messages, Analytics } from '@rocket.chat/models';
 import moment from 'moment';
 
-import { convertDateToInt, diffBetweenDaysInclusive, convertIntToDate, getTotalOfWeekItems } from './date';
 import { roomCoordinator } from '../../../../server/lib/rooms/roomCoordinator';
+import { convertDateToInt, diffBetweenDaysInclusive, convertIntToDate, getTotalOfWeekItems } from './date';
 
 export const handleMessagesSent = async (message: IMessage, { room }: { room?: IRoom }): Promise<IMessage> => {
 	const roomTypesToShow = roomCoordinator.getTypesToShowOnDashboard();
@@ -34,11 +34,11 @@ export const handleMessagesDeleted = async (message: IMessage, { room }: { room:
 };
 
 export const fillFirstDaysOfMessagesIfNeeded = async (date: Date): Promise<void> => {
-	const messagesFromAnalytics = await Analytics.findByTypeBeforeDate({
+	const messagesFromAnalytics = await Analytics.findOneByTypeBeforeDate({
 		type: 'messages',
 		date: convertDateToInt(date),
-	}).toArray();
-	if (!messagesFromAnalytics.length) {
+	});
+	if (!messagesFromAnalytics) {
 		const startOfPeriod = moment(date).subtract(90, 'days').toDate();
 		const messages = await Messages.getTotalOfMessagesSentByDate({
 			start: startOfPeriod,
@@ -143,7 +143,7 @@ export const findTopFivePopularChannelsByMessageSentQuantity = async ({
 	channels: {
 		t: IRoom['t'];
 		messages: number;
-		name: IRoom['name'] | IRoom['fname'];
+		name: IRoom['name'];
 		usernames?: IDirectMessageRoom['usernames'];
 	}[];
 }> => {

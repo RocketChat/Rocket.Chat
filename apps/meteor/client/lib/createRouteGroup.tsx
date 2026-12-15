@@ -1,9 +1,9 @@
 import type { IRouterPaths, RouteName, RouterPathPattern } from '@rocket.chat/ui-contexts';
 import type { ElementType, ReactNode } from 'react';
 
-import { appLayout } from './appLayout';
 import { router } from '../providers/RouterProvider';
 import MainLayout from '../views/root/MainLayout';
+import { appLayout } from './appLayout';
 
 type GroupName = 'omnichannel' | 'marketplace' | 'account' | 'admin';
 
@@ -11,9 +11,9 @@ type GroupPrefix<TGroupName extends GroupName> = IRouterPaths[`${TGroupName}-ind
 
 type RouteNamesOf<TGroupName extends GroupName> = (
 	| keyof {
-			[TRouteName in RouteName as IRouterPaths[TRouteName]['pattern'] extends `${GroupPrefix<TGroupName>}/${string}`
-				? TRouteName
-				: never]: never;
+			[
+				TRouteName in RouteName as IRouterPaths[TRouteName]['pattern'] extends `${GroupPrefix<TGroupName>}/${string}` ? TRouteName : never
+			]: never;
 	  }
 	| `${GroupName}-index`
 ) &
