@@ -63,7 +63,7 @@ const bannerActionable = {
 
 const bannerIcon = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -94,7 +94,7 @@ const bannerContent = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -119,7 +119,7 @@ const bannerTitle = {
 	wordWrap: 'inherit',
 	render: 'h6',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -143,7 +143,7 @@ const bannerLink = {
 	wordWrap: 'inherit',
 	render: 'a',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -153,7 +153,7 @@ const bannerLink = {
 
 const bannerCloseButton = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

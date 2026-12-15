@@ -15,7 +15,7 @@ export type CalloutProps = WebSectionProps<CalloutContract>;
 
 const calloutFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -48,7 +48,7 @@ const calloutTones = {
 
 const calloutBody = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -71,7 +71,7 @@ const calloutLayouts = {
 
 const calloutText = {
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -85,7 +85,7 @@ const calloutTitle = {
 	flexBasis: 'auto',
 	wordWrap: 'inherit',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -105,7 +105,7 @@ const calloutContent = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -122,7 +122,7 @@ const calloutContentBelowTitle = {
 
 const calloutActions = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

@@ -12,7 +12,7 @@ export type MessageGenericPreviewContentProps = {
 
 const messageGenericPreviewContentFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -21,7 +21,7 @@ const messageGenericPreviewContentFrame = {
 } as const;
 
 const messageGenericPreviewContentWrapper = {
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexBasis: 'auto',
 	flexDirection: 'column',
 	render: 'div',

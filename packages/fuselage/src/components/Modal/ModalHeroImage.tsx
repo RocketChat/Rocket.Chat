@@ -12,7 +12,7 @@ export type { ModalHeroImageProps } from './ModalWebProps';
 const heroWrapperFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -25,7 +25,7 @@ const heroWrapperFrame = {
 const heroImageFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

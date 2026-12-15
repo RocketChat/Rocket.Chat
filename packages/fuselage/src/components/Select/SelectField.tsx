@@ -10,7 +10,7 @@ export type SelectFieldProps = {
 const selectFieldFrame = {
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

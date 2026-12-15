@@ -13,7 +13,7 @@ export type SidepanelProps = WebDivProps<SidepanelContract>;
 const sidepanelFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 0,
 	minWidth: 'auto',
 	minHeight: 'auto',

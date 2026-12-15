@@ -18,7 +18,7 @@ export type SidebarAccordionItemProps = Omit<WebSectionProps<SidebarAccordionIte
 const sectionFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -83,7 +83,7 @@ const barModes = {
 const chevronFrame = {
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -99,7 +99,7 @@ const titleFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -119,7 +119,7 @@ const titleFrame = {
 const panelFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

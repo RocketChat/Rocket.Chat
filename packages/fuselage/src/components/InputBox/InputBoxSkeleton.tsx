@@ -16,7 +16,7 @@ const inputBoxSkeletonFrame = {
 	render: 'div',
 	display: 'inline-flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexGrow: 1,
 	flexShrink: 0,
 	flexBasis: 0,

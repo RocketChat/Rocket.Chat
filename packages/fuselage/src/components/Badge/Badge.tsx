@@ -18,7 +18,7 @@ const badgeFrame = {
 	display: 'flex',
 	flexDirection: 'row',
 	flexShrink: 1,
-	alignItems: 'normal',
+	alignItems: 'unset',
 	justifyContent: 'center',
 	overflow: 'hidden',
 	width: 'fit-content',

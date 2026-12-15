@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 const audioPlayerSpeed = {
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 0,
 	minWidth: 'auto',
 	minHeight: 'auto',

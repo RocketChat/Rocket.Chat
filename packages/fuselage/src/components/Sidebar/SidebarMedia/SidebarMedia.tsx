@@ -13,7 +13,7 @@ export type SidebarMediaProps = WebDivProps<SidebarMediaContract>;
 const mediaFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

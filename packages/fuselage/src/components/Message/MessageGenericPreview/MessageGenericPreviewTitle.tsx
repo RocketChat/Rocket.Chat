@@ -12,7 +12,7 @@ export type MessageGenericPreviewTitleProps = {
 
 const messageGenericPreviewTitleFrame = {
 	render: 'div',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexDirection: 'row',
 	flexBasis: 'auto',
 	overflow: 'hidden',

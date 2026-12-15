@@ -11,7 +11,7 @@ export type { ModalHeaderProps } from './ModalWebProps';
 const headerFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -25,7 +25,7 @@ const headerInnerFrame = {
 	wordWrap: 'inherit',
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

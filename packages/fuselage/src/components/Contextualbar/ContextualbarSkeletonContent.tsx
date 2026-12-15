@@ -12,7 +12,7 @@ export type ContextualbarSkeletonContentProps = WebContextualbarSkeletonContentP
 const skeletonFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

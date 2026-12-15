@@ -13,7 +13,7 @@ export type MessageReactionsProps = WebToolbarDivProps<MessageReactionsContract>
 const messageReactionsFrame = {
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

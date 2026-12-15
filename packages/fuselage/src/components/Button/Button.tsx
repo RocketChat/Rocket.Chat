@@ -20,7 +20,7 @@ const buttonFrame = {
 	render: 'button',
 	display: 'inline-block',
 	flexShrink: 1,
-	alignItems: 'normal',
+	alignItems: 'unset',
 	fontVariantNumeric: 'tabular-nums',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',

@@ -26,7 +26,7 @@ const stepperCollapsedFrame = {
 
 const stepperCollapsedTriggerFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -46,7 +46,7 @@ const stepperCollapsedTriggerExpanded = {
 
 const stepperCollapsedContentFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

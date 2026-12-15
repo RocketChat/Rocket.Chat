@@ -12,7 +12,7 @@ export type ThrobberProps = WebDivProps<ThrobberContract>;
 
 const throbberFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -23,13 +23,13 @@ const throbberFrame = {
 
 const throbberCircle = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'block',
 	marginInline: 1,
-	borderRadius: '100%',
+	borderRadius: 'full',
 } as const;
 
 const throbberSizes = {

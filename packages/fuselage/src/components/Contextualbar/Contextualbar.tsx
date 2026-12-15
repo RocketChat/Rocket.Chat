@@ -14,7 +14,7 @@ export type ContextualbarProps = WebContextualbarProps;
 const barFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 0,
 	minWidth: 'auto',
 	minHeight: 'auto',

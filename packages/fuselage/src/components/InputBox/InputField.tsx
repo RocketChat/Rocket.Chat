@@ -26,7 +26,7 @@ const inputFrame = {
 	flexShrink: 0,
 	flexBasis: 'auto',
 	width: 0,
-	alignItems: 'normal',
+	alignItems: 'unset',
 	minHeight: 'auto',
 	margin: 0,
 	padding: 0,

@@ -13,7 +13,7 @@ export type { ToastBarProgressProps } from './ToastBarWebProps';
 const progressFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

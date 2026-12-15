@@ -16,7 +16,7 @@ export type AvatarImageProps = Omit<WebImageProps<AvatarContract>, 'className'>;
 
 const avatarImageFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

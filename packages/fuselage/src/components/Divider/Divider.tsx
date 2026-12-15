@@ -11,7 +11,7 @@ export type DividerProps = WebElementProps<DividerContract>;
 
 const dividerRule = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -117,7 +117,7 @@ const dividerLabel = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

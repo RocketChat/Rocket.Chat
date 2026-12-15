@@ -18,7 +18,7 @@ const cardColFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

@@ -12,7 +12,7 @@ export type { ModalProps, ModalSize } from './ModalWebProps';
 const dialogFrame = {
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -20,7 +20,7 @@ const dialogFrame = {
 	position: 'static',
 	width: '100%',
 	maxWidth: {
-		default: 'none',
+		default: 'unset',
 		sm: '40rem',
 	},
 	maxHeight: '100%',
@@ -42,7 +42,7 @@ const innerFrame = {
 	wordWrap: 'inherit',
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 0,
 	minHeight: 'auto',

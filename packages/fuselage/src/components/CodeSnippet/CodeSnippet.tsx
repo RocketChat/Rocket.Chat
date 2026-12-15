@@ -35,7 +35,7 @@ const codeSnippetCodeBox = {
 	flexBasis: 'auto',
 	wordWrap: 'inherit',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -47,7 +47,7 @@ const codeSnippetCodeBox = {
 
 const codeSnippetAction = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

@@ -13,7 +13,7 @@ export type SkeletonProps = WebSpanProps<SkeletonContract>;
 
 const skeletonFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

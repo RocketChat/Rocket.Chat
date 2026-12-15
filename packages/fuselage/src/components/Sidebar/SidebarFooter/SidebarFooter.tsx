@@ -13,7 +13,7 @@ export type SidebarFooterProps = WebSectionProps<SidebarFooterContract>;
 const footerFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'x48',

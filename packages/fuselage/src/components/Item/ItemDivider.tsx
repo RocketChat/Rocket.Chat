@@ -22,7 +22,7 @@ export type ItemDividerProps = ItemPartProps<ItemDividerContract> & {
 const itemDividerFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

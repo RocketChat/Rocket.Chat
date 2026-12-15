@@ -7,7 +7,7 @@ import { openStyle } from '../../helpers/openStyle';
 const videoPlayerSeekBase = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -25,7 +25,7 @@ const videoPlayerSeekBase = {
 const videoPlayerSeekFill = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

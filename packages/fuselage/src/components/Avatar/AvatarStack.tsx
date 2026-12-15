@@ -14,7 +14,7 @@ export type AvatarStackProps = WebPressableDivProps<AvatarStackContract>;
 
 const avatarStackFrame = {
 	flexDirection: 'row-reverse',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

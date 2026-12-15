@@ -13,7 +13,7 @@ export type MessageToolbarWrapperProps = WebDivProps<MessageToolbarWrapperContra
 const messageToolbarWrapperFrame = {
 	display: 'none',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

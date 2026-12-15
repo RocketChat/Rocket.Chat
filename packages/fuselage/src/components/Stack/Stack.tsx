@@ -18,7 +18,7 @@ export type StackProps = WebStackProps<StackContract> & {
 
 const stackFrame = {
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

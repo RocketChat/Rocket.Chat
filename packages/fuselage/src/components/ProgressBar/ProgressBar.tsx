@@ -14,7 +14,7 @@ const getWidth = (percentage: number): string => `${Math.min(Math.max(0, percent
 
 const progressBarFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -28,7 +28,7 @@ const progressBarFrame = {
 
 const progressBarFill = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

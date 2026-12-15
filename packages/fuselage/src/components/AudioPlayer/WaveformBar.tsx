@@ -7,7 +7,7 @@ import { openStyle } from '../../helpers/openStyle';
 const waveformBar = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 0,
 	minWidth: 'auto',
 	minHeight: 'auto',

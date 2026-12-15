@@ -11,7 +11,7 @@ export type { ModalBackdropProps } from './ModalWebProps';
 const backdropFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

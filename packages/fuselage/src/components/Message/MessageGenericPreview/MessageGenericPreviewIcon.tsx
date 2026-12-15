@@ -28,7 +28,7 @@ const messageGenericPreviewIconFrame = {
 } as const;
 
 const messageGenericPreviewIconTitle = {
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexDirection: 'row',
 	flexBasis: 'auto',
 	render: 'div',

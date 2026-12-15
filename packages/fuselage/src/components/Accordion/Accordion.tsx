@@ -14,7 +14,7 @@ const accordionFrame = {
 	display: 'flex',
 	flexDirection: 'column',
 	flexWrap: 'nowrap',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

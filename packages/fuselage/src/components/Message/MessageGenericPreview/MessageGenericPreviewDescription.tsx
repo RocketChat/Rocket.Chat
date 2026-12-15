@@ -14,7 +14,7 @@ export type MessageGenericPreviewDescriptionProps = {
 
 const messageGenericPreviewDescriptionFrame = {
 	display: 'flex',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexDirection: 'row',
 	flexBasis: 'auto',
 	whiteSpace: 'inherit',

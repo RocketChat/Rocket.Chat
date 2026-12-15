@@ -15,7 +15,7 @@ const tableRowFrame = {
 	render: 'tr',
 	display: 'table-row',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
