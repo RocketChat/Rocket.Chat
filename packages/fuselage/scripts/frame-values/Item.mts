@@ -1,11 +1,11 @@
 import { join } from 'node:path';
 
+import { tokens } from '../../src/tamagui.tokens.ts';
 import { literal, type Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
 import { fontScale, fraction, offScale, percent, radius, rem, size, space, themed, zIndex } from './lib/tokens.mts';
 import { webDefaults } from './lib/webDefaults.mts';
-import { tokens } from '../../src/tamagui.tokens.ts';
 
 const component = (file: string) => join(import.meta.dirname, '../../src/components/Item', file);
 

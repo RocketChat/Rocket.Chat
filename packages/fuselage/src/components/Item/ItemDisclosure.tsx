@@ -1,15 +1,15 @@
 import { styled, View } from '@tamagui/core';
 import { useEffect, useId } from 'react';
 
-import type { ItemDisclosureContract } from './Item.contract';
-import { useItemGroupContext } from './ItemGroupContext';
-import type { ItemPartProps } from './types';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebButtonRef } from '../../types/WebElementAttributes';
 import { Icon } from '../Icon';
+import type { ItemDisclosureContract } from './Item.contract';
+import { useItemGroupContext } from './ItemGroupContext';
+import type { ItemPartProps } from './types';
 
 export type ItemDisclosureProps = ItemPartProps<ItemDisclosureContract>;
 
