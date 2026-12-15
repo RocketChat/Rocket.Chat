@@ -241,9 +241,9 @@ test.describe.parallel('administration', () => {
 			await expect(poAdminRooms.editRoom.archivedInput).toBeChecked();
 		});
 
-		test.describe.serial('Default rooms', () => {
-			test('expect target channel to be default', async () => {
-				await poAdminRooms.inputSearchRooms.type(targetChannel);
+		test('Default rooms', async () => {
+			await test.step('expect target channel to be default', async () => {
+				await poAdminRooms.inputSearchRooms.fill(targetChannel);
 				await poAdminRooms.getRoomRow(targetChannel).click();
 				await poAdminRooms.editRoom.defaultLabel.click();
 
@@ -254,9 +254,10 @@ test.describe.parallel('administration', () => {
 
 				await poAdminRooms.getRoomRow(targetChannel).click();
 				await expect(poAdminRooms.editRoom.defaultInput).toBeChecked();
+				await poAdminRooms.editRoom.close();
 			});
 
-			test('should mark target default channel as "favorite by default"', async () => {
+			await test.step('should mark target default channel as "favorite by default"', async () => {
 				await poAdminRooms.inputSearchRooms.fill(targetChannel);
 				await poAdminRooms.getRoomRow(targetChannel).click();
 				await poAdminRooms.editRoom.favoriteLabel.click();
@@ -265,18 +266,20 @@ test.describe.parallel('administration', () => {
 
 				await poAdminRooms.getRoomRow(targetChannel).click();
 				await expect(poAdminRooms.editRoom.favoriteInput).toBeChecked();
+				await poAdminRooms.editRoom.close();
 			});
 
-			test('should see favorite switch disabled when default is not true', async () => {
+			await test.step('should see favorite switch disabled when default is not true', async () => {
 				await poAdminRooms.inputSearchRooms.fill(targetChannel);
 				await poAdminRooms.getRoomRow(targetChannel).click();
 				await poAdminRooms.editRoom.defaultLabel.click();
 
 				await expect(poAdminRooms.editRoom.favoriteInput).toBeDisabled();
+				await poAdminRooms.editRoom.close();
 			});
 
-			test('should see favorite switch enabled when default is true', async () => {
-				await poAdminRooms.inputSearchRooms.type(targetChannel);
+			await test.step('should see favorite switch enabled when default is true', async () => {
+				await poAdminRooms.inputSearchRooms.fill(targetChannel);
 				await poAdminRooms.getRoomRow(targetChannel).click();
 
 				await expect(poAdminRooms.editRoom.favoriteInput).toBeEnabled();
@@ -363,37 +366,36 @@ test.describe.parallel('administration', () => {
 		});
 	});
 
-	test.describe.serial('Third party login', () => {
-		let poAdminThirdPartyLogin: AdminThirdPartyLogin;
+	test('Third party login', async ({ page }) => {
+		const poAdminThirdPartyLogin = new AdminThirdPartyLogin(page);
 		const appName = faker.string.uuid();
 		const appRedirectURI = faker.internet.url();
 
-		test.beforeEach(async ({ page }) => {
-			poAdminThirdPartyLogin = new AdminThirdPartyLogin(page);
-			await poAdminThirdPartyLogin.goto();
-		});
+		await poAdminThirdPartyLogin.goto();
 
-		test('should show Third-party login page', async ({ page }) => {
+		await test.step('should show Third-party login page', async () => {
 			await expect(page.locator('h1 >> text="Third-party login"')).toBeVisible();
 		});
 
-		test('should not be able to create a new application without application name', async ({ page }) => {
+		await test.step('should not be able to create a new application without application name', async () => {
 			await poAdminThirdPartyLogin.btnNewApplication.click();
 			await poAdminThirdPartyLogin.inputRedirectURI.fill(appRedirectURI);
 			await poAdminThirdPartyLogin.btnSave.click();
 
 			await expect(page.getByText('Name required')).toBeVisible();
+			await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 		});
 
-		test('should not be able to create a new application without redirect URI', async ({ page }) => {
+		await test.step('should not be able to create a new application without redirect URI', async () => {
 			await poAdminThirdPartyLogin.btnNewApplication.click();
 			await poAdminThirdPartyLogin.inputApplicationName.fill(appName);
 			await poAdminThirdPartyLogin.btnSave.click();
 
 			await expect(page.getByText('Redirect URI required')).toBeVisible();
+			await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 		});
 
-		test('should be able to create a new application', async ({ page }) => {
+		await test.step('should be able to create a new application', async () => {
 			await poAdminThirdPartyLogin.btnNewApplication.click();
 			await poAdminThirdPartyLogin.inputApplicationName.fill(appName);
 			await poAdminThirdPartyLogin.inputRedirectURI.fill(appRedirectURI);
@@ -403,7 +405,7 @@ test.describe.parallel('administration', () => {
 			await expect(page.getByText('Application added')).toBeVisible();
 		});
 
-		test('should be able see aplication fields', async () => {
+		await test.step('should show the application fields', async () => {
 			await poAdminThirdPartyLogin.getThirdPartyAppByName(appName).click();
 			await expect(poAdminThirdPartyLogin.inputApplicationName).toBeVisible();
 			await expect(poAdminThirdPartyLogin.inputRedirectURI).toBeVisible();
@@ -411,9 +413,10 @@ test.describe.parallel('administration', () => {
 			await expect(poAdminThirdPartyLogin.inputClientSecret).toBeVisible();
 			await expect(poAdminThirdPartyLogin.inputAuthUrl).toBeVisible();
 			await expect(poAdminThirdPartyLogin.inputTokenUrl).toBeVisible();
+			await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 		});
 
-		test('should be able to delete an application', async ({ page }) => {
+		await test.step('should be able to delete an application', async () => {
 			await poAdminThirdPartyLogin.deleteThirdPartyAppByName(appName);
 
 			await expect(poAdminThirdPartyLogin.getThirdPartyAppByName(appName)).not.toBeVisible();
