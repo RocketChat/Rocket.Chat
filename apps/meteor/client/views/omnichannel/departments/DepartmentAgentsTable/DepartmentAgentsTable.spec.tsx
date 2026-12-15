@@ -104,6 +104,10 @@ describe('DepartmentAgentsTable', () => {
 		await userEvent.clear(count26Input);
 		await userEvent.type(count26Input, '99');
 
+		const order26Input = within(row26).getByTitle('Order');
+		await userEvent.clear(order26Input);
+		await userEvent.type(order26Input, '88');
+
 		await userEvent.click(screen.getByRole('button', { name: 'Page 1' }));
 
 		const page1RowAfterEdit = getAgentRow('Dept Agent 01');
@@ -116,7 +120,9 @@ describe('DepartmentAgentsTable', () => {
 		expect(onSubmit).toHaveBeenCalledTimes(1);
 		const submittedAgents = onSubmit.mock.calls[0][0].agentList as IDepartmentAgent[];
 		expect(submittedAgents[0].count).toBe(1);
+		expect(submittedAgents[0].order).toBe(1);
 		expect(submittedAgents[25].count).toBe(99);
+		expect(submittedAgents[25].order).toBe(88);
 	});
 
 	it('removes the targeted agent on page 2 instead of page 1', async () => {
