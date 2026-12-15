@@ -3,8 +3,8 @@ import { before, describe, it } from 'node:test';
 import { api, ClientSafeError } from '@rocket.chat/core-services';
 import { expect } from 'chai';
 
-import { BeforeSaveCheckMAC } from './BeforeSaveCheckMAC';
 import { BrokerMocked } from '../../../../tests/mocks/server/BrokerMocked';
+import { BeforeSaveCheckMAC } from './BeforeSaveCheckMAC';
 
 const createMessage = (msg?: string, extra: any = {}) => ({
 	_id: 'random',

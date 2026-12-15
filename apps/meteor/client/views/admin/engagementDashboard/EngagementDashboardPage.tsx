@@ -3,10 +3,10 @@ import { PageScrollableContent, Page, PageHeader } from '@rocket.chat/ui-client'
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTabs } from '../../../components/PageTabs';
 import ChannelsTab from './channels/ChannelsTab';
 import MessagesTab from './messages/MessagesTab';
 import UsersTab from './users/UsersTab';
-import { PageTabs } from '../../../components/PageTabs';
 
 export type EngagementDashboardPageProps = {
 	tab: 'users' | 'messages' | 'channels';

@@ -3,16 +3,14 @@ import { Box } from '@rocket.chat/fuselage';
 import { useBreakpoints, useLocalStorage, useMediaQuery } from '@rocket.chat/fuselage-hooks';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 
-import ConferencePanelToggles from './ConferencePanelToggles.js';
-import ConferenceWindowGate from './ConferenceWindowGate.js';
 import CallControls from '../call/CallControls.js';
 import CallHeader from '../call/CallHeader.js';
 import CallPinScope from '../call/CallPinScope.js';
 import type { StageLayout } from '../call/CallStage.js';
 import CallStageArea from '../call/CallStageArea.js';
 import CallTopBarStatus from '../call/CallTopBarStatus.js';
-import EmbeddedCallMembersPanel from '../call/EmbeddedCallMembersPanel.js';
 import CallDiagnosticsPanel from '../call/diagnostics/CallDiagnosticsPanel.js';
+import EmbeddedCallMembersPanel from '../call/EmbeddedCallMembersPanel.js';
 import CallBar from '../components/CallBar.js';
 import CallMembersPanel from '../components/CallMembersPanel/CallMembersPanel.js';
 import CallPanel from '../components/CallPanel.js';
@@ -26,6 +24,8 @@ import { ChatPanelContext } from '../context/ChatPanelContext.js';
 import type { ConferencePanel } from '../context/ConferenceContext.js';
 import { useConference } from '../context/ConferenceContext.js';
 import { useRinging } from '../hooks/useRinging.js';
+import ConferencePanelToggles from './ConferencePanelToggles.js';
+import ConferenceWindowGate from './ConferenceWindowGate.js';
 
 /**
  * The conference window: the call, the bar above it, and the panels beside it.

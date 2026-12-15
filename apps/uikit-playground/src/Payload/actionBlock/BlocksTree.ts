@@ -1,5 +1,10 @@
 import type { Item } from '../../Components/DropDown/types';
+import { actionWithCheckbox } from '../action/checkbox';
+import { actionWithRadioButton } from '../action/radioButton';
+import { actionWithTimePicker } from '../action/timePicker';
+import { actionWithToggleSwitch } from '../action/toggleSwitch';
 import { callout, calloutWithAction } from '../callout';
+import { disabled, plain, selected } from '../tabNavigation';
 import {
 	actionWithButtonDefault,
 	actionWithButtonPrimary,
@@ -67,11 +72,6 @@ import {
 import { table } from './table';
 import { taskCard, plan } from './taskCard';
 import { video } from './video';
-import { actionWithCheckbox } from '../action/checkbox';
-import { actionWithRadioButton } from '../action/radioButton';
-import { actionWithTimePicker } from '../action/timePicker';
-import { actionWithToggleSwitch } from '../action/toggleSwitch';
-import { disabled, plain, selected } from '../tabNavigation';
 
 const BlocksTree: Item = [
 	{

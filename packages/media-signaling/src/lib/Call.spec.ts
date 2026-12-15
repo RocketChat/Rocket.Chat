@@ -1,10 +1,10 @@
 import { Emitter } from '@rocket.chat/emitter';
 
+import type { IWebRTCProcessor, WebRTCProcessorConfig } from '../definition/index.js';
+import type { ServerMediaSignalNewCall, ServerMediaSignalRejectedCallRequest } from '../definition/signals/server/index.js';
 import { ClientMediaCall } from './Call.js';
 import type { IClientMediaCallConfig } from './Call.js';
 import type { MediaSignalTransportWrapper } from './TransportWrapper.js';
-import type { IWebRTCProcessor, WebRTCProcessorConfig } from '../definition/index.js';
-import type { ServerMediaSignalNewCall, ServerMediaSignalRejectedCallRequest } from '../definition/signals/server/index.js';
 
 const SESSION_ID = 'session-id';
 

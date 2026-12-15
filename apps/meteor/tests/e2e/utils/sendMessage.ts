@@ -1,8 +1,8 @@
 import type { APIRequestContext } from 'playwright-core';
 
-import type { BaseTest } from './test';
 import { BASE_API_URL } from '../config/constants';
 import type { IUserState } from '../fixtures/userStates';
+import type { BaseTest } from './test';
 
 export const sendMessageFromUser = async (request: APIRequestContext, user: IUserState, rid: string, message: string) => {
 	return request

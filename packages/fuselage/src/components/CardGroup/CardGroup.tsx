@@ -1,6 +1,5 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { CardGroupContract } from './CardGroup.contract';
 import { appendClassName } from '../../helpers/appendClassName';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { patchChildren } from '../../helpers/patchChildren';
@@ -9,6 +8,7 @@ import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps, WebScrollHandler } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import type { CardGroupContract } from './CardGroup.contract';
 
 export type CardGroupProps = WebDivProps<CardGroupContract> & WebScrollHandler;
 

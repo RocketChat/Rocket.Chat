@@ -5,15 +5,15 @@ import { Users } from '@rocket.chat/models';
 import { getLoginExpirationInDays } from '@rocket.chat/tools';
 import { Accounts } from 'meteor/accounts-base';
 
-import type { ILoginAttempt } from './ILoginAttempt';
-import { isLoginAttempt } from './ILoginAttempt';
-import { sendEnrollmentEmail, sendResetPasswordEmail, sendVerificationEmail } from './accountEmails';
-import { isValidAttemptByUser, isValidLoginAttemptByIp } from './restrictLoginAttempts';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { getClientAddress } from '../getClientAddress';
 import { getMaxLoginTokens } from '../getMaxLoginTokens';
 import { getBaseUserFields } from '../utils/functions/getBaseUserFields';
+import { sendEnrollmentEmail, sendResetPasswordEmail, sendVerificationEmail } from './accountEmails';
+import type { ILoginAttempt } from './ILoginAttempt';
+import { isLoginAttempt } from './ILoginAttempt';
+import { isValidAttemptByUser, isValidLoginAttemptByIp } from './restrictLoginAttempts';
 
 Accounts.config({
 	forbidClientAccountCreation: true,

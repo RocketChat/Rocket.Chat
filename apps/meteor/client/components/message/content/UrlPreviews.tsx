@@ -2,11 +2,11 @@ import type { IMessage } from '@rocket.chat/core-typings';
 import { MessageBlock } from '@rocket.chat/fuselage';
 import { useLayout } from '@rocket.chat/ui-contexts';
 
+import { buildImageURL } from './urlPreviews/buildImageURL';
 import type { OEmbedPreviewMetadata } from './urlPreviews/OEmbedPreviewMetadata';
 import OEmbedResolver from './urlPreviews/OEmbedResolver';
 import UrlPreview from './urlPreviews/UrlPreview';
 import type { UrlPreviewMetadata } from './urlPreviews/UrlPreviewMetadata';
-import { buildImageURL } from './urlPreviews/buildImageURL';
 
 type OembedUrlLegacy = Required<IMessage>['urls'][0];
 

@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { action } from 'storybook/actions';
 
-import { JOHN_DOE_ID } from './storyFixtures.js';
 import CallPinScope from '../call/CallPinScope.js';
 import type { CallActions, CallDiagnosticsData, CallSelf, CallState, RemoteParticipantInfo } from '../call/context.js';
 import { CallActionsProvider, CallDiagnosticsProvider, CallStateProvider } from '../call/context.js';
@@ -13,6 +12,7 @@ import type { NoiseSuppressionSelection } from '../devices/NoiseSuppressionConte
 import { NoiseSuppressionProvider } from '../devices/NoiseSuppressionContext.js';
 import type { VideoQualitySelection } from '../devices/VideoQualityContext.js';
 import { VideoQualityProvider } from '../devices/VideoQualityContext.js';
+import { JOHN_DOE_ID } from './storyFixtures.js';
 
 export const buildCallSelf = (overrides: Partial<CallSelf> = {}): CallSelf => ({
 	id: JOHN_DOE_ID,

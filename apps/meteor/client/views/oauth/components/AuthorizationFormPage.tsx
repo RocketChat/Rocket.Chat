@@ -5,6 +5,7 @@ import { useLoginToken, useLogout, useRoute } from '@rocket.chat/ui-contexts';
 import { useEffect, useId, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
+import RichContent from '../../../components/RichContent';
 import CurrentUserDisplay from './CurrentUserDisplay';
 import Layout from './Layout';
 

@@ -6,28 +6,28 @@ import { imperativeModal } from '@rocket.chat/ui-client';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import sampleSize from 'lodash/sampleSize';
 
-import type { E2EEState } from './E2EEState';
-import * as Rsa from './crypto/rsa';
-import { generatePassphrase } from './helper';
-import { Keychain } from './keychain';
-import { createLogger } from './logger';
-import { E2ERoom } from './rocketchat.e2e.room';
 import { createQuoteAttachment } from '../../../lib/createQuoteAttachment';
 import { getMessageUrlRegex } from '../../../lib/getMessageUrlRegex';
 import { t } from '../../../lib/i18n';
 import { Rooms, Subscriptions } from '../../stores';
 import EnterE2EPasswordModal from '../../views/e2e/EnterE2EPasswordModal';
 import SaveE2EPasswordModal from '../../views/e2e/SaveE2EPasswordModal';
-import { sdk } from '../SDKClient';
 import * as banners from '../banners';
 import type { LegacyBannerPayload } from '../banners';
 import { getUserAvatarURL } from '../getUserAvatarURL';
 import { limitQuoteChain } from '../limitQuoteChain';
 import { getDdpSdk } from '../sdk/ddpSdk';
 import { STORAGE_KEYS, getStoredItem, removeStoredItem, setStoredItem } from '../sdk/storage';
+import { sdk } from '../SDKClient';
 import { settings } from '../settings';
 import { dispatchToastMessage } from '../toast';
 import { mapMessageFromApi } from '../utils/mapMessageFromApi';
+import * as Rsa from './crypto/rsa';
+import type { E2EEState } from './E2EEState';
+import { generatePassphrase } from './helper';
+import { Keychain } from './keychain';
+import { createLogger } from './logger';
+import { E2ERoom } from './rocketchat.e2e.room';
 
 let failedToDecodeKey = false;
 

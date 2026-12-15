@@ -6,18 +6,18 @@ import type { EndpointFunction } from '@rocket.chat/ui-contexts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
 
-import { useOpenRoomMutation } from './useOpenRoomMutation';
 import { roomFields } from '../../../../lib/publishFields';
 import { SubscriptionsCachedStore } from '../../../cachedStores';
-import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
-import { RoomManager } from '../../../lib/RoomManager';
 import { NotAuthorizedError } from '../../../lib/errors/NotAuthorizedError';
 import { NotSubscribedToRoomError } from '../../../lib/errors/NotSubscribedToRoomError';
 import { OldUrlRoomError } from '../../../lib/errors/OldUrlRoomError';
 import { RoomNotFoundError } from '../../../lib/errors/RoomNotFoundError';
+import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
 import { roomsQueryKeys } from '../../../lib/queryKeys';
+import { RoomManager } from '../../../lib/RoomManager';
 import { mapSubscriptionFromApi } from '../../../lib/utils/mapSubscriptionFromApi';
 import { Rooms, Subscriptions } from '../../../stores';
+import { useOpenRoomMutation } from './useOpenRoomMutation';
 
 const throwRoomDataError = async (
 	error: unknown,

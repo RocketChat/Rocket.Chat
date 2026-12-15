@@ -7,11 +7,11 @@ import { useCallback, useRef } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import NavBarSearchListBox from './NavBarSearchListbox';
 import { getShortcutLabel } from './getShortcutLabel';
 import { SearchActiveOptionContext, useSearchActiveOption } from './hooks/useSearchActiveOption';
 import { useSearchClick } from './hooks/useSearchClick';
 import { useSearchFocus } from './hooks/useSearchFocus';
+import NavBarSearchListBox from './NavBarSearchListbox';
 
 const NavBarSearch = () => {
 	const { t } = useTranslation();

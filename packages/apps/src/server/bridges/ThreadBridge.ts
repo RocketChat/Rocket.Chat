@@ -1,10 +1,10 @@
 import type { ITypingOptions } from '@rocket.chat/apps-engine/definition/accessors/INotifier';
 import type { IMessage } from '@rocket.chat/apps-engine/definition/messages';
 
-import { BaseBridge } from './BaseBridge';
 import { PermissionDeniedError } from '../errors/PermissionDeniedError';
 import { AppPermissionManager } from '../managers/AppPermissionManager';
 import { AppPermissions } from '../permissions/AppPermissions';
+import { BaseBridge } from './BaseBridge';
 
 export interface ITypingDescriptor extends ITypingOptions {
 	isTyping: boolean;

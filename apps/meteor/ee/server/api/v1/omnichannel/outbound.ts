@@ -5,7 +5,6 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 
-import { outboundMessageProvider } from './lib/outbound';
 import { API } from '../../../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
 import {
@@ -16,6 +15,7 @@ import {
 	POSTOutboundMessageParams,
 	POSTOutboundMessageSuccessSchema,
 } from '../../../lib/omnichannel/outboundcomms/rest';
+import { outboundMessageProvider } from './lib/outbound';
 
 const outboundCommsEndpoints = API.v1
 	.get(

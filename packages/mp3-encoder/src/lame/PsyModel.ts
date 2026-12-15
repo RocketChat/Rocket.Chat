@@ -1,10 +1,3 @@
-import { FFT } from './FFT.js';
-import type { III_psy_ratio } from './III_psy_ratio.js';
-import type { LameGlobalFlags } from './LameGlobalFlags.js';
-import type { LameInternalFlags } from './LameInternalFlags.js';
-import { MPEGMode } from './MPEGMode.js';
-import { ShortBlock } from './ShortBlock.js';
-import { VbrMode } from './VbrMode.js';
 import { fillArray } from './arrays.js';
 import { assert, assertDefined } from './assert.js';
 import {
@@ -22,6 +15,13 @@ import {
 	START_TYPE,
 	STOP_TYPE,
 } from './constants.js';
+import { FFT } from './FFT.js';
+import type { III_psy_ratio } from './III_psy_ratio.js';
+import type { LameGlobalFlags } from './LameGlobalFlags.js';
+import type { LameInternalFlags } from './LameInternalFlags.js';
+import { MPEGMode } from './MPEGMode.js';
+import { ShortBlock } from './ShortBlock.js';
+import { VbrMode } from './VbrMode.js';
 
 export class PsyModel {
 	private readonly fft = new FFT();

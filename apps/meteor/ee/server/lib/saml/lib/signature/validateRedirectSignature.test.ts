@@ -3,10 +3,10 @@ import { describe, it } from 'node:test';
 
 import { expect } from 'chai';
 
-import { signatureAlgorithms } from './signatureAlgorithms';
-import { validateRedirectSignature } from './validateRedirectSignature';
 import { privateKey, privateKeyCert } from '../../../../../../tests/mocks/server/lib/saml/data';
 import type { SAMLRedirectEnvelope } from '../../definition/SAMLEnvelope';
+import { signatureAlgorithms } from './signatureAlgorithms';
+import { validateRedirectSignature } from './validateRedirectSignature';
 
 const certificate = privateKeyCert.replace(/-----[A-Z ]+-----|\s/g, '');
 const signedContent = 'SAMLRequest=request&RelayState=state&SigAlg=algorithm';

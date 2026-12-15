@@ -1,6 +1,6 @@
-import { lineBreak, paragraph, plain, link, emojiUnicode } from './helpers.js';
 import { parse } from '../src/index.js';
 import { autoLink } from '../src/utils.js';
+import { lineBreak, paragraph, plain, link, emojiUnicode } from './helpers.js';
 
 test.each([
 	[

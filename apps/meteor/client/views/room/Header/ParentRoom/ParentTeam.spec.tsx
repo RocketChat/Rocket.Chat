@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, waitFor } from '@testing-library/react';
 
-import ParentTeam from './ParentTeam';
 import { createFakeRoom } from '../../../../../tests/mocks/data';
+import ParentTeam from './ParentTeam';
 
 const forbidden = { success: false, error: 'You are not allowed to do this', errorType: 'error-forbidden' };
 const badRequest = { success: false, error: 'Team not found', errorType: 'error-team-not-found' };

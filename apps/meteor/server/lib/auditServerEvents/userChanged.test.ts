@@ -7,8 +7,8 @@ import { UpdaterImpl } from '@rocket.chat/models';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 
-import { UserChangedAuditStore } from './userChanged';
 import { createFakeUser } from '../../../tests/mocks/data';
+import { UserChangedAuditStore } from './userChanged';
 
 const makeFakeActor = (): Omit<IAuditServerUserActor, 'type'> => {
 	return {

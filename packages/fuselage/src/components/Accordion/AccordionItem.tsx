@@ -1,12 +1,12 @@
 /* oxlint-disable jsx-a11y/heading-has-content -- the title is the consumer's */
 import { styled, Text, View } from '@tamagui/core';
 
-import type { AccordionItemWebProps } from './AccordionWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import { useCollapse } from '../../hooks/useCollapse';
 import { Chevron } from '../Chevron';
 import { PressTarget } from '../PressTarget';
+import type { AccordionItemWebProps } from './AccordionWebProps';
 
 export type AccordionItemProps = AccordionItemWebProps;
 
@@ -36,10 +36,10 @@ const accordionBarFrame = {
 	paddingInline: 7,
 	textAlign: 'start',
 	color: '$rcx-font-titles-labels',
-	borderTopWidth: 1,
-	borderRightWidth: 1,
-	borderBottomWidth: 1,
-	borderLeftWidth: 1,
+	borderTopWidth: '$borderWidth.default',
+	borderRightWidth: '$borderWidth.default',
+	borderBottomWidth: '$borderWidth.default',
+	borderLeftWidth: '$borderWidth.default',
 	borderTopColor: '$rcx-stroke-extra-light',
 	borderRightColor: 'transparent',
 	borderBottomColor: 'transparent',

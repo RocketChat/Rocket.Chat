@@ -1,5 +1,5 @@
-import { VideoRecorder } from './videoRecorder';
 import { createDeferredPromise } from '../../tests/mocks/utils/createDeferredMockFn';
+import { VideoRecorder } from './videoRecorder';
 
 describe('VideoRecorder', () => {
 	let mockStream: MediaStream;

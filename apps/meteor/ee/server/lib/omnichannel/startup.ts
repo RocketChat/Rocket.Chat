@@ -1,10 +1,10 @@
-import { updatePredictedVisitorAbandonment, updateQueueInactivityTimeout } from './Helper';
-import { VisitorInactivityMonitor } from './VisitorInactivityMonitor';
-import { MultipleBusinessHoursBehavior } from './business-hour/Multiple';
-import { logger } from './logger';
 import { businessHourManager } from '../../../../server/lib/omnichannel/business-hour';
 import { SingleBusinessHourBehavior } from '../../../../server/lib/omnichannel/business-hour/Single';
 import { settings } from '../../../../server/settings';
+import { MultipleBusinessHoursBehavior } from './business-hour/Multiple';
+import { updatePredictedVisitorAbandonment, updateQueueInactivityTimeout } from './Helper';
+import { logger } from './logger';
+import { VisitorInactivityMonitor } from './VisitorInactivityMonitor';
 
 const visitorActivityMonitor = new VisitorInactivityMonitor();
 const businessHours = {

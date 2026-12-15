@@ -6,8 +6,8 @@ import type { ReactElement } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useDeviceSelection } from './DeviceSelectionContext.js';
 import { deviceMenuSelection } from './deviceMenuRows.js';
+import { useDeviceSelection } from './DeviceSelectionContext.js';
 
 type DevicePick = { kind: MediaDeviceKind; deviceId: string; inUse: boolean };
 

@@ -5,11 +5,11 @@ import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import type { ReactNode } from 'react';
 
-import CallListItem from './CallListItem.js';
-import * as stories from './CallListItem.stories.js';
 import { OngoingCallsContext } from '../../context/OngoingCallsContext.js';
 import { buildOngoingCallsContext } from '../../fixtures/storyFixtures.js';
 import { buildJoinableCall } from '../../fixtures/testFixtures.js';
+import CallListItem from './CallListItem.js';
+import * as stories from './CallListItem.stories.js';
 
 /**
  * What the row looks like in each state — ringing, silenced, declined, already joined — is the stories' job. What

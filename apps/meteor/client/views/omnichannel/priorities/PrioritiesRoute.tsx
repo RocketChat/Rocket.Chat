@@ -1,7 +1,7 @@
 import { usePermission, useRouteParameter } from '@rocket.chat/ui-contexts';
 
-import { PrioritiesPage } from './PrioritiesPage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import { PrioritiesPage } from './PrioritiesPage';
 
 const PrioritiesRoute = () => {
 	const canViewPriorities = usePermission('manage-livechat-priorities');

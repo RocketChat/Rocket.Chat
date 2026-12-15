@@ -21,9 +21,9 @@ import type { ChangeEvent, DragEvent, Key, SyntheticEvent } from 'react';
 import { useState, useMemo, useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useErrorHandler } from './useErrorHandler';
 import ContentColumn from '../../../components/ContentColumn';
 import { useFormatMemorySize } from '../../../hooks/useFormatMemorySize';
+import { useErrorHandler } from './useErrorHandler';
 
 // TODO: review inner logic
 function NewImportPage() {

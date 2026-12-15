@@ -33,7 +33,7 @@
 	},
 	"devDependencies": {
 		"@rocket.chat/jest-presets": "workspace:^",
-		"@types/node": "~24.13.6",
+		"@types/node": "~26.6.11",
 		"@types/xmpp__client": "^0",
 		"@xmpp/client": "~0.14.0",
 		"jest": "~30.5.2",

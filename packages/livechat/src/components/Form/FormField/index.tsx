@@ -1,8 +1,8 @@
 import { cloneElement } from 'preact';
 import type { ComponentChildren, JSX as JSXInternal } from 'preact';
 
-import styles from './styles.module.scss';
 import { createClassName } from '../../../helpers/createClassName';
+import styles from './styles.module.scss';
 
 export type FormFieldProps = {
 	required?: boolean;

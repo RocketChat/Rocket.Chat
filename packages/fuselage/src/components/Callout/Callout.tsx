@@ -1,13 +1,13 @@
 import { useMergedRefs, useResizeObserver } from '@rocket.chat/fuselage-hooks';
 import { styled, Text, View } from '@tamagui/core';
 
-import type { CalloutContract } from './Callout.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebSectionElement, WebSectionProps } from '../../types/WebElementProps';
 import { Icon } from '../Icon';
 import { PressTarget } from '../PressTarget';
+import type { CalloutContract } from './Callout.contract';
 
 export type CalloutProps = WebSectionProps<CalloutContract>;
 

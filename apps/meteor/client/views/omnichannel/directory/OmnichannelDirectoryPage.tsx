@@ -4,14 +4,14 @@ import { useRouteParameter } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ContextualBarRouter from './ContextualBarRouter';
-import ChatsTab from './chats/ChatsTab';
-import ContactTab from './contacts/ContactTab';
-import { useOmnichannelDirectoryRouter } from './hooks/useOmnichannelDirectoryRouter';
-import ChatsProvider from './providers/ChatsProvider';
 import PageNotice from '../../../components/PageNotice';
 import { PageTabs } from '../../../components/PageTabs';
 import { useIsOverMacLimit } from '../hooks/useIsOverMacLimit';
+import ChatsTab from './chats/ChatsTab';
+import ContactTab from './contacts/ContactTab';
+import ContextualBarRouter from './ContextualBarRouter';
+import { useOmnichannelDirectoryRouter } from './hooks/useOmnichannelDirectoryRouter';
+import ChatsProvider from './providers/ChatsProvider';
 
 const OmnichannelDirectoryPage = () => {
 	const { t } = useTranslation();

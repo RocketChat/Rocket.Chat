@@ -2,9 +2,9 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IRole, IUser, IRoom } from '@rocket.chat/core-typings';
 import { Users, Subscriptions, Roles } from '@rocket.chat/models';
 
+import { notifyOnSubscriptionChangedByRoomIdAndUserId } from '../notifyListener';
 import { syncRoomRolePriorityForUserAndRoom } from './syncRoomRolePriority';
 import { validateRoleList } from './validateRoleList';
-import { notifyOnSubscriptionChangedByRoomIdAndUserId } from '../notifyListener';
 
 export const removeUserFromRolesAsync = async (userId: IUser['_id'], roles: IRole['_id'][], scope?: IRoom['_id']): Promise<boolean> => {
 	if (!userId || !roles) {

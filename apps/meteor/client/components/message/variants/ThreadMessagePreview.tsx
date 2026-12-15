@@ -21,6 +21,7 @@ import { memo, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Messages } from '../../../stores';
+import { useGoToThread } from '../../../views/room/hooks/useGoToThread';
 import {
 	useIsSelecting,
 	useToggleSelect,
@@ -30,7 +31,6 @@ import {
 import { useMessageBody } from '../../../views/room/MessageList/hooks/useMessageBody';
 import { useParentMessage } from '../../../views/room/MessageList/hooks/useParentMessage';
 import { isParsedMessage } from '../../../views/room/MessageList/lib/isParsedMessage';
-import { useGoToThread } from '../../../views/room/hooks/useGoToThread';
 import Emoji from '../../Emoji';
 import { getCheckboxLabel } from '../helpers/getCheckboxLabel';
 import { useShowTranslated } from '../list/MessageListContext';

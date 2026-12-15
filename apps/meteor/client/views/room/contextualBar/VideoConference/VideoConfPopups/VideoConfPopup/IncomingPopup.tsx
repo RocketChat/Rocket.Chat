@@ -18,10 +18,10 @@ import {
 } from '@rocket.chat/ui-video-conf';
 import { useTranslation } from 'react-i18next';
 
+import { useVideoConfRoomName } from '../../hooks/useVideoConfRoomName';
 import VideoConfPopupCallerInfo from './VideoConfPopupCallerInfo';
 import VideoConfPopupDeviceControllers from './VideoConfPopupDeviceControllers';
 import VideoConfPopupRoomInfo from './VideoConfPopupRoomInfo';
-import { useVideoConfRoomName } from '../../hooks/useVideoConfRoomName';
 
 export type IncomingPopupProps = {
 	id: string;

@@ -10,14 +10,6 @@ import {
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
-import {
-	findDepartments,
-	findDepartmentById,
-	findDepartmentsToAutocomplete,
-	findDepartmentsBetweenIds,
-	findDepartmentAgents,
-	findArchivedDepartments,
-} from './lib/departments';
 import { hasPermissionAsync } from '../../../lib/authorization/hasPermission';
 import {
 	saveDepartment,
@@ -28,6 +20,14 @@ import {
 } from '../../../lib/omnichannel/departmentsLib';
 import { settings } from '../../../settings';
 import { getPaginationItems } from '../../lib/getPaginationItems';
+import {
+	findDepartments,
+	findDepartmentById,
+	findDepartmentsToAutocomplete,
+	findDepartmentsBetweenIds,
+	findDepartmentAgents,
+	findArchivedDepartments,
+} from './lib/departments';
 
 API.v1.addRoute(
 	'livechat/department',

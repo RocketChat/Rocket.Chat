@@ -17,8 +17,8 @@ import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import { slashCommands } from '../../lib/utils/slashCommand';
 import { executeSlashCommandPreview } from '../../meteor-methods/messages/executeSlashCommandPreview';
 import { getSlashCommandPreviews } from '../../meteor-methods/messages/getSlashCommandPreviews';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
 type CommandsGetParams = { command: string };

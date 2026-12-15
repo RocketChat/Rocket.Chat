@@ -4,8 +4,8 @@ import { EmojiPicker, EmojiPickerContext, EmojiRegistryContext } from '@rocket.c
 import type { ReactNode, ContextType } from 'react';
 import { Suspense, useState, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 
-import { useUpdateCustomEmoji } from './useUpdateCustomEmoji';
 import { emoji, getFrequentEmoji, createEmojiListByCategorySubscription } from '../../lib/emoji';
+import { useUpdateCustomEmoji } from './useUpdateCustomEmoji';
 
 const DEFAULT_ITEMS_LIMIT = 90;
 

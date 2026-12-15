@@ -4,8 +4,6 @@ import { Settings, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import { escapeRegExp, removeEmpty } from '@rocket.chat/tools';
 
-import { getUserToActivateEmail } from './accountEmails';
-import { triggerPostUserCreated } from './triggerPostUserCreated';
 import { parseCSV } from '../../../lib/utils/parseCSV';
 import { getNewUserRoles } from '../../services/user/lib/getNewUserRoles';
 import { settings } from '../../settings';
@@ -19,6 +17,8 @@ import { addUserRolesAsync } from '../roles/addUserRoles';
 import { joinDefaultChannels } from '../rooms/joinDefaultChannels';
 import { getAvatarSuggestionForUser } from '../users/getAvatarSuggestionForUser';
 import { setAvatarFromServiceWithValidation } from '../users/setUserAvatar';
+import { getUserToActivateEmail } from './accountEmails';
+import { triggerPostUserCreated } from './triggerPostUserCreated';
 
 export type InsertUserOptions = {
 	globalRoles?: string[];

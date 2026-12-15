@@ -15,8 +15,8 @@ import { removeInvite } from '../../lib/rooms/invites/removeInvite';
 import { sendInvitationEmail } from '../../lib/rooms/invites/sendInvitationEmail';
 import { useInviteToken } from '../../lib/rooms/invites/useInviteToken';
 import { validateInviteToken } from '../../lib/rooms/invites/validateInviteToken';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 
 const removeInviteResponseSchema = ajv.compile<boolean>({
 	type: 'boolean',

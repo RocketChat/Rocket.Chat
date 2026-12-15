@@ -14,11 +14,11 @@ import { ExternalLink, links } from '@rocket.chat/ui-client';
 import { useSetModal } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import RegisterWorkspaceSetupModal from './RegisterWorkspaceSetupModal';
-import RegisterWorkspaceTokenModal from './RegisterWorkspaceTokenModal';
-import FeatureBullet from './layout/FeatureBullet';
 import RichContent from '../../../../../components/RichContent';
 import useFeatureBullets from '../hooks/useFeatureBullets';
+import FeatureBullet from './layout/FeatureBullet';
+import RegisterWorkspaceSetupModal from './RegisterWorkspaceSetupModal';
+import RegisterWorkspaceTokenModal from './RegisterWorkspaceTokenModal';
 
 export type RegisterWorkspaceModalProps = {
 	onClose: () => void;
