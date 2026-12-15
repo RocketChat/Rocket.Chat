@@ -65,7 +65,7 @@ describe('createClient', () => {
 		assert.deepStrictEqual(notifications, [{ method: 'runtime.log', params: { entries: ['a'] } }]);
 	});
 
-	it('rebuilds any other error response as an Error with its message', async () => {
+	it('rebuilds an error response as an Error with its message', async () => {
 		const { transport } = recordingTransport(async () => {
 			throw error('k1', new JsonRpcError('the bridge threw', -32000));
 		});

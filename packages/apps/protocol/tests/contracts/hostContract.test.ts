@@ -46,6 +46,8 @@ const findFieldPaths = (schema: unknown, path: string[] = [], parents = new Set<
 		def.out,
 		...((def.options as unknown[]) ?? []),
 		...((def.items as unknown[]) ?? []),
+		def.rest,
+		typeof def.getter === 'function' ? (def.getter as () => unknown)() : undefined,
 	];
 
 	for (const child of children) {
@@ -100,6 +102,18 @@ describe('hostContract', () => {
 
 			assert.deepStrictEqual(findFieldPaths(schema).sort(), ['nullable.appId', 'optional.appId', 'record.appId', 'union.appId']);
 			assert.deepStrictEqual(findFieldPaths(z.strictObject({ appId: z.string() })), ['appId']);
+		});
+
+		it('finds a field in the rest of a tuple', () => {
+			const schema = z.tuple([z.string()], z.looseObject({ appId: z.string() }));
+
+			assert.deepStrictEqual(findFieldPaths(schema), ['appId']);
+		});
+
+		it('finds a field in the target of a lazy schema', () => {
+			const schema = z.lazy(() => z.looseObject({ appId: z.string() }));
+
+			assert.deepStrictEqual(findFieldPaths(schema), ['appId']);
 		});
 	});
 });
