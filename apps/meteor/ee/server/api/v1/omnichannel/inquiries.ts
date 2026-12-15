@@ -9,8 +9,15 @@ import { API } from '../../../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
 import { setSLAToInquiry } from './lib/inquiries';
 
-// The route never validated its body; the schema only types it.
-const isLivechatInquirySetSLABody = ajv.compile<{ roomId?: string; sla?: string }>({});
+const isLivechatInquirySetSLABody = ajv.compile<{ roomId: string; sla: string }>({
+	type: 'object',
+	properties: {
+		roomId: { type: 'string', minLength: 1 },
+		sla: { type: 'string', minLength: 1 },
+	},
+	required: ['roomId', 'sla'],
+	additionalProperties: false,
+});
 
 const livechatInquiriesEndpoints = API.v1.put(
 	'livechat/inquiry.setSLA',
@@ -35,9 +42,6 @@ const livechatInquiriesEndpoints = API.v1.put(
 	},
 	async function action() {
 		const { roomId, sla } = this.bodyParams;
-		if (!roomId) {
-			return API.v1.failure("The 'roomId' param is required");
-		}
 		await setSLAToInquiry({
 			userId: this.userId,
 			roomId,

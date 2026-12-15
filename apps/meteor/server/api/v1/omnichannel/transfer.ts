@@ -3,6 +3,7 @@ import { LivechatRooms } from '@rocket.chat/models';
 import {
 	ajv,
 	ajvQuery,
+	paginationQueryProperties,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
@@ -14,8 +15,14 @@ import type { ExtractRoutesFromAPI } from '../../ApiClass';
 import { getPaginationItems } from '../../lib/getPaginationItems';
 import { findLivechatTransferHistory } from './lib/transfer';
 
-// The route never validated its query; the schema only types it.
-const isLivechatTransferHistoryProps = ajvQuery.compile<PaginatedRequest>({ type: 'object', additionalProperties: true });
+const isLivechatTransferHistoryProps = ajvQuery.compile<PaginatedRequest>({
+	type: 'object',
+	properties: {
+		...paginationQueryProperties,
+		sort: { type: 'string', nullable: true },
+	},
+	additionalProperties: false,
+});
 
 const livechatTransferHistoryEndpoints = API.v1.get(
 	'livechat/transfer.history/:rid',

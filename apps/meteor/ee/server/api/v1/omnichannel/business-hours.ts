@@ -2,6 +2,7 @@ import type { ILivechatBusinessHour } from '@rocket.chat/core-typings';
 import {
 	ajv,
 	ajvQuery,
+	paginationQueryProperties,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
@@ -13,8 +14,15 @@ import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
 import { getPaginationItems } from '../../../../../server/api/lib/getPaginationItems';
 import { findBusinessHours } from '../../../lib/omnichannel/business-hour/lib/business-hour';
 
-// The route never validated its query; the schema only types it.
-const isLivechatBusinessHoursQuery = ajvQuery.compile<PaginatedRequest<{ name?: string }>>({ type: 'object', additionalProperties: true });
+const isLivechatBusinessHoursQuery = ajvQuery.compile<PaginatedRequest<{ name?: string }>>({
+	type: 'object',
+	properties: {
+		...paginationQueryProperties,
+		sort: { type: 'string', nullable: true },
+		name: { type: 'string', nullable: true },
+	},
+	additionalProperties: false,
+});
 
 const livechatBusinessHoursEndpoints = API.v1.get(
 	'livechat/business-hours',

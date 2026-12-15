@@ -766,13 +766,13 @@ import { IS_EE } from '../../e2e/config/constants';
 				});
 		});
 
-		it('should return an error when the query is not an array', async () => {
+		it('should return an error when the ids are not a list of strings', async () => {
 			await updatePermission('view-livechat-departments', ['admin']);
 			await updatePermission('view-l-room', ['admin']);
 			await request
 				.get(api('livechat/department.listByIds'))
 				.set(credentials)
-				.query({ ids: 'test' })
+				.query({ ids: { name: 'test' } })
 				.expect('Content-Type', 'application/json')
 				.expect(400)
 				.expect((res: Response) => {

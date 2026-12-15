@@ -18,7 +18,7 @@ import type {
 	IUser,
 	OmichannelRoutingConfig,
 } from '@rocket.chat/core-typings';
-import { ILivechatAgentStatus } from '@rocket.chat/core-typings';
+import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
 
 import type { PaginatedRequest } from '../helpers/PaginatedRequest';
 import type { PaginatedResult } from '../helpers/PaginatedResult';
@@ -88,21 +88,23 @@ const LivechatDepartmentIdSchema = {
 	properties: {
 		onlyMyDepartments: {
 			type: 'string',
+			enum: ['true', 'false'],
 			nullable: true,
 		},
 		includeAgents: {
 			type: 'string',
+			enum: ['true', 'false'],
 			nullable: true,
 		},
 	},
 	additionalProperties: false,
 };
 
-export const isLivechatDepartmentIdProps = ajv.compile<LivechatDepartmentId>(LivechatDepartmentIdSchema);
+export const isLivechatDepartmentIdProps = ajvQuery.compile<LivechatDepartmentId>(LivechatDepartmentIdSchema);
 
 type LivechatDepartmentAutocomplete = {
 	selector: string;
-	onlyMyDepartments: booleanString;
+	onlyMyDepartments?: booleanString;
 	showArchived?: booleanString;
 };
 
@@ -111,20 +113,24 @@ const LivechatDepartmentAutocompleteSchema = {
 	properties: {
 		selector: {
 			type: 'string',
+			minLength: 1,
 		},
 		onlyMyDepartments: {
 			type: 'string',
+			enum: ['true', 'false'],
+			nullable: true,
 		},
 		showArchived: {
 			type: 'string',
+			enum: ['true', 'false'],
 			nullable: true,
 		},
 	},
-	required: ['selector', 'onlyMyDepartments'],
+	required: ['selector'],
 	additionalProperties: false,
 };
 
-export const isLivechatDepartmentAutocompleteProps = ajv.compile<LivechatDepartmentAutocomplete>(LivechatDepartmentAutocompleteSchema);
+export const isLivechatDepartmentAutocompleteProps = ajvQuery.compile<LivechatDepartmentAutocomplete>(LivechatDepartmentAutocompleteSchema);
 
 type LivechatDepartmentDepartmentIdAgentsGET = PaginatedRequest;
 
@@ -277,6 +283,7 @@ const LivechatVisitorStatusSchema = {
 		},
 		status: {
 			type: 'string',
+			enum: Object.values(UserStatus),
 		},
 	},
 	required: ['token', 'status'],
@@ -473,13 +480,14 @@ const LiveChatRoomSaveInfoSchema = {
 
 export const isLiveChatRoomSaveInfoProps = ajv.compile<LiveChatRoomSaveInfo>(LiveChatRoomSaveInfoSchema);
 
-type LivechatMonitorsListProps = PaginatedRequest<{ text: string }>;
+type LivechatMonitorsListProps = PaginatedRequest<{ text?: string }>;
 
 const LivechatMonitorsListSchema = {
 	type: 'object',
 	properties: {
 		text: {
 			type: 'string',
+			nullable: true,
 		},
 		...paginationQueryProperties,
 		sort: {
@@ -487,7 +495,6 @@ const LivechatMonitorsListSchema = {
 			nullable: true,
 		},
 	},
-	required: ['text'],
 	additionalProperties: false,
 };
 

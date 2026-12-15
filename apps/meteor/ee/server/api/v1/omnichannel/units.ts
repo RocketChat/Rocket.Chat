@@ -7,6 +7,7 @@ import type {
 import {
 	ajv,
 	ajvQuery,
+	paginationQueryProperties,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
@@ -60,14 +61,33 @@ const isUnitPayload = ajv.compile<OmnichannelBusinessUnitPayload>({
 	additionalProperties: false,
 });
 
-// The route never validated its query; the schema only types it.
-const isUnitsListProps = ajvQuery.compile<PaginatedRequest<{ text?: string }>>({ type: 'object', additionalProperties: true });
-
-const isUnitDepartmentsProps = ajvQuery.compile<PaginatedRequest>({ type: 'object', additionalProperties: true });
-
-const isUnitAvailableDepartmentsProps = ajvQuery.compile<PaginatedRequest<{ text?: string; onlyMyDepartments?: string }>>({
+const isUnitsListProps = ajvQuery.compile<PaginatedRequest<{ text?: string }>>({
 	type: 'object',
-	additionalProperties: true,
+	properties: {
+		...paginationQueryProperties,
+		sort: { type: 'string', nullable: true },
+		text: { type: 'string', nullable: true },
+	},
+	additionalProperties: false,
+});
+
+const isUnitDepartmentsProps = ajvQuery.compile<PaginatedRequest>({
+	type: 'object',
+	properties: {
+		...paginationQueryProperties,
+	},
+	additionalProperties: false,
+});
+
+const isUnitAvailableDepartmentsProps = ajvQuery.compile<PaginatedRequest<{ text?: string; onlyMyDepartments?: 'true' | 'false' }>>({
+	type: 'object',
+	properties: {
+		...paginationQueryProperties,
+		sort: { type: 'string', nullable: true },
+		text: { type: 'string', nullable: true },
+		onlyMyDepartments: { type: 'string', enum: ['true', 'false'], nullable: true },
+	},
+	additionalProperties: false,
 });
 
 const unitResponseProperties = {

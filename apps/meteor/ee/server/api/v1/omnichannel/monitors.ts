@@ -1,9 +1,9 @@
 import { isClientSafeError } from '@rocket.chat/core-services';
 import type { ILivechatMonitor } from '@rocket.chat/core-typings';
-import type { PaginatedRequest, PaginatedResult } from '@rocket.chat/rest-typings';
+import type { PaginatedResult } from '@rocket.chat/rest-typings';
 import {
 	ajv,
-	ajvQuery,
+	isLivechatMonitorsListProps,
 	isPOSTLivechatMonitorCreateRequest,
 	isPOSTLivechatMonitorsDeleteRequest,
 	POSTLivechatMonitorsCreateSuccessResponse,
@@ -18,9 +18,6 @@ import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
 import { getPaginationItems } from '../../../../../server/api/lib/getPaginationItems';
 import { LivechatEnterprise } from '../../../lib/omnichannel/LivechatEnterprise';
 import { findMonitors, findMonitorByUsername } from './lib/monitors';
-
-// The route never validated its query; the schema only types it.
-const isLivechatMonitorsListQuery = ajvQuery.compile<PaginatedRequest<{ text?: string }>>({ type: 'object', additionalProperties: true });
 
 const monitorSchema = {
 	type: 'object',
@@ -44,7 +41,7 @@ const livechatMonitorsEndpoints = API.v1
 			authRequired: true,
 			permissionsRequired: ['manage-livechat-monitors'],
 			license: ['livechat-enterprise'],
-			query: isLivechatMonitorsListQuery,
+			query: isLivechatMonitorsListProps,
 			response: {
 				200: ajv.compile<PaginatedResult<{ monitors: ILivechatMonitor[] }>>({
 					type: 'object',

@@ -6,8 +6,10 @@ import {
 	ajv,
 	ajvQuery,
 	isGETLivechatDepartmentProps,
+	isLivechatDepartmentAutocompleteProps,
 	isLivechatDepartmentDepartmentIdAgentsGETProps,
 	isLivechatDepartmentDepartmentIdAgentsPOSTProps,
+	isLivechatDepartmentIdProps,
 	isPOSTLivechatDepartmentProps,
 	isPUTLivechatDepartmentProps,
 	validateBadRequestErrorResponse,
@@ -157,26 +159,13 @@ const departmentListByIdsResponseSchema = ajv.compile<{ departments: ILivechatDe
 	additionalProperties: false,
 });
 
-type LivechatDepartmentAutocompleteQuery = { selector?: string; onlyMyDepartments?: string; showArchived?: string };
-
-// The route never validated its query; the schema only types it.
-const isLivechatDepartmentAutocompleteQuery = ajvQuery.compile<LivechatDepartmentAutocompleteQuery>({
+const isLivechatDepartmentListByIdsQuery = ajvQuery.compile<{ ids: string[] }>({
 	type: 'object',
-	additionalProperties: true,
-});
-
-type LivechatDepartmentListByIdsQuery = { ids?: string | string[] };
-
-// The route never validated its query; the schema only types it.
-const isLivechatDepartmentListByIdsQuery = ajvQuery.compile<LivechatDepartmentListByIdsQuery>({
-	type: 'object',
-	additionalProperties: true,
-});
-
-// The route never validated its query; the schema only types it.
-const isLivechatDepartmentIdQuery = ajvQuery.compile<{ onlyMyDepartments?: string; includeAgents?: string }>({
-	type: 'object',
-	additionalProperties: true,
+	properties: {
+		ids: { type: 'array', items: { type: 'string' } },
+	},
+	required: ['ids'],
+	additionalProperties: false,
 });
 
 const errorResponses = {
@@ -268,7 +257,7 @@ const livechatDepartmentsEndpoints = API.v1
 		{
 			authRequired: true,
 			permissionsRequired: { GET: { permissions: ['view-livechat-departments', 'view-l-room'], operation: 'hasAny' } },
-			query: isLivechatDepartmentIdQuery,
+			query: isLivechatDepartmentIdProps,
 			response: {
 				200: departmentByIdResponseSchema,
 				...errorResponses,
@@ -412,7 +401,7 @@ const livechatDepartmentsEndpoints = API.v1
 		{
 			authRequired: true,
 			permissionsRequired: { GET: { permissions: ['view-livechat-departments', 'view-l-room'], operation: 'hasAny' } },
-			query: isLivechatDepartmentAutocompleteQuery,
+			query: isLivechatDepartmentAutocompleteProps,
 			response: {
 				200: departmentAutocompleteResponseSchema,
 				...errorResponses,
@@ -420,9 +409,6 @@ const livechatDepartmentsEndpoints = API.v1
 		},
 		async function action() {
 			const { selector, onlyMyDepartments, showArchived } = this.queryParams;
-			if (!selector) {
-				return API.v1.failure("The 'selector' param is required");
-			}
 
 			const { term, exceptions } = JSON.parse(selector);
 
@@ -497,13 +483,6 @@ const livechatDepartmentsEndpoints = API.v1
 		async function action() {
 			const { ids } = this.queryParams;
 			const { fields } = await this.parseJsonQuery();
-			if (!ids) {
-				return API.v1.failure("The 'ids' param is required");
-			}
-			if (!Array.isArray(ids)) {
-				return API.v1.failure("The 'ids' param must be an array");
-			}
-
 			return API.v1.success(
 				await findDepartmentsBetweenIds({
 					ids,
