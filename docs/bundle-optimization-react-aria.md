@@ -139,11 +139,14 @@ When upgrading these packages, the yarn patches must be re-created for the new v
 
 ### Upgrading @rocket.chat/fuselage
 
-When the fuselage package is updated, check if it uses any new react-aria exports. You can verify with:
+When the fuselage package is updated, check if it uses any new react-aria exports. Its bundle is minified, so list the values its sources import instead:
 
 ```bash
-grep -oE 'react_aria_1\.[a-zA-Z]+' node_modules/@rocket.chat/fuselage/dist/fuselage.development.js | sort -u
-grep -oE 'react_stately_1\.[a-zA-Z]+' node_modules/@rocket.chat/fuselage/dist/fuselage.development.js | sort -u
+for pkg in react-aria react-stately; do
+  find packages/fuselage/src \( -name '*.ts' -o -name '*.tsx' \) ! -name '*.stories.tsx' ! -name '*.spec.ts*' ! -name '*.native.tsx' -exec cat {} + \
+    | tr '\n' ' ' | grep -oE "import \{[^}]*\} from '$pkg'" | sed -E 's/import \{(.*)\} from.*/\1/' \
+    | tr ',' '\n' | sed -E 's/^ +| +$//g' | grep -v -e '^type ' -e '^$' | sort -u
+done
 ```
 
 If there are new exports, add them to the yarn patch.
