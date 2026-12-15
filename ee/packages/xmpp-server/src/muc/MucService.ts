@@ -6,10 +6,10 @@ import type { XMPPServerEventMap } from '../events';
 import type { MucRoomDescription } from '../iq/disco';
 import { normalizeRoomJid, normalizeUserBareJid } from '../jid/normalize';
 import type { Logger } from '../logger';
-import { MucRoom } from './MucRoom';
-import { parseMucInvite, splitOccupantJid } from './stanzas';
 import { buildStanzaError } from '../xml/errors';
 import { NS_MUC } from '../xml/namespaces';
+import { MucRoom } from './MucRoom';
+import { parseMucInvite, splitOccupantJid } from './stanzas';
 
 export type MucServiceDeps = {
 	config: ResolvedXMPPServerConfig;
@@ -70,6 +70,7 @@ export class MucService {
 	}
 
 	destroyRoom(roomId: string): void {
+		this.rooms.get(roomId)?.destroy();
 		this.rooms.delete(roomId);
 		this.publicRooms.delete(roomId);
 	}
@@ -170,7 +171,7 @@ export class MucService {
 				break;
 			}
 			case 'occupantLeft': {
-				const [occupant, reason] = args as [{ nick: string; realJid: string }, 'left' | 'kicked'];
+				const [occupant, reason] = args as [{ nick: string; realJid: string }, 'left' | 'kicked' | 'banned'];
 				this.deps.events.emit('muc.occupantLeft', { roomId, nick: occupant.nick, jid: occupant.realJid, reason });
 				break;
 			}

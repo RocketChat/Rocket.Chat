@@ -3,8 +3,8 @@ import type { IAppsMessage } from '@rocket.chat/apps';
 import { RoomType } from '@rocket.chat/apps-engine/definition/rooms';
 import type { IMessage } from '@rocket.chat/core-typings';
 
-import { UsersMock } from './models/Users.mock';
 import { createFakeMessage, createFakeMessageWithAttachment } from '../../../data';
+import { UsersMock } from './models/Users.mock';
 
 const sender = UsersMock.convertedData['rocket.cat'];
 

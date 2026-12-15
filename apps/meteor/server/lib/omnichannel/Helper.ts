@@ -1,6 +1,6 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { LivechatTransferEventType } from '@rocket.chat/apps-engine/definition/livechat';
-import { api, Message, Omnichannel, ClientSafeError, Authorization } from '@rocket.chat/core-services';
+import { api, Message, Omnichannel, ClientSafeError, Authorization, Room } from '@rocket.chat/core-services';
 import type {
 	ILivechatVisitor,
 	IOmnichannelRoom,
@@ -40,13 +40,6 @@ import { removeEmpty, validateEmail as validatorFunc } from '@rocket.chat/tools'
 import type { ClientSession } from 'mongodb';
 import { ObjectId } from 'mongodb';
 
-import { queueInquiry, saveQueueInquiry } from './QueueManager';
-import { RoutingManager } from './RoutingManager';
-import { isVerifiedChannelInSource } from './contacts/isVerifiedChannelInSource';
-import { migrateVisitorIfMissingContact } from './contacts/migrateVisitorIfMissingContact';
-import { afterRoomQueued, beforeNewRoom } from './hooks';
-import { checkOnlineAgents, getOnlineAgents } from './service-status';
-import { saveTransferHistory } from './transfer';
 import { sendNotification } from '../../hooks/messages/sendNotificationsOnMessage';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
@@ -60,6 +53,13 @@ import {
 	notifyOnRoomChangedById,
 	notifyOnLivechatInquiryChangedByRoom,
 } from '../notifyListener';
+import { isVerifiedChannelInSource } from './contacts/isVerifiedChannelInSource';
+import { migrateVisitorIfMissingContact } from './contacts/migrateVisitorIfMissingContact';
+import { afterRoomQueued, beforeNewRoom } from './hooks';
+import { queueInquiry, saveQueueInquiry } from './QueueManager';
+import { RoutingManager } from './RoutingManager';
+import { checkOnlineAgents, getOnlineAgents } from './service-status';
+import { saveTransferHistory } from './transfer';
 
 const logger = new Logger('LivechatHelper');
 export const allowAgentSkipQueue = (agent: SelectedAgent) => {
@@ -294,7 +294,7 @@ export const removeAgentFromSubscription = async (rid: string, { _id, username }
 		return;
 	}
 
-	const deletedSubscription = await Subscriptions.removeByRoomIdAndUserId(rid, _id);
+	const deletedSubscription = await Room.removeSubscription(rid, _id);
 	if (deletedSubscription) {
 		void notifyOnSubscriptionChanged(deletedSubscription, 'removed');
 	}

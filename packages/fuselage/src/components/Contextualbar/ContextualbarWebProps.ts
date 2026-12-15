@@ -1,5 +1,7 @@
 import type { Ref } from 'react';
 
+import type { WebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
+import type { WebDivPressAlias, WebProps } from '../../types/WebAttributes';
 import type {
 	ContextualbarContentContract,
 	ContextualbarContract,
@@ -9,8 +11,6 @@ import type {
 	ContextualbarSkeletonContentContract,
 	ContextualbarTitleContract,
 } from './Contextualbar.contract';
-import type { WebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import type { WebDivPressAlias, WebProps } from '../../types/WebAttributes';
 
 // The bar and its content take a ref to any element, which a div, being one, can safely receive
 export const divRef = (ref: Ref<HTMLElement> | undefined) => ref as Ref<HTMLDivElement> | undefined;

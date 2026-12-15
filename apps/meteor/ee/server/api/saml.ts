@@ -9,8 +9,8 @@ import {
 } from '@rocket.chat/rest-typings';
 import { FetchError, serverFetch as fetch } from '@rocket.chat/server-fetch';
 
-import type { ExtractRoutesFromAPI } from '../../../server/api/ApiClass';
 import { API } from '../../../server/api/api';
+import type { ExtractRoutesFromAPI } from '../../../server/api/ApiClass';
 import { settings } from '../../../server/settings';
 import { parseIdpMetadata } from '../lib/saml/lib/parsers/IdpMetadata';
 

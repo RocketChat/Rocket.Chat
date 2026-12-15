@@ -3,10 +3,10 @@ import { Box } from '@rocket.chat/fuselage';
 import { useToastBarDispatch } from '@rocket.chat/fuselage-toastbar';
 import { useContext } from 'react';
 
-import MenuItem from './MenuItem';
-import Wrapper from './Wrapper';
 import { context, templatesToggleAction, updatePayloadAction } from '../../../Context';
 import SurfaceSelect from '../../SurfaceSelect';
+import MenuItem from './MenuItem';
+import Wrapper from './Wrapper';
 
 export type MenuProps = { isOpen: boolean };
 

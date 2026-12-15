@@ -1,10 +1,10 @@
 import { OmnichannelServiceLevelAgreements } from '@rocket.chat/models';
 import { isLivechatPrioritiesProps, isCreateOrUpdateLivechatSlaProps } from '@rocket.chat/rest-typings';
 
-import { findSLA } from './lib/sla';
 import { API } from '../../../../../server/api';
 import { getPaginationItems } from '../../../../../server/api/lib/getPaginationItems';
 import { LivechatEnterprise } from '../../../lib/omnichannel/LivechatEnterprise';
+import { findSLA } from './lib/sla';
 
 API.v1.addRoute(
 	'livechat/sla',

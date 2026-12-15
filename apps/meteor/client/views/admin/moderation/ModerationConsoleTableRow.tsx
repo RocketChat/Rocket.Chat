@@ -2,9 +2,9 @@ import type { IModerationAudit, IUser } from '@rocket.chat/core-typings';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import { GenericTableCell, GenericTableRow, useFormatDateAndTime } from '@rocket.chat/ui-client';
 
-import ModerationConsoleActions from './ModerationConsoleActions';
 import { normalizeUsername } from '../../../../lib/utils/normalizeUsername';
 import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
+import ModerationConsoleActions from './ModerationConsoleActions';
 
 export type ModerationConsoleRowProps = {
 	report: IModerationAudit;

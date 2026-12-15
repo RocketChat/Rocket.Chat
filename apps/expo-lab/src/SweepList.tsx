@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 
 import { firstLine } from './ErrorCell';
-import { SweepRow } from './SweepRow';
 import { cases } from './sweepCases';
 import { components, contextResults, total } from './sweepComponents';
 import { sendReport, type Result } from './sweepReport';
+import { SweepRow } from './SweepRow';
 
 export function SweepList() {
 	const [results, setResults] = useState<Record<string, Result>>(() => Object.fromEntries(contextResults.map((r) => [r.name, r])));

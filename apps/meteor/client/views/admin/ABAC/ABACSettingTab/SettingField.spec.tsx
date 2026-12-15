@@ -3,8 +3,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import SettingField from './SettingField';
 import EditableSettingsProvider from '../../settings/EditableSettingsProvider';
+import SettingField from './SettingField';
 
 const settingStructure = {
 	packageValue: false,

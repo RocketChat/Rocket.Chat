@@ -2,10 +2,10 @@ import { isInviteSubscription, isOmnichannelRoom } from '@rocket.chat/core-typin
 import { Box } from '@rocket.chat/fuselage';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
-import UnreadBadge from './UnreadBadge';
 import InvitationBadge from '../../components/InvitationBadge';
 import OmnichannelBadges from '../../views/omnichannel/components/OmnichannelBadges';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
+import UnreadBadge from './UnreadBadge';
 
 export type SidebarItemBadgesProps = {
 	room: SubscriptionWithRoom;

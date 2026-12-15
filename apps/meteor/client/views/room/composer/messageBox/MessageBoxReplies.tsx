@@ -1,8 +1,8 @@
 import { Box } from '@rocket.chat/fuselage';
 import { memo, useSyncExternalStore } from 'react';
 
-import MessageBoxReply from './MessageBoxReply';
 import { useChat } from '../../contexts/ChatContext';
+import MessageBoxReply from './MessageBoxReply';
 
 const MessageBoxReplies = () => {
 	const chat = useChat();

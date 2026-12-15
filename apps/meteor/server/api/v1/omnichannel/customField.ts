@@ -15,9 +15,9 @@ import {
 import { API } from '../..';
 import { setCustomFields, setMultipleCustomFields } from '../../../lib/omnichannel/custom-fields';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { getPaginationItems } from '../../lib/getPaginationItems';
 import { findLivechatCustomFields, findCustomFieldById } from './lib/customFields';
 import { findGuest } from './lib/livechat';
-import { getPaginationItems } from '../../lib/getPaginationItems';
 
 API.v1.addRoute(
 	'livechat/custom.field',

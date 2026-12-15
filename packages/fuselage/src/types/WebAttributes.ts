@@ -70,6 +70,9 @@ export type WebButtonProps<TContract> = WebProps<TContract, HTMLButtonElement> &
 	WebInteractionHandlers<HTMLButtonElement> &
 	Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'title' | 'name' | 'value' | 'tabIndex'>;
 
+/** Whether a button submits, the form it belongs to, and whether it takes the focus when it mounts. */
+export type WebButtonBehavior = Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'form' | 'autoFocus'>;
+
 /**
  * A contract as a web renderer that is a `button` or, through `is`, an `a` takes it: the deprecated press alias, the
  * handlers a trigger hands it and the attributes of each tag, which reach only the element they belong to.
@@ -98,6 +101,18 @@ export type WebLinkRef = Ref<HTMLAnchorElement>;
  */
 export type WebSpanOrLinkProps<TContract> = WebProps<TContract, HTMLSpanElement | HTMLAnchorElement> &
 	WebPressAlias<HTMLSpanElement | HTMLAnchorElement> &
+	WebLinkAttributes &
+	Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'target'> & {
+		title?: string;
+		tabIndex?: number;
+	};
+
+/**
+ * A contract as a web renderer that is a `span`, an `a` with an `href` or, through `is`, a `button` takes it: what the
+ * span-or-link renderer takes, with a `ref` that may point at the button.
+ */
+export type WebSpanLinkOrButtonProps<TContract> = WebProps<TContract, HTMLSpanElement | HTMLAnchorElement | HTMLButtonElement> &
+	WebPressAlias<HTMLSpanElement | HTMLAnchorElement | HTMLButtonElement> &
 	WebLinkAttributes &
 	Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'target'> & {
 		title?: string;

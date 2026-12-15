@@ -1,14 +1,14 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 import { useContext } from 'react';
 
-import type { TabsItemContract } from './Tabs.contract';
-import { TabsContext } from './TabsContext';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebButtonProps } from '../../types/WebAttributes';
 import { PressTarget } from '../PressTarget';
+import type { TabsItemContract } from './Tabs.contract';
+import { TabsContext } from './TabsContext';
 
 export type TabsItemProps = WebButtonProps<TabsItemContract>;
 
@@ -130,8 +130,8 @@ const tabsItemLooks = {
 		},
 		borderBottomWidth: {
 			default: 1,
-			hover: '$space.x4',
-			press: '$space.x4',
+			hover: '$borderWidth.large',
+			press: '$borderWidth.large',
 		},
 	},
 	'disabled-grows': {
@@ -150,8 +150,8 @@ const tabsItemLooks = {
 		},
 		borderBottomWidth: {
 			default: 1,
-			hover: '$space.x4',
-			press: '$space.x4',
+			hover: '$borderWidth.large',
+			press: '$borderWidth.large',
 		},
 	},
 } as const;

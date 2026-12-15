@@ -1,10 +1,10 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
-import type { ThrobberContract } from './Throbber.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { openStyle } from '../../helpers/openStyle';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps } from '../../types/WebElementProps';
+import type { ThrobberContract } from './Throbber.contract';
 
 export type ThrobberProps = WebDivProps<ThrobberContract>;
 

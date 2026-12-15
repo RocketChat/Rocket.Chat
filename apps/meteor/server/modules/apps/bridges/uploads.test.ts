@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -12,16 +12,6 @@ const getSetting = sinon.stub();
 
 let AppUploadBridge: any;
 
-before(async () => {
-	mock.module('@rocket.chat/apps/dist/server/bridges/UploadBridge', { exports: { UploadBridge: class {} } });
-	mock.module('../../../../ee/lib/misc/determineFileType', { exports: { determineFileType: () => 'text/plain' } });
-	mock.module('../../../lib/media/file-upload', { exports: { FileUpload: { getStore: () => ({ insert }) } } });
-	mock.module('../../../meteor-methods/messages/sendFileMessage', { exports: { sendFileMessage } });
-	mock.module('../../../meteor-methods/omnichannel/sendFileLivechatMessage', { exports: { sendFileLivechatMessage } });
-	mock.module('../../../settings', { exports: { settings: { get: getSetting } } });
-	({ AppUploadBridge } = await import('./uploads'));
-});
-
 const orchestrator = {
 	debugLog: () => undefined,
 	getConverters: () => ({ get: () => ({ convertToApp: (file: unknown) => file }) }),
@@ -31,6 +21,18 @@ const buffer = Buffer.from('x');
 const baseDetails = { name: 'f.txt', size: 1, type: '', rid: 'room-id', userId: 'user-id' };
 
 describe('AppUploadBridge.createUpload', () => {
+	before(async () => {
+		mock.module('@rocket.chat/apps/dist/server/bridges/UploadBridge', { exports: { UploadBridge: class {} } });
+		mock.module('../../../../ee/lib/misc/determineFileType', { exports: { determineFileType: () => 'text/plain' } });
+		mock.module('../../../lib/media/file-upload', { exports: { FileUpload: { getStore: () => ({ insert }) } } });
+		mock.module('../../../meteor-methods/messages/sendFileMessage', { exports: { sendFileMessage } });
+		mock.module('../../../meteor-methods/omnichannel/sendFileLivechatMessage', { exports: { sendFileLivechatMessage } });
+		mock.module('../../../settings', { exports: { settings: { get: getSetting } } });
+		({ AppUploadBridge } = await import('./uploads'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let bridge: any;
 
 	before(() => {

@@ -1,4 +1,4 @@
-import { describe, it, before, beforeEach, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -10,14 +10,16 @@ const settingsGet = sinon.stub();
 
 let sendForgotPasswordEmail: any;
 
-before(async () => {
-	mock.module('../../lib/auth/accountEmails', { exports: { sendResetPasswordEmail } });
-	mock.module('../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
-	mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
-	({ sendForgotPasswordEmail } = await import('./sendForgotPasswordEmail'));
-});
-
 describe('sendForgotPasswordEmail', () => {
+	before(async () => {
+		mock.module('../../lib/auth/accountEmails', { exports: { sendResetPasswordEmail } });
+		mock.module('../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
+		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
+		({ sendForgotPasswordEmail } = await import('./sendForgotPasswordEmail'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const oauthUser = { _id: 'user-id', services: { saml: {} } };
 
 	before(() => {

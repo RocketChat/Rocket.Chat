@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -22,18 +22,20 @@ const settingValues = new Map<string, unknown>();
 
 let updateOrCreateUserFromExternalService: any;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', { exports: { LDAP: { loginAuthenticatedUserRequest } } });
-	mock.module('./insertUser', { exports: { insertUser } });
-	mock.module('../../settings', { exports: { settings: { get: (key: string) => settingValues.get(key) } } });
-	mock.module('../auth-providers/custom-oauth/customOAuth', { exports: { isCustomOAuthServiceAllowed, processCustomOAuthUser } });
-	mock.module('../callbacks', { exports: { callbacks: { run: runCallback } } });
-	({ updateOrCreateUserFromExternalService } = await import('./updateOrCreateUserFromExternalService'));
-});
-
 const localUser = { _id: 'local-user', username: 'alice' };
 
 describe('updateOrCreateUserFromExternalService', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', { exports: { LDAP: { loginAuthenticatedUserRequest } } });
+		mock.module('./insertUser', { exports: { insertUser } });
+		mock.module('../../settings', { exports: { settings: { get: (key: string) => settingValues.get(key) } } });
+		mock.module('../auth-providers/custom-oauth/customOAuth', { exports: { isCustomOAuthServiceAllowed, processCustomOAuthUser } });
+		mock.module('../callbacks', { exports: { callbacks: { run: runCallback } } });
+		({ updateOrCreateUserFromExternalService } = await import('./updateOrCreateUserFromExternalService'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', Users);
 	});

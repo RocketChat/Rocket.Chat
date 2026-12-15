@@ -1,10 +1,10 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
-import type { ProgressBarContract } from './ProgressBar.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { openStyle } from '../../helpers/openStyle';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps } from '../../types/WebElementProps';
+import type { ProgressBarContract } from './ProgressBar.contract';
 
 export type ProgressBarProps = WebDivProps<ProgressBarContract>;
 
@@ -98,10 +98,10 @@ function ProgressBar(props: ProgressBarProps) {
 			}
 		>
 			<FillFrame
-				tone={light ? `light-${tone}` : tone}
-				containsHighlight={animated}
 				className={`rcx-box rcx-box--full rcx-progress-bar__fill${animated ? ' rcx-progress-bar__fill--animated' : ''}`}
+				containsHighlight={animated}
 				render={<div {...openStyle({ width: getWidth(percentage) })} />}
+				tone={light ? `light-${tone}` : tone}
 			/>
 		</ProgressBarFrame>
 	);

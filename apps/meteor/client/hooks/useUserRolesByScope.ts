@@ -2,11 +2,11 @@ import type { IRole, IRoom, IUser } from '@rocket.chat/core-typings';
 import { useCallback } from 'react';
 import { useShallow } from 'zustand/shallow';
 
+import { Roles } from '../stores';
 import type { RoomRoles } from './useRoomRolesQuery';
 import { useRoomRolesQuery } from './useRoomRolesQuery';
 import type { UserRoles } from './useUserRolesQuery';
 import { useUserRolesQuery } from './useUserRolesQuery';
-import { Roles } from '../stores';
 
 type UseUserRolesByScopeOptions = {
 	enabled?: boolean;

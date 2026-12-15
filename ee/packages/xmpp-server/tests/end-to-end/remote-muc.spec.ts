@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import type { IRoom } from '@rocket.chat/core-typings';
 
+import { retry } from '../../../../../apps/meteor/tests/data/retry';
 import { config, DUPLICATE_SETTLE_MS, federationPolling, uniqueSuffix } from './helper/config';
 import { isGroupchat, isOccupantPresence, replacedId } from './helper/predicates';
 import {
@@ -30,7 +31,6 @@ import {
 import type { LocalUser, RocketChat } from './helper/rocketchat';
 import { assertFederationReachable, registerXmppUser, setupSuite, waitUntilHandled } from './helper/suite';
 import type { XmppUser } from './helper/xmpp-client';
-import { retry } from '../../../../../apps/meteor/tests/data/retry';
 
 describe('XMPP federation: rooms hosted by the XMPP server', () => {
 	let rc: RocketChat;
@@ -173,6 +173,22 @@ describe('XMPP federation: rooms hosted by the XMPP server', () => {
 			await leaveRoom(b, shadow);
 			await alice.waitFor(isOccupantPresence(roomJid, b.username, { type: 'unavailable' }), `${b.username} to leave`);
 		});
+	});
+
+	// Known defect: ../../docs/specs/remote-muc.md#d2-a-member-banned-in-rocketchat-stays-in-the-remote-room
+	it.skip('leaves the room for a member banned in Rocket.Chat (R3, D2)', async () => {
+		const [owner, member] = [await createLocalUser(rc, 'a'), await createLocalUser(rc, 'b')];
+		const { roomJid, shadowName } = await openRoom({ archive: false });
+		await inviteFromXmpp(roomJid, owner);
+		const shadow = await waitForShadowRoom(shadowName, roomJid, owner);
+		await waitForOccupant(roomJid, owner);
+		const joined = alice.cursor();
+		await addFromRocketChat(roomJid, owner, shadow, member);
+		await waitForOccupant(roomJid, member, joined);
+
+		const after = alice.cursor();
+		await banFromRoom(owner, shadow, member._id);
+		await alice.waitFor(isOccupantPresence(roomJid, member.username, { type: 'unavailable' }), `${member.username} to leave`, { after });
 	});
 
 	describe('when invitations into a new room arrive together', () => {

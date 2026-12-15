@@ -1,10 +1,10 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 
-import type { ThreadMessageOriginContract } from './ThreadMessage.contract';
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
 import type { WebDivProps } from '../../../types/WebBoundProps';
+import type { ThreadMessageOriginContract } from './ThreadMessage.contract';
 
 export type ThreadMessageOriginProps = WebDivProps<ThreadMessageOriginContract>;
 

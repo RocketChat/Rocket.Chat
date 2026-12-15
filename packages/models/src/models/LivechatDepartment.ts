@@ -3,7 +3,6 @@ import type { ILivechatDepartmentModel, DocumentWithProjection, FindOptionsWithP
 import { escapeRegExp } from '@rocket.chat/tools';
 import type { FindCursor, Db, Filter, FindOptions, UpdateResult, Document, IndexDescription, AggregationCursor } from 'mongodb';
 
-import { LivechatDepartmentAgents } from '../proxies';
 import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implements ILivechatDepartmentModel {
@@ -199,8 +198,6 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 	}
 
 	async createOrUpdateDepartment(_id: string | null, data: LivechatDepartmentDTO & { type?: string }): Promise<ILivechatDepartment> {
-		const current = _id ? await this.findOneById(_id) : null;
-
 		const record = {
 			...data,
 		} as ILivechatDepartment;
@@ -209,10 +206,6 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 			await this.updateOne({ _id }, { $set: record });
 		} else {
 			_id = (await this.insertOne(record)).insertedId;
-		}
-
-		if (current?.enabled !== data.enabled) {
-			await LivechatDepartmentAgents.setDepartmentEnabledByDepartmentId(_id, data.enabled);
 		}
 
 		const latestDept = await this.findOneById(_id);

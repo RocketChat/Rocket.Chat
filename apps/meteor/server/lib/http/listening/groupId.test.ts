@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
@@ -31,6 +31,8 @@ describe('groupId', () => {
 		mock.module('node:child_process', { namedExports: { execFileSync } });
 		({ groupIdFromGroupFile, findGroupId } = await import('./groupId'));
 	});
+
+	after(() => mock.restoreAll());
 
 	beforeEach(() => {
 		getentInstalled = true;

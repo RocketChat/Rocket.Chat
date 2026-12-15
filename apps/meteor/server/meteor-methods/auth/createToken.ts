@@ -3,12 +3,6 @@ import type { IUser } from '@rocket.chat/core-typings';
 
 import { issueLoginToken } from '../../lib/auth/issueLoginToken';
 
-declare module '@rocket.chat/ddp-client' {
-	interface ServerMethods {
-		createToken(userId: string): { userId: string; authToken: string };
-	}
-}
-
 const { CREATE_TOKENS_FOR_USERS_SECRET } = process.env;
 
 export async function generateAccessToken(userId: string, secret: string, caller: IUser) {

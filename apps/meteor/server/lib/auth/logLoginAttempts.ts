@@ -1,6 +1,6 @@
-import type { ILoginAttempt } from './ILoginAttempt';
 import { settings } from '../../settings';
 import { SystemLogger } from '../logger/system';
+import type { ILoginAttempt } from './ILoginAttempt';
 
 export const logFailedLoginAttempts = (login: ILoginAttempt): void => {
 	if (!settings.get('Login_Logs_Enabled')) {

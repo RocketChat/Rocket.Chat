@@ -28,8 +28,8 @@ import type {
 } from 'mongodb';
 
 import { getCollectionName } from '../getCollectionName';
-import { BaseRaw } from './BaseRaw';
 import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { BaseRaw } from './BaseRaw';
 
 type DestructuredDate = { year: number; month: number; day: number };
 type DestructuredDateWithType = {

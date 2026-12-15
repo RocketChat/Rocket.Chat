@@ -1,6 +1,5 @@
-import { styled, Text, View } from '@tamagui/web';
+import { styled, Text, View } from '@tamagui/core';
 
-import type { ChipContract } from './Chip.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
@@ -10,6 +9,7 @@ import { Avatar } from '../Avatar';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { Icon } from '../Icon';
 import { PressTarget } from '../PressTarget';
+import type { ChipContract } from './Chip.contract';
 
 export type ChipProps = WebButtonProps<ChipContract>;
 

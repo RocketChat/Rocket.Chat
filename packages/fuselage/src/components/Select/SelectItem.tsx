@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
 export type SelectItemProps = {
@@ -69,7 +69,6 @@ function SelectItem({ placeholder, emphasis = 'regular', children }: SelectItemP
 			className={marked ? 'rcx-box rcx-box--full rcx-select__item rcx-select__item--placeholder' : 'rcx-box rcx-box--full rcx-select__item'}
 			tone={placeholder ? 'placeholder' : 'value'}
 			emphasis={emphasis}
-			render={<span />}
 		>
 			{children}
 		</SelectItemFrame>

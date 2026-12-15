@@ -1,14 +1,14 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 import { useContext } from 'react';
 
-import type { MessagePartContract } from './Message.contract';
-import { MessageHeaderContext } from './MessageContext';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebInteractiveSpanProps } from '../../types/WebAttributes';
 import { PressTarget } from '../PressTarget';
+import type { MessagePartContract } from './Message.contract';
+import { MessageHeaderContext } from './MessageContext';
 
 export type MessageNameContainerProps = WebInteractiveSpanProps<MessagePartContract>;
 

@@ -39,8 +39,8 @@ import { toAbacAttributeDefinitions } from '../../lib/rooms/toAbacAttributeDefin
 import { effectiveStatusFilter } from '../../lib/statusVisibility/effectiveStatus';
 import { getUsersHiddenFrom, redactHiddenMembers } from '../../lib/statusVisibility/hiddenUsers';
 import { settings } from '../../settings';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { eraseTeam } from '../lib/eraseTeam';
 import { getPaginationItems } from '../lib/getPaginationItems';
 

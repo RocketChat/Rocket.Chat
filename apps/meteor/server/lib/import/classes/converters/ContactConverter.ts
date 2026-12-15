@@ -1,10 +1,10 @@
 import type { IImportContact, IImportContactRecord } from '@rocket.chat/core-typings';
 import { getNextVisitorUsername } from '@rocket.chat/omni-core';
 
-import { RecordConverter } from './RecordConverter';
 import { createContact } from '../../../omnichannel/contacts/createContact';
 import { getAllowedCustomFields } from '../../../omnichannel/contacts/getAllowedCustomFields';
 import { validateCustomFields } from '../../../omnichannel/contacts/validateCustomFields';
+import { RecordConverter } from './RecordConverter';
 
 export class ContactConverter extends RecordConverter<IImportContactRecord> {
 	protected async convertCustomFields(customFields: IImportContact['customFields']): Promise<IImportContact['customFields']> {

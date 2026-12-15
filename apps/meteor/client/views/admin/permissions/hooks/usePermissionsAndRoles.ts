@@ -2,10 +2,10 @@ import type { IRole, IPermission } from '@rocket.chat/core-typings';
 import { useCallback } from 'react';
 import { useShallow } from 'zustand/shallow';
 
-import { useFilteredPermissions } from './useFilteredPermissions';
 import { CONSTANTS } from '../../../../../lib/authorization';
 import { pipe } from '../../../../lib/cachedStores/pipe';
 import { Permissions, Roles } from '../../../../stores';
+import { useFilteredPermissions } from './useFilteredPermissions';
 
 export const usePermissionsAndRoles = (
 	type = 'permissions',

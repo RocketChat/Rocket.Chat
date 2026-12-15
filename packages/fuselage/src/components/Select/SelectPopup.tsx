@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import type { AnimationEventHandler, ReactNode, Ref } from 'react';
 
 import { openStyle } from '../../helpers/openStyle';

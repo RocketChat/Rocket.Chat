@@ -3,22 +3,23 @@ import { MessageBlock } from '@rocket.chat/fuselage';
 import { UiKitComponent, UiKitMessage as UiKitMessageSurfaceRender, UiKitContext } from '@rocket.chat/fuselage-ui-kit';
 import type { MessageSurfaceLayout } from '@rocket.chat/ui-kit';
 
-import { useMessageBlockContextValue } from './useMessageBlockContextValue';
 import GazzodownText from '../../GazzodownText';
+import { useMessageBlockContextValue } from './useMessageBlockContextValue';
 
 export type UiKitMessageBlockProps = {
 	rid: IRoom['_id'];
 	mid: IMessage['_id'];
 	blocks: MessageSurfaceLayout;
+	mentions?: IMessage['mentions'];
 };
 
-const UiKitMessageBlock = ({ rid, mid, blocks }: UiKitMessageBlockProps) => {
+const UiKitMessageBlock = ({ rid, mid, blocks, mentions }: UiKitMessageBlockProps) => {
 	const contextValue = useMessageBlockContextValue(rid, mid);
 
 	return (
 		<MessageBlock>
 			<UiKitContext.Provider value={contextValue}>
-				<GazzodownText>
+				<GazzodownText mentions={mentions}>
 					<UiKitComponent render={UiKitMessageSurfaceRender} blocks={blocks} />
 				</GazzodownText>
 			</UiKitContext.Provider>

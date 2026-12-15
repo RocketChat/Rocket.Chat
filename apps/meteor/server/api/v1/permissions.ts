@@ -12,8 +12,8 @@ import {
 import { addPermissionToRoleMethod, removeRoleFromPermissionMethod } from '../../lib/authorization/permissionRole';
 import { permissionsGetMethod } from '../../lib/authorization/streamer/permissions';
 import { notifyOnPermissionChangedById } from '../../lib/notifyListener';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 
 type PermissionsListAllProps = {
 	updatedSince?: string;

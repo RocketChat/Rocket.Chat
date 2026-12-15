@@ -1,5 +1,5 @@
-import { bigEmoji, paragraph, plain, emoticon } from './helpers.js';
 import { parse } from '../src/index.js';
+import { bigEmoji, paragraph, plain, emoticon } from './helpers.js';
 
 test.each([
 	// Should render normal Emojis

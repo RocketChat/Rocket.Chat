@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
 import { Modal, ModalFooter } from '.';
-import * as stories from './Modal.stories';
 import { render } from '../../testing';
+import * as stories from './Modal.stories';
 
 const composedStories = composeStories(stories);
 

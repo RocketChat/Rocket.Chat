@@ -5,7 +5,6 @@ import type { ISlashCommandPreviewItem } from '@rocket.chat/apps-engine/definiti
 import { SlashCommandContext } from '@rocket.chat/apps-engine/definition/slashcommands';
 
 import type { AppManager } from '../../../src/server/AppManager';
-import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 import type { AppBridges } from '../../../src/server/bridges';
 import type {
 	AppApiManager,
@@ -16,6 +15,7 @@ import type {
 import { AppSlashCommandManager } from '../../../src/server/managers';
 import { AppSlashCommand } from '../../../src/server/managers/AppSlashCommand';
 import type { UIActionButtonManager } from '../../../src/server/managers/UIActionButtonManager';
+import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 import { Room } from '../../../src/server/rooms/Room';
 import type { AppLogStorage, IAppStorageItem } from '../../../src/server/storage';
 import { TestsAppBridges } from '../../test-data/bridges/appBridges';

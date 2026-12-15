@@ -2,13 +2,13 @@ import { Users } from '@rocket.chat/models';
 import passport from 'passport';
 import type { Profile, DoneCallback } from 'passport';
 
+import { oAuthRouter } from '../../configuration/configurePassport';
+import type { ICachedSettings } from '../../settings/CachedSettings';
+import { updateOrCreateUserFromExternalService } from '../auth/updateOrCreateUserFromExternalService';
 import { allowPassportOAuthMiddleware } from './allowPassportOAuthMiddleware';
 import type { OAuthServiceConfig } from './createOAuthServiceConfig';
 import { passportOAuthCallback, passportOAuthErrorCallback } from './passportOAuthCallback';
 import { removeOAuthRoutes } from './removeOAuthRoutes';
-import { oAuthRouter } from '../../configuration/configurePassport';
-import type { ICachedSettings } from '../../settings/CachedSettings';
-import { updateOrCreateUserFromExternalService } from '../auth/updateOrCreateUserFromExternalService';
 
 export const configureOAuthServices = (oauthServiceConfig: OAuthServiceConfig[], settings: ICachedSettings) => {
 	oauthServiceConfig.forEach((config) => {

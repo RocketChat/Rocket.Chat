@@ -1,6 +1,6 @@
 # set -x
 export NODE_ENV="production"
-export LIVECHAT_DIR="./public/livechat"
+export LIVECHAT_DIR="./_public/livechat"
 export LIVECHAT_ASSETS_DIR="./private/livechat"
 
 ROOT=$(pwd)
@@ -24,4 +24,4 @@ find . -name '*.map' -delete
 # this is not harmful since doctype is case-insesitive: https://www.w3.org/TR/html5/syntax.html#the-doctype
 meteor node -e 'fs.writeFileSync("index.html", fs.readFileSync("index.html").toString().replace("<!DOCTYPE", "<!doctype"));'
 cd $ROOT/$LIVECHAT_ASSETS_DIR
-cp ../../public/livechat/index.html .
+cp ../../_public/livechat/index.html .

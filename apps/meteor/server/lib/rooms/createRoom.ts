@@ -12,8 +12,6 @@ import {
 } from '@rocket.chat/core-typings';
 import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 
-import { createDirectRoom } from './createDirectRoom';
-import { filterUsersAllowedInRoom } from './filterUsersAllowedInRoom';
 import { calculateRoomRolePriorityFromRoles } from '../../../lib/roles/calculateRoomRolePriorityFromRoles';
 import { resolveXMPPUsernames } from '../../services/federation/utils';
 import { callbacks } from '../callbacks';
@@ -25,6 +23,8 @@ import { notifyOnRoomChanged, notifyOnSubscriptionChangedById } from '../notifyL
 import { syncRoomRolePriorityForUserAndRoom } from '../roles/syncRoomRolePriority';
 import { getDefaultSubscriptionPref } from '../utils/lib/getDefaultSubscriptionPref';
 import { getValidRoomName } from '../utils/lib/getValidRoomName';
+import { createDirectRoom } from './createDirectRoom';
+import { filterUsersAllowedInRoom } from './filterUsersAllowedInRoom';
 
 const isValidName = (name: unknown): name is string => {
 	return typeof name === 'string' && name.trim().length > 0;
@@ -58,7 +58,7 @@ async function createUsersSubscriptions({
 			...getDefaultSubscriptionPref(owner),
 		};
 
-		const { insertedId } = await Subscriptions.createWithRoomAndUser(room, owner, extra);
+		const { insertedId } = await Room.addSubscription(room, owner, extra);
 		await syncRoomRolePriorityForUserAndRoom(owner._id, room._id, ['owner']);
 
 		if (insertedId) {

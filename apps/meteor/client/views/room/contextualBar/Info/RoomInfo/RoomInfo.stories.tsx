@@ -4,8 +4,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { Contextualbar } from '@rocket.chat/ui-client';
 import type { Meta, StoryObj } from '@storybook/react';
 
-import RoomInfo from './RoomInfo';
 import FakeRoomProvider from '../../../../../../tests/mocks/client/FakeRoomProvider';
+import RoomInfo from './RoomInfo';
 
 export default {
 	component: RoomInfo,

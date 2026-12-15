@@ -134,6 +134,18 @@ test.describe.serial('sidebar rail: Teams', () => {
 			});
 		});
 
+		test('should reorder teams by dragging a team header above another', async ({ api }) => {
+			const { sidebar } = poHomeChannel;
+			const ownTeams = (order: string[]) => order.filter((name) => [firstTeam, secondTeam].includes(name));
+
+			await setUserPreferences(api, { sidebarTeams: [] });
+			await expect.poll(async () => ownTeams(await sidebar.getTeamOrder())).toEqual([firstTeam, secondTeam]);
+
+			await sidebar.dragTeamAbove(secondTeam, firstTeam);
+
+			await expect.poll(async () => ownTeams(await sidebar.getTeamOrder())).toEqual([secondTeam, firstTeam]);
+		});
+
 		test('should not have any accessibility violations in the Teams section and the rail', async ({ makeAxeBuilder }) => {
 			await poHomeChannel.sidebar.getTeamToggle(firstTeam).click();
 			await expect(poHomeChannel.sidebar.getTeamRoomLink(teamChannel)).toBeVisible();

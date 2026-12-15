@@ -6,9 +6,9 @@ import type { ICredentialToken, RequiredField } from '@rocket.chat/core-typings'
 import { CredentialTokens } from '@rocket.chat/models';
 import _ from 'underscore';
 
-import { logger } from './logger';
 import { settings } from '../../settings';
 import { getWorkspaceURL } from '../utils/getURL';
+import { logger } from './logger';
 
 const closePopup = function (res: ServerResponse): void {
 	res.writeHead(200, { 'Content-Type': 'text/html' });

@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -14,23 +14,25 @@ const LoginServiceConfiguration = { createOrUpdateService: sandbox.stub(), remov
 
 let updateOAuthServices: typeof import('./updateOAuthServices').updateOAuthServices;
 
-before(async () => {
-	mock.module('../../settings/cached', {
-		exports: {
-			settings: {
-				get: (key: string) => settingValues.get(key),
-				getByRegexp: (regex: RegExp) => [...settingValues].filter(([key]) => regex.test(key)),
-			},
-		},
-	});
-	mock.module('./addPassportCustomOAuth', { exports: { addPassportCustomOAuth } });
-	mock.module('../notifyListener', {
-		exports: { notifyOnLoginServiceConfigurationChanged, notifyOnLoginServiceConfigurationChangedByService },
-	});
-	({ updateOAuthServices } = await import('./updateOAuthServices'));
-});
-
 describe('updateOAuthServices', () => {
+	before(async () => {
+		mock.module('../../settings/cached', {
+			exports: {
+				settings: {
+					get: (key: string) => settingValues.get(key),
+					getByRegexp: (regex: RegExp) => [...settingValues].filter(([key]) => regex.test(key)),
+				},
+			},
+		});
+		mock.module('./addPassportCustomOAuth', { exports: { addPassportCustomOAuth } });
+		mock.module('../notifyListener', {
+			exports: { notifyOnLoginServiceConfigurationChanged, notifyOnLoginServiceConfigurationChangedByService },
+		});
+		({ updateOAuthServices } = await import('./updateOAuthServices'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LoginServiceConfiguration', LoginServiceConfiguration);
 	});

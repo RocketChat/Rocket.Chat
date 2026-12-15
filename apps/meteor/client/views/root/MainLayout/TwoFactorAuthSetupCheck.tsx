@@ -3,8 +3,8 @@ import { useLayout } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
 import { lazy } from 'react';
 
-import MainContent from './MainContent';
 import { useRequire2faSetup } from '../../hooks/useRequire2faSetup';
+import MainContent from './MainContent';
 
 const AccountSecurityPage = lazy(() => import('../../account/security/AccountSecurityPage'));
 

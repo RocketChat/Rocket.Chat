@@ -2,13 +2,13 @@ import type { INotificationDesktop } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 
-import { useNotification } from './useNotification';
-import { useNotificationAllowed } from './useNotificationAllowed';
 import { createFakeSubscription } from '../../../tests/mocks/data';
-import { sdk } from '../../lib/SDKClient';
 import { onClientMessageReceived } from '../../lib/onClientMessageReceived';
 import { openNotifications } from '../../lib/openNotifications';
+import { sdk } from '../../lib/SDKClient';
 import { Subscriptions } from '../../stores';
+import { useNotification } from './useNotification';
+import { useNotificationAllowed } from './useNotificationAllowed';
 
 jest.mock('./useNotificationAllowed', () => ({
 	useNotificationAllowed: jest.fn(),

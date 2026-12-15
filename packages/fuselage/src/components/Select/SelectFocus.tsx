@@ -1,9 +1,9 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 import { use } from 'react';
 
-import { SelectWrapperContext } from './SelectWrapperContext';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import type { WebButtonRef, WebSelectControlAttributes } from '../../types/WebBoundProps';
+import { SelectWrapperContext } from './SelectWrapperContext';
 
 export type SelectFocusProps = WebSelectControlAttributes & {
 	/** Puts it after the values beside it. */

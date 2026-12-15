@@ -9,11 +9,11 @@ import type {
 import { wrapExceptions } from '@rocket.chat/tools';
 import ldapjs from 'ldapjs';
 
-import { logger, connLogger, searchLogger, authLogger, bindLogger, mapLogger } from './Logger';
-import { getLDAPConditionalSetting } from './getLDAPConditionalSetting';
-import { processLdapVariables, type LDAPVariableMap } from './processLdapVariables';
 import { ensureArray } from '../../../../lib/utils/arrayUtils';
 import { settings } from '../../../../server/settings';
+import { getLDAPConditionalSetting } from './getLDAPConditionalSetting';
+import { logger, connLogger, searchLogger, authLogger, bindLogger, mapLogger } from './Logger';
+import { processLdapVariables, type LDAPVariableMap } from './processLdapVariables';
 
 interface ILDAPEntryCallback<T> {
 	(entry: ldapjs.SearchEntry): T | undefined;

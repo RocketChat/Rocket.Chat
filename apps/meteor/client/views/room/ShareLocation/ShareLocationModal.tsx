@@ -4,9 +4,9 @@ import { useEndpoint, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import MapView from '../../../components/message/content/location/MapView';
 import { getGeolocationPermission } from './getGeolocationPermission';
 import { getGeolocationPosition } from './getGeolocationPosition';
-import MapView from '../../../components/message/content/location/MapView';
 
 export type ShareLocationModalProps = {
 	rid: IRoom['_id'];

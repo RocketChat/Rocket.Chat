@@ -1,4 +1,4 @@
-import { createTamagui, createTokens } from '@tamagui/web';
+import { createTamagui, createTokens } from '@tamagui/core';
 
 import { media as conditions } from './tamagui.media';
 import { media as breakpoints, themes, tokens, webTokens } from './tamagui.tokens';

@@ -3,7 +3,6 @@ import { describe, it } from 'node:test';
 import { escapeHTML } from '@rocket.chat/tools';
 import { expect } from 'chai';
 
-import '../../tests/mocks/lib/markdown/client.mocks';
 import { Markdown } from './markdown';
 import { filtered } from './parser/filtered/filtered';
 import { original } from './parser/original/original';
