@@ -1,16 +1,15 @@
-import type { ReactElement } from 'react';
+import { ListSkeleton } from '@rocket.chat/ui-client';
 
-import HeaderSkeleton from './Header/HeaderSkeleton';
 import RoomComposerSkeleton from './composer/RoomComposer/RoomComposerSkeleton';
+import HeaderSkeleton from './Header/HeaderSkeleton';
 import RoomLayout from './layout/RoomLayout';
-import MessageListSkeleton from '../../components/message/list/MessageListSkeleton';
 
-const RoomSkeleton = (): ReactElement => (
+const RoomSkeleton = () => (
 	<RoomLayout
 		header={<HeaderSkeleton />}
 		body={
 			<>
-				<MessageListSkeleton />
+				<ListSkeleton />
 				<RoomComposerSkeleton />
 			</>
 		}

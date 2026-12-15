@@ -3,17 +3,18 @@ import { useSetModal, useSettingsDispatch } from '@rocket.chat/ui-contexts';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import WarningModal from './WarningModal';
 import type { EditableSetting } from '../../EditableSettingsContext';
 import { useEditableSetting } from '../../EditableSettingsContext';
 import MemoizedSetting from '../../settings/Setting/MemoizedSetting';
 import SettingSkeleton from '../../settings/Setting/SettingSkeleton';
+import WarningModal from './WarningModal';
 
-type ABACEnabledToggleProps = {
+export type ABACEnabledToggleProps = {
 	hasABAC: 'loading' | boolean;
+	className?: string;
 };
 
-const ABACEnabledToggle = ({ hasABAC }: ABACEnabledToggleProps) => {
+const ABACEnabledToggle = ({ className, hasABAC }: ABACEnabledToggleProps) => {
 	const setting = useEditableSetting('ABAC_Enabled');
 	const setModal = useSetModal();
 	const dispatch = useSettingsDispatch();
@@ -89,6 +90,7 @@ const ABACEnabledToggle = ({ hasABAC }: ABACEnabledToggleProps) => {
 			hasResetButton={hasABAC && setting.packageValue !== setting.value}
 			onChangeValue={(value: SettingValue) => onChange(value === true)}
 			onResetButtonClick={() => onReset()}
+			className={className}
 		/>
 	);
 };

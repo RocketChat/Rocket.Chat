@@ -1,6 +1,6 @@
-import { OAuth2Client } from '../../server/oauth2/OAuth2Client';
 import type { App } from '../App';
 import type { IOAuth2ClientOptions } from './IOAuth2';
+import { OAuth2Client } from './OAuth2Client';
 
 /**
  * Placeholder factory for OAuth2Client in case

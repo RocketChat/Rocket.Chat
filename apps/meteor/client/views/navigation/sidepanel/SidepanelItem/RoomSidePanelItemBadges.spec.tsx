@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 
-import RoomSidePanelItemBadges from './RoomSidePanelItemBadges';
 import { createFakeSubscription } from '../../../../../tests/mocks/data';
+import RoomSidePanelItemBadges from './RoomSidePanelItemBadges';
 
 jest.mock('../omnichannel/SidePanelOmnichannelBadges', () => ({
 	__esModule: true,
@@ -67,7 +67,7 @@ describe('RoomSidePanelItemBadges', () => {
 			},
 		);
 
-		expect(screen.getByRole('status', { name: 'Invited January 1, 2025' })).toBeInTheDocument();
+		expect(screen.getByRole('status', { name: 'Invited January 1st, 2025' })).toBeInTheDocument();
 	});
 
 	it('should not render InvitationBadge when subscription does not have status INVITED', () => {

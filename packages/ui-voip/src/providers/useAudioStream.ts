@@ -1,20 +1,20 @@
 import type { MediaSignalingSession } from '@rocket.chat/media-signaling';
-import { useEffect, useState } from 'react';
+import { usePlayMediaStream } from '@rocket.chat/ui-media';
 
-import { usePlayMediaStream } from './usePlayMediaStream';
+import { useInstanceSnapshot } from '../context/useInstanceSnapshot';
 
 const getAudioStream = (instance?: MediaSignalingSession) => {
 	try {
-		const mainCall = instance?.getMainCall();
-		if (!mainCall) {
+		const instanceState = instance?.getState();
+		if (!instanceState?.confirmed) {
 			return null;
 		}
 
-		if (mainCall.hidden) {
+		if (instanceState.hidden) {
 			return null;
 		}
 
-		return mainCall.getRemoteMediaStream('main')?.stream || null;
+		return instanceState.remoteParticipant.getMediaStream('main')?.stream || null;
 	} catch (error) {
 		console.error('MediaCall: useAudioStream - Error getting remote media stream (main audio)', error);
 		return null;
@@ -22,30 +22,7 @@ const getAudioStream = (instance?: MediaSignalingSession) => {
 };
 
 export const useAudioStream = (instance?: MediaSignalingSession) => {
-	const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
-
-	useEffect(() => {
-		if (!instance) {
-			setRemoteStream(null);
-			return;
-		}
-
-		const syncRemoteStream = () => {
-			const nextStream = getAudioStream(instance);
-			setRemoteStream((oldStream) => {
-				if (!nextStream) {
-					return null;
-				}
-				return oldStream === nextStream ? oldStream : nextStream;
-			});
-		};
-
-		syncRemoteStream();
-
-		return instance.on('sessionStateChange', () => {
-			syncRemoteStream();
-		});
-	}, [instance]);
+	const remoteStream = useInstanceSnapshot(instance, getAudioStream);
 
 	return usePlayMediaStream(remoteStream);
 };

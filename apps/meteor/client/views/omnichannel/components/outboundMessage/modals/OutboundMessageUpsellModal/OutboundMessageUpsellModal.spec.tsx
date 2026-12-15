@@ -2,15 +2,15 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import OutboundMessageUpsellModal from './OutboundMessageUpsellModal';
 import { CONTACT_SALES_LINK, OUTBOUND_DOCS_LINK } from '../../constants';
+import OutboundMessageUpsellModal from './OutboundMessageUpsellModal';
 
 const openExternalLink = jest.fn();
 jest.mock('../../../../../../hooks/useExternalLink', () => ({
 	useExternalLink: jest.fn(() => openExternalLink),
 }));
 
-jest.mock('../../../../../../../app/utils/client', () => ({
+jest.mock('../../../../../../../client/lib/getURL', () => ({
 	getURL: (url: string) => url,
 }));
 

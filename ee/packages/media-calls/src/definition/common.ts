@@ -1,7 +1,7 @@
 import type { AtLeast, IMediaCall, IUser, MediaCallActorType, MediaCallContact, MediaCallSignedContact } from '@rocket.chat/core-typings';
 import type { CallFeature, CallRejectedReason, CallService } from '@rocket.chat/media-signaling';
 
-export type MinimalUserData = Pick<IUser, '_id' | 'username' | 'name' | 'freeSwitchExtension'>;
+export type MinimalUserData = Pick<IUser, '_id' | 'username' | 'name' | 'sipExtension'>;
 
 export type GetActorContactOptions = {
 	requiredType?: MediaCallActorType;
@@ -16,6 +16,7 @@ export type InternalCallParams = {
 	parentCallId?: string;
 	requestedBy?: MediaCallSignedContact;
 	features: CallFeature[];
+	divertedBy?: MediaCallContact;
 };
 
 export type MediaCallHeader = AtLeast<IMediaCall, '_id' | 'caller' | 'callee'>;
@@ -28,3 +29,9 @@ export class CallRejectedError extends Error {
 		super(message || 'call-rejected');
 	}
 }
+
+export type SignalProcessingOptions = {
+	// Some signals can be safely skipped when they are not relevant to the current call state, but
+	// if the signal was received via REST, we shouldn't return success without processing anything, so we throw an error instead
+	throwIfSkipped?: boolean;
+};

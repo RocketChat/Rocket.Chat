@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 
-import SidebarItemBadges from './SidebarItemBadges';
 import { createFakeSubscription } from '../../../../../tests/mocks/data';
+import SidebarItemBadges from './SidebarItemBadges';
 
 describe('SidebarItemBadges', () => {
 	const appRoot = mockAppRoot()
@@ -48,7 +48,7 @@ describe('SidebarItemBadges', () => {
 			},
 		);
 
-		expect(screen.getByRole('status', { name: 'Invited January 1, 2025' })).toBeInTheDocument();
+		expect(screen.getByRole('status', { name: 'Invited January 1st, 2025' })).toBeInTheDocument();
 	});
 
 	it('should not render InvitationBadge when subscription does not have status INVITED', () => {

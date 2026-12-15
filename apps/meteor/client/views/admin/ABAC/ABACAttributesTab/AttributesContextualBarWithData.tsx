@@ -2,10 +2,10 @@ import { ContextualbarSkeletonBody } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 
-import AttributesContextualBar from './AttributesContextualBar';
 import { ABACQueryKeys } from '../../../../lib/queryKeys';
+import AttributesContextualBar from './AttributesContextualBar';
 
-type AttributesContextualBarWithDataProps = {
+export type AttributesContextualBarWithDataProps = {
 	id: string;
 	onClose: () => void;
 };
