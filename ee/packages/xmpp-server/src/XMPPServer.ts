@@ -97,6 +97,11 @@ export class XMPPServer {
 		// Registered before the router's own ping, which answers every other address
 		this.iqHandlers.register('get', 'ping', NS_PING, (iq) => this.muc.answerOccupantPing(iq));
 		this.iqRequests = new IqTracker({ send: (stanza) => this.send(stanza), timeoutMs: this.config.iqTimeoutMs });
+		this.emitter.on('connection.established', ({ domain, direction }) => {
+			if (direction === 'inbound') {
+				this.checkRemoteRoomsOf(domain);
+			}
+		});
 		this.router = new StanzaRouter({
 			config: this.config,
 			events: this.emitter,
@@ -364,6 +369,8 @@ export class XMPPServer {
 		if (this.remoteMucSessions.has(key)) {
 			return;
 		}
+		const where = { roomJid: params.roomJid, localJid: params.localJid };
+		let lostAt: number | undefined;
 		const session = new RemoteMucSession({
 			roomJid: params.roomJid,
 			localBareJid: params.localJid,
@@ -371,8 +378,26 @@ export class XMPPServer {
 			maxHistoryStanzas: params.maxHistoryStanzas,
 			password: params.password,
 			send: (stanza) => this.send(stanza),
-			onJoined: (occupants) =>
-				this.emitter.emit('muc.remoteJoined', { roomJid: params.roomJid, localJid: params.localJid, nick: params.nick, occupants }),
+			requestIq: (iq) => this.requestIq(iq),
+			onLost: (loss) => {
+				lostAt = Date.now();
+				this.logger.warn({ ...where, ...loss }, 'A remote room no longer counts our member as an occupant; joining again');
+				this.emitter.emit('muc.remoteSessionLost', where);
+			},
+			onMessageRefused: (messageId) =>
+				this.logger.warn({ ...where, messageId }, "A remote room refused our member's message; it was not delivered"),
+			onRejoinAttempt: ({ attempt, error }) =>
+				this.logger.info(
+					{ ...where, attempt, ...(error && { err: error }) },
+					error ? 'Could not send a rejoin to a remote room' : 'Sent a rejoin to a remote room',
+				),
+			onJoined: (occupants) => {
+				if (lostAt !== undefined) {
+					this.logger.info({ ...where, downtimeMs: Date.now() - lostAt }, 'Rejoined a remote room');
+					lostAt = undefined;
+				}
+				this.emitter.emit('muc.remoteJoined', { roomJid: params.roomJid, localJid: params.localJid, nick: params.nick, occupants });
+			},
 			onJoinFailed: (condition) => {
 				this.remoteMucSessions.delete(key);
 				this.emitter.emit('muc.remoteJoinFailed', { roomJid: params.roomJid, localJid: params.localJid, condition });
@@ -418,6 +443,17 @@ export class XMPPServer {
 			return { ours: true };
 		}
 		return { ours: false, jid: this.disclosedRemoteOccupantJid(roomJid, nick) };
+	}
+
+	/** A server connected to us, which may have restarted and forgotten our members in its rooms (fmn-spiral-6 room-rejoin R4) */
+	private checkRemoteRoomsOf(domain: string): void {
+		const peer = domain.toLowerCase();
+		for (const session of this.remoteMucSessions.values()) {
+			const roomDomain = session.roomJid.split('@').pop()?.toLowerCase() ?? '';
+			if (roomDomain === peer || roomDomain.endsWith(`.${peer}`)) {
+				void session.roomDomainConnected();
+			}
+		}
 	}
 
 	/** Whether we hold a session for this user in this remote room (sessions do not survive a restart). */
@@ -526,6 +562,8 @@ export class XMPPServer {
 			session.handlePresence(stanza);
 		} else if (stanza.attrs.type === 'groupchat') {
 			session.handleMessage(stanza);
+		} else if (stanza.attrs.type === 'error') {
+			session.handleMessageError(stanza);
 		}
 		return true;
 	}

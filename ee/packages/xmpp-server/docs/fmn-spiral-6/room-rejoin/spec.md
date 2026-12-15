@@ -1,16 +1,17 @@
 ---
 status: implemented
 standards: [XEP-0045, XEP-0410]
-code: [src/muc/MucRoom.ts, src/muc/MucService.ts, src/XMPPServer.ts]
-tests: [src/muc/MucRoom.spec.ts, src/muc/MucService.spec.ts]
+code: [src/muc/MucRoom.ts, src/muc/MucService.ts, src/muc/RemoteMucSession.ts, src/XMPPServer.ts]
+tests: [src/muc/MucRoom.spec.ts, src/muc/MucService.spec.ts, src/muc/RemoteMucSession.spec.ts, src/XMPPServer.spec.ts]
 ---
 
-# Spec: Clients find out they left a hosted room
+# Spec: Clients find out they left a room
 
 ## Summary
 
 An XMPP client that believes it is in a room hosted here, but is not, is told so and joins again
-instead of sending into nothing.
+instead of sending into nothing. Rocket.Chat, as the client of a room hosted on another server,
+does the same.
 
 ## Motivation
 
@@ -21,6 +22,13 @@ its messages were dropped without an answer, and its XEP-0410 self-ping got a `r
 server's own ping handler, so it never rejoined. The native hosted-muc spec does not cover either
 case, and this spec adds to it without changing it.
 
+The same happens the other way. When the server hosting a room restarts, the room forgets the
+Rocket.Chat members who were in it, while their sessions here stay joined: the room refuses their
+messages, nothing reaches them, and nothing rejoins until this side's service restarts
+([remote-muc](../../specs/remote-muc.md) R4). Found 2026-12-14 on the AWS pair, after rc2's XMPP
+service restarted. The accepted [connection-recovery](../../intents/connection-recovery.md) intent
+sets how a lost session is detected and rejoined; R3 to R6 are the part of it this needs.
+
 ## Behaviour
 
 - **R1** A groupchat message with a body or a retraction from a sender who is not an occupant MUST
@@ -30,29 +38,50 @@ case, and this spec adds to it without changing it.
   `item-not-found` when the room does not exist. A ping to the room's bare JID or to the server is
   answered by the server as before.
 
+Rocket.Chat as the client of a room hosted on another server:
+
+- **R3** A member's session in a remote room is lost when the room answers a message the session
+  sent with `not-acceptable`; when the room sends the session's own presence `unavailable`
+  (status 110) with status 332 (service shutdown), or 307 together with 333 (removed for a
+  technical error); or when a self-ping (XEP-0410) is answered with an error other than
+  `service-unavailable`, `feature-not-implemented`, `remote-server-not-found` or
+  `remote-server-timeout`. A self-ping that times out or cannot be sent changes nothing.
+- **R4** A joined session self-pings after 15 minutes without a stanza from the room, and at once
+  when the room's domain, or a domain it is a subdomain of, opens an inbound connection.
+- **R5** A lost session emits `muc.remoteSessionLost` and joins again at once, with the same nick,
+  password and history cap. Until the room accepts it, the join is repeated with the route backoff
+  ([s2s-connectivity](../../specs/s2s-connectivity.md) R10: up to 1 s, doubling to 5 min) for as
+  long as the session exists. A rejoin answered with `forbidden`, `registration-required`,
+  `not-authorized`, `item-not-found` or `not-allowed` ends the session as a refused first join does
+  (remote-muc R5); any other error is retried.
+- **R6** The loss and the rejoin are logged, with the message id the room refused when there is
+  one; nothing is posted in the Rocket.Chat room. History the room replays on the rejoin is stored
+  once ([message-deduplication](../../specs/message-deduplication.md) R1).
+
 ## Design
 
 The room answers the self-ping, since only it knows its occupants. Its handler is registered in
 the IQ registry before the router's ping handler, and declines anything that is not an occupant
 JID, so the router keeps answering every other ping.
 
+The remote-room session decides when it is lost and rejoins itself, since it holds the nick,
+password and history cap of its join, and the state that tells a first join (remote-muc R5, never
+retried) from a rejoin. The server gives it the IQ requests for the self-ping, routes the room's
+error messages to it, and asks every session in a domain to self-ping when that domain connects.
+
 ## Out of scope
 
 - Keeping occupants across a restart (native hosted-muc D2 is unchanged).
+- Telling the sender that the message the room refused was not delivered (connection-recovery's
+  ephemeral notice). The refused message is logged, and not sent again.
+- A session the room ended on purpose (ban, kick, removal, destroyed room): it is not rejoined,
+  and removing the member from the channel, as connection-recovery asks, is left to that intent.
 
 ## Known defects
 
-### D1 Rocket.Chat does not notice it left a room hosted on another server
-
-The other half of this spec's motivation, with Rocket.Chat as the client: when the server hosting a
-room restarts, the room forgets the Rocket.Chat members who were in it, while their sessions here stay
-`joined`. The room answers their messages with `not-acceptable` (R1 on a Rocket.Chat host), which the
-session drops, and the session never self-pings, so nothing rejoins until this side's service restarts
-([remote-muc](../../specs/remote-muc.md) R4). Found 2026-12-14 on the AWS pair: after rc2's XMPP
-service restarted, alice@rc1 stayed in rc2's room on rc1, and messages stopped in both directions; a
-room created after the restart worked. Expected: a `not-acceptable` answer to a message this session
-sent, or a failed self-ping, rejoins the room. Test: `RemoteMucSession.spec.ts`, skipped.
+None.
 
 ## References
 
-- XEP-0045 section 7.4; XEP-0410.
+- XEP-0045 section 7.4 and status codes 332, 333; XEP-0410.
+- [connection-recovery](../../intents/connection-recovery.md) Constraints.
