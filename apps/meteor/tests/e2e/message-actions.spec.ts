@@ -34,67 +34,29 @@ test.describe.serial('message-actions', () => {
 		await poHomeChannel.gotoChannel(targetChannel);
 	});
 
-	test('expect reply the message', async ({ page }) => {
+	test('reply and toggle following with the thread open and closed', async ({ page }) => {
 		await poHomeChannel.content.sendMessage('this is a message for reply');
 		await poHomeChannel.content.openReplyInThread();
-		await poHomeChannel.threadComposer.inputMessage.type('this is a reply message');
+		await poHomeChannel.threadComposer.inputMessage.fill('this is a reply message');
 		await page.keyboard.press('Enter');
-
 		await expect(poHomeChannel.content.lastUserThreadMessage).toHaveText('this is a reply message');
-	});
 
-	// with thread open we listen to the subscription and update the collection from there
-	test('expect follow/unfollow message with thread open', async ({ page }) => {
-		await test.step('start thread', async () => {
-			await poHomeChannel.content.sendMessage('this is a message for reply');
-			await poHomeChannel.content.openReplyInThread();
-			await page.getByRole('dialog').locator(`role=textbox[name="Message #${targetChannel}"]`).fill('this is a reply message');
-			await page.keyboard.press('Enter');
-			await expect(poHomeChannel.content.lastUserThreadMessage).toHaveText('this is a reply message');
-		});
+		const message = poHomeChannel.content.lastUserMessage;
+		const following = message.getByRole('button', { name: 'Following' });
+		const notFollowing = message.getByRole('button', { name: 'Not following' });
 
-		await test.step('unfollow thread', async () => {
-			const unFollowButton = poHomeChannel.content.lastUserMessage.getByRole('button', { name: 'Following' });
-			await expect(unFollowButton).toBeVisible();
+		const toggleFollowing = async () => {
+			await expect(following).toBeVisible();
+			await following.click();
+			await expect(notFollowing).toBeVisible();
+			await notFollowing.click();
+			await expect(following).toBeVisible();
+		};
 
-			await unFollowButton.click();
-		});
-
-		await test.step('follow thread', async () => {
-			const followButton = poHomeChannel.content.lastUserMessage.getByRole('button', { name: 'Not following' });
-			await expect(followButton).toBeVisible();
-			await followButton.click();
-			await expect(poHomeChannel.content.lastUserMessage.getByRole('button', { name: 'Following' })).toBeVisible();
-		});
-	});
-
-	// with thread closed we depend on message changed updates
-	test('expect follow/unfollow message with thread closed', async ({ page }) => {
-		await test.step('start thread', async () => {
-			await poHomeChannel.content.sendMessage('this is a message for reply');
-			await poHomeChannel.content.openReplyInThread();
-			await poHomeChannel.threadComposer.inputMessage.fill('this is a reply message');
-			await page.keyboard.press('Enter');
-			await expect(poHomeChannel.content.lastUserThreadMessage).toHaveText('this is a reply message');
-		});
-
-		await test.step('close thread before testing closed-thread behavior', async () => {
-			await poHomeChannel.btnContextualbarClose.click();
-			await expect(poHomeChannel.btnContextualbarClose).toBeHidden();
-		});
-
-		await test.step('unfollow thread', async () => {
-			const unFollowButton = poHomeChannel.content.lastUserMessage.getByRole('button', { name: 'Following' });
-			await expect(unFollowButton).toBeVisible();
-			await unFollowButton.click();
-		});
-
-		await test.step('follow thread', async () => {
-			const followButton = poHomeChannel.content.lastUserMessage.getByRole('button', { name: 'Not following' });
-			await expect(followButton).toBeVisible();
-			await followButton.click();
-			await expect(poHomeChannel.content.lastUserMessage.getByRole('button', { name: 'Following' })).toBeVisible();
-		});
+		await test.step('unfollow and follow with the thread open', toggleFollowing);
+		await poHomeChannel.btnContextualbarClose.click();
+		await expect(poHomeChannel.btnContextualbarClose).toBeHidden();
+		await test.step('unfollow and follow with the thread closed', toggleFollowing);
 	});
 
 	test('expect edit the message', async ({ page }) => {
@@ -160,18 +122,14 @@ test.describe.serial('message-actions', () => {
 		await expect(poHomeChannel.content.lastUserMessageBody).toHaveText('Message to star');
 	});
 
-	test('expect copy the message content to clipboard', async ({ page, context }) => {
+	test('copy the message text and link to the clipboard', async ({ page, context }) => {
 		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 		await poHomeChannel.content.sendMessage('Message to copy');
 		await poHomeChannel.content.openLastMessageMenu();
 		await page.locator('role=menuitem[name="Copy text"]').click();
 
 		await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('Message to copy');
-	});
 
-	test('expect copy the message link to clipboard', async ({ page, context }) => {
-		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-		await poHomeChannel.content.sendMessage('Message to permalink');
 		await poHomeChannel.content.openLastMessageMenu();
 		await page.locator('role=menuitem[name="Copy link"]').click();
 

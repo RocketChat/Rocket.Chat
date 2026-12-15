@@ -319,7 +319,7 @@ test.describe('SAML', () => {
 		});
 	};
 
-	test('Logout - Rocket.Chat only', async ({ page, api }) => {
+	test('Local logout preserves the IdP session until single sign-out', async ({ page, api }) => {
 		await test.step('Configure logout to only logout from Rocket.Chat', async () => {
 			await expect((await setSettingValueById(api, 'SAML_Custom_Default_logout_behaviour', 'Local')).status()).toBe(200);
 		});
@@ -327,19 +327,16 @@ test.describe('SAML', () => {
 		await loginViaProvider(page, 'samluser1');
 		await doLogoutStep(page);
 
-		await test.step('expect IdP to redirect back automatically on new login request', async () => {
-			await poRegistration.btnLoginWithSaml.click();
-
-			await expect(page).toHaveURL('/home');
-		});
-	});
-
-	test('Logout - Single Sign Out', async ({ page, api }) => {
 		await test.step('Configure logout to terminate SAML session', async () => {
 			await expect((await setSettingValueById(api, 'SAML_Custom_Default_logout_behaviour', 'SAML')).status()).toBe(200);
 		});
 
-		await loginViaProvider(page, 'samluser1');
+		await test.step('expect IdP to redirect back automatically on new login request', async () => {
+			await poRegistration.btnLoginWithSaml.click();
+			await expect(page).toHaveURL('/home');
+			await expect(page.getByRole('button', { name: 'User menu' })).toBeVisible();
+		});
+
 		await doLogoutStep(page);
 
 		await test.step('expect IdP to show login form on new login request', async () => {
@@ -451,23 +448,6 @@ test.describe('SAML', () => {
 		});
 	});
 
-	test('User Mapping - Custom Role', async ({ page, api }) => {
-		await loginViaProvider(page, 'samluser4');
-
-		await test.step('expect users role to have been mapped correctly', async () => {
-			const user = await getUserInfo(api, 'samluser4');
-
-			expect(user).toBeDefined();
-			expect(user?.username).toBe('samluser4');
-			expect(user?.name).toBe('Saml User 4');
-			expect(user?.emails).toBeDefined();
-			expect(user?.emails?.[0].address).toBe('samluser4@example.com');
-			expect(user?.roles).toBeDefined();
-			expect(user?.roles?.length).toBe(1);
-			expect(user?.roles).toContain(samlRoleId);
-		});
-	});
-
 	test('Redirect parallel logins to the invited group and to home without an invite', async ({ page, browser }) => {
 		const page2 = await browser.newPage();
 		const poRegistration2 = new Registration(page2);
@@ -497,7 +477,7 @@ test.describe('SAML', () => {
 		await page2.close();
 	});
 
-	test('Remove invite token from session storage if invite is not used', async ({ page }) => {
+	test('Clear an unused invite and apply the custom role on login', async ({ page, api }) => {
 		await poRegistration.gotoInvite(inviteId);
 		await page.getByRole('link', { name: 'Back to login' }).click();
 
@@ -505,9 +485,22 @@ test.describe('SAML', () => {
 
 		await poRegistration.goto();
 		await poRegistration.btnLoginWithSaml.click();
-		await doLoginStep(page, 'samluser2');
+		await doLoginStep(page, 'samluser4');
 
 		expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual('null');
+
+		await test.step('expect users role to have been mapped correctly', async () => {
+			const user = await getUserInfo(api, 'samluser4');
+
+			expect(user).toBeDefined();
+			expect(user?.username).toBe('samluser4');
+			expect(user?.name).toBe('Saml User 4');
+			expect(user?.emails).toBeDefined();
+			expect(user?.emails?.[0].address).toBe('samluser4@example.com');
+			expect(user?.roles).toBeDefined();
+			expect(user?.roles?.length).toBe(1);
+			expect(user?.roles).toContain(samlRoleId);
+		});
 	});
 
 	test('Login - User without username can set initial username during first login', async ({ page, api }) => {
