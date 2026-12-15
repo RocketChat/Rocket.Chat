@@ -296,7 +296,7 @@ const findAllChatMetricsByAgentAsync = async ({
 		departmentId,
 	});
 
-	const result: Record<string, { open: number; closed: number; onhold: number }> = {};
+	const result: Record<string, { open: number; closed: number; onhold: number }> = Object.create(null);
 	const countsOf = (agent: unknown) => {
 		result[String(agent)] ??= { open: 0, closed: 0, onhold: 0 };
 		return result[String(agent)];
