@@ -1,3 +1,7 @@
+import { de } from 'date-fns/locale/de';
+import { enUS } from 'date-fns/locale/en-US';
+import { setDefaultOptions } from 'date-fns/setDefaultOptions';
+
 import { getPresetRange } from './dateRangePresets';
 
 // Built from local date parts on purpose: the presets are calendar days in the
@@ -37,5 +41,15 @@ describe('getPresetRange', () => {
 
 	it('sends no bounds for all dates', () => {
 		expect(getPresetRange('alldates', tuesday)).toEqual({ start: '', end: '' });
+	});
+
+	it('keeps Sunday first when the app locale starts weeks on Monday', () => {
+		setDefaultOptions({ locale: de });
+		try {
+			expect(getPresetRange('thisWeek', tuesday)).toEqual({ start: '2026-12-13', end: '2026-12-15' });
+			expect(getPresetRange('previousWeek', tuesday)).toEqual({ start: '2026-12-06', end: '2026-12-12' });
+		} finally {
+			setDefaultOptions({ locale: enUS });
+		}
 	});
 });
