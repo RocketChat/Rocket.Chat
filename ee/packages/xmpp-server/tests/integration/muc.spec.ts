@@ -208,18 +208,20 @@ describe('MUC integration: hosted room joined across servers', () => {
 		expect(left).toMatchObject({ nick: 'heidi', reason: 'unreachable' });
 		expect(hostServer.listMucOccupants('dropped')?.map((o) => o.nick)).not.toContain('heidi');
 	});
-	// Last in the file: it stops the hosting server.
+
 	it('removes nobody when the hosting server stops while stanzas to an unreachable occupant wait (hosted-muc R22)', async () => {
-		// Its own server for b.localhost, so the suite's shared one is left to afterAll
+		// Its own pair of servers, so no connection opened by the tests above carries its stanzas
+		const sharedPorts = new Map(ports);
+		const ivansHost = await startServer('a.localhost');
 		const ivansServer = await startServer('b.localhost');
 		try {
-			hostServer.mucCreateRoom({ roomId: 'stopping', public: true });
+			ivansHost.mucCreateRoom({ roomId: 'stopping', public: true });
 
-			const roomJid = `stopping@${hostServer.mucDomain}`;
+			const roomJid = `stopping@${ivansHost.mucDomain}`;
 			const hostSideLeaves: XMPPServerEventMap['muc.occupantLeft'][] = [];
 			const lostOutbound: string[] = [];
-			hostServer.on('muc.occupantLeft', (e) => hostSideLeaves.push(e));
-			hostServer.on('connection.lost', (e) => e.direction === 'outbound' && lostOutbound.push(e.domain));
+			ivansHost.on('muc.occupantLeft', (e) => hostSideLeaves.push(e));
+			ivansHost.on('connection.lost', (e) => e.direction === 'outbound' && lostOutbound.push(e.domain));
 
 			const remoteSideJoins: string[] = [];
 			ivansServer.on('muc.remoteJoined', (e) => remoteSideJoins.push(e.roomJid));
@@ -232,13 +234,15 @@ describe('MUC integration: hosted room joined across servers', () => {
 			await waitFor(() => (lostOutbound.includes('b.localhost') ? true : undefined));
 
 			// Queued while the route to the stopped server reconnects, then abandoned by the stop
-			hostServer.mucBroadcastMessage({ roomId: 'stopping', fromNick: 'system', body: 'anyone there?' });
-			await hostServer.stop();
+			ivansHost.mucBroadcastMessage({ roomId: 'stopping', fromNick: 'system', body: 'anyone there?' });
+			await ivansHost.stop();
 			await new Promise((resolve) => setTimeout(resolve, 100));
 
 			expect(hostSideLeaves.filter((e) => e.roomId === 'stopping')).toEqual([]);
 		} finally {
 			await ivansServer.stop();
+			await ivansHost.stop();
+			sharedPorts.forEach((port, domain) => ports.set(domain, port));
 		}
 	});
 });
