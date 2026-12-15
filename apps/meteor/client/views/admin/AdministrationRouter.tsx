@@ -3,12 +3,12 @@ import { useRouter } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
 import { Suspense, useEffect } from 'react';
 
-import AdministrationLayout from './AdministrationLayout';
-import { getAdminSidebarItems } from './sidebarItems';
 import { useExternalLink } from '../../hooks/useExternalLink';
 import type { Item, SidebarDivider, SidebarItem } from '../../lib/createSidebarItems';
 import { isGoRocketChatLink } from '../../lib/createSidebarItems';
 import SettingsProvider from '../../providers/SettingsProvider';
+import AdministrationLayout from './AdministrationLayout';
+import { getAdminSidebarItems } from './sidebarItems';
 
 const isSidebarDivider = (sidebarItem: SidebarItem): sidebarItem is SidebarDivider => {
 	return (sidebarItem as SidebarDivider).divider === true;

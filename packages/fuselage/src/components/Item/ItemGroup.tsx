@@ -1,16 +1,16 @@
 import { styled, View } from '@tamagui/core';
 import { useMemo } from 'react';
 
-import type { ItemGroupContract } from './Item.contract';
-import { ItemGroupContext } from './ItemGroupContext';
-import type { ItemPartProps } from './types';
-import { useIdRegistry } from './useIdRegistry';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { pickVirtualizedListStyle } from '../../helpers/pickVirtualizedListStyle';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { VirtualizedListAttributes, WebDivRef, WebOlRef, WebUlRef } from '../../types/WebElementAttributes';
+import type { ItemGroupContract } from './Item.contract';
+import { ItemGroupContext } from './ItemGroupContext';
+import type { ItemPartProps } from './types';
+import { useIdRegistry } from './useIdRegistry';
 
 export type ItemGroupProps = ItemPartProps<ItemGroupContract> &
 	VirtualizedListAttributes & {

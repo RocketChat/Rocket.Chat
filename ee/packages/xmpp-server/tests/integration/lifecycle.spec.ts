@@ -3,9 +3,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { mockModel } from '@rocket.chat/models/testing';
 
-import { XMPPServer } from '../../src/XMPPServer';
 import { ConnectionFailedError } from '../../src/errors';
 import { XMPPServerService } from '../../src/service/XMPPServerService';
+import { XMPPServer } from '../../src/XMPPServer';
 
 const settings = new Map<string, unknown>();
 const hasModule = jest.fn<Promise<boolean>, [string]>();

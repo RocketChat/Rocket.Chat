@@ -7,7 +7,6 @@ import mem from 'mem';
 import { AuthorizationUtils } from './AuthorizationUtils';
 import { canAccessRoom } from './canAccessRoom';
 import { canReadRoom } from './canReadRoom';
-
 import './canAccessRoomLivechat';
 
 // Register as class

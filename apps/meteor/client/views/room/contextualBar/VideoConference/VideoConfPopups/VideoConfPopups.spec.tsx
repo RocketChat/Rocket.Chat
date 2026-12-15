@@ -1,9 +1,9 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen, waitFor } from '@testing-library/react';
 
-import VideoConfPopups from './VideoConfPopups';
 import { createFakeRoom } from '../../../../../../tests/mocks/data';
 import { createFakeVideoConfCall, createFakeIncomingCall } from '../../../../../../tests/mocks/utils/video-conference';
+import VideoConfPopups from './VideoConfPopups';
 
 const fakeRoom = createFakeRoom({ t: 'd' });
 const fakeDirectVideoConfCall = createFakeVideoConfCall({ type: 'direct', rid: fakeRoom._id });

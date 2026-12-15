@@ -1,10 +1,10 @@
-import type { ViteManifest } from './clientEntryTags';
-import { getClientEntryTags } from './clientEntryTags';
-import { injectIntoHead } from './inject';
 import { settings } from '../../settings';
 import { SystemLogger } from '../logger/system';
 import { readPrivateAssetText } from '../privateAssets';
 import { getRootUrlPathPrefix } from '../rootUrl';
+import type { ViteManifest } from './clientEntryTags';
+import { getClientEntryTags } from './clientEntryTags';
+import { injectIntoHead } from './inject';
 
 // The web client is built by Vite; the page the server renders loads it through these tags.
 const MANIFEST = 'vite-manifest.json';

@@ -1,5 +1,4 @@
 import type { ActionableElement } from '../blocks/ActionableElement.js';
-import type { Option } from '../blocks/Option.js';
 import type { ButtonElement } from '../blocks/elements/ButtonElement.js';
 import type { ChannelsSelectElement } from '../blocks/elements/ChannelsSelectElement.js';
 import type { CheckboxElement } from '../blocks/elements/CheckboxElement.js';
@@ -27,6 +26,7 @@ import type { ToggleSwitchElement } from '../blocks/elements/ToggleSwitchElement
 import type { UrlTextInputElement } from '../blocks/elements/UrlTextInputElement.js';
 import type { UsersSelectElement } from '../blocks/elements/UsersSelectElement.js';
 import type { RichTextBlock } from '../blocks/layout/RichTextBlock.js';
+import type { Option } from '../blocks/Option.js';
 
 export type ActionOf<TElement extends ActionableElement> = TElement extends ButtonElement
 	? ButtonElement['value']

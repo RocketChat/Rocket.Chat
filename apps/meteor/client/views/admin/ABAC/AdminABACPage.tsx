@@ -4,6 +4,9 @@ import { ContextualbarDialog, links, Page, PageContent, PageHeader } from '@rock
 import { useSetting, useRouteParameter, useRouter } from '@rocket.chat/ui-contexts';
 import { Trans, useTranslation } from 'react-i18next';
 
+import PageHeaderNotice from '../../../components/PageHeaderNotice';
+import { useExternalLink } from '../../../hooks/useExternalLink';
+import { useLdapSync } from '../../../hooks/useLdapSync';
 import AttributesContextualBar from './ABACAttributesTab/AttributesContextualBar';
 import AttributesContextualBarWithData from './ABACAttributesTab/AttributesContextualBarWithData';
 import AttributesPage from './ABACAttributesTab/AttributesPage';
@@ -15,9 +18,6 @@ import SettingsPage from './ABACSettingTab/SettingsPage';
 import AdminABACTabs from './AdminABACTabs';
 import { useABACTabPermissions } from './hooks/useABACTabPermissions';
 import { useIsABACAvailable } from './hooks/useIsABACAvailable';
-import PageHeaderNotice from '../../../components/PageHeaderNotice';
-import { useExternalLink } from '../../../hooks/useExternalLink';
-import { useLdapSync } from '../../../hooks/useLdapSync';
 
 export type AdminABACPageProps = {
 	shouldShowWarning: boolean;

@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 
-import { useRoomIconLabel } from './useRoomIconLabel';
 import { createFakeSubscription } from '../../../tests/mocks/data';
+import { useRoomIconLabel } from './useRoomIconLabel';
 
 const wrapper = mockAppRoot()
 	.withTranslations('en', 'core', {

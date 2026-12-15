@@ -1,9 +1,9 @@
 import { Box } from '@rocket.chat/fuselage';
 
-import MainTile from './MainTile.js';
-import ThumbnailTile from './ThumbnailTile.js';
-import { mainStreamStyles, spotlightSelfPipStyles } from './stageStyles.js';
 import type { StageTile } from '../lib/stageTiles.js';
+import MainTile from './MainTile.js';
+import { mainStreamStyles, spotlightSelfPipStyles } from './stageStyles.js';
+import ThumbnailTile from './ThumbnailTile.js';
 
 export type SpotlightLayoutProps = {
 	featured: StageTile;

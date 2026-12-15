@@ -2,10 +2,10 @@ import type { ILivechatInquiryRecord, SelectedAgent, ILivechatDepartment } from 
 import { LivechatDepartment, LivechatInquiry, LivechatRooms } from '@rocket.chat/models';
 
 import { notifyOnLivechatInquiryChanged, notifyOnRoomChangedById } from '../../../../server/lib/notifyListener';
-import { allowAgentSkipQueue } from '../../../../server/lib/omnichannel/Helper';
-import { saveQueueInquiry } from '../../../../server/lib/omnichannel/QueueManager';
 import { setDepartmentForGuest } from '../../../../server/lib/omnichannel/departmentsLib';
+import { allowAgentSkipQueue } from '../../../../server/lib/omnichannel/Helper';
 import { beforeRouteChat } from '../../../../server/lib/omnichannel/hooks';
+import { saveQueueInquiry } from '../../../../server/lib/omnichannel/QueueManager';
 import { online } from '../../../../server/lib/omnichannel/service-status';
 import { settings } from '../../../../server/settings';
 import { cbLogger } from '../../lib/omnichannel/logger';

@@ -1,8 +1,8 @@
 import { useRedirectToSetupWizard } from '@rocket.chat/ui-setup-wizard';
 import { useEffect, Suspense, useSyncExternalStore } from 'react';
 
+import { appLayout } from '../../lib/appLayout';
 import DocumentTitleWrapper from './DocumentTitleWrapper';
-import PageLoading from './PageLoading';
 import { useAnalytics } from './hooks/useAnalytics';
 import { useAnalyticsEventTracking } from './hooks/useAnalyticsEventTracking';
 import { useAutoupdate } from './hooks/useAutoupdate';
@@ -30,7 +30,7 @@ import { useOAuthPopupCommands } from './hooks/useOAuthPopupCommands';
 import { useSettingsOnLoadSiteUrl } from './hooks/useSettingsOnLoadSiteUrl';
 import { useShareSessionWithOtherClients } from './hooks/useShareSessionWithOtherClients';
 import { useStartupEvent } from './hooks/useStartupEvent';
-import { appLayout } from '../../lib/appLayout';
+import PageLoading from './PageLoading';
 
 const AppLayout = () => {
 	useEffect(() => {

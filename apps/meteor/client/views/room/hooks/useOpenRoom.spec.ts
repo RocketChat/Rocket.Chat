@@ -3,11 +3,11 @@ import { LayoutContext } from '@rocket.chat/ui-contexts';
 import { renderHook, waitFor } from '@testing-library/react';
 import { createElement, useContext, type ReactNode } from 'react';
 
-import { useOpenRoom } from './useOpenRoom';
 import { createFakeRoom, createFakeSubscription } from '../../../../tests/mocks/data';
-import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
 import { RoomNotFoundError } from '../../../lib/errors/RoomNotFoundError';
+import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
 import { Rooms, Subscriptions } from '../../../stores';
+import { useOpenRoom } from './useOpenRoom';
 
 jest.mock('../../../lib/LegacyRoomManager', () => ({
 	LegacyRoomManager: { open: jest.fn(), close: jest.fn() },

@@ -45,7 +45,7 @@
 	"devDependencies": {
 		"@rocket.chat/ddp-client": "workspace:^",
 		"@types/lodash.debounce": "^4.0.9",
-		"@types/node": "~24.13.6",
+		"@types/node": "~26.6.11",
 		"@types/sanitize-html": "~2.16.2",
 		"jest": "~30.5.2",
 		"jest-qase-reporter": "^2.6.0",

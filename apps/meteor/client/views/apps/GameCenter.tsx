@@ -4,10 +4,10 @@ import { useRoomToolbox } from '@rocket.chat/ui-contexts';
 import { useState } from 'react';
 import type { MouseEvent } from 'react';
 
-import GameCenterContainer from './GameCenterContainer';
-import GameCenterList from './GameCenterList';
 import { useExternalComponentsQuery } from '../../hooks/useExternalComponentsQuery';
 import { preventSyntheticEvent } from '../../lib/utils/preventSyntheticEvent';
+import GameCenterContainer from './GameCenterContainer';
+import GameCenterList from './GameCenterList';
 
 export type IGame = IExternalComponent;
 

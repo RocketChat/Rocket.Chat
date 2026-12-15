@@ -1,9 +1,9 @@
 import { styled, View } from '@tamagui/core';
 
-import type { WebContextualbarSkeletonContentProps } from './ContextualbarWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import { Skeleton } from '../Skeleton';
+import type { WebContextualbarSkeletonContentProps } from './ContextualbarWebProps';
 
 export type ContextualbarSkeletonContentProps = WebContextualbarSkeletonContentProps;
 

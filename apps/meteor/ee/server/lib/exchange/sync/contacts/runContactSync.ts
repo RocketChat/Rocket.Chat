@@ -11,8 +11,8 @@ import {
 } from '@rocket.chat/exchange';
 import { ExchangeContactSyncState, Users } from '@rocket.chat/models';
 
-import { syncUserContacts } from './syncUserContacts';
 import { settings } from '../../../../../../server/settings';
+import { syncUserContacts } from './syncUserContacts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

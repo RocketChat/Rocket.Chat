@@ -4,9 +4,9 @@ import type { Duplex } from 'node:stream';
 import { Session } from '@rocket.chat/ddp-server';
 import { WebSocketServer } from 'ws';
 
+import { getRootUrlPathPrefix } from '../rootUrl';
 import { ddpServer } from './ddpServer';
 import { lifecycle } from './sessions';
-import { getRootUrlPathPrefix } from '../rootUrl';
 
 type DdpTransport = 'raw' | 'sockjs';
 

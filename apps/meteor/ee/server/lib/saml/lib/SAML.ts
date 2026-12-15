@@ -6,9 +6,6 @@ import { CredentialTokens, Rooms, Users, Roles, SamlUsedAssertions } from '@rock
 import { Random } from '@rocket.chat/random';
 import { escapeRegExp, escapeHTML } from '@rocket.chat/tools';
 
-import { SAMLServiceProvider } from './ServiceProvider';
-import { SAMLUtils } from './Utils';
-import { getSAMLEnvelope } from './getSAMLEnvelope';
 import { i18n } from '../../../../../lib/i18n';
 import { ensureArray } from '../../../../../lib/utils/arrayUtils';
 import { insertUser } from '../../../../../server/lib/auth/insertUser';
@@ -23,6 +20,9 @@ import type { ISAMLAction } from '../definition/ISAMLAction';
 import type { ISAMLGlobalSettings } from '../definition/ISAMLGlobalSettings';
 import type { ISAMLUser } from '../definition/ISAMLUser';
 import type { IServiceProviderOptions } from '../definition/IServiceProviderOptions';
+import { getSAMLEnvelope } from './getSAMLEnvelope';
+import { SAMLServiceProvider } from './ServiceProvider';
+import { SAMLUtils } from './Utils';
 
 const showErrorMessage = function (res: ServerResponse, err: string): void {
 	res.writeHead(200, {

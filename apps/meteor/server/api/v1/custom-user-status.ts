@@ -15,8 +15,8 @@ import { escapeRegExp } from '@rocket.chat/tools';
 
 import { deleteCustomUserStatus } from '../../meteor-methods/users/deleteCustomUserStatus';
 import { insertOrUpdateUserStatus } from '../../meteor-methods/users/insertOrUpdateUserStatus';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
 type CustomUserStatusListProps = PaginatedRequest<{ name?: string; _id?: string }>;

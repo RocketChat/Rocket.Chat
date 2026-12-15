@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import CallStageArea from './CallStageArea.js';
 import { buildScreenStream, remoteParticipants, withCall } from '../fixtures/callFixtures.js';
 import { CallSurface, conferenceAppRoot, withConferenceWindow } from '../fixtures/storyFixtures.js';
+import CallStageArea from './CallStageArea.js';
 
 /** The tiles of a call running in this window in each layout, with the reactions rising over them. */
 const meta = {

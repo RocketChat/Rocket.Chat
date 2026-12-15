@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { FlexTab } from './flextab';
 import { Modal } from '../modals/modal';
+import { FlexTab } from './flextab';
 
 class ConfirmPruneMessageModal extends Modal {
 	constructor(page: Page) {

@@ -3,9 +3,9 @@ import { ContextualbarSkeletonBody } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 
+import NotAvailableCallout from '../components/NotAvailableCallout';
 import TagEdit from './TagEdit';
 import TagEditWithDepartmentData from './TagEditWithDepartmentData';
-import NotAvailableCallout from '../components/NotAvailableCallout';
 
 const TagEditWithData = ({ tagId, onClose }: { tagId: ILivechatTag['_id']; onClose: () => void }) => {
 	const getTagById = useEndpoint('GET', '/v1/livechat/tags/:tagId', { tagId });

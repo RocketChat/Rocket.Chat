@@ -2,11 +2,11 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import TeamsPanelMenu from './TeamsPanelMenu';
-import type { SidebarTeam } from './hooks/useTeamsList';
 import { createFakeSubscription } from '../../../tests/mocks/data';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 import { emptyUnreadInfo } from '../lib/unreadRooms';
+import type { SidebarTeam } from './hooks/useTeamsList';
+import TeamsPanelMenu from './TeamsPanelMenu';
 
 jest.mock('../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: { openRouteLink: jest.fn() },

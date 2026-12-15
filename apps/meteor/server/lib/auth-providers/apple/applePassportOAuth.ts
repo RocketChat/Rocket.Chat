@@ -8,7 +8,6 @@ import passport from 'passport';
 import { Strategy as AppleStrategy } from 'passport-apple';
 import type { Profile } from 'passport-apple';
 
-import { handleIdentityToken } from './handleIdentityToken';
 import { oAuthRouter } from '../../../configuration/configurePassport';
 import { settings } from '../../../settings';
 import { updateOrCreateUserFromExternalService } from '../../auth/updateOrCreateUserFromExternalService';
@@ -17,6 +16,7 @@ import { notifyOnLoginServiceConfigurationChanged, notifyOnLoginServiceConfigura
 import { allowPassportOAuthMiddleware } from '../../oauth/allowPassportOAuthMiddleware';
 import { passportOAuthCallback } from '../../oauth/passportOAuthCallback';
 import { removeOAuthRoutes } from '../../oauth/removeOAuthRoutes';
+import { handleIdentityToken } from './handleIdentityToken';
 
 type RequestWithAppleProfile = {
 	appleProfile?: {

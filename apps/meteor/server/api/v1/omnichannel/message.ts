@@ -12,7 +12,6 @@ import {
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
-import { findGuest, findRoom, normalizeHttpHeaderData } from './lib/livechat';
 import { callbacks } from '../../../lib/callbacks';
 import { loadMessageHistory } from '../../../lib/messages/loadMessageHistory';
 import { updateMessage, deleteMessage, sendMessage } from '../../../lib/omnichannel/messages';
@@ -20,6 +19,7 @@ import { normalizeMessageFileUpload } from '../../../lib/utils/functions/normali
 import { settings } from '../../../settings';
 import { getPaginationItems } from '../../lib/getPaginationItems';
 import { isWidget } from '../../lib/isWidget';
+import { findGuest, findRoom, normalizeHttpHeaderData } from './lib/livechat';
 
 API.v1.addRoute(
 	'livechat/message',

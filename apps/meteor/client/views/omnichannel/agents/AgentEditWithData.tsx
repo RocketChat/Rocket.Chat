@@ -4,8 +4,8 @@ import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import AgentEdit from './AgentEdit';
 import { omnichannelQueryKeys } from '../../../lib/queryKeys';
+import AgentEdit from './AgentEdit';
 
 export type AgentEditWithDataProps = { uid: ILivechatAgent['_id'] };
 

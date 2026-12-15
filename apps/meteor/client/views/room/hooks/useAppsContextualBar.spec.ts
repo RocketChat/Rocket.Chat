@@ -1,8 +1,8 @@
 import { useRoomToolbox } from '@rocket.chat/ui-contexts';
 import { renderHook } from '@testing-library/react';
 
-import { useAppsContextualBar } from './useAppsContextualBar';
 import { useUiKitActionManager } from '../../../hooks/uikit/useUiKitActionManager';
+import { useAppsContextualBar } from './useAppsContextualBar';
 
 jest.mock('@rocket.chat/ui-contexts', () => ({
 	useRouteParameter: jest.fn((param: string) => {

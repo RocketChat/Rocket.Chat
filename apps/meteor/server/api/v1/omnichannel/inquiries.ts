@@ -14,11 +14,11 @@ import {
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
-import { findInquiries, findOneInquiryByRoomId } from './lib/inquiries';
 import { returnRoomAsInquiry } from '../../../lib/omnichannel/rooms';
 import { takeInquiry } from '../../../lib/omnichannel/takeInquiry';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
 import { getPaginationItems } from '../../lib/getPaginationItems';
+import { findInquiries, findOneInquiryByRoomId } from './lib/inquiries';
 
 API.v1.addRoute(
 	'livechat/inquiries.list',

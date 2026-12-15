@@ -1,8 +1,6 @@
 import { DDPSDK } from '@rocket.chat/ddp-client';
 import EJSON from 'ejson';
 
-import { createMeteorBackedStorage } from './meteorBackedSdk';
-import { STORAGE_KEYS, getStoredItem } from './storage';
 import {
 	clearLocalSession,
 	isLoggingIn,
@@ -12,6 +10,8 @@ import {
 	subscribeLoggingIn,
 } from '../../meteor/accounts';
 import { useUserIdStore } from '../user';
+import { createMeteorBackedStorage } from './meteorBackedSdk';
+import { STORAGE_KEYS, getStoredItem } from './storage';
 
 const stripTrailingSlash = (value: string): string => (value.endsWith('/') ? value.slice(0, -1) : value);
 

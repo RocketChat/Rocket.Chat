@@ -1,11 +1,11 @@
 import { styled, Text } from '@tamagui/core';
 
-import { useElementDisabled } from './useElementDisabled';
 import { mergeRefs } from '../../helpers/mergeRefs';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import type { WebAnyElementAttributes } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import { useElementDisabled } from './useElementDisabled';
 
 export type SelectBoxProps = WebAnyElementAttributes & {
 	/** A `button` is the control itself; a `div` holds the control and the parts around it. */

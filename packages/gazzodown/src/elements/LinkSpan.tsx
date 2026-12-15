@@ -6,8 +6,8 @@ import { useTranslation } from 'react-i18next';
 import BoldSpan from './BoldSpan';
 import ItalicSpan from './ItalicSpan';
 import PlainSpan from './PlainSpan';
-import StrikeSpan from './StrikeSpan';
 import { sanitizeUrl } from './sanitizeUrl';
+import StrikeSpan from './StrikeSpan';
 
 export type LinkSpanProps = {
 	href: string;

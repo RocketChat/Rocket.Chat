@@ -6,8 +6,8 @@ import { Rooms, ServerEvents, Users } from '@rocket.chat/models';
 import { addMinutesToADate } from '../../../lib/utils/addMinutesToADate';
 import { settings } from '../../settings';
 import { getClientAddress } from '../getClientAddress';
-import type { ILoginAttempt } from './ILoginAttempt';
 import { sendMessage } from '../messages/sendMessage';
+import type { ILoginAttempt } from './ILoginAttempt';
 
 const logger = new Logger('LoginProtection');
 

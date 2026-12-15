@@ -3,8 +3,6 @@ import { Icon, Palette, Skeleton, Stack, Table, TableBody, TableCell, TableHead,
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useMessageOrigins } from './useMessageOrigins';
-import { useTopFivePopularChannels } from './useTopFivePopularChannels';
 import ChartFrame from '../../../../components/dashboards/ChartFrame';
 import DashboardColumns from '../../../../components/dashboards/DashboardColumns';
 import DownloadDataButton from '../../../../components/dashboards/DownloadDataButton';
@@ -14,6 +12,8 @@ import { usePeriodSelectorState } from '../../../../components/dashboards/usePer
 import ChartWithLegend from '../layout/ChartWithLegend';
 import EngagementDashboardCardFilter from '../layout/EngagementDashboardCardFilter';
 import LegendSymbol from '../layout/LegendSymbol';
+import { useMessageOrigins } from './useMessageOrigins';
+import { useTopFivePopularChannels } from './useTopFivePopularChannels';
 
 const colors = {
 	warning: Palette.statusColor['status-font-on-warning'].toString(),

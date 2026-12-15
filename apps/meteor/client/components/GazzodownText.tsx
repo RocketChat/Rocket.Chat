@@ -10,8 +10,8 @@ import { useCallback, memo, useMemo } from 'react';
 import { normalizeUsername } from '../../lib/utils/normalizeUsername';
 import { detectEmoji } from '../lib/utils/detectEmoji';
 import { fireGlobalEvent } from '../lib/utils/fireGlobalEvent';
-import { useMessageListHighlights, useMessageListShowRealName } from './message/list/MessageListContext';
 import { useGoToRoom } from '../views/room/hooks/useGoToRoom';
+import { useMessageListHighlights, useMessageListShowRealName } from './message/list/MessageListContext';
 
 export type GazzodownTextProps = {
 	children: ReactNode;

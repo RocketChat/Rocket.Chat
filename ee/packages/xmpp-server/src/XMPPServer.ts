@@ -13,9 +13,9 @@ import { MucService } from './muc/MucService';
 import { RemoteMucSession } from './muc/RemoteMucSession';
 import { splitOccupantJid } from './muc/stanzas';
 import { StanzaRouter } from './router/StanzaRouter';
-import { S2SManager } from './s2s/S2SManager';
 import type { XmppDnsResolver } from './s2s/dnsResolver';
 import { resolveXmppServer } from './s2s/dnsResolver';
+import { S2SManager } from './s2s/S2SManager';
 import { xml } from './xml/build';
 import { buildReplace } from './xml/correction';
 

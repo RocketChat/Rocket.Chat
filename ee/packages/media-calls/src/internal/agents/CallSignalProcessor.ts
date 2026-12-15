@@ -20,8 +20,8 @@ import type {
 import { MediaCallNegotiations, MediaCalls } from '@rocket.chat/models';
 
 import { DEFAULT_CALL_FEATURES } from '../../constants';
-import type { IMediaCallAgent } from '../../definition/IMediaCallAgent';
 import type { SignalProcessingOptions } from '../../definition/common';
+import type { IMediaCallAgent } from '../../definition/IMediaCallAgent';
 import { logger } from '../../logger';
 import { mediaCallDirector } from '../../server/CallDirector';
 import { getMediaCallServer } from '../../server/injection';

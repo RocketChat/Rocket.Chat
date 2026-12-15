@@ -2,8 +2,8 @@ import type { StreamControllerRef } from '@rocket.chat/mock-providers';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { shouldApplySubscriptionChange, useConferenceSubscription } from './useConferenceSubscription';
 import { SubscriptionsCachedStore } from '../../../cachedStores';
+import { shouldApplySubscriptionChange, useConferenceSubscription } from './useConferenceSubscription';
 
 const rid = 'room-id';
 

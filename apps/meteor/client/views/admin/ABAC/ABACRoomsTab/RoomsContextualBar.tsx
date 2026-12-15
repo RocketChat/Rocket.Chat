@@ -5,11 +5,11 @@ import { useState } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import RoomForm from './RoomForm';
 import { toAttributeMap } from '../../../../components/ABAC/AbacRoomCreation/AbacAttributesStep';
 import AbacRoomMembershipPreview from '../../../../components/ABAC/AbacRoomMembershipPreview/AbacRoomMembershipPreview';
 import { hasAttributeChanges } from '../../../../components/ABAC/hasAttributeChanges';
 import { ABACQueryKeys } from '../../../../lib/queryKeys';
+import RoomForm from './RoomForm';
 
 export type RoomsContextualBarProps = {
 	attributeId?: string;

@@ -2,9 +2,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 
-import { useGetMore } from './useGetMore';
 import { RoomHistoryManager } from '../../../../lib/RoomHistoryManager';
 import { getBoundingClientRect } from '../../../../lib/scrolling';
+import { useGetMore } from './useGetMore';
 
 jest.mock('../../../../lib/RoomHistoryManager', () => ({
 	RoomHistoryManager: {

@@ -5,7 +5,6 @@ import { useUserId } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import SidePanelOmnichannelBadges from './SidePanelOmnichannelBadges';
 import { OmnichannelRoomIcon } from '../../../../components/RoomIcon/OmnichannelRoomIcon';
 import type { LivechatInquiryLocalRecord } from '../../../../hooks/useLivechatInquiryStore';
 import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
@@ -14,6 +13,7 @@ import { normalizeMessagePreview } from '../../../../lib/utils/normalizeMessageP
 import { useOmnichannelPriorities } from '../../../omnichannel/hooks/useOmnichannelPriorities';
 import SidePanelItem from '../SidepanelItem';
 import RoomMenu from '../SidepanelItem/RoomMenu';
+import SidePanelOmnichannelBadges from './SidePanelOmnichannelBadges';
 
 export type InquireSidePanelItemProps = {
 	room: LivechatInquiryLocalRecord;

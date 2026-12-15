@@ -1,9 +1,9 @@
 import type { IUser } from '@rocket.chat/core-typings';
 
-import type { ActionThis } from './definition';
 import { hasAllPermissionAsync, hasAtLeastOnePermissionAsync } from '../lib/authorization/hasPermission';
 import type { DeprecationLoggerNextPlannedVersion } from '../lib/deprecationWarningLogger';
 import { apiDeprecationLogger } from '../lib/deprecationWarningLogger';
+import type { ActionThis } from './definition';
 
 type RequestMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | '*';
 export type PermissionsPayload = {
