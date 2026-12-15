@@ -77,11 +77,8 @@ test.describe.parallel('administration', () => {
 			await poAdminUsers.goto();
 		});
 
-		test('expect find "user1" user', async () => {
+		test('find an existing user and follow the SMTP setup link from the invite form', async ({ page }) => {
 			await poAdminUsers.searchUser('user1');
-		});
-
-		test('expect SMTP setup warning and routing to email settings', async ({ page }) => {
 			await poAdminUsers.btnInvite.click();
 			await poAdminUsers.editUser.setupSmtpLink.click();
 			await expect(page).toHaveURL('/admin/settings/Email');
@@ -194,12 +191,10 @@ test.describe.parallel('administration', () => {
 			await poAdminRooms.goto();
 		});
 
-		test('should find "general" channel', async ({ page }) => {
-			await poAdminRooms.inputSearchRooms.type('general');
+		test('find general, then rename a different channel, make it private and archive it', async ({ page }) => {
+			await poAdminRooms.inputSearchRooms.fill('general');
 			await page.waitForSelector('[data-qa-room-id="GENERAL"]');
-		});
 
-		test('rename a channel, make it private and archive it', async () => {
 			await poAdminRooms.inputSearchRooms.fill(targetChannel);
 			await poAdminRooms.getRoomRow(targetChannel).click();
 			await poAdminRooms.editRoom.roomNameInput.fill(`${targetChannel}-edited`);
@@ -411,8 +406,6 @@ test.describe.parallel('administration', () => {
 	});
 
 	test.describe('Integrations', () => {
-		let poAdminIntegrations: AdminIntegrations;
-
 		const messageCodeHighlightDefault =
 			'javascript,css,markdown,dockerfile,json,go,rust,clean,bash,plaintext,powershell,scss,shell,yaml,vim';
 		const incomingIntegrationName = faker.string.uuid();
@@ -421,24 +414,18 @@ test.describe.parallel('administration', () => {
 			await setSettingValueById(api, 'Message_Code_highlight', '');
 		});
 
-		test.beforeEach(async ({ page }) => {
-			poAdminIntegrations = new AdminIntegrations(page);
-			await poAdminIntegrations.goto();
-		});
-
 		test.afterAll(async ({ api }) => {
 			await setSettingValueById(api, 'Message_Code_highlight', messageCodeHighlightDefault);
 		});
 
-		test('should display the example payload correctly', async () => {
+		test('check the example payload, then create and delete an incoming integration', async ({ page }) => {
+			const poAdminIntegrations = new AdminIntegrations(page);
+			await poAdminIntegrations.goto();
 			await poAdminIntegrations.btnNew.click();
 			await poAdminIntegrations.btnInstructions.click();
 
 			await expect(poAdminIntegrations.codeExamplePayload('Loading')).not.toBeVisible();
-		});
 
-		test('create and delete an incoming integration', async () => {
-			await poAdminIntegrations.btnNew.click();
 			await poAdminIntegrations.inputName.fill(incomingIntegrationName);
 			await poAdminIntegrations.inputPostToChannel.fill('#general');
 			await poAdminIntegrations.inputPostAs.fill('rocket.cat');
@@ -469,7 +456,8 @@ test.describe.parallel('administration', () => {
 				await deleteChannel(api, webhookChannel);
 			});
 
-			test('should show the empty state for a webhook that has no history', async () => {
+			test('should show the empty state for a webhook that has no history', async ({ page }) => {
+				const poAdminIntegrations = new AdminIntegrations(page);
 				await poAdminIntegrations.gotoOutgoingHistory(outgoingIntegrationId);
 
 				await expect(poAdminIntegrations.outgoingHistoryEmptyState).toBeVisible();
