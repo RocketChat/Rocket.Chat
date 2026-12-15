@@ -11,23 +11,15 @@ type RuntimeConfig = {
 	autoupdate?: { versions?: Record<string, ClientBuildVersions> };
 };
 
-let pageConfig: RuntimeConfig | undefined;
-
 const readPageConfig = (): RuntimeConfig | undefined => {
 	const text = document.getElementById('rc-runtime-config')?.textContent;
 	return text ? (JSON.parse(text) as RuntimeConfig) : undefined;
 };
 
-const getConfig = (): RuntimeConfig | undefined => {
-	pageConfig ??= readPageConfig();
-	if (pageConfig) {
-		return pageConfig;
-	}
-	if (typeof __meteor_runtime_config__ !== 'object' || __meteor_runtime_config__ === null) {
-		return undefined;
-	}
-	return __meteor_runtime_config__;
-};
+const pageConfig = readPageConfig();
+
+const getConfig = (): RuntimeConfig | undefined =>
+	pageConfig ?? (window as { __meteor_runtime_config__?: RuntimeConfig }).__meteor_runtime_config__;
 
 export const getRootUrl = (): string | undefined => getConfig()?.ROOT_URL;
 
