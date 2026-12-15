@@ -6,13 +6,16 @@ import type { ContainerContract } from '../../../types/Container.contract';
 
 export type MessageMediaTileContract = ActionContract & {
 	src?: string;
-	/** Names the image; it also names the tile's button unless `aria-label` says more, as the hidden count of an overflow tile. */
-	alt?: string;
+	/**
+	 * Names the image; it also names the tile's button unless `aria-label` says more, as the hidden count of an overflow tile.
+	 * Required because the image itself is hidden from assistive technology: leave it empty only when `aria-label` names the tile.
+	 */
+	alt: string;
 	/** Covers the tile with a "+N" count, for the last tile of an album that holds more. */
 	overflowCount?: number;
 	/** A `MessageToolbar` with the image's actions, shown over the tile's top end while it is hovered or holds the focus */
 	toolbar?: ReactNode;
-	/** The rows the tile takes in a `MessageMediaMosaic`, which sets it on the large tile. */
+	/** The rows the tile takes in a `MessageMediaMosaic`, which sets it on the large tile, or on every tile of a compact album of two or fewer. */
 	span?: 'none' | 'rows' | 'two';
 };
 

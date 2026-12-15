@@ -1,5 +1,5 @@
 import { styled, Text, View } from '@tamagui/core';
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
@@ -52,7 +52,11 @@ const messageMediaTilePress = {
 	left: 0,
 	cursor: 'pointer',
 	borderRadius: '$radius.large',
-	outlineStyle: 'none',
+	// a transparent outline is what forced-colors mode paints, since it drops the box-shadow ring
+	outlineWidth: { 'focus-visible': 2 },
+	outlineStyle: { 'default': 'none', 'focus-visible': 'solid' },
+	outlineColor: { 'focus-visible': 'transparent' },
+	outlineOffset: { 'focus-visible': -2 },
 	// the same ring as an Item, drawn inside because the tile clips what spills past its edge
 	boxShadow: {
 		'focus-visible': 'inset 0 0 0 2px $rcx-stroke-highlight',
@@ -119,7 +123,7 @@ const ToolbarSlotFrame = styled(View, { ...messageMediaTileToolbarSlot });
  * One image of an album, which opens the image when pressed and can float a toolbar over its corner.
  */
 const MessageMediaTile = (props: MessageMediaTileProps) => {
-	const { role = 'button', src, alt = '', toolbar } = props;
+	const { role = 'button', src, alt, toolbar } = props;
 	const slot = useContext(MessageMediaTileContext);
 	const [hovered, setHovered] = useState(false);
 	const outOfTabOrder = props.tabIndex === -1;
@@ -129,6 +133,13 @@ const MessageMediaTile = (props: MessageMediaTileProps) => {
 	const overflowName = slot?.hidden && slot.overflowLabel ? slot.overflowLabel(alt, overflowCount) : undefined;
 	// a tile out of the tab order keeps its toolbar out too, except under the pointer
 	const toolbarInert = tabIndex === -1 && !hovered;
+	const pressable = Boolean(props.onPress || props.onClick);
+	const repair = slot?.repair;
+
+	useEffect(() => {
+		repair?.();
+		return repair;
+	}, [repair, outOfTabOrder]);
 
 	return (
 		<TileFrame
@@ -146,6 +157,19 @@ const MessageMediaTile = (props: MessageMediaTileProps) => {
 							{...ariaAndDataAttributes(props)}
 							{...pickWebInteractionHandlers(props)}
 							{...pickWebPressHandlers(props)}
+							// a div with the button role gets no Enter or Space activation from the browser
+							onKeyDown={(event) => {
+								props.onKeyDown?.(event);
+								if (
+									pressable &&
+									!event.defaultPrevented &&
+									event.target === event.currentTarget &&
+									(event.key === 'Enter' || event.key === ' ')
+								) {
+									event.preventDefault();
+									event.currentTarget.click();
+								}
+							}}
 							aria-label={props['aria-label'] ?? overflowName ?? (alt || undefined)}
 							data-mosaic-index={slot?.index}
 							data-mosaic-skip={outOfTabOrder || undefined}

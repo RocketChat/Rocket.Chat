@@ -60,7 +60,7 @@ export const useMosaicRovingFocus = (
 	const activate = useCallback((index: number) => setActive({ key: cellKey(cellsRef.current[index], index), index }), []);
 
 	// the active tile may have left the tab order: hand the album's tab stop to the first tile still in it
-	useEffect(() => {
+	const repair = useCallback(() => {
 		const frame = frameRef.current;
 		if (!frame || ownTiles(frame, '[data-mosaic-index][tabindex="0"]').length > 0) {
 			return;
@@ -69,7 +69,9 @@ export const useMosaicRovingFocus = (
 		if (first) {
 			activate(Number(first.dataset.mosaicIndex));
 		}
-	}, [activate, activeIndex, count, children]);
+	}, [activate]);
+
+	useEffect(repair, [repair, activeIndex, count, children]);
 
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
 		onKeyDown?.(event);
@@ -93,5 +95,5 @@ export const useMosaicRovingFocus = (
 		}
 	};
 
-	return { frameRef, activeIndex, activate, handleKeyDown };
+	return { frameRef, activeIndex, activate, repair, handleKeyDown };
 };

@@ -1,5 +1,5 @@
 import { styled, View } from '@tamagui/core';
-import { Children, isValidElement } from 'react';
+import { Children, cloneElement, Fragment, isValidElement, type ReactNode } from 'react';
 
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
@@ -33,11 +33,23 @@ const messageFileListFrame = {
 
 const ListFrame = styled(View, { ...messageFileListFrame });
 
+// a fragment of rows counts as its rows, each keyed under the fragment so siblings never share a key
+const flatten = (children: ReactNode, prefix = ''): ReactNode[] =>
+	Children.toArray(children).flatMap((child) => {
+		if (!isValidElement<{ children?: ReactNode }>(child)) {
+			return [child];
+		}
+		if (child.type === Fragment) {
+			return flatten(child.props.children, `${prefix}${child.key}/`);
+		}
+		return prefix ? [cloneElement(child, { key: `${prefix}${child.key}` })] : [child];
+	});
+
 /**
  * A group of documents shown together in one card.
  */
 const MessageFileList = (props: MessageFileListProps) => {
-	const items = Children.toArray(props.children);
+	const items = flatten(props.children);
 
 	return (
 		<ListFrame

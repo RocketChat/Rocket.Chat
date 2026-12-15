@@ -107,7 +107,7 @@ const MessageMediaMosaic = (props: MessageMediaMosaicProps) => {
 	const cells = variant === 'desktop' ? all.slice(0, DESKTOP_MAX_TILES) : all;
 	const hidden = all.length - cells.length;
 	const count = cells.length;
-	const { frameRef, activeIndex, activate, handleKeyDown } = useMosaicRovingFocus(cells, props.children, props.onKeyDown);
+	const { frameRef, activeIndex, activate, repair, handleKeyDown } = useMosaicRovingFocus(cells, props.children, props.onKeyDown);
 
 	return (
 		<MosaicFrame
@@ -135,6 +135,7 @@ const MessageMediaMosaic = (props: MessageMediaMosaicProps) => {
 					hidden={index === count - 1 ? hidden : 0}
 					overflowLabel={index === count - 1 && hidden > 0 ? overflowLabel : undefined}
 					activate={activate}
+					repair={repair}
 				>
 					{cell}
 				</MessageMediaMosaicCell>

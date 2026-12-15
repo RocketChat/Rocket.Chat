@@ -8,6 +8,8 @@ export type MessageMediaTileSlot = {
 	hidden: number;
 	overflowLabel?: (alt: string, count: number) => string;
 	activate: () => void;
+	/** Moves the album's tab stop when a tile leaves the tab order or the album on its own. */
+	repair: () => void;
 };
 
 export const MessageMediaTileContext = createContext<MessageMediaTileSlot | undefined>(undefined);
