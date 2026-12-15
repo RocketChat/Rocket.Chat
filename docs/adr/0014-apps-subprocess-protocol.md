@@ -90,16 +90,22 @@ envelope. The other decisions follow in the pull requests that the delivery plan
 6. **The error taxonomy is a closed enum owned by `protocol/`**: the five standard JSON-RPC codes,
    plus `-32070` (`AppsEngineException.JSONRPC_ERROR_CODE`, unchanged — defined in `apps-engine` and
    read by `ProxiedApp.call`; the only other code the host reads is `-32601`), plus `-32000` for "handler or bridge threw".
-   - Half of this exists. `protocol/src/framing/jsonrpc.ts` (where A moved it from `src/lib/jsonrpc.ts`) already exports the five standard codes and
-     `SERVER_ERROR` as named constants, and `JsonRpcError` already carries the matching static
-     factories. What this decision adds is `-32070`, the retirement of `1000`, the
-     `data` shapes that B (the error-taxonomy pull request) declares, and the closing of the set — the codes are loose constants today,
-     so nothing stops a call site writing a number.
+   - The set is closed. `protocol/src/framing/errors.ts` exports `ErrorCode` with the seven codes, and
+     `JsonRpcError` and the error response of the subprocess accept an `ErrorCode`, so a call site that
+     writes another number does not compile.
    - **Code `1000` is retired.** It currently marks structural bridge-dispatch failures; those split
      into `-32601` (unknown procedure) and `-32602` (input fails its schema). Zero risk — nothing
      reads inbound error codes today.
-   - **`error.data` becomes a declared shape per code**, never a raw `Error`, and `logs` is a fixed
-     field of it rather than a property mutated onto whatever `data` happens to be.
+   - **`error.data` is a declared shape per code**, never a raw `Error`, and `logs` is a fixed
+     field of it rather than a property mutated onto whatever `data` happens to be. `ErrorDataByCode`
+     in `framing/errors.ts` declares the shapes:
+     - `-32700`, `-32600`, `-32601`, `-32602` and `-32603` carry `detail`, the context of the failure, if any.
+     - `-32000` carries `name` and `stack`, both optional.
+     - `-32070` carries `name`.
+     - Every shape also carries `logs`, the entries that the subprocess collected for the call.
+   - **`-32000` answers every fault on the host**: a host method that throws, a throw that escapes
+     the bridge dispatch, and a fault before the host method runs. A thrown `Error` fills `name` and
+     `stack`. A thrown value that is not an `Error` fills the message with the value as text and no `stack`.
    - **The enum holds codes, not error names.**
 7. **Request-vs-notification is a property of each procedure, set by its builder.** `request(…)`
    declares a procedure that expects a response; `notification(…)` declares one that does not, with
