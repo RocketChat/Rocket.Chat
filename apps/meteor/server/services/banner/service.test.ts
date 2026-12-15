@@ -5,7 +5,7 @@ import type { IBanner, IBannerDismiss } from '@rocket.chat/core-typings';
 import { BaseRaw } from '@rocket.chat/models';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import type { FindCursor, FindOptions } from 'mongodb';
+import type { FindCursor, FindOptions, UpdateResult } from 'mongodb';
 import sinon from 'sinon';
 
 import { BannerService } from './service';
@@ -18,6 +18,10 @@ class BannerModel extends BaseRaw<any> {
 		_options?: FindOptions<IBanner>,
 	): FindCursor<IBanner> {
 		return {} as unknown as FindCursor<IBanner>;
+	}
+
+	createOrUpdate(_banner: IBanner): Promise<UpdateResult> {
+		return Promise.resolve({} as UpdateResult);
 	}
 }
 
@@ -146,6 +150,43 @@ describe('Banners service', () => {
 			expect(banners).to.have.lengthOf(1);
 			expect(banners[0].view.viewId).to.be.equal(A_SECOND_FAKE_BANNER._id);
 			expect(banners[0].surface).to.be.equal('modal');
+		});
+	});
+
+	describe('create', () => {
+		it('should give the action elements the appId and blockId of their block, with a stable blockId when the block has none', async () => {
+			const service = new BannerService();
+			const createOrUpdateMock = sinon.replace(bannersModel, 'createOrUpdate', sinon.fake.resolves({} as UpdateResult));
+			sinon.replace(bannersModel, 'findOneById', sinon.fake.resolves({ _id: 'pro_trial_active' }));
+
+			await service.create({
+				_id: 'pro_trial_active',
+				view: {
+					appId: 'cloud-announcements-core',
+					blocks: [
+						{
+							type: 'actions',
+							blockId: 'pro_trial_active_block',
+							elements: [{ type: 'button', actionId: 'details', text: { type: 'plain_text', text: 'See details' } }],
+						},
+						{
+							type: 'section',
+							text: { type: 'mrkdwn', text: 'Trial' },
+							accessory: { type: 'button', actionId: 'upgrade', text: { type: 'plain_text', text: 'Upgrade' } },
+						},
+						{
+							type: 'input',
+							label: { type: 'plain_text', text: 'Email' },
+							element: { type: 'plain_text_input', actionId: 'email' },
+						},
+					],
+				},
+			} as unknown as IBanner);
+
+			const { view } = createOrUpdateMock.firstCall.args[0];
+			expect(view.blocks[0].elements[0]).to.include({ appId: 'cloud-announcements-core', blockId: 'pro_trial_active_block' });
+			expect(view.blocks[1].accessory).to.include({ appId: 'cloud-announcements-core', blockId: 'pro_trial_active-1' });
+			expect(view.blocks[2].element).to.include({ appId: 'cloud-announcements-core', blockId: 'pro_trial_active-2' });
 		});
 	});
 });

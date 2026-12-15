@@ -34,6 +34,8 @@ Decided in [`useUiKitState`](../../../packages/fuselage-ui-kit/src/hooks/useUiKi
   - `dispatchActionConfig: ['on_character_entered']` on `plain_text_input` sends on typing, without a loading state so the field keeps focus. Modal and contextual bar debounce it by 700 ms; message and banner do not.
   - `dispatchActionConfig: ['on_enter_pressed']` sends the current value when the user presses Enter, on `plain_text_input` (single line only; in a multiline input Enter inserts a newline), `number_input`, `email_text_input`, `url_text_input` and `rich_text_input` (Shift+Enter inserts a newline). Pressing Enter does not submit the view. Without it Enter does what it always did.
 
+The `blockAction` carries the element's `appId` and `blockId`. An element without them takes them from its block, and `appId` falls back to the view's. The server also fills both when it stores a Cloud banner ([`BannerService`](../../../apps/meteor/server/services/banner/service.ts)) or the blocks of an app ([`UIHelper`](../../../packages/apps/base-runtime/src/lib/UIHelper.ts)), because the response schemas require them.
+
 ### Confirmation dialogs
 
 An element that carries `confirm` (every `Actionable` element) does not send `blockAction` straight away. [`useUiKitState`](../../../packages/fuselage-ui-kit/src/hooks/useUiKitState.ts) first opens a dialog with `title`, `text`, the `confirm` and `deny` labels, and `style` on the confirm button; the action is sent only if the user confirms, and denying or dismissing does nothing. The dialog is mounted on its own root in `document.body`, so it stacks above an open modal and leaves it open. Elements that only update local state inside an `input` block never ask. The Livechat renderer does not honour `confirm`.

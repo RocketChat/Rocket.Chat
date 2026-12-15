@@ -45,19 +45,19 @@ export class UIHelper {
 		if (block.type === 'carousel') {
 			UIHelper.assignNested(block.elements, appId);
 		} else {
-			UIHelper.assignActionIds(block.elements);
+			UIHelper.assignElementIds(block.elements, block);
 		}
 
 		// Elements sit in `elements` (actions, context), `accessory` (section), `element` (input), `actions` (card) or `tabs`.
-		UIHelper.assignActionIds(block.accessory);
-		UIHelper.assignActionIds(block.element);
-		UIHelper.assignActionIds(block.actions);
-		UIHelper.assignActionIds(block.tabs);
+		UIHelper.assignElementIds(block.accessory, block);
+		UIHelper.assignElementIds(block.element, block);
+		UIHelper.assignElementIds(block.actions, block);
+		UIHelper.assignElementIds(block.tabs, block);
 
 		if (block.type === 'data_table' && Array.isArray(block.rows)) {
 			block.rows.forEach((row: unknown) => {
 				if (Array.isArray(row)) {
-					row.forEach((cell) => cell?.type === 'action_cell' && UIHelper.assignActionIds(cell.element));
+					row.forEach((cell) => cell?.type === 'action_cell' && UIHelper.assignElementIds(cell.element, block));
 				}
 			});
 		}
@@ -82,10 +82,12 @@ export class UIHelper {
 		}
 	}
 
-	private static assignActionIds(elements: unknown): void {
+	private static assignElementIds(elements: unknown, block: Record<string, unknown>): void {
 		[elements].flat().forEach((element: any) => {
-			if (element && typeof element === 'object' && !element.actionId) {
-				element.actionId = randomUUID();
+			if (element && typeof element === 'object') {
+				element.actionId ||= randomUUID();
+				element.appId ||= block.appId;
+				element.blockId ||= block.blockId;
 			}
 		});
 	}

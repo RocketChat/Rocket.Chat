@@ -20,6 +20,8 @@ describe('UIHelper.assignIds', () => {
 			assert.ok(block.blockId);
 		}
 		assert.ok(actions.elements[0].actionId);
+		assert.strictEqual(actions.elements[0].appId, 'app-id');
+		assert.strictEqual(actions.elements[0].blockId, actions.blockId);
 		assert.ok(section.accessory.actionId);
 		assert.ok(input.element.actionId);
 	});

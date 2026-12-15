@@ -7,6 +7,34 @@ import { Banners, BannersDismiss, Users } from '@rocket.chat/models';
 
 import { notifyOnUserChange } from '../../lib/notifyListener';
 
+const getActionElements = (block: IBanner['view']['blocks'][number]) => {
+	if (block.type === 'actions') {
+		return block.elements;
+	}
+	if (block.type === 'input') {
+		return [block.element];
+	}
+	if ('accessory' in block && block.accessory && 'actionId' in block.accessory) {
+		return [block.accessory];
+	}
+	return [];
+};
+
+const assignElementIds = (view: IBanner['view']) => {
+	view.blocks.forEach((block, index) => {
+		const elements = getActionElements(block);
+		if (!elements.length) {
+			return;
+		}
+
+		block.blockId ||= `${view.viewId}-${index}`;
+		for (const element of elements) {
+			element.appId ||= block.appId || view.appId;
+			element.blockId ||= block.blockId;
+		}
+	});
+};
+
 export class BannerService extends ServiceClassInternal implements IBannerService {
 	protected name = 'banner';
 
@@ -34,6 +62,7 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 
 		doc.view.appId = doc.view.appId ?? 'banner-core';
 		doc.view.viewId = bannerId;
+		assignElementIds(doc.view);
 
 		await Banners.createOrUpdate({
 			...doc,
