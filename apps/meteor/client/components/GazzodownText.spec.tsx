@@ -3,6 +3,7 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 
 import GazzodownText from './GazzodownText';
+import { MarkupPreferencesContext } from './MarkupPreferencesProvider';
 import { useMessageListHighlights } from './message/list/MessageListContext';
 
 jest.mock('@rocket.chat/ui-client', () => ({
@@ -225,5 +226,52 @@ in it.`;
 			{ wrapper: wrapper.build() },
 		);
 		expect(screen.getByTitle('Highlighted_chosen_word')).toHaveTextContent(/^test$/i);
+	});
+});
+
+describe('GazzodownText search text', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		mockUseMessageListHighlights.mockReturnValue(undefined);
+	});
+
+	it('should mark regex metacharacters in the search text literally', () => {
+		render(
+			<GazzodownText searchText='('>
+				<HighlightTester text='call foo(bar) now' />
+			</GazzodownText>,
+			{ wrapper: wrapper.build() },
+		);
+
+		expect(screen.getByText('(', { selector: 'mark' })).toBeInTheDocument();
+	});
+});
+
+describe('GazzodownText under a MarkupPreferencesProvider', () => {
+	it('uses the preferences the provider resolved instead of its own', () => {
+		mockUseMessageListHighlights.mockReturnValue(undefined);
+		const highlightRegex = () => /(test)/gi;
+
+		render(
+			<MarkupPreferencesContext.Provider
+				value={{
+					userLanguage: 'en',
+					highlightRegex,
+					isMobile: false,
+					useRealName: false,
+					showMentionSymbol: false,
+					onUserMentionClick: () => undefined,
+					onUserMentionHover: () => undefined,
+					onChannelMentionClick: () => () => undefined,
+				}}
+			>
+				<GazzodownText>
+					<HighlightTester text='This is a test message' />
+				</GazzodownText>
+			</MarkupPreferencesContext.Provider>,
+			{ wrapper: wrapper.build() },
+		);
+
+		expect(screen.getByTitle('Highlighted_chosen_word')).toHaveTextContent('test');
 	});
 });
