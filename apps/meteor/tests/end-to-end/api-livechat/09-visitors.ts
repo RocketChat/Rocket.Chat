@@ -133,6 +133,35 @@ describe('LIVECHAT - visitors', () => {
 			expect(body2.visitor.phone[0].phoneNumber).to.equal(phone);
 		});
 
+		it('should generate the visitor _id and ignore an id sent by the client', async () => {
+			const token = `${new Date().getTime()}-test-client-id`;
+			const id = `client-chosen-${new Date().getTime()}`;
+			const { body } = await request.post(api('livechat/visitor')).send({ visitor: { token, id } });
+
+			expect(body).to.have.property('success', true);
+			expect(body.visitor).to.have.property('token', token);
+			expect(body.visitor._id).to.be.a('string').and.not.equal(id);
+		});
+
+		it('should keep an existing visitor unchanged when another visitor sends its _id as id', async () => {
+			const token = `${new Date().getTime()}-test-owner`;
+			const otherToken = `${new Date().getTime()}-test-other`;
+			const { body: owner } = await request.post(api('livechat/visitor')).send({ visitor: { token, name: 'Owner' } });
+			expect(owner).to.have.property('success', true);
+
+			const { body: other } = await request
+				.post(api('livechat/visitor'))
+				.send({ visitor: { token: otherToken, name: 'Other', id: owner.visitor._id } });
+			expect(other).to.have.property('success', true);
+			expect(other.visitor._id).to.not.equal(owner.visitor._id);
+
+			const { body: after } = await request.get(api(`livechat/visitor/${token}`));
+			expect(after).to.have.property('success', true);
+			expect(after.visitor).to.have.property('_id', owner.visitor._id);
+			expect(after.visitor).to.have.property('token', token);
+			expect(after.visitor).to.have.property('name', 'Owner');
+		});
+
 		it('should update a visitor custom fields when customFields key is provided', async () => {
 			const token = `${new Date().getTime()}-test`;
 			const customFieldName = `new_custom_field_${Date.now()}`;

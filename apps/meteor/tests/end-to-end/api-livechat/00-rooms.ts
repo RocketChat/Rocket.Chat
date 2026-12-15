@@ -22,6 +22,7 @@ import type { SuccessResult } from '../../../server/api/definition';
 import { getCredentials, api, request, credentials } from '../../data/api-data';
 import { apps } from '../../data/apps/apps-data';
 import { installTestApp } from '../../data/apps/helper';
+import { sendSimpleMessage, getMessageById } from '../../data/chat.helper';
 import { createCustomField, deleteCustomField } from '../../data/livechat/custom-fields';
 import type { OnlineAgent } from '../../data/livechat/department';
 import {
@@ -62,6 +63,7 @@ import {
 	updateSetting,
 	updateEESetting,
 } from '../../data/permissions.helper';
+import { createRoom, deleteRoom } from '../../data/rooms.helper';
 import { adminUsername, password } from '../../data/user';
 import type { TestUser } from '../../data/users.helper';
 import { createUser, deleteUser, login } from '../../data/users.helper';
@@ -2641,6 +2643,72 @@ describe('LIVECHAT - rooms', () => {
 				expect(body.message).to.have.property('_id', message._id);
 				expect(body.message).to.have.property('ts');
 			});
+		});
+	});
+
+	describe('livechat/message/:_id with a message from another room', () => {
+		let author: TestUser<IUser>;
+		let authorCredentials: Credentials;
+		let channelId: string;
+		let visitorToken: string;
+		let livechatRoomId: string;
+
+		before(async () => {
+			author = await createUser();
+			authorCredentials = await login(author.username, password);
+
+			const channel = await createRoom({ type: 'c', name: `livechat-message-scope-${Date.now()}`, credentials: authorCredentials });
+			channelId = channel.body.channel._id;
+
+			visitorToken = faker.string.uuid();
+			await request
+				.post(api('livechat/visitor'))
+				.send({ visitor: { token: visitorToken, name: 'Visitor', id: author._id } })
+				.expect(200);
+			livechatRoomId = (await createLivechatRoom(visitorToken))._id;
+		});
+
+		after(async () => {
+			await closeOmnichannelRoom(livechatRoomId);
+			await deleteVisitor(visitorToken);
+			await deleteRoom({ type: 'c', roomId: channelId });
+			await deleteUser(author);
+		});
+
+		it('should not update a message that is not in the livechat room', async () => {
+			const { body: sent } = await sendSimpleMessage({ roomId: channelId, text: 'original text', userCredentials: authorCredentials });
+			const original = sent.message;
+
+			await request
+				.put(api(`livechat/message/${original._id}`))
+				.set(credentials)
+				.send({ token: visitorToken, rid: livechatRoomId, msg: 'forged text' })
+				.expect('Content-Type', 'application/json')
+				.expect(400);
+
+			const message = await getMessageById({ msgId: original._id });
+			expect(message).to.have.property('msg', original.msg);
+			expect(message).to.not.have.property('editedAt');
+		});
+
+		it('should not delete a message that is not in the livechat room', async () => {
+			const { body: sent } = await sendSimpleMessage({
+				roomId: channelId,
+				text: 'text that must survive',
+				userCredentials: authorCredentials,
+			});
+			const original = sent.message;
+
+			await request
+				.delete(api(`livechat/message/${original._id}`))
+				.set(credentials)
+				.send({ token: visitorToken, rid: livechatRoomId })
+				.expect('Content-Type', 'application/json')
+				.expect(400);
+
+			const message = await getMessageById({ msgId: original._id });
+			expect(message).to.have.property('_id', original._id);
+			expect(message).to.have.property('msg', original.msg);
 		});
 	});
 
