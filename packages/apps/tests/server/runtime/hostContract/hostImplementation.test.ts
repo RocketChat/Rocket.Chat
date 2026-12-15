@@ -12,59 +12,42 @@ type Calls = { name: string; args: unknown[] }[];
 
 const MESSAGE = { id: 'm1', room: { id: 'r1' }, sender: { id: 'u1' } };
 
-const ROOM_METHODS = [
-	'doCreate',
-	'doGetById',
-	'doGetByName',
-	'doGetCreatorById',
-	'doGetCreatorByName',
-	'doGetDirectByUsernames',
-	'doGetMembers',
-	'doGetAllRooms',
-	'doUpdate',
-	'doCreateDiscussion',
-	'doDelete',
-	'doGetModerators',
-	'doGetOwners',
-	'doGetLeaders',
-	'doGetMessages',
-	'doRemoveUsers',
-	'doGetUnreadByUser',
-	'doGetUserUnreadMessageCount',
-] as const;
-
-/** The valid params of every room path, each with the host method arguments they must reach, in order. */
+/** The valid params of every room path, each with the host method it calls and the arguments it must get, the app id apart. */
 const ROOM_PARAMS = {
-	'room.create': { params: { room: { type: 'c' }, members: ['a'] }, args: [{ type: 'c' }, ['a']] },
-	'room.getById': { params: { roomId: 'r1' }, args: ['r1'] },
-	'room.getByName': { params: { roomName: 'general' }, args: ['general'] },
-	'room.getCreatorById': { params: { roomId: 'r1' }, args: ['r1'] },
-	'room.getCreatorByName': { params: { roomName: 'general' }, args: ['general'] },
-	'room.getDirectByUsernames': { params: { usernames: ['a', 'b'] }, args: [['a', 'b']] },
-	'room.getMembers': { params: { roomId: 'r1' }, args: ['r1'] },
+	'room.create': { method: 'doCreate', params: { room: { type: 'c' }, members: ['a'] }, args: [{ type: 'c' }, ['a']] },
+	'room.getById': { method: 'doGetById', params: { roomId: 'r1' }, args: ['r1'] },
+	'room.getByName': { method: 'doGetByName', params: { roomName: 'general' }, args: ['general'] },
+	'room.getCreatorById': { method: 'doGetCreatorById', params: { roomId: 'r1' }, args: ['r1'] },
+	'room.getCreatorByName': { method: 'doGetCreatorByName', params: { roomName: 'general' }, args: ['general'] },
+	'room.getDirectByUsernames': { method: 'doGetDirectByUsernames', params: { usernames: ['a', 'b'] }, args: [['a', 'b']] },
+	'room.getMembers': { method: 'doGetMembers', params: { roomId: 'r1' }, args: ['r1'] },
 	'room.getAllRooms': {
+		method: 'doGetAllRooms',
 		params: { filters: { teams: true }, options: { limit: 10, skip: 0 } },
 		args: [{ teams: true }, { limit: 10, skip: 0 }],
 	},
-	'room.update': { params: { room: { id: 'r1' }, members: ['a'] }, args: [{ id: 'r1' }, ['a']] },
+	'room.update': { method: 'doUpdate', params: { room: { id: 'r1' }, members: ['a'] }, args: [{ id: 'r1' }, ['a']] },
 	'room.createDiscussion': {
+		method: 'doCreateDiscussion',
 		params: { room: { creator: { id: 'u1' }, parentRoom: { id: 'r1' } }, parentMessage: MESSAGE, reply: 'hi', members: ['a'] },
 		args: [{ creator: { id: 'u1' }, parentRoom: { id: 'r1' } }, MESSAGE, 'hi', ['a']],
 	},
-	'room.delete': { params: { room: 'r1' }, args: ['r1'] },
-	'room.getModerators': { params: { roomId: 'r1' }, args: ['r1'] },
-	'room.getOwners': { params: { roomId: 'r1' }, args: ['r1'] },
-	'room.getLeaders': { params: { roomId: 'r1' }, args: ['r1'] },
+	'room.delete': { method: 'doDelete', params: { room: 'r1' }, args: ['r1'] },
+	'room.getModerators': { method: 'doGetModerators', params: { roomId: 'r1' }, args: ['r1'] },
+	'room.getOwners': { method: 'doGetOwners', params: { roomId: 'r1' }, args: ['r1'] },
+	'room.getLeaders': { method: 'doGetLeaders', params: { roomId: 'r1' }, args: ['r1'] },
 	'room.getMessages': {
+		method: 'doGetMessages',
 		params: { roomId: 'r1', options: { limit: 5, showThreadMessages: true } },
 		args: ['r1', { limit: 5, showThreadMessages: true }],
 	},
-	'room.removeUsers': { params: { roomId: 'r1', usernames: ['a'] }, args: ['r1', ['a']] },
+	'room.removeUsers': { method: 'doRemoveUsers', params: { roomId: 'r1', usernames: ['a'] }, args: ['r1', ['a']] },
 	'room.getUnreadByUser': {
+		method: 'doGetUnreadByUser',
 		params: { roomId: 'r1', uid: 'u1', options: { limit: 5, skip: 0, sort: { createdAt: 'asc' }, showThreadMessages: true } },
 		args: ['r1', 'u1', { limit: 5, skip: 0, sort: { createdAt: 'asc' }, showThreadMessages: true }],
 	},
-	'room.getUserUnreadMessageCount': { params: { roomId: 'r1', uid: 'u1' }, args: ['r1', 'u1'] },
+	'room.getUserUnreadMessageCount': { method: 'doGetUserUnreadMessageCount', params: { roomId: 'r1', uid: 'u1' }, args: ['r1', 'u1'] },
 } as const;
 
 const USER_ENTRY = { id: 'u1', username: 'user', name: 'User' };
@@ -232,7 +215,8 @@ const makeContext = (
 			doAddReaction: track('doAddReaction', undefined),
 			doRemoveReaction: track('doRemoveReaction', undefined),
 		}),
-		getRoomBridge: () => Object.fromEntries(ROOM_METHODS.map((name) => [name, track(name, name === 'doCreate' ? 'r1' : undefined)])),
+		getRoomBridge: () =>
+			Object.fromEntries(Object.values(ROOM_PARAMS).map(({ method }) => [method, track(method, method === 'doCreate' ? 'r1' : undefined)])),
 		getLivechatBridge: () => Object.fromEntries(LIVECHAT_CALLS.map(({ method }) => [method, track(method, undefined)])),
 		getUserBridge: () =>
 			Object.fromEntries(USER_CALLS.map(({ method }) => [method, track(method, method === 'doGetAppUser' ? USER_ENTRY : undefined)])),
@@ -348,7 +332,7 @@ describe('hostImplementation', () => {
 
 		assert.deepStrictEqual(
 			calls,
-			Object.values(ROOM_PARAMS).map(({ args }, index) => ({ name: ROOM_METHODS[index], args: [...args, 'real-app'] })),
+			Object.values(ROOM_PARAMS).map(({ method, args }) => ({ name: method, args: [...args, 'real-app'] })),
 		);
 	});
 

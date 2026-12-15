@@ -729,6 +729,20 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['message.getById'](send, 'm1'),
 	},
 	{
+		name: 'modifyUpdater.message',
+		path: 'message.getById',
+		compareOutcome: false,
+		viaContract: ({ updater }) => updater.message('m1', USER),
+		viaLegacy: (send) => legacyEmitters['message.getById'](send, 'm1'),
+	},
+	{
+		name: 'modifyExtender.extendMessage',
+		path: 'message.getById',
+		compareOutcome: false,
+		viaContract: ({ extender }) => extender.extendMessage('m1', USER),
+		viaLegacy: (send) => legacyEmitters['message.getById'](send, 'm1'),
+	},
+	{
 		// The id of the created message comes back as a string.
 		name: 'modifyCreator.finish',
 		path: 'message.create',
