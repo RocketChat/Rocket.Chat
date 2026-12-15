@@ -107,6 +107,18 @@ export type WebSpanOrLinkProps<TContract> = WebProps<TContract, HTMLSpanElement 
 		tabIndex?: number;
 	};
 
+/**
+ * A contract as a web renderer that is a `span`, an `a` with an `href` or, through `is`, a `button` takes it: what the
+ * span-or-link renderer takes, with a `ref` that may point at the button.
+ */
+export type WebSpanLinkOrButtonProps<TContract> = WebProps<TContract, HTMLSpanElement | HTMLAnchorElement | HTMLButtonElement> &
+	WebPressAlias<HTMLSpanElement | HTMLAnchorElement | HTMLButtonElement> &
+	WebLinkAttributes &
+	Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'target'> & {
+		title?: string;
+		tabIndex?: number;
+	};
+
 /** A contract as a web renderer that is always a `span` and only shows something takes it. */
 export type WebSpanProps<TContract> = WebProps<TContract, HTMLSpanElement> & {
 	title?: string;
