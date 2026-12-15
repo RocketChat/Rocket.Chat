@@ -37,5 +37,37 @@ export type ErrorDataByCode = {
 
 export type ErrorData<C extends ErrorCode> = ErrorDataByCode[C];
 
-/** Keeps the identity of a thrown `Error` in the shape of `SERVER_ERROR`, in place of the `Error` itself. */
-export const toServerErrorData = ({ name, stack }: Error): ErrorData<typeof ErrorCode.SERVER_ERROR> => ({ name, stack });
+/**
+ * Keeps the identity of a thrown `Error` in the shape of `SERVER_ERROR`, in place of the `Error` itself.
+ * A thrown value that is not an `Error` has no identity to keep, so its data is empty.
+ */
+export const toServerErrorData = (thrown: unknown): ErrorData<typeof ErrorCode.SERVER_ERROR> => {
+	if (!(thrown instanceof Error)) {
+		return {};
+	}
+
+	const { name, stack } = thrown;
+
+	return { name, stack };
+};
+
+/**
+ * The message of a `SERVER_ERROR` for any thrown value. It never throws, whatever the value is.
+ * An object that is not an `Error` but carries a text `message` keeps that message.
+ */
+export const toServerErrorMessage = (thrown: unknown): string => {
+	try {
+		if (typeof thrown === 'object' && thrown !== null && 'message' in thrown && typeof thrown.message === 'string') {
+			return thrown.message;
+		}
+
+		return thrown instanceof Error ? String(thrown.message) : String(thrown);
+	} catch {
+		// A value like an object without a prototype cannot be turned into text by `String`.
+		try {
+			return Object.prototype.toString.call(thrown);
+		} catch {
+			return 'Unknown error';
+		}
+	}
+};

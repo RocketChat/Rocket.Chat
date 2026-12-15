@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
 
-import { ErrorCode, toServerErrorData } from '../../src/framing/errors';
+import { ErrorCode, toServerErrorData, toServerErrorMessage } from '../../src/framing/errors';
 import { JsonRpcError } from '../../src/framing/jsonrpc';
 
 describe('ErrorCode', () => {
@@ -28,5 +28,41 @@ describe('ErrorCode', () => {
 		assert.strictEqual(data.name, 'TypeError');
 		assert.strictEqual(typeof data.stack, 'string');
 		assert.strictEqual(data instanceof Error, false);
+	});
+
+	it('gives an empty data to a thrown value that is not an Error', () => {
+		for (const thrown of ['text', null, undefined, { stack: 'fake' }, Object.create(null)]) {
+			assert.deepStrictEqual(toServerErrorData(thrown), {});
+		}
+	});
+});
+
+describe('toServerErrorMessage', () => {
+	it('reads the message of an Error', () => {
+		assert.strictEqual(toServerErrorMessage(new Error('room not found')), 'room not found');
+	});
+
+	it('turns any other thrown value into text', () => {
+		assert.strictEqual(toServerErrorMessage('plain failure'), 'plain failure');
+		assert.strictEqual(toServerErrorMessage(null), 'null');
+		assert.strictEqual(toServerErrorMessage(undefined), 'undefined');
+		assert.strictEqual(toServerErrorMessage({ reason: 'nope' }), '[object Object]');
+	});
+
+	it('keeps the text message of an object that is not an Error', () => {
+		assert.strictEqual(toServerErrorMessage({ name: 'Legacy', message: 'kept' }), 'kept');
+	});
+
+	it('does not throw on a value that String cannot convert', () => {
+		assert.strictEqual(toServerErrorMessage(Object.create(null)), '[object Object]');
+		assert.strictEqual(toServerErrorMessage(Symbol('s')), 'Symbol(s)');
+		assert.strictEqual(
+			toServerErrorMessage({
+				toString() {
+					throw new Error('no text');
+				},
+			}),
+			'[object Object]',
+		);
 	});
 });

@@ -5,7 +5,7 @@ import { inspect as utilInspect } from 'node:util';
 
 import { AppStatus, AppStatusUtils } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { AppMethod } from '@rocket.chat/apps-engine/definition/metadata';
-import { toServerErrorData } from '@rocket.chat/apps/protocol/dist/framing/errors';
+import { toServerErrorData, toServerErrorMessage } from '@rocket.chat/apps/protocol/dist/framing/errors';
 import * as jsonrpc from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
 import { _zPONG } from '@rocket.chat/apps/protocol/dist/index';
 import debugFactory from 'debug';
@@ -442,9 +442,9 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 				params.map((value: unknown) => (value === 'APP_ID' ? this.appPackage.info.id : value)),
 			);
 		} catch (error) {
-			this.debug('Error executing bridge method %s().%s() %s', bridgeName, bridgeMethod, inspect(error.message));
-			const jsonRpcError = new jsonrpc.JsonRpcError(error.message, jsonrpc.SERVER_ERROR, toServerErrorData(error));
-			return jsonrpc.error(id, jsonRpcError);
+			const message = toServerErrorMessage(error);
+			this.debug('Error executing bridge method %s().%s() %s', bridgeName, bridgeMethod, inspect(message));
+			return jsonrpc.error(id, new jsonrpc.JsonRpcError(message, jsonrpc.SERVER_ERROR, toServerErrorData(error)));
 		}
 
 		return jsonrpc.success(id, typeof result === 'undefined' ? null : result);
@@ -459,7 +459,10 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 			try {
 				result = await this.handleBridgeMessage(message as jsonrpc.RequestObject);
 			} catch (e) {
-				result = jsonrpc.error((message as jsonrpc.RequestObject).id, new jsonrpc.JsonRpcError(e.message, jsonrpc.INTERNAL_ERROR));
+				result = jsonrpc.error(
+					(message as jsonrpc.RequestObject).id,
+					new jsonrpc.JsonRpcError(toServerErrorMessage(e), jsonrpc.SERVER_ERROR, toServerErrorData(e)),
+				);
 			}
 
 			this.messenger.send(result).catch((error) => {

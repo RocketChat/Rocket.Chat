@@ -5,7 +5,14 @@ import { describe, it, afterEach, mock, before, after } from 'node:test';
 
 import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 
-import { INVALID_PARAMS, METHOD_NOT_FOUND, isErrorObject, isSuccessObject, request } from '../../../protocol/src/framing/jsonrpc';
+import {
+	INVALID_PARAMS,
+	METHOD_NOT_FOUND,
+	SERVER_ERROR,
+	isErrorObject,
+	isSuccessObject,
+	request,
+} from '../../../protocol/src/framing/jsonrpc';
 import type { AppManager } from '../../../src/server/AppManager';
 import type { IParseAppPackageResult } from '../../../src/server/compiler';
 import { AppApiManager } from '../../../src/server/managers';
@@ -99,5 +106,71 @@ describe('BaseRuntimeSubprocessController', () => {
 
 		assert.ok(isErrorObject(response));
 		assert.strictEqual(response.error.code, INVALID_PARAMS);
+	});
+
+	describe('a failure on the host side', () => {
+		const answerOf = async (method: string, params: unknown[] = []) => {
+			const send = mock.method(controller['messenger'], 'send', () => Promise.resolve());
+
+			await controller['handleIncomingMessage'](request('requestId', method, params));
+
+			assert.strictEqual(send.mock.calls.length, 1);
+
+			return send.mock.calls[0].arguments[0];
+		};
+
+		it('answers SERVER_ERROR with the name and stack of an Error that a bridge method throws', async () => {
+			mock.method(manager.getBridges().getMessageBridge(), 'doCreate', () => Promise.reject(new Error('room not found')));
+
+			const response = await answerOf('bridges:getMessageBridge:doCreate', [{}, 'APP_ID']);
+
+			assert.ok(isErrorObject(response));
+			assert.strictEqual(response.error.code, SERVER_ERROR);
+			assert.strictEqual(response.error.message, 'room not found');
+			assert.strictEqual(response.error.data?.name, 'Error');
+			assert.strictEqual(typeof response.error.data?.stack, 'string');
+		});
+
+		it('answers SERVER_ERROR with the name and stack of an Error that a bridge getter throws', async () => {
+			mock.method(manager.getBridges(), 'getMessageBridge', () => {
+				throw new TypeError('bridge unavailable');
+			});
+
+			const response = await answerOf('bridges:getMessageBridge:doCreate', [{}, 'APP_ID']);
+
+			assert.ok(isErrorObject(response));
+			assert.strictEqual(response.error.code, SERVER_ERROR);
+			assert.strictEqual(response.error.message, 'bridge unavailable');
+			assert.strictEqual(response.error.data?.name, 'TypeError');
+			assert.strictEqual(typeof response.error.data?.stack, 'string');
+		});
+
+		const cases = [
+			['a string', 'plain failure', 'plain failure'],
+			['null', null, 'null'],
+			['a plain object', { reason: 'nope' }, '[object Object]'],
+			['an object without a prototype', Object.create(null), '[object Object]'],
+		] as const;
+
+		cases.forEach(([label, thrown, text]) => {
+			it(`answers SERVER_ERROR without a stack when a bridge method throws ${label}, and keeps answering`, async () => {
+				mock.method(manager.getBridges().getMessageBridge(), 'doCreate', () => Promise.reject(thrown));
+
+				const failure = await answerOf('bridges:getMessageBridge:doCreate', [{}, 'APP_ID']);
+
+				assert.ok(isErrorObject(failure));
+				assert.strictEqual(failure.error.code, SERVER_ERROR);
+				assert.strictEqual(failure.error.message, text);
+				assert.strictEqual(failure.error.data?.stack, undefined);
+
+				mock.restoreAll();
+				mock.method(manager.getBridges().getMessageBridge(), 'doCreate', () => Promise.resolve('random-message-id'));
+
+				const next = await answerOf('bridges:getMessageBridge:doCreate', [{}, 'APP_ID']);
+
+				assert.ok(isSuccessObject(next));
+				assert.strictEqual(next.result, 'random-message-id');
+			});
+		});
 	});
 });
