@@ -1,7 +1,7 @@
 import { Box, Text } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 
-export type TableIdentityCellProps = {
+export type IdentityCellProps = {
 	/** An avatar or an icon shown before the name. */
 	media?: ReactNode;
 	title: ReactNode;
@@ -16,9 +16,9 @@ export type TableIdentityCellProps = {
 };
 
 /**
- * Who or what a table row is about: an optional avatar or icon, the name, and a quieter line under it.
+ * Who or what something is about, such as a table row or the signed-in account: an optional avatar or icon, the name, and a quieter line under it.
  */
-const TableIdentityCell = ({ media, title, titleIcon, titleAddon, subtitle, children }: TableIdentityCellProps) => {
+const IdentityCell = ({ media, title, titleIcon, titleAddon, subtitle, children }: IdentityCellProps) => {
 	const name = (
 		<Text fontScale='p2m' color='default' truncate>
 			{title}
@@ -63,4 +63,4 @@ const TableIdentityCell = ({ media, title, titleIcon, titleAddon, subtitle, chil
 	);
 };
 
-export default TableIdentityCell;
+export default IdentityCell;

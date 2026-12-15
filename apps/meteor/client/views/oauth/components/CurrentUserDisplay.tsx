@@ -5,7 +5,7 @@ import { UserStatus } from '@rocket.chat/ui-client';
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
+import IdentityCell from '../../../components/IdentityCell';
 
 export type CurrentUserDisplayProps = {
 	user: IUser;
@@ -21,7 +21,7 @@ const CurrentUserDisplay = ({ user }: CurrentUserDisplayProps) => {
 			<Text is='p' fontScale='c2' color='hint'>
 				{t('core.You_are_logged_in_as')}
 			</Text>
-			<TableIdentityCell
+			<IdentityCell
 				media={username && <UserAvatar username={username} etag={avatarETag} size='x36' />}
 				titleIcon={<UserStatus.UserStatus status={status} />}
 				title={(showRealNames && name) || username}
