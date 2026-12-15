@@ -1,8 +1,8 @@
 import { useRoomToolbox, useRouteParameter } from '@rocket.chat/ui-contexts';
 import { useCallback } from 'react';
 
-import MediaCallHistoryContextualbar from './MediaCallHistoryContextualbar';
 import { useRoom } from '../room/contexts/RoomContext';
+import MediaCallHistoryContextualbar from './MediaCallHistoryContextualbar';
 
 const MediaCallHistoryContextualbarRoom = () => {
 	const room = useRoom();

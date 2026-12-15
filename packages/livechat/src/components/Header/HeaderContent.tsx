@@ -1,9 +1,9 @@
 import type { ComponentChildren } from 'preact';
 
-import styles from './styles.scss';
 import { createClassName } from '../../helpers/createClassName';
+import styles from './styles.module.scss';
 
-type HeaderContentProps = {
+export type HeaderContentProps = {
 	children?: ComponentChildren;
 	className?: string;
 };

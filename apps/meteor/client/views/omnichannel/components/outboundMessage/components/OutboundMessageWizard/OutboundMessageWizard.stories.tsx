@@ -1,11 +1,8 @@
-/* eslint-disable @typescript-eslint/naming-convention */
 import { faker } from '@faker-js/faker/locale/af_ZA';
 import { Box } from '@rocket.chat/fuselage';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { Meta, StoryObj } from '@storybook/react';
 
-import OutboundMessageWizard from './OutboundMessageWizard';
-import { MessageStep, ReviewStep, RecipientStep, RepliesStep } from './steps';
 import {
 	createFakeAgent,
 	createFakeContact,
@@ -13,6 +10,8 @@ import {
 	createFakeDepartment,
 } from '../../../../../../../tests/mocks/data';
 import { createFakeOutboundTemplate, createFakeProviderMetadata } from '../../../../../../../tests/mocks/data/outbound-message';
+import OutboundMessageWizard from './OutboundMessageWizard';
+import { MessageStep, ReviewStep, RecipientStep, RepliesStep } from './steps';
 
 const mockDepartment = createFakeDepartment({ name: `${faker.commerce.department()} Department` });
 

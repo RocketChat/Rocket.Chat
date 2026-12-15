@@ -2,20 +2,24 @@ import { randomUUID } from 'node:crypto';
 import * as path from 'node:path';
 
 import type { IAppInfo } from '@rocket.chat/apps-engine/definition/metadata/IAppInfo';
-import { ENGINE_VERSION } from '@rocket.chat/apps-engine/definition/version';
+import { version } from '@rocket.chat/apps-engine/package.json';
 import AdmZip from 'adm-zip';
 import * as semver from 'semver';
 
 import { AppImplements } from '.';
-import type { IParseAppPackageResult } from './IParseAppPackageResult';
 import { RequiredApiVersionError } from '../errors';
+import type { IParseAppPackageResult } from './IParseAppPackageResult';
 
 export class AppPackageParser {
 	public static uuid4Regex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/;
 
 	private allowedIconExts: Array<string> = ['.png', '.jpg', '.jpeg', '.gif'];
 
-	private appsEngineVersion: string = ENGINE_VERSION;
+	private readonly appsEngineVersion: string;
+
+	constructor() {
+		[this.appsEngineVersion] = version.split('-'); // In case there is a suffix like -dev, -rc.0, etc. We just want the version number for semver comparison
+	}
 
 	public async unpackageApp(appPackage: Buffer): Promise<IParseAppPackageResult> {
 		const zip = new AdmZip(appPackage);
@@ -93,7 +97,7 @@ export class AppPackageParser {
 	}
 
 	private getLanguageContent(zip: AdmZip): { [key: string]: object } {
-		const languageContent: { [key: string]: object } = {};
+		const languageContent: { [key: string]: object } = Object.create(null);
 
 		zip
 			.getEntries()

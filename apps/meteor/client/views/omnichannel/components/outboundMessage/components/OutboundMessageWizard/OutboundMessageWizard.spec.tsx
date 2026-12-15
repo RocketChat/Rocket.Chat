@@ -2,12 +2,11 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { StepsLinkedList, WizardContext } from '@rocket.chat/ui-client';
 import { act, render, screen, waitFor } from '@testing-library/react';
 
-import OutboundMessageWizard from './OutboundMessageWizard';
 import { createFakeLicenseInfo } from '../../../../../../../tests/mocks/data';
 import { createFakeProvider } from '../../../../../../../tests/mocks/data/outbound-message';
 import type { OmnichannelContextValue } from '../../../../../../contexts/OmnichannelContext';
 import { OmnichannelContext } from '../../../../../../contexts/OmnichannelContext';
-import { useOutboundMessageUpsellModal } from '../../modals';
+import OutboundMessageWizard from './OutboundMessageWizard';
 
 const openUpsellModal = jest.fn();
 jest.mock('../../modals', () => ({
@@ -17,14 +16,11 @@ jest.mock('../../modals', () => ({
 	}),
 }));
 
-useOutboundMessageUpsellModal;
-
 jest.mock('tinykeys', () => ({
-	__esModule: true,
-	default: jest.fn().mockReturnValue(() => () => undefined),
+	tinykeys: jest.fn().mockReturnValue(() => () => undefined),
 }));
 
-jest.mock('../../../../../../../app/utils/client', () => ({
+jest.mock('../../../../../../../client/lib/getURL', () => ({
 	getURL: (url: string) => url,
 }));
 

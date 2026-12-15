@@ -1,5 +1,5 @@
 import { whenLoggedIn } from './loggedIn';
-import { sdk } from '../../app/utils/client/lib/SDKClient';
+import { sdk } from './SDKClient';
 
 export const fetchFeatures = (): Promise<string[]> =>
 	whenLoggedIn()

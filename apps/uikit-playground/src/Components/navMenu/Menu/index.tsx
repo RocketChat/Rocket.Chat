@@ -3,12 +3,14 @@ import { Box } from '@rocket.chat/fuselage';
 import { useToastBarDispatch } from '@rocket.chat/fuselage-toastbar';
 import { useContext } from 'react';
 
-import MenuItem from './MenuItem';
-import Wrapper from './Wrapper';
 import { context, templatesToggleAction, updatePayloadAction } from '../../../Context';
 import SurfaceSelect from '../../SurfaceSelect';
+import MenuItem from './MenuItem';
+import Wrapper from './Wrapper';
 
-const Menu = ({ isOpen }: { isOpen: boolean }) => {
+export type MenuProps = { isOpen: boolean };
+
+const Menu = ({ isOpen }: MenuProps) => {
 	const {
 		state: { screens, activeScreen },
 		dispatch,
@@ -35,7 +37,7 @@ const Menu = ({ isOpen }: { isOpen: boolean }) => {
 			position='absolute'
 			width='min(85%, 280px)'
 			height='100%'
-			bg='default'
+			backgroundColor='default'
 			className={[basicStyle, toggleStyle]}
 			onClick={(e) => {
 				e.stopPropagation();

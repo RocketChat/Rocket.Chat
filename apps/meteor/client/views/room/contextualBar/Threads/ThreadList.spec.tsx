@@ -2,8 +2,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import { VirtuosoMockContext } from 'react-virtuoso';
 
-import ThreadList from './ThreadList';
 import { createFakeRoom } from '../../../../../tests/mocks/data';
+import ThreadList from './ThreadList';
 
 const fakeRoom = createFakeRoom({ t: 'c' });
 
@@ -14,7 +14,7 @@ jest.mock('../../contexts/RoomContext', () => ({
 }));
 
 // TODO: Create a function to mock the lib/i18n to be used with mockAppRoot
-jest.mock('../../../../../app/utils/lib/i18n', () => ({
+jest.mock('../../../../../lib/i18n', () => ({
 	t: (key: string) => key,
 }));
 

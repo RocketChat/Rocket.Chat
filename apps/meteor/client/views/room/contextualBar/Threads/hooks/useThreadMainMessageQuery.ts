@@ -4,13 +4,13 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 
-import { useGetMessageByID } from './useGetMessageByID';
 import { withDebouncing } from '../../../../../../lib/utils/highOrderFunctions';
 import { onClientMessageReceived } from '../../../../../lib/onClientMessageReceived';
 import { roomsQueryKeys } from '../../../../../lib/queryKeys';
 import { modifyMessageOnFilesDelete } from '../../../../../lib/utils/modifyMessageOnFilesDelete';
 import { createDeleteCriteria } from '../../../../../lib/utils/threadMessageUtils';
 import { useRoom } from '../../../contexts/RoomContext';
+import { useGetMessageByID } from './useGetMessageByID';
 
 type RoomMessagesRidEvent = IMessage;
 
@@ -76,7 +76,7 @@ export const useThreadMainMessageQuery = (
 	const subscribeToMessage = useSubscribeToMessage();
 
 	const queryClient = useQueryClient();
-	const unsubscribeRef = useRef<(() => void) | undefined>();
+	const unsubscribeRef = useRef<(() => void) | undefined>(undefined);
 
 	useEffect(() => {
 		return () => {
@@ -134,7 +134,7 @@ export const useThreadMainMessageQuery = (
 
 							if (new Date(old.ts).getTime() <= new Date(until).getTime()) {
 								const { unread: _, ...rest } = old;
-								return rest as IThreadMainMessage;
+								return rest;
 							}
 
 							return old;

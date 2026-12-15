@@ -10,10 +10,7 @@ export class StatisticsRaw extends BaseRaw<IStats> implements IStatisticsModel {
 	}
 
 	protected override modelIndexes(): IndexDescription[] {
-		return [
-			{ key: { createdAt: -1 } },
-			{ key: { createdAt: 1 }, expireAfterSeconds: 365 * 24 * 60 * 60 }, // expire after 1 year
-		];
+		return [{ key: { createdAt: 1 }, expireAfterSeconds: 365 * 24 * 60 * 60 }];
 	}
 
 	async findLast(): Promise<IStats> {
@@ -69,25 +66,23 @@ export class StatisticsRaw extends BaseRaw<IStats> implements IStatisticsModel {
 	}
 
 	async findInstallationDates() {
-		return this.col
-			.aggregate<Pick<IStats, 'version' | 'installedAt'>>([
-				{
-					$group: {
-						_id: '$version',
-						installedAt: { $min: '$installedAt' },
-					},
+		return this.aggregate<Pick<IStats, 'version' | 'installedAt'>>([
+			{
+				$group: {
+					_id: '$version',
+					installedAt: { $min: '$installedAt' },
 				},
-				{
-					$project: {
-						_id: 0,
-						version: '$_id',
-						installedAt: 1,
-					},
+			},
+			{
+				$project: {
+					_id: 0,
+					version: '$_id',
+					installedAt: 1,
 				},
-				{
-					$sort: { installedAt: 1 },
-				},
-			])
-			.toArray();
+			},
+			{
+				$sort: { installedAt: 1 },
+			},
+		]).toArray();
 	}
 }

@@ -1,5 +1,4 @@
 import {
-	Box,
 	Button,
 	ButtonGroup,
 	Modal,
@@ -15,11 +14,13 @@ import { useEndpoint, useSetModal, useToastMessageDispatch } from '@rocket.chat/
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import RichContent from '../../../../../components/RichContent';
 import useFeatureBullets from '../hooks/useFeatureBullets';
+import FeatureBullet from './layout/FeatureBullet';
 
-type RegisteredWorkspaceModalProps = {
+export type RegisteredWorkspaceModalProps = {
 	onClose: () => void;
-	onStatusChange?: () => void;
+	onStatusChange?: () => void | Promise<unknown>;
 };
 
 const RegisteredWorkspaceModal = ({ onClose, onStatusChange, ...props }: RegisteredWorkspaceModalProps) => {
@@ -61,19 +62,16 @@ const RegisteredWorkspaceModal = ({ onClose, onStatusChange, ...props }: Registe
 				<ModalClose onClick={onClose} />
 			</ModalHeader>
 			<ModalContent>
-				<Box withRichContent>
-					<span>{`${t('RegisterWorkspace_Registered_Subtitle')}: `}</span>
+				<RichContent>
+					{`${t('RegisterWorkspace_Registered_Subtitle')}: `}
 					<ul>
 						{bulletFeatures.map((item, index) => (
-							<li key={index}>
-								<strong>{item.title}</strong>
-								<Box is='p' mbs={4}>
-									{item.description}
-								</Box>
-							</li>
+							<FeatureBullet key={index} title={item.title}>
+								{item.description}
+							</FeatureBullet>
 						))}
 					</ul>
-				</Box>
+				</RichContent>
 			</ModalContent>
 			<ModalFooter>
 				<ButtonGroup align='end'>

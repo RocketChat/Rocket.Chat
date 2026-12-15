@@ -2,16 +2,17 @@ import { css } from '@rocket.chat/css-in-js';
 import { Avatar, Box, Palette, Skeleton } from '@rocket.chat/fuselage';
 import { useButtonPattern } from '@rocket.chat/fuselage-hooks';
 import { FilePreviewIcon } from '@rocket.chat/ui-client';
-import { useMemo, type KeyboardEvent, type MouseEvent, type AllHTMLAttributes, type ReactElement } from 'react';
+import type { ReactNode, KeyboardEvent, MouseEvent, AllHTMLAttributes } from 'react';
+import { useMemo } from 'react';
 
-type MessageComposerFileProps = {
+export type MessageComposerFileProps = {
 	fileTitle: string;
 	fileSubtitle: string;
 	fileFormat: string;
 	showPreview?: boolean;
 	previewUrl?: string;
 	alt?: string;
-	actionIcon: ReactElement;
+	actionIcon: ReactNode;
 	error?: boolean;
 	disabled?: boolean;
 	onClick: () => void;
@@ -31,6 +32,20 @@ const MessageComposerFile = ({
 	className,
 	...props
 }: MessageComposerFileProps) => {
+	// An enabled file is framed like a text field: its focus shows a ring
+	const fieldStyle = css`
+		min-width: 144px;
+		vertical-align: baseline;
+		word-break: break-all;
+		outline: 0;
+		color: ${Palette.text['font-default']};
+
+		&:focus,
+		&:focus-within {
+			box-shadow: 0 0 0 2px ${Palette.shadow['shadow-highlight']};
+		}
+	`;
+
 	const previewWrapperStyle = css`
 		background-color: ${Palette.surface['surface-tint']};
 		cursor: ${error || disabled ? 'not-allowed' : 'pointer'};
@@ -63,23 +78,23 @@ const MessageComposerFile = ({
 
 	return (
 		<Box
-			rcx-input-box__wrapper={!error && !disabled}
 			readOnly={error}
-			className={[previewWrapperStyle, className].filter(Boolean)}
+			className={[previewWrapperStyle, !error && !disabled && fieldStyle, className].filter(Boolean)}
+			fontScale={!error && !disabled ? 'p2m' : undefined}
 			role='group'
 			aria-label={fileTitle}
 			display='flex'
 			flexShrink={0}
 			flexGrow={0}
 			padding={4}
-			borderRadius={4}
-			borderWidth={1}
+			borderRadius='medium'
+			borderWidth='default'
 			borderColor={error ? 'error' : 'extra-light'}
 			alignItems='center'
 			position='relative'
 			height='x58'
 			width='x234'
-			mie={8}
+			marginInlineEnd={8}
 			onClick={handleClick}
 			{...props}
 		>
@@ -94,7 +109,7 @@ const MessageComposerFile = ({
 			) : (
 				<FilePreviewIcon format={fileFormat} />
 			)}
-			<Box flexGrow={1} withTruncatedText mis={4} display='flex' flexDirection='column'>
+			<Box flexGrow={1} withTruncatedText marginInlineStart={4} display='flex' flexDirection='column'>
 				<Box {...buttonProps} fontScale='p2' color={disabled ? 'disabled' : 'info'} withTruncatedText>
 					{fileTitle}
 				</Box>

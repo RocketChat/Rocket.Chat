@@ -1,10 +1,10 @@
 import { RocketChatLogo } from '@rocket.chat/logo';
 import { useTranslation } from 'react-i18next';
 
-import styles from './styles.scss';
 import { createClassName } from '../../helpers/createClassName';
+import styles from './styles.module.scss';
 
-type PoweredByProps = {
+export type PoweredByProps = {
 	className?: string;
 };
 
