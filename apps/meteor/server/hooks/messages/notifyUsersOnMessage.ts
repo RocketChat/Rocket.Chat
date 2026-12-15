@@ -127,7 +127,6 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom, threadPa
 		onlyRead: !toAll && !toHere && !unreadAllMessages,
 	}).toArray();
 
-	// A mentioned user counts the message once, as a user mention, with the unread a group mention would add
 	if (roomMentionIds.length) {
 		const mentionedUnreadInc = toAll || toHere ? Math.max(userMentionInc, groupMentionInc) : userMentionInc;
 		await Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds(room._id, roomMentionIds, 1, mentionedUnreadInc, message.u._id);
