@@ -109,7 +109,7 @@ const livechatRoomsEndpoints = API.v1
 		{
 			authRequired: true,
 			body: isPOSTLivechatRoomPriorityParams,
-			permissionsRequired: { POST: { permissions: ['view-l-room'], operation: 'hasAny' } },
+			permissionsRequired: ['view-l-room'],
 			license: ['livechat-enterprise'],
 			response: {
 				200: validateSuccessResponse,
@@ -143,7 +143,7 @@ const livechatRoomsEndpoints = API.v1
 		'livechat/room/:rid/priority',
 		{
 			authRequired: true,
-			permissionsRequired: { DELETE: { permissions: ['view-l-room'], operation: 'hasAny' } },
+			permissionsRequired: ['view-l-room'],
 			license: ['livechat-enterprise'],
 			response: {
 				200: validateSuccessResponse,

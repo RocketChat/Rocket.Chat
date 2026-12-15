@@ -99,7 +99,7 @@ const livechatSlaEndpoints = API.v1
 		'livechat/sla',
 		{
 			authRequired: true,
-			permissionsRequired: { POST: { permissions: ['manage-livechat-sla'], operation: 'hasAny' } },
+			permissionsRequired: ['manage-livechat-sla'],
 			body: isCreateOrUpdateLivechatSlaProps,
 			license: ['livechat-enterprise'],
 			response: {
@@ -158,7 +158,7 @@ const livechatSlaEndpoints = API.v1
 		'livechat/sla/:slaId',
 		{
 			authRequired: true,
-			permissionsRequired: { DELETE: { permissions: ['manage-livechat-sla'], operation: 'hasAny' } },
+			permissionsRequired: ['manage-livechat-sla'],
 			license: ['livechat-enterprise'],
 			response: {
 				200: validateSuccessResponse,
@@ -179,7 +179,7 @@ const livechatSlaEndpoints = API.v1
 		'livechat/sla/:slaId',
 		{
 			authRequired: true,
-			permissionsRequired: { PUT: { permissions: ['manage-livechat-sla'], operation: 'hasAny' } },
+			permissionsRequired: ['manage-livechat-sla'],
 			body: isCreateOrUpdateLivechatSlaProps,
 			license: ['livechat-enterprise'],
 			response: {

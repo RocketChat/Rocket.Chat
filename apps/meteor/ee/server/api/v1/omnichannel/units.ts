@@ -180,7 +180,6 @@ const livechatUnitsEndpoints = API.v1
 		'livechat/units',
 		{
 			authRequired: true,
-			permissionsRequired: { GET: [] },
 			license: ['livechat-enterprise'],
 			query: isUnitsListProps,
 			response: {
@@ -227,7 +226,7 @@ const livechatUnitsEndpoints = API.v1
 		'livechat/units',
 		{
 			authRequired: true,
-			permissionsRequired: { POST: ['manage-livechat-units'] },
+			permissionsRequired: ['manage-livechat-units'],
 			license: ['livechat-enterprise'],
 			body: isUnitPayload,
 			response: {

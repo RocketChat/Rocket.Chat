@@ -72,7 +72,7 @@ const cannedResponsesEndpoints = API.v1
 		'canned-responses',
 		{
 			authRequired: true,
-			permissionsRequired: { GET: ['view-canned-responses'] },
+			permissionsRequired: ['view-canned-responses'],
 			query: isCannedResponsesProps,
 			license: ['canned-responses'],
 			response: {
@@ -124,7 +124,7 @@ const cannedResponsesEndpoints = API.v1
 		'canned-responses',
 		{
 			authRequired: true,
-			permissionsRequired: { POST: ['save-canned-responses'] },
+			permissionsRequired: ['save-canned-responses'],
 			body: isPOSTCannedResponsesProps,
 			license: ['canned-responses'],
 			response: {
@@ -154,7 +154,7 @@ const cannedResponsesEndpoints = API.v1
 		'canned-responses/:_id',
 		{
 			authRequired: true,
-			permissionsRequired: { GET: ['view-canned-responses'] },
+			permissionsRequired: ['view-canned-responses'],
 			license: ['canned-responses'],
 			response: {
 				200: ajv.compile<{ cannedResponse: IOmnichannelCannedResponse }>({
@@ -190,7 +190,7 @@ const cannedResponsesEndpoints = API.v1
 		'canned-responses/:_id',
 		{
 			authRequired: true,
-			permissionsRequired: { DELETE: ['remove-canned-responses'] },
+			permissionsRequired: ['remove-canned-responses'],
 			license: ['canned-responses'],
 			response: {
 				200: validateSuccessResponse,

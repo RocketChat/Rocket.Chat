@@ -108,7 +108,7 @@ const livechatPrioritiesEndpoints = API.v1
 		'livechat/priorities/:priorityId',
 		{
 			authRequired: true,
-			permissionsRequired: { PUT: { permissions: ['manage-livechat-priorities'], operation: 'hasAny' } },
+			permissionsRequired: ['manage-livechat-priorities'],
 			body: isPUTLivechatPriority,
 			license: ['livechat-enterprise'],
 			response: {
@@ -132,7 +132,7 @@ const livechatPrioritiesEndpoints = API.v1
 		'livechat/priorities.reset',
 		{
 			authRequired: true,
-			permissionsRequired: { POST: { permissions: ['manage-livechat-priorities'], operation: 'hasAny' } },
+			permissionsRequired: ['manage-livechat-priorities'],
 			license: ['livechat-enterprise'],
 			response: {
 				200: validateSuccessResponse,
@@ -159,7 +159,7 @@ const livechatPrioritiesEndpoints = API.v1
 		'livechat/priorities.reset',
 		{
 			authRequired: true,
-			permissionsRequired: { GET: { permissions: ['manage-livechat-priorities'], operation: 'hasAny' } },
+			permissionsRequired: ['manage-livechat-priorities'],
 			license: ['livechat-enterprise'],
 			response: {
 				200: ajv.compile<{ reset: boolean }>({

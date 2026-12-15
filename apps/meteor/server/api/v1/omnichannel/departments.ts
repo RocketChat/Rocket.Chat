@@ -209,7 +209,7 @@ const livechatDepartmentsEndpoints = API.v1
 		'livechat/department',
 		{
 			authRequired: true,
-			permissionsRequired: { POST: { permissions: ['manage-livechat-departments'], operation: 'hasAll' } },
+			permissionsRequired: ['manage-livechat-departments'],
 			body: isPOSTLivechatDepartmentProps,
 			response: {
 				200: departmentWithAgentsResponseSchema,
