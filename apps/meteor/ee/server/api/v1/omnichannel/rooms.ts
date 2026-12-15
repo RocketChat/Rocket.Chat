@@ -2,13 +2,13 @@ import { OmnichannelEEService } from '@rocket.chat/core-services';
 import type { IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatRooms, Subscriptions } from '@rocket.chat/models';
 import {
-	ajv,
 	isLivechatRoomOnHoldProps,
 	isLivechatRoomResumeOnHoldProps,
 	isPOSTLivechatRoomPriorityParams,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
+	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../../../../../server/api';
@@ -17,12 +17,7 @@ import { hasPermissionAsync } from '../../../../../server/lib/authorization/hasP
 import { i18n } from '../../../../../server/lib/i18n';
 import { removePriorityFromRoom, updateRoomPriority } from './lib/priorities';
 
-const successResponseSchema = ajv.compile<void>({
-	type: 'object',
-	properties: { success: { type: 'boolean', enum: [true] } },
-	required: ['success'],
-	additionalProperties: false,
-});
+const successResponseSchema = validateSuccessResponse;
 
 const livechatRoomsEndpoints = API.v1
 	.post(

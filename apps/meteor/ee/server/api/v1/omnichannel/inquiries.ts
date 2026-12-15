@@ -3,6 +3,7 @@ import {
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
+	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../../../../../server/api';
@@ -29,12 +30,7 @@ const livechatInquiriesEndpoints = API.v1.put(
 		license: ['livechat-enterprise'],
 		body: isLivechatInquirySetSLABody,
 		response: {
-			200: ajv.compile<void>({
-				type: 'object',
-				properties: { success: { type: 'boolean', enum: [true] } },
-				required: ['success'],
-				additionalProperties: false,
-			}),
+			200: validateSuccessResponse,
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
 			403: validateForbiddenErrorResponse,

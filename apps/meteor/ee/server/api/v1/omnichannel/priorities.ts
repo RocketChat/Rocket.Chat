@@ -8,6 +8,7 @@ import {
 	validateForbiddenErrorResponse,
 	validateNotFoundErrorResponse,
 	validateUnauthorizedErrorResponse,
+	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
 import type { PaginatedResult } from '@rocket.chat/rest-typings';
 
@@ -17,12 +18,7 @@ import { getPaginationItems } from '../../../../../server/api/lib/getPaginationI
 import { notifyOnLivechatPriorityChanged } from '../../../../../server/lib/notifyListener';
 import { findPriority, updatePriority } from './lib/priorities';
 
-const successResponseSchema = ajv.compile<void>({
-	type: 'object',
-	properties: { success: { type: 'boolean', enum: [true] } },
-	required: ['success'],
-	additionalProperties: false,
-});
+const successResponseSchema = validateSuccessResponse;
 
 const priorityResponseSchema = {
 	type: 'object',

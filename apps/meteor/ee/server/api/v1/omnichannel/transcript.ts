@@ -1,10 +1,10 @@
 import type { IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatRooms } from '@rocket.chat/models';
 import {
-	ajv,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
+	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../../../../../server/api';
@@ -19,12 +19,7 @@ const omnichannelTranscriptEndpoints = API.v1.post(
 		permissionsRequired: ['request-pdf-transcript'],
 		license: ['livechat-enterprise'],
 		response: {
-			200: ajv.compile<void>({
-				type: 'object',
-				properties: { success: { type: 'boolean', enum: [true] } },
-				required: ['success'],
-				additionalProperties: false,
-			}),
+			200: validateSuccessResponse,
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
 			403: validateForbiddenErrorResponse,

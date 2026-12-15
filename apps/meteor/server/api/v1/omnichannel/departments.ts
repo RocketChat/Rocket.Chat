@@ -15,6 +15,7 @@ import {
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
+	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
@@ -55,12 +56,7 @@ const departmentAgentSchema = {
 	required: ['_id', 'agentId', 'username', 'departmentId'],
 } as const;
 
-const successResponseSchema = ajv.compile<void>({
-	type: 'object',
-	properties: { success: { type: 'boolean', enum: [true] } },
-	required: ['success'],
-	additionalProperties: false,
-});
+const successResponseSchema = validateSuccessResponse;
 
 const departmentsListResponseSchema = ajv.compile<PaginatedResult<{ departments: ILivechatDepartment[] }>>({
 	type: 'object',

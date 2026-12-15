@@ -1,9 +1,9 @@
 import { Logger } from '@rocket.chat/logger';
 import {
-	ajv,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
+	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
 import type { ExtendedFetchOptions } from '@rocket.chat/server-fetch';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
@@ -14,12 +14,7 @@ import type { ExtractRoutesFromAPI } from '../../ApiClass';
 
 const logger = new Logger('WebhookTest');
 
-const successResponseSchema = ajv.compile<void>({
-	type: 'object',
-	properties: { success: { type: 'boolean', enum: [true] } },
-	required: ['success'],
-	additionalProperties: false,
-});
+const successResponseSchema = validateSuccessResponse;
 
 const livechatWebhookTestEndpoints = API.v1.post(
 	'livechat/webhook.test',

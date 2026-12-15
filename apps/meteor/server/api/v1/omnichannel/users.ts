@@ -8,6 +8,7 @@ import {
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
+	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
@@ -19,12 +20,7 @@ import { findAgents, findManagers } from './lib/users';
 
 const emptyStringArray: string[] = [];
 
-const successResponseSchema = ajv.compile<void>({
-	type: 'object',
-	properties: { success: { type: 'boolean', enum: [true] } },
-	required: ['success'],
-	additionalProperties: false,
-});
+const successResponseSchema = validateSuccessResponse;
 
 const livechatUsersEndpoints = API.v1
 	.get(

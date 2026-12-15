@@ -7,6 +7,7 @@ import {
 	validateForbiddenErrorResponse,
 	validateNotFoundErrorResponse,
 	validateUnauthorizedErrorResponse,
+	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
 import type { PaginatedResult } from '@rocket.chat/rest-typings';
 
@@ -17,12 +18,7 @@ import { removeCannedResponse } from '../../meteor-methods/removeCannedResponse'
 import { saveCannedResponse } from '../../meteor-methods/saveCannedResponse';
 import { findAllCannedResponses, findAllCannedResponsesFilter, findOneCannedResponse } from '../lib/canned-responses';
 
-const successResponseSchema = ajv.compile<void>({
-	type: 'object',
-	properties: { success: { type: 'boolean', enum: [true] } },
-	required: ['success'],
-	additionalProperties: false,
-});
+const successResponseSchema = validateSuccessResponse;
 
 const cannedResponseSchema = {
 	type: 'object',

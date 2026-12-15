@@ -5,6 +5,7 @@ import {
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
+	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../../../../../server/api';
@@ -27,12 +28,7 @@ const blockContactSchema = {
 
 const isBlockContactProps = ajv.compile<blockContactProps>(blockContactSchema);
 
-const successResponseSchema = ajv.compile<void>({
-	type: 'object',
-	properties: { success: { type: 'boolean', enum: [true] } },
-	required: ['success'],
-	additionalProperties: false,
-});
+const successResponseSchema = validateSuccessResponse;
 
 const omnichannelContactsEndpoints = API.v1
 	.post(

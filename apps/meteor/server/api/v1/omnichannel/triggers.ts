@@ -8,6 +8,7 @@ import {
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
+	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
@@ -30,12 +31,7 @@ const triggerSchema = {
 	required: ['_id', 'name', 'description', 'enabled', 'runOnce', 'conditions', 'actions'],
 };
 
-const successResponseSchema = ajv.compile<void>({
-	type: 'object',
-	properties: { success: { type: 'boolean', enum: [true] } },
-	required: ['success'],
-	additionalProperties: false,
-});
+const successResponseSchema = validateSuccessResponse;
 
 const livechatTriggersEndpoints = API.v1
 	.get(

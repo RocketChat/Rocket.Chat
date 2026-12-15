@@ -19,6 +19,7 @@ import {
 	ajv,
 	isGETLivechatRoomParams,
 	isPOSTLivechatVisitorDepartmentTransferParams,
+	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
@@ -42,12 +43,7 @@ import { findGuest, findRoom, settings, findAgent } from './lib/livechat';
 
 const isAgentWithInfo = (agentObj: ILivechatAgent | { hiddenInfo: boolean }): agentObj is ILivechatAgent => !('hiddenInfo' in agentObj);
 
-const successResponseSchema = ajv.compile<void>({
-	type: 'object',
-	properties: { success: { type: 'boolean', enum: [true] } },
-	required: ['success'],
-	additionalProperties: false,
-});
+const successResponseSchema = validateSuccessResponse;
 
 const livechatRoomEndpoints = API.v1
 	.get(

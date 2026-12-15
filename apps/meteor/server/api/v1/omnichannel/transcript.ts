@@ -8,6 +8,7 @@ import {
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
+	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
@@ -15,12 +16,7 @@ import { i18n } from '../../../lib/i18n';
 import { sendTranscript, requestTranscript } from '../../../lib/omnichannel/sendTranscript';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
 
-const successResponseSchema = ajv.compile<void>({
-	type: 'object',
-	properties: { success: { type: 'boolean', enum: [true] } },
-	required: ['success'],
-	additionalProperties: false,
-});
+const successResponseSchema = validateSuccessResponse;
 
 const livechatTranscriptEndpoints = API.v1
 	.post(

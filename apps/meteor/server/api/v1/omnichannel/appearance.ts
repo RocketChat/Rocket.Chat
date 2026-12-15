@@ -6,6 +6,7 @@ import {
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
+	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
 import { isTruthy } from '@rocket.chat/tools';
 
@@ -15,12 +16,7 @@ import { updateAuditedByUser } from '../../../settings/lib/auditedSettingUpdates
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
 import { findAppearance } from './lib/appearance';
 
-const successResponseSchema = ajv.compile<void>({
-	type: 'object',
-	properties: { success: { type: 'boolean', enum: [true] } },
-	required: ['success'],
-	additionalProperties: false,
-});
+const successResponseSchema = validateSuccessResponse;
 
 const livechatAppearanceEndpoints = API.v1
 	.get(

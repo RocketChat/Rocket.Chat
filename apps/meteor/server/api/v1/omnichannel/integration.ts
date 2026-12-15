@@ -1,10 +1,10 @@
 import { Settings } from '@rocket.chat/models';
 import {
-	ajv,
 	isPOSTomnichannelIntegrations,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
+	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
@@ -13,12 +13,7 @@ import { notifyOnSettingChangedById } from '../../../lib/notifyListener';
 import { updateAuditedByUser } from '../../../settings/lib/auditedSettingUpdates';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
 
-const successResponseSchema = ajv.compile<void>({
-	type: 'object',
-	properties: { success: { type: 'boolean', enum: [true] } },
-	required: ['success'],
-	additionalProperties: false,
-});
+const successResponseSchema = validateSuccessResponse;
 
 const omnichannelIntegrationsEndpoints = API.v1.post(
 	'omnichannel/integrations',
