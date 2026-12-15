@@ -92,6 +92,8 @@ button.rcx-item-group-title:focus-visible::after,
 // parent group's density and depth. It assumes rows without an inset.
 $item-edge: lengths.padding(4);
 $item-disclosure-width: lengths.size(16);
+// The narrow gap that follows a row's indent slot, which is on the size scale while the gap is not
+$item-gap: 4;
 $item-guide-starts: (
 	compact: (
 		0,
@@ -126,7 +128,12 @@ $item-guide-starts: (
 @each $density, $starts in $item-guide-starts {
 	@for $depth from 0 through 4 {
 		.rcx-item-group--guide-#{$density}-#{$depth}::after {
-			inset-inline-start: calc(#{$item-edge} + #{if($depth == 0, 0px, lengths.size(list.nth($starts, $depth + 1)))} + #{$item-disclosure-width} / 2);
+			@if $depth == 0 {
+				inset-inline-start: calc(#{$item-edge} + #{$item-disclosure-width} / 2);
+			} @else {
+				$slot: lengths.size(list.nth($starts, $depth + 1) - $item-gap);
+				inset-inline-start: calc(#{$item-edge} + #{$slot} + #{lengths.padding($item-gap)} + #{$item-disclosure-width} / 2);
+			}
 		}
 	}
 }
