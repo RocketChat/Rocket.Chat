@@ -17,7 +17,6 @@ import handleUploadEvents from '../app/handleUploadEvents';
 import { Errors } from '../lib/assertions';
 import { createMockRequest } from './helpers/mod';
 
-// The context of a standard-code error sits in `data.detail`.
 const detailOf = (error: unknown) => ((error as JsonRpcError<typeof ErrorCode.INTERNAL_ERROR>).data.detail ?? {}) as Record<string, any>;
 
 describe('handlers > upload', () => {
