@@ -26,9 +26,11 @@ const AppsUsageCard = ({ privateAppsLimit, marketplaceAppsLimit }: AppsUsageCard
 	if (!privateAppsLimit || !marketplaceAppsLimit) {
 		return (
 			<FeatureUsageCard card={{ title: t('Apps') }}>
-				<FeatureUsageCardBody justifyContent='flex-start' aria-busy={true} aria-label={t('Loading')}>
-					<Skeleton variant='rect' width='x112' height='x224' role='presentation' />
-				</FeatureUsageCardBody>
+				<div role='status' aria-busy={true} aria-label={t('Loading')}>
+					<FeatureUsageCardBody justifyContent='flex-start'>
+						<Skeleton variant='rect' width='x112' height='x224' role='presentation' />
+					</FeatureUsageCardBody>
+				</div>
 			</FeatureUsageCard>
 		);
 	}
