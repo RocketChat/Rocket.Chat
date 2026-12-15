@@ -41,6 +41,7 @@ const TwoFactorTOTP = () => {
 
 	const { copy, hasCopied } = useClipboard(totpSecret || '', {
 		onCopySuccess: () => dispatchToastMessage({ type: 'success', message: t('Copied') }),
+		onCopyError: (error) => dispatchToastMessage({ type: 'error', message: error }),
 	});
 
 	const totpEnabled = user?.services?.totp?.enabled;
