@@ -22,7 +22,7 @@ import { sdk } from '../SDKClient';
 import { settings } from '../settings';
 import { dispatchToastMessage } from '../toast';
 import { mapMessageFromApi } from '../utils/mapMessageFromApi';
-import * as Rsa from './crypto/rsa';
+import * as RoomKeyWrap from './crypto/roomKeyWrap';
 import type { E2EEState } from './E2EEState';
 import { generatePassphrase } from './helper';
 import { Keychain } from './keychain';
@@ -51,7 +51,7 @@ class E2E extends Emitter {
 
 	private db_private_key: string | null | undefined;
 
-	public privateKey: Rsa.PrivateKey | undefined;
+	public privateKey: RoomKeyWrap.PrivateKey | undefined;
 
 	public publicKey: string | undefined;
 
@@ -387,17 +387,20 @@ class E2E extends Emitter {
 			}
 		}
 
-		if (public_key && private_key) {
-			await this.loadKeys({ public_key, private_key });
-			this.setState('READY');
-		} else {
-			await this.createAndLoadKeys();
-			this.setState('READY');
-		}
+		try {
+			if (public_key && private_key) {
+				await this.loadKeys({ public_key, private_key });
+			} else {
+				await this.createAndLoadKeys();
+			}
 
-		if (!this.db_public_key || !this.db_private_key) {
-			this.setState('LOADING_KEYS');
-			await this.persistKeys(this.getKeysFromLocalStorage(), await this.createRandomPassword());
+			if (!this.db_public_key || !this.db_private_key) {
+				await this.persistKeys(this.getKeysFromLocalStorage(), await this.createRandomPassword());
+			}
+			this.setState('READY');
+		} catch (error) {
+			this.setState('ERROR');
+			return span.set('error', error).error('Error initializing E2EE keys');
 		}
 
 		const randomPassword = getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD);
@@ -452,7 +455,7 @@ class E2E extends Emitter {
 			span.info('fetched keys from db');
 		} catch (error) {
 			this.setState('ERROR');
-			span.error('Error fetching RSA keys: ', error);
+			span.error('Error fetching E2EE keys: ', error);
 			// Stop any process since we can't communicate with the server
 			// to get the keys. This prevents new key generation
 			throw error;
@@ -460,52 +463,17 @@ class E2E extends Emitter {
 	}
 
 	async loadKeys({ public_key, private_key }: { public_key: string; private_key: string }): Promise<void> {
-		const span = log.span('loadKeys');
+		const key = await RoomKeyWrap.importPrivateKey(private_key);
 		setStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY, public_key);
+		setStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY, private_key);
 		this.publicKey = public_key;
-
-		try {
-			this.privateKey = await Rsa.importPrivateKey(JSON.parse(private_key));
-
-			setStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY, private_key);
-		} catch (error) {
-			this.setState('ERROR');
-			return span.error('Error importing private key: ', error);
-		}
+		this.privateKey = key;
 	}
 
 	async createAndLoadKeys(): Promise<void> {
-		const span = log.span('createAndLoadKeys');
-		// Could not obtain public-private keypair from server.
 		this.setState('LOADING_KEYS');
-		let keyPair;
-		try {
-			keyPair = await Rsa.generate();
-			this.privateKey = keyPair.privateKey;
-		} catch (error) {
-			this.setState('ERROR');
-			return span.set('error', error).error('Error generating key');
-		}
-
-		try {
-			const publicKey = await Rsa.exportPublicKey(keyPair.publicKey);
-
-			this.publicKey = JSON.stringify(publicKey);
-			setStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY, JSON.stringify(publicKey));
-		} catch (error) {
-			this.setState('ERROR');
-			return span.set('error', error).error('Error exporting public key');
-		}
-
-		try {
-			const privateKey = await Rsa.exportPrivateKey(keyPair.privateKey);
-
-			setStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY, JSON.stringify(privateKey));
-		} catch (error) {
-			this.setState('ERROR');
-			return span.set('error', error).error('Error exporting private key');
-		}
-
+		const { publicKey, privateKey } = await RoomKeyWrap.generate(settings.peek<unknown>('E2E_New_Account_Key_Suite'));
+		await this.loadKeys({ public_key: publicKey, private_key: privateKey });
 		await this.requestSubscriptionKeys();
 	}
 
@@ -776,7 +744,6 @@ class E2E extends Emitter {
 
 	async getSuggestedE2EEKeys(usersWaitingForE2EKeys: Record<IRoom['_id'], { _id: IUser['_id']; public_key: string }[]>) {
 		const roomIds = Object.keys(usersWaitingForE2EKeys);
-		// oxlint-disable-next-line typescript/no-unsafe-return -- typing the pairs exposes `key: string | undefined` (encryptGroupKeyForParticipant can fail), which the endpoint type does not accept
 		return Object.fromEntries(
 			(
 				await Promise.all(
@@ -788,11 +755,11 @@ class E2E extends Emitter {
 						}
 						const usersWithKeys = await e2eRoom.encryptGroupKeyForParticipantsWaitingForTheKeys(usersWaitingForE2EKeys[room]);
 
-						if (!usersWithKeys) {
+						if (!usersWithKeys?.length) {
 							return;
 						}
 
-						return [room, usersWithKeys];
+						return [room, usersWithKeys] as const;
 					}),
 				)
 			).filter(isTruthy),

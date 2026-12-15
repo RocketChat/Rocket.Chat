@@ -11,6 +11,7 @@ import type {
 } from '@rocket.chat/core-typings';
 import { isEncryptedMessageContent, isFileAttachment, isRemovedFileAttachment } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
+import { isTruthy } from '@rocket.chat/tools';
 import type { Optional } from '@tanstack/react-query';
 import EJSON from 'ejson';
 
@@ -22,11 +23,10 @@ import { sdk } from '../SDKClient';
 import { Binary } from './binary';
 import { decodeEncryptedContent } from './content';
 import * as Aes from './crypto/aes';
-import * as Rsa from './crypto/rsa';
+import * as RoomKeyWrap from './crypto/roomKeyWrap';
 import type { E2ERoomState } from './E2ERoomState';
 import { encryptAESCTR, generateAESCTRKey, sha256HashFromArrayBuffer, createSha256HashFromText } from './helper';
 import { createLogger } from './logger';
-import { PrefixedBase64 } from './prefixed';
 import { e2e } from './rocketchat.e2e';
 
 const log = createLogger('E2E:Room');
@@ -253,7 +253,7 @@ export class E2ERoom extends Emitter {
 		const keys = [];
 		for (const key of sub.oldRoomKeys) {
 			try {
-				const k = await this.decryptSessionKey(key.E2EKey);
+				const k = await this.decryptSessionKey(key.E2EKey, key.e2eKeyId);
 				keys.push({
 					...key,
 					E2EKey: k,
@@ -284,7 +284,7 @@ export class E2ERoom extends Emitter {
 					continue;
 				}
 
-				const k = await this.exportSessionKey(key.E2EKey);
+				const k = await this.exportSessionKey(key.E2EKey, key.e2eKeyId);
 				keys.push({
 					...key,
 					E2EKey: k,
@@ -324,7 +324,10 @@ export class E2ERoom extends Emitter {
 		try {
 			const groupKey = Subscriptions.state.find((record) => record.rid === this.roomId)?.E2EKey;
 			if (groupKey) {
-				await this.importGroupKey(groupKey);
+				if (!(await this.importGroupKey(groupKey))) {
+					this.setState('ERROR');
+					return;
+				}
 				this.setState('READY');
 				span.info('Group key imported');
 				return;
@@ -364,67 +367,48 @@ export class E2ERoom extends Emitter {
 		return roomCoordinator.getRoomDirectives(type).allowRoomSettingChange({}, RoomSettingsEnum.E2E);
 	}
 
-	async decryptSessionKey(key: string) {
-		return Aes.importKey(JSON.parse(await this.exportSessionKey(key)));
+	async decryptSessionKey(key: string, keyId: string) {
+		return Aes.importKey(JSON.parse(await this.exportSessionKey(key, keyId)));
 	}
 
-	async exportSessionKey(key: string) {
+	async exportSessionKey(key: string, keyId: string) {
 		const span = log.span('exportSessionKey');
-		const [prefix, decodedKey] = PrefixedBase64.decode(key);
-
-		span.set('prefix', prefix);
-
 		if (!e2e.privateKey) {
 			span.error('Private key not found');
 			throw new Error('Private key not found');
 		}
 
-		const decryptedKey = await Rsa.decrypt(e2e.privateKey, decodedKey);
+		const [, decryptedKey] = await RoomKeyWrap.unwrap(e2e.privateKey, this.roomId, key, keyId);
 		span.info('Key decrypted');
 		return Binary.encode(decryptedKey.buffer);
 	}
 
 	async importGroupKey(groupKey: string) {
 		const span = log.span('importGroupKey');
-		const [kid, decodedKey] = PrefixedBase64.decode(groupKey);
-
-		span.set('kid', kid);
-
-		if (this.keyID === kid && this.groupSessionKey) {
-			span.info('Key already imported');
-			return true;
-		}
-
-		// Decrypt obtained encrypted session key
 		try {
 			if (!e2e.privateKey) {
 				throw new Error('Private key not found');
 			}
-			const decryptedKey = await Rsa.decrypt(e2e.privateKey, decodedKey);
-			this.sessionKeyExportedString = Binary.encode(decryptedKey.buffer);
-		} catch (error) {
-			span.set('error', error).error('Error decrypting group key');
-			return false;
-		}
 
-		// When a new e2e room is created, it will be initialized without an e2e key id
-		// This will prevent new rooms from storing `undefined` as the keyid
-		if (!this.keyID) {
-			this.keyID = this.roomKeyId || kid || crypto.randomUUID();
-		}
+			const expectedKeyId = Rooms.state.get(this.roomId)?.e2eKeyId ?? this.keyID ?? this.roomKeyId;
+			const [kid, decryptedKey] = await RoomKeyWrap.unwrap(e2e.privateKey, this.roomId, groupKey, expectedKeyId);
+			span.set('kid', kid);
+			if (this.keyID === kid && this.groupSessionKey) {
+				span.info('Key already imported');
+				return true;
+			}
 
-		// Import session key for use.
-		try {
-			const key = await Aes.importKey(JSON.parse(this.sessionKeyExportedString));
-			// Key has been obtained. E2E is now in session.
+			const serializedKey = Binary.encode(decryptedKey.buffer);
+			const key = await Aes.importKey(JSON.parse(serializedKey));
+			this.keyID ||= expectedKeyId || kid || crypto.randomUUID();
+			this.sessionKeyExportedString = serializedKey;
 			this.groupSessionKey = key;
 			span.info('Group key imported');
+			return true;
 		} catch (error) {
 			span.set('error', error).error('Error importing group key');
 			return false;
 		}
-
-		return true;
 	}
 
 	async createNewGroupKey() {
@@ -444,6 +428,12 @@ export class E2ERoom extends Emitter {
 		const span = log.span('createGroupKey');
 		await this.createNewGroupKey();
 
+		const myKey = e2e.publicKey && (await this.encryptGroupKeyForParticipant(e2e.publicKey));
+		if (!myKey) {
+			this.discardGroupKey();
+			throw new Error('Failed to wrap the room key for its creator');
+		}
+
 		try {
 			await sdk.rest.post('/v1/e2e.setRoomKeyID', { rid: this.roomId, keyID: this.keyID });
 		} catch (error) {
@@ -454,19 +444,12 @@ export class E2ERoom extends Emitter {
 			}
 			throw error;
 		}
-		if (!e2e.publicKey) {
-			span.error('No public key found');
-			return true;
-		}
-		const myKey = await this.encryptGroupKeyForParticipant(e2e.publicKey);
-		if (myKey) {
-			await sdk.rest.post('/v1/e2e.updateGroupKey', {
-				rid: this.roomId,
-				uid: this.userId,
-				key: myKey,
-			});
-			await this.encryptKeyForOtherParticipants();
-		}
+		await sdk.rest.post('/v1/e2e.updateGroupKey', {
+			rid: this.roomId,
+			uid: this.userId,
+			key: myKey,
+		});
+		await this.encryptKeyForOtherParticipants();
 		return true;
 	}
 
@@ -482,12 +465,15 @@ export class E2ERoom extends Emitter {
 		try {
 			await this.createNewGroupKey();
 
-			const e2eNewKeys = { e2eKeyId: this.keyID, e2eKey: await this.encryptGroupKeyForParticipant(e2e.publicKey) };
+			const e2eKey = await this.encryptGroupKeyForParticipant(e2e.publicKey);
+			if (!e2eKey) {
+				throw new Error('Failed to wrap the new room key');
+			}
 
 			this.setState('READY');
 			span.set('kid', this.keyID).info('Room key reset successfully');
 
-			return e2eNewKeys;
+			return { e2eKeyId: this.keyID, e2eKey };
 		} catch (error) {
 			span.error('Error resetting room key', error);
 			throw error;
@@ -537,7 +523,7 @@ export class E2ERoom extends Emitter {
 				const encryptedGroupKey = await this.encryptGroupKeyForParticipant(user.publicKey);
 				if (!encryptedGroupKey) {
 					span.warn(`Could not encrypt group key for user ${user._id}`);
-					return;
+					continue;
 				}
 				if (decryptedOldGroupKeys) {
 					const oldKeys = await this.encryptOldKeysForParticipant(user.publicKey, decryptedOldGroupKeys);
@@ -549,7 +535,9 @@ export class E2ERoom extends Emitter {
 				usersSuggestedGroupKeys[this.roomId].push({ _id: user._id, key: encryptedGroupKey, oldKeys: undefined });
 			}
 
-			await sdk.rest.post('/v1/e2e.provideUsersSuggestedGroupKeys', { usersSuggestedGroupKeys });
+			if (usersSuggestedGroupKeys[this.roomId].length) {
+				await sdk.rest.post('/v1/e2e.provideUsersSuggestedGroupKeys', { usersSuggestedGroupKeys });
+			}
 		} catch (error) {
 			return span.set('error', error).error('Error getting room users');
 		}
@@ -562,48 +550,35 @@ export class E2ERoom extends Emitter {
 			return;
 		}
 
-		let userKey;
-
 		try {
-			userKey = await Rsa.importPublicKey(JSON.parse(publicKey));
-		} catch (error) {
-			return span.set('error', error).error('Error importing user key');
-		}
-
-		try {
+			const recipient = await RoomKeyWrap.importPublicKey(publicKey);
 			const keys = [];
 			for (const oldRoomKey of oldRoomKeys) {
 				if (!oldRoomKey.E2EKey) {
 					continue;
 				}
-				const encryptedKey = await Rsa.encrypt(userKey, Binary.decode(oldRoomKey.E2EKey));
-				const encryptedKeyToString = PrefixedBase64.encode([oldRoomKey.e2eKeyId, encryptedKey]);
+				const encryptedKeyToString = await RoomKeyWrap.wrap(recipient, this.roomId, oldRoomKey.e2eKeyId, Binary.decode(oldRoomKey.E2EKey));
 
 				keys.push({ ...oldRoomKey, E2EKey: encryptedKeyToString });
 			}
 			return keys;
 		} catch (error) {
-			return span.set('error', error).error('failed to encrypt old keys for participant');
+			span.set('error', error).error('Failed to encrypt old keys for participant');
 		}
 	}
 
 	async encryptGroupKeyForParticipant(publicKey: string) {
 		const span = log.span('encryptGroupKeyForParticipant');
-		let userKey;
-		try {
-			userKey = await Rsa.importPublicKey(JSON.parse(publicKey));
-		} catch (error) {
-			return span.set('error', error).error('Error importing user key');
-		}
 
-		if (this.sessionKeyExportedString === undefined) {
+		const { sessionKeyExportedString, keyID } = this;
+		if (sessionKeyExportedString === undefined) {
 			return span.error('No group key to encrypt');
 		}
 
 		// Encrypt session key for this user with his/her public key
 		try {
-			const encryptedUserKey = await Rsa.encrypt(userKey, Binary.decode(this.sessionKeyExportedString));
-			const encryptedUserKeyToString = PrefixedBase64.encode([this.keyID, encryptedUserKey]);
+			const recipient = await RoomKeyWrap.importPublicKey(publicKey);
+			const encryptedUserKeyToString = await RoomKeyWrap.wrap(recipient, this.roomId, keyID, Binary.decode(sessionKeyExportedString));
 			span.info('Group key encrypted for participant');
 			return encryptedUserKeyToString;
 		} catch (error) {
@@ -840,14 +815,14 @@ export class E2ERoom extends Emitter {
 			users.map(async (user) => {
 				const { _id, public_key } = user;
 				const key = await this.encryptGroupKeyForParticipant(public_key);
-				if (decryptedOldGroupKeys) {
-					const oldKeys = await this.encryptOldKeysForParticipant(public_key, decryptedOldGroupKeys);
-					return { _id, key, oldKeys };
+				if (!key) {
+					return;
 				}
-				return { _id, key };
+				const oldKeys = decryptedOldGroupKeys && (await this.encryptOldKeysForParticipant(public_key, decryptedOldGroupKeys));
+				return { _id, key, oldKeys };
 			}),
 		);
 
-		return usersWithKeys;
+		return usersWithKeys.filter(isTruthy);
 	}
 }

@@ -9,14 +9,14 @@ describe('rsa', () => {
 
 	it('generate a key pair with correct properties', async () => {
 		expect<'RSA-OAEP'>(keyPair.publicKey.algorithm.name).toBe('RSA-OAEP');
-		expect<2048>(keyPair.publicKey.algorithm.modulusLength).toBe(2048);
+		expect(keyPair.publicKey.algorithm.modulusLength).toBe(2048);
 		expect<true>(keyPair.publicKey.extractable).toBe(true);
 		expect<'public'>(keyPair.publicKey.type).toBe('public');
 		expect<1>(keyPair.publicKey.usages.length).toBe(1);
 		expect<['encrypt']>(keyPair.publicKey.usages).toEqual(['encrypt']);
 
 		expect<'RSA-OAEP'>(keyPair.privateKey.algorithm.name).toBe('RSA-OAEP');
-		expect<2048>(keyPair.privateKey.algorithm.modulusLength).toBe(2048);
+		expect(keyPair.privateKey.algorithm.modulusLength).toBe(2048);
 		expect<true>(keyPair.privateKey.extractable).toBe(true);
 		expect<'private'>(keyPair.privateKey.type).toBe('private');
 		expect<1>(keyPair.privateKey.usages.length).toBe(1);
@@ -47,7 +47,7 @@ describe('rsa', () => {
 		expect(privateJwk.n).toEqual(publicJwk.n);
 
 		const importedPublicKey = await importPublicKey(publicJwk);
-		expect<2048>(importedPublicKey.algorithm.modulusLength).toBe(2048);
+		expect(importedPublicKey.algorithm.modulusLength).toBe(2048);
 		expect<'RSA-OAEP'>(importedPublicKey.algorithm.name).toBe('RSA-OAEP');
 		expect<true>(importedPublicKey.extractable).toBe(true);
 		expect<'public'>(importedPublicKey.type).toBe('public');
@@ -55,7 +55,7 @@ describe('rsa', () => {
 		expect<['encrypt']>(importedPublicKey.usages).toEqual(['encrypt']);
 
 		const importedPrivateKey = await importPrivateKey(privateJwk);
-		expect<2048>(importedPrivateKey.algorithm.modulusLength).toBe(2048);
+		expect(importedPrivateKey.algorithm.modulusLength).toBe(2048);
 		expect<'RSA-OAEP'>(importedPrivateKey.algorithm.name).toBe('RSA-OAEP');
 		expect<true>(importedPrivateKey.extractable).toBe(true);
 		expect<'private'>(importedPrivateKey.type).toBe('private');

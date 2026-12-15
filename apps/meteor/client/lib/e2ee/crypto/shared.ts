@@ -96,7 +96,7 @@ export interface IKeyPair<
 
 type RsaParams = {
 	name: 'RSA-OAEP';
-	modulusLength: 2048;
+	modulusLength: number;
 	publicExponent: Uint8Array<ArrayBuffer>;
 	hash: { name: 'SHA-256' };
 };

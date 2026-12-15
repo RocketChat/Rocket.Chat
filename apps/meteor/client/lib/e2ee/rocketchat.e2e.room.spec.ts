@@ -2,6 +2,7 @@ import { createFakeMessage, createFakeSubscription } from '../../../tests/mocks/
 import { Subscriptions } from '../../stores';
 import { sdk } from '../SDKClient';
 import * as Aes from './crypto/aes';
+import * as RoomKeyWrap from './crypto/roomKeyWrap';
 import { e2e } from './rocketchat.e2e';
 import { E2ERoom } from './rocketchat.e2e.room';
 
@@ -36,6 +37,8 @@ describe('E2ERoom.createGroupKey', () => {
 		jest.clearAllMocks();
 		(Aes.generate as jest.Mock).mockResolvedValue('group-key');
 		(Aes.exportJwk as jest.Mock).mockResolvedValue({ k: 'jwk' });
+		jest.replaceProperty(e2e, 'publicKey', '{"kty":"RSA"}');
+		jest.spyOn(E2ERoom.prototype, 'encryptGroupKeyForParticipant').mockResolvedValue('mykey');
 	});
 
 	afterEach(() => {
@@ -59,8 +62,6 @@ describe('E2ERoom.createGroupKey', () => {
 
 	it('should return true and distribute the key when it wins the race', async () => {
 		(sdk.rest.post as jest.Mock).mockResolvedValue({});
-		jest.replaceProperty(e2e, 'publicKey', '{"kty":"RSA"}');
-		jest.spyOn(E2ERoom.prototype as any, 'encryptGroupKeyForParticipant').mockResolvedValue('mykey');
 		const encryptForOthersSpy = jest.spyOn(E2ERoom.prototype as any, 'encryptKeyForOtherParticipants').mockResolvedValue(undefined);
 
 		const e2eRoom = makeRoom();
@@ -81,6 +82,52 @@ describe('E2ERoom.createGroupKey', () => {
 
 		expect(encryptForOthersSpy).toHaveBeenCalledTimes(1);
 		expect(sdk.rest.post).toHaveBeenCalledTimes(2); // both setRoomKeyID and updateGroupKey are called
+	});
+});
+
+describe('E2ERoom room key wrapping', () => {
+	afterEach(() => jest.restoreAllMocks());
+
+	it('distributes a room key to legacy and hybrid recipients when another recipient has an invalid public key', async () => {
+		const [legacy, hybrid] = await Promise.all([RoomKeyWrap.generate('rsa-2048'), RoomKeyWrap.generate('hpke-xwing')]);
+		const e2eRoom = makeRoom();
+		(Aes.generate as jest.Mock).mockResolvedValue('group-key');
+		(Aes.exportJwk as jest.Mock).mockResolvedValue({ k: 'room-key' });
+		await e2eRoom.createNewGroupKey();
+		jest.spyOn(e2eRoom, 'isReady').mockReturnValue(true);
+
+		const wrappedKeys = await e2eRoom.encryptGroupKeyForParticipantsWaitingForTheKeys([
+			{ _id: 'legacy', public_key: legacy.publicKey },
+			{ _id: 'invalid', public_key: '{}' },
+			{ _id: 'hybrid', public_key: hybrid.publicKey },
+		]);
+
+		expect(wrappedKeys?.map(({ _id }) => _id)).toEqual(['legacy', 'hybrid']);
+		for (const { _id, key } of wrappedKeys ?? []) {
+			const { privateKey } = _id === 'legacy' ? legacy : hybrid;
+			const recipient = await RoomKeyWrap.importPrivateKey(privateKey);
+			const [kid, plaintext] = await RoomKeyWrap.unwrap(recipient, e2eRoom.roomId, key);
+			expect(kid).toBe(e2eRoom.keyID);
+			expect(new TextDecoder().decode(plaintext)).toBe('{"k":"room-key"}');
+		}
+	});
+	it('rejects a valid wrap for an earlier room key without changing the current room state', async () => {
+		const { publicKey, privateKey } = await RoomKeyWrap.generate('hpke-xwing');
+		jest.replaceProperty(e2e, 'privateKey', await RoomKeyWrap.importPrivateKey(privateKey));
+		const e2eRoom = makeRoom();
+		e2eRoom.keyID = 'current-key';
+		const recipient = await RoomKeyWrap.importPublicKey(publicKey);
+		const olderKey = await RoomKeyWrap.wrap(
+			recipient,
+			e2eRoom.roomId,
+			'older-key',
+			new TextEncoder().encode('{"k":"old-room-key"}').buffer,
+		);
+
+		await expect(e2eRoom.importGroupKey(olderKey)).resolves.toBe(false);
+		expect(e2eRoom.keyID).toBe('current-key');
+		expect(e2eRoom.groupSessionKey).toBeNull();
+		expect(e2eRoom.sessionKeyExportedString).toBeUndefined();
 	});
 });
 

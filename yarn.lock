@@ -4394,6 +4394,32 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@hpke/common@npm:^1.13.0":
+  version: 1.13.0
+  resolution: "@hpke/common@npm:1.13.0"
+  checksum: 10/b849e800fe449ce1dcac03c2d96428d20b6fcc9b761a61ea732b895713106bd5534ad2031840ff03181464dff1e80bf975018e7fe9dbd922bde988e81816589b
+  languageName: node
+  linkType: hard
+
+"@hpke/core@npm:1.10.1":
+  version: 1.10.1
+  resolution: "@hpke/core@npm:1.10.1"
+  dependencies:
+    "@hpke/common": "npm:^1.13.0"
+  checksum: 10/455d0bf72fb6654251034b1eb3282ce9302c61b90a1e0ef9df73945004a25edfdc734fdf576a1bcb4ea3b9efb1ce3c55f935cfa6ea833baad97aad7e1b881101
+  languageName: node
+  linkType: hard
+
+"@hpke/hybridkem-x-wing@npm:0.7.1":
+  version: 0.7.1
+  resolution: "@hpke/hybridkem-x-wing@npm:0.7.1"
+  dependencies:
+    "@hpke/common": "npm:^1.13.0"
+    mlkem: "npm:^2.7.0"
+  checksum: 10/2cd190e0253c502d4088596a322d73733484a068f90c7668aa2a839110df88d9c380668a5942b9ca0bfa1d8196d180742435345bde5c0cb7946c77c4daf38505
+  languageName: node
+  linkType: hard
+
 "@humanfs/core@npm:^0.19.2":
   version: 0.19.2
   resolution: "@humanfs/core@npm:0.19.2"
@@ -11118,6 +11144,8 @@ __metadata:
     "@flakiness/playwright": "npm:^2.0.3"
     "@google-cloud/storage": "npm:^7.21.0"
     "@hono/node-server": "npm:2.1.6"
+    "@hpke/core": "npm:1.10.1"
+    "@hpke/hybridkem-x-wing": "npm:0.7.1"
     "@kaciras/deasync": "npm:^1.1.0"
     "@livekit/components-react": "npm:2.9.23"
     "@nivo/bar": "npm:0.88.0"
@@ -31879,6 +31907,13 @@ __metadata:
   bin:
     mkdirp: bin/cmd.js
   checksum: 10/d71b8dcd4b5af2fe13ecf3bd24070263489404fe216488c5ba7e38ece1f54daf219e72a833a3a2dc404331e870e9f44963a33399589490956bff003a3404d3b2
+  languageName: node
+  linkType: hard
+
+"mlkem@npm:^2.7.0":
+  version: 2.7.2
+  resolution: "mlkem@npm:2.7.2"
+  checksum: 10/6615a2b15158f734d42f39f4462fe0e03a4aeda9a21851b4d0e410bf37d6fd8c5c5df9bf57d6084786be84c94cb2d2d7333f34baa15e88041d80413c18697f07
   languageName: node
   linkType: hard
 
