@@ -33,7 +33,7 @@ const unreadOptionsShape = shaped<GetMessagesOptions>()({
 	sort: z.record(z.string(), sortDirection),
 });
 
-/** The calls that need a room permission answer `undefined` when the app lacks it. */
+/** The host calls of the room domain, with the input each accepts and the answer it gives. */
 export const room = {
 	create: request({
 		input: z.strictObject({ room: newRoomShape, members: usernames }),

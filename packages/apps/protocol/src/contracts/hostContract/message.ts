@@ -11,7 +11,7 @@ const optionsShape = shaped<ITypingOptions & { isTyping: boolean }>()({ id: z.st
 
 const reaction = z.custom<Reaction>((value) => typeof value === 'string');
 
-/** The calls that need the `message.write` permission answer `undefined` when the app lacks it. */
+/** The host calls of the message domain, with the input each accepts and the answer it gives. */
 export const message = {
 	create: request({
 		input: z.strictObject({ message: messageShape }),

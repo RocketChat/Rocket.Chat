@@ -22,7 +22,7 @@ export class UserRead implements IUserRead {
 		return this.host.request('user.getBySipExtension', { extension });
 	}
 
-	// The parameter is kept for the `IUserRead` interface: the host answers with the user of the calling app.
+	// The parameter is kept for the `IUserRead` interface.
 	public getAppUser(_appId?: string): Promise<IUser | undefined> {
 		return this.host.request('user.getAppUser', {});
 	}

@@ -15,7 +15,7 @@ const creationOptions: z.ZodType<IUserCreationOptions> = z.strictObject({
 	sendWelcomeEmail: z.boolean().optional(),
 });
 
-/** The fields that the user updater changes, one set of them for each call. */
+/** The user fields an app may change. */
 const updates: z.ZodType<Pick<Partial<IUser>, 'statusText' | 'status' | 'bio' | 'customFields'>> = z.strictObject({
 	statusText: z.string().optional(),
 	status: z.string().optional(),

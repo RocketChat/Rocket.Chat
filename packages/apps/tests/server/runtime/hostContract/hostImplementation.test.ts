@@ -33,7 +33,7 @@ const ROOM_METHODS = [
 	'doGetUserUnreadMessageCount',
 ] as const;
 
-/** The valid params of every room path, each with the names of the host method arguments they must reach, in order. */
+/** The valid params of every room path, each with the host method arguments they must reach, in order. */
 const ROOM_PARAMS = {
 	'room.create': { params: { room: { type: 'c' }, members: ['a'] }, args: [{ type: 'c' }, ['a']] },
 	'room.getById': { params: { roomId: 'r1' }, args: ['r1'] },

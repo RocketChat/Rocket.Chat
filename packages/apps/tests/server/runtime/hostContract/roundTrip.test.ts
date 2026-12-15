@@ -729,14 +729,13 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['message.getById'](send, 'm1'),
 	},
 	{
-		// `create` returns the id as a string, whatever the host answered.
+		// The id of the created message comes back as a string.
 		name: 'modifyCreator.finish',
 		path: 'message.create',
 		viaContract: ({ creator }) => creator.finish(creator.startMessage({ room: ROOM, sender: USER, text: 'hi' } as IMessage)),
 		viaLegacy: async (send) => String(await legacyEmitters['message.create'](send, { room: ROOM, sender: USER, text: 'hi' } as IMessage)),
 	},
 	{
-		// The builder sends the id, the editor and the fields that changed, not the whole message.
 		name: 'modifyUpdater.finish',
 		path: 'message.update',
 		viaContract: ({ updater }) => {
@@ -768,7 +767,7 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['message.notifyRoom'](send, ROOM, { ...MESSAGE }),
 	},
 	{
-		// The accessor sends two requests: one to start and one from the function it returns to stop.
+		// Typing and the stop function make the same two host calls on both paths.
 		name: 'notifier.typing and the stop function',
 		path: 'message.typing',
 		viaContract: async ({ notifier }) => {
@@ -802,7 +801,7 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['message.removeReaction'](send, 'm1', 'u1', ':smile:'),
 	},
 	{
-		// The room has no id when it reaches the host, and `create` returns the id as a string.
+		// The id of the created room comes back as a string.
 		name: 'modifyCreator.finish for a room',
 		path: 'room.create',
 		viaContract: ({ creator }) => {
@@ -865,14 +864,12 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['room.getMembers'](send, 'r1'),
 	},
 	{
-		// The accessor fills in the limit and the skip.
 		name: 'roomRead.getAllRooms',
 		path: 'room.getAllRooms',
 		viaContract: ({ roomRead }) => roomRead.getAllRooms({ teams: true }),
 		viaLegacy: (send) => legacyEmitters['room.getAllRooms'](send, { teams: true }, { limit: 100, skip: 0 }),
 	},
 	{
-		// The builder sends the id and the fields that changed, not the whole room.
 		name: 'modifyUpdater.finish for a room',
 		path: 'room.update',
 		viaContract: ({ updater }) => {
@@ -899,7 +896,7 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['room.update'](send, { ...ROOM, customFields: { key: 'value' } } as IRoom, ['user']),
 	},
 	{
-		// The discussion has no id when it reaches the host, and `createDiscussion` returns the id as a string.
+		// The id of the created discussion comes back as a string.
 		name: 'modifyCreator.finish for a discussion',
 		path: 'room.createDiscussion',
 		viaContract: ({ creator }) => {
@@ -938,7 +935,6 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['room.getLeaders'](send, 'r1'),
 	},
 	{
-		// The accessor fills in the limit and whether thread messages show.
 		name: 'roomRead.getMessages',
 		path: 'room.getMessages',
 		viaContract: ({ roomRead }) => roomRead.getMessages('r1'),
@@ -951,7 +947,6 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['room.removeUsers'](send, 'r1', ['a', 'b']),
 	},
 	{
-		// The accessor fills in the options.
 		name: 'roomRead.getUnreadByUser',
 		path: 'room.getUnreadByUser',
 		viaContract: ({ roomRead }) => roomRead.getUnreadByUser('r1', 'u1'),
@@ -988,7 +983,6 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['user.getBySipExtension'](send, '100'),
 	},
 	{
-		// The accessor sends `{}`, and the handler supplies the app id that the legacy path writes as `APP_ID`.
 		name: 'userRead.getAppUser without an argument',
 		path: 'user.getAppUser',
 		viaContract: ({ userRead }) => userRead.getAppUser(),
@@ -1025,7 +1019,7 @@ const cases: Case[] = [
 		},
 	},
 	{
-		// The username of the typing options comes from the name of the app user.
+		// A typing notification without a username uses the name of the app user.
 		name: 'notifier.typing without a username',
 		path: 'user.getAppUser',
 		viaContract: async ({ notifier }) => {
@@ -1042,7 +1036,7 @@ const cases: Case[] = [
 		},
 	},
 	{
-		// The upload goes to a bridge that no recording stub covers, and it fails the same way on both paths.
+		// An upload without a user fails the same way on both paths.
 		name: 'uploadCreator.uploadBuffer without a user',
 		path: 'user.getAppUser',
 		unstubbedRequests: 1,
@@ -1055,7 +1049,7 @@ const cases: Case[] = [
 		},
 	},
 	{
-		// The builder sends the username and the name, and the accessor returns the id as a string.
+		// The id of the created user comes back as a string.
 		name: 'modifyCreator.finish for a user',
 		path: 'user.create',
 		viaContract: ({ creator }) => creator.finish(new UserBuilder({ ...NEW_USER })),
@@ -1117,7 +1111,7 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['user.getUserRoomIds'](send, 'u1'),
 	},
 	{
-		// The app id that the app passes is the target, and the host method gets it as it is.
+		// The app id that the app passes names the target app, and it reaches the host method as it is.
 		name: 'modifyDeleter.deleteUsers',
 		path: 'user.deleteUsersCreatedByApp',
 		viaContract: ({ deleter }) => deleter.deleteUsers('other-app', 'bot' as UserType.BOT),
