@@ -280,6 +280,17 @@ describe('BaseRuntimeSubprocessController', () => {
 			assert.strictEqual(onReady.mock.calls.length, 0);
 		});
 
+		it('logs the app id and the method in the same line when it fails a notification', async () => {
+			const logged = mock.method(console, 'error', () => undefined);
+
+			await handle(notification('foo.bar', {}));
+
+			const line = String(logged.mock.calls[0].arguments[0]);
+
+			assert.ok(line.includes(controller['getAppId']()));
+			assert.ok(line.includes('The host failed a "foo.bar" notification'));
+		});
+
 		it('runs no handler for an email request sent as a notification, sends no response and logs the failure', async () => {
 			const doSendEmail = mock.method(manager.getBridges().getEmailBridge(), 'doSendEmail', () => Promise.resolve());
 			const logged = mock.method(console, 'error', () => undefined);

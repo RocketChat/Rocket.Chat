@@ -114,6 +114,36 @@ describe('Messenger', () => {
 		theSpy.mock.restore();
 	});
 
+	describe('log', () => {
+		it('should send an array of params as the params of a runtime.log notification', () => {
+			const theSpy = mock.method(Messenger.ipcChannel, 'send', () => Promise.resolve());
+
+			Messenger.log(['a line', 2]);
+
+			assert.deepStrictEqual(theSpy.mock.calls[0].arguments[0], {
+				jsonrpc: '2.0',
+				method: 'runtime.log',
+				params: { params: ['a line', 2] },
+			});
+
+			theSpy.mock.restore();
+		});
+
+		it('should wrap an object of params in an array', () => {
+			const theSpy = mock.method(Messenger.ipcChannel, 'send', () => Promise.resolve());
+
+			Messenger.log({ key: 'value' });
+
+			assert.deepStrictEqual(theSpy.mock.calls[0].arguments[0], {
+				jsonrpc: '2.0',
+				method: 'runtime.log',
+				params: { params: [{ key: 'value' }] },
+			});
+
+			theSpy.mock.restore();
+		});
+	});
+
 	describe('meta', () => {
 		const meta = { traceId: 'trace-1' };
 

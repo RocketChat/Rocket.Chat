@@ -1,5 +1,6 @@
 import * as assert from 'node:assert';
 import { describe, it } from 'node:test';
+import { format } from 'node:util';
 
 import { InputError } from '@rocket.chat/apps/protocol/dist/rpc/server';
 
@@ -33,7 +34,7 @@ const makeContext = (overrides: Partial<Record<'sendEmail' | 'getOne' | 'getCust
 		appId: 'real-app',
 		bridges,
 		debug: ((...args: unknown[]) => {
-			logs.push(String(args[1]));
+			logs.push(format(...(args as [string, ...unknown[]])));
 		}) as unknown as HostContext['debug'],
 		onReady: () => void calls.push({ name: 'onReady', args: [] }),
 		onLog: (params) => void calls.push({ name: 'onLog', args: [params] }),
@@ -133,7 +134,7 @@ describe('hostImplementation', () => {
 
 			await hostImplementation.call('role.getCustomRoles', {}, ctx);
 
-			assert.ok(logs.includes('role.getCustomRoles'));
+			assert.ok(logs.some((line) => line.startsWith('Handling role.getCustomRoles')));
 		});
 
 		it('logs a failure and rethrows it', async () => {
@@ -145,6 +146,7 @@ describe('hostImplementation', () => {
 
 			await assert.rejects(hostImplementation.call('role.getCustomRoles', {}, ctx), /boom/);
 			assert.strictEqual(logs.length, 2);
+			assert.match(logs[1], /^Error handling role\.getCustomRoles: Error: boom/);
 		});
 	});
 });
