@@ -153,10 +153,11 @@ const departmentListByIdsResponseSchema = ajv.compile<{ departments: ILivechatDe
 	additionalProperties: false,
 });
 
-const isLivechatDepartmentListByIdsQuery = ajvQuery.compile<{ ids: string[] }>({
+const isLivechatDepartmentListByIdsQuery = ajvQuery.compile<{ ids: string[]; fields?: string }>({
 	type: 'object',
 	properties: {
 		ids: { type: 'array', items: { type: 'string' } },
+		fields: { type: 'string' },
 	},
 	required: ['ids'],
 	additionalProperties: false,

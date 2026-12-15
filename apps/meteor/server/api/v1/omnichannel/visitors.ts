@@ -252,7 +252,7 @@ const livechatVisitorsEndpoints = API.v1
 									name: { type: 'string' },
 									phone: { type: 'array', items: { type: 'object' }, nullable: true },
 									livechatData: { type: 'object' },
-									visitorEmails: { type: 'array', items: { type: 'object' } },
+									visitorEmails: { type: 'array', items: { type: 'object' }, nullable: true },
 									lastChat: { type: 'object' },
 								},
 								required: ['_id'],
