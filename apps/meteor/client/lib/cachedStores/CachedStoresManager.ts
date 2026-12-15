@@ -1,3 +1,4 @@
+import { getDdpSdk } from '../sdk/ddpSdk';
 import type { IWithManageableCache } from './CachedStore';
 
 class CachedStoresManager {
@@ -15,6 +16,8 @@ class CachedStoresManager {
 }
 
 const instance = new CachedStoresManager();
+
+getDdpSdk().account.onLogout(() => instance.clearAllCachesOnLogout());
 
 export {
 	/** @deprecated */

@@ -1,8 +1,14 @@
 import type * as MessageParser from '@rocket.chat/message-parser';
-import type { KeyboardEvent, ReactElement } from 'react';
+import type { KeyboardEvent } from 'react';
 import { lazy, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import CodeElement from '../code/CodeElement';
+import ColorElement from '../colors/ColorElement';
+import EmojiElement from '../emoji/EmojiElement';
+import KatexErrorBoundary from '../katex/KatexErrorBoundary';
+import ChannelMentionElement from '../mentions/ChannelMentionElement';
+import UserMentionElement from '../mentions/UserMentionElement';
 import BoldSpan from './BoldSpan';
 import ImageElement from './ImageElement';
 import ItalicSpan from './ItalicSpan';
@@ -10,16 +16,10 @@ import LinkSpan from './LinkSpan';
 import PlainSpan from './PlainSpan';
 import StrikeSpan from './StrikeSpan';
 import Timestamp from './Timestamp';
-import CodeElement from '../code/CodeElement';
-import ColorElement from '../colors/ColorElement';
-import EmojiElement from '../emoji/EmojiElement';
-import KatexErrorBoundary from '../katex/KatexErrorBoundary';
-import ChannelMentionElement from '../mentions/ChannelMentionElement';
-import UserMentionElement from '../mentions/UserMentionElement';
 
 const KatexElement = lazy(() => import('../katex/KatexElement'));
 
-type SpoilerSpanProps = {
+export type SpoilerSpanProps = {
 	children: MessageParser.Spoiler['value'];
 };
 
@@ -49,7 +49,7 @@ const srOnlyStyle = {
 	width: 1,
 } as const;
 
-const SpoilerSpan = ({ children }: SpoilerSpanProps): ReactElement => {
+const SpoilerSpan = ({ children }: SpoilerSpanProps) => {
 	const { t } = useTranslation();
 	const [revealed, setRevealed] = useState(false);
 
@@ -81,7 +81,7 @@ const SpoilerSpan = ({ children }: SpoilerSpanProps): ReactElement => {
 	);
 };
 
-const renderBlockComponent = (block: MessageParser.Inlines, index: number): ReactElement | null => {
+const renderBlockComponent = (block: MessageParser.Inlines, index: number) => {
 	switch (block.type) {
 		case 'EMOJI':
 			return <EmojiElement key={index} {...block} />;

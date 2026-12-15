@@ -1,17 +1,16 @@
 import { Banner, Icon } from '@rocket.chat/fuselage';
 import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
 import { usePermission, useSetting } from '@rocket.chat/ui-contexts';
-import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const BannerEnterpriseTrialEnded = (): ReactElement => {
+const BannerEnterpriseTrialEnded = () => {
 	const { t } = useTranslation();
 	const isAdmin = usePermission('manage-apps');
 
 	const bannerLink = {
 		link: '/links/manage-subscription',
 		linkText: t('Upgrade_tab_upgrade_your_plan'),
-		linkTarget: '_blank',
+		linkTarget: '_blank' as const,
 	};
 
 	const cloudWorkspaceHadTrial = useSetting('Cloud_Workspace_Had_Trial', false);

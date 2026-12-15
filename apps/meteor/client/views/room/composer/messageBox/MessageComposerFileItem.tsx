@@ -1,13 +1,13 @@
-import MessageComposerGenericFile from './MessageComposerGenericFile';
-import MessageComposerImageFileItem from './MessageComposerImageFile';
 import type { Upload } from '../../../../lib/chats/Upload';
 import { MAX_FILE_SIZE_PREVIEW } from '../../../../lib/constants';
 import { isPreviewableImage } from '../../../../lib/utils/isPreviewableImage';
+import MessageComposerGenericFile from './MessageComposerGenericFile';
+import MessageComposerImageFileItem from './MessageComposerImageFile';
 
 export type MessageComposerFileItemProps = {
 	upload: Upload;
 	onRemove: (id: string) => void;
-	onEdit: (id: Upload['id'], fileName: string, description?: string) => void;
+	onEdit: (id: Upload['id'], fileName: string, altText?: string) => void;
 	onCancel: (id: Upload['id']) => void;
 	disabled: boolean;
 	shouldPreview?: boolean;

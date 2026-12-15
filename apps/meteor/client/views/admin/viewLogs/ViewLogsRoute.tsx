@@ -1,10 +1,9 @@
 import { usePermission } from '@rocket.chat/ui-contexts';
-import type { ReactElement } from 'react';
 
-import ViewLogsPage from './ViewLogsPage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import ViewLogsPage from './ViewLogsPage';
 
-const ViewLogsRoute = (): ReactElement => {
+const ViewLogsRoute = () => {
 	const canViewLogs = usePermission('view-logs');
 
 	if (!canViewLogs) {

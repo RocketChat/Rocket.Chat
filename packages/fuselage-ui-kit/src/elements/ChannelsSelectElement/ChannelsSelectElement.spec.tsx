@@ -5,8 +5,8 @@ import { BlockContext } from '@rocket.chat/ui-kit';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import ChannelsSelectElement from './ChannelsSelectElement';
 import { contextualBarParser } from '../../surfaces';
+import ChannelsSelectElement from './ChannelsSelectElement';
 import { useChannelsData } from './hooks/useChannelsData';
 
 const channelsBlock: ChannelsSelectElementType = {
@@ -57,19 +57,20 @@ describe('UiKit ChannelsSelect Element', () => {
 		jest.useRealTimers();
 	});
 
-	beforeEach(() => {
+	const renderElement = () =>
 		render(
 			<MockedServerContext>
 				<ChannelsSelectElement index={0} block={channelsBlock} context={BlockContext.FORM} surfaceRenderer={contextualBarParser} />
 			</MockedServerContext>,
 		);
-	});
 
 	it('should render a UiKit channel selector', async () => {
+		renderElement();
 		expect(await screen.findByRole('textbox')).toBeInTheDocument();
 	});
 
 	it('should open the channel selector', async () => {
+		renderElement();
 		const input = await screen.findByRole('textbox');
 		input.focus();
 
@@ -77,6 +78,7 @@ describe('UiKit ChannelsSelect Element', () => {
 	});
 
 	it('should select a channel', async () => {
+		renderElement();
 		const input = await screen.findByRole('textbox');
 
 		input.focus();

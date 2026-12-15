@@ -4,8 +4,8 @@ import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { MessageActionConfig, MessageActionContext } from '../../../../app/ui-utils/client/lib/MessageAction';
 import { getPermaLink } from '../../../lib/getPermaLink';
+import type { MessageActionConfig, MessageActionContext } from '../../../lib/MessageAction';
 
 export const usePermalinkAction = (
 	message: IMessage,

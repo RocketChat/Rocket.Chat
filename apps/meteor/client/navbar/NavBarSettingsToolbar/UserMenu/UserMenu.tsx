@@ -5,10 +5,10 @@ import type { ComponentProps } from 'react';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UserMenuButton from './UserMenuButton';
 import { useUserMenu } from './hooks/useUserMenu';
+import UserMenuButton from './UserMenuButton';
 
-type UserMenuProps = { user: IUser } & Omit<ComponentProps<typeof GenericMenu>, 'sections' | 'items' | 'title'>;
+export type UserMenuProps = { user: IUser } & Omit<ComponentProps<typeof GenericMenu>, 'sections' | 'items' | 'title'>;
 
 const UserMenu = function UserMenu({ user, ...props }: UserMenuProps) {
 	const { t } = useTranslation();

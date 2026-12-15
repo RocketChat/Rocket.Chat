@@ -1,18 +1,18 @@
 import { MessageReaction as MessageReactionTemplate, MessageReactionEmoji, MessageReactionCounter } from '@rocket.chat/fuselage';
 import { useButtonPattern } from '@rocket.chat/fuselage-hooks';
 import { useTooltipClose, useTooltipOpen } from '@rocket.chat/ui-contexts';
-import type { ComponentProps, ReactElement } from 'react';
+import type { ComponentProps } from 'react';
 import { useRef, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ReactionTooltip from './ReactionTooltip';
 import { normalizeUsername } from '../../../../../lib/utils/normalizeUsername';
 import { getEmojiClassNameAndDataTitle } from '../../../../lib/utils/renderEmoji';
 import { MessageListContext } from '../../list/MessageListContext';
+import ReactionTooltip from './ReactionTooltip';
 
 const normalizeUsernames = (names: string[]) => names.map<string>(normalizeUsername);
 
-type ReactionProps = {
+export type ReactionProps = {
 	hasReacted: (name: string) => boolean;
 	counter: number;
 	name: string;
@@ -21,7 +21,7 @@ type ReactionProps = {
 	onClick: () => void;
 } & ComponentProps<typeof MessageReactionTemplate>;
 
-const Reaction = ({ hasReacted, counter, name, names, messageId, onClick, ...props }: ReactionProps): ReactElement => {
+const Reaction = ({ hasReacted, counter, name, names, messageId, onClick, ...props }: ReactionProps) => {
 	const { t } = useTranslation();
 	const ref = useRef<HTMLDivElement>(null);
 	const openTooltip = useTooltipOpen();
@@ -45,7 +45,7 @@ const Reaction = ({ hasReacted, counter, name, names, messageId, onClick, ...pro
 				e.stopPropagation();
 				e.preventDefault();
 
-				ref.current &&
+				if (ref.current) {
 					openTooltip(
 						<ReactionTooltip
 							emojiName={name}
@@ -57,6 +57,7 @@ const Reaction = ({ hasReacted, counter, name, names, messageId, onClick, ...pro
 						/>,
 						ref.current,
 					);
+				}
 			}}
 			onMouseLeave={(): void => {
 				closeTooltip();

@@ -1,12 +1,11 @@
 import { Emitter } from '@rocket.chat/emitter';
 
-import type { DDPClient } from './types/DDPClient';
-import type { IncomingPayload } from './types/IncomingPayload';
-import type { OutgoingPayload } from './types/OutgoingPayload';
-import type { RemoveListener } from './types/RemoveListener';
 import type { ConnectedPayload, ConnectPayload, FailedPayload } from './types/connectionPayloads';
+import type { DDPClient } from './types/DDPClient';
 import type { PongPayload } from './types/heartbeatsPayloads';
+import type { IncomingPayload } from './types/IncomingPayload';
 import type { MethodPayload, ResultPayload, UpdatedPayload } from './types/methodsPayloads';
+import type { OutgoingPayload } from './types/OutgoingPayload';
 import type {
 	AddedPayload,
 	ChangedPayload,
@@ -18,6 +17,7 @@ import type {
 	SubscribePayload,
 	UnsubscribePayload,
 } from './types/publicationPayloads';
+import type { RemoveListener } from './types/RemoveListener';
 
 /**
  * Creates a unique id for a DDP client.
@@ -67,8 +67,8 @@ interface MinimalDDPClientEvents {
 export class MinimalDDPClient extends Emitter<MinimalDDPClientEvents> implements DDPClient {
 	constructor(
 		send?: (params: string) => void,
-		readonly encode = JSON.stringify,
-		readonly decode = JSON.parse,
+		readonly encode: (payload: OutgoingPayload) => string = JSON.stringify,
+		readonly decode: (raw: string) => unknown = JSON.parse,
 	) {
 		super();
 		if (send) {
@@ -194,7 +194,7 @@ export class MinimalDDPClient extends Emitter<MinimalDDPClientEvents> implements
 	}
 
 	onPublish(name: string, callback: (payload: ServerPublicationPayloads) => void): RemoveListener {
-		return this.once(`publication/${name}`, callback);
+		return this.on(`publication/${name}`, callback);
 	}
 
 	onResult(id: string, callback: (payload: ResultPayload) => void): RemoveListener {

@@ -2,10 +2,12 @@ import type { ISubscription } from '@rocket.chat/core-typings';
 import { useUserDisplayName } from '@rocket.chat/ui-client';
 
 import { useUnreadOnlyToggle } from '../../contexts/RoomsNavigationContext';
-import SidePanel from '../SidePanel';
 import { useChannelsChildrenList } from '../hooks/useChannelsChildrenList';
+import SidePanel from '../SidePanel';
 
-const SidePanelChannels = ({ parentRid, subscription }: { parentRid: string; subscription: ISubscription }) => {
+export type SidePanelChannelsProps = { parentRid: string; subscription: ISubscription };
+
+const SidePanelChannels = ({ parentRid, subscription }: SidePanelChannelsProps) => {
 	const isDirectSubscription = subscription?.t === 'd';
 
 	const username = useUserDisplayName({ name: subscription?.fname, username: subscription?.name });

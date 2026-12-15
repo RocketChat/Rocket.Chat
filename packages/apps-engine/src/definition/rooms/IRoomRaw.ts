@@ -1,3 +1,4 @@
+import type { FederationLookup } from '../federation';
 import type { IVisitor } from '../livechat';
 import type { IOmnichannelSource, IVisitorChannelInfo } from '../livechat/ILivechatRoom';
 import type { IUserLookup } from '../users';
@@ -40,4 +41,6 @@ export interface IRoomRaw {
 	visitor?: Pick<IVisitor, 'id' | 'token' | 'username' | 'name' | 'status' | 'activity'> & IVisitorChannelInfo;
 	departmentId?: string;
 	contactId?: string;
+	isFederated?: boolean;
+	federation?: FederationLookup;
 }

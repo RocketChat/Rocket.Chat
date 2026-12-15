@@ -1,7 +1,7 @@
 import type { IUser } from '@rocket.chat/core-typings';
 
-import { getAgentDerivedFromUser } from './getAgentDerivedFromUser';
 import { createFakeUser } from '../../../../../../../../../../tests/mocks/data';
+import { getAgentDerivedFromUser } from './getAgentDerivedFromUser';
 
 describe('getAgentDerivedFromUser', () => {
 	it('should throw an error if the user is null', () => {

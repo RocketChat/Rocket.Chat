@@ -1,4 +1,4 @@
-import { Callout, Box, MessageDivider, Throbber } from '@rocket.chat/fuselage';
+import { MessageDivider } from '@rocket.chat/fuselage';
 import { MessageTypes } from '@rocket.chat/message-types';
 import {
 	ContextualbarClose,
@@ -10,28 +10,32 @@ import {
 	ContextualbarDialog,
 	VirtualizedScrollbars,
 	ContextualbarEmptyContent,
+	ContextualbarSkeletonContent,
 } from '@rocket.chat/ui-client';
 import { useRoomToolbox, useUserPreference, useSetting } from '@rocket.chat/ui-contexts';
 import { useState, memo, Fragment, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
+import ListViewport from '../../../../components/ListViewport';
+import RoomMessage from '../../../../components/message/variants/RoomMessage';
+import SystemMessage from '../../../../components/message/variants/SystemMessage';
+import ResultsLiveRegion from '../../../../components/ResultsLiveRegion';
+import { useFormatDate } from '../../../../hooks/useFormatDate';
+import { useMessageRowListNavigation } from '../../../../hooks/useMessageRowListNavigation';
+import { useRoomSubscription } from '../../contexts/RoomContext';
+import { isMessageNewDay } from '../../MessageList/lib/isMessageNewDay';
+import MessageListErrorBoundary from '../../MessageList/MessageListErrorBoundary';
+import MessageListProvider from '../../MessageList/providers/MessageListProvider';
 import MessageSearchForm from './components/MessageSearchForm';
 import { useMessageSearchProviderQuery } from './hooks/useMessageSearchProviderQuery';
 import { useMessageSearchQuery } from './hooks/useMessageSearchQuery';
-import ResultsLiveRegion from '../../../../components/ResultsLiveRegion';
-import RoomMessage from '../../../../components/message/variants/RoomMessage';
-import SystemMessage from '../../../../components/message/variants/SystemMessage';
-import { useFormatDate } from '../../../../hooks/useFormatDate';
-import MessageListErrorBoundary from '../../MessageList/MessageListErrorBoundary';
-import { isMessageNewDay } from '../../MessageList/lib/isMessageNewDay';
-import MessageListProvider from '../../MessageList/providers/MessageListProvider';
-import { useRoomSubscription } from '../../contexts/RoomContext';
 
 // TODO: Refactor this component to isolate the data from the visual
 const MessageSearchTab = () => {
 	const { t } = useTranslation();
 	const searchListId = useId();
+	const searchListRef = useMessageRowListNavigation();
 	const formatDate = useFormatDate();
 	const { closeTab } = useRoomToolbox();
 	const pageSize = useSetting('PageSize', 10);
@@ -58,72 +62,68 @@ const MessageSearchTab = () => {
 					<MessageSearchForm provider={providerQuery.data} onSearch={handleSearch} searchListId={searchListId} isSuccess={isSuccess} />
 				</ContextualbarSection>
 			)}
-			<ContextualbarContent flexShrink={1} flexGrow={1} paddingInline={0}>
+			<ContextualbarContent flush>
 				<ResultsLiveRegion shouldAnnounce={isSuccess} itemCount={itemCount} />
 				{providerQuery.isSuccess && (
 					<>
-						{searchText && isPending && <Throbber />}
+						{searchText && isPending && <ContextualbarSkeletonContent />}
 						{isSuccess && (
-							<Box id={searchListId} display='flex' flexDirection='column' flexGrow={1} flexShrink={1} flexBasis={0}>
+							<ListViewport id={searchListId} ref={searchListRef}>
 								{messageSearchData.length === 0 && <ContextualbarEmptyContent title={t('No_results_found')} />}
 								{messageSearchData.length > 0 && (
 									<MessageListErrorBoundary>
 										<MessageListProvider>
-											<Box is='section' display='flex' flexDirection='column' flexGrow={1} flexShrink={1} flexBasis='auto' height='full'>
-												<VirtualizedScrollbars>
-													<Virtuoso
-														totalCount={messageSearchData.length}
-														overscan={25}
-														data={messageSearchData}
-														itemContent={(index, message) => {
-															const previous = messageSearchData[index - 1];
+											<VirtualizedScrollbars>
+												<Virtuoso
+													totalCount={messageSearchData.length}
+													overscan={25}
+													data={messageSearchData}
+													itemContent={(index, message) => {
+														const previous = messageSearchData[index - 1];
 
-															const newDay = isMessageNewDay(message, previous);
+														const newDay = isMessageNewDay(message, previous);
 
-															const system = MessageTypes.isSystemMessage(message);
+														const system = MessageTypes.isSystemMessage(message);
 
-															const unread = subscription?.tunread?.includes(message._id) ?? false;
-															const mention = subscription?.tunreadUser?.includes(message._id) ?? false;
-															const all = subscription?.tunreadGroup?.includes(message._id) ?? false;
+														const unread = subscription?.tunread?.includes(message._id) ?? false;
+														const mention = subscription?.tunreadUser?.includes(message._id) ?? false;
+														const all = subscription?.tunreadGroup?.includes(message._id) ?? false;
 
-															return (
-																<Fragment key={message._id}>
-																	{newDay && <MessageDivider>{formatDate(message.ts)}</MessageDivider>}
+														return (
+															<Fragment key={message._id}>
+																{newDay && <MessageDivider>{formatDate(message.ts)}</MessageDivider>}
 
-																	{system ? (
-																		<SystemMessage message={message} showUserAvatar={showUserAvatar} />
-																	) : (
-																		<RoomMessage
-																			message={message}
-																			sequential={false}
-																			unread={unread}
-																			mention={mention}
-																			all={all}
-																			context='search'
-																			searchText={searchText}
-																			showUserAvatar={showUserAvatar}
-																		/>
-																	)}
-																</Fragment>
-															);
-														}}
-														endReached={() => {
-															setLimit((limit) => limit + pageSize);
-														}}
-													/>
-												</VirtualizedScrollbars>
-											</Box>
+																{system ? (
+																	<SystemMessage message={message} showUserAvatar={showUserAvatar} />
+																) : (
+																	<RoomMessage
+																		message={message}
+																		sequential={false}
+																		unread={unread}
+																		mention={mention}
+																		all={all}
+																		context='search'
+																		searchText={searchText}
+																		showUserAvatar={showUserAvatar}
+																	/>
+																)}
+															</Fragment>
+														);
+													}}
+													endReached={() => {
+														setLimit((limit) => limit + pageSize);
+													}}
+												/>
+											</VirtualizedScrollbars>
 										</MessageListProvider>
 									</MessageListErrorBoundary>
 								)}
-							</Box>
+							</ListViewport>
 						)}
 					</>
 				)}
 				{providerQuery.isError && (
-					<Callout m={24} type='danger'>
-						{t('Search_current_provider_not_active')}
-					</Callout>
+					<ContextualbarEmptyContent icon='circle-exclamation' iconVariation='danger' title={t('Search_current_provider_not_active')} />
 				)}
 			</ContextualbarContent>
 		</ContextualbarDialog>
