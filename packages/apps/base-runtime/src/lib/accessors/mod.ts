@@ -290,7 +290,7 @@ export class AppAccessors {
 
 			this.reader = new Reader(
 				environmentReader,
-				new MessageRead(this.senderFn),
+				new MessageRead(createHostClient(this.senderFn)),
 				new PersistenceRead(this.senderFn),
 				new RoomRead(this.senderFn),
 				new UserRead(this.senderFn),

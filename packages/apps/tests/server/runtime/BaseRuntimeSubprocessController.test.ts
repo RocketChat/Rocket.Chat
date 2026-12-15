@@ -337,6 +337,70 @@ describe('BaseRuntimeSubprocessController', () => {
 			assert.deepStrictEqual(response.result, role);
 		});
 
+		describe('with the message paths', () => {
+			const message = { id: 'm1', room: { id: 'r1' }, sender: { id: 'u1' } };
+
+			it('runs the handler of message.getById with valid params and answers with its result', async () => {
+				const doGetById = mock.method(manager.getBridges().getMessageBridge(), 'doGetById', () => Promise.resolve(message as never));
+
+				const response = await answerOf(requestOf('message.getById', { messageId: 'm1' }));
+
+				assert.strictEqual(doGetById.mock.calls.length, 1);
+				assert.ok(isSuccessObject(response));
+				assert.deepStrictEqual(response.result, message);
+			});
+
+			it('gives the host method of message.getById the app id of the controller', async () => {
+				const doGetById = mock.method(manager.getBridges().getMessageBridge(), 'doGetById', () => Promise.resolve(message as never));
+
+				await answerOf(requestOf('message.getById', { messageId: 'm1' }));
+
+				assert.deepStrictEqual(doGetById.mock.calls[0].arguments, ['m1', controller['getAppId']()]);
+			});
+
+			it('answers a message method that reads as an object key with METHOD_NOT_FOUND and runs no host method', async () => {
+				const doGetById = mock.method(manager.getBridges().getMessageBridge(), 'doGetById', () => Promise.resolve(message as never));
+
+				for (const method of ['message.constructor', 'message.getById.extra']) {
+					await expectErrorCode(requestOf(method, { messageId: 'm1' }), METHOD_NOT_FOUND, method);
+				}
+
+				assert.strictEqual(doGetById.mock.calls.length, 0);
+			});
+
+			it('answers INVALID_PARAMS and runs no host method for message.getById with a bad input', async () => {
+				const doGetById = mock.method(manager.getBridges().getMessageBridge(), 'doGetById', () => Promise.resolve(message as never));
+
+				await expectErrorCode(requestOf('message.getById', { messageId: 'm1', extra: 1 }), INVALID_PARAMS, 'unknown field');
+				await expectErrorCode(requestOf('message.getById', { messageId: { $ne: null } }), INVALID_PARAMS, 'wrong type');
+				await expectErrorCode(requestOf('message.getById', ['m1']), INVALID_PARAMS, 'positional params');
+				await expectErrorCode(requestOf('message.getById', { messageId: 'm1', appId: 'B' }), INVALID_PARAMS, 'identity in params');
+
+				assert.strictEqual(doGetById.mock.calls.length, 0);
+			});
+
+			it('runs no handler for message.getById sent as a notification, sends no response and logs the failure', async () => {
+				const doGetById = mock.method(manager.getBridges().getMessageBridge(), 'doGetById', () => Promise.resolve(message as never));
+				const logged = mock.method(console, 'error', () => undefined);
+
+				const send = await handle(notification('message.getById', { messageId: 'm1' }));
+
+				assert.strictEqual(doGetById.mock.calls.length, 0);
+				assert.strictEqual(send.mock.calls.length, 0);
+				assert.strictEqual(logged.mock.calls.length, 1);
+				assert.match(String(logged.mock.calls[0].arguments[0]), /message\.getById/);
+			});
+
+			it('gives the host method of message.addReaction exactly the values of the params and the app id', async () => {
+				const doAddReaction = mock.method(manager.getBridges().getMessageBridge(), 'doAddReaction', () => Promise.resolve());
+
+				const response = await answerOf(requestOf('message.addReaction', { messageId: 'm1', userId: 'u1', reaction: ':smile:' }));
+
+				assert.ok(isSuccessObject(response));
+				assert.deepStrictEqual(doAddReaction.mock.calls[0].arguments, ['m1', 'u1', ':smile:', controller['getAppId']()]);
+			});
+		});
+
 		it('still runs a bridges: method with the app id in place of APP_ID', async () => {
 			const doCreate = mock.method(manager.getBridges().getMessageBridge(), 'doCreate', () => Promise.resolve('random-message-id'));
 

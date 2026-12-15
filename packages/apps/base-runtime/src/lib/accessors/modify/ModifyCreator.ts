@@ -37,6 +37,8 @@ import { LivechatCreator } from './LivechatCreator';
 import { UploadCreator } from './UploadCreator';
 
 export class ModifyCreator implements IModifyCreator {
+	private readonly host = createHostClient((request) => this.senderFn(request));
+
 	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
 
 	getLivechatCreator(): ILivechatCreator {
@@ -48,7 +50,7 @@ export class ModifyCreator implements IModifyCreator {
 	}
 
 	getEmailCreator(): IEmailCreator {
-		return new EmailCreator(createHostClient((request) => this.senderFn(request)));
+		return new EmailCreator(this.host);
 	}
 
 	getContactCreator(): IContactCreator {
@@ -159,7 +161,7 @@ export class ModifyCreator implements IModifyCreator {
 			result.blocks = UIHelper.assignIds(result.blocks, AppObjectRegistry.get('id') || '');
 		}
 
-		const createdMessageId = (await bridgeCall(this.senderFn, 'getMessageBridge', 'doCreate', result, 'APP_ID')) as string;
+		const createdMessageId = await this.host.request('message.create', { message: result });
 
 		return String(createdMessageId);
 	}

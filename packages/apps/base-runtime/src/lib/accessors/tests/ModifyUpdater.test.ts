@@ -42,8 +42,8 @@ describe('ModifyUpdater', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[0].arguments, [
 			{
-				method: 'bridges:getMessageBridge:doGetById',
-				params: ['123', 'APP_ID'],
+				method: 'message.getById',
+				params: { messageId: '123' },
 			},
 		]);
 
@@ -61,8 +61,8 @@ describe('ModifyUpdater', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[1].arguments, [
 			{
-				method: 'bridges:getMessageBridge:doUpdate',
-				params: [{ id: '123', ...(messageBuilder as any).getChanges() }, 'APP_ID'],
+				method: 'message.update',
+				params: { message: { id: '123', ...(messageBuilder as any).getChanges() } },
 			},
 		]);
 
@@ -141,8 +141,8 @@ describe('ModifyUpdater', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[0].arguments, [
 			{
-				method: 'bridges:getMessageBridge:doAddReaction',
-				params: ['message-id', 'user-id', ':smile:', 'APP_ID'],
+				method: 'message.addReaction',
+				params: { messageId: 'message-id', userId: 'user-id', reaction: ':smile:' },
 			},
 		]);
 

@@ -24,28 +24,28 @@ const setup = (responses = {}) => {
 
 describe('Reader family (base-runtime)', () => {
 	describe('MessageRead', () => {
-		it('getById forwards to getMessageBridge:doGetById with the APP_ID sentinel', async () => {
-			const { rec, senderFn } = setup({ 'bridges:getMessageBridge:doGetById': { id: 'm1' } });
-			const result = await new MessageRead(senderFn).getById('m1');
+		it('getById sends message.getById with the message id', async () => {
+			const { rec, senderFn } = setup({ 'message.getById': { id: 'm1' } });
+			const result = await new MessageRead(createHostClient(senderFn)).getById('m1');
 
-			assert.deepStrictEqual(rec.emitted(), [{ method: 'bridges:getMessageBridge:doGetById', params: ['m1', 'APP_ID'] }]);
+			assert.deepStrictEqual(rec.emitted(), [{ method: 'message.getById', params: { messageId: 'm1' } }]);
 			assert.deepStrictEqual(result, { id: 'm1' });
 		});
 
 		it('getSenderUser returns the message sender, or undefined when the message is missing', async () => {
-			const withMsg = setup({ 'bridges:getMessageBridge:doGetById': { id: 'm1', sender: { id: 'u1' } } });
-			assert.deepStrictEqual(await new MessageRead(withMsg.senderFn).getSenderUser('m1'), { id: 'u1' });
+			const withMsg = setup({ 'message.getById': { id: 'm1', sender: { id: 'u1' } } });
+			assert.deepStrictEqual(await new MessageRead(createHostClient(withMsg.senderFn)).getSenderUser('m1'), { id: 'u1' });
 
-			const noMsg = setup({ 'bridges:getMessageBridge:doGetById': null });
-			assert.strictEqual(await new MessageRead(noMsg.senderFn).getSenderUser('m1'), undefined);
+			const noMsg = setup({ 'message.getById': null });
+			assert.strictEqual(await new MessageRead(createHostClient(noMsg.senderFn)).getSenderUser('m1'), undefined);
 		});
 
 		it('getRoom returns the message room, or undefined when the message is missing', async () => {
-			const withMsg = setup({ 'bridges:getMessageBridge:doGetById': { id: 'm1', room: { id: 'r1' } } });
-			assert.deepStrictEqual(await new MessageRead(withMsg.senderFn).getRoom('m1'), { id: 'r1' });
+			const withMsg = setup({ 'message.getById': { id: 'm1', room: { id: 'r1' } } });
+			assert.deepStrictEqual(await new MessageRead(createHostClient(withMsg.senderFn)).getRoom('m1'), { id: 'r1' });
 
-			const noMsg = setup({ 'bridges:getMessageBridge:doGetById': undefined });
-			assert.strictEqual(await new MessageRead(noMsg.senderFn).getRoom('m1'), undefined);
+			const noMsg = setup({ 'message.getById': undefined });
+			assert.strictEqual(await new MessageRead(createHostClient(noMsg.senderFn)).getRoom('m1'), undefined);
 		});
 	});
 

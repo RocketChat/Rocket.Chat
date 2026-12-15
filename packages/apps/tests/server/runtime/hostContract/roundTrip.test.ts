@@ -3,12 +3,25 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
+import type { ITypingOptions } from '@rocket.chat/apps-engine/definition/accessors/INotifier';
 import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { IEmail } from '@rocket.chat/apps-engine/definition/email';
+import type { IMessage, Reaction } from '@rocket.chat/apps-engine/definition/messages';
 import type { IRole } from '@rocket.chat/apps-engine/definition/roles';
+import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms';
+import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 import { isErrorObject, isSuccessObject, type JsonRpc } from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
 
+import { MessageBuilder } from '../../../../base-runtime/src/lib/accessors/builders/MessageBuilder';
+import { MessageExtender } from '../../../../base-runtime/src/lib/accessors/extenders/MessageExtender';
 import { EmailCreator } from '../../../../base-runtime/src/lib/accessors/modify/EmailCreator';
+import { MessageUpdater } from '../../../../base-runtime/src/lib/accessors/modify/MessageUpdater';
+import { ModifyCreator } from '../../../../base-runtime/src/lib/accessors/modify/ModifyCreator';
+import { ModifyDeleter } from '../../../../base-runtime/src/lib/accessors/modify/ModifyDeleter';
+import { ModifyExtender } from '../../../../base-runtime/src/lib/accessors/modify/ModifyExtender';
+import { ModifyUpdater } from '../../../../base-runtime/src/lib/accessors/modify/ModifyUpdater';
+import { Notifier } from '../../../../base-runtime/src/lib/accessors/notifier';
+import { MessageRead } from '../../../../base-runtime/src/lib/accessors/read/MessageRead';
 import { RoleRead } from '../../../../base-runtime/src/lib/accessors/read/RoleRead';
 import { bridgeCall } from '../../../../base-runtime/src/lib/bridges/bridgeCall';
 import { createHostClient } from '../../../../base-runtime/src/lib/host';
@@ -19,6 +32,8 @@ import { hostContract } from '../../../../protocol/src/contracts/hostContract';
 import type { Procedure } from '../../../../protocol/src/rpc/contract';
 import type { AppManager } from '../../../../src/server/AppManager';
 import { EmailBridge } from '../../../../src/server/bridges/EmailBridge';
+import type { ITypingDescriptor } from '../../../../src/server/bridges/MessageBridge';
+import { MessageBridge } from '../../../../src/server/bridges/MessageBridge';
 import { RoleBridge } from '../../../../src/server/bridges/RoleBridge';
 import type { IParseAppPackageResult } from '../../../../src/server/compiler';
 import { AppPermissionManager } from '../../../../src/server/managers/AppPermissionManager';
@@ -34,6 +49,54 @@ class RecordingEmailBridge extends EmailBridge {
 
 	protected async sendEmail(...args: [IEmail, string]): Promise<void> {
 		this.calls.push({ method: 'sendEmail', args });
+	}
+}
+
+const USER = { id: 'u1', username: 'user', name: 'User' } as IUser;
+const ROOM = { id: 'r1' } as IRoom;
+const MESSAGE = { id: 'm1', room: ROOM, sender: USER, text: 'hi' } as IMessage;
+
+class RecordingMessageBridge extends MessageBridge {
+	public readonly calls: StubCall[] = [];
+
+	protected async create(...args: [IMessage, string]): Promise<string> {
+		this.calls.push({ method: 'create', args });
+
+		return 'created-id';
+	}
+
+	protected async update(...args: [IMessage, string]): Promise<void> {
+		this.calls.push({ method: 'update', args });
+	}
+
+	protected async notifyUser(...args: [IUser, IMessage, string]): Promise<void> {
+		this.calls.push({ method: 'notifyUser', args });
+	}
+
+	protected async notifyRoom(...args: [IRoom, IMessage, string]): Promise<void> {
+		this.calls.push({ method: 'notifyRoom', args });
+	}
+
+	protected async typing(...args: [ITypingDescriptor, string]): Promise<void> {
+		this.calls.push({ method: 'typing', args });
+	}
+
+	protected async getById(...args: [string, string]): Promise<IMessage> {
+		this.calls.push({ method: 'getById', args });
+
+		return MESSAGE;
+	}
+
+	protected async delete(...args: [IMessage, IUser, string]): Promise<void> {
+		this.calls.push({ method: 'delete', args });
+	}
+
+	protected async addReaction(...args: [string, string, Reaction]): Promise<void> {
+		this.calls.push({ method: 'addReaction', args });
+	}
+
+	protected async removeReaction(...args: [string, string, Reaction]): Promise<void> {
+		this.calls.push({ method: 'removeReaction', args });
 	}
 }
 
@@ -57,7 +120,8 @@ class RecordingRoleBridge extends RoleBridge {
 
 /**
  * The emission of the accessors before they moved to the host client, copied from the deleted code.
- * Each domain that moves to the contract adds the bridgeCall lines it deletes from its accessors, and E replaces the table with recorded fixtures.
+ * Each domain that moves to the contract adds the bridgeCall lines it deletes from its accessors,
+ * and E replaces the table with recorded fixtures.
  */
 const legacyEmitters = {
 	'role.getOneByIdOrName': (send: typeof Messenger.sendRequest, idOrName: string) =>
@@ -65,6 +129,31 @@ const legacyEmitters = {
 	'role.getCustomRoles': (send: typeof Messenger.sendRequest) => bridgeCall(send, 'getRoleBridge', 'doGetCustomRoles', 'APP_ID'),
 	'email.sendEmail': async (send: typeof Messenger.sendRequest, email: IEmail) => {
 		await bridgeCall(send, 'getEmailBridge', 'doSendEmail', email, 'APP_ID');
+	},
+	'message.create': (send: typeof Messenger.sendRequest, message: IMessage) =>
+		bridgeCall(send, 'getMessageBridge', 'doCreate', message, 'APP_ID'),
+	'message.update': async (send: typeof Messenger.sendRequest, message: Partial<IMessage>) => {
+		await bridgeCall(send, 'getMessageBridge', 'doUpdate', message, 'APP_ID');
+	},
+	'message.notifyUser': async (send: typeof Messenger.sendRequest, user: IUser, message: IMessage) => {
+		await bridgeCall(send, 'getMessageBridge', 'doNotifyUser', user, message, 'APP_ID');
+	},
+	'message.notifyRoom': async (send: typeof Messenger.sendRequest, room: IRoom, message: IMessage) => {
+		await bridgeCall(send, 'getMessageBridge', 'doNotifyRoom', room, message, 'APP_ID');
+	},
+	'message.typing': async (send: typeof Messenger.sendRequest, options: ITypingOptions, isTyping: boolean) => {
+		await bridgeCall(send, 'getMessageBridge', 'doTyping', { ...options, isTyping }, 'APP_ID');
+	},
+	'message.getById': (send: typeof Messenger.sendRequest, messageId: string) =>
+		bridgeCall(send, 'getMessageBridge', 'doGetById', messageId, 'APP_ID'),
+	'message.delete': async (send: typeof Messenger.sendRequest, message: IMessage, user: IUser) => {
+		await bridgeCall(send, 'getMessageBridge', 'doDelete', message, user, 'APP_ID');
+	},
+	'message.addReaction': async (send: typeof Messenger.sendRequest, messageId: string, userId: string, reaction: Reaction) => {
+		await bridgeCall(send, 'getMessageBridge', 'doAddReaction', messageId, userId, reaction, 'APP_ID');
+	},
+	'message.removeReaction': async (send: typeof Messenger.sendRequest, messageId: string, userId: string, reaction: Reaction) => {
+		await bridgeCall(send, 'getMessageBridge', 'doRemoveReaction', messageId, userId, reaction, 'APP_ID');
 	},
 } as const;
 
@@ -76,10 +165,23 @@ const EMAIL: IEmail = {
 	headers: { 'X-Test': { nested: ['1'] } } as never,
 };
 
+/** The real accessors of the subprocess, on the same sender as the legacy emitters. */
+type Accessors = {
+	role: RoleRead;
+	email: EmailCreator;
+	messageRead: MessageRead;
+	messageUpdater: MessageUpdater;
+	creator: ModifyCreator;
+	updater: ModifyUpdater;
+	extender: ModifyExtender;
+	deleter: ModifyDeleter;
+	notifier: Notifier;
+};
+
 type Case = {
 	name: string;
 	path: keyof typeof legacyEmitters;
-	viaContract: (accessors: { role: RoleRead; email: EmailCreator }) => Promise<unknown>;
+	viaContract: (accessors: Accessors) => Promise<unknown>;
 	viaLegacy: (send: typeof Messenger.sendRequest) => Promise<unknown>;
 };
 
@@ -102,7 +204,89 @@ const cases: Case[] = [
 		viaContract: ({ email }) => email.send(EMAIL),
 		viaLegacy: (send) => legacyEmitters['email.sendEmail'](send, EMAIL),
 	},
+	{
+		name: 'messageRead.getById',
+		path: 'message.getById',
+		viaContract: ({ messageRead }) => messageRead.getById('m1'),
+		viaLegacy: (send) => legacyEmitters['message.getById'](send, 'm1'),
+	},
+	{
+		// `create` returns the id as a string, whatever the host answered.
+		name: 'modifyCreator.finish',
+		path: 'message.create',
+		viaContract: ({ creator }) => creator.finish(creator.startMessage({ room: ROOM, sender: USER, text: 'hi' } as IMessage)),
+		viaLegacy: async (send) => String(await legacyEmitters['message.create'](send, { room: ROOM, sender: USER, text: 'hi' } as IMessage)),
+	},
+	{
+		// The builder sends the id, the editor and the fields that changed, not the whole message.
+		name: 'modifyUpdater.finish',
+		path: 'message.update',
+		viaContract: ({ updater }) => {
+			const builder = new MessageBuilder({ ...MESSAGE });
+
+			builder.setEditor(USER);
+			builder.setText('new');
+
+			return updater.finish(builder);
+		},
+		viaLegacy: (send) => legacyEmitters['message.update'](send, { id: 'm1', editor: USER, text: 'new' }),
+	},
+	{
+		name: 'modifyExtender.finish',
+		path: 'message.update',
+		viaContract: ({ extender }) => extender.finish(new MessageExtender({ ...MESSAGE, editor: USER, attachments: [] })),
+		viaLegacy: (send) => legacyEmitters['message.update'](send, { ...MESSAGE, editor: USER, attachments: [] }),
+	},
+	{
+		name: 'notifier.notifyUser',
+		path: 'message.notifyUser',
+		viaContract: ({ notifier }) => notifier.notifyUser(USER, { ...MESSAGE }),
+		viaLegacy: (send) => legacyEmitters['message.notifyUser'](send, USER, { ...MESSAGE }),
+	},
+	{
+		name: 'notifier.notifyRoom',
+		path: 'message.notifyRoom',
+		viaContract: ({ notifier }) => notifier.notifyRoom(ROOM, { ...MESSAGE }),
+		viaLegacy: (send) => legacyEmitters['message.notifyRoom'](send, ROOM, { ...MESSAGE }),
+	},
+	{
+		// The accessor sends two requests: one to start and one from the function it returns to stop.
+		name: 'notifier.typing and the stop function',
+		path: 'message.typing',
+		viaContract: async ({ notifier }) => {
+			const stop = await notifier.typing({ id: 'r1', username: 'bot' });
+
+			await stop();
+		},
+		viaLegacy: async (send) => {
+			const options = { id: 'r1', username: 'bot', scope: 'room' } as ITypingOptions;
+
+			await legacyEmitters['message.typing'](send, options, true);
+			await legacyEmitters['message.typing'](send, options, false);
+		},
+	},
+	{
+		name: 'modifyDeleter.deleteMessage',
+		path: 'message.delete',
+		viaContract: ({ deleter }) => deleter.deleteMessage(MESSAGE, USER),
+		viaLegacy: (send) => legacyEmitters['message.delete'](send, MESSAGE, USER),
+	},
+	{
+		name: 'messageUpdater.addReaction',
+		path: 'message.addReaction',
+		viaContract: ({ messageUpdater }) => messageUpdater.addReaction('m1', 'u1', ':smile:'),
+		viaLegacy: (send) => legacyEmitters['message.addReaction'](send, 'm1', 'u1', ':smile:'),
+	},
+	{
+		name: 'messageUpdater.removeReaction',
+		path: 'message.removeReaction',
+		viaContract: ({ messageUpdater }) => messageUpdater.removeReaction('m1', 'u1', ':smile:'),
+		viaLegacy: (send) => legacyEmitters['message.removeReaction'](send, 'm1', 'u1', ':smile:'),
+	},
 ];
+
+/** The host methods that the bridge calls without the app id, so that the app id is not their last argument. */
+const WITHOUT_APP_ID = new Set(['addReaction', 'removeReaction']);
 
 /** A contract path that no case emits, each with the reason it needs no emitter in this test. */
 const NO_EMITTER_ALLOWLIST: Record<string, string> = {};
@@ -131,6 +315,7 @@ describe('the round trip of the host contract', () => {
 
 	let emailBridge: RecordingEmailBridge;
 	let roleBridge: RecordingRoleBridge;
+	let messageBridge: RecordingMessageBridge;
 	let answers: unknown[];
 	const emitted = new Set<string>();
 
@@ -158,10 +343,12 @@ describe('the round trip of the host contract', () => {
 	const setup = () => {
 		emailBridge = new RecordingEmailBridge();
 		roleBridge = new RecordingRoleBridge();
+		messageBridge = new RecordingMessageBridge();
 		answers = [];
 
 		mock.method(manager.getBridges(), 'getEmailBridge', () => emailBridge);
 		mock.method(manager.getBridges(), 'getRoleBridge', () => roleBridge);
+		mock.method(manager.getBridges(), 'getMessageBridge', () => messageBridge);
 		mock.method(controller['messenger'], 'send', async (answer: unknown) => {
 			answers.push(structuredClone(answer));
 		});
@@ -201,8 +388,8 @@ describe('the round trip of the host contract', () => {
 		return mock.method(AppPermissionManager, 'hasPermission', (_appId: string, permission: unknown) => (granted ? permission : undefined));
 	};
 
-	/** Runs one accessor call on one path and records what the caller got, what the host answered and what the stubs saw. */
-	const run = async (permitted: boolean, call: (accessors: { role: RoleRead; email: EmailCreator }) => Promise<unknown>) => {
+	/** Runs one accessor call and records what the caller got, what the host answered to each request and what the stubs saw. */
+	const run = async (permitted: boolean, call: (accessors: Accessors) => Promise<unknown>) => {
 		const host = createHostClient(Messenger.sendRequest);
 
 		mock.restoreAll();
@@ -212,16 +399,30 @@ describe('the round trip of the host contract', () => {
 		let outcome: { value: unknown } | { error: string };
 
 		try {
-			outcome = { value: await call({ role: new RoleRead(host), email: new EmailCreator(host) }) };
+			outcome = {
+				value: await call({
+					role: new RoleRead(host),
+					email: new EmailCreator(host),
+					messageRead: new MessageRead(host),
+					messageUpdater: new MessageUpdater(host),
+					creator: new ModifyCreator(Messenger.sendRequest),
+					updater: new ModifyUpdater(Messenger.sendRequest),
+					extender: new ModifyExtender(Messenger.sendRequest),
+					deleter: new ModifyDeleter(Messenger.sendRequest),
+					notifier: new Notifier(Messenger.sendRequest),
+				}),
+			};
 		} catch (error) {
 			outcome = { error: (error as Error).message };
 		}
 
-		const [answer] = answers as JsonRpc[];
+		assert.ok(answers.length > 0, 'the host answered');
 
-		assert.ok(answer, 'the host answered');
-
-		return { outcome, response: describeAnswer(answer), calls: [...emailBridge.calls, ...roleBridge.calls] };
+		return {
+			outcome,
+			responses: (answers as JsonRpc[]).map(describeAnswer),
+			calls: [...emailBridge.calls, ...roleBridge.calls, ...messageBridge.calls],
+		};
 	};
 
 	cases.forEach((testCase) => {
@@ -234,11 +435,14 @@ describe('the round trip of the host contract', () => {
 
 					assert.deepStrictEqual(contract.calls, legacy.calls);
 					assert.deepStrictEqual(contract.outcome, legacy.outcome);
-					assert.deepStrictEqual(contract.response, legacy.response);
+					assert.deepStrictEqual(contract.responses, legacy.responses);
 
 					if (permitted) {
-						assert.strictEqual(contract.calls.length, 1);
-						assert.strictEqual(contract.calls.at(-1)?.args.at(-1), controller['getAppId']());
+						assert.strictEqual(contract.calls.length, contract.responses.length);
+
+						for (const call of contract.calls.filter(({ method }) => !WITHOUT_APP_ID.has(method))) {
+							assert.strictEqual(call.args.at(-1), controller['getAppId']());
+						}
 					} else {
 						assert.deepStrictEqual(contract.calls, []);
 					}

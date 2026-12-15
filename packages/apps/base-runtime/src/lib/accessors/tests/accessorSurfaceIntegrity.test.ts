@@ -178,8 +178,8 @@ describe('AppAccessors surface integrity', () => {
 
 			assert.deepStrictEqual(recording.emitted(), [
 				{
-					method: 'bridges:getMessageBridge:doNotifyUser',
-					params: [user, message, 'APP_ID'],
+					method: 'message.notifyUser',
+					params: { user, message },
 				},
 			]);
 		});

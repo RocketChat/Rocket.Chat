@@ -3,9 +3,12 @@ import type { IMessage } from '@rocket.chat/apps-engine/definition/messages';
 import type { IUser, UserType } from '@rocket.chat/apps-engine/definition/users';
 
 import { bridgeCall } from '../../bridges/bridgeCall';
+import { createHostClient } from '../../host';
 import type * as Messenger from '../../messenger';
 
 export class ModifyDeleter implements IModifyDeleter {
+	private readonly host = createHostClient((request) => this.senderFn(request));
+
 	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
 
 	public async deleteRoom(roomId: string): Promise<void> {
@@ -20,7 +23,7 @@ export class ModifyDeleter implements IModifyDeleter {
 	}
 
 	public async deleteMessage(message: IMessage, user: IUser): Promise<void> {
-		await bridgeCall(this.senderFn, 'getMessageBridge', 'doDelete', message, user, 'APP_ID');
+		await this.host.request('message.delete', { message, user });
 	}
 
 	/**

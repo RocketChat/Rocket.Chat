@@ -47,17 +47,16 @@ describe('ModifyCreator', () => {
 
 		assert.deepStrictEqual(spying.mock.calls[0].arguments, [
 			{
-				method: 'bridges:getMessageBridge:doCreate',
-				params: [
-					{
+				method: 'message.create',
+				params: {
+					message: {
 						room: { id: '123' },
 						sender: { id: '456' },
 						text: 'Hello World',
 						alias: 'alias',
 						avatarUrl: 'https://avatars.com/123',
 					},
-					'APP_ID',
-				],
+				},
 			},
 		]);
 	});

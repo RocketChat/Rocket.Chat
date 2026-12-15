@@ -10,7 +10,11 @@ import { hostImplementation, type HostContext } from '../../../../src/server/run
 
 type Calls = { name: string; args: unknown[] }[];
 
-const makeContext = (overrides: Partial<Record<'sendEmail' | 'getOne' | 'getCustom', (...args: unknown[]) => unknown>> = {}) => {
+const MESSAGE = { id: 'm1', room: { id: 'r1' }, sender: { id: 'u1' } };
+
+const makeContext = (
+	overrides: Partial<Record<'sendEmail' | 'getOne' | 'getCustom' | 'getById' | 'create', (...args: unknown[]) => unknown>> = {},
+) => {
 	const calls: Calls = [];
 	const logs: string[] = [];
 
@@ -24,6 +28,17 @@ const makeContext = (overrides: Partial<Record<'sendEmail' | 'getOne' | 'getCust
 
 	const bridges = {
 		getEmailBridge: () => ({ doSendEmail: track('doSendEmail', undefined, overrides.sendEmail) }),
+		getMessageBridge: () => ({
+			doGetById: track('doGetById', MESSAGE, overrides.getById),
+			doCreate: track('doCreate', 'm1', overrides.create),
+			doTyping: track('doTyping', undefined),
+			doDelete: track('doDelete', undefined),
+			doNotifyUser: track('doNotifyUser', undefined),
+			doNotifyRoom: track('doNotifyRoom', undefined),
+			doUpdate: track('doUpdate', undefined),
+			doAddReaction: track('doAddReaction', undefined),
+			doRemoveReaction: track('doRemoveReaction', undefined),
+		}),
 		getRoleBridge: () => ({
 			doGetOneByIdOrName: track('doGetOneByIdOrName', { id: 'r1' }, overrides.getOne),
 			doGetCustomRoles: track('doGetCustomRoles', [{ id: 'r1' }], overrides.getCustom),
@@ -82,10 +97,64 @@ describe('hostImplementation', () => {
 		assert.strictEqual(await hostImplementation.call('role.getCustomRoles', {}, ctx), undefined);
 	});
 
+	it('reads a message through doGetById with the context appId and returns the result unchanged', async () => {
+		const { ctx, calls } = makeContext();
+
+		assert.deepStrictEqual(await hostImplementation.call('message.getById', { messageId: 'm1' }, ctx), MESSAGE);
+		assert.deepStrictEqual(calls, [{ name: 'doGetById', args: ['m1', 'real-app'] }]);
+	});
+
+	it('creates a message through doCreate with the context appId and returns the id', async () => {
+		const { ctx, calls } = makeContext();
+
+		assert.strictEqual(await hostImplementation.call('message.create', { message: MESSAGE }, ctx), 'm1');
+		assert.deepStrictEqual(calls, [{ name: 'doCreate', args: [MESSAGE, 'real-app'] }]);
+	});
+
+	it('passes the arguments of message.notifyUser, message.delete and message.typing in the order of the bridge', async () => {
+		const { ctx, calls } = makeContext();
+		const user = { id: 'u2' };
+		const options = { id: 'r1', scope: 'room', username: 'bot', isTyping: true };
+
+		await hostImplementation.call('message.notifyUser', { user, message: MESSAGE }, ctx);
+		await hostImplementation.call('message.delete', { message: MESSAGE, user }, ctx);
+		await hostImplementation.call('message.typing', { options }, ctx);
+
+		assert.deepStrictEqual(calls, [
+			{ name: 'doNotifyUser', args: [user, MESSAGE, 'real-app'] },
+			{ name: 'doDelete', args: [MESSAGE, user, 'real-app'] },
+			{ name: 'doTyping', args: [options, 'real-app'] },
+		]);
+	});
+
+	it('accepts a change set of message.update with no room and no sender', async () => {
+		const { ctx, calls } = makeContext();
+		const message = { id: 'm1', editor: { id: 'u1' }, text: 'new' };
+
+		await hostImplementation.call('message.update', { message }, ctx);
+
+		assert.deepStrictEqual(calls, [{ name: 'doUpdate', args: [message, 'real-app'] }]);
+	});
+
+	it('returns what doCreate returns when the permission check fails', async () => {
+		const { ctx } = makeContext({ create: () => undefined });
+
+		assert.strictEqual(await hostImplementation.call('message.create', { message: MESSAGE }, ctx), undefined);
+	});
+
 	for (const [path, params] of [
 		['email.sendEmail', { email: { to: 'a@b.c', subject: 'Hi' }, appId: 'other' }],
 		['role.getOneByIdOrName', { idOrName: 'admin', appId: 'other' }],
 		['role.getCustomRoles', { appId: 'other' }],
+		['message.create', { message: MESSAGE, appId: 'other' }],
+		['message.update', { message: { id: 'm1', editor: { id: 'u1' } }, appId: 'other' }],
+		['message.notifyUser', { user: { id: 'u1' }, message: MESSAGE, appId: 'other' }],
+		['message.notifyRoom', { room: { id: 'r1' }, message: MESSAGE, appId: 'other' }],
+		['message.typing', { options: { id: 'r1', isTyping: true }, appId: 'other' }],
+		['message.getById', { messageId: 'm1', appId: 'other' }],
+		['message.delete', { message: MESSAGE, user: { id: 'u1' }, appId: 'other' }],
+		['message.addReaction', { messageId: 'm1', userId: 'u1', reaction: ':a:', appId: 'other' }],
+		['message.removeReaction', { messageId: 'm1', userId: 'u1', reaction: ':a:', appId: 'other' }],
 	] as const) {
 		it(`rejects an appId in the params of ${path}`, async () => {
 			const { ctx, calls } = makeContext();
