@@ -113,12 +113,15 @@ const gutters = { narrow: 4, wide: 8 } as const;
 // A width on the size scale, or in `rem` where the scale has no step for it, so it scales with the font size as well
 const width = (pixels: number) => (Object.hasOwn(tokens.size, `x${pixels}`) ? `$size.x${pixels}` : rem(pixels));
 
-// The padding of a row has one owner, its inset
+// The padding of a row has one owner, its inset; the slot takes back the row's gap, so the indent is the same whatever the gutter
 const rowIndents = () =>
 	Object.fromEntries(
 		Object.entries(indents).flatMap(([density, steps]) =>
 			steps.flatMap((indent, index) =>
-				Object.entries(gutters).map(([gutter, gap]) => [`${density}-${index + 1}-${gutter}`, { width: width(indent - gap) }]),
+				Object.entries(gutters).map(([gutter, gap]) => [
+					`${density}-${index + 1}-${gutter}`,
+					{ width: width(indent), marginInlineEnd: offScale(-gap) },
+				]),
 			),
 		),
 	);

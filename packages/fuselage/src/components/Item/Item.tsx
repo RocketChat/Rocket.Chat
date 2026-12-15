@@ -284,52 +284,68 @@ const itemIndentFrame = {
 
 const itemIndents = {
 	'compact-1-narrow': {
-		width: '$size.x16',
+		width: '$size.x20',
+		marginInlineEnd: -4,
 	},
 	'compact-1-wide': {
-		width: '$size.x12',
+		width: '$size.x20',
+		marginInlineEnd: -8,
 	},
 	'compact-2-narrow': {
-		width: '$size.x28',
+		width: '$size.x32',
+		marginInlineEnd: -4,
 	},
 	'compact-2-wide': {
-		width: '$size.x24',
+		width: '$size.x32',
+		marginInlineEnd: -8,
 	},
 	'compact-3-narrow': {
-		width: '$size.x40',
+		width: '$size.x44',
+		marginInlineEnd: -4,
 	},
 	'compact-3-wide': {
-		width: '$size.x36',
+		width: '$size.x44',
+		marginInlineEnd: -8,
 	},
 	'compact-4-narrow': {
-		width: '$size.x52',
+		width: '$size.x56',
+		marginInlineEnd: -4,
 	},
 	'compact-4-wide': {
-		width: '$size.x48',
+		width: '$size.x56',
+		marginInlineEnd: -8,
 	},
 	'extended-1-narrow': {
-		width: '$size.x28',
+		width: '$size.x32',
+		marginInlineEnd: -4,
 	},
 	'extended-1-wide': {
-		width: '$size.x24',
+		width: '$size.x32',
+		marginInlineEnd: -8,
 	},
 	'extended-2-narrow': {
-		width: '$size.x44',
+		width: '$size.x48',
+		marginInlineEnd: -4,
 	},
 	'extended-2-wide': {
-		width: '$size.x40',
+		width: '$size.x48',
+		marginInlineEnd: -8,
 	},
 	'extended-3-narrow': {
-		width: '$size.x60',
+		width: '$size.x64',
+		marginInlineEnd: -4,
 	},
 	'extended-3-wide': {
-		width: '$size.x56',
+		width: '$size.x64',
+		marginInlineEnd: -8,
 	},
 	'extended-4-narrow': {
-		width: '4.75rem',
+		width: '5rem',
+		marginInlineEnd: -4,
 	},
 	'extended-4-wide': {
-		width: '4.5rem',
+		width: '5rem',
+		marginInlineEnd: -8,
 	},
 } as const;
 
