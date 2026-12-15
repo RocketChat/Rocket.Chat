@@ -23,6 +23,7 @@ import { getSettingValueById, updatePermission, updateSetting } from '../../data
 import { password } from '../../data/user';
 import type { TestUser } from '../../data/users.helper';
 import { createUser, deleteUser, login } from '../../data/users.helper';
+import { IS_EE } from '../../e2e/config/constants';
 
 describe('LIVECHAT - Integrations', () => {
 	before((_t, done) => getCredentials(done));
@@ -186,7 +187,7 @@ describe('LIVECHAT - Integrations', () => {
 				expect(messages.map(({ msg }) => msg)).to.include.members(['first', 'second']);
 			});
 
-			it('should open the room in the department given by id', async () => {
+			(IS_EE ? it : it.skip)('should open the room in the department given by id', async () => {
 				const department = await createSmsDepartment();
 				const visitor = await createSmsVisitor();
 
@@ -195,7 +196,7 @@ describe('LIVECHAT - Integrations', () => {
 				expect(await getSmsRoom(visitor)).to.have.property('departmentId', department._id);
 			});
 
-			it('should open the room in the department given by name', async () => {
+			(IS_EE ? it : it.skip)('should open the room in the department given by name', async () => {
 				const department = await createDepartment([{ agentId: agents[0]._id }], `sms-department-${Date.now()}`);
 				departments.push(department);
 				const visitor = await createSmsVisitor();
@@ -225,27 +226,29 @@ describe('LIVECHAT - Integrations', () => {
 				await updateSetting('SMS_Default_Omnichannel_Department', '');
 			});
 
-			it('should attach image, audio, video and other media as the matching attachment type', async () => {
-				const visitor = await createSmsVisitor();
-				const from = visitor.phone?.[0].phoneNumber as string;
-				const mediaUrls = {
-					'image/png': `${mediaServerUrl}/image/png`,
-					'audio/mpeg': `${mediaServerUrl}/bytes/16`,
-					'video/mp4': `${mediaServerUrl}/bytes/16`,
-					'application/pdf': `${mediaServerUrl}/bytes/16`,
-				};
+			const mediaCases = [
+				{ contentType: 'image/png', path: 'image/png', expected: { image_type: 'image/png' }, urlField: 'image_url' },
+				{ contentType: 'audio/mpeg', path: 'bytes/16', expected: { audio_type: 'audio/mpeg' }, urlField: 'audio_url' },
+				{ contentType: 'video/mp4', path: 'bytes/16', expected: { video_type: 'video/mp4' }, urlField: 'video_url' },
+				{ contentType: 'application/pdf', path: 'bytes/16', expected: { type: 'file', title_link_download: true }, urlField: 'title_link' },
+			];
 
-				for await (const [contentType, url] of Object.entries(mediaUrls)) {
-					await sendSms(from, { Body: contentType, NumMedia: '1', MediaUrl0: url, MediaContentType0: contentType });
-				}
+			for (const { contentType, path, expected, urlField } of mediaCases) {
+				it(`should attach ${contentType} media as the matching attachment type`, async () => {
+					const visitor = await createSmsVisitor();
 
-				const messages = await fetchMessages((await getSmsRoom(visitor))._id, visitor.token);
-				const attachmentOf = (body: string) => messages.find(({ msg }) => msg === body)?.attachments?.[0];
-				expect(attachmentOf('image/png')).to.include({ image_type: 'image/png' }).and.to.have.property('image_url');
-				expect(attachmentOf('audio/mpeg')).to.include({ audio_type: 'audio/mpeg' }).and.to.have.property('audio_url');
-				expect(attachmentOf('video/mp4')).to.include({ video_type: 'video/mp4' }).and.to.have.property('video_url');
-				expect(attachmentOf('application/pdf')).to.include({ type: 'file', title_link_download: true }).and.to.have.property('title_link');
-			});
+					await sendSms(visitor.phone?.[0].phoneNumber as string, {
+						Body: contentType,
+						NumMedia: '1',
+						MediaUrl0: `${mediaServerUrl}/${path}`,
+						MediaContentType0: contentType,
+					});
+
+					const messages = await fetchMessages((await getSmsRoom(visitor))._id, visitor.token);
+					const attachment = messages.find(({ msg }) => msg === contentType)?.attachments?.[0];
+					expect(attachment).to.include(expected).and.to.have.property(urlField);
+				});
+			}
 
 			it('should deliver the text with an upload failed attachment when the media download fails', async () => {
 				const visitor = await createSmsVisitor();
