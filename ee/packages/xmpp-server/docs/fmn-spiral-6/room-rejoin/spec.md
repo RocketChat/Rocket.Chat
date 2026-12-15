@@ -27,7 +27,10 @@ Rocket.Chat members who were in it, while their sessions here stay joined: the r
 messages, nothing reaches them, and nothing rejoins until this side's service restarts
 ([remote-muc](../../specs/remote-muc.md) R4). Found 2026-12-14 on the AWS pair, after rc2's XMPP
 service restarted. The accepted [connection-recovery](../../intents/connection-recovery.md) intent
-sets how a lost session is detected and rejoined; R3 to R6 are the part of it this needs.
+sets how a lost session is detected and rejoined; R3 to R6 are the part of it this needs. When
+both services restart at once, a workspace's start-up joins can reach the other while it is still
+down; remote-muc R5 then keeps no session, and the member stays out of that room until they write
+in it (found 2026-12-15 on the AWS pair). R7 covers that case.
 
 ## Behaviour
 
@@ -57,6 +60,10 @@ Rocket.Chat as the client of a room hosted on another server:
 - **R6** The loss and the rejoin are logged, with the message id the room refused when there is
   one; nothing is posted in the Rocket.Chat room. History the room replays on the rejoin is stored
   once ([message-deduplication](../../specs/message-deduplication.md) R1).
+- **R7** The joins the service sends on start for every member of every mirrored remote room
+  (remote-muc R4) are retried as R5 retries a rejoin, so a room whose server is down or restarting
+  at that moment is joined once it is back. A join a member asks for keeps remote-muc R5: one that
+  cannot be sent leaves no session.
 
 ## Design
 
@@ -68,6 +75,8 @@ The remote-room session decides when it is lost and rejoins itself, since it hol
 password and history cap of its join, and the state that tells a first join (remote-muc R5, never
 retried) from a rejoin. The server gives it the IQ requests for the self-ping, routes the room's
 error messages to it, and asks every session in a domain to self-ping when that domain connects.
+A start-up join is a session that begins in the rejoining state, so it keeps its place while the
+room's server is down and is sent at once when that server connects.
 
 ## Out of scope
 

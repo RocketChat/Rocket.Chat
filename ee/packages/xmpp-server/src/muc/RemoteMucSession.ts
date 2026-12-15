@@ -85,6 +85,9 @@ export class RemoteMucSession {
 
 	private readonly rejoinBackoff = new Backoff();
 
+	/** A rejoin reached the wire and its answer is still awaited */
+	private rejoinAwaitingAnswer = false;
+
 	private silenceTimer: ReturnType<typeof setTimeout> | undefined;
 
 	private rejoinTimer: ReturnType<typeof setTimeout> | undefined;
@@ -112,6 +115,12 @@ export class RemoteMucSession {
 	async join(): Promise<void> {
 		this.state = 'joining';
 		await this.sendJoin();
+	}
+
+	/** Joins, and keeps trying until the room accepts or refuses for good, as after a loss (fmn-spiral-6 room-rejoin R7) */
+	async joinUntilAccepted(): Promise<void> {
+		this.rejoining = true;
+		await this.rejoin();
 	}
 
 	private async sendJoin(): Promise<void> {
@@ -187,6 +196,7 @@ export class RemoteMucSession {
 		if (isSelf && this.state === 'joining') {
 			this.state = 'joined';
 			this.rejoining = false;
+			this.rejoinAwaitingAnswer = false;
 			this.rejoinBackoff.reset();
 			this.clearRejoinTimer();
 			this.noteRoomActivity();
@@ -280,7 +290,9 @@ export class RemoteMucSession {
 	/** The room's domain connected to us: whatever the session believes, find out now (fmn-spiral-6 room-rejoin R4) */
 	async roomDomainConnected(): Promise<void> {
 		if (this.rejoining && this.state === 'joining') {
-			await this.rejoin();
+			if (!this.rejoinAwaitingAnswer) {
+				await this.rejoin();
+			}
 			return;
 		}
 		await this.selfPing();
@@ -307,6 +319,7 @@ export class RemoteMucSession {
 		this.state = 'joining';
 		this.rejoining = true;
 		const attempt = this.rejoinBackoff.attemptCount + 1;
+		this.rejoinAwaitingAnswer = false;
 		try {
 			await this.sendJoin();
 		} catch (error) {
@@ -315,10 +328,14 @@ export class RemoteMucSession {
 			return;
 		}
 		this.deps.onRejoinAttempt?.({ attempt });
-		this.scheduleRejoin(REJOIN_ANSWER_WAIT_MS);
+		if (this.rejoining && this.state === 'joining') {
+			this.rejoinAwaitingAnswer = true;
+			this.scheduleRejoin(REJOIN_ANSWER_WAIT_MS);
+		}
 	}
 
 	private joinRefused(condition: string): void {
+		this.rejoinAwaitingAnswer = false;
 		if (this.rejoining && !TERMINAL_JOIN_ERRORS.has(condition)) {
 			this.scheduleRejoin(this.rejoinBackoff.nextDelayMs());
 			return;
@@ -370,6 +387,7 @@ export class RemoteMucSession {
 		this.clearSilenceTimer();
 		this.clearRejoinTimer();
 		this.rejoining = false;
+		this.rejoinAwaitingAnswer = false;
 	}
 }
 

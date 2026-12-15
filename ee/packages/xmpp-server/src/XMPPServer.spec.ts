@@ -169,6 +169,27 @@ describe('XMPPServer remote rooms', () => {
 		expect(requestIq.mock.calls.map(([iq]) => iq.attrs.to)).toEqual(['team@conference.remote.tld/alice']);
 	});
 
+	it('keeps a start-up join that cannot be sent, and sends it when the room domain connects (fmn-spiral-6 room-rejoin R7)', async () => {
+		const server = makeServer();
+		const send = jest
+			.spyOn(server as unknown as { send: (stanza: Element) => Promise<void> }, 'send')
+			.mockRejectedValueOnce(new Error('connect ECONNREFUSED'));
+		send.mockResolvedValue();
+
+		await expect(server.mucJoinRemoteRoom({ ...join, untilAccepted: true })).resolves.toBeUndefined();
+		expect(server.hasRemoteMucSession(join)).toBe(true);
+
+		const { emitter } = server as unknown as { emitter: { emit: (type: string, event: unknown) => void } };
+		emitter.emit('connection.established', { domain: 'remote.tld', direction: 'inbound', tls: true });
+		await settle();
+
+		expect(send.mock.calls.map(([stanza]) => stanza.attrs.to)).toEqual([
+			'team@conference.remote.tld/alice',
+			'team@conference.remote.tld/alice',
+		]);
+		await server.mucLeaveRemoteRoom(join);
+	});
+
 	it('keeps no session when the join cannot be sent, so the next join tries again (remote-muc R5)', async () => {
 		const server = makeServer();
 

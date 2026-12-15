@@ -469,6 +469,79 @@ describe('RemoteMucSession', () => {
 			}
 		});
 
+		it('retries a start-up join until the room accepts it, as it retries a rejoin (R7)', async () => {
+			let failSends = true;
+			const sent: Element[] = [];
+			const onJoined = jest.fn();
+			const { session } = createSession({
+				onJoined,
+				send: async (stanza) => {
+					if (failSends) {
+						throw new Error('connect ECONNREFUSED');
+					}
+					sent.push(stanza);
+				},
+			});
+
+			await session.joinUntilAccepted();
+			expect(session.state).toBe('joining');
+
+			failSends = false;
+			jest.advanceTimersByTime(5 * 60 * 1000);
+			await settle();
+			expect(joinsIn(sent)).toBe(1);
+
+			session.handlePresence(joinError('remote-server-not-found'));
+			jest.advanceTimersByTime(5 * 60 * 1000);
+			await settle();
+			expect(joinsIn(sent)).toBe(2);
+
+			session.handlePresence(p(SELF_PRESENCE));
+			expect(session.state).toBe('joined');
+			expect(onJoined).toHaveBeenCalledTimes(1);
+		});
+
+		it('sends a start-up join at once when the room domain connects (R4, R7)', async () => {
+			let failSends = true;
+			const sent: Element[] = [];
+			const { session } = createSession({
+				send: async (stanza) => {
+					if (failSends) {
+						throw new Error('connect ECONNREFUSED');
+					}
+					sent.push(stanza);
+				},
+			});
+			await session.joinUntilAccepted();
+
+			failSends = false;
+			await session.roomDomainConnected();
+
+			expect(joinsIn(sent)).toBe(1);
+		});
+
+		it('sends no second join when the room domain connects while a sent one awaits its answer (R4, R7)', async () => {
+			const { session, sent } = createSession();
+			await session.joinUntilAccepted();
+
+			await session.roomDomainConnected();
+
+			expect(joinsIn(sent)).toBe(1);
+		});
+
+		it('ends a start-up join the room refuses for good (R5, R7)', async () => {
+			const onJoinFailed = jest.fn();
+			const { session, sent } = createSession({ onJoinFailed });
+			await session.joinUntilAccepted();
+
+			session.handlePresence(joinError('forbidden'));
+			jest.advanceTimersByTime(10 * 60 * 1000);
+			await settle();
+
+			expect(onJoinFailed).toHaveBeenCalledWith('forbidden');
+			expect(joinsIn(sent)).toBe(1);
+		});
+
 		it('never retries a first join the room refuses (remote-muc R5)', async () => {
 			const onJoinFailed = jest.fn();
 			const { session, sent } = createSession({ onJoinFailed });

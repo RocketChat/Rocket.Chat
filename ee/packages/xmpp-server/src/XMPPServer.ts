@@ -364,6 +364,8 @@ export class XMPPServer {
 		nick: string;
 		maxHistoryStanzas?: number;
 		password?: string;
+		/** Keeps the session and retries the join until the room accepts or refuses it for good (fmn-spiral-6 room-rejoin R7) */
+		untilAccepted?: boolean;
 	}): Promise<void> {
 		const key = this.remoteKey(params.localJid, params.roomJid);
 		if (this.remoteMucSessions.has(key)) {
@@ -414,6 +416,10 @@ export class XMPPServer {
 				}),
 		});
 		this.remoteMucSessions.set(key, session);
+		if (params.untilAccepted) {
+			await session.joinUntilAccepted();
+			return;
+		}
 		try {
 			await session.join();
 		} catch (error) {

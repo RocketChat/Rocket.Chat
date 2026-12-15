@@ -916,7 +916,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	}
 
 	/** Sends a member's join to a remote room unless they already hold a session there; answers the JID it joined as, if it sent one */
-	private async sendRemoteMucJoin(userId: string, rid: string, password?: string): Promise<string | undefined> {
+	private async sendRemoteMucJoin(
+		userId: string,
+		rid: string,
+		password?: string,
+		options: { untilAccepted?: boolean } = {},
+	): Promise<string | undefined> {
 		if (!this.server) {
 			return;
 		}
@@ -939,6 +944,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			...(roomPassword && { password: roomPassword }),
 			// History catches up on messages missed while offline; decode-only mode has nowhere to store them
 			...(!this.forwardToRocketChat && { maxHistoryStanzas: 0 }),
+			...(options.untilAccepted && { untilAccepted: true }),
 		});
 		return localJid;
 	}
@@ -979,7 +985,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			}
 			const subscriptions = await Subscriptions.findByRoomId(room._id, { projection: { 'u._id': 1 } }).toArray();
 			for (const { u } of subscriptions) {
-				await this.joinRemoteMUC(u._id, room._id).catch((err) =>
+				// A room whose server is down right now is joined once it is back (fmn-spiral-6 room-rejoin R7)
+				await this.sendRemoteMucJoin(u._id, room._id, undefined, { untilAccepted: true }).catch((err) =>
 					this.logger.warn({ msg: 'Failed to rejoin remote MUC', room: room.xmppFederation.muc, user: u._id, err }),
 				);
 			}
