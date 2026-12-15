@@ -33,8 +33,7 @@ Every request goes through three stages:
      fallback's;
    - the web client's files (`GET` and `HEAD`, under the path prefix, and `/favicon.ico` also at the root), after the
      routes above (see [Client files](#client-files)). The default file of an asset with none uploaded is answered the same way;
-   - the livechat widget's page (`/livechat`) and the page's runtime config (`/meteor_runtime_config.js`), under the
-     path prefix;
+   - the livechat widget's page (`/livechat`), under the path prefix;
    - the web client's page, for a `GET` or `HEAD` under the path prefix that no route answered, from the app's
      not-found handler, after the browser check (see [Web client hosting](web-client-hosting.md)). As in Meteor,
      `/favicon.ico`, `/robots.txt`, `/voice-call-popup.html` and the paths under `/_cas/` and `/_saml/` are never the

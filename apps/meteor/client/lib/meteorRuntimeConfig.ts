@@ -1,19 +1,28 @@
-// Single point of access to the `__meteor_runtime_config__` globals that
-// Meteor's bootloader injects into the page (ROOT_URL and
-// ROOT_URL_PATH_PREFIX). Consumers must read/write through these helpers so
-// the eventual replacement (a static config injected at build time) is a
-// single-file swap.
+// Single point of access to the page's runtime config (ROOT_URL, ROOT_URL_PATH_PREFIX and the client's build). The
+// server renders it as a JSON data block; a page built elsewhere (the desktop app's UI preview, ui-preview) defines
+// `__meteor_runtime_config__` instead.
 
 type ClientBuildVersions = { versionRefreshable?: string; versionNonRefreshable?: string };
 
-const getConfig = ():
-	| {
-			ROOT_URL?: string;
-			ROOT_URL_PATH_PREFIX?: string;
-			isModern?: boolean;
-			autoupdate?: { versions?: Record<string, ClientBuildVersions> };
-	  }
-	| undefined => {
+type RuntimeConfig = {
+	ROOT_URL?: string;
+	ROOT_URL_PATH_PREFIX?: string;
+	isModern?: boolean;
+	autoupdate?: { versions?: Record<string, ClientBuildVersions> };
+};
+
+let pageConfig: RuntimeConfig | undefined;
+
+const readPageConfig = (): RuntimeConfig | undefined => {
+	const text = document.getElementById('rc-runtime-config')?.textContent;
+	return text ? (JSON.parse(text) as RuntimeConfig) : undefined;
+};
+
+const getConfig = (): RuntimeConfig | undefined => {
+	pageConfig ??= readPageConfig();
+	if (pageConfig) {
+		return pageConfig;
+	}
 	if (typeof __meteor_runtime_config__ !== 'object' || __meteor_runtime_config__ === null) {
 		return undefined;
 	}

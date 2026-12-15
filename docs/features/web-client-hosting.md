@@ -23,9 +23,11 @@ under the path prefix. It holds:
 
 - the head and body injections of `server/lib/ui-master` (title, metas, favicons, theme variables, custom CSS and the
   `Custom_Script_*` scripts);
-- `__meteor_runtime_config__`, with `ROOT_URL`, `ROOT_URL_PATH_PREFIX`, `isModern` and the client's version under
-  `autoupdate.versions`: inline, or loaded from `/meteor_runtime_config.js?hash=<sha1>` under the path prefix when the
-  Content-Security-Policy is on;
+- the runtime config, with `ROOT_URL`, `ROOT_URL_PATH_PREFIX`, `isModern` and the client's version under
+  `autoupdate.versions`, as a JSON data block (`<script type="application/json" id="rc-runtime-config">`). The
+  browser never runs a data block, so the Content-Security-Policy needs no inline script for it.
+  `client/lib/meteorRuntimeConfig.ts` reads it, and falls back to `window.__meteor_runtime_config__` on a page built
+  elsewhere;
 - the client's entry, below.
 
 The new-version notice compares that version with the one the server publishes to `meteor_autoupdate_clientVersions`.
@@ -83,8 +85,9 @@ CDN. Nothing else changes.
    `/livechat`. Of those, only `/oauth/authorize` and `/oauth/error` are client pages.
 2. Proxy every other path to the Rocket.Chat server, and the `/websocket` and `/sockjs` WebSockets. Rewrite the cookie
    domain to your host, so `rc_token` reaches avatars and downloads.
-3. Define `window.__meteor_runtime_config__` before the entry runs, with at least `ROOT_URL` (your host) and
-   `ROOT_URL_PATH_PREFIX`. Use an external script if your host sends a Content-Security-Policy.
+3. Give the page its runtime config before the entry runs, with at least `ROOT_URL` (your host) and
+   `ROOT_URL_PATH_PREFIX`: a `<script type="application/json" id="rc-runtime-config">` block, which no
+   Content-Security-Policy blocks, or `window.__meteor_runtime_config__`.
 
 The standalone build builds full URLs from the page's own origin instead of `Site_Url`, so links keep going through
 your proxy, and does not offer admins to change `Site_Url` to that origin. What the server-rendered page adds is missing: the title and metas, the theme variables, custom CSS, the
