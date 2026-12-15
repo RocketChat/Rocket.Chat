@@ -255,21 +255,24 @@ class E2E extends Emitter {
 			return null;
 		}
 
-		if (!this.instancesByRoomId[rid] && this.userId) {
-			this.instancesByRoomId[rid] = new E2ERoom(this.userId, room);
+		let instance = this.instancesByRoomId[rid];
+		if (!instance) {
+			if (!this.userId) {
+				return null;
+			}
+			instance = new E2ERoom(this.userId, room);
+			this.instancesByRoomId[rid] = instance;
 		}
 
-		// When the key was already set and is changed via an update, we update the room instance
-		if (
-			this.instancesByRoomId[rid].keyID !== undefined &&
-			room.e2eKeyId !== undefined &&
-			this.instancesByRoomId[rid].keyID !== room.e2eKeyId
-		) {
-			// KeyID was changed, update instance with new keyID and put room in waiting keys status
-			this.instancesByRoomId[rid].onRoomKeyReset(room.e2eKeyId);
+		// During a local reset the room store can still report the last ID this instance observed.
+		if (room.e2eKeyId !== undefined && instance.roomKeyId !== room.e2eKeyId) {
+			instance.roomKeyId = room.e2eKeyId;
+			if (instance.keyID !== undefined && instance.keyID !== room.e2eKeyId) {
+				instance.onRoomKeyReset(room.e2eKeyId);
+			}
 		}
 
-		return this.instancesByRoomId[rid] ?? null;
+		return instance;
 	}
 
 	removeInstanceByRoomId(rid: IRoom['_id']): void {

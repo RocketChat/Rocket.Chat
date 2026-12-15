@@ -323,13 +323,13 @@ export class E2ERoom extends Emitter {
 
 		try {
 			const groupKey = Subscriptions.state.find((record) => record.rid === this.roomId)?.E2EKey;
-			if (groupKey) {
-				if (!(await this.importGroupKey(groupKey))) {
-					this.setState('ERROR');
-					return;
-				}
+			if (groupKey && (await this.importGroupKey(groupKey))) {
 				this.setState('READY');
 				span.info('Group key imported');
+				return;
+			}
+			if (groupKey && !this.getExpectedKeyId()) {
+				this.setState('ERROR');
 				return;
 			}
 		} catch (error) {
@@ -339,9 +339,8 @@ export class E2ERoom extends Emitter {
 		}
 
 		try {
-			const room = Rooms.state.get(this.roomId);
-			span.set('room', room);
-			if (!room?.e2eKeyId) {
+			const keyId = this.getExpectedKeyId();
+			if (!keyId) {
 				this.setState('CREATING_KEYS');
 				const created = await this.createGroupKey();
 				if (!created) {
@@ -355,7 +354,7 @@ export class E2ERoom extends Emitter {
 
 			this.setState('WAITING_KEYS');
 			span.info('Requesting room key');
-			sdk.publish('notify-room-users', [`${this.roomId}/e2ekeyRequest`, this.roomId, room.e2eKeyId]);
+			sdk.publish('notify-room-users', [`${this.roomId}/e2ekeyRequest`, this.roomId, keyId]);
 		} catch (error) {
 			span.set('error', error);
 			span.error('Error during handshake');
@@ -383,6 +382,10 @@ export class E2ERoom extends Emitter {
 		return Binary.encode(decryptedKey.buffer);
 	}
 
+	private getExpectedKeyId(): string | undefined {
+		return this.keyID ?? Rooms.state.get(this.roomId)?.e2eKeyId ?? this.roomKeyId;
+	}
+
 	async importGroupKey(groupKey: string) {
 		const span = log.span('importGroupKey');
 		try {
@@ -390,7 +393,7 @@ export class E2ERoom extends Emitter {
 				throw new Error('Private key not found');
 			}
 
-			const expectedKeyId = Rooms.state.get(this.roomId)?.e2eKeyId ?? this.keyID ?? this.roomKeyId;
+			const expectedKeyId = this.getExpectedKeyId();
 			const [kid, decryptedKey] = await RoomKeyWrap.unwrap(e2e.privateKey, this.roomId, groupKey, expectedKeyId);
 			span.set('kid', kid);
 			if (this.keyID === kid && this.groupSessionKey) {
@@ -400,7 +403,11 @@ export class E2ERoom extends Emitter {
 
 			const serializedKey = Binary.encode(decryptedKey.buffer);
 			const key = await Aes.importKey(JSON.parse(serializedKey));
-			this.keyID ||= expectedKeyId || kid || crypto.randomUUID();
+			const currentKeyId = this.getExpectedKeyId();
+			if (currentKeyId && kid !== currentKeyId) {
+				return false;
+			}
+			this.keyID ||= kid || crypto.randomUUID();
 			this.sessionKeyExportedString = serializedKey;
 			this.groupSessionKey = key;
 			span.info('Group key imported');

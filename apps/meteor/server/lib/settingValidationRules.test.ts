@@ -3,6 +3,7 @@ import { after, before, beforeEach, describe, it, mock } from 'node:test';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
+import { getSettingDefaults } from '../settings/functions/getSettingDefaults';
 import { registerSettingSchema } from '../settings/functions/settingSchemas';
 import {
 	positiveOrDisabled,
@@ -14,6 +15,7 @@ import {
 const settingsGetMock = sinon.stub();
 const settingsGetSettingMock = sinon.stub();
 const loggerErrorMock = sinon.stub();
+const addSettingMock = sinon.stub();
 
 let validateSettingRules: any;
 let SettingValidationError: any;
@@ -32,7 +34,15 @@ describe('validateSettingRules', () => {
 				},
 			},
 		});
-		mock.module('../settings', { exports: { settings: { get: settingsGetMock, getSetting: settingsGetSettingMock } } });
+		mock.module('../settings', {
+			exports: {
+				settings: { get: settingsGetMock, getSetting: settingsGetSettingMock },
+				settingsRegistry: {
+					addGroup: (_id: string, callback: (this: { add: typeof addSettingMock }) => Promise<void>) =>
+						callback.call({ add: addSettingMock }),
+				},
+			},
+		});
 		({ validateSettingRules, SettingValidationError } = await import('./settingValidationRules'));
 	});
 
@@ -94,6 +104,22 @@ describe('validateSettingRules', () => {
 
 		expect(error).to.be.instanceOf(SettingValidationError);
 		expect(error?.message).to.equal('Accounts_Password_Policy_MinLength_Invalid');
+	});
+
+	it('restricts the E2EE account suite to the registered scalar values', async () => {
+		const { createE2ESettings } = await import('../settings/e2e');
+		await createE2ESettings();
+		const settingId = 'E2E_New_Account_Key_Suite';
+		const registration = addSettingMock.withArgs(settingId).firstCall;
+		const [, value, options] = registration.args;
+		settingsGetSettingMock.withArgs(settingId).returns(getSettingDefaults({ _id: settingId, value, ...options }));
+
+		['rsa-2048', 'rsa-4096', 'hpke-p521', 'hpke-xwing'].forEach((value) => {
+			expect(() => validateSettingRules([{ _id: settingId, value }])).not.to.throw();
+		});
+		['unknown-suite', '', 4096, ['rsa-4096']].forEach((value) => {
+			expect(() => validateSettingRules([{ _id: settingId, value }])).to.throw(`${settingId}_Invalid`);
+		});
 	});
 
 	it('evaluates explicitly typed query rules', () => {

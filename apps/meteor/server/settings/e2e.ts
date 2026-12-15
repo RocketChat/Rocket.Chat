@@ -1,5 +1,12 @@
 import { settingsRegistry } from '.';
 
+const e2eKeySuites = [
+	{ key: 'rsa-2048', i18nLabel: 'E2E_Key_Suite_RSA_2048' },
+	{ key: 'rsa-4096', i18nLabel: 'E2E_Key_Suite_RSA_4096' },
+	{ key: 'hpke-p521', i18nLabel: 'E2E_Key_Suite_P521' },
+	{ key: 'hpke-xwing', i18nLabel: 'E2E_Key_Suite_XWing' },
+];
+
 export const createE2ESettings = () =>
 	settingsRegistry.addGroup('End-to-end_encryption', async function () {
 		await this.add('E2E_Enable', false, {
@@ -15,12 +22,9 @@ export const createE2ESettings = () =>
 			public: true,
 			i18nDescription: 'E2E_New_Account_Key_Suite_Description',
 			enableQuery: { _id: 'E2E_Enable', value: true },
-			values: [
-				{ key: 'rsa-2048', i18nLabel: 'E2E_Key_Suite_RSA_2048' },
-				{ key: 'rsa-4096', i18nLabel: 'E2E_Key_Suite_RSA_4096' },
-				{ key: 'hpke-p521', i18nLabel: 'E2E_Key_Suite_P521' },
-				{ key: 'hpke-xwing', i18nLabel: 'E2E_Key_Suite_XWing' },
-			],
+			values: e2eKeySuites,
+			// A settings query can match individual array elements, but this setting takes one suite.
+			validation: [{ query: { 'value': { $in: e2eKeySuites.map(({ key }) => key) }, 'value.0': { $exists: false } } }],
 		});
 
 		await this.add('E2E_Allow_Unencrypted_Messages', false, {

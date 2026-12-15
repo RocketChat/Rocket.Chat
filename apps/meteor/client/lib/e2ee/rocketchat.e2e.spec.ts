@@ -2,7 +2,8 @@ import { Emitter } from '@rocket.chat/emitter';
 import { imperativeModal } from '@rocket.chat/ui-client';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
-import { createFakeSubscription } from '../../../tests/mocks/data';
+import { createFakeRoom, createFakeSubscription } from '../../../tests/mocks/data';
+import { Rooms } from '../../stores';
 import * as banners from '../banners';
 import { dispatchToastMessage } from '../toast';
 import { e2e } from './rocketchat.e2e';
@@ -102,5 +103,34 @@ describe('E2E.startClient', () => {
 		Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true });
 
 		await expect(e2e.startClient('user-1')).rejects.toThrow('secure contexts');
+	});
+});
+
+describe('E2E room key synchronization', () => {
+	const rid = 'room-key-sync';
+
+	afterEach(() => {
+		e2e.removeInstanceByRoomId(rid);
+		Rooms.state.remove((room) => room._id === rid);
+		jest.restoreAllMocks();
+	});
+
+	it('preserves a local reset until the room store reports a different key ID', async () => {
+		jest.replaceProperty(e2e as unknown as { userId: string }, 'userId', 'user-1');
+		const room = createFakeRoom({ _id: rid, t: 'p', encrypted: true, e2eKeyId: 'original-key' });
+		Rooms.state.store(room);
+		const instance = await e2e.getInstanceByRoomId(rid);
+		expect(instance).not.toBeNull();
+		if (!instance) {
+			throw new Error('Expected an E2EE room instance');
+		}
+
+		instance.keyID = 'local-reset-key';
+		instance.setState('ESTABLISHING');
+		instance.setState('READY');
+		await expect(e2e.getInstanceByRoomId(rid)).resolves.toMatchObject({ keyID: 'local-reset-key' });
+
+		Rooms.state.store({ ...room, e2eKeyId: 'other-reset-key' });
+		await expect(e2e.getInstanceByRoomId(rid)).resolves.toMatchObject({ keyID: 'other-reset-key', state: 'WAITING_KEYS' });
 	});
 });

@@ -2413,6 +2413,7 @@
   "E2E_Key_Suite_XWing": "HPKE with X-Wing (ML-KEM-768 and X25519)",
   "E2E_New_Account_Key_Suite": "Key wrapping suite for new E2EE accounts",
   "E2E_New_Account_Key_Suite_Description": "Applies when an updated client creates a user's encryption keys. Existing accounts keep their keys. Choose RSA-OAEP 2048-bit for compatibility with older web and mobile clients.",
+  "E2E_New_Account_Key_Suite_Invalid": "Choose a supported E2EE key wrapping suite.",
   "E2EE_alert": "<b>Enabling E2EE affects other functionalities</b> <ul><li> - Encrypted content cannot be found by search</li> <li> - Encrypted content cannot be audited</li> <li> - Bot interactions may not work with encrypted messages</li></ul>",
   "E2EE_Composer_Unencrypted_Message": "You're sending an unencrypted message",
   "E2EE_password_reset": "E2EE password reset",

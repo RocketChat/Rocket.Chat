@@ -24,7 +24,8 @@ describe('room key wrapping', () => {
 		const legacyPublicKey = await Rsa.importPublicKey(JSON.parse(publicKey));
 		const legacyWrapped = PrefixedBase64.encode([kid, await Rsa.encrypt(legacyPublicKey, roomKey)]);
 		const privateRecipient = await RoomKeyWrap.importPrivateKey(privateKey);
-		await expect(RoomKeyWrap.unwrap(privateRecipient, roomId, legacyWrapped)).resolves.toEqual([kid, roomKey]);
+		await expect(RoomKeyWrap.unwrap(privateRecipient, roomId, legacyWrapped, kid)).resolves.toEqual([kid, roomKey]);
+		await expect(RoomKeyWrap.unwrap(privateRecipient, roomId, legacyWrapped, 'other-epoch')).rejects.toThrow('Unexpected E2EE room key ID');
 	});
 
 	it.each(['rsa-4096', 'hpke-p521', 'hpke-xwing'])(

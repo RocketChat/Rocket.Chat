@@ -106,6 +106,9 @@ export const unwrap = async (
 			throw new Error('Unexpected legacy E2EE room key');
 		}
 		const [kid, ciphertext] = PrefixedBase64.decode(wrapped);
+		if (expectedKeyId && kid !== expectedKeyId) {
+			throw new Error('Unexpected E2EE room key ID');
+		}
 		return [kid, await Rsa.decrypt(recipient, ciphertext)];
 	}
 
