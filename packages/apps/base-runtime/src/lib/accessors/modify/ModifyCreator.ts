@@ -19,6 +19,7 @@ import { UserType } from '@rocket.chat/apps-engine/definition/users/UserType';
 
 import { AppObjectRegistry } from '../../../AppObjectRegistry';
 import { bridgeCall } from '../../bridges/bridgeCall';
+import { createHostClient } from '../../host';
 import type * as Messenger from '../../messenger';
 import { UIHelper } from '../../UIHelper';
 import { BlockBuilder } from '../builders/BlockBuilder';
@@ -47,7 +48,7 @@ export class ModifyCreator implements IModifyCreator {
 	}
 
 	getEmailCreator(): IEmailCreator {
-		return new EmailCreator((request) => this.senderFn(request));
+		return new EmailCreator(createHostClient((request) => this.senderFn(request)));
 	}
 
 	getContactCreator(): IContactCreator {

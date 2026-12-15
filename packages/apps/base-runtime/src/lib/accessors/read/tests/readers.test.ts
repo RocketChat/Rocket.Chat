@@ -1,6 +1,7 @@
 import * as assert from 'node:assert';
 import { describe, it } from 'node:test';
 
+import { createHostClient } from '../../../host';
 import { createRecordingSender } from '../../tests/helpers/parityHarness';
 import { CallHistoryRead } from '../CallHistoryRead';
 import { CloudWorkspaceRead } from '../CloudWorkspaceRead';
@@ -194,6 +195,18 @@ describe('Reader family (base-runtime)', () => {
 		});
 	});
 
+	describe('RoleRead', () => {
+		it('getOneByIdOrName sends role.getOneByIdOrName with the id or name and returns the result unchanged', async () => {
+			const role = { _id: 'admin', name: 'admin', scope: 'Users', description: 'Administrators', mandatory2fa: false, protected: true };
+			const { rec, senderFn } = setup({ 'role.getOneByIdOrName': role });
+
+			const result = await new RoleRead(createHostClient(senderFn)).getOneByIdOrName('admin');
+
+			assert.deepStrictEqual(rec.emitted(), [{ method: 'role.getOneByIdOrName', params: { idOrName: 'admin' } }]);
+			assert.deepStrictEqual(result, role);
+		});
+	});
+
 	describe('simple passthrough readers', () => {
 		it('route to their matching bridge method', async () => {
 			const { rec, senderFn } = setup();
@@ -202,7 +215,7 @@ describe('Reader family (base-runtime)', () => {
 			await new OAuthAppsReader(senderFn).getOAuthAppById('o1');
 			new ContactRead(senderFn).getById('ct1');
 			await new ThreadRead(senderFn).getThreadById('t1');
-			await new RoleRead(senderFn).getCustomRoles();
+			await new RoleRead(createHostClient(senderFn)).getCustomRoles();
 
 			assert.deepStrictEqual(rec.emitted(), [
 				{ method: 'bridges:getCloudWorkspaceBridge:doGetWorkspaceToken', params: ['scope', 'APP_ID'] },
@@ -210,7 +223,7 @@ describe('Reader family (base-runtime)', () => {
 				{ method: 'bridges:getOAuthAppsBridge:doGetByid', params: ['o1', 'APP_ID'] },
 				{ method: 'bridges:getContactBridge:doGetById', params: ['ct1', 'APP_ID'] },
 				{ method: 'bridges:getThreadBridge:doGetById', params: ['t1', 'APP_ID'] },
-				{ method: 'bridges:getRoleBridge:doGetCustomRoles', params: ['APP_ID'] },
+				{ method: 'role.getCustomRoles', params: {} },
 			]);
 		});
 	});

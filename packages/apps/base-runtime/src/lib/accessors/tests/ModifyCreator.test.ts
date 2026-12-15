@@ -209,6 +209,15 @@ describe('ModifyCreator', () => {
 		);
 	});
 
+	it('sends email.sendEmail with the email and no app id', async () => {
+		const spying = mock.fn(senderFn);
+		const email = { to: 'test@example.com', from: 'sender@example.com', subject: 'Test Email', text: 'This is a test email.' };
+
+		await new ModifyCreator(spying).getEmailCreator().send(email);
+
+		assert.deepStrictEqual(spying.mock.calls[0].arguments, [{ method: 'email.sendEmail', params: { email } }]);
+	});
+
 	it('throws an error when a proxy method of getEmailCreator fails', async () => {
 		const failingSenderFn = () => Promise.reject(new Error('Email error'));
 		const modifyCreator = new ModifyCreator(failingSenderFn);
