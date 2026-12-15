@@ -486,9 +486,18 @@ export const WithRadioSubmenu: StoryFn<typeof Menu> = (args) => {
 					<MenuItemIcon name='sort' />
 					<MenuItemContent>Sort by</MenuItemContent>
 				</MenuItem>
-				<MenuItem key='name'>Name</MenuItem>
-				<MenuItem key='activity'>Activity</MenuItem>
-				<MenuItem key='size'>Size</MenuItem>
+				{[
+					{ key: 'name', label: 'Name' },
+					{ key: 'activity', label: 'Activity' },
+					{ key: 'size', label: 'Size', disabled: true },
+				].map(({ key, label, disabled }) => (
+					<MenuItem key={key} textValue={label}>
+						<MenuItemContent>{label}</MenuItemContent>
+						<MenuItemInput>
+							<RadioButton checked={sortBy !== 'all' && sortBy.has(key)} disabled={disabled} onChange={() => setSortBy(new Set([key]))} />
+						</MenuItemInput>
+					</MenuItem>
+				))}
 			</MenuSubmenuTrigger>
 		</Menu>
 	);
