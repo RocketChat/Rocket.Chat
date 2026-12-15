@@ -2,4 +2,4 @@
 '@rocket.chat/livechat': patch
 ---
 
-Improves how the Livechat widget handles data received from the embedding page, so that only plain JSON values are accepted as arguments
+Fixes Livechat accepting commands from unrelated windows. The widget normalizes message arguments to JSON and only syncs visitor, iframe and custom field data to the popout.

@@ -6,10 +6,12 @@ import { initialState, store } from '../store';
 import type { LivechatMessageEventData } from '../widget';
 import CustomFields from './customFields';
 import { loadConfig, updateBusinessUnit } from './main';
-import { parentCall } from './parentCall';
+import { getParentWindowTarget, parentCall, parentOrigin } from './parentCall';
 import { createToken } from './random';
 import { loadMessages } from './room';
 import Triggers from './triggers';
+
+export type PopoutState = Pick<StoreState, 'token' | 'iframe' | 'customFieldsQueue'>;
 
 type Theme = StoreState['iframe']['theme'];
 type ThemeUpdate = { [Key in keyof Theme]?: Theme[Key] | null };
@@ -112,19 +114,33 @@ const updateIframeData = (data: Partial<StoreState['iframe']>) => {
 };
 
 const api = {
-	syncState(data: Partial<StoreState>) {
-		if (!data || typeof data !== 'object') {
+	syncState(data: PopoutState) {
+		if (window.parent !== window || !data || typeof data !== 'object') {
+			return;
+		}
+
+		const { token, iframe, customFieldsQueue } = data;
+		if (
+			typeof token !== 'string' ||
+			!token ||
+			!iframe ||
+			typeof iframe !== 'object' ||
+			Array.isArray(iframe) ||
+			!customFieldsQueue ||
+			typeof customFieldsQueue !== 'object' ||
+			Array.isArray(customFieldsQueue)
+		) {
 			return;
 		}
 
 		void evaluateChangesAndLoadConfigByFields(async () => {
 			const { user } = store.state;
 
-			if (user && data.token && user.token !== data.token) {
-				await createOrUpdateGuest({ token: data.token });
+			if (user && user.token !== token) {
+				await createOrUpdateGuest({ token });
 			}
 
-			store.setState(data);
+			store.setState({ token, iframe, customFieldsQueue });
 		});
 	},
 
@@ -146,7 +162,7 @@ const api = {
 	},
 
 	setTheme: (theme: ThemeUpdate) => {
-		if (!theme || typeof theme !== 'object') {
+		if (!theme || typeof theme !== 'object' || Array.isArray(theme)) {
 			return;
 		}
 
@@ -258,7 +274,7 @@ const api = {
 	},
 
 	registerGuest: async (newGuest: StoreState['guest']) => {
-		if (typeof newGuest !== 'object') {
+		if (!newGuest || typeof newGuest !== 'object' || Array.isArray(newGuest)) {
 			return;
 		}
 
@@ -335,30 +351,35 @@ const api = {
 	},
 };
 
+// Only JSON data crosses into the widget. An explicit undefined still resets a theme property.
+const normalizeMessageArgs = (args: unknown): unknown[] | undefined => {
+	if (!Array.isArray(args)) {
+		return;
+	}
+
+	try {
+		return JSON.parse(JSON.stringify(args, (_key, value: unknown) => (value === undefined ? null : value))) as unknown[];
+	} catch {
+		return undefined;
+	}
+};
+
 function onNewMessageHandler(event: MessageEvent<LivechatMessageEventData<HooksWidgetAPI>>) {
-	if (event.source === event.target) {
+	if (!event.source || event.source !== getParentWindowTarget() || (parentOrigin && event.origin !== parentOrigin)) {
 		return;
 	}
 
-	if (!event.data || typeof event.data !== 'object') {
-		return;
-	}
-
-	if (!event.data.src || event.data.src !== 'rocketchat') {
+	if (event.data?.src !== 'rocketchat') {
 		return;
 	}
 
 	const { fn, args } = event.data;
-
-	if (!Object.hasOwn(api, fn) || !Array.isArray(args)) {
+	if (typeof fn !== 'string' || !Object.hasOwn(api, fn)) {
 		return;
 	}
 
-	// Messages come from other windows: keep only JSON-compatible data while preserving undefined as an explicit reset.
-	let normalizedArgs: unknown[];
-	try {
-		normalizedArgs = JSON.parse(JSON.stringify(args, (_key, value: unknown) => (value === undefined ? null : value))) as unknown[];
-	} catch {
+	const normalizedArgs = normalizeMessageArgs(args);
+	if (!normalizedArgs) {
 		return;
 	}
 
