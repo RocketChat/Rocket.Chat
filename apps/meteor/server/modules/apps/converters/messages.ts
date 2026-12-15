@@ -118,6 +118,7 @@ export class AppMessagesConverter implements IAppMessagesConverter {
 			threadId: 'tmid',
 			reactions: 'reactions',
 			parseUrls: 'parseUrls',
+			ignoredPreviewUrls: 'ignoredPreviewUrls',
 			text: 'msg',
 			createdAt: 'ts',
 			updatedAt: '_updatedAt',
@@ -266,6 +267,7 @@ export class AppMessagesConverter implements IAppMessagesConverter {
 			...(attachments && { attachments }),
 			...('reactions' in message && { reactions: message.reactions }),
 			...('parseUrls' in message && { parseUrls: message.parseUrls }),
+			...('ignoredPreviewUrls' in message && { ignoredPreviewUrls: message.ignoredPreviewUrls }),
 			...('blocks' in message && { blocks: message.blocks }),
 			...('token' in message && { token: message.token }),
 		};

@@ -2,6 +2,7 @@ import { rejects } from 'node:assert/strict';
 import { after, before, describe, it, mock } from 'node:test';
 
 import type { IAppsMessage } from '@rocket.chat/apps';
+import type { IMessage } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 
@@ -155,6 +156,16 @@ describe('The AppMessagesConverter instance', () => {
 
 			expect(rocketchatMessage).to.not.have.property('_unmappedProperties_');
 			expect(rocketchatMessage).to.not.have.property('t');
+		});
+
+		it('should keep `ignoredPreviewUrls` through a round trip', async () => {
+			const ignoredPreviewUrls = ['https://github.com/RocketChat/Rocket.Chat/pull/1'];
+
+			const rocketchatMessage = await messagesConverter.convertAppMessage({ ...appMessageMock, ignoredPreviewUrls });
+			expect(rocketchatMessage).to.have.property('ignoredPreviewUrls').that.deep.equals(ignoredPreviewUrls);
+
+			const appMessage = await messagesConverter.convertMessage(rocketchatMessage as IMessage);
+			expect(appMessage).to.have.property('ignoredPreviewUrls').that.deep.equals(ignoredPreviewUrls);
 		});
 
 		it('should throw if message has an invalid room', async () => {
