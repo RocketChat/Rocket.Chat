@@ -1,13 +1,13 @@
 import type { IMessage, Serialized } from '@rocket.chat/core-typings';
 import type { E2EESearchSettings, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 
+import { mapMessageFromApi } from '../utils/mapMessageFromApi';
 import { createSearchIndexCrawler, DEFAULT_PAGE_SIZE } from './searchIndexCrawler';
 import type { SearchIndexCrawler, SyncMessagesPage, SyncMessagesParams, SyncMessagesRateLimit } from './searchIndexCrawler';
 import { createSearchIndexScheduler, DEFAULT_BACKOFF_BASE_MS, DEFAULT_BACKOFF_MAX_MS, DEFAULT_PAUSE_MS } from './searchIndexScheduler';
 import type { SearchIndexProgress, SearchIndexRoom, SearchIndexScheduler } from './searchIndexScheduler';
 import type { SearchIndexSession } from './searchIndexSession';
 import type { SearchIndexWriter } from './searchIndexWriter';
-import { mapMessageFromApi } from '../utils/mapMessageFromApi';
 
 type Credentials = { 'X-User-Id': string; 'X-Auth-Token': string };
 
@@ -54,7 +54,7 @@ export const createSyncMessagesFetcher =
 			method: 'GET',
 			headers: { ...getCredentials() },
 		});
-		// oxlint-disable-next-line typescript/only-throw-error
+		// oxlint-disable-next-line typescript/only-throw-error -- the scheduler reads the rate-limit headers of the failed Response
 		if (!response.ok) throw response;
 
 		const { result } = (await response.json()) as SyncMessagesBody;

@@ -103,6 +103,7 @@ const MessageSearchTab = () => {
 		keepOtherSearchResults: !localSearch,
 	});
 	const serverDocs = localSearch && searchText.trim() && isSuccess ? messageSearchData : [];
+	// TODO: drop this filter of the server hits when the server date filter adds `utcOffset` with the right sign (parseMessageSearchQuery.ts)
 	const dateWindow = localSearch ? parseLocalSearchQuery(searchText, { utcOffset }) : undefined;
 	const canLoadMoreServer = serverDocs.length >= limit && !isServerPlaceholder;
 	const localHits = localQuery.data ?? [];
