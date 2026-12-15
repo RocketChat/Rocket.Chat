@@ -5,9 +5,12 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { createFakeRoom, createFakeSubscription } from '../../../tests/mocks/data';
 import { Rooms } from '../../stores';
 import * as banners from '../banners';
+import { setStoredItem, STORAGE_KEYS } from '../sdk/storage';
 import { sdk } from '../SDKClient';
 import { settings } from '../settings';
 import { dispatchToastMessage } from '../toast';
+import * as RoomKeyWrap from './crypto/roomKeyWrap';
+import { Keychain } from './keychain';
 import { e2e } from './rocketchat.e2e';
 import type { E2ERoom } from './rocketchat.e2e.room';
 
@@ -120,6 +123,33 @@ describe('E2E.startClient', () => {
 
 		expect(loadKeys).toHaveBeenCalledWith({ public_key: 'public', private_key: 'local-private' });
 		expect(get.mock.calls).toEqual([['/v1/e2e.fetchMyKeys']]);
+	});
+
+	it('recovers a malformed cached private key from the server backup without enrolling again', async () => {
+		const userId = 'recover-user';
+		const password = 'test recovery password';
+		Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
+		jest.replaceProperty(e2e as unknown as { userId: string | false }, 'userId', false);
+		const { publicKey, privateKey } = await RoomKeyWrap.generate('hpke-p521');
+		const backup = await new Keychain(userId).encryptKey(privateKey, password);
+		const get = jest.spyOn(sdk.rest, 'get').mockResolvedValueOnce({ public_key: publicKey, private_key: JSON.stringify(backup) });
+		const post = jest.spyOn(sdk.rest, 'post');
+		const prompt = jest.spyOn(e2e, 'requestPasswordAlert').mockImplementation((validate) => validate(password));
+		jest.spyOn(e2e, 'onE2EEReady').mockResolvedValue(undefined);
+		setStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY, 'stale public key');
+		setStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY, '{broken');
+
+		try {
+			await e2e.startClient(userId);
+
+			expect(prompt).toHaveBeenCalledTimes(1);
+			expect(e2e.getKeysFromLocalStorage()).toEqual({ public_key: publicKey, private_key: privateKey });
+			expect(e2e.getState()).toBe('READY');
+			expect(get.mock.calls).toEqual([['/v1/e2e.fetchMyKeys']]);
+			expect(post).not.toHaveBeenCalled();
+		} finally {
+			await e2e.stopClient();
+		}
 	});
 
 	it('offers a retry that uses a fresh suite lookup after enrollment fails', async () => {

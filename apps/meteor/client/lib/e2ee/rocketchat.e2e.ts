@@ -360,41 +360,43 @@ class E2E extends Emitter {
 		this.userId = userId;
 		this.keychain = new Keychain(userId);
 
-		let { public_key, private_key } = this.getKeysFromLocalStorage();
-
-		await this.loadKeysFromDB();
-
-		if (!public_key && this.db_public_key) {
-			public_key = this.db_public_key;
-		}
-
-		if (this.db_private_key && !private_key) {
-			try {
-				this.setState('ENTER_PASSWORD');
-				private_key = await this.decodePrivateKey(this.db_private_key);
-			} catch (error) {
-				this.userId = false;
-				failedToDecodeKey = true;
-				this.openAlert({
-					title: "Wasn't possible to decode your encryption key to be imported.", // TODO: missing translation
-					html: '<div>Your encryption password seems wrong. Click here to try again.</div>', // TODO: missing translation
-					modifiers: ['large', 'danger'],
-					closable: true,
-					icon: 'key',
-					action: async () => {
-						await this.startClient(userId);
-						this.closeAlert();
-					},
-				});
-				return span.error('E2E -> Error decoding private key: ', error);
-			}
-		}
-
 		try {
-			if (public_key && private_key) {
-				await this.loadKeys({ public_key, private_key });
-			} else {
-				await this.createAndLoadKeys();
+			const stored = this.getKeysFromLocalStorage();
+			await this.loadKeysFromDB();
+
+			const cachedPublicKey = stored.public_key || this.db_public_key;
+			const loadedCachedKeys = cachedPublicKey && stored.private_key && (await this.tryLoadCachedKeys(cachedPublicKey, stored.private_key));
+			if (!loadedCachedKeys) {
+				if (this.db_private_key) {
+					const backupPublicKey = this.db_public_key || cachedPublicKey;
+					if (!backupPublicKey) {
+						throw new Error('Public key missing from E2EE account backup');
+					}
+
+					let privateKey: string;
+					try {
+						this.setState('ENTER_PASSWORD');
+						privateKey = await this.decodePrivateKey(this.db_private_key);
+					} catch (error) {
+						this.userId = false;
+						failedToDecodeKey = true;
+						this.openAlert({
+							title: "Wasn't possible to decode your encryption key to be imported.", // TODO: missing translation
+							html: '<div>Your encryption password seems wrong. Click here to try again.</div>', // TODO: missing translation
+							modifiers: ['large', 'danger'],
+							closable: true,
+							icon: 'key',
+							action: () => {
+								this.closeAlert();
+								return this.startClient(userId);
+							},
+						});
+						return span.error('E2E -> Error decoding private key: ', error);
+					}
+					await this.loadKeys({ public_key: backupPublicKey, private_key: privateKey });
+				} else {
+					await this.createAndLoadKeys();
+				}
 			}
 
 			if (!this.db_public_key || !this.db_private_key) {
@@ -476,6 +478,19 @@ class E2E extends Emitter {
 			// Stop any process since we can't communicate with the server
 			// to get the keys. This prevents new key generation
 			throw error;
+		}
+	}
+
+	private async tryLoadCachedKeys(public_key: string, private_key: string): Promise<boolean> {
+		try {
+			await this.loadKeys({ public_key, private_key });
+			return true;
+		} catch (error) {
+			if (this.db_public_key && !this.db_private_key) {
+				throw error;
+			}
+			log.span('tryLoadCachedKeys').set('error', error).warn('Could not load cached E2EE keys');
+			return false;
 		}
 	}
 
