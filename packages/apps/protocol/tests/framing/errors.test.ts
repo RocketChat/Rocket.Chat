@@ -30,6 +30,11 @@ describe('ErrorCode', () => {
 		assert.strictEqual(data instanceof Error, false);
 	});
 
+	it('rejects a code outside the set', () => {
+		// @ts-expect-error 1000 is not an ErrorCode
+		assert.strictEqual(new JsonRpcError('x', 1000).code, 1000);
+	});
+
 	it('gives an empty data to a thrown value that is not an Error', () => {
 		for (const thrown of ['text', null, undefined, { stack: 'fake' }, Object.create(null)]) {
 			assert.deepStrictEqual(toServerErrorData(thrown), {});

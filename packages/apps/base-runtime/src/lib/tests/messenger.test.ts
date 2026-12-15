@@ -64,6 +64,28 @@ describe('Messenger', () => {
 		theSpy.mock.restore();
 	});
 
+	it('should add no logs to the error response of a request that logged nothing', async () => {
+		const theSpy = mock.method(Messenger.ipcChannel, 'send', () => Promise.resolve());
+
+		await Messenger.errorResponse({ id: 'test', error: { code: -32000, message: 'test', data: { name: 'Error' } } }, context);
+
+		const [{ error }] = theSpy.mock.calls[0].arguments as any;
+
+		assert.deepStrictEqual(error.data, { name: 'Error' });
+		assert.strictEqual('logs' in error.data, false);
+
+		theSpy.mock.restore();
+	});
+
+	it('should not accept a code outside the set of error codes', async () => {
+		const theSpy = mock.method(Messenger.ipcChannel, 'send', () => Promise.resolve());
+
+		// @ts-expect-error 1000 is not an ErrorCode
+		await Messenger.errorResponse({ id: 'test', error: { code: 1000, message: 'test' } }, context);
+
+		theSpy.mock.restore();
+	});
+
 	it('should add logs to error responses', async () => {
 		const theSpy = mock.method(Messenger.ipcChannel, 'send', () => Promise.resolve());
 		const { logger } = context.context;
