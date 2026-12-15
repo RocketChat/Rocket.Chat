@@ -35,6 +35,17 @@ export const upsert = (list: ChatMessage[], incoming: (IMessage | ChatMessage)[]
 	return [...byId.values()].sort((a, b) => timeOf(b.ts) - timeOf(a.ts));
 };
 
+const timeAgo = (ts: unknown): string => {
+	const diff = Date.now() - timeOf(ts);
+	const minutes = Math.floor(diff / 60_000);
+	if (minutes < 1) return 'now';
+	if (minutes < 60) return `${minutes}m`;
+	const hours = Math.floor(minutes / 60);
+	if (hours < 24) return `${hours}h`;
+	const days = Math.floor(hours / 24);
+	return `${days}d`;
+};
+
 export const messageLink = (serverUrl: string, room: RoomRef, message: ChatMessage) => {
 	const path = room.t === 'd' ? `direct/${room.rid}` : `${room.t === 'p' ? 'group' : 'channel'}/${encodeURIComponent(room.name)}`;
 	return `${serverUrl}/${path}?msg=${message._id}`;
@@ -154,10 +165,13 @@ export function MessageRow({
 					))}
 					<ReactionPills reactions={message.reactions} onToggle={(emoji) => onToggleReaction(message, emoji)} />
 					{!!message.tcount && onOpenThread && (
-						<Pressable onPress={() => onOpenThread(message)}>
-							<Text
-								style={[styles.replies, { color: theme.button.backgroundPrimaryDefault }]}
-							>{`${message.tcount} ${message.tcount === 1 ? 'reply' : 'replies'}`}</Text>
+						<Pressable onPress={() => onOpenThread(message)} style={styles.threadBar}>
+							<View style={[styles.threadButton, { backgroundColor: theme.button.backgroundPrimaryDefault }]}>
+								<Text style={styles.threadButtonText}>View thread</Text>
+							</View>
+							<Text style={[styles.threadCount, { color: theme.font.secondaryInfo }]}>
+								{`${message.tcount} ${message.tcount === 1 ? 'reply' : 'replies'}${message.tlm ? `, ${timeAgo(message.tlm)}` : ''}`}
+							</Text>
 						</Pressable>
 					)}
 				</MessageContainer>
@@ -171,5 +185,8 @@ const styles = StyleSheet.create({
 	body: { paddingVertical: 2 },
 	image: { width: 240, height: 160, borderRadius: 4, marginTop: 4 },
 	system: { fontSize: 12, fontStyle: 'italic', textAlign: 'center', paddingVertical: 6 },
-	replies: { fontSize: 13, paddingVertical: 4 },
+	threadBar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+	threadButton: { borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4 },
+	threadButtonText: { color: '#fff', fontSize: 12, fontWeight: '600' },
+	threadCount: { fontSize: 12 },
 });

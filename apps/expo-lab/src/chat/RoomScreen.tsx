@@ -120,10 +120,15 @@ export function RoomScreen({
 			.then((page) => {
 				if (!live) return;
 				exhausted.current = page.length < PAGE;
-				setMessages((current) => upsert(current, page));
+				const mainMessages = page.filter((m) => !m.tmid);
+				setMessages((current) => upsert(current, mainMessages));
 			})
 			.catch(() => undefined);
 		const unsubMessages = subscribeRoomMessages(room.rid, (message) => {
+			if (message.tmid) {
+				setMessages((current) => current.map((m) => (m._id === message.tmid ? { ...m, tcount: (m.tcount ?? 0) + 1 } : m)));
+				return;
+			}
 			setMessages((current) => upsert(current, [message]));
 			markRead();
 		});
@@ -166,7 +171,8 @@ export function RoomScreen({
 		try {
 			const page = await fetchHistory(room, new Date(timeOf(oldest.ts)).toISOString());
 			exhausted.current = page.length < PAGE;
-			setMessages((current) => upsert(current, page));
+			const mainMessages = page.filter((m) => !m.tmid);
+			setMessages((current) => upsert(current, mainMessages));
 		} catch {
 			// next scroll to the top retries
 		} finally {
@@ -268,7 +274,7 @@ const styles = StyleSheet.create({
 	headerActions: { gap: 4, alignItems: 'center' },
 	titleButton: { flex: 1 },
 	title: { fontSize: 18, fontWeight: '700' },
-	list: { flex: 1 },
+	list: { flex: 1, marginHorizontal: -16 },
 	divider: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
 	line: { flex: 1, height: StyleSheet.hairlineWidth },
 	dividerText: { fontSize: 12 },
