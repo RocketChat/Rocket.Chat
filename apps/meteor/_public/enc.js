@@ -137,10 +137,8 @@ self.addEventListener('message', async (event) => {
 	const requestToFetch = new Request(event.data.url);
 
 	const { url, key, iv } = getUrlParams(event.data.url);
-	const res = (await caches.match(requestToFetch)) ?? (await fetch(url));
-
-	const file = await res.arrayBuffer();
-	const result = await decrypt(key, iv, file);
+	const cached = await caches.match(requestToFetch);
+	const result = cached ? await cached.arrayBuffer() : await decrypt(key, iv, await (await fetch(url)).arrayBuffer());
 	event.source.postMessage({
 		id: event.data.id,
 		type: 'attachment-download-result',
