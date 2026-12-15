@@ -50,7 +50,12 @@ export const addPassportCustomOAuth = (
 				next();
 			}
 		},
-		passport.authenticate(serviceName, { scope: config.scope, prompt: 'consent', failureRedirect: '/login', keepSessionInfo: true }),
+		passport.authenticate(serviceName, {
+			scope: config.scope,
+			prompt: 'consent',
+			failureRedirect: `${siteUrl}/login`,
+			keepSessionInfo: true,
+		}),
 	);
 
 	oAuthRouter.get(

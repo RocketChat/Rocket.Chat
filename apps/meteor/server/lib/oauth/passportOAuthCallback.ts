@@ -63,7 +63,7 @@ export const passportOAuthCallback =
 		const oAuthUser = req.user as IUser;
 
 		if (!oAuthUser) {
-			return res.redirect('/login');
+			return res.redirect(`${siteUrl}/login`);
 		}
 
 		const { loginClient } = req.session;
@@ -77,7 +77,7 @@ export const passportOAuthCallback =
 
 		if (secondFactorMethod) {
 			const challengeId = await secondFactorMethod.sendTwoFactorChallenge(oAuthUser);
-			const twoFARedirectUrl = new URL(`/2fa/${secondFactorMethod.method}/${challengeId}`, siteUrl);
+			const twoFARedirectUrl = new URL(`${siteUrl}/2fa/${secondFactorMethod.method}/${challengeId}`);
 
 			if (loginClient) {
 				twoFARedirectUrl.searchParams.set('loginClient', loginClient);
@@ -88,7 +88,7 @@ export const passportOAuthCallback =
 
 		const loginCode = await LoginCodes.createCode(oAuthUser._id);
 
-		const redirectUrl = new URL(`/home`, siteUrl);
+		const redirectUrl = new URL(`${siteUrl}/home`);
 
 		redirectUrl.searchParams.set('loginCode', loginCode);
 

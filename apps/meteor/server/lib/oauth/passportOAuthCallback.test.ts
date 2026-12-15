@@ -38,11 +38,15 @@ describe('passportOAuthCallback', () => {
 
 	const callback = async (
 		launchStyle: 'popup' | 'redirect',
-		{ loginClient, oAuthUser = user }: { loginClient?: string; oAuthUser?: object | null } = {},
+		{
+			loginClient,
+			oAuthUser = user,
+			workspaceUrl = siteUrl,
+		}: { loginClient?: string; oAuthUser?: object | null; workspaceUrl?: string } = {},
 	) => {
 		const res = { redirect: sandbox.stub(), send: sandbox.stub(), setHeader: sandbox.stub() };
 		const destroy = sandbox.stub();
-		await passportOAuthCallback(siteUrl, launchStyle)({ user: oAuthUser, session: { loginClient, destroy } }, res);
+		await passportOAuthCallback(workspaceUrl, launchStyle)({ user: oAuthUser, session: { loginClient, destroy } }, res);
 		await new Promise(setImmediate);
 		return { res, destroy };
 	};
@@ -96,7 +100,7 @@ describe('passportOAuthCallback', () => {
 		it('should send the visitor back to the login page when the provider authenticated nobody', async () => {
 			const { res } = await callback('redirect', { oAuthUser: null });
 
-			expect(res.redirect.calledOnceWith('/login')).to.be.true;
+			expect(res.redirect.calledOnceWith('https://chat.example.com/login')).to.be.true;
 			expect(LoginCodes.createCode.called).to.be.false;
 			expect(issueLoginToken.called).to.be.false;
 		});
@@ -109,6 +113,12 @@ describe('passportOAuthCallback', () => {
 				expect(LoginCodes.createCode.calledOnceWith('user-id')).to.be.true;
 				expect(issueLoginToken.called).to.be.false;
 				expect(destroy.calledOnce).to.be.true;
+			});
+
+			it('should keep the workspace path of the site URL', async () => {
+				const { res } = await callback('redirect', { workspaceUrl: 'https://example.com/chat' });
+
+				expect(res.redirect.calledOnceWith('https://example.com/chat/home?loginCode=login-code')).to.be.true;
 			});
 
 			it('should keep the login client on the redirect', async () => {

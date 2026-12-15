@@ -85,7 +85,12 @@ export const configureOAuthServices = (oauthServiceConfig: OAuthServiceConfig[],
 					next();
 				}
 			},
-			passport.authenticate(config.provider, { scope: config.scope, prompt: 'consent', failureRedirect: '/login', keepSessionInfo: true }),
+			passport.authenticate(config.provider, {
+				scope: config.scope,
+				prompt: 'consent',
+				failureRedirect: `${siteUrl}/login`,
+				keepSessionInfo: true,
+			}),
 		);
 		oAuthRouter.get(
 			`/_oauth/${config.provider}`,
