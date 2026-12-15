@@ -76,7 +76,7 @@ const decodedPath = (path: string): string => {
 };
 
 // Hono routes match the decoded request path.
-const routePattern = (prefix: string, path: string): string => `${decodedPath(`${prefix}${path}`)}/*`;
+export const routePattern = (prefix: string, path: string): string => `${decodedPath(`${prefix}${path}`)}/*`;
 
 // case-sensitive, as Hono's route patterns are
 const isUnderMountPath = (pathname: string, mountPath: string): boolean => {

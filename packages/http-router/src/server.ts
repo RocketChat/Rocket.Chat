@@ -8,6 +8,7 @@ import type { MiddlewareHandler } from 'hono';
 import { every } from 'hono/combine';
 import { TrieRouter } from 'hono/router/trie-router';
 
+import { routePattern } from './middlewares/mountNodeHandler';
 import type { Router } from './Router';
 
 export type { HttpBindings } from '@hono/node-server';
@@ -87,14 +88,18 @@ const lazyBodyRequest = (url: string, raw: Request, incoming: IncomingMessage): 
  */
 export const mountRouter = (app: RootApp, router: Pick<Router<string>, 'base' | 'toHono'>, prefix = ''): void => {
 	const routed = router.toHono();
-	app.all(`${router.base}/*`, (c) => routed.fetch(lazyBodyRequest(c.req.raw.url, c.req.raw, c.env.incoming), c.env));
 
-	if (!prefix) {
-		return;
+	if (prefix) {
+		const prefixSegments = prefix.split('/').length - 1;
+		app.all(routePattern(prefix, router.base), (c) => {
+			const url = new URL(c.req.raw.url);
+			url.pathname = `/${url.pathname
+				.split('/')
+				.slice(prefixSegments + 1)
+				.join('/')}`;
+			return routed.fetch(lazyBodyRequest(url.href, c.req.raw, c.env.incoming), c.env);
+		});
 	}
-	app.all(`${prefix}${router.base}/*`, (c) => {
-		const url = new URL(c.req.raw.url);
-		url.pathname = url.pathname.slice(prefix.length);
-		return routed.fetch(lazyBodyRequest(url.href, c.req.raw, c.env.incoming), c.env);
-	});
+
+	app.all(`${router.base}/*`, (c) => routed.fetch(lazyBodyRequest(c.req.raw.url, c.req.raw, c.env.incoming), c.env));
 };

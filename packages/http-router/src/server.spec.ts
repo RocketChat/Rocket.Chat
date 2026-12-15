@@ -197,6 +197,21 @@ describe('mountRouter', () => {
 		expect(root.body).toEqual({ path: '/api/echo' });
 		expect(otherPrefix.text).toBe('fallback');
 	});
+
+	it.each([
+		['/chat', '/%63hat/api/echo'],
+		['/caf%C3%A9', '/caf%C3%A9/api/echo'],
+		['/api', '/api/api/echo'],
+	])('answers under the prefix %s when asked for %s', async (prefix, path) => {
+		const app = createRootApp();
+		const router = new Router('/api');
+		router.get('echo', {}, async (c) => ({ statusCode: 200, body: { path: new URL(c.req.url).pathname } }));
+		mountRouter(app, router, prefix);
+
+		const response = await request(createNodeServer(app)).get(path);
+
+		expect(response.body).toEqual({ path: '/api/echo' });
+	});
 });
 
 describe('createMiddlewareSlot', () => {
