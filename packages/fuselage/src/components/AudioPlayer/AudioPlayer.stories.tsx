@@ -71,10 +71,8 @@ export default {
 
 type Story = StoryObj<typeof AudioPlayer>;
 
-const AUDIO_URL = 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-17.mp3';
-
 export const AudioPlayerDefault: Story = {
 	args: {
-		src: AUDIO_URL,
+		src: './media/sample-audio.mp3',
 	},
 };

@@ -46,7 +46,10 @@ const config: StorybookConfig = {
 	// MDX documentation pages render through the docs addon, so the zero build has only the TSX stories to compare.
 	stories: zeroRuntime ? ['../src/**/*.stories.tsx'] : ['../src/**/*.stories.{mdx,js,tsx}', '../src/**/*.mdx'],
 
-	staticDirs: [{ from: '../src/fonts', to: '/fuselage-fonts' }],
+	staticDirs: [
+		{ from: '../src/fonts', to: '/fuselage-fonts' },
+		{ from: './media', to: '/media' },
+	],
 
 	managerHead: (head) => `${head}
 		<style>

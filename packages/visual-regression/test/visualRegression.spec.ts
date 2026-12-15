@@ -25,10 +25,15 @@ for (const story of stories as any[]) {
 			waitUntil: 'domcontentloaded',
 		});
 
-		await page.evaluate(() => document.fonts.ready);
-
 		const storybookRoot = page.locator('#storybook-root');
 		await storybookRoot.waitFor({ state: 'visible' });
+		await page.evaluate(() => document.fonts.ready);
+
+		// State tables can render before Storybook applies the interaction styles.
+		const focusCell = storybookRoot.locator('[data-variation~="focus"]').first();
+		if (await focusCell.count()) {
+			await focusCell.locator('.pseudo-focus').first().waitFor({ state: 'attached' });
+		}
 
 		await expect(page).toHaveScreenshot(`${story.id}.png`, {
 			fullPage: true,

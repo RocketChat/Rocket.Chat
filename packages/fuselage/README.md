@@ -198,6 +198,8 @@ node packages/fuselage/scripts/verify/story-computed.mjs packages/fuselage/story
 
 The zero build leaves out the MDX documentation pages (`Box.mdx`, `Flex.mdx`), which need the docs addon.
 
+The media stories use local fixtures so screenshots work offline. The video is [MDN’s CC0 flower.webm](https://github.com/mdn/interactive-examples/tree/main/live-examples/media/cc0-videos) and the audio is the Livechat Storybook sample.
+
 Visual regression tests compare Storybook screenshots:
 
 ```sh
