@@ -1,11 +1,11 @@
 import { faker } from '@faker-js/faker';
-import type { Page } from '@playwright/test';
 
 import { Users } from './fixtures/userStates';
 import { AccountFeaturePreview, AdminInfo, HomeChannel, HomeDiscussion, HomeTeam } from './page-objects';
 import { CreateNewChannelModal, CreateNewDiscussionModal } from './page-objects/fragments/modals';
 import {
-	createTargetChannel,
+	createTargetChannelAndReturnFullRoom,
+	sendMessage,
 	createTargetTeam,
 	deleteChannel,
 	deleteTeam,
@@ -14,6 +14,7 @@ import {
 	deleteRoom,
 } from './utils';
 import { preserveSettings } from './utils/preserveSettings';
+import { sendMessageFromUser } from './utils/sendMessage';
 import { setUserPreferences } from './utils/setUserPreferences';
 import { test, expect } from './utils/test';
 
@@ -23,6 +24,7 @@ test.describe.serial('feature preview', () => {
 	let poHomeChannel: HomeChannel;
 	let poHomeTeam: HomeTeam;
 	let targetChannel: string;
+	let targetChannelId: string;
 	let targetDiscussion: Record<string, string>;
 	let sidepanelTeam: string;
 	const targetChannelNameInTeam = `channel-from-team-${faker.number.int()}`;
@@ -31,7 +33,12 @@ test.describe.serial('feature preview', () => {
 
 	test.beforeAll(async ({ api }) => {
 		await setSettingValueById(api, 'Accounts_AllowFeaturePreview', true);
-		targetChannel = await createTargetChannel(api, { members: ['user1'] });
+		const { channel } = await createTargetChannelAndReturnFullRoom(api, { members: ['user1'] });
+		if (!channel.name) {
+			throw new Error('Feature preview requires a named channel');
+		}
+		targetChannel = channel.name;
+		targetChannelId = channel._id;
 		targetDiscussion = await createTargetDiscussion(api);
 
 		await setUserPreferences(api, {
@@ -124,20 +131,18 @@ test.describe.serial('feature preview', () => {
 		});
 
 		test('should display sidepanel item with the same display preference as the sidebar', async () => {
-			await poHomeChannel.goto();
+			await poHomeChannel.gotoGroup(sidepanelTeam);
 			const message = 'hello world';
 
-			await poHomeChannel.navbar.openChat(sidepanelTeam);
 			await poHomeChannel.content.sendMessage(message);
 			await expect(poHomeChannel.sidepanel.getItemByName(sidepanelTeam)).toBeVisible();
 		});
 
 		test('should escape special characters on item subtitle', async () => {
-			await poHomeChannel.goto();
+			await poHomeChannel.gotoGroup(sidepanelTeam);
 			const message = 'hello > world';
 			const parsedWrong = 'hello &gt; world';
 
-			await poHomeChannel.navbar.openChat(sidepanelTeam);
 			await poHomeChannel.content.sendMessage(message);
 
 			await expect(poHomeChannel.sidepanel.getItemByName(sidepanelTeam)).toBeVisible();
@@ -154,19 +159,7 @@ test.describe.serial('feature preview', () => {
 		});
 
 		test.describe('team and channels sorting', () => {
-			let user1Page: Page;
-
-			test.beforeEach(async ({ browser }) => {
-				user1Page = await browser.newPage({ storageState: Users.user1.state });
-			});
-
-			test.afterEach(async () => {
-				await user1Page.close();
-			});
-
-			test('should keep the main room on the top even if child has unread messages', async ({ page }) => {
-				const user1Channel = new HomeChannel(user1Page);
-
+			test('should keep the main room on the top even if child has unread messages', async ({ page, api, request }) => {
 				const teamMainRoomLink = poHomeTeam.sidepanel.getTeamItemByName(sidepanelTeam);
 				const childChannelLink = poHomeTeam.sidepanel.getTeamItemByName(targetChannel);
 				const teamMainRoomRow = poHomeTeam.sidepanel.getMainRoomByName(sidepanelTeam);
@@ -178,10 +171,11 @@ test.describe.serial('feature preview', () => {
 					await poHomeTeam.tabs.channels.addExistingChannel(targetChannel);
 				});
 
-				await test.step('send a message in the channel, then a newer one in the team', async () => {
+				const threadId = await test.step('send a message in the channel, then a newer one in the team', async () => {
 					await childChannelLink.click();
 					await expect(page).toHaveURL(`/channel/${targetChannel}`);
-					await poHomeTeam.content.sendMessage('hello channel');
+					const parentId = await sendMessage(api, targetChannelId, 'hello channel');
+					await expect(poHomeTeam.content.getMessageById(parentId)).toBeVisible();
 
 					await expect(async () => {
 						await teamMainRoomLink.focus();
@@ -189,6 +183,7 @@ test.describe.serial('feature preview', () => {
 						await expect(page).toHaveURL(`/group/${sidepanelTeam}`);
 					}).toPass();
 					await poHomeTeam.content.sendMessage('hello team');
+					return parentId;
 				});
 
 				await test.step('open the team filter on the sidepanel', async () => {
@@ -197,10 +192,7 @@ test.describe.serial('feature preview', () => {
 				});
 
 				await test.step('send a thread message in the channel from another user', async () => {
-					await user1Channel.gotoChannel(targetChannel);
-					await user1Channel.content.openReplyInThread();
-					await user1Channel.content.toggleAlsoSendThreadToChannel(false);
-					await user1Channel.content.sendMessageInThread('hello thread');
+					expect((await sendMessageFromUser(request, Users.user1, targetChannelId, 'hello thread', threadId)).success).toBe(true);
 				});
 
 				await test.step('team main room should stay above the channel with newer unread activity', async () => {
@@ -302,29 +294,20 @@ test.describe.serial('feature preview', () => {
 			await expect(poHomeChannel.sidepanel.getSidepanelHeader('Discussions')).toBeVisible();
 		});
 
-		test('should show unread filter for thread messages', async ({ browser }) => {
-			const user1Page = await browser.newPage({ storageState: Users.user1.state });
-			const user1Channel = new HomeChannel(user1Page);
-
+		test('should show unread filter for thread messages', async ({ api, request }) => {
 			await test.step('mark all rooms as read', async () => {
 				await poHomeChannel.goto();
 				await poHomeChannel.content.markAllRoomsAsRead();
 			});
 
-			await poHomeChannel.gotoChannel(targetChannel);
-			await poHomeChannel.content.sendMessage('test thread message');
-
-			await poHomeChannel.navbar.btnHome.click();
+			const threadId = await sendMessage(api, targetChannelId, 'test thread message');
 			await poHomeChannel.sidebar.allTeamCollabFilter.click();
 			await poHomeChannel.sidepanel.unreadToggleLabel.click();
 
 			await expect(poHomeChannel.sidepanel.unreadCheckbox).toBeChecked();
 
 			await test.step('send a thread message from another user', async () => {
-				await user1Channel.gotoChannel(targetChannel);
-				await user1Channel.content.openReplyInThread();
-				await user1Channel.content.toggleAlsoSendThreadToChannel(false);
-				await user1Channel.content.sendMessageInThread('hello thread');
+				expect((await sendMessageFromUser(request, Users.user1, targetChannelId, 'hello thread', threadId)).success).toBe(true);
 			});
 
 			await expect(poHomeChannel.sidepanel.getItemByName(targetChannel)).toBeVisible();
@@ -341,13 +324,9 @@ test.describe.serial('feature preview', () => {
 			).toBeVisible();
 
 			await poHomeChannel.content.openReplyInThread();
-			await user1Page.close();
 		});
 
-		test('unread mentions badges on filters', async ({ browser }) => {
-			const user1Page = await browser.newPage({ storageState: Users.user1.state });
-			const user1Channel = new HomeChannel(user1Page);
-
+		test('unread mentions badges on filters', async ({ request }) => {
 			await test.step('mark all rooms as read', async () => {
 				await poHomeChannel.goto();
 				await poHomeChannel.content.markAllRoomsAsRead();
@@ -378,8 +357,9 @@ test.describe.serial('feature preview', () => {
 			await poHomeChannel.navbar.btnHome.click();
 
 			await test.step('send a mention message from another user', async () => {
-				await user1Channel.gotoChannel(targetChannel);
-				await user1Channel.content.sendMessage(`hello @${Users.admin.data.username}`);
+				expect((await sendMessageFromUser(request, Users.user1, targetChannelId, `hello @${Users.admin.data.username}`)).success).toBe(
+					true,
+				);
 			});
 
 			await test.step('unread mentions badge should be visible on all filters', async () => {
@@ -413,8 +393,6 @@ test.describe.serial('feature preview', () => {
 
 				await expect(poHomeChannel.sidepanel.unreadCheckbox).toBeChecked();
 			});
-
-			await user1Page.close();
 		});
 
 		test('should persist sidepanel state after switching admin panel', async ({ page }) => {

@@ -2,7 +2,13 @@ import { ADMIN_CREDENTIALS } from './config/constants';
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
 import { CreateNewDiscussionModal } from './page-objects/fragments';
-import { createTargetChannel, createTargetTeam, getPermissionRoles, sendTargetChannelMessage } from './utils';
+import {
+	createTargetChannel,
+	createTargetChannelAndReturnFullRoom,
+	createTargetTeam,
+	getPermissionRoles,
+	sendTargetChannelMessage,
+} from './utils';
 import { setUserPreferences } from './utils/setUserPreferences';
 import { expect, test } from './utils/test';
 
@@ -11,10 +17,16 @@ test.describe.serial('message-actions', () => {
 	let poHomeChannel: HomeChannel;
 	let targetChannel: string;
 	let forwardChannel: string;
+	let forwardChannelId: string;
 	let forwardTeam: string;
 	test.beforeAll(async ({ api }) => {
 		targetChannel = await createTargetChannel(api, { members: ['user2'] });
-		forwardChannel = await createTargetChannel(api);
+		const { channel } = await createTargetChannelAndReturnFullRoom(api);
+		if (!channel.name) {
+			throw new Error('Forwarding requires a named destination channel');
+		}
+		forwardChannel = channel.name;
+		forwardChannelId = channel._id;
 		forwardTeam = await createTargetTeam(api);
 	});
 	test.beforeEach(async ({ page }) => {
@@ -154,8 +166,7 @@ test.describe.serial('message-actions', () => {
 		await poHomeChannel.content.openLastMessageMenu();
 		await page.locator('role=menuitem[name="Copy text"]').click();
 
-		const clipboardText = await page.evaluate('navigator.clipboard.readText()');
-		expect(clipboardText).toBe('Message to copy');
+		await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('Message to copy');
 	});
 
 	test('expect copy the message link to clipboard', async ({ page, context }) => {
@@ -164,8 +175,7 @@ test.describe.serial('message-actions', () => {
 		await poHomeChannel.content.openLastMessageMenu();
 		await page.locator('role=menuitem[name="Copy link"]').click();
 
-		const clipboardText = await page.evaluate('navigator.clipboard.readText()');
-		expect(clipboardText).toContain('http');
+		await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('http');
 	});
 
 	test.describe.serial('expect reply in direct message', () => {
@@ -207,10 +217,6 @@ test.describe.serial('message-actions', () => {
 		test.afterAll(async ({ api }) => {
 			await setUserPreferences(api, { hideFlexTab: false });
 		});
-		test.beforeEach(async ({ page }) => {
-			poHomeChannel = new HomeChannel(page);
-			await poHomeChannel.gotoChannel(targetChannel);
-		});
 		test('expect reply the message in direct', async ({ page }) => {
 			await poHomeChannel.content.sendMessage('this is a message for reply in direct');
 			await poHomeChannel.content.openLastMessageMenu();
@@ -220,13 +226,18 @@ test.describe.serial('message-actions', () => {
 		});
 	});
 
+	const checkForwardedMessage = async (text: string) => {
+		await poHomeChannel.sidebar.getSidebarItemLinkByName(forwardChannel).click();
+		await expect(poHomeChannel.content.getRoomById(forwardChannelId)).toBeVisible();
+		await expect(poHomeChannel.content.lastUserMessage).toContainText(text);
+	};
+
 	test('expect forward message to channel', async () => {
 		const message = 'this is a message to forward to channel';
 		await poHomeChannel.content.sendMessage(message);
 		await poHomeChannel.content.forwardMessage(forwardChannel);
 
-		await poHomeChannel.gotoChannel(forwardChannel);
-		await expect(poHomeChannel.content.lastUserMessage).toContainText(message);
+		await checkForwardedMessage(message);
 	});
 
 	test('expect forward message to team', async () => {
@@ -250,63 +261,20 @@ test.describe.serial('message-actions', () => {
 		await expect(poHomeChannel.content.lastUserMessage).toContainText(message);
 	});
 
-	test('expect forward text file to channel', async () => {
-		const filename = 'any_file.txt';
-		await poHomeChannel.content.sendFileMessage(filename);
-		await poHomeChannel.composer.btnSend.click();
-		await expect(poHomeChannel.content.lastUserMessage).toContainText(filename);
+	[
+		['text file', 'any_file.txt'],
+		['image file', 'test-image.jpeg'],
+		['pdf file', 'test_pdf_file.pdf'],
+		['audio message', 'sample-audio.mp3'],
+		['video message', 'test_video.mp4'],
+	].forEach(([kind, filename]) => {
+		test(`expect forward ${kind} to channel`, async () => {
+			await poHomeChannel.content.sendFileMessage(filename);
+			await poHomeChannel.composer.btnSend.click();
+			await expect(poHomeChannel.content.lastUserMessage).toContainText(filename);
 
-		await poHomeChannel.content.forwardMessage(forwardChannel);
-
-		await poHomeChannel.gotoChannel(forwardChannel);
-		await expect(poHomeChannel.content.lastUserMessage).toContainText(filename);
-	});
-
-	test('expect forward image file to channel', async () => {
-		const filename = 'test-image.jpeg';
-		await poHomeChannel.content.sendFileMessage(filename);
-		await poHomeChannel.composer.btnSend.click();
-		await expect(poHomeChannel.content.lastUserMessage).toContainText(filename);
-
-		await poHomeChannel.content.forwardMessage(forwardChannel);
-
-		await poHomeChannel.gotoChannel(forwardChannel);
-		await expect(poHomeChannel.content.lastUserMessage).toContainText(filename);
-	});
-
-	test('expect forward pdf file to channel', async () => {
-		const filename = 'test_pdf_file.pdf';
-		await poHomeChannel.content.sendFileMessage(filename);
-		await poHomeChannel.composer.btnSend.click();
-		await expect(poHomeChannel.content.lastUserMessage).toContainText(filename);
-
-		await poHomeChannel.content.forwardMessage(forwardChannel);
-
-		await poHomeChannel.gotoChannel(forwardChannel);
-		await expect(poHomeChannel.content.lastUserMessage).toContainText(filename);
-	});
-
-	test('expect forward audio message to channel', async () => {
-		const filename = 'sample-audio.mp3';
-		await poHomeChannel.content.sendFileMessage(filename);
-		await poHomeChannel.composer.btnSend.click();
-		await expect(poHomeChannel.content.lastUserMessage).toContainText(filename);
-
-		await poHomeChannel.content.forwardMessage(forwardChannel);
-
-		await poHomeChannel.gotoChannel(forwardChannel);
-		await expect(poHomeChannel.content.lastUserMessage).toContainText(filename);
-	});
-
-	test('expect forward video message to channel', async () => {
-		const filename = 'test_video.mp4';
-		await poHomeChannel.content.sendFileMessage(filename);
-		await poHomeChannel.composer.btnSend.click();
-		await expect(poHomeChannel.content.lastUserMessage).toContainText(filename);
-
-		await poHomeChannel.content.forwardMessage(forwardChannel);
-
-		await poHomeChannel.gotoChannel(forwardChannel);
-		await expect(poHomeChannel.content.lastUserMessage).toContainText(filename);
+			await poHomeChannel.content.forwardMessage(forwardChannel);
+			await checkForwardedMessage(filename);
+		});
 	});
 });

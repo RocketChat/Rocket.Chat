@@ -113,9 +113,12 @@ test.describe('video conference call window', () => {
 		test.setTimeout(150_000);
 
 		poHomeChannel = new HomeChannel(page);
-
-		await page.goto('/home');
 	});
+
+	const openDirectChat = async () => {
+		await poHomeChannel.goto();
+		await poHomeChannel.navbar.openChat('user2');
+	};
 
 	test.afterEach(async ({ api, page, request }) => {
 		// The aux contexts go first, and whole: closing a context takes the call windows opened inside it with it,
@@ -165,11 +168,18 @@ test.describe('video conference call window', () => {
 		throw new Error(`This case left calls running after its windows closed; they have been cleared through the API.\n${report.join('\n')}`);
 	});
 
-	const openSessionAs = async (browser: Browser, user: IUserState): Promise<Session> => {
-		const { page } = await createAuxContext(browser, user);
+	const openSessionAs = async (browser: Browser, user: IUserState, channel?: string): Promise<Session> => {
+		const page = await browser.newPage({ storageState: user.state });
 		auxSessions.push(page);
 
-		return { page, poHomeChannel: new HomeChannel(page) };
+		const home = new HomeChannel(page);
+		if (channel) {
+			await home.gotoChannel(channel);
+		} else {
+			await home.goto();
+		}
+
+		return { page, poHomeChannel: home };
 	};
 
 	const createSharedChannel = async (api: BaseTest['api'], members = ['user1', 'user2']): Promise<string> => {
@@ -189,8 +199,6 @@ test.describe('video conference call window', () => {
 	 * test's call can answer for it.
 	 */
 	const startNamedConference = async (session: Session, channel: string, name: string): Promise<ConferenceWindow> => {
-		await session.poHomeChannel.navbar.openChat(channel);
-
 		const callWindow = await openCallWindow(session);
 
 		await expect(callWindow.inputCallName).toHaveValue(`Meeting in "${channel}"`);
@@ -209,7 +217,7 @@ test.describe('video conference call window', () => {
 	};
 
 	test('should open the call in its own window instead of asking in the room', async ({ page }) => {
-		await poHomeChannel.navbar.openChat('user2');
+		await openDirectChat();
 
 		const callWindow = await openCallWindow({ page, poHomeChannel });
 
@@ -231,9 +239,7 @@ test.describe('video conference call window', () => {
 	test('should leave no trace when the start preflight is cancelled', async ({ api, page, browser }) => {
 		const channel = await createSharedChannel(api);
 		const callName = `Meeting in "${channel}"`;
-		const user2 = await openSessionAs(browser, Users.user2);
-
-		await poHomeChannel.navbar.openChat(channel);
+		const [user2] = await Promise.all([openSessionAs(browser, Users.user2), poHomeChannel.gotoChannel(channel)]);
 
 		const callWindow = await openCallWindow({ page, poHomeChannel });
 
@@ -263,7 +269,7 @@ test.describe('video conference call window', () => {
 
 	// Qase case 11, and the half of case 49 that can be asserted from outside the window.
 	test('should create the conference when the preflight is confirmed and settle the window on it', async ({ page, request }) => {
-		await poHomeChannel.navbar.openChat('user2');
+		await openDirectChat();
 
 		const conferencesBefore = await poHomeChannel.content.videoConfMessageBlock.count();
 		const callWindow = await openCallWindow({ page, poHomeChannel });
@@ -306,13 +312,11 @@ test.describe('video conference call window', () => {
 	test('should name a group conference on the way in and list it under that name', async ({ api, page, browser }) => {
 		const channel = await createSharedChannel(api);
 		const callName = `Sprint sync ${faker.string.uuid()}`;
-		const user2 = await openSessionAs(browser, Users.user2);
+		const [user2] = await Promise.all([openSessionAs(browser, Users.user2), poHomeChannel.gotoChannel(channel)]);
 
 		await test.step('nothing is offered to user2 before the call', async () => {
 			await expect(user2.poHomeChannel.ongoingCalls.btnOngoingCalls).toBeHidden();
 		});
-
-		await poHomeChannel.navbar.openChat(channel);
 
 		const callWindow = await openCallWindow({ page, poHomeChannel });
 
@@ -344,15 +348,13 @@ test.describe('video conference call window', () => {
 	test('should honour the ring choice on a direct call', async ({ page, browser }) => {
 		// Opened before the call and looking at the very room it will be placed in: a ring only reaches a client
 		// that is there to receive it, so a callee opened afterwards would prove nothing by staying quiet.
-		const user2 = await openSessionAs(browser, Users.user2);
+		const [user2] = await Promise.all([openSessionAs(browser, Users.user2), openDirectChat()]);
 		await user2.poHomeChannel.navbar.openChat('user1');
 		// Counted only once the history has finished arriving, or the baseline would be a room still loading.
 		await user2.poHomeChannel.content.waitForChannel();
 
 		// This DM carries the other tests' calls too, so what the last step waits for is one *more* than this.
 		const conferencesBefore = await user2.poHomeChannel.content.videoConfMessageBlock.count();
-
-		await poHomeChannel.navbar.openChat('user2');
 
 		const callWindow = await openCallWindow({ page, poHomeChannel });
 
@@ -402,13 +404,11 @@ test.describe('video conference call window', () => {
 
 	// Qase case 15, and case 42's "the button announces itself".
 	test('should ring the callee when the caller arrives, not when they click', async ({ page, browser }) => {
-		const user2 = await openSessionAs(browser, Users.user2);
+		const [user2] = await Promise.all([openSessionAs(browser, Users.user2), openDirectChat()]);
 
 		await test.step('nothing is offered to the callee to begin with', async () => {
 			await expect(user2.poHomeChannel.ongoingCalls.btnOngoingCalls).toBeHidden();
 		});
-
-		await poHomeChannel.navbar.openChat('user2');
 
 		const callWindow = await openCallWindow({ page, poHomeChannel });
 
@@ -441,9 +441,7 @@ test.describe('video conference call window', () => {
 
 	// Qase case 17.
 	test('should answer a ringing call through the join preflight', async ({ page, browser }) => {
-		const user2 = await openSessionAs(browser, Users.user2);
-
-		await poHomeChannel.navbar.openChat('user2');
+		const [user2] = await Promise.all([openSessionAs(browser, Users.user2), openDirectChat()]);
 
 		const callWindow = await openCallWindow({ page, poHomeChannel });
 		await callWindow.getBtnCall('user2').click();
@@ -475,9 +473,7 @@ test.describe('video conference call window', () => {
 
 	// Qase case 18.
 	test('should record a decline from the row without ending the call, and still allow joining', async ({ page, browser }) => {
-		const user2 = await openSessionAs(browser, Users.user2);
-
-		await poHomeChannel.navbar.openChat('user2');
+		const [user2] = await Promise.all([openSessionAs(browser, Users.user2), openDirectChat()]);
 
 		const callWindow = await openCallWindow({ page, poHomeChannel });
 		await callWindow.getBtnCall('user2').click();
@@ -536,9 +532,7 @@ test.describe('video conference call window', () => {
 	 * origin — visible in the run's console output.
 	 */
 	test('should follow the call from the caller window as others join, decline and leave', async ({ page, browser }) => {
-		const user2 = await openSessionAs(browser, Users.user2);
-
-		await poHomeChannel.navbar.openChat('user2');
+		const [user2] = await Promise.all([openSessionAs(browser, Users.user2), openDirectChat()]);
 
 		const callWindow = await openCallWindow({ page, poHomeChannel });
 		await callWindow.getBtnCall('user2').click();
@@ -597,6 +591,7 @@ test.describe('video conference call window', () => {
 		const channel = await createSharedChannel(api);
 		const callName = `Layout ${faker.string.uuid()}`;
 
+		await poHomeChannel.gotoChannel(channel);
 		const callWindow = await startNamedConference({ page, poHomeChannel }, channel, callName);
 
 		await test.step('the window carries none of the app around the call', async () => {
@@ -667,6 +662,7 @@ test.describe('video conference call window', () => {
 		const channel = await createSharedChannel(api);
 		const callName = `Chat panel ${faker.string.uuid()}`;
 
+		await poHomeChannel.gotoChannel(channel);
 		const callWindow = await startNamedConference({ page, poHomeChannel }, channel, callName);
 
 		await callWindow.btnChat.click();
@@ -680,13 +676,16 @@ test.describe('video conference call window', () => {
 		const firstCall = `First call ${faker.string.uuid()}`;
 		const secondCall = `Second call ${faker.string.uuid()}`;
 
-		const user2 = await openSessionAs(browser, Users.user2);
-		const user3 = await openSessionAs(browser, Users.user3);
+		const [user2, user3] = await Promise.all([
+			openSessionAs(browser, Users.user2, firstChannel),
+			openSessionAs(browser, Users.user3, secondChannel),
+		]);
 
 		// Two calls, each with somebody in it — a call nobody is in is not offered at all.
 		await startNamedConference(user2, firstChannel, firstCall);
 		await startNamedConference(user3, secondChannel, secondCall);
 
+		await poHomeChannel.goto();
 		await expect(poHomeChannel.ongoingCalls.btnOngoingCalls).toBeVisible({ timeout: 45_000 });
 
 		const callWindow = await joinFromList({ page, poHomeChannel }, firstCall);
@@ -742,7 +741,7 @@ test.describe('video conference call window', () => {
 		const callName = `Add people ${faker.string.uuid()}`;
 
 		// Opened before the call, because a ring only reaches a client that is on screen.
-		const user3 = await openSessionAs(browser, Users.user3);
+		const [user3] = await Promise.all([openSessionAs(browser, Users.user3), poHomeChannel.gotoChannel(channel)]);
 
 		// CI's test provider answers with a relative URL, which loads a second Rocket.Chat client inside the call
 		// window. That client takes focus when it starts, and closes the people picker wherever the pick has got to.

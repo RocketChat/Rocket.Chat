@@ -208,11 +208,10 @@ test.describe('SAML', () => {
 
 	test.beforeEach(async ({ page }) => {
 		poRegistration = new Registration(page);
-
-		await poRegistration.goto();
 	});
 
 	test('Login', async ({ page, api }) => {
+		await poRegistration.goto();
 		await test.step('expect to have SAML login button available', async () => {
 			await expect(poRegistration.btnLoginWithSaml).toBeVisible({ timeout: 10000 });
 		});
@@ -358,6 +357,7 @@ test.describe('SAML', () => {
 	});
 
 	test('User Merge - By Email', async ({ page, api }) => {
+		await poRegistration.goto();
 		await test.step('Configure SAML to identify users by email', async () => {
 			await expect((await setSettingValueById(api, 'SAML_Custom_Default_immutable_property', 'EMail')).status()).toBe(200);
 		});
@@ -377,6 +377,7 @@ test.describe('SAML', () => {
 	});
 
 	test('User Merge - By Email with Name Override', async ({ page, api }) => {
+		await poRegistration.goto();
 		await test.step('Configure SAML to identify users by email', async () => {
 			expect((await setSettingValueById(api, 'SAML_Custom_Default_immutable_property', 'EMail')).status()).toBe(200);
 			expect((await setSettingValueById(api, 'SAML_Custom_Default_name_overwrite', true)).status()).toBe(200);
@@ -397,6 +398,7 @@ test.describe('SAML', () => {
 	});
 
 	test('User Merge - By Username', async ({ page, api }) => {
+		await poRegistration.goto();
 		await test.step('Configure SAML to identify users by username', async () => {
 			expect((await setSettingValueById(api, 'SAML_Custom_Default_immutable_property', 'Username')).status()).toBe(200);
 			expect((await setSettingValueById(api, 'SAML_Custom_Default_name_overwrite', false)).status()).toBe(200);
@@ -418,6 +420,7 @@ test.describe('SAML', () => {
 	});
 
 	test('User Merge - By Username with Email Override', async ({ page, api }) => {
+		await poRegistration.goto();
 		await test.step('Configure SAML to identify users by username', async () => {
 			expect((await setSettingValueById(api, 'SAML_Custom_Default_immutable_property', 'Username')).status()).toBe(200);
 			expect((await setSettingValueById(api, 'SAML_Custom_Default_name_overwrite', false)).status()).toBe(200);
@@ -439,6 +442,7 @@ test.describe('SAML', () => {
 	});
 
 	test('User Merge - By Username with Name Override', async ({ page, api }) => {
+		await poRegistration.goto();
 		await test.step('Configure SAML to identify users by username', async () => {
 			await expect((await setSettingValueById(api, 'SAML_Custom_Default_immutable_property', 'Username')).status()).toBe(200);
 			await expect((await setSettingValueById(api, 'SAML_Custom_Default_name_overwrite', true)).status()).toBe(200);
@@ -459,6 +463,7 @@ test.describe('SAML', () => {
 	});
 
 	test('User Mapping - Custom Role', async ({ page, api }) => {
+		await poRegistration.goto();
 		await doLoginStep(page, 'samluser4');
 
 		await test.step('expect users role to have been mapped correctly', async () => {
@@ -502,6 +507,7 @@ test.describe('SAML', () => {
 	});
 
 	test('Redirect to home after login when no redirectUrl is provided', async ({ page }) => {
+		await poRegistration.goto();
 		await doLoginStep(page, 'samluser2');
 
 		await test.step('expect to be redirected to the homepage after succesful login', async () => {
@@ -513,10 +519,8 @@ test.describe('SAML', () => {
 		const page2 = await browser.newPage();
 		const poRegistration2 = new Registration(page2);
 
-		await poRegistration2.goto();
+		await Promise.all([poRegistration2.goto(), poRegistration.gotoInvite(inviteId)]);
 		await expect(page2).toHaveURL('/home');
-
-		await poRegistration.gotoInvite(inviteId);
 		await page.getByRole('link', { name: 'Back to login' }).click();
 
 		expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual(JSON.stringify(inviteId));
@@ -549,6 +553,7 @@ test.describe('SAML', () => {
 	});
 
 	test('Login - User without username can set initial username during first login', async ({ page, api }) => {
+		await poRegistration.goto();
 		await doLoginStepWithUsernameSelection(page, 'samlusernoname2');
 
 		await test.step('expect to be redirected to the username selection page and set the username', async () => {
@@ -582,6 +587,7 @@ test.describe('SAML', () => {
 		});
 
 		test('User without username can set initial username when username changes are disabled', async ({ page, api }) => {
+			await poRegistration.goto();
 			await doLoginStepWithUsernameSelection(page, 'samlusernoname');
 
 			await test.step('expect to be redirected to the username selection page and set the username', async () => {
@@ -692,6 +698,7 @@ test.describe('SAML', () => {
 	});
 
 	test('Login - User without name', async ({ page, api }) => {
+		await poRegistration.goto();
 		await test.step('expect user name to fallback to username when displayName is not provided', async () => {
 			await doLoginStep(page, 'samluser5');
 
@@ -721,6 +728,7 @@ test.describe('SAML', () => {
 	});
 
 	test('Login - User with channels attribute', async ({ page, api }) => {
+		await poRegistration.goto();
 		autoCreatedChannel = 'saml-channel-2';
 
 		await test.step('Configure SAML to enable channels attribute updates', async () => {
