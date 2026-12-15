@@ -72,5 +72,5 @@ export const checkBoxPalette = (checked: boolean, disabled: boolean) => {
 		border: checked ? primaryBackground(disabled) : inactiveBorder,
 		background: checked ? primaryBackground(disabled) : inactiveBackground,
 		mark: disabled ? 'rcx-button-font-on-primary-disabled' : 'rcx-button-font-on-primary',
-	};
+	} as const;
 };

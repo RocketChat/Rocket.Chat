@@ -1,10 +1,7 @@
-import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
-import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
-import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
-import { styled, View as TamaguiView } from '@tamagui/core';
+import { styled, useTheme, View as TamaguiView } from '@tamagui/core';
 import { Children, isValidElement, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Pressable, Text as RNText, TextInput, View, useColorScheme } from 'react-native';
+import { Pressable, Text as RNText, TextInput, View } from 'react-native';
 import type { KeyboardTypeOptions } from 'react-native';
 
 import { mapPressHandlers } from '../../helpers/mapPressHandlers';
@@ -46,7 +43,7 @@ const InputBoxFrame = styled(TamaguiView, {
 			true: { alignItems: 'flex-start', minHeight: 100 },
 			false: { alignItems: 'center' },
 		},
-	},
+	} as const,
 });
 
 type PressableAddon = { onClick?: () => void; onPress?: () => void };
@@ -90,20 +87,16 @@ function InputBox({
 	disabled,
 	invisible,
 }: InputBoxProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const theme = scheme === 'dark' ? 'dark' : 'light';
-	const font = fontTokens[theme];
-	const stroke = strokeTokens[theme];
-	const surface = surfaceTokens[theme];
+	// the text input is React Native's, styled outside Tamagui, so it reads its colors from the same theme as the frame
+	const theme = useTheme();
 
 	const [focused, setFocused] = useState(false);
 	const multiline = type === 'textarea';
-	let borderColor: string = stroke.light;
+	let borderColor: 'rcx-stroke-light' | 'rcx-stroke-error' | 'rcx-stroke-highlight' = 'rcx-stroke-light';
 	if (error) {
-		borderColor = stroke.error;
+		borderColor = 'rcx-stroke-error';
 	} else if (focused) {
-		borderColor = stroke.highlight;
+		borderColor = 'rcx-stroke-highlight';
 	}
 
 	let opacity = 1;
@@ -118,7 +111,7 @@ function InputBox({
 			small={!!small}
 			multiline={multiline}
 			borderColor={borderColor}
-			backgroundColor={disabled ? surface.disabled : surface.light}
+			backgroundColor={disabled ? 'rcx-surface-disabled' : 'rcx-surface-light'}
 			opacity={opacity}
 			pointerEvents={invisible ? 'none' : 'auto'}
 			aria-hidden={invisible}
@@ -129,7 +122,7 @@ function InputBox({
 				value={value}
 				defaultValue={defaultValue}
 				placeholder={placeholder}
-				placeholderTextColor={font.hint}
+				placeholderTextColor={theme['rcx-font-hint'].val}
 				onChangeText={(text: string) => {
 					onChangeText?.(text);
 					onChange?.({ target: { value: text } });
@@ -150,7 +143,7 @@ function InputBox({
 				autoCapitalize={type === 'text' || type === 'textarea' ? undefined : 'none'}
 				accessibilityState={{ disabled }}
 				aria-invalid={!!error}
-				style={{ flex: 1, padding: 0, fontSize: 14, lineHeight: 20, fontWeight: '500', color: font.titlesLabels }}
+				style={{ flex: 1, padding: 0, fontSize: 14, lineHeight: 20, fontWeight: '500', color: theme['rcx-font-titles-labels'].val }}
 			/>
 			{endAddon ? <View style={{ marginLeft: 8 }}>{renderAddon(endAddon, disabled)}</View> : null}
 		</InputBoxFrame>
