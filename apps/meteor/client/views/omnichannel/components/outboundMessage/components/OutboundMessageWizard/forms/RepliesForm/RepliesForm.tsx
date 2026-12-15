@@ -73,6 +73,7 @@ const RepliesForm = (props: RepliesFormProps) => {
 	} = useQuery({
 		queryKey: omnichannelQueryKeys.department(departmentId),
 		queryFn: () => getDepartment({ onlyMyDepartments: !canAssignAllDepartments ? 'true' : 'false' }),
+		select: ({ department, agents }) => ({ department: department ?? undefined, agents }),
 		enabled: !!departmentId,
 	});
 
@@ -107,7 +108,7 @@ const RepliesForm = (props: RepliesFormProps) => {
 				throw new FormFetchError('error-agent-not-found');
 			}
 
-			onSubmit({ departmentId, department: updatedDepartment ?? undefined, agentId, agent });
+			onSubmit({ departmentId, department: updatedDepartment, agentId, agent });
 		} catch (error) {
 			if (error instanceof FormFetchError) {
 				trigger();

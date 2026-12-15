@@ -21,11 +21,11 @@ const EditCustomFieldsWithData = ({ customFieldId, onClose }: { customFieldId: I
 		return <ContextualbarSkeletonBody />;
 	}
 
-	if (isError) {
+	if (isError || !data.customField) {
 		return <Callout type='danger'>{t('Error')}</Callout>;
 	}
 
-	return <EditCustomFields customFieldData={data?.customField ?? undefined} onClose={onClose} />;
+	return <EditCustomFields customFieldData={data.customField} onClose={onClose} />;
 };
 
 export default EditCustomFieldsWithData;

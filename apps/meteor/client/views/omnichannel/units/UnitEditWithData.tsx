@@ -38,7 +38,7 @@ const UnitEditWithData = ({ unitId, onClose }: { unitId: IOmnichannelBusinessUni
 		isLoading: unitDepartmentsLoading,
 	} = useQuery({
 		queryKey: ['livechat-getDepartmentsByUnitId', unitId],
-		queryFn: async () => getDepartmentsByUnitId({ unitId }),
+		queryFn: async () => getDepartmentsByUnitId({}),
 		refetchOnWindowFocus: false,
 	});
 
@@ -46,13 +46,13 @@ const UnitEditWithData = ({ unitId, onClose }: { unitId: IOmnichannelBusinessUni
 		return <ContextualbarSkeletonBody />;
 	}
 
-	if (isError || unitMonitorsError || unitDepartmentsError) {
+	if (isError || unitMonitorsError || unitDepartmentsError || !unitData) {
 		return <NotAvailableCallout />;
 	}
 
 	return (
 		<UnitEdit
-			unitData={unitData ?? undefined}
+			unitData={unitData}
 			unitMonitors={unitMonitors?.monitors}
 			unitDepartments={unitDepartments?.departments}
 			onUpdate={editUnit}
