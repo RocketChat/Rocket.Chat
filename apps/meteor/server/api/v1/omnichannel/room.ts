@@ -43,8 +43,6 @@ import { findGuest, findRoom, settings, findAgent } from './lib/livechat';
 
 const isAgentWithInfo = (agentObj: ILivechatAgent | { hiddenInfo: boolean }): agentObj is ILivechatAgent => !('hiddenInfo' in agentObj);
 
-const successResponseSchema = validateSuccessResponse;
-
 const livechatRoomEndpoints = API.v1
 	.get(
 		'livechat/room',
@@ -223,7 +221,7 @@ const livechatRoomEndpoints = API.v1
 			authRequired: true,
 			permissionsRequired: ['close-livechat-room'],
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
@@ -311,7 +309,7 @@ const livechatRoomEndpoints = API.v1
 			permissionsRequired: ['view-l-room', 'transfer-livechat-guest'],
 			body: isLiveChatRoomForwardProps,
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
@@ -368,7 +366,7 @@ const livechatRoomEndpoints = API.v1
 			permissionsRequired: ['view-l-room'],
 			query: isLiveChatRoomJoinProps,
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
@@ -413,7 +411,7 @@ const livechatRoomEndpoints = API.v1
 			permissionsRequired: ['view-l-room'],
 			body: isLiveChatRoomSaveInfoProps,
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,

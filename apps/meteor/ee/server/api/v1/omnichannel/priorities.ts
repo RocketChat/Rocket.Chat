@@ -18,8 +18,6 @@ import { getPaginationItems } from '../../../../../server/api/lib/getPaginationI
 import { notifyOnLivechatPriorityChanged } from '../../../../../server/lib/notifyListener';
 import { findPriority, updatePriority } from './lib/priorities';
 
-const successResponseSchema = validateSuccessResponse;
-
 const priorityResponseSchema = {
 	type: 'object',
 	properties: {
@@ -114,7 +112,7 @@ const livechatPrioritiesEndpoints = API.v1
 			body: isPUTLivechatPriority,
 			license: ['livechat-enterprise'],
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
@@ -137,7 +135,7 @@ const livechatPrioritiesEndpoints = API.v1
 			permissionsRequired: { POST: { permissions: ['manage-livechat-priorities'], operation: 'hasAny' } },
 			license: ['livechat-enterprise'],
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,

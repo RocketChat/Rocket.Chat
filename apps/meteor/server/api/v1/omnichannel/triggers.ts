@@ -31,8 +31,6 @@ const triggerSchema = {
 	required: ['_id', 'name', 'description', 'enabled', 'runOnce', 'conditions', 'actions'],
 };
 
-const successResponseSchema = validateSuccessResponse;
-
 const livechatTriggersEndpoints = API.v1
 	.get(
 		'livechat/triggers',
@@ -80,7 +78,7 @@ const livechatTriggersEndpoints = API.v1
 			permissionsRequired: ['view-livechat-manager'],
 			body: isPOSTLivechatTriggersParams,
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
@@ -134,7 +132,7 @@ const livechatTriggersEndpoints = API.v1
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,

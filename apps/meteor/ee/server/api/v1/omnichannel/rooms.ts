@@ -17,8 +17,6 @@ import { hasPermissionAsync } from '../../../../../server/lib/authorization/hasP
 import { i18n } from '../../../../../server/lib/i18n';
 import { removePriorityFromRoom, updateRoomPriority } from './lib/priorities';
 
-const successResponseSchema = validateSuccessResponse;
-
 const livechatRoomsEndpoints = API.v1
 	.post(
 		'livechat/room.onHold',
@@ -28,7 +26,7 @@ const livechatRoomsEndpoints = API.v1
 			body: isLivechatRoomOnHoldProps,
 			license: ['livechat-enterprise'],
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
@@ -69,7 +67,7 @@ const livechatRoomsEndpoints = API.v1
 			body: isLivechatRoomResumeOnHoldProps,
 			license: ['livechat-enterprise'],
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
@@ -114,7 +112,7 @@ const livechatRoomsEndpoints = API.v1
 			permissionsRequired: { POST: { permissions: ['view-l-room'], operation: 'hasAny' } },
 			license: ['livechat-enterprise'],
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
@@ -148,7 +146,7 @@ const livechatRoomsEndpoints = API.v1
 			permissionsRequired: { DELETE: { permissions: ['view-l-room'], operation: 'hasAny' } },
 			license: ['livechat-enterprise'],
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,

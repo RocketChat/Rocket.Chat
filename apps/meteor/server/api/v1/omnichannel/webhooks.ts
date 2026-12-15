@@ -14,15 +14,13 @@ import type { ExtractRoutesFromAPI } from '../../ApiClass';
 
 const logger = new Logger('WebhookTest');
 
-const successResponseSchema = validateSuccessResponse;
-
 const livechatWebhookTestEndpoints = API.v1.post(
 	'livechat/webhook.test',
 	{
 		authRequired: true,
 		permissionsRequired: ['view-livechat-webhooks'],
 		response: {
-			200: successResponseSchema,
+			200: validateSuccessResponse,
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
 			403: validateForbiddenErrorResponse,

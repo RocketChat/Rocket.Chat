@@ -56,8 +56,6 @@ const departmentAgentSchema = {
 	required: ['_id', 'agentId', 'username', 'departmentId'],
 } as const;
 
-const successResponseSchema = validateSuccessResponse;
-
 const departmentsListResponseSchema = ajv.compile<PaginatedResult<{ departments: ILivechatDepartment[] }>>({
 	type: 'object',
 	properties: {
@@ -313,7 +311,7 @@ const livechatDepartmentsEndpoints = API.v1
 			authRequired: true,
 			permissionsRequired: { DELETE: { permissions: ['manage-livechat-departments', 'remove-livechat-department'], operation: 'hasAny' } },
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				...errorResponses,
 			},
 		},
@@ -367,7 +365,7 @@ const livechatDepartmentsEndpoints = API.v1
 			authRequired: true,
 			permissionsRequired: ['manage-livechat-departments'],
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				...errorResponses,
 			},
 		},
@@ -383,7 +381,7 @@ const livechatDepartmentsEndpoints = API.v1
 			authRequired: true,
 			permissionsRequired: ['manage-livechat-departments'],
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				...errorResponses,
 			},
 		},
@@ -455,7 +453,7 @@ const livechatDepartmentsEndpoints = API.v1
 			},
 			body: isLivechatDepartmentDepartmentIdAgentsPOSTProps,
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				...errorResponses,
 			},
 		},

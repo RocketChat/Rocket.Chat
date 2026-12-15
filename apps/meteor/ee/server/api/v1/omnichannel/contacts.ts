@@ -28,8 +28,6 @@ const blockContactSchema = {
 
 const isBlockContactProps = ajv.compile<blockContactProps>(blockContactSchema);
 
-const successResponseSchema = validateSuccessResponse;
-
 const omnichannelContactsEndpoints = API.v1
 	.post(
 		'omnichannel/contacts.block',
@@ -39,7 +37,7 @@ const omnichannelContactsEndpoints = API.v1
 			body: isBlockContactProps,
 			license: ['livechat-enterprise'],
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
@@ -73,7 +71,7 @@ const omnichannelContactsEndpoints = API.v1
 			body: isBlockContactProps,
 			license: ['livechat-enterprise'],
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,

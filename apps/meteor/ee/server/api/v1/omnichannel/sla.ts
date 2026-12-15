@@ -18,8 +18,6 @@ import { getPaginationItems } from '../../../../../server/api/lib/getPaginationI
 import { LivechatEnterprise } from '../../../lib/omnichannel/LivechatEnterprise';
 import { findSLA } from './lib/sla';
 
-const successResponseSchema = validateSuccessResponse;
-
 const slaResponseSchema = {
 	type: 'object',
 	properties: {
@@ -163,7 +161,7 @@ const livechatSlaEndpoints = API.v1
 			permissionsRequired: { DELETE: { permissions: ['manage-livechat-sla'], operation: 'hasAny' } },
 			license: ['livechat-enterprise'],
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,

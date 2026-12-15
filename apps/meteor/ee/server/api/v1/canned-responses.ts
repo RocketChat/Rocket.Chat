@@ -18,8 +18,6 @@ import { removeCannedResponse } from '../../meteor-methods/removeCannedResponse'
 import { saveCannedResponse } from '../../meteor-methods/saveCannedResponse';
 import { findAllCannedResponses, findAllCannedResponsesFilter, findOneCannedResponse } from '../lib/canned-responses';
 
-const successResponseSchema = validateSuccessResponse;
-
 const cannedResponseSchema = {
 	type: 'object',
 	properties: {
@@ -130,7 +128,7 @@ const cannedResponsesEndpoints = API.v1
 			body: isPOSTCannedResponsesProps,
 			license: ['canned-responses'],
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
@@ -195,7 +193,7 @@ const cannedResponsesEndpoints = API.v1
 			permissionsRequired: { DELETE: ['remove-canned-responses'] },
 			license: ['canned-responses'],
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,

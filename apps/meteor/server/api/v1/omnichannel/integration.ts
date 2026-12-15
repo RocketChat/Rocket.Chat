@@ -13,8 +13,6 @@ import { notifyOnSettingChangedById } from '../../../lib/notifyListener';
 import { updateAuditedByUser } from '../../../settings/lib/auditedSettingUpdates';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
 
-const successResponseSchema = validateSuccessResponse;
-
 const omnichannelIntegrationsEndpoints = API.v1.post(
 	'omnichannel/integrations',
 	{
@@ -22,7 +20,7 @@ const omnichannelIntegrationsEndpoints = API.v1.post(
 		permissionsRequired: ['view-livechat-manager'],
 		body: isPOSTomnichannelIntegrations,
 		response: {
-			200: successResponseSchema,
+			200: validateSuccessResponse,
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
 			403: validateForbiddenErrorResponse,

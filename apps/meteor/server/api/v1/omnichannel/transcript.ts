@@ -16,8 +16,6 @@ import { i18n } from '../../../lib/i18n';
 import { sendTranscript, requestTranscript } from '../../../lib/omnichannel/sendTranscript';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
 
-const successResponseSchema = validateSuccessResponse;
-
 const livechatTranscriptEndpoints = API.v1
 	.post(
 		'livechat/transcript',
@@ -62,7 +60,7 @@ const livechatTranscriptEndpoints = API.v1
 			authRequired: true,
 			permissionsRequired: ['send-omnichannel-chat-transcript'],
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
@@ -97,7 +95,7 @@ const livechatTranscriptEndpoints = API.v1
 			permissionsRequired: ['send-omnichannel-chat-transcript'],
 			body: isPOSTLivechatTranscriptRequestParams,
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,

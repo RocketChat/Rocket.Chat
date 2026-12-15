@@ -20,8 +20,6 @@ import { findAgents, findManagers } from './lib/users';
 
 const emptyStringArray: string[] = [];
 
-const successResponseSchema = validateSuccessResponse;
-
 const livechatUsersEndpoints = API.v1
 	.get(
 		'livechat/users/:type',
@@ -216,7 +214,7 @@ const livechatUsersEndpoints = API.v1
 			authRequired: true,
 			permissionsRequired: emptyStringArray,
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,

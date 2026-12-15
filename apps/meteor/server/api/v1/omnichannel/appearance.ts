@@ -16,8 +16,6 @@ import { updateAuditedByUser } from '../../../settings/lib/auditedSettingUpdates
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
 import { findAppearance } from './lib/appearance';
 
-const successResponseSchema = validateSuccessResponse;
-
 const livechatAppearanceEndpoints = API.v1
 	.get(
 		'livechat/appearance',
@@ -54,7 +52,7 @@ const livechatAppearanceEndpoints = API.v1
 			permissionsRequired: ['view-livechat-manager'],
 			body: isPOSTLivechatAppearanceParams,
 			response: {
-				200: successResponseSchema,
+				200: validateSuccessResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
