@@ -5,7 +5,6 @@ import { useLoginToken, useLogout, useRoute } from '@rocket.chat/ui-contexts';
 import { useEffect, useId, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
-import RichContent from '../../../components/RichContent';
 import CurrentUserDisplay from './CurrentUserDisplay';
 import Layout from './Layout';
 
@@ -73,9 +72,7 @@ const AuthorizationFormPage = ({ oauthApp, redirectUri, user }: AuthorizationFor
 					<input type='hidden' name='response_type' value='code' />
 				</FormContainer>
 				<FormFooter>
-					<Button onClick={handleLogoutButtonClick}>
-						{t('core.Not_you_Log_out')}
-					</Button>
+					<Button onClick={handleLogoutButtonClick}>{t('core.Not_you_Log_out')}</Button>
 					<ButtonGroup>
 						<Button onClick={handleCancelButtonClick}>{t('core.Cancel')}</Button>
 						<Button ref={submitRef} type='submit' variant='primary' name='allow' value='yes'>
