@@ -30,6 +30,10 @@ const toggleSlotFrame = {
 	minWidth: 0,
 	minHeight: 'auto',
 	render: 'div',
+	flexGrow: 1,
+} as const;
+
+const toggleSlotWithActions = {
 	flexGrow: 0,
 } as const;
 
@@ -111,7 +115,10 @@ const titleUnread = {
 
 // end of generated
 
-const ToggleSlotFrame = styled(View, { ...toggleSlotFrame });
+const ToggleSlotFrame = styled(View, {
+	...toggleSlotFrame,
+	variants: { withActions: { true: toggleSlotWithActions, false: {} } },
+});
 
 const ActionsFrame = styled(View, { ...actionsFrame });
 
@@ -192,25 +199,14 @@ export const SidebarGroupTitle = ({
 				className,
 			)}
 		>
-			{actions ? (
-				<>
-					{/* The toggle grows on its own; the slot keeps it to the room its title needs, so the actions follow it */}
-					<ToggleSlotFrame>{toggle}</ToggleSlotFrame>
-					<ActionsFrame
-						className='rcx-sidebar-collapse-group__actions'
-						render={
-							<div
-								ref={actionsProps.ref}
-								onFocusCapture={actionsProps.onFocusCapture}
-								onBlurCapture={actionsProps.onBlurCapture}
-							/>
-						}
-					>
-						{actions}
-					</ActionsFrame>
-				</>
-			) : (
-				toggle
+			<ToggleSlotFrame withActions={!!actions}>{toggle}</ToggleSlotFrame>
+			{actions && (
+				<ActionsFrame
+					className='rcx-sidebar-collapse-group__actions'
+					render={<div ref={actionsProps.ref} onFocusCapture={actionsProps.onFocusCapture} onBlurCapture={actionsProps.onBlurCapture} />}
+				>
+					{actions}
+				</ActionsFrame>
 			)}
 			{menu}
 		</ItemGroupHeader>

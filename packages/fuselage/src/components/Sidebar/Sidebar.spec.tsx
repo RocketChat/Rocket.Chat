@@ -48,7 +48,7 @@ describe('[SidebarCollapseGroup]', () => {
 
 		expect(toggle).toHaveClass('rcx-item-group-title', 'rcx-sidebar-collapse-group__bar-button');
 		// oxlint-disable-next-line testing-library/no-node-access -- the `ItemGroupHeader` has no role, label or text of its own
-		expect(toggle.parentElement).toHaveClass('rcx-item-group-header', 'rcx-sidebar-collapse-group__bar');
+		expect(toggle.closest('.rcx-item-group-header')).toHaveClass('rcx-item-group-header', 'rcx-sidebar-collapse-group__bar');
 		expect(list).toHaveClass('rcx-item-group', 'rcx-sidebar-collapse-group__panel--expanded');
 		expect(toggle).toHaveAttribute('aria-controls', list.id);
 		expect(toggle).not.toContainElement(screen.getByRole('button', { name: 'Options' }));
@@ -166,6 +166,22 @@ describe('[SidebarCollapseGroup actions]', () => {
 		expect(screen.getByRole('button', { name: 'Channels' })).toHaveFocus();
 	});
 
+	it('keeps focus on the title while the actions come and go', () => {
+		const group = (expanded: boolean) => (
+			<SidebarCollapseGroup title='Channels' expanded={expanded} actions={expanded && <button type='button'>Filter</button>}>
+				<div role='listitem'>general</div>
+			</SidebarCollapseGroup>
+		);
+		const { rerender } = render(group(true));
+		screen.getByRole('button', { name: 'Channels' }).focus();
+
+		rerender(group(false));
+		expect(screen.getByRole('button', { name: 'Channels' })).toHaveFocus();
+
+		rerender(group(true));
+		expect(screen.getByRole('button', { name: 'Channels' })).toHaveFocus();
+	});
+
 	it('leaves focus where the user put it when an action disappears unfocused', async () => {
 		const { rerender } = render(
 			<SidebarCollapseGroup
@@ -225,7 +241,9 @@ describe('[Sidebar insets]', () => {
 		);
 
 		// oxlint-disable-next-line testing-library/no-node-access -- the `ItemGroupHeader` has no role, label or text of its own
-		expect(screen.getByRole('button', { name: 'Favorites' }).parentElement).toHaveClass('rcx-item-group-header--inset-md');
+		expect(screen.getByRole('button', { name: 'Favorites' }).closest('.rcx-item-group-header')).toHaveClass(
+			'rcx-item-group-header--inset-md',
+		);
 		expect(screen.getByRole('link', { name: 'general' })).toHaveClass('rcx-item--inset-md');
 		expect(screen.getByRole('link', { name: 'Directory' })).toHaveClass('rcx-item--inset-md');
 	});
