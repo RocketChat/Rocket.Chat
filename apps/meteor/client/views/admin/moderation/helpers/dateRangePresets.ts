@@ -1,0 +1,44 @@
+import { endOfWeek } from 'date-fns/endOfWeek';
+import { format } from 'date-fns/format';
+import { startOfMonth } from 'date-fns/startOfMonth';
+import { startOfWeek } from 'date-fns/startOfWeek';
+import { subDays } from 'date-fns/subDays';
+import { subWeeks } from 'date-fns/subWeeks';
+
+export type DateRangePreset = 'today' | 'yesterday' | 'thisWeek' | 'previousWeek' | 'thisMonth' | 'alldates';
+
+export type DateRange = { start: string; end: string };
+
+const formatToDateInput = (date: Date) => format(date, 'yyyy-MM-dd');
+
+/**
+ * The range a preset stands for, as `yyyy-MM-dd` strings.
+ *
+ * The week presets follow the calendar week (Sunday to Saturday, date-fns'
+ * default) instead of counting days back from today, so consecutive presets
+ * never share a day.
+ */
+export const getPresetRange = (preset: DateRangePreset, now: Date = new Date()): DateRange => {
+	switch (preset) {
+		case 'today':
+			return { start: formatToDateInput(now), end: formatToDateInput(now) };
+		case 'yesterday': {
+			const yesterday = subDays(now, 1);
+			return { start: formatToDateInput(yesterday), end: formatToDateInput(yesterday) };
+		}
+		case 'thisWeek':
+			// From the first day of the current week up to today: the rest of
+			// the week has not happened yet.
+			return { start: formatToDateInput(startOfWeek(now)), end: formatToDateInput(now) };
+		case 'previousWeek': {
+			const lastWeek = subWeeks(now, 1);
+			return { start: formatToDateInput(startOfWeek(lastWeek)), end: formatToDateInput(endOfWeek(lastWeek)) };
+		}
+		case 'thisMonth':
+			return { start: formatToDateInput(startOfMonth(now)), end: formatToDateInput(now) };
+		case 'alldates':
+			return { start: '', end: '' };
+		default:
+			return { start: '', end: '' };
+	}
+};
