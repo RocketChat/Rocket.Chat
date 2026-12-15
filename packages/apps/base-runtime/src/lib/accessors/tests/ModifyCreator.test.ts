@@ -349,5 +349,19 @@ describe('ModifyCreator', () => {
 				message: 'Failed to create the livechat message: the host returned no id',
 			});
 		});
+
+		it('throws when the host answers a room with no id', async () => {
+			const modifyCreator = new ModifyCreator(respondWith(null));
+			const builder = modifyCreator
+				.startRoom()
+				.setType(RoomType.CHANNEL)
+				.setCreator({ id: '456' } as IUser)
+				.setSlugifiedName('general')
+				.setDisplayName('General');
+
+			await assert.rejects(() => modifyCreator.finish(builder), {
+				message: 'Failed to create the room: the host returned no id',
+			});
+		});
 	});
 });

@@ -217,16 +217,16 @@ export class ModifyCreator implements IModifyCreator {
 			}
 		}
 
-		const createdRoomId = (await bridgeCall(
+		const createdRoomId = await bridgeCall(
 			this.senderFn,
 			'getRoomBridge',
 			'doCreate',
 			result,
 			builder.getMembersToBeAddedUsernames(),
 			'APP_ID',
-		)) as string;
+		);
 
-		return String(createdRoomId);
+		return assertCreatedId(createdRoomId, 'room');
 	}
 
 	private async _finishDiscussion(builder: DiscussionBuilder): Promise<string> {
