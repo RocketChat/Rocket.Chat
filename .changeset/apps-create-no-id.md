@@ -2,4 +2,4 @@
 '@rocket.chat/apps': patch
 ---
 
-Fixes the app runtime returning the string "undefined" as the id of a message, livechat message, room, discussion, video conference or user when the host created nothing. The call now throws.
+Fixes an issue that caused creation bridges to return the string "undefined" to apps instead of throwing when they didn't have the permission to create an entity
