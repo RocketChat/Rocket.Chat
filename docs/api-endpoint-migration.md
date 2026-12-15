@@ -37,7 +37,7 @@ API.v1.addRoute(
 );
 ```
 
-Source: `apps/meteor/app/api/server/v1/channels.ts`
+Source: `apps/meteor/server/api/v1/channels.ts`
 
 ## New Pattern (AFTER)
 
@@ -123,7 +123,7 @@ API.v1.get(
 );
 ```
 
-Source: `apps/meteor/app/api/server/v1/moderation.ts`
+Source: `apps/meteor/server/api/v1/moderation.ts`
 
 ## Step-by-Step Migration
 
@@ -254,7 +254,7 @@ For response fields that use complex types already defined in `@rocket.chat/core
    >();
    ```
 
-2. **`apps/meteor/app/api/server/ajv.ts`** registers all generated schemas into the shared AJV instance:
+2. **`apps/meteor/server/api/validation/ajv.ts`** registers all generated schemas into the shared AJV instance:
 
    ```typescript
    import { schemas } from '@rocket.chat/core-typings';
@@ -290,7 +290,7 @@ For response fields that use complex types already defined in `@rocket.chat/core
    });
    ```
 
-Source: `apps/meteor/app/api/server/v1/custom-sounds.ts`
+Source: `apps/meteor/server/api/v1/custom-sounds.ts`
 
 ### Available `$ref` schemas
 
@@ -447,7 +447,7 @@ If you need a `$ref` for a type that is not yet registered:
 1. Edit `packages/core-typings/src/Ajv.ts`
 2. Import the type and add it to the `typia.json.schemas<[...]>()` type parameter list
 3. Rebuild `core-typings`: `yarn workspace @rocket.chat/core-typings run build`
-4. The new schema will be automatically registered at startup via `apps/meteor/app/api/server/ajv.ts`
+4. The new schema will be automatically registered at startup via `apps/meteor/server/api/validation/ajv.ts`
 
 ## Chaining Endpoints and Type Augmentation
 
@@ -514,7 +514,7 @@ declare module '@rocket.chat/rest-typings' {
 }
 ```
 
-Source: `apps/meteor/app/api/server/v1/invites.ts`
+Source: `pps/meteor/server/api/v1/invites.ts`
 
 ### Rules
 
@@ -621,17 +621,17 @@ When migrating an endpoint, search for its tests and update:
 
 ## Reference Files
 
-| Pattern                          | File                                             |
-| -------------------------------- | ------------------------------------------------ |
-| Chaining + augmentation          | `apps/meteor/app/api/server/v1/invites.ts`       |
-| Chaining + augmentation + `$ref` | `apps/meteor/app/api/server/v1/custom-sounds.ts` |
-| GET with `$ref` to typia schemas | `apps/meteor/app/api/server/v1/custom-sounds.ts` |
-| GET with pagination              | `apps/meteor/app/api/server/v1/moderation.ts`    |
-| POST endpoint                    | `apps/meteor/app/api/server/v1/import.ts`        |
-| Multiple endpoints (misc)        | `apps/meteor/app/api/server/v1/misc.ts`          |
-| GET with permissions             | `apps/meteor/app/api/server/v1/permissions.ts`   |
-| Typia schema generation          | `packages/core-typings/src/Ajv.ts`               |
-| AJV schema registration          | `apps/meteor/app/api/server/ajv.ts`              |
-| Error response validators        | `packages/rest-typings/src/v1/Ajv.ts`            |
-| Request validators (examples)    | `packages/rest-typings/src/v1/moderation/`       |
-| Router implementation            | `packages/http-router/src/Router.ts`             |
+| Pattern                          | File                                         |
+| -------------------------------- | -------------------------------------------- |
+| Chaining + augmentation          | `apps/meteor/server/api/v1/invites.ts`       |
+| Chaining + augmentation + `$ref` | `apps/meteor/server/api/v1/custom-sounds.ts` |
+| GET with `$ref` to typia schemas | `apps/meteor/server/api/v1/custom-sounds.ts` |
+| GET with pagination              | `apps/meteor/server/api/v1/moderation.ts`    |
+| POST endpoint                    | `apps/meteor/server/api/v1/import.ts`        |
+| Multiple endpoints (misc)        | `apps/meteor/server/api/v1/misc.ts`          |
+| GET with permissions             | `apps/meteor/server/api/v1/permissions.ts`   |
+| Typia schema generation          | `packages/core-typings/src/Ajv.ts`           |
+| AJV schema registration          | `apps/meteor/server/api/validation/ajv.ts`   |
+| Error response validators        | `packages/rest-typings/src/v1/Ajv.ts`        |
+| Request validators (examples)    | `packages/rest-typings/src/v1/moderation/`   |
+| Router implementation            | `packages/http-router/src/Router.ts`         |
