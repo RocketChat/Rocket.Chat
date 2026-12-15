@@ -217,3 +217,45 @@ describe('MucService.handleStanza (hosted-muc R17)', () => {
 		expect(muc.handleStanza(p(`<iq from='alice@remote.tld/pc' to='team@conference.rc.tld' type='get' id='q1'/>`))).toBe(false);
 	});
 });
+
+describe('MucService.describeRoom (fmn-spiral-6 server-info)', () => {
+	it('gives the description, the occupants by bare JID and whether the subject is labelled (R1)', () => {
+		const { muc } = setup();
+		muc.createRoom({ roomId: 'team', public: true, subject: 'Ops', settings: { description: 'Operations room' } });
+		muc.createRoom({ roomId: 'team' }).addLocalOccupant({ nick: 'bob', realJid: 'bob@rc.tld/rocketchat', affiliation: 'member' });
+
+		expect(muc.describeRoom('team')).toMatchObject({
+			description: 'Operations room',
+			subject: 'Ops',
+			subjectLabelled: false,
+			occupants: ['bob@rc.tld'],
+		});
+	});
+
+	it('marks a subject sent with a label (R3)', () => {
+		const { muc } = setup();
+		muc.createRoom({ roomId: 'team', subject: 'Ops', subjectLabel: p(`<securitylabel xmlns='urn:xmpp:sec-label:0'/>`) });
+
+		expect(muc.describeRoom('team')?.subjectLabelled).toBe(true);
+	});
+});
+
+describe('MucService.answerOccupantPing (XEP-0410)', () => {
+	const ping = (to: string) => p(`<iq type='get' id='p1' from='alice@remote.tld/pc' to='${to}'><ping xmlns='urn:xmpp:ping'/></iq>`);
+
+	it('tells a client pinging its place in a room it is not in, or in a room gone, that it must join again', () => {
+		const { muc } = setup();
+		muc.createRoom({ roomId: 'team' });
+
+		expect(errorConditionOf(muc.answerOccupantPing(ping('team@conference.rc.tld/alice')) as Element)).toBe('not-acceptable');
+		expect(errorConditionOf(muc.answerOccupantPing(ping('gone@conference.rc.tld/alice')) as Element)).toBe('item-not-found');
+	});
+
+	it('leaves a ping to a room or to anything outside the MUC service to the server', () => {
+		const { muc } = setup();
+		muc.createRoom({ roomId: 'team' });
+
+		expect(muc.answerOccupantPing(ping('team@conference.rc.tld'))).toBeUndefined();
+		expect(muc.answerOccupantPing(ping('rc.tld'))).toBeUndefined();
+	});
+});

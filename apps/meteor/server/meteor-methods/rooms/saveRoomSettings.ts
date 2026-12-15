@@ -1,6 +1,6 @@
 import { Team, ClientSafeError } from '@rocket.chat/core-services';
 import type { IRoom, IRoomWithRetentionPolicy, IUser, MessageTypesValues, ITeam, RequiredField } from '@rocket.chat/core-typings';
-import { TeamType } from '@rocket.chat/core-typings';
+import { isRoomXMPPHostedMuc, TeamType } from '@rocket.chat/core-typings';
 import { Rooms, Users } from '@rocket.chat/models';
 
 import { RoomSettingsEnum } from '../../../definition/IRoomTypeConfig';
@@ -48,6 +48,7 @@ type RoomSettings = {
 		favorite: boolean;
 		defaultValue: boolean;
 	};
+	xmppWhois: 'anyone' | 'moderators';
 };
 
 type RoomSettingsValidators = {
@@ -245,6 +246,19 @@ const validators: RoomSettingsValidators = {
 			});
 		}
 	},
+	xmppWhois({ value, room }) {
+		if (!isRoomXMPPHostedMuc(room)) {
+			throw new ClientSafeError('error-action-not-allowed', "Only a room this server hosts over XMPP has members' addresses to show", {
+				method: 'saveRoomSettings',
+				action: 'Editing_room',
+			});
+		}
+		if (value !== 'anyone' && value !== 'moderators') {
+			throw new ClientSafeError('error-invalid-settings', 'Invalid settings provided', {
+				method: 'saveRoomSettings',
+			});
+		}
+	},
 };
 
 type RoomSettingsSavers = {
@@ -372,6 +386,11 @@ const settingSavers: RoomSettingsSavers = {
 	async roomAvatar({ value, rid, user }) {
 		await setRoomAvatar(rid, value, user);
 	},
+	async xmppWhois({ value, room, rid }) {
+		if (isRoomXMPPHostedMuc(room) && value !== (room.xmppFederation.whois ?? 'anyone')) {
+			await Rooms.setXMPPFederationById(rid, { ...room.xmppFederation, whois: value });
+		}
+	},
 };
 
 const fields: (keyof RoomSettings)[] = [
@@ -396,6 +415,7 @@ const fields: (keyof RoomSettings)[] = [
 	'retentionOverrideGlobal',
 	'encrypted',
 	'favorite',
+	'xmppWhois',
 ];
 
 const validate = <TRoomSetting extends keyof RoomSettings>(

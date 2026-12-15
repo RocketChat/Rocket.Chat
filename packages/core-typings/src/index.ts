@@ -137,12 +137,14 @@ export type * from './ICallHistoryItem';
 export type * from './IAbacAttribute';
 export type * from './IAbacSecurityPolicy';
 export type * from './IXmppPeerClearance';
+export type * from './IXmppForm';
 export type * from './IClassificationBanner';
 export type * from './ISecurityLabel';
 export type * from './IAbacMembershipPreview';
 export * from './Abac';
 export type * from './ServerAudit/IAuditServerAbacAction';
 export type * from './ServerAudit/IAuditUserChangedEvent';
+export type * from './ServerAudit/IAuditServerXmppEvent';
 
 export { schemas } from './Ajv';
 

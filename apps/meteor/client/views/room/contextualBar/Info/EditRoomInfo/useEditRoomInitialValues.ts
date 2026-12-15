@@ -1,4 +1,5 @@
 import type { IRoomWithRetentionPolicy, RoomType, MessageTypesValues } from '@rocket.chat/core-typings';
+import { isRoomXMPPHostedMuc } from '@rocket.chat/core-typings';
 import { usePermission } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 
@@ -29,6 +30,7 @@ export type EditRoomInfoFormData = {
 	showDiscussions: boolean;
 	joinCode: string;
 	systemMessages: MessageTypesValues[];
+	xmppWhoisModeratorsOnly: boolean;
 };
 
 export const useEditRoomInitialValues = (room: IRoomWithRetentionPolicy): Partial<EditRoomInfoFormData> => {
@@ -53,6 +55,7 @@ export const useEditRoomInitialValues = (room: IRoomWithRetentionPolicy): Partia
 			systemMessages: Array.isArray(sysMes) ? sysMes : [],
 			hideSysMes: Array.isArray(sysMes) ? !!sysMes?.length : !!sysMes,
 			encrypted,
+			xmppWhoisModeratorsOnly: isRoomXMPPHostedMuc(room) && room.xmppFederation.whois === 'moderators',
 			...(canEditRoomRetentionPolicy &&
 				retentionPolicy?.enabled && {
 					retentionEnabled: retention?.enabled ?? retentionPolicy.isActive,

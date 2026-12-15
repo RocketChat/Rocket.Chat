@@ -143,4 +143,29 @@ describe('ReactionMessageAction', () => {
 
 		expect(screen.getByRole('button', { name: 'Add_Reaction' })).toBeInTheDocument();
 	});
+
+	describe('in a room federated over XMPP (xmpp-server fmn-spiral-6 message-actions R1)', () => {
+		const xmppRoom = () =>
+			createFakeRoom({ t: 'c', xmppFederation: { version: 1, role: 'host-muc', origin: 'rc.tld', muc: 'team@conference.rc.tld' } });
+
+		it('greys out the reaction button, says why, and offers no quick reactions', async () => {
+			renderAction({ room: xmppRoom() });
+
+			const button = screen.getByRole('button', { name: 'XMPP_Reactions_Not_Shared' });
+			expect(button).toBeDisabled();
+			expect(screen.queryByTitle('smile')).not.toBeInTheDocument();
+
+			await userEvent.click(button);
+			expect(openEmojiPicker).not.toHaveBeenCalled();
+			expect(setReaction).not.toHaveBeenCalled();
+		});
+
+		it('stays hidden in a read-only room (R4)', () => {
+			readOnly.mockReturnValue(true);
+
+			const { container } = renderAction({ room: xmppRoom() });
+
+			expect(container).toBeEmptyDOMElement();
+		});
+	});
 });

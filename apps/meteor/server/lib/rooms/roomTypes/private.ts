@@ -1,4 +1,4 @@
-import { isRoomFederated, isRoomNativeFederated, isRoomXMPPFederated } from '@rocket.chat/core-typings';
+import { isRoomFederated, isRoomNativeFederated, isRoomXMPPFederated, isRoomXMPPHostedMuc } from '@rocket.chat/core-typings';
 
 import { RoomSettingsEnum, RoomMemberActions } from '../../../../definition/IRoomTypeConfig';
 import { getPrivateRoomType } from '../../../../lib/rooms/roomTypes/private';
@@ -18,7 +18,8 @@ roomCoordinator.add(PrivateRoomType, {
 		}
 		switch (setting) {
 			case RoomSettingsEnum.JOIN_CODE:
-				return false;
+				// A members-only room hosted over XMPP takes a password under the FMN profile (fmn-spiral-6 managed-rooms R14)
+				return isRoomXMPPHostedMuc(room) && settings.get('XMPP_Server_FMN_Profile') === true;
 			case RoomSettingsEnum.BROADCAST:
 				return Boolean(room.broadcast);
 			case RoomSettingsEnum.READ_ONLY:

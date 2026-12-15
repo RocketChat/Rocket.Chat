@@ -1,6 +1,6 @@
 import net from 'node:net';
 
-import { Room } from '@rocket.chat/core-services';
+import { Message, Room } from '@rocket.chat/core-services';
 import type { IRoom } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 
@@ -19,8 +19,8 @@ jest.mock('@rocket.chat/core-services', () => ({
 	License: { hasModule: async () => true },
 	Settings: { get: async (key: string) => settings.get(key) },
 	api: { broadcast: jest.fn() },
-	Message: {},
-	Room: { addUserToRoom: jest.fn(), create: jest.fn() },
+	Message: { saveSystemMessage: jest.fn() },
+	Room: { addUserToRoom: jest.fn(), create: jest.fn(), eraseRoomAs: jest.fn(), removeUserFromRoom: jest.fn() },
 }));
 
 jest.mock('@rocket.chat/logger', () => ({
@@ -77,6 +77,9 @@ describe('XMPPServerService: invitations', () => {
 	const remoteUser = { _id: 'carol-id', username: 'carol@c.localhost', federated: true };
 	let roomWithThatJid: Partial<IRoom> | null = null;
 	const upsertXMPPUser = jest.fn(async () => inviter);
+	const findUserById = jest.fn(async (_id: string): Promise<unknown> => null);
+	const findRoomById = jest.fn(async (_id: string): Promise<unknown> => null);
+	const setJoinCodeById = jest.fn(async () => undefined);
 	const findOneLocalByUsernameIgnoringCase = jest.fn(
 		async (username: string) =>
 			[localUser, remoteUser].find((user) => !user.federated && user.username.toLowerCase() === username.toLowerCase()) ?? null,
@@ -85,13 +88,14 @@ describe('XMPPServerService: invitations', () => {
 	beforeAll(() => {
 		mockModel('Users', {
 			findOneLocalByUsernameIgnoringCase,
-			findOneById: async () => null,
+			findOneById: findUserById,
 			upsertXMPPUser,
 		});
 		mockModel('Rooms', {
 			findByXMPPRole: () => ({ toArray: async () => [] }),
 			findOneByXMPPMucJid: async () => roomWithThatJid,
-			findOneById: async () => null,
+			findOneById: findRoomById,
+			setJoinCodeById,
 		});
 	});
 
@@ -120,12 +124,26 @@ describe('XMPPServerService: invitations', () => {
 		}
 
 		peer = new XMPPServer(
-			{ domain: 'b.localhost', port: 0, bindAddress: '127.0.0.1', requireTls: false, dialbackSecret: 'peer', logger: silentLogger },
+			{
+				domain: 'b.localhost',
+				port: 0,
+				bindAddress: '127.0.0.1',
+				requireTls: false,
+				dialbackSecret: 'peer',
+				logger: silentLogger,
+				delegates: {
+					// The rooms `vault` and `safe` stand for password-protected rooms, whose password is 1234
+					authorizeMucJoin: async ({ roomId, password }) =>
+						roomId === 'team' || password === '1234' ? { allow: true } : { allow: false, reason: 'not-authorized' },
+				},
+			},
 			{ resolver },
 		);
 		await peer.start();
 		ports.set('b.localhost', peer.getListeningPort() as number);
 		peer.mucCreateRoom({ roomId: 'team', public: false });
+		peer.mucCreateRoom({ roomId: 'vault', public: false });
+		peer.mucCreateRoom({ roomId: 'safe', public: false });
 	});
 
 	afterAll(async () => {
@@ -139,6 +157,11 @@ describe('XMPPServerService: invitations', () => {
 		mockRoom.create.mockReset();
 		upsertXMPPUser.mockClear();
 		findOneLocalByUsernameIgnoringCase.mockClear();
+		findUserById.mockReset().mockResolvedValue(null);
+		findRoomById.mockReset().mockResolvedValue(null);
+		setJoinCodeById.mockClear();
+		mockRoom.removeUserFromRoom.mockReset();
+		jest.mocked(Message.saveSystemMessage).mockReset();
 	});
 
 	const inviteAndWait = async (inviteeJid: string) => {
@@ -155,7 +178,7 @@ describe('XMPPServerService: invitations', () => {
 
 		await inviteAndWait('alice@a.localhost');
 
-		expect(mockRoom.addUserToRoom).toHaveBeenCalledWith('mirror-id', localUser, inviter);
+		expect(mockRoom.addUserToRoom).toHaveBeenCalledWith('mirror-id', localUser, inviter, { skipSystemMessage: true });
 	});
 
 	it('adds the invitee whatever the case of the localpart (addressing R1)', async () => {
@@ -167,7 +190,7 @@ describe('XMPPServerService: invitations', () => {
 		await inviteAndWait('ALICE@a.localhost');
 
 		expect(findOneLocalByUsernameIgnoringCase).toHaveBeenCalledWith('ALICE', expect.anything());
-		expect(mockRoom.addUserToRoom).toHaveBeenCalledWith('mirror-id', localUser, inviter);
+		expect(mockRoom.addUserToRoom).toHaveBeenCalledWith('mirror-id', localUser, inviter, { skipSystemMessage: true });
 	});
 
 	// A hosted room keeps the JID it was created with, so one created under a former domain is not on ours
@@ -192,5 +215,46 @@ describe('XMPPServerService: invitations', () => {
 		expect(findOneLocalByUsernameIgnoringCase).toHaveBeenCalledWith(remoteUser.username, expect.anything());
 		expect(mockRoom.addUserToRoom).not.toHaveBeenCalled();
 		expect(mockRoom.create).not.toHaveBeenCalled();
+	});
+
+	describe('password-protected rooms (fmn-spiral-6 remote-rooms R12)', () => {
+		const lockedRoom = (roomId: string) => {
+			const muc = `${roomId}@conference.b.localhost`;
+			const mirror = { _id: `${roomId}-mirror`, xmppFederation: { version: 1, role: 'remote-muc', muc, origin: 'conference.b.localhost' } };
+			roomWithThatJid = mirror as Partial<IRoom>;
+			findUserById.mockResolvedValue(localUser);
+			findRoomById.mockResolvedValue(mirror);
+			return mirror;
+		};
+		const inviteHandled = async (roomId: string, password?: string) => {
+			peer.mucInvite({ roomId, inviteeJid: 'alice@a.localhost', inviterJid: inviter.username, ...(password && { password }) });
+			await waitFor(() => settled.some(({ event }) => event === 'muc.inviteReceived'));
+			expect(settled.filter(({ event }) => event === 'muc.inviteReceived')).toEqual([{ event: 'muc.inviteReceived', outcome: 'ok' }]);
+		};
+
+		it('joins with the password the invitation carries, and keeps it for later joins', async () => {
+			const mirror = lockedRoom('vault');
+
+			await inviteHandled('vault', '1234');
+
+			expect(mockRoom.addUserToRoom).toHaveBeenCalledWith(mirror._id, localUser, inviter, { skipSystemMessage: true });
+			expect(setJoinCodeById).toHaveBeenCalledWith(mirror._id, '1234');
+			expect(mockRoom.removeUserFromRoom).not.toHaveBeenCalled();
+			expect(Message.saveSystemMessage).toHaveBeenCalledWith('au', mirror._id, localUser.username, localUser, {
+				u: { _id: inviter._id, username: inviter.username },
+			});
+		});
+
+		it('takes the invitee back out when the room refuses the join for want of its password', async () => {
+			const mirror = lockedRoom('safe');
+
+			await inviteHandled('safe');
+
+			expect(mockRoom.addUserToRoom).toHaveBeenCalledWith(mirror._id, localUser, inviter, { skipSystemMessage: true });
+			expect(mockRoom.removeUserFromRoom).toHaveBeenCalledWith(mirror._id, localUser, { skipSystemMessage: true });
+			expect(setJoinCodeById).not.toHaveBeenCalled();
+			// D36: a join the room refused leaves no "added" message behind
+			expect(Message.saveSystemMessage).not.toHaveBeenCalled();
+		});
 	});
 });

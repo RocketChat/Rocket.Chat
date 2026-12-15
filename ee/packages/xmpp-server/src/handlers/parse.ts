@@ -2,6 +2,7 @@ import type Element from 'ltx/lib/Element';
 
 import type { IncomingChatMessage, IncomingPresence } from '../events';
 import { parseReplaceId } from '../xml/correction';
+import { parseRetractId } from '../xml/retraction';
 import { parseSecurityLabel } from '../xml/securityLabel';
 
 /** Parses a `<message>` stanza into a chat message, or `undefined` for non-chat/bodyless messages. */
@@ -12,7 +13,8 @@ export function parseChatMessage(stanza: Element): IncomingChatMessage | undefin
 	}
 
 	const body = stanza.getChildText('body');
-	if (!body) {
+	const retractId = parseRetractId(stanza);
+	if (!body && !retractId) {
 		return undefined;
 	}
 
@@ -24,10 +26,11 @@ export function parseChatMessage(stanza: Element): IncomingChatMessage | undefin
 	return {
 		from,
 		to,
-		body,
+		body: body ?? '',
 		id: stanza.attrs.id,
 		thread: stanza.getChildText('thread') ?? undefined,
 		replaceId: parseReplaceId(stanza),
+		retractId,
 		securityLabel: parseSecurityLabel(stanza)?.label,
 		raw: stanza,
 	};

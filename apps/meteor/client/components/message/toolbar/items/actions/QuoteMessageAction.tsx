@@ -7,6 +7,7 @@ import {
 } from '@rocket.chat/core-typings';
 import { useTranslation } from 'react-i18next';
 
+import { roomTakesMessageAction } from '../../../../../lib/rooms/roomTakesMessageAction';
 import { useChat } from '../../../../../views/room/contexts/ChatContext';
 import { useRoom } from '../../../../../views/room/contexts/RoomContext';
 import { useMessageListAutoTranslate } from '../../../list/MessageListContext';
@@ -35,11 +36,14 @@ const QuoteMessageAction = ({ message, subscription }: QuoteMessageActionProps) 
 		return null;
 	}
 
+	const takesQuote = roomTakesMessageAction(room, 'quote');
+
 	return (
 		<MessageToolbarItem
 			id='quote-message'
 			icon='quote'
-			title={t('Quote')}
+			title={takesQuote ? t('Quote') : t('XMPP_Quotes_Not_Shared')}
+			disabled={!takesQuote}
 			onClick={() => {
 				if (message && autoTranslateOptions?.autoTranslateEnabled && autoTranslateOptions.showAutoTranslate(message)) {
 					message.msg =

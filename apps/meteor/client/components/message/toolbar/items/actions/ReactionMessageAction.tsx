@@ -12,6 +12,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { roomCoordinator } from '../../../../../lib/rooms/roomCoordinator';
+import { roomTakesMessageAction } from '../../../../../lib/rooms/roomTakesMessageAction';
 import { useChat } from '../../../../../views/room/contexts/ChatContext';
 import MessageToolbarItem from '../../MessageToolbarItem';
 
@@ -56,6 +57,18 @@ const ReactionMessageAction = ({ message, room, subscription, onChangeMenuVisibi
 
 	if (!enabled) {
 		return null;
+	}
+
+	if (!roomTakesMessageAction(room, 'reaction')) {
+		return (
+			<MessageToolbarItem
+				id='reaction-message'
+				icon='add-reaction'
+				title={t('XMPP_Reactions_Not_Shared')}
+				disabled
+				onClick={() => undefined}
+			/>
+		);
 	}
 
 	const toggleReaction = (emoji: string) => {

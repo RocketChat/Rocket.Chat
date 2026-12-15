@@ -10,6 +10,7 @@ import { exportRoomMessagesToFile } from './exportRoomMessagesToFile';
 import { getPath } from './getPath';
 import { getRoomData } from './getRoomData';
 import { makeZipFile } from './makeZipFile';
+import { exportRoomAuditEventsToFile } from './roomAuditEvents';
 import { sendEmail } from './sendEmail';
 import { uploadZipFile } from './uploadZipFile';
 import { getURL } from '../utils/getURL';
@@ -63,6 +64,7 @@ export const sendFile = async (data: ExportFile, user: IUser): Promise<void> => 
 	};
 
 	await exportMessages();
+	await exportRoomAuditEventsToFile(path.join(exportPath, roomData.targetFile), exportType, data.rid, data.dateFrom, data.dateTo, user);
 
 	const promises: Promise<void>[] = [];
 	for (const attachmentData of fullFileList) {

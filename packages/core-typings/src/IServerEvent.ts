@@ -14,6 +14,17 @@ import type {
 	IServerEventAbacSubjectAttributeChanged,
 } from './ServerAudit/IAuditServerAbacAction';
 import type { IServerEventSettingsChanged } from './ServerAudit/IAuditServerSettingEvent';
+import type {
+	IServerEventXmppLinkClosed,
+	IServerEventXmppLinkEstablished,
+	IServerEventXmppPeerRejected,
+	IServerEventXmppRoomJoinRefused,
+	IServerEventXmppRoomMembershipApproved,
+	IServerEventXmppRoomMembershipDenied,
+	IServerEventXmppRoomMembershipRequested,
+	IServerEventXmppRoomModeratorGranted,
+	IServerEventXmppRoomTemporaryDeleted,
+} from './ServerAudit/IAuditServerXmppEvent';
 import type { IServerEventUserChanged } from './ServerAudit/IAuditUserChangedEvent';
 
 export enum ServerEventType {
@@ -85,6 +96,15 @@ export interface IServerEvents {
 	'abac.xmpp.peer.clearance.changed': IServerEventAbacXmppPeerClearanceChanged;
 	'abac.xmpp.message.refused': IServerEventAbacXmppMessageRefused;
 	'settings.changed': IServerEventSettingsChanged;
+	'xmpp.link.established': IServerEventXmppLinkEstablished;
+	'xmpp.link.closed': IServerEventXmppLinkClosed;
+	'xmpp.peer.rejected': IServerEventXmppPeerRejected;
+	'xmpp.room.join.refused': IServerEventXmppRoomJoinRefused;
+	'xmpp.room.moderator.granted': IServerEventXmppRoomModeratorGranted;
+	'xmpp.room.membership.requested': IServerEventXmppRoomMembershipRequested;
+	'xmpp.room.membership.approved': IServerEventXmppRoomMembershipApproved;
+	'xmpp.room.membership.denied': IServerEventXmppRoomMembershipDenied;
+	'xmpp.room.temporary.deleted': IServerEventXmppRoomTemporaryDeleted;
 	'user.changed': IServerEventUserChanged;
 }
 

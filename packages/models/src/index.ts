@@ -25,6 +25,7 @@ import {
 	AbacAttributesRaw,
 	AbacSecurityPoliciesRaw,
 	XmppPeerClearancesRaw,
+	XmppFormsRaw,
 	ServerEventsRaw,
 	SamlUsedAssertionsRaw,
 	CronHistoryRaw,
@@ -76,6 +77,7 @@ export function registerServiceModels(db: Db): void {
 	registerModel('IAbacAttributesModel', () => new AbacAttributesRaw(db));
 	registerModel('IAbacSecurityPoliciesModel', () => new AbacSecurityPoliciesRaw(db));
 	registerModel('IXmppPeerClearancesModel', () => new XmppPeerClearancesRaw(db));
+	registerModel('IXmppFormsModel', () => new XmppFormsRaw(db));
 	registerModel('IServerEventsModel', () => new ServerEventsRaw(db));
 	// The video-conference stream decides who may follow a call by reading it, and that check runs in whichever
 	// process holds the stream — ddp-streamer, once the services are split out.

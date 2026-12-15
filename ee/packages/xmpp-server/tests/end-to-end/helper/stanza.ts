@@ -4,6 +4,7 @@ export type Stanza = ReturnType<typeof xml>;
 
 export const NS = {
 	register: 'jabber:iq:register',
+	roster: 'jabber:iq:roster',
 	ping: 'urn:xmpp:ping',
 	discoInfo: 'http://jabber.org/protocol/disco#info',
 	discoItems: 'http://jabber.org/protocol/disco#items',

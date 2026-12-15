@@ -9,6 +9,7 @@ import {
 import { useRouter, useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
+import { roomTakesMessageAction } from '../../../../../lib/rooms/roomTakesMessageAction';
 import MessageToolbarItem from '../../MessageToolbarItem';
 
 export type ReplyInThreadMessageActionProps = {
@@ -32,11 +33,14 @@ const ReplyInThreadMessageAction = ({ message, room, subscription }: ReplyInThre
 		return null;
 	}
 
+	const takesThread = roomTakesMessageAction(room, 'thread');
+
 	return (
 		<MessageToolbarItem
 			id='reply-in-thread'
 			icon='thread'
-			title={t('Reply_in_thread')}
+			title={takesThread ? t('Reply_in_thread') : t('XMPP_Threads_Not_Shared')}
+			disabled={!takesThread}
 			onClick={(event) => {
 				event.stopPropagation();
 				const routeName = router.getRouteName();

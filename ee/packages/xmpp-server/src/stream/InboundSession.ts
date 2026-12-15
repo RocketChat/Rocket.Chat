@@ -2,14 +2,19 @@ import type net from 'node:net';
 
 import type Element from 'ltx/lib/Element';
 
+import { isHostedDomain } from '../config';
 import type { ResolvedXMPPServerConfig } from '../config';
 import { InvalidJidError } from '../errors';
+import type { XMPPServerEventMap } from '../events';
+import { buildServerCaps } from '../iq/disco';
 import { isDomainAllowed, normalizeDomain, withDomain } from '../jid/normalize';
 import type { Logger } from '../logger';
 import { XmppStream } from './XmppStream';
 import type { DialbackVerdict } from '../s2s/dialback';
 import { generateStreamId } from '../s2s/dialback';
-import { verifyPeerCertForDomain } from '../s2s/saslExternal';
+import type { PeerRevocationCheck, RevocationVerdict } from '../s2s/revocation';
+import { peerCertificateProblem, verifyPeerCertForDomain } from '../s2s/saslExternal';
+import { requiresTrustedPeer, tlsSecurityOptions } from '../s2s/tlsProfile';
 import { xml } from '../xml/build';
 import { NS_DIALBACK, NS_DIALBACK_FEATURE, NS_SASL, NS_TLS } from '../xml/namespaces';
 import { resolveElement } from '../xml/resolve';
@@ -27,6 +32,10 @@ export type InboundSessionDeps = {
 	onDomainAuthenticated(session: InboundSession, domain: string, authMethod: 'dialback' | 'sasl-external'): void;
 	onStanza(stanza: Element, session: InboundSession): void;
 	onClosed(session: InboundSession, error?: Error): void;
+	/** A peer was refused for its certificate (fmn-spiral-6 transport-security R4). */
+	onPeerRejected?(rejection: Omit<XMPPServerEventMap['tls.peerRejected'], 'direction'>): void;
+	/** Refuses a peer whose certificate was revoked (fmn-spiral-6 transport-security R7) */
+	revocation?: PeerRevocationCheck;
 };
 
 /**
@@ -54,6 +63,12 @@ export class InboundSession {
 
 	private readonly authTimer: NodeJS.Timeout;
 
+	private ageTimer: NodeJS.Timeout | undefined;
+
+	private revocationVerdict: Promise<RevocationVerdict> | undefined;
+
+	private revokedPeer = false;
+
 	constructor(
 		socket: net.Socket,
 		private readonly deps: InboundSessionDeps,
@@ -74,6 +89,7 @@ export class InboundSession {
 		});
 		this.stream.on('closed', ({ error }) => {
 			clearTimeout(this.authTimer);
+			clearTimeout(this.ageTimer);
 			if (!this.closed) {
 				this.closed = true;
 				this.deps.onClosed(this, error);
@@ -106,7 +122,7 @@ export class InboundSession {
 
 		const to = header.attrs.to && this.safeNormalize(header.attrs.to);
 		const { config } = this.deps;
-		if (!to || (to !== config.domain && to !== config.mucDomain)) {
+		if (!to || !isHostedDomain(config, to)) {
 			void this.stream.close({ condition: 'host-unknown' });
 			return;
 		}
@@ -130,10 +146,15 @@ export class InboundSession {
 			this.saslAuthenticatedDomain = undefined;
 		}
 
-		this.sendFeatures();
+		// SASL EXTERNAL is offered only once the certificate's revocation status is known (fmn-spiral-6 transport-security R10)
+		if (this.revocationVerdict) {
+			void this.revocationVerdict.then(() => this.sendFeatures(to));
+		} else {
+			this.sendFeatures(to);
+		}
 	}
 
-	private sendFeatures(): void {
+	private sendFeatures(localDomain: string): void {
 		const { config } = this.deps;
 		const features = xml('stream:features');
 
@@ -158,12 +179,17 @@ export class InboundSession {
 			features.cnode(xml('dialback', { xmlns: NS_DIALBACK_FEATURE }));
 		}
 
+		// The capabilities describe the server domain alone (fmn-spiral-6 info-handlers R6)
+		if (localDomain === config.domain) {
+			features.cnode(buildServerCaps(config));
+		}
+
 		this.stream.send(features);
 	}
 
 	private canOfferSaslExternal(): boolean {
 		const { tlsSocket } = this.stream;
-		if (!tlsSocket || !this.peerFromDomain) {
+		if (!tlsSocket || !this.peerFromDomain || this.revokedPeer) {
 			return false;
 		}
 		return verifyPeerCertForDomain(tlsSocket, this.peerFromDomain);
@@ -205,7 +231,17 @@ export class InboundSession {
 
 		this.stream.send(xml('proceed', { xmlns: NS_TLS }));
 		try {
-			await this.stream.upgradeToTls({ isServer: true, cert: config.tls.cert, key: config.tls.key, ca: config.tls.ca });
+			const tlsSocket = await this.stream.upgradeToTls({
+				isServer: true,
+				cert: config.tls.cert,
+				key: config.tls.key,
+				ca: config.tls.ca,
+				...tlsSecurityOptions(config),
+			});
+			this.revocationVerdict = this.deps.revocation?.verdict(tlsSocket).then((verdict) => {
+				this.revokedPeer = !verdict.accept;
+				return verdict;
+			});
 			this.stream.restart();
 		} catch (error) {
 			this.logger.debug({ err: error }, 'Inbound STARTTLS failed');
@@ -236,7 +272,7 @@ export class InboundSession {
 			return failure('invalid-authzid');
 		}
 
-		if (!verifyPeerCertForDomain(tlsSocket, domain)) {
+		if (!verifyPeerCertForDomain(tlsSocket, domain) || (await this.revocationRefusal())) {
 			return failure('not-authorized');
 		}
 
@@ -268,13 +304,17 @@ export class InboundSession {
 		const to = stanza.attrs.to && this.safeNormalize(stanza.attrs.to);
 		const key = stanza.getText().trim();
 
-		if (!originatingDomain || !key || !to || (to !== config.domain && to !== config.mucDomain)) {
+		if (!originatingDomain || !key || !to || !isHostedDomain(config, to)) {
 			await this.stream.close({ condition: 'improper-addressing' });
 			return;
 		}
 
 		if (!isDomainAllowed(originatingDomain, config.allowedDomains, config.deniedDomains)) {
 			this.stream.send(xml('db:result', { from: to, to: originatingDomain, type: 'error' }));
+			return;
+		}
+
+		if (await this.refusedUntrustedPeer(originatingDomain)) {
 			return;
 		}
 
@@ -291,6 +331,31 @@ export class InboundSession {
 		if (verdict === 'invalid') {
 			await this.stream.close({ condition: 'not-authorized' });
 		}
+	}
+
+	/** Under a profile that asks for it, ends the stream unless the peer's certificate proves `domain`; says whether it did. */
+	private async refusedUntrustedPeer(domain: string): Promise<boolean> {
+		if (!requiresTrustedPeer(this.deps.config)) {
+			return false;
+		}
+		const { tlsSocket } = this.stream;
+		const problem = tlsSocket ? peerCertificateProblem(tlsSocket, domain) : 'no-tls';
+		const revoked = problem ? undefined : await this.revocationRefusal();
+		if (!problem && !revoked) {
+			return false;
+		}
+		const reason = problem ?? 'untrusted-certificate';
+		const detail = revoked ?? (tlsSocket?.authorizationError ? String(tlsSocket.authorizationError) : undefined);
+		this.logger.warn({ domain, reason, detail, remote: this.remoteAddress }, 'Peer certificate refused');
+		this.deps.onPeerRejected?.({ domain, reason, ...(detail && { detail }) });
+		await this.stream.close({ condition: 'policy-violation', text: 'A trusted certificate for the domain is required' });
+		return true;
+	}
+
+	/** Why the peer's certificate is refused for its revocation status, when it is (fmn-spiral-6 transport-security R10) */
+	private async revocationRefusal(): Promise<string | undefined> {
+		const verdict = await this.revocationVerdict;
+		return verdict && !verdict.accept ? verdict.detail : undefined;
 	}
 
 	private async handleDialbackVerify(stanza: Element): Promise<void> {
@@ -328,7 +393,7 @@ export class InboundSession {
 
 		const toDomain = this.safeNormalize(to.split('/')[0].split('@').pop() as string);
 		const { config } = this.deps;
-		if (!toDomain || (toDomain !== config.domain && toDomain !== config.mucDomain)) {
+		if (!toDomain || !isHostedDomain(config, toDomain)) {
 			this.logger.warn({ to, remote: this.remoteAddress }, 'Stanza not addressed to this server');
 			return this.stream.close({ condition: 'host-unknown' });
 		}
@@ -345,6 +410,11 @@ export class InboundSession {
 		}
 		this.authenticatedFromDomains.add(domain);
 		clearTimeout(this.authTimer);
+		const { maxSessionAgeMs } = this.deps.config;
+		if (maxSessionAgeMs > 0 && !this.ageTimer) {
+			this.ageTimer = setTimeout(() => void this.stream.close(), maxSessionAgeMs);
+			this.ageTimer.unref();
+		}
 		this.deps.onDomainAuthenticated(this, domain, authMethod);
 	}
 

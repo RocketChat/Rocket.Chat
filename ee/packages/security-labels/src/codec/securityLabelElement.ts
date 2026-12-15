@@ -2,6 +2,7 @@ import type { ISecurityLabel } from '@rocket.chat/core-typings';
 
 import {
 	decodeBoundSecurityLabel,
+	decodeMessageSecurityLabel as decodeBoundMessageSecurityLabel,
 	decodeConfidentialityLabel as decodeBoundConfidentialityLabel,
 	encodeBoundSecurityLabel,
 	encodeConfidentialityLabel as encodeBoundConfidentialityLabel,
@@ -27,12 +28,23 @@ export const encodeSecurityLabel = (policy: SecurityPolicy, label: ISecurityLabe
 	encodeBoundSecurityLabel(policy, label, options);
 
 /**
- * Reads an XEP-0258 `<securitylabel>` as a label of the active policy; the sender's display marking and any
- * equivalent labels are ignored. Throws a `LabelCodecError` on anything it cannot read as such a label.
- * Provisional until G3.
+ * Reads the label a message carries, as an XEP-0258 `<securitylabel>` or a STANAG 4778 `<BindingData>`, as a label
+ * of the active policy; the sender's display marking and any equivalent labels are ignored. Throws a
+ * `LabelCodecError` on anything it cannot read as such a label. Provisional until G3.
  */
 export const decodeSecurityLabel = (policy: SecurityPolicy, xml: string, options: DecodeSecurityLabelOptions = {}): ISecurityLabel =>
 	decodeBoundSecurityLabel(policy, xml, options);
+
+/**
+ * Reads the label of a message that carries it once, or once in each of the XEP-0258 and STANAG 4778 forms, the two
+ * being the same label; nothing for a message that carries none. Throws a `LabelCodecError` otherwise.
+ * Provisional until G3.
+ */
+export const decodeMessageSecurityLabel = (
+	policy: SecurityPolicy,
+	xmls: string[],
+	options: DecodeSecurityLabelOptions = {},
+): ISecurityLabel | undefined => decodeBoundMessageSecurityLabel(policy, xmls, options);
 
 /**
  * Writes a label of the active policy as a bare ADatP-4774 label, for payloads that carry one outside XEP-0258.

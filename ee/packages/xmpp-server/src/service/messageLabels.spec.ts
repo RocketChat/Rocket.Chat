@@ -264,6 +264,23 @@ describe('XMPPServerService message labels', () => {
 		};
 		const hostedRoom = { _id: 'r2', xmppFederation: { version: 1, role: 'host-muc', muc: 'team@conference.rc.tld', origin: 'rc.tld' } };
 
+		it('sends only the text of a message with a file, never the file (fmn-spiral-6 file-transfer R4)', async () => {
+			const service = await setup({ labelsOn: false });
+			const withFile = {
+				_id: 'f1',
+				rid: 'dm1',
+				msg: 'see attached',
+				file: { _id: 'up1', name: 'report.pdf', type: 'application/pdf' },
+				files: [{ _id: 'up1', name: 'report.pdf', type: 'application/pdf' }],
+				attachments: [{ title: 'report.pdf', title_link: '/file-upload/up1/report.pdf', type: 'file' }],
+			};
+
+			await service.sendMessage(withFile, dmRoom, user);
+
+			const [sent] = service.server.sendChatMessage.mock.calls[0] as [Record<string, unknown>];
+			expect(sent).toEqual({ from: expect.any(String), to: 'alice@remote.tld', body: 'see attached', id: 'f1' });
+		});
+
 		it('sends a labelled direct message with its label to a server cleared for it (security-labels R1, R10)', async () => {
 			const service = await setup({ labelsOn: true });
 			encodeXmppLabel.mockResolvedValue(LABEL);
@@ -368,7 +385,9 @@ describe('XMPPServerService message labels', () => {
 				xmppFederation: { version: 1, jid: 'alice@remote.tld', origin: 'remote.tld' },
 			}),
 		});
-		await expect(delegates?.authorizeMucJoin?.({ roomId: 'ops', occupantJid: 'alice@remote.tld/pc', nick: 'alice' })).resolves.toEqual({
+		await expect(
+			delegates?.authorizeMucJoin?.({ roomId: 'ops', occupantJid: 'alice@remote.tld/pc', nick: 'alice' }),
+		).resolves.toMatchObject({
 			allow: true,
 		});
 		expect(evaluateUsersAllowedInRoom).toHaveBeenCalledWith(['u-alice@remote.tld'], expect.objectContaining({ _id: 'r1' }), {

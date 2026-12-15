@@ -18,7 +18,9 @@ const FederationActions = { shouldPerformFederationAction: sandbox.stub() };
 
 const Rooms = { findOneByJoinCodeAndId: sandbox.stub() };
 const Subscriptions = {
+	countByRoomId: sandbox.stub(),
 	findByRoomId: sandbox.stub(),
+	findOneByRoomIdAndUserId: sandbox.stub(),
 	findByUserIdAndRoomIds: sandbox.stub(),
 	updateOne: sandbox.stub(),
 	createWithRoomAndUser: sandbox.stub(),
@@ -32,6 +34,7 @@ const notifyOnSubscriptionChangedById = sandbox.stub();
 const notifyOnSubscriptionChangedByRoomIdAndUserId = sandbox.stub();
 
 const allowMemberAction = sandbox.stub();
+const deleteRoom = sandbox.stub();
 const roomCoordinator = { getRoomDirectives: sandbox.stub() };
 
 const readThread = sandbox.stub();
@@ -63,6 +66,15 @@ before(async () => {
 		},
 	});
 	mock.module('./hooks/BeforeFederationActions', { exports: { FederationActions } });
+	// Stand-ins for the act-as room methods (fmn-spiral-6 managed-rooms), which these tests do not exercise
+	mock.module('../../lib/banUserFromRoom', { exports: { banUserFromRoomMethod: sandbox.stub() } });
+	mock.module('../../lib/eraseRoom', { exports: { eraseRoom: sandbox.stub() } });
+	mock.module('../../lib/unbanUserFromRoom', { exports: { unbanUserFromRoom: sandbox.stub() } });
+	mock.module('../../meteor-methods/rooms/addUsersToRoom', { exports: { addUsersToRoomMethod: sandbox.stub() } });
+	mock.module('../../meteor-methods/rooms/muteUserInRoom', { exports: { muteUserInRoom: sandbox.stub() } });
+	mock.module('../../meteor-methods/rooms/removeUserFromRoom', { exports: { removeUserFromRoomMethod: sandbox.stub() } });
+	mock.module('../../meteor-methods/rooms/saveRoomSettings', { exports: { saveRoomSettings: sandbox.stub() } });
+	mock.module('../../meteor-methods/rooms/unmuteUserInRoom', { exports: { unmuteUserInRoom: sandbox.stub() } });
 	mock.module('../../lib/getSubscriptionAutotranslateDefaultConfig', {
 		exports: { getSubscriptionAutotranslateDefaultConfig: () => undefined },
 	});
@@ -78,6 +90,7 @@ before(async () => {
 	mock.module('../../lib/rooms/acceptRoomInvite', { exports: {} });
 	mock.module('../../lib/rooms/addUserToRoom', { exports: { addUserToRoom } });
 	mock.module('../../lib/rooms/createRoom', { exports: { createRoom } });
+	mock.module('../../lib/rooms/deleteRoom', { exports: { deleteRoom } });
 	mock.module('../../lib/rooms/removeUserFromRoom', { exports: {} });
 	mock.module('../../lib/rooms/roomCoordinator', { exports: { roomCoordinator } });
 	mock.module('../../lib/rooms/settings', { exports: { saveRoomName } });
@@ -716,6 +729,39 @@ describe('RoomService', () => {
 			await service.saveRoomName('room-id', 'user-id', 'new-name');
 
 			expect(saveRoomName.calledOnceWithExactly('room-id', 'new-name', user)).to.be.true;
+		});
+	});
+
+	describe('addModeratorForRoomModerator (fmn-spiral-6 managed-rooms R13)', () => {
+		it('makes the member a moderator for a moderator of the room, without asking for set-moderator', async () => {
+			Subscriptions.findOneByRoomIdAndUserId.resolves({ roles: ['moderator'] });
+
+			await service.addModeratorForRoomModerator('from-id', 'room-id', 'user-id');
+
+			expect(roleMethods.addRoomModerator.calledOnceWithExactly('from-id', 'room-id', 'user-id', { byRoomModerator: true })).to.be.true;
+		});
+
+		it('refuses anyone who is not a moderator of the room', async () => {
+			Subscriptions.findOneByRoomIdAndUserId.resolves({ roles: ['owner'] });
+
+			await expect(service.addModeratorForRoomModerator('from-id', 'room-id', 'user-id')).to.be.rejectedWith('Not allowed');
+			expect(roleMethods.addRoomModerator.notCalled).to.be.true;
+		});
+	});
+
+	describe('deleteEmptyRoom (fmn-spiral-6 managed-rooms R15)', () => {
+		it('deletes a room nobody belongs to', async () => {
+			Subscriptions.countByRoomId.resolves(0);
+
+			expect(await service.deleteEmptyRoom('room-id')).to.be.true;
+			expect(deleteRoom.calledOnceWithExactly('room-id')).to.be.true;
+		});
+
+		it('keeps a room someone still belongs to', async () => {
+			Subscriptions.countByRoomId.resolves(1);
+
+			expect(await service.deleteEmptyRoom('room-id')).to.be.false;
+			expect(deleteRoom.notCalled).to.be.true;
 		});
 	});
 

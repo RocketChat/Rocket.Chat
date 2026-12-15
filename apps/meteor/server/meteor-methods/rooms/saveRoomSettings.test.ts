@@ -80,6 +80,7 @@ const roomWrites = {
 	saveRetentionIgnoreThreadsById: sandbox.stub(),
 	saveRetentionOverrideGlobalById: sandbox.stub(),
 	saveFavoriteById: sandbox.stub(),
+	setXMPPFederationById: sandbox.stub(),
 };
 
 const findRoom = sandbox.stub();
@@ -315,6 +316,33 @@ describe('saveRoomSettings', () => {
 			await saveRoomSettings(userId, rid, { roomAvatar: 'data:image/png;base64,AA==' });
 
 			expect(savers.setRoomAvatar.calledOnceWith(rid, 'data:image/png;base64,AA==', user)).to.be.true;
+		});
+	});
+
+	describe("who sees members' XMPP addresses (fmn-spiral-6 managed-rooms R4)", () => {
+		const hosted = { version: 1, role: 'host-muc', origin: 'rc.tld', muc: 'team@conference.rc.tld' };
+
+		it('should save the choice on a room this server hosts over XMPP', async () => {
+			givenRoom({ t: 'p', xmppFederation: hosted });
+
+			await saveRoomSettings(userId, rid, { xmppWhois: 'moderators' });
+
+			expect(roomWrites.setXMPPFederationById.calledOnceWith(rid, { ...hosted, whois: 'moderators' })).to.be.true;
+		});
+
+		it('should not write the choice the room already has', async () => {
+			givenRoom({ t: 'p', xmppFederation: hosted });
+
+			await saveRoomSettings(userId, rid, { xmppWhois: 'anyone' });
+
+			expect(roomWrites.setXMPPFederationById.called).to.be.false;
+		});
+
+		it('should refuse it on any other room, and refuse a value that is not a choice', async () => {
+			await expectRefused({ xmppWhois: 'moderators' });
+
+			givenRoom({ t: 'p', xmppFederation: hosted });
+			await expectRefused({ xmppWhois: 'nobody' }, 'error-invalid-settings');
 		});
 	});
 

@@ -160,6 +160,7 @@ export interface IAbacService {
 		replaces?: string;
 	}): Promise<XmppMessageDecision>;
 	xmppSubjectLabel(rid: string): Promise<string | undefined>;
+	roomHeaderLabel(rid: string): Promise<ISecurityLabel | undefined>;
 	xmppLabelCatalog(params: {
 		rid?: string;
 		peerAttributes?: IAbacAttributeDefinition[];

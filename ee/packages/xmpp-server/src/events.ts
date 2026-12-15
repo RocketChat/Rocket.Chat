@@ -11,6 +11,8 @@ export type IncomingChatMessage = {
 	thread?: string;
 	/** The sender's id for the message this one corrects (XEP-0308). */
 	replaceId?: string;
+	/** The id of the message this one retracts (XEP-0424): the sender's id in a direct message. */
+	retractId?: string;
 	/** The XEP-0258 label the message carries, unread (ADR SL-0001). */
 	securityLabel?: Element;
 	raw: Element;
@@ -39,6 +41,14 @@ export type XMPPServerEventMap = {
 	'connection.established': { domain: string; direction: 'inbound' | 'outbound'; tls: boolean; authMethod: 'dialback' | 'sasl-external' };
 	'connection.lost': { domain: string; direction: 'inbound' | 'outbound'; error?: Error };
 	'connection.failed': { domain: string; attempts: number; error: Error };
+	/** A peer was refused because its certificate does not prove its domain (fmn-spiral-6 transport-security R4). */
+	'tls.peerRejected': {
+		domain: string;
+		direction: 'inbound' | 'outbound';
+		reason: 'no-certificate' | 'untrusted-certificate' | 'name-mismatch' | 'no-tls';
+		/** The TLS library's reason the certificate is untrusted, e.g. `CERT_REVOKED`, or OCSP's: `CERT_REVOKED` or `REVOCATION_UNKNOWN` (R10). */
+		detail?: string;
+	};
 	'error': { scope: 'stream' | 'stanza' | 'dialback' | 'muc' | 'internal'; domain?: string; error: Error; raw?: Element };
 
 	'message.received': IncomingChatMessage;
@@ -58,6 +68,8 @@ export type XMPPServerEventMap = {
 		body: string;
 		id?: string;
 		replaceId?: string;
+		/** The archive id the room gave the message this one retracts (XEP-0424) */
+		retractId?: string;
 		securityLabel?: Element;
 		raw: Element;
 	};
@@ -83,8 +95,12 @@ export type XMPPServerEventMap = {
 		/** The XEP-0421 id that tells apart occupants who held the same nick. */
 		occupantId?: string;
 		replaceId?: string;
+		/** The id of the message this one retracts (XEP-0424): the room's stanza id, or the sender's id when it stamps none. */
+		retractId?: string;
 		securityLabel?: Element;
 		raw: Element;
 	};
+	/** The room stamped its archive id on a message a local user sent it (XEP-0359), which a later retraction names */
+	'muc.remoteOwnMessageArchived': { roomJid: string; localJid: string; id: string; stanzaId: string };
 	'muc.remoteSessionLost': { roomJid: string; localJid: string };
 };

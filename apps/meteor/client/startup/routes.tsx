@@ -53,7 +53,7 @@ declare module '@rocket.chat/ui-contexts' {
 			pattern: '/home';
 		};
 		'directory': {
-			pathname: `/directory${`/${'users' | 'channels' | 'teams' | 'external'}` | ''}`;
+			pathname: `/directory${`/${'users' | 'channels' | 'teams' | 'external' | 'servers'}` | ''}`;
 			pattern: '/directory/:tab?';
 		};
 		'omnichannel-directory': {

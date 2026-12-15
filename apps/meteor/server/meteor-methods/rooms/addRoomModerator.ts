@@ -10,7 +10,13 @@ import { syncRoomRolePriorityForUserAndRoom } from '../../lib/roles/syncRoomRole
 import { isFederationEnabled, FederationMatrixInvalidConfigurationError } from '../../services/federation/utils';
 import { settings } from '../../settings';
 
-export const addRoomModerator = async (fromUserId: IUser['_id'], rid: IRoom['_id'], userId: IUser['_id']): Promise<boolean> => {
+/** Makes a member a room moderator on behalf of `fromUserId`; `byRoomModerator` is for callers that already decided a room moderator may */
+export const addRoomModerator = async (
+	fromUserId: IUser['_id'],
+	rid: IRoom['_id'],
+	userId: IUser['_id'],
+	{ byRoomModerator = false }: { byRoomModerator?: boolean } = {},
+): Promise<boolean> => {
 	const room = await Rooms.findOneById(rid, { projection: { t: 1, federated: 1, federation: 1 } });
 	if (!room) {
 		throw new ClientSafeError('error-invalid-room', 'Invalid room', {
@@ -20,7 +26,7 @@ export const addRoomModerator = async (fromUserId: IUser['_id'], rid: IRoom['_id
 
 	const isFederated = isRoomFederated(room);
 
-	if (!(await hasPermissionAsync(fromUserId, 'set-moderator', rid)) && !isFederated) {
+	if (!byRoomModerator && !(await hasPermissionAsync(fromUserId, 'set-moderator', rid)) && !isFederated) {
 		throw new ClientSafeError('error-not-allowed', 'Not allowed', {
 			method: 'addRoomModerator',
 		});

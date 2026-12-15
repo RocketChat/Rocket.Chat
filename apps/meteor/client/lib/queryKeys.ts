@@ -177,6 +177,21 @@ export const ABACQueryKeys = {
 	securityPolicy: () => [...ABACQueryKeys.all, 'security-policy'] as const,
 	securityLabelOptions: (rid: string, scope: 'room' | 'sender') => [...ABACQueryKeys.all, 'security-label-options', rid, scope] as const,
 	securityLabelDescription: (label: ISecurityLabel) => [...ABACQueryKeys.all, 'security-label-description', label] as const,
+	roomSecurityMarking: (rid: string, classification: string[] | undefined) =>
+		[...ABACQueryKeys.all, 'room-security-marking', rid, classification] as const,
+	xmppPeers: {
+		all: () => [...ABACQueryKeys.all, 'xmpp-peers'] as const,
+		list: (...args: [query?: PaginatedRequest]) => [...ABACQueryKeys.xmppPeers.all(), 'list', ...args] as const,
+		peer: (domain: string) => [...ABACQueryKeys.xmppPeers.all(), domain] as const,
+	},
+	fmnProfile: () => [...ABACQueryKeys.all, 'fmn-profile'] as const,
+};
+
+export const xmppFormsQueryKeys = {
+	all: ['xmpp-forms'] as const,
+	list: (query: PaginatedRequest<{ text?: string }>) => [...xmppFormsQueryKeys.all, 'list', query] as const,
+	form: (formId: string) => [...xmppFormsQueryKeys.all, 'form', formId] as const,
+	room: (rid: string) => [...xmppFormsQueryKeys.all, 'room', rid] as const,
 };
 
 export const callHistoryQueryKeys = {

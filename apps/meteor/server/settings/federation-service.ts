@@ -185,6 +185,30 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 				enableQuery,
 			});
 
+			await this.add('XMPP_Server_Location', '', {
+				type: 'string',
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: '',
+				enableQuery,
+			});
+
+			await this.add('XMPP_Server_Registration_URL', '', {
+				type: 'string',
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: '',
+				enableQuery,
+			});
+
+			await this.add('XMPP_Server_Information_URL', '', {
+				type: 'string',
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: '',
+				enableQuery,
+			});
+
 			await this.add('XMPP_Server_TLS_Certificate', '', {
 				type: 'string',
 				multiline: true,
@@ -202,6 +226,41 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 				modules: ['federation'],
 				invalidValue: '',
 				secret: true,
+				enableQuery,
+			});
+
+			await this.add('XMPP_Server_TLS_CA', '', {
+				type: 'string',
+				multiline: true,
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: '',
+				enableQuery,
+			});
+
+			await this.add('XMPP_Server_TLS_CRL', '', {
+				type: 'string',
+				multiline: true,
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: '',
+				enableQuery,
+			});
+
+			await this.add('XMPP_Server_TLS_OCSP', true, {
+				type: 'boolean',
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: true,
+				enableQuery: [enableQuery, { _id: 'XMPP_Server_FMN_Profile', value: true }],
+			});
+
+			await this.add('XMPP_Server_FMN_Profile', false, {
+				type: 'boolean',
+				public: true,
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: false,
 				enableQuery,
 			});
 
@@ -223,6 +282,24 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 
 			await this.add('XMPP_Server_Presence_Enabled', true, {
 				type: 'boolean',
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: false,
+				enableQuery,
+			});
+
+			await this.add('XMPP_Server_User_Search', false, {
+				type: 'boolean',
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: false,
+				enableQuery,
+			});
+
+			await this.add('XMPP_Server_Forms', false, {
+				type: 'boolean',
+				// Rooms offer their forms only while this is on
+				public: true,
 				enterprise: true,
 				modules: ['federation'],
 				invalidValue: false,

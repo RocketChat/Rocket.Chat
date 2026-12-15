@@ -86,6 +86,12 @@ export const {
 			]),
 	},
 	{
+		href: '/admin/xmpp-forms',
+		i18nLabel: 'XMPP_Forms',
+		icon: 'clipboard',
+		permissionGranted: (): boolean => hasPermission('manage-xmpp-forms'),
+	},
+	{
 		href: '/admin/device-management',
 		i18nLabel: 'Device_Management',
 		icon: 'mobile',

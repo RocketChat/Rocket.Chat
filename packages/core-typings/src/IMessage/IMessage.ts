@@ -11,6 +11,7 @@ import type { IRocketChatRecord } from '../IRocketChatRecord';
 import type { IRoom } from '../IRoom';
 import type { ISecurityAccessRequirement, ISecurityLabel, ISecurityLabelMeta } from '../ISecurityLabel';
 import type { IUser } from '../IUser';
+import type { IMessageXmppForm } from '../IXmppForm';
 import type { FileProp } from './MessageAttachment/Files/FileProp';
 import type { MessageAttachment } from './MessageAttachment/MessageAttachment';
 
@@ -253,6 +254,11 @@ export interface IMessage extends IRocketChatRecord {
 	securityLabelMeta?: ISecurityLabelMeta;
 	/** What a reader must hold to read the message, derived from its label */
 	securityAccess?: ISecurityAccessRequirement;
+
+	/** The completed form the message is, when it is one: an item of the form's submitted node (fmn-spiral-6 pubsub-forms R7) */
+	xmppForm?: IMessageXmppForm;
+	/** The archive id the remote XMPP room this message was sent to gave it, which a retraction of it names (xmpp-server fmn-spiral-6 message-retraction R2) */
+	xmppRoomStanzaId?: string;
 }
 
 export type EncryptedMessageContent = Required<Pick<IMessage, 'content'>>;

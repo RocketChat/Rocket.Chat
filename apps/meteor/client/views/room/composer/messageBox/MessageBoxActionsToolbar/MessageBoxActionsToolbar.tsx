@@ -15,6 +15,7 @@ import { useShareLocationAction } from './hooks/useShareLocationAction';
 import { useTimestampAction } from './hooks/useTimestampAction';
 import { useVideoMessageAction } from './hooks/useVideoMessageAction';
 import { messageBox } from '../../../../../lib/messageBox';
+import { roomTakesFiles } from '../../../../../lib/rooms/roomTakesFiles';
 import { useChat } from '../../../contexts/ChatContext';
 import { useRoom } from '../../../contexts/RoomContext';
 
@@ -54,10 +55,13 @@ const MessageBoxActionsToolbar = ({
 	const room = useRoom();
 
 	const disableBasicActions = !canSend || isRecording || isEditing;
+	const takesFiles = roomTakesFiles(room);
+	const withoutFiles = (action: GenericMenuItemProps): GenericMenuItemProps =>
+		takesFiles ? action : { ...action, disabled: true, tooltip: t('XMPP_Files_Not_Shared') };
 
-	const audioMessageAction = useAudioMessageAction(disableBasicActions || isMicrophoneDenied, isMicrophoneDenied);
-	const videoMessageAction = useVideoMessageAction(disableBasicActions);
-	const fileUploadAction = useFileUploadAction(disableBasicActions);
+	const audioMessageAction = withoutFiles(useAudioMessageAction(disableBasicActions || isMicrophoneDenied, isMicrophoneDenied));
+	const videoMessageAction = withoutFiles(useVideoMessageAction(disableBasicActions));
+	const fileUploadAction = withoutFiles(useFileUploadAction(disableBasicActions));
 	const createDiscussionAction = useCreateDiscussionAction(disableBasicActions, room);
 	const shareLocationAction = useShareLocationAction(disableBasicActions, room, tmid);
 	const timestampAction = useTimestampAction(!canSend || isRecording, chatContext.composer);
@@ -129,12 +133,21 @@ const MessageBoxActionsToolbar = ({
 	const shareFiltered = share.filter(isTruthy);
 	const insertFiltered = insert.filter(isTruthy);
 
-	const renderAction = ({ id, icon, content, disabled, onClick }: GenericMenuItemProps) => {
+	const renderAction = ({ id, icon, content, tooltip, disabled, onClick }: GenericMenuItemProps) => {
 		if (!icon) {
 			return;
 		}
 
-		return <MessageComposerAction key={id} icon={icon} data-qa-id={id} title={content as string} disabled={disabled} onClick={onClick} />;
+		return (
+			<MessageComposerAction
+				key={id}
+				icon={icon}
+				data-qa-id={id}
+				title={tooltip ?? (content as string)}
+				disabled={disabled}
+				onClick={onClick}
+			/>
+		);
 	};
 
 	return (

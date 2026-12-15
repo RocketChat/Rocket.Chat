@@ -56,6 +56,23 @@ const dateOf = (element: Element | undefined): Date | undefined => {
 	return date;
 };
 
+/**
+ * The label's review date, written as an attribute of the label in the public examples of the standard and as an
+ * element in older ones; both are read, and a label giving both is refused.
+ */
+const reviewDateOf = (root: Element, element: Element | undefined): Date | undefined => {
+	const attribute = root.getAttribute('ReviewDateTime')?.trim();
+	if (!attribute) return dateOf(element);
+	if (element) {
+		throw malformed('The label gives its review date twice');
+	}
+	const date = new Date(attribute);
+	if (Number.isNaN(date.getTime())) {
+		throw malformed(`ReviewDateTime is not a date: ${attribute}`);
+	}
+	return date;
+};
+
 const appendText = (document: Document, parent: Element, name: string, text: string): Element => {
 	const element = document.createElementNS(STANAG_4774_NAMESPACE, name);
 	element.appendChild(document.createTextNode(text));
@@ -105,7 +122,7 @@ export const confidentialityLabelElement = (document: Document, policy: Security
 		appendText(document, root, 'CreationDateTime', label.creationDateTime.toISOString());
 	}
 	if (label.reviewDateTime) {
-		appendText(document, root, 'ReviewDateTime', label.reviewDateTime.toISOString());
+		root.setAttribute('ReviewDateTime', label.reviewDateTime.toISOString());
 	}
 	return root;
 };
@@ -180,7 +197,7 @@ export const labelFromConfidentialityLabel = (policy: SecurityPolicy, root: Elem
 		});
 
 	const creationDateTime = dateOf(only(children, 'CreationDateTime', root.localName ?? ''));
-	const reviewDateTime = dateOf(only(children, 'ReviewDateTime', root.localName ?? ''));
+	const reviewDateTime = reviewDateOf(root, only(children, 'ReviewDateTime', root.localName ?? ''));
 	return {
 		policyId: policy.id,
 		classification: classification.lacv,

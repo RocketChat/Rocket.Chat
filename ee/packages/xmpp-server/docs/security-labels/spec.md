@@ -89,6 +89,8 @@ permits the label for that clearance.
   attributes; their own server checks each of its users (ADR SL-0003).
 - **R15** The room subject MUST be sent with a label whose classification is the highest the room
   accepts, only to domains cleared for it, and the topic MUST show that marking.
+- **R21** With labels on, the Rocket.Chat room header MUST show the marking the policy gives the
+  room's classification attribute, beside the room name, for every room that has one (SREQ-60).
 
 ### Rooms hosted elsewhere
 
@@ -114,6 +116,24 @@ permits the label for that clearance.
 - **R20** If the policy is not loaded, the decision point gives no answer, or the ABAC service does
   not answer, every labelled stanza MUST be refused (inbound) or withheld (outbound).
 
+### Wire forms
+
+- **R22** A labelled stanza MUST carry its label twice: as the XEP-0258 `<securitylabel>` of R1 and,
+  as a direct child of the stanza, as a STANAG 4778 XMPP binding,
+  `<BindingData xmlns="urn:nato:stanag:4778:profile:xmpp:1:0">` holding the same ADatP-4774 label as
+  `originatorConfidentialityLabel` in one `MetadataBinding` with `<DataReference URI=""/>` (the whole
+  stanza), unsigned. An inbound label MUST be read from either form. Catalog items carry only the
+  XEP-0258 form.
+- **R23** An inbound stanza MAY carry one label of each form; it MUST be refused as R2 says when it
+  carries two of the same form, or when its two forms are not the same label (same policy,
+  classification and categories).
+- **R24** With labels on, every room federated over XMPP MUST take labels without having them
+  turned on one by one: direct messages, rooms hosted here and mirrors of rooms hosted elsewhere.
+  A labelled message to or from such a room is decided by R7 and the readers' clearance, never
+  refused because the room has no labels on; a room without ABAC attributes sets no ceiling of its
+  own. Its Rocket.Chat members get the label picker there, and *Label required on every message*
+  applies (PM decision 2026-12-09: an FMN client labels every message, SREQ-59).
+
 ## Design
 
 Decided in the plan (DEVELOPMENT-PLAN.md, phase 5). In short: the protocol core parses and builds
@@ -137,7 +157,7 @@ Inbound enforcement (WI-5.5). The ABAC service makes every decision about a peer
 with `not-acceptable`), the peer clearance must cover it (E1, `peer-not-cleared`), then the room's
 clearance (E2, `room-not-cleared`); an unlabelled message takes the room's or the workspace default,
 or is refused as `no-label` when labels are required. Each refusal is audited as
-`abac.xmpp.message.refused`. XMPP direct-message rooms take labels without being enabled one by one.
+`abac.xmpp.message.refused`. Every XMPP room and direct message takes labels without being enabled one by one (R24).
 When the message is then stored, the same decision runs again inside the send path (`labelMessage`
 sees a sender with `xmppFederation`), so a remote user is never checked against a local reader's
 clearance, and the label is stored with its access requirement for E3.
@@ -162,7 +182,7 @@ sender's clearance, then the room's). When it goes to one remote server as a who
 of a direct message or the server hosting a remote room, that server's clearance must cover the
 label too, or the send is refused before anything is stored, with the reason a label the sender may
 not use gets (R11, R16). The composer offers, in those rooms, only what the sender and that server
-are both cleared for; XMPP direct messages take labels without being enabled one by one. When the
+are both cleared for; every XMPP room and direct message takes labels (R24). When the
 message leaves, the service writes the label in XEP-0258 form (`encodeXmppLabel`) and checks that
 server's clearance again; a label it cannot write, or a server no longer cleared, withholds the
 message and logs it (R10, R20). A room hosted here gets the label and filters each server itself
@@ -206,12 +226,15 @@ failure, `internal-server-error`.
 
 A peer clearance is a list of attributes of the active policy, read as a clearance the same way a
 user's attributes are (WI-5.4). It is kept in `xmpp_peer_clearances`, one record per normalized
-domain, and set through `GET abac/xmpp/peers` and `PUT`/`DELETE abac/xmpp/peers/:domain/clearance`
-by whoever manages the security policy; each change is audited as
+domain, and managed through `GET abac/xmpp/peers` (a page at a time, filtered by part of the
+domain) and `GET`/`PUT`/`DELETE abac/xmpp/peers/:domain/clearance` by whoever manages the security
+policy; each change is audited as
 `abac.xmpp.peer.clearance.changed` and broadcast as `abac.xmppPeerClearancesChanged`. The service
 keeps no copy: every decision reads the domain's record, because a broadcast sent before the cluster
 has discovered a freshly started instance never reaches it, and a cached copy would then stay stale
-until the next change. The admin screen for it is not built yet.
+until the next change. The broadcast only tells the instances to report the FMN profile again. The
+*Server clearances* tab of the ABAC admin page lists, adds, edits and removes clearances through
+those endpoints; it is offered while security labels are on.
 
 The label codec lives in the engine package (`@rocket.chat/security-labels`, `src/codec/`), not in
 the protocol core: it needs the SPIF to turn names into identifiers. It reads and writes strings,
@@ -220,7 +243,16 @@ one `ConfidentialityLabel` in `urn:nato:stanag:4774:confidentialitymetadatalabel
 (`originatorConfidentialityLabel` is accepted too); `PolicyIdentifier` carries the policy name with
 `URI="urn:oid:<policy id>"`; `Classification` the classification name; one `Category` per tag,
 with `TagName`, `Type` (`RESTRICTIVE`, `PERMISSIVE`, `INFORMATIVE`), `URI="urn:oid:<tag set id>"`
-and a `GenericValue` per category name. The binding is pluggable; only the unsigned binder exists.
+and a `GenericValue` per category name; `ReviewDateTime` is an attribute of the label (an element
+is still read). The binding inside `<label>` is pluggable; only the unsigned binder exists.
+
+The STANAG 4778 form of R22 follows the one public example of the XMPP profile: Isode's white paper
+"XMPP and Security Labels" (January 2026) prints a CWIX 25 message carrying
+`BindingData/BindingDataObject/BindingInformation/MetadataBindingContainer/MetadataBinding`, with
+`Metadata/originatorConfidentialityLabel` and `<DataReference URI=""/>`, unsigned and without a display
+marking, as a direct child of `<message>`; Isode M-Link 19.5 (pre-release for CWIX 26) reads it. The
+protocol core writes this form from the XEP-0258 label it is given, by moving its ADatP-4774 label into
+the binding, so the two forms cannot differ; the engine package reads both (`decodeMessageSecurityLabel`).
 
 ## Out of scope
 
@@ -234,37 +266,25 @@ and a `GenericValue` per category name. The binding is pluggable; only the unsig
 
 ## Known defects
 
-None. Not built yet, and not a requirement here: an admin screen for peer clearances (they are set
-through the REST endpoints). No run against a second server has been made yet; see
-[interop.md](interop.md).
+None. No run against a second server has been made yet; see [interop.md](interop.md).
 
 ## Open questions
 
 - **Q1** Is the ADatP-4778.2 binding signed, and what is the exact element layout inside
-  `<label>`? Needs the standard text (G3). Until then R1 and R2 are provisional.
-- **Q2** `policy-violation` (R9) is an agent's choice: RFC 6120 defines it for a violated local
-  service policy, which a refusal by clearance is. `forbidden` would also fit; confirm with the
-  interop peer's behaviour.
-- **Q3** Does FMN need the catalog request (R19) over server-to-server links, or only from
-  clients?
-- **Q4** Is ten seconds (R12) the right bound for holding a room's messages while a decision is
-  made?
-- **Q5** The codec's element layout above is an agent's choice from public examples, not from
-  the standard: whether `GenericValue` holds the category name or its `lacv` (the codec writes
-  the name and reads either), and whether XMPP carries `ConfidentialityLabel` or
-  `originatorConfidentialityLabel`. Settle with G3 and the interop peer.
-- **Q6** A message refused from a room hosted elsewhere is dropped and audited, with no error sent
-  into the room, against R9: an agent's choice, since some servers remove an occupant whose server
-  answers the room with errors. Confirm, and check what Openfire does.
-- **Q7** Remote users' records carry their server's clearance as attributes (Design). An
-  occupant of a remote room whose real JID is on a third server is evaluated by that server's
-  clearance, not the hosting server's; confirm that is wanted.
-- **Q8** The catalog layout (`to`, `restrict`, `item` with `selector` and `default`) follows
-  XEP-0258 section 4 as the agent recalls it, not a fresh reading; check it against the XEP and the
-  interop peer.
-- **Q9** R15's "the topic MUST show that marking" is met over XMPP by the subject label's
-  `<displaymarking>`; the Rocket.Chat room header shows no marking because the design has none.
-  Confirm that reading of FMN SREQ-60, or add the marking to the design.
+  `<label>`? Needs the standard text (G3; a web search of 2026-12-07 found no public copy). Until
+  then R1, R2 and R22 are provisional; R22 follows the one public example (Design).
+- **Q5** Whether `GenericValue` holds the category name or its `lacv` (the codec writes the name and
+  reads either) is still an agent's choice; the public example has no category. Settle with G3. Inside
+  the STANAG 4778 binding the label is `originatorConfidentialityLabel`, as the example shows.
+
+Decided by the PM on 2026-12-07 (DEVELOPMENT-PLAN.md D17–D22): `policy-violation` for a refused
+labelled message (R9, was Q2); the catalog is served to clients and peers alike (R19, was Q3); ten
+seconds bounds the hold of R12 (was Q4); a message refused from a room hosted elsewhere is dropped and
+audited, with no error into the room (was Q6); an occupant from a third server is evaluated by their
+own server's clearance (was Q7); the Rocket.Chat room header shows the marking (R21, was Q9). The
+catalog layout (was Q8) was checked against XEP-0258 1.1.1 (2018-11-03), section 4: `catalog` with
+`to`, `name`, `desc`, `restrict`; `item` with `selector`, an optional `default`, and an optional
+`<securitylabel>`.
 
 ## References
 

@@ -577,6 +577,10 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		return this.findOne({ 'federation.eventId': federationEventId });
 	}
 
+	setXmppRoomStanzaIdByIdAndRoomId(_id: IMessage['_id'], rid: IMessage['rid'], stanzaId: string): Promise<UpdateResult> {
+		return this.updateOne({ _id, rid }, { $set: { xmppRoomStanzaId: stanzaId } });
+	}
+
 	async findLatestFederationThreadMessageByTmid(tmid: string, messageId: IMessage['_id']): Promise<IMessage | null> {
 		return this.findOne(
 			{
@@ -1022,6 +1026,56 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		};
 
 		return this.find<T, O>(withReader(query, reader), options);
+	}
+
+	findVisibleUserMessagesPage(
+		reader: MessageReader,
+		roomId: string,
+		page: {
+			start?: Date;
+			end?: Date;
+			after?: Pick<IMessage, '_id' | 'ts'>;
+			before?: Pick<IMessage, '_id' | 'ts'>;
+			limit: number;
+			newestFirst?: boolean;
+		},
+		options?: Omit<FindOptions<IMessage>, 'sort' | 'limit'>,
+	): FindCursor<IMessage> {
+		const { start, end, after, before, limit, newestFirst = false } = page;
+		const direction = newestFirst ? -1 : 1;
+		const query: Filter<IMessage> = {
+			rid: roomId,
+			_hidden: { $ne: true },
+			t: { $exists: false },
+			...((start || end) && { ts: { ...(start && { $gte: start }), ...(end && { $lte: end }) } }),
+			$and: [
+				{ $or: [{ tmid: { $exists: false } }, { tshow: true }] },
+				...(after ? [{ $or: [{ ts: { $gt: after.ts } }, { ts: after.ts, _id: { $gt: after._id } }] }] : []),
+				...(before ? [{ $or: [{ ts: { $lt: before.ts } }, { ts: before.ts, _id: { $lt: before._id } }] }] : []),
+			],
+		};
+
+		return this.find(withReader(query, reader), { ...options, sort: { ts: direction, _id: direction }, limit });
+	}
+
+	findXmppFormItemsPage(
+		roomId: string,
+		formId: string,
+		page: { before?: Pick<IMessage, '_id' | 'ts'>; limit: number },
+		options?: Omit<FindOptions<IMessage>, 'sort' | 'limit'>,
+	): FindCursor<IMessage> {
+		const { before, limit } = page;
+		const query: Filter<IMessage> = {
+			'rid': roomId,
+			'xmppForm.formId': formId,
+			'_hidden': { $ne: true },
+			...(before && { $or: [{ ts: { $lt: before.ts } }, { ts: before.ts, _id: { $lt: before._id } }] }),
+		};
+		return this.find(query, { ...options, sort: { ts: -1, _id: -1 }, limit });
+	}
+
+	findXmppFormItemsByIds(roomId: string, formId: string, ids: string[], options?: FindOptions<IMessage>): FindCursor<IMessage> {
+		return this.find({ '_id': { $in: ids }, 'rid': roomId, 'xmppForm.formId': formId, '_hidden': { $ne: true } }, options);
 	}
 
 	countVisibleByRoomIdBetweenTimestampsNotContainingTypes(
