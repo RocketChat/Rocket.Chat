@@ -1,6 +1,7 @@
 import process from 'node:process';
 
 import { _zPING } from '@rocket.chat/apps/protocol/dist/framing/control';
+import { ErrorCode } from '@rocket.chat/apps/protocol/dist/framing/errors';
 import { JsonRpcError, isNotificationObject, type SuccessObject } from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
 
 import apiHandler from './handlers/api-handler';
@@ -52,7 +53,7 @@ async function requestRouter(message: Messenger.JsonRpcRequest): Promise<void> {
 	if (!handler) {
 		return Messenger.errorResponse(
 			{
-				error: { message: 'Method not found', code: -32601 },
+				error: { message: 'Method not found', code: ErrorCode.METHOD_NOT_FOUND },
 				id,
 			},
 			context,
@@ -102,7 +103,8 @@ async function handleIncomingMessage(message: unknown): Promise<void> {
 		}
 	} catch (error) {
 		if (Messenger.isErrorResponse(error)) {
-			await Messenger.errorResponse(error);
+			// The thrown error object holds a wire code, a plain number, because it describes a message from the other side.
+			await Messenger.errorResponse({ ...error, error: error.error as Messenger.ErrorResponseDescriptor['error'] });
 		} else {
 			await Messenger.sendParseError();
 		}

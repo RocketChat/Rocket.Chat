@@ -13,7 +13,9 @@ export type NotificationDescriptor = Pick<jsonrpc.NotificationObject, 'method' |
 
 export type SuccessResponseDescriptor = Pick<jsonrpc.SuccessObject, 'id' | 'result' | 'meta'>;
 
-export type ErrorResponseDescriptor = Pick<jsonrpc.ErrorObject, 'id' | 'error' | 'meta'>;
+export type ErrorResponseDescriptor = Pick<jsonrpc.ErrorObject, 'id' | 'meta'> & {
+	error: Omit<jsonrpc.SerializedJsonRpcError, 'code'> & { code?: ErrorCode };
+};
 
 export type JsonRpcRequest = jsonrpc.RequestObject | jsonrpc.NotificationObject;
 export type JsonRpcResponse = jsonrpc.SuccessObject | jsonrpc.ErrorObject;
@@ -94,7 +96,7 @@ export async function errorResponse(
 
 	const rpc = jsonrpc.error(
 		id,
-		new jsonrpc.JsonRpcError(message, code as ErrorCode, logger?.hasEntries() ? { ...data, logs: logger.getLogs() } : data),
+		new jsonrpc.JsonRpcError(message, code, logger?.hasEntries() ? { ...data, logs: logger.getLogs() } : data),
 		meta,
 	);
 
