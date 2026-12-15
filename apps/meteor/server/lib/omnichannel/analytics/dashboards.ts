@@ -296,22 +296,19 @@ const findAllChatMetricsByAgentAsync = async ({
 		departmentId,
 	});
 
-	const result: Record<string, { open: number; closed: number; onhold?: number }> = {};
+	const result: Record<string, { open: number; closed: number; onhold: number }> = {};
+	const countsOf = (agent: unknown) => {
+		result[String(agent)] ??= { open: 0, closed: 0, onhold: 0 };
+		return result[String(agent)];
+	};
 	open.forEach(({ _id, chats }) => {
-		result[String(_id)] = { open: chats, closed: 0, onhold: 0 };
+		countsOf(_id).open = chats;
 	});
 	closed.forEach(({ _id, chats }) => {
-		result[String(_id)] = {
-			open: result[String(_id)]?.open ?? 0,
-			closed: chats,
-		};
+		countsOf(_id).closed = chats;
 	});
-
 	onhold.forEach(({ _id, chats }) => {
-		result[String(_id)] = {
-			...result[String(_id)],
-			onhold: chats,
-		};
+		countsOf(_id).onhold = chats;
 	});
 	return result;
 };

@@ -59,7 +59,7 @@ const chatsStatusResponseSchema = ajv.compile<{ open: number; closed: number; qu
 	additionalProperties: false,
 });
 
-const chatsPerAgentResponseSchema = ajv.compile<Record<string, { open?: number; closed?: number; onhold?: number }>>({
+const chatsPerAgentResponseSchema = ajv.compile<Record<string, { open: number; closed: number; onhold: number }>>({
 	type: 'object',
 	properties: {
 		success: { type: 'boolean', enum: [true] },
@@ -71,6 +71,7 @@ const chatsPerAgentResponseSchema = ajv.compile<Record<string, { open?: number; 
 			closed: { type: 'number' },
 			onhold: { type: 'number' },
 		},
+		required: ['open', 'closed', 'onhold'],
 		additionalProperties: false,
 	},
 	required: ['success'],
