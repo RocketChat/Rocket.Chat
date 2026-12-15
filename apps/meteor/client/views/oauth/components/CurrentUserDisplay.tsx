@@ -1,10 +1,11 @@
 import type { IUser } from '@rocket.chat/core-typings';
-import { UserCard, UserStatus } from '@rocket.chat/ui-client';
-import { useRolesDescription, useSetting } from '@rocket.chat/ui-contexts';
-import { useMemo } from 'react';
+import { Stack, Text } from '@rocket.chat/fuselage';
+import { UserAvatar } from '@rocket.chat/ui-avatar';
+import { UserStatus } from '@rocket.chat/ui-client';
+import { useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import LocalTime from '../../../components/LocalTime';
+import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
 
 export type CurrentUserDisplayProps = {
 	user: IUser;
@@ -12,30 +13,21 @@ export type CurrentUserDisplayProps = {
 
 const CurrentUserDisplay = ({ user }: CurrentUserDisplayProps) => {
 	const showRealNames = useSetting('UI_Use_Real_Name', false);
-	const getRoles = useRolesDescription();
-
 	const { t } = useTranslation();
-	const { username, avatarETag, name, statusText, nickname, roles, utcOffset } = user;
-
-	const data = useMemo(
-		() => ({
-			username,
-			etag: avatarETag,
-			name: showRealNames ? name : username,
-			nickname,
-			status: <UserStatus.Online />,
-			customStatus: statusText ?? <></>,
-			workspaceRoles: roles && getRoles(roles).join(', '),
-			localTime: typeof utcOffset === 'number' && Number.isFinite(utcOffset) && <LocalTime utcOffset={utcOffset} />,
-		}),
-		[avatarETag, getRoles, name, nickname, roles, showRealNames, statusText, username, utcOffset],
-	);
+	const { username, avatarETag, name, status } = user;
 
 	return (
-		<>
-			<p>{t('core.You_are_logged_in_as')}</p>
-			<UserCard user={data} />
-		</>
+		<Stack gap='x8'>
+			<Text is='p' fontScale='c2' color='hint'>
+				{t('core.You_are_logged_in_as')}
+			</Text>
+			<TableIdentityCell
+				media={username && <UserAvatar username={username} etag={avatarETag} size='x36' />}
+				titleIcon={<UserStatus.UserStatus status={status} />}
+				title={(showRealNames && name) || username}
+				subtitle={username && `@${username}`}
+			/>
+		</Stack>
 	);
 };
 
