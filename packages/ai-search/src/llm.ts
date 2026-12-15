@@ -13,11 +13,26 @@ const getChatCompletionContent = (value: unknown): string | undefined => {
 	}
 
 	const firstChoice = value.choices[0];
-	if (!isRecord(firstChoice) || !isRecord(firstChoice.message) || typeof firstChoice.message.content !== 'string') {
+	if (!isRecord(firstChoice) || !isRecord(firstChoice.message)) {
 		return undefined;
 	}
 
-	return firstChoice.message.content.trim() || undefined;
+	const content = firstChoice.message.content;
+	if (typeof content === 'string') {
+		return content.trim() || undefined;
+	}
+
+	if (!Array.isArray(content)) {
+		return undefined;
+	}
+
+	const text = content
+		.filter((part): part is Record<string, unknown> => isRecord(part) && part.type === 'text' && typeof part.text === 'string')
+		.map((part) => part.text as string)
+		.join('')
+		.trim();
+
+	return text || undefined;
 };
 
 const getModelIds = (value: unknown): string[] => {
