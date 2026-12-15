@@ -506,6 +506,30 @@ describe('hostImplementation', () => {
 		assert.deepStrictEqual(calls, []);
 	});
 
+	it('gives the app id of the context to doCreate when the descriptor carries an app id, and leaves the other fields', async () => {
+		const { ctx, calls } = makeContext();
+
+		await hostImplementation.call(
+			'user.create',
+			{ data: { ...NEW_USER, appId: 'other', type: 'bot' }, options: { verified: true } } as never,
+			ctx,
+		);
+
+		assert.deepStrictEqual(calls, [
+			{ name: 'doCreate', args: [{ ...NEW_USER, appId: 'real-app', type: 'bot' }, 'real-app', { verified: true }] },
+		]);
+	});
+
+	it('leaves the app id out of the descriptor that doCreate gets when the app sends none, and does not change the input', async () => {
+		const { ctx, calls } = makeContext();
+		const data = { ...NEW_USER, type: 'bot' };
+
+		await hostImplementation.call('user.create', { data } as never, ctx);
+
+		assert.deepStrictEqual(calls, [{ name: 'doCreate', args: [{ ...NEW_USER, type: 'bot' }, 'real-app', undefined] }]);
+		assert.ok(!('appId' in (calls[0].args[0] as object)));
+	});
+
 	it('accepts user.create without options and user.endActiveState without a status id', async () => {
 		const { ctx, calls } = makeContext();
 

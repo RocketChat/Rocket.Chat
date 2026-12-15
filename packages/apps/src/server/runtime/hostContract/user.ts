@@ -3,12 +3,16 @@ import type { Handlers } from '@rocket.chat/apps/protocol/dist/rpc/server';
 
 import type { HostContext } from './context';
 
+/** The descriptor of a new user: an app id that it carries is the one of the caller. */
+const withCallerAppId = <T extends { appId?: string | null }>(data: T, appId: string): T =>
+	data.appId === undefined || data.appId === null ? data : { ...data, appId };
+
 export const userHandlers: Handlers<(typeof hostContract)['user'], HostContext> = {
 	getById: ({ ctx, input }) => ctx.bridges.getUserBridge().doGetById(input.id, ctx.appId),
 	getByUsername: ({ ctx, input }) => ctx.bridges.getUserBridge().doGetByUsername(input.username, ctx.appId),
 	getBySipExtension: ({ ctx, input }) => ctx.bridges.getUserBridge().doGetBySipExtension(input.extension, ctx.appId),
 	getAppUser: ({ ctx }) => ctx.bridges.getUserBridge().doGetAppUser(ctx.appId),
-	create: ({ ctx, input }) => ctx.bridges.getUserBridge().doCreate(input.data, ctx.appId, input.options),
+	create: ({ ctx, input }) => ctx.bridges.getUserBridge().doCreate(withCallerAppId(input.data, ctx.appId), ctx.appId, input.options),
 	update: ({ ctx, input }) => ctx.bridges.getUserBridge().doUpdate(input.user, input.updates, ctx.appId),
 	getUserUnreadMessageCount: ({ ctx, input }) => ctx.bridges.getUserBridge().doGetUserUnreadMessageCount(input.uid, ctx.appId),
 	getUserRoomIds: ({ ctx, input }) => ctx.bridges.getUserBridge().doGetUserRoomIds(input.userId, ctx.appId),

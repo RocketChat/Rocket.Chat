@@ -683,7 +683,7 @@ type Accessors = {
 type Case = {
 	name: string;
 	path: keyof typeof legacyEmitters;
-	viaContract: (accessors: Accessors) => Promise<unknown>;
+	viaContract: (accessors: Accessors, appId: string) => Promise<unknown>;
 	/** `appId` is the app id of the connection, for a case whose handler sets a nested app id to it. */
 	viaLegacy: (send: typeof Messenger.sendRequest, appId: string) => Promise<unknown>;
 	/** False when the accessor builds something from the answer, so that only the stub calls and the host answers are compared. */
@@ -1060,6 +1060,25 @@ const cases: Case[] = [
 		path: 'user.create',
 		viaContract: ({ creator }) => creator.finish(new UserBuilder({ ...NEW_USER })),
 		viaLegacy: (send) => legacyEmitters['user.create'](send, { ...NEW_USER }),
+	},
+	{
+		name: 'modifyCreator.finish for a bot user without an app id',
+		path: 'user.create',
+		viaContract: ({ creator }) => creator.finish(creator.startBotUser({ ...NEW_USER })),
+		viaLegacy: (send) => legacyEmitters['user.create'](send, { ...NEW_USER, type: 'bot' as UserType.BOT }),
+	},
+	{
+		name: 'modifyCreator.finish for a bot user with the app id of the connection',
+		path: 'user.create',
+		viaContract: ({ creator }, appId) => creator.finish(creator.startBotUser({ ...NEW_USER, appId })),
+		viaLegacy: (send, appId) => legacyEmitters['user.create'](send, { ...NEW_USER, type: 'bot' as UserType.BOT, appId }),
+	},
+	{
+		// An app id of another app in the descriptor of a new user is the app id of the connection at the host method.
+		name: 'modifyCreator.finish for a bot user with the app id of another app',
+		path: 'user.create',
+		viaContract: ({ creator }) => creator.finish(creator.startBotUser({ ...NEW_USER, appId: 'other-app' })),
+		viaLegacy: (send, appId) => legacyEmitters['user.create'](send, { ...NEW_USER, type: 'bot' as UserType.BOT, appId }),
 	},
 	{
 		name: 'userUpdater.updateStatusText',
@@ -1567,7 +1586,7 @@ describe('the round trip of the host contract', () => {
 				it(`${permitted ? 'with' : 'without'} the permission, makes the same stub calls and answers the same on the contract and the legacy path`, async () => {
 					const legacy = await run(permitted, () => testCase.viaLegacy(Messenger.sendRequest, controller['getAppId']()));
 
-					const contract = await run(permitted, (accessors) => testCase.viaContract(accessors));
+					const contract = await run(permitted, (accessors) => testCase.viaContract(accessors, controller['getAppId']()));
 
 					assert.deepStrictEqual(contract.calls, legacy.calls);
 					if (testCase.compareOutcome !== false) {
