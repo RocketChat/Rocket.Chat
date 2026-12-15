@@ -25,7 +25,7 @@ const CurrentUserDisplay = ({ user }: CurrentUserDisplayProps) => {
 				media={username && <UserAvatar username={username} etag={avatarETag} size='x36' />}
 				titleIcon={<UserStatus.UserStatus status={status} />}
 				title={(showRealNames && name) || username}
-				subtitle={username && `@${username}`}
+				subtitle={username && `@${username.replace(/^@/, '')}`}
 			/>
 		</Stack>
 	);
