@@ -5,6 +5,8 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { createFakeRoom, createFakeSubscription } from '../../../tests/mocks/data';
 import { Rooms } from '../../stores';
 import * as banners from '../banners';
+import { sdk } from '../SDKClient';
+import { settings } from '../settings';
 import { dispatchToastMessage } from '../toast';
 import { e2e } from './rocketchat.e2e';
 import type { E2ERoom } from './rocketchat.e2e.room';
@@ -97,12 +99,57 @@ describe('E2E.decryptSubscription', () => {
 describe('E2E.startClient', () => {
 	afterEach(() => {
 		Reflect.deleteProperty(window, 'isSecureContext');
+		jest.restoreAllMocks();
 	});
 
 	it('should refuse to start on a page that is not served over HTTPS', async () => {
 		Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true });
 
 		await expect(e2e.startClient('user-1')).rejects.toThrow('secure contexts');
+	});
+
+	it('loads existing account keys without looking up the enrollment suite', async () => {
+		Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
+		jest.replaceProperty(e2e as unknown as { userId: string | false }, 'userId', false);
+		const get = jest.spyOn(sdk.rest, 'get').mockResolvedValueOnce({ public_key: 'public', private_key: 'backup' });
+		jest.spyOn(e2e, 'getKeysFromLocalStorage').mockReturnValue({ public_key: 'public', private_key: 'local-private' });
+		const loadKeys = jest.spyOn(e2e, 'loadKeys').mockResolvedValue(undefined);
+		jest.spyOn(e2e, 'setState').mockImplementation(() => undefined);
+
+		await e2e.startClient('existing-user');
+
+		expect(loadKeys).toHaveBeenCalledWith({ public_key: 'public', private_key: 'local-private' });
+		expect(get.mock.calls).toEqual([['/v1/e2e.fetchMyKeys']]);
+	});
+});
+
+describe('E2E account key enrollment', () => {
+	const settingId = 'E2E_New_Account_Key_Suite';
+
+	afterEach(() => jest.restoreAllMocks());
+
+	it('uses the suite returned by the server when the browser still has an older cached suite', async () => {
+		jest.spyOn(settings, 'peek').mockReturnValue('rsa-2048');
+		const get = jest.spyOn(sdk.rest, 'get').mockResolvedValueOnce({ settings: [{ _id: settingId, value: 'hpke-xwing' }] });
+		const loadKeys = jest.spyOn(e2e, 'loadKeys').mockResolvedValue(undefined);
+		jest.spyOn(e2e, 'requestSubscriptionKeys').mockResolvedValue(undefined);
+
+		await e2e.createAndLoadKeys();
+
+		expect(get).toHaveBeenCalledWith('/v1/settings.public', { _id: settingId }, { cache: 'no-store' });
+		expect(loadKeys).toHaveBeenCalledWith({
+			public_key: expect.stringContaining('"suite":"hpke-xwing"'),
+			private_key: expect.stringContaining('"suite":"hpke-xwing"'),
+		});
+	});
+
+	it('does not enroll an account if the server response omits the suite', async () => {
+		jest.spyOn(sdk.rest, 'get').mockResolvedValueOnce({ settings: [] });
+		const loadKeys = jest.spyOn(e2e, 'loadKeys').mockResolvedValue(undefined);
+
+		await expect(e2e.createAndLoadKeys()).rejects.toThrow('E2EE account key suite is unavailable');
+
+		expect(loadKeys).not.toHaveBeenCalled();
 	});
 });
 

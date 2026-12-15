@@ -475,7 +475,13 @@ class E2E extends Emitter {
 
 	async createAndLoadKeys(): Promise<void> {
 		this.setState('LOADING_KEYS');
-		const { publicKey, privateKey } = await RoomKeyWrap.generate(settings.peek<unknown>('E2E_New_Account_Key_Suite'));
+		const suiteSettingId = 'E2E_New_Account_Key_Suite';
+		const { settings: publicSettings } = await sdk.rest.get('/v1/settings.public', { _id: suiteSettingId }, { cache: 'no-store' });
+		const suiteSetting = publicSettings.find(({ _id }) => _id === suiteSettingId);
+		if (typeof suiteSetting?.value !== 'string') {
+			throw new Error('E2EE account key suite is unavailable');
+		}
+		const { publicKey, privateKey } = await RoomKeyWrap.generate(suiteSetting.value);
 		await this.loadKeys({ public_key: publicKey, private_key: privateKey });
 		await this.requestSubscriptionKeys();
 	}
