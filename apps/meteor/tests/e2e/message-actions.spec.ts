@@ -226,18 +226,14 @@ test.describe.serial('message-actions', () => {
 		});
 	});
 
-	const checkForwardedMessage = async (text: string) => {
-		await poHomeChannel.sidebar.getSidebarItemLinkByName(forwardChannel).click();
-		await expect(poHomeChannel.content.getRoomById(forwardChannelId)).toBeVisible();
-		await expect(poHomeChannel.content.lastUserMessage).toContainText(text);
-	};
-
 	test('expect forward message to channel', async () => {
 		const message = 'this is a message to forward to channel';
 		await poHomeChannel.content.sendMessage(message);
 		await poHomeChannel.content.forwardMessage(forwardChannel);
 
-		await checkForwardedMessage(message);
+		await poHomeChannel.navbar.openChat(forwardChannel);
+		await expect(poHomeChannel.content.getRoomById(forwardChannelId)).toBeVisible();
+		await expect(poHomeChannel.content.lastUserMessage).toContainText(message);
 	});
 
 	test('expect forward message to team', async () => {
@@ -261,20 +257,27 @@ test.describe.serial('message-actions', () => {
 		await expect(poHomeChannel.content.lastUserMessage).toContainText(message);
 	});
 
-	[
-		['text file', 'any_file.txt'],
-		['image file', 'test-image.jpeg'],
-		['pdf file', 'test_pdf_file.pdf'],
-		['audio message', 'sample-audio.mp3'],
-		['video message', 'test_video.mp4'],
-	].forEach(([kind, filename]) => {
-		test(`expect forward ${kind} to channel`, async () => {
-			await poHomeChannel.content.sendFileMessage(filename);
-			await poHomeChannel.composer.btnSend.click();
-			await expect(poHomeChannel.content.lastUserMessage).toContainText(filename);
-
-			await poHomeChannel.content.forwardMessage(forwardChannel);
-			await checkForwardedMessage(filename);
-		});
+	test('forward files to a channel', async ({ context }) => {
+		const files = [
+			['text file', 'any_file.txt'],
+			['image file', 'test-image.jpeg'],
+			['pdf file', 'test_pdf_file.pdf'],
+			['audio message', 'sample-audio.mp3'],
+			['video message', 'test_video.mp4'],
+		];
+		const { content, composer } = poHomeChannel;
+		const channel = forwardChannel;
+		const destination = new HomeChannel(await context.newPage());
+		await destination.gotoChannel(channel);
+		await expect(destination.content.getRoomById(forwardChannelId)).toBeVisible();
+		for (const [kind, filename] of files) {
+			await test.step(`expect forward ${kind} to channel`, async () => {
+				await content.sendFileMessage(filename);
+				await composer.btnSend.click();
+				await expect(content.lastUserMessage).toContainText(filename);
+				await content.forwardMessage(channel);
+				await expect(destination.content.lastUserMessage).toContainText(filename);
+			});
+		}
 	});
 });
