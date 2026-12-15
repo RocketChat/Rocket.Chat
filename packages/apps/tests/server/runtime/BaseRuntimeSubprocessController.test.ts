@@ -7,10 +7,12 @@ import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 
 import {
 	INVALID_PARAMS,
+	INVALID_REQUEST,
 	METHOD_NOT_FOUND,
 	SERVER_ERROR,
 	isErrorObject,
 	isSuccessObject,
+	notification,
 	request,
 } from '../../../protocol/src/framing/jsonrpc';
 import type { AppManager } from '../../../src/server/AppManager';
@@ -171,6 +173,167 @@ describe('BaseRuntimeSubprocessController', () => {
 				assert.ok(isSuccessObject(next));
 				assert.strictEqual(next.result, 'random-message-id');
 			});
+		});
+	});
+
+	describe('a message of the host contract', () => {
+		const requestOf = (method: string, params?: unknown) => {
+			const message: Record<string, unknown> = { jsonrpc: '2.0', id: 'requestId', method };
+
+			if (params !== undefined) {
+				message.params = params;
+			}
+
+			return message;
+		};
+
+		const handle = async (message: unknown) => {
+			const send = mock.method(controller['messenger'], 'send', () => Promise.resolve());
+
+			await controller['handleIncomingMessage'](message as never);
+
+			return send;
+		};
+
+		const answerOf = async (message: unknown) => {
+			const send = await handle(message);
+
+			assert.strictEqual(send.mock.calls.length, 1);
+
+			return send.mock.calls[0].arguments[0];
+		};
+
+		const expectErrorCode = async (message: unknown, code: number, label = JSON.stringify(message)) => {
+			const response = await answerOf(message);
+
+			assert.ok(isErrorObject(response), label);
+			assert.strictEqual(response.error.code, code, label);
+		};
+
+		it('routes runtime.ready to the ready event and sends no response', async () => {
+			const onReady = mock.fn();
+			controller.on('ready', onReady);
+
+			const send = await handle(notification('runtime.ready', {}));
+
+			controller.off('ready', onReady);
+			assert.strictEqual(onReady.mock.calls.length, 1);
+			assert.strictEqual(send.mock.calls.length, 0);
+		});
+
+		it('routes runtime.log to the host log and sends no response', async () => {
+			const log = mock.method(console, 'log', () => undefined);
+
+			const send = await handle(notification('runtime.log', { params: ['a line', 2] }));
+
+			assert.deepStrictEqual(log.mock.calls[0].arguments, ['SUBPROCESS LOG', ['a line', 2]]);
+			assert.strictEqual(send.mock.calls.length, 0);
+		});
+
+		['unhandledRejection', 'uncaughtException'].forEach((kind) => {
+			it(`routes runtime.${kind} to the log storage with the error text and sends no response`, async () => {
+				const store = mock.method(controller['logStorage'], 'storeEntries', () => Promise.resolve({} as never));
+
+				const send = await handle(notification(`runtime.${kind}`, { error: 'Error: it broke\n    at here' }));
+
+				assert.strictEqual(send.mock.calls.length, 0);
+				assert.strictEqual(store.mock.calls.length, 1);
+
+				const entry = store.mock.calls[0].arguments[0] as { appId: string; method: string; entries: { args: unknown[] }[] };
+
+				assert.strictEqual(entry.appId, controller['getAppId']());
+				assert.strictEqual(entry.method, `runtime:${kind}`);
+				assert.deepStrictEqual(entry.entries[0].args, ['Error: it broke\n    at here']);
+			});
+		});
+
+		it('answers an unknown method with METHOD_NOT_FOUND', async () => {
+			await expectErrorCode(requestOf('foo.bar', {}), METHOD_NOT_FOUND);
+		});
+
+		it('answers a method that reads as an object key with METHOD_NOT_FOUND and runs no host method', async () => {
+			const doSendEmail = mock.method(manager.getBridges().getEmailBridge(), 'doSendEmail', () => Promise.resolve());
+
+			for (const method of ['__proto__', 'constructor', 'email.constructor', 'email.send.extra', 'email.sendEmail.extra', '']) {
+				await expectErrorCode(requestOf(method, {}), METHOD_NOT_FOUND, method);
+			}
+
+			assert.strictEqual(doSendEmail.mock.calls.length, 0);
+		});
+
+		it('answers a request with no params member and one with params null with INVALID_PARAMS', async () => {
+			const doGetCustomRoles = mock.method(manager.getBridges().getRoleBridge(), 'doGetCustomRoles', () => Promise.resolve([]));
+
+			await expectErrorCode(requestOf('role.getCustomRoles'), INVALID_PARAMS, 'no params');
+			await expectErrorCode(requestOf('role.getCustomRoles', null), INVALID_PARAMS, 'null params');
+
+			assert.strictEqual(doGetCustomRoles.mock.calls.length, 0);
+		});
+
+		it('answers runtime.ready sent as a request with INVALID_REQUEST and fires no ready event', async () => {
+			const onReady = mock.fn();
+			controller.on('ready', onReady);
+
+			await expectErrorCode(requestOf('runtime.ready', {}), INVALID_REQUEST);
+
+			controller.off('ready', onReady);
+			assert.strictEqual(onReady.mock.calls.length, 0);
+		});
+
+		it('runs no handler for an email request sent as a notification, sends no response and logs the failure', async () => {
+			const doSendEmail = mock.method(manager.getBridges().getEmailBridge(), 'doSendEmail', () => Promise.resolve());
+			const logged = mock.method(console, 'error', () => undefined);
+
+			const send = await handle(notification('email.sendEmail', { email: { to: ['a@b.c'], from: 'd@e.f', subject: 's' } }));
+
+			assert.strictEqual(doSendEmail.mock.calls.length, 0);
+			assert.strictEqual(send.mock.calls.length, 0);
+			assert.strictEqual(logged.mock.calls.length, 1);
+			assert.match(String(logged.mock.calls[0].arguments[0]), /email\.sendEmail/);
+		});
+
+		(
+			[
+				['an unknown notification', notification('foo.bar', {})],
+				['runtime.log with invalid params', notification('runtime.log', { params: 'x' })],
+			] as const
+		).forEach(([label, message]) => {
+			it(`sends no response and logs the failure of ${label}, and the next request still gets its response`, async () => {
+				const logged = mock.method(console, 'error', () => undefined);
+				mock.method(manager.getBridges().getRoleBridge(), 'doGetCustomRoles', () => Promise.resolve([]));
+
+				const send = await handle(message);
+
+				assert.strictEqual(send.mock.calls.length, 0);
+				assert.strictEqual(logged.mock.calls.length, 1);
+				assert.ok(String(logged.mock.calls[0].arguments[0]).includes(controller['getAppId']()));
+
+				const response = await answerOf(requestOf('role.getCustomRoles', {}));
+
+				assert.ok(isSuccessObject(response));
+				assert.deepStrictEqual(response.result, []);
+			});
+		});
+
+		it('gives a host method the app id of the controller and returns its result', async () => {
+			const role = { _id: 'admin', name: 'admin' };
+			const doGetOneByIdOrName = mock.method(manager.getBridges().getRoleBridge(), 'doGetOneByIdOrName', () => Promise.resolve(role));
+
+			const response = await answerOf(requestOf('role.getOneByIdOrName', { idOrName: 'admin' }));
+
+			assert.deepStrictEqual(doGetOneByIdOrName.mock.calls[0].arguments, ['admin', controller['getAppId']()]);
+			assert.ok(isSuccessObject(response));
+			assert.deepStrictEqual(response.result, role);
+		});
+
+		it('still runs a bridges: method with the app id in place of APP_ID', async () => {
+			const doCreate = mock.method(manager.getBridges().getMessageBridge(), 'doCreate', () => Promise.resolve('random-message-id'));
+
+			const response = await answerOf(request('requestId', 'bridges:getMessageBridge:doCreate', [{}, 'APP_ID']));
+
+			assert.deepStrictEqual(doCreate.mock.calls[0].arguments, [{}, controller['getAppId']()]);
+			assert.ok(isSuccessObject(response));
+			assert.strictEqual(response.result, 'random-message-id');
 		});
 	});
 });

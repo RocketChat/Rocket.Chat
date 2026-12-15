@@ -131,5 +131,5 @@ export function startMainLoop(): void {
 	}
 
 	// The host waits for this notification before sending any message
-	Messenger.sendNotification({ method: 'ready', params: [] });
+	Messenger.sendNotification({ method: 'runtime.ready', params: {} });
 }

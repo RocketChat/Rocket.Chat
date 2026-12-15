@@ -4,7 +4,6 @@ import { EventEmitter } from 'node:stream';
 import { inspect as utilInspect } from 'node:util';
 
 import { AppStatus, AppStatusUtils } from '@rocket.chat/apps-engine/definition/AppStatus';
-import type { AppMethod } from '@rocket.chat/apps-engine/definition/metadata';
 import { toServerErrorData, toServerErrorMessage } from '@rocket.chat/apps/protocol/dist/framing/errors';
 import * as jsonrpc from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
 import { _zPONG } from '@rocket.chat/apps/protocol/dist/index';
@@ -16,6 +15,8 @@ import { AppResourceBridge } from '../../bridges/AppResourceBridge';
 import type { IParseAppPackageResult } from '../../compiler';
 import { AppConsole, type ILoggerStorageEntry } from '../../logging';
 import type { AppLogStorage, IAppStorageItem } from '../../storage';
+import { hostImplementation, type HostContext } from '../hostContract';
+import type { UnhandledErrorKind } from '../hostContract/context';
 import type { IRuntimeController } from '../IRuntimeController';
 import { bundleLegacyApp } from './bundler';
 import { LivenessManager } from './LivenessManager';
@@ -88,6 +89,8 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 
 	private readonly bridges: AppBridges;
 
+	private readonly hostContext: HostContext;
+
 	private readonly appResourceBridge: AppResourceBridge;
 
 	private readonly messenger: ProcessMessenger;
@@ -126,6 +129,19 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 		// Shared, engine-owned instance (stateless, keyed by appId per call) - one AppResourceBridge
 		// serves every subprocess controller rather than each controller owning its own.
 		this.appResourceBridge = manager.getAppResourceBridge();
+
+		this.hostContext = {
+			appId: appPackage.info.id,
+			bridges: this.bridges,
+			debug: this.debug,
+			onReady: () => {
+				this.emit('ready');
+			},
+			onLog: (params) => {
+				console.log('SUBPROCESS LOG', params);
+			},
+			onUnhandledError: (kind, error) => this.logUnhandledError(kind, error),
+		};
 	}
 
 	/**
@@ -472,31 +488,25 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 			return;
 		}
 
-		switch (method) {
-			case 'ready':
-				this.emit('ready');
-				break;
-			case 'log':
-				console.log('SUBPROCESS LOG', message);
-				break;
-			case 'unhandledRejection':
-			case 'uncaughtException':
-				await this.logUnhandledError(`runtime:${method}`, message);
-				break;
-			default:
-				console.warn('Unrecognized method from sub process');
-				break;
+		try {
+			const response = await hostImplementation.dispatch(message, this.hostContext);
+
+			if (response) {
+				this.messenger.send(response).catch((error) => {
+					console.error(`[${this.getAppId()}] Failed to send the result of "${method}" to the subprocess`, error);
+				});
+			}
+		} catch (error) {
+			// Only a notification rejects: a request always gets a response from `dispatch`
+			console.error(`[${this.getAppId()}] The host failed a "${method}" notification from the subprocess`, error);
 		}
 	}
 
-	private async logUnhandledError(
-		method: `${AppMethod.RUNTIME_UNCAUGHT_EXCEPTION | AppMethod.RUNTIME_UNHANDLED_REJECTION}`,
-		message: jsonrpc.RequestObject | jsonrpc.NotificationObject,
-	) {
-		this.debug('Unhandled error of type "%s" caught in subprocess', method);
+	private async logUnhandledError(kind: UnhandledErrorKind, error: string) {
+		this.debug('Unhandled error of type "%s" caught in subprocess', kind);
 
-		const logger = new AppConsole(method);
-		logger.error(message);
+		const logger = new AppConsole(`runtime:${kind}`);
+		logger.error(error);
 
 		await this.logStorage.storeEntries(AppConsole.toStorageEntry(this.getAppId(), logger));
 	}
