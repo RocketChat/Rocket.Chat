@@ -4,7 +4,6 @@ import { Subscriptions, Users, Rooms } from '@rocket.chat/models';
 import { settings } from '../settings';
 import { i18n } from './i18n';
 import { isUserIdFederated } from './isUserIdFederated';
-import { SystemLogger } from './logger/system';
 import * as Mailer from './notifications/email/api';
 import { notifyOnUserChange, notifyOnSubscriptionChangedByUserId } from './notifyListener';
 
@@ -70,7 +69,7 @@ export async function resetUserE2EEncriptionKey(uid: string, notifyUser: boolean
 
 	// Prevent disconnected clients from resuming with their old tokens.
 	await Users.unsetLoginTokens(uid);
-	void api.broadcast('user.forceLogout', uid).catch((err) => SystemLogger.error({ msg: 'Failed to send event user.forceLogout', err }));
+	void api.broadcast('user.forceLogout', uid);
 
 	if (responses[1]?.modifiedCount) {
 		void notifyOnSubscriptionChangedByUserId(uid);

@@ -11,4 +11,4 @@
 
 Fixes microservices crashing when an event cannot be sent, for example when it exceeds the NATS payload limit. The service logs the failure and keeps running.
 
-Device logout now revokes the login token and records the logout even if the request to disconnect the live session fails. In that case, the logout endpoint returns HTTP 500. E2E key reset revokes login tokens before requesting disconnection and no longer waits for the broadcast.
+Device logout and E2E key reset now revoke the login tokens before disconnecting the live sessions, so a failed disconnect no longer leaves the session valid.

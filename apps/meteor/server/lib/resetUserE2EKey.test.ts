@@ -8,7 +8,6 @@ import sinon from 'sinon';
 const sandbox = sinon.createSandbox();
 
 const broadcast = sandbox.stub();
-const logError = sandbox.stub();
 const Users = { findOneById: sandbox.stub(), resetE2EKey: sandbox.stub(), unsetLoginTokens: sandbox.stub() };
 const Subscriptions = { resetUserE2EKey: sandbox.stub() };
 const Rooms = { removeUserFromE2EEQueue: sandbox.stub() };
@@ -43,7 +42,6 @@ describe('resetUserE2EEncriptionKey', () => {
 		mock.module('@rocket.chat/core-services', { exports: { api: { broadcast }, ClientSafeError } });
 		mock.module('./i18n', { exports: { i18n: { getFixedT } } });
 		mock.module('./isUserIdFederated', { exports: { isUserIdFederated } });
-		mock.module('./logger/system', { exports: { SystemLogger: { error: logError } } });
 		mock.module('./notifications/email/api', { exports: { send: sendEmail } });
 		mock.module('./notifyListener', { exports: { notifyOnUserChange, notifyOnSubscriptionChangedByUserId } });
 		mock.module('../settings', { exports: { settings: { get: settingsGet } } });
@@ -227,15 +225,6 @@ describe('resetUserE2EEncriptionKey', () => {
 			expect(error.details).to.deep.equal({ function: 'resetUserE2EEncriptionKey', message: 'mailbox full' });
 			expect(sendEmail.callCount).to.be.equal(2);
 			expectNoKeyOrSessionCleanup();
-		});
-
-		it('should log a rejected logout broadcast and still announce the reset', async () => {
-			const err = new Error('broker unavailable');
-			broadcast.rejects(err);
-
-			expect(await resetUserE2EEncriptionKey(UID, false)).to.be.equal(true);
-			sinon.assert.calledOnceWithMatch(logError, { err });
-			sinon.assert.calledOnce(notifyOnUserChange);
 		});
 
 		it('should stop before broadcasting logout if token revocation fails', async () => {

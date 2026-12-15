@@ -42,12 +42,12 @@ export class InstanceService extends ServiceClassInternal implements IInstanceSe
 	private troubleshootDisableInstanceBroadcast = false;
 
 	private readonly clusterTransport: ClusterTransport = {
-		publish: async (event, args) => {
+		publish: (event, args) => {
 			if (this.troubleshootDisableInstanceBroadcast) {
 				return;
 			}
 
-			return this.broker.broadcast('event', { event, args });
+			void this.broker.broadcast('event', { event, args });
 		},
 	};
 

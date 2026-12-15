@@ -32,7 +32,6 @@ describe('session logout', () => {
 				routes[path] = action;
 			},
 			success: (body: unknown) => body,
-			internalError: (error: string) => ({ statusCode: 500, error }),
 		};
 		mock.module('../../../server/api/api', { exports: { API: { v1 } } });
 		await import('./sessions');
@@ -50,7 +49,7 @@ describe('session logout', () => {
 		['sessions/logout.me', 'owner'],
 		['sessions/logout', 'admin'],
 	]) {
-		it(`revokes the token and reports a failed disconnect for ${path}`, async () => {
+		it(`revokes the token and succeeds when the disconnect fails for ${path}`, async () => {
 			broadcast.rejects(new Error('broker unavailable'));
 			const result = await routes[path].call({ userId, bodyParams: { sessionId: 'session' } });
 
@@ -61,7 +60,7 @@ describe('session logout', () => {
 				loginToken: 'token',
 				...(userId === 'admin' && { logoutBy: 'admin' }),
 			});
-			expect(result).to.have.property('statusCode', 500);
+			expect(result).to.deep.equal({ sessionId: 'session' });
 		});
 
 		it(`returns the session ID when ${path} sends the disconnect`, async () => {
