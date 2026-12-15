@@ -42,6 +42,7 @@ jest.mock('./hooks/useMessageSearchProviderQuery', () => ({
 jest.mock('./hooks/useLocalSearchIndexBackend', () => ({
 	useLocalSearchIndexBackend: () => mockBackend,
 	useLocalSearchIndexStatus: () => (mockBackend ? 'open' : (mockIndexStatus ?? 'closed')),
+	useLocalSearchIndexRoomActions: jest.requireActual('./hooks/useLocalSearchIndexBackend').useLocalSearchIndexRoomActions,
 }));
 
 jest.mock('./hooks/useLocalSearchIndexProgress', () => ({
