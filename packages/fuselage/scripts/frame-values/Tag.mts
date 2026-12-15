@@ -59,8 +59,7 @@ const generate = () => {
 		...fontScale('micro'),
 	};
 
-	// A disabled tag keeps the secondary fill and dims its text like a disabled secondary button; one that is clickable
-	// and disabled still answers a press, so its tone comes back on hover
+	// A disabled tag keeps the secondary fill and dims its text like a disabled secondary button, and like it does not react to hover
 	const muted = { color: themed('button-font-on-secondary-disabled'), background: themed('button-background-secondary-default') };
 	const paints = Object.fromEntries(
 		Object.entries(tones).flatMap(([name, tone]) => {
@@ -72,10 +71,6 @@ const generate = () => {
 				[`${name}|rest`, { color, backgroundColor: background }],
 				[`${name}|clickable`, { cursor: 'pointer', color, backgroundColor: { default: background, hover } }],
 				[`${name}|muted`, { cursor: 'not-allowed', color: muted.color, backgroundColor: muted.background }],
-				[
-					`${name}|clickable-disabled`,
-					{ cursor: 'not-allowed', color: muted.color, backgroundColor: { default: muted.background, hover } },
-				],
 			];
 		}),
 	);

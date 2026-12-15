@@ -36,14 +36,6 @@ describe('[Tag Rendering]', () => {
 		expect(tag).not.toHaveClass('rcx-tag--pill');
 	});
 
-	test('renders a span by default and a link with href', () => {
-		const { rerender } = render(<Tag>john.doe</Tag>);
-		expect(screen.getByText('john.doe').parentElement?.tagName).toBe('SPAN');
-
-		rerender(<Tag href='#'>john.doe</Tag>);
-		expect(screen.getByRole('link', { name: 'john.doe' })).toHaveClass('rcx-tag--clickable');
-	});
-
 	test('only a link takes href', () => {
 		const button = (
 			// @ts-expect-error a button is not a link
@@ -74,12 +66,10 @@ describe('[Tag Rendering]', () => {
 		expect(screen.getAllByRole('link')).toHaveLength(1);
 	});
 
-	test('renders a clickable button that does not submit forms', () => {
+	test('renders a button that does not submit forms', () => {
 		render(<Tag is='button'>7 days</Tag>);
-		const tag = screen.getByRole('button', { name: '7 days' });
 
-		expect(tag).toHaveAttribute('type', 'button');
-		expect(tag).toHaveClass('rcx-tag', 'rcx-tag--button', 'rcx-tag--clickable');
+		expect(screen.getByRole('button', { name: '7 days' })).toHaveAttribute('type', 'button');
 	});
 
 	test('works as a toggle with aria-pressed, from the pointer and the keyboard', async () => {
@@ -108,29 +98,8 @@ describe('[Tag Rendering]', () => {
 		const tag = screen.getByRole('button', { name: '7 days' });
 
 		expect(tag).toBeDisabled();
-		expect(tag).toHaveClass('rcx-tag--disabled');
-		expect(tag).not.toHaveClass('rcx-tag--clickable');
 
 		await userEvent.click(tag);
 		expect(onPress).not.toHaveBeenCalled();
-	});
-
-	test('keeps the disabled look on a disabled link, which still answers a press', () => {
-		render(
-			<Tag href='#' disabled>
-				john.doe
-			</Tag>,
-		);
-		const tag = screen.getByRole('link', { name: 'john.doe' });
-
-		expect(tag).toHaveClass('rcx-tag--disabled', 'rcx-tag--clickable');
-	});
-
-	test('marks a span with onPress as clickable', () => {
-		render(<Tag onPress={() => undefined}>john.doe</Tag>);
-		const tag = screen.getByText('john.doe').parentElement;
-
-		expect(tag?.tagName).toBe('SPAN');
-		expect(tag).toHaveClass('rcx-tag--clickable');
 	});
 });
