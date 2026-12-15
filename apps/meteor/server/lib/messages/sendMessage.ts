@@ -41,6 +41,7 @@ const validFullURLParam = (value: unknown) => {
 const validPartialURLParam = (value: unknown) => {
 	if (
 		typeof value !== 'string' ||
+		value === '' ||
 		(!isRelativeURL(value) && !isAbsoluteURL(value) && !value.startsWith(FileUpload.getPath())) ||
 		/^javascript:/i.test(value)
 	) {
