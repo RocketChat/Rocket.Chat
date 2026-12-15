@@ -25,6 +25,13 @@ function DepartmentAgentsTable({ control, register, 'aria-labelledby': ariaLabel
 
 	const columns: TableColumnWidth[] = ['x200', 'x140', 'x120', 'x40'];
 
+	const handleRemove = (index: number) => {
+		remove(index);
+		if (page.length === 1 && current > 0) {
+			onSetCurrent(Math.max(0, current - itemsPerPage));
+		}
+	};
+
 	return (
 		<>
 			<AddAgent aria-labelledby={ariaLabelledBy} agentList={agentList} onAdd={append} />
@@ -36,9 +43,12 @@ function DepartmentAgentsTable({ control, register, 'aria-labelledby': ariaLabel
 					<GenericTableHeaderCell>{t('Remove')}</GenericTableHeaderCell>
 				</GenericTableHeader>
 				<GenericTableBody>
-					{page.map((agent, index) => (
-						<AgentRow key={agent.id} index={index} agent={agent} register={register} onRemove={() => remove(index)} />
-					))}
+					{page.map((agent, index) => {
+						const actualIndex = current + index;
+						return (
+							<AgentRow key={agent.id} index={actualIndex} agent={agent} register={register} onRemove={() => handleRemove(actualIndex)} />
+						);
+					})}
 				</GenericTableBody>
 			</GenericTable>
 			<Pagination
