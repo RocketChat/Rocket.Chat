@@ -221,6 +221,7 @@ not import Zod.
 | `role` | `getOneByIdOrName`, `getCustomRoles` | request |
 | `room` | `create`, `getById`, `getByName`, `getCreatorById`, `getCreatorByName`, `getDirectByUsernames`, `getMembers`, `getAllRooms`, `update`, `createDiscussion`, `delete`, `getModerators`, `getOwners`, `getLeaders`, `getMessages`, `removeUsers`, `getUnreadByUser`, `getUserUnreadMessageCount` | request |
 | `runtime` | `ready`, `log`, `unhandledRejection`, `uncaughtException` | notification |
+| `user` | `getById`, `getByUsername`, `getBySipExtension`, `getAppUser`, `create`, `update`, `getUserUnreadMessageCount`, `getUserRoomIds`, `deleteUsersCreatedByApp`, `deactivate`, `setActiveState`, `endActiveState` | request |
 
 `index.ts` exports `hostContract` and its type. `shared.ts` holds the schemas that more than one
 domain uses. The host binds the handlers in `src/server/runtime/hostContract/`. ⏳ D1 and D2 add
@@ -253,7 +254,7 @@ packages/apps/protocol/
 │   ├── index.ts              exports the control frames, the contract builders, `implement`,
 │   │                         the sanitizer and the secure fields
 │   ├── contracts/
-│   │   └── hostContract/     the app→host contract: index.ts, email.ts, message.ts, role.ts, room.ts, runtime.ts, shared.ts
+│   │   └── hostContract/     the app→host contract: index.ts, email.ts, message.ts, role.ts, room.ts, runtime.ts, shared.ts, user.ts
 │   ├── framing/
 │   │   ├── control.ts        _zPING / _zPONG + isControlFrame
 │   │   ├── errors.ts         the error codes and the data shape of each

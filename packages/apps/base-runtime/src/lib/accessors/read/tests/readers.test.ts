@@ -114,18 +114,18 @@ describe('Reader family (base-runtime)', () => {
 	describe('UserRead', () => {
 		it('getBySipExtension short-circuits to undefined for an empty extension (no bridge call)', async () => {
 			const { rec, senderFn } = setup();
-			assert.strictEqual(await new UserRead(senderFn).getBySipExtension(''), undefined);
+			assert.strictEqual(await new UserRead(createHostClient(senderFn)).getBySipExtension(''), undefined);
 			assert.strictEqual(rec.emitted().length, 0);
 		});
 
-		it('getAppUser defaults to the APP_ID sentinel but forwards an explicit app id raw', async () => {
+		it('getAppUser sends no params, whether or not the caller passes an app id', async () => {
 			const a = setup();
-			await new UserRead(a.senderFn).getAppUser();
-			assert.deepStrictEqual(a.rec.emitted()[0], { method: 'bridges:getUserBridge:doGetAppUser', params: ['APP_ID'] });
+			await new UserRead(createHostClient(a.senderFn)).getAppUser();
+			assert.deepStrictEqual(a.rec.emitted()[0], { method: 'user.getAppUser', params: {} });
 
 			const b = setup();
-			await new UserRead(b.senderFn).getAppUser('another-app');
-			assert.deepStrictEqual(b.rec.emitted()[0], { method: 'bridges:getUserBridge:doGetAppUser', params: ['another-app'] });
+			await new UserRead(createHostClient(b.senderFn)).getAppUser('another-app');
+			assert.deepStrictEqual(b.rec.emitted()[0], { method: 'user.getAppUser', params: {} });
 		});
 	});
 

@@ -2,6 +2,7 @@ import * as assert from 'node:assert';
 import { after, beforeEach, describe, it } from 'node:test';
 
 import { AppObjectRegistry } from '../../../../AppObjectRegistry';
+import { createHostClient } from '../../../host';
 import { createRecordingSender } from '../../tests/helpers/parityHarness';
 import { LivechatUpdater } from '../LivechatUpdater';
 import { ModerationModify } from '../ModerationModify';
@@ -55,12 +56,12 @@ describe('Modify accessors (base-runtime)', () => {
 			);
 		});
 
-		it('deleteUsers forwards the app-supplied appId argument raw (not the sentinel)', async () => {
+		it('deleteUsers sends the app-supplied app id as targetAppId (not the sentinel)', async () => {
 			const { rec, sender } = setup();
 			await new ModifyDeleter(sender).deleteUsers('target-app', 'bot' as any);
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getUserBridge:doDeleteUsersCreatedByApp',
-				params: ['target-app', 'bot'],
+				method: 'user.deleteUsersCreatedByApp',
+				params: { targetAppId: 'target-app', type: 'bot' },
 			});
 		});
 	});
@@ -110,19 +111,19 @@ describe('Modify accessors (base-runtime)', () => {
 	describe('UserUpdater', () => {
 		it('updateStatus wraps statusText+status into a partial user update', async () => {
 			const { rec, sender } = setup();
-			await new UserUpdater(sender).updateStatus({ id: 'u1' } as any, 'brb', 'online' as any);
+			await new UserUpdater(createHostClient(sender)).updateStatus({ id: 'u1' } as any, 'brb', 'online' as any);
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getUserBridge:doUpdate',
-				params: [{ id: 'u1' }, { statusText: 'brb', status: 'online' }, 'APP_ID'],
+				method: 'user.update',
+				params: { user: { id: 'u1' }, updates: { statusText: 'brb', status: 'online' } },
 			});
 		});
 
-		it('endActiveState sends the sentinel in the middle position, statusId last', async () => {
+		it('endActiveState sends the user id and the status id', async () => {
 			const { rec, sender } = setup();
-			await new UserUpdater(sender).endActiveState('u1', 'status-1');
+			await new UserUpdater(createHostClient(sender)).endActiveState('u1', 'status-1');
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getUserBridge:doEndActiveState',
-				params: ['u1', 'APP_ID', 'status-1'],
+				method: 'user.endActiveState',
+				params: { userId: 'u1', statusId: 'status-1' },
 			});
 		});
 	});

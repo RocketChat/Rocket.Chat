@@ -100,6 +100,18 @@ describe('hostContract', () => {
 				'runtime.log',
 				'runtime.unhandledRejection',
 				'runtime.uncaughtException',
+				'user.getById',
+				'user.getByUsername',
+				'user.getBySipExtension',
+				'user.getAppUser',
+				'user.create',
+				'user.update',
+				'user.getUserUnreadMessageCount',
+				'user.getUserRoomIds',
+				'user.deleteUsersCreatedByApp',
+				'user.deactivate',
+				'user.setActiveState',
+				'user.endActiveState',
 			],
 		);
 	});

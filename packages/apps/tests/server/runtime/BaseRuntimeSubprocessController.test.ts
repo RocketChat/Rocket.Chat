@@ -401,6 +401,32 @@ describe('BaseRuntimeSubprocessController', () => {
 			});
 		});
 
+		describe('with the user paths', () => {
+			const appUser = { id: 'u1', username: 'app.user' };
+
+			it('runs the handler of user.getAppUser with {} and gives the host method the app id of the controller', async () => {
+				const doGetAppUser = mock.method(manager.getBridges().getUserBridge(), 'doGetAppUser', () => Promise.resolve(appUser as never));
+
+				const response = await answerOf(requestOf('user.getAppUser', {}));
+
+				assert.deepStrictEqual(
+					doGetAppUser.mock.calls.map((call) => call.arguments),
+					[[controller['getAppId']()]],
+				);
+				assert.ok(isSuccessObject(response));
+				assert.deepStrictEqual(response.result, appUser);
+			});
+
+			it('answers a user.getAppUser request with no params member and one with params null with INVALID_PARAMS', async () => {
+				const doGetAppUser = mock.method(manager.getBridges().getUserBridge(), 'doGetAppUser', () => Promise.resolve(appUser as never));
+
+				await expectErrorCode(requestOf('user.getAppUser'), INVALID_PARAMS, 'no params');
+				await expectErrorCode(requestOf('user.getAppUser', null), INVALID_PARAMS, 'null params');
+
+				assert.strictEqual(doGetAppUser.mock.calls.length, 0);
+			});
+		});
+
 		it('still runs a bridges: method with the app id in place of APP_ID', async () => {
 			const doCreate = mock.method(manager.getBridges().getMessageBridge(), 'doCreate', () => Promise.resolve('random-message-id'));
 

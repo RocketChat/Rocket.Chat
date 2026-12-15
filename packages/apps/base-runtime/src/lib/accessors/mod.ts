@@ -293,7 +293,7 @@ export class AppAccessors {
 				new MessageRead(createHostClient(this.senderFn)),
 				new PersistenceRead(this.senderFn),
 				new RoomRead(createHostClient(this.senderFn)),
-				new UserRead(this.senderFn),
+				new UserRead(createHostClient(this.senderFn)),
 				this.getNotifier(),
 				new LivechatRead(this.senderFn),
 				new UploadRead(this.senderFn),

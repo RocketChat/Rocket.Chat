@@ -2,40 +2,39 @@ import type { IUserUpdater } from '@rocket.chat/apps-engine/definition/accessors
 import type { UserStatusConnection } from '@rocket.chat/apps-engine/definition/users';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users/IUser';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
-import type * as Messenger from '../../messenger';
+import type { HostClient } from '../../host';
 
 export class UserUpdater implements IUserUpdater {
-	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
+	constructor(private readonly host: HostClient) {}
 
 	public async updateStatusText(user: IUser, statusText: IUser['statusText']) {
-		return bridgeCall<boolean>(this.senderFn, 'getUserBridge', 'doUpdate', user, { statusText }, 'APP_ID');
+		return this.host.request('user.update', { user, updates: { statusText } });
 	}
 
 	public async updateStatus(user: IUser, statusText: IUser['statusText'], status: UserStatusConnection) {
-		return bridgeCall<boolean>(this.senderFn, 'getUserBridge', 'doUpdate', user, { statusText, status }, 'APP_ID');
+		return this.host.request('user.update', { user, updates: { statusText, status } });
 	}
 
 	public async updateBio(user: IUser, bio: IUser['bio']) {
-		return bridgeCall<boolean>(this.senderFn, 'getUserBridge', 'doUpdate', user, { bio }, 'APP_ID');
+		return this.host.request('user.update', { user, updates: { bio } });
 	}
 
 	public async updateCustomFields(user: IUser, customFields: IUser['customFields']) {
-		return bridgeCall<boolean>(this.senderFn, 'getUserBridge', 'doUpdate', user, { customFields }, 'APP_ID');
+		return this.host.request('user.update', { user, updates: { customFields } });
 	}
 
 	public async deactivate(userId: IUser['id'], confirmRelinquish: boolean) {
-		return bridgeCall<boolean>(this.senderFn, 'getUserBridge', 'doDeactivate', userId, confirmRelinquish, 'APP_ID');
+		return this.host.request('user.deactivate', { userId, confirmRelinquish });
 	}
 
 	public async setActiveState(
 		userId: IUser['id'],
 		state: Pick<IUser, 'statusDefault' | 'statusSource' | 'statusText' | 'statusExpiresAt' | 'statusId'>,
 	): Promise<void> {
-		await bridgeCall(this.senderFn, 'getUserBridge', 'doSetActiveState', userId, state, 'APP_ID');
+		await this.host.request('user.setActiveState', { userId, state });
 	}
 
 	public async endActiveState(userId: IUser['id'], statusId?: string): Promise<void> {
-		await bridgeCall(this.senderFn, 'getUserBridge', 'doEndActiveState', userId, 'APP_ID', statusId);
+		await this.host.request('user.endActiveState', { userId, statusId });
 	}
 }

@@ -8,11 +8,12 @@ import { messageHandlers } from './message';
 import { roleHandlers } from './role';
 import { roomHandlers } from './room';
 import { runtimeHandlers } from './runtime';
+import { userHandlers } from './user';
 
 export type { HostContext } from './context';
 
 export const hostImplementation = implement<typeof hostContract, HostContext>(
 	hostContract,
-	{ email: emailHandlers, message: messageHandlers, role: roleHandlers, room: roomHandlers, runtime: runtimeHandlers },
+	{ email: emailHandlers, message: messageHandlers, role: roleHandlers, room: roomHandlers, runtime: runtimeHandlers, user: userHandlers },
 	{ use: [debugMiddleware] },
 );

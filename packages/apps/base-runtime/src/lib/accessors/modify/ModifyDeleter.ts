@@ -2,7 +2,6 @@ import type { IModifyDeleter } from '@rocket.chat/apps-engine/definition/accesso
 import type { IMessage } from '@rocket.chat/apps-engine/definition/messages';
 import type { IUser, UserType } from '@rocket.chat/apps-engine/definition/users';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
 import { createHostClient } from '../../host';
 import type * as Messenger from '../../messenger';
 
@@ -15,11 +14,8 @@ export class ModifyDeleter implements IModifyDeleter {
 		await this.host.request('room.delete', { room: roomId });
 	}
 
-	// `appId` here is an app-supplied argument identifying which app's users to delete, not caller
-	// identity, so it is forwarded raw (see
-	// docs/proposals/apps-accessor-consolidation/base-runtime-app-id-exceptions.md, bucket B).
 	public async deleteUsers(appId: Exclude<IUser['appId'], undefined>, userType: UserType.APP | UserType.BOT): Promise<boolean> {
-		return bridgeCall<boolean>(this.senderFn, 'getUserBridge', 'doDeleteUsersCreatedByApp', appId, userType);
+		return this.host.request('user.deleteUsersCreatedByApp', { targetAppId: appId, type: userType });
 	}
 
 	public async deleteMessage(message: IMessage, user: IUser): Promise<void> {

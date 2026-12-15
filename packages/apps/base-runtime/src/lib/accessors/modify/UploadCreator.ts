@@ -5,14 +5,17 @@ import type { IUploadDetails } from '@rocket.chat/apps-engine/definition/uploads
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 
 import { bridgeCall } from '../../bridges/bridgeCall';
+import { createHostClient } from '../../host';
 import type * as Messenger from '../../messenger';
 
 export class UploadCreator implements IUploadCreator {
+	private readonly host = createHostClient((request) => this.senderFn(request));
+
 	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
 
 	public async uploadBuffer(buffer: Buffer, descriptor: IUploadDescriptor): Promise<IUpload> {
 		if (!Object.hasOwn(descriptor, 'user') && !descriptor.visitorToken) {
-			descriptor.user = (await bridgeCall(this.senderFn, 'getUserBridge', 'doGetAppUser', 'APP_ID')) as IUser;
+			descriptor.user = (await this.host.request('user.getAppUser', {})) as IUser;
 		}
 
 		const details = {

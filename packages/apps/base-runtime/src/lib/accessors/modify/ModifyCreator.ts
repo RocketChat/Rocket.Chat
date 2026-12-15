@@ -147,7 +147,7 @@ export class ModifyCreator implements IModifyCreator {
 		delete result.id;
 
 		if (!result.sender?.id) {
-			const appUser = await bridgeCall(this.senderFn, 'getUserBridge', 'doGetAppUser', 'APP_ID');
+			const appUser = await this.host.request('user.getAppUser', {});
 
 			if (!appUser) {
 				throw new Error('Invalid sender assigned to the message.');
@@ -270,7 +270,7 @@ export class ModifyCreator implements IModifyCreator {
 	private async _finishUser(builder: IUserBuilder): Promise<string> {
 		const user = builder.getUser();
 
-		const createdUserId = (await bridgeCall(this.senderFn, 'getUserBridge', 'doCreate', user, 'APP_ID')) as string;
+		const createdUserId = await this.host.request('user.create', { data: user });
 
 		return String(createdUserId);
 	}

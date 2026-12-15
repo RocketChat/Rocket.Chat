@@ -111,8 +111,8 @@ describe('ModifyUpdater', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[0].arguments, [
 			{
-				method: 'bridges:getUserBridge:doUpdate',
-				params: [{ id: '123' }, { statusText: 'Hello World' }, 'APP_ID'],
+				method: 'user.update',
+				params: { user: { id: '123' }, updates: { statusText: 'Hello World' } },
 			},
 		]);
 

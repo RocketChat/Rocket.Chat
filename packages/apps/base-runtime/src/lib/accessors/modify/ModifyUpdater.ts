@@ -31,7 +31,7 @@ export class ModifyUpdater implements IModifyUpdater {
 		// Thunks, not `this.senderFn` directly: these sub-accessors are built eagerly, so capturing
 		// the function here would pin them to it before a test could swap it out.
 		this.livechatUpdater = new LivechatUpdater((request) => this.senderFn(request));
-		this.userUpdater = new UserUpdater((request) => this.senderFn(request));
+		this.userUpdater = new UserUpdater(this.host);
 		this.messageUpdater = new MessageUpdater(this.host);
 	}
 

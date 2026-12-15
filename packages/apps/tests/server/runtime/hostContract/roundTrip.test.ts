@@ -10,11 +10,12 @@ import type { IMessage, IMessageRaw, Reaction } from '@rocket.chat/apps-engine/d
 import type { IRole } from '@rocket.chat/apps-engine/definition/roles';
 import type { IRoom, IRoomRaw } from '@rocket.chat/apps-engine/definition/rooms';
 import type { GetMessagesOptions, GetRoomsFilters, GetRoomsOptions } from '@rocket.chat/apps-engine/definition/rooms/IGetMessagesOptions';
-import type { IUser } from '@rocket.chat/apps-engine/definition/users';
+import type { IUser, IUserCreationOptions, UserType } from '@rocket.chat/apps-engine/definition/users';
 import { isErrorObject, isSuccessObject, type JsonRpc } from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
 
 import { MessageBuilder } from '../../../../base-runtime/src/lib/accessors/builders/MessageBuilder';
 import { RoomBuilder } from '../../../../base-runtime/src/lib/accessors/builders/RoomBuilder';
+import { UserBuilder } from '../../../../base-runtime/src/lib/accessors/builders/UserBuilder';
 import { MessageExtender } from '../../../../base-runtime/src/lib/accessors/extenders/MessageExtender';
 import { RoomExtender } from '../../../../base-runtime/src/lib/accessors/extenders/RoomExtender';
 import { EmailCreator } from '../../../../base-runtime/src/lib/accessors/modify/EmailCreator';
@@ -27,6 +28,7 @@ import { Notifier } from '../../../../base-runtime/src/lib/accessors/notifier';
 import { MessageRead } from '../../../../base-runtime/src/lib/accessors/read/MessageRead';
 import { RoleRead } from '../../../../base-runtime/src/lib/accessors/read/RoleRead';
 import { RoomRead } from '../../../../base-runtime/src/lib/accessors/read/RoomRead';
+import { UserRead } from '../../../../base-runtime/src/lib/accessors/read/UserRead';
 import { bridgeCall } from '../../../../base-runtime/src/lib/bridges/bridgeCall';
 import { createHostClient } from '../../../../base-runtime/src/lib/host';
 import * as Messenger from '../../../../base-runtime/src/lib/messenger';
@@ -40,6 +42,7 @@ import type { ITypingDescriptor } from '../../../../src/server/bridges/MessageBr
 import { MessageBridge } from '../../../../src/server/bridges/MessageBridge';
 import { RoleBridge } from '../../../../src/server/bridges/RoleBridge';
 import { RoomBridge } from '../../../../src/server/bridges/RoomBridge';
+import { UserBridge } from '../../../../src/server/bridges/UserBridge';
 import type { IParseAppPackageResult } from '../../../../src/server/compiler';
 import { AppPermissionManager } from '../../../../src/server/managers/AppPermissionManager';
 import { AppPermissions } from '../../../../src/server/permissions/AppPermissions';
@@ -215,6 +218,88 @@ class RecordingRoomBridge extends RoomBridge {
 	}
 }
 
+class RecordingUserBridge extends UserBridge {
+	public readonly calls: StubCall[] = [];
+
+	protected async getById(...args: [string, string]): Promise<IUser> {
+		this.calls.push({ bridge: 'user', method: 'getById', args });
+
+		return USER;
+	}
+
+	protected async getByUsername(...args: [string, string]): Promise<IUser> {
+		this.calls.push({ bridge: 'user', method: 'getByUsername', args });
+
+		return USER;
+	}
+
+	protected async getBySipExtension(...args: [string, string]): Promise<IUser | undefined> {
+		this.calls.push({ bridge: 'user', method: 'getBySipExtension', args });
+
+		return USER;
+	}
+
+	protected async getAppUser(...args: [string | undefined]): Promise<IUser | undefined> {
+		this.calls.push({ bridge: 'user', method: 'getAppUser', args });
+
+		return USER;
+	}
+
+	protected async getActiveUserCount(): Promise<number> {
+		throw new Error('no accessor reads the active user count');
+	}
+
+	protected async getUserUnreadMessageCount(...args: [string, string]): Promise<number> {
+		this.calls.push({ bridge: 'user', method: 'getUserUnreadMessageCount', args });
+
+		return 4;
+	}
+
+	protected async getUserRoomIds(...args: [string, string]): Promise<string[]> {
+		this.calls.push({ bridge: 'user', method: 'getUserRoomIds', args });
+
+		return ['r1'];
+	}
+
+	protected async create(...args: [Partial<IUser>, string, IUserCreationOptions | undefined]): Promise<string> {
+		this.calls.push({ bridge: 'user', method: 'create', args });
+
+		return 'created-user-id';
+	}
+
+	protected async remove(): Promise<boolean> {
+		throw new Error('no accessor removes a user');
+	}
+
+	protected async update(...args: [IUser, Partial<IUser>, string]): Promise<boolean> {
+		this.calls.push({ bridge: 'user', method: 'update', args });
+
+		return true;
+	}
+
+	protected async deleteUsersCreatedByApp(...args: [string, UserType.APP | UserType.BOT]): Promise<boolean> {
+		this.calls.push({ bridge: 'user', method: 'deleteUsersCreatedByApp', args });
+
+		return true;
+	}
+
+	protected async deactivate(...args: [string, boolean, string]): Promise<boolean> {
+		this.calls.push({ bridge: 'user', method: 'deactivate', args });
+
+		return true;
+	}
+
+	protected async setActiveState(
+		...args: [string, Pick<IUser, 'statusDefault' | 'statusSource' | 'statusText' | 'statusExpiresAt' | 'statusId'>, string]
+	) {
+		this.calls.push({ bridge: 'user', method: 'setActiveState', args });
+	}
+
+	protected async endActiveState(...args: [string, string, string | undefined]): Promise<void> {
+		this.calls.push({ bridge: 'user', method: 'endActiveState', args });
+	}
+}
+
 const ROLE: IRole = { id: 'admin', name: 'admin', description: 'the admin role' };
 
 class RecordingRoleBridge extends RoleBridge {
@@ -312,6 +397,30 @@ const legacyEmitters = {
 		bridgeCall(send, 'getRoomBridge', 'doGetUnreadByUser', roomId, uid, options, 'APP_ID'),
 	'room.getUserUnreadMessageCount': (send: typeof Messenger.sendRequest, roomId: string, uid: string) =>
 		bridgeCall(send, 'getRoomBridge', 'doGetUserUnreadMessageCount', roomId, uid, 'APP_ID'),
+	'user.getById': (send: typeof Messenger.sendRequest, id: string) => bridgeCall(send, 'getUserBridge', 'doGetById', id, 'APP_ID'),
+	'user.getByUsername': (send: typeof Messenger.sendRequest, username: string) =>
+		bridgeCall(send, 'getUserBridge', 'doGetByUsername', username, 'APP_ID'),
+	'user.getBySipExtension': (send: typeof Messenger.sendRequest, extension: string) =>
+		bridgeCall(send, 'getUserBridge', 'doGetBySipExtension', extension, 'APP_ID'),
+	'user.getAppUser': (send: typeof Messenger.sendRequest, appId = 'APP_ID') => bridgeCall(send, 'getUserBridge', 'doGetAppUser', appId),
+	'user.create': async (send: typeof Messenger.sendRequest, user: Partial<IUser>) =>
+		String(await bridgeCall(send, 'getUserBridge', 'doCreate', user, 'APP_ID')),
+	'user.update': (send: typeof Messenger.sendRequest, user: IUser, updates: Partial<IUser>) =>
+		bridgeCall(send, 'getUserBridge', 'doUpdate', user, updates, 'APP_ID'),
+	'user.getUserUnreadMessageCount': (send: typeof Messenger.sendRequest, uid: string) =>
+		bridgeCall(send, 'getUserBridge', 'doGetUserUnreadMessageCount', uid, 'APP_ID'),
+	'user.getUserRoomIds': (send: typeof Messenger.sendRequest, userId: string) =>
+		bridgeCall(send, 'getUserBridge', 'doGetUserRoomIds', userId, 'APP_ID'),
+	'user.deleteUsersCreatedByApp': (send: typeof Messenger.sendRequest, appId: string, type: UserType.APP | UserType.BOT) =>
+		bridgeCall(send, 'getUserBridge', 'doDeleteUsersCreatedByApp', appId, type),
+	'user.deactivate': (send: typeof Messenger.sendRequest, userId: string, confirmRelinquish: boolean) =>
+		bridgeCall(send, 'getUserBridge', 'doDeactivate', userId, confirmRelinquish, 'APP_ID'),
+	'user.setActiveState': async (send: typeof Messenger.sendRequest, userId: string, state: object) => {
+		await bridgeCall(send, 'getUserBridge', 'doSetActiveState', userId, state, 'APP_ID');
+	},
+	'user.endActiveState': async (send: typeof Messenger.sendRequest, userId: string, statusId?: string) => {
+		await bridgeCall(send, 'getUserBridge', 'doEndActiveState', userId, 'APP_ID', statusId);
+	},
 } as const;
 
 const EMAIL: IEmail = {
@@ -328,6 +437,7 @@ type Accessors = {
 	email: EmailCreator;
 	messageRead: MessageRead;
 	roomRead: RoomRead;
+	userRead: UserRead;
 	messageUpdater: MessageUpdater;
 	creator: ModifyCreator;
 	updater: ModifyUpdater;
@@ -343,9 +453,19 @@ type Case = {
 	viaLegacy: (send: typeof Messenger.sendRequest) => Promise<unknown>;
 	/** False when the accessor builds something from the answer, so that only the stub calls and the host answers are compared. */
 	compareOutcome?: boolean;
+	/** The requests that no recording stub sees, because the bridge behind them is not stubbed. */
+	unstubbedRequests?: number;
 };
 
 const NEW_ROOM = { type: 'c', creator: USER, slugifiedName: 'room', displayName: 'Room' };
+const NEW_USER = { username: 'bot', name: 'Bot' };
+const ACTIVE_STATE = {
+	statusDefault: 'busy',
+	statusSource: 'manual' as const,
+	statusText: 'focus',
+	statusExpiresAt: new Date(86_400_000),
+	statusId: 's1',
+};
 const NEW_DISCUSSION = { creator: USER, parentRoom: ROOM, slugifiedName: 'discussion', displayName: 'Discussion' };
 
 const cases: Case[] = [
@@ -614,10 +734,181 @@ const cases: Case[] = [
 		viaContract: ({ roomRead }) => roomRead.getUserUnreadMessageCount('r1', 'u1'),
 		viaLegacy: (send) => legacyEmitters['room.getUserUnreadMessageCount'](send, 'r1', 'u1'),
 	},
+	{
+		name: 'userRead.getById',
+		path: 'user.getById',
+		viaContract: ({ userRead }) => userRead.getById('u1'),
+		viaLegacy: (send) => legacyEmitters['user.getById'](send, 'u1'),
+	},
+	{
+		name: 'userRead.getByUsername',
+		path: 'user.getByUsername',
+		viaContract: ({ userRead }) => userRead.getByUsername('user'),
+		viaLegacy: (send) => legacyEmitters['user.getByUsername'](send, 'user'),
+	},
+	{
+		name: 'userRead.getBySipExtension',
+		path: 'user.getBySipExtension',
+		viaContract: ({ userRead }) => userRead.getBySipExtension('100'),
+		viaLegacy: (send) => legacyEmitters['user.getBySipExtension'](send, '100'),
+	},
+	{
+		// The accessor sends `{}`, and the handler supplies the app id that the legacy path writes as `APP_ID`.
+		name: 'userRead.getAppUser without an argument',
+		path: 'user.getAppUser',
+		viaContract: ({ userRead }) => userRead.getAppUser(),
+		viaLegacy: (send) => legacyEmitters['user.getAppUser'](send),
+	},
+	{
+		name: 'modifyCreator.finish for a message without a sender',
+		path: 'user.getAppUser',
+		viaContract: ({ creator }) => creator.finish(creator.startMessage({ room: ROOM, text: 'hi' } as IMessage)),
+		viaLegacy: async (send) => {
+			const sender = (await legacyEmitters['user.getAppUser'](send)) as IUser;
+
+			return String(await legacyEmitters['message.create'](send, { room: ROOM, text: 'hi', sender } as IMessage));
+		},
+	},
+	{
+		name: 'notifier.notifyUser without a sender',
+		path: 'user.getAppUser',
+		viaContract: ({ notifier }) => notifier.notifyUser(USER, { room: ROOM, text: 'hi' } as IMessage),
+		viaLegacy: async (send) => {
+			const sender = (await legacyEmitters['user.getAppUser'](send)) as IUser;
+
+			await legacyEmitters['message.notifyUser'](send, USER, { room: ROOM, text: 'hi', sender } as IMessage);
+		},
+	},
+	{
+		name: 'notifier.notifyRoom without a sender',
+		path: 'user.getAppUser',
+		viaContract: ({ notifier }) => notifier.notifyRoom(ROOM, { room: ROOM, text: 'hi' } as IMessage),
+		viaLegacy: async (send) => {
+			const sender = (await legacyEmitters['user.getAppUser'](send)) as IUser;
+
+			await legacyEmitters['message.notifyRoom'](send, ROOM, { room: ROOM, text: 'hi', sender } as IMessage);
+		},
+	},
+	{
+		// The username of the typing options comes from the name of the app user.
+		name: 'notifier.typing without a username',
+		path: 'user.getAppUser',
+		viaContract: async ({ notifier }) => {
+			const stop = await notifier.typing({ id: 'r1' });
+
+			await stop();
+		},
+		viaLegacy: async (send) => {
+			const appUser = (await legacyEmitters['user.getAppUser'](send)) as IUser;
+			const options = { id: 'r1', scope: 'room', username: appUser?.name || '' } as ITypingOptions;
+
+			await legacyEmitters['message.typing'](send, options, true);
+			await legacyEmitters['message.typing'](send, options, false);
+		},
+	},
+	{
+		// The upload goes to a bridge that no recording stub covers, and it fails the same way on both paths.
+		name: 'uploadCreator.uploadBuffer without a user',
+		path: 'user.getAppUser',
+		unstubbedRequests: 1,
+		viaContract: ({ creator }) => creator.getUploadCreator().uploadBuffer(Buffer.from([1, 2]), { filename: 'f', room: ROOM } as never),
+		viaLegacy: async (send) => {
+			const user = (await legacyEmitters['user.getAppUser'](send)) as IUser;
+			const details = { name: 'f', size: 2, rid: 'r1', userId: user?.id, visitorToken: undefined };
+
+			return bridgeCall(send, 'getUploadBridge', 'doCreateUpload', details, Buffer.from([1, 2]), 'APP_ID');
+		},
+	},
+	{
+		// The builder sends the username and the name, and the accessor returns the id as a string.
+		name: 'modifyCreator.finish for a user',
+		path: 'user.create',
+		viaContract: ({ creator }) => creator.finish(new UserBuilder({ ...NEW_USER })),
+		viaLegacy: (send) => legacyEmitters['user.create'](send, { ...NEW_USER }),
+	},
+	{
+		name: 'userUpdater.updateStatusText',
+		path: 'user.update',
+		viaContract: ({ updater }) => updater.getUserUpdater().updateStatusText(USER, 'brb'),
+		viaLegacy: (send) => legacyEmitters['user.update'](send, USER, { statusText: 'brb' }),
+	},
+	{
+		name: 'userUpdater.updateStatus',
+		path: 'user.update',
+		viaContract: ({ updater }) => updater.getUserUpdater().updateStatus(USER, 'brb', 'away' as never),
+		viaLegacy: (send) => legacyEmitters['user.update'](send, USER, { statusText: 'brb', status: 'away' }),
+	},
+	{
+		name: 'userUpdater.updateBio',
+		path: 'user.update',
+		viaContract: ({ updater }) => updater.getUserUpdater().updateBio(USER, 'a bio'),
+		viaLegacy: (send) => legacyEmitters['user.update'](send, USER, { bio: 'a bio' }),
+	},
+	{
+		name: 'userUpdater.updateCustomFields',
+		path: 'user.update',
+		viaContract: ({ updater }) => updater.getUserUpdater().updateCustomFields(USER, { team: 'a', nested: { n: 1 } }),
+		viaLegacy: (send) => legacyEmitters['user.update'](send, USER, { customFields: { team: 'a', nested: { n: 1 } } }),
+	},
+	{
+		name: 'userRead.getUserUnreadMessageCount',
+		path: 'user.getUserUnreadMessageCount',
+		viaContract: ({ userRead }) => userRead.getUserUnreadMessageCount('u1'),
+		viaLegacy: (send) => legacyEmitters['user.getUserUnreadMessageCount'](send, 'u1'),
+	},
+	{
+		name: 'userRead.getUserRoomIds',
+		path: 'user.getUserRoomIds',
+		viaContract: ({ userRead }) => userRead.getUserRoomIds('u1'),
+		viaLegacy: (send) => legacyEmitters['user.getUserRoomIds'](send, 'u1'),
+	},
+	{
+		// The app id that the app passes is the target, and the host method gets it as it is.
+		name: 'modifyDeleter.deleteUsers',
+		path: 'user.deleteUsersCreatedByApp',
+		viaContract: ({ deleter }) => deleter.deleteUsers('other-app', 'bot' as UserType.BOT),
+		viaLegacy: (send) => legacyEmitters['user.deleteUsersCreatedByApp'](send, 'other-app', 'bot' as UserType.BOT),
+	},
+	{
+		name: 'userUpdater.deactivate',
+		path: 'user.deactivate',
+		viaContract: ({ updater }) => updater.getUserUpdater().deactivate('u1', true),
+		viaLegacy: (send) => legacyEmitters['user.deactivate'](send, 'u1', true),
+	},
+	{
+		name: 'userUpdater.setActiveState',
+		path: 'user.setActiveState',
+		viaContract: ({ updater }) => updater.getUserUpdater().setActiveState('u1', ACTIVE_STATE),
+		viaLegacy: (send) => legacyEmitters['user.setActiveState'](send, 'u1', ACTIVE_STATE),
+	},
+	{
+		name: 'userUpdater.endActiveState with a status id',
+		path: 'user.endActiveState',
+		viaContract: ({ updater }) => updater.getUserUpdater().endActiveState('u1', 's1'),
+		viaLegacy: (send) => legacyEmitters['user.endActiveState'](send, 'u1', 's1'),
+	},
+	{
+		name: 'userUpdater.endActiveState without a status id',
+		path: 'user.endActiveState',
+		viaContract: ({ updater }) => updater.getUserUpdater().endActiveState('u1'),
+		viaLegacy: (send) => legacyEmitters['user.endActiveState'](send, 'u1'),
+	},
 ];
 
-/** The host methods that the bridge calls without the app id, so that the app id is not their last argument. */
-const WITHOUT_APP_ID = new Set(['addReaction', 'removeReaction']);
+/**
+ * The position of the app id of the connection among the arguments of a host method, by `<bridge>.<method>`.
+ * A method that is not here has it last; `none` marks a method that gets no app id of the connection.
+ */
+const APP_ID_POSITION: Record<string, number | 'none'> = {
+	'message.addReaction': 'none',
+	'message.removeReaction': 'none',
+	'user.create': 1,
+	'user.endActiveState': 1,
+	'user.deleteUsersCreatedByApp': 'none',
+};
+
+/** The host methods that answer without a permission check, so that a call without the permission reaches the stub. */
+const UNGATED = new Set(['user.getAppUser']);
 
 /** A contract path that no case emits, each with the reason it needs no emitter in this test. */
 const NO_EMITTER_ALLOWLIST: Record<string, string> = {};
@@ -648,6 +939,7 @@ describe('the round trip of the host contract', () => {
 	let roleBridge: RecordingRoleBridge;
 	let messageBridge: RecordingMessageBridge;
 	let roomBridge: RecordingRoomBridge;
+	let userBridge: RecordingUserBridge;
 	let answers: unknown[];
 	const emitted = new Set<string>();
 
@@ -677,12 +969,14 @@ describe('the round trip of the host contract', () => {
 		roleBridge = new RecordingRoleBridge();
 		messageBridge = new RecordingMessageBridge();
 		roomBridge = new RecordingRoomBridge();
+		userBridge = new RecordingUserBridge();
 		answers = [];
 
 		mock.method(manager.getBridges(), 'getEmailBridge', () => emailBridge);
 		mock.method(manager.getBridges(), 'getRoleBridge', () => roleBridge);
 		mock.method(manager.getBridges(), 'getMessageBridge', () => messageBridge);
 		mock.method(manager.getBridges(), 'getRoomBridge', () => roomBridge);
+		mock.method(manager.getBridges(), 'getUserBridge', () => userBridge);
 		mock.method(controller['messenger'], 'send', async (answer: unknown) => {
 			answers.push(structuredClone(answer));
 		});
@@ -743,6 +1037,7 @@ describe('the round trip of the host contract', () => {
 					email: new EmailCreator(host),
 					messageRead: new MessageRead(host),
 					roomRead: new RoomRead(host),
+					userRead: new UserRead(host),
 					messageUpdater: new MessageUpdater(host),
 					creator: new ModifyCreator(Messenger.sendRequest),
 					updater: new ModifyUpdater(Messenger.sendRequest),
@@ -760,7 +1055,7 @@ describe('the round trip of the host contract', () => {
 		return {
 			outcome,
 			responses: (answers as JsonRpc[]).map(describeAnswer),
-			calls: [...emailBridge.calls, ...roleBridge.calls, ...messageBridge.calls, ...roomBridge.calls],
+			calls: [...emailBridge.calls, ...roleBridge.calls, ...messageBridge.calls, ...roomBridge.calls, ...userBridge.calls],
 		};
 	};
 
@@ -779,13 +1074,20 @@ describe('the round trip of the host contract', () => {
 					assert.deepStrictEqual(contract.responses, legacy.responses);
 
 					if (permitted) {
-						assert.strictEqual(contract.calls.length, contract.responses.length);
+						assert.strictEqual(contract.calls.length + (testCase.unstubbedRequests ?? 0), contract.responses.length);
 
-						for (const call of contract.calls.filter(({ method }) => !WITHOUT_APP_ID.has(method))) {
-							assert.strictEqual(call.args.at(-1), controller['getAppId']());
+						for (const call of contract.calls) {
+							const position = APP_ID_POSITION[`${call.bridge}.${call.method}`] ?? call.args.length - 1;
+
+							if (position !== 'none') {
+								assert.strictEqual(call.args[position], controller['getAppId'](), `${call.bridge}.${call.method}`);
+							}
 						}
 					} else {
-						assert.deepStrictEqual(contract.calls, []);
+						assert.deepStrictEqual(
+							contract.calls.filter(({ bridge, method }) => !UNGATED.has(`${bridge}.${method}`)),
+							[],
+						);
 					}
 				});
 			});
@@ -813,6 +1115,22 @@ describe('the round trip of the host contract', () => {
 		assert.deepStrictEqual(contract.outcome, legacy.outcome);
 		assert.deepStrictEqual(contract.calls, []);
 		assert.deepStrictEqual(legacy.calls, []);
+	});
+
+	it('gives user.getAppUser the app of the connection, whatever app id the caller passes', async () => {
+		const own = await run(true, ({ userRead }) => userRead.getAppUser());
+		const explicit = await run(true, ({ userRead }) => userRead.getAppUser('other-app'));
+		const legacy = await run(true, () => legacyEmitters['user.getAppUser'](Messenger.sendRequest, 'other-app'));
+
+		assert.deepStrictEqual(explicit.calls, own.calls);
+		assert.deepStrictEqual(explicit.outcome, own.outcome);
+		assert.deepStrictEqual(legacy.calls, [{ bridge: 'user', method: 'getAppUser', args: ['other-app'] }]);
+	});
+
+	it('gives a targetAppId that reads APP_ID to the host method unchanged (the contract path only: the legacy path rewrites the value)', async () => {
+		const { calls } = await run(true, ({ deleter }) => deleter.deleteUsers('APP_ID', 'bot' as UserType.BOT));
+
+		assert.deepStrictEqual(calls, [{ bridge: 'user', method: 'deleteUsersCreatedByApp', args: ['APP_ID', 'bot'] }]);
 	});
 
 	it('gives a field whose value reads APP_ID to the host method unchanged (the contract path only: the legacy path rewrites the value)', async () => {

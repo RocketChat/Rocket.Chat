@@ -67,6 +67,54 @@ const ROOM_PARAMS = {
 	'room.getUserUnreadMessageCount': { params: { roomId: 'r1', uid: 'u1' }, args: ['r1', 'u1'] },
 } as const;
 
+const USER_ENTRY = { id: 'u1', username: 'user', name: 'User' };
+const NEW_USER = { username: 'bot', name: 'Bot' };
+const EXPIRES = new Date(0);
+
+/** The valid params of every user path, with the host method it calls and the arguments it must get, the app id included. */
+const USER_CALLS = [
+	{ path: 'user.getById', method: 'doGetById', params: { id: 'u1' }, args: ['u1', 'real-app'] },
+	{ path: 'user.getByUsername', method: 'doGetByUsername', params: { username: 'user' }, args: ['user', 'real-app'] },
+	{ path: 'user.getBySipExtension', method: 'doGetBySipExtension', params: { extension: '100' }, args: ['100', 'real-app'] },
+	{ path: 'user.getAppUser', method: 'doGetAppUser', params: {}, args: ['real-app'] },
+	{
+		path: 'user.create',
+		method: 'doCreate',
+		params: { data: NEW_USER, options: { verified: true } },
+		args: [NEW_USER, 'real-app', { verified: true }],
+	},
+	{
+		path: 'user.update',
+		method: 'doUpdate',
+		params: { user: USER_ENTRY, updates: { statusText: 'brb', status: 'away' } },
+		args: [USER_ENTRY, { statusText: 'brb', status: 'away' }, 'real-app'],
+	},
+	{ path: 'user.getUserUnreadMessageCount', method: 'doGetUserUnreadMessageCount', params: { uid: 'u1' }, args: ['u1', 'real-app'] },
+	{ path: 'user.getUserRoomIds', method: 'doGetUserRoomIds', params: { userId: 'u1' }, args: ['u1', 'real-app'] },
+	{
+		path: 'user.deleteUsersCreatedByApp',
+		method: 'doDeleteUsersCreatedByApp',
+		params: { targetAppId: 'target-app', type: 'bot' },
+		args: ['target-app', 'bot'],
+	},
+	{
+		path: 'user.deactivate',
+		method: 'doDeactivate',
+		params: { userId: 'u1', confirmRelinquish: true },
+		args: ['u1', true, 'real-app'],
+	},
+	{
+		path: 'user.setActiveState',
+		method: 'doSetActiveState',
+		params: {
+			userId: 'u1',
+			state: { statusDefault: 'busy', statusSource: 'manual', statusText: 't', statusExpiresAt: EXPIRES, statusId: 's1' },
+		},
+		args: ['u1', { statusDefault: 'busy', statusSource: 'manual', statusText: 't', statusExpiresAt: EXPIRES, statusId: 's1' }, 'real-app'],
+	},
+	{ path: 'user.endActiveState', method: 'doEndActiveState', params: { userId: 'u1', statusId: 's1' }, args: ['u1', 'real-app', 's1'] },
+] as const;
+
 const makeContext = (
 	overrides: Partial<Record<'sendEmail' | 'getOne' | 'getCustom' | 'getById' | 'create', (...args: unknown[]) => unknown>> = {},
 ) => {
@@ -95,6 +143,8 @@ const makeContext = (
 			doRemoveReaction: track('doRemoveReaction', undefined),
 		}),
 		getRoomBridge: () => Object.fromEntries(ROOM_METHODS.map((name) => [name, track(name, name === 'doCreate' ? 'r1' : undefined)])),
+		getUserBridge: () =>
+			Object.fromEntries(USER_CALLS.map(({ method }) => [method, track(method, method === 'doGetAppUser' ? USER_ENTRY : undefined)])),
 		getRoleBridge: () => ({
 			doGetOneByIdOrName: track('doGetOneByIdOrName', { id: 'r1' }, overrides.getOne),
 			doGetCustomRoles: track('doGetCustomRoles', [{ id: 'r1' }], overrides.getCustom),
@@ -211,6 +261,67 @@ describe('hostImplementation', () => {
 		);
 	});
 
+	it('passes the fields of the user paths to the host method in the order of the bridge, the app id where the bridge puts it', async () => {
+		for (const { path, method, params, args } of USER_CALLS) {
+			const { ctx, calls } = makeContext();
+
+			await hostImplementation.call(path, params as never, ctx);
+
+			assert.deepStrictEqual(calls, [{ name: method, args }], path);
+		}
+	});
+
+	it('calls doGetAppUser with the context appId only, and returns the app user', async () => {
+		const { ctx, calls } = makeContext();
+
+		assert.deepStrictEqual(await hostImplementation.call('user.getAppUser', {}, ctx), USER_ENTRY);
+		assert.deepStrictEqual(calls, [{ name: 'doGetAppUser', args: ['real-app'] }]);
+	});
+
+	it('gives targetAppId, not the context appId, to doDeleteUsersCreatedByApp', async () => {
+		const { ctx, calls } = makeContext();
+
+		await hostImplementation.call('user.deleteUsersCreatedByApp', { targetAppId: 'B', type: 'app' }, ctx);
+		await hostImplementation.call('user.deleteUsersCreatedByApp', { targetAppId: 'APP_ID', type: 'bot' }, ctx);
+
+		assert.deepStrictEqual(calls, [
+			{ name: 'doDeleteUsersCreatedByApp', args: ['B', 'app'] },
+			{ name: 'doDeleteUsersCreatedByApp', args: ['APP_ID', 'bot'] },
+		]);
+	});
+
+	it('rejects a user type of user.deleteUsersCreatedByApp that is not bot or app', async () => {
+		const { ctx, calls } = makeContext();
+
+		await assert.rejects(
+			hostImplementation.call('user.deleteUsersCreatedByApp', { targetAppId: 'B', type: 'user' } as never, ctx),
+			InputError,
+		);
+		assert.deepStrictEqual(calls, []);
+	});
+
+	it('rejects a key of user.update that the user updater does not send', async () => {
+		const { ctx, calls } = makeContext();
+
+		await assert.rejects(
+			hostImplementation.call('user.update', { user: USER_ENTRY, updates: { roles: ['admin'] } } as never, ctx),
+			InputError,
+		);
+		assert.deepStrictEqual(calls, []);
+	});
+
+	it('accepts user.create without options and user.endActiveState without a status id', async () => {
+		const { ctx, calls } = makeContext();
+
+		await hostImplementation.call('user.create', { data: NEW_USER }, ctx);
+		await hostImplementation.call('user.endActiveState', { userId: 'u1' }, ctx);
+
+		assert.deepStrictEqual(calls, [
+			{ name: 'doCreate', args: [NEW_USER, 'real-app', undefined] },
+			{ name: 'doEndActiveState', args: ['u1', 'real-app', undefined] },
+		]);
+	});
+
 	it('passes the arguments of room.createDiscussion in the order of the bridge', async () => {
 		const { ctx, calls } = makeContext();
 		const room = { creator: { id: 'u1' }, parentRoom: { id: 'r1' }, displayName: 'd' };
@@ -261,6 +372,20 @@ describe('hostImplementation', () => {
 			const accepted = makeContext();
 
 			await hostImplementation.call(path as keyof typeof ROOM_PARAMS, params as never, accepted.ctx);
+			assert.strictEqual(accepted.calls.length, 1);
+		});
+	}
+
+	for (const { path, params } of USER_CALLS) {
+		it(`rejects an appId in the params of ${path} and accepts the same params without it`, async () => {
+			const rejected = makeContext();
+
+			await assert.rejects(hostImplementation.call(path, { ...params, appId: 'other' } as never, rejected.ctx), InputError);
+			assert.deepStrictEqual(rejected.calls, []);
+
+			const accepted = makeContext();
+
+			await hostImplementation.call(path, params as never, accepted.ctx);
 			assert.strictEqual(accepted.calls.length, 1);
 		});
 	}

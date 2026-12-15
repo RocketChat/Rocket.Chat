@@ -5,7 +5,6 @@ import type { IMessage } from '@rocket.chat/apps-engine/definition/messages';
 import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 
-import { bridgeCall } from '../bridges/bridgeCall';
 import { createHostClient } from '../host';
 import type * as Messenger from '../messenger';
 import { MessageBuilder } from './builders/MessageBuilder';
@@ -59,6 +58,6 @@ export class Notifier implements INotifier {
 	}
 
 	private async getAppUser(): Promise<IUser | undefined> {
-		return bridgeCall<IUser | undefined>(this.senderFn, 'getUserBridge', 'doGetAppUser', 'APP_ID');
+		return this.host.request('user.getAppUser', {});
 	}
 }
