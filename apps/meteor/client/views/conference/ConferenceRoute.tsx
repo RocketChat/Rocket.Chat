@@ -1,14 +1,11 @@
-import type { ReactElement } from 'react';
+import { ShortcutScopeProvider } from '@rocket.chat/ui-client';
 
-import ConferencePage from './ConferencePage';
-import AuthenticationCheck from '../root/MainLayout/AuthenticationCheck';
+import ConferenceRouteContent from './ConferenceRouteContent';
 
-const ConferenceRoute = (): ReactElement => {
-	return (
-		<AuthenticationCheck guest>
-			<ConferencePage />
-		</AuthenticationCheck>
-	);
-};
+const ConferenceRoute = () => (
+	<ShortcutScopeProvider scope='conference'>
+		<ConferenceRouteContent />
+	</ShortcutScopeProvider>
+);
 
 export default ConferenceRoute;

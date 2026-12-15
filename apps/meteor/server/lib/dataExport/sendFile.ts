@@ -1,11 +1,11 @@
-import { mkdir, mkdtemp } from 'fs/promises';
-import { tmpdir } from 'os';
-import path, { join } from 'path';
+import { mkdir, mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path, { join } from 'node:path';
 
 import type { IUser } from '@rocket.chat/core-typings';
 
-import { getURL } from '../../../app/utils/server/getURL';
 import { i18n } from '../i18n';
+import { getURL } from '../utils/getURL';
 import { copyFileUpload } from './copyFileUpload';
 import { exportRoomMessagesToFile } from './exportRoomMessagesToFile';
 import { getPath } from './getPath';
@@ -65,7 +65,7 @@ export const sendFile = async (data: ExportFile, user: IUser): Promise<void> => 
 	await exportMessages();
 
 	const promises: Promise<void>[] = [];
-	for await (const attachmentData of fullFileList) {
+	for (const attachmentData of fullFileList) {
 		promises.push(copyFileUpload(attachmentData, assetsPath));
 	}
 	await Promise.all(promises);

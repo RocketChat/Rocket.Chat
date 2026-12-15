@@ -11,12 +11,13 @@ import {
 	FieldRow,
 	FieldError,
 } from '@rocket.chat/fuselage-forms';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { GenericModal } from '@rocket.chat/ui-client';
-import { useTranslation, useEndpoint } from '@rocket.chat/ui-contexts';
+import { useEndpoint, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useWatch, useFormState } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { useEncryptedRoomDescription } from '../../navbar/NavBarPagesGroup/actions/useEncryptedRoomDescription';
 import { useGoToRoom } from '../../views/room/hooks/useGoToRoom';
@@ -33,32 +34,28 @@ type CreateDiscussionFormValues = {
 	topic: string;
 };
 
-type CreateDiscussionProps = {
+export type CreateDiscussionProps = {
 	parentMessageId?: IMessage['_id'];
 	encryptedParentRoom?: boolean;
 	onClose: () => void;
+	onSuccess?: (rid: string) => void | Promise<void>;
 	defaultParentRoom?: IRoom['_id'];
 	nameSuggestion?: string;
 };
 
 const CreateDiscussion = ({
 	onClose,
+	onSuccess,
 	defaultParentRoom,
 	parentMessageId,
 	nameSuggestion,
 	encryptedParentRoom = false,
 }: CreateDiscussionProps) => {
-	const t = useTranslation();
+	const { t } = useTranslation();
 
 	const [encryptedDisabled, setEncryptedDisabled] = useState(encryptedParentRoom);
 
-	const {
-		formState: { errors },
-		handleSubmit,
-		control,
-		watch,
-		setValue,
-	} = useForm({
+	const { handleSubmit, control, setValue } = useForm({
 		defaultValues: {
 			name: nameSuggestion || '',
 			parentRoom: '',
@@ -68,8 +65,9 @@ const CreateDiscussion = ({
 			topic: '',
 		},
 	});
+	const { errors } = useFormState({ control });
 
-	const onParentRoomChange = useEffectEvent((room: IRoom | undefined) => {
+	const onParentRoomChange = useStableCallback((room: IRoom | undefined) => {
 		if (!room) {
 			return;
 		}
@@ -77,17 +75,22 @@ const CreateDiscussion = ({
 		setEncryptedDisabled(room.encrypted === true);
 	});
 
-	const { encrypted } = watch();
+	const encrypted = useWatch({ control, name: 'encrypted' });
 
 	const createDiscussion = useEndpoint('POST', '/v1/rooms.createDiscussion');
 
 	const goToRoom = useGoToRoom();
+	const dispatchToastMessage = useToastMessageDispatch();
 
 	const createDiscussionMutation = useMutation({
 		mutationFn: createDiscussion,
 		onSuccess: ({ discussion }) => {
 			goToRoom(discussion._id);
+			void onSuccess?.(discussion._id);
 			onClose();
+		},
+		onError: (error) => {
+			dispatchToastMessage({ type: 'error', message: error });
 		},
 	});
 
@@ -110,12 +113,12 @@ const CreateDiscussion = ({
 			icon={null}
 			title={t('Discussion_title')}
 			onCancel={onClose}
-			wrapperFunction={(props) => <Box is='form' onSubmit={handleSubmit(handleCreate)} {...props} />}
+			onSubmit={handleSubmit(handleCreate)}
 			confirmText={t('Create')}
 			cancelText={t('Cancel')}
 			confirmLoading={createDiscussionMutation.isPending}
 		>
-			<Box mbe={24}>{t('Discussion_description')}</Box>
+			<Box marginBlockEnd={24}>{t('Discussion_description')}</Box>
 			<FieldGroup>
 				<Field>
 					<FieldLabel required>{t('Discussion_target_channel')}</FieldLabel>
@@ -124,7 +127,7 @@ const CreateDiscussion = ({
 							<Controller
 								control={control}
 								name='parentRoom'
-								render={({ field }) => <DefaultParentRoomField {...field} defaultParentRoom={defaultParentRoom} required={true} />}
+								render={() => <DefaultParentRoomField defaultParentRoom={defaultParentRoom} />}
 							/>
 						)}
 						{!defaultParentRoom && (
@@ -156,7 +159,7 @@ const CreateDiscussion = ({
 							control={control}
 							rules={{ required: t('Required_field', { field: t('Name') }) }}
 							render={({ field }) => (
-								<TextInput {...field} aria-required='true' addon={<Icon name='baloons' size='x20' />} error={errors.name?.message} />
+								<TextInput {...field} aria-required='true' endAddon={<Icon name='baloons' size='x20' />} error={errors.name?.message} />
 							)}
 						/>
 					</FieldRow>

@@ -4,8 +4,8 @@ import { describe, it } from 'node:test';
 import { AppInterface } from '@rocket.chat/apps-engine/definition/metadata';
 
 import type { AppManager } from '../../../src/server/AppManager';
-import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 import { AppListenerManager } from '../../../src/server/managers';
+import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 
 describe('AppListenerManager', () => {
 	const mockApp = {
@@ -20,7 +20,6 @@ describe('AppListenerManager', () => {
 	} as ProxiedApp;
 
 	const mockManager = {
-		getAccessorManager() {},
 		getOneById(appId: string) {
 			return mockApp;
 		},

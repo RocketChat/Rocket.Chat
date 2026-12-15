@@ -2,8 +2,8 @@ import { css } from '@rocket.chat/css-in-js';
 import { Box } from '@rocket.chat/fuselage';
 import { useEffect, useState, useContext } from 'react';
 
-import Menu from './Menu';
 import { context, navMenuToggleAction } from '../../Context';
+import Menu from './Menu';
 
 const NavMenu = () => {
 	const [isOpen, setIsOpen] = useState(false);
@@ -30,7 +30,7 @@ const NavMenu = () => {
 			width='100%'
 			height='100%'
 			zIndex={3}
-			bg={isOpen ? '#000000cc' : 'transparent'}
+			backgroundColor={isOpen ? '#000000cc' : 'transparent'}
 			className={css`
 				user-select: none;
 				transition: var(--animation-fast);

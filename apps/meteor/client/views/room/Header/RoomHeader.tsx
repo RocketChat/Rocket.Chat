@@ -1,18 +1,21 @@
 import type { IRoom } from '@rocket.chat/core-typings';
-import { isRoomFederated } from '@rocket.chat/core-typings';
+import { isOmnichannelRoom, isRoomFederated } from '@rocket.chat/core-typings';
 import { Header, HeaderContent, HeaderContentRow, HeaderToolbar } from '@rocket.chat/ui-client';
 import type { ReactNode } from 'react';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useUserIsSubscribed } from '../contexts/RoomContext';
 import FederatedRoomOriginServer from './FederatedRoomOriginServer';
+import Encrypted from './icons/Encrypted';
+import Favorite from './icons/Favorite';
+import RoomHeaderCategoryMenu from './icons/RoomHeaderCategoryMenu';
+import Translate from './icons/Translate';
 import ParentRoom from './ParentRoom';
+import RoomMemberStatus from './RoomMemberStatus';
 import RoomTitle from './RoomTitle';
 import RoomToolbox from './RoomToolbox';
 import RoomTopic from './RoomTopic';
-import Encrypted from './icons/Encrypted';
-import Favorite from './icons/Favorite';
-import Translate from './icons/Translate';
 
 export type RoomHeaderProps = {
 	room: IRoom;
@@ -33,6 +36,7 @@ export type RoomHeaderProps = {
 
 const RoomHeader = ({ room, slots = {} }: RoomHeaderProps) => {
 	const { t } = useTranslation();
+	const subscribed = useUserIsSubscribed();
 
 	return (
 		<Header>
@@ -41,12 +45,13 @@ const RoomHeader = ({ room, slots = {} }: RoomHeaderProps) => {
 			{slots?.preContent}
 			<HeaderContent>
 				<HeaderContentRow>
+					{subscribed && (isOmnichannelRoom(room) ? <Favorite room={room} /> : <RoomHeaderCategoryMenu room={room} />)}
 					<RoomTitle room={room} />
-					<Favorite room={room} />
 					{isRoomFederated(room) && <FederatedRoomOriginServer room={room} />}
 					<Encrypted room={room} />
 					<Translate room={room} />
 					<RoomTopic room={room} />
+					<RoomMemberStatus room={room} />
 					{slots?.insideContent}
 				</HeaderContentRow>
 			</HeaderContent>

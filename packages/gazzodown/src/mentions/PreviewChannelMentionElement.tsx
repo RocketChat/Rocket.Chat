@@ -1,10 +1,16 @@
-import type { ReactElement } from 'react';
-import { memo } from 'react';
+import { memo, useContext } from 'react';
 
-type PreviewChannelMentionElementProps = {
+import { MarkupInteractionContext } from '../MarkupInteractionContext';
+
+export type PreviewChannelMentionElementProps = {
 	mention: string;
 };
 
-const PreviewChannelMentionElement = ({ mention }: PreviewChannelMentionElementProps): ReactElement => <>#{mention}</>;
+const PreviewChannelMentionElement = ({ mention }: PreviewChannelMentionElementProps) => {
+	const { resolveChannelMention } = useContext(MarkupInteractionContext);
+	const resolved = resolveChannelMention?.(mention);
+
+	return <>#{resolved?.fname ?? mention}</>;
+};
 
 export default memo(PreviewChannelMentionElement);

@@ -4,18 +4,42 @@ import { GetMessagesSortableFields } from '@rocket.chat/apps-engine/definition/r
 import type { GetMessagesOptions, GetRoomsFilters, GetRoomsOptions } from '@rocket.chat/apps-engine/definition/rooms/IGetMessagesOptions';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 
-import { BaseBridge } from './BaseBridge';
 import { PermissionDeniedError } from '../errors/PermissionDeniedError';
 import { AppPermissionManager } from '../managers/AppPermissionManager';
 import { AppPermissions } from '../permissions/AppPermissions';
+import { BaseBridge } from './BaseBridge';
 
 export { GetMessagesSortableFields };
 export type { GetMessagesOptions, GetRoomsFilters, GetRoomsOptions };
 
+const READ_ONLY_ROOM_FIELDS = ['abacAttributes'] as const;
+
+const stripReadOnlyRoomFields = (room: IRoom): IRoom => {
+	for (const field of READ_ONLY_ROOM_FIELDS) {
+		delete room[field];
+
+		// This prevents the field being added when a room gets created
+		// since on room creation `isPartial=false` and so these props are spread on the final room object
+		delete (room as any)._unmappedProperties_?.[field];
+	}
+
+	return room;
+};
+
+export const suppliesAbacAttributes = (room: IRoom): boolean =>
+	room.abacAttributes !== undefined &&
+	room.abacAttributes !== null &&
+	(!Array.isArray(room.abacAttributes) || room.abacAttributes.length > 0);
+
 export abstract class RoomBridge extends BaseBridge {
 	public async doCreate(room: IRoom, members: Array<string>, appId: string): Promise<string> {
 		if (this.hasWritePermission(appId)) {
-			return this.create(room, members, appId);
+			if (suppliesAbacAttributes(room)) {
+				this.assertAbacWritePermission(appId);
+				return this.create(room, members, appId);
+			}
+
+			return this.create(stripReadOnlyRoomFields(room), members, appId);
 		}
 	}
 
@@ -67,7 +91,7 @@ export abstract class RoomBridge extends BaseBridge {
 
 	public async doUpdate(room: IRoom, members: Array<string>, appId: string): Promise<void> {
 		if (this.hasWritePermission(appId)) {
-			return this.update(room, members, appId);
+			return this.update(stripReadOnlyRoomFields(room), members, appId);
 		}
 	}
 
@@ -79,7 +103,7 @@ export abstract class RoomBridge extends BaseBridge {
 		appId: string,
 	): Promise<string> {
 		if (this.hasWritePermission(appId)) {
-			return this.createDiscussion(room, parentMessage, reply, members, appId);
+			return this.createDiscussion(stripReadOnlyRoomFields(room), parentMessage, reply, members, appId);
 		}
 	}
 
@@ -186,6 +210,17 @@ export abstract class RoomBridge extends BaseBridge {
 		);
 
 		return false;
+	}
+
+	private assertAbacWritePermission(appId: string): void {
+		if (AppPermissionManager.hasPermission(appId, AppPermissions.abac.write)) {
+			return;
+		}
+
+		throw new PermissionDeniedError({
+			appId,
+			missingPermissions: [AppPermissions.abac.write],
+		});
 	}
 
 	private hasReadPermission(appId: string): boolean {
