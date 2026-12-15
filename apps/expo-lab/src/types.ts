@@ -32,6 +32,7 @@ export type ChatMessage = Serialized<
 				| 'tmid'
 				| 'tcount'
 				| 'tlm'
+				| 'replies'
 				| 't'
 				| 'groupable'
 				| 'emoji'
