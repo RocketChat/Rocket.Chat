@@ -203,7 +203,7 @@ export const SidebarGroupTitle = ({
 			{actions && (
 				<ActionsFrame
 					className='rcx-sidebar-collapse-group__actions'
-					render={<div ref={actionsProps.ref} onFocusCapture={actionsProps.onFocusCapture} onBlurCapture={actionsProps.onBlurCapture} />}
+					render={<div onFocusCapture={actionsProps.onFocusCapture} onBlurCapture={actionsProps.onBlurCapture} />}
 				>
 					{actions}
 				</ActionsFrame>

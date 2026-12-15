@@ -1,7 +1,9 @@
 import { composeStories } from '@storybook/react';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { render } from '../../testing';
 import * as stories from './Sidebar.stories';
@@ -217,6 +219,57 @@ describe('[SidebarCollapseGroup actions]', () => {
 		);
 
 		expect(screen.getByRole('button', { name: 'Options' })).toHaveFocus();
+	});
+
+	it('keeps focus in a portaled menu of an action while the header re-renders', async () => {
+		const PortalMenu = () => {
+			const [open, setOpen] = useState(false);
+			return (
+				<>
+					<button type='button' onClick={() => setOpen(true)}>
+						Options
+					</button>
+					{open && createPortal(<button type='button'>Rename</button>, document.body)}
+				</>
+			);
+		};
+		const group = (badge: string) => (
+			<SidebarCollapseGroup title='Channels' expanded badge={badge} actions={<PortalMenu />}>
+				<div role='listitem'>general</div>
+			</SidebarCollapseGroup>
+		);
+		const { rerender } = render(group('1'));
+
+		await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+		screen.getByRole('button', { name: 'Rename' }).focus();
+		rerender(group('2'));
+
+		expect(screen.getByRole('button', { name: 'Rename' })).toHaveFocus();
+	});
+
+	it('does not pull focus back later when an action removed itself', () => {
+		let hide: () => void = () => undefined;
+		const Removable = () => {
+			const [shown, setShown] = useState(true);
+			hide = () => setShown(false);
+			return shown ? <button type='button'>Filter</button> : null;
+		};
+		const group = (badge: string) => (
+			<>
+				<SidebarCollapseGroup title='Channels' expanded badge={badge} actions={<Removable />}>
+					<div role='listitem'>general</div>
+				</SidebarCollapseGroup>
+				<input aria-label='Search' />
+			</>
+		);
+		const { rerender } = render(group('1'));
+
+		screen.getByRole('button', { name: 'Filter' }).focus();
+		act(() => hide());
+		screen.getByRole('textbox', { name: 'Search' }).focus();
+		rerender(group('2'));
+
+		expect(screen.getByRole('textbox', { name: 'Search' })).toHaveFocus();
 	});
 });
 

@@ -2,4 +2,4 @@
 '@rocket.chat/fuselage': minor
 ---
 
-`SidebarCollapseGroup` now renders its `actions` right after the group title, outside the button that collapses the group, with the menu at the end of the header. Activating an action neither collapses nor expands the group.
+`SidebarCollapseGroup` accepts a new `actions` prop, rendered right after the group title and outside the button that collapses the group, with the menu at the end of the header. Activating an action neither collapses nor expands the group. If a focused action disappears, focus moves to the group title.

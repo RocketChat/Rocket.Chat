@@ -1,3 +1,4 @@
+import type { FocusEvent } from 'react';
 import { useLayoutEffect, useRef } from 'react';
 
 /**
@@ -6,25 +7,29 @@ import { useLayoutEffect, useRef } from 'react';
  */
 export const useGroupActions = () => {
 	const titleRef = useRef<HTMLElement>(null);
-	const actionsRef = useRef<HTMLDivElement>(null);
-	const focusInActions = useRef(false);
+	const focusedAction = useRef<HTMLElement | null>(null);
 
 	// An action may disappear while it has focus (a filter chip once nothing is left to hide, say). The browser
 	// would drop focus to the document; the title takes it instead, so the keyboard stays on the group.
 	useLayoutEffect(() => {
-		if (focusInActions.current && !actionsRef.current?.contains(document.activeElement)) {
-			focusInActions.current = false;
+		const focused = focusedAction.current;
+		if (!focused || focused.isConnected) {
+			return;
+		}
+
+		focusedAction.current = null;
+		const { activeElement, body } = focused.ownerDocument;
+		if (!activeElement || activeElement === body) {
 			titleRef.current?.focus();
 		}
 	});
 
 	const actionsProps = {
-		ref: actionsRef,
-		onFocusCapture: () => {
-			focusInActions.current = true;
+		onFocusCapture: (event: FocusEvent<HTMLElement>) => {
+			focusedAction.current = event.target;
 		},
 		onBlurCapture: () => {
-			focusInActions.current = false;
+			focusedAction.current = null;
 		},
 	};
 
