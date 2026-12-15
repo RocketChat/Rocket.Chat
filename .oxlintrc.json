@@ -235,7 +235,7 @@
 			"plugins": ["jest"]
 		},
 		{
-			"files": ["apps/meteor/tests/{end-to-end,unit}/**/*.ts", "apps/meteor/**/*.{test,spec}.ts", "packages/exchange/src/**/*.test.ts"],
+			"files": ["apps/meteor/tests/{end-to-end,unit}/**/*.ts", "apps/meteor/**/*.{test,spec}.ts"],
 			"rules": {
 				"no-unused-expressions": "off"
 			}
