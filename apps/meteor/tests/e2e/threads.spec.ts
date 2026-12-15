@@ -18,12 +18,12 @@ test.describe.serial('Threads', () => {
 	});
 	test.beforeEach(async ({ page }) => {
 		poHomeChannel = new HomeChannel(page);
-		await poHomeChannel.gotoChannel(targetChannel.name);
 	});
 
 	test.afterAll(async ({ api }) => deleteChannel(api, targetChannel.name));
 
 	test('expect no unread banner when replying to a thread in a fresh channel', async ({ page }) => {
+		await poHomeChannel.gotoChannel(targetChannel.name);
 		await poHomeChannel.content.sendMessage('parent for unread-banner test');
 		await poHomeChannel.content.openReplyInThread();
 		await poHomeChannel.content.sendMessageInThread('first thread reply');
@@ -33,6 +33,7 @@ test.describe.serial('Threads', () => {
 	});
 
 	test('expect thread message preview if alsoSendToChannel checkbox is checked', async ({ page }) => {
+		await poHomeChannel.gotoChannel(targetChannel.name);
 		await poHomeChannel.content.sendMessage('this is a message for reply');
 		await poHomeChannel.content.openReplyInThread();
 
@@ -56,6 +57,7 @@ test.describe.serial('Threads', () => {
 			).toBe(200);
 		});
 		test('keep the thread open for message actions and close it on an outside click', async ({ page }) => {
+			await poHomeChannel.gotoChannel(targetChannel.name);
 			await test.step('open threads contextual bar when clicked on thread preview', async () => {
 				await poHomeChannel.content.lastThreadMessagePreviewText.click();
 				await expect(page).toHaveURL(/.*thread/);
@@ -76,6 +78,7 @@ test.describe.serial('Threads', () => {
 		});
 	});
 	test('should send a file with name updated in thread', async ({ page }) => {
+		await poHomeChannel.gotoChannel(targetChannel.name);
 		const updatedFileName = 'any_file1.txt';
 		await poHomeChannel.content.lastThreadMessagePreviewText.click();
 
@@ -95,8 +98,7 @@ test.describe.serial('Threads', () => {
 	test.describe('thread message actions', () => {
 		test.beforeEach(async ({ api }) => {
 			const parentId = await sendMessage(api, targetChannel._id, 'this is a message for reply');
-			await expect(poHomeChannel.content.getMessageById(parentId)).toBeVisible();
-			await poHomeChannel.content.openReplyInThread();
+			await poHomeChannel.gotoChannelThread(targetChannel.name, parentId);
 		});
 
 		test('expect delete the thread message and close thread if has only one message', async ({ page }) => {
@@ -109,8 +111,8 @@ test.describe.serial('Threads', () => {
 			await expect(page).not.toHaveURL(/.*thread/);
 		});
 		test('expect delete the thread message and keep thread open if has more than one message', async ({ page }) => {
-			await poHomeChannel.threadComposer.inputMessage.type('another reply message');
-			await page.keyboard.press('Enter');
+			await poHomeChannel.content.sendMessageInThread('another reply message');
+			await expect(poHomeChannel.content.lastUserThreadMessage).toContainText('another reply message');
 			await poHomeChannel.content.openLastThreadMessageMenu();
 			await expect(page).toHaveURL(/.*thread/);
 
@@ -160,6 +162,7 @@ test.describe.serial('Threads', () => {
 		test('expect star the thread message', async () => {
 			await poHomeChannel.content.openLastThreadMessageMenu();
 			await poHomeChannel.content.btnOptionStarMessage.click();
+			await poHomeChannel.toastMessage.dismissToast();
 			await poHomeChannel.content.btnToolbarOptions.click();
 			await poHomeChannel.content.starredMessagesMenuOption.click();
 

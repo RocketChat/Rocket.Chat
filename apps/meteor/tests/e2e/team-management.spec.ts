@@ -262,24 +262,23 @@ test.describe.serial('teams-management', () => {
 		}
 	});
 
-	test('should access team channel through targetTeam header', async ({ page }) => {
-		await poHomeTeam.gotoChannel(targetChannel);
-		await poHomeTeam.getBtnOpenRoomInfo(targetChannel).focus();
-		await expect(poHomeTeam.getBtnOpenRoomInfo(targetChannel)).toBeFocused();
-		await page.keyboard.press('Shift+Tab');
-		await page.keyboard.press('Shift+Tab');
-		await page.keyboard.press('Space');
-
-		await expect(page).toHaveURL(`/group/${targetTeam}`);
-	});
-
 	test('can remove rooms but cannot delete them without the corresponding delete permission', async ({ api, page }) => {
 		await updatePermissions(api, [
 			{ _id: 'remove-team-channel', roles: ['owner'] },
 			{ _id: 'delete-team-channel', roles: ['moderator'] },
 			{ _id: 'delete-team-group', roles: ['moderator'] },
 		]);
-		await poHomeTeam.gotoGroup(targetTeam);
+
+		await test.step('navigate from the channel header to its team using the keyboard', async () => {
+			await poHomeTeam.gotoChannel(targetChannel);
+			await poHomeTeam.getBtnOpenRoomInfo(targetChannel).focus();
+			await expect(poHomeTeam.getBtnOpenRoomInfo(targetChannel)).toBeFocused();
+			await page.keyboard.press('Shift+Tab');
+			await page.keyboard.press('Shift+Tab');
+			await page.keyboard.press('Space');
+
+			await expect(page).toHaveURL(`/group/${targetTeam}`);
+		});
 		await poHomeTeam.headerToolbar.openTeamChannels();
 
 		const { channels } = poHomeTeam.tabs;
@@ -302,10 +301,13 @@ test.describe.serial('teams-management', () => {
 				{ _id: permission, roles: ['owner'] },
 				{ _id: otherPermission, roles: ['moderator'] },
 			]);
+			const info = await api.get('/rooms.info', { roomName: name });
+			await expect(info).toBeOK();
+			const { room } = await info.json();
+			await expect(await api.post('/teams.addRooms', { teamName: targetTeam, rooms: [room._id] })).toBeOK();
+
 			await poHomeTeam.gotoGroup(targetTeam);
 			await poHomeTeam.headerToolbar.openTeamChannels();
-			await poHomeTeam.tabs.channels.addExistingChannel(name);
-			await poHomeTeam.toastMessage.dismissToast();
 			await expect(poHomeTeam.tabs.channels.channelsList).toContainText(name);
 			await poHomeTeam.tabs.channels.openChannelOptionMoreActions(name);
 			const deleteItem = page.getByRole('menu', { exact: true }).getByRole('menuitem', { name: 'Delete' });
@@ -320,26 +322,20 @@ test.describe.serial('teams-management', () => {
 		});
 	});
 
-	test.describe('with remove-team-channel permission for cleanup', () => {
-		test.beforeAll(async ({ api }) => {
-			await updatePermissions(api, [{ _id: 'remove-team-channel', roles: ['owner'] }]);
-		});
+	test('remove the last channel, let a member leave and convert the team to a channel', async ({ api, browser, page }) => {
+		await updatePermissions(api, [{ _id: 'remove-team-channel', roles: ['owner'] }]);
+		const user1Page = await browser.newPage({ storageState: Users.user1.state });
+		const user1Channel = new HomeTeam(user1Page);
+		await Promise.all([user1Channel.gotoGroup(targetTeam), poHomeTeam.gotoGroup(targetTeam)]);
 
-		test('should remove targetChannel from targetTeam', async ({ page }) => {
-			await poHomeTeam.gotoGroup(targetTeam);
+		await test.step('remove the last channel from the team', async () => {
 			await poHomeTeam.headerToolbar.openTeamChannels();
 			await poHomeTeam.tabs.channels.openChannelOptionMoreActions(targetChannel);
 			await page.getByRole('menu', { exact: true }).getByRole('menuitem', { name: 'Remove from team' }).click();
 			await poHomeTeam.tabs.channels.confirmRemoveChannel();
-
 			await expect(poHomeTeam.tabs.channels.channelsList).not.toBeVisible();
+			await poHomeTeam.toastMessage.dismissToast('error');
 		});
-	});
-
-	test('a member leaves before the owner converts the team into a channel', async ({ browser }) => {
-		const user1Page = await browser.newPage({ storageState: Users.user1.state });
-		const user1Channel = new HomeTeam(user1Page);
-		await Promise.all([user1Channel.gotoGroup(targetTeam), poHomeTeam.gotoGroup(targetTeam)]);
 
 		await user1Channel.headerToolbar.openTeamInfo();
 		await user1Channel.tabs.room.leaveRoom();

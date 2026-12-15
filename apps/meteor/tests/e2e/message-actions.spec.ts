@@ -59,7 +59,7 @@ test.describe.serial('message-actions', () => {
 		await test.step('unfollow and follow with the thread closed', toggleFollowing);
 	});
 
-	test('expect edit the message', async ({ page }) => {
+	test('edit a message and delete the edited version', async ({ page }) => {
 		await poHomeChannel.content.sendMessage('This is a message to edit');
 		await poHomeChannel.content.openLastMessageMenu();
 		await page.locator('role=menuitem[name="Edit"]').click();
@@ -68,11 +68,8 @@ test.describe.serial('message-actions', () => {
 
 		await poHomeChannel.content.scrollToMessage(poHomeChannel.content.getMessageByText('this message was edited'), 'down');
 		await expect(poHomeChannel.content.lastUserMessageBody).toHaveText('this message was edited');
-	});
 
-	test('should delete message ', async () => {
-		const messageToDelete = poHomeChannel.content.getMessageByText('Message to delete');
-		await poHomeChannel.content.sendMessage('Message to delete');
+		const messageToDelete = poHomeChannel.content.getMessageByText('this message was edited');
 		await expect(messageToDelete).toBeVisible();
 		await poHomeChannel.content.deleteLastMessage();
 
@@ -106,34 +103,33 @@ test.describe.serial('message-actions', () => {
 		await createDiscussionModal.inputName.fill(discussionName);
 		await createButton.click();
 		await expect(page.locator('header h1')).toHaveText(discussionName);
-		await poHomeChannel.gotoChannel(targetChannel);
+		await poHomeChannel.navbar.openChat(targetChannel);
 		// Should fail if more than one discussion has been created
 		await poHomeChannel.content.scrollToMessage(poHomeChannel.content.getMessageByText(message), 'down');
 		await expect(poHomeChannel.content.getMessageByText(discussionName)).toHaveCount(1);
 	});
 
-	test('expect star the message', async ({ page }) => {
-		await poHomeChannel.content.sendMessage('Message to star');
-		await poHomeChannel.content.openLastMessageMenu();
-		await page.locator('role=menuitem[name="Star"]').click();
-		await poHomeChannel.toastMessage.dismissToast();
-		await poHomeChannel.roomToolbar.openMoreOptions();
-		await poHomeChannel.roomToolbar.menuItemStarredMessages.click();
-		await expect(poHomeChannel.content.lastUserMessageBody).toHaveText('Message to star');
-	});
-
-	test('copy the message text and link to the clipboard', async ({ page, context }) => {
+	test('copy a message and its link, then star it and check the starred list', async ({ page, context }) => {
 		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 		await poHomeChannel.content.sendMessage('Message to copy');
 		await poHomeChannel.content.openLastMessageMenu();
 		await page.locator('role=menuitem[name="Copy text"]').click();
 
 		await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('Message to copy');
+		await poHomeChannel.toastMessage.dismissToast();
 
 		await poHomeChannel.content.openLastMessageMenu();
 		await page.locator('role=menuitem[name="Copy link"]').click();
 
 		await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('http');
+		await poHomeChannel.toastMessage.dismissToast();
+
+		await poHomeChannel.content.openLastMessageMenu();
+		await page.locator('role=menuitem[name="Star"]').click();
+		await poHomeChannel.toastMessage.dismissToast();
+		await poHomeChannel.roomToolbar.openMoreOptions();
+		await poHomeChannel.roomToolbar.menuItemStarredMessages.click();
+		await expect(poHomeChannel.content.lastUserMessageBody).toHaveText('Message to copy');
 	});
 
 	test.describe.serial('expect reply in direct message', () => {

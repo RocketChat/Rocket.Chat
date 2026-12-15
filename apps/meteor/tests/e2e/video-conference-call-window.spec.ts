@@ -6,7 +6,7 @@ import { createAuxContext } from './fixtures/createAuxContext';
 import type { IUserState } from './fixtures/userStates';
 import { Users } from './fixtures/userStates';
 import { ConferenceWindow, HomeChannel } from './page-objects';
-import { createTargetChannel, deleteChannel, isChannelMember, setSettingValueById } from './utils';
+import { createTargetChannelAndReturnFullRoom, deleteChannel, isChannelMember, setSettingValueById } from './utils';
 import { preserveSettings } from './utils/preserveSettings';
 import type { BaseTest } from './utils/test';
 import { expect, test } from './utils/test';
@@ -96,6 +96,7 @@ test.describe('video conference call window', () => {
 	let poHomeChannel: HomeChannel;
 	let auxSessions: Page[] = [];
 	let disposableChannels: string[] = [];
+	const seededCalls: { user: IUserState; callId: string }[] = [];
 
 	test.skip(!IS_EE, 'Enterprise Only');
 
@@ -130,6 +131,7 @@ test.describe('video conference call window', () => {
 				.map((callWindow) => callWindow.close()),
 		);
 
+		await Promise.all(seededCalls.splice(0).map(({ user, callId }) => leaveCallAs(request, user, callId)));
 		await Promise.all(disposableChannels.map((name) => deleteChannel(api, name)));
 		disposableChannels = [];
 
@@ -163,13 +165,13 @@ test.describe('video conference call window', () => {
 		throw new Error(`This case left calls running after its windows closed; they have been cleared through the API.\n${report.join('\n')}`);
 	});
 
-	const openSessionAs = async (browser: Browser, user: IUserState, channel?: string): Promise<Session> => {
+	const openSessionAs = async (browser: Browser, user: IUserState, direct?: string): Promise<Session> => {
 		const page = await browser.newPage({ storageState: user.state });
 		auxSessions.push(page);
 
 		const home = new HomeChannel(page);
-		if (channel) {
-			await home.gotoChannel(channel);
+		if (direct) {
+			await home.gotoDirect(direct);
 		} else {
 			await home.goto();
 		}
@@ -177,11 +179,13 @@ test.describe('video conference call window', () => {
 		return { page, poHomeChannel: home };
 	};
 
-	const createSharedChannel = async (api: BaseTest['api'], members = ['user1', 'user2']): Promise<string> => {
-		const name = await createTargetChannel(api, { members });
-		disposableChannels.push(name);
-
-		return name;
+	const createSharedChannel = async (api: BaseTest['api'], members = ['user1', 'user2']) => {
+		const { channel } = await createTargetChannelAndReturnFullRoom(api, { members });
+		if (!channel.name) {
+			throw new Error('Call tests require a named channel');
+		}
+		disposableChannels.push(channel.name);
+		return { name: channel.name, roomId: channel._id };
 	};
 
 	const openCallWindow = (session: { page: Page; poHomeChannel: HomeChannel }): Promise<ConferenceWindow> =>
@@ -213,7 +217,7 @@ test.describe('video conference call window', () => {
 
 	// Qase case 10.
 	test('should leave no trace when the start preflight is cancelled', async ({ api, page, browser }) => {
-		const channel = await createSharedChannel(api);
+		const { name: channel } = await createSharedChannel(api);
 		const callName = `Meeting in "${channel}"`;
 		const [user2] = await Promise.all([openSessionAs(browser, Users.user2), poHomeChannel.gotoChannel(channel)]);
 
@@ -299,10 +303,7 @@ test.describe('video conference call window', () => {
 	test('should honour the ring choice on a direct call', async ({ page, browser }) => {
 		// Opened before the call and looking at the very room it will be placed in: a ring only reaches a client
 		// that is there to receive it, so a callee opened afterwards would prove nothing by staying quiet.
-		const [user2] = await Promise.all([openSessionAs(browser, Users.user2), poHomeChannel.gotoDirect('user2')]);
-		await user2.poHomeChannel.navbar.openChat('user1');
-		// Counted only once the history has finished arriving, or the baseline would be a room still loading.
-		await user2.poHomeChannel.content.waitForChannel();
+		const [user2] = await Promise.all([openSessionAs(browser, Users.user2, 'user1'), poHomeChannel.gotoDirect('user2')]);
 
 		// This DM carries the other tests' calls too, so what the last step waits for is one *more* than this.
 		const conferencesBefore = await user2.poHomeChannel.content.videoConfMessageBlock.count();
@@ -501,7 +502,7 @@ test.describe('video conference call window', () => {
 	// Qase cases 12, 27, 30, 41 and 52.
 	test('name a group call, verify its listing and switch panels with persistent chat off', async ({ api, page, browser }) => {
 		await setSettingValueById(api, 'VideoConf_Enable_Persistent_Chat', false);
-		const channel = await createSharedChannel(api);
+		const { name: channel } = await createSharedChannel(api);
 		const callName = `Sprint sync ${faker.string.uuid()}`;
 		const [user2] = await Promise.all([openSessionAs(browser, Users.user2), poHomeChannel.gotoChannel(channel)]);
 
@@ -583,20 +584,29 @@ test.describe('video conference call window', () => {
 	});
 
 	// Qase cases 34 and 46.
-	test('should reuse one call window, leaving the call it is in to join another', async ({ api, page, browser }) => {
-		const firstChannel = await createSharedChannel(api, ['user1', 'user2', 'user3']);
-		const secondChannel = await createSharedChannel(api, ['user1', 'user2', 'user3']);
+	test('should reuse one call window, leaving the call it is in to join another', async ({ api, page, request }) => {
 		const firstCall = `First call ${faker.string.uuid()}`;
 		const secondCall = `Second call ${faker.string.uuid()}`;
 
-		const [user2, user3] = await Promise.all([
-			openSessionAs(browser, Users.user2, firstChannel),
-			openSessionAs(browser, Users.user3, secondChannel),
-		]);
+		// Only the user switching calls needs a window. Each fixture call needs a participant to be listed.
+		const seedCall = async (user: IUserState, title: string) => {
+			const { roomId } = await createSharedChannel(api, ['user1', 'user2', 'user3']);
+			const headers = asUser(user);
+			const start = await request.post(`${BASE_API_URL}/video-conference.start`, { headers, data: { roomId, title } });
+			await expect(start).toBeOK();
+			const {
+				data: { callId },
+			} = await start.json();
+			const join = await request.post(`${BASE_API_URL}/video-conference.join`, { headers, data: { callId } });
+			await expect(join).toBeOK();
+			seededCalls.push({ user, callId });
+		};
 
-		// Two calls, each with somebody in it — a call nobody is in is not offered at all.
-		await Promise.all([startNamedConference(user2, firstChannel, firstCall), startNamedConference(user3, secondChannel, secondCall)]);
-
+		await seedCall(Users.user2, firstCall);
+		await seedCall(Users.user3, secondCall);
+		await expect
+			.poll(async () => (await listJoinableCalls(request, Users.user1)).map(({ name }) => name))
+			.toEqual(expect.arrayContaining([firstCall, secondCall]));
 		await poHomeChannel.goto();
 		await expect(poHomeChannel.ongoingCalls.btnOngoingCalls).toBeVisible({ timeout: 45_000 });
 
@@ -649,7 +659,7 @@ test.describe('video conference call window', () => {
 
 	// Qase cases 35, 36 and 37.
 	test('should add participants from the call, ring them, and change no room doing it', async ({ api, page, browser }) => {
-		const channel = await createSharedChannel(api);
+		const { name: channel } = await createSharedChannel(api);
 		const callName = `Add people ${faker.string.uuid()}`;
 
 		// Opened before the call, because a ring only reaches a client that is on screen.
