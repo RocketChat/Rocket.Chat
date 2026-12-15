@@ -161,6 +161,7 @@ test.describe.serial('teams-management', () => {
 			});
 
 			await expect(page).toHaveURL(`/group/${targetTeamReadOnly}`);
+			await expect(poHomeTeam.composer.readOnlyFooter).toBeVisible();
 		});
 
 		await test.step('should throw validation error if team name already exists', async () => {

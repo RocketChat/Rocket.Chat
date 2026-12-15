@@ -81,25 +81,13 @@ test.describe.parallel('administration', () => {
 			await poAdminUsers.searchUser('user1');
 		});
 
-		test('expect create a user', async () => {
-			await poAdminUsers.btnNewUser.click();
-			await poAdminUsers.editUser.inputEmail.fill(faker.internet.email());
-			await poAdminUsers.editUser.inputName.fill(faker.person.firstName());
-			await poAdminUsers.editUser.inputUserName.fill(faker.internet.username());
-			await poAdminUsers.editUser.inputSetManually.click();
-			await poAdminUsers.editUser.inputPassword.fill('P@ssw0rd1234.!');
-			await poAdminUsers.editUser.inputConfirmPassword.fill('P@ssw0rd1234.!');
-			await expect(poAdminUsers.editUser.chipUserRole).toBeVisible();
-			await poAdminUsers.editUser.btnAddUser.click();
-		});
-
 		test('expect SMTP setup warning and routing to email settings', async ({ page }) => {
 			await poAdminUsers.btnInvite.click();
 			await poAdminUsers.editUser.setupSmtpLink.click();
 			await expect(page).toHaveURL('/admin/settings/Email');
 		});
 
-		test('expect to show join default channels option only when creating new users, not when editing users', async () => {
+		test('create a user and show the join default channels option only during creation', async () => {
 			const username = faker.internet.username();
 
 			await poAdminUsers.btnNewUser.click();
@@ -211,7 +199,7 @@ test.describe.parallel('administration', () => {
 			await page.waitForSelector('[data-qa-room-id="GENERAL"]');
 		});
 
-		test('should edit target channel name', async () => {
+		test('rename a channel, make it private and archive it', async () => {
 			await poAdminRooms.inputSearchRooms.fill(targetChannel);
 			await poAdminRooms.getRoomRow(targetChannel).click();
 			await poAdminRooms.editRoom.roomNameInput.fill(`${targetChannel}-edited`);
@@ -220,18 +208,14 @@ test.describe.parallel('administration', () => {
 			await expect(poAdminRooms.getRoomRow(targetChannel)).toContainText(`${targetChannel}-edited`);
 
 			targetChannel = `${targetChannel}-edited`;
-		});
-
-		test('should edit target channel type', async () => {
-			await poAdminRooms.inputSearchRooms.type(targetChannel);
+			await poAdminRooms.editRoom.waitForDismissal();
+			await poAdminRooms.inputSearchRooms.fill(targetChannel);
 			await poAdminRooms.getRoomRow(targetChannel).click();
 			await poAdminRooms.editRoom.privateLabel.click();
 			await poAdminRooms.editRoom.btnSave.click();
 			await expect(poAdminRooms.getRoomRow(targetChannel)).toContainText('Private channel');
-		});
+			await poAdminRooms.editRoom.waitForDismissal();
 
-		test('should archive target channel', async () => {
-			await poAdminRooms.inputSearchRooms.type(targetChannel);
 			await poAdminRooms.getRoomRow(targetChannel).click();
 			await poAdminRooms.editRoom.archivedLabel.click();
 			await poAdminRooms.editRoom.btnSave.click();
@@ -451,7 +435,7 @@ test.describe.parallel('administration', () => {
 			await expect(poAdminIntegrations.codeExamplePayload('Loading')).not.toBeVisible();
 		});
 
-		test('should be able to create new incoming integration', async () => {
+		test('create and delete an incoming integration', async () => {
 			await poAdminIntegrations.btnNew.click();
 			await poAdminIntegrations.inputName.fill(incomingIntegrationName);
 			await poAdminIntegrations.inputPostToChannel.fill('#general');
@@ -462,9 +446,7 @@ test.describe.parallel('administration', () => {
 
 			await poAdminIntegrations.btnBack.click();
 			await expect(poAdminIntegrations.getIntegrationByName(incomingIntegrationName)).toBeVisible();
-		});
 
-		test('should be able to delete an incoming integration', async () => {
 			await poAdminIntegrations.deleteIntegrationByName(incomingIntegrationName);
 			await expect(poAdminIntegrations.getIntegrationByName(incomingIntegrationName)).not.toBeVisible();
 		});

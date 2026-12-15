@@ -55,7 +55,7 @@ test.describe.serial('Threads', () => {
 				(await api.post('/users.setPreferences', { userId: 'rocketchat.internal.admin.test', data: { hideFlexTab: false } })).status(),
 			).toBe(200);
 		});
-		test('should close thread contextual bar on clicking outside of it', async ({ page }) => {
+		test('keep the thread open for message actions and close it on an outside click', async ({ page }) => {
 			await test.step('open threads contextual bar when clicked on thread preview', async () => {
 				await poHomeChannel.content.lastThreadMessagePreviewText.click();
 				await expect(page).toHaveURL(/.*thread/);
@@ -65,21 +65,14 @@ test.describe.serial('Threads', () => {
 			});
 			await expect(page).not.toHaveURL(/[?&]msg=/);
 
-			await poHomeChannel.content.lastUserMessage.click();
-			await expect(page).not.toHaveURL(/.*thread/);
-		});
-		test('expect not to close thread contextual bar when performing some action', async ({ page }) => {
-			await poHomeChannel.content.lastThreadMessagePreviewText.click();
-			await expect(page).toHaveURL(/.*thread/);
-			await expect(poHomeChannel.content.lastUserThreadMessage).toContainText('This is a thread message also sent in channel', {
-				timeout: 15_000,
-			});
-
 			await poHomeChannel.content.openLastThreadMessageMenu();
 			await page.locator('role=menuitem[name="Copy text"]').click();
 
 			await expect(page).toHaveURL(/.*thread/);
 			await expect(poHomeChannel.content.lastUserThreadMessage).toContainText('This is a thread message also sent in channel');
+
+			await poHomeChannel.content.lastUserMessage.click();
+			await expect(page).not.toHaveURL(/.*thread/);
 		});
 	});
 	test('should send a file with name updated in thread', async ({ page }) => {
@@ -173,16 +166,13 @@ test.describe.serial('Threads', () => {
 			await expect(poHomeChannel.content.lastUserMessageBody).toHaveText('this is a message for reply');
 		});
 
-		test('expect copy the thread message content to clipboard', async ({ page, context }) => {
+		test('copy thread text and link to the clipboard', async ({ page, context }) => {
 			await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 			await poHomeChannel.content.openLastThreadMessageMenu();
 			await page.locator('role=menuitem[name="Copy text"]').click();
 
 			await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('this is a message for reply');
-		});
 
-		test('expect copy the thread message link to clipboard', async ({ page, context }) => {
-			await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 			await poHomeChannel.content.openLastThreadMessageMenu();
 			await page.locator('role=menuitem[name="Copy link"]').click();
 
