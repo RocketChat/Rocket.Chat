@@ -5,7 +5,7 @@ import type { E2EESearchRoomState, ISearchIndexBackend } from '@rocket.chat/desk
 import type { SearchIndexWriter } from './searchIndexWriter';
 import { isDecryptFailed, isDeletionPlaceholder } from './toSearchDoc';
 
-/** Always one paging cursor: a call without one has no page-size limit on the server. */
+/** Always one paging cursor: a call with `lastUpdate` and no cursor returns every changed message at once. */
 export type SyncMessagesParams = { roomId: string; type: 'UPDATED' | 'DELETED'; count: number } & (
 	| { next: string; previous?: never }
 	| { previous: string; next?: never }

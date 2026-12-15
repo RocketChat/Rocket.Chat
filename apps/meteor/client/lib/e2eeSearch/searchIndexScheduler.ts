@@ -155,7 +155,7 @@ const classify = async (error: unknown, now: number): Promise<Failure> => {
 		return { kind: 'retry', retryAfterMs: retryAfterOf(error, now), limited: false };
 	}
 	if (error.status === 403) return { kind: 'room-gone' };
-	// The server answers a room that the user left (or was removed from) with 400 `error-not-allowed`.
+	// A room that the user left (or was removed from) answers 403. Some paths send 400 `error-not-allowed` instead.
 	if (error.status === 400 && isNotAllowed(await readJson(error))) return { kind: 'room-gone' };
 	return { kind: 'skip-room' };
 };
