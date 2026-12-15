@@ -290,8 +290,6 @@ const serverRoutes = [
 	'/robots.txt',
 	'^/css-theme',
 	'^/scripts_',
-	// The runtime config of the page, while the Content-Security-Policy keeps it out of the page.
-	'/meteor_runtime_config.js',
 	// Federation: other homeservers reach the server through the dev origin.
 	'/_matrix',
 	'/.well-known/matrix',
