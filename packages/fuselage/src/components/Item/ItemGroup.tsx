@@ -153,7 +153,7 @@ const ItemGroup = (props: ItemGroupProps) => {
 			[`depth-${depth}`]: depth > 0,
 			'extended': density === 'extended',
 			'guide': guided,
-			[`guide-${density}-${depth}`]: guided,
+			[`guide-${parent.density}-${parent.depth}`]: guided,
 			'dragging': !!dragging,
 			'drop-target': dropTarget ?? false,
 			'drop': dropIndicator ?? false,

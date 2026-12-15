@@ -116,7 +116,7 @@ export type ItemActionsContract = ItemPartContract & {
 
 export type ItemContentContract = ItemPartContract;
 
-export type ItemDisclosureContract = ItemPartContract & {
+export type ItemDisclosureContract = Omit<ItemPartContract, 'children' | 'aria-label' | 'aria-expanded'> & {
 	/**
 	 * Whether the sub-list is shown.
 	 */
@@ -181,6 +181,7 @@ export type ItemGroupContract = ItemPartContract & {
 	density?: ItemDensity;
 	/**
 	 * Draws a line from the parent row's `ItemDisclosure` down the nested rows. Applies to nested groups only.
+	 * The parent row must lead with an `ItemDisclosure`, and rows with `inset` are not tracked.
 	 */
 	guide?: boolean;
 	/**

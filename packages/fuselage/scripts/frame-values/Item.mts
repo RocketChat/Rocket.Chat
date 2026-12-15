@@ -108,13 +108,12 @@ const rowInsets = (inline: Record<string, Value>, block: Record<string, Value>) 
 const indents = { compact: [20, 32, 44, 56], extended: [32, 48, 64, 80] };
 
 // The gap between the slots of a row, narrow or wide
-const gutters = { narrow: 4, wide: 8 };
+const gutters = { narrow: 4, wide: 8 } as const;
 
-// A width on the size scale, or in pixels where the scale has no step for it
-const width = (pixels: number) => (Object.hasOwn(tokens.size, `x${pixels}`) ? `$size.x${pixels}` : offScale(pixels));
+// A width on the size scale, or in `rem` where the scale has no step for it, so it scales with the font size as well
+const width = (pixels: number) => (Object.hasOwn(tokens.size, `x${pixels}`) ? `$size.x${pixels}` : rem(pixels));
 
-// The leading slot that indents a row of a nested group, named `<density>-<depth>-<gutter>`. The row's gap follows it, so
-// it is that much narrower than the indent: the padding of a row has one owner, its inset
+// The padding of a row has one owner, its inset
 const rowIndents = () =>
 	Object.fromEntries(
 		Object.entries(indents).flatMap(([density, steps]) =>
@@ -210,7 +209,7 @@ const generateItem = () => {
 		constant('itemIndentFrame', viewFrame({ ...slot, height: size('x20') })),
 		constant('itemIndents', rowIndents()),
 		constant('itemDisclosureSpacerFrame', viewFrame({ ...slot, ...disclosureBox })),
-		constant('itemGutters', { narrow: { gap: space('x4') }, wide: { gap: space('x8') } }),
+		constant('itemGutters', { narrow: { gap: space(`x${gutters.narrow}`) }, wide: { gap: space(`x${gutters.wide}`) } }),
 		constant('itemTones', tones),
 		constant('itemPaints', paints),
 		constant('itemCursors', cursors),

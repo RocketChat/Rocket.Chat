@@ -326,10 +326,10 @@ const itemIndents = {
 		width: '$size.x56',
 	},
 	'extended-4-narrow': {
-		width: 76,
+		width: '4.75rem',
 	},
 	'extended-4-wide': {
-		width: 72,
+		width: '4.5rem',
 	},
 } as const;
 

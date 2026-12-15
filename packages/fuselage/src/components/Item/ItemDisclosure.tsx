@@ -67,7 +67,8 @@ const ItemDisclosureFrame = styled(View, itemDisclosureFrame);
 
 /**
  * The chevron that shows and hides a row's sub-list. It leads the row, before the media, and sits beside the
- * `ItemLink`, so the row still opens its target. Point `aria-controls` at the nested `ItemGroup`.
+ * `ItemLink`, so the row still opens its target. Point `aria-controls` at the nested `ItemGroup`. Like every slot, it
+ * goes straight in the `Item`, not inside a component of its own, so the row knows it has one.
  */
 const ItemDisclosure = (props: ItemDisclosureProps) => {
 	const { expanded, label } = props;
@@ -88,6 +89,7 @@ const ItemDisclosure = (props: ItemDisclosureProps) => {
 					id={props.id}
 					title={props.title}
 					tabIndex={props.tabIndex}
+					role={props.role}
 					type='button'
 					aria-expanded={expanded}
 					aria-label={label}
