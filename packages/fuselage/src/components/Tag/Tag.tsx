@@ -12,7 +12,10 @@ import type { TagContract } from './Tag.contract';
  * The element to render. Without `is`, a tag with `href` is a link and any other a span. Use `button` for a tag
  * that acts, such as a filter toggled on and off with `aria-pressed`; only a link takes `href`.
  */
-type TagElementProps = { is?: undefined } | { is: 'a' } | { is: 'span' | 'button'; href?: never };
+type TagElementProps =
+	| { is?: undefined }
+	| { is: 'a'; href: string }
+	| { is: 'span' | 'button'; href?: never; target?: never; rel?: never };
 
 export type TagProps = WebSpanLinkOrButtonProps<TagContract> & TagElementProps;
 
@@ -70,14 +73,6 @@ const tagPaints = {
 		color: '$rcx-button-font-on-secondary-disabled',
 		backgroundColor: '$rcx-button-background-secondary-default',
 	},
-	'default|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary-disabled',
-		backgroundColor: {
-			default: '$rcx-button-background-secondary-default',
-			hover: '$rcx-button-background-secondary-hover',
-		},
-	},
 	'primary|rest': {
 		color: '$rcx-button-font-on-primary',
 		backgroundColor: '$rcx-button-background-primary-default',
@@ -94,14 +89,6 @@ const tagPaints = {
 		cursor: 'not-allowed',
 		color: '$rcx-button-font-on-secondary-disabled',
 		backgroundColor: '$rcx-button-background-secondary-default',
-	},
-	'primary|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary-disabled',
-		backgroundColor: {
-			default: '$rcx-button-background-secondary-default',
-			hover: '$rcx-button-background-primary-hover',
-		},
 	},
 	'secondary|rest': {
 		color: '$rcx-button-font-on-secondary',
@@ -120,14 +107,6 @@ const tagPaints = {
 		color: '$rcx-button-font-on-secondary-disabled',
 		backgroundColor: '$rcx-button-background-secondary-default',
 	},
-	'secondary|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary-disabled',
-		backgroundColor: {
-			default: '$rcx-button-background-secondary-default',
-			hover: '$rcx-button-background-secondary-hover',
-		},
-	},
 	'danger|rest': {
 		color: '$rcx-button-font-on-danger',
 		backgroundColor: '$rcx-button-background-danger-default',
@@ -144,14 +123,6 @@ const tagPaints = {
 		cursor: 'not-allowed',
 		color: '$rcx-button-font-on-secondary-disabled',
 		backgroundColor: '$rcx-button-background-secondary-default',
-	},
-	'danger|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary-disabled',
-		backgroundColor: {
-			default: '$rcx-button-background-secondary-default',
-			hover: '$rcx-button-background-danger-hover',
-		},
 	},
 	'warning|rest': {
 		color: '$rcx-button-font-on-warning',
@@ -170,14 +141,6 @@ const tagPaints = {
 		color: '$rcx-button-font-on-secondary-disabled',
 		backgroundColor: '$rcx-button-background-secondary-default',
 	},
-	'warning|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary-disabled',
-		backgroundColor: {
-			default: '$rcx-button-background-secondary-default',
-			hover: '$rcx-button-background-warning-hover',
-		},
-	},
 	'featured|rest': {
 		color: '$rcx-button-font-on-primary',
 		backgroundColor: '$rcx-surface-featured',
@@ -194,14 +157,6 @@ const tagPaints = {
 		cursor: 'not-allowed',
 		color: '$rcx-button-font-on-secondary-disabled',
 		backgroundColor: '$rcx-button-background-secondary-default',
-	},
-	'featured|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary-disabled',
-		backgroundColor: {
-			default: '$rcx-button-background-secondary-default',
-			hover: '$rcx-surface-featured-hover',
-		},
 	},
 	'secondary-danger|rest': {
 		color: '$rcx-button-font-on-secondary-danger',
@@ -220,14 +175,6 @@ const tagPaints = {
 		color: '$rcx-button-font-on-secondary-disabled',
 		backgroundColor: '$rcx-button-background-secondary-default',
 	},
-	'secondary-danger|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary-disabled',
-		backgroundColor: {
-			default: '$rcx-button-background-secondary-default',
-			hover: '$rcx-button-background-secondary-danger-hover',
-		},
-	},
 	'secondary-warning|rest': {
 		color: '$rcx-status-font-on-warning',
 		backgroundColor: '$rcx-button-background-secondary-default',
@@ -245,14 +192,6 @@ const tagPaints = {
 		color: '$rcx-button-font-on-secondary-disabled',
 		backgroundColor: '$rcx-button-background-secondary-default',
 	},
-	'secondary-warning|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary-disabled',
-		backgroundColor: {
-			default: '$rcx-button-background-secondary-default',
-			hover: '$rcx-button-background-secondary-hover',
-		},
-	},
 	'secondary-info|rest': {
 		color: '$rcx-status-font-on-info',
 		backgroundColor: '$rcx-button-background-secondary-default',
@@ -269,14 +208,6 @@ const tagPaints = {
 		cursor: 'not-allowed',
 		color: '$rcx-button-font-on-secondary-disabled',
 		backgroundColor: '$rcx-button-background-secondary-default',
-	},
-	'secondary-info|clickable-disabled': {
-		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary-disabled',
-		backgroundColor: {
-			default: '$rcx-button-background-secondary-default',
-			hover: '$rcx-button-background-secondary-hover',
-		},
 	},
 } as const;
 const tagShapes = {
@@ -340,7 +271,7 @@ const TagFrame = styled(Text, {
 const TagInner = styled(Text, tagInner);
 
 const stateOf = (clickable: boolean, disabled: boolean) => {
-	if (disabled) return clickable ? 'clickable-disabled' : 'muted';
+	if (disabled) return 'muted';
 	return clickable ? 'clickable' : 'rest';
 };
 
