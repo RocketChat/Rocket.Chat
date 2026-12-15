@@ -35,6 +35,15 @@ import { EmailCreator } from './EmailCreator';
 import { LivechatCreator } from './LivechatCreator';
 import { UploadCreator } from './UploadCreator';
 
+/** An app must never receive a made-up id for something the host did not create. */
+function assertCreatedId(id: unknown, what: string): string {
+	if (id === null || id === undefined || id === '') {
+		throw new Error(`Failed to create the ${what}: the host returned no id`);
+	}
+
+	return String(id as string);
+}
+
 export class ModifyCreator implements IModifyCreator {
 	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
 
@@ -158,9 +167,9 @@ export class ModifyCreator implements IModifyCreator {
 			result.blocks = UIHelper.assignIds(result.blocks, AppObjectRegistry.get('id') || '');
 		}
 
-		const createdMessageId = (await bridgeCall(this.senderFn, 'getMessageBridge', 'doCreate', result, 'APP_ID')) as string;
+		const createdMessageId = await bridgeCall(this.senderFn, 'getMessageBridge', 'doCreate', result, 'APP_ID');
 
-		return String(createdMessageId);
+		return assertCreatedId(createdMessageId, 'message');
 	}
 
 	private async _finishLivechatMessage(builder: ILivechatMessageBuilder): Promise<string> {

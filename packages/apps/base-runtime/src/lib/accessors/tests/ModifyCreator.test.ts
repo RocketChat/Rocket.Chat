@@ -289,4 +289,50 @@ describe('ModifyCreator', () => {
 			message: 'An unknown error occurred',
 		});
 	});
+
+	describe('finishing a creation the host did not perform', () => {
+		// A host method that returns nothing yields a response with no `result`, which the type of the test sender cannot express.
+		const respondWith = (result: unknown) => (req: any) =>
+			senderFn(req.method.endsWith('doGetAppUser') ? { id: 'app-user' } : (result as any));
+
+		const buildMessage = (modifyCreator: ModifyCreator) =>
+			modifyCreator
+				.startMessage()
+				.setRoom({ id: '123' } as IRoom)
+				.setSender({ id: '456' } as IUser)
+				.setText('Hello World');
+
+		it('returns the id the host answers with for a message', async () => {
+			const modifyCreator = new ModifyCreator(respondWith('created-id'));
+
+			assert.strictEqual(await modifyCreator.finish(buildMessage(modifyCreator)), 'created-id');
+		});
+
+		for (const [label, result] of [
+			['null', null],
+			['no result', undefined],
+			['an empty string', ''],
+		] as const) {
+			it(`throws instead of returning a made-up id when the host answers a message with ${label}`, async () => {
+				const modifyCreator = new ModifyCreator(respondWith(result));
+
+				await assert.rejects(() => modifyCreator.finish(buildMessage(modifyCreator)), {
+					message: 'Failed to create the message: the host returned no id',
+				});
+			});
+		}
+
+		it('throws when the host answers a livechat message sent by an agent with no id', async () => {
+			const modifyCreator = new ModifyCreator(respondWith(null));
+			const builder = modifyCreator
+				.startLivechatMessage()
+				.setRoom({ id: '123' } as IRoom)
+				.setSender({ id: '456' } as IUser)
+				.setText('Hello World');
+
+			await assert.rejects(() => modifyCreator.finish(builder), {
+				message: 'Failed to create the message: the host returned no id',
+			});
+		});
+	});
 });
