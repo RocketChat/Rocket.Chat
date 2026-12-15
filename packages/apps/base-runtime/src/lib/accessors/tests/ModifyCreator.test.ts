@@ -363,5 +363,19 @@ describe('ModifyCreator', () => {
 				message: 'Failed to create the room: the host returned no id',
 			});
 		});
+
+		it('throws when the host answers a discussion with no id', async () => {
+			const modifyCreator = new ModifyCreator(respondWith(null));
+			const builder = modifyCreator
+				.startDiscussion()
+				.setParentRoom({ id: '123' } as IRoom)
+				.setCreator({ id: '456' } as IUser)
+				.setSlugifiedName('discussion')
+				.setDisplayName('Discussion');
+
+			await assert.rejects(() => modifyCreator.finish(builder), {
+				message: 'Failed to create the discussion: the host returned no id',
+			});
+		});
 	});
 });

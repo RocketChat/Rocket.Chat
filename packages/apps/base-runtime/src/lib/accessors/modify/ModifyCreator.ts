@@ -250,7 +250,7 @@ export class ModifyCreator implements IModifyCreator {
 			throw new Error('Invalid parentRoom assigned to the discussion.');
 		}
 
-		const createdDiscussionId = (await bridgeCall(
+		const createdDiscussionId = await bridgeCall(
 			this.senderFn,
 			'getRoomBridge',
 			'doCreateDiscussion',
@@ -259,9 +259,9 @@ export class ModifyCreator implements IModifyCreator {
 			builder.getReply(),
 			builder.getMembersToBeAddedUsernames(),
 			'APP_ID',
-		)) as string;
+		);
 
-		return String(createdDiscussionId);
+		return assertCreatedId(createdDiscussionId, 'discussion');
 	}
 
 	private async _finishVideoConference(builder: IVideoConferenceBuilder): Promise<string> {
