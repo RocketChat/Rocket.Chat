@@ -1,14 +1,13 @@
 import type * as MessageParser from '@rocket.chat/message-parser';
-import type { ReactElement } from 'react';
 
-import ItalicSpan from './ItalicSpan';
-import LinkSpan from './LinkSpan';
-import PlainSpan from './PlainSpan';
-import StrikeSpan from './StrikeSpan';
 import CodeElement from '../code/CodeElement';
 import EmojiElement from '../emoji/EmojiElement';
 import ChannelMentionElement from '../mentions/ChannelMentionElement';
 import UserMentionElement from '../mentions/UserMentionElement';
+import ItalicSpan from './ItalicSpan';
+import LinkSpan from './LinkSpan';
+import PlainSpan from './PlainSpan';
+import StrikeSpan from './StrikeSpan';
 
 type MessageBlock =
 	| MessageParser.Emoji
@@ -18,11 +17,11 @@ type MessageBlock =
 	| MessageParser.MarkupExcluding<MessageParser.Bold>
 	| MessageParser.InlineCode;
 
-type BoldSpanProps = {
+export type BoldSpanProps = {
 	children: MessageBlock[];
 };
 
-const BoldSpan = ({ children }: BoldSpanProps): ReactElement => (
+const BoldSpan = ({ children }: BoldSpanProps) => (
 	<>
 		{children.map((block, index) => {
 			if (
@@ -39,7 +38,7 @@ const BoldSpan = ({ children }: BoldSpanProps): ReactElement => (
 	</>
 );
 
-const renderBlockComponent = (block: MessageBlock, index: number): ReactElement | null => {
+const renderBlockComponent = (block: MessageBlock, index: number) => {
 	switch (block.type) {
 		case 'EMOJI':
 			return <EmojiElement key={index} {...block} />;

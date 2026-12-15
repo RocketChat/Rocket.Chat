@@ -1,5 +1,8 @@
 import type { IUploadWithUser, IMessage, IRoom, ITeam, IUser, IIntegration } from '@rocket.chat/core-typings';
 
+import type { IGetRoomRoles } from '../../helpers/IGetRoomRoles';
+import type { PaginatedRequest } from '../../helpers/PaginatedRequest';
+import type { PaginatedResult } from '../../helpers/PaginatedResult';
 import type { ChannelsAddAllProps } from './ChannelsAddAllProps';
 import type { ChannelsArchiveProps } from './ChannelsArchiveProps';
 import type { ChannelsConvertToTeamProps } from './ChannelsConvertToTeamProps';
@@ -30,9 +33,6 @@ import type { ChannelsSetReadOnlyProps } from './ChannelsSetReadOnlyProps';
 import type { ChannelsSetTopicProps } from './ChannelsSetTopicProps';
 import type { ChannelsSetTypeProps } from './ChannelsSetTypeProps';
 import type { ChannelsUnarchiveProps } from './ChannelsUnarchiveProps';
-import type { IGetRoomRoles } from '../../helpers/IGetRoomRoles';
-import type { PaginatedRequest } from '../../helpers/PaginatedRequest';
-import type { PaginatedResult } from '../../helpers/PaginatedResult';
 
 export * from './ChannelsFilesListProps';
 export * from './ChannelsListProps';
@@ -54,9 +54,11 @@ export type ChannelsEndpoints = {
 		}>;
 	};
 	'/v1/channels.history': {
-		GET: (params: ChannelsHistoryProps) => PaginatedResult<{
+		GET: (params: ChannelsHistoryProps) => {
 			messages: IMessage[];
-		}>;
+			firstUnread?: IMessage;
+			unreadNotLoaded?: number;
+		};
 	};
 	'/v1/channels.archive': {
 		POST: (params: ChannelsArchiveProps) => void;
@@ -160,7 +162,7 @@ export type ChannelsEndpoints = {
 	};
 	'/v1/channels.getAllUserMentionsByChannel': {
 		GET: (params: ChannelsGetAllUserMentionsByChannelProps) => PaginatedResult<{
-			mentions: IUser[];
+			mentions: IMessage[];
 		}>;
 	};
 	'/v1/channels.moderators': {

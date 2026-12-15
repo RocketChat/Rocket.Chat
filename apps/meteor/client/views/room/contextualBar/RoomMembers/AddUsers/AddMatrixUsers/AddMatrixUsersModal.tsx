@@ -1,26 +1,30 @@
 import {
 	Modal,
 	Button,
-	Box,
 	Icon,
+	Label,
+	CheckBox,
 	ModalHeader,
 	ModalHeaderText,
 	ModalTitle,
 	ModalClose,
 	ModalContent,
 	ModalFooter,
+	ModalFooterAnnotation,
 	ModalFooterControllers,
+	Stack,
+	Text,
 } from '@rocket.chat/fuselage';
-import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
-import type { ComponentProps, ReactElement } from 'react';
+import type { ComponentProps } from 'react';
+import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-type AddMatrixUsersModalProps = {
+export type AddMatrixUsersModalProps = {
 	matrixIdVerifiedStatus: Map<string, string>;
 	completeUserList: string[];
 	onClose: () => void;
-	onSave: (args_0: any) => Promise<void>;
+	onSave: (args_0: { users: string[]; unbanConfirmed?: boolean }) => Promise<void>;
 };
 
 type FormValues = {
@@ -38,8 +42,14 @@ const verificationStatusAsIcon = (verificationStatus: string): ComponentProps<ty
 	return 'circle-exclamation';
 };
 
-const AddMatrixUsersModal = ({ onClose, matrixIdVerifiedStatus, onSave, completeUserList }: AddMatrixUsersModalProps): ReactElement => {
-	const dispatchToastMessage = useToastMessageDispatch();
+const AddMatrixUsersModal = ({ onClose, matrixIdVerifiedStatus, onSave, completeUserList }: AddMatrixUsersModalProps) => {
+	const { t } = useTranslation();
+	const checkboxId = useId();
+	const [bannedError, setBannedError] = useState(false);
+	const [unbanConfirmed, setUnbanConfirmed] = useState(false);
+	const [loading, setLoading] = useState(false);
+	const [error, setError] = useState<string>();
+
 	const usersToInvite = completeUserList.filter(
 		(user) => !(matrixIdVerifiedStatus.has(user) && matrixIdVerifiedStatus.get(user) === 'UNVERIFIED'),
 	);
@@ -51,13 +61,23 @@ const AddMatrixUsersModal = ({ onClose, matrixIdVerifiedStatus, onSave, complete
 		},
 	});
 
-	const onSubmit = (data: FormValues) => {
-		onSave({ users: data.usersToInvite })
-			.then(onClose)
-			.catch((error) => dispatchToastMessage({ type: 'error', message: error as Error }));
+	const onSubmit = async (data: FormValues) => {
+		setLoading(true);
+		setError(undefined);
+		try {
+			await onSave({ users: data.usersToInvite, unbanConfirmed });
+			onClose();
+		} catch (err: any) {
+			if (err?.error === 'error-user-is-banned') {
+				setBannedError(true);
+				setUnbanConfirmed(false);
+			} else {
+				setError(err?.message || t('Something_went_wrong'));
+			}
+		} finally {
+			setLoading(false);
+		}
 	};
-
-	const { t } = useTranslation();
 
 	return (
 		<Modal>
@@ -68,23 +88,48 @@ const AddMatrixUsersModal = ({ onClose, matrixIdVerifiedStatus, onSave, complete
 				<ModalClose title={t('Close')} onClick={onClose} />
 			</ModalHeader>
 			<ModalContent>
-				<Box is='ul'>
-					{[...matrixIdVerifiedStatus.entries()].map(([_matrixId, _verificationStatus]) => (
-						<Box is='li' display='flex' key={_matrixId}>
-							{_matrixId} <Icon mis={4} name={verificationStatusAsIcon(_verificationStatus)} title={t(_verificationStatus)} size='x20' />
-						</Box>
-					))}
-					{rocketChatUsers.map((_user) => (
-						<Box is='li' key={`rocket-chat-${_user}`}>
-							{_user}
-						</Box>
-					))}
-				</Box>
+				<Stack gap='x8'>
+					<ul>
+						{[...matrixIdVerifiedStatus.entries()].map(([_matrixId, _verificationStatus]) => (
+							<li key={_matrixId}>
+								<Stack direction='row' gap='x4'>
+									{_matrixId} <Icon name={verificationStatusAsIcon(_verificationStatus)} title={t(_verificationStatus)} size='x20' />
+								</Stack>
+							</li>
+						))}
+						{rocketChatUsers.map((_user) => (
+							<li key={`rocket-chat-${_user}`}>{_user}</li>
+						))}
+					</ul>
+					{bannedError && (
+						<Text color='danger' fontScale='c1'>
+							{t('User_is_banned_from_room_confirm_unban')}
+						</Text>
+					)}
+					{error && (
+						<Text color='danger' fontScale='c1'>
+							{error}
+						</Text>
+					)}
+				</Stack>
 			</ModalContent>
-			<ModalFooter>
+			<ModalFooter justify={bannedError ? 'space-between' : 'end'}>
+				{bannedError && (
+					<ModalFooterAnnotation>
+						<Stack direction='row' align='center' gap={8}>
+							<CheckBox checked={unbanConfirmed} onChange={() => setUnbanConfirmed((prev) => !prev)} id={checkboxId} />
+							<Label htmlFor={checkboxId}>{t('Yes_unban_user')}</Label>
+						</Stack>
+					</ModalFooterAnnotation>
+				)}
 				<ModalFooterControllers>
 					<Button onClick={onClose}>{t('Cancel')}</Button>
-					<Button primary onClick={handleSubmit(onSubmit)} disabled={!(usersToInvite.length > 0)}>
+					<Button
+						variant='primary'
+						onClick={handleSubmit(onSubmit)}
+						disabled={!(usersToInvite.length > 0) || (bannedError && !unbanConfirmed)}
+						loading={loading}
+					>
 						{t('Yes_continue')}
 					</Button>
 				</ModalFooterControllers>

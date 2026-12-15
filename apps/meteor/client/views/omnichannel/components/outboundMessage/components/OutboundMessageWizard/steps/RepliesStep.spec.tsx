@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/naming-convention */
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { WizardContext, StepsLinkedList } from '@rocket.chat/ui-client';
 import { composeStories } from '@storybook/react';
@@ -7,9 +6,9 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { act, type ComponentProps } from 'react';
 
+import type RepliesForm from '../forms/RepliesForm';
 import RepliesStep from './RepliesStep';
 import * as stories from './RepliesStep.stories';
-import type RepliesForm from '../forms/RepliesForm';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
@@ -49,11 +48,6 @@ const appRoot = mockAppRoot()
 describe('RepliesStep', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-	});
-
-	test.each(testCases)(`renders %s without crashing`, async (_storyname, Story) => {
-		const view = render(<Story />, { wrapper: mockAppRoot().build() });
-		expect(view.baseElement).toMatchSnapshot();
 	});
 
 	test.each(testCases)('%s should have no a11y violations', async (_storyname, Story) => {

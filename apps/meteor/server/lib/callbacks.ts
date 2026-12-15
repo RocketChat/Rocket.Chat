@@ -22,17 +22,17 @@ import type {
 import type { Updater } from '@rocket.chat/models';
 import type { FilterOperators } from 'mongodb';
 
+import type { ILoginAttempt } from './auth/ILoginAttempt';
 import { Callbacks } from './callbacks/callbacksBase';
-import type { ILoginAttempt } from '../../app/authentication/server/ILoginAttempt';
-import type { IBusinessHourBehavior } from '../../app/livechat/server/business-hour/AbstractBusinessHour';
-import type { CloseRoomParams } from '../../app/livechat/server/lib/localTypes';
+import type { SendMessageOptions } from './messages/sendMessage';
+import type { IBusinessHourBehavior } from './omnichannel/business-hour/AbstractBusinessHour';
+import type { CloseRoomParams } from './omnichannel/localTypes';
 
 /**
  * Callbacks returning void, like event listeners.
  *
  * TODO: move those to event-based systems
  */
-// eslint-disable-next-line @typescript-eslint/naming-convention
 interface EventLikeCallbackSignatures {
 	'afterActivateUser': (user: IUser) => void;
 	'afterCreateChannel': (owner: IUser, room: IRoom) => void;
@@ -46,7 +46,10 @@ interface EventLikeCallbackSignatures {
 	'afterDeleteUser': (user: IUser) => void;
 	'afterFileUpload': (params: { user: IUser; room: IRoom; message: IMessage }) => void;
 	'afterRoomNameChange': (params: { room: IRoom; name: string; oldName: string; user: IUser }) => void;
-	'afterSaveMessage': (message: IMessage, params: { room: IRoom; user: IUser; roomUpdater?: Updater<IRoom> }) => void;
+	'afterSaveMessage': (
+		message: IMessage,
+		params: { room: IRoom; user: IUser; roomUpdater?: Updater<IRoom>; options?: SendMessageOptions },
+	) => void;
 	'afterOmnichannelSaveMessage': (message: IMessage, constant: { room: IOmnichannelRoom; roomUpdater: Updater<IOmnichannelRoom> }) => void;
 	'livechat.removeAgentDepartment': (params: { departmentId: ILivechatDepartmentRecord['_id']; agentsId: ILivechatAgent['_id'][] }) => void;
 	'livechat.saveAgentDepartment': (params: { departmentId: ILivechatDepartmentRecord['_id']; agentsId: ILivechatAgent['_id'][] }) => void;
@@ -62,11 +65,10 @@ interface EventLikeCallbackSignatures {
 		inviter: AtLeast<IUser, '_id' | 'username'>;
 	}) => void;
 	'afterCreateDirectRoom': (params: IRoom, second: { members: IUser[]; creatorId: IUser['_id']; mrid?: string }) => void;
-	'beforeDeleteRoom': (params: IRoom) => void;
+	'beforeDeleteRoom': (rid: IRoom['_id']) => void;
 	'beforeJoinDefaultChannels': (user: IUser) => void;
 	'beforeCreateChannel': (owner: IUser, room: IRoom) => void;
 	'afterCreateRoom': (owner: IUser, room: IRoom) => void;
-	'onValidateLogin': (login: ILoginAttempt) => void;
 	'federation.afterCreateFederatedRoom': (
 		room: IRoom,
 		second: {
@@ -76,7 +78,7 @@ interface EventLikeCallbackSignatures {
 		},
 	) => void;
 	'beforeCreateDirectRoom': (members: string[], room: IRoom) => void;
-	'federation.beforeCreateDirectMessage': (members: IUser[], extraData: Record<string, unknown>) => void;
+	'federation.beforeCreateDirectMessage': (members: (IUser | string)[], extraData: Record<string, unknown>) => void;
 	'afterSetReaction': (message: IMessage, params: { user: IUser; reaction: string; shouldReact: boolean; room: IRoom }) => void;
 	'afterUnsetReaction': (
 		message: IMessage,
@@ -88,11 +90,12 @@ interface EventLikeCallbackSignatures {
 	'afterMuteUser': (users: { mutedUser: IUser; fromUser: IUser }, room: IRoom) => void;
 	'beforeUnmuteUser': (users: { mutedUser: IUser; fromUser: IUser }, room: IRoom) => void;
 	'afterUnmuteUser': (users: { mutedUser: IUser; fromUser: IUser }, room: IRoom) => void;
-	'afterValidateLogin': (login: { user: IUser }) => void;
+	'afterValidateLogin': (login: ILoginAttempt) => void;
 	'afterJoinRoom': (user: IUser, room: IRoom) => void;
 	'livechat.afterDepartmentDisabled': (department: ILivechatDepartmentRecord) => void;
 	'livechat.afterDepartmentArchived': (department: Pick<ILivechatDepartmentRecord, '_id' | 'businessHourId'>) => void;
 	'beforeSaveUser': ({ user, oldUser }: { user: IUser; oldUser?: IUser }) => void;
+	'afterCreateUser': (user: AtLeast<IUser, '_id' | 'username' | 'roles'>) => void;
 	'afterSaveUser': ({ user, oldUser }: { user: IUser; oldUser?: IUser | null }) => void;
 	'livechat.afterTagRemoved': (tag: ILivechatTagRecord) => void;
 	'afterUserImport': (data: { inserted: IUser['_id'][]; updated: IUser['_id']; skipped: number; failed: number }) => void;
@@ -104,6 +107,8 @@ interface EventLikeCallbackSignatures {
  * TODO: develop a middleware alternative and grant independence of execution order
  */
 type ChainedCallbackSignatures = {
+	'beforeValidateLogin': (login: ILoginAttempt) => ILoginAttempt;
+	'onValidateLogin': (login: ILoginAttempt) => ILoginAttempt;
 	'livechat.beforeForwardRoomToDepartment': <T extends { room: IOmnichannelRoom; transferData?: { department: { _id: string } } }>(
 		options: T,
 	) => Promise<T>;
@@ -112,7 +117,6 @@ type ChainedCallbackSignatures = {
 		newRoom: IOmnichannelRoom,
 		props: { user: Required<Pick<IUser, '_id' | 'username' | 'name'>>; oldRoom: IOmnichannelRoom },
 	) => IOmnichannelRoom;
-	'afterCreateUser': (user: AtLeast<IUser, '_id' | 'username' | 'roles'>) => IUser;
 	'afterDeleteRoom': (rid: IRoom['_id']) => IRoom['_id'];
 	'livechat:afterOnHold': (room: Pick<IOmnichannelRoom, '_id'>) => Pick<IOmnichannelRoom, '_id'>;
 	'livechat:afterOnHoldChatResumed': (room: Pick<IOmnichannelRoom, '_id'>) => Pick<IOmnichannelRoom, '_id'>;
@@ -196,7 +200,6 @@ export type Hook =
 	| 'beforeActivateUser'
 	| 'beforeReadMessages'
 	| 'beforeRemoveFromRoom'
-	| 'beforeValidateLogin'
 	| 'livechat.beforeForwardRoomToDepartment'
 	| 'livechat.checkAgentBeforeTakeInquiry'
 	| 'livechat.sendTranscript'

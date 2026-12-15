@@ -1,14 +1,13 @@
+import { FocusScope } from '@react-aria/focus';
 import type { IUpload } from '@rocket.chat/core-typings';
 import { css } from '@rocket.chat/css-in-js';
-import { Box, ButtonGroup, IconButton, Palette, PaletteStyleTag, Throbber, padding } from '@rocket.chat/fuselage';
+import { Box, ButtonGroup, IconButton, Palette, PaletteStyleTag, Throbber, spacing } from '@rocket.chat/fuselage';
 import { useRef, useState } from 'react';
-import { FocusScope } from 'react-aria';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Navigation, Zoom, Keyboard, A11y } from 'swiper/modules/index.mjs';
-import type { SwiperClass, SwiperRef } from 'swiper/swiper-react';
+import type { SwiperClass, SwiperRef } from 'swiper/react';
 import { Swiper, SwiperSlide } from 'swiper/swiper-react.mjs';
-
 import 'swiper/swiper.css';
 import 'swiper/modules/zoom.css';
 
@@ -33,7 +32,7 @@ const swiperStyle = css`
 	}
 
 	.swiper-slide {
-		padding: ${padding('x144')} ${padding('x60')} ${padding('x96')};
+		padding: ${spacing('x144')} ${spacing('x60')} ${spacing('x96')};
 	}
 
 	.rcx-swiper-prev-button,
@@ -98,16 +97,28 @@ const swiperStyle = css`
 	}
 `;
 
-export const ImageGallery = ({ images, onClose, loadMore }: { images: IUpload[]; onClose: () => void; loadMore?: () => void }) => {
+type ImageGalleryProps = {
+	/** The images in the order they are shown, left to right. */
+	images: Pick<IUpload, '_id' | 'path' | 'url' | 'description'>[];
+	/** The image shown first; the last one when it is not given. */
+	initialImageId?: string;
+	onClose: () => void;
+	/** Called on reaching the first image; images it loads are prepended. */
+	loadPrevious?: () => void;
+	/** Called on reaching the last image; images it loads are appended. */
+	loadNext?: () => void;
+};
+
+export const ImageGallery = ({ images, initialImageId, onClose, loadPrevious, loadNext }: ImageGalleryProps) => {
 	const { t } = useTranslation();
 	const swiperRef = useRef<SwiperRef>(null);
 	const [, setSwiperInst] = useState<SwiperClass>();
 	const [zoomScale, setZoomScale] = useState(1);
-	const [gridSize, setGridSize] = useState(images.length);
+	const firstImageIdRef = useRef(images[0]?._id);
 
 	const handleZoom = (ratio: number) => {
 		if (swiperRef.current?.swiper.zoom) {
-			const { scale, in: zoomIn } = swiperRef.current?.swiper.zoom;
+			const { scale, in: zoomIn } = swiperRef.current.swiper.zoom;
 			setZoomScale(scale + ratio);
 			return zoomIn(scale + ratio);
 		}
@@ -119,6 +130,8 @@ export const ImageGallery = ({ images, onClose, loadMore }: { images: IUpload[];
 
 	const preventPropagation = usePreventPropagation();
 
+	const initialIndex = images.findIndex(({ _id }) => _id === initialImageId);
+
 	return createPortal(
 		<>
 			<PaletteStyleTag theme='dark' selector='.swiper-container.image-gallery' tagId='image-gallery-palette' />
@@ -129,47 +142,45 @@ export const ImageGallery = ({ images, onClose, loadMore }: { images: IUpload[];
 							{zoomScale !== 1 && (
 								<IconButton
 									name='resize'
-									small
+									size='small'
 									icon='arrow-collapse'
 									title={t('Resize')}
-									rcx-swiper-zoom-out
-									secondary
+									variant='secondary'
 									onClick={handleResize}
 								/>
 							)}
 							<IconButton
 								name='zoom-out'
-								small
+								size='small'
 								icon='h-bar'
 								title={t('Zoom_out')}
-								rcx-swiper-zoom-out
 								onClick={handleZoomOut}
-								secondary
+								variant='secondary'
 								disabled={zoomScale === 1}
 							/>
-							<IconButton name='zoom-in' small icon='plus' title={t('Zoom_in')} rcx-swiper-zoom-in secondary onClick={handleZoomIn} />
+							<IconButton name='zoom-in' size='small' icon='plus' title={t('Zoom_in')} variant='secondary' onClick={handleZoomIn} />
 							<IconButton
 								name='close'
-								small
+								size='small'
 								icon='cross'
 								aria-label={t('Close_gallery')}
 								className='rcx-swiper-close-button'
-								secondary
+								variant='secondary'
 								onClick={onClose}
 							/>
 						</ButtonGroup>
 						<IconButton
-							icon='chevron-right'
-							aria-label={t('Next_image')}
+							icon='chevron-left'
+							aria-label={t('Previous_image')}
 							className='rcx-swiper-prev-button'
-							secondary
+							variant='secondary'
 							onClick={preventPropagation}
 						/>
 						<IconButton
-							icon='chevron-left'
-							aria-label={t('Previous_image')}
+							icon='chevron-right'
+							aria-label={t('Next_image')}
 							className='rcx-swiper-next-button'
-							secondary
+							variant='secondary'
 							onClick={preventPropagation}
 						/>
 						<Swiper
@@ -186,20 +197,28 @@ export const ImageGallery = ({ images, onClose, loadMore }: { images: IUpload[];
 							modules={[Navigation, Zoom, Keyboard, A11y]}
 							onInit={(swiper: SwiperClass) => setSwiperInst(swiper)}
 							onSlidesGridLengthChange={(swiper: SwiperClass) => {
-								swiper.slideTo(images.length - gridSize, 0);
-								setGridSize(images.length);
+								// Keep the current image in view when older images are prepended
+								const prependedCount = images.findIndex(({ _id }) => _id === firstImageIdRef.current);
+								firstImageIdRef.current = images[0]?._id;
+								if (prependedCount > 0) {
+									swiper.slideTo(swiper.activeIndex + prependedCount, 0, false);
+								}
 							}}
-							onReachBeginning={loadMore}
-							initialSlide={images.length - 1}
+							onReachBeginning={loadPrevious}
+							onReachEnd={loadNext}
+							initialSlide={initialIndex === -1 ? images.length - 1 : initialIndex}
 						>
-							{[...images].reverse().map(({ _id, path, url }) => (
+							{images.map(({ _id, path, url, description }) => (
 								<SwiperSlide key={_id}>
 									<div className='swiper-zoom-container'>
-										{/* eslint-disable-next-line
-											jsx-a11y/no-noninteractive-element-interactions,
-											jsx-a11y/click-events-have-key-events
-										*/}
-										<img src={path || url} loading='lazy' alt='' data-qa-zoom-scale={zoomScale} onClick={preventPropagation} />
+										{/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events */}
+										<img
+											src={path || url}
+											loading='lazy'
+											alt={description || ''}
+											data-qa-zoom-scale={zoomScale}
+											onClick={preventPropagation}
+										/>
 										<div className='rcx-lazy-preloader'>
 											<Throbber inheritColor />
 										</div>

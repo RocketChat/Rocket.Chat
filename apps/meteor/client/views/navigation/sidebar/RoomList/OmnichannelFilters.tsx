@@ -2,8 +2,8 @@ import { Box, Divider } from '@rocket.chat/fuselage';
 import { usePermission } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import RoomListFiltersItem from './RoomListFiltersItem';
 import { sidePanelFiltersConfig } from '../../contexts/RoomsNavigationContext';
+import RoomListFiltersItem from './RoomListFiltersItem';
 
 const OmnichannelFilters = () => {
 	const { t } = useTranslation();
@@ -21,7 +21,9 @@ const OmnichannelFilters = () => {
 				{canViewOmnichannelQueue && <RoomListFiltersItem group='queue' icon={sidePanelFiltersConfig.queue.icon} />}
 				<RoomListFiltersItem group='onHold' icon={sidePanelFiltersConfig.onHold.icon} />
 			</Box>
-			<Divider borderColor='stroke-light' mb={4} mi={16} />
+			<Box paddingBlock={4} paddingInline={12}>
+				<Divider variation='light' flush />
+			</Box>
 		</>
 	);
 };

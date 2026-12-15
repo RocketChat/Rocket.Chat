@@ -1,16 +1,16 @@
 import type { IOmnichannelCannedResponse, ILivechatDepartment } from '@rocket.chat/core-typings';
-import { useDebouncedValue, useLocalStorage, useEffectEvent } from '@rocket.chat/fuselage-hooks';
+import { useDebouncedValue, useLocalStorage, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useSetModal, useRouter, useRoomToolbox } from '@rocket.chat/ui-contexts';
 import type { ChangeEvent, MouseEvent } from 'react';
 import { memo, useCallback, useState } from 'react';
 
-import CannedResponseList from './CannedResponseList';
 import { useChat } from '../../../../room/contexts/ChatContext';
 import { useRoom } from '../../../../room/contexts/RoomContext';
 import { useCannedResponseFilterOptions } from '../../../hooks/useCannedResponseFilterOptions';
 import { useCannedResponseList } from '../../../hooks/useCannedResponseList';
 import { useIsRoomOverMacLimit } from '../../../hooks/useIsRoomOverMacLimit';
 import CreateCannedResponse from '../../modals/CreateCannedResponse';
+import CannedResponseList from './CannedResponseList';
 
 export const WrapCannedResponseList = () => {
 	const room = useRoom();
@@ -34,7 +34,7 @@ export const WrapCannedResponseList = () => {
 	// TODO: handle pending and error states
 	const { data, fetchNextPage, refetch } = useCannedResponseList({ filter: debouncedText, type });
 
-	const onClickItem = useEffectEvent(
+	const onClickItem = useStableCallback(
 		(
 			data: IOmnichannelCannedResponse & {
 				departmentName: ILivechatDepartment['name'];

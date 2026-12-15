@@ -1,12 +1,13 @@
-import { Box, Skeleton } from '@rocket.chat/fuselage';
+import { Skeleton, Stack, Text } from '@rocket.chat/fuselage';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
+import { InfoPanelField, InfoPanelLabel } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { UserStatus } from '../../../../../components/UserStatus';
 
-type ContactManagerInfoProps = { userId: string };
+export type ContactManagerInfoProps = { userId: string };
 
 const ContactManagerInfo = ({ userId }: ContactManagerInfoProps) => {
 	const { t } = useTranslation();
@@ -22,19 +23,17 @@ const ContactManagerInfo = ({ userId }: ContactManagerInfoProps) => {
 	}
 
 	return (
-		<Box>
-			<Box mbe={4}>{t('Contact_Manager')}</Box>
+		<InfoPanelField>
+			<InfoPanelLabel>{t('Contact_Manager')}</InfoPanelLabel>
 			{isLoading && <Skeleton />}
 			{isSuccess && (
-				<Box display='flex' alignItems='center'>
+				<Stack direction='row' align='center' gap='x8'>
 					{data.user.username && <UserAvatar size='x18' username={data.user.username} />}
-					<Box mi={8}>
-						<UserStatus status={data.user.status} />
-					</Box>
-					<Box fontScale='p2'>{data.user.name}</Box>
-				</Box>
+					<UserStatus status={data.user.status} />
+					<Text fontScale='p2'>{data.user.name}</Text>
+				</Stack>
 			)}
-		</Box>
+		</InfoPanelField>
 	);
 };
 

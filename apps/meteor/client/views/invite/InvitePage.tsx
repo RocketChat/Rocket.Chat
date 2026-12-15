@@ -1,7 +1,6 @@
 import { HeroLayout, HeroLayoutTitle } from '@rocket.chat/layout';
-import { useRouteParameter, useUserId, useSessionDispatch, useSetting } from '@rocket.chat/ui-contexts';
-import type { ReactElement } from 'react';
-import { useEffect, useRef } from 'react';
+import { useRouteParameter, useSessionDispatch, useSetting, useUserId } from '@rocket.chat/ui-contexts';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import LoginPage from '../root/MainLayout/LoginPage';
@@ -10,7 +9,7 @@ import { useInviteTokenMutation } from './hooks/useInviteTokenMutation';
 import { useSamlInviteToken } from './hooks/useSamlInviteToken';
 import { useValidateInviteQuery } from './hooks/useValidateInviteQuery';
 
-const InvitePage = (): ReactElement => {
+const InvitePage = () => {
 	const { t } = useTranslation();
 
 	const token = useRouteParameter('hash');
@@ -23,6 +22,7 @@ const InvitePage = (): ReactElement => {
 
 	const registrationForm = useSetting('Accounts_RegistrationForm');
 	const setLoginDefaultState = useSessionDispatch('loginDefaultState');
+	const [isLoginStateReady, setIsLoginStateReady] = useState(false);
 
 	useEffect(() => {
 		if (validateInvite.isSuccess && validateInvite.data && token) {
@@ -31,6 +31,9 @@ const InvitePage = (): ReactElement => {
 			} else {
 				setLoginDefaultState('login');
 			}
+			setIsLoginStateReady(true);
+		} else {
+			setIsLoginStateReady(false);
 		}
 	}, [validateInvite.isSuccess, validateInvite.data, token, registrationForm, setLoginDefaultState]);
 
@@ -46,7 +49,7 @@ const InvitePage = (): ReactElement => {
 		}
 	}, [getInviteRoomMutation, setToken, token, userId]);
 
-	if (validateInvite.isPending) {
+	if (validateInvite.isPending || (validateInvite.isSuccess && validateInvite.data && token && !isLoginStateReady)) {
 		return <PageLoading />;
 	}
 

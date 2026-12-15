@@ -18,8 +18,11 @@ export function getDefaultSettings(): IMediaCallServerSettings {
 				port: 5080,
 			},
 		},
+		mobileRinging: false,
+		iceServers: [],
 
 		permissionCheck: async () => false,
 		isFeatureAvailableForUser: () => false,
+		resolveCallerName: async () => undefined,
 	};
 }

@@ -1,11 +1,12 @@
-import http from 'http';
-import https from 'https';
+import http from 'node:http';
+import https from 'node:https';
+import type { Readable } from 'node:stream';
 
 import { Logger } from '@rocket.chat/logger';
-import { AbortController } from 'abort-controller';
+import { censorUrl } from '@rocket.chat/tools';
 import { HttpProxyAgent } from 'http-proxy-agent';
 import { HttpsProxyAgent } from 'https-proxy-agent';
-import fetch, { Response } from 'node-fetch';
+import fetch, { FetchError, Headers as NodeFetchHeaders, Response } from 'node-fetch';
 import { getProxyForUrl } from 'proxy-from-env';
 
 import { checkForSsrfWithIp, parseSsrfAllowlist } from './checkForSsrf';
@@ -21,7 +22,7 @@ function getFetchAgent<U extends string>(
 	allowSelfSignedCerts?: boolean,
 	originalHostname?: string,
 ): http.Agent | https.Agent | null | HttpsProxyAgent<U> | HttpProxyAgent<U> {
-	const isHttps = /^https/.test(url);
+	const isHttps = url.startsWith('https');
 
 	const proxy = getProxyForUrl(url);
 	if (proxy) {
@@ -67,7 +68,7 @@ async function getFetchAgentWithValidation<U extends string>(
 	if (!ignoreSsrfValidation) {
 		const ssrfResult = await checkForSsrfWithIp(url, allowList);
 		if (!ssrfResult.allowed) {
-			logger.error({ msg: 'SSRF validation failed for URL', url });
+			logger.error({ msg: 'SSRF validation failed for URL', url: censorUrl(url) });
 			throw new Error('error-ssrf-validation-failed');
 		}
 
@@ -82,17 +83,10 @@ async function getFetchAgentWithValidation<U extends string>(
 			}
 		}
 	} else {
-		logger.debug({ msg: 'Request not using SSRF validation', url: pinnedUrl });
+		logger.debug({ msg: 'Request not using SSRF validation', url: censorUrl(pinnedUrl) });
 	}
 
 	return { agent: getFetchAgent(pinnedUrl, allowSelfSignedCerts, originalHostname), pinnedUrl, originalHostname, resolvedIp };
-}
-
-function getTimeout(timeout?: number) {
-	const controller = new AbortController();
-	const timeoutId = setTimeout(() => controller.abort(), timeout ?? 20000);
-
-	return { controller, timeoutId };
 }
 
 function followRedirect(response: fetch.Response, redirectCount = 0) {
@@ -108,13 +102,14 @@ function followRedirect(response: fetch.Response, redirectCount = 0) {
 		throw new Error('error-too-many-redirects');
 	}
 
-	logger.debug({ msg: 'Following redirect', redirectCount, location, status: response.status });
+	logger.debug({ msg: 'Following redirect', redirectCount, location: censorUrl(location), status: response.status });
 	return location;
 }
 
 export async function serverFetch(input: string, options?: ExtendedFetchOptions, allowSelfSignedCerts?: boolean): Promise<Response> {
 	let currentUrl = input;
-	const { controller, timeoutId } = getTimeout(options?.timeout);
+	let controller = new AbortController();
+	const timeoutId = setTimeout(() => controller.abort(), options?.timeout ?? 20000);
 
 	try {
 		for (let redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount += 1) {
@@ -141,7 +136,7 @@ export async function serverFetch(input: string, options?: ExtendedFetchOptions,
 			const headers: Record<string, string> = {};
 
 			if (existingHeaders && typeof existingHeaders === 'object') {
-				if (existingHeaders instanceof Headers) {
+				if (existingHeaders instanceof Headers || existingHeaders instanceof NodeFetchHeaders) {
 					existingHeaders.forEach((value, key) => {
 						headers[key] = value;
 					});
@@ -166,7 +161,6 @@ export async function serverFetch(input: string, options?: ExtendedFetchOptions,
 			}
 
 			const response = await fetch(url.toString(), {
-				// @ts-expect-error - This complained when types were moved to file :/
 				signal: controller.signal,
 				...parsedOptions,
 				redirect: 'manual',
@@ -175,23 +169,23 @@ export async function serverFetch(input: string, options?: ExtendedFetchOptions,
 			});
 
 			if (!redirectStatus.has(response.status)) {
+				// node-fetch v2 only closes the socket through the abort signal, so destroying the body alone leaves it open
+				(response.body as Readable).once('close', controller.abort.bind(controller));
 				return response;
 			}
 
-			currentUrl = new URL(followRedirect(response, redirectCount), currentUrl).toString();
+			controller.abort();
+			controller = new AbortController();
 
-			// https://github.com/node-fetch/node-fetch/issues/1673 - body not consumed == open socket
-			response.body.resume();
+			currentUrl = new URL(followRedirect(response, redirectCount), currentUrl).toString();
 		}
 	} finally {
-		if (timeoutId) {
-			clearTimeout(timeoutId);
-		}
+		clearTimeout(timeoutId);
 	}
 
 	throw new Error('error-processing-request');
 }
 
-export { Response };
+export { FetchError, Response };
 export type { ExtendedFetchOptions };
 export { parseSsrfAllowlist };

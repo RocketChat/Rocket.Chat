@@ -1,0 +1,5 @@
+// Web only. Category: the children are other components' parts, which the group's frame cannot reach. The rule sets
+// only flex-grow on them.
+.rcx-card-group--stretch > .rcx-card-group__item {
+	flex-grow: 1;
+}

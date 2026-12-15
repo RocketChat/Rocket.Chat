@@ -1,6 +1,7 @@
 import type { LoginServiceConfiguration } from '@rocket.chat/core-typings';
-import type { DeleteResult, Document, FindOptions } from 'mongodb';
+import type { Document } from 'mongodb';
 
+import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 import type { IBaseModel } from './IBaseModel';
 
 export interface ILoginServiceConfigurationModel extends IBaseModel<LoginServiceConfiguration> {
@@ -8,9 +9,10 @@ export interface ILoginServiceConfigurationModel extends IBaseModel<LoginService
 		serviceName: LoginServiceConfiguration['service'],
 		serviceData: Partial<LoginServiceConfiguration>,
 	): Promise<LoginServiceConfiguration['_id']>;
-	removeService(_id: LoginServiceConfiguration['_id']): Promise<DeleteResult>;
-	findOneByService<P extends Document = LoginServiceConfiguration>(
+	removeAll(): Promise<LoginServiceConfiguration['_id'][]>;
+	removeByService(serviceName: LoginServiceConfiguration['service']): Promise<Pick<LoginServiceConfiguration, '_id'> | null>;
+	findOneByService<P extends Document = LoginServiceConfiguration, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
 		serviceName: LoginServiceConfiguration['service'],
-		options?: FindOptions<P>,
-	): Promise<P | null>;
+		options?: O,
+	): Promise<DocumentWithProjection<P, O> | null>;
 }

@@ -1,8 +1,8 @@
 import type { IOutboundProviderTemplate } from '@rocket.chat/apps-engine/definition/outboundCommunication';
-import { capitalize } from '@rocket.chat/string-helpers';
+import { capitalize } from '@rocket.chat/tools';
 
-import { extractParameterMetadata, processTemplatePreviewText } from './template';
 import type { TemplateMediaParameter, TemplateComponent, TemplateParameterMetadata } from '../types/template';
+import { extractParameterMetadata, processTemplatePreviewText } from './template';
 
 const createMockTextMetadata = (templateId: string, type: TemplateComponent['type'], index = 0): TemplateParameterMetadata => {
 	const placeholder = `{{${index + 1}}}`;
@@ -55,7 +55,7 @@ describe('processTemplatePreviewText', () => {
 		expect(text).toBe('Hello World');
 	});
 
-	it('it should keep the placeholder in case the parameter is an empty string', () => {
+	it('should keep the placeholder in case the parameter is an empty string', () => {
 		const text = processTemplatePreviewText('Hello {{1}}', [{ type: 'text', value: '', format: 'text' }]);
 
 		expect(text).toBe('Hello {{1}}');
