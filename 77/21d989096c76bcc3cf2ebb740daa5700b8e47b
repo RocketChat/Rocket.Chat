@@ -1,0 +1,23 @@
+ee/packages/xmpp-server/src/XMPPServer.spec.ts
+  s_6e2b56d854e153::t_9d231cbe596458 4-7,19-20,102-130
+ee/packages/xmpp-server/src/muc/MucService.ts
+  s_6e2b56d854e153::t_9d231cbe596458 167-168
+ee/packages/xmpp-server/src/muc/MucService.spec.ts
+  s_6e2b56d854e153::t_9d231cbe596458 137-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7721d989096c76bcc3cf2ebb740daa5700b8e47b",
+  "prompts": {},
+  "sessions": {
+    "s_6e2b56d854e153": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e62620d9-0177-4d92-9ebf-a1461251d6bf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
