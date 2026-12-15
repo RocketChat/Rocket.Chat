@@ -18,12 +18,7 @@ type MenuSubmenuProps = {
 		props?: Partial<
 			Pick<
 				MenuSubmenuTriggerProps<unknown>,
-				| 'children'
-				| 'selectionMode'
-				| 'selectedKeys'
-				| 'onSelectionChange'
-				| 'disallowEmptySelection'
-				| 'disabledKeys'
+				'children' | 'selectionMode' | 'selectedKeys' | 'onSelectionChange' | 'disallowEmptySelection' | 'disabledKeys'
 			>
 		>;
 	};
