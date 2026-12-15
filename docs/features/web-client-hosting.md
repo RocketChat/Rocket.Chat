@@ -87,7 +87,8 @@ CDN. Nothing else changes.
    domain to your host, so `rc_token` reaches avatars and downloads.
 3. Give the page its runtime config before the entry runs, with at least `ROOT_URL` (your host) and
    `ROOT_URL_PATH_PREFIX`: a `<script type="application/json" id="rc-runtime-config">` block, which no
-   Content-Security-Policy blocks, or `window.__meteor_runtime_config__`.
+   Content-Security-Policy blocks, or `window.__meteor_runtime_config__` set by an external script (or an inline
+   script the policy allows).
 
 The standalone build builds full URLs from the page's own origin instead of `Site_Url`, so links keep going through
 your proxy, and does not offer admins to change `Site_Url` to that origin. What the server-rendered page adds is missing: the title and metas, the theme variables, custom CSS, the
