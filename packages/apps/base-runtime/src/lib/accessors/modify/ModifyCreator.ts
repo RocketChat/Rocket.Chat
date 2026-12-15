@@ -279,9 +279,9 @@ export class ModifyCreator implements IModifyCreator {
 			throw new Error('Invalid roomId assigned to the video conference.');
 		}
 
-		const createdCallId = (await bridgeCall(this.senderFn, 'getVideoConferenceBridge', 'doCreate', videoConference, 'APP_ID')) as string;
+		const createdCallId = await bridgeCall(this.senderFn, 'getVideoConferenceBridge', 'doCreate', videoConference, 'APP_ID');
 
-		return String(createdCallId);
+		return assertCreatedId(createdCallId, 'video conference');
 	}
 
 	private async _finishUser(builder: IUserBuilder): Promise<string> {

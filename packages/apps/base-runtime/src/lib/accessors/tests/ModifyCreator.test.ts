@@ -377,5 +377,14 @@ describe('ModifyCreator', () => {
 				message: 'Failed to create the discussion: the host returned no id',
 			});
 		});
+
+		it('throws when the host answers a video conference with no id', async () => {
+			const modifyCreator = new ModifyCreator(respondWith(null));
+			const builder = modifyCreator.startVideoConference().setRoomId('123').setCreatedBy('456').setProviderName('provider');
+
+			await assert.rejects(() => modifyCreator.finish(builder), {
+				message: 'Failed to create the video conference: the host returned no id',
+			});
+		});
 	});
 });
