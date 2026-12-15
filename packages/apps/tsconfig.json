@@ -1,10 +1,8 @@
 {
 	"extends": "@rocket.chat/tsconfig/server.json",
 	"compilerOptions": {
-		// node20 keeps CommonJS emit while letting it require the workspace
-		// packages that ship as ESM.
-		"module": "node20",
-		"moduleResolution": "node16",
+		"module": "nodenext",
+		"moduleResolution": "nodenext",
 		"declaration": true,
 		"rootDir": "./src",
 		"outDir": "./dist",
