@@ -19,6 +19,7 @@ export type MessageMediaTileContract = ActionContract & {
 	span?: 'none' | 'rows' | 'two';
 };
 
+/** The album is a group: name it with `aria-label`, as "Album, 7 images", so a screen reader announces what it holds. */
 export type MessageMediaMosaicContract = ContainerContract & {
 	/** `compact` is the narrow grid for small screens. */
 	variant?: 'desktop' | 'compact';

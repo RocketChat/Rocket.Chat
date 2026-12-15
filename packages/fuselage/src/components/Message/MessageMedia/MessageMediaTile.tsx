@@ -5,12 +5,12 @@ import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
-import type { WebPressableDivProps } from '../../../types/WebBoundProps';
+import type { WebButtonProps } from '../../../types/WebBoundProps';
 import { PressTarget } from '../../PressTarget';
 import type { MessageMediaTileContract } from './MessageMedia.contract';
 import { MessageMediaTileContext } from './MessageMediaContext';
 
-export type MessageMediaTileProps = WebPressableDivProps<MessageMediaTileContract> & { title?: string };
+export type MessageMediaTileProps = WebButtonProps<MessageMediaTileContract>;
 
 // handwritten draft frames, not yet produced by scripts/generate-frame-values.mts
 
@@ -44,12 +44,16 @@ const messageMediaTileImage = {
 
 const messageMediaTilePress = {
 	display: 'block',
-	render: 'div',
+	render: 'button',
 	position: 'absolute',
 	top: 0,
 	right: 0,
 	bottom: 0,
 	left: 0,
+	margin: 0,
+	padding: 0,
+	borderWidth: 0,
+	backgroundColor: 'transparent',
 	cursor: 'pointer',
 	borderRadius: '$radius.large',
 	// a transparent outline is what forced-colors mode paints, since it drops the box-shadow ring
@@ -120,10 +124,11 @@ const OverflowFrame = styled(Text, { ...messageMediaTileOverflow });
 const ToolbarSlotFrame = styled(View, { ...messageMediaTileToolbarSlot });
 
 /**
- * One image of an album, which opens the image when pressed and can float a toolbar over its corner.
+ * One image of an album, which can float a toolbar over its corner. With a press handler it is a button that opens the
+ * image, one stop of the album's arrow keys; without one it is only the image.
  */
 const MessageMediaTile = (props: MessageMediaTileProps) => {
-	const { role = 'button', src, alt, toolbar } = props;
+	const { src, alt, toolbar } = props;
 	const slot = useContext(MessageMediaTileContext);
 	const [hovered, setHovered] = useState(false);
 	const outOfTabOrder = props.tabIndex === -1;
@@ -131,15 +136,16 @@ const MessageMediaTile = (props: MessageMediaTileProps) => {
 	const span = slot?.span ?? props.span ?? 'none';
 	const overflowCount = (props.overflowCount ?? 0) + (slot?.hidden ?? 0);
 	const overflowName = slot?.hidden && slot.overflowLabel ? slot.overflowLabel(alt, overflowCount) : undefined;
-	// a tile out of the tab order keeps its toolbar out too, except under the pointer
-	const toolbarInert = tabIndex === -1 && !hovered;
 	const pressable = Boolean(props.onPress || props.onClick);
+	// a button out of the tab order keeps its toolbar out too, except under the pointer
+	const toolbarInert = pressable && tabIndex === -1 && !hovered;
+	const label = props['aria-label'] ?? overflowName ?? (alt || undefined);
 	const repair = slot?.repair;
 
 	useEffect(() => {
 		repair?.();
 		return repair;
-	}, [repair, outOfTabOrder]);
+	}, [repair, outOfTabOrder, pressable]);
 
 	return (
 		<TileFrame
@@ -147,41 +153,44 @@ const MessageMediaTile = (props: MessageMediaTileProps) => {
 			className={cx('rcx-message-media__tile', props.className)}
 			render={<div onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)} onFocus={slot?.activate} />}
 		>
-			{src && <ImageFrame render={<img src={src} alt='' aria-hidden='true' draggable={false} />} />}
-			{overflowCount > 0 && <OverflowFrame>{`+${overflowCount}`}</OverflowFrame>}
-			<PressTarget press={{ ...props, role }}>
-				<PressFrame
-					className='rcx-message-media__tile-press'
+			{src && (
+				<ImageFrame
 					render={
-						<div
-							{...ariaAndDataAttributes(props)}
-							{...pickWebInteractionHandlers(props)}
-							{...pickWebPressHandlers(props)}
-							// a div with the button role gets no Enter or Space activation from the browser
-							onKeyDown={(event) => {
-								props.onKeyDown?.(event);
-								if (
-									pressable &&
-									!event.defaultPrevented &&
-									event.target === event.currentTarget &&
-									(event.key === 'Enter' || event.key === ' ')
-								) {
-									event.preventDefault();
-									event.currentTarget.click();
-								}
-							}}
-							aria-label={props['aria-label'] ?? overflowName ?? (alt || undefined)}
-							data-mosaic-index={slot?.index}
-							data-mosaic-skip={outOfTabOrder || undefined}
-							ref={props.ref}
-							id={props.id}
-							title={props.title}
-							role={role}
-							tabIndex={tabIndex}
-						/>
+						pressable ? (
+							<img src={src} alt='' aria-hidden='true' draggable={false} />
+						) : (
+							<img src={src} alt={label ?? ''} draggable={false} />
+						)
 					}
 				/>
-			</PressTarget>
+			)}
+			{overflowCount > 0 && <OverflowFrame>{`+${overflowCount}`}</OverflowFrame>}
+			{pressable && (
+				<PressTarget press={props}>
+					<PressFrame
+						className='rcx-message-media__tile-press'
+						render={
+							<button
+								{...ariaAndDataAttributes(props)}
+								{...pickWebInteractionHandlers(props)}
+								{...pickWebPressHandlers(props)}
+								type='button'
+								aria-label={label}
+								data-mosaic-index={slot?.index}
+								data-mosaic-skip={outOfTabOrder || undefined}
+								ref={props.ref}
+								id={props.id}
+								title={props.title}
+								name={props.name}
+								value={props.value}
+								disabled={props.disabled}
+								role={props.role}
+								tabIndex={tabIndex}
+							/>
+						}
+					/>
+				</PressTarget>
+			)}
 			{toolbar && <ToolbarSlotFrame render={<div inert={toolbarInert} />}>{toolbar}</ToolbarSlotFrame>}
 		</TileFrame>
 	);

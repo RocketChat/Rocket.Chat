@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import { action } from 'storybook/actions';
 
 import { Avatar } from '../../Avatar';
 import { Box } from '../../Box';
@@ -77,7 +78,7 @@ const AlbumMessage = ({ children }: { children: React.ReactNode }) => (
 
 // the app renders its own component per image, which renders the tile
 const AlbumImage = ({ src, index }: { src: string; index: number }) => (
-	<MessageMediaTile src={src} alt={`Offsite ${index + 1}`} toolbar={tileToolbar} />
+	<MessageMediaTile src={src} alt={`Offsite ${index + 1}`} toolbar={tileToolbar} onPress={action('open')} />
 );
 
 export const Album: Story = {
@@ -125,9 +126,9 @@ export const AlbumCompact: Story = {
 		<Box width={390}>
 			<AlbumMessage>
 				<MessageBody>Team offsite, day 1.</MessageBody>
-				<MessageMediaMosaic variant='compact'>
+				<MessageMediaMosaic variant='compact' aria-label='Album, 7 images'>
 					{images.map((src, index) => (
-						<MessageMediaTile key={src} src={src} alt={`Offsite ${index + 1}`} />
+						<MessageMediaTile key={src} src={src} alt={`Offsite ${index + 1}`} onPress={action('open')} />
 					))}
 				</MessageMediaMosaic>
 				<MessageMediaMeta icon='image'>7 images · 18.2 MB</MessageMediaMeta>
@@ -171,10 +172,10 @@ export const Tile: Story = {
 	render: () => (
 		<Box display='flex' style={{ gap: 16 }}>
 			{[
-				<MessageMediaTile key='default' src={images[0]} alt='Default' />,
+				<MessageMediaTile key='default' src={images[0]} alt='Default' onPress={action('open')} />,
 				<MessageMediaTile key='loading' alt='Loading' />,
-				<MessageMediaTile key='overflow' src={images[1]} alt='Overflow' overflowCount={3} />,
-				<MessageMediaTile key='toolbar' src={images[2]} alt='With toolbar' toolbar={tileToolbar} />,
+				<MessageMediaTile key='overflow' src={images[1]} alt='Overflow' overflowCount={3} onPress={action('open')} />,
+				<MessageMediaTile key='toolbar' src={images[2]} alt='With toolbar' toolbar={tileToolbar} onPress={action('open')} />,
 			].map((tile) => (
 				<Box key={tile.key} width={160} height={120}>
 					{tile}
