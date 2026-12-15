@@ -5,5 +5,5 @@
         "alwaysStrict": true,
         "rootDir": "../"
     },
-    "include": ["./**/*"]
+    "include": ["./**/*", "../src/**/*"]
 }
