@@ -514,7 +514,7 @@ declare module '@rocket.chat/rest-typings' {
 }
 ```
 
-Source: `pps/meteor/server/api/v1/invites.ts`
+Source: `apps/meteor/server/api/v1/invites.ts`
 
 ### Rules
 
