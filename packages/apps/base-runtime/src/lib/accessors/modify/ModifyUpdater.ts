@@ -5,12 +5,10 @@ import type { IModifyUpdater } from '@rocket.chat/apps-engine/definition/accesso
 import type { IRoomBuilder } from '@rocket.chat/apps-engine/definition/accessors/IRoomBuilder';
 import type { IUserUpdater } from '@rocket.chat/apps-engine/definition/accessors/IUserUpdater';
 import { RocketChatAssociationModel } from '@rocket.chat/apps-engine/definition/metadata/RocketChatAssociations';
-import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms/IRoom';
 import { RoomType } from '@rocket.chat/apps-engine/definition/rooms/RoomType.js';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users/IUser';
 
 import { AppObjectRegistry } from '../../../AppObjectRegistry';
-import { bridgeCall } from '../../bridges/bridgeCall';
 import { createHostClient } from '../../host';
 import type * as Messenger from '../../messenger';
 import { UIHelper } from '../../UIHelper';
@@ -60,7 +58,7 @@ export class ModifyUpdater implements IModifyUpdater {
 	}
 
 	public async room(roomId: string, _updater: IUser): Promise<IRoomBuilder> {
-		const room = (await bridgeCall(this.senderFn, 'getRoomBridge', 'doGetById', roomId, 'APP_ID')) as IRoom;
+		const room = await this.host.request('room.getById', { roomId });
 
 		return new RoomBuilder(room);
 	}
@@ -123,6 +121,6 @@ export class ModifyUpdater implements IModifyUpdater {
 
 		const changes = { id: room.id, ...builder.getChanges() };
 
-		await bridgeCall(this.senderFn, 'getRoomBridge', 'doUpdate', changes, builder.getMembersToBeAddedUsernames(), 'APP_ID');
+		await this.host.request('room.update', { room: changes, members: builder.getMembersToBeAddedUsernames() });
 	}
 }

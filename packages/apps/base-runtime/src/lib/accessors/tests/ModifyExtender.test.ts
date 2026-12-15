@@ -63,8 +63,8 @@ describe('ModifyExtender', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[0].arguments, [
 			{
-				method: 'bridges:getRoomBridge:doGetById',
-				params: ['room-id', 'APP_ID'],
+				method: 'room.getById',
+				params: { roomId: 'room-id' },
 			},
 		]);
 
@@ -74,8 +74,8 @@ describe('ModifyExtender', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[1].arguments, [
 			{
-				method: 'bridges:getRoomBridge:doUpdate',
-				params: [roomExtender.getRoom(), [], 'APP_ID'],
+				method: 'room.update',
+				params: { room: roomExtender.getRoom(), members: [] },
 			},
 		]);
 

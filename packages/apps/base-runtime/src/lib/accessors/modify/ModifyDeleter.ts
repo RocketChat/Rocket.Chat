@@ -12,7 +12,7 @@ export class ModifyDeleter implements IModifyDeleter {
 	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
 
 	public async deleteRoom(roomId: string): Promise<void> {
-		await bridgeCall(this.senderFn, 'getRoomBridge', 'doDelete', roomId, 'APP_ID');
+		await this.host.request('room.delete', { room: roomId });
 	}
 
 	// `appId` here is an app-supplied argument identifying which app's users to delete, not caller
@@ -38,6 +38,6 @@ export class ModifyDeleter implements IModifyDeleter {
 			throw new Error('A maximum of 50 members can be removed in a single call');
 		}
 
-		return bridgeCall<void>(this.senderFn, 'getRoomBridge', 'doRemoveUsers', roomId, usernames, 'APP_ID');
+		return this.host.request('room.removeUsers', { roomId, usernames });
 	}
 }

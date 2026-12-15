@@ -1,17 +1,14 @@
 import type { ITypingOptions } from '@rocket.chat/apps-engine/definition/accessors/INotifier';
 import type { IMessage, Reaction } from '@rocket.chat/apps-engine/definition/messages';
-import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 import { z } from 'zod';
 
 import { request, shaped, type } from '../../rpc/contract';
-import { Ref } from './shared';
+import { messageShape, Ref, roomShape } from './shared';
 
-const messageShape = shaped<IMessage>()({ room: Ref, sender: Ref });
 /** A change set: it carries the id and the editor, and only the fields that changed besides them. */
 const messageChangesShape = shaped<IMessage>()({ id: z.string(), editor: Ref });
 const userShape = shaped<IUser>()({ id: z.string() });
-const roomShape = shaped<IRoom>()({ id: z.string() });
 const optionsShape = shaped<ITypingOptions & { isTyping: boolean }>()({ id: z.string(), isTyping: z.boolean() });
 
 const reaction = z.custom<Reaction>((value) => typeof value === 'string');

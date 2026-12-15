@@ -12,6 +12,61 @@ type Calls = { name: string; args: unknown[] }[];
 
 const MESSAGE = { id: 'm1', room: { id: 'r1' }, sender: { id: 'u1' } };
 
+const ROOM_METHODS = [
+	'doCreate',
+	'doGetById',
+	'doGetByName',
+	'doGetCreatorById',
+	'doGetCreatorByName',
+	'doGetDirectByUsernames',
+	'doGetMembers',
+	'doGetAllRooms',
+	'doUpdate',
+	'doCreateDiscussion',
+	'doDelete',
+	'doGetModerators',
+	'doGetOwners',
+	'doGetLeaders',
+	'doGetMessages',
+	'doRemoveUsers',
+	'doGetUnreadByUser',
+	'doGetUserUnreadMessageCount',
+] as const;
+
+/** The valid params of every room path, each with the names of the host method arguments they must reach, in order. */
+const ROOM_PARAMS = {
+	'room.create': { params: { room: { type: 'c' }, members: ['a'] }, args: [{ type: 'c' }, ['a']] },
+	'room.getById': { params: { roomId: 'r1' }, args: ['r1'] },
+	'room.getByName': { params: { roomName: 'general' }, args: ['general'] },
+	'room.getCreatorById': { params: { roomId: 'r1' }, args: ['r1'] },
+	'room.getCreatorByName': { params: { roomName: 'general' }, args: ['general'] },
+	'room.getDirectByUsernames': { params: { usernames: ['a', 'b'] }, args: [['a', 'b']] },
+	'room.getMembers': { params: { roomId: 'r1' }, args: ['r1'] },
+	'room.getAllRooms': {
+		params: { filters: { teams: true }, options: { limit: 10, skip: 0 } },
+		args: [{ teams: true }, { limit: 10, skip: 0 }],
+	},
+	'room.update': { params: { room: { id: 'r1' }, members: ['a'] }, args: [{ id: 'r1' }, ['a']] },
+	'room.createDiscussion': {
+		params: { room: { creator: { id: 'u1' }, parentRoom: { id: 'r1' } }, parentMessage: MESSAGE, reply: 'hi', members: ['a'] },
+		args: [{ creator: { id: 'u1' }, parentRoom: { id: 'r1' } }, MESSAGE, 'hi', ['a']],
+	},
+	'room.delete': { params: { room: 'r1' }, args: ['r1'] },
+	'room.getModerators': { params: { roomId: 'r1' }, args: ['r1'] },
+	'room.getOwners': { params: { roomId: 'r1' }, args: ['r1'] },
+	'room.getLeaders': { params: { roomId: 'r1' }, args: ['r1'] },
+	'room.getMessages': {
+		params: { roomId: 'r1', options: { limit: 5, showThreadMessages: true } },
+		args: ['r1', { limit: 5, showThreadMessages: true }],
+	},
+	'room.removeUsers': { params: { roomId: 'r1', usernames: ['a'] }, args: ['r1', ['a']] },
+	'room.getUnreadByUser': {
+		params: { roomId: 'r1', uid: 'u1', options: { limit: 5, skip: 0, sort: { createdAt: 'asc' }, showThreadMessages: true } },
+		args: ['r1', 'u1', { limit: 5, skip: 0, sort: { createdAt: 'asc' }, showThreadMessages: true }],
+	},
+	'room.getUserUnreadMessageCount': { params: { roomId: 'r1', uid: 'u1' }, args: ['r1', 'u1'] },
+} as const;
+
 const makeContext = (
 	overrides: Partial<Record<'sendEmail' | 'getOne' | 'getCustom' | 'getById' | 'create', (...args: unknown[]) => unknown>> = {},
 ) => {
@@ -39,6 +94,7 @@ const makeContext = (
 			doAddReaction: track('doAddReaction', undefined),
 			doRemoveReaction: track('doRemoveReaction', undefined),
 		}),
+		getRoomBridge: () => Object.fromEntries(ROOM_METHODS.map((name) => [name, track(name, name === 'doCreate' ? 'r1' : undefined)])),
 		getRoleBridge: () => ({
 			doGetOneByIdOrName: track('doGetOneByIdOrName', { id: 'r1' }, overrides.getOne),
 			doGetCustomRoles: track('doGetCustomRoles', [{ id: 'r1' }], overrides.getCustom),
@@ -141,6 +197,73 @@ describe('hostImplementation', () => {
 
 		assert.strictEqual(await hostImplementation.call('message.create', { message: MESSAGE }, ctx), undefined);
 	});
+
+	it('passes the fields of the room paths to the host method in the order of the bridge, then the context appId', async () => {
+		const { ctx, calls } = makeContext();
+
+		for (const [path, { params }] of Object.entries(ROOM_PARAMS)) {
+			await hostImplementation.call(path as keyof typeof ROOM_PARAMS, params as never, ctx);
+		}
+
+		assert.deepStrictEqual(
+			calls,
+			Object.values(ROOM_PARAMS).map(({ args }, index) => ({ name: ROOM_METHODS[index], args: [...args, 'real-app'] })),
+		);
+	});
+
+	it('passes the arguments of room.createDiscussion in the order of the bridge', async () => {
+		const { ctx, calls } = makeContext();
+		const room = { creator: { id: 'u1' }, parentRoom: { id: 'r1' }, displayName: 'd' };
+
+		await hostImplementation.call('room.createDiscussion', { room, parentMessage: MESSAGE, reply: 'hi', members: ['a'] }, ctx);
+		await hostImplementation.call('room.createDiscussion', { room, members: [] }, ctx);
+
+		assert.deepStrictEqual(calls, [
+			{ name: 'doCreateDiscussion', args: [room, MESSAGE, 'hi', ['a'], 'real-app'] },
+			{ name: 'doCreateDiscussion', args: [room, undefined, undefined, [], 'real-app'] },
+		]);
+	});
+
+	it('accepts a change set of room.update with only the id', async () => {
+		const { ctx, calls } = makeContext();
+
+		await hostImplementation.call('room.update', { room: { id: 'r1' }, members: [] }, ctx);
+
+		assert.deepStrictEqual(calls, [{ name: 'doUpdate', args: [{ id: 'r1' }, [], 'real-app'] }]);
+	});
+
+	it('accepts a room without an id in room.create', async () => {
+		const { ctx, calls } = makeContext();
+		const room = { type: 'c', creator: { id: 'u1' }, displayName: 'd' };
+
+		assert.strictEqual(await hostImplementation.call('room.create', { room, members: ['a'] }, ctx), 'r1');
+		assert.deepStrictEqual(calls, [{ name: 'doCreate', args: [room, ['a'], 'real-app'] }]);
+	});
+
+	it('leaves the filters and options of room.getAllRooms to the defaults of the bridge', async () => {
+		const { ctx, calls } = makeContext();
+
+		await hostImplementation.call('room.getAllRooms', {}, ctx);
+
+		assert.deepStrictEqual(calls, [{ name: 'doGetAllRooms', args: [undefined, undefined, 'real-app'] }]);
+	});
+
+	for (const [path, { params }] of Object.entries(ROOM_PARAMS)) {
+		it(`rejects an appId in the params of ${path} and accepts the same params without it`, async () => {
+			const rejected = makeContext();
+
+			await assert.rejects(
+				hostImplementation.call(path as keyof typeof ROOM_PARAMS, { ...params, appId: 'other' } as never, rejected.ctx),
+				InputError,
+			);
+			assert.deepStrictEqual(rejected.calls, []);
+
+			const accepted = makeContext();
+
+			await hostImplementation.call(path as keyof typeof ROOM_PARAMS, params as never, accepted.ctx);
+			assert.strictEqual(accepted.calls.length, 1);
+		});
+	}
 
 	for (const [path, params] of [
 		['email.sendEmail', { email: { to: 'a@b.c', subject: 'Hi' }, appId: 'other' }],

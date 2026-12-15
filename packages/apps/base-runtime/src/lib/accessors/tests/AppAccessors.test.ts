@@ -41,8 +41,8 @@ describe('AppAccessors', () => {
 
 		assert.deepStrictEqual(spy.mock.calls[0].arguments, [
 			{
-				params: ['123', 'APP_ID'],
-				method: 'bridges:getRoomBridge:doGetById',
+				params: { roomId: '123' },
+				method: 'room.getById',
 			},
 		]);
 	});

@@ -6,14 +6,17 @@ import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 import type { ITypingOptions } from '@rocket.chat/apps-engine/definition/accessors/INotifier';
 import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { IEmail } from '@rocket.chat/apps-engine/definition/email';
-import type { IMessage, Reaction } from '@rocket.chat/apps-engine/definition/messages';
+import type { IMessage, IMessageRaw, Reaction } from '@rocket.chat/apps-engine/definition/messages';
 import type { IRole } from '@rocket.chat/apps-engine/definition/roles';
-import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms';
+import type { IRoom, IRoomRaw } from '@rocket.chat/apps-engine/definition/rooms';
+import type { GetMessagesOptions, GetRoomsFilters, GetRoomsOptions } from '@rocket.chat/apps-engine/definition/rooms/IGetMessagesOptions';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 import { isErrorObject, isSuccessObject, type JsonRpc } from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
 
 import { MessageBuilder } from '../../../../base-runtime/src/lib/accessors/builders/MessageBuilder';
+import { RoomBuilder } from '../../../../base-runtime/src/lib/accessors/builders/RoomBuilder';
 import { MessageExtender } from '../../../../base-runtime/src/lib/accessors/extenders/MessageExtender';
+import { RoomExtender } from '../../../../base-runtime/src/lib/accessors/extenders/RoomExtender';
 import { EmailCreator } from '../../../../base-runtime/src/lib/accessors/modify/EmailCreator';
 import { MessageUpdater } from '../../../../base-runtime/src/lib/accessors/modify/MessageUpdater';
 import { ModifyCreator } from '../../../../base-runtime/src/lib/accessors/modify/ModifyCreator';
@@ -23,6 +26,7 @@ import { ModifyUpdater } from '../../../../base-runtime/src/lib/accessors/modify
 import { Notifier } from '../../../../base-runtime/src/lib/accessors/notifier';
 import { MessageRead } from '../../../../base-runtime/src/lib/accessors/read/MessageRead';
 import { RoleRead } from '../../../../base-runtime/src/lib/accessors/read/RoleRead';
+import { RoomRead } from '../../../../base-runtime/src/lib/accessors/read/RoomRead';
 import { bridgeCall } from '../../../../base-runtime/src/lib/bridges/bridgeCall';
 import { createHostClient } from '../../../../base-runtime/src/lib/host';
 import * as Messenger from '../../../../base-runtime/src/lib/messenger';
@@ -35,20 +39,22 @@ import { EmailBridge } from '../../../../src/server/bridges/EmailBridge';
 import type { ITypingDescriptor } from '../../../../src/server/bridges/MessageBridge';
 import { MessageBridge } from '../../../../src/server/bridges/MessageBridge';
 import { RoleBridge } from '../../../../src/server/bridges/RoleBridge';
+import { RoomBridge } from '../../../../src/server/bridges/RoomBridge';
 import type { IParseAppPackageResult } from '../../../../src/server/compiler';
 import { AppPermissionManager } from '../../../../src/server/managers/AppPermissionManager';
+import { AppPermissions } from '../../../../src/server/permissions/AppPermissions';
 import { NodeRuntimeSubprocessController } from '../../../../src/server/runtime/node/AppsEngineNodeRuntime';
 import type { IAppStorageItem } from '../../../../src/server/storage';
 import { TestInfastructureSetup } from '../../../test-data/utilities';
 
-type StubCall = { method: string; args: unknown[] };
+type StubCall = { bridge: string; method: string; args: unknown[] };
 
 /** Replaces only the abstract methods, so the real `do*` methods run their permission checks. */
 class RecordingEmailBridge extends EmailBridge {
 	public readonly calls: StubCall[] = [];
 
 	protected async sendEmail(...args: [IEmail, string]): Promise<void> {
-		this.calls.push({ method: 'sendEmail', args });
+		this.calls.push({ bridge: 'email', method: 'sendEmail', args });
 	}
 }
 
@@ -60,43 +66,152 @@ class RecordingMessageBridge extends MessageBridge {
 	public readonly calls: StubCall[] = [];
 
 	protected async create(...args: [IMessage, string]): Promise<string> {
-		this.calls.push({ method: 'create', args });
+		this.calls.push({ bridge: 'message', method: 'create', args });
 
 		return 'created-id';
 	}
 
 	protected async update(...args: [IMessage, string]): Promise<void> {
-		this.calls.push({ method: 'update', args });
+		this.calls.push({ bridge: 'message', method: 'update', args });
 	}
 
 	protected async notifyUser(...args: [IUser, IMessage, string]): Promise<void> {
-		this.calls.push({ method: 'notifyUser', args });
+		this.calls.push({ bridge: 'message', method: 'notifyUser', args });
 	}
 
 	protected async notifyRoom(...args: [IRoom, IMessage, string]): Promise<void> {
-		this.calls.push({ method: 'notifyRoom', args });
+		this.calls.push({ bridge: 'message', method: 'notifyRoom', args });
 	}
 
 	protected async typing(...args: [ITypingDescriptor, string]): Promise<void> {
-		this.calls.push({ method: 'typing', args });
+		this.calls.push({ bridge: 'message', method: 'typing', args });
 	}
 
 	protected async getById(...args: [string, string]): Promise<IMessage> {
-		this.calls.push({ method: 'getById', args });
+		this.calls.push({ bridge: 'message', method: 'getById', args });
 
 		return MESSAGE;
 	}
 
 	protected async delete(...args: [IMessage, IUser, string]): Promise<void> {
-		this.calls.push({ method: 'delete', args });
+		this.calls.push({ bridge: 'message', method: 'delete', args });
 	}
 
 	protected async addReaction(...args: [string, string, Reaction]): Promise<void> {
-		this.calls.push({ method: 'addReaction', args });
+		this.calls.push({ bridge: 'message', method: 'addReaction', args });
 	}
 
 	protected async removeReaction(...args: [string, string, Reaction]): Promise<void> {
-		this.calls.push({ method: 'removeReaction', args });
+		this.calls.push({ bridge: 'message', method: 'removeReaction', args });
+	}
+}
+
+const ROOM_RAW = { id: 'r1' } as unknown as IRoomRaw;
+const MESSAGE_RAW = { id: 'm1' } as unknown as IMessageRaw;
+
+class RecordingRoomBridge extends RoomBridge {
+	public readonly calls: StubCall[] = [];
+
+	protected async create(...args: [IRoom, string[], string]): Promise<string> {
+		this.calls.push({ bridge: 'room', method: 'create', args });
+
+		return 'created-room-id';
+	}
+
+	protected async getById(...args: [string, string]): Promise<IRoom> {
+		this.calls.push({ bridge: 'room', method: 'getById', args });
+
+		return { ...ROOM };
+	}
+
+	protected async getByName(...args: [string, string]): Promise<IRoom> {
+		this.calls.push({ bridge: 'room', method: 'getByName', args });
+
+		return { ...ROOM };
+	}
+
+	protected async getCreatorById(...args: [string, string]): Promise<IUser> {
+		this.calls.push({ bridge: 'room', method: 'getCreatorById', args });
+
+		return USER;
+	}
+
+	protected async getCreatorByName(...args: [string, string]): Promise<IUser> {
+		this.calls.push({ bridge: 'room', method: 'getCreatorByName', args });
+
+		return USER;
+	}
+
+	protected async getDirectByUsernames(...args: [string[], string]): Promise<IRoom> {
+		this.calls.push({ bridge: 'room', method: 'getDirectByUsernames', args });
+
+		return { ...ROOM };
+	}
+
+	protected async getMembers(...args: [string, string]): Promise<IUser[]> {
+		this.calls.push({ bridge: 'room', method: 'getMembers', args });
+
+		return [USER];
+	}
+
+	protected async getAllRooms(...args: [GetRoomsFilters, GetRoomsOptions, string]): Promise<IRoomRaw[]> {
+		this.calls.push({ bridge: 'room', method: 'getAllRooms', args });
+
+		return [ROOM_RAW];
+	}
+
+	protected async update(...args: [IRoom, string[], string]): Promise<void> {
+		this.calls.push({ bridge: 'room', method: 'update', args });
+	}
+
+	protected async createDiscussion(...args: [IRoom, IMessage | undefined, string | undefined, string[], string]): Promise<string> {
+		this.calls.push({ bridge: 'room', method: 'createDiscussion', args });
+
+		return 'created-discussion-id';
+	}
+
+	protected async delete(...args: [string, string]): Promise<void> {
+		this.calls.push({ bridge: 'room', method: 'delete', args });
+	}
+
+	protected async getModerators(...args: [string, string]): Promise<IUser[]> {
+		this.calls.push({ bridge: 'room', method: 'getModerators', args });
+
+		return [USER];
+	}
+
+	protected async getOwners(...args: [string, string]): Promise<IUser[]> {
+		this.calls.push({ bridge: 'room', method: 'getOwners', args });
+
+		return [USER];
+	}
+
+	protected async getLeaders(...args: [string, string]): Promise<IUser[]> {
+		this.calls.push({ bridge: 'room', method: 'getLeaders', args });
+
+		return [USER];
+	}
+
+	protected async getMessages(...args: [string, GetMessagesOptions, string]): Promise<IMessageRaw[]> {
+		this.calls.push({ bridge: 'room', method: 'getMessages', args });
+
+		return [MESSAGE_RAW];
+	}
+
+	protected async removeUsers(...args: [string, string[], string]): Promise<void> {
+		this.calls.push({ bridge: 'room', method: 'removeUsers', args });
+	}
+
+	protected async getUnreadByUser(...args: [string, string, GetMessagesOptions, string]): Promise<IMessageRaw[]> {
+		this.calls.push({ bridge: 'room', method: 'getUnreadByUser', args });
+
+		return [MESSAGE_RAW];
+	}
+
+	protected async getUserUnreadMessageCount(...args: [string, string, string]): Promise<number> {
+		this.calls.push({ bridge: 'room', method: 'getUserUnreadMessageCount', args });
+
+		return 3;
 	}
 }
 
@@ -106,13 +221,13 @@ class RecordingRoleBridge extends RoleBridge {
 	public readonly calls: StubCall[] = [];
 
 	protected async getOneByIdOrName(...args: [string, string]): Promise<IRole | null> {
-		this.calls.push({ method: 'getOneByIdOrName', args });
+		this.calls.push({ bridge: 'role', method: 'getOneByIdOrName', args });
 
 		return ROLE;
 	}
 
 	protected async getCustomRoles(...args: [string]): Promise<IRole[]> {
-		this.calls.push({ method: 'getCustomRoles', args });
+		this.calls.push({ bridge: 'role', method: 'getCustomRoles', args });
 
 		return [ROLE];
 	}
@@ -155,6 +270,48 @@ const legacyEmitters = {
 	'message.removeReaction': async (send: typeof Messenger.sendRequest, messageId: string, userId: string, reaction: Reaction) => {
 		await bridgeCall(send, 'getMessageBridge', 'doRemoveReaction', messageId, userId, reaction, 'APP_ID');
 	},
+	'room.create': async (send: typeof Messenger.sendRequest, room: IRoom, members: string[]) =>
+		String(await bridgeCall(send, 'getRoomBridge', 'doCreate', room, members, 'APP_ID')),
+	'room.getById': (send: typeof Messenger.sendRequest, roomId: string) => bridgeCall(send, 'getRoomBridge', 'doGetById', roomId, 'APP_ID'),
+	'room.getByName': (send: typeof Messenger.sendRequest, roomName: string) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetByName', roomName, 'APP_ID'),
+	'room.getCreatorById': (send: typeof Messenger.sendRequest, roomId: string) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetCreatorById', roomId, 'APP_ID'),
+	'room.getCreatorByName': (send: typeof Messenger.sendRequest, roomName: string) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetCreatorByName', roomName, 'APP_ID'),
+	'room.getDirectByUsernames': (send: typeof Messenger.sendRequest, usernames: string[]) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetDirectByUsernames', usernames, 'APP_ID'),
+	'room.getMembers': (send: typeof Messenger.sendRequest, roomId: string) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetMembers', roomId, 'APP_ID'),
+	'room.getAllRooms': (send: typeof Messenger.sendRequest, filters: GetRoomsFilters, options: GetRoomsOptions) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetAllRooms', filters, options, 'APP_ID'),
+	'room.update': async (send: typeof Messenger.sendRequest, room: Partial<IRoom>, members: string[]) => {
+		await bridgeCall(send, 'getRoomBridge', 'doUpdate', room, members, 'APP_ID');
+	},
+	'room.createDiscussion': async (
+		send: typeof Messenger.sendRequest,
+		room: Partial<IRoom>,
+		parentMessage: IMessage | undefined,
+		reply: string | undefined,
+		members: string[],
+	) => String(await bridgeCall(send, 'getRoomBridge', 'doCreateDiscussion', room, parentMessage, reply, members, 'APP_ID')),
+	'room.delete': async (send: typeof Messenger.sendRequest, room: string) => {
+		await bridgeCall(send, 'getRoomBridge', 'doDelete', room, 'APP_ID');
+	},
+	'room.getModerators': (send: typeof Messenger.sendRequest, roomId: string) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetModerators', roomId, 'APP_ID'),
+	'room.getOwners': (send: typeof Messenger.sendRequest, roomId: string) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetOwners', roomId, 'APP_ID'),
+	'room.getLeaders': (send: typeof Messenger.sendRequest, roomId: string) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetLeaders', roomId, 'APP_ID'),
+	'room.getMessages': (send: typeof Messenger.sendRequest, roomId: string, options: Partial<GetMessagesOptions>) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetMessages', roomId, options, 'APP_ID'),
+	'room.removeUsers': (send: typeof Messenger.sendRequest, roomId: string, usernames: string[]) =>
+		bridgeCall(send, 'getRoomBridge', 'doRemoveUsers', roomId, usernames, 'APP_ID'),
+	'room.getUnreadByUser': (send: typeof Messenger.sendRequest, roomId: string, uid: string, options: GetMessagesOptions) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetUnreadByUser', roomId, uid, options, 'APP_ID'),
+	'room.getUserUnreadMessageCount': (send: typeof Messenger.sendRequest, roomId: string, uid: string) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetUserUnreadMessageCount', roomId, uid, 'APP_ID'),
 } as const;
 
 const EMAIL: IEmail = {
@@ -170,6 +327,7 @@ type Accessors = {
 	role: RoleRead;
 	email: EmailCreator;
 	messageRead: MessageRead;
+	roomRead: RoomRead;
 	messageUpdater: MessageUpdater;
 	creator: ModifyCreator;
 	updater: ModifyUpdater;
@@ -183,7 +341,12 @@ type Case = {
 	path: keyof typeof legacyEmitters;
 	viaContract: (accessors: Accessors) => Promise<unknown>;
 	viaLegacy: (send: typeof Messenger.sendRequest) => Promise<unknown>;
+	/** False when the accessor builds something from the answer, so that only the stub calls and the host answers are compared. */
+	compareOutcome?: boolean;
 };
+
+const NEW_ROOM = { type: 'c', creator: USER, slugifiedName: 'room', displayName: 'Room' };
+const NEW_DISCUSSION = { creator: USER, parentRoom: ROOM, slugifiedName: 'discussion', displayName: 'Discussion' };
 
 const cases: Case[] = [
 	{
@@ -283,6 +446,174 @@ const cases: Case[] = [
 		viaContract: ({ messageUpdater }) => messageUpdater.removeReaction('m1', 'u1', ':smile:'),
 		viaLegacy: (send) => legacyEmitters['message.removeReaction'](send, 'm1', 'u1', ':smile:'),
 	},
+	{
+		// The room has no id when it reaches the host, and `create` returns the id as a string.
+		name: 'modifyCreator.finish for a room',
+		path: 'room.create',
+		viaContract: ({ creator }) => {
+			const builder = creator.startRoom({ ...NEW_ROOM } as IRoom);
+
+			builder.setMembersToBeAddedByUsernames(['a']);
+
+			return creator.finish(builder);
+		},
+		viaLegacy: (send) => legacyEmitters['room.create'](send, { ...NEW_ROOM } as IRoom, ['a']),
+	},
+	{
+		name: 'roomRead.getById',
+		path: 'room.getById',
+		viaContract: ({ roomRead }) => roomRead.getById('r1'),
+		viaLegacy: (send) => legacyEmitters['room.getById'](send, 'r1'),
+	},
+	{
+		name: 'modifyUpdater.room',
+		path: 'room.getById',
+		compareOutcome: false,
+		viaContract: ({ updater }) => updater.room('r1', USER),
+		viaLegacy: (send) => legacyEmitters['room.getById'](send, 'r1'),
+	},
+	{
+		name: 'modifyExtender.extendRoom',
+		path: 'room.getById',
+		compareOutcome: false,
+		viaContract: ({ extender }) => extender.extendRoom('r1', USER),
+		viaLegacy: (send) => legacyEmitters['room.getById'](send, 'r1'),
+	},
+	{
+		name: 'roomRead.getByName',
+		path: 'room.getByName',
+		viaContract: ({ roomRead }) => roomRead.getByName('general'),
+		viaLegacy: (send) => legacyEmitters['room.getByName'](send, 'general'),
+	},
+	{
+		name: 'roomRead.getCreatorUserById',
+		path: 'room.getCreatorById',
+		viaContract: ({ roomRead }) => roomRead.getCreatorUserById('r1'),
+		viaLegacy: (send) => legacyEmitters['room.getCreatorById'](send, 'r1'),
+	},
+	{
+		name: 'roomRead.getCreatorUserByName',
+		path: 'room.getCreatorByName',
+		viaContract: ({ roomRead }) => roomRead.getCreatorUserByName('general'),
+		viaLegacy: (send) => legacyEmitters['room.getCreatorByName'](send, 'general'),
+	},
+	{
+		name: 'roomRead.getDirectByUsernames',
+		path: 'room.getDirectByUsernames',
+		viaContract: ({ roomRead }) => roomRead.getDirectByUsernames(['a', 'b']),
+		viaLegacy: (send) => legacyEmitters['room.getDirectByUsernames'](send, ['a', 'b']),
+	},
+	{
+		name: 'roomRead.getMembers',
+		path: 'room.getMembers',
+		viaContract: ({ roomRead }) => roomRead.getMembers('r1'),
+		viaLegacy: (send) => legacyEmitters['room.getMembers'](send, 'r1'),
+	},
+	{
+		// The accessor fills in the limit and the skip.
+		name: 'roomRead.getAllRooms',
+		path: 'room.getAllRooms',
+		viaContract: ({ roomRead }) => roomRead.getAllRooms({ teams: true }),
+		viaLegacy: (send) => legacyEmitters['room.getAllRooms'](send, { teams: true }, { limit: 100, skip: 0 }),
+	},
+	{
+		// The builder sends the id and the fields that changed, not the whole room.
+		name: 'modifyUpdater.finish for a room',
+		path: 'room.update',
+		viaContract: ({ updater }) => {
+			const builder = new RoomBuilder({ ...ROOM, type: 'c', displayName: 'Room', slugifiedName: 'room', creator: USER } as IRoom);
+
+			builder.setDisplayName('Renamed');
+			builder.setMembersToBeAddedByUsernames(['a']);
+
+			return updater.finish(builder);
+		},
+		viaLegacy: (send) => legacyEmitters['room.update'](send, { id: 'r1', displayName: 'Renamed' }, ['a']),
+	},
+	{
+		name: 'modifyExtender.finish for a room',
+		path: 'room.update',
+		viaContract: ({ extender }) => {
+			const extended = new RoomExtender({ ...ROOM, customFields: {} } as IRoom);
+
+			extended.addCustomField('key', 'value');
+			extended.addMember(USER);
+
+			return extender.finish(extended);
+		},
+		viaLegacy: (send) => legacyEmitters['room.update'](send, { ...ROOM, customFields: { key: 'value' } } as IRoom, ['user']),
+	},
+	{
+		// The discussion has no id when it reaches the host, and `createDiscussion` returns the id as a string.
+		name: 'modifyCreator.finish for a discussion',
+		path: 'room.createDiscussion',
+		viaContract: ({ creator }) => {
+			const builder = creator.startDiscussion({ ...NEW_DISCUSSION } as IRoom);
+
+			builder.setParentMessage(MESSAGE);
+			builder.setReply('hi');
+			builder.setMembersToBeAddedByUsernames(['a']);
+
+			return creator.finish(builder);
+		},
+		viaLegacy: (send) => legacyEmitters['room.createDiscussion'](send, { ...NEW_DISCUSSION, type: 'p' } as IRoom, MESSAGE, 'hi', ['a']),
+	},
+	{
+		name: 'modifyDeleter.deleteRoom',
+		path: 'room.delete',
+		viaContract: ({ deleter }) => deleter.deleteRoom('r1'),
+		viaLegacy: (send) => legacyEmitters['room.delete'](send, 'r1'),
+	},
+	{
+		name: 'roomRead.getModerators',
+		path: 'room.getModerators',
+		viaContract: ({ roomRead }) => roomRead.getModerators('r1'),
+		viaLegacy: (send) => legacyEmitters['room.getModerators'](send, 'r1'),
+	},
+	{
+		name: 'roomRead.getOwners',
+		path: 'room.getOwners',
+		viaContract: ({ roomRead }) => roomRead.getOwners('r1'),
+		viaLegacy: (send) => legacyEmitters['room.getOwners'](send, 'r1'),
+	},
+	{
+		name: 'roomRead.getLeaders',
+		path: 'room.getLeaders',
+		viaContract: ({ roomRead }) => roomRead.getLeaders('r1'),
+		viaLegacy: (send) => legacyEmitters['room.getLeaders'](send, 'r1'),
+	},
+	{
+		// The accessor fills in the limit and whether thread messages show.
+		name: 'roomRead.getMessages',
+		path: 'room.getMessages',
+		viaContract: ({ roomRead }) => roomRead.getMessages('r1'),
+		viaLegacy: (send) => legacyEmitters['room.getMessages'](send, 'r1', { limit: 100, showThreadMessages: true }),
+	},
+	{
+		name: 'modifyDeleter.removeUsersFromRoom',
+		path: 'room.removeUsers',
+		viaContract: ({ deleter }) => deleter.removeUsersFromRoom('r1', ['a', 'b']),
+		viaLegacy: (send) => legacyEmitters['room.removeUsers'](send, 'r1', ['a', 'b']),
+	},
+	{
+		// The accessor fills in the options.
+		name: 'roomRead.getUnreadByUser',
+		path: 'room.getUnreadByUser',
+		viaContract: ({ roomRead }) => roomRead.getUnreadByUser('r1', 'u1'),
+		viaLegacy: (send) =>
+			legacyEmitters['room.getUnreadByUser'](send, 'r1', 'u1', {
+				limit: 100,
+				sort: { createdAt: 'asc' },
+				skip: 0,
+				showThreadMessages: true,
+			}),
+	},
+	{
+		name: 'roomRead.getUserUnreadMessageCount',
+		path: 'room.getUserUnreadMessageCount',
+		viaContract: ({ roomRead }) => roomRead.getUserUnreadMessageCount('r1', 'u1'),
+		viaLegacy: (send) => legacyEmitters['room.getUserUnreadMessageCount'](send, 'r1', 'u1'),
+	},
 ];
 
 /** The host methods that the bridge calls without the app id, so that the app id is not their last argument. */
@@ -316,6 +647,7 @@ describe('the round trip of the host contract', () => {
 	let emailBridge: RecordingEmailBridge;
 	let roleBridge: RecordingRoleBridge;
 	let messageBridge: RecordingMessageBridge;
+	let roomBridge: RecordingRoomBridge;
 	let answers: unknown[];
 	const emitted = new Set<string>();
 
@@ -344,11 +676,13 @@ describe('the round trip of the host contract', () => {
 		emailBridge = new RecordingEmailBridge();
 		roleBridge = new RecordingRoleBridge();
 		messageBridge = new RecordingMessageBridge();
+		roomBridge = new RecordingRoomBridge();
 		answers = [];
 
 		mock.method(manager.getBridges(), 'getEmailBridge', () => emailBridge);
 		mock.method(manager.getBridges(), 'getRoleBridge', () => roleBridge);
 		mock.method(manager.getBridges(), 'getMessageBridge', () => messageBridge);
+		mock.method(manager.getBridges(), 'getRoomBridge', () => roomBridge);
 		mock.method(controller['messenger'], 'send', async (answer: unknown) => {
 			answers.push(structuredClone(answer));
 		});
@@ -368,7 +702,8 @@ describe('the round trip of the host contract', () => {
 				}
 
 				const response = answers.at(-1) as JsonRpc;
-				const payload = isErrorObject(response) ? { error: new Error(response.error.message) } : { detail: response };
+				// The caller gets its own copy of the answer, as it would through the IPC channel.
+				const payload = isErrorObject(response) ? { error: new Error(response.error.message) } : { detail: structuredClone(response) };
 
 				Messenger.RPCResponseObserver.emit(`response:${message.id}`, payload);
 			})();
@@ -382,19 +717,22 @@ describe('the round trip of the host contract', () => {
 		mock.restoreAll();
 	});
 
-	const grant = (granted: boolean) => {
+	/** Grants every permission, or none; `denied` withholds the named ones from a full grant. */
+	const grant = (granted: boolean, denied: unknown[] = []) => {
 		mock.method(AppPermissionManager, 'notifyAboutError', () => undefined);
 
-		return mock.method(AppPermissionManager, 'hasPermission', (_appId: string, permission: unknown) => (granted ? permission : undefined));
+		return mock.method(AppPermissionManager, 'hasPermission', (_appId: string, permission: unknown) =>
+			granted && !denied.includes(permission) ? permission : undefined,
+		);
 	};
 
 	/** Runs one accessor call and records what the caller got, what the host answered to each request and what the stubs saw. */
-	const run = async (permitted: boolean, call: (accessors: Accessors) => Promise<unknown>) => {
+	const run = async (permitted: boolean, call: (accessors: Accessors) => Promise<unknown>, denied: unknown[] = []) => {
 		const host = createHostClient(Messenger.sendRequest);
 
 		mock.restoreAll();
 		setup();
-		grant(permitted);
+		grant(permitted, denied);
 
 		let outcome: { value: unknown } | { error: string };
 
@@ -404,6 +742,7 @@ describe('the round trip of the host contract', () => {
 					role: new RoleRead(host),
 					email: new EmailCreator(host),
 					messageRead: new MessageRead(host),
+					roomRead: new RoomRead(host),
 					messageUpdater: new MessageUpdater(host),
 					creator: new ModifyCreator(Messenger.sendRequest),
 					updater: new ModifyUpdater(Messenger.sendRequest),
@@ -421,7 +760,7 @@ describe('the round trip of the host contract', () => {
 		return {
 			outcome,
 			responses: (answers as JsonRpc[]).map(describeAnswer),
-			calls: [...emailBridge.calls, ...roleBridge.calls, ...messageBridge.calls],
+			calls: [...emailBridge.calls, ...roleBridge.calls, ...messageBridge.calls, ...roomBridge.calls],
 		};
 	};
 
@@ -434,7 +773,9 @@ describe('the round trip of the host contract', () => {
 					const contract = await run(permitted, (accessors) => testCase.viaContract(accessors));
 
 					assert.deepStrictEqual(contract.calls, legacy.calls);
-					assert.deepStrictEqual(contract.outcome, legacy.outcome);
+					if (testCase.compareOutcome !== false) {
+						assert.deepStrictEqual(contract.outcome, legacy.outcome);
+					}
 					assert.deepStrictEqual(contract.responses, legacy.responses);
 
 					if (permitted) {
@@ -451,11 +792,34 @@ describe('the round trip of the host contract', () => {
 		});
 	});
 
+	it('answers -32000 on both paths when a room with ABAC attributes is created without the abac.write permission', async () => {
+		const room = { ...NEW_ROOM, abacAttributes: [{ key: 'k', values: ['v'] }] } as IRoom;
+		const denied = [AppPermissions.abac.write];
+
+		const legacy = await run(true, () => legacyEmitters['room.create'](Messenger.sendRequest, { ...room }, []), denied);
+		const contract = await run(
+			true,
+			({ creator }) => {
+				const builder = creator.startRoom({ ...room });
+
+				return creator.finish(builder);
+			},
+			denied,
+		);
+
+		assert.strictEqual(contract.responses.length, 1);
+		assert.strictEqual((contract.responses[0] as { code: number }).code, -32000);
+		assert.deepStrictEqual(contract.responses, legacy.responses);
+		assert.deepStrictEqual(contract.outcome, legacy.outcome);
+		assert.deepStrictEqual(contract.calls, []);
+		assert.deepStrictEqual(legacy.calls, []);
+	});
+
 	it('gives a field whose value reads APP_ID to the host method unchanged (the contract path only: the legacy path rewrites the value)', async () => {
 		const { outcome, calls } = await run(true, ({ role }) => role.getOneByIdOrName('APP_ID'));
 
 		assert.deepStrictEqual(outcome, { value: ROLE });
-		assert.deepStrictEqual(calls, [{ method: 'getOneByIdOrName', args: ['APP_ID', controller['getAppId']()] }]);
+		assert.deepStrictEqual(calls, [{ bridge: 'role', method: 'getOneByIdOrName', args: ['APP_ID', controller['getAppId']()] }]);
 	});
 
 	describe('the runtime notifications', () => {

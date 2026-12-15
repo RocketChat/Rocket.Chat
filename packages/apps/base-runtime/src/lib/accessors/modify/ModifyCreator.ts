@@ -211,14 +211,7 @@ export class ModifyCreator implements IModifyCreator {
 			}
 		}
 
-		const createdRoomId = (await bridgeCall(
-			this.senderFn,
-			'getRoomBridge',
-			'doCreate',
-			result,
-			builder.getMembersToBeAddedUsernames(),
-			'APP_ID',
-		)) as string;
+		const createdRoomId = await this.host.request('room.create', { room: result, members: builder.getMembersToBeAddedUsernames() });
 
 		return String(createdRoomId);
 	}
@@ -244,16 +237,12 @@ export class ModifyCreator implements IModifyCreator {
 			throw new Error('Invalid parentRoom assigned to the discussion.');
 		}
 
-		const createdDiscussionId = (await bridgeCall(
-			this.senderFn,
-			'getRoomBridge',
-			'doCreateDiscussion',
+		const createdDiscussionId = await this.host.request('room.createDiscussion', {
 			room,
-			builder.getParentMessage(),
-			builder.getReply(),
-			builder.getMembersToBeAddedUsernames(),
-			'APP_ID',
-		)) as string;
+			parentMessage: builder.getParentMessage(),
+			reply: builder.getReply(),
+			members: builder.getMembersToBeAddedUsernames(),
+		});
 
 		return String(createdDiscussionId);
 	}

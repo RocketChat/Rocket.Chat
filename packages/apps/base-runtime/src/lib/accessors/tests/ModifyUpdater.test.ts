@@ -76,8 +76,8 @@ describe('ModifyUpdater', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[0].arguments, [
 			{
-				method: 'bridges:getRoomBridge:doGetById',
-				params: ['123', 'APP_ID'],
+				method: 'room.getById',
+				params: { roomId: '123' },
 			},
 		]);
 
@@ -98,8 +98,8 @@ describe('ModifyUpdater', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[1].arguments, [
 			{
-				method: 'bridges:getRoomBridge:doUpdate',
-				params: [{ id: '123', ...roomBuilder.getChanges() }, roomBuilder.getMembersToBeAddedUsernames(), 'APP_ID'],
+				method: 'room.update',
+				params: { room: { id: '123', ...roomBuilder.getChanges() }, members: roomBuilder.getMembersToBeAddedUsernames() },
 			},
 		]);
 	});

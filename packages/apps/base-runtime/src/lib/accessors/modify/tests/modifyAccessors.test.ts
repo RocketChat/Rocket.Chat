@@ -28,7 +28,7 @@ describe('Modify accessors (base-runtime)', () => {
 	});
 
 	describe('ModifyDeleter', () => {
-		it('deleteRoom/deleteMessage/removeUsersFromRoom use the APP_ID sentinel', async () => {
+		it('deleteRoom/deleteMessage/removeUsersFromRoom send the room and message contract calls', async () => {
 			const { rec, sender } = setup();
 			const deleter = new ModifyDeleter(sender);
 			const message = { id: 'm1' } as any;
@@ -37,9 +37,9 @@ describe('Modify accessors (base-runtime)', () => {
 			await deleter.deleteMessage(message, user);
 			await deleter.removeUsersFromRoom('r1', ['a', 'b']);
 			assert.deepStrictEqual(rec.emitted(), [
-				{ method: 'bridges:getRoomBridge:doDelete', params: ['r1', 'APP_ID'] },
+				{ method: 'room.delete', params: { room: 'r1' } },
 				{ method: 'message.delete', params: { message, user } },
-				{ method: 'bridges:getRoomBridge:doRemoveUsers', params: ['r1', ['a', 'b'], 'APP_ID'] },
+				{ method: 'room.removeUsers', params: { roomId: 'r1', usernames: ['a', 'b'] } },
 			]);
 		});
 
