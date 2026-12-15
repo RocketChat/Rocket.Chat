@@ -46,7 +46,7 @@ const AuthorizationFormPage = ({ oauthApp, redirectUri, user }: AuthorizationFor
 
 	const submitRef = useRef<HTMLButtonElement>(null);
 
-	const redirectHost = getRedirectHost(redirectUri);
+	const redirectHost = getRedirectHost(redirectUri || oauthApp.redirectUri.split(',')[0]);
 
 	const hasAuthorized = user.oauth?.authorizedClients?.includes(oauthApp.clientId);
 
