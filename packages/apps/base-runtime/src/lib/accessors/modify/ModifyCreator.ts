@@ -287,8 +287,8 @@ export class ModifyCreator implements IModifyCreator {
 	private async _finishUser(builder: IUserBuilder): Promise<string> {
 		const user = builder.getUser();
 
-		const createdUserId = (await bridgeCall(this.senderFn, 'getUserBridge', 'doCreate', user, 'APP_ID')) as string;
+		const createdUserId = await bridgeCall(this.senderFn, 'getUserBridge', 'doCreate', user, 'APP_ID');
 
-		return String(createdUserId);
+		return assertCreatedId(createdUserId, 'user');
 	}
 }

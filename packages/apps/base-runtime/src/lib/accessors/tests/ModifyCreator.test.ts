@@ -386,5 +386,14 @@ describe('ModifyCreator', () => {
 				message: 'Failed to create the video conference: the host returned no id',
 			});
 		});
+
+		it('throws when the host answers a user with no id', async () => {
+			const modifyCreator = new ModifyCreator(respondWith(null));
+			const builder = modifyCreator.startBotUser().setUsername('bot').setDisplayName('Bot');
+
+			await assert.rejects(() => modifyCreator.finish(builder), {
+				message: 'Failed to create the user: the host returned no id',
+			});
+		});
 	});
 });
