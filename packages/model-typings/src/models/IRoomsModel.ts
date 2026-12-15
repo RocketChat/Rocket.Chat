@@ -331,6 +331,10 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 		rid: string,
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
+	findDiscussionsByParentRoomId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		prid: IRoom['_id'],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
 	findDiscussionsWithOriginMessageByParentRoomId<
 		T extends Document = IRoom,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
