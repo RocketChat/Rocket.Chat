@@ -79,7 +79,7 @@ self.addEventListener('fetch', (event) => {
 		const generation = cacheGeneration;
 
 		event.respondWith(
-			caches.match(requestToFetch).then((response) => {
+			caches.match(event.request).then((response) => {
 				if (response) {
 					return response;
 				}
@@ -108,7 +108,7 @@ self.addEventListener('fetch', (event) => {
 						try {
 							const cache = await caches.open(DECRYPTED_FILES_CACHE);
 							if (generation === cacheGeneration) {
-								await cache.put(requestToFetch, response.clone());
+								await cache.put(event.request, response.clone());
 							}
 						} catch (error) {
 							console.warn('Failed to cache decrypted file', error);
