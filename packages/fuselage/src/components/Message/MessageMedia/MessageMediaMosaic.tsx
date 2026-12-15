@@ -1,11 +1,11 @@
 import { styled, View } from '@tamagui/core';
-import { Children, cloneElement, Fragment, isValidElement, type ReactNode } from 'react';
 
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { mergeRefs } from '../../../helpers/mergeRefs';
 import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
 import type { WebDivProps } from '../../../types/WebBoundProps';
+import { flattenFragments } from './flattenFragments';
 import type { MessageMediaMosaicContract } from './MessageMedia.contract';
 import MessageMediaMosaicCell from './MessageMediaMosaicCell';
 import { cellKey, useMosaicRovingFocus } from './useMosaicRovingFocus';
@@ -84,18 +84,6 @@ const spanFor = (variant: 'desktop' | 'compact', count: number, index: number): 
 	return variant === 'desktop' ? 'rows' : 'two';
 };
 
-// a fragment of tiles counts as its tiles, each keyed under the fragment so siblings never share a key
-const flatten = (children: ReactNode, prefix = ''): ReactNode[] =>
-	Children.toArray(children).flatMap((child) => {
-		if (!isValidElement<{ children?: ReactNode }>(child)) {
-			return [child];
-		}
-		if (child.type === Fragment) {
-			return flatten(child.props.children, `${prefix}${child.key}/`);
-		}
-		return prefix ? [cloneElement(child, { key: `${prefix}${child.key}` })] : [child];
-	});
-
 /**
  * The grid of an album: the first tile is the large one beside the rest. The desktop grid shows at most five tiles and
  * counts the others on the last one shown. The album is one tab stop; the horizontal arrows, Home and End move between
@@ -103,7 +91,7 @@ const flatten = (children: ReactNode, prefix = ''): ReactNode[] =>
  */
 const MessageMediaMosaic = (props: MessageMediaMosaicProps) => {
 	const { variant = 'desktop', overflowLabel } = props;
-	const all = flatten(props.children);
+	const all = flattenFragments(props.children);
 	const cells = variant === 'desktop' ? all.slice(0, DESKTOP_MAX_TILES) : all;
 	const hidden = all.length - cells.length;
 	const count = cells.length;
