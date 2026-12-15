@@ -8,6 +8,14 @@ import { Trans, useTranslation } from 'react-i18next';
 import CurrentUserDisplay from './CurrentUserDisplay';
 import Layout from './Layout';
 
+const getRedirectHost = (redirectUri: string) => {
+	try {
+		return new URL(redirectUri).host || redirectUri;
+	} catch {
+		return redirectUri;
+	}
+};
+
 export type AuthorizationFormPageProps = {
 	oauthApp: IOAuthApps;
 	redirectUri: string;
@@ -38,7 +46,7 @@ const AuthorizationFormPage = ({ oauthApp, redirectUri, user }: AuthorizationFor
 
 	const submitRef = useRef<HTMLButtonElement>(null);
 
-	const redirectHost = URL.parse(redirectUri)?.host || redirectUri;
+	const redirectHost = getRedirectHost(redirectUri);
 
 	const hasAuthorized = user.oauth?.authorizedClients?.includes(oauthApp.clientId);
 
@@ -62,9 +70,11 @@ const AuthorizationFormPage = ({ oauthApp, redirectUri, user }: AuthorizationFor
 								<strong>{oauthApp.name}</strong>
 							</Trans>
 						</Callout>
-						<Text is='p' fontScale='p2' color='hint'>
-							{t('core.OAuth_Redirect_Notice', { host: redirectHost })}
-						</Text>
+						{redirectHost && (
+							<Text is='p' fontScale='p2' color='hint'>
+								{t('core.OAuth_Redirect_Notice', { host: redirectHost })}
+							</Text>
+						)}
 					</Stack>
 					<input type='hidden' name='access_token' value={token} />
 					<input type='hidden' name='client_id' value={oauthApp.clientId} />
