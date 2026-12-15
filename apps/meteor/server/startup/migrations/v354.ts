@@ -29,6 +29,10 @@ addMigration({
 		}
 
 		await Settings.updateMany({ group: 'Outlook_Calendar' }, { $set: { group: 'Microsoft_Exchange' } });
+		await Permissions.updateMany(
+			{ groupPermissionId: 'change-setting-Outlook_Calendar' },
+			{ $set: { group: 'Microsoft_Exchange', groupPermissionId: 'change-setting-Microsoft_Exchange' } },
+		);
 		await Settings.removeById('Outlook_Calendar');
 	},
 });
