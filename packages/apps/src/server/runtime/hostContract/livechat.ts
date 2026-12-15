@@ -3,6 +3,12 @@ import type { Handlers } from '@rocket.chat/apps/protocol/dist/rpc/server';
 
 import type { HostContext } from './context';
 
+/** The external id without an app id: the stored entry carries the app id of the caller only. */
+const withoutAppId = <T extends object>(externalId: T): Omit<T, 'appId'> => {
+	const { appId: _appId, ...rest } = externalId as T & { appId?: unknown };
+	return rest;
+};
+
 export const livechatHandlers: Handlers<(typeof hostContract)['livechat'], HostContext> = {
 	isOnline: ({ ctx, input }) => ctx.bridges.getLivechatBridge().doIsOnline(input.departmentId, ctx.appId),
 	isOnlineAsync: ({ ctx, input }) => ctx.bridges.getLivechatBridge().doIsOnlineAsync(input.departmentId, ctx.appId),
@@ -14,10 +20,11 @@ export const livechatHandlers: Handlers<(typeof hostContract)['livechat'], HostC
 	findVisitorByEmail: ({ ctx, input }) => ctx.bridges.getLivechatBridge().doFindVisitorByEmail(input.email, ctx.appId),
 	findVisitorByToken: ({ ctx, input }) => ctx.bridges.getLivechatBridge().doFindVisitorByToken(input.token, ctx.appId),
 	findVisitorByPhoneNumber: ({ ctx, input }) => ctx.bridges.getLivechatBridge().doFindVisitorByPhoneNumber(input.phoneNumber, ctx.appId),
-	resolveVisitor: ({ ctx, input }) => ctx.bridges.getLivechatBridge().doResolveVisitor(input.externalId, input.contactData, ctx.appId),
+	resolveVisitor: ({ ctx, input }) =>
+		ctx.bridges.getLivechatBridge().doResolveVisitor(withoutAppId(input.externalId), input.contactData, ctx.appId),
 	transferVisitor: ({ ctx, input }) => ctx.bridges.getLivechatBridge().doTransferVisitor(input.visitor, input.transferData, ctx.appId),
 	updateVisitorExternalId: ({ ctx, input }) =>
-		ctx.bridges.getLivechatBridge().doUpdateVisitorExternalId(input.visitorId, input.externalId, ctx.appId),
+		ctx.bridges.getLivechatBridge().doUpdateVisitorExternalId(input.visitorId, withoutAppId(input.externalId), ctx.appId),
 	createRoom: ({ ctx, input }) => ctx.bridges.getLivechatBridge().doCreateRoom(input.visitor, input.agent, ctx.appId, input.extraParams),
 	closeRoom: ({ ctx, input }) => ctx.bridges.getLivechatBridge().doCloseRoom(input.room, input.comment, input.closer, ctx.appId),
 	countOpenRoomsByAgentId: ({ ctx, input }) => ctx.bridges.getLivechatBridge().doCountOpenRoomsByAgentId(input.agentId, ctx.appId),

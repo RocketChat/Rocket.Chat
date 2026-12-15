@@ -419,13 +419,32 @@ describe('hostImplementation', () => {
 		}
 	});
 
-	it('passes the object of an external id through unchanged, an appId key included', async () => {
-		const externalId = { entityId: 'e1', appId: 'other' };
+	it('drops the app id of an external id before the host method of livechat.resolveVisitor, and keeps the other fields', async () => {
 		const { ctx, calls } = makeContext();
 
-		await hostImplementation.call('livechat.resolveVisitor', { externalId } as never, ctx);
+		await hostImplementation.call('livechat.resolveVisitor', { externalId: { ...EXTERNAL_ID, appId: 'other', extra: 1 } } as never, ctx);
+		await hostImplementation.call(
+			'livechat.resolveVisitor',
+			{ externalId: { ...EXTERNAL_ID, appId: 'other' }, contactData: { phone: '+1' } } as never,
+			ctx,
+		);
 
-		assert.deepStrictEqual(calls, [{ name: 'doResolveVisitor', args: [externalId, undefined, 'real-app'] }]);
+		assert.deepStrictEqual(calls, [
+			{ name: 'doResolveVisitor', args: [{ ...EXTERNAL_ID, extra: 1 }, undefined, 'real-app'] },
+			{ name: 'doResolveVisitor', args: [EXTERNAL_ID, { phone: '+1' }, 'real-app'] },
+		]);
+	});
+
+	it('drops the app id of an external id before the host method of livechat.updateVisitorExternalId, and keeps the other fields', async () => {
+		const { ctx, calls } = makeContext();
+
+		await hostImplementation.call(
+			'livechat.updateVisitorExternalId',
+			{ visitorId: 'v1', externalId: { ...EXTERNAL_ID, appId: 'other' } } as never,
+			ctx,
+		);
+
+		assert.deepStrictEqual(calls, [{ name: 'doUpdateVisitorExternalId', args: ['v1', EXTERNAL_ID, 'real-app'] }]);
 	});
 
 	it('rejects a livechat message without the token', async () => {

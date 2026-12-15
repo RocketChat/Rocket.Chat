@@ -684,7 +684,8 @@ type Case = {
 	name: string;
 	path: keyof typeof legacyEmitters;
 	viaContract: (accessors: Accessors) => Promise<unknown>;
-	viaLegacy: (send: typeof Messenger.sendRequest) => Promise<unknown>;
+	/** `appId` is the app id of the connection, for a case whose handler sets a nested app id to it. */
+	viaLegacy: (send: typeof Messenger.sendRequest, appId: string) => Promise<unknown>;
 	/** False when the accessor builds something from the answer, so that only the stub calls and the host answers are compared. */
 	compareOutcome?: boolean;
 	/** The requests that no recording stub sees, because the bridge behind them is not stubbed. */
@@ -1219,14 +1220,28 @@ const cases: Case[] = [
 	{
 		name: 'livechatCreator.resolveVisitor without contact data',
 		path: 'livechat.resolveVisitor',
-		viaContract: ({ livechatCreator }) => livechatCreator.resolveVisitor({ ...EXTERNAL_ID, appId: 'x' }),
-		viaLegacy: (send) => legacyEmitters['livechat.resolveVisitor'](send, { ...EXTERNAL_ID, appId: 'x' }),
+		viaContract: ({ livechatCreator }) => livechatCreator.resolveVisitor({ ...EXTERNAL_ID }),
+		viaLegacy: (send) => legacyEmitters['livechat.resolveVisitor'](send, { ...EXTERNAL_ID }),
 	},
 	{
 		name: 'livechatCreator.resolveVisitor with contact data',
 		path: 'livechat.resolveVisitor',
-		viaContract: ({ livechatCreator }) => livechatCreator.resolveVisitor({ ...EXTERNAL_ID, appId: 'x' }, { phone: '+1' }),
-		viaLegacy: (send) => legacyEmitters['livechat.resolveVisitor'](send, { ...EXTERNAL_ID, appId: 'x' }, { phone: '+1' }),
+		viaContract: ({ livechatCreator }) => livechatCreator.resolveVisitor({ ...EXTERNAL_ID }, { phone: '+1' }),
+		viaLegacy: (send) => legacyEmitters['livechat.resolveVisitor'](send, { ...EXTERNAL_ID }, { phone: '+1' }),
+	},
+	{
+		// An app id of another app in the external id does not reach the host method.
+		name: 'livechatCreator.resolveVisitor with the app id of another app in the external id, without contact data',
+		path: 'livechat.resolveVisitor',
+		viaContract: ({ livechatCreator }) => livechatCreator.resolveVisitor({ ...EXTERNAL_ID, appId: 'other-app' }),
+		viaLegacy: (send) => legacyEmitters['livechat.resolveVisitor'](send, { ...EXTERNAL_ID }),
+	},
+	{
+		// An app id of another app in the external id does not reach the host method.
+		name: 'livechatCreator.resolveVisitor with the app id of another app in the external id, with contact data',
+		path: 'livechat.resolveVisitor',
+		viaContract: ({ livechatCreator }) => livechatCreator.resolveVisitor({ ...EXTERNAL_ID, appId: 'other-app' }, { phone: '+1' }),
+		viaLegacy: (send) => legacyEmitters['livechat.resolveVisitor'](send, { ...EXTERNAL_ID }, { phone: '+1' }),
 	},
 	{
 		name: 'livechatUpdater.transferVisitor',
@@ -1276,6 +1291,13 @@ const cases: Case[] = [
 		name: 'livechatUpdater.updateVisitorExternalId',
 		path: 'livechat.updateVisitorExternalId',
 		viaContract: ({ livechatUpdater }) => livechatUpdater.updateVisitorExternalId('v1', { ...EXTERNAL_ID }),
+		viaLegacy: (send) => legacyEmitters['livechat.updateVisitorExternalId'](send, 'v1', { ...EXTERNAL_ID }),
+	},
+	{
+		// An app id of another app in the external id does not reach the host method.
+		name: 'livechatUpdater.updateVisitorExternalId with the app id of another app in the external id',
+		path: 'livechat.updateVisitorExternalId',
+		viaContract: ({ livechatUpdater }) => livechatUpdater.updateVisitorExternalId('v1', { ...EXTERNAL_ID, appId: 'other-app' }),
 		viaLegacy: (send) => legacyEmitters['livechat.updateVisitorExternalId'](send, 'v1', { ...EXTERNAL_ID }),
 	},
 	{
@@ -1543,7 +1565,7 @@ describe('the round trip of the host contract', () => {
 		describe(testCase.name, () => {
 			[true, false].forEach((permitted) => {
 				it(`${permitted ? 'with' : 'without'} the permission, makes the same stub calls and answers the same on the contract and the legacy path`, async () => {
-					const legacy = await run(permitted, () => testCase.viaLegacy(Messenger.sendRequest));
+					const legacy = await run(permitted, () => testCase.viaLegacy(Messenger.sendRequest, controller['getAppId']()));
 
 					const contract = await run(permitted, (accessors) => testCase.viaContract(accessors));
 
