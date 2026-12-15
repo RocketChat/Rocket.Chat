@@ -1,6 +1,6 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { LivechatVisitors, LivechatRooms } from '@rocket.chat/models';
-import { ajv, validateForbiddenErrorResponse } from '@rocket.chat/rest-typings';
+import { ajv, validateBadRequestErrorResponse, validateForbiddenErrorResponse } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
 import { FileUpload } from '../../../lib/media/file-upload';
@@ -15,32 +15,17 @@ API.v1.post(
 		authRequired: false,
 		response: {
 			200: ajv.compile<(Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }) | false>({
-				anyOf: [
-					{
-						type: 'object',
-						description: 'The file message the visitor sent; only the routing flags when an app prevented the message',
-						properties: {
-							success: { type: 'boolean', enum: [true] },
-							newRoom: { type: 'boolean' },
-							showConnecting: { type: 'boolean' },
-						},
-						required: ['success', 'newRoom', 'showConnecting'],
-						additionalProperties: true,
-					},
-					{ const: false, description: 'The visitor or the room went away before the message was sent' },
-				],
+				type: 'object',
+				description: 'The file message the visitor sent',
+				properties: {
+					success: { type: 'boolean', enum: [true] },
+					newRoom: { type: 'boolean' },
+					showConnecting: { type: 'boolean' },
+				},
+				required: ['success', 'newRoom', 'showConnecting'],
+				additionalProperties: true,
 			}),
-			400: ajv.compile<{ success: false; reason: string } | { success: false; error?: string; errorType?: string; stack?: string }>({
-				anyOf: [
-					{
-						type: 'object',
-						properties: { success: { type: 'boolean', enum: [false] }, reason: { type: 'string' } },
-						required: ['success', 'reason'],
-						additionalProperties: false,
-					},
-					{ $ref: 'BadRequestError' },
-				],
-			}),
+			400: validateBadRequestErrorResponse,
 			403: validateForbiddenErrorResponse,
 		},
 	},
