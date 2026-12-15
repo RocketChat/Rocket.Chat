@@ -2,12 +2,12 @@ import { Emitter } from '@rocket.chat/emitter';
 import { imperativeModal } from '@rocket.chat/ui-client';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
+import { createFakeSubscription } from '../../../tests/mocks/data';
 import * as banners from '../banners';
+import { dispatchToastMessage } from '../toast';
 import { e2e } from './rocketchat.e2e';
 import { sdk } from '../SDKClient';
 import type { E2ERoom } from './rocketchat.e2e.room';
-import { createFakeSubscription } from '../../../tests/mocks/data';
-import { dispatchToastMessage } from '../toast';
 
 jest.mock('@rocket.chat/ui-client', () => ({
 	...jest.requireActual('@rocket.chat/ui-client'),

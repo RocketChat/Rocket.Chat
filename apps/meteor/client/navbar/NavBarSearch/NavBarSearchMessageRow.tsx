@@ -4,8 +4,8 @@ import type { ReactElement } from 'react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import NavBarSearchItem from './NavBarSearchItem';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
+import NavBarSearchItem from './NavBarSearchItem';
 
 export type NavBarSearchMessageRowProps = {
 	item: AISearchResult;

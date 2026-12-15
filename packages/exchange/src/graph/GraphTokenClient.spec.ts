@@ -1,5 +1,5 @@
-import { GraphTokenClient, DEFAULT_AUTHORITY_HOST, DEFAULT_GRAPH_HOST } from './GraphTokenClient';
 import { ExchangeError } from '../errors';
+import { GraphTokenClient, DEFAULT_AUTHORITY_HOST, DEFAULT_GRAPH_HOST } from './GraphTokenClient';
 
 const serverFetch = jest.fn();
 
@@ -244,6 +244,13 @@ describe('GraphTokenClient', () => {
 
 			const client = new GraphTokenClient(config);
 			await expect(client.getAccessToken()).rejects.toMatchObject({ code: 'authentication-failed' });
+		});
+
+		it('reports a throttled token request as rate-limited, since the token belongs to the app and not to a mailbox', async () => {
+			serverFetch.mockResolvedValue(jsonResponse(429, {}, { 'retry-after': '120' }));
+
+			const client = new GraphTokenClient(config);
+			await expect(client.getAccessToken()).rejects.toMatchObject({ code: 'rate-limited' });
 		});
 
 		it('reports a response without an access_token as unexpected', async () => {

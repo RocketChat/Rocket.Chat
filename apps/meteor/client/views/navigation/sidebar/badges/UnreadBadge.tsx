@@ -1,6 +1,8 @@
 import { Badge } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
+import BadgeCount from './layout/BadgeCount';
+
 export type UnreadBadgeProps = {
 	title: string;
 	roomTitle?: string;
@@ -18,7 +20,7 @@ const UnreadBadge = ({ title, variant, total, roomTitle }: UnreadBadgeProps) => 
 			role='status'
 			aria-label={t('__unreadTitle__from__roomTitle__', { unreadTitle: title, roomTitle })}
 		>
-			<span aria-hidden>{total}</span>
+			<BadgeCount>{total}</BadgeCount>
 		</Badge>
 	);
 };

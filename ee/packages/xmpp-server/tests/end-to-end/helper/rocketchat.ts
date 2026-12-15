@@ -4,8 +4,6 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import type { IMessage, IRoom } from '@rocket.chat/core-typings';
 
-import type { Cleanup } from './cleanup';
-import { DUPLICATE_SETTLE_MS, config, federationPolling, uniqueSuffix } from './config';
 import { api, apiUrl } from '../../../../../../apps/meteor/tests/data/api-data';
 import { sendMessage as sendMessageViaRest } from '../../../../../../apps/meteor/tests/data/messages.helper';
 import { retry } from '../../../../../../apps/meteor/tests/data/retry';
@@ -16,6 +14,8 @@ import type { IRequestConfig } from '../../../../../../apps/meteor/tests/data/us
 import { DDPListener } from '../../../../federation-matrix/tests/helper/ddp-listener';
 import { escapeLocalpart } from '../../../src/jid/escaping';
 import { isDomainAllowed } from '../../../src/jid/normalize';
+import type { Cleanup } from './cleanup';
+import { DUPLICATE_SETTLE_MS, config, federationPolling, uniqueSuffix } from './config';
 
 type Endpoint = Parameters<typeof api>[0];
 

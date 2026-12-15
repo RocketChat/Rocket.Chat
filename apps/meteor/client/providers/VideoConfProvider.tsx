@@ -5,13 +5,13 @@ import type { ReactNode } from 'react';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import CallSoundsProvider from './CallSoundsProvider';
-import { VideoConfManager } from '../lib/VideoConfManager';
 import { absoluteUrl } from '../lib/absoluteUrl';
+import { VideoConfManager } from '../lib/VideoConfManager';
 import { NEW_CONFERENCE_ID } from '../views/conference/lib/callWindow';
-import VideoConfPopups from '../views/room/contextualBar/VideoConference/VideoConfPopups';
 import { useLeaveCallOnWindowClose } from '../views/room/contextualBar/VideoConference/hooks/useLeaveCallOnWindowClose';
 import { useVideoConfOpenCall } from '../views/room/contextualBar/VideoConference/hooks/useVideoConfOpenCall';
+import VideoConfPopups from '../views/room/contextualBar/VideoConference/VideoConfPopups';
+import CallSoundsProvider from './CallSoundsProvider';
 
 export type VideoConfContextProviderProps = { children: ReactNode };
 

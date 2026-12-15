@@ -7,13 +7,13 @@ import { Facts } from 'meteor/facts-base';
 import client from 'prom-client';
 import gcStats from 'prometheus-gc-stats';
 
-import { metrics } from './metrics';
 import { Info } from '../../../../rocketchat.info';
 import { settings } from '../../../settings';
 import { SystemLogger } from '../../logger/system';
 import { getControl } from '../../migrations';
 import { sessions } from '../../realtime/sessions';
 import { getAppsStatistics } from '../../statistics/lib/getAppsStatistics';
+import { metrics } from './metrics';
 
 Facts.incrementServerFact = function (pkg: 'pkg' | 'fact', fact: string | number, increment: number): void {
 	metrics.meteorFacts.inc({ pkg, fact }, increment);

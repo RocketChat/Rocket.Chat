@@ -3,8 +3,8 @@ import { useIsEnterprise } from '@rocket.chat/ui-client';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { useUpsellActions } from './useUpsellActions';
 import { createFakeLicenseInfo } from '../../../../tests/mocks/data';
+import { useUpsellActions } from './useUpsellActions';
 
 jest.mock('@rocket.chat/ui-client', () => ({
 	...jest.requireActual('@rocket.chat/ui-client'),

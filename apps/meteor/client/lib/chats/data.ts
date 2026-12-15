@@ -3,15 +3,15 @@ import { MessageTypes } from '@rocket.chat/message-types';
 import { Random } from '@rocket.chat/random';
 import { differenceInMinutes } from 'date-fns/differenceInMinutes';
 
-import type { DataAPI } from './ChatAPI';
 import { Messages, Rooms, Subscriptions } from '../../stores';
-import { sdk } from '../SDKClient';
 import { hasAtLeastOnePermission, hasPermission } from '../authorization';
+import { sdk } from '../SDKClient';
 import { settings } from '../settings';
 import { getUserId } from '../user';
 import { mapMessageFromApi } from '../utils/mapMessageFromApi';
 import { prependReplies } from '../utils/prependReplies';
 import { upsertThreadMessageInCache } from '../utils/threadMessageUtils';
+import type { DataAPI } from './ChatAPI';
 
 export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage['_id'] | undefined }): DataAPI => {
 	const composeMessage = async (

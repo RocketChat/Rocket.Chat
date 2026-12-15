@@ -1,11 +1,11 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
-import { divRef, type WebContextualbarProps } from './ContextualbarWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import { PressTarget } from '../PressTarget';
+import { divRef, type WebContextualbarProps } from './ContextualbarWebProps';
 
 export type ContextualbarProps = WebContextualbarProps;
 

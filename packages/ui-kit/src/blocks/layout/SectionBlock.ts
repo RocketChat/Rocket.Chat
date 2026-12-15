@@ -1,5 +1,3 @@
-import type { LayoutBlockish } from '../LayoutBlockish.js';
-import type { TextObject } from '../TextObject.js';
 import type { ButtonElement } from '../elements/ButtonElement.js';
 import type { ChannelsSelectElement } from '../elements/ChannelsSelectElement.js';
 import type { CheckboxElement } from '../elements/CheckboxElement.js';
@@ -17,6 +15,8 @@ import type { RadioButtonElement } from '../elements/RadioButtonElement.js';
 import type { StaticSelectElement } from '../elements/StaticSelectElement.js';
 import type { TimePickerElement } from '../elements/TimePickerElement.js';
 import type { UsersSelectElement } from '../elements/UsersSelectElement.js';
+import type { LayoutBlockish } from '../LayoutBlockish.js';
+import type { TextObject } from '../TextObject.js';
 
 export type SectionBlock = LayoutBlockish<{
 	type: 'section';

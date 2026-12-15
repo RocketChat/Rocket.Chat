@@ -1,11 +1,11 @@
-import { Box, Button, ButtonGroup, FieldError } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, FieldError } from '@rocket.chat/fuselage';
 import { useToggle } from '@rocket.chat/fuselage-hooks';
 import { useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
-// A constant 2px border is always reserved so toggling the error state only changes the color, avoiding a layout reflow.
-const editorBorderProps = { borderWidth: 'medium', borderStyle: 'solid', borderRadius: 'medium' } as const;
+import CodeEditorFrame from './layout/CodeEditorFrame';
+import CodeEditorSurface from './layout/CodeEditorSurface';
 
 export type CodeMirrorBoxProps = { label: ReactNode; children: ReactNode; error?: string };
 
@@ -14,80 +14,34 @@ const CodeMirrorBox = ({ label, children, error }: CodeMirrorBoxProps) => {
 	const [fullScreen, toggleFullScreen] = useToggle(false);
 	const errorId = useId();
 
-	if (fullScreen) {
-		return createPortal(
-			<Box
-				className='code-mirror-box code-mirror-box-fullscreen'
-				color='default'
-				backgroundColor='light'
-				position='absolute'
-				zIndex={100}
-				display='flex'
-				flexDirection='column'
-				width='100%'
-				height='100%'
-				padding={40}
-			>
-				<Box fontScale='p1' marginBlockEnd={4}>
-					{label}
-				</Box>
-				<Box
-					display='flex'
-					flexDirection='column'
-					height='100%'
-					role='code'
-					aria-label={typeof label === 'string' ? label : undefined}
-					aria-describedby={error ? errorId : undefined}
-					{...editorBorderProps}
-					borderColor={error ? 'error' : 'transparent'}
-				>
-					{children}
-				</Box>
-				{error && (
-					<FieldError id={errorId} role='alert'>
-						{error}
-					</FieldError>
-				)}
-				<Box marginBlockStart={8}>
-					<ButtonGroup>
-						<Button variant='primary' onClick={(): void => toggleFullScreen()}>
-							{t('Exit_Full_Screen')}
-						</Button>
-					</ButtonGroup>
-				</Box>
-			</Box>,
-			document.getElementById('main-content') as HTMLElement,
-		);
-	}
-
-	return (
-		<Box className='code-mirror-box'>
-			<Box
-				display='flex'
-				flexDirection='column'
-				height='100%'
-				role='code'
+	const frame = (
+		<CodeEditorFrame
+			fullScreen={fullScreen}
+			label={label}
+			actions={
+				<ButtonGroup>
+					<Button variant='primary' onClick={(): void => toggleFullScreen()}>
+						{fullScreen ? t('Exit_Full_Screen') : t('Full_Screen')}
+					</Button>
+				</ButtonGroup>
+			}
+		>
+			<CodeEditorSurface
+				invalid={!!error}
 				aria-label={typeof label === 'string' ? label : undefined}
 				aria-describedby={error ? errorId : undefined}
-				{...editorBorderProps}
-				borderColor={error ? 'error' : 'transparent'}
 			>
 				{children}
-			</Box>
+			</CodeEditorSurface>
 			{error && (
 				<FieldError id={errorId} role='alert'>
 					{error}
 				</FieldError>
 			)}
-			<Box marginBlockStart={8}>
-				<ButtonGroup>
-					<Button variant='primary' onClick={(): void => toggleFullScreen()}>
-						{t('Full_Screen')}
-					</Button>
-				</ButtonGroup>
-			</Box>
-		</Box>
+		</CodeEditorFrame>
 	);
+
+	return fullScreen ? createPortal(frame, document.getElementById('main-content') as HTMLElement) : frame;
 };
 
 export default CodeMirrorBox;

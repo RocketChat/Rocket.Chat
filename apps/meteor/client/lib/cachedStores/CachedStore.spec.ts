@@ -1,7 +1,7 @@
-import { PrivateCachedStore } from './CachedStore';
-import { createDocumentMapStore } from './DocumentMapStore';
 import { NOTIFICATION_ATTACHMENT_COLOR } from '../../../lib/constants';
 import { STORAGE_KEYS } from '../sdk/storage';
+import { PrivateCachedStore } from './CachedStore';
+import { createDocumentMapStore } from './DocumentMapStore';
 
 const mockCall = jest.fn();
 const mockGetItem = jest.fn();

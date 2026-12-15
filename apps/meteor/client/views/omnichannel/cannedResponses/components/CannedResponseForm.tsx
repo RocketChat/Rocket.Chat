@@ -15,12 +15,12 @@ import { useId, useState } from 'react';
 import { useFormContext, Controller, useWatch, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import CannedResponsesComposer from './CannedResponsesComposer/CannedResponsesComposer';
 import WrappingOptionLabel from '../../../../components/WrappingOptionLabel';
 import AutoCompleteDepartment from '../../components/AutoCompleteDepartment';
 import Tags from '../../components/Tags';
 import CannedResponsesComposerPreview from '../layout/CannedResponsesComposerPreview';
 import type { CannedResponseEditFormData } from '../modals/CannedResponseEdit';
+import CannedResponsesComposer from './CannedResponsesComposer/CannedResponsesComposer';
 
 // TODO: refactor Tags field to get proper validation
 const CannedResponseForm = () => {

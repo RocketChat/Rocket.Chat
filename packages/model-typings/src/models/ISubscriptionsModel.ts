@@ -16,8 +16,8 @@ import type {
 	ClientSession,
 } from 'mongodb';
 
-import type { IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
+import type { IBaseModel } from './IBaseModel';
 
 export type SubscriptionAggregation = {
 	receiver: [Pick<IUser, 'active' | 'emails' | 'language' | 'status' | 'statusConnection' | 'username' | 'settings'> | null];
@@ -56,6 +56,11 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
 
+	findByRoomIdExceptBanned<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+
 	findUnarchivedByRoomId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		roomId: string,
 		options?: O,
@@ -84,12 +89,6 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 	): ReturnType<IBaseModel<ISubscription>['updateOne']>;
 
 	removeRolesByUserId(uid: IUser['_id'], roles: IRole['_id'][], rid: IRoom['_id']): Promise<UpdateResult>;
-
-	findUsersInRoles<P extends Document = IUser, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
-		roles: IRole['_id'][],
-		rid: string | undefined,
-		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<P, O>>>;
 
 	addRolesByUserId(uid: IUser['_id'], roles: IRole['_id'][], rid?: IRoom['_id']): Promise<UpdateResult>;
 
@@ -317,8 +316,9 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 
 	updateDirectNameAndFnameByName(name: string, newName?: string, newFname?: string): Promise<UpdateResult | Document>;
 
-	incGroupMentionsAndUnreadForRoomIdExcludingUserId(
+	incGroupMentionsAndUnreadForRoomIdExcludingUserIds(
 		roomId: IRoom['_id'],
+		excludedUserIds: IUser['_id'][],
 		senderId: IUser['_id'],
 		incGroup?: number,
 		incUnread?: number,

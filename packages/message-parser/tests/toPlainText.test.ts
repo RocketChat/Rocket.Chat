@@ -97,8 +97,20 @@ describe('toPlainText', () => {
 		expect(toPlainText(parse('above\n---\nbelow'))).toBe('above\n\nbelow');
 	});
 
-	it('handles spoiler block', () => {
-		expect(toPlainText(parse('||spoiler content||'))).toBe('spoiler content');
+	it('hides spoiler content', () => {
+		expect(toPlainText(parse('The answer is ||42||'))).toBe('The answer is ||…||');
+	});
+
+	it('hides spoiler block content', () => {
+		expect(toPlainText(parse('||\nhidden\n||'))).toBe('||…||');
+	});
+
+	it('keeps colors', () => {
+		expect(toPlainText(parse('Brand color:#e60000', { colors: true }))).toBe('Brand color:#e60000');
+	});
+
+	it('keeps color alpha when not opaque', () => {
+		expect(toPlainText(parse('color:#e6000080', { colors: true }))).toBe('color:#e6000080');
 	});
 
 	it('returns empty string for whitespace-only input', () => {

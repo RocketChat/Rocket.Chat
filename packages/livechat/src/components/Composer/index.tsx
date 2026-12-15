@@ -3,9 +3,9 @@ import type { ComponentChildren } from 'preact';
 import { Component } from 'preact';
 import type { CSSProperties } from 'preact/compat';
 
-import styles from './styles.module.scss';
 import { createClassName } from '../../helpers/createClassName';
 import { parse } from '../../helpers/parse';
+import styles from './styles.module.scss';
 
 const findLastTextNode = (node: Node): Node | null => {
 	if (node.nodeType === Node.TEXT_NODE) {

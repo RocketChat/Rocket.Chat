@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/ui-account",
-	"version": "2.0.0-rc.0",
+	"version": "2.0.0",
 	"private": true,
 	"type": "module",
 	"exports": {
@@ -27,7 +27,7 @@
 		"typecheck": "tsc --noEmit --skipLibCheck -p tsconfig.json"
 	},
 	"dependencies": {
-		"@react-aria/visually-hidden": "^3.8.27",
+		"@react-aria/visually-hidden": "^3.8.19",
 		"@tanstack/react-query": "~5.65.1",
 		"dompurify": "~3.4.17",
 		"react-hook-form": "~7.54.2",
@@ -64,9 +64,9 @@
 	"peerDependencies": {
 		"@react-aria/visually-hidden": "*",
 		"@rocket.chat/css-in-js": "workspace:^",
-		"@rocket.chat/fuselage": "2.0.0-rc.0",
-		"@rocket.chat/fuselage-forms": "3.0.0-rc.0",
-		"@rocket.chat/fuselage-hooks": "0.44.1-rc.0",
+		"@rocket.chat/fuselage": "2.0.0",
+		"@rocket.chat/fuselage-forms": "3.0.0",
+		"@rocket.chat/fuselage-hooks": "0.44.1",
 		"@rocket.chat/rest-typings": "workspace:^",
 		"@rocket.chat/ui-client": "workspace:^",
 		"@rocket.chat/ui-contexts": "workspace:^",

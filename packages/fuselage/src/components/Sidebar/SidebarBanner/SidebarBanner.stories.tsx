@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
+import { Icon } from '../../..';
 import { SidebarBanner } from './SidebarBanner';
 import type { SidebarBannerVariant } from './SidebarBanner';
 import { SidebarBannerButton } from './SidebarBannerButton';
 import { SidebarBannerLink } from './SidebarBannerLink';
-import { Icon } from '../../..';
 
 export default {
 	title: 'Navigation/Sidebar/SidebarBanner',

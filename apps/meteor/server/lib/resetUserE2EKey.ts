@@ -1,11 +1,11 @@
 import { api, ClientSafeError } from '@rocket.chat/core-services';
 import { Subscriptions, Users, Rooms } from '@rocket.chat/models';
 
+import { settings } from '../settings';
 import { i18n } from './i18n';
 import { isUserIdFederated } from './isUserIdFederated';
 import * as Mailer from './notifications/email/api';
 import { notifyOnUserChange, notifyOnSubscriptionChangedByUserId } from './notifyListener';
-import { settings } from '../settings';
 
 const sendResetNotification = async function (uid: string): Promise<void> {
 	const user = await Users.findOneById(uid, {});

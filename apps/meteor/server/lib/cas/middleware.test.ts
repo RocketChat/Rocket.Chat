@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -11,13 +11,6 @@ const validate = sandbox.stub();
 const CredentialTokens = { create: sandbox.stub() };
 
 let middlewareCAS: any;
-
-before(async () => {
-	mock.module('@rocket.chat/cas-validate', { exports: { validate } });
-	mock.module('../../settings', { exports: { settings: { get: (key: string) => settingValues.get(key) } } });
-	mock.module('../utils/getURL', { exports: { getWorkspaceURL: (path: string) => `https://chat.example.com/${path}` } });
-	({ middlewareCAS } = await import('./middleware'));
-});
 
 const request = (url: string) =>
 	new Promise<{ next: sinon.SinonStub; body?: string }>((resolve) => {
@@ -32,6 +25,15 @@ const request = (url: string) =>
 const casAnswers = (...answer: unknown[]) => validate.callsFake((_options, _ticket, callback) => callback(...answer));
 
 describe('middlewareCAS', () => {
+	before(async () => {
+		mock.module('@rocket.chat/cas-validate', { exports: { validate } });
+		mock.module('../../settings', { exports: { settings: { get: (key: string) => settingValues.get(key) } } });
+		mock.module('../utils/getURL', { exports: { getWorkspaceURL: (path: string) => `https://chat.example.com/${path}` } });
+		({ middlewareCAS } = await import('./middleware'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('CredentialTokens', CredentialTokens);
 	});

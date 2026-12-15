@@ -2,7 +2,7 @@ import type { Serialized } from '@rocket.chat/core-typings';
 import { isInVideoConference } from '@rocket.chat/core-typings';
 import type { OperationResult } from '@rocket.chat/rest-typings';
 import { useUserDisplayName } from '@rocket.chat/ui-client';
-import type { CallPreferences, ConferenceChatAccess } from '@rocket.chat/ui-conference';
+import type { CallPreferences, ConferenceChatAccess } from '@rocket.chat/ui-conference/window';
 import {
 	useConnectionStatus,
 	useEndpoint,
@@ -16,7 +16,6 @@ import { useVideoConfWindowEnabled, useVideoConferenceInfo } from '@rocket.chat/
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { departureFor } from './useLeaveConferenceOnClose';
 import { conferenceNameFor } from '../../../../lib/videoConference/conferenceName';
 import type { PersistentChatMode } from '../../../../lib/videoConference/constants';
 import { isUnaskedConferenceMember } from '../../../../lib/videoConference/memberStatus';
@@ -24,6 +23,7 @@ import { videoConferenceQueryKeys } from '../../../lib/queryKeys';
 import { isRefusal } from '../../../lib/utils/isRefusal';
 import { mapVideoConfUserFromApi } from '../../../lib/utils/mapVideoConfUserFromApi';
 import { NEW_CONFERENCE_ID } from '../lib/callWindow';
+import { departureFor } from './useLeaveConferenceOnClose';
 
 /**
  * Adds the viewer's display name to the provider's URL, so they arrive named rather than anonymous.

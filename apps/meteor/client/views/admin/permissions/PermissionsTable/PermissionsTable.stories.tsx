@@ -2,8 +2,8 @@ import type { IPermission, IRole } from '@rocket.chat/core-typings';
 import { PageContent } from '@rocket.chat/ui-client';
 import type { Meta } from '@storybook/react';
 
-import PermissionsTable from './PermissionsTable';
 import { createMockedPagination } from '../../../../../tests/mocks/data';
+import PermissionsTable from './PermissionsTable';
 
 export default {
 	component: PermissionsTable,

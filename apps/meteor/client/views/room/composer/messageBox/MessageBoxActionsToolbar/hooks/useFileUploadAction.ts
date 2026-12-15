@@ -3,8 +3,8 @@ import { useSetting } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useFileInput } from './useFileInput';
 import { useChat } from '../../../../contexts/ChatContext';
+import { useFileInput } from './useFileInput';
 
 const fileInputProps = { type: 'file', multiple: true };
 

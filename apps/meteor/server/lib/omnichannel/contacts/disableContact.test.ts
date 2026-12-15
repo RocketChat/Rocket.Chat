@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -22,13 +22,15 @@ const removeGuestMock = { removeGuest: sinon.stub() };
 
 let disableContactById: typeof import('./disableContact').disableContactById;
 
-before(async () => {
-	mock.module('../guests', { exports: { default: removeGuestMock } });
-	mock.module('../../../settings', { exports: { settings: settingsMock } });
-	({ disableContactById } = await import('./disableContact'));
-});
-
 describe('disableContact', () => {
+	before(async () => {
+		mock.module('../guests', { exports: { default: removeGuestMock } });
+		mock.module('../../../settings', { exports: { settings: settingsMock } });
+		({ disableContactById } = await import('./disableContact'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const contact = {
 		_id: 'contact-id',
 		channels: [

@@ -264,6 +264,28 @@ describe('[OAuth Server]', () => {
 		});
 	});
 
+	describe('[passport in front of the OAuth2 server]', () => {
+		const passportBodyLimit = 100 * 1024;
+
+		it("should reject a form body above passport's limit before the OAuth2 server answers it", async () => {
+			await request
+				.post(`/oauth/token`)
+				.type('form')
+				.send({
+					grant_type: 'authorization_code',
+					code: 'unknown-code',
+					client_id: clientId,
+					client_secret: clientSecret,
+					redirect_uri: redirectUri,
+					padding: 'a'.repeat(passportBodyLimit),
+				})
+				.expect((res: Response) => {
+					expect(res.status).to.be.oneOf([413, 500]);
+					expect(res.body).to.not.have.property('error_description');
+				});
+		});
+	});
+
 	describe('[user deactivation revokes OAuth tokens]', () => {
 		let testUser: Awaited<ReturnType<typeof createUser>>;
 		let testUserCredentials: { 'X-Auth-Token': string; 'X-User-Id': string };

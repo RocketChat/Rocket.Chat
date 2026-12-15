@@ -254,9 +254,9 @@
 		"@types/js-yaml": "^4.0.9",
 		"@types/node": "~24.13.6",
 		"eslint-plugin-you-dont-need-lodash-underscore": "~6.14.0",
-		"oxfmt": "0.80.0",
-		"oxlint": "~1.89.0",
-		"oxlint-tsgolint": "~7.0.2000",
+		"oxfmt": "0.82.0",
+		"oxlint": "~1.97.0",
+		"oxlint-tsgolint": "~7.0.2009",
 		"ts-node": "^10.9.2",
 		"tsx": "~4.22.5",
 		"turbo": "2.11.7",
@@ -264,11 +264,11 @@
 	},
 	"packageManager": "yarn@4.18.1",
 	"engines": {
-		"node": ">=22.22.3 <23 || >=24.15.0 <25",
+		"node": ">=26.15.0 <27",
 		"yarn": "4.18.1"
 	},
 	"volta": {
-		"node": "24.22.3",
+		"node": "26.15.0",
 		"yarn": "4.18.1"
 	},
 	"houston": {

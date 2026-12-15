@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect } from 'storybook/test';
 
+import { classContract } from '../../../testing/g0';
 import MessageMetrics from './MessageMetrics';
 import MessageMetricsFollowing from './MessageMetricsFollowing';
 import {
@@ -11,7 +12,6 @@ import {
 	MessageMetricsItemLabel,
 } from './MessageMetricsItem';
 import MessageMetricsReply from './MessageMetricsReply';
-import { classContract } from '../../../testing/g0';
 
 // The class contract of MessageMetrics, including the IconButtons in it.
 export default {

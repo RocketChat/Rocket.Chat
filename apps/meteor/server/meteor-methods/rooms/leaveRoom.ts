@@ -1,6 +1,6 @@
 import { ClientSafeError, Authorization } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
-import { Roles, Subscriptions, Rooms } from '@rocket.chat/models';
+import { Subscriptions, Rooms } from '@rocket.chat/models';
 
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
@@ -35,7 +35,7 @@ export const leaveRoomMethod = async (user: IUser, rid: string): Promise<void> =
 
 	// If user is room owner, check if there are other owners. If there isn't anyone else, warn user to set a new owner.
 	if (await Authorization.hasAnyRole(user._id, ['owner'], room._id)) {
-		const numOwners = await Roles.countUsersInRole('owner', room._id);
+		const numOwners = await Authorization.countUsersInRole('owner', room._id);
 		if (numOwners === 1) {
 			throw new ClientSafeError('error-you-are-last-owner', 'You are the last owner. Please set new owner before leaving the room.', {
 				method: 'leaveRoom',

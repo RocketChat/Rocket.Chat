@@ -43,7 +43,8 @@ describe('isLoginAttempt', () => {
 		});
 
 		it('accepts a rejected attempt without a user', () => {
-			expect(isLoginAttempt(attempt({ user: { username: 'admin' }, password }, { allowed: false }))).to.be.true;
+			const { user: _omitted, ...payload } = attempt({ user: { username: 'admin' }, password }, { allowed: false });
+			expect(isLoginAttempt(payload)).to.be.true;
 		});
 
 		it('accepts extra properties on methodArguments', () => {

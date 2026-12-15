@@ -13,12 +13,12 @@ import { UserAvatar } from '@rocket.chat/ui-avatar';
 import { useUserDisplayName } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import SidebarCard from './SidebarCard';
 import { useAudioWaveform } from '../../components/message/content/attachments/file/hooks/useAudioWaveform';
 import { useFormatMemorySize } from '../../hooks/useFormatMemorySize';
 import { setMessageJumpQueryStringParameter } from '../../lib/utils/setMessageJumpQueryStringParameter';
 import { useMediaPlayer } from '../../providers/MediaPlayerProvider';
 import { useGoToRoom } from '../../views/room/hooks/useGoToRoom';
+import SidebarCard from './SidebarCard';
 
 /**
  * Persistent audio card pinned to the bottom of the sidebar (design 1c).

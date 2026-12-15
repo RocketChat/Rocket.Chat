@@ -9,18 +9,18 @@ import limax from 'limax';
 import { Accounts } from 'meteor/accounts-base';
 import _ from 'underscore';
 
-import { LDAPConnection } from './Connection';
-import { logger, authLogger, connLogger } from './Logger';
-import { LDAPUserConverter } from './UserConverter';
-import { getLDAPConditionalSetting } from './getLDAPConditionalSetting';
-import { getLdapDynamicValue } from './getLdapDynamicValue';
-import { getLdapString } from './getLdapString';
-import { ldapKeyExists } from './ldapKeyExists';
 import { omit } from '../../../../lib/utils/omit';
 import { callbacks } from '../../../../server/lib/callbacks';
 import type { UserConverterOptions } from '../../../../server/lib/import/classes/converters/UserConverter';
 import { setUserAvatar } from '../../../../server/lib/users/setUserAvatar';
 import { settings } from '../../../../server/settings';
+import { LDAPConnection } from './Connection';
+import { getLDAPConditionalSetting } from './getLDAPConditionalSetting';
+import { getLdapDynamicValue } from './getLdapDynamicValue';
+import { getLdapString } from './getLdapString';
+import { ldapKeyExists } from './ldapKeyExists';
+import { logger, authLogger, connLogger } from './Logger';
+import { LDAPUserConverter } from './UserConverter';
 
 export class LDAPManager {
 	public static async login(username: string, password: string): Promise<LDAPLoginResult> {

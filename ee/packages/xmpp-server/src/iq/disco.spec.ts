@@ -1,9 +1,9 @@
 import { parse } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
-import { buildDiscoReply } from './disco';
 import { resolveConfig } from '../config';
 import type { Logger } from '../logger';
+import { buildDiscoReply } from './disco';
 
 const silentLogger: Logger = {
 	debug: () => undefined,

@@ -6,10 +6,10 @@ import type { IMessage, IProviderMetadata, ISupportedLanguage, ITranslationResul
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 import _ from 'underscore';
 
-import { TranslationProviderRegistry, AutoTranslate } from './autotranslate';
-import { msLogger } from './logger';
 import { settings } from '../../settings';
 import { i18n } from '../i18n';
+import { TranslationProviderRegistry, AutoTranslate } from './autotranslate';
+import { msLogger } from './logger';
 
 /**
  * Microsoft translation service provider class representation.

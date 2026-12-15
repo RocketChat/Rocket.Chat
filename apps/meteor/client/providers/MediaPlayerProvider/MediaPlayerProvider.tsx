@@ -3,9 +3,9 @@ import { useMergedRefsV2 } from '@rocket.chat/ui-client';
 import type { ReactNode } from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
+import { useReloadOnError } from '../../components/message/content/attachments/file/hooks/useReloadOnError';
 import type { MediaPlayerContextValue, PersistentAudioTrack } from './MediaPlayerContext';
 import { MediaPlayerContext } from './MediaPlayerContext';
-import { useReloadOnError } from '../../components/message/content/attachments/file/hooks/useReloadOnError';
 
 const PLAYBACK_RATES = [1, 1.5, 2] as const;
 

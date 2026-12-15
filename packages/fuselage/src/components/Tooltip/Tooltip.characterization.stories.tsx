@@ -3,11 +3,11 @@ import type { CSSProperties, Ref } from 'react';
 import { createRef, useRef, useState } from 'react';
 import { expect, fireEvent, fn, waitFor } from 'storybook/test';
 
-import Tooltip from './Tooltip';
-import type { TooltipProps } from './Tooltip';
 import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
 import { Box } from '../Box';
 import { PositionAnimated } from '../PositionAnimated';
+import Tooltip from './Tooltip';
+import type { TooltipProps } from './Tooltip';
 
 // G0 characterization of Tooltip on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.
@@ -124,7 +124,7 @@ export const UnderPosition: Story = {
 
 		await expect(tooltip).toHaveTextContent('Anchored tooltip');
 		await expect(tooltip.style.position).toBe('fixed');
-		await expect(tooltip.className).toMatch(/rcx-css-/);
+		await expect(tooltip.className).toMatch(/rcx-animated-visibility--visible/);
 	},
 };
 
@@ -138,7 +138,7 @@ export const HidesWhenItsAnimationEnds: Story = {
 		const dismiss = [...canvasElement.querySelectorAll('button')].find((button) => button.textContent === 'Dismiss') as HTMLElement;
 		dismiss.click();
 
-		await waitFor(() => expect(tooltip.className).toMatch(/rcx-css-/));
+		await waitFor(() => expect(tooltip.className).toMatch(/rcx-animated-visibility--hiding/));
 		await fireEvent.animationEnd(tooltip);
 		await waitFor(() => expect(findPositioned(canvasElement)).toBeNull());
 	},

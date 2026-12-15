@@ -162,8 +162,8 @@ When the review agrees, change the status to `planned`.
 
 ## Reviewing a drafted spec
 
-Situation: [specs/chat-states.md](specs/chat-states.md) was drafted from the XEP and has
-three open questions.
+Situation: a spec such as [specs/chat-states.md](specs/chat-states.md) was drafted from
+the XEP and still has open questions.
 
 ```text
 /model opus
@@ -173,7 +173,7 @@ three open questions.
 Given a `draft` spec instead of an intent, the skill reviews. It walks each open question
 and each `R` against the rules in "Writing a spec", rewrites in place any `R` that cannot be
 observed or that names no case, and ends with either "ready for `planned`" or the list of
-what blocks it, for example the rooms question (`R7`) that needs a decision before a plan.
+what blocks it, for example an open question that needs a decision before a plan.
 
 Check: the rewritten `R`s mean the same thing or the change is intended; nothing was
 renumbered. The status change to `planned` is your edit, not the skill's.

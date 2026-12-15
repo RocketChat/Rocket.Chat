@@ -98,6 +98,21 @@ had before there was a choice.
 - **A browser that cannot run RNNoise** (no AudioWorklet) never tries: a remembered *Advanced* runs, and shows, as
   *Standard*.
 
+## Screen audio
+
+A screen is shared with its audio whenever the browser's picker lets it through: the picker is asked for both, and
+the sharer decides there, per share, with the picker's own "share audio" choice. Some browsers and some sources (a
+window, in most) offer no audio at all.
+
+- **The audio is its own track** (`screen_share_audio`), played for everyone else with the rest of the call's audio.
+  It is never played back to the sharer.
+- **The sharer can mute it** from the corner of their own screen, large or thumbnail, without stopping the share.
+  Muting keeps the track published, so unmuting needs no new prompt.
+- **A share is whole or absent.** The screen and its audio are published together; when either cannot be, the other
+  is withdrawn and the capture stopped, so a share never stays listed after its capture ended.
+- **A share started without audio offers no mute control.** Audio cannot be added to a capture the browser already
+  granted; the sharer has to stop and share again.
+
 ## Pinning
 
 A participant can pin one person, themselves included, to see them large. The pin belongs to that call window alone:
@@ -123,6 +138,41 @@ Tiles offer the control on hover and focus, and always on a touch screen, except
 thumbnail, which only show the mark; the People panel offers it for everyone in the call's video, including people the
 layout does not draw.
 
+## Keyboard shortcuts
+
+| Shortcut | Does |
+| --- | --- |
+| `Ctrl + D` (`⌘ + D` on a Mac) | Mutes or unmutes the microphone. |
+| Hold `Space` | Push to talk: opens a muted microphone until the key is let go. Off until turned on. |
+| `Ctrl + E` (`⌘ + E` on a Mac) | Turns the camera on or off. |
+| `Ctrl + Alt + H` | Raises or lowers the hand. |
+| `Ctrl + Alt + C` | Shows or hides the chat. |
+| `Ctrl + Alt + P` | Shows or hides the participants. |
+
+They are registered in the shortcut registry under the `conference` scope, which the conference route makes the active
+one, so they exist only in the call window and the workspace's shortcuts do not fire there. The panel shortcuts belong
+to the window and work for every provider; the rest need a call running in the window, since a provider's own page
+keeps its own controls.
+
+- **None of them works while typing**, in a field or with a modal open, like the workspace's own shortcuts.
+- **The `Ctrl + Alt` shortcuts follow the letter, then the key.** A press that reports the letter is matched by it, so
+  the shortcut is on the reader's own H, C or P whatever the layout. A press that reports anything else (a Mac with
+  Option held reports the symbol Option types, and a Cyrillic or Greek layout its own letter) is matched by where a
+  QWERTY keyboard has the letter. tinykeys matches a binding against either, and has no way to ask for one only when
+  the other is missing, so each shortcut is two bindings and the second stands down when the first can answer. It runs
+  one binding per press, the first that matches, so the second is registered as a `fallback`, which the registry
+  binds after everything else: a press that reports H on the key QWERTY gives to P is the hand's, not the
+  participants'.
+- **`Shift + ?` lists them**, registered a second time under `conference` since the workspace's is not active here.
+- **Push to talk is a preference**, kept with the rest of the call preferences and turned on from the microphone menu.
+  Space already scrolls and presses whatever has the focus, so it is not taken until asked for, and even then a button,
+  a menu item or a field that has the focus keeps it.
+- **Push to talk is not the mute button held down.** It asks the provider for the microphone's state outright rather
+  than toggling it, so a tap shorter than the time the microphone takes to open still ends muted, and it is never
+  remembered as how to arrive at the next call. Losing the window's focus counts as letting go, because a key
+  released in another window is never reported. The registry hears the key come up as well as go down (`useHoldShortcut`),
+  even if other modifiers are held and focus moves within the conference window; blur handles leaving it.
+
 ## Data-channel messages
 
 | Type | Reliable | Payload | Meaning |
@@ -143,6 +193,24 @@ A sender's latest reaction also sits in the top-left corner of their own tile, o
 long as it rises (`REACTION_VISIBLE_MS`) — not for the provider's longer `REACTION_TTL_MS`, which only bounds how long it
 is kept. A newer reaction from the same person replaces it and starts the time over.
 
+## Zoom and fullscreen on a shared screen
+
+- **Zoom is the reader's own, and only a magnifier.** It enlarges the picture already received, up to four times;
+  nothing is asked of whoever is sharing. The picture never leaves the viewer: it moves only as far as the picture
+  itself overhangs, so the empty bands beside a screen of another shape than the viewer never come into reach. A
+  share that takes the stage starts unzoomed, even one that was zoomed the last time it was there.
+- **Every gesture has a button or a key.** Ctrl+wheel and trackpad pinches zoom around the pointer and dragging moves
+  around; the zoom buttons and, with the screen focused, the arrow keys do the same. The zoom is announced once it
+  settles, not at every step of a pinch or a run of wheel notches.
+- **The zoom buttons are folded into a magnifier while the screen is unzoomed.** The magnifier zooms in a step, and
+  the buttons stay unfolded for as long as the screen is zoomed, however it was zoomed, so the zoom level is in sight
+  whenever it isn't 100%. Back at 100%, by the buttons or by resetting, they fold back. The buttons step by 25% up
+  to 250% and by 50% past it, picking up from wherever a pinch or the wheel left the zoom.
+- **Fullscreen shows the viewer, not the call**: the screen with its label and its controls. The keyboard stays inside
+  it until fullscreen ends. The button is absent where the browser cannot show an element fullscreen, as on an iPhone.
+  The screen's pin button is left out while it is fullscreen: what a pin rearranges, the rest of the stage, is out
+  of sight.
+
 ## Who gets rung
 
 | Room | Rings | Why |
@@ -160,3 +228,6 @@ The preflight's **Ring participants** switch lets the caller decide, and is reme
   the encoder. Publish options would be the right tool.
 - No e2e coverage for the native flow yet.
 - Background blur ships in a follow-up.
+- While a shared screen is fullscreen, what the app mounts on the page rather than in the viewer — toasts, tooltips,
+  modals — is not shown.
+- A shared screen has no pinch to zoom on touch screens, nor on Safari's trackpad; the buttons zoom there.

@@ -28,10 +28,9 @@ import type {
 	FindOneAndUpdateOptions,
 } from 'mongodb';
 
-import { Subscriptions } from '../proxies';
-import { BaseRaw, type TrashStore } from './BaseRaw';
 import { readSecondaryPreferred } from '../readSecondaryPreferred';
 import type { Updater } from '../updater';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IRoom>>) {
@@ -1230,6 +1229,13 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		return this.findOne<T, O>({ _id, prid: { $exists: true } }, options);
 	}
 
+	findDiscussionsByParentRoomId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		prid: IRoom['_id'],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ prid }, options);
+	}
+
 	findDiscussionsWithOriginMessageByParentRoomId<
 		T extends Document = IRoom,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
@@ -1285,67 +1291,12 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		return this.find<T, O>(query, options);
 	}
 
-	async findBySubscriptionUserId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		userId: IUser['_id'],
+	findByIdsUpdatedAfter<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		ids: IRoom['_id'][],
+		_updatedAt: IRoom['_updatedAt'],
 		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<T, O>>> {
-		const data = (await Subscriptions.findByUserId(userId, { projection: { rid: 1 } }).toArray()).map((item) => item.rid);
-
-		const query: Filter<IRoom> = {
-			_id: {
-				$in: data,
-			},
-			$or: [
-				{
-					teamId: {
-						$exists: false,
-					},
-				},
-				{
-					teamId: {
-						$exists: true,
-					},
-					_id: {
-						$in: data,
-					},
-				},
-			],
-		};
-
-		return this.find<T, O>(query, options);
-	}
-
-	async findBySubscriptionUserIdUpdatedAfter<
-		T extends Document = IRoom,
-		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
-	>(userId: IUser['_id'], _updatedAt: IRoom['_updatedAt'], options?: O): Promise<FindCursor<DocumentWithProjection<T, O>>> {
-		const ids = (await Subscriptions.findByUserId(userId, { projection: { rid: 1 } }).toArray()).map((item) => item.rid);
-
-		const query: Filter<IRoom> = {
-			_id: {
-				$in: ids,
-			},
-			_updatedAt: {
-				$gt: _updatedAt,
-			},
-			$or: [
-				{
-					teamId: {
-						$exists: false,
-					},
-				},
-				{
-					teamId: {
-						$exists: true,
-					},
-					_id: {
-						$in: ids,
-					},
-				},
-			],
-		};
-
-		return this.find<T, O>(query, options);
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ _id: { $in: ids }, _updatedAt: { $gt: _updatedAt } }, options);
 	}
 
 	findByNameAndTypeNotDefault<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(

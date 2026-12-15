@@ -18,8 +18,8 @@ import { insertOrUpdateEmoji } from '../../lib/media/emoji-custom/lib/insertOrUp
 import { uploadEmojiCustomWithBuffer } from '../../lib/media/emoji-custom/lib/uploadEmojiCustom';
 import { deleteEmojiCustom } from '../../meteor-methods/media/deleteEmojiCustom';
 import { settings } from '../../settings';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { findEmojisCustom } from '../lib/emoji-custom';
 import { getPaginationItems } from '../lib/getPaginationItems';
 import { getUploadFormData } from '../lib/getUploadFormData';

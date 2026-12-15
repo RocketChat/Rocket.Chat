@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/apps",
-	"version": "0.12.0-rc.0",
+	"version": "0.12.0",
 	"private": true,
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
@@ -50,7 +50,7 @@
 		"@rocket.chat/tsconfig": "workspace:*",
 		"@types/debug": "^4.1.13",
 		"@types/lodash.clonedeep": "^4.5.9",
-		"@types/node": "~24.13.6",
+		"@types/node": "~26.6.11",
 		"@types/semver": "^7.5.8",
 		"@types/stack-trace": "0.0.33",
 		"@types/uuid": "~10.0.0",

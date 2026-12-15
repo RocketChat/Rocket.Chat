@@ -3,8 +3,8 @@ import { Stack, Text } from '@rocket.chat/fuselage';
 import { GenericModal } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import AppPermissionsList from './components/AppPermissionsList';
 import RichContent from '../../components/RichContent';
+import AppPermissionsList from './components/AppPermissionsList';
 
 export type AppPermissionsReviewModalProps = {
 	appPermissions: App['permissions'];

@@ -2,8 +2,8 @@ import type { IAuditLog, IMessage } from '@rocket.chat/core-typings';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useMutation } from '@tanstack/react-query';
 
-import type { AuditFields } from './useAuditForm';
 import { mapMessageFromApi } from '../../../lib/utils/mapMessageFromApi';
+import type { AuditFields } from './useAuditForm';
 
 export const useAuditMutation = (type: IAuditLog['fields']['type']) => {
 	const getAuditMessages = useEndpoint('POST', '/v1/audit.messages');

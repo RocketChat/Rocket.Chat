@@ -1,7 +1,7 @@
-import type { Conditions } from './Conditions.js';
 import type { Block } from '../blocks/Block.js';
-import { LayoutBlockType } from '../blocks/LayoutBlockType.js';
 import type { ConditionalBlock } from '../blocks/layout/ConditionalBlock.js';
+import { LayoutBlockType } from '../blocks/LayoutBlockType.js';
+import type { Conditions } from './Conditions.js';
 
 export const conditionsMatch = (conditions: Conditions | undefined = undefined, filters: ConditionalBlock['when'] = {}): boolean => {
 	if (!conditions) {

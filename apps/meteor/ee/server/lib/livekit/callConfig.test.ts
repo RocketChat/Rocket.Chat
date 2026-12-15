@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -13,26 +13,28 @@ const settingsGet = sinon.stub();
 
 let getCallConfig: typeof import('./callConfig').getCallConfig;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', { exports: { Authorization: { canAccessConference } } });
-	mock.module('@rocket.chat/logger', {
-		exports: {
-			Logger: class {
-				error = sinon.stub();
-			},
-		},
-	});
-	mock.module('./config', {
-		exports: { isLiveKitFullyConfigured, isLiveKitLicensed, getLiveKitConfig: () => ({ url: 'wss://livekit.example.com' }) },
-	});
-	mock.module('./token', { exports: { createLiveKitAccessToken } });
-	mock.module('../../../../server/settings', { exports: { settings: { get: settingsGet } } });
-	({ getCallConfig } = await import('./callConfig'));
-});
-
 const user = { _id: 'uid', name: 'Real Name', username: 'user.name' };
 
 describe('getCallConfig', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', { exports: { Authorization: { canAccessConference } } });
+		mock.module('@rocket.chat/logger', {
+			exports: {
+				Logger: class {
+					error = sinon.stub();
+				},
+			},
+		});
+		mock.module('./config', {
+			exports: { isLiveKitFullyConfigured, isLiveKitLicensed, getLiveKitConfig: () => ({ url: 'wss://livekit.example.com' }) },
+		});
+		mock.module('./token', { exports: { createLiveKitAccessToken } });
+		mock.module('../../../../server/settings', { exports: { settings: { get: settingsGet } } });
+		({ getCallConfig } = await import('./callConfig'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('VideoConference', { findOneById });
 	});

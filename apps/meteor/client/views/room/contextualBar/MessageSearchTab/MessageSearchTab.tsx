@@ -18,6 +18,22 @@ import { useState, memo, Fragment, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
+import ListViewport from '../../../../components/ListViewport';
+import RoomMessage from '../../../../components/message/variants/RoomMessage';
+import SystemMessage from '../../../../components/message/variants/SystemMessage';
+import ResultsLiveRegion from '../../../../components/ResultsLiveRegion';
+import { useE2EESearchSettings } from '../../../../hooks/useE2EESearchSettings';
+import { useFormatDate } from '../../../../hooks/useFormatDate';
+import { useMessageRowListNavigation } from '../../../../hooks/useMessageRowListNavigation';
+import { e2eSearchIndexSettings } from '../../../../lib/e2ee/rocketchat.e2e';
+import { parseLocalSearchQuery, withoutSearchOrder } from '../../../../lib/e2eeSearch/parseLocalSearchQuery';
+import type { SearchIndexStatus } from '../../../../lib/e2eeSearch/searchIndexSession';
+import { MAX_LOCAL_SEARCH_LIMIT } from '../../../../lib/e2eeSearch/searchLocalIndex';
+import { mergeSearchHits, toServerSearchHit } from '../../../../lib/e2eeSearch/serverSearchHits';
+import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import { isMessageNewDay } from '../../MessageList/lib/isMessageNewDay';
+import MessageListErrorBoundary from '../../MessageList/MessageListErrorBoundary';
+import MessageListProvider from '../../MessageList/providers/MessageListProvider';
 import LocalMessageSearchResults from './components/LocalMessageSearchResults';
 import LocalSearchIndexRoomPrompt from './components/LocalSearchIndexRoomPrompt';
 import LocalSearchIndexStatus from './components/LocalSearchIndexStatus';
@@ -29,22 +45,6 @@ import { useLocalSearchIndexExpected } from './hooks/useLocalSearchIndexExpected
 import { useMessageSearchProviderQuery } from './hooks/useMessageSearchProviderQuery';
 import { useMessageSearchQuery } from './hooks/useMessageSearchQuery';
 import LocalSearchIndexStatusPanel from './layout/LocalSearchIndexStatusPanel';
-import ListViewport from '../../../../components/ListViewport';
-import ResultsLiveRegion from '../../../../components/ResultsLiveRegion';
-import RoomMessage from '../../../../components/message/variants/RoomMessage';
-import SystemMessage from '../../../../components/message/variants/SystemMessage';
-import { useE2EESearchSettings } from '../../../../hooks/useE2EESearchSettings';
-import { useFormatDate } from '../../../../hooks/useFormatDate';
-import { useMessageRowListNavigation } from '../../../../hooks/useMessageRowListNavigation';
-import { e2eSearchIndexSettings } from '../../../../lib/e2ee/rocketchat.e2e';
-import { parseLocalSearchQuery, withoutSearchOrder } from '../../../../lib/e2eeSearch/parseLocalSearchQuery';
-import type { SearchIndexStatus } from '../../../../lib/e2eeSearch/searchIndexSession';
-import { MAX_LOCAL_SEARCH_LIMIT } from '../../../../lib/e2eeSearch/searchLocalIndex';
-import { mergeSearchHits, toServerSearchHit } from '../../../../lib/e2eeSearch/serverSearchHits';
-import MessageListErrorBoundary from '../../MessageList/MessageListErrorBoundary';
-import { isMessageNewDay } from '../../MessageList/lib/isMessageNewDay';
-import MessageListProvider from '../../MessageList/providers/MessageListProvider';
-import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
 
 /** Why encrypted messages are not searched while no index is open. */
 const noIndexNotes = {

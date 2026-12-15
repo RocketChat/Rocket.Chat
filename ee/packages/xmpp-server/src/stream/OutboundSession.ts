@@ -5,13 +5,13 @@ import type Element from 'ltx/lib/Element';
 import type { ResolvedXMPPServerConfig } from '../config';
 import { ConnectionFailedError } from '../errors';
 import type { Logger } from '../logger';
-import { XmppStream } from './XmppStream';
 import type { DialbackVerdict } from '../s2s/dialback';
 import { generateDialbackKey } from '../s2s/dialback';
 import type { XmppDnsResolver } from '../s2s/dnsResolver';
 import { xml } from '../xml/build';
 import { NS_DIALBACK, NS_SASL, NS_STREAMS, NS_TLS } from '../xml/namespaces';
 import { resolveElement } from '../xml/resolve';
+import { XmppStream } from './XmppStream';
 
 const NEGOTIATION_STEP_TIMEOUT_MS = 30000;
 

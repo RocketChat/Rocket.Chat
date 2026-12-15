@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/authorization-service",
-	"version": "0.7.4-rc.0",
+	"version": "0.7.4",
 	"private": true,
 	"description": "Rocket.Chat Authorization service",
 	"keywords": [
@@ -31,7 +31,7 @@
 		"@rocket.chat/network-broker": "workspace:^",
 		"@rocket.chat/rest-typings": "workspace:^",
 		"@rocket.chat/tracing": "workspace:^",
-		"@types/node": "~24.13.6",
+		"@types/node": "~26.6.11",
 		"ejson": "^2.2.3",
 		"eventemitter3": "^5.0.4",
 		"mem": "^8.1.1",

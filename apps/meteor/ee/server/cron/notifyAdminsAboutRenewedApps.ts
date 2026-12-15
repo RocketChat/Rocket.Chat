@@ -1,5 +1,5 @@
-import type { ProxiedApp } from '@rocket.chat/apps/dist/server/ProxiedApp';
 import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
+import type { ProxiedApp } from '@rocket.chat/apps/dist/server/ProxiedApp';
 
 import { i18n } from '../../../server/lib/i18n';
 import { sendMessagesToAdmins } from '../../../server/lib/sendMessagesToAdmins';

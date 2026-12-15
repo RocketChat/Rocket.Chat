@@ -4,10 +4,10 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import MessageSearchTab from './MessageSearchTab';
 import { createFakeSearchIndexBackend } from '../../../../../tests/mocks/client/fakeSearchIndexBackend';
 import type { SearchIndexProgress } from '../../../../lib/e2eeSearch/searchIndexScheduler';
 import { toSearchDoc } from '../../../../lib/e2eeSearch/toSearchDoc';
+import MessageSearchTab from './MessageSearchTab';
 
 let mockBackend: ISearchIndexBackend | undefined;
 let mockProgress: SearchIndexProgress | undefined;

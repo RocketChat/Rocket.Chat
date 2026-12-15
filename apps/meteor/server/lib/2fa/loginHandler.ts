@@ -1,7 +1,7 @@
 import { Accounts } from 'meteor/accounts-base';
 
-import { checkCodeForUser } from './code';
 import { callbacks } from '../callbacks';
+import { checkCodeForUser } from './code';
 
 Accounts.registerLoginHandler('totp', function (options) {
 	if (!options.totp?.code) {

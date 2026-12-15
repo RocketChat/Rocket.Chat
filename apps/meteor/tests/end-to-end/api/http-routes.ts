@@ -8,6 +8,7 @@ import type { Credentials } from '@rocket.chat/api-client';
 import type { IRoom, ISetting, IUser } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
 import { GridFSBucket } from 'mongodb';
+import type { Response as AgentResponse } from 'superagent';
 
 import { api, apiUrl, credentials, getCredentials, request } from '../../data/api-data';
 import { withDatabase } from '../../data/database.helper';
@@ -30,6 +31,14 @@ const expectUnsupportedBrowserPage = (res: { status: number; headers: Record<str
 	expect(res.status).to.equal(200);
 	expect(res.headers['content-type']).to.equal('text/html; charset=utf-8');
 	expect(res.text).to.include('Browser not supported');
+};
+
+const asText = (res: AgentResponse, callback: (err: Error | null, body: string) => void) => {
+	let text = '';
+	res.on('data', (chunk) => {
+		text += chunk;
+	});
+	res.on('end', () => callback(null, text));
 };
 
 const expectClientPage = (res: { status: number; headers: Record<string, string>; text: string }) => {
@@ -663,7 +672,7 @@ describe('[HTTP routes outside the REST API]', () => {
 			robots = String(await getSettingValueById('Robot_Instructions_File_Content'));
 		});
 
-		it('serves the Robot_Instructions_File_Content setting without a content type', async () => {
+		it('serves the Robot_Instructions_File_Content setting as plain text', async () => {
 			const res = await request
 				.get('/robots.txt')
 				.buffer(true)
@@ -676,7 +685,7 @@ describe('[HTTP routes outside the REST API]', () => {
 				});
 
 			expect(res.status).to.equal(200);
-			expect(res.headers).to.not.have.property('content-type');
+			expect(res.headers).to.have.property('content-type', 'text/plain; charset=UTF-8');
 			expect(res.body).to.equal(robots);
 		});
 
@@ -695,6 +704,7 @@ describe('[HTTP routes outside the REST API]', () => {
 			await request.get('/file-decrypt').expect(404);
 
 			expect(res.text).to.equal('Not found');
+			expect(res.headers).to.have.property('content-type', 'text/plain; charset=UTF-8');
 		});
 	});
 
@@ -727,6 +737,108 @@ describe('[HTTP routes outside the REST API]', () => {
 			await request.get('/video-conference/rnnoise/package.json').expect(404);
 			await request.get('/video-conference/rnnoise/rnnoise.wasm/').expect(404);
 			await request.get('/video-conference/rnnoise').expect(404);
+		});
+	});
+
+	describe('web client files', () => {
+		const font = '/fonts/InterVariable.woff2';
+		let chunk: string;
+
+		before(async () => {
+			const page = await request.get('/home').expect(200);
+			const [entry] = page.text.match(/\/bundle\/[^"]+\.js/) ?? [];
+			expect(entry, 'entry chunk in the page').to.be.a('string');
+			chunk = entry as string;
+		});
+
+		it('serves a public file with its static headers', async () => {
+			const res = await request.get(font).buffer(true).expect(200);
+
+			expect(res.headers).to.have.property('content-type', 'font/woff2');
+			expect(res.headers).to.have.property('cache-control', 'public, max-age=0');
+			expect(res.headers).to.have.property('accept-ranges', 'bytes');
+			expect(res.headers).to.have.property('access-control-allow-origin', '*');
+			expect(res.headers.etag).to.match(/^W\/"/);
+			expect(res.headers).to.not.have.property('last-modified');
+		});
+
+		it('answers HEAD without a body, 304 to its ETag, 206 to a range and 416 past the end', async () => {
+			const { headers } = await request.get(font).buffer(true).expect(200);
+
+			const head = await request.head(font).expect(200);
+			expect(head.headers).to.have.property('content-length', headers['content-length']);
+			expect(head.text).to.equal(undefined);
+
+			await request.get(font).set('If-None-Match', headers.etag).expect(304);
+
+			const range = await request.get(font).set('Range', 'bytes=0-9').buffer(true).expect(206);
+			expect(range.headers).to.have.property('content-range', `bytes 0-9/${headers['content-length']}`);
+
+			await request.get(font).set('Range', 'bytes=999999999-').expect(416);
+		});
+
+		it('serves the bundle chunks named in the page as immutable', async () => {
+			const res = await request.get(chunk).buffer(true).expect(200);
+
+			expect(res.headers).to.have.property('content-type', 'text/javascript; charset=utf-8');
+			expect(res.headers).to.have.property('cache-control', 'public, max-age=31536000, immutable');
+		});
+
+		it('answers 404 without caching to a missing bundle chunk', async () => {
+			const res = await request.get('/bundle/missing-chunk.js').expect(404);
+
+			expect(res.headers).to.have.property('cache-control', 'no-cache');
+			expect(res.headers).to.have.property('access-control-allow-origin', '*');
+		});
+
+		it('serves the favicon and the livechat demo page', async () => {
+			const favicon = await request.get('/favicon.ico').buffer(true).expect(200);
+			const demo = await request.get('/packages/rocketchat_livechat/assets/demo.html').expect(200);
+
+			expect(favicon.headers).to.have.property('content-type', 'image/vnd.microsoft.icon');
+			expect(demo.headers).to.have.property('content-type', 'text/html; charset=utf-8');
+		});
+
+		it('leaves a file path in another case, a traversal attempt and a file that is not shipped to the client page', async () => {
+			for (const target of [
+				'/FONTS/InterVariable.woff2',
+				'/fonts/%2e%2e/%2e%2e/private/vite-manifest.json',
+				'/packages/rocketchat_livechat/assets/rocketchat-livechat.min.js',
+			]) {
+				expectClientPage(await request.get(target));
+			}
+		});
+
+		it('serves client files to a browser that gets the unsupported-browser page', async () => {
+			for (const target of [font, chunk]) {
+				await request.get(target).set('User-Agent', IE10).buffer(true).expect(200);
+				await request.get(target).set('Cookie', 'browser_version_check=force').buffer(true).expect(200);
+			}
+		});
+
+		describe('with a forced caching version', () => {
+			const version = `web-client-files-${Date.now()}`;
+			let forcedVersion: ISetting['value'];
+
+			before(async () => {
+				forcedVersion = await getSettingValueById('Troubleshoot_Force_Caching_Version');
+				await updateSetting('Troubleshoot_Force_Caching_Version', version);
+			});
+
+			after(() => updateSetting('Troubleshoot_Force_Caching_Version', forcedVersion));
+
+			it('sets the cache_version cookie once on client files and default asset files', async () => {
+				for (const target of [font, chunk, '/bundle/missing-chunk.js', '/assets/favicon.svg']) {
+					const res = await request.get(target).buffer(true);
+					const cookies = (res.headers['set-cookie'] as unknown as string[] | undefined) ?? [];
+
+					expect(
+						cookies.filter((cookie) => cookie.startsWith(`cache_version=${version}`)),
+						target,
+					).to.have.lengthOf(1);
+					expect(res.headers, target).to.have.property('clear-site-data', '"cache"');
+				}
+			});
 		});
 	});
 
@@ -804,13 +916,17 @@ describe('[HTTP routes outside the REST API]', () => {
 			expect(info.headers).to.have.property('content-type', 'application/json');
 		});
 
-		it('matches the mounted paths case-insensitively', async () => {
-			expect((await request.get(`/AVATAR/${user.username}`).expect(200)).headers).to.have.property('content-type', 'image/svg+xml');
-			expect((await request.get('/I18N/en.json').expect(200)).headers).to.have.property('content-type', 'application/json');
-			expect((await request.get('/ASSETS/favicon.svg').expect(200)).headers).to.have.property('content-type', 'image/svg+xml');
-			expect((await request.get('/EMOJI-CUSTOM/unknown.png').expect(200)).headers).to.have.property('content-type', 'image/svg+xml');
-			expect((await request.get('/FILE-DECRYPT/x').expect(404)).text).to.equal('Not found');
-			await request.get('/ROBOTS.TXT').expect(200);
+		it('leaves the mounted paths in another case to the client page', async () => {
+			for (const path of [
+				`/AVATAR/${user.username}`,
+				'/I18N/en.json',
+				'/ASSETS/favicon.svg',
+				'/EMOJI-CUSTOM/unknown.png',
+				'/FILE-DECRYPT/x',
+				'/ROBOTS.TXT',
+			]) {
+				expectClientPage(await request.get(path));
+			}
 		});
 
 		it('leaves paths that only start with a mounted path to the client page', async () => {
@@ -818,10 +934,26 @@ describe('[HTTP routes outside the REST API]', () => {
 			expectClientPage(await request.get('/avatar.png'));
 		});
 
-		it('shows the unsupported-browser page instead of avatars, data exports and robots.txt to a forced check or IE 10', async () => {
-			for (const target of [`/avatar/${user.username}`, '/avatar/uid/unknown-id', '/data-export/unknown-id', '/robots.txt']) {
-				expectUnsupportedBrowserPage(await request.get(target).set('Cookie', 'browser_version_check=force'));
-				expectUnsupportedBrowserPage(await request.get(target).set('User-Agent', IE10));
+		it('shows the unsupported-browser page to a forced check or IE 10, but serves them avatars, data exports and robots.txt', async () => {
+			expectUnsupportedBrowserPage(await request.get('/home').set('Cookie', 'browser_version_check=force'));
+			expectUnsupportedBrowserPage(await request.get('/home').set('User-Agent', IE10));
+
+			const targets: [path: string, status: number, contentType: string | undefined][] = [
+				[`/avatar/${user.username}`, 200, 'image/svg+xml'],
+				['/avatar/uid/unknown-id', 404, undefined],
+				['/data-export/unknown-id', 404, undefined],
+				['/robots.txt', 200, 'text/plain; charset=UTF-8'],
+			];
+			for (const [target, status, contentType] of targets) {
+				const unchecked = await request.get(target).buffer(true).parse(asText);
+				for (const res of [
+					await request.get(target).set('Cookie', 'browser_version_check=force').buffer(true).parse(asText),
+					await request.get(target).set('User-Agent', IE10).buffer(true).parse(asText),
+				]) {
+					expect(res.status, target).to.equal(status);
+					expect(res.headers['content-type'], target).to.equal(contentType);
+					expect(res.body, target).to.equal(unchecked.body);
+				}
 			}
 		});
 

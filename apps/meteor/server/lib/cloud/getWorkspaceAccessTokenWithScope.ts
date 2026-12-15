@@ -1,13 +1,13 @@
 import { License } from '@rocket.chat/license';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
+import { settings } from '../../settings';
+import { SystemLogger } from '../logger/system';
 import { getRedirectUri } from './getRedirectUri';
 import { CloudWorkspaceAccessTokenError } from './getWorkspaceAccessToken';
 import { workspaceScopes } from './oauthScopes';
 import { removeWorkspaceRegistrationInfo } from './removeWorkspaceRegistrationInfo';
 import { retrieveRegistrationStatus } from './retrieveRegistrationStatus';
-import { settings } from '../../settings';
-import { SystemLogger } from '../logger/system';
 
 type WorkspaceAccessTokenWithScope = {
 	token: string;

@@ -1,9 +1,9 @@
-import type { CallPreferences } from '@rocket.chat/ui-conference';
+import type { CallPreferences } from '@rocket.chat/ui-conference/window';
 import { useEndpoint, usePermission, useRouter } from '@rocket.chat/ui-contexts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { useRoomSubscriptionQuery } from './useRoomSubscriptionQuery';
 import { videoConferenceQueryKeys } from '../../../lib/queryKeys';
+import { useRoomSubscriptionQuery } from './useRoomSubscriptionQuery';
 
 /**
  * Starts the conference this window was opened for, once its preflight has been confirmed.
