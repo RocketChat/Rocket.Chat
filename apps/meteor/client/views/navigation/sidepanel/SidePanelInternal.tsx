@@ -5,11 +5,11 @@ import { useId, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
-import SidePanelNoResults from './SidePanelNoResults';
-import SidepanelListWrapper from './SidepanelListWrapper';
 import { useOpenedRoom } from '../../../lib/RoomManager';
 import { useIsRoomFilter, type AllGroupsKeys } from '../contexts/RoomsNavigationContext';
 import { usePreventDefault } from '../sidebar/hooks/usePreventDefault';
+import SidepanelListWrapper from './SidepanelListWrapper';
+import SidePanelNoResults from './SidePanelNoResults';
 
 type SidePanelProps<R = any> = {
 	title: string;

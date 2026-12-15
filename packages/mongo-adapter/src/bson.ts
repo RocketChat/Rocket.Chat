@@ -143,7 +143,6 @@ export const compareBSONValues = (a: unknown, b: unknown): number => {
 			}
 		}
 
-		// oxlint-disable-next-line no-fallthrough -- the array loop above only exits by returning
 		case BSONType.BinData: {
 			if ((a as Uint8Array).length !== (b as Uint8Array).length) {
 				return (a as Uint8Array).length - (b as Uint8Array).length;

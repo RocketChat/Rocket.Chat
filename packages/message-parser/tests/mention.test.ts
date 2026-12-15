@@ -1,5 +1,5 @@
-import { paragraph, plain, mentionUser, mentionChannel, bold, emojiUnicode } from './helpers.js';
 import { parse } from '../src/index.js';
+import { paragraph, plain, mentionUser, mentionChannel, bold, emojiUnicode } from './helpers.js';
 
 test.each([
 	['@guilherme.gazzo', [paragraph([mentionUser('guilherme.gazzo')])]],

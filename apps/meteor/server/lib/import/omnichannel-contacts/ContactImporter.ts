@@ -3,11 +3,11 @@ import fs from 'node:fs';
 import type { IImport } from '@rocket.chat/core-typings';
 
 import { Importer, ProgressStep, ImporterWebsocket } from '..';
-import { addParsedContacts } from './addParsedContacts';
 import type { ConverterOptions } from '../classes/ImportDataConverter';
 import type { ImporterProgress } from '../classes/ImporterProgress';
 import { parse } from '../csvParser';
 import type { ImporterInfo } from '../definitions/ImporterInfo';
+import { addParsedContacts } from './addParsedContacts';
 
 export class ContactImporter extends Importer {
 	private csvParser: (csv: string) => string[][];

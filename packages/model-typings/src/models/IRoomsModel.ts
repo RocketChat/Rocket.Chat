@@ -21,9 +21,9 @@ import type {
 	FindOneAndUpdateOptions,
 } from 'mongodb';
 
+import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 import type { Updater } from '../updater';
 import type { FindPaginated, IBaseModel } from './IBaseModel';
-import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 
 export interface IChannelsWithNumberOfMessagesBetweenDate {
 	room: {
@@ -331,6 +331,10 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 		rid: string,
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
+	findDiscussionsByParentRoomId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		prid: IRoom['_id'],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
 	findDiscussionsWithOriginMessageByParentRoomId<
 		T extends Document = IRoom,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,

@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { Avatar } from '../Avatar';
 import { Box } from '../Box';
+import { avatarUrl } from './helpers';
 import Message from './Message';
 import MessageBlock from './MessageBlock';
 import MessageBody from './MessageBody';
@@ -39,7 +40,6 @@ import {
 	ThreadMessageRow,
 	ThreadMessageUnfollow,
 } from './ThreadMessage';
-import { avatarUrl } from './helpers';
 
 export default {
 	title: 'Message/Message',

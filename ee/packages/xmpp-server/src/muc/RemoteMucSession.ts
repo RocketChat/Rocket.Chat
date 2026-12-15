@@ -1,11 +1,11 @@
 import type Element from 'ltx/lib/Element';
 
 import type { MucRemoteOccupant } from '../events';
-import { MUC_STATUS, splitOccupantJid } from './stanzas';
 import { normalizeRoomJid } from '../jid/normalize';
 import { xml } from '../xml/build';
 import { buildReplace, parseReplaceId } from '../xml/correction';
 import { NS_MUC, NS_MUC_USER, NS_OCCUPANT_ID, NS_SID } from '../xml/namespaces';
+import { MUC_STATUS, splitOccupantJid } from './stanzas';
 
 const REMOTE_RESOURCE = 'rocketchat';
 

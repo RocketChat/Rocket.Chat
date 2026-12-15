@@ -2,8 +2,8 @@ import type { IRoom, Serialized } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 
-import BaseRemoveUsersModal from './BaseRemoveUsersModal';
 import { createFakeRoom } from '../../../../../../tests/mocks/data';
+import BaseRemoveUsersModal from './BaseRemoveUsersModal';
 
 const room = JSON.parse(JSON.stringify(createFakeRoom({ t: 'c', name: 'team-channel' }))) as Serialized<IRoom>;
 

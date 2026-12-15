@@ -4,8 +4,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 
-import LeaveTeamModal from './LeaveTeamModal';
 import { createFakeRoom } from '../../../../../../../tests/mocks/data';
+import LeaveTeamModal from './LeaveTeamModal';
 
 const room = JSON.parse(JSON.stringify(createFakeRoom({ t: 'c', name: 'general-room' }))) as Serialized<IRoom>;
 

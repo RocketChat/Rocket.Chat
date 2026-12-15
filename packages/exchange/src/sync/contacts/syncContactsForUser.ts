@@ -2,12 +2,12 @@ import { Settings } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 
-import type { UserContactSyncOutcome } from './syncUserContacts';
-import { syncUserContacts } from './syncUserContacts';
 import { ExchangeError } from '../../errors';
 import { getExchangeProvider } from '../../registry';
 import { resolveMailbox } from '../resolveMailboxes';
 import { acquireSyncLease } from '../syncLease';
+import type { UserContactSyncOutcome } from './syncUserContacts';
+import { syncUserContacts } from './syncUserContacts';
 
 export const syncContactsForUser = async (uid: IUser['_id']): Promise<UserContactSyncOutcome> => {
 	const provider = getExchangeProvider();

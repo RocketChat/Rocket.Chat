@@ -1,8 +1,8 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { ModalFooterAnnotationProps } from './ModalWebProps';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import type { ModalFooterAnnotationProps } from './ModalWebProps';
 
 export type { ModalFooterAnnotationProps } from './ModalWebProps';
 

@@ -1,4 +1,6 @@
 import { proxify } from './lib/proxify';
+import type { IAbacService } from './types/IAbacService';
+import type { IAccount, ILoginResult } from './types/IAccount';
 import type {
 	IAISearchService,
 	AISearchAnswerMessage,
@@ -9,8 +11,6 @@ import type {
 	AISearchStatus,
 	AISearchType,
 } from './types/IAISearchService';
-import type { IAbacService } from './types/IAbacService';
-import type { IAccount, ILoginResult } from './types/IAccount';
 import type { IAnalyticsService } from './types/IAnalyticsService';
 import type { IApiService } from './types/IApiService';
 import type { IAppsEngineService } from './types/IAppsEngineService';

@@ -12,11 +12,11 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 
-import { findTags, findTagById } from './lib/tags';
 import { API } from '../../../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
 import { getPaginationItems } from '../../../../../server/api/lib/getPaginationItems';
 import { LivechatEnterprise } from '../../../lib/omnichannel/LivechatEnterprise';
+import { findTags, findTagById } from './lib/tags';
 
 const tagResponseSchema = {
 	type: 'object',

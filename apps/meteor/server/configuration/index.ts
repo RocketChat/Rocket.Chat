@@ -1,3 +1,4 @@
+import type { ICachedSettings } from '../settings/CachedSettings';
 import { configureCAS } from './cas';
 import { configureAssets } from './configureAssets';
 import { configureBoilerplate } from './configureBoilerplate';
@@ -10,7 +11,6 @@ import { configurePassport } from './configurePassport';
 import { configureSMTP } from './configureSMTP';
 import { configureOAuth } from './oauth';
 import { configurePushNotifications } from './pushNotification';
-import type { ICachedSettings } from '../settings/CachedSettings';
 
 export async function configureServer(settings: ICachedSettings) {
 	configureBoilerplate(settings);

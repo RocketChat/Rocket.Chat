@@ -3,9 +3,9 @@ import net from 'node:net';
 import { Message } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
 
-import type { XMPPServer } from '../../src/XMPPServer';
 import type { XMPPServerEventMap } from '../../src/events';
 import { XMPPServerService } from '../../src/service/XMPPServerService';
+import type { XMPPServer } from '../../src/XMPPServer';
 
 const settings = new Map<string, unknown>();
 

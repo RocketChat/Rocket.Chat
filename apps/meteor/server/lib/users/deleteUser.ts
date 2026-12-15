@@ -16,7 +16,6 @@ import {
 	ModerationReports,
 } from '@rocket.chat/models';
 
-import { getUserSingleOwnedRooms } from './getUserSingleOwnedRooms';
 import { deleteUserContacts } from '../../../ee/server/lib/contacts/deleteUserContacts';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
@@ -32,6 +31,7 @@ import {
 import { getSubscribedRoomsForUserWithDetails, shouldRemoveOrChangeOwner } from '../rooms/getRoomsWithSingleOwner';
 import { relinquishRoomOwnerships } from '../rooms/relinquishRoomOwnerships';
 import { updateGroupDMsName } from '../rooms/updateGroupDMsName';
+import { getUserSingleOwnedRooms } from './getUserSingleOwnedRooms';
 
 async function deleteUserMessagesAndFiles(userId: string, deletedBy?: IUser['_id']): Promise<void> {
 	const store = FileUpload.getStore('Uploads');

@@ -6,11 +6,11 @@ import { GenericMenu, GenericTableRow, GenericTableCell } from '@rocket.chat/ui-
 import type { KeyboardEvent, SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { ManagedPresenceUser } from './useManagedPresenceUsers';
-import { useResetUserPresenceRules } from './useResetUserPresenceRules';
 import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
 import { UserStatus } from '../../../components/UserStatus';
 import WrappingOptionLabel from '../../../components/WrappingOptionLabel';
+import type { ManagedPresenceUser } from './useManagedPresenceUsers';
+import { useResetUserPresenceRules } from './useResetUserPresenceRules';
 
 export type UserPresenceTabRowProps = {
 	user: ManagedPresenceUser;

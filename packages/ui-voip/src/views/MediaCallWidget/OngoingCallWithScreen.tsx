@@ -2,7 +2,6 @@ import { Box, Button, ButtonGroup } from '@rocket.chat/fuselage';
 import { ActionButton, StreamVideo, ToggleButton } from '@rocket.chat/ui-media';
 import { useTranslation } from 'react-i18next';
 
-import Dialpad from './Dialpad';
 import {
 	PeerInfo,
 	Widget,
@@ -22,6 +21,7 @@ import {
 import { useMediaCallInstance } from '../../context';
 import { useMediaCallView } from '../../context/MediaCallViewContext';
 import { isUnknownPeer } from '../../utils/isUnknownPeer';
+import Dialpad from './Dialpad';
 
 const OngoingCall = () => {
 	const { t } = useTranslation();

@@ -6,12 +6,12 @@ import { useId, useState, useCallback } from 'react';
 import { FormProvider, useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import AccountProfileForm from './AccountProfileForm';
-import ActionConfirmModal from './ActionConfirmModal';
-import { getProfileInitialValues } from './getProfileInitialValues';
 import ConfirmOwnerChangeModal from '../../../components/ConfirmOwnerChangeModal';
 import ContentColumn from '../../../components/ContentColumn';
 import { useAllowPasswordChange } from '../security/useAllowPasswordChange';
+import AccountProfileForm from './AccountProfileForm';
+import ActionConfirmModal from './ActionConfirmModal';
+import { getProfileInitialValues } from './getProfileInitialValues';
 
 // TODO: enforce useMutation
 const AccountProfilePage = () => {

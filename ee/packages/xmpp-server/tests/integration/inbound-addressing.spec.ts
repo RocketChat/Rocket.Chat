@@ -9,9 +9,9 @@ import type Element from 'ltx/lib/Element';
 import { resolveConfig } from '../../src/config';
 import type { XMPPServerEventMap } from '../../src/events';
 import type { Logger } from '../../src/logger';
-import { S2SManager } from '../../src/s2s/S2SManager';
 import { generateDialbackKey } from '../../src/s2s/dialback';
 import type { XmppDnsResolver } from '../../src/s2s/dnsResolver';
+import { S2SManager } from '../../src/s2s/S2SManager';
 import { xml } from '../../src/xml/build';
 
 jest.setTimeout(30000);

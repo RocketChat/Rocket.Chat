@@ -3,8 +3,6 @@ import { Settings } from '@rocket.chat/models';
 import moment from 'moment';
 import Queue from 'queue-fifo';
 
-import * as localHandlerModules from './localHandlers';
-import * as peerHandlerModules from './peerHandlers';
 import { withThrottling } from '../../../../lib/utils/highOrderFunctions';
 import { callbacks } from '../../../lib/callbacks';
 import { afterLeaveRoomCallback } from '../../../lib/callbacks/afterLeaveRoomCallback';
@@ -13,6 +11,8 @@ import { notifyOnSettingChangedById } from '../../../lib/notifyListener';
 import { updateAuditedBySystem } from '../../../settings/lib/auditedSettingUpdates';
 import * as servers from '../servers';
 import type { LocalCommand } from '../servers/RFC2813/localCommandHandlers';
+import * as localHandlerModules from './localHandlers';
+import * as peerHandlerModules from './peerHandlers';
 
 const logger = new Logger('IRC Bridge');
 const queueLogger = logger.section('Queue');

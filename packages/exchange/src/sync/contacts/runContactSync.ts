@@ -1,7 +1,6 @@
 import { Settings } from '@rocket.chat/core-services';
 import { ExchangeContactSyncState, Users } from '@rocket.chat/models';
 
-import { syncUserContacts } from './syncUserContacts';
 import { isExchangeError } from '../../errors';
 import { logger } from '../../logger';
 import { getExchangeProvider, isServerSyncEnabled } from '../../registry';
@@ -10,6 +9,7 @@ import { MAILBOX_CONCURRENCY } from '../limits';
 import { iterateMailboxCandidates } from '../resolveMailboxes';
 import { acquireSyncLease } from '../syncLease';
 import { createThrottledStreak } from '../throttledStreak';
+import { syncUserContacts } from './syncUserContacts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

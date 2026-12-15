@@ -3,8 +3,8 @@ import { MessageBlock } from '@rocket.chat/fuselage';
 import { UiKitComponent, UiKitMessage as UiKitMessageSurfaceRender, UiKitContext } from '@rocket.chat/fuselage-ui-kit';
 import type { MessageSurfaceLayout } from '@rocket.chat/ui-kit';
 
-import { useMessageBlockContextValue } from './useMessageBlockContextValue';
 import GazzodownText from '../../GazzodownText';
+import { useMessageBlockContextValue } from './useMessageBlockContextValue';
 
 export type UiKitMessageBlockProps = {
 	rid: IRoom['_id'];

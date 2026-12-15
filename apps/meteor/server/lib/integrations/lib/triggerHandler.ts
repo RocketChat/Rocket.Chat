@@ -14,15 +14,15 @@ import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 import { wrapExceptions } from '@rocket.chat/tools';
 import _ from 'underscore';
 
-import type { OutgoingRequestData } from './ScriptEngine';
-import { IsolatedVMScriptEngine } from './isolated-vm/isolated-vm';
-import { updateHistory } from './updateHistory';
 import { outgoingEvents } from '../../../../lib/integrations/outgoingEvents';
 import { settings } from '../../../settings';
 import { processWebhookMessage } from '../../messages/processWebhookMessage';
 import { notifyOnIntegrationChangedById } from '../../notifyListener';
 import { getRoomByNameOrIdWithOptionToJoin } from '../../rooms/getRoomByNameOrIdWithOptionToJoin';
 import { outgoingLogger } from '../logger';
+import { IsolatedVMScriptEngine } from './isolated-vm/isolated-vm';
+import type { OutgoingRequestData } from './ScriptEngine';
+import { updateHistory } from './updateHistory';
 
 type Trigger = Record<string, Record<string, IOutgoingIntegration>>;
 

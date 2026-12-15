@@ -13,7 +13,6 @@ import Playground from './Pages/Playground';
 import Prototype from './Pages/Prototype';
 import SignInToWorkspace from './Pages/SignInSignUp';
 import routes from './Routes/Routes';
-
 import './App.css';
 import './_global.css';
 import './cssVariables.css';

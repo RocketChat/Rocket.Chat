@@ -13,10 +13,10 @@ import type {
 	MessageTypesValues,
 } from '@rocket.chat/core-typings';
 
-import { ajv, ajvQuery } from './Ajv';
-import { paginationQueryProperties } from './pagination';
 import type { PaginatedRequest } from '../helpers/PaginatedRequest';
 import type { PaginatedResult } from '../helpers/PaginatedResult';
+import { ajv, ajvQuery } from './Ajv';
+import { paginationQueryProperties } from './pagination';
 
 type RoomsAutoCompleteChannelAndPrivateProps = { selector: string };
 

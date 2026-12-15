@@ -56,8 +56,8 @@ import { executeUpdateMessage } from '../../meteor-methods/messages/updateMessag
 import { ignoreUser } from '../../meteor-methods/users/ignoreUser';
 import { getMessageHistory } from '../../publications/messages';
 import { settings } from '../../settings';
-import { applyBreakingChanges, type ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import { applyBreakingChanges, type ExtractRoutesFromAPI } from '../ApiClass';
 import { assertValidMessageBlocks } from '../lib/assertValidMessageBlocks';
 import { getPaginationItems } from '../lib/getPaginationItems';
 import { findDiscussionsFromRoom, findMentionedMessages, findStarredMessages } from '../lib/messages';

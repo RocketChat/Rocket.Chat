@@ -11,6 +11,9 @@
 	"trailingComma": "all",
 	"useTabs": true,
 	"sortPackageJson": false,
+	"sortImports": {
+		"groups": ["builtin", ["external", "internal", "subpath"], ["parent", "sibling", "index"], "unknown"]
+	},
 	"ignorePatterns": [
 		"**/dist",
 		"**/coverage",

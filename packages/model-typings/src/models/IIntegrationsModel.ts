@@ -1,8 +1,8 @@
 import type { IIntegration, IUser } from '@rocket.chat/core-typings';
 import type { AggregateOptions, FindCursor, Document, UpdateOptions } from 'mongodb';
 
-import type { IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
+import type { IBaseModel } from './IBaseModel';
 
 export type IntegrationsStatistics = {
 	totalIntegrations: number;

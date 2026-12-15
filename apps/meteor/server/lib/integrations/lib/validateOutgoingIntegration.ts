@@ -2,11 +2,11 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser, INewOutgoingIntegration, IOutgoingIntegration, IUpdateOutgoingIntegration } from '@rocket.chat/core-typings';
 import { Subscriptions, Users, Rooms } from '@rocket.chat/models';
 
-import { isScriptEngineFrozen } from './validateScriptEngine';
-import { validateScriptSyntax } from './validateScriptSyntax';
 import { outgoingEvents } from '../../../../lib/integrations/outgoingEvents';
 import { parseCSV } from '../../../../lib/utils/parseCSV';
 import { hasPermissionAsync } from '../../authorization/hasPermission';
+import { isScriptEngineFrozen } from './validateScriptEngine';
+import { validateScriptSyntax } from './validateScriptSyntax';
 
 const scopedChannels = ['all_public_channels', 'all_private_groups', 'all_direct_messages'];
 const validChannelChars = ['@', '#'];

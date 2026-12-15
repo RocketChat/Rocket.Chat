@@ -3,6 +3,8 @@ import { createRef } from 'react';
 import type { MouseEvent, RefObject } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test';
 
+import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation, expectTabOrder } from '../../testing/g0';
+import { IconButton } from '../Button';
 import Item from './Item';
 import ItemActions from './ItemActions';
 import ItemContent from './ItemContent';
@@ -20,8 +22,6 @@ import ItemMeta from './ItemMeta';
 import ItemRow from './ItemRow';
 import ItemSkeleton from './ItemSkeleton';
 import ItemTitle from './ItemTitle';
-import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation, expectTabOrder } from '../../testing/g0';
-import { IconButton } from '../Button';
 
 // G0 characterization of the Item family on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.

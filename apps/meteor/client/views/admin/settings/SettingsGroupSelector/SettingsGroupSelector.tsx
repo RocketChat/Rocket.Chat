@@ -1,13 +1,13 @@
 import type { ISetting } from '@rocket.chat/core-typings';
 import { useSettingStructure } from '@rocket.chat/ui-contexts';
 
-import SettingsGroupPageSkeleton from '../SettingsGroupPage/SettingsGroupPageSkeleton';
 import BaseGroupPage from '../groups/BaseGroupPage';
 import EnterpriseGroupPage from '../groups/EnterpriseGroupPage';
 import ExchangeGroupPage from '../groups/ExchangeGroupPage';
 import LDAPGroupPage from '../groups/LDAPGroupPage';
 import OAuthGroupPage from '../groups/OAuthGroupPage';
 import SAMLGroupPage from '../groups/SAMLGroupPage';
+import SettingsGroupPageSkeleton from '../SettingsGroupPage/SettingsGroupPageSkeleton';
 
 export type SettingsGroupSelectorProps = {
 	groupId: ISetting['_id'];

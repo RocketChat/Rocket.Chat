@@ -5,9 +5,9 @@ import { expect } from 'chai';
 import { MongoServerError } from 'mongodb';
 import sinon from 'sinon';
 
-import type { UserContactSyncOutcome } from './syncUserContacts';
 import { ExchangeError } from '../../errors';
 import * as syncLimits from '../limits';
+import type { UserContactSyncOutcome } from './syncUserContacts';
 
 const { MAILBOX_CONCURRENCY } = syncLimits;
 

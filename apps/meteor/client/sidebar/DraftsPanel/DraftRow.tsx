@@ -1,10 +1,10 @@
 import { useRouteParameter } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 
-import type { Draft } from './useDrafts';
 import { useIsOpenedRoom } from '../../lib/RoomManager';
 import type { RoomListRowProps } from '../RoomList/RoomListRow';
 import SidebarItemTemplateWithData from '../RoomList/SidebarItemTemplateWithData';
+import type { Draft } from './useDrafts';
 
 type DraftRowProps = Pick<RoomListRowProps, 'data' | 'videoConfActions'> & {
 	draft: Draft;

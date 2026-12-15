@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 
-import { handleDdpUpgrade } from './websocket';
 import { addUpgradeHandler, httpApp } from '../http/httpServer';
 import { getRootUrlPathPrefix } from '../rootUrl';
+import { handleDdpUpgrade } from './websocket';
 
 addUpgradeHandler(handleDdpUpgrade);
 

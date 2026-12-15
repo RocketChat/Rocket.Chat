@@ -1,9 +1,9 @@
 import { styled, View } from '@tamagui/core';
 
-import type { ModalIconProps } from './ModalWebProps';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import { Icon } from '../Icon';
+import type { ModalIconProps } from './ModalWebProps';
 
 export type { ModalIconProps } from './ModalWebProps';
 

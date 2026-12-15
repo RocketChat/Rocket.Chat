@@ -1,8 +1,8 @@
-import type { AppManager } from '@rocket.chat/apps/dist/server/AppManager';
-import type { IMarketplaceInfo } from '@rocket.chat/apps/dist/server/marketplace/IMarketplaceInfo';
 import { AppStatus, AppStatusUtils } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { IAppInfo } from '@rocket.chat/apps-engine/definition/metadata';
 import type { IPermission } from '@rocket.chat/apps-engine/definition/permissions/IPermission';
+import type { AppManager } from '@rocket.chat/apps/dist/server/AppManager';
+import type { IMarketplaceInfo } from '@rocket.chat/apps/dist/server/marketplace/IMarketplaceInfo';
 import type { AppStatusReport } from '@rocket.chat/core-services';
 import type { IMessage, IUser } from '@rocket.chat/core-typings';
 import { License } from '@rocket.chat/license';
@@ -11,12 +11,6 @@ import { Settings, Users } from '@rocket.chat/models';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 import * as z from 'zod';
 
-import { registerActionButtonsHandler } from './endpoints/actionButtonsHandler';
-import { registerAppGeneralLogsHandler } from './endpoints/appGeneralLogsHandler';
-import { registerAppLogsDistinctInstanceHandler } from './endpoints/appLogsDistinctInstanceHandler';
-import { registerAppLogsExportHandler } from './endpoints/appLogsExportHandler';
-import { registerAppLogsHandler } from './endpoints/appLogsHandler';
-import { registerAppsCountHandler } from './endpoints/appsCountHandler';
 import { CloudOfflineLicenseError } from '../../../../lib/errors/CloudOfflineLicenseError';
 import { Info } from '../../../../rocketchat.info';
 import { API } from '../../../../server/api';
@@ -44,6 +38,12 @@ import {
 import type { AppServerOrchestrator } from '../../lib/apps/orchestrator';
 import { Apps } from '../../lib/apps/orchestrator';
 import { canEnableApp } from '../../lib/license/canEnableApp';
+import { registerActionButtonsHandler } from './endpoints/actionButtonsHandler';
+import { registerAppGeneralLogsHandler } from './endpoints/appGeneralLogsHandler';
+import { registerAppLogsDistinctInstanceHandler } from './endpoints/appLogsDistinctInstanceHandler';
+import { registerAppLogsExportHandler } from './endpoints/appLogsExportHandler';
+import { registerAppLogsHandler } from './endpoints/appLogsHandler';
+import { registerAppsCountHandler } from './endpoints/appsCountHandler';
 
 const rocketChatVersion = Info.version;
 const appsEngineVersionForMarketplace = Info.marketplaceApiVersion.replace(/-.*/g, '');

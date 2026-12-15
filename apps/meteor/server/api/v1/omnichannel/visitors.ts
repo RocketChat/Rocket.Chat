@@ -11,6 +11,9 @@ import {
 import { escapeRegExp } from '@rocket.chat/tools';
 
 import { API } from '../..';
+import { canAccessRoomAsync } from '../../../lib/authorization';
+import { normalizeMessagesForUser } from '../../../lib/utils/lib/normalizeMessagesForUser';
+import { getPaginationItems } from '../../lib/getPaginationItems';
 import {
 	findVisitorInfo,
 	findVisitedPages,
@@ -19,9 +22,6 @@ import {
 	findVisitorsToAutocomplete,
 	findVisitorsByEmailOrPhoneOrNameOrUsernameOrCustomField,
 } from './lib/visitors';
-import { canAccessRoomAsync } from '../../../lib/authorization';
-import { normalizeMessagesForUser } from '../../../lib/utils/lib/normalizeMessagesForUser';
-import { getPaginationItems } from '../../lib/getPaginationItems';
 
 API.v1.addRoute(
 	'livechat/visitors.info',

@@ -4,12 +4,12 @@ import type { ImportedContact } from '@rocket.chat/model-typings';
 import { Contacts, ExchangeContactSyncState } from '@rocket.chat/models';
 import { normalizeE164 } from '@rocket.chat/tools';
 
-import { deleteContactAvatars, deleteFolderContactAvatars, saveContactAvatar } from './contactAvatars';
 import type { IExchangeProvider } from '../../definition/IExchangeProvider';
 import type { ExchangeContactUpsert } from '../../definition/types';
 import { FATAL_CODES, isExchangeError } from '../../errors';
 import { logger } from '../../logger';
 import { scrubForLog, scrubText } from '../../scrub';
+import { deleteContactAvatars, deleteFolderContactAvatars, saveContactAvatar } from './contactAvatars';
 
 const MAX_CONTACT_PAGES = 50;
 

@@ -12,15 +12,15 @@ import {
 import { usePermission, useRouteParameter, useSetModal } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import ReviewContactModal from './ReviewContactModal';
-import ContactIdentity from './layout/ContactIdentity';
-import ContactSummary from './layout/ContactSummary';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import { useContactRoute } from '../../hooks/useContactRoute';
 import { useValidCustomFields } from '../hooks/useValidCustomFields';
 import ContactInfoChannels from '../tabs/ContactInfoChannels';
 import ContactInfoDetails from '../tabs/ContactInfoDetails';
 import ContactInfoHistory from '../tabs/ContactInfoHistory';
+import ContactIdentity from './layout/ContactIdentity';
+import ContactSummary from './layout/ContactSummary';
+import ReviewContactModal from './ReviewContactModal';
 
 export type ContactInfoProps = {
 	contact: Serialized<ILivechatContact>;

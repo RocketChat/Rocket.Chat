@@ -1,10 +1,10 @@
 import { memo } from 'react';
 
+import { THUMBNAIL_RING_WIDTH } from '../lib/speakingRing.js';
+import type { TileParticipant } from '../lib/stageTiles.js';
 import type { TileFrameProps } from './TileFrame.js';
 import TileFrame from './TileFrame.js';
 import TilePicture from './TilePicture.js';
-import { THUMBNAIL_RING_WIDTH } from '../lib/speakingRing.js';
-import type { TileParticipant } from '../lib/stageTiles.js';
 
 export type SelfThumbnailProps = TileParticipant & Pick<TileFrameProps, 'sendHeight' | 'participantId'>;
 

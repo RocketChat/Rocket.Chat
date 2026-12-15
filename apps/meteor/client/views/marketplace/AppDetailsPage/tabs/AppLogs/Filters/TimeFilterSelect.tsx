@@ -11,9 +11,9 @@ import type { ComponentProps } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { useAppLogsFilterFormContext } from '../useAppLogsFilterForm';
 import type { DateTimeModalFormData } from './DateTimeModal';
 import { DateTimeModal } from './DateTimeModal';
-import { useAppLogsFilterFormContext } from '../useAppLogsFilterForm';
 
 type DateRange = {
 	start: Date;

@@ -2,13 +2,13 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import MessageBox from './MessageBox';
-import type { createComposerAPI } from './createComposerAPI';
 import type { ChatAPI } from '../../../../lib/chats/ChatAPI';
 import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
 import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import type { createComposerAPI } from './createComposerAPI';
+import MessageBox from './MessageBox';
 
 jest.mock('../../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: { getRoomDirectives: () => ({ canSendMessage: () => true }) },

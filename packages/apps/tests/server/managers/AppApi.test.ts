@@ -4,8 +4,8 @@ import { describe, it } from 'node:test';
 import type { IApi } from '@rocket.chat/apps-engine/definition/api';
 import type { IApiEndpoint } from '@rocket.chat/apps-engine/definition/api/IApiEndpoint';
 
-import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 import { AppApi } from '../../../src/server/managers/AppApi';
+import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 
 describe('AppApi', () => {
 	it('ensureAppApi', () => {

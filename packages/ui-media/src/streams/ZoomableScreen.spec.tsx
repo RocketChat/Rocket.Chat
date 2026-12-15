@@ -3,9 +3,9 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
-import ZoomableScreen from './ZoomableScreen.js';
-import { useScreenZoom } from './useScreenZoom.js';
 import ScreenZoomStepper from '../components/ScreenZoomStepper.js';
+import { useScreenZoom } from './useScreenZoom.js';
+import ZoomableScreen from './ZoomableScreen.js';
 
 const LABEL = 'Ada Lovelace — screen';
 

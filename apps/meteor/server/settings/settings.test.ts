@@ -3,10 +3,10 @@ import { beforeEach, describe, it } from 'node:test';
 import { expect, spy } from 'chai';
 
 import { CachedSettings } from './CachedSettings';
-import { SettingsRegistry } from './SettingsRegistry';
 import { getSettingDefaults } from './functions/getSettingDefaults';
-import { getSettingSchemaValidator, registerSettingSchema } from './functions/settingSchemas';
 import { Settings } from './functions/settings.mocks';
+import { getSettingSchemaValidator, registerSettingSchema } from './functions/settingSchemas';
+import { SettingsRegistry } from './SettingsRegistry';
 
 const testSetting = getSettingDefaults({
 	_id: 'my_dummy_setting',

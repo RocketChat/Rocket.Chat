@@ -4,6 +4,8 @@ import { Palette } from '@rocket.chat/fuselage';
 import { useTimeAgo } from '@rocket.chat/ui-client';
 import { useUserPreference } from '@rocket.chat/ui-contexts';
 
+import { toPlainTextRoot } from '../../../../lib/toPlainTextRoot';
+import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachments';
 import MessageContentBody from '../../MessageContentBody';
 import Attachments from '../Attachments';
 import type { AudioAttachmentSource } from './file/AudioAttachment';
@@ -15,8 +17,6 @@ import AttachmentContent from './structure/AttachmentContent';
 import AttachmentDetails from './structure/AttachmentDetails';
 import AttachmentInner from './structure/AttachmentInner';
 import AttachmentMessageLink from './structure/AttachmentMessageLink';
-import { toPlainTextRoot } from '../../../../lib/toPlainTextRoot';
-import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachments';
 
 // TODO: remove this team collaboration
 const quoteStyles = css`

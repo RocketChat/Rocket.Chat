@@ -4,9 +4,9 @@ import type { MouseEvent } from 'react';
 import { useCallback, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ThreadListMessage from './ThreadListMessage';
 import { normalizeThreadMessage } from '../../../../../lib/normalizeThreadMessage';
 import { useDecryptedMessage } from '../hooks/useDecryptedMessage';
+import ThreadListMessage from './ThreadListMessage';
 
 export type ThreadListItemProps = {
 	thread: IThreadMainMessage;

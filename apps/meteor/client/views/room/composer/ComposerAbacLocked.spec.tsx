@@ -6,8 +6,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
-import ComposerAbacLocked from './ComposerAbacLocked';
 import { createFakeRoom } from '../../../../tests/mocks/data';
+import ComposerAbacLocked from './ComposerAbacLocked';
 
 let currentRoom: IRoom;
 const canManage = jest.fn(() => false);

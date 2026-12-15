@@ -1,12 +1,12 @@
 import type { IUser } from '@rocket.chat/core-typings';
 import { Contacts, ExchangeContactSyncState } from '@rocket.chat/models';
 
-import { deleteFolderContactAvatars } from './contactAvatars';
-import { syncContactFolder } from './syncContactFolder';
 import type { IExchangeProvider } from '../../definition/IExchangeProvider';
 import { FATAL_CODES, isExchangeError } from '../../errors';
 import { logger } from '../../logger';
 import { scrubForLog } from '../../scrub';
+import { deleteFolderContactAvatars } from './contactAvatars';
+import { syncContactFolder } from './syncContactFolder';
 
 export type UserContactSyncOutcome = {
 	folders: number;

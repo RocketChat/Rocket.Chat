@@ -4,8 +4,8 @@ import type { Logger } from '@rocket.chat/logger';
 import { censorUrl } from '@rocket.chat/tools';
 import type { MiddlewareHandler } from 'hono';
 
-import { getRemoteAddress } from './remoteAddressMiddleware';
 import { getRestPayload } from '../../../lib/logger/logPayloads';
+import { getRemoteAddress } from './remoteAddressMiddleware';
 
 export const loggerMiddleware =
 	(logger: Logger): MiddlewareHandler =>

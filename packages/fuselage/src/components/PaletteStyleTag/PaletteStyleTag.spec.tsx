@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 
-import PaletteStyleTag from './PaletteStyleTag';
 import { OwnerDocument } from '../../contexts';
 import { tamaguiConfig } from '../../tamagui.config';
 import { render } from '../../testing';
 import { dark, highContrast, light } from './lib/themePalettes';
+import PaletteStyleTag from './PaletteStyleTag';
 
 const styleOf = (id: string) => document.querySelector(`#${id}`)?.innerHTML ?? '';
 
