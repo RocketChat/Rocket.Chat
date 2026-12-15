@@ -4,7 +4,7 @@ import { literal } from './lib/literal.mts';
 import type { Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
-import { fontScale, offScale, percent, radius, size, space, themed } from './lib/tokens.mts';
+import { fontScale, offScale, percent, radius, size, space, themed, zIndex } from './lib/tokens.mts';
 import { webDefaults } from './lib/webDefaults.mts';
 
 const component = (file: string) => join(import.meta.dirname, '../../src/components/Sidebar', file);
@@ -200,6 +200,8 @@ const generateGroupTitle = () =>
 			'actionsFrame',
 			webDefaults({
 				render: 'div',
+				position: 'relative',
+				zIndex: zIndex('raised'),
 				display: 'flex',
 				alignItems: 'center',
 				flexShrink: 0,

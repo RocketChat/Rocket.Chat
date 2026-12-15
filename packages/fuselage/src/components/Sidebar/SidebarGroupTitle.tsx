@@ -41,6 +41,8 @@ const actionsFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
+	position: 'relative',
+	zIndex: '$zIndex.raised',
 	marginInlineEnd: 'auto',
 } as const;
 
@@ -194,15 +196,11 @@ export const SidebarGroupTitle = ({
 				<>
 					{/* The toggle grows on its own; the slot keeps it to the room its title needs, so the actions follow it */}
 					<ToggleSlotFrame>{toggle}</ToggleSlotFrame>
-					{/* Only a container: it keeps the actions' activation from reaching the header and acts on nothing itself */}
 					<ActionsFrame
 						className='rcx-sidebar-collapse-group__actions'
 						render={
 							<div
 								ref={actionsProps.ref}
-								role={actionsProps.role}
-								onClick={actionsProps.onClick}
-								onKeyDown={actionsProps.onKeyDown}
 								onFocusCapture={actionsProps.onFocusCapture}
 								onBlurCapture={actionsProps.onBlurCapture}
 							/>

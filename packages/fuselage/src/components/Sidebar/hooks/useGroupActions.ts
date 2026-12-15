@@ -1,19 +1,8 @@
-import type { FocusEvent, KeyboardEvent, MouseEvent } from 'react';
 import { useLayoutEffect, useRef } from 'react';
 
-// The actions sit outside the toggle, so activating one neither collapses nor expands the group; every other key
-// still bubbles, so the list keeps its shortcuts.
-const stopPropagation = (event: MouseEvent) => event.stopPropagation();
-const stopActivationKeys = (event: KeyboardEvent) => {
-	if (event.key === 'Enter' || event.key === ' ') {
-		event.stopPropagation();
-	}
-};
-
 /**
- * What the actions of a group header need from the web: the handlers that keep their activation from reaching the
- * header, and the refs that bring focus back to the title when a focused action disappears. The header's frame module
- * stays free of DOM types.
+ * What the actions of a group header need from the web: the refs that bring focus back to the title when a focused
+ * action disappears. The header's frame module stays free of DOM types.
  */
 export const useGroupActions = () => {
 	const titleRef = useRef<HTMLElement>(null);
@@ -31,13 +20,10 @@ export const useGroupActions = () => {
 
 	const actionsProps = {
 		ref: actionsRef,
-		role: 'presentation' as const,
-		onClick: stopPropagation,
-		onKeyDown: stopActivationKeys,
-		onFocusCapture: (_event: FocusEvent) => {
+		onFocusCapture: () => {
 			focusInActions.current = true;
 		},
-		onBlurCapture: (_event: FocusEvent) => {
+		onBlurCapture: () => {
 			focusInActions.current = false;
 		},
 	};

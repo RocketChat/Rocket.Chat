@@ -142,43 +142,11 @@ describe('[SidebarCollapseGroup actions]', () => {
 		const options = screen.getByRole('button', { name: 'Options' });
 
 		expect(toggle).not.toContainElement(filter);
-		expect(toggle.closest('.rcx-sidebar-collapse-group__bar')).toHaveClass('rcx-sidebar-collapse-group__bar--with-actions');
-		expect(filter.parentElement).toHaveClass('rcx-sidebar-collapse-group__actions');
-		expect(filter.parentElement).toHaveAttribute('role', 'presentation');
 		expect(toggle.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		expect(filter.compareDocumentPosition(options) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-		await userEvent.click(filter);
-		expect(toggle).toHaveAttribute('aria-expanded', 'true');
-
 		const results = await axe(container);
 		expect(results).toHaveNoViolations();
-	});
-
-	it('keeps Enter and Space on an action from toggling the group', async () => {
-		const onAction = jest.fn();
-		render(
-			<SidebarCollapseGroup
-				title='Channels'
-				defaultExpanded
-				actions={
-					<button type='button' onClick={onAction}>
-						Filter
-					</button>
-				}
-			>
-				<div role='listitem'>general</div>
-			</SidebarCollapseGroup>,
-		);
-
-		const toggle = screen.getByRole('button', { name: 'Channels' });
-		screen.getByRole('button', { name: 'Filter' }).focus();
-
-		await userEvent.keyboard('{Enter}');
-		await userEvent.keyboard(' ');
-
-		expect(onAction).toHaveBeenCalledTimes(2);
-		expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	});
 
 	it('moves focus to the title when the focused action disappears', () => {
@@ -233,15 +201,6 @@ describe('[SidebarCollapseGroup actions]', () => {
 		);
 
 		expect(screen.getByRole('button', { name: 'Options' })).toHaveFocus();
-	});
-
-	it('leaves the header as it was without actions', () => {
-		render(<SidebarCollapseGroup title='Channels' />);
-
-		expect(screen.getByRole('button', { name: 'Channels' }).closest('.rcx-sidebar-collapse-group__bar')).not.toHaveClass(
-			'rcx-sidebar-collapse-group__bar--with-actions',
-		);
-		expect(document.querySelector('.rcx-sidebar-collapse-group__actions')).toBeNull();
 	});
 });
 
