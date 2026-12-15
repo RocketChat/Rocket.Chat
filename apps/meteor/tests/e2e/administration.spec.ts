@@ -238,6 +238,7 @@ test.describe.parallel('administration', () => {
 
 				await poAdminRooms.getRoomRow(targetChannel).click();
 				await expect(poAdminRooms.editRoom.defaultInput).toBeChecked();
+				await poAdminRooms.toastMessage.dismissToast();
 				await poAdminRooms.editRoom.close();
 			});
 
@@ -250,6 +251,7 @@ test.describe.parallel('administration', () => {
 
 				await poAdminRooms.getRoomRow(targetChannel).click();
 				await expect(poAdminRooms.editRoom.favoriteInput).toBeChecked();
+				await poAdminRooms.toastMessage.dismissToast();
 				await poAdminRooms.editRoom.close();
 			});
 
