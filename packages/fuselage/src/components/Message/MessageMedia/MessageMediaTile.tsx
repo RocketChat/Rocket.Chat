@@ -67,6 +67,17 @@ const messageMediaTilePress = {
 	},
 } as const;
 
+// names the image of a tile that does nothing when pressed
+const messageMediaTileReadOnly = {
+	display: 'block',
+	render: 'div',
+	position: 'absolute',
+	top: 0,
+	right: 0,
+	bottom: 0,
+	left: 0,
+} as const;
+
 const messageMediaTileOverflow = {
 	display: 'flex',
 	flexDirection: 'row',
@@ -120,6 +131,7 @@ const TileFrame = styled(View, {
 });
 const ImageFrame = styled(View, { ...messageMediaTileImage });
 const PressFrame = styled(View, { ...messageMediaTilePress });
+const ReadOnlyFrame = styled(View, { ...messageMediaTileReadOnly });
 const OverflowFrame = styled(Text, { ...messageMediaTileOverflow });
 const ToolbarSlotFrame = styled(View, { ...messageMediaTileToolbarSlot });
 
@@ -137,6 +149,7 @@ const MessageMediaTile = (props: MessageMediaTileProps) => {
 	const overflowCount = (props.overflowCount ?? 0) + (slot?.hidden ?? 0);
 	const overflowName = slot?.hidden && slot.overflowLabel ? slot.overflowLabel(alt, overflowCount) : undefined;
 	const pressable = Boolean(props.onPress || props.onClick);
+	const skipped = outOfTabOrder || props.disabled;
 	// a button out of the tab order keeps its toolbar out too, except under the pointer
 	const toolbarInert = pressable && tabIndex === -1 && !hovered;
 	const label = props['aria-label'] ?? overflowName ?? (alt || undefined);
@@ -145,7 +158,7 @@ const MessageMediaTile = (props: MessageMediaTileProps) => {
 	useEffect(() => {
 		repair?.();
 		return repair;
-	}, [repair, outOfTabOrder, pressable]);
+	}, [repair, skipped, pressable]);
 
 	return (
 		<TileFrame
@@ -153,19 +166,9 @@ const MessageMediaTile = (props: MessageMediaTileProps) => {
 			className={cx('rcx-message-media__tile', props.className)}
 			render={<div onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)} onFocus={slot?.activate} />}
 		>
-			{src && (
-				<ImageFrame
-					render={
-						pressable ? (
-							<img src={src} alt='' aria-hidden='true' draggable={false} />
-						) : (
-							<img src={src} alt={label ?? ''} draggable={false} />
-						)
-					}
-				/>
-			)}
+			{src && <ImageFrame render={<img src={src} alt='' aria-hidden='true' draggable={false} />} />}
 			{overflowCount > 0 && <OverflowFrame>{`+${overflowCount}`}</OverflowFrame>}
-			{pressable && (
+			{pressable ? (
 				<PressTarget press={props}>
 					<PressFrame
 						className='rcx-message-media__tile-press'
@@ -177,7 +180,7 @@ const MessageMediaTile = (props: MessageMediaTileProps) => {
 								type='button'
 								aria-label={label}
 								data-mosaic-index={slot?.index}
-								data-mosaic-skip={outOfTabOrder || undefined}
+								data-mosaic-skip={skipped || undefined}
 								ref={props.ref}
 								id={props.id}
 								title={props.title}
@@ -190,6 +193,8 @@ const MessageMediaTile = (props: MessageMediaTileProps) => {
 						}
 					/>
 				</PressTarget>
+			) : (
+				<ReadOnlyFrame render={<div {...ariaAndDataAttributes(props)} role='img' aria-label={label} id={props.id} title={props.title} />} />
 			)}
 			{toolbar && <ToolbarSlotFrame render={<div inert={toolbarInert} />}>{toolbar}</ToolbarSlotFrame>}
 		</TileFrame>

@@ -62,7 +62,7 @@ export const useMosaicRovingFocus = (
 	// the active tile may have left the tab order: hand the album's tab stop to the first tile still in it
 	const repair = useCallback(() => {
 		const frame = frameRef.current;
-		if (!frame || ownTiles(frame, '[data-mosaic-index][tabindex="0"]').length > 0) {
+		if (!frame || ownTiles(frame, '[data-mosaic-index]:not([data-mosaic-skip])[tabindex="0"]').length > 0) {
 			return;
 		}
 		const first = reachableTiles(frame)[0];
