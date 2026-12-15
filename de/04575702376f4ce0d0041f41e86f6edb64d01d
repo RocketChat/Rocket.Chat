@@ -1,0 +1,39 @@
+ee/packages/xmpp-server/src/service/XMPPServerService.ts
+  s_b10171cbe51f8b::t_5916b1f16dfcb4 687
+ee/packages/xmpp-server/docs/specs/hosted-muc.md
+  s_b10171cbe51f8b::t_5916b1f16dfcb4 115,175
+ee/packages/xmpp-server/src/XMPPServer.spec.ts
+  s_b10171cbe51f8b::t_5916b1f16dfcb4 106
+ee/packages/xmpp-server/src/xml/errors.spec.ts
+  s_b10171cbe51f8b::t_5916b1f16dfcb4 10
+ee/packages/xmpp-server/src/XMPPServer.ts
+  s_b10171cbe51f8b::t_5916b1f16dfcb4 353
+ee/packages/xmpp-server/src/muc/MucService.spec.ts
+  s_b10171cbe51f8b::t_5916b1f16dfcb4 137,236
+ee/packages/xmpp-server/src/muc/MucRoom.ts
+  s_b10171cbe51f8b::t_5916b1f16dfcb4 286
+ee/packages/xmpp-server/tests/integration/muc.spec.ts
+  s_b10171cbe51f8b::t_5916b1f16dfcb4 185,212
+ee/packages/xmpp-server/tests/end-to-end/hosted-muc.spec.ts
+  s_b10171cbe51f8b::t_5916b1f16dfcb4 513
+ee/packages/xmpp-server/src/muc/MucService.ts
+  s_b10171cbe51f8b::t_5916b1f16dfcb4 16,140
+ee/packages/xmpp-server/src/muc/MucRoom.spec.ts
+  s_b10171cbe51f8b::t_5916b1f16dfcb4 396,418,436
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "de04575702376f4ce0d0041f41e86f6edb64d01d",
+  "prompts": {},
+  "sessions": {
+    "s_b10171cbe51f8b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33cc323e-fb56-448a-a74c-719795c3646e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
