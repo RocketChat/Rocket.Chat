@@ -59,7 +59,7 @@ node docs/proposals/apps-runtime-sdk-ipc/benchmarks/shaped-runtime-probe.mjs
 
 ## Recorded results
 
-Zod 4.3.6, TypeBox 0.34.33, AJV 8.20.0, on 2026-09-22.
+Zod 4.3 (patch 6, measured before the move to 4.6), TypeBox 0.34.33, AJV 8.20.0, on 2026-09-22.
 
 | Measurement | Result |
 | --- | --- |

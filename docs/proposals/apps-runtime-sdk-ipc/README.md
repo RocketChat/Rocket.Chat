@@ -76,7 +76,7 @@ export const hostContract = {
 	livechat,
 	http,
 	appResource,
-	runtime, // ready, log, unhandledRejection, uncaughtException — all notification()
+	runtime, // runtime.ready, runtime.log, runtime.unhandledRejection, runtime.uncaughtException — all notification()
 	// …
 };
 
@@ -249,8 +249,9 @@ async dispatch(message, ctx) {
 - **A test calls `call` directly.** It then checks a handler, its middleware and its validation
   without an envelope. A test calls `dispatch` to check the codes.
 
-`handleBridgeMessage`, the `bridges:` prefix check and the `switch` over notification names in
-`handleIncomingMessage` all go. The controller calls `dispatch` and sends what it returns.
+The `switch` over notification names in `handleIncomingMessage` went in C. The controller calls
+`dispatch` for every method that does not start with `bridges:`, and sends what it returns.
+`handleBridgeMessage` and the `bridges:` prefix check go in E.
 
 ### Context and caller identity
 
@@ -260,11 +261,15 @@ The controller builds one context per subprocess:
 type HostContext = {
 	appId: string;                    // from appPackage.info.id — the connection knows it
 	bridges: AppBridges;
-	appResourceBridge: AppResourceBridge;
-	isRestarting(): boolean;
 	debug: debug.Debugger;
+	onReady: () => void;              // the runtime hooks that C adds
+	onLog: (params: unknown[]) => void;
+	onUnhandledError: (kind: UnhandledErrorKind, error: string) => Promise<void> | void;
 };
 ```
+
+D2 adds `appResourceBridge: AppResourceBridge` and `isRestarting(): boolean` with the `appResource`
+domain.
 
 `HostContext` is a host type. The contract does not know it, so `Handlers` takes it as a parameter.
 
@@ -319,7 +324,8 @@ type Middleware<Ctx> = (options: {
 
 The two middlewares of the first migration:
 
-- **Restart suppression.** `AppResourceBridge.REGISTRATION_METHODS` and the
+- **Restart suppression (D2).** `skipWhileRestarting` and `ctx.isRestarting()` arrive with the
+  `appResource` domain in D2. `AppResourceBridge.REGISTRATION_METHODS` and the
   `this.state === 'restarting'` check move into one `skipWhileRestarting` middleware:
   `({ ctx, next }) => (ctx.isRestarting() ? undefined : next())`. Each of the eight registration
   handlers declares it: `provideSlashCommand: use(skipWhileRestarting, handler)`. The guarded set is
@@ -331,10 +337,17 @@ The two middlewares of the first migration:
 ```ts
 // base-runtime/src/lib/host.ts
 import type { HostContract } from '@rocket.chat/apps/protocol/dist/contracts/hostContract';
-import { createClient } from '@rocket.chat/apps/protocol/dist/rpc/client';
+import { createClient, type Client } from '@rocket.chat/apps/protocol/dist/rpc/client';
 
 export type HostClient = Client<HostContract>;
-export const createHostClient = (sender: typeof Messenger.sendRequest): HostClient => createClient<HostContract>(sender);
+export const createHostClient = (
+	send: typeof Messenger.sendRequest,
+	notify: typeof Messenger.sendNotification = Messenger.sendNotification,
+): HostClient =>
+	createClient<HostContract>({
+		request: (message) => send(message),
+		notify: (message) => notify(message),
+	});
 
 // base-runtime/src/lib/accessors/modify/MessageUpdater.ts
 await this.host.request('message.addReaction', { messageId, userId, reaction });
@@ -356,7 +369,7 @@ JSON Schema step.
 
 - **One schema library for the apps code.** The converter codecs in
   `apps/meteor/server/modules/apps/converters/` and the schemas in `core-typings` already use Zod.
-  Zod enters `packages/apps` with C, at `~4.3.6`, the version that `apps/meteor` and `core-typings` use.
+  Zod enters `packages/apps` with C, at `~4.6.6`, the version that `apps/meteor` and `core-typings` use.
 - **The handler gets a clean copy.** `safeParse` returns a new object with only the declared keys.
 - **Zod stays in the host.** The runtime imports the contract with `import type` only, so the
   subprocess does not load Zod.
@@ -370,7 +383,7 @@ Two measurements back this choice. The scripts and the steps to run them are in
 
 | Measurement | Result |
 | --- | --- |
-| Inference with `strict: false`, Zod 4.3.6 and TypeBox 0.34.33 | Both keep a required field required. A missing field is a compile error with `strict: true` and with `strict: false` |
+| Inference with `strict: false`, Zod 4.3 (patch 6) and TypeBox 0.34.33 | Both keep a required field required. A missing field is a compile error with `strict: true` and with `strict: false` |
 | Validation of an `addReaction` input, Node, 2 million iterations | AJV compiled 17.6 ns, Zod `safeParse` 48.6 ns, `structuredClone` of the same request 1782 ns |
 
 Zod adds about 30 ns to a bridge call whose serialization alone costs about 1.8 µs. The speed gap
@@ -444,17 +457,24 @@ export const hostImplementation = implement(hostContract, {
 ```
 
 ```ts
-// BaseRuntimeSubprocessController.ts — replaces handleBridgeMessage and the notification switch
-private readonly rpcContext: HostContext = {
-	appId: this.appPackage.info.id,
+// BaseRuntimeSubprocessController.ts — replaces the notification switch; handleBridgeMessage stays until E
+// in the constructor
+this.hostContext = {
+	appId: appPackage.info.id,
 	bridges: this.bridges,
-	appResourceBridge: this.appResourceBridge,
-	isRestarting: () => this.state === 'restarting',
 	debug: this.debug,
+	onReady: () => this.emit('ready'),
+	onLog: (params) => console.log('SUBPROCESS LOG', params),
+	onUnhandledError: (kind, error) => this.logUnhandledError(kind, error),
 };
 
 private async handleIncomingMessage(message: jsonrpc.NotificationObject | jsonrpc.RequestObject): Promise<void> {
-	const response = await hostImplementation.dispatch(message, this.rpcContext);
+	if (message.method.startsWith('bridges:')) {
+		// the legacy path: handleBridgeMessage, answered through this.messenger.send
+		return;
+	}
+
+	const response = await hostImplementation.dispatch(message, this.hostContext);
 
 	if (response) {
 		this.messenger.send(response);
@@ -597,7 +617,7 @@ stack, and the squash merges need `git rebase --onto` from the old tip of the pa
 | --- | --- | --- | --- | --- |
 | A | Protocol extraction: the fourth tsc project, the control frames, the serialization move, the JSON-RPC envelope move, ADR 0014 and this plan | 2, 3, 4, 8 | `develop` | **This PR** |
 | B | A closed set of error codes: `1000` retired in favor of `-32601` / `-32602`, declared `data` shapes, and a throw that escapes the bridge dispatch answers `-32000` | 6 | A | Open |
-| C | Contract dispatch: the RPC machinery with its first caller, the controller switch-over (the legacy `handleBridgeMessage` stays as the fallback), the `runtime.*` notifications and the `email` and `role` domains, the round-trip test | 7, 10, 12, 13, 14, 17, 18, 19, 21, 22, 23 | B | Open |
+| C | Contract dispatch: the RPC machinery with its first caller, the controller switch-over (the legacy `handleBridgeMessage` stays as the fallback), the `runtime.*` notifications and the `email` and `role` domains, the round-trip test | 7, 10, 12, 13, 14, 17, 18, 19, 21, 22, 23 | B | Ready for review (draft) |
 | D1 | Migrate 4 domains (`message`, `room`, `user`, `livechat`): 61 procedures | 18, 19 | C | Open |
 | D2 | Migrate the 16 remaining domains: 61 procedures, including `appResource` with `skipWhileRestarting` | 19, 22 | C | Open |
 | E | Closed host surface: delete the legacy path (`handleBridgeMessage`, `bridgeCall`, `BridgeName`, `REGISTRATION_METHODS`, the `bridges:` prefix and every `'APP_ID'` literal). The 30 undeclared `do*` methods become unreachable | 16 | D1, D2 | Open. It carries the security change and the only changeset (`@rocket.chat/apps`: patch) |
@@ -645,6 +665,7 @@ These have no pull request in the stack. Each is a follow-up in ADR 0014.
 - **App→host, reachable today but not emitted:** 30 of the 155 `public do*` methods. 19 of the 30
   sit on host-internal bridges. They get no procedure. If an
   accessor needs one later, it gets a procedure in the PR that adds the accessor.
-- **App→host notifications:** `ready`, `log`, `unhandledRejection`, `uncaughtException`,
-  as `runtime.*` procedures; and `_zPONG`, which stays a bare control frame.
+- **App→host notifications:** `runtime.ready` (params `{}`), `runtime.log` (params
+  `{ params: [...] }`), `runtime.unhandledRejection` and `runtime.uncaughtException` (params
+  `{ error }`), as procedures of the `runtime` domain; and `_zPONG`, which stays a bare control frame.
 - **Host→app:** unchanged by this plan — see *Not scheduled*.
