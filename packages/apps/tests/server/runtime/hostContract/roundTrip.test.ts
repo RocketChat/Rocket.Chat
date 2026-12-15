@@ -3,9 +3,20 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
+import type { ILivechatCreator, ILivechatUpdater } from '@rocket.chat/apps-engine/definition/accessors';
+import type { IExtraRoomParams } from '@rocket.chat/apps-engine/definition/accessors/ILivechatCreator';
 import type { ITypingOptions } from '@rocket.chat/apps-engine/definition/accessors/INotifier';
 import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { IEmail } from '@rocket.chat/apps-engine/definition/email';
+import type {
+	IDepartment,
+	ILivechatMessage,
+	ILivechatRoom,
+	ILivechatTransferData,
+	IVisitor,
+	IVisitorExternalIdentifier,
+	ResolveVisitorContactData,
+} from '@rocket.chat/apps-engine/definition/livechat';
 import type { IMessage, IMessageRaw, Reaction } from '@rocket.chat/apps-engine/definition/messages';
 import type { IRole } from '@rocket.chat/apps-engine/definition/roles';
 import type { IRoom, IRoomRaw } from '@rocket.chat/apps-engine/definition/rooms';
@@ -25,6 +36,7 @@ import { ModifyDeleter } from '../../../../base-runtime/src/lib/accessors/modify
 import { ModifyExtender } from '../../../../base-runtime/src/lib/accessors/modify/ModifyExtender';
 import { ModifyUpdater } from '../../../../base-runtime/src/lib/accessors/modify/ModifyUpdater';
 import { Notifier } from '../../../../base-runtime/src/lib/accessors/notifier';
+import { LivechatRead } from '../../../../base-runtime/src/lib/accessors/read/LivechatRead';
 import { MessageRead } from '../../../../base-runtime/src/lib/accessors/read/MessageRead';
 import { RoleRead } from '../../../../base-runtime/src/lib/accessors/read/RoleRead';
 import { RoomRead } from '../../../../base-runtime/src/lib/accessors/read/RoomRead';
@@ -38,6 +50,7 @@ import { hostContract } from '../../../../protocol/src/contracts/hostContract';
 import type { Procedure } from '../../../../protocol/src/rpc/contract';
 import type { AppManager } from '../../../../src/server/AppManager';
 import { EmailBridge } from '../../../../src/server/bridges/EmailBridge';
+import { LivechatBridge } from '../../../../src/server/bridges/LivechatBridge';
 import type { ITypingDescriptor } from '../../../../src/server/bridges/MessageBridge';
 import { MessageBridge } from '../../../../src/server/bridges/MessageBridge';
 import { RoleBridge } from '../../../../src/server/bridges/RoleBridge';
@@ -300,6 +313,172 @@ class RecordingUserBridge extends UserBridge {
 	}
 }
 
+const VISITOR = { id: 'v1', token: 'tok', username: 'visitor', name: 'Visitor' } as IVisitor;
+const LIVECHAT_ROOM = { id: 'lr1', type: 'l', visitor: VISITOR } as unknown as ILivechatRoom;
+const HOST_VISITOR = {
+	id: 'v1',
+	token: 'tok',
+	username: 'visitor',
+	name: 'Visitor',
+	phone: null,
+	visitorEmails: null,
+	status: 'online',
+	livechatData: {},
+	_unmappedProperties_: {},
+} as unknown as IVisitor;
+const HOST_LIVECHAT_ROOM = { id: 'lr1', type: 'l', visitor: HOST_VISITOR } as unknown as ILivechatRoom;
+const VISITOR_WITHOUT_TOKEN = { id: 'v1', username: 'visitor', name: 'Visitor' } as IVisitor;
+const DEPARTMENT = { id: 'd1', name: 'Sales' } as IDepartment;
+const EXTERNAL_ID = { entityId: 'e1', metadata: { username: '@v' } };
+
+class RecordingLivechatBridge extends LivechatBridge {
+	public readonly calls: StubCall[] = [];
+
+	private record(method: string, args: unknown[]) {
+		this.calls.push({ bridge: 'livechat', method, args });
+	}
+
+	protected isOnline(...args: [string | undefined, string | undefined]): boolean {
+		this.record('isOnline', args);
+
+		return true;
+	}
+
+	protected async isOnlineAsync(...args: [string | undefined, string | undefined]): Promise<boolean> {
+		this.record('isOnlineAsync', args);
+
+		return true;
+	}
+
+	protected async createMessage(...args: [ILivechatMessage, string]): Promise<string> {
+		this.record('createMessage', args);
+
+		return 'created-livechat-message-id';
+	}
+
+	protected async getMessageById(): Promise<ILivechatMessage> {
+		throw new Error('no accessor reads a livechat message by id');
+	}
+
+	protected async updateMessage(): Promise<void> {
+		throw new Error('no accessor updates a livechat message');
+	}
+
+	protected async createVisitor(...args: [IVisitor, string]): Promise<string> {
+		this.record('createVisitor', args);
+
+		return 'created-visitor-id';
+	}
+
+	protected async createAndReturnVisitor(...args: [IVisitor, string]): Promise<IVisitor | undefined> {
+		this.record('createAndReturnVisitor', args);
+
+		return { ...VISITOR };
+	}
+
+	protected async findVisitors(...args: [object, string]): Promise<IVisitor[]> {
+		this.record('findVisitors', args);
+
+		return [{ ...VISITOR }];
+	}
+
+	protected async findVisitorById(...args: [string, string]): Promise<IVisitor | undefined> {
+		this.record('findVisitorById', args);
+
+		return { ...VISITOR };
+	}
+
+	protected async findVisitorByEmail(...args: [string, string]): Promise<IVisitor | undefined> {
+		this.record('findVisitorByEmail', args);
+
+		return { ...VISITOR };
+	}
+
+	protected async findVisitorByToken(...args: [string, string]): Promise<IVisitor | undefined> {
+		this.record('findVisitorByToken', args);
+
+		return { ...VISITOR };
+	}
+
+	protected async findVisitorByPhoneNumber(...args: [string, string]): Promise<IVisitor | undefined> {
+		this.record('findVisitorByPhoneNumber', args);
+
+		return { ...VISITOR };
+	}
+
+	protected async resolveVisitor(...args: [Omit<IVisitorExternalIdentifier, 'appId'>, ResolveVisitorContactData | undefined, string]) {
+		this.record('resolveVisitor', args);
+
+		return { ...VISITOR };
+	}
+
+	protected async transferVisitor(...args: [IVisitor, ILivechatTransferData, string]): Promise<boolean> {
+		this.record('transferVisitor', args);
+
+		return true;
+	}
+
+	protected async updateVisitorExternalId(...args: [string, Omit<IVisitorExternalIdentifier, 'appId'>, string]) {
+		this.record('updateVisitorExternalId', args);
+
+		return { ...VISITOR };
+	}
+
+	protected async createRoom(...args: [IVisitor, IUser, string, IExtraRoomParams | undefined]): Promise<ILivechatRoom> {
+		this.record('createRoom', args);
+
+		return { ...LIVECHAT_ROOM };
+	}
+
+	protected async closeRoom(...args: [ILivechatRoom, string, IUser | undefined, string]): Promise<boolean> {
+		this.record('closeRoom', args);
+
+		return true;
+	}
+
+	protected async countOpenRoomsByAgentId(...args: [string, string]): Promise<number> {
+		this.record('countOpenRoomsByAgentId', args);
+
+		return 2;
+	}
+
+	protected async findOpenRoomsByAgentId(...args: [string, string]): Promise<ILivechatRoom[]> {
+		this.record('findOpenRoomsByAgentId', args);
+
+		return [{ ...LIVECHAT_ROOM }];
+	}
+
+	protected async findRooms(...args: [IVisitor, string | null, string]): Promise<ILivechatRoom[]> {
+		this.record('findRooms', args);
+
+		return [{ ...LIVECHAT_ROOM }];
+	}
+
+	protected async findDepartmentByIdOrName(...args: [string, string]): Promise<IDepartment | undefined> {
+		this.record('findDepartmentByIdOrName', args);
+
+		return { ...DEPARTMENT };
+	}
+
+	protected async findDepartmentsEnabledWithAgents(...args: [string]): Promise<IDepartment[]> {
+		this.record('findDepartmentsEnabledWithAgents', args);
+
+		return [{ ...DEPARTMENT }];
+	}
+
+	protected async _fetchLivechatRoomMessages(...args: [string, string]): Promise<IMessage[]> {
+		this.record('_fetchLivechatRoomMessages', args);
+
+		return [{ ...MESSAGE }];
+	}
+
+	protected async setCustomFields(...args: [{ token: string; key: string; value: string; overwrite: boolean }, string]): Promise<number> {
+		this.record('setCustomFields', args);
+
+		return 1;
+	}
+}
+
 const ROLE: IRole = { id: 'admin', name: 'admin', description: 'the admin role' };
 
 class RecordingRoleBridge extends RoleBridge {
@@ -421,6 +600,58 @@ const legacyEmitters = {
 	'user.endActiveState': async (send: typeof Messenger.sendRequest, userId: string, statusId?: string) => {
 		await bridgeCall(send, 'getUserBridge', 'doEndActiveState', userId, 'APP_ID', statusId);
 	},
+	'livechat.isOnline': (send: typeof Messenger.sendRequest, departmentId?: string) =>
+		bridgeCall(send, 'getLivechatBridge', 'doIsOnline', departmentId, 'APP_ID'),
+	'livechat.isOnlineAsync': (send: typeof Messenger.sendRequest, departmentId?: string) =>
+		bridgeCall<boolean>(send, 'getLivechatBridge', 'doIsOnlineAsync', departmentId, 'APP_ID'),
+	'livechat.createMessage': async (send: typeof Messenger.sendRequest, message: ILivechatMessage) =>
+		String(await bridgeCall(send, 'getLivechatBridge', 'doCreateMessage', message, 'APP_ID')),
+	'livechat.createVisitor': (send: typeof Messenger.sendRequest, visitor: IVisitor) =>
+		bridgeCall<string>(send, 'getLivechatBridge', 'doCreateVisitor', visitor, 'APP_ID'),
+	'livechat.createAndReturnVisitor': (send: typeof Messenger.sendRequest, visitor: IVisitor) =>
+		bridgeCall<IVisitor | undefined>(send, 'getLivechatBridge', 'doCreateAndReturnVisitor', visitor, 'APP_ID'),
+	'livechat.findVisitors': (send: typeof Messenger.sendRequest, query: object) =>
+		bridgeCall<IVisitor[]>(send, 'getLivechatBridge', 'doFindVisitors', query, 'APP_ID'),
+	'livechat.findVisitorById': (send: typeof Messenger.sendRequest, id: string) =>
+		bridgeCall<IVisitor | undefined>(send, 'getLivechatBridge', 'doFindVisitorById', id, 'APP_ID'),
+	'livechat.findVisitorByEmail': (send: typeof Messenger.sendRequest, email: string) =>
+		bridgeCall<IVisitor | undefined>(send, 'getLivechatBridge', 'doFindVisitorByEmail', email, 'APP_ID'),
+	'livechat.findVisitorByToken': (send: typeof Messenger.sendRequest, token: string) =>
+		bridgeCall<IVisitor | undefined>(send, 'getLivechatBridge', 'doFindVisitorByToken', token, 'APP_ID'),
+	'livechat.findVisitorByPhoneNumber': (send: typeof Messenger.sendRequest, phoneNumber: string) =>
+		bridgeCall<IVisitor | undefined>(send, 'getLivechatBridge', 'doFindVisitorByPhoneNumber', phoneNumber, 'APP_ID'),
+	'livechat.resolveVisitor': (
+		send: typeof Messenger.sendRequest,
+		externalId: Omit<IVisitorExternalIdentifier, 'appId'>,
+		contactData?: ResolveVisitorContactData,
+	) => bridgeCall<IVisitor | undefined>(send, 'getLivechatBridge', 'doResolveVisitor', externalId, contactData, 'APP_ID'),
+	'livechat.transferVisitor': (send: typeof Messenger.sendRequest, visitor: IVisitor, transferData: ILivechatTransferData) =>
+		bridgeCall<boolean>(send, 'getLivechatBridge', 'doTransferVisitor', visitor, transferData, 'APP_ID'),
+	'livechat.updateVisitorExternalId': (
+		send: typeof Messenger.sendRequest,
+		visitorId: string,
+		externalId: Omit<IVisitorExternalIdentifier, 'appId'>,
+	) => bridgeCall<IVisitor | undefined>(send, 'getLivechatBridge', 'doUpdateVisitorExternalId', visitorId, externalId, 'APP_ID'),
+	'livechat.createRoom': (send: typeof Messenger.sendRequest, visitor: IVisitor, agent: IUser, extraParams?: IExtraRoomParams) =>
+		bridgeCall<ILivechatRoom>(send, 'getLivechatBridge', 'doCreateRoom', visitor, agent, 'APP_ID', extraParams),
+	'livechat.closeRoom': (send: typeof Messenger.sendRequest, room: ILivechatRoom, comment: string, closer?: IUser) =>
+		bridgeCall<boolean>(send, 'getLivechatBridge', 'doCloseRoom', room, comment, closer, 'APP_ID'),
+	'livechat.countOpenRoomsByAgentId': (send: typeof Messenger.sendRequest, agentId: string) =>
+		bridgeCall<number>(send, 'getLivechatBridge', 'doCountOpenRoomsByAgentId', agentId, 'APP_ID'),
+	'livechat.findOpenRoomsByAgentId': (send: typeof Messenger.sendRequest, agentId: string) =>
+		bridgeCall<ILivechatRoom[]>(send, 'getLivechatBridge', 'doFindOpenRoomsByAgentId', agentId, 'APP_ID'),
+	'livechat.findRooms': (send: typeof Messenger.sendRequest, visitor: IVisitor, departmentId?: string) =>
+		bridgeCall<ILivechatRoom[]>(send, 'getLivechatBridge', 'doFindRooms', visitor, departmentId, 'APP_ID'),
+	'livechat.findDepartmentByIdOrName': (send: typeof Messenger.sendRequest, value: string) =>
+		bridgeCall<IDepartment | undefined>(send, 'getLivechatBridge', 'doFindDepartmentByIdOrName', value, 'APP_ID'),
+	'livechat.findDepartmentsEnabledWithAgents': (send: typeof Messenger.sendRequest) =>
+		bridgeCall<IDepartment[]>(send, 'getLivechatBridge', 'doFindDepartmentsEnabledWithAgents', 'APP_ID'),
+	'livechat.fetchLivechatRoomMessages': (send: typeof Messenger.sendRequest, roomId: string) =>
+		bridgeCall<IMessage[]>(send, 'getLivechatBridge', 'do_fetchLivechatRoomMessages', 'APP_ID', roomId),
+	'livechat.setCustomFields': (send: typeof Messenger.sendRequest, token: string, key: string, value: string, overwrite: boolean) =>
+		bridgeCall(send, 'getLivechatBridge', 'doSetCustomFields', { token, key, value, overwrite }, 'APP_ID').then(
+			(result) => (result as number) > 0,
+		),
 } as const;
 
 const EMAIL: IEmail = {
@@ -438,6 +669,9 @@ type Accessors = {
 	messageRead: MessageRead;
 	roomRead: RoomRead;
 	userRead: UserRead;
+	livechatRead: LivechatRead;
+	livechatCreator: ILivechatCreator;
+	livechatUpdater: ILivechatUpdater;
 	messageUpdater: MessageUpdater;
 	creator: ModifyCreator;
 	updater: ModifyUpdater;
@@ -893,6 +1127,234 @@ const cases: Case[] = [
 		viaContract: ({ updater }) => updater.getUserUpdater().endActiveState('u1'),
 		viaLegacy: (send) => legacyEmitters['user.endActiveState'](send, 'u1'),
 	},
+	{
+		name: 'livechatRead.isOnline without a department',
+		path: 'livechat.isOnline',
+		viaContract: async ({ livechatRead }) => livechatRead.isOnline(),
+		viaLegacy: async (send) => legacyEmitters['livechat.isOnline'](send),
+	},
+	{
+		name: 'livechatRead.isOnline with a department',
+		path: 'livechat.isOnline',
+		viaContract: async ({ livechatRead }) => livechatRead.isOnline('d1'),
+		viaLegacy: async (send) => legacyEmitters['livechat.isOnline'](send, 'd1'),
+	},
+	{
+		name: 'livechatRead.isOnlineAsync without a department',
+		path: 'livechat.isOnlineAsync',
+		viaContract: ({ livechatRead }) => livechatRead.isOnlineAsync(),
+		viaLegacy: (send) => legacyEmitters['livechat.isOnlineAsync'](send),
+	},
+	{
+		name: 'livechatRead.isOnlineAsync with a department',
+		path: 'livechat.isOnlineAsync',
+		viaContract: ({ livechatRead }) => livechatRead.isOnlineAsync('d1'),
+		viaLegacy: (send) => legacyEmitters['livechat.isOnlineAsync'](send, 'd1'),
+	},
+	{
+		name: 'modifyCreator.finish for a livechat message of a visitor',
+		path: 'livechat.createMessage',
+		viaContract: ({ creator }) =>
+			creator.finish(creator.startLivechatMessage({ room: LIVECHAT_ROOM, visitor: VISITOR, text: 'hi' } as never)),
+		viaLegacy: (send) =>
+			legacyEmitters['livechat.createMessage'](send, { room: LIVECHAT_ROOM, visitor: VISITOR, text: 'hi', token: 'tok' } as never),
+	},
+	{
+		name: 'modifyCreator.finish for a livechat message with a token and no visitor',
+		path: 'livechat.createMessage',
+		viaContract: ({ creator }) => creator.finish(creator.startLivechatMessage({ room: LIVECHAT_ROOM, token: 'tok', text: 'hi' } as never)),
+		viaLegacy: (send) => legacyEmitters['livechat.createMessage'](send, { room: LIVECHAT_ROOM, text: 'hi', token: 'tok' } as never),
+	},
+	{
+		name: 'modifyCreator.finish for a livechat message of an agent',
+		path: 'message.create',
+		viaContract: ({ creator }) => creator.finish(creator.startLivechatMessage({ room: LIVECHAT_ROOM, sender: USER, text: 'hi' } as never)),
+		viaLegacy: async (send) =>
+			String(await legacyEmitters['message.create'](send, { room: LIVECHAT_ROOM, sender: USER, text: 'hi' } as unknown as IMessage)),
+	},
+	{
+		name: 'livechatCreator.createVisitor',
+		path: 'livechat.createVisitor',
+		viaContract: ({ livechatCreator }) => livechatCreator.createVisitor({ ...VISITOR }),
+		viaLegacy: (send) => legacyEmitters['livechat.createVisitor'](send, { ...VISITOR }),
+	},
+	{
+		name: 'livechatCreator.createAndReturnVisitor',
+		path: 'livechat.createAndReturnVisitor',
+		viaContract: ({ livechatCreator }) =>
+			livechatCreator.createAndReturnVisitor({ ...VISITOR, externalIds: [{ ...EXTERNAL_ID, appId: 'x' }] }),
+		viaLegacy: (send) =>
+			legacyEmitters['livechat.createAndReturnVisitor'](send, { ...VISITOR, externalIds: [{ ...EXTERNAL_ID, appId: 'x' }] }),
+	},
+	{
+		name: 'livechatRead.getLivechatVisitors',
+		path: 'livechat.findVisitors',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatVisitors({ name: 'Visitor' }),
+		viaLegacy: (send) => legacyEmitters['livechat.findVisitors'](send, { name: 'Visitor' }),
+	},
+	{
+		name: 'livechatRead.getLivechatVisitorById',
+		path: 'livechat.findVisitorById',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatVisitorById('v1'),
+		viaLegacy: (send) => legacyEmitters['livechat.findVisitorById'](send, 'v1'),
+	},
+	{
+		name: 'livechatRead.getLivechatVisitorByEmail',
+		path: 'livechat.findVisitorByEmail',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatVisitorByEmail('a@b.c'),
+		viaLegacy: (send) => legacyEmitters['livechat.findVisitorByEmail'](send, 'a@b.c'),
+	},
+	{
+		name: 'livechatRead.getLivechatVisitorByToken',
+		path: 'livechat.findVisitorByToken',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatVisitorByToken('tok'),
+		viaLegacy: (send) => legacyEmitters['livechat.findVisitorByToken'](send, 'tok'),
+	},
+	{
+		name: 'livechatRead.getLivechatVisitorByPhoneNumber',
+		path: 'livechat.findVisitorByPhoneNumber',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatVisitorByPhoneNumber('+1'),
+		viaLegacy: (send) => legacyEmitters['livechat.findVisitorByPhoneNumber'](send, '+1'),
+	},
+	{
+		name: 'livechatCreator.resolveVisitor without contact data',
+		path: 'livechat.resolveVisitor',
+		viaContract: ({ livechatCreator }) => livechatCreator.resolveVisitor({ ...EXTERNAL_ID, appId: 'x' }),
+		viaLegacy: (send) => legacyEmitters['livechat.resolveVisitor'](send, { ...EXTERNAL_ID, appId: 'x' }),
+	},
+	{
+		name: 'livechatCreator.resolveVisitor with contact data',
+		path: 'livechat.resolveVisitor',
+		viaContract: ({ livechatCreator }) => livechatCreator.resolveVisitor({ ...EXTERNAL_ID, appId: 'x' }, { phone: '+1' }),
+		viaLegacy: (send) => legacyEmitters['livechat.resolveVisitor'](send, { ...EXTERNAL_ID, appId: 'x' }, { phone: '+1' }),
+	},
+	{
+		name: 'livechatUpdater.transferVisitor',
+		path: 'livechat.transferVisitor',
+		viaContract: ({ livechatUpdater }) =>
+			livechatUpdater.transferVisitor({ ...VISITOR }, { currentRoom: LIVECHAT_ROOM, targetAgent: USER, targetDepartment: 'd1' }),
+		viaLegacy: (send) =>
+			legacyEmitters['livechat.transferVisitor'](
+				send,
+				{ ...VISITOR },
+				{ currentRoom: LIVECHAT_ROOM, targetAgent: USER, targetDepartment: 'd1' },
+			),
+	},
+	{
+		name: 'livechatCreator.createVisitor with a visitor without a token',
+		path: 'livechat.createVisitor',
+		viaContract: ({ livechatCreator }) => livechatCreator.createVisitor({ ...VISITOR_WITHOUT_TOKEN }),
+		viaLegacy: (send) => legacyEmitters['livechat.createVisitor'](send, { ...VISITOR_WITHOUT_TOKEN }),
+	},
+	{
+		name: 'livechatRead.getLivechatRooms with a visitor without a token',
+		path: 'livechat.findRooms',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatRooms({ ...VISITOR_WITHOUT_TOKEN }),
+		viaLegacy: (send) => legacyEmitters['livechat.findRooms'](send, { ...VISITOR_WITHOUT_TOKEN }),
+	},
+	{
+		name: 'livechatCreator.createRoom with a visitor as the host shapes it',
+		path: 'livechat.createRoom',
+		viaContract: ({ livechatCreator }) => livechatCreator.createRoom({ ...HOST_VISITOR }, USER),
+		viaLegacy: (send) => legacyEmitters['livechat.createRoom'](send, { ...HOST_VISITOR }, USER),
+	},
+	{
+		name: 'livechatUpdater.closeRoom with a room as the host shapes it',
+		path: 'livechat.closeRoom',
+		viaContract: ({ livechatUpdater }) => livechatUpdater.closeRoom({ ...HOST_LIVECHAT_ROOM }, 'bye'),
+		viaLegacy: (send) => legacyEmitters['livechat.closeRoom'](send, { ...HOST_LIVECHAT_ROOM }, 'bye'),
+	},
+	{
+		name: 'livechatUpdater.transferVisitor with a visitor and a room as the host shapes them',
+		path: 'livechat.transferVisitor',
+		viaContract: ({ livechatUpdater }) =>
+			livechatUpdater.transferVisitor({ ...HOST_VISITOR }, { currentRoom: HOST_LIVECHAT_ROOM, targetDepartment: 'd1' }),
+		viaLegacy: (send) =>
+			legacyEmitters['livechat.transferVisitor'](send, { ...HOST_VISITOR }, { currentRoom: HOST_LIVECHAT_ROOM, targetDepartment: 'd1' }),
+	},
+	{
+		name: 'livechatUpdater.updateVisitorExternalId',
+		path: 'livechat.updateVisitorExternalId',
+		viaContract: ({ livechatUpdater }) => livechatUpdater.updateVisitorExternalId('v1', { ...EXTERNAL_ID }),
+		viaLegacy: (send) => legacyEmitters['livechat.updateVisitorExternalId'](send, 'v1', { ...EXTERNAL_ID }),
+	},
+	{
+		name: 'livechatCreator.createRoom without extra params',
+		path: 'livechat.createRoom',
+		viaContract: ({ livechatCreator }) => livechatCreator.createRoom({ ...VISITOR }, USER),
+		viaLegacy: (send) => legacyEmitters['livechat.createRoom'](send, { ...VISITOR }, USER),
+	},
+	{
+		name: 'livechatCreator.createRoom with extra params',
+		path: 'livechat.createRoom',
+		viaContract: ({ livechatCreator }) =>
+			livechatCreator.createRoom({ ...VISITOR }, USER, { source: { type: 'app', label: 'L' } as never, customFields: { k: 'v' } }),
+		viaLegacy: (send) =>
+			legacyEmitters['livechat.createRoom'](send, { ...VISITOR }, USER, {
+				source: { type: 'app', label: 'L' } as never,
+				customFields: { k: 'v' },
+			}),
+	},
+	{
+		name: 'livechatUpdater.closeRoom without a closer',
+		path: 'livechat.closeRoom',
+		viaContract: ({ livechatUpdater }) => livechatUpdater.closeRoom({ ...LIVECHAT_ROOM }, 'bye'),
+		viaLegacy: (send) => legacyEmitters['livechat.closeRoom'](send, { ...LIVECHAT_ROOM }, 'bye'),
+	},
+	{
+		name: 'livechatUpdater.closeRoom with a closer',
+		path: 'livechat.closeRoom',
+		viaContract: ({ livechatUpdater }) => livechatUpdater.closeRoom({ ...LIVECHAT_ROOM }, 'bye', USER),
+		viaLegacy: (send) => legacyEmitters['livechat.closeRoom'](send, { ...LIVECHAT_ROOM }, 'bye', USER),
+	},
+	{
+		name: 'livechatRead.getLivechatTotalOpenRoomsByAgentId',
+		path: 'livechat.countOpenRoomsByAgentId',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatTotalOpenRoomsByAgentId('u1'),
+		viaLegacy: (send) => legacyEmitters['livechat.countOpenRoomsByAgentId'](send, 'u1'),
+	},
+	{
+		name: 'livechatRead.getLivechatOpenRoomsByAgentId',
+		path: 'livechat.findOpenRoomsByAgentId',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatOpenRoomsByAgentId('u1'),
+		viaLegacy: (send) => legacyEmitters['livechat.findOpenRoomsByAgentId'](send, 'u1'),
+	},
+	{
+		name: 'livechatRead.getLivechatRooms without a department',
+		path: 'livechat.findRooms',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatRooms({ ...VISITOR }),
+		viaLegacy: (send) => legacyEmitters['livechat.findRooms'](send, { ...VISITOR }),
+	},
+	{
+		name: 'livechatRead.getLivechatRooms with a department',
+		path: 'livechat.findRooms',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatRooms({ ...VISITOR }, 'd1'),
+		viaLegacy: (send) => legacyEmitters['livechat.findRooms'](send, { ...VISITOR }, 'd1'),
+	},
+	{
+		name: 'livechatRead.getLivechatDepartmentByIdOrName',
+		path: 'livechat.findDepartmentByIdOrName',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatDepartmentByIdOrName('sales'),
+		viaLegacy: (send) => legacyEmitters['livechat.findDepartmentByIdOrName'](send, 'sales'),
+	},
+	{
+		name: 'livechatRead.getDepartmentsEnabledWithAgents',
+		path: 'livechat.findDepartmentsEnabledWithAgents',
+		viaContract: ({ livechatRead }) => livechatRead.getDepartmentsEnabledWithAgents(),
+		viaLegacy: (send) => legacyEmitters['livechat.findDepartmentsEnabledWithAgents'](send),
+	},
+	{
+		name: 'livechatRead._fetchLivechatRoomMessages',
+		path: 'livechat.fetchLivechatRoomMessages',
+		viaContract: ({ livechatRead }) => livechatRead._fetchLivechatRoomMessages('lr1'),
+		viaLegacy: (send) => legacyEmitters['livechat.fetchLivechatRoomMessages'](send, 'lr1'),
+	},
+	{
+		name: 'livechatUpdater.setCustomFields',
+		path: 'livechat.setCustomFields',
+		viaContract: ({ livechatUpdater }) => livechatUpdater.setCustomFields('tok', 'k', 'v', true),
+		viaLegacy: (send) => legacyEmitters['livechat.setCustomFields'](send, 'tok', 'k', 'v', true),
+	},
 ];
 
 /**
@@ -902,6 +1364,8 @@ const cases: Case[] = [
 const APP_ID_POSITION: Record<string, number | 'none'> = {
 	'message.addReaction': 'none',
 	'message.removeReaction': 'none',
+	'livechat.createRoom': 2,
+	'livechat._fetchLivechatRoomMessages': 0,
 	'user.create': 1,
 	'user.endActiveState': 1,
 	'user.deleteUsersCreatedByApp': 'none',
@@ -940,6 +1404,7 @@ describe('the round trip of the host contract', () => {
 	let messageBridge: RecordingMessageBridge;
 	let roomBridge: RecordingRoomBridge;
 	let userBridge: RecordingUserBridge;
+	let livechatBridge: RecordingLivechatBridge;
 	let answers: unknown[];
 	const emitted = new Set<string>();
 
@@ -970,6 +1435,7 @@ describe('the round trip of the host contract', () => {
 		messageBridge = new RecordingMessageBridge();
 		roomBridge = new RecordingRoomBridge();
 		userBridge = new RecordingUserBridge();
+		livechatBridge = new RecordingLivechatBridge();
 		answers = [];
 
 		mock.method(manager.getBridges(), 'getEmailBridge', () => emailBridge);
@@ -977,6 +1443,7 @@ describe('the round trip of the host contract', () => {
 		mock.method(manager.getBridges(), 'getMessageBridge', () => messageBridge);
 		mock.method(manager.getBridges(), 'getRoomBridge', () => roomBridge);
 		mock.method(manager.getBridges(), 'getUserBridge', () => userBridge);
+		mock.method(manager.getBridges(), 'getLivechatBridge', () => livechatBridge);
 		mock.method(controller['messenger'], 'send', async (answer: unknown) => {
 			answers.push(structuredClone(answer));
 		});
@@ -1030,6 +1497,9 @@ describe('the round trip of the host contract', () => {
 
 		let outcome: { value: unknown } | { error: string };
 
+		const creator = new ModifyCreator(Messenger.sendRequest);
+		const updater = new ModifyUpdater(Messenger.sendRequest);
+
 		try {
 			outcome = {
 				value: await call({
@@ -1038,9 +1508,12 @@ describe('the round trip of the host contract', () => {
 					messageRead: new MessageRead(host),
 					roomRead: new RoomRead(host),
 					userRead: new UserRead(host),
+					livechatRead: new LivechatRead(host),
+					livechatCreator: creator.getLivechatCreator(),
+					livechatUpdater: updater.getLivechatUpdater(),
 					messageUpdater: new MessageUpdater(host),
-					creator: new ModifyCreator(Messenger.sendRequest),
-					updater: new ModifyUpdater(Messenger.sendRequest),
+					creator,
+					updater,
 					extender: new ModifyExtender(Messenger.sendRequest),
 					deleter: new ModifyDeleter(Messenger.sendRequest),
 					notifier: new Notifier(Messenger.sendRequest),
@@ -1055,7 +1528,14 @@ describe('the round trip of the host contract', () => {
 		return {
 			outcome,
 			responses: (answers as JsonRpc[]).map(describeAnswer),
-			calls: [...emailBridge.calls, ...roleBridge.calls, ...messageBridge.calls, ...roomBridge.calls, ...userBridge.calls],
+			calls: [
+				...emailBridge.calls,
+				...roleBridge.calls,
+				...messageBridge.calls,
+				...roomBridge.calls,
+				...userBridge.calls,
+				...livechatBridge.calls,
+			],
 		};
 	};
 

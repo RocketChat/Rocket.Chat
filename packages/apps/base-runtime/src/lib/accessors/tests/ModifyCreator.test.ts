@@ -98,15 +98,14 @@ describe('ModifyCreator', () => {
 
 		assert.deepStrictEqual(spying.mock.calls[0].arguments, [
 			{
-				method: 'bridges:getLivechatBridge:doCreateVisitor',
-				params: [
-					{
+				method: 'livechat.createVisitor',
+				params: {
+					visitor: {
 						token: 'random token',
 						username: 'random username for visitor',
 						name: 'Random Visitor',
 					},
-					'APP_ID',
-				],
+				},
 			},
 		]);
 	});

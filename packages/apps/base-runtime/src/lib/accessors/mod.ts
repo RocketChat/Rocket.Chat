@@ -295,7 +295,7 @@ export class AppAccessors {
 				new RoomRead(createHostClient(this.senderFn)),
 				new UserRead(createHostClient(this.senderFn)),
 				this.getNotifier(),
-				new LivechatRead(this.senderFn),
+				new LivechatRead(createHostClient(this.senderFn)),
 				new UploadRead(this.senderFn),
 				new CloudWorkspaceRead(this.senderFn),
 				new VideoConferenceRead(this.senderFn),

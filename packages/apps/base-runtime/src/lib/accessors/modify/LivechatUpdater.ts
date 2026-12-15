@@ -7,34 +7,24 @@ import type {
 } from '@rocket.chat/apps-engine/definition/livechat';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
-import type * as Messenger from '../../messenger';
+import type { HostClient } from '../../host';
 
 export class LivechatUpdater implements ILivechatUpdater {
-	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
+	constructor(private readonly host: HostClient) {}
 
 	public transferVisitor(visitor: IVisitor, transferData: ILivechatTransferData): Promise<boolean> {
-		return bridgeCall<boolean>(this.senderFn, 'getLivechatBridge', 'doTransferVisitor', visitor, transferData, 'APP_ID');
+		return this.host.request('livechat.transferVisitor', { visitor, transferData });
 	}
 
 	public closeRoom(room: ILivechatRoom, comment: string, closer?: IUser): Promise<boolean> {
-		return bridgeCall<boolean>(this.senderFn, 'getLivechatBridge', 'doCloseRoom', room, comment, closer, 'APP_ID');
+		return this.host.request('livechat.closeRoom', { room, comment, closer });
 	}
 
 	public setCustomFields(token: IVisitor['token'], key: string, value: string, overwrite: boolean): Promise<boolean> {
-		return bridgeCall(this.senderFn, 'getLivechatBridge', 'doSetCustomFields', { token, key, value, overwrite }, 'APP_ID').then(
-			(result) => (result as number) > 0,
-		);
+		return this.host.request('livechat.setCustomFields', { data: { token, key, value, overwrite } }).then((result) => result > 0);
 	}
 
 	public updateVisitorExternalId(visitorId: string, externalId: Omit<IVisitorExternalIdentifier, 'appId'>): Promise<IVisitor | undefined> {
-		return bridgeCall<IVisitor | undefined>(
-			this.senderFn,
-			'getLivechatBridge',
-			'doUpdateVisitorExternalId',
-			visitorId,
-			externalId,
-			'APP_ID',
-		);
+		return this.host.request('livechat.updateVisitorExternalId', { visitorId, externalId });
 	}
 }

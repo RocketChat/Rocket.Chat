@@ -115,6 +115,96 @@ const USER_CALLS = [
 	{ path: 'user.endActiveState', method: 'doEndActiveState', params: { userId: 'u1', statusId: 's1' }, args: ['u1', 'real-app', 's1'] },
 ] as const;
 
+const VISITOR = { token: 'tok', id: 'v1', username: 'visitor', name: 'Visitor' };
+const LIVECHAT_ROOM = { id: 'lr1', visitor: VISITOR };
+const EXTERNAL_ID = { entityId: 'e1', metadata: { a: 1 } };
+const AGENT = { id: 'u1' };
+const EXTRA_PARAMS = { source: { type: 'app', label: 'L' }, customFields: { k: 'v' } };
+const TRANSFER_DATA = { currentRoom: LIVECHAT_ROOM, targetAgent: AGENT, targetDepartment: 'd1' };
+const LIVECHAT_MESSAGE = { room: { id: 'lr1' }, token: 'tok', visitor: VISITOR, text: 'hi' };
+const CUSTOM_FIELDS = { token: 'tok', key: 'k', value: 'v', overwrite: true };
+
+/** The valid params of every livechat path, with the host method it calls and the arguments it must get, the app id included. */
+const LIVECHAT_CALLS = [
+	{ path: 'livechat.isOnline', method: 'doIsOnline', params: { departmentId: 'd1' }, args: ['d1', 'real-app'] },
+	{ path: 'livechat.isOnlineAsync', method: 'doIsOnlineAsync', params: { departmentId: 'd1' }, args: ['d1', 'real-app'] },
+	{
+		path: 'livechat.createMessage',
+		method: 'doCreateMessage',
+		params: { message: LIVECHAT_MESSAGE },
+		args: [LIVECHAT_MESSAGE, 'real-app'],
+	},
+	{ path: 'livechat.createVisitor', method: 'doCreateVisitor', params: { visitor: VISITOR }, args: [VISITOR, 'real-app'] },
+	{
+		path: 'livechat.createAndReturnVisitor',
+		method: 'doCreateAndReturnVisitor',
+		params: { visitor: VISITOR },
+		args: [VISITOR, 'real-app'],
+	},
+	{ path: 'livechat.findVisitors', method: 'doFindVisitors', params: { query: { name: 'x' } }, args: [{ name: 'x' }, 'real-app'] },
+	{ path: 'livechat.findVisitorById', method: 'doFindVisitorById', params: { id: 'v1' }, args: ['v1', 'real-app'] },
+	{ path: 'livechat.findVisitorByEmail', method: 'doFindVisitorByEmail', params: { email: 'a@b.c' }, args: ['a@b.c', 'real-app'] },
+	{ path: 'livechat.findVisitorByToken', method: 'doFindVisitorByToken', params: { token: 'tok' }, args: ['tok', 'real-app'] },
+	{
+		path: 'livechat.findVisitorByPhoneNumber',
+		method: 'doFindVisitorByPhoneNumber',
+		params: { phoneNumber: '+1' },
+		args: ['+1', 'real-app'],
+	},
+	{
+		path: 'livechat.resolveVisitor',
+		method: 'doResolveVisitor',
+		params: { externalId: EXTERNAL_ID, contactData: { phone: '+1' } },
+		args: [EXTERNAL_ID, { phone: '+1' }, 'real-app'],
+	},
+	{
+		path: 'livechat.transferVisitor',
+		method: 'doTransferVisitor',
+		params: { visitor: VISITOR, transferData: TRANSFER_DATA },
+		args: [VISITOR, TRANSFER_DATA, 'real-app'],
+	},
+	{
+		path: 'livechat.updateVisitorExternalId',
+		method: 'doUpdateVisitorExternalId',
+		params: { visitorId: 'v1', externalId: EXTERNAL_ID },
+		args: ['v1', EXTERNAL_ID, 'real-app'],
+	},
+	{
+		path: 'livechat.createRoom',
+		method: 'doCreateRoom',
+		params: { visitor: VISITOR, agent: AGENT, extraParams: EXTRA_PARAMS },
+		args: [VISITOR, AGENT, 'real-app', EXTRA_PARAMS],
+	},
+	{
+		path: 'livechat.closeRoom',
+		method: 'doCloseRoom',
+		params: { room: LIVECHAT_ROOM, comment: 'bye', closer: AGENT },
+		args: [LIVECHAT_ROOM, 'bye', AGENT, 'real-app'],
+	},
+	{ path: 'livechat.countOpenRoomsByAgentId', method: 'doCountOpenRoomsByAgentId', params: { agentId: 'u1' }, args: ['u1', 'real-app'] },
+	{ path: 'livechat.findOpenRoomsByAgentId', method: 'doFindOpenRoomsByAgentId', params: { agentId: 'u1' }, args: ['u1', 'real-app'] },
+	{
+		path: 'livechat.findRooms',
+		method: 'doFindRooms',
+		params: { visitor: VISITOR, departmentId: 'd1' },
+		args: [VISITOR, 'd1', 'real-app'],
+	},
+	{
+		path: 'livechat.findDepartmentByIdOrName',
+		method: 'doFindDepartmentByIdOrName',
+		params: { value: 'sales' },
+		args: ['sales', 'real-app'],
+	},
+	{ path: 'livechat.findDepartmentsEnabledWithAgents', method: 'doFindDepartmentsEnabledWithAgents', params: {}, args: ['real-app'] },
+	{
+		path: 'livechat.fetchLivechatRoomMessages',
+		method: 'do_fetchLivechatRoomMessages',
+		params: { roomId: 'lr1' },
+		args: ['real-app', 'lr1'],
+	},
+	{ path: 'livechat.setCustomFields', method: 'doSetCustomFields', params: { data: CUSTOM_FIELDS }, args: [CUSTOM_FIELDS, 'real-app'] },
+] as const;
+
 const makeContext = (
 	overrides: Partial<Record<'sendEmail' | 'getOne' | 'getCustom' | 'getById' | 'create', (...args: unknown[]) => unknown>> = {},
 ) => {
@@ -143,6 +233,7 @@ const makeContext = (
 			doRemoveReaction: track('doRemoveReaction', undefined),
 		}),
 		getRoomBridge: () => Object.fromEntries(ROOM_METHODS.map((name) => [name, track(name, name === 'doCreate' ? 'r1' : undefined)])),
+		getLivechatBridge: () => Object.fromEntries(LIVECHAT_CALLS.map(({ method }) => [method, track(method, undefined)])),
 		getUserBridge: () =>
 			Object.fromEntries(USER_CALLS.map(({ method }) => [method, track(method, method === 'doGetAppUser' ? USER_ENTRY : undefined)])),
 		getRoleBridge: () => ({
@@ -271,6 +362,92 @@ describe('hostImplementation', () => {
 		}
 	});
 
+	it('passes the fields of the livechat paths to the host method in the order of the bridge, the app id where the bridge puts it', async () => {
+		for (const { path, method, params, args } of LIVECHAT_CALLS) {
+			const { ctx, calls } = makeContext();
+
+			await hostImplementation.call(path, params as never, ctx);
+
+			assert.deepStrictEqual(calls, [{ name: method, args }], path);
+		}
+	});
+
+	it('passes a visitor and a room as the host shapes them to the bridge unchanged', async () => {
+		const hostVisitor = {
+			id: 'v1',
+			token: 'tok',
+			username: 'visitor',
+			name: 'Visitor',
+			phone: null,
+			visitorEmails: null,
+			status: 'online',
+			livechatData: {},
+			_unmappedProperties_: {},
+		};
+		const hostRoom = { id: 'lr1', visitor: hostVisitor };
+		const cases = [
+			['livechat.createRoom', { visitor: hostVisitor, agent: AGENT }, 'doCreateRoom', [hostVisitor, AGENT, 'real-app', undefined]],
+			['livechat.closeRoom', { room: hostRoom, comment: 'bye' }, 'doCloseRoom', [hostRoom, 'bye', undefined, 'real-app']],
+		] as const;
+
+		for (const [path, params, method, args] of cases) {
+			const { ctx, calls } = makeContext();
+
+			await hostImplementation.call(path, params as never, ctx);
+
+			assert.deepStrictEqual(calls, [{ name: method, args }], path);
+		}
+	});
+
+	it('passes undefined for the absent optional fields of the livechat paths, keeping the position of the app id', async () => {
+		const cases = [
+			['livechat.isOnline', {}, 'doIsOnline', [undefined, 'real-app']],
+			['livechat.isOnlineAsync', {}, 'doIsOnlineAsync', [undefined, 'real-app']],
+			['livechat.findRooms', { visitor: VISITOR }, 'doFindRooms', [VISITOR, undefined, 'real-app']],
+			['livechat.findRooms', { visitor: VISITOR, departmentId: null }, 'doFindRooms', [VISITOR, null, 'real-app']],
+			['livechat.resolveVisitor', { externalId: EXTERNAL_ID }, 'doResolveVisitor', [EXTERNAL_ID, undefined, 'real-app']],
+			['livechat.createRoom', { visitor: VISITOR, agent: AGENT }, 'doCreateRoom', [VISITOR, AGENT, 'real-app', undefined]],
+			['livechat.closeRoom', { room: LIVECHAT_ROOM, comment: 'bye' }, 'doCloseRoom', [LIVECHAT_ROOM, 'bye', undefined, 'real-app']],
+		] as const;
+
+		for (const [path, params, method, args] of cases) {
+			const { ctx, calls } = makeContext();
+
+			await hostImplementation.call(path, params as never, ctx);
+
+			assert.deepStrictEqual(calls, [{ name: method, args }], path);
+		}
+	});
+
+	it('passes the object of an external id through unchanged, an appId key included', async () => {
+		const externalId = { entityId: 'e1', appId: 'other' };
+		const { ctx, calls } = makeContext();
+
+		await hostImplementation.call('livechat.resolveVisitor', { externalId } as never, ctx);
+
+		assert.deepStrictEqual(calls, [{ name: 'doResolveVisitor', args: [externalId, undefined, 'real-app'] }]);
+	});
+
+	it('rejects a livechat message without the token', async () => {
+		const { ctx, calls } = makeContext();
+
+		await assert.rejects(
+			hostImplementation.call('livechat.createMessage', { message: { room: { id: 'lr1' }, text: 'hi' } } as never, ctx),
+			InputError,
+		);
+		assert.deepStrictEqual(calls, []);
+	});
+
+	it('rejects a key of livechat.setCustomFields that the livechat updater does not send', async () => {
+		const { ctx, calls } = makeContext();
+
+		await assert.rejects(
+			hostImplementation.call('livechat.setCustomFields', { data: { ...CUSTOM_FIELDS, extra: 1 } } as never, ctx),
+			InputError,
+		);
+		assert.deepStrictEqual(calls, []);
+	});
+
 	it('calls doGetAppUser with the context appId only, and returns the app user', async () => {
 		const { ctx, calls } = makeContext();
 
@@ -377,6 +554,20 @@ describe('hostImplementation', () => {
 	}
 
 	for (const { path, params } of USER_CALLS) {
+		it(`rejects an appId in the params of ${path} and accepts the same params without it`, async () => {
+			const rejected = makeContext();
+
+			await assert.rejects(hostImplementation.call(path, { ...params, appId: 'other' } as never, rejected.ctx), InputError);
+			assert.deepStrictEqual(rejected.calls, []);
+
+			const accepted = makeContext();
+
+			await hostImplementation.call(path, params as never, accepted.ctx);
+			assert.strictEqual(accepted.calls.length, 1);
+		});
+	}
+
+	for (const { path, params } of LIVECHAT_CALLS) {
 		it(`rejects an appId in the params of ${path} and accepts the same params without it`, async () => {
 			const rejected = makeContext();
 

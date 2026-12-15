@@ -25,12 +25,11 @@ export class ModifyUpdater implements IModifyUpdater {
 
 	private readonly messageUpdater: IMessageUpdater;
 
+	// The thunk reads `this.senderFn` on each call, so a test can swap the sender after construction.
 	private readonly host = createHostClient((request) => this.senderFn(request));
 
 	constructor(private readonly senderFn: typeof Messenger.sendRequest) {
-		// Thunks, not `this.senderFn` directly: these sub-accessors are built eagerly, so capturing
-		// the function here would pin them to it before a test could swap it out.
-		this.livechatUpdater = new LivechatUpdater((request) => this.senderFn(request));
+		this.livechatUpdater = new LivechatUpdater(this.host);
 		this.userUpdater = new UserUpdater(this.host);
 		this.messageUpdater = new MessageUpdater(this.host);
 	}

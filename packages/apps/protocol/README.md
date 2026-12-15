@@ -217,6 +217,7 @@ not import Zod.
 | Domain | Procedures | Kind |
 | --- | --- | --- |
 | `email` | `sendEmail` | request |
+| `livechat` | `isOnline`, `isOnlineAsync`, `createMessage`, `createVisitor`, `createAndReturnVisitor`, `findVisitors`, `findVisitorById`, `findVisitorByEmail`, `findVisitorByToken`, `findVisitorByPhoneNumber`, `resolveVisitor`, `transferVisitor`, `updateVisitorExternalId`, `createRoom`, `closeRoom`, `countOpenRoomsByAgentId`, `findOpenRoomsByAgentId`, `findRooms`, `findDepartmentByIdOrName`, `findDepartmentsEnabledWithAgents`, `fetchLivechatRoomMessages`, `setCustomFields` | request |
 | `message` | `create`, `update`, `notifyUser`, `notifyRoom`, `typing`, `getById`, `delete`, `addReaction`, `removeReaction` | request |
 | `role` | `getOneByIdOrName`, `getCustomRoles` | request |
 | `room` | `create`, `getById`, `getByName`, `getCreatorById`, `getCreatorByName`, `getDirectByUsernames`, `getMembers`, `getAllRooms`, `update`, `createDiscussion`, `delete`, `getModerators`, `getOwners`, `getLeaders`, `getMessages`, `removeUsers`, `getUnreadByUser`, `getUserUnreadMessageCount` | request |
@@ -254,7 +255,7 @@ packages/apps/protocol/
 │   ├── index.ts              exports the control frames, the contract builders, `implement`,
 │   │                         the sanitizer and the secure fields
 │   ├── contracts/
-│   │   └── hostContract/     the app→host contract: index.ts, email.ts, message.ts, role.ts, room.ts, runtime.ts, shared.ts, user.ts
+│   │   └── hostContract/     the app→host contract: index.ts, email.ts, livechat.ts, message.ts, role.ts, room.ts, runtime.ts, shared.ts, user.ts
 │   ├── framing/
 │   │   ├── control.ts        _zPING / _zPONG + isControlFrame
 │   │   ├── errors.ts         the error codes and the data shape of each

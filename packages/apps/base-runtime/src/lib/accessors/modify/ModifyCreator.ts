@@ -42,7 +42,7 @@ export class ModifyCreator implements IModifyCreator {
 	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
 
 	getLivechatCreator(): ILivechatCreator {
-		return new LivechatCreator((request) => this.senderFn(request));
+		return new LivechatCreator(this.host);
 	}
 
 	getUploadCreator(): IUploadCreator {
@@ -180,7 +180,7 @@ export class ModifyCreator implements IModifyCreator {
 
 		result.token = result.visitor ? result.visitor.token : result.token;
 
-		const createdMessageId = (await bridgeCall(this.senderFn, 'getLivechatBridge', 'doCreateMessage', result, 'APP_ID')) as string;
+		const createdMessageId = await this.host.request('livechat.createMessage', { message: result });
 
 		return String(createdMessageId);
 	}

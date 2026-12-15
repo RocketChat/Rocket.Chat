@@ -187,12 +187,12 @@ describe('Reader family (base-runtime)', () => {
 	});
 
 	describe('LivechatRead', () => {
-		it('_fetchLivechatRoomMessages sends the app id first, then the room id', async () => {
-			const { rec, senderFn } = setup({ 'bridges:getLivechatBridge:do_fetchLivechatRoomMessages': [] });
-			await new LivechatRead(senderFn)._fetchLivechatRoomMessages('r1');
+		it('_fetchLivechatRoomMessages sends the room id', async () => {
+			const { rec, senderFn } = setup({ 'livechat.fetchLivechatRoomMessages': [] });
+			await new LivechatRead(createHostClient(senderFn))._fetchLivechatRoomMessages('r1');
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getLivechatBridge:do_fetchLivechatRoomMessages',
-				params: ['APP_ID', 'r1'],
+				method: 'livechat.fetchLivechatRoomMessages',
+				params: { roomId: 'r1' },
 			});
 		});
 	});

@@ -126,8 +126,8 @@ describe('ModifyUpdater', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[0].arguments, [
 			{
-				method: 'bridges:getLivechatBridge:doCloseRoom',
-				params: [{ id: '123' }, 'close it!', undefined, 'APP_ID'],
+				method: 'livechat.closeRoom',
+				params: { room: { id: '123' }, comment: 'close it!', closer: undefined },
 			},
 		]);
 

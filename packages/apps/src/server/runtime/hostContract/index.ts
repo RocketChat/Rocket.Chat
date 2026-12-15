@@ -4,6 +4,7 @@ import { implement } from '@rocket.chat/apps/protocol/dist/rpc/server';
 import type { HostContext } from './context';
 import { debugMiddleware } from './debugMiddleware';
 import { emailHandlers } from './email';
+import { livechatHandlers } from './livechat';
 import { messageHandlers } from './message';
 import { roleHandlers } from './role';
 import { roomHandlers } from './room';
@@ -14,6 +15,14 @@ export type { HostContext } from './context';
 
 export const hostImplementation = implement<typeof hostContract, HostContext>(
 	hostContract,
-	{ email: emailHandlers, message: messageHandlers, role: roleHandlers, room: roomHandlers, runtime: runtimeHandlers, user: userHandlers },
+	{
+		email: emailHandlers,
+		livechat: livechatHandlers,
+		message: messageHandlers,
+		role: roleHandlers,
+		room: roomHandlers,
+		runtime: runtimeHandlers,
+		user: userHandlers,
+	},
 	{ use: [debugMiddleware] },
 );

@@ -130,11 +130,15 @@ describe('Modify accessors (base-runtime)', () => {
 
 	describe('LivechatUpdater', () => {
 		it('setCustomFields maps a >0 host result to boolean true', async () => {
-			const { sender } = setup({ 'bridges:getLivechatBridge:doSetCustomFields': 1 });
-			assert.strictEqual(await new LivechatUpdater(sender).setCustomFields('tok', 'k', 'v', true), true);
+			const { rec, sender } = setup({ 'livechat.setCustomFields': 1 });
+			assert.strictEqual(await new LivechatUpdater(createHostClient(sender)).setCustomFields('tok', 'k', 'v', true), true);
+			assert.deepStrictEqual(rec.emitted()[0], {
+				method: 'livechat.setCustomFields',
+				params: { data: { token: 'tok', key: 'k', value: 'v', overwrite: true } },
+			});
 
-			const zero = setup({ 'bridges:getLivechatBridge:doSetCustomFields': 0 });
-			assert.strictEqual(await new LivechatUpdater(zero.sender).setCustomFields('tok', 'k', 'v', true), false);
+			const zero = setup({ 'livechat.setCustomFields': 0 });
+			assert.strictEqual(await new LivechatUpdater(createHostClient(zero.sender)).setCustomFields('tok', 'k', 'v', true), false);
 		});
 	});
 
