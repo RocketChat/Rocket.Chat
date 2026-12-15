@@ -17,8 +17,8 @@ const videoPlayerSeekBase = {
 	right: 0,
 	bottom: 0,
 	left: 0,
-	borderRadius: '$radius.full',
-	backgroundColor: '$rcx-badge-background-level-1',
+	borderRadius: 'full',
+	backgroundColor: 'rcx-badge-background-level-1',
 	opacity: 0.5,
 } as const;
 
@@ -34,15 +34,15 @@ const videoPlayerSeekFill = {
 	top: 0,
 	bottom: 0,
 	start: 0,
-	borderRadius: '$radius.full',
+	borderRadius: 'full',
 } as const;
 
 const videoPlayerSeekFillTones = {
 	buffered: {
-		backgroundColor: '$rcx-badge-background-level-1',
+		backgroundColor: 'rcx-badge-background-level-1',
 	},
 	played: {
-		backgroundColor: '$rcx-badge-background-level-2',
+		backgroundColor: 'rcx-badge-background-level-2',
 	},
 } as const;
 

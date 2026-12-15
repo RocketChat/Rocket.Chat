@@ -16,7 +16,7 @@ const selectFieldFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	flexGrow: 1,
-	marginInline: '$space.x4',
+	marginInline: 'x4',
 } as const;
 
 // end of generated

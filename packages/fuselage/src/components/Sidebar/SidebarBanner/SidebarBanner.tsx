@@ -23,33 +23,33 @@ const bannerFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	justifyContent: 'space-between',
-	padding: '$space.x16',
+	padding: 'x16',
 	borderBlockEndStyle: 'solid',
-	borderBlockEndColor: '$rcx-stroke-light',
+	borderBlockEndColor: 'rcx-stroke-light',
 	borderBlockEndWidth: 1,
-	gap: '$space.x12',
+	gap: 'x12',
 } as const;
 
 const bannerTones = {
 	default: {
-		color: '$rcx-font-titles-labels',
-		backgroundColor: '$rcx-surface-sidebar',
+		color: 'rcx-font-titles-labels',
+		backgroundColor: 'rcx-surface-sidebar',
 	},
 	info: {
-		color: '$rcx-status-font-on-info',
-		backgroundColor: '$rcx-status-background-info',
+		color: 'rcx-status-font-on-info',
+		backgroundColor: 'rcx-status-background-info',
 	},
 	success: {
-		color: '$rcx-status-font-on-success',
-		backgroundColor: '$rcx-status-background-success',
+		color: 'rcx-status-font-on-success',
+		backgroundColor: 'rcx-status-background-success',
 	},
 	warning: {
-		color: '$rcx-status-font-on-warning',
-		backgroundColor: '$rcx-status-background-warning',
+		color: 'rcx-status-font-on-warning',
+		backgroundColor: 'rcx-status-background-warning',
 	},
 	danger: {
-		color: '$rcx-status-font-on-danger',
-		backgroundColor: '$rcx-status-background-danger',
+		color: 'rcx-status-font-on-danger',
+		backgroundColor: 'rcx-status-background-danger',
 	},
 } as const;
 

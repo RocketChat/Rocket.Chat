@@ -19,8 +19,8 @@ const footerFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	paddingBlock: '$space.x20',
-	paddingInline: '$space.x16',
+	paddingBlock: 'x20',
+	paddingInline: 'x16',
 } as const;
 
 // end of generated

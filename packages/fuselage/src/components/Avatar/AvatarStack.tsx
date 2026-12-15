@@ -20,7 +20,7 @@ const avatarStackFrame = {
 	minHeight: 'auto',
 	display: 'flex',
 	justifyContent: 'center',
-	backgroundColor: '$rcx-surface-light',
+	backgroundColor: 'rcx-surface-light',
 } as const;
 
 // end of generated

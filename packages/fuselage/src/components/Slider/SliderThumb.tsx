@@ -28,7 +28,7 @@ const sliderThumbFrame = {
 	height: 12,
 	borderRadius: '50%',
 	cursor: 'pointer',
-	backgroundColor: '$rcx-stroke-highlight',
+	backgroundColor: 'rcx-stroke-highlight',
 } as const;
 
 const sliderThumbOrientations = {
@@ -43,14 +43,14 @@ const sliderThumbOrientations = {
 const sliderThumbStates = {
 	'rest': {},
 	'active': {
-		backgroundColor: '$rcx-font-info',
+		backgroundColor: 'rcx-font-info',
 	},
 	'disabled': {
 		cursor: 'not-allowed',
 	},
 	'disabled-active': {
 		cursor: 'not-allowed',
-		backgroundColor: '$rcx-font-info',
+		backgroundColor: 'rcx-font-info',
 	},
 } as const;
 

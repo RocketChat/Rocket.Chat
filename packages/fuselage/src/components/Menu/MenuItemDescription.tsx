@@ -15,7 +15,7 @@ const menuItemDescriptionFrame = {
 	flexBasis: '100%',
 	whiteSpace: 'normal',
 	wordBreak: 'break-word',
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '400',

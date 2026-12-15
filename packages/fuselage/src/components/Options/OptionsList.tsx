@@ -26,8 +26,8 @@ const optionsListFrame = {
 	render: 'ol',
 	margin: 0,
 	padding: 0,
-	borderRadius: '$radius.medium',
-	backgroundColor: '$rcx-surface-light',
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-surface-light',
 } as const;
 const optionsListHeights = {
 	'x144': {

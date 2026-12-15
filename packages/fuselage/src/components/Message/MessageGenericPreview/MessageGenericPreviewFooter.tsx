@@ -24,7 +24,7 @@ const messageGenericPreviewFooterFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	width: '100%',
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 	fontFamily: 'inherit',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',

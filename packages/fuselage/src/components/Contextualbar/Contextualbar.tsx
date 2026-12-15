@@ -19,14 +19,14 @@ const barFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	zIndex: '$zIndex.sticky',
+	zIndex: 'sticky',
 	insetBlockStart: 0,
 	insetInlineEnd: 0,
 	height: '100%',
-	color: '$rcx-font-default',
-	backgroundColor: '$rcx-surface-room',
+	color: 'rcx-font-default',
+	backgroundColor: 'rcx-surface-room',
 	borderInlineStartStyle: 'solid',
-	borderInlineStartColor: '$rcx-stroke-extra-light',
+	borderInlineStartColor: 'rcx-stroke-extra-light',
 	borderInlineStartWidth: 1,
 } as const;
 

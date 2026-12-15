@@ -25,14 +25,14 @@ const bannerFrame = {
 	flexWrap: 'nowrap',
 	justifyContent: 'space-between',
 	paddingBlock: 14,
-	paddingInline: '$space.x16',
-	color: '$rcx-font-default',
-	borderTopWidth: '$borderWidth.large',
+	paddingInline: 'x16',
+	color: 'rcx-font-default',
+	borderTopWidth: 'large',
 	borderTopStyle: 'solid',
 	borderBottomWidth: 1,
 	borderBottomStyle: 'solid',
-	borderBottomColor: '$rcx-stroke-extra-light',
-	backgroundColor: '$rcx-surface-tint',
+	borderBottomColor: 'rcx-stroke-extra-light',
+	backgroundColor: 'rcx-surface-tint',
 } as const;
 
 const bannerTones = {
@@ -40,21 +40,21 @@ const bannerTones = {
 		borderTopColor: 'transparent',
 	},
 	info: {
-		borderTopColor: '$rcx-status-font-on-info',
+		borderTopColor: 'rcx-status-font-on-info',
 	},
 	success: {
-		borderTopColor: '$rcx-status-font-on-success',
+		borderTopColor: 'rcx-status-font-on-success',
 	},
 	warning: {
-		borderTopColor: '$rcx-status-font-on-warning',
+		borderTopColor: 'rcx-status-font-on-warning',
 	},
 	danger: {
-		borderTopColor: '$rcx-status-font-on-danger',
+		borderTopColor: 'rcx-status-font-on-danger',
 	},
 } as const;
 
 const bannerInline = {
-	paddingBlock: '$space.x12',
+	paddingBlock: 'x12',
 } as const;
 
 const bannerActionable = {
@@ -68,23 +68,23 @@ const bannerIcon = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'block',
-	paddingBlock: '$space.x8',
-	paddingInlineEnd: '$space.x12',
+	paddingBlock: 'x8',
+	paddingInlineEnd: 'x12',
 } as const;
 
 const bannerIconTones = {
 	neutral: {},
 	info: {
-		color: '$rcx-status-font-on-info',
+		color: 'rcx-status-font-on-info',
 	},
 	success: {
-		color: '$rcx-status-font-on-success',
+		color: 'rcx-status-font-on-success',
 	},
 	warning: {
-		color: '$rcx-status-font-on-warning',
+		color: 'rcx-status-font-on-warning',
 	},
 	danger: {
-		color: '$rcx-status-font-on-danger',
+		color: 'rcx-status-font-on-danger',
 	},
 } as const;
 
@@ -134,7 +134,7 @@ const bannerTitle = {
 
 const bannerTitleInline = {
 	display: 'inline',
-	paddingInlineEnd: '$space.x8',
+	paddingInlineEnd: 'x8',
 } as const;
 
 const bannerLink = {
@@ -159,7 +159,7 @@ const bannerCloseButton = {
 	minHeight: 'auto',
 	display: 'block',
 	paddingBlock: 6,
-	paddingInline: '$space.x8',
+	paddingInline: 'x8',
 } as const;
 
 const bannerCloseButtonInline = {

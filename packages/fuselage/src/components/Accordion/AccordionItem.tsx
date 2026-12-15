@@ -35,12 +35,12 @@ const accordionBarFrame = {
 	paddingBlock: 31,
 	paddingInline: 7,
 	textAlign: 'start',
-	color: '$rcx-font-titles-labels',
-	borderTopWidth: '$borderWidth.default',
-	borderRightWidth: '$borderWidth.default',
-	borderBottomWidth: '$borderWidth.default',
-	borderLeftWidth: '$borderWidth.default',
-	borderTopColor: '$rcx-stroke-extra-light',
+	color: 'rcx-font-titles-labels',
+	borderTopWidth: 'default',
+	borderRightWidth: 'default',
+	borderBottomWidth: 'default',
+	borderLeftWidth: 'default',
+	borderTopColor: 'rcx-stroke-extra-light',
 	borderRightColor: 'transparent',
 	borderBottomColor: 'transparent',
 	borderLeftColor: 'transparent',
@@ -52,32 +52,32 @@ const accordionBarStates = {
 		cursor: 'pointer',
 		outlineStyle: 'none',
 		backgroundColor: {
-			hover: '$rcx-surface-tint',
+			hover: 'rcx-surface-tint',
 		},
 		boxShadow: {
-			focus: '0 0 0 2px $rcx-stroke-extra-light-highlight',
+			focus: '0 0 0 2px rcx-stroke-extra-light-highlight',
 		},
 		borderTopColor: {
-			default: '$rcx-stroke-extra-light',
-			focus: '$rcx-stroke-highlight',
+			default: 'rcx-stroke-extra-light',
+			focus: 'rcx-stroke-highlight',
 		},
 		borderRightColor: {
 			default: 'transparent',
-			focus: '$rcx-stroke-highlight',
+			focus: 'rcx-stroke-highlight',
 		},
 		borderBottomColor: {
 			default: 'transparent',
-			focus: '$rcx-stroke-highlight',
+			focus: 'rcx-stroke-highlight',
 		},
 		borderLeftColor: {
 			default: 'transparent',
-			focus: '$rcx-stroke-highlight',
+			focus: 'rcx-stroke-highlight',
 		},
 	},
 	disabled: {
 		cursor: 'not-allowed',
-		color: '$rcx-font-disabled',
-		backgroundColor: '$rcx-surface-disabled',
+		color: 'rcx-font-disabled',
+		backgroundColor: 'rcx-surface-disabled',
 	},
 } as const;
 
@@ -116,14 +116,14 @@ const accordionPanelFrame = {
 	overflow: 'hidden',
 	height: 0,
 	paddingBlock: 0,
-	paddingInline: '$space.x8',
+	paddingInline: 'x8',
 } as const;
 
 const accordionPanelStates = {
 	expanded: {
 		visibility: 'visible',
 		height: 'auto',
-		paddingBlock: '$space.x32',
+		paddingBlock: 'x32',
 	},
 	collapsed: {},
 } as const;

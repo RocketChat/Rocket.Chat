@@ -23,7 +23,7 @@ const titleFrame = {
 	overflow: 'hidden',
 	whiteSpace: 'nowrap',
 	textOverflow: 'ellipsis',
-	color: '$rcx-font-titles-labels',
+	color: 'rcx-font-titles-labels',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '700',

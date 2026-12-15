@@ -22,16 +22,16 @@ const selectItemFrame = {
 	minHeight: 'auto',
 	render: 'span',
 	flexGrow: 1,
-	marginInline: '$space.x4',
+	marginInline: 'x4',
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
 } as const;
 const selectItemTones = {
 	value: {
-		color: '$rcx-font-titles-labels',
+		color: 'rcx-font-titles-labels',
 	},
 	placeholder: {
-		color: '$rcx-font-hint',
+		color: 'rcx-font-hint',
 	},
 } as const;
 const selectItemEmphasis = {

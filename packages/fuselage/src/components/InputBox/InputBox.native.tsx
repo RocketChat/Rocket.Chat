@@ -33,14 +33,14 @@ const keyboardTypes: Partial<Record<NonNullable<InputBoxProps['type']>, Keyboard
 
 const InputBoxFrame = styled(TamaguiView, {
 	flexDirection: 'row',
-	paddingVertical: '$space.x8',
+	paddingVertical: 'x8',
 	paddingHorizontal: 15,
 	borderWidth: 1,
-	borderRadius: '$radius.medium',
+	borderRadius: 'medium',
 	variants: {
 		small: {
-			true: { minHeight: '$size.x32' },
-			false: { minHeight: '$size.x40' },
+			true: { minHeight: 'x32' },
+			false: { minHeight: 'x40' },
 		},
 		multiline: {
 			true: { alignItems: 'flex-start', minHeight: 100 },

@@ -23,12 +23,12 @@ const cardColFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'flex',
-	rowGap: '$space.x8',
-	columnGap: '$space.x8',
+	rowGap: 'x8',
+	columnGap: 'x8',
 } as const;
 
 const cardColInHorizontal = {
-	rowGap: '$space.x4',
+	rowGap: 'x4',
 } as const;
 
 // end of generated

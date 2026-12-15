@@ -74,7 +74,7 @@ const stepperCollapsedControlsFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	display: 'flex',
-	gap: '$space.x8',
+	gap: 'x8',
 } as const;
 
 // end of generated

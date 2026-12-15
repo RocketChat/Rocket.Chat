@@ -19,7 +19,7 @@ const messageReactionsFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	flexWrap: 'wrap',
-	gap: '$space.x4',
+	gap: 'x4',
 } as const;
 
 // end of generated

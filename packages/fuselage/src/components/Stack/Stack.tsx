@@ -60,28 +60,28 @@ const stackFlows = {
 
 const stackGaps = {
 	x4: {
-		gap: '$space.x4',
+		gap: 'x4',
 	},
 	x8: {
-		gap: '$space.x8',
+		gap: 'x8',
 	},
 	x12: {
-		gap: '$space.x12',
+		gap: 'x12',
 	},
 	x16: {
-		gap: '$space.x16',
+		gap: 'x16',
 	},
 	x20: {
-		gap: '$space.x20',
+		gap: 'x20',
 	},
 	x24: {
-		gap: '$space.x24',
+		gap: 'x24',
 	},
 	x32: {
-		gap: '$space.x32',
+		gap: 'x32',
 	},
 	x40: {
-		gap: '$space.x40',
+		gap: 'x40',
 	},
 	x6: {
 		gap: 6,

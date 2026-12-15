@@ -30,7 +30,7 @@ const labelFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	cursor: 'default',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '500',
@@ -39,13 +39,13 @@ const labelFrame = {
 
 const labelDisabled = {
 	pointerEvents: 'none',
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 } as const;
 
 const labelInField = {
 	alignSelf: 'flex-start',
 	marginBlock: 2,
-	marginInlineEnd: '$space.x8',
+	marginInlineEnd: 'x8',
 } as const;
 
 const labelRequired = {
@@ -59,8 +59,8 @@ const labelRequired = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	marginInlineStart: '$space.x4',
-	color: '$rcx-font-danger',
+	marginInlineStart: 'x4',
+	color: 'rcx-font-danger',
 } as const;
 
 // end of generated

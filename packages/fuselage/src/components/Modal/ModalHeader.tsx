@@ -16,7 +16,7 @@ const headerFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'header',
-	margin: '$space.x24',
+	margin: 'x24',
 } as const;
 
 const headerInnerFrame = {
@@ -31,7 +31,7 @@ const headerInnerFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	flexWrap: 'nowrap',
-	gap: '$space.x8',
+	gap: 'x8',
 } as const;
 
 // end of generated

@@ -25,7 +25,7 @@ const threadOriginFrame = {
 	whiteSpace: 'nowrap',
 } as const;
 const threadOriginSystem = {
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 } as const;
 
 // end of generated

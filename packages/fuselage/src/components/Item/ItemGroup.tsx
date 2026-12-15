@@ -39,7 +39,7 @@ const itemGroupFrame = {
 
 const itemGroupPaints = {
 	dropActive: {
-		backgroundColor: '$rcx-status-background-info',
+		backgroundColor: 'rcx-status-background-info',
 	},
 	dropDisabled: {
 		backgroundColor: 'transparent',
@@ -48,14 +48,14 @@ const itemGroupPaints = {
 
 const itemGroupRings = {
 	dropActive: {
-		borderRadius: '$radius.medium',
-		boxShadow: 'inset 0 0 0 2px $rcx-stroke-highlight',
+		borderRadius: 'medium',
+		boxShadow: 'inset 0 0 0 2px rcx-stroke-highlight',
 	},
 	dropAvailable: {
-		borderRadius: '$radius.medium',
+		borderRadius: 'medium',
 		outlineWidth: 1,
 		outlineStyle: 'dashed',
-		outlineColor: '$rcx-stroke-highlight',
+		outlineColor: 'rcx-stroke-highlight',
 		outlineOffset: -1,
 	},
 } as const;
@@ -71,13 +71,13 @@ const itemGroupHidden = {
 const itemGroupInsets = {
 	none: {},
 	sm: {
-		paddingBlock: '$space.x8',
+		paddingBlock: 'x8',
 	},
 	md: {
-		paddingBlock: '$space.x12',
+		paddingBlock: 'x12',
 	},
 	lg: {
-		paddingBlock: '$space.x16',
+		paddingBlock: 'x16',
 	},
 } as const;
 

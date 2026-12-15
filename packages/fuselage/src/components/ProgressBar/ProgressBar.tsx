@@ -20,10 +20,10 @@ const progressBarFrame = {
 	minHeight: 'auto',
 	display: 'block',
 	height: 8,
-	borderRadius: '$radius.large',
+	borderRadius: 'large',
 	overflow: 'hidden',
 	width: '100%',
-	backgroundColor: '$rcx-surface-neutral',
+	backgroundColor: 'rcx-surface-neutral',
 } as const;
 
 const progressBarFill = {
@@ -34,33 +34,33 @@ const progressBarFill = {
 	minHeight: 'auto',
 	display: 'block',
 	height: 8,
-	borderRadius: '$radius.large',
+	borderRadius: 'large',
 } as const;
 
 const progressBarTones = {
 	'info': {
-		backgroundColor: '$rcx-status-font-on-info',
+		backgroundColor: 'rcx-status-font-on-info',
 	},
 	'light-info': {
-		backgroundColor: '$rcx-status-background-info',
+		backgroundColor: 'rcx-status-background-info',
 	},
 	'success': {
-		backgroundColor: '$rcx-status-font-on-success',
+		backgroundColor: 'rcx-status-font-on-success',
 	},
 	'light-success': {
-		backgroundColor: '$rcx-status-background-success',
+		backgroundColor: 'rcx-status-background-success',
 	},
 	'warning': {
-		backgroundColor: '$rcx-status-font-on-warning',
+		backgroundColor: 'rcx-status-font-on-warning',
 	},
 	'light-warning': {
-		backgroundColor: '$rcx-status-background-warning',
+		backgroundColor: 'rcx-status-background-warning',
 	},
 	'danger': {
-		backgroundColor: '$rcx-status-font-on-danger',
+		backgroundColor: 'rcx-status-font-on-danger',
 	},
 	'light-danger': {
-		backgroundColor: '$rcx-status-background-danger',
+		backgroundColor: 'rcx-status-background-danger',
 	},
 } as const;
 

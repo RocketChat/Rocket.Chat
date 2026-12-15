@@ -18,7 +18,7 @@ const autoCompleteAddonFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	color: '$rcx-font-titles-labels',
+	color: 'rcx-font-titles-labels',
 } as const;
 
 // end of generated

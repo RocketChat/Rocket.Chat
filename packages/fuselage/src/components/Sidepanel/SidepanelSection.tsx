@@ -22,8 +22,8 @@ const sectionFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	justifyContent: 'space-between',
-	gap: '$space.x8',
-	padding: '$space.x16',
+	gap: 'x8',
+	padding: 'x16',
 } as const;
 
 // end of generated

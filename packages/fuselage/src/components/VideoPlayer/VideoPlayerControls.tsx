@@ -49,9 +49,9 @@ const videoPlayerControls = {
 	start: 0,
 	end: 0,
 	bottom: 0,
-	paddingInline: '$space.x4',
-	paddingBottom: '$space.x4',
-	backgroundColor: '$rcx-surface-overlay',
+	paddingInline: 'x4',
+	paddingBottom: 'x4',
+	backgroundColor: 'rcx-surface-overlay',
 } as const;
 
 const videoPlayerControlsVisible = {
@@ -73,9 +73,9 @@ const videoPlayerSeek = {
 	minHeight: 'auto',
 	render: 'div',
 	position: 'relative',
-	height: '$size.x16',
-	marginInline: '$space.x8',
-	marginTop: '$space.x4',
+	height: 'x16',
+	marginInline: 'x8',
+	marginTop: 'x4',
 } as const;
 
 const videoPlayerSeekLine = {
@@ -90,7 +90,7 @@ const videoPlayerSeekLine = {
 	start: 0,
 	end: 0,
 	top: 6,
-	height: '$size.x4',
+	height: 'x4',
 } as const;
 
 const videoPlayerSeekFocusRing = {
@@ -108,8 +108,8 @@ const videoPlayerSeekFocusRing = {
 	left: 0,
 	borderWidth: 2,
 	borderStyle: 'solid',
-	borderColor: '$rcx-stroke-highlight',
-	borderRadius: '$radius.medium',
+	borderColor: 'rcx-stroke-highlight',
+	borderRadius: 'medium',
 	pointerEvents: 'none',
 } as const;
 
@@ -153,7 +153,7 @@ const videoPlayerTime = {
 	minHeight: 'auto',
 	render: 'span',
 	flexGrow: 1,
-	paddingInline: '$space.x4',
+	paddingInline: 'x4',
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
 	whiteSpace: 'nowrap',

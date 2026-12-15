@@ -18,7 +18,7 @@ const heroWrapperFrame = {
 	minHeight: 'auto',
 	render: 'figure',
 	margin: 0,
-	marginBottom: '$space.x24',
+	marginBottom: 'x24',
 	marginInline: -24,
 } as const;
 

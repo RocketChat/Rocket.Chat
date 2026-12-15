@@ -25,7 +25,7 @@ const fieldLinkFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	marginBlock: 2,
-	color: '$rcx-font-info',
+	color: 'rcx-font-info',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',

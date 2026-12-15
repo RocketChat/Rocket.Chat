@@ -35,7 +35,7 @@ const selectFocusFrame = {
 	outlineWidth: 0,
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
-	color: '$rcx-font-hint',
+	color: 'rcx-font-hint',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '500',

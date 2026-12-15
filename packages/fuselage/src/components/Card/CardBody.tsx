@@ -24,7 +24,7 @@ const cardBodyFrame = {
 	minHeight: 'auto',
 	display: 'flex',
 	flexGrow: 1,
-	gap: '$space.x8',
+	gap: 'x8',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '500',

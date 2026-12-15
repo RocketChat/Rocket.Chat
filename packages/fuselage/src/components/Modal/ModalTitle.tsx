@@ -24,7 +24,7 @@ const titleFrame = {
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
 	whiteSpace: 'nowrap',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	fontSize: '1.5rem',
 	lineHeight: '2rem',
 	fontWeight: '700',

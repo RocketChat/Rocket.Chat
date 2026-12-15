@@ -22,7 +22,7 @@ const dropdownSheetContentFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	paddingBlock: '$space.x16',
+	paddingBlock: 'x16',
 } as const;
 
 // end of generated

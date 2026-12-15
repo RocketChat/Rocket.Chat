@@ -23,8 +23,8 @@ const messageGenericPreviewTitleFrame = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	marginBlockEnd: '$space.x4',
-	color: '$rcx-font-default',
+	marginBlockEnd: 'x4',
+	color: 'rcx-font-default',
 	fontFamily: 'inherit',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
@@ -35,15 +35,15 @@ const messageGenericPreviewTitleFrame = {
 const messageGenericPreviewTitleLinks = {
 	text: {},
 	link: {
-		color: '$rcx-font-info',
+		color: 'rcx-font-info',
 		textDecoration: {
 			'focus-visible': 'none',
 		},
 		borderRadius: {
-			'focus-visible': '$radius.small',
+			'focus-visible': 'small',
 		},
 		outlineColor: {
-			'focus-visible': '$rcx-stroke-highlight',
+			'focus-visible': 'rcx-stroke-highlight',
 		},
 		outlineStyle: {
 			'focus-visible': 'solid',
@@ -55,7 +55,7 @@ const messageGenericPreviewTitleLinks = {
 			'focus-visible': 0,
 		},
 		boxShadow: {
-			'focus-visible': '0 0 0 2px $rcx-stroke-extra-light-highlight',
+			'focus-visible': '0 0 0 2px rcx-stroke-extra-light-highlight',
 		},
 	},
 } as const;

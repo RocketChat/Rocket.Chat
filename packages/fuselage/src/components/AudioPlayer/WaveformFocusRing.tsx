@@ -17,8 +17,8 @@ const waveformFocusRing = {
 	left: 0,
 	borderWidth: 2,
 	borderStyle: 'solid',
-	borderColor: '$rcx-stroke-highlight',
-	borderRadius: '$radius.medium',
+	borderColor: 'rcx-stroke-highlight',
+	borderRadius: 'medium',
 } as const;
 
 // end of generated

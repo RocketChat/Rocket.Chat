@@ -20,7 +20,7 @@ const messageToolbarWrapperFrame = {
 	render: 'div',
 	position: 'absolute',
 	top: 0,
-	insetInlineEnd: '$space.x20',
+	insetInlineEnd: 'x20',
 	userSelect: 'none',
 } as const;
 

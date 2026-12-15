@@ -20,8 +20,8 @@ const sidebarFrame = {
 	render: 'nav',
 	position: 'relative',
 	height: '100%',
-	color: '$rcx-font-default',
-	backgroundColor: '$rcx-surface-sidebar',
+	color: 'rcx-font-default',
+	backgroundColor: 'rcx-surface-sidebar',
 } as const;
 
 // end of generated

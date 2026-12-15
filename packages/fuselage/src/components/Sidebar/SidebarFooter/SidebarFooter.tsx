@@ -16,15 +16,15 @@ const footerFrame = {
 	alignItems: 'normal',
 	flexShrink: 1,
 	minWidth: 'auto',
-	minHeight: '$size.x48',
+	minHeight: 'x48',
 	render: 'footer',
 	justifyContent: 'center',
-	paddingBlockStart: '$space.x12',
-	paddingBlockEnd: '$space.x8',
-	paddingInline: '$space.x16',
-	color: '$rcx-font-default',
-	backgroundColor: '$rcx-surface-sidebar',
-	gap: '$space.x4',
+	paddingBlockStart: 'x12',
+	paddingBlockEnd: 'x8',
+	paddingInline: 'x16',
+	color: 'rcx-font-default',
+	backgroundColor: 'rcx-surface-sidebar',
+	gap: 'x4',
 } as const;
 
 // end of generated

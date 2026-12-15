@@ -21,14 +21,14 @@ const stepperValueFrame = {
 	alignContent: 'center',
 	flexShrink: 1,
 	boxSizing: 'border-box',
-	paddingInline: '$space.x8',
-	width: '$size.x64',
+	paddingInline: 'x8',
+	width: 'x64',
 	overflow: 'hidden',
 	textAlign: 'center',
 	whiteSpace: 'nowrap',
 	wordWrap: 'normal',
 	textOverflow: 'ellipsis',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	fontVariantNumeric: 'tabular-nums',
 } as const;
 

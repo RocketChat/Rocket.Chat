@@ -52,9 +52,9 @@ const videoPlayerFrame = {
 	overflow: 'hidden',
 	justifyContent: 'center',
 	width: '100%',
-	borderRadius: '$radius.medium',
-	backgroundColor: '$rcx-surface-overlay',
-	color: '$rcx-font-pure-white',
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-surface-overlay',
+	color: 'rcx-font-pure-white',
 } as const;
 
 const videoPlayerFailed = {
@@ -100,8 +100,8 @@ const videoPlayerFocusRing = {
 	left: 0,
 	borderWidth: 2,
 	borderStyle: 'solid',
-	borderColor: '$rcx-stroke-highlight',
-	borderRadius: '$radius.medium',
+	borderColor: 'rcx-stroke-highlight',
+	borderRadius: 'medium',
 	pointerEvents: 'none',
 } as const;
 
@@ -122,11 +122,11 @@ const videoPlayerError = {
 	bottom: 0,
 	left: 0,
 	justifyContent: 'center',
-	gap: '$space.x8',
-	padding: '$space.x24',
+	gap: 'x8',
+	padding: 'x24',
 	textAlign: 'center',
-	color: '$rcx-font-default',
-	backgroundColor: '$rcx-surface-tint',
+	color: 'rcx-font-default',
+	backgroundColor: 'rcx-surface-tint',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '500',
@@ -143,10 +143,10 @@ const videoPlayerLoading = {
 	render: 'div',
 	position: 'absolute',
 	justifyContent: 'center',
-	width: '$size.x48',
-	height: '$size.x48',
-	borderRadius: '$radius.full',
-	backgroundColor: '$rcx-surface-overlay',
+	width: 'x48',
+	height: 'x48',
+	borderRadius: 'full',
+	backgroundColor: 'rcx-surface-overlay',
 } as const;
 
 const videoPlayerStart = {
@@ -174,9 +174,9 @@ const videoPlayerDuration = {
 	position: 'absolute',
 	end: 8,
 	bottom: 8,
-	paddingInline: '$space.x4',
-	borderRadius: '$radius.small',
-	backgroundColor: '$rcx-surface-overlay',
+	paddingInline: 'x4',
+	borderRadius: 'small',
+	backgroundColor: 'rcx-surface-overlay',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '700',
@@ -195,7 +195,7 @@ const videoPlayerProgressLine = {
 	start: 0,
 	end: 0,
 	bottom: 0,
-	height: '$size.x2',
+	height: 'x2',
 } as const;
 
 // end of generated

@@ -20,9 +20,9 @@ const sectionFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	flexGrow: 1,
-	padding: '$space.x16',
+	padding: 'x16',
 	borderBlockEndStyle: 'solid',
-	borderBlockEndColor: '$rcx-stroke-extra-light',
+	borderBlockEndColor: 'rcx-stroke-extra-light',
 	borderBlockEndWidth: 1,
 } as const;
 

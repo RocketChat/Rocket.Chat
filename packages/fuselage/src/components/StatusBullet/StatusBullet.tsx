@@ -17,14 +17,14 @@ const statusBulletFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'inline-block',
-	borderRadius: '$radius.full',
+	borderRadius: 'full',
 	backgroundSize: 'contain',
 } as const;
 
 const statusBulletSizes = {
 	regular: {
-		width: '$size.x12',
-		height: '$size.x12',
+		width: 'x12',
+		height: 'x12',
 	},
 	small: {
 		width: '0.625rem',
@@ -34,22 +34,22 @@ const statusBulletSizes = {
 
 const statusBulletStatuses = {
 	online: {
-		fill: '$rcx-status-bullet-online',
+		fill: 'rcx-status-bullet-online',
 	},
 	away: {
-		fill: '$rcx-status-bullet-away',
+		fill: 'rcx-status-bullet-away',
 	},
 	busy: {
-		fill: '$rcx-status-bullet-busy',
+		fill: 'rcx-status-bullet-busy',
 	},
 	disabled: {
-		fill: '$rcx-status-bullet-disabled',
+		fill: 'rcx-status-bullet-disabled',
 	},
 	offline: {
-		stroke: '$rcx-status-bullet-offline',
+		stroke: 'rcx-status-bullet-offline',
 	},
 	loading: {
-		stroke: '$rcx-status-bullet-loading',
+		stroke: 'rcx-status-bullet-loading',
 	},
 } as const;
 

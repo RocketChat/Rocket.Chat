@@ -35,8 +35,8 @@ const messageGenericPreviewContentWrapper = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	paddingBlock: '$space.x8',
-	paddingInline: '$space.x16',
+	paddingBlock: 'x8',
+	paddingInline: 'x16',
 	fontFamily: 'inherit',
 } as const;
 

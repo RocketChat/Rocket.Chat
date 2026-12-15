@@ -27,10 +27,10 @@ const taglineFrame = {
 
 const taglineTones = {
 	default: {
-		color: '$rcx-font-default',
+		color: 'rcx-font-default',
 	},
 	subtle: {
-		color: '$rcx-font-annotation',
+		color: 'rcx-font-annotation',
 	},
 } as const;
 

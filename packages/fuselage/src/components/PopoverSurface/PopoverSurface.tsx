@@ -27,9 +27,9 @@ const popoverSurfaceFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	display: 'flex',
-	color: '$rcx-font-default',
-	borderRadius: '$radius.medium',
-	backgroundColor: '$rcx-surface-light',
+	color: 'rcx-font-default',
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-surface-light',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '400',
@@ -40,22 +40,22 @@ const popoverSurfaceFrame = {
 
 const popoverSurfaceElevations = {
 	'1': {
-		boxShadow: '0 0 12px 0 $rcx-shadow-elevation-1',
+		boxShadow: '0 0 12px 0 rcx-shadow-elevation-1',
 		borderWidth: 1,
 		borderStyle: 'solid',
-		borderColor: '$rcx-shadow-elevation-border',
+		borderColor: 'rcx-shadow-elevation-border',
 	},
 	'2': {
-		boxShadow: '0 0 2px 0 $rcx-shadow-elevation-2x, 0 0 12px 0 $rcx-shadow-elevation-2y',
+		boxShadow: '0 0 2px 0 rcx-shadow-elevation-2x, 0 0 12px 0 rcx-shadow-elevation-2y',
 		borderWidth: 1,
 		borderStyle: 'solid',
-		borderColor: '$rcx-shadow-elevation-border',
+		borderColor: 'rcx-shadow-elevation-border',
 	},
 } as const;
 
 const popoverSurfacePadding = {
 	true: {
-		paddingBlock: '$space.x12',
+		paddingBlock: 'x12',
 	},
 	false: {
 		paddingBlock: 0,

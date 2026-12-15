@@ -30,13 +30,13 @@ const gridItemFrame = {
 
 const gridItemGutters = {
 	narrow: {
-		padding: '$space.x8',
+		padding: 'x8',
 	},
 	wide: {
-		padding: '$space.x12',
+		padding: 'x12',
 	},
 	card: {
-		padding: '$space.x8',
+		padding: 'x8',
 	},
 } as const;
 

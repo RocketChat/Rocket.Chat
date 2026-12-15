@@ -21,12 +21,12 @@ const contentWrapperFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	marginInline: '$space.x24',
+	marginInline: 'x24',
 } as const;
 
 const contentWrapperFill = {
 	height: '100%',
-	paddingBlockEnd: '$space.x16',
+	paddingBlockEnd: 'x16',
 } as const;
 
 // end of generated

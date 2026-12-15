@@ -27,7 +27,7 @@ const tabsDividers = {
 	with: {
 		borderBottomWidth: 1,
 		borderBottomStyle: 'solid',
-		borderBottomColor: '$rcx-stroke-light',
+		borderBottomColor: 'rcx-stroke-light',
 	},
 	without: {},
 } as const;
@@ -63,8 +63,8 @@ const tabsWrapperFrame = {
 	minHeight: 'auto',
 	position: 'static',
 	marginBlock: 0,
-	marginInline: '$space.x12',
-	paddingBlock: '$space.x4',
+	marginInline: 'x12',
+	paddingBlock: 'x4',
 	paddingInline: 0,
 } as const;
 

@@ -17,8 +17,8 @@ const skeletonFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	padding: '$space.x24',
-	gap: '$space.x4',
+	padding: 'x24',
+	gap: 'x4',
 } as const;
 
 // end of generated

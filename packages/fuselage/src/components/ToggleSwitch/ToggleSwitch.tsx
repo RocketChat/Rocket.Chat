@@ -50,11 +50,11 @@ const toggleSwitchFake = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	position: 'relative',
-	height: '$size.x18',
+	height: 'x18',
 	borderWidth: 1,
-	borderRadius: '$radius.full',
+	borderRadius: 'full',
 	display: 'block',
-	width: '$size.x36',
+	width: 'x36',
 } as const;
 
 // end of generated

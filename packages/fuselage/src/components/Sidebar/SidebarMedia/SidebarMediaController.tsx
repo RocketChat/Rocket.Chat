@@ -22,7 +22,7 @@ const controllerFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	justifyContent: 'space-between',
-	paddingInline: '$space.x16',
+	paddingInline: 'x16',
 } as const;
 
 const labelFrame = {

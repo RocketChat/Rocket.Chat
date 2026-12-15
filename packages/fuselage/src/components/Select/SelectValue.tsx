@@ -24,10 +24,10 @@ const selectValueFrame = {
 } as const;
 const selectValueTones = {
 	value: {
-		color: '$rcx-font-titles-labels',
+		color: 'rcx-font-titles-labels',
 	},
 	placeholder: {
-		color: '$rcx-font-hint',
+		color: 'rcx-font-hint',
 	},
 } as const;
 const selectValueSmall = {

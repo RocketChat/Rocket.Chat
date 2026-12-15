@@ -12,7 +12,7 @@ const audioPlayerSpeed = {
 	minHeight: 'auto',
 	render: 'div',
 	justifyContent: 'center',
-	width: '$size.x64',
+	width: 'x64',
 } as const;
 
 // end of generated

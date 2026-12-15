@@ -25,7 +25,7 @@ const fieldErrorFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	marginBlock: 2,
-	color: '$rcx-font-danger',
+	color: 'rcx-font-danger',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',

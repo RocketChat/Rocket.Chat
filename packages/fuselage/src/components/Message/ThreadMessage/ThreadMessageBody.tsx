@@ -23,7 +23,7 @@ const threadBodyFrame = {
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
 	whiteSpace: 'nowrap',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 } as const;
 
 // end of generated

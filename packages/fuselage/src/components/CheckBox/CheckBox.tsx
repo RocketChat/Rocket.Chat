@@ -51,12 +51,12 @@ const checkBoxFake = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	position: 'relative',
-	height: '$size.x20',
+	height: 'x20',
 	borderWidth: 1,
-	borderRadius: '$radius.small',
+	borderRadius: 'small',
 	display: 'flex',
 	justifyContent: 'center',
-	width: '$size.x20',
+	width: 'x20',
 } as const;
 
 // end of generated

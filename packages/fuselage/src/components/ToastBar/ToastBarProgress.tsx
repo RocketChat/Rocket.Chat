@@ -22,9 +22,9 @@ const progressFrame = {
 	bottom: 0,
 	insetInline: 0,
 	overflow: 'hidden',
-	height: '$size.x4',
-	borderBottomLeftRadius: '$radius.medium',
-	borderBottomRightRadius: '$radius.medium',
+	height: 'x4',
+	borderBottomLeftRadius: 'medium',
+	borderBottomRightRadius: 'medium',
 } as const;
 
 // end of generated

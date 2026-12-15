@@ -15,7 +15,7 @@ const audioPlayerError = {
 	minHeight: 'auto',
 	render: 'div',
 	flexGrow: 1,
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',

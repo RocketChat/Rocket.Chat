@@ -23,8 +23,8 @@ const stepperFrame = {
 	render: 'div',
 	display: 'inline-flex',
 	flexWrap: 'nowrap',
-	borderRadius: '$radius.medium',
-	backgroundColor: '$rcx-button-background-secondary-translucent',
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-button-background-secondary-translucent',
 } as const;
 
 // end of generated
