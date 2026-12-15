@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { request, type } from '../../rpc/contract';
 
-/** A read without the permission returns `undefined`, as the bridge does. */
+/** A role read answers `undefined` when the app lacks the permission to read roles. */
 export const role = {
 	getOneByIdOrName: request({
 		input: z.strictObject({ idOrName: z.string() }),

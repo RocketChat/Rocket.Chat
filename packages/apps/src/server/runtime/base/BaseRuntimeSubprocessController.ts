@@ -497,7 +497,6 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 				});
 			}
 		} catch (error) {
-			// Only a notification rejects: a request always gets a response from `dispatch`
 			console.error(`[${this.getAppId()}] The host failed a "${method}" notification from the subprocess`, error);
 		}
 	}
