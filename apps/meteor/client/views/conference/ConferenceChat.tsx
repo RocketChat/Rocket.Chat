@@ -9,14 +9,14 @@ import {
 	hasConferenceChatAccess,
 	useConference,
 	useConferenceChatPanel,
-} from '@rocket.chat/ui-conference';
+} from '@rocket.chat/ui-conference/window';
 import { useSetModal, useUserId } from '@rocket.chat/ui-contexts';
 import { Trans, useTranslation } from 'react-i18next';
 
-import ConferenceRoomPanel from './ConferenceRoomPanel';
 import NotFoundPage from '../notFound/NotFoundPage';
-import PageLoading from '../root/PageLoading';
 import { useMainReady } from '../root/hooks/useMainReady';
+import PageLoading from '../root/PageLoading';
+import ConferenceRoomPanel from './ConferenceRoomPanel';
 
 const roomTypeIcon = (t?: IRoom['t']) => {
 	switch (t) {

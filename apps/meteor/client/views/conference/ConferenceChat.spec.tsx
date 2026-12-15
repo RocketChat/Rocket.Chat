@@ -1,6 +1,6 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import type { ConferenceChatAccess, ConferenceContextValue } from '@rocket.chat/ui-conference';
-import { ConferenceContext, buildChatAccess, defaultConferenceContextValue } from '@rocket.chat/ui-conference';
+import type { ConferenceChatAccess, ConferenceContextValue } from '@rocket.chat/ui-conference/window';
+import { ConferenceContext, buildChatAccess, defaultConferenceContextValue } from '@rocket.chat/ui-conference/window';
 import { render } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import type { ReactNode } from 'react';

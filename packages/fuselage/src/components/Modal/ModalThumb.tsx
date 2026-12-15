@@ -1,12 +1,11 @@
 import { Avatar, type AvatarProps } from '../Avatar';
-import { Box } from '../Box';
 
 export type ModalThumbProps = AvatarProps;
 
 const ModalThumb = (props: ModalThumbProps) => (
-	<Box>
+	<div className='rcx-box rcx-box--full'>
 		<Avatar size='x28' {...props} />
-	</Box>
+	</div>
 );
 
 export default ModalThumb;

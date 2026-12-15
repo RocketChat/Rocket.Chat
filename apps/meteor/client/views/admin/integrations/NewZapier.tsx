@@ -1,7 +1,8 @@
-import { Box, Skeleton, Callout } from '@rocket.chat/fuselage';
+import { Skeleton, Callout, Stack } from '@rocket.chat/fuselage';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import PageNotice from '../../../components/PageNotice';
 import { useOAuthAppQuery } from '../../oauth/hooks/useOAuthAppQuery';
 import PageLoading from '../../root/PageLoading';
 
@@ -18,7 +19,7 @@ const blogSpotStyleScriptImport = (src: string) =>
 		script.src = src;
 	});
 
-const NewZapier = ({ ...props }) => {
+const NewZapier = () => {
 	const { t } = useTranslation();
 	const oauthAppQuery = useOAuthAppQuery('zapier');
 	const zapierAvailable = !oauthAppQuery.isLoading && !oauthAppQuery.isError && oauthAppQuery.data;
@@ -49,29 +50,27 @@ const NewZapier = ({ ...props }) => {
 	}
 
 	return (
-		<Box display='flex' flexDirection='column' gap={4} paddingBlockStart={16}>
-			<Callout
-				type='warning'
-				icon='warning'
-				title={t(!zapierAvailable ? 'Zapier_integration_is_not_available' : 'Zapier_integration_has_been_deprecated')}
-			>
-				{t(!zapierAvailable ? 'Install_Zapier_from_marketplace_new_workspaces' : 'Install_Zapier_from_marketplace')}
-			</Callout>
-			{zapierAvailable && (
-				<Box>
-					{!script && (
-						<Box display='flex' flexDirection='column' alignItems='stretch' marginBlockStart='x8' gap='x12' paddingBlockEnd='x12'>
-							<Skeleton variant='rect' height={71} />
-							<Skeleton variant='rect' height={71} />
-							<Skeleton variant='rect' height={71} />
-							<Skeleton variant='rect' height={71} />
-							<Skeleton variant='rect' height={71} />
-						</Box>
-					)}
-					<Box id='zapier-goes-here' {...props} />
-				</Box>
+		<Stack gap={12}>
+			<PageNotice>
+				<Callout
+					type='warning'
+					icon='warning'
+					title={t(!zapierAvailable ? 'Zapier_integration_is_not_available' : 'Zapier_integration_has_been_deprecated')}
+				>
+					{t(!zapierAvailable ? 'Install_Zapier_from_marketplace_new_workspaces' : 'Install_Zapier_from_marketplace')}
+				</Callout>
+			</PageNotice>
+			{zapierAvailable && !script && (
+				<Stack gap={12}>
+					<Skeleton variant='rect' height={71} />
+					<Skeleton variant='rect' height={71} />
+					<Skeleton variant='rect' height={71} />
+					<Skeleton variant='rect' height={71} />
+					<Skeleton variant='rect' height={71} />
+				</Stack>
 			)}
-		</Box>
+			{zapierAvailable && <div id='zapier-goes-here' />}
+		</Stack>
 	);
 };
 

@@ -34,12 +34,14 @@ Do not change or clear it.
 
 ### When a change takes effect
 
-- **Domain, port, MUC subdomain, certificate or key**: the listener restarts at once and every
-  open S2S connection is dropped.
+- **Domain, port, MUC subdomain, certificate, key or Domain Allow List**: the listener
+  restarts at once and every open S2S connection is dropped. Reordering, re-casing or
+  repeating allow list entries is not a change and keeps the connections open.
 - **Exchange Presence**: takes effect at once.
-- **Domain Allow List**: applied only the next time the listener starts. Restart the service,
-  turn **Enabled** off and on, or change one of the listener settings above
-  ([configuration-and-lifecycle D1](specs/configuration-and-lifecycle.md#d1-allow-list-changes-need-a-service-restart)).
+- **Settings or license cannot be read**: nothing changes and open S2S connections stay up.
+  The read is retried at intervals that grow to at most a minute; each failure logs
+  `Failed to read native XMPP server configuration`. A change made meanwhile, such as
+  removing a domain from the allow list, applies only once a read succeeds.
 
 ### Domain allow list
 
@@ -242,15 +244,6 @@ up:
 Gaps an administrator or user will notice today. Each is recorded in its spec, as a known
 defect or as out of scope; the spec has the details.
 
-### Hosted rooms
-
-- A topic changed in Rocket.Chat reaches only XMPP occupants who join afterwards
-  ([hosted-muc D3](specs/hosted-muc.md#d3-a-new-topic-does-not-reach-occupants-already-in-the-room)).
-- A room deleted in Rocket.Chat keeps running for its XMPP occupants until the service
-  restarts ([hosted-muc D4](specs/hosted-muc.md#d4-a-deleted-room-keeps-running-until-the-service-restarts)).
-- An XMPP user removed from a room is not told, and their client still shows them in it
-  ([hosted-muc D1](specs/hosted-muc.md#d1-kicked-xmpp-users-are-not-told-they-were-removed)).
-
 ### Remote rooms
 
 Invitations to a remote room whose name the workspace's channel-name validation rejects are
@@ -315,8 +308,33 @@ yarn workspace @rocket.chat/xmpp-server test:e2e:stack
 | `--skip-build` | Reuse the images the previous run built |
 | `--no-test` | Start the stack and leave it running, to use it by hand |
 | `--keep-running` | Leave the stack running after the suite |
+| `--dev` | Run `xmpp-server-service` on this package's local `dist` and leave the stack running |
+| `--reload` | On a stack started with `--dev`: compile the package, restart `xmpp-server-service` and run the suite |
+| `--rebuild <service>` | On a running stack: build one image (`rocketchat` or one of the services above) from the working tree, recreate its container and run the suite; repeatable |
 | `--down` | Tear down a stack left running |
 | `-- <args>` | Pass `node --test` arguments instead of the whole suite, e.g. `-- --test-name-pattern='…' tests/end-to-end/remote-muc.spec.ts` |
+
+#### Iterating on the package
+
+A change to this package only needs `xmpp-server-service` to run it, unless it touches one of
+the few constants and helpers Rocket.Chat imports from it. `--dev` mounts the package's `dist`
+(`docker-compose.dev.yml`) over the one in the image, so each change after that costs a
+compile and a restart of the service instead of an image build and a new stack:
+
+```sh
+yarn workspace @rocket.chat/xmpp-server test:e2e:stack --skip-build --dev
+# after each change
+yarn workspace @rocket.chat/xmpp-server test:e2e:stack --reload -- tests/end-to-end/hosted-muc.spec.ts
+```
+
+`--dev` combines with a fresh build, `--skip-build` or `--image-tag`. Only the package itself
+is mounted; its dependencies, including other workspace packages such as `@rocket.chat/models`,
+come from the image. A change to them or a new dependency needs
+`--rebuild xmpp-server-service`; a change on the Rocket.Chat side (the hooks in
+`apps/meteor/ee/server/hooks/xmpp/`, the settings), or to an export of this package that
+Rocket.Chat imports, needs `--rebuild rocketchat`, which also restarts `xmpp-server-service` on
+the rebuilt `dist`. Either rebuilds that one image and leaves the rest of the stack running. The
+database keeps its state across reloads and rebuilds; `--down` and a new `--dev` start over.
 
 | | Rocket.Chat | Openfire |
 | --- | --- | --- |

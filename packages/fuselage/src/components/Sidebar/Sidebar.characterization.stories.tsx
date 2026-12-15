@@ -2,6 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
+import { ariaSnapshot, computed, expectForwards, isJsdom, shellClasses } from '../../testing/g0';
+import { IconButton } from '../Button';
+import { ItemDivider } from '../Item';
 import { Sidebar } from './Sidebar';
 import { SidebarBanner, SidebarBannerLink } from './SidebarBanner';
 import { SidebarButtonGroup } from './SidebarButtonGroup';
@@ -9,8 +12,6 @@ import { SidebarDivider } from './SidebarDivider';
 import { SidebarFooter, SidebarFooterContent } from './SidebarFooter';
 import { SidebarMedia, SidebarMediaController, SidebarMediaTitle } from './SidebarMedia';
 import { SidebarSection } from './SidebarSection';
-import { ariaSnapshot, computed, expectForwards, isJsdom, shellClasses } from '../../testing/g0';
-import { IconButton } from '../Button';
 
 // G0 characterization of the Sidebar root, Section, Footer, Banner and Media on their develop implementation. A rewrite passes
 // these unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md.
@@ -77,7 +78,10 @@ export const PartsForwarding: Story = {
 		for (const [name, tag, ref, partHandlers] of parts) {
 			const element = canvasElement.querySelector(`#${name}-id`) as HTMLElement;
 			await expect(element.tagName).toBe(tag);
-			await expectForwards(canvasElement, element, { ...attributes(name), ref, handlers: partHandlers });
+			// The root's generated class lands after the consumer's: the order is not part of the contract
+			const { className, ...rest } = attributes(name);
+			await expectForwards(canvasElement, element, { ...rest, ref, handlers: partHandlers });
+			await expect(element).toHaveClass(className);
 		}
 		// The section's own element is the inner one: the outer one only holds it with the divider
 		const section = canvasElement.querySelector('#section-id') as HTMLElement;
@@ -201,24 +205,46 @@ export const AccessibilityTree: Story = {
 	},
 };
 
+export const DividerLine: Story = {
+	render: () => (
+		<div style={{ width: 240 }}>
+			<SidebarBanner data-testid='banner' title='Banner' />
+			<SidebarDivider />
+			<ItemDivider className='plain-divider' />
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		// jsdom loads no stylesheet
+		if (isJsdom()) return;
+		const line = (selector: string) => getComputedStyle(canvasElement.querySelector(selector) as Element, '::before').borderTopColor;
+
+		// The sidebar divider draws the line the sidebar's other parts border with, stronger than a plain item divider's
+		const sidebarLine = computed(canvasElement.querySelector('[data-testid=banner]') as Element, 'border-bottom-color');
+		await expect(line('.rcx-sidebar--divider')).toBe(sidebarLine);
+		await expect(line('.plain-divider')).not.toBe(sidebarLine);
+	},
+};
+
 export const ComputedLayout: Story = {
 	render: () => (
-		<Sidebar id='root' style={{ height: 400 }}>
-			<SidebarSection id='section'>
-				<span>section</span>
-			</SidebarSection>
-			<SidebarBanner data-testid='banner-default' title='Default' />
-			<SidebarBanner data-testid='banner-info' title='Info' variant='info' />
-			<SidebarBanner data-testid='banner-success' title='Success' variant='success' />
-			<SidebarBanner data-testid='banner-warning' title='Warning' variant='warning' />
-			<SidebarBanner data-testid='banner-danger' title='Danger' variant='danger' />
-			<SidebarMedia id='media'>
-				<SidebarMediaTitle>Title</SidebarMediaTitle>
-			</SidebarMedia>
-			<SidebarFooter id='footer'>
-				<SidebarFooterContent>Footer</SidebarFooterContent>
-			</SidebarFooter>
-		</Sidebar>
+		<div style={{ height: 400 }}>
+			<Sidebar id='root'>
+				<SidebarSection id='section'>
+					<span>section</span>
+				</SidebarSection>
+				<SidebarBanner data-testid='banner-default' title='Default' />
+				<SidebarBanner data-testid='banner-info' title='Info' variant='info' />
+				<SidebarBanner data-testid='banner-success' title='Success' variant='success' />
+				<SidebarBanner data-testid='banner-warning' title='Warning' variant='warning' />
+				<SidebarBanner data-testid='banner-danger' title='Danger' variant='danger' />
+				<SidebarMedia id='media'>
+					<SidebarMediaTitle>Title</SidebarMediaTitle>
+				</SidebarMedia>
+				<SidebarFooter id='footer'>
+					<SidebarFooterContent>Footer</SidebarFooterContent>
+				</SidebarFooter>
+			</Sidebar>
+		</div>
 	),
 	play: async ({ canvasElement }) => {
 		// jsdom loads no stylesheet

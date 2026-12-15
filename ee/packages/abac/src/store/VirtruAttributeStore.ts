@@ -3,6 +3,8 @@ import type { IAbacAttributeDefinition, IRoom, IRoomAbacRedaction } from '@rocke
 import { Users } from '@rocket.chat/models';
 import mem from 'mem';
 
+import { buildAttributeFqns, buildEntityIdentifier, getUserEntityKey, parseAttributeFqns } from '../clients/virtru/identity';
+import type { VirtruClient } from '../clients/virtru/VirtruClient';
 import {
 	AbacEntityResolutionFailedError,
 	AbacInvalidAttributeValuesError,
@@ -11,10 +13,8 @@ import {
 } from '../errors';
 import { findUnownedValues } from '../helper';
 import { logger } from '../logger';
-import type { AttributeEntitlements, IAttributeStore, ListAttributesOptions, ListAttributesResult } from './types';
-import type { VirtruClient } from '../clients/virtru/VirtruClient';
-import { buildAttributeFqns, buildEntityIdentifier, getUserEntityKey, parseAttributeFqns } from '../clients/virtru/identity';
 import type { IGetDecisionBulkRequest, IGetDecisionBulkResponse, IGetEntitlementsRequest, IGetEntitlementsResponse } from '../pdp/types';
+import type { AttributeEntitlements, IAttributeStore, ListAttributesOptions, ListAttributesResult } from './types';
 
 const storeLogger = logger.section('VirtruAttributeStore');
 

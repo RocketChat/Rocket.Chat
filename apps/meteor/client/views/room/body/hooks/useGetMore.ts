@@ -1,10 +1,11 @@
 import { useSearchParameter } from '@rocket.chat/ui-contexts';
 import { useCallback } from 'react';
-import { flushSync } from 'react-dom';
 
 import { withThrottling } from '../../../../../lib/utils/highOrderFunctions';
 import { RoomHistoryManager } from '../../../../lib/RoomHistoryManager';
 import { getBoundingClientRect } from '../../../../lib/scrolling';
+
+const PREVIOUS_PAGE_PREFETCH_VIEWPORTS = 2;
 
 export const useGetMore = (rid: string, isJumpingToMessage: boolean) => {
 	const msgId = useSearchParameter('msg');
@@ -43,26 +44,13 @@ export const useGetMore = (rid: string, isJumpingToMessage: boolean) => {
 					return;
 				}
 
-				const lastScrollTopRef = scrollTop;
-				const height = clientHeight;
 				const hasMore = RoomHistoryManager.hasMore(rid);
 				const hasMoreNext = RoomHistoryManager.hasMoreNext(rid);
 
-				if (hasMore === true && lastScrollTopRef <= height / 3) {
+				// A page takes long enough to arrive that a fast scroll would otherwise hit the top and wait for it.
+				if (hasMore === true && scrollTop <= clientHeight * PREVIOUS_PAGE_PREFETCH_VIEWPORTS) {
 					await RoomHistoryManager.getMore(rid);
-
-					if (isJumpingToMessage) {
-						return;
-					}
-
-					if (!element.isConnected) {
-						return;
-					}
-
-					flushSync(() => {
-						RoomHistoryManager.restoreScroll(rid);
-					});
-				} else if (hasMoreNext === true && Math.ceil(lastScrollTopRef) >= scrollHeight - height) {
+				} else if (hasMoreNext === true && Math.ceil(scrollTop) >= scrollHeight - clientHeight) {
 					await RoomHistoryManager.getMoreNext(rid);
 				}
 			});

@@ -1,10 +1,10 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import WebSocket from 'ws';
 
-import { Server } from '../Server';
 import { makePacket, makeSession, sentPackets } from '../__tests__/helpers';
 import { WS_ERRORS } from '../constants';
 import { ConnectionLifecycle } from '../lifecycle';
+import { Server } from '../Server';
 import { registerAccountMethods } from './accounts';
 import type { SessionAccounts } from './accounts';
 

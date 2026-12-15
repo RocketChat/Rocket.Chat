@@ -2,6 +2,8 @@ import { isGETDashboardConversationsByType } from '@rocket.chat/rest-typings';
 import type { Moment } from 'moment';
 import moment from 'moment';
 
+import { API } from '../../../../../server/api';
+import { restrictQuery } from '../../../lib/omnichannel/restrictQuery';
 import {
 	findAllConversationsBySourceCached,
 	findAllConversationsByStatusCached,
@@ -9,8 +11,6 @@ import {
 	findAllConversationsByTagsCached,
 	findAllConversationsByAgentsCached,
 } from './lib/dashboards';
-import { API } from '../../../../../server/api';
-import { restrictQuery } from '../../../lib/omnichannel/restrictQuery';
 
 const checkDates = (start: Moment, end: Moment) => {
 	if (!start.isValid()) {

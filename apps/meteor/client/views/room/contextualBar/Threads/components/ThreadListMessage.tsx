@@ -9,8 +9,8 @@ import {
 	MessageContainerFixed,
 	MessageStatusIndicatorItem,
 	Message,
-	Box,
 	Stack,
+	Text,
 } from '@rocket.chat/fuselage';
 import { MessageAvatar } from '@rocket.chat/ui-avatar';
 import { useTimeAgo } from '@rocket.chat/ui-client';
@@ -18,11 +18,11 @@ import type { ComponentProps, ReactNode } from 'react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ThreadListMetrics from './ThreadListMetrics';
 import Emoji from '../../../../../components/Emoji';
 import ThreadMetricsFollow from '../../../../../components/message/content/ThreadMetricsFollow';
 import ThreadMetricsUnreadBadge from '../../../../../components/message/content/ThreadMetricsUnreadBadge';
 import { activateWithKeyboard } from '../../../../../lib/clickableItem';
+import ThreadListMetrics from './ThreadListMetrics';
 
 export type ThreadListMessageProps = {
 	_id: IMessage['_id'];
@@ -78,9 +78,9 @@ const ThreadListMessage = ({
 				</MessageHeader>
 				<MessageBody clamp={2}>
 					{ignored ? (
-						<Box is='span' fontSize='c2' color='hint'>
+						<Text is='span' fontScale='c2' color='hint'>
 							{t('Message_Ignored')}
-						</Box>
+						</Text>
 					) : (
 						msg
 					)}

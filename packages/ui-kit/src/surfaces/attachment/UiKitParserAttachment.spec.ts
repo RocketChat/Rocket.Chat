@@ -1,6 +1,6 @@
-import { UiKitParserAttachment } from './UiKitParserAttachment.js';
-import { uiKitAttachment } from './uiKitAttachment.js';
 import { BlockContext } from '../../rendering/BlockContext.js';
+import { uiKitAttachment } from './uiKitAttachment.js';
+import { UiKitParserAttachment } from './UiKitParserAttachment.js';
 
 class TestParser extends UiKitParserAttachment<unknown> {
 	plain_text = (element: any, context: any, index: any): any => ({

@@ -3,3 +3,4 @@ data
 dist
 vite
 client/**/*.css
+_public

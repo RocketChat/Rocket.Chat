@@ -1,5 +1,5 @@
 import type { ILivechatAgent, ILivechatAgentStatus, ILivechatDepartmentAgents } from '@rocket.chat/core-typings';
-import { Field, FieldLabel, FieldGroup, FieldRow, TextInput, Button, Box, Icon, Select, ButtonGroup } from '@rocket.chat/fuselage';
+import { Field, FieldLabel, FieldGroup, FieldRow, TextInput, Button, Icon, Select, ButtonGroup } from '@rocket.chat/fuselage';
 import type { SelectOption } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import {
@@ -9,6 +9,7 @@ import {
 	ContextualbarScrollableContent,
 	ContextualbarTitle,
 	UserInfoAvatar,
+	InfoPanelAvatar,
 } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
@@ -110,9 +111,9 @@ const AgentEdit = ({ agentData, agentDepartments }: AgentEditProps) => {
 			<ContextualbarScrollableContent is='form' id={formId} onSubmit={handleSubmit(handleSave)}>
 				<FormProvider {...methods}>
 					{username && (
-						<Box display='flex' flexDirection='column' alignItems='center'>
+						<InfoPanelAvatar>
 							<UserInfoAvatar username={username} />
-						</Box>
+						</InfoPanelAvatar>
 					)}
 					<FieldGroup>
 						<Field>

@@ -1,16 +1,16 @@
 import type { ILivechatContact, ILivechatContactChannel } from '@rocket.chat/core-typings';
 import { LivechatContacts, LivechatInquiry, LivechatRooms, Settings, Subscriptions } from '@rocket.chat/models';
 
-import { getAllowedCustomFields } from './getAllowedCustomFields';
-import { patchContact } from './patchContact';
-import { validateContactManager } from './validateContactManager';
-import { validateCustomFields } from './validateCustomFields';
 import {
 	notifyOnSubscriptionChangedByVisitorIds,
 	notifyOnRoomChangedByContactId,
 	notifyOnLivechatInquiryChangedByVisitorIds,
 	notifyOnSettingChanged,
 } from '../../notifyListener';
+import { getAllowedCustomFields } from './getAllowedCustomFields';
+import { patchContact } from './patchContact';
+import { validateContactManager } from './validateContactManager';
+import { validateCustomFields } from './validateCustomFields';
 
 export type UpdateContactParams = {
 	contactId: string;

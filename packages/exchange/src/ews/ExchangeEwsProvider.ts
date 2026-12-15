@@ -1,3 +1,21 @@
+import type { IExchangeProvider } from '../definition/IExchangeProvider';
+import type {
+	ContactFolder,
+	ContactFolderListing,
+	DateRange,
+	ExchangeContact,
+	ExchangeContactEmail,
+	ExchangeContactPhone,
+	ExchangeContactPhoto,
+	ExchangeContactUpsert,
+	ExchangeEvent,
+	ExchangeProviderCapabilities,
+	Page,
+} from '../definition/types';
+import { ExchangeError } from '../errors';
+import { fetchEwsWithRetry } from '../http/fetchEwsWithRetry';
+import { logger } from '../logger';
+import { MAX_CONTACT_PHOTO_BYTES } from '../sync/limits';
 import type { IEwsTransport } from './IEwsTransport';
 import {
 	allByTag,
@@ -23,24 +41,6 @@ import {
 	syncContactFolderItemsRequest,
 	syncFolderItemsRequest,
 } from './templates';
-import type { IExchangeProvider } from '../definition/IExchangeProvider';
-import type {
-	ContactFolder,
-	ContactFolderListing,
-	DateRange,
-	ExchangeContact,
-	ExchangeContactEmail,
-	ExchangeContactPhone,
-	ExchangeContactPhoto,
-	ExchangeContactUpsert,
-	ExchangeEvent,
-	ExchangeProviderCapabilities,
-	Page,
-} from '../definition/types';
-import { ExchangeError } from '../errors';
-import { fetchEwsWithRetry } from '../http/fetchEwsWithRetry';
-import { logger } from '../logger';
-import { MAX_CONTACT_PHOTO_BYTES } from '../sync/limits';
 
 const PHONE_LABELS: Record<string, string> = {
 	MobilePhone: 'mobile',
@@ -120,6 +120,10 @@ export class ExchangeEwsProvider implements IExchangeProvider {
 
 			throw err;
 		}
+	}
+
+	public cleanup(): void {
+		this.transport.close();
 	}
 
 	/** Asks the folder whether anything moved */
@@ -482,6 +486,7 @@ export class ExchangeEwsProvider implements IExchangeProvider {
 			}
 
 			photos.push({
+				kind: 'upsert',
 				data,
 				contentType: textOf(firstByTag(attachment, TYPES_NS, 'ContentType')) ?? 'image/jpeg',
 				externalId,

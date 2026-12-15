@@ -1,9 +1,9 @@
 import { useRouteParameter, useRouter } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
+import { PageTabs } from '../../../components/PageTabs';
 import { useABACTabPermissions } from './hooks/useABACTabPermissions';
 import { useIsExternalAttributeStore } from './hooks/useIsExternalAttributeStore';
-import { PageTabs } from '../../../components/PageTabs';
 
 const AdminABACTabs = () => {
 	const { t } = useTranslation();

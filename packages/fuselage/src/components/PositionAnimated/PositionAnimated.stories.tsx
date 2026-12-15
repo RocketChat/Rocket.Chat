@@ -58,7 +58,7 @@ export default {
 		},
 	},
 	render: (args) => {
-		const ref = useRef<HTMLElement>(null);
+		const ref = useRef<HTMLDivElement>(null);
 
 		return (
 			<>

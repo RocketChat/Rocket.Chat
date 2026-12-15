@@ -1,5 +1,6 @@
 import type { IMessage, IRoom, ISubscription, IUploadWithUser, IUser } from '@rocket.chat/core-typings';
 
+import type { PaginatedResult } from '../../helpers/PaginatedResult';
 import type { DmBlockUserProps } from './DmBlockUserProps';
 import type { DmCreateProps } from './DmCreateProps';
 import type { DmFileProps } from './DmFileProps';
@@ -7,7 +8,6 @@ import type { DmHistoryProps } from './DmHistoryProps';
 import type { DmLeaveProps } from './DmLeaveProps';
 import type { DmMemberProps } from './DmMembersProps';
 import type { DmMessagesProps } from './DmMessagesProps';
-import type { PaginatedResult } from '../../helpers/PaginatedResult';
 
 type DmKickProps = {
 	roomId: string;

@@ -2,8 +2,8 @@ import { InvalidJidError } from '../errors';
 import { isDomainAllowed, normalizeDomain, normalizeRoomJid, normalizeUserBareJid, withDomain } from './normalize';
 
 describe('normalizeUserBareJid', () => {
-	it('drops the resource and normalizes the domain only', () => {
-		expect(normalizeUserBareJid('Alice@Remote.TLD/phone')).toBe('Alice@remote.tld');
+	it('drops the resource and lowercases the localpart as well as the domain (addressing R3)', () => {
+		expect(normalizeUserBareJid('Alice@Remote.TLD/phone')).toBe('alice@remote.tld');
 	});
 
 	it('throws for a JID that names no user', () => {

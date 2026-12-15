@@ -12,7 +12,7 @@ own subscriptions. They carry **no access, security or membership semantics**: m
 never changes who can see the room or the room itself. Assignment is **exclusive** — a room lives in exactly
 one place at a time (one custom category, *or* Favorites, *or* its system group).
 
-Requires the `experimental-enterprise-features` license module.
+Available on every workspace; it needs no license.
 
 ## Data Model
 
@@ -67,7 +67,6 @@ POST /experimental/rooms.setCategory
 { roomIds: string[], category: string | null }
 ```
 
-- Requires `experimental-enterprise-features` license.
 - Rejects system group keys (`SIDEBAR_SYSTEM_GROUP_KEYS`) as the target category.
 - Verifies the target category exists in the user's `sidebarCategories` preference before writing.
 - Writes to `subscription.category` and fires change notifications.
@@ -158,9 +157,9 @@ category unfavorites it. Assignment is exclusive.
 
 `filterGroupVisibility` (in `useCategoryList.ts`) applies when building the room list:
 - **Dynamic groups** — only shown when non-empty.
-- **All other groups** (custom + static system) — always shown when EE is active, even if empty.
+- **All other groups** (custom + static system) — always shown, even if empty.
 
-This means custom categories are always present in the visible group list with EE, so no category entry
+This means custom categories are always present in the visible group list, so no category entry
 in `sidebarCategories` can be silently dropped during a move.
 
 ## Sidebar UI
@@ -189,7 +188,7 @@ Appended with a "New category" item and "Remove from {category}" when applicable
 
 ### Room-header grouping menu — `RoomHeaderCategoryMenu.tsx`
 
-Placed before the room title in `RoomHeader`. Icon: `star-filled` (favorited) / `folder` (custom category) / `star` (default). Same item list as the room kebab submenu.
+Placed before the room title in `RoomHeader`, for subscribed non-omnichannel rooms; subscribed omnichannel rooms get the `Favorite` star there instead, only when `Favorite_Rooms` is enabled. Icon: `star-filled` (favorited) / `folder` (custom category) / `folder-star` (default, Favorites enabled) / `folder` (default, Favorites disabled). Same item list as the room kebab submenu.
 
 ### Modals — `categories/`
 
@@ -231,7 +230,7 @@ Placed before the room title in `RoomHeader`. Icon: `star-filled` (favorited) / 
 | Category UI | `apps/meteor/client/sidebar/categories/` |
 | Room kebab | `apps/meteor/client/sidebar/RoomMenu.tsx` |
 | Navbar create menu | `apps/meteor/client/navbar/NavBarPagesGroup/hooks/useCreateNewMenu.ts` |
-| Room-header grouping | `apps/meteor/client/views/room/Header/icons/RoomGroupingMenu.tsx` |
+| Room-header grouping | `apps/meteor/client/views/room/Header/icons/RoomHeaderCategoryMenu.tsx` |
 | i18n | `packages/i18n/src/locales/en.i18n.json` |
 
 ## Tests

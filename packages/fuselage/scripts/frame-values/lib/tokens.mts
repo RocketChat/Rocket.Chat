@@ -1,6 +1,7 @@
+import { media } from '../../../src/tamagui.media.ts';
+import { media as breakpoints, fontScale as scale, themes, tokens } from '../../../src/tamagui.tokens.ts';
+import { unknownConditions, unresolvedTokens } from '../../verify/zero-stylesheet.mjs';
 import { Rem } from './literal.mts';
-import { fontScale as scale, themes, tokens } from '../../../src/tamagui.tokens.ts';
-import { unresolvedTokens } from '../../verify/zero-stylesheet.mjs';
 
 type Unprefixed<Key> = Key extends `rcx-${infer Name}` ? Name : never;
 
@@ -9,10 +10,11 @@ const config = new Set([
 	...Object.entries(tokens).flatMap(([category, values]) => Object.keys(values).map((name) => `$${category}.${name}`)),
 ]);
 
-/** The references in a generated section that the Tamagui config has no token or theme key for. */
+/** The references in a generated section that the Tamagui config has no token, theme key or condition for. */
 export const unresolvedReferences = (body: string): string[] => {
 	const references: string[] = unresolvedTokens(body);
-	return references.filter((reference) => !config.has(reference));
+	const conditions: string[] = unknownConditions(body, { ...breakpoints, ...media });
+	return [...references.filter((reference) => !config.has(reference)), ...conditions];
 };
 
 /** A color of the theme, as the key a frame reads it by. */
@@ -50,6 +52,9 @@ export const ch = (value: number) => `${value}ch`;
 export const radius = (name: keyof typeof tokens.radius) => `$radius.${name}`;
 
 export const zIndex = (name: keyof typeof tokens.zIndex) => `$zIndex.${name}`;
+
+/** A width on the border scale. Every border width reads this scale, so one on the spacing scale does not resolve. */
+export const borderWidth = (name: keyof typeof tokens.borderWidth) => `$borderWidth.${name}`;
 
 /** A length the spacing scale has no step for, in pixels. A length on the scale must use `space()`. */
 export const offScale = (pixels: number) => {

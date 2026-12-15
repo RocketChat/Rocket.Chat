@@ -4,9 +4,9 @@ import { BlockContext } from '@rocket.chat/ui-kit';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import OverflowElement from './OverflowElement';
 import { UiKitContext } from '../contexts/UiKitContext';
 import { messageParser } from '../surfaces';
+import OverflowElement from './OverflowElement';
 
 const selectOption = async (url: string) => {
 	const block: UiKit.OverflowElement = {

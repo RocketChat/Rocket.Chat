@@ -6,7 +6,7 @@ import NavBarAISearch from './NavBarAISearch';
 
 import '@testing-library/jest-dom';
 
-jest.mock('tinykeys', () => ({ __esModule: true, default: () => jest.fn() }));
+jest.mock('tinykeys', () => ({ tinykeys: () => jest.fn() }));
 jest.mock('./hooks/useNavBarAISearch', () => ({
 	useNavBarAISearch: () => ({
 		aiSearchActive: true,

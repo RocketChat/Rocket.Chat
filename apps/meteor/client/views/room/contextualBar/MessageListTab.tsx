@@ -25,10 +25,10 @@ import SystemMessage from '../../../components/message/variants/SystemMessage';
 import { useFormatDate } from '../../../hooks/useFormatDate';
 import { useMessageRowListNavigation } from '../../../hooks/useMessageRowListNavigation';
 import type { MessageActionContext } from '../../../lib/MessageAction';
-import MessageListErrorBoundary from '../MessageList/MessageListErrorBoundary';
-import { isMessageNewDay } from '../MessageList/lib/isMessageNewDay';
-import MessageListProvider from '../MessageList/providers/MessageListProvider';
 import { useRoomSubscription } from '../contexts/RoomContext';
+import { isMessageNewDay } from '../MessageList/lib/isMessageNewDay';
+import MessageListErrorBoundary from '../MessageList/MessageListErrorBoundary';
+import MessageListProvider from '../MessageList/providers/MessageListProvider';
 
 export type MessageListTabProps = {
 	iconName: IconName;

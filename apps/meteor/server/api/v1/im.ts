@@ -38,8 +38,8 @@ import { hideRoomMethod } from '../../meteor-methods/rooms/hideRoom';
 import { leaveRoomMethod } from '../../meteor-methods/rooms/leaveRoom';
 import { saveRoomSettings } from '../../meteor-methods/rooms/saveRoomSettings';
 import { settings } from '../../settings';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import type { TypedAction } from '../definition';
 import { addUserToFileObj } from '../lib/addUserToFileObj';
 import { composeRoomWithLastMessage } from '../lib/composeRoomWithLastMessage';
@@ -421,7 +421,7 @@ const dmCountersAction = <Path extends string>(_path: Path): TypedAction<typeof 
 		if (access || joined) {
 			msgs = room.msgs;
 			latest = lm;
-			members = await Users.countActiveUsersInDMRoom(room._id);
+			members = await Users.countActiveUsersByIds(room.uids ?? []);
 		}
 
 		return API.v1.success({
@@ -803,6 +803,7 @@ const dmMessagesOthersAction = <Path extends string>(_name: Path): TypedAction<t
 
 		const room = await Rooms.findOneById<Pick<IRoom, '_id' | 't'>>(roomId, { projection: { _id: 1, t: 1 } });
 		if (room?.t !== 'd') {
+			// oxlint-disable-next-line typescript/restrict-template-expressions -- TODO: the endpoint declares no query schema, so queryParams is typed never; adding one makes it reject requests it accepts today
 			throw new ClientSafeError('error-room-not-found', `No direct message room found by the id of: ${roomId}`);
 		}
 

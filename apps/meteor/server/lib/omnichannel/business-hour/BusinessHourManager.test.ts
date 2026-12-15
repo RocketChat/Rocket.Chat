@@ -1,5 +1,5 @@
 /* oxlint-disable @typescript-eslint/no-empty-function */
-import { afterEach, before, describe, it, mock } from 'node:test';
+import { after, afterEach, before, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -28,18 +28,20 @@ const loggerStub = sinon.stub();
 
 let BusinessHourManager: any;
 
-before(async () => {
-	mock.module('../../../settings', { exports: {} });
-	mock.module('../../callbacks', { exports: {} });
-	mock.module('moment-timezone', { exports: { default: momentStub } });
-	mock.module('../logger', { exports: { businessHourLogger: { error: loggerStub } } });
-	({ BusinessHourManager } = await import('./BusinessHourManager'));
-});
-
 const cronAddStub = sinon.stub();
 const cronRemoveStub = sinon.stub();
 
 describe('[OC] BusinessHourManager', () => {
+	before(async () => {
+		mock.module('../../../settings', { exports: {} });
+		mock.module('../../callbacks', { exports: {} });
+		mock.module('moment-timezone', { exports: { default: momentStub } });
+		mock.module('../logger', { exports: { businessHourLogger: { error: loggerStub } } });
+		({ BusinessHourManager } = await import('./BusinessHourManager'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LivechatBusinessHours', LivechatBusinessHoursStub);
 	});

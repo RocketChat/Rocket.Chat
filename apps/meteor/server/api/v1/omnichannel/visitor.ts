@@ -5,13 +5,13 @@ import { registerGuest } from '@rocket.chat/omni-core';
 import { isLivechatVisitorStatusProps, isPOSTLivechatVisitorProps } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
-import { findGuest, normalizeHttpHeaderData } from './lib/livechat';
 import { callbacks } from '../../../lib/callbacks';
 import { setMultipleVisitorCustomFields } from '../../../lib/omnichannel/custom-fields';
 import { notifyGuestStatusChanged, removeContactsByVisitorId } from '../../../lib/omnichannel/guests';
 import { livechatLogger } from '../../../lib/omnichannel/logger';
 import { saveRoomInfo } from '../../../lib/omnichannel/rooms';
 import { settings } from '../../../settings';
+import { findGuest, normalizeHttpHeaderData } from './lib/livechat';
 
 API.v1.addRoute(
 	'livechat/visitor',
@@ -26,6 +26,7 @@ API.v1.addRoute(
 		async post() {
 			const { customFields, id, token, name, email, department, phone, username, connectionData } = this.bodyParams.visitor;
 
+			// oxlint-disable-next-line typescript/no-unsafe-call -- TODO: legacy addRoute types the body as any once the return value depends on it; fix when moving this endpoint to API.v1.post()
 			if (!token?.trim()) {
 				throw new ClientSafeError('error-invalid-token', 'Token cannot be empty', { method: 'livechat/visitor' });
 			}

@@ -1,6 +1,6 @@
+import { STORAGE_KEYS } from '../sdk/storage';
 import { PrivateCachedStore } from './CachedStore';
 import { createDocumentMapStore } from './DocumentMapStore';
-import { STORAGE_KEYS } from '../sdk/storage';
 
 const mockCall = jest.fn();
 const mockGetItem = jest.fn();

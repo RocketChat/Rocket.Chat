@@ -1,8 +1,8 @@
 import { t } from '../../../lib/i18n';
 import { PublicSettingsCachedStore, SubscriptionsCachedStore } from '../../cachedStores';
-import { sdk } from '../../lib/SDKClient';
 import { getDdpSdk } from '../../lib/sdk/ddpSdk';
 import { FORGET_SESSION_SETTING_ID } from '../../lib/sdk/meteorBackedSdk';
+import { sdk } from '../../lib/SDKClient';
 import { settings } from '../../lib/settings';
 import { dispatchToastMessage } from '../../lib/toast';
 import { useUserIdStore } from '../../lib/user';

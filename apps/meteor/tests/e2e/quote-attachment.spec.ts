@@ -1,11 +1,11 @@
 import { randomUUID } from 'crypto';
 
+import { mockServerReset, mockServerSet } from '../data/mock-server.helper';
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
 import { createTargetChannel, setSettingValueById } from './utils';
 import { preserveSettings } from './utils/preserveSettings';
 import { test, expect } from './utils/test';
-import { mockServerReset, mockServerSet } from '../data/mock-server.helper';
 
 test.use({ storageState: Users.admin.state });
 const fileDescription = `Message for quote - ${Date.now()}`;

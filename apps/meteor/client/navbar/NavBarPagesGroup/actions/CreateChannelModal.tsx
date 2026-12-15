@@ -15,7 +15,6 @@ import type { ComponentProps } from 'react';
 import { useId, useEffect, useMemo } from 'react';
 import { useForm, Controller, FormProvider, useWatch, useFormState } from 'react-hook-form';
 
-import { useEncryptedRoomDescription } from './useEncryptedRoomDescription';
 import type { AbacRoomCreation } from '../../../components/ABAC/AbacRoomCreation';
 import {
 	AbacManagedField,
@@ -28,6 +27,7 @@ import UserAutoCompleteMultiple from '../../../components/UserAutoCompleteMultip
 import { useCreateChannelTypePermission } from '../../../hooks/useCreateChannelTypePermission';
 import { useIsFederationEnabled } from '../../../hooks/useIsFederationEnabled';
 import { useGoToRoom } from '../../../views/room/hooks/useGoToRoom';
+import { useEncryptedRoomDescription } from './useEncryptedRoomDescription';
 
 export type CreateChannelModalProps = {
 	teamId?: string;
@@ -128,16 +128,10 @@ const CreateChannelModal = ({ teamId = '', mainRoom, onClose, reload, onSuccess,
 	const { handleSubmit, control, setValue } = methods;
 	const { errors, isSubmitting } = useFormState({ control });
 
-	const watched = useWatch({ control });
-	const isPrivate = watched.isPrivate ?? false;
-	const broadcast = watched.broadcast ?? false;
-	const readOnly = watched.readOnly ?? false;
-	const federated = watched.federated ?? false;
-	const xmppFederated = watched.xmppFederated ?? false;
-	const encrypted = watched.encrypted ?? false;
-	const isAbacManaged = watched.isAbacManaged ?? false;
-	const members = useWatch({ control, name: 'members' });
-	const attributes = useWatch({ control, name: 'attributes' });
+	const [isPrivate, broadcast, readOnly, federated, xmppFederated, encrypted, isAbacManaged, members, attributes] = useWatch({
+		control,
+		name: ['isPrivate', 'broadcast', 'readOnly', 'federated', 'xmppFederated', 'encrypted', 'isAbacManaged', 'members', 'attributes'],
+	});
 
 	const creationBlocked = isAbacCreationBlocked(abac, canCreatePrivate, federated || xmppFederated);
 	const abacFlow = useAbacCreationFlow({ abac, isAbacManaged, members, attributes });

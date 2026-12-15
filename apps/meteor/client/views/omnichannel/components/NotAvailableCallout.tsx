@@ -1,13 +1,14 @@
-import { Box, Callout } from '@rocket.chat/fuselage';
+import { Callout } from '@rocket.chat/fuselage';
+import { ContextualbarContent } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
 const NotAvailableCallout = () => {
 	const { t } = useTranslation();
 
 	return (
-		<Box padding={16}>
+		<ContextualbarContent spaced>
 			<Callout type='danger'>{t('Not_Available')}</Callout>
-		</Box>
+		</ContextualbarContent>
 	);
 };
 

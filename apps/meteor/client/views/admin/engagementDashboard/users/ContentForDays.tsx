@@ -6,9 +6,9 @@ import { format } from 'date-fns/format';
 import { subDays } from 'date-fns/subDays';
 import { useMemo } from 'react';
 
-import { useWeeklyChatActivity } from './useWeeklyChatActivity';
+import ChartFrame from '../../../../components/dashboards/ChartFrame';
 import ChartDateNavigation from '../layout/ChartDateNavigation';
-import ChartFrame from '../layout/ChartFrame';
+import { useWeeklyChatActivity } from './useWeeklyChatActivity';
 
 export type ContentForDaysProps = {
 	displacement: number;

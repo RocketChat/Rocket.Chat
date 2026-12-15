@@ -3,18 +3,18 @@ import os from 'node:os';
 import type { AppStatusReport, ClusterTransport, EventSignatures, LocalBroker } from '@rocket.chat/core-services';
 import { Apps, License, ServiceClassInternal, Settings } from '@rocket.chat/core-services';
 import type { IInstanceStatus } from '@rocket.chat/core-typings';
+import { ejsonStringify, ejsonParse } from '@rocket.chat/ddp-server';
 import { InstanceStatus, defaultPingInterval, indexExpire } from '@rocket.chat/instance-status';
 import { InstanceStatus as InstanceStatusRaw } from '@rocket.chat/models';
-import EJSON from 'ejson';
 import type { BrokerNode } from 'moleculer';
 import { ServiceBroker, Transporters, Serializers } from 'moleculer';
 
-import { getEncryption, getEncryptionWarning } from './getEncryption';
-import { getLogger } from './getLogger';
-import { getTransporter } from './getTransporter';
 import { SystemLogger } from '../../../../server/lib/logger/system';
 import { AppsEngineNoNodesFoundError } from '../../../../server/services/apps-engine/service';
 import type { IInstanceService } from '../../sdk/types/IInstanceService';
+import { getEncryption, getEncryptionWarning } from './getEncryption';
+import { getLogger } from './getLogger';
+import { getTransporter } from './getTransporter';
 
 const hostIP = process.env.INSTANCE_IP ? String(process.env.INSTANCE_IP).trim() : 'localhost';
 
@@ -22,11 +22,11 @@ const { Base } = Serializers;
 
 class EJSONSerializer extends Base {
 	override serialize(obj: any): Buffer {
-		return Buffer.from(EJSON.stringify(obj));
+		return Buffer.from(ejsonStringify(obj));
 	}
 
 	override deserialize(buf: Buffer): any {
-		return EJSON.parse(buf.toString());
+		return ejsonParse(buf.toString());
 	}
 }
 
@@ -152,11 +152,14 @@ export class InstanceService extends ServiceClassInternal implements IInstanceSe
 
 		const { host, tcpPort } = record.extraInformation;
 
+		// oxlint-disable-next-line typescript/no-unsafe-call -- TcpTransporter internals are not in moleculer's types
 		(this.broker?.transit?.tx as any).addOfflineNode(record._id, host, tcpPort);
 	}
 
 	private disconnectNode(nodeId: string) {
+		// oxlint-disable-next-line typescript/no-unsafe-call -- TcpTransporter internals are not in moleculer's types
 		(this.broker.transit?.tx as any).nodes.disconnected(nodeId, false);
+		// oxlint-disable-next-line typescript/no-unsafe-call -- TcpTransporter internals are not in moleculer's types
 		(this.broker.transit?.tx as any).nodes.nodes.delete(nodeId);
 	}
 

@@ -14,9 +14,9 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
-import VideoConfListItem from './VideoConfListItem';
 import ListViewport from '../../../../../components/ListViewport';
 import { getErrorMessage } from '../../../../../lib/errorHandling';
+import VideoConfListItem from './VideoConfListItem';
 
 export type VideoConfListProps = {
 	onClose: () => void;

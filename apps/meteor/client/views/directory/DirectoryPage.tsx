@@ -3,10 +3,10 @@ import { useRouter, useRouteParameter, useSetting } from '@rocket.chat/ui-contex
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTabs } from '../../components/PageTabs';
 import ChannelsTab from './tabs/channels/ChannelsTab';
 import TeamsTab from './tabs/teams/TeamsTab';
 import UsersTab from './tabs/users/UsersTab';
-import { PageTabs } from '../../components/PageTabs';
 
 type TabName = 'users' | 'channels' | 'teams' | 'external';
 

@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/storybook-config",
-	"version": "2.0.0-rc.0",
+	"version": "2.0.0",
 	"private": true,
 	"type": "module",
 	"exports": {
@@ -29,6 +29,8 @@
 		"build": "rm -rf dist && tsc && yarn run copy-svg",
 		"copy-svg": "cp -r ./src/logo.svg ./dist/logo.svg",
 		"dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		"typecheck": "tsc --noEmit"
@@ -57,8 +59,8 @@
 		"typescript": "~7.0.2"
 	},
 	"peerDependencies": {
-		"@rocket.chat/fuselage": "2.0.0-rc.0",
-		"@rocket.chat/icons": "0.53.0-rc.0",
+		"@rocket.chat/fuselage": "2.0.0",
+		"@rocket.chat/icons": "0.53.0",
 		"@storybook/react": "*",
 		"react": "*"
 	},

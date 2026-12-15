@@ -9,14 +9,16 @@ const settingsValues: Record<string, string> = {
 
 let getWorkspaceURL: typeof import('./getURL').getWorkspaceURL;
 
-before(async () => {
-	mock.module('../../settings', { exports: { settings: { get: (key: string) => settingsValues[key] } } });
-	({ getWorkspaceURL } = await import('./getURL'));
-});
-
 const runtimeGlobal = globalThis as typeof globalThis & { __meteor_runtime_config__?: { ROOT_URL_PATH_PREFIX?: string } };
 
 describe('getWorkspaceURL', () => {
+	before(async () => {
+		mock.module('../../settings', { exports: { settings: { get: (key: string) => settingsValues[key] } } });
+		({ getWorkspaceURL } = await import('./getURL'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let previousRuntimeConfig: typeof runtimeGlobal.__meteor_runtime_config__;
 
 	before(() => {

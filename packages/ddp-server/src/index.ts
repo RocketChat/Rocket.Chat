@@ -19,3 +19,4 @@ export {
 	registerLoginServiceConfigurationPublication,
 } from './publications/loginServiceConfiguration';
 export { trackPresence } from './trackPresence';
+export { ejsonStringify, ejsonParse } from '@rocket.chat/tools';

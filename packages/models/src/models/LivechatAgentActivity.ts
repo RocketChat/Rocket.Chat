@@ -4,8 +4,8 @@ import { format } from 'date-fns/format';
 import { parseISO } from 'date-fns/parseISO';
 import type { AggregationCursor, Collection, Document, FindCursor, Db, WithId, IndexDescription, UpdateResult } from 'mongodb';
 
-import { BaseRaw } from './BaseRaw';
 import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { BaseRaw } from './BaseRaw';
 
 export class LivechatAgentActivityRaw extends BaseRaw<ILivechatAgentActivity> implements ILivechatAgentActivityModel {
 	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ILivechatAgentActivity>>) {
@@ -149,11 +149,9 @@ export class LivechatAgentActivityRaw extends BaseRaw<ILivechatAgentActivity> im
 		}
 		params.push(group);
 		params.push(project);
-		return this.col
-			.aggregate<{
-				averageAvailableServiceTimeInSeconds: number;
-			}>(params, { readPreference: readSecondaryPreferred() })
-			.toArray();
+		return this.aggregate<{
+			averageAvailableServiceTimeInSeconds: number;
+		}>(params, { readPreference: readSecondaryPreferred() }).toArray();
 	}
 
 	findAvailableServiceTimeHistory(p: {
@@ -226,7 +224,7 @@ export class LivechatAgentActivityRaw extends BaseRaw<ILivechatAgentActivity> im
 		const params = [match, lookup, unwind, group, project, sort] as object[];
 		if (onlyCount) {
 			params.push({ $count: 'total' });
-			return this.col.aggregate<{ total: number }>(params);
+			return this.aggregate<{ total: number }>(params);
 		}
 		if (options.offset) {
 			params.push({ $skip: options.offset });
@@ -234,6 +232,6 @@ export class LivechatAgentActivityRaw extends BaseRaw<ILivechatAgentActivity> im
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate<ILivechatAgentActivity>(params, { allowDiskUse: true, readPreference: readSecondaryPreferred() });
+		return this.aggregate<ILivechatAgentActivity>(params, { allowDiskUse: true, readPreference: readSecondaryPreferred() });
 	}
 }

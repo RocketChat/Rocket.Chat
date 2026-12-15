@@ -16,8 +16,8 @@ import type { MutableRefObject } from 'react';
 import { useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import CustomSoundRow from './CustomSoundRow';
 import FilterByText from '../../../../components/FilterByText';
+import CustomSoundRow from './CustomSoundRow';
 
 export type CustomSoundsTableProps = {
 	onClick: (soundId: string) => () => void;

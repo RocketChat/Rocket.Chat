@@ -1,4 +1,4 @@
-import { Button, Box, Field, FieldLabel, FieldRow, Stack } from '@rocket.chat/fuselage';
+import { Button, Field, FieldLabel, FieldRow, Stack } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { UserAutoComplete, useEndpointMutation } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
@@ -36,19 +36,17 @@ const AddManager = () => {
 	};
 
 	return (
-		<Box display='flex' alignItems='center'>
-			<Field>
-				<FieldLabel htmlFor={usernameFieldId}>{t('Username')}</FieldLabel>
-				<FieldRow>
-					<Stack direction='row' align='center' justify='space-between' grow gap={8}>
-						<UserAutoComplete id={usernameFieldId} value={username} onChange={handleChange} />
-						<Button disabled={!username} onClick={handleSave} variant='primary'>
-							{t('Add_manager')}
-						</Button>
-					</Stack>
-				</FieldRow>
-			</Field>
-		</Box>
+		<Field>
+			<FieldLabel htmlFor={usernameFieldId}>{t('Username')}</FieldLabel>
+			<FieldRow>
+				<Stack direction='row' align='center' justify='space-between' grow gap={8}>
+					<UserAutoComplete id={usernameFieldId} value={username} onChange={handleChange} />
+					<Button disabled={!username} onClick={handleSave} variant='primary'>
+						{t('Add_manager')}
+					</Button>
+				</Stack>
+			</FieldRow>
+		</Field>
 	);
 };
 

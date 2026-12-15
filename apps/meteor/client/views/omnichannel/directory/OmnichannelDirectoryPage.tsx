@@ -1,16 +1,17 @@
-import { Box, Callout } from '@rocket.chat/fuselage';
+import { Callout } from '@rocket.chat/fuselage';
 import { Page, PageHeader, PageContent } from '@rocket.chat/ui-client';
 import { useRouteParameter } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ContextualBarRouter from './ContextualBarRouter';
-import ChatsTab from './chats/ChatsTab';
-import ContactTab from './contacts/ContactTab';
-import { useOmnichannelDirectoryRouter } from './hooks/useOmnichannelDirectoryRouter';
-import ChatsProvider from './providers/ChatsProvider';
+import PageNotice from '../../../components/PageNotice';
 import { PageTabs } from '../../../components/PageTabs';
 import { useIsOverMacLimit } from '../hooks/useIsOverMacLimit';
+import ChatsTab from './chats/ChatsTab';
+import ContactTab from './contacts/ContactTab';
+import ContextualBarRouter from './ContextualBarRouter';
+import { useOmnichannelDirectoryRouter } from './hooks/useOmnichannelDirectoryRouter';
+import ChatsProvider from './providers/ChatsProvider';
 
 const OmnichannelDirectoryPage = () => {
 	const { t } = useTranslation();
@@ -43,11 +44,11 @@ const OmnichannelDirectoryPage = () => {
 					/>
 					<PageContent>
 						{isWorkspaceOverMacLimit && (
-							<Box marginBlockStart={16}>
+							<PageNotice>
 								<Callout type='danger' icon='warning' title={t('The_workspace_has_exceeded_the_monthly_limit_of_active_contacts')}>
 									{t('Talk_to_your_workspace_admin_to_address_this_issue')}
 								</Callout>
-							</Box>
+							</PageNotice>
 						)}
 						{tab === 'chats' && <ChatsTab />}
 						{tab === 'contacts' && <ContactTab />}

@@ -12,9 +12,9 @@ import type {
 import { AppInterface, AppMethod } from '@rocket.chat/apps-engine/definition/metadata';
 
 import type { AppManager } from '../../../src/server/AppManager';
-import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 import { AppListenerManager } from '../../../src/server/managers';
 import type { MediaCallEvent, PreMediaCallCreatedOutcome } from '../../../src/server/mediaCalls';
+import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 import { JSONRPC_METHOD_NOT_FOUND } from '../../../src/server/runtime/base/BaseRuntimeSubprocessController';
 import type { IAppStorageItem } from '../../../src/server/storage';
 

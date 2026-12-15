@@ -1,5 +1,5 @@
-import { paragraph, plain, bold } from './helpers.js';
 import { parse } from '../src/index.js';
+import { paragraph, plain, bold } from './helpers.js';
 
 test.each([
 	['¯\\\\_(ツ)_/¯', [paragraph([plain('¯\\_(ツ)_/¯')])]],

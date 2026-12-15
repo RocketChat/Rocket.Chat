@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -23,20 +23,22 @@ const generateTempPassword = sinon.stub();
 
 let UserConverter: any;
 
-before(async () => {
-	mock.module('../../../callbacks', { exports: { callbacks } });
-	mock.module('../../../rooms/addUserToDefaultChannels', { exports: { addUserToDefaultChannels } });
-	mock.module('../../../users/getUsernameSuggestion', { exports: { generateUsernameSuggestion } });
-	mock.module('../../../users/saveUserIdentity', { exports: { saveUserIdentity: sinon.stub() } });
-	mock.module('../../../users/setUserActiveStatus', { exports: { setUserActiveStatus: sinon.stub() } });
-	mock.module('../../../notifyListener', { exports: { notifyOnUserChange: sinon.stub() } });
-	mock.module('./generateTempPassword', { exports: { generateTempPassword } });
-	mock.module('@rocket.chat/account-utils', { exports: { hashPassword: hashPasswordMock } });
-	mock.module('../../../auth/insertUser', { exports: { insertUser } });
-	({ UserConverter } = await import('./UserConverter'));
-});
-
 describe('User Converter', () => {
+	before(async () => {
+		mock.module('../../../callbacks', { exports: { callbacks } });
+		mock.module('../../../rooms/addUserToDefaultChannels', { exports: { addUserToDefaultChannels } });
+		mock.module('../../../users/getUsernameSuggestion', { exports: { generateUsernameSuggestion } });
+		mock.module('../../../users/saveUserIdentity', { exports: { saveUserIdentity: sinon.stub() } });
+		mock.module('../../../users/setUserActiveStatus', { exports: { setUserActiveStatus: sinon.stub() } });
+		mock.module('../../../notifyListener', { exports: { notifyOnUserChange: sinon.stub() } });
+		mock.module('./generateTempPassword', { exports: { generateTempPassword } });
+		mock.module('@rocket.chat/account-utils', { exports: { hashPassword: hashPasswordMock } });
+		mock.module('../../../auth/insertUser', { exports: { insertUser } });
+		({ UserConverter } = await import('./UserConverter'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', modelsMock.Users);
 	});

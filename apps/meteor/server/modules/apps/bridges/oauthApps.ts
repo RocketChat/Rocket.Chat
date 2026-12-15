@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 import type { IAppServerOrchestrator } from '@rocket.chat/apps';
-import { OAuthAppsBridge } from '@rocket.chat/apps/dist/server/bridges/OAuthAppsBridge';
 import type { IOAuthApp, IOAuthAppParams } from '@rocket.chat/apps-engine/definition/accessors/IOAuthApp';
+import { OAuthAppsBridge } from '@rocket.chat/apps/dist/server/bridges/OAuthAppsBridge';
 import type { IOAuthApps } from '@rocket.chat/core-typings';
 import { OAuthApps, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
@@ -48,6 +48,7 @@ export class AppOAuthAppsBridge extends OAuthAppsBridge {
 			return {
 				...rest,
 				id: _id,
+				// oxlint-disable-next-line typescript/no-unsafe-call -- data is cast to any to reshape IOAuthApps into IOAuthApp
 				createdAt: _createdAt.toDateString(),
 				createdBy: {
 					id: _createdBy._id,

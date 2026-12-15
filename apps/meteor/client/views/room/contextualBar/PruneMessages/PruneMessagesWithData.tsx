@@ -6,8 +6,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { useForm, useWatch, FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import PruneMessages from './PruneMessages';
 import { useRoom } from '../../contexts/RoomContext';
+import PruneMessages from './PruneMessages';
 
 const getTimeZoneOffset = (): string => {
 	const offset = new Date().getTimezoneOffset();
@@ -53,7 +53,7 @@ const PruneMessagesWithData = () => {
 	const newerTime = watched.newer?.time ?? '';
 	const olderDate = watched.older?.date ?? '';
 	const olderTime = watched.older?.time ?? '';
-	const users = watched.users ?? [];
+	const users = useMemo(() => watched.users ?? [], [watched.users]);
 	const inclusive = watched.inclusive ?? false;
 	const pinned = watched.pinned ?? false;
 	const discussion = watched.discussion ?? false;

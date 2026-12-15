@@ -3,10 +3,10 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import { Logger } from '@rocket.chat/logger';
 import WebSocket from 'ws';
 
+import { makeSession, makePacket, makeSubscription, sentPackets } from './__tests__/helpers';
 import { Publication } from './Publication';
 import type { RemoteMethodCall } from './Server';
 import { Server } from './Server';
-import { makeSession, makePacket, makeSubscription, sentPackets } from './__tests__/helpers';
 
 jest.mock('@rocket.chat/logger', () => ({
 	Logger: jest.fn().mockReturnValue({

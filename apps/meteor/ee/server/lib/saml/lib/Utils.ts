@@ -4,12 +4,12 @@ import zlib from 'node:zlib';
 
 import type { Logger } from '@rocket.chat/logger';
 
-import { StatusCode } from './constants';
 import { ensureArray } from '../../../../../lib/utils/arrayUtils';
 import type { IUserDataMap, IAttributeMapping } from '../definition/IAttributeMapping';
 import type { ISAMLGlobalSettings } from '../definition/ISAMLGlobalSettings';
 import type { ISAMLUser } from '../definition/ISAMLUser';
 import type { IServiceProviderOptions } from '../definition/IServiceProviderOptions';
+import { StatusCode } from './constants';
 
 let providerList: Array<IServiceProviderOptions> = [];
 let debug = false;
@@ -412,7 +412,7 @@ export class SAMLUtils {
 			}
 		}
 
-		if (mapping.regex && mainValue?.match) {
+		if (mapping.regex && typeof mainValue === 'string') {
 			let regexValue;
 			const match = mainValue.match(new RegExp(mapping.regex));
 			if (match?.length) {
@@ -505,7 +505,7 @@ export class SAMLUtils {
 		if (profile.channels) {
 			if (Array.isArray(profile.channels)) {
 				userObject.channels = profile.channels;
-			} else {
+			} else if (typeof profile.channels === 'string') {
 				userObject.channels = profile.channels.split(',');
 			}
 		}

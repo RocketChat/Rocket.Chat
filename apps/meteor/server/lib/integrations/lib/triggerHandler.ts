@@ -14,15 +14,15 @@ import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 import { wrapExceptions } from '@rocket.chat/tools';
 import _ from 'underscore';
 
-import type { OutgoingRequestData } from './ScriptEngine';
-import { IsolatedVMScriptEngine } from './isolated-vm/isolated-vm';
-import { updateHistory } from './updateHistory';
 import { outgoingEvents } from '../../../../lib/integrations/outgoingEvents';
 import { settings } from '../../../settings';
 import { processWebhookMessage } from '../../messages/processWebhookMessage';
 import { notifyOnIntegrationChangedById } from '../../notifyListener';
 import { getRoomByNameOrIdWithOptionToJoin } from '../../rooms/getRoomByNameOrIdWithOptionToJoin';
 import { outgoingLogger } from '../logger';
+import { IsolatedVMScriptEngine } from './isolated-vm/isolated-vm';
+import type { OutgoingRequestData } from './ScriptEngine';
+import { updateHistory } from './updateHistory';
 
 type Trigger = Record<string, Record<string, IOutgoingIntegration>>;
 
@@ -593,6 +593,7 @@ class RocketChatIntegrationHandler {
 
 		// based on HTTP.call implementation
 		if (opts.auth) {
+			// oxlint-disable-next-line typescript/no-unsafe-call -- wrapScriptEngineCall returns the script result untyped
 			if (opts.auth.indexOf(':') < 0) {
 				throw new Error('auth option should be of the form "username:password"');
 			}

@@ -63,7 +63,6 @@ if (args.report) {
 			{
 				name: 'rocketchat-size-report',
 				generateBundle(_options, bundle) {
-					// Counted from the output itself: `dist/bundle` also receives whatever `public/bundle` holds.
 					for (const chunk of Object.values(bundle)) {
 						if (chunk.type === 'asset' && chunk.fileName.endsWith('.css')) count('css', chunk.source, chunk.fileName);
 						if (chunk.type !== 'chunk') continue;

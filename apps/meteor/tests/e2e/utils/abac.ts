@@ -3,8 +3,8 @@ import type { IAbacAttributeDefinition, IRoom, IUser } from '@rocket.chat/core-t
 import type { Collection } from 'mongodb';
 import { MongoClient } from 'mongodb';
 
-import type { BaseTest } from './test';
 import { API_PREFIX, URL_MONGODB } from '../config/constants';
+import type { BaseTest } from './test';
 
 export const createAbacAttribute = async (api: BaseTest['api'], key: string, values: string[]): Promise<string> => {
 	const response = await api.post('/abac/attributes', { key, values });

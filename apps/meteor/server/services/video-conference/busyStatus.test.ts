@@ -6,8 +6,8 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { buildGroupCall, buildMember, cloneFixture, commonServiceStubs, providerCapabilities, resetAll } from './testHarness';
 import { PRESENCE_LEASE_MS } from '../../../lib/videoConference/presence';
+import { buildGroupCall, buildMember, cloneFixture, commonServiceStubs, providerCapabilities, resetAll } from './testHarness';
 
 /**
  * The claim this suite is about is made through `Presence`, which the shared harness has no stub for — so this one
@@ -65,33 +65,33 @@ const broadcastStub = sinon.stub().resolves();
 
 let VideoConfService: any;
 
-before(async () => {
-	const stubs: Record<string, Record<string, unknown>> = {
-		...commonServiceStubs,
-		'@rocket.chat/core-services': {
-			api: { broadcast: broadcastStub },
-			ServiceClassInternal: class {
-				onEvent() {
-					/* no-op */
-				}
-			},
-			Message: { saveSystemMessage: sinon.stub().resolves() },
-			Room: { addUserToRoom: sinon.stub().resolves() },
-			Presence: PresenceMock,
-		},
-		'../../../lib/videoConference/constants': { availabilityErrors: {}, shouldRingRecipients: () => false, CALL_FACES_SHOWN: 2 },
-	};
-	for (const [specifier, exports] of Object.entries(stubs)) {
-		mock.module(specifier, { exports });
-	}
-	({ VideoConfService } = await import('./service'));
-	mock.restoreAll();
-});
-
 const ts = new Date('2026-08-02T10:00:00.000Z');
 const at = (offsetMs: number) => new Date(ts.getTime() + offsetMs);
 
 describe('VideoConfService presence while in a call', () => {
+	before(async () => {
+		const stubs: Record<string, Record<string, unknown>> = {
+			...commonServiceStubs,
+			'@rocket.chat/core-services': {
+				api: { broadcast: broadcastStub },
+				ServiceClassInternal: class {
+					onEvent() {
+						/* no-op */
+					}
+				},
+				Message: { saveSystemMessage: sinon.stub().resolves() },
+				Room: { addUserToRoom: sinon.stub().resolves() },
+				Presence: PresenceMock,
+			},
+			'../../../lib/videoConference/constants': { availabilityErrors: {}, shouldRingRecipients: () => false, CALL_FACES_SHOWN: 2 },
+		};
+		for (const [specifier, exports] of Object.entries(stubs)) {
+			mock.module(specifier, { exports });
+		}
+		({ VideoConfService } = await import('./service'));
+		mock.restoreAll();
+	});
+
 	let service: any;
 
 	before(() => {

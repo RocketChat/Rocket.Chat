@@ -2,8 +2,8 @@
  * @jest-environment node
  */
 
-import { MockedLicenseBuilder } from './MockedLicenseBuilder';
 import { getLicenseCreatedAt } from '../src/getLicenseCreatedAt';
+import { MockedLicenseBuilder } from './MockedLicenseBuilder';
 
 describe('getLicenseCreatedAt', () => {
 	it('should return the createdAt of a signed V3 license', async () => {

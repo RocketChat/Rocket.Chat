@@ -1,10 +1,10 @@
 import { useConnectionSessionId, useConnectionStatus, useEndpoint, useStream } from '@rocket.chat/ui-contexts';
 import { act, render } from '@testing-library/react';
 
-import ConnectionStatusProvider from './ConnectionStatusProvider';
-import ServerProvider from './ServerProvider';
 import { getDdpSdk } from '../lib/sdk/ddpSdk';
 import { type ConnectionStatus, getConnectionSessionId, getConnectionStatus } from '../meteor/connection';
+import ConnectionStatusProvider from './ConnectionStatusProvider';
+import ServerProvider from './ServerProvider';
 
 jest.mock('../../rocketchat.info', () => ({ Info: {} }));
 
