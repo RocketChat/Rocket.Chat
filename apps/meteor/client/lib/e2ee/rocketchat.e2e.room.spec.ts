@@ -85,6 +85,60 @@ describe('E2ERoom.createGroupKey', () => {
 	});
 });
 
+describe('E2ERoom.resetRoomKey', () => {
+	let room: E2ERoom;
+
+	beforeEach(async () => {
+		jest.clearAllMocks();
+		const { publicKey } = await RoomKeyWrap.generate('hpke-p521');
+		jest.replaceProperty(e2e, 'publicKey', publicKey);
+		jest.mocked(Aes.generate).mockResolvedValue('new-key' as unknown as Awaited<ReturnType<typeof Aes.generate>>);
+		jest.mocked(Aes.exportJwk).mockResolvedValue({ k: 'new-key' } as Aes.Jwk);
+		room = makeRoom();
+		room.keyID = 'previous-key';
+		room.groupSessionKey = 'old-key' as unknown as Aes.Key;
+		room.sessionKeyExportedString = '{"k":"old-key"}';
+		room.setState('READY');
+	});
+
+	afterEach(() => jest.restoreAllMocks());
+
+	it('keeps the previous key active when the server rejects the reset', async () => {
+		jest.mocked(sdk.rest.post).mockRejectedValueOnce(new Error('offline'));
+
+		await expect(room.resetRoomKey()).rejects.toThrow('offline');
+
+		expect(room.keyID).toBe('previous-key');
+		expect(room.groupSessionKey).toBe('old-key');
+		expect(room.sessionKeyExportedString).toBe('{"k":"old-key"}');
+		expect(room.getState()).toBe('READY');
+	});
+
+	it.each([false, true])('installs the replacement after acknowledgement (notification first: %s)', async (notified) => {
+		const requestStarted = Promise.withResolvers<string>();
+		const response = Promise.withResolvers<{ success: true }>();
+		jest.mocked(sdk.rest.post).mockImplementationOnce((_endpoint, params) => {
+			requestStarted.resolve((params as unknown as { e2eKeyId: string }).e2eKeyId);
+			return response.promise;
+		});
+
+		const reset = room.resetRoomKey();
+		const newId = await requestStarted.promise;
+
+		expect(room.keyID).toBe('previous-key');
+		expect(room.groupSessionKey).toBe('old-key');
+		if (notified) {
+			room.onRoomKeyReset(newId);
+		}
+		response.resolve({ success: true });
+		await reset;
+
+		expect(room.keyID).toBe(newId);
+		expect(room.groupSessionKey).toBe('new-key');
+		expect(room.getState()).toBe('READY');
+	});
+});
+
 describe('E2ERoom room key wrapping', () => {
 	afterEach(() => {
 		Rooms.state.remove((room) => room._id === 'room-1');

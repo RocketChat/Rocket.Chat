@@ -402,7 +402,21 @@ class E2E extends Emitter {
 			}
 			this.setState('READY');
 		} catch (error) {
-			this.setState('ERROR');
+			if (this.userId === userId) {
+				this.userId = false;
+				this.setState('ERROR');
+				this.openAlert({
+					title: () => t('E2E_Initialization_Failed'),
+					html: () => t('E2E_Initialization_Retry'),
+					modifiers: ['large', 'danger'],
+					closable: true,
+					icon: 'key',
+					action: () => {
+						this.closeAlert();
+						return this.startClient(userId);
+					},
+				});
+			}
 			return span.set('error', error).error('Error initializing E2EE keys');
 		}
 

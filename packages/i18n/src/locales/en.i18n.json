@@ -2391,6 +2391,8 @@
   "E2E_Encryption_enabled_for_room": "End-to-end encryption enabled for #{{roomName}}",
   "E2E_Encryption_Password_Explanation": "E2EE allows you to create encrypted rooms or enable encryption on existing rooms. <br/><br/> The password to encode/decode messages is not saved on the server. Remember to securely store yours, as it will be required on other devices.",
   "E2E_indecipherable": "This message is end-to-end encrypted and cannot be decrypted due to multiple room key resets",
+  "E2E_Initialization_Failed": "Could not set up end-to-end encryption",
+  "E2E_Initialization_Retry": "Click here to try again.",
   "E2E_Invalid_Key": "No E2E encryption key found for this room",
   "E2E_Key_Error": "This message is end-to-end encrypted and cannot be decrypted due to incorrect encryption key",
   "E2E_key_reset_email": "E2E key reset notification",

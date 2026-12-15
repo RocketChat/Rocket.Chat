@@ -46,10 +46,10 @@ const isRoomKeyAlreadyExistsError = async (error: Response): Promise<boolean> =>
 type Mutations = { [k in E2ERoomState]?: E2ERoomState[] };
 
 const permitedMutations: Mutations = {
-	NOT_STARTED: ['ESTABLISHING', 'DISABLED', 'KEYS_RECEIVED'],
+	NOT_STARTED: ['ESTABLISHING', 'DISABLED', 'KEYS_RECEIVED', 'READY'],
 	READY: ['DISABLED', 'CREATING_KEYS', 'WAITING_KEYS'],
-	ERROR: ['KEYS_RECEIVED', 'NOT_STARTED'],
-	WAITING_KEYS: ['KEYS_RECEIVED', 'ERROR', 'DISABLED'],
+	ERROR: ['KEYS_RECEIVED', 'NOT_STARTED', 'READY'],
+	WAITING_KEYS: ['KEYS_RECEIVED', 'ERROR', 'DISABLED', 'READY'],
 	ESTABLISHING: ['READY', 'KEYS_RECEIVED', 'ERROR', 'DISABLED', 'WAITING_KEYS', 'CREATING_KEYS'],
 };
 
@@ -96,6 +96,8 @@ export class E2ERoom extends Emitter {
 	sessionKeyExportedString: string | undefined;
 
 	sessionKeyExported: Aes.Jwk | undefined;
+
+	private resettingRoomKey = false;
 
 	constructor(userId: string, room: IRoom) {
 		super();
@@ -418,11 +420,17 @@ export class E2ERoom extends Emitter {
 		}
 	}
 
+	private async generateRoomKey() {
+		const groupSessionKey = await Aes.generate();
+		const exported = await Aes.exportJwk(groupSessionKey);
+		return { groupSessionKey, sessionKeyExportedString: JSON.stringify(exported), keyID: crypto.randomUUID() };
+	}
+
 	async createNewGroupKey() {
-		this.groupSessionKey = await Aes.generate();
-		const sessionKeyExported = await Aes.exportJwk(this.groupSessionKey);
-		this.sessionKeyExportedString = JSON.stringify(sessionKeyExported);
-		this.keyID = crypto.randomUUID();
+		const { groupSessionKey, sessionKeyExportedString, keyID } = await this.generateRoomKey();
+		this.groupSessionKey = groupSessionKey;
+		this.sessionKeyExportedString = sessionKeyExportedString;
+		this.keyID = keyID;
 	}
 
 	private discardGroupKey() {
@@ -460,30 +468,33 @@ export class E2ERoom extends Emitter {
 		return true;
 	}
 
-	async resetRoomKey() {
-		const span = log.span('resetRoomKey');
-
-		if (!e2e.publicKey) {
-			span.error('No public key found');
-			return;
+	async resetRoomKey(): Promise<void> {
+		const { publicKey } = e2e;
+		if (!publicKey) {
+			throw new Error('Public key not found');
+		}
+		if (this.resettingRoomKey) {
+			throw new Error('A room key reset is already in progress');
 		}
 
-		this.setState('CREATING_KEYS');
+		this.resettingRoomKey = true;
+		const previousKeyId = this.getExpectedKeyId();
 		try {
-			await this.createNewGroupKey();
+			const { groupSessionKey, sessionKeyExportedString, keyID } = await this.generateRoomKey();
+			const recipient = await RoomKeyWrap.importPublicKey(publicKey);
+			const e2eKey = await RoomKeyWrap.wrap(recipient, this.roomId, keyID, Binary.decode(sessionKeyExportedString));
+			await sdk.rest.post('/v1/e2e.resetRoomKey', { rid: this.roomId, e2eKeyId: keyID, e2eKey });
 
-			const e2eKey = await this.encryptGroupKeyForParticipant(e2e.publicKey);
-			if (!e2eKey) {
-				throw new Error('Failed to wrap the new room key');
+			const currentKeyId = this.getExpectedKeyId();
+			if (currentKeyId !== previousKeyId && currentKeyId !== keyID) {
+				return;
 			}
-
+			this.groupSessionKey = groupSessionKey;
+			this.sessionKeyExportedString = sessionKeyExportedString;
+			this.keyID = keyID;
 			this.setState('READY');
-			span.set('kid', this.keyID).info('Room key reset successfully');
-
-			return { e2eKeyId: this.keyID, e2eKey };
-		} catch (error) {
-			span.error('Error resetting room key', error);
-			throw error;
+		} finally {
+			this.resettingRoomKey = false;
 		}
 	}
 
