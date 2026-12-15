@@ -1,9 +1,9 @@
-import * as Aes from './crypto/aes';
-import { e2e } from './rocketchat.e2e';
-import { E2ERoom } from './rocketchat.e2e.room';
 import { createFakeMessage, createFakeSubscription } from '../../../tests/mocks/data';
 import { Subscriptions } from '../../stores';
 import { sdk } from '../SDKClient';
+import * as Aes from './crypto/aes';
+import { e2e } from './rocketchat.e2e';
+import { E2ERoom } from './rocketchat.e2e.room';
 
 jest.mock('./crypto/aes');
 jest.mock('../../../client/lib/SDKClient', () => ({

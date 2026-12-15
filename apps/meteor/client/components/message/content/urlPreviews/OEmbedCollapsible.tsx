@@ -2,9 +2,9 @@ import { MessageGenericPreview } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import MessageCollapsible from '../../MessageCollapsible';
 import OEmbedPreviewContent from './OEmbedPreviewContent';
 import type { OEmbedPreviewMetadata } from './OEmbedPreviewMetadata';
-import MessageCollapsible from '../../MessageCollapsible';
 
 export type OEmbedCollapsibleProps = { children?: ReactNode } & OEmbedPreviewMetadata;
 

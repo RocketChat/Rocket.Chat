@@ -4,9 +4,9 @@ import { BlockContext } from '@rocket.chat/ui-kit';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import MultiUsersSelectElement from './MultiUsersSelectElement';
 import { contextualBarParser } from '../../surfaces';
 import { useUsersData } from './hooks/useUsersData';
+import MultiUsersSelectElement from './MultiUsersSelectElement';
 
 const usersBlock: MultiUsersSelectElementType = {
 	type: 'multi_users_select',

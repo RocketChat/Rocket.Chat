@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 
-import type { TabsContract } from './Tabs.contract';
-import { TabsContext, tabsValue } from './TabsContext';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivPressAlias, WebDivProps } from '../../types/WebAttributes';
 import { PressTarget } from '../PressTarget';
+import type { TabsContract } from './Tabs.contract';
+import { TabsContext, tabsValue } from './TabsContext';
 
 export type TabsProps = WebDivProps<TabsContract> & WebDivPressAlias;
 

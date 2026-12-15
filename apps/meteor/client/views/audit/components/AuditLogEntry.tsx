@@ -5,8 +5,8 @@ import { GenericTableRow, GenericTableCell, useFormatDateAndTime } from '@rocket
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import AuditFiltersDisplay from './AuditFiltersDisplay';
 import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
+import AuditFiltersDisplay from './AuditFiltersDisplay';
 
 export type AuditLogEntryProps = { value: IAuditLog };
 

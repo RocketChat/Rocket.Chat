@@ -7,5 +7,5 @@
 		"outDir": "./dist"
 	},
 	"include": ["src", "mocks", ".storybook", "jest.config.ts", "jest-setup.ts", "vite.config.mts"],
-	"exclude": ["dist", "node_modules", "storybook-static"]
+	"exclude": ["dist", "node_modules", "storybook-static", "**/*.native.tsx"]
 }

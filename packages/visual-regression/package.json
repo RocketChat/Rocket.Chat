@@ -16,7 +16,7 @@
 	},
 	"devDependencies": {
 		"@rocket.chat/tsconfig": "workspace:*",
-		"@types/node": "~24.13.6",
+		"@types/node": "~26.6.11",
 		"typescript": "~7.0.2"
 	},
 	"volta": {

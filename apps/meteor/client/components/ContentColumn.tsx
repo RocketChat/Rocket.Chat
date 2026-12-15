@@ -2,8 +2,8 @@ import { Box } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 
 export type ContentColumnProps = {
-	/** `form` for forms and settings, `wide` for reading content such as an app's details. */
-	size?: 'form' | 'wide';
+	/** `form` for forms and settings, `wide` for content such as an app's details, `reading` for long-form results and notices. */
+	size?: 'form' | 'wide' | 'reading';
 	/** Leaves 24px above and below, for content that sits right under the page header. */
 	padded?: boolean;
 	/** Takes the rest of the page's height, so a table inside scrolls and its pagination stays at the bottom. Needs a `PageContent` around it. */
@@ -14,6 +14,7 @@ export type ContentColumnProps = {
 const maxWidths = {
 	form: 'x600',
 	wide: 'x640',
+	reading: 'x800',
 } as const;
 
 /**

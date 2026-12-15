@@ -1,9 +1,9 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { BadgeContract } from './Badge.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebSpanProps } from '../../types/WebAttributes';
+import type { BadgeContract } from './Badge.contract';
 
 export type BadgeProps = WebSpanProps<BadgeContract>;
 

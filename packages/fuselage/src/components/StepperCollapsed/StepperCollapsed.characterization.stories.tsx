@@ -2,10 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef, useState } from 'react';
 import { expect, userEvent, waitFor } from 'storybook/test';
 
-import StepperCollapsed from './StepperCollapsed';
 import { ariaSnapshot, classContract, computed, expectComputed, expectForwards, expectTabOrder, isJsdom } from '../../testing/g0';
 import { IconButton } from '../Button';
 import { StepperButton, StepperValue } from '../Stepper';
+import StepperCollapsed from './StepperCollapsed';
 
 // G0 characterization of StepperCollapsed. A rewrite passes these unedited, in jest and in the compiled zero-runtime
 // Storybook; see src/testing/README.md.

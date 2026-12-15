@@ -3,13 +3,13 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { Avatar } from '../Avatar';
 import { Box } from '../Box';
 import { Menu, MenuItem, MenuSection } from '../Menu';
+import { MenuDisplayExample } from '../Menu/Menu.stories';
+import { avatarUrl } from '../Message/helpers';
 import NavBar from './NavBar';
 import NavBarDivider from './NavBarDivider';
 import NavBarGroup from './NavBarGroup';
 import NavBarItem from './NavBarItem';
 import NavBarSection from './NavBarSection';
-import { MenuDisplayExample } from '../Menu/Menu.stories';
-import { avatarUrl } from '../Message/helpers';
 
 export default {
 	title: 'Navigation/Navbar',

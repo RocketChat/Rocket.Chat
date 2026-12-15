@@ -2,15 +2,15 @@ import { StatusVisibility } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 
-import { handleBio } from './handleBio';
-import { handleNickname } from './handleNickname';
-import type { SaveUserData } from './saveUser';
-import { sendPasswordEmail, sendWelcomeEmail } from './sendUserEmail';
 import { getNewUserRoles } from '../../../services/user/lib/getNewUserRoles';
 import { createUser } from '../../auth/createUser';
 import { triggerPostUserCreated } from '../../auth/triggerPostUserCreated';
 import { notifyOnUserChangeById } from '../../notifyListener';
 import { validateEmailDomain } from '../../validateEmailDomain';
+import { handleBio } from './handleBio';
+import { handleNickname } from './handleNickname';
+import type { SaveUserData } from './saveUser';
+import { sendPasswordEmail, sendWelcomeEmail } from './sendUserEmail';
 
 export const saveNewUser = async function (userData: SaveUserData, sendPassword: boolean, performedBy: IUser) {
 	await validateEmailDomain(userData.email);

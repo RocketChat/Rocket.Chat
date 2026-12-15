@@ -12,7 +12,6 @@ import { Subscriptions, Users } from '@rocket.chat/models';
 import moment from 'moment';
 import type { RootFilterOperators } from 'mongodb';
 
-import { getMentions } from './notifyUsersOnMessage';
 import { shortnameToUnicode } from '../../../lib/emoji-native/shortnameToUnicode';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { callbacks } from '../../lib/callbacks';
@@ -24,6 +23,7 @@ import { getPushData, shouldNotifyMobile } from '../../lib/notifications/message
 import { Notification } from '../../lib/notifications/queue/NotificationQueue';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 import { settings } from '../../settings';
+import { getMentions } from './notifyUsersOnMessage';
 
 type WithRequiredProperty<Type, Key extends keyof Type> = Type & {
 	[Property in Key]-?: Type[Property];

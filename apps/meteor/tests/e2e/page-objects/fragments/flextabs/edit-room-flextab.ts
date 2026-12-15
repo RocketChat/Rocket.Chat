@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { FlexTab } from './flextab';
 import { Listbox } from '../listbox';
+import { FlexTab } from './flextab';
 
 export class EditRoomFlexTab extends FlexTab {
 	constructor(locator: Locator) {

@@ -3,10 +3,10 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-import DraftsPanel from './DraftsPanel';
-import { getDrafts } from './useDrafts';
 import { createFakeSubscription } from '../../../tests/mocks/data';
 import type { RoomListRowDraft } from '../RoomList/SidebarItemTemplateWithData';
+import DraftsPanel from './DraftsPanel';
+import { getDrafts } from './useDrafts';
 
 type MockGroup = { key: string; group: unknown; items: unknown[] };
 

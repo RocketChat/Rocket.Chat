@@ -4,8 +4,8 @@ import { Logger } from '@rocket.chat/logger';
 import { Settings } from '@rocket.chat/models';
 
 import { settingsRegistry, settings } from '.';
-import { updateAuditedBySystem } from './lib/auditedSettingUpdates';
 import { notifyOnSettingChangedById } from '../lib/notifyListener';
+import { updateAuditedBySystem } from './lib/auditedSettingUpdates';
 
 const logger = new Logger('FingerPrint');
 

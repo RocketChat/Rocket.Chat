@@ -1,8 +1,8 @@
 import type { TFunction } from 'i18next';
 
-import { normalizeMessagePreview } from './normalizeMessagePreview';
 import { createFakeMessage, createFakeMessageWithAttachment } from '../../../../tests/mocks/data';
 import { emoji } from '../../emoji/lib';
+import { normalizeMessagePreview } from './normalizeMessagePreview';
 
 describe('normalizeMessagePreview', () => {
 	const mockT = jest.fn((key: string) => key) as unknown as TFunction;

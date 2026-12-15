@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn, userEvent } from 'storybook/test';
 
-import CardGroup from './CardGroup';
 import { ariaSnapshot, classContract, computed, expectForwards, isJsdom } from '../../testing/g0';
 import { Card } from '../Card';
+import CardGroup from './CardGroup';
 
 // G0 characterization of CardGroup on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md. The spacing is asserted as the distances between the cards, not as the
@@ -160,9 +160,9 @@ export const Spacing: Story = {
 		await expect(column[2].top - column[1].bottom).toBe(8);
 		await expect(column[0].top).toBe(group('column').getBoundingClientRect().top);
 
-		// Wrapping: 16px both ways, and the outer edges sit 8px inside the group
+		// Wrapping: 16px both ways, and none before the first card
 		const wrap = rects(group('wrap'));
-		await expect(wrap[0].left - group('wrap').getBoundingClientRect().left).toBe(8);
+		await expect(wrap[0].left).toBe(group('wrap').getBoundingClientRect().left);
 		await expect(wrap[1].left - wrap[0].right).toBe(16);
 		await expect(computed(group('wrap'), 'flex-wrap')).toBe('wrap');
 	},

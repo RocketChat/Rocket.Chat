@@ -4,17 +4,17 @@ import { isTruthy } from '@rocket.chat/tools';
 import localforage from 'localforage';
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
 
-import { baseURI } from '../baseURI';
-import { onLoggedIn } from '../loggedIn';
-import { CachedStoresManager } from './CachedStoresManager';
-import type { IDocumentMapStore } from './DocumentMapStore';
 import { withDebouncing } from '../../../lib/utils/highOrderFunctions';
 import { hasPendingMethods } from '../../meteor/connection';
-import { sdk } from '../SDKClient';
+import { baseURI } from '../baseURI';
+import { onLoggedIn } from '../loggedIn';
 import { getDdpSdk } from '../sdk/ddpSdk';
 import { STORAGE_KEYS, getStoredItem } from '../sdk/storage';
+import { sdk } from '../SDKClient';
 import { getUserId } from '../user';
 import { getConfig } from '../utils/getConfig';
+import { CachedStoresManager } from './CachedStoresManager';
+import type { IDocumentMapStore } from './DocumentMapStore';
 
 type Name = 'rooms' | 'subscriptions' | 'permissions' | 'public-settings' | 'private-settings';
 

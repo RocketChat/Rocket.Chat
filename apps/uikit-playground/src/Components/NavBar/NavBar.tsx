@@ -4,10 +4,10 @@ import { useToastBarDispatch } from '@rocket.chat/fuselage-toastbar';
 import { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import RightNavBtn from './RightNavBtn';
 import { context, updatePayloadAction } from '../../Context';
 import { openCreateNewScreenAction } from '../../Context/action/openCreateNewScreenAction';
 import routes from '../../Routes/Routes';
+import RightNavBtn from './RightNavBtn';
 
 const NabBar = () => {
 	const {

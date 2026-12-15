@@ -1,8 +1,8 @@
 import { ABRPresets } from './ABRPresets.js';
 import type { LameGlobalFlags } from './LameGlobalFlags.js';
 import type { Quality } from './Quality.js';
-import { VBRPresets } from './VBRPresets.js';
 import { VbrMode } from './VbrMode.js';
+import { VBRPresets } from './VBRPresets.js';
 
 const enum Preset {
 	V9 = 410,

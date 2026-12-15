@@ -4,16 +4,16 @@ import { MediaCallNegotiations, MediaCalls } from '@rocket.chat/models';
 import type { SipMessage, SrfRequest, SrfResponse } from 'drachtio-srf';
 import type Srf from 'drachtio-srf';
 
-import { BaseSipCall } from './BaseSipCall';
 import { SIP_CALL_FEATURES } from '../../constants';
 import { CallRejectedError } from '../../definition/common';
 import { logger } from '../../logger';
 import { BroadcastActorAgent } from '../../server/BroadcastAgent';
 import { mediaCallDirector } from '../../server/CallDirector';
 import { getMediaCallServer } from '../../server/injection';
-import type { SipServerSession } from '../Session';
 import { SipError, SipErrorCodes } from '../errorCodes';
+import type { SipServerSession } from '../Session';
 import { parseDiversionHeader } from '../utils/parseDiversionHeader';
+import { BaseSipCall } from './BaseSipCall';
 
 export class IncomingSipCall extends BaseSipCall {
 	constructor(

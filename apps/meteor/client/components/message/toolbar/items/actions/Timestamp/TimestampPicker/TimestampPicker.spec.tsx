@@ -4,10 +4,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
-import * as stories from './TimestampPicker.stories';
-import { TimestampPickerModal } from './TimestampPickerModal';
 import { dateToISOString, generateTimestampMarkup } from '../../../../../../../lib/utils/timestamp/conversion';
 import { TIMESTAMP_FORMATS } from '../../../../../../../lib/utils/timestamp/formats';
+import * as stories from './TimestampPicker.stories';
+import { TimestampPickerModal } from './TimestampPickerModal';
 
 jest.mock('../../../../../../GazzodownText', () => ({
 	__esModule: true,

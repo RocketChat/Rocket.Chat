@@ -2,11 +2,11 @@ import { Callout, Skeleton, Text } from '@rocket.chat/fuselage';
 import { links } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import UsageDataBriefing from './layout/UsageDataBriefing';
-import UsageDataPreview from './layout/UsageDataPreview';
 import FillingColumn from '../../../components/FillingColumn';
 import MarkdownText from '../../../components/MarkdownText';
 import { useStatistics } from '../../hooks/useStatistics';
+import UsageDataBriefing from './layout/UsageDataBriefing';
+import UsageDataPreview from './layout/UsageDataPreview';
 
 const AnalyticsReports = () => {
 	const { t } = useTranslation();

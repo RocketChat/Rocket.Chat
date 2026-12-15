@@ -2,8 +2,8 @@ import { css } from '@rocket.chat/css-in-js';
 import { Box } from '@rocket.chat/fuselage';
 import type { ComponentProps } from 'react';
 
-import MarkdownTextInner from './MarkdownTextInner';
 import { getMarkdownParserLimit } from '../lib/getMarkdownParserLimit';
+import MarkdownTextInner from './MarkdownTextInner';
 
 export { supportedURISchemes } from './MarkdownTextInner';
 

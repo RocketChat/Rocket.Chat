@@ -3,10 +3,10 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-import ComposerFederation from './ComposerFederation';
 import FakeRoomProvider from '../../../../../tests/mocks/client/FakeRoomProvider';
 import { createFakeLicenseInfo } from '../../../../../tests/mocks/data';
 import type { ComposerActions } from '../hooks/useComposerActions';
+import ComposerFederation from './ComposerFederation';
 
 jest.mock('../ComposerMessage', () => ({
 	__esModule: true,

@@ -2,9 +2,9 @@ import { css } from '@rocket.chat/css-in-js';
 import { Box } from '@rocket.chat/fuselage';
 import { useContext } from 'react';
 
-import ProjectsList from './ProjectsList/ProjectsList';
 import { context, createNewProjectAction } from '../../Context';
 import CreateNewScreenButton from '../ScreenThumbnail/CreateNewScreenButton';
+import ProjectsList from './ProjectsList/ProjectsList';
 
 const HomeContainer = () => {
 	const { dispatch } = useContext(context);

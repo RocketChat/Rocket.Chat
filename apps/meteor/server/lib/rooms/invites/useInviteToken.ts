@@ -2,10 +2,10 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import { isBannedSubscription } from '@rocket.chat/core-typings';
 import { Invites, Subscriptions, Users } from '@rocket.chat/models';
 
-import { validateInviteToken } from './validateInviteToken';
 import { RoomMemberActions } from '../../../../definition/IRoomTypeConfig';
 import { addUserToRoom } from '../addUserToRoom';
 import { roomCoordinator } from '../roomCoordinator';
+import { validateInviteToken } from './validateInviteToken';
 
 export const useInviteToken = async (userId: string, token: string) => {
 	if (!userId) {

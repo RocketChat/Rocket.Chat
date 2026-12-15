@@ -5,9 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import DeviceManagementAccountRow from './DeviceManagementAccountRow';
 import DeviceManagementTable from '../../../../components/deviceManagement/DeviceManagementTable';
 import { deviceManagementQueryKeys } from '../../../../lib/queryKeys';
+import DeviceManagementAccountRow from './DeviceManagementAccountRow';
 
 const sortMapping = {
 	client: 'device.name',

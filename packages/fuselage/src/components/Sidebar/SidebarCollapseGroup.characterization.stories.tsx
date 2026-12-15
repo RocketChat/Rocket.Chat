@@ -3,9 +3,6 @@ import { createRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { expect, fireEvent, fn, userEvent } from 'storybook/test';
 
-import { SidebarCollapseGroup } from './SidebarCollapseGroup';
-import { SidebarCollapseGroupMenu } from './SidebarCollapseGroupMenu';
-import { SidebarItem, SidebarItemBadge, SidebarItemLink, SidebarItemTitle } from './SidebarItem';
 import {
 	ariaSnapshot,
 	computed,
@@ -17,6 +14,9 @@ import {
 	shellClasses,
 } from '../../testing/g0';
 import { IconButton } from '../Button';
+import { SidebarCollapseGroup } from './SidebarCollapseGroup';
+import { SidebarCollapseGroupMenu } from './SidebarCollapseGroupMenu';
+import { SidebarItem, SidebarItemBadge, SidebarItemLink, SidebarItemTitle } from './SidebarItem';
 
 // G0 characterization of SidebarCollapseGroup, SidebarGroupTitle and SidebarCollapseGroupMenu on their develop implementation.
 // A rewrite passes these unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md.

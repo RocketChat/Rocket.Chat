@@ -2,9 +2,9 @@ import { useCurrentRoutePath, useLayout } from '@rocket.chat/ui-contexts';
 import { memo, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { getAccountSidebarItems, subscribeToAccountSidebarItems } from './sidebarItems';
 import Sidebar from '../../components/Sidebar';
 import SettingsProvider from '../../providers/SettingsProvider';
+import { getAccountSidebarItems, subscribeToAccountSidebarItems } from './sidebarItems';
 
 const AccountSidebar = () => {
 	const { t } = useTranslation();

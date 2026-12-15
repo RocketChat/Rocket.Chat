@@ -2,10 +2,10 @@ import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
-import * as stories from './Card.stories';
-import CardBody from './CardBody';
 import { render } from '../../testing';
 import { FlexContainer } from '../Flex';
+import * as stories from './Card.stories';
+import CardBody from './CardBody';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 

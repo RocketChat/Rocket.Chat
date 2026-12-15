@@ -3,11 +3,11 @@ import { Card, CardBody, Icon, Skeleton, Stack, Text } from '@rocket.chat/fusela
 import { ExternalLink, useLicenseName } from '@rocket.chat/ui-client';
 import { Trans, useTranslation } from 'react-i18next';
 
-import PlanCardHeader from './PlanCardHeader';
-import PlanCardLicenseDetails from './PlanCardLicenseDetails';
 import { useFormatDate } from '../../../../../../hooks/useFormatDate';
 import { useIsSelfHosted } from '../../../hooks/useIsSelfHosted';
 import { CONTACT_SALES_LINK } from '../../../utils/links';
+import PlanCardHeader from './PlanCardHeader';
+import PlanCardLicenseDetails from './PlanCardLicenseDetails';
 
 type LicenseLimits = {
 	activeUsers: { max: number; value?: number };

@@ -3,12 +3,12 @@ import { SignedXml } from 'xml-crypto';
 import type { Reference } from 'xml-crypto';
 import xmlenc from 'xml-encryption';
 
+import type { IResponseValidateCallback } from '../../definition/callbacks';
 import type { ISAMLAssertion } from '../../definition/ISAMLAssertion';
 import type { IServiceProviderOptions } from '../../definition/IServiceProviderOptions';
 import type { SAMLPOSTEnvelope } from '../../definition/SAMLEnvelope';
-import type { IResponseValidateCallback } from '../../definition/callbacks';
-import { SAMLUtils } from '../Utils';
 import { StatusCode } from '../constants';
+import { SAMLUtils } from '../Utils';
 
 type XmlParent = Element | Document;
 

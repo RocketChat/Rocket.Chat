@@ -15,9 +15,9 @@ import type { CallPreventionRecord, IMediaCall, MediaCallActor, MediaCallContact
 import type { PreCallCreatedHookParams, PreCallCreatedHookResult } from '@rocket.chat/media-calls';
 import { callFeatureList, type CallFeature } from '@rocket.chat/media-signaling';
 
-import { logger } from './logger';
 import { i18n } from '../../lib/i18n';
 import { settings } from '../../settings';
+import { logger } from './logger';
 
 // Contacts carry a per-session signing token, which is a credential and shouldn't go to apps
 function toAppContact(contact: MediaCallContact): IAppsMediaCallContact {

@@ -13,9 +13,9 @@ import {
 import { getUserForCheck, rememberAuthorizationByToken } from '../../lib/2fa/code';
 import { issueLoginToken } from '../../lib/auth/issueLoginToken';
 import { emailCheckForOAuth, getTwoFAMethodForOAuth } from '../../lib/oauth/twoFactorAuth';
+import { API } from '../api';
 import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { generateConnection } from '../ApiClass';
-import { API } from '../api';
 
 const challengeRateLimit = { intervalTimeInMS: 60000, numRequestsAllowed: 5 };
 const challengeErrors = { 400: validateBadRequestErrorResponse, 429: validateInternalErrorResponse };

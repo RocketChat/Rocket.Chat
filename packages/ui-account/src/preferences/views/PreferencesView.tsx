@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import type { AccountPreferencesData, PreferencesViewModel } from '../logic/usePreferences.js';
 import PreferencesGlobalSection from './PreferencesGlobalSection.js';
 import PreferencesHighlightsSection from './PreferencesHighlightsSection.js';
 import PreferencesLocalizationSection from './PreferencesLocalizationSection.js';
@@ -12,7 +13,6 @@ import PreferencesMyDataSection from './PreferencesMyDataSection.js';
 import PreferencesNotificationsSection from './PreferencesNotificationsSection.js';
 import PreferencesSoundSection from './PreferencesSoundSection.js';
 import PreferencesUserPresenceSection from './PreferencesUserPresenceSection.js';
-import type { AccountPreferencesData, PreferencesViewModel } from '../logic/usePreferences.js';
 
 export type PreferencesViewProps = {
 	vm: PreferencesViewModel;

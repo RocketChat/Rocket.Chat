@@ -1,10 +1,10 @@
 import type { ILoginServiceConfiguration, OAuthConfiguration } from '@rocket.chat/core-typings';
 import { LoginServiceConfiguration } from '@rocket.chat/models';
 
-import { addPassportCustomOAuth } from './addPassportCustomOAuth';
-import { logger } from './logger';
 import { settings } from '../../settings/cached';
 import { notifyOnLoginServiceConfigurationChanged, notifyOnLoginServiceConfigurationChangedByService } from '../notifyListener';
+import { addPassportCustomOAuth } from './addPassportCustomOAuth';
+import { logger } from './logger';
 
 export async function updateOAuthServices(): Promise<void> {
 	const services = settings.getByRegexp(/^(Accounts_OAuth_|Accounts_OAuth_Custom-)[a-z0-9_]+$/i);

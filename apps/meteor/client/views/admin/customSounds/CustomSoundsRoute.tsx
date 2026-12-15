@@ -1,7 +1,7 @@
 import { usePermission } from '@rocket.chat/ui-contexts';
 
-import CustomSoundsPage from './CustomSoundsPage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import CustomSoundsPage from './CustomSoundsPage';
 
 const CustomSoundsRoute = () => {
 	const canManageCustomSounds = usePermission('manage-sounds');

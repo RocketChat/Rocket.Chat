@@ -1,8 +1,8 @@
 import { getWorkspaceURL } from '../../../../../../server/lib/utils/getURL';
 import type { IMetadataVariables } from '../../definition/IMetadataVariables';
 import type { IServiceProviderOptions } from '../../definition/IServiceProviderOptions';
-import { SAMLUtils } from '../Utils';
 import { defaultIdentifierFormat, defaultMetadataCertificateTemplate, defaultMetadataTemplate } from '../constants';
+import { SAMLUtils } from '../Utils';
 
 /*
 	The metadata will be available at the following url:

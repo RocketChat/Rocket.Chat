@@ -5,11 +5,11 @@ import userEvent from '@testing-library/user-event';
 import type { ForwardedRef, ReactNode } from 'react';
 import { Suspense, createContext, createRef, forwardRef, useContext, useImperativeHandle, useState } from 'react';
 
-import ModalProvider from './ModalProvider';
-import ModalProviderWithRegion from './ModalProviderWithRegion';
 import GenericModal from '../../components/Modal/GenericModal';
 import ModalRegion from '../../components/Modal/ModalRegion';
 import { imperativeModal } from '../../helpers/imperativeModal';
+import ModalProvider from './ModalProvider';
+import ModalProviderWithRegion from './ModalProviderWithRegion';
 
 const StatefulModal = ({ title }: { title: string }) => {
 	const [releaseNotes, setReleaseNotes] = useState('');

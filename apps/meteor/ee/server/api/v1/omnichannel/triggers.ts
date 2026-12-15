@@ -2,9 +2,9 @@ import { isExternalServiceTrigger } from '@rocket.chat/core-typings';
 import { LivechatTrigger } from '@rocket.chat/models';
 import { isLivechatTriggerWebhookCallParams, isLivechatTriggerWebhookTestParams } from '@rocket.chat/rest-typings';
 
-import { callTriggerExternalService } from './lib/triggers';
 import { API } from '../../../../../server/api';
 import { settings } from '../../../../../server/settings';
+import { callTriggerExternalService } from './lib/triggers';
 
 API.v1.addRoute(
 	'livechat/triggers/external-service/test',
