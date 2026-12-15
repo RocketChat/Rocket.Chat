@@ -186,9 +186,9 @@ export class ModifyCreator implements IModifyCreator {
 
 		result.token = result.visitor ? result.visitor.token : result.token;
 
-		const createdMessageId = (await bridgeCall(this.senderFn, 'getLivechatBridge', 'doCreateMessage', result, 'APP_ID')) as string;
+		const createdMessageId = await bridgeCall(this.senderFn, 'getLivechatBridge', 'doCreateMessage', result, 'APP_ID');
 
-		return String(createdMessageId);
+		return assertCreatedId(createdMessageId, 'livechat message');
 	}
 
 	private async _finishRoom(builder: IRoomBuilder): Promise<string> {

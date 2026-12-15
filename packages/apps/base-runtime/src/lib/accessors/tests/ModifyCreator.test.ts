@@ -1,7 +1,9 @@
 import * as assert from 'node:assert';
 import { after, beforeEach, describe, it, mock } from 'node:test';
 
+import type { IVisitor } from '@rocket.chat/apps-engine/definition/livechat';
 import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms';
+import { RoomType } from '@rocket.chat/apps-engine/definition/rooms';
 import type { IUploadDescriptor } from '@rocket.chat/apps-engine/definition/uploads/IUploadDescriptor';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 
@@ -332,6 +334,19 @@ describe('ModifyCreator', () => {
 
 			await assert.rejects(() => modifyCreator.finish(builder), {
 				message: 'Failed to create the message: the host returned no id',
+			});
+		});
+
+		it('throws when the host answers a livechat message sent by a visitor with no id', async () => {
+			const modifyCreator = new ModifyCreator(respondWith(null));
+			const builder = modifyCreator
+				.startLivechatMessage()
+				.setRoom({ id: '123', type: RoomType.LIVE_CHAT } as IRoom)
+				.setVisitor({ token: 'visitor-token' } as IVisitor)
+				.setText('Hello World');
+
+			await assert.rejects(() => modifyCreator.finish(builder), {
+				message: 'Failed to create the livechat message: the host returned no id',
 			});
 		});
 	});
