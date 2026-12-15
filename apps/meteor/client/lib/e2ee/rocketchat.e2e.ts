@@ -22,7 +22,7 @@ import { sdk } from '../SDKClient';
 import { settings } from '../settings';
 import { dispatchToastMessage } from '../toast';
 import { mapMessageFromApi } from '../utils/mapMessageFromApi';
-import * as Rsa from './crypto/rsa';
+import * as RoomKeyWrap from './crypto/roomKeyWrap';
 import type { E2EEState } from './E2EEState';
 import { generatePassphrase } from './helper';
 import { Keychain } from './keychain';
@@ -51,7 +51,7 @@ class E2E extends Emitter {
 
 	private db_private_key: string | null | undefined;
 
-	public privateKey: Rsa.PrivateKey | undefined;
+	public privateKey: RoomKeyWrap.PrivateKey | undefined;
 
 	public publicKey: string | undefined;
 
@@ -255,21 +255,24 @@ class E2E extends Emitter {
 			return null;
 		}
 
-		if (!this.instancesByRoomId[rid] && this.userId) {
-			this.instancesByRoomId[rid] = new E2ERoom(this.userId, room);
+		let instance = this.instancesByRoomId[rid];
+		if (!instance) {
+			if (!this.userId) {
+				return null;
+			}
+			instance = new E2ERoom(this.userId, room);
+			this.instancesByRoomId[rid] = instance;
 		}
 
-		// When the key was already set and is changed via an update, we update the room instance
-		if (
-			this.instancesByRoomId[rid].keyID !== undefined &&
-			room.e2eKeyId !== undefined &&
-			this.instancesByRoomId[rid].keyID !== room.e2eKeyId
-		) {
-			// KeyID was changed, update instance with new keyID and put room in waiting keys status
-			this.instancesByRoomId[rid].onRoomKeyReset(room.e2eKeyId);
+		// During a local reset the room store can still report the last ID this instance observed.
+		if (room.e2eKeyId !== undefined && instance.roomKeyId !== room.e2eKeyId) {
+			instance.roomKeyId = room.e2eKeyId;
+			if (instance.keyID !== undefined && instance.keyID !== room.e2eKeyId) {
+				instance.onRoomKeyReset(room.e2eKeyId);
+			}
 		}
 
-		return this.instancesByRoomId[rid] ?? null;
+		return instance;
 	}
 
 	removeInstanceByRoomId(rid: IRoom['_id']): void {
@@ -357,47 +360,66 @@ class E2E extends Emitter {
 		this.userId = userId;
 		this.keychain = new Keychain(userId);
 
-		let { public_key, private_key } = this.getKeysFromLocalStorage();
+		try {
+			const stored = this.getKeysFromLocalStorage();
+			await this.loadKeysFromDB();
 
-		await this.loadKeysFromDB();
+			const cachedPublicKey = stored.public_key || this.db_public_key;
+			const loadedCachedKeys = cachedPublicKey && stored.private_key && (await this.tryLoadCachedKeys(cachedPublicKey, stored.private_key));
+			if (!loadedCachedKeys) {
+				if (this.db_private_key) {
+					const backupPublicKey = this.db_public_key || cachedPublicKey;
+					if (!backupPublicKey) {
+						throw new Error('Public key missing from E2EE account backup');
+					}
 
-		if (!public_key && this.db_public_key) {
-			public_key = this.db_public_key;
-		}
+					let privateKey: string;
+					try {
+						this.setState('ENTER_PASSWORD');
+						privateKey = await this.decodePrivateKey(this.db_private_key);
+					} catch (error) {
+						this.userId = false;
+						failedToDecodeKey = true;
+						this.openAlert({
+							title: "Wasn't possible to decode your encryption key to be imported.", // TODO: missing translation
+							html: '<div>Your encryption password seems wrong. Click here to try again.</div>', // TODO: missing translation
+							modifiers: ['large', 'danger'],
+							closable: true,
+							icon: 'key',
+							action: () => {
+								this.closeAlert();
+								return this.startClient(userId);
+							},
+						});
+						return span.error('E2E -> Error decoding private key: ', error);
+					}
+					await this.loadKeys({ public_key: backupPublicKey, private_key: privateKey });
+				} else {
+					await this.createAndLoadKeys();
+				}
+			}
 
-		if (this.db_private_key && !private_key) {
-			try {
-				this.setState('ENTER_PASSWORD');
-				private_key = await this.decodePrivateKey(this.db_private_key);
-			} catch (error) {
+			if (!this.db_public_key || !this.db_private_key) {
+				await this.persistKeys(this.getKeysFromLocalStorage(), await this.createRandomPassword());
+			}
+			this.setState('READY');
+		} catch (error) {
+			if (this.userId === userId) {
 				this.userId = false;
-				failedToDecodeKey = true;
+				this.setState('ERROR');
 				this.openAlert({
-					title: "Wasn't possible to decode your encryption key to be imported.", // TODO: missing translation
-					html: '<div>Your encryption password seems wrong. Click here to try again.</div>', // TODO: missing translation
+					title: () => t('E2E_Initialization_Failed'),
+					html: () => t('E2E_Initialization_Retry'),
 					modifiers: ['large', 'danger'],
 					closable: true,
 					icon: 'key',
-					action: async () => {
-						await this.startClient(userId);
+					action: () => {
 						this.closeAlert();
+						return this.startClient(userId);
 					},
 				});
-				return span.error('E2E -> Error decoding private key: ', error);
 			}
-		}
-
-		if (public_key && private_key) {
-			await this.loadKeys({ public_key, private_key });
-			this.setState('READY');
-		} else {
-			await this.createAndLoadKeys();
-			this.setState('READY');
-		}
-
-		if (!this.db_public_key || !this.db_private_key) {
-			this.setState('LOADING_KEYS');
-			await this.persistKeys(this.getKeysFromLocalStorage(), await this.createRandomPassword());
+			return span.set('error', error).error('Error initializing E2EE keys');
 		}
 
 		const randomPassword = getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD);
@@ -452,60 +474,44 @@ class E2E extends Emitter {
 			span.info('fetched keys from db');
 		} catch (error) {
 			this.setState('ERROR');
-			span.error('Error fetching RSA keys: ', error);
+			span.error('Error fetching E2EE keys: ', error);
 			// Stop any process since we can't communicate with the server
 			// to get the keys. This prevents new key generation
 			throw error;
 		}
 	}
 
-	async loadKeys({ public_key, private_key }: { public_key: string; private_key: string }): Promise<void> {
-		const span = log.span('loadKeys');
-		setStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY, public_key);
-		this.publicKey = public_key;
-
+	private async tryLoadCachedKeys(public_key: string, private_key: string): Promise<boolean> {
 		try {
-			this.privateKey = await Rsa.importPrivateKey(JSON.parse(private_key));
-
-			setStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY, private_key);
+			await this.loadKeys({ public_key, private_key });
+			return true;
 		} catch (error) {
-			this.setState('ERROR');
-			return span.error('Error importing private key: ', error);
+			if (this.db_public_key && !this.db_private_key) {
+				throw error;
+			}
+			log.span('tryLoadCachedKeys').set('error', error).warn('Could not load cached E2EE keys');
+			return false;
 		}
 	}
 
+	async loadKeys({ public_key, private_key }: { public_key: string; private_key: string }): Promise<void> {
+		const key = await RoomKeyWrap.importPrivateKey(private_key);
+		setStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY, public_key);
+		setStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY, private_key);
+		this.publicKey = public_key;
+		this.privateKey = key;
+	}
+
 	async createAndLoadKeys(): Promise<void> {
-		const span = log.span('createAndLoadKeys');
-		// Could not obtain public-private keypair from server.
 		this.setState('LOADING_KEYS');
-		let keyPair;
-		try {
-			keyPair = await Rsa.generate();
-			this.privateKey = keyPair.privateKey;
-		} catch (error) {
-			this.setState('ERROR');
-			return span.set('error', error).error('Error generating key');
+		const suiteSettingId = 'E2E_New_Account_Key_Suite';
+		const { settings: publicSettings } = await sdk.rest.get('/v1/settings.public', { _id: suiteSettingId }, { cache: 'no-store' });
+		const suiteSetting = publicSettings.find(({ _id }) => _id === suiteSettingId);
+		if (typeof suiteSetting?.value !== 'string') {
+			throw new Error('E2EE account key suite is unavailable');
 		}
-
-		try {
-			const publicKey = await Rsa.exportPublicKey(keyPair.publicKey);
-
-			this.publicKey = JSON.stringify(publicKey);
-			setStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY, JSON.stringify(publicKey));
-		} catch (error) {
-			this.setState('ERROR');
-			return span.set('error', error).error('Error exporting public key');
-		}
-
-		try {
-			const privateKey = await Rsa.exportPrivateKey(keyPair.privateKey);
-
-			setStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY, JSON.stringify(privateKey));
-		} catch (error) {
-			this.setState('ERROR');
-			return span.set('error', error).error('Error exporting private key');
-		}
-
+		const { publicKey, privateKey } = await RoomKeyWrap.generate(suiteSetting.value);
+		await this.loadKeys({ public_key: publicKey, private_key: privateKey });
 		await this.requestSubscriptionKeys();
 	}
 
@@ -776,7 +782,6 @@ class E2E extends Emitter {
 
 	async getSuggestedE2EEKeys(usersWaitingForE2EKeys: Record<IRoom['_id'], { _id: IUser['_id']; public_key: string }[]>) {
 		const roomIds = Object.keys(usersWaitingForE2EKeys);
-		// oxlint-disable-next-line typescript/no-unsafe-return -- typing the pairs exposes `key: string | undefined` (encryptGroupKeyForParticipant can fail), which the endpoint type does not accept
 		return Object.fromEntries(
 			(
 				await Promise.all(
@@ -788,11 +793,11 @@ class E2E extends Emitter {
 						}
 						const usersWithKeys = await e2eRoom.encryptGroupKeyForParticipantsWaitingForTheKeys(usersWaitingForE2EKeys[room]);
 
-						if (!usersWithKeys) {
+						if (!usersWithKeys?.length) {
 							return;
 						}
 
-						return [room, usersWithKeys];
+						return [room, usersWithKeys] as const;
 					}),
 				)
 			).filter(isTruthy),
