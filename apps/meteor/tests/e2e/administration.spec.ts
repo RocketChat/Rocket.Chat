@@ -233,37 +233,21 @@ test.describe.parallel('administration', () => {
 
 				await poAdminRooms.getRoomRow(targetChannel).click();
 				await expect(poAdminRooms.editRoom.defaultInput).toBeChecked();
-				await poAdminRooms.toastMessage.dismissToast();
-				await poAdminRooms.editRoom.close();
 			});
 
 			await test.step('should mark target default channel as "favorite by default"', async () => {
-				await poAdminRooms.inputSearchRooms.fill(targetChannel);
-				await poAdminRooms.getRoomRow(targetChannel).click();
 				await poAdminRooms.editRoom.favoriteLabel.click();
 				await poAdminRooms.editRoom.btnSave.click();
 				await expect(poAdminRooms.editRoom.btnSave).not.toBeVisible();
 
 				await poAdminRooms.getRoomRow(targetChannel).click();
 				await expect(poAdminRooms.editRoom.favoriteInput).toBeChecked();
-				await poAdminRooms.toastMessage.dismissToast();
-				await poAdminRooms.editRoom.close();
 			});
 
-			await test.step('should see favorite switch disabled when default is not true', async () => {
-				await poAdminRooms.inputSearchRooms.fill(targetChannel);
-				await poAdminRooms.getRoomRow(targetChannel).click();
-				await poAdminRooms.editRoom.defaultLabel.click();
-
-				await expect(poAdminRooms.editRoom.favoriteInput).toBeDisabled();
-				await poAdminRooms.editRoom.close();
-			});
-
-			await test.step('should see favorite switch enabled when default is true', async () => {
-				await poAdminRooms.inputSearchRooms.fill(targetChannel);
-				await poAdminRooms.getRoomRow(targetChannel).click();
-
+			await test.step('should enable the favorite switch only for default rooms', async () => {
 				await expect(poAdminRooms.editRoom.favoriteInput).toBeEnabled();
+				await poAdminRooms.editRoom.defaultLabel.click();
+				await expect(poAdminRooms.editRoom.favoriteInput).toBeDisabled();
 			});
 		});
 	});
