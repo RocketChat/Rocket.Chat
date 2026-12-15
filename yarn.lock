@@ -7768,14 +7768,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@playwright/test@npm:~1.52.0":
-  version: 1.52.0
-  resolution: "@playwright/test@npm:1.52.0"
+"@playwright/test@npm:~1.66.0":
+  version: 1.66.0
+  resolution: "@playwright/test@npm:1.66.0"
   dependencies:
-    playwright: "npm:1.52.0"
+    playwright: "npm:1.66.0"
   bin:
     playwright: cli.js
-  checksum: 10/e18a4eb626c7bc6cba212ff2e197cf9ae2e4da1c91bfdf08a744d62e27222751173e4b220fa27da72286a89a3b4dea7c09daf384d23708f284b64f98e9a63a88
+  checksum: 10/5865fffc8eb10b52fe1df15678f9c5883800dbb1bf5397bea17f1f3fe18d9ad8c1efde21140f10781273d7580c44ddaa6c778d2209ae1e2198738200c9dcce4e
   languageName: node
   linkType: hard
 
@@ -10738,7 +10738,7 @@ __metadata:
     magic-string: "npm:~0.30.21"
     normalize.css: "npm:^8.0.1"
     oxfmt: "npm:0.82.0"
-    playwright-core: "npm:~1.52.0"
+    playwright-core: "npm:~1.66.0"
     postcss: "npm:8.5.26"
     postcss-scss: "npm:~4.0.9"
     react: "npm:~19.2.9"
@@ -11236,7 +11236,7 @@ __metadata:
     "@opentelemetry/exporter-trace-otlp-grpc": "npm:^0.220.0"
     "@opentelemetry/sdk-node": "npm:^0.220.0"
     "@parse/node-apn": "npm:^8.1.0"
-    "@playwright/test": "npm:~1.52.0"
+    "@playwright/test": "npm:~1.66.0"
     "@react-aria/toolbar": "npm:^3.0.0-nightly.5042"
     "@react-pdf/renderer": "npm:~4.5.1"
     "@rocket.chat/abac": "workspace:^"
@@ -11534,7 +11534,7 @@ __metadata:
     path-to-regexp: "npm:^6.3.0"
     pino: "npm:10.3.1"
     pino-pretty: "npm:13.1.3"
-    playwright-core: "npm:~1.52.0"
+    playwright-core: "npm:~1.66.0"
     playwright-qase-reporter: "npm:~2.5.7"
     postcss: "npm:8.5.35"
     postcss-custom-properties: "npm:^14.0.6"
@@ -12888,7 +12888,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@rocket.chat/ui-voip@workspace:packages/ui-voip"
   dependencies:
-    "@playwright/test": "npm:~1.52.0"
+    "@playwright/test": "npm:~1.66.0"
     "@react-aria/visually-hidden": "npm:^3.8.19"
     "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/css-in-js": "workspace:~"
@@ -12995,7 +12995,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@rocket.chat/visual-regression@workspace:packages/visual-regression"
   dependencies:
-    "@playwright/test": "npm:~1.52.0"
+    "@playwright/test": "npm:~1.66.0"
     "@rocket.chat/tsconfig": "workspace:*"
     "@types/node": "npm:~26.6.12"
     typescript: "npm:~7.0.2"
@@ -26937,31 +26937,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fsevents@npm:2.3.2":
-  version: 2.3.2
-  resolution: "fsevents@npm:2.3.2"
-  dependencies:
-    node-gyp: "npm:latest"
-  checksum: 10/6b5b6f5692372446ff81cf9501c76e3e0459a4852b3b5f1fc72c103198c125a6b8c72f5f166bdd76ffb2fca261e7f6ee5565daf80dca6e571e55bcc589cc1256
-  conditions: os=darwin
-  languageName: node
-  linkType: hard
-
 "fsevents@npm:~2.3.2, fsevents@npm:~2.3.3":
   version: 2.3.3
   resolution: "fsevents@npm:2.3.3"
   dependencies:
     node-gyp: "npm:latest"
   checksum: 10/4c1ade961ded57cdbfbb5cac5106ec17bc8bccd62e16343c569a0ceeca83b9dfef87550b4dc5cbb89642da412b20c5071f304c8c464b80415446e8e155a038c0
-  conditions: os=darwin
-  languageName: node
-  linkType: hard
-
-"fsevents@patch:fsevents@npm%3A2.3.2#optional!builtin<compat/fsevents>":
-  version: 2.3.2
-  resolution: "fsevents@patch:fsevents@npm%3A2.3.2#optional!builtin<compat/fsevents>::version=2.3.2&hash=df0bf1"
-  dependencies:
-    node-gyp: "npm:latest"
   conditions: os=darwin
   languageName: node
   linkType: hard
@@ -34304,21 +34285,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"playwright-core@npm:1.52.0":
-  version: 1.52.0
-  resolution: "playwright-core@npm:1.52.0"
+"playwright-core@npm:1.66.0":
+  version: 1.66.0
+  resolution: "playwright-core@npm:1.66.0"
   bin:
     playwright-core: cli.js
-  checksum: 10/42e13f5f98dc25ebc95525fb338a215b9097b2ba39d41e99972a190bf75d79979f163f5bc07b1ca06847ee07acb2c9b487d070fab67e9cd55e33310fc05aca3c
+  checksum: 10/62b0c7d47c497720d2834208b815cfdcc9112b2896131c6c48fe619770a78811d85e58e424acb9fbb38fd8b8ec66624e49bc86798cc57bbf79da9f67b7b8b68b
   languageName: node
   linkType: hard
 
-"playwright-core@patch:playwright-core@npm%3A1.52.0#~/.yarn/patches/playwright-core-npm-1.52.0-keep-cache.patch":
-  version: 1.52.0
-  resolution: "playwright-core@patch:playwright-core@npm%3A1.52.0#~/.yarn/patches/playwright-core-npm-1.52.0-keep-cache.patch::version=1.52.0&hash=9311c3"
+"playwright-core@patch:playwright-core@npm%3A1.66.0#~/.yarn/patches/playwright-core-npm-1.66.0-keep-cache.patch":
+  version: 1.66.0
+  resolution: "playwright-core@patch:playwright-core@npm%3A1.66.0#~/.yarn/patches/playwright-core-npm-1.66.0-keep-cache.patch::version=1.66.0&hash=6ff1ad"
   bin:
     playwright-core: cli.js
-  checksum: 10/bc17c2d6dd760cc64f855e756999e7c952cc9dc03602309aefa1e3bc94b2bfab3a779554fea6d6838ec9879cc2c94d639782058973aa745cd34b2a185d196236
+  checksum: 10/eeb05a6b930c8aafab31252adcc5396ad033f38e68eae9ae56be246de899fa5458ee4e45227c5abb2ece5268722de524a556f080e2790826038906c768eec533
   languageName: node
   linkType: hard
 
@@ -34334,18 +34315,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"playwright@npm:1.52.0, playwright@npm:^1.14.0":
-  version: 1.52.0
-  resolution: "playwright@npm:1.52.0"
+"playwright@npm:1.66.0, playwright@npm:^1.14.0":
+  version: 1.66.0
+  resolution: "playwright@npm:1.66.0"
   dependencies:
-    fsevents: "npm:2.3.2"
-    playwright-core: "npm:1.52.0"
-  dependenciesMeta:
-    fsevents:
-      optional: true
+    playwright-core: "npm:1.66.0"
   bin:
     playwright: cli.js
-  checksum: 10/214175446089000c2ac997b925063b95f7d86d129c5d7c74caa5ddcb05bcad598dfd569d2133a10dc82d288bf67e7858877dcd099274b0b928b9c63db7d6ecec
+  checksum: 10/e9927da6c08be7585195fb704dab574eb30fc771c97386407d299092cc77bc4532a517727ec9ccbfb595435e6f218982b0a42e1f82845a9453e89194b0ee6098
   languageName: node
   linkType: hard
 
