@@ -178,7 +178,10 @@ yarn workspace @rocket.chat/api-client build
 yarn workspace @rocket.chat/api-client dev
 yarn workspace @rocket.chat/api-client lint
 yarn workspace @rocket.chat/api-client testunit
+yarn workspace @rocket.chat/api-client test:build
 ```
+
+`test:build` checks the built package with native CommonJS and ES module consumers, without Jest transforms.
 
 ## License
 

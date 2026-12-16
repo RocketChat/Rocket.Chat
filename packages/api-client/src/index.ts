@@ -7,11 +7,13 @@ import type {
 	PathWithoutParamsFor,
 	PathWithParamsFor,
 } from '@rocket.chat/rest-typings';
-import { stringify } from 'query-string';
+import queryString from 'query-string';
 
 import type { Credentials } from './Credentials';
 import { hasRequiredTwoFactorMethod, isTotpInvalidError, isTotpRequiredError } from './errors';
 import type { Middleware, RestClientInterface } from './RestClientInterface';
+
+const { stringify } = queryString;
 
 export type { RestClientInterface, Credentials };
 
