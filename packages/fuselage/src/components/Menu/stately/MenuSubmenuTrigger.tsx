@@ -14,12 +14,8 @@ export type MenuSubmenuTriggerProps<T> = Omit<ItemProps<T>, 'title' | 'children'
 	 */
 	children: ReactNode;
 	variant?: 'danger' | 'success' | 'warning' | 'primary';
-} & Pick<MultipleSelection, 'selectionMode' | 'selectedKeys' | 'defaultSelectedKeys' | 'onSelectionChange' | 'disallowEmptySelection'> &
+} & Pick<MultipleSelection, 'selectionMode' | 'selectedKeys' | 'onSelectionChange' | 'disallowEmptySelection'> &
 	Pick<CollectionBase<T>, 'disabledKeys'>;
-// The selection props above are react-stately's own, for the submenu this trigger opens: with `selectionMode='single'`
-// its items are radio items and with `'multiple'` checkbox items, each announcing whether it is checked from
-// `selectedKeys`. The parent menu's selection mode does not reach them, since the submenu has its own tree state;
-// nor do its `disabledKeys`, so the submenu's are declared here too.
 
 function MenuSubmenuTrigger<T>(_props: MenuSubmenuTriggerProps<T>) {
 	return null;

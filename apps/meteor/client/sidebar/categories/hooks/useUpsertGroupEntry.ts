@@ -7,16 +7,13 @@ import { useSidebarSectionsOrder } from '../../hooks/useSidebarSectionsOrder';
 import { usePersistCategoriesMutation } from './usePersistCategoriesMutation';
 import { useUserSidebarCategories } from './useUserSidebarCategories';
 
-/** Persists display metadata for a group, creating its `sidebarCategories` entry when it has none yet. */
 export const useUpsertGroupEntry = () => {
 	const { rawCategories } = useUserSidebarCategories();
 	const sidebarSectionsOrder = useSidebarSectionsOrder();
 	const dispatchToastMessage = useToastMessageDispatch();
-	const { mutate } = usePersistCategoriesMutation();
-	const persistCategories = useCallback(
-		(categories: ISidebarCategory[]) => mutate(categories, { onError: (error) => dispatchToastMessage({ type: 'error', message: error }) }),
-		[mutate, dispatchToastMessage],
-	);
+	const { mutate: persistCategories } = usePersistCategoriesMutation({
+		onError: (error) => dispatchToastMessage({ type: 'error', message: error }),
+	});
 
 	return useCallback(
 		(id: string, patch: Partial<ISidebarCategory>) => {

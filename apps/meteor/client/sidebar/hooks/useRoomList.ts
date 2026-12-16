@@ -32,7 +32,6 @@ export type SidebarRoomListGroup = {
 	showUnreads: boolean;
 	keepUnreadsOnTop: boolean;
 	activityFilterHours?: number;
-	/** Rooms the activity filter leaves out of the expanded group, counted whether or not they are being shown. */
 	inactiveCount: number;
 	showingInactive: boolean;
 	collapsed: boolean;
@@ -75,7 +74,6 @@ export const useRoomList = ({
 	categories,
 }: {
 	collapsedGroups?: string[];
-	/** The groups showing their inactive rooms this session, each at the window it was lifted at. */
 	liftedFilters?: LiftedActivityFilters;
 	filterText?: string;
 	/** Lists only the rooms that are unread, that mention the user or that hold a draft. */
@@ -187,17 +185,15 @@ export const useRoomList = ({
 				const hasUnreadOptions = key !== 'Unread';
 				const showUnreads = hasUnreadOptions && Boolean(category ? category.showUnreads : isShowUnreads(key));
 				const keepUnreadsOnTop = hasUnreadOptions && Boolean(category ? category.keepUnreadsOnTop : isKeepUnreadsOnTop(key));
-				const activityFilterHours = narrowing ? undefined : getActivityFilterHours(key);
-				const showingInactive = activityFilterHours !== undefined && liftedFilters?.[key] === activityFilterHours;
+				const activityFilterHours = getActivityFilterHours(key);
+				const appliedFilterHours = narrowing ? undefined : activityFilterHours;
+				const showingInactive = appliedFilterHours !== undefined && liftedFilters?.[key] === appliedFilterHours;
 				const allRooms = [...set];
 				// A collapsed group still shows the room currently open, so the user can locate themselves in the
 				// sidebar, plus its unread rooms when "Show unreads" is enabled.
 				const isVisibleWhileCollapsed = (room: SubscriptionWithRoom) => room.rid === openedRoom || (showUnreads && isUnreadRoom(room));
-				// The activity filter thins out read rooms; unread ones stay listed whatever their age, and the one
-				// currently open always stays. A room with no date at all is kept
-				// rather than guessed at. The inactive rooms are counted even while they are shown or the group is
-				// collapsed, so the chip and the announcement can say how many the filter hides.
-				const activeSince = activityFilterHours ? now - activityFilterHours * HOUR : undefined;
+				// A room with no activity date at all is kept rather than guessed at.
+				const activeSince = appliedFilterHours ? now - appliedFilterHours * HOUR : undefined;
 				const isInactive = (room: SubscriptionWithRoom) =>
 					activeSince !== undefined && room.rid !== openedRoom && !isUnreadRoom(room) && (getLastActivity(room) ?? Infinity) < activeSince;
 				const activeRooms: SubscriptionWithRoom[] = [];

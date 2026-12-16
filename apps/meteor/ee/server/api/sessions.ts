@@ -241,12 +241,12 @@ API.v1.post(
 			return API.v1.notFound('Session not found');
 		}
 
-		await api.broadcast('user.forceLogout', sessionObj.userId, sessionId);
-
 		await Promise.all([
 			Users.unsetOneLoginToken(this.userId, sessionObj.loginToken),
 			Sessions.logoutByloginTokenAndUserId({ loginToken: sessionObj.loginToken, userId: this.userId }),
 		]);
+
+		await api.broadcast('user.forceLogout', sessionObj.userId, sessionId);
 
 		return API.v1.success({ sessionId });
 	},
@@ -360,12 +360,12 @@ API.v1.post(
 			return API.v1.notFound('Session not found');
 		}
 
-		await api.broadcast('user.forceLogout', sessionObj.userId, sessionId);
-
 		await Promise.all([
 			Users.unsetOneLoginToken(sessionObj.userId, sessionObj.loginToken),
 			Sessions.logoutByloginTokenAndUserId({ loginToken: sessionObj.loginToken, userId: sessionObj.userId, logoutBy: this.userId }),
 		]);
+
+		await api.broadcast('user.forceLogout', sessionObj.userId, sessionId);
 
 		return API.v1.success({ sessionId });
 	},

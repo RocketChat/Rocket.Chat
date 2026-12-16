@@ -4,9 +4,9 @@ import type { ContextType, ReactNode } from 'react';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import { PermissionsCachedStore } from '../cachedStores';
+import PageLoading from '../components/PageLoading';
 import { createAuthorizationFunctions } from '../lib/authorization/createAuthorizationFunctions';
 import { Permissions, Roles, Subscriptions, Users } from '../stores';
-import PageLoading from '../views/root/PageLoading';
 
 // Only the slice of IUser that the authorization helpers actually read.
 // Snapshotting just `roles` (instead of the full user document) keeps the

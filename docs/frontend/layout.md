@@ -14,7 +14,7 @@ Screens compose named layout containers. They don't lay themselves out with `Box
 | a side panel                                                        | `Contextualbar` and its parts                                                                                               |
 | a dialog                                                            | `GenericModal`, or `Modal` and its parts                                                                                    |
 | a list of records                                                   | `GenericTable`                                                                                                              |
-| who or what a table row is about                                    | `TableIdentityCell` (avatar or icon, name with an optional icon and a trailing addon such as tags, quieter line)            |
+| who or what a table row or a card is about                          | `IdentityCell` (avatar or icon, name with an optional icon and a trailing addon such as tags, quieter line)                 |
 | a table cell's value led by an icon, or a date over "x ago"         | `TableIconLabel`, `TableTimestamp`                                                                                          |
 | tags in a row that wraps, or removable chips                        | `TagList`, `ChipList`                                                                                                       |
 | a list that fills the rest of a panel and scrolls inside it         | `ListViewport`                                                                                                              |
@@ -24,7 +24,7 @@ Screens compose named layout containers. They don't lay themselves out with `Box
 | a modal's paragraphs, fields and tables, evenly spaced              | `ModalBody` › `ModalParagraph`                                                                                              |
 | a row of a `role='list'` container that isn't a Fuselage item       | `ListRow`                                                                                                                   |
 | a list whose rows the arrow keys move between, as a Virtuoso `List` | `NavigableList`                                                                                                             |
-| a page's or a tab's content in a centred column                     | `ContentColumn` (`size='form'`, 600px; `size='wide'`, 640px; `padded` for 24px above and below; `fill` for a table that scrolls with its pagination at the bottom) |
+| a page's or a tab's content in a centred column                     | `ContentColumn` (`size='form'`, 600px; `size='wide'`, 640px; `size='reading'`, 800px, for long results and notices; `padded` for 24px above and below; `fill` for a table that scrolls with its pagination at the bottom) |
 | a column whose last block takes the remaining height and scrolls    | `FillingColumn` (`gap`)                                                                                                                                             |
 | things in a row or a column, inside a container                     | `Stack` (`direction`, `gap`, `align`, `justify`, `wrap`, and `is` for the element: `section`, `ul`, `li`, `form`…)          |
 | buttons side by side                                                | `ButtonGroup` (`stretch='equal'` for equal widths)                                                                          |

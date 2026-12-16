@@ -1,9 +1,11 @@
-import { Box, Callout, Throbber } from '@rocket.chat/fuselage';
+import { Callout, Throbber } from '@rocket.chat/fuselage';
 import { HeroLayout } from '@rocket.chat/layout';
 import { useToastMessageDispatch, useRouteParameter, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import ContentColumn from '../../components/ContentColumn';
 
 const useMailerUnsubscriptionMutation = () => {
 	const unsubscribe = useEndpoint('POST', '/v1/mailer.unsubscribe');
@@ -37,11 +39,11 @@ const MailerUnsubscriptionPage = () => {
 
 	return (
 		<HeroLayout>
-			<Box color='default' marginInline='auto' marginBlock={16} maxWidth={800}>
+			<ContentColumn size='reading'>
 				{((isIdle || isPending) && <Throbber disabled />) ||
 					(isError && <Callout type='danger' title={error.message} />) ||
 					(isSuccess && <Callout type='success' title={t('You_have_successfully_unsubscribed')} />)}
-			</Box>
+			</ContentColumn>
 		</HeroLayout>
 	);
 };

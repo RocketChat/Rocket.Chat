@@ -22,6 +22,7 @@ import { sdk } from '../SDKClient';
 import { settings } from '../settings';
 import { dispatchToastMessage } from '../toast';
 import { mapMessageFromApi } from '../utils/mapMessageFromApi';
+import { clearDecryptedFilesCache } from './clearDecryptedFilesCache';
 import * as Rsa from './crypto/rsa';
 import type { E2EEState } from './E2EEState';
 import { generatePassphrase } from './helper';
@@ -884,4 +885,5 @@ window.__rocketChatE2E = e2e;
 
 getDdpSdk().account.onLogout(() => {
 	void e2e.stopClient();
+	void clearDecryptedFilesCache();
 });

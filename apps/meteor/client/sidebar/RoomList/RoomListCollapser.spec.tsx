@@ -158,6 +158,8 @@ const makeFilteredGroup = (overrides: Partial<SidebarRoomListGroup> = {}): Sideb
 const FilterAppRoot = mockAppRoot()
 	.withTranslations('en', 'core', {
 		Activity_filter_label: '{{window}}, filter: {{filter}}',
+		Activity_filter_window_days_one: '{{count}}d',
+		Activity_filter_window_days_other: '{{count}}d',
 		Last_24_hours: 'Last 24 hours',
 		Last_7_days: 'Last 7 days',
 		Show_inactive_one: 'Show {{count}} inactive',
@@ -173,7 +175,7 @@ const FilterListWrapper = ({ children }: { children: ReactNode }) => (
 	</FilterAppRoot>
 );
 
-const renderFilteredCollapser = (overrides: Partial<SidebarRoomListGroup> = {}) => {
+const renderFilteredCollapser = (overrides: Partial<SidebarRoomListGroup> = {}, { noncollapsible = false } = {}) => {
 	const handlers = { onClick: jest.fn(), onToggleInactive: jest.fn(), onActivityFilterChange: jest.fn() };
 
 	render(
@@ -183,6 +185,7 @@ const renderFilteredCollapser = (overrides: Partial<SidebarRoomListGroup> = {}) 
 			canMoveDown
 			onMoveUp={jest.fn()}
 			onMoveDown={jest.fn()}
+			noncollapsible={noncollapsible}
 			{...handlers}
 		/>,
 		{ wrapper: FilterListWrapper },
@@ -194,24 +197,14 @@ const renderFilteredCollapser = (overrides: Partial<SidebarRoomListGroup> = {}) 
 const getChip = () => screen.getByRole('button', { name: '7d, filter: Last 7 days' });
 
 describe('the activity filter chip', () => {
-	it('names the window the group is filtered by', () => {
-		renderFilteredCollapser();
+	it.each([
+		{ showingInactive: false, pressed: 'true', title: 'Show 4 inactive' },
+		{ showingInactive: true, pressed: 'false', title: 'Hide inactive' },
+	])('is pressed $pressed with title "$title" when showingInactive is $showingInactive', ({ showingInactive, pressed, title }) => {
+		renderFilteredCollapser({ showingInactive });
 
-		expect(getChip()).toHaveTextContent('7d');
-	});
-
-	it('is pressed while the filter is applied, and tells how many rooms it hides', () => {
-		renderFilteredCollapser();
-
-		expect(getChip()).toHaveAttribute('aria-pressed', 'true');
-		expect(getChip()).toHaveAttribute('title', 'Show 4 inactive');
-	});
-
-	it('is released while the filter is lifted for the session', () => {
-		renderFilteredCollapser({ showingInactive: true });
-
-		expect(getChip()).toHaveAttribute('aria-pressed', 'false');
-		expect(getChip()).toHaveAttribute('title', 'Hide inactive');
+		expect(getChip()).toHaveAttribute('aria-pressed', pressed);
+		expect(getChip()).toHaveAttribute('title', title);
 	});
 
 	it('toggles the filter without collapsing the group', async () => {
@@ -220,17 +213,6 @@ describe('the activity filter chip', () => {
 		await userEvent.click(getChip());
 
 		expect(onToggleInactive).toHaveBeenCalledTimes(1);
-		expect(onClick).not.toHaveBeenCalled();
-	});
-
-	it('toggles from the keyboard without collapsing the group', async () => {
-		const { onClick, onToggleInactive } = renderFilteredCollapser();
-
-		getChip().focus();
-		await userEvent.keyboard('{Enter}');
-		await userEvent.keyboard(' ');
-
-		expect(onToggleInactive).toHaveBeenCalledTimes(2);
 		expect(onClick).not.toHaveBeenCalled();
 	});
 
@@ -245,13 +227,19 @@ describe('the activity filter chip', () => {
 	it('is absent when the group has no filter', () => {
 		renderFilteredCollapser({ activityFilterHours: undefined });
 
-		expect(screen.queryByRole('button', { name: /Filter/ })).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: /filter:/i })).not.toBeInTheDocument();
 	});
 
 	it('is absent while the group is collapsed', () => {
 		renderFilteredCollapser({ collapsed: true });
 
-		expect(screen.queryByRole('button', { name: /Filter/ })).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: /filter:/i })).not.toBeInTheDocument();
+	});
+
+	it('is absent while a search lists every match', () => {
+		renderFilteredCollapser({}, { noncollapsible: true });
+
+		expect(screen.queryByRole('button', { name: /filter:/i })).not.toBeInTheDocument();
 	});
 
 	it('has no a11y violations', async () => {

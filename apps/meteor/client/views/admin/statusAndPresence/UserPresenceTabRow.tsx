@@ -6,7 +6,7 @@ import { GenericMenu, GenericTableRow, GenericTableCell } from '@rocket.chat/ui-
 import type { KeyboardEvent, SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
+import IdentityCell from '../../../components/IdentityCell';
 import { UserStatus } from '../../../components/UserStatus';
 import WrappingOptionLabel from '../../../components/WrappingOptionLabel';
 import type { ManagedPresenceUser } from './useManagedPresenceUsers';
@@ -46,7 +46,7 @@ const UserPresenceTabRow = ({ user, onClick }: UserPresenceTabRowProps) => {
 	return (
 		<GenericTableRow key={_id} action tabIndex={0} onClick={handleClick} onKeyDown={handleKeyDown}>
 			<GenericTableCell truncate>
-				<TableIdentityCell
+				<IdentityCell
 					media={
 						<>
 							<UserAvatar size='x28' username={username ?? ''} />

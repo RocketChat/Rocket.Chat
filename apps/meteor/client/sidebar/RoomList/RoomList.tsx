@@ -59,7 +59,9 @@ const RoomList = ({ filterText = '', categories, empty, filters = false }: RoomL
 	const isAnonymous = !userId;
 
 	const { collapsedGroups, handleClick } = useCollapsedGroups();
-	const { liftedFilters, toggleLifted, dropLifted } = useLiftedActivityFilters();
+	const liftedFilters = useLiftedActivityFilters((state) => state.liftedFilters);
+	const toggleLifted = useLiftedActivityFilters((state) => state.toggleLifted);
+	const dropLifted = useLiftedActivityFilters((state) => state.dropLifted);
 	// A visitor reading without an account has nothing unread, no mention and no draft to look for.
 	const showFilters = filters && !isAnonymous;
 	// The filter lasts while the list is on screen: it is a way of looking at the list, not a setting.
@@ -71,13 +73,12 @@ const RoomList = ({ filterText = '', categories, empty, filters = false }: RoomL
 		filter: appliedFilter,
 		filterCounts,
 	} = useRoomList({ collapsedGroups, liftedFilters, filterText, filter: showFilters ? chosenFilter : undefined, categories });
-	const { announcement, announceActivityFilter } = useActivityFilterAnnouncement(groups);
+	const { announcement, announcementKey, announceActivityFilter } = useActivityFilterAnnouncement(groups);
 	const { announcement: filterAnnouncement, announceFilter } = useRoomListFilterAnnouncement(appliedFilter, groups);
 	const moveCategory = useMoveCategoryPosition();
 
-	// A window chosen from the menu applies right away, even if the previous one was lifted, and is announced.
 	const chooseActivityFilter = (groupKey: string, activityFilterHours: number | undefined) => {
-		dropLifted(groupKey);
+		dropLifted([groupKey]);
 		announceActivityFilter(groupKey, activityFilterHours);
 	};
 	// Pressing the filter in effect lists every room again.
@@ -179,7 +180,7 @@ const RoomList = ({ filterText = '', categories, empty, filters = false }: RoomL
 				)}
 				{nextUnread && <MoreUnreadsBubble direction='down' mention={nextUnread.mention} onClick={() => scrollToUnread(nextUnread.index)} />}
 				<VisuallyHidden elementType='div' role='status' aria-live='polite'>
-					{announcement}
+					<span key={announcementKey}>{announcement}</span>
 				</VisuallyHidden>
 			</Box>
 		);

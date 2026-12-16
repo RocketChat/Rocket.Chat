@@ -18,13 +18,7 @@ type MenuSubmenuProps = {
 		props?: Partial<
 			Pick<
 				MenuSubmenuTriggerProps<unknown>,
-				| 'children'
-				| 'selectionMode'
-				| 'selectedKeys'
-				| 'defaultSelectedKeys'
-				| 'onSelectionChange'
-				| 'disallowEmptySelection'
-				| 'disabledKeys'
+				'children' | 'selectionMode' | 'selectedKeys' | 'onSelectionChange' | 'disallowEmptySelection' | 'disabledKeys'
 			>
 		>;
 	};
@@ -86,8 +80,7 @@ function MenuSubmenu({ item, state, rootMenuTriggerState, parentMenuRef, onActio
 		submenuTriggerProps.onKeyDown?.(event);
 	};
 
-	// The submenu has its own collection and tree state, so its selection and disabled items are declared on the trigger.
-	const { selectionMode, selectedKeys, defaultSelectedKeys, onSelectionChange, disallowEmptySelection, disabledKeys } = item.props ?? {};
+	const { selectionMode, selectedKeys, onSelectionChange, disallowEmptySelection, disabledKeys } = item.props ?? {};
 
 	const { isFocusVisible } = useFocusVisible();
 	const { menuItemProps, isFocused, isDisabled } = useMenuItem(
@@ -128,7 +121,6 @@ function MenuSubmenu({ item, state, rootMenuTriggerState, parentMenuRef, onActio
 						onAction={onAction}
 						selectionMode={selectionMode}
 						selectedKeys={selectedKeys}
-						defaultSelectedKeys={defaultSelectedKeys}
 						onSelectionChange={onSelectionChange}
 						disallowEmptySelection={disallowEmptySelection}
 						disabledKeys={disabledKeys}

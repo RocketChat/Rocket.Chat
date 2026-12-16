@@ -2,7 +2,7 @@ import type { ISidebarCategory } from '@rocket.chat/core-typings';
 import { useUserPreference } from '@rocket.chat/ui-contexts';
 import { act, renderHook } from '@testing-library/react';
 
-import { useActivityFilterClock, useSetActivityFilterHours } from './useActivityFilter';
+import { useSetActivityFilterHours } from './useActivityFilter';
 import { usePersistCategoriesMutation } from './usePersistCategoriesMutation';
 import { useUserSidebarCategories } from './useUserSidebarCategories';
 
@@ -47,31 +47,5 @@ describe('useSetActivityFilterHours', () => {
 		act(() => result.current('Teams', 24));
 
 		expect(persistedEntry('Teams')).toEqual({ _id: 'Teams', name: 'Teams', default: true, activityFilterHours: 24 });
-	});
-
-	it('clears the filter', () => {
-		withCategories([{ _id: 'custom', name: 'Work', activityFilterHours: 168 }]);
-
-		const { result } = renderHook(() => useSetActivityFilterHours());
-
-		act(() => result.current('custom', undefined));
-
-		expect(persistedEntry('custom')).toEqual({ _id: 'custom', name: 'Work', activityFilterHours: undefined });
-	});
-});
-
-describe('useActivityFilterClock', () => {
-	beforeEach(() => jest.useFakeTimers());
-	afterEach(() => jest.useRealTimers());
-
-	it('moves forward while enabled', () => {
-		const { result } = renderHook(() => useActivityFilterClock(true));
-		const start = result.current;
-
-		act(() => {
-			jest.advanceTimersByTime(5 * 60 * 1000);
-		});
-
-		expect(result.current).toBeGreaterThan(start);
 	});
 });

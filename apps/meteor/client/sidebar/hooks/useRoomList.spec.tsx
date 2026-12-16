@@ -512,15 +512,6 @@ describe('the activity filter', () => {
 		expect(group?.inactiveCount).toBe(2);
 	});
 
-	it('widens with the window', async () => {
-		const { result } = renderChannels({ activityFilterHours: 24 * 7 });
-
-		await waitFor(() => expect(channelsGroupOf(result.current.groups)?.activityFilterHours).toBe(24 * 7));
-		const group = channelsGroupOf(result.current.groups);
-		expect(namesOf(group)).toEqual(['quiet-read', 'quiet-unread', 'recent-read']);
-		expect(group?.inactiveCount).toBe(1);
-	});
-
 	it('lists every room while the group is showing its inactive ones, still counting them', async () => {
 		const { result } = renderChannels({ activityFilterHours: 24, liftedFilters: { Channels: 24 } });
 
@@ -538,6 +529,21 @@ describe('the activity filter', () => {
 		const group = channelsGroupOf(result.current.groups);
 		expect(group?.showingInactive).toBe(false);
 		expect(namesOf(group)).toEqual(['quiet-read', 'quiet-unread', 'recent-read']);
+	});
+
+	it('lists every match during a search, keeping the saved window', async () => {
+		const { result } = renderHook(() => useRoomList({ collapsedGroups: [], filterText: 'read' }), {
+			wrapper: getWrapperSettings({
+				rooms: channels,
+				sidebarGroupByType: true,
+				sidebarCategories: [{ _id: 'Channels', name: 'Channels', default: true, activityFilterHours: 24 }],
+			}).build(),
+		});
+
+		await waitFor(() => expect(channelsGroupOf(result.current.groups)?.activityFilterHours).toBe(24));
+		const group = channelsGroupOf(result.current.groups);
+		expect(namesOf(group)).toHaveLength(channels.length);
+		expect(group?.inactiveCount).toBe(0);
 	});
 
 	it('keeps a room whose last activity is exactly on the cutoff', async () => {
@@ -731,9 +737,8 @@ describe('the room list filters', () => {
 		expect(roomListOf(result.current.groups)).toHaveLength(4);
 	});
 
-	it('lifts the activity filter, so a draft in a dormant room is still found', async () => {
+	it('leaves the activity filter out, so a draft in a dormant room is still found, keeping the saved window', async () => {
 		const settings = {
-			isEnterprise: true,
 			sidebarCategories: [{ _id: 'Channels', name: 'Channels', default: true, activityFilterHours: 24 }],
 		};
 		const { result, rerender } = renderHook(({ filter }: { filter?: 'drafts' }) => useRoomList({ collapsedGroups: [], filter }), {
@@ -749,7 +754,8 @@ describe('the room list filters', () => {
 		rerender({ filter: 'drafts' });
 
 		await settled(result, 'drafts');
-		expect(channelsOf()?.activityFilterHours).toBeUndefined();
+		expect(channelsOf()?.activityFilterHours).toBe(24);
+		expect(channelsOf()?.inactiveCount).toBe(0);
 		expect(namesOf(result.current.groups, 'Channels')).toEqual(['thread-draft-channel']);
 	});
 

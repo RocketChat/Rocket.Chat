@@ -19,8 +19,8 @@
 		"format": "yarn run -T oxfmt --write",
 		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
-		"test:node": "NODE_ENV=test node --require ts-node/register/transpile-only --test-reporter spec --test-concurrency=1 --test-timeout=60000 --test \"tests/**/*.test.ts\"",
-		"test:base-runtime": "NODE_ENV=test node --require ts-node/register/transpile-only --test-reporter spec --test-concurrency=1 --test \"base-runtime/**/*.test.ts\"",
+		"test:node": "NODE_ENV=test TSX_TSCONFIG_PATH=tests/tsconfig.json node --require tsx --test-reporter spec --test-concurrency=1 --test-timeout=60000 --test \"tests/**/*.test.ts\"",
+		"test:base-runtime": "NODE_ENV=test TSX_TSCONFIG_PATH=base-runtime/tsconfig.json node --require tsx --test-reporter spec --test-concurrency=1 --test \"base-runtime/**/*.test.ts\"",
 		"testunit": "run-s test:node test:base-runtime",
 		"typecheck:default": "tsc -p tsconfig.json --noEmit",
 		"typecheck:base-runtime": "tsc -p base-runtime/tsconfig.json --noEmit",
@@ -55,8 +55,8 @@
 		"@types/stack-trace": "0.0.33",
 		"@types/uuid": "~10.0.0",
 		"npm-run-all": "^4.1.5",
-		"ts-node": "^10.9.2",
-		"typescript": "~5.9.3"
+		"tsx": "~4.22.5",
+		"typescript": "~7.0.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

@@ -57,7 +57,6 @@ const cardGroupSpacings = {
 		flexWrap: 'wrap',
 		rowGap: '$space.x16',
 		columnGap: '$space.x16',
-		paddingInline: '$space.x8',
 	},
 	'column-wrap': {
 		flexDirection: 'column',
