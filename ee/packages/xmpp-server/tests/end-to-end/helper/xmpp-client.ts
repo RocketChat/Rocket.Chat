@@ -39,11 +39,19 @@ export class XmppUser {
 
 	private readonly waiters = new Set<Waiter>();
 
+	private unregistering = false;
+
 	private constructor(username: string, xmpp: Client) {
 		this.username = username;
 		this.bareJid = `${username}@${config.xmpp.domain}`;
 		this.xmpp = xmpp;
 		xmpp.on('stanza', (stanza) => this.record(stanza));
+		xmpp.on('error', (error) => {
+			// Removing the account ends the stream with an error (XEP-0077 §3.2), which is expected
+			if (!this.unregistering) {
+				console.warn(`[xmpp ${username}]`, error.message);
+			}
+		});
 	}
 
 	/** Registers a fresh account, logs in, and queues its removal on cleanup. */
@@ -69,11 +77,6 @@ export class XmppUser {
 		xmpp.reconnect.stop();
 		// Roster pushes (RFC 6121 §2.1.6) must be acknowledged; the suite never reads the roster
 		xmpp.iqCallee.set('jabber:iq:roster', 'query', () => true);
-		xmpp.on('error', (error) => {
-			if (!/User removed/.test(error.message)) {
-				console.warn(`[xmpp ${username}]`, error.message);
-			}
-		});
 
 		const user = new XmppUser(username, xmpp);
 		await xmpp.start();
@@ -274,6 +277,7 @@ export class XmppUser {
 			return;
 		}
 		const closed = new Promise<void>((resolve) => this.xmpp.once('disconnect', resolve));
+		this.unregistering = true;
 		await this.xmpp.iqCaller.set(xml('query', { xmlns: NS.register }, xml('remove'))).catch(() => undefined);
 		await Promise.race([closed, sleep(5000)]);
 	}
