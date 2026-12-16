@@ -3,7 +3,7 @@ import type { Handlers } from '@rocket.chat/apps/protocol/dist/rpc/server';
 
 import type { HostContext } from './context';
 
-/** The external id without an app id: the stored entry carries the app id of the caller only. */
+/** An external id that names no app but the caller. */
 const withoutAppId = <T extends object>(externalId: T): Omit<T, 'appId'> => {
 	const { appId: _appId, ...rest } = externalId as T & { appId?: unknown };
 	return rest;

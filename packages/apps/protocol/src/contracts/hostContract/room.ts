@@ -67,7 +67,7 @@ export const room = {
 		input: z.strictObject({ filters: filtersShape.optional(), options: roomsOptionsShape.optional() }),
 		output: type<IRoomRaw[] | undefined>(),
 	}),
-	/** The room is a change set from the room builder or a whole room from the room extender. */
+	/** The room is a change set with an id, or a whole room. */
 	update: request({
 		input: z.strictObject({ room: roomShape, members: usernames }),
 		output: type<void>(),
