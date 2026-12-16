@@ -220,9 +220,9 @@ describe('[Menu Component]', () => {
 
 			const submenu = (await screen.findAllByRole('menu'))[1];
 			expect(submenu).toBeInTheDocument();
-			expect(screen.getByRole('menuitemradio', { name: 'Name' })).toHaveAttribute('aria-checked', 'true');
-			expect(screen.getByRole('menuitemradio', { name: 'Activity' })).toHaveAttribute('aria-checked', 'false');
-			expect(screen.getByRole('menuitemradio', { name: 'Size' })).toHaveAttribute('aria-checked', 'false');
+			expect(within(submenu).getByRole('menuitemradio', { name: 'Name' })).toHaveAttribute('aria-checked', 'true');
+			expect(within(submenu).getByRole('menuitemradio', { name: 'Activity' })).toHaveAttribute('aria-checked', 'false');
+			expect(within(submenu).getByRole('menuitemradio', { name: 'Size' })).toHaveAttribute('aria-checked', 'false');
 			// the parent menu's items keep their own role
 			expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeInTheDocument();
 

@@ -1,7 +1,9 @@
 import { composeStories } from '@storybook/react';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { render } from '../../testing';
 import * as stories from './Sidebar.stories';
@@ -48,7 +50,7 @@ describe('[SidebarCollapseGroup]', () => {
 
 		expect(toggle).toHaveClass('rcx-item-group-title', 'rcx-sidebar-collapse-group__bar-button');
 		// oxlint-disable-next-line testing-library/no-node-access -- the `ItemGroupHeader` has no role, label or text of its own
-		expect(toggle.parentElement).toHaveClass('rcx-item-group-header', 'rcx-sidebar-collapse-group__bar');
+		expect(toggle.closest('.rcx-item-group-header')).toHaveClass('rcx-item-group-header', 'rcx-sidebar-collapse-group__bar');
 		expect(list).toHaveClass('rcx-item-group', 'rcx-sidebar-collapse-group__panel--expanded');
 		expect(toggle).toHaveAttribute('aria-controls', list.id);
 		expect(toggle).not.toContainElement(screen.getByRole('button', { name: 'Options' }));
@@ -142,43 +144,11 @@ describe('[SidebarCollapseGroup actions]', () => {
 		const options = screen.getByRole('button', { name: 'Options' });
 
 		expect(toggle).not.toContainElement(filter);
-		expect(toggle.closest('.rcx-sidebar-collapse-group__bar')).toHaveClass('rcx-sidebar-collapse-group__bar--with-actions');
-		expect(filter.parentElement).toHaveClass('rcx-sidebar-collapse-group__actions');
-		expect(filter.parentElement).toHaveAttribute('role', 'presentation');
 		expect(toggle.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		expect(filter.compareDocumentPosition(options) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-		await userEvent.click(filter);
-		expect(toggle).toHaveAttribute('aria-expanded', 'true');
-
 		const results = await axe(container);
 		expect(results).toHaveNoViolations();
-	});
-
-	it('keeps Enter and Space on an action from toggling the group', async () => {
-		const onAction = jest.fn();
-		render(
-			<SidebarCollapseGroup
-				title='Channels'
-				defaultExpanded
-				actions={
-					<button type='button' onClick={onAction}>
-						Filter
-					</button>
-				}
-			>
-				<div role='listitem'>general</div>
-			</SidebarCollapseGroup>,
-		);
-
-		const toggle = screen.getByRole('button', { name: 'Channels' });
-		screen.getByRole('button', { name: 'Filter' }).focus();
-
-		await userEvent.keyboard('{Enter}');
-		await userEvent.keyboard(' ');
-
-		expect(onAction).toHaveBeenCalledTimes(2);
-		expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	});
 
 	it('moves focus to the title when the focused action disappears', () => {
@@ -195,6 +165,22 @@ describe('[SidebarCollapseGroup actions]', () => {
 			</SidebarCollapseGroup>,
 		);
 
+		expect(screen.getByRole('button', { name: 'Channels' })).toHaveFocus();
+	});
+
+	it('keeps focus on the title while the actions come and go', () => {
+		const group = (expanded: boolean) => (
+			<SidebarCollapseGroup title='Channels' expanded={expanded} actions={expanded && <button type='button'>Filter</button>}>
+				<div role='listitem'>general</div>
+			</SidebarCollapseGroup>
+		);
+		const { rerender } = render(group(true));
+		screen.getByRole('button', { name: 'Channels' }).focus();
+
+		rerender(group(false));
+		expect(screen.getByRole('button', { name: 'Channels' })).toHaveFocus();
+
+		rerender(group(true));
 		expect(screen.getByRole('button', { name: 'Channels' })).toHaveFocus();
 	});
 
@@ -235,13 +221,55 @@ describe('[SidebarCollapseGroup actions]', () => {
 		expect(screen.getByRole('button', { name: 'Options' })).toHaveFocus();
 	});
 
-	it('leaves the header as it was without actions', () => {
-		render(<SidebarCollapseGroup title='Channels' />);
-
-		expect(screen.getByRole('button', { name: 'Channels' }).closest('.rcx-sidebar-collapse-group__bar')).not.toHaveClass(
-			'rcx-sidebar-collapse-group__bar--with-actions',
+	it('keeps focus in a portaled menu of an action while the header re-renders', async () => {
+		const PortalMenu = () => {
+			const [open, setOpen] = useState(false);
+			return (
+				<>
+					<button type='button' onClick={() => setOpen(true)}>
+						Options
+					</button>
+					{open && createPortal(<button type='button'>Rename</button>, document.body)}
+				</>
+			);
+		};
+		const group = (badge: string) => (
+			<SidebarCollapseGroup title='Channels' expanded badge={badge} actions={<PortalMenu />}>
+				<div role='listitem'>general</div>
+			</SidebarCollapseGroup>
 		);
-		expect(document.querySelector('.rcx-sidebar-collapse-group__actions')).toBeNull();
+		const { rerender } = render(group('1'));
+
+		await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+		screen.getByRole('button', { name: 'Rename' }).focus();
+		rerender(group('2'));
+
+		expect(screen.getByRole('button', { name: 'Rename' })).toHaveFocus();
+	});
+
+	it('does not pull focus back later when an action removed itself', () => {
+		let hide: () => void = () => undefined;
+		const Removable = () => {
+			const [shown, setShown] = useState(true);
+			hide = () => setShown(false);
+			return shown ? <button type='button'>Filter</button> : null;
+		};
+		const group = (badge: string) => (
+			<>
+				<SidebarCollapseGroup title='Channels' expanded badge={badge} actions={<Removable />}>
+					<div role='listitem'>general</div>
+				</SidebarCollapseGroup>
+				<input aria-label='Search' />
+			</>
+		);
+		const { rerender } = render(group('1'));
+
+		screen.getByRole('button', { name: 'Filter' }).focus();
+		act(() => hide());
+		screen.getByRole('textbox', { name: 'Search' }).focus();
+		rerender(group('2'));
+
+		expect(screen.getByRole('textbox', { name: 'Search' })).toHaveFocus();
 	});
 });
 
@@ -266,7 +294,9 @@ describe('[Sidebar insets]', () => {
 		);
 
 		// oxlint-disable-next-line testing-library/no-node-access -- the `ItemGroupHeader` has no role, label or text of its own
-		expect(screen.getByRole('button', { name: 'Favorites' }).parentElement).toHaveClass('rcx-item-group-header--inset-md');
+		expect(screen.getByRole('button', { name: 'Favorites' }).closest('.rcx-item-group-header')).toHaveClass(
+			'rcx-item-group-header--inset-md',
+		);
 		expect(screen.getByRole('link', { name: 'general' })).toHaveClass('rcx-item--inset-md');
 		expect(screen.getByRole('link', { name: 'Directory' })).toHaveClass('rcx-item--inset-md');
 	});

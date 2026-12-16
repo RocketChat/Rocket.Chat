@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { HTMLAttributes, ReactNode } from 'react';
 
+import { useLiftedActivityFilters } from '../hooks/useLiftedActivityFilters';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
 import RoomList from './RoomList';
 
@@ -180,6 +181,7 @@ describe('RoomList', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		mockGroups = groups;
+		useLiftedActivityFilters.setState({ liftedFilters: {} });
 	});
 
 	it('shows "No results found" when the filter matches no room', () => {

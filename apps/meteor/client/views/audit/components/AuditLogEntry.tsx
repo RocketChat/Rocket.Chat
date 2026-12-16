@@ -5,7 +5,7 @@ import { GenericTableRow, GenericTableCell, useFormatDateAndTime } from '@rocket
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
+import IdentityCell from '../../../components/IdentityCell';
 import AuditFiltersDisplay from './AuditFiltersDisplay';
 
 export type AuditLogEntryProps = { value: IAuditLog };
@@ -25,7 +25,7 @@ const AuditLogEntry = ({ value: { u, results, ts, _id, fields } }: AuditLogEntry
 	return (
 		<GenericTableRow key={_id} tabIndex={0} role='link'>
 			<GenericTableCell truncate>
-				<TableIdentityCell
+				<IdentityCell
 					media={username && <UserAvatar size={mediaQuery ? 'x28' : 'x40'} username={username} etag={avatarETag} />}
 					title={name || username}
 					subtitle={name && `@${username}`}

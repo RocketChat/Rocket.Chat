@@ -49,7 +49,6 @@ export const useSetActivityFilterHours = () => {
 	);
 };
 
-/** The current time, refreshed while `enabled` so a room leaves a filtered group once its activity ages out. */
 export const useActivityFilterClock = (enabled: boolean): number => {
 	const [now, setNow] = useState(() => Date.now());
 

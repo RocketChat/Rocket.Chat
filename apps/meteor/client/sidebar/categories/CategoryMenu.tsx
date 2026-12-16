@@ -32,7 +32,6 @@ type CategoryMenuProps = {
 	canMoveDown: boolean;
 	onMoveUp: () => void;
 	onMoveDown: () => void;
-	/** The user chose a window from the Filter submenu; `undefined` means "All". */
 	onActivityFilterChange?: (activityFilterHours: number | undefined) => void;
 };
 
@@ -158,7 +157,6 @@ const CategoryMenu = ({
 			]
 		: [];
 
-	// Stable, so the filter items are rebuilt only when the group or its filter changes, not on every render.
 	const handleActivityFilterChoice = useStableCallback((hours: number | undefined) => {
 		close();
 		onActivityFilterChange?.(hours);

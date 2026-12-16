@@ -4,7 +4,7 @@ import { literal } from './lib/literal.mts';
 import type { Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
-import { fontScale, offScale, percent, radius, size, space, themed } from './lib/tokens.mts';
+import { fontScale, offScale, percent, radius, size, space, themed, zIndex } from './lib/tokens.mts';
 import { webDefaults } from './lib/webDefaults.mts';
 
 const component = (file: string) => join(import.meta.dirname, '../../src/components/Sidebar', file);
@@ -182,7 +182,8 @@ const generateCollapseGroup = () =>
 
 // The heading holds the title and the chevron; the header's states tint them, and the badge and menu keep their own colors.
 // The toggle's content sits 1px in from its edges, where the toggle's focus border was.
-// With actions, a slot that does not grow holds the toggle, so the actions follow the title; the menu keeps to the end
+// A slot always holds the toggle, so adding or removing actions keeps the toggle mounted. With actions the slot does not
+// grow, so the actions follow the title; the menu keeps to the end
 const generateGroupTitle = () =>
 	[
 		constant(
@@ -191,15 +192,18 @@ const generateGroupTitle = () =>
 				render: 'div',
 				display: 'flex',
 				alignItems: 'center',
-				flexGrow: 0,
+				flexGrow: 1,
 				flexShrink: 1,
 				minWidth: 0,
 			}),
 		),
+		constant('toggleSlotWithActions', { flexGrow: 0 }),
 		constant(
 			'actionsFrame',
 			webDefaults({
 				render: 'div',
+				position: 'relative',
+				zIndex: zIndex('raised'),
 				display: 'flex',
 				alignItems: 'center',
 				flexShrink: 0,

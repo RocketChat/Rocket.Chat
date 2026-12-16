@@ -17,7 +17,6 @@ type RoomListCollapserProps = {
 	onMoveUp: () => void;
 	onMoveDown: () => void;
 	onToggleInactive: () => void;
-	/** The user chose a window from the group's Filter submenu; `undefined` means "All". */
 	onActivityFilterChange: (activityFilterHours: number | undefined) => void;
 	onClick: () => void;
 	noncollapsible?: boolean;
@@ -47,9 +46,8 @@ const RoomListCollapser = ({
 	const hasMenu = group.key !== 'Unread';
 	const toggleLabel = group.collapsed ? t('Expand_group', { group: title }) : t('Collapse_group', { group: title });
 
-	// Shown whenever the expanded group has a filter, even one that hides nothing right now, so the filter is seen.
 	const filterChip =
-		!group.collapsed && group.activityFilterHours ? (
+		!group.collapsed && !noncollapsible && group.activityFilterHours ? (
 			<RoomListActivityFilterChip
 				activityFilterHours={group.activityFilterHours}
 				inactiveCount={group.inactiveCount}
