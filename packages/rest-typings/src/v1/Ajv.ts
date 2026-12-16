@@ -83,6 +83,13 @@ ajvQuery.addKeyword({
 });
 export { ajv, ajvQuery };
 
+export const validateSuccessResponse = ajv.compile<void>({
+	type: 'object',
+	properties: { success: { type: 'boolean', enum: [true] } },
+	required: ['success'],
+	additionalProperties: false,
+});
+
 type BadRequestErrorResponse = {
 	success: false;
 	error?: unknown;
