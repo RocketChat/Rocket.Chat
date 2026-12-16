@@ -2,24 +2,25 @@
 
 ## What the feature does
 
-Rocket.Chat can already show a user their Outlook calendar, but only if that user signs in to Exchange
-themselves, from the Rocket.Chat Desktop App, with their own credentials. Coverage is therefore whatever
-each person happened to do. Someone who never opened that dialog has no calendar, no busy status and no
-meeting reminders.
+Before this integration, Rocket.Chat could show a user their Outlook calendar only if that user signed in
+to Exchange themselves, from the Rocket.Chat Desktop App, with their own credentials. Coverage was
+therefore whatever each person happened to do. Someone who never opened that dialog had no calendar, no
+busy status and no meeting reminders.
 
-Three limits come with that model, and the first two are not gaps but walls:
+Three limits came with that model, and the first two were not gaps but walls:
 
-- **It is the desktop app only.** Someone who works from the browser or the phone has no way to connect
-  their calendar at all, and sees only whatever their own desktop app has already brought in.
-- **Each user has to type their domain username and password into it.** Plenty of managed fleets cannot
+- **It was the desktop app only.** Someone who worked from the browser or the phone had no way to connect
+  their calendar at all, and saw only whatever their own desktop app had already brought in.
+- **Each user had to type their domain username and password into it.** Plenty of managed fleets cannot
   do that: people sign in with single sign-on or a smart card and do not know their own password, or
   policy forbids entering domain credentials in anything but Windows itself.
-- **Microsoft 365 workspaces are out.** The desktop app authenticates the way an on-premises Exchange
+- **Microsoft 365 workspaces were out.** The desktop app authenticated the way an on-premises Exchange
   Server expects, which Exchange Online no longer accepts.
 
-This integration replaces the per-user sign-in with **one connection an administrator configures once**.
-The workspace holds the credentials, Exchange is read on behalf of each user, and nobody is ever asked to
-authenticate to Outlook again.
+This integration replaces the per-user sign-in with **one connection an administrator configures once**,
+and since 10.0 it is the only Outlook integration: the desktop sign-in was removed. The workspace holds
+the credentials, Exchange is read on behalf of each user, and nobody is ever asked to authenticate to
+Outlook again.
 
 One connection then serves two different things, which is why they are built together rather than as two
 integrations:
@@ -39,8 +40,7 @@ integrations:
 Everything lives under **Administration → Settings → Microsoft Exchange**. It requires a premium license
 that includes the `outlook-calendar` module.
 
-1. **Pick the mode.** `Legacy` keeps today's behaviour, where each user signs in from the desktop app.
-   `Server-to-server` switches to the admin-configured connection.
+1. **Turn it on.** `Enabled` unlocks the fields below and starts the scheduled sync.
 2. **Pick where Exchange lives.** `Exchange Online (Microsoft Graph)` for Microsoft 365, or
    `Exchange on-premises (EWS)` for an Exchange Server the organisation runs itself. The fields change
    with the choice, so only the ones that apply to that world are shown.
@@ -65,6 +65,9 @@ that includes the `outlook-calendar` module.
 After that there is nothing per user to do. Every user whose verified Rocket.Chat email address matches a
 mailbox is covered from the next sync onwards.
 
+A workspace that still used the desktop sign-in comes out of the 10.0 upgrade with `Enabled` off, so
+nothing is read until an administrator sets up the connection.
+
 ### Who gets synced
 
 A user is included when their Rocket.Chat email address is **verified** and names their Exchange mailbox.
@@ -80,8 +83,8 @@ Nothing to set up, which is the point.
 - **Their status turns busy while a meeting is running**, and goes back on its own when it ends. A meeting
   marked Free in Outlook does not make them busy.
 - **Reminders arrive** for upcoming meetings, if they have calendar notifications enabled.
-- **No Outlook sign-in is ever requested.** In server-to-server mode the desktop app stops offering it,
-  because the workspace no longer needs anything from the user to read their calendar.
+- **No Outlook sign-in is ever requested**, because the workspace needs nothing from the user to read
+  their calendar.
 - **An unknown number resolves to a name.** When a call comes in from a number saved in their Outlook
   contacts, the caller shows as that person, and the call history shows names instead of digits.
 - **Their Outlook contacts are searchable in Rocket.Chat**, alongside contacts they create by hand here.
@@ -101,8 +104,6 @@ is already deleted at that point, and the photo stays in storage.
 
 - **Events a user created in Rocket.Chat are never touched** by any of this. They stay editable and
   deletable as before.
-- **The legacy desktop integration keeps working** for workspaces that stay in `Legacy` mode. Switching
-  modes is the only thing that decides which one is in charge, and the two can never both write.
 - **Events that came from Outlook cannot be edited or deleted in Rocket.Chat.** The sync owns them: it
   re-reads the window on every run, so an edit would silently revert and a deletion would come straight
   back. They are changed in Outlook.
