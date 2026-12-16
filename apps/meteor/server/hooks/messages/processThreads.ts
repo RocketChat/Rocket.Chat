@@ -7,7 +7,7 @@ import type { SendMessageOptions } from '../../lib/messages/sendMessage';
 import { reply } from '../../lib/messaging/threads/functions';
 import { notifyOnMessageChange } from '../../lib/notifyListener';
 import { settings } from '../../settings';
-import { updateThreadUsersSubscriptions, getMentions } from './notifyUsersOnMessage';
+import { updateThreadUsersSubscriptions, getMentions, setRoomAlertForThreadNonFollowers } from './notifyUsersOnMessage';
 import { sendMessageNotifications } from './sendNotificationsOnMessage';
 
 async function notifyUsersOnReply(message: IMessage, replies: IUser['_id'][]) {
@@ -17,6 +17,10 @@ async function notifyUsersOnReply(message: IMessage, replies: IUser['_id'][]) {
 	}
 
 	await updateThreadUsersSubscriptions(message, replies);
+
+	if (!message.tshow && settings.get<boolean>('Threads_Mark_Room_Unread_For_Non_Followers')) {
+		await setRoomAlertForThreadNonFollowers(message, replies);
+	}
 
 	return message;
 }

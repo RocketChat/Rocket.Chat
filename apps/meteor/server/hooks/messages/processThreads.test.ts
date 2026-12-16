@@ -10,12 +10,20 @@ const modelsMock = { Messages: { findOneById: sinon.stub() } };
 const getMentionsMock = sinon.stub();
 const replyMock = sinon.stub();
 const callbacksRunAsyncMock = sinon.stub();
+const setRoomAlertForThreadNonFollowersMock = sinon.stub();
+const settingsValues = new Map<string, unknown>();
 
 let processThreads: typeof import('./processThreads').processThreads;
 
 describe('processThreads', () => {
 	before(async () => {
-		mock.module('./notifyUsersOnMessage', { exports: { updateThreadUsersSubscriptions: sinon.stub(), getMentions: getMentionsMock } });
+		mock.module('./notifyUsersOnMessage', {
+			exports: {
+				updateThreadUsersSubscriptions: sinon.stub(),
+				getMentions: getMentionsMock,
+				setRoomAlertForThreadNonFollowers: setRoomAlertForThreadNonFollowersMock,
+			},
+		});
 		mock.module('./sendNotificationsOnMessage', { exports: { sendMessageNotifications: sinon.stub() } });
 		mock.module('../../lib/callbacks', {
 			exports: {
@@ -24,7 +32,9 @@ describe('processThreads', () => {
 		});
 		mock.module('../../lib/messaging/threads/functions', { exports: { reply: replyMock } });
 		mock.module('../../lib/notifyListener', { exports: { notifyOnMessageChange: sinon.stub() } });
-		mock.module('../../settings', { exports: { settings: { watch: sinon.stub() } } });
+		mock.module('../../settings', {
+			exports: { settings: { watch: sinon.stub(), get: (key: string) => settingsValues.get(key) } },
+		});
 		({ processThreads } = await import('./processThreads'));
 	});
 
@@ -48,6 +58,8 @@ describe('processThreads', () => {
 		modelsMock.Messages.findOneById.resolves(parentMessage);
 		getMentionsMock.reset();
 		getMentionsMock.resolves({ mentionIds: [] });
+		setRoomAlertForThreadNonFollowersMock.reset();
+		settingsValues.clear();
 	});
 
 	it('should mark the thread as read for the author of the reply', async () => {
@@ -72,5 +84,43 @@ describe('processThreads', () => {
 		await processThreads(threadReply({ editedAt: new Date(), editedBy: author }), room);
 
 		expect(callbacksRunAsyncMock.called).to.be.false;
+	});
+
+	describe('highlighting the room for members who do not follow the thread', () => {
+		beforeEach(() => {
+			settingsValues.set('Threads_Mark_Room_Unread_For_Non_Followers', true);
+		});
+
+		it('should highlight the room for everyone but the thread followers when the setting is enabled', async () => {
+			modelsMock.Messages.findOneById.resolves({ ...parentMessage, replies: ['followerId'] });
+			getMentionsMock.resolves({ mentionIds: ['mentionedId'] });
+
+			await processThreads(threadReply(), room);
+
+			expect(setRoomAlertForThreadNonFollowersMock.calledOnce).to.be.true;
+			const [message, followers] = setRoomAlertForThreadNonFollowersMock.firstCall.args;
+			expect(message.tmid).to.equal(parentMessage._id);
+			expect(followers).to.have.members(['followerId', 'mentionedId']);
+		});
+
+		it('should not highlight the room when the setting is disabled', async () => {
+			settingsValues.set('Threads_Mark_Room_Unread_For_Non_Followers', false);
+
+			await processThreads(threadReply(), room);
+
+			expect(setRoomAlertForThreadNonFollowersMock.called).to.be.false;
+		});
+
+		it('should leave a reply also sent to the room to the room unread rules', async () => {
+			await processThreads(threadReply({ tshow: true }), room);
+
+			expect(setRoomAlertForThreadNonFollowersMock.called).to.be.false;
+		});
+
+		it('should not highlight the room again when a reply is edited', async () => {
+			await processThreads(threadReply({ editedAt: new Date(), editedBy: author }), room);
+
+			expect(setRoomAlertForThreadNonFollowersMock.called).to.be.false;
+		});
 	});
 });

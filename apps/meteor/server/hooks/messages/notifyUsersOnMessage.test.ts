@@ -27,6 +27,7 @@ const settingsValues = new Map<string, unknown>();
 const notifyOnSubscriptionChangedMock = sinon.stub();
 
 let notifyUsersOnMessage: typeof import('./notifyUsersOnMessage').notifyUsersOnMessage;
+let setRoomAlertForThreadNonFollowers: typeof import('./notifyUsersOnMessage').setRoomAlertForThreadNonFollowers;
 
 describe('notifyUsersOnMessage', () => {
 	before(async () => {
@@ -47,7 +48,7 @@ describe('notifyUsersOnMessage', () => {
 			},
 		});
 		mock.module('../../settings', { exports: { settings: { get: (key: string) => settingsValues.get(key) } } });
-		({ notifyUsersOnMessage } = await import('./notifyUsersOnMessage'));
+		({ notifyUsersOnMessage, setRoomAlertForThreadNonFollowers } = await import('./notifyUsersOnMessage'));
 	});
 
 	after(() => mock.restoreAll());
@@ -255,5 +256,72 @@ describe('notifyUsersOnMessage', () => {
 		const [, mentionedUserIds, , unreadInc] = modelsMock.Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds.firstCall.args;
 		expect(mentionedUserIds).to.have.members(['mentionedId']);
 		expect(unreadInc).to.equal(1);
+	});
+
+	describe('a reply sent only to the thread, for members who do not follow it', () => {
+		const threadReply = createFakeMessage({ rid: room._id, tmid: parentMessage._id, u: sender });
+		const subscription = (uid: string, overrides: Record<string, unknown> = {}) => ({
+			u: { _id: uid },
+			alert: false,
+			open: true,
+			unread: 0,
+			...overrides,
+		});
+
+		it('should look up the room members except the sender and the thread followers', async () => {
+			await setRoomAlertForThreadNonFollowers(threadReply, ['followerId']);
+
+			const [{ roomId, uidsExclude }] = modelsMock.Subscriptions.findByRoomIdAndNotAlertOrOpenExcludingUserIds.firstCall.args;
+			expect(roomId).to.equal(room._id);
+			expect(uidsExclude).to.have.members([sender._id, 'followerId']);
+		});
+
+		it('should highlight the room without counting the reply as unread', async () => {
+			modelsMock.Subscriptions.findByRoomIdAndNotAlertOrOpenExcludingUserIds.returns(cursor([subscription('memberId')]));
+
+			await setRoomAlertForThreadNonFollowers(threadReply, ['followerId']);
+
+			expect(modelsMock.Subscriptions.setAlertForRoomIdExcludingUserId.calledWith(room._id, sender._id)).to.be.true;
+			expect(modelsMock.Subscriptions.setOpenForRoomIdExcludingUserId.called).to.be.false;
+			expect(modelsMock.Subscriptions.incUnreadForRoomIdExcludingUserIds.called).to.be.false;
+			expect(notifyOnSubscriptionChangedMock.firstCall.args[0]).to.include({ alert: true, unread: 0 });
+		});
+
+		it('should send the change in real time only to members whose room was not highlighted yet', async () => {
+			modelsMock.Subscriptions.findByRoomIdAndNotAlertOrOpenExcludingUserIds.returns(
+				cursor([subscription('memberId'), subscription('hiddenAlertedId', { alert: true, open: false })]),
+			);
+
+			await setRoomAlertForThreadNonFollowers(threadReply, []);
+
+			const notifiedUserIds = notifyOnSubscriptionChangedMock.getCalls().map(({ args: [sub] }) => sub.u._id);
+			expect(notifiedUserIds).to.have.members(['memberId']);
+		});
+
+		it('should keep a hidden room hidden', async () => {
+			modelsMock.Subscriptions.findByRoomIdAndNotAlertOrOpenExcludingUserIds.returns(cursor([subscription('hiddenId', { open: false })]));
+
+			await setRoomAlertForThreadNonFollowers(threadReply, []);
+
+			expect(notifyOnSubscriptionChangedMock.firstCall.args[0]).to.include({ alert: true, open: false });
+		});
+
+		it('should not highlight the room for a member who ignores the sender', async () => {
+			modelsMock.Subscriptions.findByRoomIdAndNotAlertOrOpenExcludingUserIds.returns(
+				cursor([subscription('ignoringId', { ignored: [sender._id] })]),
+			);
+
+			await setRoomAlertForThreadNonFollowers(threadReply, []);
+
+			expect(modelsMock.Subscriptions.setAlertForRoomIdExcludingUserId.called).to.be.false;
+			expect(notifyOnSubscriptionChangedMock.called).to.be.false;
+		});
+
+		it('should not write anything when every member already has the room highlighted', async () => {
+			await setRoomAlertForThreadNonFollowers(threadReply, []);
+
+			expect(modelsMock.Subscriptions.setAlertForRoomIdExcludingUserId.called).to.be.false;
+			expect(notifyOnSubscriptionChangedMock.called).to.be.false;
+		});
 	});
 });

@@ -202,6 +202,28 @@ export async function updateThreadUsersSubscriptions(message: IMessage, replies:
 	}
 }
 
+/**
+ * Highlights the room for the members who don't follow the thread of a reply, without counting the reply as unread.
+ */
+export async function setRoomAlertForThreadNonFollowers(message: IMessage, followers: IUser['_id'][]): Promise<void> {
+	const subs = await Subscriptions.findByRoomIdAndNotAlertOrOpenExcludingUserIds({
+		roomId: message.rid,
+		uidsExclude: [message.u._id, ...followers],
+		onlyRead: true,
+	}).toArray();
+
+	const subsToAlert = subs.filter((sub) => !sub.alert && !sub.ignored?.includes(message.u._id));
+	if (!subsToAlert.length) {
+		return;
+	}
+
+	await Subscriptions.setAlertForRoomIdExcludingUserId(message.rid, message.u._id);
+
+	subsToAlert.forEach((sub) => {
+		void notifyOnSubscriptionChanged({ ...sub, alert: true }, 'updated');
+	});
+}
+
 export async function notifyUsersOnMessage(message: IMessage, room: IRoom, roomUpdater: Updater<IRoom>): Promise<IMessage> {
 	// Skips this callback if the message was edited and increments it if the edit was way in the past (aka imported)
 	if (isEditedMessage(message)) {
