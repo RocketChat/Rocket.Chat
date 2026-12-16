@@ -67,7 +67,6 @@ export const useRoomList = ({
 	categories,
 }: {
 	collapsedGroups?: string[];
-	/** The groups showing their inactive rooms this session, each at the window it was lifted at. */
 	liftedFilters?: LiftedActivityFilters;
 	filterText?: string;
 	categories?: readonly string[];
@@ -154,8 +153,6 @@ export const useRoomList = ({
 				const hasUnreadOptions = key !== 'Unread';
 				const showUnreads = hasUnreadOptions && Boolean(category ? category.showUnreads : isShowUnreads(key));
 				const keepUnreadsOnTop = hasUnreadOptions && Boolean(category ? category.keepUnreadsOnTop : isKeepUnreadsOnTop(key));
-				// A search by name lists every match, so while there is one the activity filter is lifted along
-				// with the collapsed state.
 				const activityFilterHours = getActivityFilterHours(key);
 				const appliedFilterHours = text ? undefined : activityFilterHours;
 				const showingInactive = appliedFilterHours !== undefined && liftedFilters?.[key] === appliedFilterHours;
@@ -163,10 +160,7 @@ export const useRoomList = ({
 				// A collapsed group still shows the room currently open, so the user can locate themselves in the
 				// sidebar, plus its unread rooms when "Show unreads" is enabled.
 				const isVisibleWhileCollapsed = (room: SubscriptionWithRoom) => room.rid === openedRoom || (showUnreads && isUnreadRoom(room));
-				// The activity filter thins out read rooms; unread ones stay listed whatever their age, and the one
-				// currently open always stays. A room with no date at all is kept
-				// rather than guessed at. The inactive rooms are counted even while they are shown or the group is
-				// collapsed, so the chip and the announcement can say how many the filter hides.
+				// A room with no activity date at all is kept rather than guessed at.
 				const activeSince = appliedFilterHours ? now - appliedFilterHours * HOUR : undefined;
 				const isInactive = (room: SubscriptionWithRoom) =>
 					activeSince !== undefined && room.rid !== openedRoom && !isUnreadRoom(room) && (getLastActivity(room) ?? Infinity) < activeSince;

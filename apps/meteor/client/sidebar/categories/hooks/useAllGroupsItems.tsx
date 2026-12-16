@@ -11,14 +11,9 @@ import { useAllGroupsSettings } from './useAllGroupsSettings';
 export const ALL_GROUPS_SHOW_UNREADS_ITEM_ID = 'all-groups-show-unreads';
 export const ALL_GROUPS_KEEP_UNREADS_ON_TOP_ITEM_ID = 'all-groups-keep-unreads-on-top';
 
-/** The menu item id of a window in the All groups submenu, `all` when there is none. */
 export const getAllGroupsFilterItemId = (hours: number | undefined): string => `all-groups-filter-${hours ?? 'all'}`;
 
-/**
- * The items of the "All groups" submenu in the Display menu: the activity filter windows, then the unread toggles,
- * each read across every group and written to all of them at once. While the groups disagree on a setting nothing
- * is checked for it.
- */
+/** The All groups submenu items; a setting the groups disagree on shows nothing checked. */
 export const useAllGroupsItems = () => {
 	const { t } = useTranslation();
 	const { groupKeys, activityFilterHours, showUnreads, keepUnreadsOnTop, setActivityFilterHours, setShowUnreads, setKeepUnreadsOnTop } =
@@ -87,7 +82,6 @@ export const useAllGroupsItems = () => {
 		[t, sidebarShowUnread, showUnreadsOn, keepUnreadsOnTopOn, setShowUnreads, setKeepUnreadsOnTop],
 	);
 
-	// The submenu checks the window every group shares and the toggles that are on everywhere.
 	const selectedKeys = [
 		...(activityFilterHours.mixed ? [] : [getAllGroupsFilterItemId(activityFilterHours.value)]),
 		...(showUnreadsOn && !sidebarShowUnread ? [ALL_GROUPS_SHOW_UNREADS_ITEM_ID] : []),

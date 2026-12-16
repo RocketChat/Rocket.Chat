@@ -12,8 +12,7 @@ type RoomListActivityFilterChipProps = {
 	onToggle: () => void;
 };
 
-// At rest only the clock is seen; the window shows while the pointer, the keyboard focus or the open kebab menu is
-// on the group header, the way the kebab itself reveals. (The toggle's own `aria-expanded` must not count.)
+// The collapse toggle also sets `aria-expanded`, so only the kebab's counts as an open menu.
 const revealWindowOnHeaderHover = css`
 	.rcx-sidebar-collapse-group__bar:not(:hover, :focus-within, :has(.rcx-sidebar-collapse-group__menu-wrapper [aria-expanded='true']))
 		&
@@ -41,7 +40,6 @@ const RoomListActivityFilterChip = ({ activityFilterHours, inactiveCount, applie
 		return applied ? t('Show_inactive', { count: inactiveCount }) : t('Hide_inactive');
 	})();
 
-	// The group's `actions` slot keeps a press on the chip from collapsing or expanding the group.
 	return (
 		<Tag
 			is='button'

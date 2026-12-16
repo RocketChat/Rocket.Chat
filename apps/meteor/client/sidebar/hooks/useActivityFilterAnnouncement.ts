@@ -8,9 +8,8 @@ import type { SidebarRoomListGroup } from './useRoomList';
 type PendingChoice = { groupKey: string; activityFilterHours: number | undefined };
 
 /**
- * Words the outcome of choosing an activity filter for a status region. The menu closes and the list changes
- * without moving focus, so nothing else tells a screen reader user what happened. Only a choice made here is
- * announced, once the groups reflect it; a filter that changes on its own (from another device) stays quiet.
+ * Words the outcome of an activity filter chosen here, for a status region: focus doesn't move, so nothing else
+ * tells a screen reader user. A filter changed elsewhere (another device) stays quiet.
  */
 export const useActivityFilterAnnouncement = (groups: SidebarRoomListGroup[]) => {
 	const { t } = useTranslation();

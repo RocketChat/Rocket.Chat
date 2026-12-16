@@ -52,13 +52,9 @@ export const useActivityFilterLabel = (hours: number | undefined): string => {
 	return getActivityFilterLabel(t, language, hours);
 };
 
-/** The menu item id of a filter, `all` when there is none. */
 export const getActivityFilterItemId = (hours: number | undefined): string => `activity-filter-${hours ?? 'all'}`;
 
-/**
- * One menu item per preset for a group, the current one checked. Choosing one stores it and reports the choice
- * to `onChoose`, so the owner can close the menu and announce the outcome.
- */
+/** One menu item per preset for a group, the current one checked; a choice is stored, then reported to `onChoose`. */
 export const useActivityFilterItems = (
 	groupId: string,
 	activityFilterHours: number | undefined,

@@ -146,7 +146,6 @@ const CategoryMenu = ({
 			]
 		: [];
 
-	// Stable, so the filter items are rebuilt only when the group or its filter changes, not on every render.
 	const handleActivityFilterChoice = useStableCallback((hours: number | undefined) => {
 		close();
 		onActivityFilterChange?.(hours);

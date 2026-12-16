@@ -60,7 +60,6 @@ const RoomList = ({ filterText = '', categories, empty }: RoomListProps) => {
 	const { announcement, announcementKey, announceActivityFilter } = useActivityFilterAnnouncement(groups);
 	const moveCategory = useMoveCategoryPosition();
 
-	// A window chosen from the menu applies right away, even if the previous one was lifted, and is announced.
 	const chooseActivityFilter = (groupKey: string, activityFilterHours: number | undefined) => {
 		dropLifted([groupKey]);
 		announceActivityFilter(groupKey, activityFilterHours);

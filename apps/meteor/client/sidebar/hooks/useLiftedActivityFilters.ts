@@ -9,11 +9,7 @@ type LiftedActivityFiltersState = {
 	dropLifted: (groupKeys: readonly string[]) => void;
 };
 
-/**
- * Lifting a group's activity filter from its chip lasts for this session only, and only for the window it was
- * lifted at: a lift is dropped as soon as a window is chosen for the group, from its own menu or from "All
- * groups", so the choice applies right away and an old lift never comes back with it.
- */
+/** A lift lasts for this session, and is dropped whenever a window is chosen for its group. */
 export const useLiftedActivityFilters = create<LiftedActivityFiltersState>()((set) => ({
 	liftedFilters: {},
 	toggleLifted: (groupKey, activityFilterHours) =>
