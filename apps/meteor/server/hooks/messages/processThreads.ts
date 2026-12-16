@@ -3,6 +3,7 @@ import { isEditedMessage } from '@rocket.chat/core-typings';
 import { Messages } from '@rocket.chat/models';
 
 import { callbacks } from '../../lib/callbacks';
+import { SystemLogger } from '../../lib/logger/system';
 import type { SendMessageOptions } from '../../lib/messages/sendMessage';
 import { reply } from '../../lib/messaging/threads/functions';
 import { notifyOnMessageChange } from '../../lib/notifyListener';
@@ -19,7 +20,9 @@ async function notifyUsersOnReply(message: IMessage, replies: IUser['_id'][]) {
 	await updateThreadUsersSubscriptions(message, replies);
 
 	if (!message.tshow && settings.get<boolean>('Threads_Mark_Room_Unread_For_Non_Followers')) {
-		await setRoomAlertForThreadNonFollowers(message, replies);
+		await setRoomAlertForThreadNonFollowers(message, replies).catch((err) => {
+			SystemLogger.error({ msg: 'Failed to highlight the room for members who do not follow the thread', err, rid: message.rid });
+		});
 	}
 
 	return message;

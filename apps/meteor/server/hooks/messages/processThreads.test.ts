@@ -12,6 +12,8 @@ const replyMock = sinon.stub();
 const callbacksRunAsyncMock = sinon.stub();
 const setRoomAlertForThreadNonFollowersMock = sinon.stub();
 const settingsValues = new Map<string, unknown>();
+const systemLoggerErrorMock = sinon.stub();
+const sendMessageNotificationsMock = sinon.stub();
 
 let processThreads: typeof import('./processThreads').processThreads;
 
@@ -24,7 +26,8 @@ describe('processThreads', () => {
 				setRoomAlertForThreadNonFollowers: setRoomAlertForThreadNonFollowersMock,
 			},
 		});
-		mock.module('./sendNotificationsOnMessage', { exports: { sendMessageNotifications: sinon.stub() } });
+		mock.module('./sendNotificationsOnMessage', { exports: { sendMessageNotifications: sendMessageNotificationsMock } });
+		mock.module('../../lib/logger/system', { exports: { SystemLogger: { error: systemLoggerErrorMock } } });
 		mock.module('../../lib/callbacks', {
 			exports: {
 				callbacks: { runAsync: callbacksRunAsyncMock, add: sinon.stub(), remove: sinon.stub(), priority: { LOW: 'low' } },
@@ -59,6 +62,9 @@ describe('processThreads', () => {
 		getMentionsMock.reset();
 		getMentionsMock.resolves({ mentionIds: [] });
 		setRoomAlertForThreadNonFollowersMock.reset();
+		setRoomAlertForThreadNonFollowersMock.resolves();
+		systemLoggerErrorMock.reset();
+		sendMessageNotificationsMock.reset();
 		settingsValues.clear();
 	});
 
@@ -115,6 +121,17 @@ describe('processThreads', () => {
 			await processThreads(threadReply({ tshow: true }), room);
 
 			expect(setRoomAlertForThreadNonFollowersMock.called).to.be.false;
+		});
+
+		it('should still process the reply when highlighting the room fails', async () => {
+			setRoomAlertForThreadNonFollowersMock.rejects(new Error('write failed'));
+
+			await processThreads(threadReply(), room);
+
+			expect(replyMock.calledOnce).to.be.true;
+			expect(callbacksRunAsyncMock.calledWith('afterReadMessages')).to.be.true;
+			expect(sendMessageNotificationsMock.calledOnce).to.be.true;
+			expect(systemLoggerErrorMock.calledOnce).to.be.true;
 		});
 
 		it('should not highlight the room again when a reply is edited', async () => {

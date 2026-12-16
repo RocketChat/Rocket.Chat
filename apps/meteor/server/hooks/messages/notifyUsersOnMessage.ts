@@ -206,22 +206,24 @@ export async function updateThreadUsersSubscriptions(message: IMessage, replies:
  * Highlights the room for the members who don't follow the thread of a reply, without counting the reply as unread.
  */
 export async function setRoomAlertForThreadNonFollowers(message: IMessage, followers: IUser['_id'][]): Promise<void> {
-	const subs = await Subscriptions.findByRoomIdAndNotAlertOrOpenExcludingUserIds({
-		roomId: message.rid,
-		uidsExclude: [message.u._id, ...followers],
-		onlyRead: true,
-	}).toArray();
+	const subs = await Subscriptions.findByRoomIdAndNotAlertOrOpenExcludingUserIds(
+		{
+			roomId: message.rid,
+			uidsExclude: [message.u._id, ...followers],
+			onlyRead: true,
+		},
+		{ projection: { 'u._id': 1, 'alert': 1, 'ignored': 1 } },
+	).toArray();
 
-	const subsToAlert = subs.filter((sub) => !sub.alert && !sub.ignored?.includes(message.u._id));
-	if (!subsToAlert.length) {
+	const uidsToAlert = subs.filter((sub) => !sub.alert && !sub.ignored?.includes(message.u._id)).map((sub) => sub.u._id);
+	if (!uidsToAlert.length) {
 		return;
 	}
 
-	await Subscriptions.setAlertForRoomIdExcludingUserId(message.rid, message.u._id);
-
-	subsToAlert.forEach((sub) => {
-		void notifyOnSubscriptionChanged({ ...sub, alert: true }, 'updated');
-	});
+	const response = await Subscriptions.setAlertForRoomIdAndUserIds(message.rid, uidsToAlert, message.u._id);
+	if (response.modifiedCount) {
+		void notifyOnSubscriptionChangedByRoomIdAndUserIds(message.rid, uidsToAlert);
+	}
 }
 
 export async function notifyUsersOnMessage(message: IMessage, room: IRoom, roomUpdater: Updater<IRoom>): Promise<IMessage> {
