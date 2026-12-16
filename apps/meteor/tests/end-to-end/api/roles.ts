@@ -14,8 +14,16 @@ describe('[Roles]', () => {
 
 	before((_t, done) => getCredentials(done));
 
-	describe.skip('[/roles.create]', () => {
+	describe('[/roles.create]', () => {
 		const testRoleName = `role.test.${Date.now()}`;
+		let createdRoleId: string | undefined;
+
+		after(async () => {
+			if (createdRoleId) {
+				await request.post(api('roles.delete')).set(credentials).send({ roleId: createdRoleId });
+			}
+		});
+
 		// TODO this is not the right way to do it. We're doing this way for now just because we have separate CI jobs for EE and CE,
 		// ideally we should have a single CI job that adds a license and runs both CE and EE tests.
 		it('should throw an error when not running EE to create a role', { skip: isEnterprise }, async () => {
@@ -49,6 +57,7 @@ describe('[Roles]', () => {
 					expect(res.body).to.have.property('success', true);
 					expect(res.body).to.have.property('role');
 					expect(res.body.role).to.have.property('name', testRoleName);
+					createdRoleId = res.body.role._id;
 				});
 		});
 	});
