@@ -32,10 +32,12 @@ round is `docs/plans/<slug>-2.md`.
 ## Read before planning
 
 - The spec, every `R`, Out of scope and Open questions. An open question that blocks a step
-  is a blocker for the plan: say so instead of deciding it silently. So is a case the spec
-  leaves unsaid: when a step or a test name needs a choice that a peer, a user or the
-  database could observe and neither an `R` nor an Out of scope entry settles it, stop and
-  ask. The answer goes into the spec, which stays `planned`, in a commit before the plan's.
+  is a blocker for the plan: say so instead of deciding it silently. An answered question
+  that points at the plan is stated as decided in the step it shapes. A case the spec
+  leaves unsaid is a blocker too: when a step or a test name needs a choice that a peer, a
+  user or the database could observe and neither an `R` nor an Out of scope entry settles
+  it, stop and ask. The answer goes into the spec, which stays `planned`, in a commit before
+  the plan's.
 - Every ADR in the spec's `adrs` list, and any other ADR that touches what you will change
   (`docs/adr/`). A plan that contradicts an ADR needs a superseding ADR as its first step.
 - Every file in the spec's `code` list and `docs/architecture.md`, so the steps name real
