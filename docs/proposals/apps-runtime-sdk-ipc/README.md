@@ -163,7 +163,8 @@ export const shaped =
   compiles. The cast is deliberate, and the review of each contract entry must cover it.
 - **Only the listed fields are checked.** A field that the host uses for routing, for an
   authorization decision or in a database query must be listed. For `IMessage`, that means `room.id`
-  and `sender.id`.
+  and `sender.id`. `message.update` lists `id` and `editor` instead, because the message updater
+  sends a change set with no room and no sender.
 
 The [`benchmarks/`](./benchmarks/README.md) directory has the probes behind these claims.
 
@@ -295,6 +296,12 @@ report: request({
 report: ({ input, ctx }) =>
 	ctx.bridges.getModerationBridge().doReport(input.messageId, input.description, input.userId, input.targetAppId),
 ```
+
+A `shaped<T>()` object keeps the keys it does not list, so an app id can travel inside one. When
+the host method reads it, the handler replaces it with `ctx.appId` or removes it. D1 has two such
+cases: the external id of `livechat.resolveVisitor` and `livechat.updateVisitorExternalId`, whose
+handlers remove the key, and the descriptor of `user.create`, whose handler replaces a key that the
+app sends. D2 has `http.call`.
 
 ### Middleware
 
@@ -618,7 +625,7 @@ stack, and the squash merges need `git rebase --onto` from the old tip of the pa
 | A | Protocol extraction: the fourth tsc project, the control frames, the serialization move, the JSON-RPC envelope move, ADR 0014 and this plan | 2, 3, 4, 8 | `develop` | **This PR** |
 | B | A closed set of error codes: `1000` retired in favor of `-32601` / `-32602`, declared `data` shapes, and a throw that escapes the bridge dispatch answers `-32000` | 6 | A | Open |
 | C | Contract dispatch: the RPC machinery with its first caller, the controller switch-over (the legacy `handleBridgeMessage` stays as the fallback), the `runtime.*` notifications and the `email` and `role` domains, the round-trip test | 7, 10, 12, 13, 14, 17, 18, 19, 21, 22, 23 | B | Ready for review (draft) |
-| D1 | Migrate 4 domains (`message`, `room`, `user`, `livechat`): 61 procedures | 18, 19 | C | Open |
+| D1 | Migrate 4 domains (`message`, `room`, `user`, `livechat`): 61 procedures | 18, 19 | C | Ready for review (draft) |
 | D2 | Migrate the 16 remaining domains: 61 procedures, including `appResource` with `skipWhileRestarting` | 19, 22 | C | Open |
 | E | Closed host surface: delete the legacy path (`handleBridgeMessage`, `bridgeCall`, `BridgeName`, `REGISTRATION_METHODS`, the `bridges:` prefix and every `'APP_ID'` literal). The 30 undeclared `do*` methods become unreachable | 16 | D1, D2 | Open. It carries the security change and the only changeset (`@rocket.chat/apps`: patch) |
 

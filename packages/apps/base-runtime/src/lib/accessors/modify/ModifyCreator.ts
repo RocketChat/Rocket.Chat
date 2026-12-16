@@ -37,10 +37,12 @@ import { LivechatCreator } from './LivechatCreator';
 import { UploadCreator } from './UploadCreator';
 
 export class ModifyCreator implements IModifyCreator {
+	private readonly host = createHostClient((request) => this.senderFn(request));
+
 	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
 
 	getLivechatCreator(): ILivechatCreator {
-		return new LivechatCreator((request) => this.senderFn(request));
+		return new LivechatCreator(this.host);
 	}
 
 	getUploadCreator(): IUploadCreator {
@@ -48,7 +50,7 @@ export class ModifyCreator implements IModifyCreator {
 	}
 
 	getEmailCreator(): IEmailCreator {
-		return new EmailCreator(createHostClient((request) => this.senderFn(request)));
+		return new EmailCreator(this.host);
 	}
 
 	getContactCreator(): IContactCreator {
@@ -145,7 +147,7 @@ export class ModifyCreator implements IModifyCreator {
 		delete result.id;
 
 		if (!result.sender?.id) {
-			const appUser = await bridgeCall(this.senderFn, 'getUserBridge', 'doGetAppUser', 'APP_ID');
+			const appUser = await this.host.request('user.getAppUser', {});
 
 			if (!appUser) {
 				throw new Error('Invalid sender assigned to the message.');
@@ -159,7 +161,7 @@ export class ModifyCreator implements IModifyCreator {
 			result.blocks = UIHelper.assignIds(result.blocks, AppObjectRegistry.get('id') || '');
 		}
 
-		const createdMessageId = (await bridgeCall(this.senderFn, 'getMessageBridge', 'doCreate', result, 'APP_ID')) as string;
+		const createdMessageId = await this.host.request('message.create', { message: result });
 
 		return String(createdMessageId);
 	}
@@ -178,7 +180,7 @@ export class ModifyCreator implements IModifyCreator {
 
 		result.token = result.visitor ? result.visitor.token : result.token;
 
-		const createdMessageId = (await bridgeCall(this.senderFn, 'getLivechatBridge', 'doCreateMessage', result, 'APP_ID')) as string;
+		const createdMessageId = await this.host.request('livechat.createMessage', { message: result });
 
 		return String(createdMessageId);
 	}
@@ -209,14 +211,7 @@ export class ModifyCreator implements IModifyCreator {
 			}
 		}
 
-		const createdRoomId = (await bridgeCall(
-			this.senderFn,
-			'getRoomBridge',
-			'doCreate',
-			result,
-			builder.getMembersToBeAddedUsernames(),
-			'APP_ID',
-		)) as string;
+		const createdRoomId = await this.host.request('room.create', { room: result, members: builder.getMembersToBeAddedUsernames() });
 
 		return String(createdRoomId);
 	}
@@ -242,16 +237,12 @@ export class ModifyCreator implements IModifyCreator {
 			throw new Error('Invalid parentRoom assigned to the discussion.');
 		}
 
-		const createdDiscussionId = (await bridgeCall(
-			this.senderFn,
-			'getRoomBridge',
-			'doCreateDiscussion',
+		const createdDiscussionId = await this.host.request('room.createDiscussion', {
 			room,
-			builder.getParentMessage(),
-			builder.getReply(),
-			builder.getMembersToBeAddedUsernames(),
-			'APP_ID',
-		)) as string;
+			parentMessage: builder.getParentMessage(),
+			reply: builder.getReply(),
+			members: builder.getMembersToBeAddedUsernames(),
+		});
 
 		return String(createdDiscussionId);
 	}
@@ -279,7 +270,7 @@ export class ModifyCreator implements IModifyCreator {
 	private async _finishUser(builder: IUserBuilder): Promise<string> {
 		const user = builder.getUser();
 
-		const createdUserId = (await bridgeCall(this.senderFn, 'getUserBridge', 'doCreate', user, 'APP_ID')) as string;
+		const createdUserId = await this.host.request('user.create', { data: user });
 
 		return String(createdUserId);
 	}

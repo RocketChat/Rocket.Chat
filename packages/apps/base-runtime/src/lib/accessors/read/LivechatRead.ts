@@ -4,11 +4,10 @@ import type { ILivechatRoom } from '@rocket.chat/apps-engine/definition/livechat
 import type { IVisitor } from '@rocket.chat/apps-engine/definition/livechat/IVisitor';
 import type { IMessage } from '@rocket.chat/apps-engine/definition/messages';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
-import type * as Messenger from '../../messenger';
+import type { HostClient } from '../../host';
 
 export class LivechatRead implements ILivechatRead {
-	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
+	constructor(private readonly host: HostClient) {}
 
 	/**
 	 * @deprecated please use the `isOnlineAsync` method instead.
@@ -26,27 +25,27 @@ export class LivechatRead implements ILivechatRead {
 			"The `LivechatRead.isOnline` method is deprecated and won't behave as intended. Please use `LivechatRead.isOnlineAsync` instead",
 		);
 
-		return bridgeCall(this.senderFn, 'getLivechatBridge', 'doIsOnline', departmentId, 'APP_ID') as unknown as boolean;
+		return this.host.request('livechat.isOnline', { departmentId }) as unknown as boolean;
 	}
 
 	public isOnlineAsync(departmentId?: string): Promise<boolean> {
-		return bridgeCall<boolean>(this.senderFn, 'getLivechatBridge', 'doIsOnlineAsync', departmentId, 'APP_ID');
+		return this.host.request('livechat.isOnlineAsync', { departmentId });
 	}
 
 	public getDepartmentsEnabledWithAgents(): Promise<Array<IDepartment>> {
-		return bridgeCall<Array<IDepartment>>(this.senderFn, 'getLivechatBridge', 'doFindDepartmentsEnabledWithAgents', 'APP_ID');
+		return this.host.request('livechat.findDepartmentsEnabledWithAgents', {});
 	}
 
 	public getLivechatRooms(visitor: IVisitor, departmentId?: string): Promise<Array<ILivechatRoom>> {
-		return bridgeCall<Array<ILivechatRoom>>(this.senderFn, 'getLivechatBridge', 'doFindRooms', visitor, departmentId, 'APP_ID');
+		return this.host.request('livechat.findRooms', { visitor, departmentId });
 	}
 
 	public getLivechatTotalOpenRoomsByAgentId(agentId: string): Promise<number> {
-		return bridgeCall<number>(this.senderFn, 'getLivechatBridge', 'doCountOpenRoomsByAgentId', agentId, 'APP_ID');
+		return this.host.request('livechat.countOpenRoomsByAgentId', { agentId });
 	}
 
 	public getLivechatOpenRoomsByAgentId(agentId: string): Promise<Array<ILivechatRoom>> {
-		return bridgeCall<Array<ILivechatRoom>>(this.senderFn, 'getLivechatBridge', 'doFindOpenRoomsByAgentId', agentId, 'APP_ID');
+		return this.host.request('livechat.findOpenRoomsByAgentId', { agentId });
 	}
 
 	/**
@@ -55,30 +54,30 @@ export class LivechatRead implements ILivechatRead {
 	 * Prefer the alternative methods to fetch visitors.
 	 */
 	public getLivechatVisitors(query: object): Promise<Array<IVisitor>> {
-		return bridgeCall<Array<IVisitor>>(this.senderFn, 'getLivechatBridge', 'doFindVisitors', query, 'APP_ID');
+		return this.host.request('livechat.findVisitors', { query });
 	}
 
 	public getLivechatVisitorById(id: string): Promise<IVisitor | undefined> {
-		return bridgeCall<IVisitor | undefined>(this.senderFn, 'getLivechatBridge', 'doFindVisitorById', id, 'APP_ID');
+		return this.host.request('livechat.findVisitorById', { id });
 	}
 
 	public getLivechatVisitorByEmail(email: string): Promise<IVisitor | undefined> {
-		return bridgeCall<IVisitor | undefined>(this.senderFn, 'getLivechatBridge', 'doFindVisitorByEmail', email, 'APP_ID');
+		return this.host.request('livechat.findVisitorByEmail', { email });
 	}
 
 	public getLivechatVisitorByToken(token: string): Promise<IVisitor | undefined> {
-		return bridgeCall<IVisitor | undefined>(this.senderFn, 'getLivechatBridge', 'doFindVisitorByToken', token, 'APP_ID');
+		return this.host.request('livechat.findVisitorByToken', { token });
 	}
 
 	public getLivechatVisitorByPhoneNumber(phoneNumber: string): Promise<IVisitor | undefined> {
-		return bridgeCall<IVisitor | undefined>(this.senderFn, 'getLivechatBridge', 'doFindVisitorByPhoneNumber', phoneNumber, 'APP_ID');
+		return this.host.request('livechat.findVisitorByPhoneNumber', { phoneNumber });
 	}
 
 	public getLivechatDepartmentByIdOrName(value: string): Promise<IDepartment | undefined> {
-		return bridgeCall<IDepartment | undefined>(this.senderFn, 'getLivechatBridge', 'doFindDepartmentByIdOrName', value, 'APP_ID');
+		return this.host.request('livechat.findDepartmentByIdOrName', { value });
 	}
 
 	public _fetchLivechatRoomMessages(roomId: string): Promise<Array<IMessage>> {
-		return bridgeCall<Array<IMessage>>(this.senderFn, 'getLivechatBridge', 'do_fetchLivechatRoomMessages', 'APP_ID', roomId);
+		return this.host.request('livechat.fetchLivechatRoomMessages', { roomId });
 	}
 }

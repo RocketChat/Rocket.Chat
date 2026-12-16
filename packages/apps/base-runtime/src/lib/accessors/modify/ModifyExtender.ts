@@ -2,13 +2,12 @@ import type { IMessageExtender } from '@rocket.chat/apps-engine/definition/acces
 import type { IModifyExtender } from '@rocket.chat/apps-engine/definition/accessors/IModifyExtender';
 import type { IRoomExtender } from '@rocket.chat/apps-engine/definition/accessors/IRoomExtender';
 import type { IVideoConferenceExtender } from '@rocket.chat/apps-engine/definition/accessors/IVideoConferenceExtend';
-import type { IMessage } from '@rocket.chat/apps-engine/definition/messages/IMessage';
 import { RocketChatAssociationModel } from '@rocket.chat/apps-engine/definition/metadata/RocketChatAssociations';
-import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms/IRoom';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users/IUser';
 import type { VideoConference } from '@rocket.chat/apps-engine/definition/videoConferences/IVideoConference';
 
 import { bridgeCall } from '../../bridges/bridgeCall';
+import { createHostClient } from '../../host';
 import type * as Messenger from '../../messenger';
 import { MessageExtender } from '../extenders/MessageExtender';
 import { RoomExtender } from '../extenders/RoomExtender';
@@ -17,12 +16,14 @@ import { VideoConferenceExtender } from '../extenders/VideoConferenceExtend';
 export class ModifyExtender implements IModifyExtender {
 	private readonly senderFn: typeof Messenger.sendRequest;
 
+	private readonly host = createHostClient((request) => this.senderFn(request));
+
 	constructor(senderFn: typeof Messenger.sendRequest) {
 		this.senderFn = senderFn;
 	}
 
 	public async extendMessage(messageId: string, updater: IUser): Promise<IMessageExtender> {
-		const msg = (await bridgeCall(this.senderFn, 'getMessageBridge', 'doGetById', messageId, 'APP_ID')) as IMessage;
+		const msg = await this.host.request('message.getById', { messageId });
 
 		msg.editor = updater;
 		msg.editedAt = new Date();
@@ -31,7 +32,7 @@ export class ModifyExtender implements IModifyExtender {
 	}
 
 	public async extendRoom(roomId: string, _updater: IUser): Promise<IRoomExtender> {
-		const room = (await bridgeCall(this.senderFn, 'getRoomBridge', 'doGetById', roomId, 'APP_ID')) as IRoom;
+		const room = await this.host.request('room.getById', { roomId });
 
 		room.updatedAt = new Date();
 
@@ -49,17 +50,13 @@ export class ModifyExtender implements IModifyExtender {
 	public async finish(extender: IMessageExtender | IRoomExtender | IVideoConferenceExtender): Promise<void> {
 		switch (extender.kind) {
 			case RocketChatAssociationModel.MESSAGE:
-				await bridgeCall(this.senderFn, 'getMessageBridge', 'doUpdate', (extender as IMessageExtender).getMessage(), 'APP_ID');
+				await this.host.request('message.update', { message: (extender as IMessageExtender).getMessage() });
 				break;
 			case RocketChatAssociationModel.ROOM:
-				await bridgeCall(
-					this.senderFn,
-					'getRoomBridge',
-					'doUpdate',
-					(extender as IRoomExtender).getRoom(),
-					(extender as IRoomExtender).getUsernamesOfMembersBeingAdded(),
-					'APP_ID',
-				);
+				await this.host.request('room.update', {
+					room: (extender as IRoomExtender).getRoom(),
+					members: (extender as IRoomExtender).getUsernamesOfMembersBeingAdded(),
+				});
 				break;
 			case RocketChatAssociationModel.VIDEO_CONFERENCE:
 				await bridgeCall(

@@ -3,13 +3,44 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
+import type { ILivechatCreator, ILivechatUpdater } from '@rocket.chat/apps-engine/definition/accessors';
+import type { IExtraRoomParams } from '@rocket.chat/apps-engine/definition/accessors/ILivechatCreator';
+import type { ITypingOptions } from '@rocket.chat/apps-engine/definition/accessors/INotifier';
 import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { IEmail } from '@rocket.chat/apps-engine/definition/email';
+import type {
+	IDepartment,
+	ILivechatMessage,
+	ILivechatRoom,
+	ILivechatTransferData,
+	IVisitor,
+	IVisitorExternalIdentifier,
+	ResolveVisitorContactData,
+} from '@rocket.chat/apps-engine/definition/livechat';
+import type { IMessage, IMessageRaw, Reaction } from '@rocket.chat/apps-engine/definition/messages';
 import type { IRole } from '@rocket.chat/apps-engine/definition/roles';
+import type { IRoom, IRoomRaw } from '@rocket.chat/apps-engine/definition/rooms';
+import type { GetMessagesOptions, GetRoomsFilters, GetRoomsOptions } from '@rocket.chat/apps-engine/definition/rooms/IGetMessagesOptions';
+import type { IUser, IUserCreationOptions, UserType } from '@rocket.chat/apps-engine/definition/users';
 import { isErrorObject, isSuccessObject, type JsonRpc } from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
 
+import { MessageBuilder } from '../../../../base-runtime/src/lib/accessors/builders/MessageBuilder';
+import { RoomBuilder } from '../../../../base-runtime/src/lib/accessors/builders/RoomBuilder';
+import { UserBuilder } from '../../../../base-runtime/src/lib/accessors/builders/UserBuilder';
+import { MessageExtender } from '../../../../base-runtime/src/lib/accessors/extenders/MessageExtender';
+import { RoomExtender } from '../../../../base-runtime/src/lib/accessors/extenders/RoomExtender';
 import { EmailCreator } from '../../../../base-runtime/src/lib/accessors/modify/EmailCreator';
+import { MessageUpdater } from '../../../../base-runtime/src/lib/accessors/modify/MessageUpdater';
+import { ModifyCreator } from '../../../../base-runtime/src/lib/accessors/modify/ModifyCreator';
+import { ModifyDeleter } from '../../../../base-runtime/src/lib/accessors/modify/ModifyDeleter';
+import { ModifyExtender } from '../../../../base-runtime/src/lib/accessors/modify/ModifyExtender';
+import { ModifyUpdater } from '../../../../base-runtime/src/lib/accessors/modify/ModifyUpdater';
+import { Notifier } from '../../../../base-runtime/src/lib/accessors/notifier';
+import { LivechatRead } from '../../../../base-runtime/src/lib/accessors/read/LivechatRead';
+import { MessageRead } from '../../../../base-runtime/src/lib/accessors/read/MessageRead';
 import { RoleRead } from '../../../../base-runtime/src/lib/accessors/read/RoleRead';
+import { RoomRead } from '../../../../base-runtime/src/lib/accessors/read/RoomRead';
+import { UserRead } from '../../../../base-runtime/src/lib/accessors/read/UserRead';
 import { bridgeCall } from '../../../../base-runtime/src/lib/bridges/bridgeCall';
 import { createHostClient } from '../../../../base-runtime/src/lib/host';
 import * as Messenger from '../../../../base-runtime/src/lib/messenger';
@@ -19,21 +50,432 @@ import { hostContract } from '../../../../protocol/src/contracts/hostContract';
 import type { Procedure } from '../../../../protocol/src/rpc/contract';
 import type { AppManager } from '../../../../src/server/AppManager';
 import { EmailBridge } from '../../../../src/server/bridges/EmailBridge';
+import { LivechatBridge } from '../../../../src/server/bridges/LivechatBridge';
+import type { ITypingDescriptor } from '../../../../src/server/bridges/MessageBridge';
+import { MessageBridge } from '../../../../src/server/bridges/MessageBridge';
 import { RoleBridge } from '../../../../src/server/bridges/RoleBridge';
+import { RoomBridge } from '../../../../src/server/bridges/RoomBridge';
+import { UserBridge } from '../../../../src/server/bridges/UserBridge';
 import type { IParseAppPackageResult } from '../../../../src/server/compiler';
 import { AppPermissionManager } from '../../../../src/server/managers/AppPermissionManager';
+import { AppPermissions } from '../../../../src/server/permissions/AppPermissions';
 import { NodeRuntimeSubprocessController } from '../../../../src/server/runtime/node/AppsEngineNodeRuntime';
 import type { IAppStorageItem } from '../../../../src/server/storage';
 import { TestInfastructureSetup } from '../../../test-data/utilities';
 
-type StubCall = { method: string; args: unknown[] };
+type StubCall = { bridge: string; method: string; args: unknown[] };
 
 /** Replaces only the abstract methods, so the real `do*` methods run their permission checks. */
 class RecordingEmailBridge extends EmailBridge {
 	public readonly calls: StubCall[] = [];
 
 	protected async sendEmail(...args: [IEmail, string]): Promise<void> {
-		this.calls.push({ method: 'sendEmail', args });
+		this.calls.push({ bridge: 'email', method: 'sendEmail', args });
+	}
+}
+
+const USER = { id: 'u1', username: 'user', name: 'User' } as IUser;
+const ROOM = { id: 'r1' } as IRoom;
+const MESSAGE = { id: 'm1', room: ROOM, sender: USER, text: 'hi' } as IMessage;
+
+class RecordingMessageBridge extends MessageBridge {
+	public readonly calls: StubCall[] = [];
+
+	protected async create(...args: [IMessage, string]): Promise<string> {
+		this.calls.push({ bridge: 'message', method: 'create', args });
+
+		return 'created-id';
+	}
+
+	protected async update(...args: [IMessage, string]): Promise<void> {
+		this.calls.push({ bridge: 'message', method: 'update', args });
+	}
+
+	protected async notifyUser(...args: [IUser, IMessage, string]): Promise<void> {
+		this.calls.push({ bridge: 'message', method: 'notifyUser', args });
+	}
+
+	protected async notifyRoom(...args: [IRoom, IMessage, string]): Promise<void> {
+		this.calls.push({ bridge: 'message', method: 'notifyRoom', args });
+	}
+
+	protected async typing(...args: [ITypingDescriptor, string]): Promise<void> {
+		this.calls.push({ bridge: 'message', method: 'typing', args });
+	}
+
+	protected async getById(...args: [string, string]): Promise<IMessage> {
+		this.calls.push({ bridge: 'message', method: 'getById', args });
+
+		return MESSAGE;
+	}
+
+	protected async delete(...args: [IMessage, IUser, string]): Promise<void> {
+		this.calls.push({ bridge: 'message', method: 'delete', args });
+	}
+
+	protected async addReaction(...args: [string, string, Reaction]): Promise<void> {
+		this.calls.push({ bridge: 'message', method: 'addReaction', args });
+	}
+
+	protected async removeReaction(...args: [string, string, Reaction]): Promise<void> {
+		this.calls.push({ bridge: 'message', method: 'removeReaction', args });
+	}
+}
+
+const ROOM_RAW = { id: 'r1' } as unknown as IRoomRaw;
+const MESSAGE_RAW = { id: 'm1' } as unknown as IMessageRaw;
+
+class RecordingRoomBridge extends RoomBridge {
+	public readonly calls: StubCall[] = [];
+
+	protected async create(...args: [IRoom, string[], string]): Promise<string> {
+		this.calls.push({ bridge: 'room', method: 'create', args });
+
+		return 'created-room-id';
+	}
+
+	protected async getById(...args: [string, string]): Promise<IRoom> {
+		this.calls.push({ bridge: 'room', method: 'getById', args });
+
+		return { ...ROOM };
+	}
+
+	protected async getByName(...args: [string, string]): Promise<IRoom> {
+		this.calls.push({ bridge: 'room', method: 'getByName', args });
+
+		return { ...ROOM };
+	}
+
+	protected async getCreatorById(...args: [string, string]): Promise<IUser> {
+		this.calls.push({ bridge: 'room', method: 'getCreatorById', args });
+
+		return USER;
+	}
+
+	protected async getCreatorByName(...args: [string, string]): Promise<IUser> {
+		this.calls.push({ bridge: 'room', method: 'getCreatorByName', args });
+
+		return USER;
+	}
+
+	protected async getDirectByUsernames(...args: [string[], string]): Promise<IRoom> {
+		this.calls.push({ bridge: 'room', method: 'getDirectByUsernames', args });
+
+		return { ...ROOM };
+	}
+
+	protected async getMembers(...args: [string, string]): Promise<IUser[]> {
+		this.calls.push({ bridge: 'room', method: 'getMembers', args });
+
+		return [USER];
+	}
+
+	protected async getAllRooms(...args: [GetRoomsFilters, GetRoomsOptions, string]): Promise<IRoomRaw[]> {
+		this.calls.push({ bridge: 'room', method: 'getAllRooms', args });
+
+		return [ROOM_RAW];
+	}
+
+	protected async update(...args: [IRoom, string[], string]): Promise<void> {
+		this.calls.push({ bridge: 'room', method: 'update', args });
+	}
+
+	protected async createDiscussion(...args: [IRoom, IMessage | undefined, string | undefined, string[], string]): Promise<string> {
+		this.calls.push({ bridge: 'room', method: 'createDiscussion', args });
+
+		return 'created-discussion-id';
+	}
+
+	protected async delete(...args: [string, string]): Promise<void> {
+		this.calls.push({ bridge: 'room', method: 'delete', args });
+	}
+
+	protected async getModerators(...args: [string, string]): Promise<IUser[]> {
+		this.calls.push({ bridge: 'room', method: 'getModerators', args });
+
+		return [USER];
+	}
+
+	protected async getOwners(...args: [string, string]): Promise<IUser[]> {
+		this.calls.push({ bridge: 'room', method: 'getOwners', args });
+
+		return [USER];
+	}
+
+	protected async getLeaders(...args: [string, string]): Promise<IUser[]> {
+		this.calls.push({ bridge: 'room', method: 'getLeaders', args });
+
+		return [USER];
+	}
+
+	protected async getMessages(...args: [string, GetMessagesOptions, string]): Promise<IMessageRaw[]> {
+		this.calls.push({ bridge: 'room', method: 'getMessages', args });
+
+		return [MESSAGE_RAW];
+	}
+
+	protected async removeUsers(...args: [string, string[], string]): Promise<void> {
+		this.calls.push({ bridge: 'room', method: 'removeUsers', args });
+	}
+
+	protected async getUnreadByUser(...args: [string, string, GetMessagesOptions, string]): Promise<IMessageRaw[]> {
+		this.calls.push({ bridge: 'room', method: 'getUnreadByUser', args });
+
+		return [MESSAGE_RAW];
+	}
+
+	protected async getUserUnreadMessageCount(...args: [string, string, string]): Promise<number> {
+		this.calls.push({ bridge: 'room', method: 'getUserUnreadMessageCount', args });
+
+		return 3;
+	}
+}
+
+class RecordingUserBridge extends UserBridge {
+	public readonly calls: StubCall[] = [];
+
+	protected async getById(...args: [string, string]): Promise<IUser> {
+		this.calls.push({ bridge: 'user', method: 'getById', args });
+
+		return USER;
+	}
+
+	protected async getByUsername(...args: [string, string]): Promise<IUser> {
+		this.calls.push({ bridge: 'user', method: 'getByUsername', args });
+
+		return USER;
+	}
+
+	protected async getBySipExtension(...args: [string, string]): Promise<IUser | undefined> {
+		this.calls.push({ bridge: 'user', method: 'getBySipExtension', args });
+
+		return USER;
+	}
+
+	protected async getAppUser(...args: [string | undefined]): Promise<IUser | undefined> {
+		this.calls.push({ bridge: 'user', method: 'getAppUser', args });
+
+		return USER;
+	}
+
+	protected async getActiveUserCount(): Promise<number> {
+		throw new Error('no accessor reads the active user count');
+	}
+
+	protected async getUserUnreadMessageCount(...args: [string, string]): Promise<number> {
+		this.calls.push({ bridge: 'user', method: 'getUserUnreadMessageCount', args });
+
+		return 4;
+	}
+
+	protected async getUserRoomIds(...args: [string, string]): Promise<string[]> {
+		this.calls.push({ bridge: 'user', method: 'getUserRoomIds', args });
+
+		return ['r1'];
+	}
+
+	protected async create(...args: [Partial<IUser>, string, IUserCreationOptions | undefined]): Promise<string> {
+		this.calls.push({ bridge: 'user', method: 'create', args });
+
+		return 'created-user-id';
+	}
+
+	protected async remove(): Promise<boolean> {
+		throw new Error('no accessor removes a user');
+	}
+
+	protected async update(...args: [IUser, Partial<IUser>, string]): Promise<boolean> {
+		this.calls.push({ bridge: 'user', method: 'update', args });
+
+		return true;
+	}
+
+	protected async deleteUsersCreatedByApp(...args: [string, UserType.APP | UserType.BOT]): Promise<boolean> {
+		this.calls.push({ bridge: 'user', method: 'deleteUsersCreatedByApp', args });
+
+		return true;
+	}
+
+	protected async deactivate(...args: [string, boolean, string]): Promise<boolean> {
+		this.calls.push({ bridge: 'user', method: 'deactivate', args });
+
+		return true;
+	}
+
+	protected async setActiveState(
+		...args: [string, Pick<IUser, 'statusDefault' | 'statusSource' | 'statusText' | 'statusExpiresAt' | 'statusId'>, string]
+	) {
+		this.calls.push({ bridge: 'user', method: 'setActiveState', args });
+	}
+
+	protected async endActiveState(...args: [string, string, string | undefined]): Promise<void> {
+		this.calls.push({ bridge: 'user', method: 'endActiveState', args });
+	}
+}
+
+const VISITOR = { id: 'v1', token: 'tok', username: 'visitor', name: 'Visitor' } as IVisitor;
+const LIVECHAT_ROOM = { id: 'lr1', type: 'l', visitor: VISITOR } as unknown as ILivechatRoom;
+const HOST_VISITOR = {
+	id: 'v1',
+	token: 'tok',
+	username: 'visitor',
+	name: 'Visitor',
+	phone: null,
+	visitorEmails: null,
+	status: 'online',
+	livechatData: {},
+	_unmappedProperties_: {},
+} as unknown as IVisitor;
+const HOST_LIVECHAT_ROOM = { id: 'lr1', type: 'l', visitor: HOST_VISITOR } as unknown as ILivechatRoom;
+const VISITOR_WITHOUT_TOKEN = { id: 'v1', username: 'visitor', name: 'Visitor' } as IVisitor;
+const DEPARTMENT = { id: 'd1', name: 'Sales' } as IDepartment;
+const EXTERNAL_ID = { entityId: 'e1', metadata: { username: '@v' } };
+
+class RecordingLivechatBridge extends LivechatBridge {
+	public readonly calls: StubCall[] = [];
+
+	private record(method: string, args: unknown[]) {
+		this.calls.push({ bridge: 'livechat', method, args });
+	}
+
+	protected isOnline(...args: [string | undefined, string | undefined]): boolean {
+		this.record('isOnline', args);
+
+		return true;
+	}
+
+	protected async isOnlineAsync(...args: [string | undefined, string | undefined]): Promise<boolean> {
+		this.record('isOnlineAsync', args);
+
+		return true;
+	}
+
+	protected async createMessage(...args: [ILivechatMessage, string]): Promise<string> {
+		this.record('createMessage', args);
+
+		return 'created-livechat-message-id';
+	}
+
+	protected async getMessageById(): Promise<ILivechatMessage> {
+		throw new Error('no accessor reads a livechat message by id');
+	}
+
+	protected async updateMessage(): Promise<void> {
+		throw new Error('no accessor updates a livechat message');
+	}
+
+	protected async createVisitor(...args: [IVisitor, string]): Promise<string> {
+		this.record('createVisitor', args);
+
+		return 'created-visitor-id';
+	}
+
+	protected async createAndReturnVisitor(...args: [IVisitor, string]): Promise<IVisitor | undefined> {
+		this.record('createAndReturnVisitor', args);
+
+		return { ...VISITOR };
+	}
+
+	protected async findVisitors(...args: [object, string]): Promise<IVisitor[]> {
+		this.record('findVisitors', args);
+
+		return [{ ...VISITOR }];
+	}
+
+	protected async findVisitorById(...args: [string, string]): Promise<IVisitor | undefined> {
+		this.record('findVisitorById', args);
+
+		return { ...VISITOR };
+	}
+
+	protected async findVisitorByEmail(...args: [string, string]): Promise<IVisitor | undefined> {
+		this.record('findVisitorByEmail', args);
+
+		return { ...VISITOR };
+	}
+
+	protected async findVisitorByToken(...args: [string, string]): Promise<IVisitor | undefined> {
+		this.record('findVisitorByToken', args);
+
+		return { ...VISITOR };
+	}
+
+	protected async findVisitorByPhoneNumber(...args: [string, string]): Promise<IVisitor | undefined> {
+		this.record('findVisitorByPhoneNumber', args);
+
+		return { ...VISITOR };
+	}
+
+	protected async resolveVisitor(...args: [Omit<IVisitorExternalIdentifier, 'appId'>, ResolveVisitorContactData | undefined, string]) {
+		this.record('resolveVisitor', args);
+
+		return { ...VISITOR };
+	}
+
+	protected async transferVisitor(...args: [IVisitor, ILivechatTransferData, string]): Promise<boolean> {
+		this.record('transferVisitor', args);
+
+		return true;
+	}
+
+	protected async updateVisitorExternalId(...args: [string, Omit<IVisitorExternalIdentifier, 'appId'>, string]) {
+		this.record('updateVisitorExternalId', args);
+
+		return { ...VISITOR };
+	}
+
+	protected async createRoom(...args: [IVisitor, IUser, string, IExtraRoomParams | undefined]): Promise<ILivechatRoom> {
+		this.record('createRoom', args);
+
+		return { ...LIVECHAT_ROOM };
+	}
+
+	protected async closeRoom(...args: [ILivechatRoom, string, IUser | undefined, string]): Promise<boolean> {
+		this.record('closeRoom', args);
+
+		return true;
+	}
+
+	protected async countOpenRoomsByAgentId(...args: [string, string]): Promise<number> {
+		this.record('countOpenRoomsByAgentId', args);
+
+		return 2;
+	}
+
+	protected async findOpenRoomsByAgentId(...args: [string, string]): Promise<ILivechatRoom[]> {
+		this.record('findOpenRoomsByAgentId', args);
+
+		return [{ ...LIVECHAT_ROOM }];
+	}
+
+	protected async findRooms(...args: [IVisitor, string | null, string]): Promise<ILivechatRoom[]> {
+		this.record('findRooms', args);
+
+		return [{ ...LIVECHAT_ROOM }];
+	}
+
+	protected async findDepartmentByIdOrName(...args: [string, string]): Promise<IDepartment | undefined> {
+		this.record('findDepartmentByIdOrName', args);
+
+		return { ...DEPARTMENT };
+	}
+
+	protected async findDepartmentsEnabledWithAgents(...args: [string]): Promise<IDepartment[]> {
+		this.record('findDepartmentsEnabledWithAgents', args);
+
+		return [{ ...DEPARTMENT }];
+	}
+
+	protected async _fetchLivechatRoomMessages(...args: [string, string]): Promise<IMessage[]> {
+		this.record('_fetchLivechatRoomMessages', args);
+
+		return [{ ...MESSAGE }];
+	}
+
+	protected async setCustomFields(...args: [{ token: string; key: string; value: string; overwrite: boolean }, string]): Promise<number> {
+		this.record('setCustomFields', args);
+
+		return 1;
 	}
 }
 
@@ -43,13 +485,13 @@ class RecordingRoleBridge extends RoleBridge {
 	public readonly calls: StubCall[] = [];
 
 	protected async getOneByIdOrName(...args: [string, string]): Promise<IRole | null> {
-		this.calls.push({ method: 'getOneByIdOrName', args });
+		this.calls.push({ bridge: 'role', method: 'getOneByIdOrName', args });
 
 		return ROLE;
 	}
 
 	protected async getCustomRoles(...args: [string]): Promise<IRole[]> {
-		this.calls.push({ method: 'getCustomRoles', args });
+		this.calls.push({ bridge: 'role', method: 'getCustomRoles', args });
 
 		return [ROLE];
 	}
@@ -57,7 +499,8 @@ class RecordingRoleBridge extends RoleBridge {
 
 /**
  * The emission of the accessors before they moved to the host client, copied from the deleted code.
- * Each domain that moves to the contract adds the bridgeCall lines it deletes from its accessors, and E replaces the table with recorded fixtures.
+ * Each domain that moves to the contract adds the bridgeCall lines it deletes from its accessors,
+ * and E replaces the table with recorded fixtures.
  */
 const legacyEmitters = {
 	'role.getOneByIdOrName': (send: typeof Messenger.sendRequest, idOrName: string) =>
@@ -66,6 +509,149 @@ const legacyEmitters = {
 	'email.sendEmail': async (send: typeof Messenger.sendRequest, email: IEmail) => {
 		await bridgeCall(send, 'getEmailBridge', 'doSendEmail', email, 'APP_ID');
 	},
+	'message.create': (send: typeof Messenger.sendRequest, message: IMessage) =>
+		bridgeCall(send, 'getMessageBridge', 'doCreate', message, 'APP_ID'),
+	'message.update': async (send: typeof Messenger.sendRequest, message: Partial<IMessage>) => {
+		await bridgeCall(send, 'getMessageBridge', 'doUpdate', message, 'APP_ID');
+	},
+	'message.notifyUser': async (send: typeof Messenger.sendRequest, user: IUser, message: IMessage) => {
+		await bridgeCall(send, 'getMessageBridge', 'doNotifyUser', user, message, 'APP_ID');
+	},
+	'message.notifyRoom': async (send: typeof Messenger.sendRequest, room: IRoom, message: IMessage) => {
+		await bridgeCall(send, 'getMessageBridge', 'doNotifyRoom', room, message, 'APP_ID');
+	},
+	'message.typing': async (send: typeof Messenger.sendRequest, options: ITypingOptions, isTyping: boolean) => {
+		await bridgeCall(send, 'getMessageBridge', 'doTyping', { ...options, isTyping }, 'APP_ID');
+	},
+	'message.getById': (send: typeof Messenger.sendRequest, messageId: string) =>
+		bridgeCall(send, 'getMessageBridge', 'doGetById', messageId, 'APP_ID'),
+	'message.delete': async (send: typeof Messenger.sendRequest, message: IMessage, user: IUser) => {
+		await bridgeCall(send, 'getMessageBridge', 'doDelete', message, user, 'APP_ID');
+	},
+	'message.addReaction': async (send: typeof Messenger.sendRequest, messageId: string, userId: string, reaction: Reaction) => {
+		await bridgeCall(send, 'getMessageBridge', 'doAddReaction', messageId, userId, reaction, 'APP_ID');
+	},
+	'message.removeReaction': async (send: typeof Messenger.sendRequest, messageId: string, userId: string, reaction: Reaction) => {
+		await bridgeCall(send, 'getMessageBridge', 'doRemoveReaction', messageId, userId, reaction, 'APP_ID');
+	},
+	'room.create': async (send: typeof Messenger.sendRequest, room: IRoom, members: string[]) =>
+		String(await bridgeCall(send, 'getRoomBridge', 'doCreate', room, members, 'APP_ID')),
+	'room.getById': (send: typeof Messenger.sendRequest, roomId: string) => bridgeCall(send, 'getRoomBridge', 'doGetById', roomId, 'APP_ID'),
+	'room.getByName': (send: typeof Messenger.sendRequest, roomName: string) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetByName', roomName, 'APP_ID'),
+	'room.getCreatorById': (send: typeof Messenger.sendRequest, roomId: string) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetCreatorById', roomId, 'APP_ID'),
+	'room.getCreatorByName': (send: typeof Messenger.sendRequest, roomName: string) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetCreatorByName', roomName, 'APP_ID'),
+	'room.getDirectByUsernames': (send: typeof Messenger.sendRequest, usernames: string[]) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetDirectByUsernames', usernames, 'APP_ID'),
+	'room.getMembers': (send: typeof Messenger.sendRequest, roomId: string) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetMembers', roomId, 'APP_ID'),
+	'room.getAllRooms': (send: typeof Messenger.sendRequest, filters: GetRoomsFilters, options: GetRoomsOptions) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetAllRooms', filters, options, 'APP_ID'),
+	'room.update': async (send: typeof Messenger.sendRequest, room: Partial<IRoom>, members: string[]) => {
+		await bridgeCall(send, 'getRoomBridge', 'doUpdate', room, members, 'APP_ID');
+	},
+	'room.createDiscussion': async (
+		send: typeof Messenger.sendRequest,
+		room: Partial<IRoom>,
+		parentMessage: IMessage | undefined,
+		reply: string | undefined,
+		members: string[],
+	) => String(await bridgeCall(send, 'getRoomBridge', 'doCreateDiscussion', room, parentMessage, reply, members, 'APP_ID')),
+	'room.delete': async (send: typeof Messenger.sendRequest, room: string) => {
+		await bridgeCall(send, 'getRoomBridge', 'doDelete', room, 'APP_ID');
+	},
+	'room.getModerators': (send: typeof Messenger.sendRequest, roomId: string) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetModerators', roomId, 'APP_ID'),
+	'room.getOwners': (send: typeof Messenger.sendRequest, roomId: string) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetOwners', roomId, 'APP_ID'),
+	'room.getLeaders': (send: typeof Messenger.sendRequest, roomId: string) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetLeaders', roomId, 'APP_ID'),
+	'room.getMessages': (send: typeof Messenger.sendRequest, roomId: string, options: Partial<GetMessagesOptions>) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetMessages', roomId, options, 'APP_ID'),
+	'room.removeUsers': (send: typeof Messenger.sendRequest, roomId: string, usernames: string[]) =>
+		bridgeCall(send, 'getRoomBridge', 'doRemoveUsers', roomId, usernames, 'APP_ID'),
+	'room.getUnreadByUser': (send: typeof Messenger.sendRequest, roomId: string, uid: string, options: GetMessagesOptions) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetUnreadByUser', roomId, uid, options, 'APP_ID'),
+	'room.getUserUnreadMessageCount': (send: typeof Messenger.sendRequest, roomId: string, uid: string) =>
+		bridgeCall(send, 'getRoomBridge', 'doGetUserUnreadMessageCount', roomId, uid, 'APP_ID'),
+	'user.getById': (send: typeof Messenger.sendRequest, id: string) => bridgeCall(send, 'getUserBridge', 'doGetById', id, 'APP_ID'),
+	'user.getByUsername': (send: typeof Messenger.sendRequest, username: string) =>
+		bridgeCall(send, 'getUserBridge', 'doGetByUsername', username, 'APP_ID'),
+	'user.getBySipExtension': (send: typeof Messenger.sendRequest, extension: string) =>
+		bridgeCall(send, 'getUserBridge', 'doGetBySipExtension', extension, 'APP_ID'),
+	'user.getAppUser': (send: typeof Messenger.sendRequest, appId = 'APP_ID') => bridgeCall(send, 'getUserBridge', 'doGetAppUser', appId),
+	'user.create': async (send: typeof Messenger.sendRequest, user: Partial<IUser>) =>
+		String(await bridgeCall(send, 'getUserBridge', 'doCreate', user, 'APP_ID')),
+	'user.update': (send: typeof Messenger.sendRequest, user: IUser, updates: Partial<IUser>) =>
+		bridgeCall(send, 'getUserBridge', 'doUpdate', user, updates, 'APP_ID'),
+	'user.getUserUnreadMessageCount': (send: typeof Messenger.sendRequest, uid: string) =>
+		bridgeCall(send, 'getUserBridge', 'doGetUserUnreadMessageCount', uid, 'APP_ID'),
+	'user.getUserRoomIds': (send: typeof Messenger.sendRequest, userId: string) =>
+		bridgeCall(send, 'getUserBridge', 'doGetUserRoomIds', userId, 'APP_ID'),
+	'user.deleteUsersCreatedByApp': (send: typeof Messenger.sendRequest, appId: string, type: UserType.APP | UserType.BOT) =>
+		bridgeCall(send, 'getUserBridge', 'doDeleteUsersCreatedByApp', appId, type),
+	'user.deactivate': (send: typeof Messenger.sendRequest, userId: string, confirmRelinquish: boolean) =>
+		bridgeCall(send, 'getUserBridge', 'doDeactivate', userId, confirmRelinquish, 'APP_ID'),
+	'user.setActiveState': async (send: typeof Messenger.sendRequest, userId: string, state: object) => {
+		await bridgeCall(send, 'getUserBridge', 'doSetActiveState', userId, state, 'APP_ID');
+	},
+	'user.endActiveState': async (send: typeof Messenger.sendRequest, userId: string, statusId?: string) => {
+		await bridgeCall(send, 'getUserBridge', 'doEndActiveState', userId, 'APP_ID', statusId);
+	},
+	'livechat.isOnline': (send: typeof Messenger.sendRequest, departmentId?: string) =>
+		bridgeCall(send, 'getLivechatBridge', 'doIsOnline', departmentId, 'APP_ID'),
+	'livechat.isOnlineAsync': (send: typeof Messenger.sendRequest, departmentId?: string) =>
+		bridgeCall<boolean>(send, 'getLivechatBridge', 'doIsOnlineAsync', departmentId, 'APP_ID'),
+	'livechat.createMessage': async (send: typeof Messenger.sendRequest, message: ILivechatMessage) =>
+		String(await bridgeCall(send, 'getLivechatBridge', 'doCreateMessage', message, 'APP_ID')),
+	'livechat.createVisitor': (send: typeof Messenger.sendRequest, visitor: IVisitor) =>
+		bridgeCall<string>(send, 'getLivechatBridge', 'doCreateVisitor', visitor, 'APP_ID'),
+	'livechat.createAndReturnVisitor': (send: typeof Messenger.sendRequest, visitor: IVisitor) =>
+		bridgeCall<IVisitor | undefined>(send, 'getLivechatBridge', 'doCreateAndReturnVisitor', visitor, 'APP_ID'),
+	'livechat.findVisitors': (send: typeof Messenger.sendRequest, query: object) =>
+		bridgeCall<IVisitor[]>(send, 'getLivechatBridge', 'doFindVisitors', query, 'APP_ID'),
+	'livechat.findVisitorById': (send: typeof Messenger.sendRequest, id: string) =>
+		bridgeCall<IVisitor | undefined>(send, 'getLivechatBridge', 'doFindVisitorById', id, 'APP_ID'),
+	'livechat.findVisitorByEmail': (send: typeof Messenger.sendRequest, email: string) =>
+		bridgeCall<IVisitor | undefined>(send, 'getLivechatBridge', 'doFindVisitorByEmail', email, 'APP_ID'),
+	'livechat.findVisitorByToken': (send: typeof Messenger.sendRequest, token: string) =>
+		bridgeCall<IVisitor | undefined>(send, 'getLivechatBridge', 'doFindVisitorByToken', token, 'APP_ID'),
+	'livechat.findVisitorByPhoneNumber': (send: typeof Messenger.sendRequest, phoneNumber: string) =>
+		bridgeCall<IVisitor | undefined>(send, 'getLivechatBridge', 'doFindVisitorByPhoneNumber', phoneNumber, 'APP_ID'),
+	'livechat.resolveVisitor': (
+		send: typeof Messenger.sendRequest,
+		externalId: Omit<IVisitorExternalIdentifier, 'appId'>,
+		contactData?: ResolveVisitorContactData,
+	) => bridgeCall<IVisitor | undefined>(send, 'getLivechatBridge', 'doResolveVisitor', externalId, contactData, 'APP_ID'),
+	'livechat.transferVisitor': (send: typeof Messenger.sendRequest, visitor: IVisitor, transferData: ILivechatTransferData) =>
+		bridgeCall<boolean>(send, 'getLivechatBridge', 'doTransferVisitor', visitor, transferData, 'APP_ID'),
+	'livechat.updateVisitorExternalId': (
+		send: typeof Messenger.sendRequest,
+		visitorId: string,
+		externalId: Omit<IVisitorExternalIdentifier, 'appId'>,
+	) => bridgeCall<IVisitor | undefined>(send, 'getLivechatBridge', 'doUpdateVisitorExternalId', visitorId, externalId, 'APP_ID'),
+	'livechat.createRoom': (send: typeof Messenger.sendRequest, visitor: IVisitor, agent: IUser, extraParams?: IExtraRoomParams) =>
+		bridgeCall<ILivechatRoom>(send, 'getLivechatBridge', 'doCreateRoom', visitor, agent, 'APP_ID', extraParams),
+	'livechat.closeRoom': (send: typeof Messenger.sendRequest, room: ILivechatRoom, comment: string, closer?: IUser) =>
+		bridgeCall<boolean>(send, 'getLivechatBridge', 'doCloseRoom', room, comment, closer, 'APP_ID'),
+	'livechat.countOpenRoomsByAgentId': (send: typeof Messenger.sendRequest, agentId: string) =>
+		bridgeCall<number>(send, 'getLivechatBridge', 'doCountOpenRoomsByAgentId', agentId, 'APP_ID'),
+	'livechat.findOpenRoomsByAgentId': (send: typeof Messenger.sendRequest, agentId: string) =>
+		bridgeCall<ILivechatRoom[]>(send, 'getLivechatBridge', 'doFindOpenRoomsByAgentId', agentId, 'APP_ID'),
+	'livechat.findRooms': (send: typeof Messenger.sendRequest, visitor: IVisitor, departmentId?: string) =>
+		bridgeCall<ILivechatRoom[]>(send, 'getLivechatBridge', 'doFindRooms', visitor, departmentId, 'APP_ID'),
+	'livechat.findDepartmentByIdOrName': (send: typeof Messenger.sendRequest, value: string) =>
+		bridgeCall<IDepartment | undefined>(send, 'getLivechatBridge', 'doFindDepartmentByIdOrName', value, 'APP_ID'),
+	'livechat.findDepartmentsEnabledWithAgents': (send: typeof Messenger.sendRequest) =>
+		bridgeCall<IDepartment[]>(send, 'getLivechatBridge', 'doFindDepartmentsEnabledWithAgents', 'APP_ID'),
+	'livechat.fetchLivechatRoomMessages': (send: typeof Messenger.sendRequest, roomId: string) =>
+		bridgeCall<IMessage[]>(send, 'getLivechatBridge', 'do_fetchLivechatRoomMessages', 'APP_ID', roomId),
+	'livechat.setCustomFields': (send: typeof Messenger.sendRequest, token: string, key: string, value: string, overwrite: boolean) =>
+		bridgeCall(send, 'getLivechatBridge', 'doSetCustomFields', { token, key, value, overwrite }, 'APP_ID').then(
+			(result) => (result as number) > 0,
+		),
 } as const;
 
 const EMAIL: IEmail = {
@@ -76,12 +662,46 @@ const EMAIL: IEmail = {
 	headers: { 'X-Test': { nested: ['1'] } } as never,
 };
 
+/** The real accessors of the subprocess, on the same sender as the legacy emitters. */
+type Accessors = {
+	role: RoleRead;
+	email: EmailCreator;
+	messageRead: MessageRead;
+	roomRead: RoomRead;
+	userRead: UserRead;
+	livechatRead: LivechatRead;
+	livechatCreator: ILivechatCreator;
+	livechatUpdater: ILivechatUpdater;
+	messageUpdater: MessageUpdater;
+	creator: ModifyCreator;
+	updater: ModifyUpdater;
+	extender: ModifyExtender;
+	deleter: ModifyDeleter;
+	notifier: Notifier;
+};
+
 type Case = {
 	name: string;
 	path: keyof typeof legacyEmitters;
-	viaContract: (accessors: { role: RoleRead; email: EmailCreator }) => Promise<unknown>;
-	viaLegacy: (send: typeof Messenger.sendRequest) => Promise<unknown>;
+	viaContract: (accessors: Accessors, appId: string) => Promise<unknown>;
+	/** `appId` is the app id of the connection, for a case whose handler sets a nested app id to it. */
+	viaLegacy: (send: typeof Messenger.sendRequest, appId: string) => Promise<unknown>;
+	/** False when the accessor builds something from the answer, so that only the stub calls and the host answers are compared. */
+	compareOutcome?: boolean;
+	/** The requests that no recording stub sees, because the bridge behind them is not stubbed. */
+	unstubbedRequests?: number;
 };
+
+const NEW_ROOM = { type: 'c', creator: USER, slugifiedName: 'room', displayName: 'Room' };
+const NEW_USER = { username: 'bot', name: 'Bot' };
+const ACTIVE_STATE = {
+	statusDefault: 'busy',
+	statusSource: 'manual' as const,
+	statusText: 'focus',
+	statusExpiresAt: new Date(86_400_000),
+	statusId: 's1',
+};
+const NEW_DISCUSSION = { creator: USER, parentRoom: ROOM, slugifiedName: 'discussion', displayName: 'Discussion' };
 
 const cases: Case[] = [
 	{
@@ -102,7 +722,706 @@ const cases: Case[] = [
 		viaContract: ({ email }) => email.send(EMAIL),
 		viaLegacy: (send) => legacyEmitters['email.sendEmail'](send, EMAIL),
 	},
+	{
+		name: 'messageRead.getById',
+		path: 'message.getById',
+		viaContract: ({ messageRead }) => messageRead.getById('m1'),
+		viaLegacy: (send) => legacyEmitters['message.getById'](send, 'm1'),
+	},
+	{
+		name: 'modifyUpdater.message',
+		path: 'message.getById',
+		compareOutcome: false,
+		viaContract: ({ updater }) => updater.message('m1', USER),
+		viaLegacy: (send) => legacyEmitters['message.getById'](send, 'm1'),
+	},
+	{
+		name: 'modifyExtender.extendMessage',
+		path: 'message.getById',
+		compareOutcome: false,
+		viaContract: ({ extender }) => extender.extendMessage('m1', USER),
+		viaLegacy: (send) => legacyEmitters['message.getById'](send, 'm1'),
+	},
+	{
+		// The id of the created message comes back as a string.
+		name: 'modifyCreator.finish',
+		path: 'message.create',
+		viaContract: ({ creator }) => creator.finish(creator.startMessage({ room: ROOM, sender: USER, text: 'hi' } as IMessage)),
+		viaLegacy: async (send) => String(await legacyEmitters['message.create'](send, { room: ROOM, sender: USER, text: 'hi' } as IMessage)),
+	},
+	{
+		name: 'modifyUpdater.finish',
+		path: 'message.update',
+		viaContract: ({ updater }) => {
+			const builder = new MessageBuilder({ ...MESSAGE });
+
+			builder.setEditor(USER);
+			builder.setText('new');
+
+			return updater.finish(builder);
+		},
+		viaLegacy: (send) => legacyEmitters['message.update'](send, { id: 'm1', editor: USER, text: 'new' }),
+	},
+	{
+		name: 'modifyExtender.finish',
+		path: 'message.update',
+		viaContract: ({ extender }) => extender.finish(new MessageExtender({ ...MESSAGE, editor: USER, attachments: [] })),
+		viaLegacy: (send) => legacyEmitters['message.update'](send, { ...MESSAGE, editor: USER, attachments: [] }),
+	},
+	{
+		name: 'notifier.notifyUser',
+		path: 'message.notifyUser',
+		viaContract: ({ notifier }) => notifier.notifyUser(USER, { ...MESSAGE }),
+		viaLegacy: (send) => legacyEmitters['message.notifyUser'](send, USER, { ...MESSAGE }),
+	},
+	{
+		name: 'notifier.notifyRoom',
+		path: 'message.notifyRoom',
+		viaContract: ({ notifier }) => notifier.notifyRoom(ROOM, { ...MESSAGE }),
+		viaLegacy: (send) => legacyEmitters['message.notifyRoom'](send, ROOM, { ...MESSAGE }),
+	},
+	{
+		// Typing and the stop function make the same two host calls on both paths.
+		name: 'notifier.typing and the stop function',
+		path: 'message.typing',
+		viaContract: async ({ notifier }) => {
+			const stop = await notifier.typing({ id: 'r1', username: 'bot' });
+
+			await stop();
+		},
+		viaLegacy: async (send) => {
+			const options = { id: 'r1', username: 'bot', scope: 'room' } as ITypingOptions;
+
+			await legacyEmitters['message.typing'](send, options, true);
+			await legacyEmitters['message.typing'](send, options, false);
+		},
+	},
+	{
+		name: 'modifyDeleter.deleteMessage',
+		path: 'message.delete',
+		viaContract: ({ deleter }) => deleter.deleteMessage(MESSAGE, USER),
+		viaLegacy: (send) => legacyEmitters['message.delete'](send, MESSAGE, USER),
+	},
+	{
+		name: 'messageUpdater.addReaction',
+		path: 'message.addReaction',
+		viaContract: ({ messageUpdater }) => messageUpdater.addReaction('m1', 'u1', ':smile:'),
+		viaLegacy: (send) => legacyEmitters['message.addReaction'](send, 'm1', 'u1', ':smile:'),
+	},
+	{
+		name: 'messageUpdater.removeReaction',
+		path: 'message.removeReaction',
+		viaContract: ({ messageUpdater }) => messageUpdater.removeReaction('m1', 'u1', ':smile:'),
+		viaLegacy: (send) => legacyEmitters['message.removeReaction'](send, 'm1', 'u1', ':smile:'),
+	},
+	{
+		// The id of the created room comes back as a string.
+		name: 'modifyCreator.finish for a room',
+		path: 'room.create',
+		viaContract: ({ creator }) => {
+			const builder = creator.startRoom({ ...NEW_ROOM } as IRoom);
+
+			builder.setMembersToBeAddedByUsernames(['a']);
+
+			return creator.finish(builder);
+		},
+		viaLegacy: (send) => legacyEmitters['room.create'](send, { ...NEW_ROOM } as IRoom, ['a']),
+	},
+	{
+		name: 'roomRead.getById',
+		path: 'room.getById',
+		viaContract: ({ roomRead }) => roomRead.getById('r1'),
+		viaLegacy: (send) => legacyEmitters['room.getById'](send, 'r1'),
+	},
+	{
+		name: 'modifyUpdater.room',
+		path: 'room.getById',
+		compareOutcome: false,
+		viaContract: ({ updater }) => updater.room('r1', USER),
+		viaLegacy: (send) => legacyEmitters['room.getById'](send, 'r1'),
+	},
+	{
+		name: 'modifyExtender.extendRoom',
+		path: 'room.getById',
+		compareOutcome: false,
+		viaContract: ({ extender }) => extender.extendRoom('r1', USER),
+		viaLegacy: (send) => legacyEmitters['room.getById'](send, 'r1'),
+	},
+	{
+		name: 'roomRead.getByName',
+		path: 'room.getByName',
+		viaContract: ({ roomRead }) => roomRead.getByName('general'),
+		viaLegacy: (send) => legacyEmitters['room.getByName'](send, 'general'),
+	},
+	{
+		name: 'roomRead.getCreatorUserById',
+		path: 'room.getCreatorById',
+		viaContract: ({ roomRead }) => roomRead.getCreatorUserById('r1'),
+		viaLegacy: (send) => legacyEmitters['room.getCreatorById'](send, 'r1'),
+	},
+	{
+		name: 'roomRead.getCreatorUserByName',
+		path: 'room.getCreatorByName',
+		viaContract: ({ roomRead }) => roomRead.getCreatorUserByName('general'),
+		viaLegacy: (send) => legacyEmitters['room.getCreatorByName'](send, 'general'),
+	},
+	{
+		name: 'roomRead.getDirectByUsernames',
+		path: 'room.getDirectByUsernames',
+		viaContract: ({ roomRead }) => roomRead.getDirectByUsernames(['a', 'b']),
+		viaLegacy: (send) => legacyEmitters['room.getDirectByUsernames'](send, ['a', 'b']),
+	},
+	{
+		name: 'roomRead.getMembers',
+		path: 'room.getMembers',
+		viaContract: ({ roomRead }) => roomRead.getMembers('r1'),
+		viaLegacy: (send) => legacyEmitters['room.getMembers'](send, 'r1'),
+	},
+	{
+		name: 'roomRead.getAllRooms',
+		path: 'room.getAllRooms',
+		viaContract: ({ roomRead }) => roomRead.getAllRooms({ teams: true }),
+		viaLegacy: (send) => legacyEmitters['room.getAllRooms'](send, { teams: true }, { limit: 100, skip: 0 }),
+	},
+	{
+		name: 'modifyUpdater.finish for a room',
+		path: 'room.update',
+		viaContract: ({ updater }) => {
+			const builder = new RoomBuilder({ ...ROOM, type: 'c', displayName: 'Room', slugifiedName: 'room', creator: USER } as IRoom);
+
+			builder.setDisplayName('Renamed');
+			builder.setMembersToBeAddedByUsernames(['a']);
+
+			return updater.finish(builder);
+		},
+		viaLegacy: (send) => legacyEmitters['room.update'](send, { id: 'r1', displayName: 'Renamed' }, ['a']),
+	},
+	{
+		name: 'modifyExtender.finish for a room',
+		path: 'room.update',
+		viaContract: ({ extender }) => {
+			const extended = new RoomExtender({ ...ROOM, customFields: {} } as IRoom);
+
+			extended.addCustomField('key', 'value');
+			extended.addMember(USER);
+
+			return extender.finish(extended);
+		},
+		viaLegacy: (send) => legacyEmitters['room.update'](send, { ...ROOM, customFields: { key: 'value' } } as IRoom, ['user']),
+	},
+	{
+		// The id of the created discussion comes back as a string.
+		name: 'modifyCreator.finish for a discussion',
+		path: 'room.createDiscussion',
+		viaContract: ({ creator }) => {
+			const builder = creator.startDiscussion({ ...NEW_DISCUSSION } as IRoom);
+
+			builder.setParentMessage(MESSAGE);
+			builder.setReply('hi');
+			builder.setMembersToBeAddedByUsernames(['a']);
+
+			return creator.finish(builder);
+		},
+		viaLegacy: (send) => legacyEmitters['room.createDiscussion'](send, { ...NEW_DISCUSSION, type: 'p' } as IRoom, MESSAGE, 'hi', ['a']),
+	},
+	{
+		name: 'modifyDeleter.deleteRoom',
+		path: 'room.delete',
+		viaContract: ({ deleter }) => deleter.deleteRoom('r1'),
+		viaLegacy: (send) => legacyEmitters['room.delete'](send, 'r1'),
+	},
+	{
+		name: 'roomRead.getModerators',
+		path: 'room.getModerators',
+		viaContract: ({ roomRead }) => roomRead.getModerators('r1'),
+		viaLegacy: (send) => legacyEmitters['room.getModerators'](send, 'r1'),
+	},
+	{
+		name: 'roomRead.getOwners',
+		path: 'room.getOwners',
+		viaContract: ({ roomRead }) => roomRead.getOwners('r1'),
+		viaLegacy: (send) => legacyEmitters['room.getOwners'](send, 'r1'),
+	},
+	{
+		name: 'roomRead.getLeaders',
+		path: 'room.getLeaders',
+		viaContract: ({ roomRead }) => roomRead.getLeaders('r1'),
+		viaLegacy: (send) => legacyEmitters['room.getLeaders'](send, 'r1'),
+	},
+	{
+		name: 'roomRead.getMessages',
+		path: 'room.getMessages',
+		viaContract: ({ roomRead }) => roomRead.getMessages('r1'),
+		viaLegacy: (send) => legacyEmitters['room.getMessages'](send, 'r1', { limit: 100, showThreadMessages: true }),
+	},
+	{
+		name: 'modifyDeleter.removeUsersFromRoom',
+		path: 'room.removeUsers',
+		viaContract: ({ deleter }) => deleter.removeUsersFromRoom('r1', ['a', 'b']),
+		viaLegacy: (send) => legacyEmitters['room.removeUsers'](send, 'r1', ['a', 'b']),
+	},
+	{
+		name: 'roomRead.getUnreadByUser',
+		path: 'room.getUnreadByUser',
+		viaContract: ({ roomRead }) => roomRead.getUnreadByUser('r1', 'u1'),
+		viaLegacy: (send) =>
+			legacyEmitters['room.getUnreadByUser'](send, 'r1', 'u1', {
+				limit: 100,
+				sort: { createdAt: 'asc' },
+				skip: 0,
+				showThreadMessages: true,
+			}),
+	},
+	{
+		name: 'roomRead.getUserUnreadMessageCount',
+		path: 'room.getUserUnreadMessageCount',
+		viaContract: ({ roomRead }) => roomRead.getUserUnreadMessageCount('r1', 'u1'),
+		viaLegacy: (send) => legacyEmitters['room.getUserUnreadMessageCount'](send, 'r1', 'u1'),
+	},
+	{
+		name: 'userRead.getById',
+		path: 'user.getById',
+		viaContract: ({ userRead }) => userRead.getById('u1'),
+		viaLegacy: (send) => legacyEmitters['user.getById'](send, 'u1'),
+	},
+	{
+		name: 'userRead.getByUsername',
+		path: 'user.getByUsername',
+		viaContract: ({ userRead }) => userRead.getByUsername('user'),
+		viaLegacy: (send) => legacyEmitters['user.getByUsername'](send, 'user'),
+	},
+	{
+		name: 'userRead.getBySipExtension',
+		path: 'user.getBySipExtension',
+		viaContract: ({ userRead }) => userRead.getBySipExtension('100'),
+		viaLegacy: (send) => legacyEmitters['user.getBySipExtension'](send, '100'),
+	},
+	{
+		name: 'userRead.getAppUser without an argument',
+		path: 'user.getAppUser',
+		viaContract: ({ userRead }) => userRead.getAppUser(),
+		viaLegacy: (send) => legacyEmitters['user.getAppUser'](send),
+	},
+	{
+		name: 'modifyCreator.finish for a message without a sender',
+		path: 'user.getAppUser',
+		viaContract: ({ creator }) => creator.finish(creator.startMessage({ room: ROOM, text: 'hi' } as IMessage)),
+		viaLegacy: async (send) => {
+			const sender = (await legacyEmitters['user.getAppUser'](send)) as IUser;
+
+			return String(await legacyEmitters['message.create'](send, { room: ROOM, text: 'hi', sender } as IMessage));
+		},
+	},
+	{
+		name: 'notifier.notifyUser without a sender',
+		path: 'user.getAppUser',
+		viaContract: ({ notifier }) => notifier.notifyUser(USER, { room: ROOM, text: 'hi' } as IMessage),
+		viaLegacy: async (send) => {
+			const sender = (await legacyEmitters['user.getAppUser'](send)) as IUser;
+
+			await legacyEmitters['message.notifyUser'](send, USER, { room: ROOM, text: 'hi', sender } as IMessage);
+		},
+	},
+	{
+		name: 'notifier.notifyRoom without a sender',
+		path: 'user.getAppUser',
+		viaContract: ({ notifier }) => notifier.notifyRoom(ROOM, { room: ROOM, text: 'hi' } as IMessage),
+		viaLegacy: async (send) => {
+			const sender = (await legacyEmitters['user.getAppUser'](send)) as IUser;
+
+			await legacyEmitters['message.notifyRoom'](send, ROOM, { room: ROOM, text: 'hi', sender } as IMessage);
+		},
+	},
+	{
+		// A typing notification without a username uses the name of the app user.
+		name: 'notifier.typing without a username',
+		path: 'user.getAppUser',
+		viaContract: async ({ notifier }) => {
+			const stop = await notifier.typing({ id: 'r1' });
+
+			await stop();
+		},
+		viaLegacy: async (send) => {
+			const appUser = (await legacyEmitters['user.getAppUser'](send)) as IUser;
+			const options = { id: 'r1', scope: 'room', username: appUser?.name || '' } as ITypingOptions;
+
+			await legacyEmitters['message.typing'](send, options, true);
+			await legacyEmitters['message.typing'](send, options, false);
+		},
+	},
+	{
+		// An upload without a user fails the same way on both paths.
+		name: 'uploadCreator.uploadBuffer without a user',
+		path: 'user.getAppUser',
+		unstubbedRequests: 1,
+		viaContract: ({ creator }) => creator.getUploadCreator().uploadBuffer(Buffer.from([1, 2]), { filename: 'f', room: ROOM } as never),
+		viaLegacy: async (send) => {
+			const user = (await legacyEmitters['user.getAppUser'](send)) as IUser;
+			const details = { name: 'f', size: 2, rid: 'r1', userId: user?.id, visitorToken: undefined };
+
+			return bridgeCall(send, 'getUploadBridge', 'doCreateUpload', details, Buffer.from([1, 2]), 'APP_ID');
+		},
+	},
+	{
+		// The id of the created user comes back as a string.
+		name: 'modifyCreator.finish for a user',
+		path: 'user.create',
+		viaContract: ({ creator }) => creator.finish(new UserBuilder({ ...NEW_USER })),
+		viaLegacy: (send) => legacyEmitters['user.create'](send, { ...NEW_USER }),
+	},
+	{
+		name: 'modifyCreator.finish for a bot user without an app id',
+		path: 'user.create',
+		viaContract: ({ creator }) => creator.finish(creator.startBotUser({ ...NEW_USER })),
+		viaLegacy: (send) => legacyEmitters['user.create'](send, { ...NEW_USER, type: 'bot' as UserType.BOT }),
+	},
+	{
+		name: 'modifyCreator.finish for a bot user with the app id of the connection',
+		path: 'user.create',
+		viaContract: ({ creator }, appId) => creator.finish(creator.startBotUser({ ...NEW_USER, appId })),
+		viaLegacy: (send, appId) => legacyEmitters['user.create'](send, { ...NEW_USER, type: 'bot' as UserType.BOT, appId }),
+	},
+	{
+		// An app id of another app in the descriptor of a new user is the app id of the connection at the host method.
+		name: 'modifyCreator.finish for a bot user with the app id of another app',
+		path: 'user.create',
+		viaContract: ({ creator }) => creator.finish(creator.startBotUser({ ...NEW_USER, appId: 'other-app' })),
+		viaLegacy: (send, appId) => legacyEmitters['user.create'](send, { ...NEW_USER, type: 'bot' as UserType.BOT, appId }),
+	},
+	{
+		name: 'userUpdater.updateStatusText',
+		path: 'user.update',
+		viaContract: ({ updater }) => updater.getUserUpdater().updateStatusText(USER, 'brb'),
+		viaLegacy: (send) => legacyEmitters['user.update'](send, USER, { statusText: 'brb' }),
+	},
+	{
+		name: 'userUpdater.updateStatus',
+		path: 'user.update',
+		viaContract: ({ updater }) => updater.getUserUpdater().updateStatus(USER, 'brb', 'away' as never),
+		viaLegacy: (send) => legacyEmitters['user.update'](send, USER, { statusText: 'brb', status: 'away' }),
+	},
+	{
+		name: 'userUpdater.updateBio',
+		path: 'user.update',
+		viaContract: ({ updater }) => updater.getUserUpdater().updateBio(USER, 'a bio'),
+		viaLegacy: (send) => legacyEmitters['user.update'](send, USER, { bio: 'a bio' }),
+	},
+	{
+		name: 'userUpdater.updateCustomFields',
+		path: 'user.update',
+		viaContract: ({ updater }) => updater.getUserUpdater().updateCustomFields(USER, { team: 'a', nested: { n: 1 } }),
+		viaLegacy: (send) => legacyEmitters['user.update'](send, USER, { customFields: { team: 'a', nested: { n: 1 } } }),
+	},
+	{
+		name: 'userRead.getUserUnreadMessageCount',
+		path: 'user.getUserUnreadMessageCount',
+		viaContract: ({ userRead }) => userRead.getUserUnreadMessageCount('u1'),
+		viaLegacy: (send) => legacyEmitters['user.getUserUnreadMessageCount'](send, 'u1'),
+	},
+	{
+		name: 'userRead.getUserRoomIds',
+		path: 'user.getUserRoomIds',
+		viaContract: ({ userRead }) => userRead.getUserRoomIds('u1'),
+		viaLegacy: (send) => legacyEmitters['user.getUserRoomIds'](send, 'u1'),
+	},
+	{
+		// The app id that the app passes names the target app, and it reaches the host method as it is.
+		name: 'modifyDeleter.deleteUsers',
+		path: 'user.deleteUsersCreatedByApp',
+		viaContract: ({ deleter }) => deleter.deleteUsers('other-app', 'bot' as UserType.BOT),
+		viaLegacy: (send) => legacyEmitters['user.deleteUsersCreatedByApp'](send, 'other-app', 'bot' as UserType.BOT),
+	},
+	{
+		name: 'userUpdater.deactivate',
+		path: 'user.deactivate',
+		viaContract: ({ updater }) => updater.getUserUpdater().deactivate('u1', true),
+		viaLegacy: (send) => legacyEmitters['user.deactivate'](send, 'u1', true),
+	},
+	{
+		name: 'userUpdater.setActiveState',
+		path: 'user.setActiveState',
+		viaContract: ({ updater }) => updater.getUserUpdater().setActiveState('u1', ACTIVE_STATE),
+		viaLegacy: (send) => legacyEmitters['user.setActiveState'](send, 'u1', ACTIVE_STATE),
+	},
+	{
+		name: 'userUpdater.endActiveState with a status id',
+		path: 'user.endActiveState',
+		viaContract: ({ updater }) => updater.getUserUpdater().endActiveState('u1', 's1'),
+		viaLegacy: (send) => legacyEmitters['user.endActiveState'](send, 'u1', 's1'),
+	},
+	{
+		name: 'userUpdater.endActiveState without a status id',
+		path: 'user.endActiveState',
+		viaContract: ({ updater }) => updater.getUserUpdater().endActiveState('u1'),
+		viaLegacy: (send) => legacyEmitters['user.endActiveState'](send, 'u1'),
+	},
+	{
+		name: 'livechatRead.isOnline without a department',
+		path: 'livechat.isOnline',
+		viaContract: async ({ livechatRead }) => livechatRead.isOnline(),
+		viaLegacy: async (send) => legacyEmitters['livechat.isOnline'](send),
+	},
+	{
+		name: 'livechatRead.isOnline with a department',
+		path: 'livechat.isOnline',
+		viaContract: async ({ livechatRead }) => livechatRead.isOnline('d1'),
+		viaLegacy: async (send) => legacyEmitters['livechat.isOnline'](send, 'd1'),
+	},
+	{
+		name: 'livechatRead.isOnlineAsync without a department',
+		path: 'livechat.isOnlineAsync',
+		viaContract: ({ livechatRead }) => livechatRead.isOnlineAsync(),
+		viaLegacy: (send) => legacyEmitters['livechat.isOnlineAsync'](send),
+	},
+	{
+		name: 'livechatRead.isOnlineAsync with a department',
+		path: 'livechat.isOnlineAsync',
+		viaContract: ({ livechatRead }) => livechatRead.isOnlineAsync('d1'),
+		viaLegacy: (send) => legacyEmitters['livechat.isOnlineAsync'](send, 'd1'),
+	},
+	{
+		name: 'modifyCreator.finish for a livechat message of a visitor',
+		path: 'livechat.createMessage',
+		viaContract: ({ creator }) =>
+			creator.finish(creator.startLivechatMessage({ room: LIVECHAT_ROOM, visitor: VISITOR, text: 'hi' } as never)),
+		viaLegacy: (send) =>
+			legacyEmitters['livechat.createMessage'](send, { room: LIVECHAT_ROOM, visitor: VISITOR, text: 'hi', token: 'tok' } as never),
+	},
+	{
+		name: 'modifyCreator.finish for a livechat message with a token and no visitor',
+		path: 'livechat.createMessage',
+		viaContract: ({ creator }) => creator.finish(creator.startLivechatMessage({ room: LIVECHAT_ROOM, token: 'tok', text: 'hi' } as never)),
+		viaLegacy: (send) => legacyEmitters['livechat.createMessage'](send, { room: LIVECHAT_ROOM, text: 'hi', token: 'tok' } as never),
+	},
+	{
+		name: 'modifyCreator.finish for a livechat message of an agent',
+		path: 'message.create',
+		viaContract: ({ creator }) => creator.finish(creator.startLivechatMessage({ room: LIVECHAT_ROOM, sender: USER, text: 'hi' } as never)),
+		viaLegacy: async (send) =>
+			String(await legacyEmitters['message.create'](send, { room: LIVECHAT_ROOM, sender: USER, text: 'hi' } as unknown as IMessage)),
+	},
+	{
+		name: 'livechatCreator.createVisitor',
+		path: 'livechat.createVisitor',
+		viaContract: ({ livechatCreator }) => livechatCreator.createVisitor({ ...VISITOR }),
+		viaLegacy: (send) => legacyEmitters['livechat.createVisitor'](send, { ...VISITOR }),
+	},
+	{
+		name: 'livechatCreator.createAndReturnVisitor',
+		path: 'livechat.createAndReturnVisitor',
+		viaContract: ({ livechatCreator }) =>
+			livechatCreator.createAndReturnVisitor({ ...VISITOR, externalIds: [{ ...EXTERNAL_ID, appId: 'x' }] }),
+		viaLegacy: (send) =>
+			legacyEmitters['livechat.createAndReturnVisitor'](send, { ...VISITOR, externalIds: [{ ...EXTERNAL_ID, appId: 'x' }] }),
+	},
+	{
+		name: 'livechatRead.getLivechatVisitors',
+		path: 'livechat.findVisitors',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatVisitors({ name: 'Visitor' }),
+		viaLegacy: (send) => legacyEmitters['livechat.findVisitors'](send, { name: 'Visitor' }),
+	},
+	{
+		name: 'livechatRead.getLivechatVisitorById',
+		path: 'livechat.findVisitorById',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatVisitorById('v1'),
+		viaLegacy: (send) => legacyEmitters['livechat.findVisitorById'](send, 'v1'),
+	},
+	{
+		name: 'livechatRead.getLivechatVisitorByEmail',
+		path: 'livechat.findVisitorByEmail',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatVisitorByEmail('a@b.c'),
+		viaLegacy: (send) => legacyEmitters['livechat.findVisitorByEmail'](send, 'a@b.c'),
+	},
+	{
+		name: 'livechatRead.getLivechatVisitorByToken',
+		path: 'livechat.findVisitorByToken',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatVisitorByToken('tok'),
+		viaLegacy: (send) => legacyEmitters['livechat.findVisitorByToken'](send, 'tok'),
+	},
+	{
+		name: 'livechatRead.getLivechatVisitorByPhoneNumber',
+		path: 'livechat.findVisitorByPhoneNumber',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatVisitorByPhoneNumber('+1'),
+		viaLegacy: (send) => legacyEmitters['livechat.findVisitorByPhoneNumber'](send, '+1'),
+	},
+	{
+		name: 'livechatCreator.resolveVisitor without contact data',
+		path: 'livechat.resolveVisitor',
+		viaContract: ({ livechatCreator }) => livechatCreator.resolveVisitor({ ...EXTERNAL_ID }),
+		viaLegacy: (send) => legacyEmitters['livechat.resolveVisitor'](send, { ...EXTERNAL_ID }),
+	},
+	{
+		name: 'livechatCreator.resolveVisitor with contact data',
+		path: 'livechat.resolveVisitor',
+		viaContract: ({ livechatCreator }) => livechatCreator.resolveVisitor({ ...EXTERNAL_ID }, { phone: '+1' }),
+		viaLegacy: (send) => legacyEmitters['livechat.resolveVisitor'](send, { ...EXTERNAL_ID }, { phone: '+1' }),
+	},
+	{
+		// An app id of another app in the external id does not reach the host method.
+		name: 'livechatCreator.resolveVisitor with the app id of another app in the external id, without contact data',
+		path: 'livechat.resolveVisitor',
+		viaContract: ({ livechatCreator }) => livechatCreator.resolveVisitor({ ...EXTERNAL_ID, appId: 'other-app' }),
+		viaLegacy: (send) => legacyEmitters['livechat.resolveVisitor'](send, { ...EXTERNAL_ID }),
+	},
+	{
+		// An app id of another app in the external id does not reach the host method.
+		name: 'livechatCreator.resolveVisitor with the app id of another app in the external id, with contact data',
+		path: 'livechat.resolveVisitor',
+		viaContract: ({ livechatCreator }) => livechatCreator.resolveVisitor({ ...EXTERNAL_ID, appId: 'other-app' }, { phone: '+1' }),
+		viaLegacy: (send) => legacyEmitters['livechat.resolveVisitor'](send, { ...EXTERNAL_ID }, { phone: '+1' }),
+	},
+	{
+		name: 'livechatUpdater.transferVisitor',
+		path: 'livechat.transferVisitor',
+		viaContract: ({ livechatUpdater }) =>
+			livechatUpdater.transferVisitor({ ...VISITOR }, { currentRoom: LIVECHAT_ROOM, targetAgent: USER, targetDepartment: 'd1' }),
+		viaLegacy: (send) =>
+			legacyEmitters['livechat.transferVisitor'](
+				send,
+				{ ...VISITOR },
+				{ currentRoom: LIVECHAT_ROOM, targetAgent: USER, targetDepartment: 'd1' },
+			),
+	},
+	{
+		name: 'livechatCreator.createVisitor with a visitor without a token',
+		path: 'livechat.createVisitor',
+		viaContract: ({ livechatCreator }) => livechatCreator.createVisitor({ ...VISITOR_WITHOUT_TOKEN }),
+		viaLegacy: (send) => legacyEmitters['livechat.createVisitor'](send, { ...VISITOR_WITHOUT_TOKEN }),
+	},
+	{
+		name: 'livechatRead.getLivechatRooms with a visitor without a token',
+		path: 'livechat.findRooms',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatRooms({ ...VISITOR_WITHOUT_TOKEN }),
+		viaLegacy: (send) => legacyEmitters['livechat.findRooms'](send, { ...VISITOR_WITHOUT_TOKEN }),
+	},
+	{
+		name: 'livechatCreator.createRoom with a visitor as the host shapes it',
+		path: 'livechat.createRoom',
+		viaContract: ({ livechatCreator }) => livechatCreator.createRoom({ ...HOST_VISITOR }, USER),
+		viaLegacy: (send) => legacyEmitters['livechat.createRoom'](send, { ...HOST_VISITOR }, USER),
+	},
+	{
+		name: 'livechatUpdater.closeRoom with a room as the host shapes it',
+		path: 'livechat.closeRoom',
+		viaContract: ({ livechatUpdater }) => livechatUpdater.closeRoom({ ...HOST_LIVECHAT_ROOM }, 'bye'),
+		viaLegacy: (send) => legacyEmitters['livechat.closeRoom'](send, { ...HOST_LIVECHAT_ROOM }, 'bye'),
+	},
+	{
+		name: 'livechatUpdater.transferVisitor with a visitor and a room as the host shapes them',
+		path: 'livechat.transferVisitor',
+		viaContract: ({ livechatUpdater }) =>
+			livechatUpdater.transferVisitor({ ...HOST_VISITOR }, { currentRoom: HOST_LIVECHAT_ROOM, targetDepartment: 'd1' }),
+		viaLegacy: (send) =>
+			legacyEmitters['livechat.transferVisitor'](send, { ...HOST_VISITOR }, { currentRoom: HOST_LIVECHAT_ROOM, targetDepartment: 'd1' }),
+	},
+	{
+		name: 'livechatUpdater.updateVisitorExternalId',
+		path: 'livechat.updateVisitorExternalId',
+		viaContract: ({ livechatUpdater }) => livechatUpdater.updateVisitorExternalId('v1', { ...EXTERNAL_ID }),
+		viaLegacy: (send) => legacyEmitters['livechat.updateVisitorExternalId'](send, 'v1', { ...EXTERNAL_ID }),
+	},
+	{
+		// An app id of another app in the external id does not reach the host method.
+		name: 'livechatUpdater.updateVisitorExternalId with the app id of another app in the external id',
+		path: 'livechat.updateVisitorExternalId',
+		viaContract: ({ livechatUpdater }) => livechatUpdater.updateVisitorExternalId('v1', { ...EXTERNAL_ID, appId: 'other-app' }),
+		viaLegacy: (send) => legacyEmitters['livechat.updateVisitorExternalId'](send, 'v1', { ...EXTERNAL_ID }),
+	},
+	{
+		name: 'livechatCreator.createRoom without extra params',
+		path: 'livechat.createRoom',
+		viaContract: ({ livechatCreator }) => livechatCreator.createRoom({ ...VISITOR }, USER),
+		viaLegacy: (send) => legacyEmitters['livechat.createRoom'](send, { ...VISITOR }, USER),
+	},
+	{
+		name: 'livechatCreator.createRoom with extra params',
+		path: 'livechat.createRoom',
+		viaContract: ({ livechatCreator }) =>
+			livechatCreator.createRoom({ ...VISITOR }, USER, { source: { type: 'app', label: 'L' } as never, customFields: { k: 'v' } }),
+		viaLegacy: (send) =>
+			legacyEmitters['livechat.createRoom'](send, { ...VISITOR }, USER, {
+				source: { type: 'app', label: 'L' } as never,
+				customFields: { k: 'v' },
+			}),
+	},
+	{
+		name: 'livechatUpdater.closeRoom without a closer',
+		path: 'livechat.closeRoom',
+		viaContract: ({ livechatUpdater }) => livechatUpdater.closeRoom({ ...LIVECHAT_ROOM }, 'bye'),
+		viaLegacy: (send) => legacyEmitters['livechat.closeRoom'](send, { ...LIVECHAT_ROOM }, 'bye'),
+	},
+	{
+		name: 'livechatUpdater.closeRoom with a closer',
+		path: 'livechat.closeRoom',
+		viaContract: ({ livechatUpdater }) => livechatUpdater.closeRoom({ ...LIVECHAT_ROOM }, 'bye', USER),
+		viaLegacy: (send) => legacyEmitters['livechat.closeRoom'](send, { ...LIVECHAT_ROOM }, 'bye', USER),
+	},
+	{
+		name: 'livechatRead.getLivechatTotalOpenRoomsByAgentId',
+		path: 'livechat.countOpenRoomsByAgentId',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatTotalOpenRoomsByAgentId('u1'),
+		viaLegacy: (send) => legacyEmitters['livechat.countOpenRoomsByAgentId'](send, 'u1'),
+	},
+	{
+		name: 'livechatRead.getLivechatOpenRoomsByAgentId',
+		path: 'livechat.findOpenRoomsByAgentId',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatOpenRoomsByAgentId('u1'),
+		viaLegacy: (send) => legacyEmitters['livechat.findOpenRoomsByAgentId'](send, 'u1'),
+	},
+	{
+		name: 'livechatRead.getLivechatRooms without a department',
+		path: 'livechat.findRooms',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatRooms({ ...VISITOR }),
+		viaLegacy: (send) => legacyEmitters['livechat.findRooms'](send, { ...VISITOR }),
+	},
+	{
+		name: 'livechatRead.getLivechatRooms with a department',
+		path: 'livechat.findRooms',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatRooms({ ...VISITOR }, 'd1'),
+		viaLegacy: (send) => legacyEmitters['livechat.findRooms'](send, { ...VISITOR }, 'd1'),
+	},
+	{
+		name: 'livechatRead.getLivechatDepartmentByIdOrName',
+		path: 'livechat.findDepartmentByIdOrName',
+		viaContract: ({ livechatRead }) => livechatRead.getLivechatDepartmentByIdOrName('sales'),
+		viaLegacy: (send) => legacyEmitters['livechat.findDepartmentByIdOrName'](send, 'sales'),
+	},
+	{
+		name: 'livechatRead.getDepartmentsEnabledWithAgents',
+		path: 'livechat.findDepartmentsEnabledWithAgents',
+		viaContract: ({ livechatRead }) => livechatRead.getDepartmentsEnabledWithAgents(),
+		viaLegacy: (send) => legacyEmitters['livechat.findDepartmentsEnabledWithAgents'](send),
+	},
+	{
+		name: 'livechatRead._fetchLivechatRoomMessages',
+		path: 'livechat.fetchLivechatRoomMessages',
+		viaContract: ({ livechatRead }) => livechatRead._fetchLivechatRoomMessages('lr1'),
+		viaLegacy: (send) => legacyEmitters['livechat.fetchLivechatRoomMessages'](send, 'lr1'),
+	},
+	{
+		name: 'livechatUpdater.setCustomFields',
+		path: 'livechat.setCustomFields',
+		viaContract: ({ livechatUpdater }) => livechatUpdater.setCustomFields('tok', 'k', 'v', true),
+		viaLegacy: (send) => legacyEmitters['livechat.setCustomFields'](send, 'tok', 'k', 'v', true),
+	},
 ];
+
+/**
+ * The position of the app id of the connection among the arguments of a host method, by `<bridge>.<method>`.
+ * A method that is not here has it last; `none` marks a method that gets no app id of the connection.
+ */
+const APP_ID_POSITION: Record<string, number | 'none'> = {
+	'message.addReaction': 'none',
+	'message.removeReaction': 'none',
+	'livechat.createRoom': 2,
+	'livechat._fetchLivechatRoomMessages': 0,
+	'user.create': 1,
+	'user.endActiveState': 1,
+	'user.deleteUsersCreatedByApp': 'none',
+};
+
+/** The host methods that answer without a permission check, so that a call without the permission reaches the stub. */
+const UNGATED = new Set(['user.getAppUser']);
 
 /** A contract path that no case emits, each with the reason it needs no emitter in this test. */
 const NO_EMITTER_ALLOWLIST: Record<string, string> = {};
@@ -131,6 +1450,10 @@ describe('the round trip of the host contract', () => {
 
 	let emailBridge: RecordingEmailBridge;
 	let roleBridge: RecordingRoleBridge;
+	let messageBridge: RecordingMessageBridge;
+	let roomBridge: RecordingRoomBridge;
+	let userBridge: RecordingUserBridge;
+	let livechatBridge: RecordingLivechatBridge;
 	let answers: unknown[];
 	const emitted = new Set<string>();
 
@@ -158,10 +1481,18 @@ describe('the round trip of the host contract', () => {
 	const setup = () => {
 		emailBridge = new RecordingEmailBridge();
 		roleBridge = new RecordingRoleBridge();
+		messageBridge = new RecordingMessageBridge();
+		roomBridge = new RecordingRoomBridge();
+		userBridge = new RecordingUserBridge();
+		livechatBridge = new RecordingLivechatBridge();
 		answers = [];
 
 		mock.method(manager.getBridges(), 'getEmailBridge', () => emailBridge);
 		mock.method(manager.getBridges(), 'getRoleBridge', () => roleBridge);
+		mock.method(manager.getBridges(), 'getMessageBridge', () => messageBridge);
+		mock.method(manager.getBridges(), 'getRoomBridge', () => roomBridge);
+		mock.method(manager.getBridges(), 'getUserBridge', () => userBridge);
+		mock.method(manager.getBridges(), 'getLivechatBridge', () => livechatBridge);
 		mock.method(controller['messenger'], 'send', async (answer: unknown) => {
 			answers.push(structuredClone(answer));
 		});
@@ -181,7 +1512,8 @@ describe('the round trip of the host contract', () => {
 				}
 
 				const response = answers.at(-1) as JsonRpc;
-				const payload = isErrorObject(response) ? { error: new Error(response.error.message) } : { detail: response };
+				// The caller gets its own copy of the answer, as it would through the IPC channel.
+				const payload = isErrorObject(response) ? { error: new Error(response.error.message) } : { detail: structuredClone(response) };
 
 				Messenger.RPCResponseObserver.emit(`response:${message.id}`, payload);
 			})();
@@ -195,63 +1527,146 @@ describe('the round trip of the host contract', () => {
 		mock.restoreAll();
 	});
 
-	const grant = (granted: boolean) => {
+	/** Grants every permission, or none; `denied` withholds the named ones from a full grant. */
+	const grant = (granted: boolean, denied: unknown[] = []) => {
 		mock.method(AppPermissionManager, 'notifyAboutError', () => undefined);
 
-		return mock.method(AppPermissionManager, 'hasPermission', (_appId: string, permission: unknown) => (granted ? permission : undefined));
+		return mock.method(AppPermissionManager, 'hasPermission', (_appId: string, permission: unknown) =>
+			granted && !denied.includes(permission) ? permission : undefined,
+		);
 	};
 
-	/** Runs one accessor call on one path and records what the caller got, what the host answered and what the stubs saw. */
-	const run = async (permitted: boolean, call: (accessors: { role: RoleRead; email: EmailCreator }) => Promise<unknown>) => {
+	/** Runs one accessor call and records what the caller got, what the host answered to each request and what the stubs saw. */
+	const run = async (permitted: boolean, call: (accessors: Accessors) => Promise<unknown>, denied: unknown[] = []) => {
 		const host = createHostClient(Messenger.sendRequest);
 
 		mock.restoreAll();
 		setup();
-		grant(permitted);
+		grant(permitted, denied);
 
 		let outcome: { value: unknown } | { error: string };
 
+		const creator = new ModifyCreator(Messenger.sendRequest);
+		const updater = new ModifyUpdater(Messenger.sendRequest);
+
 		try {
-			outcome = { value: await call({ role: new RoleRead(host), email: new EmailCreator(host) }) };
+			outcome = {
+				value: await call({
+					role: new RoleRead(host),
+					email: new EmailCreator(host),
+					messageRead: new MessageRead(host),
+					roomRead: new RoomRead(host),
+					userRead: new UserRead(host),
+					livechatRead: new LivechatRead(host),
+					livechatCreator: creator.getLivechatCreator(),
+					livechatUpdater: updater.getLivechatUpdater(),
+					messageUpdater: new MessageUpdater(host),
+					creator,
+					updater,
+					extender: new ModifyExtender(Messenger.sendRequest),
+					deleter: new ModifyDeleter(Messenger.sendRequest),
+					notifier: new Notifier(Messenger.sendRequest),
+				}),
+			};
 		} catch (error) {
 			outcome = { error: (error as Error).message };
 		}
 
-		const [answer] = answers as JsonRpc[];
+		assert.ok(answers.length > 0, 'the host answered');
 
-		assert.ok(answer, 'the host answered');
-
-		return { outcome, response: describeAnswer(answer), calls: [...emailBridge.calls, ...roleBridge.calls] };
+		return {
+			outcome,
+			responses: (answers as JsonRpc[]).map(describeAnswer),
+			calls: [
+				...emailBridge.calls,
+				...roleBridge.calls,
+				...messageBridge.calls,
+				...roomBridge.calls,
+				...userBridge.calls,
+				...livechatBridge.calls,
+			],
+		};
 	};
 
 	cases.forEach((testCase) => {
 		describe(testCase.name, () => {
 			[true, false].forEach((permitted) => {
 				it(`${permitted ? 'with' : 'without'} the permission, makes the same stub calls and answers the same on the contract and the legacy path`, async () => {
-					const legacy = await run(permitted, () => testCase.viaLegacy(Messenger.sendRequest));
+					const legacy = await run(permitted, () => testCase.viaLegacy(Messenger.sendRequest, controller['getAppId']()));
 
-					const contract = await run(permitted, (accessors) => testCase.viaContract(accessors));
+					const contract = await run(permitted, (accessors) => testCase.viaContract(accessors, controller['getAppId']()));
 
 					assert.deepStrictEqual(contract.calls, legacy.calls);
-					assert.deepStrictEqual(contract.outcome, legacy.outcome);
-					assert.deepStrictEqual(contract.response, legacy.response);
+					if (testCase.compareOutcome !== false) {
+						assert.deepStrictEqual(contract.outcome, legacy.outcome);
+					}
+					assert.deepStrictEqual(contract.responses, legacy.responses);
 
 					if (permitted) {
-						assert.strictEqual(contract.calls.length, 1);
-						assert.strictEqual(contract.calls.at(-1)?.args.at(-1), controller['getAppId']());
+						assert.strictEqual(contract.calls.length + (testCase.unstubbedRequests ?? 0), contract.responses.length);
+
+						for (const call of contract.calls) {
+							const position = APP_ID_POSITION[`${call.bridge}.${call.method}`] ?? call.args.length - 1;
+
+							if (position !== 'none') {
+								assert.strictEqual(call.args[position], controller['getAppId'](), `${call.bridge}.${call.method}`);
+							}
+						}
 					} else {
-						assert.deepStrictEqual(contract.calls, []);
+						assert.deepStrictEqual(
+							contract.calls.filter(({ bridge, method }) => !UNGATED.has(`${bridge}.${method}`)),
+							[],
+						);
 					}
 				});
 			});
 		});
 	});
 
+	it('answers -32000 on both paths when a room with ABAC attributes is created without the abac.write permission', async () => {
+		const room = { ...NEW_ROOM, abacAttributes: [{ key: 'k', values: ['v'] }] } as IRoom;
+		const denied = [AppPermissions.abac.write];
+
+		const legacy = await run(true, () => legacyEmitters['room.create'](Messenger.sendRequest, { ...room }, []), denied);
+		const contract = await run(
+			true,
+			({ creator }) => {
+				const builder = creator.startRoom({ ...room });
+
+				return creator.finish(builder);
+			},
+			denied,
+		);
+
+		assert.strictEqual(contract.responses.length, 1);
+		assert.strictEqual((contract.responses[0] as { code: number }).code, -32000);
+		assert.deepStrictEqual(contract.responses, legacy.responses);
+		assert.deepStrictEqual(contract.outcome, legacy.outcome);
+		assert.deepStrictEqual(contract.calls, []);
+		assert.deepStrictEqual(legacy.calls, []);
+	});
+
+	it('gives user.getAppUser the app of the connection, whatever app id the caller passes', async () => {
+		const own = await run(true, ({ userRead }) => userRead.getAppUser());
+		const explicit = await run(true, ({ userRead }) => userRead.getAppUser('other-app'));
+		const legacy = await run(true, () => legacyEmitters['user.getAppUser'](Messenger.sendRequest, 'other-app'));
+
+		assert.deepStrictEqual(explicit.calls, own.calls);
+		assert.deepStrictEqual(explicit.outcome, own.outcome);
+		assert.deepStrictEqual(legacy.calls, [{ bridge: 'user', method: 'getAppUser', args: ['other-app'] }]);
+	});
+
+	it('gives a targetAppId that reads APP_ID to the host method unchanged (the contract path only: the legacy path rewrites the value)', async () => {
+		const { calls } = await run(true, ({ deleter }) => deleter.deleteUsers('APP_ID', 'bot' as UserType.BOT));
+
+		assert.deepStrictEqual(calls, [{ bridge: 'user', method: 'deleteUsersCreatedByApp', args: ['APP_ID', 'bot'] }]);
+	});
+
 	it('gives a field whose value reads APP_ID to the host method unchanged (the contract path only: the legacy path rewrites the value)', async () => {
 		const { outcome, calls } = await run(true, ({ role }) => role.getOneByIdOrName('APP_ID'));
 
 		assert.deepStrictEqual(outcome, { value: ROLE });
-		assert.deepStrictEqual(calls, [{ method: 'getOneByIdOrName', args: ['APP_ID', controller['getAppId']()] }]);
+		assert.deepStrictEqual(calls, [{ bridge: 'role', method: 'getOneByIdOrName', args: ['APP_ID', controller['getAppId']()] }]);
 	});
 
 	describe('the runtime notifications', () => {

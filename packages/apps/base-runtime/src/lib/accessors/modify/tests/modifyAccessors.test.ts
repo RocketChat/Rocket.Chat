@@ -2,6 +2,7 @@ import * as assert from 'node:assert';
 import { after, beforeEach, describe, it } from 'node:test';
 
 import { AppObjectRegistry } from '../../../../AppObjectRegistry';
+import { createHostClient } from '../../../host';
 import { createRecordingSender } from '../../tests/helpers/parityHarness';
 import { LivechatUpdater } from '../LivechatUpdater';
 import { ModerationModify } from '../ModerationModify';
@@ -28,7 +29,7 @@ describe('Modify accessors (base-runtime)', () => {
 	});
 
 	describe('ModifyDeleter', () => {
-		it('deleteRoom/deleteMessage/removeUsersFromRoom use the APP_ID sentinel', async () => {
+		it('deleteRoom/deleteMessage/removeUsersFromRoom send the room and message contract calls', async () => {
 			const { rec, sender } = setup();
 			const deleter = new ModifyDeleter(sender);
 			const message = { id: 'm1' } as any;
@@ -37,9 +38,9 @@ describe('Modify accessors (base-runtime)', () => {
 			await deleter.deleteMessage(message, user);
 			await deleter.removeUsersFromRoom('r1', ['a', 'b']);
 			assert.deepStrictEqual(rec.emitted(), [
-				{ method: 'bridges:getRoomBridge:doDelete', params: ['r1', 'APP_ID'] },
-				{ method: 'bridges:getMessageBridge:doDelete', params: [message, user, 'APP_ID'] },
-				{ method: 'bridges:getRoomBridge:doRemoveUsers', params: ['r1', ['a', 'b'], 'APP_ID'] },
+				{ method: 'room.delete', params: { room: 'r1' } },
+				{ method: 'message.delete', params: { message, user } },
+				{ method: 'room.removeUsers', params: { roomId: 'r1', usernames: ['a', 'b'] } },
 			]);
 		});
 
@@ -55,12 +56,12 @@ describe('Modify accessors (base-runtime)', () => {
 			);
 		});
 
-		it('deleteUsers forwards the app-supplied appId argument raw (not the sentinel)', async () => {
+		it('deleteUsers sends the app-supplied app id as targetAppId (not the sentinel)', async () => {
 			const { rec, sender } = setup();
 			await new ModifyDeleter(sender).deleteUsers('target-app', 'bot' as any);
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getUserBridge:doDeleteUsersCreatedByApp',
-				params: ['target-app', 'bot'],
+				method: 'user.deleteUsersCreatedByApp',
+				params: { targetAppId: 'target-app', type: 'bot' },
 			});
 		});
 	});
@@ -110,30 +111,34 @@ describe('Modify accessors (base-runtime)', () => {
 	describe('UserUpdater', () => {
 		it('updateStatus wraps statusText+status into a partial user update', async () => {
 			const { rec, sender } = setup();
-			await new UserUpdater(sender).updateStatus({ id: 'u1' } as any, 'brb', 'online' as any);
+			await new UserUpdater(createHostClient(sender)).updateStatus({ id: 'u1' } as any, 'brb', 'online' as any);
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getUserBridge:doUpdate',
-				params: [{ id: 'u1' }, { statusText: 'brb', status: 'online' }, 'APP_ID'],
+				method: 'user.update',
+				params: { user: { id: 'u1' }, updates: { statusText: 'brb', status: 'online' } },
 			});
 		});
 
-		it('endActiveState sends the sentinel in the middle position, statusId last', async () => {
+		it('endActiveState sends the user id and the status id', async () => {
 			const { rec, sender } = setup();
-			await new UserUpdater(sender).endActiveState('u1', 'status-1');
+			await new UserUpdater(createHostClient(sender)).endActiveState('u1', 'status-1');
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getUserBridge:doEndActiveState',
-				params: ['u1', 'APP_ID', 'status-1'],
+				method: 'user.endActiveState',
+				params: { userId: 'u1', statusId: 'status-1' },
 			});
 		});
 	});
 
 	describe('LivechatUpdater', () => {
 		it('setCustomFields maps a >0 host result to boolean true', async () => {
-			const { sender } = setup({ 'bridges:getLivechatBridge:doSetCustomFields': 1 });
-			assert.strictEqual(await new LivechatUpdater(sender).setCustomFields('tok', 'k', 'v', true), true);
+			const { rec, sender } = setup({ 'livechat.setCustomFields': 1 });
+			assert.strictEqual(await new LivechatUpdater(createHostClient(sender)).setCustomFields('tok', 'k', 'v', true), true);
+			assert.deepStrictEqual(rec.emitted()[0], {
+				method: 'livechat.setCustomFields',
+				params: { data: { token: 'tok', key: 'k', value: 'v', overwrite: true } },
+			});
 
-			const zero = setup({ 'bridges:getLivechatBridge:doSetCustomFields': 0 });
-			assert.strictEqual(await new LivechatUpdater(zero.sender).setCustomFields('tok', 'k', 'v', true), false);
+			const zero = setup({ 'livechat.setCustomFields': 0 });
+			assert.strictEqual(await new LivechatUpdater(createHostClient(zero.sender)).setCustomFields('tok', 'k', 'v', true), false);
 		});
 	});
 

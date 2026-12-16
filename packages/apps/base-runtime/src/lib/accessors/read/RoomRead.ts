@@ -9,26 +9,25 @@ import {
 } from '@rocket.chat/apps-engine/definition/rooms/IGetMessagesOptions';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
-import type * as Messenger from '../../messenger';
+import type { HostClient } from '../../host';
 
 export class RoomRead implements IRoomRead {
-	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
+	constructor(private readonly host: HostClient) {}
 
 	public getById(id: string): Promise<IRoom> {
-		return bridgeCall<IRoom>(this.senderFn, 'getRoomBridge', 'doGetById', id, 'APP_ID');
+		return this.host.request('room.getById', { roomId: id });
 	}
 
 	public getCreatorUserById(id: string): Promise<IUser> {
-		return bridgeCall<IUser>(this.senderFn, 'getRoomBridge', 'doGetCreatorById', id, 'APP_ID');
+		return this.host.request('room.getCreatorById', { roomId: id });
 	}
 
 	public getByName(name: string): Promise<IRoom> {
-		return bridgeCall<IRoom>(this.senderFn, 'getRoomBridge', 'doGetByName', name, 'APP_ID');
+		return this.host.request('room.getByName', { roomName: name });
 	}
 
 	public getCreatorUserByName(name: string): Promise<IUser> {
-		return bridgeCall<IUser>(this.senderFn, 'getRoomBridge', 'doGetCreatorByName', name, 'APP_ID');
+		return this.host.request('room.getCreatorByName', { roomName: name });
 	}
 
 	public getMessages(roomId: string, options: Partial<GetMessagesOptions> = {}): Promise<IMessageRaw[]> {
@@ -43,11 +42,11 @@ export class RoomRead implements IRoomRead {
 			this.validateSort(options.sort);
 		}
 
-		return bridgeCall<IMessageRaw[]>(this.senderFn, 'getRoomBridge', 'doGetMessages', roomId, options as GetMessagesOptions, 'APP_ID');
+		return this.host.request('room.getMessages', { roomId, options: options as GetMessagesOptions });
 	}
 
 	public getMembers(roomId: string): Promise<Array<IUser>> {
-		return bridgeCall<Array<IUser>>(this.senderFn, 'getRoomBridge', 'doGetMembers', roomId, 'APP_ID');
+		return this.host.request('room.getMembers', { roomId });
 	}
 
 	public getAllRooms(filters: GetRoomsFilters = {}, { limit = 100, skip = 0 }: GetRoomsOptions = {}): Promise<Array<IRoomRaw> | undefined> {
@@ -59,23 +58,23 @@ export class RoomRead implements IRoomRead {
 			throw new Error(`Invalid skip provided. Expected number >= 0, got ${skip}`);
 		}
 
-		return bridgeCall<Array<IRoomRaw> | undefined>(this.senderFn, 'getRoomBridge', 'doGetAllRooms', filters, { limit, skip }, 'APP_ID');
+		return this.host.request('room.getAllRooms', { filters, options: { limit, skip } });
 	}
 
 	public getDirectByUsernames(usernames: Array<string>): Promise<IRoom> {
-		return bridgeCall<IRoom>(this.senderFn, 'getRoomBridge', 'doGetDirectByUsernames', usernames, 'APP_ID');
+		return this.host.request('room.getDirectByUsernames', { usernames });
 	}
 
 	public getModerators(roomId: string): Promise<Array<IUser>> {
-		return bridgeCall<Array<IUser>>(this.senderFn, 'getRoomBridge', 'doGetModerators', roomId, 'APP_ID');
+		return this.host.request('room.getModerators', { roomId });
 	}
 
 	public getOwners(roomId: string): Promise<Array<IUser>> {
-		return bridgeCall<Array<IUser>>(this.senderFn, 'getRoomBridge', 'doGetOwners', roomId, 'APP_ID');
+		return this.host.request('room.getOwners', { roomId });
 	}
 
 	public getLeaders(roomId: string): Promise<Array<IUser>> {
-		return bridgeCall<Array<IUser>>(this.senderFn, 'getRoomBridge', 'doGetLeaders', roomId, 'APP_ID');
+		return this.host.request('room.getLeaders', { roomId });
 	}
 
 	public async getUnreadByUser(roomId: string, uid: string, options: Partial<GetMessagesOptions> = {}): Promise<IMessageRaw[]> {
@@ -93,11 +92,11 @@ export class RoomRead implements IRoomRead {
 
 		const completeOptions: GetMessagesOptions = { limit, sort, skip, showThreadMessages };
 
-		return bridgeCall<IMessageRaw[]>(this.senderFn, 'getRoomBridge', 'doGetUnreadByUser', roomId, uid, completeOptions, 'APP_ID');
+		return this.host.request('room.getUnreadByUser', { roomId, uid, options: completeOptions });
 	}
 
 	public getUserUnreadMessageCount(roomId: string, uid: string): Promise<number> {
-		return bridgeCall<number>(this.senderFn, 'getRoomBridge', 'doGetUserUnreadMessageCount', roomId, uid, 'APP_ID');
+		return this.host.request('room.getUserUnreadMessageCount', { roomId, uid });
 	}
 
 	// If there are any invalid fields or values, throw

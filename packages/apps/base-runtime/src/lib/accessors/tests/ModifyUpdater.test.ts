@@ -42,8 +42,8 @@ describe('ModifyUpdater', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[0].arguments, [
 			{
-				method: 'bridges:getMessageBridge:doGetById',
-				params: ['123', 'APP_ID'],
+				method: 'message.getById',
+				params: { messageId: '123' },
 			},
 		]);
 
@@ -61,8 +61,8 @@ describe('ModifyUpdater', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[1].arguments, [
 			{
-				method: 'bridges:getMessageBridge:doUpdate',
-				params: [{ id: '123', ...(messageBuilder as any).getChanges() }, 'APP_ID'],
+				method: 'message.update',
+				params: { message: { id: '123', ...(messageBuilder as any).getChanges() } },
 			},
 		]);
 
@@ -76,8 +76,8 @@ describe('ModifyUpdater', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[0].arguments, [
 			{
-				method: 'bridges:getRoomBridge:doGetById',
-				params: ['123', 'APP_ID'],
+				method: 'room.getById',
+				params: { roomId: '123' },
 			},
 		]);
 
@@ -98,8 +98,8 @@ describe('ModifyUpdater', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[1].arguments, [
 			{
-				method: 'bridges:getRoomBridge:doUpdate',
-				params: [{ id: '123', ...roomBuilder.getChanges() }, roomBuilder.getMembersToBeAddedUsernames(), 'APP_ID'],
+				method: 'room.update',
+				params: { room: { id: '123', ...roomBuilder.getChanges() }, members: roomBuilder.getMembersToBeAddedUsernames() },
 			},
 		]);
 	});
@@ -111,8 +111,8 @@ describe('ModifyUpdater', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[0].arguments, [
 			{
-				method: 'bridges:getUserBridge:doUpdate',
-				params: [{ id: '123' }, { statusText: 'Hello World' }, 'APP_ID'],
+				method: 'user.update',
+				params: { user: { id: '123' }, updates: { statusText: 'Hello World' } },
 			},
 		]);
 
@@ -126,8 +126,8 @@ describe('ModifyUpdater', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[0].arguments, [
 			{
-				method: 'bridges:getLivechatBridge:doCloseRoom',
-				params: [{ id: '123' }, 'close it!', undefined, 'APP_ID'],
+				method: 'livechat.closeRoom',
+				params: { room: { id: '123' }, comment: 'close it!', closer: undefined },
 			},
 		]);
 
@@ -141,8 +141,8 @@ describe('ModifyUpdater', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[0].arguments, [
 			{
-				method: 'bridges:getMessageBridge:doAddReaction',
-				params: ['message-id', 'user-id', ':smile:', 'APP_ID'],
+				method: 'message.addReaction',
+				params: { messageId: 'message-id', userId: 'user-id', reaction: ':smile:' },
 			},
 		]);
 

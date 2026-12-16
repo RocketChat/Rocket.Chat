@@ -1,0 +1,52 @@
+import type { ITypingOptions } from '@rocket.chat/apps-engine/definition/accessors/INotifier';
+import type { IMessage, Reaction } from '@rocket.chat/apps-engine/definition/messages';
+import { z } from 'zod';
+
+import { request, shaped, type } from '../../rpc/contract';
+import { messageShape, Ref, roomShape, userShape } from './shared';
+
+/** A change set: it carries the id and the editor, and only the fields that changed besides them. */
+const messageChangesShape = shaped<IMessage>()({ id: z.string(), editor: Ref });
+const optionsShape = shaped<ITypingOptions & { isTyping: boolean }>()({ id: z.string(), isTyping: z.boolean() });
+
+const reaction = z.custom<Reaction>((value) => typeof value === 'string');
+
+/** The host calls of the message domain, with the input each accepts and the answer it gives. */
+export const message = {
+	create: request({
+		input: z.strictObject({ message: messageShape }),
+		output: type<string | undefined>(),
+	}),
+	update: request({
+		input: z.strictObject({ message: messageChangesShape }),
+		output: type<void>(),
+	}),
+	notifyUser: request({
+		input: z.strictObject({ user: userShape, message: messageShape }),
+		output: type<void>(),
+	}),
+	notifyRoom: request({
+		input: z.strictObject({ room: roomShape, message: messageShape }),
+		output: type<void>(),
+	}),
+	typing: request({
+		input: z.strictObject({ options: optionsShape }),
+		output: type<void>(),
+	}),
+	getById: request({
+		input: z.strictObject({ messageId: z.string() }),
+		output: type<IMessage | undefined>(),
+	}),
+	delete: request({
+		input: z.strictObject({ message: messageShape, user: userShape }),
+		output: type<void>(),
+	}),
+	addReaction: request({
+		input: z.strictObject({ messageId: z.string(), userId: z.string(), reaction }),
+		output: type<void>(),
+	}),
+	removeReaction: request({
+		input: z.strictObject({ messageId: z.string(), userId: z.string(), reaction }),
+		output: type<void>(),
+	}),
+};

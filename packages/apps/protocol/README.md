@@ -12,9 +12,10 @@ subprocess (`packages/apps/base-runtime/`, run by `node-runtime`).
 
 > **Status: this project holds the control frames, the JSON-RPC envelope, the error codes, the two
 > serialization modules, the RPC machinery and the first part of the app→host contract.** The
-> contract declares the `email`, `role` and `runtime` domains. The other domains follow in the pull
-> requests D1 and D2 of the stack, and E deletes the legacy `bridges:` path (see ADR 0014 and the
-> delivery plan). Everything marked ⏳ is a decision of ADR 0014 that a later pull request delivers.
+> contract declares the `email`, `livechat`, `message`, `role`, `room`, `runtime` and `user`
+> domains. The other domains follow in the pull request D2 of the stack, and E deletes the legacy
+> `bridges:` path (see ADR 0014 and the delivery plan). Everything marked ⏳ is a decision of
+> ADR 0014 that a later pull request delivers.
 
 ## Channels
 
@@ -61,12 +62,11 @@ HOST ──request──▶ APP
 
 APP ──request──▶ HOST
   today   bridges:{getXBridge}:{do*}          positional params with an 'APP_ID' sentinel;
-                                              reaches the methods of the domains that D1 and D2
-                                              have not moved yet; E deletes it
+                                              reaches the methods of the domains that D2 has
+                                              not moved yet; E deletes it
   now     {domain}.{procedure}                one named object as params, declared in a contract;
-                                              email.sendEmail, role.getOneByIdOrName and
-                                              role.getCustomRoles. ⏳ D1 and D2 move the other
-                                              domains
+                                              the email, livechat, message, role, room and user
+                                              domains. ⏳ D2 moves the other domains
 
 APP ──notification──▶ HOST
   runtime.ready                               params {}
@@ -97,7 +97,7 @@ dispatch key. (`api:call` also folds `httpMethod` into params, because an API pa
   names for the five flattened families are not scheduled (ADR 0014, follow-ups).
 - **App→host** uses a dotted procedure path, `domain.procedure`, for example `role.getCustomRoles`.
   The wire method is the path verbatim, and the host looks it up in one map. A domain or a
-  procedure name holds no dot. ⏳ D1 and D2 declare the other domains. Until then the
+  procedure name holds no dot. ⏳ D2 declares the other domains. Until then the
   `bridges:{getXBridge}:{do*}` methods stay, and E deletes them.
 
 ### Direction asymmetries
@@ -115,9 +115,15 @@ controller sets from the connection. No input declares a field named `appId`, an
 value reads `'APP_ID'` reaches the handler unchanged.
 
 On a `bridges:` method the host still takes the caller identity from the `'APP_ID'` sentinel in the
-positional params. ⏳ D1 and D2 move the remaining domains, and E deletes that path. An app id that
+positional params. ⏳ D2 moves the remaining domains, and E deletes that path. An app id that
 the app supplies as an argument becomes a `targetAppId` field of the input in the pull request that
-moves its bridge.
+moves its bridge, for example `user.deleteUsersCreatedByApp`.
+
+An input schema does not check the unlisted keys of a loose nested object, so an app id can still
+travel inside one. When the host method reads such a nested app id, the handler replaces it with
+`ctx.appId` or removes it. In the `livechat` domain, `resolveVisitor` and `updateVisitorExternalId`
+drop the `appId` of the external id. In the `user` domain, `create` replaces the `appId` of the new
+user's descriptor when the descriptor carries one. ⏳ D2 adds `http.call`.
 
 ## The RPC machinery
 
@@ -217,12 +223,16 @@ not import Zod.
 | Domain | Procedures | Kind |
 | --- | --- | --- |
 | `email` | `sendEmail` | request |
+| `livechat` | `isOnline`, `isOnlineAsync`, `createMessage`, `createVisitor`, `createAndReturnVisitor`, `findVisitors`, `findVisitorById`, `findVisitorByEmail`, `findVisitorByToken`, `findVisitorByPhoneNumber`, `resolveVisitor`, `transferVisitor`, `updateVisitorExternalId`, `createRoom`, `closeRoom`, `countOpenRoomsByAgentId`, `findOpenRoomsByAgentId`, `findRooms`, `findDepartmentByIdOrName`, `findDepartmentsEnabledWithAgents`, `fetchLivechatRoomMessages`, `setCustomFields` | request |
+| `message` | `create`, `update`, `notifyUser`, `notifyRoom`, `typing`, `getById`, `delete`, `addReaction`, `removeReaction` | request |
 | `role` | `getOneByIdOrName`, `getCustomRoles` | request |
+| `room` | `create`, `getById`, `getByName`, `getCreatorById`, `getCreatorByName`, `getDirectByUsernames`, `getMembers`, `getAllRooms`, `update`, `createDiscussion`, `delete`, `getModerators`, `getOwners`, `getLeaders`, `getMessages`, `removeUsers`, `getUnreadByUser`, `getUserUnreadMessageCount` | request |
 | `runtime` | `ready`, `log`, `unhandledRejection`, `uncaughtException` | notification |
+| `user` | `getById`, `getByUsername`, `getBySipExtension`, `getAppUser`, `create`, `update`, `getUserUnreadMessageCount`, `getUserRoomIds`, `deleteUsersCreatedByApp`, `deactivate`, `setActiveState`, `endActiveState` | request |
 
 `index.ts` exports `hostContract` and its type. `shared.ts` holds the schemas that more than one
-domain uses. The host binds the handlers in `src/server/runtime/hostContract/`. ⏳ D1 and D2 add
-the other domains.
+domain uses: `Ref` (an object checked on its `id`), and the shapes of a message, a room and a user.
+The host binds the handlers in `src/server/runtime/hostContract/`. ⏳ D2 adds the other domains.
 
 ## Control frames and the envelope
 
@@ -251,7 +261,7 @@ packages/apps/protocol/
 │   ├── index.ts              exports the control frames, the contract builders, `implement`,
 │   │                         the sanitizer and the secure fields
 │   ├── contracts/
-│   │   └── hostContract/     the app→host contract: index.ts, email.ts, role.ts, runtime.ts, shared.ts
+│   │   └── hostContract/     the app→host contract: index.ts, email.ts, livechat.ts, message.ts, role.ts, room.ts, runtime.ts, shared.ts, user.ts
 │   ├── framing/
 │   │   ├── control.ts        _zPING / _zPONG + isControlFrame
 │   │   ├── errors.ts         the error codes and the data shape of each

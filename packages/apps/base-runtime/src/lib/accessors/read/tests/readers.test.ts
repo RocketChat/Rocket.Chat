@@ -24,106 +24,108 @@ const setup = (responses = {}) => {
 
 describe('Reader family (base-runtime)', () => {
 	describe('MessageRead', () => {
-		it('getById forwards to getMessageBridge:doGetById with the APP_ID sentinel', async () => {
-			const { rec, senderFn } = setup({ 'bridges:getMessageBridge:doGetById': { id: 'm1' } });
-			const result = await new MessageRead(senderFn).getById('m1');
+		it('getById sends message.getById with the message id', async () => {
+			const { rec, senderFn } = setup({ 'message.getById': { id: 'm1' } });
+			const result = await new MessageRead(createHostClient(senderFn)).getById('m1');
 
-			assert.deepStrictEqual(rec.emitted(), [{ method: 'bridges:getMessageBridge:doGetById', params: ['m1', 'APP_ID'] }]);
+			assert.deepStrictEqual(rec.emitted(), [{ method: 'message.getById', params: { messageId: 'm1' } }]);
 			assert.deepStrictEqual(result, { id: 'm1' });
 		});
 
 		it('getSenderUser returns the message sender, or undefined when the message is missing', async () => {
-			const withMsg = setup({ 'bridges:getMessageBridge:doGetById': { id: 'm1', sender: { id: 'u1' } } });
-			assert.deepStrictEqual(await new MessageRead(withMsg.senderFn).getSenderUser('m1'), { id: 'u1' });
+			const withMsg = setup({ 'message.getById': { id: 'm1', sender: { id: 'u1' } } });
+			assert.deepStrictEqual(await new MessageRead(createHostClient(withMsg.senderFn)).getSenderUser('m1'), { id: 'u1' });
 
-			const noMsg = setup({ 'bridges:getMessageBridge:doGetById': null });
-			assert.strictEqual(await new MessageRead(noMsg.senderFn).getSenderUser('m1'), undefined);
+			const noMsg = setup({ 'message.getById': null });
+			assert.strictEqual(await new MessageRead(createHostClient(noMsg.senderFn)).getSenderUser('m1'), undefined);
 		});
 
 		it('getRoom returns the message room, or undefined when the message is missing', async () => {
-			const withMsg = setup({ 'bridges:getMessageBridge:doGetById': { id: 'm1', room: { id: 'r1' } } });
-			assert.deepStrictEqual(await new MessageRead(withMsg.senderFn).getRoom('m1'), { id: 'r1' });
+			const withMsg = setup({ 'message.getById': { id: 'm1', room: { id: 'r1' } } });
+			assert.deepStrictEqual(await new MessageRead(createHostClient(withMsg.senderFn)).getRoom('m1'), { id: 'r1' });
 
-			const noMsg = setup({ 'bridges:getMessageBridge:doGetById': undefined });
-			assert.strictEqual(await new MessageRead(noMsg.senderFn).getRoom('m1'), undefined);
+			const noMsg = setup({ 'message.getById': undefined });
+			assert.strictEqual(await new MessageRead(createHostClient(noMsg.senderFn)).getRoom('m1'), undefined);
 		});
 	});
 
 	describe('RoomRead', () => {
 		it('getMessages applies limit/showThreadMessages defaults', async () => {
-			const { rec, senderFn } = setup({ 'bridges:getRoomBridge:doGetMessages': [] });
-			await new RoomRead(senderFn).getMessages('r1');
+			const { rec, senderFn } = setup({ 'room.getMessages': [] });
+			await new RoomRead(createHostClient(senderFn)).getMessages('r1');
 
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getRoomBridge:doGetMessages',
-				params: ['r1', { limit: 100, showThreadMessages: true }, 'APP_ID'],
+				method: 'room.getMessages',
+				params: { roomId: 'r1', options: { limit: 100, showThreadMessages: true } },
 			});
 		});
 
 		it('getMessages rejects a limit above 100', async () => {
 			const { senderFn } = setup();
-			assert.throws(() => new RoomRead(senderFn).getMessages('r1', { limit: 101 }), /Expected number <= 100, got 101/);
+			assert.throws(() => new RoomRead(createHostClient(senderFn)).getMessages('r1', { limit: 101 }), /Expected number <= 100, got 101/);
 		});
 
 		it('getMessages rejects an invalid sort key and direction', async () => {
 			const { senderFn } = setup();
-			assert.throws(() => new RoomRead(senderFn).getMessages('r1', { sort: { bogus: 'asc' } as any }), /Invalid key "bogus"/);
+			assert.throws(
+				() => new RoomRead(createHostClient(senderFn)).getMessages('r1', { sort: { bogus: 'asc' } as any }),
+				/Invalid key "bogus"/,
+			);
 			// `createdAt` is a valid sortable field, so this exercises the direction check specifically.
-			assert.throws(() => new RoomRead(senderFn).getMessages('r1', { sort: { createdAt: 'sideways' } as any }), /Invalid sort direction/);
+			assert.throws(
+				() => new RoomRead(createHostClient(senderFn)).getMessages('r1', { sort: { createdAt: 'sideways' } as any }),
+				/Invalid sort direction/,
+			);
 		});
 
 		it('getAllRooms validates limit and skip and forwards normalized options', async () => {
-			const { rec, senderFn } = setup({ 'bridges:getRoomBridge:doGetAllRooms': [] });
-			await new RoomRead(senderFn).getAllRooms();
+			const { rec, senderFn } = setup({ 'room.getAllRooms': [] });
+			await new RoomRead(createHostClient(senderFn)).getAllRooms();
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getRoomBridge:doGetAllRooms',
-				params: [{}, { limit: 100, skip: 0 }, 'APP_ID'],
+				method: 'room.getAllRooms',
+				params: { filters: {}, options: { limit: 100, skip: 0 } },
 			});
 
-			assert.throws(() => new RoomRead(setup().senderFn).getAllRooms({}, { limit: 0 } as any), /between 1 and 100/);
-			assert.throws(() => new RoomRead(setup().senderFn).getAllRooms({}, { skip: -1 } as any), /Expected number >= 0/);
+			assert.throws(() => new RoomRead(createHostClient(setup().senderFn)).getAllRooms({}, { limit: 0 } as any), /between 1 and 100/);
+			assert.throws(() => new RoomRead(createHostClient(setup().senderFn)).getAllRooms({}, { skip: -1 } as any), /Expected number >= 0/);
 		});
 
 		it('getUnreadByUser validates roomId and fills option defaults', async () => {
-			const { rec, senderFn } = setup({ 'bridges:getRoomBridge:doGetUnreadByUser': [] });
-			await new RoomRead(senderFn).getUnreadByUser('r1', 'u1');
+			const { rec, senderFn } = setup({ 'room.getUnreadByUser': [] });
+			await new RoomRead(createHostClient(senderFn)).getUnreadByUser('r1', 'u1');
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getRoomBridge:doGetUnreadByUser',
-				params: ['r1', 'u1', { limit: 100, sort: { createdAt: 'asc' }, skip: 0, showThreadMessages: true }, 'APP_ID'],
+				method: 'room.getUnreadByUser',
+				params: { roomId: 'r1', uid: 'u1', options: { limit: 100, sort: { createdAt: 'asc' }, skip: 0, showThreadMessages: true } },
 			});
 
-			await assert.rejects(() => new RoomRead(setup().senderFn).getUnreadByUser('   ', 'u1'), /non-empty string/);
+			await assert.rejects(() => new RoomRead(createHostClient(setup().senderFn)).getUnreadByUser('   ', 'u1'), /non-empty string/);
 		});
 
 		it('passthrough getters forward verbatim', async () => {
 			const { rec, senderFn } = setup();
-			const room = new RoomRead(senderFn);
+			const room = new RoomRead(createHostClient(senderFn));
 			await room.getById('r1');
 			await room.getMembers('r1');
 			await room.getUserUnreadMessageCount('r1', 'u1');
-			assert.deepStrictEqual(rec.methods(), [
-				'bridges:getRoomBridge:doGetById',
-				'bridges:getRoomBridge:doGetMembers',
-				'bridges:getRoomBridge:doGetUserUnreadMessageCount',
-			]);
+			assert.deepStrictEqual(rec.methods(), ['room.getById', 'room.getMembers', 'room.getUserUnreadMessageCount']);
 		});
 	});
 
 	describe('UserRead', () => {
 		it('getBySipExtension short-circuits to undefined for an empty extension (no bridge call)', async () => {
 			const { rec, senderFn } = setup();
-			assert.strictEqual(await new UserRead(senderFn).getBySipExtension(''), undefined);
+			assert.strictEqual(await new UserRead(createHostClient(senderFn)).getBySipExtension(''), undefined);
 			assert.strictEqual(rec.emitted().length, 0);
 		});
 
-		it('getAppUser defaults to the APP_ID sentinel but forwards an explicit app id raw', async () => {
+		it('getAppUser sends no params, whether or not the caller passes an app id', async () => {
 			const a = setup();
-			await new UserRead(a.senderFn).getAppUser();
-			assert.deepStrictEqual(a.rec.emitted()[0], { method: 'bridges:getUserBridge:doGetAppUser', params: ['APP_ID'] });
+			await new UserRead(createHostClient(a.senderFn)).getAppUser();
+			assert.deepStrictEqual(a.rec.emitted()[0], { method: 'user.getAppUser', params: {} });
 
 			const b = setup();
-			await new UserRead(b.senderFn).getAppUser('another-app');
-			assert.deepStrictEqual(b.rec.emitted()[0], { method: 'bridges:getUserBridge:doGetAppUser', params: ['another-app'] });
+			await new UserRead(createHostClient(b.senderFn)).getAppUser('another-app');
+			assert.deepStrictEqual(b.rec.emitted()[0], { method: 'user.getAppUser', params: {} });
 		});
 	});
 
@@ -185,12 +187,12 @@ describe('Reader family (base-runtime)', () => {
 	});
 
 	describe('LivechatRead', () => {
-		it('_fetchLivechatRoomMessages sends the app id first, then the room id', async () => {
-			const { rec, senderFn } = setup({ 'bridges:getLivechatBridge:do_fetchLivechatRoomMessages': [] });
-			await new LivechatRead(senderFn)._fetchLivechatRoomMessages('r1');
+		it('_fetchLivechatRoomMessages sends the room id', async () => {
+			const { rec, senderFn } = setup({ 'livechat.fetchLivechatRoomMessages': [] });
+			await new LivechatRead(createHostClient(senderFn))._fetchLivechatRoomMessages('r1');
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getLivechatBridge:do_fetchLivechatRoomMessages',
-				params: ['APP_ID', 'r1'],
+				method: 'livechat.fetchLivechatRoomMessages',
+				params: { roomId: 'r1' },
 			});
 		});
 	});

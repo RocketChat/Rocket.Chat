@@ -290,12 +290,12 @@ export class AppAccessors {
 
 			this.reader = new Reader(
 				environmentReader,
-				new MessageRead(this.senderFn),
+				new MessageRead(createHostClient(this.senderFn)),
 				new PersistenceRead(this.senderFn),
-				new RoomRead(this.senderFn),
-				new UserRead(this.senderFn),
+				new RoomRead(createHostClient(this.senderFn)),
+				new UserRead(createHostClient(this.senderFn)),
 				this.getNotifier(),
-				new LivechatRead(this.senderFn),
+				new LivechatRead(createHostClient(this.senderFn)),
 				new UploadRead(this.senderFn),
 				new CloudWorkspaceRead(this.senderFn),
 				new VideoConferenceRead(this.senderFn),

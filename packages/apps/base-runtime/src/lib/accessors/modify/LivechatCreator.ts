@@ -10,29 +10,28 @@ import type {
 } from '@rocket.chat/apps-engine/definition/livechat/IVisitor';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
-import type * as Messenger from '../../messenger';
+import type { HostClient } from '../../host';
 
 export class LivechatCreator implements ILivechatCreator {
-	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
+	constructor(private readonly host: HostClient) {}
 
 	public resolveVisitor(externalId: IVisitorExternalIdentifier, contactData?: ResolveVisitorContactData): Promise<IVisitor | undefined> {
-		return bridgeCall<IVisitor | undefined>(this.senderFn, 'getLivechatBridge', 'doResolveVisitor', externalId, contactData, 'APP_ID');
+		return this.host.request('livechat.resolveVisitor', { externalId, contactData });
 	}
 
 	public createRoom(visitor: IVisitor, agent: IUser, extraParams?: IExtraRoomParams): Promise<ILivechatRoom> {
-		return bridgeCall<ILivechatRoom>(this.senderFn, 'getLivechatBridge', 'doCreateRoom', visitor, agent, 'APP_ID', extraParams);
+		return this.host.request('livechat.createRoom', { visitor, agent, extraParams });
 	}
 
 	/**
 	 * @deprecated Use `createAndReturnVisitor` instead.
 	 */
 	public createVisitor(visitor: IVisitor): Promise<string> {
-		return bridgeCall<string>(this.senderFn, 'getLivechatBridge', 'doCreateVisitor', visitor, 'APP_ID');
+		return this.host.request('livechat.createVisitor', { visitor });
 	}
 
 	public createAndReturnVisitor(visitor: IVisitor): Promise<IVisitor | undefined> {
-		return bridgeCall<IVisitor | undefined>(this.senderFn, 'getLivechatBridge', 'doCreateAndReturnVisitor', visitor, 'APP_ID');
+		return this.host.request('livechat.createAndReturnVisitor', { visitor });
 	}
 
 	public createToken(): string {

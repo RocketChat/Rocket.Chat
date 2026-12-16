@@ -2,25 +2,24 @@ import type { IModifyDeleter } from '@rocket.chat/apps-engine/definition/accesso
 import type { IMessage } from '@rocket.chat/apps-engine/definition/messages';
 import type { IUser, UserType } from '@rocket.chat/apps-engine/definition/users';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
+import { createHostClient } from '../../host';
 import type * as Messenger from '../../messenger';
 
 export class ModifyDeleter implements IModifyDeleter {
+	private readonly host = createHostClient((request) => this.senderFn(request));
+
 	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
 
 	public async deleteRoom(roomId: string): Promise<void> {
-		await bridgeCall(this.senderFn, 'getRoomBridge', 'doDelete', roomId, 'APP_ID');
+		await this.host.request('room.delete', { room: roomId });
 	}
 
-	// `appId` here is an app-supplied argument identifying which app's users to delete, not caller
-	// identity, so it is forwarded raw (see
-	// docs/proposals/apps-accessor-consolidation/base-runtime-app-id-exceptions.md, bucket B).
 	public async deleteUsers(appId: Exclude<IUser['appId'], undefined>, userType: UserType.APP | UserType.BOT): Promise<boolean> {
-		return bridgeCall<boolean>(this.senderFn, 'getUserBridge', 'doDeleteUsersCreatedByApp', appId, userType);
+		return this.host.request('user.deleteUsersCreatedByApp', { targetAppId: appId, type: userType });
 	}
 
 	public async deleteMessage(message: IMessage, user: IUser): Promise<void> {
-		await bridgeCall(this.senderFn, 'getMessageBridge', 'doDelete', message, user, 'APP_ID');
+		await this.host.request('message.delete', { message, user });
 	}
 
 	/**
@@ -35,6 +34,6 @@ export class ModifyDeleter implements IModifyDeleter {
 			throw new Error('A maximum of 50 members can be removed in a single call');
 		}
 
-		return bridgeCall<void>(this.senderFn, 'getRoomBridge', 'doRemoveUsers', roomId, usernames, 'APP_ID');
+		return this.host.request('room.removeUsers', { roomId, usernames });
 	}
 }

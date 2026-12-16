@@ -4,14 +4,12 @@ import type { IMessageUpdater } from '@rocket.chat/apps-engine/definition/access
 import type { IModifyUpdater } from '@rocket.chat/apps-engine/definition/accessors/IModifyUpdater';
 import type { IRoomBuilder } from '@rocket.chat/apps-engine/definition/accessors/IRoomBuilder';
 import type { IUserUpdater } from '@rocket.chat/apps-engine/definition/accessors/IUserUpdater';
-import type { IMessage } from '@rocket.chat/apps-engine/definition/messages/IMessage';
 import { RocketChatAssociationModel } from '@rocket.chat/apps-engine/definition/metadata/RocketChatAssociations';
-import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms/IRoom';
 import { RoomType } from '@rocket.chat/apps-engine/definition/rooms/RoomType.js';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users/IUser';
 
 import { AppObjectRegistry } from '../../../AppObjectRegistry';
-import { bridgeCall } from '../../bridges/bridgeCall';
+import { createHostClient } from '../../host';
 import type * as Messenger from '../../messenger';
 import { UIHelper } from '../../UIHelper';
 import { MessageBuilder } from '../builders/MessageBuilder';
@@ -27,12 +25,13 @@ export class ModifyUpdater implements IModifyUpdater {
 
 	private readonly messageUpdater: IMessageUpdater;
 
+	// The thunk reads `this.senderFn` on each call, so a test can swap the sender after construction.
+	private readonly host = createHostClient((request) => this.senderFn(request));
+
 	constructor(private readonly senderFn: typeof Messenger.sendRequest) {
-		// Thunks, not `this.senderFn` directly: these sub-accessors are built eagerly, so capturing
-		// the function here would pin them to it before a test could swap it out.
-		this.livechatUpdater = new LivechatUpdater((request) => this.senderFn(request));
-		this.userUpdater = new UserUpdater((request) => this.senderFn(request));
-		this.messageUpdater = new MessageUpdater((request) => this.senderFn(request));
+		this.livechatUpdater = new LivechatUpdater(this.host);
+		this.userUpdater = new UserUpdater(this.host);
+		this.messageUpdater = new MessageUpdater(this.host);
 	}
 
 	public getLivechatUpdater(): ILivechatUpdater {
@@ -48,7 +47,7 @@ export class ModifyUpdater implements IModifyUpdater {
 	}
 
 	public async message(messageId: string, editor: IUser): Promise<IMessageBuilder> {
-		const message = (await bridgeCall(this.senderFn, 'getMessageBridge', 'doGetById', messageId, 'APP_ID')) as IMessage;
+		const message = await this.host.request('message.getById', { messageId });
 
 		const builder = new MessageBuilder(message);
 
@@ -58,7 +57,7 @@ export class ModifyUpdater implements IModifyUpdater {
 	}
 
 	public async room(roomId: string, _updater: IUser): Promise<IRoomBuilder> {
-		const room = (await bridgeCall(this.senderFn, 'getRoomBridge', 'doGetById', roomId, 'APP_ID')) as IRoom;
+		const room = await this.host.request('room.getById', { roomId });
 
 		return new RoomBuilder(room);
 	}
@@ -91,7 +90,7 @@ export class ModifyUpdater implements IModifyUpdater {
 
 		const changes = { id: result.id, ...builder.getChanges() };
 
-		await bridgeCall(this.senderFn, 'getMessageBridge', 'doUpdate', changes, 'APP_ID');
+		await this.host.request('message.update', { message: changes });
 	}
 
 	private async _finishRoom(builder: RoomBuilder): Promise<void> {
@@ -121,6 +120,6 @@ export class ModifyUpdater implements IModifyUpdater {
 
 		const changes = { id: room.id, ...builder.getChanges() };
 
-		await bridgeCall(this.senderFn, 'getRoomBridge', 'doUpdate', changes, builder.getMembersToBeAddedUsernames(), 'APP_ID');
+		await this.host.request('room.update', { room: changes, members: builder.getMembersToBeAddedUsernames() });
 	}
 }
