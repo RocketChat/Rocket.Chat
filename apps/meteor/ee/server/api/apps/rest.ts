@@ -67,6 +67,12 @@ const purchaseTypes = new Set(['buy', 'subscription']);
 const passThroughBody = {};
 const anyObject = { type: 'object', additionalProperties: true };
 
+const passThroughQuery = (...names: string[]) => ({
+	type: 'object',
+	properties: Object.fromEntries(names.map((name) => [name, {}])),
+	additionalProperties: true,
+});
+
 const objectResponse = <T>(properties: Record<string, object>, required: string[]) =>
 	ajv.compile<T>({
 		type: 'object',
@@ -261,7 +267,9 @@ export class AppsRestApi {
 			'incompatibleModal',
 			{
 				authRequired: true,
-				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/incompatibleModal'>>>(anyObject),
+				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/incompatibleModal'>>>(
+					passThroughQuery('action', 'appId', 'appVersion'),
+				),
 				response: {
 					200: urlResponse,
 					400: validateBadRequestErrorResponse,
@@ -283,7 +291,7 @@ export class AppsRestApi {
 			'marketplace',
 			{
 				authRequired: true,
-				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/marketplace'>>>(anyObject),
+				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/marketplace'>>>(passThroughQuery('isAdminUser')),
 				response: {
 					200: marketplaceListResponse,
 					400: validateBadRequestErrorResponse,
@@ -355,7 +363,9 @@ export class AppsRestApi {
 			'buildExternalUrl',
 			{
 				authRequired: true,
-				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/buildExternalUrl'>>>(anyObject),
+				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/buildExternalUrl'>>>(
+					passThroughQuery('purchaseType', 'appId', 'details'),
+				),
 				response: {
 					200: urlResponse,
 					400: validateBadRequestErrorResponse,
@@ -392,7 +402,7 @@ export class AppsRestApi {
 			'installed',
 			{
 				authRequired: true,
-				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/installed'>>>(anyObject),
+				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/installed'>>>(passThroughQuery('includeClusterStatus')),
 				response: {
 					200: appListResponse,
 					400: validateBadRequestErrorResponse,
@@ -602,7 +612,7 @@ export class AppsRestApi {
 			'buildExternalAppRequest',
 			{
 				authRequired: true,
-				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/buildExternalAppRequest'>>>(anyObject),
+				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/buildExternalAppRequest'>>>(passThroughQuery('appId')),
 				response: {
 					200: urlResponse,
 					400: validateBadRequestErrorResponse,
@@ -827,7 +837,9 @@ export class AppsRestApi {
 			'app-request',
 			{
 				authRequired: true,
-				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/app-request'>>>(anyObject),
+				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/app-request'>>>(
+					passThroughQuery('appId', 'q', 'sort', 'limit', 'offset'),
+				),
 				response: {
 					200: marketplaceObjectResponse,
 					400: validateBadRequestErrorResponse,
@@ -997,7 +1009,9 @@ export class AppsRestApi {
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				applyMeteorContext: true,
-				query: ajvQuery.compile<{ marketplace?: string; version?: string; appVersion?: string; update?: string }>(anyObject),
+				query: ajvQuery.compile<{ marketplace?: string; version?: string; appVersion?: string; update?: string }>(
+					passThroughQuery('marketplace', 'version', 'appVersion', 'update'),
+				),
 				response: {
 					200: appDetailsResponse,
 					400: validateBadRequestErrorResponse,
