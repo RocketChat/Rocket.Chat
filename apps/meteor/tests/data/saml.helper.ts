@@ -5,8 +5,13 @@ import { deflateRawSync } from 'node:zlib';
 
 import { SignedXml } from 'xml-crypto';
 
-// The key of the simplesamlphp container the UI tests run, whose certificate the SAML tests configure as the IdP's.
-const idpPrivateKey = readFileSync(path.join(__dirname, '../e2e/containers/saml/config/simplesamlphp/server_pem'), 'utf8');
+const idpKeyPairDir = path.join(__dirname, '../e2e/containers/saml/config/simplesamlphp');
+
+const idpPrivateKey = readFileSync(path.join(idpKeyPairDir, 'server_pem'), 'utf8');
+
+export const idpCertificate = readFileSync(path.join(idpKeyPairDir, 'server_crt'), 'utf8')
+	.replace(/-----(BEGIN|END) CERTIFICATE-----/g, '')
+	.replace(/\s/g, '');
 
 export const samlIdpIssuer = 'https://idp.example.com';
 

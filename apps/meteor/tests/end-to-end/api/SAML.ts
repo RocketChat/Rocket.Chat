@@ -5,7 +5,7 @@ import type { ICredentialToken, ISetting, IUser } from '@rocket.chat/core-typing
 import { expect } from 'chai';
 import type { Response } from 'supertest';
 
-import { getCredentials, api, request, credentials } from '../../data/api-data';
+import { getCredentials, api, apiUrl, request, credentials } from '../../data/api-data';
 import { withDatabase } from '../../data/database.helper';
 import { getSettingValueById, updatePermission, updateSetting } from '../../data/permissions.helper';
 import { retry } from '../../data/retry';
@@ -14,35 +14,16 @@ import {
 	createSAMLResponse,
 	createUntrustedSigningKey,
 	encodeSAMLResponse,
+	idpCertificate,
 	samlIdpIssuer,
 } from '../../data/saml.helper';
 import { deleteUserIfExists } from '../../data/users.helper';
 import { IS_EE } from '../../e2e/config/constants';
 
 const provider = 'api-test-sp';
-const issuer = `http://localhost:3000/_saml/metadata/${provider}`;
+const issuer = `${apiUrl}/_saml/metadata/${provider}`;
 const entryPoint = 'https://idp.example.com/sso';
 const sloRedirectUrl = 'https://idp.example.com/slo';
-// The IdP certificate of the simplesamlphp container the UI tests use; no response here is ever signed with it.
-const idpCertificate = `MIIDXTCCAkWgAwIBAgIJALmVVuDWu4NYMA0GCSqGSIb3DQEBCwUAMEUxCzAJBgNV
-BAYTAkFVMRMwEQYDVQQIDApTb21lLVN0YXRlMSEwHwYDVQQKDBhJbnRlcm5ldCBX
-aWRnaXRzIFB0eSBMdGQwHhcNMTYxMjMxMTQzNDQ3WhcNNDgwNjI1MTQzNDQ3WjBF
-MQswCQYDVQQGEwJBVTETMBEGA1UECAwKU29tZS1TdGF0ZTEhMB8GA1UECgwYSW50
-ZXJuZXQgV2lkZ2l0cyBQdHkgTHRkMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIB
-CgKCAQEAzUCFozgNb1h1M0jzNRSCjhOBnR+uVbVpaWfXYIR+AhWDdEe5ryY+Cgav
-Og8bfLybyzFdehlYdDRgkedEB/GjG8aJw06l0qF4jDOAw0kEygWCu2mcH7XOxRt+
-YAH3TVHa/Hu1W3WjzkobqqqLQ8gkKWWM27fOgAZ6GieaJBN6VBSMMcPey3HWLBmc
-+TYJmv1dbaO2jHhKh8pfKw0W12VM8P1PIO8gv4Phu/uuJYieBWKixBEyy0lHjyix
-YFCR12xdh4CA47q958ZRGnnDUGFVE1QhgRacJCOZ9bd5t9mr8KLaVBYTCJo5ERE8
-jymab5dPqe5qKfJsCZiqWglbjUo9twIDAQABo1AwTjAdBgNVHQ4EFgQUxpuwcs/C
-YQOyui+r1G+3KxBNhxkwHwYDVR0jBBgwFoAUxpuwcs/CYQOyui+r1G+3KxBNhxkw
-DAYDVR0TBAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAQEAAiWUKs/2x/viNCKi3Y6b
-lEuCtAGhzOOZ9EjrvJ8+COH3Rag3tVBWrcBZ3/uhhPq5gy9lqw4OkvEws99/5jFs
-X1FJ6MKBgqfuy7yh5s1YfM0ANHYczMmYpZeAcQf2CGAaVfwTTfSlzNLsF2lW/ly7
-yapFzlYSJLGoVE+OHEu8g5SlNACUEfkXw+5Eghh+KzlIN7R6Q7r2ixWNFBC/jWf7
-NKUfJyX8qIG5md1YUeT6GBW9Bm2/1/RiO24JTaYlfLdKK9TYb8sG5B+OLab2DImG
-99CJ25RkAcSobWNF5zD0O6lgOo3cEdB/ksCq3hmtlC/DlLZ/D8CJ+7VuZnS1rR2n
-aQ==`;
 
 const providerSettings: Record<string, ISetting['value']> = {
 	SAML_Custom_Default_provider: provider,
@@ -118,7 +99,6 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 			for (const [setting, value] of Object.entries(providerSettings)) {
 				await updateSetting(setting, value);
 			}
-			// The server reloads its providers a moment after the settings change.
 			await retry(
 				'the provider is loaded',
 				() =>
@@ -154,12 +134,12 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 					.expect(200);
 
 				expect(res.body).to.include(`entityID="${issuer}"`);
-				expect(res.body).to.include(`Location="http://localhost:3000/_saml/validate/${provider}"`);
-				expect(res.body).to.include(`Location="http://localhost:3000/_saml/logout/${provider}/"`);
+				expect(res.body).to.include(`Location="${apiUrl}/_saml/validate/${provider}"`);
+				expect(res.body).to.include(`Location="${apiUrl}/_saml/logout/${provider}/"`);
 			});
 
 			it('should redirect home for an unknown provider', async () => {
-				await request.get('/_saml/metadata/unknown-provider').expect(302).expect('Location', 'http://localhost:3000/home');
+				await request.get('/_saml/metadata/unknown-provider').expect(302).expect('Location', `${apiUrl}/home`);
 			});
 		});
 
@@ -188,7 +168,7 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 
 		describe('POST /_saml/validate/:provider', () => {
 			it('should redirect to the workspace without a SAML response', async () => {
-				await request.post(`/_saml/validate/${provider}`).expect(302).expect('Location', 'http://localhost:3000/');
+				await request.post(`/_saml/validate/${provider}`).expect(302).expect('Location', `${apiUrl}/`);
 			});
 
 			it('should redirect to the workspace for a SAML response that is not a valid assertion', async () => {
@@ -197,7 +177,7 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 					.type('form')
 					.send({ SAMLResponse: Buffer.from('not xml').toString('base64') })
 					.expect(302)
-					.expect('Location', 'http://localhost:3000/');
+					.expect('Location', `${apiUrl}/`);
 			});
 		});
 
@@ -205,7 +185,7 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 			const createdUserIds = new Set<string>();
 
 			const credentialTokenFrom = (location: string) => {
-				const match = /^http:\/\/localhost:3000\/saml\/([^?]+)\?saml_idp_credentialToken=([^&]+)/.exec(location);
+				const match = /\/saml\/([^?]+)\?saml_idp_credentialToken=([^&]+)/.exec(location);
 				expect(match, `a redirect to finish the login, got ${location}`).to.not.be.null;
 				expect(match?.[1]).to.equal(match?.[2]);
 				return match?.[1] as string;
@@ -271,32 +251,32 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 				const xml = responseFor(`saml-idp-user-${Date.now()}`);
 				await postResponse(xml).expect(302);
 
-				await postResponse(xml).expect(302).expect('Location', 'http://localhost:3000/');
+				await postResponse(xml).expect(302).expect('Location', `${apiUrl}/`);
 			});
 
 			it('should refuse a response changed after it was signed', async () => {
 				const username = `saml-idp-user-${Date.now()}`;
 				const xml = responseFor(username).replace(`Name of ${username}`, 'Someone else');
 
-				await postResponse(xml).expect(302).expect('Location', 'http://localhost:3000/');
+				await postResponse(xml).expect(302).expect('Location', `${apiUrl}/`);
 			});
 
 			it('should refuse an unsigned response', async () => {
 				await postResponse(responseFor(`saml-idp-user-${Date.now()}`, { signed: false }))
 					.expect(302)
-					.expect('Location', 'http://localhost:3000/');
+					.expect('Location', `${apiUrl}/`);
 			});
 
 			it('should refuse a response signed by another key', async () => {
 				await postResponse(responseFor(`saml-idp-user-${Date.now()}`, { signingKey: createUntrustedSigningKey() }))
 					.expect(302)
-					.expect('Location', 'http://localhost:3000/');
+					.expect('Location', `${apiUrl}/`);
 			});
 
 			it('should refuse an expired assertion', async () => {
 				await postResponse(responseFor(`saml-idp-user-${Date.now()}`, { notOnOrAfter: new Date(Date.now() - 60_000) }))
 					.expect(302)
-					.expect('Location', 'http://localhost:3000/');
+					.expect('Location', `${apiUrl}/`);
 			});
 		});
 
@@ -334,7 +314,7 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 				await request
 					.get(`/_saml/logout/${provider}/?${createLogoutRequestQuery({ nameID: username, sessionIndex, signed: false })}`)
 					.expect(302)
-					.expect('Location', 'http://localhost:3000/home');
+					.expect('Location', `${apiUrl}/home`);
 
 				expect(await isLoggedIn()).to.be.true;
 			});
@@ -342,7 +322,7 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 			it('should refuse a logout request signed by another key and keep the user logged in', async () => {
 				const query = createLogoutRequestQuery({ nameID: username, sessionIndex, signingKey: createUntrustedSigningKey() });
 
-				await request.get(`/_saml/logout/${provider}/?${query}`).expect(302).expect('Location', 'http://localhost:3000/home');
+				await request.get(`/_saml/logout/${provider}/?${query}`).expect(302).expect('Location', `${apiUrl}/home`);
 
 				expect(await isLoggedIn()).to.be.true;
 			});
@@ -350,7 +330,7 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 			it('should redirect to the workspace for a session no user has', async () => {
 				const query = createLogoutRequestQuery({ nameID: `nobody-${Date.now()}`, sessionIndex: `_nobody-${Date.now()}` });
 
-				await request.get(`/_saml/logout/${provider}/?${query}`).expect(302).expect('Location', 'http://localhost:3000/');
+				await request.get(`/_saml/logout/${provider}/?${query}`).expect(302).expect('Location', `${apiUrl}/`);
 
 				expect(await isLoggedIn()).to.be.true;
 			});
@@ -389,24 +369,25 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 		});
 
 		it('should redirect home for an unknown action', async () => {
-			await request.get(`/_saml/unknown-action/${provider}`).expect(302).expect('Location', 'http://localhost:3000/home');
+			await request.get(`/_saml/unknown-action/${provider}`).expect(302).expect('Location', `${apiUrl}/home`);
 		});
 
 		describe('POST /api/v1/login with a SAML credential token', () => {
 			const createdUserIds = new Set<string>();
 
-			const loginWithSAML = async (credentialToken: string) => {
-				const res = await request.post(api('login')).send({ saml: true, credentialToken });
-				if (res.body?.data?.userId) {
-					createdUserIds.add(res.body.data.userId);
-				}
+			const loginWithSAML = (credentialToken: string) => request.post(api('login')).send({ saml: true, credentialToken });
+
+			const loginAsNewUser = async (credentialToken: string) => {
+				const res = await loginWithSAML(credentialToken);
+				expect(res.status).to.equal(200);
+				createdUserIds.add(res.body.data.userId);
 				return res;
 			};
 
-			const profileFor = (username: string) => ({
+			const profileFor = (username: string, email = `${username}@example.com`) => ({
 				profile: {
 					username,
-					email: `${username}@example.com`,
+					email,
 					cn: `Name of ${username}`,
 					issuer: 'https://idp.example.com',
 					nameID: username,
@@ -418,9 +399,8 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 			it('should create a user from the profile the identity provider sent and log them in', async () => {
 				const username = `saml-user-${Date.now()}`;
 
-				const res = await loginWithSAML(await storeCredential(profileFor(username)));
+				const res = await loginAsNewUser(await storeCredential(profileFor(username)));
 
-				expect(res.status).to.equal(200);
 				const user = await findUserByUsername(username);
 				expect(user).to.have.property('_id', res.body.data.userId);
 				expect(user).to.have.property('name', `Name of ${username}`);
@@ -430,7 +410,7 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 
 			it('should not accept a credential token twice', async () => {
 				const credentialToken = await storeCredential(profileFor(`saml-user-${Date.now()}`));
-				expect((await loginWithSAML(credentialToken)).status).to.equal(200);
+				await loginAsNewUser(credentialToken);
 
 				const res = await loginWithSAML(credentialToken);
 
@@ -439,9 +419,9 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 
 			it('should log in the user an email already belongs to', async () => {
 				const username = `saml-user-${Date.now()}`;
-				const first = await loginWithSAML(await storeCredential(profileFor(username)));
+				const first = await loginAsNewUser(await storeCredential(profileFor(username)));
 
-				const second = await loginWithSAML(await storeCredential(profileFor(username)));
+				const second = await loginWithSAML(await storeCredential(profileFor(`${username}-renamed`, `${username}@example.com`)));
 
 				expect(second.status).to.equal(200);
 				expect(second.body.data.userId).to.equal(first.body.data.userId);
