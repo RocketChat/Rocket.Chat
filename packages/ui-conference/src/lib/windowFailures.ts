@@ -3,8 +3,10 @@ import type { TranslationKey } from '@rocket.chat/ui-contexts';
 
 /** Why a call window has no call to show, when the reader did not ask it to stop. */
 export enum WindowFailure {
-	/** The call could not be created, or was created and could not be entered. */
+	/** The request to create the call, or to enter the one just created, got no answer. */
 	StartFailed = 'start-failed',
+	/** The server answered the start with a no: the room is not this reader's to call in, or it has no calls to offer. */
+	StartRefused = 'start-refused',
 	/** The server answered the join with a no: the call is over, or no longer this reader's. */
 	JoinRefused = 'join-refused',
 	/** The call could not be reached, before it ever connected. */
@@ -35,8 +37,14 @@ export const windowFailures: Record<WindowFailure, WindowFailureState> = {
 		icon: 'warning',
 		variation: 'warning',
 		title: 'Call_start_failed',
-		subtitle: 'Call_connection_failed_description',
+		subtitle: 'Call_start_failed_description',
 		retry: 'Try_again',
+	},
+	[WindowFailure.StartRefused]: {
+		icon: 'circle-exclamation',
+		variation: 'danger',
+		title: 'Call_start_failed',
+		subtitle: 'Call_start_refused_description',
 	},
 	[WindowFailure.JoinRefused]: {
 		icon: 'circle-exclamation',

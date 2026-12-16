@@ -1,8 +1,10 @@
 import type { CallPreferences } from '@rocket.chat/ui-conference/window';
+import { WindowFailure } from '@rocket.chat/ui-conference/window';
 import { useEndpoint, usePermission, useRouter } from '@rocket.chat/ui-contexts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { videoConferenceQueryKeys } from '../../../lib/queryKeys';
+import { isRefusal } from '../../../lib/utils/isRefusal';
 import { useRoomSubscriptionQuery } from './useRoomSubscriptionQuery';
 
 /**
@@ -96,6 +98,17 @@ export const useStartConference = (rid: string) => {
 	// with an empty string, which reads as "Meeting in " and can be confirmed.
 	const noSubscription = !loading && !roomError && !subscription;
 
+	const error = startError ?? roomError ?? capabilitiesError;
+	// An answer stays the same however often it is asked for; only a request that got none is worth another.
+	const refused = error ? isRefusal(error) : noSubscription;
+
+	let failure: WindowFailure | undefined;
+	if (refused) {
+		failure = WindowFailure.StartRefused;
+	} else if (error) {
+		failure = WindowFailure.StartFailed;
+	}
+
 	return {
 		/** The name to offer: what this reader calls the room, which is the natural name for a call in it. */
 		name: subscription?.fname || subscription?.name || '',
@@ -109,17 +122,14 @@ export const useStartConference = (rid: string) => {
 		capabilities: capabilities ?? {},
 		loading,
 		/**
-		 * Anything that stops this screen being answerable. The queries count as much as the mutation does: a
-		 * capabilities or subscription request that failed leaves the preflight with nothing to offer, and
-		 * returning empty defaults would show it anyway.
+		 * What stops this screen being answerable. The queries count as much as the mutation does: a capabilities
+		 * or subscription request that failed leaves the preflight with nothing to offer, and returning empty
+		 * defaults would show it anyway.
 		 */
-		error: startError ?? roomError ?? capabilitiesError ?? (noSubscription ? new Error('conference-room-unavailable') : null),
-		/**
-		 * Asks again for whatever failed, which for a start that failed is going back to the preflight. Nothing
-		 * where asking again cannot help, as with a room this user cannot see.
-		 */
+		failure,
+		/** Asks again for whatever got no answer, which for a start is going back to the preflight. */
 		retry:
-			startError || roomError || capabilitiesError
+			error && !refused
 				? () => {
 						resetStart();
 						if (roomError) {

@@ -113,23 +113,42 @@ it('does not report leaving when the app itself goes away', async () => {
 	expect(leave).not.toHaveBeenCalled();
 });
 
+/** The call window telling the one that opened it where its call is held. */
+const sayCallHeld = (elsewhere: boolean) =>
+	act(() => {
+		window.dispatchEvent(
+			new MessageEvent('message', {
+				origin: window.location.origin,
+				data: { type: 'rocketchat-conference-holder', callId: 'the-call', elsewhere },
+			}),
+		);
+	});
+
 // They are still in the call, on the device that took it over: reporting a leave would end it for them there.
 it('reports nothing for a window that said its call moved somewhere else', async () => {
 	const { watch } = renderWatch();
 	const target = fakeWindow();
 
 	act(() => watch('the-call', target));
-	act(() => {
-		window.dispatchEvent(
-			new MessageEvent('message', {
-				origin: window.location.origin,
-				data: { type: 'rocketchat-conference-moved', callId: 'the-call' },
-			}),
-		);
-	});
+	sayCallHeld(true);
 
 	(target as { closed: boolean }).closed = true;
 	await settle(2_000);
 
 	expect(leave).not.toHaveBeenCalled();
+});
+
+// Rejoining from the window that lost the call takes it back, and that window closing is a leave again.
+it('reports leaving for a window that took its call back', async () => {
+	const { watch } = renderWatch();
+	const target = fakeWindow();
+
+	act(() => watch('the-call', target));
+	sayCallHeld(true);
+	sayCallHeld(false);
+
+	(target as { closed: boolean }).closed = true;
+	await settle(2_000);
+
+	expect(leave).toHaveBeenCalledWith({ callId: 'the-call' });
 });

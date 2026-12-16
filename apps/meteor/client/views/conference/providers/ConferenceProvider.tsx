@@ -22,7 +22,7 @@ import { useConfinedNavigation } from '../hooks/useConfinedNavigation';
 import { useLeaveConferenceOnClose } from '../hooks/useLeaveConferenceOnClose';
 import { useNewCallMessages } from '../hooks/useNewCallMessages';
 import { useProviderPlugin } from '../hooks/useProviderPlugin';
-import { tellOpenerCallMoved } from '../lib/callWindow';
+import { tellOpenerCallHolder } from '../lib/callWindow';
 import { conferencePreflightMedia } from '../lib/conferencePreflightMedia';
 
 const emptyUnreadData = { alert: false, userMentions: 0, unread: 0, groupMentions: 0 } as const;
@@ -137,16 +137,20 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 			void drop();
 
 			if (failure === WindowFailure.JoinedElsewhere) {
-				tellOpenerCallMoved(callId);
+				tellOpenerCallHolder(callId, true);
 			}
 		},
 		[callId, drop],
 	);
 
 	const rejoin = useCallback(() => {
+		if (dropped === WindowFailure.JoinedElsewhere) {
+			tellOpenerCallHolder(callId, false);
+		}
+
 		setDropped(undefined);
 		join({ state: preferences });
-	}, [join, preferences]);
+	}, [callId, dropped, join, preferences]);
 
 	const thread = useMemo(
 		() => ({

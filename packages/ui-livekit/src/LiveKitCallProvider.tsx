@@ -44,9 +44,7 @@ export type LiveKitCallProviderProps = {
 	connect: boolean;
 	/** How the preflight left the devices, read as the call connects. */
 	preferences?: { mic?: boolean; cam?: boolean; micId?: string; camId?: string; speakerId?: string };
-	/** The reader chose to leave. */
 	onLeft: () => void;
-	/** The call stopped without the reader asking: it could not be reached, or it went from under them. */
 	onFailed: (failure: WindowFailure) => void;
 	/** Where the workspace serves RNNoise's worklet and WebAssembly from. */
 	rnnoiseBaseUrl: string;

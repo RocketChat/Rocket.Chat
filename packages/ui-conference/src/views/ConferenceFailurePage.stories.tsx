@@ -24,9 +24,14 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Creating the call failed, or it was created and could not be entered. Trying again returns to the preflight. */
+/** Creating the call, or entering the one just created, got no answer. Trying again returns to the preflight. */
 export const StartFailed: Story = {
 	args: { failure: WindowFailure.StartFailed },
+};
+
+/** The server said no to the start: no permission, no room, or no calls on this workspace. Nothing to retry. */
+export const StartRefused: Story = {
+	args: { failure: WindowFailure.StartRefused },
 };
 
 /** The server said no to the join: the call ended meanwhile, or the reader lost access to it. */

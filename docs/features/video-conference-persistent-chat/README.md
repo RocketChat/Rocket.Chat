@@ -309,19 +309,18 @@ What the window shows depends on whether the server answered about the call or t
 |-------------|--------------------|---------------------------------------------------|
 | Reading the call (`video-conference.info`) | `ConferenceUnauthorizedPage` | "Something went wrong" with **Retry** |
 | Joining it (`video-conference.join`) | "Couldn't join the call" with **Close** | "Something went wrong" with **Retry**, back to the preflight |
-| The start screen (the room, the capabilities, creating the call, entering a direct call) | "Couldn't start the call" with **Try again** and **Close** | the same |
+| The start screen (the room, the capabilities, creating the call, entering a direct call) | "Couldn't start the call" with **Close** | "Couldn't start the call" with **Try again** and **Close** |
 
-`isRefusal` tells the two columns apart by HTTP status: a 4xx is an answer, except 408 and 429, which are about the
-request and not about the call. The REST client replaces a failed response with its body, so the status is kept
-beside the body (`errorStatus.ts`) for `isRefusal` to read. `video-conference.info` answers a missing call and one
-that is not the reader's with the same 400, so the window cannot tell those two apart.
+The two columns are told apart by HTTP status: a 4xx is an answer, except 408 and 429, which are about the request
+and not about the call. An answer is the same however often it is asked for, so no page in the first column offers
+to ask again. A room the reader cannot see counts as one on the start screen. `video-conference.info` answers a
+missing call and one that is not the reader's with the same 400, so the window cannot tell those two apart.
 
 A group call that was created and could not be entered is not started again: it is already announced in its room
 and cannot be cancelled. The start screen moves to that call's page unjoined, where its preflight offers to join it.
 A direct call is cancelled, which stops the ring, and the start screen offers to try again.
 
-The states the window words itself are one table, `windowFailures` in `@rocket.chat/ui-conference`, drawn by
-`ConferenceFailurePage`.
+Every state the window words itself comes from one table in `@rocket.chat/ui-conference`, drawn by one page.
 
 ## Chat Panel
 

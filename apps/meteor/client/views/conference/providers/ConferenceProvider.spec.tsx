@@ -5,7 +5,7 @@ import { userEvent } from '@testing-library/user-event';
 
 import type { EmbeddedCallProviderProps } from '../../../lib/videoConference/embeddedCallProviders';
 import { embeddedCallProviders } from '../../../lib/videoConference/embeddedCallProviders';
-import { closeCallWindow, tellOpenerCallMoved } from '../lib/callWindow';
+import { closeCallWindow, tellOpenerCallHolder } from '../lib/callWindow';
 import ConferenceProvider from './ConferenceProvider';
 
 // The product's room, which this provider only hands on as a node.
@@ -14,7 +14,7 @@ jest.mock('../../../lib/e2ee/rocketchat.e2e', () => ({ e2e: { decryptMessage: je
 jest.mock('../lib/callWindow', () => ({
 	...jest.requireActual('../lib/callWindow'),
 	closeCallWindow: jest.fn(),
-	tellOpenerCallMoved: jest.fn(),
+	tellOpenerCallHolder: jest.fn(),
 }));
 
 const callId = 'call-id';
@@ -135,5 +135,15 @@ it('reports no departure from a window that lost the call to another device', as
 
 	expect(leave).not.toHaveBeenCalled();
 	// The window that opened this one watches it, and would report the leave itself otherwise.
-	expect(tellOpenerCallMoved).toHaveBeenCalledWith(callId);
+	expect(tellOpenerCallHolder).toHaveBeenCalledWith(callId, true);
+});
+
+it('tells the window that opened it when it takes the call back', async () => {
+	await renderJoined();
+	fail(WindowFailure.JoinedElsewhere);
+	await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('joined-elsewhere'));
+
+	await userEvent.click(screen.getByRole('button', { name: 'rejoin' }));
+
+	expect(tellOpenerCallHolder).toHaveBeenLastCalledWith(callId, false);
 });

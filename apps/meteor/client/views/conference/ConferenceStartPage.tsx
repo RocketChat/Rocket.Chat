@@ -1,4 +1,4 @@
-import { ConferenceFailurePage, ConferencePreflight, WindowFailure } from '@rocket.chat/ui-conference/window';
+import { ConferenceFailurePage, ConferencePreflight } from '@rocket.chat/ui-conference/window';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -24,12 +24,12 @@ const ConferenceStartPage = ({ rid }: ConferenceStartPageProps) => {
 	useConfinedNavigation();
 
 	const { t } = useTranslation();
-	const { name, isDirect, canRing, capabilities, loading, error, retry, starting, start } = useStartConference(rid);
+	const { name, isDirect, canRing, capabilities, loading, failure, retry, starting, start } = useStartConference(rid);
 	// Kept here because the preflight is gone while a failed start is on screen.
 	const [chosenName, setChosenName] = useState<string>();
 
-	if (error) {
-		return <ConferenceFailurePage failure={WindowFailure.StartFailed} onRetry={retry} onClose={closeCallWindow} />;
+	if (failure) {
+		return <ConferenceFailurePage failure={failure} onRetry={retry} onClose={closeCallWindow} />;
 	}
 
 	if (loading) {

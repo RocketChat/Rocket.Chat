@@ -34,7 +34,7 @@ started while it was licensed outlives the license: from then on nobody can join
 The window closes only when the reader asks: the Leave button, or closing it themselves. A call that could not be
 reached, or that went from under them, leaves the window open on a page that says why.
 
-The embedded provider is told the two apart (`onLeft` and `onFailed`), and `onFailed` names the failure (`WindowFailure`):
+The embedded provider reports the two apart, and a call that stopped comes with the failure it stopped for:
 
 | Failure | When | Offered |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ The embedded provider is told the two apart (`onLeft` and `onFailed`), and `onFa
   window from the page reports the departure as closing it always does.
 - **Losing the call to another device reports nothing**, on close either: the reader is still in the call. The window
   also tells the one that opened it, which [watches it](../video-conference-persistent-chat/README.md#the-window-that-opened-the-call-watches-it)
-  and would report the leave itself.
+  and would report the leave itself. Rejoining from this window takes the call back, and tells it that too.
 - **Rejoining skips the preflight.** It asks `video-conference.join` again with the microphone and camera on or off
   as the reader left them.
 

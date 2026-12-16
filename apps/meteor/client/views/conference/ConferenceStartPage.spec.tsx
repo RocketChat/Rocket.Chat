@@ -122,6 +122,20 @@ it('says the call could not be started and goes back to the preflight to try aga
 	expect(screen.getByLabelText('Call_name')).toHaveValue('Release planning');
 });
 
+// The server's answer would be the same the next time, so offering to ask again is offering nothing.
+it('offers no second try for a start the server refused', async () => {
+	start.mockImplementationOnce(() => {
+		throw Object.assign(new Error('not-allowed'), { success: false });
+	});
+	renderStart();
+
+	await userEvent.click(await screen.findByRole('button', { name: 'Start_call' }));
+
+	expect(await screen.findByText('Call_start_refused_description')).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Try_again' })).not.toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+});
+
 // Trying again from the start screen would create the conference, and announce it in the room, a second time.
 it('goes to the conference it created when entering it failed, rather than offering to start another', async () => {
 	join.mockImplementationOnce(() => {

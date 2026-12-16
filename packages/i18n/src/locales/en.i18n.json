@@ -1330,6 +1330,8 @@
   "Call_ringer_volume": "Call ringer volume",
   "Call_ringer_volume_hint": "For all incoming voice and video call notifications",
   "Call_start_failed": "Couldn't start the call",
+  "Call_start_failed_description": "Check your network and try again. If it keeps happening, talk to your workspace administrator.",
+  "Call_start_refused_description": "You may not be allowed to start a call in this room, or calls may not be set up on this workspace.",
   "Call_started": "Call started",
   "Call_terminated": "Call terminated",
   "Call_transfered_to__name__": "Call transfered to {{name}}",

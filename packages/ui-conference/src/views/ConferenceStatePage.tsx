@@ -8,7 +8,6 @@ type ConferenceStateAction = { label: string; onClick: () => void };
 
 type ConferenceStatePageProps = {
 	icon: IconName;
-	/** `warning` where the call is still there to go back to. */
 	variation?: 'warning' | 'danger';
 	title: string;
 	subtitle?: ReactNode;
@@ -32,7 +31,7 @@ const ConferenceStatePage = ({ icon, variation = 'danger', title, subtitle, acti
 		<Page background='tint'>
 			<PageHeader title={t('Video_Conference')} />
 			<PageContent display='flex' alignItems='center' justifyContent='center'>
-				<States>
+				<States role='alert'>
 					<StatesIcon name={icon} variation={variation} />
 					<StatesTitle>{title}</StatesTitle>
 					{subtitle && <StatesSubtitle>{subtitle}</StatesSubtitle>}

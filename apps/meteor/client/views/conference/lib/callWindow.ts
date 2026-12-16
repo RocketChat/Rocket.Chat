@@ -39,23 +39,34 @@ export const closeCallWindow = (): void => {
 	setTimeout(() => window.location.assign(_relativeToSiteRootUrl('/home')), CLOSE_GRACE);
 };
 
-const CALL_MOVED = 'rocketchat-conference-moved';
+const CALL_HOLDER = 'rocketchat-conference-holder';
 
-type CallMovedMessage = { type: typeof CALL_MOVED; callId: string };
+type CallHolder = { callId: string; elsewhere: boolean };
 
-const isCallMovedMessage = (data: unknown): data is CallMovedMessage =>
-	typeof data === 'object' && data !== null && 'type' in data && data.type === CALL_MOVED && 'callId' in data;
+type CallHolderMessage = CallHolder & { type: typeof CALL_HOLDER };
+
+const isCallHolderMessage = (data: unknown): data is CallHolderMessage =>
+	typeof data === 'object' &&
+	data !== null &&
+	'type' in data &&
+	data.type === CALL_HOLDER &&
+	'callId' in data &&
+	typeof data.callId === 'string' &&
+	'elsewhere' in data &&
+	typeof data.elsewhere === 'boolean';
 
 /**
- * Tells the window that opened this one that the call is now held somewhere else, so this window going away is
- * not the reader leaving it.
+ * Tells the window that opened this one where the call is held. Held elsewhere, this window going away is not
+ * the reader leaving it.
  */
-export const tellOpenerCallMoved = (callId: string): void => {
+export const tellOpenerCallHolder = (callId: string, elsewhere: boolean): void => {
 	const opener: Window | null = window.opener;
 
-	opener?.postMessage({ type: CALL_MOVED, callId } satisfies CallMovedMessage, window.location.origin);
+	opener?.postMessage({ type: CALL_HOLDER, callId, elsewhere } satisfies CallHolderMessage, window.location.origin);
 };
 
-/** The call a window of ours said has moved, if that is what the message says. */
-export const movedCallIn = (event: MessageEvent<unknown>): string | undefined =>
-	event.origin === window.location.origin && isCallMovedMessage(event.data) ? event.data.callId : undefined;
+/** What a window of ours said about where its call is held, if that is what the message says. */
+export const callHolderIn = (event: MessageEvent<unknown>): CallHolder | undefined =>
+	event.origin === window.location.origin && isCallHolderMessage(event.data)
+		? { callId: event.data.callId, elsewhere: event.data.elsewhere }
+		: undefined;
