@@ -263,7 +263,7 @@ them as `specs/hosted-muc.md R4` or `hosted-muc D5`.
 Open questions, in intents and specs alike, are numbered `Q1`, `Q2`, … and never renumbered,
 so a tracker issue or a review comment can cite `federation-authorization Q2`. An answered
 question keeps its number with the text struck through and a pointer to where the answer
-went: a requirement, a constraint, or an ADR.
+went: a requirement, an Out of scope entry, a constraint, an ADR, or the plan.
 
 Every `D` heading is an anchor. The skipped test that pins the defect, end-to-end or
 integration, carries a comment with the relative path and the anchor, for example

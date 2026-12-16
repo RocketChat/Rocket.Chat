@@ -85,8 +85,13 @@ without seeing them. Go on if the user asks.
    block it. Do not change the status yourself: that edit is the reviewer's, in the PR.
 
 When the user answers an open question in this session, one the spec had or one the review
-added, write the answer as `R` text that says it is a Rocket.Chat decision, or as an Out of
-scope entry, and strike the question through, naming what answers it.
+added, and the answer settles what a peer, a user or the database could observe, write it
+as `R` text that says it is a Rocket.Chat decision, or as an Out of scope entry for what it
+leaves out. Rewrite in place an `R` the answer changes, even when its meaning changes, and
+strike through one it removes, naming the question: the choice is the user's. An answer
+about how the code is built, such as which module owns a piece of state, goes into the
+question for the plan to state as decided. Either way, strike the question through, naming
+what answers it.
 
 ## Boundaries
 
