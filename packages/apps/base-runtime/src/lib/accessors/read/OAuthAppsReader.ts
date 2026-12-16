@@ -1,17 +1,16 @@
 import type { IOAuthApp } from '@rocket.chat/apps-engine/definition/accessors/IOAuthApp';
 import type { IOAuthAppsReader } from '@rocket.chat/apps-engine/definition/accessors/IOAuthAppsReader';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
-import type * as Messenger from '../../messenger';
+import type { HostClient } from '../../host';
 
 export class OAuthAppsReader implements IOAuthAppsReader {
-	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
+	constructor(private readonly host: HostClient) {}
 
 	public async getOAuthAppById(id: string): Promise<IOAuthApp> {
-		return bridgeCall<IOAuthApp>(this.senderFn, 'getOAuthAppsBridge', 'doGetByid', id, 'APP_ID');
+		return this.host.request('oauthApps.getById', { id }) as Promise<IOAuthApp>;
 	}
 
 	public async getOAuthAppByName(name: string): Promise<Array<IOAuthApp>> {
-		return bridgeCall<Array<IOAuthApp>>(this.senderFn, 'getOAuthAppsBridge', 'doGetByName', name, 'APP_ID');
+		return this.host.request('oauthApps.getByName', { name }) as Promise<Array<IOAuthApp>>;
 	}
 }

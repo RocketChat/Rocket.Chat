@@ -11,11 +11,10 @@ subprocess (`packages/apps/base-runtime/`, run by `node-runtime`).
   [`docs/proposals/apps-runtime-sdk-ipc`](../../../docs/proposals/apps-runtime-sdk-ipc/README.md)
 
 > **Status: this project holds the control frames, the JSON-RPC envelope, the error codes, the two
-> serialization modules, the RPC machinery and the first part of the app→host contract.** The
-> contract declares the `email`, `livechat`, `message`, `role`, `room`, `runtime` and `user`
-> domains. The other domains follow in the pull request D2 of the stack, and E deletes the legacy
-> `bridges:` path (see ADR 0014 and the delivery plan). Everything marked ⏳ is a decision of
-> ADR 0014 that a later pull request delivers.
+> serialization modules, the RPC machinery and the app→host contract.** The contract declares every
+> domain that the subprocess calls. E deletes the legacy `bridges:` path, which the subprocess no
+> longer sends (see ADR 0014 and the delivery plan). Everything marked ⏳ is a decision of ADR 0014
+> that a later pull request delivers.
 
 ## Channels
 
@@ -61,12 +60,11 @@ HOST ──request──▶ APP
   _zPING                                      bare string, liveness (10s, 1s timeout, 4 misses → restart)
 
 APP ──request──▶ HOST
-  today   bridges:{getXBridge}:{do*}          positional params with an 'APP_ID' sentinel;
-                                              reaches the methods of the domains that D2 has
-                                              not moved yet; E deletes it
+  legacy  bridges:{getXBridge}:{do*}          positional params with an 'APP_ID' sentinel; the
+                                              host still answers it, but the subprocess no longer
+                                              sends it. ⏳ E deletes it
   now     {domain}.{procedure}                one named object as params, declared in a contract;
-                                              the email, livechat, message, role, room and user
-                                              domains. ⏳ D2 moves the other domains
+                                              every domain
 
 APP ──notification──▶ HOST
   runtime.ready                               params {}
@@ -97,8 +95,8 @@ dispatch key. (`api:call` also folds `httpMethod` into params, because an API pa
   names for the five flattened families are not scheduled (ADR 0014, follow-ups).
 - **App→host** uses a dotted procedure path, `domain.procedure`, for example `role.getCustomRoles`.
   The wire method is the path verbatim, and the host looks it up in one map. A domain or a
-  procedure name holds no dot. ⏳ D2 declares the other domains. Until then the
-  `bridges:{getXBridge}:{do*}` methods stay, and E deletes them.
+  procedure name holds no dot. ⏳ The host still answers the `bridges:{getXBridge}:{do*}` methods
+  until E deletes them.
 
 ### Direction asymmetries
 
@@ -115,15 +113,19 @@ controller sets from the connection. No input declares a field named `appId`, an
 value reads `'APP_ID'` reaches the handler unchanged.
 
 On a `bridges:` method the host still takes the caller identity from the `'APP_ID'` sentinel in the
-positional params. ⏳ D2 moves the remaining domains, and E deletes that path. An app id that
-the app supplies as an argument becomes a `targetAppId` field of the input in the pull request that
-moves its bridge, for example `user.deleteUsersCreatedByApp`.
+positional params. ⏳ E deletes that path. An app id that the app supplies as an argument is a
+`targetAppId` field of the input, for example in `user.deleteUsersCreatedByApp` and the three
+`moderation` procedures.
 
 An input schema does not check the unlisted keys of a loose nested object, so an app id can still
 travel inside one. When the host method reads such a nested app id, the handler replaces it with
 `ctx.appId` or removes it. In the `livechat` domain, `resolveVisitor` and `updateVisitorExternalId`
 drop the `appId` of the external id. In the `user` domain, `create` replaces the `appId` of the new
-user's descriptor when the descriptor carries one. ⏳ D2 adds `http.call`.
+user's descriptor when the descriptor carries one. `http.call` sets the app id of the request.
+`scheduler` appends the app id to a job id that does not end in it, because the suffix names the
+app whose processor runs. `uiInteraction.notifyUser` sets the app id of the interaction and of its
+view. `oauthApps.update` replaces the app id that the fields of the update carry.
+`appResource.registerOutboundProvider` sets the app id of the provider.
 
 ## The RPC machinery
 
@@ -222,17 +224,34 @@ not import Zod.
 
 | Domain | Procedures | Kind |
 | --- | --- | --- |
+| `appResource` | `provideSlashCommand`, `modifySlashCommand`, `enableSlashCommand`, `disableSlashCommand`, `provideApi`, `listApis`, `registerProcessors`, `registerActionButton`, `registerExternalComponent`, `provideVideoConfProvider`, `registerOutboundProvider`, `provideSetting`, `getSettingById`, `updateSettingValue`, `updateSettingSelectOptions` | request |
+| `callHistory` | `getById`, `getByCallId`, `search` | request |
+| `cloudWorkspace` | `getWorkspaceToken` | request |
+| `contact` | `getById`, `verifyContact`, `addContactEmail` | request |
 | `email` | `sendEmail` | request |
+| `environmentalVariable` | `getValueByName`, `isReadable`, `isSet` | request |
+| `http` | `call` | request |
+| `internal` | `getUsernamesOfRoomById` | request |
 | `livechat` | `isOnline`, `isOnlineAsync`, `createMessage`, `createVisitor`, `createAndReturnVisitor`, `findVisitors`, `findVisitorById`, `findVisitorByEmail`, `findVisitorByToken`, `findVisitorByPhoneNumber`, `resolveVisitor`, `transferVisitor`, `updateVisitorExternalId`, `createRoom`, `closeRoom`, `countOpenRoomsByAgentId`, `findOpenRoomsByAgentId`, `findRooms`, `findDepartmentByIdOrName`, `findDepartmentsEnabledWithAgents`, `fetchLivechatRoomMessages`, `setCustomFields` | request |
 | `message` | `create`, `update`, `notifyUser`, `notifyRoom`, `typing`, `getById`, `delete`, `addReaction`, `removeReaction` | request |
+| `moderation` | `report`, `dismissReportsByMessageId`, `dismissReportsByUserId` | request |
+| `oauthApps` | `create`, `getById`, `getByName`, `update`, `delete` | request |
+| `persistence` | `create`, `createWithAssociations`, `readById`, `readByAssociations`, `remove`, `removeByAssociations`, `update`, `updateByAssociations` | request |
 | `role` | `getOneByIdOrName`, `getCustomRoles` | request |
 | `room` | `create`, `getById`, `getByName`, `getCreatorById`, `getCreatorByName`, `getDirectByUsernames`, `getMembers`, `getAllRooms`, `update`, `createDiscussion`, `delete`, `getModerators`, `getOwners`, `getLeaders`, `getMessages`, `removeUsers`, `getUnreadByUser`, `getUserUnreadMessageCount` | request |
 | `runtime` | `ready`, `log`, `unhandledRejection`, `uncaughtException` | notification |
+| `scheduler` | `scheduleOnce`, `scheduleRecurring`, `cancelJob`, `cancelAllJobs` | request |
+| `serverSetting` | `getOneById`, `hideGroup`, `hideSetting`, `isReadableById`, `updateOne`, `incrementValue` | request |
+| `thread` | `getById` | request |
+| `uiInteraction` | `notifyUser` | request |
+| `upload` | `getById`, `getBuffer`, `createUpload` | request |
 | `user` | `getById`, `getByUsername`, `getBySipExtension`, `getAppUser`, `create`, `update`, `getUserUnreadMessageCount`, `getUserRoomIds`, `deleteUsersCreatedByApp`, `deactivate`, `setActiveState`, `endActiveState` | request |
+| `videoConference` | `getById`, `create`, `update` | request |
 
 `index.ts` exports `hostContract` and its type. `shared.ts` holds the schemas that more than one
 domain uses: `Ref` (an object checked on its `id`), and the shapes of a message, a room and a user.
-The host binds the handlers in `src/server/runtime/hostContract/`. ⏳ D2 adds the other domains.
+The host binds the handlers in `src/server/runtime/hostContract/`. The eight registration
+procedures of `appResource` answer `null` without a host call while the subprocess restarts.
 
 ## Control frames and the envelope
 

@@ -1,18 +1,17 @@
 import type { IServerSettingRead } from '@rocket.chat/apps-engine/definition/accessors';
 import type { ISetting } from '@rocket.chat/apps-engine/definition/settings';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
-import type * as Messenger from '../../messenger';
+import type { HostClient } from '../../host';
 
 export class ServerSettingRead implements IServerSettingRead {
-	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
+	constructor(private readonly host: HostClient) {}
 
 	public getOneById(id: string): Promise<ISetting> {
-		return bridgeCall<ISetting>(this.senderFn, 'getServerSettingBridge', 'doGetOneById', id, 'APP_ID');
+		return this.host.request('serverSetting.getOneById', { id }) as Promise<ISetting>;
 	}
 
 	public async getValueById(id: string): Promise<any> {
-		const set = (await bridgeCall(this.senderFn, 'getServerSettingBridge', 'doGetOneById', id, 'APP_ID')) as ISetting;
+		const set = await this.host.request('serverSetting.getOneById', { id });
 
 		// The host accessor checks `typeof set === 'undefined'`, but across the RPC boundary an
 		// absent (undefined) host return is serialized as null, so both must be treated as "not found".
@@ -32,6 +31,6 @@ export class ServerSettingRead implements IServerSettingRead {
 	}
 
 	public isReadableById(id: string): Promise<boolean> {
-		return bridgeCall<boolean>(this.senderFn, 'getServerSettingBridge', 'doIsReadableById', id, 'APP_ID');
+		return this.host.request('serverSetting.isReadableById', { id }) as Promise<boolean>;
 	}
 }

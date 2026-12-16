@@ -28,7 +28,6 @@ import type { ISlashCommand } from '@rocket.chat/apps-engine/definition/slashcom
 import type { IVideoConfProvider } from '@rocket.chat/apps-engine/definition/videoConfProviders/IVideoConfProvider';
 
 import { AppObjectRegistry } from '../../AppObjectRegistry';
-import { bridgeCall } from '../bridges/bridgeCall';
 import { createHostClient } from '../host';
 import * as Messenger from '../messenger';
 import { EnvironmentalVariableRead } from './environment/EnvironmentalVariableRead';
@@ -106,7 +105,7 @@ export class AppAccessors {
 	constructor(private readonly senderFn: typeof Messenger.sendRequest) {
 		// `getReader()` bakes the notifier into the Reader, so the notifier has to be
 		// resolvable before this line runs -- `getNotifier()` creates it on demand.
-		this.http = new Http(this.getReader(), this.getPersistence(), this.httpExtend, this.getSenderFn());
+		this.http = new Http(this.getReader(), this.getPersistence(), this.httpExtend, createHostClient(this.senderFn));
 	}
 
 	public getSenderFn() {
@@ -118,9 +117,9 @@ export class AppAccessors {
 			// App settings, server settings and environment variables all run locally now; app
 			// settings reach the host ProxiedApp storage item through the internal AppResourceBridge.
 			this.environmentRead = new EnvironmentRead(
-				new SettingRead(this.senderFn),
-				new ServerSettingRead(this.senderFn),
-				new EnvironmentalVariableRead(this.senderFn),
+				new SettingRead(createHostClient(this.senderFn)),
+				new ServerSettingRead(createHostClient(this.senderFn)),
+				new EnvironmentalVariableRead(createHostClient(this.senderFn)),
 			);
 		}
 
@@ -129,7 +128,10 @@ export class AppAccessors {
 
 	public getEnvironmentWrite() {
 		if (!this.environmentWriter) {
-			this.environmentWriter = new EnvironmentWrite(new SettingUpdater(this.senderFn), new ServerSettingUpdater(this.senderFn));
+			this.environmentWriter = new EnvironmentWrite(
+				new SettingUpdater(createHostClient(this.senderFn)),
+				new ServerSettingUpdater(createHostClient(this.senderFn)),
+			);
 		}
 
 		return this.environmentWriter;
@@ -137,27 +139,27 @@ export class AppAccessors {
 
 	public getConfigurationModify() {
 		if (!this.configModifier) {
-			const { senderFn } = this;
+			const host = createHostClient(this.senderFn);
 
 			const slashCommandsModify: ISlashCommandsModify = {
 				modifySlashCommand(slashcommand: ISlashCommand) {
 					// Store the slashcommand instance to use when the Apps-Engine calls the slashcommand
 					AppObjectRegistry.set(`slashcommand:${slashcommand.command}`, slashcommand);
 
-					return bridgeCall<void>(senderFn, 'getAppResourceBridge', 'doModifySlashCommand', slashcommand, 'APP_ID');
+					return host.request('appResource.modifySlashCommand', { command: slashcommand });
 				},
 				disableSlashCommand(command: string) {
-					return bridgeCall<void>(senderFn, 'getAppResourceBridge', 'doDisableSlashCommand', command, 'APP_ID');
+					return host.request('appResource.disableSlashCommand', { command });
 				},
 				enableSlashCommand(command: string) {
-					return bridgeCall<void>(senderFn, 'getAppResourceBridge', 'doEnableSlashCommand', command, 'APP_ID');
+					return host.request('appResource.enableSlashCommand', { command });
 				},
 			};
 
 			this.configModifier = {
-				scheduler: new SchedulerModify(this.senderFn),
+				scheduler: new SchedulerModify(createHostClient(this.senderFn)),
 				slashCommands: slashCommandsModify,
-				serverSettings: new ServerSettingsModify(this.senderFn),
+				serverSettings: new ServerSettingsModify(createHostClient(this.senderFn)),
 			};
 		}
 
@@ -166,7 +168,7 @@ export class AppAccessors {
 
 	public getConfigurationExtend() {
 		if (!this.configExtender) {
-			const { senderFn } = this;
+			const host = createHostClient(this.senderFn);
 
 			const apiExtend: IApiExtend = {
 				async provideApi(api: IApi) {
@@ -179,12 +181,13 @@ export class AppAccessors {
 						AppObjectRegistry.set(`api:${endpoint.path}`, endpoint);
 					});
 
-					await bridgeCall(senderFn, 'getAppResourceBridge', 'doProvideApi', api, 'APP_ID');
+					await host.request('appResource.provideApi', { api });
 
 					// Let's call the listApis method to cache the info from the endpoints
 					// Also, since this is a side-effect, we do it async so we can return to the caller
-					bridgeCall(senderFn, 'getAppResourceBridge', 'doListApis', 'APP_ID')
-						.then((endpoints) => apiEndpoints.push(...(endpoints as IApiEndpointMetadata[])))
+					host
+						.request('appResource.listApis', {})
+						.then((endpoints) => apiEndpoints.push(...endpoints))
 						.catch(() => undefined);
 				},
 			};
@@ -196,7 +199,7 @@ export class AppAccessors {
 						AppObjectRegistry.set(`scheduler:${processor.id}`, processor);
 					});
 
-					return bridgeCall<void | Array<string>>(senderFn, 'getAppResourceBridge', 'doRegisterProcessors', processors, 'APP_ID');
+					return host.request('appResource.registerProcessors', { processors });
 				},
 			};
 
@@ -205,18 +208,18 @@ export class AppAccessors {
 					// Store the videoConfProvider instance to use when the Apps-Engine calls the videoConfProvider
 					AppObjectRegistry.set(`videoConfProvider:${provider.name}`, provider);
 
-					return bridgeCall<void>(senderFn, 'getAppResourceBridge', 'doProvideVideoConfProvider', provider, 'APP_ID');
+					return host.request('appResource.provideVideoConfProvider', { provider });
 				},
 			};
 
 			const outboundCommunication: IOutboundCommunicationProviderExtend = {
 				registerEmailProvider(provider: IOutboundEmailMessageProvider) {
 					AppObjectRegistry.set(`outboundCommunication:${provider.name}-${provider.type}`, provider);
-					return bridgeCall<void>(senderFn, 'getAppResourceBridge', 'doRegisterOutboundProvider', provider, 'APP_ID');
+					return host.request('appResource.registerOutboundProvider', { provider });
 				},
 				registerPhoneProvider(provider: IOutboundPhoneMessageProvider) {
 					AppObjectRegistry.set(`outboundCommunication:${provider.name}-${provider.type}`, provider);
-					return bridgeCall<void>(senderFn, 'getAppResourceBridge', 'doRegisterOutboundProvider', provider, 'APP_ID');
+					return host.request('appResource.registerOutboundProvider', { provider });
 				},
 			};
 
@@ -225,7 +228,7 @@ export class AppAccessors {
 					// Store the slashcommand instance to use when the Apps-Engine calls the slashcommand
 					AppObjectRegistry.set(`slashcommand:${slashcommand.command}`, slashcommand);
 
-					return bridgeCall<void>(senderFn, 'getAppResourceBridge', 'doProvideSlashCommand', slashcommand, 'APP_ID');
+					return host.request('appResource.provideSlashCommand', { command: slashcommand });
 				},
 			};
 
@@ -234,19 +237,19 @@ export class AppAccessors {
 				// is async over the bridge; fire-and-forget matches the contract. The host manager
 				// logs-and-refuses rather than throwing, so there is no rejection to surface here.
 				registerButton(button) {
-					void bridgeCall(senderFn, 'getAppResourceBridge', 'doRegisterActionButton', button, 'APP_ID').catch(() => undefined);
+					void host.request('appResource.registerActionButton', { button }).catch(() => undefined);
 				},
 			};
 
 			const settings: ISettingsExtend = {
 				provideSetting(setting) {
-					return bridgeCall<void>(senderFn, 'getAppResourceBridge', 'doProvideSetting', setting, 'APP_ID');
+					return host.request('appResource.provideSetting', { setting });
 				},
 			};
 
 			const externalComponents: IExternalComponentsExtend = {
 				register(externalComponent) {
-					return bridgeCall<void>(senderFn, 'getAppResourceBridge', 'doRegisterExternalComponent', externalComponent, 'APP_ID');
+					return host.request('appResource.registerExternalComponent', { externalComponent });
 				},
 			};
 
@@ -283,28 +286,28 @@ export class AppAccessors {
 	public getReader() {
 		if (!this.reader) {
 			const environmentReader = new EnvironmentRead(
-				new SettingRead(this.senderFn),
-				new ServerSettingRead(this.senderFn),
-				new EnvironmentalVariableRead(this.senderFn),
+				new SettingRead(createHostClient(this.senderFn)),
+				new ServerSettingRead(createHostClient(this.senderFn)),
+				new EnvironmentalVariableRead(createHostClient(this.senderFn)),
 			);
 
 			this.reader = new Reader(
 				environmentReader,
 				new MessageRead(createHostClient(this.senderFn)),
-				new PersistenceRead(this.senderFn),
+				new PersistenceRead(createHostClient(this.senderFn)),
 				new RoomRead(createHostClient(this.senderFn)),
 				new UserRead(createHostClient(this.senderFn)),
 				this.getNotifier(),
 				new LivechatRead(createHostClient(this.senderFn)),
-				new UploadRead(this.senderFn),
-				new CloudWorkspaceRead(this.senderFn),
-				new VideoConferenceRead(this.senderFn),
-				new ContactRead(this.senderFn),
-				new OAuthAppsReader(this.senderFn),
-				new ThreadRead(this.senderFn),
+				new UploadRead(createHostClient(this.senderFn)),
+				new CloudWorkspaceRead(createHostClient(this.senderFn)),
+				new VideoConferenceRead(createHostClient(this.senderFn)),
+				new ContactRead(createHostClient(this.senderFn)),
+				new OAuthAppsReader(createHostClient(this.senderFn)),
+				new ThreadRead(createHostClient(this.senderFn)),
 				new RoleRead(createHostClient(this.senderFn)),
 				new ExperimentalRead(this.senderFn),
-				new CallHistoryRead(this.senderFn),
+				new CallHistoryRead(createHostClient(this.senderFn)),
 			);
 		}
 
@@ -319,10 +322,10 @@ export class AppAccessors {
 				getExtender: this.getExtender.bind(this),
 				getDeleter: () => new ModifyDeleter(this.senderFn),
 				getNotifier: () => this.getNotifier(),
-				getUiController: () => new UIController(this.senderFn),
-				getScheduler: () => new SchedulerModify(this.senderFn),
-				getOAuthAppsModifier: () => new OAuthAppsModify(this.senderFn),
-				getModerationModifier: () => new ModerationModify(this.senderFn),
+				getUiController: () => new UIController(createHostClient(this.senderFn)),
+				getScheduler: () => new SchedulerModify(createHostClient(this.senderFn)),
+				getOAuthAppsModifier: () => new OAuthAppsModify(createHostClient(this.senderFn)),
+				getModerationModifier: () => new ModerationModify(createHostClient(this.senderFn)),
 			};
 		}
 
@@ -331,7 +334,7 @@ export class AppAccessors {
 
 	public getPersistence() {
 		if (!this.persistence) {
-			this.persistence = new Persistence(this.senderFn);
+			this.persistence = new Persistence(createHostClient(this.senderFn));
 		}
 
 		return this.persistence;

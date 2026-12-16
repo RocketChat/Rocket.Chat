@@ -18,7 +18,7 @@ const senderFn = (r: any) =>
 		},
 	});
 
-describe('ConfigurationExtend/Modify + app settings (base-runtime, via AppResourceBridge)', () => {
+describe('ConfigurationExtend/Modify + app settings (base-runtime, via the appResource domain)', () => {
 	beforeEach(() => {
 		AppObjectRegistry.clear();
 		AppObjectRegistry.set('id', 'deno-test');
@@ -31,7 +31,7 @@ describe('ConfigurationExtend/Modify + app settings (base-runtime, via AppResour
 		AppObjectRegistry.clear();
 	});
 
-	it('provideSlashCommand stashes the instance and calls doProvideSlashCommand', async () => {
+	it('provideSlashCommand stashes the instance and sends appResource.provideSlashCommand', async () => {
 		const spy = mock.fn(senderFn);
 		const configExtend = new AppAccessors(spy).getConfigurationExtend();
 
@@ -39,11 +39,11 @@ describe('ConfigurationExtend/Modify + app settings (base-runtime, via AppResour
 		await configExtend.slashCommands.provideSlashCommand(command);
 
 		assert.strictEqual(AppObjectRegistry.get('slashcommand:my-cmd'), command);
-		assert.strictEqual((spy.mock.calls[0].arguments[0] as any).method, 'bridges:getAppResourceBridge:doProvideSlashCommand');
-		assert.strictEqual((spy.mock.calls[0].arguments[0] as any).params[1], 'APP_ID');
+		assert.strictEqual((spy.mock.calls[0].arguments[0] as any).method, 'appResource.provideSlashCommand');
+		assert.strictEqual((spy.mock.calls[0].arguments[0] as any).params.command, command);
 	});
 
-	it('registerProcessors stashes each processor and calls doRegisterProcessors', async () => {
+	it('registerProcessors stashes each processor and sends appResource.registerProcessors', async () => {
 		const spy = mock.fn(senderFn);
 		const configExtend = new AppAccessors(spy).getConfigurationExtend();
 
@@ -52,11 +52,11 @@ describe('ConfigurationExtend/Modify + app settings (base-runtime, via AppResour
 		assert.ok(AppObjectRegistry.get('scheduler:p1'));
 		assert.ok(AppObjectRegistry.get('scheduler:p2'));
 		assert.deepStrictEqual(spy.mock.calls[0].arguments, [
-			{ method: 'bridges:getAppResourceBridge:doRegisterProcessors', params: [[{ id: 'p1' }, { id: 'p2' }], 'APP_ID'] },
+			{ method: 'appResource.registerProcessors', params: { processors: [{ id: 'p1' }, { id: 'p2' }] } },
 		]);
 	});
 
-	it('provideApi stashes endpoints, calls doProvideApi, and then doListApis', async () => {
+	it('provideApi stashes endpoints, sends appResource.provideApi, and then appResource.listApis', async () => {
 		const spy = mock.fn(senderFn);
 		const configExtend = new AppAccessors(spy).getConfigurationExtend();
 
@@ -64,13 +64,13 @@ describe('ConfigurationExtend/Modify + app settings (base-runtime, via AppResour
 		await configExtend.api.provideApi(api);
 
 		assert.ok(AppObjectRegistry.get('api:hello'));
-		assert.strictEqual((spy.mock.calls[0].arguments[0] as any).method, 'bridges:getAppResourceBridge:doProvideApi');
+		assert.strictEqual((spy.mock.calls[0].arguments[0] as any).method, 'appResource.provideApi');
 		// _availableMethods is computed locally before sending
-		assert.deepStrictEqual((spy.mock.calls[0].arguments[0] as any).params[0].endpoints[0]._availableMethods, ['get']);
-		assert.strictEqual((spy.mock.calls[1].arguments[0] as any).method, 'bridges:getAppResourceBridge:doListApis');
+		assert.deepStrictEqual((spy.mock.calls[0].arguments[0] as any).params.api.endpoints[0]._availableMethods, ['get']);
+		assert.deepStrictEqual(spy.mock.calls[1].arguments[0], { method: 'appResource.listApis', params: {} });
 	});
 
-	it('registerButton / provideSetting / externalComponents route to their bridge methods', async () => {
+	it('registerButton / provideSetting / externalComponents route to their appResource procedures', async () => {
 		const spy = mock.fn(senderFn);
 		const configExtend = new AppAccessors(spy).getConfigurationExtend();
 
@@ -80,15 +80,11 @@ describe('ConfigurationExtend/Modify + app settings (base-runtime, via AppResour
 
 		assert.deepStrictEqual(
 			spy.mock.calls.map((c) => (c.arguments[0] as any).method),
-			[
-				'bridges:getAppResourceBridge:doRegisterActionButton',
-				'bridges:getAppResourceBridge:doProvideSetting',
-				'bridges:getAppResourceBridge:doRegisterExternalComponent',
-			],
+			['appResource.registerActionButton', 'appResource.provideSetting', 'appResource.registerExternalComponent'],
 		);
 	});
 
-	it('ConfigurationModify.slashCommands maps to modify/enable/disable bridge methods', async () => {
+	it('ConfigurationModify.slashCommands maps to the modify/enable/disable procedures', async () => {
 		const spy = mock.fn(senderFn);
 		const configModify = new AppAccessors(spy).getConfigurationModify();
 
@@ -98,26 +94,18 @@ describe('ConfigurationExtend/Modify + app settings (base-runtime, via AppResour
 
 		assert.deepStrictEqual(
 			spy.mock.calls.map((c) => (c.arguments[0] as any).method),
-			[
-				'bridges:getAppResourceBridge:doModifySlashCommand',
-				'bridges:getAppResourceBridge:doEnableSlashCommand',
-				'bridges:getAppResourceBridge:doDisableSlashCommand',
-			],
+			['appResource.modifySlashCommand', 'appResource.enableSlashCommand', 'appResource.disableSlashCommand'],
 		);
 	});
 
-	it('app-settings read/update go through the AppResourceBridge', async () => {
+	it('app-settings read/update go through the appResource domain', async () => {
 		const spy = mock.fn(senderFn);
 		const accessors = new AppAccessors(spy);
 
 		accessors.getEnvironmentRead().getSettings().getById('s1');
 		await accessors.getEnvironmentWrite().getSettings().updateValue('s1', 'v');
 
-		assert.deepStrictEqual(spy.mock.calls[0].arguments, [
-			{ method: 'bridges:getAppResourceBridge:doGetSettingById', params: ['s1', 'APP_ID'] },
-		]);
-		assert.deepStrictEqual(spy.mock.calls[1].arguments, [
-			{ method: 'bridges:getAppResourceBridge:doUpdateSettingValue', params: ['s1', 'v', 'APP_ID'] },
-		]);
+		assert.deepStrictEqual(spy.mock.calls[0].arguments, [{ method: 'appResource.getSettingById', params: { id: 's1' } }]);
+		assert.deepStrictEqual(spy.mock.calls[1].arguments, [{ method: 'appResource.updateSettingValue', params: { id: 's1', value: 'v' } }]);
 	});
 });

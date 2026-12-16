@@ -6,7 +6,6 @@ import { RocketChatAssociationModel } from '@rocket.chat/apps-engine/definition/
 import type { IUser } from '@rocket.chat/apps-engine/definition/users/IUser';
 import type { VideoConference } from '@rocket.chat/apps-engine/definition/videoConferences/IVideoConference';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
 import { createHostClient } from '../../host';
 import type * as Messenger from '../../messenger';
 import { MessageExtender } from '../extenders/MessageExtender';
@@ -40,7 +39,7 @@ export class ModifyExtender implements IModifyExtender {
 	}
 
 	public async extendVideoConference(id: string): Promise<IVideoConferenceExtender> {
-		const call = (await bridgeCall(this.senderFn, 'getVideoConferenceBridge', 'doGetById', id, 'APP_ID')) as VideoConference;
+		const call = (await this.host.request('videoConference.getById', { callId: id })) as VideoConference;
 
 		call._updatedAt = new Date();
 
@@ -59,13 +58,7 @@ export class ModifyExtender implements IModifyExtender {
 				});
 				break;
 			case RocketChatAssociationModel.VIDEO_CONFERENCE:
-				await bridgeCall(
-					this.senderFn,
-					'getVideoConferenceBridge',
-					'doUpdate',
-					(extender as IVideoConferenceExtender).getVideoConference(),
-					'APP_ID',
-				);
+				await this.host.request('videoConference.update', { call: (extender as IVideoConferenceExtender).getVideoConference() });
 				break;
 			default:
 				throw new Error('Invalid extender passed to the ModifyExtender.finish function.');

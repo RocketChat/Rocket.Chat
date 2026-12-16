@@ -4,14 +4,10 @@ import type { IUploadDescriptor } from '@rocket.chat/apps-engine/definition/uplo
 import type { IUploadDetails } from '@rocket.chat/apps-engine/definition/uploads/IUploadDetails';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
-import { createHostClient } from '../../host';
-import type * as Messenger from '../../messenger';
+import type { HostClient } from '../../host';
 
 export class UploadCreator implements IUploadCreator {
-	private readonly host = createHostClient((request) => this.senderFn(request));
-
-	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
+	constructor(private readonly host: HostClient) {}
 
 	public async uploadBuffer(buffer: Buffer, descriptor: IUploadDescriptor): Promise<IUpload> {
 		if (!Object.hasOwn(descriptor, 'user') && !descriptor.visitorToken) {
@@ -27,6 +23,6 @@ export class UploadCreator implements IUploadCreator {
 			...(descriptor.threadId && { threadId: descriptor.threadId }),
 		} as IUploadDetails;
 
-		return bridgeCall<IUpload>(this.senderFn, 'getUploadBridge', 'doCreateUpload', details, buffer, 'APP_ID');
+		return this.host.request('upload.createUpload', { details, buffer });
 	}
 }

@@ -1,11 +1,10 @@
 import type { IContactCreator } from '@rocket.chat/apps-engine/definition/accessors/IContactCreator';
 import type { ILivechatContact } from '@rocket.chat/apps-engine/definition/livechat';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
-import type * as Messenger from '../../messenger';
+import type { HostClient } from '../../host';
 
 export class ContactCreator implements IContactCreator {
-	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
+	constructor(private readonly host: HostClient) {}
 
 	public verifyContact(verifyContactChannelParams: {
 		contactId: string;
@@ -14,10 +13,10 @@ export class ContactCreator implements IContactCreator {
 		visitorId: string;
 		roomId: string;
 	}): Promise<void> {
-		return bridgeCall<void>(this.senderFn, 'getContactBridge', 'doVerifyContact', verifyContactChannelParams, 'APP_ID');
+		return this.host.request('contact.verifyContact', { verifyContactChannelParams });
 	}
 
 	public addContactEmail(contactId: ILivechatContact['_id'], email: string): Promise<ILivechatContact> {
-		return bridgeCall<ILivechatContact>(this.senderFn, 'getContactBridge', 'doAddContactEmail', contactId, email, 'APP_ID');
+		return this.host.request('contact.addContactEmail', { contactId, email });
 	}
 }

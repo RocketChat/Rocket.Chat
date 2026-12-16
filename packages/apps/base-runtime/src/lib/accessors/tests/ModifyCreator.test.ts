@@ -74,16 +74,16 @@ describe('ModifyCreator', () => {
 		assert.deepStrictEqual(spying.mock.calls[0].arguments, [{ method: 'user.getAppUser', params: {} }]);
 		// ...then the upload is created with the derived details, carrying the fetched app user's id.
 		const [createCall] = spying.mock.calls[1].arguments as any[];
-		assert.strictEqual(createCall.method, 'bridges:getUploadBridge:doCreateUpload');
-		assert.deepStrictEqual(createCall.params[0], {
+		assert.strictEqual(createCall.method, 'upload.createUpload');
+		assert.deepStrictEqual(createCall.params.details, {
 			name: 'testfile',
 			size: 4,
 			rid: 'r1',
 			userId: 'app-user',
 			visitorToken: undefined,
 		});
-		assert.deepStrictEqual(createCall.params[1], buffer);
-		assert.strictEqual(createCall.params[2], 'APP_ID');
+		assert.deepStrictEqual(createCall.params.buffer, buffer);
+		assert.deepStrictEqual(Object.keys(createCall.params), ['details', 'buffer']);
 	});
 
 	it('sends the correct payload in the request to create a visitor', async () => {

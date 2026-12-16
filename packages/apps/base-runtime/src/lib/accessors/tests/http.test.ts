@@ -1,11 +1,16 @@
 import * as assert from 'node:assert';
-import { beforeEach, describe, it, after, mock } from 'node:test';
+import { beforeEach, describe, it, after } from 'node:test';
 
 import { AppObjectRegistry } from '../../../AppObjectRegistry';
+import { createHostClient } from '../../host';
+import type * as Messenger from '../../messenger';
 import { Http } from '../http';
+import { createRecordingSender } from './helpers/parityHarness';
 
 describe('Http accessor error handling integration', () => {
 	let http: Http;
+	/** What the host answers to the next call; each test replaces it. */
+	let send: typeof Messenger.sendRequest;
 
 	beforeEach(() => {
 		AppObjectRegistry.clear();
@@ -21,104 +26,110 @@ describe('Http accessor error handling integration', () => {
 		const mockRead = {};
 		const mockPersistence = {};
 
-		http = new Http(mockRead as any, mockPersistence as any, mockHttpExtend as any, () => Promise.resolve({}) as any);
+		send = () => Promise.resolve({}) as any;
+		http = new Http(
+			mockRead as any,
+			mockPersistence as any,
+			mockHttpExtend as any,
+			createHostClient((request) => send(request)),
+		);
 	});
 
 	after(() => {
 		AppObjectRegistry.clear();
 	});
 
+	it('sends http.call with the method, the url and the request, and no app id', async () => {
+		const rec = createRecordingSender({ 'http.call': { statusCode: 200 } });
+		send = rec.sender;
+
+		const response = await http.post('https://api.example.com/create', { data: { name: 'test' } });
+
+		assert.deepStrictEqual(rec.emitted(), [
+			{
+				method: 'http.call',
+				params: {
+					info: { method: 'post', url: 'https://api.example.com/create', request: { data: { name: 'test' }, headers: {}, params: {} } },
+				},
+			},
+		]);
+		assert.deepStrictEqual(response, { statusCode: 200 });
+	});
+
 	describe('HTTP method error handling', () => {
 		it('formats JSON-RPC errors correctly for GET requests', async () => {
-			const _stub = mock.method(http, 'senderFn' as any, () =>
+			send = () =>
 				Promise.reject({
 					error: {
 						message: 'HTTP GET request failed',
 						code: 404,
 					},
-				}),
-			);
+				});
 
 			await assert.rejects(() => http.get('https://api.example.com/data'), { message: 'HTTP GET request failed' });
-
-			_stub.mock.restore();
 		});
 
 		it('formats JSON-RPC errors correctly for POST requests', async () => {
-			const _stub = mock.method(http, 'senderFn' as any, () =>
+			send = () =>
 				Promise.reject({
 					error: {
 						message: 'HTTP POST request validation failed',
 						code: 400,
 					},
-				}),
-			);
+				});
 
 			await assert.rejects(() => http.post('https://api.example.com/create', { data: { name: 'test' } }), {
 				message: 'HTTP POST request validation failed',
 			});
-
-			_stub.mock.restore();
 		});
 
 		it('formats JSON-RPC errors correctly for PUT requests', async () => {
-			const _stub = mock.method(http, 'senderFn' as any, () =>
+			send = () =>
 				Promise.reject({
 					error: {
 						message: 'HTTP PUT request unauthorized',
 						code: 401,
 					},
-				}),
-			);
+				});
 
 			await assert.rejects(() => http.put('https://api.example.com/update/123', { data: { name: 'updated' } }), {
 				message: 'HTTP PUT request unauthorized',
 			});
-
-			_stub.mock.restore();
 		});
 
 		it('formats JSON-RPC errors correctly for DELETE requests', async () => {
-			const _stub = mock.method(http, 'senderFn' as any, () =>
+			send = () =>
 				Promise.reject({
 					error: {
 						message: 'HTTP DELETE request forbidden',
 						code: 403,
 					},
-				}),
-			);
+				});
 
 			await assert.rejects(() => http.del('https://api.example.com/delete/123'), { message: 'HTTP DELETE request forbidden' });
-
-			_stub.mock.restore();
 		});
 
 		it('formats JSON-RPC errors correctly for PATCH requests', async () => {
-			const _stub = mock.method(http, 'senderFn' as any, () =>
+			send = () =>
 				Promise.reject({
 					error: {
 						message: 'HTTP PATCH request conflict',
 						code: 409,
 					},
-				}),
-			);
+				});
 
 			await assert.rejects(() => http.patch('https://api.example.com/patch/123', { data: { status: 'active' } }), {
 				message: 'HTTP PATCH request conflict',
 			});
-
-			_stub.mock.restore();
 		});
 	});
 
 	describe('Error instance passthrough', () => {
 		it('passes through existing Error instances unchanged for HTTP requests', async () => {
 			const originalError = new Error('Network timeout error');
-			const _stub = mock.method(http, 'senderFn' as any, () => Promise.reject(originalError));
+			send = () => Promise.reject(originalError);
 
 			await assert.rejects(() => http.get('https://api.example.com/data'), { message: 'Network timeout error' });
-
-			_stub.mock.restore();
 		});
 	});
 
@@ -129,28 +140,22 @@ describe('Http accessor error handling integration', () => {
 				details: 'Something went wrong',
 				timestamp: Date.now(),
 			};
-			const _stub = mock.method(http, 'senderFn' as any, () => Promise.reject(unknownError));
+			send = () => Promise.reject(unknownError);
 
 			await assert.rejects(() => http.get('https://api.example.com/data'), { message: 'An unknown error occurred' });
-
-			_stub.mock.restore();
 		});
 
 		it('wraps string errors with default message for HTTP requests', async () => {
 			const stringError = 'Connection refused';
-			const _stub = mock.method(http, 'senderFn' as any, () => Promise.reject(stringError));
+			send = () => Promise.reject(stringError);
 
 			await assert.rejects(() => http.get('https://api.example.com/data'), { message: 'An unknown error occurred' });
-
-			_stub.mock.restore();
 		});
 
 		it('wraps null/undefined errors with default message for HTTP requests', async () => {
-			const _stub = mock.method(http, 'senderFn' as any, () => Promise.reject(null));
+			send = () => Promise.reject(null);
 
 			await assert.rejects(() => http.get('https://api.example.com/data'), { message: 'An unknown error occurred' });
-
-			_stub.mock.restore();
 		});
 	});
 });

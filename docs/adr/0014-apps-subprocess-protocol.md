@@ -198,9 +198,13 @@ envelope. The other decisions follow in the pull requests that the delivery plan
       `appId` key in `params` always fails validation with `-32602`.
     - **A loose nested object can still carry an `appId` key**, because `shaped<T>()` keeps the
       unlisted fields. When the host method reads that key, the handler replaces it with
-      `ctx.appId` or removes it. Besides `http.call`, two cases exist: the external id of
+      `ctx.appId` or removes it. Besides `http.call`, six cases exist: the external id of
       `livechat.resolveVisitor` and `livechat.updateVisitorExternalId` (the handler removes the key),
-      and the descriptor of `user.create` (the handler replaces a key that the app sends).
+      the descriptor of `user.create` and the fields of `oauthApps.update` (the handler replaces a
+      key that the app sends), the interaction of `uiInteraction.notifyUser` and its view, and the
+      provider of `appResource.registerOutboundProvider` (the handler sets the key), and the job id of the `scheduler` procedures, whose suffix names the
+      app whose processor runs (the handler appends `_${ctx.appId}` to an id that does not end in
+      it).
     - Named fields, not positional params, because identity is not reliably positioned:
       `UserBridge.doCreate(data, appId, options?)`, `doGetAppUser(appId?)`,
       `MessageBridge.doAddReaction(messageId, userId, reaction, appId)`. With a named input object,
@@ -237,9 +241,9 @@ envelope. The other decisions follow in the pull requests that the delivery plan
     `HostClient` that runs on the real `Messenger.sendRequest`. A stand-in for the IPC channel
     receives each message after `sanitizeForIpc`, clones it with `structuredClone`, and hands it to
     the controller, so that every message runs through the real `sanitizeForIpc` and a
-    `structuredClone`. No current case carries a function or a `Buffer`; the first case with one
-    exercises them. The controller runs `dispatch` against stub bridges and the stand-in returns
-    the response to the client.
+    `structuredClone`. The `appResource` cases carry functions, which the sanitizer removes, and
+    the `upload` cases carry a `Buffer`. The controller runs `dispatch` against stub bridges and
+    the stand-in returns the response to the client.
     - **The stubs replace only the abstract methods** of the real bridge classes, so the real
       `do*` methods run their permission checks. A handler that skips `do*` fails the test.
     - **A differential check compares the new path with the legacy one.** Each case sends the

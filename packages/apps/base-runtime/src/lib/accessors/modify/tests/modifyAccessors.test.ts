@@ -67,44 +67,60 @@ describe('Modify accessors (base-runtime)', () => {
 	});
 
 	describe('SchedulerModify', () => {
-		it('namespaces the job id with the real app id and sends the APP_ID sentinel as identity', async () => {
+		it('namespaces the job id with the real app id', async () => {
 			const { rec, sender } = setup();
-			await new SchedulerModify(sender).scheduleOnce({ id: 'job', when: 'x' } as any);
+			await new SchedulerModify(createHostClient(sender)).scheduleOnce({ id: 'job', when: 'x' } as any);
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getSchedulerBridge:doScheduleOnce',
-				params: [{ id: 'job_deno-test', when: 'x' }, 'APP_ID'],
+				method: 'scheduler.scheduleOnce',
+				params: { job: { id: 'job_deno-test', when: 'x' } },
 			});
 		});
 
 		it('does not double-namespace an id that already carries the app id', async () => {
 			const { rec, sender } = setup();
-			await new SchedulerModify(sender).cancelJob('job_deno-test');
+			await new SchedulerModify(createHostClient(sender)).cancelJob('job_deno-test');
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getSchedulerBridge:doCancelJob',
-				params: ['job_deno-test', 'APP_ID'],
+				method: 'scheduler.cancelJob',
+				params: { jobId: 'job_deno-test' },
 			});
 		});
 	});
 
 	describe('ModerationModify', () => {
-		it('forwards the app-supplied appId argument raw', async () => {
+		it('sends the app id that the app passes as targetAppId', async () => {
 			const { rec, sender } = setup();
-			await new ModerationModify(sender).report('m1', 'desc', 'u1', 'target-app');
-			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getModerationBridge:doReport',
-				params: ['m1', 'desc', 'u1', 'target-app'],
-			});
+			const moderation = new ModerationModify(createHostClient(sender));
+
+			await moderation.report('m1', 'desc', 'u1', 'target-app');
+			await moderation.dismissReportsByMessageId('m1', 'spam', 'delete', 'target-app');
+			await moderation.dismissReportsByUserId('u1', 'spam', 'delete', 'target-app');
+
+			assert.deepStrictEqual(rec.emitted(), [
+				{ method: 'moderation.report', params: { messageId: 'm1', description: 'desc', userId: 'u1', targetAppId: 'target-app' } },
+				{
+					method: 'moderation.dismissReportsByMessageId',
+					params: { messageId: 'm1', reason: 'spam', action: 'delete', targetAppId: 'target-app' },
+				},
+				{
+					method: 'moderation.dismissReportsByUserId',
+					params: { userId: 'u1', reason: 'spam', action: 'delete', targetAppId: 'target-app' },
+				},
+			]);
 		});
 	});
 
 	describe('OAuthAppsModify', () => {
-		it('createOAuthApp forwards with the APP_ID sentinel', async () => {
+		it('sends each change with the OAuth app and its id', async () => {
 			const { rec, sender } = setup();
-			await new OAuthAppsModify(sender).createOAuthApp({ name: 'x' } as any);
-			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getOAuthAppsBridge:doCreate',
-				params: [{ name: 'x' }, 'APP_ID'],
-			});
+			const modify = new OAuthAppsModify(createHostClient(sender));
+			await modify.createOAuthApp({ name: 'x' } as any);
+			await modify.updateOAuthApp({ name: 'y' } as any, 'o1');
+			await modify.deleteOAuthApp('o1');
+			assert.deepStrictEqual(rec.emitted(), [
+				{ method: 'oauthApps.create', params: { oAuthApp: { name: 'x' } } },
+				{ method: 'oauthApps.update', params: { oAuthApp: { name: 'y' }, id: 'o1' } },
+				{ method: 'oauthApps.delete', params: { id: 'o1' } },
+			]);
 		});
 	});
 
@@ -145,54 +161,54 @@ describe('Modify accessors (base-runtime)', () => {
 	describe('UploadCreator', () => {
 		it('does not fetch the app user when a visitorToken is provided', async () => {
 			const { rec, sender } = setup();
-			await new UploadCreator(sender).uploadBuffer(Buffer.from([1]), {
+			await new UploadCreator(createHostClient(sender)).uploadBuffer(Buffer.from([1]), {
 				filename: 'f',
 				room: { id: 'r1' },
 				visitorToken: 'vtok',
 			} as any);
-			assert.deepStrictEqual(rec.methods(), ['bridges:getUploadBridge:doCreateUpload']);
+			assert.deepStrictEqual(rec.methods(), ['upload.createUpload']);
 		});
 
 		it('sends no threadId in the details when the descriptor omits it', async () => {
 			const { rec, sender } = setup();
-			await new UploadCreator(sender).uploadBuffer(Buffer.from([1]), {
+			await new UploadCreator(createHostClient(sender)).uploadBuffer(Buffer.from([1]), {
 				filename: 'f',
 				room: { id: 'r1' },
 				user: { id: 'u1' },
 			} as any);
-			const [details] = rec.emitted()[0].params as any[];
+			const { details } = rec.emitted()[0].params as any;
 			assert.strictEqual(Object.hasOwn(details, 'threadId'), false);
 		});
 
-		it('sends the threadId in the details to doCreateUpload', async () => {
+		it('sends the threadId in the details to upload.createUpload', async () => {
 			const { rec, sender } = setup();
-			await new UploadCreator(sender).uploadBuffer(Buffer.from([1]), {
+			await new UploadCreator(createHostClient(sender)).uploadBuffer(Buffer.from([1]), {
 				filename: 'f',
 				room: { id: 'r1' },
 				user: { id: 'u1' },
 				threadId: 'tm1',
 			} as any);
-			const [details] = rec.emitted()[0].params as any[];
+			const { details } = rec.emitted()[0].params as any;
 			assert.strictEqual(details.threadId, 'tm1');
 		});
 	});
 
 	describe('UIController', () => {
-		it('openSurfaceView routes a modal through doNotifyUser with the APP_ID sentinel and stamps the real app id', async () => {
+		it('openSurfaceView sends a modal through uiInteraction.notifyUser and stamps the real app id', async () => {
 			const { rec, sender } = setup();
 			const user = { id: 'u1' } as any;
-			await new UIController(sender).openSurfaceView(
+			await new UIController(createHostClient(sender)).openSurfaceView(
 				{ type: 'modal', title: { type: 'plain_text', text: 't' }, blocks: [{ type: 'section' }] } as any,
 				{ triggerId: 'tr1' } as any,
 				user,
 			);
 
 			const call = rec.emitted()[0];
-			assert.deepEqual(call.params[0], user);
-			assert.strictEqual(call.method, 'bridges:getUiInteractionBridge:doNotifyUser');
-			assert.strictEqual(call.params[2], 'APP_ID');
-			// The interaction payload carries the resolved app id (nested field, not sentinel-substituted).
-			assert.strictEqual((call.params[1] as any).appId, 'deno-test');
+			assert.strictEqual(call.method, 'uiInteraction.notifyUser');
+			assert.deepStrictEqual(Object.keys(call.params as object), ['user', 'interaction']);
+			assert.deepEqual((call.params as any).user, user);
+			// The interaction payload carries the app id that the subprocess registered.
+			assert.strictEqual((call.params as any).interaction.appId, 'deno-test');
 		});
 	});
 });

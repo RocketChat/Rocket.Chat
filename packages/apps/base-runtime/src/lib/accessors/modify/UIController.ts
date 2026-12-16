@@ -4,6 +4,7 @@ import type {
 	IUIKitInteractionParam,
 	IUIKitSurfaceViewParam,
 } from '@rocket.chat/apps-engine/definition/accessors/IUIController';
+import type { IUIKitInteraction } from '@rocket.chat/apps-engine/definition/uikit';
 import { UIKitInteractionType, UIKitSurfaceType } from '@rocket.chat/apps-engine/definition/uikit';
 import {
 	formatContextualBarInteraction,
@@ -19,16 +20,13 @@ import type {
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 
 import { AppObjectRegistry } from '../../../AppObjectRegistry';
-import { bridgeCall } from '../../bridges/bridgeCall';
-import type * as Messenger from '../../messenger';
+import type { HostClient } from '../../host';
 import { UIHelper } from '../../UIHelper';
 
 export class UIController implements IUIController {
-	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
+	constructor(private readonly host: HostClient) {}
 
-	// The real app id, used to stamp block/interaction payloads (a non-identity, local use). The
-	// trailing appId passed to `doNotifyUser` uses the 'APP_ID' sentinel instead so the host
-	// substitutes the verified id for its permission check.
+	// The real app id, stamped on the blocks and the interaction payloads that the client routes by.
 	private get appId(): string {
 		return AppObjectRegistry.get<string>('id') || '';
 	}
@@ -88,36 +86,21 @@ export class UIController implements IUIController {
 	public pushModalView(view: IUIKitModalViewParam, context: IUIKitInteractionParam, user: IUser) {
 		const viewWithIds = { ...view, blocks: UIHelper.assignIds(view.blocks, this.appId) };
 
-		return bridgeCall<void>(
-			this.senderFn,
-			'getUiInteractionBridge',
-			'doNotifyUser',
+		return this.notifyUser(
 			user,
 			formatModalInteraction(viewWithIds, { ...context, type: UIKitInteractionType.MODAL_PUSH, appId: this.appId }),
-			'APP_ID',
 		);
 	}
 
 	public closeModalView(viewId: string, context: IUIKitInteractionParam, user: IUser) {
-		return bridgeCall<void>(
-			this.senderFn,
-			'getUiInteractionBridge',
-			'doNotifyUser',
+		return this.notifyUser(
 			user,
 			formatModalCloseInteraction(viewId, { ...context, type: UIKitInteractionType.MODAL_CLOSE, appId: this.appId }),
-			'APP_ID',
 		);
 	}
 
 	public clearModalViews(context: IUIKitInteractionParam, user: IUser) {
-		return bridgeCall<void>(
-			this.senderFn,
-			'getUiInteractionBridge',
-			'doNotifyUser',
-			user,
-			formatModalClearInteraction({ ...context, type: UIKitInteractionType.MODAL_CLEAR, appId: this.appId }),
-			'APP_ID',
-		);
+		return this.notifyUser(user, formatModalClearInteraction({ ...context, type: UIKitInteractionType.MODAL_CLEAR, appId: this.appId }));
 	}
 
 	public setViewError(errorInteraction: IUIKitErrorInteractionParam, context: IUIKitInteractionParam, user: IUser) {
@@ -127,14 +110,11 @@ export class UIController implements IUIController {
 			appId: this.appId,
 		};
 
-		return bridgeCall<void>(
-			this.senderFn,
-			'getUiInteractionBridge',
-			'doNotifyUser',
-			user,
-			formatErrorInteraction(errorInteraction, interactionContext),
-			'APP_ID',
-		);
+		return this.notifyUser(user, formatErrorInteraction(errorInteraction, interactionContext));
+	}
+
+	private notifyUser(user: IUser, interaction: IUIKitInteraction): Promise<void> {
+		return this.host.request('uiInteraction.notifyUser', { user, interaction });
 	}
 
 	private openContextualBar(
@@ -153,14 +133,7 @@ export class UIController implements IUIController {
 			appId: this.appId,
 		};
 
-		return bridgeCall<void>(
-			this.senderFn,
-			'getUiInteractionBridge',
-			'doNotifyUser',
-			user,
-			formatContextualBarInteraction(view, interactionContext),
-			'APP_ID',
-		);
+		return this.notifyUser(user, formatContextualBarInteraction(view, interactionContext));
 	}
 
 	private openModal(view: IUIKitModalViewParam, context: IUIKitInteractionParam, user: IUser, isUpdate = false): Promise<void> {
@@ -174,13 +147,6 @@ export class UIController implements IUIController {
 			appId: this.appId,
 		};
 
-		return bridgeCall<void>(
-			this.senderFn,
-			'getUiInteractionBridge',
-			'doNotifyUser',
-			user,
-			formatModalInteraction(view, interactionContext),
-			'APP_ID',
-		);
+		return this.notifyUser(user, formatModalInteraction(view, interactionContext));
 	}
 }

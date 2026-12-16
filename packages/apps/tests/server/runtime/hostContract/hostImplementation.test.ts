@@ -188,6 +188,276 @@ const LIVECHAT_CALLS = [
 	{ path: 'livechat.setCustomFields', method: 'doSetCustomFields', params: { data: CUSTOM_FIELDS }, args: [CUSTOM_FIELDS, 'real-app'] },
 ] as const;
 
+const RECORD = { a: 1 };
+const NEW_CALL = { rid: 'r1', providerName: 'jitsi', createdBy: 'u1', title: 'Call' };
+const UPLOAD = { id: 'up1', name: 'f.txt', size: 3 };
+const UPLOAD_DETAILS = { name: 'f.txt', size: 3, rid: 'r1', userId: 'u1' };
+const BUFFER = Buffer.from([1, 2, 3]);
+const VERIFY_CONTACT = { contactId: 'ct1', field: 'email', value: 'a@b.c', visitorId: 'v1', roomId: 'r1' };
+const ONETIME_JOB = { id: 'job_real-app', when: 'in 1 minute', data: { a: 1 } };
+const RECURRING_JOB = { id: 'job_real-app', interval: 60, skipImmediate: true };
+const OAUTH_APP = { name: 'app', active: true, redirectUri: 'https://app/callback' };
+const ASSOCIATION = { model: 'room', id: 'r1' };
+const SLASH_COMMAND = { command: 'cmd', i18nDescription: 'd', i18nParamsExample: 'p', providesPreview: false };
+const API = { visibility: 'public', security: 'none', endpoints: [{ path: 'hello', _availableMethods: ['get'] }] };
+const HTTP_INFO = { method: 'post', url: 'https://example.com', request: { data: { a: 1 } } };
+
+/**
+ * The valid params of every path of the other domains, with the bridge getter and the host method it calls,
+ * and the arguments the host method must get, the app id included.
+ */
+const OTHER_CALLS = [
+	{
+		path: 'http.call',
+		bridge: 'getHttpBridge',
+		method: 'doCall',
+		params: { info: HTTP_INFO },
+		args: [{ ...HTTP_INFO, appId: 'real-app' }],
+	},
+	{
+		path: 'moderation.report',
+		bridge: 'getModerationBridge',
+		method: 'doReport',
+		params: { messageId: 'm1', description: 'spam', userId: 'u1', targetAppId: 'target-app' },
+		args: ['m1', 'spam', 'u1', 'target-app'],
+	},
+	{
+		path: 'moderation.dismissReportsByMessageId',
+		bridge: 'getModerationBridge',
+		method: 'doDismissReportsByMessageId',
+		params: { messageId: 'm1', reason: 'ok', action: 'none', targetAppId: 'target-app' },
+		args: ['m1', 'ok', 'none', 'target-app'],
+	},
+	{
+		path: 'moderation.dismissReportsByUserId',
+		bridge: 'getModerationBridge',
+		method: 'doDismissReportsByUserId',
+		params: { userId: 'u1', reason: 'ok', action: 'none', targetAppId: 'target-app' },
+		args: ['u1', 'ok', 'none', 'target-app'],
+	},
+	...(
+		[
+			['getById', 'doGetById', { id: 'h1', uid: 'u1' }, ['h1', 'u1']],
+			['getByCallId', 'doGetByCallId', { callId: 'c1', uid: 'u1' }, ['c1', 'u1']],
+			[
+				'search',
+				'doSearch',
+				{ uid: 'u1', filters: { direction: 'inbound' }, pagination: { count: 10 } },
+				['u1', { direction: 'inbound' }, { count: 10 }],
+			],
+			['search', 'doSearch', { uid: 'u1' }, ['u1', undefined, undefined]],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `callHistory.${name}` as const,
+		bridge: 'getCallHistoryBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
+	...(
+		[
+			['getById', 'doGetById', { contactId: 'ct1' }, ['ct1']],
+			['verifyContact', 'doVerifyContact', { verifyContactChannelParams: VERIFY_CONTACT }, [VERIFY_CONTACT]],
+			['addContactEmail', 'doAddContactEmail', { contactId: 'ct1', email: 'a@b.c' }, ['ct1', 'a@b.c']],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `contact.${name}` as const,
+		bridge: 'getContactBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
+	{
+		path: 'cloudWorkspace.getWorkspaceToken' as const,
+		bridge: 'getCloudWorkspaceBridge' as const,
+		method: 'doGetWorkspaceToken',
+		params: { scope: 'marketplace' },
+		args: ['marketplace', 'real-app'],
+	},
+	{
+		// The bridge reads the members of any room and takes no app id.
+		path: 'internal.getUsernamesOfRoomById' as const,
+		bridge: 'getInternalBridge' as const,
+		method: 'doGetUsernamesOfRoomById',
+		params: { roomId: 'r1' },
+		args: ['r1'],
+	},
+	{
+		path: 'uiInteraction.notifyUser' as const,
+		bridge: 'getUiInteractionBridge' as const,
+		method: 'doNotifyUser',
+		params: { user: { id: 'u1' }, interaction: { type: 'modal.close', triggerId: 't1', appId: 'other' } },
+		args: [{ id: 'u1' }, { type: 'modal.close', triggerId: 't1', appId: 'real-app' }, 'real-app'],
+	},
+	{
+		path: 'thread.getById' as const,
+		bridge: 'getThreadBridge' as const,
+		method: 'doGetById',
+		params: { messageId: 'm1' },
+		args: ['m1', 'real-app'],
+	},
+	...(['getValueByName', 'isReadable', 'isSet'] as const).map((name) => ({
+		path: `environmentalVariable.${name}` as const,
+		bridge: 'getEnvironmentalVariableBridge' as const,
+		method: `do${name[0].toUpperCase()}${name.slice(1)}`,
+		params: { envVarName: 'NODE_ENV' },
+		args: ['NODE_ENV', 'real-app'],
+	})),
+	...(
+		[
+			['getById', 'doGetById', { id: 'up1' }, ['up1']],
+			['getBuffer', 'doGetBuffer', { upload: UPLOAD }, [UPLOAD]],
+			['createUpload', 'doCreateUpload', { details: UPLOAD_DETAILS, buffer: BUFFER }, [UPLOAD_DETAILS, BUFFER]],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `upload.${name}` as const,
+		bridge: 'getUploadBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
+	...(
+		[
+			['getById', 'doGetById', { callId: 'c1' }, ['c1']],
+			['create', 'doCreate', { call: NEW_CALL }, [NEW_CALL]],
+			['update', 'doUpdate', { call: { _id: 'c1', status: 1 } }, [{ _id: 'c1', status: 1 }]],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `videoConference.${name}` as const,
+		bridge: 'getVideoConferenceBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
+	...(
+		[
+			['create', 'doCreate', { oAuthApp: OAUTH_APP }, [OAUTH_APP]],
+			['getById', 'doGetByid', { id: 'o1' }, ['o1']],
+			['getByName', 'doGetByName', { name: 'app' }, ['app']],
+			['update', 'doUpdate', { oAuthApp: OAUTH_APP, id: 'o1' }, [OAUTH_APP, 'o1']],
+			['delete', 'doDelete', { id: 'o1' }, ['o1']],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `oauthApps.${name}` as const,
+		bridge: 'getOAuthAppsBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
+	...(
+		[
+			['scheduleOnce', 'doScheduleOnce', { job: ONETIME_JOB }, [ONETIME_JOB]],
+			['scheduleRecurring', 'doScheduleRecurring', { job: RECURRING_JOB }, [RECURRING_JOB]],
+			['cancelJob', 'doCancelJob', { jobId: 'job_real-app' }, ['job_real-app']],
+			['cancelAllJobs', 'doCancelAllJobs', {}, []],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `scheduler.${name}` as const,
+		bridge: 'getSchedulerBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
+	...(
+		[
+			['getOneById', 'doGetOneById', { id: 's1' }, ['s1']],
+			['hideGroup', 'doHideGroup', { name: 'g1' }, ['g1']],
+			['hideSetting', 'doHideSetting', { id: 's1' }, ['s1']],
+			['isReadableById', 'doIsReadableById', { id: 's1' }, ['s1']],
+			['updateOne', 'doUpdateOne', { setting: { id: 's1', value: 'v' } }, [{ id: 's1', value: 'v' }]],
+			['incrementValue', 'doIncrementValue', { id: 's1', value: 2 }, ['s1', 2]],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `serverSetting.${name}` as const,
+		bridge: 'getServerSettingBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
+	...(
+		[
+			['create', 'doCreate', { data: RECORD }, [RECORD]],
+			['createWithAssociations', 'doCreateWithAssociations', { data: RECORD, associations: [ASSOCIATION] }, [RECORD, [ASSOCIATION]]],
+			['readById', 'doReadById', { id: 'rec1' }, ['rec1']],
+			['readByAssociations', 'doReadByAssociations', { associations: [ASSOCIATION] }, [[ASSOCIATION]]],
+			['remove', 'doRemove', { id: 'rec1' }, ['rec1']],
+			['removeByAssociations', 'doRemoveByAssociations', { associations: [ASSOCIATION] }, [[ASSOCIATION]]],
+			['update', 'doUpdate', { id: 'rec1', data: RECORD, upsert: true }, ['rec1', RECORD, true]],
+			[
+				'updateByAssociations',
+				'doUpdateByAssociations',
+				{ associations: [ASSOCIATION], data: RECORD, upsert: false },
+				[[ASSOCIATION], RECORD, false],
+			],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `persistence.${name}` as const,
+		bridge: 'getPersistenceBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
+	...(
+		[
+			['provideSlashCommand', 'doProvideSlashCommand', { command: SLASH_COMMAND }, [SLASH_COMMAND]],
+			['modifySlashCommand', 'doModifySlashCommand', { command: SLASH_COMMAND }, [SLASH_COMMAND]],
+			['enableSlashCommand', 'doEnableSlashCommand', { command: 'cmd' }, ['cmd']],
+			['disableSlashCommand', 'doDisableSlashCommand', { command: 'cmd' }, ['cmd']],
+			['provideApi', 'doProvideApi', { api: API }, [API]],
+			['listApis', 'doListApis', {}, []],
+			['registerProcessors', 'doRegisterProcessors', { processors: [{ id: 'p1' }] }, [[{ id: 'p1' }]]],
+			['registerActionButton', 'doRegisterActionButton', { button: { actionId: 'b1' } }, [{ actionId: 'b1' }]],
+			['registerExternalComponent', 'doRegisterExternalComponent', { externalComponent: { name: 'c1' } }, [{ name: 'c1' }]],
+			['provideVideoConfProvider', 'doProvideVideoConfProvider', { provider: { name: 'v1' } }, [{ name: 'v1' }]],
+			[
+				'registerOutboundProvider',
+				'doRegisterOutboundProvider',
+				{ provider: { name: 'o1', type: 'email' } },
+				[{ name: 'o1', type: 'email', appId: 'real-app' }],
+			],
+			['provideSetting', 'doProvideSetting', { setting: { id: 's1' } }, [{ id: 's1' }]],
+			['getSettingById', 'doGetSettingById', { id: 's1' }, ['s1']],
+			['updateSettingValue', 'doUpdateSettingValue', { id: 's1', value: 2 }, ['s1', 2]],
+			[
+				'updateSettingSelectOptions',
+				'doUpdateSettingSelectOptions',
+				{ id: 's1', values: [{ key: 'k', i18nLabel: 'K' }] },
+				['s1', [{ key: 'k', i18nLabel: 'K' }]],
+			],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `appResource.${name}` as const,
+		bridge: 'getAppResourceBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
+] as const;
+
+/** The appResource paths that register a resource, and so answer null without a host call while the subprocess restarts. */
+const REGISTRATION_PATHS = [
+	'appResource.provideSlashCommand',
+	'appResource.provideApi',
+	'appResource.registerProcessors',
+	'appResource.registerActionButton',
+	'appResource.registerExternalComponent',
+	'appResource.provideVideoConfProvider',
+	'appResource.registerOutboundProvider',
+	'appResource.provideSetting',
+];
+
+/** One bridge for each getter of OTHER_CALLS, with a recording method for each of its host methods. */
+const otherBridges = (track: (name: string, result: unknown) => (...args: unknown[]) => Promise<unknown>) =>
+	Object.fromEntries(
+		[...new Set(OTHER_CALLS.map(({ bridge }) => bridge))].map((bridge) => {
+			const methods = Object.fromEntries(
+				OTHER_CALLS.filter((call) => call.bridge === bridge).map(({ method }) => [method, track(method, undefined)]),
+			);
+
+			return [bridge, () => methods];
+		}),
+	);
+
 const makeContext = (
 	overrides: Partial<Record<'sendEmail' | 'getOne' | 'getCustom' | 'getById' | 'create', (...args: unknown[]) => unknown>> = {},
 ) => {
@@ -203,6 +473,7 @@ const makeContext = (
 		};
 
 	const bridges = {
+		...otherBridges(track),
 		getEmailBridge: () => ({ doSendEmail: track('doSendEmail', undefined, overrides.sendEmail) }),
 		getMessageBridge: () => ({
 			doGetById: track('doGetById', MESSAGE, overrides.getById),
@@ -229,6 +500,8 @@ const makeContext = (
 	const ctx: HostContext = {
 		appId: 'real-app',
 		bridges,
+		getAppResourceBridge: (bridges as unknown as { getAppResourceBridge: HostContext['getAppResourceBridge'] }).getAppResourceBridge,
+		isRestarting: () => false,
 		debug: ((...args: unknown[]) => {
 			logs.push(format(...(args as [string, ...unknown[]])));
 		}) as unknown as HostContext['debug'],
@@ -354,6 +627,62 @@ describe('hostImplementation', () => {
 
 			assert.deepStrictEqual(calls, [{ name: method, args }], path);
 		}
+	});
+
+	it('passes the fields of the paths of the other domains to the host method in the order of the bridge, the app id where the bridge puts it', async () => {
+		for (const { path, method, params, args } of OTHER_CALLS) {
+			const { ctx, calls } = makeContext();
+
+			await hostImplementation.call(path, params as never, ctx);
+
+			assert.deepStrictEqual(calls, [{ name: method, args }], path);
+		}
+	});
+
+	describe('while the subprocess restarts', () => {
+		for (const path of REGISTRATION_PATHS) {
+			it(`answers ${path} with null and runs no host method`, async () => {
+				const { ctx, calls } = makeContext();
+				const { params } = OTHER_CALLS.find((call) => call.path === path)!;
+
+				ctx.isRestarting = () => true;
+
+				assert.strictEqual(await hostImplementation.call(path, params as never, ctx), null);
+				assert.deepStrictEqual(calls, []);
+			});
+		}
+
+		it('runs the other appResource paths', async () => {
+			for (const { path, method, params, args } of OTHER_CALLS.filter(
+				(call) => call.bridge === 'getAppResourceBridge' && !REGISTRATION_PATHS.includes(call.path),
+			)) {
+				const { ctx, calls } = makeContext();
+
+				ctx.isRestarting = () => true;
+				await hostImplementation.call(path, params as never, ctx);
+
+				assert.deepStrictEqual(calls, [{ name: method, args }], path);
+			}
+		});
+
+		it('rejects the invalid params of a registration path before the restart check', async () => {
+			const { ctx, calls } = makeContext();
+
+			ctx.isRestarting = () => true;
+
+			await assert.rejects(
+				hostImplementation.call('appResource.provideSlashCommand', { command: { name: 'x' } } as never, ctx),
+				InputError,
+			);
+			assert.deepStrictEqual(calls, []);
+		});
+	});
+
+	it('rejects an app id in the info of http.call', async () => {
+		const { ctx, calls } = makeContext();
+
+		await assert.rejects(hostImplementation.call('http.call', { info: { ...HTTP_INFO, appId: 'other' } } as never, ctx), InputError);
+		assert.deepStrictEqual(calls, []);
 	});
 
 	it('passes a visitor and a room as the host shapes them to the bridge unchanged', async () => {
@@ -593,6 +922,20 @@ describe('hostImplementation', () => {
 	}
 
 	for (const { path, params } of LIVECHAT_CALLS) {
+		it(`rejects an appId in the params of ${path} and accepts the same params without it`, async () => {
+			const rejected = makeContext();
+
+			await assert.rejects(hostImplementation.call(path, { ...params, appId: 'other' } as never, rejected.ctx), InputError);
+			assert.deepStrictEqual(rejected.calls, []);
+
+			const accepted = makeContext();
+
+			await hostImplementation.call(path, params as never, accepted.ctx);
+			assert.strictEqual(accepted.calls.length, 1);
+		});
+	}
+
+	for (const { path, params } of OTHER_CALLS) {
 		it(`rejects an appId in the params of ${path} and accepts the same params without it`, async () => {
 			const rejected = makeContext();
 

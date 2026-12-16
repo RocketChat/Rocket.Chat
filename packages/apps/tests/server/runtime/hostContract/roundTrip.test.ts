@@ -3,7 +3,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
-import type { ILivechatCreator, ILivechatUpdater } from '@rocket.chat/apps-engine/definition/accessors';
+import type { IHttpResponse, ILivechatCreator, ILivechatUpdater } from '@rocket.chat/apps-engine/definition/accessors';
 import type { IExtraRoomParams } from '@rocket.chat/apps-engine/definition/accessors/ILivechatCreator';
 import type { ITypingOptions } from '@rocket.chat/apps-engine/definition/accessors/INotifier';
 import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
@@ -18,44 +18,97 @@ import type {
 	ResolveVisitorContactData,
 } from '@rocket.chat/apps-engine/definition/livechat';
 import type { IMessage, IMessageRaw, Reaction } from '@rocket.chat/apps-engine/definition/messages';
+import { RocketChatAssociationModel, RocketChatAssociationRecord } from '@rocket.chat/apps-engine/definition/metadata';
 import type { IRole } from '@rocket.chat/apps-engine/definition/roles';
 import type { IRoom, IRoomRaw } from '@rocket.chat/apps-engine/definition/rooms';
 import type { GetMessagesOptions, GetRoomsFilters, GetRoomsOptions } from '@rocket.chat/apps-engine/definition/rooms/IGetMessagesOptions';
+import type { ISetting } from '@rocket.chat/apps-engine/definition/settings';
+import { UIKitInteractionType } from '@rocket.chat/apps-engine/definition/uikit';
+import {
+	formatContextualBarInteraction,
+	formatErrorInteraction,
+	formatModalClearInteraction,
+	formatModalCloseInteraction,
+	formatModalInteraction,
+} from '@rocket.chat/apps-engine/definition/uikit/UIKitInteractionPayloadFormatter';
+import type {
+	IUIKitContextualBarViewParam,
+	IUIKitModalViewParam,
+} from '@rocket.chat/apps-engine/definition/uikit/UIKitInteractionResponder';
 import type { IUser, IUserCreationOptions, UserType } from '@rocket.chat/apps-engine/definition/users';
 import { isErrorObject, isSuccessObject, type JsonRpc } from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
 
+import { AppObjectRegistry } from '../../../../base-runtime/src/AppObjectRegistry';
 import { MessageBuilder } from '../../../../base-runtime/src/lib/accessors/builders/MessageBuilder';
 import { RoomBuilder } from '../../../../base-runtime/src/lib/accessors/builders/RoomBuilder';
 import { UserBuilder } from '../../../../base-runtime/src/lib/accessors/builders/UserBuilder';
+import { EnvironmentalVariableRead } from '../../../../base-runtime/src/lib/accessors/environment/EnvironmentalVariableRead';
+import { ServerSettingRead } from '../../../../base-runtime/src/lib/accessors/environment/ServerSettingRead';
+import { ServerSettingsModify } from '../../../../base-runtime/src/lib/accessors/environment/ServerSettingsModify';
+import { ServerSettingUpdater } from '../../../../base-runtime/src/lib/accessors/environment/ServerSettingUpdater';
+import { HttpExtend } from '../../../../base-runtime/src/lib/accessors/extenders/HttpExtender';
 import { MessageExtender } from '../../../../base-runtime/src/lib/accessors/extenders/MessageExtender';
 import { RoomExtender } from '../../../../base-runtime/src/lib/accessors/extenders/RoomExtender';
+import { Http } from '../../../../base-runtime/src/lib/accessors/http';
+import { AppAccessors } from '../../../../base-runtime/src/lib/accessors/mod';
 import { EmailCreator } from '../../../../base-runtime/src/lib/accessors/modify/EmailCreator';
 import { MessageUpdater } from '../../../../base-runtime/src/lib/accessors/modify/MessageUpdater';
+import { ModerationModify } from '../../../../base-runtime/src/lib/accessors/modify/ModerationModify';
 import { ModifyCreator } from '../../../../base-runtime/src/lib/accessors/modify/ModifyCreator';
 import { ModifyDeleter } from '../../../../base-runtime/src/lib/accessors/modify/ModifyDeleter';
 import { ModifyExtender } from '../../../../base-runtime/src/lib/accessors/modify/ModifyExtender';
 import { ModifyUpdater } from '../../../../base-runtime/src/lib/accessors/modify/ModifyUpdater';
+import { OAuthAppsModify } from '../../../../base-runtime/src/lib/accessors/modify/OAuthAppsModify';
+import { SchedulerModify } from '../../../../base-runtime/src/lib/accessors/modify/SchedulerModify';
+import { UIController } from '../../../../base-runtime/src/lib/accessors/modify/UIController';
 import { Notifier } from '../../../../base-runtime/src/lib/accessors/notifier';
+import { Persistence } from '../../../../base-runtime/src/lib/accessors/Persistence';
+import { CallHistoryRead } from '../../../../base-runtime/src/lib/accessors/read/CallHistoryRead';
+import { CloudWorkspaceRead } from '../../../../base-runtime/src/lib/accessors/read/CloudWorkspaceRead';
+import { ContactRead } from '../../../../base-runtime/src/lib/accessors/read/ContactRead';
 import { LivechatRead } from '../../../../base-runtime/src/lib/accessors/read/LivechatRead';
 import { MessageRead } from '../../../../base-runtime/src/lib/accessors/read/MessageRead';
+import { OAuthAppsReader } from '../../../../base-runtime/src/lib/accessors/read/OAuthAppsReader';
+import { PersistenceRead } from '../../../../base-runtime/src/lib/accessors/read/PersistenceRead';
 import { RoleRead } from '../../../../base-runtime/src/lib/accessors/read/RoleRead';
 import { RoomRead } from '../../../../base-runtime/src/lib/accessors/read/RoomRead';
+import { ThreadRead } from '../../../../base-runtime/src/lib/accessors/read/ThreadRead';
+import { UploadRead } from '../../../../base-runtime/src/lib/accessors/read/UploadRead';
 import { UserRead } from '../../../../base-runtime/src/lib/accessors/read/UserRead';
+import { VideoConferenceRead } from '../../../../base-runtime/src/lib/accessors/read/VideoConferenceRead';
 import { bridgeCall } from '../../../../base-runtime/src/lib/bridges/bridgeCall';
 import { createHostClient } from '../../../../base-runtime/src/lib/host';
 import * as Messenger from '../../../../base-runtime/src/lib/messenger';
+import createRoom from '../../../../base-runtime/src/lib/roomFactory';
+import { UIHelper } from '../../../../base-runtime/src/lib/UIHelper';
 import { startMainLoop } from '../../../../base-runtime/src/mainLoop';
 import registerErrorListeners from '../../../../node-runtime/src/error-handlers';
 import { hostContract } from '../../../../protocol/src/contracts/hostContract';
 import type { Procedure } from '../../../../protocol/src/rpc/contract';
 import type { AppManager } from '../../../../src/server/AppManager';
+import { AppResourceBridge } from '../../../../src/server/bridges/AppResourceBridge';
+import { CallHistoryBridge } from '../../../../src/server/bridges/CallHistoryBridge';
+import { CloudWorkspaceBridge } from '../../../../src/server/bridges/CloudWorkspaceBridge';
+import { ContactBridge } from '../../../../src/server/bridges/ContactBridge';
 import { EmailBridge } from '../../../../src/server/bridges/EmailBridge';
+import { EnvironmentalVariableBridge } from '../../../../src/server/bridges/EnvironmentalVariableBridge';
+import { HttpBridge, type IHttpBridgeRequestInfo } from '../../../../src/server/bridges/HttpBridge';
+import { InternalBridge } from '../../../../src/server/bridges/InternalBridge';
 import { LivechatBridge } from '../../../../src/server/bridges/LivechatBridge';
 import type { ITypingDescriptor } from '../../../../src/server/bridges/MessageBridge';
 import { MessageBridge } from '../../../../src/server/bridges/MessageBridge';
+import { ModerationBridge } from '../../../../src/server/bridges/ModerationBridge';
+import { OAuthAppsBridge } from '../../../../src/server/bridges/OAuthAppsBridge';
+import { PersistenceBridge } from '../../../../src/server/bridges/PersistenceBridge';
 import { RoleBridge } from '../../../../src/server/bridges/RoleBridge';
 import { RoomBridge } from '../../../../src/server/bridges/RoomBridge';
+import { SchedulerBridge } from '../../../../src/server/bridges/SchedulerBridge';
+import { ServerSettingBridge } from '../../../../src/server/bridges/ServerSettingBridge';
+import { ThreadBridge } from '../../../../src/server/bridges/ThreadBridge';
+import { UiInteractionBridge } from '../../../../src/server/bridges/UiInteractionBridge';
+import { UploadBridge } from '../../../../src/server/bridges/UploadBridge';
 import { UserBridge } from '../../../../src/server/bridges/UserBridge';
+import { VideoConferenceBridge } from '../../../../src/server/bridges/VideoConferenceBridge';
 import type { IParseAppPackageResult } from '../../../../src/server/compiler';
 import { AppPermissionManager } from '../../../../src/server/managers/AppPermissionManager';
 import { AppPermissions } from '../../../../src/server/permissions/AppPermissions';
@@ -497,6 +550,262 @@ class RecordingRoleBridge extends RoleBridge {
 	}
 }
 
+const HTTP_RESPONSE = { statusCode: 200, content: 'ok' } as IHttpResponse;
+
+class RecordingHttpBridge extends HttpBridge {
+	public readonly calls: StubCall[] = [];
+
+	protected async call(...args: [IHttpBridgeRequestInfo]): Promise<IHttpResponse> {
+		this.calls.push({ bridge: 'http', method: 'call', args });
+
+		return HTTP_RESPONSE;
+	}
+}
+
+class RecordingModerationBridge extends ModerationBridge {
+	public readonly calls: StubCall[] = [];
+
+	protected async report(...args: [string, string, string, string]): Promise<void> {
+		this.calls.push({ bridge: 'moderation', method: 'report', args });
+	}
+
+	protected async dismissReportsByMessageId(...args: [string, string, string, string]): Promise<void> {
+		this.calls.push({ bridge: 'moderation', method: 'dismissReportsByMessageId', args });
+	}
+
+	protected async dismissReportsByUserId(...args: [string, string, string, string]): Promise<void> {
+		this.calls.push({ bridge: 'moderation', method: 'dismissReportsByUserId', args });
+	}
+}
+
+const API_ENDPOINT = { path: 'hello', computedPath: '/api/apps/public/a/hello', methods: ['get'], examples: {} };
+const APP_SETTING = {
+	id: 's1',
+	type: 'string',
+	packageValue: 'p',
+	value: 'v',
+	required: false,
+	public: false,
+	i18nLabel: 'S',
+} as unknown as ISetting;
+
+/**
+ * The managers behind the app resource bridge, which has no abstract method: each manager call is a stub call,
+ * and the storage item of the app records the settings that the bridge writes.
+ */
+class RecordingAppResourceManager {
+	public readonly calls: StubCall[] = [];
+
+	private readonly settings: Record<string, ISetting>;
+
+	constructor() {
+		const { calls } = this;
+
+		this.settings = new Proxy<Record<string, ISetting>>(
+			{ s1: { ...APP_SETTING } },
+			{
+				set(target, key, value) {
+					calls.push({ bridge: 'appResource', method: 'storageItem.settings.set', args: [key, structuredClone(value)] });
+					target[key as string] = value;
+
+					return true;
+				},
+			},
+		);
+	}
+
+	private recorder(manager: string, methods: Record<string, unknown>) {
+		return Object.fromEntries(
+			Object.entries(methods).map(([method, result]) => [
+				method,
+				(...args: unknown[]) => {
+					this.calls.push({ bridge: 'appResource', method: `${manager}.${method}`, args });
+
+					return result;
+				},
+			]),
+		);
+	}
+
+	public getCommandManager() {
+		return this.recorder('commandManager', {
+			addCommand: undefined,
+			modifyCommand: undefined,
+			enableCommand: undefined,
+			disableCommand: undefined,
+		});
+	}
+
+	public getApiManager() {
+		return this.recorder('apiManager', { addApi: undefined, listApis: [API_ENDPOINT] });
+	}
+
+	public getSchedulerManager() {
+		return this.recorder('schedulerManager', { registerProcessors: ['job-1'] });
+	}
+
+	public getUIActionButtonManager() {
+		return this.recorder('uiActionButtonManager', { registerActionButton: true });
+	}
+
+	public getExternalComponentManager() {
+		return this.recorder('externalComponentManager', { addExternalComponent: undefined });
+	}
+
+	public getVideoConfProviderManager() {
+		return this.recorder('videoConfProviderManager', { addProvider: undefined });
+	}
+
+	public getOutboundCommunicationProviderManager() {
+		return this.recorder('outboundCommunicationProviderManager', { addProvider: undefined });
+	}
+
+	public getSettingsManager() {
+		return this.recorder('settingsManager', { getAppSetting: { ...APP_SETTING }, updateAppSetting: undefined });
+	}
+
+	public getOneById(...args: [string]) {
+		this.calls.push({ bridge: 'appResource', method: 'getOneById', args });
+
+		return { getStorageItem: () => ({ settings: this.settings }) };
+	}
+}
+
+/**
+ * A stub of a bridge class: each abstract method named in `answers` records its call under `bridge` and
+ * answers with the value given for it, and the real `do*` methods run their permission checks.
+ */
+const recordingBridge = <B extends object>(Base: abstract new () => B, bridge: string, answers: Record<string, unknown>) => {
+	const calls: StubCall[] = [];
+	const Stub = class extends (Base as unknown as new () => object) {};
+
+	for (const [method, answer] of Object.entries(answers)) {
+		Object.defineProperty(Stub.prototype, method, {
+			value: async (...args: unknown[]) => {
+				calls.push({ bridge, method, args });
+
+				return answer;
+			},
+		});
+	}
+
+	return Object.assign(new Stub() as B, { calls });
+};
+
+const RECORD = { id: 'rec1', a: 1 };
+const CALL_HISTORY_ITEM = { _id: 'h1', callId: 'c1', uid: 'u1', direction: 'inbound', ts: new Date(0) };
+const CONTACT = { _id: 'ct1', name: 'Contact', emails: [{ address: 'a@b.c' }], phones: [], createdAt: new Date(0) };
+const VERIFY_CONTACT = { contactId: 'ct1', field: 'email', value: 'a@b.c', visitorId: 'v1', roomId: 'r1' };
+const UI_USER = { id: 'u1', username: 'user1' } as never;
+const UI_VIEW = (type: 'modal' | 'contextualBar') =>
+	({
+		id: 'view1',
+		type,
+		title: { type: 'plain_text', text: 'Title' },
+		blocks: [{ type: 'section', blockId: 'b1', text: { type: 'plain_text', text: 'Hi' } }],
+	}) as never;
+const UPLOAD = { id: 'up1', name: 'f.txt', size: 3, type: 'text/plain', room: { id: 'r1' } };
+const CALL = {
+	_id: 'c1',
+	type: 'videoconference',
+	rid: 'r1',
+	status: 1,
+	providerName: 'jitsi',
+	createdBy: { _id: 'u1', username: 'user1' },
+	createdAt: new Date(0),
+	_updatedAt: new Date(0),
+	users: [],
+	messages: {},
+};
+const NEW_CALL = { rid: 'r1', providerName: 'jitsi', createdBy: 'u1', title: 'Call', providerData: { a: 1 } };
+const OAUTH_APP = { name: 'app', active: true, redirectUri: 'https://app/callback' };
+const STORED_OAUTH_APP = { ...OAUTH_APP, id: 'o1', createdBy: { id: 'u1', username: 'app.bot' } };
+const SERVER_SETTING = { id: 'Site_Name', type: 'string', packageValue: 'Rocket.Chat', value: 'Chat' } as unknown as ISetting;
+
+/** A recording stub for each bridge of the other domains, by the name of its getter on the bridges of the manager. */
+const OTHER_RECORDERS = {
+	getHttpBridge: () => new RecordingHttpBridge(),
+	getModerationBridge: () => new RecordingModerationBridge(),
+	getCallHistoryBridge: () =>
+		recordingBridge(CallHistoryBridge, 'callHistory', {
+			getById: CALL_HISTORY_ITEM,
+			getByCallId: CALL_HISTORY_ITEM,
+			search: { items: [CALL_HISTORY_ITEM], total: 1 },
+		}),
+	getCloudWorkspaceBridge: () =>
+		recordingBridge(CloudWorkspaceBridge, 'cloudWorkspace', {
+			getWorkspaceToken: { token: 'tok', expiresAt: new Date(0) },
+		}),
+	getContactBridge: () =>
+		recordingBridge(ContactBridge, 'contact', {
+			getById: CONTACT,
+			verifyContact: undefined,
+			addContactEmail: CONTACT,
+		}),
+	getEnvironmentalVariableBridge: () =>
+		recordingBridge(EnvironmentalVariableBridge, 'environmentalVariable', {
+			getValueByName: 'production',
+			isReadable: true,
+			isSet: true,
+		}),
+	getInternalBridge: () => recordingBridge(InternalBridge, 'internal', { getUsernamesOfRoomById: ['user1', 'user2'] }),
+	getThreadBridge: () =>
+		recordingBridge(ThreadBridge, 'thread', {
+			getById: [
+				{ id: 'm1', text: 'first', room: { id: 'r1' }, sender: { id: 'u1' } },
+				{ id: 'm2', text: 'reply', threadId: 'm1', room: { id: 'r1' }, sender: { id: 'u2' } },
+			],
+		}),
+	getUiInteractionBridge: () => recordingBridge(UiInteractionBridge, 'uiInteraction', { notifyUser: undefined }),
+	getUploadBridge: () =>
+		recordingBridge(UploadBridge, 'upload', {
+			getById: UPLOAD,
+			getBuffer: Buffer.from('abc'),
+			createUpload: UPLOAD,
+		}),
+	getVideoConferenceBridge: () =>
+		recordingBridge(VideoConferenceBridge, 'videoConference', {
+			getById: CALL,
+			create: 'c1',
+			update: undefined,
+		}),
+	getOAuthAppsBridge: () =>
+		recordingBridge(OAuthAppsBridge, 'oauthApps', {
+			create: 'o1',
+			getById: STORED_OAUTH_APP,
+			getByName: [STORED_OAUTH_APP],
+			update: undefined,
+			delete: undefined,
+		}),
+	getSchedulerBridge: () =>
+		recordingBridge(SchedulerBridge, 'scheduler', {
+			scheduleOnce: 'agenda-1',
+			scheduleRecurring: 'agenda-2',
+			cancelJob: undefined,
+			cancelAllJobs: undefined,
+		}),
+	getServerSettingBridge: () =>
+		recordingBridge(ServerSettingBridge, 'serverSetting', {
+			getOneById: SERVER_SETTING,
+			hideGroup: undefined,
+			hideSetting: undefined,
+			isReadableById: true,
+			updateOne: undefined,
+			incrementValue: undefined,
+		}),
+	getPersistenceBridge: () =>
+		recordingBridge(PersistenceBridge, 'persistence', {
+			create: 'rec1',
+			createWithAssociations: 'rec1',
+			readById: RECORD,
+			readByAssociations: [RECORD],
+			remove: RECORD,
+			removeByAssociations: [RECORD],
+			update: 'rec1',
+			updateByAssociations: 'rec1',
+		}),
+};
+
 /**
  * The emission of the accessors before they moved to the host client, copied from the deleted code.
  * Each domain that moves to the contract adds the bridgeCall lines it deletes from its accessors,
@@ -652,6 +961,149 @@ const legacyEmitters = {
 		bridgeCall(send, 'getLivechatBridge', 'doSetCustomFields', { token, key, value, overwrite }, 'APP_ID').then(
 			(result) => (result as number) > 0,
 		),
+	'http.call': (send: typeof Messenger.sendRequest, appId: string, method: string, url: string, request: object) =>
+		bridgeCall(send, 'getHttpBridge', 'doCall', { appId, method, url, request }),
+	'appResource.provideSlashCommand': (send: typeof Messenger.sendRequest, slashcommand: object) =>
+		bridgeCall<void>(send, 'getAppResourceBridge', 'doProvideSlashCommand', slashcommand, 'APP_ID'),
+	'appResource.modifySlashCommand': (send: typeof Messenger.sendRequest, slashcommand: object) =>
+		bridgeCall<void>(send, 'getAppResourceBridge', 'doModifySlashCommand', slashcommand, 'APP_ID'),
+	'appResource.enableSlashCommand': (send: typeof Messenger.sendRequest, command: string) =>
+		bridgeCall<void>(send, 'getAppResourceBridge', 'doEnableSlashCommand', command, 'APP_ID'),
+	'appResource.disableSlashCommand': (send: typeof Messenger.sendRequest, command: string) =>
+		bridgeCall<void>(send, 'getAppResourceBridge', 'doDisableSlashCommand', command, 'APP_ID'),
+	'appResource.provideApi': async (send: typeof Messenger.sendRequest, api: object) => {
+		await bridgeCall(send, 'getAppResourceBridge', 'doProvideApi', api, 'APP_ID');
+	},
+	'appResource.listApis': (send: typeof Messenger.sendRequest) => bridgeCall(send, 'getAppResourceBridge', 'doListApis', 'APP_ID'),
+	'appResource.registerProcessors': (send: typeof Messenger.sendRequest, processors: object[]) =>
+		bridgeCall<void | Array<string>>(send, 'getAppResourceBridge', 'doRegisterProcessors', processors, 'APP_ID'),
+	'appResource.registerActionButton': (send: typeof Messenger.sendRequest, button: object) =>
+		bridgeCall(send, 'getAppResourceBridge', 'doRegisterActionButton', button, 'APP_ID'),
+	'appResource.registerExternalComponent': (send: typeof Messenger.sendRequest, externalComponent: object) =>
+		bridgeCall<void>(send, 'getAppResourceBridge', 'doRegisterExternalComponent', externalComponent, 'APP_ID'),
+	'appResource.provideVideoConfProvider': (send: typeof Messenger.sendRequest, provider: object) =>
+		bridgeCall<void>(send, 'getAppResourceBridge', 'doProvideVideoConfProvider', provider, 'APP_ID'),
+	'appResource.registerOutboundProvider': (send: typeof Messenger.sendRequest, provider: object) =>
+		bridgeCall<void>(send, 'getAppResourceBridge', 'doRegisterOutboundProvider', provider, 'APP_ID'),
+	'appResource.provideSetting': (send: typeof Messenger.sendRequest, setting: object) =>
+		bridgeCall<void>(send, 'getAppResourceBridge', 'doProvideSetting', setting, 'APP_ID'),
+	'appResource.getSettingById': (send: typeof Messenger.sendRequest, id: string) =>
+		bridgeCall<ISetting>(send, 'getAppResourceBridge', 'doGetSettingById', id, 'APP_ID'),
+	'appResource.updateSettingValue': async (send: typeof Messenger.sendRequest, id: string, value: unknown) => {
+		await bridgeCall(send, 'getAppResourceBridge', 'doUpdateSettingValue', id, value, 'APP_ID');
+	},
+	'appResource.updateSettingSelectOptions': async (send: typeof Messenger.sendRequest, id: string, values: unknown) => {
+		await bridgeCall(send, 'getAppResourceBridge', 'doUpdateSettingSelectOptions', id, values, 'APP_ID');
+	},
+	'callHistory.getById': (send: typeof Messenger.sendRequest, id: string, uid: string) =>
+		bridgeCall(send, 'getCallHistoryBridge', 'doGetById', id, uid, 'APP_ID'),
+	'callHistory.getByCallId': (send: typeof Messenger.sendRequest, callId: string, uid: string) =>
+		bridgeCall(send, 'getCallHistoryBridge', 'doGetByCallId', callId, uid, 'APP_ID'),
+	'callHistory.search': (send: typeof Messenger.sendRequest, uid: string, filters?: object, pagination?: object) =>
+		bridgeCall(send, 'getCallHistoryBridge', 'doSearch', uid, filters, pagination, 'APP_ID'),
+	'cloudWorkspace.getWorkspaceToken': (send: typeof Messenger.sendRequest, scope: string) =>
+		bridgeCall(send, 'getCloudWorkspaceBridge', 'doGetWorkspaceToken', scope, 'APP_ID'),
+	'contact.getById': (send: typeof Messenger.sendRequest, contactId: string) =>
+		bridgeCall(send, 'getContactBridge', 'doGetById', contactId, 'APP_ID'),
+	'contact.verifyContact': (send: typeof Messenger.sendRequest, verifyContactChannelParams: object) =>
+		bridgeCall<void>(send, 'getContactBridge', 'doVerifyContact', verifyContactChannelParams, 'APP_ID'),
+	'contact.addContactEmail': (send: typeof Messenger.sendRequest, contactId: string, email: string) =>
+		bridgeCall(send, 'getContactBridge', 'doAddContactEmail', contactId, email, 'APP_ID'),
+	'environmentalVariable.getValueByName': (send: typeof Messenger.sendRequest, envVarName: string) =>
+		bridgeCall<string>(send, 'getEnvironmentalVariableBridge', 'doGetValueByName', envVarName, 'APP_ID'),
+	'environmentalVariable.isReadable': (send: typeof Messenger.sendRequest, envVarName: string) =>
+		bridgeCall<boolean>(send, 'getEnvironmentalVariableBridge', 'doIsReadable', envVarName, 'APP_ID'),
+	'environmentalVariable.isSet': (send: typeof Messenger.sendRequest, envVarName: string) =>
+		bridgeCall<boolean>(send, 'getEnvironmentalVariableBridge', 'doIsSet', envVarName, 'APP_ID'),
+	'internal.getUsernamesOfRoomById': (send: typeof Messenger.sendRequest, roomId: string) =>
+		bridgeCall(send, 'getInternalBridge', 'doGetUsernamesOfRoomById', roomId),
+	'thread.getById': async (send: typeof Messenger.sendRequest, messageId: string) =>
+		(await bridgeCall<Array<object> | null>(send, 'getThreadBridge', 'doGetById', messageId, 'APP_ID')) ?? undefined,
+	'uiInteraction.notifyUser': (send: typeof Messenger.sendRequest, user: object, interaction: object) =>
+		bridgeCall<void>(send, 'getUiInteractionBridge', 'doNotifyUser', user, interaction, 'APP_ID'),
+	'upload.getById': (send: typeof Messenger.sendRequest, id: string) =>
+		bridgeCall<object>(send, 'getUploadBridge', 'doGetById', id, 'APP_ID'),
+	'upload.getBuffer': (send: typeof Messenger.sendRequest, upload: object) =>
+		bridgeCall<Buffer>(send, 'getUploadBridge', 'doGetBuffer', upload, 'APP_ID'),
+	'upload.createUpload': (send: typeof Messenger.sendRequest, details: object, buffer: Buffer) =>
+		bridgeCall(send, 'getUploadBridge', 'doCreateUpload', details, buffer, 'APP_ID'),
+	'videoConference.getById': (send: typeof Messenger.sendRequest, callId: string) =>
+		bridgeCall<object>(send, 'getVideoConferenceBridge', 'doGetById', callId, 'APP_ID'),
+	'videoConference.create': async (send: typeof Messenger.sendRequest, call: object) =>
+		String(await bridgeCall(send, 'getVideoConferenceBridge', 'doCreate', call, 'APP_ID')),
+	'videoConference.update': async (send: typeof Messenger.sendRequest, call: object) => {
+		await bridgeCall(send, 'getVideoConferenceBridge', 'doUpdate', call, 'APP_ID');
+	},
+	'oauthApps.create': (send: typeof Messenger.sendRequest, oAuthApp: object) =>
+		bridgeCall<string>(send, 'getOAuthAppsBridge', 'doCreate', oAuthApp, 'APP_ID'),
+	'oauthApps.update': async (send: typeof Messenger.sendRequest, oAuthApp: object, id: string) => {
+		await bridgeCall(send, 'getOAuthAppsBridge', 'doUpdate', oAuthApp, id, 'APP_ID');
+	},
+	'oauthApps.delete': async (send: typeof Messenger.sendRequest, id: string) => {
+		await bridgeCall(send, 'getOAuthAppsBridge', 'doDelete', id, 'APP_ID');
+	},
+	'oauthApps.getById': (send: typeof Messenger.sendRequest, id: string) =>
+		bridgeCall(send, 'getOAuthAppsBridge', 'doGetByid', id, 'APP_ID'),
+	'oauthApps.getByName': (send: typeof Messenger.sendRequest, name: string) =>
+		bridgeCall(send, 'getOAuthAppsBridge', 'doGetByName', name, 'APP_ID'),
+	'scheduler.scheduleOnce': (send: typeof Messenger.sendRequest, job: object) =>
+		bridgeCall<void | string>(send, 'getSchedulerBridge', 'doScheduleOnce', job, 'APP_ID'),
+	'scheduler.scheduleRecurring': (send: typeof Messenger.sendRequest, job: object) =>
+		bridgeCall<void | string>(send, 'getSchedulerBridge', 'doScheduleRecurring', job, 'APP_ID'),
+	'scheduler.cancelJob': async (send: typeof Messenger.sendRequest, jobId: string) => {
+		await bridgeCall(send, 'getSchedulerBridge', 'doCancelJob', jobId, 'APP_ID');
+	},
+	'scheduler.cancelAllJobs': async (send: typeof Messenger.sendRequest) => {
+		await bridgeCall(send, 'getSchedulerBridge', 'doCancelAllJobs', 'APP_ID');
+	},
+	'serverSetting.getOneById': (send: typeof Messenger.sendRequest, id: string) =>
+		bridgeCall<ISetting>(send, 'getServerSettingBridge', 'doGetOneById', id, 'APP_ID'),
+	'serverSetting.isReadableById': (send: typeof Messenger.sendRequest, id: string) =>
+		bridgeCall<boolean>(send, 'getServerSettingBridge', 'doIsReadableById', id, 'APP_ID'),
+	'serverSetting.hideGroup': async (send: typeof Messenger.sendRequest, name: string) => {
+		await bridgeCall(send, 'getServerSettingBridge', 'doHideGroup', name, 'APP_ID');
+	},
+	'serverSetting.hideSetting': async (send: typeof Messenger.sendRequest, id: string) => {
+		await bridgeCall(send, 'getServerSettingBridge', 'doHideSetting', id, 'APP_ID');
+	},
+	'serverSetting.updateOne': async (send: typeof Messenger.sendRequest, setting: ISetting) => {
+		await bridgeCall(send, 'getServerSettingBridge', 'doUpdateOne', setting, 'APP_ID');
+	},
+	'serverSetting.incrementValue': async (send: typeof Messenger.sendRequest, id: string, value: number) => {
+		await bridgeCall(send, 'getServerSettingBridge', 'doIncrementValue', id, value, 'APP_ID');
+	},
+	'persistence.create': (send: typeof Messenger.sendRequest, data: object) =>
+		bridgeCall<string>(send, 'getPersistenceBridge', 'doCreate', data, 'APP_ID'),
+	'persistence.createWithAssociations': (send: typeof Messenger.sendRequest, data: object, associations: object[]) =>
+		bridgeCall<string>(send, 'getPersistenceBridge', 'doCreateWithAssociations', data, associations, 'APP_ID'),
+	'persistence.update': (send: typeof Messenger.sendRequest, id: string, data: object, upsert: boolean) =>
+		bridgeCall<string>(send, 'getPersistenceBridge', 'doUpdate', id, data, upsert, 'APP_ID'),
+	'persistence.updateByAssociations': (send: typeof Messenger.sendRequest, associations: object[], data: object, upsert: boolean) =>
+		bridgeCall<string>(send, 'getPersistenceBridge', 'doUpdateByAssociations', associations, data, upsert, 'APP_ID'),
+	'persistence.remove': (send: typeof Messenger.sendRequest, id: string) =>
+		bridgeCall<object>(send, 'getPersistenceBridge', 'doRemove', id, 'APP_ID'),
+	'persistence.removeByAssociations': (send: typeof Messenger.sendRequest, associations: object[]) =>
+		bridgeCall<Array<object>>(send, 'getPersistenceBridge', 'doRemoveByAssociations', associations, 'APP_ID'),
+	'persistence.readById': (send: typeof Messenger.sendRequest, id: string) =>
+		bridgeCall<object>(send, 'getPersistenceBridge', 'doReadById', id, 'APP_ID'),
+	'persistence.readByAssociations': (send: typeof Messenger.sendRequest, associations: object[]) =>
+		bridgeCall<Array<object>>(send, 'getPersistenceBridge', 'doReadByAssociations', associations, 'APP_ID'),
+	'moderation.report': (send: typeof Messenger.sendRequest, messageId: string, description: string, userId: string, appId: string) =>
+		bridgeCall<void>(send, 'getModerationBridge', 'doReport', messageId, description, userId, appId),
+	'moderation.dismissReportsByMessageId': (
+		send: typeof Messenger.sendRequest,
+		messageId: string,
+		reason: string,
+		action: string,
+		appId: string,
+	) => bridgeCall<void>(send, 'getModerationBridge', 'doDismissReportsByMessageId', messageId, reason, action, appId),
+	'moderation.dismissReportsByUserId': (
+		send: typeof Messenger.sendRequest,
+		userId: string,
+		reason: string,
+		action: string,
+		appId: string,
+	) => bridgeCall<void>(send, 'getModerationBridge', 'doDismissReportsByUserId', userId, reason, action, appId),
 } as const;
 
 const EMAIL: IEmail = {
@@ -678,7 +1130,35 @@ type Accessors = {
 	extender: ModifyExtender;
 	deleter: ModifyDeleter;
 	notifier: Notifier;
+	http: Http;
+	moderation: ModerationModify;
+	appAccessors: AppAccessors;
+	persistence: Persistence;
+	persistenceRead: PersistenceRead;
+	callHistoryRead: CallHistoryRead;
+	cloudWorkspaceRead: CloudWorkspaceRead;
+	contactRead: ContactRead;
+	environmentalVariableRead: EnvironmentalVariableRead;
+	oauthAppsModify: OAuthAppsModify;
+	threadRead: ThreadRead;
+	uiController: UIController;
+	uploadRead: UploadRead;
+	videoConferenceRead: VideoConferenceRead;
+	oauthAppsReader: OAuthAppsReader;
+	scheduler: SchedulerModify;
+	serverSettingRead: ServerSettingRead;
+	serverSettingsModify: ServerSettingsModify;
+	serverSettingUpdater: ServerSettingUpdater;
 };
+
+const ASSOCIATION = new RocketChatAssociationRecord(RocketChatAssociationModel.ROOM, 'r1');
+const OTHER_ASSOCIATION = new RocketChatAssociationRecord(RocketChatAssociationModel.MISC, 'key');
+
+/** Waits for the host calls that an accessor sends without waiting for their answer. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+const SLASH_COMMAND = { command: 'cmd', i18nDescription: 'd', i18nParamsExample: 'p', providesPreview: false };
+const API = { visibility: 'public', security: 'none', endpoints: [{ path: 'hello' }] };
 
 type Case = {
 	name: string;
@@ -690,6 +1170,8 @@ type Case = {
 	compareOutcome?: boolean;
 	/** The requests that no recording stub sees, because the bridge behind them is not stubbed. */
 	unstubbedRequests?: number;
+	/** The stub calls beyond one for each request, when a host method makes more than one. */
+	extraStubCalls?: number;
 };
 
 const NEW_ROOM = { type: 'c', creator: USER, slugifiedName: 'room', displayName: 'Room' };
@@ -1053,7 +1535,6 @@ const cases: Case[] = [
 		// An upload without a user fails the same way on both paths.
 		name: 'uploadCreator.uploadBuffer without a user',
 		path: 'user.getAppUser',
-		unstubbedRequests: 1,
 		viaContract: ({ creator }) => creator.getUploadCreator().uploadBuffer(Buffer.from([1, 2]), { filename: 'f', room: ROOM } as never),
 		viaLegacy: async (send) => {
 			const user = (await legacyEmitters['user.getAppUser'](send)) as IUser;
@@ -1404,13 +1885,680 @@ const cases: Case[] = [
 		viaContract: ({ livechatUpdater }) => livechatUpdater.setCustomFields('tok', 'k', 'v', true),
 		viaLegacy: (send) => legacyEmitters['livechat.setCustomFields'](send, 'tok', 'k', 'v', true),
 	},
+	{
+		name: 'http.get without options',
+		path: 'http.call',
+		viaContract: ({ http }) => http.get('https://example.com'),
+		viaLegacy: (send, appId) => legacyEmitters['http.call'](send, appId, 'get', 'https://example.com', { headers: {}, params: {} }),
+	},
+	{
+		name: 'http.post with a request',
+		path: 'http.call',
+		viaContract: ({ http }) => http.post('https://example.com', { data: { a: 1 }, headers: { 'X-A': 'b' }, timeout: 5 }),
+		viaLegacy: (send, appId) =>
+			legacyEmitters['http.call'](send, appId, 'post', 'https://example.com', {
+				data: { a: 1 },
+				headers: { 'X-A': 'b' },
+				params: {},
+				timeout: 5,
+			}),
+	},
+	{
+		// The executor stays in the subprocess on both paths.
+		name: 'configurationExtend.slashCommands.provideSlashCommand',
+		path: 'appResource.provideSlashCommand',
+		viaContract: ({ appAccessors }) =>
+			appAccessors.getConfigurationExtend().slashCommands.provideSlashCommand({ ...SLASH_COMMAND, executor: async () => undefined }),
+		viaLegacy: (send) => legacyEmitters['appResource.provideSlashCommand'](send, { ...SLASH_COMMAND, executor: async () => undefined }),
+	},
+	{
+		name: 'configurationModify.slashCommands.modifySlashCommand',
+		path: 'appResource.modifySlashCommand',
+		viaContract: ({ appAccessors }) =>
+			appAccessors.getConfigurationModify().slashCommands.modifySlashCommand({ ...SLASH_COMMAND, executor: async () => undefined }),
+		viaLegacy: (send) => legacyEmitters['appResource.modifySlashCommand'](send, { ...SLASH_COMMAND, executor: async () => undefined }),
+	},
+	{
+		name: 'configurationModify.slashCommands.enableSlashCommand',
+		path: 'appResource.enableSlashCommand',
+		viaContract: ({ appAccessors }) => appAccessors.getConfigurationModify().slashCommands.enableSlashCommand('cmd'),
+		viaLegacy: (send) => legacyEmitters['appResource.enableSlashCommand'](send, 'cmd'),
+	},
+	{
+		name: 'configurationModify.slashCommands.disableSlashCommand',
+		path: 'appResource.disableSlashCommand',
+		viaContract: ({ appAccessors }) => appAccessors.getConfigurationModify().slashCommands.disableSlashCommand('cmd'),
+		viaLegacy: (send) => legacyEmitters['appResource.disableSlashCommand'](send, 'cmd'),
+	},
+	{
+		// The accessor lists the endpoints after the registration, without waiting for the answer.
+		name: 'configurationExtend.api.provideApi and the list of the endpoints',
+		path: 'appResource.provideApi',
+		compareOutcome: false,
+		viaContract: async ({ appAccessors }) => {
+			await appAccessors
+				.getConfigurationExtend()
+				.api.provideApi({ ...API, endpoints: [{ path: 'hello', get: async () => undefined }] } as never);
+			await settle();
+		},
+		viaLegacy: async (send) => {
+			await legacyEmitters['appResource.provideApi'](send, {
+				...API,
+				endpoints: [{ path: 'hello', get: async () => undefined, _availableMethods: ['get'] }],
+			});
+			await legacyEmitters['appResource.listApis'](send);
+		},
+	},
+	{
+		name: 'the list of the endpoints after the registration of an api',
+		path: 'appResource.listApis',
+		compareOutcome: false,
+		viaContract: async ({ appAccessors }) => {
+			await appAccessors.getConfigurationExtend().api.provideApi({ ...API, endpoints: [] } as never);
+			await settle();
+		},
+		viaLegacy: async (send) => {
+			await legacyEmitters['appResource.provideApi'](send, { ...API, endpoints: [] });
+			await legacyEmitters['appResource.listApis'](send);
+		},
+	},
+	{
+		name: 'configurationExtend.scheduler.registerProcessors',
+		path: 'appResource.registerProcessors',
+		viaContract: ({ appAccessors }) =>
+			appAccessors.getConfigurationExtend().scheduler.registerProcessors([{ id: 'p1', processor: async () => undefined }]),
+		viaLegacy: (send) => legacyEmitters['appResource.registerProcessors'](send, [{ id: 'p1', processor: async () => undefined }]),
+	},
+	{
+		// The accessor registers the button without waiting for the answer.
+		name: 'configurationExtend.ui.registerButton',
+		path: 'appResource.registerActionButton',
+		compareOutcome: false,
+		viaContract: async ({ appAccessors }) => {
+			appAccessors.getConfigurationExtend().ui.registerButton({ actionId: 'b1', labelI18n: 'B', context: 'messageAction' } as never);
+			await settle();
+		},
+		viaLegacy: (send) =>
+			legacyEmitters['appResource.registerActionButton'](send, { actionId: 'b1', labelI18n: 'B', context: 'messageAction' }),
+	},
+	{
+		name: 'configurationExtend.externalComponents.register',
+		path: 'appResource.registerExternalComponent',
+		viaContract: ({ appAccessors }) =>
+			appAccessors.getConfigurationExtend().externalComponents.register({ name: 'c1', description: 'd', url: 'https://c1' } as never),
+		viaLegacy: (send) => legacyEmitters['appResource.registerExternalComponent'](send, { name: 'c1', description: 'd', url: 'https://c1' }),
+	},
+	{
+		name: 'configurationExtend.videoConfProviders.provideVideoConfProvider',
+		path: 'appResource.provideVideoConfProvider',
+		viaContract: ({ appAccessors }) =>
+			appAccessors
+				.getConfigurationExtend()
+				.videoConfProviders.provideVideoConfProvider({ name: 'v1', generateUrl: async () => 'u' } as never),
+		viaLegacy: (send) => legacyEmitters['appResource.provideVideoConfProvider'](send, { name: 'v1', generateUrl: async () => 'u' }),
+	},
+	{
+		name: 'configurationExtend.outboundCommunication.registerEmailProvider',
+		path: 'appResource.registerOutboundProvider',
+		viaContract: ({ appAccessors }, appId) =>
+			appAccessors
+				.getConfigurationExtend()
+				.outboundCommunication.registerEmailProvider({
+					name: 'o1',
+					type: 'email',
+					appId,
+					sendOutboundMessage: async () => undefined,
+				} as never),
+		viaLegacy: (send, appId) =>
+			legacyEmitters['appResource.registerOutboundProvider'](send, {
+				name: 'o1',
+				type: 'email',
+				appId,
+				sendOutboundMessage: async () => undefined,
+			}),
+	},
+	{
+		name: 'configurationExtend.outboundCommunication.registerPhoneProvider',
+		path: 'appResource.registerOutboundProvider',
+		viaContract: ({ appAccessors }, appId) =>
+			appAccessors
+				.getConfigurationExtend()
+				.outboundCommunication.registerPhoneProvider({
+					name: 'o2',
+					type: 'phone',
+					appId,
+					sendOutboundMessage: async () => undefined,
+				} as never),
+		viaLegacy: (send, appId) =>
+			legacyEmitters['appResource.registerOutboundProvider'](send, {
+				name: 'o2',
+				type: 'phone',
+				appId,
+				sendOutboundMessage: async () => undefined,
+			}),
+	},
+	{
+		name: 'configurationExtend.settings.provideSetting for a new setting',
+		path: 'appResource.provideSetting',
+		extraStubCalls: 1,
+		viaContract: ({ appAccessors }) => appAccessors.getConfigurationExtend().settings.provideSetting({ ...APP_SETTING, id: 's2' }),
+		viaLegacy: (send) => legacyEmitters['appResource.provideSetting'](send, { ...APP_SETTING, id: 's2' }),
+	},
+	{
+		name: 'configurationExtend.settings.provideSetting for a setting the app has',
+		path: 'appResource.provideSetting',
+		extraStubCalls: 1,
+		viaContract: ({ appAccessors }) => appAccessors.getConfigurationExtend().settings.provideSetting({ ...APP_SETTING, value: 'other' }),
+		viaLegacy: (send) => legacyEmitters['appResource.provideSetting'](send, { ...APP_SETTING, value: 'other' }),
+	},
+	{
+		name: 'settingRead.getById',
+		path: 'appResource.getSettingById',
+		viaContract: ({ appAccessors }) => appAccessors.getEnvironmentRead().getSettings().getById('s1'),
+		viaLegacy: (send) => legacyEmitters['appResource.getSettingById'](send, 's1'),
+	},
+	{
+		name: 'settingUpdater.updateValue',
+		path: 'appResource.updateSettingValue',
+		extraStubCalls: 2,
+		viaContract: ({ appAccessors }) => appAccessors.getEnvironmentWrite().getSettings().updateValue('s1', 'new'),
+		viaLegacy: (send) => legacyEmitters['appResource.updateSettingValue'](send, 's1', 'new'),
+	},
+	{
+		// A setting that the app does not have fails the same way on both paths.
+		name: 'settingUpdater.updateValue for a setting the app does not have',
+		path: 'appResource.updateSettingValue',
+		viaContract: ({ appAccessors }) => appAccessors.getEnvironmentWrite().getSettings().updateValue('missing', 'new'),
+		viaLegacy: (send) => legacyEmitters['appResource.updateSettingValue'](send, 'missing', 'new'),
+	},
+	{
+		name: 'settingUpdater.updateSelectOptions',
+		path: 'appResource.updateSettingSelectOptions',
+		extraStubCalls: 2,
+		viaContract: ({ appAccessors }) =>
+			appAccessors
+				.getEnvironmentWrite()
+				.getSettings()
+				.updateSelectOptions('s1', [{ key: 'k', i18nLabel: 'K' }]),
+		viaLegacy: (send) => legacyEmitters['appResource.updateSettingSelectOptions'](send, 's1', [{ key: 'k', i18nLabel: 'K' }]),
+	},
+	{
+		name: 'callHistoryRead.getById',
+		path: 'callHistory.getById',
+		viaContract: ({ callHistoryRead }) => callHistoryRead.getById('h1', 'u1'),
+		viaLegacy: (send) => legacyEmitters['callHistory.getById'](send, 'h1', 'u1'),
+	},
+	{
+		name: 'callHistoryRead.getByCallId',
+		path: 'callHistory.getByCallId',
+		viaContract: ({ callHistoryRead }) => callHistoryRead.getByCallId('c1', 'u1'),
+		viaLegacy: (send) => legacyEmitters['callHistory.getByCallId'](send, 'c1', 'u1'),
+	},
+	{
+		name: 'callHistoryRead.search with the filters and the pagination',
+		path: 'callHistory.search',
+		viaContract: ({ callHistoryRead }) =>
+			callHistoryRead.search('u1', { direction: 'inbound', inStates: ['ended'] }, { count: 10, offset: 5, sort: { ts: -1 } }),
+		viaLegacy: (send) =>
+			legacyEmitters['callHistory.search'](
+				send,
+				'u1',
+				{ direction: 'inbound', inStates: ['ended'] },
+				{ count: 10, offset: 5, sort: { ts: -1 } },
+			),
+	},
+	{
+		// The missing filters and pagination reach the host method as undefined on both paths.
+		name: 'callHistoryRead.search with the uid only',
+		path: 'callHistory.search',
+		viaContract: ({ callHistoryRead }) => callHistoryRead.search('u1'),
+		viaLegacy: (send) => legacyEmitters['callHistory.search'](send, 'u1'),
+	},
+	{
+		name: 'cloudWorkspaceRead.getWorkspaceToken',
+		path: 'cloudWorkspace.getWorkspaceToken',
+		viaContract: ({ cloudWorkspaceRead }) => cloudWorkspaceRead.getWorkspaceToken('marketplace'),
+		viaLegacy: (send) => legacyEmitters['cloudWorkspace.getWorkspaceToken'](send, 'marketplace'),
+	},
+	{
+		name: 'contactRead.getById',
+		path: 'contact.getById',
+		viaContract: ({ contactRead }) => contactRead.getById('ct1'),
+		viaLegacy: (send) => legacyEmitters['contact.getById'](send, 'ct1'),
+	},
+	{
+		name: 'contactCreator.verifyContact',
+		path: 'contact.verifyContact',
+		viaContract: ({ creator }) => creator.getContactCreator().verifyContact(VERIFY_CONTACT),
+		viaLegacy: (send) => legacyEmitters['contact.verifyContact'](send, VERIFY_CONTACT),
+	},
+	{
+		name: 'contactCreator.addContactEmail',
+		path: 'contact.addContactEmail',
+		viaContract: ({ creator }) => creator.getContactCreator().addContactEmail('ct1', 'a@b.c'),
+		viaLegacy: (send) => legacyEmitters['contact.addContactEmail'](send, 'ct1', 'a@b.c'),
+	},
+	{
+		name: 'environmentalVariableRead.getValueByName',
+		path: 'environmentalVariable.getValueByName',
+		viaContract: ({ environmentalVariableRead }) => environmentalVariableRead.getValueByName('NODE_ENV'),
+		viaLegacy: (send) => legacyEmitters['environmentalVariable.getValueByName'](send, 'NODE_ENV'),
+	},
+	{
+		name: 'environmentalVariableRead.isReadable',
+		path: 'environmentalVariable.isReadable',
+		viaContract: ({ environmentalVariableRead }) => environmentalVariableRead.isReadable('NODE_ENV'),
+		viaLegacy: (send) => legacyEmitters['environmentalVariable.isReadable'](send, 'NODE_ENV'),
+	},
+	{
+		name: 'environmentalVariableRead.isSet',
+		path: 'environmentalVariable.isSet',
+		viaContract: ({ environmentalVariableRead }) => environmentalVariableRead.isSet('NODE_ENV'),
+		viaLegacy: (send) => legacyEmitters['environmentalVariable.isSet'](send, 'NODE_ENV'),
+	},
+	{
+		// The room object that a listener receives reads its members from the host.
+		name: 'room.getUsernames',
+		path: 'internal.getUsernamesOfRoomById',
+		viaContract: () => createRoom({ id: 'r1' } as never, Messenger.sendRequest).getUsernames(),
+		viaLegacy: (send) => legacyEmitters['internal.getUsernamesOfRoomById'](send, 'r1'),
+	},
+	{
+		// A thread that the host does not find answers undefined on both paths.
+		name: 'threadRead.getThreadById',
+		path: 'thread.getById',
+		viaContract: ({ threadRead }) => threadRead.getThreadById('m1'),
+		viaLegacy: (send) => legacyEmitters['thread.getById'](send, 'm1'),
+	},
+	{
+		// The blocks get their ids and the interaction the app id of the subprocess registry on both paths.
+		name: 'uiController.openSurfaceView for a modal',
+		path: 'uiInteraction.notifyUser',
+		viaContract: ({ uiController }) => uiController.openSurfaceView(UI_VIEW('modal'), { triggerId: 'tr1' }, UI_USER),
+		viaLegacy: (send, appId) => {
+			const view: IUIKitModalViewParam = UI_VIEW('modal');
+
+			return legacyEmitters['uiInteraction.notifyUser'](
+				send,
+				UI_USER,
+				formatModalInteraction(
+					{ ...view, blocks: UIHelper.assignIds(view.blocks, appId) },
+					{ triggerId: 'tr1', type: UIKitInteractionType.MODAL_OPEN, appId },
+				),
+			);
+		},
+	},
+	{
+		name: 'uiController.updateSurfaceView for a contextual bar',
+		path: 'uiInteraction.notifyUser',
+		viaContract: ({ uiController }) => uiController.updateSurfaceView(UI_VIEW('contextualBar'), { triggerId: 'tr1' }, UI_USER),
+		viaLegacy: (send, appId) => {
+			const view: IUIKitContextualBarViewParam = UI_VIEW('contextualBar');
+
+			return legacyEmitters['uiInteraction.notifyUser'](
+				send,
+				UI_USER,
+				formatContextualBarInteraction(
+					{ ...view, blocks: UIHelper.assignIds(view.blocks, appId) },
+					{ triggerId: 'tr1', type: UIKitInteractionType.CONTEXTUAL_BAR_UPDATE, appId },
+				),
+			);
+		},
+	},
+	{
+		name: 'uiController.closeModalView',
+		path: 'uiInteraction.notifyUser',
+		viaContract: ({ uiController }) => uiController.closeModalView('view1', { triggerId: 'tr1' }, UI_USER),
+		viaLegacy: (send, appId) =>
+			legacyEmitters['uiInteraction.notifyUser'](
+				send,
+				UI_USER,
+				formatModalCloseInteraction('view1', { triggerId: 'tr1', type: UIKitInteractionType.MODAL_CLOSE, appId }),
+			),
+	},
+	{
+		name: 'uiController.clearModalViews',
+		path: 'uiInteraction.notifyUser',
+		viaContract: ({ uiController }) => uiController.clearModalViews({ triggerId: 'tr1' }, UI_USER),
+		viaLegacy: (send, appId) =>
+			legacyEmitters['uiInteraction.notifyUser'](
+				send,
+				UI_USER,
+				formatModalClearInteraction({ triggerId: 'tr1', type: UIKitInteractionType.MODAL_CLEAR, appId }),
+			),
+	},
+	{
+		name: 'uiController.setViewError',
+		path: 'uiInteraction.notifyUser',
+		viaContract: ({ uiController }) =>
+			uiController.setViewError({ viewId: 'view1', errors: { field: 'bad' } }, { triggerId: 'tr1' }, UI_USER),
+		viaLegacy: (send, appId) =>
+			legacyEmitters['uiInteraction.notifyUser'](
+				send,
+				UI_USER,
+				formatErrorInteraction(
+					{ viewId: 'view1', errors: { field: 'bad' } },
+					{ triggerId: 'tr1', type: UIKitInteractionType.ERRORS, appId },
+				),
+			),
+	},
+	{
+		name: 'uploadRead.getById',
+		path: 'upload.getById',
+		viaContract: ({ uploadRead }) => uploadRead.getById('up1'),
+		viaLegacy: (send) => legacyEmitters['upload.getById'](send, 'up1'),
+	},
+	{
+		// The buffer comes back as the bytes that the channel carries on both paths.
+		name: 'uploadRead.getBuffer',
+		path: 'upload.getBuffer',
+		viaContract: ({ uploadRead }) => uploadRead.getBuffer(UPLOAD as never),
+		viaLegacy: (send) => legacyEmitters['upload.getBuffer'](send, UPLOAD),
+	},
+	{
+		name: 'uploadRead.getBufferById',
+		path: 'upload.getBuffer',
+		viaContract: ({ uploadRead }) => uploadRead.getBufferById('up1'),
+		viaLegacy: async (send) => legacyEmitters['upload.getBuffer'](send, await legacyEmitters['upload.getById'](send, 'up1')),
+	},
+	{
+		// The app user is the uploader, as the descriptor names no user and no visitor.
+		name: 'uploadCreator.uploadBuffer',
+		path: 'upload.createUpload',
+		viaContract: ({ creator }) =>
+			creator.getUploadCreator().uploadBuffer(Buffer.from('abc'), { filename: 'f.txt', room: { id: 'r1' } } as never),
+		viaLegacy: async (send) => {
+			const appUser = (await legacyEmitters['user.getAppUser'](send)) as { id: string };
+
+			return legacyEmitters['upload.createUpload'](
+				send,
+				{ name: 'f.txt', size: 3, rid: 'r1', userId: appUser.id, visitorToken: undefined },
+				Buffer.from('abc'),
+			);
+		},
+	},
+	{
+		name: 'uploadCreator.uploadBuffer for a visitor in a thread',
+		path: 'upload.createUpload',
+		viaContract: ({ creator }) =>
+			creator
+				.getUploadCreator()
+				.uploadBuffer(Buffer.from('abc'), { filename: 'f.txt', room: { id: 'r1' }, visitorToken: 'tok', threadId: 't1' } as never),
+		viaLegacy: (send) =>
+			legacyEmitters['upload.createUpload'](
+				send,
+				{ name: 'f.txt', size: 3, rid: 'r1', userId: undefined, visitorToken: 'tok', threadId: 't1' },
+				Buffer.from('abc'),
+			),
+	},
+	{
+		name: 'videoConferenceRead.getById',
+		path: 'videoConference.getById',
+		viaContract: ({ videoConferenceRead }) => videoConferenceRead.getById('c1'),
+		viaLegacy: (send) => legacyEmitters['videoConference.getById'](send, 'c1'),
+	},
+	{
+		// The id of the created call comes back as a string.
+		name: 'modifyCreator.finish for a video conference',
+		path: 'videoConference.create',
+		viaContract: ({ creator }) => creator.finish(creator.startVideoConference({ ...NEW_CALL })),
+		viaLegacy: (send) => legacyEmitters['videoConference.create'](send, { ...NEW_CALL }),
+	},
+	{
+		// The accessor stamps the update time on the call it read, so the time is frozen on both paths.
+		name: 'modifyExtender.extendVideoConference and finish',
+		path: 'videoConference.update',
+		viaContract: async ({ extender }) => {
+			const callExtender = await extender.extendVideoConference('c1');
+
+			callExtender.setStatus(2);
+
+			return extender.finish(callExtender);
+		},
+		viaLegacy: async (send) => {
+			const call = (await legacyEmitters['videoConference.getById'](send, 'c1')) as typeof CALL;
+
+			call._updatedAt = new Date();
+			call.status = 2;
+
+			return legacyEmitters['videoConference.update'](send, call);
+		},
+	},
+	{
+		name: 'oauthAppsModify.createOAuthApp',
+		path: 'oauthApps.create',
+		viaContract: ({ oauthAppsModify }) => oauthAppsModify.createOAuthApp(OAUTH_APP),
+		viaLegacy: (send) => legacyEmitters['oauthApps.create'](send, OAUTH_APP),
+	},
+	{
+		name: 'oauthAppsModify.updateOAuthApp',
+		path: 'oauthApps.update',
+		viaContract: ({ oauthAppsModify }) => oauthAppsModify.updateOAuthApp({ ...OAUTH_APP, active: false }, 'o1'),
+		viaLegacy: (send) => legacyEmitters['oauthApps.update'](send, { ...OAUTH_APP, active: false }, 'o1'),
+	},
+	{
+		name: 'oauthAppsModify.deleteOAuthApp',
+		path: 'oauthApps.delete',
+		viaContract: ({ oauthAppsModify }) => oauthAppsModify.deleteOAuthApp('o1'),
+		viaLegacy: (send) => legacyEmitters['oauthApps.delete'](send, 'o1'),
+	},
+	{
+		name: 'oauthAppsReader.getOAuthAppById',
+		path: 'oauthApps.getById',
+		viaContract: ({ oauthAppsReader }) => oauthAppsReader.getOAuthAppById('o1'),
+		viaLegacy: (send) => legacyEmitters['oauthApps.getById'](send, 'o1'),
+	},
+	{
+		name: 'oauthAppsReader.getOAuthAppByName',
+		path: 'oauthApps.getByName',
+		viaContract: ({ oauthAppsReader }) => oauthAppsReader.getOAuthAppByName('app'),
+		viaLegacy: (send) => legacyEmitters['oauthApps.getByName'](send, 'app'),
+	},
+	{
+		// The accessor suffixes the job id with the app id on both paths.
+		name: 'schedulerModify.scheduleOnce',
+		path: 'scheduler.scheduleOnce',
+		viaContract: ({ scheduler }) => scheduler.scheduleOnce({ id: 'job', when: new Date(60_000), data: { a: 1 } }),
+		viaLegacy: (send, appId) =>
+			legacyEmitters['scheduler.scheduleOnce'](send, { id: `job_${appId}`, when: new Date(60_000), data: { a: 1 } }),
+	},
+	{
+		name: 'schedulerModify.scheduleRecurring',
+		path: 'scheduler.scheduleRecurring',
+		viaContract: ({ scheduler }) => scheduler.scheduleRecurring({ id: 'job', interval: '5 minutes', skipImmediate: true }),
+		viaLegacy: (send, appId) =>
+			legacyEmitters['scheduler.scheduleRecurring'](send, { id: `job_${appId}`, interval: '5 minutes', skipImmediate: true }),
+	},
+	{
+		name: 'schedulerModify.cancelJob',
+		path: 'scheduler.cancelJob',
+		viaContract: ({ scheduler }) => scheduler.cancelJob('job'),
+		viaLegacy: (send, appId) => legacyEmitters['scheduler.cancelJob'](send, `job_${appId}`),
+	},
+	{
+		name: 'schedulerModify.cancelAllJobs',
+		path: 'scheduler.cancelAllJobs',
+		viaContract: ({ scheduler }) => scheduler.cancelAllJobs(),
+		viaLegacy: (send) => legacyEmitters['scheduler.cancelAllJobs'](send),
+	},
+	{
+		name: 'serverSettingRead.getOneById',
+		path: 'serverSetting.getOneById',
+		viaContract: ({ serverSettingRead }) => serverSettingRead.getOneById('Site_Name'),
+		viaLegacy: (send) => legacyEmitters['serverSetting.getOneById'](send, 'Site_Name'),
+	},
+	{
+		name: 'serverSettingRead.getValueById',
+		path: 'serverSetting.getOneById',
+		compareOutcome: false,
+		viaContract: ({ serverSettingRead }) => serverSettingRead.getValueById('Site_Name'),
+		viaLegacy: (send) => legacyEmitters['serverSetting.getOneById'](send, 'Site_Name'),
+	},
+	{
+		name: 'serverSettingRead.isReadableById',
+		path: 'serverSetting.isReadableById',
+		viaContract: ({ serverSettingRead }) => serverSettingRead.isReadableById('Site_Name'),
+		viaLegacy: (send) => legacyEmitters['serverSetting.isReadableById'](send, 'Site_Name'),
+	},
+	{
+		name: 'serverSettingsModify.hideGroup',
+		path: 'serverSetting.hideGroup',
+		viaContract: ({ serverSettingsModify }) => serverSettingsModify.hideGroup('General'),
+		viaLegacy: (send) => legacyEmitters['serverSetting.hideGroup'](send, 'General'),
+	},
+	{
+		name: 'serverSettingsModify.hideSetting',
+		path: 'serverSetting.hideSetting',
+		viaContract: ({ serverSettingsModify }) => serverSettingsModify.hideSetting('Site_Name'),
+		viaLegacy: (send) => legacyEmitters['serverSetting.hideSetting'](send, 'Site_Name'),
+	},
+	{
+		name: 'serverSettingsModify.modifySetting',
+		path: 'serverSetting.updateOne',
+		viaContract: ({ serverSettingsModify }) => serverSettingsModify.modifySetting({ ...SERVER_SETTING, value: 'New' }),
+		viaLegacy: (send) => legacyEmitters['serverSetting.updateOne'](send, { ...SERVER_SETTING, value: 'New' }),
+	},
+	{
+		name: 'serverSettingsModify.incrementValue',
+		path: 'serverSetting.incrementValue',
+		viaContract: ({ serverSettingsModify }) => serverSettingsModify.incrementValue('Counter'),
+		viaLegacy: (send) => legacyEmitters['serverSetting.incrementValue'](send, 'Counter', 1),
+	},
+	{
+		name: 'serverSettingUpdater.updateOne',
+		path: 'serverSetting.updateOne',
+		viaContract: ({ serverSettingUpdater }) => serverSettingUpdater.updateOne({ ...SERVER_SETTING, value: 'New' }),
+		viaLegacy: (send) => legacyEmitters['serverSetting.updateOne'](send, { ...SERVER_SETTING, value: 'New' }),
+	},
+	{
+		name: 'serverSettingUpdater.incrementValue',
+		path: 'serverSetting.incrementValue',
+		viaContract: ({ serverSettingUpdater }) => serverSettingUpdater.incrementValue('Counter', 5),
+		viaLegacy: (send) => legacyEmitters['serverSetting.incrementValue'](send, 'Counter', 5),
+	},
+	{
+		name: 'persistence.create',
+		path: 'persistence.create',
+		viaContract: ({ persistence }) => persistence.create({ a: 1, nested: { at: new Date(0) } }),
+		viaLegacy: (send) => legacyEmitters['persistence.create'](send, { a: 1, nested: { at: new Date(0) } }),
+	},
+	{
+		// The association records arrive as their two fields on both paths.
+		name: 'persistence.createWithAssociation',
+		path: 'persistence.createWithAssociations',
+		viaContract: ({ persistence }) => persistence.createWithAssociation({ a: 1 }, ASSOCIATION),
+		viaLegacy: (send) => legacyEmitters['persistence.createWithAssociations'](send, { a: 1 }, [ASSOCIATION]),
+	},
+	{
+		name: 'persistence.createWithAssociations',
+		path: 'persistence.createWithAssociations',
+		viaContract: ({ persistence }) => persistence.createWithAssociations({ a: 1 }, [ASSOCIATION, OTHER_ASSOCIATION]),
+		viaLegacy: (send) => legacyEmitters['persistence.createWithAssociations'](send, { a: 1 }, [ASSOCIATION, OTHER_ASSOCIATION]),
+	},
+	{
+		name: 'persistence.update without upsert',
+		path: 'persistence.update',
+		viaContract: ({ persistence }) => persistence.update('rec1', { a: 2 }),
+		viaLegacy: (send) => legacyEmitters['persistence.update'](send, 'rec1', { a: 2 }, false),
+	},
+	{
+		name: 'persistence.update with upsert',
+		path: 'persistence.update',
+		viaContract: ({ persistence }) => persistence.update('rec1', { a: 2 }, true),
+		viaLegacy: (send) => legacyEmitters['persistence.update'](send, 'rec1', { a: 2 }, true),
+	},
+	{
+		name: 'persistence.updateByAssociation',
+		path: 'persistence.updateByAssociations',
+		viaContract: ({ persistence }) => persistence.updateByAssociation(ASSOCIATION, { a: 2 }, true),
+		viaLegacy: (send) => legacyEmitters['persistence.updateByAssociations'](send, [ASSOCIATION], { a: 2 }, true),
+	},
+	{
+		name: 'persistence.updateByAssociations',
+		path: 'persistence.updateByAssociations',
+		viaContract: ({ persistence }) => persistence.updateByAssociations([ASSOCIATION, OTHER_ASSOCIATION], { a: 2 }),
+		viaLegacy: (send) => legacyEmitters['persistence.updateByAssociations'](send, [ASSOCIATION, OTHER_ASSOCIATION], { a: 2 }, false),
+	},
+	{
+		name: 'persistence.remove',
+		path: 'persistence.remove',
+		viaContract: ({ persistence }) => persistence.remove('rec1'),
+		viaLegacy: (send) => legacyEmitters['persistence.remove'](send, 'rec1'),
+	},
+	{
+		name: 'persistence.removeByAssociation',
+		path: 'persistence.removeByAssociations',
+		viaContract: ({ persistence }) => persistence.removeByAssociation(ASSOCIATION),
+		viaLegacy: (send) => legacyEmitters['persistence.removeByAssociations'](send, [ASSOCIATION]),
+	},
+	{
+		name: 'persistence.removeByAssociations',
+		path: 'persistence.removeByAssociations',
+		viaContract: ({ persistence }) => persistence.removeByAssociations([ASSOCIATION, OTHER_ASSOCIATION]),
+		viaLegacy: (send) => legacyEmitters['persistence.removeByAssociations'](send, [ASSOCIATION, OTHER_ASSOCIATION]),
+	},
+	{
+		name: 'persistenceRead.read',
+		path: 'persistence.readById',
+		viaContract: ({ persistenceRead }) => persistenceRead.read('rec1'),
+		viaLegacy: (send) => legacyEmitters['persistence.readById'](send, 'rec1'),
+	},
+	{
+		name: 'persistenceRead.readByAssociation',
+		path: 'persistence.readByAssociations',
+		viaContract: ({ persistenceRead }) => persistenceRead.readByAssociation(ASSOCIATION),
+		viaLegacy: (send) => legacyEmitters['persistence.readByAssociations'](send, [ASSOCIATION]),
+	},
+	{
+		name: 'persistenceRead.readByAssociations',
+		path: 'persistence.readByAssociations',
+		viaContract: ({ persistenceRead }) => persistenceRead.readByAssociations([ASSOCIATION, OTHER_ASSOCIATION]),
+		viaLegacy: (send) => legacyEmitters['persistence.readByAssociations'](send, [ASSOCIATION, OTHER_ASSOCIATION]),
+	},
+	{
+		// The app id that the app passes names the target app, and it reaches the host method as it is.
+		name: 'moderationModify.report for another app',
+		path: 'moderation.report',
+		viaContract: ({ moderation }) => moderation.report('m1', 'spam', 'u1', 'other-app'),
+		viaLegacy: (send) => legacyEmitters['moderation.report'](send, 'm1', 'spam', 'u1', 'other-app'),
+	},
+	{
+		name: 'moderationModify.dismissReportsByMessageId',
+		path: 'moderation.dismissReportsByMessageId',
+		viaContract: ({ moderation }) => moderation.dismissReportsByMessageId('m1', 'ok', 'none', 'other-app'),
+		viaLegacy: (send) => legacyEmitters['moderation.dismissReportsByMessageId'](send, 'm1', 'ok', 'none', 'other-app'),
+	},
+	{
+		name: 'moderationModify.dismissReportsByUserId',
+		path: 'moderation.dismissReportsByUserId',
+		viaContract: ({ moderation }) => moderation.dismissReportsByUserId('u1', 'ok', 'none', 'other-app'),
+		viaLegacy: (send) => legacyEmitters['moderation.dismissReportsByUserId'](send, 'u1', 'ok', 'none', 'other-app'),
+	},
 ];
 
 /**
  * The position of the app id of the connection among the arguments of a host method, by `<bridge>.<method>`.
- * A method that is not here has it last; `none` marks a method that gets no app id of the connection.
+ * A method that is not here has it last; `none` marks a method that gets no app id of the connection, and a
+ * function reads it inside an argument.
  */
-const APP_ID_POSITION: Record<string, number | 'none'> = {
+const APP_ID_POSITION: Record<string, number | 'none' | ((args: unknown[]) => unknown)> = {
+	'http.call': ([info]) => (info as IHttpBridgeRequestInfo).appId,
+	'appResource.commandManager.addCommand': 0,
+	'appResource.commandManager.modifyCommand': 0,
+	'appResource.commandManager.enableCommand': 0,
+	'appResource.commandManager.disableCommand': 0,
+	'appResource.apiManager.addApi': 0,
+	'appResource.uiActionButtonManager.registerActionButton': 0,
+	'appResource.externalComponentManager.addExternalComponent': 0,
+	'appResource.videoConfProviderManager.addProvider': 0,
+	'appResource.outboundCommunicationProviderManager.addProvider': 0,
+	'appResource.settingsManager.getAppSetting': 0,
+	'appResource.settingsManager.updateAppSetting': 0,
+	'appResource.storageItem.settings.set': 'none',
+	'internal.getUsernamesOfRoomById': 'none',
+	'moderation.report': 'none',
+	'moderation.dismissReportsByMessageId': 'none',
+	'moderation.dismissReportsByUserId': 'none',
 	'message.addReaction': 'none',
 	'message.removeReaction': 'none',
 	'livechat.createRoom': 2,
@@ -1421,7 +2569,10 @@ const APP_ID_POSITION: Record<string, number | 'none'> = {
 };
 
 /** The host methods that answer without a permission check, so that a call without the permission reaches the stub. */
-const UNGATED = new Set(['user.getAppUser']);
+const UNGATED = new Set(['user.getAppUser', 'internal.getUsernamesOfRoomById']);
+
+/** The app resource bridge checks no permission: the managers behind it do, and the test records them. */
+const isUngated = ({ bridge, method }: StubCall) => bridge === 'appResource' || UNGATED.has(`${bridge}.${method}`);
 
 /** A contract path that no case emits, each with the reason it needs no emitter in this test. */
 const NO_EMITTER_ALLOWLIST: Record<string, string> = {};
@@ -1454,6 +2605,8 @@ describe('the round trip of the host contract', () => {
 	let roomBridge: RecordingRoomBridge;
 	let userBridge: RecordingUserBridge;
 	let livechatBridge: RecordingLivechatBridge;
+	let appResourceManager: RecordingAppResourceManager;
+	let otherBridges: { [K in keyof typeof OTHER_RECORDERS]: ReturnType<(typeof OTHER_RECORDERS)[K]> };
 	let answers: unknown[];
 	const emitted = new Set<string>();
 
@@ -1485,6 +2638,8 @@ describe('the round trip of the host contract', () => {
 		roomBridge = new RecordingRoomBridge();
 		userBridge = new RecordingUserBridge();
 		livechatBridge = new RecordingLivechatBridge();
+		otherBridges = Object.fromEntries(Object.entries(OTHER_RECORDERS).map(([getter, create]) => [getter, create()])) as typeof otherBridges;
+		appResourceManager = new RecordingAppResourceManager();
 		answers = [];
 
 		mock.method(manager.getBridges(), 'getEmailBridge', () => emailBridge);
@@ -1493,6 +2648,14 @@ describe('the round trip of the host contract', () => {
 		mock.method(manager.getBridges(), 'getRoomBridge', () => roomBridge);
 		mock.method(manager.getBridges(), 'getUserBridge', () => userBridge);
 		mock.method(manager.getBridges(), 'getLivechatBridge', () => livechatBridge);
+		mock.property(
+			controller as unknown as { appResourceBridge: AppResourceBridge },
+			'appResourceBridge',
+			new AppResourceBridge(appResourceManager as never),
+		);
+		for (const [getter, bridge] of Object.entries(otherBridges)) {
+			mock.method(manager.getBridges(), getter as keyof typeof OTHER_RECORDERS, () => bridge);
+		}
 		mock.method(controller['messenger'], 'send', async (answer: unknown) => {
 			answers.push(structuredClone(answer));
 		});
@@ -1546,6 +2709,11 @@ describe('the round trip of the host contract', () => {
 
 		let outcome: { value: unknown } | { error: string };
 
+		// The settings that the app resource bridge writes carry the time of the write.
+		mock.timers.enable({ apis: ['Date'], now: 0 });
+		// The accessors stamp the app id that the subprocess registered, which is the app id of the connection.
+		AppObjectRegistry.set('id', controller['getAppId']());
+
 		const creator = new ModifyCreator(Messenger.sendRequest);
 		const updater = new ModifyUpdater(Messenger.sendRequest);
 
@@ -1566,10 +2734,32 @@ describe('the round trip of the host contract', () => {
 					extender: new ModifyExtender(Messenger.sendRequest),
 					deleter: new ModifyDeleter(Messenger.sendRequest),
 					notifier: new Notifier(Messenger.sendRequest),
+					http: new Http({} as never, {} as never, new HttpExtend(), host),
+					moderation: new ModerationModify(host),
+					appAccessors: new AppAccessors(Messenger.sendRequest),
+					persistence: new Persistence(host),
+					persistenceRead: new PersistenceRead(host),
+					callHistoryRead: new CallHistoryRead(host),
+					cloudWorkspaceRead: new CloudWorkspaceRead(host),
+					contactRead: new ContactRead(host),
+					environmentalVariableRead: new EnvironmentalVariableRead(host),
+					oauthAppsModify: new OAuthAppsModify(host),
+					threadRead: new ThreadRead(host),
+					uiController: new UIController(host),
+					uploadRead: new UploadRead(host),
+					videoConferenceRead: new VideoConferenceRead(host),
+					oauthAppsReader: new OAuthAppsReader(host),
+					scheduler: new SchedulerModify(host),
+					serverSettingRead: new ServerSettingRead(host),
+					serverSettingsModify: new ServerSettingsModify(host),
+					serverSettingUpdater: new ServerSettingUpdater(host),
 				}),
 			};
 		} catch (error) {
 			outcome = { error: (error as Error).message };
+		} finally {
+			mock.timers.reset();
+			AppObjectRegistry.clear();
 		}
 
 		assert.ok(answers.length > 0, 'the host answered');
@@ -1584,6 +2774,8 @@ describe('the round trip of the host contract', () => {
 				...roomBridge.calls,
 				...userBridge.calls,
 				...livechatBridge.calls,
+				...Object.values(otherBridges).flatMap((bridge) => bridge.calls),
+				...appResourceManager.calls,
 			],
 		};
 	};
@@ -1603,18 +2795,23 @@ describe('the round trip of the host contract', () => {
 					assert.deepStrictEqual(contract.responses, legacy.responses);
 
 					if (permitted) {
-						assert.strictEqual(contract.calls.length + (testCase.unstubbedRequests ?? 0), contract.responses.length);
+						assert.strictEqual(
+							contract.calls.length + (testCase.unstubbedRequests ?? 0) - (testCase.extraStubCalls ?? 0),
+							contract.responses.length,
+						);
 
 						for (const call of contract.calls) {
 							const position = APP_ID_POSITION[`${call.bridge}.${call.method}`] ?? call.args.length - 1;
 
-							if (position !== 'none') {
+							if (typeof position === 'function') {
+								assert.strictEqual(position(call.args), controller['getAppId'](), `${call.bridge}.${call.method}`);
+							} else if (position !== 'none') {
 								assert.strictEqual(call.args[position], controller['getAppId'](), `${call.bridge}.${call.method}`);
 							}
 						}
 					} else {
 						assert.deepStrictEqual(
-							contract.calls.filter(({ bridge, method }) => !UNGATED.has(`${bridge}.${method}`)),
+							contract.calls.filter((call) => !isUngated(call)),
 							[],
 						);
 					}
@@ -1667,6 +2864,109 @@ describe('the round trip of the host contract', () => {
 
 		assert.deepStrictEqual(outcome, { value: ROLE });
 		assert.deepStrictEqual(calls, [{ bridge: 'role', method: 'getOneByIdOrName', args: ['APP_ID', controller['getAppId']()] }]);
+	});
+
+	it('gives http.call the app id of the connection, and answers -32602 to an info or params that carry an app id', async () => {
+		const host = createHostClient(Messenger.sendRequest);
+		const info = { method: 'get' as never, url: 'https://example.com', request: {} };
+
+		const own = await run(true, () => host.request('http.call', { info }));
+		const nested = await run(true, () => host.request('http.call', { info: { ...info, appId: 'other-app' } } as never));
+		const top = await run(true, () => host.request('http.call', { info, appId: 'other-app' } as never));
+
+		assert.deepStrictEqual(own.calls, [{ bridge: 'http', method: 'call', args: [{ ...info, appId: controller['getAppId']() }] }]);
+
+		for (const rejected of [nested, top]) {
+			assert.deepStrictEqual(rejected.calls, []);
+			assert.strictEqual((rejected.responses[0] as { code: number }).code, -32602);
+		}
+	});
+
+	it('gives the UI interaction bridge an interaction and a view that name the app of the connection, where the legacy path names another app', async () => {
+		const host = createHostClient(Messenger.sendRequest);
+		const appId = controller['getAppId']();
+		const user = { id: 'u1' };
+		const forged = { type: 'modal.open', triggerId: 'tr1', appId: 'other-app', view: { id: 'view1', appId: 'other-app', blocks: [] } };
+		const closing = { type: 'modal.close', triggerId: 'tr1', appId: 'other-app', viewId: 'view1' };
+
+		const contract = await run(true, async () => {
+			await host.request('uiInteraction.notifyUser', { user, interaction: forged as never });
+			await host.request('uiInteraction.notifyUser', { user, interaction: closing as never });
+		});
+		const legacy = await run(true, () => legacyEmitters['uiInteraction.notifyUser'](Messenger.sendRequest, user, forged));
+
+		assert.deepStrictEqual(contract.calls, [
+			{
+				bridge: 'uiInteraction',
+				method: 'notifyUser',
+				args: [user, { ...forged, appId, view: { ...forged.view, appId } }, appId],
+			},
+			{ bridge: 'uiInteraction', method: 'notifyUser', args: [user, { ...closing, appId }, appId] },
+		]);
+		assert.deepStrictEqual(legacy.calls, [{ bridge: 'uiInteraction', method: 'notifyUser', args: [user, forged, appId] }]);
+	});
+
+	it('gives the update of an OAuth app the app id of the connection, where the legacy path names another app', async () => {
+		const appId = controller['getAppId']();
+		const forged = { ...OAUTH_APP, appId: 'other-app' };
+
+		const contract = await run(true, ({ oauthAppsModify }) => oauthAppsModify.updateOAuthApp(forged, 'o1'));
+		const legacy = await run(true, () => legacyEmitters['oauthApps.update'](Messenger.sendRequest, forged, 'o1'));
+		const own = await run(true, ({ oauthAppsModify }) => oauthAppsModify.updateOAuthApp(OAUTH_APP, 'o1'));
+
+		assert.deepStrictEqual(contract.calls, [{ bridge: 'oauthApps', method: 'update', args: [{ ...OAUTH_APP, appId }, 'o1', appId] }]);
+		assert.deepStrictEqual(legacy.calls, [{ bridge: 'oauthApps', method: 'update', args: [forged, 'o1', appId] }]);
+		assert.deepStrictEqual(own.calls, [{ bridge: 'oauthApps', method: 'update', args: [OAUTH_APP, 'o1', appId] }]);
+	});
+
+	it('gives an outbound provider the app id of the connection, where the legacy path names another app or none', async () => {
+		const appId = controller['getAppId']();
+		const register = (provider: object) => (accessors: Accessors) =>
+			accessors.appAccessors.getConfigurationExtend().outboundCommunication.registerPhoneProvider(provider as never);
+		const forged = { name: 'o2', type: 'phone', appId: 'other-app' };
+		const unnamed = { name: 'o2', type: 'phone' };
+		const added = (provider: object) => [
+			{ bridge: 'appResource', method: 'outboundCommunicationProviderManager.addProvider', args: [appId, provider] },
+		];
+
+		const contract = await run(true, register(forged));
+		const contractUnnamed = await run(true, register(unnamed));
+		const legacy = await run(true, () => legacyEmitters['appResource.registerOutboundProvider'](Messenger.sendRequest, forged));
+		const legacyUnnamed = await run(true, () => legacyEmitters['appResource.registerOutboundProvider'](Messenger.sendRequest, unnamed));
+
+		assert.deepStrictEqual(contract.calls, added({ ...forged, appId }));
+		assert.deepStrictEqual(contractUnnamed.calls, added({ ...unnamed, appId }));
+		assert.deepStrictEqual(legacy.calls, added(forged));
+		assert.deepStrictEqual(legacyUnnamed.calls, added(unnamed));
+	});
+
+	it('gives the scheduler a job id that names a processor of the app of the connection, where the legacy path names another app', async () => {
+		const host = createHostClient(Messenger.sendRequest);
+		const appId = controller['getAppId']();
+		const own = `job_${appId}`;
+		const ownJob = { id: `job_other-app_${appId}` };
+
+		const contract = await run(true, async () => {
+			await host.request('scheduler.scheduleOnce', { job: { id: 'job_other-app', when: 'in 1 minute' } });
+			await host.request('scheduler.scheduleRecurring', { job: { id: 'job_other-app', interval: 60 } });
+			await host.request('scheduler.cancelJob', { jobId: 'job_other-app' });
+			await host.request('scheduler.cancelJob', { jobId: own });
+		});
+		const legacy = await run(true, async () => {
+			await legacyEmitters['scheduler.scheduleOnce'](Messenger.sendRequest, { id: 'job_other-app', when: 'in 1 minute' });
+			await legacyEmitters['scheduler.cancelJob'](Messenger.sendRequest, 'job_other-app');
+		});
+
+		assert.deepStrictEqual(contract.calls, [
+			{ bridge: 'scheduler', method: 'scheduleOnce', args: [{ ...ownJob, when: 'in 1 minute' }, appId] },
+			{ bridge: 'scheduler', method: 'scheduleRecurring', args: [{ ...ownJob, interval: 60 }, appId] },
+			{ bridge: 'scheduler', method: 'cancelJob', args: [ownJob.id, appId] },
+			{ bridge: 'scheduler', method: 'cancelJob', args: [own, appId] },
+		]);
+		assert.deepStrictEqual(legacy.calls, [
+			{ bridge: 'scheduler', method: 'scheduleOnce', args: [{ id: 'job_other-app', when: 'in 1 minute' }, appId] },
+			{ bridge: 'scheduler', method: 'cancelJob', args: ['job_other-app', appId] },
+		]);
 	});
 
 	describe('the runtime notifications', () => {

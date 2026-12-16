@@ -54,8 +54,8 @@ describe('AppAccessors', () => {
 
 		assert.deepStrictEqual(spy.mock.calls[0].arguments, [
 			{
-				params: ['NODE_ENV', 'APP_ID'],
-				method: 'bridges:getEnvironmentalVariableBridge:doGetValueByName',
+				params: { envVarName: 'NODE_ENV' },
+				method: 'environmentalVariable.getValueByName',
 			},
 		]);
 	});
@@ -67,8 +67,8 @@ describe('AppAccessors', () => {
 
 		assert.deepStrictEqual(spy.mock.calls[0].arguments, [
 			{
-				params: ['123', 'APP_ID'],
-				method: 'bridges:getServerSettingBridge:doGetOneById',
+				params: { id: '123' },
+				method: 'serverSetting.getOneById',
 			},
 		]);
 	});
@@ -80,8 +80,8 @@ describe('AppAccessors', () => {
 
 		assert.deepStrictEqual(spy.mock.calls[0].arguments, [
 			{
-				params: ['123', 6, 'APP_ID'],
-				method: 'bridges:getServerSettingBridge:doIncrementValue',
+				params: { id: '123', value: 6 },
+				method: 'serverSetting.incrementValue',
 			},
 		]);
 	});
@@ -99,19 +99,18 @@ describe('AppAccessors', () => {
 		});
 
 		// The function will not be serialized and sent to the main process
-		delete (command as any).params[0].executor;
+		delete (command as any).params.command.executor;
 
 		assert.deepStrictEqual(command, {
-			params: [
-				{
+			params: {
+				command: {
 					command: 'test',
 					i18nDescription: 'test',
 					i18nParamsExample: 'test',
 					providesPreview: true,
 				},
-				'APP_ID',
-			],
-			method: 'bridges:getAppResourceBridge:doModifySlashCommand',
+			},
+			method: 'appResource.modifySlashCommand',
 		});
 	});
 
@@ -133,19 +132,18 @@ describe('AppAccessors', () => {
 		assert.deepStrictEqual(AppObjectRegistry.get('slashcommand:test'), slashcommand);
 
 		// The function will not be serialized and sent to the main process
-		delete (result as any).params[0].executor;
+		delete (result as any).params.command.executor;
 
 		assert.deepStrictEqual(result, {
-			method: 'bridges:getAppResourceBridge:doProvideSlashCommand',
-			params: [
-				{
+			method: 'appResource.provideSlashCommand',
+			params: {
+				command: {
 					command: 'test',
 					i18nDescription: 'test',
 					i18nParamsExample: 'test',
 					providesPreview: true,
 				},
-				'APP_ID',
-			],
+			},
 		});
 	});
 });

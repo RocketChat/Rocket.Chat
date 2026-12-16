@@ -130,58 +130,64 @@ describe('Reader family (base-runtime)', () => {
 	});
 
 	describe('CallHistoryRead', () => {
-		it('getById forwards to getCallHistoryBridge:doGetById with the uid and the APP_ID sentinel', async () => {
-			const { rec, senderFn } = setup({ 'bridges:getCallHistoryBridge:doGetById': { id: 'h1' } });
-			const result = await new CallHistoryRead(senderFn).getById('h1', 'u1');
+		it('getById sends the id and the uid', async () => {
+			const { rec, senderFn } = setup({ 'callHistory.getById': { id: 'h1' } });
+			const result = await new CallHistoryRead(createHostClient(senderFn)).getById('h1', 'u1');
 
-			assert.deepStrictEqual(rec.emitted(), [{ method: 'bridges:getCallHistoryBridge:doGetById', params: ['h1', 'u1', 'APP_ID'] }]);
+			assert.deepStrictEqual(rec.emitted(), [{ method: 'callHistory.getById', params: { id: 'h1', uid: 'u1' } }]);
 			assert.deepStrictEqual(result, { id: 'h1' });
 		});
 
-		it('getByCallId forwards to getCallHistoryBridge:doGetByCallId with the uid and the APP_ID sentinel', async () => {
-			const { rec, senderFn } = setup({ 'bridges:getCallHistoryBridge:doGetByCallId': { id: 'h1' } });
-			const result = await new CallHistoryRead(senderFn).getByCallId('c1', 'u1');
+		it('getByCallId sends the call id and the uid', async () => {
+			const { rec, senderFn } = setup({ 'callHistory.getByCallId': { id: 'h1' } });
+			const result = await new CallHistoryRead(createHostClient(senderFn)).getByCallId('c1', 'u1');
 
-			assert.deepStrictEqual(rec.emitted(), [{ method: 'bridges:getCallHistoryBridge:doGetByCallId', params: ['c1', 'u1', 'APP_ID'] }]);
+			assert.deepStrictEqual(rec.emitted(), [{ method: 'callHistory.getByCallId', params: { callId: 'c1', uid: 'u1' } }]);
 			assert.deepStrictEqual(result, { id: 'h1' });
 		});
 
-		it('search forwards the filters and the pagination positionally, undefined included', async () => {
-			const withArgs = setup({ 'bridges:getCallHistoryBridge:doSearch': { items: [], total: 0 } });
-			await new CallHistoryRead(withArgs.senderFn).search('u1', { direction: 'inbound' }, { count: 10 });
+		it('search sends the filters and the pagination, undefined included', async () => {
+			const withArgs = setup({ 'callHistory.search': { items: [], total: 0 } });
+			await new CallHistoryRead(createHostClient(withArgs.senderFn)).search('u1', { direction: 'inbound' }, { count: 10 });
 			assert.deepStrictEqual(withArgs.rec.emitted()[0], {
-				method: 'bridges:getCallHistoryBridge:doSearch',
-				params: ['u1', { direction: 'inbound' }, { count: 10 }, 'APP_ID'],
+				method: 'callHistory.search',
+				params: { uid: 'u1', filters: { direction: 'inbound' }, pagination: { count: 10 } },
 			});
 
-			const bare = setup({ 'bridges:getCallHistoryBridge:doSearch': { items: [], total: 0 } });
-			await new CallHistoryRead(bare.senderFn).search('u1');
+			const bare = setup({ 'callHistory.search': { items: [], total: 0 } });
+			await new CallHistoryRead(createHostClient(bare.senderFn)).search('u1');
 			assert.deepStrictEqual(bare.rec.emitted()[0], {
-				method: 'bridges:getCallHistoryBridge:doSearch',
-				params: ['u1', undefined, undefined, 'APP_ID'],
+				method: 'callHistory.search',
+				params: { uid: 'u1', filters: undefined, pagination: undefined },
 			});
 		});
 	});
 
 	describe('PersistenceRead', () => {
 		it('readByAssociation wraps the single association into an array', async () => {
-			const { rec, senderFn } = setup({ 'bridges:getPersistenceBridge:doReadByAssociations': [] });
+			const { rec, senderFn } = setup({ 'persistence.readByAssociations': [] });
 			const assoc = { type: 1, id: 'x' } as any;
-			await new PersistenceRead(senderFn).readByAssociation(assoc);
+			await new PersistenceRead(createHostClient(senderFn)).readByAssociation(assoc);
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getPersistenceBridge:doReadByAssociations',
-				params: [[assoc], 'APP_ID'],
+				method: 'persistence.readByAssociations',
+				params: { associations: [assoc] },
 			});
+		});
+
+		it('read sends persistence.readById with the id', async () => {
+			const { rec, senderFn } = setup({ 'persistence.readById': { a: 1 } });
+			assert.deepStrictEqual(await new PersistenceRead(createHostClient(senderFn)).read('id1'), { a: 1 });
+			assert.deepStrictEqual(rec.emitted(), [{ method: 'persistence.readById', params: { id: 'id1' } }]);
 		});
 	});
 
 	describe('UploadRead', () => {
-		it('getBufferById fetches the upload then its buffer (two bridge calls)', async () => {
-			const { rec, senderFn } = setup({ 'bridges:getUploadBridge:doGetById': { _id: 'up1' } });
-			await new UploadRead(senderFn).getBufferById('up1');
+		it('getBufferById fetches the upload then its buffer (two host calls)', async () => {
+			const { rec, senderFn } = setup({ 'upload.getById': { id: 'up1' } });
+			await new UploadRead(createHostClient(senderFn)).getBufferById('up1');
 			assert.deepStrictEqual(rec.emitted(), [
-				{ method: 'bridges:getUploadBridge:doGetById', params: ['up1', 'APP_ID'] },
-				{ method: 'bridges:getUploadBridge:doGetBuffer', params: [{ _id: 'up1' }, 'APP_ID'] },
+				{ method: 'upload.getById', params: { id: 'up1' } },
+				{ method: 'upload.getBuffer', params: { upload: { id: 'up1' } } },
 			]);
 		});
 	});
@@ -212,19 +218,19 @@ describe('Reader family (base-runtime)', () => {
 	describe('simple passthrough readers', () => {
 		it('route to their matching bridge method', async () => {
 			const { rec, senderFn } = setup();
-			await new CloudWorkspaceRead(senderFn).getWorkspaceToken('scope');
-			new VideoConferenceRead(senderFn).getById('c1');
-			await new OAuthAppsReader(senderFn).getOAuthAppById('o1');
-			new ContactRead(senderFn).getById('ct1');
-			await new ThreadRead(senderFn).getThreadById('t1');
+			await new CloudWorkspaceRead(createHostClient(senderFn)).getWorkspaceToken('scope');
+			new VideoConferenceRead(createHostClient(senderFn)).getById('c1');
+			await new OAuthAppsReader(createHostClient(senderFn)).getOAuthAppById('o1');
+			new ContactRead(createHostClient(senderFn)).getById('ct1');
+			await new ThreadRead(createHostClient(senderFn)).getThreadById('t1');
 			await new RoleRead(createHostClient(senderFn)).getCustomRoles();
 
 			assert.deepStrictEqual(rec.emitted(), [
-				{ method: 'bridges:getCloudWorkspaceBridge:doGetWorkspaceToken', params: ['scope', 'APP_ID'] },
-				{ method: 'bridges:getVideoConferenceBridge:doGetById', params: ['c1', 'APP_ID'] },
-				{ method: 'bridges:getOAuthAppsBridge:doGetByid', params: ['o1', 'APP_ID'] },
-				{ method: 'bridges:getContactBridge:doGetById', params: ['ct1', 'APP_ID'] },
-				{ method: 'bridges:getThreadBridge:doGetById', params: ['t1', 'APP_ID'] },
+				{ method: 'cloudWorkspace.getWorkspaceToken', params: { scope: 'scope' } },
+				{ method: 'videoConference.getById', params: { callId: 'c1' } },
+				{ method: 'oauthApps.getById', params: { id: 'o1' } },
+				{ method: 'contact.getById', params: { contactId: 'ct1' } },
+				{ method: 'thread.getById', params: { messageId: 't1' } },
 				{ method: 'role.getCustomRoles', params: {} },
 			]);
 		});

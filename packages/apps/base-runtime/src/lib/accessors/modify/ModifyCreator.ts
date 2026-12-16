@@ -18,7 +18,6 @@ import type { IUser } from '@rocket.chat/apps-engine/definition/users/IUser';
 import { UserType } from '@rocket.chat/apps-engine/definition/users/UserType';
 
 import { AppObjectRegistry } from '../../../AppObjectRegistry';
-import { bridgeCall } from '../../bridges/bridgeCall';
 import { createHostClient } from '../../host';
 import type * as Messenger from '../../messenger';
 import { UIHelper } from '../../UIHelper';
@@ -46,7 +45,7 @@ export class ModifyCreator implements IModifyCreator {
 	}
 
 	getUploadCreator(): IUploadCreator {
-		return new UploadCreator((request) => this.senderFn(request));
+		return new UploadCreator(this.host);
 	}
 
 	getEmailCreator(): IEmailCreator {
@@ -54,7 +53,7 @@ export class ModifyCreator implements IModifyCreator {
 	}
 
 	getContactCreator(): IContactCreator {
-		return new ContactCreator((request) => this.senderFn(request));
+		return new ContactCreator(this.host);
 	}
 
 	getBlockBuilder() {
@@ -262,7 +261,7 @@ export class ModifyCreator implements IModifyCreator {
 			throw new Error('Invalid roomId assigned to the video conference.');
 		}
 
-		const createdCallId = (await bridgeCall(this.senderFn, 'getVideoConferenceBridge', 'doCreate', videoConference, 'APP_ID')) as string;
+		const createdCallId = await this.host.request('videoConference.create', { call: videoConference });
 
 		return String(createdCallId);
 	}

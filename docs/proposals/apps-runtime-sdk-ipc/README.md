@@ -269,8 +269,8 @@ type HostContext = {
 };
 ```
 
-D2 adds `appResourceBridge: AppResourceBridge` and `isRestarting(): boolean` with the `appResource`
-domain.
+D2 adds `getAppResourceBridge(): AppResourceBridge` and `isRestarting(): boolean` with the
+`appResource` domain.
 
 `HostContext` is a host type. The contract does not know it, so `Handlers` takes it as a parameter.
 
@@ -301,7 +301,9 @@ A `shaped<T>()` object keeps the keys it does not list, so an app id can travel 
 the host method reads it, the handler replaces it with `ctx.appId` or removes it. D1 has two such
 cases: the external id of `livechat.resolveVisitor` and `livechat.updateVisitorExternalId`, whose
 handlers remove the key, and the descriptor of `user.create`, whose handler replaces a key that the
-app sends. D2 has `http.call`.
+app sends. D2 has five: `http.call`, `oauthApps.update` and `appResource.registerOutboundProvider`,
+whose handlers set the app id, `uiInteraction.notifyUser`, whose handler sets the app id of the
+interaction and of its view, and the `scheduler` procedures, whose handlers make the suffix of a job id name the caller.
 
 ### Middleware
 
@@ -334,7 +336,7 @@ The two middlewares of the first migration:
 - **Restart suppression (D2).** `skipWhileRestarting` and `ctx.isRestarting()` arrive with the
   `appResource` domain in D2. `AppResourceBridge.REGISTRATION_METHODS` and the
   `this.state === 'restarting'` check move into one `skipWhileRestarting` middleware:
-  `({ ctx, next }) => (ctx.isRestarting() ? undefined : next())`. Each of the eight registration
+  `({ ctx, next }) => (ctx.isRestarting() ? null : next())`. Each of the eight registration
   handlers declares it: `provideSlashCommand: use(skipWhileRestarting, handler)`. The guarded set is
   then visible on the handlers, and the name-keyed `Set` goes away.
 - **Debug logs** move to a middleware at the `implement` level. It reads `path` from its options.
