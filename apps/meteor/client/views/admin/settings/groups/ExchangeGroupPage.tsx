@@ -18,7 +18,6 @@ function ExchangeGroupPage({ _id, i18nLabel, onClickBack, ...group }: ExchangeGr
 	const dispatchToastMessage = useToastMessageDispatch();
 	const testConnection = useEndpoint('POST', '/v1/exchange.testConnection');
 	const exchangeEnabled = useSetting('Outlook_Calendar_Enabled', false);
-	const serverMode = useSetting('Exchange_Mode') === 'server';
 
 	const editableSettings = useEditableSettings(useMemo(() => ({ group: _id }), [_id]));
 
@@ -38,7 +37,7 @@ function ExchangeGroupPage({ _id, i18nLabel, onClickBack, ...group }: ExchangeGr
 			{...group}
 			headerButtons={
 				<Button
-					disabled={!exchangeEnabled || !serverMode || changed || testConnectionMutation.isPending}
+					disabled={!exchangeEnabled || changed || testConnectionMutation.isPending}
 					loading={testConnectionMutation.isPending}
 					onClick={() => testConnectionMutation.mutate()}
 				>

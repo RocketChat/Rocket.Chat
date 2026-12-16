@@ -61,7 +61,6 @@ describe('Calendar sync job', () => {
 		const settingsOf = (over: Record<string, unknown> = {}) => {
 			const values: Record<string, unknown> = {
 				Outlook_Calendar_Enabled: true,
-				Exchange_Mode: 'server',
 				Exchange_Calendar_Sync_Interval: 1,
 				...over,
 			};
@@ -131,19 +130,12 @@ describe('Calendar sync job', () => {
 			});
 		});
 
-		(
-			[
-				['the integration is off', { Outlook_Calendar_Enabled: false }],
-				['the mode is legacy', { Exchange_Mode: 'legacy' }],
-			] as const
-		).forEach(([scenario, over]) => {
-			it(`does not schedule when ${scenario}`, async () => {
-				settingsOf(over);
+		it('does not schedule when the integration is off', async () => {
+			settingsOf({ Outlook_Calendar_Enabled: false });
 
-				await configureCalendarSyncJob();
+			await configureCalendarSyncJob();
 
-				expect(add.called).to.be.false;
-			});
+			expect(add.called).to.be.false;
 		});
 
 		it('removes the existing job before scheduling it again', async () => {
@@ -178,17 +170,13 @@ describe('Calendar sync job', () => {
 			removeAll.resolves(undefined);
 			whenSyncsIdle.resolves(undefined);
 			findAllUserIds.resolves([]);
-			get.callsFake((key: string) => ({ Outlook_Calendar_Enabled: true, Exchange_Mode: 'server' })[key]);
+			get.callsFake((key: string) => ({ Outlook_Calendar_Enabled: true })[key]);
 		});
 
 		it('watches the settings that decide whether the job exists at all', () => {
 			registerCalendarSyncJob();
 
-			sinon.assert.calledWithExactly(
-				watchMultiple,
-				['Outlook_Calendar_Enabled', 'Exchange_Mode', 'Exchange_Calendar_Sync_Interval'],
-				sinon.match.func,
-			);
+			sinon.assert.calledWithExactly(watchMultiple, ['Outlook_Calendar_Enabled', 'Exchange_Calendar_Sync_Interval'], sinon.match.func);
 		});
 
 		it('reconfigures the job when a watched setting changes', async () => {
@@ -225,7 +213,7 @@ describe('Calendar sync job', () => {
 			await watchMultiple.getCall(0).args[1]();
 			await flush();
 
-			get.callsFake((key: string) => ({ Outlook_Calendar_Enabled: true, Exchange_Mode: 'legacy' })[key]);
+			get.callsFake((key: string) => ({ Outlook_Calendar_Enabled: false })[key]);
 
 			await watchMultiple.getCall(0).args[1]();
 			await flush();
@@ -244,7 +232,7 @@ describe('Calendar sync job', () => {
 			await notify();
 			await flush();
 
-			get.callsFake((key: string) => ({ Outlook_Calendar_Enabled: true, Exchange_Mode: 'legacy' })[key]);
+			get.callsFake((key: string) => ({ Outlook_Calendar_Enabled: false })[key]);
 
 			await notify();
 			await flush();
@@ -261,7 +249,7 @@ describe('Calendar sync job', () => {
 
 			removeAll.onFirstCall().rejects(new Error('mongo is down'));
 
-			get.callsFake((key: string) => ({ Outlook_Calendar_Enabled: true, Exchange_Mode: 'legacy' })[key]);
+			get.callsFake((key: string) => ({ Outlook_Calendar_Enabled: false })[key]);
 
 			await notify();
 			await flush();
