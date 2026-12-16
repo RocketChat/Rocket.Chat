@@ -87,11 +87,12 @@ a bot.
 - **R9** When `XMPP_Server_Presence_Enabled` is turned back on, whether or not the listener
   restarts with the change, every local user's current presence (R1), `unavailable`
   included, MUST be sent to each of their DM partners, so that no partner keeps an
-  availability or caps from before it was turned off. A service that starts with it on sends
-  nothing until a status changes (Q1). While `XMPP_Server_Enabled` is off, a change of the
-  setting is not applied: when XMPP is turned back on, presence counts as turned back on
-  only if it is on then and was off when XMPP was last running, so turning it off and on in
-  between sends nothing (XEP-0115 §6.1).
+  availability or caps from before it was turned off; a partner on a server the service is
+  still connecting to gets it only within that server's outbound queue (Out of scope). A
+  service that starts with it on sends nothing until a status changes (Q1). While
+  `XMPP_Server_Enabled` is off, a change of the setting is not applied: when XMPP is turned
+  back on, presence counts as turned back on only if it is on then and was off when XMPP was
+  last running, so turning it off and on in between sends nothing (XEP-0115 §6.1).
 
 ## Design
 
@@ -124,22 +125,19 @@ for one process hosting the service, and a restart loses nothing a read would no
 - Presence priority and multiple resources.
 - Presence into and out of rooms is specified in [hosted-muc](hosted-muc.md) and
   [remote-muc](remote-muc.md).
+- Delivering a resend (R9, [chat-states R13](chat-states.md)) past the outbound queue of a
+  server the service is still connecting to. At most `outboundQueueLimit` stanzas, 256 by
+  default, wait for that connection, and the resend starts every send at once: with more DM
+  partners on that server than the queue holds, the rest are refused and keep the
+  availability and caps they had until that user's status next changes, and anything else
+  sent to that server while the queue is full is refused too, a DM message included. The
+  resend counts a refused presence as sent. Openfire holds 2000 stanzas per server pair
+  while it connects, refuses the rest with `remote-server-not-found`, and paces no presence
+  broadcast either; XEP-0115 §6.1 only says an entity SHOULD broadcast again.
 
 ## Known defects
 
-### D4 A presence resend drops the partners beyond the outbound queue
-
-A resend (R9, [chat-states R13](chat-states.md)) starts the send to every DM partner at
-once. While the connection to a peer domain is being set up, at most 256 stanzas
-(`outboundQueueLimit`) wait for it; the rest are refused, and the resend counts them as
-sent. With more than 256 DM pairs to one such domain, the partners past the limit keep the
-availability and caps they had until that user's status next changes, and anything else
-sent to that domain while the queue is full is refused too, a DM message included. Openfire
-holds up to 2000 stanzas per domain pair while it connects and bounces the rest the same
-way. Where: `XMPPServerService.resendLocalPresence`, `S2SManager.sendStanza`. Test:
-`tests/integration/chat-states.spec.ts`, "sends the new caps to every DM partner on a peer
-domain that is still connecting, past the outbound queue (presence D4)"; the end-to-end
-stack cannot hold its XMPP server mid-connection, so this one is an integration test.
+None.
 
 ## Open questions
 

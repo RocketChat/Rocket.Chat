@@ -281,7 +281,8 @@ This spec predates the intent stage, so no intent produced it.
   and features R6 answers. When R12's setting changes those features while presence is
   enabled ([presence R5](presence.md)), the current presence of every local user whose
   status presence R1 sends as available, carrying the new `<ver>`, MUST be sent to each of
-  their DM partners. ~~When presence is turned back on, the current presence of every local
+  their DM partners, within the limit [presence R9](presence.md) states for a server still
+  being connected to. ~~When presence is turned back on, the current presence of every local
   user, `unavailable` included, MUST be sent to each of their DM partners, so that no
   partner keeps a `<ver>` or an availability from before; R15 says why this presence
   behaviour is specified here.~~ Moved to [presence R9](presence.md). presence R1 and R5
@@ -449,8 +450,7 @@ change of the setting sends every available user's presence again with the new `
 
 ## Known defects
 
-R13's resend of presence has one, recorded with the resend in the presence spec:
-[presence D4](presence.md#d4-a-presence-resend-drops-the-partners-beyond-the-outbound-queue).
+None.
 
 ## Open questions
 
