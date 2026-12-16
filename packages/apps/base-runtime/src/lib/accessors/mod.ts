@@ -118,7 +118,7 @@ export class AppAccessors {
 			// settings reach the host ProxiedApp storage item through the internal AppResourceBridge.
 			this.environmentRead = new EnvironmentRead(
 				new SettingRead(createHostClient(this.senderFn)),
-				new ServerSettingRead(this.senderFn),
+				new ServerSettingRead(createHostClient(this.senderFn)),
 				new EnvironmentalVariableRead(this.senderFn),
 			);
 		}
@@ -130,7 +130,7 @@ export class AppAccessors {
 		if (!this.environmentWriter) {
 			this.environmentWriter = new EnvironmentWrite(
 				new SettingUpdater(createHostClient(this.senderFn)),
-				new ServerSettingUpdater(this.senderFn),
+				new ServerSettingUpdater(createHostClient(this.senderFn)),
 			);
 		}
 
@@ -159,7 +159,7 @@ export class AppAccessors {
 			this.configModifier = {
 				scheduler: new SchedulerModify(this.senderFn),
 				slashCommands: slashCommandsModify,
-				serverSettings: new ServerSettingsModify(this.senderFn),
+				serverSettings: new ServerSettingsModify(createHostClient(this.senderFn)),
 			};
 		}
 
@@ -287,7 +287,7 @@ export class AppAccessors {
 		if (!this.reader) {
 			const environmentReader = new EnvironmentRead(
 				new SettingRead(createHostClient(this.senderFn)),
-				new ServerSettingRead(this.senderFn),
+				new ServerSettingRead(createHostClient(this.senderFn)),
 				new EnvironmentalVariableRead(this.senderFn),
 			);
 

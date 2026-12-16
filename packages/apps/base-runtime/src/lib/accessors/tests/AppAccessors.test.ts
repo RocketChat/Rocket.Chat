@@ -67,8 +67,8 @@ describe('AppAccessors', () => {
 
 		assert.deepStrictEqual(spy.mock.calls[0].arguments, [
 			{
-				params: ['123', 'APP_ID'],
-				method: 'bridges:getServerSettingBridge:doGetOneById',
+				params: { id: '123' },
+				method: 'serverSetting.getOneById',
 			},
 		]);
 	});
@@ -80,8 +80,8 @@ describe('AppAccessors', () => {
 
 		assert.deepStrictEqual(spy.mock.calls[0].arguments, [
 			{
-				params: ['123', 6, 'APP_ID'],
-				method: 'bridges:getServerSettingBridge:doIncrementValue',
+				params: { id: '123', value: 6 },
+				method: 'serverSetting.incrementValue',
 			},
 		]);
 	});

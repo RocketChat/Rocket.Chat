@@ -229,6 +229,22 @@ const OTHER_CALLS = [
 	},
 	...(
 		[
+			['getOneById', 'doGetOneById', { id: 's1' }, ['s1']],
+			['hideGroup', 'doHideGroup', { name: 'g1' }, ['g1']],
+			['hideSetting', 'doHideSetting', { id: 's1' }, ['s1']],
+			['isReadableById', 'doIsReadableById', { id: 's1' }, ['s1']],
+			['updateOne', 'doUpdateOne', { setting: { id: 's1', value: 'v' } }, [{ id: 's1', value: 'v' }]],
+			['incrementValue', 'doIncrementValue', { id: 's1', value: 2 }, ['s1', 2]],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `serverSetting.${name}` as const,
+		bridge: 'getServerSettingBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
+	...(
+		[
 			['create', 'doCreate', { data: RECORD }, [RECORD]],
 			['createWithAssociations', 'doCreateWithAssociations', { data: RECORD, associations: [ASSOCIATION] }, [RECORD, [ASSOCIATION]]],
 			['readById', 'doReadById', { id: 'rec1' }, ['rec1']],

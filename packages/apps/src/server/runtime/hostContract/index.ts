@@ -13,6 +13,7 @@ import { persistenceHandlers } from './persistence';
 import { roleHandlers } from './role';
 import { roomHandlers } from './room';
 import { runtimeHandlers } from './runtime';
+import { serverSettingHandlers } from './serverSetting';
 import { userHandlers } from './user';
 
 export type { HostContext } from './context';
@@ -30,6 +31,7 @@ export const hostImplementation = implement<typeof hostContract, HostContext>(
 		role: roleHandlers,
 		room: roomHandlers,
 		runtime: runtimeHandlers,
+		serverSetting: serverSettingHandlers,
 		user: userHandlers,
 	},
 	{ use: [debugMiddleware] },

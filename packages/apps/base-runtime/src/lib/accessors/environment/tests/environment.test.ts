@@ -1,6 +1,7 @@
 import * as assert from 'node:assert';
 import { describe, it } from 'node:test';
 
+import { createHostClient } from '../../../host';
 import { createRecordingSender } from '../../tests/helpers/parityHarness';
 import { EnvironmentalVariableRead } from '../EnvironmentalVariableRead';
 import { ServerSettingRead } from '../ServerSettingRead';
@@ -15,38 +16,38 @@ const setup = (responses = {}) => {
 describe('Environment accessors (base-runtime)', () => {
 	describe('ServerSettingRead', () => {
 		it('getValueById returns the value when set', async () => {
-			const { senderFn } = setup({ 'bridges:getServerSettingBridge:doGetOneById': { value: 'v', packageValue: 'pv' } });
-			assert.strictEqual(await new ServerSettingRead(senderFn).getValueById('s1'), 'v');
+			const { senderFn } = setup({ 'serverSetting.getOneById': { value: 'v', packageValue: 'pv' } });
+			assert.strictEqual(await new ServerSettingRead(createHostClient(senderFn)).getValueById('s1'), 'v');
 		});
 
 		it('getValueById falls back to packageValue when value is null', async () => {
-			const nullVal = setup({ 'bridges:getServerSettingBridge:doGetOneById': { value: null, packageValue: 'pv' } });
-			assert.strictEqual(await new ServerSettingRead(nullVal.senderFn).getValueById('s1'), 'pv');
+			const nullVal = setup({ 'serverSetting.getOneById': { value: null, packageValue: 'pv' } });
+			assert.strictEqual(await new ServerSettingRead(createHostClient(nullVal.senderFn)).getValueById('s1'), 'pv');
 		});
 
 		it('getValueById falls back to packageValue when value is undefined', async () => {
-			const undefinedVal = setup({ 'bridges:getServerSettingBridge:doGetOneById': { value: undefined, packageValue: 'pv' } });
-			assert.strictEqual(await new ServerSettingRead(undefinedVal.senderFn).getValueById('s1'), 'pv');
+			const undefinedVal = setup({ 'serverSetting.getOneById': { value: undefined, packageValue: 'pv' } });
+			assert.strictEqual(await new ServerSettingRead(createHostClient(undefinedVal.senderFn)).getValueById('s1'), 'pv');
 		});
 
 		it('getValueById throws when the setting is not found', async () => {
-			const { senderFn } = setup({ 'bridges:getServerSettingBridge:doGetOneById': undefined });
-			await assert.rejects(() => new ServerSettingRead(senderFn).getValueById('missing'), /No Server Setting found/);
+			const { senderFn } = setup({ 'serverSetting.getOneById': undefined });
+			await assert.rejects(() => new ServerSettingRead(createHostClient(senderFn)).getValueById('missing'), /No Server Setting found/);
 		});
 
 		it('getAll throws (not implemented), matching the host accessor', () => {
 			const { senderFn } = setup();
-			assert.throws(() => new ServerSettingRead(senderFn).getAll(), /Method not implemented/);
+			assert.throws(() => new ServerSettingRead(createHostClient(senderFn)).getAll(), /Method not implemented/);
 		});
 
-		it('getOneById and isReadableById forward verbatim', async () => {
+		it('getOneById and isReadableById send the id', async () => {
 			const { rec, senderFn } = setup();
-			const read = new ServerSettingRead(senderFn);
+			const read = new ServerSettingRead(createHostClient(senderFn));
 			await read.getOneById('s1');
 			await read.isReadableById('s1');
 			assert.deepStrictEqual(rec.emitted(), [
-				{ method: 'bridges:getServerSettingBridge:doGetOneById', params: ['s1', 'APP_ID'] },
-				{ method: 'bridges:getServerSettingBridge:doIsReadableById', params: ['s1', 'APP_ID'] },
+				{ method: 'serverSetting.getOneById', params: { id: 's1' } },
+				{ method: 'serverSetting.isReadableById', params: { id: 's1' } },
 			]);
 		});
 	});
@@ -69,23 +70,23 @@ describe('Environment accessors (base-runtime)', () => {
 	describe('ServerSettingUpdater', () => {
 		it('incrementValue defaults the amount to 1', async () => {
 			const { rec, senderFn } = setup();
-			await new ServerSettingUpdater(senderFn).incrementValue('s1');
+			await new ServerSettingUpdater(createHostClient(senderFn)).incrementValue('s1');
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getServerSettingBridge:doIncrementValue',
-				params: ['s1', 1, 'APP_ID'],
+				method: 'serverSetting.incrementValue',
+				params: { id: 's1', value: 1 },
 			});
 		});
 	});
 
 	describe('ServerSettingsModify', () => {
-		it('modifySetting maps to doUpdateOne and incrementValue defaults to 1', async () => {
+		it('modifySetting maps to serverSetting.updateOne and incrementValue defaults to 1', async () => {
 			const { rec, senderFn } = setup();
-			const modify = new ServerSettingsModify(senderFn);
+			const modify = new ServerSettingsModify(createHostClient(senderFn));
 			await modify.modifySetting({ id: 's1' } as any);
 			await modify.incrementValue('s1');
 			assert.deepStrictEqual(rec.emitted(), [
-				{ method: 'bridges:getServerSettingBridge:doUpdateOne', params: [{ id: 's1' }, 'APP_ID'] },
-				{ method: 'bridges:getServerSettingBridge:doIncrementValue', params: ['s1', 1, 'APP_ID'] },
+				{ method: 'serverSetting.updateOne', params: { setting: { id: 's1' } } },
+				{ method: 'serverSetting.incrementValue', params: { id: 's1', value: 1 } },
 			]);
 		});
 	});

@@ -29,6 +29,9 @@ import { isErrorObject, isSuccessObject, type JsonRpc } from '@rocket.chat/apps/
 import { MessageBuilder } from '../../../../base-runtime/src/lib/accessors/builders/MessageBuilder';
 import { RoomBuilder } from '../../../../base-runtime/src/lib/accessors/builders/RoomBuilder';
 import { UserBuilder } from '../../../../base-runtime/src/lib/accessors/builders/UserBuilder';
+import { ServerSettingRead } from '../../../../base-runtime/src/lib/accessors/environment/ServerSettingRead';
+import { ServerSettingsModify } from '../../../../base-runtime/src/lib/accessors/environment/ServerSettingsModify';
+import { ServerSettingUpdater } from '../../../../base-runtime/src/lib/accessors/environment/ServerSettingUpdater';
 import { HttpExtend } from '../../../../base-runtime/src/lib/accessors/extenders/HttpExtender';
 import { MessageExtender } from '../../../../base-runtime/src/lib/accessors/extenders/MessageExtender';
 import { RoomExtender } from '../../../../base-runtime/src/lib/accessors/extenders/RoomExtender';
@@ -67,6 +70,7 @@ import { ModerationBridge } from '../../../../src/server/bridges/ModerationBridg
 import { PersistenceBridge } from '../../../../src/server/bridges/PersistenceBridge';
 import { RoleBridge } from '../../../../src/server/bridges/RoleBridge';
 import { RoomBridge } from '../../../../src/server/bridges/RoomBridge';
+import { ServerSettingBridge } from '../../../../src/server/bridges/ServerSettingBridge';
 import { UserBridge } from '../../../../src/server/bridges/UserBridge';
 import type { IParseAppPackageResult } from '../../../../src/server/compiler';
 import { AppPermissionManager } from '../../../../src/server/managers/AppPermissionManager';
@@ -652,11 +656,21 @@ const recordingBridge = <B extends object>(Base: abstract new () => B, bridge: s
 };
 
 const RECORD = { id: 'rec1', a: 1 };
+const SERVER_SETTING = { id: 'Site_Name', type: 'string', packageValue: 'Rocket.Chat', value: 'Chat' } as unknown as ISetting;
 
 /** A recording stub for each bridge of the other domains, by the name of its getter on the bridges of the manager. */
 const OTHER_RECORDERS = {
 	getHttpBridge: () => new RecordingHttpBridge(),
 	getModerationBridge: () => new RecordingModerationBridge(),
+	getServerSettingBridge: () =>
+		recordingBridge(ServerSettingBridge, 'serverSetting', {
+			getOneById: SERVER_SETTING,
+			hideGroup: undefined,
+			hideSetting: undefined,
+			isReadableById: true,
+			updateOne: undefined,
+			incrementValue: undefined,
+		}),
 	getPersistenceBridge: () =>
 		recordingBridge(PersistenceBridge, 'persistence', {
 			create: 'rec1',
@@ -859,6 +873,22 @@ const legacyEmitters = {
 	'appResource.updateSettingSelectOptions': async (send: typeof Messenger.sendRequest, id: string, values: unknown) => {
 		await bridgeCall(send, 'getAppResourceBridge', 'doUpdateSettingSelectOptions', id, values, 'APP_ID');
 	},
+	'serverSetting.getOneById': (send: typeof Messenger.sendRequest, id: string) =>
+		bridgeCall<ISetting>(send, 'getServerSettingBridge', 'doGetOneById', id, 'APP_ID'),
+	'serverSetting.isReadableById': (send: typeof Messenger.sendRequest, id: string) =>
+		bridgeCall<boolean>(send, 'getServerSettingBridge', 'doIsReadableById', id, 'APP_ID'),
+	'serverSetting.hideGroup': async (send: typeof Messenger.sendRequest, name: string) => {
+		await bridgeCall(send, 'getServerSettingBridge', 'doHideGroup', name, 'APP_ID');
+	},
+	'serverSetting.hideSetting': async (send: typeof Messenger.sendRequest, id: string) => {
+		await bridgeCall(send, 'getServerSettingBridge', 'doHideSetting', id, 'APP_ID');
+	},
+	'serverSetting.updateOne': async (send: typeof Messenger.sendRequest, setting: ISetting) => {
+		await bridgeCall(send, 'getServerSettingBridge', 'doUpdateOne', setting, 'APP_ID');
+	},
+	'serverSetting.incrementValue': async (send: typeof Messenger.sendRequest, id: string, value: number) => {
+		await bridgeCall(send, 'getServerSettingBridge', 'doIncrementValue', id, value, 'APP_ID');
+	},
 	'persistence.create': (send: typeof Messenger.sendRequest, data: object) =>
 		bridgeCall<string>(send, 'getPersistenceBridge', 'doCreate', data, 'APP_ID'),
 	'persistence.createWithAssociations': (send: typeof Messenger.sendRequest, data: object, associations: object[]) =>
@@ -922,6 +952,9 @@ type Accessors = {
 	appAccessors: AppAccessors;
 	persistence: Persistence;
 	persistenceRead: PersistenceRead;
+	serverSettingRead: ServerSettingRead;
+	serverSettingsModify: ServerSettingsModify;
+	serverSettingUpdater: ServerSettingUpdater;
 };
 
 const ASSOCIATION = new RocketChatAssociationRecord(RocketChatAssociationModel.ROOM, 'r1');
@@ -1845,6 +1878,61 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['appResource.updateSettingSelectOptions'](send, 's1', [{ key: 'k', i18nLabel: 'K' }]),
 	},
 	{
+		name: 'serverSettingRead.getOneById',
+		path: 'serverSetting.getOneById',
+		viaContract: ({ serverSettingRead }) => serverSettingRead.getOneById('Site_Name'),
+		viaLegacy: (send) => legacyEmitters['serverSetting.getOneById'](send, 'Site_Name'),
+	},
+	{
+		name: 'serverSettingRead.getValueById',
+		path: 'serverSetting.getOneById',
+		compareOutcome: false,
+		viaContract: ({ serverSettingRead }) => serverSettingRead.getValueById('Site_Name'),
+		viaLegacy: (send) => legacyEmitters['serverSetting.getOneById'](send, 'Site_Name'),
+	},
+	{
+		name: 'serverSettingRead.isReadableById',
+		path: 'serverSetting.isReadableById',
+		viaContract: ({ serverSettingRead }) => serverSettingRead.isReadableById('Site_Name'),
+		viaLegacy: (send) => legacyEmitters['serverSetting.isReadableById'](send, 'Site_Name'),
+	},
+	{
+		name: 'serverSettingsModify.hideGroup',
+		path: 'serverSetting.hideGroup',
+		viaContract: ({ serverSettingsModify }) => serverSettingsModify.hideGroup('General'),
+		viaLegacy: (send) => legacyEmitters['serverSetting.hideGroup'](send, 'General'),
+	},
+	{
+		name: 'serverSettingsModify.hideSetting',
+		path: 'serverSetting.hideSetting',
+		viaContract: ({ serverSettingsModify }) => serverSettingsModify.hideSetting('Site_Name'),
+		viaLegacy: (send) => legacyEmitters['serverSetting.hideSetting'](send, 'Site_Name'),
+	},
+	{
+		name: 'serverSettingsModify.modifySetting',
+		path: 'serverSetting.updateOne',
+		viaContract: ({ serverSettingsModify }) => serverSettingsModify.modifySetting({ ...SERVER_SETTING, value: 'New' }),
+		viaLegacy: (send) => legacyEmitters['serverSetting.updateOne'](send, { ...SERVER_SETTING, value: 'New' }),
+	},
+	{
+		name: 'serverSettingsModify.incrementValue',
+		path: 'serverSetting.incrementValue',
+		viaContract: ({ serverSettingsModify }) => serverSettingsModify.incrementValue('Counter'),
+		viaLegacy: (send) => legacyEmitters['serverSetting.incrementValue'](send, 'Counter', 1),
+	},
+	{
+		name: 'serverSettingUpdater.updateOne',
+		path: 'serverSetting.updateOne',
+		viaContract: ({ serverSettingUpdater }) => serverSettingUpdater.updateOne({ ...SERVER_SETTING, value: 'New' }),
+		viaLegacy: (send) => legacyEmitters['serverSetting.updateOne'](send, { ...SERVER_SETTING, value: 'New' }),
+	},
+	{
+		name: 'serverSettingUpdater.incrementValue',
+		path: 'serverSetting.incrementValue',
+		viaContract: ({ serverSettingUpdater }) => serverSettingUpdater.incrementValue('Counter', 5),
+		viaLegacy: (send) => legacyEmitters['serverSetting.incrementValue'](send, 'Counter', 5),
+	},
+	{
 		name: 'persistence.create',
 		path: 'persistence.create',
 		viaContract: ({ persistence }) => persistence.create({ a: 1, nested: { at: new Date(0) } }),
@@ -2144,6 +2232,9 @@ describe('the round trip of the host contract', () => {
 					appAccessors: new AppAccessors(Messenger.sendRequest),
 					persistence: new Persistence(host),
 					persistenceRead: new PersistenceRead(host),
+					serverSettingRead: new ServerSettingRead(host),
+					serverSettingsModify: new ServerSettingsModify(host),
+					serverSettingUpdater: new ServerSettingUpdater(host),
 				}),
 			};
 		} catch (error) {
