@@ -245,13 +245,13 @@ describe('the activity filter chip', () => {
 	it('is absent when the group has no filter', () => {
 		renderFilteredCollapser({ activityFilterHours: undefined });
 
-		expect(screen.queryByRole('button', { name: /Filter/ })).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: /filter:/i })).not.toBeInTheDocument();
 	});
 
 	it('is absent while the group is collapsed', () => {
 		renderFilteredCollapser({ collapsed: true });
 
-		expect(screen.queryByRole('button', { name: /Filter/ })).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: /filter:/i })).not.toBeInTheDocument();
 	});
 
 	it('has no a11y violations', async () => {
