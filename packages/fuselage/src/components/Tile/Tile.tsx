@@ -1,6 +1,5 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { TileContract } from './Tile.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { openStyle } from '../../helpers/openStyle';
 import { pickPositionStyle } from '../../helpers/pickPositionStyle';
@@ -9,6 +8,7 @@ import { prependClassName } from '../../helpers/prependClassName';
 import type { WebPositionedDivProps, WebScrollHandler } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import type { TileContract } from './Tile.contract';
 
 export type TileProps = WebPositionedDivProps<TileContract> & WebScrollHandler;
 

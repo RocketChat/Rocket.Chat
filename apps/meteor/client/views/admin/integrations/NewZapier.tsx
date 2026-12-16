@@ -2,9 +2,9 @@ import { Skeleton, Callout, Stack } from '@rocket.chat/fuselage';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import PageLoading from '../../../components/PageLoading';
 import PageNotice from '../../../components/PageNotice';
 import { useOAuthAppQuery } from '../../oauth/hooks/useOAuthAppQuery';
-import PageLoading from '../../root/PageLoading';
 
 const blogSpotStyleScriptImport = (src: string) =>
 	new Promise((resolve) => {

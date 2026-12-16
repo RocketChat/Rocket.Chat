@@ -1,5 +1,4 @@
 import '../../imports/personal-access-tokens/server/api/methods';
-
 import './auth/addOAuthService';
 import './auth/addUserToRole';
 import './auth/checkRegistrationSecretURL';

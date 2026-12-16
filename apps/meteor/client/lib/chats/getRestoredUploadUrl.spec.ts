@@ -1,5 +1,5 @@
-import type { Upload } from './Upload';
 import { getRestoredUploadUrl } from './getRestoredUploadUrl';
+import type { Upload } from './Upload';
 
 jest.mock('../getURL', () => ({
 	getURL: (path: string, { full = false }: { full?: boolean } = {}) => `${full ? 'https://host' : ''}/chat${path}`,

@@ -1,6 +1,4 @@
-import { toggleSwitchParts } from './ToggleSwitch.native';
-
-jest.mock('react-native', () => ({ Pressable: 'RNPressable' }), { virtual: true });
+import { toggleSwitchParts } from './ToggleSwitch.frames';
 
 describe('toggleSwitchParts', () => {
 	it('draws an unchecked switch as a muted track with the thumb at the start', () => {

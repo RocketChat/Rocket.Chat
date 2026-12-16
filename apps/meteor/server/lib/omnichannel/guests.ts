@@ -14,13 +14,13 @@ import {
 } from '@rocket.chat/models';
 import UAParser from 'ua-parser-js';
 
-import { parseAgentCustomFields } from './Helper';
-import type { ICRMData } from './localTypes';
-import { livechatLogger } from './logger';
 import { hasPermissionAsync } from '../authorization/hasPermission';
 import { i18n } from '../i18n';
 import { FileUpload } from '../media/file-upload';
 import { notifyOnSubscriptionChanged, notifyOnLivechatInquiryChanged, notifyOnLivechatInquiryChangedByToken } from '../notifyListener';
+import { parseAgentCustomFields } from './Helper';
+import type { ICRMData } from './localTypes';
+import { livechatLogger } from './logger';
 
 export async function saveGuest(
 	guestData: Pick<ILivechatVisitor, '_id' | 'name' | 'livechatData'> & { email?: string; phone?: string },

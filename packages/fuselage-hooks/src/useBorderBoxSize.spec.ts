@@ -1,9 +1,9 @@
 import type { RefObject } from 'react';
 import { useRef } from 'react';
 
+import { withResizeObserverMock } from '../mocks/withResizeObserverMock.js';
 import { renderHook, act } from './testing.js';
 import { useBorderBoxSize } from './useBorderBoxSize.js';
-import { withResizeObserverMock } from '../mocks/withResizeObserverMock.js';
 
 withResizeObserverMock();
 

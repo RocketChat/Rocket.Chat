@@ -1,14 +1,14 @@
 import './tracing';
 import './lib/http/httpServer';
 import './models';
-
 /**
  * ./settings uses top level await, in theory the settings creation
  * and the startup should be done in parallel
  */
 import './settings/definitions';
 import './lib/http/baseMiddlewares';
-
+import { startupApp } from '../ee/server';
+import { startRocketChat } from '../startRocketChat';
 import { startRestAPI } from './api/api';
 import { configureServer } from './configuration';
 import { SystemLogger } from './lib/logger/system';
@@ -16,9 +16,6 @@ import { registerServices } from './services/startup';
 import { settings } from './settings';
 import { startup } from './startup';
 import { startCronJobs } from './startup/cron';
-import { startupApp } from '../ee/server';
-import { startRocketChat } from '../startRocketChat';
-
 import './routes';
 import './lib/realtime/routes';
 import './startup/rateLimiter';

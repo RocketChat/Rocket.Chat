@@ -1,5 +1,5 @@
-import { link, paragraph, plain } from './helpers.js';
 import { parse } from '../src/index.js';
+import { link, paragraph, plain } from './helpers.js';
 
 test.each([
 	['☀user@example.com', [paragraph([link('mailto:☀user@example.com', [plain('☀user@example.com')])])]],

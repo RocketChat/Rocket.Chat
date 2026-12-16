@@ -40,8 +40,8 @@ import type {
 	AnyBulkWriteOperation,
 } from 'mongodb';
 
-import { BaseRaw, type TrashStore } from './BaseRaw';
 import { queryAvailableAgentsForSelection, queryStatusAgentOnline } from '../helpers';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 const usersDefaultFields = { __rooms: 0, roomRolePriorities: 0 } as const;
 

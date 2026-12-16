@@ -1,7 +1,7 @@
 import { useSetting } from '@rocket.chat/ui-contexts';
 
-import AccountProfilePage from './AccountProfilePage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import AccountProfilePage from './AccountProfilePage';
 
 const AccountProfileRoute = () => {
 	const canViewProfile = useSetting('Accounts_AllowUserProfileChange');

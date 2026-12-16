@@ -6,11 +6,11 @@ import { axe } from 'jest-axe';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { forwardRef } from 'react';
 
-import ThreadMessageList from './ThreadMessageList';
 import { createFakeMessage, createFakeRoom } from '../../../../../../tests/mocks/data';
 import { createBubbleDateStore } from '../../../BubbleDate/bubbleDateStore';
 import { selectedMessageStore } from '../../../providers/SelectedMessageStore';
 import { useThreadMessagesQuery } from '../hooks/useThreadMessagesQuery';
+import ThreadMessageList from './ThreadMessageList';
 
 const room = createFakeRoom({ _id: 'room-id', t: 'c' });
 const mockVirtualizerHandle = {

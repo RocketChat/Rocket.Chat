@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 
-import { Authenticated, Registration } from './page-objects';
 import { request } from '../data/api-data';
+import { Authenticated, Registration } from './page-objects';
 import { test, expect } from './utils/test';
 
 test.describe.parallel('register', () => {

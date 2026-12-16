@@ -2,14 +2,14 @@ import { SettingEditor, type ISettingColor } from '@rocket.chat/core-typings';
 import { Settings } from '@rocket.chat/models';
 import { escapeHTML } from '@rocket.chat/tools';
 
-import { injectIntoBody, injectIntoHead } from './inject';
 import { getMessageMaxParseLength } from '../../../lib/getMessageMaxParseLength';
 import { withDebouncing } from '../../../lib/utils/highOrderFunctions';
 import { settings } from '../../settings';
 import { getRootUrlPathPrefix } from '../rootUrl';
 import { getURL } from '../utils/getURL';
-
+import { injectIntoBody, injectIntoHead } from './inject';
 import './clientEntry';
+import './page';
 import './scripts';
 
 export * from './inject';

@@ -5,13 +5,13 @@ import { Users, Subscriptions as SubscriptionsRaw, Rooms } from '@rocket.chat/mo
 import { escapeRegExp } from '@rocket.chat/tools';
 import type { Filter } from 'mongodb';
 
-import { canAccessRoomAsync, roomAccessAttributes } from './authorization';
-import { settings } from '../settings';
-import { hasPermissionAsync, hasAllPermissionAsync } from './authorization/hasPermission';
-import { roomCoordinator } from './rooms/roomCoordinator';
 import { trim } from '../../lib/utils/stringUtils';
 import { readSecondaryPreferred } from '../database/readSecondaryPreferred';
 import { db } from '../database/utils';
+import { settings } from '../settings';
+import { canAccessRoomAsync, roomAccessAttributes } from './authorization';
+import { hasPermissionAsync, hasAllPermissionAsync } from './authorization/hasPermission';
+import { roomCoordinator } from './rooms/roomCoordinator';
 
 type UserId = string | null | undefined;
 type SearchResult = AtLeast<SpotlightUser, '_id'> & { outside?: boolean; isTeam?: boolean };

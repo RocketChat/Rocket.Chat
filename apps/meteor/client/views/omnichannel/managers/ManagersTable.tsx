@@ -21,11 +21,11 @@ import { hashKey } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import FilterByText from '../../../components/FilterByText';
+import IdentityCell from '../../../components/IdentityCell';
+import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 import AddManager from './AddManager';
 import RemoveManagerButton from './RemoveManagerButton';
-import FilterByText from '../../../components/FilterByText';
-import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
-import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 
 const ManagersTable = () => {
 	const { t } = useTranslation();
@@ -122,7 +122,7 @@ const ManagersTable = () => {
 							{data.users.map((user) => (
 								<GenericTableRow key={user._id} tabIndex={0}>
 									<GenericTableCell truncate>
-										<TableIdentityCell
+										<IdentityCell
 											media={<UserAvatar size='x28' username={user.username || ''} etag={user.avatarETag} />}
 											title={user.name || user.username}
 										/>

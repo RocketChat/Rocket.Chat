@@ -1,7 +1,5 @@
 import crypto from 'node:crypto';
 
-import { Inject } from 'meteor/meteorhacks:inject-initial';
-
 import { setStaticFilesHeaders } from '../cors/cors';
 import { fallbackUrlUnder, pathnameOf, routePatternUnder } from '../http/fallbackUrl';
 import { httpApp } from '../http/httpServer';
@@ -16,6 +14,8 @@ type Injection =
 	  };
 
 const headInjections = new Map<string, Injection>();
+const bodyInjections = new Map<string, string>();
+let revision = 0;
 
 const contentTypes = {
 	JS: 'application/javascript; charset=UTF-8',
@@ -50,26 +50,9 @@ httpApp.on(['GET', 'OPTIONS'], routePatternUnder(''), (c, next) => {
 	});
 });
 
-let headRenderScheduled = false;
-
-const renderHeadInjections = (): void => {
-	headRenderScheduled = false;
-	const injections = [...headInjections.values()].filter((injection) => !!injection);
-	Inject.rawModHtml('headInjections', applyHeadInjections(injections));
-};
-
-// Changes made in the same tick share one re-render of the page head.
 export const injectIntoHead = (key: string, value: Injection): void => {
-	if (JSON.stringify(headInjections.get(key)) === JSON.stringify(value)) {
-		return;
-	}
-
 	headInjections.set(key, value);
-
-	if (!headRenderScheduled) {
-		headRenderScheduled = true;
-		setImmediate(renderHeadInjections);
-	}
+	revision += 1;
 };
 
 export const addScript = (key: string, content: string): void => {
@@ -109,23 +92,24 @@ export const addStyle = (key: string, content: string): void => {
 };
 
 export const injectIntoBody = (key: string, value: string): void => {
-	Inject.rawBody(key, value);
+	bodyInjections.set(key, value);
+	revision += 1;
 };
 
-export const applyHeadInjections = (injections: Injection[]): ((html: string) => string) => {
-	if (injections.length === 0) {
-		return (html: string): string => html;
-	}
+/** A number that changes whenever the head or the body is injected into. */
+export const injectionsRevision = (): number => revision;
 
-	const replacementHtml = `${injections
-		.map((i) => {
-			if (typeof i === 'string') {
-				return i;
+/** What the page's head holds, in the order its keys were first injected; an asset with no content is left out. */
+export const headHtml = (): string =>
+	[...headInjections.values()]
+		.filter((injection) => !!injection)
+		.map((injection) => {
+			if (typeof injection === 'string') {
+				return injection;
 			}
-			return i.content.trim().length > 0 ? i.tag : '';
+			return injection.content.trim().length > 0 ? injection.tag : '';
 		})
-		.join('\n')
-		.replace(/\$/g, '$$$$')}\n</head>`;
+		.join('\n');
 
-	return (html: string): string => html.replace('</head>', replacementHtml);
-};
+/** What the page's body opens with, in the order its keys were first injected. */
+export const bodyHtml = (): string => [...bodyInjections.values()].map((body) => `${body}\n`).join('');

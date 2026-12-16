@@ -3,13 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useSafely } from '../useSafely.js';
 import { useStableCallback } from '../useStableCallback.js';
-import type { Placement } from './Placement.js';
-import type { PlacementVariant } from './PlacementVariant.js';
-import type { Position } from './Position.js';
 import type { TargetBoundaries } from './getTargetBoundaries.js';
 import { getTargetBoundaries } from './getTargetBoundaries.js';
 import type { VariantBoundaries } from './getVariantBoundaries.js';
 import { getVariantBoundaries } from './getVariantBoundaries.js';
+import type { Placement } from './Placement.js';
+import type { PlacementVariant } from './PlacementVariant.js';
+import type { Position } from './Position.js';
 
 export type { Placement } from './Placement.js';
 export type { Position } from './Position.js';

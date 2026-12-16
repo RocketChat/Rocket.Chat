@@ -3,15 +3,13 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { mountNodeHandler } from '@rocket.chat/http-router';
 import qs from 'qs';
 
+import { setStaticFilesHeaders } from '../../lib/cors/cors';
+import { httpApp } from '../../lib/http/httpServer';
+import { getRootUrlPathPrefix } from '../../lib/rootUrl';
 import { contactAvatar } from './contact';
 import { protectAvatars, protectAvatarsWithFallback } from './middlewares/auth';
 import { roomAvatar } from './room';
 import { userAvatarByUsername, userAvatarById } from './user';
-import { setStaticFilesHeaders } from '../../lib/cors/cors';
-import { httpApp } from '../../lib/http/httpServer';
-import { getRootUrlPathPrefix } from '../../lib/rootUrl';
-
-import './middlewares';
 
 const prefix = getRootUrlPathPrefix();
 

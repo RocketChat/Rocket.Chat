@@ -1,7 +1,7 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 
-import type { IconContract } from './Icon.contract';
 import type { WebProps } from '../../types/WebAttributes';
+import type { IconContract } from './Icon.contract';
 
 export type { IconColor, IconContract, IconSize } from './Icon.contract';
 

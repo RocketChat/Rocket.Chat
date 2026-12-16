@@ -32,20 +32,20 @@ import { useId, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import DepartmentsAgentsTable from './DepartmentAgentsTable/DepartmentAgentsTable';
-import DepartmentTags from './DepartmentTags';
-import type { EditDepartmentFormData } from './definitions';
-import DepartmentAgentsFrame from './layout/DepartmentAgentsFrame';
-import { useRoomsList } from './useRoomsList';
-import { EeTextInput, EeTextAreaInput, EeNumberInput, DepartmentBusinessHours } from '../additionalForms';
-import { formatAgentListPayload } from './utils/formatAgentListPayload';
-import { formatEditDepartmentPayload } from './utils/formatEditDepartmentPayload';
-import { getFormInitialValues } from './utils/getFormInititalValues';
 import ContentColumn from '../../../components/ContentColumn';
 import WrappingOptionLabel from '../../../components/WrappingOptionLabel';
+import { EeTextInput, EeTextAreaInput, EeNumberInput, DepartmentBusinessHours } from '../additionalForms';
 import AutoCompleteUnit from '../additionalForms/AutoCompleteUnit';
 import AutoCompleteDepartment from '../components/AutoCompleteDepartment';
 import AutoCompleteDepartmentMultiple from '../components/AutoCompleteDepartmentMultiple';
+import type { EditDepartmentFormData } from './definitions';
+import DepartmentsAgentsTable from './DepartmentAgentsTable/DepartmentAgentsTable';
+import DepartmentTags from './DepartmentTags';
+import DepartmentAgentsFrame from './layout/DepartmentAgentsFrame';
+import { useRoomsList } from './useRoomsList';
+import { formatAgentListPayload } from './utils/formatAgentListPayload';
+import { formatEditDepartmentPayload } from './utils/formatEditDepartmentPayload';
+import { getFormInitialValues } from './utils/getFormInititalValues';
 
 export type EditDepartmentProps = {
 	id?: string;

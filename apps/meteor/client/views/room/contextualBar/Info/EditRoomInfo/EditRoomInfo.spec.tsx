@@ -3,8 +3,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import EditRoomInfo from './EditRoomInfo';
 import { createFakeRoom } from '../../../../../../tests/mocks/data';
+import EditRoomInfo from './EditRoomInfo';
 
 jest.mock('../../../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: {

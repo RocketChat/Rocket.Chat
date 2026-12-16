@@ -3,10 +3,10 @@ import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
-import CameraPicker from './CameraPicker.js';
-import { CallStateProvider } from './context.js';
 import { VideoQualityProvider } from '../devices/VideoQualityContext.js';
 import { buildCallState, buildDeviceSelection, buildVideoQuality, fakeDevices } from '../fixtures/callFixtures.js';
+import CameraPicker from './CameraPicker.js';
+import { CallStateProvider } from './context.js';
 
 const getUserMedia = jest.fn();
 

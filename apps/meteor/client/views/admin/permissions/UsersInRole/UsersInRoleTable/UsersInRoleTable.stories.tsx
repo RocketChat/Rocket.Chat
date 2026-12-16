@@ -1,8 +1,8 @@
 import { PageContent } from '@rocket.chat/ui-client';
 import type { Meta } from '@storybook/react';
 
-import UsersInRoleTable from './UsersInRoleTable';
 import { createMockedPagination } from '../../../../../../tests/mocks/data';
+import UsersInRoleTable from './UsersInRoleTable';
 
 export default {
 	component: UsersInRoleTable,

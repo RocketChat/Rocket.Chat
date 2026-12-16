@@ -4,12 +4,12 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { useContext } from 'react';
 
-import SplitButton from './SplitButton';
-import * as stories from './SplitButton.stories';
-import SplitButtonTrigger from './SplitButtonTrigger';
 import { render } from '../../testing';
 import { IconButton } from '../Button';
 import { SegmentContext } from '../Button/SegmentContext';
+import SplitButton from './SplitButton';
+import * as stories from './SplitButton.stories';
+import SplitButtonTrigger from './SplitButtonTrigger';
 
 const { Default, Danger, Disabled, Variants } = composeStories(stories);
 

@@ -15,12 +15,12 @@ import { useEndpoint, useRouter, useSearchParameter } from '@rocket.chat/ui-cont
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import RoomMenu from './RoomMenu';
 import { FilterBar, FilterBarFilters, FilterBarSearch } from '../../../../components/FilterBar';
 import { RoomIcon } from '../../../../components/RoomIcon';
 import { ABACQueryKeys } from '../../../../lib/queryKeys';
 import { useIsABACAvailable } from '../hooks/useIsABACAvailable';
 import { useIsExternalAttributeStore } from '../hooks/useIsExternalAttributeStore';
+import RoomMenu from './RoomMenu';
 
 const RoomsPage = () => {
 	const { t } = useTranslation();

@@ -3,8 +3,8 @@ import { UserAvatar } from '@rocket.chat/ui-avatar';
 import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
 import type { KeyboardEvent, MouseEvent } from 'react';
 
+import IdentityCell from '../../../../../components/IdentityCell';
 import MarkdownText from '../../../../../components/MarkdownText';
-import TableIdentityCell from '../../../../../components/TableCells/TableIdentityCell';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
 
 export type UsersTableRowProps = {
@@ -27,7 +27,7 @@ const UsersTableRow = ({
 	return (
 		<GenericTableRow key={_id} onKeyDown={onClick(username)} onClick={onClick(username)} tabIndex={0} role='link' action>
 			<GenericTableCell>
-				<TableIdentityCell
+				<IdentityCell
 					media={username && <UserAvatar size='x40' username={username} etag={avatarETag} />}
 					title={
 						<>
@@ -38,7 +38,7 @@ const UsersTableRow = ({
 					subtitle={name && `@${username}`}
 				>
 					{bio && <MarkdownText variant='inline' fontScale='p2' color='hint' withTruncatedText content={bio} />}
-				</TableIdentityCell>
+				</IdentityCell>
 			</GenericTableCell>
 			{mediaQuery && canViewFullOtherUserInfo && <GenericTableCell truncate>{emails?.length && emails[0].address}</GenericTableCell>}
 			{federation && <GenericTableCell truncate>{domain}</GenericTableCell>}

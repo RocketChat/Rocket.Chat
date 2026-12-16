@@ -15,9 +15,9 @@ import { useMergedRefsV2 } from '@rocket.chat/ui-client';
 import { useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { CallMessagePreviewListContext } from './CallMessagePreviewListContext.js';
 import { useSwipeToDismiss } from '../../hooks/useSwipeToDismiss.js';
 import { MESSAGE_PREVIEW_VISIBLE_MS } from '../../lib/constants.js';
+import { CallMessagePreviewListContext } from './CallMessagePreviewListContext.js';
 
 /* Without it the browser takes a sideways drag for its own gestures and cancels the swipe. Scrolling and zooming stay its own. */
 const swipeStyles = css`

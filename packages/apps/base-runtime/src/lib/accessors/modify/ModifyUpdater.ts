@@ -10,15 +10,15 @@ import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms/IRoom';
 import { RoomType } from '@rocket.chat/apps-engine/definition/rooms/RoomType.js';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users/IUser';
 
+import { AppObjectRegistry } from '../../../AppObjectRegistry';
+import { bridgeCall } from '../../bridges/bridgeCall';
+import type * as Messenger from '../../messenger';
+import { UIHelper } from '../../UIHelper';
+import { MessageBuilder } from '../builders/MessageBuilder';
+import { RoomBuilder } from '../builders/RoomBuilder';
 import { LivechatUpdater } from './LivechatUpdater';
 import { MessageUpdater } from './MessageUpdater';
 import { UserUpdater } from './UserUpdater';
-import { AppObjectRegistry } from '../../../AppObjectRegistry';
-import { UIHelper } from '../../UIHelper';
-import { bridgeCall } from '../../bridges/bridgeCall';
-import type * as Messenger from '../../messenger';
-import { MessageBuilder } from '../builders/MessageBuilder';
-import { RoomBuilder } from '../builders/RoomBuilder';
 
 export class ModifyUpdater implements IModifyUpdater {
 	private readonly livechatUpdater: ILivechatUpdater;

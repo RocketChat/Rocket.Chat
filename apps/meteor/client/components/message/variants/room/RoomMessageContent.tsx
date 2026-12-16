@@ -8,8 +8,6 @@ import { useTranslation } from 'react-i18next';
 
 import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachments';
 import { useChat } from '../../../../views/room/contexts/ChatContext';
-import MessageContentBody from '../../MessageContentBody';
-import ReadReceiptIndicator from '../../ReadReceiptIndicator';
 import Attachments from '../../content/Attachments';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
 import DiscussionMetrics from '../../content/DiscussionMetrics';
@@ -20,6 +18,8 @@ import ThreadMetrics from '../../content/ThreadMetrics';
 import UrlPreviews from '../../content/UrlPreviews';
 import { useNormalizedMessage } from '../../hooks/useNormalizedMessage';
 import { useMessageListIsBroadcast, useMessageListOembedEnabled, useMessageListReadReceipts } from '../../list/MessageListContext';
+import MessageContentBody from '../../MessageContentBody';
+import ReadReceiptIndicator from '../../ReadReceiptIndicator';
 import UiKitMessageBlock from '../../uikit/UiKitMessageBlock';
 
 export type RoomMessageContentProps = {

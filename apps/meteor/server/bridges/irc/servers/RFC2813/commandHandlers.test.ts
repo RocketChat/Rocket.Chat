@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { it, mock } from 'node:test';
 
 import RFC2813 from '.';
-import type { PeerCommand } from './peerCommandHandlers';
 import { createFakeUser } from '../../../../../tests/mocks/data';
+import type { PeerCommand } from './peerCommandHandlers';
 
 const config = { server: { name: 'chat.test', host: 'localhost', port: 6667, description: 'Chat' }, passwords: { local: 'test' } };
 

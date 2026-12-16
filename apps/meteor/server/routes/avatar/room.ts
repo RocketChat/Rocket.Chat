@@ -5,8 +5,8 @@ import { Avatars, Rooms } from '@rocket.chat/models';
 import type { NextFunction } from 'connect';
 import { parseCookie } from 'cookie';
 
-import { serveSvgAvatarInRequestedFormat, wasFallbackModified, setCacheAndDispositionHeaders, serveAvatarFile } from './utils';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
+import { serveSvgAvatarInRequestedFormat, wasFallbackModified, setCacheAndDispositionHeaders, serveAvatarFile } from './utils';
 
 const getRoomAndAvatarFile = async (roomId: IRoom['_id']): Promise<{ room: IRoom; file: IUpload | null } | void> => {
 	const room = await Rooms.findOneById(roomId);

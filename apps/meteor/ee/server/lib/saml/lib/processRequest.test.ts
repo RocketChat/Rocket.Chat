@@ -5,9 +5,9 @@ import { registerModel } from '@rocket.chat/models';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { SAMLUtils } from './Utils';
 import { getURLWithoutSettings } from '../../../../../lib/getURL';
 import { serviceProviderOptions } from '../../../../../tests/mocks/server/lib/saml/data';
+import { SAMLUtils } from './Utils';
 
 const HOME_URL = 'http://localhost:3000/';
 const IDP_LOGOUT_URL = 'https://idp.example/logout/redirect';

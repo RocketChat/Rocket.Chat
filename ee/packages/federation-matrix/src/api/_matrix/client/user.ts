@@ -3,6 +3,7 @@ import { federationSDK } from '@rocket.chat/federation-sdk';
 import { Users } from '@rocket.chat/models';
 import { ajv } from '@rocket.chat/rest-typings';
 
+import { isAppServiceAuthenticatedMiddleware } from '../../middlewares/isAppServiceAuthenticated';
 import type { ClientRouter } from './_shared';
 import {
 	MATRIX_ROOM_ID_PATTERN,
@@ -14,7 +15,6 @@ import {
 	license,
 	tags,
 } from './_shared';
-import { isAppServiceAuthenticatedMiddleware } from '../../middlewares/isAppServiceAuthenticated';
 
 const AccountDataDisplaynameParamsSchema = {
 	type: 'object',

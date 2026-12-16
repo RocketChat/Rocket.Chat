@@ -5,9 +5,9 @@ import type { VNode } from 'preact';
 import type { CSSProperties } from 'preact/compat';
 import { Suspense } from 'preact/compat';
 
-import { MemoizedComponent } from '../../../helpers/MemoizedComponent';
 import { getAttachmentUrl } from '../../../helpers/baseUrl';
 import { createClassName } from '../../../helpers/createClassName';
+import { MemoizedComponent } from '../../../helpers/MemoizedComponent';
 import type { Dispatch } from '../../../store';
 import store from '../../../store';
 import Message from '../Message';

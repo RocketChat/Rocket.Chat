@@ -6,10 +6,10 @@ import type { XMPPServerEventMap } from '../events';
 import type { MucRoomDescription } from '../iq/disco';
 import { normalizeRoomJid, normalizeUserBareJid } from '../jid/normalize';
 import type { Logger } from '../logger';
-import { MucRoom } from './MucRoom';
-import { parseMucInvite, splitOccupantJid } from './stanzas';
 import { buildStanzaError } from '../xml/errors';
 import { NS_MUC } from '../xml/namespaces';
+import { MucRoom } from './MucRoom';
+import { parseMucInvite, splitOccupantJid } from './stanzas';
 
 export type MucServiceDeps = {
 	config: ResolvedXMPPServerConfig;

@@ -13,8 +13,6 @@ import {
 import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 import type { DeleteOptions } from 'mongodb';
 
-import { getNameForDMs } from './getNameForDMs';
-import { FederationActions } from './hooks/BeforeFederationActions';
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';
 import { getSubscriptionAutotranslateDefaultConfig } from '../../lib/getSubscriptionAutotranslateDefaultConfig';
 import { readThread } from '../../lib/messaging/threads/functions';
@@ -42,6 +40,8 @@ import { addRoomOwner } from '../../meteor-methods/rooms/addRoomOwner';
 import { removeRoomLeader } from '../../meteor-methods/rooms/removeRoomLeader';
 import { removeRoomModerator } from '../../meteor-methods/rooms/removeRoomModerator';
 import { removeRoomOwner } from '../../meteor-methods/rooms/removeRoomOwner';
+import { getNameForDMs } from './getNameForDMs';
+import { FederationActions } from './hooks/BeforeFederationActions';
 
 export class RoomService extends ServiceClassInternal implements IRoomService {
 	protected name = 'room';

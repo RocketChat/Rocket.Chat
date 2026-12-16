@@ -1,7 +1,7 @@
 import typia from 'typia';
 
-import type { TextObject } from '../../blocks/TextObject.js';
 import type { ButtonElement } from '../../blocks/elements/ButtonElement.js';
+import type { TextObject } from '../../blocks/TextObject.js';
 import type { View } from '../View.js';
 import type { ContextualBarSurfaceLayout } from './UiKitParserContextualBar.js';
 

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 
-import type { MessageComposerFileItemProps } from './MessageComposerFileItem';
-import MessageComposerGenericFile from './MessageComposerGenericFile';
 import { getRestoredUploadUrl } from '../../../../lib/chats/getRestoredUploadUrl';
 import { useFileAsDataURL } from '../../hooks/useFileAsDataURL';
+import type { MessageComposerFileItemProps } from './MessageComposerFileItem';
+import MessageComposerGenericFile from './MessageComposerGenericFile';
 
 const useImageStatus = (url: string | undefined): 'loading' | 'loaded' | 'error' => {
 	const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');

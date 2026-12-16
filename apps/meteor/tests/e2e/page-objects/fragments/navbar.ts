@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { expect } from '../../utils/test';
 import {
 	EditStatusModal,
 	CreateNewChannelModal,
@@ -8,7 +9,6 @@ import {
 	CreateNewTeamModal,
 	CreateNewCategoryModal,
 } from './modals';
-import { expect } from '../../utils/test';
 
 export class Navbar {
 	readonly modals: {

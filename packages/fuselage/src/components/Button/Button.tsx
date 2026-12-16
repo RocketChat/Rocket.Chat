@@ -1,8 +1,6 @@
 import { styled, Text, View } from '@tamagui/core';
 import { useContext } from 'react';
 
-import type { ButtonContract } from './Button.contract';
-import { SegmentContext } from './SegmentContext';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
@@ -11,6 +9,8 @@ import type { WebButtonOrLinkProps, WebButtonRef, WebDropTargetProps, WebLinkRef
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { Icon } from '../Icon';
 import { PressTarget } from '../PressTarget';
+import type { ButtonContract } from './Button.contract';
+import { SegmentContext } from './SegmentContext';
 
 export type ButtonProps = WebButtonOrLinkProps<ButtonContract> & WebDropTargetProps;
 

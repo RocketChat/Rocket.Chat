@@ -13,7 +13,7 @@ import { useUserPresence, useUserCard } from '@rocket.chat/ui-contexts';
 import { memo, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import StatusIndicators from './StatusIndicators';
+import { useIsSelecting } from '../../views/room/MessageList/contexts/SelectedMessagesContext';
 import MessageHeaderRoles from './header/MessageHeaderRoles';
 import {
 	useMessageListAuthorUsername,
@@ -21,7 +21,7 @@ import {
 	useMessageListFormatDateAndTime,
 	useMessageListFormatTime,
 } from './list/MessageListContext';
-import { useIsSelecting } from '../../views/room/MessageList/contexts/SelectedMessagesContext';
+import StatusIndicators from './StatusIndicators';
 
 export type MessageHeaderProps = {
 	message: IMessage;

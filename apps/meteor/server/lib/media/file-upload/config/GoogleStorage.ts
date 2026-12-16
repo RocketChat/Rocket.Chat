@@ -3,9 +3,9 @@ import https from 'node:https';
 
 import _ from 'underscore';
 
-import { forceDownload } from './helper';
 import { settings } from '../../../../settings';
 import { FileUploadClass, FileUpload } from '../lib/FileUpload';
+import { forceDownload } from './helper';
 import '../ufs/GoogleStorage/server';
 
 const get: FileUploadClass['get'] = async function (this: FileUploadClass, file, req, res) {

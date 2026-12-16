@@ -3,11 +3,11 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { mountNodeHandler } from '@rocket.chat/http-router';
 import { Uploads } from '@rocket.chat/models';
 
-import { FileUpload } from './FileUpload';
 import { setStaticFilesHeaders } from '../../../cors/cors';
 import { httpApp } from '../../../http/httpServer';
 import { SystemLogger } from '../../../logger/system';
 import { getRootUrlPathPrefix } from '../../../rootUrl';
+import { FileUpload } from './FileUpload';
 
 const hasReplyWithRedirectUrlParam = (req: IncomingMessage) => {
 	if (!req.url) {

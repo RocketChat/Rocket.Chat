@@ -1,7 +1,7 @@
 import { usePermission } from '@rocket.chat/ui-contexts';
 
-import RoomsPage from './RoomsPage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import RoomsPage from './RoomsPage';
 
 const RoomsRoute = () => {
 	const canViewRoomAdministration = usePermission('view-room-administration');

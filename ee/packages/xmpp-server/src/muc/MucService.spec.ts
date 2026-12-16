@@ -2,10 +2,10 @@ import { Emitter } from '@rocket.chat/emitter';
 import { parse } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
-import { MucService } from './MucService';
 import { resolveConfig } from '../config';
 import type { XMPPServerEventMap } from '../events';
 import type { Logger } from '../logger';
+import { MucService } from './MucService';
 
 const silentLogger: Logger = {
 	debug: () => undefined,
