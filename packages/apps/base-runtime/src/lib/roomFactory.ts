@@ -2,14 +2,16 @@ import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms/IRoom';
 import type { AppManager } from '@rocket.chat/apps/dist/server/AppManager';
 
 import type { AppAccessors } from './accessors/mod';
-import { bridgeCall } from './bridges/bridgeCall';
+import { createHostClient } from './host';
 import { Room } from './room';
 
 const getMockAppManager = (senderFn: AppAccessors['senderFn']) => {
+	const host = createHostClient(senderFn);
+
 	return {
 		getBridges: () => ({
 			getInternalBridge: () => ({
-				doGetUsernamesOfRoomById: (roomId: string) => bridgeCall(senderFn, 'getInternalBridge', 'doGetUsernamesOfRoomById', roomId),
+				doGetUsernamesOfRoomById: (roomId: string) => host.request('internal.getUsernamesOfRoomById', { roomId }),
 			}),
 		}),
 	};

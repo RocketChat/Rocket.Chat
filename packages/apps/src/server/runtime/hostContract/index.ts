@@ -10,6 +10,7 @@ import { debugMiddleware } from './debugMiddleware';
 import { emailHandlers } from './email';
 import { environmentalVariableHandlers } from './environmentalVariable';
 import { httpHandlers } from './http';
+import { internalHandlers } from './internal';
 import { livechatHandlers } from './livechat';
 import { messageHandlers } from './message';
 import { moderationHandlers } from './moderation';
@@ -37,6 +38,7 @@ export const hostImplementation = implement<typeof hostContract, HostContext>(
 		email: emailHandlers,
 		environmentalVariable: environmentalVariableHandlers,
 		http: httpHandlers,
+		internal: internalHandlers,
 		livechat: livechatHandlers,
 		message: messageHandlers,
 		moderation: moderationHandlers,

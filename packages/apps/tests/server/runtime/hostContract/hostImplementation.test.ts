@@ -275,6 +275,14 @@ const OTHER_CALLS = [
 		args: ['marketplace', 'real-app'],
 	},
 	{
+		// The bridge reads the members of any room and takes no app id.
+		path: 'internal.getUsernamesOfRoomById' as const,
+		bridge: 'getInternalBridge' as const,
+		method: 'doGetUsernamesOfRoomById',
+		params: { roomId: 'r1' },
+		args: ['r1'],
+	},
+	{
 		path: 'thread.getById' as const,
 		bridge: 'getThreadBridge' as const,
 		method: 'doGetById',

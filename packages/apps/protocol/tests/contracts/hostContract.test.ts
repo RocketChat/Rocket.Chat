@@ -93,6 +93,7 @@ describe('hostContract', () => {
 				'environmentalVariable.isReadable',
 				'environmentalVariable.isSet',
 				'http.call',
+				'internal.getUsernamesOfRoomById',
 				'livechat.isOnline',
 				'livechat.isOnlineAsync',
 				'livechat.createMessage',

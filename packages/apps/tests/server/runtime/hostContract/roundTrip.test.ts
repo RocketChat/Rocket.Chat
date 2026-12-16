@@ -66,6 +66,7 @@ import { VideoConferenceRead } from '../../../../base-runtime/src/lib/accessors/
 import { bridgeCall } from '../../../../base-runtime/src/lib/bridges/bridgeCall';
 import { createHostClient } from '../../../../base-runtime/src/lib/host';
 import * as Messenger from '../../../../base-runtime/src/lib/messenger';
+import createRoom from '../../../../base-runtime/src/lib/roomFactory';
 import { startMainLoop } from '../../../../base-runtime/src/mainLoop';
 import registerErrorListeners from '../../../../node-runtime/src/error-handlers';
 import { hostContract } from '../../../../protocol/src/contracts/hostContract';
@@ -78,6 +79,7 @@ import { ContactBridge } from '../../../../src/server/bridges/ContactBridge';
 import { EmailBridge } from '../../../../src/server/bridges/EmailBridge';
 import { EnvironmentalVariableBridge } from '../../../../src/server/bridges/EnvironmentalVariableBridge';
 import { HttpBridge, type IHttpBridgeRequestInfo } from '../../../../src/server/bridges/HttpBridge';
+import { InternalBridge } from '../../../../src/server/bridges/InternalBridge';
 import { LivechatBridge } from '../../../../src/server/bridges/LivechatBridge';
 import type { ITypingDescriptor } from '../../../../src/server/bridges/MessageBridge';
 import { MessageBridge } from '../../../../src/server/bridges/MessageBridge';
@@ -723,6 +725,7 @@ const OTHER_RECORDERS = {
 			isReadable: true,
 			isSet: true,
 		}),
+	getInternalBridge: () => recordingBridge(InternalBridge, 'internal', { getUsernamesOfRoomById: ['user1', 'user2'] }),
 	getThreadBridge: () =>
 		recordingBridge(ThreadBridge, 'thread', {
 			getById: [
@@ -988,6 +991,8 @@ const legacyEmitters = {
 		bridgeCall<boolean>(send, 'getEnvironmentalVariableBridge', 'doIsReadable', envVarName, 'APP_ID'),
 	'environmentalVariable.isSet': (send: typeof Messenger.sendRequest, envVarName: string) =>
 		bridgeCall<boolean>(send, 'getEnvironmentalVariableBridge', 'doIsSet', envVarName, 'APP_ID'),
+	'internal.getUsernamesOfRoomById': (send: typeof Messenger.sendRequest, roomId: string) =>
+		bridgeCall(send, 'getInternalBridge', 'doGetUsernamesOfRoomById', roomId),
 	'thread.getById': async (send: typeof Messenger.sendRequest, messageId: string) =>
 		(await bridgeCall<Array<object> | null>(send, 'getThreadBridge', 'doGetById', messageId, 'APP_ID')) ?? undefined,
 	'upload.getById': (send: typeof Messenger.sendRequest, id: string) =>
@@ -2113,6 +2118,13 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['environmentalVariable.isSet'](send, 'NODE_ENV'),
 	},
 	{
+		// The room object that a listener receives reads its members from the host.
+		name: 'room.getUsernames',
+		path: 'internal.getUsernamesOfRoomById',
+		viaContract: () => createRoom({ id: 'r1' } as never, Messenger.sendRequest).getUsernames(),
+		viaLegacy: (send) => legacyEmitters['internal.getUsernamesOfRoomById'](send, 'r1'),
+	},
+	{
 		// A thread that the host does not find answers undefined on both paths.
 		name: 'threadRead.getThreadById',
 		path: 'thread.getById',
@@ -2431,6 +2443,7 @@ const APP_ID_POSITION: Record<string, number | 'none' | ((args: unknown[]) => un
 	'appResource.settingsManager.getAppSetting': 0,
 	'appResource.settingsManager.updateAppSetting': 0,
 	'appResource.storageItem.settings.set': 'none',
+	'internal.getUsernamesOfRoomById': 'none',
 	'moderation.report': 'none',
 	'moderation.dismissReportsByMessageId': 'none',
 	'moderation.dismissReportsByUserId': 'none',
@@ -2444,7 +2457,7 @@ const APP_ID_POSITION: Record<string, number | 'none' | ((args: unknown[]) => un
 };
 
 /** The host methods that answer without a permission check, so that a call without the permission reaches the stub. */
-const UNGATED = new Set(['user.getAppUser']);
+const UNGATED = new Set(['user.getAppUser', 'internal.getUsernamesOfRoomById']);
 
 /** The app resource bridge checks no permission: the managers behind it do, and the test records them. */
 const isUngated = ({ bridge, method }: StubCall) => bridge === 'appResource' || UNGATED.has(`${bridge}.${method}`);

@@ -5,6 +5,7 @@ import { contact } from './contact';
 import { email } from './email';
 import { environmentalVariable } from './environmentalVariable';
 import { http } from './http';
+import { internal } from './internal';
 import { livechat } from './livechat';
 import { message } from './message';
 import { moderation } from './moderation';
@@ -28,6 +29,7 @@ export const hostContract = {
 	email,
 	environmentalVariable,
 	http,
+	internal,
 	livechat,
 	message,
 	moderation,
