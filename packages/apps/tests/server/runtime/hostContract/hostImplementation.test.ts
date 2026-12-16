@@ -188,6 +188,8 @@ const LIVECHAT_CALLS = [
 	{ path: 'livechat.setCustomFields', method: 'doSetCustomFields', params: { data: CUSTOM_FIELDS }, args: [CUSTOM_FIELDS, 'real-app'] },
 ] as const;
 
+const RECORD = { a: 1 };
+const ASSOCIATION = { model: 'room', id: 'r1' };
 const SLASH_COMMAND = { command: 'cmd', i18nDescription: 'd', i18nParamsExample: 'p', providesPreview: false };
 const API = { visibility: 'public', security: 'none', endpoints: [{ path: 'hello', _availableMethods: ['get'] }] };
 const HTTP_INFO = { method: 'post', url: 'https://example.com', request: { data: { a: 1 } } };
@@ -225,6 +227,29 @@ const OTHER_CALLS = [
 		params: { userId: 'u1', reason: 'ok', action: 'none', targetAppId: 'target-app' },
 		args: ['u1', 'ok', 'none', 'target-app'],
 	},
+	...(
+		[
+			['create', 'doCreate', { data: RECORD }, [RECORD]],
+			['createWithAssociations', 'doCreateWithAssociations', { data: RECORD, associations: [ASSOCIATION] }, [RECORD, [ASSOCIATION]]],
+			['readById', 'doReadById', { id: 'rec1' }, ['rec1']],
+			['readByAssociations', 'doReadByAssociations', { associations: [ASSOCIATION] }, [[ASSOCIATION]]],
+			['remove', 'doRemove', { id: 'rec1' }, ['rec1']],
+			['removeByAssociations', 'doRemoveByAssociations', { associations: [ASSOCIATION] }, [[ASSOCIATION]]],
+			['update', 'doUpdate', { id: 'rec1', data: RECORD, upsert: true }, ['rec1', RECORD, true]],
+			[
+				'updateByAssociations',
+				'doUpdateByAssociations',
+				{ associations: [ASSOCIATION], data: RECORD, upsert: false },
+				[[ASSOCIATION], RECORD, false],
+			],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `persistence.${name}` as const,
+		bridge: 'getPersistenceBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
 	...(
 		[
 			['provideSlashCommand', 'doProvideSlashCommand', { command: SLASH_COMMAND }, [SLASH_COMMAND]],

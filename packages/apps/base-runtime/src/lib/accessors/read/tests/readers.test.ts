@@ -165,13 +165,19 @@ describe('Reader family (base-runtime)', () => {
 
 	describe('PersistenceRead', () => {
 		it('readByAssociation wraps the single association into an array', async () => {
-			const { rec, senderFn } = setup({ 'bridges:getPersistenceBridge:doReadByAssociations': [] });
+			const { rec, senderFn } = setup({ 'persistence.readByAssociations': [] });
 			const assoc = { type: 1, id: 'x' } as any;
-			await new PersistenceRead(senderFn).readByAssociation(assoc);
+			await new PersistenceRead(createHostClient(senderFn)).readByAssociation(assoc);
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getPersistenceBridge:doReadByAssociations',
-				params: [[assoc], 'APP_ID'],
+				method: 'persistence.readByAssociations',
+				params: { associations: [assoc] },
 			});
+		});
+
+		it('read sends persistence.readById with the id', async () => {
+			const { rec, senderFn } = setup({ 'persistence.readById': { a: 1 } });
+			assert.deepStrictEqual(await new PersistenceRead(createHostClient(senderFn)).read('id1'), { a: 1 });
+			assert.deepStrictEqual(rec.emitted(), [{ method: 'persistence.readById', params: { id: 'id1' } }]);
 		});
 	});
 

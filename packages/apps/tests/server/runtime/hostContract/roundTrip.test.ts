@@ -18,6 +18,7 @@ import type {
 	ResolveVisitorContactData,
 } from '@rocket.chat/apps-engine/definition/livechat';
 import type { IMessage, IMessageRaw, Reaction } from '@rocket.chat/apps-engine/definition/messages';
+import { RocketChatAssociationModel, RocketChatAssociationRecord } from '@rocket.chat/apps-engine/definition/metadata';
 import type { IRole } from '@rocket.chat/apps-engine/definition/roles';
 import type { IRoom, IRoomRaw } from '@rocket.chat/apps-engine/definition/rooms';
 import type { GetMessagesOptions, GetRoomsFilters, GetRoomsOptions } from '@rocket.chat/apps-engine/definition/rooms/IGetMessagesOptions';
@@ -41,8 +42,10 @@ import { ModifyDeleter } from '../../../../base-runtime/src/lib/accessors/modify
 import { ModifyExtender } from '../../../../base-runtime/src/lib/accessors/modify/ModifyExtender';
 import { ModifyUpdater } from '../../../../base-runtime/src/lib/accessors/modify/ModifyUpdater';
 import { Notifier } from '../../../../base-runtime/src/lib/accessors/notifier';
+import { Persistence } from '../../../../base-runtime/src/lib/accessors/Persistence';
 import { LivechatRead } from '../../../../base-runtime/src/lib/accessors/read/LivechatRead';
 import { MessageRead } from '../../../../base-runtime/src/lib/accessors/read/MessageRead';
+import { PersistenceRead } from '../../../../base-runtime/src/lib/accessors/read/PersistenceRead';
 import { RoleRead } from '../../../../base-runtime/src/lib/accessors/read/RoleRead';
 import { RoomRead } from '../../../../base-runtime/src/lib/accessors/read/RoomRead';
 import { UserRead } from '../../../../base-runtime/src/lib/accessors/read/UserRead';
@@ -61,6 +64,7 @@ import { LivechatBridge } from '../../../../src/server/bridges/LivechatBridge';
 import type { ITypingDescriptor } from '../../../../src/server/bridges/MessageBridge';
 import { MessageBridge } from '../../../../src/server/bridges/MessageBridge';
 import { ModerationBridge } from '../../../../src/server/bridges/ModerationBridge';
+import { PersistenceBridge } from '../../../../src/server/bridges/PersistenceBridge';
 import { RoleBridge } from '../../../../src/server/bridges/RoleBridge';
 import { RoomBridge } from '../../../../src/server/bridges/RoomBridge';
 import { UserBridge } from '../../../../src/server/bridges/UserBridge';
@@ -626,10 +630,44 @@ class RecordingAppResourceManager {
 	}
 }
 
+/**
+ * A stub of a bridge class: each abstract method named in `answers` records its call under `bridge` and
+ * answers with the value given for it, and the real `do*` methods run their permission checks.
+ */
+const recordingBridge = <B extends object>(Base: abstract new () => B, bridge: string, answers: Record<string, unknown>) => {
+	const calls: StubCall[] = [];
+	const Stub = class extends (Base as unknown as new () => object) {};
+
+	for (const [method, answer] of Object.entries(answers)) {
+		Object.defineProperty(Stub.prototype, method, {
+			value: async (...args: unknown[]) => {
+				calls.push({ bridge, method, args });
+
+				return answer;
+			},
+		});
+	}
+
+	return Object.assign(new Stub() as B, { calls });
+};
+
+const RECORD = { id: 'rec1', a: 1 };
+
 /** A recording stub for each bridge of the other domains, by the name of its getter on the bridges of the manager. */
 const OTHER_RECORDERS = {
 	getHttpBridge: () => new RecordingHttpBridge(),
 	getModerationBridge: () => new RecordingModerationBridge(),
+	getPersistenceBridge: () =>
+		recordingBridge(PersistenceBridge, 'persistence', {
+			create: 'rec1',
+			createWithAssociations: 'rec1',
+			readById: RECORD,
+			readByAssociations: [RECORD],
+			remove: RECORD,
+			removeByAssociations: [RECORD],
+			update: 'rec1',
+			updateByAssociations: 'rec1',
+		}),
 };
 
 /**
@@ -821,6 +859,22 @@ const legacyEmitters = {
 	'appResource.updateSettingSelectOptions': async (send: typeof Messenger.sendRequest, id: string, values: unknown) => {
 		await bridgeCall(send, 'getAppResourceBridge', 'doUpdateSettingSelectOptions', id, values, 'APP_ID');
 	},
+	'persistence.create': (send: typeof Messenger.sendRequest, data: object) =>
+		bridgeCall<string>(send, 'getPersistenceBridge', 'doCreate', data, 'APP_ID'),
+	'persistence.createWithAssociations': (send: typeof Messenger.sendRequest, data: object, associations: object[]) =>
+		bridgeCall<string>(send, 'getPersistenceBridge', 'doCreateWithAssociations', data, associations, 'APP_ID'),
+	'persistence.update': (send: typeof Messenger.sendRequest, id: string, data: object, upsert: boolean) =>
+		bridgeCall<string>(send, 'getPersistenceBridge', 'doUpdate', id, data, upsert, 'APP_ID'),
+	'persistence.updateByAssociations': (send: typeof Messenger.sendRequest, associations: object[], data: object, upsert: boolean) =>
+		bridgeCall<string>(send, 'getPersistenceBridge', 'doUpdateByAssociations', associations, data, upsert, 'APP_ID'),
+	'persistence.remove': (send: typeof Messenger.sendRequest, id: string) =>
+		bridgeCall<object>(send, 'getPersistenceBridge', 'doRemove', id, 'APP_ID'),
+	'persistence.removeByAssociations': (send: typeof Messenger.sendRequest, associations: object[]) =>
+		bridgeCall<Array<object>>(send, 'getPersistenceBridge', 'doRemoveByAssociations', associations, 'APP_ID'),
+	'persistence.readById': (send: typeof Messenger.sendRequest, id: string) =>
+		bridgeCall<object>(send, 'getPersistenceBridge', 'doReadById', id, 'APP_ID'),
+	'persistence.readByAssociations': (send: typeof Messenger.sendRequest, associations: object[]) =>
+		bridgeCall<Array<object>>(send, 'getPersistenceBridge', 'doReadByAssociations', associations, 'APP_ID'),
 	'moderation.report': (send: typeof Messenger.sendRequest, messageId: string, description: string, userId: string, appId: string) =>
 		bridgeCall<void>(send, 'getModerationBridge', 'doReport', messageId, description, userId, appId),
 	'moderation.dismissReportsByMessageId': (
@@ -866,7 +920,12 @@ type Accessors = {
 	http: Http;
 	moderation: ModerationModify;
 	appAccessors: AppAccessors;
+	persistence: Persistence;
+	persistenceRead: PersistenceRead;
 };
+
+const ASSOCIATION = new RocketChatAssociationRecord(RocketChatAssociationModel.ROOM, 'r1');
+const OTHER_ASSOCIATION = new RocketChatAssociationRecord(RocketChatAssociationModel.MISC, 'key');
 
 /** Waits for the host calls that an accessor sends without waiting for their answer. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
@@ -1786,6 +1845,85 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['appResource.updateSettingSelectOptions'](send, 's1', [{ key: 'k', i18nLabel: 'K' }]),
 	},
 	{
+		name: 'persistence.create',
+		path: 'persistence.create',
+		viaContract: ({ persistence }) => persistence.create({ a: 1, nested: { at: new Date(0) } }),
+		viaLegacy: (send) => legacyEmitters['persistence.create'](send, { a: 1, nested: { at: new Date(0) } }),
+	},
+	{
+		// The association records arrive as their two fields on both paths.
+		name: 'persistence.createWithAssociation',
+		path: 'persistence.createWithAssociations',
+		viaContract: ({ persistence }) => persistence.createWithAssociation({ a: 1 }, ASSOCIATION),
+		viaLegacy: (send) => legacyEmitters['persistence.createWithAssociations'](send, { a: 1 }, [ASSOCIATION]),
+	},
+	{
+		name: 'persistence.createWithAssociations',
+		path: 'persistence.createWithAssociations',
+		viaContract: ({ persistence }) => persistence.createWithAssociations({ a: 1 }, [ASSOCIATION, OTHER_ASSOCIATION]),
+		viaLegacy: (send) => legacyEmitters['persistence.createWithAssociations'](send, { a: 1 }, [ASSOCIATION, OTHER_ASSOCIATION]),
+	},
+	{
+		name: 'persistence.update without upsert',
+		path: 'persistence.update',
+		viaContract: ({ persistence }) => persistence.update('rec1', { a: 2 }),
+		viaLegacy: (send) => legacyEmitters['persistence.update'](send, 'rec1', { a: 2 }, false),
+	},
+	{
+		name: 'persistence.update with upsert',
+		path: 'persistence.update',
+		viaContract: ({ persistence }) => persistence.update('rec1', { a: 2 }, true),
+		viaLegacy: (send) => legacyEmitters['persistence.update'](send, 'rec1', { a: 2 }, true),
+	},
+	{
+		name: 'persistence.updateByAssociation',
+		path: 'persistence.updateByAssociations',
+		viaContract: ({ persistence }) => persistence.updateByAssociation(ASSOCIATION, { a: 2 }, true),
+		viaLegacy: (send) => legacyEmitters['persistence.updateByAssociations'](send, [ASSOCIATION], { a: 2 }, true),
+	},
+	{
+		name: 'persistence.updateByAssociations',
+		path: 'persistence.updateByAssociations',
+		viaContract: ({ persistence }) => persistence.updateByAssociations([ASSOCIATION, OTHER_ASSOCIATION], { a: 2 }),
+		viaLegacy: (send) => legacyEmitters['persistence.updateByAssociations'](send, [ASSOCIATION, OTHER_ASSOCIATION], { a: 2 }, false),
+	},
+	{
+		name: 'persistence.remove',
+		path: 'persistence.remove',
+		viaContract: ({ persistence }) => persistence.remove('rec1'),
+		viaLegacy: (send) => legacyEmitters['persistence.remove'](send, 'rec1'),
+	},
+	{
+		name: 'persistence.removeByAssociation',
+		path: 'persistence.removeByAssociations',
+		viaContract: ({ persistence }) => persistence.removeByAssociation(ASSOCIATION),
+		viaLegacy: (send) => legacyEmitters['persistence.removeByAssociations'](send, [ASSOCIATION]),
+	},
+	{
+		name: 'persistence.removeByAssociations',
+		path: 'persistence.removeByAssociations',
+		viaContract: ({ persistence }) => persistence.removeByAssociations([ASSOCIATION, OTHER_ASSOCIATION]),
+		viaLegacy: (send) => legacyEmitters['persistence.removeByAssociations'](send, [ASSOCIATION, OTHER_ASSOCIATION]),
+	},
+	{
+		name: 'persistenceRead.read',
+		path: 'persistence.readById',
+		viaContract: ({ persistenceRead }) => persistenceRead.read('rec1'),
+		viaLegacy: (send) => legacyEmitters['persistence.readById'](send, 'rec1'),
+	},
+	{
+		name: 'persistenceRead.readByAssociation',
+		path: 'persistence.readByAssociations',
+		viaContract: ({ persistenceRead }) => persistenceRead.readByAssociation(ASSOCIATION),
+		viaLegacy: (send) => legacyEmitters['persistence.readByAssociations'](send, [ASSOCIATION]),
+	},
+	{
+		name: 'persistenceRead.readByAssociations',
+		path: 'persistence.readByAssociations',
+		viaContract: ({ persistenceRead }) => persistenceRead.readByAssociations([ASSOCIATION, OTHER_ASSOCIATION]),
+		viaLegacy: (send) => legacyEmitters['persistence.readByAssociations'](send, [ASSOCIATION, OTHER_ASSOCIATION]),
+	},
+	{
 		// The app id that the app passes names the target app, and it reaches the host method as it is.
 		name: 'moderationModify.report for another app',
 		path: 'moderation.report',
@@ -2004,6 +2142,8 @@ describe('the round trip of the host contract', () => {
 					http: new Http({} as never, {} as never, new HttpExtend(), host),
 					moderation: new ModerationModify(host),
 					appAccessors: new AppAccessors(Messenger.sendRequest),
+					persistence: new Persistence(host),
+					persistenceRead: new PersistenceRead(host),
 				}),
 			};
 		} catch (error) {

@@ -1,21 +1,20 @@
 import type { IPersistenceRead } from '@rocket.chat/apps-engine/definition/accessors';
 import type { RocketChatAssociationRecord } from '@rocket.chat/apps-engine/definition/metadata';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
-import type * as Messenger from '../../messenger';
+import type { HostClient } from '../../host';
 
 export class PersistenceRead implements IPersistenceRead {
-	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
+	constructor(private readonly host: HostClient) {}
 
 	public read(id: string): Promise<object> {
-		return bridgeCall<object>(this.senderFn, 'getPersistenceBridge', 'doReadById', id, 'APP_ID');
+		return this.host.request('persistence.readById', { id }) as Promise<object>;
 	}
 
 	public readByAssociation(association: RocketChatAssociationRecord): Promise<Array<object>> {
-		return bridgeCall<Array<object>>(this.senderFn, 'getPersistenceBridge', 'doReadByAssociations', new Array(association), 'APP_ID');
+		return this.host.request('persistence.readByAssociations', { associations: new Array(association) }) as Promise<Array<object>>;
 	}
 
 	public readByAssociations(associations: Array<RocketChatAssociationRecord>): Promise<Array<object>> {
-		return bridgeCall<Array<object>>(this.senderFn, 'getPersistenceBridge', 'doReadByAssociations', associations, 'APP_ID');
+		return this.host.request('persistence.readByAssociations', { associations }) as Promise<Array<object>>;
 	}
 }

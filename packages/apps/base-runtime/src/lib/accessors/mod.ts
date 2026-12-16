@@ -294,7 +294,7 @@ export class AppAccessors {
 			this.reader = new Reader(
 				environmentReader,
 				new MessageRead(createHostClient(this.senderFn)),
-				new PersistenceRead(this.senderFn),
+				new PersistenceRead(createHostClient(this.senderFn)),
 				new RoomRead(createHostClient(this.senderFn)),
 				new UserRead(createHostClient(this.senderFn)),
 				this.getNotifier(),
@@ -334,7 +334,7 @@ export class AppAccessors {
 
 	public getPersistence() {
 		if (!this.persistence) {
-			this.persistence = new Persistence(this.senderFn);
+			this.persistence = new Persistence(createHostClient(this.senderFn));
 		}
 
 		return this.persistence;
