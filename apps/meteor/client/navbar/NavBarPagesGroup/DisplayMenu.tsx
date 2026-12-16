@@ -9,24 +9,12 @@ import { useAllGroupsItems } from '../../sidebar/categories/hooks/useAllGroupsIt
 import { useSortMenu } from './hooks/useSortMenu';
 
 type DisplayMenuProps = {
-	/** The component rendering the trigger, an icon button. */
 	is?: ElementType;
 	placement?: MenuProps<object>['placement'];
-	/** The trigger's accessible name; "Display" unless the caller names the menu otherwise. */
 	title?: string;
 	className?: string;
 };
 
-const renderItem = (item: GenericMenuItemProps) => (
-	<MenuItem key={item.id} textValue={item.textValue ?? (typeof item.content === 'string' ? item.content : undefined)}>
-		<GenericMenuItem {...item} />
-	</MenuItem>
-);
-
-/**
- * The sidebar's Display menu: view mode, sort and grouping, and an "All groups" submenu
- * that sets the activity filter and the unread toggles of every group at once (`useAllGroupsItems`).
- */
 const DisplayMenu = ({ is, placement, title, className }: DisplayMenuProps) => {
 	const { t } = useTranslation();
 	const sections = useSortMenu();
@@ -54,7 +42,11 @@ const DisplayMenu = ({ is, placement, title, className }: DisplayMenuProps) => {
 			{[
 				...sections.map(({ title, items }) => (
 					<MenuSection key={title} title={title} items={items.map(withGap)}>
-						{renderItem}
+						{(item) => (
+							<MenuItem key={item.id} textValue={item.textValue ?? (typeof item.content === 'string' ? item.content : undefined)}>
+								<GenericMenuItem {...item} />
+							</MenuItem>
+						)}
 					</MenuSection>
 				)),
 				<MenuSection key='all-groups' aria-label={t('All_groups')}>
@@ -69,10 +61,18 @@ const DisplayMenu = ({ is, placement, title, className }: DisplayMenuProps) => {
 							<GenericMenuItem id='all-groups' icon='customize' content={t('All_groups')} />
 						</MenuItem>
 						<MenuSection title={t('Filter')} items={allGroups.filterItems}>
-							{renderItem}
+							{(item) => (
+								<MenuItem key={item.id} textValue={typeof item.content === 'string' ? item.content : undefined}>
+									<GenericMenuItem {...item} />
+								</MenuItem>
+							)}
 						</MenuSection>
 						<MenuSection title={t('Unreads')} items={allGroups.unreadItems}>
-							{renderItem}
+							{(item) => (
+								<MenuItem key={item.id} textValue={typeof item.content === 'string' ? item.content : undefined}>
+									<GenericMenuItem {...item} />
+								</MenuItem>
+							)}
 						</MenuSection>
 					</MenuSubmenuTrigger>
 				</MenuSection>,
