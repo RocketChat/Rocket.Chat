@@ -6,7 +6,6 @@ import { api, Message, Room } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
 import type Element from 'ltx/lib/Element';
 
-import { XMPP_SERVER_DEFAULTS } from '../../src/config';
 import type { IncomingChatMessage, IncomingChatState, XMPPServerEventMap } from '../../src/events';
 import type { Logger } from '../../src/logger';
 import type { XmppDnsResolver } from '../../src/s2s/dnsResolver';
@@ -912,61 +911,6 @@ describe('XMPPServerService: chat states', () => {
 
 			expect(await presenceResent(since, aliceAvailable.length)).toEqual(withCaps(aliceAvailable, localUserCapsVer(false)));
 		} finally {
-			const restored = inbound.length;
-			await changeSettings({ XMPP_Server_Chat_States_Enabled: true });
-			expect(await presenceResent(restored, aliceAvailable.length)).toEqual(withCaps(aliceAvailable, localUserCapsVer(true)));
-		}
-	});
-
-	// Known defect: ../../docs/specs/presence.md#d4-a-presence-resend-drops-the-partners-beyond-the-outbound-queue
-	it.skip('sends the new caps to every DM partner on a peer domain that is still connecting, past the outbound queue (presence D4)', async () => {
-		// One partner more than the outbound queue holds, all on a domain the service has no connection to yet
-		const partners = Array.from({ length: XMPP_SERVER_DEFAULTS.outboundQueueLimit + 1 }, (_, i) => `partner${i}@c.localhost`);
-		const partnerRooms = partners.map((jid, i) => ({
-			_id: `dmOnC${i}`,
-			uids: [alice._id, `partner${i}-id`],
-			xmppFederation: { version: 1, role: 'dm', with: jid, origin: 'c.localhost' },
-		}));
-		const read = readRoomsByXMPPRole.getMockImplementation() as (role: string) => { toArray: () => Promise<object[]> };
-		readRoomsByXMPPRole.mockImplementationOnce((role: string) => ({
-			toArray: async () => [...(await read(role).toArray()), ...(role === 'dm' ? partnerRooms : [])],
-		}));
-
-		const received: Element[] = [];
-		const third = new XMPPServer(
-			{ domain: 'c.localhost', port: 0, bindAddress: '127.0.0.1', requireTls: false, dialbackSecret: 'third', logger: silentLogger },
-			{ resolver },
-		);
-		const routed = third as unknown as { handleInboundStanza: (stanza: Element) => void };
-		const handle = routed.handleInboundStanza.bind(third);
-		routed.handleInboundStanza = (stanza) => {
-			received.push(stanza);
-			handle(stanza);
-		};
-		await third.start();
-		ports.set('c.localhost', third.getListeningPort() as number);
-		const presences = () => received.filter((stanza) => stanza.name === 'presence');
-		try {
-			await changeSettings({ XMPP_Server_Chat_States_Enabled: false });
-			await waitFor(() => (presences().length >= XMPP_SERVER_DEFAULTS.outboundQueueLimit ? true : undefined));
-			// Anything else the resend sent to the domain reaches it before this answer
-			await sendRaw(
-				third,
-				xml(
-					'iq',
-					{ from: 'partner0@c.localhost/pc', to: 'alice@a.localhost', type: 'get', id: 'after-resend' },
-					xml('query', { xmlns: NS_DISCO_INFO }),
-				),
-			);
-			await waitFor(() => received.find((stanza) => stanza.name === 'iq' && stanza.attrs.id === 'after-resend'));
-
-			expect(
-				presences()
-					.map((presence) => ({ to: presence.attrs.to as string, ver: presence.getChild('c', NS_CAPS)?.attrs.ver }))
-					.sort((a, b) => (a.to < b.to ? -1 : 1)),
-			).toEqual([...partners].sort().map((to) => ({ to, ver: localUserCapsVer(false) })));
-		} finally {
-			await third.stop();
 			const restored = inbound.length;
 			await changeSettings({ XMPP_Server_Chat_States_Enabled: true });
 			expect(await presenceResent(restored, aliceAvailable.length)).toEqual(withCaps(aliceAvailable, localUserCapsVer(true)));
