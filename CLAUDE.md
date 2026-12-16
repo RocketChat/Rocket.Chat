@@ -22,6 +22,10 @@ POC or once the definition settles the expected behavior, but opening a pull req
 it out of draft are a person's decisions: never do either without confirmation. Full rules:
 [docs/change-organization.md](docs/change-organization.md).
 
+Every REST route declares a `summary` and `tags`, and a change that alters what a caller of an
+endpoint sees adds a row to the `### Changelog` table of its `description`. Full rules:
+[docs/api-endpoint-documentation.md](docs/api-endpoint-documentation.md).
+
 Changes never introduce lint warnings. When a warning can't be avoided, disable the rule on
 that line with `// oxlint-disable-next-line <rule> -- <reason>`, where the reason says why the
 code can't comply.
@@ -62,6 +66,7 @@ Read the doc that matches the task instead of scanning `docs/` wholesale.
 - [docs/database-access.md](docs/database-access.md) — every query and write is a named model method; what callers may still pass, how to add a method, why models never call other models or validate input
 - [docs/api-endpoint-migration.md](docs/api-endpoint-migration.md) — the validated `API.v1.get()`/`.post()`/… pattern (schemas, errors, tests); `addRoute()` is gone
 - [docs/ajv-instances.md](docs/ajv-instances.md) — when to use `ajv` vs `ajvQuery` in `@rocket.chat/rest-typings`
+- [docs/api-endpoint-documentation.md](docs/api-endpoint-documentation.md) — what a route declares for the generated API document (summary, tags, description, examples) and when to add a row to its changelog
 - [docs/apps-engine-migration.md](docs/apps-engine-migration.md) — phased extraction of apps execution into a microservice
 - [docs/service-brokers.md](docs/service-brokers.md) — how services reach each other: the local and Moleculer brokers, how events and stream relays reach other instances in each deployment, and the calls that only work because both ends share a process
 

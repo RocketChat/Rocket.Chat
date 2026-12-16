@@ -36,6 +36,64 @@ const challengeEndpoints = API.v1
 	.post(
 		'twoFactorChallenges.sendEmailCode',
 		{
+			summary: 'Send Two-Factor Challenge Email Code',
+			tags: ['Two-Factor Authentication'],
+			description: `Sends a new email code for an OAuth two-factor authentication challenge.
+
+This endpoint does not require authentication. The challenge must exist, must not be expired, and must use the \`email\` method. Requests are limited to 5 per minute per caller.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 8.7.0   | Added       |`,
+			examples: {
+				body: {
+					'Send email code': {
+						value: {
+							challengeId: '8f4c2d1e9a7b6c5d3e2f1a0b',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Missing challengeId': {
+							value: {
+								success: false,
+								error: 'challengeId is required',
+								errorType: 'error-parameter-required',
+							},
+						},
+						'Challenge not found': {
+							value: {
+								success: false,
+								error: 'challenge not found',
+								errorType: 'error-challenge-not-found',
+							},
+						},
+						'Challenge expired': {
+							value: {
+								success: false,
+								error: 'challenge expired',
+								errorType: 'error-challenge-expired',
+							},
+						},
+						'Invalid challenge method': {
+							value: {
+								success: false,
+								error: 'invalid challenge method',
+								errorType: 'error-invalid-challenge-method',
+							},
+						},
+						'User not found': {
+							value: {
+								success: false,
+								error: 'user not found',
+								errorType: 'error-user-not-found',
+							},
+						},
+					},
+				},
+			},
 			body: isTwoFactorChallengesSendEmailCodeParamsPOST,
 			rateLimiterOptions: challengeRateLimit,
 			response: { 200: emailCodeResponse, ...challengeErrors },
@@ -77,6 +135,81 @@ const challengeEndpoints = API.v1
 	.post(
 		'twoFactorChallenges.verifyChallenge',
 		{
+			summary: 'Verify Two-Factor Challenge',
+			tags: ['Two-Factor Authentication'],
+			description: `Verifies the email or TOTP code for an OAuth two-factor authentication challenge and returns the \`loginToken\` and \`userId\`.
+
+This endpoint does not require authentication. Requests are limited to 5 per minute per caller. The challenge is removed when the maximum number of failed attempts is reached.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 8.7.0   | Added       |`,
+			examples: {
+				body: {
+					'Verify challenge': {
+						value: {
+							challengeId: '8f4c2d1e9a7b6c5d3e2f1a0b',
+							code: '482913',
+						},
+					},
+				},
+				response: {
+					200: {
+						'Verification successful': {
+							value: {
+								loginToken: 'exampleLoginTokenString123',
+								userId: 'aobEdbYhXfu5hkeqG',
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Missing parameters': {
+							value: {
+								success: false,
+								error: 'challengeId and code are required',
+								errorType: 'error-parameter-required',
+							},
+						},
+						'Invalid code': {
+							value: {
+								success: false,
+								error: 'Invalid code',
+								errorType: 'error-invalid-code',
+							},
+						},
+						'Challenge not found': {
+							value: {
+								success: false,
+								error: 'challenge not found',
+								errorType: 'error-challenge-not-found',
+							},
+						},
+						'Challenge expired': {
+							value: {
+								success: false,
+								error: 'challenge expired',
+								errorType: 'error-challenge-expired',
+							},
+						},
+						'User not found': {
+							value: {
+								success: false,
+								error: 'user not found',
+								errorType: 'error-user-not-found',
+							},
+						},
+						'Max attempts reached': {
+							value: {
+								success: false,
+								error: 'TOTP Maximun Failed Attempts Reached',
+								errorType: 'totp-max-attempts',
+							},
+						},
+					},
+				},
+			},
 			body: isTwoFactorChallengesVerifyChallengeParamsPOST,
 			rateLimiterOptions: challengeRateLimit,
 			response: { 200: verifyChallengeResponse, ...challengeErrors },

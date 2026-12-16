@@ -56,6 +56,56 @@ const livechatSlaEndpoints = API.v1
 	.get(
 		'livechat/sla',
 		{
+			summary: 'Get List of SLA Policies',
+			tags: ['SLA Policies'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto;"></div>
+
+### Changelog
+| Version      | Description |
+| ------------ | ------------|
+|6.0.0         | Added       |`,
+			examples: {
+				query: {
+					count: 25,
+					offset: 50,
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								sla: [
+									{
+										_id: '641daf3d7718f90c810429c8',
+										name: 'Minimal',
+										description: '2m UI creat',
+										dueTimeInMinutes: 2,
+										_updatedAt: '2023-03-24T14:10:05.063Z',
+									},
+									{
+										_id: '6417f67528384134ed600dc6',
+										name: 'Try',
+										description: 'Based on 1 min',
+										dueTimeInMinutes: 1,
+										_updatedAt: '2023-03-20T06:00:21.736Z',
+									},
+								],
+								count: 2,
+								offset: 0,
+								total: 2,
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				text: 'The text with which you want to filter the result.',
+				count:
+					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+				sort: 'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+				offset:
+					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			},
 			authRequired: true,
 			permissionsRequired: { GET: { permissions: ['manage-livechat-sla', 'view-l-room'], operation: 'hasAny' } },
 			query: isLivechatPrioritiesProps,
@@ -98,6 +148,58 @@ const livechatSlaEndpoints = API.v1
 	.post(
 		'livechat/sla',
 		{
+			summary: 'Create SLA Policy',
+			tags: ['SLA Policies'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto;"></div>
+
+Permission required: \`manage-livechat-sla\`
+
+### Changelog
+| Version      | Description |
+| ------------ | ------------|
+|6.0.0         | Added       |`,
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							name: 'Optimum',
+							description: 'OPtimum SLA',
+							dueTimeInMinutes: 4,
+						},
+					},
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								sla: {
+									name: 'Optimum',
+									description: 'Optimum SLA',
+									dueTimeInMinutes: 4,
+									_id: '641db89a7718f90c810429cc',
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'name' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: "must have required property 'dueTimeInMinutes' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			permissionsRequired: ['manage-livechat-sla'],
 			body: isCreateOrUpdateLivechatSlaProps,
@@ -128,6 +230,39 @@ const livechatSlaEndpoints = API.v1
 	.get(
 		'livechat/sla/:slaId',
 		{
+			summary: 'Get an SLA',
+			tags: ['SLA Policies'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto;"></div>
+
+Get details of a specific SLA policy.
+
+At least one of the following permissions is required:
+  * \`manage-livechat-sla\`
+  * \`view-l-room\`
+
+### Changelog
+| Version      | Description |
+| ------------ | ------------|
+|6.0.0         | Added       |`,
+			examples: {
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								_id: '641daf3d7718f90c810429c8',
+								name: 'Minimal',
+								description: '2m UI creat',
+								dueTimeInMinutes: 2,
+								_updatedAt: '2023-03-24T14:10:05.063Z',
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				slaId: 'The ID of the SLA.',
+			},
 			authRequired: true,
 			permissionsRequired: { GET: { permissions: ['manage-livechat-sla', 'view-l-room'], operation: 'hasAny' } },
 			license: ['livechat-enterprise'],
@@ -157,6 +292,19 @@ const livechatSlaEndpoints = API.v1
 	.delete(
 		'livechat/sla/:slaId',
 		{
+			summary: 'Delete an SLA',
+			tags: ['SLA Policies'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto;"></div>
+
+Permission required: \`manage-livechat-sla\`
+
+### Changelog
+| Version      | Description |
+| ------------ | ------------|
+|6.0.0         | Added       |`,
+			parameterDescriptions: {
+				slaId: 'The ID of the SLA.',
+			},
 			authRequired: true,
 			permissionsRequired: ['manage-livechat-sla'],
 			license: ['livechat-enterprise'],
@@ -178,6 +326,56 @@ const livechatSlaEndpoints = API.v1
 	.put(
 		'livechat/sla/:slaId',
 		{
+			summary: 'Update an SLA',
+			tags: ['SLA Policies'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto;"></div>
+
+
+Update an existing SLA policy.
+
+Permission required: \`manage-livechat-sla\`
+
+### Changelog
+| Version      | Description |
+| ------------ | ------------|
+|6.0.0         | Added       |`,
+			examples: {
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								sla: {
+									name: 'Minimal updated',
+									description: 'Minimal SLA updated',
+									dueTimeInMinutes: 7,
+									_updatedAt: '2023-03-24T16:31:34.712Z',
+									_id: '641daf3d7718f90c810429c8',
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'name' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: "must have required property 'dueTimeInMinutes' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				slaId: 'The ID of the SLA.',
+			},
 			authRequired: true,
 			permissionsRequired: ['manage-livechat-sla'],
 			body: isCreateOrUpdateLivechatSlaProps,

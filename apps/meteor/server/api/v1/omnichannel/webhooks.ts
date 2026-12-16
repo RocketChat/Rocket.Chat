@@ -17,6 +17,62 @@ const logger = new Logger('WebhookTest');
 const livechatWebhookTestEndpoints = API.v1.post(
 	'livechat/webhook.test',
 	{
+		summary: 'Test the Webhook Integration',
+		tags: ['Omnichannel Webhooks'],
+		description: `This endpoint sends sample data to test whether the [configured webhook URL](https://docs.rocket.chat/docs/webhooks) is functioning correctly. Permission required: \`view-livechat-webhooks\`.
+
+The data you can expect on your webhook for this test follows this format:
+\`\`\`
+{
+  "type": "LivechatSession",
+  "_id": "fasd6f5a4sd6f8a4sdf",
+  "label": "title",
+  "topic": "asiodojf",
+  "createdAt": "2024-09-18T12:22:02.975Z",
+  "lastMessageAt": "2024-09-18T12:22:02.975Z",
+  "tags": [
+    "tag1",
+    "tag2",
+    "tag3"
+  ],
+  "customFields": {
+    "productId": "123456"
+  },
+  "visitor": {
+    "_id": "",
+    "name": "visitor name",
+    "username": "visitor-username",
+    "department": "department",
+    "email": "email@address.com",
+    "phone": "192873192873",
+    "ip": "123.456.7.89",
+    "browser": "Chrome",
+    "os": "Linux",
+    "customFields": {
+      "customerId": "123456"
+    }
+  },
+  "agent": {
+    "_id": "asdf89as6df8",
+    "username": "agent.username",
+    "name": "Agent Name",
+    "email": "agent@email.com"
+  },
+  "messages": [
+    {
+      "username": "visitor-username",
+      "msg": "message content",
+      "ts": "2024-09-18T12:22:02.975Z"
+    },
+    {
+      "username": "agent.username",
+      "agentId": "asdf89as6df8",
+      "msg": "message content from agent",
+      "ts": "2024-09-18T12:22:02.975Z"
+    }
+  ]
+}
+\`\`\``,
 		authRequired: true,
 		permissionsRequired: ['view-livechat-webhooks'],
 		response: {

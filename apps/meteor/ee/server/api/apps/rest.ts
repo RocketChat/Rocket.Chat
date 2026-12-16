@@ -423,6 +423,8 @@ export class AppsRestApi {
 		this.api.get(
 			'incompatibleModal',
 			{
+				summary: 'Get Incompatible App Modal URL',
+				tags: ['Apps'],
 				authRequired: true,
 				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/incompatibleModal'>>>({
 					type: 'object',
@@ -449,6 +451,8 @@ export class AppsRestApi {
 		this.api.get(
 			'marketplace',
 			{
+				summary: 'List Marketplace Apps',
+				tags: ['Apps'],
 				authRequired: true,
 				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/marketplace'>>>({
 					type: 'object',
@@ -489,6 +493,8 @@ export class AppsRestApi {
 		this.api.get(
 			'categories',
 			{
+				summary: 'List Marketplace Categories',
+				tags: ['Apps'],
 				authRequired: true,
 				response: {
 					200: marketplaceListResponse,
@@ -525,6 +531,8 @@ export class AppsRestApi {
 		this.api.get(
 			'buildExternalUrl',
 			{
+				summary: 'Build Marketplace URL',
+				tags: ['Apps'],
 				authRequired: true,
 				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/buildExternalUrl'>>>({
 					type: 'object',
@@ -567,6 +575,8 @@ export class AppsRestApi {
 		this.api.get(
 			'installed',
 			{
+				summary: 'List Installed Apps',
+				tags: ['Apps'],
 				authRequired: true,
 				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/installed'>>>({
 					type: 'object',
@@ -607,6 +617,8 @@ export class AppsRestApi {
 		this.api.post(
 			'',
 			{
+				summary: 'Install an App',
+				tags: ['Apps'],
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				applyMeteorContext: true,
@@ -799,6 +811,8 @@ export class AppsRestApi {
 		this.api.get(
 			'buildExternalAppRequest',
 			{
+				summary: 'Build App Request URL',
+				tags: ['Apps'],
 				authRequired: true,
 				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/buildExternalAppRequest'>>>({
 					type: 'object',
@@ -867,6 +881,8 @@ export class AppsRestApi {
 		this.api.get(
 			'externalComponents',
 			{
+				summary: 'List External Components',
+				tags: ['Apps'],
 				authRequired: false,
 				response: {
 					200: externalComponentsResponse,
@@ -883,6 +899,8 @@ export class AppsRestApi {
 		this.api.get(
 			'languages',
 			{
+				summary: 'Get Languages of All Apps',
+				tags: ['Apps'],
 				authRequired: false,
 				response: {
 					200: languagesResponse,
@@ -902,6 +920,8 @@ export class AppsRestApi {
 		this.api.post(
 			'externalComponentEvent',
 			{
+				summary: 'Send an External Component Event',
+				tags: ['Apps'],
 				authRequired: true,
 				body: ajv.compile<OperationParams<'POST', '/apps/externalComponentEvent'>>({
 					type: 'object',
@@ -939,6 +959,8 @@ export class AppsRestApi {
 		this.api.get(
 			'bundles/:id/apps',
 			{
+				summary: 'List Apps in a Bundle',
+				tags: ['Apps'],
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				response: {
@@ -984,6 +1006,8 @@ export class AppsRestApi {
 		this.api.get(
 			'featured-apps',
 			{
+				summary: 'List Featured Apps',
+				tags: ['Apps'],
 				authRequired: true,
 				response: {
 					200: marketplaceObjectResponse,
@@ -1025,6 +1049,8 @@ export class AppsRestApi {
 		this.api.get(
 			'app-request',
 			{
+				summary: 'List App Requests',
+				tags: ['Apps'],
 				authRequired: true,
 				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/app-request'>>>({
 					type: 'object',
@@ -1077,6 +1103,8 @@ export class AppsRestApi {
 		this.api.get(
 			'app-request/stats',
 			{
+				summary: 'Get App Request Stats',
+				tags: ['Apps'],
 				authRequired: true,
 				response: {
 					200: marketplaceObjectResponse,
@@ -1116,6 +1144,8 @@ export class AppsRestApi {
 		this.api.post(
 			'app-request/markAsSeen',
 			{
+				summary: 'Mark App Requests as Seen',
+				tags: ['Apps'],
 				authRequired: true,
 				body: ajv.compile<Partial<OperationParams<'POST', '/apps/app-request/markAsSeen'>>>({
 					type: 'object',
@@ -1164,6 +1194,8 @@ export class AppsRestApi {
 		this.api.post(
 			'notify-admins',
 			{
+				summary: 'Notify Admins About an App Request',
+				tags: ['Apps'],
 				authRequired: true,
 				body: ajv.compile<Partial<OperationParams<'POST', '/apps/notify-admins'>>>({
 					type: 'object',
@@ -1216,6 +1248,8 @@ export class AppsRestApi {
 		this.api.get(
 			':id',
 			{
+				summary: 'Get App Info',
+				tags: ['Apps'],
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				applyMeteorContext: true,
@@ -1311,6 +1345,8 @@ export class AppsRestApi {
 		this.api.post(
 			':id',
 			{
+				summary: 'Update an App',
+				tags: ['Apps'],
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				applyMeteorContext: true,
@@ -1467,6 +1503,8 @@ export class AppsRestApi {
 		this.api.delete(
 			':id',
 			{
+				summary: 'Uninstall an App',
+				tags: ['Apps'],
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				applyMeteorContext: true,
@@ -1504,6 +1542,8 @@ export class AppsRestApi {
 		this.api.get(
 			':id/versions',
 			{
+				summary: 'Get App Versions',
+				tags: ['Apps'],
 				authRequired: true,
 				response: {
 					200: appListResponse,
@@ -1552,6 +1592,8 @@ export class AppsRestApi {
 		this.api.post(
 			':id/sync',
 			{
+				summary: 'Sync an App with the Marketplace',
+				tags: ['Apps'],
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				response: {
@@ -1609,6 +1651,8 @@ export class AppsRestApi {
 		this.api.get(
 			':id/icon',
 			{
+				summary: 'Get App Icon',
+				tags: ['Apps'],
 				authRequired: false,
 				response: {
 					200: iconResponse,
@@ -1646,6 +1690,8 @@ export class AppsRestApi {
 		this.api.get(
 			':id/screenshots',
 			{
+				summary: 'Get App Screenshots',
+				tags: ['Apps'],
 				authRequired: false,
 				response: {
 					200: screenshotsResponse,
@@ -1679,6 +1725,8 @@ export class AppsRestApi {
 		this.api.get(
 			':id/languages',
 			{
+				summary: 'Get App Languages',
+				tags: ['Apps'],
 				authRequired: false,
 				response: {
 					200: appLanguagesResponse,
@@ -1701,6 +1749,8 @@ export class AppsRestApi {
 		this.api.get(
 			':id/settings',
 			{
+				summary: 'Get App Settings',
+				tags: ['Apps'],
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				response: {
@@ -1731,6 +1781,8 @@ export class AppsRestApi {
 		this.api.post(
 			':id/settings',
 			{
+				summary: 'Update App Settings',
+				tags: ['Apps'],
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				body: ajv.compile<OperationParams<'POST', '/apps/:id/settings'>>({
@@ -1774,6 +1826,8 @@ export class AppsRestApi {
 		this.api.get(
 			':id/settings/:settingId',
 			{
+				summary: 'Get an App Setting',
+				tags: ['Apps'],
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				response: {
@@ -1804,6 +1858,8 @@ export class AppsRestApi {
 		this.api.post(
 			':id/settings/:settingId',
 			{
+				summary: 'Update an App Setting',
+				tags: ['Apps'],
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				body: ajv.compile<OperationParams<'POST', '/apps/:id/settings/:settingId'>>({
@@ -1840,6 +1896,8 @@ export class AppsRestApi {
 		this.api.get(
 			':id/apis',
 			{
+				summary: 'Get App APIs',
+				tags: ['Apps'],
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				response: {
@@ -1864,6 +1922,8 @@ export class AppsRestApi {
 		this.api.get(
 			':id/status',
 			{
+				summary: 'Get App Status',
+				tags: ['Apps'],
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				response: {
@@ -1899,6 +1959,8 @@ export class AppsRestApi {
 		this.api.post(
 			':id/status',
 			{
+				summary: 'Update App Status',
+				tags: ['Apps'],
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				body: ajv.compile<OperationParams<'POST', '/apps/:id/status'>>({

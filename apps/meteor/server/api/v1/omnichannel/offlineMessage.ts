@@ -7,6 +7,41 @@ import { sendOfflineMessage } from '../../../lib/omnichannel/messages';
 API.v1.post(
 	'livechat/offline.message',
 	{
+		summary: 'Send Offline Livechat Message',
+		tags: ['Livechat Messages'],
+		description: 'Send the offline message when no agent is available to attend the omnichannel conversation.',
+		examples: {
+			body: {
+				'Example 1': {
+					value: {
+						name: 'Livechat Visitor',
+						email: 'visitor@rocket.chat',
+						message: 'I need help',
+						department: 'Support',
+						host: 'null',
+					},
+				},
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							message: 'Livechat offline message sent',
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Example 1': {
+						value: {
+							success: false,
+							error: "must have required property 'name' [error-invalid-params]",
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
 		body: isPOSTLivechatOfflineMessageParams,
 		rateLimiterOptions: { numRequestsAllowed: 1, intervalTimeInMS: 5000 },
 		response: {

@@ -27,6 +27,8 @@ const isRoomsSetCategoryParamsPOST = ajv.compile<{ roomIds: string[]; category: 
 API.experimental.post(
 	'rooms.setCategory',
 	{
+		summary: "Set a Room's Category",
+		tags: ['Rooms'],
 		authRequired: true,
 		body: isRoomsSetCategoryParamsPOST,
 		response: {

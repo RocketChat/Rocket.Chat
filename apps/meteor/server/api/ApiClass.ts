@@ -46,6 +46,8 @@ import type {
 	TypedThis,
 	TypedAction,
 	TypedOptions,
+	DocumentedOptions,
+	RouteDocumentationKeys,
 	UnauthorizedResult,
 	RedirectStatusCodes,
 	RedirectResult,
@@ -100,6 +102,23 @@ const loginUnauthorized = ajv.compile<{ success: false; error: string | number }
 });
 const logoutResponse = ajv.compile<void>({});
 const logoutOptions = {
+	summary: 'Logout',
+	tags: ['Authentication'] as const,
+	description: 'Invalidate your REST API authentication token.',
+	examples: {
+		response: {
+			200: {
+				Example: {
+					value: {
+						status: 'success',
+						data: {
+							message: "You've been logged out!",
+						},
+					},
+				},
+			},
+		},
+	},
 	authRequired: true as const,
 	responseContentType: { 200: null },
 	responseDescriptions: { 200: 'Session invalidated; no response body.' },
@@ -641,7 +660,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		return this;
 	}
 
-	get<TSubPathPattern extends string, TOptions extends TypedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
+	get<TSubPathPattern extends string, TOptions extends DocumentedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
 		subpath: TSubPathPattern,
 		options: TOptions,
 		action: TypedAction<TOptions, TSubPathPattern>,
@@ -652,13 +671,13 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 				{
 					method: 'GET';
 					path: TPathPattern;
-				} & TOptions
+				} & Omit<TOptions, RouteDocumentationKeys>
 		  >
 	> {
 		return this.method('GET', subpath, options, action);
 	}
 
-	post<TSubPathPattern extends string, TOptions extends TypedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
+	post<TSubPathPattern extends string, TOptions extends DocumentedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
 		subpath: TSubPathPattern,
 		options: TOptions,
 		action: TypedAction<TOptions, TSubPathPattern>,
@@ -668,18 +687,18 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		| ({
 				method: 'POST';
 				path: TPathPattern;
-		  } & Omit<TOptions, 'response'>)
+		  } & Omit<TOptions, 'response' | RouteDocumentationKeys>)
 		| Prettify<
 				{
 					method: 'POST';
 					path: TPathPattern;
-				} & TOptions
+				} & Omit<TOptions, RouteDocumentationKeys>
 		  >
 	> {
 		return this.method('POST', subpath, options, action);
 	}
 
-	put<TSubPathPattern extends string, TOptions extends TypedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
+	put<TSubPathPattern extends string, TOptions extends DocumentedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
 		subpath: TSubPathPattern,
 		options: TOptions,
 		action: TypedAction<TOptions, TSubPathPattern>,
@@ -689,18 +708,18 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		| ({
 				method: 'PUT';
 				path: TPathPattern;
-		  } & Omit<TOptions, 'response'>)
+		  } & Omit<TOptions, 'response' | RouteDocumentationKeys>)
 		| Prettify<
 				{
 					method: 'PUT';
 					path: TPathPattern;
-				} & TOptions
+				} & Omit<TOptions, RouteDocumentationKeys>
 		  >
 	> {
 		return this.method('PUT', subpath, options, action);
 	}
 
-	delete<TSubPathPattern extends string, TOptions extends TypedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
+	delete<TSubPathPattern extends string, TOptions extends DocumentedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
 		subpath: TSubPathPattern,
 		options: TOptions,
 		action: TypedAction<TOptions, TSubPathPattern>,
@@ -710,12 +729,12 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		| ({
 				method: 'DELETE';
 				path: TPathPattern;
-		  } & Omit<TOptions, 'response'>)
+		  } & Omit<TOptions, 'response' | RouteDocumentationKeys>)
 		| Prettify<
 				{
 					method: 'DELETE';
 					path: TPathPattern;
-				} & TOptions
+				} & Omit<TOptions, RouteDocumentationKeys>
 		  >
 	> {
 		return this.method('DELETE', subpath, options, action);
@@ -957,6 +976,63 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		return this.post(
 			'login',
 			{
+				summary: 'Login with Username and Password',
+				tags: ['Authentication'],
+				description: `-  Although none of the body parameters are required, it's mandatory to include  either the \`user\` AND \`password\`  or only the \`resume\` parameter.
+
+- To authenticate a request, you need to pass the \`userId\` and \`authToken\` values from this JSON response object as headers in the request. The \`authToken\` is passed as \`X-Auth-Token\` header, while the \`userId\` as \`X-User-Id\` header.
+
+-  If LDAP authentication is enabled, you must maintain the login in the same way as you normally do. Similarly, if 2FA is enabled for an LDAP user, everything stays the same.
+  
+### Changelog
+| Version      | Description | 
+ | ---------------- | ------------|
+ |1.0.0            | Added \`avatarUrl\` property to response       |
+ |0.64.0            | Added \`me\` property.      |
+ |0.60.0            | Added      |`,
+				examples: {
+					body: {
+						Example: {
+							value: {
+								user: 'test@rocket.test',
+								password: 'vanvica32',
+							},
+						},
+					},
+					response: {
+						200: {
+							'Login successful': {
+								value: {
+									status: 'success',
+									data: {
+										authToken: '9HqLlyZOugoStsXCUfD_0YdwnNnunAJF8V47U3QHXSq',
+										userId: 'aobEdbYhXfu5hkeqG',
+										me: {
+											_id: 'aYjNnig8BEAWeQzMh',
+											name: 'Rocket Cat',
+											emails: [
+												{
+													address: 'rocket.cat@rocket.chat',
+													verified: false,
+												},
+											],
+											status: 'offline',
+											statusConnection: 'offline',
+											username: 'rocket.cat',
+											utcOffset: -3,
+											active: true,
+											roles: ['admin'],
+											settings: {
+												preferences: {},
+											},
+											avatarUrl: 'http://localhost:3000/avatar/test',
+										},
+									},
+								},
+							},
+						},
+					},
+				},
 				authRequired: false,
 				userWithoutUsername: true,
 				body: loginBody,
