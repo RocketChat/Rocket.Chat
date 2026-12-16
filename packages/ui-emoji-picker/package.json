@@ -28,7 +28,7 @@
 	},
 	"dependencies": {
 		"@rocket.chat/tools": "workspace:~",
-		"dompurify": "~3.4.18"
+		"dompurify": "~3.5.1"
 	},
 	"devDependencies": {
 		"@rocket.chat/css-in-js": "workspace:~",
