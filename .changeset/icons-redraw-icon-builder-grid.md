@@ -2,4 +2,4 @@
 '@rocket.chat/icons': minor
 ---
 
-Redraws 59 icons on the Icon builder grid so they share one stroke width, corner radius and keyline: the balloon family, the big chevrons, the circle family, the media controls, the globes, `emoji`, `fingerprint`, `zip`, `clip`, `crop`, `move`, `camera`, the single-user icons and others. Names and glyphs are unchanged.
+Redraws 64 icons on the Icon builder grid so they share one stroke width, corner radius and keyline: the balloon family, the big chevrons, the circle family, the media controls, the globes, `emoji`, `fingerprint`, `zip`, `clip`, `crop`, `move`, `camera`, the single-user icons, the team icons, `address-book-plus` and others. Names and glyphs are unchanged.
