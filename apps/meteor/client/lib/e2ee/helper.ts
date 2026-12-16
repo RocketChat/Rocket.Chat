@@ -15,7 +15,7 @@ export function generateAESCTRKey(): Promise<CryptoKey> {
  * @returns A space-separated passphrase.
  */
 export async function generatePassphrase() {
-	const { wordlist } = await import('./wordList');
+	const { wordlist } = await import('../../../lib/wordList');
 
 	// Number of words in the passphrase
 	const WORD_COUNT = 12;
