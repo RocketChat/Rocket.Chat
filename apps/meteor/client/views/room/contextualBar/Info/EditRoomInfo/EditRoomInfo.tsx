@@ -50,6 +50,7 @@ import RoomAvatarEditor from '../../../../../components/avatar/RoomAvatarEditor'
 import ModalCalloutContent from '../../../../../components/ModalCalloutContent';
 import { msToTimeUnit, TIMEUNIT } from '../../../../../lib/convertTimeUnit';
 import { roomsQueryKeys } from '../../../../../lib/queryKeys';
+import { getRoomTypeHint } from '../../../../../lib/rooms/getRoomTypeHint';
 import { useIsABACManagedRoom } from '../../../../admin/ABAC/hooks/useIsABACManagedRoom';
 import { useArchiveRoom } from '../../../../hooks/roomActions/useArchiveRoom';
 import { useRetentionPolicy } from '../../../hooks/useRetentionPolicy';
@@ -84,10 +85,6 @@ const EditRoomInfo = ({ room, onClickClose, onClickBack }: EditRoomInfoProps) =>
 	const isAbacManaged = useIsABACManagedRoom(room);
 	// oxlint-disable-next-line no-nested-ternary
 	const roomType = 'prid' in room ? 'discussion' : room.teamMain ? 'team' : 'channel';
-	const [privateRoomHint, publicRoomHint] =
-		roomType === 'discussion'
-			? (['Discussion_private_hint', 'Discussion_public_hint'] as const)
-			: (['Only_invited_people', 'Anyone_can_access'] as const);
 
 	const retentionPolicy = useRetentionPolicy(room);
 	const retentionMaxAgeDefault = msToTimeUnit(TIMEUNIT.days, useSetting(getRetentionSetting(room.t), 2592000000)) ?? 30;
@@ -383,7 +380,7 @@ const EditRoomInfo = ({ room, onClickClose, onClickBack }: EditRoomInfoProps) =>
 							<FieldRow>
 								<FieldHint id={`${roomTypeField}-hint`}>
 									{isAbacManaged && t('ABAC_Managed_Room_Stays_Private_Hint')}
-									{!isAbacManaged && t(isPrivateRoom({ t: roomTypeP }) ? privateRoomHint : publicRoomHint)}
+									{!isAbacManaged && t(getRoomTypeHint(room, roomTypeP))}
 								</FieldHint>
 							</FieldRow>
 						</Field>

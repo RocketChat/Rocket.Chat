@@ -3,4 +3,4 @@
 '@rocket.chat/i18n': patch
 ---
 
-Fixes the Private toggle hint for discussions, which claimed that people can only join by being invited, and explains who can see, join and find a discussion when the toggle is on and off
+Fixes the Private toggle hint in Room Information and the admin room editor: for a discussion it explains who can see, join and find it instead of claiming that only invited people can join, and in the admin room editor it now follows the toggle
