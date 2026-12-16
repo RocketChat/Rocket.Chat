@@ -2,4 +2,4 @@
 '@rocket.chat/meteor': patch
 ---
 
-Fixes `POST /api/v1/sendInvitationEmail` always responding with `{ "success": false }` even when every invitation email was sent successfully. The underlying `sendInvitationEmail` function was missing a `return true;` after its send loop, so it implicitly resolved to `undefined`, which the route handler coerced to `false` — misinforming API clients that the request had failed despite emails being delivered and the `Invitation_Email_Count` setting being incremented.
+Fixes the internal `sendInvitationEmail` return value so it resolves to `true` after all valid invitations are sent successfully. The REST API already returns `success: true` through its success response helper; existing error behavior is unchanged.
