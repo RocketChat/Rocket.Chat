@@ -12,10 +12,10 @@ import {
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import PreflightPreview from '../preflight/PreflightPreview.js';
 import BackgroundEffectPicker from './BackgroundEffectPicker.js';
 import BackgroundEffectsSwitch from './BackgroundEffectsSwitch.js';
 import PreviewFrame from './layout/PreviewFrame.js';
-import PreflightPreview from '../preflight/PreflightPreview.js';
 
 export type BackgroundEffectsModalProps = { onClose: () => void };
 

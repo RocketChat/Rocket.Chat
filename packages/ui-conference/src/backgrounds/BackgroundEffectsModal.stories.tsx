@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import BackgroundEffectsModal from './BackgroundEffectsModal.js';
 import { fakeImages } from '../fixtures/backgroundFixtures.js';
 import { withPreviewMedia } from '../fixtures/preflightFixtures.js';
 import { conferenceAppRoot, storeCallPreferences, withConferenceWindow } from '../fixtures/storyFixtures.js';
+import BackgroundEffectsModal from './BackgroundEffectsModal.js';
 
 /** The backgrounds dialog over the preflight. Stories have no camera, so the preview shows its placeholder. */
 const meta = {

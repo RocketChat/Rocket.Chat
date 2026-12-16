@@ -1,8 +1,8 @@
 import { BackgroundEffectProvider } from '@rocket.chat/ui-conference/window';
 import type { ReactNode } from 'react';
 
-import { useBackgroundEffect } from './useBackgroundEffect.js';
 import type { PreviewVideo } from '../usePreviewVideoTrack.js';
+import { useBackgroundEffect } from './useBackgroundEffect.js';
 
 export type PreviewBackgroundEffectProps = { preview: PreviewVideo; children: ReactNode };
 

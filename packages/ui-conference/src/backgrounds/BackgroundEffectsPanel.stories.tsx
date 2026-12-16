@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { userEvent, within } from 'storybook/test';
 
-import BackgroundEffectsPanel from './BackgroundEffectsPanel.js';
 import { fakeImages } from '../fixtures/backgroundFixtures.js';
 import { withCall } from '../fixtures/callFixtures.js';
 import { conferenceAppRoot, withConferenceWindow } from '../fixtures/storyFixtures.js';
+import BackgroundEffectsPanel from './BackgroundEffectsPanel.js';
 
 /** The backgrounds panel beside a call. */
 const meta = {

@@ -1,10 +1,10 @@
 import { Stack } from '@rocket.chat/fuselage';
 
-import EffectGrid from './EffectGrid.js';
+import { useBackgroundEffectSelection } from '../devices/BackgroundEffectContext.js';
 import { effectKey } from './effectEntries.js';
+import EffectGrid from './EffectGrid.js';
 import { useEffectEntryGroups } from './useEffectEntryGroups.js';
 import { useImageFilePicker } from './useImageFilePicker.js';
-import { useBackgroundEffectSelection } from '../devices/BackgroundEffectContext.js';
 
 /** Every background effect as one single choice, grouped in grids. */
 const BackgroundEffectPicker = () => {

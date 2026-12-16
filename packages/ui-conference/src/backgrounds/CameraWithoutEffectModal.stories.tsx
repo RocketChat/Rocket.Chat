@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
-import CameraWithoutEffectModal from './CameraWithoutEffectModal.js';
 import { conferenceAppRoot, withConferenceWindow } from '../fixtures/storyFixtures.js';
+import CameraWithoutEffectModal from './CameraWithoutEffectModal.js';
 
 const meta = {
 	component: CameraWithoutEffectModal,

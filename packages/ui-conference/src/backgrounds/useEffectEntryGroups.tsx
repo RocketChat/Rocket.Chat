@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { BLUR_LEVEL_LABELS } from '../call/lib/mediaChoiceLabels.js';
+import { BLUR_LEVELS, useBackgroundEffectSelection } from '../devices/BackgroundEffectContext.js';
 import type { EffectEntry, EffectEntryGroup } from './effectEntries.js';
 import { CUSTOM_KEY, effectKey } from './effectEntries.js';
 import BlurThumbnail from './thumbnails/BlurThumbnail.js';
 import CustomThumbnail from './thumbnails/CustomThumbnail.js';
 import ImageThumbnail from './thumbnails/ImageThumbnail.js';
-import { BLUR_LEVEL_LABELS } from '../call/lib/mediaChoiceLabels.js';
-import { BLUR_LEVELS, useBackgroundEffectSelection } from '../devices/BackgroundEffectContext.js';
 
 /** Every background effect on offer, in the groups the picker shows, with a way to focus the "Custom…" tile. */
 export const useEffectEntryGroups = () => {

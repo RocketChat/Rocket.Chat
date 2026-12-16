@@ -1,12 +1,12 @@
 import { ContextualbarScrollableContent } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
+import CallPanelHeader from '../components/CallPanelHeader.js';
 import BackgroundEffectPicker from './BackgroundEffectPicker.js';
 import BackgroundEffectsSwitch from './BackgroundEffectsSwitch.js';
-import SelfPreview from './SelfPreview.js';
 import EffectsPanelPreview from './layout/EffectsPanelPreview.js';
 import PreviewFrame from './layout/PreviewFrame.js';
-import CallPanelHeader from '../components/CallPanelHeader.js';
+import SelfPreview from './SelfPreview.js';
 
 export type BackgroundEffectsPanelProps = { onClose: () => void };
 

@@ -2,10 +2,10 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
-import BackgroundEffectPicker from './BackgroundEffectPicker.js';
 import type { BackgroundEffectSelection } from '../devices/BackgroundEffectContext.js';
 import { BACKGROUND_EFFECTS_UNAVAILABLE, BackgroundEffectProvider } from '../devices/BackgroundEffectContext.js';
 import { fakeImages } from '../fixtures/backgroundFixtures.js';
+import BackgroundEffectPicker from './BackgroundEffectPicker.js';
 
 const renderPicker = (selection: Partial<BackgroundEffectSelection>) =>
 	render(

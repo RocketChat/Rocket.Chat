@@ -5,8 +5,8 @@ import { Item } from '@react-stately/collections';
 import { useListState } from '@react-stately/list';
 import { useId, useMemo, useRef } from 'react';
 
-import EffectGridItem from './EffectGridItem.js';
 import type { EffectEntry, EffectEntryGroup } from './effectEntries.js';
+import EffectGridItem from './EffectGridItem.js';
 import EffectTileGroup from './layout/EffectTileGroup.js';
 
 export type EffectGridProps = {

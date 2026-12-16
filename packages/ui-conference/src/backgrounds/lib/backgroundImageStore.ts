@@ -1,8 +1,8 @@
 import { Emitter } from '@rocket.chat/emitter';
 
+import type { BackgroundImage } from '../../devices/BackgroundEffectContext.js';
 import { deleteBackgroundImage, readBackgroundImages, writeBackgroundImage } from './backgroundImageDatabase.js';
 import { prepareBackgroundImage } from './prepareBackgroundImage.js';
-import type { BackgroundImage } from '../../devices/BackgroundEffectContext.js';
 
 export type AccountBackgroundImages = { loaded: boolean; images: BackgroundImage[] };
 

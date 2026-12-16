@@ -1,5 +1,5 @@
-import SampleScene from './SampleScene.js';
 import type { BlurLevel } from '../../devices/BackgroundEffectContext.js';
+import SampleScene from './SampleScene.js';
 
 /** Only the order matters here, not the camera's real radius. */
 const SAMPLE_BLUR_PX: Record<BlurLevel, number> = { light: 2, medium: 4, strong: 8 };

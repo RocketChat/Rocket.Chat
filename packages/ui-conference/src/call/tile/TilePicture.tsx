@@ -1,10 +1,10 @@
 import { Avatar, Icon, Throbber } from '@rocket.chat/fuselage';
 import { StreamVideo } from '@rocket.chat/ui-media';
 
-import AvatarBackdrop from './AvatarBackdrop.js';
-import TileStatus from './layout/TileStatus.js';
 import { useStreamHasLiveVideo } from '../hooks/useStreamHasLiveVideo.js';
 import type { TileParticipant } from '../lib/stageTiles.js';
+import AvatarBackdrop from './AvatarBackdrop.js';
+import TileStatus from './layout/TileStatus.js';
 
 export type TilePictureProps = Pick<TileParticipant, 'displayName' | 'avatarUrl' | 'cameraStream'> & {
 	avatarSize: 'x32' | 'x48';
