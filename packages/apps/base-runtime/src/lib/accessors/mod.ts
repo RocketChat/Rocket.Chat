@@ -300,7 +300,7 @@ export class AppAccessors {
 				this.getNotifier(),
 				new LivechatRead(createHostClient(this.senderFn)),
 				new UploadRead(createHostClient(this.senderFn)),
-				new CloudWorkspaceRead(this.senderFn),
+				new CloudWorkspaceRead(createHostClient(this.senderFn)),
 				new VideoConferenceRead(createHostClient(this.senderFn)),
 				new ContactRead(createHostClient(this.senderFn)),
 				new OAuthAppsReader(createHostClient(this.senderFn)),

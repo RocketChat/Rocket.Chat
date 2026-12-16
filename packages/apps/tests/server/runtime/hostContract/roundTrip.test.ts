@@ -51,6 +51,7 @@ import { SchedulerModify } from '../../../../base-runtime/src/lib/accessors/modi
 import { Notifier } from '../../../../base-runtime/src/lib/accessors/notifier';
 import { Persistence } from '../../../../base-runtime/src/lib/accessors/Persistence';
 import { CallHistoryRead } from '../../../../base-runtime/src/lib/accessors/read/CallHistoryRead';
+import { CloudWorkspaceRead } from '../../../../base-runtime/src/lib/accessors/read/CloudWorkspaceRead';
 import { ContactRead } from '../../../../base-runtime/src/lib/accessors/read/ContactRead';
 import { LivechatRead } from '../../../../base-runtime/src/lib/accessors/read/LivechatRead';
 import { MessageRead } from '../../../../base-runtime/src/lib/accessors/read/MessageRead';
@@ -71,6 +72,7 @@ import type { Procedure } from '../../../../protocol/src/rpc/contract';
 import type { AppManager } from '../../../../src/server/AppManager';
 import { AppResourceBridge } from '../../../../src/server/bridges/AppResourceBridge';
 import { CallHistoryBridge } from '../../../../src/server/bridges/CallHistoryBridge';
+import { CloudWorkspaceBridge } from '../../../../src/server/bridges/CloudWorkspaceBridge';
 import { ContactBridge } from '../../../../src/server/bridges/ContactBridge';
 import { EmailBridge } from '../../../../src/server/bridges/EmailBridge';
 import { EnvironmentalVariableBridge } from '../../../../src/server/bridges/EnvironmentalVariableBridge';
@@ -703,6 +705,10 @@ const OTHER_RECORDERS = {
 			getByCallId: CALL_HISTORY_ITEM,
 			search: { items: [CALL_HISTORY_ITEM], total: 1 },
 		}),
+	getCloudWorkspaceBridge: () =>
+		recordingBridge(CloudWorkspaceBridge, 'cloudWorkspace', {
+			getWorkspaceToken: { token: 'tok', expiresAt: new Date(0) },
+		}),
 	getContactBridge: () =>
 		recordingBridge(ContactBridge, 'contact', {
 			getById: CONTACT,
@@ -959,6 +965,8 @@ const legacyEmitters = {
 		bridgeCall(send, 'getCallHistoryBridge', 'doGetByCallId', callId, uid, 'APP_ID'),
 	'callHistory.search': (send: typeof Messenger.sendRequest, uid: string, filters?: object, pagination?: object) =>
 		bridgeCall(send, 'getCallHistoryBridge', 'doSearch', uid, filters, pagination, 'APP_ID'),
+	'cloudWorkspace.getWorkspaceToken': (send: typeof Messenger.sendRequest, scope: string) =>
+		bridgeCall(send, 'getCloudWorkspaceBridge', 'doGetWorkspaceToken', scope, 'APP_ID'),
 	'contact.getById': (send: typeof Messenger.sendRequest, contactId: string) =>
 		bridgeCall(send, 'getContactBridge', 'doGetById', contactId, 'APP_ID'),
 	'contact.verifyContact': (send: typeof Messenger.sendRequest, verifyContactChannelParams: object) =>
@@ -1086,6 +1094,7 @@ type Accessors = {
 	persistence: Persistence;
 	persistenceRead: PersistenceRead;
 	callHistoryRead: CallHistoryRead;
+	cloudWorkspaceRead: CloudWorkspaceRead;
 	contactRead: ContactRead;
 	environmentalVariableRead: EnvironmentalVariableRead;
 	oauthAppsModify: OAuthAppsModify;
@@ -2050,6 +2059,12 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['callHistory.search'](send, 'u1'),
 	},
 	{
+		name: 'cloudWorkspaceRead.getWorkspaceToken',
+		path: 'cloudWorkspace.getWorkspaceToken',
+		viaContract: ({ cloudWorkspaceRead }) => cloudWorkspaceRead.getWorkspaceToken('marketplace'),
+		viaLegacy: (send) => legacyEmitters['cloudWorkspace.getWorkspaceToken'](send, 'marketplace'),
+	},
+	{
 		name: 'contactRead.getById',
 		path: 'contact.getById',
 		viaContract: ({ contactRead }) => contactRead.getById('ct1'),
@@ -2581,6 +2596,7 @@ describe('the round trip of the host contract', () => {
 					persistence: new Persistence(host),
 					persistenceRead: new PersistenceRead(host),
 					callHistoryRead: new CallHistoryRead(host),
+					cloudWorkspaceRead: new CloudWorkspaceRead(host),
 					contactRead: new ContactRead(host),
 					environmentalVariableRead: new EnvironmentalVariableRead(host),
 					oauthAppsModify: new OAuthAppsModify(host),

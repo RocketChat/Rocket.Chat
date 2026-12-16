@@ -1,5 +1,6 @@
 import { appResource } from './appResource';
 import { callHistory } from './callHistory';
+import { cloudWorkspace } from './cloudWorkspace';
 import { contact } from './contact';
 import { email } from './email';
 import { environmentalVariable } from './environmentalVariable';
@@ -21,6 +22,7 @@ import { videoConference } from './videoConference';
 export const hostContract = {
 	appResource,
 	callHistory,
+	cloudWorkspace,
 	contact,
 	email,
 	environmentalVariable,

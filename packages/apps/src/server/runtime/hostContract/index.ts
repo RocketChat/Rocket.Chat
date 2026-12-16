@@ -3,6 +3,7 @@ import { implement } from '@rocket.chat/apps/protocol/dist/rpc/server';
 
 import { appResourceHandlers } from './appResource';
 import { callHistoryHandlers } from './callHistory';
+import { cloudWorkspaceHandlers } from './cloudWorkspace';
 import { contactHandlers } from './contact';
 import type { HostContext } from './context';
 import { debugMiddleware } from './debugMiddleware';
@@ -30,6 +31,7 @@ export const hostImplementation = implement<typeof hostContract, HostContext>(
 	{
 		appResource: appResourceHandlers,
 		callHistory: callHistoryHandlers,
+		cloudWorkspace: cloudWorkspaceHandlers,
 		contact: contactHandlers,
 		email: emailHandlers,
 		environmentalVariable: environmentalVariableHandlers,

@@ -267,6 +267,13 @@ const OTHER_CALLS = [
 		params,
 		args: [...args, 'real-app'],
 	})),
+	{
+		path: 'cloudWorkspace.getWorkspaceToken' as const,
+		bridge: 'getCloudWorkspaceBridge' as const,
+		method: 'doGetWorkspaceToken',
+		params: { scope: 'marketplace' },
+		args: ['marketplace', 'real-app'],
+	},
 	...(['getValueByName', 'isReadable', 'isSet'] as const).map((name) => ({
 		path: `environmentalVariable.${name}` as const,
 		bridge: 'getEnvironmentalVariableBridge' as const,

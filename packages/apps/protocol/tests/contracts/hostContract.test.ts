@@ -84,6 +84,7 @@ describe('hostContract', () => {
 				'callHistory.getById',
 				'callHistory.getByCallId',
 				'callHistory.search',
+				'cloudWorkspace.getWorkspaceToken',
 				'contact.getById',
 				'contact.verifyContact',
 				'contact.addContactEmail',
