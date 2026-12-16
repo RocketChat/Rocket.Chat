@@ -232,6 +232,25 @@ const OTHER_CALLS = [
 	},
 	...(
 		[
+			['getById', 'doGetById', { id: 'h1', uid: 'u1' }, ['h1', 'u1']],
+			['getByCallId', 'doGetByCallId', { callId: 'c1', uid: 'u1' }, ['c1', 'u1']],
+			[
+				'search',
+				'doSearch',
+				{ uid: 'u1', filters: { direction: 'inbound' }, pagination: { count: 10 } },
+				['u1', { direction: 'inbound' }, { count: 10 }],
+			],
+			['search', 'doSearch', { uid: 'u1' }, ['u1', undefined, undefined]],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `callHistory.${name}` as const,
+		bridge: 'getCallHistoryBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
+	...(
+		[
 			['create', 'doCreate', { oAuthApp: OAUTH_APP }, [OAUTH_APP]],
 			['getById', 'doGetByid', { id: 'o1' }, ['o1']],
 			['getByName', 'doGetByName', { name: 'app' }, ['app']],

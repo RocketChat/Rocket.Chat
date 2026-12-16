@@ -49,6 +49,7 @@ import { OAuthAppsModify } from '../../../../base-runtime/src/lib/accessors/modi
 import { SchedulerModify } from '../../../../base-runtime/src/lib/accessors/modify/SchedulerModify';
 import { Notifier } from '../../../../base-runtime/src/lib/accessors/notifier';
 import { Persistence } from '../../../../base-runtime/src/lib/accessors/Persistence';
+import { CallHistoryRead } from '../../../../base-runtime/src/lib/accessors/read/CallHistoryRead';
 import { LivechatRead } from '../../../../base-runtime/src/lib/accessors/read/LivechatRead';
 import { MessageRead } from '../../../../base-runtime/src/lib/accessors/read/MessageRead';
 import { OAuthAppsReader } from '../../../../base-runtime/src/lib/accessors/read/OAuthAppsReader';
@@ -65,6 +66,7 @@ import { hostContract } from '../../../../protocol/src/contracts/hostContract';
 import type { Procedure } from '../../../../protocol/src/rpc/contract';
 import type { AppManager } from '../../../../src/server/AppManager';
 import { AppResourceBridge } from '../../../../src/server/bridges/AppResourceBridge';
+import { CallHistoryBridge } from '../../../../src/server/bridges/CallHistoryBridge';
 import { EmailBridge } from '../../../../src/server/bridges/EmailBridge';
 import { HttpBridge, type IHttpBridgeRequestInfo } from '../../../../src/server/bridges/HttpBridge';
 import { LivechatBridge } from '../../../../src/server/bridges/LivechatBridge';
@@ -662,6 +664,7 @@ const recordingBridge = <B extends object>(Base: abstract new () => B, bridge: s
 };
 
 const RECORD = { id: 'rec1', a: 1 };
+const CALL_HISTORY_ITEM = { _id: 'h1', callId: 'c1', uid: 'u1', direction: 'inbound', ts: new Date(0) };
 const OAUTH_APP = { name: 'app', active: true, redirectUri: 'https://app/callback' };
 const STORED_OAUTH_APP = { ...OAUTH_APP, id: 'o1', createdBy: { id: 'u1', username: 'app.bot' } };
 const SERVER_SETTING = { id: 'Site_Name', type: 'string', packageValue: 'Rocket.Chat', value: 'Chat' } as unknown as ISetting;
@@ -670,6 +673,12 @@ const SERVER_SETTING = { id: 'Site_Name', type: 'string', packageValue: 'Rocket.
 const OTHER_RECORDERS = {
 	getHttpBridge: () => new RecordingHttpBridge(),
 	getModerationBridge: () => new RecordingModerationBridge(),
+	getCallHistoryBridge: () =>
+		recordingBridge(CallHistoryBridge, 'callHistory', {
+			getById: CALL_HISTORY_ITEM,
+			getByCallId: CALL_HISTORY_ITEM,
+			search: { items: [CALL_HISTORY_ITEM], total: 1 },
+		}),
 	getOAuthAppsBridge: () =>
 		recordingBridge(OAuthAppsBridge, 'oauthApps', {
 			create: 'o1',
@@ -896,6 +905,12 @@ const legacyEmitters = {
 	'appResource.updateSettingSelectOptions': async (send: typeof Messenger.sendRequest, id: string, values: unknown) => {
 		await bridgeCall(send, 'getAppResourceBridge', 'doUpdateSettingSelectOptions', id, values, 'APP_ID');
 	},
+	'callHistory.getById': (send: typeof Messenger.sendRequest, id: string, uid: string) =>
+		bridgeCall(send, 'getCallHistoryBridge', 'doGetById', id, uid, 'APP_ID'),
+	'callHistory.getByCallId': (send: typeof Messenger.sendRequest, callId: string, uid: string) =>
+		bridgeCall(send, 'getCallHistoryBridge', 'doGetByCallId', callId, uid, 'APP_ID'),
+	'callHistory.search': (send: typeof Messenger.sendRequest, uid: string, filters?: object, pagination?: object) =>
+		bridgeCall(send, 'getCallHistoryBridge', 'doSearch', uid, filters, pagination, 'APP_ID'),
 	'oauthApps.create': (send: typeof Messenger.sendRequest, oAuthApp: object) =>
 		bridgeCall<string>(send, 'getOAuthAppsBridge', 'doCreate', oAuthApp, 'APP_ID'),
 	'oauthApps.update': async (send: typeof Messenger.sendRequest, oAuthApp: object, id: string) => {
@@ -997,6 +1012,7 @@ type Accessors = {
 	appAccessors: AppAccessors;
 	persistence: Persistence;
 	persistenceRead: PersistenceRead;
+	callHistoryRead: CallHistoryRead;
 	oauthAppsModify: OAuthAppsModify;
 	oauthAppsReader: OAuthAppsReader;
 	scheduler: SchedulerModify;
@@ -1926,6 +1942,38 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['appResource.updateSettingSelectOptions'](send, 's1', [{ key: 'k', i18nLabel: 'K' }]),
 	},
 	{
+		name: 'callHistoryRead.getById',
+		path: 'callHistory.getById',
+		viaContract: ({ callHistoryRead }) => callHistoryRead.getById('h1', 'u1'),
+		viaLegacy: (send) => legacyEmitters['callHistory.getById'](send, 'h1', 'u1'),
+	},
+	{
+		name: 'callHistoryRead.getByCallId',
+		path: 'callHistory.getByCallId',
+		viaContract: ({ callHistoryRead }) => callHistoryRead.getByCallId('c1', 'u1'),
+		viaLegacy: (send) => legacyEmitters['callHistory.getByCallId'](send, 'c1', 'u1'),
+	},
+	{
+		name: 'callHistoryRead.search with the filters and the pagination',
+		path: 'callHistory.search',
+		viaContract: ({ callHistoryRead }) =>
+			callHistoryRead.search('u1', { direction: 'inbound', inStates: ['ended'] }, { count: 10, offset: 5, sort: { ts: -1 } }),
+		viaLegacy: (send) =>
+			legacyEmitters['callHistory.search'](
+				send,
+				'u1',
+				{ direction: 'inbound', inStates: ['ended'] },
+				{ count: 10, offset: 5, sort: { ts: -1 } },
+			),
+	},
+	{
+		// The missing filters and pagination reach the host method as undefined on both paths.
+		name: 'callHistoryRead.search with the uid only',
+		path: 'callHistory.search',
+		viaContract: ({ callHistoryRead }) => callHistoryRead.search('u1'),
+		viaLegacy: (send) => legacyEmitters['callHistory.search'](send, 'u1'),
+	},
+	{
 		name: 'oauthAppsModify.createOAuthApp',
 		path: 'oauthApps.create',
 		viaContract: ({ oauthAppsModify }) => oauthAppsModify.createOAuthApp(OAUTH_APP),
@@ -2338,6 +2386,7 @@ describe('the round trip of the host contract', () => {
 					appAccessors: new AppAccessors(Messenger.sendRequest),
 					persistence: new Persistence(host),
 					persistenceRead: new PersistenceRead(host),
+					callHistoryRead: new CallHistoryRead(host),
 					oauthAppsModify: new OAuthAppsModify(host),
 					oauthAppsReader: new OAuthAppsReader(host),
 					scheduler: new SchedulerModify(host),

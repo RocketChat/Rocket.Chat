@@ -2,6 +2,7 @@ import { hostContract } from '@rocket.chat/apps/protocol/dist/contracts/hostCont
 import { implement } from '@rocket.chat/apps/protocol/dist/rpc/server';
 
 import { appResourceHandlers } from './appResource';
+import { callHistoryHandlers } from './callHistory';
 import type { HostContext } from './context';
 import { debugMiddleware } from './debugMiddleware';
 import { emailHandlers } from './email';
@@ -24,6 +25,7 @@ export const hostImplementation = implement<typeof hostContract, HostContext>(
 	hostContract,
 	{
 		appResource: appResourceHandlers,
+		callHistory: callHistoryHandlers,
 		email: emailHandlers,
 		http: httpHandlers,
 		livechat: livechatHandlers,

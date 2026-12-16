@@ -307,7 +307,7 @@ export class AppAccessors {
 				new ThreadRead(this.senderFn),
 				new RoleRead(createHostClient(this.senderFn)),
 				new ExperimentalRead(this.senderFn),
-				new CallHistoryRead(this.senderFn),
+				new CallHistoryRead(createHostClient(this.senderFn)),
 			);
 		}
 

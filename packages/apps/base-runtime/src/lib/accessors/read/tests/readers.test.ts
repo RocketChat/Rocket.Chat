@@ -130,35 +130,35 @@ describe('Reader family (base-runtime)', () => {
 	});
 
 	describe('CallHistoryRead', () => {
-		it('getById forwards to getCallHistoryBridge:doGetById with the uid and the APP_ID sentinel', async () => {
-			const { rec, senderFn } = setup({ 'bridges:getCallHistoryBridge:doGetById': { id: 'h1' } });
-			const result = await new CallHistoryRead(senderFn).getById('h1', 'u1');
+		it('getById sends the id and the uid', async () => {
+			const { rec, senderFn } = setup({ 'callHistory.getById': { id: 'h1' } });
+			const result = await new CallHistoryRead(createHostClient(senderFn)).getById('h1', 'u1');
 
-			assert.deepStrictEqual(rec.emitted(), [{ method: 'bridges:getCallHistoryBridge:doGetById', params: ['h1', 'u1', 'APP_ID'] }]);
+			assert.deepStrictEqual(rec.emitted(), [{ method: 'callHistory.getById', params: { id: 'h1', uid: 'u1' } }]);
 			assert.deepStrictEqual(result, { id: 'h1' });
 		});
 
-		it('getByCallId forwards to getCallHistoryBridge:doGetByCallId with the uid and the APP_ID sentinel', async () => {
-			const { rec, senderFn } = setup({ 'bridges:getCallHistoryBridge:doGetByCallId': { id: 'h1' } });
-			const result = await new CallHistoryRead(senderFn).getByCallId('c1', 'u1');
+		it('getByCallId sends the call id and the uid', async () => {
+			const { rec, senderFn } = setup({ 'callHistory.getByCallId': { id: 'h1' } });
+			const result = await new CallHistoryRead(createHostClient(senderFn)).getByCallId('c1', 'u1');
 
-			assert.deepStrictEqual(rec.emitted(), [{ method: 'bridges:getCallHistoryBridge:doGetByCallId', params: ['c1', 'u1', 'APP_ID'] }]);
+			assert.deepStrictEqual(rec.emitted(), [{ method: 'callHistory.getByCallId', params: { callId: 'c1', uid: 'u1' } }]);
 			assert.deepStrictEqual(result, { id: 'h1' });
 		});
 
-		it('search forwards the filters and the pagination positionally, undefined included', async () => {
-			const withArgs = setup({ 'bridges:getCallHistoryBridge:doSearch': { items: [], total: 0 } });
-			await new CallHistoryRead(withArgs.senderFn).search('u1', { direction: 'inbound' }, { count: 10 });
+		it('search sends the filters and the pagination, undefined included', async () => {
+			const withArgs = setup({ 'callHistory.search': { items: [], total: 0 } });
+			await new CallHistoryRead(createHostClient(withArgs.senderFn)).search('u1', { direction: 'inbound' }, { count: 10 });
 			assert.deepStrictEqual(withArgs.rec.emitted()[0], {
-				method: 'bridges:getCallHistoryBridge:doSearch',
-				params: ['u1', { direction: 'inbound' }, { count: 10 }, 'APP_ID'],
+				method: 'callHistory.search',
+				params: { uid: 'u1', filters: { direction: 'inbound' }, pagination: { count: 10 } },
 			});
 
-			const bare = setup({ 'bridges:getCallHistoryBridge:doSearch': { items: [], total: 0 } });
-			await new CallHistoryRead(bare.senderFn).search('u1');
+			const bare = setup({ 'callHistory.search': { items: [], total: 0 } });
+			await new CallHistoryRead(createHostClient(bare.senderFn)).search('u1');
 			assert.deepStrictEqual(bare.rec.emitted()[0], {
-				method: 'bridges:getCallHistoryBridge:doSearch',
-				params: ['u1', undefined, undefined, 'APP_ID'],
+				method: 'callHistory.search',
+				params: { uid: 'u1', filters: undefined, pagination: undefined },
 			});
 		});
 	});

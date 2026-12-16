@@ -1,4 +1,5 @@
 import { appResource } from './appResource';
+import { callHistory } from './callHistory';
 import { email } from './email';
 import { http } from './http';
 import { livechat } from './livechat';
@@ -15,6 +16,7 @@ import { user } from './user';
 
 export const hostContract = {
 	appResource,
+	callHistory,
 	email,
 	http,
 	livechat,
