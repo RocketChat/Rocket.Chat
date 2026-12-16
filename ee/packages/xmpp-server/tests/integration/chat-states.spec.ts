@@ -958,8 +958,7 @@ describe('XMPPServerService: chat states', () => {
 		expect(seenByBob[seenByBob.length - 1]).toEqual({ from: 'alice@a.localhost', to: 'bob@b.localhost', ver: localUserCapsVer(true) });
 	});
 
-	// Known defect: ../../docs/specs/presence.md#d6-a-subscription-request-to-a-username-that-does-not-exist-is-answered
-	it.skip('ignores a subscription request to a username that does not exist (presence D6)', async () => {
+	it('ignores a subscription request to a username that does not exist (presence R3)', async () => {
 		const since = inbound.length;
 		const before = settled.length;
 

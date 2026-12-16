@@ -142,14 +142,6 @@ order the same way, since R1 reads the DMs before each send. Where:
 with the status a change made while the probe was read (presence D5)", for the probe; the
 others share its cause.
 
-### D6 A subscription request to a username that does not exist is answered
-
-A `subscribe` to a username that no local user has is answered `unsubscribed`, where R3 and
-RFC 6121 §8.5.1 require it to be ignored. It predates chat states. Where:
-`XMPPServerService.onSubscriptionRequest`, which answers it as it answers a local user who
-shares no DM with the sender. Test: `tests/integration/chat-states.spec.ts`, "ignores a
-subscription request to a username that does not exist (presence D6)".
-
 ## Open questions
 
 - **Q1** Should the service send the current presence of every user with XMPP DMs when a

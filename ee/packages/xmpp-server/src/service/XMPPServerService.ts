@@ -1357,10 +1357,11 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			(await Rooms.findOneXMPPDirectMessageByUserIdAndRemoteJid(localUser._id, remoteJid, { projection: { _id: 1 } }));
 
 		// presence R5: turning presence off or restarting the listener during the reads leaves the request unanswered
-		if (this.server !== server || !this.presenceEnabled) {
+		// presence R3: a request to a username that does not exist is ignored (RFC 6121 §8.5.1)
+		if (this.server !== server || !this.presenceEnabled || !localUser) {
 			return;
 		}
-		if (localUser && sharesDm) {
+		if (sharesDm) {
 			await server.sendSubscription({ from: event.to, to: event.from, type: 'subscribed' });
 			// presence R5: turning presence off or restarting the listener while `subscribed` waits for its route ends the answer there
 			if (this.server !== server || !this.presenceEnabled) {
