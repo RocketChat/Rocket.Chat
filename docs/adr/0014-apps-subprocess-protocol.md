@@ -93,9 +93,9 @@ envelope. The other decisions follow in the pull requests that the delivery plan
    - The set is closed. `protocol/src/framing/errors.ts` exports `ErrorCode` with the seven codes, and
      `JsonRpcError` and the error response of the subprocess accept an `ErrorCode`, so a call site that
      writes another number does not compile.
-   - **Code `1000` is retired.** It currently marks structural bridge-dispatch failures; those split
-     into `-32601` (unknown procedure) and `-32602` (input fails its schema). Zero risk — nothing
-     reads inbound error codes today.
+   - **Code `1000` was retired.** It marked structural bridge-dispatch failures; those split into
+     `-32601` (unknown procedure) and `-32602` (input fails its schema). B retired the code, and `-32602`
+     now answers a schema failure on a contract path. Zero risk — nothing reads inbound error codes.
    - **`error.data` is a declared shape per code**, never a raw `Error`, and `logs` is a fixed
      field of it rather than a property mutated onto whatever `data` happens to be. `ErrorDataByCode`
      in `framing/errors.ts` declares the shapes:
@@ -142,7 +142,7 @@ envelope. The other decisions follow in the pull requests that the delivery plan
     dev/test-only checks. The untrusted direction is also the cheap one (ids and scalars); the
     expensive one (hydrated message + room + user) is self-sent. The validator never loads in the
     subprocess (decision 12).
-11. **Schemas are authored in Zod** (`~4.3.6`, the version that `apps/meteor` and `core-typings`
+11. **Schemas are authored in Zod** (`~4.6.6`, the version that `apps/meteor` and `core-typings`
     use). There is no JSON Schema step and no AJV.
     - **One schema library for the apps code.** The converter codecs in
       `apps/meteor/server/modules/apps/converters/` and the schemas in `core-typings` already use Zod.
@@ -226,20 +226,36 @@ envelope. The other decisions follow in the pull requests that the delivery plan
       (`Object.getOwnPropertyNames` + `Function.prototype.length`), which is strictly weaker —
       `Function.prototype.length` under-counts optional params, reporting `doGetAppUser(appId?)` as
       arity 0.
-17. **One round-trip contract test, in the host suite, on real traffic.** For each accessor: drive
-    the real `base-runtime` class with the existing `createRecordingSender` harness, push each
-    emitted `{ method, params }` through **the real send path** — `sanitizeForIpc`, then a
-    structured clone — so that function-dropping and `Buffer` survival are exercised rather than
-    assumed, then through `dispatch` against stubbed bridges. Assert that the input validates, that
-    the stub receives the right arguments, and that identity lands in the right slot.
+17. **One round-trip contract test, in the host suite, on real traffic.** The test
+    (`tests/server/runtime/hostContract/roundTrip.test.ts`) builds the real accessors on a
+    `HostClient` that runs on the real `Messenger.sendRequest`. A stand-in for the IPC channel
+    receives each message after `sanitizeForIpc`, clones it with `structuredClone`, and hands it to
+    the controller, so that every message runs through the real `sanitizeForIpc` and a
+    `structuredClone`. No current case carries a function or a `Buffer`; the first D1 or D2 case
+    with one exercises them. The controller runs `dispatch` against stub bridges and the stand-in returns the
+    response to the client.
+    - **The stubs replace only the abstract methods** of the real bridge classes, so the real
+      `do*` methods run their permission checks. A handler that skips `do*` fails the test.
+    - **A differential check compares the new path with the legacy one.** Each case sends the
+      same accessor call through `handleBridgeMessage` and through `dispatch`, and compares the
+      calls that each path makes to the abstract methods of the stub, identity included. No case
+      lists the expected arguments by hand. The legacy half is a table of the old emissions, keyed
+      by contract path, until E records fixtures (task 7.0).
+    - **Each case runs with the permission of the app and without it.** Both paths must give the
+      same response, the same value to the caller and the same stub calls.
+    - **One case sends a field whose value is `'APP_ID'`** through `dispatch` only. The legacy path
+      rewrites that value, so the case has no differential half, and the stub receives the value
+      unchanged.
     - Host suite, because Zod, the bridge classes, and the implementation are all host-side; it
       imports `base-runtime` *source* directly. This inverts ADR 0001's "host imports nothing from
       `base-runtime`" for tests only — `build:default` is untouched.
     - **No committed fixture corpus.** A corpus regenerated alongside the change it was meant to
       catch proves nothing.
-    - **The test fails on dead surface.** It compares the contract paths with the emitted paths. A
-      contract path that no accessor emits fails the test unless the procedure is on an explicit
-      allowlist.
+    - **The test fails on dead surface.** It records the method of every message that the accessors
+      and the `runtime.*` emitters send, and compares the contract paths with them. A contract path
+      that nothing emits fails the test unless the path is on an allowlist that gives a reason. The
+      `runtime.*` paths run through their real emitters: `Messenger.log`, the listener of
+      `node-runtime/src/error-handlers.ts` and `startMainLoop`.
     - **This is the one harness.** There is no local client that calls the implementation in the same
       process: it passes objects by reference, so a `Date` or a class instance survives it and does
       not survive the wire.
@@ -291,13 +307,18 @@ envelope. The other decisions follow in the pull requests that the delivery plan
 
       | Thrown error | Code | `data` |
       | --- | --- | --- |
-      | `UnknownProcedureError` | `-32601` | the path |
-      | `InputError` | `-32602` | the Zod issues |
+      | `UnknownProcedureError` | `-32601` | `detail`, the path |
+      | `KindMismatchError` | `-32600` | none |
+      | `InputError` | `-32602` | `detail`, a `string[]` of `<path>: <message>` |
       | an error with `code === -32070` | `-32070` | `{ name }` |
-      | anything else | `-32000` | the `data` shape that B declares |
+      | anything else | `-32000` | `{ name?, stack? }`, the shape that B declares |
 
-    - `handleBridgeMessage`, the `bridges:` prefix check and the `switch` over notification names in
-      `handleIncomingMessage` go. The controller calls `dispatch` and sends what it returns.
+      `dispatch` answers `-32070` for a thrown value with that code. The legacy `bridges:` path
+      answers `-32000` for the same throw until E deletes it.
+
+    - The `switch` over notification names in `handleIncomingMessage` went in C. The controller
+      calls `dispatch` for every method that does not start with `bridges:`. `handleBridgeMessage`
+      and the `bridges:` prefix check go in E.
 22. **Host behavior that applies to many procedures is middleware, in the implementation.** The
     signature follows oRPC: `({ ctx, path, procedure, input, next }) => Promise<unknown>`, with
     `input` already validated.
@@ -312,12 +333,15 @@ envelope. The other decisions follow in the pull requests that the delivery plan
     - **Host behavior never goes in the contract.** No procedure meta such as
       `{ skipWhileRestarting: true }`.
 23. **The client is a path function.**
-    - `base-runtime/src/lib/host.ts` builds a `HostClient` with `createClient<HostContract>(sender)`.
+    - `createClient` takes a `Transport`, `{ request, notify }`, the send half of the messenger.
+      `base-runtime/src/lib/host.ts` exports `createHostClient(send, notify)`, which builds a
+      `HostClient` with `createClient<HostContract>` on the two send functions.
       Accessors take a `HostClient` instead of `senderFn`, and call
       `this.host.request('message.addReaction', { messageId, userId, reaction })`. The client is not
       a `Proxy`. `formatErrorResponse` moves into the client.
-    - `createRecordingSender` wraps the transport under the client, so the existing tests keep their
-      shape.
+    - The tests pass `createHostClient` a recording send function in place of `Messenger.sendRequest`
+      (`createRecordingSender`, or the stand-in of the round-trip test), so the existing tests keep
+      their shape.
 
 ## End state
 
@@ -362,7 +386,7 @@ packages/apps/protocol/            # 4th tsc project, strict: true, built first
 │           ├── index.ts           # hostContract and type HostContract
 │           ├── shared.ts          # Ref and other small reusable schemas
 │           └── message.ts, room.ts, …
-├── tests/                         # framing/ and serialization/, run by `yarn test:protocol`
+├── tests/                         # framing/, serialization/, rpc/, contracts/ and types/ tests, run by `yarn test:protocol`
 └── README.md                      # the one-page surface sketch
 
 packages/apps/src/server/runtime/
@@ -593,9 +617,9 @@ single-commit changes.
   through its own path, so it keeps `name`, `message` and `stack` — and drops every *other* own
   property, including the `logs` that the sender mutated onto that same object. The shape changed
   with the transport; it did not become useful. Hence decision 6's declared `data` shapes.
-- **Code `1000` is still live post-consolidation.** `handleIncomingMessage` wraps anything
-  `handleBridgeMessage` throws — unknown bridge, non-`do` method, non-array params — as `1000`, a
-  real distinction from `-32000` ("the bridge method threw") that is badly encoded.
+- **History: code `1000` was still live post-consolidation, before B.** `handleIncomingMessage` wrapped anything
+  `handleBridgeMessage` threw — unknown bridge, non-`do` method, non-array params — as `1000`, a
+  real distinction from `-32000` ("the bridge method threw") that was badly encoded.
 - **Inbound error codes are unobservable to apps** (see follow-up 4), which is why retiring `1000`
   carries no risk.
 - **`AppsEngineException.JSONRPC_ERROR_CODE` is `-32070`** and does not overlap `-32000`. The
@@ -642,6 +666,6 @@ The probes and the steps to run them are in
 ### Dependency inventory at time of writing
 
 `packages/apps` has no Zod at A. Zod enters `packages/apps` with C (see the delivery plan), as a direct
-dependency at `~4.3.6`, the version that `core-typings` and `apps/meteor` use. AJV `^8.20.0` is a direct dependency of `apps/meteor`, `http-router`, `rest-typings`, `livechat`,
+dependency at `~4.6.6`, the version that `core-typings` and `apps/meteor` use. AJV `^8.20.0` is a direct dependency of `apps/meteor`, `http-router`, `rest-typings`, `livechat`,
 and `media-signaling`, and not of `packages/apps`. `@sinclair/typebox@0.34.33` is present
 transitively only and does not become a direct dependency. `json-schema-to-ts` is not installed.

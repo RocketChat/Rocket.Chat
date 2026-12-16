@@ -154,5 +154,5 @@ export function sendNotification({ method, params, meta }: NotificationDescripto
 }
 
 export function log(params: jsonrpc.RpcParams) {
-	sendNotification({ method: 'log', params });
+	sendNotification({ method: 'runtime.log', params: { params: Array.isArray(params) ? params : [params] } });
 }

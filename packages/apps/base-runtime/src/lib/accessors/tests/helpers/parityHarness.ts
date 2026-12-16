@@ -23,7 +23,7 @@ import type * as Messenger from '../../../messenger';
 
 export type RecordedCall = {
 	method: string;
-	params: unknown[];
+	params: unknown;
 };
 
 /**
@@ -66,7 +66,7 @@ export function createRecordingSender(responses: CannedResponses = {}): Recordin
 		// Deep-snapshot the params at emit time (including nested objects/arrays) so a
 		// later accessor mutation of a shared object cannot rewrite a call we already
 		// recorded - the recorded sequence must reflect the wire traffic as it was sent.
-		const params = structuredClone(Array.isArray(requestDescriptor.params) ? requestDescriptor.params : []);
+		const params = structuredClone(requestDescriptor.params ?? []);
 		const call: RecordedCall = { method: requestDescriptor.method, params };
 		calls.push(call);
 

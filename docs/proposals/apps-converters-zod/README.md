@@ -56,7 +56,7 @@ Infrastructure: `transformMappedData.ts`, `cachedFunction.ts`, `convertMessageFi
 Model each entity as a **Zod codec** — a single bidirectional artifact that replaces the split
 "map + hand-written inverse" pair and adds runtime validation.
 
-Zod 4.3 (`~4.3.6`) is already a dependency, and the repo already ships a codec —
+Zod 4.6 (`~4.6.6`) is already a dependency, and the repo already ships a codec —
 `TimestampSchema` in `packages/core-typings/src/utils.ts`:
 
 ```ts

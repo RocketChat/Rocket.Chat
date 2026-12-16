@@ -10,10 +10,11 @@ subprocess (`packages/apps/base-runtime/`, run by `node-runtime`).
 - **Design detail and delivery plan:**
   [`docs/proposals/apps-runtime-sdk-ipc`](../../../docs/proposals/apps-runtime-sdk-ipc/README.md)
 
-> **Status: this project holds the control frames, the JSON-RPC envelope, the error codes and the two
-> serialization modules.** The app→host contract and the RPC machinery follow in later pull requests of the stack
-> (see ADR 0014 and the delivery plan). The wire below is what the two sides speak today. Everything
-> marked ⏳ is a decision of ADR 0014 that is not delivered yet.
+> **Status: this project holds the control frames, the JSON-RPC envelope, the error codes, the two
+> serialization modules, the RPC machinery and the first part of the app→host contract.** The
+> contract declares the `email`, `role` and `runtime` domains. The other domains follow in the pull
+> requests D1 and D2 of the stack, and E deletes the legacy `bridges:` path (see ADR 0014 and the
+> delivery plan). Everything marked ⏳ is a decision of ADR 0014 that a later pull request delivers.
 
 ## Channels
 
@@ -60,13 +61,18 @@ HOST ──request──▶ APP
 
 APP ──request──▶ HOST
   today   bridges:{getXBridge}:{do*}          positional params with an 'APP_ID' sentinel;
-                                              reaches 155 methods
-  ⏳      {domain}.{procedure}                one named object as params; 125 procedures
-                                              over 22 bridges, declared in a contract
+                                              reaches the methods of the domains that D1 and D2
+                                              have not moved yet; E deletes it
+  now     {domain}.{procedure}                one named object as params, declared in a contract;
+                                              email.sendEmail, role.getOneByIdOrName and
+                                              role.getCustomRoles. ⏳ D1 and D2 move the other
+                                              domains
 
 APP ──notification──▶ HOST
-  today   ready | log | unhandledRejection | uncaughtException
-  ⏳      runtime.{ready|log|unhandledRejection|uncaughtException}
+  runtime.ready                               params {}
+  runtime.log                                 params { params: unknown[] }
+  runtime.unhandledRejection                  params { error: string }
+  runtime.uncaughtException                   params { error: string }
 
 APP ──out-of-band──▶ HOST
   _zPONG                                      bare string
@@ -89,23 +95,134 @@ dispatch key. (`api:call` also folds `httpMethod` into params, because an API pa
 
 - **Host→app** keeps the `{category}:{member}` grammar of ADR 0014 decision 9. ⏳ The exact member
   names for the five flattened families are not scheduled (ADR 0014, follow-ups).
-- **App→host** uses ⏳ a dotted procedure path, for example `message.addReaction`, in a later pull
-  request of the stack. The wire method is the path verbatim, and the host looks it up in one map.
-  Until then, `bridges:{getXBridge}:{do*}` stays.
+- **App→host** uses a dotted procedure path, `domain.procedure`, for example `role.getCustomRoles`.
+  The wire method is the path verbatim, and the host looks it up in one map. A domain or a
+  procedure name holds no dot. ⏳ D1 and D2 declare the other domains. Until then the
+  `bridges:{getXBridge}:{do*}` methods stay, and E deletes them.
 
 ### Direction asymmetries
 
 - **App→host responses carry `{ value, logs? }`.** Host→app responses carry the raw value. Only the
   subprocess produces app logs.
-- **App→host params are not validated at A.** ⏳ The host validates them against the contract later
-  in the stack. Host→app payloads are self-sent and covered by types alone.
+- **App→host params are validated against the contract.** `dispatch` runs the input schema of the
+  procedure before the handler. ⏳ The `bridges:` methods stay unvalidated until E deletes them.
+  Host→app payloads are self-sent and covered by types alone.
 
 ### Caller identity
 
-Today the host takes the caller identity from the `'APP_ID'` sentinel in the positional params.
+On a contract path the app id does not cross the wire. Each handler reads `ctx.appId`, which the
+controller sets from the connection. No input declares a field named `appId`, and a field whose
+value reads `'APP_ID'` reaches the handler unchanged.
 
-⏳ The app id stops crossing the wire later in the stack. Each handler then reads `ctx.appId`. An app id
-that the app supplies as an argument becomes a `targetAppId` field of the input.
+On a `bridges:` method the host still takes the caller identity from the `'APP_ID'` sentinel in the
+positional params. ⏳ D1 and D2 move the remaining domains, and E deletes that path. An app id that
+the app supplies as an argument becomes a `targetAppId` field of the input in the pull request that
+moves its bridge.
+
+## The RPC machinery
+
+Three modules hold the machinery. A contract is a plain object of domains, each a map of
+procedures, and the path of a procedure is `domain.procedure`.
+
+- **`rpc/contract.ts`** holds the builders. `request({ input, output })` declares a procedure that
+  the host answers, and `notification({ input })` declares one that it does not. The `input` is a
+  `z.strictObject`, which the builder checks at run time, because Zod types `z.object` and
+  `z.strictObject` alike. `type<T>()` declares the output type, which exists only at compile time.
+  `shaped<T>()({ ... })` validates only the fields that a call depends on and types the object as
+  the full Apps-Engine interface `T`.
+- **`rpc/server.ts`** holds `implement`, which the host loads. `implement(contract, handlers,
+  { use })` binds one handler to each procedure and returns `{ contract, call, dispatch }`.
+  It throws when a handler is missing, and a handler that the contract does not declare does not
+  type check. A `Middleware` wraps every handler in `use`, in order, and it can return without a
+  call to `next`.
+- **`rpc/client.ts`** holds `createClient`, which the subprocess loads. It takes a `Transport`,
+  `{ request, notify }`, which is the send half of the messenger, and returns a typed
+  `{ request, notify }` pair. A request resolves with the `result` of the response, or rejects
+  with an `Error` that carries the message of the error response. A procedure whose params can all
+  be left out takes no params argument.
+
+```ts
+import { z } from 'zod';
+
+import { request, type } from '@rocket.chat/apps/protocol/dist/rpc/contract';
+import { implement } from '@rocket.chat/apps/protocol/dist/rpc/server';
+import { createClient } from '@rocket.chat/apps/protocol/dist/rpc/client';
+
+const contract = {
+	role: {
+		getCustomRoles: request({ input: z.strictObject({}), output: type<string[]>() }),
+	},
+};
+
+type Ctx = { appId: string };
+
+// the host
+const implementation = implement<typeof contract, Ctx>(contract, {
+	role: { getCustomRoles: async ({ ctx }) => [`a role of ${ctx.appId}`] },
+});
+
+const response = await implementation.dispatch({ jsonrpc: '2.0', id: 1, method: 'role.getCustomRoles', params: {} }, { appId: 'app-1' });
+
+// the subprocess
+const client = createClient<typeof contract>({
+	request: async ({ method, params }) => ({ result: await sendToHost(method, params) }),
+	notify: ({ method, params }) => void sendToHost(method, params),
+});
+const roles = await client.request('role.getCustomRoles');
+```
+
+`call(path, params, ctx)` runs one procedure and throws on every failure: validation, then the
+middleware, then the handler. `dispatch(message, ctx)` answers one inbound message. A request always
+gets a response, whose `result` is `null` when the handler returns nothing. A notification gets none,
+and its failure rejects.
+
+`base-runtime/src/lib/host.ts` exports `createHostClient(send, notify)`, which builds the client of
+the host contract on `Messenger.sendRequest` and `Messenger.sendNotification`, or on a recording
+sender in a test.
+
+### Error mapping
+
+`dispatch` turns a failure into an error response, and `toJsonRpcError` picks the code.
+
+| Failure | Code | `data` |
+| --- | --- | --- |
+| a method that the contract does not declare | `-32601` | `detail`, the path |
+| params that fail the input schema | `-32602` | `detail`, a `string[]` of `<path>: <message>` |
+| a request sent to a notification procedure, or the reverse | `-32600` | none |
+| a thrown value with the code `-32070` | `-32070` | `{ name }` |
+| any other thrown value | `-32000` | `toServerErrorData`, `{ name?, stack? }` |
+
+The `-32000` message comes from `toServerErrorMessage`. An unknown key is named by the key in
+`detail`, for example `email.extra: Unrecognized key`.
+
+### The type of a result
+
+`Wire<T>` is the part of the output type `T` that survives the send, and a client returns
+`Wire<T>`. It drops a function member. The sanitizer replaces a function with `undefined`, and a
+structured clone drops the prototype of a class instance, so no function member reaches the
+receiver. `Map`, `Set`, `Date`, `RegExp`, `Error` and the buffers keep their types.
+
+### What loads Zod
+
+`rpc/contract.ts`, `rpc/server.ts` and `contracts/` load Zod, so the host loads them and the
+subprocess does not. The subprocess imports `rpc/client` and the contract by `import type` only,
+and it gets the typed client without a run-time import of Zod. `src/index.ts` exports
+`rpc/contract` and `rpc/server`, and never `rpc/client`. A subprocess file that is not a test must
+not import Zod.
+
+## The host contract
+
+`contracts/hostContract/` declares the calls of the app to the host, one file for each domain:
+
+| Domain | Procedures | Kind |
+| --- | --- | --- |
+| `email` | `sendEmail` | request |
+| `role` | `getOneByIdOrName`, `getCustomRoles` | request |
+| `runtime` | `ready`, `log`, `unhandledRejection`, `uncaughtException` | notification |
+
+`index.ts` exports `hostContract` and its type. `shared.ts` holds the schemas that more than one
+domain uses. The host binds the handlers in `src/server/runtime/hostContract/`. ⏳ D1 and D2 add
+the other domains.
 
 ## Control frames and the envelope
 
@@ -121,32 +238,44 @@ that the app supplies as an argument becomes a `targetAppId` field of the input.
 - **`serialization/secureFields.ts`** is the marker, the descriptor and the mapper. The walk that
   applies the fields stays in `base-runtime`, which holds the app permissions.
 
-`src/index.ts` exports the control frames, the sanitizer and the secure-fields modules. It does not
-export `framing/jsonrpc` or `framing/errors`: both sides import those modules by their subpaths. The subprocess imports every
-module it needs by its subpath.
+`src/index.ts` exports the control frames, `rpc/contract`, `rpc/server`, the sanitizer and the
+secure-fields modules. It does not export `framing/jsonrpc`, `framing/errors` or `rpc/client`: both
+sides import those modules by their subpaths. The subprocess imports every module it needs by its
+subpath.
 
 ## Layout
 
 ```text
 packages/apps/protocol/
 ├── src/
-│   ├── index.ts              exports the control frames, the sanitizer and the secure fields
+│   ├── index.ts              exports the control frames, the contract builders, `implement`,
+│   │                         the sanitizer and the secure fields
+│   ├── contracts/
+│   │   └── hostContract/     the app→host contract: index.ts, email.ts, role.ts, runtime.ts, shared.ts
 │   ├── framing/
 │   │   ├── control.ts        _zPING / _zPONG + isControlFrame
 │   │   ├── errors.ts         the error codes and the data shape of each
 │   │   └── jsonrpc.ts        envelopes, factories, guards
+│   ├── rpc/
+│   │   ├── contract.ts       the builders and the contract types
+│   │   ├── server.ts         implement, call and dispatch
+│   │   └── client.ts         createClient and the Wire type
 │   └── serialization/
 │       ├── sanitizer.ts      strips functions and App instances before a send
 │       └── secureFields.ts   the marker, the descriptor and the mapper
 ├── tests/
+│   ├── contracts/            hostContract.test.ts
 │   ├── framing/              control.test.ts, errors.test.ts, jsonrpc.test.ts
-│   └── serialization/        sanitizer.test.ts
+│   ├── rpc/                  client.test.ts, contract.test.ts, server.test.ts
+│   ├── serialization/        sanitizer.test.ts
+│   └── types/                client.types.ts, contract.types.ts, server.types.ts
 ├── tsconfig.json
 ├── tsconfig-tests.json
+├── tsconfig-types-test.json
 └── README.md
 ```
 
-Run the tests with `yarn test:protocol`, and typecheck them with `yarn typecheck:protocol-tests`.
+Run the tests with `yarn test:protocol`. Typecheck them with `yarn typecheck:protocol-tests`, and check the types with `yarn typecheck:types`.
 
 Constraints on what may live here:
 
@@ -156,6 +285,4 @@ Constraints on what may live here:
 
 Everything here compiles `strict: true`, unlike the host and `base-runtime`.
 
-The app→host contract and the RPC machinery follow in later pull
-requests of the stack. [ADR 0014](../../../docs/adr/0014-apps-subprocess-protocol.md) records the
-decisions.
+[ADR 0014](../../../docs/adr/0014-apps-subprocess-protocol.md) records the decisions.

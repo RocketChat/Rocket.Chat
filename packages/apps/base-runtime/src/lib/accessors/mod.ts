@@ -29,6 +29,7 @@ import type { IVideoConfProvider } from '@rocket.chat/apps-engine/definition/vid
 
 import { AppObjectRegistry } from '../../AppObjectRegistry';
 import { bridgeCall } from '../bridges/bridgeCall';
+import { createHostClient } from '../host';
 import * as Messenger from '../messenger';
 import { EnvironmentalVariableRead } from './environment/EnvironmentalVariableRead';
 import { EnvironmentRead } from './environment/EnvironmentRead';
@@ -301,7 +302,7 @@ export class AppAccessors {
 				new ContactRead(this.senderFn),
 				new OAuthAppsReader(this.senderFn),
 				new ThreadRead(this.senderFn),
-				new RoleRead(this.senderFn),
+				new RoleRead(createHostClient(this.senderFn)),
 				new ExperimentalRead(this.senderFn),
 				new CallHistoryRead(this.senderFn),
 			);

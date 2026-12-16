@@ -1,17 +1,16 @@
 import type { IRoleRead } from '@rocket.chat/apps-engine/definition/accessors/IRoleRead';
 import type { IRole } from '@rocket.chat/apps-engine/definition/roles';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
-import type * as Messenger from '../../messenger';
+import type { HostClient } from '../../host';
 
 export class RoleRead implements IRoleRead {
-	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
+	constructor(private readonly host: HostClient) {}
 
 	public getOneByIdOrName(idOrName: string): Promise<IRole | null> {
-		return bridgeCall<IRole | null>(this.senderFn, 'getRoleBridge', 'doGetOneByIdOrName', idOrName, 'APP_ID');
+		return this.host.request('role.getOneByIdOrName', { idOrName });
 	}
 
 	public getCustomRoles(): Promise<Array<IRole>> {
-		return bridgeCall<Array<IRole>>(this.senderFn, 'getRoleBridge', 'doGetCustomRoles', 'APP_ID');
+		return this.host.request('role.getCustomRoles');
 	}
 }
