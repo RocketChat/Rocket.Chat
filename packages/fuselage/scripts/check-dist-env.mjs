@@ -5,7 +5,7 @@ import { join } from 'node:path';
 const dist = join(import.meta.dirname, '..', 'dist');
 const offenders = [];
 
-for (const file of readdirSync(dist)) {
+for (const file of readdirSync(dist, { recursive: true })) {
 	if (!file.endsWith('.js')) {
 		continue;
 	}

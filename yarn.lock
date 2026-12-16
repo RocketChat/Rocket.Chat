@@ -10762,9 +10762,25 @@ __metadata:
   peerDependencies:
     "@rocket.chat/fuselage-hooks": 0.44.1
     "@rocket.chat/icons": 0.53.0
+    "@tamagui/core": ~3.0.18
+    expo: "*"
+    expo-audio: "*"
+    expo-video: "*"
     react: "*"
     react-dom: "*"
+    react-native: "*"
     react-virtuoso: "*"
+  peerDependenciesMeta:
+    "@tamagui/core":
+      optional: true
+    expo:
+      optional: true
+    expo-audio:
+      optional: true
+    expo-video:
+      optional: true
+    react-native:
+      optional: true
   languageName: unknown
   linkType: soft
 

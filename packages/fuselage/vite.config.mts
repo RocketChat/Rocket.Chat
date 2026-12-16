@@ -81,9 +81,12 @@ const inlineProcessEnv = (): Plugin => ({
 	},
 });
 
-const external = [...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.peerDependencies ?? {})].map(
-	(dep) => new RegExp(`^${dep}(/.+)?$`),
-);
+// Optional peers are for React Native apps only; the web bundle carries its own copy of what they name, Tamagui included
+const optionalPeers: Record<string, { optional?: boolean }> = pkg.peerDependenciesMeta ?? {};
+const external = [
+	...Object.keys(pkg.dependencies ?? {}),
+	...Object.keys(pkg.peerDependencies ?? {}).filter((dep) => !optionalPeers[dep]?.optional),
+].map((dep) => new RegExp(`^${dep}(/.+)?$`));
 
 export default defineConfig({
 	plugins: [stripViteHashMarker(), inlineProcessEnv()],
