@@ -489,11 +489,6 @@ const boxOf = (size: ButtonProps['size'], compact: boolean, square: boolean) => 
 };
 
 /**
- * The 40px and 48px buttons pair with a 20px icon; the smaller sizes use 16px.
- */
-const iconSizeOf = (size: ButtonProps['size']) => (size === undefined || size === 'large' ? 'x20' : 'x16');
-
-/**
  * A label counts as present whenever React would render something for it, which
  * includes the numeric `0` a truthiness check would discard.
  */
@@ -524,7 +519,6 @@ function Button(props: ButtonProps) {
 
 	const fontScale = fontScaleOf(size);
 	const box = boxOf(size, Boolean(compact), Boolean(square));
-	const iconSize = iconSizeOf(size);
 	// The margin separates the icon from the label, so it is carried by an icon that has one beside it
 	const iconClasses = !square && hasVisibleLabel(children) ? 'rcx-button__icon rcx-button__icon--spaced' : 'rcx-button__icon';
 
@@ -535,8 +529,8 @@ function Button(props: ButtonProps) {
 		// The button is not a Box, so without this the margins of a Margins above it would land on the Boxes inside it
 		<BoxTransforms.Provider value={null}>
 			<ButtonContent paint={paint} className='rcx-button--content'>
-				{icon && !loading && <Icon className={iconClasses} size={iconSize} name={icon} />}
-				{loading && <Icon className={iconClasses} size={iconSize} name='loading' />}
+				{icon && !loading && <Icon className={iconClasses} size='x16' name={icon} />}
+				{loading && <Icon className={iconClasses} size='x16' name='loading' />}
 				{children}
 			</ButtonContent>
 		</BoxTransforms.Provider>
