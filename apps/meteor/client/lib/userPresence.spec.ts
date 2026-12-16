@@ -28,7 +28,7 @@ jest.mock('@rocket.chat/ui-contexts', () => ({
 }));
 
 jest.mock('../stores', () => ({
-	Users: { use: (selector: (state: { store: unknown }) => unknown) => selector({ store: storeUser }) },
+	Users: { useStore: (selector: (state: { store: unknown }) => unknown) => selector({ store: storeUser }) },
 }));
 
 describe('UserPresence', () => {
@@ -197,6 +197,43 @@ describe('UserPresence', () => {
 			await jest.advanceTimersByTimeAsync(0);
 
 			expect(goAway).toHaveBeenCalledTimes(1);
+		} finally {
+			delete (window as { RocketChatDesktop?: unknown }).RocketChatDesktop;
+		}
+	});
+
+	it('should let the desktop app decide the status after a reconnection, instead of repeating what it reported before', async () => {
+		let setUserOnline: ((online: boolean) => void) | undefined;
+		const reassertUserPresenceDetection = jest.fn();
+
+		Object.assign(window, {
+			RocketChatDesktop: {
+				setUserPresenceDetection: (options: { setUserOnline: (online: boolean) => void }) => {
+					setUserOnline = options.setUserOnline;
+				},
+				reassertUserPresenceDetection,
+			},
+		});
+
+		try {
+			const { rerender } = render();
+
+			setUserOnline?.(false);
+			await jest.advanceTimersByTimeAsync(DEBOUNCE_WAIT);
+			expect(goAway).toHaveBeenCalledTimes(1);
+			reassertUserPresenceDetection.mockClear();
+
+			dropConnection(rerender);
+			restoreConnection(rerender);
+			await jest.advanceTimersByTimeAsync(DEBOUNCE_WAIT);
+
+			expect(reassertUserPresenceDetection).toHaveBeenCalledTimes(1);
+			expect(goAway).toHaveBeenCalledTimes(1);
+
+			setUserOnline?.(true);
+			await jest.advanceTimersByTimeAsync(DEBOUNCE_WAIT);
+
+			expect(goOnline).toHaveBeenCalledTimes(1);
 		} finally {
 			delete (window as { RocketChatDesktop?: unknown }).RocketChatDesktop;
 		}

@@ -1,13 +1,19 @@
-import { describe, it } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 
-const { removeAttachmentMarkdown } = proxyquire.noCallThru().load('./removeAttachmentMarkdown', {
-	'@rocket.chat/tools': { isRecord: (value: unknown) => typeof value === 'object' && value !== null && !Array.isArray(value) },
-});
+let removeAttachmentMarkdown: typeof import('./removeAttachmentMarkdown').removeAttachmentMarkdown;
 
 describe('removeAttachmentMarkdown', () => {
+	before(async () => {
+		mock.module('@rocket.chat/tools', {
+			exports: { isRecord: (value: unknown) => typeof value === 'object' && value !== null && !Array.isArray(value) },
+		});
+		({ removeAttachmentMarkdown } = await import('./removeAttachmentMarkdown'));
+	});
+
+	after(() => mock.restoreAll());
+
 	it('should drop md and descriptionMd and keep every other field', () => {
 		const result = removeAttachmentMarkdown([
 			{ text: 'quote', md: [], title: 'title', image_url: '/file/a.png', description: 'text', descriptionMd: [] },

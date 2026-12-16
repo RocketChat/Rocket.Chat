@@ -1,18 +1,26 @@
-import Margins from './Margins';
+import { screen } from '@testing-library/react';
+
 import { render } from '../../testing';
+import { Box } from '../Box';
+import Margins from './Margins';
 
 describe('[Margins Component]', () => {
 	it('renders without crashing', () => {
-		render(<Margins />);
+		render(
+			<Margins all='x8'>
+				<Box>Content</Box>
+			</Margins>,
+		);
+		expect(screen.getByText('Content')).toHaveStyle({ margin: '8px' });
 	});
 
 	it('patches non-`Box` children', () => {
-		const { container } = render(
+		render(
 			<Margins all='x8'>
-				<div />
+				<div>Content</div>
 			</Margins>,
 		);
 
-		expect(container.firstElementChild).toHaveCssInJsClass();
+		expect(screen.getByText('Content')).toHaveCssInJsClass();
 	});
 });

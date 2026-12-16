@@ -1,6 +1,6 @@
-import { renderHook, act } from './testing';
-import { useMediaQuery } from './useMediaQuery';
-import { withMatchMediaMock } from '../mocks/withMatchMediaMock';
+import { withMatchMediaMock } from '../mocks/withMatchMediaMock.js';
+import { renderHook, act } from './testing.js';
+import { useMediaQuery } from './useMediaQuery.js';
 
 const setViewport = withMatchMediaMock();
 

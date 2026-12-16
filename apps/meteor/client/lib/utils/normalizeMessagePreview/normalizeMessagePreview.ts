@@ -1,5 +1,6 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import { escapeHTML } from '@rocket.chat/tools';
+import { isQuoteAttachment } from '@rocket.chat/core-typings';
+import { toPlainText } from '@rocket.chat/message-parser';
 import type { TFunction } from 'i18next';
 
 import { shortnameToUnicode } from '../../../../lib/emoji-native/shortnameToUnicode';
@@ -14,21 +15,29 @@ const transformCustomEmoji = (key: string): string | undefined => {
 };
 
 export const normalizeMessagePreview = (message: IMessage, t: TFunction): string | undefined => {
+	const hasQuote = message.attachments?.some(isQuoteAttachment);
+
 	if (message.msg) {
-		return escapeHTML(filterMarkdown(shortnameToUnicode(message.msg, transformCustomEmoji)));
+		const text = message.md
+			? shortnameToUnicode(toPlainText(message.md), transformCustomEmoji)
+			: filterMarkdown(shortnameToUnicode(message.msg, transformCustomEmoji));
+
+		if (text.trim() || !hasQuote) {
+			return text;
+		}
 	}
 
 	if (message.attachments) {
 		const attachment = message.attachments.find((attachment) => attachment.title || attachment.description);
 
 		if (attachment?.description) {
-			return escapeHTML(attachment.description);
+			return attachment.description;
 		}
 
 		if (attachment?.title) {
-			return escapeHTML(attachment.title);
+			return attachment.title;
 		}
 
-		return t('Sent_an_attachment');
+		return t(message.msg && hasQuote ? 'Forwarded_message' : 'Sent_an_attachment');
 	}
 };

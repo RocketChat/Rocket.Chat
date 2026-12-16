@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { Navbar } from './navbar';
 import { expect } from '../../utils/test';
+import { Navbar } from './navbar';
 
 abstract class E2EEBanner {
 	constructor(protected root: Locator) {}

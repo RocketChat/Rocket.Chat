@@ -1,7 +1,7 @@
 import type { IAppInfo } from '@rocket.chat/apps-engine/definition/metadata';
 
-import type { ProxiedApp } from '../ProxiedApp';
 import { AppLicenseValidationResult } from '../marketplace/license';
+import type { ProxiedApp } from '../ProxiedApp';
 
 export class AppFabricationFulfillment {
 	public info: IAppInfo;

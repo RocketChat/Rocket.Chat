@@ -1,6 +1,6 @@
-import { renderHook } from './testing';
-import { usePrefersColorScheme } from './usePrefersColorScheme';
-import { withMatchMediaMock } from '../mocks/withMatchMediaMock';
+import { withMatchMediaMock } from '../mocks/withMatchMediaMock.js';
+import { renderHook } from './testing.js';
+import { usePrefersColorScheme } from './usePrefersColorScheme.js';
 
 const setViewport = withMatchMediaMock();
 

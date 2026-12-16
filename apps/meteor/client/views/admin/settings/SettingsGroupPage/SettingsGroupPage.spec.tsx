@@ -4,9 +4,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PropsWithChildren } from 'react';
 
-import SettingsGroupPage from './SettingsGroupPage';
 import EditableSettingsProvider from '../EditableSettingsProvider';
 import SettingsSection from '../SettingsSection';
+import SettingsGroupPage from './SettingsGroupPage';
 
 const mockSettingsDispatch = jest.fn();
 

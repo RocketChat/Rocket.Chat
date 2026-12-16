@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
+import CollapsibleContent from '../../collapsible/CollapsibleContent';
 import AttachmentBlock from './AttachmentBlock';
 import AttachmentContent from './AttachmentContent';
 import AttachmentRow from './AttachmentRow';
 import AttachmentText from './AttachmentText';
 import AttachmentTitle from './AttachmentTitle';
-import CollapsibleContent from '../../collapsible/CollapsibleContent';
 
 export default {
 	component: AttachmentRow,

@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 
+import type { ProviderPluginControls } from '../lib/providerPlugin.js';
 import type {
 	ConferenceActions,
 	ConferenceCall,
@@ -7,8 +8,7 @@ import type {
 	ConferenceSession,
 	ConferenceSlots,
 	ConferenceViewer,
-} from './definitions';
-import type { ProviderPluginControls } from '../lib/providerPlugin';
+} from './definitions.js';
 
 /** What the window can show beside the call. */
 export type ConferencePanel = 'members' | 'chat' | 'diagnostics';
@@ -83,6 +83,8 @@ export const defaultConferenceContextValue: ConferenceContextValue = {
 		loading: true,
 		retry: () => undefined,
 		unread: { count: 0, hasUnseenActivity: false },
+		onNewMessage: () => () => undefined,
+		jumpToMessage: () => undefined,
 	},
 	session: {
 		embedded: false,
@@ -118,12 +120,8 @@ export const useConferenceCall = (): ConferenceCall => useContext(ConferenceCont
 
 export const useConferenceRoom = (): ConferenceRoom => useContext(ConferenceContext).room;
 
-export const useConferenceSession = (): ConferenceSession => useContext(ConferenceContext).session;
-
 export const useConferenceActions = (): ConferenceActions => useContext(ConferenceContext).actions;
 
 export const useConferenceSlots = (): ConferenceSlots => useContext(ConferenceContext).slots;
 
 export const useConferenceViewer = (): ConferenceViewer => useContext(ConferenceContext).viewer;
-
-export const useConferenceProvider = (): ProviderPluginControls | undefined => useContext(ConferenceContext).provider;

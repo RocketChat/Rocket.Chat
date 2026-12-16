@@ -3,9 +3,9 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import UserAndRoomAutoCompleteMultiple from './UserAndRoomAutoCompleteMultiple';
 import { createFakeSubscription, createFakeUser } from '../../../tests/mocks/data';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
+import UserAndRoomAutoCompleteMultiple from './UserAndRoomAutoCompleteMultiple';
 
 const user = createFakeUser({
 	active: true,

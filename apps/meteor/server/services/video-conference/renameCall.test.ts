@@ -1,4 +1,4 @@
-import { beforeEach, describe, it } from 'node:test';
+import { before, beforeEach, describe, it } from 'node:test';
 
 import type { VideoConference } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
@@ -15,9 +15,13 @@ const VideoConferenceModelMock = {
 
 const broadcast = sinon.stub().resolves();
 
-const VideoConfService = createService({ broadcast, models: { VideoConference: VideoConferenceModelMock } });
+let VideoConfService: ReturnType<typeof createService>;
 
 describe('VideoConfService.renameCall', () => {
+	before(() => {
+		VideoConfService = createService({ broadcast, models: { VideoConference: VideoConferenceModelMock } });
+	});
+
 	let service: any;
 
 	beforeEach(() => {

@@ -1,10 +1,10 @@
-import Ajv from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
+import Ajv from 'ajv/dist/2020';
 
 const ajv = new Ajv({
 	coerceTypes: true,
 	allowUnionTypes: true,
-	code: { source: true },
+	code: { source: false },
 	discriminator: true,
 });
 
@@ -12,7 +12,7 @@ const ajv = new Ajv({
 const ajvQuery = new Ajv({
 	coerceTypes: 'array',
 	allowUnionTypes: true,
-	code: { source: true },
+	code: { source: false },
 	discriminator: true,
 });
 
@@ -83,6 +83,13 @@ ajvQuery.addKeyword({
 });
 export { ajv, ajvQuery };
 
+export const validateSuccessResponse = ajv.compile<void>({
+	type: 'object',
+	properties: { success: { type: 'boolean', enum: [true] } },
+	required: ['success'],
+	additionalProperties: false,
+});
+
 type BadRequestErrorResponse = {
 	success: false;
 	error?: unknown;
@@ -135,10 +142,8 @@ export const validateUnauthorizedErrorResponse = ajv.compile<UnauthorizedErrorRe
 
 type ForbiddenErrorResponse = {
 	success: false;
-	status?: string;
-	message?: string;
-	error?: string;
-	errorType?: string;
+	error: string;
+	errorType: 'error-forbidden';
 };
 
 const ForbiddenErrorResponseSchema = {
@@ -146,12 +151,10 @@ const ForbiddenErrorResponseSchema = {
 	type: 'object',
 	properties: {
 		success: { type: 'boolean', enum: [false] },
-		status: { type: 'string' },
-		message: { type: 'string' },
 		error: { type: 'string' },
-		errorType: { type: 'string' },
+		errorType: { type: 'string', enum: ['error-forbidden'] },
 	},
-	required: ['success'],
+	required: ['success', 'error', 'errorType'],
 	additionalProperties: false,
 };
 

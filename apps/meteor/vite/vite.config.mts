@@ -1,23 +1,28 @@
 import { execSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { tamaguiPlugin } from '@tamagui/vite-plugin';
 import react from '@vitejs/plugin-react';
 import autoprefixer from 'autoprefixer';
+import postcss from 'postcss';
 import postcssCustomProperties from 'postcss-custom-properties';
 import postcssEasyImport from 'postcss-easy-import';
 import postcssMediaMinmax from 'postcss-media-minmax';
 import postcssNested from 'postcss-nested';
-import type { Plugin } from 'vite';
+import type { Plugin, ResolvedConfig } from 'vite';
 import { defineConfig } from 'vite';
 
+import { reactCompilerPlugin } from './reactCompiler';
 import { staticBox } from './staticBox/plugin';
 import { distOnlyWorkspacePackages } from './workspacePackages.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const appRoot = resolve(here, '..');
+const monorepoRoot = resolve(appRoot, '../..');
 const require = createRequire(import.meta.url);
 const swiperRoot = dirname(require.resolve('swiper/package.json'));
 
@@ -42,9 +47,9 @@ const rocketchatInfo = (): Plugin => {
 
 			const info = {
 				...JSON.parse(readFileSync(join(appRoot, 'rocketchat.info'), 'utf8')),
-				marketplaceApiVersion: require('@rocket.chat/apps-engine/package.json').version.replace(/^[^0-9]/g, ''),
+				marketplaceApiVersion: (require('@rocket.chat/apps-engine/package.json') as { version: string }).version.replace(/^[^0-9]/g, ''),
 				build: { date: new Date().toISOString() },
-				commit: { hash: git('rev-parse HEAD'), branch: git('rev-parse --abbrev-ref HEAD') },
+				commit: { hash: git('rev-parse HEAD'), branch: process.env.GITHUB_HEAD_REF || git('rev-parse --abbrev-ref HEAD') },
 			};
 
 			return `export const Info = ${JSON.stringify(info)};`;
@@ -110,7 +115,7 @@ const singlePackageFormat = (): Plugin => ({
 			return null;
 		}
 
-		return this.resolve(source, importer, { ...options, kind: 'import-statement', skipSelf: true } as typeof options);
+		return this.resolve(source, importer, { ...options, kind: 'import-statement', skipSelf: true });
 	},
 });
 
@@ -119,6 +124,7 @@ const nativeModules = (): Plugin => {
 	const replacements = new Map(
 		Object.entries({
 			'client/lib/getURL.ts': 'getURL.ts',
+			'client/views/root/hooks/loggedIn/useRootUrlChange.tsx': 'useRootUrlChange.ts',
 		}).map(([original, native]) => [join(appRoot, original), join(here, 'native', native)]),
 	);
 
@@ -133,6 +139,104 @@ const nativeModules = (): Plugin => {
 		},
 	};
 };
+
+// Keeps the last copy of each identical top-level rule or `@media` block, which the zero stylesheet repeats once per
+// frame that uses them: the last copy is the one that wins the cascade, so the stylesheet resolves the same without
+// the others.
+const dedupeTopLevelRules = (css: string) => {
+	const root = postcss.parse(css);
+	const seen = new Set<string>();
+	for (const node of [...(root.nodes ?? [])].reverse()) {
+		const key = node.toString();
+		if (seen.has(key)) {
+			node.remove();
+		} else {
+			seen.add(key);
+		}
+	}
+	return root.toString();
+};
+
+// Vite serves component stylesheets as `<style>` tags appended to `<head>` in dev, after the zero stylesheet's link;
+// the built page lists the zero stylesheet last. Moving the link to the end of `<body>` gives dev the same order.
+const zeroStylesheetLastInDev = (): Plugin => ({
+	name: 'rocketchat-zero-stylesheet-last-in-dev',
+	apply: 'serve',
+	// Runs after Tamagui's own `post` plugin, which injects the link.
+	enforce: 'post',
+	transformIndexHtml: {
+		order: 'post',
+		handler(html) {
+			const link = html.match(/<link\b[^>]*href="[^"]*tamagui-zero\.css"[^>]*>/);
+			if (!link || !html.includes('</body>')) {
+				return html;
+			}
+			return html.replace(link[0], '').replace('</body>', `${link[0]}\n</body>`);
+		},
+	},
+});
+
+// Why a zero stylesheet cannot ship: a token the Tamagui config lacks, or a theme key no theme class declares. The check
+// lives with Fuselage's verify scripts, reached by path as the Tamagui config is.
+const zeroStylesheetErrors = async (css: string): Promise<string[]> => {
+	const verify: { zeroStylesheetErrors: (css: string) => Promise<string[]> } = await import(
+		pathToFileURL(join(fuselageRoot, 'scripts/verify/zero-stylesheet.mjs')).href
+	);
+	return verify.zeroStylesheetErrors(css);
+};
+
+// Moves Tamagui's zero-runtime stylesheet into the bundle under a content hash, linked from `index.html` and listed
+// with the entry's stylesheets in the manifest, so `index.html` and the bundle load without anything else.
+const zeroStylesheetInBundle = (): Plugin => {
+	let config: ResolvedConfig;
+
+	return {
+		name: 'rocketchat-zero-stylesheet-in-bundle',
+		apply: 'build',
+		configResolved(resolved) {
+			config = resolved;
+		},
+		// Tamagui writes the stylesheet when the bundle closes.
+		closeBundle: {
+			order: 'post',
+			sequential: true,
+			async handler() {
+				const { assetsDir } = config.build;
+				const outDir = resolve(config.root, config.build.outDir);
+				const written = join(outDir, 'tamagui-zero.css');
+				if (!existsSync(written)) {
+					throw new Error(`Tamagui's zero-runtime stylesheet is missing from ${outDir}`);
+				}
+
+				const css = dedupeTopLevelRules(readFileSync(written, 'utf8'));
+				const errors = await zeroStylesheetErrors(css);
+				if (errors.length) {
+					throw new Error(`Tamagui's zero-runtime stylesheet cannot ship. ${errors.join('. ')}`);
+				}
+				const file = `${assetsDir}/tamagui-zero-${createHash('sha256').update(css).digest('hex').slice(0, 8)}.css`;
+				writeFileSync(join(outDir, file), css);
+				rmSync(written);
+
+				const indexHtml = join(outDir, 'index.html');
+				const html = readFileSync(indexHtml, 'utf8');
+				const href = `href="${config.base}tamagui-zero.css"`;
+				if (!html.includes(href)) {
+					throw new Error(`index.html does not link Tamagui's zero-runtime stylesheet as ${href}`);
+				}
+				writeFileSync(indexHtml, html.replace(href, `href="${config.base}${file}"`));
+
+				const manifestFile = join(outDir, '.vite/manifest.json');
+				const manifest = JSON.parse(readFileSync(manifestFile, 'utf8')) as Record<string, { isEntry?: boolean; css?: string[] }>;
+				for (const chunk of Object.values(manifest)) {
+					if (chunk.isEntry) chunk.css = [...(chunk.css ?? []), file];
+				}
+				writeFileSync(manifestFile, JSON.stringify(manifest, null, 2));
+			},
+		},
+	};
+};
+
+const fuselageRoot = resolve(appRoot, '../../packages/fuselage');
 
 // Routes the running Rocket.Chat server answers; everything else is served by Vite.
 const serverUrl = process.env.RC_SERVER_URL || 'http://localhost:3100';
@@ -166,6 +270,7 @@ const devPage = (): Plugin => ({
 });
 const serverRoutes = [
 	'/api',
+	'^/oauth/(?!authorize|error/)',
 	'/_oauth',
 	'/_saml',
 	'/_cas',
@@ -185,11 +290,9 @@ const serverRoutes = [
 	'/robots.txt',
 	'^/css-theme',
 	'^/scripts_',
-	// What the page the server renders loads from Meteor itself: the runtime config and the files of its (empty)
-	// client program, all versioned by a query parameter, and the source maps of those files.
-	'^/[^?]*\\?(hash|meteor_js_resource|meteor_css_resource)=',
-	'^/(packages|app)/[0-9a-f]+\\.map$',
-	'/__meteor__',
+	// Federation: other homeservers reach the server through the dev origin.
+	'/_matrix',
+	'/.well-known/matrix',
 ];
 
 // Cookies the server sets (rc_token for avatars and downloads) are scoped to its own domain; rewrite them to the dev origin.
@@ -226,28 +329,45 @@ const distOnly = new Set(distOnlyWorkspacePackages);
 
 // Every other workspace package is compiled from its source, so the client needs no package build and edits to
 // them hot-reload like app code. RC_WORKSPACE_DIST=1 reads them from dist instead.
-const findWorkspaceSources = (): { name: string; root: string; entry: string | undefined }[] => {
+type WorkspaceSource = { name: string; root: string; entry: string | undefined; subpaths: { subpath: string; entry: string }[] };
+
+// The source file a package entry declared in dist is built from, so the client compiles it instead of the build.
+const findSourceOf = (root: string, declared: string | undefined): string | undefined => {
+	const source = declared?.replace(/^(\.\.?\/)?dist\//, 'src/').replace(/\.js$/, '');
+	return source ? [`${source}.ts`, `${source}.tsx`].map((file) => join(root, file)).find((file) => existsSync(file)) : undefined;
+};
+
+type ExportTarget = string | { browser?: ExportTarget; import?: ExportTarget; default?: ExportTarget } | null | undefined;
+
+const exportedFile = (target: ExportTarget): string | undefined =>
+	typeof target === 'string' || !target ? (target ?? undefined) : exportedFile(target.browser ?? target.import ?? target.default);
+
+// A package's subpath entries (`@rocket.chat/x/window`), declared in its `exports`, each with the source file it is built from.
+const findSubpathSources = (root: string, exports: Record<string, ExportTarget> | undefined) =>
+	Object.entries(typeof exports === 'object' && exports ? exports : {}).flatMap(([key, target]) => {
+		if (!key.startsWith('./') || key.startsWith('./dist/') || key.includes('*')) return [];
+		const entry = findSourceOf(root, exportedFile(target));
+		return entry ? [{ subpath: key.slice(2), entry }] : [];
+	});
+
+const findWorkspaceSources = (): WorkspaceSource[] => {
 	if (process.env.RC_WORKSPACE_DIST === '1') {
 		return [];
 	}
 
-	const workspaceRoot = resolve(appRoot, '../..');
 	return ['packages', 'ee/packages'].flatMap((dir) =>
-		readdirSync(join(workspaceRoot, dir)).flatMap((folder) => {
-			const root = join(workspaceRoot, dir, folder);
+		readdirSync(join(monorepoRoot, dir)).flatMap((folder) => {
+			const root = join(monorepoRoot, dir, folder);
 			const manifest = join(root, 'package.json');
 			if (!existsSync(manifest) || !existsSync(join(root, 'src'))) return [];
 
-			const { name, main, browser } = JSON.parse(readFileSync(manifest, 'utf8'));
+			const { name, main, browser, exports } = JSON.parse(readFileSync(manifest, 'utf8'));
 			if (distOnly.has(name)) return [];
 
-			// The declared client entry pointed back at its source (`./dist/main.client.js` → `src/main.client.ts`).
 			const declared: string | undefined = typeof browser === 'string' ? browser : main;
-			const declaredSource = declared?.replace(/^(\.\/)?dist\//, 'src/').replace(/\.js$/, '');
-			const entry = [...(declaredSource ? [`${declaredSource}.ts`, `${declaredSource}.tsx`] : []), 'src/index.ts', 'src/index.tsx']
-				.map((file) => join(root, file))
-				.find((file) => existsSync(file));
-			return [{ name, root, entry }];
+			const entry =
+				findSourceOf(root, declared) ?? ['src/index.ts', 'src/index.tsx'].map((file) => join(root, file)).find((file) => existsSync(file));
+			return [{ name, root, entry, subpaths: findSubpathSources(root, exports) }];
 		}),
 	);
 };
@@ -256,14 +376,18 @@ const workspaceSources = findWorkspaceSources();
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
-// A package's own entry, and deep imports into its dist (`@rocket.chat/x/dist/y`), both land on its source.
-const workspaceSourceAliases = workspaceSources.flatMap(({ name, root, entry }) => [
+// A package's own entry, its subpath entries, and deep imports into its dist (`@rocket.chat/x/dist/y`) all land on its source.
+const workspaceSourceAliases = workspaceSources.flatMap(({ name, root, entry, subpaths }) => [
 	...(entry ? [{ find: new RegExp(`^${escapeRegExp(name)}$`), replacement: entry }] : []),
+	...subpaths.map(({ subpath, entry }) => ({ find: new RegExp(`^${escapeRegExp(`${name}/${subpath}`)}$`), replacement: entry })),
 	{ find: new RegExp(`^${escapeRegExp(name)}/dist/(.+)$`), replacement: `${join(root, 'src')}/$1` },
 ]);
 
 const isServedFromSource = (dep: string) =>
-	workspaceSources.some(({ name, entry }) => (dep === name && entry) || dep.startsWith(`${name}/dist/`));
+	workspaceSources.some(
+		({ name, entry, subpaths }) =>
+			(dep === name && entry) || dep.startsWith(`${name}/dist/`) || subpaths.some(({ subpath }) => dep === `${name}/${subpath}`),
+	);
 
 // Linked workspace packages read from dist are CommonJS, which the dev server does not convert to ESM unless they
 // are listed here. The production build handles the interop on its own.
@@ -289,6 +413,7 @@ const prebundledWorkspaceDeps = [
 	'@rocket.chat/gazzodown',
 	'@rocket.chat/gazzodown-alt',
 	'@rocket.chat/i18n',
+	'@rocket.chat/icons',
 	'@rocket.chat/layout',
 	'@rocket.chat/message-parser',
 	'@rocket.chat/message-types',
@@ -303,27 +428,41 @@ const prebundledWorkspaceDeps = [
 	'@rocket.chat/ui-client',
 	'@rocket.chat/ui-composer',
 	'@rocket.chat/ui-conference',
+	'@rocket.chat/ui-contacts',
 	'@rocket.chat/ui-contexts',
 	'@rocket.chat/ui-kit',
+	'@rocket.chat/ui-registration',
 	'@rocket.chat/ui-video-conf',
 	'@rocket.chat/ui-voip',
-	'@rocket.chat/web-ui-registration',
 ];
 
 export default defineConfig({
 	root: here,
-	publicDir: join(appRoot, 'public'),
+	publicDir: join(appRoot, '_public'),
 	// Relative, so chunks, fonts and images resolve from wherever the entry is loaded: a CDN, a path prefix or the root.
 	base: './',
 	plugins: [
 		staticBox(),
 		react(),
+		reactCompilerPlugin(),
 		appFallbackResolve(),
 		singlePackageFormat(),
 		rocketchatInfo(),
 		...(servedByServer ? [] : [nativeModules()]),
 		...(servedByServer && process.env.BABEL_ENV === 'coverage' ? [coverage()] : []),
 		devPage(),
+		// Fuselage's `styled()` frames compile to static classes and CSS, so no Tamagui code ships to the browser.
+		// `components` stays empty: warming up Fuselage evaluates its stylesheets outside this config and fails.
+		tamaguiPlugin({
+			config: join(fuselageRoot, 'src/tamagui.config.ts'),
+			components: [],
+			// The compiler only transforms the JSX under Vite's root; Fuselage's sources sit outside it.
+			appSourceDirs: [join(fuselageRoot, 'src')],
+			outputCSS: './.tamagui/zero/tamagui-zero.css',
+			experimental: { zeroRuntime: true },
+		}),
+		zeroStylesheetLastInDev(),
+		zeroStylesheetInBundle(),
 	],
 	resolve: {
 		alias: [
@@ -335,13 +474,33 @@ export default defineConfig({
 			{ find: /^swiper\/modules\/zoom\.css$/, replacement: join(swiperRoot, 'modules/zoom.css') },
 			...workspaceSourceAliases,
 		],
-		dedupe: ['react', 'react-dom', 'i18next', 'react-i18next', '@tanstack/react-query', '@rocket.chat/fuselage'],
+		dedupe: [
+			'react',
+			'react-dom',
+			'i18next',
+			'react-i18next',
+			'@tanstack/react-query',
+			'@rocket.chat/fuselage',
+			'@react-aria/focus',
+			'date-fns',
+		],
 	},
 	define: {
 		'process.env.TEST_MODE': JSON.stringify(process.env.TEST_MODE),
 		'process.env.MESSAGE_MAX_PARSE_LENGTH': JSON.stringify(process.env.MESSAGE_MAX_PARSE_LENGTH),
 	},
 	css: {
+		preprocessorOptions: {
+			scss: {
+				// Fuselage's stylesheets import the tokens as `~@rocket.chat/fuselage-tokens/...`, the webpack form.
+				importers: [
+					{
+						findFileUrl: (url: string) => (url.startsWith('~') ? pathToFileURL(require.resolve(url.slice(1))) : null),
+					},
+				],
+				charset: false,
+			},
+		},
 		postcss: {
 			plugins: [postcssEasyImport(), postcssCustomProperties({ preserve: true }), postcssMediaMinmax(), postcssNested(), autoprefixer()],
 		},
@@ -353,7 +512,11 @@ export default defineConfig({
 		port: Number(process.env.PORT) || 3000,
 		// Same default as the Meteor server this replaces in dev.
 		host: process.env.BIND_IP || '0.0.0.0',
+		// Comma-separated hostnames to accept behind a reverse proxy (e.g. a federation test domain).
+		allowedHosts: process.env.RC_DEV_ALLOWED_HOSTS?.split(','),
 		strictPort: true,
+		// The first page load finds what every page loads already compiled.
+		warmup: { clientFiles: ['./entry.ts', ...[...bootModules].map((file) => relative(here, file))] },
 		proxy: {
 			...Object.fromEntries(serverRoutes.map((route) => [route, proxyTo()])),
 			'/websocket': proxyTo({ ws: true }),

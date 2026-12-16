@@ -12,8 +12,8 @@ import { addOAuthApp } from '../../lib/auth/oauth2-server/addOAuthApp';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { deleteOAuthApp } from '../../meteor-methods/auth/deleteOAuthApp';
 import { updateOAuthApp } from '../../meteor-methods/auth/updateOAuthApp';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 
 type DeleteOAuthAppParams = {
 	appId: string;
@@ -291,6 +291,6 @@ const oauthAppsEndpoints = API.v1
 export type OauthAppsEndpoints = ExtractRoutesFromAPI<typeof oauthAppsEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// oxlint-disable-next-line @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends OauthAppsEndpoints {}
 }

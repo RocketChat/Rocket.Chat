@@ -1,7 +1,7 @@
 import { Box, Label } from '@rocket.chat/fuselage';
 
-import Payload from './Payload';
 import type { templateType } from '../../../utils/templates';
+import Payload from './Payload';
 
 export type SectionProps = { template: templateType; index: number };
 

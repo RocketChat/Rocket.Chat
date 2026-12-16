@@ -5,11 +5,11 @@ import { GenericModal } from '@rocket.chat/ui-client';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { IGame } from './GameCenter';
 import UserAutoCompleteMultiple from '../../components/UserAutoCompleteMultiple';
 import { useOpenedRoom } from '../../lib/RoomManager';
-import { sdk } from '../../lib/SDKClient';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
+import { sdk } from '../../lib/SDKClient';
+import type { IGame } from './GameCenter';
 
 type Username = Exclude<IUser['username'], undefined>;
 

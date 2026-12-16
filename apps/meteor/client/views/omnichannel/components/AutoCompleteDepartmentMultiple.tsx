@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react';
 import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import WrappingOptionLabel from '../../../components/WrappingOptionLabel';
 import { useDepartmentsList } from '../hooks/useDepartmentsList';
 
 export type AutoCompleteDepartmentMultipleProps = Omit<
@@ -68,7 +69,7 @@ const AutoCompleteDepartmentMultiple = ({
 					return (
 						<CheckOption
 							{...props}
-							label={<span style={{ whiteSpace: 'normal' }}>{label}</span>}
+							label={<WrappingOptionLabel>{label}</WrappingOptionLabel>}
 							selected={value ? selectedValues.has(value) : false}
 						/>
 					);

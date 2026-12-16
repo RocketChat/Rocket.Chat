@@ -9,8 +9,8 @@ import {
 	validateNotFoundErrorResponse,
 } from '@rocket.chat/rest-typings';
 
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 
 type UploadsDeleteResult = {
 	/**
@@ -78,11 +78,11 @@ const uploadsDeleteEndpoint = API.v1.post(
 		const user = await Users.findOneById(this.userId);
 		// Safeguard, can't really happen
 		if (!user) {
-			return API.v1.forbidden('forbidden');
+			return API.v1.forbidden();
 		}
 
 		if (!(await Upload.canDeleteFile(user, file, msg))) {
-			return API.v1.forbidden('forbidden');
+			return API.v1.forbidden();
 		}
 
 		const { deletedFiles } = await Upload.deleteFile(user, fileId, msg);
@@ -95,6 +95,6 @@ const uploadsDeleteEndpoint = API.v1.post(
 type UploadsEndpoints = ExtractRoutesFromAPI<typeof uploadsDeleteEndpoint>;
 
 declare module '@rocket.chat/rest-typings' {
-	// oxlint-disable-next-line @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends UploadsEndpoints {}
 }

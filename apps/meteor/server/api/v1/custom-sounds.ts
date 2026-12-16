@@ -24,8 +24,8 @@ import { SystemLogger } from '../../lib/logger/system';
 import { deleteCustomSound } from '../../lib/media/custom-sounds/lib/deleteCustomSound';
 import { insertOrUpdateSound } from '../../lib/media/custom-sounds/lib/insertOrUpdateSound';
 import { uploadCustomSound } from '../../lib/media/custom-sounds/lib/uploadCustomSound';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { getPaginationItems } from '../lib/getPaginationItems';
 import { getUploadFormData } from '../lib/getUploadFormData';
 
@@ -323,6 +323,6 @@ const customSoundsEndpoints = API.v1
 export type CustomSoundEndpoints = ExtractRoutesFromAPI<typeof customSoundsEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// oxlint-disable-next-line @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends CustomSoundEndpoints {}
 }

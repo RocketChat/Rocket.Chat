@@ -1,5 +1,7 @@
 import { createRequiredContext } from '@rocket.chat/ui-media';
 
+import type { CallPinsValue } from './hooks/useCallPinsState.js';
+
 /** The reader, as the call running in this window has them. Each stream is present only while it is live. */
 export type CallSelf = {
 	id: string;
@@ -8,6 +10,8 @@ export type CallSelf = {
 	muted: boolean;
 	cameraOn: boolean;
 	screenSharing: boolean;
+	/** Whether the audio of the screen they share is silenced. Undefined while no screen audio is being shared. */
+	screenAudioMuted?: boolean;
 	handRaised: boolean;
 	/** Whether they are talking into a muted microphone. */
 	speakingWhileMuted: boolean;
@@ -48,8 +52,12 @@ export type CallState = {
 
 export type CallActions = {
 	toggleMic: () => void;
+	/** Opens the microphone while a key is held and closes it on release. Never remembered as the next call's choice. */
+	pushToTalk: (talking: boolean) => void;
 	toggleCamera: () => void;
 	toggleScreenShare: () => void;
+	/** Silences, or lets through again, the audio of the screen the reader shares. */
+	toggleScreenAudio: () => void;
 	toggleHand: () => void;
 	sendReaction: (emoji: string) => void;
 	/** Asks another participant to mute: their own client honours it, since nobody else can reach their microphone. */
@@ -95,3 +103,5 @@ export const [CallActionsProvider, useCallActions] = createRequiredContext<CallA
 
 /** `null` until the first sample has been taken. */
 export const [CallDiagnosticsProvider, useCallDiagnostics] = createRequiredContext<CallDiagnosticsData | null>('CallDiagnostics');
+
+export const [CallPinsProvider, useCallPins] = createRequiredContext<CallPinsValue>('CallPins');

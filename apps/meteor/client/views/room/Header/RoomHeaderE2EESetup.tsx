@@ -1,9 +1,9 @@
 import { lazy } from 'react';
 
-import RoomHeader from './RoomHeader';
-import type { RoomHeaderProps } from './RoomHeader';
 import { useE2EERoomState } from '../hooks/useE2EERoomState';
 import { useE2EEState } from '../hooks/useE2EEState';
+import RoomHeader from './RoomHeader';
+import type { RoomHeaderProps } from './RoomHeader';
 
 const RoomToolboxE2EESetup = lazy(() => import('./RoomToolbox/RoomToolboxE2EESetup'));
 

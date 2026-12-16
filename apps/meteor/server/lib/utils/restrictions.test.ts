@@ -1,15 +1,19 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 
 const settingValues = new Map<string, string>();
 
-const { fileUploadIsValidContentType } = proxyquire.noCallThru().load('./restrictions', {
-	'../../settings': { settings: { get: (settingId: string) => settingValues.get(settingId) } },
-});
+let fileUploadIsValidContentType: typeof import('./restrictions').fileUploadIsValidContentType;
 
 describe('fileUploadIsValidContentType', () => {
+	before(async () => {
+		mock.module('../../settings', { exports: { settings: { get: (settingId: string) => settingValues.get(settingId) } } });
+		({ fileUploadIsValidContentType } = await import('./restrictions'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		settingValues.set('FileUpload_MediaTypeWhiteList', 'image/*');
 		settingValues.set('FileUpload_MediaTypeBlackList', 'image/svg+xml');

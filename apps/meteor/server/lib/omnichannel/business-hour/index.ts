@@ -1,16 +1,15 @@
 import type { IUser } from '@rocket.chat/core-typings';
 import { cronJobs } from '@rocket.chat/cron';
 import { Accounts } from 'meteor/accounts-base';
-import { Meteor } from 'meteor/meteor';
 
+import { callbacks } from '../../callbacks';
 import { BusinessHourManager } from './BusinessHourManager';
 import { DefaultBusinessHour } from './Default';
 import { SingleBusinessHourBehavior } from './Single';
-import { callbacks } from '../../callbacks';
 
 export const businessHourManager = new BusinessHourManager(cronJobs);
 
-Meteor.startup(async () => {
+export const setupBusinessHours = async (): Promise<void> => {
 	const { BusinessHourBehaviorClass } = await callbacks.run('on-business-hour-start', {
 		BusinessHourBehaviorClass: SingleBusinessHourBehavior,
 	});
@@ -20,4 +19,4 @@ Meteor.startup(async () => {
 	Accounts.onLogin(({ user }: { user: IUser }) => {
 		void (user?.roles?.includes('livechat-agent') && !user?.roles?.includes('bot') && businessHourManager.onLogin(user._id));
 	});
-});
+};

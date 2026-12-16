@@ -50,12 +50,12 @@ export type UnauthorizedResult<T> = {
 	};
 };
 
-export type ForbiddenResult<T> = {
+export type ForbiddenResult = {
 	statusCode: 403;
 	body: {
 		success: false;
-		// TODO: MAJOR remove 'unauthorized'
-		error: T | 'forbidden' | 'unauthorized';
+		error: string;
+		errorType: 'error-forbidden';
 	};
 };
 
@@ -292,6 +292,7 @@ export type TypedThis<TOptions extends TypedOptions, TPath extends string = ''> 
 	}>;
 	bodyParams: TOptions['body'] extends ValidateFunction<infer Body> ? Body : never;
 	request: Request;
+	readonly incoming: IncomingMessage;
 	requestIp?: string;
 	route: string;
 	response: Response;
@@ -327,13 +328,13 @@ type Results<TResponse extends TypedOptions['response']> = {
 	[K in keyof TResponse]: K extends SuccessStatusCodes
 		? SuccessResult<InferResult<TResponse[200]>, K>
 		: K extends RedirectStatusCodes
-			? RedirectResult<InferNon200Result<TResponse[300]>, K>
+			? RedirectResult<InferResult<TResponse[K]>, K>
 			: K extends 400
 				? FailureResult<InferResult<TResponse[400]>>
 				: K extends 401
 					? UnauthorizedResult<InferNon200Result<TResponse[401]>>
 					: K extends 403
-						? ForbiddenResult<InferNon200Result<TResponse[403]>>
+						? ForbiddenResult
 						: K extends 404
 							? NotFoundResult<InferNon200Result<TResponse[404]>>
 							: K extends ErrorStatusCodes

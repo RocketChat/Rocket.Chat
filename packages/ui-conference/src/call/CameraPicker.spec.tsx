@@ -1,12 +1,12 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
 import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 
-import CameraPicker from './CameraPicker';
-import { CallStateProvider } from './context';
-import { VideoQualityProvider } from '../devices/VideoQualityContext';
-import { buildCallState, buildDeviceSelection, buildVideoQuality, fakeDevices } from '../fixtures/callFixtures';
+import { VideoQualityProvider } from '../devices/VideoQualityContext.js';
+import { buildCallState, buildDeviceSelection, buildVideoQuality, fakeDevices } from '../fixtures/callFixtures.js';
+import CameraPicker from './CameraPicker.js';
+import { CallStateProvider } from './context.js';
 
 const getUserMedia = jest.fn();
 

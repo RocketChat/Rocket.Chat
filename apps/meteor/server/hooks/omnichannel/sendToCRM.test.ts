@@ -1,31 +1,41 @@
-import { describe, it } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import p from 'proxyquire';
 import sinon from 'sinon';
 
 const resultObj = {
 	result: true,
 };
 
-const { sendMessageType, isOmnichannelNavigationMessage, isOmnichannelClosingMessage, getAdditionalFieldsByType } = p
-	.noCallThru()
-	.load('./sendToCRM', {
-		'../../settings': {
-			settings: {
-				get() {
-					return resultObj.result;
-				},
-			},
-		},
-		'../../lib/utils/functions/normalizeMessageFileUpload': {
-			normalizeMessageFileUpload: sinon.stub().returnsArg(0),
-		},
-		'../../lib/omnichannel/webhooks': {},
-		'../../lib/omnichannel/guests': { getLivechatRoomGuestInfo: sinon.stub() },
-	});
+let sendMessageType: typeof import('./sendToCRM').sendMessageType;
+let isOmnichannelNavigationMessage: typeof import('./sendToCRM').isOmnichannelNavigationMessage;
+let isOmnichannelClosingMessage: typeof import('./sendToCRM').isOmnichannelClosingMessage;
+let getAdditionalFieldsByType: typeof import('./sendToCRM').getAdditionalFieldsByType;
 
 describe('[OC] Send TO CRM', () => {
+	before(async () => {
+		mock.module('../../settings', {
+			exports: {
+				settings: {
+					get() {
+						return resultObj.result;
+					},
+				},
+			},
+		});
+		mock.module('../../lib/utils/functions/normalizeMessageFileUpload', {
+			exports: {
+				normalizeMessageFileUpload: sinon.stub().returnsArg(0),
+			},
+		});
+		mock.module('../../lib/omnichannel/webhooks', { exports: {} });
+		mock.module('../../lib/omnichannel/guests', { exports: { getLivechatRoomGuestInfo: sinon.stub() } });
+		({ sendMessageType, isOmnichannelNavigationMessage, isOmnichannelClosingMessage, getAdditionalFieldsByType } =
+			await import('./sendToCRM'));
+	});
+
+	after(() => mock.restoreAll());
+
 	describe('isOmnichannelNavigationMessage', () => {
 		it('should return true if the message is a navigation message', () => {
 			const message = { t: 'livechat_navigation_history' } as any;

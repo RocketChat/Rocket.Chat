@@ -39,8 +39,8 @@ import { toAbacAttributeDefinitions } from '../../lib/rooms/toAbacAttributeDefin
 import { effectiveStatusFilter } from '../../lib/statusVisibility/effectiveStatus';
 import { getUsersHiddenFrom, redactHiddenMembers } from '../../lib/statusVisibility/hiddenUsers';
 import { settings } from '../../settings';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { eraseTeam } from '../lib/eraseTeam';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
@@ -300,7 +300,7 @@ API.v1.post(
 		}
 
 		if (!(await hasPermissionAsync(this.user, 'move-room-to-team', team.roomId))) {
-			return API.v1.forbidden('error-no-permission-team-channel');
+			return API.v1.forbidden('User does not have the permissions required for this action');
 		}
 
 		const { rooms } = this.bodyParams;
@@ -873,6 +873,6 @@ API.v1.post(
 export type TeamsEndpoints = ExtractRoutesFromAPI<typeof teamsEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// oxlint-disable-next-line @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends TeamsEndpoints {}
 }

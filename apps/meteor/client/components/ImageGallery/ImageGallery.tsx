@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 import { Navigation, Zoom, Keyboard, A11y } from 'swiper/modules/index.mjs';
 import type { SwiperClass, SwiperRef } from 'swiper/react';
 import { Swiper, SwiperSlide } from 'swiper/swiper-react.mjs';
-
 import 'swiper/swiper.css';
 import 'swiper/modules/zoom.css';
 
@@ -98,24 +97,28 @@ const swiperStyle = css`
 	}
 `;
 
-export const ImageGallery = ({
-	images,
-	onClose,
-	loadMore,
-}: {
+type ImageGalleryProps = {
+	/** The images in the order they are shown, left to right. */
 	images: Pick<IUpload, '_id' | 'path' | 'url' | 'description'>[];
+	/** The image shown first; the last one when it is not given. */
+	initialImageId?: string;
 	onClose: () => void;
-	loadMore?: () => void;
-}) => {
+	/** Called on reaching the first image; images it loads are prepended. */
+	loadPrevious?: () => void;
+	/** Called on reaching the last image; images it loads are appended. */
+	loadNext?: () => void;
+};
+
+export const ImageGallery = ({ images, initialImageId, onClose, loadPrevious, loadNext }: ImageGalleryProps) => {
 	const { t } = useTranslation();
 	const swiperRef = useRef<SwiperRef>(null);
 	const [, setSwiperInst] = useState<SwiperClass>();
 	const [zoomScale, setZoomScale] = useState(1);
-	const [gridSize, setGridSize] = useState(images.length);
+	const firstImageIdRef = useRef(images[0]?._id);
 
 	const handleZoom = (ratio: number) => {
 		if (swiperRef.current?.swiper.zoom) {
-			const { scale, in: zoomIn } = swiperRef.current?.swiper.zoom;
+			const { scale, in: zoomIn } = swiperRef.current.swiper.zoom;
 			setZoomScale(scale + ratio);
 			return zoomIn(scale + ratio);
 		}
@@ -126,6 +129,8 @@ export const ImageGallery = ({
 	const handleResize = () => handleZoom(-(zoomScale - 1));
 
 	const preventPropagation = usePreventPropagation();
+
+	const initialIndex = images.findIndex(({ _id }) => _id === initialImageId);
 
 	return createPortal(
 		<>
@@ -165,15 +170,15 @@ export const ImageGallery = ({
 							/>
 						</ButtonGroup>
 						<IconButton
-							icon='chevron-right'
-							aria-label={t('Next_image')}
+							icon='chevron-left'
+							aria-label={t('Previous_image')}
 							className='rcx-swiper-prev-button'
 							variant='secondary'
 							onClick={preventPropagation}
 						/>
 						<IconButton
-							icon='chevron-left'
-							aria-label={t('Previous_image')}
+							icon='chevron-right'
+							aria-label={t('Next_image')}
 							className='rcx-swiper-next-button'
 							variant='secondary'
 							onClick={preventPropagation}
@@ -192,13 +197,18 @@ export const ImageGallery = ({
 							modules={[Navigation, Zoom, Keyboard, A11y]}
 							onInit={(swiper: SwiperClass) => setSwiperInst(swiper)}
 							onSlidesGridLengthChange={(swiper: SwiperClass) => {
-								swiper.slideTo(images.length - gridSize, 0);
-								setGridSize(images.length);
+								// Keep the current image in view when older images are prepended
+								const prependedCount = images.findIndex(({ _id }) => _id === firstImageIdRef.current);
+								firstImageIdRef.current = images[0]?._id;
+								if (prependedCount > 0) {
+									swiper.slideTo(swiper.activeIndex + prependedCount, 0, false);
+								}
 							}}
-							onReachBeginning={loadMore}
-							initialSlide={images.length - 1}
+							onReachBeginning={loadPrevious}
+							onReachEnd={loadNext}
+							initialSlide={initialIndex === -1 ? images.length - 1 : initialIndex}
 						>
-							{[...images].reverse().map(({ _id, path, url, description }) => (
+							{images.map(({ _id, path, url, description }) => (
 								<SwiperSlide key={_id}>
 									<div className='swiper-zoom-container'>
 										{/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events */}

@@ -1,11 +1,9 @@
 import { EventEmitter } from 'node:events';
-import { before, beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IEmailInbox } from '@rocket.chat/core-typings';
-import type { IEmailInboxModel, IEmailMessageHistoryModel } from '@rocket.chat/model-typings';
-import { registerModel } from '@rocket.chat/models';
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 class FakeIMAPInterceptor extends EventEmitter {
@@ -41,13 +39,8 @@ const models = {
 };
 const onEmailReceived = sinon.stub();
 
-const { configureEmailInboxes, inboxes } = proxyquire.noCallThru().load('./EmailInbox', {
-	'meteor/meteor': { Meteor: { startup: sinon.stub() } },
-	'./EmailInbox_Incoming': { onEmailReceived },
-	'./logger': { logger: { info: sinon.stub(), error: sinon.stub() } },
-	'../../email/IMAPInterceptor': { IMAPInterceptor: FakeIMAPInterceptor },
-	'../../settings': { settings: {} },
-});
+let configureEmailInboxes: any;
+let inboxes: any;
 
 const createInbox = (email: string, overrides: Partial<IEmailInbox> = {}): IEmailInbox => ({
 	_id: `id-${email}`,
@@ -65,9 +58,19 @@ const createInbox = (email: string, overrides: Partial<IEmailInbox> = {}): IEmai
 });
 
 describe('configureEmailInboxes', () => {
+	before(async () => {
+		mock.module('./EmailInbox_Incoming', { exports: { onEmailReceived } });
+		mock.module('./logger', { exports: { logger: { info: sinon.stub(), error: sinon.stub() } } });
+		mock.module('../../email/IMAPInterceptor', { exports: { IMAPInterceptor: FakeIMAPInterceptor } });
+		mock.module('../../settings', { exports: { settings: {} } });
+		({ configureEmailInboxes, inboxes } = await import('./EmailInbox'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
-		registerModel('IEmailInboxModel', models.EmailInbox as unknown as IEmailInboxModel);
-		registerModel('IEmailMessageHistoryModel', models.EmailMessageHistory as unknown as IEmailMessageHistoryModel);
+		mockModel('EmailInbox', models.EmailInbox);
+		mockModel('EmailMessageHistory', models.EmailMessageHistory);
 	});
 
 	beforeEach(() => {

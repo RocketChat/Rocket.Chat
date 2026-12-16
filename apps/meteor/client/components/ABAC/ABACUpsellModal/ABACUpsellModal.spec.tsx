@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
-import ABACUpsellModal from './ABACUpsellModal';
 import { createFakeLicenseInfo } from '../../../../tests/mocks/data';
+import ABACUpsellModal from './ABACUpsellModal';
 
 jest.mock('../../GenericUpsellModal/hooks', () => ({
 	useUpsellActions: jest.fn(() => ({

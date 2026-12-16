@@ -1,4 +1,4 @@
-import type { PreflightMedia } from '@rocket.chat/ui-conference';
+import type { PreflightMedia } from '@rocket.chat/ui-conference/window';
 import { lazy } from 'react';
 
 /** The reader's own camera on the preflight, opened with LiveKit for a provider that runs the call in here. */

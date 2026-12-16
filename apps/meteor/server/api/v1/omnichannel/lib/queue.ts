@@ -1,3 +1,4 @@
+import type { UserStatus } from '@rocket.chat/core-typings';
 import { LivechatRooms } from '@rocket.chat/models';
 import type { PaginatedResult } from '@rocket.chat/rest-typings';
 
@@ -15,7 +16,7 @@ export async function findQueueMetrics({
 	PaginatedResult<{
 		queue: Array<{
 			_id: string;
-			user: { _id: string; userId: string; username: string; status: string };
+			user: { _id: string; userId: string; username: string; status: UserStatus };
 			department: { _id: string; name: string };
 			chats: number;
 		}>;

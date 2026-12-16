@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-webpack5';
+import type { Meta, StoryObj } from '@storybook/react';
 
 import { Sidebar, SidebarMedia, SidebarMediaTitle, SidebarMediaController, Box, IconButton } from '../..';
 import { GenericCallItem } from '../helpers';
@@ -7,10 +7,6 @@ export default {
 	title: 'Navigation/Sidebar/Media',
 	component: Sidebar,
 	argTypes: {
-		collapsed: {
-			control: 'boolean',
-			description: 'Renders the sidebar in its collapsed (narrow) state.',
-		},
 		children: {
 			control: false,
 			description: 'Content of the sidebar.',

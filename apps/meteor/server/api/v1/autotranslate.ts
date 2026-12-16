@@ -15,8 +15,8 @@ import { getSupportedLanguages } from '../../lib/autotranslate/functions/getSupp
 import { saveAutoTranslateSettings } from '../../lib/autotranslate/functions/saveSettings';
 import { translateMessage } from '../../lib/autotranslate/functions/translateMessage';
 import { settings } from '../../settings';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 
 type AutotranslateTranslateMessageParamsPOST = {
 	messageId: string;
@@ -204,6 +204,6 @@ const autotranslateEndpoints = API.v1
 type AutotranslateEndpoints = ExtractRoutesFromAPI<typeof autotranslateEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// oxlint-disable-next-line @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends AutotranslateEndpoints {}
 }

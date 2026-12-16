@@ -1,7 +1,7 @@
 import { createPredicateFromFilter } from '@rocket.chat/mongo-adapter';
 
-import { getRoomLookupQuery } from './aiSearchAdapters';
 import { createFakeSubscription } from '../../../../tests/mocks/data';
+import { getRoomLookupQuery } from './aiSearchAdapters';
 
 const channel = createFakeSubscription({ rid: 'rid-general', name: 'general', fname: 'General', t: 'c' });
 const privateGroup = createFakeSubscription({ rid: 'rid-team', name: 'team-alpha', fname: 'test squad', t: 'p' });

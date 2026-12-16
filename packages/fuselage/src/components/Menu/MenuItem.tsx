@@ -5,12 +5,13 @@ import { mergeProps, useFocusVisible, useMenuItem } from 'react-aria';
 import type { TreeState } from 'react-stately';
 
 import { Item, ItemContent, ItemTitle } from '../Item';
-import type { MenuOptionProps } from './MenuOption';
+import type { OptionProps } from '../Option';
+import MenuItemDescription from './MenuItemDescription';
 
 type MenuItemProps = {
 	item: Node<{
 		description?: ReactNode;
-		variant?: MenuOptionProps['variant'];
+		variant?: OptionProps['variant'];
 	}>;
 	state: TreeState<unknown>;
 };
@@ -42,6 +43,7 @@ function MenuItem({ item, state }: MenuItemProps) {
 			focusVisible={isFocused && isFocusVisible}
 			disabled={isDisabled}
 			variant={item.value?.variant === 'danger' ? 'danger' : undefined}
+			wrap={!!description}
 			className={description ? 'rcx-menu-item--with-description' : undefined}
 		>
 			{typeof item.rendered === 'string' ? (
@@ -51,7 +53,7 @@ function MenuItem({ item, state }: MenuItemProps) {
 			) : (
 				item.rendered
 			)}
-			{description && <div className='rcx-menu-item__description'>{description}</div>}
+			{description && <MenuItemDescription>{description}</MenuItemDescription>}
 		</Item>
 	);
 }

@@ -17,19 +17,18 @@ export function convertPathsIntoSubObjects(object: Record<string, any>): Record<
 
 		const finalProperty = keyProperties.pop() as string;
 		for (const property of keyProperties) {
-			if (!(property in current) || !isRecord(current[property])) {
+			const child = current[property];
+			if (!isRecord(child) && !Array.isArray(child)) {
 				current[property] = {};
 			}
 
 			current = current[property];
 		}
 
-		if (isRecord(current[finalProperty]) && isRecord(value)) {
-			current[finalProperty] = {
-				...value,
-				...current[finalProperty],
-			};
-		} else {
+		const existing = current[finalProperty];
+		if (isRecord(existing) && isRecord(value)) {
+			current[finalProperty] = { ...value, ...existing };
+		} else if (!isRecord(existing) && !Array.isArray(existing)) {
 			current[finalProperty] = value;
 		}
 	}

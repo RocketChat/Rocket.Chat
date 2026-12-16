@@ -2,8 +2,8 @@ import type { StreamControllerRef } from '@rocket.chat/mock-providers';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { shouldApplySubscriptionChange, useConferenceSubscription } from './useConferenceSubscription';
 import { SubscriptionsCachedStore } from '../../../cachedStores';
+import { shouldApplySubscriptionChange, useConferenceSubscription } from './useConferenceSubscription';
 
 const rid = 'room-id';
 
@@ -16,7 +16,7 @@ const upsert = jest.spyOn(SubscriptionsCachedStore, 'upsertSubscription').mockRe
 const render = (roomId: string | undefined) => {
 	const streamRef: StreamControllerRef<'notify-user'> = {};
 
-	const result = renderHook(() => useConferenceSubscription(roomId), {
+	const view = renderHook(() => useConferenceSubscription(roomId), {
 		wrapper: mockAppRoot()
 			.withJohnDoe()
 			.withStream('notify-user', streamRef)
@@ -24,7 +24,7 @@ const render = (roomId: string | undefined) => {
 			.build(),
 	});
 
-	return { ...result, streamRef };
+	return { ...view, streamRef };
 };
 
 beforeEach(() => {

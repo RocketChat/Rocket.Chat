@@ -1,10 +1,11 @@
 import type { IUserStatus } from '@rocket.chat/core-typings';
 import type { SelectOption } from '@rocket.chat/fuselage';
-import { FieldGroup, Button, ButtonGroup, TextInput, Field, FieldLabel, FieldRow, FieldError, Select, Box } from '@rocket.chat/fuselage';
+import { FieldGroup, Button, ButtonGroup, TextInput, Field, FieldLabel, FieldRow, FieldError, Select, Stack } from '@rocket.chat/fuselage';
 import { GenericModal, ContextualbarScrollableContent, ContextualbarFooter } from '@rocket.chat/ui-client';
-import { useSetModal, useRoute, useToastMessageDispatch, useTranslation, useEndpoint } from '@rocket.chat/ui-contexts';
+import { useSetModal, useRoute, useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useId, useCallback } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 type CustomUserStatusFormFormData = {
 	name: string;
@@ -18,7 +19,7 @@ export type CustomUserStatusFormProps = {
 };
 
 const CustomUserStatusForm = ({ onClose, onReload, status }: CustomUserStatusFormProps) => {
-	const t = useTranslation();
+	const { t } = useTranslation();
 	const { _id } = status || {};
 	const setModal = useSetModal();
 	const route = useRoute('user-status');
@@ -98,7 +99,7 @@ const CustomUserStatusForm = ({ onClose, onReload, status }: CustomUserStatusFor
 	return (
 		<>
 			<ContextualbarScrollableContent>
-				<Box id={formId} is='form' onSubmit={handleSubmit(handleSave)}>
+				<form id={formId} onSubmit={handleSubmit(handleSave)}>
 					<FieldGroup>
 						<Field>
 							<FieldLabel>{t('Name')}</FieldLabel>
@@ -120,24 +121,24 @@ const CustomUserStatusForm = ({ onClose, onReload, status }: CustomUserStatusFor
 							{errors.statusType && <FieldError>{errors.statusType.message}</FieldError>}
 						</Field>
 					</FieldGroup>
-				</Box>
+				</form>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
-				<ButtonGroup stretch>
-					<Button onClick={onClose}>{t('Cancel')}</Button>
-					<Button form={formId} variant='primary' type='submit'>
-						{t('Save')}
-					</Button>
-				</ButtonGroup>
-				{_id && (
-					<Box marginBlockStart={8}>
+				<Stack gap='x8'>
+					<ButtonGroup stretch>
+						<Button onClick={onClose}>{t('Cancel')}</Button>
+						<Button form={formId} variant='primary' type='submit'>
+							{t('Save')}
+						</Button>
+					</ButtonGroup>
+					{_id && (
 						<ButtonGroup stretch>
 							<Button icon='trash' variant='danger' onClick={handleDeleteStatus}>
 								{t('Delete')}
 							</Button>
 						</ButtonGroup>
-					</Box>
-				)}
+					)}
+				</Stack>
 			</ContextualbarFooter>
 		</>
 	);

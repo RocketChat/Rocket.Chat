@@ -1,7 +1,7 @@
 import { usePermission } from '@rocket.chat/ui-contexts';
 
-import TriggersPage from './TriggersPage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import TriggersPage from './TriggersPage';
 
 const TriggersRoute = () => {
 	const canViewTriggers = usePermission('view-livechat-triggers');

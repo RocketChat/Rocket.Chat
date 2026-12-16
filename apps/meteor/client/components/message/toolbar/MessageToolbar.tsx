@@ -2,12 +2,11 @@ import { useToolbar } from '@react-aria/toolbar';
 import type { IMessage, IRoom, ISubscription, ITranslatedMessage } from '@rocket.chat/core-typings';
 import { isThreadMessage, isRoomFederated, isVideoConfMessage } from '@rocket.chat/core-typings';
 import { MessageToolbar as FuselageMessageToolbar } from '@rocket.chat/fuselage';
-import { useTranslation } from '@rocket.chat/ui-contexts';
 import type { ComponentProps, ElementType } from 'react';
 import { memo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import MessageToolbarActionMenu from './MessageToolbarActionMenu';
-import MessageToolbarStarsActionMenu from './MessageToolbarStarsActionMenu';
+import type { MessageActionContext } from '../../../lib/MessageAction';
 import DefaultItems from './items/DefaultItems';
 import DirectItems from './items/DirectItems';
 import FederatedItems from './items/FederatedItems';
@@ -19,7 +18,8 @@ import StarredItems from './items/StarredItems';
 import ThreadsItems from './items/ThreadsItems';
 import VideoconfItems from './items/VideoconfItems';
 import VideoconfThreadsItems from './items/VideoconfThreadsItems';
-import type { MessageActionContext } from '../../../lib/MessageAction';
+import MessageToolbarActionMenu from './MessageToolbarActionMenu';
+import MessageToolbarStarsActionMenu from './MessageToolbarStarsActionMenu';
 
 const getMessageContext = (message: IMessage, room: IRoom, context?: MessageActionContext): MessageActionContext => {
 	if (context) {
@@ -72,7 +72,7 @@ export type MessageToolbarProps = {
 } & ComponentProps<typeof FuselageMessageToolbar>;
 
 const MessageToolbar = ({ message, messageContext, room, subscription, onChangeMenuVisibility, ...props }: MessageToolbarProps) => {
-	const t = useTranslation();
+	const { t } = useTranslation();
 
 	const toolbarRef = useRef(null);
 	const { toolbarProps } = useToolbar(props, toolbarRef);

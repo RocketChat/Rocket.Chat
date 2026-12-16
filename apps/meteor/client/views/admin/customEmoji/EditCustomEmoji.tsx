@@ -1,8 +1,7 @@
 import {
-	Box,
+	Stack,
 	Button,
 	ButtonGroup,
-	Margins,
 	TextInput,
 	Field,
 	FieldGroup,
@@ -11,16 +10,21 @@ import {
 	FieldError,
 	IconButton,
 } from '@rocket.chat/fuselage';
-import { GenericModal, ContextualbarScrollableContent, ContextualbarFooter } from '@rocket.chat/ui-client';
+import {
+	GenericModal,
+	ContextualbarScrollableContent,
+	ContextualbarFooter,
+	useEndpointMutation,
+	useEndpointUploadMutation,
+	useSingleFileInput,
+} from '@rocket.chat/ui-client';
 import { useSetModal, useAbsoluteUrl, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ChangeEvent } from 'react';
 import { useCallback, useId, useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useEndpointMutation } from '../../../hooks/useEndpointMutation';
-import { useEndpointUploadMutation } from '../../../hooks/useEndpointUploadMutation';
-import { useSingleFileInput } from '../../../hooks/useSingleFileInput';
+import EmojiPreview from './layout/EmojiPreview';
 
 export type EditCustomEmojiProps = {
 	close: () => void;
@@ -92,7 +96,9 @@ const EditCustomEmoji = ({ close, onChange, data, ...props }: EditCustomEmojiPro
 		}
 
 		const formData = new FormData();
-		emojiFile && formData.append('emoji', emojiFile);
+		if (emojiFile) {
+			formData.append('emoji', emojiFile);
+		}
 		formData.append('_id', _id);
 		formData.append('name', name);
 		formData.append('aliases', aliases);
@@ -171,32 +177,26 @@ const EditCustomEmoji = ({ close, onChange, data, ...props }: EditCustomEmojiPro
 					<Field>
 						<FieldRow>
 							<FieldLabel id={emojiLabelId}>{t('Custom_Emoji')}</FieldLabel>
-							<IconButton aria-labelledby={emojiLabelId} icon='upload' variant='secondary' onClick={clickUpload} />
+							<IconButton aria-labelledby={emojiLabelId} variant='secondary' size='small' icon='upload' onClick={clickUpload} />
 						</FieldRow>
-						{newEmojiPreview && (
-							<Box display='flex' flexDirection='row' marginBlockStart='none' justifyContent='center'>
-								<Margins inline={4}>
-									<Box is='img' objectFit='contain' width='x120' height='x120' src={newEmojiPreview} />
-								</Margins>
-							</Box>
-						)}
+						{newEmojiPreview && <EmojiPreview src={newEmojiPreview} alt={t('Custom_Emoji')} />}
 					</Field>
 				</FieldGroup>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
-				<ButtonGroup stretch>
-					<Button onClick={close}>{t('Cancel')}</Button>
-					<Button variant='primary' onClick={handleSave} disabled={!hasUnsavedChanges}>
-						{t('Save')}
-					</Button>
-				</ButtonGroup>
-				<Box marginBlockStart={8}>
+				<Stack gap='x8'>
+					<ButtonGroup stretch>
+						<Button onClick={close}>{t('Cancel')}</Button>
+						<Button variant='primary' onClick={handleSave} disabled={!hasUnsavedChanges}>
+							{t('Save')}
+						</Button>
+					</ButtonGroup>
 					<ButtonGroup stretch>
 						<Button icon='trash' variant='danger' onClick={handleDeleteButtonClick}>
 							{t('Delete')}
 						</Button>
 					</ButtonGroup>
-				</Box>
+				</Stack>
 			</ContextualbarFooter>
 		</>
 	);

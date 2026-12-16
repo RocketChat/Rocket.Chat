@@ -1,8 +1,12 @@
-import TextAreaInput from './TextAreaInput';
+import { screen } from '@testing-library/react';
+
 import { render } from '../../testing';
+import TextAreaInput from './TextAreaInput';
 
 describe('[TextAreaInput]', () => {
-	it('renders without crashing', () => {
+	it('renders a textarea', () => {
 		render(<TextAreaInput />);
+
+		expect(screen.getByRole('textbox')).toBeInstanceOf(HTMLTextAreaElement);
 	});
 });

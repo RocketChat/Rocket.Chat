@@ -5,8 +5,8 @@ import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import * as React from 'react';
 import { Children, forwardRef, isValidElement } from 'react';
 
-import * as stories from './DiscussionsList.stories';
 import { expectListKeyboard, listWrapper } from '../../../../../tests/mocks/utils/listContract';
+import * as stories from './DiscussionsList.stories';
 
 jest.mock('../../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: {
@@ -122,5 +122,6 @@ it('follows the keyboard model of a list of rows', async () => {
 	render(<composed.Default />, { wrapper: listWrapper() });
 
 	const list = screen.getByTestId('discussions-virtual-list');
+	// oxlint-disable-next-line testing-library/no-node-access -- the keyboard contract needs the element currently owning the roving tab stop
 	await expectListKeyboard(list, list.querySelector<HTMLElement>('.rcx-message[tabindex="0"]') ?? undefined);
 });

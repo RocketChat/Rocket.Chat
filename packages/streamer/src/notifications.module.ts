@@ -13,9 +13,9 @@ import type { StreamerCallbackArgs, StreamKeys, StreamNames } from '@rocket.chat
 import { Logger } from '@rocket.chat/logger';
 import { Rooms, Subscriptions, Users, VideoConference } from '@rocket.chat/models';
 
-import { emit, StreamPresence } from './StreamPresence';
 import { getCachedUserForPublication } from './publication-user-cache';
 import { Streamer as StreamerModule } from './streamer.module';
+import { emit, StreamPresence } from './StreamPresence';
 import type { IStreamer, IStreamerConstructor, StreamerOptions, StreamRelay } from './types';
 
 const logger = new Logger('NotificationsModule');
@@ -95,11 +95,14 @@ export class NotificationsModule {
 
 			const userEvent = (clientAction: string, { rid }: { rid: string }): void => {
 				switch (clientAction) {
-					case 'removed':
+					case 'removed': {
 						streamer.removeListener(userId, userEvent);
 						const sub = [...streamer.subscriptions].find((sub) => sub.eventName === rid && sub.subscription.userId === userId);
-						sub && streamer.removeSubscription(sub, eventName);
+						if (sub) {
+							streamer.removeSubscription(sub, eventName);
+						}
 						break;
+					}
 				}
 			};
 
@@ -117,7 +120,7 @@ export class NotificationsModule {
 	}
 
 	private register<N extends StreamNames>(stream: IStreamer<N>): IStreamer<N> {
-		this.streams.set(stream.name, stream as IStreamer<StreamNames>);
+		this.streams.set(stream.name, stream);
 		return stream;
 	}
 

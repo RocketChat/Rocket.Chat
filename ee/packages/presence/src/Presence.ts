@@ -8,9 +8,9 @@ import { cronJobs } from '@rocket.chat/cron';
 import { Logger } from '@rocket.chat/logger';
 import { Users, UsersSessions } from '@rocket.chat/models';
 
-import { PresenceReaper } from './lib/PresenceReaper';
 import { normalizeStatusText } from './lib/normalizeStatusText';
 import { type ClaimUpdate, processPresence } from './lib/presenceEngine';
+import { PresenceReaper } from './lib/PresenceReaper';
 
 const logger = new Logger('Presence');
 
@@ -251,7 +251,7 @@ export class Presence extends ServiceClass implements IPresence {
 		if (!uid || !session) {
 			return;
 		}
-		await UsersSessions.removeConnectionByConnectionId(session);
+		await UsersSessions.removeConnectionById(uid, session);
 
 		await this.updateUserPresence(uid);
 

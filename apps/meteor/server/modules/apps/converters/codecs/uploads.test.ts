@@ -1,14 +1,9 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IAppServerOrchestrator } from '@rocket.chat/apps';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 import * as z from 'zod';
-
-const { createUploadsCodec } = proxyquire.noCallThru().load('./uploads', {
-	'../../../../lib/utils/getURL': { getURL: (path: string) => `http://localhost:3000${path}` },
-});
 
 const sandbox = sinon.createSandbox();
 
@@ -22,9 +17,19 @@ const orch = {
 	getConverters: () => ({ get: (key: 'rooms' | 'users' | 'visitors') => (converters as any)[key] }),
 } as unknown as IAppServerOrchestrator;
 
-const codec = createUploadsCodec(orch);
+let codec: any;
 
 describe('createUploadsCodec', () => {
+	before(async () => {
+		mock.module('../../../../lib/utils/getURL', {
+			exports: { getURL: (path: string) => `http://localhost:3000${path}` },
+		});
+		const { createUploadsCodec } = await import('./uploads');
+		codec = createUploadsCodec(orch);
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		sandbox.reset();
 		converters.rooms.convertById.resolves({ id: 'room-1' });

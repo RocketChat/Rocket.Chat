@@ -5,33 +5,22 @@ Package.describe({
 	git: '',
 });
 
-// The web client talks to the server over DDPSDK and REST only, so the DDP client, accounts, minimongo and
-// hot-code-push halves of these packages must not ship to the browser.
+// The web client talks to the server over DDPSDK and REST only, so the DDP client, accounts and minimongo halves of
+// these packages must not ship to the browser.
 const serverPackages = [
 	// Sets the Mongo connection options, so it has to load before any package creates a collection.
 	'rocketchat:mongo-config',
-	'meteor-base@1.5.2',
-	'accounts-base@3.3.1',
-	'accounts-password@3.3.1',
-	'check@1.5.0',
-	'ddp-rate-limiter@1.3.0',
-	'rate-limit@1.2.0',
-	'email@3.2.0',
-	'ddp-common@1.4.5',
-	'webapp@2.3.0',
-	'mongo@2.5.1',
-	'reload@1.3.2',
-	'service-configuration@1.3.5',
-	'session@1.2.3',
-	'shell-server@0.7.0',
-	'routepolicy@1.1.2',
-	'webapp-hashing@1.1.2',
-	'facts-base@1.0.2',
-	'tracker@1.3.4',
-	'reactive-var@1.0.13',
-	'autoupdate@2.0.1',
-	'dispatch:run-as-user',
-	'meteorhacks:inject-initial',
+	'ddp@1.4.3',
+	'accounts-base@3.5.0',
+	'accounts-password@3.3.5',
+	'ddp-rate-limiter@1.3.1',
+	'rate-limit@1.2.1',
+	'ddp-common@1.4.6',
+	'webapp@2.4.2',
+	'mongo@2.6.3',
+	'shell-server@0.7.2',
+	'routepolicy@1.1.3',
+	'facts-base@1.0.3',
 ];
 
 Package.onUse(function (api) {

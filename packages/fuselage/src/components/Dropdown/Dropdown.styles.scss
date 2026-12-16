@@ -1,29 +1,14 @@
-.rcx-dropdown-enter {
-	transform: translate3d(0, -1rem, 0);
+@use 'sass:map';
+@use '~@rocket.chat/fuselage-tokens/dist/zIndex.scss' as layers;
 
-	opacity: 0;
-}
+// Web only. The sheet is a `PopoverSurface`, another component's part, which Dropdown's own frames cannot reach; its
+// width is a length relative to the viewport, which a frame value cannot state (see Deviations). No rule here sets a
+// property the surface's frame sets.
+.rcx-dropdown__bottom-sheet {
+	position: fixed;
+	z-index: map.get(layers.$z-index, 'overlap');
+	bottom: 0;
+	left: 0;
 
-.rcx-dropdown-enter-active {
-	transition:
-		opacity 300ms,
-		transform 300ms;
-	transform: translate3d(0, 0, 0);
-
-	opacity: 1;
-}
-
-.rcx-dropdown-exit {
-	transform: translate3d(0, 0, 0);
-
-	opacity: 1;
-}
-
-.rcx-dropdown-exit-active {
-	transition:
-		transform 300ms,
-		opacity 300ms;
-	transform: translate3d(0, -1rem, 0);
-
-	opacity: 0 !important;
+	width: 100vw;
 }
