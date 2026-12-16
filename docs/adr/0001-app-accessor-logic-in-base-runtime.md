@@ -6,6 +6,8 @@
 
 > **Amended (2026-12):** The other 16 domains call the host through the contract too, so the subprocess no longer sends a `bridges:` request. Bucket C closes: `http.call` sets the app id of the request to the caller. The `moderation` procedures take the target app as the `targetAppId` field. The host also sets four more nested app ids to the caller: the fields of an OAuth app update, a UI interaction and its view, an outbound provider, and the suffix of a job id, which names the app whose processor runs.
 
+> **Amended (2026-12):** The host serves only the procedures of the ADR 0014 contract, and a `bridges:*` method answers `-32601` with no host method run. `handleBridgeMessage`, `bridgeCall`, `BridgeName`, `AppResourceBridge.REGISTRATION_METHODS` and the `'APP_ID'` substitution are gone: the sections below on `bridges:*`, `bridgeCall` and the sentinel describe the state before ADR 0014. The `skipWhileRestarting` middleware of the `appResource` registration procedures replaces the restart guard. An oxlint rule fails on the literal `'APP_ID'` in the non-test files of `base-runtime/src`.
+
 ## Status
 
 **Accepted — implemented.** All phases landed. Supersedes the `apps-accessor-consolidation` proposal.

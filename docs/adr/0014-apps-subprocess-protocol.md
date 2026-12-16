@@ -2,10 +2,8 @@
 
 ## Status
 
-**Accepted — partly implemented.** The first pull request of the stack (A) implements decisions 2,
-3, 4 and 8: the fourth tsc project, the control frames, the serialization modules and the JSON-RPC
-envelope. The other decisions follow in the pull requests that the delivery plan in
-`docs/proposals/apps-runtime-sdk-ipc` lists.
+**Accepted — implemented.** The stack of pull requests A–E implements every decision except 9
+and 15, which follow-up 10 leaves for later.
 
 - **Date:** 2026-09
 - **Scope:** `packages/apps` (host, `base-runtime`, `node-runtime`) plus one import
@@ -229,8 +227,8 @@ envelope. The other decisions follow in the pull requests that the delivery plan
       path, a missing field or a wrong field type is a **compile error** in `typecheck:base-runtime`.
       The `bridgeCall<T>` type arguments and the output casts go away.
     - **Exhaustiveness is checked against the contract, not against `AppBridges`.** A bridge method
-      with no procedure is unreachable. Today `handleBridgeMessage` reaches 155 `do*` methods by
-      reflection; the accessors emit 125 of them. The other 30 get no procedure. An accessor that
+      with no procedure is unreachable. Before E, `handleBridgeMessage` reached 155 `do*` methods by
+      reflection; the accessors emitted 125 of them. The other 30 get no procedure. An accessor that
       needs one later adds its procedure in the same PR.
     - Together these subsume a reflection-based drift test
       (`Object.getOwnPropertyNames` + `Function.prototype.length`), which is strictly weaker —
@@ -246,16 +244,16 @@ envelope. The other decisions follow in the pull requests that the delivery plan
     the stand-in returns the response to the client.
     - **The stubs replace only the abstract methods** of the real bridge classes, so the real
       `do*` methods run their permission checks. A handler that skips `do*` fails the test.
-    - **A differential check compares the new path with the legacy one.** Each case sends the
-      same accessor call through `handleBridgeMessage` and through `dispatch`, and compares the
-      calls that each path makes to the abstract methods of the stub, identity included. No case
-      lists the expected arguments by hand. The legacy half is a table of the old emissions, keyed
-      by contract path, until E records fixtures (task 7.0).
-    - **Each case runs with the permission of the app and without it.** Both paths must give the
-      same response, the same value to the caller and the same stub calls.
+    - **A differential check compares the new path with the legacy one.** Until E, each case sent
+      the same accessor call through `handleBridgeMessage` and through `dispatch`, and compared the
+      calls that each path made to the abstract methods of the stub, identity included. Before it
+      deleted the legacy path, E recorded what that path did for each case in
+      `roundTrip.fixtures.json`, and each case now compares `dispatch` with the fixture. No case
+      lists the expected arguments by hand.
+    - **Each case runs with the permission of the app and without it.** `dispatch` must give the
+      response, the value to the caller and the stub calls that the fixture holds for that run.
     - **One case sends a field whose value is `'APP_ID'`** through `dispatch` only. The legacy path
-      rewrites that value, so the case has no differential half, and the stub receives the value
-      unchanged.
+      rewrote that value, so the case has no fixture, and the stub receives the value unchanged.
     - Host suite, because Zod, the bridge classes, and the implementation are all host-side; it
       imports `base-runtime` *source* directly. This inverts ADR 0001's "host imports nothing from
       `base-runtime`" for tests only — `build:default` is untouched.
@@ -324,11 +322,11 @@ envelope. The other decisions follow in the pull requests that the delivery plan
       | anything else | `-32000` | `{ name?, stack? }`, the shape that B declares |
 
       `dispatch` answers `-32070` for a thrown value with that code. The legacy `bridges:` path
-      answers `-32000` for the same throw until E deletes it.
+      answered `-32000` for the same throw until E deleted it.
 
-    - The `switch` over notification names in `handleIncomingMessage` went in C. The controller
-      calls `dispatch` for every method that does not start with `bridges:`. `handleBridgeMessage`
-      and the `bridges:` prefix check go in E.
+    - The `switch` over notification names in `handleIncomingMessage` went in C, and
+      `handleBridgeMessage` with the `bridges:` prefix check went in E. The controller calls
+      `dispatch` for every method, so a `bridges:*` method answers `-32601`.
 22. **Host behavior that applies to many procedures is middleware, in the implementation.** The
     signature follows oRPC: `({ ctx, path, procedure, input, next }) => Promise<unknown>`, with
     `input` already validated.
@@ -447,8 +445,6 @@ const createdMessageId = await this.host.request('message.create', { message: re
 { jsonrpc: '2.0', id: 'k3', result: 'x8Fq2…' }
 ```
 
-The worked example in `docs/proposals/apps-runtime-sdk-ipc` follows this procedure through every
-file.
 
 ### Surface being covered
 
@@ -527,12 +523,11 @@ Named `params` (decision 19) is not a deviation. JSON-RPC 2.0 allows `params` as
 - **The output type does not describe what survives the wire.** The sanitizer drops functions and
   `App` instances, and structured clone drops class prototypes. So the client types an output as
   `Wire<T>`, a mapped type that removes function members, instead of `T`.
-- **Each domain migrates on both sides in one PR.** A procedure takes a named object; the legacy
-  path takes a positional array with `'APP_ID'`. No version skew makes this safe.
-- **The legacy fallback keeps today's exposure until it is deleted, and no longer.** While domains
-  migrate, the reflection path still serves every `bridges:*` method. The PR that deletes it is the
-  point where the surface shrinks from 155 methods to the declared set, and it must be the last step
-  of the app→host work.
+- **Each domain migrated on both sides in one PR.** A procedure takes a named object; the legacy
+  path took a positional array with `'APP_ID'`. No version skew makes this safe.
+- **The legacy fallback kept the old exposure until E deleted it, and no longer.** While domains
+  migrated, the reflection path still served every `bridges:*` method. E, the last step of the
+  app→host work, shrank the surface from 155 methods to the declared set.
 
 ## Follow-ups
 
@@ -622,7 +617,7 @@ single-commit changes.
 ### Facts that shaped specific decisions
 
 - **`data: <Error>` does not transmit what the sender meant.** Both `handleApp` (in its catch block) and
-  `handleBridgeMessage` pass a raw `Error` as `data` today; `handleApp` also passes a thrown value that is not an
+  `handleBridgeMessage` passed a raw `Error` as `data` before B; `handleApp` also passed a thrown value that is not an
   `Error` unchanged. Structured clone carries an `Error`
   through its own path, so it keeps `name`, `message` and `stack` — and drops every *other* own
   property, including the `logs` that the sender mutated onto that same object. The shape changed
@@ -651,10 +646,10 @@ single-commit changes.
   `z.string()` defeats `{ $ne: null }`. The rest is either irreducibly opaque
   (`PersistenceBridge.doCreate(data: object)` — arbitrary app data) or a deep domain object. Hence
   decision 13's shallow-contract split.
-- **The reachable surface is larger than the used surface.** `handleBridgeMessage` resolves
-  `this.bridges[bridgeName]` and then `bridgeInstance[bridgeMethod]`, so it reaches 155 `do*`
-  methods. The accessors emit 125. The other 30 are reachable from the untrusted subprocess only
-  because they exist. Hence decision 16's rule that the contract is the surface.
+- **The reachable surface was larger than the used surface.** `handleBridgeMessage` resolved
+  `this.bridges[bridgeName]` and then `bridgeInstance[bridgeMethod]`, so it reached 155 `do*`
+  methods. The accessors emitted 125. The other 30 were reachable from the untrusted subprocess only
+  because they existed. Hence decision 16's rule that the contract is the surface.
 - **Bridge signatures do not state the permission-failure result.** `MessageBridge.doCreate`
   declares `Promise<string>` but returns `undefined` when the permission check fails, and
   `ModifyCreator` then returns `String(undefined)` as the message id. Hence decision 18's
@@ -670,12 +665,12 @@ single-commit changes.
   request 1782 ns. Zod adds about 30 ns to a call whose serialization alone costs about 1.8 µs.
   Hence decision 11.
 
-The probes and the steps to run them are in
-[`docs/proposals/apps-runtime-sdk-ipc/benchmarks/`](../proposals/apps-runtime-sdk-ipc/benchmarks/README.md).
+The probes and the steps to run them were in the `benchmarks/` folder of the delivery plan. E
+deleted the plan; the git history keeps both.
 
 ### Dependency inventory at time of writing
 
-`packages/apps` has no Zod at A. Zod enters `packages/apps` with C (see the delivery plan), as a direct
+`packages/apps` has no Zod at A. Zod enters `packages/apps` with C, as a direct
 dependency at `~4.6.6`, the version that `core-typings` and `apps/meteor` use. AJV `^8.20.0` is a direct dependency of `apps/meteor`, `http-router`, `rest-typings`, `livechat`,
 and `media-signaling`, and not of `packages/apps`. `@sinclair/typebox@0.34.33` is present
 transitively only and does not become a direct dependency. `json-schema-to-ts` is not installed.
