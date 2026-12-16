@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import type { SearchIndexProgress } from '../../../../../lib/e2eeSearch/searchIndexScheduler';
 import { useLocalSearchIndexProgress } from '../hooks/useLocalSearchIndexProgress';
 import { useLocalSearchIndexRoomCoverage } from '../hooks/useLocalSearchIndexRoomCoverage';
-import LocalSearchIndexNoteHeader from '../layout/LocalSearchIndexNoteHeader';
 import LocalSearchIndexStatusPanel from '../layout/LocalSearchIndexStatusPanel';
 
 // A stopped run (a full index) leaves rooms as incomplete as a running one: the user must not read the results as complete.
@@ -39,20 +38,22 @@ const LocalSearchIndexStatus = ({ backend, rid }: LocalSearchIndexStatusProps) =
 	return (
 		<LocalSearchIndexStatusPanel>
 			{roomIndexed && (
-				<Callout type='success' role='status' data-qa='local-search-room-indexed'>
-					<LocalSearchIndexNoteHeader
-						title={t('E2E_Local_Search_Room_Indexed_Title')}
-						action={
-							<IconButton
-								icon={detailsShown ? 'chevron-up' : 'chevron-down'}
-								size='mini'
-								title={detailsShown ? t('Collapse') : t('Expand')}
-								aria-expanded={detailsShown}
-								aria-controls={detailsId}
-								onClick={() => setDetailsShown((shown) => !shown)}
-							/>
-						}
-					/>
+				<Callout
+					type='success'
+					role='status'
+					data-qa='local-search-room-indexed'
+					title={t('E2E_Local_Search_Room_Indexed_Title')}
+					actions={
+						<IconButton
+							icon={detailsShown ? 'chevron-up' : 'chevron-down'}
+							size='mini'
+							title={detailsShown ? t('Collapse') : t('Expand')}
+							aria-expanded={detailsShown}
+							aria-controls={detailsId}
+							onClick={() => setDetailsShown((shown) => !shown)}
+						/>
+					}
+				>
 					{detailsShown && (
 						<Text is='p' id={detailsId}>
 							{t('E2E_Local_Search_Room_Indexed_Description')}
