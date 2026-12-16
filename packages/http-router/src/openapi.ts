@@ -77,6 +77,8 @@ export type OpenAPIDocumentation = {
 	responseDescriptions?: Partial<Record<number, string>>;
 	/** Response headers worth documenting, per status code. Rate limit headers are added on their own. */
 	responseHeaders?: Partial<Record<number, Record<string, { description?: string; schema: AnySchema }>>>;
+	/** Query and path parameter descriptions, for parameters whose schema does not describe them. */
+	parameterDescriptions?: Record<string, string>;
 	examples?: {
 		query?: Record<string, unknown>;
 		params?: Record<string, unknown>;
@@ -97,7 +99,7 @@ export type NamedExamples = Record<string, { summary?: string; description?: str
  * the Meteor API class) structurally satisfy it.
  */
 export type OpenAPIDocsOptions = OpenAPIDocumentation & {
-	tags?: string[];
+	tags?: readonly string[];
 	query?: unknown;
 	body?: unknown;
 	response?: Record<string | number, unknown>;
@@ -290,6 +292,12 @@ export const toOpenAPIPath = (path: string): string => path.replace(/:([A-Za-z0-
 /** Every path parameter is required: an optional express segment is a different path, not an optional one. */
 const extractPathParameterNames = (path: string): string[] => [...path.matchAll(/:([A-Za-z0-9_]+)\??/g)].map(([, name]) => name);
 
+const describeParameter = (name: string, schema: { description?: unknown } | undefined, options: OpenAPIDocsOptions) => {
+	const description = typeof schema?.description === 'string' ? schema.description : options.parameterDescriptions?.[name];
+
+	return description ? { description } : {};
+};
+
 const buildPathParameters = (path: string, options: OpenAPIDocsOptions): OpenAPIParameter[] => {
 	const documented = collectProperties(getSchema(options.params));
 
@@ -301,7 +309,7 @@ const buildPathParameters = (path: string, options: OpenAPIDocsOptions): OpenAPI
 			in: 'path',
 			required: true,
 			schema: (schema as AnySchema) ?? { type: 'string' },
-			...(typeof schema?.description === 'string' && { description: schema.description }),
+			...describeParameter(name, schema, options),
 			...(options.examples?.params?.[name] !== undefined
 				? { example: options.examples.params[name] }
 				: schema?.example !== undefined && { example: schema.example }),
@@ -329,7 +337,7 @@ const buildQueryParameters = (options: OpenAPIDocsOptions): OpenAPIParameter[] =
 		in: 'query',
 		required: collected.required.has(name),
 		schema: propertySchema as AnySchema,
-		...(typeof propertySchema.description === 'string' && { description: propertySchema.description }),
+		...describeParameter(name, propertySchema, options),
 		...(typeof propertySchema.deprecated === 'boolean' && { deprecated: propertySchema.deprecated }),
 		...(options.examples?.query?.[name] !== undefined
 			? { example: options.examples.query[name] }
@@ -530,7 +538,7 @@ export const buildOperation = (method: string, path: string, options: OpenAPIDoc
 		...(permissions.length && { 'x-permissions': permissions }),
 		...(options.license?.length && { 'x-license': [...options.license] }),
 		...(options.twoFactorRequired && { 'x-two-factor-required': true }),
-		tags: options.tags,
+		...(options.tags && { tags: [...options.tags] }),
 	};
 };
 
