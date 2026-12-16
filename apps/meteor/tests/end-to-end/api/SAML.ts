@@ -9,6 +9,7 @@ import { getCredentials, api, request, credentials } from '../../data/api-data';
 import { withDatabase } from '../../data/database.helper';
 import { getSettingValueById, updatePermission, updateSetting } from '../../data/permissions.helper';
 import { retry } from '../../data/retry';
+import { createSAMLResponse, createUntrustedSigningKey, encodeSAMLResponse, samlIdpIssuer } from '../../data/saml.helper';
 import { deleteUserIfExists } from '../../data/users.helper';
 import { IS_EE } from '../../e2e/config/constants';
 
@@ -165,6 +166,18 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 				expect(location.searchParams.get('SAMLRequest')).to.be.a('string').that.is.not.empty;
 				expect(location.searchParams.get('RelayState')).to.be.a('string').that.is.not.empty;
 			});
+
+			it('should keep a supported login client in the relay state', async () => {
+				const res = await request.get(`/_saml/authorize/${provider}/${randomUUID()}`).query({ loginClient: 'desktop' }).expect(302);
+
+				expect(new URL(res.headers.location).searchParams.get('RelayState')).to.equal(`provider=${provider}&loginClient=desktop`);
+			});
+
+			it('should leave an unsupported login client out of the relay state', async () => {
+				const res = await request.get(`/_saml/authorize/${provider}/${randomUUID()}`).query({ loginClient: 'other' }).expect(302);
+
+				expect(new URL(res.headers.location).searchParams.get('RelayState')).to.equal(provider);
+			});
 		});
 
 		describe('POST /_saml/validate/:provider', () => {
@@ -177,6 +190,105 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 					.post(`/_saml/validate/${provider}`)
 					.type('form')
 					.send({ SAMLResponse: Buffer.from('not xml').toString('base64') })
+					.expect(302)
+					.expect('Location', 'http://localhost:3000/');
+			});
+		});
+
+		describe('POST /_saml/validate/:provider with a response from the identity provider', () => {
+			const createdUserIds = new Set<string>();
+
+			const credentialTokenFrom = (location: string) => {
+				const match = /^http:\/\/localhost:3000\/saml\/([^?]+)\?saml_idp_credentialToken=([^&]+)/.exec(location);
+				expect(match, `a redirect to finish the login, got ${location}`).to.not.be.null;
+				expect(match?.[1]).to.equal(match?.[2]);
+				return match?.[1] as string;
+			};
+
+			const responseFor = (username: string, options: Partial<Parameters<typeof createSAMLResponse>[0]> = {}) =>
+				createSAMLResponse({
+					nameID: username,
+					attributes: { username, email: `${username}@example.com`, cn: `Name of ${username}` },
+					...options,
+				});
+
+			const postResponse = (xml: string, relayState = provider) =>
+				request
+					.post(`/_saml/validate/${provider}`)
+					.type('form')
+					.send({ SAMLResponse: encodeSAMLResponse(xml), RelayState: relayState });
+
+			after(() => Promise.all([...createdUserIds].map((_id) => deleteUserIfExists({ _id }))));
+
+			it('should store the login for a signed response and redirect to finish it', async () => {
+				const username = `saml-idp-user-${Date.now()}`;
+
+				const res = await postResponse(responseFor(username)).expect(302);
+
+				const login = await request.post(api('login')).send({ saml: true, credentialToken: credentialTokenFrom(res.headers.location) });
+				expect(login.status).to.equal(200);
+				createdUserIds.add(login.body.data.userId);
+				const user = await findUserByUsername(username);
+				expect(user).to.have.property('name', `Name of ${username}`);
+				expect(user).to.have.nested.property('services.saml.idp', samlIdpIssuer);
+			});
+
+			it('should accept the response in a JSON body', async () => {
+				const res = await request
+					.post(`/_saml/validate/${provider}`)
+					.send({ SAMLResponse: encodeSAMLResponse(responseFor(`saml-idp-user-${Date.now()}`)), RelayState: provider })
+					.expect(302);
+
+				credentialTokenFrom(res.headers.location);
+			});
+
+			it('should accept a response larger than 1 MB', async () => {
+				const username = `saml-idp-user-${Date.now()}`;
+				const xml = createSAMLResponse({
+					nameID: username,
+					attributes: { username, email: `${username}@example.com`, cn: username, padding: 'x'.repeat(1024 * 1024) },
+				});
+
+				const res = await postResponse(xml).expect(302);
+
+				credentialTokenFrom(res.headers.location);
+			});
+
+			it('should pass the login client from the relay state on to the redirect', async () => {
+				const res = await postResponse(responseFor(`saml-idp-user-${Date.now()}`), `provider=${provider}&loginClient=desktop`).expect(302);
+
+				credentialTokenFrom(res.headers.location);
+				expect(res.headers.location).to.match(/&loginClient=desktop$/);
+			});
+
+			it('should refuse a response whose assertion was already used', async () => {
+				const xml = responseFor(`saml-idp-user-${Date.now()}`);
+				await postResponse(xml).expect(302);
+
+				await postResponse(xml).expect(302).expect('Location', 'http://localhost:3000/');
+			});
+
+			it('should refuse a response changed after it was signed', async () => {
+				const username = `saml-idp-user-${Date.now()}`;
+				const xml = responseFor(username).replace(`Name of ${username}`, 'Someone else');
+
+				await postResponse(xml).expect(302).expect('Location', 'http://localhost:3000/');
+			});
+
+			it('should refuse an unsigned response', async () => {
+				await postResponse(responseFor(`saml-idp-user-${Date.now()}`, { signed: false }))
+					.expect(302)
+					.expect('Location', 'http://localhost:3000/');
+			});
+
+			it('should refuse a response signed by another key', async () => {
+				await postResponse(responseFor(`saml-idp-user-${Date.now()}`, { signingKey: createUntrustedSigningKey() }))
+					.expect(302)
+					.expect('Location', 'http://localhost:3000/');
+			});
+
+			it('should refuse an expired assertion', async () => {
+				await postResponse(responseFor(`saml-idp-user-${Date.now()}`, { notOnOrAfter: new Date(Date.now() - 60_000) }))
 					.expect(302)
 					.expect('Location', 'http://localhost:3000/');
 			});
