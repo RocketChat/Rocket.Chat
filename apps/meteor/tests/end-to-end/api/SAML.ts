@@ -9,7 +9,13 @@ import { getCredentials, api, request, credentials } from '../../data/api-data';
 import { withDatabase } from '../../data/database.helper';
 import { getSettingValueById, updatePermission, updateSetting } from '../../data/permissions.helper';
 import { retry } from '../../data/retry';
-import { createSAMLResponse, createUntrustedSigningKey, encodeSAMLResponse, samlIdpIssuer } from '../../data/saml.helper';
+import {
+	createLogoutRequestQuery,
+	createSAMLResponse,
+	createUntrustedSigningKey,
+	encodeSAMLResponse,
+	samlIdpIssuer,
+} from '../../data/saml.helper';
 import { deleteUserIfExists } from '../../data/users.helper';
 import { IS_EE } from '../../e2e/config/constants';
 
@@ -291,6 +297,74 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 				await postResponse(responseFor(`saml-idp-user-${Date.now()}`, { notOnOrAfter: new Date(Date.now() - 60_000) }))
 					.expect(302)
 					.expect('Location', 'http://localhost:3000/');
+			});
+		});
+
+		describe('GET /_saml/logout/:provider with a logout request from the identity provider', () => {
+			const username = `saml-logout-user-${Date.now()}`;
+			const sessionIndex = `_session-${Date.now()}`;
+			let userId: string;
+			let authToken: string;
+
+			const isLoggedIn = async () => (await request.get(api('me')).set({ 'X-User-Id': userId, 'X-Auth-Token': authToken })).status === 200;
+
+			before(async () => {
+				const validate = await request
+					.post(`/_saml/validate/${provider}`)
+					.type('form')
+					.send({
+						SAMLResponse: encodeSAMLResponse(
+							createSAMLResponse({
+								nameID: username,
+								sessionIndex,
+								attributes: { username, email: `${username}@example.com`, cn: username },
+							}),
+						),
+						RelayState: provider,
+					})
+					.expect(302);
+				const credentialToken = /saml_idp_credentialToken=([^&]+)/.exec(validate.headers.location)?.[1];
+				const login = await request.post(api('login')).send({ saml: true, credentialToken }).expect(200);
+				({ userId, authToken } = login.body.data);
+			});
+
+			after(() => deleteUserIfExists({ _id: userId }));
+
+			it('should refuse an unsigned logout request and keep the user logged in', async () => {
+				await request
+					.get(`/_saml/logout/${provider}/?${createLogoutRequestQuery({ nameID: username, sessionIndex, signed: false })}`)
+					.expect(302)
+					.expect('Location', 'http://localhost:3000/home');
+
+				expect(await isLoggedIn()).to.be.true;
+			});
+
+			it('should refuse a logout request signed by another key and keep the user logged in', async () => {
+				const query = createLogoutRequestQuery({ nameID: username, sessionIndex, signingKey: createUntrustedSigningKey() });
+
+				await request.get(`/_saml/logout/${provider}/?${query}`).expect(302).expect('Location', 'http://localhost:3000/home');
+
+				expect(await isLoggedIn()).to.be.true;
+			});
+
+			it('should redirect to the workspace for a session no user has', async () => {
+				const query = createLogoutRequestQuery({ nameID: `nobody-${Date.now()}`, sessionIndex: `_nobody-${Date.now()}` });
+
+				await request.get(`/_saml/logout/${provider}/?${query}`).expect(302).expect('Location', 'http://localhost:3000/');
+
+				expect(await isLoggedIn()).to.be.true;
+			});
+
+			it('should log the user out and answer the identity provider with a logout response', async () => {
+				const query = createLogoutRequestQuery({ nameID: username, sessionIndex, relayState: 'idp-relay-state' });
+
+				const res = await request.get(`/_saml/logout/${provider}/?${query}`).expect(302);
+
+				const location = new URL(res.headers.location);
+				expect(`${location.origin}${location.pathname}`).to.equal(sloRedirectUrl);
+				expect(location.searchParams.get('SAMLResponse')).to.be.a('string').that.is.not.empty;
+				expect(location.searchParams.get('RelayState')).to.equal('idp-relay-state');
+				expect(await isLoggedIn()).to.be.false;
 			});
 		});
 

@@ -1,6 +1,7 @@
-import { generateKeyPairSync, randomUUID } from 'node:crypto';
+import { createSign, generateKeyPairSync, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { deflateRawSync } from 'node:zlib';
 
 import { SignedXml } from 'xml-crypto';
 
@@ -16,6 +17,7 @@ type SAMLResponseOptions = {
 	nameID: string;
 	attributes: Record<string, string>;
 	notOnOrAfter?: Date;
+	sessionIndex?: string;
 	signingKey?: string;
 	signed?: boolean;
 };
@@ -44,6 +46,7 @@ export const createSAMLResponse = ({
 	nameID,
 	attributes,
 	notOnOrAfter = new Date(Date.now() + 5 * 60_000),
+	sessionIndex = `_${randomUUID()}`,
 	signingKey = idpPrivateKey,
 	signed = true,
 }: SAMLResponseOptions): string => {
@@ -69,7 +72,7 @@ export const createSAMLResponse = ({
 		`<saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer"><saml:SubjectConfirmationData NotOnOrAfter="${expiry}"/></saml:SubjectConfirmation>`,
 		'</saml:Subject>',
 		`<saml:Conditions NotBefore="${now}" NotOnOrAfter="${expiry}"/>`,
-		`<saml:AuthnStatement AuthnInstant="${now}" SessionIndex="_${randomUUID()}"/>`,
+		`<saml:AuthnStatement AuthnInstant="${now}" SessionIndex="${escapeXml(sessionIndex)}"/>`,
 		`<saml:AttributeStatement>${attributeStatement}</saml:AttributeStatement>`,
 		'</saml:Assertion>',
 		'</samlp:Response>',
@@ -83,3 +86,42 @@ export const createSAMLResponse = ({
 };
 
 export const encodeSAMLResponse = (xml: string) => Buffer.from(xml).toString('base64');
+
+type LogoutRequestOptions = {
+	nameID: string;
+	sessionIndex: string;
+	relayState?: string;
+	signingKey?: string;
+	signed?: boolean;
+};
+
+/**
+ * The query string of a LogoutRequest an IdP sends to `/_saml/logout` over the redirect binding, signed as that binding signs it.
+ */
+export const createLogoutRequestQuery = ({
+	nameID,
+	sessionIndex,
+	relayState = 'idp-relay-state',
+	signingKey = idpPrivateKey,
+	signed = true,
+}: LogoutRequestOptions): string => {
+	const xml = [
+		`<samlp:LogoutRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_${randomUUID()}" Version="2.0" IssueInstant="${new Date().toISOString()}">`,
+		`<saml:Issuer>${samlIdpIssuer}</saml:Issuer>`,
+		`<saml:NameID>${escapeXml(nameID)}</saml:NameID>`,
+		`<samlp:SessionIndex>${escapeXml(sessionIndex)}</samlp:SessionIndex>`,
+		'</samlp:LogoutRequest>',
+	].join('');
+
+	const params = [
+		`SAMLRequest=${encodeURIComponent(deflateRawSync(xml).toString('base64'))}`,
+		`RelayState=${encodeURIComponent(relayState)}`,
+	];
+	if (!signed) {
+		return params.join('&');
+	}
+
+	params.push(`SigAlg=${encodeURIComponent('http://www.w3.org/2001/04/xmldsig-more#rsa-sha256')}`);
+	const signature = createSign('RSA-SHA256').update(params.join('&')).sign(signingKey, 'base64');
+	return [...params, `Signature=${encodeURIComponent(signature)}`].join('&');
+};
