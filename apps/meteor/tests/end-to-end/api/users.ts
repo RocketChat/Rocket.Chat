@@ -3775,6 +3775,20 @@ describe('[Users]', () => {
 				expect(await waitForStatusFields(expected)).to.deep.equal(expected);
 			});
 
+			it('should keep a disconnected user offline when the message is removed', async () => {
+				const withMessage: Partial<IUser> = { statusText: 'set by an admin', statusDefault: UserStatus.ONLINE, statusSource: 'manual' };
+				await updateStatusText('set by an admin');
+				expect(await waitForStatusFields(withMessage)).to.deep.equal(withMessage);
+
+				await updateStatusText('');
+
+				const expected: Partial<IUser> = { statusText: '', statusDefault: UserStatus.ONLINE };
+				expect(await waitForStatusFields(expected)).to.deep.equal(expected);
+
+				const { body } = await request.get(api('users.info')).set(credentials).query({ userId: statusUser._id }).expect(200);
+				expect(body.user).to.have.property('status', UserStatus.OFFLINE);
+			});
+
 			it('should not leave the user busy when the message is replaced during a meeting', async () => {
 				await updateUserInDb(statusUser._id, {
 					statusDefault: UserStatus.BUSY,

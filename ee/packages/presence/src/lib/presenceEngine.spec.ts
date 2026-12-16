@@ -511,8 +511,16 @@ describe('processPresence', () => {
 
 	describe('no connection - humans (connection-bound)', () => {
 		test('clearActive: explicit "set online" is honored (stays online)', () => {
-			const result = processPresence(user({ statusSource: 'manual', statusDefault: UserStatus.BUSY }), [], { type: 'clearActive' });
+			const result = processPresence(user({ statusSource: 'manual', statusDefault: UserStatus.BUSY }), [], {
+				type: 'clearActive',
+				setOnline: true,
+			});
 			expect(result.values.status).toBe(UserStatus.ONLINE);
+		});
+
+		test('clearActive: clearing the status message keeps a disconnected user OFFLINE', () => {
+			const result = processPresence(user({ statusSource: 'manual', statusText: 'In a meeting' }), [], { type: 'clearActive' });
+			expect(result.values).toMatchObject({ status: UserStatus.OFFLINE, statusDefault: UserStatus.ONLINE, statusText: '' });
 		});
 
 		test('setActive: busy claim is persisted but display is OFFLINE', () => {
@@ -541,6 +549,11 @@ describe('processPresence', () => {
 				newState: { statusDefault, statusSource },
 			});
 			expect(result.values.status).toBe(statusDefault);
+		});
+
+		test('clearActive: a bot stays ONLINE when its status message is cleared', () => {
+			const result = processPresence(bot({ statusSource: 'manual', statusText: 'Deploying' }), [], { type: 'clearActive' });
+			expect(result.values.status).toBe(UserStatus.ONLINE);
 		});
 
 		test('endActive: a bot whose claim is released reverts to OFFLINE (re-assert to restore)', () => {

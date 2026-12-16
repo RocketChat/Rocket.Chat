@@ -319,7 +319,13 @@ const _saveUser = (session?: ClientSession) =>
 				}
 
 				if (!(await StatusVisibility.isPresenceDisabledFor(userData._id))) {
-					await Presence.setStatus(userData._id, getOwnStatus(oldUserData), statusText);
+					const ownStatus = getOwnStatus(oldUserData);
+
+					if (ownStatus === UserStatus.ONLINE && !statusText) {
+						await Presence.clearActiveState(userData._id);
+					} else {
+						await Presence.setStatus(userData._id, ownStatus, statusText);
+					}
 				}
 			}
 

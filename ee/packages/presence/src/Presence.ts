@@ -308,7 +308,7 @@ export class Presence extends ServiceClass implements IPresence {
 		// Selecting 'online' without a status message clears any manual claim
 		// and reverts to connection-driven presence.
 		if (statusDefault === UserStatus.ONLINE && !statusText) {
-			return this.clearActiveState(userId);
+			return this.updatePresenceAndReschedule(userId, { type: 'clearActive', setOnline: true });
 		}
 
 		return this.setActiveState(userId, {
@@ -351,7 +351,7 @@ export class Presence extends ServiceClass implements IPresence {
 	}
 
 	/**
-	 * Removes all presence claims and resets to "Online" with no text.
+	 * Removes all presence claims and the status text, so that the status follows the connection again.
 	 */
 	async clearActiveState(userId: string): Promise<boolean> {
 		return this.updatePresenceAndReschedule(userId, { type: 'clearActive' });
