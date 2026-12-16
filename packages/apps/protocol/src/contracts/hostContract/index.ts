@@ -9,6 +9,7 @@ import { persistence } from './persistence';
 import { role } from './role';
 import { room } from './room';
 import { runtime } from './runtime';
+import { scheduler } from './scheduler';
 import { serverSetting } from './serverSetting';
 import { user } from './user';
 
@@ -24,6 +25,7 @@ export const hostContract = {
 	role,
 	room,
 	runtime,
+	scheduler,
 	serverSetting,
 	user,
 };

@@ -67,21 +67,21 @@ describe('Modify accessors (base-runtime)', () => {
 	});
 
 	describe('SchedulerModify', () => {
-		it('namespaces the job id with the real app id and sends the APP_ID sentinel as identity', async () => {
+		it('namespaces the job id with the real app id', async () => {
 			const { rec, sender } = setup();
-			await new SchedulerModify(sender).scheduleOnce({ id: 'job', when: 'x' } as any);
+			await new SchedulerModify(createHostClient(sender)).scheduleOnce({ id: 'job', when: 'x' } as any);
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getSchedulerBridge:doScheduleOnce',
-				params: [{ id: 'job_deno-test', when: 'x' }, 'APP_ID'],
+				method: 'scheduler.scheduleOnce',
+				params: { job: { id: 'job_deno-test', when: 'x' } },
 			});
 		});
 
 		it('does not double-namespace an id that already carries the app id', async () => {
 			const { rec, sender } = setup();
-			await new SchedulerModify(sender).cancelJob('job_deno-test');
+			await new SchedulerModify(createHostClient(sender)).cancelJob('job_deno-test');
 			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getSchedulerBridge:doCancelJob',
-				params: ['job_deno-test', 'APP_ID'],
+				method: 'scheduler.cancelJob',
+				params: { jobId: 'job_deno-test' },
 			});
 		});
 	});

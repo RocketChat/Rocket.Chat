@@ -189,6 +189,8 @@ const LIVECHAT_CALLS = [
 ] as const;
 
 const RECORD = { a: 1 };
+const ONETIME_JOB = { id: 'job_real-app', when: 'in 1 minute', data: { a: 1 } };
+const RECURRING_JOB = { id: 'job_real-app', interval: 60, skipImmediate: true };
 const OAUTH_APP = { name: 'app', active: true, redirectUri: 'https://app/callback' };
 const ASSOCIATION = { model: 'room', id: 'r1' };
 const SLASH_COMMAND = { command: 'cmd', i18nDescription: 'd', i18nParamsExample: 'p', providesPreview: false };
@@ -239,6 +241,20 @@ const OTHER_CALLS = [
 	).map(([name, method, params, args]) => ({
 		path: `oauthApps.${name}` as const,
 		bridge: 'getOAuthAppsBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
+	...(
+		[
+			['scheduleOnce', 'doScheduleOnce', { job: ONETIME_JOB }, [ONETIME_JOB]],
+			['scheduleRecurring', 'doScheduleRecurring', { job: RECURRING_JOB }, [RECURRING_JOB]],
+			['cancelJob', 'doCancelJob', { jobId: 'job_real-app' }, ['job_real-app']],
+			['cancelAllJobs', 'doCancelAllJobs', {}, []],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `scheduler.${name}` as const,
+		bridge: 'getSchedulerBridge' as const,
 		method,
 		params,
 		args: [...args, 'real-app'],

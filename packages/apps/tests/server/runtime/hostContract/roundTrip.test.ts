@@ -26,6 +26,7 @@ import type { ISetting } from '@rocket.chat/apps-engine/definition/settings';
 import type { IUser, IUserCreationOptions, UserType } from '@rocket.chat/apps-engine/definition/users';
 import { isErrorObject, isSuccessObject, type JsonRpc } from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
 
+import { AppObjectRegistry } from '../../../../base-runtime/src/AppObjectRegistry';
 import { MessageBuilder } from '../../../../base-runtime/src/lib/accessors/builders/MessageBuilder';
 import { RoomBuilder } from '../../../../base-runtime/src/lib/accessors/builders/RoomBuilder';
 import { UserBuilder } from '../../../../base-runtime/src/lib/accessors/builders/UserBuilder';
@@ -45,6 +46,7 @@ import { ModifyDeleter } from '../../../../base-runtime/src/lib/accessors/modify
 import { ModifyExtender } from '../../../../base-runtime/src/lib/accessors/modify/ModifyExtender';
 import { ModifyUpdater } from '../../../../base-runtime/src/lib/accessors/modify/ModifyUpdater';
 import { OAuthAppsModify } from '../../../../base-runtime/src/lib/accessors/modify/OAuthAppsModify';
+import { SchedulerModify } from '../../../../base-runtime/src/lib/accessors/modify/SchedulerModify';
 import { Notifier } from '../../../../base-runtime/src/lib/accessors/notifier';
 import { Persistence } from '../../../../base-runtime/src/lib/accessors/Persistence';
 import { LivechatRead } from '../../../../base-runtime/src/lib/accessors/read/LivechatRead';
@@ -73,6 +75,7 @@ import { OAuthAppsBridge } from '../../../../src/server/bridges/OAuthAppsBridge'
 import { PersistenceBridge } from '../../../../src/server/bridges/PersistenceBridge';
 import { RoleBridge } from '../../../../src/server/bridges/RoleBridge';
 import { RoomBridge } from '../../../../src/server/bridges/RoomBridge';
+import { SchedulerBridge } from '../../../../src/server/bridges/SchedulerBridge';
 import { ServerSettingBridge } from '../../../../src/server/bridges/ServerSettingBridge';
 import { UserBridge } from '../../../../src/server/bridges/UserBridge';
 import type { IParseAppPackageResult } from '../../../../src/server/compiler';
@@ -675,6 +678,13 @@ const OTHER_RECORDERS = {
 			update: undefined,
 			delete: undefined,
 		}),
+	getSchedulerBridge: () =>
+		recordingBridge(SchedulerBridge, 'scheduler', {
+			scheduleOnce: 'agenda-1',
+			scheduleRecurring: 'agenda-2',
+			cancelJob: undefined,
+			cancelAllJobs: undefined,
+		}),
 	getServerSettingBridge: () =>
 		recordingBridge(ServerSettingBridge, 'serverSetting', {
 			getOneById: SERVER_SETTING,
@@ -898,6 +908,16 @@ const legacyEmitters = {
 		bridgeCall(send, 'getOAuthAppsBridge', 'doGetByid', id, 'APP_ID'),
 	'oauthApps.getByName': (send: typeof Messenger.sendRequest, name: string) =>
 		bridgeCall(send, 'getOAuthAppsBridge', 'doGetByName', name, 'APP_ID'),
+	'scheduler.scheduleOnce': (send: typeof Messenger.sendRequest, job: object) =>
+		bridgeCall<void | string>(send, 'getSchedulerBridge', 'doScheduleOnce', job, 'APP_ID'),
+	'scheduler.scheduleRecurring': (send: typeof Messenger.sendRequest, job: object) =>
+		bridgeCall<void | string>(send, 'getSchedulerBridge', 'doScheduleRecurring', job, 'APP_ID'),
+	'scheduler.cancelJob': async (send: typeof Messenger.sendRequest, jobId: string) => {
+		await bridgeCall(send, 'getSchedulerBridge', 'doCancelJob', jobId, 'APP_ID');
+	},
+	'scheduler.cancelAllJobs': async (send: typeof Messenger.sendRequest) => {
+		await bridgeCall(send, 'getSchedulerBridge', 'doCancelAllJobs', 'APP_ID');
+	},
 	'serverSetting.getOneById': (send: typeof Messenger.sendRequest, id: string) =>
 		bridgeCall<ISetting>(send, 'getServerSettingBridge', 'doGetOneById', id, 'APP_ID'),
 	'serverSetting.isReadableById': (send: typeof Messenger.sendRequest, id: string) =>
@@ -979,6 +999,7 @@ type Accessors = {
 	persistenceRead: PersistenceRead;
 	oauthAppsModify: OAuthAppsModify;
 	oauthAppsReader: OAuthAppsReader;
+	scheduler: SchedulerModify;
 	serverSettingRead: ServerSettingRead;
 	serverSettingsModify: ServerSettingsModify;
 	serverSettingUpdater: ServerSettingUpdater;
@@ -1935,6 +1956,32 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['oauthApps.getByName'](send, 'app'),
 	},
 	{
+		// The accessor suffixes the job id with the app id on both paths.
+		name: 'schedulerModify.scheduleOnce',
+		path: 'scheduler.scheduleOnce',
+		viaContract: ({ scheduler }) => scheduler.scheduleOnce({ id: 'job', when: new Date(60_000), data: { a: 1 } }),
+		viaLegacy: (send) => legacyEmitters['scheduler.scheduleOnce'](send, { id: 'job_registry-app', when: new Date(60_000), data: { a: 1 } }),
+	},
+	{
+		name: 'schedulerModify.scheduleRecurring',
+		path: 'scheduler.scheduleRecurring',
+		viaContract: ({ scheduler }) => scheduler.scheduleRecurring({ id: 'job', interval: '5 minutes', skipImmediate: true }),
+		viaLegacy: (send) =>
+			legacyEmitters['scheduler.scheduleRecurring'](send, { id: 'job_registry-app', interval: '5 minutes', skipImmediate: true }),
+	},
+	{
+		name: 'schedulerModify.cancelJob',
+		path: 'scheduler.cancelJob',
+		viaContract: ({ scheduler }) => scheduler.cancelJob('job'),
+		viaLegacy: (send) => legacyEmitters['scheduler.cancelJob'](send, 'job_registry-app'),
+	},
+	{
+		name: 'schedulerModify.cancelAllJobs',
+		path: 'scheduler.cancelAllJobs',
+		viaContract: ({ scheduler }) => scheduler.cancelAllJobs(),
+		viaLegacy: (send) => legacyEmitters['scheduler.cancelAllJobs'](send),
+	},
+	{
 		name: 'serverSettingRead.getOneById',
 		path: 'serverSetting.getOneById',
 		viaContract: ({ serverSettingRead }) => serverSettingRead.getOneById('Site_Name'),
@@ -2263,6 +2310,8 @@ describe('the round trip of the host contract', () => {
 
 		// The settings that the app resource bridge writes carry the time of the write.
 		mock.timers.enable({ apis: ['Date'], now: 0 });
+		// The scheduler accessor suffixes a job id with the app id that the subprocess registered.
+		AppObjectRegistry.set('id', 'registry-app');
 
 		const creator = new ModifyCreator(Messenger.sendRequest);
 		const updater = new ModifyUpdater(Messenger.sendRequest);
@@ -2291,6 +2340,7 @@ describe('the round trip of the host contract', () => {
 					persistenceRead: new PersistenceRead(host),
 					oauthAppsModify: new OAuthAppsModify(host),
 					oauthAppsReader: new OAuthAppsReader(host),
+					scheduler: new SchedulerModify(host),
 					serverSettingRead: new ServerSettingRead(host),
 					serverSettingsModify: new ServerSettingsModify(host),
 					serverSettingUpdater: new ServerSettingUpdater(host),
@@ -2300,6 +2350,7 @@ describe('the round trip of the host contract', () => {
 			outcome = { error: (error as Error).message };
 		} finally {
 			mock.timers.reset();
+			AppObjectRegistry.clear();
 		}
 
 		assert.ok(answers.length > 0, 'the host answered');

@@ -157,7 +157,7 @@ export class AppAccessors {
 			};
 
 			this.configModifier = {
-				scheduler: new SchedulerModify(this.senderFn),
+				scheduler: new SchedulerModify(createHostClient(this.senderFn)),
 				slashCommands: slashCommandsModify,
 				serverSettings: new ServerSettingsModify(createHostClient(this.senderFn)),
 			};
@@ -323,7 +323,7 @@ export class AppAccessors {
 				getDeleter: () => new ModifyDeleter(this.senderFn),
 				getNotifier: () => this.getNotifier(),
 				getUiController: () => new UIController(this.senderFn),
-				getScheduler: () => new SchedulerModify(this.senderFn),
+				getScheduler: () => new SchedulerModify(createHostClient(this.senderFn)),
 				getOAuthAppsModifier: () => new OAuthAppsModify(createHostClient(this.senderFn)),
 				getModerationModifier: () => new ModerationModify(createHostClient(this.senderFn)),
 			};

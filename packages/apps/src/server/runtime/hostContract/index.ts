@@ -14,6 +14,7 @@ import { persistenceHandlers } from './persistence';
 import { roleHandlers } from './role';
 import { roomHandlers } from './room';
 import { runtimeHandlers } from './runtime';
+import { schedulerHandlers } from './scheduler';
 import { serverSettingHandlers } from './serverSetting';
 import { userHandlers } from './user';
 
@@ -33,6 +34,7 @@ export const hostImplementation = implement<typeof hostContract, HostContext>(
 		role: roleHandlers,
 		room: roomHandlers,
 		runtime: runtimeHandlers,
+		scheduler: schedulerHandlers,
 		serverSetting: serverSettingHandlers,
 		user: userHandlers,
 	},
