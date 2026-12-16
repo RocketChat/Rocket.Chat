@@ -15,7 +15,7 @@ describe('handlers > listeners', () => {
 		getHttp: () => ({ __type: 'http' }),
 		getModifier: () => ({ __type: 'modifier' }),
 		getPersistence: () => ({ __type: 'persistence' }),
-		getSenderFn: () => (id: string) => Promise.resolve([{ __type: 'bridgeCall' }, { id }]),
+		getSenderFn: () => (id: string) => Promise.resolve([{ __type: 'senderCall' }, { id }]),
 	} as unknown as AppAccessors;
 
 	it('correctly parses the arguments for a request to trigger the "checkPreMessageSentPrevent" method', () => {

@@ -31,8 +31,8 @@ describe('AppAccessors', () => {
 	});
 
 	// The Reader family, Persistence and server-side Environment accessors now run locally in the
-	// subprocess (Phase 1): they emit `bridges:*` messages with the 'APP_ID' sentinel instead of the
-	// old host-resolved `accessor:*` messages. We spy on the sender to assert the emitted bridge call,
+	// subprocess (Phase 1): they emit the procedures of the host contract instead of the old
+	// host-resolved `accessor:*` messages. We spy on the sender to assert the emitted procedure call,
 	// which is robust for the accessors that transform their result or return void.
 	it('creates the correct format for IRead calls', async () => {
 		const spy = mock.fn(senderFn);

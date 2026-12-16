@@ -63,55 +63,27 @@ describe('BaseRuntimeSubprocessController', () => {
 		{ timeout: 30_000 },
 	);
 
-	it('correctly identifies a call to the message bridge', { timeout: 15_000 }, async () => {
-		const messageBridge = manager.getBridges().getMessageBridge();
-		const doCreateSpy = mock.method(messageBridge, 'doCreate', () => Promise.resolve('random-message-id'));
+	it('runs the handler of a declared procedure and gives the host method the app id of the connection', async () => {
+		const message = { id: 'm1', text: 'Hello World' };
+		const doGetById = mock.method(manager.getBridges().getMessageBridge(), 'doGetById', () => Promise.resolve(message as never));
+		const send = mock.method(controller['messenger'], 'send', () => Promise.resolve());
 
-		const messageParam = {
-			room: { id: '123' },
-			sender: { id: '456' },
-			text: 'Hello World',
-			alias: 'alias',
-			avatarUrl: 'https://avatars.com/123',
-		};
+		await controller['handleIncomingMessage'](request('requestId', 'message.getById', { messageId: 'm1' }));
 
-		const response = await controller['handleBridgeMessage'](
-			request('requestId', 'bridges:getMessageBridge:doCreate', [messageParam, 'APP_ID']),
+		assert.deepStrictEqual(
+			doGetById.mock.calls.map((call) => call.arguments),
+			[['m1', controller['getAppId']()]],
 		);
 
+		const response = send.mock.calls[0].arguments[0];
+
 		assert.ok(isSuccessObject(response));
-
-		const { id, result } = response;
-
-		assert.strictEqual(doCreateSpy.mock.calls.length, 1);
-		assert.deepStrictEqual(doCreateSpy.mock.calls[0].arguments, [messageParam, '9c1d62ca-e40f-456f-8601-17c823a16c68']);
-
-		assert.strictEqual(id, 'requestId');
-		assert.strictEqual(result, 'random-message-id');
-	});
-
-	it('answers an unknown bridge, a non-"do" method and a missing method with METHOD_NOT_FOUND', async () => {
-		for (const method of [
-			'bridges:getNoSuchBridge:doCreate',
-			'bridges:getMessageBridge:create',
-			'bridges:getMessageBridge:doNoSuchMethod',
-		]) {
-			const response = await controller['handleBridgeMessage'](request('requestId', method, []));
-
-			assert.ok(isErrorObject(response), method);
-			assert.strictEqual(response.error.code, METHOD_NOT_FOUND, method);
-		}
-	});
-
-	it('answers params that are not an array with INVALID_PARAMS', async () => {
-		const response = await controller['handleBridgeMessage'](request('requestId', 'bridges:getMessageBridge:doCreate', {}));
-
-		assert.ok(isErrorObject(response));
-		assert.strictEqual(response.error.code, INVALID_PARAMS);
+		assert.strictEqual(response.id, 'requestId');
+		assert.deepStrictEqual(response.result, message);
 	});
 
 	describe('a failure on the host side', () => {
-		const answerOf = async (method: string, params: unknown[] = []) => {
+		const answerOf = async (method: string, params: unknown) => {
 			const send = mock.method(controller['messenger'], 'send', () => Promise.resolve());
 
 			await controller['handleIncomingMessage'](request('requestId', method, params));
@@ -122,9 +94,9 @@ describe('BaseRuntimeSubprocessController', () => {
 		};
 
 		it('answers SERVER_ERROR with the name and stack of an Error that a bridge method throws', async () => {
-			mock.method(manager.getBridges().getMessageBridge(), 'doCreate', () => Promise.reject(new Error('room not found')));
+			mock.method(manager.getBridges().getMessageBridge(), 'doGetById', () => Promise.reject(new Error('room not found')));
 
-			const response = await answerOf('bridges:getMessageBridge:doCreate', [{}, 'APP_ID']);
+			const response = await answerOf('message.getById', { messageId: 'm1' });
 
 			assert.ok(isErrorObject(response));
 			assert.strictEqual(response.error.code, SERVER_ERROR);
@@ -138,7 +110,7 @@ describe('BaseRuntimeSubprocessController', () => {
 				throw new TypeError('bridge unavailable');
 			});
 
-			const response = await answerOf('bridges:getMessageBridge:doCreate', [{}, 'APP_ID']);
+			const response = await answerOf('message.getById', { messageId: 'm1' });
 
 			assert.ok(isErrorObject(response));
 			assert.strictEqual(response.error.code, SERVER_ERROR);
@@ -156,9 +128,9 @@ describe('BaseRuntimeSubprocessController', () => {
 
 		cases.forEach(([label, thrown, text]) => {
 			it(`answers SERVER_ERROR without a stack when a bridge method throws ${label}, and keeps answering`, async () => {
-				mock.method(manager.getBridges().getMessageBridge(), 'doCreate', () => Promise.reject(thrown));
+				mock.method(manager.getBridges().getMessageBridge(), 'doGetById', () => Promise.reject(thrown));
 
-				const failure = await answerOf('bridges:getMessageBridge:doCreate', [{}, 'APP_ID']);
+				const failure = await answerOf('message.getById', { messageId: 'm1' });
 
 				assert.ok(isErrorObject(failure));
 				assert.strictEqual(failure.error.code, SERVER_ERROR);
@@ -166,12 +138,12 @@ describe('BaseRuntimeSubprocessController', () => {
 				assert.strictEqual(failure.error.data?.stack, undefined);
 
 				mock.restoreAll();
-				mock.method(manager.getBridges().getMessageBridge(), 'doCreate', () => Promise.resolve('random-message-id'));
+				mock.method(manager.getBridges().getMessageBridge(), 'doGetById', () => Promise.resolve({ id: 'm1' } as never));
 
-				const next = await answerOf('bridges:getMessageBridge:doCreate', [{}, 'APP_ID']);
+				const next = await answerOf('message.getById', { messageId: 'm1' });
 
 				assert.ok(isSuccessObject(next));
-				assert.strictEqual(next.result, 'random-message-id');
+				assert.deepStrictEqual(next.result, { id: 'm1' });
 			});
 		});
 	});
@@ -501,16 +473,6 @@ describe('BaseRuntimeSubprocessController', () => {
 
 				assert.strictEqual(doGetAppUser.mock.calls.length, 0);
 			});
-		});
-
-		it('still runs a bridges: method with the app id in place of APP_ID', async () => {
-			const doCreate = mock.method(manager.getBridges().getMessageBridge(), 'doCreate', () => Promise.resolve('random-message-id'));
-
-			const response = await answerOf(request('requestId', 'bridges:getMessageBridge:doCreate', [{}, 'APP_ID']));
-
-			assert.deepStrictEqual(doCreate.mock.calls[0].arguments, [{}, controller['getAppId']()]);
-			assert.ok(isSuccessObject(response));
-			assert.strictEqual(response.result, 'random-message-id');
 		});
 	});
 });

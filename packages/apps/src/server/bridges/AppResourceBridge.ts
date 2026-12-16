@@ -15,8 +15,7 @@ import type { AppManager } from '../AppManager';
  * storage for the subprocess. It is deliberately NOT part of the app-facing {@link AppBridges}
  * surface (which orchestrator embeddings must implement) - it is a concrete class living in
  * `packages/apps` and delegating to the managers that also live here. The subprocess reaches it
- * through the same `bridges:*` channel as any other bridge; `BaseRuntimeSubprocessController`
- * resolves the `getAppResourceBridge` name via a dedicated lookup rather than through `AppBridges`.
+ * through the `appResource` procedures of the host contract.
  *
  * This is the compromise described in docs/proposals/apps-accessor-consolidation/README.md §4: the
  * registration/configuration surface cannot move into the sandbox (the registries are host state,
@@ -32,28 +31,6 @@ import type { AppManager } from '../AppManager';
  * it did through `handleAccessorMessage`.
  */
 export class AppResourceBridge {
-	/**
-	 * The registration methods that must be suppressed while a subprocess is restarting. Re-running
-	 * `app:initialize` must not double-register resources that are already registered on the host,
-	 * but the subprocess still rebuilds its local `AppObjectRegistry` entries. This mirrors the old
-	 * `handleAccessorMessage` guard that short-circuited the `getConfigurationExtend` origin, but is
-	 * keyed on an explicit method set rather than a name prefix so the guarded surface stays
-	 * auditable and decoupled from naming discipline.
-	 *
-	 * NOTE: this is exactly the `getConfigurationExtend` provide/register surface - not the
-	 * read/update/modify/enable/disable methods, which are safe to run during a restart.
-	 */
-	public static readonly REGISTRATION_METHODS: ReadonlySet<string> = new Set([
-		'doProvideSlashCommand',
-		'doProvideApi',
-		'doRegisterProcessors',
-		'doRegisterActionButton',
-		'doRegisterExternalComponent',
-		'doProvideVideoConfProvider',
-		'doRegisterOutboundProvider',
-		'doProvideSetting',
-	]);
-
 	constructor(private readonly manager: AppManager) {}
 
 	// --- Slash commands (AppSlashCommandManager) ---
