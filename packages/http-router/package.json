@@ -19,12 +19,12 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@hono/node-server": "2.1.6",
+		"@hono/node-server": "2.1.11",
 		"@rocket.chat/core-typings": "workspace:^",
 		"@rocket.chat/logger": "workspace:^",
 		"@rocket.chat/rest-typings": "workspace:^",
 		"ajv": "^8.20.0",
-		"hono": "4.13.16",
+		"hono": "4.13.26",
 		"qs": "^6.15.3"
 	},
 	"devDependencies": {
