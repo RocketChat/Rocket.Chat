@@ -1,6 +1,7 @@
 import EventEmitter from 'node:events';
 
 import { _zPONG } from '@rocket.chat/apps/protocol/dist/framing/control';
+import { ErrorCode } from '@rocket.chat/apps/protocol/dist/framing/errors';
 import * as jsonrpc from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
 import { sanitizeForIpc } from '@rocket.chat/apps/protocol/dist/serialization/sanitizer';
 
@@ -12,7 +13,9 @@ export type NotificationDescriptor = Pick<jsonrpc.NotificationObject, 'method' |
 
 export type SuccessResponseDescriptor = Pick<jsonrpc.SuccessObject, 'id' | 'result' | 'meta'>;
 
-export type ErrorResponseDescriptor = Pick<jsonrpc.ErrorObject, 'id' | 'error' | 'meta'>;
+export type ErrorResponseDescriptor = Pick<jsonrpc.ErrorObject, 'id' | 'meta'> & {
+	error: Omit<jsonrpc.SerializedJsonRpcError, 'code'> & { code?: ErrorCode };
+};
 
 export type JsonRpcRequest = jsonrpc.RequestObject | jsonrpc.NotificationObject;
 export type JsonRpcResponse = jsonrpc.SuccessObject | jsonrpc.ErrorObject;
@@ -58,7 +61,7 @@ export function parseMessage(message: unknown): jsonrpc.JsonRpc {
 		return message;
 	}
 
-	throw jsonrpc.error(null, jsonrpc.JsonRpcError.invalidRequest(message));
+	throw jsonrpc.error(null, jsonrpc.JsonRpcError.invalidRequest(message as jsonrpc.Defined));
 }
 
 export async function sendInvalidRequestError(): Promise<void> {
@@ -86,16 +89,16 @@ export async function sendMethodNotFound(id: jsonrpc.ID): Promise<void> {
 }
 
 export async function errorResponse(
-	{ error: { message, code = -32000, data = {} }, id, meta }: ErrorResponseDescriptor,
+	{ error: { message, code = ErrorCode.SERVER_ERROR, data = {} }, id, meta }: ErrorResponseDescriptor,
 	req?: RequestContext,
 ): Promise<void> {
 	const { logger } = req?.context || {};
 
-	if (logger?.hasEntries()) {
-		data.logs = logger.getLogs();
-	}
-
-	const rpc = jsonrpc.error(id, new jsonrpc.JsonRpcError(message, code, data), meta);
+	const rpc = jsonrpc.error(
+		id,
+		new jsonrpc.JsonRpcError(message, code, logger?.hasEntries() ? { ...data, logs: logger.getLogs() } : data),
+		meta,
+	);
 
 	await ipcChannel.send(rpc);
 }

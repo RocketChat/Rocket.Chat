@@ -8,9 +8,9 @@ import type {
 	VideoConfData,
 	VideoConfDataExtended,
 } from '@rocket.chat/apps-engine/definition/videoConfProviders';
+import { ErrorCode } from '@rocket.chat/apps/protocol/dist/framing/errors';
 
 import type { ProxiedApp } from '../ProxiedApp';
-import { JSONRPC_METHOD_NOT_FOUND } from '../runtime/base/BaseRuntimeSubprocessController';
 import type { AppLogStorage } from '../storage';
 
 export class AppVideoConfProvider {
@@ -89,7 +89,7 @@ export class AppVideoConfProvider {
 
 			return result as string | boolean | Array<IBlock> | undefined;
 		} catch (e) {
-			if (e?.code === JSONRPC_METHOD_NOT_FOUND) {
+			if (e?.code === ErrorCode.METHOD_NOT_FOUND) {
 				if (method === AppMethod._VIDEOCONF_IS_CONFIGURED) {
 					return true;
 				}

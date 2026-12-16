@@ -10,8 +10,8 @@ subprocess (`packages/apps/base-runtime/`, run by `node-runtime`).
 - **Design detail and delivery plan:**
   [`docs/proposals/apps-runtime-sdk-ipc`](../../../docs/proposals/apps-runtime-sdk-ipc/README.md)
 
-> **Status: this project holds the control frames, the JSON-RPC envelope and the two serialization
-> modules.** The app→host contract and the RPC machinery follow in later pull requests of the stack
+> **Status: this project holds the control frames, the JSON-RPC envelope, the error codes and the two
+> serialization modules.** The app→host contract and the RPC machinery follow in later pull requests of the stack
 > (see ADR 0014 and the delivery plan). The wire below is what the two sides speak today. Everything
 > marked ⏳ is a decision of ADR 0014 that is not delivered yet.
 
@@ -114,12 +114,15 @@ that the app supplies as an argument becomes a `targetAppId` field of the input.
 - **`framing/jsonrpc.ts`** defines the JSON-RPC envelope: the four object types, the factories, the
   type guards and `JsonRpcError`. Both sides import it by its subpath,
   `@rocket.chat/apps/protocol/dist/framing/jsonrpc`.
+- **`framing/errors.ts`** defines the closed set of error codes, the `error.data` shape of each code
+  and the helpers that turn a thrown value into the data and the message of a `-32000` error.
+  `framing/jsonrpc.ts` imports it.
 - **`serialization/sanitizer.ts`** is `sanitizeForIpc`, which runs before every send on both sides.
 - **`serialization/secureFields.ts`** is the marker, the descriptor and the mapper. The walk that
   applies the fields stays in `base-runtime`, which holds the app permissions.
 
 `src/index.ts` exports the control frames, the sanitizer and the secure-fields modules. It does not
-export `framing/jsonrpc`: both sides import that module by its subpath. The subprocess imports every
+export `framing/jsonrpc` or `framing/errors`: both sides import those modules by their subpaths. The subprocess imports every
 module it needs by its subpath.
 
 ## Layout
@@ -130,12 +133,13 @@ packages/apps/protocol/
 │   ├── index.ts              exports the control frames, the sanitizer and the secure fields
 │   ├── framing/
 │   │   ├── control.ts        _zPING / _zPONG + isControlFrame
+│   │   ├── errors.ts         the error codes and the data shape of each
 │   │   └── jsonrpc.ts        envelopes, factories, guards
 │   └── serialization/
 │       ├── sanitizer.ts      strips functions and App instances before a send
 │       └── secureFields.ts   the marker, the descriptor and the mapper
 ├── tests/
-│   ├── framing/              control.test.ts, jsonrpc.test.ts
+│   ├── framing/              control.test.ts, errors.test.ts, jsonrpc.test.ts
 │   └── serialization/        sanitizer.test.ts
 ├── tsconfig.json
 ├── tsconfig-tests.json
@@ -152,6 +156,6 @@ Constraints on what may live here:
 
 Everything here compiles `strict: true`, unlike the host and `base-runtime`.
 
-The app→host contract, the RPC machinery and the closed set of error codes follow in later pull
+The app→host contract and the RPC machinery follow in later pull
 requests of the stack. [ADR 0014](../../../docs/adr/0014-apps-subprocess-protocol.md) records the
 decisions.
