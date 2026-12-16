@@ -817,6 +817,24 @@ describe('XMPPServerService: chat states', () => {
 		expect(await presenceResent(since, 0)).toEqual([]);
 	});
 
+	it('counts a change made while XMPP is off only by the value presence has when XMPP comes back (presence R9)', async () => {
+		// On when XMPP last ran and on when it comes back: nothing is owed, whatever happened in between
+		await changeSettings({ XMPP_Server_Enabled: false });
+		await changeSettings({ XMPP_Server_Presence_Enabled: false });
+		await changeSettings({ XMPP_Server_Presence_Enabled: true });
+		let since = inbound.length;
+		await changeSettings({ XMPP_Server_Enabled: true });
+		expect(await presenceResent(since, 0)).toEqual([]);
+
+		// Off when XMPP last ran and on when it comes back: presence is turned back on
+		await changeSettings({ XMPP_Server_Presence_Enabled: false });
+		await changeSettings({ XMPP_Server_Enabled: false });
+		await changeSettings({ XMPP_Server_Presence_Enabled: true });
+		since = inbound.length;
+		await changeSettings({ XMPP_Server_Enabled: true });
+		expect(await presenceResent(since, everyLocalUser.length)).toEqual(withCaps(everyLocalUser, localUserCapsVer(true)));
+	});
+
 	it('sends no presence when presence is turned off while a resend reads the DMs (presence R5)', async () => {
 		const { release, reading } = holdNextDmRead();
 		const since = inbound.length;
@@ -956,7 +974,9 @@ describe('XMPPServerService: chat states', () => {
 		await discoInfo('bob@b.localhost/pc', 'alice@a.localhost');
 
 		const seenByBob = presenceReceived(since, { from: 'alice@a.localhost', to: 'bob@b.localhost' }).map(describePresence);
-		expect(seenByBob[seenByBob.length - 1]).toEqual({ from: 'alice@a.localhost', to: 'bob@b.localhost', ver: localUserCapsVer(true) });
+		// The broadcast of the change, then the answer to the probe, both with the status alice has now
+		const available = { from: 'alice@a.localhost', to: 'bob@b.localhost', ver: localUserCapsVer(true) };
+		expect(seenByBob).toEqual([available, available]);
 	});
 
 	it('ignores a subscription request to a username that does not exist (presence R3)', async () => {

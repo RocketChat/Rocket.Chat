@@ -86,7 +86,10 @@ a bot.
   restarts with the change, every local user's current presence (R1), `unavailable`
   included, MUST be sent to each of their DM partners, so that no partner keeps an
   availability or caps from before it was turned off. A service that starts with it on sends
-  nothing until a status changes (Q1) (XEP-0115 §6.1).
+  nothing until a status changes (Q1). While `XMPP_Server_Enabled` is off, a change of the
+  setting is not applied: when XMPP is turned back on, presence counts as turned back on
+  only if it is on then and was off when XMPP was last running, so turning it off and on in
+  between sends nothing (XEP-0115 §6.1).
 
 ## Design
 
