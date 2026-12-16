@@ -45,7 +45,7 @@ const RoomListCollapser = ({
 
 	// Shown whenever the expanded group has a filter, even one that hides nothing right now, so the filter is seen.
 	const filterChip =
-		!group.collapsed && group.activityFilterHours ? (
+		!group.collapsed && !noncollapsible && group.activityFilterHours ? (
 			<RoomListActivityFilterChip
 				activityFilterHours={group.activityFilterHours}
 				inactiveCount={group.inactiveCount}

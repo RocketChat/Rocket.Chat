@@ -156,8 +156,9 @@ export const useRoomList = ({
 				const keepUnreadsOnTop = hasUnreadOptions && Boolean(category ? category.keepUnreadsOnTop : isKeepUnreadsOnTop(key));
 				// A search by name lists every match, so while there is one the activity filter is lifted along
 				// with the collapsed state.
-				const activityFilterHours = text ? undefined : getActivityFilterHours(key);
-				const showingInactive = activityFilterHours !== undefined && liftedFilters?.[key] === activityFilterHours;
+				const activityFilterHours = getActivityFilterHours(key);
+				const appliedFilterHours = text ? undefined : activityFilterHours;
+				const showingInactive = appliedFilterHours !== undefined && liftedFilters?.[key] === appliedFilterHours;
 				const allRooms = [...set];
 				// A collapsed group still shows the room currently open, so the user can locate themselves in the
 				// sidebar, plus its unread rooms when "Show unreads" is enabled.
@@ -166,7 +167,7 @@ export const useRoomList = ({
 				// currently open always stays. A room with no date at all is kept
 				// rather than guessed at. The inactive rooms are counted even while they are shown or the group is
 				// collapsed, so the chip and the announcement can say how many the filter hides.
-				const activeSince = activityFilterHours ? now - activityFilterHours * HOUR : undefined;
+				const activeSince = appliedFilterHours ? now - appliedFilterHours * HOUR : undefined;
 				const isInactive = (room: SubscriptionWithRoom) =>
 					activeSince !== undefined && room.rid !== openedRoom && !isUnreadRoom(room) && (getLastActivity(room) ?? Infinity) < activeSince;
 				const activeRooms: SubscriptionWithRoom[] = [];

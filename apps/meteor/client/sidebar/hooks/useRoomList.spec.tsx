@@ -540,6 +540,21 @@ describe('the activity filter', () => {
 		expect(namesOf(group)).toEqual(['quiet-read', 'quiet-unread', 'recent-read']);
 	});
 
+	it('lists every match during a search, keeping the saved window', async () => {
+		const { result } = renderHook(() => useRoomList({ collapsedGroups: [], filterText: 'read' }), {
+			wrapper: getWrapperSettings({
+				rooms: channels,
+				sidebarGroupByType: true,
+				sidebarCategories: [{ _id: 'Channels', name: 'Channels', default: true, activityFilterHours: 24 }],
+			}).build(),
+		});
+
+		await waitFor(() => expect(channelsGroupOf(result.current.groups)?.activityFilterHours).toBe(24));
+		const group = channelsGroupOf(result.current.groups);
+		expect(namesOf(group)).toHaveLength(channels.length);
+		expect(group?.inactiveCount).toBe(0);
+	});
+
 	it('keeps a room whose last activity is exactly on the cutoff', async () => {
 		const now = Date.now();
 		jest.spyOn(Date, 'now').mockReturnValue(now);

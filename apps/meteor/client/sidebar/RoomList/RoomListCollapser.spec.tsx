@@ -173,7 +173,7 @@ const FilterListWrapper = ({ children }: { children: ReactNode }) => (
 	</FilterAppRoot>
 );
 
-const renderFilteredCollapser = (overrides: Partial<SidebarRoomListGroup> = {}) => {
+const renderFilteredCollapser = (overrides: Partial<SidebarRoomListGroup> = {}, { noncollapsible = false } = {}) => {
 	const handlers = { onClick: jest.fn(), onToggleInactive: jest.fn(), onActivityFilterChange: jest.fn() };
 
 	render(
@@ -183,6 +183,7 @@ const renderFilteredCollapser = (overrides: Partial<SidebarRoomListGroup> = {}) 
 			canMoveDown
 			onMoveUp={jest.fn()}
 			onMoveDown={jest.fn()}
+			noncollapsible={noncollapsible}
 			{...handlers}
 		/>,
 		{ wrapper: FilterListWrapper },
@@ -250,6 +251,12 @@ describe('the activity filter chip', () => {
 
 	it('is absent while the group is collapsed', () => {
 		renderFilteredCollapser({ collapsed: true });
+
+		expect(screen.queryByRole('button', { name: /filter:/i })).not.toBeInTheDocument();
+	});
+
+	it('is absent while a search lists every match', () => {
+		renderFilteredCollapser({}, { noncollapsible: true });
 
 		expect(screen.queryByRole('button', { name: /filter:/i })).not.toBeInTheDocument();
 	});
