@@ -73,11 +73,11 @@ describe('deprecationWarningLogger', () => {
 				const logger = loadLogger();
 				const res = new Response();
 
-				logger.apiDeprecationLogger.endpoint('/v1/foo', '9.0.0', res);
+				logger.apiDeprecationLogger.endpoint('/v1/foo', '10.0.0', res);
 
-				const message = 'The endpoint "/v1/foo" is deprecated and will be removed on version 9.0.0';
-				expect(deprecationHeaders(res)).to.deep.equal({ type: 'endpoint-deprecation', message, version: '9.0.0' });
-				expect(logger.warn.API.calledOnceWithExactly({ msg: message, endpoint: '/v1/foo', version: '9.0.0', info: '' })).to.be.true;
+				const message = 'The endpoint "/v1/foo" is deprecated and will be removed on version 10.0.0';
+				expect(deprecationHeaders(res)).to.deep.equal({ type: 'endpoint-deprecation', message, version: '10.0.0' });
+				expect(logger.warn.API.calledOnceWithExactly({ msg: message, endpoint: '/v1/foo', version: '10.0.0', info: '' })).to.be.true;
 				const labels = { type: 'deprecation', kind: 'endpoint', name: '/v1/foo' };
 				expect(logger.metrics.deprecations.inc.calledOnceWithExactly(labels)).to.be.true;
 				expect(logger.metrics.deprecationsTotal.inc.calledOnceWithExactly(labels)).to.be.true;
@@ -87,9 +87,9 @@ describe('deprecationWarningLogger', () => {
 				const logger = loadLogger();
 				const res = new Response();
 
-				logger.apiDeprecationLogger.endpoint('/v1/foo', '9.0.0', res, 'use /v1/bar instead');
+				logger.apiDeprecationLogger.endpoint('/v1/foo', '10.0.0', res, 'use /v1/bar instead');
 
-				const message = 'The endpoint "/v1/foo" is deprecated and will be removed on version 9.0.0 (use /v1/bar instead)';
+				const message = 'The endpoint "/v1/foo" is deprecated and will be removed on version 10.0.0 (use /v1/bar instead)';
 				expect(res.headers.get('x-deprecation-message')).to.equal(message);
 				expect(logger.warn.API.firstCall.args[0]).to.include({ msg: message, info: 'use /v1/bar instead' });
 			});
@@ -97,7 +97,7 @@ describe('deprecationWarningLogger', () => {
 			it('should still warn and count when there is no response to write headers to', () => {
 				const logger = loadLogger();
 
-				logger.apiDeprecationLogger.endpoint('/v1/foo', '9.0.0', undefined);
+				logger.apiDeprecationLogger.endpoint('/v1/foo', '10.0.0', undefined);
 
 				expect(logger.warn.API.calledOnce).to.be.true;
 				expect(logger.metrics.deprecations.inc.calledOnce).to.be.true;
@@ -109,11 +109,12 @@ describe('deprecationWarningLogger', () => {
 				const logger = loadLogger();
 				const res = new Response();
 
-				logger.apiDeprecationLogger.parameter('/v1/foo', 'bar', '9.0.0', res);
+				logger.apiDeprecationLogger.parameter('/v1/foo', 'bar', '10.0.0', res);
 
-				const message = 'The parameter "bar" in the endpoint "/v1/foo" is deprecated and will be removed on version 9.0.0';
-				expect(deprecationHeaders(res)).to.deep.equal({ type: 'parameter-deprecation', message, version: '9.0.0' });
-				expect(logger.warn.API.calledOnceWithExactly({ msg: message, endpoint: '/v1/foo', parameter: 'bar', version: '9.0.0' })).to.be.true;
+				const message = 'The parameter "bar" in the endpoint "/v1/foo" is deprecated and will be removed on version 10.0.0';
+				expect(deprecationHeaders(res)).to.deep.equal({ type: 'parameter-deprecation', message, version: '10.0.0' });
+				expect(logger.warn.API.calledOnceWithExactly({ msg: message, endpoint: '/v1/foo', parameter: 'bar', version: '10.0.0' })).to.be
+					.true;
 				const labels = { type: 'parameter-deprecation', kind: 'endpoint', name: '/v1/foo', params: 'bar' };
 				expect(logger.metrics.deprecations.inc.calledOnceWithExactly(labels)).to.be.true;
 				expect(logger.metrics.deprecationsTotal.inc.calledOnceWithExactly(labels)).to.be.true;
@@ -124,9 +125,9 @@ describe('deprecationWarningLogger', () => {
 				const res = new Response();
 				const messageGenerator = sinon.stub().returns('custom parameter message');
 
-				logger.apiDeprecationLogger.parameter('/v1/foo', 'bar', '9.0.0', res, messageGenerator);
+				logger.apiDeprecationLogger.parameter('/v1/foo', 'bar', '10.0.0', res, messageGenerator);
 
-				expect(messageGenerator.calledOnceWithExactly({ parameter: 'bar', endpoint: '/v1/foo', version: '9.0.0' })).to.be.true;
+				expect(messageGenerator.calledOnceWithExactly({ parameter: 'bar', endpoint: '/v1/foo', version: '10.0.0' })).to.be.true;
 				expect(res.headers.get('x-deprecation-message')).to.equal('custom parameter message');
 				expect(logger.warn.API.firstCall.args[0]).to.include({ msg: 'custom parameter message' });
 			});
@@ -137,11 +138,12 @@ describe('deprecationWarningLogger', () => {
 				const logger = loadLogger();
 				const res = new Response();
 
-				logger.apiDeprecationLogger.deprecatedParameterUsage('/v1/foo', 'bar', '9.0.0', res);
+				logger.apiDeprecationLogger.deprecatedParameterUsage('/v1/foo', 'bar', '10.0.0', res);
 
-				const message = 'The usage of the endpoint "/v1/foo" is deprecated and will be removed on version 9.0.0';
-				expect(deprecationHeaders(res)).to.deep.equal({ type: 'invalid-usage', message, version: '9.0.0' });
-				expect(logger.warn.API.calledOnceWithExactly({ msg: message, endpoint: '/v1/foo', parameter: 'bar', version: '9.0.0' })).to.be.true;
+				const message = 'The usage of the endpoint "/v1/foo" is deprecated and will be removed on version 10.0.0';
+				expect(deprecationHeaders(res)).to.deep.equal({ type: 'invalid-usage', message, version: '10.0.0' });
+				expect(logger.warn.API.calledOnceWithExactly({ msg: message, endpoint: '/v1/foo', parameter: 'bar', version: '10.0.0' })).to.be
+					.true;
 				const labels = { type: 'invalid-usage', kind: 'endpoint', name: '/v1/foo', params: 'bar' };
 				expect(logger.metrics.deprecations.inc.calledOnceWithExactly(labels)).to.be.true;
 				expect(logger.metrics.deprecationsTotal.inc.calledOnceWithExactly(labels)).to.be.true;
@@ -152,9 +154,9 @@ describe('deprecationWarningLogger', () => {
 				const res = new Response();
 				const messageGenerator = sinon.stub().returns('custom usage message');
 
-				logger.apiDeprecationLogger.deprecatedParameterUsage('/v1/foo', 'bar', '9.0.0', res, messageGenerator);
+				logger.apiDeprecationLogger.deprecatedParameterUsage('/v1/foo', 'bar', '10.0.0', res, messageGenerator);
 
-				expect(messageGenerator.calledOnceWithExactly({ parameter: 'bar', endpoint: '/v1/foo', version: '9.0.0' })).to.be.true;
+				expect(messageGenerator.calledOnceWithExactly({ parameter: 'bar', endpoint: '/v1/foo', version: '10.0.0' })).to.be.true;
 				expect(res.headers.get('x-deprecation-message')).to.equal('custom usage message');
 			});
 		});
@@ -165,14 +167,14 @@ describe('deprecationWarningLogger', () => {
 			it('should point to a single replacement endpoint', () => {
 				const logger = loadLogger();
 
-				logger.methodDeprecationLogger.method('getFoo', '9.0.0', '/v1/foo');
+				logger.methodDeprecationLogger.method('getFoo', '10.0.0', '/v1/foo');
 
 				const replacement = 'Use the "/v1/foo" endpoint instead';
 				expect(
 					logger.warn.METHOD.calledOnceWithExactly({
-						msg: `The method "getFoo" is deprecated and will be removed on version 9.0.0 (${replacement})`,
+						msg: `The method "getFoo" is deprecated and will be removed on version 10.0.0 (${replacement})`,
 						method: 'getFoo',
-						version: '9.0.0',
+						version: '10.0.0',
 						replacement,
 					}),
 				).to.be.true;
@@ -184,10 +186,10 @@ describe('deprecationWarningLogger', () => {
 			it('should list every replacement endpoint', () => {
 				const logger = loadLogger();
 
-				logger.methodDeprecationLogger.method('getFoo', '9.0.0', ['/v1/foo', '/v1/bar']);
+				logger.methodDeprecationLogger.method('getFoo', '10.0.0', ['/v1/foo', '/v1/bar']);
 
 				expect(logger.warn.METHOD.firstCall.args[0]).to.include({
-					msg: 'The method "getFoo" is deprecated and will be removed on version 9.0.0 (Use the "/v1/foo" or "/v1/bar" endpoints instead)',
+					msg: 'The method "getFoo" is deprecated and will be removed on version 10.0.0 (Use the "/v1/foo" or "/v1/bar" endpoints instead)',
 					replacement: 'Use the "/v1/foo" or "/v1/bar" endpoints instead',
 				});
 			});
@@ -195,7 +197,7 @@ describe('deprecationWarningLogger', () => {
 			it('should leave a replacement that is not a path unquoted', () => {
 				const logger = loadLogger();
 
-				logger.methodDeprecationLogger.method('getFoo', '9.0.0', 'foo.get');
+				logger.methodDeprecationLogger.method('getFoo', '10.0.0', 'foo.get');
 
 				expect(logger.warn.METHOD.firstCall.args[0]).to.include({ replacement: 'Use the foo.get endpoint instead' });
 			});
@@ -203,10 +205,10 @@ describe('deprecationWarningLogger', () => {
 			it('should omit the replacement guidance when there is no replacement', () => {
 				const logger = loadLogger();
 
-				logger.methodDeprecationLogger.method('getFoo', '9.0.0', []);
+				logger.methodDeprecationLogger.method('getFoo', '10.0.0', []);
 
 				expect(logger.warn.METHOD.firstCall.args[0]).to.include({
-					msg: 'The method "getFoo" is deprecated and will be removed on version 9.0.0',
+					msg: 'The method "getFoo" is deprecated and will be removed on version 10.0.0',
 					replacement: '',
 				});
 			});
@@ -216,14 +218,14 @@ describe('deprecationWarningLogger', () => {
 			it('should warn and count the deprecated method parameter', () => {
 				const logger = loadLogger();
 
-				logger.methodDeprecationLogger.parameter('getFoo', 'bar', '9.0.0');
+				logger.methodDeprecationLogger.parameter('getFoo', 'bar', '10.0.0');
 
 				expect(
 					logger.warn.METHOD.calledOnceWithExactly({
-						msg: 'The parameter "bar" in the method "getFoo" is deprecated and will be removed on version 9.0.0',
+						msg: 'The parameter "bar" in the method "getFoo" is deprecated and will be removed on version 10.0.0',
 						method: 'getFoo',
 						parameter: 'bar',
-						version: '9.0.0',
+						version: '10.0.0',
 					}),
 				).to.be.true;
 				const labels = { type: 'parameter-deprecation', name: 'getFoo', params: 'bar' };
@@ -236,14 +238,14 @@ describe('deprecationWarningLogger', () => {
 			it('should warn and count the deprecated method usage', () => {
 				const logger = loadLogger();
 
-				logger.methodDeprecationLogger.deprecatedParameterUsage('getFoo', 'bar', '9.0.0');
+				logger.methodDeprecationLogger.deprecatedParameterUsage('getFoo', 'bar', '10.0.0');
 
 				expect(
 					logger.warn.METHOD.calledOnceWithExactly({
-						msg: 'The usage of the method "getFoo" is deprecated and will be removed on version 9.0.0',
+						msg: 'The usage of the method "getFoo" is deprecated and will be removed on version 10.0.0',
 						method: 'getFoo',
 						parameter: 'bar',
-						version: '9.0.0',
+						version: '10.0.0',
 					}),
 				).to.be.true;
 				const labels = { type: 'invalid-usage', name: 'getFoo', params: 'bar', kind: 'method' };
@@ -255,9 +257,9 @@ describe('deprecationWarningLogger', () => {
 				const logger = loadLogger();
 				const messageGenerator = sinon.stub().returns('custom method usage message');
 
-				logger.methodDeprecationLogger.deprecatedParameterUsage('getFoo', 'bar', '9.0.0', messageGenerator);
+				logger.methodDeprecationLogger.deprecatedParameterUsage('getFoo', 'bar', '10.0.0', messageGenerator);
 
-				expect(messageGenerator.calledOnceWithExactly({ parameter: 'bar', method: 'getFoo', version: '9.0.0' })).to.be.true;
+				expect(messageGenerator.calledOnceWithExactly({ parameter: 'bar', method: 'getFoo', version: '10.0.0' })).to.be.true;
 				expect(logger.warn.METHOD.firstCall.args[0]).to.include({ msg: 'custom method usage message' });
 			});
 		});
@@ -278,8 +280,8 @@ describe('deprecationWarningLogger', () => {
 			const logger = loadLogger({ TEST_MODE: 'true' });
 			const res = new Response();
 
-			expect(() => logger.apiDeprecationLogger.endpoint('/v1/foo', '9.0.0', res)).to.throw(
-				'The endpoint "/v1/foo" is deprecated and will be removed on version 9.0.0',
+			expect(() => logger.apiDeprecationLogger.endpoint('/v1/foo', '10.0.0', res)).to.throw(
+				'The endpoint "/v1/foo" is deprecated and will be removed on version 10.0.0',
 			);
 			expectNothingRecorded(logger);
 			expect(deprecationHeaders(res)).to.deep.equal(NO_DEPRECATION_HEADERS);
@@ -289,7 +291,7 @@ describe('deprecationWarningLogger', () => {
 			const logger = loadLogger({ TEST_MODE: 'true' });
 			const res = new Response();
 
-			expect(() => logger.apiDeprecationLogger.parameter('/v1/foo', 'bar', '9.0.0', res)).to.throw(
+			expect(() => logger.apiDeprecationLogger.parameter('/v1/foo', 'bar', '10.0.0', res)).to.throw(
 				'The parameter "bar" in the endpoint "/v1/foo" is deprecated',
 			);
 			expectNothingRecorded(logger);
@@ -300,7 +302,7 @@ describe('deprecationWarningLogger', () => {
 			const logger = loadLogger({ TEST_MODE: 'true' });
 			const res = new Response();
 
-			expect(() => logger.apiDeprecationLogger.deprecatedParameterUsage('/v1/foo', 'bar', '9.0.0', res)).to.throw(
+			expect(() => logger.apiDeprecationLogger.deprecatedParameterUsage('/v1/foo', 'bar', '10.0.0', res)).to.throw(
 				'The usage of the endpoint "/v1/foo" is deprecated',
 			);
 			expectNothingRecorded(logger);
@@ -310,11 +312,11 @@ describe('deprecationWarningLogger', () => {
 		it('should throw for every method deprecation without counting or warning', () => {
 			const logger = loadLogger({ TEST_MODE: 'true' });
 
-			expect(() => logger.methodDeprecationLogger.method('getFoo', '9.0.0', '/v1/foo')).to.throw('The method "getFoo" is deprecated');
-			expect(() => logger.methodDeprecationLogger.parameter('getFoo', 'bar', '9.0.0')).to.throw(
+			expect(() => logger.methodDeprecationLogger.method('getFoo', '10.0.0', '/v1/foo')).to.throw('The method "getFoo" is deprecated');
+			expect(() => logger.methodDeprecationLogger.parameter('getFoo', 'bar', '10.0.0')).to.throw(
 				'The parameter "bar" in the method "getFoo" is deprecated',
 			);
-			expect(() => logger.methodDeprecationLogger.deprecatedParameterUsage('getFoo', 'bar', '9.0.0')).to.throw(
+			expect(() => logger.methodDeprecationLogger.deprecatedParameterUsage('getFoo', 'bar', '10.0.0')).to.throw(
 				'The usage of the method "getFoo" is deprecated',
 			);
 			expect(() => logger.methodDeprecationLogger.warn('something old was used')).to.throw('something old was used');
@@ -327,8 +329,8 @@ describe('deprecationWarningLogger', () => {
 			const logger = loadLogger({ TEST_MODE: 'api' });
 			const res = new Response();
 
-			expect(() => logger.apiDeprecationLogger.endpoint('/v1/foo', '9.0.0', res)).not.to.throw();
-			expect(() => logger.methodDeprecationLogger.method('getFoo', '9.0.0', '/v1/foo')).not.to.throw();
+			expect(() => logger.apiDeprecationLogger.endpoint('/v1/foo', '10.0.0', res)).not.to.throw();
+			expect(() => logger.methodDeprecationLogger.method('getFoo', '10.0.0', '/v1/foo')).not.to.throw();
 
 			expect(res.headers.get('x-deprecation-type')).to.equal('endpoint-deprecation');
 			expect(logger.warn.API.calledOnce).to.be.true;
@@ -343,32 +345,32 @@ describe('deprecationWarningLogger', () => {
 			const logger = withThreshold('8.0.0');
 			const res = new Response();
 
-			expect(() => logger.apiDeprecationLogger.endpoint('/v1/foo', '9.0.0', res)).not.to.throw();
+			expect(() => logger.apiDeprecationLogger.endpoint('/v1/foo', '10.0.0', res)).not.to.throw();
 			expect(logger.warn.API.calledOnce).to.be.true;
 		});
 
 		it('should throw when the removal version equals the threshold', () => {
-			const logger = withThreshold('9.0.0');
+			const logger = withThreshold('10.0.0');
 			const res = new Response();
 
-			expect(() => logger.apiDeprecationLogger.endpoint('/v1/foo', '9.0.0', res)).to.throw(
-				'The endpoint "/v1/foo" is deprecated and will be removed on version 9.0.0',
+			expect(() => logger.apiDeprecationLogger.endpoint('/v1/foo', '10.0.0', res)).to.throw(
+				'The endpoint "/v1/foo" is deprecated and will be removed on version 10.0.0',
 			);
 			expectNothingRecorded(logger);
 			expect(deprecationHeaders(res)).to.deep.equal(NO_DEPRECATION_HEADERS);
 		});
 
 		it('should throw when the removal version is below the threshold', () => {
-			const logger = withThreshold('10.0.0');
+			const logger = withThreshold('11.0.0');
 
-			expect(() => logger.apiDeprecationLogger.parameter('/v1/foo', 'bar', '9.0.0', new Response())).to.throw(
+			expect(() => logger.apiDeprecationLogger.parameter('/v1/foo', 'bar', '10.0.0', new Response())).to.throw(
 				'The parameter "bar" in the endpoint "/v1/foo" is deprecated',
 			);
-			expect(() => logger.apiDeprecationLogger.deprecatedParameterUsage('/v1/foo', 'bar', '9.0.0', new Response())).to.throw(
+			expect(() => logger.apiDeprecationLogger.deprecatedParameterUsage('/v1/foo', 'bar', '10.0.0', new Response())).to.throw(
 				'The usage of the endpoint "/v1/foo" is deprecated',
 			);
-			expect(() => logger.methodDeprecationLogger.method('getFoo', '9.0.0', [])).to.throw('The method "getFoo" is deprecated');
-			expect(() => logger.methodDeprecationLogger.deprecatedParameterUsage('getFoo', 'bar', '9.0.0')).to.throw(
+			expect(() => logger.methodDeprecationLogger.method('getFoo', '10.0.0', [])).to.throw('The method "getFoo" is deprecated');
+			expect(() => logger.methodDeprecationLogger.deprecatedParameterUsage('getFoo', 'bar', '10.0.0')).to.throw(
 				'The usage of the method "getFoo" is deprecated',
 			);
 			expect(logger.warn.API.called).to.be.false;
@@ -376,9 +378,9 @@ describe('deprecationWarningLogger', () => {
 		});
 
 		it('should count a deprecated method parameter before throwing for it', () => {
-			const logger = withThreshold('9.0.0');
+			const logger = withThreshold('10.0.0');
 
-			expect(() => logger.methodDeprecationLogger.parameter('getFoo', 'bar', '9.0.0')).to.throw(
+			expect(() => logger.methodDeprecationLogger.parameter('getFoo', 'bar', '10.0.0')).to.throw(
 				'The parameter "bar" in the method "getFoo" is deprecated',
 			);
 
