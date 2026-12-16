@@ -1,21 +1,64 @@
+import type { ILivechatPriority } from '@rocket.chat/core-typings';
 import { LivechatPriority } from '@rocket.chat/models';
-import { isGETLivechatPrioritiesParams, isPUTLivechatPriority } from '@rocket.chat/rest-typings';
+import {
+	ajv,
+	isGETLivechatPrioritiesParams,
+	isPUTLivechatPriority,
+	validateBadRequestErrorResponse,
+	validateForbiddenErrorResponse,
+	validateNotFoundErrorResponse,
+	validateUnauthorizedErrorResponse,
+	validateSuccessResponse,
+} from '@rocket.chat/rest-typings';
+import type { PaginatedResult } from '@rocket.chat/rest-typings';
 
 import { API } from '../../../../../server/api';
+import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
 import { getPaginationItems } from '../../../../../server/api/lib/getPaginationItems';
 import { notifyOnLivechatPriorityChanged } from '../../../../../server/lib/notifyListener';
 import { findPriority, updatePriority } from './lib/priorities';
 
-API.v1.addRoute(
-	'livechat/priorities',
-	{
-		authRequired: true,
-		validateParams: isGETLivechatPrioritiesParams,
-		permissionsRequired: { GET: { permissions: ['manage-livechat-priorities', 'view-l-room'], operation: 'hasAny' } },
-		license: ['livechat-enterprise'],
+const priorityResponseSchema = {
+	type: 'object',
+	properties: {
+		_id: { type: 'string' },
+		name: { type: 'string' },
+		i18n: { type: 'string' },
+		sortItem: { type: 'number' },
+		dirty: { type: 'boolean' },
+		_updatedAt: { type: 'string' },
 	},
-	{
-		async get() {
+	required: ['_id', 'i18n', 'sortItem', 'dirty'],
+	additionalProperties: false,
+};
+
+const livechatPrioritiesEndpoints = API.v1
+	.get(
+		'livechat/priorities',
+		{
+			authRequired: true,
+			query: isGETLivechatPrioritiesParams,
+			permissionsRequired: { GET: { permissions: ['manage-livechat-priorities', 'view-l-room'], operation: 'hasAny' } },
+			license: ['livechat-enterprise'],
+			response: {
+				200: ajv.compile<PaginatedResult<{ priorities: ILivechatPriority[] }>>({
+					type: 'object',
+					properties: {
+						priorities: { type: 'array', items: priorityResponseSchema },
+						count: { type: 'number' },
+						offset: { type: 'number' },
+						total: { type: 'number' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['priorities', 'count', 'offset', 'total', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { offset, count } = await getPaginationItems(this.queryParams);
 			const { sort } = await this.parseJsonQuery();
 			const { text } = this.queryParams;
@@ -31,22 +74,26 @@ API.v1.addRoute(
 				}),
 			);
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/priorities/:priorityId',
-	{
-		authRequired: true,
-		permissionsRequired: {
-			GET: { permissions: ['manage-livechat-priorities', 'view-l-room'], operation: 'hasAny' },
-			PUT: { permissions: ['manage-livechat-priorities'], operation: 'hasAny' },
+	)
+	.get(
+		'livechat/priorities/:priorityId',
+		{
+			authRequired: true,
+			permissionsRequired: { GET: { permissions: ['manage-livechat-priorities', 'view-l-room'], operation: 'hasAny' } },
+			license: ['livechat-enterprise'],
+			response: {
+				200: ajv.compile<ILivechatPriority>({
+					...priorityResponseSchema,
+					properties: { ...priorityResponseSchema.properties, success: { type: 'boolean', enum: [true] } },
+					required: [...priorityResponseSchema.required, 'success'],
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+				404: validateNotFoundErrorResponse,
+			},
 		},
-		validateParams: { PUT: isPUTLivechatPriority },
-		license: ['livechat-enterprise'],
-	},
-	{
-		async get() {
+		async function action() {
 			const { priorityId } = this.urlParams;
 			const priority = await LivechatPriority.findOneById(priorityId);
 
@@ -56,7 +103,22 @@ API.v1.addRoute(
 
 			return API.v1.success(priority);
 		},
-		async put() {
+	)
+	.put(
+		'livechat/priorities/:priorityId',
+		{
+			authRequired: true,
+			permissionsRequired: ['manage-livechat-priorities'],
+			body: isPUTLivechatPriority,
+			license: ['livechat-enterprise'],
+			response: {
+				200: validateSuccessResponse,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { priorityId } = this.urlParams;
 
 			await updatePriority(priorityId, this.bodyParams);
@@ -65,21 +127,21 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/priorities.reset',
-	{
-		authRequired: true,
-		permissionsRequired: {
-			POST: { permissions: ['manage-livechat-priorities'], operation: 'hasAny' },
-			GET: { permissions: ['manage-livechat-priorities'], operation: 'hasAny' },
+	)
+	.post(
+		'livechat/priorities.reset',
+		{
+			authRequired: true,
+			permissionsRequired: ['manage-livechat-priorities'],
+			license: ['livechat-enterprise'],
+			response: {
+				200: validateSuccessResponse,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
 		},
-		license: ['livechat-enterprise'],
-	},
-	{
-		async post() {
+		async function action() {
 			if (!(await LivechatPriority.canResetPriorities())) {
 				return API.v1.failure();
 			}
@@ -92,8 +154,36 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-		async get() {
+	)
+	.get(
+		'livechat/priorities.reset',
+		{
+			authRequired: true,
+			permissionsRequired: ['manage-livechat-priorities'],
+			license: ['livechat-enterprise'],
+			response: {
+				200: ajv.compile<{ reset: boolean }>({
+					type: 'object',
+					properties: {
+						reset: { type: 'boolean' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['reset', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			return API.v1.success({ reset: await LivechatPriority.canResetPriorities() });
 		},
-	},
-);
+	);
+
+type LivechatPrioritiesEndpoints = ExtractRoutesFromAPI<typeof livechatPrioritiesEndpoints>;
+
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends LivechatPrioritiesEndpoints {}
+}

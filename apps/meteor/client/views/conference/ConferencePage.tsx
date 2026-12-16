@@ -2,9 +2,9 @@ import { useUserDisplayName } from '@rocket.chat/ui-client';
 import { useRoute, useSetModal, useUser } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
 
+import PageLoading from '../../components/PageLoading';
 import { asCallUrl } from '../../lib/utils/asCallUrl';
 import { useVideoConfOpenCall } from '../room/contextualBar/VideoConference/hooks/useVideoConfOpenCall';
-import PageLoading from '../root/PageLoading';
 import ConferencePageError from './ConferencePageError';
 
 const getQueryParams = () => {

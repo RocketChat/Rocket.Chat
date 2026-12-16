@@ -16,8 +16,9 @@ export type SMSProviderResult = {
 };
 
 export type SMSProviderResponse = {
-	headers: { [key: string]: string };
-	body: string | { success: boolean; error?: string };
+	statusCode: 200;
+	headers: Record<string, string>;
+	body: string;
 };
 
 export interface ISMSProviderConstructor {
