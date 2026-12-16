@@ -46,7 +46,7 @@ const actionsFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	position: 'relative',
-	zIndex: '$zIndex.raised',
+	zIndex: 'raised',
 	marginInlineEnd: 'auto',
 } as const;
 
