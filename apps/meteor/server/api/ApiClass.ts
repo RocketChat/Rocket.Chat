@@ -13,7 +13,7 @@ import {
 	validateInternalErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
-import type { JoinPathPattern, Method, AuthLoginResponse, LoginRequest } from '@rocket.chat/rest-typings';
+import type { Method, AuthLoginResponse, LoginRequest } from '@rocket.chat/rest-typings';
 import { wrapExceptions } from '@rocket.chat/tools';
 import type { ValidateFunction } from 'ajv';
 import type { Next } from 'hono';
@@ -40,7 +40,6 @@ import type {
 	InnerAction,
 	InternalError,
 	NotFoundResult,
-	Operations,
 	Options,
 	RateLimiterOptions,
 	SuccessResult,
@@ -638,7 +637,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 	> {
 		// any thrown refusal answers 403, so every typed route can answer it
 		const response = options.response && { ...options.response, 403: validateForbiddenErrorResponse };
-		this.addRoute([subpath], { tags: [], ...options, response, typed: true }, { [method.toLowerCase()]: { action } } as any);
+		this.registerRoute(method, subpath, { tags: [], ...options, response, typed: true }, action);
 		return this;
 	}
 
@@ -722,189 +721,103 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		return this.method('DELETE', subpath, options, action);
 	}
 
-	/**
-	 * @deprecated The addRoute method is deprecated. Please use the new route registration methods (get, post, put OR delete).
-	 */
-	addRoute<TSubPathPattern extends string>(
-		subpath: TSubPathPattern,
-		operations: Operations<JoinPathPattern<TBasePath, TSubPathPattern>>,
-	): void;
-
-	/**
-	 * @deprecated The addRoute method is deprecated. Please use the new route registration methods (get, post, put OR delete).
-	 */
-	addRoute<TSubPathPattern extends string, TPathPattern extends JoinPathPattern<TBasePath, TSubPathPattern>>(
-		subpaths: TSubPathPattern[],
-		operations: Operations<TPathPattern>,
-	): void;
-
-	/**
-	 * @deprecated The addRoute method is deprecated. Please use the new route registration methods (get, post, put OR delete).
-	 */
-	addRoute<TSubPathPattern extends string, TOptions extends Options>(
-		subpath: TSubPathPattern,
-		options: TOptions,
-		operations: Operations<JoinPathPattern<TBasePath, TSubPathPattern>, TOptions>,
-	): void;
-
-	/**
-	 * @deprecated The addRoute method is deprecated. Please use the new route registration methods (get, post, put OR delete).
-	 */
-	addRoute<TSubPathPattern extends string, TPathPattern extends JoinPathPattern<TBasePath, TSubPathPattern>, TOptions extends Options>(
-		subpaths: TSubPathPattern[],
-		options: TOptions,
-		operations: Operations<TPathPattern, TOptions>,
-	): void;
-
-	/**
-	 * @deprecated The addRoute method is deprecated. Please use the new route registration methods (get, post, put OR delete).
-	 */
-	public addRoute<
-		TSubPathPattern extends string,
-		TPathPattern extends JoinPathPattern<TBasePath, TSubPathPattern>,
-		TOptions extends Options,
-	>(subpaths: TSubPathPattern[], options: TOptions, endpoints?: Operations<TPathPattern, TOptions>): void {
-		// Note: required if the developer didn't provide options
-		if (endpoints === undefined) {
-			endpoints = options as unknown as Operations<TPathPattern>;
-			options = {} as TOptions;
-		}
-
-		const operations = endpoints;
-
+	private registerRoute(method: MinimalRoute['method'], route: string, options: TypedOptions, action: unknown): void {
 		checkPermissions(options);
 
-		// Allow for more than one route using the same option and endpoints
-		if (!Array.isArray(subpaths)) {
-			subpaths = [subpaths];
-		}
 		if (this.shouldAddRateLimitToRoute(options)) {
 			this.addRateLimiterRuleForRoutes({
-				routes: subpaths,
+				routes: [route],
 				rateLimiterOptions: options.rateLimiterOptions || defaultRateLimiterOptions,
-				endpoints: operations as unknown as string[],
+				endpoints: [method.toLowerCase()],
 			});
 		}
-		subpaths.forEach((route) => {
-			// Note: This is required due to Restivus calling `addRoute` in the constructor of itself
-			Object.keys(operations).forEach((method) => {
-				const _options = { ...options };
-				const { tags = ['Missing Documentation'] } = _options as Record<string, any>;
+		const _options = { ...options };
+		const operation: Record<string, any> = {};
+		const originalAction = action as (this: unknown) => Promise<unknown>;
 
-				if (typeof operations[method as keyof Operations<TPathPattern, TOptions>] === 'function') {
-					(operations as Record<string, any>)[method] = {
-						action: operations[method as keyof Operations<TPathPattern, TOptions>],
-					};
+		if (options.deprecation && shouldBreakInVersion(options.deprecation.version)) {
+			throw new ClientSafeError('error-deprecated', `The endpoint ${route} should be removed`);
+		}
+
+		// oxlint-disable-next-line @typescript-eslint/no-this-alias
+		const api = this;
+		operation.action = async function _internalRouteActionHandler() {
+			this.logger = logger;
+
+			const authToken = this.request.headers.get('x-auth-token');
+			this.token = hashLoginToken(String(authToken));
+
+			let result;
+
+			const connection = { ...generateConnection(this.requestIp, this.request.headers), token: this.token };
+			this.connection = connection;
+
+			try {
+				if (options.deprecation) {
+					parseDeprecation(this, options.deprecation);
+				}
+
+				if (
+					this.userId &&
+					(await api.processTwoFactor({
+						userId: this.userId,
+						request: this.request,
+						options: _options,
+						connection: connection as unknown as IMethodConnection,
+					}))
+				) {
+					this.twoFactorChecked = true;
+				}
+
+				this.parseJsonQuery = () => api.parseJsonQuery(this);
+
+				if (options.applyMeteorContext) {
+					result = await createMeteorInvocation(connection, this.userId, this.token).applyInvocation(() => originalAction.apply(this));
 				} else {
-					const extraOptions: Record<string, any> = { ...operations[method as keyof Operations<TPathPattern, TOptions>] } as Record<
-						string,
-						any
-					>;
-					delete extraOptions.action;
-					Object.assign(_options, extraOptions);
+					result = await originalAction.apply(this);
 				}
-				// Add a try/catch for each endpoint
-				const originalAction: (this: unknown) => Promise<unknown> = (
-					operations[method as keyof Operations<TPathPattern, TOptions>] as Record<string, any>
-				).action;
+			} catch (e: any) {
+				result = api.errorResult(e);
+			} finally {
+				delete Accounts._accountData[connection.id];
+			}
 
-				if (options.deprecation && shouldBreakInVersion(options.deprecation.version)) {
-					throw new ClientSafeError('error-deprecated', `The endpoint ${route} should be removed`);
+			return result;
+		} as InnerAction<any, any, any>;
+		// Allow the endpoints to make usage of the logger which respects the user's settings
+		operation.logger = logger;
+		this.router[method.toLowerCase() as 'get' | 'post' | 'put' | 'delete'](
+			`/${route}`.replaceAll('//', '/'),
+			_options,
+			authenticationMiddlewareForHono(this, {
+				authRequired: options.authRequired,
+				authOrAnonRequired: options.authOrAnonRequired,
+				userWithoutUsername: options.userWithoutUsername,
+				logger,
+			}),
+			permissionsMiddleware(_options),
+			licenseRequired(_options, License),
+			license(_options, License),
+			async (c: HonoContext, next: Next) => {
+				try {
+					await api.enforceRateLimit(
+						{ IPAddr: c.get('remoteAddress'), route: api.getFullRouteName(route, c.req.method.toLowerCase()) },
+						c.req.raw,
+						c.res,
+						c.get('user')?._id,
+					);
+				} catch (e) {
+					const { body, statusCode } = api.errorResult(e);
+					return c.json(body, statusCode, { 'Cache-Control': 'no-store', 'Pragma': 'no-cache' });
 				}
-
-				// oxlint-disable-next-line @typescript-eslint/no-this-alias
-				const api = this;
-				(operations[method as keyof Operations<TPathPattern, TOptions>] as Record<string, any>).action =
-					async function _internalRouteActionHandler() {
-						this.logger = logger;
-
-						const authToken = this.request.headers.get('x-auth-token');
-						this.token = hashLoginToken(String(authToken));
-
-						let result;
-
-						const connection = { ...generateConnection(this.requestIp, this.request.headers), token: this.token };
-						this.connection = connection;
-
-						try {
-							if (options.deprecation) {
-								parseDeprecation(this, options.deprecation);
-							}
-
-							if (_options.validateParams) {
-								const requestMethod = this.request.method as Method;
-								const validatorFunc =
-									typeof _options.validateParams === 'function' ? _options.validateParams : _options.validateParams[requestMethod];
-
-								if (validatorFunc && !validatorFunc(requestMethod === 'GET' ? this.queryParams : this.bodyParams)) {
-									throw new ClientSafeError('error-invalid-params', validatorFunc.errors?.map((error) => error.message).join('\n '));
-								}
-							}
-							if (
-								this.userId &&
-								(await api.processTwoFactor({
-									userId: this.userId,
-									request: this.request,
-									options: _options,
-									connection: connection as unknown as IMethodConnection,
-								}))
-							) {
-								this.twoFactorChecked = true;
-							}
-
-							this.parseJsonQuery = () => api.parseJsonQuery(this);
-
-							if (options.applyMeteorContext) {
-								result = await createMeteorInvocation(connection, this.userId, this.token).applyInvocation(() =>
-									originalAction.apply(this),
-								);
-							} else {
-								result = await originalAction.apply(this);
-							}
-						} catch (e: any) {
-							result = api.errorResult(e);
-						} finally {
-							delete Accounts._accountData[connection.id];
-						}
-
-						return result;
-					} as InnerAction<any, any, any>;
-				// Allow the endpoints to make usage of the logger which respects the user's settings
-				(operations[method as keyof Operations<TPathPattern, TOptions>] as Record<string, any>).logger = logger;
-				this.router[method.toLowerCase() as 'get' | 'post' | 'put' | 'delete'](
-					`/${route}`.replaceAll('//', '/'),
-					{ ..._options, tags } as TypedOptions,
-					authenticationMiddlewareForHono(this, {
-						authRequired: options.authRequired,
-						authOrAnonRequired: options.authOrAnonRequired,
-						userWithoutUsername: options.userWithoutUsername,
-						logger,
-					}),
-					permissionsMiddleware(_options as TypedOptions),
-					licenseRequired(_options as TypedOptions, License),
-					license(_options as TypedOptions, License),
-					async (c: HonoContext, next: Next) => {
-						try {
-							await api.enforceRateLimit(
-								{ IPAddr: c.get('remoteAddress'), route: api.getFullRouteName(route, c.req.method.toLowerCase()) },
-								c.req.raw,
-								c.res,
-								c.get('user')?._id,
-							);
-						} catch (e) {
-							const { body, statusCode } = api.errorResult(e);
-							return c.json(body, statusCode, { 'Cache-Control': 'no-store', 'Pragma': 'no-cache' });
-						}
-						return next();
-					},
-					(operations[method as keyof Operations<TPathPattern, TOptions>] as Record<string, any>).action,
-				);
-				this._routes.push({
-					path: route,
-					options: _options,
-					endpoints: operations[method as keyof Operations<TPathPattern, TOptions>] as unknown as Record<string, string>,
-				});
-			});
+				return next();
+			},
+			operation.action,
+		);
+		this._routes.push({
+			path: route,
+			options: _options,
+			endpoints: operation,
 		});
 	}
 

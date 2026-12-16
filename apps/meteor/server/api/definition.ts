@@ -3,7 +3,7 @@ import type { IncomingMessage } from 'node:http';
 import type { IUser, LicenseModule, RequiredField } from '@rocket.chat/core-typings';
 import type { OpenAPIDocumentation } from '@rocket.chat/http-router';
 import type { Logger } from '@rocket.chat/logger';
-import type { Method, MethodOf, OperationParams, OperationResult, PathPattern, UrlParams } from '@rocket.chat/rest-typings';
+import type { Method, OperationParams, OperationResult, PathPattern, UrlParams } from '@rocket.chat/rest-typings';
 import type { ValidateFunction } from 'ajv';
 
 import type { ITwoFactorOptions } from '../lib/2fa/code';
@@ -135,10 +135,6 @@ export type SharedOptions<TMethod extends string> = (
 			rateLimiterOptions?: RateLimiterOptions | boolean;
 	  }
 ) & {
-	/**
-	 * @deprecated The `validateParams` option is deprecated. Use `query` and/OR `body` instead.
-	 */
-	validateParams?: ValidateFunction | { [key in TMethod]?: ValidateFunction };
 	authOrAnonRequired?: true;
 	deprecation?: {
 		version: DeprecationLoggerNextPlannedVersion;
@@ -163,23 +159,10 @@ export type ActionThis<TMethod extends Method, TPathPattern extends PathPattern,
 	readonly response: Response;
 	// TODO make it unsafe
 	readonly queryParams: TMethod extends 'GET'
-		? TOptions extends { validateParams: ValidateFunction<infer T> }
-			? T
-			: TOptions extends { validateParams: { GET: ValidateFunction<infer T> } }
-				? T
-				: Partial<OperationParams<TMethod, TPathPattern>> & { offset?: number; count?: number }
+		? Partial<OperationParams<TMethod, TPathPattern>> & { offset?: number; count?: number }
 		: Record<string, string>;
 	// TODO make it unsafe
-	readonly bodyParams: TMethod extends 'GET'
-		? Record<string, unknown>
-		: TOptions extends { validateParams: ValidateFunction<infer T> }
-			? T
-			: TOptions extends { validateParams: infer V }
-				? V extends { [key in TMethod]: ValidateFunction<infer T> }
-					? T
-					: Partial<OperationParams<TMethod, TPathPattern>>
-				: // TODO remove the extra (optionals) params when all the endpoints that use these are typed correctly
-					Partial<OperationParams<TMethod, TPathPattern>>;
+	readonly bodyParams: TMethod extends 'GET' ? Record<string, unknown> : Partial<OperationParams<TMethod, TPathPattern>>;
 	readonly request: Request;
 	readonly incoming: IncomingMessage;
 
@@ -241,24 +224,6 @@ export type InnerAction<TMethod extends Method, TPathPattern extends PathPattern
 
 type Mutable<Immutable> = {
 	-readonly [key in keyof Immutable]: Immutable[key];
-};
-
-type Operation<TMethod extends Method, TPathPattern extends PathPattern, TEndpointOptions> =
-	| Action<TMethod, TPathPattern, TEndpointOptions>
-	| ({
-			action: Action<TMethod, TPathPattern, TEndpointOptions>;
-	  } & { twoFactorRequired: boolean });
-
-type ActionOperation<TMethod extends Method, TPathPattern extends PathPattern, TEndpointOptions extends Options = object> = {
-	action: Action<TMethod, TPathPattern, TEndpointOptions>;
-} & TEndpointOptions;
-
-export type Operations<TPathPattern extends PathPattern, TOptions extends Options = object> = {
-	[M in MethodOf<TPathPattern> as Lowercase<M>]: Operation<Uppercase<M>, TPathPattern, TOptions>;
-};
-
-export type ActionOperations<TPathPattern extends PathPattern, TOptions extends Options = object> = {
-	[M in MethodOf<TPathPattern> as Lowercase<M>]: ActionOperation<Uppercase<M>, TPathPattern, TOptions>;
 };
 
 type Range<N extends number, Result extends number[] = []> = Result['length'] extends N
