@@ -1,7 +1,7 @@
+import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
 import { createSearchIndexDeleteStreams } from './searchIndexDeleteStreams';
 import type { SearchIndexDeleteHandlers } from './searchIndexDeleteStreams';
 import { createSearchIndexWriter } from './searchIndexWriter';
-import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
 
 const setup = (maxRooms?: number) => {
 	const handlers = new Map<string, SearchIndexDeleteHandlers>();

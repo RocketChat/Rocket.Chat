@@ -1,12 +1,12 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
+import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
+import { createSyncMessagesServerMock } from '../../../tests/mocks/client/syncMessagesServerMock';
+import type { AnySyncMessagesParams } from '../../../tests/mocks/client/syncMessagesServerMock';
 import { createSearchIndexCrawler } from './searchIndexCrawler';
 import type { SyncMessagesRateLimit } from './searchIndexCrawler';
 import { createSearchIndexScheduler, DEFAULT_PAUSE_MS } from './searchIndexScheduler';
 import type { SearchIndexRoom } from './searchIndexScheduler';
-import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
-import { createSyncMessagesServerMock } from '../../../tests/mocks/client/syncMessagesServerMock';
-import type { AnySyncMessagesParams } from '../../../tests/mocks/client/syncMessagesServerMock';
 
 const NOW = Date.parse('2026-10-26T12:00:00Z');
 const HOUR = 60 * 60 * 1000;

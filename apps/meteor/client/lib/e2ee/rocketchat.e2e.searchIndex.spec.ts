@@ -1,6 +1,13 @@
 import type { E2EESearchSettings, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 import { waitFor } from '@testing-library/react';
 
+import { SubscriptionsCachedStore } from '../../cachedStores/SubscriptionsCachedStore';
+import { Rooms, Subscriptions } from '../../stores';
+import { roomMessageDeletes } from '../e2eeSearch/roomMessageDeletes';
+import { deriveSearchIndexWrapKey } from '../e2eeSearch/searchIndexSession';
+import { createSearchIndexSyncTimeStore } from '../e2eeSearch/searchIndexSyncTime';
+import { sdk } from '../SDKClient';
+import { settings } from '../settings';
 import { generate } from './crypto/rsa';
 import {
 	e2e,
@@ -12,13 +19,6 @@ import {
 	startIndexingSearchRoom,
 } from './rocketchat.e2e';
 import { E2ERoom } from './rocketchat.e2e.room';
-import { SubscriptionsCachedStore } from '../../cachedStores/SubscriptionsCachedStore';
-import { Rooms, Subscriptions } from '../../stores';
-import { sdk } from '../SDKClient';
-import { roomMessageDeletes } from '../e2eeSearch/roomMessageDeletes';
-import { deriveSearchIndexWrapKey } from '../e2eeSearch/searchIndexSession';
-import { createSearchIndexSyncTimeStore } from '../e2eeSearch/searchIndexSyncTime';
-import { settings } from '../settings';
 
 jest.mock('@rocket.chat/ui-client', () => ({
 	...jest.requireActual('@rocket.chat/ui-client'),

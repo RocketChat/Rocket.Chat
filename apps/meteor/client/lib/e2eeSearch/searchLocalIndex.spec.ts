@@ -1,7 +1,7 @@
 import type { E2EESearchHit, E2EESearchQuery, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 
-import { searchLocalIndex } from './searchLocalIndex';
 import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
+import { searchLocalIndex } from './searchLocalIndex';
 
 const createBackend = (hits: E2EESearchHit[] = []) =>
 	({

@@ -4,9 +4,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-import MessageSearchTab from './MessageSearchTab';
 import { createFakeMessage } from '../../../../../tests/mocks/data';
 import { expectListKeyboard, listWrapper } from '../../../../../tests/mocks/utils/listContract';
+import MessageSearchTab from './MessageSearchTab';
 
 const messages: IMessage[] = [
 	createFakeMessage({ _id: 'first', msg: 'first result', ts: new Date('2026-11-17T10:00:00Z') }),

@@ -2,10 +2,10 @@ import type { ISearchIndexBackend } from '@rocket.chat/desktop-api';
 import { useTranslation, useUser } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 
-import { useLocalSearchIndexVersion } from './useLocalSearchIndexChanges';
 import { MAX_LOCAL_SEARCH_LIMIT, searchLocalIndex } from '../../../../../lib/e2eeSearch/searchLocalIndex';
 import { Messages, Users } from '../../../../../stores';
 import { useRoom } from '../../../contexts/RoomContext';
+import { useLocalSearchIndexVersion } from './useLocalSearchIndexChanges';
 
 const indexIds = new WeakMap<ISearchIndexBackend, number>();
 let lastIndexId = 0;

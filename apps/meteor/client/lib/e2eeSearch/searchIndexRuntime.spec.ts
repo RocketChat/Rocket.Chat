@@ -1,6 +1,8 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import type { E2EESearchIndexEvent, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 
+import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
+import { createSyncMessagesServerMock } from '../../../tests/mocks/client/syncMessagesServerMock';
 import {
 	backfillMonthsToMaxAgeMs,
 	createSearchIndexRuntime,
@@ -11,8 +13,6 @@ import {
 } from './searchIndexRuntime';
 import type { SearchIndexTuning } from './searchIndexRuntime';
 import type { SearchIndexScheduler } from './searchIndexScheduler';
-import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
-import { createSyncMessagesServerMock } from '../../../tests/mocks/client/syncMessagesServerMock';
 
 const NOW = Date.parse('2026-10-26T12:00:00Z');
 const YEAR = 365 * 24 * 60 * 60 * 1000;

@@ -3,9 +3,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import LocalMessageSearchResults from './LocalMessageSearchResults';
 import { expectListKeyboard } from '../../../../../../tests/mocks/utils/listContract';
 import { setMessageJumpQueryStringParameter } from '../../../../../lib/utils/setMessageJumpQueryStringParameter';
+import LocalMessageSearchResults from './LocalMessageSearchResults';
 
 const mockLoadedMessages = new Map<string, unknown>();
 

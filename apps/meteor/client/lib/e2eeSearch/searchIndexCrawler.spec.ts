@@ -1,10 +1,10 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
-import { createSearchIndexCrawler } from './searchIndexCrawler';
-import type { SyncMessagesPage, SyncMessagesParams } from './searchIndexCrawler';
 import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
 import { createSyncMessagesServerMock } from '../../../tests/mocks/client/syncMessagesServerMock';
 import type { SyncMessagesServerMock } from '../../../tests/mocks/client/syncMessagesServerMock';
+import { createSearchIndexCrawler } from './searchIndexCrawler';
+import type { SyncMessagesPage, SyncMessagesParams } from './searchIndexCrawler';
 
 const NOW = Date.parse('2026-10-26T12:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;

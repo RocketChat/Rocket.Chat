@@ -1,7 +1,7 @@
+import { STORAGE_KEYS, getStoredItem, setStoredItem } from '../sdk/storage';
+import { sdk } from '../SDKClient';
 import * as Rsa from './crypto/rsa';
 import { e2e } from './rocketchat.e2e';
-import { sdk } from '../SDKClient';
-import { STORAGE_KEYS, getStoredItem, setStoredItem } from '../sdk/storage';
 
 jest.mock('@rocket.chat/ui-client', () => ({
 	...jest.requireActual('@rocket.chat/ui-client'),

@@ -2,9 +2,9 @@ import type { IOmnichannelRoom, IRoom, IRoomWithRetentionPolicy, ISubscription }
 import { DEFAULT_SLA_CONFIG, isRoomNativeFederated, LivechatPriorityWeight } from '@rocket.chat/core-typings';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
-import { sdk } from '../lib/SDKClient';
 import { PrivateCachedStore } from '../lib/cachedStores/CachedStore';
 import { subscriptionRemovals } from '../lib/e2eeSearch/subscriptionRemovals';
+import { sdk } from '../lib/SDKClient';
 import { Rooms, Subscriptions } from '../stores';
 
 const mapRoomFields = (room: IRoom | undefined) => ({

@@ -1,11 +1,11 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 
+import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
+import { generate } from '../e2ee/crypto/rsa';
 import { createSearchIndexRuntime, toSearchIndexRooms } from './searchIndexRuntime';
 import { createSearchIndexSession } from './searchIndexSession';
 import { createSearchIndexWriter } from './searchIndexWriter';
-import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
-import { generate } from '../e2ee/crypto/rsa';
 
 // The lifecycle rules, with the real session, writer and runtime over the FakeBackend.
 

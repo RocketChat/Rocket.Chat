@@ -4,9 +4,9 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
 import { createFakeSubscription } from '../../../tests/mocks/data';
 import * as banners from '../banners';
+import { sdk } from '../SDKClient';
 import { dispatchToastMessage } from '../toast';
 import { e2e } from './rocketchat.e2e';
-import { sdk } from '../SDKClient';
 import type { E2ERoom } from './rocketchat.e2e.room';
 
 jest.mock('@rocket.chat/ui-client', () => ({

@@ -1,8 +1,8 @@
 import type { E2EESearchOpenResult, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 import { Emitter } from '@rocket.chat/emitter';
 
-import { createSearchIndexSession, deriveSearchIndexWrapKey } from './searchIndexSession';
 import { generate } from '../e2ee/crypto/rsa';
+import { createSearchIndexSession, deriveSearchIndexWrapKey } from './searchIndexSession';
 
 const methods = ['open', 'upsert', 'remove', 'removeRoom', 'listRooms', 'search', 'getRoomState', 'setRoomState', 'stats', 'wipe'] as const;
 

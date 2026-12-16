@@ -5,13 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { UIEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import LocalMessageSearchHit from './LocalMessageSearchHit';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
 import { useMessageRowListNavigation } from '../../../../../hooks/useMessageRowListNavigation';
 import type { SearchListHit } from '../../../../../lib/e2eeSearch/serverSearchHits';
 import { LocalSearchResultList } from '../layout/LocalSearchResultList';
 import LocalSearchResultListFooter from '../layout/LocalSearchResultListFooter';
 import LocalSearchResultListItem from '../layout/LocalSearchResultListItem';
+import LocalMessageSearchHit from './LocalMessageSearchHit';
 
 type LocalMessageSearchResultsProps = {
 	id: string;

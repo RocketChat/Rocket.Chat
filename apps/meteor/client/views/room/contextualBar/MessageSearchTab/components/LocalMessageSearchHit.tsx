@@ -15,12 +15,12 @@ import { useFormatDateAndTime, useFormatTime, useUserDisplayName } from '@rocket
 import type { KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import SearchSnippetText from './SearchSnippetText';
 import { getSearchHitAuthor } from '../../../../../lib/e2eeSearch/searchHitAuthor';
 import type { SearchListHit } from '../../../../../lib/e2eeSearch/serverSearchHits';
 import { setMessageJumpQueryStringParameter } from '../../../../../lib/utils/setMessageJumpQueryStringParameter';
 import { Messages } from '../../../../../stores';
 import { useGoToThread } from '../../../hooks/useGoToThread';
+import SearchSnippetText from './SearchSnippetText';
 
 type LocalMessageSearchHitProps = {
 	hit: SearchListHit;
