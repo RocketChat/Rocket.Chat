@@ -132,7 +132,6 @@ export function StaticSelectElement({ block }: { block: UiKit.StaticSelectElemen
 		if (Platform.OS === 'ios') {
 			const labels = block.options.map((o) => o.text.text);
 			labels.push('Cancel');
-			// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unavailable in web workspace
 			ActionSheetIOS.showActionSheetWithOptions(
 				{ options: labels, cancelButtonIndex: labels.length - 1, title: block.placeholder?.text },
 				(index) => {

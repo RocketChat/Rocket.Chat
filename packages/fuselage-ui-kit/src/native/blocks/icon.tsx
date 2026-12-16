@@ -22,7 +22,6 @@ export function IconButtonElement({ block }: { block: UiKit.IconButtonElement })
 
 	const handlePress = () => {
 		if (block.url && UiKit.isSafeUrl(block.url)) {
-			// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unavailable in web workspace
 			Linking.openURL(block.url).catch(() => undefined);
 		} else {
 			onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value: block.value });

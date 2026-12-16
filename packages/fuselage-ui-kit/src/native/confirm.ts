@@ -19,7 +19,6 @@ export const useConfirmThen = (identity: string) => {
 		}
 
 		const asked = identityRef.current;
-		// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 		Alert.alert(confirm.title.text, confirm.text.text, [
 			{ text: confirm.deny.text, style: 'cancel' },
 			{

@@ -105,7 +105,6 @@ const boxFor = (size: ButtonProps['size'], square: boolean | undefined, compact:
 };
 
 function Button({ variant, size, square, compact, disabled, loading, icon, children, ...press }: ButtonProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const theme: ThemeKey = scheme === 'dark' ? 'dark' : 'light';
 	const unavailable = disabled || loading;

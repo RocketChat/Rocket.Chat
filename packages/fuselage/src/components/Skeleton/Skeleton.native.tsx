@@ -17,25 +17,19 @@ const parseDimension = (value: number | string | undefined): number | string | u
 };
 
 function Skeleton({ variant = 'text', width, height, testID }: SkeletonProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const stroke = strokeTokens[themeKey];
-	// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 	const opacity = useRef(new Animated.Value(0.1)).current;
 
 	useEffect(() => {
-		// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 		const animation = Animated.loop(
-			// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 			Animated.sequence([
-				// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 				Animated.timing(opacity, {
 					toValue: 0.3,
 					duration: 800,
 					useNativeDriver: true,
 				}),
-				// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 				Animated.timing(opacity, {
 					toValue: 0.1,
 					duration: 800,
@@ -43,9 +37,7 @@ function Skeleton({ variant = 'text', width, height, testID }: SkeletonProps) {
 				}),
 			]),
 		);
-		// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 		animation.start();
-		// oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-return -- Animated API types unresolved in lint environment
 		return () => animation.stop();
 	}, [opacity]);
 

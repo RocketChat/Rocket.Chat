@@ -271,7 +271,6 @@ function buildTextStyle(maps: ThemeMaps, fontScale: string | undefined, color: s
 }
 
 function Box({ is, children, fontScale, color, display, withTruncatedText, onClick, onPress, disabled, style, ...rest }: BoxProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const maps = themeMaps[scheme === 'dark' ? 'dark' : 'light'];
 	const hidden = display === 'none';
@@ -286,7 +285,6 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 		const href = rest.href as string | undefined;
 		if (href) {
 			handler = () => {
-				// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unavailable in web workspace
 				Linking.openURL(href).catch(() => undefined);
 			};
 		}
@@ -327,7 +325,7 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 		}
 		const textElement = (
 			<Text
-				style={[textStyle, hiddenStyle, style as TextStyle]}
+				style={[textStyle, hiddenStyle, style]}
 				numberOfLines={withTruncatedText ? 1 : undefined}
 				accessibilityRole={isHeader ? 'header' : undefined}
 			>
@@ -360,7 +358,7 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 				multiline={tag === 'textarea'}
 				editable={!disabled}
 				placeholderTextColor={maps.colorMap.hint}
-				style={[inputDefaults, inputViewStyle as TextStyle, inputTextStyle, hiddenStyle, style as TextStyle]}
+				style={[inputDefaults, inputViewStyle, inputTextStyle, hiddenStyle, style]}
 				{...(rest as Record<string, unknown>)}
 			/>
 		);
@@ -389,13 +387,13 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 
 	if (handler) {
 		return (
-			<Pressable onPress={handler} disabled={disabled} style={[viewStyle, hiddenStyle, style as ViewStyle]}>
+			<Pressable onPress={handler} disabled={disabled} style={[viewStyle, hiddenStyle, style]}>
 				{content}
 			</Pressable>
 		);
 	}
 
-	return <View style={[viewStyle, hiddenStyle, style as ViewStyle]}>{content}</View>;
+	return <View style={[viewStyle, hiddenStyle, style]}>{content}</View>;
 }
 
 export default Box;
