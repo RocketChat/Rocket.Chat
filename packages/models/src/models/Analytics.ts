@@ -16,7 +16,7 @@ export class AnalyticsRaw extends BaseRaw<IAnalytics> implements IAnalyticsModel
 	protected override modelIndexes(): IndexDescription[] {
 		return [
 			{ key: { date: 1 } },
-			// No document has type 'rooms', so this index is always empty; drop it with a migration in the next major.
+			// No document has type 'rooms', so this index is always empty; drop it with a migration on v10.
 			// { key: { 'room._id': 1, 'date': 1 }, unique: true, partialFilterExpression: { type: 'rooms' } },
 			{ key: { 'room._id': 1, 'date': 1 }, name: 'room._id_1_date_1_messages', partialFilterExpression: { type: 'messages' } },
 			{ key: { 'room.t': 1, 'date': 1 }, partialFilterExpression: { type: 'messages' } },

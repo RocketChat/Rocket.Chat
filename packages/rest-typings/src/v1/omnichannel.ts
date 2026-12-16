@@ -3215,7 +3215,7 @@ export type GETLivechatRoomsParams = PaginatedRequest<{
 	closedAt?: string;
 	agents?: string[];
 	roomName?: string;
-	// TODO: support only arrays on next major
+	// TODO: support only arrays on v10
 	departmentId?: string | string[];
 	open?: string | boolean;
 	onhold?: string | boolean;

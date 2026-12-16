@@ -103,7 +103,7 @@ export class ProxiedApp {
 		return this.storageItem.info.nameSlug;
 	}
 
-	// @deprecated This method will be removed in the next major version
+	// @deprecated This method will be removed on v10
 	public getAppUserUsername(): string {
 		return `${this.storageItem.info.nameSlug}.bot`;
 	}
