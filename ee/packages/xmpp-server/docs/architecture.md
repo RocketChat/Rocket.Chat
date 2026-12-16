@@ -129,7 +129,8 @@ as `XMPPServer` and exposes `sendMessage`, `registerHostedRoom`,
   The inbound chat-state events, and the chat state on inbound messages, show or clear a
   remote user's typing through `helpers/typingIndicators.ts`.
 - `src/service/helpers/xmppUser.ts` upserts remote users; `helpers/presence.ts` maps status
-  to presence and back; `helpers/jid.ts` has `toBareJid` and `domainOfJid`;
+  to presence and back; `helpers/latestStatuses.ts` keeps the status each local user last
+  changed to, so presence read before a change goes out with it; `helpers/jid.ts` has `toBareJid` and `domainOfJid`;
   `helpers/messageId.ts` derives the `_id` of inbound messages; `helpers/typingIndicators.ts`
   keeps the typing indicators shown for remote users and `helpers/activityDisplayName.ts`
   names them as the workspace shows users; `configuration.ts` reads the settings.

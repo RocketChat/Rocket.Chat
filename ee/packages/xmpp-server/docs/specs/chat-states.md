@@ -449,9 +449,8 @@ change of the setting sends every available user's presence again with the new `
 
 ## Known defects
 
-R13's resend of presence has two, recorded with the resend in the presence spec:
-[presence D4](presence.md#d4-a-presence-resend-drops-the-partners-beyond-the-outbound-queue)
-and [presence D5](presence.md#d5-a-presence-read-before-a-status-change-can-be-sent-after-it).
+R13's resend of presence has one, recorded with the resend in the presence spec:
+[presence D4](presence.md#d4-a-presence-resend-drops-the-partners-beyond-the-outbound-queue).
 
 ## Open questions
 

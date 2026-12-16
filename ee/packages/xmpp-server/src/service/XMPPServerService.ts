@@ -26,6 +26,7 @@ import { isXMPPSettingKey, readXMPPServerConfiguration } from './configuration';
 import { activityDisplayName, remoteOccupantRecord } from './helpers/activityDisplayName';
 import type { ActivityNamedUser } from './helpers/activityDisplayName';
 import { domainOfJid, localJidOf, localUsernameOf, remoteUsernameOf, toBareJid } from './helpers/jid';
+import { LatestStatuses } from './helpers/latestStatuses';
 import { deriveInboundEventId, deriveInboundMessageId } from './helpers/messageId';
 import type { InboundEventKey, InboundMessageKey } from './helpers/messageId';
 import { mapPresenceToStatus, mapStatusToPresence } from './helpers/presence';
@@ -154,6 +155,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	/** The resend a change of those settings calls for (presence R9, chat-states R13), kept until it completes on the listener running then, so that a restart sends it again. */
 	private presenceResend: { availableOnly: boolean; runningOn?: XMPPServer } | undefined;
 
+	private readonly statuses = new LatestStatuses();
+
 	private readonly typing = new TypingIndicators((activity) => {
 		void api.broadcast('user.activity', activity);
 	});
@@ -180,10 +183,14 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		this.resolver = resolver;
 
 		this.onEvent('presence.status', async ({ user }): Promise<void> => {
-			if (!this.server || !this.presenceEnabled || !user.username || isUserXMPPFederated(user)) {
+			if (!user.username || isUserXMPPFederated(user)) {
 				return;
 			}
-			await this.broadcastLocalPresence(user);
+			const heard = this.statuses.note(user._id, user.status);
+			if (!this.server || !this.presenceEnabled) {
+				return;
+			}
+			await this.broadcastLocalPresence(user, heard);
 		});
 
 		this.onEvent('room.user-activity', async (activity): Promise<void> => {
@@ -1227,7 +1234,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 	}
 
-	private async broadcastLocalPresence(user: Pick<IUser, '_id' | 'username' | 'status'>): Promise<void> {
+	/** Sends a local user's status change to each of their DM partners, or a later change if one was heard by then (presence R1). */
+	private async broadcastLocalPresence(user: Pick<IUser, '_id' | 'username' | 'status'>, heard: number): Promise<void> {
 		if (!this.server) {
 			return;
 		}
@@ -1235,13 +1243,13 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (!from) {
 			return;
 		}
-		const { availability, show } = mapStatusToPresence(user.status);
 
 		const rooms = await Rooms.findXMPPDirectMessagesByUserId(user._id, { projection: { xmppFederation: 1 } }).toArray();
 
 		for (const room of rooms) {
 			const to = room.xmppFederation?.role === 'dm' ? room.xmppFederation.with : undefined;
 			if (to) {
+				const { availability, show } = mapStatusToPresence(this.statuses.since(user._id, heard, user.status));
 				await this.server.sendPresence({ from, to, availability, show }).catch(() => undefined);
 			}
 		}
@@ -1272,6 +1280,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	/** Sends every local user's current presence to each partner of their XMPP DMs; with `availableOnly`, only that of users shown as available (presence R1). */
 	private async resendLocalPresence(server: XMPPServer, { availableOnly }: { availableOnly: boolean }): Promise<void> {
+		const mark = this.statuses.mark();
 		const rooms = await Rooms.findByXMPPRole('dm', { projection: { uids: 1, xmppFederation: 1 } }).toArray();
 		const members = await Users.findByIds([...new Set(rooms.flatMap(({ uids }) => uids ?? []))], {
 			projection: { _id: 1, username: 1, status: 1, xmppFederation: 1 },
@@ -1279,7 +1288,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 		const senders = new Map<string, Omit<SendPresenceParams, 'to'>>();
 		for (const member of members) {
-			const presence = mapStatusToPresence(member.status);
+			const presence = mapStatusToPresence(this.statuses.since(member._id, mark, member.status));
 			if (isUserXMPPFederated(member) || (availableOnly && presence.availability !== 'available')) {
 				continue;
 			}
@@ -1349,6 +1358,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 		const remoteJid = remoteUsernameOf(event.from);
 
+		const mark = this.statuses.mark();
 		const localUser = await this.findLocalUser(event.to);
 		const remoteUser = localUser && remoteJid && (await Users.findOneByUsername(remoteJid, { projection: { _id: 1 } }));
 		const sharesDm =
@@ -1367,7 +1377,11 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			if (this.server !== server || !this.presenceEnabled) {
 				return;
 			}
-			await server.sendPresence({ from: toBareJid(event.to), to: event.from, ...mapStatusToPresence(localUser.status) });
+			await server.sendPresence({
+				from: toBareJid(event.to),
+				to: event.from,
+				...mapStatusToPresence(this.statuses.since(localUser._id, mark, localUser.status)),
+			});
 			await server.sendSubscription({ from: event.to, to: event.from, type: 'subscribe' });
 		} else {
 			await server.sendSubscription({ from: event.to, to: event.from, type: 'unsubscribed' });
@@ -1384,6 +1398,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 		const prober = remoteUsernameOf(from);
 
+		const mark = this.statuses.mark();
 		const user = await this.findLocalUser(to);
 		const dm = user && prober && (await Rooms.findOneXMPPDirectMessageByUserIdAndRemoteJid(user._id, prober, { projection: { _id: 1 } }));
 		// presence R5: turning presence off or restarting the listener during the reads leaves the probe unanswered
@@ -1396,7 +1411,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 
 		// presence R8: no full JID of a local user is available to their partners
-		const presence = to === userJid ? mapStatusToPresence(user.status) : { availability: 'unavailable' as const };
+		const presence =
+			to === userJid ? mapStatusToPresence(this.statuses.since(user._id, mark, user.status)) : { availability: 'unavailable' as const };
 		// RFC 6121 §4.3.2.1: an available answer keeps the id of the presence it repeats, which has none; unavailable mirrors the probe's
 		await server.sendPresence({ from: userJid, to: from, ...presence, id: presence.availability === 'unavailable' ? id : undefined });
 	}

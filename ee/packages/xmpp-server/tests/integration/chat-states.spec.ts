@@ -173,6 +173,37 @@ describe('XMPPServerService: chat states', () => {
 		uid === alice._id ? (directMessages[remoteJid] ?? null) : null,
 	);
 	const upsertXMPPUser = jest.fn(async (jid: string) => ({ _id: `${jid}-id`, username: jid }));
+	// Copies, as database reads are: a later change of a user's status does not reach a record already read
+	const readUsersByIds = jest.fn((ids: string[]) => ({
+		toArray: async () =>
+			[...Object.values(users), ...Object.values(remoteUsers)]
+				.filter((user) => ids.includes((user as { _id: string })._id))
+				.map((user) => ({ ...user })),
+	}));
+	const readDirectMessagesOf = jest.fn((uid: string) => ({
+		toArray: async () => (uid === alice._id ? Object.values(directMessages) : []),
+	}));
+
+	/** Holds the next call of `read` until `release` is called; what it returns is read when it is called. */
+	const holdNext = <A extends unknown[]>(read: jest.Mock<{ toArray: () => Promise<object[]> }, A>) => {
+		let release!: () => void;
+		const held = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const readNow = read.getMockImplementation() as (...args: A) => { toArray: () => Promise<object[]> };
+		read.mockImplementationOnce((...args: A) => {
+			const rows = readNow(...args).toArray();
+			return {
+				toArray: async () => {
+					const read = await rows;
+					await held;
+					return read;
+				},
+			};
+		});
+		const calls = read.mock.calls.length;
+		return { release, reading: () => waitFor(() => (read.mock.calls.length > calls ? true : undefined)) };
+	};
 	// Hosted and remote rooms are left out so that no start restores them
 	const readRoomsByXMPPRole = jest.fn((role: string) => ({
 		toArray: async () =>
@@ -365,10 +396,7 @@ describe('XMPPServerService: chat states', () => {
 	beforeAll(async () => {
 		mockModel('Users', {
 			findOneById: (id: string) => findUserById(id),
-			findByIds: (ids: string[]) => ({
-				toArray: async () =>
-					[...Object.values(users), ...Object.values(remoteUsers)].filter((user) => ids.includes((user as { _id: string })._id)),
-			}),
+			findByIds: (ids: string[]) => readUsersByIds(ids),
 			// A copy, as a database read is: a later change of alice's status does not reach a record already read
 			findOneLocalByUsernameIgnoringCase: async (username: string) => (username.toLowerCase() === alice.username ? { ...alice } : null),
 			findOneByUsername: async (username: string) => remoteUsers[username] ?? null,
@@ -381,9 +409,7 @@ describe('XMPPServerService: chat states', () => {
 			findOneByXMPPMucJid: async (muc: string) =>
 				Object.values(rooms).find((room) => (room as { xmppFederation?: { muc?: string } }).xmppFederation?.muc === muc) ?? null,
 			findOneXMPPDirectMessageByUserIdAndRemoteJid: (uid: string, remoteJid: string) => findDirectMessage(uid, remoteJid),
-			findXMPPDirectMessagesByUserId: (uid: string) => ({
-				toArray: async () => (uid === alice._id ? Object.values(directMessages) : []),
-			}),
+			findXMPPDirectMessagesByUserId: (uid: string) => readDirectMessagesOf(uid),
 		});
 		mockModel('Messages', {
 			findOneByFederationId: async () => null,
@@ -947,8 +973,7 @@ describe('XMPPServerService: chat states', () => {
 		}
 	});
 
-	// Known defect: ../../docs/specs/presence.md#d5-a-presence-read-before-a-status-change-can-be-sent-after-it
-	it.skip('answers a probe with the status a change made while the probe was read (presence D5)', async () => {
+	it('answers a probe with the status a change made while the probe was read (presence R8)', async () => {
 		let release!: () => void;
 		const held = new Promise<void>((resolve) => {
 			release = resolve;
@@ -977,6 +1002,85 @@ describe('XMPPServerService: chat states', () => {
 		// The broadcast of the change, then the answer to the probe, both with the status alice has now
 		const available = { from: 'alice@a.localhost', to: 'bob@b.localhost', ver: localUserCapsVer(true) };
 		expect(seenByBob).toEqual([available, available]);
+	});
+
+	it('sends after subscribed the status a change made while the request was read (presence R7)', async () => {
+		let release!: () => void;
+		const held = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const find = findDirectMessage.getMockImplementation() as (uid: string, remoteJid: string) => Promise<object | null>;
+		findDirectMessage.mockImplementationOnce(async (uid: string, remoteJid: string) => {
+			await held;
+			return find(uid, remoteJid);
+		});
+		alice.status = 'offline';
+		const since = inbound.length;
+		try {
+			await sendRaw(peer, xml('presence', { from: 'bob@b.localhost', to: 'alice@a.localhost', type: 'subscribe' }));
+			await waitFor(() => (findDirectMessage.mock.calls.length > 0 ? true : undefined));
+			alice.status = 'online';
+			await handlerOf('presence.status')({ user: { _id: alice._id, username: alice.username, status: alice.status } });
+		} finally {
+			release();
+		}
+		await waitFor(() => presenceReceived(since, { to: 'bob@b.localhost' }).find((presence) => presence.attrs.type === 'subscribe'));
+
+		const available = { from: 'alice@a.localhost', to: 'bob@b.localhost', ver: localUserCapsVer(true) };
+		expect(presenceReceived(since, { from: 'alice@a.localhost', to: 'bob@b.localhost' }).map(describePresence)).toEqual([
+			available,
+			{ from: 'alice@a.localhost', to: 'bob@b.localhost', type: 'subscribed' },
+			available,
+			{ from: 'alice@a.localhost', to: 'bob@b.localhost', type: 'subscribe' },
+		]);
+	});
+
+	it('resends the status a change made while the resend read the users (presence R9)', async () => {
+		alice.status = 'offline';
+		await changeSettings({ XMPP_Server_Presence_Enabled: false });
+		const { release, reading } = holdNext(readUsersByIds);
+		const since = inbound.length;
+		try {
+			await changeSettings({ XMPP_Server_Presence_Enabled: true });
+			await reading();
+			alice.status = 'online';
+			await handlerOf('presence.status')({ user: { _id: alice._id, username: alice.username, status: alice.status } });
+		} finally {
+			release();
+		}
+		const toBob = () => presenceReceived(since, { from: 'alice@a.localhost', to: 'bob@b.localhost' });
+		await waitFor(() => (toBob().length >= 2 ? true : undefined));
+		// Anything else the resend sent reaches the peer before this answer
+		await discoInfo('bob@b.localhost/pc', 'alice@a.localhost');
+
+		// The broadcast of the change, then the resend, both with the status alice has now
+		const available = { from: 'alice@a.localhost', to: 'bob@b.localhost', ver: localUserCapsVer(true) };
+		expect(toBob().map(describePresence)).toEqual([available, available]);
+	});
+
+	it('never leaves an older status last when two changes overtake each other (presence R1)', async () => {
+		const { release, reading } = holdNext(readDirectMessagesOf);
+		const since = inbound.length;
+		const statusChange = (status: string) =>
+			handlerOf('presence.status')({ user: { _id: alice._id, username: alice.username, status } }) as Promise<void>;
+		let first: Promise<void> | undefined;
+		try {
+			alice.status = 'away';
+			first = statusChange('away');
+			await reading();
+			alice.status = 'online';
+			await statusChange('online');
+		} finally {
+			release();
+		}
+		await first;
+		const toBob = () => presenceReceived(since, { from: 'alice@a.localhost', to: 'bob@b.localhost' });
+		await waitFor(() => (toBob().length >= 2 ? true : undefined));
+		// Anything else either change sent reaches the peer before this answer
+		await discoInfo('bob@b.localhost/pc', 'alice@a.localhost');
+
+		const shown = toBob().map((presence) => presence.getChildText('show') ?? presence.attrs.type ?? 'online');
+		expect(shown).toEqual(['online', 'online']);
 	});
 
 	it('ignores a subscription request to a username that does not exist (presence R3)', async () => {
