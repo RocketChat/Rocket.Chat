@@ -3393,15 +3393,27 @@ describe('[Channels]', () => {
 		});
 
 		it('should return the requested page and overall total', async () => {
+			const sort = JSON.stringify({ _id: 1 });
+			const fullResponse = await request
+				.get(api('channels.getAllUserMentionsByChannel'))
+				.set(credentials)
+				.query({ roomId: mentionsChannel._id, count: expectedTotal, sort })
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(fullResponse.body.mentions).to.have.lengthOf(expectedTotal);
+			const expectedIds = fullResponse.body.mentions.map((mention: IMessage) => mention._id).slice(1, 3);
+
 			const res = await request
 				.get(api('channels.getAllUserMentionsByChannel'))
 				.set(credentials)
-				.query({ roomId: mentionsChannel._id, count: 2, offset: 1 })
+				.query({ roomId: mentionsChannel._id, count: 2, offset: 1, sort })
 				.expect('Content-Type', 'application/json')
 				.expect(200);
 
 			expect(res.body).to.have.property('success', true);
 			expect(res.body).to.have.property('mentions').that.is.an('array').with.lengthOf(2);
+			expect(res.body.mentions.map((mention: IMessage) => mention._id)).to.deep.equal(expectedIds);
 			expect(res.body).to.have.property('count', 2);
 			expect(res.body).to.have.property('offset', 1);
 			expect(res.body).to.have.property('total', expectedTotal);
