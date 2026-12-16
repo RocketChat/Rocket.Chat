@@ -64,39 +64,52 @@ const getDefaultHeaders = (): Record<string, any> => ({
 
 const purchaseTypes = new Set(['buy', 'subscription']);
 
-const passThroughBody = {};
-const anyObject = { type: 'object', additionalProperties: true };
-
-const passThroughQuery = (...names: string[]) => ({
+const urlResponse = ajv.compile<{ url: string }>({
 	type: 'object',
-	properties: Object.fromEntries(names.map((name) => [name, {}])),
-	additionalProperties: true,
+	properties: { url: { type: 'string' }, success: { type: 'boolean', enum: [true] } },
+	required: ['url', 'success'],
+	additionalProperties: false,
 });
 
-const objectResponse = <T>(properties: Record<string, object>, required: string[]) =>
-	ajv.compile<T>({
-		type: 'object',
-		properties: { ...properties, success: { type: 'boolean', enum: [true] } },
-		required: [...required, 'success'],
-		additionalProperties: false,
-	});
+const marketplaceListResponse = ajv.compile<unknown[]>({ type: 'array', items: { type: 'object', additionalProperties: true } });
 
-const urlResponse = objectResponse<{ url: string }>({ url: { type: 'string' } }, ['url']);
+const marketplaceObjectResponse = ajv.compile<Record<string, unknown>>({ type: 'object', additionalProperties: true });
 
-const marketplaceListResponse = ajv.compile<unknown[]>({ type: 'array', items: anyObject });
+const appListResponse = ajv.compile<{ apps: unknown[] }>({
+	type: 'object',
+	properties: {
+		apps: { type: 'array', items: { type: 'object', additionalProperties: true } },
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['apps', 'success'],
+	additionalProperties: false,
+});
 
-const marketplaceObjectResponse = ajv.compile<Record<string, unknown>>(anyObject);
+const appDetailsResponse = ajv.compile<{ app?: unknown }>({
+	type: 'object',
+	properties: { app: { type: ['object', 'array'] }, success: { type: 'boolean', enum: [true] } },
+	required: ['success'],
+	additionalProperties: false,
+});
 
-const appListResponse = objectResponse<{ apps: unknown[] }>({ apps: { type: 'array', items: anyObject } }, ['apps']);
+const requiredAppResponse = ajv.compile<{ app: unknown }>({
+	type: 'object',
+	properties: { app: { type: 'object', additionalProperties: true }, success: { type: 'boolean', enum: [true] } },
+	required: ['app', 'success'],
+	additionalProperties: false,
+});
 
-const appDetailsResponse = objectResponse<{ app?: unknown }>({ app: { type: ['object', 'array'] } }, []);
-
-const requiredAppResponse = objectResponse<{ app: unknown }>({ app: anyObject }, ['app']);
-
-const appPackageResponse = objectResponse<{ app: unknown; implemented: unknown; licenseValidation: unknown }>(
-	{ app: anyObject, implemented: anyObject, licenseValidation: anyObject },
-	['app', 'implemented', 'licenseValidation'],
-);
+const appPackageResponse = ajv.compile<{ app: unknown; implemented: unknown; licenseValidation: unknown }>({
+	type: 'object',
+	properties: {
+		app: { type: 'object', additionalProperties: true },
+		implemented: { type: 'object', additionalProperties: true },
+		licenseValidation: { type: 'object', additionalProperties: true },
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['app', 'implemented', 'licenseValidation', 'success'],
+	additionalProperties: false,
+});
 
 const appPackageFailureResponse = ajv.compile<{
 	success: false;
@@ -112,7 +125,7 @@ const appPackageFailureResponse = ajv.compile<{
 		message: { type: 'string' },
 		status: { type: 'string' },
 		messages: { type: 'array', items: {} },
-		payload: anyObject,
+		payload: { type: 'object', additionalProperties: true },
 	},
 	required: ['success'],
 	additionalProperties: false,
@@ -120,49 +133,99 @@ const appPackageFailureResponse = ajv.compile<{
 
 const uninstallFailureResponse = ajv.compile<{ success: false; app?: unknown; error?: string }>({
 	type: 'object',
-	properties: { ...BadRequestErrorResponseSchema.properties, app: anyObject },
+	properties: { ...BadRequestErrorResponseSchema.properties, app: { type: 'object', additionalProperties: true } },
 	required: ['success'],
 	additionalProperties: false,
 });
 
-const externalComponentsResponse = objectResponse<{ externalComponents: unknown[] }>(
-	{ externalComponents: { type: 'array', items: anyObject } },
-	['externalComponents'],
-);
+const externalComponentsResponse = ajv.compile<{ externalComponents: unknown[] }>({
+	type: 'object',
+	properties: {
+		externalComponents: { type: 'array', items: { type: 'object', additionalProperties: true } },
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['externalComponents', 'success'],
+	additionalProperties: false,
+});
 
-const externalComponentEventResponse = objectResponse<{ result?: unknown }>({ result: {} }, []);
+const externalComponentEventResponse = ajv.compile<{ result?: unknown }>({
+	type: 'object',
+	properties: { result: {}, success: { type: 'boolean', enum: [true] } },
+	required: ['success'],
+	additionalProperties: false,
+});
 
-const languagesResponse = objectResponse<{ apps: { id: string; languages?: unknown }[] }>(
-	{
+const languagesResponse = ajv.compile<{ apps: { id: string; languages?: unknown }[] }>({
+	type: 'object',
+	properties: {
 		apps: {
 			type: 'array',
 			items: {
 				type: 'object',
-				properties: { id: { type: 'string' }, languages: anyObject },
+				properties: { id: { type: 'string' }, languages: { type: 'object', additionalProperties: true } },
 				required: ['id'],
 				additionalProperties: false,
 			},
 		},
+		success: { type: 'boolean', enum: [true] },
 	},
-	['apps'],
-);
+	required: ['apps', 'success'],
+	additionalProperties: false,
+});
 
 const iconResponse = ajv.compile<Buffer>({ description: 'The image bytes of the app icon, sent with its own content type' });
 
-const screenshotsResponse = objectResponse<{ screenshots: unknown }>({ screenshots: {} }, ['screenshots']);
+const screenshotsResponse = ajv.compile<{ screenshots: unknown }>({
+	type: 'object',
+	properties: { screenshots: {}, success: { type: 'boolean', enum: [true] } },
+	required: ['screenshots', 'success'],
+	additionalProperties: false,
+});
 
-const appLanguagesResponse = objectResponse<{ languages: unknown }>({ languages: anyObject }, ['languages']);
+const appLanguagesResponse = ajv.compile<{ languages: unknown }>({
+	type: 'object',
+	properties: { languages: { type: 'object', additionalProperties: true }, success: { type: 'boolean', enum: [true] } },
+	required: ['languages', 'success'],
+	additionalProperties: false,
+});
 
-const settingsResponse = objectResponse<{ settings: unknown }>({ settings: anyObject }, ['settings']);
+const settingsResponse = ajv.compile<{ settings: unknown }>({
+	type: 'object',
+	properties: { settings: { type: 'object', additionalProperties: true }, success: { type: 'boolean', enum: [true] } },
+	required: ['settings', 'success'],
+	additionalProperties: false,
+});
 
-const settingsUpdatedResponse = objectResponse<{ updated: unknown[] }>({ updated: { type: 'array', items: anyObject } }, ['updated']);
+const settingsUpdatedResponse = ajv.compile<{ updated: unknown[] }>({
+	type: 'object',
+	properties: {
+		updated: { type: 'array', items: { type: 'object', additionalProperties: true } },
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['updated', 'success'],
+	additionalProperties: false,
+});
 
-const settingResponse = objectResponse<{ setting: unknown }>({ setting: anyObject }, ['setting']);
+const settingResponse = ajv.compile<{ setting: unknown }>({
+	type: 'object',
+	properties: { setting: { type: 'object', additionalProperties: true }, success: { type: 'boolean', enum: [true] } },
+	required: ['setting', 'success'],
+	additionalProperties: false,
+});
 
-const apisResponse = objectResponse<{ apis: unknown[] }>({ apis: { type: 'array', items: anyObject } }, ['apis']);
+const apisResponse = ajv.compile<{ apis: unknown[] }>({
+	type: 'object',
+	properties: {
+		apis: { type: 'array', items: { type: 'object', additionalProperties: true } },
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['apis', 'success'],
+	additionalProperties: false,
+});
 
-const statusResponse = objectResponse<{ status: string; clusterStatus?: unknown[] }>(
-	{
+const statusResponse = ajv.compile<{ status: string; clusterStatus?: unknown[] }>({
+	type: 'object',
+	properties: {
 		status: { type: 'string' },
 		clusterStatus: {
 			type: 'array',
@@ -173,11 +236,18 @@ const statusResponse = objectResponse<{ status: string; clusterStatus?: unknown[
 				additionalProperties: false,
 			},
 		},
+		success: { type: 'boolean', enum: [true] },
 	},
-	['status'],
-);
+	required: ['status', 'success'],
+	additionalProperties: false,
+});
 
-const statusChangeResponse = objectResponse<{ status: unknown }>({ status: {} }, ['status']);
+const statusChangeResponse = ajv.compile<{ status: unknown }>({
+	type: 'object',
+	properties: { status: {}, success: { type: 'boolean', enum: [true] } },
+	required: ['status', 'success'],
+	additionalProperties: false,
+});
 
 export class AppsRestApi {
 	public api: APIClass<'/apps'>;
@@ -267,9 +337,11 @@ export class AppsRestApi {
 			'incompatibleModal',
 			{
 				authRequired: true,
-				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/incompatibleModal'>>>(
-					passThroughQuery('action', 'appId', 'appVersion'),
-				),
+				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/incompatibleModal'>>>({
+					type: 'object',
+					properties: { action: {}, appId: {}, appVersion: {} },
+					additionalProperties: true,
+				}),
 				response: {
 					200: urlResponse,
 					400: validateBadRequestErrorResponse,
@@ -291,7 +363,11 @@ export class AppsRestApi {
 			'marketplace',
 			{
 				authRequired: true,
-				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/marketplace'>>>(passThroughQuery('isAdminUser')),
+				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/marketplace'>>>({
+					type: 'object',
+					properties: { isAdminUser: {} },
+					additionalProperties: true,
+				}),
 				response: {
 					200: marketplaceListResponse,
 					400: validateBadRequestErrorResponse,
@@ -363,9 +439,11 @@ export class AppsRestApi {
 			'buildExternalUrl',
 			{
 				authRequired: true,
-				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/buildExternalUrl'>>>(
-					passThroughQuery('purchaseType', 'appId', 'details'),
-				),
+				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/buildExternalUrl'>>>({
+					type: 'object',
+					properties: { purchaseType: {}, appId: {}, details: {} },
+					additionalProperties: true,
+				}),
 				response: {
 					200: urlResponse,
 					400: validateBadRequestErrorResponse,
@@ -402,7 +480,11 @@ export class AppsRestApi {
 			'installed',
 			{
 				authRequired: true,
-				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/installed'>>>(passThroughQuery('includeClusterStatus')),
+				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/installed'>>>({
+					type: 'object',
+					properties: { includeClusterStatus: {} },
+					additionalProperties: true,
+				}),
 				response: {
 					200: appListResponse,
 					400: validateBadRequestErrorResponse,
@@ -440,7 +522,7 @@ export class AppsRestApi {
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				applyMeteorContext: true,
-				body: ajv.compile<Partial<OperationParams<'POST', '/apps'>>>(passThroughBody),
+				body: ajv.compile<Partial<OperationParams<'POST', '/apps'>>>({}),
 				response: {
 					200: appPackageResponse,
 					400: appPackageFailureResponse,
@@ -612,7 +694,11 @@ export class AppsRestApi {
 			'buildExternalAppRequest',
 			{
 				authRequired: true,
-				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/buildExternalAppRequest'>>>(passThroughQuery('appId')),
+				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/buildExternalAppRequest'>>>({
+					type: 'object',
+					properties: { appId: {} },
+					additionalProperties: true,
+				}),
 				response: {
 					200: urlResponse,
 					400: validateBadRequestErrorResponse,
@@ -714,7 +800,7 @@ export class AppsRestApi {
 			'externalComponentEvent',
 			{
 				authRequired: true,
-				body: ajv.compile<Partial<OperationParams<'POST', '/apps/externalComponentEvent'>>>(passThroughBody),
+				body: ajv.compile<Partial<OperationParams<'POST', '/apps/externalComponentEvent'>>>({}),
 				response: {
 					200: externalComponentEventResponse,
 					400: validateBadRequestErrorResponse,
@@ -837,9 +923,11 @@ export class AppsRestApi {
 			'app-request',
 			{
 				authRequired: true,
-				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/app-request'>>>(
-					passThroughQuery('appId', 'q', 'sort', 'limit', 'offset'),
-				),
+				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/app-request'>>>({
+					type: 'object',
+					properties: { appId: {}, q: {}, sort: {}, limit: {}, offset: {} },
+					additionalProperties: true,
+				}),
 				response: {
 					200: marketplaceObjectResponse,
 					400: validateBadRequestErrorResponse,
@@ -920,7 +1008,7 @@ export class AppsRestApi {
 			'app-request/markAsSeen',
 			{
 				authRequired: true,
-				body: ajv.compile<Partial<OperationParams<'POST', '/apps/app-request/markAsSeen'>>>(passThroughBody),
+				body: ajv.compile<Partial<OperationParams<'POST', '/apps/app-request/markAsSeen'>>>({}),
 				response: {
 					200: marketplaceObjectResponse,
 					400: validateBadRequestErrorResponse,
@@ -964,7 +1052,7 @@ export class AppsRestApi {
 			'notify-admins',
 			{
 				authRequired: true,
-				body: ajv.compile<Partial<OperationParams<'POST', '/apps/notify-admins'>>>(passThroughBody),
+				body: ajv.compile<Partial<OperationParams<'POST', '/apps/notify-admins'>>>({}),
 				response: {
 					200: validateSuccessResponse,
 					400: validateBadRequestErrorResponse,
@@ -1009,9 +1097,11 @@ export class AppsRestApi {
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				applyMeteorContext: true,
-				query: ajvQuery.compile<{ marketplace?: string; version?: string; appVersion?: string; update?: string }>(
-					passThroughQuery('marketplace', 'version', 'appVersion', 'update'),
-				),
+				query: ajvQuery.compile<{ marketplace?: string; version?: string; appVersion?: string; update?: string }>({
+					type: 'object',
+					properties: { marketplace: {}, version: {}, appVersion: {}, update: {} },
+					additionalProperties: true,
+				}),
 				response: {
 					200: appDetailsResponse,
 					400: validateBadRequestErrorResponse,
@@ -1097,7 +1187,7 @@ export class AppsRestApi {
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				applyMeteorContext: true,
-				body: ajv.compile<Partial<OperationParams<'POST', '/apps/:id'>>>(passThroughBody),
+				body: ajv.compile<Partial<OperationParams<'POST', '/apps/:id'>>>({}),
 				response: {
 					200: appPackageResponse,
 					400: appPackageFailureResponse,
@@ -1498,7 +1588,7 @@ export class AppsRestApi {
 			{
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
-				body: ajv.compile<Partial<OperationParams<'POST', '/apps/:id/settings'>>>(passThroughBody),
+				body: ajv.compile<Partial<OperationParams<'POST', '/apps/:id/settings'>>>({}),
 				response: {
 					200: settingsUpdatedResponse,
 					400: validateBadRequestErrorResponse,
@@ -1568,7 +1658,7 @@ export class AppsRestApi {
 			{
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
-				body: ajv.compile<Partial<OperationParams<'POST', '/apps/:id/settings/:settingId'>>>(passThroughBody),
+				body: ajv.compile<Partial<OperationParams<'POST', '/apps/:id/settings/:settingId'>>>({}),
 				response: {
 					200: validateSuccessResponse,
 					400: validateBadRequestErrorResponse,
@@ -1662,7 +1752,7 @@ export class AppsRestApi {
 			{
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
-				body: ajv.compile<Partial<OperationParams<'POST', '/apps/:id/status'>>>(passThroughBody),
+				body: ajv.compile<Partial<OperationParams<'POST', '/apps/:id/status'>>>({}),
 				response: {
 					200: statusChangeResponse,
 					400: validateBadRequestErrorResponse,
