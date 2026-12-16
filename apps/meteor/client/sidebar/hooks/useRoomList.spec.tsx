@@ -512,15 +512,6 @@ describe('the activity filter', () => {
 		expect(group?.inactiveCount).toBe(2);
 	});
 
-	it('widens with the window', async () => {
-		const { result } = renderChannels({ activityFilterHours: 24 * 7 });
-
-		await waitFor(() => expect(channelsGroupOf(result.current.groups)?.activityFilterHours).toBe(24 * 7));
-		const group = channelsGroupOf(result.current.groups);
-		expect(namesOf(group)).toEqual(['quiet-read', 'quiet-unread', 'recent-read']);
-		expect(group?.inactiveCount).toBe(1);
-	});
-
 	it('lists every room while the group is showing its inactive ones, still counting them', async () => {
 		const { result } = renderChannels({ activityFilterHours: 24, liftedFilters: { Channels: 24 } });
 

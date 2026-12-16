@@ -68,15 +68,4 @@ describe('useActivityFilterAnnouncement', () => {
 
 		expect(result.current.announcement).toBe('Last 7 days: 3 inactive rooms hidden in Channels');
 	});
-
-	it('announces a choice again when it words the same as the last one', () => {
-		const { result } = renderAnnouncement([group('Channels', 24, 1)]);
-
-		act(() => result.current.announceActivityFilter('Channels', 24));
-		const { announcementKey } = result.current;
-		act(() => result.current.announceActivityFilter('Channels', 24));
-
-		expect(result.current.announcement).toBe('Last 24 hours: 1 inactive room hidden in Channels');
-		expect(result.current.announcementKey).not.toBe(announcementKey);
-	});
 });

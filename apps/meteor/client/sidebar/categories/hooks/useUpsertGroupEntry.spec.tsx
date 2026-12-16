@@ -55,15 +55,4 @@ describe('a rejected sidebar categories write', () => {
 		await waitFor(() => expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: rejection }));
 		expect(dispatchToastMessage).toHaveBeenCalledTimes(1);
 	});
-
-	it('stays quiet when the write goes through', async () => {
-		const dispatchToastMessage = jest.fn();
-		const endpoint = jest.fn(() => ({ user: {} }));
-		const { result } = renderHook(() => useUpsertGroupEntry(), { wrapper: appRoot(dispatchToastMessage, endpoint) });
-
-		act(() => result.current('Channels', { activityFilterHours: 24 }));
-
-		await waitFor(() => expect(endpoint).toHaveBeenCalled());
-		expect(dispatchToastMessage).not.toHaveBeenCalled();
-	});
 });

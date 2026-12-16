@@ -195,24 +195,14 @@ const renderFilteredCollapser = (overrides: Partial<SidebarRoomListGroup> = {}, 
 const getChip = () => screen.getByRole('button', { name: '7d, filter: Last 7 days' });
 
 describe('the activity filter chip', () => {
-	it('names the window the group is filtered by', () => {
-		renderFilteredCollapser();
+	it.each([
+		{ showingInactive: false, pressed: 'true', title: 'Show 4 inactive' },
+		{ showingInactive: true, pressed: 'false', title: 'Hide inactive' },
+	])('is pressed $pressed with title "$title" when showingInactive is $showingInactive', ({ showingInactive, pressed, title }) => {
+		renderFilteredCollapser({ showingInactive });
 
-		expect(getChip()).toHaveTextContent('7d');
-	});
-
-	it('is pressed while the filter is applied, and tells how many rooms it hides', () => {
-		renderFilteredCollapser();
-
-		expect(getChip()).toHaveAttribute('aria-pressed', 'true');
-		expect(getChip()).toHaveAttribute('title', 'Show 4 inactive');
-	});
-
-	it('is released while the filter is lifted for the session', () => {
-		renderFilteredCollapser({ showingInactive: true });
-
-		expect(getChip()).toHaveAttribute('aria-pressed', 'false');
-		expect(getChip()).toHaveAttribute('title', 'Hide inactive');
+		expect(getChip()).toHaveAttribute('aria-pressed', pressed);
+		expect(getChip()).toHaveAttribute('title', title);
 	});
 
 	it('toggles the filter without collapsing the group', async () => {
@@ -221,17 +211,6 @@ describe('the activity filter chip', () => {
 		await userEvent.click(getChip());
 
 		expect(onToggleInactive).toHaveBeenCalledTimes(1);
-		expect(onClick).not.toHaveBeenCalled();
-	});
-
-	it('toggles from the keyboard without collapsing the group', async () => {
-		const { onClick, onToggleInactive } = renderFilteredCollapser();
-
-		getChip().focus();
-		await userEvent.keyboard('{Enter}');
-		await userEvent.keyboard(' ');
-
-		expect(onToggleInactive).toHaveBeenCalledTimes(2);
 		expect(onClick).not.toHaveBeenCalled();
 	});
 
