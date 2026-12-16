@@ -3458,6 +3458,10 @@
   "Ignored": "Ignored",
   "Image_gallery": "Image gallery",
   "Images": "Images",
+  "Images_count": {
+    "one": "{{count}} image",
+    "other": "{{count}} images"
+  },
   "IMAP_intercepter_already_running": "IMAP intercepter already running",
   "IMAP_intercepter_Not_running": "IMAP intercepter not running",
   "Impersonate_next_agent_from_queue": "Impersonate next agent from queue",
@@ -4810,6 +4814,10 @@
   "My_location": "My location",
   "n_days_left": "{{n}} days left",
   "Name": "Name",
+  "Name_and_count_more": {
+    "one": "{{name}}, {{count}} more",
+    "other": "{{name}}, {{count}} more"
+  },
   "Name_cannot_have_spaces": "Name cannot have spaces",
   "Name_cannot_have_special_characters": "Name cannot have spaces or special characters",
   "Name_cant_be_empty": "Name can't be empty",

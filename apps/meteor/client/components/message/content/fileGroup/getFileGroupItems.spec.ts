@@ -17,33 +17,34 @@ const video = { type: 'file', title: 'clip.mp4', video_url: '/clip.mp4', video_t
 const audio = { type: 'file', title: 'voice.mp3', audio_url: '/voice.mp3', audio_type: 'audio/mpeg' } as const;
 const document = { type: 'file', title: 'report.pdf', title_link: '/report.pdf', format: 'PDF' } as const;
 
-it('should lay out images and videos as tiles and list the other files, each in the order sent', () => {
-	const { media, files } = getFileGroupItems([
+it('should show images as an album, keep players for audio and video, and list the other files, each in the order sent', () => {
+	const { images, players, documents } = getFileGroupItems([
 		message('a', [document]),
 		message('b', [image]),
 		message('c', [audio]),
 		message('d', [video]),
 	]);
 
-	expect(media.map(({ message, attachment }) => [message._id, attachment.title])).toEqual([
-		['b', 'photo.png'],
+	expect(images.map(({ message, attachment }) => [message._id, attachment.title])).toEqual([['b', 'photo.png']]);
+	expect(players.map(({ message, attachment }) => [message._id, attachment.title])).toEqual([
+		['c', 'voice.mp3'],
 		['d', 'clip.mp4'],
 	]);
-	expect(files.map(({ message, attachment }) => [message._id, attachment.title])).toEqual([
-		['a', 'report.pdf'],
-		['c', 'voice.mp3'],
-	]);
+	expect(documents.map(({ message, attachment }) => [message._id, attachment.title])).toEqual([['a', 'report.pdf']]);
 });
 
 it('should tell apart two files of the same message', () => {
-	const { media } = getFileGroupItems([message('a', [image, { ...image, title: 'second.png' }])]);
+	const { images } = getFileGroupItems([message('a', [image, { ...image, title: 'second.png' }])]);
 
-	expect(media.map(({ attachmentIndex }) => attachmentIndex)).toEqual([0, 1]);
+	expect(images.map(({ attachmentIndex }) => attachmentIndex)).toEqual([0, 1]);
 });
 
 it('should skip attachments that are not files', () => {
-	const { media, files } = getFileGroupItems([message('a', [{ text: 'quoted', message_link: 'https://open.rocket.chat/x' }, image])]);
+	const { images, players, documents } = getFileGroupItems([
+		message('a', [{ text: 'quoted', message_link: 'https://open.rocket.chat/x' }, image]),
+	]);
 
-	expect(media).toHaveLength(1);
-	expect(files).toHaveLength(0);
+	expect(images).toHaveLength(1);
+	expect(players).toHaveLength(0);
+	expect(documents).toHaveLength(0);
 });

@@ -1,63 +1,43 @@
-import { isFileImageAttachment, isFileVideoAttachment } from '@rocket.chat/core-typings';
-import { Box, Icon, MessageFileGroupTile, Tag } from '@rocket.chat/fuselage';
+import { isFileImageAttachment } from '@rocket.chat/core-typings';
+import { MessageMediaTile } from '@rocket.chat/fuselage';
 import { useMediaUrl } from '@rocket.chat/ui-contexts';
-import { memo } from 'react';
-import { useTranslation } from 'react-i18next';
+import { memo, useContext, useState } from 'react';
 
-import FileGroupItemToolbarHolder from './FileGroupItemToolbarHolder';
-import { fileGroupItemScope } from './FileGroupItemToolbarReveal';
+import FileGroupItemToolbarLoader from './FileGroupItemToolbarLoader';
+import { fileGroupItemHighlighted } from './FileGroupItemToolbarReveal';
 import type { FileGroupItem } from './getFileGroupItems';
-import { getNaturalAspectRatio, getTileAspectRatio } from './getTileAspectRatio';
-import { userAgentMIMETypeFallback } from '../../../../lib/utils/userAgentMIMETypeFallback';
+import { ImageGalleryContext } from '../../../../contexts/ImageGalleryContext';
 import { useIsMessageHighlight } from '../../../../views/room/MessageList/contexts/MessageHighlightContext';
 import { useIsSelecting } from '../../../../views/room/MessageList/contexts/SelectedMessagesContext';
 
 export type FileGroupMediaTileProps = {
 	item: FileGroupItem;
-	overflow: number;
-	onShowMore: () => void;
-	natural?: boolean;
 };
 
-const FileGroupMediaTile = ({ item: { message, attachment }, overflow, onShowMore, natural = false }: FileGroupMediaTileProps) => {
-	const { t } = useTranslation();
+const FileGroupMediaTile = ({ item: { message, attachment } }: FileGroupMediaTileProps) => {
 	const getURL = useMediaUrl();
+	const { open } = useContext(ImageGalleryContext);
 	const highlighted = useIsMessageHighlight(message._id);
 	const selecting = useIsSelecting();
-	const naturalWidth = natural && isFileImageAttachment(attachment) ? attachment.image_dimensions?.width : undefined;
-	const image = isFileImageAttachment(attachment) ? <img src={getURL(attachment.image_url)} alt='' loading='lazy' /> : null;
+	// the toolbar loads the room on the first hover or focus, not for every tile on screen
+	const [toolbarEnabled, setToolbarEnabled] = useState(false);
+	const enableToolbar = () => setToolbarEnabled(true);
+
+	if (!isFileImageAttachment(attachment)) {
+		return null;
+	}
 
 	return (
-		<MessageFileGroupTile
-			aspectRatio={natural ? getNaturalAspectRatio(attachment) : getTileAspectRatio(attachment)}
-			naturalWidth={naturalWidth}
-			highlighted={highlighted}
-			overflowCount={overflow}
-			badges={
-				!!attachment.description && (
-					<Tag role='img' icon={<Icon name='info' size='x16' />} title={attachment.description} aria-label={attachment.description} />
-				)
-			}
-			className={fileGroupItemScope}
+		<MessageMediaTile
+			src={getURL(attachment.image_url)}
+			alt={attachment.image_alt || attachment.title || ''}
+			className={highlighted ? fileGroupItemHighlighted : undefined}
 			data-mid={message._id}
-		>
-			{overflow > 0 && (
-				<button type='button' aria-label={t('Show_more_files', { count: overflow })} onClick={onShowMore}>
-					{image}
-				</button>
-			)}
-			{overflow === 0 && isFileImageAttachment(attachment) && (
-				<button type='button' className='gallery-item' data-id={attachment.fileId} aria-label={attachment.image_alt || attachment.title}>
-					{image}
-				</button>
-			)}
-			{overflow === 0 && isFileVideoAttachment(attachment) && (
-				<Box is='video' controls preload='metadata' aria-label={attachment.title}>
-					<source src={getURL(attachment.video_url)} type={userAgentMIMETypeFallback(attachment.video_type)} />
-				</Box>
-			)}
-			{overflow === 0 && !selecting && <FileGroupItemToolbarHolder message={message} attachment={attachment} />}
-		</MessageFileGroupTile>
+			onPress={() => attachment.fileId && open(attachment.fileId)}
+			onPointerEnter={enableToolbar}
+			onFocus={enableToolbar}
+			toolbar={!selecting && <FileGroupItemToolbarLoader message={message} attachment={attachment} enabled={toolbarEnabled} />}
+		/>
 	);
 };
 
