@@ -28,12 +28,17 @@ it('enables the audio message action when the whitelist allows audio/mpeg, which
 	expect(result.current.disabled).toBe(false);
 });
 
-it('disables the audio message action when only the legacy audio/mp3 value is whitelisted, since the recorder never produces that type', () => {
+it('enables the audio message action when the legacy audio/mp3 value is whitelisted', () => {
 	const { result } = setup('audio/mp3');
-	expect(result.current.disabled).toBe(true);
+	expect(result.current.disabled).toBe(false);
 });
 
 it('disables the audio message action when neither audio/mpeg nor audio/* is whitelisted', () => {
 	const { result } = setup('image/png');
+	expect(result.current.disabled).toBe(true);
+});
+
+it.each(['audio/mpeg', 'audio/mp3', 'audio/*'])('disables the action when %s is blacklisted', (mimeType) => {
+	const { result } = setup('', mimeType);
 	expect(result.current.disabled).toBe(true);
 });
