@@ -51,6 +51,16 @@ API.v1.post(
 				},
 			},
 		},
+		bodyContentType: 'multipart/form-data',
+		bodySchema: {
+			type: 'object',
+			properties: {
+				asset: { type: 'string', contentMediaType: 'application/octet-stream' },
+				assetName: { type: 'string' },
+				refreshAllClients: { type: 'boolean' },
+			},
+			required: ['asset'],
+		},
 		authRequired: true,
 		permissionsRequired: ['manage-assets'],
 		response: {

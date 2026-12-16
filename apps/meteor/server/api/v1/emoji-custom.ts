@@ -304,6 +304,16 @@ Permission required: \`manage-emoji\`
 					},
 				},
 			},
+			bodyContentType: 'multipart/form-data',
+			bodySchema: {
+				type: 'object',
+				properties: {
+					emoji: { type: 'string', contentMediaType: 'application/octet-stream' },
+					name: { type: 'string' },
+					aliases: { type: 'string' },
+				},
+				required: ['emoji', 'name'],
+			},
 			authRequired: true,
 			response: {
 				200: ajv.compile<void>({
@@ -385,6 +395,17 @@ Permission required: \`manage-emoji\`
 						},
 					},
 				},
+			},
+			bodyContentType: 'multipart/form-data',
+			bodySchema: {
+				type: 'object',
+				properties: {
+					emoji: { type: 'string', contentMediaType: 'application/octet-stream' },
+					_id: { type: 'string' },
+					name: { type: 'string' },
+					aliases: { type: 'string' },
+				},
+				required: ['_id', 'name'],
 			},
 			authRequired: true,
 			response: {
