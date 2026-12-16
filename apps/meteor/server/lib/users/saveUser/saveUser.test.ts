@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { UpdaterImpl, Users as UsersProxy } from '@rocket.chat/models';
@@ -24,7 +24,6 @@ const passwordPolicyValidate = sinon.stub();
 const hasPermissionAsync = sinon.stub();
 const callbacksRun = sinon.stub();
 const notifyOnUserChange = sinon.stub();
-const shouldBreakInVersion = sinon.stub();
 const resolveUsersByUsernames = sinon.stub();
 const saveCustomFields = sinon.stub();
 const saveUserIdentity = sinon.stub();
@@ -64,7 +63,6 @@ const loadSaveUser = () => {
 	mock.module('../../authorization/hasPermission', { exports: { hasPermissionAsync } });
 	mock.module('../../callbacks', { exports: { callbacks: { run: callbacksRun } } });
 	mock.module('../../notifyListener', { exports: { notifyOnUserChange } });
-	mock.module('../../shouldBreakInVersion', { exports: { shouldBreakInVersion } });
 	mock.module('../../statusVisibility/resolveUsers', { exports: { resolveUsersByUsernames } });
 	mock.module('../saveCustomFields', { exports: { saveCustomFields } });
 	mock.module('../saveUserIdentity', { exports: { saveUserIdentity } });
@@ -711,34 +709,6 @@ describe('saveUser', () => {
 
 			expect(auditStore.setUpdateFilter.called).to.be.false;
 			expect(auditStore.commitAuditEvent.called).to.be.false;
-		});
-	});
-
-	describe('with DEBUG_DISABLE_USER_AUDIT', () => {
-		afterEach(() => {
-			delete process.env.DEBUG_DISABLE_USER_AUDIT;
-			shouldBreakInVersion.reset();
-		});
-
-		it('saves without a session and ignores the audit store', async () => {
-			process.env.DEBUG_DISABLE_USER_AUDIT = 'true';
-			shouldBreakInVersion.returns(false);
-			const { saveUser: saveUserWithoutAudit } = loadSaveUser();
-			const auditStore = { setOriginalUser: sinon.stub(), setUpdateFilter: sinon.stub(), commitAuditEvent: sinon.stub() };
-
-			expect(await saveUserWithoutAudit('admin', { _id: 'uid', language: 'pt' }, { auditStore })).to.be.true;
-
-			expect(Users.updateFromUpdater.firstCall.args[2]).to.deep.equal({ session: undefined });
-			expect(onceCommitted.calledOnceWith(undefined)).to.be.true;
-			expect(auditStore.setOriginalUser.called).to.be.false;
-		});
-
-		it('refuses to load once version 9.0.0 is reached', () => {
-			process.env.DEBUG_DISABLE_USER_AUDIT = 'true';
-			shouldBreakInVersion.returns(true);
-
-			expect(() => loadSaveUser()).to.throw('DEBUG_DISABLE_USER_AUDIT flag is deprecated and should be removed');
-			expect(shouldBreakInVersion.calledWith('9.0.0')).to.be.true;
 		});
 	});
 });
