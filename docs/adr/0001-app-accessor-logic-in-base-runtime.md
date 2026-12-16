@@ -4,6 +4,8 @@
 
 > **Amended (2026-12):** The `message`, `room`, `user` and `livechat` accessors call the host through the contract of ADR 0014, which takes the caller identity from the connection, not from an `'APP_ID'` sentinel. In bucket B, `UserBridge.doGetAppUser` no longer takes an id from the app: `user.getAppUser` takes `{}`, and an app gets its own app user. `UserBridge.doDeleteUsersCreatedByApp` takes the target app as the `targetAppId` field. The host also drops or replaces two nested app ids: the external id of a livechat visitor and the descriptor of a new user. Bucket C (`HttpBridge.doCall`) closes when the `http` domain moves.
 
+> **Amended (2026-12):** The other 16 domains call the host through the contract too, so the subprocess no longer sends a `bridges:` request. Bucket C closes: `http.call` sets the app id of the request to the caller. The `moderation` procedures take the target app as the `targetAppId` field. The host also sets four more nested app ids to the caller: the fields of an OAuth app update, a UI interaction and its view, an outbound provider, and the suffix of a job id, which names the app whose processor runs.
+
 ## Status
 
 **Accepted — implemented.** All phases landed. Supersedes the `apps-accessor-consolidation` proposal.
