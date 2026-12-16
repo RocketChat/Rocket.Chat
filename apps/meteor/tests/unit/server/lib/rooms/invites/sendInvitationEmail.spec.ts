@@ -103,5 +103,7 @@ describe('sendInvitationEmail', () => {
 		await expect(sendInvitationEmail('user1', ['colleague@example.com'])).to.be.rejectedWith(
 			'Error trying to send email: SMTP unavailable',
 		);
+		sinon.assert.notCalled(modelsMock.Settings.incrementValueById);
+		sinon.assert.notCalled(notifyOnSettingChangedMock);
 	});
 });
