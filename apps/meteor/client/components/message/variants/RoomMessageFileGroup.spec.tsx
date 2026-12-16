@@ -6,6 +6,7 @@ import { axe } from 'jest-axe';
 
 import RoomMessageFileGroup from './RoomMessageFileGroup';
 import { createFakeUser } from '../../../../tests/mocks/data';
+import { ImageGalleryContext } from '../../../contexts/ImageGalleryContext';
 import { selectedMessageStore } from '../../../views/room/providers/SelectedMessagesProvider';
 import { MessageListContext, messageListContextDefaultValue } from '../list/MessageListContext';
 
@@ -58,9 +59,25 @@ it('should show the files of the group in one message with one header', () => {
 	expect(screen.getAllByRole('listitem', { name: /./ })).toHaveLength(1);
 	expect(screen.getByText('screenshots')).toBeInTheDocument();
 	expect(screen.getByRole('group', { name: 'Files_from_user' })).toBeInTheDocument();
-	expect(screen.getByRole('button', { name: 'one.png' })).toHaveClass('gallery-item');
-	expect(screen.getByRole('button', { name: 'two.png' })).toHaveClass('gallery-item');
-	expect(screen.getByRole('link', { name: 'report.pdf' })).toBeInTheDocument();
+	expect(screen.getByRole('group', { name: 'Images_count' })).toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'one.png' })).toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'two.png' })).toBeInTheDocument();
+	expect(screen.getByText('report.pdf')).toBeInTheDocument();
+});
+
+it('should open the image gallery on the image pressed', async () => {
+	const open = jest.fn();
+	render(<RoomMessageFileGroup messages={[fileMessage('a', image('one.png')), fileMessage('b', image('two.png'))]} showUserAvatar sequential={false} unread={false} />, {
+		wrapper: mockAppRoot()
+			.wrap((children) => (
+				<ImageGalleryContext.Provider value={{ imageId: '', isOpen: false, onClose: () => undefined, open }}>{children}</ImageGalleryContext.Provider>
+			))
+			.build(),
+	});
+
+	await userEvent.click(screen.getByRole('button', { name: 'two.png' }));
+
+	expect(open).toHaveBeenCalledWith('file-two.png');
 });
 
 it('should have no accessibility violations', async () => {
@@ -80,50 +97,22 @@ it('should have no accessibility violations', async () => {
 	expect(await axe(container)).toHaveNoViolations();
 });
 
-it('should show the only image of a group at its own size', () => {
-	renderGroup([
-		fileMessage('a', { ...image('small.png'), image_dimensions: { width: 200, height: 100 } }),
-		fileMessage('b', document('report.pdf')),
-	]);
+it('should show five images and count the rest on the last one', () => {
+	renderGroup(['1', '2', '3', '4', '5', '6', '7'].map((n) => fileMessage(n, image(`${n}.png`))));
 
-	const [tile] = within(screen.getByRole('group', { name: 'Files_from_user' })).getAllByRole('listitem');
-
-	expect(tile).toHaveClass('rcx-message-file-group__tile--natural');
-	expect(tile.style.getPropertyValue('--rcx-message-file-group-tile-natural-width')).toBe('200');
-});
-
-it('should let images that share the group fill their row', () => {
-	renderGroup([
-		fileMessage('a', { ...image('one.png'), image_dimensions: { width: 200, height: 100 } }),
-		fileMessage('b', { ...image('two.png'), image_dimensions: { width: 200, height: 100 } }),
-	]);
-
-	const [tile] = within(screen.getByRole('group', { name: 'Files_from_user' })).getAllByRole('listitem');
-
-	expect(tile).not.toHaveClass('rcx-message-file-group__tile--natural');
-});
-
-it('should fold the tiles past four behind a count, and show them all on demand', async () => {
-	renderGroup(['1', '2', '3', '4', '5', '6'].map((n) => fileMessage(n, image(`${n}.png`))));
-
-	expect(screen.getAllByRole('button', { name: /\.png$/ })).toHaveLength(3);
-	expect(screen.getByText('+3')).toHaveAttribute('aria-hidden', 'true');
-
-	const [overflowTile] = screen.getAllByRole('button', { name: 'Show_more_files' });
-	await userEvent.click(overflowTile);
-
-	expect(screen.getAllByRole('button', { name: /\.png$/ })).toHaveLength(6);
-	expect(screen.queryByText('+3')).not.toBeInTheDocument();
+	expect(screen.getAllByRole('button', { name: /\.png$/ })).toHaveLength(4);
+	expect(screen.getByRole('button', { name: 'Name_and_count_more' })).toBeInTheDocument();
+	expect(screen.getByText('+2')).toBeInTheDocument();
 });
 
 it('should list three files and fold the rest', async () => {
 	renderGroup(['1', '2', '3', '4', '5'].map((n) => fileMessage(n, document(`${n}.pdf`))));
 
-	expect(screen.getAllByRole('link', { name: /\.pdf$/ })).toHaveLength(3);
+	expect(screen.getAllByText(/\.pdf$/)).toHaveLength(3);
 
 	await userEvent.click(screen.getByRole('button', { name: 'Show_more_files' }));
 
-	expect(screen.getAllByRole('link', { name: /\.pdf$/ })).toHaveLength(5);
+	expect(screen.getAllByText(/\.pdf$/)).toHaveLength(5);
 	expect(screen.getByRole('button', { name: 'Show_fewer' })).toBeInTheDocument();
 });
 

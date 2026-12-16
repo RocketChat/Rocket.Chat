@@ -1,5 +1,5 @@
 import type { FileAttachmentProps, IMessage } from '@rocket.chat/core-typings';
-import { isFileAttachment, isFileImageAttachment, isFileVideoAttachment } from '@rocket.chat/core-typings';
+import { isFileAttachment, isFileAudioAttachment, isFileImageAttachment, isFileVideoAttachment } from '@rocket.chat/core-typings';
 
 export type FileGroupItem = {
 	message: IMessage;
@@ -8,16 +8,25 @@ export type FileGroupItem = {
 };
 
 export type FileGroupItems = {
-	media: FileGroupItem[];
-	files: FileGroupItem[];
+	/** Shown as an album. */
+	images: FileGroupItem[];
+	/** Audio and video, which keep their own players. */
+	players: FileGroupItem[];
+	/** Every other file, shown as a list. */
+	documents: FileGroupItem[];
 };
-
-export const MOSAIC_TILE_LIMIT = 4;
 
 export const FILE_ROW_LIMIT = 3;
 
-const isMediaAttachment = (attachment: FileAttachmentProps): boolean =>
-	isFileImageAttachment(attachment) || isFileVideoAttachment(attachment);
+const kindOf = (attachment: FileAttachmentProps): keyof FileGroupItems => {
+	if (isFileImageAttachment(attachment)) {
+		return 'images';
+	}
+	if (isFileVideoAttachment(attachment) || isFileAudioAttachment(attachment)) {
+		return 'players';
+	}
+	return 'documents';
+};
 
 export const getFileGroupItems = (messages: IMessage[]): FileGroupItems =>
 	messages
@@ -28,8 +37,8 @@ export const getFileGroupItems = (messages: IMessage[]): FileGroupItems =>
 		)
 		.reduce<FileGroupItems>(
 			(items, item) => {
-				(isMediaAttachment(item.attachment) ? items.media : items.files).push(item);
+				items[kindOf(item.attachment)].push(item);
 				return items;
 			},
-			{ media: [], files: [] },
+			{ images: [], players: [], documents: [] },
 		);

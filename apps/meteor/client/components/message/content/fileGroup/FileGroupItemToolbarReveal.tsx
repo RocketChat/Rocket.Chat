@@ -5,6 +5,8 @@ import './FileGroupItemToolbarReveal.css';
 
 export const fileGroupItemScope = 'file-group-item-scope';
 
+export const fileGroupItemHighlighted = 'file-group-item-highlighted';
+
 export type FileGroupItemToolbarRevealProps = {
 	children?: ReactNode;
 	ref?: Ref<HTMLDivElement>;
@@ -13,7 +15,7 @@ export type FileGroupItemToolbarRevealProps = {
 
 function FileGroupItemToolbarReveal({ children, ref, visible }: FileGroupItemToolbarRevealProps) {
 	return (
-		<MessageToolbarWrapper ref={ref} visible={visible} flush className={visible ? undefined : 'file-group-item-toolbar-reveal'}>
+		<MessageToolbarWrapper ref={ref} visible={visible} className={visible ? undefined : 'file-group-item-toolbar-reveal'}>
 			{children}
 		</MessageToolbarWrapper>
 	);
