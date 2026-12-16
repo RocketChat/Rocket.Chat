@@ -9,7 +9,6 @@ import { sdk } from '../lib/SDKClient';
 import { useUserIdStore } from '../lib/user';
 import { removeLocalUserData, synchronizeUserData } from '../lib/userData';
 import { fireGlobalEvent } from '../lib/utils/fireGlobalEvent';
-import { forgetLiftedActivityFilters } from '../sidebar/hooks/useLiftedActivityFilters';
 import { Users } from '../stores';
 
 let status: UserStatus | undefined = undefined;
@@ -122,7 +121,6 @@ getDdpSdk().account.onLogout(() => {
 
 // Follows the app's user rather than the account's logout, which a session refused while resuming never reaches.
 useUserIdStore.subscribe((uid) => forgetOtherUsersSavedUploads(uid));
-useUserIdStore.subscribe(() => forgetLiftedActivityFilters());
 
 // Session-resume failure (expired stored token on page load): Meteor has already
 // cleared Meteor.loginToken before this module runs, userId stays null, and no

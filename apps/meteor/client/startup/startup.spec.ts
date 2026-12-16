@@ -4,13 +4,7 @@ jest.mock('@rocket.chat/ddp-client', () => ({
 	DDPSDK: {
 		create: () => ({
 			connection: { status: 'connected', connect: () => new Promise(() => undefined), whenConnected: () => Promise.resolve() },
-			account: {
-				loginWithToken: jest.fn(),
-				clearCredentials: jest.fn(),
-				emit: jest.fn(),
-				onLogin: () => () => undefined,
-				onLogout: jest.fn(),
-			},
+			account: { loginWithToken: jest.fn(), emit: jest.fn(), onLogin: () => () => undefined, onLogout: jest.fn() },
 		}),
 	},
 }));
@@ -77,22 +71,5 @@ describe('startup', () => {
 		await whenSyncFailed();
 
 		expect(clearLocalSession).not.toHaveBeenCalled();
-	});
-
-	it('should forget the lifted activity filters when the user signs out', () => {
-		let liftedFilters: (() => Record<string, number>) | undefined;
-		jest.isolateModules(() => {
-			const { useUserIdStore } = jest.requireActual('../lib/user');
-			const { useLiftedActivityFilters } = jest.requireActual('../sidebar/hooks/useLiftedActivityFilters');
-			jest.requireActual('./startup');
-			useUserIdStore.setState('ana');
-			useLiftedActivityFilters.getState().toggleLifted('Channels', 24);
-			liftedFilters = () => useLiftedActivityFilters.getState().liftedFilters;
-
-			expect(liftedFilters()).toEqual({ Channels: 24 });
-			useUserIdStore.setState(undefined);
-		});
-
-		expect(liftedFilters?.()).toEqual({});
 	});
 });
