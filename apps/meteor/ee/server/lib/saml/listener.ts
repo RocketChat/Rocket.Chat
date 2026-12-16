@@ -80,23 +80,16 @@ const samlApp = express();
 samlApp.disable('x-powered-by');
 samlApp.set('query parser', 'simple');
 samlApp.use(
+	(_req, res, next) => (License.hasModule('saml-enterprise') ? next() : res.status(404).end()),
 	bodyParser.json(),
 	express.urlencoded({
 		extended: true,
 		limit: '50mb',
 	}),
 	middleware,
+	(_req, res) => res.status(404).end(),
 );
 
 const handle: (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => unknown = samlApp;
 
-const notFound = (res: ServerResponse) => {
-	res.writeHead(404);
-	res.end();
-};
-
-mountNodeHandler(
-	httpApp,
-	(req, res, next) => (License.hasModule('saml-enterprise') ? handle(req, res, (err) => (err ? next(err) : notFound(res))) : notFound(res)),
-	{ prefix: getRootUrlPathPrefix(), paths: ['/_saml'] },
-);
+mountNodeHandler(httpApp, handle, { prefix: getRootUrlPathPrefix(), paths: ['/_saml'] });
