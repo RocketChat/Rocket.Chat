@@ -375,7 +375,8 @@ export class XMPPServer {
 		replaceId?: string;
 	}): Promise<void> {
 		const session = this.remoteMucSessions.get(this.remoteKey(localJid, roomJid));
-		if (!session) {
+		// remote-muc R16: a session the room ended is kept, so the member's next message does not join again
+		if (!session || session.state === 'removed') {
 			throw new NotJoinedToRemoteRoomError(roomJid, localJid);
 		}
 		await session.sendMessage(message);
@@ -403,7 +404,7 @@ export class XMPPServer {
 
 	/** Whether one of our members' sessions in the remote room holds `nick`, so that member's typing is shown locally already (chat-states R10). */
 	private isOwnMembersNick(roomJid: string, nick: string): boolean {
-		return this.remoteMucSessionsIn(roomJid).some((session) => session.nick === nick);
+		return this.remoteMucSessionsIn(roomJid).some((session) => session.state !== 'removed' && session.nick === nick);
 	}
 
 	private remoteMucSessionsIn(roomJid: string): RemoteMucSession[] {

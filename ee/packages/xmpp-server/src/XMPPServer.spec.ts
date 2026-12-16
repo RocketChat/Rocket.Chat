@@ -525,6 +525,29 @@ describe('XMPPServer chat states in remote rooms', () => {
 		await server.stop();
 	});
 
+	it('stops speaking for a member the remote room removed, and no longer takes their nick for ours (remote-muc R16, R10)', async () => {
+		const capturing = await startCapturing();
+		const { server, sent, receive } = capturing;
+		await joinRemoteTeam(capturing);
+		await joinRemoteTeam(capturing, 'carol@a.localhost');
+		const chatStates: string[] = [];
+		server.on('muc.remoteChatState', ({ fromNick, chatState }) => chatStates.push(`${fromNick}:${chatState}`));
+
+		receive(
+			`<presence from='${REMOTE_ROOM}/alice' to='${FROM_ALICE}' type='unavailable'><x xmlns='http://jabber.org/protocol/muc#user'><item affiliation='none' role='none'/><status code='307'/><status code='110'/></x></presence>`,
+		);
+		await server.reportActivity({ ...inRemoteTeam, typing: true });
+		await expect(sendToRemoteTeam(server, 'after-removal')).rejects.toThrow(/No session/);
+		// What the service does before each message to a remote room: the removed session keeps the member out
+		await server.mucJoinRemoteRoom({ localJid: 'alice@a.localhost', roomJid: REMOTE_ROOM, nick: 'alice' });
+		// A remote user who takes the nick afterwards is not one of ours
+		receive(fromRoom('alice', `<composing xmlns='${NS_CHATSTATES}'/>`, 'carol@a.localhost/rocketchat'));
+
+		expect(sent).toEqual([]);
+		expect(chatStates).toEqual(['alice:composing']);
+		await server.stop();
+	});
+
 	describe('with the 15-second wait', () => {
 		beforeEach(() => {
 			jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });

@@ -197,17 +197,6 @@ only for hosted rooms, and `XMPPServerService.rejoinRemoteMucRooms` reads
 `Subscriptions.findByRoomId`. Test: `remote-muc.spec.ts`, "leaves the room for a member
 banned in Rocket.Chat".
 
-### D3 A member the room removes keeps speaking in it
-
-The session takes its own `unavailable` for another occupant leaving (R11) and stays
-joined, so the member's messages and chat states keep going to the room, which refuses
-them (Openfire answers `not-acceptable`), and the refusal is dropped: the messages are lost
-without a word until a restart joins the member again (R4). The stale session also keeps
-its nick counted as one of ours, so a remote occupant who takes that nick is not shown
-typing ([chat-states R10](chat-states.md)). Where: `RemoteMucSession.handlePresence`. Test:
-`tests/integration/muc.spec.ts`, "sends nothing more to a room that kicked our member
-(remote-muc D3)".
-
 Defects that show in remote rooms but are owned elsewhere:
 
 - messages without any id: [message-deduplication D3](message-deduplication.md#d3-copies-without-any-id-are-never-deduplicated)
