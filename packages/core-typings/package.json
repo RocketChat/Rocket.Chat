@@ -31,7 +31,7 @@
 		"@rocket.chat/message-parser": "workspace:^",
 		"@rocket.chat/ui-kit": "workspace:~",
 		"typia": "13.0.2",
-		"zod": "patch:zod@npm%3A4.6.7#~/.yarn/patches/zod-npm-4.6.7-93f9f3c3ad.patch"
+		"zod": "~4.6.7"
 	},
 	"devDependencies": {
 		"@rocket.chat/apps-engine": "workspace:^",
