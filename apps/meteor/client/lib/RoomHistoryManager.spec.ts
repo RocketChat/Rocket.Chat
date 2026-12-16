@@ -163,7 +163,7 @@ describe('RoomHistoryManager', () => {
 		await expect(RoomHistoryManager.getMoreNext('room-a')).resolves.toBeUndefined();
 
 		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: forbiddenError });
-		expect(RoomHistoryManager.hasMoreNext('room-a')).toBe(false);
+		expect(RoomHistoryManager.hasMoreNext('room-a')).toBe(true);
 		expect(RoomHistoryManager.isLoading('room-a')).toBe(false);
 	});
 });

@@ -306,7 +306,6 @@ class RoomHistoryManagerClass extends Emitter {
 				return;
 			}
 
-			this.updateRoom(rid, { hasMoreNext: false });
 			dispatchToastMessage({ type: 'error', message: error });
 		} finally {
 			if (generation === this.generation(rid)) {
