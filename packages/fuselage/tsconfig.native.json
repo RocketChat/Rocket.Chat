@@ -1,0 +1,10 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"moduleSuffixes": [".native", ""],
+		"noEmit": true
+	},
+	"include": [],
+	"files": ["src/index.native.ts"],
+	"exclude": []
+}
