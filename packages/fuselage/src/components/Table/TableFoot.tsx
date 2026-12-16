@@ -14,7 +14,7 @@ const tableFootFrame = {
 	render: 'tfoot',
 	display: 'table-footer-group',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

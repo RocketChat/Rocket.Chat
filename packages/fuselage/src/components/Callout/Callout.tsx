@@ -15,40 +15,40 @@ export type CalloutProps = WebSectionProps<CalloutContract>;
 
 const calloutFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'flex',
-	padding: '$space.x12',
-	color: '$rcx-font-default',
+	padding: 'x12',
+	color: 'rcx-font-default',
 	borderWidth: 1,
 	borderStyle: 'solid',
-	borderRadius: '$radius.medium',
-	backgroundColor: '$rcx-surface-light',
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-surface-light',
 } as const;
 
 const calloutTones = {
 	default: {
-		borderColor: '$rcx-font-secondary-info',
+		borderColor: 'rcx-font-secondary-info',
 	},
 	info: {
-		borderColor: '$rcx-status-font-on-info',
+		borderColor: 'rcx-status-font-on-info',
 	},
 	success: {
-		borderColor: '$rcx-status-font-on-success',
+		borderColor: 'rcx-status-font-on-success',
 	},
 	warning: {
-		borderColor: '$rcx-status-font-on-warning',
+		borderColor: 'rcx-status-font-on-warning',
 	},
 	danger: {
-		borderColor: '$rcx-status-font-on-danger',
+		borderColor: 'rcx-status-font-on-danger',
 	},
 } as const;
 
 const calloutBody = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -56,7 +56,7 @@ const calloutBody = {
 	flexBasis: 0,
 	overflow: 'hidden',
 	justifyContent: 'space-between',
-	marginInlineStart: '$space.x12',
+	marginInlineStart: 'x12',
 } as const;
 
 const calloutLayouts = {
@@ -71,7 +71,7 @@ const calloutLayouts = {
 
 const calloutText = {
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -85,7 +85,7 @@ const calloutTitle = {
 	flexBasis: 'auto',
 	wordWrap: 'inherit',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -105,7 +105,7 @@ const calloutContent = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -117,12 +117,12 @@ const calloutContent = {
 } as const;
 
 const calloutContentBelowTitle = {
-	marginBlockStart: '$space.x4',
+	marginBlockStart: 'x4',
 } as const;
 
 const calloutActions = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -130,7 +130,7 @@ const calloutActions = {
 } as const;
 
 const calloutActionsBelowText = {
-	marginBlockStart: '$space.x12',
+	marginBlockStart: 'x12',
 } as const;
 
 // end of generated

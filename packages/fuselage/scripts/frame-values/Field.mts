@@ -51,7 +51,7 @@ const textPart = (render: string, color: Parameters<typeof themed>[0], scale: Pa
 		render,
 		display: 'inline',
 		flexDirection: 'row',
-		alignItems: 'normal',
+		alignItems: 'unset',
 		flexShrink: 1,
 		minWidth: 'auto',
 		minHeight: 'auto',

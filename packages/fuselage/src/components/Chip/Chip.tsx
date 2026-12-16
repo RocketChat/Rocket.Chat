@@ -23,41 +23,41 @@ const chipFrame = {
 	alignItems: 'center',
 	minWidth: 'auto',
 	overflow: 'hidden',
-	padding: '$space.x4',
-	gap: '$space.x8',
+	padding: 'x4',
+	gap: 'x8',
 	outlineStyle: 'none',
 	borderWidth: 0,
 	borderStyle: 'solid',
-	borderRadius: '$radius.medium',
+	borderRadius: 'medium',
 	fontVariantNumeric: 'tabular-nums',
 } as const;
 const chipEnabled = {
 	cursor: 'pointer',
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 	backgroundColor: {
-		'default': '$rcx-button-background-secondary-default',
-		'focus-visible': '$rcx-button-background-secondary-focus',
-		'hover': '$rcx-button-background-secondary-hover',
-		'press': '$rcx-button-background-secondary-press',
+		'default': 'rcx-button-background-secondary-default',
+		'focus-visible': 'rcx-button-background-secondary-focus',
+		'hover': 'rcx-button-background-secondary-hover',
+		'press': 'rcx-button-background-secondary-press',
 	},
 	boxShadow: {
-		'focus-visible': '0 0 0 2px $rcx-stroke-extra-light-highlight',
+		'focus-visible': '0 0 0 2px rcx-stroke-extra-light-highlight',
 		'hover': 'none',
 		'press': 'none',
 	},
 } as const;
 const chipDisabled = {
 	cursor: 'not-allowed',
-	color: '$rcx-button-font-on-secondary',
-	backgroundColor: '$rcx-button-background-secondary-default',
+	color: 'rcx-button-font-on-secondary',
+	backgroundColor: 'rcx-button-background-secondary-default',
 } as const;
 const chipRegular = {
-	height: '$size.x28',
-	minHeight: '$size.x28',
+	height: 'x28',
+	minHeight: 'x28',
 } as const;
 const chipSmall = {
-	height: '$size.x20',
-	minHeight: '$size.x20',
+	height: 'x20',
+	minHeight: 'x20',
 } as const;
 const chipCapped = {
 	maxWidth: '9.375rem',
@@ -81,15 +81,15 @@ const chipText = {
 } as const;
 const chipTextLooks = {
 	enabled: {
-		color: '$rcx-font-secondary-info',
+		color: 'rcx-font-secondary-info',
 	},
 	disabled: {
-		color: '$rcx-button-font-on-secondary',
+		color: 'rcx-button-font-on-secondary',
 	},
 } as const;
 const chipThumb = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

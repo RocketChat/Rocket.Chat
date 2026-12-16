@@ -23,7 +23,7 @@ const fieldGroupFrame = {
 	flexShrink: 1,
 	minWidth: 0,
 	minHeight: 'auto',
-	gap: '$space.x24',
+	gap: 'x24',
 } as const;
 
 // end of generated

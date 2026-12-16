@@ -39,7 +39,7 @@
 		"@rocket.chat/jest-presets": "workspace:~",
 		"@rocket.chat/tools": "workspace:~",
 		"@rocket.chat/tsconfig": "workspace:*",
-		"i18next": "~26.4.2",
+		"i18next": "~26.4.7",
 		"jest": "~30.5.2",
 		"typescript": "~7.0.2"
 	},

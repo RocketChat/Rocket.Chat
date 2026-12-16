@@ -9,7 +9,7 @@ const toggleSwitchLabel = {
 	render: 'label',
 	flexDirection: 'row',
 	flexShrink: 1,
-	alignItems: 'normal',
+	alignItems: 'unset',
 	minWidth: 'auto',
 	minHeight: 'auto',
 	position: 'relative',
@@ -23,7 +23,7 @@ const toggleSwitchInput = {
 	render: 'input',
 	flexDirection: 'row',
 	flexShrink: 1,
-	alignItems: 'normal',
+	alignItems: 'unset',
 	minWidth: 'auto',
 	minHeight: 'auto',
 	position: 'absolute',
@@ -42,15 +42,15 @@ const toggleSwitchFake = {
 	render: 'i',
 	flexDirection: 'row',
 	flexShrink: 1,
-	alignItems: 'normal',
+	alignItems: 'unset',
 	minWidth: 'auto',
 	minHeight: 'auto',
 	position: 'relative',
-	height: '$size.x18',
+	height: 'x18',
 	borderWidth: 1,
-	borderRadius: '$radius.full',
+	borderRadius: 'full',
 	display: 'block',
-	width: '$size.x36',
+	width: 'x36',
 } as const;
 
 // end of generated
@@ -62,10 +62,10 @@ export const ToggleSwitchInputFrame = styled(View, { ...toggleSwitchInput });
 export const ToggleSwitchFakeFrame = styled(View, { ...toggleSwitchFake });
 
 export const ToggleSwitchTrackFrame = styled(View, {
-	width: '$size.x36',
-	height: '$size.x18',
+	width: 'x36',
+	height: 'x18',
 	borderWidth: 1,
-	borderRadius: '$radius.full',
+	borderRadius: 'full',
 	flexDirection: 'row',
 	alignItems: 'center',
 	paddingHorizontal: 1,
@@ -74,12 +74,12 @@ export const ToggleSwitchTrackFrame = styled(View, {
 export const ToggleSwitchThumbFrame = styled(View, {
 	width: 14,
 	height: 14,
-	borderRadius: '$radius.full',
+	borderRadius: 'full',
 });
 
 const trackColors = {
-	off: { default: '$rcx-stroke-medium', disabled: '$rcx-button-background-secondary-disabled' },
-	on: { default: '$rcx-button-background-primary-default', disabled: '$rcx-button-background-primary-disabled' },
+	off: { default: 'rcx-stroke-medium', disabled: 'rcx-button-background-secondary-disabled' },
+	on: { default: 'rcx-button-background-primary-default', disabled: 'rcx-button-background-primary-disabled' },
 } as const;
 
 export const toggleSwitchParts = ({ checked, disabled }: { checked: boolean; disabled: boolean }) => {
@@ -92,7 +92,7 @@ export const toggleSwitchParts = ({ checked, disabled }: { checked: boolean; dis
 			justifyContent: checked ? 'flex-end' : 'flex-start',
 		},
 		thumb: {
-			backgroundColor: disabled && !checked ? '$rcx-button-font-on-secondary-disabled' : '$rcx-button-font-on-primary',
+			backgroundColor: disabled && !checked ? 'rcx-button-font-on-secondary-disabled' : 'rcx-button-font-on-primary',
 		},
 	} as const;
 };

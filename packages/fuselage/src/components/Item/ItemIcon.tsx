@@ -25,12 +25,12 @@ const itemIconFrame = {
 	justifyContent: 'center',
 	flexGrow: 0,
 	flexBasis: 'auto',
-	width: '$size.x20',
-	height: '$size.x20',
+	width: 'x20',
+	height: 'x20',
 } as const;
 
 const itemIconHighlighted = {
-	color: '$rcx-font-titles-labels',
+	color: 'rcx-font-titles-labels',
 	fontWeight: '500',
 } as const;
 
