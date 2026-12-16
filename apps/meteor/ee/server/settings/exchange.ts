@@ -36,57 +36,55 @@ export function addSettings(): Promise<void> {
 					enableQuery: enabled,
 				});
 
-				await this.section('Exchange_Server_Sync', async function () {
-					await this.add('Exchange_Sync_Provider', 'graph', {
-						type: 'select',
-						values: [
-							{ key: 'graph', i18nLabel: 'Exchange_Sync_Provider_Graph' },
-							{ key: 'ews', i18nLabel: 'Exchange_Sync_Provider_EWS' },
-						],
-						enableQuery: enabled,
-						invalidValue: 'graph',
-					});
+				await this.add('Exchange_Sync_Provider', 'graph', {
+					type: 'select',
+					values: [
+						{ key: 'graph', i18nLabel: 'Exchange_Sync_Provider_Graph' },
+						{ key: 'ews', i18nLabel: 'Exchange_Sync_Provider_EWS' },
+					],
+					enableQuery: enabled,
+					invalidValue: 'graph',
+				});
 
-					await this.add('Exchange_Calendar_Sync_Interval', 1, {
-						type: 'int',
-						public: true,
-						enableQuery: enabled,
-						invalidValue: 1,
-					});
+				await this.add('Exchange_Calendar_Sync_Interval', 1, {
+					type: 'int',
+					public: true,
+					enableQuery: enabled,
+					invalidValue: 1,
+				});
 
-					await this.add('Exchange_Calendar_Sync_Window_Days', 2, {
-						type: 'int',
-						public: true,
-						enableQuery: enabled,
-						invalidValue: 2,
-					});
+				await this.add('Exchange_Calendar_Sync_Window_Days', 2, {
+					type: 'int',
+					public: true,
+					enableQuery: enabled,
+					invalidValue: 2,
+				});
 
-					await this.add('Exchange_Contacts_Sync_Enabled', false, {
-						type: 'boolean',
-						public: true,
-						alert: 'Exchange_Contacts_Favorites_Graph_Alert',
-						enableQuery: enabled,
-						invalidValue: false,
-					});
+				await this.add('Exchange_Contacts_Sync_Enabled', false, {
+					type: 'boolean',
+					public: true,
+					alert: 'Exchange_Contacts_Favorites_Graph_Alert',
+					enableQuery: enabled,
+					invalidValue: false,
+				});
 
-					await this.add('Exchange_Contacts_Sync_Interval_Days', 1, {
-						type: 'int',
-						enableQuery: contactsOnly,
-						invalidValue: 1,
-					});
+				await this.add('Exchange_Contacts_Sync_Interval_Days', 1, {
+					type: 'int',
+					enableQuery: contactsOnly,
+					invalidValue: 1,
+				});
 
-					await this.add('Exchange_Contacts_Sync_Avatars', false, {
-						type: 'boolean',
-						enableQuery: contactsOnly,
-						invalidValue: false,
-					});
+				await this.add('Exchange_Contacts_Sync_Avatars', false, {
+					type: 'boolean',
+					enableQuery: contactsOnly,
+					invalidValue: false,
+				});
 
-					await this.add('Exchange_Contacts_Default_Region', '', {
-						type: 'string',
-						enableQuery: contactsOnly,
-						placeholder: 'DE',
-						invalidValue: '',
-					});
+				await this.add('Exchange_Contacts_Default_Region', '', {
+					type: 'string',
+					enableQuery: contactsOnly,
+					placeholder: 'DE',
+					invalidValue: '',
 				});
 
 				await this.section('Exchange_Graph', async function () {
