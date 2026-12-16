@@ -185,7 +185,7 @@ steps, the first ones that a real peer can observe.
    partner, corrections included; the router feeds every inbound `chat` or `normal` message,
    with or without a body, to R8 by sender and addressee before emitting it, and one from a
    JID nothing was sent to changes nothing; `setChatStatesEnabled()`, which also changes
-   what disco answers and the `<ver>` on presence; `stop()` disposes of
+   what disco answers (step 7 puts its `<ver>` on presence); `stop()` disposes of
    `OutboundChatStates`, so no wait fires on a stopped server. In the same commit,
    direct-messages R5 and its Out of scope entry, and the DM half of message-corrections R1,
    change. R1, R2, R8, R16, R18.
