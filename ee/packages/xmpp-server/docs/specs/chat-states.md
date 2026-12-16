@@ -102,8 +102,9 @@ This spec predates the intent stage, so no intent produced it.
   on, by a member leaving a hosted room or being removed from it, whose `unavailable`
   ends their `<composing/>` for the occupants (R18), and by a member's session in a remote
   room ending, when they leave the room, whose `unavailable` the room relays to its
-  occupants the same way, or when their join fails ([remote-muc R3, R5](remote-muc.md)):
-  after any of them, the next report of `user-typing` that may be sent sends `<composing/>`.
+  occupants the same way, when the room removes them, or when their join fails
+  ([remote-muc R3, R5, R16](remote-muc.md)): after any of them, the next report of
+  `user-typing` that may be sent sends `<composing/>`.
   A partner may then keep a `<composing/>` sent before. After a restart they
   keep it until the user's next message, or until the user's next typing, whose
   `<composing/>` R16 or R18 then ends; after a change of the setting, R18 ends it. After an
@@ -451,10 +452,6 @@ change of the setting sends every available user's presence again with the new `
 R13's resend of presence has two, recorded with the resend in the presence spec:
 [presence D4](presence.md#d4-a-presence-resend-drops-the-partners-beyond-the-outbound-queue)
 and [presence D5](presence.md#d5-a-presence-read-before-a-status-change-can-be-sent-after-it).
-R7, R10 and R18 in remote rooms share
-[remote-muc D3](remote-muc.md#d3-a-member-the-room-removes-keeps-speaking-in-it): a member
-the room removed keeps sending chat states to it, and their nick hides the typing of a
-remote occupant who takes it.
 
 ## Open questions
 

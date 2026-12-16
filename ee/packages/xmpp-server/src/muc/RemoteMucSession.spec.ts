@@ -108,6 +108,29 @@ describe('RemoteMucSession', () => {
 		expect([left, refused, afterwards]).toEqual([['composing'], ['composing'], ['composing']]);
 	});
 
+	it('sends the room nothing more once it removes the member, and keeps going through a nick change (remote-muc R16)', async () => {
+		const chatStates = new OutboundChatStates({ enabled: true, sendPaused: () => undefined });
+		const typingAfterOwnUnavailable = async (codes: number[]) => {
+			const { session, sent } = createSession({ chatStates });
+			await session.join();
+			session.handlePresence(
+				p(
+					`<presence from='team@conference.remote.tld/alice' type='unavailable'><x xmlns='http://jabber.org/protocol/muc#user'><item affiliation='none' role='none'/>${codes.map((code) => `<status code='${code}'/>`).join('')}</x></presence>`,
+				),
+			);
+			await session.reportActivity({ typing: true });
+			await session.sendPaused();
+			return sent.filter((stanza) => stanza.name === 'message').map((stanza) => stanza.getChildElements()[0]?.name);
+		};
+
+		const kicked = await typingAfterOwnUnavailable([307, 110]);
+		const banned = await typingAfterOwnUnavailable([301]);
+		const renamed = await typingAfterOwnUnavailable([303, 110]);
+		chatStates.dispose();
+
+		expect([kicked, banned, renamed]).toEqual([[], [], ['composing', 'paused']]);
+	});
+
 	it('reports a chat state alone and the one on a message, from any nick but its own (R10)', () => {
 		const onMessage = jest.fn();
 		const onChatState = jest.fn();

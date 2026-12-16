@@ -96,8 +96,7 @@ describe('MUC integration: hosted room joined across servers', () => {
 		await expect(remoteServer.mucSendToRemoteRoom({ localJid: 'erin@b.localhost', roomJid, body: 'lost' })).rejects.toThrow(/No session/);
 	});
 
-	// Known defect: ../../docs/specs/remote-muc.md#d3-a-member-the-room-removes-keeps-speaking-in-it
-	it.skip('sends nothing more to a room that kicked our member (remote-muc D3)', async () => {
+	it('sends nothing more to a room that kicked our member (remote-muc R16)', async () => {
 		hostServer.mucCreateRoom({ roomId: 'strict', public: true });
 		const roomJid = `strict@${hostServer.mucDomain}`;
 		const joined: string[] = [];

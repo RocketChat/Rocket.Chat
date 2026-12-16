@@ -12,7 +12,7 @@ import { MUC_STATUS, splitOccupantJid } from './stanzas';
 
 const REMOTE_RESOURCE = 'rocketchat';
 
-export type RemoteMucSessionState = 'joining' | 'joined' | 'leaving' | 'closed';
+export type RemoteMucSessionState = 'joining' | 'joined' | 'leaving' | 'closed' | 'removed';
 
 export type RemoteMucSessionDeps = {
 	/** Remote room JID: `room@conference.remote.tld`. */
@@ -99,6 +99,10 @@ export class RemoteMucSession {
 
 	/** Sends the room the chat state, if any, that the member's activity calls for (chat-states R7). */
 	async reportActivity({ typing }: { typing: boolean }): Promise<void> {
+		// remote-muc R16: a member the room removed sends it nothing more
+		if (this.state === 'removed') {
+			return;
+		}
 		const chatState = this.deps.chatStates.reportActivity(this.chatStateTarget, { typing });
 		if (chatState) {
 			await this.sendChatState(chatState);
@@ -106,8 +110,10 @@ export class RemoteMucSession {
 	}
 
 	/** Sends the `<paused/>` that ends the member's `<composing/>` once they stop reporting typing (chat-states R18). */
-	sendPaused(): Promise<void> {
-		return this.sendChatState('paused');
+	async sendPaused(): Promise<void> {
+		if (this.state !== 'removed') {
+			await this.sendChatState('paused');
+		}
 	}
 
 	handlePresence(presence: Element): void {
@@ -126,6 +132,7 @@ export class RemoteMucSession {
 		}
 
 		const userX = presence.getChild('x', NS_MUC_USER);
+		const hasStatus = (code: number) => userX?.getChildren('status').some((status) => status.attrs.code === String(code)) ?? false;
 		const item = userX?.getChild('item');
 		const occupant: MucRemoteOccupant = {
 			nick,
@@ -136,14 +143,19 @@ export class RemoteMucSession {
 
 		if (presence.attrs.type === 'unavailable') {
 			this.occupants.delete(nick);
+			// remote-muc R16: the room ended the member's occupancy, so nothing more of theirs goes to it
+			if (nick === this.deps.nick && !hasStatus(MUC_STATUS.nickChanged) && (this.state === 'joining' || this.state === 'joined')) {
+				this.state = 'removed';
+				this.occupants.clear();
+				this.endChatSession();
+			}
 			this.deps.onOccupantLeft(nick);
 			return;
 		}
 
 		this.occupants.set(nick, occupant);
 
-		const isSelf = userX?.getChildren('status').some((status) => status.attrs.code === String(MUC_STATUS.selfPresence)) ?? false;
-		if (isSelf && this.state === 'joining') {
+		if (hasStatus(MUC_STATUS.selfPresence) && this.state === 'joining') {
 			this.state = 'joined';
 			this.deps.onJoined([...this.occupants.values()]);
 		} else if (this.state === 'joined') {
