@@ -569,7 +569,7 @@ describe('XMPPServerService: chat states', () => {
 		report.mockRestore();
 	});
 
-	it("counts a local user's activity with the handlers in /stats and /metrics (configuration-and-lifecycle R13)", async () => {
+	it("reports a local user's activity to the handler observer that /stats and /metrics count (configuration-and-lifecycle R13)", async () => {
 		const before = settled.length;
 
 		await reportActivity('plain', alice._id, ['user-typing']);
