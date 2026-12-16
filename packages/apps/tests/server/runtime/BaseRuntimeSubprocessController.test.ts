@@ -16,6 +16,37 @@ import {
 	request,
 } from '../../../protocol/src/framing/jsonrpc';
 import type { AppManager } from '../../../src/server/AppManager';
+import {
+	ApiBridge,
+	AppActivationBridge,
+	AppDetailChangesBridge,
+	CallHistoryBridge,
+	CloudWorkspaceBridge,
+	CommandBridge,
+	ContactBridge,
+	EmailBridge,
+	EnvironmentalVariableBridge,
+	ExperimentalBridge,
+	HttpBridge,
+	LivechatBridge,
+	MessageBridge,
+	ModerationBridge,
+	OutboundMessageBridge,
+	PersistenceBridge,
+	RoleBridge,
+	RoomBridge,
+	SchedulerBridge,
+	ServerSettingBridge,
+	UiInteractionBridge,
+	UploadBridge,
+	UserBridge,
+	VideoConferenceBridge,
+} from '../../../src/server/bridges';
+import { AppResourceBridge } from '../../../src/server/bridges/AppResourceBridge';
+import { InternalBridge } from '../../../src/server/bridges/InternalBridge';
+import { ListenerBridge } from '../../../src/server/bridges/ListenerBridge';
+import { OAuthAppsBridge } from '../../../src/server/bridges/OAuthAppsBridge';
+import { ThreadBridge } from '../../../src/server/bridges/ThreadBridge';
 import type { IParseAppPackageResult } from '../../../src/server/compiler';
 import { AppApiManager } from '../../../src/server/managers';
 import { NodeRuntimeSubprocessController } from '../../../src/server/runtime/node/AppsEngineNodeRuntime';
@@ -473,6 +504,99 @@ describe('BaseRuntimeSubprocessController', () => {
 
 				assert.strictEqual(doGetAppUser.mock.calls.length, 0);
 			});
+		});
+	});
+
+	describe('a bridges: method', () => {
+		/** The class behind each bridge getter of the host; the internal federation bridge is an interface with no class. */
+		const BRIDGE_CLASSES: Record<string, (abstract new (...args: never[]) => object) | undefined> = {
+			getAppActivationBridge: AppActivationBridge,
+			getAppDetailChangesBridge: AppDetailChangesBridge,
+			getAppResourceBridge: AppResourceBridge,
+			getApiBridge: ApiBridge,
+			getCallHistoryBridge: CallHistoryBridge,
+			getCloudWorkspaceBridge: CloudWorkspaceBridge,
+			getCommandBridge: CommandBridge,
+			getContactBridge: ContactBridge,
+			getEmailBridge: EmailBridge,
+			getEnvironmentalVariableBridge: EnvironmentalVariableBridge,
+			getExperimentalBridge: ExperimentalBridge,
+			getHttpBridge: HttpBridge,
+			getInternalBridge: InternalBridge,
+			getInternalFederationBridge: undefined,
+			getListenerBridge: ListenerBridge,
+			getLivechatBridge: LivechatBridge,
+			getMessageBridge: MessageBridge,
+			getModerationBridge: ModerationBridge,
+			getOAuthAppsBridge: OAuthAppsBridge,
+			getOutboundMessageBridge: OutboundMessageBridge,
+			getPersistenceBridge: PersistenceBridge,
+			getRoleBridge: RoleBridge,
+			getRoomBridge: RoomBridge,
+			getSchedulerBridge: SchedulerBridge,
+			getServerSettingBridge: ServerSettingBridge,
+			getThreadBridge: ThreadBridge,
+			getUiInteractionBridge: UiInteractionBridge,
+			getUploadBridge: UploadBridge,
+			getUserBridge: UserBridge,
+			getVideoConferenceBridge: VideoConferenceBridge,
+		};
+
+		const namesOf = (prototype: object, pattern: RegExp) => {
+			const names = new Set<string>();
+
+			for (let proto: object | null = prototype; proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
+				Object.getOwnPropertyNames(proto)
+					.filter((name) => pattern.test(name) && typeof Object.getOwnPropertyDescriptor(proto, name)?.value === 'function')
+					.forEach((name) => names.add(name));
+			}
+
+			return [...names];
+		};
+
+		it('knows the class behind every bridge getter of the host', () => {
+			const getters = [...namesOf(Object.getPrototypeOf(manager.getBridges()), /^get\w+Bridge$/), 'getAppResourceBridge'];
+
+			assert.deepStrictEqual(getters.sort(), Object.keys(BRIDGE_CLASSES).sort());
+		});
+
+		it('answers METHOD_NOT_FOUND to each do* method of each bridge, and runs no host method', async () => {
+			const methods = Object.entries(BRIDGE_CLASSES).flatMap(([getter, BridgeClass]) =>
+				BridgeClass
+					? namesOf(BridgeClass.prototype, /^do/).map((method) => ({
+							name: `${getter}:${method}`,
+							prototype: BridgeClass.prototype,
+							method,
+						}))
+					: [],
+			);
+			const names = methods.map(({ name }) => name);
+
+			assert.ok(names.includes('getMessageBridge:doGetById'));
+			assert.ok(names.includes('getAppActivationBridge:doAppAdded'));
+			assert.ok(names.includes('getAppResourceBridge:doProvideSlashCommand'));
+			assert.ok(names.length >= 150, `${names.length} methods`);
+
+			const spies = methods.map(({ prototype, method }) =>
+				mock.method(prototype as Record<string, () => unknown>, method, () => undefined),
+			);
+			const send = mock.method(controller['messenger'], 'send', () => Promise.resolve());
+
+			for (const name of names) {
+				await controller['handleIncomingMessage'](request('requestId', `bridges:${name}`, [{}, controller['getAppId']()]));
+			}
+
+			assert.strictEqual(send.mock.calls.length, names.length);
+			send.mock.calls.forEach((call, index) => {
+				const response = call.arguments[0];
+
+				assert.ok(isErrorObject(response), names[index]);
+				assert.strictEqual(response.error.code, METHOD_NOT_FOUND, names[index]);
+			});
+			assert.deepStrictEqual(
+				names.filter((_name, index) => spies[index].mock.calls.length > 0),
+				[],
+			);
 		});
 	});
 });
