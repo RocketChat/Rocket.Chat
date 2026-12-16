@@ -7,6 +7,7 @@ import { contactHandlers } from './contact';
 import type { HostContext } from './context';
 import { debugMiddleware } from './debugMiddleware';
 import { emailHandlers } from './email';
+import { environmentalVariableHandlers } from './environmentalVariable';
 import { httpHandlers } from './http';
 import { livechatHandlers } from './livechat';
 import { messageHandlers } from './message';
@@ -29,6 +30,7 @@ export const hostImplementation = implement<typeof hostContract, HostContext>(
 		callHistory: callHistoryHandlers,
 		contact: contactHandlers,
 		email: emailHandlers,
+		environmentalVariable: environmentalVariableHandlers,
 		http: httpHandlers,
 		livechat: livechatHandlers,
 		message: messageHandlers,

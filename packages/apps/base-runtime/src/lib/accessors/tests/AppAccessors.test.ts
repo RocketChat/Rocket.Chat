@@ -54,8 +54,8 @@ describe('AppAccessors', () => {
 
 		assert.deepStrictEqual(spy.mock.calls[0].arguments, [
 			{
-				params: ['NODE_ENV', 'APP_ID'],
-				method: 'bridges:getEnvironmentalVariableBridge:doGetValueByName',
+				params: { envVarName: 'NODE_ENV' },
+				method: 'environmentalVariable.getValueByName',
 			},
 		]);
 	});

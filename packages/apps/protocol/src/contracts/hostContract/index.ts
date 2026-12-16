@@ -2,6 +2,7 @@ import { appResource } from './appResource';
 import { callHistory } from './callHistory';
 import { contact } from './contact';
 import { email } from './email';
+import { environmentalVariable } from './environmentalVariable';
 import { http } from './http';
 import { livechat } from './livechat';
 import { message } from './message';
@@ -20,6 +21,7 @@ export const hostContract = {
 	callHistory,
 	contact,
 	email,
+	environmentalVariable,
 	http,
 	livechat,
 	message,

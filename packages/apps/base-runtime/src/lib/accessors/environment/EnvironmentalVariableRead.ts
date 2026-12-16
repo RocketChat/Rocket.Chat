@@ -1,20 +1,19 @@
 import type { IEnvironmentalVariableRead } from '@rocket.chat/apps-engine/definition/accessors';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
-import type * as Messenger from '../../messenger';
+import type { HostClient } from '../../host';
 
 export class EnvironmentalVariableRead implements IEnvironmentalVariableRead {
-	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
+	constructor(private readonly host: HostClient) {}
 
 	public getValueByName(envVarName: string): Promise<string> {
-		return bridgeCall<string>(this.senderFn, 'getEnvironmentalVariableBridge', 'doGetValueByName', envVarName, 'APP_ID');
+		return this.host.request('environmentalVariable.getValueByName', { envVarName }) as Promise<string>;
 	}
 
 	public isReadable(envVarName: string): Promise<boolean> {
-		return bridgeCall<boolean>(this.senderFn, 'getEnvironmentalVariableBridge', 'doIsReadable', envVarName, 'APP_ID');
+		return this.host.request('environmentalVariable.isReadable', { envVarName }) as Promise<boolean>;
 	}
 
 	public isSet(envVarName: string): Promise<boolean> {
-		return bridgeCall<boolean>(this.senderFn, 'getEnvironmentalVariableBridge', 'doIsSet', envVarName, 'APP_ID');
+		return this.host.request('environmentalVariable.isSet', { envVarName }) as Promise<boolean>;
 	}
 }

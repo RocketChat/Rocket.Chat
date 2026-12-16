@@ -119,7 +119,7 @@ export class AppAccessors {
 			this.environmentRead = new EnvironmentRead(
 				new SettingRead(createHostClient(this.senderFn)),
 				new ServerSettingRead(createHostClient(this.senderFn)),
-				new EnvironmentalVariableRead(this.senderFn),
+				new EnvironmentalVariableRead(createHostClient(this.senderFn)),
 			);
 		}
 
@@ -288,7 +288,7 @@ export class AppAccessors {
 			const environmentReader = new EnvironmentRead(
 				new SettingRead(createHostClient(this.senderFn)),
 				new ServerSettingRead(createHostClient(this.senderFn)),
-				new EnvironmentalVariableRead(this.senderFn),
+				new EnvironmentalVariableRead(createHostClient(this.senderFn)),
 			);
 
 			this.reader = new Reader(

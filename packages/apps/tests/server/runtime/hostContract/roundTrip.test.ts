@@ -30,6 +30,7 @@ import { AppObjectRegistry } from '../../../../base-runtime/src/AppObjectRegistr
 import { MessageBuilder } from '../../../../base-runtime/src/lib/accessors/builders/MessageBuilder';
 import { RoomBuilder } from '../../../../base-runtime/src/lib/accessors/builders/RoomBuilder';
 import { UserBuilder } from '../../../../base-runtime/src/lib/accessors/builders/UserBuilder';
+import { EnvironmentalVariableRead } from '../../../../base-runtime/src/lib/accessors/environment/EnvironmentalVariableRead';
 import { ServerSettingRead } from '../../../../base-runtime/src/lib/accessors/environment/ServerSettingRead';
 import { ServerSettingsModify } from '../../../../base-runtime/src/lib/accessors/environment/ServerSettingsModify';
 import { ServerSettingUpdater } from '../../../../base-runtime/src/lib/accessors/environment/ServerSettingUpdater';
@@ -70,6 +71,7 @@ import { AppResourceBridge } from '../../../../src/server/bridges/AppResourceBri
 import { CallHistoryBridge } from '../../../../src/server/bridges/CallHistoryBridge';
 import { ContactBridge } from '../../../../src/server/bridges/ContactBridge';
 import { EmailBridge } from '../../../../src/server/bridges/EmailBridge';
+import { EnvironmentalVariableBridge } from '../../../../src/server/bridges/EnvironmentalVariableBridge';
 import { HttpBridge, type IHttpBridgeRequestInfo } from '../../../../src/server/bridges/HttpBridge';
 import { LivechatBridge } from '../../../../src/server/bridges/LivechatBridge';
 import type { ITypingDescriptor } from '../../../../src/server/bridges/MessageBridge';
@@ -689,6 +691,12 @@ const OTHER_RECORDERS = {
 			verifyContact: undefined,
 			addContactEmail: CONTACT,
 		}),
+	getEnvironmentalVariableBridge: () =>
+		recordingBridge(EnvironmentalVariableBridge, 'environmentalVariable', {
+			getValueByName: 'production',
+			isReadable: true,
+			isSet: true,
+		}),
 	getOAuthAppsBridge: () =>
 		recordingBridge(OAuthAppsBridge, 'oauthApps', {
 			create: 'o1',
@@ -927,6 +935,12 @@ const legacyEmitters = {
 		bridgeCall<void>(send, 'getContactBridge', 'doVerifyContact', verifyContactChannelParams, 'APP_ID'),
 	'contact.addContactEmail': (send: typeof Messenger.sendRequest, contactId: string, email: string) =>
 		bridgeCall(send, 'getContactBridge', 'doAddContactEmail', contactId, email, 'APP_ID'),
+	'environmentalVariable.getValueByName': (send: typeof Messenger.sendRequest, envVarName: string) =>
+		bridgeCall<string>(send, 'getEnvironmentalVariableBridge', 'doGetValueByName', envVarName, 'APP_ID'),
+	'environmentalVariable.isReadable': (send: typeof Messenger.sendRequest, envVarName: string) =>
+		bridgeCall<boolean>(send, 'getEnvironmentalVariableBridge', 'doIsReadable', envVarName, 'APP_ID'),
+	'environmentalVariable.isSet': (send: typeof Messenger.sendRequest, envVarName: string) =>
+		bridgeCall<boolean>(send, 'getEnvironmentalVariableBridge', 'doIsSet', envVarName, 'APP_ID'),
 	'oauthApps.create': (send: typeof Messenger.sendRequest, oAuthApp: object) =>
 		bridgeCall<string>(send, 'getOAuthAppsBridge', 'doCreate', oAuthApp, 'APP_ID'),
 	'oauthApps.update': async (send: typeof Messenger.sendRequest, oAuthApp: object, id: string) => {
@@ -1030,6 +1044,7 @@ type Accessors = {
 	persistenceRead: PersistenceRead;
 	callHistoryRead: CallHistoryRead;
 	contactRead: ContactRead;
+	environmentalVariableRead: EnvironmentalVariableRead;
 	oauthAppsModify: OAuthAppsModify;
 	oauthAppsReader: OAuthAppsReader;
 	scheduler: SchedulerModify;
@@ -2009,6 +2024,24 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['contact.addContactEmail'](send, 'ct1', 'a@b.c'),
 	},
 	{
+		name: 'environmentalVariableRead.getValueByName',
+		path: 'environmentalVariable.getValueByName',
+		viaContract: ({ environmentalVariableRead }) => environmentalVariableRead.getValueByName('NODE_ENV'),
+		viaLegacy: (send) => legacyEmitters['environmentalVariable.getValueByName'](send, 'NODE_ENV'),
+	},
+	{
+		name: 'environmentalVariableRead.isReadable',
+		path: 'environmentalVariable.isReadable',
+		viaContract: ({ environmentalVariableRead }) => environmentalVariableRead.isReadable('NODE_ENV'),
+		viaLegacy: (send) => legacyEmitters['environmentalVariable.isReadable'](send, 'NODE_ENV'),
+	},
+	{
+		name: 'environmentalVariableRead.isSet',
+		path: 'environmentalVariable.isSet',
+		viaContract: ({ environmentalVariableRead }) => environmentalVariableRead.isSet('NODE_ENV'),
+		viaLegacy: (send) => legacyEmitters['environmentalVariable.isSet'](send, 'NODE_ENV'),
+	},
+	{
 		name: 'oauthAppsModify.createOAuthApp',
 		path: 'oauthApps.create',
 		viaContract: ({ oauthAppsModify }) => oauthAppsModify.createOAuthApp(OAUTH_APP),
@@ -2423,6 +2456,7 @@ describe('the round trip of the host contract', () => {
 					persistenceRead: new PersistenceRead(host),
 					callHistoryRead: new CallHistoryRead(host),
 					contactRead: new ContactRead(host),
+					environmentalVariableRead: new EnvironmentalVariableRead(host),
 					oauthAppsModify: new OAuthAppsModify(host),
 					oauthAppsReader: new OAuthAppsReader(host),
 					scheduler: new SchedulerModify(host),

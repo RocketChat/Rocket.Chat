@@ -263,6 +263,13 @@ const OTHER_CALLS = [
 		params,
 		args: [...args, 'real-app'],
 	})),
+	...(['getValueByName', 'isReadable', 'isSet'] as const).map((name) => ({
+		path: `environmentalVariable.${name}` as const,
+		bridge: 'getEnvironmentalVariableBridge' as const,
+		method: `do${name[0].toUpperCase()}${name.slice(1)}`,
+		params: { envVarName: 'NODE_ENV' },
+		args: ['NODE_ENV', 'real-app'],
+	})),
 	...(
 		[
 			['create', 'doCreate', { oAuthApp: OAUTH_APP }, [OAUTH_APP]],

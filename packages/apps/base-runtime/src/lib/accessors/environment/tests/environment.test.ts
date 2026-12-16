@@ -53,16 +53,16 @@ describe('Environment accessors (base-runtime)', () => {
 	});
 
 	describe('EnvironmentalVariableRead', () => {
-		it('forwards each method to its bridge call', async () => {
+		it('sends each method with the variable name', async () => {
 			const { rec, senderFn } = setup();
-			const env = new EnvironmentalVariableRead(senderFn);
+			const env = new EnvironmentalVariableRead(createHostClient(senderFn));
 			await env.getValueByName('X');
 			await env.isReadable('X');
 			await env.isSet('X');
-			assert.deepStrictEqual(rec.methods(), [
-				'bridges:getEnvironmentalVariableBridge:doGetValueByName',
-				'bridges:getEnvironmentalVariableBridge:doIsReadable',
-				'bridges:getEnvironmentalVariableBridge:doIsSet',
+			assert.deepStrictEqual(rec.emitted(), [
+				{ method: 'environmentalVariable.getValueByName', params: { envVarName: 'X' } },
+				{ method: 'environmentalVariable.isReadable', params: { envVarName: 'X' } },
+				{ method: 'environmentalVariable.isSet', params: { envVarName: 'X' } },
 			]);
 		});
 	});
