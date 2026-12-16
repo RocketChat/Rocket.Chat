@@ -188,6 +188,8 @@ const LIVECHAT_CALLS = [
 	{ path: 'livechat.setCustomFields', method: 'doSetCustomFields', params: { data: CUSTOM_FIELDS }, args: [CUSTOM_FIELDS, 'real-app'] },
 ] as const;
 
+const SLASH_COMMAND = { command: 'cmd', i18nDescription: 'd', i18nParamsExample: 'p', providesPreview: false };
+const API = { visibility: 'public', security: 'none', endpoints: [{ path: 'hello', _availableMethods: ['get'] }] };
 const HTTP_INFO = { method: 'post', url: 'https://example.com', request: { data: { a: 1 } } };
 
 /**
@@ -223,7 +225,54 @@ const OTHER_CALLS = [
 		params: { userId: 'u1', reason: 'ok', action: 'none', targetAppId: 'target-app' },
 		args: ['u1', 'ok', 'none', 'target-app'],
 	},
+	...(
+		[
+			['provideSlashCommand', 'doProvideSlashCommand', { command: SLASH_COMMAND }, [SLASH_COMMAND]],
+			['modifySlashCommand', 'doModifySlashCommand', { command: SLASH_COMMAND }, [SLASH_COMMAND]],
+			['enableSlashCommand', 'doEnableSlashCommand', { command: 'cmd' }, ['cmd']],
+			['disableSlashCommand', 'doDisableSlashCommand', { command: 'cmd' }, ['cmd']],
+			['provideApi', 'doProvideApi', { api: API }, [API]],
+			['listApis', 'doListApis', {}, []],
+			['registerProcessors', 'doRegisterProcessors', { processors: [{ id: 'p1' }] }, [[{ id: 'p1' }]]],
+			['registerActionButton', 'doRegisterActionButton', { button: { actionId: 'b1' } }, [{ actionId: 'b1' }]],
+			['registerExternalComponent', 'doRegisterExternalComponent', { externalComponent: { name: 'c1' } }, [{ name: 'c1' }]],
+			['provideVideoConfProvider', 'doProvideVideoConfProvider', { provider: { name: 'v1' } }, [{ name: 'v1' }]],
+			[
+				'registerOutboundProvider',
+				'doRegisterOutboundProvider',
+				{ provider: { name: 'o1', type: 'email' } },
+				[{ name: 'o1', type: 'email' }],
+			],
+			['provideSetting', 'doProvideSetting', { setting: { id: 's1' } }, [{ id: 's1' }]],
+			['getSettingById', 'doGetSettingById', { id: 's1' }, ['s1']],
+			['updateSettingValue', 'doUpdateSettingValue', { id: 's1', value: 2 }, ['s1', 2]],
+			[
+				'updateSettingSelectOptions',
+				'doUpdateSettingSelectOptions',
+				{ id: 's1', values: [{ key: 'k', i18nLabel: 'K' }] },
+				['s1', [{ key: 'k', i18nLabel: 'K' }]],
+			],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `appResource.${name}` as const,
+		bridge: 'getAppResourceBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
 ] as const;
+
+/** The appResource paths that register a resource, and so answer null without a host call while the subprocess restarts. */
+const REGISTRATION_PATHS = [
+	'appResource.provideSlashCommand',
+	'appResource.provideApi',
+	'appResource.registerProcessors',
+	'appResource.registerActionButton',
+	'appResource.registerExternalComponent',
+	'appResource.provideVideoConfProvider',
+	'appResource.registerOutboundProvider',
+	'appResource.provideSetting',
+];
 
 /** One bridge for each getter of OTHER_CALLS, with a recording method for each of its host methods. */
 const otherBridges = (track: (name: string, result: unknown) => (...args: unknown[]) => Promise<unknown>) =>
@@ -279,6 +328,8 @@ const makeContext = (
 	const ctx: HostContext = {
 		appId: 'real-app',
 		bridges,
+		getAppResourceBridge: (bridges as unknown as { getAppResourceBridge: HostContext['getAppResourceBridge'] }).getAppResourceBridge,
+		isRestarting: () => false,
 		debug: ((...args: unknown[]) => {
 			logs.push(format(...(args as [string, ...unknown[]])));
 		}) as unknown as HostContext['debug'],
@@ -414,6 +465,45 @@ describe('hostImplementation', () => {
 
 			assert.deepStrictEqual(calls, [{ name: method, args }], path);
 		}
+	});
+
+	describe('while the subprocess restarts', () => {
+		for (const path of REGISTRATION_PATHS) {
+			it(`answers ${path} with null and runs no host method`, async () => {
+				const { ctx, calls } = makeContext();
+				const { params } = OTHER_CALLS.find((call) => call.path === path)!;
+
+				ctx.isRestarting = () => true;
+
+				assert.strictEqual(await hostImplementation.call(path, params as never, ctx), null);
+				assert.deepStrictEqual(calls, []);
+			});
+		}
+
+		it('runs the other appResource paths', async () => {
+			for (const { path, method, params, args } of OTHER_CALLS.filter(
+				(call) => call.bridge === 'getAppResourceBridge' && !REGISTRATION_PATHS.includes(call.path),
+			)) {
+				const { ctx, calls } = makeContext();
+
+				ctx.isRestarting = () => true;
+				await hostImplementation.call(path, params as never, ctx);
+
+				assert.deepStrictEqual(calls, [{ name: method, args }], path);
+			}
+		});
+
+		it('rejects the invalid params of a registration path before the restart check', async () => {
+			const { ctx, calls } = makeContext();
+
+			ctx.isRestarting = () => true;
+
+			await assert.rejects(
+				hostImplementation.call('appResource.provideSlashCommand', { command: { name: 'x' } } as never, ctx),
+				InputError,
+			);
+			assert.deepStrictEqual(calls, []);
+		});
 	});
 
 	it('rejects an app id in the info of http.call', async () => {

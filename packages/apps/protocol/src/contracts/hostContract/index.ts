@@ -1,3 +1,4 @@
+import { appResource } from './appResource';
 import { email } from './email';
 import { http } from './http';
 import { livechat } from './livechat';
@@ -8,6 +9,6 @@ import { room } from './room';
 import { runtime } from './runtime';
 import { user } from './user';
 
-export const hostContract = { email, http, livechat, message, moderation, role, room, runtime, user };
+export const hostContract = { appResource, email, http, livechat, message, moderation, role, room, runtime, user };
 
 export type HostContract = typeof hostContract;

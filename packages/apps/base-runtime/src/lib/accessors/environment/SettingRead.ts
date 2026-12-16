@@ -1,16 +1,15 @@
 import type { ISettingRead } from '@rocket.chat/apps-engine/definition/accessors';
 import type { ISetting } from '@rocket.chat/apps-engine/definition/settings';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
-import type * as Messenger from '../../messenger';
+import type { HostClient } from '../../host';
 
 // App settings are host-persisted metadata (ProxiedApp storage item), fronted by the internal
 // AppResourceBridge. The value fallback that used to run host-side now runs locally.
 export class SettingRead implements ISettingRead {
-	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
+	constructor(private readonly host: HostClient) {}
 
 	public getById(id: string): Promise<ISetting> {
-		return bridgeCall<ISetting>(this.senderFn, 'getAppResourceBridge', 'doGetSettingById', id, 'APP_ID');
+		return this.host.request('appResource.getSettingById', { id }) as Promise<ISetting>;
 	}
 
 	public async getValueById(id: string): Promise<any> {

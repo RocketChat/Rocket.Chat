@@ -133,6 +133,8 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 		this.hostContext = {
 			appId: appPackage.info.id,
 			bridges: this.bridges,
+			getAppResourceBridge: () => this.appResourceBridge,
+			isRestarting: () => this.state === 'restarting',
 			debug: this.debug,
 			onReady: () => {
 				this.emit('ready');

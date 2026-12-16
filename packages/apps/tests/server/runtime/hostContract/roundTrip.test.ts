@@ -21,6 +21,7 @@ import type { IMessage, IMessageRaw, Reaction } from '@rocket.chat/apps-engine/d
 import type { IRole } from '@rocket.chat/apps-engine/definition/roles';
 import type { IRoom, IRoomRaw } from '@rocket.chat/apps-engine/definition/rooms';
 import type { GetMessagesOptions, GetRoomsFilters, GetRoomsOptions } from '@rocket.chat/apps-engine/definition/rooms/IGetMessagesOptions';
+import type { ISetting } from '@rocket.chat/apps-engine/definition/settings';
 import type { IUser, IUserCreationOptions, UserType } from '@rocket.chat/apps-engine/definition/users';
 import { isErrorObject, isSuccessObject, type JsonRpc } from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
 
@@ -31,6 +32,7 @@ import { HttpExtend } from '../../../../base-runtime/src/lib/accessors/extenders
 import { MessageExtender } from '../../../../base-runtime/src/lib/accessors/extenders/MessageExtender';
 import { RoomExtender } from '../../../../base-runtime/src/lib/accessors/extenders/RoomExtender';
 import { Http } from '../../../../base-runtime/src/lib/accessors/http';
+import { AppAccessors } from '../../../../base-runtime/src/lib/accessors/mod';
 import { EmailCreator } from '../../../../base-runtime/src/lib/accessors/modify/EmailCreator';
 import { MessageUpdater } from '../../../../base-runtime/src/lib/accessors/modify/MessageUpdater';
 import { ModerationModify } from '../../../../base-runtime/src/lib/accessors/modify/ModerationModify';
@@ -52,6 +54,7 @@ import registerErrorListeners from '../../../../node-runtime/src/error-handlers'
 import { hostContract } from '../../../../protocol/src/contracts/hostContract';
 import type { Procedure } from '../../../../protocol/src/rpc/contract';
 import type { AppManager } from '../../../../src/server/AppManager';
+import { AppResourceBridge } from '../../../../src/server/bridges/AppResourceBridge';
 import { EmailBridge } from '../../../../src/server/bridges/EmailBridge';
 import { HttpBridge, type IHttpBridgeRequestInfo } from '../../../../src/server/bridges/HttpBridge';
 import { LivechatBridge } from '../../../../src/server/bridges/LivechatBridge';
@@ -530,6 +533,99 @@ class RecordingModerationBridge extends ModerationBridge {
 	}
 }
 
+const API_ENDPOINT = { path: 'hello', computedPath: '/api/apps/public/a/hello', methods: ['get'], examples: {} };
+const APP_SETTING = {
+	id: 's1',
+	type: 'string',
+	packageValue: 'p',
+	value: 'v',
+	required: false,
+	public: false,
+	i18nLabel: 'S',
+} as unknown as ISetting;
+
+/**
+ * The managers behind the app resource bridge, which has no abstract method: each manager call is a stub call,
+ * and the storage item of the app records the settings that the bridge writes.
+ */
+class RecordingAppResourceManager {
+	public readonly calls: StubCall[] = [];
+
+	private readonly settings: Record<string, ISetting>;
+
+	constructor() {
+		const { calls } = this;
+
+		this.settings = new Proxy<Record<string, ISetting>>(
+			{ s1: { ...APP_SETTING } },
+			{
+				set(target, key, value) {
+					calls.push({ bridge: 'appResource', method: 'storageItem.settings.set', args: [key, structuredClone(value)] });
+					target[key as string] = value;
+
+					return true;
+				},
+			},
+		);
+	}
+
+	private recorder(manager: string, methods: Record<string, unknown>) {
+		return Object.fromEntries(
+			Object.entries(methods).map(([method, result]) => [
+				method,
+				(...args: unknown[]) => {
+					this.calls.push({ bridge: 'appResource', method: `${manager}.${method}`, args });
+
+					return result;
+				},
+			]),
+		);
+	}
+
+	public getCommandManager() {
+		return this.recorder('commandManager', {
+			addCommand: undefined,
+			modifyCommand: undefined,
+			enableCommand: undefined,
+			disableCommand: undefined,
+		});
+	}
+
+	public getApiManager() {
+		return this.recorder('apiManager', { addApi: undefined, listApis: [API_ENDPOINT] });
+	}
+
+	public getSchedulerManager() {
+		return this.recorder('schedulerManager', { registerProcessors: ['job-1'] });
+	}
+
+	public getUIActionButtonManager() {
+		return this.recorder('uiActionButtonManager', { registerActionButton: true });
+	}
+
+	public getExternalComponentManager() {
+		return this.recorder('externalComponentManager', { addExternalComponent: undefined });
+	}
+
+	public getVideoConfProviderManager() {
+		return this.recorder('videoConfProviderManager', { addProvider: undefined });
+	}
+
+	public getOutboundCommunicationProviderManager() {
+		return this.recorder('outboundCommunicationProviderManager', { addProvider: undefined });
+	}
+
+	public getSettingsManager() {
+		return this.recorder('settingsManager', { getAppSetting: { ...APP_SETTING }, updateAppSetting: undefined });
+	}
+
+	public getOneById(...args: [string]) {
+		this.calls.push({ bridge: 'appResource', method: 'getOneById', args });
+
+		return { getStorageItem: () => ({ settings: this.settings }) };
+	}
+}
+
 /** A recording stub for each bridge of the other domains, by the name of its getter on the bridges of the manager. */
 const OTHER_RECORDERS = {
 	getHttpBridge: () => new RecordingHttpBridge(),
@@ -693,6 +789,38 @@ const legacyEmitters = {
 		),
 	'http.call': (send: typeof Messenger.sendRequest, appId: string, method: string, url: string, request: object) =>
 		bridgeCall(send, 'getHttpBridge', 'doCall', { appId, method, url, request }),
+	'appResource.provideSlashCommand': (send: typeof Messenger.sendRequest, slashcommand: object) =>
+		bridgeCall<void>(send, 'getAppResourceBridge', 'doProvideSlashCommand', slashcommand, 'APP_ID'),
+	'appResource.modifySlashCommand': (send: typeof Messenger.sendRequest, slashcommand: object) =>
+		bridgeCall<void>(send, 'getAppResourceBridge', 'doModifySlashCommand', slashcommand, 'APP_ID'),
+	'appResource.enableSlashCommand': (send: typeof Messenger.sendRequest, command: string) =>
+		bridgeCall<void>(send, 'getAppResourceBridge', 'doEnableSlashCommand', command, 'APP_ID'),
+	'appResource.disableSlashCommand': (send: typeof Messenger.sendRequest, command: string) =>
+		bridgeCall<void>(send, 'getAppResourceBridge', 'doDisableSlashCommand', command, 'APP_ID'),
+	'appResource.provideApi': async (send: typeof Messenger.sendRequest, api: object) => {
+		await bridgeCall(send, 'getAppResourceBridge', 'doProvideApi', api, 'APP_ID');
+	},
+	'appResource.listApis': (send: typeof Messenger.sendRequest) => bridgeCall(send, 'getAppResourceBridge', 'doListApis', 'APP_ID'),
+	'appResource.registerProcessors': (send: typeof Messenger.sendRequest, processors: object[]) =>
+		bridgeCall<void | Array<string>>(send, 'getAppResourceBridge', 'doRegisterProcessors', processors, 'APP_ID'),
+	'appResource.registerActionButton': (send: typeof Messenger.sendRequest, button: object) =>
+		bridgeCall(send, 'getAppResourceBridge', 'doRegisterActionButton', button, 'APP_ID'),
+	'appResource.registerExternalComponent': (send: typeof Messenger.sendRequest, externalComponent: object) =>
+		bridgeCall<void>(send, 'getAppResourceBridge', 'doRegisterExternalComponent', externalComponent, 'APP_ID'),
+	'appResource.provideVideoConfProvider': (send: typeof Messenger.sendRequest, provider: object) =>
+		bridgeCall<void>(send, 'getAppResourceBridge', 'doProvideVideoConfProvider', provider, 'APP_ID'),
+	'appResource.registerOutboundProvider': (send: typeof Messenger.sendRequest, provider: object) =>
+		bridgeCall<void>(send, 'getAppResourceBridge', 'doRegisterOutboundProvider', provider, 'APP_ID'),
+	'appResource.provideSetting': (send: typeof Messenger.sendRequest, setting: object) =>
+		bridgeCall<void>(send, 'getAppResourceBridge', 'doProvideSetting', setting, 'APP_ID'),
+	'appResource.getSettingById': (send: typeof Messenger.sendRequest, id: string) =>
+		bridgeCall<ISetting>(send, 'getAppResourceBridge', 'doGetSettingById', id, 'APP_ID'),
+	'appResource.updateSettingValue': async (send: typeof Messenger.sendRequest, id: string, value: unknown) => {
+		await bridgeCall(send, 'getAppResourceBridge', 'doUpdateSettingValue', id, value, 'APP_ID');
+	},
+	'appResource.updateSettingSelectOptions': async (send: typeof Messenger.sendRequest, id: string, values: unknown) => {
+		await bridgeCall(send, 'getAppResourceBridge', 'doUpdateSettingSelectOptions', id, values, 'APP_ID');
+	},
 	'moderation.report': (send: typeof Messenger.sendRequest, messageId: string, description: string, userId: string, appId: string) =>
 		bridgeCall<void>(send, 'getModerationBridge', 'doReport', messageId, description, userId, appId),
 	'moderation.dismissReportsByMessageId': (
@@ -737,7 +865,14 @@ type Accessors = {
 	notifier: Notifier;
 	http: Http;
 	moderation: ModerationModify;
+	appAccessors: AppAccessors;
 };
+
+/** Waits for the host calls that an accessor sends without waiting for their answer. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+const SLASH_COMMAND = { command: 'cmd', i18nDescription: 'd', i18nParamsExample: 'p', providesPreview: false };
+const API = { visibility: 'public', security: 'none', endpoints: [{ path: 'hello' }] };
 
 type Case = {
 	name: string;
@@ -749,6 +884,8 @@ type Case = {
 	compareOutcome?: boolean;
 	/** The requests that no recording stub sees, because the bridge behind them is not stubbed. */
 	unstubbedRequests?: number;
+	/** The stub calls beyond one for each request, when a host method makes more than one. */
+	extraStubCalls?: number;
 };
 
 const NEW_ROOM = { type: 'c', creator: USER, slugifiedName: 'room', displayName: 'Room' };
@@ -1482,6 +1619,173 @@ const cases: Case[] = [
 			}),
 	},
 	{
+		// The executor stays in the subprocess on both paths.
+		name: 'configurationExtend.slashCommands.provideSlashCommand',
+		path: 'appResource.provideSlashCommand',
+		viaContract: ({ appAccessors }) =>
+			appAccessors.getConfigurationExtend().slashCommands.provideSlashCommand({ ...SLASH_COMMAND, executor: async () => undefined }),
+		viaLegacy: (send) => legacyEmitters['appResource.provideSlashCommand'](send, { ...SLASH_COMMAND, executor: async () => undefined }),
+	},
+	{
+		name: 'configurationModify.slashCommands.modifySlashCommand',
+		path: 'appResource.modifySlashCommand',
+		viaContract: ({ appAccessors }) =>
+			appAccessors.getConfigurationModify().slashCommands.modifySlashCommand({ ...SLASH_COMMAND, executor: async () => undefined }),
+		viaLegacy: (send) => legacyEmitters['appResource.modifySlashCommand'](send, { ...SLASH_COMMAND, executor: async () => undefined }),
+	},
+	{
+		name: 'configurationModify.slashCommands.enableSlashCommand',
+		path: 'appResource.enableSlashCommand',
+		viaContract: ({ appAccessors }) => appAccessors.getConfigurationModify().slashCommands.enableSlashCommand('cmd'),
+		viaLegacy: (send) => legacyEmitters['appResource.enableSlashCommand'](send, 'cmd'),
+	},
+	{
+		name: 'configurationModify.slashCommands.disableSlashCommand',
+		path: 'appResource.disableSlashCommand',
+		viaContract: ({ appAccessors }) => appAccessors.getConfigurationModify().slashCommands.disableSlashCommand('cmd'),
+		viaLegacy: (send) => legacyEmitters['appResource.disableSlashCommand'](send, 'cmd'),
+	},
+	{
+		// The accessor lists the endpoints after the registration, without waiting for the answer.
+		name: 'configurationExtend.api.provideApi and the list of the endpoints',
+		path: 'appResource.provideApi',
+		compareOutcome: false,
+		viaContract: async ({ appAccessors }) => {
+			await appAccessors
+				.getConfigurationExtend()
+				.api.provideApi({ ...API, endpoints: [{ path: 'hello', get: async () => undefined }] } as never);
+			await settle();
+		},
+		viaLegacy: async (send) => {
+			await legacyEmitters['appResource.provideApi'](send, {
+				...API,
+				endpoints: [{ path: 'hello', get: async () => undefined, _availableMethods: ['get'] }],
+			});
+			await legacyEmitters['appResource.listApis'](send);
+		},
+	},
+	{
+		name: 'the list of the endpoints after the registration of an api',
+		path: 'appResource.listApis',
+		compareOutcome: false,
+		viaContract: async ({ appAccessors }) => {
+			await appAccessors.getConfigurationExtend().api.provideApi({ ...API, endpoints: [] } as never);
+			await settle();
+		},
+		viaLegacy: async (send) => {
+			await legacyEmitters['appResource.provideApi'](send, { ...API, endpoints: [] });
+			await legacyEmitters['appResource.listApis'](send);
+		},
+	},
+	{
+		name: 'configurationExtend.scheduler.registerProcessors',
+		path: 'appResource.registerProcessors',
+		viaContract: ({ appAccessors }) =>
+			appAccessors.getConfigurationExtend().scheduler.registerProcessors([{ id: 'p1', processor: async () => undefined }]),
+		viaLegacy: (send) => legacyEmitters['appResource.registerProcessors'](send, [{ id: 'p1', processor: async () => undefined }]),
+	},
+	{
+		// The accessor registers the button without waiting for the answer.
+		name: 'configurationExtend.ui.registerButton',
+		path: 'appResource.registerActionButton',
+		compareOutcome: false,
+		viaContract: async ({ appAccessors }) => {
+			appAccessors.getConfigurationExtend().ui.registerButton({ actionId: 'b1', labelI18n: 'B', context: 'messageAction' } as never);
+			await settle();
+		},
+		viaLegacy: (send) =>
+			legacyEmitters['appResource.registerActionButton'](send, { actionId: 'b1', labelI18n: 'B', context: 'messageAction' }),
+	},
+	{
+		name: 'configurationExtend.externalComponents.register',
+		path: 'appResource.registerExternalComponent',
+		viaContract: ({ appAccessors }) =>
+			appAccessors.getConfigurationExtend().externalComponents.register({ name: 'c1', description: 'd', url: 'https://c1' } as never),
+		viaLegacy: (send) => legacyEmitters['appResource.registerExternalComponent'](send, { name: 'c1', description: 'd', url: 'https://c1' }),
+	},
+	{
+		name: 'configurationExtend.videoConfProviders.provideVideoConfProvider',
+		path: 'appResource.provideVideoConfProvider',
+		viaContract: ({ appAccessors }) =>
+			appAccessors
+				.getConfigurationExtend()
+				.videoConfProviders.provideVideoConfProvider({ name: 'v1', generateUrl: async () => 'u' } as never),
+		viaLegacy: (send) => legacyEmitters['appResource.provideVideoConfProvider'](send, { name: 'v1', generateUrl: async () => 'u' }),
+	},
+	{
+		name: 'configurationExtend.outboundCommunication.registerEmailProvider',
+		path: 'appResource.registerOutboundProvider',
+		viaContract: ({ appAccessors }) =>
+			appAccessors
+				.getConfigurationExtend()
+				.outboundCommunication.registerEmailProvider({ name: 'o1', type: 'email', sendOutboundMessage: async () => undefined } as never),
+		viaLegacy: (send) =>
+			legacyEmitters['appResource.registerOutboundProvider'](send, {
+				name: 'o1',
+				type: 'email',
+				sendOutboundMessage: async () => undefined,
+			}),
+	},
+	{
+		name: 'configurationExtend.outboundCommunication.registerPhoneProvider',
+		path: 'appResource.registerOutboundProvider',
+		viaContract: ({ appAccessors }) =>
+			appAccessors
+				.getConfigurationExtend()
+				.outboundCommunication.registerPhoneProvider({ name: 'o2', type: 'phone', sendOutboundMessage: async () => undefined } as never),
+		viaLegacy: (send) =>
+			legacyEmitters['appResource.registerOutboundProvider'](send, {
+				name: 'o2',
+				type: 'phone',
+				sendOutboundMessage: async () => undefined,
+			}),
+	},
+	{
+		name: 'configurationExtend.settings.provideSetting for a new setting',
+		path: 'appResource.provideSetting',
+		extraStubCalls: 1,
+		viaContract: ({ appAccessors }) => appAccessors.getConfigurationExtend().settings.provideSetting({ ...APP_SETTING, id: 's2' }),
+		viaLegacy: (send) => legacyEmitters['appResource.provideSetting'](send, { ...APP_SETTING, id: 's2' }),
+	},
+	{
+		name: 'configurationExtend.settings.provideSetting for a setting the app has',
+		path: 'appResource.provideSetting',
+		extraStubCalls: 1,
+		viaContract: ({ appAccessors }) => appAccessors.getConfigurationExtend().settings.provideSetting({ ...APP_SETTING, value: 'other' }),
+		viaLegacy: (send) => legacyEmitters['appResource.provideSetting'](send, { ...APP_SETTING, value: 'other' }),
+	},
+	{
+		name: 'settingRead.getById',
+		path: 'appResource.getSettingById',
+		viaContract: ({ appAccessors }) => appAccessors.getEnvironmentRead().getSettings().getById('s1'),
+		viaLegacy: (send) => legacyEmitters['appResource.getSettingById'](send, 's1'),
+	},
+	{
+		name: 'settingUpdater.updateValue',
+		path: 'appResource.updateSettingValue',
+		extraStubCalls: 2,
+		viaContract: ({ appAccessors }) => appAccessors.getEnvironmentWrite().getSettings().updateValue('s1', 'new'),
+		viaLegacy: (send) => legacyEmitters['appResource.updateSettingValue'](send, 's1', 'new'),
+	},
+	{
+		// A setting that the app does not have fails the same way on both paths.
+		name: 'settingUpdater.updateValue for a setting the app does not have',
+		path: 'appResource.updateSettingValue',
+		viaContract: ({ appAccessors }) => appAccessors.getEnvironmentWrite().getSettings().updateValue('missing', 'new'),
+		viaLegacy: (send) => legacyEmitters['appResource.updateSettingValue'](send, 'missing', 'new'),
+	},
+	{
+		name: 'settingUpdater.updateSelectOptions',
+		path: 'appResource.updateSettingSelectOptions',
+		extraStubCalls: 2,
+		viaContract: ({ appAccessors }) =>
+			appAccessors
+				.getEnvironmentWrite()
+				.getSettings()
+				.updateSelectOptions('s1', [{ key: 'k', i18nLabel: 'K' }]),
+		viaLegacy: (send) => legacyEmitters['appResource.updateSettingSelectOptions'](send, 's1', [{ key: 'k', i18nLabel: 'K' }]),
+	},
+	{
 		// The app id that the app passes names the target app, and it reaches the host method as it is.
 		name: 'moderationModify.report for another app',
 		path: 'moderation.report',
@@ -1509,6 +1813,18 @@ const cases: Case[] = [
  */
 const APP_ID_POSITION: Record<string, number | 'none' | ((args: unknown[]) => unknown)> = {
 	'http.call': ([info]) => (info as IHttpBridgeRequestInfo).appId,
+	'appResource.commandManager.addCommand': 0,
+	'appResource.commandManager.modifyCommand': 0,
+	'appResource.commandManager.enableCommand': 0,
+	'appResource.commandManager.disableCommand': 0,
+	'appResource.apiManager.addApi': 0,
+	'appResource.uiActionButtonManager.registerActionButton': 0,
+	'appResource.externalComponentManager.addExternalComponent': 0,
+	'appResource.videoConfProviderManager.addProvider': 0,
+	'appResource.outboundCommunicationProviderManager.addProvider': 0,
+	'appResource.settingsManager.getAppSetting': 0,
+	'appResource.settingsManager.updateAppSetting': 0,
+	'appResource.storageItem.settings.set': 'none',
 	'moderation.report': 'none',
 	'moderation.dismissReportsByMessageId': 'none',
 	'moderation.dismissReportsByUserId': 'none',
@@ -1523,6 +1839,9 @@ const APP_ID_POSITION: Record<string, number | 'none' | ((args: unknown[]) => un
 
 /** The host methods that answer without a permission check, so that a call without the permission reaches the stub. */
 const UNGATED = new Set(['user.getAppUser']);
+
+/** The app resource bridge checks no permission: the managers behind it do, and the test records them. */
+const isUngated = ({ bridge, method }: StubCall) => bridge === 'appResource' || UNGATED.has(`${bridge}.${method}`);
 
 /** A contract path that no case emits, each with the reason it needs no emitter in this test. */
 const NO_EMITTER_ALLOWLIST: Record<string, string> = {};
@@ -1555,6 +1874,7 @@ describe('the round trip of the host contract', () => {
 	let roomBridge: RecordingRoomBridge;
 	let userBridge: RecordingUserBridge;
 	let livechatBridge: RecordingLivechatBridge;
+	let appResourceManager: RecordingAppResourceManager;
 	let otherBridges: { [K in keyof typeof OTHER_RECORDERS]: ReturnType<(typeof OTHER_RECORDERS)[K]> };
 	let answers: unknown[];
 	const emitted = new Set<string>();
@@ -1588,6 +1908,7 @@ describe('the round trip of the host contract', () => {
 		userBridge = new RecordingUserBridge();
 		livechatBridge = new RecordingLivechatBridge();
 		otherBridges = Object.fromEntries(Object.entries(OTHER_RECORDERS).map(([getter, create]) => [getter, create()])) as typeof otherBridges;
+		appResourceManager = new RecordingAppResourceManager();
 		answers = [];
 
 		mock.method(manager.getBridges(), 'getEmailBridge', () => emailBridge);
@@ -1596,6 +1917,11 @@ describe('the round trip of the host contract', () => {
 		mock.method(manager.getBridges(), 'getRoomBridge', () => roomBridge);
 		mock.method(manager.getBridges(), 'getUserBridge', () => userBridge);
 		mock.method(manager.getBridges(), 'getLivechatBridge', () => livechatBridge);
+		mock.property(
+			controller as unknown as { appResourceBridge: AppResourceBridge },
+			'appResourceBridge',
+			new AppResourceBridge(appResourceManager as never),
+		);
 		for (const [getter, bridge] of Object.entries(otherBridges)) {
 			mock.method(manager.getBridges(), getter as keyof typeof OTHER_RECORDERS, () => bridge);
 		}
@@ -1652,6 +1978,9 @@ describe('the round trip of the host contract', () => {
 
 		let outcome: { value: unknown } | { error: string };
 
+		// The settings that the app resource bridge writes carry the time of the write.
+		mock.timers.enable({ apis: ['Date'], now: 0 });
+
 		const creator = new ModifyCreator(Messenger.sendRequest);
 		const updater = new ModifyUpdater(Messenger.sendRequest);
 
@@ -1674,10 +2003,13 @@ describe('the round trip of the host contract', () => {
 					notifier: new Notifier(Messenger.sendRequest),
 					http: new Http({} as never, {} as never, new HttpExtend(), host),
 					moderation: new ModerationModify(host),
+					appAccessors: new AppAccessors(Messenger.sendRequest),
 				}),
 			};
 		} catch (error) {
 			outcome = { error: (error as Error).message };
+		} finally {
+			mock.timers.reset();
 		}
 
 		assert.ok(answers.length > 0, 'the host answered');
@@ -1693,6 +2025,7 @@ describe('the round trip of the host contract', () => {
 				...userBridge.calls,
 				...livechatBridge.calls,
 				...Object.values(otherBridges).flatMap((bridge) => bridge.calls),
+				...appResourceManager.calls,
 			],
 		};
 	};
@@ -1712,7 +2045,10 @@ describe('the round trip of the host contract', () => {
 					assert.deepStrictEqual(contract.responses, legacy.responses);
 
 					if (permitted) {
-						assert.strictEqual(contract.calls.length + (testCase.unstubbedRequests ?? 0), contract.responses.length);
+						assert.strictEqual(
+							contract.calls.length + (testCase.unstubbedRequests ?? 0) - (testCase.extraStubCalls ?? 0),
+							contract.responses.length,
+						);
 
 						for (const call of contract.calls) {
 							const position = APP_ID_POSITION[`${call.bridge}.${call.method}`] ?? call.args.length - 1;
@@ -1725,7 +2061,7 @@ describe('the round trip of the host contract', () => {
 						}
 					} else {
 						assert.deepStrictEqual(
-							contract.calls.filter(({ bridge, method }) => !UNGATED.has(`${bridge}.${method}`)),
+							contract.calls.filter((call) => !isUngated(call)),
 							[],
 						);
 					}

@@ -401,6 +401,82 @@ describe('BaseRuntimeSubprocessController', () => {
 			});
 		});
 
+		describe('with the appResource paths', () => {
+			const command = { command: 'cmd', i18nDescription: 'd', i18nParamsExample: 'p', providesPreview: false };
+
+			/** Runs the test body with the controller in the given state, and puts the state back after it. */
+			const inState = async (state: string, body: () => Promise<void>) => {
+				const previous = controller['state'];
+
+				controller['state'] = state as never;
+
+				try {
+					await body();
+				} finally {
+					controller['state'] = previous;
+				}
+			};
+
+			const recordCommands = () => {
+				const addCommand = mock.fn(async () => undefined);
+
+				mock.method(manager, 'getCommandManager', () => ({ addCommand }) as never);
+
+				return addCommand;
+			};
+
+			it('answers a slash command registration with null and registers nothing during a restart', async () => {
+				const addCommand = recordCommands();
+
+				await inState('restarting', async () => {
+					const response = await answerOf(requestOf('appResource.provideSlashCommand', { command }));
+
+					assert.ok(isSuccessObject(response));
+					assert.strictEqual(response.result, null);
+				});
+
+				assert.strictEqual(addCommand.mock.callCount(), 0);
+			});
+
+			it('registers the slash command once the restart is over', async () => {
+				const addCommand = recordCommands();
+
+				await inState('ready', async () => {
+					const response = await answerOf(requestOf('appResource.provideSlashCommand', { command }));
+
+					assert.ok(isSuccessObject(response));
+				});
+
+				assert.deepStrictEqual(
+					addCommand.mock.calls.map((call) => call.arguments),
+					[[controller['getAppId'](), command]],
+				);
+			});
+
+			it('answers INVALID_PARAMS to a slash command registration with invalid params during a restart', async () => {
+				const addCommand = recordCommands();
+
+				await inState('restarting', () =>
+					expectErrorCode(requestOf('appResource.provideSlashCommand', { command: { name: 'x' } }), INVALID_PARAMS),
+				);
+
+				assert.strictEqual(addCommand.mock.callCount(), 0);
+			});
+
+			it('runs the handler of another procedure during a restart', async () => {
+				const doGetById = mock.method(manager.getBridges().getMessageBridge(), 'doGetById', () => Promise.resolve({ id: 'm1' } as never));
+
+				await inState('restarting', async () => {
+					const response = await answerOf(requestOf('message.getById', { messageId: 'm1' }));
+
+					assert.ok(isSuccessObject(response));
+					assert.deepStrictEqual(response.result, { id: 'm1' });
+				});
+
+				assert.strictEqual(doGetById.mock.callCount(), 1);
+			});
+		});
+
 		describe('with the user paths', () => {
 			const appUser = { id: 'u1', username: 'app.user' };
 
