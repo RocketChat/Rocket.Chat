@@ -31,8 +31,9 @@ A contact's server learns a user's presence on its own initiative only by probin
 contact logs in (RFC 6121 §4.3.1). Leaving probes unanswered meant a contact who logged in
 saw the Rocket.Chat user offline until their next status change. It also meant the contact's
 client never got the entity caps that presence carries, which clients such as Gajim read
-before they send chat states ([chat-states R13](../specs/chat-states.md)). RFC 6121 §3.1.5
-has the approving side send current presence right after `subscribed`, for the same reason.
+before they put `<active/>` on a message ([chat-states R13](../specs/chat-states.md)). RFC
+6121 §3.1.5 has the approving side send current presence right after `subscribed`, for the
+same reason.
 
 The answer to a stranger's probe is the `unsubscribed` RFC 6121 §4.3.2 asks for, as Prosody
 sends. A server probes only contacts its roster says it is subscribed to, and acts on the
