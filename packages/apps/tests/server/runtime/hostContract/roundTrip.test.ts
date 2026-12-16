@@ -2894,6 +2894,19 @@ describe('the round trip of the host contract', () => {
 		assert.deepStrictEqual(legacy.calls, [{ bridge: 'uiInteraction', method: 'notifyUser', args: [user, forged, appId] }]);
 	});
 
+	it('gives the update of an OAuth app the app id of the connection, where the legacy path names another app', async () => {
+		const appId = controller['getAppId']();
+		const forged = { ...OAUTH_APP, appId: 'other-app' };
+
+		const contract = await run(true, ({ oauthAppsModify }) => oauthAppsModify.updateOAuthApp(forged, 'o1'));
+		const legacy = await run(true, () => legacyEmitters['oauthApps.update'](Messenger.sendRequest, forged, 'o1'));
+		const own = await run(true, ({ oauthAppsModify }) => oauthAppsModify.updateOAuthApp(OAUTH_APP, 'o1'));
+
+		assert.deepStrictEqual(contract.calls, [{ bridge: 'oauthApps', method: 'update', args: [{ ...OAUTH_APP, appId }, 'o1', appId] }]);
+		assert.deepStrictEqual(legacy.calls, [{ bridge: 'oauthApps', method: 'update', args: [forged, 'o1', appId] }]);
+		assert.deepStrictEqual(own.calls, [{ bridge: 'oauthApps', method: 'update', args: [OAUTH_APP, 'o1', appId] }]);
+	});
+
 	it('gives the scheduler a job id that names a processor of the app of the connection, where the legacy path names another app', async () => {
 		const host = createHostClient(Messenger.sendRequest);
 		const appId = controller['getAppId']();
