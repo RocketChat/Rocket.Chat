@@ -182,12 +182,12 @@ describe('Reader family (base-runtime)', () => {
 	});
 
 	describe('UploadRead', () => {
-		it('getBufferById fetches the upload then its buffer (two bridge calls)', async () => {
-			const { rec, senderFn } = setup({ 'bridges:getUploadBridge:doGetById': { _id: 'up1' } });
-			await new UploadRead(senderFn).getBufferById('up1');
+		it('getBufferById fetches the upload then its buffer (two host calls)', async () => {
+			const { rec, senderFn } = setup({ 'upload.getById': { id: 'up1' } });
+			await new UploadRead(createHostClient(senderFn)).getBufferById('up1');
 			assert.deepStrictEqual(rec.emitted(), [
-				{ method: 'bridges:getUploadBridge:doGetById', params: ['up1', 'APP_ID'] },
-				{ method: 'bridges:getUploadBridge:doGetBuffer', params: [{ _id: 'up1' }, 'APP_ID'] },
+				{ method: 'upload.getById', params: { id: 'up1' } },
+				{ method: 'upload.getBuffer', params: { upload: { id: 'up1' } } },
 			]);
 		});
 	});

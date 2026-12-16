@@ -189,6 +189,9 @@ const LIVECHAT_CALLS = [
 ] as const;
 
 const RECORD = { a: 1 };
+const UPLOAD = { id: 'up1', name: 'f.txt', size: 3 };
+const UPLOAD_DETAILS = { name: 'f.txt', size: 3, rid: 'r1', userId: 'u1' };
+const BUFFER = Buffer.from([1, 2, 3]);
 const VERIFY_CONTACT = { contactId: 'ct1', field: 'email', value: 'a@b.c', visitorId: 'v1', roomId: 'r1' };
 const ONETIME_JOB = { id: 'job_real-app', when: 'in 1 minute', data: { a: 1 } };
 const RECURRING_JOB = { id: 'job_real-app', interval: 60, skipImmediate: true };
@@ -269,6 +272,19 @@ const OTHER_CALLS = [
 		method: `do${name[0].toUpperCase()}${name.slice(1)}`,
 		params: { envVarName: 'NODE_ENV' },
 		args: ['NODE_ENV', 'real-app'],
+	})),
+	...(
+		[
+			['getById', 'doGetById', { id: 'up1' }, ['up1']],
+			['getBuffer', 'doGetBuffer', { upload: UPLOAD }, [UPLOAD]],
+			['createUpload', 'doCreateUpload', { details: UPLOAD_DETAILS, buffer: BUFFER }, [UPLOAD_DETAILS, BUFFER]],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `upload.${name}` as const,
+		bridge: 'getUploadBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
 	})),
 	...(
 		[

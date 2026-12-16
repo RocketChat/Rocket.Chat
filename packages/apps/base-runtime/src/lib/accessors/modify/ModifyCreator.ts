@@ -46,7 +46,7 @@ export class ModifyCreator implements IModifyCreator {
 	}
 
 	getUploadCreator(): IUploadCreator {
-		return new UploadCreator((request) => this.senderFn(request));
+		return new UploadCreator(this.host);
 	}
 
 	getEmailCreator(): IEmailCreator {

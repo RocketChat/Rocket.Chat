@@ -14,6 +14,7 @@ import { room } from './room';
 import { runtime } from './runtime';
 import { scheduler } from './scheduler';
 import { serverSetting } from './serverSetting';
+import { upload } from './upload';
 import { user } from './user';
 
 export const hostContract = {
@@ -33,6 +34,7 @@ export const hostContract = {
 	runtime,
 	scheduler,
 	serverSetting,
+	upload,
 	user,
 };
 

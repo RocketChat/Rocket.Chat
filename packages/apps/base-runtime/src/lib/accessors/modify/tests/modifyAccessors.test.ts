@@ -161,34 +161,34 @@ describe('Modify accessors (base-runtime)', () => {
 	describe('UploadCreator', () => {
 		it('does not fetch the app user when a visitorToken is provided', async () => {
 			const { rec, sender } = setup();
-			await new UploadCreator(sender).uploadBuffer(Buffer.from([1]), {
+			await new UploadCreator(createHostClient(sender)).uploadBuffer(Buffer.from([1]), {
 				filename: 'f',
 				room: { id: 'r1' },
 				visitorToken: 'vtok',
 			} as any);
-			assert.deepStrictEqual(rec.methods(), ['bridges:getUploadBridge:doCreateUpload']);
+			assert.deepStrictEqual(rec.methods(), ['upload.createUpload']);
 		});
 
 		it('sends no threadId in the details when the descriptor omits it', async () => {
 			const { rec, sender } = setup();
-			await new UploadCreator(sender).uploadBuffer(Buffer.from([1]), {
+			await new UploadCreator(createHostClient(sender)).uploadBuffer(Buffer.from([1]), {
 				filename: 'f',
 				room: { id: 'r1' },
 				user: { id: 'u1' },
 			} as any);
-			const [details] = rec.emitted()[0].params as any[];
+			const { details } = rec.emitted()[0].params as any;
 			assert.strictEqual(Object.hasOwn(details, 'threadId'), false);
 		});
 
-		it('sends the threadId in the details to doCreateUpload', async () => {
+		it('sends the threadId in the details to upload.createUpload', async () => {
 			const { rec, sender } = setup();
-			await new UploadCreator(sender).uploadBuffer(Buffer.from([1]), {
+			await new UploadCreator(createHostClient(sender)).uploadBuffer(Buffer.from([1]), {
 				filename: 'f',
 				room: { id: 'r1' },
 				user: { id: 'u1' },
 				threadId: 'tm1',
 			} as any);
-			const [details] = rec.emitted()[0].params as any[];
+			const { details } = rec.emitted()[0].params as any;
 			assert.strictEqual(details.threadId, 'tm1');
 		});
 	});

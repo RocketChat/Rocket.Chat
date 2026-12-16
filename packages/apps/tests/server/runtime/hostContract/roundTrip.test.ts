@@ -58,6 +58,7 @@ import { OAuthAppsReader } from '../../../../base-runtime/src/lib/accessors/read
 import { PersistenceRead } from '../../../../base-runtime/src/lib/accessors/read/PersistenceRead';
 import { RoleRead } from '../../../../base-runtime/src/lib/accessors/read/RoleRead';
 import { RoomRead } from '../../../../base-runtime/src/lib/accessors/read/RoomRead';
+import { UploadRead } from '../../../../base-runtime/src/lib/accessors/read/UploadRead';
 import { UserRead } from '../../../../base-runtime/src/lib/accessors/read/UserRead';
 import { bridgeCall } from '../../../../base-runtime/src/lib/bridges/bridgeCall';
 import { createHostClient } from '../../../../base-runtime/src/lib/host';
@@ -83,6 +84,7 @@ import { RoleBridge } from '../../../../src/server/bridges/RoleBridge';
 import { RoomBridge } from '../../../../src/server/bridges/RoomBridge';
 import { SchedulerBridge } from '../../../../src/server/bridges/SchedulerBridge';
 import { ServerSettingBridge } from '../../../../src/server/bridges/ServerSettingBridge';
+import { UploadBridge } from '../../../../src/server/bridges/UploadBridge';
 import { UserBridge } from '../../../../src/server/bridges/UserBridge';
 import type { IParseAppPackageResult } from '../../../../src/server/compiler';
 import { AppPermissionManager } from '../../../../src/server/managers/AppPermissionManager';
@@ -671,6 +673,7 @@ const RECORD = { id: 'rec1', a: 1 };
 const CALL_HISTORY_ITEM = { _id: 'h1', callId: 'c1', uid: 'u1', direction: 'inbound', ts: new Date(0) };
 const CONTACT = { _id: 'ct1', name: 'Contact', emails: [{ address: 'a@b.c' }], phones: [], createdAt: new Date(0) };
 const VERIFY_CONTACT = { contactId: 'ct1', field: 'email', value: 'a@b.c', visitorId: 'v1', roomId: 'r1' };
+const UPLOAD = { id: 'up1', name: 'f.txt', size: 3, type: 'text/plain', room: { id: 'r1' } };
 const OAUTH_APP = { name: 'app', active: true, redirectUri: 'https://app/callback' };
 const STORED_OAUTH_APP = { ...OAUTH_APP, id: 'o1', createdBy: { id: 'u1', username: 'app.bot' } };
 const SERVER_SETTING = { id: 'Site_Name', type: 'string', packageValue: 'Rocket.Chat', value: 'Chat' } as unknown as ISetting;
@@ -696,6 +699,12 @@ const OTHER_RECORDERS = {
 			getValueByName: 'production',
 			isReadable: true,
 			isSet: true,
+		}),
+	getUploadBridge: () =>
+		recordingBridge(UploadBridge, 'upload', {
+			getById: UPLOAD,
+			getBuffer: Buffer.from('abc'),
+			createUpload: UPLOAD,
 		}),
 	getOAuthAppsBridge: () =>
 		recordingBridge(OAuthAppsBridge, 'oauthApps', {
@@ -941,6 +950,12 @@ const legacyEmitters = {
 		bridgeCall<boolean>(send, 'getEnvironmentalVariableBridge', 'doIsReadable', envVarName, 'APP_ID'),
 	'environmentalVariable.isSet': (send: typeof Messenger.sendRequest, envVarName: string) =>
 		bridgeCall<boolean>(send, 'getEnvironmentalVariableBridge', 'doIsSet', envVarName, 'APP_ID'),
+	'upload.getById': (send: typeof Messenger.sendRequest, id: string) =>
+		bridgeCall<object>(send, 'getUploadBridge', 'doGetById', id, 'APP_ID'),
+	'upload.getBuffer': (send: typeof Messenger.sendRequest, upload: object) =>
+		bridgeCall<Buffer>(send, 'getUploadBridge', 'doGetBuffer', upload, 'APP_ID'),
+	'upload.createUpload': (send: typeof Messenger.sendRequest, details: object, buffer: Buffer) =>
+		bridgeCall(send, 'getUploadBridge', 'doCreateUpload', details, buffer, 'APP_ID'),
 	'oauthApps.create': (send: typeof Messenger.sendRequest, oAuthApp: object) =>
 		bridgeCall<string>(send, 'getOAuthAppsBridge', 'doCreate', oAuthApp, 'APP_ID'),
 	'oauthApps.update': async (send: typeof Messenger.sendRequest, oAuthApp: object, id: string) => {
@@ -1046,6 +1061,7 @@ type Accessors = {
 	contactRead: ContactRead;
 	environmentalVariableRead: EnvironmentalVariableRead;
 	oauthAppsModify: OAuthAppsModify;
+	uploadRead: UploadRead;
 	oauthAppsReader: OAuthAppsReader;
 	scheduler: SchedulerModify;
 	serverSettingRead: ServerSettingRead;
@@ -1437,7 +1453,6 @@ const cases: Case[] = [
 		// An upload without a user fails the same way on both paths.
 		name: 'uploadCreator.uploadBuffer without a user',
 		path: 'user.getAppUser',
-		unstubbedRequests: 1,
 		viaContract: ({ creator }) => creator.getUploadCreator().uploadBuffer(Buffer.from([1, 2]), { filename: 'f', room: ROOM } as never),
 		viaLegacy: async (send) => {
 			const user = (await legacyEmitters['user.getAppUser'](send)) as IUser;
@@ -2042,6 +2057,55 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['environmentalVariable.isSet'](send, 'NODE_ENV'),
 	},
 	{
+		name: 'uploadRead.getById',
+		path: 'upload.getById',
+		viaContract: ({ uploadRead }) => uploadRead.getById('up1'),
+		viaLegacy: (send) => legacyEmitters['upload.getById'](send, 'up1'),
+	},
+	{
+		// The buffer comes back as the bytes that the channel carries on both paths.
+		name: 'uploadRead.getBuffer',
+		path: 'upload.getBuffer',
+		viaContract: ({ uploadRead }) => uploadRead.getBuffer(UPLOAD as never),
+		viaLegacy: (send) => legacyEmitters['upload.getBuffer'](send, UPLOAD),
+	},
+	{
+		name: 'uploadRead.getBufferById',
+		path: 'upload.getBuffer',
+		viaContract: ({ uploadRead }) => uploadRead.getBufferById('up1'),
+		viaLegacy: async (send) => legacyEmitters['upload.getBuffer'](send, await legacyEmitters['upload.getById'](send, 'up1')),
+	},
+	{
+		// The app user is the uploader, as the descriptor names no user and no visitor.
+		name: 'uploadCreator.uploadBuffer',
+		path: 'upload.createUpload',
+		viaContract: ({ creator }) =>
+			creator.getUploadCreator().uploadBuffer(Buffer.from('abc'), { filename: 'f.txt', room: { id: 'r1' } } as never),
+		viaLegacy: async (send) => {
+			const appUser = (await legacyEmitters['user.getAppUser'](send)) as { id: string };
+
+			return legacyEmitters['upload.createUpload'](
+				send,
+				{ name: 'f.txt', size: 3, rid: 'r1', userId: appUser.id, visitorToken: undefined },
+				Buffer.from('abc'),
+			);
+		},
+	},
+	{
+		name: 'uploadCreator.uploadBuffer for a visitor in a thread',
+		path: 'upload.createUpload',
+		viaContract: ({ creator }) =>
+			creator
+				.getUploadCreator()
+				.uploadBuffer(Buffer.from('abc'), { filename: 'f.txt', room: { id: 'r1' }, visitorToken: 'tok', threadId: 't1' } as never),
+		viaLegacy: (send) =>
+			legacyEmitters['upload.createUpload'](
+				send,
+				{ name: 'f.txt', size: 3, rid: 'r1', userId: undefined, visitorToken: 'tok', threadId: 't1' },
+				Buffer.from('abc'),
+			),
+	},
+	{
 		name: 'oauthAppsModify.createOAuthApp',
 		path: 'oauthApps.create',
 		viaContract: ({ oauthAppsModify }) => oauthAppsModify.createOAuthApp(OAUTH_APP),
@@ -2458,6 +2522,7 @@ describe('the round trip of the host contract', () => {
 					contactRead: new ContactRead(host),
 					environmentalVariableRead: new EnvironmentalVariableRead(host),
 					oauthAppsModify: new OAuthAppsModify(host),
+					uploadRead: new UploadRead(host),
 					oauthAppsReader: new OAuthAppsReader(host),
 					scheduler: new SchedulerModify(host),
 					serverSettingRead: new ServerSettingRead(host),
