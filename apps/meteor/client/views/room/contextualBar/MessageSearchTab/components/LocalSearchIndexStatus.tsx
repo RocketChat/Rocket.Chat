@@ -1,7 +1,6 @@
 import type { ISearchIndexBackend } from '@rocket.chat/desktop-api';
-import { Callout, IconButton, Text } from '@rocket.chat/fuselage';
+import { Callout, Text } from '@rocket.chat/fuselage';
 import { useFormatDateAndTime } from '@rocket.chat/ui-client';
-import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SearchIndexProgress } from '../../../../../lib/e2eeSearch/searchIndexScheduler';
@@ -19,8 +18,7 @@ type LocalSearchIndexStatusProps = {
 };
 
 /**
- * The state of the local search index for this room, above the local search results. It shows only its title until the
- * user expands it, as it stays above every search of the room.
+ * The state of the local search index for this room, above the local search results.
  */
 const LocalSearchIndexStatus = ({ backend, rid }: LocalSearchIndexStatusProps) => {
 	const { t } = useTranslation();
@@ -30,35 +28,14 @@ const LocalSearchIndexStatus = ({ backend, rid }: LocalSearchIndexStatusProps) =
 	const roomPending = hasRoomsLeft(progress) && coverage?.done === false;
 	const roomIndexed = coverage?.done === true && coverage.limitedSince === undefined;
 	const limitedSince = coverage?.done ? coverage.limitedSince : undefined;
-	const [detailsShown, setDetailsShown] = useState(false);
-	const detailsId = useId();
 
 	if (!roomPending && !roomIndexed && limitedSince === undefined) return null;
 
 	return (
 		<LocalSearchIndexStatusPanel>
 			{roomIndexed && (
-				<Callout
-					type='success'
-					role='status'
-					data-qa='local-search-room-indexed'
-					title={t('E2E_Local_Search_Room_Indexed_Title')}
-					actions={
-						<IconButton
-							icon={detailsShown ? 'chevron-up' : 'chevron-down'}
-							size='mini'
-							title={detailsShown ? t('Collapse') : t('Expand')}
-							aria-expanded={detailsShown}
-							aria-controls={detailsId}
-							onClick={() => setDetailsShown((shown) => !shown)}
-						/>
-					}
-				>
-					{detailsShown && (
-						<Text is='p' id={detailsId}>
-							{t('E2E_Local_Search_Room_Indexed_Description')}
-						</Text>
-					)}
+				<Callout type='success' role='status' data-qa='local-search-room-indexed' title={t('E2E_Local_Search_Room_Indexed_Title')}>
+					{t('E2E_Local_Search_Room_Indexed_Description')}
 				</Callout>
 			)}
 			{limitedSince !== undefined && (
