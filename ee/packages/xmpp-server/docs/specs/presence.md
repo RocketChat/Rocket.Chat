@@ -126,14 +126,14 @@ for one process hosting the service, and a restart loses nothing a read would no
 - Presence into and out of rooms is specified in [hosted-muc](hosted-muc.md) and
   [remote-muc](remote-muc.md).
 - Delivering a resend (R9, [chat-states R13](chat-states.md)) past the outbound queue of a
-  server the service is still connecting to. At most `outboundQueueLimit` stanzas, 256 by
+  server the service is still connecting to. At most `outboundQueueLimit` stanzas, 2000 by
   default, wait for that connection, and the resend starts every send at once: with more DM
   partners on that server than the queue holds, the rest are refused and keep the
   availability and caps they had until that user's status next changes, and anything else
   sent to that server while the queue is full is refused too, a DM message included. The
-  resend counts a refused presence as sent. Openfire holds 2000 stanzas per server pair
-  while it connects, refuses the rest with `remote-server-not-found`, and paces no presence
-  broadcast either; XEP-0115 §6.1 only says an entity SHOULD broadcast again.
+  resend counts a refused presence as sent. Openfire holds as many per server pair while it
+  connects, refuses the rest with `remote-server-not-found`, and paces no presence broadcast
+  either; XEP-0115 §6.1 only says an entity SHOULD broadcast again.
 
 ## Known defects
 

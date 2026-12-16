@@ -38,7 +38,7 @@ export const XMPP_SERVER_DEFAULTS = {
 	connectTimeoutMs: 15_000,
 	idleTimeoutMs: 10 * 60_000,
 	inboundAuthTimeoutMs: 60_000,
-	outboundQueueLimit: 256,
+	outboundQueueLimit: 2_000,
 	maxConcurrentDialbackVerifications: 64,
 	chatStatesEnabled: true,
 } as const;
