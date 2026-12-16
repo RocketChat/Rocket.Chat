@@ -118,7 +118,7 @@ const isDmDeleteProps = ajv.compile<DmDeleteProps>({
 
 const dmDeleteEndpointsProps = {
 	summary: 'Delete DM',
-	tags: ['Direct Messages'],
+	tags: ['Direct Messages'] as const,
 	description: `Delete a DM. Permission required: \`view-room-administration\`.
 
 ### Changelog
@@ -188,7 +188,7 @@ const isDmCloseProps = ajv.compile<DmCloseProps>(DmClosePropsSchema);
 
 const dmCloseEndpointsProps = {
 	summary: 'Close DM',
-	tags: ['Direct Messages'],
+	tags: ['Direct Messages'] as const,
 	description: `Removes the direct message from the user's list of direct messages.
 
 ### Changelog
@@ -307,7 +307,7 @@ const isDmOpenProps = ajv.compile<{ roomId: string }>({
 
 const dmOpenEndpointsProps = {
 	summary: 'Open DM',
-	tags: ['Direct Messages'],
+	tags: ['Direct Messages'] as const,
 	description: `Adds a DM back to the user's list of direct messages.
 
 ### Changelog
@@ -388,7 +388,7 @@ const dmSetTopicResponseSchema = ajv.compile<{ topic?: string }>({
 
 const dmSetTopicEndpointsProps = {
 	summary: 'Set DM Topic',
-	tags: ['Direct Messages'],
+	tags: ['Direct Messages'] as const,
 	description: `Set the topic of a DM.
 
 ### Changelog
@@ -500,7 +500,7 @@ const dmCountersResponseSchema = ajv.compile<{
 
 const dmCountersEndpointsProps = {
 	summary: 'Get DM Counters',
-	tags: ['Direct Messages'],
+	tags: ['Direct Messages'] as const,
 	description: `Gets counters and information of direct messages. Permission required: \`view-room-administration\`.
 
 ### Changelog
@@ -623,7 +623,7 @@ const dmFilesResponseSchema = ajv.compile<PaginatedResult<{ files: IUploadWithUs
 
 const dmFilesEndpointsProps = {
 	summary: 'Get DM Files',
-	tags: ['Direct Messages'],
+	tags: ['Direct Messages'] as const,
 	description: `Get all files in a DM. 
 
 ### Changelog
@@ -766,7 +766,7 @@ const dmMembersResponseSchema = ajv.compile<
 
 const dmMembersEndpointsProps = {
 	summary: 'List DM Members',
-	tags: ['Direct Messages'],
+	tags: ['Direct Messages'] as const,
 	description: `List all the members of a DM. 
 
 ### Changelog
@@ -944,7 +944,7 @@ const dmMessagesResponseSchema = ajv.compile<{ messages: IMessage[]; count: numb
 
 const dmMessagesEndpointsProps = {
 	summary: 'List DM Messages',
-	tags: ['Direct Messages'],
+	tags: ['Direct Messages'] as const,
 	description: `List all the messages in a DM. 
 
 ### Changelog
@@ -1165,7 +1165,7 @@ const dmHistoryResponseSchema = ajv.compile<{ messages: IMessage[]; firstUnread?
 
 const dmHistoryEndpointsProps = {
 	summary: 'DM History',
-	tags: ['Direct Messages'],
+	tags: ['Direct Messages'] as const,
 	description: `Retrieves the message history from a direct message.
 ### Change Log
 | Version | Description             |
@@ -1361,7 +1361,7 @@ const paginatedImsResponseSchema = ajv.compile<{ ims: IRoom[]; offset: number; c
 
 const dmMessagesOthersEndpointsProps = {
 	summary: 'Message Others',
-	tags: ['Direct Messages'],
+	tags: ['Direct Messages'] as const,
 	description: `Retrieves the messages from any direct message in the server.  For this method to work, navigate to  **Manage > Workspace > Settings > General > REST API > Enable Direct Message History Endpoint** and enable it. 
 
 Permission required: \`view-room-administration\`.
@@ -1529,7 +1529,7 @@ const dmMessagesOthersAction = <Path extends string>(_name: Path): TypedAction<t
 
 const dmListEndpointsProps = {
 	summary: 'List DMs',
-	tags: ['Direct Messages'],
+	tags: ['Direct Messages'] as const,
 	description: `List all the DMs of the authenticated user. 
 
 ### Change Log
@@ -1706,7 +1706,7 @@ const dmListAction = <Path extends string>(_name: Path): TypedAction<typeof dmLi
 
 const dmListEveryoneEndpointsProps = {
 	summary: 'List All DMs',
-	tags: ['Direct Messages'],
+	tags: ['Direct Messages'] as const,
 	description: `List all DMs in the workspace.  
 
 Permission required:\`view-room-administration\`.
@@ -1877,7 +1877,7 @@ const dmListEveryoneAction = <Path extends string>(_name: Path): TypedAction<typ
 
 const dmCreateEndpointsProps = {
 	summary: 'Create DM',
-	tags: ['Direct Messages'],
+	tags: ['Direct Messages'] as const,
 	description: `Create a direct message session with another user or more than one user.
 
 The username must belong to a user in the workspace, unless it is a federated username and federation is enabled. 
@@ -2003,7 +2003,7 @@ const dmCreateAction = <Path extends string>(_path: Path): TypedAction<typeof dm
 
 const dmLeaveEndpointsProps = {
 	summary: 'Leave a Direct Message',
-	tags: ['Direct Messages'],
+	tags: ['Direct Messages'] as const,
 	authRequired: true,
 	body: isDmLeaveProps,
 	response: {
@@ -2034,7 +2034,7 @@ const dmLeaveAction = <Path extends string>(_path: Path): TypedAction<typeof dmL
 
 const dmBlockUserEndpointsProps = {
 	summary: 'Block User in DM',
-	tags: ['Direct Messages'],
+	tags: ['Direct Messages'] as const,
 	description: `Blocks or unblocks the other user in a direct message room. This endpoint replaces the \`blockUser\` and \`unblockUser\` DDP methods, which were removed in 9.0.0.
 
 ### Changelog

@@ -46,6 +46,8 @@ import type {
 	TypedThis,
 	TypedAction,
 	TypedOptions,
+	DocumentedOptions,
+	RouteDocumentationKeys,
 	UnauthorizedResult,
 	RedirectStatusCodes,
 	RedirectResult,
@@ -101,7 +103,7 @@ const loginUnauthorized = ajv.compile<{ success: false; error: string | number }
 const logoutResponse = ajv.compile<void>({});
 const logoutOptions = {
 	summary: 'Logout',
-	tags: ['Authentication'],
+	tags: ['Authentication'] as const,
 	description: 'Invalidate your REST API authentication token.',
 	examples: {
 		response: {
@@ -658,7 +660,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		return this;
 	}
 
-	get<TSubPathPattern extends string, TOptions extends TypedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
+	get<TSubPathPattern extends string, TOptions extends DocumentedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
 		subpath: TSubPathPattern,
 		options: TOptions,
 		action: TypedAction<TOptions, TSubPathPattern>,
@@ -669,13 +671,13 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 				{
 					method: 'GET';
 					path: TPathPattern;
-				} & TOptions
+				} & Omit<TOptions, RouteDocumentationKeys>
 		  >
 	> {
 		return this.method('GET', subpath, options, action);
 	}
 
-	post<TSubPathPattern extends string, TOptions extends TypedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
+	post<TSubPathPattern extends string, TOptions extends DocumentedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
 		subpath: TSubPathPattern,
 		options: TOptions,
 		action: TypedAction<TOptions, TSubPathPattern>,
@@ -685,18 +687,18 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		| ({
 				method: 'POST';
 				path: TPathPattern;
-		  } & Omit<TOptions, 'response'>)
+		  } & Omit<TOptions, 'response' | RouteDocumentationKeys>)
 		| Prettify<
 				{
 					method: 'POST';
 					path: TPathPattern;
-				} & TOptions
+				} & Omit<TOptions, RouteDocumentationKeys>
 		  >
 	> {
 		return this.method('POST', subpath, options, action);
 	}
 
-	put<TSubPathPattern extends string, TOptions extends TypedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
+	put<TSubPathPattern extends string, TOptions extends DocumentedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
 		subpath: TSubPathPattern,
 		options: TOptions,
 		action: TypedAction<TOptions, TSubPathPattern>,
@@ -706,18 +708,18 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		| ({
 				method: 'PUT';
 				path: TPathPattern;
-		  } & Omit<TOptions, 'response'>)
+		  } & Omit<TOptions, 'response' | RouteDocumentationKeys>)
 		| Prettify<
 				{
 					method: 'PUT';
 					path: TPathPattern;
-				} & TOptions
+				} & Omit<TOptions, RouteDocumentationKeys>
 		  >
 	> {
 		return this.method('PUT', subpath, options, action);
 	}
 
-	delete<TSubPathPattern extends string, TOptions extends TypedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
+	delete<TSubPathPattern extends string, TOptions extends DocumentedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
 		subpath: TSubPathPattern,
 		options: TOptions,
 		action: TypedAction<TOptions, TSubPathPattern>,
@@ -727,12 +729,12 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		| ({
 				method: 'DELETE';
 				path: TPathPattern;
-		  } & Omit<TOptions, 'response'>)
+		  } & Omit<TOptions, 'response' | RouteDocumentationKeys>)
 		| Prettify<
 				{
 					method: 'DELETE';
 					path: TPathPattern;
-				} & TOptions
+				} & Omit<TOptions, RouteDocumentationKeys>
 		  >
 	> {
 		return this.method('DELETE', subpath, options, action);

@@ -546,19 +546,19 @@ const executeOptions = {
 const executeGetOptions = {
 	...executeOptions,
 	summary: 'Trigger an Incoming Webhook',
-	tags: ['Incoming Webhooks'],
+	tags: ['Incoming Webhooks'] as const,
 	query: executeQuery,
 };
 const executePostOptions = {
 	...executeOptions,
 	summary: 'Trigger an Incoming Webhook',
-	tags: ['Incoming Webhooks'],
+	tags: ['Incoming Webhooks'] as const,
 	body: executeBody,
 };
 const sampleOptions = {
 	...hookOptions,
 	summary: 'Get Sample Data for an Integration',
-	tags: ['Integration'],
+	tags: ['Integration'] as const,
 	response: {
 		...commonErrors,
 		200: sampleResponse,
@@ -567,13 +567,13 @@ const sampleOptions = {
 const infoOptions = {
 	...hookOptions,
 	summary: 'Check an Integration Token',
-	tags: ['Integration'],
+	tags: ['Integration'] as const,
 	response: { ...commonErrors, 200: emptySuccess },
 };
 const addOptions = {
 	...hookOptions,
 	summary: 'Add an Outgoing Integration',
-	tags: ['Integration'],
+	tags: ['Integration'] as const,
 	body: isIntegrationsHooksAddSchema,
 	response: {
 		...commonErrors,
@@ -583,7 +583,7 @@ const addOptions = {
 const removeOptions = {
 	...hookOptions,
 	summary: 'Remove an Outgoing Integration',
-	tags: ['Integration'],
+	tags: ['Integration'] as const,
 	body: isIntegrationsHooksRemoveSchema,
 	response: { ...commonErrors, 200: emptySuccess, 404: validateNotFoundErrorResponse },
 };

@@ -8,6 +8,7 @@ import type { ValidateFunction } from 'ajv';
 
 import type { ITwoFactorOptions } from '../lib/2fa/code';
 import type { DeprecationLoggerNextPlannedVersion } from '../lib/deprecationWarningLogger';
+import type { ApiTag } from './tags';
 
 export type SuccessStatusCodes = Exclude<Range<208>, Range<200>>;
 
@@ -244,6 +245,18 @@ export type TypedOptions = {
 	licenseRequired?: boolean;
 } & OpenAPIDocumentation &
 	SharedOptions<'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'>;
+
+/** What a route must say about itself to be listed in the generated API documentation. */
+export type DocumentedOptions = TypedOptions & {
+	summary: string;
+	tags: readonly [ApiTag, ...ApiTag[]];
+};
+
+/**
+ * Documentation-only options, left out of the endpoint types callers see: they say nothing about the
+ * request or the response, and hundreds of them weigh the type graph down.
+ */
+export type RouteDocumentationKeys = 'summary' | 'description' | 'tags' | 'examples' | 'parameterDescriptions';
 
 export type TypedThis<TOptions extends TypedOptions, TPath extends string = ''> = {
 	readonly logger: Logger;
