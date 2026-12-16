@@ -25,6 +25,83 @@ const livechatVisitorEndpoints = API.v1
 	.post(
 		'livechat/visitor',
 		{
+			summary: 'Register Livechat Visitor',
+			tags: ['Omnichannel Visitors'],
+			description: `Register a visitor's information before creating a new Omnichannel room. You can set basic information such as name, phone, custom fields, and the initial department.
+
+The response may include \`externalIds\` when the visitor has been linked to an external system by an omnichannel app. This field cannot be set through this endpoint's request body.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.1.0   | Unknown top-level body fields return \`400\`. Validation error messages changed. |
+| 8.4.0   | Added \`externalIds\` field to the visitor response. |`,
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							visitor: {
+								name: 'Livechat Visitor',
+								email: 'visitor@rocket.chat',
+								department: 'Support',
+								token: 'iNKE8a6k6cjbqWhWd',
+								phone: '55 51 5555-5555',
+								customFields: [
+									{
+										key: 'address',
+										value: 'Rocket.Chat street',
+										overwrite: true,
+									},
+								],
+							},
+						},
+					},
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								visitor: {
+									_id: '6a22b1765528fa64dd29de70',
+									username: 'guest-10',
+									status: 'online',
+									ts: '2026-06-05T11:22:30.664Z',
+									_updatedAt: '2026-06-05T11:22:30.665Z',
+									name: 'Postman Test Visitor',
+									phone: [
+										{
+											phoneNumber: '+15551234567',
+										},
+									],
+									token: 'test-token-12345',
+									visitorEmails: [
+										{
+											address: 'postman-test@example.com',
+										},
+									],
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'token' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: 'must NOT have additional properties [error-invalid-params]',
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
 			rateLimiterOptions: {
 				numRequestsAllowed: 5,
 				intervalTimeInMS: 60000,
@@ -104,6 +181,47 @@ const livechatVisitorEndpoints = API.v1
 	.get(
 		'livechat/visitor/:token',
 		{
+			summary: 'Get Visitor Information',
+			tags: ['Omnichannel Visitors'],
+			description: `Get the details of a specific visitor.
+
+The response may include \`externalIds\` when the visitor has been linked to an external system by an omnichannel app.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 8.4.0   | Added \`externalIds\` field to the visitor response. |`,
+			examples: {
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								visitor: {
+									_id: '6a22b1765528fa64dd29de70',
+									username: 'guest-10',
+									_updatedAt: '2026-06-05T11:22:30.665Z',
+									token: 'test-token-12345',
+									phone: [
+										{
+											phoneNumber: '+15551234567',
+										},
+									],
+									visitorEmails: [
+										{
+											address: 'postman-test@example.com',
+										},
+									],
+									name: 'Postman Test Visitor',
+								},
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				token: 'The visitor token.',
+			},
 			response: {
 				200: ajv.compile<{ visitor: ILivechatVisitor }>({
 					type: 'object',
@@ -130,6 +248,26 @@ const livechatVisitorEndpoints = API.v1
 	.delete(
 		'livechat/visitor/:token',
 		{
+			summary: 'Delete Visitor',
+			tags: ['Omnichannel Visitors'],
+			examples: {
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								visitor: {
+									_id: '47Dajwh9DjpnTAugW',
+									ts: '2021-07-18T13:28:38.962Z',
+								},
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				token: 'The visitor token.',
+			},
 			response: {
 				200: ajv.compile<{ visitor: { _id: string; ts: string } }>({
 					type: 'object',
@@ -195,6 +333,35 @@ const livechatVisitorEndpoints = API.v1
 	.get(
 		'livechat/visitor/:token/room',
 		{
+			summary: 'Get Open Conversation of a Visitor',
+			tags: ['Omnichannel Visitors'],
+			description: 'Retrieve open conversations associated with a particular visitor.',
+			examples: {
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								rooms: [
+									{
+										_id: 'D2hej3mmvkwyB4HR6',
+										t: 'l',
+										cl: false,
+										servedBy: {
+											_id: 'XycfA5CetCPuEjqxw',
+											username: 'kim.jane',
+											ts: '2021-07-18T11:50:38.822Z',
+										},
+									},
+								],
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				token: 'The visitor token.',
+			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			response: {
@@ -234,6 +401,73 @@ const livechatVisitorEndpoints = API.v1
 	.post(
 		'livechat/visitor.status',
 		{
+			summary: "Set Visitor's Status",
+			tags: ['Omnichannel Visitors'],
+			description: `Update an Omnichannel visitor's status in their conversations. The new status appears on all of the visitor's conversations, including conversations waiting in the queue. The status saved on the visitor's record doesn't change.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.1.0   | Unknown top-level body fields return \`400\`. Validation error messages changed. |
+| 0.74.0  | Added       |`,
+			examples: {
+				body: {
+					Example: {
+						value: {
+							token: '54fc5544030bcecda0533',
+							status: 'busy',
+						},
+					},
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								token: '54fc5544030bcecda0533',
+								status: 'busy',
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Missing Token': {
+							value: {
+								success: false,
+								error: "must have required property 'token' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Missing Status': {
+							value: {
+								success: false,
+								error: "must have required property 'status' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Invalid Visitor Token': {
+							value: {
+								success: false,
+								error: '[invalid-token]',
+								errorType: 'invalid-token',
+							},
+						},
+						'Invalid Field Type': {
+							value: {
+								success: false,
+								error: 'must be string [error-invalid-params]',
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Unknown Body Property': {
+							value: {
+								success: false,
+								error: 'must NOT have additional properties [error-invalid-params]',
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
 			body: isLivechatVisitorStatusProps,
 			response: {
 				200: ajv.compile<{ token: string; status: string }>({

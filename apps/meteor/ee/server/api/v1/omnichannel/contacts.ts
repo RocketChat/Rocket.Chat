@@ -32,6 +32,42 @@ const omnichannelContactsEndpoints = API.v1
 	.post(
 		'omnichannel/contacts.block',
 		{
+			summary: 'Block Omnichannel Contact',
+			tags: ['Omnichannel Contacts'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto"></div>
+
+Use this endpoint to block an Omnichannel on a specific channel. Permission required: \`block-livechat-contact\``,
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							visitor: {
+								visitorId: '68f0d2c201e202fefed83672',
+								source: {
+									type: 'widget',
+								},
+							},
+						},
+					},
+				},
+				response: {
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'visitor' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: 'error-contact-not-found',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			permissionsRequired: ['block-livechat-contact'],
 			body: isBlockContactProps,
@@ -66,6 +102,42 @@ const omnichannelContactsEndpoints = API.v1
 	.post(
 		'omnichannel/contacts.unblock',
 		{
+			summary: 'Unblock Omnichannel Contact',
+			tags: ['Omnichannel Contacts'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto"></div>
+
+Use this endpoint to unblock an Omnichannel on a specific channel. Permission required: \`unblock-livechat-contact\``,
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							visitor: {
+								visitorId: '68f0d2c201e202fefed83672',
+								source: {
+									type: 'widget',
+								},
+							},
+						},
+					},
+				},
+				response: {
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'visitor' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: 'error-contact-not-found',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			permissionsRequired: ['unblock-livechat-contact'],
 			body: isBlockContactProps,

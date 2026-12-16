@@ -164,6 +164,64 @@ const auditRoomMembersResponseSchema = ajv.compile<
 API.v1.get(
 	'audit/rooms.members',
 	{
+		summary: 'Audit and Get Room Members',
+		tags: ['Rooms'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Audit any public or private room and view the room members. You don't need to be a member of the room.
+
+Permission required: \`view-members-list-all-rooms\`
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 6.12.0   | Added       |`,
+		examples: {
+			query: {
+				roomId: '66cd971f6fcbb8e8b3cf8e69',
+				count: 50,
+				offset: 50,
+			},
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							members: [
+								{
+									_id: 'FSA63o85Poa2EQvAH',
+									status: 'offline',
+									name: 'cat kate',
+									username: 'cat.kate',
+									_updatedAt: '2024-08-27T09:07:03.795Z',
+								},
+							],
+							count: 1,
+							offset: 0,
+							total: 1,
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Example 1': {
+						value: {
+							success: false,
+							error: "must have required property 'roomId' [error-invalid-params]",
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			roomId: 'Enter the room ID that you want to audit.',
+			filter: 'Filter the results using the text that you want to view.',
+			count:
+				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			offset:
+				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 		authRequired: true,
 		permissionsRequired: ['view-members-list-all-rooms'],
 		query: isAuditRoomMembersProps,
@@ -229,6 +287,8 @@ API.v1.get(
 API.v1.get(
 	'audit.settings',
 	{
+		summary: 'Get Settings Audit Events',
+		tags: ['Audit'],
 		response: {
 			200: ajv.compile({
 				additionalProperties: false,
@@ -400,6 +460,41 @@ const parseDateOrFail = (value: string, name: string): Date => {
 API.v1.get(
 	'audit.auditions',
 	{
+		summary: 'List Auditions',
+		tags: ['Audit'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Lists the audit searches performed during a specified period. This endpoint requires a license that includes the \`auditing\` module. Dates use ISO 8601 format. Requests are limited to ten per minute.
+
+This endpoint replaces the \`auditGetAuditions\` real-time method, which was removed in 9.0.0.
+
+**Permission required**:
+- \`can-audit-log\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|8.8.0            | Added       |`,
+		examples: {
+			query: {
+				startDate: '2026-08-01T00:00:00.000Z',
+				endDate: '2026-08-20T23:59:59.999Z',
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							auditions: [],
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			startDate: 'The beginning of the period to list, as an ISO date string.',
+			endDate: 'The end of the period to list, as an ISO date string.',
+		},
 		authRequired: true,
 		permissionsRequired: ['can-audit-log'],
 		query: isAuditAuditionsProps,
@@ -424,6 +519,57 @@ API.v1.get(
 API.v1.post(
 	'audit.messages',
 	{
+		summary: 'Audit Messages',
+		tags: ['Audit'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Searches messages for an audit and records the search in the audit log. This endpoint requires a license that includes the \`auditing\` module. Dates use ISO 8601 format. Requests are limited to ten per minute.
+
+This endpoint replaces the \`auditGetMessages\` real-time method, which was removed in 9.0.0.
+
+**Permission required**:
+- \`can-audit\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|8.8.0            | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						rid: 'GENERAL',
+						startDate: '2026-08-01T00:00:00.000Z',
+						endDate: '2026-08-20T23:59:59.999Z',
+						users: ['dana.reyes'],
+						msg: 'incident report',
+						type: 'u',
+					},
+				},
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							messages: [
+								{
+									_id: '7aDSXtjMA3KPLxLjt',
+									rid: 'GENERAL',
+									msg: 'Please share the incident report',
+									ts: '2026-08-12T09:14:03.412Z',
+									u: {
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'dana.reyes',
+										name: 'Dana Reyes',
+									},
+								},
+							],
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		permissionsRequired: ['can-audit'],
 		body: isAuditMessagesProps,
@@ -459,6 +605,57 @@ API.v1.post(
 API.v1.post(
 	'audit.omnichannelMessages',
 	{
+		summary: 'Audit Omnichannel Messages',
+		tags: ['Audit'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Searches <a href="https://docs.rocket.chat/docs/omnichannel" target="_blank">Omnichannel</a> messages for an audit and records the search in the audit log. This endpoint requires a license that includes the \`auditing\` module. Dates use ISO 8601 format. Requests are limited to ten per minute.
+
+This endpoint replaces the \`auditGetOmnichannelMessages\` real-time method, which was removed in 9.0.0.
+
+**Permission required**:
+- \`can-audit\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|8.8.0            | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						startDate: '2026-08-01T00:00:00.000Z',
+						endDate: '2026-08-20T23:59:59.999Z',
+						users: ['dana.reyes'],
+						msg: 'refund',
+						type: 'u',
+						visitor: '8f4c2d1e9a7b6c5d3e2f1a0b',
+					},
+				},
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							messages: [
+								{
+									_id: '5RQ4SBL3NuZKsqxaF',
+									rid: 'pMtJcZDsvKLnGKQ2C',
+									msg: 'I would like to request a refund',
+									ts: '2026-08-14T16:02:51.006Z',
+									u: {
+										_id: '8f4c2d1e9a7b6c5d3e2f1a0b',
+										username: 'guest-482',
+										name: 'Alex Doe',
+									},
+								},
+							],
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		permissionsRequired: ['can-audit'],
 		body: isAuditOmnichannelMessagesProps,

@@ -27,6 +27,8 @@ export const registerActionButtonsHandler = ({ api, _manager }: AppsRestApi) =>
 	void api.get(
 		'actionButtons',
 		{
+			summary: 'Get App Action Buttons',
+			tags: ['Apps'],
 			authRequired: false,
 			response: {
 				200: actionButtonsResponse,

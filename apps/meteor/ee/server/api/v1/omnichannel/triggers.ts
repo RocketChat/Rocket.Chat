@@ -73,6 +73,54 @@ const externalServiceTriggerErrorSchema = ajv.compile<{
 const livechatTriggersEndpoints = API.v1.post(
 	'livechat/triggers/external-service/test',
 	{
+		summary: 'Test Trigger with External Service',
+		tags: ['Livechat Triggers'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto;"></div>
+
+Test your Livechat trigger setup with external service using this endpoint. Make sure that you have created the <a href='https://docs.rocket.chat/docs/livechat-triggers' target='_blank'>trigger</a>. Permission required: \`view-livechat-manager\`. Rate limit applies: 15 requests per 60000 milliseconds.`,
+		examples: {
+			body: {
+				'Example 1': {
+					value: {
+						webhookUrl: 'https://webhook.site/2f5df6a1-592c-4d9f-8f36-ab15ca3caf23',
+						timeout: '10000',
+						fallbackMessage: 'Request timeout',
+					},
+				},
+			},
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							triggerId: 'test-trigger',
+							response: {
+								statusCode: 200,
+								contents: [
+									{
+										msg: 'Welcome to our support center, Morgan! How can we assist you today?',
+										order: 0,
+									},
+									{
+										msg: "Feel free to ask any questions you have. We're here to help!",
+										order: 1,
+									},
+								],
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Example 1': {
+						value: {
+							success: false,
+							error: "must have required property 'webhookUrl' [error-invalid-params]",
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		permissionsRequired: ['view-livechat-manager'],
 		body: isLivechatTriggerWebhookTestParams,
@@ -130,6 +178,8 @@ const livechatTriggersEndpoints = API.v1.post(
 API.v1.post(
 	'livechat/triggers/:_id/external-service/call',
 	{
+		summary: "Call a Trigger's External Service",
+		tags: ['Livechat Triggers'],
 		authRequired: false,
 		rateLimiterOptions: {
 			numRequestsAllowed: 10,

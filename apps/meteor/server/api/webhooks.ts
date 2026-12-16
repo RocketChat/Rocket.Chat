@@ -476,7 +476,7 @@ Api.router
 	.use(tracerSpanMiddleware)
 	.use(loggerMiddleware(integrationLogger));
 
-const hookOptions = { authRequired: true as const, tags: ['Integrations'] };
+const hookOptions = { authRequired: true as const };
 const commonErrors = {
 	400: validateBadRequestErrorResponse,
 	401: validateUnauthorizedErrorResponse,
@@ -543,18 +543,37 @@ const executeOptions = {
 		503: validateInternalErrorResponse,
 	},
 };
-const executeGetOptions = { ...executeOptions, query: executeQuery };
-const executePostOptions = { ...executeOptions, body: executeBody };
+const executeGetOptions = {
+	...executeOptions,
+	summary: 'Trigger an Incoming Webhook',
+	tags: ['Incoming Webhooks'],
+	query: executeQuery,
+};
+const executePostOptions = {
+	...executeOptions,
+	summary: 'Trigger an Incoming Webhook',
+	tags: ['Incoming Webhooks'],
+	body: executeBody,
+};
 const sampleOptions = {
 	...hookOptions,
+	summary: 'Get Sample Data for an Integration',
+	tags: ['Integration'],
 	response: {
 		...commonErrors,
 		200: sampleResponse,
 	},
 };
-const infoOptions = { ...hookOptions, response: { ...commonErrors, 200: emptySuccess } };
+const infoOptions = {
+	...hookOptions,
+	summary: 'Check an Integration Token',
+	tags: ['Integration'],
+	response: { ...commonErrors, 200: emptySuccess },
+};
 const addOptions = {
 	...hookOptions,
+	summary: 'Add an Outgoing Integration',
+	tags: ['Integration'],
 	body: isIntegrationsHooksAddSchema,
 	response: {
 		...commonErrors,
@@ -563,6 +582,8 @@ const addOptions = {
 };
 const removeOptions = {
 	...hookOptions,
+	summary: 'Remove an Outgoing Integration',
+	tags: ['Integration'],
 	body: isIntegrationsHooksRemoveSchema,
 	response: { ...commonErrors, 200: emptySuccess, 404: validateNotFoundErrorResponse },
 };

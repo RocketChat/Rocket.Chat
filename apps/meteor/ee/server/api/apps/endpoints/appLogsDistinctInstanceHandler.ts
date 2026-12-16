@@ -33,6 +33,8 @@ export const registerAppLogsDistinctInstanceHandler = ({ api, _orch }: AppsRestA
 	void api.get(
 		':id/logs/distinctValues',
 		{
+			summary: "Get the Distinct Values in an App's Logs",
+			tags: ['Apps'],
 			authRequired: true,
 			permissionsRequired: ['manage-apps'],
 			response: {

@@ -20,6 +20,53 @@ const livechatTranscriptEndpoints = API.v1
 	.post(
 		'livechat/transcript',
 		{
+			summary: 'Request Omnichannel Transcript',
+			tags: ['Omnichannel Transcript'],
+			description: `The endpoint is used by visitors to request a transcript of their chat to be sent to their email once the conversation ends. The room must be closed before you can send a transcript.
+
+You can also request transcripts for older conversations given that you know the older token and room ID.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|0.70.0             | Added       |`,
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							rid: 'XFzMqgn33DcsQkpJp',
+							token: 'iNKE8a6k6cjbqWhWd',
+							email: 'visitor@rocket.chat',
+						},
+					},
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								message: 'Livechat transcript sent',
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'rid' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: "must have required property 'token' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
 			body: isPOSTLivechatTranscriptParams,
 			response: {
 				200: ajv.compile<{ message: string }>({
@@ -57,6 +104,18 @@ const livechatTranscriptEndpoints = API.v1
 	.delete(
 		'livechat/transcript/:rid',
 		{
+			summary: 'Delete Omnichannel Transcript',
+			tags: ['Omnichannel Transcript'],
+			description: `This endpoint is used to cancel any transcript requests for an open room, meaning that the chat transcript won't be sent after the chat is closed. You can not use Send Omnichannel Transcript endpoint twice at a time. You must delete the previous request with this endpoint before requesting again.
+Permission required: \`send-omnichannel-chat-transcript\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|6.4.0            | Added       |`,
+			parameterDescriptions: {
+				rid: 'The room ID.',
+			},
 			authRequired: true,
 			permissionsRequired: ['send-omnichannel-chat-transcript'],
 			response: {
@@ -91,6 +150,47 @@ const livechatTranscriptEndpoints = API.v1
 	.post(
 		'livechat/transcript/:rid',
 		{
+			summary: 'Send Omnichannel Transcript',
+			tags: ['Omnichannel Transcript'],
+			description: `This endpoint is used by agents and managers to schedule an email transcript to be sent once the chat is closed.
+Permission required: \`send-omnichannel-chat-transcript\`
+The room must be opened.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|6.4.0            | Added       |`,
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							email: 'email@test.com',
+							subject: 'Livechat Transcript',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'email' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: "must have required property 'subject' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				rid: 'The room ID.',
+			},
 			authRequired: true,
 			permissionsRequired: ['send-omnichannel-chat-transcript'],
 			body: isPOSTLivechatTranscriptRequestParams,

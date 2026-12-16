@@ -27,6 +27,8 @@ export const registerAppsCountHandler = ({ api, _manager }: AppsRestApi) =>
 	void api.get(
 		'count',
 		{
+			summary: 'Count Enabled Apps',
+			tags: ['Apps'],
 			authRequired: false,
 			response: {
 				200: appsCountResponse,
