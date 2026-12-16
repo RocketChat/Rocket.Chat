@@ -302,7 +302,7 @@ export class AppAccessors {
 				new UploadRead(this.senderFn),
 				new CloudWorkspaceRead(this.senderFn),
 				new VideoConferenceRead(this.senderFn),
-				new ContactRead(this.senderFn),
+				new ContactRead(createHostClient(this.senderFn)),
 				new OAuthAppsReader(createHostClient(this.senderFn)),
 				new ThreadRead(this.senderFn),
 				new RoleRead(createHostClient(this.senderFn)),

@@ -189,6 +189,7 @@ const LIVECHAT_CALLS = [
 ] as const;
 
 const RECORD = { a: 1 };
+const VERIFY_CONTACT = { contactId: 'ct1', field: 'email', value: 'a@b.c', visitorId: 'v1', roomId: 'r1' };
 const ONETIME_JOB = { id: 'job_real-app', when: 'in 1 minute', data: { a: 1 } };
 const RECURRING_JOB = { id: 'job_real-app', interval: 60, skipImmediate: true };
 const OAUTH_APP = { name: 'app', active: true, redirectUri: 'https://app/callback' };
@@ -245,6 +246,19 @@ const OTHER_CALLS = [
 	).map(([name, method, params, args]) => ({
 		path: `callHistory.${name}` as const,
 		bridge: 'getCallHistoryBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
+	...(
+		[
+			['getById', 'doGetById', { contactId: 'ct1' }, ['ct1']],
+			['verifyContact', 'doVerifyContact', { verifyContactChannelParams: VERIFY_CONTACT }, [VERIFY_CONTACT]],
+			['addContactEmail', 'doAddContactEmail', { contactId: 'ct1', email: 'a@b.c' }, ['ct1', 'a@b.c']],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `contact.${name}` as const,
+		bridge: 'getContactBridge' as const,
 		method,
 		params,
 		args: [...args, 'real-app'],

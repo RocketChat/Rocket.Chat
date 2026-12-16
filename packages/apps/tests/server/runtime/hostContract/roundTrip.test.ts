@@ -50,6 +50,7 @@ import { SchedulerModify } from '../../../../base-runtime/src/lib/accessors/modi
 import { Notifier } from '../../../../base-runtime/src/lib/accessors/notifier';
 import { Persistence } from '../../../../base-runtime/src/lib/accessors/Persistence';
 import { CallHistoryRead } from '../../../../base-runtime/src/lib/accessors/read/CallHistoryRead';
+import { ContactRead } from '../../../../base-runtime/src/lib/accessors/read/ContactRead';
 import { LivechatRead } from '../../../../base-runtime/src/lib/accessors/read/LivechatRead';
 import { MessageRead } from '../../../../base-runtime/src/lib/accessors/read/MessageRead';
 import { OAuthAppsReader } from '../../../../base-runtime/src/lib/accessors/read/OAuthAppsReader';
@@ -67,6 +68,7 @@ import type { Procedure } from '../../../../protocol/src/rpc/contract';
 import type { AppManager } from '../../../../src/server/AppManager';
 import { AppResourceBridge } from '../../../../src/server/bridges/AppResourceBridge';
 import { CallHistoryBridge } from '../../../../src/server/bridges/CallHistoryBridge';
+import { ContactBridge } from '../../../../src/server/bridges/ContactBridge';
 import { EmailBridge } from '../../../../src/server/bridges/EmailBridge';
 import { HttpBridge, type IHttpBridgeRequestInfo } from '../../../../src/server/bridges/HttpBridge';
 import { LivechatBridge } from '../../../../src/server/bridges/LivechatBridge';
@@ -665,6 +667,8 @@ const recordingBridge = <B extends object>(Base: abstract new () => B, bridge: s
 
 const RECORD = { id: 'rec1', a: 1 };
 const CALL_HISTORY_ITEM = { _id: 'h1', callId: 'c1', uid: 'u1', direction: 'inbound', ts: new Date(0) };
+const CONTACT = { _id: 'ct1', name: 'Contact', emails: [{ address: 'a@b.c' }], phones: [], createdAt: new Date(0) };
+const VERIFY_CONTACT = { contactId: 'ct1', field: 'email', value: 'a@b.c', visitorId: 'v1', roomId: 'r1' };
 const OAUTH_APP = { name: 'app', active: true, redirectUri: 'https://app/callback' };
 const STORED_OAUTH_APP = { ...OAUTH_APP, id: 'o1', createdBy: { id: 'u1', username: 'app.bot' } };
 const SERVER_SETTING = { id: 'Site_Name', type: 'string', packageValue: 'Rocket.Chat', value: 'Chat' } as unknown as ISetting;
@@ -678,6 +682,12 @@ const OTHER_RECORDERS = {
 			getById: CALL_HISTORY_ITEM,
 			getByCallId: CALL_HISTORY_ITEM,
 			search: { items: [CALL_HISTORY_ITEM], total: 1 },
+		}),
+	getContactBridge: () =>
+		recordingBridge(ContactBridge, 'contact', {
+			getById: CONTACT,
+			verifyContact: undefined,
+			addContactEmail: CONTACT,
 		}),
 	getOAuthAppsBridge: () =>
 		recordingBridge(OAuthAppsBridge, 'oauthApps', {
@@ -911,6 +921,12 @@ const legacyEmitters = {
 		bridgeCall(send, 'getCallHistoryBridge', 'doGetByCallId', callId, uid, 'APP_ID'),
 	'callHistory.search': (send: typeof Messenger.sendRequest, uid: string, filters?: object, pagination?: object) =>
 		bridgeCall(send, 'getCallHistoryBridge', 'doSearch', uid, filters, pagination, 'APP_ID'),
+	'contact.getById': (send: typeof Messenger.sendRequest, contactId: string) =>
+		bridgeCall(send, 'getContactBridge', 'doGetById', contactId, 'APP_ID'),
+	'contact.verifyContact': (send: typeof Messenger.sendRequest, verifyContactChannelParams: object) =>
+		bridgeCall<void>(send, 'getContactBridge', 'doVerifyContact', verifyContactChannelParams, 'APP_ID'),
+	'contact.addContactEmail': (send: typeof Messenger.sendRequest, contactId: string, email: string) =>
+		bridgeCall(send, 'getContactBridge', 'doAddContactEmail', contactId, email, 'APP_ID'),
 	'oauthApps.create': (send: typeof Messenger.sendRequest, oAuthApp: object) =>
 		bridgeCall<string>(send, 'getOAuthAppsBridge', 'doCreate', oAuthApp, 'APP_ID'),
 	'oauthApps.update': async (send: typeof Messenger.sendRequest, oAuthApp: object, id: string) => {
@@ -1013,6 +1029,7 @@ type Accessors = {
 	persistence: Persistence;
 	persistenceRead: PersistenceRead;
 	callHistoryRead: CallHistoryRead;
+	contactRead: ContactRead;
 	oauthAppsModify: OAuthAppsModify;
 	oauthAppsReader: OAuthAppsReader;
 	scheduler: SchedulerModify;
@@ -1974,6 +1991,24 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['callHistory.search'](send, 'u1'),
 	},
 	{
+		name: 'contactRead.getById',
+		path: 'contact.getById',
+		viaContract: ({ contactRead }) => contactRead.getById('ct1'),
+		viaLegacy: (send) => legacyEmitters['contact.getById'](send, 'ct1'),
+	},
+	{
+		name: 'contactCreator.verifyContact',
+		path: 'contact.verifyContact',
+		viaContract: ({ creator }) => creator.getContactCreator().verifyContact(VERIFY_CONTACT),
+		viaLegacy: (send) => legacyEmitters['contact.verifyContact'](send, VERIFY_CONTACT),
+	},
+	{
+		name: 'contactCreator.addContactEmail',
+		path: 'contact.addContactEmail',
+		viaContract: ({ creator }) => creator.getContactCreator().addContactEmail('ct1', 'a@b.c'),
+		viaLegacy: (send) => legacyEmitters['contact.addContactEmail'](send, 'ct1', 'a@b.c'),
+	},
+	{
 		name: 'oauthAppsModify.createOAuthApp',
 		path: 'oauthApps.create',
 		viaContract: ({ oauthAppsModify }) => oauthAppsModify.createOAuthApp(OAUTH_APP),
@@ -2387,6 +2422,7 @@ describe('the round trip of the host contract', () => {
 					persistence: new Persistence(host),
 					persistenceRead: new PersistenceRead(host),
 					callHistoryRead: new CallHistoryRead(host),
+					contactRead: new ContactRead(host),
 					oauthAppsModify: new OAuthAppsModify(host),
 					oauthAppsReader: new OAuthAppsReader(host),
 					scheduler: new SchedulerModify(host),

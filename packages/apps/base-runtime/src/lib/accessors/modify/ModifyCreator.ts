@@ -54,7 +54,7 @@ export class ModifyCreator implements IModifyCreator {
 	}
 
 	getContactCreator(): IContactCreator {
-		return new ContactCreator((request) => this.senderFn(request));
+		return new ContactCreator(this.host);
 	}
 
 	getBlockBuilder() {
