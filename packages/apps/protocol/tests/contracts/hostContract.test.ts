@@ -174,6 +174,7 @@ describe('hostContract', () => {
 				'serverSetting.isReadableById',
 				'serverSetting.updateOne',
 				'serverSetting.incrementValue',
+				'thread.getById',
 				'upload.getById',
 				'upload.getBuffer',
 				'upload.createUpload',

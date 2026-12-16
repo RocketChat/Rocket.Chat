@@ -274,6 +274,13 @@ const OTHER_CALLS = [
 		params: { scope: 'marketplace' },
 		args: ['marketplace', 'real-app'],
 	},
+	{
+		path: 'thread.getById' as const,
+		bridge: 'getThreadBridge' as const,
+		method: 'doGetById',
+		params: { messageId: 'm1' },
+		args: ['m1', 'real-app'],
+	},
 	...(['getValueByName', 'isReadable', 'isSet'] as const).map((name) => ({
 		path: `environmentalVariable.${name}` as const,
 		bridge: 'getEnvironmentalVariableBridge' as const,

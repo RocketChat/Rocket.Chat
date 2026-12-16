@@ -304,7 +304,7 @@ export class AppAccessors {
 				new VideoConferenceRead(createHostClient(this.senderFn)),
 				new ContactRead(createHostClient(this.senderFn)),
 				new OAuthAppsReader(createHostClient(this.senderFn)),
-				new ThreadRead(this.senderFn),
+				new ThreadRead(createHostClient(this.senderFn)),
 				new RoleRead(createHostClient(this.senderFn)),
 				new ExperimentalRead(this.senderFn),
 				new CallHistoryRead(createHostClient(this.senderFn)),

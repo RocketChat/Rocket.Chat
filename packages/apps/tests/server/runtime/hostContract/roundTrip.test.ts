@@ -59,6 +59,7 @@ import { OAuthAppsReader } from '../../../../base-runtime/src/lib/accessors/read
 import { PersistenceRead } from '../../../../base-runtime/src/lib/accessors/read/PersistenceRead';
 import { RoleRead } from '../../../../base-runtime/src/lib/accessors/read/RoleRead';
 import { RoomRead } from '../../../../base-runtime/src/lib/accessors/read/RoomRead';
+import { ThreadRead } from '../../../../base-runtime/src/lib/accessors/read/ThreadRead';
 import { UploadRead } from '../../../../base-runtime/src/lib/accessors/read/UploadRead';
 import { UserRead } from '../../../../base-runtime/src/lib/accessors/read/UserRead';
 import { VideoConferenceRead } from '../../../../base-runtime/src/lib/accessors/read/VideoConferenceRead';
@@ -87,6 +88,7 @@ import { RoleBridge } from '../../../../src/server/bridges/RoleBridge';
 import { RoomBridge } from '../../../../src/server/bridges/RoomBridge';
 import { SchedulerBridge } from '../../../../src/server/bridges/SchedulerBridge';
 import { ServerSettingBridge } from '../../../../src/server/bridges/ServerSettingBridge';
+import { ThreadBridge } from '../../../../src/server/bridges/ThreadBridge';
 import { UploadBridge } from '../../../../src/server/bridges/UploadBridge';
 import { UserBridge } from '../../../../src/server/bridges/UserBridge';
 import { VideoConferenceBridge } from '../../../../src/server/bridges/VideoConferenceBridge';
@@ -721,6 +723,13 @@ const OTHER_RECORDERS = {
 			isReadable: true,
 			isSet: true,
 		}),
+	getThreadBridge: () =>
+		recordingBridge(ThreadBridge, 'thread', {
+			getById: [
+				{ id: 'm1', text: 'first', room: { id: 'r1' }, sender: { id: 'u1' } },
+				{ id: 'm2', text: 'reply', threadId: 'm1', room: { id: 'r1' }, sender: { id: 'u2' } },
+			],
+		}),
 	getUploadBridge: () =>
 		recordingBridge(UploadBridge, 'upload', {
 			getById: UPLOAD,
@@ -979,6 +988,8 @@ const legacyEmitters = {
 		bridgeCall<boolean>(send, 'getEnvironmentalVariableBridge', 'doIsReadable', envVarName, 'APP_ID'),
 	'environmentalVariable.isSet': (send: typeof Messenger.sendRequest, envVarName: string) =>
 		bridgeCall<boolean>(send, 'getEnvironmentalVariableBridge', 'doIsSet', envVarName, 'APP_ID'),
+	'thread.getById': async (send: typeof Messenger.sendRequest, messageId: string) =>
+		(await bridgeCall<Array<object> | null>(send, 'getThreadBridge', 'doGetById', messageId, 'APP_ID')) ?? undefined,
 	'upload.getById': (send: typeof Messenger.sendRequest, id: string) =>
 		bridgeCall<object>(send, 'getUploadBridge', 'doGetById', id, 'APP_ID'),
 	'upload.getBuffer': (send: typeof Messenger.sendRequest, upload: object) =>
@@ -1098,6 +1109,7 @@ type Accessors = {
 	contactRead: ContactRead;
 	environmentalVariableRead: EnvironmentalVariableRead;
 	oauthAppsModify: OAuthAppsModify;
+	threadRead: ThreadRead;
 	uploadRead: UploadRead;
 	videoConferenceRead: VideoConferenceRead;
 	oauthAppsReader: OAuthAppsReader;
@@ -2101,6 +2113,13 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['environmentalVariable.isSet'](send, 'NODE_ENV'),
 	},
 	{
+		// A thread that the host does not find answers undefined on both paths.
+		name: 'threadRead.getThreadById',
+		path: 'thread.getById',
+		viaContract: ({ threadRead }) => threadRead.getThreadById('m1'),
+		viaLegacy: (send) => legacyEmitters['thread.getById'](send, 'm1'),
+	},
+	{
 		name: 'uploadRead.getById',
 		path: 'upload.getById',
 		viaContract: ({ uploadRead }) => uploadRead.getById('up1'),
@@ -2600,6 +2619,7 @@ describe('the round trip of the host contract', () => {
 					contactRead: new ContactRead(host),
 					environmentalVariableRead: new EnvironmentalVariableRead(host),
 					oauthAppsModify: new OAuthAppsModify(host),
+					threadRead: new ThreadRead(host),
 					uploadRead: new UploadRead(host),
 					videoConferenceRead: new VideoConferenceRead(host),
 					oauthAppsReader: new OAuthAppsReader(host),

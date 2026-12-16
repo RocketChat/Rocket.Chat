@@ -15,6 +15,7 @@ import { room } from './room';
 import { runtime } from './runtime';
 import { scheduler } from './scheduler';
 import { serverSetting } from './serverSetting';
+import { thread } from './thread';
 import { upload } from './upload';
 import { user } from './user';
 import { videoConference } from './videoConference';
@@ -37,6 +38,7 @@ export const hostContract = {
 	runtime,
 	scheduler,
 	serverSetting,
+	thread,
 	upload,
 	user,
 	videoConference,
