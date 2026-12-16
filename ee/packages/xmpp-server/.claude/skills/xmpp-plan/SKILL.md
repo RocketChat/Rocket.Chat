@@ -38,8 +38,8 @@ round is `docs/plans/<slug>-2.md`.
 - Every file in the spec's `code` list and `docs/architecture.md`, so the steps name real
   modules. The package's `CLAUDE.md` lists what Claude usually gets wrong here.
 - The test suites: `src/**/*.spec.ts` and `tests/integration` run in CI with jest;
-  `tests/end-to-end` runs only locally against ejabberd. Pick the cheapest suite that can
-  observe each requirement.
+  `tests/end-to-end` runs only locally, on the Openfire stack (`yarn test:e2e:stack`). Pick
+  the cheapest suite that can observe each requirement.
 
 ## Write `docs/plans/<slug>.md`
 

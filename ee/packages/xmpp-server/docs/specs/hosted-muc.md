@@ -174,7 +174,7 @@ kick. When the S2S connection to their server is lost nothing removes them, so l
 messages keep being sent to them and the room roster is stale until their server
 reconnects. Where: nothing acts on `connection.lost` on behalf of the rooms. Test:
 `tests/integration/muc.spec.ts`, "drops the occupants of a server whose connection is
-lost"; the end-to-end harness cannot sever the link to ejabberd, so this one is an
+lost"; the end-to-end harness cannot sever the link to the XMPP server, so this one is an
 integration test.
 
 ### D5 A Rocket.Chat member takes the nick of an XMPP occupant
