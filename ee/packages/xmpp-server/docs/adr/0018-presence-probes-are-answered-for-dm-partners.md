@@ -10,9 +10,11 @@ This decision supersedes [ADR
 0010](0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md) and keeps all of
 it: the DM room is the subscription. It adds what the server answers on the user's behalf.
 
-- An inbound `<presence type='subscribe'/>` is answered with `subscribed`, then the local
-  user's current presence, then our own `subscribe` when the local user already shares an
-  XMPP DM room with the sender, and with `unsubscribed` otherwise. No roster is stored.
+- An inbound `<presence type='subscribe'/>` to a local user who already shares an XMPP DM
+  room with the sender is answered with `subscribed`, then the user's current presence, then
+  our own `subscribe`; one to a local user who shares no such room, with `unsubscribed` and
+  nothing else. One to a username that does not exist is ignored, as RFC 6121 §8.5.1
+  requires. No roster is stored.
 - An inbound `<presence type='probe'/>` from a DM partner is answered with the local user's
   current presence, from their bare JID; a probe to one of the user's full JIDs, with
   `unavailable` from the bare JID. A probe from anyone else, or to a username that does not

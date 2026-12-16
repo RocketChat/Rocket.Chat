@@ -958,6 +958,19 @@ describe('XMPPServerService: chat states', () => {
 		expect(seenByBob[seenByBob.length - 1]).toEqual({ from: 'alice@a.localhost', to: 'bob@b.localhost', ver: localUserCapsVer(true) });
 	});
 
+	// Known defect: ../../docs/specs/presence.md#d6-a-subscription-request-to-a-username-that-does-not-exist-is-answered
+	it.skip('ignores a subscription request to a username that does not exist (presence D6)', async () => {
+		const since = inbound.length;
+		const before = settled.length;
+
+		await sendRaw(peer, xml('presence', { from: 'bob@b.localhost', to: 'nobody@a.localhost', type: 'subscribe' }));
+		await handled('presence.subscriptionRequest', before);
+		// Anything the service answered reaches the peer before this answer
+		await discoInfo('bob@b.localhost/pc', 'alice@a.localhost');
+
+		expect(presenceReceived(since, { from: 'nobody@a.localhost' }).map(describePresence)).toEqual([]);
+	});
+
 	it('sends nothing after subscribed when presence is turned off while subscribed waits for its route (presence R5)', async () => {
 		let release!: () => void;
 		const held = new Promise<void>((resolve) => {

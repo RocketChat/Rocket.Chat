@@ -49,9 +49,12 @@ a bot.
   sets that user's status: `unavailable` to offline, `<show>` `away` or `xa` to away, `dnd`
   to busy, otherwise online. The change is stored as both `status` and `statusDefault` and
   broadcast like any local status change.
-- **R3** A `<presence type='subscribe'/>` to a local user is answered `subscribed`, then with
-  the user's current presence (R7), then with our own `subscribe` when the two already share
-  an XMPP DM room, and `unsubscribed` otherwise. Nothing is stored.
+- **R3** A `<presence type='subscribe'/>` to a local user who already shares an XMPP DM room
+  with the sender is answered `subscribed`, then with the user's current presence (R7), then
+  with our own `subscribe`. One to a local user who shares no such room is answered
+  `unsubscribed` and nothing else, a Rocket.Chat decision in place of the approval RFC 6121
+  §3.1.3 leaves to the user. One to a username that does not exist MUST be ignored (RFC 6121
+  §8.5.1). Nothing is stored.
 - **R4** `subscribed`, `unsubscribe` and `unsubscribed` from a peer are decoded and counted
   but have no effect. A `probe` is answered as R8 says.
 - **R5** With `XMPP_Server_Presence_Enabled` off, no presence is sent, no subscription
@@ -138,6 +141,14 @@ order the same way, since R1 reads the DMs before each send. Where:
 `broadcastLocalPresence`. Test: `tests/integration/chat-states.spec.ts`, "answers a probe
 with the status a change made while the probe was read (presence D5)", for the probe; the
 others share its cause.
+
+### D6 A subscription request to a username that does not exist is answered
+
+A `subscribe` to a username that no local user has is answered `unsubscribed`, where R3 and
+RFC 6121 §8.5.1 require it to be ignored. It predates chat states. Where:
+`XMPPServerService.onSubscriptionRequest`, which answers it as it answers a local user who
+shares no DM with the sender. Test: `tests/integration/chat-states.spec.ts`, "ignores a
+subscription request to a username that does not exist (presence D6)".
 
 ## Open questions
 
