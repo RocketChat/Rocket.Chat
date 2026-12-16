@@ -219,7 +219,7 @@ describe('Reader family (base-runtime)', () => {
 		it('route to their matching bridge method', async () => {
 			const { rec, senderFn } = setup();
 			await new CloudWorkspaceRead(senderFn).getWorkspaceToken('scope');
-			new VideoConferenceRead(senderFn).getById('c1');
+			new VideoConferenceRead(createHostClient(senderFn)).getById('c1');
 			await new OAuthAppsReader(createHostClient(senderFn)).getOAuthAppById('o1');
 			new ContactRead(createHostClient(senderFn)).getById('ct1');
 			await new ThreadRead(senderFn).getThreadById('t1');
@@ -227,7 +227,7 @@ describe('Reader family (base-runtime)', () => {
 
 			assert.deepStrictEqual(rec.emitted(), [
 				{ method: 'bridges:getCloudWorkspaceBridge:doGetWorkspaceToken', params: ['scope', 'APP_ID'] },
-				{ method: 'bridges:getVideoConferenceBridge:doGetById', params: ['c1', 'APP_ID'] },
+				{ method: 'videoConference.getById', params: { callId: 'c1' } },
 				{ method: 'oauthApps.getById', params: { id: 'o1' } },
 				{ method: 'contact.getById', params: { contactId: 'ct1' } },
 				{ method: 'bridges:getThreadBridge:doGetById', params: ['t1', 'APP_ID'] },

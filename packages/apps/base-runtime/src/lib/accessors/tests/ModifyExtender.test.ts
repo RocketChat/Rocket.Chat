@@ -89,8 +89,8 @@ describe('ModifyExtender', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[0].arguments, [
 			{
-				method: 'bridges:getVideoConferenceBridge:doGetById',
-				params: ['video-conference-id', 'APP_ID'],
+				method: 'videoConference.getById',
+				params: { callId: 'video-conference-id' },
 			},
 		]);
 
@@ -100,8 +100,8 @@ describe('ModifyExtender', () => {
 
 		assert.deepStrictEqual(_spy.mock.calls[1].arguments, [
 			{
-				method: 'bridges:getVideoConferenceBridge:doUpdate',
-				params: [videoConferenceExtender.getVideoConference(), 'APP_ID'],
+				method: 'videoConference.update',
+				params: { call: videoConferenceExtender.getVideoConference() },
 			},
 		]);
 

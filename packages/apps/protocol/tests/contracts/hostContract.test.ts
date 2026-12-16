@@ -188,6 +188,9 @@ describe('hostContract', () => {
 				'user.deactivate',
 				'user.setActiveState',
 				'user.endActiveState',
+				'videoConference.getById',
+				'videoConference.create',
+				'videoConference.update',
 			],
 		);
 	});

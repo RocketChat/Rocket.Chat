@@ -21,6 +21,7 @@ import { schedulerHandlers } from './scheduler';
 import { serverSettingHandlers } from './serverSetting';
 import { uploadHandlers } from './upload';
 import { userHandlers } from './user';
+import { videoConferenceHandlers } from './videoConference';
 
 export type { HostContext } from './context';
 
@@ -45,6 +46,7 @@ export const hostImplementation = implement<typeof hostContract, HostContext>(
 		serverSetting: serverSettingHandlers,
 		upload: uploadHandlers,
 		user: userHandlers,
+		videoConference: videoConferenceHandlers,
 	},
 	{ use: [debugMiddleware] },
 );

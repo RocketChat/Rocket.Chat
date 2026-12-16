@@ -1,13 +1,12 @@
 import type { IVideoConferenceRead } from '@rocket.chat/apps-engine/definition/accessors';
 import type { VideoConference } from '@rocket.chat/apps-engine/definition/videoConferences';
 
-import { bridgeCall } from '../../bridges/bridgeCall';
-import type * as Messenger from '../../messenger';
+import type { HostClient } from '../../host';
 
 export class VideoConferenceRead implements IVideoConferenceRead {
-	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}
+	constructor(private readonly host: HostClient) {}
 
 	public getById(id: string): Promise<VideoConference> {
-		return bridgeCall<VideoConference>(this.senderFn, 'getVideoConferenceBridge', 'doGetById', id, 'APP_ID');
+		return this.host.request('videoConference.getById', { callId: id }) as Promise<VideoConference>;
 	}
 }

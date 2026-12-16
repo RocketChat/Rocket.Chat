@@ -16,6 +16,7 @@ import { scheduler } from './scheduler';
 import { serverSetting } from './serverSetting';
 import { upload } from './upload';
 import { user } from './user';
+import { videoConference } from './videoConference';
 
 export const hostContract = {
 	appResource,
@@ -36,6 +37,7 @@ export const hostContract = {
 	serverSetting,
 	upload,
 	user,
+	videoConference,
 };
 
 export type HostContract = typeof hostContract;

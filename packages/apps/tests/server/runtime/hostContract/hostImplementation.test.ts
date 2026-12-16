@@ -189,6 +189,7 @@ const LIVECHAT_CALLS = [
 ] as const;
 
 const RECORD = { a: 1 };
+const NEW_CALL = { rid: 'r1', providerName: 'jitsi', createdBy: 'u1', title: 'Call' };
 const UPLOAD = { id: 'up1', name: 'f.txt', size: 3 };
 const UPLOAD_DETAILS = { name: 'f.txt', size: 3, rid: 'r1', userId: 'u1' };
 const BUFFER = Buffer.from([1, 2, 3]);
@@ -282,6 +283,19 @@ const OTHER_CALLS = [
 	).map(([name, method, params, args]) => ({
 		path: `upload.${name}` as const,
 		bridge: 'getUploadBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
+	...(
+		[
+			['getById', 'doGetById', { callId: 'c1' }, ['c1']],
+			['create', 'doCreate', { call: NEW_CALL }, [NEW_CALL]],
+			['update', 'doUpdate', { call: { _id: 'c1', status: 1 } }, [{ _id: 'c1', status: 1 }]],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `videoConference.${name}` as const,
+		bridge: 'getVideoConferenceBridge' as const,
 		method,
 		params,
 		args: [...args, 'real-app'],

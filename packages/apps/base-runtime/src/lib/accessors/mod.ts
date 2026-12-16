@@ -301,7 +301,7 @@ export class AppAccessors {
 				new LivechatRead(createHostClient(this.senderFn)),
 				new UploadRead(createHostClient(this.senderFn)),
 				new CloudWorkspaceRead(this.senderFn),
-				new VideoConferenceRead(this.senderFn),
+				new VideoConferenceRead(createHostClient(this.senderFn)),
 				new ContactRead(createHostClient(this.senderFn)),
 				new OAuthAppsReader(createHostClient(this.senderFn)),
 				new ThreadRead(this.senderFn),

@@ -60,6 +60,7 @@ import { RoleRead } from '../../../../base-runtime/src/lib/accessors/read/RoleRe
 import { RoomRead } from '../../../../base-runtime/src/lib/accessors/read/RoomRead';
 import { UploadRead } from '../../../../base-runtime/src/lib/accessors/read/UploadRead';
 import { UserRead } from '../../../../base-runtime/src/lib/accessors/read/UserRead';
+import { VideoConferenceRead } from '../../../../base-runtime/src/lib/accessors/read/VideoConferenceRead';
 import { bridgeCall } from '../../../../base-runtime/src/lib/bridges/bridgeCall';
 import { createHostClient } from '../../../../base-runtime/src/lib/host';
 import * as Messenger from '../../../../base-runtime/src/lib/messenger';
@@ -86,6 +87,7 @@ import { SchedulerBridge } from '../../../../src/server/bridges/SchedulerBridge'
 import { ServerSettingBridge } from '../../../../src/server/bridges/ServerSettingBridge';
 import { UploadBridge } from '../../../../src/server/bridges/UploadBridge';
 import { UserBridge } from '../../../../src/server/bridges/UserBridge';
+import { VideoConferenceBridge } from '../../../../src/server/bridges/VideoConferenceBridge';
 import type { IParseAppPackageResult } from '../../../../src/server/compiler';
 import { AppPermissionManager } from '../../../../src/server/managers/AppPermissionManager';
 import { AppPermissions } from '../../../../src/server/permissions/AppPermissions';
@@ -674,6 +676,19 @@ const CALL_HISTORY_ITEM = { _id: 'h1', callId: 'c1', uid: 'u1', direction: 'inbo
 const CONTACT = { _id: 'ct1', name: 'Contact', emails: [{ address: 'a@b.c' }], phones: [], createdAt: new Date(0) };
 const VERIFY_CONTACT = { contactId: 'ct1', field: 'email', value: 'a@b.c', visitorId: 'v1', roomId: 'r1' };
 const UPLOAD = { id: 'up1', name: 'f.txt', size: 3, type: 'text/plain', room: { id: 'r1' } };
+const CALL = {
+	_id: 'c1',
+	type: 'videoconference',
+	rid: 'r1',
+	status: 1,
+	providerName: 'jitsi',
+	createdBy: { _id: 'u1', username: 'user1' },
+	createdAt: new Date(0),
+	_updatedAt: new Date(0),
+	users: [],
+	messages: {},
+};
+const NEW_CALL = { rid: 'r1', providerName: 'jitsi', createdBy: 'u1', title: 'Call', providerData: { a: 1 } };
 const OAUTH_APP = { name: 'app', active: true, redirectUri: 'https://app/callback' };
 const STORED_OAUTH_APP = { ...OAUTH_APP, id: 'o1', createdBy: { id: 'u1', username: 'app.bot' } };
 const SERVER_SETTING = { id: 'Site_Name', type: 'string', packageValue: 'Rocket.Chat', value: 'Chat' } as unknown as ISetting;
@@ -705,6 +720,12 @@ const OTHER_RECORDERS = {
 			getById: UPLOAD,
 			getBuffer: Buffer.from('abc'),
 			createUpload: UPLOAD,
+		}),
+	getVideoConferenceBridge: () =>
+		recordingBridge(VideoConferenceBridge, 'videoConference', {
+			getById: CALL,
+			create: 'c1',
+			update: undefined,
 		}),
 	getOAuthAppsBridge: () =>
 		recordingBridge(OAuthAppsBridge, 'oauthApps', {
@@ -956,6 +977,13 @@ const legacyEmitters = {
 		bridgeCall<Buffer>(send, 'getUploadBridge', 'doGetBuffer', upload, 'APP_ID'),
 	'upload.createUpload': (send: typeof Messenger.sendRequest, details: object, buffer: Buffer) =>
 		bridgeCall(send, 'getUploadBridge', 'doCreateUpload', details, buffer, 'APP_ID'),
+	'videoConference.getById': (send: typeof Messenger.sendRequest, callId: string) =>
+		bridgeCall<object>(send, 'getVideoConferenceBridge', 'doGetById', callId, 'APP_ID'),
+	'videoConference.create': async (send: typeof Messenger.sendRequest, call: object) =>
+		String(await bridgeCall(send, 'getVideoConferenceBridge', 'doCreate', call, 'APP_ID')),
+	'videoConference.update': async (send: typeof Messenger.sendRequest, call: object) => {
+		await bridgeCall(send, 'getVideoConferenceBridge', 'doUpdate', call, 'APP_ID');
+	},
 	'oauthApps.create': (send: typeof Messenger.sendRequest, oAuthApp: object) =>
 		bridgeCall<string>(send, 'getOAuthAppsBridge', 'doCreate', oAuthApp, 'APP_ID'),
 	'oauthApps.update': async (send: typeof Messenger.sendRequest, oAuthApp: object, id: string) => {
@@ -1062,6 +1090,7 @@ type Accessors = {
 	environmentalVariableRead: EnvironmentalVariableRead;
 	oauthAppsModify: OAuthAppsModify;
 	uploadRead: UploadRead;
+	videoConferenceRead: VideoConferenceRead;
 	oauthAppsReader: OAuthAppsReader;
 	scheduler: SchedulerModify;
 	serverSettingRead: ServerSettingRead;
@@ -2106,6 +2135,39 @@ const cases: Case[] = [
 			),
 	},
 	{
+		name: 'videoConferenceRead.getById',
+		path: 'videoConference.getById',
+		viaContract: ({ videoConferenceRead }) => videoConferenceRead.getById('c1'),
+		viaLegacy: (send) => legacyEmitters['videoConference.getById'](send, 'c1'),
+	},
+	{
+		// The id of the created call comes back as a string.
+		name: 'modifyCreator.finish for a video conference',
+		path: 'videoConference.create',
+		viaContract: ({ creator }) => creator.finish(creator.startVideoConference({ ...NEW_CALL })),
+		viaLegacy: (send) => legacyEmitters['videoConference.create'](send, { ...NEW_CALL }),
+	},
+	{
+		// The accessor stamps the update time on the call it read, so the time is frozen on both paths.
+		name: 'modifyExtender.extendVideoConference and finish',
+		path: 'videoConference.update',
+		viaContract: async ({ extender }) => {
+			const callExtender = await extender.extendVideoConference('c1');
+
+			callExtender.setStatus(2);
+
+			return extender.finish(callExtender);
+		},
+		viaLegacy: async (send) => {
+			const call = (await legacyEmitters['videoConference.getById'](send, 'c1')) as typeof CALL;
+
+			call._updatedAt = new Date();
+			call.status = 2;
+
+			return legacyEmitters['videoConference.update'](send, call);
+		},
+	},
+	{
 		name: 'oauthAppsModify.createOAuthApp',
 		path: 'oauthApps.create',
 		viaContract: ({ oauthAppsModify }) => oauthAppsModify.createOAuthApp(OAUTH_APP),
@@ -2523,6 +2585,7 @@ describe('the round trip of the host contract', () => {
 					environmentalVariableRead: new EnvironmentalVariableRead(host),
 					oauthAppsModify: new OAuthAppsModify(host),
 					uploadRead: new UploadRead(host),
+					videoConferenceRead: new VideoConferenceRead(host),
 					oauthAppsReader: new OAuthAppsReader(host),
 					scheduler: new SchedulerModify(host),
 					serverSettingRead: new ServerSettingRead(host),
