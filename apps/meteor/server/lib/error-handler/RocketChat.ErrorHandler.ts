@@ -67,18 +67,25 @@ settings.watch<string>('Log_Exceptions_to_Channel', async (value) => {
 	errorHandler.rid = rid;
 });
 
+function errorDetails(error: unknown): string | undefined {
+	if (error instanceof Error) {
+		return error.toString();
+	}
+	if (typeof error === 'string') {
+		return error;
+	}
+	return undefined;
+}
+
 export function reportException(message: string, error: unknown): void {
-	void errorHandler.trackError(message, error instanceof Error ? error.toString() : JSON.stringify(error));
+	void errorHandler.trackError(message, errorDetails(error));
 	notifyBugsnag(message, error);
 }
 
 const originalMeteorDebug = Meteor._debug;
 
 Meteor._debug = function (message, stack, ...args) {
-	if (!errorHandler.reporting) {
-		return originalMeteorDebug.call(this, message, stack);
-	}
-	void errorHandler.trackError(message, stack);
+	reportException(message, stack);
 	return originalMeteorDebug.apply(this, [message, stack, ...args]);
 };
 
