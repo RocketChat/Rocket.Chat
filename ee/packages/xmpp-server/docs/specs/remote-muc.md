@@ -94,6 +94,12 @@ network already uses. Entry is by invitation only ([ADR 0008](../adr/0008-only-d
   emits `muc.remoteJoinFailed` with the error condition. Nothing is retried. A join that
   cannot be sent at all (the server is stopped, the domain unreachable or not allowed)
   leaves no session either, so the member's next message joins again.
+- **R16** When the room sends the session's own occupant `unavailable` that is not a nick
+  change (status 303), such as a kick (307), a ban (301), a removal from a members-only
+  room (321, 322) or the room's destruction, no message or chat state from that member MUST
+  go to the room afterwards (XEP-0045 §7.14, §8.2, §9.1, §10.9). Whether the member joins
+  again, and whether they stay in the mirrored channel, is for
+  [connection-recovery](../intents/connection-recovery.md) to settle (Q3).
 
 **Messages**
 
@@ -190,6 +196,17 @@ included. Where: the XMPP hooks in `apps/meteor/ee/server/hooks/xmpp/index.ts` a
 only for hosted rooms, and `XMPPServerService.rejoinRemoteMucRooms` reads
 `Subscriptions.findByRoomId`. Test: `remote-muc.spec.ts`, "leaves the room for a member
 banned in Rocket.Chat".
+
+### D3 A member the room removes keeps speaking in it
+
+The session takes its own `unavailable` for another occupant leaving (R11) and stays
+joined, so the member's messages and chat states keep going to the room, which refuses
+them (Openfire answers `not-acceptable`), and the refusal is dropped: the messages are lost
+without a word until a restart joins the member again (R4). The stale session also keeps
+its nick counted as one of ours, so a remote occupant who takes that nick is not shown
+typing ([chat-states R10](chat-states.md)). Where: `RemoteMucSession.handlePresence`. Test:
+`tests/integration/muc.spec.ts`, "sends nothing more to a room that kicked our member
+(remote-muc D3)".
 
 Defects that show in remote rooms but are owned elsewhere:
 
