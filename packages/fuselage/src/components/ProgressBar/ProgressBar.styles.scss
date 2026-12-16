@@ -6,7 +6,7 @@
 	position: absolute;
 	inset: 0;
 
-	width: inherit;
+	width: 100%;
 
 	content: '';
 	animation: rcx-progress-bar__animation 2s ease-out infinite;
@@ -28,7 +28,7 @@
 	}
 
 	100% {
-		width: inherit;
+		width: 100%;
 
 		opacity: 0;
 	}
