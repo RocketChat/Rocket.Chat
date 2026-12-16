@@ -25,8 +25,10 @@ Every request goes through three stages:
    - Express apps, each under the paths it serves: passport (`/oauth/*`, `/_oauth/*`), the OAuth2 server
      (`/oauth/*` under the path prefix, after passport), the Apps-Engine HTTP API (`/api/apps/private/*`,
      `/api/apps/public/*`), UiKit interactions (`/api/apps/ui.interaction/*`), and, under the path prefix, request
-     seats (`/requestSeats/*`, `/links/manage-subscription/*`), the swagger page (`/api-docs/*`), the CAS ticket
-     callback (`/_cas/*`) and, with the `saml-enterprise` module, SAML (`/_saml/*`);
+     seats (`/requestSeats/*`, `/links/manage-subscription/*`), the swagger page (`/api-docs/*`) and SAML
+     (`/_saml/*`), which answers only with the `saml-enterprise` module;
+   - the CAS ticket callback (`/_cas/*`), under the path prefix. It and SAML answer 404 for any path under them they
+     do not serve, so those paths never reach Meteor or the page;
    - the DDP endpoints' non-websocket answers (see [DDP sessions](ddp-sessions.md));
    - the file handlers, under the path prefix: avatars, uploads, `/file-decrypt/`, `/data-export/`, custom emoji and
      sounds, `/assets/`, RNNoise, `/i18n/`, `/robots.txt` (also at the root) and the page's injected script and

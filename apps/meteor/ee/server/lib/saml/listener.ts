@@ -78,6 +78,7 @@ const middleware = async function (req: express.Request, res: ServerResponse, ne
 
 const samlApp = express();
 samlApp.disable('x-powered-by');
+samlApp.set('query parser', 'simple');
 samlApp.use(
 	bodyParser.json(),
 	express.urlencoded({

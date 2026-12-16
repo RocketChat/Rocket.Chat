@@ -17,13 +17,7 @@ Each step is its own pull request, and each leaves production working with the M
 
 ### 1. Move the `WebApp.connectHandlers` sites to the root app
 
-Still on the fallback: avatar (and its global middleware), file-upload, fileDecrypt, data-export, assets, rnnoise,
-emoji-custom, custom-sounds, i18n, robots, livechat, requestSeats, the swagger `/api-docs`, the OAuth2
-server `/oauth/*`, and the ui-master page injection.
-
-These run after Meteor strips the `ROOT_URL` path prefix and after its static files, so a moved handler must add the
-prefix itself and must not shadow a file in `public/`. Start with the self-contained file and asset handlers, then the
-authentication flows. Leave the page injection to step 3.
+Done: no handler is registered on `WebApp.connectHandlers` anymore ([features/http-server.md](../features/http-server.md)).
 
 ### 2. Decide the path prefix of the root routes
 
