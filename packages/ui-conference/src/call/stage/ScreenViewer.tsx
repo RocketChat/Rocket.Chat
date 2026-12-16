@@ -15,13 +15,14 @@ export type ScreenViewerProps = {
 	/** Set where the reader may draw on the screen, which is only ever their own. */
 	pen?: InkPen;
 	label: string;
-	/** Controls over the screen, for whoever may act on it; some of them have no place while it is fullscreen. */
-	children?: ReactNode | ((state: { fullscreen: boolean }) => ReactNode);
+	/** Controls over the screen, for whoever may act on it; some of them have no place while it is fullscreen or zoomed. */
+	children?: ReactNode | ((state: { fullscreen: boolean; zoomed: boolean }) => ReactNode);
 };
 
 /**
  * A shared screen at the size of the stage, with what its sharer drew over it, to zoom into and show fullscreen.
- * Muted: the screen's own audio, if any, plays with the rest of the call.
+ * Drawing and zooming take turns: it is not zoomed while a tool is held. Muted: the screen's own audio, if any, plays
+ * with the rest of the call.
  */
 const ScreenViewer = ({ share, pen, label, children }: ScreenViewerProps) => {
 	const { stream } = share;
@@ -29,19 +30,14 @@ const ScreenViewer = ({ share, pen, label, children }: ScreenViewerProps) => {
 	const [frameRef, frame] = useVideoFrameSize();
 	const { fullscreen, enabled: fullscreenEnabled, toggleFullscreen, targetRef } = useFullscreenToggle();
 	const { zoom, changeZoom, zoomIn, zoomOut, resetZoom, canZoomIn, canZoomOut } = useScreenZoom(stream.id);
+	const drawing = Boolean(pen?.tool);
+	const zoomed = canZoomOut;
 
 	return (
 		<Box className={mainStreamStyles} ref={targetRef}>
 			{/* Fullscreen hides the rest of the call without taking it out of the tab order. */}
 			<FocusScope contain={fullscreen}>
-				<ZoomableScreen
-					ref={frameRef}
-					stream={stream}
-					zoom={zoom}
-					onZoomChange={changeZoom}
-					dragPans={!pen?.tool}
-					aria-labelledby={labelId}
-				>
+				<ZoomableScreen ref={frameRef} stream={stream} zoom={zoom} onZoomChange={changeZoom} zoomable={!drawing} aria-labelledby={labelId}>
 					<ScreenInk share={share} frame={frame} pen={pen} />
 				</ZoomableScreen>
 				<Box className={screenOverlayBarStyles}>
@@ -50,19 +46,21 @@ const ScreenViewer = ({ share, pen, label, children }: ScreenViewerProps) => {
 					</Box>
 					<Box className={screenControlsStyles}>
 						<ButtonGroup>
-							<ScreenZoomStepper
-								percent={Math.round(zoom.scale * 100)}
-								canZoomIn={canZoomIn}
-								canZoomOut={canZoomOut}
-								onZoomIn={zoomIn}
-								onZoomOut={zoomOut}
-								onReset={resetZoom}
-							/>
+							{!drawing && (
+								<ScreenZoomStepper
+									percent={Math.round(zoom.scale * 100)}
+									canZoomIn={canZoomIn}
+									canZoomOut={canZoomOut}
+									onZoomIn={zoomIn}
+									onZoomOut={zoomOut}
+									onReset={resetZoom}
+								/>
+							)}
 							{fullscreenEnabled && <FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} />}
 						</ButtonGroup>
 					</Box>
 				</Box>
-				{typeof children === 'function' ? children({ fullscreen }) : children}
+				{typeof children === 'function' ? children({ fullscreen, zoomed }) : children}
 			</FocusScope>
 		</Box>
 	);

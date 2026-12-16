@@ -15,15 +15,12 @@ import { useScreenZoomGestures } from './useScreenZoomGestures.js';
 
 const viewportStyles = css`
 	&[data-zoomed] {
+		cursor: grab;
 		touch-action: none;
 		user-select: none;
 	}
 
-	&[data-pannable] {
-		cursor: grab;
-	}
-
-	&[data-pannable]:active {
+	&[data-zoomed]:active {
 		cursor: grabbing;
 	}
 
@@ -50,8 +47,8 @@ export type ZoomableScreenProps = {
 	stream: MediaStream;
 	zoom: ScreenZoom;
 	onZoomChange: (change: ScreenZoomChange) => void;
-	/** Whether dragging moves around the zoomed screen. Off while a drag over it does something else. */
-	dragPans?: boolean;
+	/** Off while something else is done over the screen: then no gesture zooms or moves it. */
+	zoomable?: boolean;
 	ref?: Ref<HTMLVideoElement>;
 	/** Laid over the picture, zoomed and moved with it. */
 	children?: ReactNode;
@@ -59,13 +56,13 @@ export type ZoomableScreenProps = {
 
 /**
  * A shared screen filling its box, shown at `zoom`. Ctrl+wheel and trackpad pinches zoom it around the pointer; once
- * zoomed it joins the tab order, and dragging (unless `dragPans` is off) or the arrow keys move around it.
+ * zoomed it joins the tab order, and dragging or the arrow keys move around it.
  */
 const ZoomableScreen = ({
 	stream,
 	zoom,
 	onZoomChange,
-	dragPans = true,
+	zoomable = true,
 	'ref': videoRef,
 	children,
 	'aria-labelledby': labelledBy,
@@ -75,7 +72,7 @@ const ZoomableScreen = ({
 	const [extentRef, extent] = usePictureExtent();
 	const shown = confineTo(zoom, extent);
 	const zoomed = shown.scale > UNZOOMED.scale;
-	const gesturesRef = useScreenZoomGestures({ zoomed, extent, onZoomChange, dragPans });
+	const gesturesRef = useScreenZoomGestures({ zoomed, extent, onZoomChange, enabled: zoomable });
 	const ref = useMergedRefsV2(extentRef, gesturesRef);
 	const announcedPercent = useDebouncedValue(Math.round(shown.scale * 100), ANNOUNCE_DELAY_MS);
 
@@ -99,7 +96,6 @@ const ZoomableScreen = ({
 			aria-describedby={zoomed ? hintId : undefined}
 			tabIndex={zoomed ? 0 : -1}
 			data-zoomed={zoomed || undefined}
-			data-pannable={(zoomed && dragPans) || undefined}
 		>
 			<Box position='absolute' inset={0} style={{ transform: screenZoomTransform(shown) }}>
 				<StreamVideo ref={videoRef} stream={stream} />

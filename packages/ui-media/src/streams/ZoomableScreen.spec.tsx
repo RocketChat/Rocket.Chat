@@ -10,7 +10,7 @@ import ZoomableScreen from './ZoomableScreen.js';
 const LABEL = 'Ada Lovelace — screen';
 
 // The screen and its zoom buttons, put together the way a viewer would.
-const Viewer = ({ screenId, dragPans }: { screenId: string; dragPans?: boolean }) => {
+const Viewer = ({ screenId, zoomable }: { screenId: string; zoomable?: boolean }) => {
 	const { zoom, changeZoom, zoomIn, zoomOut, resetZoom, canZoomIn, canZoomOut } = useScreenZoom(screenId);
 
 	return (
@@ -19,7 +19,7 @@ const Viewer = ({ screenId, dragPans }: { screenId: string; dragPans?: boolean }
 				stream={{ id: screenId } as MediaStream}
 				zoom={zoom}
 				onZoomChange={changeZoom}
-				dragPans={dragPans}
+				zoomable={zoomable}
 				aria-labelledby='screen-label'
 			>
 				<span>Drawn over the screen</span>
@@ -37,8 +37,8 @@ const Viewer = ({ screenId, dragPans }: { screenId: string; dragPans?: boolean }
 	);
 };
 
-const renderViewer = ({ dragPans }: { dragPans?: boolean } = {}) =>
-	render(<Viewer screenId='screen' dragPans={dragPans} />, {
+const renderViewer = ({ zoomable }: { zoomable?: boolean } = {}) =>
+	render(<Viewer screenId='screen' zoomable={zoomable} />, {
 		wrapper: mockAppRoot()
 			.withTranslations('en', 'core', {
 				Zoom: 'Zoom',
@@ -242,15 +242,13 @@ it('moves around the zoomed screen by dragging', async () => {
 	expect(zoomShown()).toEqual({ scale: 1.25, x: 0.1, y: -0.1 });
 });
 
-it('leaves a drag to what is over the screen when dragging does not pan', async () => {
-	const user = userEvent.setup();
-	renderViewer({ dragPans: false });
-	await user.click(magnifier());
+it('leaves the screen alone while it is not zoomable', () => {
+	renderViewer({ zoomable: false });
 
-	fireEvent(viewer(), pointer('pointerdown', 500, 250));
-	fireEvent(viewer(), pointer('pointermove', 600, 200));
+	const handled = !fireEvent.wheel(viewer(), { ctrlKey: true, deltaY: -50, clientX: 750, clientY: 250 });
 
-	expect(zoomShown()).toEqual({ scale: 1.25, x: 0, y: 0 });
+	expect(handled).toBe(false);
+	expect(zoomShown()).toEqual({ scale: 1, x: 0, y: 0 });
 });
 
 it('zooms what is laid over the screen along with it', async () => {

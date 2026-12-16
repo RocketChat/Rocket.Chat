@@ -132,10 +132,10 @@ shape, and *Clear all*. Everyone else sees the drawing over that screen, large o
   sharer's client sends it again to whoever joins while the share is on, since the data channel does not replay.
 - ***Stop annotating* puts the tool down and clears the drawing** for everyone, so a drawing is only on screen while
   its sharer is annotating. The colour stays chosen for the next time.
-- **The drawing zooms with the screen.** It is laid inside the zoomed picture, so it stays on what it marks. While a
-  tool is held, dragging draws instead of moving around a zoomed screen; ctrl+wheel, pinches, the zoom buttons and the
-  arrow keys still zoom and move. Fullscreen hides the pencil, as a menu cannot open over a fullscreen element; a tool
-  picked before still draws.
+- **Drawing and zooming take turns.** While the sharer holds a tool, their screen offers no zoom buttons and no
+  gesture zooms it; while it is zoomed, the pencil is gone until it is back at 100%. So a drag over the screen either
+  draws or moves around it, never both. Whoever else zooms into the screen sees the drawing zoomed with it, on what it
+  marks. Fullscreen keeps the pencil.
 
 ## Pinning
 

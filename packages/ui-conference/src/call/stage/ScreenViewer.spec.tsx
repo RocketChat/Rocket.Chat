@@ -1,5 +1,5 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import type { ReactElement } from 'react';
@@ -104,6 +104,31 @@ it('tells its controls when the screen is fullscreen', async () => {
 
 	expect(screen.queryByRole('button', { name: 'Pin' })).not.toBeInTheDocument();
 	expect(screen.getByRole('button', { name: 'Fullscreen' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('tells its controls when the screen is zoomed', async () => {
+	const user = userEvent.setup();
+	renderViewer(
+		<ScreenViewer share={shareOf('screen')} label={LABEL}>
+			{({ zoomed }) => !zoomed && <button type='button'>Annotate</button>}
+		</ScreenViewer>,
+	);
+	expect(screen.getByRole('button', { name: 'Annotate' })).toBeInTheDocument();
+
+	await user.click(screen.getByRole('button', { name: 'Zoom' }));
+	expect(screen.queryByRole('button', { name: 'Annotate' })).not.toBeInTheDocument();
+
+	await user.click(screen.getByRole('button', { name: 'Reset zoom' }));
+	expect(screen.getByRole('button', { name: 'Annotate' })).toBeInTheDocument();
+});
+
+// Drawing and zooming take turns, so a drag or a wheel over the screen does one thing.
+it('offers no zoom while the reader holds a tool to draw with', () => {
+	renderViewer(<ScreenViewer share={shareOf('screen')} pen={{ tool: 'pen', color: 'red' }} label={LABEL} />);
+
+	expect(screen.queryByRole('button', { name: 'Zoom' })).not.toBeInTheDocument();
+	expect(fireEvent.wheel(viewer(), { ctrlKey: true, deltaY: -50 })).toBe(true);
+	expect(screen.getByRole('button', { name: 'Fullscreen' })).toBeInTheDocument();
 });
 
 // Remounting it would drop the reader out of fullscreen and take the focus from under the keyboard.

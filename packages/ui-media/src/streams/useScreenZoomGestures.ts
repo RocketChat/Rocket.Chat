@@ -26,15 +26,15 @@ type ScreenZoomGestures = {
 	zoomed: boolean;
 	extent: PictureExtent;
 	onZoomChange: (change: ScreenZoomChange) => void;
-	/** Whether dragging moves around the zoomed screen; off while a drag over it does something else. */
-	dragPans?: boolean;
+	/** Off while the screen is not to be zoomed: none of the gestures do anything. */
+	enabled?: boolean;
 };
 
 /**
  * The gestures over a shared screen, for the viewer the returned ref is on: ctrl+wheel and trackpad pinches zoom
- * around the pointer; once zoomed, dragging (unless `dragPans` is off) and the arrow keys move around the screen.
+ * around the pointer; once zoomed, dragging and the arrow keys move around the screen.
  */
-export const useScreenZoomGestures = ({ zoomed, extent, onZoomChange, dragPans = true }: ScreenZoomGestures): RefCallback<HTMLElement> => {
+export const useScreenZoomGestures = ({ zoomed, extent, onZoomChange, enabled = true }: ScreenZoomGestures): RefCallback<HTMLElement> => {
 	const change = useStableCallback((change: (zoom: ScreenZoom, extent: PictureExtent) => ScreenZoom) =>
 		onZoomChange((zoom) => change(confineTo(zoom, extent), extent)),
 	);
@@ -91,18 +91,20 @@ export const useScreenZoomGestures = ({ zoomed, extent, onZoomChange, dragPans =
 				change((zoom, extent) => panBy(zoom, ...pan, extent));
 			};
 
+			if (!enabled) {
+				return;
+			}
+
 			node.addEventListener('wheel', onWheel, { passive: false });
 			if (!zoomed) {
 				return () => node.removeEventListener('wheel', onWheel);
 			}
 
+			node.addEventListener('pointerdown', onPointerDown);
+			node.addEventListener('pointermove', onPointerMove);
+			node.addEventListener('pointerup', onPointerEnd);
+			node.addEventListener('pointercancel', onPointerEnd);
 			node.addEventListener('keydown', onKeyDown);
-			if (dragPans) {
-				node.addEventListener('pointerdown', onPointerDown);
-				node.addEventListener('pointermove', onPointerMove);
-				node.addEventListener('pointerup', onPointerEnd);
-				node.addEventListener('pointercancel', onPointerEnd);
-			}
 
 			return () => {
 				node.removeEventListener('wheel', onWheel);
@@ -113,6 +115,6 @@ export const useScreenZoomGestures = ({ zoomed, extent, onZoomChange, dragPans =
 				node.removeEventListener('keydown', onKeyDown);
 			};
 		},
-		[zoomed, dragPans, change],
+		[zoomed, enabled, change],
 	);
 };
