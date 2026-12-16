@@ -2,6 +2,8 @@
 
 > **Amended (2026-11):** The error code `1000` is retired and `JSONRPC_METHOD_NOT_FOUND` is replaced by `ErrorCode.METHOD_NOT_FOUND` from `packages/apps/protocol`, because the error codes are now one closed set. The decision itself is unchanged.
 
+> **Amended (2026-12):** The `message`, `room`, `user` and `livechat` accessors call the host through the contract of ADR 0014, which takes the caller identity from the connection, not from an `'APP_ID'` sentinel. In bucket B, `UserBridge.doGetAppUser` no longer takes an id from the app: `user.getAppUser` takes `{}`, and an app gets its own app user. `UserBridge.doDeleteUsersCreatedByApp` takes the target app as the `targetAppId` field. The host also drops or replaces two nested app ids: the external id of a livechat visitor and the descriptor of a new user. Bucket C (`HttpBridge.doCall`) closes when the `http` domain moves.
+
 ## Status
 
 **Accepted — implemented.** All phases landed. Supersedes the `apps-accessor-consolidation` proposal.
