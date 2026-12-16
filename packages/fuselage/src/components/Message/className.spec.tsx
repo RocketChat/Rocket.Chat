@@ -1,11 +1,11 @@
 import { screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 
+import { render } from '../../testing';
 import MessageBlock from './MessageBlock';
 import MessageContainer from './MessageContainer';
 import MessageContainerFixed from './MessageContainerFixed';
 import MessageDivider from './MessageDivider/MessageDivider';
-import { MessageFileGroupMosaic, MessageFileGroupTile } from './MessageFileGroup';
 import MessageGenericPreview from './MessageGenericPreview/MessageGenericPreview';
 import MessageGenericPreviewDescription from './MessageGenericPreview/MessageGenericPreviewDescription';
 import MessageGenericPreviewFooter from './MessageGenericPreview/MessageGenericPreviewFooter';
@@ -36,7 +36,6 @@ import ThreadMessageBody from './ThreadMessage/ThreadMessageBody';
 import ThreadMessageContainer from './ThreadMessage/ThreadMessageContainer';
 import ThreadMessageOrigin from './ThreadMessage/ThreadMessageOrigin';
 import ThreadMessageRow from './ThreadMessage/ThreadMessageRow';
-import { render } from '../../testing';
 
 const cases: [string, () => ReactElement, string][] = [
 	['MessageBlock', () => <MessageBlock data-testid='part' className='custom' />, 'rcx-message-block'],
@@ -113,16 +112,6 @@ const cases: [string, () => ReactElement, string][] = [
 	],
 	['ThreadMessageOrigin', () => <ThreadMessageOrigin data-testid='part' className='custom' />, 'rcx-message-thread__origin'],
 	['ThreadMessageRow', () => <ThreadMessageRow data-testid='part' className='custom' />, 'rcx-message-thread__row'],
-	[
-		'MessageFileGroupMosaic',
-		() => <MessageFileGroupMosaic data-testid='part' className='custom' aspectRatios={[]} />,
-		'rcx-message-file-group__mosaic',
-	],
-	[
-		'MessageFileGroupTile',
-		() => <MessageFileGroupTile data-testid='part' className='custom' aspectRatio={1} />,
-		'rcx-message-file-group__tile',
-	],
 ];
 
 describe('consumer className on Message parts', () => {

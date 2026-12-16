@@ -15,29 +15,29 @@ import {
 	validateNotFoundErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
-import type { RateLimiterOptionsToCheck } from 'meteor/rate-limit';
 import _ from 'underscore';
 
-import type { ExtractRoutesFromAPI } from './ApiClass';
-import { APIClass, refusalErrorCodes } from './ApiClass';
-import type { RateLimiterOptions } from './api';
-import { API, defaultRateLimiterOptions } from './api';
-import type { FailureResult, ForbiddenResult, InternalError, NotFoundResult, SuccessResult, UnavailableResult } from './definition';
-import type { APIActionContext } from './router';
 import { isPlainObject } from '../../lib/utils/isPlainObject';
 import { hasPermissionAsync } from '../lib/authorization/hasPermission';
 import { httpApp } from '../lib/http/httpServer';
 import { IsolatedVMScriptEngine } from '../lib/integrations/lib/isolated-vm/isolated-vm';
-import { metrics } from '../lib/metrics';
-import { settings } from '../settings';
-import { loggerMiddleware } from './v1/middlewares/logger';
-import { metricsMiddleware } from './v1/middlewares/metrics';
-import { tracerSpanMiddleware } from './v1/middlewares/tracer';
 import { incomingLogger, integrationLogger } from '../lib/integrations/logger';
 import type { WebhookResponseItem } from '../lib/messages/processWebhookMessage';
 import { processWebhookMessage } from '../lib/messages/processWebhookMessage';
+import { metrics } from '../lib/metrics';
 import { addOutgoingIntegration } from '../meteor-methods/integrations/outgoing/addOutgoingIntegration';
 import { deleteOutgoingIntegration } from '../meteor-methods/integrations/outgoing/deleteOutgoingIntegration';
+import { settings } from '../settings';
+import type { RateLimiterOptions } from './api';
+import { API, defaultRateLimiterOptions } from './api';
+import type { ExtractRoutesFromAPI } from './ApiClass';
+import { APIClass, refusalErrorCodes } from './ApiClass';
+import type { FailureResult, ForbiddenResult, InternalError, NotFoundResult, SuccessResult, UnavailableResult } from './definition';
+import type { RateLimiterOptionsToCheck } from './lib/routeRateLimiters';
+import type { APIActionContext } from './router';
+import { loggerMiddleware } from './v1/middlewares/logger';
+import { metricsMiddleware } from './v1/middlewares/metrics';
+import { tracerSpanMiddleware } from './v1/middlewares/tracer';
 
 const ivmEngine = new IsolatedVMScriptEngine(true);
 

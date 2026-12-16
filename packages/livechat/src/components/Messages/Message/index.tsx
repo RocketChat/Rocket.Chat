@@ -7,16 +7,6 @@ import { useTranslation } from 'react-i18next';
 import { getAttachmentUrl } from '../../../helpers/baseUrl';
 import { normalizeTransferHistoryMessage } from '../../../helpers/normalizeTransferHistoryMessage';
 import { default as AudioAttachment } from '../AudioAttachment';
-import { FileAttachment } from '../FileAttachment';
-import { ImageAttachment } from '../ImageAttachment';
-import { MessageAvatars } from '../MessageAvatars';
-import MessageBlocks from '../MessageBlocks';
-import { MessageBubble } from '../MessageBubble';
-import { MessageContainer } from '../MessageContainer';
-import { MessageContent } from '../MessageContent';
-import { MessageText } from '../MessageText';
-import MessageTime from '../MessageTime';
-import VideoAttachment from '../VideoAttachment';
 import {
 	MESSAGE_TYPE_ROOM_NAME_CHANGED,
 	MESSAGE_TYPE_USER_ADDED,
@@ -28,6 +18,16 @@ import {
 	MESSAGE_TYPE_LIVECHAT_STARTED,
 	MESSAGE_TYPE_LIVECHAT_TRANSFER_HISTORY,
 } from '../constants';
+import { FileAttachment } from '../FileAttachment';
+import { ImageAttachment } from '../ImageAttachment';
+import { MessageAvatars } from '../MessageAvatars';
+import MessageBlocks from '../MessageBlocks';
+import { MessageBubble } from '../MessageBubble';
+import { MessageContainer } from '../MessageContainer';
+import { MessageContent } from '../MessageContent';
+import { MessageText } from '../MessageText';
+import MessageTime from '../MessageTime';
+import VideoAttachment from '../VideoAttachment';
 
 type MessageAttachment = {
 	audio_url?: string;

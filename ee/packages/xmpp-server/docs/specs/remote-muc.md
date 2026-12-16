@@ -81,9 +81,9 @@ network already uses. Entry is by invitation only ([ADR 0008](../adr/0008-only-d
   JID `<username>@<domain>/rocketchat`, nick `<username>`
   ([ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md)).
 - **R3** Every local member added to the mirrored channel later is joined the same way; a
-  member who leaves or is removed leaves the remote room.
+  member who leaves, is removed or is banned leaves the remote room.
 - **R4** Stopping the server ends every session; on service start every member of every
-  mirrored channel is rejoined.
+  mirrored channel is rejoined, except those banned from it.
 - **R5** A join the room refuses (an error presence while joining) drops the session and
   emits `muc.remoteJoinFailed` with the error condition. Nothing is retried. A join that
   cannot be sent at all (the server is stopped, the domain unreachable or not allowed)
@@ -167,6 +167,18 @@ the winner created (R12).
 - Unescaping XEP-0106 localparts (`team\20room`) for the displayed name.
 
 ## Known defects
+
+### D2 A member banned in Rocket.Chat stays in the remote room
+
+A ban keeps the member's subscription with status `BANNED` and runs `afterBanFromRoomCallback`,
+not the removal callbacks, so the member's session never leaves the remote room: the room
+keeps listing them as an occupant and sending them its messages, which are stored in the
+mirrored channel they can no longer open. On the next service start their session joins the
+room again, because the rejoin reads every subscription of the channel, banned ones
+included. Where: the XMPP hooks in `apps/meteor/ee/server/hooks/xmpp/index.ts` act on a ban
+only for hosted rooms, and `XMPPServerService.rejoinRemoteMucRooms` reads
+`Subscriptions.findByRoomId`. Test: `remote-muc.spec.ts`, "leaves the room for a member
+banned in Rocket.Chat".
 
 Defects that show in remote rooms but are owned elsewhere:
 

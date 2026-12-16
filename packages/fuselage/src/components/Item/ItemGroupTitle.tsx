@@ -1,16 +1,16 @@
 /* oxlint-disable jsx-a11y/heading-has-content -- the children are the consumer's title */
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 import { useContext, useEffect, useId, useLayoutEffect } from 'react';
 
-import type { ItemGroupTitleContract } from './Item.contract';
-import { ItemGroupHeaderContext } from './ItemContext';
-import { useItemGroupContext } from './ItemGroupContext';
-import type { ItemPartProps } from './types';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebButtonRef, WebDivRef, WebHeadingRef } from '../../types/WebElementAttributes';
+import type { ItemGroupTitleContract } from './Item.contract';
+import { ItemGroupHeaderContext } from './ItemContext';
+import { useItemGroupContext } from './ItemGroupContext';
+import type { ItemPartProps } from './types';
 
 export type ItemGroupTitleProps = ItemPartProps<ItemGroupTitleContract> & {
 	/**
@@ -174,9 +174,10 @@ const ItemGroupTitle = (props: ItemGroupTitleProps) => {
 		);
 	}
 
+	// A `div` that acts as a button, around content a `button` cannot hold such as a heading, looks like one
 	return (
 		<ItemGroupTitleFrame
-			button={false}
+			button={props.role === 'button'}
 			className={classes}
 			render={
 				<div

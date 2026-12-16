@@ -1,9 +1,9 @@
 import type { ILivechatContact } from '@rocket.chat/apps-engine/definition/livechat/ILivechatContact';
 
-import { BaseBridge } from './BaseBridge';
 import { PermissionDeniedError } from '../errors/PermissionDeniedError';
 import { AppPermissionManager } from '../managers/AppPermissionManager';
 import { AppPermissions } from '../permissions/AppPermissions';
+import { BaseBridge } from './BaseBridge';
 
 export type VerifyContactChannelParams = {
 	contactId: string;

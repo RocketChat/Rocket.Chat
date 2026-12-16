@@ -1,8 +1,8 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 
-import type { WebContextualbarSectionProps } from './ContextualbarWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import type { WebContextualbarSectionProps } from './ContextualbarWebProps';
 
 export type ContextualbarSectionProps = WebContextualbarSectionProps;
 

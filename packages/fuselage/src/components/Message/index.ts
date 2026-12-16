@@ -7,11 +7,11 @@ export { default as MessageContainerFixed, type MessageContainerFixedProps } fro
 export * from './MessageDivider';
 export { default as MessageEmoji, type MessageEmojiProps } from './MessageEmoji';
 export type { MessageEmojiBaseProps } from './MessageEmojiBase';
-export * from './MessageFileGroup';
 export * from './MessageGenericPreview';
 export { default as MessageHeader, type MessageHeaderProps } from './MessageHeader';
 export { default as MessageHighlight, type MessageHighlightProps } from './MessageHighlight';
 export { default as MessageLeftContainer, type MessageLeftContainerProps } from './MessageLeftContainer';
+export * from './MessageMedia';
 export * from './MessageMetrics';
 export { default as MessageName, type MessageNameProps } from './MessageName';
 export { default as MessageNameContainer, type MessageNameContainerProps } from './MessageNameContainer';

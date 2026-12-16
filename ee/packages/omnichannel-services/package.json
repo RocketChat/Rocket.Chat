@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/omnichannel-services",
-	"version": "0.3.60-rc.0",
+	"version": "0.3.60",
 	"private": true,
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",
@@ -30,7 +30,7 @@
 		"@rocket.chat/pdf-worker": "workspace:^",
 		"@rocket.chat/rest-typings": "workspace:^",
 		"@rocket.chat/tools": "workspace:^",
-		"@types/node": "~24.13.6",
+		"@types/node": "~26.6.11",
 		"date-fns": "~4.1.0",
 		"ejson": "^2.2.3",
 		"eventemitter3": "^5.0.4",

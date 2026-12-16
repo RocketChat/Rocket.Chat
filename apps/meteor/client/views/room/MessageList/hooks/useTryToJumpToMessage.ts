@@ -5,8 +5,8 @@ import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { useEffect, useState } from 'react';
 import type { WindowVirtualizerHandle } from 'virtua';
 
-import { RoomHistoryManager } from '../../../../lib/RoomHistoryManager';
 import { messagesQueryKeys } from '../../../../lib/queryKeys';
+import { RoomHistoryManager } from '../../../../lib/RoomHistoryManager';
 import { mapMessageFromApi } from '../../../../lib/utils/mapMessageFromApi';
 import { setMessageJumpQueryStringParameter } from '../../../../lib/utils/setMessageJumpQueryStringParameter';
 import { useGoToRoom } from '../../hooks/useGoToRoom';

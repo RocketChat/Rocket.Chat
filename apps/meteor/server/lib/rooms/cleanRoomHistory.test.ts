@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -35,20 +35,6 @@ const notifyOnMessageChangeMock = sinon.stub();
 
 let cleanRoomHistory: typeof import('./cleanRoomHistory').cleanRoomHistory;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', { exports: { api: { broadcast: broadcastMock } } });
-	mock.module('./deleteRoom', { exports: { deleteRoom: sinon.stub() } });
-	mock.module('../media/file-upload', { exports: { FileUpload: { getStore: sinon.stub() } } });
-	mock.module('../notifyListener', {
-		exports: {
-			notifyOnMessageChange: notifyOnMessageChangeMock,
-			notifyOnRoomChangedById: sinon.stub(),
-			notifyOnSubscriptionChangedById: notifyOnSubscriptionChangedByIdMock,
-		},
-	});
-	({ cleanRoomHistory } = await import('./cleanRoomHistory'));
-});
-
 const ids = (prefix: string, count: number) => Array.from({ length: count }, (_, i) => `${prefix}${i}`);
 const cursorOf = (docs: unknown[]) => ({
 	toArray: async () => docs,
@@ -59,6 +45,22 @@ const cursorOf = (docs: unknown[]) => ({
 });
 
 describe('cleanRoomHistory', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', { exports: { api: { broadcast: broadcastMock } } });
+		mock.module('./deleteRoom', { exports: { deleteRoom: sinon.stub() } });
+		mock.module('../media/file-upload', { exports: { FileUpload: { getStore: sinon.stub() } } });
+		mock.module('../notifyListener', {
+			exports: {
+				notifyOnMessageChange: notifyOnMessageChangeMock,
+				notifyOnRoomChangedById: sinon.stub(),
+				notifyOnSubscriptionChangedById: notifyOnSubscriptionChangedByIdMock,
+			},
+		});
+		({ cleanRoomHistory } = await import('./cleanRoomHistory'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Messages', modelsMock.Messages);
 		mockModel('Rooms', modelsMock.Rooms);

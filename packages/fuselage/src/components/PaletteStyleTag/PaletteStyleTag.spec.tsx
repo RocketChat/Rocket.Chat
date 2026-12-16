@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 
-import PaletteStyleTag from './PaletteStyleTag';
 import { OwnerDocument } from '../../contexts';
 import { tamaguiConfig } from '../../tamagui.config';
 import { render } from '../../testing';
 import { dark, highContrast, light } from './lib/themePalettes';
+import PaletteStyleTag from './PaletteStyleTag';
 
 const styleOf = (id: string) => document.querySelector(`#${id}`)?.innerHTML ?? '';
 
@@ -70,7 +70,7 @@ describe('[PaletteStyleTag theme keys]', () => {
 		const themeKeys = themeKeysOf(theme);
 
 		expect(css.match(/\{/g)).toHaveLength(1);
-		expect(Object.keys(themeKeys)).toHaveLength(132);
+		expect(Object.keys(themeKeys)).toHaveLength(134);
 		expect(declarations).toMatchObject(themeKeys);
 		// A key the config does not have would be a property no frame reads
 		expect(Object.keys(declarations)).toHaveLength(2 * Object.keys(palette).length);

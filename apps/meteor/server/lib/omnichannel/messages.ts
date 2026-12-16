@@ -5,15 +5,15 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ILivechatVisitor, AtLeast, IMessage, IUser, IOmnichannelRoomInfo, SelectedAgent } from '@rocket.chat/core-typings';
 import { LivechatDepartment, Messages } from '@rocket.chat/models';
 
-import type { ILivechatMessage } from './localTypes';
-import { getRoom } from './rooms';
-import { showConnecting } from './utils';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { deleteMessage as deleteMessageFunc } from '../messages/deleteMessage';
 import { sendMessage as sendMessageFunc } from '../messages/sendMessage';
 import { updateMessage as updateMessageFunc } from '../messages/updateMessage';
 import * as Mailer from '../notifications/email/api';
+import type { ILivechatMessage } from './localTypes';
+import { getRoom } from './rooms';
+import { showConnecting } from './utils';
 
 const dnsResolveMx = util.promisify(dns.resolveMx);
 

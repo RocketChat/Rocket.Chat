@@ -1,4 +1,4 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -12,28 +12,30 @@ let isOmnichannelNavigationMessage: typeof import('./sendToCRM').isOmnichannelNa
 let isOmnichannelClosingMessage: typeof import('./sendToCRM').isOmnichannelClosingMessage;
 let getAdditionalFieldsByType: typeof import('./sendToCRM').getAdditionalFieldsByType;
 
-before(async () => {
-	mock.module('../../settings', {
-		exports: {
-			settings: {
-				get() {
-					return resultObj.result;
+describe('[OC] Send TO CRM', () => {
+	before(async () => {
+		mock.module('../../settings', {
+			exports: {
+				settings: {
+					get() {
+						return resultObj.result;
+					},
 				},
 			},
-		},
+		});
+		mock.module('../../lib/utils/functions/normalizeMessageFileUpload', {
+			exports: {
+				normalizeMessageFileUpload: sinon.stub().returnsArg(0),
+			},
+		});
+		mock.module('../../lib/omnichannel/webhooks', { exports: {} });
+		mock.module('../../lib/omnichannel/guests', { exports: { getLivechatRoomGuestInfo: sinon.stub() } });
+		({ sendMessageType, isOmnichannelNavigationMessage, isOmnichannelClosingMessage, getAdditionalFieldsByType } =
+			await import('./sendToCRM'));
 	});
-	mock.module('../../lib/utils/functions/normalizeMessageFileUpload', {
-		exports: {
-			normalizeMessageFileUpload: sinon.stub().returnsArg(0),
-		},
-	});
-	mock.module('../../lib/omnichannel/webhooks', { exports: {} });
-	mock.module('../../lib/omnichannel/guests', { exports: { getLivechatRoomGuestInfo: sinon.stub() } });
-	({ sendMessageType, isOmnichannelNavigationMessage, isOmnichannelClosingMessage, getAdditionalFieldsByType } =
-		await import('./sendToCRM'));
-});
 
-describe('[OC] Send TO CRM', () => {
+	after(() => mock.restoreAll());
+
 	describe('isOmnichannelNavigationMessage', () => {
 		it('should return true if the message is a navigation message', () => {
 			const message = { t: 'livechat_navigation_history' } as any;

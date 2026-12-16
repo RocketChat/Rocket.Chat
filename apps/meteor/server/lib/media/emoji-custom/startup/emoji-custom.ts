@@ -1,11 +1,14 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import { mountNodeHandler } from '@rocket.chat/http-router';
 import { EmojiCustom } from '@rocket.chat/models';
-import { WebApp } from 'meteor/webapp';
 import _ from 'underscore';
 
 import { settings } from '../../../../settings';
+import { setStaticFilesHeaders } from '../../../cors/cors';
+import { httpApp } from '../../../http/httpServer';
 import { SystemLogger } from '../../../logger/system';
+import { getRootUrlPathPrefix } from '../../../rootUrl';
 import { RocketChatFile } from '../../file';
 
 type RocketChatFileStore = InstanceType<(typeof RocketChatFile)['GridFS' | 'FileSystem']>;
@@ -71,7 +74,9 @@ const initializeEmojiCustomStorage = () => {
 	});
 };
 
-WebApp.connectHandlers.use('/emoji-custom/', async (req: IncomingMessage, res: ServerResponse /* , next*/) => {
+const serveCustomEmoji = async (req: IncomingMessage, res: ServerResponse) => {
+	setStaticFilesHeaders(req, res);
+
 	const params = { emoji: decodeURIComponent((req.url ?? '').replace(/^\//, '').replace(/\?.*$/, '')) };
 
 	if (_.isEmpty(params.emoji)) {
@@ -119,6 +124,8 @@ WebApp.connectHandlers.use('/emoji-custom/', async (req: IncomingMessage, res: S
 	}
 
 	file.readStream.pipe(res);
-});
+};
+
+mountNodeHandler(httpApp, serveCustomEmoji, { prefix: getRootUrlPathPrefix(), path: '/emoji-custom' });
 
 settings.watchMultiple(['EmojiUpload_Storage_Type', 'EmojiUpload_FileSystemPath'], initializeEmojiCustomStorage);

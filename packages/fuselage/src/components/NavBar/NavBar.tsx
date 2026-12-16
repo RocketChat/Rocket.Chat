@@ -1,10 +1,10 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
-import type { NavBarContract } from './NavBar.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebSectionProps } from '../../types/WebBoundProps';
+import type { NavBarContract } from './NavBar.contract';
 
 export type NavBarProps = WebSectionProps<NavBarContract>;
 

@@ -4,7 +4,6 @@ import { memo, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import RichTextBlock from './RichTextBlock';
 import type { BlockProps } from '../utils/BlockProps';
 import {
 	cellText,
@@ -17,6 +16,7 @@ import {
 	sortRows,
 	toList,
 } from '../utils/dataTable';
+import RichTextBlock from './RichTextBlock';
 
 export type DataTableBlockProps = BlockProps<UiKit.DataTableBlock>;
 
@@ -171,17 +171,16 @@ const DataTableBlock = ({ className, block, context, surfaceRenderer }: DataTabl
 						total: visibleRows.length,
 					})}
 				</Box>
-				{/* The chevron icons are drawn the other way round from their names, as the carousel buttons also account for. */}
 				<IconButton
 					size='small'
-					icon='chevron-right'
+					icon='chevron-left'
 					title={t('UIKit_Data_table_previous_page')}
 					disabled={page === 0}
 					onClick={() => setRequestedPage(page - 1)}
 				/>
 				<IconButton
 					size='small'
-					icon='chevron-left'
+					icon='chevron-right'
 					title={t('UIKit_Data_table_next_page')}
 					disabled={page >= pageCount - 1}
 					onClick={() => setRequestedPage(page + 1)}

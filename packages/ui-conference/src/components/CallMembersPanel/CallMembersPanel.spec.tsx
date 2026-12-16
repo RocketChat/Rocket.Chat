@@ -3,13 +3,13 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
-import CallMembersPanel from './CallMembersPanel.js';
 import { ConferenceContext } from '../../context/ConferenceContext.js';
 import type { ConferenceMember } from '../../context/definitions.js';
 import { buildConferenceContext } from '../../fixtures/storyFixtures.js';
 import { buildConferenceMember } from '../../fixtures/testFixtures.js';
 import type { PluginFeature, PluginParticipant, ProviderPluginControls } from '../../lib/providerPlugin.js';
 import { PLUGIN_FEATURES } from '../../lib/providerPlugin.js';
+import CallMembersPanel from './CallMembersPanel.js';
 
 const actions = {
 	mute: jest.fn(),

@@ -1,9 +1,7 @@
-import { styled, Text, View } from '@tamagui/web';
+import { styled, Text, View } from '@tamagui/core';
 import type { Ref } from 'react';
 import { isValidElement, useContext } from 'react';
 
-import type { IconButtonContract } from './IconButton.contract';
-import { SegmentContext } from './SegmentContext';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
@@ -12,6 +10,8 @@ import type { WebButtonOrLinkProps, WebButtonRef, WebLinkRef } from '../../types
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { Icon } from '../Icon';
 import { PressTarget } from '../PressTarget';
+import type { IconButtonContract } from './IconButton.contract';
+import { SegmentContext } from './SegmentContext';
 
 // Menus and popovers hand their trigger a ref to whichever element it renders
 export type IconButtonProps = Omit<WebButtonOrLinkProps<IconButtonContract>, 'ref'> & { ref?: Ref<Element> };

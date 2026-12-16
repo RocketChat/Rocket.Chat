@@ -2,11 +2,12 @@ import type { IMessage } from '@rocket.chat/core-typings';
 import { isThreadMainMessage, isRoomFederated } from '@rocket.chat/core-typings';
 import type { Options } from '@rocket.chat/message-parser';
 import { useFormatTime, useFormatDateAndTime } from '@rocket.chat/ui-client';
-import { useLayout, useUser, useUserPreference, useSetting, useEndpoint, useSearchParameter } from '@rocket.chat/ui-contexts';
+import { useLayout, useUser, useUserPreference, useSetting, useEndpoint } from '@rocket.chat/ui-contexts';
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { useMemo, memo } from 'react';
 
 import { normalizeUsername } from '../../../../../lib/utils/normalizeUsername';
+import MarkupPreferencesProvider from '../../../../components/MarkupPreferencesProvider';
 import type { MessageListContextValue } from '../../../../components/message/list/MessageListContext';
 import { MessageListContext } from '../../../../components/message/list/MessageListContext';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
@@ -99,7 +100,6 @@ const MessageListProvider = ({ children, attachmentDimension }: MessageListProvi
 	const formatTime = useFormatTime();
 	const formatDate = useFormatDate();
 	const hasSubscription = Boolean(subscription);
-	const msgParameter = useSearchParameter('msg');
 
 	const chat = useChat();
 
@@ -135,7 +135,6 @@ const MessageListProvider = ({ children, attachmentDimension }: MessageListProvi
 				const nameRepeatsUsername = !name || normalizeUsername(name) === normalizedUsername;
 				return { normalizedUsername, showUsername: showUsername && showRealName && !nameRepeatsUsername };
 			},
-			jumpToMessageParam: msgParameter,
 			highlights: parsedHighlights,
 
 			openEmojiPicker: uid
@@ -164,7 +163,6 @@ const MessageListProvider = ({ children, attachmentDimension }: MessageListProvi
 			parsedHighlights,
 			reactToMessage,
 			normalizeMessage,
-			msgParameter,
 			chat?.emojiPicker,
 			readReceipts,
 			apiEmbedEnabled,
@@ -176,7 +174,9 @@ const MessageListProvider = ({ children, attachmentDimension }: MessageListProvi
 
 	return (
 		<AttachmentProvider width={attachmentDimension?.width} height={attachmentDimension?.height}>
-			<MessageListContext.Provider value={context}>{children}</MessageListContext.Provider>
+			<MessageListContext.Provider value={context}>
+				<MarkupPreferencesProvider>{children}</MarkupPreferencesProvider>
+			</MessageListContext.Provider>
 		</AttachmentProvider>
 	);
 };

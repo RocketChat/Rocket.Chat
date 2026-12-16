@@ -3,10 +3,10 @@ import { resolve, join, relative } from 'node:path';
 
 import type { Locator, Page } from '@playwright/test';
 
-import { RoomComposer, ThreadComposer } from './composer';
-import { RoomHeader } from './room-header';
 import { createMediaResponsePromise } from '../../fixtures/responses/mediaResponse';
 import { expect } from '../../utils/test';
+import { RoomComposer, ThreadComposer } from './composer';
+import { RoomHeader } from './room-header';
 
 const FIXTURES_PATH = relative(process.cwd(), resolve(__dirname, '../../fixtures/files'));
 

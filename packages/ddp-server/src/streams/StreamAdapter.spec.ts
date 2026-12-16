@@ -1,9 +1,9 @@
 import type { DDPSubscription } from '@rocket.chat/streamer';
 import WebSocket from 'ws';
 
-import { createStreamAdapter } from './StreamAdapter';
-import { Server } from '../Server';
 import { preframe } from '../codec';
+import { Server } from '../Server';
+import { createStreamAdapter } from './StreamAdapter';
 
 jest.mock('@rocket.chat/logger', () => ({
 	Logger: jest.fn().mockReturnValue({

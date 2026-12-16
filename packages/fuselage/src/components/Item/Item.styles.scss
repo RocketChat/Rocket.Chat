@@ -48,10 +48,11 @@ $item-reveal-duration: 0.18s;
 	}
 }
 
-// Pseudo-elements: the target of a link and of a collapse button stretches over the whole row, and the focus ring of
-// the row is drawn on it.
+// Pseudo-elements: the target of a link and of a collapse button, real or a `div` with its role, stretches over the whole
+// row, and the focus ring of the row is drawn on it.
 .rcx-item__link::after,
-button.rcx-item-group-title::after {
+button.rcx-item-group-title::after,
+.rcx-item-group-title[role='button']::after {
 	position: absolute;
 	inset: 0;
 
@@ -61,7 +62,8 @@ button.rcx-item-group-title::after {
 }
 
 .rcx-item__link:focus-visible::after,
-button.rcx-item-group-title:focus-visible::after {
+button.rcx-item-group-title:focus-visible::after,
+.rcx-item-group-title[role='button']:focus-visible::after {
 	border-radius: lengths.border-radius(small);
 	@include focus-ring;
 }

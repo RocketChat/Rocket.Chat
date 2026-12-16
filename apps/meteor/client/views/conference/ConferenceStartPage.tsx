@@ -1,12 +1,12 @@
-import { ConferencePreflight } from '@rocket.chat/ui-conference';
+import { ConferencePreflight } from '@rocket.chat/ui-conference/window';
 import { useTranslation } from 'react-i18next';
 
+import PageLoading from '../../components/PageLoading';
 import ConferencePageError from './ConferencePageError';
 import { useConfinedNavigation } from './hooks/useConfinedNavigation';
 import { useStartConference } from './hooks/useStartConference';
 import { closeCallWindow } from './lib/callWindow';
 import { conferencePreflightMedia } from './lib/conferencePreflightMedia';
-import PageLoading from '../root/PageLoading';
 
 type ConferenceStartPageProps = {
 	rid: string;

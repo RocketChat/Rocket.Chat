@@ -1,8 +1,8 @@
-import { UiKitParserModal } from './UiKitParserModal.js';
-import { uiKitModal } from './uiKitModal.js';
 import type { OverflowElement } from '../../blocks/elements/OverflowElement.js';
 import type { PlainText } from '../../blocks/text/PlainText.js';
 import { BlockContext } from '../../rendering/BlockContext.js';
+import { uiKitModal } from './uiKitModal.js';
+import { UiKitParserModal } from './UiKitParserModal.js';
 
 class TestParser extends UiKitParserModal<unknown> {
 	plain_text = (element: any, context: any, index: any): any => ({

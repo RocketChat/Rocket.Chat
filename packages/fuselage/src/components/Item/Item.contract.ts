@@ -54,12 +54,20 @@ export type ItemContract = ItemPartContract & {
 	 * Marks the row as the one being edited, as a message whose text is in the composer.
 	 */
 	editing?: boolean;
-	variant?: 'danger' | 'success' | 'warning';
+	/**
+	 * The color of the row's text. `strong` is the color of titles and labels, as for a navigation link among rows;
+	 * `primary` is the color of text on the primary status, as for an option that stands out among others.
+	 */
+	variant?: 'danger' | 'success' | 'warning' | 'strong' | 'primary';
 	/**
 	 * Widens the gap between the slots, as a row whose content takes two lines needs. A row told nothing counts the
 	 * children of the `ItemContent` it holds directly; a row that holds it through another component says so here.
 	 */
 	multiline?: boolean;
+	/**
+	 * Lets the slots wrap onto more lines, for a row whose last slot takes its full width, such as a menu item's description.
+	 */
+	wrap?: boolean;
 	/**
 	 * Declares that the row reacts to the pointer: set it for a row that holds an `ItemLink`, a button or any other target.
 	 * A row with `onPress`, a link row, an option and a menu item already do.
@@ -120,6 +128,11 @@ export type ItemDescriptionContract = ItemPartContract & {
 	 * `large` uses the title's text size, for a status or any line that should read as much as the title.
 	 */
 	size?: 'default' | 'large';
+	/**
+	 * On a line of an `ItemRow`, takes only the width the other slots leave, so a long description truncates before a badge
+	 * beside it shrinks.
+	 */
+	fill?: boolean;
 };
 
 export type ItemDividerContract = ItemPartContract & {
@@ -144,6 +157,10 @@ export type ItemDropSlotContract = ItemPartContract & {
 };
 
 export type ItemGroupContract = ItemPartContract & {
+	/**
+	 * Adds space above the first row and below the last, as a list that sits flush against a header.
+	 */
+	insetBlock?: ItemInset;
 	/**
 	 * Dims the whole group while it is being dragged.
 	 */

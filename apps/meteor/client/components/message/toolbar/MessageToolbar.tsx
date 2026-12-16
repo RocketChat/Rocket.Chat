@@ -6,8 +6,7 @@ import type { ComponentProps, ElementType } from 'react';
 import { memo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import MessageToolbarActionMenu from './MessageToolbarActionMenu';
-import MessageToolbarStarsActionMenu from './MessageToolbarStarsActionMenu';
+import type { MessageActionConfig, MessageActionContext } from '../../../lib/MessageAction';
 import DefaultItems from './items/DefaultItems';
 import DirectItems from './items/DirectItems';
 import FederatedItems from './items/FederatedItems';
@@ -19,7 +18,8 @@ import StarredItems from './items/StarredItems';
 import ThreadsItems from './items/ThreadsItems';
 import VideoconfItems from './items/VideoconfItems';
 import VideoconfThreadsItems from './items/VideoconfThreadsItems';
-import type { MessageActionConfig, MessageActionContext } from '../../../lib/MessageAction';
+import MessageToolbarActionMenu from './MessageToolbarActionMenu';
+import MessageToolbarStarsActionMenu from './MessageToolbarStarsActionMenu';
 
 const getMessageContext = (message: IMessage, room: IRoom, context?: MessageActionContext): MessageActionContext => {
 	if (context) {

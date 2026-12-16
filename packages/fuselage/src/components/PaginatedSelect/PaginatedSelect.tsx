@@ -4,14 +4,16 @@ import { type ElementType, useState, useRef } from 'react';
 import type { OptionType, SelectOption, SelectProps } from '..';
 import { prevent } from '../../helpers/prevent';
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Box } from '../Box';
 import { Icon } from '../Icon';
 import { Option } from '../Option';
 import { useVisible } from '../Options/useVisible';
 import { OptionsPaginated } from '../OptionsPaginated';
 import { PositionAnimated } from '../PositionAnimated';
 import SelectAddon from '../Select/SelectAddon';
+import SelectBox from '../Select/SelectBox';
 import SelectFocus from '../Select/SelectFocus';
+import SelectItem from '../Select/SelectItem';
+import SelectWrapper from '../Select/SelectWrapper';
 
 export type PaginatedOptionType = {
 	value: string | number;
@@ -81,21 +83,12 @@ export const PaginatedSelect = ({
 	});
 
 	return (
-		<Box
-			animated
-			rcx-select
-			disabled={disabled}
-			ref={containerRef}
-			onClick={handleClick}
-			rcx-select--invalid={!!error}
-			rcx-select--disabled={disabled}
-			{...props}
-		>
-			<Box is='div' rcx-select__wrapper display='flex' marginInline='neg-x4' rcx-select__wrapper--hidden={!!visibleText}>
+		<SelectBox is='div' layout='regular' animated invalid={!!error} disabled={disabled} ref={containerRef} onClick={handleClick} {...props}>
+			<SelectWrapper collapsed={!!visibleText}>
 				{visibleText && (
-					<Box flexGrow={1} is='span' marginInline={4} rcx-select__item fontScale='p2m' color={valueLabel ? 'titles-labels' : 'hint'}>
+					<SelectItem placeholder={!valueLabel} emphasis='medium'>
 						{visibleText}
-					</Box>
+					</SelectItem>
 				)}
 				<Anchor
 					disabled={disabled}
@@ -113,7 +106,7 @@ export const PaginatedSelect = ({
 				<SelectAddon>
 					<Icon name={visible === AnimatedVisibility.VISIBLE ? 'chevron-up' : 'chevron-down'} size='x20' />
 				</SelectAddon>
-			</Box>
+			</SelectWrapper>
 			<PositionAnimated visible={visible} anchor={containerRef} width='anchor'>
 				<_Options
 					withTitle={withTitle}
@@ -126,6 +119,6 @@ export const PaginatedSelect = ({
 					renderItem={renderItem}
 				/>
 			</PositionAnimated>
-		</Box>
+		</SelectBox>
 	);
 };

@@ -2,7 +2,6 @@ import { Box } from '@rocket.chat/fuselage';
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
-import CallMembersPanel from './CallMembersPanel.js';
 import type { ConferenceChatAccess, ConferenceMember } from '../../context/definitions.js';
 import {
 	buildCallParticipant,
@@ -14,6 +13,7 @@ import {
 } from '../../fixtures/storyFixtures.js';
 import { buildChatAccess } from '../../fixtures/testFixtures.js';
 import type { ProviderPluginControls } from '../../lib/providerPlugin.js';
+import CallMembersPanel from './CallMembersPanel.js';
 
 /**
  * The people panel: who is in the call, and who isn't, under headings that count them.

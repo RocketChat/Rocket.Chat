@@ -5,6 +5,7 @@ import { useLayoutHiddenActions } from '@rocket.chat/ui-contexts';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { MessageActionConfig, MessageActionContext } from '../../../lib/MessageAction';
 import { useCopyAction } from './useCopyAction';
 import { useDeleteMessageAction } from './useDeleteMessageAction';
 import { useEditMessageAction } from './useEditMessageAction';
@@ -24,7 +25,6 @@ import { useUnFollowMessageAction } from './useUnFollowMessageAction';
 import { useUnpinMessageAction } from './useUnpinMessageAction';
 import { useUnstarMessageAction } from './useUnstarMessageAction';
 import { useViewOriginalTranslationAction } from './useViewOriginalTranslationAction';
-import type { MessageActionConfig, MessageActionContext } from '../../../lib/MessageAction';
 
 type MessageActionSection = {
 	id: string;

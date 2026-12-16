@@ -210,10 +210,6 @@ export class CalendarEventRaw extends BaseRaw<ICalendarEvent> implements ICalend
 		);
 	}
 
-	/**
-	 * Through `this.col`, so the string `_id` and `_updatedAt` that `BaseRaw` adds are set by hand. Mongo
-	 * would supply an ObjectId, which no lookup by string id would ever match.
-	 */
 	public async bulkUpsertImported(events: ImportedCalendarEvent[]): Promise<CalendarBulkUpsertResult> {
 		if (!events.length) {
 			return { matchedCount: 0, modifiedCount: 0, upsertedCount: 0 };
@@ -221,7 +217,7 @@ export class CalendarEventRaw extends BaseRaw<ICalendarEvent> implements ICalend
 
 		const now = new Date();
 
-		const result = await this.col.bulkWrite(
+		const result = await this.bulkWrite(
 			events.map(({ uid, externalId, ...fields }) => {
 				const set: Record<string, unknown> = { _updatedAt: now };
 				const unset: Record<string, 1> = {};
@@ -258,9 +254,9 @@ export class CalendarEventRaw extends BaseRaw<ICalendarEvent> implements ICalend
 	}
 
 	public reopenNotifications(uid: IUser['_id'], externalIds: string[]): Promise<UpdateResult> {
-		return this.col.updateMany(
+		return this.updateMany(
 			{ uid, externalId: { $in: externalIds }, notificationSent: true, reminderTime: { $gt: new Date() } },
-			{ $set: { notificationSent: false, _updatedAt: new Date() } },
+			{ $set: { notificationSent: false } },
 		);
 	}
 

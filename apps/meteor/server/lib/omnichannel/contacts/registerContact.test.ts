@@ -28,11 +28,11 @@ const modelsMock = {
 
 let registerContact: any;
 
-before(async () => {
-	({ registerContact } = await import('./registerContact'));
-});
-
 describe('registerContact', () => {
+	before(async () => {
+		({ registerContact } = await import('./registerContact'));
+	});
+
 	before(() => {
 		mockModel('Users', modelsMock.Users);
 		mockModel('LivechatRooms', modelsMock.LivechatRooms);

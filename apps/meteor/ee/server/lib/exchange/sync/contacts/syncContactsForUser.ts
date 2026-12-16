@@ -2,9 +2,9 @@ import type { IUser } from '@rocket.chat/core-typings';
 import { ExchangeError, acquireSyncLease, getExchangeProvider, resolveMailbox } from '@rocket.chat/exchange';
 import { Users } from '@rocket.chat/models';
 
+import { settings } from '../../../../../../server/settings';
 import type { UserContactSyncOutcome } from './syncUserContacts';
 import { syncUserContacts } from './syncUserContacts';
-import { settings } from '../../../../../../server/settings';
 
 export const syncContactsForUser = async (uid: IUser['_id']): Promise<UserContactSyncOutcome> => {
 	const provider = getExchangeProvider();

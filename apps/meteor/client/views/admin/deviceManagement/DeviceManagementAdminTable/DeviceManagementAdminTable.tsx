@@ -7,10 +7,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import DeviceManagementAdminRow from './DeviceManagementAdminRow';
-import FilterByText from '../../../../components/FilterByText';
 import DeviceManagementTable from '../../../../components/deviceManagement/DeviceManagementTable';
+import FilterByText from '../../../../components/FilterByText';
 import { deviceManagementQueryKeys } from '../../../../lib/queryKeys';
+import DeviceManagementAdminRow from './DeviceManagementAdminRow';
 
 const sortMapping = {
 	client: 'device.name',

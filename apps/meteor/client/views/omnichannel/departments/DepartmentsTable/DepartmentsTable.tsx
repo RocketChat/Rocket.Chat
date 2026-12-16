@@ -20,8 +20,8 @@ import { hashKey, keepPreviousData } from '@tanstack/react-query';
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import DepartmentItemMenu from './DepartmentItemMenu';
 import FilterByText from '../../../../components/FilterByText';
+import DepartmentItemMenu from './DepartmentItemMenu';
 
 const DEPARTMENTS_ENDPOINTS = {
 	department: '/v1/livechat/department',

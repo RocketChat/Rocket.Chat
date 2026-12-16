@@ -1,29 +1,8 @@
-@use '../../styles/colors.scss';
-@use '../../styles/primitives/link.scss';
-
+// Web only. The native button's own look, which a frame cannot state: its font, which a link button takes from the
+// sentence around it, and its appearance.
 .rcx-link-button {
-	@extend %link;
-
-	display: inline;
-
-	margin: 0;
-	padding: 0;
-
-	cursor: pointer;
-	text-decoration: underline;
-
 	letter-spacing: inherit;
-
-	border: 0;
-	background: none;
 
 	font: inherit;
 	appearance: none;
-
-	&:disabled {
-		cursor: default;
-		text-decoration: none;
-
-		color: colors.font(disabled);
-	}
 }

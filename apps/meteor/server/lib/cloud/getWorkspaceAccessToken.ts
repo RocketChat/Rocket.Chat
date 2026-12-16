@@ -2,10 +2,10 @@ import type { IWorkspaceCredentials } from '@rocket.chat/core-typings';
 import { License } from '@rocket.chat/license';
 import { WorkspaceCredentials } from '@rocket.chat/models';
 
+import { SystemLogger } from '../logger/system';
 import { getWorkspaceAccessTokenWithScope } from './getWorkspaceAccessTokenWithScope';
 import { workspaceScopes } from './oauthScopes';
 import { retrieveRegistrationStatus } from './retrieveRegistrationStatus';
-import { SystemLogger } from '../logger/system';
 
 const hasWorkspaceAccessTokenExpired = (credentials: IWorkspaceCredentials): boolean => new Date() >= credentials.expirationDate;
 
@@ -93,17 +93,6 @@ export async function getWorkspaceAccessTokenOrThrow(forceNew = false, scope = '
 
 	return token;
 }
-
-export const generateWorkspaceBearerHttpHeaderOrThrow = async (
-	forceNew = false,
-	scope = '',
-	save = true,
-): Promise<{ Authorization: string }> => {
-	const token = await getWorkspaceAccessTokenOrThrow(forceNew, scope, save);
-	return {
-		Authorization: `Bearer ${token}`,
-	};
-};
 
 export const generateWorkspaceBearerHttpHeader = async (
 	forceNew = false,

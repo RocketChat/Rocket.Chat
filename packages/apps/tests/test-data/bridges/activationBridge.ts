@@ -1,7 +1,7 @@
 import type { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 
-import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 import { AppActivationBridge } from '../../../src/server/bridges';
+import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 
 export class TestsActivationBridge extends AppActivationBridge {
 	public async appAdded(app: ProxiedApp): Promise<void> {

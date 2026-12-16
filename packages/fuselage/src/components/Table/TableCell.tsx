@@ -1,14 +1,14 @@
 /* oxlint-disable jsx-a11y/scope -- a consumer's scope reaches the cell whatever tag it renders */
-import { styled, Text, View } from '@tamagui/web';
+import { styled, Text, View } from '@tamagui/core';
 import { useContext } from 'react';
 
-import { TableHeadContext } from './TableHead';
-import type { WebTableCellProps } from './TableWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import { PressTarget } from '../PressTarget';
+import { TableHeadContext } from './TableHead';
+import type { WebTableCellProps } from './TableWebProps';
 
 export type TableCellProps = WebTableCellProps;
 
@@ -158,8 +158,7 @@ const TableCell = (props: TableCellProps) => {
 	const headerKind = useContext(TableHeadContext);
 
 	const innerElement =
-		children ??
-		(!headerKind ? <TableCellPlaceholder className='rcx-box rcx-box--full rcx-table__cell-placeholder' render={<hr />} /> : undefined);
+		children ?? (!headerKind ? <TableCellPlaceholder className='rcx-box rcx-box--full rcx-table__cell-placeholder' /> : undefined);
 
 	const className = prependClassName(
 		props.className,

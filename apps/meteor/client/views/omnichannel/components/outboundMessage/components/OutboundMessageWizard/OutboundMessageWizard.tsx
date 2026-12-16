@@ -14,9 +14,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import OutboundMessageWizardErrorState from './components/OutboundMessageWizardErrorState';
-import type { SubmitPayload } from './forms/SubmitPayload';
-import { ReviewStep, MessageStep, RecipientStep, RepliesStep } from './steps';
 import ReportableErrorBoundary from '../../../../../../components/ErrorReport/ReportableErrorBoundary';
 import { formatPhoneNumber } from '../../../../../../lib/formatPhoneNumber';
 import { omnichannelQueryKeys } from '../../../../../../lib/queryKeys';
@@ -26,6 +23,9 @@ import OutboundMessageWizardSkeleton from '../../layout/OutboundMessageWizardSke
 import OutboundMessageWizardSteps from '../../layout/OutboundMessageWizardSteps';
 import { useOutboundMessageUpsellModal } from '../../modals';
 import { formatOutboundMessagePayload, isMessageStepValid, isRecipientStepValid, isRepliesStepValid } from '../../utils/outbound-message';
+import OutboundMessageWizardErrorState from './components/OutboundMessageWizardErrorState';
+import type { SubmitPayload } from './forms/SubmitPayload';
+import { ReviewStep, MessageStep, RecipientStep, RepliesStep } from './steps';
 
 export type OutboundMessageWizardProps = {
 	defaultValues?: Partial<Pick<SubmitPayload, 'contactId' | 'providerId' | 'recipient' | 'sender'>>;

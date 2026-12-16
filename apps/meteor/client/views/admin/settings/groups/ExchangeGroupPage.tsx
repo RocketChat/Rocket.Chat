@@ -5,9 +5,9 @@ import { useMutation } from '@tanstack/react-query';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import BaseGroupPage from './BaseGroupPage';
 import { getErrorMessage } from '../../../../lib/errorHandling';
 import { useEditableSettings } from '../../EditableSettingsContext';
+import BaseGroupPage from './BaseGroupPage';
 
 export type ExchangeGroupPageProps = ISetting & {
 	onClickBack?: () => void;

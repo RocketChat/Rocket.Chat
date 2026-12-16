@@ -1,4 +1,4 @@
-import { Box, FieldError, FieldLabel, FieldRow, PasswordInput, ToggleSwitch } from '@rocket.chat/fuselage';
+import { FieldError, FieldLabel, FieldRow, PasswordInput, ToggleSwitch } from '@rocket.chat/fuselage';
 import { PasswordVerifier, useValidatePassword } from '@rocket.chat/ui-client';
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { useId } from 'react';
@@ -39,26 +39,16 @@ const AdminUserSetRandomPasswordContent = ({
 
 	return (
 		<>
-			<Box
-				display='flex'
-				flexDirection='row'
-				alignItems='center'
-				justifyContent='space-between'
-				flexGrow={1}
-				marginBlockEnd={8}
-				marginBlockStart={12}
-			>
+			<FieldRow>
 				<FieldLabel htmlFor={requirePasswordChangeId}>{t('Require_password_change')}</FieldLabel>
-				<FieldRow>
-					<Controller
-						control={control}
-						name='requirePasswordChange'
-						render={({ field: { ref, onChange, value } }) => (
-							<ToggleSwitch ref={ref} id={requirePasswordChangeId} disabled={setRandomPassword} checked={value} onChange={onChange} />
-						)}
-					/>
-				</FieldRow>
-			</Box>
+				<Controller
+					control={control}
+					name='requirePasswordChange'
+					render={({ field: { ref, onChange, value } }) => (
+						<ToggleSwitch ref={ref} id={requirePasswordChangeId} disabled={setRandomPassword} checked={value} onChange={onChange} />
+					)}
+				/>
+			</FieldRow>
 			<FieldRow>
 				<Controller
 					control={control}

@@ -3,8 +3,6 @@ import type { IImportUser, IImportUserRecord, IUser, IUserEmail } from '@rocket.
 import { Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 
-import { RecordConverter, type RecordConverterOptions } from './RecordConverter';
-import { generateTempPassword } from './generateTempPassword';
 import { insertUser } from '../../../auth/insertUser';
 import { callbacks as systemCallbacks } from '../../../callbacks';
 import { notifyOnUserChange } from '../../../notifyListener';
@@ -13,6 +11,8 @@ import { generateUsernameSuggestion } from '../../../users/getUsernameSuggestion
 import { saveUserIdentity } from '../../../users/saveUserIdentity';
 import { setUserActiveStatus } from '../../../users/setUserActiveStatus';
 import type { IConversionCallbacks } from '../../definitions/IConversionCallbacks';
+import { generateTempPassword } from './generateTempPassword';
+import { RecordConverter, type RecordConverterOptions } from './RecordConverter';
 
 export type UserConverterOptions = {
 	flagEmailsAsVerified?: boolean;

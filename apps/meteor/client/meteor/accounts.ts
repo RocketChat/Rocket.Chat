@@ -1,11 +1,11 @@
 // The login lifecycle on top of DDPSDK, with no accounts-base underneath.
 import { create } from 'zustand';
 
-import { callMethod } from './connection';
 import { isLoginTokenRefused } from '../lib/isLoginTokenRefused';
 import { adoptAccountFromMeteorLoginResult, getDdpSdk } from '../lib/sdk/ddpSdk';
 import { STORAGE_KEYS, getStoredItem, removeStoredItem, setStoredItem } from '../lib/sdk/storage';
 import { useUserIdStore } from '../lib/user';
+import { callMethod } from './connection';
 
 type LoginResult = { id: string; token: string; tokenExpires?: Date | { $date: number } };
 

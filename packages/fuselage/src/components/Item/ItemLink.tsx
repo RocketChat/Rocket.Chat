@@ -1,13 +1,13 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 
-import type { ItemLinkContract } from './Item.contract';
-import { useItemContext } from './ItemContext';
-import { joinClasses } from './classes';
-import type { ItemPartProps } from './types';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebAnchorAttributes, WebAnchorRef, WebButtonFormAttributes, WebButtonRef } from '../../types/WebElementAttributes';
+import { joinClasses } from './classes';
+import type { ItemLinkContract } from './Item.contract';
+import { useItemContext } from './ItemContext';
+import type { ItemPartProps } from './types';
 
 type ItemLinkAnchorProps = {
 	is?: 'a';

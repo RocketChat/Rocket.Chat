@@ -1,6 +1,6 @@
-import type { ICodeCheck, IProcessInvalidCodeResult, TwoFactorUser } from './ICodeCheck';
 import { settings } from '../../../settings';
 import { compareUserPassword } from '../../compareUserPassword';
+import type { ICodeCheck, IProcessInvalidCodeResult, TwoFactorUser } from './ICodeCheck';
 
 export class PasswordCheckFallback implements ICodeCheck {
 	public readonly name = 'password';

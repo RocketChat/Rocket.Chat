@@ -1,19 +1,19 @@
 import type { IUser } from '@rocket.chat/core-typings';
 
+import { createFakeMessage } from '../../../../tests/mocks/data';
+import { Messages, Rooms } from '../../../stores';
+import { onClientBeforeSendMessage } from '../../onClientBeforeSendMessage';
+import { onClientMessageReceived } from '../../onClientMessageReceived';
+import { sdk } from '../../SDKClient';
+import { dispatchToastMessage } from '../../toast';
+import { getUser, getUserId } from '../../user';
+import type { ChatAPI } from '../ChatAPI';
 import { processMessageEditing } from './processMessageEditing';
 import { processMessageUploads } from './processMessageUploads';
 import { processSetReaction } from './processSetReaction';
 import { processSlashCommand } from './processSlashCommand';
 import { processTooLongMessage } from './processTooLongMessage';
 import { sendMessage } from './sendMessage';
-import { createFakeMessage } from '../../../../tests/mocks/data';
-import { Messages, Rooms } from '../../../stores';
-import { sdk } from '../../SDKClient';
-import { onClientBeforeSendMessage } from '../../onClientBeforeSendMessage';
-import { onClientMessageReceived } from '../../onClientMessageReceived';
-import { dispatchToastMessage } from '../../toast';
-import { getUser, getUserId } from '../../user';
-import type { ChatAPI } from '../ChatAPI';
 
 jest.mock('../../SDKClient', () => ({ sdk: { rest: { post: jest.fn() } } }));
 jest.mock('../../onClientBeforeSendMessage', () => ({ onClientBeforeSendMessage: jest.fn() }));

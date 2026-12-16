@@ -1,8 +1,8 @@
-import SidePanelAll from './tabs/SidePanelAll';
 import { useRoomsListContext, useSidePanelFilter } from '../contexts/RoomsNavigationContext';
 import SidePanelInProgress from './omnichannel/tabs/SidePanelInProgress';
-import SidePanelQueue from './omnichannel/tabs/SidePanelQueue';
 import SidePanelOnHold from './omnichannel/tabs/SidepanelOnHold';
+import SidePanelQueue from './omnichannel/tabs/SidePanelQueue';
+import SidePanelAll from './tabs/SidePanelAll';
 import SidePanelDiscussions from './tabs/SidePanelDiscussions';
 import SidePanelDrafts from './tabs/SidePanelDrafts';
 import SidePanelFavorites from './tabs/SidePanelFavorites';
