@@ -1,7 +1,6 @@
 import type { IUser } from '@rocket.chat/core-typings';
 
-import { normalizeRoomJid, normalizeUserBareJid } from '../../jid/normalize';
-import { perRoomOccupantJid } from './remoteRoom';
+import { remoteAuthorUsername } from './remoteRoom';
 
 export type ActivityNamedUser = Pick<IUser, 'username' | 'name'>;
 
@@ -20,8 +19,5 @@ export function remoteOccupantRecord({
 	nick: string;
 	fromJid?: string;
 }): Required<ActivityNamedUser> {
-	return {
-		username: fromJid ? normalizeUserBareJid(fromJid) : perRoomOccupantJid(nick, normalizeRoomJid(roomJid)),
-		name: nick,
-	};
+	return { username: remoteAuthorUsername({ roomJid, nick, fromJid }), name: nick };
 }

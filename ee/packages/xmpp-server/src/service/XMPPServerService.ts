@@ -33,7 +33,7 @@ import { mapPresenceToStatus, mapStatusToPresence } from './helpers/presence';
 import { mirroredRoomDisplayName, mirroredRoomName } from './helpers/remoteRoom';
 import { TypingIndicators } from './helpers/typingIndicators';
 import type { TypingIndicatorKey, TypingIndicatorPlace } from './helpers/typingIndicators';
-import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './helpers/xmppUser';
+import { createOrUpdateRemoteAuthor, createOrUpdateXMPPUser } from './helpers/xmppUser';
 
 function toCoreLogger(logger: Logger): CoreLogger {
 	const log = (level: 'debug' | 'info' | 'warn' | 'error') => (obj: unknown, msg?: string) => {
@@ -1094,9 +1094,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return;
 		}
 		// Without a real JID nothing ties the nick to the same person in another room
-		const author = fromJid
-			? await createOrUpdateXMPPUser({ jid: fromJid, name: fromNick })
-			: await createOrUpdateRoomOccupant(fromNick, roomJid);
+		const author = await createOrUpdateRemoteAuthor({ roomJid, nick: fromNick, fromJid });
 		await this.ensureRemoteRoomMember(room, author);
 		await this.receiveMessage({
 			rid: room._id,
