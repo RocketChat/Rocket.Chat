@@ -746,9 +746,10 @@ describe('XMPPServerService: chat states', () => {
 		const answers = presenceReceived(since, {}).map(describePresence);
 		const toBob = { from: 'alice@a.localhost', to: 'bob@b.localhost', type: 'unavailable', ver: localUserCapsVer(true) };
 		expect(answers).toHaveLength(3);
-		expect(answers).toEqual(
-			expect.arrayContaining([{ from: 'alice@a.localhost', to: 'eve@b.localhost', type: 'unsubscribed' }, toBob, toBob]),
-		);
+		expect(answers.filter((answer) => answer.to === 'eve@b.localhost')).toEqual([
+			{ from: 'alice@a.localhost', to: 'eve@b.localhost', type: 'unsubscribed' },
+		]);
+		expect(answers.filter((answer) => answer.to === 'bob@b.localhost')).toEqual([toBob, toBob]);
 	});
 
 	it('answers no probe while presence is off (presence R8)', async () => {
@@ -917,9 +918,9 @@ describe('XMPPServerService: chat states', () => {
 
 			expect(
 				presences()
-					.map((presence) => presence.attrs.to as string)
-					.sort(),
-			).toEqual([...partners].sort());
+					.map((presence) => ({ to: presence.attrs.to as string, ver: presence.getChild('c', NS_CAPS)?.attrs.ver }))
+					.sort((a, b) => (a.to < b.to ? -1 : 1)),
+			).toEqual([...partners].sort().map((to) => ({ to, ver: localUserCapsVer(false) })));
 		} finally {
 			await third.stop();
 			const restored = inbound.length;
