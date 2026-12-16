@@ -42,7 +42,9 @@ a bot.
   current presence is a `<presence/>` that maps their status: `online` as available, `away`
   with `<show>away</show>`, `busy` with `<show>dnd</show>`, anything else as
   `type='unavailable'`. It carries the entity caps of [chat-states R13](chat-states.md).
-  R7, R8 and R9 send the same presence.
+  R7, R9 and R8's answer to a probe of the user's bare JID send this presence; R8 answers a
+  probe of a full JID with `unavailable` whatever the status, and gives its answers the
+  `id` it says.
 - **R2** An availability `<presence/>` from a known remote user, when presence is enabled,
   sets that user's status: `unavailable` to offline, `<show>` `away` or `xa` to away, `dnd`
   to busy, otherwise online. The change is stored as both `status` and `statusDefault` and
