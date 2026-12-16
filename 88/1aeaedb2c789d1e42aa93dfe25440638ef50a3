@@ -1,0 +1,49 @@
+ee/packages/xmpp-server/docs/specs/hosted-muc.md
+  s_1f5bb7d03d4de3::t_ee53626bb865de 113-121,156-157,168-169
+ee/packages/xmpp-server/tests/integration/muc.spec.ts
+  s_1f5bb7d03d4de3::t_ee53626bb865de 4,185,190-191,193-194,200-201,203-206
+ee/packages/xmpp-server/src/service/XMPPServerService.ts
+  s_1f5bb7d03d4de3::t_ee53626bb865de 689-690
+ee/packages/xmpp-server/src/muc/MucService.spec.ts
+  s_1f5bb7d03d4de3::t_ee53626bb865de 31,220-284
+ee/packages/xmpp-server/docs/architecture.md
+  s_1f5bb7d03d4de3::t_ee53626bb865de 84-85,189-190
+ee/packages/xmpp-server/src/muc/MucService.ts
+  s_1f5bb7d03d4de3::t_ee53626bb865de 5,9,14-23,106-109,127-133,195
+ee/packages/xmpp-server/src/muc/MucRoom.spec.ts
+  s_1f5bb7d03d4de3::t_ee53626bb865de 395-431
+ee/packages/xmpp-server/src/xml/errors.ts
+  s_1f5bb7d03d4de3::t_ee53626bb865de 26-33
+ee/packages/xmpp-server/src/events.ts
+  s_1f5bb7d03d4de3::t_ee53626bb865de 26-28,54
+ee/packages/xmpp-server/tests/end-to-end/hosted-muc.spec.ts
+  s_1f5bb7d03d4de3::t_ee53626bb865de 6,497-534
+ee/packages/xmpp-server/src/muc/stanzas.ts
+  s_1f5bb7d03d4de3::t_ee53626bb865de 13
+ee/packages/xmpp-server/src/s2s/S2SManager.spec.ts
+  s_1f5bb7d03d4de3::t_ee53626bb865de 84
+ee/packages/xmpp-server/src/XMPPServer.ts
+  s_1f5bb7d03d4de3::t_ee53626bb865de 7,63,353-361
+ee/packages/xmpp-server/src/muc/MucRoom.ts
+  s_1f5bb7d03d4de3::t_ee53626bb865de 4,40,286-297,310
+.changeset/xmpp-hosted-room-ghosts.md
+  s_1f5bb7d03d4de3::t_ee53626bb865de 1-5
+ee/packages/xmpp-server/src/s2s/S2SManager.ts
+  s_1f5bb7d03d4de3::t_ee53626bb865de 285,287
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "881aeaedb2c789d1e42aa93dfe25440638ef50a3",
+  "prompts": {},
+  "sessions": {
+    "s_1f5bb7d03d4de3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2994072c-6d46-46ee-bb8d-220e635211fd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
