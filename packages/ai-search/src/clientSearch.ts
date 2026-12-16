@@ -78,7 +78,8 @@ const normalizeDate = (rawValue: string): string | undefined => {
 	}
 
 	const [year, month, day] = value.split('-').map(Number);
-	const parsed = new Date(Date.UTC(year, month - 1, day));
+	const parsed = new Date(0);
+	parsed.setUTCFullYear(year, month - 1, day);
 
 	// Reject calendar overflows like 2026-02-31 that Date.parse silently rolls into the next month.
 	if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) {
