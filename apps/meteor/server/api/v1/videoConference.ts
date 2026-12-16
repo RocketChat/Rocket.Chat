@@ -21,6 +21,7 @@ import {
 import { availabilityErrors } from '../../../lib/videoConference/constants';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
+import { allowsRinging } from '../../lib/videoConference/allowsRinging';
 import { canStartConference } from '../../lib/videoConference/canStartConference';
 import { videoConfProviders } from '../../lib/videoConfProviders';
 import { API } from '../api';
@@ -242,7 +243,7 @@ API.v1.post(
 				throw new Error(availabilityErrors.NOT_ACTIVE);
 			}
 
-			const allowRinging = Boolean(requestRinging) && (await hasPermissionAsync(this.user, 'videoconf-ring-users'));
+			const allowRinging = await allowsRinging(this.user, requestRinging);
 
 			return API.v1.success({
 				data: {
