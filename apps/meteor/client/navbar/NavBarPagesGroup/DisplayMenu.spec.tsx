@@ -6,6 +6,7 @@ import { axe } from 'jest-axe';
 
 import { usePersistCategoriesMutation } from '../../sidebar/categories/hooks/usePersistCategoriesMutation';
 import { useUserSidebarCategories } from '../../sidebar/categories/hooks/useUserSidebarCategories';
+import { useLiftedActivityFilters } from '../../sidebar/hooks/useLiftedActivityFilters';
 import DisplayMenu from './DisplayMenu';
 
 jest.mock('../../sidebar/categories/hooks/usePersistCategoriesMutation', () => ({
@@ -56,6 +57,7 @@ beforeEach(() => {
 	mutate.mockClear();
 	jest.mocked(usePersistCategoriesMutation).mockReturnValue({ mutate } as any);
 	withCategories(STATIC_GROUPS.map((id) => ({ _id: id, name: id, default: true, activityFilterHours: 168 })));
+	useLiftedActivityFilters.setState({ liftedFilters: {} });
 });
 
 const openMenu = async (sidebarShowUnread = false) => {
@@ -113,6 +115,15 @@ describe('the Display menu', () => {
 		for (const id of STATIC_GROUPS) {
 			expect(persisted().find((entry) => entry._id === id)?.activityFilterHours).toBe(720);
 		}
+	});
+
+	it('drops the lifts of every group it writes to, even when the window does not change', async () => {
+		useLiftedActivityFilters.setState({ liftedFilters: { Channels: 168, Teams: 24, Custom: 24 } });
+		await openAllGroups();
+
+		await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Last 7 days' }));
+
+		expect(useLiftedActivityFilters.getState().liftedFilters).toEqual({ Custom: 24 });
 	});
 
 	it('disables the unread toggles while the Unread group is on', async () => {

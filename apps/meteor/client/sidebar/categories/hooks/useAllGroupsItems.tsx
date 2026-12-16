@@ -4,6 +4,7 @@ import { useUserPreference } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useLiftedActivityFilters } from '../../hooks/useLiftedActivityFilters';
 import { ACTIVITY_FILTER_PRESETS } from './useActivityFilterItems';
 import { useAllGroupsSettings } from './useAllGroupsSettings';
 
@@ -20,8 +21,9 @@ export const getAllGroupsFilterItemId = (hours: number | undefined): string => `
  */
 export const useAllGroupsItems = () => {
 	const { t } = useTranslation();
-	const { activityFilterHours, showUnreads, keepUnreadsOnTop, setActivityFilterHours, setShowUnreads, setKeepUnreadsOnTop } =
+	const { groupKeys, activityFilterHours, showUnreads, keepUnreadsOnTop, setActivityFilterHours, setShowUnreads, setKeepUnreadsOnTop } =
 		useAllGroupsSettings();
+	const dropLifted = useLiftedActivityFilters((state) => state.dropLifted);
 	// With the Unread group on, the unread rooms are listed there instead, so the toggles have nothing to do.
 	const sidebarShowUnread = useUserPreference<boolean>('sidebarShowUnread', false);
 
@@ -30,10 +32,13 @@ export const useAllGroupsItems = () => {
 			ACTIVITY_FILTER_PRESETS.map(({ hours, label }) => ({
 				id: getAllGroupsFilterItemId(hours),
 				content: t(label),
-				onClick: () => setActivityFilterHours(hours),
+				onClick: () => {
+					dropLifted(groupKeys);
+					setActivityFilterHours(hours);
+				},
 				addon: !activityFilterHours.mixed && activityFilterHours.value === hours ? <Icon name='check' size='x16' /> : undefined,
 			})),
-		[t, activityFilterHours, setActivityFilterHours],
+		[t, groupKeys, activityFilterHours, setActivityFilterHours, dropLifted],
 	);
 
 	// The switches only show the state; the items themselves announce it, so they stay out of the tab order and the tree.

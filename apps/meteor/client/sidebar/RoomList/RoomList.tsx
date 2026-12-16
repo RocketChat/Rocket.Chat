@@ -53,14 +53,16 @@ const RoomList = ({ filterText = '', categories, empty }: RoomListProps) => {
 	const isAnonymous = !userId;
 
 	const { collapsedGroups, handleClick } = useCollapsedGroups();
-	const { liftedFilters, toggleLifted, dropLifted } = useLiftedActivityFilters();
+	const liftedFilters = useLiftedActivityFilters((state) => state.liftedFilters);
+	const toggleLifted = useLiftedActivityFilters((state) => state.toggleLifted);
+	const dropLifted = useLiftedActivityFilters((state) => state.dropLifted);
 	const { groups, groupKeys, filtering } = useRoomList({ collapsedGroups, liftedFilters, filterText, categories });
 	const { announcement, announcementKey, announceActivityFilter } = useActivityFilterAnnouncement(groups);
 	const moveCategory = useMoveCategoryPosition();
 
 	// A window chosen from the menu applies right away, even if the previous one was lifted, and is announced.
 	const chooseActivityFilter = (groupKey: string, activityFilterHours: number | undefined) => {
-		dropLifted(groupKey);
+		dropLifted([groupKey]);
 		announceActivityFilter(groupKey, activityFilterHours);
 	};
 	const virtualizerRef = useRef<VirtualizerHandle>(null);
