@@ -1,4 +1,3 @@
-import { useLanguage } from '@rocket.chat/ui-contexts';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -13,7 +12,6 @@ type PendingChoice = { groupKey: string; activityFilterHours: number | undefined
  */
 export const useActivityFilterAnnouncement = (groups: SidebarRoomListGroup[]) => {
 	const { t } = useTranslation();
-	const language = useLanguage();
 	const [pending, setPending] = useState<PendingChoice>();
 	const [{ announcement, announcementKey }, setAnnouncement] = useState({ announcement: '', announcementKey: 0 });
 
@@ -37,12 +35,12 @@ export const useActivityFilterAnnouncement = (groups: SidebarRoomListGroup[]) =>
 				? t('Inactive_rooms_hidden_in_group', {
 						count: group.inactiveCount,
 						group: title,
-						filter: getActivityFilterLabel(t, language, group.activityFilterHours),
+						filter: getActivityFilterLabel(t, group.activityFilterHours),
 					})
 				: t('Activity_filter_cleared_in_group', { group: title }),
 			announcementKey: previous.announcementKey + 1,
 		}));
-	}, [groups, pending, t, language]);
+	}, [groups, pending, t]);
 
 	return { announcement, announcementKey, announceActivityFilter };
 };

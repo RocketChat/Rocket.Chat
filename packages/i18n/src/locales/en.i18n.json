@@ -567,7 +567,23 @@
   "ActiveSessionsPeak_InfoText": "Highest amount of active connections in the past 30 days",
   "Activity": "Activity",
   "Activity_filter_cleared_in_group": "Filter cleared in {{group}}",
+  "Activity_filter_days": {
+    "one": "{{count}} day",
+    "other": "{{count}} days"
+  },
+  "Activity_filter_hours": {
+    "one": "{{count}} hour",
+    "other": "{{count}} hours"
+  },
   "Activity_filter_label": "{{window}}, filter: {{filter}}",
+  "Activity_filter_window_days": {
+    "one": "{{count}}d",
+    "other": "{{count}}d"
+  },
+  "Activity_filter_window_hours": {
+    "one": "{{count}}h",
+    "other": "{{count}}h"
+  },
   "Actor": "Actor",
   "Add": "Add",
   "Add_a_Message": "Add a message",

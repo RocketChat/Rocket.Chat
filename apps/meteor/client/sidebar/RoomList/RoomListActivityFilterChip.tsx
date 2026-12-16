@@ -2,7 +2,7 @@ import { css } from '@rocket.chat/css-in-js';
 import { Icon, Tag, useStyle } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
-import { useActivityFilterLabel, useActivityFilterWindowLabel } from '../categories/hooks/useActivityFilterItems';
+import { getActivityFilterLabel, getActivityFilterWindowLabel } from '../categories/hooks/useActivityFilterItems';
 
 type RoomListActivityFilterChipProps = {
 	activityFilterHours: number;
@@ -24,8 +24,8 @@ const RoomListActivityFilterChip = ({ activityFilterHours, inactiveCount, applie
 	const { t } = useTranslation();
 	const revealClassName = useStyle(revealWindowOnHeaderHover);
 	// The visible window opens the accessible name, so a speech user can say what they see; the menu's full name follows.
-	const windowLabel = useActivityFilterWindowLabel(activityFilterHours);
-	const filterLabel = useActivityFilterLabel(activityFilterHours);
+	const windowLabel = getActivityFilterWindowLabel(t, activityFilterHours);
+	const filterLabel = getActivityFilterLabel(t, activityFilterHours);
 	const nothingHidden = inactiveCount === 0;
 
 	const title = (() => {

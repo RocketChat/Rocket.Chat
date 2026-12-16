@@ -158,6 +158,8 @@ const makeFilteredGroup = (overrides: Partial<SidebarRoomListGroup> = {}): Sideb
 const FilterAppRoot = mockAppRoot()
 	.withTranslations('en', 'core', {
 		Activity_filter_label: '{{window}}, filter: {{filter}}',
+		Activity_filter_window_days_one: '{{count}}d',
+		Activity_filter_window_days_other: '{{count}}d',
 		Last_24_hours: 'Last 24 hours',
 		Last_7_days: 'Last 7 days',
 		Show_inactive_one: 'Show {{count}} inactive',
