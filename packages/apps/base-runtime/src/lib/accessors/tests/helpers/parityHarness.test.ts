@@ -18,28 +18,28 @@ describe('parityHarness', () => {
 	it('records every emitted request in order, with method and params', async () => {
 		const { sender, emitted } = createRecordingSender();
 
-		await sender({ method: 'bridges:getMessageBridge:doGetById', params: ['a', 'APP_ID'] });
-		await sender({ method: 'bridges:getRoomBridge:doUpdate', params: [{ id: 'r' }, [], 'APP_ID'] });
+		await sender({ method: 'message.getById', params: { messageId: 'a' } });
+		await sender({ method: 'room.update', params: { room: { id: 'r' }, members: [] } });
 
 		assert.deepStrictEqual(emitted(), [
-			{ method: 'bridges:getMessageBridge:doGetById', params: ['a', 'APP_ID'] },
-			{ method: 'bridges:getRoomBridge:doUpdate', params: [{ id: 'r' }, [], 'APP_ID'] },
+			{ method: 'message.getById', params: { messageId: 'a' } },
+			{ method: 'room.update', params: { room: { id: 'r' }, members: [] } },
 		]);
 	});
 
 	it('resolves canned responses by method (value or function) and defaults to null', async () => {
 		const { sender } = createRecordingSender({
-			'bridges:getMessageBridge:doGetById': { id: 'msg-1', text: 'hi' },
-			'bridges:getMessageBridge:doCreate': (call) => (call.params[0] as { text: string }).text,
+			'message.getById': { id: 'msg-1', text: 'hi' },
+			'message.create': (call) => (call.params as { message: { text: string } }).message.text,
 		});
 
-		const got = await sender({ method: 'bridges:getMessageBridge:doGetById', params: ['msg-1', 'APP_ID'] });
+		const got = await sender({ method: 'message.getById', params: { messageId: 'msg-1' } });
 		assert.deepStrictEqual(got.result, { id: 'msg-1', text: 'hi' });
 
-		const created = await sender({ method: 'bridges:getMessageBridge:doCreate', params: [{ text: 'echoed' }, 'APP_ID'] });
+		const created = await sender({ method: 'message.create', params: { message: { text: 'echoed' } } });
 		assert.strictEqual(created.result, 'echoed');
 
-		const uncanned = await sender({ method: 'bridges:getRoomBridge:doGetById', params: ['r', 'APP_ID'] });
+		const uncanned = await sender({ method: 'room.getById', params: { roomId: 'r' } });
 		assert.strictEqual(uncanned.result, null);
 	});
 

@@ -11,7 +11,7 @@ import type * as Messenger from '../../../messenger';
  * host-bound traffic the proxy path did.
  *
  * This harness makes the *emitted wire traffic* of a runtime accessor
- * observable and assertable: every `accessor:*` / `bridges:*` request an
+ * observable and assertable: every request an
  * accessor sends is recorded in order, with its params, so a Phase 1-2 port can
  * be pinned against the exact message sequence documented for its host
  * counterpart.

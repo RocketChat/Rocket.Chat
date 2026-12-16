@@ -16,6 +16,37 @@ import {
 	request,
 } from '../../../protocol/src/framing/jsonrpc';
 import type { AppManager } from '../../../src/server/AppManager';
+import {
+	ApiBridge,
+	AppActivationBridge,
+	AppDetailChangesBridge,
+	CallHistoryBridge,
+	CloudWorkspaceBridge,
+	CommandBridge,
+	ContactBridge,
+	EmailBridge,
+	EnvironmentalVariableBridge,
+	ExperimentalBridge,
+	HttpBridge,
+	LivechatBridge,
+	MessageBridge,
+	ModerationBridge,
+	OutboundMessageBridge,
+	PersistenceBridge,
+	RoleBridge,
+	RoomBridge,
+	SchedulerBridge,
+	ServerSettingBridge,
+	UiInteractionBridge,
+	UploadBridge,
+	UserBridge,
+	VideoConferenceBridge,
+} from '../../../src/server/bridges';
+import { AppResourceBridge } from '../../../src/server/bridges/AppResourceBridge';
+import { InternalBridge } from '../../../src/server/bridges/InternalBridge';
+import { ListenerBridge } from '../../../src/server/bridges/ListenerBridge';
+import { OAuthAppsBridge } from '../../../src/server/bridges/OAuthAppsBridge';
+import { ThreadBridge } from '../../../src/server/bridges/ThreadBridge';
 import type { IParseAppPackageResult } from '../../../src/server/compiler';
 import { AppApiManager } from '../../../src/server/managers';
 import { NodeRuntimeSubprocessController } from '../../../src/server/runtime/node/AppsEngineNodeRuntime';
@@ -63,55 +94,27 @@ describe('BaseRuntimeSubprocessController', () => {
 		{ timeout: 30_000 },
 	);
 
-	it('correctly identifies a call to the message bridge', { timeout: 15_000 }, async () => {
-		const messageBridge = manager.getBridges().getMessageBridge();
-		const doCreateSpy = mock.method(messageBridge, 'doCreate', () => Promise.resolve('random-message-id'));
+	it('runs the handler of a declared procedure and gives the host method the app id of the connection', async () => {
+		const message = { id: 'm1', text: 'Hello World' };
+		const doGetById = mock.method(manager.getBridges().getMessageBridge(), 'doGetById', () => Promise.resolve(message as never));
+		const send = mock.method(controller['messenger'], 'send', () => Promise.resolve());
 
-		const messageParam = {
-			room: { id: '123' },
-			sender: { id: '456' },
-			text: 'Hello World',
-			alias: 'alias',
-			avatarUrl: 'https://avatars.com/123',
-		};
+		await controller['handleIncomingMessage'](request('requestId', 'message.getById', { messageId: 'm1' }));
 
-		const response = await controller['handleBridgeMessage'](
-			request('requestId', 'bridges:getMessageBridge:doCreate', [messageParam, 'APP_ID']),
+		assert.deepStrictEqual(
+			doGetById.mock.calls.map((call) => call.arguments),
+			[['m1', controller['getAppId']()]],
 		);
 
+		const response = send.mock.calls[0].arguments[0];
+
 		assert.ok(isSuccessObject(response));
-
-		const { id, result } = response;
-
-		assert.strictEqual(doCreateSpy.mock.calls.length, 1);
-		assert.deepStrictEqual(doCreateSpy.mock.calls[0].arguments, [messageParam, '9c1d62ca-e40f-456f-8601-17c823a16c68']);
-
-		assert.strictEqual(id, 'requestId');
-		assert.strictEqual(result, 'random-message-id');
-	});
-
-	it('answers an unknown bridge, a non-"do" method and a missing method with METHOD_NOT_FOUND', async () => {
-		for (const method of [
-			'bridges:getNoSuchBridge:doCreate',
-			'bridges:getMessageBridge:create',
-			'bridges:getMessageBridge:doNoSuchMethod',
-		]) {
-			const response = await controller['handleBridgeMessage'](request('requestId', method, []));
-
-			assert.ok(isErrorObject(response), method);
-			assert.strictEqual(response.error.code, METHOD_NOT_FOUND, method);
-		}
-	});
-
-	it('answers params that are not an array with INVALID_PARAMS', async () => {
-		const response = await controller['handleBridgeMessage'](request('requestId', 'bridges:getMessageBridge:doCreate', {}));
-
-		assert.ok(isErrorObject(response));
-		assert.strictEqual(response.error.code, INVALID_PARAMS);
+		assert.strictEqual(response.id, 'requestId');
+		assert.deepStrictEqual(response.result, message);
 	});
 
 	describe('a failure on the host side', () => {
-		const answerOf = async (method: string, params: unknown[] = []) => {
+		const answerOf = async (method: string, params: unknown) => {
 			const send = mock.method(controller['messenger'], 'send', () => Promise.resolve());
 
 			await controller['handleIncomingMessage'](request('requestId', method, params));
@@ -122,9 +125,9 @@ describe('BaseRuntimeSubprocessController', () => {
 		};
 
 		it('answers SERVER_ERROR with the name and stack of an Error that a bridge method throws', async () => {
-			mock.method(manager.getBridges().getMessageBridge(), 'doCreate', () => Promise.reject(new Error('room not found')));
+			mock.method(manager.getBridges().getMessageBridge(), 'doGetById', () => Promise.reject(new Error('room not found')));
 
-			const response = await answerOf('bridges:getMessageBridge:doCreate', [{}, 'APP_ID']);
+			const response = await answerOf('message.getById', { messageId: 'm1' });
 
 			assert.ok(isErrorObject(response));
 			assert.strictEqual(response.error.code, SERVER_ERROR);
@@ -138,7 +141,7 @@ describe('BaseRuntimeSubprocessController', () => {
 				throw new TypeError('bridge unavailable');
 			});
 
-			const response = await answerOf('bridges:getMessageBridge:doCreate', [{}, 'APP_ID']);
+			const response = await answerOf('message.getById', { messageId: 'm1' });
 
 			assert.ok(isErrorObject(response));
 			assert.strictEqual(response.error.code, SERVER_ERROR);
@@ -156,9 +159,9 @@ describe('BaseRuntimeSubprocessController', () => {
 
 		cases.forEach(([label, thrown, text]) => {
 			it(`answers SERVER_ERROR without a stack when a bridge method throws ${label}, and keeps answering`, async () => {
-				mock.method(manager.getBridges().getMessageBridge(), 'doCreate', () => Promise.reject(thrown));
+				mock.method(manager.getBridges().getMessageBridge(), 'doGetById', () => Promise.reject(thrown));
 
-				const failure = await answerOf('bridges:getMessageBridge:doCreate', [{}, 'APP_ID']);
+				const failure = await answerOf('message.getById', { messageId: 'm1' });
 
 				assert.ok(isErrorObject(failure));
 				assert.strictEqual(failure.error.code, SERVER_ERROR);
@@ -166,12 +169,12 @@ describe('BaseRuntimeSubprocessController', () => {
 				assert.strictEqual(failure.error.data?.stack, undefined);
 
 				mock.restoreAll();
-				mock.method(manager.getBridges().getMessageBridge(), 'doCreate', () => Promise.resolve('random-message-id'));
+				mock.method(manager.getBridges().getMessageBridge(), 'doGetById', () => Promise.resolve({ id: 'm1' } as never));
 
-				const next = await answerOf('bridges:getMessageBridge:doCreate', [{}, 'APP_ID']);
+				const next = await answerOf('message.getById', { messageId: 'm1' });
 
 				assert.ok(isSuccessObject(next));
-				assert.strictEqual(next.result, 'random-message-id');
+				assert.deepStrictEqual(next.result, { id: 'm1' });
 			});
 		});
 	});
@@ -502,15 +505,98 @@ describe('BaseRuntimeSubprocessController', () => {
 				assert.strictEqual(doGetAppUser.mock.calls.length, 0);
 			});
 		});
+	});
 
-		it('still runs a bridges: method with the app id in place of APP_ID', async () => {
-			const doCreate = mock.method(manager.getBridges().getMessageBridge(), 'doCreate', () => Promise.resolve('random-message-id'));
+	describe('a bridges: method', () => {
+		/** The class behind each bridge getter of the host; the internal federation bridge is an interface with no class. */
+		const BRIDGE_CLASSES: Record<string, (abstract new (...args: never[]) => object) | undefined> = {
+			getAppActivationBridge: AppActivationBridge,
+			getAppDetailChangesBridge: AppDetailChangesBridge,
+			getAppResourceBridge: AppResourceBridge,
+			getApiBridge: ApiBridge,
+			getCallHistoryBridge: CallHistoryBridge,
+			getCloudWorkspaceBridge: CloudWorkspaceBridge,
+			getCommandBridge: CommandBridge,
+			getContactBridge: ContactBridge,
+			getEmailBridge: EmailBridge,
+			getEnvironmentalVariableBridge: EnvironmentalVariableBridge,
+			getExperimentalBridge: ExperimentalBridge,
+			getHttpBridge: HttpBridge,
+			getInternalBridge: InternalBridge,
+			getInternalFederationBridge: undefined,
+			getListenerBridge: ListenerBridge,
+			getLivechatBridge: LivechatBridge,
+			getMessageBridge: MessageBridge,
+			getModerationBridge: ModerationBridge,
+			getOAuthAppsBridge: OAuthAppsBridge,
+			getOutboundMessageBridge: OutboundMessageBridge,
+			getPersistenceBridge: PersistenceBridge,
+			getRoleBridge: RoleBridge,
+			getRoomBridge: RoomBridge,
+			getSchedulerBridge: SchedulerBridge,
+			getServerSettingBridge: ServerSettingBridge,
+			getThreadBridge: ThreadBridge,
+			getUiInteractionBridge: UiInteractionBridge,
+			getUploadBridge: UploadBridge,
+			getUserBridge: UserBridge,
+			getVideoConferenceBridge: VideoConferenceBridge,
+		};
 
-			const response = await answerOf(request('requestId', 'bridges:getMessageBridge:doCreate', [{}, 'APP_ID']));
+		const namesOf = (prototype: object, pattern: RegExp) => {
+			const names = new Set<string>();
 
-			assert.deepStrictEqual(doCreate.mock.calls[0].arguments, [{}, controller['getAppId']()]);
-			assert.ok(isSuccessObject(response));
-			assert.strictEqual(response.result, 'random-message-id');
+			for (let proto: object | null = prototype; proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
+				Object.getOwnPropertyNames(proto)
+					.filter((name) => pattern.test(name) && typeof Object.getOwnPropertyDescriptor(proto, name)?.value === 'function')
+					.forEach((name) => names.add(name));
+			}
+
+			return [...names];
+		};
+
+		it('knows the class behind every bridge getter of the host', () => {
+			const getters = [...namesOf(Object.getPrototypeOf(manager.getBridges()), /^get\w+Bridge$/), 'getAppResourceBridge'];
+
+			assert.deepStrictEqual(getters.sort(), Object.keys(BRIDGE_CLASSES).sort());
+		});
+
+		it('answers METHOD_NOT_FOUND to each do* method of each bridge, and runs no host method', async () => {
+			const methods = Object.entries(BRIDGE_CLASSES).flatMap(([getter, BridgeClass]) =>
+				BridgeClass
+					? namesOf(BridgeClass.prototype, /^do/).map((method) => ({
+							name: `${getter}:${method}`,
+							prototype: BridgeClass.prototype,
+							method,
+						}))
+					: [],
+			);
+			const names = methods.map(({ name }) => name);
+
+			assert.ok(names.includes('getMessageBridge:doGetById'));
+			assert.ok(names.includes('getAppActivationBridge:doAppAdded'));
+			assert.ok(names.includes('getAppResourceBridge:doProvideSlashCommand'));
+			assert.ok(names.length >= 150, `${names.length} methods`);
+
+			const spies = methods.map(({ prototype, method }) =>
+				mock.method(prototype as Record<string, () => unknown>, method, () => undefined),
+			);
+			const send = mock.method(controller['messenger'], 'send', () => Promise.resolve());
+
+			for (const name of names) {
+				await controller['handleIncomingMessage'](request('requestId', `bridges:${name}`, [{}, controller['getAppId']()]));
+			}
+
+			assert.strictEqual(send.mock.calls.length, names.length);
+			send.mock.calls.forEach((call, index) => {
+				const response = call.arguments[0];
+
+				assert.ok(isErrorObject(response), names[index]);
+				assert.strictEqual(response.error.code, METHOD_NOT_FOUND, names[index]);
+			});
+			assert.deepStrictEqual(
+				names.filter((_name, index) => spies[index].mock.calls.length > 0),
+				[],
+			);
 		});
 	});
 });

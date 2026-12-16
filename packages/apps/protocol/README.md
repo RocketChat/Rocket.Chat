@@ -7,14 +7,11 @@ subprocess (`packages/apps/base-runtime/`, run by `node-runtime`).
   building on [ADR 0006](../../../docs/adr/0006-ipc-channel-transport.md) for the transport and
   [ADR 0004](../../../docs/adr/0004-in-house-jsonrpc-types-plain-msgpack-envelopes.md) for the
   envelope
-- **Design detail and delivery plan:**
-  [`docs/proposals/apps-runtime-sdk-ipc`](../../../docs/proposals/apps-runtime-sdk-ipc/README.md)
 
 > **Status: this project holds the control frames, the JSON-RPC envelope, the error codes, the two
 > serialization modules, the RPC machinery and the app→host contract.** The contract declares every
-> domain that the subprocess calls. E deletes the legacy `bridges:` path, which the subprocess no
-> longer sends (see ADR 0014 and the delivery plan). Everything marked ⏳ is a decision of ADR 0014
-> that a later pull request delivers.
+> domain that the subprocess calls, and the host serves no other app→host method. Everything marked
+> ⏳ is a decision of ADR 0014 that a follow-up delivers.
 
 ## Channels
 
@@ -60,11 +57,8 @@ HOST ──request──▶ APP
   _zPING                                      bare string, liveness (10s, 1s timeout, 4 misses → restart)
 
 APP ──request──▶ HOST
-  legacy  bridges:{getXBridge}:{do*}          positional params with an 'APP_ID' sentinel; the
-                                              host still answers it, but the subprocess no longer
-                                              sends it. ⏳ E deletes it
-  now     {domain}.{procedure}                one named object as params, declared in a contract;
-                                              every domain
+  {domain}.{procedure}                        one named object as params, declared in a contract;
+                                              any other method answers -32601
 
 APP ──notification──▶ HOST
   runtime.ready                               params {}
@@ -95,16 +89,15 @@ dispatch key. (`api:call` also folds `httpMethod` into params, because an API pa
   names for the five flattened families are not scheduled (ADR 0014, follow-ups).
 - **App→host** uses a dotted procedure path, `domain.procedure`, for example `role.getCustomRoles`.
   The wire method is the path verbatim, and the host looks it up in one map. A domain or a
-  procedure name holds no dot. ⏳ The host still answers the `bridges:{getXBridge}:{do*}` methods
-  until E deletes them.
+  procedure name holds no dot. A method outside the contract, such as the former
+  `bridges:{getXBridge}:{do*}` names, answers `-32601` and runs no host method.
 
 ### Direction asymmetries
 
 - **App→host responses carry `{ value, logs? }`.** Host→app responses carry the raw value. Only the
   subprocess produces app logs.
 - **App→host params are validated against the contract.** `dispatch` runs the input schema of the
-  procedure before the handler. ⏳ The `bridges:` methods stay unvalidated until E deletes them.
-  Host→app payloads are self-sent and covered by types alone.
+  procedure before the handler. Host→app payloads are self-sent and covered by types alone.
 
 ### Caller identity
 
@@ -112,8 +105,7 @@ On a contract path the app id does not cross the wire. Each handler reads `ctx.a
 controller sets from the connection. No input declares a field named `appId`, and a field whose
 value reads `'APP_ID'` reaches the handler unchanged.
 
-On a `bridges:` method the host still takes the caller identity from the `'APP_ID'` sentinel in the
-positional params. ⏳ E deletes that path. An app id that the app supplies as an argument is a
+An app id that the app supplies as an argument is a
 `targetAppId` field of the input, for example in `user.deleteUsersCreatedByApp` and the three
 `moderation` procedures.
 

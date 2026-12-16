@@ -1,0 +1,8730 @@
+{
+	"roleRead.getOneByIdOrName": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "role",
+					"method": "getOneByIdOrName",
+					"args": [
+						"admin",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "admin",
+						"name": "admin",
+						"description": "the admin role"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "admin",
+					"name": "admin",
+					"description": "the admin role"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"roleRead.getCustomRoles": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "role",
+					"method": "getCustomRoles",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "admin",
+							"name": "admin",
+							"description": "the admin role"
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "admin",
+						"name": "admin",
+						"description": "the admin role"
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"emailCreator.send": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "email",
+					"method": "sendEmail",
+					"args": [
+						{
+							"to": [
+								"a@b.c",
+								"d@e.f"
+							],
+							"from": "x@y.z",
+							"subject": "s",
+							"text": "t",
+							"headers": {
+								"X-Test": {
+									"nested": [
+										"1"
+									]
+								}
+							}
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"messageRead.getById": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "getById",
+					"args": [
+						"m1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "m1",
+						"room": {
+							"id": "r1"
+						},
+						"sender": {
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						},
+						"text": "hi"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "m1",
+					"room": {
+						"id": "r1"
+					},
+					"sender": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					},
+					"text": "hi"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"modifyUpdater.message": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "getById",
+					"args": [
+						"m1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "m1",
+						"room": {
+							"id": "r1"
+						},
+						"sender": {
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						},
+						"text": "hi"
+					}
+				}
+			]
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			]
+		}
+	},
+	"modifyExtender.extendMessage": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "getById",
+					"args": [
+						"m1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "m1",
+						"room": {
+							"id": "r1"
+						},
+						"sender": {
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						},
+						"text": "hi"
+					}
+				}
+			]
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			]
+		}
+	},
+	"modifyCreator.finish": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "create",
+					"args": [
+						{
+							"room": {
+								"id": "r1"
+							},
+							"sender": {
+								"id": "u1",
+								"username": "user",
+								"name": "User"
+							},
+							"text": "hi"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "created-id"
+				}
+			],
+			"outcome": {
+				"value": "created-id"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": "null"
+			}
+		}
+	},
+	"modifyUpdater.finish": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "update",
+					"args": [
+						{
+							"id": "m1",
+							"editor": {
+								"id": "u1",
+								"username": "user",
+								"name": "User"
+							},
+							"text": "new"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"modifyExtender.finish": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "update",
+					"args": [
+						{
+							"id": "m1",
+							"room": {
+								"id": "r1"
+							},
+							"sender": {
+								"id": "u1",
+								"username": "user",
+								"name": "User"
+							},
+							"text": "hi",
+							"editor": {
+								"id": "u1",
+								"username": "user",
+								"name": "User"
+							},
+							"attachments": []
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"notifier.notifyUser": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "notifyUser",
+					"args": [
+						{
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						},
+						{
+							"id": "m1",
+							"room": {
+								"id": "r1"
+							},
+							"sender": {
+								"id": "u1",
+								"username": "user",
+								"name": "User"
+							},
+							"text": "hi"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"notifier.notifyRoom": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "notifyRoom",
+					"args": [
+						{
+							"id": "r1"
+						},
+						{
+							"id": "m1",
+							"room": {
+								"id": "r1"
+							},
+							"sender": {
+								"id": "u1",
+								"username": "user",
+								"name": "User"
+							},
+							"text": "hi"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"notifier.typing and the stop function": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "typing",
+					"args": [
+						{
+							"id": "r1",
+							"username": "bot",
+							"scope": "room",
+							"isTyping": true
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "message",
+					"method": "typing",
+					"args": [
+						{
+							"id": "r1",
+							"username": "bot",
+							"scope": "room",
+							"isTyping": false
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				},
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				},
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"modifyDeleter.deleteMessage": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "delete",
+					"args": [
+						{
+							"id": "m1",
+							"room": {
+								"id": "r1"
+							},
+							"sender": {
+								"id": "u1",
+								"username": "user",
+								"name": "User"
+							},
+							"text": "hi"
+						},
+						{
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"messageUpdater.addReaction": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "addReaction",
+					"args": [
+						"m1",
+						"u1",
+						":smile:"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"messageUpdater.removeReaction": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "removeReaction",
+					"args": [
+						"m1",
+						"u1",
+						":smile:"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"modifyCreator.finish for a room": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "create",
+					"args": [
+						{
+							"type": "c",
+							"creator": {
+								"id": "u1",
+								"username": "user",
+								"name": "User"
+							},
+							"slugifiedName": "room",
+							"displayName": "Room"
+						},
+						[
+							"a"
+						],
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "created-room-id"
+				}
+			],
+			"outcome": {
+				"value": "created-room-id"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": "null"
+			}
+		}
+	},
+	"roomRead.getById": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "getById",
+					"args": [
+						"r1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "r1"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "r1"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"modifyUpdater.room": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "getById",
+					"args": [
+						"r1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "r1"
+					}
+				}
+			]
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			]
+		}
+	},
+	"modifyExtender.extendRoom": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "getById",
+					"args": [
+						"r1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "r1"
+					}
+				}
+			]
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			]
+		}
+	},
+	"roomRead.getByName": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "getByName",
+					"args": [
+						"general",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "r1"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "r1"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"roomRead.getCreatorUserById": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "getCreatorById",
+					"args": [
+						"r1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "u1",
+					"username": "user",
+					"name": "User"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"roomRead.getCreatorUserByName": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "getCreatorByName",
+					"args": [
+						"general",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "u1",
+					"username": "user",
+					"name": "User"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"roomRead.getDirectByUsernames": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "getDirectByUsernames",
+					"args": [
+						[
+							"a",
+							"b"
+						],
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "r1"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "r1"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"roomRead.getMembers": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "getMembers",
+					"args": [
+						"r1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"roomRead.getAllRooms": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "getAllRooms",
+					"args": [
+						{
+							"teams": true
+						},
+						{
+							"limit": 100,
+							"skip": 0
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "r1"
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "r1"
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"modifyUpdater.finish for a room": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "update",
+					"args": [
+						{
+							"id": "r1",
+							"displayName": "Renamed"
+						},
+						[
+							"a"
+						],
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"modifyExtender.finish for a room": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "update",
+					"args": [
+						{
+							"id": "r1",
+							"customFields": {
+								"key": "value"
+							}
+						},
+						[
+							"user"
+						],
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"modifyCreator.finish for a discussion": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "createDiscussion",
+					"args": [
+						{
+							"creator": {
+								"id": "u1",
+								"username": "user",
+								"name": "User"
+							},
+							"parentRoom": {
+								"id": "r1"
+							},
+							"slugifiedName": "discussion",
+							"displayName": "Discussion",
+							"type": "p"
+						},
+						{
+							"id": "m1",
+							"room": {
+								"id": "r1"
+							},
+							"sender": {
+								"id": "u1",
+								"username": "user",
+								"name": "User"
+							},
+							"text": "hi"
+						},
+						"hi",
+						[
+							"a"
+						],
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "created-discussion-id"
+				}
+			],
+			"outcome": {
+				"value": "created-discussion-id"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": "null"
+			}
+		}
+	},
+	"modifyDeleter.deleteRoom": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "delete",
+					"args": [
+						"r1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"roomRead.getModerators": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "getModerators",
+					"args": [
+						"r1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"roomRead.getOwners": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "getOwners",
+					"args": [
+						"r1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"roomRead.getLeaders": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "getLeaders",
+					"args": [
+						"r1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"roomRead.getMessages": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "getMessages",
+					"args": [
+						"r1",
+						{
+							"limit": 100,
+							"showThreadMessages": true
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "m1"
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "m1"
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"modifyDeleter.removeUsersFromRoom": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "removeUsers",
+					"args": [
+						"r1",
+						[
+							"a",
+							"b"
+						],
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"roomRead.getUnreadByUser": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "getUnreadByUser",
+					"args": [
+						"r1",
+						"u1",
+						{
+							"limit": 100,
+							"sort": {
+								"createdAt": "asc"
+							},
+							"skip": 0,
+							"showThreadMessages": true
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "m1"
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "m1"
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"roomRead.getUserUnreadMessageCount": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "room",
+					"method": "getUserUnreadMessageCount",
+					"args": [
+						"r1",
+						"u1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": 3
+				}
+			],
+			"outcome": {
+				"value": 3
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"userRead.getById": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "getById",
+					"args": [
+						"u1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "u1",
+					"username": "user",
+					"name": "User"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"userRead.getByUsername": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "getByUsername",
+					"args": [
+						"user",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "u1",
+					"username": "user",
+					"name": "User"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"userRead.getBySipExtension": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "getBySipExtension",
+					"args": [
+						"100",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "u1",
+					"username": "user",
+					"name": "User"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"userRead.getAppUser without an argument": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "getAppUser",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "u1",
+					"username": "user",
+					"name": "User"
+				}
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "getAppUser",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "u1",
+					"username": "user",
+					"name": "User"
+				}
+			}
+		}
+	},
+	"modifyCreator.finish for a message without a sender": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "create",
+					"args": [
+						{
+							"room": {
+								"id": "r1"
+							},
+							"text": "hi",
+							"sender": {
+								"id": "u1",
+								"username": "user",
+								"name": "User"
+							}
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "user",
+					"method": "getAppUser",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				},
+				{
+					"result": "created-id"
+				}
+			],
+			"outcome": {
+				"value": "created-id"
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "getAppUser",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				},
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": "null"
+			}
+		}
+	},
+	"notifier.notifyUser without a sender": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "notifyUser",
+					"args": [
+						{
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						},
+						{
+							"room": {
+								"id": "r1"
+							},
+							"text": "hi",
+							"sender": {
+								"id": "u1",
+								"username": "user",
+								"name": "User"
+							}
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "user",
+					"method": "getAppUser",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				},
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "getAppUser",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				},
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"notifier.notifyRoom without a sender": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "notifyRoom",
+					"args": [
+						{
+							"id": "r1"
+						},
+						{
+							"room": {
+								"id": "r1"
+							},
+							"text": "hi",
+							"sender": {
+								"id": "u1",
+								"username": "user",
+								"name": "User"
+							}
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "user",
+					"method": "getAppUser",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				},
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "getAppUser",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				},
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"notifier.typing without a username": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "typing",
+					"args": [
+						{
+							"id": "r1",
+							"scope": "room",
+							"username": "User",
+							"isTyping": true
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "message",
+					"method": "typing",
+					"args": [
+						{
+							"id": "r1",
+							"scope": "room",
+							"username": "User",
+							"isTyping": false
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "user",
+					"method": "getAppUser",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				},
+				{
+					"result": null
+				},
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "getAppUser",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				},
+				{
+					"result": null
+				},
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"uploadCreator.uploadBuffer without a user": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "getAppUser",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "upload",
+					"method": "createUpload",
+					"args": [
+						{
+							"name": "f",
+							"size": 2,
+							"rid": "r1",
+							"userId": "u1",
+							"visitorToken": {
+								"$undefined": true
+							}
+						},
+						{
+							"$bytes": "AQI=",
+							"$class": "Uint8Array"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				},
+				{
+					"result": {
+						"id": "up1",
+						"name": "f.txt",
+						"size": 3,
+						"type": "text/plain",
+						"room": {
+							"id": "r1"
+						}
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "up1",
+					"name": "f.txt",
+					"size": 3,
+					"type": "text/plain",
+					"room": {
+						"id": "r1"
+					}
+				}
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "getAppUser",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				},
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"modifyCreator.finish for a user": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "create",
+					"args": [
+						{
+							"username": "bot",
+							"name": "Bot"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "created-user-id"
+				}
+			],
+			"outcome": {
+				"value": "created-user-id"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": "null"
+			}
+		}
+	},
+	"modifyCreator.finish for a bot user without an app id": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "create",
+					"args": [
+						{
+							"username": "bot",
+							"name": "Bot",
+							"type": "bot"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "created-user-id"
+				}
+			],
+			"outcome": {
+				"value": "created-user-id"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": "null"
+			}
+		}
+	},
+	"modifyCreator.finish for a bot user with the app id of the connection": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "create",
+					"args": [
+						{
+							"username": "bot",
+							"name": "Bot",
+							"type": "bot",
+							"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "created-user-id"
+				}
+			],
+			"outcome": {
+				"value": "created-user-id"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": "null"
+			}
+		}
+	},
+	"modifyCreator.finish for a bot user with the app id of another app": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "create",
+					"args": [
+						{
+							"username": "bot",
+							"name": "Bot",
+							"type": "bot",
+							"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "created-user-id"
+				}
+			],
+			"outcome": {
+				"value": "created-user-id"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": "null"
+			}
+		}
+	},
+	"userUpdater.updateStatusText": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "update",
+					"args": [
+						{
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						},
+						{
+							"statusText": "brb"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"userUpdater.updateStatus": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "update",
+					"args": [
+						{
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						},
+						{
+							"statusText": "brb",
+							"status": "away"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"userUpdater.updateBio": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "update",
+					"args": [
+						{
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						},
+						{
+							"bio": "a bio"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"userUpdater.updateCustomFields": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "update",
+					"args": [
+						{
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						},
+						{
+							"customFields": {
+								"team": "a",
+								"nested": {
+									"n": 1
+								}
+							}
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"userRead.getUserUnreadMessageCount": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "getUserUnreadMessageCount",
+					"args": [
+						"u1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": 4
+				}
+			],
+			"outcome": {
+				"value": 4
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"userRead.getUserRoomIds": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "getUserRoomIds",
+					"args": [
+						"u1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						"r1"
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					"r1"
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"modifyDeleter.deleteUsers": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "deleteUsersCreatedByApp",
+					"args": [
+						"other-app",
+						"bot"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"userUpdater.deactivate": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "deactivate",
+					"args": [
+						"u1",
+						true,
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"userUpdater.setActiveState": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "setActiveState",
+					"args": [
+						"u1",
+						{
+							"statusDefault": "busy",
+							"statusSource": "manual",
+							"statusText": "focus",
+							"statusExpiresAt": {
+								"$date": "1970-01-02T00:00:00.000Z"
+							},
+							"statusId": "s1"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"userUpdater.endActiveState with a status id": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "endActiveState",
+					"args": [
+						"u1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						"s1"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"userUpdater.endActiveState without a status id": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "endActiveState",
+					"args": [
+						"u1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"$undefined": true
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"livechatRead.isOnline without a department": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "isOnline",
+					"args": [
+						{
+							"$undefined": true
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatRead.isOnline with a department": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "isOnline",
+					"args": [
+						"d1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatRead.isOnlineAsync without a department": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "isOnlineAsync",
+					"args": [
+						{
+							"$undefined": true
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatRead.isOnlineAsync with a department": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "isOnlineAsync",
+					"args": [
+						"d1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"modifyCreator.finish for a livechat message of a visitor": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "createMessage",
+					"args": [
+						{
+							"room": {
+								"id": "lr1",
+								"type": "l",
+								"visitor": {
+									"id": "v1",
+									"token": "tok",
+									"username": "visitor",
+									"name": "Visitor"
+								}
+							},
+							"visitor": {
+								"id": "v1",
+								"token": "tok",
+								"username": "visitor",
+								"name": "Visitor"
+							},
+							"text": "hi",
+							"token": "tok"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "created-livechat-message-id"
+				}
+			],
+			"outcome": {
+				"value": "created-livechat-message-id"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": "null"
+			}
+		}
+	},
+	"modifyCreator.finish for a livechat message with a token and no visitor": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "createMessage",
+					"args": [
+						{
+							"room": {
+								"id": "lr1",
+								"type": "l",
+								"visitor": {
+									"id": "v1",
+									"token": "tok",
+									"username": "visitor",
+									"name": "Visitor"
+								}
+							},
+							"text": "hi",
+							"token": "tok"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "created-livechat-message-id"
+				}
+			],
+			"outcome": {
+				"value": "created-livechat-message-id"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": "null"
+			}
+		}
+	},
+	"modifyCreator.finish for a livechat message of an agent": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "message",
+					"method": "create",
+					"args": [
+						{
+							"room": {
+								"id": "lr1",
+								"type": "l",
+								"visitor": {
+									"id": "v1",
+									"token": "tok",
+									"username": "visitor",
+									"name": "Visitor"
+								}
+							},
+							"sender": {
+								"id": "u1",
+								"username": "user",
+								"name": "User"
+							},
+							"text": "hi"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "created-id"
+				}
+			],
+			"outcome": {
+				"value": "created-id"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": "null"
+			}
+		}
+	},
+	"livechatCreator.createVisitor": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "createVisitor",
+					"args": [
+						{
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "created-visitor-id"
+				}
+			],
+			"outcome": {
+				"value": "created-visitor-id"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatCreator.createAndReturnVisitor": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "createAndReturnVisitor",
+					"args": [
+						{
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor",
+							"externalIds": [
+								{
+									"entityId": "e1",
+									"metadata": {
+										"username": "@v"
+									},
+									"appId": "x"
+								}
+							]
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "v1",
+						"token": "tok",
+						"username": "visitor",
+						"name": "Visitor"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "v1",
+					"token": "tok",
+					"username": "visitor",
+					"name": "Visitor"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatRead.getLivechatVisitors": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "findVisitors",
+					"args": [
+						{
+							"name": "Visitor"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor"
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "v1",
+						"token": "tok",
+						"username": "visitor",
+						"name": "Visitor"
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatRead.getLivechatVisitorById": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "findVisitorById",
+					"args": [
+						"v1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "v1",
+						"token": "tok",
+						"username": "visitor",
+						"name": "Visitor"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "v1",
+					"token": "tok",
+					"username": "visitor",
+					"name": "Visitor"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatRead.getLivechatVisitorByEmail": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "findVisitorByEmail",
+					"args": [
+						"a@b.c",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "v1",
+						"token": "tok",
+						"username": "visitor",
+						"name": "Visitor"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "v1",
+					"token": "tok",
+					"username": "visitor",
+					"name": "Visitor"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatRead.getLivechatVisitorByToken": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "findVisitorByToken",
+					"args": [
+						"tok",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "v1",
+						"token": "tok",
+						"username": "visitor",
+						"name": "Visitor"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "v1",
+					"token": "tok",
+					"username": "visitor",
+					"name": "Visitor"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatRead.getLivechatVisitorByPhoneNumber": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "findVisitorByPhoneNumber",
+					"args": [
+						"+1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "v1",
+						"token": "tok",
+						"username": "visitor",
+						"name": "Visitor"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "v1",
+					"token": "tok",
+					"username": "visitor",
+					"name": "Visitor"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatCreator.resolveVisitor without contact data": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "resolveVisitor",
+					"args": [
+						{
+							"entityId": "e1",
+							"metadata": {
+								"username": "@v"
+							}
+						},
+						{
+							"$undefined": true
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "v1",
+						"token": "tok",
+						"username": "visitor",
+						"name": "Visitor"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "v1",
+					"token": "tok",
+					"username": "visitor",
+					"name": "Visitor"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatCreator.resolveVisitor with contact data": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "resolveVisitor",
+					"args": [
+						{
+							"entityId": "e1",
+							"metadata": {
+								"username": "@v"
+							}
+						},
+						{
+							"phone": "+1"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "v1",
+						"token": "tok",
+						"username": "visitor",
+						"name": "Visitor"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "v1",
+					"token": "tok",
+					"username": "visitor",
+					"name": "Visitor"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatCreator.resolveVisitor with the app id of another app in the external id, without contact data": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "resolveVisitor",
+					"args": [
+						{
+							"entityId": "e1",
+							"metadata": {
+								"username": "@v"
+							}
+						},
+						{
+							"$undefined": true
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "v1",
+						"token": "tok",
+						"username": "visitor",
+						"name": "Visitor"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "v1",
+					"token": "tok",
+					"username": "visitor",
+					"name": "Visitor"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatCreator.resolveVisitor with the app id of another app in the external id, with contact data": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "resolveVisitor",
+					"args": [
+						{
+							"entityId": "e1",
+							"metadata": {
+								"username": "@v"
+							}
+						},
+						{
+							"phone": "+1"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "v1",
+						"token": "tok",
+						"username": "visitor",
+						"name": "Visitor"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "v1",
+					"token": "tok",
+					"username": "visitor",
+					"name": "Visitor"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatUpdater.transferVisitor": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "transferVisitor",
+					"args": [
+						{
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor"
+						},
+						{
+							"currentRoom": {
+								"id": "lr1",
+								"type": "l",
+								"visitor": {
+									"id": "v1",
+									"token": "tok",
+									"username": "visitor",
+									"name": "Visitor"
+								}
+							},
+							"targetAgent": {
+								"id": "u1",
+								"username": "user",
+								"name": "User"
+							},
+							"targetDepartment": "d1"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatCreator.createVisitor with a visitor without a token": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "createVisitor",
+					"args": [
+						{
+							"id": "v1",
+							"username": "visitor",
+							"name": "Visitor"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "created-visitor-id"
+				}
+			],
+			"outcome": {
+				"value": "created-visitor-id"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatRead.getLivechatRooms with a visitor without a token": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "findRooms",
+					"args": [
+						{
+							"id": "v1",
+							"username": "visitor",
+							"name": "Visitor"
+						},
+						{
+							"$undefined": true
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "lr1",
+							"type": "l",
+							"visitor": {
+								"id": "v1",
+								"token": "tok",
+								"username": "visitor",
+								"name": "Visitor"
+							}
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "lr1",
+						"type": "l",
+						"visitor": {
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor"
+						}
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatCreator.createRoom with a visitor as the host shapes it": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "createRoom",
+					"args": [
+						{
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor",
+							"phone": null,
+							"visitorEmails": null,
+							"status": "online",
+							"livechatData": {},
+							"_unmappedProperties_": {}
+						},
+						{
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"$undefined": true
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "lr1",
+						"type": "l",
+						"visitor": {
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor"
+						}
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "lr1",
+					"type": "l",
+					"visitor": {
+						"id": "v1",
+						"token": "tok",
+						"username": "visitor",
+						"name": "Visitor"
+					}
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatUpdater.closeRoom with a room as the host shapes it": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "closeRoom",
+					"args": [
+						{
+							"id": "lr1",
+							"type": "l",
+							"visitor": {
+								"id": "v1",
+								"token": "tok",
+								"username": "visitor",
+								"name": "Visitor",
+								"phone": null,
+								"visitorEmails": null,
+								"status": "online",
+								"livechatData": {},
+								"_unmappedProperties_": {}
+							}
+						},
+						"bye",
+						{
+							"$undefined": true
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatUpdater.transferVisitor with a visitor and a room as the host shapes them": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "transferVisitor",
+					"args": [
+						{
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor",
+							"phone": null,
+							"visitorEmails": null,
+							"status": "online",
+							"livechatData": {},
+							"_unmappedProperties_": {}
+						},
+						{
+							"currentRoom": {
+								"id": "lr1",
+								"type": "l",
+								"visitor": {
+									"id": "v1",
+									"token": "tok",
+									"username": "visitor",
+									"name": "Visitor",
+									"phone": null,
+									"visitorEmails": null,
+									"status": "online",
+									"livechatData": {},
+									"_unmappedProperties_": {}
+								}
+							},
+							"targetDepartment": "d1"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatUpdater.updateVisitorExternalId": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "updateVisitorExternalId",
+					"args": [
+						"v1",
+						{
+							"entityId": "e1",
+							"metadata": {
+								"username": "@v"
+							}
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "v1",
+						"token": "tok",
+						"username": "visitor",
+						"name": "Visitor"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "v1",
+					"token": "tok",
+					"username": "visitor",
+					"name": "Visitor"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatUpdater.updateVisitorExternalId with the app id of another app in the external id": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "updateVisitorExternalId",
+					"args": [
+						"v1",
+						{
+							"entityId": "e1",
+							"metadata": {
+								"username": "@v"
+							}
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "v1",
+						"token": "tok",
+						"username": "visitor",
+						"name": "Visitor"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "v1",
+					"token": "tok",
+					"username": "visitor",
+					"name": "Visitor"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatCreator.createRoom without extra params": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "createRoom",
+					"args": [
+						{
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor"
+						},
+						{
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"$undefined": true
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "lr1",
+						"type": "l",
+						"visitor": {
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor"
+						}
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "lr1",
+					"type": "l",
+					"visitor": {
+						"id": "v1",
+						"token": "tok",
+						"username": "visitor",
+						"name": "Visitor"
+					}
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatCreator.createRoom with extra params": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "createRoom",
+					"args": [
+						{
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor"
+						},
+						{
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"source": {
+								"type": "app",
+								"label": "L"
+							},
+							"customFields": {
+								"k": "v"
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "lr1",
+						"type": "l",
+						"visitor": {
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor"
+						}
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "lr1",
+					"type": "l",
+					"visitor": {
+						"id": "v1",
+						"token": "tok",
+						"username": "visitor",
+						"name": "Visitor"
+					}
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatUpdater.closeRoom without a closer": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "closeRoom",
+					"args": [
+						{
+							"id": "lr1",
+							"type": "l",
+							"visitor": {
+								"id": "v1",
+								"token": "tok",
+								"username": "visitor",
+								"name": "Visitor"
+							}
+						},
+						"bye",
+						{
+							"$undefined": true
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatUpdater.closeRoom with a closer": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "closeRoom",
+					"args": [
+						{
+							"id": "lr1",
+							"type": "l",
+							"visitor": {
+								"id": "v1",
+								"token": "tok",
+								"username": "visitor",
+								"name": "Visitor"
+							}
+						},
+						"bye",
+						{
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatRead.getLivechatTotalOpenRoomsByAgentId": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "countOpenRoomsByAgentId",
+					"args": [
+						"u1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": 2
+				}
+			],
+			"outcome": {
+				"value": 2
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatRead.getLivechatOpenRoomsByAgentId": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "findOpenRoomsByAgentId",
+					"args": [
+						"u1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "lr1",
+							"type": "l",
+							"visitor": {
+								"id": "v1",
+								"token": "tok",
+								"username": "visitor",
+								"name": "Visitor"
+							}
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "lr1",
+						"type": "l",
+						"visitor": {
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor"
+						}
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatRead.getLivechatRooms without a department": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "findRooms",
+					"args": [
+						{
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor"
+						},
+						{
+							"$undefined": true
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "lr1",
+							"type": "l",
+							"visitor": {
+								"id": "v1",
+								"token": "tok",
+								"username": "visitor",
+								"name": "Visitor"
+							}
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "lr1",
+						"type": "l",
+						"visitor": {
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor"
+						}
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatRead.getLivechatRooms with a department": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "findRooms",
+					"args": [
+						{
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor"
+						},
+						"d1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "lr1",
+							"type": "l",
+							"visitor": {
+								"id": "v1",
+								"token": "tok",
+								"username": "visitor",
+								"name": "Visitor"
+							}
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "lr1",
+						"type": "l",
+						"visitor": {
+							"id": "v1",
+							"token": "tok",
+							"username": "visitor",
+							"name": "Visitor"
+						}
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatRead.getLivechatDepartmentByIdOrName": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "findDepartmentByIdOrName",
+					"args": [
+						"sales",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "d1",
+						"name": "Sales"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "d1",
+					"name": "Sales"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatRead.getDepartmentsEnabledWithAgents": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "findDepartmentsEnabledWithAgents",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "d1",
+							"name": "Sales"
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "d1",
+						"name": "Sales"
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatRead._fetchLivechatRoomMessages": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "_fetchLivechatRoomMessages",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						"lr1"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "m1",
+							"room": {
+								"id": "r1"
+							},
+							"sender": {
+								"id": "u1",
+								"username": "user",
+								"name": "User"
+							},
+							"text": "hi"
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "m1",
+						"room": {
+							"id": "r1"
+						},
+						"sender": {
+							"id": "u1",
+							"username": "user",
+							"name": "User"
+						},
+						"text": "hi"
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"livechatUpdater.setCustomFields": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "livechat",
+					"method": "setCustomFields",
+					"args": [
+						{
+							"token": "tok",
+							"key": "k",
+							"value": "v",
+							"overwrite": true
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": 1
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": false
+			}
+		}
+	},
+	"http.get without options": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "http",
+					"method": "call",
+					"args": [
+						{
+							"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68",
+							"method": "get",
+							"url": "https://example.com",
+							"request": {
+								"headers": {},
+								"params": {}
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"statusCode": 200,
+						"content": "ok"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"statusCode": 200,
+					"content": "ok"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"http.post with a request": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "http",
+					"method": "call",
+					"args": [
+						{
+							"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68",
+							"method": "post",
+							"url": "https://example.com",
+							"request": {
+								"data": {
+									"a": 1
+								},
+								"headers": {
+									"X-A": "b"
+								},
+								"params": {},
+								"timeout": 5
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"statusCode": 200,
+						"content": "ok"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"statusCode": 200,
+					"content": "ok"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"configurationExtend.slashCommands.provideSlashCommand": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "commandManager.addCommand",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"command": "cmd",
+							"i18nDescription": "d",
+							"i18nParamsExample": "p",
+							"providesPreview": false,
+							"executor": {
+								"$undefined": true
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "commandManager.addCommand",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"command": "cmd",
+							"i18nDescription": "d",
+							"i18nParamsExample": "p",
+							"providesPreview": false,
+							"executor": {
+								"$undefined": true
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"configurationModify.slashCommands.modifySlashCommand": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "commandManager.modifyCommand",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"command": "cmd",
+							"i18nDescription": "d",
+							"i18nParamsExample": "p",
+							"providesPreview": false,
+							"executor": {
+								"$undefined": true
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "commandManager.modifyCommand",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"command": "cmd",
+							"i18nDescription": "d",
+							"i18nParamsExample": "p",
+							"providesPreview": false,
+							"executor": {
+								"$undefined": true
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"configurationModify.slashCommands.enableSlashCommand": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "commandManager.enableCommand",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						"cmd"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "commandManager.enableCommand",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						"cmd"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"configurationModify.slashCommands.disableSlashCommand": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "commandManager.disableCommand",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						"cmd"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "commandManager.disableCommand",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						"cmd"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"configurationExtend.api.provideApi and the list of the endpoints": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "apiManager.addApi",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"visibility": "public",
+							"security": "none",
+							"endpoints": [
+								{
+									"path": "hello",
+									"get": {
+										"$undefined": true
+									},
+									"_availableMethods": [
+										"get"
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"bridge": "appResource",
+					"method": "apiManager.listApis",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				},
+				{
+					"result": [
+						{
+							"path": "hello",
+							"computedPath": "/api/apps/public/a/hello",
+							"methods": [
+								"get"
+							],
+							"examples": {}
+						}
+					]
+				}
+			]
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "apiManager.addApi",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"visibility": "public",
+							"security": "none",
+							"endpoints": [
+								{
+									"path": "hello",
+									"get": {
+										"$undefined": true
+									},
+									"_availableMethods": [
+										"get"
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"bridge": "appResource",
+					"method": "apiManager.listApis",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				},
+				{
+					"result": [
+						{
+							"path": "hello",
+							"computedPath": "/api/apps/public/a/hello",
+							"methods": [
+								"get"
+							],
+							"examples": {}
+						}
+					]
+				}
+			]
+		}
+	},
+	"the list of the endpoints after the registration of an api": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "apiManager.addApi",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"visibility": "public",
+							"security": "none",
+							"endpoints": []
+						}
+					]
+				},
+				{
+					"bridge": "appResource",
+					"method": "apiManager.listApis",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				},
+				{
+					"result": [
+						{
+							"path": "hello",
+							"computedPath": "/api/apps/public/a/hello",
+							"methods": [
+								"get"
+							],
+							"examples": {}
+						}
+					]
+				}
+			]
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "apiManager.addApi",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"visibility": "public",
+							"security": "none",
+							"endpoints": []
+						}
+					]
+				},
+				{
+					"bridge": "appResource",
+					"method": "apiManager.listApis",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				},
+				{
+					"result": [
+						{
+							"path": "hello",
+							"computedPath": "/api/apps/public/a/hello",
+							"methods": [
+								"get"
+							],
+							"examples": {}
+						}
+					]
+				}
+			]
+		}
+	},
+	"configurationExtend.scheduler.registerProcessors": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "schedulerManager.registerProcessors",
+					"args": [
+						[
+							{
+								"id": "p1",
+								"processor": {
+									"$undefined": true
+								}
+							}
+						],
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						"job-1"
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					"job-1"
+				]
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "schedulerManager.registerProcessors",
+					"args": [
+						[
+							{
+								"id": "p1",
+								"processor": {
+									"$undefined": true
+								}
+							}
+						],
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						"job-1"
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					"job-1"
+				]
+			}
+		}
+	},
+	"configurationExtend.ui.registerButton": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "uiActionButtonManager.registerActionButton",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"actionId": "b1",
+							"labelI18n": "B",
+							"context": "messageAction"
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			]
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "uiActionButtonManager.registerActionButton",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"actionId": "b1",
+							"labelI18n": "B",
+							"context": "messageAction"
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			]
+		}
+	},
+	"configurationExtend.externalComponents.register": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "externalComponentManager.addExternalComponent",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"name": "c1",
+							"description": "d",
+							"url": "https://c1"
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "externalComponentManager.addExternalComponent",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"name": "c1",
+							"description": "d",
+							"url": "https://c1"
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"configurationExtend.videoConfProviders.provideVideoConfProvider": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "videoConfProviderManager.addProvider",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"name": "v1",
+							"generateUrl": {
+								"$undefined": true
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "videoConfProviderManager.addProvider",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"name": "v1",
+							"generateUrl": {
+								"$undefined": true
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"configurationExtend.outboundCommunication.registerEmailProvider": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "outboundCommunicationProviderManager.addProvider",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"name": "o1",
+							"type": "email",
+							"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68",
+							"sendOutboundMessage": {
+								"$undefined": true
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "outboundCommunicationProviderManager.addProvider",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"name": "o1",
+							"type": "email",
+							"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68",
+							"sendOutboundMessage": {
+								"$undefined": true
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"configurationExtend.outboundCommunication.registerPhoneProvider": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "outboundCommunicationProviderManager.addProvider",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"name": "o2",
+							"type": "phone",
+							"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68",
+							"sendOutboundMessage": {
+								"$undefined": true
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "outboundCommunicationProviderManager.addProvider",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"name": "o2",
+							"type": "phone",
+							"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68",
+							"sendOutboundMessage": {
+								"$undefined": true
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"configurationExtend.settings.provideSetting for a new setting": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "getOneById",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "appResource",
+					"method": "storageItem.settings.set",
+					"args": [
+						"s2",
+						{
+							"id": "s2",
+							"type": "string",
+							"packageValue": "p",
+							"value": "v",
+							"required": false,
+							"public": false,
+							"i18nLabel": "S",
+							"createdAt": {
+								"$date": "1970-01-01T00:00:00.000Z"
+							},
+							"updatedAt": {
+								"$date": "1970-01-01T00:00:00.000Z"
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "getOneById",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "appResource",
+					"method": "storageItem.settings.set",
+					"args": [
+						"s2",
+						{
+							"id": "s2",
+							"type": "string",
+							"packageValue": "p",
+							"value": "v",
+							"required": false,
+							"public": false,
+							"i18nLabel": "S",
+							"createdAt": {
+								"$date": "1970-01-01T00:00:00.000Z"
+							},
+							"updatedAt": {
+								"$date": "1970-01-01T00:00:00.000Z"
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"configurationExtend.settings.provideSetting for a setting the app has": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "getOneById",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "appResource",
+					"method": "storageItem.settings.set",
+					"args": [
+						"s1",
+						{
+							"id": "s1",
+							"type": "string",
+							"packageValue": "p",
+							"value": "v",
+							"required": false,
+							"public": false,
+							"i18nLabel": "S",
+							"createdAt": {
+								"$undefined": true
+							},
+							"updatedAt": {
+								"$date": "1970-01-01T00:00:00.000Z"
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "getOneById",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "appResource",
+					"method": "storageItem.settings.set",
+					"args": [
+						"s1",
+						{
+							"id": "s1",
+							"type": "string",
+							"packageValue": "p",
+							"value": "v",
+							"required": false,
+							"public": false,
+							"i18nLabel": "S",
+							"createdAt": {
+								"$undefined": true
+							},
+							"updatedAt": {
+								"$date": "1970-01-01T00:00:00.000Z"
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"settingRead.getById": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "getOneById",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "s1",
+						"type": "string",
+						"packageValue": "p",
+						"value": "v",
+						"required": false,
+						"public": false,
+						"i18nLabel": "S"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "s1",
+					"type": "string",
+					"packageValue": "p",
+					"value": "v",
+					"required": false,
+					"public": false,
+					"i18nLabel": "S"
+				}
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "getOneById",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "s1",
+						"type": "string",
+						"packageValue": "p",
+						"value": "v",
+						"required": false,
+						"public": false,
+						"i18nLabel": "S"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "s1",
+					"type": "string",
+					"packageValue": "p",
+					"value": "v",
+					"required": false,
+					"public": false,
+					"i18nLabel": "S"
+				}
+			}
+		}
+	},
+	"settingUpdater.updateValue": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "getOneById",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "appResource",
+					"method": "settingsManager.getAppSetting",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						"s1"
+					]
+				},
+				{
+					"bridge": "appResource",
+					"method": "settingsManager.updateAppSetting",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"id": "s1",
+							"type": "string",
+							"packageValue": "p",
+							"value": "new",
+							"required": false,
+							"public": false,
+							"i18nLabel": "S",
+							"updatedAt": {
+								"$date": "1970-01-01T00:00:00.000Z"
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "getOneById",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "appResource",
+					"method": "settingsManager.getAppSetting",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						"s1"
+					]
+				},
+				{
+					"bridge": "appResource",
+					"method": "settingsManager.updateAppSetting",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"id": "s1",
+							"type": "string",
+							"packageValue": "p",
+							"value": "new",
+							"required": false,
+							"public": false,
+							"i18nLabel": "S",
+							"updatedAt": {
+								"$date": "1970-01-01T00:00:00.000Z"
+							}
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"settingUpdater.updateValue for a setting the app does not have": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "getOneById",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"code": -32000,
+					"message": "Setting \"missing\" not found for app 9c1d62ca-e40f-456f-8601-17c823a16c68"
+				}
+			],
+			"outcome": {
+				"error": "Setting \"missing\" not found for app 9c1d62ca-e40f-456f-8601-17c823a16c68"
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "getOneById",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"code": -32000,
+					"message": "Setting \"missing\" not found for app 9c1d62ca-e40f-456f-8601-17c823a16c68"
+				}
+			],
+			"outcome": {
+				"error": "Setting \"missing\" not found for app 9c1d62ca-e40f-456f-8601-17c823a16c68"
+			}
+		}
+	},
+	"settingUpdater.updateSelectOptions": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "getOneById",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "appResource",
+					"method": "settingsManager.getAppSetting",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						"s1"
+					]
+				},
+				{
+					"bridge": "appResource",
+					"method": "settingsManager.updateAppSetting",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"id": "s1",
+							"type": "string",
+							"packageValue": "p",
+							"value": "v",
+							"required": false,
+							"public": false,
+							"i18nLabel": "S",
+							"updatedAt": {
+								"$date": "1970-01-01T00:00:00.000Z"
+							},
+							"values": [
+								{
+									"key": "k",
+									"i18nLabel": "K"
+								}
+							]
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "appResource",
+					"method": "getOneById",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "appResource",
+					"method": "settingsManager.getAppSetting",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						"s1"
+					]
+				},
+				{
+					"bridge": "appResource",
+					"method": "settingsManager.updateAppSetting",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68",
+						{
+							"id": "s1",
+							"type": "string",
+							"packageValue": "p",
+							"value": "v",
+							"required": false,
+							"public": false,
+							"i18nLabel": "S",
+							"updatedAt": {
+								"$date": "1970-01-01T00:00:00.000Z"
+							},
+							"values": [
+								{
+									"key": "k",
+									"i18nLabel": "K"
+								}
+							]
+						}
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"callHistoryRead.getById": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "callHistory",
+					"method": "getById",
+					"args": [
+						"h1",
+						"u1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"_id": "h1",
+						"callId": "c1",
+						"uid": "u1",
+						"direction": "inbound",
+						"ts": {
+							"$date": "1970-01-01T00:00:00.000Z"
+						}
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"_id": "h1",
+					"callId": "c1",
+					"uid": "u1",
+					"direction": "inbound",
+					"ts": {
+						"$date": "1970-01-01T00:00:00.000Z"
+					}
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"callHistoryRead.getByCallId": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "callHistory",
+					"method": "getByCallId",
+					"args": [
+						"c1",
+						"u1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"_id": "h1",
+						"callId": "c1",
+						"uid": "u1",
+						"direction": "inbound",
+						"ts": {
+							"$date": "1970-01-01T00:00:00.000Z"
+						}
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"_id": "h1",
+					"callId": "c1",
+					"uid": "u1",
+					"direction": "inbound",
+					"ts": {
+						"$date": "1970-01-01T00:00:00.000Z"
+					}
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"callHistoryRead.search with the filters and the pagination": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "callHistory",
+					"method": "search",
+					"args": [
+						"u1",
+						{
+							"direction": "inbound",
+							"inStates": [
+								"ended"
+							]
+						},
+						{
+							"count": 10,
+							"offset": 5,
+							"sort": {
+								"ts": -1
+							}
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"items": [
+							{
+								"_id": "h1",
+								"callId": "c1",
+								"uid": "u1",
+								"direction": "inbound",
+								"ts": {
+									"$date": "1970-01-01T00:00:00.000Z"
+								}
+							}
+						],
+						"total": 1
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"items": [
+						{
+							"_id": "h1",
+							"callId": "c1",
+							"uid": "u1",
+							"direction": "inbound",
+							"ts": {
+								"$date": "1970-01-01T00:00:00.000Z"
+							}
+						}
+					],
+					"total": 1
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"callHistoryRead.search with the uid only": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "callHistory",
+					"method": "search",
+					"args": [
+						"u1",
+						{
+							"$undefined": true
+						},
+						{
+							"$undefined": true
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"items": [
+							{
+								"_id": "h1",
+								"callId": "c1",
+								"uid": "u1",
+								"direction": "inbound",
+								"ts": {
+									"$date": "1970-01-01T00:00:00.000Z"
+								}
+							}
+						],
+						"total": 1
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"items": [
+						{
+							"_id": "h1",
+							"callId": "c1",
+							"uid": "u1",
+							"direction": "inbound",
+							"ts": {
+								"$date": "1970-01-01T00:00:00.000Z"
+							}
+						}
+					],
+					"total": 1
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"cloudWorkspaceRead.getWorkspaceToken": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "cloudWorkspace",
+					"method": "getWorkspaceToken",
+					"args": [
+						"marketplace",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"token": "tok",
+						"expiresAt": {
+							"$date": "1970-01-01T00:00:00.000Z"
+						}
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"token": "tok",
+					"expiresAt": {
+						"$date": "1970-01-01T00:00:00.000Z"
+					}
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"contactRead.getById": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "contact",
+					"method": "getById",
+					"args": [
+						"ct1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"_id": "ct1",
+						"name": "Contact",
+						"emails": [
+							{
+								"address": "a@b.c"
+							}
+						],
+						"phones": [],
+						"createdAt": {
+							"$date": "1970-01-01T00:00:00.000Z"
+						}
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"_id": "ct1",
+					"name": "Contact",
+					"emails": [
+						{
+							"address": "a@b.c"
+						}
+					],
+					"phones": [],
+					"createdAt": {
+						"$date": "1970-01-01T00:00:00.000Z"
+					}
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"contactCreator.verifyContact": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "contact",
+					"method": "verifyContact",
+					"args": [
+						{
+							"contactId": "ct1",
+							"field": "email",
+							"value": "a@b.c",
+							"visitorId": "v1",
+							"roomId": "r1"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"contactCreator.addContactEmail": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "contact",
+					"method": "addContactEmail",
+					"args": [
+						"ct1",
+						"a@b.c",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"_id": "ct1",
+						"name": "Contact",
+						"emails": [
+							{
+								"address": "a@b.c"
+							}
+						],
+						"phones": [],
+						"createdAt": {
+							"$date": "1970-01-01T00:00:00.000Z"
+						}
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"_id": "ct1",
+					"name": "Contact",
+					"emails": [
+						{
+							"address": "a@b.c"
+						}
+					],
+					"phones": [],
+					"createdAt": {
+						"$date": "1970-01-01T00:00:00.000Z"
+					}
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"environmentalVariableRead.getValueByName": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "environmentalVariable",
+					"method": "getValueByName",
+					"args": [
+						"NODE_ENV",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "production"
+				}
+			],
+			"outcome": {
+				"value": "production"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"environmentalVariableRead.isReadable": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "environmentalVariable",
+					"method": "isReadable",
+					"args": [
+						"NODE_ENV",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"environmentalVariableRead.isSet": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "environmentalVariable",
+					"method": "isSet",
+					"args": [
+						"NODE_ENV",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"room.getUsernames": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "internal",
+					"method": "getUsernamesOfRoomById",
+					"args": [
+						"r1"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						"user1",
+						"user2"
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					"user1",
+					"user2"
+				]
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "internal",
+					"method": "getUsernamesOfRoomById",
+					"args": [
+						"r1"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						"user1",
+						"user2"
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					"user1",
+					"user2"
+				]
+			}
+		}
+	},
+	"threadRead.getThreadById": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "thread",
+					"method": "getById",
+					"args": [
+						"m1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "m1",
+							"text": "first",
+							"room": {
+								"id": "r1"
+							},
+							"sender": {
+								"id": "u1"
+							}
+						},
+						{
+							"id": "m2",
+							"text": "reply",
+							"threadId": "m1",
+							"room": {
+								"id": "r1"
+							},
+							"sender": {
+								"id": "u2"
+							}
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "m1",
+						"text": "first",
+						"room": {
+							"id": "r1"
+						},
+						"sender": {
+							"id": "u1"
+						}
+					},
+					{
+						"id": "m2",
+						"text": "reply",
+						"threadId": "m1",
+						"room": {
+							"id": "r1"
+						},
+						"sender": {
+							"id": "u2"
+						}
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"uiController.openSurfaceView for a modal": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "uiInteraction",
+					"method": "notifyUser",
+					"args": [
+						{
+							"id": "u1",
+							"username": "user1"
+						},
+						{
+							"type": "modal.open",
+							"triggerId": "tr1",
+							"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68",
+							"view": {
+								"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68",
+								"type": "modal",
+								"id": "view1",
+								"title": {
+									"type": "plain_text",
+									"text": "Title"
+								},
+								"blocks": [
+									{
+										"type": "section",
+										"blockId": "b1",
+										"text": {
+											"type": "plain_text",
+											"text": "Hi"
+										},
+										"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68"
+									}
+								],
+								"showIcon": true
+							}
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"uiController.updateSurfaceView for a contextual bar": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "uiInteraction",
+					"method": "notifyUser",
+					"args": [
+						{
+							"id": "u1",
+							"username": "user1"
+						},
+						{
+							"type": "contextual_bar.update",
+							"triggerId": "tr1",
+							"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68",
+							"view": {
+								"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68",
+								"type": "contextualBar",
+								"id": "view1",
+								"title": {
+									"type": "plain_text",
+									"text": "Title"
+								},
+								"blocks": [
+									{
+										"type": "section",
+										"blockId": "b1",
+										"text": {
+											"type": "plain_text",
+											"text": "Hi"
+										},
+										"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68"
+									}
+								],
+								"showIcon": true
+							}
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"uiController.closeModalView": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "uiInteraction",
+					"method": "notifyUser",
+					"args": [
+						{
+							"id": "u1",
+							"username": "user1"
+						},
+						{
+							"type": "modal.close",
+							"triggerId": "tr1",
+							"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68",
+							"viewId": "view1"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"uiController.clearModalViews": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "uiInteraction",
+					"method": "notifyUser",
+					"args": [
+						{
+							"id": "u1",
+							"username": "user1"
+						},
+						{
+							"type": "modal.clear",
+							"triggerId": "tr1",
+							"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"uiController.setViewError": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "uiInteraction",
+					"method": "notifyUser",
+					"args": [
+						{
+							"id": "u1",
+							"username": "user1"
+						},
+						{
+							"appId": "9c1d62ca-e40f-456f-8601-17c823a16c68",
+							"type": "errors",
+							"errors": {
+								"field": "bad"
+							},
+							"viewId": "view1",
+							"triggerId": "tr1"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"uploadRead.getById": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "upload",
+					"method": "getById",
+					"args": [
+						"up1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "up1",
+						"name": "f.txt",
+						"size": 3,
+						"type": "text/plain",
+						"room": {
+							"id": "r1"
+						}
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "up1",
+					"name": "f.txt",
+					"size": 3,
+					"type": "text/plain",
+					"room": {
+						"id": "r1"
+					}
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"uploadRead.getBuffer": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "upload",
+					"method": "getBuffer",
+					"args": [
+						{
+							"id": "up1",
+							"name": "f.txt",
+							"size": 3,
+							"type": "text/plain",
+							"room": {
+								"id": "r1"
+							}
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"$bytes": "YWJj",
+						"$class": "Uint8Array"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"$bytes": "YWJj",
+					"$class": "Uint8Array"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"uploadRead.getBufferById": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "upload",
+					"method": "getById",
+					"args": [
+						"up1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "upload",
+					"method": "getBuffer",
+					"args": [
+						{
+							"id": "up1",
+							"name": "f.txt",
+							"size": 3,
+							"type": "text/plain",
+							"room": {
+								"id": "r1"
+							}
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "up1",
+						"name": "f.txt",
+						"size": 3,
+						"type": "text/plain",
+						"room": {
+							"id": "r1"
+						}
+					}
+				},
+				{
+					"result": {
+						"$bytes": "YWJj",
+						"$class": "Uint8Array"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"$bytes": "YWJj",
+					"$class": "Uint8Array"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				},
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"uploadCreator.uploadBuffer": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "getAppUser",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "upload",
+					"method": "createUpload",
+					"args": [
+						{
+							"name": "f.txt",
+							"size": 3,
+							"rid": "r1",
+							"userId": "u1",
+							"visitorToken": {
+								"$undefined": true
+							}
+						},
+						{
+							"$bytes": "YWJj",
+							"$class": "Uint8Array"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				},
+				{
+					"result": {
+						"id": "up1",
+						"name": "f.txt",
+						"size": 3,
+						"type": "text/plain",
+						"room": {
+							"id": "r1"
+						}
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "up1",
+					"name": "f.txt",
+					"size": 3,
+					"type": "text/plain",
+					"room": {
+						"id": "r1"
+					}
+				}
+			}
+		},
+		"denied": {
+			"calls": [
+				{
+					"bridge": "user",
+					"method": "getAppUser",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "u1",
+						"username": "user",
+						"name": "User"
+					}
+				},
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"uploadCreator.uploadBuffer for a visitor in a thread": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "upload",
+					"method": "createUpload",
+					"args": [
+						{
+							"name": "f.txt",
+							"size": 3,
+							"rid": "r1",
+							"userId": {
+								"$undefined": true
+							},
+							"visitorToken": "tok",
+							"threadId": "t1"
+						},
+						{
+							"$bytes": "YWJj",
+							"$class": "Uint8Array"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "up1",
+						"name": "f.txt",
+						"size": 3,
+						"type": "text/plain",
+						"room": {
+							"id": "r1"
+						}
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "up1",
+					"name": "f.txt",
+					"size": 3,
+					"type": "text/plain",
+					"room": {
+						"id": "r1"
+					}
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"videoConferenceRead.getById": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "videoConference",
+					"method": "getById",
+					"args": [
+						"c1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"_id": "c1",
+						"type": "videoconference",
+						"rid": "r1",
+						"status": 1,
+						"providerName": "jitsi",
+						"createdBy": {
+							"_id": "u1",
+							"username": "user1"
+						},
+						"createdAt": {
+							"$date": "1970-01-01T00:00:00.000Z"
+						},
+						"_updatedAt": {
+							"$date": "1970-01-01T00:00:00.000Z"
+						},
+						"users": [],
+						"messages": {}
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"_id": "c1",
+					"type": "videoconference",
+					"rid": "r1",
+					"status": 1,
+					"providerName": "jitsi",
+					"createdBy": {
+						"_id": "u1",
+						"username": "user1"
+					},
+					"createdAt": {
+						"$date": "1970-01-01T00:00:00.000Z"
+					},
+					"_updatedAt": {
+						"$date": "1970-01-01T00:00:00.000Z"
+					},
+					"users": [],
+					"messages": {}
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"modifyCreator.finish for a video conference": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "videoConference",
+					"method": "create",
+					"args": [
+						{
+							"rid": "r1",
+							"providerName": "jitsi",
+							"createdBy": "u1",
+							"title": "Call",
+							"providerData": {
+								"a": 1
+							}
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "c1"
+				}
+			],
+			"outcome": {
+				"value": "c1"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": "null"
+			}
+		}
+	},
+	"modifyExtender.extendVideoConference and finish": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "videoConference",
+					"method": "getById",
+					"args": [
+						"c1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				},
+				{
+					"bridge": "videoConference",
+					"method": "update",
+					"args": [
+						{
+							"_id": "c1",
+							"type": "videoconference",
+							"rid": "r1",
+							"status": 2,
+							"providerName": "jitsi",
+							"createdBy": {
+								"_id": "u1",
+								"username": "user1"
+							},
+							"createdAt": {
+								"$date": "1970-01-01T00:00:00.000Z"
+							},
+							"_updatedAt": {
+								"$date": "1970-01-01T00:00:00.000Z"
+							},
+							"users": [],
+							"messages": {}
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"_id": "c1",
+						"type": "videoconference",
+						"rid": "r1",
+						"status": 1,
+						"providerName": "jitsi",
+						"createdBy": {
+							"_id": "u1",
+							"username": "user1"
+						},
+						"createdAt": {
+							"$date": "1970-01-01T00:00:00.000Z"
+						},
+						"_updatedAt": {
+							"$date": "1970-01-01T00:00:00.000Z"
+						},
+						"users": [],
+						"messages": {}
+					}
+				},
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"error": "Cannot set properties of null (setting '_updatedAt')"
+			}
+		}
+	},
+	"oauthAppsModify.createOAuthApp": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "oauthApps",
+					"method": "create",
+					"args": [
+						{
+							"name": "app",
+							"active": true,
+							"redirectUri": "https://app/callback"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "o1"
+				}
+			],
+			"outcome": {
+				"value": "o1"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"oauthAppsModify.updateOAuthApp": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "oauthApps",
+					"method": "update",
+					"args": [
+						{
+							"name": "app",
+							"active": false,
+							"redirectUri": "https://app/callback"
+						},
+						"o1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"oauthAppsModify.deleteOAuthApp": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "oauthApps",
+					"method": "delete",
+					"args": [
+						"o1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"oauthAppsReader.getOAuthAppById": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "oauthApps",
+					"method": "getById",
+					"args": [
+						"o1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"name": "app",
+						"active": true,
+						"redirectUri": "https://app/callback",
+						"id": "o1",
+						"createdBy": {
+							"id": "u1",
+							"username": "app.bot"
+						}
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"name": "app",
+					"active": true,
+					"redirectUri": "https://app/callback",
+					"id": "o1",
+					"createdBy": {
+						"id": "u1",
+						"username": "app.bot"
+					}
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"oauthAppsReader.getOAuthAppByName": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "oauthApps",
+					"method": "getByName",
+					"args": [
+						"app",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"name": "app",
+							"active": true,
+							"redirectUri": "https://app/callback",
+							"id": "o1",
+							"createdBy": {
+								"id": "u1",
+								"username": "app.bot"
+							}
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"name": "app",
+						"active": true,
+						"redirectUri": "https://app/callback",
+						"id": "o1",
+						"createdBy": {
+							"id": "u1",
+							"username": "app.bot"
+						}
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"schedulerModify.scheduleOnce": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "scheduler",
+					"method": "scheduleOnce",
+					"args": [
+						{
+							"id": "job_9c1d62ca-e40f-456f-8601-17c823a16c68",
+							"when": {
+								"$date": "1970-01-01T00:01:00.000Z"
+							},
+							"data": {
+								"a": 1
+							}
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "agenda-1"
+				}
+			],
+			"outcome": {
+				"value": "agenda-1"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"schedulerModify.scheduleRecurring": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "scheduler",
+					"method": "scheduleRecurring",
+					"args": [
+						{
+							"id": "job_9c1d62ca-e40f-456f-8601-17c823a16c68",
+							"interval": "5 minutes",
+							"skipImmediate": true
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "agenda-2"
+				}
+			],
+			"outcome": {
+				"value": "agenda-2"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"schedulerModify.cancelJob": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "scheduler",
+					"method": "cancelJob",
+					"args": [
+						"job_9c1d62ca-e40f-456f-8601-17c823a16c68",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"schedulerModify.cancelAllJobs": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "scheduler",
+					"method": "cancelAllJobs",
+					"args": [
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"serverSettingRead.getOneById": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "serverSetting",
+					"method": "getOneById",
+					"args": [
+						"Site_Name",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "Site_Name",
+						"type": "string",
+						"packageValue": "Rocket.Chat",
+						"value": "Chat"
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "Site_Name",
+					"type": "string",
+					"packageValue": "Rocket.Chat",
+					"value": "Chat"
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"serverSettingRead.getValueById": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "serverSetting",
+					"method": "getOneById",
+					"args": [
+						"Site_Name",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "Site_Name",
+						"type": "string",
+						"packageValue": "Rocket.Chat",
+						"value": "Chat"
+					}
+				}
+			]
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			]
+		}
+	},
+	"serverSettingRead.isReadableById": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "serverSetting",
+					"method": "isReadableById",
+					"args": [
+						"Site_Name",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": true
+				}
+			],
+			"outcome": {
+				"value": true
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"serverSettingsModify.hideGroup": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "serverSetting",
+					"method": "hideGroup",
+					"args": [
+						"General",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"serverSettingsModify.hideSetting": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "serverSetting",
+					"method": "hideSetting",
+					"args": [
+						"Site_Name",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"serverSettingsModify.modifySetting": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "serverSetting",
+					"method": "updateOne",
+					"args": [
+						{
+							"id": "Site_Name",
+							"type": "string",
+							"packageValue": "Rocket.Chat",
+							"value": "New"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"serverSettingsModify.incrementValue": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "serverSetting",
+					"method": "incrementValue",
+					"args": [
+						"Counter",
+						1,
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"serverSettingUpdater.updateOne": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "serverSetting",
+					"method": "updateOne",
+					"args": [
+						{
+							"id": "Site_Name",
+							"type": "string",
+							"packageValue": "Rocket.Chat",
+							"value": "New"
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"serverSettingUpdater.incrementValue": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "serverSetting",
+					"method": "incrementValue",
+					"args": [
+						"Counter",
+						5,
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": {
+					"$undefined": true
+				}
+			}
+		}
+	},
+	"persistence.create": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "persistence",
+					"method": "create",
+					"args": [
+						{
+							"a": 1,
+							"nested": {
+								"at": {
+									"$date": "1970-01-01T00:00:00.000Z"
+								}
+							}
+						},
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "rec1"
+				}
+			],
+			"outcome": {
+				"value": "rec1"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"persistence.createWithAssociation": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "persistence",
+					"method": "createWithAssociations",
+					"args": [
+						{
+							"a": 1
+						},
+						[
+							{
+								"model": "room",
+								"id": "r1"
+							}
+						],
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "rec1"
+				}
+			],
+			"outcome": {
+				"value": "rec1"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"persistence.createWithAssociations": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "persistence",
+					"method": "createWithAssociations",
+					"args": [
+						{
+							"a": 1
+						},
+						[
+							{
+								"model": "room",
+								"id": "r1"
+							},
+							{
+								"model": "misc",
+								"id": "key"
+							}
+						],
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "rec1"
+				}
+			],
+			"outcome": {
+				"value": "rec1"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"persistence.update without upsert": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "persistence",
+					"method": "update",
+					"args": [
+						"rec1",
+						{
+							"a": 2
+						},
+						false,
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "rec1"
+				}
+			],
+			"outcome": {
+				"value": "rec1"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"persistence.update with upsert": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "persistence",
+					"method": "update",
+					"args": [
+						"rec1",
+						{
+							"a": 2
+						},
+						true,
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "rec1"
+				}
+			],
+			"outcome": {
+				"value": "rec1"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"persistence.updateByAssociation": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "persistence",
+					"method": "updateByAssociations",
+					"args": [
+						[
+							{
+								"model": "room",
+								"id": "r1"
+							}
+						],
+						{
+							"a": 2
+						},
+						true,
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "rec1"
+				}
+			],
+			"outcome": {
+				"value": "rec1"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"persistence.updateByAssociations": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "persistence",
+					"method": "updateByAssociations",
+					"args": [
+						[
+							{
+								"model": "room",
+								"id": "r1"
+							},
+							{
+								"model": "misc",
+								"id": "key"
+							}
+						],
+						{
+							"a": 2
+						},
+						false,
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": "rec1"
+				}
+			],
+			"outcome": {
+				"value": "rec1"
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"persistence.remove": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "persistence",
+					"method": "remove",
+					"args": [
+						"rec1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "rec1",
+						"a": 1
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "rec1",
+					"a": 1
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"persistence.removeByAssociation": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "persistence",
+					"method": "removeByAssociations",
+					"args": [
+						[
+							{
+								"model": "room",
+								"id": "r1"
+							}
+						],
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "rec1",
+							"a": 1
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "rec1",
+						"a": 1
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"persistence.removeByAssociations": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "persistence",
+					"method": "removeByAssociations",
+					"args": [
+						[
+							{
+								"model": "room",
+								"id": "r1"
+							},
+							{
+								"model": "misc",
+								"id": "key"
+							}
+						],
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "rec1",
+							"a": 1
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "rec1",
+						"a": 1
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"persistenceRead.read": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "persistence",
+					"method": "readById",
+					"args": [
+						"rec1",
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": {
+						"id": "rec1",
+						"a": 1
+					}
+				}
+			],
+			"outcome": {
+				"value": {
+					"id": "rec1",
+					"a": 1
+				}
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"persistenceRead.readByAssociation": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "persistence",
+					"method": "readByAssociations",
+					"args": [
+						[
+							{
+								"model": "room",
+								"id": "r1"
+							}
+						],
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "rec1",
+							"a": 1
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "rec1",
+						"a": 1
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"persistenceRead.readByAssociations": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "persistence",
+					"method": "readByAssociations",
+					"args": [
+						[
+							{
+								"model": "room",
+								"id": "r1"
+							},
+							{
+								"model": "misc",
+								"id": "key"
+							}
+						],
+						"9c1d62ca-e40f-456f-8601-17c823a16c68"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": [
+						{
+							"id": "rec1",
+							"a": 1
+						}
+					]
+				}
+			],
+			"outcome": {
+				"value": [
+					{
+						"id": "rec1",
+						"a": 1
+					}
+				]
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"moderationModify.report for another app": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "moderation",
+					"method": "report",
+					"args": [
+						"m1",
+						"spam",
+						"u1",
+						"other-app"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"moderationModify.dismissReportsByMessageId": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "moderation",
+					"method": "dismissReportsByMessageId",
+					"args": [
+						"m1",
+						"ok",
+						"none",
+						"other-app"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"moderationModify.dismissReportsByUserId": {
+		"permitted": {
+			"calls": [
+				{
+					"bridge": "moderation",
+					"method": "dismissReportsByUserId",
+					"args": [
+						"u1",
+						"ok",
+						"none",
+						"other-app"
+					]
+				}
+			],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		},
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"result": null
+				}
+			],
+			"outcome": {
+				"value": null
+			}
+		}
+	},
+	"room.create with ABAC attributes, without abac.write": {
+		"denied": {
+			"calls": [],
+			"responses": [
+				{
+					"code": -32000,
+					"message": "Failed to call the method  as the app (9c1d62ca-e40f-456f-8601-17c823a16c68) lacks the following permissions:\n[\"abac.write\"]. Declare them in your app.json to fix the issue.\nreason: undefined"
+				}
+			],
+			"outcome": {
+				"error": "Failed to call the method  as the app (9c1d62ca-e40f-456f-8601-17c823a16c68) lacks the following permissions:\n[\"abac.write\"]. Declare them in your app.json to fix the issue.\nreason: undefined"
+			}
+		}
+	}
+}

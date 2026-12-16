@@ -4,14 +4,13 @@ import { EventEmitter } from 'node:stream';
 import { inspect as utilInspect } from 'node:util';
 
 import { AppStatus, AppStatusUtils } from '@rocket.chat/apps-engine/definition/AppStatus';
-import { toServerErrorData, toServerErrorMessage } from '@rocket.chat/apps/protocol/dist/framing/errors';
 import * as jsonrpc from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
 import { _zPONG } from '@rocket.chat/apps/protocol/dist/index';
 import debugFactory from 'debug';
 
 import type { AppManager } from '../../AppManager';
 import type { AppBridges } from '../../bridges';
-import { AppResourceBridge } from '../../bridges/AppResourceBridge';
+import type { AppResourceBridge } from '../../bridges/AppResourceBridge';
 import type { IParseAppPackageResult } from '../../compiler';
 import { AppConsole, type ILoggerStorageEntry } from '../../logging';
 import type { AppLogStorage, IAppStorageItem } from '../../storage';
@@ -411,84 +410,8 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 		this.once('ready', this.onReady.bind(this));
 	}
 
-	private async handleBridgeMessage({ method, id, params }: jsonrpc.RequestObject): Promise<jsonrpc.SuccessObject | jsonrpc.ErrorObject> {
-		const [bridgeName, bridgeMethod] = method.substring(8).split(':');
-
-		this.debug('Handling bridge message %s().%s() with params %s', bridgeName, bridgeMethod, inspect(params));
-
-		if (!bridgeMethod?.startsWith('do')) {
-			return jsonrpc.error(id, jsonrpc.JsonRpcError.methodNotFound());
-		}
-
-		if (!Array.isArray(params)) {
-			return jsonrpc.error(id, jsonrpc.JsonRpcError.invalidParams());
-		}
-
-		let bridgeInstance: unknown;
-
-		// The internal AppResourceBridge is not part of the app-facing `AppBridges` surface; it is
-		// resolved through its own reference. Registration methods are suppressed while the process
-		// is restarting so that re-running `app:initialize` does not re-register host resources.
-		if (bridgeName === 'getAppResourceBridge') {
-			if (this.state === 'restarting' && AppResourceBridge.REGISTRATION_METHODS.has(bridgeMethod)) {
-				return jsonrpc.success(id, null);
-			}
-
-			bridgeInstance = this.appResourceBridge;
-		} else {
-			const bridge = this.bridges[bridgeName as keyof typeof this.bridges];
-
-			if (typeof bridge !== 'function') {
-				return jsonrpc.error(id, jsonrpc.JsonRpcError.methodNotFound());
-			}
-
-			bridgeInstance = bridge.call(this.bridges);
-		}
-
-		const methodRef = (bridgeInstance as Record<string, unknown>)[bridgeMethod] as unknown;
-
-		if (typeof methodRef !== 'function') {
-			return jsonrpc.error(id, jsonrpc.JsonRpcError.methodNotFound());
-		}
-
-		let result;
-		try {
-			result = await methodRef.apply(
-				bridgeInstance,
-				// Should the protocol expect the placeholder APP_ID value or should the Deno process send the actual appId?
-				// If we do not expect the APP_ID, the Deno process will be able to impersonate other apps, potentially
-				params.map((value: unknown) => (value === 'APP_ID' ? this.appPackage.info.id : value)),
-			);
-		} catch (error) {
-			const message = toServerErrorMessage(error);
-			this.debug('Error executing bridge method %s().%s() %s', bridgeName, bridgeMethod, inspect(message));
-			return jsonrpc.error(id, new jsonrpc.JsonRpcError(message, jsonrpc.SERVER_ERROR, toServerErrorData(error)));
-		}
-
-		return jsonrpc.success(id, typeof result === 'undefined' ? null : result);
-	}
-
 	private async handleIncomingMessage(message: jsonrpc.NotificationObject | jsonrpc.RequestObject): Promise<void> {
 		const { method } = message;
-
-		if (method.startsWith('bridges:')) {
-			let result: jsonrpc.SuccessObject | jsonrpc.ErrorObject;
-
-			try {
-				result = await this.handleBridgeMessage(message as jsonrpc.RequestObject);
-			} catch (e) {
-				result = jsonrpc.error(
-					(message as jsonrpc.RequestObject).id,
-					new jsonrpc.JsonRpcError(toServerErrorMessage(e), jsonrpc.SERVER_ERROR, toServerErrorData(e)),
-				);
-			}
-
-			this.messenger.send(result).catch((error) => {
-				console.error(`[${this.getAppId()}] Failed to send the result of "${method}" to the subprocess`, error);
-			});
-
-			return;
-		}
 
 		try {
 			const response = await hostImplementation.dispatch(message, this.hostContext);

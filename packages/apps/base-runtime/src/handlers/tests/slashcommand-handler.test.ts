@@ -16,7 +16,7 @@ describe('handlers > slashcommand', () => {
 		getHttp: () => ({ __type: 'http' }),
 		getModifier: () => ({ __type: 'modifier' }),
 		getPersistence: () => ({ __type: 'persistence' }),
-		getSenderFn: () => (id: string) => Promise.resolve([{ __type: 'bridgeCall' }, { id }]),
+		getSenderFn: () => (id: string) => Promise.resolve([{ __type: 'senderCall' }, { id }]),
 	} as unknown as AppAccessors;
 
 	const mockCommandExecutorOnly: ISlashCommand = {
