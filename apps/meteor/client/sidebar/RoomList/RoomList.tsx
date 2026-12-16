@@ -55,7 +55,7 @@ const RoomList = ({ filterText = '', categories, empty }: RoomListProps) => {
 	const { collapsedGroups, handleClick } = useCollapsedGroups();
 	const { liftedFilters, toggleLifted, dropLifted } = useLiftedActivityFilters();
 	const { groups, groupKeys, filtering } = useRoomList({ collapsedGroups, liftedFilters, filterText, categories });
-	const { announcement, announceActivityFilter } = useActivityFilterAnnouncement(groups);
+	const { announcement, announcementKey, announceActivityFilter } = useActivityFilterAnnouncement(groups);
 	const moveCategory = useMoveCategoryPosition();
 
 	// A window chosen from the menu applies right away, even if the previous one was lifted, and is announced.
@@ -154,7 +154,7 @@ const RoomList = ({ filterText = '', categories, empty }: RoomListProps) => {
 			)}
 			{nextUnread && <MoreUnreadsBubble direction='down' mention={nextUnread.mention} onClick={() => scrollToUnread(nextUnread.index)} />}
 			<VisuallyHidden elementType='div' role='status' aria-live='polite'>
-				{announcement}
+				<span key={announcementKey}>{announcement}</span>
 			</VisuallyHidden>
 		</Box>
 	);

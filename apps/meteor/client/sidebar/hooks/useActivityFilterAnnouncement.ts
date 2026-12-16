@@ -16,7 +16,7 @@ export const useActivityFilterAnnouncement = (groups: SidebarRoomListGroup[]) =>
 	const { t } = useTranslation();
 	const language = useLanguage();
 	const [pending, setPending] = useState<PendingChoice>();
-	const [announcement, setAnnouncement] = useState('');
+	const [{ announcement, announcementKey }, setAnnouncement] = useState({ announcement: '', announcementKey: 0 });
 
 	const announceActivityFilter = useCallback(
 		(groupKey: string, activityFilterHours: number | undefined) => setPending({ groupKey, activityFilterHours }),
@@ -33,16 +33,17 @@ export const useActivityFilterAnnouncement = (groups: SidebarRoomListGroup[]) =>
 		}
 		setPending(undefined);
 		const title = group.translateTitle ? t(group.title) : group.title;
-		setAnnouncement(
-			group.activityFilterHours
+		setAnnouncement((previous) => ({
+			announcement: group.activityFilterHours
 				? t('Inactive_rooms_hidden_in_group', {
 						count: group.inactiveCount,
 						group: title,
 						filter: getActivityFilterLabel(t, language, group.activityFilterHours),
 					})
 				: t('Activity_filter_cleared_in_group', { group: title }),
-		);
+			announcementKey: previous.announcementKey + 1,
+		}));
 	}, [groups, pending, t, language]);
 
-	return { announcement, announceActivityFilter };
+	return { announcement, announcementKey, announceActivityFilter };
 };
