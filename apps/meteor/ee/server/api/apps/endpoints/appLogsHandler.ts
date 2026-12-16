@@ -23,6 +23,8 @@ export const registerAppLogsHandler = ({ api, _manager, _orch }: AppsRestApi) =>
 	void api.get(
 		':id/logs',
 		{
+			summary: 'Get App Logs',
+			tags: ['Apps'],
 			authRequired: true,
 			permissionsRequired: ['manage-apps'],
 			query: isAppLogsProps,

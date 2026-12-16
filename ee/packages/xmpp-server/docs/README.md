@@ -120,8 +120,8 @@ flowchart TD
 ### Fixing a known defect
 
 1. Find the `D` entry and its `it.skip` test (the test's comment links the anchor).
-2. Change `it.skip` to `it`. Run it, against ejabberd for an end-to-end test, and watch it
-   fail.
+2. Change `it.skip` to `it`. Run it, on the Openfire stack (`yarn test:e2e:stack`) for an
+   end-to-end test, and watch it fail.
 3. Fix the code until it passes.
 4. Delete the `D` entry and the `// Known defect:` comment in the same commit as the fix.
    The `D` number is not reused.
@@ -135,9 +135,10 @@ changes the data model or crosses into Meteor, gets a plan round like any other 
    is a missing requirement: add the `R` first.
 2. Add a `### D<n> <heading>` entry under Known defects. Say what happens, the cause if
    known, and the test that pins it.
-3. Write the test that shows the right behaviour: end-to-end against ejabberd, or in the
-   integration suite when ejabberd cannot produce the trigger (a dropped S2S connection,
-   for example). Mark it `it.skip` and put the link to the anchor in a comment above it.
+3. Write the test that shows the right behaviour: end-to-end on the Openfire stack, or in
+   the integration suite when the stack cannot produce the trigger (a dropped S2S
+   connection, for example). Mark it `it.skip` and put the link to the anchor in a comment
+   above it.
 4. Commit the entry and the test together, then fix as above, in the same PR or a later one.
 
 ### Changing the behaviour of an implemented capability

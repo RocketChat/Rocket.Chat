@@ -18,7 +18,7 @@ const messageUsernameFrame = {
 	wordWrap: 'inherit',
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 } as const;
 
 // end of generated

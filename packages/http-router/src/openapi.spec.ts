@@ -97,6 +97,19 @@ describe('buildOperation', () => {
 		]);
 	});
 
+	it('should describe parameters from parameterDescriptions when their schema does not', () => {
+		const operation = build('GET', '/api/v1/banners/:id', {
+			query: querySchema,
+			parameterDescriptions: { id: 'The id of the banner', platform: 'Ignored: the schema describes it', count: 'How many to return' },
+		});
+
+		expect(operation.parameters?.map(({ name, description }) => ({ name, description }))).toEqual([
+			{ name: 'id', description: 'The id of the banner' },
+			{ name: 'platform', description: 'The platform rendering the banner' },
+			{ name: 'count', description: 'How many to return' },
+		]);
+	});
+
 	it('should union properties of composed query schemas, requiring only the shared ones', () => {
 		const query = ajv.compile({
 			oneOf: [

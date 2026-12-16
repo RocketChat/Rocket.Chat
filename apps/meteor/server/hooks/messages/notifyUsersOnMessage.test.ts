@@ -220,4 +220,40 @@ describe('notifyUsersOnMessage', () => {
 		expect(excludedUserIds).to.have.members([sender._id]);
 		expect(modelsMock.Messages.findOneById.called).to.be.false;
 	});
+
+	it('should not count a group mention for a user the message also mentions by name', async () => {
+		const subscription = (uid: string) => ({ u: { _id: uid }, unread: 0, userMentions: 0, groupMentions: 0 });
+		modelsMock.Subscriptions.findByRoomIdAndNotAlertOrOpenExcludingUserIds.returns(
+			cursor([subscription('mentionedId'), subscription('memberId')]),
+		);
+
+		await send({
+			mentions: [
+				{ _id: 'all', username: 'all' },
+				{ _id: 'mentionedId', username: 'mentioned', type: 'user' },
+			],
+		});
+
+		const [, excludedUserIds] = modelsMock.Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserIds.firstCall.args;
+		expect(excludedUserIds).to.have.members([sender._id, 'mentionedId']);
+
+		const updates = notifyOnSubscriptionChangedMock.getCalls().map(({ args: [sub] }) => sub);
+		expect(updates.find((sub) => sub.u._id === 'mentionedId')).to.include({ unread: 1, userMentions: 1, groupMentions: 0 });
+		expect(updates.find((sub) => sub.u._id === 'memberId')).to.include({ unread: 1, userMentions: 0, groupMentions: 1 });
+	});
+
+	it('should count a group mention as unread for a mentioned user when only group mentions count as unread', async () => {
+		settingsValues.set('Unread_Count', 'group_mentions_only');
+
+		await send({
+			mentions: [
+				{ _id: 'all', username: 'all' },
+				{ _id: 'mentionedId', username: 'mentioned', type: 'user' },
+			],
+		});
+
+		const [, mentionedUserIds, , unreadInc] = modelsMock.Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds.firstCall.args;
+		expect(mentionedUserIds).to.have.members(['mentionedId']);
+		expect(unreadInc).to.equal(1);
+	});
 });

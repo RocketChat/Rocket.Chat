@@ -11,7 +11,7 @@ import { build } from 'vite';
 
 import { unresolvedTokens } from '../../../verify/zero-stylesheet.mjs';
 import { generateFrameValues, loadModules } from '../generate.mts';
-import { size, themed } from '../tokens.mts';
+import { size } from '../tokens.mts';
 
 const fuselageRoot = join(import.meta.dirname, '../../../..');
 const frame = join(import.meta.dirname, 'Probe.tsx');
@@ -46,14 +46,13 @@ test('the fixture section is what its module generates', async () => {
 	assert.deepEqual([...problems, ...(await generateFrameValues(targets, true))], []);
 });
 
-test('a theme key or token the config lacks is a problem, and the section is not written', async () => {
+test('a $ reference is a problem, and the section is not written', async () => {
 	const before = readFileSync(frame, 'utf8');
-	const generate = () =>
-		`const probeFrame = { color: '${themed('typo')}', padding: '$space.x5', margin: '$space.x8', zIndex: '$zIndex.drag' } as const;`;
+	const generate = () => `const probeFrame = { color: '$rcx-font-default', padding: '$space.x5', zIndex: '$zIndex.drag' } as const;`;
 
 	const [problem] = await generateFrameValues([{ file: frame, generate }], false);
 
-	assert.match(problem, /no token, theme key or condition for \$rcx-typo, \$space\.x5, \$zIndex\.drag$/);
+	assert.match(problem, /no token, theme key or condition for \$rcx-font-default, \$space\.x5, \$zIndex\.drag$/);
 	assert.equal(readFileSync(frame, 'utf8'), before);
 });
 
@@ -74,7 +73,7 @@ test('a token in a font property is a problem, and the section is not written', 
 	for (const check of [true, false]) {
 		const [problem, ...rest] = await generateFrameValues([{ file: frame, generate }], check);
 
-		assert.match(problem, /Probe\.tsx:\d+: `fontSize: \$size\.x24` is written out as invalid CSS.*fontScale\(\)/);
+		assert.match(problem, /Probe\.tsx:\d+: `fontSize: x24` is written out as invalid CSS.*fontScale\(\)/);
 		assert.deepEqual(rest, []);
 		assert.equal(readFileSync(frame, 'utf8'), before);
 	}

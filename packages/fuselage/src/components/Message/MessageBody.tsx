@@ -23,7 +23,7 @@ const messageBodyFrame = {
 	overflow: 'hidden',
 	paddingBlock: 2,
 	wordBreak: 'break-word',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '400',

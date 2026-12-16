@@ -23,16 +23,16 @@ const itemDragHandleFrame = {
 	justifyContent: 'center',
 	flexGrow: 0,
 	flexBasis: 'auto',
-	width: '$size.x16',
-	height: '$size.x20',
+	width: 'x16',
+	height: 'x20',
 	touchAction: 'none',
 	cursor: {
 		default: 'grab',
 		press: 'grabbing',
 	},
 	color: {
-		'default': '$rcx-font-secondary-info',
-		'group-hover/item': '$rcx-font-titles-labels',
+		'default': 'rcx-font-secondary-info',
+		'group-hover/item': 'rcx-font-titles-labels',
 	},
 } as const;
 
@@ -43,8 +43,8 @@ const itemDragHandleLooks = {
 	disabled: {
 		cursor: 'not-allowed',
 		color: {
-			'default': '$rcx-font-disabled',
-			'group-hover/item': '$rcx-font-disabled',
+			'default': 'rcx-font-disabled',
+			'group-hover/item': 'rcx-font-disabled',
 		},
 	},
 } as const;

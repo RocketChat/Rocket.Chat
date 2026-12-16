@@ -19,15 +19,15 @@ export type OptionsListProps = WebAnyElementAttributes & {
 const optionsListFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'ol',
 	margin: 0,
 	padding: 0,
-	borderRadius: '$radius.medium',
-	backgroundColor: '$rcx-surface-light',
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-surface-light',
 } as const;
 const optionsListHeights = {
 	'x144': {

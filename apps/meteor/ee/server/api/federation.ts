@@ -14,6 +14,8 @@ const logger = new Logger('FederationRoutes');
 API.v1.get(
 	'/federation/matrixIds.verify',
 	{
+		summary: 'Verify Matrix IDs',
+		tags: ['Federation'],
 		authRequired: true,
 		query: ajvQuery.compile<{
 			matrixIds: string[];

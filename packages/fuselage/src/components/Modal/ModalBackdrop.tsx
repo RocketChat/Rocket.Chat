@@ -11,15 +11,15 @@ export type { ModalBackdropProps } from './ModalWebProps';
 const backdropFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
 	position: 'fixed',
-	zIndex: '$zIndex.overlay',
+	zIndex: 'overlay',
 	inset: 0,
-	backgroundColor: '$rcx-surface-overlay',
+	backgroundColor: 'rcx-surface-overlay',
 } as const;
 
 const backdropContained = {

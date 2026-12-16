@@ -12,7 +12,7 @@ const audioPlayerControls = {
 	minHeight: 'auto',
 	render: 'div',
 	width: '100%',
-	gap: '$space.x12',
+	gap: 'x12',
 } as const;
 
 // end of generated
