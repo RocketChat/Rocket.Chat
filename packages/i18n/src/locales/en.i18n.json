@@ -2303,6 +2303,8 @@
   "Discussion_first_message_title": "Message",
   "Discussion_info": "Discussion info",
   "Discussion_name": "Discussion name",
+  "Discussion_private_hint": "Only people who can access the parent room can see and join discussion, other users can only join by being invited. Discussion will only appear in global search to discussion members.",
+  "Discussion_public_hint": "All workspace members can see and join discussion and find it via global search.",
   "Discussion_requires_parent_membership": "You must be a member of the parent channel or team to create a discussion",
   "Discussion_start": "Start a discussion",
   "Discussion_target_channel": "Parent channel or team",
