@@ -124,10 +124,6 @@ export const refusalErrorCodes = new Set([
 	'error-forbidden',
 ]);
 
-// We have some breaking changes planned to the API.
-// To avoid conflicts or missing something during the period we are adopting a 'feature flag approach'
-// TODO: MAJOR check if this is still needed
-export const applyBreakingChanges = shouldBreakInVersion('9.0.0');
 type MinimalRoute = {
 	method: 'GET' | 'POST' | 'PUT' | 'DELETE';
 	path: string;
@@ -1091,7 +1087,6 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 
 					// Clients read these to drive 2FA prompts and explain refused logins
 					Object.assign(result.body, {
-						...(!applyBreakingChanges && { status: 'error' }),
 						error: error.error,
 						details: error.details,
 						message: error.reason || error.message,

@@ -38,7 +38,6 @@ import { canAccessRoomAsync, canAccessRoomIdAsync, canAccessRoomIdsAsync } from 
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { callbacks } from '../../lib/callbacks';
 import { applyAirGappedRestrictionsValidation } from '../../lib/cloud/license/airGappedRestrictionsWrapper';
-import { apiDeprecationLogger } from '../../lib/deprecationWarningLogger';
 import { deleteMessageValidatingPermission } from '../../lib/messages/deleteMessage';
 import { processWebhookMessage } from '../../lib/messages/processWebhookMessage';
 import { pinMessage, unpinMessage } from '../../lib/messaging/pins/pinMessage';
@@ -57,7 +56,7 @@ import { ignoreUser } from '../../meteor-methods/users/ignoreUser';
 import { getMessageHistory } from '../../publications/messages';
 import { settings } from '../../settings';
 import { API } from '../api';
-import { applyBreakingChanges, type ExtractRoutesFromAPI } from '../ApiClass';
+import { type ExtractRoutesFromAPI } from '../ApiClass';
 import { assertValidMessageBlocks } from '../lib/assertValidMessageBlocks';
 import { getPaginationItems } from '../lib/getPaginationItems';
 import { findDiscussionsFromRoom, findMentionedMessages, findStarredMessages } from '../lib/messages';
@@ -942,18 +941,7 @@ const chatEndpoints = API.v1
 					.slice(0, MAX_REPORTED_UNSUPPORTED_FIELDS)
 					.map((name) => name.slice(0, MAX_REPORTED_FIELD_NAME_LENGTH).replace(/[^\x20-\x7e]/g, '?'));
 
-				if (applyBreakingChanges) {
-					throw new Error(`The message fields cannot be set through 'chat.sendMessage': ${names.join(', ')}`);
-				}
-
-				apiDeprecationLogger.parameter(
-					this.route,
-					'message.<unsupported fields>',
-					'9.0.0',
-					this.response,
-					({ endpoint, version }) =>
-						`The message fields [${names.join(', ')}] sent to "${endpoint}" are ignored and will be rejected from version ${version}.`,
-				);
+				throw new Error(`The message fields cannot be set through 'chat.sendMessage': ${names.join(', ')}`);
 			}
 
 			assertValidMessageBlocks(messageFields.blocks);
