@@ -5392,6 +5392,7 @@ describe('Threads', () => {
 		let sender: TestUser<IUser>;
 		let follower: TestUser<IUser>;
 		let member: TestUser<IUser>;
+		let bannedMember: TestUser<IUser>;
 		let senderCredentials: Credentials;
 		let followerCredentials: Credentials;
 		let memberCredentials: Credentials;
@@ -5405,7 +5406,7 @@ describe('Threads', () => {
 			}).expect(200);
 
 		before(async () => {
-			[sender, follower, member] = await Promise.all([createUser(), createUser(), createUser()]);
+			[sender, follower, member, bannedMember] = await Promise.all([createUser(), createUser(), createUser(), createUser()]);
 			[senderCredentials, followerCredentials, memberCredentials] = await Promise.all([
 				login(sender.username, password),
 				login(follower.username, password),
@@ -5415,9 +5416,10 @@ describe('Threads', () => {
 				await createRoom({
 					type: 'c',
 					name: `thread-only-reply-unread-${Date.now()}`,
-					members: [sender.username, follower.username, member.username],
+					members: [sender.username, follower.username, member.username, bannedMember.username],
 				})
 			).body.channel;
+			await request.post(api('rooms.banUser')).set(credentials).send({ roomId: channel._id, userId: bannedMember._id }).expect(200);
 		});
 
 		beforeEach(async () => {
@@ -5436,6 +5438,7 @@ describe('Threads', () => {
 				deleteUser(sender),
 				deleteUser(follower),
 				deleteUser(member),
+				deleteUser(bannedMember),
 			]),
 		);
 
@@ -5473,6 +5476,25 @@ describe('Threads', () => {
 				expect(followerSubscription.alert).to.be.true;
 				expect(followerSubscription.tunread).to.include(parentMessage._id);
 				expect(memberSubscription.tunread ?? []).to.not.include(parentMessage._id);
+			});
+
+			it('should not highlight the room for a banned member', async () => {
+				await withDatabase((db) =>
+					db
+						.collection<ISubscription>('rocketchat_subscription')
+						.updateOne({ 'rid': channel._id, 'u._id': bannedMember._id }, { $set: { alert: false } }),
+				);
+
+				await replyToThread('hello');
+
+				await retry('member subscription has the channel as unread', async () => {
+					const memberSubscription = await getSubscriptionByRoomId(channel._id, memberCredentials);
+					expect(memberSubscription.alert).to.be.true;
+				});
+				const bannedSubscription = await withDatabase((db) =>
+					db.collection<ISubscription>('rocketchat_subscription').findOne({ 'rid': channel._id, 'u._id': bannedMember._id }),
+				);
+				expect(bannedSubscription).to.include({ status: 'BANNED', alert: false });
 			});
 
 			it('should clear the highlight when the member reads the channel', async () => {

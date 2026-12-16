@@ -326,6 +326,21 @@ describe('notifyUsersOnMessage', () => {
 			expect(notifyOnSubscriptionChangedByRoomIdAndUserIdsMock.called).to.be.false;
 		});
 
+		it('should only highlight the room for active members, not banned or invited ones', async () => {
+			modelsMock.Subscriptions.findByRoomIdAndNotAlertOrOpenExcludingUserIds.returns(
+				cursor([
+					subscription('memberId'),
+					subscription('bannedId', { status: 'BANNED' }),
+					subscription('invitedId', { status: 'INVITED' }),
+				]),
+			);
+
+			await setRoomAlertForThreadNonFollowers(threadReply, []);
+
+			expect(modelsMock.Subscriptions.setAlertForRoomIdAndUserIds.calledOnceWith(room._id, ['memberId'], sender._id)).to.be.true;
+			expect(notifyOnSubscriptionChangedByRoomIdAndUserIdsMock.calledOnceWith(room._id, ['memberId'])).to.be.true;
+		});
+
 		it('should not write anything when every member already has the room highlighted', async () => {
 			await setRoomAlertForThreadNonFollowers(threadReply, []);
 

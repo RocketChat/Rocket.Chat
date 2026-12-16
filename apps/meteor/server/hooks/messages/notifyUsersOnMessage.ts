@@ -212,10 +212,13 @@ export async function setRoomAlertForThreadNonFollowers(message: IMessage, follo
 			uidsExclude: [message.u._id, ...followers],
 			onlyRead: true,
 		},
-		{ projection: { 'u._id': 1, 'alert': 1, 'ignored': 1 } },
+		{ projection: { 'u._id': 1, 'alert': 1, 'ignored': 1, 'status': 1 } },
 	).toArray();
 
-	const uidsToAlert = subs.filter((sub) => !sub.alert && !sub.ignored?.includes(message.u._id)).map((sub) => sub.u._id);
+	const isActiveMember = (sub: (typeof subs)[number]) => !sub.status;
+	const uidsToAlert = subs
+		.filter((sub) => isActiveMember(sub) && !sub.alert && !sub.ignored?.includes(message.u._id))
+		.map((sub) => sub.u._id);
 	if (!uidsToAlert.length) {
 		return;
 	}

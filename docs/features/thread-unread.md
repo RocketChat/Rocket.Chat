@@ -17,6 +17,7 @@ With **Mark the room as unread for members who don't follow the thread** (Admini
 - the unread counter doesn't change, so the badge and the "jump to first unread" marker still count room messages;
 - members who don't follow the thread get no notification and no thread badge;
 - a room the member hid stays hidden;
-- members who ignore the sender are left out, as for room messages.
+- members who ignore the sender are left out, as for room messages;
+- only active members are highlighted: banned users and pending invitations are left out.
 
 Reading the room clears the highlight.
