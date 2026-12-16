@@ -8,11 +8,13 @@ code:
     src/router/StanzaRouter.ts,
     src/XMPPServer.ts,
     src/service/helpers/presence.ts,
+    src/service/helpers/latestStatuses.ts,
     src/service/XMPPServerService.ts,
   ]
 tests:
   [
     src/service/helpers/presence.spec.ts,
+    src/service/helpers/latestStatuses.spec.ts,
     src/XMPPServer.spec.ts,
     src/router/StanzaRouter.spec.ts,
     tests/integration/routing.spec.ts,
@@ -104,6 +106,14 @@ restarted during those reads (R5). When a setting change makes presence R9 or
 its members once and sends detached from the reconfiguration that triggered it; a resend
 the listener did not finish before a restart is sent again from the new listener.
 
+Every presence a local user sends carries the status they show when it is sent, not when it
+was read. `LatestStatuses` (`src/service/helpers/latestStatuses.ts`) keeps each local user's
+last status change heard on `presence.status`, numbered in the order heard; the broadcast
+(R1), the presence after `subscribed` (R7), the answer to a probe (R8) and the resend (R9)
+send that status instead of the one they read when a change was heard after their read
+began. This is what Openfire does by answering from the session's live presence. It holds
+for one process hosting the service, and a restart loses nothing a read would not return.
+
 ## Out of scope
 
 - Roster storage and a roster UI.
@@ -130,20 +140,6 @@ way. Where: `XMPPServerService.resendLocalPresence`, `S2SManager.sendStanza`. Te
 `tests/integration/chat-states.spec.ts`, "sends the new caps to every DM partner on a peer
 domain that is still connecting, past the outbound queue (presence D4)"; the end-to-end
 stack cannot hold its XMPP server mid-connection, so this one is an integration test.
-
-### D5 A presence read before a status change can be sent after it
-
-The answer to a probe (R8), the current presence after `subscribed` (R7) and a resend (R9)
-read the user's status, then read the DMs or wait for a route, and send the status they
-read. A status change broadcast in between (R1) reaches the partner first and the older
-presence follows it, so the partner shows the older status until the next change. RFC 6121
-§4.3.2 requires the answer to a probe to carry the user's last presence; Openfire answers
-from the session's live presence. Two quick status changes can reach a partner in the wrong
-order the same way, since R1 reads the DMs before each send. Where:
-`XMPPServerService.onPresenceProbe`, `onSubscriptionRequest`, `resendLocalPresence`,
-`broadcastLocalPresence`. Test: `tests/integration/chat-states.spec.ts`, "answers a probe
-with the status a change made while the probe was read (presence D5)", for the probe; the
-others share its cause.
 
 ## Open questions
 
