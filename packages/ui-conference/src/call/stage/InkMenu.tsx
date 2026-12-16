@@ -10,11 +10,12 @@ import type { InkColor, InkPen, InkTool } from '../lib/ink.js';
 import { INK_COLORS, INK_SHAPE_TOOLS } from '../lib/ink.js';
 import { INK_COLOR_VALUES } from '../lib/inkColors.js';
 
-const TOOL_ICONS: Record<Exclude<InkTool, 'rectangle'>, Keys> = {
-	pen: 'pencil',
+const TOOL_ICONS: Record<InkTool, Keys> = {
+	pen: 'pen-nib',
 	circle: 'circle-unfilled',
-	line: 'h-bar',
-	arrow: 'arrow-up-right',
+	rectangle: 'rectangle',
+	line: 'line',
+	arrow: 'line-arrow',
 	eraser: 'eraser',
 };
 
@@ -39,13 +40,6 @@ const swatchStyles = css`
 	border-radius: 50%;
 `;
 
-/* Stands in for a rectangle icon, which `@rocket.chat/icons` does not have: drawn to the weight of its outlines. */
-const rectangleGlyph = (
-	<svg width='20' height='20' viewBox='0 0 32 32' fill='none' stroke='currentColor' strokeWidth='2' aria-hidden>
-		<rect x='7' y='9' width='18' height='14' rx='1' />
-	</svg>
-);
-
 const chosenMark = <Icon name='check' size='x20' />;
 
 export type InkMenuProps = {
@@ -60,7 +54,7 @@ const InkMenu = ({ pen, onPenChange }: InkMenuProps) => {
 
 	const toolItem = (tool: InkTool): GenericMenuItemProps => ({
 		id: tool,
-		...(tool === 'rectangle' ? { status: rectangleGlyph } : { icon: TOOL_ICONS[tool] }),
+		icon: TOOL_ICONS[tool],
 		content: t(TOOL_LABELS[tool]),
 		addon: pen.tool === tool ? chosenMark : undefined,
 		onClick: () => onPenChange({ ...pen, tool }),
