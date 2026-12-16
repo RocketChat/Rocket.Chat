@@ -2870,6 +2870,30 @@ describe('the round trip of the host contract', () => {
 		}
 	});
 
+	it('gives the UI interaction bridge an interaction and a view that name the app of the connection, where the legacy path names another app', async () => {
+		const host = createHostClient(Messenger.sendRequest);
+		const appId = controller['getAppId']();
+		const user = { id: 'u1' };
+		const forged = { type: 'modal.open', triggerId: 'tr1', appId: 'other-app', view: { id: 'view1', appId: 'other-app', blocks: [] } };
+		const closing = { type: 'modal.close', triggerId: 'tr1', appId: 'other-app', viewId: 'view1' };
+
+		const contract = await run(true, async () => {
+			await host.request('uiInteraction.notifyUser', { user, interaction: forged as never });
+			await host.request('uiInteraction.notifyUser', { user, interaction: closing as never });
+		});
+		const legacy = await run(true, () => legacyEmitters['uiInteraction.notifyUser'](Messenger.sendRequest, user, forged));
+
+		assert.deepStrictEqual(contract.calls, [
+			{
+				bridge: 'uiInteraction',
+				method: 'notifyUser',
+				args: [user, { ...forged, appId, view: { ...forged.view, appId } }, appId],
+			},
+			{ bridge: 'uiInteraction', method: 'notifyUser', args: [user, { ...closing, appId }, appId] },
+		]);
+		assert.deepStrictEqual(legacy.calls, [{ bridge: 'uiInteraction', method: 'notifyUser', args: [user, forged, appId] }]);
+	});
+
 	it('gives the scheduler a job id that names a processor of the app of the connection, where the legacy path names another app', async () => {
 		const host = createHostClient(Messenger.sendRequest);
 		const appId = controller['getAppId']();

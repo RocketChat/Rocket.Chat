@@ -286,8 +286,8 @@ const OTHER_CALLS = [
 		path: 'uiInteraction.notifyUser' as const,
 		bridge: 'getUiInteractionBridge' as const,
 		method: 'doNotifyUser',
-		params: { user: { id: 'u1' }, interaction: { type: 'modal.close', triggerId: 't1' } },
-		args: [{ id: 'u1' }, { type: 'modal.close', triggerId: 't1' }, 'real-app'],
+		params: { user: { id: 'u1' }, interaction: { type: 'modal.close', triggerId: 't1', appId: 'other' } },
+		args: [{ id: 'u1' }, { type: 'modal.close', triggerId: 't1', appId: 'real-app' }, 'real-app'],
 	},
 	{
 		path: 'thread.getById' as const,
