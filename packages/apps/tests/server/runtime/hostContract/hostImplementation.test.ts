@@ -188,6 +188,34 @@ const LIVECHAT_CALLS = [
 	{ path: 'livechat.setCustomFields', method: 'doSetCustomFields', params: { data: CUSTOM_FIELDS }, args: [CUSTOM_FIELDS, 'real-app'] },
 ] as const;
 
+const HTTP_INFO = { method: 'post', url: 'https://example.com', request: { data: { a: 1 } } };
+
+/**
+ * The valid params of every path of the other domains, with the bridge getter and the host method it calls,
+ * and the arguments the host method must get, the app id included.
+ */
+const OTHER_CALLS = [
+	{
+		path: 'http.call',
+		bridge: 'getHttpBridge',
+		method: 'doCall',
+		params: { info: HTTP_INFO },
+		args: [{ ...HTTP_INFO, appId: 'real-app' }],
+	},
+] as const;
+
+/** One bridge for each getter of OTHER_CALLS, with a recording method for each of its host methods. */
+const otherBridges = (track: (name: string, result: unknown) => (...args: unknown[]) => Promise<unknown>) =>
+	Object.fromEntries(
+		[...new Set(OTHER_CALLS.map(({ bridge }) => bridge))].map((bridge) => {
+			const methods = Object.fromEntries(
+				OTHER_CALLS.filter((call) => call.bridge === bridge).map(({ method }) => [method, track(method, undefined)]),
+			);
+
+			return [bridge, () => methods];
+		}),
+	);
+
 const makeContext = (
 	overrides: Partial<Record<'sendEmail' | 'getOne' | 'getCustom' | 'getById' | 'create', (...args: unknown[]) => unknown>> = {},
 ) => {
@@ -203,6 +231,7 @@ const makeContext = (
 		};
 
 	const bridges = {
+		...otherBridges(track),
 		getEmailBridge: () => ({ doSendEmail: track('doSendEmail', undefined, overrides.sendEmail) }),
 		getMessageBridge: () => ({
 			doGetById: track('doGetById', MESSAGE, overrides.getById),
@@ -354,6 +383,23 @@ describe('hostImplementation', () => {
 
 			assert.deepStrictEqual(calls, [{ name: method, args }], path);
 		}
+	});
+
+	it('passes the fields of the paths of the other domains to the host method in the order of the bridge, the app id where the bridge puts it', async () => {
+		for (const { path, method, params, args } of OTHER_CALLS) {
+			const { ctx, calls } = makeContext();
+
+			await hostImplementation.call(path, params as never, ctx);
+
+			assert.deepStrictEqual(calls, [{ name: method, args }], path);
+		}
+	});
+
+	it('rejects an app id in the info of http.call', async () => {
+		const { ctx, calls } = makeContext();
+
+		await assert.rejects(hostImplementation.call('http.call', { info: { ...HTTP_INFO, appId: 'other' } } as never, ctx), InputError);
+		assert.deepStrictEqual(calls, []);
 	});
 
 	it('passes a visitor and a room as the host shapes them to the bridge unchanged', async () => {
@@ -593,6 +639,20 @@ describe('hostImplementation', () => {
 	}
 
 	for (const { path, params } of LIVECHAT_CALLS) {
+		it(`rejects an appId in the params of ${path} and accepts the same params without it`, async () => {
+			const rejected = makeContext();
+
+			await assert.rejects(hostImplementation.call(path, { ...params, appId: 'other' } as never, rejected.ctx), InputError);
+			assert.deepStrictEqual(rejected.calls, []);
+
+			const accepted = makeContext();
+
+			await hostImplementation.call(path, params as never, accepted.ctx);
+			assert.strictEqual(accepted.calls.length, 1);
+		});
+	}
+
+	for (const { path, params } of OTHER_CALLS) {
 		it(`rejects an appId in the params of ${path} and accepts the same params without it`, async () => {
 			const rejected = makeContext();
 

@@ -106,7 +106,7 @@ export class AppAccessors {
 	constructor(private readonly senderFn: typeof Messenger.sendRequest) {
 		// `getReader()` bakes the notifier into the Reader, so the notifier has to be
 		// resolvable before this line runs -- `getNotifier()` creates it on demand.
-		this.http = new Http(this.getReader(), this.getPersistence(), this.httpExtend, this.getSenderFn());
+		this.http = new Http(this.getReader(), this.getPersistence(), this.httpExtend, createHostClient(this.senderFn));
 	}
 
 	public getSenderFn() {

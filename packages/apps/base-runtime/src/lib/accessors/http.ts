@@ -1,10 +1,14 @@
-import type { IHttp, IHttpExtend, IHttpRequest, IHttpResponse } from '@rocket.chat/apps-engine/definition/accessors/IHttp';
+import type {
+	IHttp,
+	IHttpExtend,
+	IHttpRequest,
+	IHttpResponse,
+	RequestMethod as HttpRequestMethod,
+} from '@rocket.chat/apps-engine/definition/accessors/IHttp';
 import type { IPersistence } from '@rocket.chat/apps-engine/definition/accessors/IPersistence';
 import type { IRead } from '@rocket.chat/apps-engine/definition/accessors/IRead';
 
-import { AppObjectRegistry } from '../../AppObjectRegistry';
-import { bridgeCall } from '../bridges/bridgeCall';
-import type * as Messenger from '../messenger';
+import type { HostClient } from '../host';
 
 type RequestMethod = 'get' | 'post' | 'put' | 'head' | 'delete' | 'patch';
 
@@ -15,13 +19,13 @@ export class Http implements IHttp {
 
 	private persistence: IPersistence;
 
-	private senderFn: typeof Messenger.sendRequest;
+	private host: HostClient;
 
-	constructor(read: IRead, persistence: IPersistence, httpExtender: IHttpExtend, senderFn: typeof Messenger.sendRequest) {
+	constructor(read: IRead, persistence: IPersistence, httpExtender: IHttpExtend, host: HostClient) {
 		this.read = read;
 		this.persistence = persistence;
 		this.httpExtender = httpExtender;
-		this.senderFn = senderFn;
+		this.host = host;
 	}
 
 	public get(url: string, options?: IHttpRequest): Promise<IHttpResponse> {
@@ -71,15 +75,7 @@ export class Http implements IHttp {
 			request = await handler.executePreHttpRequest(url, request, this.read, this.persistence);
 		}
 
-		// `appId` here is a field inside the payload object, not a top-level positional
-		// param, so the host's `'APP_ID'` sentinel substitution cannot reach it - we send
-		// the resolved id. See docs/proposals/apps-accessor-consolidation/base-runtime-app-id-exceptions.md (bucket C).
-		let response = await bridgeCall(this.senderFn, 'getHttpBridge', 'doCall', {
-			appId: AppObjectRegistry.get<string>('id'),
-			method,
-			url,
-			request,
-		});
+		let response = await this.host.request('http.call', { info: { method: method as HttpRequestMethod, url, request } });
 
 		for (const handler of this.httpExtender.getPreResponseHandlers()) {
 			response = await handler.executePreHttpResponse(response as IHttpResponse, this.read, this.persistence);

@@ -3,7 +3,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
-import type { ILivechatCreator, ILivechatUpdater } from '@rocket.chat/apps-engine/definition/accessors';
+import type { IHttpResponse, ILivechatCreator, ILivechatUpdater } from '@rocket.chat/apps-engine/definition/accessors';
 import type { IExtraRoomParams } from '@rocket.chat/apps-engine/definition/accessors/ILivechatCreator';
 import type { ITypingOptions } from '@rocket.chat/apps-engine/definition/accessors/INotifier';
 import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
@@ -27,8 +27,10 @@ import { isErrorObject, isSuccessObject, type JsonRpc } from '@rocket.chat/apps/
 import { MessageBuilder } from '../../../../base-runtime/src/lib/accessors/builders/MessageBuilder';
 import { RoomBuilder } from '../../../../base-runtime/src/lib/accessors/builders/RoomBuilder';
 import { UserBuilder } from '../../../../base-runtime/src/lib/accessors/builders/UserBuilder';
+import { HttpExtend } from '../../../../base-runtime/src/lib/accessors/extenders/HttpExtender';
 import { MessageExtender } from '../../../../base-runtime/src/lib/accessors/extenders/MessageExtender';
 import { RoomExtender } from '../../../../base-runtime/src/lib/accessors/extenders/RoomExtender';
+import { Http } from '../../../../base-runtime/src/lib/accessors/http';
 import { EmailCreator } from '../../../../base-runtime/src/lib/accessors/modify/EmailCreator';
 import { MessageUpdater } from '../../../../base-runtime/src/lib/accessors/modify/MessageUpdater';
 import { ModifyCreator } from '../../../../base-runtime/src/lib/accessors/modify/ModifyCreator';
@@ -50,6 +52,7 @@ import { hostContract } from '../../../../protocol/src/contracts/hostContract';
 import type { Procedure } from '../../../../protocol/src/rpc/contract';
 import type { AppManager } from '../../../../src/server/AppManager';
 import { EmailBridge } from '../../../../src/server/bridges/EmailBridge';
+import { HttpBridge, type IHttpBridgeRequestInfo } from '../../../../src/server/bridges/HttpBridge';
 import { LivechatBridge } from '../../../../src/server/bridges/LivechatBridge';
 import type { ITypingDescriptor } from '../../../../src/server/bridges/MessageBridge';
 import { MessageBridge } from '../../../../src/server/bridges/MessageBridge';
@@ -497,6 +500,18 @@ class RecordingRoleBridge extends RoleBridge {
 	}
 }
 
+const HTTP_RESPONSE = { statusCode: 200, content: 'ok' } as IHttpResponse;
+
+class RecordingHttpBridge extends HttpBridge {
+	public readonly calls: StubCall[] = [];
+
+	protected async call(...args: [IHttpBridgeRequestInfo]): Promise<IHttpResponse> {
+		this.calls.push({ bridge: 'http', method: 'call', args });
+
+		return HTTP_RESPONSE;
+	}
+}
+
 /**
  * The emission of the accessors before they moved to the host client, copied from the deleted code.
  * Each domain that moves to the contract adds the bridgeCall lines it deletes from its accessors,
@@ -652,6 +667,8 @@ const legacyEmitters = {
 		bridgeCall(send, 'getLivechatBridge', 'doSetCustomFields', { token, key, value, overwrite }, 'APP_ID').then(
 			(result) => (result as number) > 0,
 		),
+	'http.call': (send: typeof Messenger.sendRequest, appId: string, method: string, url: string, request: object) =>
+		bridgeCall(send, 'getHttpBridge', 'doCall', { appId, method, url, request }),
 } as const;
 
 const EMAIL: IEmail = {
@@ -678,6 +695,7 @@ type Accessors = {
 	extender: ModifyExtender;
 	deleter: ModifyDeleter;
 	notifier: Notifier;
+	http: Http;
 };
 
 type Case = {
@@ -1404,13 +1422,33 @@ const cases: Case[] = [
 		viaContract: ({ livechatUpdater }) => livechatUpdater.setCustomFields('tok', 'k', 'v', true),
 		viaLegacy: (send) => legacyEmitters['livechat.setCustomFields'](send, 'tok', 'k', 'v', true),
 	},
+	{
+		name: 'http.get without options',
+		path: 'http.call',
+		viaContract: ({ http }) => http.get('https://example.com'),
+		viaLegacy: (send, appId) => legacyEmitters['http.call'](send, appId, 'get', 'https://example.com', { headers: {}, params: {} }),
+	},
+	{
+		name: 'http.post with a request',
+		path: 'http.call',
+		viaContract: ({ http }) => http.post('https://example.com', { data: { a: 1 }, headers: { 'X-A': 'b' }, timeout: 5 }),
+		viaLegacy: (send, appId) =>
+			legacyEmitters['http.call'](send, appId, 'post', 'https://example.com', {
+				data: { a: 1 },
+				headers: { 'X-A': 'b' },
+				params: {},
+				timeout: 5,
+			}),
+	},
 ];
 
 /**
  * The position of the app id of the connection among the arguments of a host method, by `<bridge>.<method>`.
- * A method that is not here has it last; `none` marks a method that gets no app id of the connection.
+ * A method that is not here has it last; `none` marks a method that gets no app id of the connection, and a
+ * function reads it inside an argument.
  */
-const APP_ID_POSITION: Record<string, number | 'none'> = {
+const APP_ID_POSITION: Record<string, number | 'none' | ((args: unknown[]) => unknown)> = {
+	'http.call': ([info]) => (info as IHttpBridgeRequestInfo).appId,
 	'message.addReaction': 'none',
 	'message.removeReaction': 'none',
 	'livechat.createRoom': 2,
@@ -1454,6 +1492,7 @@ describe('the round trip of the host contract', () => {
 	let roomBridge: RecordingRoomBridge;
 	let userBridge: RecordingUserBridge;
 	let livechatBridge: RecordingLivechatBridge;
+	let httpBridge: RecordingHttpBridge;
 	let answers: unknown[];
 	const emitted = new Set<string>();
 
@@ -1485,6 +1524,7 @@ describe('the round trip of the host contract', () => {
 		roomBridge = new RecordingRoomBridge();
 		userBridge = new RecordingUserBridge();
 		livechatBridge = new RecordingLivechatBridge();
+		httpBridge = new RecordingHttpBridge();
 		answers = [];
 
 		mock.method(manager.getBridges(), 'getEmailBridge', () => emailBridge);
@@ -1493,6 +1533,7 @@ describe('the round trip of the host contract', () => {
 		mock.method(manager.getBridges(), 'getRoomBridge', () => roomBridge);
 		mock.method(manager.getBridges(), 'getUserBridge', () => userBridge);
 		mock.method(manager.getBridges(), 'getLivechatBridge', () => livechatBridge);
+		mock.method(manager.getBridges(), 'getHttpBridge', () => httpBridge);
 		mock.method(controller['messenger'], 'send', async (answer: unknown) => {
 			answers.push(structuredClone(answer));
 		});
@@ -1566,6 +1607,7 @@ describe('the round trip of the host contract', () => {
 					extender: new ModifyExtender(Messenger.sendRequest),
 					deleter: new ModifyDeleter(Messenger.sendRequest),
 					notifier: new Notifier(Messenger.sendRequest),
+					http: new Http({} as never, {} as never, new HttpExtend(), host),
 				}),
 			};
 		} catch (error) {
@@ -1584,6 +1626,7 @@ describe('the round trip of the host contract', () => {
 				...roomBridge.calls,
 				...userBridge.calls,
 				...livechatBridge.calls,
+				...httpBridge.calls,
 			],
 		};
 	};
@@ -1608,7 +1651,9 @@ describe('the round trip of the host contract', () => {
 						for (const call of contract.calls) {
 							const position = APP_ID_POSITION[`${call.bridge}.${call.method}`] ?? call.args.length - 1;
 
-							if (position !== 'none') {
+							if (typeof position === 'function') {
+								assert.strictEqual(position(call.args), controller['getAppId'](), `${call.bridge}.${call.method}`);
+							} else if (position !== 'none') {
 								assert.strictEqual(call.args[position], controller['getAppId'](), `${call.bridge}.${call.method}`);
 							}
 						}
@@ -1667,6 +1712,22 @@ describe('the round trip of the host contract', () => {
 
 		assert.deepStrictEqual(outcome, { value: ROLE });
 		assert.deepStrictEqual(calls, [{ bridge: 'role', method: 'getOneByIdOrName', args: ['APP_ID', controller['getAppId']()] }]);
+	});
+
+	it('gives http.call the app id of the connection, and answers -32602 to an info or params that carry an app id', async () => {
+		const host = createHostClient(Messenger.sendRequest);
+		const info = { method: 'get' as never, url: 'https://example.com', request: {} };
+
+		const own = await run(true, () => host.request('http.call', { info }));
+		const nested = await run(true, () => host.request('http.call', { info: { ...info, appId: 'other-app' } } as never));
+		const top = await run(true, () => host.request('http.call', { info, appId: 'other-app' } as never));
+
+		assert.deepStrictEqual(own.calls, [{ bridge: 'http', method: 'call', args: [{ ...info, appId: controller['getAppId']() }] }]);
+
+		for (const rejected of [nested, top]) {
+			assert.deepStrictEqual(rejected.calls, []);
+			assert.strictEqual((rejected.responses[0] as { code: number }).code, -32602);
+		}
 	});
 
 	describe('the runtime notifications', () => {

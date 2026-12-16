@@ -62,11 +62,12 @@ const procedures = Object.entries(hostContract).flatMap(([domain, procs]) =>
 );
 
 describe('hostContract', () => {
-	it('declares the paths of the first domains', () => {
+	it('declares the paths of the domains', () => {
 		assert.deepStrictEqual(
 			procedures.map(({ path }) => path),
 			[
 				'email.sendEmail',
+				'http.call',
 				'livechat.isOnline',
 				'livechat.isOnlineAsync',
 				'livechat.createMessage',
