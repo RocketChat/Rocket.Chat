@@ -122,18 +122,18 @@ describe('Apps - Installation', () => {
 				.end(done);
 		});
 		it('should reject an install request without a package', async () => {
-			const res = await request.post(apps()).set(credentials).send({}).expect(400);
+			const res = await request.post(apps()).set(credentials).field('permissions', '[]').expect(400);
 			expect(res.body).to.have.a.property('success', false);
-			expect(res.body).to.have.a.property('error').that.is.a('string');
+			expect(res.body).to.have.a.property('error', '[No file uploaded]');
 		});
 		it('should reject an update request without a package', async () => {
 			const res = await request
 				.post(apps(`/${app.id}`))
 				.set(credentials)
-				.send({})
+				.field('permissions', '[]')
 				.expect(400);
 			expect(res.body).to.have.a.property('success', false);
-			expect(res.body).to.have.a.property('error').that.is.a('string');
+			expect(res.body).to.have.a.property('error', '[No file uploaded]');
 		});
 		it('should list the installed app', async () => {
 			const res = await request.get(apps('/installed')).set(credentials).expect(200);
@@ -143,7 +143,8 @@ describe('Apps - Installation', () => {
 		it('should list the languages of every installed app', async () => {
 			const res = await request.get(apps('/languages')).expect(200);
 			expect(res.body).to.have.a.property('success', true);
-			expect(res.body.apps.map(({ id }: { id: string }) => id)).to.include(app.id);
+			const entry = res.body.apps.find(({ id }: { id: string }) => id === app.id);
+			expect(entry).to.have.a.property('languages').that.is.an('object');
 		});
 		it('should list the external components without authentication', async () => {
 			const res = await request.get(apps('/externalComponents')).expect(200);
