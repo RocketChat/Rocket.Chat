@@ -13,7 +13,7 @@ import {
 	validateInternalErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
-import type { JoinPathPattern, Method, AuthLoginResponse, LoginRequest } from '@rocket.chat/rest-typings';
+import type { JoinPathPattern, Method, AuthLoginResponse, AuthLogoutResponse, LoginRequest } from '@rocket.chat/rest-typings';
 import { wrapExceptions } from '@rocket.chat/tools';
 import type { ValidateFunction } from 'ajv';
 import type { Next } from 'hono';
@@ -99,11 +99,24 @@ const loginUnauthorized = ajv.compile<{ success: false; error: string | number }
 	required: ['success', 'error'],
 	additionalProperties: false,
 });
-const logoutResponse = ajv.compile<void>({});
+const logoutResponse = ajv.compile<AuthLogoutResponse>({
+	type: 'object',
+	properties: {
+		success: { const: true },
+		status: { const: 'success' },
+		data: {
+			type: 'object',
+			properties: { message: { type: 'string' } },
+			required: ['message'],
+			additionalProperties: false,
+		},
+	},
+	required: ['success', 'status', 'data'],
+	additionalProperties: false,
+});
 const logoutOptions = {
 	authRequired: true as const,
-	responseContentType: { 200: null },
-	responseDescriptions: { 200: 'Session invalidated; no response body.' },
+	responseDescriptions: { 200: 'Session invalidated.' },
 	response: { 200: logoutResponse, 401: validateUnauthorizedErrorResponse, ...authErrors },
 };
 
@@ -1038,7 +1051,12 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 				return { clientAction: 'updated', id: this.userId, diff };
 			});
 
-			return { statusCode: 200 as const, body: undefined };
+			return self.success({
+				status: 'success' as const,
+				data: {
+					message: "You've been logged out!",
+				},
+			});
 		};
 
 		return this.post(
