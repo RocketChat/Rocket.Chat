@@ -1,5 +1,6 @@
 import { createTamagui, createTokens } from '@tamagui/core';
 
+import { animations } from './tamagui.animations';
 import { media as conditions } from './tamagui.media';
 import { media as breakpoints, themes, tokens, webTokens } from './tamagui.tokens';
 
@@ -9,6 +10,7 @@ export const tamaguiConfig = createTamagui({
 	themes,
 	media: { ...breakpoints, ...conditions },
 	settings: { addThemeClassName: false },
+	...(animations ? { animations } : {}),
 });
 
 export default tamaguiConfig;

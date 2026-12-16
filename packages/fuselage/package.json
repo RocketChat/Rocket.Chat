@@ -61,6 +61,7 @@
 		"visual-regression-update": "visual-regression --update-snapshots"
 	},
 	"dependencies": {
+		"@react-aria/overlays": "^3.25.0",
 		"@rocket.chat/css-in-js": "workspace:~",
 		"@rocket.chat/fuselage-tokens": "workspace:^",
 		"@rocket.chat/memo": "workspace:~",
@@ -82,6 +83,7 @@
 		"@storybook/react": "~10.6.5",
 		"@storybook/react-vite": "~10.6.5",
 		"@storybook/test-runner": "~0.26.0",
+		"@tamagui/animations-react-native": "3.0.18",
 		"@tamagui/core": "3.0.18",
 		"@tamagui/vite-plugin": "3.0.18",
 		"@testing-library/dom": "~10.4.2",
