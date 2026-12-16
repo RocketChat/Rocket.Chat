@@ -110,13 +110,17 @@ describe('Modify accessors (base-runtime)', () => {
 	});
 
 	describe('OAuthAppsModify', () => {
-		it('createOAuthApp forwards with the APP_ID sentinel', async () => {
+		it('sends each change with the OAuth app and its id', async () => {
 			const { rec, sender } = setup();
-			await new OAuthAppsModify(sender).createOAuthApp({ name: 'x' } as any);
-			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getOAuthAppsBridge:doCreate',
-				params: [{ name: 'x' }, 'APP_ID'],
-			});
+			const modify = new OAuthAppsModify(createHostClient(sender));
+			await modify.createOAuthApp({ name: 'x' } as any);
+			await modify.updateOAuthApp({ name: 'y' } as any, 'o1');
+			await modify.deleteOAuthApp('o1');
+			assert.deepStrictEqual(rec.emitted(), [
+				{ method: 'oauthApps.create', params: { oAuthApp: { name: 'x' } } },
+				{ method: 'oauthApps.update', params: { oAuthApp: { name: 'y' }, id: 'o1' } },
+				{ method: 'oauthApps.delete', params: { id: 'o1' } },
+			]);
 		});
 	});
 

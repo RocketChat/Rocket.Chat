@@ -303,7 +303,7 @@ export class AppAccessors {
 				new CloudWorkspaceRead(this.senderFn),
 				new VideoConferenceRead(this.senderFn),
 				new ContactRead(this.senderFn),
-				new OAuthAppsReader(this.senderFn),
+				new OAuthAppsReader(createHostClient(this.senderFn)),
 				new ThreadRead(this.senderFn),
 				new RoleRead(createHostClient(this.senderFn)),
 				new ExperimentalRead(this.senderFn),
@@ -324,7 +324,7 @@ export class AppAccessors {
 				getNotifier: () => this.getNotifier(),
 				getUiController: () => new UIController(this.senderFn),
 				getScheduler: () => new SchedulerModify(this.senderFn),
-				getOAuthAppsModifier: () => new OAuthAppsModify(this.senderFn),
+				getOAuthAppsModifier: () => new OAuthAppsModify(createHostClient(this.senderFn)),
 				getModerationModifier: () => new ModerationModify(createHostClient(this.senderFn)),
 			};
 		}

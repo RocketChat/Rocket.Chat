@@ -4,6 +4,7 @@ import { http } from './http';
 import { livechat } from './livechat';
 import { message } from './message';
 import { moderation } from './moderation';
+import { oauthApps } from './oauthApps';
 import { persistence } from './persistence';
 import { role } from './role';
 import { room } from './room';
@@ -18,6 +19,7 @@ export const hostContract = {
 	livechat,
 	message,
 	moderation,
+	oauthApps,
 	persistence,
 	role,
 	room,

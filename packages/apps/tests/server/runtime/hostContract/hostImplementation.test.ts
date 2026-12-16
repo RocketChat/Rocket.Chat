@@ -189,6 +189,7 @@ const LIVECHAT_CALLS = [
 ] as const;
 
 const RECORD = { a: 1 };
+const OAUTH_APP = { name: 'app', active: true, redirectUri: 'https://app/callback' };
 const ASSOCIATION = { model: 'room', id: 'r1' };
 const SLASH_COMMAND = { command: 'cmd', i18nDescription: 'd', i18nParamsExample: 'p', providesPreview: false };
 const API = { visibility: 'public', security: 'none', endpoints: [{ path: 'hello', _availableMethods: ['get'] }] };
@@ -227,6 +228,21 @@ const OTHER_CALLS = [
 		params: { userId: 'u1', reason: 'ok', action: 'none', targetAppId: 'target-app' },
 		args: ['u1', 'ok', 'none', 'target-app'],
 	},
+	...(
+		[
+			['create', 'doCreate', { oAuthApp: OAUTH_APP }, [OAUTH_APP]],
+			['getById', 'doGetByid', { id: 'o1' }, ['o1']],
+			['getByName', 'doGetByName', { name: 'app' }, ['app']],
+			['update', 'doUpdate', { oAuthApp: OAUTH_APP, id: 'o1' }, [OAUTH_APP, 'o1']],
+			['delete', 'doDelete', { id: 'o1' }, ['o1']],
+		] as const
+	).map(([name, method, params, args]) => ({
+		path: `oauthApps.${name}` as const,
+		bridge: 'getOAuthAppsBridge' as const,
+		method,
+		params,
+		args: [...args, 'real-app'],
+	})),
 	...(
 		[
 			['getOneById', 'doGetOneById', { id: 's1' }, ['s1']],

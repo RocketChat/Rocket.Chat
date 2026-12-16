@@ -44,10 +44,12 @@ import { ModifyCreator } from '../../../../base-runtime/src/lib/accessors/modify
 import { ModifyDeleter } from '../../../../base-runtime/src/lib/accessors/modify/ModifyDeleter';
 import { ModifyExtender } from '../../../../base-runtime/src/lib/accessors/modify/ModifyExtender';
 import { ModifyUpdater } from '../../../../base-runtime/src/lib/accessors/modify/ModifyUpdater';
+import { OAuthAppsModify } from '../../../../base-runtime/src/lib/accessors/modify/OAuthAppsModify';
 import { Notifier } from '../../../../base-runtime/src/lib/accessors/notifier';
 import { Persistence } from '../../../../base-runtime/src/lib/accessors/Persistence';
 import { LivechatRead } from '../../../../base-runtime/src/lib/accessors/read/LivechatRead';
 import { MessageRead } from '../../../../base-runtime/src/lib/accessors/read/MessageRead';
+import { OAuthAppsReader } from '../../../../base-runtime/src/lib/accessors/read/OAuthAppsReader';
 import { PersistenceRead } from '../../../../base-runtime/src/lib/accessors/read/PersistenceRead';
 import { RoleRead } from '../../../../base-runtime/src/lib/accessors/read/RoleRead';
 import { RoomRead } from '../../../../base-runtime/src/lib/accessors/read/RoomRead';
@@ -67,6 +69,7 @@ import { LivechatBridge } from '../../../../src/server/bridges/LivechatBridge';
 import type { ITypingDescriptor } from '../../../../src/server/bridges/MessageBridge';
 import { MessageBridge } from '../../../../src/server/bridges/MessageBridge';
 import { ModerationBridge } from '../../../../src/server/bridges/ModerationBridge';
+import { OAuthAppsBridge } from '../../../../src/server/bridges/OAuthAppsBridge';
 import { PersistenceBridge } from '../../../../src/server/bridges/PersistenceBridge';
 import { RoleBridge } from '../../../../src/server/bridges/RoleBridge';
 import { RoomBridge } from '../../../../src/server/bridges/RoomBridge';
@@ -656,12 +659,22 @@ const recordingBridge = <B extends object>(Base: abstract new () => B, bridge: s
 };
 
 const RECORD = { id: 'rec1', a: 1 };
+const OAUTH_APP = { name: 'app', active: true, redirectUri: 'https://app/callback' };
+const STORED_OAUTH_APP = { ...OAUTH_APP, id: 'o1', createdBy: { id: 'u1', username: 'app.bot' } };
 const SERVER_SETTING = { id: 'Site_Name', type: 'string', packageValue: 'Rocket.Chat', value: 'Chat' } as unknown as ISetting;
 
 /** A recording stub for each bridge of the other domains, by the name of its getter on the bridges of the manager. */
 const OTHER_RECORDERS = {
 	getHttpBridge: () => new RecordingHttpBridge(),
 	getModerationBridge: () => new RecordingModerationBridge(),
+	getOAuthAppsBridge: () =>
+		recordingBridge(OAuthAppsBridge, 'oauthApps', {
+			create: 'o1',
+			getById: STORED_OAUTH_APP,
+			getByName: [STORED_OAUTH_APP],
+			update: undefined,
+			delete: undefined,
+		}),
 	getServerSettingBridge: () =>
 		recordingBridge(ServerSettingBridge, 'serverSetting', {
 			getOneById: SERVER_SETTING,
@@ -873,6 +886,18 @@ const legacyEmitters = {
 	'appResource.updateSettingSelectOptions': async (send: typeof Messenger.sendRequest, id: string, values: unknown) => {
 		await bridgeCall(send, 'getAppResourceBridge', 'doUpdateSettingSelectOptions', id, values, 'APP_ID');
 	},
+	'oauthApps.create': (send: typeof Messenger.sendRequest, oAuthApp: object) =>
+		bridgeCall<string>(send, 'getOAuthAppsBridge', 'doCreate', oAuthApp, 'APP_ID'),
+	'oauthApps.update': async (send: typeof Messenger.sendRequest, oAuthApp: object, id: string) => {
+		await bridgeCall(send, 'getOAuthAppsBridge', 'doUpdate', oAuthApp, id, 'APP_ID');
+	},
+	'oauthApps.delete': async (send: typeof Messenger.sendRequest, id: string) => {
+		await bridgeCall(send, 'getOAuthAppsBridge', 'doDelete', id, 'APP_ID');
+	},
+	'oauthApps.getById': (send: typeof Messenger.sendRequest, id: string) =>
+		bridgeCall(send, 'getOAuthAppsBridge', 'doGetByid', id, 'APP_ID'),
+	'oauthApps.getByName': (send: typeof Messenger.sendRequest, name: string) =>
+		bridgeCall(send, 'getOAuthAppsBridge', 'doGetByName', name, 'APP_ID'),
 	'serverSetting.getOneById': (send: typeof Messenger.sendRequest, id: string) =>
 		bridgeCall<ISetting>(send, 'getServerSettingBridge', 'doGetOneById', id, 'APP_ID'),
 	'serverSetting.isReadableById': (send: typeof Messenger.sendRequest, id: string) =>
@@ -952,6 +977,8 @@ type Accessors = {
 	appAccessors: AppAccessors;
 	persistence: Persistence;
 	persistenceRead: PersistenceRead;
+	oauthAppsModify: OAuthAppsModify;
+	oauthAppsReader: OAuthAppsReader;
 	serverSettingRead: ServerSettingRead;
 	serverSettingsModify: ServerSettingsModify;
 	serverSettingUpdater: ServerSettingUpdater;
@@ -1878,6 +1905,36 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['appResource.updateSettingSelectOptions'](send, 's1', [{ key: 'k', i18nLabel: 'K' }]),
 	},
 	{
+		name: 'oauthAppsModify.createOAuthApp',
+		path: 'oauthApps.create',
+		viaContract: ({ oauthAppsModify }) => oauthAppsModify.createOAuthApp(OAUTH_APP),
+		viaLegacy: (send) => legacyEmitters['oauthApps.create'](send, OAUTH_APP),
+	},
+	{
+		name: 'oauthAppsModify.updateOAuthApp',
+		path: 'oauthApps.update',
+		viaContract: ({ oauthAppsModify }) => oauthAppsModify.updateOAuthApp({ ...OAUTH_APP, active: false }, 'o1'),
+		viaLegacy: (send) => legacyEmitters['oauthApps.update'](send, { ...OAUTH_APP, active: false }, 'o1'),
+	},
+	{
+		name: 'oauthAppsModify.deleteOAuthApp',
+		path: 'oauthApps.delete',
+		viaContract: ({ oauthAppsModify }) => oauthAppsModify.deleteOAuthApp('o1'),
+		viaLegacy: (send) => legacyEmitters['oauthApps.delete'](send, 'o1'),
+	},
+	{
+		name: 'oauthAppsReader.getOAuthAppById',
+		path: 'oauthApps.getById',
+		viaContract: ({ oauthAppsReader }) => oauthAppsReader.getOAuthAppById('o1'),
+		viaLegacy: (send) => legacyEmitters['oauthApps.getById'](send, 'o1'),
+	},
+	{
+		name: 'oauthAppsReader.getOAuthAppByName',
+		path: 'oauthApps.getByName',
+		viaContract: ({ oauthAppsReader }) => oauthAppsReader.getOAuthAppByName('app'),
+		viaLegacy: (send) => legacyEmitters['oauthApps.getByName'](send, 'app'),
+	},
+	{
 		name: 'serverSettingRead.getOneById',
 		path: 'serverSetting.getOneById',
 		viaContract: ({ serverSettingRead }) => serverSettingRead.getOneById('Site_Name'),
@@ -2232,6 +2289,8 @@ describe('the round trip of the host contract', () => {
 					appAccessors: new AppAccessors(Messenger.sendRequest),
 					persistence: new Persistence(host),
 					persistenceRead: new PersistenceRead(host),
+					oauthAppsModify: new OAuthAppsModify(host),
+					oauthAppsReader: new OAuthAppsReader(host),
 					serverSettingRead: new ServerSettingRead(host),
 					serverSettingsModify: new ServerSettingsModify(host),
 					serverSettingUpdater: new ServerSettingUpdater(host),
