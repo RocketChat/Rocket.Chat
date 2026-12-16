@@ -30,7 +30,6 @@ export const MarkupTableColumnContext = createContext({ index: 0, last: false })
 
 /** A table of rendered Markdown, which scrolls sideways when wider than its container. */
 const MarkupTable = ({ head, children, spacedBefore, spacedAfter, testID }: MarkupTableProps) => {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const colors = useMemo(() => colorsOf(scheme), [scheme]);
 	const [cells, setCells] = useState<ReadonlyMap<string, { column: number; width: number }>>(() => new Map());

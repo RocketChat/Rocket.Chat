@@ -45,7 +45,6 @@ export function TaskCardContent({ task }: { task: UiKit.TaskCard }) {
 						<Text
 							key={i}
 							style={{ fontSize: 12, color: '#095AD2' }}
-							// oxlint-disable-next-line typescript/no-unsafe-return, typescript/no-unsafe-call -- react-native types unavailable in web workspace
 							onPress={() => Linking.openURL(source.url).catch(() => undefined)}
 							accessibilityRole='link'
 						>

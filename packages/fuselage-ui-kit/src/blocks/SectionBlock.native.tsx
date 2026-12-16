@@ -59,7 +59,6 @@ const SectionBlock = ({ block, surfaceRenderer }: SectionBlockProps) => {
 	);
 };
 
-// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 const styles = StyleSheet.create({
 	row: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
 	content: { flex: 1, gap: 8, minWidth: 0 },
