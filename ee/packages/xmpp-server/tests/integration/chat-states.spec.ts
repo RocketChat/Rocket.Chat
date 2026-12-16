@@ -6,6 +6,7 @@ import { api, Message, Room } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
 import type Element from 'ltx/lib/Element';
 
+import { XMPP_SERVER_DEFAULTS } from '../../src/config';
 import type { IncomingChatMessage, IncomingChatState, XMPPServerEventMap } from '../../src/events';
 import type { Logger } from '../../src/logger';
 import type { XmppDnsResolver } from '../../src/s2s/dnsResolver';
@@ -368,7 +369,8 @@ describe('XMPPServerService: chat states', () => {
 				toArray: async () =>
 					[...Object.values(users), ...Object.values(remoteUsers)].filter((user) => ids.includes((user as { _id: string })._id)),
 			}),
-			findOneLocalByUsernameIgnoringCase: async (username: string) => (username.toLowerCase() === alice.username ? alice : null),
+			// A copy, as a database read is: a later change of alice's status does not reach a record already read
+			findOneLocalByUsernameIgnoringCase: async (username: string) => (username.toLowerCase() === alice.username ? { ...alice } : null),
 			findOneByUsername: async (username: string) => remoteUsers[username] ?? null,
 			updateStatusAndStatusDefaultById: async () => undefined,
 			upsertXMPPUser: (jid: string) => upsertXMPPUser(jid),
@@ -379,6 +381,9 @@ describe('XMPPServerService: chat states', () => {
 			findOneByXMPPMucJid: async (muc: string) =>
 				Object.values(rooms).find((room) => (room as { xmppFederation?: { muc?: string } }).xmppFederation?.muc === muc) ?? null,
 			findOneXMPPDirectMessageByUserIdAndRemoteJid: (uid: string, remoteJid: string) => findDirectMessage(uid, remoteJid),
+			findXMPPDirectMessagesByUserId: (uid: string) => ({
+				toArray: async () => (uid === alice._id ? Object.values(directMessages) : []),
+			}),
 		});
 		mockModel('Messages', {
 			findOneByFederationId: async () => null,
@@ -866,6 +871,91 @@ describe('XMPPServerService: chat states', () => {
 			await changeSettings({ XMPP_Server_Chat_States_Enabled: true });
 			expect(await presenceResent(restored, aliceAvailable.length)).toEqual(withCaps(aliceAvailable, localUserCapsVer(true)));
 		}
+	});
+
+	// Known defect: ../../docs/specs/presence.md#d4-a-presence-resend-drops-the-partners-beyond-the-outbound-queue
+	it.skip('sends the new caps to every DM partner on a peer domain that is still connecting, past the outbound queue (presence D4)', async () => {
+		// One partner more than the outbound queue holds, all on a domain the service has no connection to yet
+		const partners = Array.from({ length: XMPP_SERVER_DEFAULTS.outboundQueueLimit + 1 }, (_, i) => `partner${i}@c.localhost`);
+		const partnerRooms = partners.map((jid, i) => ({
+			_id: `dmOnC${i}`,
+			uids: [alice._id, `partner${i}-id`],
+			xmppFederation: { version: 1, role: 'dm', with: jid, origin: 'c.localhost' },
+		}));
+		const read = readRoomsByXMPPRole.getMockImplementation() as (role: string) => { toArray: () => Promise<object[]> };
+		readRoomsByXMPPRole.mockImplementationOnce((role: string) => ({
+			toArray: async () => [...(await read(role).toArray()), ...(role === 'dm' ? partnerRooms : [])],
+		}));
+
+		const received: Element[] = [];
+		const third = new XMPPServer(
+			{ domain: 'c.localhost', port: 0, bindAddress: '127.0.0.1', requireTls: false, dialbackSecret: 'third', logger: silentLogger },
+			{ resolver },
+		);
+		const routed = third as unknown as { handleInboundStanza: (stanza: Element) => void };
+		const handle = routed.handleInboundStanza.bind(third);
+		routed.handleInboundStanza = (stanza) => {
+			received.push(stanza);
+			handle(stanza);
+		};
+		await third.start();
+		ports.set('c.localhost', third.getListeningPort() as number);
+		const presences = () => received.filter((stanza) => stanza.name === 'presence');
+		try {
+			await changeSettings({ XMPP_Server_Chat_States_Enabled: false });
+			await waitFor(() => (presences().length >= XMPP_SERVER_DEFAULTS.outboundQueueLimit ? true : undefined));
+			// Anything else the resend sent to the domain reaches it before this answer
+			await sendRaw(
+				third,
+				xml(
+					'iq',
+					{ from: 'partner0@c.localhost/pc', to: 'alice@a.localhost', type: 'get', id: 'after-resend' },
+					xml('query', { xmlns: NS_DISCO_INFO }),
+				),
+			);
+			await waitFor(() => received.find((stanza) => stanza.name === 'iq' && stanza.attrs.id === 'after-resend'));
+
+			expect(
+				presences()
+					.map((presence) => presence.attrs.to as string)
+					.sort(),
+			).toEqual([...partners].sort());
+		} finally {
+			await third.stop();
+			const restored = inbound.length;
+			await changeSettings({ XMPP_Server_Chat_States_Enabled: true });
+			expect(await presenceResent(restored, aliceAvailable.length)).toEqual(withCaps(aliceAvailable, localUserCapsVer(true)));
+		}
+	});
+
+	// Known defect: ../../docs/specs/presence.md#d5-a-presence-read-before-a-status-change-can-be-sent-after-it
+	it.skip('answers a probe with the status a change made while the probe was read (presence D5)', async () => {
+		let release!: () => void;
+		const held = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const find = findDirectMessage.getMockImplementation() as (uid: string, remoteJid: string) => Promise<object | null>;
+		findDirectMessage.mockImplementationOnce(async (uid: string, remoteJid: string) => {
+			await held;
+			return find(uid, remoteJid);
+		});
+		alice.status = 'offline';
+		const since = inbound.length;
+		const before = settled.length;
+		try {
+			await sendProbe('bob@b.localhost', 'alice@a.localhost', 'probe-overtaken');
+			await waitFor(() => (findDirectMessage.mock.calls.length > 0 ? true : undefined));
+			alice.status = 'online';
+			await handlerOf('presence.status')({ user: { _id: alice._id, username: alice.username, status: alice.status } });
+		} finally {
+			release();
+		}
+		await handled('presence.probe', before);
+		// Anything else the answer sent reaches the peer before this one
+		await discoInfo('bob@b.localhost/pc', 'alice@a.localhost');
+
+		const seenByBob = presenceReceived(since, { from: 'alice@a.localhost', to: 'bob@b.localhost' }).map(describePresence);
+		expect(seenByBob[seenByBob.length - 1]).toEqual({ from: 'alice@a.localhost', to: 'bob@b.localhost', ver: localUserCapsVer(true) });
 	});
 
 	it('sends nothing after subscribed when presence is turned off while subscribed waits for its route (presence R5)', async () => {

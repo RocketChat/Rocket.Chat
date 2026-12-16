@@ -109,7 +109,33 @@ the listener did not finish before a restart is sent again from the new listener
 
 ## Known defects
 
-None.
+### D4 A presence resend drops the partners beyond the outbound queue
+
+A resend (R9, [chat-states R13](chat-states.md)) starts the send to every DM partner at
+once. While the connection to a peer domain is being set up, at most 256 stanzas
+(`outboundQueueLimit`) wait for it; the rest are refused, and the resend counts them as
+sent. With more than 256 DM pairs to one such domain, the partners past the limit keep the
+availability and caps they had until that user's status next changes, and anything else
+sent to that domain while the queue is full is refused too, a DM message included. Openfire
+holds up to 2000 stanzas per domain pair while it connects and bounces the rest the same
+way. Where: `XMPPServerService.resendLocalPresence`, `S2SManager.sendStanza`. Test:
+`tests/integration/chat-states.spec.ts`, "sends the new caps to every DM partner on a peer
+domain that is still connecting, past the outbound queue (presence D4)"; the end-to-end
+stack cannot hold its XMPP server mid-connection, so this one is an integration test.
+
+### D5 A presence read before a status change can be sent after it
+
+The answer to a probe (R8), the current presence after `subscribed` (R7) and a resend (R9)
+read the user's status, then read the DMs or wait for a route, and send the status they
+read. A status change broadcast in between (R1) reaches the partner first and the older
+presence follows it, so the partner shows the older status until the next change. RFC 6121
+§4.3.2 requires the answer to a probe to carry the user's last presence; Openfire answers
+from the session's live presence. Two quick status changes can reach a partner in the wrong
+order the same way, since R1 reads the DMs before each send. Where:
+`XMPPServerService.onPresenceProbe`, `onSubscriptionRequest`, `resendLocalPresence`,
+`broadcastLocalPresence`. Test: `tests/integration/chat-states.spec.ts`, "answers a probe
+with the status a change made while the probe was read (presence D5)", for the probe; the
+others share its cause.
 
 ## Open questions
 
