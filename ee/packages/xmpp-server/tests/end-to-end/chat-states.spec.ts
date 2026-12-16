@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import type { IRoom } from '@rocket.chat/core-typings';
 import { xml } from '@xmpp/client';
 
 import { retry } from '../../../../../apps/meteor/tests/data/retry';
-import { config, federationPolling, uniqueSuffix } from './helper/config';
+import { config, DUPLICATE_SETTLE_MS, federationPolling, uniqueSuffix } from './helper/config';
 import { capsOf, chatStateOf, isChat, isChatState, isGroupchat, isOccupantPresence, isPresenceFrom } from './helper/predicates';
 import {
 	assertDomainAllowed,
@@ -208,8 +209,9 @@ describe('XMPP federation: chat states', () => {
 			const text = `with a chat state ${uniqueSuffix()}`;
 			await alice.sendChat(local.jid, text, { chatState: 'active' });
 			const stored = await waitForMessage(local, dm, text);
+			// Anything stored for the chat states alone, or a second copy of the message, has time to land
+			await sleep(DUPLICATE_SETTLE_MS);
 
-			// The chat states alone went first, so anything stored for them is there by now
 			const added = (await listMessages(local, dm)).filter(({ _id }) => !before.has(_id));
 			assert.deepEqual(
 				added.map(({ _id, msg }) => ({ _id, msg })),
