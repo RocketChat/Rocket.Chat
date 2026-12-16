@@ -2,6 +2,7 @@ import { Messages, PublicSettings } from '../stores';
 import { getUserPreference } from './getUserPreference';
 import { RoomHistoryManager } from './RoomHistoryManager';
 import { sdk } from './SDKClient';
+import { dispatchToastMessage } from './toast';
 import { getUserId } from './user';
 
 jest.mock('./SDKClient', () => ({
@@ -137,4 +138,32 @@ describe('RoomHistoryManager', () => {
 			);
 		},
 	);
+
+	it('dispatches an error toast, stops further paging, and unqueues when getMore fails', async () => {
+		const forbiddenError = { error: 'error-not-allowed', message: 'Not allowed' };
+		mockedGet.mockRejectedValueOnce(forbiddenError);
+
+		await expect(Promise.all([RoomHistoryManager.getMore('room-a'), RoomHistoryManager.getMore('room-b')])).resolves.toEqual([
+			undefined,
+			undefined,
+		]);
+
+		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: forbiddenError });
+		expect(RoomHistoryManager.hasMore('room-a')).toBe(false);
+		expect(RoomHistoryManager.isLoading('room-a')).toBe(false);
+		expect(RoomHistoryManager.isLoading('room-b')).toBe(false);
+		expect(mockedGet).toHaveBeenCalledTimes(2);
+	});
+
+	it('dispatches an error toast and resets loading state when getMoreNext fails', async () => {
+		const forbiddenError = { error: 'error-not-allowed', message: 'Not allowed' };
+		RoomHistoryManager.updateRoom('room-a', { hasMoreNext: true, cursorNext: 'cursor-1' });
+		mockedGet.mockRejectedValueOnce(forbiddenError);
+
+		await expect(RoomHistoryManager.getMoreNext('room-a')).resolves.toBeUndefined();
+
+		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: forbiddenError });
+		expect(RoomHistoryManager.hasMoreNext('room-a')).toBe(false);
+		expect(RoomHistoryManager.isLoading('room-a')).toBe(false);
+	});
 });

@@ -147,11 +147,13 @@ class RoomHistoryManagerClass extends Emitter {
 		}
 
 		const generation = this.generation(rid);
+		let queued = false;
 
 		try {
 			this.updateRoom(rid, { isLoading: true });
 
 			await this.queue();
+			queued = true;
 
 			// A `clear` may have run while queued (jump to message, jump to recent): the window this
 			// cursor belonged to is gone, and a rebuild may already have installed a different one.
@@ -179,6 +181,7 @@ class RoomHistoryManagerClass extends Emitter {
 			});
 
 			this.unqueue();
+			queued = false;
 
 			if (generation !== this.generation(rid)) {
 				return;
@@ -217,7 +220,17 @@ class RoomHistoryManagerClass extends Emitter {
 			}
 
 			this.emit('loaded-messages');
+		} catch (error) {
+			if (generation !== this.generation(rid)) {
+				return;
+			}
+
+			this.updateRoom(rid, { hasMore: false });
+			dispatchToastMessage({ type: 'error', message: error });
 		} finally {
+			if (queued) {
+				this.unqueue();
+			}
 			// When stale, `clear` already reset the flag and the rebuild owns it now.
 			if (generation === this.generation(rid)) {
 				this.updateRoom(rid, { isLoading: false });
@@ -232,11 +245,13 @@ class RoomHistoryManagerClass extends Emitter {
 		}
 
 		const generation = this.generation(rid);
+		let queued = false;
 
 		try {
 			this.updateRoom(rid, { isLoading: true });
 
 			await this.queue();
+			queued = true;
 
 			// A `clear` may have run while queued (jump to message, jump to recent): the window this
 			// cursor belonged to is gone, and a rebuild may already have installed a different one.
@@ -286,11 +301,20 @@ class RoomHistoryManagerClass extends Emitter {
 			}
 
 			room.loaded += messages.length;
+		} catch (error) {
+			if (generation !== this.generation(rid)) {
+				return;
+			}
+
+			this.updateRoom(rid, { hasMoreNext: false });
+			dispatchToastMessage({ type: 'error', message: error });
 		} finally {
 			if (generation === this.generation(rid)) {
 				this.updateRoom(rid, { isLoading: false });
 			}
-			this.unqueue();
+			if (queued) {
+				this.unqueue();
+			}
 		}
 	}
 
