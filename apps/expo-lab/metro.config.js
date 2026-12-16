@@ -14,10 +14,9 @@ config.resolver.blockList = [...blockListEntries, /\.git\/.*/, ...(inWorktree ? 
 
 config.resolver.unstable_enablePackageExports = true;
 
-// Expo pins an exact React and the lab installs its own Tamagui; the monorepo hoists other copies to the root. Force a single copy of each.
-const singletons = ['react', 'react-dom', 'react-native', 'scheduler', '@tamagui/core', '@tamagui/web'];
+// Expo pins an exact React and the lab installs its own Tamagui and Expo modules; the monorepo hoists other copies to the root. Force a single copy of each.
+const singletons = ['react', 'react-dom', 'react-native', 'scheduler', '@tamagui/core', '@tamagui/web', 'expo', 'expo-audio', 'expo-video'];
 const upstream = config.resolver.resolveRequest;
-const fuselageSrc = path.resolve(__dirname, '../../packages/fuselage/src');
 const gazzodownSrc = path.resolve(__dirname, '../../packages/gazzodown/src');
 const fuselageUiKitSrc = path.resolve(__dirname, '../../packages/fuselage-ui-kit/src');
 const emptyModule = path.join(__dirname, 'stubs/empty.js');
@@ -29,14 +28,10 @@ config.watchFolders = [
 	path.resolve(__dirname, '../../packages/fuselage-ui-kit'),
 ];
 
-// Fuselage .native.tsx files may import native-only deps (expo-video, expo-audio) that live here, not in fuselage's own node_modules
-config.resolver.nodeModulesPaths = [...(config.resolver.nodeModulesPaths ?? []), path.resolve(__dirname, 'node_modules')];
-
 config.resolver.resolveRequest = (context, moduleName, platform) => {
 	const resolve = upstream ?? context.resolveRequest;
 	const native = platform !== 'web';
 	if (native && /\.s?css$/.test(moduleName)) return { type: 'sourceFile', filePath: emptyModule };
-	if (native && moduleName === '@rocket.chat/fuselage') return { type: 'sourceFile', filePath: path.join(fuselageSrc, 'index.runtime.ts') };
 	if (native && moduleName === '@rocket.chat/gazzodown')
 		return { type: 'sourceFile', filePath: path.join(gazzodownSrc, 'index.native.ts') };
 	if (native && moduleName === '@rocket.chat/fuselage-ui-kit')

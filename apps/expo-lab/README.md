@@ -27,13 +27,15 @@ The command starts Metro with the sweep as the first screen and a local receiver
 
 ## How it uses Fuselage
 
-`metro.config.js` is the mechanism, and it applies to native only:
+The lab imports `@rocket.chat/fuselage` as any React Native app does: Metro follows the package's `react-native` export condition to its native build, `packages/fuselage/dist/native`. Fuselage has to be built first; to see an edit under `packages/fuselage/src` reload in the app, keep `yarn workspace @rocket.chat/fuselage start:native` running, which rebuilds `dist/native` on every change. `packages/fuselage` is in `watchFolders`.
 
-- `@rocket.chat/fuselage` resolves to the **source** `packages/fuselage/src/index.runtime.ts`, not to `dist`. Editing a component under `packages/fuselage/src` reloads in the app. `packages/fuselage` is added to `watchFolders`.
-- `*.css` and `*.scss` imports resolve to an empty module (`stubs/empty.js`). The web CSS is not available natively, which is the point of the baseline.
+`metro.config.js` adds the rest, for native only:
+
+- `@rocket.chat/gazzodown` and `@rocket.chat/fuselage-ui-kit` resolve to their sources' `index.native.ts`, since neither has a native build yet.
+- `*.css` and `*.scss` imports resolve to an empty module (`stubs/empty.js`): gazzodown's sources still import stylesheets.
 - `react`, `react-dom`, `react-native` and `scheduler` always resolve from the lab, so the monorepo's hoisted React and Expo's pinned React never both load.
-- `@tamagui/core` and `@tamagui/web`, subpaths included, also always resolve from the lab, so each loads once.
-- `src/FuselageHost.tsx` imports the shared Tamagui config from `packages/fuselage/src/tamagui.config` and the icon font from `packages/icons/dist/font/rocketchat.ttf`, so `@rocket.chat/icons` must be built.
+- `@tamagui/core` and `@tamagui/web`, subpaths included, and `expo`, `expo-audio` and `expo-video` also always resolve from the lab, so each loads once: Fuselage's build imports them from the repository root, where the monorepo hoists other copies.
+- `src/FuselageHost.tsx` passes Fuselage's exported `tamaguiConfig` to its `TamaguiProvider`, and imports the icon font from `packages/icons/dist/font/rocketchat.ttf`, so `@rocket.chat/icons` must be built.
 
 `src/pressProps.d.ts` adds `onPress` to React's `HTMLAttributes` for this app only. Components that are still web-only type their props from the DOM and would otherwise reject the native press handler the gallery passes; once a component declares `onPress` itself the augmentation is harmless.
 
