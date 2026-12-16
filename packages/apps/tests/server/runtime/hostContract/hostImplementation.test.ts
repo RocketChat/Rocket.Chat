@@ -413,7 +413,7 @@ const OTHER_CALLS = [
 				'registerOutboundProvider',
 				'doRegisterOutboundProvider',
 				{ provider: { name: 'o1', type: 'email' } },
-				[{ name: 'o1', type: 'email' }],
+				[{ name: 'o1', type: 'email', appId: 'real-app' }],
 			],
 			['provideSetting', 'doProvideSetting', { setting: { id: 's1' } }, [{ id: 's1' }]],
 			['getSettingById', 'doGetSettingById', { id: 's1' }, ['s1']],

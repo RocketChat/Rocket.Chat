@@ -2000,28 +2000,40 @@ const cases: Case[] = [
 	{
 		name: 'configurationExtend.outboundCommunication.registerEmailProvider',
 		path: 'appResource.registerOutboundProvider',
-		viaContract: ({ appAccessors }) =>
+		viaContract: ({ appAccessors }, appId) =>
 			appAccessors
 				.getConfigurationExtend()
-				.outboundCommunication.registerEmailProvider({ name: 'o1', type: 'email', sendOutboundMessage: async () => undefined } as never),
-		viaLegacy: (send) =>
+				.outboundCommunication.registerEmailProvider({
+					name: 'o1',
+					type: 'email',
+					appId,
+					sendOutboundMessage: async () => undefined,
+				} as never),
+		viaLegacy: (send, appId) =>
 			legacyEmitters['appResource.registerOutboundProvider'](send, {
 				name: 'o1',
 				type: 'email',
+				appId,
 				sendOutboundMessage: async () => undefined,
 			}),
 	},
 	{
 		name: 'configurationExtend.outboundCommunication.registerPhoneProvider',
 		path: 'appResource.registerOutboundProvider',
-		viaContract: ({ appAccessors }) =>
+		viaContract: ({ appAccessors }, appId) =>
 			appAccessors
 				.getConfigurationExtend()
-				.outboundCommunication.registerPhoneProvider({ name: 'o2', type: 'phone', sendOutboundMessage: async () => undefined } as never),
-		viaLegacy: (send) =>
+				.outboundCommunication.registerPhoneProvider({
+					name: 'o2',
+					type: 'phone',
+					appId,
+					sendOutboundMessage: async () => undefined,
+				} as never),
+		viaLegacy: (send, appId) =>
 			legacyEmitters['appResource.registerOutboundProvider'](send, {
 				name: 'o2',
 				type: 'phone',
+				appId,
 				sendOutboundMessage: async () => undefined,
 			}),
 	},
@@ -2905,6 +2917,27 @@ describe('the round trip of the host contract', () => {
 		assert.deepStrictEqual(contract.calls, [{ bridge: 'oauthApps', method: 'update', args: [{ ...OAUTH_APP, appId }, 'o1', appId] }]);
 		assert.deepStrictEqual(legacy.calls, [{ bridge: 'oauthApps', method: 'update', args: [forged, 'o1', appId] }]);
 		assert.deepStrictEqual(own.calls, [{ bridge: 'oauthApps', method: 'update', args: [OAUTH_APP, 'o1', appId] }]);
+	});
+
+	it('gives an outbound provider the app id of the connection, where the legacy path names another app or none', async () => {
+		const appId = controller['getAppId']();
+		const register = (provider: object) => (accessors: Accessors) =>
+			accessors.appAccessors.getConfigurationExtend().outboundCommunication.registerPhoneProvider(provider as never);
+		const forged = { name: 'o2', type: 'phone', appId: 'other-app' };
+		const unnamed = { name: 'o2', type: 'phone' };
+		const added = (provider: object) => [
+			{ bridge: 'appResource', method: 'outboundCommunicationProviderManager.addProvider', args: [appId, provider] },
+		];
+
+		const contract = await run(true, register(forged));
+		const contractUnnamed = await run(true, register(unnamed));
+		const legacy = await run(true, () => legacyEmitters['appResource.registerOutboundProvider'](Messenger.sendRequest, forged));
+		const legacyUnnamed = await run(true, () => legacyEmitters['appResource.registerOutboundProvider'](Messenger.sendRequest, unnamed));
+
+		assert.deepStrictEqual(contract.calls, added({ ...forged, appId }));
+		assert.deepStrictEqual(contractUnnamed.calls, added({ ...unnamed, appId }));
+		assert.deepStrictEqual(legacy.calls, added(forged));
+		assert.deepStrictEqual(legacyUnnamed.calls, added(unnamed));
 	});
 
 	it('gives the scheduler a job id that names a processor of the app of the connection, where the legacy path names another app', async () => {

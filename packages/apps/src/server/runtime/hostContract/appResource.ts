@@ -26,7 +26,7 @@ export const appResourceHandlers: Handlers<(typeof hostContract)['appResource'],
 		ctx.getAppResourceBridge().doProvideVideoConfProvider(input.provider, ctx.appId),
 	),
 	registerOutboundProvider: use(skipWhileRestarting, ({ ctx, input }) =>
-		ctx.getAppResourceBridge().doRegisterOutboundProvider(input.provider, ctx.appId),
+		ctx.getAppResourceBridge().doRegisterOutboundProvider({ ...input.provider, appId: ctx.appId }, ctx.appId),
 	),
 	provideSetting: use(skipWhileRestarting, ({ ctx, input }) => ctx.getAppResourceBridge().doProvideSetting(input.setting, ctx.appId)),
 	getSettingById: ({ ctx, input }) => ctx.getAppResourceBridge().doGetSettingById(input.id, ctx.appId),
