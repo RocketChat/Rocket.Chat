@@ -5,7 +5,7 @@ import { styled, View } from '@tamagui/core';
 const waveformInput = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

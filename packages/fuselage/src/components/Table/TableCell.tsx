@@ -21,12 +21,12 @@ const tableCellFrame = {
 	render: 'td',
 	display: 'table-cell',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	position: 'static',
-	padding: '$space.x8',
+	padding: 'x8',
 	userSelect: 'text',
 	textAlign: 'unset',
 	verticalAlign: 'middle',
@@ -38,13 +38,13 @@ const tableCellFrame = {
 
 const tableCellTones = {
 	secondary: {
-		color: '$rcx-font-secondary-info',
+		color: 'rcx-font-secondary-info',
 	},
 	hint: {
-		color: '$rcx-font-hint',
+		color: 'rcx-font-hint',
 	},
 	default: {
-		color: '$rcx-font-default',
+		color: 'rcx-font-default',
 	},
 } as const;
 
@@ -71,7 +71,7 @@ const tableCellHeaders = {
 	},
 	sticky: {
 		position: 'sticky',
-		zIndex: '$zIndex.sticky',
+		zIndex: 'sticky',
 		top: 0,
 	},
 } as const;
@@ -79,7 +79,7 @@ const tableCellHeaders = {
 const tableCellSurfaces = {
 	none: {},
 	light: {
-		backgroundColor: '$rcx-surface-light',
+		backgroundColor: 'rcx-surface-light',
 	},
 } as const;
 
@@ -126,7 +126,7 @@ const tableCellPlaceholderFrame = {
 	render: 'hr',
 	display: 'inline-block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

@@ -16667,7 +16667,7 @@ __metadata:
 
 "@tamagui/web@patch:@tamagui/web@npm%3A3.0.18#~/.yarn/patches/@tamagui-web-npm-3.0.18-f8fb3ca22a.patch":
   version: 3.0.18
-  resolution: "@tamagui/web@patch:@tamagui/web@npm%3A3.0.18#~/.yarn/patches/@tamagui-web-npm-3.0.18-f8fb3ca22a.patch::version=3.0.18&hash=d8b77f"
+  resolution: "@tamagui/web@patch:@tamagui/web@npm%3A3.0.18#~/.yarn/patches/@tamagui-web-npm-3.0.18-f8fb3ca22a.patch::version=3.0.18&hash=3b62b9"
   dependencies:
     "@tamagui/animation-helpers": "npm:3.0.18"
     "@tamagui/compose-refs": "npm:3.0.18"
@@ -16686,7 +16686,7 @@ __metadata:
   peerDependencies:
     react: ">=19"
     react-dom: "*"
-  checksum: 10/096bec6d88ab2343aee98255c61fbb681587dbb1885e4acd8ecaa63a7c450cb5b9cd44c48a504cf74f266ab6ec09dea65a4d27573abaf4f3e1f5a02f25e0f1f3
+  checksum: 10/c9dd9d1e0c608b5388d44f960158472b28f7b30586d4cb2c9121486b1a3fa267da6cef5637d2abb8c97ffc68bcfae20939a735c092285801a063cd83013c280a
   languageName: node
   linkType: hard
 

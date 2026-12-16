@@ -26,7 +26,7 @@ const inputFrame = {
 	flexShrink: 0,
 	flexBasis: 'auto',
 	width: 0,
-	alignItems: 'normal',
+	alignItems: 'unset',
 	minHeight: 'auto',
 	margin: 0,
 	padding: 0,
@@ -40,15 +40,15 @@ const inputFrame = {
 	outlineWidth: 0,
 	backgroundColor: 'transparent',
 	caretColor: {
-		focus: '$rcx-font-titles-labels',
-		press: '$rcx-font-titles-labels',
+		focus: 'rcx-font-titles-labels',
+		press: 'rcx-font-titles-labels',
 	},
 } as const;
 const inputBoxes = {
 	'regular': {
 		minWidth: '8rem',
-		minHeight: '$size.x40',
-		paddingBlock: '$space.x8',
+		minHeight: 'x40',
+		paddingBlock: 'x8',
 		paddingInline: 15,
 		fontSize: '0.875rem',
 		lineHeight: '1.25rem',
@@ -57,9 +57,9 @@ const inputBoxes = {
 	},
 	'small': {
 		minWidth: '7rem',
-		minHeight: '$size.x28',
-		paddingBlock: '$space.x4',
-		paddingInline: '$space.x8',
+		minHeight: 'x28',
+		paddingBlock: 'x4',
+		paddingInline: 'x8',
 		fontSize: '0.75rem',
 		lineHeight: '1rem',
 		fontWeight: '400',
@@ -97,7 +97,7 @@ const inputBoxes = {
 		display: 'inline-block',
 		flexShrink: 1,
 		minWidth: 'auto',
-		marginInline: '$space.x4',
+		marginInline: 'x4',
 		userSelect: 'none',
 		textAlign: 'start',
 		fontSize: '0.875rem',
@@ -109,39 +109,39 @@ const inputBoxes = {
 const inputPaints = {
 	'outlined|default': {
 		borderWidth: 1,
-		borderRadius: '$radius.medium',
+		borderRadius: 'medium',
 		borderColor: {
-			'default': '$rcx-stroke-light',
-			'hover': '$rcx-stroke-dark',
-			'focus-within': '$rcx-stroke-highlight',
-			'focus': '$rcx-stroke-highlight',
-			'press': '$rcx-stroke-dark',
+			'default': 'rcx-stroke-light',
+			'hover': 'rcx-stroke-dark',
+			'focus-within': 'rcx-stroke-highlight',
+			'focus': 'rcx-stroke-highlight',
+			'press': 'rcx-stroke-dark',
 		},
-		backgroundColor: '$rcx-surface-light',
+		backgroundColor: 'rcx-surface-light',
 		boxShadow: {
 			'default': 'none',
-			'focus-within': '0 0 0 2px $rcx-shadow-highlight',
-			'focus': '0 0 0 2px $rcx-shadow-highlight',
+			'focus-within': '0 0 0 2px rcx-shadow-highlight',
+			'focus': '0 0 0 2px rcx-shadow-highlight',
 			'press': 'none',
 		},
 	},
 	'outlined|invalid': {
 		borderWidth: 1,
-		borderRadius: '$radius.medium',
-		borderColor: '$rcx-stroke-error',
-		backgroundColor: '$rcx-surface-light',
+		borderRadius: 'medium',
+		borderColor: 'rcx-stroke-error',
+		backgroundColor: 'rcx-surface-light',
 		boxShadow: {
 			'default': 'none',
-			'focus-within': '0 0 0 2px $rcx-shadow-danger',
-			'focus': '0 0 0 2px $rcx-shadow-danger',
+			'focus-within': '0 0 0 2px rcx-shadow-danger',
+			'focus': '0 0 0 2px rcx-shadow-danger',
 			'press': 'none',
 		},
 	},
 	'outlined|disabled': {
 		borderWidth: 1,
-		borderRadius: '$radius.medium',
-		borderColor: '$rcx-stroke-light',
-		backgroundColor: '$rcx-surface-disabled',
+		borderRadius: 'medium',
+		borderColor: 'rcx-stroke-light',
+		backgroundColor: 'rcx-surface-disabled',
 		boxShadow: {
 			'default': 'none',
 			'focus-within': 'none',
@@ -168,13 +168,13 @@ const inputPaints = {
 } as const;
 const inputTones = {
 	text: {
-		color: '$rcx-font-titles-labels',
+		color: 'rcx-font-titles-labels',
 	},
 	placeholder: {
-		color: '$rcx-font-hint',
+		color: 'rcx-font-hint',
 	},
 	disabled: {
-		color: '$rcx-font-disabled',
+		color: 'rcx-font-disabled',
 	},
 } as const;
 const inputControls = {

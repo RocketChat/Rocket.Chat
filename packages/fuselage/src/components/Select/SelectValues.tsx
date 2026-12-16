@@ -23,10 +23,10 @@ const selectValuesFrame = {
 } as const;
 const selectValuesGaps = {
 	regular: {
-		gap: '$space.x4',
+		gap: 'x4',
 	},
 	spacious: {
-		gap: '$space.x8',
+		gap: 'x8',
 	},
 } as const;
 

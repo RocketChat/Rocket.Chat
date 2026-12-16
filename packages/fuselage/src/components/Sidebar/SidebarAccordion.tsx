@@ -13,7 +13,7 @@ export type SidebarAccordionProps = WebDivProps<SidebarAccordionContract>;
 const accordionFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -29,7 +29,7 @@ const accordionFrame = {
 const wrapperFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
