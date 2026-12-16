@@ -135,6 +135,15 @@ describe('Apps - Installation', () => {
 			expect(res.body).to.have.a.property('success', false);
 			expect(res.body).to.have.a.property('error', '[No file uploaded]');
 		});
+		it('should count the enabled apps', async () => {
+			const res = await request.get(apps('/count')).expect(200);
+			expect(res.body).to.have.a.property('success', true);
+			expect(res.body).to.have.a.property('totalPrivateEnabled').that.is.at.least(1);
+		});
+		it('should list the action buttons', async () => {
+			const res = await request.get(apps('/actionButtons')).expect(200);
+			expect(res.body).to.be.an('array');
+		});
 		it('should list the installed app', async () => {
 			const res = await request.get(apps('/installed')).set(credentials).expect(200);
 			expect(res.body).to.have.a.property('success', true);
