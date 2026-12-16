@@ -25,7 +25,6 @@ type CategoryMenuProps = {
 	canMoveDown: boolean;
 	onMoveUp: () => void;
 	onMoveDown: () => void;
-	/** The user chose a window from the Filter submenu; `undefined` means "All". */
 	onActivityFilterChange?: (activityFilterHours: number | undefined) => void;
 };
 

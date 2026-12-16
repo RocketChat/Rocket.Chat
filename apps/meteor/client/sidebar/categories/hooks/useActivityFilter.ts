@@ -12,7 +12,6 @@ const CLOCK_INTERVAL = 5 * 60 * 1000;
 // them may be hidden for being quiet.
 export const isActivityFilterable = (groupKey: string): boolean => !SIDEBAR_DYNAMIC_GROUP_KEYS.includes(groupKey);
 
-/** Reads the activity filter of each group. A dynamic group never has one, whatever its entry says. */
 export const useActivityFilterHours = () => {
 	const { rawCategories } = useUserSidebarCategories();
 
@@ -27,7 +26,6 @@ export const useActivityFilterHours = () => {
 	return { getActivityFilterHours, hasActivityFilters };
 };
 
-/** Stores a group's activity filter on its `sidebarCategories` entry; `undefined` clears it. */
 export const useSetActivityFilterHours = () => {
 	const upsertGroupEntry = useUpsertGroupEntry();
 
@@ -37,7 +35,6 @@ export const useSetActivityFilterHours = () => {
 	);
 };
 
-/** The current time, refreshed while `enabled` so a room leaves a filtered group once its activity ages out. */
 export const useActivityFilterClock = (enabled: boolean): number => {
 	const [now, setNow] = useState(() => Date.now());
 

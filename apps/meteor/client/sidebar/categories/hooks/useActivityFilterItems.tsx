@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 
 import { useSetActivityFilterHours } from './useActivityFilter';
 
-// The windows the menus offer. Any whole number of hours is a valid filter; these are just the choices.
 export const ACTIVITY_FILTER_PRESETS: { hours: number | undefined; label: TranslationKey }[] = [
 	{ hours: undefined, label: 'All' },
 	{ hours: 24, label: 'Last_24_hours' },
@@ -17,11 +16,9 @@ export const ACTIVITY_FILTER_PRESETS: { hours: number | undefined; label: Transl
 	{ hours: 24 * 30, label: 'Last_30_days' },
 ];
 
-/** The window as a count of days when it is a whole number of days, two or more; of hours otherwise. */
 const getActivityFilterWindow = (hours: number): { unit: 'day' | 'hour'; value: number } =>
 	hours >= 48 && hours % 24 === 0 ? { unit: 'day', value: hours / 24 } : { unit: 'hour', value: hours };
 
-/** Words a count of days or hours in the user's language, with the CLDR unit names; English as the fallback for a tag `Intl` rejects. */
 const formatActivityFilterWindow = (language: string, hours: number, unitDisplay: 'narrow' | 'long'): string => {
 	const { unit, value } = getActivityFilterWindow(hours);
 	try {
@@ -31,14 +28,9 @@ const formatActivityFilterWindow = (language: string, hours: number, unitDisplay
 	}
 };
 
-/**
- * The window on its own, as short as the language abbreviates it, for the chip: "24h", "7d" in English, "24 h",
- * "7 dias" in Portuguese. Where the CLDR has no short form the language's full word is the shortest there is.
- */
 export const getActivityFilterWindowLabel = (language: string, hours: number): string =>
 	formatActivityFilterWindow(language, hours, 'narrow');
 
-/** The filter as the menus name it: "All", "Last 7 days", … — or the window spelled out ("36 hours") for a value no preset matches. */
 export const getActivityFilterLabel = (t: TFunction, language: string, hours: number | undefined): string => {
 	const preset = ACTIVITY_FILTER_PRESETS.find((option) => option.hours === hours);
 	return preset ? t(preset.label) : formatActivityFilterWindow(language, hours ?? 0, 'long');
@@ -54,7 +46,6 @@ export const useActivityFilterLabel = (hours: number | undefined): string => {
 
 export const getActivityFilterItemId = (hours: number | undefined): string => `activity-filter-${hours ?? 'all'}`;
 
-/** One menu item per preset for a group, the current one checked; a choice is stored, then reported to `onChoose`. */
 export const useActivityFilterItems = (
 	groupId: string,
 	activityFilterHours: number | undefined,

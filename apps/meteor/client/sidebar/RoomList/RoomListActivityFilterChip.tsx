@@ -7,7 +7,6 @@ import { useActivityFilterLabel, useActivityFilterWindowLabel } from '../categor
 type RoomListActivityFilterChipProps = {
 	activityFilterHours: number;
 	inactiveCount: number;
-	/** False while the user has lifted the filter for this session to see every room. */
 	applied: boolean;
 	onToggle: () => void;
 };
@@ -21,10 +20,6 @@ const revealWindowOnHeaderHover = css`
 	}
 `;
 
-/**
- * Says that an expanded group is filtered and by which window, and lifts the filter for the session, or puts it
- * back. While the filter hides nothing there is nothing to lift, so the chip stays as a sign only.
- */
 const RoomListActivityFilterChip = ({ activityFilterHours, inactiveCount, applied, onToggle }: RoomListActivityFilterChipProps) => {
 	const { t } = useTranslation();
 	const revealClassName = useStyle(revealWindowOnHeaderHover);

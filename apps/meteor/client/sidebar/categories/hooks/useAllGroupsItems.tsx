@@ -13,13 +13,11 @@ export const ALL_GROUPS_KEEP_UNREADS_ON_TOP_ITEM_ID = 'all-groups-keep-unreads-o
 
 export const getAllGroupsFilterItemId = (hours: number | undefined): string => `all-groups-filter-${hours ?? 'all'}`;
 
-/** The All groups submenu items; a setting the groups disagree on shows nothing checked. */
 export const useAllGroupsItems = () => {
 	const { t } = useTranslation();
 	const { groupKeys, activityFilterHours, showUnreads, keepUnreadsOnTop, setActivityFilterHours, setShowUnreads, setKeepUnreadsOnTop } =
 		useAllGroupsSettings();
 	const dropLifted = useLiftedActivityFilters((state) => state.dropLifted);
-	// With the Unread group on, the unread rooms are listed there instead, so the toggles have nothing to do.
 	const sidebarShowUnread = useUserPreference<boolean>('sidebarShowUnread', false);
 
 	const filterItems = useMemo<GenericMenuItemProps[]>(

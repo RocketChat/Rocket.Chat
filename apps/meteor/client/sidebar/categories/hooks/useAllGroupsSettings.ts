@@ -13,7 +13,6 @@ export type SharedSetting<T> = { mixed: false; value: T } | { mixed: true };
 const sharedValue = <T>(values: T[]): SharedSetting<T> =>
 	values.every((value) => value === values[0]) ? { mixed: false, value: values[0] } : { mixed: true };
 
-/** The groups "All groups" writes to: every group that can be filtered, in the sidebar's order. */
 export const useAllGroupsGroupKeys = (): string[] => {
 	const { rawCategories } = useUserSidebarCategories();
 	const sidebarSectionsOrder = useSidebarSectionsOrder();
@@ -28,7 +27,6 @@ export const useAllGroupsGroupKeys = (): string[] => {
 	);
 };
 
-/** Reads each setting across every group, `mixed` once they disagree, and writes one value to all of them. */
 export const useAllGroupsSettings = () => {
 	const { rawCategories } = useUserSidebarCategories();
 	const sidebarSectionsOrder = useSidebarSectionsOrder();

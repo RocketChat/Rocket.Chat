@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 
-/** The groups whose activity filter is lifted for this session, each with the window it was lifted at. */
 export type LiftedActivityFilters = Readonly<Record<string, number>>;
 
 type LiftedActivityFiltersState = {

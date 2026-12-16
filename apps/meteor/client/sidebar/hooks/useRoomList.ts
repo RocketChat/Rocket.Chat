@@ -30,7 +30,6 @@ export type SidebarRoomListGroup = {
 	showUnreads: boolean;
 	keepUnreadsOnTop: boolean;
 	activityFilterHours?: number;
-	/** Rooms the activity filter leaves out of the expanded group, counted whether or not they are being shown. */
 	inactiveCount: number;
 	showingInactive: boolean;
 	collapsed: boolean;

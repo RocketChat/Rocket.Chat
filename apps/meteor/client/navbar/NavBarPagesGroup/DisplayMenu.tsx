@@ -24,7 +24,6 @@ const DisplayMenu = ({ is, placement, title, className }: DisplayMenuProps) => {
 	const disabledKeys = allItems.filter(({ disabled }) => disabled).map(({ id }) => id);
 	const handleAction = useHandleMenuAction(allItems);
 
-	// An item without an icon keeps the column, so the labels line up with the ones that have one.
 	const hasIcon = allItems.some(({ icon }) => icon);
 	const withGap = (item: GenericMenuItemProps) => (hasIcon ? { ...item, gap: item.gap ?? (!item.icon && !item.status) } : item);
 

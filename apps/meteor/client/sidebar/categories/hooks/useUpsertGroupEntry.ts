@@ -7,7 +7,6 @@ import { useSidebarSectionsOrder } from '../../hooks/useSidebarSectionsOrder';
 import { usePersistCategoriesMutation } from './usePersistCategoriesMutation';
 import { useUserSidebarCategories } from './useUserSidebarCategories';
 
-/** Persists display metadata for a group, creating its `sidebarCategories` entry when it has none yet. */
 export const useUpsertGroupEntry = () => {
 	const { rawCategories } = useUserSidebarCategories();
 	const sidebarSectionsOrder = useSidebarSectionsOrder();
