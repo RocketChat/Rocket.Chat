@@ -27,7 +27,7 @@
 	},
 	"dependencies": {
 		"@livekit/components-react": "2.9.23",
-		"livekit-client": "^2.20.1"
+		"livekit-client": "^2.26.3"
 	},
 	"devDependencies": {
 		"@rocket.chat/fuselage-hooks": "workspace:^",
