@@ -194,21 +194,21 @@ describe('Modify accessors (base-runtime)', () => {
 	});
 
 	describe('UIController', () => {
-		it('openSurfaceView routes a modal through doNotifyUser with the APP_ID sentinel and stamps the real app id', async () => {
+		it('openSurfaceView sends a modal through uiInteraction.notifyUser and stamps the real app id', async () => {
 			const { rec, sender } = setup();
 			const user = { id: 'u1' } as any;
-			await new UIController(sender).openSurfaceView(
+			await new UIController(createHostClient(sender)).openSurfaceView(
 				{ type: 'modal', title: { type: 'plain_text', text: 't' }, blocks: [{ type: 'section' }] } as any,
 				{ triggerId: 'tr1' } as any,
 				user,
 			);
 
 			const call = rec.emitted()[0];
-			assert.deepEqual(call.params[0], user);
-			assert.strictEqual(call.method, 'bridges:getUiInteractionBridge:doNotifyUser');
-			assert.strictEqual(call.params[2], 'APP_ID');
-			// The interaction payload carries the resolved app id (nested field, not sentinel-substituted).
-			assert.strictEqual((call.params[1] as any).appId, 'deno-test');
+			assert.strictEqual(call.method, 'uiInteraction.notifyUser');
+			assert.deepStrictEqual(Object.keys(call.params as object), ['user', 'interaction']);
+			assert.deepEqual((call.params as any).user, user);
+			// The interaction payload carries the app id that the subprocess registered.
+			assert.strictEqual((call.params as any).interaction.appId, 'deno-test');
 		});
 	});
 });

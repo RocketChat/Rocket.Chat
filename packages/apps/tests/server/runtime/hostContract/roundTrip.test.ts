@@ -23,6 +23,18 @@ import type { IRole } from '@rocket.chat/apps-engine/definition/roles';
 import type { IRoom, IRoomRaw } from '@rocket.chat/apps-engine/definition/rooms';
 import type { GetMessagesOptions, GetRoomsFilters, GetRoomsOptions } from '@rocket.chat/apps-engine/definition/rooms/IGetMessagesOptions';
 import type { ISetting } from '@rocket.chat/apps-engine/definition/settings';
+import { UIKitInteractionType } from '@rocket.chat/apps-engine/definition/uikit';
+import {
+	formatContextualBarInteraction,
+	formatErrorInteraction,
+	formatModalClearInteraction,
+	formatModalCloseInteraction,
+	formatModalInteraction,
+} from '@rocket.chat/apps-engine/definition/uikit/UIKitInteractionPayloadFormatter';
+import type {
+	IUIKitContextualBarViewParam,
+	IUIKitModalViewParam,
+} from '@rocket.chat/apps-engine/definition/uikit/UIKitInteractionResponder';
 import type { IUser, IUserCreationOptions, UserType } from '@rocket.chat/apps-engine/definition/users';
 import { isErrorObject, isSuccessObject, type JsonRpc } from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
 
@@ -48,6 +60,7 @@ import { ModifyExtender } from '../../../../base-runtime/src/lib/accessors/modif
 import { ModifyUpdater } from '../../../../base-runtime/src/lib/accessors/modify/ModifyUpdater';
 import { OAuthAppsModify } from '../../../../base-runtime/src/lib/accessors/modify/OAuthAppsModify';
 import { SchedulerModify } from '../../../../base-runtime/src/lib/accessors/modify/SchedulerModify';
+import { UIController } from '../../../../base-runtime/src/lib/accessors/modify/UIController';
 import { Notifier } from '../../../../base-runtime/src/lib/accessors/notifier';
 import { Persistence } from '../../../../base-runtime/src/lib/accessors/Persistence';
 import { CallHistoryRead } from '../../../../base-runtime/src/lib/accessors/read/CallHistoryRead';
@@ -67,6 +80,7 @@ import { bridgeCall } from '../../../../base-runtime/src/lib/bridges/bridgeCall'
 import { createHostClient } from '../../../../base-runtime/src/lib/host';
 import * as Messenger from '../../../../base-runtime/src/lib/messenger';
 import createRoom from '../../../../base-runtime/src/lib/roomFactory';
+import { UIHelper } from '../../../../base-runtime/src/lib/UIHelper';
 import { startMainLoop } from '../../../../base-runtime/src/mainLoop';
 import registerErrorListeners from '../../../../node-runtime/src/error-handlers';
 import { hostContract } from '../../../../protocol/src/contracts/hostContract';
@@ -91,6 +105,7 @@ import { RoomBridge } from '../../../../src/server/bridges/RoomBridge';
 import { SchedulerBridge } from '../../../../src/server/bridges/SchedulerBridge';
 import { ServerSettingBridge } from '../../../../src/server/bridges/ServerSettingBridge';
 import { ThreadBridge } from '../../../../src/server/bridges/ThreadBridge';
+import { UiInteractionBridge } from '../../../../src/server/bridges/UiInteractionBridge';
 import { UploadBridge } from '../../../../src/server/bridges/UploadBridge';
 import { UserBridge } from '../../../../src/server/bridges/UserBridge';
 import { VideoConferenceBridge } from '../../../../src/server/bridges/VideoConferenceBridge';
@@ -681,6 +696,14 @@ const RECORD = { id: 'rec1', a: 1 };
 const CALL_HISTORY_ITEM = { _id: 'h1', callId: 'c1', uid: 'u1', direction: 'inbound', ts: new Date(0) };
 const CONTACT = { _id: 'ct1', name: 'Contact', emails: [{ address: 'a@b.c' }], phones: [], createdAt: new Date(0) };
 const VERIFY_CONTACT = { contactId: 'ct1', field: 'email', value: 'a@b.c', visitorId: 'v1', roomId: 'r1' };
+const UI_USER = { id: 'u1', username: 'user1' } as never;
+const UI_VIEW = (type: 'modal' | 'contextualBar') =>
+	({
+		id: 'view1',
+		type,
+		title: { type: 'plain_text', text: 'Title' },
+		blocks: [{ type: 'section', blockId: 'b1', text: { type: 'plain_text', text: 'Hi' } }],
+	}) as never;
 const UPLOAD = { id: 'up1', name: 'f.txt', size: 3, type: 'text/plain', room: { id: 'r1' } };
 const CALL = {
 	_id: 'c1',
@@ -733,6 +756,7 @@ const OTHER_RECORDERS = {
 				{ id: 'm2', text: 'reply', threadId: 'm1', room: { id: 'r1' }, sender: { id: 'u2' } },
 			],
 		}),
+	getUiInteractionBridge: () => recordingBridge(UiInteractionBridge, 'uiInteraction', { notifyUser: undefined }),
 	getUploadBridge: () =>
 		recordingBridge(UploadBridge, 'upload', {
 			getById: UPLOAD,
@@ -995,6 +1019,8 @@ const legacyEmitters = {
 		bridgeCall(send, 'getInternalBridge', 'doGetUsernamesOfRoomById', roomId),
 	'thread.getById': async (send: typeof Messenger.sendRequest, messageId: string) =>
 		(await bridgeCall<Array<object> | null>(send, 'getThreadBridge', 'doGetById', messageId, 'APP_ID')) ?? undefined,
+	'uiInteraction.notifyUser': (send: typeof Messenger.sendRequest, user: object, interaction: object) =>
+		bridgeCall<void>(send, 'getUiInteractionBridge', 'doNotifyUser', user, interaction, 'APP_ID'),
 	'upload.getById': (send: typeof Messenger.sendRequest, id: string) =>
 		bridgeCall<object>(send, 'getUploadBridge', 'doGetById', id, 'APP_ID'),
 	'upload.getBuffer': (send: typeof Messenger.sendRequest, upload: object) =>
@@ -1115,6 +1141,7 @@ type Accessors = {
 	environmentalVariableRead: EnvironmentalVariableRead;
 	oauthAppsModify: OAuthAppsModify;
 	threadRead: ThreadRead;
+	uiController: UIController;
 	uploadRead: UploadRead;
 	videoConferenceRead: VideoConferenceRead;
 	oauthAppsReader: OAuthAppsReader;
@@ -2132,6 +2159,78 @@ const cases: Case[] = [
 		viaLegacy: (send) => legacyEmitters['thread.getById'](send, 'm1'),
 	},
 	{
+		// The blocks get their ids and the interaction the app id of the subprocess registry on both paths.
+		name: 'uiController.openSurfaceView for a modal',
+		path: 'uiInteraction.notifyUser',
+		viaContract: ({ uiController }) => uiController.openSurfaceView(UI_VIEW('modal'), { triggerId: 'tr1' }, UI_USER),
+		viaLegacy: (send) => {
+			const view: IUIKitModalViewParam = UI_VIEW('modal');
+
+			return legacyEmitters['uiInteraction.notifyUser'](
+				send,
+				UI_USER,
+				formatModalInteraction(
+					{ ...view, blocks: UIHelper.assignIds(view.blocks, 'registry-app') },
+					{ triggerId: 'tr1', type: UIKitInteractionType.MODAL_OPEN, appId: 'registry-app' },
+				),
+			);
+		},
+	},
+	{
+		name: 'uiController.updateSurfaceView for a contextual bar',
+		path: 'uiInteraction.notifyUser',
+		viaContract: ({ uiController }) => uiController.updateSurfaceView(UI_VIEW('contextualBar'), { triggerId: 'tr1' }, UI_USER),
+		viaLegacy: (send) => {
+			const view: IUIKitContextualBarViewParam = UI_VIEW('contextualBar');
+
+			return legacyEmitters['uiInteraction.notifyUser'](
+				send,
+				UI_USER,
+				formatContextualBarInteraction(
+					{ ...view, blocks: UIHelper.assignIds(view.blocks, 'registry-app') },
+					{ triggerId: 'tr1', type: UIKitInteractionType.CONTEXTUAL_BAR_UPDATE, appId: 'registry-app' },
+				),
+			);
+		},
+	},
+	{
+		name: 'uiController.closeModalView',
+		path: 'uiInteraction.notifyUser',
+		viaContract: ({ uiController }) => uiController.closeModalView('view1', { triggerId: 'tr1' }, UI_USER),
+		viaLegacy: (send) =>
+			legacyEmitters['uiInteraction.notifyUser'](
+				send,
+				UI_USER,
+				formatModalCloseInteraction('view1', { triggerId: 'tr1', type: UIKitInteractionType.MODAL_CLOSE, appId: 'registry-app' }),
+			),
+	},
+	{
+		name: 'uiController.clearModalViews',
+		path: 'uiInteraction.notifyUser',
+		viaContract: ({ uiController }) => uiController.clearModalViews({ triggerId: 'tr1' }, UI_USER),
+		viaLegacy: (send) =>
+			legacyEmitters['uiInteraction.notifyUser'](
+				send,
+				UI_USER,
+				formatModalClearInteraction({ triggerId: 'tr1', type: UIKitInteractionType.MODAL_CLEAR, appId: 'registry-app' }),
+			),
+	},
+	{
+		name: 'uiController.setViewError',
+		path: 'uiInteraction.notifyUser',
+		viaContract: ({ uiController }) =>
+			uiController.setViewError({ viewId: 'view1', errors: { field: 'bad' } }, { triggerId: 'tr1' }, UI_USER),
+		viaLegacy: (send) =>
+			legacyEmitters['uiInteraction.notifyUser'](
+				send,
+				UI_USER,
+				formatErrorInteraction(
+					{ viewId: 'view1', errors: { field: 'bad' } },
+					{ triggerId: 'tr1', type: UIKitInteractionType.ERRORS, appId: 'registry-app' },
+				),
+			),
+	},
+	{
 		name: 'uploadRead.getById',
 		path: 'upload.getById',
 		viaContract: ({ uploadRead }) => uploadRead.getById('up1'),
@@ -2633,6 +2732,7 @@ describe('the round trip of the host contract', () => {
 					environmentalVariableRead: new EnvironmentalVariableRead(host),
 					oauthAppsModify: new OAuthAppsModify(host),
 					threadRead: new ThreadRead(host),
+					uiController: new UIController(host),
 					uploadRead: new UploadRead(host),
 					videoConferenceRead: new VideoConferenceRead(host),
 					oauthAppsReader: new OAuthAppsReader(host),

@@ -22,6 +22,7 @@ import { runtimeHandlers } from './runtime';
 import { schedulerHandlers } from './scheduler';
 import { serverSettingHandlers } from './serverSetting';
 import { threadHandlers } from './thread';
+import { uiInteractionHandlers } from './uiInteraction';
 import { uploadHandlers } from './upload';
 import { userHandlers } from './user';
 import { videoConferenceHandlers } from './videoConference';
@@ -50,6 +51,7 @@ export const hostImplementation = implement<typeof hostContract, HostContext>(
 		scheduler: schedulerHandlers,
 		serverSetting: serverSettingHandlers,
 		thread: threadHandlers,
+		uiInteraction: uiInteractionHandlers,
 		upload: uploadHandlers,
 		user: userHandlers,
 		videoConference: videoConferenceHandlers,

@@ -322,7 +322,7 @@ export class AppAccessors {
 				getExtender: this.getExtender.bind(this),
 				getDeleter: () => new ModifyDeleter(this.senderFn),
 				getNotifier: () => this.getNotifier(),
-				getUiController: () => new UIController(this.senderFn),
+				getUiController: () => new UIController(createHostClient(this.senderFn)),
 				getScheduler: () => new SchedulerModify(createHostClient(this.senderFn)),
 				getOAuthAppsModifier: () => new OAuthAppsModify(createHostClient(this.senderFn)),
 				getModerationModifier: () => new ModerationModify(createHostClient(this.senderFn)),

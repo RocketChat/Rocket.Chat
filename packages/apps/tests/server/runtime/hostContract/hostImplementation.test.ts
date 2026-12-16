@@ -283,6 +283,13 @@ const OTHER_CALLS = [
 		args: ['r1'],
 	},
 	{
+		path: 'uiInteraction.notifyUser' as const,
+		bridge: 'getUiInteractionBridge' as const,
+		method: 'doNotifyUser',
+		params: { user: { id: 'u1' }, interaction: { type: 'modal.close', triggerId: 't1' } },
+		args: [{ id: 'u1' }, { type: 'modal.close', triggerId: 't1' }, 'real-app'],
+	},
+	{
 		path: 'thread.getById' as const,
 		bridge: 'getThreadBridge' as const,
 		method: 'doGetById',

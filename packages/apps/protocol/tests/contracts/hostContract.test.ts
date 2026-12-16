@@ -176,6 +176,7 @@ describe('hostContract', () => {
 				'serverSetting.updateOne',
 				'serverSetting.incrementValue',
 				'thread.getById',
+				'uiInteraction.notifyUser',
 				'upload.getById',
 				'upload.getBuffer',
 				'upload.createUpload',
