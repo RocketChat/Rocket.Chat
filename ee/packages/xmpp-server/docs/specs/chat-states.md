@@ -393,6 +393,19 @@ change of the setting sends every available user's presence again with the new `
   chat state only to a contact it is subscribed to and sees available, which no local user
   then is, and without R13's caps it puts no `<active/>` on its messages, so they stop ours
   to it under R8.
+- Partners whose messages often carry no chat state. Conversations puts `<active/>` on a
+  message only when its own state changes, so a message sent without typing first, such
+  as an attachment or a second message right after the first, carries none and stops ours
+  to that partner under R8 until their next chat state. XEP-0085 §5.1 requires the stop,
+  and §5.3 says every content message SHOULD carry `<active/>`.
+- Undoing a chat state the server refused to send. A state refused on our side, for a
+  denied domain, a full outbound queue or a connection that keeps failing, still counts as
+  the last state sent (R17), which therefore means handed to the server-to-server link, not
+  delivered: there is no XEP-0198. A `<composing/>` delivered earlier can then stay shown
+  until the partner's client clears it, which Gajim does after 30 s and Conversations does
+  not, and a refused `<active/>` on a message counts as sent for R8. XEP-0085 §8 leaves a
+  state that is never followed to the receiver, and neither Gajim nor Conversations undoes
+  one.
 - Chat-state control per user, or per contact or per room as Gajim offers: R12's workspace
   setting is the only control. XEP-0085 §5.2 and §9 say a client MUST let its user turn
   chat states off, and the server is the client here; Rocket.Chat has no such preference
