@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import type Element from 'ltx/lib/Element';
+
 import type { XMPPServerEventMap } from '../../src/events';
 import type { Logger } from '../../src/logger';
 import type { XmppDnsResolver } from '../../src/s2s/dnsResolver';
@@ -92,6 +94,46 @@ describe('MUC integration: hosted room joined across servers', () => {
 
 		// A user with no session must fail loudly instead of dropping the message
 		await expect(remoteServer.mucSendToRemoteRoom({ localJid: 'erin@b.localhost', roomJid, body: 'lost' })).rejects.toThrow(/No session/);
+	});
+
+	// Known defect: ../../docs/specs/remote-muc.md#d3-a-member-the-room-removes-keeps-speaking-in-it
+	it.skip('sends nothing more to a room that kicked our member (remote-muc D3)', async () => {
+		hostServer.mucCreateRoom({ roomId: 'strict', public: true });
+		const roomJid = `strict@${hostServer.mucDomain}`;
+		const joined: string[] = [];
+		const left: string[] = [];
+		hostServer.on('muc.occupantJoined', (e) => e.roomId === 'strict' && joined.push(e.nick));
+		remoteServer.on('muc.remoteOccupantLeft', (e) => e.roomJid === roomJid && left.push(e.nick));
+
+		const reached: Element[] = [];
+		const routed = hostServer as unknown as { handleInboundStanza: (stanza: Element) => void };
+		const handle = routed.handleInboundStanza.bind(hostServer);
+		routed.handleInboundStanza = (stanza) => {
+			reached.push(stanza);
+			handle(stanza);
+		};
+		try {
+			// carol is the only member of ours in the room, so only her session sees her leave
+			await remoteServer.mucJoinRemoteRoom({ localJid: 'carol@b.localhost', roomJid, nick: 'carol' });
+			await waitFor(() => (joined.includes('carol') ? true : undefined));
+
+			hostServer.mucKickOccupant({ roomId: 'strict', nick: 'carol' });
+			await waitFor(() => (left.includes('carol') ? true : undefined));
+			const kicked = reached.length;
+			await remoteServer
+				.mucSendToRemoteRoom({ localJid: 'carol@b.localhost', roomJid, body: 'after the kick', id: 'kicked-1' })
+				.catch(() => undefined);
+			// Anything carol's session sent before this join reaches the room first
+			await remoteServer.mucJoinRemoteRoom({ localJid: 'dave@b.localhost', roomJid, nick: 'dave' });
+			await waitFor(() => (joined.includes('dave') ? true : undefined));
+
+			const fromCarol = reached
+				.slice(kicked)
+				.filter((stanza) => stanza.name === 'message' && stanza.attrs.from?.startsWith('carol@b.localhost'));
+			expect(fromCarol).toEqual([]);
+		} finally {
+			delete (routed as { handleInboundStanza?: unknown }).handleInboundStanza;
+		}
 	});
 
 	it('reports the real JID a room discloses for the sender, but never one on our own domain (remote-muc R6)', async () => {

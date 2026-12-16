@@ -451,6 +451,10 @@ change of the setting sends every available user's presence again with the new `
 R13's resend of presence has two, recorded with the resend in the presence spec:
 [presence D4](presence.md#d4-a-presence-resend-drops-the-partners-beyond-the-outbound-queue)
 and [presence D5](presence.md#d5-a-presence-read-before-a-status-change-can-be-sent-after-it).
+R7, R10 and R18 in remote rooms share
+[remote-muc D3](remote-muc.md#d3-a-member-the-room-removes-keeps-speaking-in-it): a member
+the room removed keeps sending chat states to it, and their nick hides the typing of a
+remote occupant who takes it.
 
 ## Open questions
 
