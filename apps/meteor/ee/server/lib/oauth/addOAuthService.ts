@@ -108,7 +108,7 @@ async function addOAuthServiceUserMappingSettings(name: string, values: { [k: st
 		},
 		persistent: true,
 	});
-	await settingsRegistry.add(`Accounts_OAuth_Custom-${name}-show_button`, values.showButton || true, {
+	await settingsRegistry.add(`Accounts_OAuth_Custom-${name}-show_button`, values.showButton ?? true, {
 		type: 'boolean',
 		group: 'OAuth',
 		section: `Custom OAuth: ${name}`,

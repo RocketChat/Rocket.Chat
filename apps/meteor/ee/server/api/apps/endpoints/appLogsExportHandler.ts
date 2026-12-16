@@ -49,6 +49,8 @@ export const registerAppLogsExportHandler = ({ api, _manager, _orch }: AppsRestA
 	adhocApi.get(
 		':id/export-logs',
 		{
+			summary: 'Export App Logs',
+			tags: ['Apps'],
 			authRequired: true,
 			permissionsRequired: ['manage-apps'],
 			query: isAppLogsExportProps,

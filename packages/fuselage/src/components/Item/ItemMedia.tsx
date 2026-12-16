@@ -28,12 +28,12 @@ const itemMediaFrame = {
 const itemMediaVariants = {
 	default: {},
 	icon: {
-		width: '$size.x20',
-		height: '$size.x20',
+		width: 'x20',
+		height: 'x20',
 	},
 	slot: {
-		minWidth: '$size.x20',
-		minHeight: '$size.x20',
+		minWidth: 'x20',
+		minHeight: 'x20',
 	},
 } as const;
 

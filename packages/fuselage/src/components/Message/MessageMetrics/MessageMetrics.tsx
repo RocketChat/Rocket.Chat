@@ -20,8 +20,8 @@ const messageMetricsFrame = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	marginBlock: '$space.x4',
-	gap: '$space.x8',
+	marginBlock: 'x4',
+	gap: 'x8',
 } as const;
 
 // end of generated

@@ -13,14 +13,14 @@ export type MessageToolbarWrapperProps = WebDivProps<MessageToolbarWrapperContra
 const messageToolbarWrapperFrame = {
 	display: 'none',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
 	position: 'absolute',
 	top: 0,
-	insetInlineEnd: '$space.x20',
+	insetInlineEnd: 'x20',
 	userSelect: 'none',
 } as const;
 

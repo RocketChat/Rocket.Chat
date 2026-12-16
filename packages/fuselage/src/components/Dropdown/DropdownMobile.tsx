@@ -17,12 +17,12 @@ const dropdownSheetContentFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	paddingBlock: '$space.x16',
+	paddingBlock: 'x16',
 } as const;
 
 // end of generated

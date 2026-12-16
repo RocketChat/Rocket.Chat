@@ -24,7 +24,7 @@ const itemMetaFrame = {
 	render: 'div',
 	flexGrow: 0,
 	whiteSpace: 'nowrap',
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',
@@ -42,14 +42,14 @@ const itemMetaVariants = {
 	},
 	emphasis: {
 		'highlighted': {
-			color: '$rcx-font-titles-labels',
+			color: 'rcx-font-titles-labels',
 			fontWeight: '500',
 		},
 		'info': {
-			color: '$rcx-font-info',
+			color: 'rcx-font-info',
 		},
 		'highlighted-info': {
-			color: '$rcx-font-info',
+			color: 'rcx-font-info',
 			fontWeight: '500',
 		},
 	},

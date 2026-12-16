@@ -18,16 +18,16 @@ const avatarImageFrame = {
 
 const avatarImageShape = {
 	small: {
-		borderRadius: '$radius.small',
+		borderRadius: 'small',
 	},
 	medium: {
-		borderRadius: '$radius.medium',
+		borderRadius: 'medium',
 	},
 	large: {
-		borderRadius: '$radius.large',
+		borderRadius: 'large',
 	},
 	rounded: {
-		borderRadius: '$radius.full',
+		borderRadius: 'full',
 	},
 } as const;
 

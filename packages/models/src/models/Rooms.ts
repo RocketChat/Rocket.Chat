@@ -1229,6 +1229,13 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		return this.findOne<T, O>({ _id, prid: { $exists: true } }, options);
 	}
 
+	findDiscussionsByParentRoomId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		prid: IRoom['_id'],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ prid }, options);
+	}
+
 	findDiscussionsWithOriginMessageByParentRoomId<
 		T extends Document = IRoom,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,

@@ -22,24 +22,24 @@ const splitButtonFrame = {
 	render: 'div',
 	display: 'inline-flex',
 	flexWrap: 'nowrap',
-	borderRadius: '$radius.medium',
+	borderRadius: 'medium',
 } as const;
 
 const splitButtonTones = {
 	default: {
-		backgroundColor: 'color-mix(in srgb, $rcx-button-background-secondary-default 70%, transparent)',
+		backgroundColor: 'color-mix(in srgb, rcx-button-background-secondary-default 70%, transparent)',
 	},
 	danger: {
-		backgroundColor: 'color-mix(in srgb, $rcx-button-background-danger-default 70%, transparent)',
+		backgroundColor: 'color-mix(in srgb, rcx-button-background-danger-default 70%, transparent)',
 	},
 	warning: {
-		backgroundColor: 'color-mix(in srgb, $rcx-button-background-warning-default 70%, transparent)',
+		backgroundColor: 'color-mix(in srgb, rcx-button-background-warning-default 70%, transparent)',
 	},
 	success: {
-		backgroundColor: 'color-mix(in srgb, $rcx-button-background-success-default 70%, transparent)',
+		backgroundColor: 'color-mix(in srgb, rcx-button-background-success-default 70%, transparent)',
 	},
 	primary: {
-		backgroundColor: 'color-mix(in srgb, $rcx-button-background-primary-default 70%, transparent)',
+		backgroundColor: 'color-mix(in srgb, rcx-button-background-primary-default 70%, transparent)',
 	},
 } as const;
 

@@ -256,10 +256,10 @@ The suite in `tests/end-to-end/` runs against servers you already have, or again
 
 What the servers need:
 
-- **ejabberd**: `mod_register` allows registration and `registration_timeout: infinity` is
-  set (otherwise one registration per IP every ten minutes); `mod_muc` and `mod_mam` are on,
-  so rooms archive and stamp XEP-0359 stanza ids, which some of the duplicate cases depend
-  on; `s2s_use_starttls: optional` when Rocket.Chat has no TLS certificate.
+- **XMPP server**: in-band registration (XEP-0077) is open, with no limit on registrations
+  per IP, since every suite registers fresh accounts; MUC is on, and rooms can archive
+  (XEP-0313) and stamp XEP-0359 stanza ids, which some of the duplicate cases depend on; S2S
+  accepts a peer without STARTTLS when Rocket.Chat has no TLS certificate.
 - **Rocket.Chat**: the repo's test admin exists (as under `TEST_MODE`,
   `apps/meteor/tests/data/user.ts`); the XMPP server is enabled; the allow list is empty or
   includes both the XMPP server's domain and its MUC domain. The suite checks the domain
@@ -345,6 +345,11 @@ database keeps its state across reloads and rebuilds; `--down` and a new `--dev`
 The service's `/stats` is on `XMPP_STACK_SERVICE_PORT` (3039), and the DDP streamer on
 `XMPP_STACK_DDP_PORT` (4000). The license is validated against `XMPP_STACK_ROOT_URL`,
 `http://rc.host` by default.
+
+`XMPP_STACK_RC_PORT` is a proxy, as in a microservices deployment: it sends `/websocket` and
+`/sockjs` to the DDP streamer and everything else to Rocket.Chat. A user is online only while
+they hold a DDP streamer session, so a browser on that port is what shows a Rocket.Chat user
+online to XMPP contacts. XMPP clients such as Gajim send typing only to a contact who is online.
 
 Inside the stack each server's domain and `conference.` subdomain are network aliases, with
 no SRV records, so both sides reach each other on 5269. The `certs` container issues a private

@@ -54,6 +54,8 @@ export const isCallHistoryListProps = ajvQuery.compile<CallHistoryList>(CallHist
 const callHistoryListEndpoints = API.v1.get(
 	'call-history.list',
 	{
+		summary: 'List Call History',
+		tags: ['Call History'],
 		response: {
 			200: ajv.compile<
 				PaginatedResult<{
@@ -147,6 +149,8 @@ export const isCallHistoryInfoProps = ajvQuery.compile<CallHistoryInfo>(CallHist
 const callHistoryInfoEndpoints = API.v1.get(
 	'call-history.info',
 	{
+		summary: 'Get a Call History Entry',
+		tags: ['Call History'],
 		response: {
 			200: ajv.compile<{
 				item: CallHistoryItem;

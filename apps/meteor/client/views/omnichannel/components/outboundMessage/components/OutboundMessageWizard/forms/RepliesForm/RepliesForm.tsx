@@ -73,6 +73,7 @@ const RepliesForm = (props: RepliesFormProps) => {
 	} = useQuery({
 		queryKey: omnichannelQueryKeys.department(departmentId),
 		queryFn: () => getDepartment({ onlyMyDepartments: !canAssignAllDepartments ? 'true' : 'false' }),
+		select: ({ department, agents }) => ({ department: department ?? undefined, agents }),
 		enabled: !!departmentId,
 	});
 

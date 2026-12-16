@@ -36,7 +36,7 @@ export class UploadService extends ServiceClassInternal implements IUploadServic
 		return sendFileMessage(userId, { roomId, file, msgData: message });
 	}
 
-	async sendFileLivechatMessage({ roomId, visitorToken, file, message }: ISendFileLivechatMessageParams): Promise<boolean> {
+	async sendFileLivechatMessage({ roomId, visitorToken, file, message }: ISendFileLivechatMessageParams) {
 		return sendFileLivechatMessage({ roomId, visitorToken, file, msgData: message });
 	}
 

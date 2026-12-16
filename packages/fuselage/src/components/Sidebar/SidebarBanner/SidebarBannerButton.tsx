@@ -17,7 +17,7 @@ const buttonFrame = {
 	wordWrap: 'inherit',
 	display: 'inline-block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -32,11 +32,11 @@ const buttonFrame = {
 	fontWeight: '500',
 	letterSpacing: 0,
 	textAlign: 'start',
-	color: '$rcx-font-info',
+	color: 'rcx-font-info',
 	backgroundColor: 'transparent',
 	borderRadius: {
-		'default': '$radius.zero',
-		'focus-visible': '$radius.small',
+		'default': 'zero',
+		'focus-visible': 'small',
 	},
 	outlineWidth: {
 		'default': 0,
@@ -47,13 +47,13 @@ const buttonFrame = {
 		'focus-visible': 'solid',
 	},
 	outlineColor: {
-		'focus-visible': '$rcx-stroke-highlight',
+		'focus-visible': 'rcx-stroke-highlight',
 	},
 	outlineOffset: {
 		'focus-visible': 0,
 	},
 	boxShadow: {
-		'focus-visible': '0 0 0 2px $rcx-stroke-extra-light-highlight',
+		'focus-visible': '0 0 0 2px rcx-stroke-extra-light-highlight',
 	},
 } as const;
 const buttonLooks = {
