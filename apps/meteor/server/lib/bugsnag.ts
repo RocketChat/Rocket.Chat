@@ -9,21 +9,29 @@ const logger = new Logger('bugsnag');
 
 const originalMeteorDebug = Meteor._debug;
 
-function _bugsnagDebug(message: any, stack: any, ...args: any): void {
+export function notifyBugsnag(message: any, stack: any): void {
+	if (!Bugsnag.isStarted()) {
+		return;
+	}
+
 	if (stack instanceof Error) {
 		Bugsnag.notify(stack, (event) => {
 			event.context = message;
 		});
-	} else {
-		if (typeof stack === 'string') {
-			message += ` ${stack}`;
-		}
-
-		const error = new Error(message);
-		error.stack = stack;
-		Bugsnag.notify(error);
+		return;
 	}
 
+	if (typeof stack === 'string') {
+		message += ` ${stack}`;
+	}
+
+	const error = new Error(message);
+	error.stack = stack;
+	Bugsnag.notify(error);
+}
+
+function _bugsnagDebug(message: any, stack: any, ...args: any): void {
+	notifyBugsnag(message, stack);
 	return originalMeteorDebug(message, stack, ...args);
 }
 

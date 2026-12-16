@@ -3,6 +3,7 @@ import { Meteor } from 'meteor/meteor';
 
 import { throttledCounter } from '../../../lib/utils/throttledCounter';
 import { settings } from '../../settings';
+import { notifyBugsnag } from '../bugsnag';
 import { sendMessage } from '../messages/sendMessage';
 
 const incException = throttledCounter((counter) => {
@@ -65,6 +66,11 @@ settings.watch<string>('Log_Exceptions_to_Channel', async (value) => {
 	errorHandler.reporting = Boolean(rid);
 	errorHandler.rid = rid;
 });
+
+export function reportException(message: string, error: unknown): void {
+	void errorHandler.trackError(message, error instanceof Error ? error.toString() : JSON.stringify(error));
+	notifyBugsnag(message, error);
+}
 
 const originalMeteorDebug = Meteor._debug;
 
