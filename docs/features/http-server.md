@@ -25,7 +25,8 @@ Every request goes through three stages:
    - Express apps, each under the paths it serves: passport (`/oauth/*`, `/_oauth/*`), the OAuth2 server
      (`/oauth/*` under the path prefix, after passport), the Apps-Engine HTTP API (`/api/apps/private/*`,
      `/api/apps/public/*`), UiKit interactions (`/api/apps/ui.interaction/*`), and, under the path prefix, request
-     seats (`/requestSeats/*`, `/links/manage-subscription/*`) and the swagger page (`/api-docs/*`);
+     seats (`/requestSeats/*`, `/links/manage-subscription/*`), the swagger page (`/api-docs/*`), the CAS ticket
+     callback (`/_cas/*`) and, with the `saml-enterprise` module, SAML (`/_saml/*`);
    - the DDP endpoints' non-websocket answers (see [DDP sessions](ddp-sessions.md));
    - the file handlers, under the path prefix: avatars, uploads, `/file-decrypt/`, `/data-export/`, custom emoji and
      sounds, `/assets/`, RNNoise, `/i18n/`, `/robots.txt` (also at the root) and the page's injected script and
@@ -36,10 +37,9 @@ Every request goes through three stages:
    - the livechat widget's page (`/livechat`), under the path prefix;
    - the web client's page, for a `GET` or `HEAD` under the path prefix that no route answered, from the app's
      not-found handler, after the browser check (see [Web client hosting](web-client-hosting.md)). As in Meteor,
-     `/favicon.ico`, `/robots.txt`, `/voice-call-popup.html` and the paths under `/_cas/` and `/_saml/` are never the
-     page.
-3. **Meteor's app** gets every request no route answered, untouched: SAML and CAS, the requests with
-   another method, and the paths outside the path prefix. Meteor strips the `ROOT_URL` path prefix before those
+     `/favicon.ico`, `/robots.txt` and `/voice-call-popup.html` are never the page.
+3. **Meteor's app** gets every request no route answered, untouched: the requests with another method, and
+   the paths outside the path prefix. Meteor strips the `ROOT_URL` path prefix before those
    handlers run, as it always did.
 
 WebSocket upgrades take a separate path: a handler registered with `addUpgradeHandler` may claim an upgrade, and the
