@@ -43,7 +43,9 @@ export const useAllGroupsSettings = () => {
 	const sidebarSectionsOrder = useSidebarSectionsOrder();
 	const groupKeys = useAllGroupsGroupKeys();
 	const dispatchToastMessage = useToastMessageDispatch();
-	const { mutate: persistCategories } = usePersistCategoriesMutation();
+	const { mutate: persistCategories } = usePersistCategoriesMutation({
+		onError: (error) => dispatchToastMessage({ type: 'error', message: error }),
+	});
 
 	const entries = useMemo(() => groupKeys.map((id) => rawCategories.find((entry) => entry._id === id)), [groupKeys, rawCategories]);
 
@@ -62,12 +64,9 @@ export const useAllGroupsSettings = () => {
 			// written too, the way `useUpsertGroupEntry` does for one group.
 			const merged = withDynamicFirst([...entryMap.keys()], sidebarSectionsOrder);
 
-			persistCategories(
-				merged.map((key) => entryMap.get(key) ?? { _id: key, name: key, default: true }),
-				{ onError: (error) => dispatchToastMessage({ type: 'error', message: error }) },
-			);
+			persistCategories(merged.map((key) => entryMap.get(key) ?? { _id: key, name: key, default: true }));
 		},
-		[rawCategories, groupKeys, sidebarSectionsOrder, persistCategories, dispatchToastMessage],
+		[rawCategories, groupKeys, sidebarSectionsOrder, persistCategories],
 	);
 
 	const setActivityFilterHours = useCallback(
