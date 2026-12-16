@@ -344,7 +344,7 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 				expect(`${location.origin}${location.pathname}`).to.equal(sloRedirectUrl);
 				expect(location.searchParams.get('SAMLResponse')).to.be.a('string').that.is.not.empty;
 				expect(location.searchParams.get('RelayState')).to.equal('idp-relay-state');
-				expect(await isLoggedIn()).to.be.false;
+				await request.get(api('me')).set({ 'X-User-Id': userId, 'X-Auth-Token': authToken }).expect(401);
 			});
 		});
 
