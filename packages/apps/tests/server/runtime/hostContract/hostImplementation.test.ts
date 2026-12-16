@@ -202,6 +202,27 @@ const OTHER_CALLS = [
 		params: { info: HTTP_INFO },
 		args: [{ ...HTTP_INFO, appId: 'real-app' }],
 	},
+	{
+		path: 'moderation.report',
+		bridge: 'getModerationBridge',
+		method: 'doReport',
+		params: { messageId: 'm1', description: 'spam', userId: 'u1', targetAppId: 'target-app' },
+		args: ['m1', 'spam', 'u1', 'target-app'],
+	},
+	{
+		path: 'moderation.dismissReportsByMessageId',
+		bridge: 'getModerationBridge',
+		method: 'doDismissReportsByMessageId',
+		params: { messageId: 'm1', reason: 'ok', action: 'none', targetAppId: 'target-app' },
+		args: ['m1', 'ok', 'none', 'target-app'],
+	},
+	{
+		path: 'moderation.dismissReportsByUserId',
+		bridge: 'getModerationBridge',
+		method: 'doDismissReportsByUserId',
+		params: { userId: 'u1', reason: 'ok', action: 'none', targetAppId: 'target-app' },
+		args: ['u1', 'ok', 'none', 'target-app'],
+	},
 ] as const;
 
 /** One bridge for each getter of OTHER_CALLS, with a recording method for each of its host methods. */

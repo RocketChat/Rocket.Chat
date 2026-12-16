@@ -33,6 +33,7 @@ import { RoomExtender } from '../../../../base-runtime/src/lib/accessors/extende
 import { Http } from '../../../../base-runtime/src/lib/accessors/http';
 import { EmailCreator } from '../../../../base-runtime/src/lib/accessors/modify/EmailCreator';
 import { MessageUpdater } from '../../../../base-runtime/src/lib/accessors/modify/MessageUpdater';
+import { ModerationModify } from '../../../../base-runtime/src/lib/accessors/modify/ModerationModify';
 import { ModifyCreator } from '../../../../base-runtime/src/lib/accessors/modify/ModifyCreator';
 import { ModifyDeleter } from '../../../../base-runtime/src/lib/accessors/modify/ModifyDeleter';
 import { ModifyExtender } from '../../../../base-runtime/src/lib/accessors/modify/ModifyExtender';
@@ -56,6 +57,7 @@ import { HttpBridge, type IHttpBridgeRequestInfo } from '../../../../src/server/
 import { LivechatBridge } from '../../../../src/server/bridges/LivechatBridge';
 import type { ITypingDescriptor } from '../../../../src/server/bridges/MessageBridge';
 import { MessageBridge } from '../../../../src/server/bridges/MessageBridge';
+import { ModerationBridge } from '../../../../src/server/bridges/ModerationBridge';
 import { RoleBridge } from '../../../../src/server/bridges/RoleBridge';
 import { RoomBridge } from '../../../../src/server/bridges/RoomBridge';
 import { UserBridge } from '../../../../src/server/bridges/UserBridge';
@@ -512,6 +514,28 @@ class RecordingHttpBridge extends HttpBridge {
 	}
 }
 
+class RecordingModerationBridge extends ModerationBridge {
+	public readonly calls: StubCall[] = [];
+
+	protected async report(...args: [string, string, string, string]): Promise<void> {
+		this.calls.push({ bridge: 'moderation', method: 'report', args });
+	}
+
+	protected async dismissReportsByMessageId(...args: [string, string, string, string]): Promise<void> {
+		this.calls.push({ bridge: 'moderation', method: 'dismissReportsByMessageId', args });
+	}
+
+	protected async dismissReportsByUserId(...args: [string, string, string, string]): Promise<void> {
+		this.calls.push({ bridge: 'moderation', method: 'dismissReportsByUserId', args });
+	}
+}
+
+/** A recording stub for each bridge of the other domains, by the name of its getter on the bridges of the manager. */
+const OTHER_RECORDERS = {
+	getHttpBridge: () => new RecordingHttpBridge(),
+	getModerationBridge: () => new RecordingModerationBridge(),
+};
+
 /**
  * The emission of the accessors before they moved to the host client, copied from the deleted code.
  * Each domain that moves to the contract adds the bridgeCall lines it deletes from its accessors,
@@ -669,6 +693,22 @@ const legacyEmitters = {
 		),
 	'http.call': (send: typeof Messenger.sendRequest, appId: string, method: string, url: string, request: object) =>
 		bridgeCall(send, 'getHttpBridge', 'doCall', { appId, method, url, request }),
+	'moderation.report': (send: typeof Messenger.sendRequest, messageId: string, description: string, userId: string, appId: string) =>
+		bridgeCall<void>(send, 'getModerationBridge', 'doReport', messageId, description, userId, appId),
+	'moderation.dismissReportsByMessageId': (
+		send: typeof Messenger.sendRequest,
+		messageId: string,
+		reason: string,
+		action: string,
+		appId: string,
+	) => bridgeCall<void>(send, 'getModerationBridge', 'doDismissReportsByMessageId', messageId, reason, action, appId),
+	'moderation.dismissReportsByUserId': (
+		send: typeof Messenger.sendRequest,
+		userId: string,
+		reason: string,
+		action: string,
+		appId: string,
+	) => bridgeCall<void>(send, 'getModerationBridge', 'doDismissReportsByUserId', userId, reason, action, appId),
 } as const;
 
 const EMAIL: IEmail = {
@@ -696,6 +736,7 @@ type Accessors = {
 	deleter: ModifyDeleter;
 	notifier: Notifier;
 	http: Http;
+	moderation: ModerationModify;
 };
 
 type Case = {
@@ -1440,6 +1481,25 @@ const cases: Case[] = [
 				timeout: 5,
 			}),
 	},
+	{
+		// The app id that the app passes names the target app, and it reaches the host method as it is.
+		name: 'moderationModify.report for another app',
+		path: 'moderation.report',
+		viaContract: ({ moderation }) => moderation.report('m1', 'spam', 'u1', 'other-app'),
+		viaLegacy: (send) => legacyEmitters['moderation.report'](send, 'm1', 'spam', 'u1', 'other-app'),
+	},
+	{
+		name: 'moderationModify.dismissReportsByMessageId',
+		path: 'moderation.dismissReportsByMessageId',
+		viaContract: ({ moderation }) => moderation.dismissReportsByMessageId('m1', 'ok', 'none', 'other-app'),
+		viaLegacy: (send) => legacyEmitters['moderation.dismissReportsByMessageId'](send, 'm1', 'ok', 'none', 'other-app'),
+	},
+	{
+		name: 'moderationModify.dismissReportsByUserId',
+		path: 'moderation.dismissReportsByUserId',
+		viaContract: ({ moderation }) => moderation.dismissReportsByUserId('u1', 'ok', 'none', 'other-app'),
+		viaLegacy: (send) => legacyEmitters['moderation.dismissReportsByUserId'](send, 'u1', 'ok', 'none', 'other-app'),
+	},
 ];
 
 /**
@@ -1449,6 +1509,9 @@ const cases: Case[] = [
  */
 const APP_ID_POSITION: Record<string, number | 'none' | ((args: unknown[]) => unknown)> = {
 	'http.call': ([info]) => (info as IHttpBridgeRequestInfo).appId,
+	'moderation.report': 'none',
+	'moderation.dismissReportsByMessageId': 'none',
+	'moderation.dismissReportsByUserId': 'none',
 	'message.addReaction': 'none',
 	'message.removeReaction': 'none',
 	'livechat.createRoom': 2,
@@ -1492,7 +1555,7 @@ describe('the round trip of the host contract', () => {
 	let roomBridge: RecordingRoomBridge;
 	let userBridge: RecordingUserBridge;
 	let livechatBridge: RecordingLivechatBridge;
-	let httpBridge: RecordingHttpBridge;
+	let otherBridges: { [K in keyof typeof OTHER_RECORDERS]: ReturnType<(typeof OTHER_RECORDERS)[K]> };
 	let answers: unknown[];
 	const emitted = new Set<string>();
 
@@ -1524,7 +1587,7 @@ describe('the round trip of the host contract', () => {
 		roomBridge = new RecordingRoomBridge();
 		userBridge = new RecordingUserBridge();
 		livechatBridge = new RecordingLivechatBridge();
-		httpBridge = new RecordingHttpBridge();
+		otherBridges = Object.fromEntries(Object.entries(OTHER_RECORDERS).map(([getter, create]) => [getter, create()])) as typeof otherBridges;
 		answers = [];
 
 		mock.method(manager.getBridges(), 'getEmailBridge', () => emailBridge);
@@ -1533,7 +1596,9 @@ describe('the round trip of the host contract', () => {
 		mock.method(manager.getBridges(), 'getRoomBridge', () => roomBridge);
 		mock.method(manager.getBridges(), 'getUserBridge', () => userBridge);
 		mock.method(manager.getBridges(), 'getLivechatBridge', () => livechatBridge);
-		mock.method(manager.getBridges(), 'getHttpBridge', () => httpBridge);
+		for (const [getter, bridge] of Object.entries(otherBridges)) {
+			mock.method(manager.getBridges(), getter as keyof typeof OTHER_RECORDERS, () => bridge);
+		}
 		mock.method(controller['messenger'], 'send', async (answer: unknown) => {
 			answers.push(structuredClone(answer));
 		});
@@ -1608,6 +1673,7 @@ describe('the round trip of the host contract', () => {
 					deleter: new ModifyDeleter(Messenger.sendRequest),
 					notifier: new Notifier(Messenger.sendRequest),
 					http: new Http({} as never, {} as never, new HttpExtend(), host),
+					moderation: new ModerationModify(host),
 				}),
 			};
 		} catch (error) {
@@ -1626,7 +1692,7 @@ describe('the round trip of the host contract', () => {
 				...roomBridge.calls,
 				...userBridge.calls,
 				...livechatBridge.calls,
-				...httpBridge.calls,
+				...Object.values(otherBridges).flatMap((bridge) => bridge.calls),
 			],
 		};
 	};

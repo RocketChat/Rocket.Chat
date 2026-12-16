@@ -87,13 +87,25 @@ describe('Modify accessors (base-runtime)', () => {
 	});
 
 	describe('ModerationModify', () => {
-		it('forwards the app-supplied appId argument raw', async () => {
+		it('sends the app id that the app passes as targetAppId', async () => {
 			const { rec, sender } = setup();
-			await new ModerationModify(sender).report('m1', 'desc', 'u1', 'target-app');
-			assert.deepStrictEqual(rec.emitted()[0], {
-				method: 'bridges:getModerationBridge:doReport',
-				params: ['m1', 'desc', 'u1', 'target-app'],
-			});
+			const moderation = new ModerationModify(createHostClient(sender));
+
+			await moderation.report('m1', 'desc', 'u1', 'target-app');
+			await moderation.dismissReportsByMessageId('m1', 'spam', 'delete', 'target-app');
+			await moderation.dismissReportsByUserId('u1', 'spam', 'delete', 'target-app');
+
+			assert.deepStrictEqual(rec.emitted(), [
+				{ method: 'moderation.report', params: { messageId: 'm1', description: 'desc', userId: 'u1', targetAppId: 'target-app' } },
+				{
+					method: 'moderation.dismissReportsByMessageId',
+					params: { messageId: 'm1', reason: 'spam', action: 'delete', targetAppId: 'target-app' },
+				},
+				{
+					method: 'moderation.dismissReportsByUserId',
+					params: { userId: 'u1', reason: 'spam', action: 'delete', targetAppId: 'target-app' },
+				},
+			]);
 		});
 	});
 

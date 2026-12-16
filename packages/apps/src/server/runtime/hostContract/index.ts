@@ -7,6 +7,7 @@ import { emailHandlers } from './email';
 import { httpHandlers } from './http';
 import { livechatHandlers } from './livechat';
 import { messageHandlers } from './message';
+import { moderationHandlers } from './moderation';
 import { roleHandlers } from './role';
 import { roomHandlers } from './room';
 import { runtimeHandlers } from './runtime';
@@ -21,6 +22,7 @@ export const hostImplementation = implement<typeof hostContract, HostContext>(
 		http: httpHandlers,
 		livechat: livechatHandlers,
 		message: messageHandlers,
+		moderation: moderationHandlers,
 		role: roleHandlers,
 		room: roomHandlers,
 		runtime: runtimeHandlers,

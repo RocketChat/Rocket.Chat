@@ -322,7 +322,7 @@ export class AppAccessors {
 				getUiController: () => new UIController(this.senderFn),
 				getScheduler: () => new SchedulerModify(this.senderFn),
 				getOAuthAppsModifier: () => new OAuthAppsModify(this.senderFn),
-				getModerationModifier: () => new ModerationModify(this.senderFn),
+				getModerationModifier: () => new ModerationModify(createHostClient(this.senderFn)),
 			};
 		}
 
