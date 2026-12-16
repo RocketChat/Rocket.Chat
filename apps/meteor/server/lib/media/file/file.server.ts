@@ -9,8 +9,8 @@ import mime from 'mime-type/with-db';
 import mkdirp from 'mkdirp';
 import type { GridFSBucketReadStream } from 'mongodb';
 
-import { sanitizeFileName } from './functions/sanitizeFileName';
 import { db, GridFSBucket } from '../../../database/utils';
+import { sanitizeFileName } from './functions/sanitizeFileName';
 
 type IFile = {
 	buffer: Buffer;
@@ -125,7 +125,7 @@ class GridFS implements IRocketChatFileStore {
 }
 
 class FileSystem implements IRocketChatFileStore {
-	private absolutePath: string;
+	readonly absolutePath: string;
 
 	constructor({ absolutePath = '~/uploads' } = {}) {
 		if (absolutePath.split(path.sep)[0] === '~') {

@@ -17,8 +17,8 @@ import { canAccessRoomAsync } from '../../lib/authorization/canAccessRoom';
 import PushNotification from '../../lib/notifications/push-config/lib/PushNotification';
 import { executePushTest } from '../../lib/pushConfig';
 import { settings } from '../../settings';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import type { SuccessResult } from '../definition';
 
 type PushTokenPOST = {
@@ -387,6 +387,6 @@ type PushGetInfoEndpoints = ExtractRoutesFromAPI<typeof pushGetInfoEndpoints>;
 type PushEndpoints = PushTestEndpoints & PushTokenEndpoints & PushGetInfoEndpoints;
 
 declare module '@rocket.chat/rest-typings' {
-	// oxlint-disable-next-line @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends PushEndpoints {}
 }

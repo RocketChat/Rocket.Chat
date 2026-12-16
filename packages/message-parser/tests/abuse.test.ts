@@ -1,5 +1,5 @@
-import { parse } from '../src';
-import { paragraph, plain, bold, italic, strike } from './helpers';
+import { parse } from '../src/index.js';
+import { paragraph, plain, bold, italic, strike } from './helpers.js';
 
 test.each([
 	[

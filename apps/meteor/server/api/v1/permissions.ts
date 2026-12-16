@@ -12,8 +12,8 @@ import {
 import { addPermissionToRoleMethod, removeRoleFromPermissionMethod } from '../../lib/authorization/permissionRole';
 import { permissionsGetMethod } from '../../lib/authorization/streamer/permissions';
 import { notifyOnPermissionChangedById } from '../../lib/notifyListener';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 
 type PermissionsListAllProps = {
 	updatedSince?: string;
@@ -248,6 +248,6 @@ const permissionsEndpoints = API.v1
 export type PermissionsEndpoints = ExtractRoutesFromAPI<typeof permissionsEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// oxlint-disable-next-line @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends PermissionsEndpoints {}
 }

@@ -17,8 +17,8 @@ import type { MutableRefObject, ReactNode } from 'react';
 import { useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import CustomUserStatusRow from './CustomUserStatusRow';
 import FilterByText from '../../../../components/FilterByText';
+import CustomUserStatusRow from './CustomUserStatusRow';
 
 export type CustomUserStatusProps = {
 	reload: MutableRefObject<() => void>;
@@ -61,7 +61,9 @@ const CustomUserStatus = ({ reload, onClick, children }: CustomUserStatusProps) 
 	});
 
 	useEffect(() => {
-		reload.current = refetch;
+		reload.current = () => {
+			void refetch();
+		};
 	}, [reload, refetch]);
 
 	if (!data) {

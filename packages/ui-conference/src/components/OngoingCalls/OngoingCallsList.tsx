@@ -2,8 +2,8 @@ import { Box, Button, Divider } from '@rocket.chat/fuselage';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import CallListItem from './CallListItem';
-import { useOngoingCalls } from '../../context/OngoingCallsContext';
+import { useOngoingCalls } from '../../context/OngoingCallsContext.js';
+import CallListItem from './CallListItem.js';
 
 const MAX_VISIBLE = 5;
 

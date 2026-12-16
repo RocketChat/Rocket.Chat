@@ -1,5 +1,4 @@
 import './lib/loader-hook';
-
 import { setSandboxGlobals, setSandboxRequire } from '@rocket.chat/apps/base-runtime/dist/handlers/app/construct';
 import { startMainLoop } from '@rocket.chat/apps/base-runtime/dist/mainLoop';
 

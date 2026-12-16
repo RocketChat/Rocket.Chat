@@ -3,8 +3,8 @@ import { request as baseRequest } from '@playwright/test';
 import type { IRoom, IMessage } from '@rocket.chat/core-typings';
 import type { ChannelsCreateProps, GroupsCreateProps } from '@rocket.chat/rest-typings';
 
-import type { BaseTest } from './test';
 import { BASE_API_URL } from '../config/constants';
+import type { BaseTest } from './test';
 
 /**
  * createTargetChannel:
@@ -135,25 +135,13 @@ export async function createTargetDiscussion(api: BaseTest['api']): Promise<Reco
 	return discussion;
 }
 
-export async function createChannelWithTeam(api: BaseTest['api']): Promise<Record<string, string>> {
-	const channelName = faker.string.uuid();
-	const teamName = faker.string.uuid();
-
-	const teamResponse = await api.post('/teams.create', { name: teamName, type: 1, members: ['user2'] });
-	const { team } = await teamResponse.json();
-
-	await api.post('/channels.create', { name: channelName, members: ['user1'], extraData: { teamId: team._id } });
-
-	return { channelName, teamName };
-}
-
 export async function createArchivedChannel(api: BaseTest['api']): Promise<string> {
 	const { channel } = await createTargetChannelAndReturnFullRoom(api);
 
 	try {
 		await api.post('/channels.archive', { roomId: channel._id });
 	} catch (error) {
-		throw new Error(`Error archiving the channel: ${error}`);
+		throw new Error(`Error archiving the channel: ${error}`, { cause: error });
 	}
 
 	if (!channel.name) {

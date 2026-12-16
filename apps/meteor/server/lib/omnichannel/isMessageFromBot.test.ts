@@ -1,10 +1,11 @@
-import { beforeEach, describe, it } from 'node:test';
+import { before, beforeEach, describe, it } from 'node:test';
 
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import p from 'proxyquire';
 import sinon from 'sinon';
 
 import { createFakeMessage } from '../../../tests/mocks/data';
+import { isMessageFromBot } from './isMessageFromBot';
 
 const modelsMock = {
 	Users: {
@@ -12,12 +13,12 @@ const modelsMock = {
 	},
 };
 
-const { isMessageFromBot } = p.noCallThru().load('./isMessageFromBot', {
-	'@rocket.chat/models': modelsMock,
-});
-
 describe('isMessageFromBot', () => {
 	const mockMessage = createFakeMessage();
+
+	before(() => {
+		mockModel('Users', modelsMock.Users);
+	});
 
 	beforeEach(() => {
 		modelsMock.Users.isUserInRole.reset();

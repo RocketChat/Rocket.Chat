@@ -31,11 +31,6 @@ import {
 } from '@rocket.chat/models';
 import moment from 'moment';
 
-import { getAppsStatistics } from './getAppsStatistics';
-import { getContactVerificationStatistics } from './getContactVerificationStatistics';
-import { getStatistics as getEnterpriseStatistics } from './getEEStatistics';
-import { getImporterStatistics } from './getImporterStatistics';
-import { getServicesStatistics } from './getServicesStatistics';
 import { Info } from '../../../../rocketchat.info';
 import { readSecondaryPreferred } from '../../../database/readSecondaryPreferred';
 import { db } from '../../../database/utils';
@@ -45,6 +40,11 @@ import { isRunningMs } from '../../isRunningMs';
 import { getControl } from '../../migrations';
 import { getMongoInfo } from '../../utils/functions/getMongoInfo';
 import { getSettingsStatistics } from '../getSettingsStatistics';
+import { getAppsStatistics } from './getAppsStatistics';
+import { getContactVerificationStatistics } from './getContactVerificationStatistics';
+import { getStatistics as getEnterpriseStatistics } from './getEEStatistics';
+import { getImporterStatistics } from './getImporterStatistics';
+import { getServicesStatistics } from './getServicesStatistics';
 
 const getUserLanguages = async (totalUsers: number): Promise<{ [key: string]: number }> => {
 	const result = await Users.getUserLanguages();
@@ -72,7 +72,7 @@ export const statistics = {
 		const statsPms = [];
 
 		// Setup Wizard
-		const [organizationType, industry, size, country, language, serverType, registerServer] = await Promise.all([
+		const [organizationType, industry, size, country, language, serverType, registerServer] = [
 			settings.get<string>('Organization_Type'),
 			settings.get<string>('Industry'),
 			settings.get<string>('Size'),
@@ -80,7 +80,7 @@ export const statistics = {
 			settings.get<string>('Language'),
 			settings.get<string>('Server_Type'),
 			settings.get<boolean>('Register_Server'),
-		]);
+		];
 
 		statistics.wizard = {
 			organizationType,
@@ -190,10 +190,10 @@ export const statistics = {
 		);
 
 		// Number of custom fields
-		statsPms.push((statistics.totalCustomFields = await LivechatCustomField.estimatedDocumentCount()));
+		statistics.totalCustomFields = await LivechatCustomField.estimatedDocumentCount();
 
 		// Number of public custom fields
-		statsPms.push((statistics.totalLivechatPublicCustomFields = await LivechatCustomField.countDocuments({ public: true })));
+		statistics.totalLivechatPublicCustomFields = await LivechatCustomField.countDocuments({ public: true });
 
 		// Livechat Automatic forwarding feature enabled
 		statistics.livechatAutomaticForwardingUnansweredChats = settings.get<number>('Livechat_auto_transfer_chat_timeout') !== 0;
@@ -353,20 +353,9 @@ export const statistics = {
 			}),
 		);
 		statsPms.push(
-			Uploads.col
-				.aggregate(
-					[
-						{
-							$group: { _id: 'total', total: { $sum: '$size' } },
-						},
-					],
-					{ readPreference },
-				)
-				.toArray()
-				.then((agg) => {
-					const [result] = agg;
-					statistics.uploadsTotalSize = result ? (result as any).total : 0;
-				}),
+			Uploads.getTotalSize(readPreference).then((total) => {
+				statistics.uploadsTotalSize = total;
+			}),
 		);
 
 		statistics.fileStoreType = settings.get('FileUpload_Storage_Type');

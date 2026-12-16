@@ -1,17 +1,10 @@
-import { describe, it } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect, spy } from 'chai';
-import proxyquire from 'proxyquire';
 
 import type { AppServerOrchestrator } from './orchestrator';
 
-const { _disableAppsWithAddonsCallback } = proxyquire.noCallThru().load('./disableAppsWithAddonsCallback', {
-	'./orchestrator': {},
-	'../../../../server/lib/sendMessagesToAdmins': { sendMessagesToAdmins: () => undefined },
-	'../../../../server/lib/i18n': {
-		i18n: { t: () => undefined },
-	},
-});
+let _disableAppsWithAddonsCallback: typeof import('./disableAppsWithAddonsCallback')._disableAppsWithAddonsCallback;
 
 /**
  * I've used named "empty" functions to spy on as it is easier to
@@ -21,6 +14,19 @@ const { _disableAppsWithAddonsCallback } = proxyquire.noCallThru().load('./disab
  */
 
 describe('disableAppsWithAddonsCallback', () => {
+	before(async () => {
+		mock.module('./orchestrator', { exports: {} });
+		mock.module('../../../../server/lib/sendMessagesToAdmins', { exports: { sendMessagesToAdmins: () => undefined } });
+		mock.module('../../../../server/lib/i18n', {
+			exports: {
+				i18n: { t: () => undefined },
+			},
+		});
+		({ _disableAppsWithAddonsCallback } = await import('./disableAppsWithAddonsCallback'));
+	});
+
+	after(() => mock.restoreAll());
+
 	function sendMessagesToAdmins(): any {
 		return undefined;
 	}

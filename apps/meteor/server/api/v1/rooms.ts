@@ -12,7 +12,7 @@ import {
 	type UserStatus,
 } from '@rocket.chat/core-typings';
 import { Messages, Rooms, Users, Uploads, Subscriptions } from '@rocket.chat/models';
-import type { Notifications, RoomAvailableForTeams } from '@rocket.chat/rest-typings';
+import type { Notifications, RoomAvailableForTeams, RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import {
 	ajv,
 	ajvQuery,
@@ -44,6 +44,7 @@ import {
 	paginationQueryProperties,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
+	validateInternalErrorResponse,
 	validateNotFoundErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
@@ -69,7 +70,7 @@ import { syncRolePrioritiesForRoomIfRequired } from '../../lib/rooms/syncRolePri
 import { getUsersHiddenFrom } from '../../lib/statusVisibility/hiddenUsers';
 import { unbanUserFromRoom } from '../../lib/unbanUserFromRoom';
 import { createDiscussion } from '../../meteor-methods/messages/createDiscussion';
-import { sendFileMessage } from '../../meteor-methods/messages/sendFileMessage';
+import { fileMessageDataSchema, sendFileMessage } from '../../meteor-methods/messages/sendFileMessage';
 import { executeArchiveRoom } from '../../meteor-methods/rooms/archiveRoom';
 import { cleanRoomHistoryMethod } from '../../meteor-methods/rooms/cleanRoomHistory';
 import { executeGetRoomRoles } from '../../meteor-methods/rooms/getRoomRoles';
@@ -84,13 +85,14 @@ import { saveNotificationSettingsMethod } from '../../meteor-methods/users/saveN
 import type { NotificationFieldType } from '../../meteor-methods/users/saveNotificationSettings';
 import { roomsGetMethod } from '../../publications/room';
 import { settings } from '../../settings';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
-import { MultipartUploadHandler } from '../lib/MultipartUploadHandler';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { composeRoomWithLastMessage } from '../lib/composeRoomWithLastMessage';
 import { getPaginationItems } from '../lib/getPaginationItems';
 import { getRoomClassificationBanner } from '../lib/getRoomClassificationBanner';
 import { getUserFromParams } from '../lib/getUserFromParams';
+import { MultipartUploadHandler } from '../lib/MultipartUploadHandler';
+import { normalizeLegacyUfsLocation } from '../lib/normalizeLegacyUfsLocation';
 import {
 	findAdminRoom,
 	findAdminRooms,
@@ -116,7 +118,7 @@ export async function findRoomByIdOrName({
 }): Promise<IRoom> {
 	if (
 		(!('roomId' in params) && !('roomName' in params)) ||
-		('roomId' in params && !(params as { roomId?: string }).roomId && 'roomName' in params && !(params as { roomName?: string }).roomName)
+		('roomId' in params && !params.roomId && 'roomName' in params && !(params as { roomName?: string }).roomName)
 	) {
 		throw new ClientSafeError('error-roomid-param-not-provided', 'The parameter "roomId" or "roomName" is required');
 	}
@@ -270,111 +272,6 @@ API.v1.get(
 	},
 );
 
-API.v1.addRoute(
-	'rooms.media/:rid',
-	{ authRequired: true },
-	{
-		async post() {
-			if (!(await canAccessRoomIdAsync(this.urlParams.rid, this.userId))) {
-				return API.v1.forbidden();
-			}
-
-			const { file, fields } = await MultipartUploadHandler.parseRequest(this.incoming, {
-				field: 'file',
-				maxSize: settings.get<number>('FileUpload_MaxFileSize'),
-			});
-
-			if (!file) {
-				throw new ClientSafeError('error-no-file-uploaded', 'No file was uploaded');
-			}
-
-			const expiresAt = new Date();
-			expiresAt.setHours(expiresAt.getHours() + 24);
-
-			let content;
-
-			if (fields.content) {
-				try {
-					content = JSON.parse(fields.content);
-				} catch (e) {
-					console.error(e);
-					throw new ClientSafeError('invalid-field-content');
-				}
-			}
-
-			const details = {
-				name: file.filename,
-				size: file.size,
-				type: file.mimetype,
-				rid: this.urlParams.rid,
-				userId: this.userId,
-				content,
-				expiresAt,
-			};
-
-			// TODO: In the future, we should isolate file receival from storage and post-processing.
-			const fileStore = FileUpload.getStore('Uploads');
-			const uploadedFile = await fileStore.insert(details, file.tempFilePath);
-
-			await Uploads.updateFileComplete(uploadedFile._id, this.userId, omit(uploadedFile, '_id'));
-
-			return API.v1.success({
-				file: {
-					_id: uploadedFile._id,
-					url: uploadedFile.path,
-				},
-			});
-		},
-	},
-);
-
-API.v1.addRoute(
-	'rooms.mediaConfirm/:rid/:fileId',
-	{ authRequired: true },
-	{
-		async post() {
-			if (!(await canAccessRoomIdAsync(this.urlParams.rid, this.userId))) {
-				return API.v1.forbidden();
-			}
-
-			const file = await Uploads.findOneByIdAndUserIdAndRoomId(this.urlParams.fileId, this.userId, this.urlParams.rid);
-
-			if (!file) {
-				throw new ClientSafeError('invalid-file');
-			}
-
-			if ((this.bodyParams.description?.length ?? 0) > settings.get<number>('Message_MaxAllowedSize')) {
-				throw new ClientSafeError('error-message-size-exceeded');
-			}
-
-			file.description = this.bodyParams.description;
-			delete this.bodyParams.description;
-
-			if (this.bodyParams.fileName) {
-				file.name = this.bodyParams.fileName;
-				delete this.bodyParams.fileName;
-			}
-
-			if (this.bodyParams.fileContent) {
-				file.content = this.bodyParams.fileContent;
-				delete this.bodyParams.fileContent;
-			}
-
-			await applyAirGappedRestrictionsValidation(() =>
-				sendFileMessage(this.userId, { roomId: this.urlParams.rid, file, msgData: this.bodyParams }),
-			);
-
-			await Uploads.confirmTemporaryFile(this.urlParams.fileId, this.userId);
-
-			const message = await Messages.getMessageByFileIdAndUsername(file._id, this.userId);
-
-			return API.v1.success({
-				message,
-			});
-		},
-	},
-);
-
 const saveNotificationBodySchema = ajv.compile<{
 	roomId: string;
 	notifications: Record<string, string>;
@@ -427,6 +324,8 @@ const roomsSaveNotificationEndpoint = API.v1.post(
 
 const saveDraftBodySchema = ajv.compile<{ rid: IRoom['_id']; draft: string; tmid?: IMessage['_id'] }>({
 	type: 'object',
+	description:
+		"Save the authenticated user's unsent composer text for a room, or for a thread when `tmid` is given. An empty `draft` clears it.",
 	properties: {
 		rid: { type: 'string', minLength: 1 },
 		draft: { type: 'string' },
@@ -503,7 +402,18 @@ API.v1.post(
 			return API.v1.forbidden('User does not have access to the room');
 		}
 
-		const { latest, oldest, inclusive = false, limit, excludePinned, filesOnly, ignoreThreads, ignoreDiscussion, users } = this.bodyParams;
+		const {
+			latest,
+			oldest,
+			inclusive = false,
+			limit,
+			excludePinned,
+			filesOnly,
+			ignoreThreads,
+			ignoreDiscussion,
+			ignoreDiscussionOrigin,
+			users,
+		} = this.bodyParams;
 
 		const count = await cleanRoomHistoryMethod(this.userId, {
 			roomId: _id,
@@ -515,6 +425,7 @@ API.v1.post(
 			filesOnly: [true, 'true', 1, '1'].includes(filesOnly ?? false),
 			ignoreThreads: [true, 'true', 1, '1'].includes(ignoreThreads ?? false),
 			ignoreDiscussion: [true, 'true', 1, '1'].includes(ignoreDiscussion ?? false),
+			ignoreDiscussionOrigin: [true, 'true', 1, '1'].includes(ignoreDiscussionOrigin ?? false),
 			fromUsers: users?.filter(isTruthy) || [],
 		});
 
@@ -648,7 +559,7 @@ API.v1.get(
 
 		const ourQuery = { prid: room._id };
 
-		const { cursor, totalCount } = await Rooms.findPaginated(ourQuery, {
+		const { cursor, totalCount } = Rooms.findPaginated(ourQuery, {
 			sort: sort || { fname: 1 },
 			skip: offset,
 			limit: count,
@@ -696,17 +607,27 @@ API.v1.get(
 			return API.v1.forbidden();
 		}
 
-		let initialImage: IUpload | null = null;
-		if (this.queryParams.startingFromId) {
-			initialImage = await Uploads.findOneById(this.queryParams.startingFromId);
-			if (initialImage && initialImage.rid !== room._id) {
-				initialImage = null;
-			}
-		}
+		const initialImage = this.queryParams.startingFromId
+			? await Uploads.findOneConfirmedImageByIdAndRoomId(this.queryParams.startingFromId, room._id)
+			: null;
 
 		const { offset, count } = await getPaginationItems(this.queryParams);
 
-		const { cursor, totalCount } = Uploads.findImagesByRoomId(room._id, initialImage?.uploadedAt, {
+		if (this.queryParams.direction === 'newer') {
+			if (!initialImage?.uploadedAt) {
+				return API.v1.success({ files: [], count, offset, total: 0 });
+			}
+
+			const { cursor, totalCount } = Uploads.findConfirmedImagesByRoomIdUploadedAfter(room._id, initialImage.uploadedAt, {
+				skip: offset,
+				limit: count,
+			});
+			const [files, total] = await Promise.all([cursor.toArray(), totalCount]);
+
+			return API.v1.success({ files: files.map(normalizeLegacyUfsLocation), count, offset, total });
+		}
+
+		const { cursor, totalCount } = Uploads.findConfirmedImagesByRoomId(room._id, initialImage?.uploadedAt, {
 			skip: offset,
 			limit: count,
 		});
@@ -714,12 +635,12 @@ API.v1.get(
 		const [files, total] = await Promise.all([cursor.toArray(), totalCount]);
 
 		// If the initial image was not returned in the query, insert it as the first element of the list
-		if (initialImage && !files.find(({ _id }) => _id === initialImage._id)) {
+		if (offset === 0 && initialImage && !files.find(({ _id }) => _id === initialImage._id)) {
 			files.splice(0, 0, initialImage);
 		}
 
 		return API.v1.success({
-			files,
+			files: files.map(normalizeLegacyUfsLocation),
 			count,
 			offset,
 			total,
@@ -1460,7 +1381,154 @@ const roomsHistoryResponseSchema = ajv.compile<RoomHistoryResult>({
 	additionalProperties: false,
 });
 
+const mediaErrors = {
+	400: validateBadRequestErrorResponse,
+	401: validateUnauthorizedErrorResponse,
+	403: validateForbiddenErrorResponse,
+	429: validateInternalErrorResponse,
+};
+const mediaUploadSchema = {
+	type: 'object',
+	properties: { file: { type: 'string', contentMediaType: 'application/octet-stream' }, content: { type: 'string' } },
+};
+const mediaUploadBody = ajv.compile<{ file: File }>(mediaUploadSchema);
+const mediaUploadResponse = ajv.compile<{ file: { _id: string; url?: string } }>({
+	type: 'object',
+	properties: {
+		success: { const: true },
+		file: {
+			type: 'object',
+			properties: { _id: { type: 'string' }, url: { type: 'string' } },
+			required: ['_id'],
+			additionalProperties: false,
+		},
+	},
+	required: ['success', 'file'],
+	additionalProperties: false,
+});
+const mediaConfirmBody = ajv.compile<RoomsMediaConfirmProps>({
+	...fileMessageDataSchema,
+	properties: {
+		...fileMessageDataSchema.properties,
+		description: { type: 'string' },
+		fileName: { type: 'string' },
+		fileContent: { type: 'object' },
+	},
+});
+const mediaConfirmResponse = ajv.compile<{ message: IMessage | null }>({
+	type: 'object',
+	properties: { success: { const: true }, message: { anyOf: [{ $ref: '#/components/schemas/IMessage' }, { type: 'null' }] } },
+	required: ['success', 'message'],
+	additionalProperties: false,
+});
+
 export const roomEndpoints = API.v1
+	.post(
+		'rooms.media/:rid',
+		{
+			authRequired: true,
+			description: 'Attach a file to a room using a required multipart file field and optional content metadata.',
+			bodyContentType: 'multipart/form-data',
+			bodySchema: { ...mediaUploadSchema, required: ['file'] },
+			body: mediaUploadBody,
+			response: { 200: mediaUploadResponse, ...mediaErrors },
+		},
+		async function action() {
+			if (!(await canAccessRoomIdAsync(this.urlParams.rid, this.userId))) {
+				return API.v1.forbidden();
+			}
+
+			const { file, fields } = await MultipartUploadHandler.parseRequest(this.incoming, {
+				field: 'file',
+				maxSize: settings.get<number>('FileUpload_MaxFileSize'),
+			});
+
+			if (!file) {
+				throw new ClientSafeError('error-no-file-uploaded', 'No file was uploaded');
+			}
+
+			const expiresAt = new Date();
+			expiresAt.setHours(expiresAt.getHours() + 24);
+
+			let content;
+
+			if (fields.content) {
+				try {
+					content = JSON.parse(fields.content);
+				} catch (e) {
+					console.error(e);
+					throw new ClientSafeError('invalid-field-content');
+				}
+			}
+
+			const details = {
+				name: file.filename,
+				size: file.size,
+				type: file.mimetype,
+				rid: this.urlParams.rid,
+				userId: this.userId,
+				content,
+				expiresAt,
+			};
+
+			// TODO: In the future, we should isolate file receival from storage and post-processing.
+			const fileStore = FileUpload.getStore('Uploads');
+			const uploadedFile = await fileStore.insert(details, file.tempFilePath);
+
+			await Uploads.updateFileComplete(uploadedFile._id, this.userId, omit(uploadedFile, '_id'));
+
+			return API.v1.success({
+				file: {
+					_id: uploadedFile._id,
+					url: uploadedFile.path,
+				},
+			});
+		},
+	)
+	.post(
+		'rooms.mediaConfirm/:rid/:fileId',
+		{ authRequired: true, body: mediaConfirmBody, response: { 200: mediaConfirmResponse, ...mediaErrors } },
+		async function action() {
+			if (!(await canAccessRoomIdAsync(this.urlParams.rid, this.userId))) {
+				return API.v1.forbidden();
+			}
+
+			const file = await Uploads.findOneByIdAndUserIdAndRoomId(this.urlParams.fileId, this.userId, this.urlParams.rid);
+
+			if (!file) {
+				throw new ClientSafeError('invalid-file');
+			}
+
+			if ((this.bodyParams.description?.length ?? 0) > settings.get<number>('Message_MaxAllowedSize')) {
+				throw new ClientSafeError('error-message-size-exceeded');
+			}
+
+			file.description = this.bodyParams.description;
+			delete this.bodyParams.description;
+
+			if (this.bodyParams.fileName) {
+				file.name = this.bodyParams.fileName;
+				delete this.bodyParams.fileName;
+			}
+
+			if (this.bodyParams.fileContent) {
+				file.content = this.bodyParams.fileContent;
+				delete this.bodyParams.fileContent;
+			}
+
+			await applyAirGappedRestrictionsValidation(() =>
+				sendFileMessage(this.userId, { roomId: this.urlParams.rid, file, msgData: this.bodyParams }),
+			);
+
+			await Uploads.confirmTemporaryFile(this.urlParams.fileId, this.userId);
+
+			const message = await Messages.getMessageByFileIdAndUsername(file._id, this.userId);
+
+			return API.v1.success({
+				message,
+			});
+		},
+	)
 	.get(
 		'rooms.roles',
 		{
@@ -1841,6 +1909,6 @@ type RoomEndpoints = ExtractRoutesFromAPI<typeof roomEndpoints> &
 	ExtractRoutesFromAPI<typeof roomsSaveDraftEndpoint>;
 
 declare module '@rocket.chat/rest-typings' {
-	// oxlint-disable-next-line @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends RoomEndpoints {}
 }

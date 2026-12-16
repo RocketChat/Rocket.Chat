@@ -1,10 +1,11 @@
 import type { INotificationDesktop } from '@rocket.chat/core-typings';
+import { UserStatus } from '@rocket.chat/core-typings';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useUser } from '@rocket.chat/ui-contexts';
 
 import { useNotification } from '../../../../hooks/notification/useNotification';
-import { RoomManager } from '../../../../lib/RoomManager';
 import { e2e } from '../../../../lib/e2ee';
+import { RoomManager } from '../../../../lib/RoomManager';
 import { getAvatarAsPng } from '../../../../lib/utils/getAvatarAsPng';
 
 export const useDesktopNotification = () => {
@@ -18,7 +19,7 @@ export const useDesktopNotification = () => {
 		) {
 			return;
 		}
-		if (user?.status === 'busy') {
+		if (user?.status === UserStatus.BUSY) {
 			return;
 		}
 

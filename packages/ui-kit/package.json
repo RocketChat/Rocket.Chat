@@ -1,7 +1,18 @@
 {
 	"name": "@rocket.chat/ui-kit",
-	"version": "2.0.0-rc.0",
+	"version": "3.0.0",
 	"description": "Interactive UI elements for Rocket.Chat Apps",
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./validateLayoutBlocks": {
+			"types": "./validateLayoutBlocks.d.ts",
+			"default": "./validateLayoutBlocks.js"
+		}
+	},
 	"homepage": "https://rocket.chat",
 	"bugs": {
 		"url": "https://github.com/RocketChat/Rocket.Chat/issues"
@@ -19,12 +30,16 @@
 	"main": "dist/index.js",
 	"types": "dist/index.d.ts",
 	"files": [
-		"/dist"
+		"/dist",
+		"/validateLayoutBlocks.js",
+		"/validateLayoutBlocks.d.ts"
 	],
 	"scripts": {
-		".:build:clean": "rimraf dist",
+		".:build:clean": "rm -rf dist",
 		".:build:tsc": "ttsc --binary \"$(node -e 'const p=require(`path`);process.stdout.write(p.join(p.dirname(require.resolve(`@typescript/native-preview/package.json`)),`bin`,`tsgo`))')\" -p tsconfig.build.json",
 		"build": "run-s .:build:clean .:build:tsc",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"test": "jest",
 		"testunit": "jest",
@@ -40,12 +55,11 @@
 		"@typescript/native-preview": "7.0.0-dev.20260707.2",
 		"jest": "~30.5.2",
 		"npm-run-all": "~4.1.5",
-		"rimraf": "~6.0.1",
 		"ttsc": "0.18.4",
 		"typescript": "~5.9.3"
 	},
 	"peerDependencies": {
-		"@rocket.chat/icons": "0.52.0-rc.0"
+		"@rocket.chat/icons": "0.53.0"
 	},
 	"volta": {
 		"extends": "../../package.json"

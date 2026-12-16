@@ -2,10 +2,10 @@ import { OmnichannelIntegration } from '@rocket.chat/core-services';
 import { isEditedMessage } from '@rocket.chat/core-typings';
 import { LivechatVisitors } from '@rocket.chat/models';
 
-import { callbackLogger } from './logger';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { normalizeMessageFileUpload } from '../utils/functions/normalizeMessageFileUpload';
+import { callbackLogger } from './logger';
 
 callbacks.add(
 	'afterOmnichannelSaveMessage',
@@ -20,7 +20,7 @@ callbacks.add(
 		}
 
 		// only send the sms by SMS if it is a livechat room with SMS set to true
-		if (!(room.sms && room.v && room.v.token)) {
+		if (!(room.sms && room.v?.token)) {
 			return message;
 		}
 

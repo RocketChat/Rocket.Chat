@@ -4,8 +4,8 @@ import { useSetting } from '@rocket.chat/ui-contexts';
 import type { MouseEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { UserLabel } from './UserAutoCompleteMultipleOptions';
 import { normalizeUsername } from '../../../lib/utils/normalizeUsername';
+import type { UserLabel } from './UserAutoCompleteMultipleOptions';
 
 export type UserAutoCompleteMultipleOptionProps = {
 	label: UserLabel;

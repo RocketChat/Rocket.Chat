@@ -1,4 +1,4 @@
-import { Box, Button, Chip } from '@rocket.chat/fuselage';
+import { Button, Chip } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { GenericMenu, GenericModal } from '@rocket.chat/ui-client';
 import { useEndpoint, usePermission, useSetModal, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AppliedFilters } from '../../../../../components/FilterBar';
 import FilterByText from '../../../../../components/FilterByText';
 import { useChatsContext } from '../../contexts/ChatsContext';
 import { useOmnichannelDirectoryRouter } from '../../hooks/useOmnichannelDirectoryRouter';
@@ -74,20 +75,13 @@ const ChatsTableFilter = () => {
 				</Button>
 				{menuItems.length > 0 && <GenericMenu placement='bottom-end' detached title={t('More')} sections={menuItems} />}
 			</FilterByText>
-			<Box
-				display='flex'
-				flexWrap='wrap'
-				gap={8}
-				paddingInlineEnd={8}
-				paddingBlockEnd={filterChips.length ? 8 : undefined}
-				marginBlockEnd={4}
-			>
+			<AppliedFilters>
 				{filterChips.map(([value, label]) => (
 					<Chip key={value} onClick={() => removeFilter(value)}>
 						{label}
 					</Chip>
 				))}
-			</Box>
+			</AppliedFilters>
 		</>
 	);
 };

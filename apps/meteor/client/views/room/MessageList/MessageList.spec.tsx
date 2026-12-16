@@ -4,12 +4,12 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { axe } from 'jest-axe';
 import type { ReactNode } from 'react';
 
-import type { MessageListProps } from './MessageList';
-import { MessageList } from './MessageList';
-import { useMessages } from './hooks/useMessages';
 import { RoomManager } from '../../../lib/RoomManager';
 import { useRoomSubscription } from '../contexts/RoomContext';
 import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
+import { useMessages } from './hooks/useMessages';
+import type { MessageListProps } from './MessageList';
+import { MessageList } from './MessageList';
 
 const mockVirtualizerHandle: {
 	scrollToIndex: jest.Mock;
@@ -144,6 +144,7 @@ const defaultProps = {
 	shouldJumpToBottom: false,
 	setShouldJumpToBottom: jest.fn(),
 	isAtBottom: { current: false },
+	scrollerRef: { current: null },
 	isJumpingToMessage: false,
 	setIsJumpingToMessage: jest.fn(),
 	setUnreadCount: jest.fn(),
@@ -296,6 +297,26 @@ describe('MessageList scroll position', () => {
 		await waitFor(() => {
 			expect(store.update).toHaveBeenCalledWith({ scroll: 50, atBottom: false, cache: undefined, cacheMessageCount: 2 });
 		});
+	});
+
+	it('should stay at the bottom when the window grows before the virtualizer has measured it', () => {
+		(RoomManager.getStore as jest.Mock).mockReturnValue({ scroll: undefined, atBottom: true, update: jest.fn() });
+		mockVirtualizerHandle.scrollOffset = 2760;
+		mockVirtualizerHandle.scrollSize = 3609;
+		mockVirtualizerHandle.viewportSize = 493;
+		const scroller = document.createElement('div');
+		Object.defineProperties(scroller, {
+			scrollHeight: { value: 3640 },
+			clientHeight: { value: 880 },
+			scrollTop: { value: 2760 },
+		});
+		const isAtBottom = { current: false };
+
+		render(<MessageList {...defaultProps} isAtBottom={isAtBottom} scrollerRef={{ current: scroller }} />, { wrapper: root.build() });
+
+		fireEvent.scroll(screen.getByTestId('message-list'));
+
+		expect(isAtBottom.current).toBe(true);
 	});
 
 	it('should persist the virtualizer cache snapshot alongside the scroll position and the message count it was measured against', async () => {

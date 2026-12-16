@@ -6,10 +6,10 @@ import type { XMPPServerEventMap } from '../events';
 import type { MucRoomDescription } from '../iq/disco';
 import { normalizeRoomJid, normalizeUserBareJid } from '../jid/normalize';
 import type { Logger } from '../logger';
-import { MucRoom } from './MucRoom';
-import { parseMucInvite, splitOccupantJid } from './stanzas';
 import { buildStanzaError } from '../xml/errors';
 import { NS_MUC } from '../xml/namespaces';
+import { MucRoom } from './MucRoom';
+import { parseMucInvite, splitOccupantJid } from './stanzas';
 
 export type MucServiceDeps = {
 	config: ResolvedXMPPServerConfig;
@@ -70,6 +70,7 @@ export class MucService {
 	}
 
 	destroyRoom(roomId: string): void {
+		this.rooms.get(roomId)?.destroy();
 		this.rooms.delete(roomId);
 		this.publicRooms.delete(roomId);
 	}
@@ -137,6 +138,10 @@ export class MucService {
 			this.logger.warn({ err, roomJid: invite.roomJid }, 'Dropping MUC invite with an invalid room JID');
 			return true;
 		}
+		if (this.isOnOurDomains(roomJid)) {
+			this.logger.warn({ roomJid, from: stanza.attrs.from }, 'Dropping MUC invite naming a room on our own domain');
+			return true;
+		}
 		this.deps.events.emit('muc.inviteReceived', { ...invite, roomJid, fromJid: this.inviterOf(invite.fromJid, roomJid) });
 		return true;
 	}
@@ -149,9 +154,13 @@ export class MucService {
 		} catch {
 			return roomJid;
 		}
-		const domain = inviter.slice(inviter.lastIndexOf('@') + 1);
-		const isOurs = domain === this.deps.config.domain || domain === this.deps.config.mucDomain;
-		return isOurs || normalizeRoomJid(inviter) === roomJid ? roomJid : inviter;
+		return this.isOnOurDomains(inviter) || normalizeRoomJid(inviter) === roomJid ? roomJid : inviter;
+	}
+
+	/** Whether a normalized bare JID belongs to this server rather than a remote one. */
+	private isOnOurDomains(bareJid: string): boolean {
+		const domain = bareJid.slice(bareJid.lastIndexOf('@') + 1);
+		return domain === this.deps.config.domain || domain === this.deps.config.mucDomain;
 	}
 
 	private forwardRoomEvent(roomId: string, event: string, args: unknown[]): void {
@@ -162,7 +171,7 @@ export class MucService {
 				break;
 			}
 			case 'occupantLeft': {
-				const [occupant, reason] = args as [{ nick: string; realJid: string }, 'left' | 'kicked'];
+				const [occupant, reason] = args as [{ nick: string; realJid: string }, 'left' | 'kicked' | 'banned'];
 				this.deps.events.emit('muc.occupantLeft', { roomId, nick: occupant.nick, jid: occupant.realJid, reason });
 				break;
 			}

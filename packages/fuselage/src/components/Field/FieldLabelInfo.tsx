@@ -1,7 +1,7 @@
-import { FieldContext } from './Field';
 import WithErrorWrapper from '../../helpers/WithErrorWrapper';
 import type { LabelInfoProps } from '../Label/LabelInfo';
 import { LabelInfo } from '../Label/LabelInfo';
+import { FieldContext } from './Field';
 
 export type FieldLabelInfoProps = LabelInfoProps;
 

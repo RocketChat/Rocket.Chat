@@ -2,9 +2,9 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IRole, IUser, IRoom } from '@rocket.chat/core-typings';
 import { Users, Subscriptions, Roles } from '@rocket.chat/models';
 
+import { notifyOnSubscriptionChangedByRoomIdAndUserId } from '../notifyListener';
 import { syncRoomRolePriorityForUserAndRoom } from './syncRoomRolePriority';
 import { validateRoleList } from './validateRoleList';
-import { notifyOnSubscriptionChangedByRoomIdAndUserId } from '../notifyListener';
 
 export const removeUserFromRolesAsync = async (userId: IUser['_id'], roles: IRole['_id'][], scope?: IRoom['_id']): Promise<boolean> => {
 	if (!userId || !roles) {
@@ -24,7 +24,7 @@ export const removeUserFromRolesAsync = async (userId: IUser['_id'], roles: IRol
 		throw new Error('Roles.removeUserRoles method received a role scope instead of a scope value.');
 	}
 
-	for await (const roleId of roles) {
+	for (const roleId of roles) {
 		const role = await Roles.findOneById<Pick<IRole, '_id' | 'scope'>>(roleId, { projection: { scope: 1 } });
 		if (!role) {
 			continue;

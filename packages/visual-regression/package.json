@@ -5,6 +5,8 @@
 	"type": "module",
 	"bin": "./bin/index.js",
 	"scripts": {
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		"typecheck": "tsc --noEmit"
@@ -14,7 +16,7 @@
 	},
 	"devDependencies": {
 		"@rocket.chat/tsconfig": "workspace:*",
-		"@types/node": "~24.13.6",
+		"@types/node": "~26.6.11",
 		"typescript": "~7.0.2"
 	},
 	"volta": {

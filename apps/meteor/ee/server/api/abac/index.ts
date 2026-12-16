@@ -7,9 +7,17 @@ import {
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
-} from '@rocket.chat/rest-typings/src/v1/Ajv';
+} from '@rocket.chat/rest-typings';
 import { convertSubObjectsIntoPaths } from '@rocket.chat/tools';
 
+import { API } from '../../../../server/api';
+import type { ExtractRoutesFromAPI } from '../../../../server/api/ApiClass';
+import { getPaginationItems } from '../../../../server/api/lib/getPaginationItems';
+import { getRoomAbacLockContext } from '../../../../server/lib/authorization/getRoomAbacLockContext';
+import { hasAllPermissionAsync, hasPermissionAsync } from '../../../../server/lib/authorization/hasPermission';
+import { settings } from '../../../../server/settings';
+import { toCreationAttributesDenialError } from '../../lib/abac/creationAttributesDenial';
+import { toAbacActor } from '../../lib/abac/toAbacActor';
 import {
 	GenericSuccessSchema,
 	PUTAbacAttributeUpdateBodySchema,
@@ -35,14 +43,6 @@ import {
 	POSTAbacMembershipPreviewBodySchema,
 	POSTAbacMembershipPreviewResponseSchema,
 } from './schemas';
-import { API } from '../../../../server/api';
-import type { ExtractRoutesFromAPI } from '../../../../server/api/ApiClass';
-import { getPaginationItems } from '../../../../server/api/lib/getPaginationItems';
-import { getRoomAbacLockContext } from '../../../../server/lib/authorization/getRoomAbacLockContext';
-import { hasAllPermissionAsync, hasPermissionAsync } from '../../../../server/lib/authorization/hasPermission';
-import { settings } from '../../../../server/settings';
-import { toCreationAttributesDenialError } from '../../lib/abac/creationAttributesDenial';
-import { toAbacActor } from '../../lib/abac/toAbacActor';
 
 const assertLocalAttributeStore = async (): Promise<void> => {
 	if (await Abac.isExternalAttributeStore()) {
@@ -606,6 +606,6 @@ const abacEndpoints = API.v1
 export type AbacEndpoints = ExtractRoutesFromAPI<typeof abacEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// oxlint-disable-next-line @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends AbacEndpoints {}
 }

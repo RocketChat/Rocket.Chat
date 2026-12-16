@@ -56,8 +56,8 @@ import { executeUpdateMessage } from '../../meteor-methods/messages/updateMessag
 import { ignoreUser } from '../../meteor-methods/users/ignoreUser';
 import { getMessageHistory } from '../../publications/messages';
 import { settings } from '../../settings';
-import { applyBreakingChanges, type ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import { applyBreakingChanges, type ExtractRoutesFromAPI } from '../ApiClass';
 import { assertValidMessageBlocks } from '../lib/assertValidMessageBlocks';
 import { getPaginationItems } from '../lib/getPaginationItems';
 import { findDiscussionsFromRoom, findMentionedMessages, findStarredMessages } from '../lib/messages';
@@ -202,7 +202,6 @@ const chatEndpoints = API.v1
 			response: {
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
-				403: validateForbiddenErrorResponse,
 				200: ajv.compile<{ message: IMessage }>({
 					type: 'object',
 					properties: {
@@ -241,7 +240,6 @@ const chatEndpoints = API.v1
 			response: {
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
-				403: validateForbiddenErrorResponse,
 				200: ajv.compile<void>({
 					type: 'object',
 					properties: {
@@ -400,7 +398,6 @@ const chatEndpoints = API.v1
 			response: {
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
-				403: validateForbiddenErrorResponse,
 				200: ajv.compile<void>({
 					type: 'object',
 					properties: {
@@ -438,7 +435,6 @@ const chatEndpoints = API.v1
 			response: {
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
-				403: validateForbiddenErrorResponse,
 				200: ajv.compile<void>({
 					type: 'object',
 					properties: {
@@ -555,7 +551,6 @@ const chatEndpoints = API.v1
 				}),
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
-				403: validateForbiddenErrorResponse,
 			},
 		},
 		async function action() {
@@ -1150,7 +1145,7 @@ const chatEndpoints = API.v1
 			};
 
 			const threadQuery = { ...typeThread, rid: room._id, tcount: { $exists: true } };
-			const { cursor, totalCount } = await Messages.findPaginated<IThreadMainMessage>(threadQuery, {
+			const { cursor, totalCount } = Messages.findPaginated<IThreadMainMessage>(threadQuery, {
 				sort: sort || { tlm: -1 },
 				skip: offset,
 				limit: count,
@@ -1560,6 +1555,6 @@ const chatEndpoints = API.v1
 export type ChatEndpoints = ExtractRoutesFromAPI<typeof chatEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// oxlint-disable-next-line @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends ChatEndpoints {}
 }

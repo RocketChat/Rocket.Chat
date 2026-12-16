@@ -44,7 +44,7 @@ export class MoleculerBroker implements IBroker {
 		const stream = data?.[0]?.streamParam;
 		const isStreamingCall = !!stream;
 
-		if (context?.ctx?.call) {
+		if (context?.ctx) {
 			return context.ctx.call(method, isStreamingCall ? stream : data, {
 				...options,
 				...(isStreamingCall && { meta: { ...((options as any)?.meta || {}), details: data[0].details } }),
@@ -80,7 +80,7 @@ export class MoleculerBroker implements IBroker {
 	createService(instance: IServiceClass, serviceDependencies: string[] = []): void {
 		const methods = getInstanceMethods(instance);
 
-		const serviceInstance = instance as any;
+		const serviceInstance = instance as unknown as Record<string, (...args: unknown[]) => unknown>;
 
 		const name = instance.getName();
 		if (!name) {
@@ -120,7 +120,8 @@ export class MoleculerBroker implements IBroker {
 
 		for (const method of methods) {
 			if (method.match(/^on[A-Z]/)) {
-				service.events[events[method]] = serviceInstance[method].bind(serviceInstance);
+				const handler: (...args: unknown[]) => void = serviceInstance[method].bind(serviceInstance);
+				service.events[events[method]] = handler;
 				continue;
 			}
 
@@ -166,16 +167,20 @@ export class MoleculerBroker implements IBroker {
 		this.broker.createService(service);
 	}
 
+	private logFailedEvent(event: string) {
+		return (error: unknown): void => this.broker.logger.error(`Failed to send event ${event}`, error);
+	}
+
 	async broadcast<T extends keyof EventSignatures>(event: T, ...args: Parameters<EventSignatures[T]>): Promise<void> {
-		return this.broker.broadcast(event, args);
+		return this.broker.broadcast(event, args).catch(this.logFailedEvent(event));
 	}
 
 	async broadcastLocal<T extends keyof EventSignatures>(event: T, ...args: Parameters<EventSignatures[T]>): Promise<void> {
-		void this.broker.broadcastLocal(event, args);
+		void this.broker.broadcastLocal(event, args).catch(this.logFailedEvent(event));
 	}
 
 	async emitToOne<T extends keyof EventSignatures>(event: T, ...args: Parameters<EventSignatures[T]>): Promise<void> {
-		return this.broker.emit(event, args);
+		return this.broker.emit(event, args).catch(this.logFailedEvent(event));
 	}
 
 	async broadcastToServices<T extends keyof EventSignatures>(
@@ -183,7 +188,7 @@ export class MoleculerBroker implements IBroker {
 		event: T,
 		...args: Parameters<EventSignatures[T]>
 	): Promise<void> {
-		void this.broker.broadcast(event, args, services);
+		void this.broker.broadcast(event, args, services).catch(this.logFailedEvent(event));
 	}
 
 	async nodeList(): Promise<IBrokerNode[]> {

@@ -5,8 +5,8 @@ import type {
 	PluginSelf,
 	ProviderPluginActions,
 	ProviderPluginControls,
-} from '@rocket.chat/ui-conference';
-import { PLUGIN_FEATURES } from '@rocket.chat/ui-conference';
+} from '@rocket.chat/ui-conference/window';
+import { PLUGIN_FEATURES } from '@rocket.chat/ui-conference/window';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /**

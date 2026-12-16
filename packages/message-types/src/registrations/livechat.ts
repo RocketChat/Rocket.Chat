@@ -1,6 +1,6 @@
 import type { IOmnichannelSystemMessage } from '@rocket.chat/core-typings';
 
-import type { MessageTypes } from '../MessageTypes';
+import type { MessageTypes } from '../MessageTypes.js';
 
 export default (instance: MessageTypes) => {
 	instance.registerType({
@@ -40,9 +40,7 @@ export default (instance: MessageTypes) => {
 				return t('New_chat_transfer', { transfer: '' });
 			}
 
-			// Comment is now in the message body (msg field) for proper text wrapping;
-			// Fall back to transferData.comment for messages created before this change.
-			const comment = message.msg || message.transferData.comment;
+			const { comment } = message.transferData;
 			const commentLabel = comment && comment !== '' ? '_with_a_comment' : '';
 			const from =
 				message.transferData.transferredBy && (message.transferData.transferredBy.name || message.transferData.transferredBy.username);

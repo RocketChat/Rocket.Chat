@@ -9,8 +9,8 @@ import {
 	validateNotFoundErrorResponse,
 } from '@rocket.chat/rest-typings';
 
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 
 type UploadsDeleteResult = {
 	/**
@@ -95,6 +95,6 @@ const uploadsDeleteEndpoint = API.v1.post(
 type UploadsEndpoints = ExtractRoutesFromAPI<typeof uploadsDeleteEndpoint>;
 
 declare module '@rocket.chat/rest-typings' {
-	// oxlint-disable-next-line @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends UploadsEndpoints {}
 }

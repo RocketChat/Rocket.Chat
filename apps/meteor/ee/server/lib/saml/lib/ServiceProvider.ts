@@ -3,13 +3,12 @@ import querystring from 'node:querystring';
 import util from 'node:util';
 import zlib from 'node:zlib';
 
-import { Meteor } from 'meteor/meteor';
-
-import { SAMLUtils } from './Utils';
+import { getWorkspaceURL } from '../../../../../server/lib/utils/getURL';
+import type { ILogoutRequestValidateCallback, ILogoutResponseValidateCallback, IResponseValidateCallback } from '../definition/callbacks';
 import type { ILogoutResponse } from '../definition/ILogoutResponse';
 import type { ISAMLRequest } from '../definition/ISAMLRequest';
 import type { IServiceProviderOptions } from '../definition/IServiceProviderOptions';
-import type { ILogoutRequestValidateCallback, ILogoutResponseValidateCallback, IResponseValidateCallback } from '../definition/callbacks';
+import type { SAMLPOSTEnvelope, SAMLRedirectEnvelope } from '../definition/SAMLEnvelope';
 import { AuthorizeRequest } from './generators/AuthorizeRequest';
 import { LogoutRequest } from './generators/LogoutRequest';
 import { LogoutResponse } from './generators/LogoutResponse';
@@ -17,8 +16,8 @@ import { ServiceProviderMetadata } from './generators/ServiceProviderMetadata';
 import { LogoutRequestParser } from './parsers/LogoutRequest';
 import { LogoutResponseParser } from './parsers/LogoutResponse';
 import { ResponseParser } from './parsers/Response';
-import type { SAMLPOSTEnvelope, SAMLRedirectEnvelope } from '../definition/SAMLEnvelope';
 import { getSigAlgKeyIfSupported, type SigAlgKey, signatureAlgorithms } from './signature/signatureAlgorithms';
+import { SAMLUtils } from './Utils';
 
 export class SAMLServiceProvider {
 	serviceProviderOptions: IServiceProviderOptions;
@@ -141,7 +140,7 @@ export class SAMLServiceProvider {
 			let relayState;
 			if (operation === 'logout') {
 				// in case of logout we want to be redirected back to the Meteor app.
-				relayState = Meteor.absoluteUrl();
+				relayState = `${getWorkspaceURL()}/`;
 			} else {
 				relayState = SAMLUtils.encodeAuthorizeRelayState(this.serviceProviderOptions.provider, loginClient);
 			}
@@ -161,7 +160,7 @@ export class SAMLServiceProvider {
 			}
 			return target;
 		} catch (error) {
-			throw error instanceof Error ? error : String(error);
+			throw error instanceof Error ? error : new Error(String(error));
 		}
 	}
 

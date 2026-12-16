@@ -2,7 +2,7 @@ import type { VideoConferenceCapabilities } from '@rocket.chat/core-typings';
 import { useUserId } from '@rocket.chat/ui-contexts';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
-import { NOISE_METHOD_LABELS, VIDEO_QUALITY_LABELS, choicesOf } from '../call/lib/mediaChoiceLabels';
+import { NOISE_METHOD_LABELS, VIDEO_QUALITY_LABELS, choicesOf } from '../call/lib/mediaChoiceLabels.js';
 
 /** Whether to arrive with mic and camera on. Exactly what the join endpoint accepts, which rejects anything more. */
 export type CallPreferences = {
@@ -37,17 +37,28 @@ export type NoiseMethod = 'none' | 'browser' | 'rnnoise';
 
 export type CallNoiseSuppressionPreference = { noiseMethod: NoiseMethod };
 
+/** Whether holding Space opens a muted microphone for as long as it is held. */
+export type CallPushToTalkPreference = { pushToTalk: boolean };
+
 type StoredCallPreferences = CallPreferences &
 	CallDevices &
 	CallRingPreference &
 	CallVideoQualityPreference &
-	CallNoiseSuppressionPreference;
+	CallNoiseSuppressionPreference &
+	CallPushToTalkPreference;
 
 /**
  * Muted and unseen is the safe way in: it can only surprise in the harmless direction. The browser's filter is what
  * every call had before there was a choice, so nobody's voice changes until they ask for it.
  */
-const DEFAULTS: StoredCallPreferences = { mic: true, cam: false, ring: true, videoQuality: 'auto', noiseMethod: 'browser' };
+const DEFAULTS: StoredCallPreferences = {
+	mic: true,
+	cam: false,
+	ring: true,
+	videoQuality: 'auto',
+	noiseMethod: 'browser',
+	pushToTalk: false,
+};
 
 const STORAGE_KEY = 'videoconf-call-preferences';
 
@@ -99,7 +110,7 @@ const snapshots = new Map<string, { raw: string | null; value: StoredCallPrefere
  * last to write puts its whole copy back and undoes what the others changed.
  */
 const read = (key: string): StoredCallPreferences => {
-	let raw: string | null = null;
+	let raw: string | null;
 
 	try {
 		raw = localStorage.getItem(key);
@@ -108,11 +119,11 @@ const read = (key: string): StoredCallPreferences => {
 	}
 
 	const cached = snapshots.get(key);
-	if (cached && cached.raw === raw) {
+	if (cached?.raw === raw) {
 		return cached.value;
 	}
 
-	let value = DEFAULTS;
+	let value: StoredCallPreferences;
 
 	try {
 		value = raw ? sanitise(JSON.parse(raw)) : DEFAULTS;
@@ -195,6 +206,16 @@ export const useNoiseSuppressionPreference = () => {
 	);
 
 	return { noiseMethod, selectNoiseMethod };
+};
+
+/** Whether Space is push to talk, remembered like the rest of it. Off until asked for, since Space also scrolls and presses. */
+export const usePushToTalkPreference = () => {
+	const [stored, setStored] = useStoredCallPreferences();
+
+	const { pushToTalk } = stored;
+	const setPushToTalk = useCallback((enabled: boolean) => setStored((current) => ({ ...current, pushToTalk: enabled })), [setStored]);
+
+	return { pushToTalk, setPushToTalk };
 };
 
 /** Which resolution to ask the camera for, remembered like the rest of it. */

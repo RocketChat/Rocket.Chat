@@ -1,4 +1,4 @@
-import { ClientSafeError } from '@rocket.chat/core-services';
+import { ClientSafeError, Room } from '@rocket.chat/core-services';
 import type { IOmnichannelRoom, IRoom, RoomType } from '@rocket.chat/core-typings';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
 import { Rooms } from '@rocket.chat/models';
@@ -35,14 +35,16 @@ export const roomsGetMethod = async (userId?: string | null, updatedAt?: Date): 
 		return [];
 	}
 
+	const rids = await Room.getUserRoomIds(userId);
+
 	if (updatedAt instanceof Date) {
 		return {
-			update: await (await Rooms.findBySubscriptionUserIdUpdatedAfter(userId, updatedAt, options)).toArray(),
+			update: await Rooms.findByIdsUpdatedAfter(rids, updatedAt, options).toArray(),
 			remove: await Rooms.trashFindDeletedAfter(updatedAt, {}, { projection: { _id: 1, _deletedAt: 1 } }).toArray(),
 		};
 	}
 
-	return (await Rooms.findBySubscriptionUserId(userId, options)).toArray();
+	return Rooms.findByIds(rids, options).toArray();
 };
 
 Meteor.methods<ServerMethods>({
@@ -51,7 +53,7 @@ Meteor.methods<ServerMethods>({
 	},
 
 	async 'getRoomByTypeAndName'(type, name) {
-		if (!type || !name) {
+		if (typeof type !== 'string' || typeof name !== 'string' || !type || !name) {
 			throw new ClientSafeError('error-invalid-room', 'Invalid room', {
 				method: 'getRoomByTypeAndName',
 			});

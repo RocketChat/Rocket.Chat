@@ -2,9 +2,9 @@ import { css } from '@rocket.chat/css-in-js';
 import { Box } from '@rocket.chat/fuselage';
 import { useEffect, useContext } from 'react';
 
+import { context, sidebarToggleAction } from '../../Context';
 import ScrollableSideBar from './ScrollableSideBar';
 import SliderBtn from './SliderBtn';
-import { context, sidebarToggleAction } from '../../Context';
 
 const SideBar = () => {
 	const { state, dispatch } = useContext(context);

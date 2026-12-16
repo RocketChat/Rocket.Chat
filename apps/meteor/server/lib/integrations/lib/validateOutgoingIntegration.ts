@@ -1,13 +1,12 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser, INewOutgoingIntegration, IOutgoingIntegration, IUpdateOutgoingIntegration } from '@rocket.chat/core-typings';
 import { Subscriptions, Users, Rooms } from '@rocket.chat/models';
-import { Match } from 'meteor/check';
 
-import { isScriptEngineFrozen } from './validateScriptEngine';
-import { validateScriptSyntax } from './validateScriptSyntax';
 import { outgoingEvents } from '../../../../lib/integrations/outgoingEvents';
 import { parseCSV } from '../../../../lib/utils/parseCSV';
-import { hasPermissionAsync, hasAllPermissionAsync } from '../../authorization/hasPermission';
+import { hasPermissionAsync } from '../../authorization/hasPermission';
+import { isScriptEngineFrozen } from './validateScriptEngine';
+import { validateScriptSyntax } from './validateScriptSyntax';
 
 const scopedChannels = ['all_public_channels', 'all_private_groups', 'all_direct_messages'];
 const validChannelChars = ['@', '#'];
@@ -31,7 +30,7 @@ function _verifyRequiredFields(integration: INewOutgoingIntegration | IUpdateOut
 		});
 	}
 
-	if (!Match.test(integration.urls, [String])) {
+	if (!Array.isArray(integration.urls) || !integration.urls.every((url) => typeof url === 'string')) {
 		throw new ClientSafeError('error-invalid-urls', 'Invalid URLs', {
 			function: 'validateOutgoing._verifyRequiredFields',
 		});
@@ -80,8 +79,17 @@ async function _verifyUserHasPermissionForChannels(userId: IUser['_id'], channel
 				});
 			}
 
+			if (channelType === '@') {
+				if (record._id !== userId && !(await hasPermissionAsync(userId, 'manage-outgoing-integrations'))) {
+					throw new ClientSafeError('error-invalid-channel', 'Invalid Channel', {
+						function: 'validateOutgoing._verifyUserHasPermissionForChannels',
+					});
+				}
+				continue;
+			}
+
 			if (
-				!(await hasAllPermissionAsync(userId, ['manage-outgoing-integrations', 'manage-own-outgoing-integrations'])) &&
+				!(await hasPermissionAsync(userId, 'manage-outgoing-integrations')) &&
 				!(await Subscriptions.findOneByRoomIdAndUserId(record._id, userId, { projection: { _id: 1 } }))
 			) {
 				throw new ClientSafeError('error-invalid-channel', 'Invalid Channel', {
@@ -107,7 +115,7 @@ export const validateOutgoingIntegration = async function (
 	integration: INewOutgoingIntegration | IUpdateOutgoingIntegration,
 	userId: IUser['_id'],
 ): Promise<IOutgoingIntegration> {
-	if (integration.channel && Match.test(integration.channel, String) && integration.channel.trim() === '') {
+	if (integration.channel && typeof integration.channel === 'string' && integration.channel.trim() === '') {
 		delete integration.channel;
 	}
 
@@ -116,7 +124,7 @@ export const validateOutgoingIntegration = async function (
 
 	let channels: string[] = [];
 	if (outgoingEvents[integration.event].use.channel) {
-		if (!Match.test(integration.channel, String)) {
+		if (typeof integration.channel !== 'string') {
 			throw new ClientSafeError('error-invalid-channel', 'Invalid Channel', {
 				function: 'validateOutgoing',
 			});
@@ -156,7 +164,7 @@ export const validateOutgoingIntegration = async function (
 	};
 
 	if (outgoingEvents[integration.event].use.triggerWords && integration.triggerWords) {
-		if (!Match.test(integration.triggerWords, [String])) {
+		if (!Array.isArray(integration.triggerWords) || !integration.triggerWords.every((word) => typeof word === 'string')) {
 			throw new ClientSafeError('error-invalid-triggerWords', 'Invalid triggerWords', {
 				function: 'validateOutgoing',
 			});

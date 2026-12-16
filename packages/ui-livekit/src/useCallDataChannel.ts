@@ -1,12 +1,12 @@
-import type { ActiveReaction } from '@rocket.chat/ui-conference';
-import { playHandRaiseChime } from '@rocket.chat/ui-conference';
+import type { ActiveReaction } from '@rocket.chat/ui-conference/window';
+import { playHandRaiseChime } from '@rocket.chat/ui-conference/window';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import type { LocalParticipant, RemoteParticipant, Room } from 'livekit-client';
 import { RoomEvent } from 'livekit-client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { HandsMap } from './callDataProtocol';
+import type { HandsMap } from './callDataProtocol.js';
 import {
 	applyHand,
 	createReaction,
@@ -17,7 +17,7 @@ import {
 	parseMessage,
 	reactionIdFor,
 	sweepReactions,
-} from './callDataProtocol';
+} from './callDataProtocol.js';
 
 /**
  * Raised hands, reactions and mute requests, carried over the room's data channel.

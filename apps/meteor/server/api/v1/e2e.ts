@@ -21,8 +21,8 @@ import { setRoomKeyIDMethod } from '../../meteor-methods/platform/setRoomKeyID';
 import { setUserPublicAndPrivateKeysMethod } from '../../meteor-methods/platform/setUserPublicAndPrivateKeys';
 import { updateGroupKey } from '../../meteor-methods/platform/updateGroupKey';
 import { settings } from '../../settings';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 
 // After 10s the room lock will expire, meaning that if for some reason the process never completed
 // The next reset will be available 10s after
@@ -528,6 +528,6 @@ const e2eEndpoints = API.v1
 type E2eEndpoints = ExtractRoutesFromAPI<typeof e2eEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// oxlint-disable-next-line @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends E2eEndpoints {}
 }
