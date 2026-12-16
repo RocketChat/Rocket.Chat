@@ -2163,15 +2163,15 @@ const cases: Case[] = [
 		name: 'uiController.openSurfaceView for a modal',
 		path: 'uiInteraction.notifyUser',
 		viaContract: ({ uiController }) => uiController.openSurfaceView(UI_VIEW('modal'), { triggerId: 'tr1' }, UI_USER),
-		viaLegacy: (send) => {
+		viaLegacy: (send, appId) => {
 			const view: IUIKitModalViewParam = UI_VIEW('modal');
 
 			return legacyEmitters['uiInteraction.notifyUser'](
 				send,
 				UI_USER,
 				formatModalInteraction(
-					{ ...view, blocks: UIHelper.assignIds(view.blocks, 'registry-app') },
-					{ triggerId: 'tr1', type: UIKitInteractionType.MODAL_OPEN, appId: 'registry-app' },
+					{ ...view, blocks: UIHelper.assignIds(view.blocks, appId) },
+					{ triggerId: 'tr1', type: UIKitInteractionType.MODAL_OPEN, appId },
 				),
 			);
 		},
@@ -2180,15 +2180,15 @@ const cases: Case[] = [
 		name: 'uiController.updateSurfaceView for a contextual bar',
 		path: 'uiInteraction.notifyUser',
 		viaContract: ({ uiController }) => uiController.updateSurfaceView(UI_VIEW('contextualBar'), { triggerId: 'tr1' }, UI_USER),
-		viaLegacy: (send) => {
+		viaLegacy: (send, appId) => {
 			const view: IUIKitContextualBarViewParam = UI_VIEW('contextualBar');
 
 			return legacyEmitters['uiInteraction.notifyUser'](
 				send,
 				UI_USER,
 				formatContextualBarInteraction(
-					{ ...view, blocks: UIHelper.assignIds(view.blocks, 'registry-app') },
-					{ triggerId: 'tr1', type: UIKitInteractionType.CONTEXTUAL_BAR_UPDATE, appId: 'registry-app' },
+					{ ...view, blocks: UIHelper.assignIds(view.blocks, appId) },
+					{ triggerId: 'tr1', type: UIKitInteractionType.CONTEXTUAL_BAR_UPDATE, appId },
 				),
 			);
 		},
@@ -2197,22 +2197,22 @@ const cases: Case[] = [
 		name: 'uiController.closeModalView',
 		path: 'uiInteraction.notifyUser',
 		viaContract: ({ uiController }) => uiController.closeModalView('view1', { triggerId: 'tr1' }, UI_USER),
-		viaLegacy: (send) =>
+		viaLegacy: (send, appId) =>
 			legacyEmitters['uiInteraction.notifyUser'](
 				send,
 				UI_USER,
-				formatModalCloseInteraction('view1', { triggerId: 'tr1', type: UIKitInteractionType.MODAL_CLOSE, appId: 'registry-app' }),
+				formatModalCloseInteraction('view1', { triggerId: 'tr1', type: UIKitInteractionType.MODAL_CLOSE, appId }),
 			),
 	},
 	{
 		name: 'uiController.clearModalViews',
 		path: 'uiInteraction.notifyUser',
 		viaContract: ({ uiController }) => uiController.clearModalViews({ triggerId: 'tr1' }, UI_USER),
-		viaLegacy: (send) =>
+		viaLegacy: (send, appId) =>
 			legacyEmitters['uiInteraction.notifyUser'](
 				send,
 				UI_USER,
-				formatModalClearInteraction({ triggerId: 'tr1', type: UIKitInteractionType.MODAL_CLEAR, appId: 'registry-app' }),
+				formatModalClearInteraction({ triggerId: 'tr1', type: UIKitInteractionType.MODAL_CLEAR, appId }),
 			),
 	},
 	{
@@ -2220,13 +2220,13 @@ const cases: Case[] = [
 		path: 'uiInteraction.notifyUser',
 		viaContract: ({ uiController }) =>
 			uiController.setViewError({ viewId: 'view1', errors: { field: 'bad' } }, { triggerId: 'tr1' }, UI_USER),
-		viaLegacy: (send) =>
+		viaLegacy: (send, appId) =>
 			legacyEmitters['uiInteraction.notifyUser'](
 				send,
 				UI_USER,
 				formatErrorInteraction(
 					{ viewId: 'view1', errors: { field: 'bad' } },
-					{ triggerId: 'tr1', type: UIKitInteractionType.ERRORS, appId: 'registry-app' },
+					{ triggerId: 'tr1', type: UIKitInteractionType.ERRORS, appId },
 				),
 			),
 	},
@@ -2347,20 +2347,21 @@ const cases: Case[] = [
 		name: 'schedulerModify.scheduleOnce',
 		path: 'scheduler.scheduleOnce',
 		viaContract: ({ scheduler }) => scheduler.scheduleOnce({ id: 'job', when: new Date(60_000), data: { a: 1 } }),
-		viaLegacy: (send) => legacyEmitters['scheduler.scheduleOnce'](send, { id: 'job_registry-app', when: new Date(60_000), data: { a: 1 } }),
+		viaLegacy: (send, appId) =>
+			legacyEmitters['scheduler.scheduleOnce'](send, { id: `job_${appId}`, when: new Date(60_000), data: { a: 1 } }),
 	},
 	{
 		name: 'schedulerModify.scheduleRecurring',
 		path: 'scheduler.scheduleRecurring',
 		viaContract: ({ scheduler }) => scheduler.scheduleRecurring({ id: 'job', interval: '5 minutes', skipImmediate: true }),
-		viaLegacy: (send) =>
-			legacyEmitters['scheduler.scheduleRecurring'](send, { id: 'job_registry-app', interval: '5 minutes', skipImmediate: true }),
+		viaLegacy: (send, appId) =>
+			legacyEmitters['scheduler.scheduleRecurring'](send, { id: `job_${appId}`, interval: '5 minutes', skipImmediate: true }),
 	},
 	{
 		name: 'schedulerModify.cancelJob',
 		path: 'scheduler.cancelJob',
 		viaContract: ({ scheduler }) => scheduler.cancelJob('job'),
-		viaLegacy: (send) => legacyEmitters['scheduler.cancelJob'](send, 'job_registry-app'),
+		viaLegacy: (send, appId) => legacyEmitters['scheduler.cancelJob'](send, `job_${appId}`),
 	},
 	{
 		name: 'schedulerModify.cancelAllJobs',
@@ -2698,8 +2699,8 @@ describe('the round trip of the host contract', () => {
 
 		// The settings that the app resource bridge writes carry the time of the write.
 		mock.timers.enable({ apis: ['Date'], now: 0 });
-		// The scheduler accessor suffixes a job id with the app id that the subprocess registered.
-		AppObjectRegistry.set('id', 'registry-app');
+		// The accessors stamp the app id that the subprocess registered, which is the app id of the connection.
+		AppObjectRegistry.set('id', controller['getAppId']());
 
 		const creator = new ModifyCreator(Messenger.sendRequest);
 		const updater = new ModifyUpdater(Messenger.sendRequest);
@@ -2867,6 +2868,35 @@ describe('the round trip of the host contract', () => {
 			assert.deepStrictEqual(rejected.calls, []);
 			assert.strictEqual((rejected.responses[0] as { code: number }).code, -32602);
 		}
+	});
+
+	it('gives the scheduler a job id that names a processor of the app of the connection, where the legacy path names another app', async () => {
+		const host = createHostClient(Messenger.sendRequest);
+		const appId = controller['getAppId']();
+		const own = `job_${appId}`;
+		const ownJob = { id: `job_other-app_${appId}` };
+
+		const contract = await run(true, async () => {
+			await host.request('scheduler.scheduleOnce', { job: { id: 'job_other-app', when: 'in 1 minute' } });
+			await host.request('scheduler.scheduleRecurring', { job: { id: 'job_other-app', interval: 60 } });
+			await host.request('scheduler.cancelJob', { jobId: 'job_other-app' });
+			await host.request('scheduler.cancelJob', { jobId: own });
+		});
+		const legacy = await run(true, async () => {
+			await legacyEmitters['scheduler.scheduleOnce'](Messenger.sendRequest, { id: 'job_other-app', when: 'in 1 minute' });
+			await legacyEmitters['scheduler.cancelJob'](Messenger.sendRequest, 'job_other-app');
+		});
+
+		assert.deepStrictEqual(contract.calls, [
+			{ bridge: 'scheduler', method: 'scheduleOnce', args: [{ ...ownJob, when: 'in 1 minute' }, appId] },
+			{ bridge: 'scheduler', method: 'scheduleRecurring', args: [{ ...ownJob, interval: 60 }, appId] },
+			{ bridge: 'scheduler', method: 'cancelJob', args: [ownJob.id, appId] },
+			{ bridge: 'scheduler', method: 'cancelJob', args: [own, appId] },
+		]);
+		assert.deepStrictEqual(legacy.calls, [
+			{ bridge: 'scheduler', method: 'scheduleOnce', args: [{ id: 'job_other-app', when: 'in 1 minute' }, appId] },
+			{ bridge: 'scheduler', method: 'cancelJob', args: ['job_other-app', appId] },
+		]);
 	});
 
 	describe('the runtime notifications', () => {
