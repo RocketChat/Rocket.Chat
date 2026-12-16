@@ -4,9 +4,7 @@ import type { IOnetimeSchedule, IRecurringSchedule } from '@rocket.chat/apps-eng
 import { AppObjectRegistry } from '../../../AppObjectRegistry';
 import type { HostClient } from '../../host';
 
-// Namespaces a job id with the app id, matching the host SchedulerModify. The app id here is used to
-// build the id string (a non-identity, local use), so it reads the real id from the registry rather
-// than the 'APP_ID' sentinel.
+// Namespaces a job id with the app id, matching the host SchedulerModify.
 function createProcessorId(jobId: string, appId: string): string {
 	return jobId.includes(`_${appId}`) ? jobId : `${jobId}_${appId}`;
 }

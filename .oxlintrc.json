@@ -316,6 +316,28 @@
 			}
 		},
 		{
+			"files": ["packages/apps/base-runtime/src/**/*.ts"],
+			"rules": {
+				"eslint-js/no-restricted-syntax": [
+					"error",
+					{
+						"selector": "Literal[value='APP_ID']",
+						"message": "The host takes the identity of the app from the connection: send no 'APP_ID' value in its place."
+					},
+					{
+						"selector": "TemplateLiteral[expressions.length=0] > TemplateElement[value.cooked='APP_ID']",
+						"message": "The host takes the identity of the app from the connection: send no 'APP_ID' value in its place."
+					}
+				]
+			}
+		},
+		{
+			"files": ["packages/apps/base-runtime/src/**/tests/**/*", "packages/apps/base-runtime/src/**/*.test.ts"],
+			"rules": {
+				"eslint-js/no-restricted-syntax": "off"
+			}
+		},
+		{
 			"files": ["packages/apps-engine/tests/**/*", "packages/apps/tests/**/*"],
 			"rules": {
 				"testing-library/no-await-sync-queries": "off",
