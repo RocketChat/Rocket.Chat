@@ -27,3 +27,6 @@ export const useLiftedActivityFilters = create<LiftedActivityFiltersState>()((se
 			return { liftedFilters: others };
 		}),
 }));
+
+/** A lift belongs to the user who made it: the next one to sign in on this tab starts with every filter applied. */
+export const forgetLiftedActivityFilters = (): void => useLiftedActivityFilters.setState({ liftedFilters: {} });

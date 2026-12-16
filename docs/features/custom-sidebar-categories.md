@@ -183,7 +183,8 @@ window with a clock, as short as the user's language abbreviates it: `Intl.Numbe
 CLDR data the browser (or Electron) ships, so no translation key is involved; a whole number of days of 48 hours or
 more reads in days, anything else in hours. Clicking it lifts the
 filter for this session and clicking again puts it back. The lifts live in `useLiftedActivityFilters`
-(`RoomList` state, so they reset on reload and never touch the saved preference) as one entry per group with
+(a store in memory, so they reset on reload and never touch the saved preference; `startup.ts` empties it when
+the app's user changes, so a lift does not pass to the next user of the same tab) as one entry per group with
 the window it was lifted at, e.g. `{ Channels: 168 }`: the group shows its inactive rooms only while its
 filter is still that window, and choosing any window from the menu drops the group's lift, so the new window
 applies right away and the old one applies again if it is chosen back. Revealed rooms render inline in the
