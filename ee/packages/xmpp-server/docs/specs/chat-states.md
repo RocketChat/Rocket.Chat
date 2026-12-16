@@ -81,9 +81,10 @@ This spec predates the intent stage, so no intent produced it.
   before the partner's support is known too, in a new DM or after a restart (R8): a
   standalone `<composing/>` then goes out before any message, and a partner that does not
   support chat states ignores it. That departs from the SHOULD of XEP-0085 §5.1 that what
-  goes out before a reply carry `<active/>`, and Gajim sends none to a contact whose caps do
-  not list them; it is a Rocket.Chat decision, so that the partner sees the user type their
-  first message (XEP-0085 §2, §5.1, §5.3, §5.6).
+  goes out before a reply carry `<active/>`, as Gajim also does: it sends a standalone
+  `<composing/>` whatever the contact's caps, and puts `<active/>` on a message only to a
+  contact whose caps list chat states. It is a Rocket.Chat decision, so that the partner
+  sees the user type their first message (XEP-0085 §2, §5.1, §5.3, §5.6).
 - **R16** When a local user's activity in a room with role `dm` is reported without
   `user-typing` while `<composing/>` is the last state sent (R17) to that partner for that
   room, `<paused/>` MUST be sent the way R1 sends `<composing/>`, unless R8 has stopped chat
@@ -388,10 +389,10 @@ change of the setting sends every available user's presence again with the new `
   partner's entity capabilities, and stanza session negotiation (XEP-0155). The server
   relies on the implicit negotiation of §5.1 (R2, R8). It only publishes its own
   capabilities (R13, R14).
-- Typing from clients that learn a contact's features only from entity caps, such as
-  Gajim, while `XMPP_Server_Presence_Enabled` is off: no presence carries R13's caps, so
-  those clients never send chat states to local users, and their messages without one
-  stop ours to them under R8.
+- Typing from Gajim while `XMPP_Server_Presence_Enabled` is off: Gajim sends a standalone
+  chat state only to a contact it is subscribed to and sees available, which no local user
+  then is, and without R13's caps it puts no `<active/>` on its messages, so they stop ours
+  to it under R8.
 - Chat-state control per user, or per contact or per room as Gajim offers: R12's workspace
   setting is the only control. XEP-0085 §5.2 and §9 say a client MUST let its user turn
   chat states off, and the server is the client here; Rocket.Chat has no such preference
@@ -498,7 +499,8 @@ and [presence D5](presence.md#d5-a-presence-read-before-a-status-change-can-be-s
   presence, and send chat states, `<active/>` included, only to contacts whose caps list
   them. Without caps, they never send any, and R8 then stops ours after the first
   message. Should the server publish caps for local users?~~ Yes. R13 and R14 add
-  XEP-0115 for the server's own capabilities.
+  XEP-0115 for the server's own capabilities. Gajim reads caps only to put `<active/>` on
+  its messages; its standalone states depend on subscription and availability (R1).
 - **Q9** ~~R15 leaves a probe from a JID that is not a DM partner unanswered. RFC 6121 §4.3.2
   says the server SHOULD answer it, and a probe to an account that does not exist, with
   `<presence type='unsubscribed'/>` from the user's bare JID. That discloses nothing a
