@@ -66,7 +66,9 @@ describe('[Forced logout of DDP sessions]', () => {
 
 		await retry(
 			'the session record is written after the login answers',
-			() => request.get(api('sessions/info.admin')).set(credentials).query({ sessionId: target.id }).expect(200),
+			async () => {
+				await request.get(api('sessions/info.admin')).set(credentials).query({ sessionId: target.id }).expect(200);
+			},
 			{ retries: 20, delayMs: 250 },
 		);
 
