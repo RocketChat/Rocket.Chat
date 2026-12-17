@@ -106,7 +106,7 @@ test.describe.serial('teams-management', () => {
 		await test.step('should send hello in the targetTeam and reply in a thread', async () => {
 			await poHomeTeam.content.sendMessage('hello');
 			await poHomeTeam.content.openReplyInThread();
-			await poHomeTeam.threadComposer.inputMessage.type('any-reply-message');
+			await poHomeTeam.threadComposer.inputMessage.fill('any-reply-message');
 			await page.keyboard.press('Enter');
 			await expect(poHomeTeam.content.lastUserThreadMessage).toHaveText('any-reply-message');
 			await poHomeTeam.btnContextualbarClose.click();
@@ -297,11 +297,13 @@ test.describe.serial('teams-management', () => {
 
 	teamRooms.forEach(({ type, name, permission, otherPermission }) => {
 		test(`can delete a ${type} with ${permission}`, async ({ api, page }) => {
-			await updatePermissions(api, [
-				{ _id: permission, roles: ['owner'] },
-				{ _id: otherPermission, roles: ['moderator'] },
+			const [info] = await Promise.all([
+				api.get('/rooms.info', { roomName: name }),
+				updatePermissions(api, [
+					{ _id: permission, roles: ['owner'] },
+					{ _id: otherPermission, roles: ['moderator'] },
+				]),
 			]);
-			const info = await api.get('/rooms.info', { roomName: name });
 			await expect(info).toBeOK();
 			const { room } = await info.json();
 			await expect(await api.post('/teams.addRooms', { teamName: targetTeam, rooms: [room._id] })).toBeOK();
@@ -326,7 +328,10 @@ test.describe.serial('teams-management', () => {
 		await updatePermissions(api, [{ _id: 'remove-team-channel', roles: ['owner'] }]);
 		const user1Page = await browser.newPage({ storageState: Users.user1.state });
 		const user1Channel = new HomeTeam(user1Page);
-		await Promise.all([user1Channel.gotoGroup(targetTeam), poHomeTeam.gotoGroup(targetTeam)]);
+		await Promise.all([
+			user1Channel.gotoGroup(targetTeam).then(() => user1Channel.headerToolbar.openTeamInfo()),
+			poHomeTeam.gotoGroup(targetTeam),
+		]);
 
 		await test.step('remove the last channel from the team', async () => {
 			await poHomeTeam.headerToolbar.openTeamChannels();
@@ -337,7 +342,6 @@ test.describe.serial('teams-management', () => {
 			await poHomeTeam.toastMessage.dismissToast('error');
 		});
 
-		await user1Channel.headerToolbar.openTeamInfo();
 		await user1Channel.tabs.room.leaveRoom();
 		await user1Page.close();
 		await poHomeTeam.headerToolbar.openMoreOptions();
@@ -380,10 +384,13 @@ test.describe('teams-management-remove-member-channel-selection', () => {
 	});
 
 	test('should load the channel selection modal when removing a member that belongs to team channels', async ({ api }) => {
-		expect(await isChannelMember(api, selectedChannel, 'user1')).toBe(true);
-		expect(await isChannelMember(api, unselectedChannel, 'user1')).toBe(true);
-
-		await poHomeTeam.gotoGroup(targetTeamWithChannels);
+		const [selected, unselected] = await Promise.all([
+			isChannelMember(api, selectedChannel, 'user1'),
+			isChannelMember(api, unselectedChannel, 'user1'),
+			poHomeTeam.gotoGroup(targetTeamWithChannels),
+		]);
+		expect(selected).toBe(true);
+		expect(unselected).toBe(true);
 		await poHomeTeam.headerToolbar.openMoreOptions();
 		await poHomeTeam.headerToolbar.openTeamMembers();
 		await poHomeTeam.tabs.members.showAllUsers();
