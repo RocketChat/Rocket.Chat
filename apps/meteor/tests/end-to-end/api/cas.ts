@@ -74,6 +74,11 @@ describe('[CAS]', () => {
 		expect(res.text).to.equal(closePopupPage);
 	});
 
+	it('should answer 404 for a /_cas path the ticket callback does not serve', async () => {
+		await request.get(`/_cas/${randomUUID()}`).expect(404);
+		await request.get('/_cas').expect(404);
+	});
+
 	describe('POST /api/v1/login with a CAS credential token', () => {
 		before(async () => {
 			await updateSetting('CAS_enabled', true);
