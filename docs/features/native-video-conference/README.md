@@ -34,6 +34,9 @@ started while it was licensed outlives the license: from then on nobody can join
 The window closes only when the reader asks: the Leave button, or closing it themselves. A call that could not be
 reached, or that went from under them, leaves the window open on a page that says why.
 
+A browser closes only the windows a script opened, so one reached by its address stays when asked to close. It takes
+the call down, says it can be closed, and goes nowhere else: a call window never becomes the workspace.
+
 The embedded provider reports the two apart, and a call that stopped comes with the failure it stopped for:
 
 | Failure | When | Offered |

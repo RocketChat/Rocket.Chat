@@ -1,5 +1,6 @@
-import { ConferenceViewport, ConferenceWindow } from '@rocket.chat/ui-conference/window';
+import { ConferenceStatePage, ConferenceViewport, ConferenceWindow } from '@rocket.chat/ui-conference/window';
 import { useRouteParameter, useSearchParameter } from '@rocket.chat/ui-contexts';
+import { useTranslation } from 'react-i18next';
 
 import PageLoading from '../../components/PageLoading';
 import { useKeyboardShortcutsHotkey } from '../root/hooks/useKeyboardShortcutsHotkey';
@@ -7,6 +8,7 @@ import AuthenticationCheck from '../root/MainLayout/AuthenticationCheck';
 import ConferencePage from './ConferencePage';
 import ConferencePageError from './ConferencePageError';
 import ConferenceStartPage from './ConferenceStartPage';
+import { useCallWindowCloseRefused } from './hooks/useCallWindowCloseRefused';
 import { NEW_CONFERENCE_ID } from './lib/callWindow';
 import ConferenceProvider from './providers/ConferenceProvider';
 
@@ -16,6 +18,18 @@ const ConferenceRouteContent = () => {
 	const rid = useSearchParameter('rid');
 
 	useKeyboardShortcutsHotkey('conference');
+
+	const { t } = useTranslation();
+	const closeRefused = useCallWindowCloseRefused();
+
+	// In place of the call and not over it: taking the call's tree down is what disconnects it in a window that stays.
+	if (closeRefused) {
+		return (
+			<ConferenceViewport>
+				<ConferenceStatePage icon='phone' variation='primary' title={t('You_can_close_this_window')} />
+			</ConferenceViewport>
+		);
+	}
 
 	if (callUrlParam) {
 		return (

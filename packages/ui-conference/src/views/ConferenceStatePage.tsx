@@ -8,7 +8,7 @@ type ConferenceStateAction = { label: string; onClick: () => void };
 
 type ConferenceStatePageProps = {
 	icon: IconName;
-	variation?: 'warning' | 'danger';
+	variation?: 'primary' | 'warning' | 'danger';
 	title: string;
 	subtitle?: ReactNode;
 	/** What the user can do about it, if anything. A state with nothing on offer simply says what happened. */

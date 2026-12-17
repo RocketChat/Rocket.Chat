@@ -1,9 +1,9 @@
 import type { IRocketChatDesktop, IVideoCallWindow } from '@rocket.chat/desktop-api';
 
 import { closeCallWindow } from './callWindow';
+import { closeRefusedStore } from './closeRefusedStore';
 
-// A hash, because that is the one navigation the test DOM performs: it shows where the fallback went.
-jest.mock('../../../lib/absoluteUrl', () => ({ _relativeToSiteRootUrl: (path: string) => `#${path}` }));
+jest.mock('./closeRefusedStore', () => ({ closeRefusedStore: { refuse: jest.fn() } }));
 
 const bridge = () => ({ close: jest.fn(), openInMainWindow: jest.fn(), requestScreenSharing: jest.fn() }) satisfies IVideoCallWindow;
 
@@ -13,7 +13,7 @@ describe('closeCallWindow', () => {
 	beforeEach(() => {
 		jest.useFakeTimers();
 		windowClose = jest.spyOn(window, 'close').mockImplementation(() => undefined);
-		window.location.hash = '';
+		jest.mocked(closeRefusedStore.refuse).mockClear();
 	});
 
 	afterEach(() => {
@@ -32,7 +32,7 @@ describe('closeCallWindow', () => {
 
 		expect(videoCall.close).toHaveBeenCalledTimes(1);
 		expect(windowClose).not.toHaveBeenCalled();
-		expect(window.location.hash).toBe('');
+		expect(closeRefusedStore.refuse).not.toHaveBeenCalled();
 	});
 
 	it('closes an older desktop app call window through videoCallWindow', () => {
@@ -44,17 +44,21 @@ describe('closeCallWindow', () => {
 
 		expect(videoCallWindow.close).toHaveBeenCalledTimes(1);
 		expect(windowClose).not.toHaveBeenCalled();
-		expect(window.location.hash).toBe('');
+		expect(closeRefusedStore.refuse).not.toHaveBeenCalled();
 	});
 
-	it('closes a browser window itself, and leaves the call for home if the browser refuses', () => {
+	// It used to go on to the workspace's home, which loaded the whole application in a call window.
+	it('closes a browser window itself, and stays where it is if the browser refuses', () => {
+		const { href } = window.location;
+
 		closeCallWindow();
 
 		expect(windowClose).toHaveBeenCalledTimes(1);
-		expect(window.location.hash).toBe('');
+		expect(closeRefusedStore.refuse).not.toHaveBeenCalled();
 
 		jest.runAllTimers();
 
-		expect(window.location.hash).toBe('#/home');
+		expect(closeRefusedStore.refuse).toHaveBeenCalledTimes(1);
+		expect(window.location.href).toBe(href);
 	});
 });
