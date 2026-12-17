@@ -212,9 +212,11 @@ describe('MUC integration: hosted room joined across servers', () => {
 	it('removes nobody when the hosting server stops while stanzas to an unreachable occupant wait (hosted-muc R22)', async () => {
 		// Its own pair of servers, so no connection opened by the tests above carries its stanzas
 		const sharedPorts = new Map(ports);
-		const ivansHost = await startServer('a.localhost');
-		const ivansServer = await startServer('b.localhost');
+		let ivansHost: XMPPServer | undefined;
+		let ivansServer: XMPPServer | undefined;
 		try {
+			ivansHost = await startServer('a.localhost');
+			ivansServer = await startServer('b.localhost');
 			ivansHost.mucCreateRoom({ roomId: 'stopping', public: true });
 
 			const roomJid = `stopping@${ivansHost.mucDomain}`;
@@ -240,8 +242,7 @@ describe('MUC integration: hosted room joined across servers', () => {
 
 			expect(hostSideLeaves.filter((e) => e.roomId === 'stopping')).toEqual([]);
 		} finally {
-			await ivansServer.stop();
-			await ivansHost.stop();
+			await Promise.allSettled([ivansServer?.stop(), ivansHost?.stop()]);
 			sharedPorts.forEach((port, domain) => ports.set(domain, port));
 		}
 	});
