@@ -108,6 +108,7 @@ describe('FileUpload', () => {
 		fakeStorageModel.findOneById.callsFake((_id) => ({ _id, store: 'fakeStorage:Uploads' }));
 
 		const fakeMessage = createFakeMessageWithAttachment({
+			file: { _id: 'file-id', name: 'image', size: 100, type: 'image/png', format: 'png' },
 			files: [
 				{ _id: 'file-id', name: 'image', size: 100, type: 'image/png', format: 'png' },
 				{ _id: 'thumbnail-id', name: 'thumbnail-image', size: 25, type: 'image/png', format: 'png' },
@@ -123,6 +124,19 @@ describe('FileUpload', () => {
 		expect(fakeStorageModel.deleteFile.calledTwice).to.be.true;
 		expect(fakeStorageModel.deleteFile.calledWith('file-id')).to.be.true;
 		expect(fakeStorageModel.deleteFile.calledWith('thumbnail-id')).to.be.true;
+	});
+
+	it('should delete the file of old messages that have a single file and no files array', async () => {
+		fakeStorageModel.findOneById.callsFake((_id) => ({ _id, store: 'fakeStorage:Uploads' }));
+		messagesModelStub.find.returns([{ _id: 'old', file: { _id: 'old-file' } }]);
+
+		await FileUpload.removeFilesByRoomId('rid');
+
+		expect(messagesModelStub.find.firstCall.args[0].$or).to.deep.equal([
+			{ 'file._id': { $exists: true } },
+			{ 'files._id': { $exists: true } },
+		]);
+		expect(fakeStorageModel.deleteFile.calledOnceWith('old-file')).to.be.true;
 	});
 
 	describe('requestCanAccessFiles', () => {
