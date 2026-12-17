@@ -3113,5 +3113,14 @@
 	},
 	"wifi": {
 		"start": "\ue6e7"
+	},
+	"blur-halftone-light": {
+		"start": "\ue6e9"
+	},
+	"blur-halftone-medium": {
+		"start": "\ue6eb"
+	},
+	"blur-halftone-strong": {
+		"start": "\ue6ed"
 	}
 }
