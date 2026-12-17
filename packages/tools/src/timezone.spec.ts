@@ -1,4 +1,4 @@
-import { canonicalizeTimezone, getTimezoneNames } from './timezone.js';
+import { canonicalizeTimezone, getTimezoneNames, guessTimezone, guessTimezoneFromOffset } from './timezone.js';
 
 describe('canonicalizeTimezone', () => {
 	it('returns the same value for a canonical IANA zone', () => {
@@ -53,5 +53,37 @@ describe('getTimezoneNames', () => {
 		expect(names).not.toContain('Europe/Kiev');
 		expect(names).toContain('Asia/Yangon');
 		expect(names).not.toContain('Asia/Rangoon');
+	});
+});
+
+describe('guessTimezoneFromOffset', () => {
+	it('returns a geographic zone with the given offset', () => {
+		expect(guessTimezoneFromOffset(14)).toBe('Pacific/Kiritimati');
+		expect(guessTimezoneFromOffset('-9.5')).toBe('Pacific/Marquesas');
+	});
+
+	it('returns the modern canonical name of the zone', () => {
+		expect(guessTimezoneFromOffset(5.5)).toBe('Asia/Kolkata');
+		expect(guessTimezoneFromOffset('5.75')).toBe('Asia/Kathmandu');
+	});
+
+	it('falls back to an Etc/GMT zone when no geographic zone has the offset', () => {
+		expect(guessTimezoneFromOffset(-12)).toBe('Etc/GMT+12');
+	});
+});
+
+describe('guessTimezone', () => {
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	it('returns the time zone of the running process', () => {
+		jest.spyOn(Temporal.Now, 'timeZoneId').mockReturnValue('America/Sao_Paulo');
+		expect(guessTimezone()).toBe('America/Sao_Paulo');
+	});
+
+	it('returns the modern canonical name of a legacy zone', () => {
+		jest.spyOn(Temporal.Now, 'timeZoneId').mockReturnValue('Asia/Calcutta');
+		expect(guessTimezone()).toBe('Asia/Kolkata');
 	});
 });
