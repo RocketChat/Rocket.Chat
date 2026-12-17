@@ -1,4 +1,4 @@
-import { Messages, PublicSettings, Users } from '../stores';
+import { Messages, PublicSettings, Rooms, Users } from '../stores';
 import { getUserPreference } from './getUserPreference';
 import { RoomHistoryManager } from './RoomHistoryManager';
 import { sdk } from './SDKClient';
@@ -78,6 +78,7 @@ jest.mock('../stores', () => ({
 const mockedGet = jest.mocked(sdk.rest.get);
 const mockedGetUserId = jest.mocked(getUserId);
 const mockedGetSetting = jest.mocked(PublicSettings.state.get);
+const mockedGetRoom = jest.mocked(Rooms.state.get);
 const mockedGetUser = jest.mocked(Users.state.get);
 
 const createMessage = (rid: string, _id: string) => ({
@@ -279,5 +280,26 @@ describe('RoomHistoryManager', () => {
 
 		await expect(RoomHistoryManager.getMoreNext('room-a')).resolves.toBeUndefined();
 		expect(mockedGet).toHaveBeenCalledTimes(3);
+	});
+
+	it('invalidates cached 403 refusals when room ABAC state changes', async () => {
+		mockedGetUserId.mockReturnValue('user-id');
+		mockedGetRoom.mockReturnValue({ _id: 'room-a', t: 'p', abacAttributes: [{ key: 'dept', values: ['eng'] }] } as never);
+		mockedGetSetting.mockImplementation(((key: string) => (key === 'ABAC_Enabled' ? { value: true } : undefined)) as never);
+		RoomHistoryManager.updateRoom('room-a', { hasMore: true, hasMoreNext: true, cursorNext: 'cursor-next-1' });
+
+		const forbiddenError = { success: false, error: 'You are not allowed to do this', errorType: 'error-forbidden' };
+		mockedGet.mockRejectedValueOnce(forbiddenError);
+
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+		expect(mockedGet).toHaveBeenCalledTimes(1);
+
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+		expect(mockedGet).toHaveBeenCalledTimes(1);
+
+		mockedGetRoom.mockReturnValue({ _id: 'room-a', t: 'p', abacAttributes: [] } as never);
+
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+		expect(mockedGet).toHaveBeenCalledTimes(2);
 	});
 });

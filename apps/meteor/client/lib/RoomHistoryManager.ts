@@ -111,6 +111,8 @@ type FailureAuthorizationScope = {
 	userRoles: string;
 	subscriptionRoles: string | undefined;
 	roomType: string | undefined;
+	abacAttributes: string;
+	abacEnabled: boolean;
 	allowAnonymousRead: boolean;
 	permissions: unknown;
 	roles: unknown;
@@ -142,12 +144,15 @@ class RoomHistoryManagerClass extends Emitter {
 		const userRoles = uid ? [...(Users.state.get(uid)?.roles ?? [])].sort().join(',') : '';
 		const subscription = Subscriptions.state.find((record) => record.rid === rid);
 		const subscriptionRoles = subscription ? [...(subscription.roles ?? [])].sort().join(',') : undefined;
+		const room = Rooms.state.get(rid);
 
 		return {
 			uid,
 			userRoles,
 			subscriptionRoles,
-			roomType: Rooms.state.get(rid)?.t,
+			roomType: room?.t,
+			abacAttributes: JSON.stringify(room?.abacAttributes ?? null),
+			abacEnabled: PublicSettings.state.get('ABAC_Enabled')?.value === true,
 			allowAnonymousRead: PublicSettings.state.get('Accounts_AllowAnonymousRead')?.value === true,
 			permissions: Permissions.state.records,
 			roles: Roles.state.records,
@@ -166,6 +171,8 @@ class RoomHistoryManagerClass extends Emitter {
 			failed.userRoles === current.userRoles &&
 			failed.subscriptionRoles === current.subscriptionRoles &&
 			failed.roomType === current.roomType &&
+			failed.abacAttributes === current.abacAttributes &&
+			failed.abacEnabled === current.abacEnabled &&
 			failed.allowAnonymousRead === current.allowAnonymousRead &&
 			failed.permissions === current.permissions &&
 			failed.roles === current.roles
