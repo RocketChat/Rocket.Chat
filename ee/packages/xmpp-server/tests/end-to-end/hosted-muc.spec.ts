@@ -544,12 +544,11 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 			await alice.waitFor(isRoomSubject({ roomJid: muc, subject: topic }), 'the new subject');
 		});
 
-		it('removes an XMPP occupant whose nick a Rocket.Chat member takes, telling her with 110 and 307 and keeping her a member (R23)', async () => {
+		it('removes an XMPP occupant whose nick a Rocket.Chat member takes, telling her with 110 and 307 and letting her back under another nick (R23)', async () => {
 			const member = await createLocalUser(rc, 'nick');
-			const room = await createHostedRoom(rc, owner, { type: 'c', name: `xe2e-nick-${uniqueSuffix()}` });
+			const room = await createHostedRoom(rc, owner, { type: 'p', name: `xe2e-nick-${uniqueSuffix()}`, members: [alice.bareJid] });
 			const muc = mucJidOf(room);
 			await alice.joinRoom(muc, member.username);
-			await waitForMember(owner, room, alice.bareJid);
 
 			const after = alice.cursor();
 			await inviteToRoom(owner, room, member.username);
@@ -560,6 +559,15 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 
 			await sleep(DUPLICATE_SETTLE_MS);
 			assert.ok((await listMemberUsernames(owner, room)).includes(alice.bareJid), 'alice lost her membership');
+
+			await assert.rejects(
+				alice.joinRoom(muc, member.username),
+				(error: unknown) => error instanceof StanzaError && error.condition === 'conflict',
+			);
+			await alice.joinRoom(muc);
+			const text = `back under her own nick ${uniqueSuffix()}`;
+			await sendMessage(owner, room._id, text);
+			await alice.waitFor(isGroupchat({ roomJid: muc, nick: owner.username, body: text }), 'the owner message after rejoining');
 		});
 
 		it('closes the room when it is deleted in Rocket.Chat (R21)', async () => {
