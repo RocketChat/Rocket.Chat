@@ -10318,6 +10318,7 @@ __metadata:
     "@rocket.chat/tsconfig": "workspace:*"
     "@types/chai": "npm:~4.3.20"
     "@types/chai-as-promised": "npm:^7.1.8"
+    "@types/node": "npm:~26.6.12"
     "@types/sinon": "npm:^10.0.20"
     "@xmldom/xmldom": "npm:~0.8.15"
     chai: "npm:^4.5.0"
@@ -18094,6 +18095,15 @@ __metadata:
   dependencies:
     undici-types: "npm:~7.18.0"
   checksum: 10/855324e2042ea683a6cbf23ae24458033188f276560b0aa4e36ccc5953f378552c7c1140386067b2c17ea24f2b430c7246f3bc81d74dd04fcfcfb3c6304c5dcb
+  languageName: node
+  linkType: hard
+
+"@types/node@npm:~26.6.12":
+  version: 26.6.12
+  resolution: "@types/node@npm:26.6.12"
+  dependencies:
+    undici-types: "npm:~8.9.0"
+  checksum: 10/118a36a9f5d69ca8b2d4e7ced7ea3c79d283f6be064da4775235c7bc0917cb44257be1d4e75811da494a7434e52a7c687a0c1513b01ddd4197385e2ce1f40fe2
   languageName: node
   linkType: hard
 
