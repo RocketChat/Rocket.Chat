@@ -137,7 +137,7 @@ const ICANN_TLDS: &[&str] = &[
     "zara", "zero", "zip", "zm", "zone", "zuerich", "zw",
 ];
 
-fn is_valid_autolink_tld(url: &str) -> bool {
+fn is_valid_autolink_tld(url: &str, custom_domains: &[String]) -> bool {
     let s = url.strip_prefix("mailto:").unwrap_or(url);
     let s = if let Some(after) = s.strip_prefix("//") { after }
             else if let Some(idx) = s.find("://") { &s[idx + 3..] }
@@ -146,6 +146,18 @@ fn is_valid_autolink_tld(url: &str) -> bool {
     let host = s.split(|c: char| c == ':' || c == '/' || c == '?' || c == '#').next().unwrap_or(s);
 
     if host.eq_ignore_ascii_case("localhost") { return true; }
+
+    for domain in custom_domains {
+        let d = domain.trim().trim_start_matches('.');
+        if d.is_empty() { continue; }
+        if host.eq_ignore_ascii_case(d)
+            || (host.len() > d.len()
+                && host.as_bytes()[host.len() - d.len() - 1] == b'.'
+                && host[host.len() - d.len()..].eq_ignore_ascii_case(d))
+        {
+            return true;
+        }
+    }
 
     let segments: Vec<&str> = host.split('.').collect();
     if segments.len() == 4 && segments.iter().all(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit())) {
@@ -1199,7 +1211,7 @@ impl<'a> Parser<'a> {
             p.parse_auto_link_url()?;
             let url_end = p.pos;
             let raw = &p.input[url_start..url_end];
-            if !is_valid_autolink_tld(raw) {
+            if !is_valid_autolink_tld(raw, &p.config.custom_domains) {
                 return None;
             }
             let href = if raw.starts_with("//") || raw.contains("://") || Self::has_scheme_prefix(raw) {
@@ -2645,9 +2657,8 @@ impl<'a> Parser<'a> {
 
     /// PEG rule: Katex -> Node
     fn parse_katex(&mut self) -> Option<()> {
-        let ev2 = self.pos;
         self.parse_katex_start()?;
-        let text1_start = self.pos;
+        let content_start = self.pos;
         while self.try_parse(|p| {
             if p.try_parse(|p| {
                 let c0 = p.peek_char()?;
@@ -2669,10 +2680,9 @@ impl<'a> Parser<'a> {
             }
             Some(())
         }).is_some() {}
-        let text1 = &self.input[text1_start..self.pos];
-        let content = text1;
+        let content_end = self.pos;
         self.parse_katex_end()?;
-        self.emit_leaf(SK::Katex, ev2, self.pos);
+        self.emit_leaf(SK::Katex, content_start, content_end);
 
         Some(())
     }
@@ -2721,9 +2731,8 @@ impl<'a> Parser<'a> {
 
     /// PEG rule: KatexInline -> Inline
     fn parse_katex_inline(&mut self) -> Option<()> {
-        let ev2 = self.pos;
         self.parse_katex_inline_start()?;
-        let text1_start = self.pos;
+        let content_start = self.pos;
         while self.try_parse(|p| {
             if p.try_parse(|p| {
                 let c0 = p.peek_char()?;
@@ -2745,10 +2754,9 @@ impl<'a> Parser<'a> {
             }
             Some(())
         }).is_some() {}
-        let text1 = &self.input[text1_start..self.pos];
-        let content = text1;
+        let content_end = self.pos;
         self.parse_katex_inline_end()?;
-        self.emit_leaf(SK::InlineKatex, ev2, self.pos);
+        self.emit_leaf(SK::InlineKatex, content_start, content_end);
 
         Some(())
     }
@@ -3821,7 +3829,7 @@ impl<'a> Parser<'a> {
             p.parse_email()?;
             let email_end = p.pos;
             let email = &p.input[email_start..email_end];
-            if !is_valid_autolink_tld(email) {
+            if !is_valid_autolink_tld(email, &[]) {
                 return None;
             }
             p.emit_text(email_start, email_end);
@@ -6080,15 +6088,39 @@ impl<'a> Parser<'a> {
     fn parse_color(&mut self) -> Option<()> {
         if !self.config.colors { return None; }
         self.expect_str("color:#")?;
+        let hex_start = self.pos;
         self.parse_color_rgba_tuple()?;
+        let hex_end = self.pos;
         self.negative_lookahead(|p| {
             p.parse_any_text()?;
             Some(())
         })?;
-                // JS: return color(...rgba);
-
+        self.emit_leaf(SK::Color, hex_start, hex_end);
 
         Some(())
+    }
+
+    fn parse_color_hex(hex: &str) -> ColorValue {
+        let nibble = |b: u8| -> u8 {
+            let v = match b {
+                b'0'..=b'9' => b - b'0',
+                b'a'..=b'f' => b - b'a' + 10,
+                b'A'..=b'F' => b - b'A' + 10,
+                _ => 0,
+            };
+            (v << 4) | v
+        };
+        let byte = |hi: u8, lo: u8| -> u8 {
+            (nibble(hi) & 0xf0) | (nibble(lo) & 0x0f)
+        };
+        let b = hex.as_bytes();
+        match b.len() {
+            8 => ColorValue { r: byte(b[0], b[1]), g: byte(b[2], b[3]), b: byte(b[4], b[5]), a: byte(b[6], b[7]) },
+            6 => ColorValue { r: byte(b[0], b[1]), g: byte(b[2], b[3]), b: byte(b[4], b[5]), a: 255 },
+            4 => ColorValue { r: nibble(b[0]), g: nibble(b[1]), b: nibble(b[2]), a: nibble(b[3]) },
+            3 => ColorValue { r: nibble(b[0]), g: nibble(b[1]), b: nibble(b[2]), a: 255 },
+            _ => ColorValue { r: 0, g: 0, b: 0, a: 255 },
+        }
     }
 
     /// PEG rule: ColorRGBATuple -> Inline
@@ -6544,6 +6576,10 @@ impl<'a> Parser<'a> {
                     });
                     pos += 1;
                 }
+                GreenEvent::LeafStr(SK::Katex, s, e) => {
+                    nodes.push(Node::Katex { value: self.input[*s..*e].to_string() });
+                    pos += 1;
+                }
                 GreenEvent::LeafEmoji(..) | GreenEvent::LeafEmojiStatic(..) | GreenEvent::LeafUnicodeEmoji(..) => {
                     let mut emoji_values = Vec::new();
                     while pos < self.events.len() {
@@ -6817,6 +6853,7 @@ impl<'a> Parser<'a> {
                         SK::MentionUser => Inline::MentionUser { value: Box::new(Self::plain(text)) },
                         SK::MentionChannel => Inline::MentionChannel { value: Box::new(Self::plain(text)) },
                         SK::InlineKatex => Inline::InlineKatex { value: text.to_string() },
+                        SK::Color => Inline::Color { value: Self::parse_color_hex(text) },
                         _ => Inline::Plain { value: text.to_string() },
                     };
                     inlines.push(inline);
@@ -7068,6 +7105,85 @@ mod tests {
     fn test_parse_empty() {
         let nodes = Parser::parse("", ParserConfig::default());
         assert!(!nodes.is_empty());
+    }
+
+    #[test]
+    fn test_config_colors() {
+        // Default: colors disabled
+        let off = serde_json::to_string(&Parser::parse("color:#ccc", ParserConfig::default())).unwrap();
+        assert!(!off.contains(r#""type":"COLOR""#), "off: {}", off);
+
+        let cfg = ParserConfig { colors: true, ..ParserConfig::default() };
+        let rgb3 = serde_json::to_string(&Parser::parse("color:#ccc", cfg.clone())).unwrap();
+        assert!(rgb3.contains(r#""type":"COLOR""#) && rgb3.contains(r#""r":204,"g":204,"b":204,"a":255"#), "rgb3: {}", rgb3);
+
+        let rgba4 = serde_json::to_string(&Parser::parse("color:#1234", cfg.clone())).unwrap();
+        assert!(rgba4.contains(r#""r":17,"g":34,"b":51,"a":68"#), "rgba4: {}", rgba4);
+
+        let rgb6 = serde_json::to_string(&Parser::parse("color:#ff0000", cfg.clone())).unwrap();
+        assert!(rgb6.contains(r#""r":255,"g":0,"b":0,"a":255"#), "rgb6: {}", rgb6);
+
+        let rgba8 = serde_json::to_string(&Parser::parse("color:#c7c7c7c7", cfg.clone())).unwrap();
+        assert!(rgba8.contains(r#""r":199,"g":199,"b":199,"a":199"#), "rgba8: {}", rgba8);
+
+        let after_text = serde_json::to_string(&Parser::parse("text color:#ff0000", cfg.clone())).unwrap();
+        assert!(after_text.contains(r#""type":"COLOR""#), "after_text: {}", after_text);
+
+        // Trailing hex/text rejects Color rule per !AnyText
+        let invalid = serde_json::to_string(&Parser::parse("color:#c7c7c7c7c7", cfg)).unwrap();
+        assert!(!invalid.contains(r#""type":"COLOR""#), "invalid: {}", invalid);
+    }
+
+    #[test]
+    fn test_config_emoticons() {
+        let on = serde_json::to_string(&Parser::parse(":)", ParserConfig::default())).unwrap();
+        assert!(on.contains(r#""type":"EMOJI""#), "on: {}", on);
+
+        let off = serde_json::to_string(&Parser::parse(":)", ParserConfig { emoticons: false, ..ParserConfig::default() })).unwrap();
+        assert!(!off.contains(r#""type":"EMOJI""#), "off: {}", off);
+        assert!(off.contains(r#""value":":)""#), "off: {}", off);
+    }
+
+    #[test]
+    fn test_config_katex() {
+        let off = serde_json::to_string(&Parser::parse(r"\(x^2\) and $a^2$", ParserConfig::default())).unwrap();
+        assert!(!off.contains(r#"KATEX"#), "off: {}", off);
+
+        let paren = ParserConfig { katex_parenthesis: true, ..ParserConfig::default() };
+        let inline_p = serde_json::to_string(&Parser::parse(r"\(x^2 + y^2\)", paren.clone())).unwrap();
+        assert!(inline_p.contains(r#""type":"INLINE_KATEX","value":"x^2 + y^2""#), "inline_p: {}", inline_p);
+
+        let block_p = serde_json::to_string(&Parser::parse(r"\[x^2 + y^2\]", paren)).unwrap();
+        assert!(block_p.contains(r#""type":"KATEX","value":"x^2 + y^2""#), "block_p: {}", block_p);
+
+        let dollar = ParserConfig { katex_dollar: true, ..ParserConfig::default() };
+        let inline_d = serde_json::to_string(&Parser::parse("$a^2 + b^2$", dollar.clone())).unwrap();
+        assert!(inline_d.contains(r#""type":"INLINE_KATEX","value":"a^2 + b^2""#), "inline_d: {}", inline_d);
+
+        let block_d = serde_json::to_string(&Parser::parse("$$a^2 + b^2$$", dollar)).unwrap();
+        assert!(block_d.contains(r#""type":"KATEX","value":"a^2 + b^2""#), "block_d: {}", block_d);
+    }
+
+    #[test]
+    fn test_config_custom_domains() {
+        let off = serde_json::to_string(&Parser::parse("gitlab.local", ParserConfig::default())).unwrap();
+        assert!(!off.contains(r#""type":"LINK""#), "off: {}", off);
+
+        let cfg = ParserConfig {
+            custom_domains: vec!["local".to_string(), "intranet".to_string(), "myhost.corp".to_string()],
+            ..ParserConfig::default()
+        };
+        for valid in ["gitlab.local", "sub.gitlab.local", "https://internaltool.intranet/path", "sub.myhost.corp"] {
+            let res = serde_json::to_string(&Parser::parse(valid, cfg.clone())).unwrap();
+            assert!(res.contains(r#""type":"LINK""#), "expected link for {}: {}", valid, res);
+        }
+        for invalid in ["internaltool.testt", "badmyhost.corp"] {
+            let res = serde_json::to_string(&Parser::parse(invalid, cfg.clone())).unwrap();
+            assert!(!res.contains(r#""type":"LINK""#), "expected plain for {}: {}", invalid, res);
+        }
+        // customDomains applies to autolinked URLs, not emails
+        let email = serde_json::to_string(&Parser::parse("user@gitlab.local", cfg)).unwrap();
+        assert!(!email.contains(r#""type":"LINK""#), "email should not use customDomains: {}", email);
     }
 
     #[test]
