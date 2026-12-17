@@ -1,4 +1,4 @@
-FROM node:26.15.0-alpine3.24 AS builder
+FROM node:26.15.1-alpine3.24 AS builder
 
 ARG SERVICE
 
@@ -51,7 +51,7 @@ RUN set -eu; cd /app; \
     done; \
     find packages ee/packages ee/apps \( -name '*.js.map' -o -name '*.d.ts' \) -delete
 
-FROM node:26.15.0-alpine3.24 AS release-standard
+FROM node:26.15.1-alpine3.24 AS release-standard
 
 ARG SERVICE
 
@@ -78,7 +78,7 @@ EXPOSE 3000 9458
 
 CMD ["node", "src/service.js"]
 
-FROM rocketchat/dhi-node:26.15.0-alpine3.24-fips AS release-fips
+FROM rocketchat/dhi-node:26.15.1-alpine3.24-fips AS release-fips
 ARG SERVICE
 ENV NODE_ENV=production \
     PORT=3000
