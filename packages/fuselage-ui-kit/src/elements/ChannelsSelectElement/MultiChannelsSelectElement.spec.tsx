@@ -71,7 +71,7 @@ describe('UiKit MultiChannelsSelect Element', () => {
 	it('should open the channels selector', async () => {
 		renderElement();
 		const input = await screen.findByRole('textbox');
-		input.focus();
+		await userEvent.click(input, { delay: null });
 
 		expect(await screen.findByRole('listbox')).toBeInTheDocument();
 	});
@@ -80,7 +80,7 @@ describe('UiKit MultiChannelsSelect Element', () => {
 		renderElement();
 		const input = await screen.findByRole('textbox');
 
-		input.focus();
+		await userEvent.click(input, { delay: null });
 
 		const option1 = (await screen.findAllByRole('option'))[0];
 		await userEvent.click(option1, { delay: null });
@@ -97,7 +97,7 @@ describe('UiKit MultiChannelsSelect Element', () => {
 		renderElement();
 		const input = await screen.findByRole('textbox');
 
-		input.focus();
+		await userEvent.click(input, { delay: null });
 
 		const option1 = (await screen.findAllByRole('option'))[0];
 		await userEvent.click(option1, { delay: null });

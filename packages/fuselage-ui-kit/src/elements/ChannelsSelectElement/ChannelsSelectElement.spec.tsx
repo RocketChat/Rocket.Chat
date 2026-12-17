@@ -72,7 +72,7 @@ describe('UiKit ChannelsSelect Element', () => {
 	it('should open the channel selector', async () => {
 		renderElement();
 		const input = await screen.findByRole('textbox');
-		input.focus();
+		await userEvent.click(input, { delay: null });
 
 		expect(await screen.findByRole('listbox')).toBeInTheDocument();
 	});
@@ -81,7 +81,7 @@ describe('UiKit ChannelsSelect Element', () => {
 		renderElement();
 		const input = await screen.findByRole('textbox');
 
-		input.focus();
+		await userEvent.click(input, { delay: null });
 
 		const option = (await screen.findAllByRole('option'))[0];
 		await userEvent.click(option, { delay: null });

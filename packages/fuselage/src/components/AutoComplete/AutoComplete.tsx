@@ -161,14 +161,19 @@ function AutoComplete<TLabel = ReactNode>({
 			invalid={!!error}
 			disabled={disabled}
 			ref={containerRef}
-			onClick={useStableCallback(() => innerRef.current?.focus())}
+			onClick={useStableCallback(() => {
+				innerRef.current?.focus();
+				show();
+			})}
 		>
 			<AutoCompleteGroup>
 				<AutoCompleteInput
 					ref={mergedRefs}
-					onChange={useStableCallback((e: ChangeEvent<HTMLInputElement>) => setFilter?.(e.currentTarget.value))}
+					onChange={useStableCallback((e: ChangeEvent<HTMLInputElement>) => {
+						setFilter?.(e.currentTarget.value);
+						show();
+					})}
 					onBlur={handleOnBlur}
-					onFocus={show}
 					onKeyDown={handleKeyDown}
 					placeholder={optionsAreVisible === AnimatedVisibility.HIDDEN || !value ? placeholder : undefined}
 					value={filter}
