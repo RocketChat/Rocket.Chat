@@ -8,7 +8,7 @@ import type {
 } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import { Messages, Subscriptions } from '@rocket.chat/models';
-import { escapeHTML, isTruthy } from '@rocket.chat/tools';
+import { escapeHTML, escapeRegExp, isTruthy } from '@rocket.chat/tools';
 import _ from 'underscore';
 
 import { settings } from '../../settings';
@@ -239,7 +239,10 @@ export abstract class AutoTranslate {
 
 		if (message.mentions && message.mentions.length > 0) {
 			message.mentions.forEach((mention) => {
-				message.msg = message.msg.replace(new RegExp(`(@${mention.username})`, 'gm'), (match) => {
+				if (!mention.username) {
+					return;
+				}
+				message.msg = message.msg.replace(new RegExp(`(@${escapeRegExp(mention.username)})`, 'gm'), (match) => {
 					const token = `<i class=notranslate>{${count++}}</i>`;
 					message.tokens?.push({
 						token,
@@ -252,7 +255,10 @@ export abstract class AutoTranslate {
 
 		if (message.channels && message.channels.length > 0) {
 			message.channels.forEach((channel) => {
-				message.msg = message.msg.replace(new RegExp(`(#${channel.name})`, 'gm'), (match) => {
+				if (!channel.name) {
+					return;
+				}
+				message.msg = message.msg.replace(new RegExp(`(#${escapeRegExp(channel.name)})`, 'gm'), (match) => {
 					const token = `<i class=notranslate>{${count++}}</i>`;
 					message.tokens?.push({
 						token,
