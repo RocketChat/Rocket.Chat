@@ -138,6 +138,35 @@ it('reports nothing for a window that said its call moved somewhere else', async
 	expect(leave).not.toHaveBeenCalled();
 });
 
+// Clicking Join again for the same call only focuses its window, which is still the one that lost the call.
+it('still reports nothing when the call held somewhere else is asked for again', async () => {
+	const { watch } = renderWatch();
+	const target = fakeWindow();
+
+	act(() => watch('the-call', target));
+	sayCallHeld(true);
+	act(() => watch('the-call', target));
+
+	(target as { closed: boolean }).closed = true;
+	await settle(2_000);
+
+	expect(leave).not.toHaveBeenCalled();
+});
+
+it('reports leaving another call the window went on to', async () => {
+	const { watch } = renderWatch();
+	const target = fakeWindow();
+
+	act(() => watch('the-call', target));
+	sayCallHeld(true);
+	act(() => watch('another-call', target));
+
+	(target as { closed: boolean }).closed = true;
+	await settle(2_000);
+
+	expect(leave).toHaveBeenCalledWith({ callId: 'another-call' });
+});
+
 // Rejoining from the window that lost the call takes it back, and that window closing is a leave again.
 it('reports leaving for a window that took its call back', async () => {
 	const { watch } = renderWatch();

@@ -78,6 +78,11 @@ const renderJoined = async () => {
 
 const fail = (failure: WindowFailure) => act(() => call.onFailed(failure));
 
+const hidePage = () =>
+	act(() => {
+		window.dispatchEvent(new Event('pagehide'));
+	});
+
 beforeEach(() => {
 	jest.clearAllMocks();
 });
@@ -129,21 +134,40 @@ it('reports no departure from a window that lost the call to another device', as
 	fail(WindowFailure.JoinedElsewhere);
 	await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('joined-elsewhere'));
 
-	act(() => {
-		window.dispatchEvent(new Event('pagehide'));
-	});
+	hidePage();
 
 	expect(leave).not.toHaveBeenCalled();
 	// The window that opened this one watches it, and would report the leave itself otherwise.
 	expect(tellOpenerCallHolder).toHaveBeenCalledWith(callId, true);
 });
 
-it('tells the window that opened it when it takes the call back', async () => {
+// Asking for the call back is not having it: the other device holds it until this window is connected again, and
+// a rejoin that fails on the way leaves it there.
+it('reports no departure while the call is still being taken back', async () => {
 	await renderJoined();
 	fail(WindowFailure.JoinedElsewhere);
 	await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('joined-elsewhere'));
 
 	await userEvent.click(screen.getByRole('button', { name: 'rejoin' }));
+	await waitFor(() => expect(call.connect).toBe(true));
+	hidePage();
+
+	expect(leave).not.toHaveBeenCalled();
+	expect(tellOpenerCallHolder).not.toHaveBeenCalledWith(callId, false);
+});
+
+it('has the call back once it is connected to it again, and tells the window that opened it', async () => {
+	await renderJoined();
+	fail(WindowFailure.JoinedElsewhere);
+	await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('joined-elsewhere'));
+
+	await userEvent.click(screen.getByRole('button', { name: 'rejoin' }));
+	await waitFor(() => expect(call.connect).toBe(true));
+	act(() => call.onConnected());
 
 	expect(tellOpenerCallHolder).toHaveBeenLastCalledWith(callId, false);
+
+	hidePage();
+
+	expect(leave).toHaveBeenCalledWith({ callId });
 });

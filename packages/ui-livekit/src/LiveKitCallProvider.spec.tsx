@@ -108,15 +108,24 @@ jest.mock('./useCallDeviceSwitching', () => ({
 const mockedUseLiveKitRoom = jest.mocked(useLiveKitRoom);
 
 const renderProvider = () => {
+	const onCallConnected = jest.fn();
 	const onLeft = jest.fn();
 	const onFailed = jest.fn();
 	render(
-		<LiveKitCallProvider callId='call1' connect onLeft={onLeft} onFailed={onFailed} rnnoiseBaseUrl='/video-conference/assets/rnnoise'>
+		<LiveKitCallProvider
+			callId='call1'
+			connect
+			onConnected={onCallConnected}
+			onLeft={onLeft}
+			onFailed={onFailed}
+			rnnoiseBaseUrl='/video-conference/assets/rnnoise'
+		>
 			<div />
 		</LiveKitCallProvider>,
 	);
 	const { onError, onConnected, onDisconnected } = mockedUseLiveKitRoom.mock.calls[mockedUseLiveKitRoom.mock.calls.length - 1][0];
 	return {
+		onCallConnected,
 		onLeft,
 		onFailed,
 		onError: onError as (error: Error) => void,
@@ -130,6 +139,16 @@ beforeEach(() => {
 	room.state = ConnectionState.Disconnected;
 	sharing = undefined;
 	screenAudioTrack.isMuted = false;
+});
+
+it('says when it is connected to the call', () => {
+	const { onCallConnected, onConnected } = renderProvider();
+
+	expect(onCallConnected).not.toHaveBeenCalled();
+
+	act(() => onConnected());
+
+	expect(onCallConnected).toHaveBeenCalledTimes(1);
 });
 
 it('reports a call it could not connect to, without leaving it', () => {

@@ -44,6 +44,7 @@ export type LiveKitCallProviderProps = {
 	connect: boolean;
 	/** How the preflight left the devices, read as the call connects. */
 	preferences?: { mic?: boolean; cam?: boolean; micId?: string; camId?: string; speakerId?: string };
+	onConnected: () => void;
 	onLeft: () => void;
 	onFailed: (failure: WindowFailure) => void;
 	/** Where the workspace serves RNNoise's worklet and WebAssembly from. */
@@ -74,6 +75,7 @@ export const LiveKitCallProvider = ({
 	callId,
 	connect,
 	preferences,
+	onConnected: onCallConnected,
 	onLeft,
 	onFailed,
 	rnnoiseBaseUrl,
@@ -119,6 +121,7 @@ export const LiveKitCallProvider = ({
 	const onConnected = useStableCallback(() => {
 		wasConnected.current = true;
 		setStartedAt(new Date());
+		onCallConnected();
 	});
 
 	const onDisconnected = useStableCallback((reason?: DisconnectReason) => {

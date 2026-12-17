@@ -7,6 +7,8 @@ export type EmbeddedCallProviderProps = {
 	connect: boolean;
 	/** How the preflight left the devices, read as the call connects. */
 	preferences?: { mic?: boolean; cam?: boolean; micId?: string; camId?: string; speakerId?: string };
+	/** This window is in the call: connected to it, which takes it from anywhere else the reader had it. */
+	onConnected: () => void;
 	/** The reader chose to leave. */
 	onLeft: () => void;
 	/** The call stopped without the reader asking: it could not be reached, or it went from under them. */

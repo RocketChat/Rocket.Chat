@@ -58,9 +58,12 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 	useConfinedNavigation({ onOpenThread: room.tmid ? undefined : setOpenThread });
 
 	const [dropped, setDropped] = useState<WindowFailure>();
+	// From another device taking the call until this window is connected to it again: asking to rejoin is not
+	// having it back, and a rejoin that fails leaves the call where it went.
+	const [heldElsewhere, setHeldElsewhere] = useState(false);
 
-	// Joined somewhere else, they are still in the call, so this window going is no departure of theirs.
-	const { leaveNow } = useLeaveConferenceOnClose(callId, dropped === WindowFailure.JoinedElsewhere ? 'none' : conference.departure);
+	// Held somewhere else, they are still in the call, so this window going is no departure of theirs.
+	const { leaveNow } = useLeaveConferenceOnClose(callId, heldElsewhere ? 'none' : conference.departure);
 
 	useConferencePresenceLease(callId, conference.joined);
 	useConferenceSubscription(room.rid);
@@ -137,20 +140,22 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 			void drop();
 
 			if (failure === WindowFailure.JoinedElsewhere) {
+				setHeldElsewhere(true);
 				tellOpenerCallHolder(callId, true);
 			}
 		},
 		[callId, drop],
 	);
 
-	const rejoin = useCallback(() => {
-		if (dropped === WindowFailure.JoinedElsewhere) {
-			tellOpenerCallHolder(callId, false);
-		}
+	const onCallConnected = useCallback(() => {
+		setHeldElsewhere(false);
+		tellOpenerCallHolder(callId, false);
+	}, [callId]);
 
+	const rejoin = useCallback(() => {
 		setDropped(undefined);
 		join({ state: preferences });
-	}, [callId, dropped, join, preferences]);
+	}, [join, preferences]);
 
 	const thread = useMemo(
 		() => ({
@@ -289,6 +294,7 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 				callId={callId}
 				connect={conference.joined && embedded}
 				preferences={callPreferences}
+				onConnected={onCallConnected}
 				onLeft={leaveNow}
 				onFailed={onCallFailed}
 			>

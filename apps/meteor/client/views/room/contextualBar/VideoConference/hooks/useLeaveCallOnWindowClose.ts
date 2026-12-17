@@ -48,6 +48,8 @@ export const useLeaveCallOnWindowClose = () => {
 
 	return useCallback(
 		(callId: string, target: Window | null | undefined) => {
+			// Asking for a call again only focuses its window, which says nothing new about where the call is held.
+			const stillHeldElsewhere = watchedCall.current === callId && heldElsewhere.current;
 			stop();
 
 			// No window to watch: the desktop app manages its own, and a blocked popup never opened one.
@@ -56,6 +58,7 @@ export const useLeaveCallOnWindowClose = () => {
 			}
 
 			watchedCall.current = callId;
+			heldElsewhere.current = stillHeldElsewhere;
 			watching.current = setInterval(() => {
 				if (!target.closed) {
 					return;
