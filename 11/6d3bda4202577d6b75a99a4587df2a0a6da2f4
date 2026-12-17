@@ -1,0 +1,19 @@
+ee/packages/federation-matrix/tests/scripts/run-integration-tests.sh
+  s_0675b5a34fdb93::t_32d8e3abf969d1 224-227,229-232
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "116d3bda4202577d6b75a99a4587df2a0a6da2f4",
+  "prompts": {},
+  "sessions": {
+    "s_0675b5a34fdb93": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d74fd51a-a2d2-40a5-be8a-11b1bddf2288",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
