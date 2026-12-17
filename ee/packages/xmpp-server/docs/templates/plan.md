@@ -14,7 +14,8 @@ satisfies.
 ## Risks
 
 What could break, which peers or clients could disagree with the chosen interpretation
-of the standard, which data could be left in a bad state if the work stops halfway.
+of the standard, which data could be left in a bad state if the work stops halfway. Not
+behaviour waiting to be confirmed: that goes into the spec before this plan is committed.
 
 ## Proof
 
