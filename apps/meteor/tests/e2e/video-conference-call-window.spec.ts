@@ -122,7 +122,12 @@ test.describe('video conference call window', () => {
 		await Promise.all(
 			auxSessions.map(async (auxPage) => {
 				const context = auxPage.context();
-				await Promise.all(context.pages().map((auxWindow) => auxWindow.close()));
+				await Promise.all(
+					context
+						.pages()
+						.filter((auxWindow) => auxWindow !== auxPage)
+						.map((auxWindow) => auxWindow.close()),
+				);
 				await context.close();
 			}),
 		);
