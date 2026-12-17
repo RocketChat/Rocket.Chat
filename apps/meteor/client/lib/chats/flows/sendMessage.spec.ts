@@ -159,4 +159,38 @@ describe('sendMessage', () => {
 		expect(clear).not.toHaveBeenCalled();
 		expect(mockedPost).not.toHaveBeenCalled();
 	});
+
+	it('should not preserve quote attachments when editing an e2e message', async () => {
+		const quoteAttachment = { message_link: 'https://example.com/channel/general?msg=quoted1', text: 'quoted' };
+		const fileAttachment = { title: 'file.txt', title_link: '/file-upload/123/file.txt' };
+		const original = {
+			_id: 'e2e1',
+			rid: 'r1',
+			t: 'e2e',
+			msg: '[ ](https://example.com/channel/general?msg=quoted1) edited',
+			attachments: [quoteAttachment, fileAttachment],
+		};
+		const composed = { _id: 'e2e1', rid: 'r1', msg: '[ ](https://example.com/channel/general?msg=quoted1) edited' };
+
+		mockedOnClientBeforeSendMessage.mockImplementation(async (msg) => msg);
+
+		const chat = {
+			...createChat().chat,
+			currentEditingMessage: { getMID: () => 'e2e1', stop: jest.fn() },
+			data: {
+				isSubscribedToRoom: jest.fn().mockResolvedValue(true),
+				composeMessage: jest.fn().mockResolvedValue(composed),
+				findMessageByID: jest.fn().mockResolvedValue(original),
+			},
+			flows: { processMessageEditing: jest.fn().mockResolvedValue(true) },
+		} as unknown as ChatAPI;
+
+		await sendMessage(chat, { text: '[ ](https://example.com/channel/general?msg=quoted1) edited' });
+
+		expect(mockedOnClientBeforeSendMessage).toHaveBeenCalledWith(
+			expect.objectContaining({
+				attachments: [fileAttachment],
+			}),
+		);
+	});
 });
