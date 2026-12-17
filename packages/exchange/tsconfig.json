@@ -2,6 +2,7 @@
 	"extends": "@rocket.chat/tsconfig/base.json",
 	"compilerOptions": {
 		"rootDir": "src",
+		"types": ["node", "jest", "chai-as-promised"],
 	},
-	"include": ["src", "tests/types.d.ts"]
+	"include": ["src"]
 }
