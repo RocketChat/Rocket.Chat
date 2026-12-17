@@ -9,6 +9,7 @@ import { getRootUrlPathPrefix } from '../rootUrl';
 import { getURL } from '../utils/getURL';
 import { injectIntoBody, injectIntoHead } from './inject';
 import './clientEntry';
+import './page';
 import './scripts';
 
 export * from './inject';

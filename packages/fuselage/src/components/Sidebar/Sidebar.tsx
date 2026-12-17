@@ -13,15 +13,15 @@ export type SidebarProps = WebSectionProps<SidebarContract>;
 const sidebarFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'nav',
 	position: 'relative',
 	height: '100%',
-	color: '$rcx-font-default',
-	backgroundColor: '$rcx-surface-sidebar',
+	color: 'rcx-font-default',
+	backgroundColor: 'rcx-surface-sidebar',
 } as const;
 
 // end of generated

@@ -11,12 +11,12 @@ export type { ModalHeaderProps } from './ModalWebProps';
 const headerFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'header',
-	margin: '$space.x24',
+	margin: 'x24',
 } as const;
 
 const headerInnerFrame = {
@@ -25,13 +25,13 @@ const headerInnerFrame = {
 	wordWrap: 'inherit',
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
 	flexWrap: 'nowrap',
-	gap: '$space.x8',
+	gap: 'x8',
 } as const;
 
 // end of generated

@@ -40,6 +40,122 @@ const TEST_CONNECTION_SERVER_FAULTS: ReadonlySet<ExchangeErrorCode> = new Set(['
 API.v1.post(
 	'exchange.testConnection',
 	{
+		summary: 'Test Exchange Connection',
+		tags: ['Exchange'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Test whether Rocket.Chat can connect to Microsoft Exchange with the workspace <a href='https://docs.rocket.chat/docs/microsoft-exchange-integration' target='_blank'>Microsoft Exchange</a> server-to-server settings.
+
+Requires the \`outlook-calendar\` license module and the \`test-admin-options\` permission. Server-to-server sync must be enabled (\`Outlook_Calendar_Enabled\` on and Integration mode set to server-to-server).
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.1.0   | Added |`,
+		examples: {
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							provider: 'ews',
+							message: 'Exchange_Test_Connection_successful',
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Server Sync Disabled': {
+						value: {
+							success: false,
+							error: 'Exchange_Server_Sync_Disabled',
+						},
+					},
+					'Not Configured': {
+						value: {
+							success: false,
+							error: 'Exchange_Test_Connection_not_configured',
+						},
+					},
+					'Authentication Failed': {
+						value: {
+							success: false,
+							error: 'Exchange_Test_Connection_authentication_failed',
+						},
+					},
+					'Authorization Failed': {
+						value: {
+							success: false,
+							error: 'Exchange_Test_Connection_authorization_failed',
+						},
+					},
+					'Mailbox Not Found': {
+						value: {
+							success: false,
+							error: 'Exchange_Test_Connection_mailbox_not_found',
+						},
+					},
+					'Connection Failed': {
+						value: {
+							success: false,
+							error: 'Exchange_Test_Connection_connection_failed',
+						},
+					},
+					'Host Not Allowed': {
+						value: {
+							success: false,
+							error: 'Exchange_Test_Connection_host_not_allowed',
+						},
+					},
+					'NTLM Unavailable': {
+						value: {
+							success: false,
+							error: 'Exchange_Test_Connection_ntlm_unavailable',
+						},
+					},
+					'Endpoint Not Recognized': {
+						value: {
+							success: false,
+							error: 'Exchange_Test_Connection_endpoint_not_recognized',
+						},
+					},
+					'Rate Limited': {
+						value: {
+							success: false,
+							error: 'Exchange_Test_Connection_rate_limited',
+						},
+					},
+					'License Required': {
+						value: {
+							success: false,
+							error: 'This is an enterprise feature [error-action-not-allowed]',
+							errorType: 'error-action-not-allowed',
+						},
+					},
+				},
+				403: {
+					'Permission Error': {
+						value: {
+							success: false,
+							error: 'User does not have the permissions required for this action [error-unauthorized]',
+						},
+					},
+				},
+				500: {
+					'Unexpected Response': {
+						value: {
+							success: false,
+							error: 'Exchange_Test_Connection_unexpected_response',
+						},
+					},
+					'Sync State Invalid': {
+						value: {
+							success: false,
+							error: 'Exchange_Test_Connection_sync_state_invalid',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		permissionsRequired: ['test-admin-options'],
 		license: ['outlook-calendar'],
@@ -99,6 +215,79 @@ const USER_FIXABLE_SYNC_ERRORS: ReadonlySet<ExchangeErrorCode> = new Set([
 API.v1.post(
 	'exchange.syncMyCalendar',
 	{
+		summary: 'Sync My Exchange Calendar',
+		tags: ['Exchange'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Sync the authenticated user's Outlook calendar into Rocket.Chat through the <a href='https://docs.rocket.chat/docs/microsoft-exchange-integration' target='_blank'>Microsoft Exchange</a> server-to-server integration.
+
+Requires the \`outlook-calendar\` license module. Server-to-server sync must be enabled. Rate limited to 5 requests per minute per user.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.1.0   | Added |`,
+		examples: {
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							upserted: 2,
+							modified: 1,
+							deleted: 0,
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Server Sync Disabled': {
+						value: {
+							success: false,
+							error: 'Exchange_Server_Sync_Disabled',
+						},
+					},
+					'Email Not Verified': {
+						value: {
+							success: false,
+							error: 'Exchange_Sync_email_not_verified',
+						},
+					},
+					'Mailbox Not Found': {
+						value: {
+							success: false,
+							error: 'Exchange_Test_Connection_mailbox_not_found',
+						},
+					},
+					'Rate Limited': {
+						value: {
+							success: false,
+							error: 'Exchange_Test_Connection_rate_limited',
+						},
+					},
+					'Sync In Progress': {
+						value: {
+							success: false,
+							error: 'Exchange_Sync_in_progress',
+						},
+					},
+					'License Required': {
+						value: {
+							success: false,
+							error: 'This is an enterprise feature [error-action-not-allowed]',
+							errorType: 'error-action-not-allowed',
+						},
+					},
+				},
+				500: {
+					'Sync Failed': {
+						value: {
+							success: false,
+							error: 'Outlook_Sync_Failed',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		license: ['outlook-calendar'],
 		// Every call is a full window fetch against the tenant, so this is deliberately tighter than a read
@@ -152,6 +341,75 @@ API.v1.post(
 API.v1.post(
 	'exchange.syncMyContacts',
 	{
+		summary: 'Sync My Exchange Contacts',
+		tags: ['Exchange'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Sync the authenticated user's Outlook contacts into Rocket.Chat through the <a href='https://docs.rocket.chat/docs/microsoft-exchange-integration' target='_blank'>Microsoft Exchange</a> server-to-server integration.
+
+Requires the \`outlook-calendar\` license module. Server-to-server sync and contact sync must both be enabled (\`Exchange_Contacts_Sync_Enabled\`). Rate limited to 3 requests per minute per user.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.1.0   | Added |`,
+		examples: {
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							folders: 1,
+							upserted: 12,
+							modified: 3,
+							deleted: 1,
+							pruned: 0,
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Server Sync Disabled': {
+						value: {
+							success: false,
+							error: 'Exchange_Server_Sync_Disabled',
+						},
+					},
+					'Contacts Sync Disabled': {
+						value: {
+							success: false,
+							error: 'Exchange_Contacts_Sync_Disabled',
+						},
+					},
+					'Email Not Verified': {
+						value: {
+							success: false,
+							error: 'Exchange_Sync_email_not_verified',
+						},
+					},
+					'Sync In Progress': {
+						value: {
+							success: false,
+							error: 'Exchange_Sync_in_progress',
+						},
+					},
+					'License Required': {
+						value: {
+							success: false,
+							error: 'This is an enterprise feature [error-action-not-allowed]',
+							errorType: 'error-action-not-allowed',
+						},
+					},
+				},
+				500: {
+					'Sync Failed': {
+						value: {
+							success: false,
+							error: 'Outlook_contact_sync_failed',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		license: ['outlook-calendar'],
 		rateLimiterOptions: { numRequestsAllowed: 3, intervalTimeInMS: 60000 },

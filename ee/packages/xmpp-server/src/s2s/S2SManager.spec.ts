@@ -81,7 +81,9 @@ describe('S2SManager reconnection', () => {
 		await manager.startListener();
 
 		try {
-			await expect(manager.sendStanza(message(1))).rejects.toThrow();
+			const rejection = await manager.sendStanza(message(1)).catch((error: unknown) => error);
+			expect(rejection).toBeInstanceOf(ConnectionFailedError);
+			expect((rejection as Error).cause).toEqual(new Error('unreachable'));
 		} finally {
 			await manager.stopAll();
 		}

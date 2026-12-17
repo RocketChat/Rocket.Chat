@@ -20,16 +20,16 @@ const barFrame = {
 	render: 'nav',
 	justifyContent: 'space-between',
 	width: '100%',
-	paddingBlock: '$space.x8',
-	paddingInline: '$space.x16',
+	paddingBlock: 'x8',
+	paddingInline: 'x16',
 	borderBlockEndStyle: 'solid',
-	borderBlockEndColor: '$rcx-stroke-light',
+	borderBlockEndColor: 'rcx-stroke-light',
 	borderBlockEndWidth: 1,
-	backgroundColor: '$rcx-surface-sidebar',
+	backgroundColor: 'rcx-surface-sidebar',
 } as const;
 
 const barCompact = {
-	paddingInline: '$space.x8',
+	paddingInline: 'x8',
 } as const;
 
 // end of generated

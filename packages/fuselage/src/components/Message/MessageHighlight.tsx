@@ -17,7 +17,7 @@ const messageHighlightFrame = {
 	wordWrap: 'inherit',
 	fontWeight: '500',
 	borderRadius: {
-		'focus-visible': '$radius.medium',
+		'focus-visible': 'medium',
 	},
 	outlineWidth: {
 		'focus-visible': 1,
@@ -26,24 +26,24 @@ const messageHighlightFrame = {
 		'focus-visible': 'solid',
 	},
 	outlineColor: {
-		'focus-visible': '$rcx-stroke-highlight',
+		'focus-visible': 'rcx-stroke-highlight',
 	},
 	boxShadow: {
-		'focus-visible': '0 0 0 3px $rcx-stroke-extra-light-highlight',
+		'focus-visible': '0 0 0 3px rcx-stroke-extra-light-highlight',
 	},
 } as const;
 const messageHighlightTones = {
 	critical: {
-		color: '$rcx-status-font-on-danger',
+		color: 'rcx-status-font-on-danger',
 	},
 	relevant: {
-		color: '$rcx-status-font-on-service-1',
+		color: 'rcx-status-font-on-service-1',
 	},
 	other: {
-		color: '$rcx-status-font-on-warning',
+		color: 'rcx-status-font-on-warning',
 	},
 	link: {
-		color: '$rcx-status-font-on-info',
+		color: 'rcx-status-font-on-info',
 	},
 } as const;
 const messageHighlightPressable = {

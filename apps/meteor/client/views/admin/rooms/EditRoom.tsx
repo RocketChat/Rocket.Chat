@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 import AbacAttributesRemovalWarning from '../../../components/ABAC/AbacAttributesRemovalWarning';
 import RoomAvatarEditor from '../../../components/avatar/RoomAvatarEditor';
 import ModalCalloutContent from '../../../components/ModalCalloutContent';
+import { getRoomTypeHint } from '../../../lib/rooms/getRoomTypeHint';
 import { roomCoordinator } from '../../../lib/rooms/roomCoordinator';
 import { useArchiveRoom } from '../../hooks/roomActions/useArchiveRoom';
 import { useDeleteRoom } from '../../hooks/roomActions/useDeleteRoom';
@@ -278,7 +279,7 @@ const EditRoom = ({ room, onChange, onDelete, onClose }: EditRoomProps) => {
 										/>
 									</FieldRow>
 									<FieldHint id={`${roomTypeField}-hint`}>
-										{isAbacManaged ? t('ABAC_Managed_Room_Stays_Private_Hint') : t('Just_invited_people_can_access_this_channel')}
+										{isAbacManaged ? t('ABAC_Managed_Room_Stays_Private_Hint') : t(getRoomTypeHint(room, roomType))}
 									</FieldHint>
 								</Field>
 							)}

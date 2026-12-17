@@ -16,18 +16,16 @@ When developing new endpoints or modifying existing ones, follow these guideline
 2. **Optional Input Validation**: Optionally, you can validate your input parameters (query and body) using AJV schemas. This helps ensure that the incoming request data adheres to the defined schema.
 3. **Validation in Test Environments**: When an endpoint is created or changed, the response will be validated in TEST environments. If the response does not match the schema, an error will be thrown.
 
-### Deprecation Notice
+### Registering Routes
 
-The `addRoute` method is now deprecated. Instead, use the following methods available inside the API instance:
+Routes are registered with the methods available inside the API instance:
 
 - `.get`
 - `.post`
 - `.put`
 - `.delete`
 
-These methods provide a more structured and clear approach to defining your API endpoints.
-
-The `validateParams` property is now deprecated. Instead, use the `query` and `body` properties to validate the inputs to your endpoints. This change provides a more structured and clear approach to input validation.
+Inputs are validated with the `query` and `body` properties.
 
 ### Example
 

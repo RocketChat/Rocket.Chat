@@ -33,7 +33,9 @@ export interface IInsertContactAvatarParams {
 export interface IUploadService {
 	uploadFile(params: IUploadFileParams): Promise<IUpload>;
 	sendFileMessage(params: ISendFileMessageParams): Promise<boolean | undefined>;
-	sendFileLivechatMessage(params: ISendFileLivechatMessageParams): Promise<boolean | undefined>;
+	sendFileLivechatMessage(
+		params: ISendFileLivechatMessageParams,
+	): Promise<(Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }) | false>;
 	getFileBuffer({ file }: { file: IUpload }): Promise<Buffer>;
 	extractMetadata(file: IUpload): Promise<{ height?: number; width?: number; format?: string }>;
 	parseFileIntoMessageAttachments(file: Partial<IUpload>, roomId: string, user: IUser): Promise<FilesAndAttachments>;

@@ -20,9 +20,9 @@ const messageNameContainerFrame = {
 	flexShrink: 0,
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
-	color: '$rcx-font-titles-labels',
+	color: 'rcx-font-titles-labels',
 	borderRadius: {
-		'focus-visible': '$radius.medium',
+		'focus-visible': 'medium',
 	},
 	outlineWidth: {
 		'focus-visible': 1,
@@ -31,10 +31,10 @@ const messageNameContainerFrame = {
 		'focus-visible': 'solid',
 	},
 	outlineColor: {
-		'focus-visible': '$rcx-stroke-highlight',
+		'focus-visible': 'rcx-stroke-highlight',
 	},
 	boxShadow: {
-		'focus-visible': '0 0 0 3px $rcx-stroke-extra-light-highlight',
+		'focus-visible': '0 0 0 3px rcx-stroke-extra-light-highlight',
 	},
 } as const;
 const messageNameContainerInHeader = {

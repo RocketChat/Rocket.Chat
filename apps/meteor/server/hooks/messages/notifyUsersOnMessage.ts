@@ -127,13 +127,14 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom, threadPa
 		onlyRead: !toAll && !toHere && !unreadAllMessages,
 	}).toArray();
 
-	// Give priority to user mentions over group mentions
 	if (roomMentionIds.length) {
-		await Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds(room._id, roomMentionIds, 1, userMentionInc, message.u._id);
-	} else if (toAll || toHere) {
+		const mentionedUnreadInc = toAll || toHere ? Math.max(userMentionInc, groupMentionInc) : userMentionInc;
+		await Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds(room._id, roomMentionIds, 1, mentionedUnreadInc, message.u._id);
+	}
+	if (toAll || toHere) {
 		await Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserIds(
 			room._id,
-			[message.u._id, ...unreadInThreadUserIds],
+			[message.u._id, ...roomMentionIds, ...unreadInThreadUserIds],
 			message.u._id,
 			1,
 			groupMentionInc,
@@ -173,7 +174,7 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom, threadPa
 				open: true,
 				...(shouldIncUnread && { unread: sub.unread + 1 }),
 				...(hasUserMention && { userMentions: sub.userMentions + 1 }),
-				...(getsRoomCounters && (toAll || toHere) && { groupMentions: sub.groupMentions + 1 }),
+				...(getsRoomCounters && !hasUserMention && (toAll || toHere) && { groupMentions: sub.groupMentions + 1 }),
 			},
 			'updated',
 		);

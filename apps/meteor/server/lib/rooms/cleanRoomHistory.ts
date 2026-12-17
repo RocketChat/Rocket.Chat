@@ -213,7 +213,7 @@ export async function cleanRoomHistory({
 		ignoreThreads,
 		discussionOriginIds,
 		{
-			projection: { pinned: 1, files: 1 },
+			projection: { pinned: 1, file: 1, files: 1 },
 			limit,
 		},
 	);
@@ -244,9 +244,8 @@ export async function cleanRoomHistory({
 	for await (const document of cursor) {
 		const uploadsStore = FileUpload.getStore('Uploads');
 
-		if (document.files) {
-			await Promise.all(document.files.map((file) => uploadsStore.deleteById(file._id)));
-		}
+		const fileIds = new Set([document.file, ...(document.files ?? [])].flatMap((file) => file?._id ?? []));
+		await Promise.all([...fileIds].map((fileId) => uploadsStore.deleteById(fileId)));
 
 		fileCount++;
 		if (originIds.has(document._id)) {

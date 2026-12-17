@@ -2140,6 +2140,50 @@ describe('[Chat]', () => {
 					expect(res.body).to.have.nested.property('message.msg', expectedMsg);
 				});
 		});
+
+		describe('a group mention together with a user mention', () => {
+			let sender: TestUser<IUser>;
+			let mentioned: TestUser<IUser>;
+			let member: TestUser<IUser>;
+			let senderCredentials: Credentials;
+			let mentionedCredentials: Credentials;
+			let memberCredentials: Credentials;
+			let channel: IRoom;
+
+			before(async () => {
+				[sender, mentioned, member] = await Promise.all([createUser(), createUser(), createUser()]);
+				[senderCredentials, mentionedCredentials, memberCredentials] = await Promise.all([
+					login(sender.username, password),
+					login(mentioned.username, password),
+					login(member.username, password),
+				]);
+				channel = (
+					await createRoom({
+						type: 'c',
+						name: `group-and-user-mention-${Date.now()}`,
+						members: [sender.username, mentioned.username, member.username],
+					})
+				).body.channel;
+			});
+
+			after(() =>
+				Promise.all([deleteRoom({ type: 'c', roomId: channel._id }), deleteUser(sender), deleteUser(mentioned), deleteUser(member)]),
+			);
+
+			it('should count the user mention for the mentioned user and the group mention for everyone else', async () => {
+				await sendMessage({
+					message: { rid: channel._id, msg: `@all @${mentioned.username} hello` },
+					requestCredentials: senderCredentials,
+				}).expect(200);
+
+				const [mentionedSubscription, memberSubscription] = await Promise.all([
+					getSubscriptionByRoomId(channel._id, mentionedCredentials),
+					getSubscriptionByRoomId(channel._id, memberCredentials),
+				]);
+				expect(mentionedSubscription).to.include({ unread: 1, userMentions: 1, groupMentions: 0 });
+				expect(memberSubscription).to.include({ unread: 1, userMentions: 0, groupMentions: 1 });
+			});
+		});
 	});
 
 	describe('/chat.update', () => {

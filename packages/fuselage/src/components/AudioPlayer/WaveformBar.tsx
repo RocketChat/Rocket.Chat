@@ -7,21 +7,21 @@ import { openStyle } from '../../helpers/openStyle';
 const waveformBar = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 0,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'span',
 	width: 3,
-	borderRadius: '$radius.full',
+	borderRadius: 'full',
 } as const;
 
 const waveformBarPlayed = {
 	true: {
-		backgroundColor: '$rcx-badge-background-level-2',
+		backgroundColor: 'rcx-badge-background-level-2',
 	},
 	false: {
-		backgroundColor: '$rcx-badge-background-level-1',
+		backgroundColor: 'rcx-badge-background-level-1',
 	},
 } as const;
 
