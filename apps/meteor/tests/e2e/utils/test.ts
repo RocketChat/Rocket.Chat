@@ -9,6 +9,8 @@ import { test as baseTest, request as baseRequest } from '@playwright/test';
 
 import { BASE_API_URL, API_PREFIX, ADMIN_CREDENTIALS } from '../config/constants';
 import { Users } from '../fixtures/userStates';
+import type { FileCoverage } from './coverage';
+import { installCoverage, restoreCoverage } from './coverage';
 
 const PATH_NYC_OUTPUT = path.join(process.cwd(), '.nyc_output');
 
@@ -25,12 +27,7 @@ export type BaseTest = {
 	};
 	makeAxeBuilder: () => AxeBuilder;
 };
-declare global {
-	interface Window {
-		collectIstanbulCoverage: (coverageJSON: string) => void;
-		__coverage__: Record<string, unknown>;
-	}
-}
+const coverageFiles = new Map<string, FileCoverage>();
 
 let apiContext: APIRequestContext;
 
@@ -45,15 +42,16 @@ export const test = baseTest.extend<BaseTest>({
 			return;
 		}
 
-		await context.addInitScript(() =>
-			window.addEventListener('beforeunload', () => window.collectIstanbulCoverage(JSON.stringify(window.__coverage__))),
-		);
+		await context.addInitScript(installCoverage, [...coverageFiles.keys()]);
 
 		await fs.promises.mkdir(PATH_NYC_OUTPUT, { recursive: true });
 
 		await context.exposeFunction('collectIstanbulCoverage', (coverageJSON: string) => {
 			if (coverageJSON) {
-				fs.writeFileSync(path.join(PATH_NYC_OUTPUT, `playwright_coverage_${randomUUID()}.json`), coverageJSON);
+				fs.writeFileSync(
+					path.join(PATH_NYC_OUTPUT, `playwright_coverage_${randomUUID()}.json`),
+					restoreCoverage(coverageJSON, coverageFiles),
+				);
 			}
 		});
 
@@ -61,7 +59,7 @@ export const test = baseTest.extend<BaseTest>({
 
 		await Promise.all(
 			context.pages().map(async (page) => {
-				await page.evaluate(() => window.collectIstanbulCoverage(JSON.stringify(window.__coverage__)));
+				await page.evaluate(() => window.flushIstanbulCoverage());
 				await page.close();
 			}),
 		);
