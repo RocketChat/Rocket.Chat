@@ -13,6 +13,7 @@ import {
 	closeOmnichannelRoom,
 	closeOpenRoomsServedBy,
 	deleteVisitor,
+	fetchMessages,
 	getLivechatRoomInfo,
 	makeAgentAvailable,
 	placeRoomOnHold,
@@ -51,19 +52,31 @@ describe('LIVECHAT - dashboards', () => {
 
 	const inactivityTimeout = 3;
 	const TOTAL_ROOMS = 7;
-	const MESSAGES_PER_ROOM = 5;
+	const MIN_MESSAGES_PER_ROOM = 5;
 
 	const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
-	const simulateRealtimeConversation = async ({ room, visitor }: Awaited<ReturnType<typeof startANewLivechatRoomAndTakeIt>>) => {
-		for (let i = 0; i < 2; i++) {
+	const simulateRealtimeConversation = async (
+		{ room, visitor }: Awaited<ReturnType<typeof startANewLivechatRoomAndTakeIt>>,
+		index: number,
+	) => {
+		// A second visitor message must not restart the wait for the first reply.
+		if (index % 2 === 0) {
+			await sleep(500);
 			await sendMessage(room._id, faker.lorem.sentence(), visitor.token);
-			await sleep(1000);
-			await sendAgentMessage(room._id);
 		}
 
-		// Leave the visitor waiting so only the deliberately abandoned chat times out.
-		await sendMessage(room._id, faker.lorem.sentence(), visitor.token);
+		const exchanges = 2 + (index % 3);
+		for (let i = 0; i < exchanges; i++) {
+			await sleep(i === 0 ? 1000 : 500);
+			await sendAgentMessage(room._id);
+			if (i === 0 && index % 2 === 1) {
+				await sendAgentMessage(room._id);
+			}
+
+			// Leave the visitor waiting so only the deliberately abandoned chat times out.
+			await sendMessage(room._id, faker.lorem.sentence(), visitor.token);
+		}
 	};
 
 	before(
@@ -203,7 +216,7 @@ describe('LIVECHAT - dashboards', () => {
 				expect(resultItem).to.have.property('value', expected.value);
 			});
 
-			const minMessages = MESSAGES_PER_ROOM * TOTAL_ROOMS;
+			const minMessages = MIN_MESSAGES_PER_ROOM * TOTAL_ROOMS;
 
 			const totalMessages = result.body.totalizers.find((item: any) => item.title === 'Total_messages');
 			expect(totalMessages).to.not.be.undefined;
@@ -623,6 +636,40 @@ describe('LIVECHAT - dashboards', () => {
 	});
 
 	describe('livechat/analytics/dashboards/charts/timings', () => {
+		const checkRoomTimings = async ({ _id, v, servedBy, metrics, _updatedAt }: IOmnichannelRoom, index: number) => {
+			assert(servedBy && metrics?.response && metrics.reaction);
+			const messages = (await fetchMessages(_id, visitorList[index].token)).filter((message) => !message.t).reverse();
+			const earliest: number[] = [];
+			const latest: number[] = [];
+			let waitingSince: Date | undefined;
+			for (const [i, message] of messages.entries()) {
+				if (message.u._id === v._id) {
+					waitingSince ??= message.ts;
+					continue;
+				}
+				if (!waitingSince) {
+					continue;
+				}
+
+				// The server records a reply after accepting it and before the next message or room update.
+				const next = messages[i + 1]?.ts ?? _updatedAt;
+				earliest.push(moment(message.ts).diff(waitingSince) / 1000);
+				latest.push(moment(next).diff(waitingSince) / 1000);
+				if (earliest.length === 1) {
+					expect(metrics.response.ft).to.be.within(earliest[0], latest[0]);
+					expect(metrics.reaction.ft).to.be.within(moment(message.ts).diff(servedBy.ts) / 1000, moment(next).diff(servedBy.ts) / 1000);
+				}
+				waitingSince = undefined;
+			}
+			expect(earliest.length).to.be.at.least(2);
+			expect(metrics.response.total).to.equal(earliest.length);
+			expect(metrics.response.avg).to.be.within(average(earliest), average(latest));
+		};
+
+		(IS_EE ? it : it.skip)('should measure response and reaction times from message history and agent assignment', async () => {
+			await Promise.all(roomList.map(checkRoomTimings));
+		});
+
 		it('should return an "unauthorized error" when the user does not have the necessary permission', { timeout: 60000 }, async () => {
 			await removePermissionFromAllRoles('view-livechat-manager');
 			await request
@@ -1405,7 +1452,7 @@ describe('LIVECHAT - dashboards', () => {
 				expect(resultItem).to.have.property('value', expected.value);
 			});
 
-			const minMessages = MESSAGES_PER_ROOM * TOTAL_ROOMS;
+			const minMessages = MIN_MESSAGES_PER_ROOM * TOTAL_ROOMS;
 
 			const totalMessages = result.body.find((item: any) => item.title === 'Total_messages');
 			expect(totalMessages).to.not.be.undefined;
