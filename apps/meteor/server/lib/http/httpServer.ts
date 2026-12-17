@@ -40,7 +40,13 @@ export const setPageRoute = (route: PageRoute): void => {
 	pageRoute = route;
 };
 
-httpApp.notFound((c) => pageRoute(c) ?? c.text('404 Not Found', 404));
+httpApp.notFound((c) => {
+	const { method } = c.req;
+	if (method === 'GET' || method === 'HEAD') {
+		return pageRoute(c) ?? c.text('404 Not Found', 404);
+	}
+	return c.body(null, method === 'OPTIONS' ? 200 : 405, { Allow: 'OPTIONS, GET, HEAD' });
+});
 
 /**
  * The server that owns the listening socket. Meteor still builds its own, but it never listens.

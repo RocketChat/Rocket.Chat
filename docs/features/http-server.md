@@ -2,7 +2,7 @@
 
 The Rocket.Chat server answers HTTP on a server of its own, not on Meteor's. Meteor's `webapp` still builds its
 server and app but never binds the server or hands the app a request: our server owns the listening socket and
-answers 404 for what it does not route.
+answers what it does not route itself (see below).
 This page explains how a request finds its handler and where to add a new one. The decision is recorded in
 [ADR 0010](../adr/0010-own-http-server-in-front-of-meteor.md).
 
@@ -41,7 +41,9 @@ Every request goes through two stages:
      not-found handler, after the browser check (see [Web client hosting](web-client-hosting.md)). As in Meteor,
      `/favicon.ico`, `/robots.txt` and `/voice-call-popup.html` are never the page.
 
-A request no route answers gets `404 Not Found`.
+A request no route answers gets what Meteor's `webapp` answered: `404 Not Found` to a `GET` or `HEAD`, `200` to
+an `OPTIONS`, and `405 Method Not Allowed` to any other method, the last two with `Allow: OPTIONS, GET, HEAD` and an
+empty body.
 
 WebSocket upgrades take a separate path: a handler registered with `addUpgradeHandler` may claim an upgrade, and the
 DDP server claims its endpoints. Any other upgrade gets a 404 and its connection is closed.
