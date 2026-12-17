@@ -1,10 +1,12 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { ExchangeError } from '@rocket.chat/exchange';
-import type { ExchangeContact, ExchangeContactPhoto, ExchangeContactUpsert, IExchangeProvider, Page } from '@rocket.chat/exchange';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
+
+import type { IExchangeProvider } from '../../definition/IExchangeProvider';
+import type { ExchangeContact, ExchangeContactPhoto, ExchangeContactUpsert, Page } from '../../definition/types';
+import { ExchangeError } from '../../errors';
 
 const bulkUpsertImported = sinon.stub();
 const deleteImportedByExternalIds = sinon.stub();
@@ -109,7 +111,7 @@ describe('syncContactFolder', () => {
 			setLastError,
 			clearCursor,
 		});
-		mock.module('../../../../../../server/settings', { exports: { settings: { get: settingsGet } } });
+		mock.module('@rocket.chat/core-services', { exports: { Settings: { get: settingsGet } } });
 		mock.module('./contactAvatars', {
 			exports: {
 				saveContactAvatar,

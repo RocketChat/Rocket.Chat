@@ -1,8 +1,10 @@
 import type { IUser } from '@rocket.chat/core-typings';
-import { FATAL_CODES, isExchangeError, logger, scrubForLog } from '@rocket.chat/exchange';
-import type { IExchangeProvider } from '@rocket.chat/exchange';
 import { Contacts, ExchangeContactSyncState } from '@rocket.chat/models';
 
+import type { IExchangeProvider } from '../../definition/IExchangeProvider';
+import { FATAL_CODES, isExchangeError } from '../../errors';
+import { logger } from '../../logger';
+import { scrubForLog } from '../../scrub';
 import { deleteFolderContactAvatars } from './contactAvatars';
 import { syncContactFolder } from './syncContactFolder';
 

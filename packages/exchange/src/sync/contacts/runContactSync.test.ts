@@ -1,15 +1,15 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import * as exchange from '@rocket.chat/exchange';
-import * as syncLimits from '@rocket.chat/exchange/dist/sync/limits';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import { MongoServerError } from 'mongodb';
 import sinon from 'sinon';
 
+import { ExchangeError } from '../../errors';
+import * as syncLimits from '../limits';
 import type { UserContactSyncOutcome } from './syncUserContacts';
 
-const { ExchangeError, MAILBOX_CONCURRENCY } = exchange;
+const { MAILBOX_CONCURRENCY } = syncLimits;
 
 const syncUserContacts = sinon.stub<[provider: unknown, uid: string, ...rest: unknown[]], Promise<UserContactSyncOutcome>>();
 const getExchangeProvider = sinon.stub();
@@ -69,22 +69,15 @@ describe('runContactSync', () => {
 			acquireLease,
 			releaseLease,
 		});
-		mock.module('../../../../../../server/settings', { exports: { settings: { get: settingsGet } } });
-		mock.module('@rocket.chat/exchange/dist/sync/limits', {
+		mock.module('@rocket.chat/core-services', { exports: { Settings: { get: settingsGet } } });
+		mock.module('../limits', {
 			exports: {
 				...syncLimits,
 				MAX_THROTTLED_MAILBOXES_IN_A_ROW: 3,
 			},
 		});
-		mock.module('@rocket.chat/exchange', {
-			exports: {
-				...exchange,
-				...(await import('@rocket.chat/exchange/dist/sync/throttledStreak')),
-				iterateMailboxCandidates,
-				getExchangeProvider,
-				isServerSyncEnabled,
-			},
-		});
+		mock.module('../resolveMailboxes', { exports: { iterateMailboxCandidates } });
+		mock.module('../../registry', { exports: { getExchangeProvider, isServerSyncEnabled } });
 		({ runContactSync } = await import('./runContactSync'));
 	});
 

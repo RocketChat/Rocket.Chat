@@ -1,25 +1,24 @@
+import { Upload } from '@rocket.chat/core-services';
 import type { IContact, IUser } from '@rocket.chat/core-typings';
-import { AVATAR_DELETE_CONCURRENCY, forEachWithConcurrency } from '@rocket.chat/exchange';
-import type { ExchangeContactPhotoUpsert } from '@rocket.chat/exchange';
 import { Avatars, Contacts } from '@rocket.chat/models';
 
-import { FileUpload } from '../../../../../../server/lib/media/file-upload';
-
-const store = () => FileUpload.getStore('Avatars');
+import type { ExchangeContactPhotoUpsert } from '../../definition/types';
+import { forEachWithConcurrency } from '../forEachWithConcurrency';
+import { AVATAR_DELETE_CONCURRENCY } from '../limits';
 
 export const saveContactAvatar = async (
 	ownerId: IUser['_id'],
 	contactId: IContact['_id'],
 	{ data, contentType }: ExchangeContactPhotoUpsert,
 ): Promise<void> => {
-	const current = await Avatars.findOneContactAvatar(contactId, { projection: { _id: 1 } });
+	const current = await Avatars.findOneContactAvatar(contactId, { projection: { _id: 1, store: 1 } });
 
-	if (current) {
-		await store().deleteById(current._id);
+	if (current?.store) {
+		await Upload.deleteContactAvatar({ _id: current._id, store: current.store });
 		await Contacts.unsetAvatarETags([contactId]);
 	}
 
-	const { etag } = await store().insert({ userId: ownerId, contactId, type: contentType, size: data.byteLength }, Buffer.from(data));
+	const { etag } = await Upload.insertContactAvatar({ userId: ownerId, contactId, contentType, buffer: Buffer.from(data) });
 
 	if (etag) {
 		await Contacts.setAvatarETag(contactId, etag);
@@ -43,8 +42,7 @@ export const deleteContactAvatars = async (contactIds: IContact['_id'][]): Promi
 			return;
 		}
 
-		// The record is already in hand, so this skips the read `deleteById` would repeat.
-		await FileUpload.getStoreByName(storeName).delete(_id);
+		await Upload.deleteContactAvatar({ _id, store: storeName });
 
 		if (contactId) {
 			await Contacts.unsetAvatarETags([contactId]);
@@ -58,13 +56,13 @@ export const deleteUserContactAvatars = async (uid: IUser['_id']): Promise<void>
 	await forEachWithConcurrency(
 		Avatars.findContactAvatarsByUserId(uid, { projection: { _id: 1, store: 1 } }),
 		AVATAR_DELETE_CONCURRENCY,
-		async ({ _id, store: storeName }) => {
-			if (!storeName) {
+		async ({ _id, store }) => {
+			if (!store) {
 				return;
 			}
 
 			try {
-				await FileUpload.getStoreByName(storeName).delete(_id);
+				await Upload.deleteContactAvatar({ _id, store });
 			} catch (err) {
 				failure ??= err;
 			}

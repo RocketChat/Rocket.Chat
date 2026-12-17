@@ -1,10 +1,13 @@
+import { Settings } from '@rocket.chat/core-services';
 import type { IContact, IUser } from '@rocket.chat/core-typings';
-import { FATAL_CODES, isExchangeError, logger, scrubForLog, scrubText } from '@rocket.chat/exchange';
-import type { ExchangeContactUpsert, IExchangeProvider } from '@rocket.chat/exchange';
 import type { ImportedContact } from '@rocket.chat/model-typings';
 import { Contacts, ExchangeContactSyncState } from '@rocket.chat/models';
 
-import { settings } from '../../../../../../server/settings';
+import type { IExchangeProvider } from '../../definition/IExchangeProvider';
+import type { ExchangeContactUpsert } from '../../definition/types';
+import { FATAL_CODES, isExchangeError } from '../../errors';
+import { logger } from '../../logger';
+import { scrubForLog, scrubText } from '../../scrub';
 import { deleteContactAvatars, deleteFolderContactAvatars, saveContactAvatar } from './contactAvatars';
 import { normalizeE164 } from './normalizeE164';
 
@@ -187,7 +190,7 @@ export const syncContactFolder = async (
 	const sameSource = state?.mailbox === mailbox && state?.provider === provider.id;
 	const reusable = Boolean(state?.cursor) && sameSource;
 
-	const syncAvatarsEnabled = settings.get<boolean>('Exchange_Contacts_Sync_Avatars');
+	const syncAvatarsEnabled = await Settings.get<boolean>('Exchange_Contacts_Sync_Avatars');
 	const fetchAvatars = syncAvatarsEnabled && !state?.avatarsSyncedAt;
 
 	try {

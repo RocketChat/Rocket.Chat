@@ -1,4 +1,5 @@
 import { isContactFavoriteEditable, type IContactPublic } from '@rocket.chat/core-typings';
+import { normalizeE164 } from '@rocket.chat/exchange';
 import { License } from '@rocket.chat/license';
 import { Contacts } from '@rocket.chat/models';
 import type { LocalContactPayload, PaginatedResult } from '@rocket.chat/rest-typings';
@@ -19,7 +20,6 @@ import {
 
 import { API } from '../../../server/api/api';
 import { getPaginationItems } from '../../../server/api/lib/getPaginationItems';
-import { normalizeE164 } from '../lib/exchange/sync/contacts/normalizeE164';
 
 const toLocalContact = ({ givenName, surname, companyName, emails, phones }: LocalContactPayload) => {
 	const name = givenName.trim();

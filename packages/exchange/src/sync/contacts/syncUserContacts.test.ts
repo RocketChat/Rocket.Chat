@@ -1,10 +1,12 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { ExchangeError } from '@rocket.chat/exchange';
-import type { ContactFolder, IExchangeProvider } from '@rocket.chat/exchange';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
+
+import type { IExchangeProvider } from '../../definition/IExchangeProvider';
+import type { ContactFolder } from '../../definition/types';
+import { ExchangeError } from '../../errors';
 
 const sandbox = sinon.createSandbox();
 const deleteImportedByFolder = sandbox.stub<unknown[], Promise<unknown>>();

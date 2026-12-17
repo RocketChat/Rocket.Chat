@@ -1,6 +1,5 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import * as exchange from '@rocket.chat/exchange';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import { MongoServerError } from 'mongodb';
@@ -50,14 +49,9 @@ describe('syncContactsForUser', () => {
 			releaseLease,
 		});
 		mock.module('./syncUserContacts', { exports: { syncUserContacts } });
-		mock.module('../../../../../../server/settings', { exports: { settings: { get: settingsGet } } });
-		mock.module('@rocket.chat/exchange', {
-			exports: {
-				...exchange,
-				resolveMailbox,
-				getExchangeProvider,
-			},
-		});
+		mock.module('@rocket.chat/core-services', { exports: { Settings: { get: settingsGet } } });
+		mock.module('../resolveMailboxes', { exports: { resolveMailbox } });
+		mock.module('../../registry', { exports: { getExchangeProvider } });
 		({ syncContactsForUser } = await import('./syncContactsForUser'));
 	});
 
