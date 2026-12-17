@@ -142,8 +142,9 @@ fn is_valid_autolink_tld(url: &str, custom_domains: &[String]) -> bool {
     let s = if let Some(after) = s.strip_prefix("//") { after }
             else if let Some(idx) = s.find("://") { &s[idx + 3..] }
             else { s };
-    let s = if let Some(idx) = s.find('@') { &s[idx + 1..] } else { s };
-    let host = s.split(|c: char| c == ':' || c == '/' || c == '?' || c == '#').next().unwrap_or(s);
+    let authority = s.split(|c: char| c == '/' || c == '?' || c == '#').next().unwrap_or(s);
+    let host_port = if let Some(idx) = authority.rfind('@') { &authority[idx + 1..] } else { authority };
+    let host = host_port.split(':').next().unwrap_or(host_port);
 
     if host.eq_ignore_ascii_case("localhost") { return true; }
 
@@ -7173,11 +7174,23 @@ mod tests {
             custom_domains: vec!["local".to_string(), "intranet".to_string(), "myhost.corp".to_string()],
             ..ParserConfig::default()
         };
-        for valid in ["gitlab.local", "sub.gitlab.local", "https://internaltool.intranet/path", "sub.myhost.corp"] {
+        for valid in [
+            "gitlab.local",
+            "sub.gitlab.local",
+            "https://internaltool.intranet/path",
+            "sub.myhost.corp",
+            "https://gitlab.local/path@zzzzinvalid",
+            "https://user:pass@gitlab.local:8443/path",
+        ] {
             let res = serde_json::to_string(&Parser::parse(valid, cfg.clone())).unwrap();
             assert!(res.contains(r#""type":"LINK""#), "expected link for {}: {}", valid, res);
         }
-        for invalid in ["internaltool.testt", "badmyhost.corp"] {
+        for invalid in [
+            "internaltool.testt",
+            "badmyhost.corp",
+            "https://evil.testt/path@gitlab.local",
+            "https://evil.testt?q=@gitlab.local",
+        ] {
             let res = serde_json::to_string(&Parser::parse(invalid, cfg.clone())).unwrap();
             assert!(!res.contains(r#""type":"LINK""#), "expected plain for {}: {}", invalid, res);
         }

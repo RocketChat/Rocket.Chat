@@ -183,4 +183,33 @@ describe('Markdown parser', () => {
 		expect(longAttInlines).to.deep.include({ type: 'INLINE_KATEX', value: 'z^2' });
 		expect(longAttInlines.some((n: any) => n.type === 'LINK' && n.value?.src?.value === '//gitlab.local')).to.equal(true);
 	});
+
+	it('should preserve nested list color and katex inlines on async path', async () => {
+		process.env.MESSAGE_MAX_PARSE_LENGTH = '0';
+		const markdownParser = new BeforeSaveMarkdownParser(true);
+		const config = {
+			colors: true,
+			emoticons: false,
+			customDomains: ['local'],
+			katex: {
+				dollarSyntax: true,
+				parenthesisSyntax: true,
+			},
+		};
+
+		const nestedLongMsg = await markdownParser.parseMarkdown({
+			message: createMessage(`- ${'a '.repeat(2100)}top\n  - color:#ff0000\n  - \\(x^2\\)`, {
+				attachments: [{ description: `- ${'b '.repeat(2100)}att\n  - color:#00ff00\n  - $z^2$` }],
+			}),
+			config,
+		});
+
+		const nestedItems = (nestedLongMsg.md?.[0] as any)?.value?.[0]?.nested?.[0]?.value ?? [];
+		expect(nestedItems[0]?.value).to.deep.include({ type: 'COLOR', value: { r: 255, g: 0, b: 0, a: 255 } });
+		expect(nestedItems[1]?.value).to.deep.include({ type: 'INLINE_KATEX', value: 'x^2' });
+
+		const nestedAttItems = ((nestedLongMsg.attachments?.[0] as any)?.descriptionMd?.[0] as any)?.value?.[0]?.nested?.[0]?.value ?? [];
+		expect(nestedAttItems[0]?.value).to.deep.include({ type: 'COLOR', value: { r: 0, g: 255, b: 0, a: 255 } });
+		expect(nestedAttItems[1]?.value).to.deep.include({ type: 'INLINE_KATEX', value: 'z^2' });
+	});
 });

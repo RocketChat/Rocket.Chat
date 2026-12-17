@@ -206,77 +206,6 @@ function decode(buf, input) {
 
 	let ei = 0; // event index
 
-	function collectNestedLines(parentSk) {
-		const lines = [];
-		const savedEi = ei;
-		let scan = savedEi;
-		while (scan < events.length) {
-			const ev = events[scan];
-			if (ev[0] === 2 && ev[1] === parentSk) break;
-			if (ev[0] === 1 && ev[1] === SK_NestedListLine) {
-				scan++;
-				let indentWidth = 0;
-				let marker = '-';
-				let number;
-				if (scan < events.length && events[scan][0] === 9) {
-					indentWidth = parseInt(readStr(events[scan][1], events[scan][2])) || 0;
-					scan++;
-				}
-				if (scan < events.length && events[scan][0] === 9) {
-					marker = readStr(events[scan][1], events[scan][2]);
-					scan++;
-				}
-				if (marker === 'ordered' && scan < events.length && events[scan][0] === 9) {
-					number = parseInt(readStr(events[scan][1], events[scan][2]));
-					scan++;
-				}
-				const lineInlines = [];
-				while (scan < events.length) {
-					if (events[scan][0] === 2 && events[scan][1] === SK_NestedListLine) {
-						scan++;
-						break;
-					}
-					if (events[scan][0] === 3) {
-						lineInlines.push(plain(sliceInput(events[scan][1], events[scan][2])));
-					}
-					scan++;
-				}
-				lines.push({ indentWidth, marker, inlines: reducePlainTexts(lineInlines), number });
-			} else {
-				scan++;
-			}
-		}
-		return lines;
-	}
-
-	function applyNestedLists(lines) {
-		const result = [];
-		let i = 0;
-		while (i < lines.length) {
-			const firstWidth = lines[i].indentWidth;
-			const firstMarker = lines[i].marker;
-			const items = [];
-			while (i < lines.length && lines[i].marker === firstMarker && lines[i].indentWidth <= firstWidth) {
-				const itemWidth = lines[i].indentWidth;
-				const { inlines, number } = lines[i];
-				i++;
-				const start = i;
-				while (i < lines.length && lines[i].indentWidth > itemWidth) i++;
-				const nestedResult = start < i ? applyNestedLists(lines.slice(start, i)) : undefined;
-				const item = { type: 'LIST_ITEM', value: inlines };
-				if (number !== undefined) item.number = number;
-				if (nestedResult && nestedResult.length > 0) item.nested = nestedResult;
-				items.push(item);
-			}
-			if (firstMarker === 'ordered') {
-				result.push({ type: 'ORDERED_LIST', value: items });
-			} else {
-				result.push({ type: 'UNORDERED_LIST', value: items });
-			}
-		}
-		return result;
-	}
-
 	function collectInlines(parentSk) {
 		const inlines = [];
 
@@ -445,6 +374,70 @@ function decode(buf, input) {
 			ei++;
 		}
 		return inlines;
+	}
+
+	function collectNestedLines(parentSk) {
+		const lines = [];
+		const savedEi = ei;
+		let scan = savedEi;
+		while (scan < events.length) {
+			const ev = events[scan];
+			if (ev[0] === 2 && ev[1] === parentSk) break;
+			if (ev[0] === 1 && ev[1] === SK_NestedListLine) {
+				scan++;
+				let indentWidth = 0;
+				let marker = '-';
+				let number;
+				if (scan < events.length && events[scan][0] === 9) {
+					indentWidth = parseInt(readStr(events[scan][1], events[scan][2])) || 0;
+					scan++;
+				}
+				if (scan < events.length && events[scan][0] === 9) {
+					marker = readStr(events[scan][1], events[scan][2]);
+					scan++;
+				}
+				if (marker === 'ordered' && scan < events.length && events[scan][0] === 9) {
+					number = parseInt(readStr(events[scan][1], events[scan][2]));
+					scan++;
+				}
+				ei = scan;
+				const lineInlines = collectInlines(SK_NestedListLine);
+				scan = ei;
+				lines.push({ indentWidth, marker, inlines: reducePlainTexts(lineInlines), number });
+			} else {
+				scan++;
+			}
+		}
+		ei = savedEi;
+		return lines;
+	}
+
+	function applyNestedLists(lines) {
+		const result = [];
+		let i = 0;
+		while (i < lines.length) {
+			const firstWidth = lines[i].indentWidth;
+			const firstMarker = lines[i].marker;
+			const items = [];
+			while (i < lines.length && lines[i].marker === firstMarker && lines[i].indentWidth <= firstWidth) {
+				const itemWidth = lines[i].indentWidth;
+				const { inlines, number } = lines[i];
+				i++;
+				const start = i;
+				while (i < lines.length && lines[i].indentWidth > itemWidth) i++;
+				const nestedResult = start < i ? applyNestedLists(lines.slice(start, i)) : undefined;
+				const item = { type: 'LIST_ITEM', value: inlines };
+				if (number !== undefined) item.number = number;
+				if (nestedResult && nestedResult.length > 0) item.nested = nestedResult;
+				items.push(item);
+			}
+			if (firstMarker === 'ordered') {
+				result.push({ type: 'ORDERED_LIST', value: items });
+			} else {
+				result.push({ type: 'UNORDERED_LIST', value: items });
+			}
+		}
+		return result;
 	}
 
 	function collectListItems(parentSk, ordered) {
