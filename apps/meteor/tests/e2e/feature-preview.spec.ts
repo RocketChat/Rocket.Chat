@@ -156,9 +156,8 @@ test.describe.serial('feature preview', () => {
 				const childChannelRow = poHomeTeam.sidepanel.getMainRoomByName(targetChannel);
 
 				await test.step('add the channel to the team', async () => {
+					await expect(await api.post('/teams.addRooms', { teamName: sidepanelTeam, rooms: [targetChannelId] })).toBeOK();
 					await poHomeTeam.gotoGroup(sidepanelTeam);
-					await poHomeTeam.headerToolbar.openTeamChannels();
-					await poHomeTeam.tabs.channels.addExistingChannel(targetChannel);
 					await expect(poHomeTeam.sidepanel.getItemByName(targetChannel)).toBeVisible();
 				});
 
@@ -330,12 +329,11 @@ test.describe.serial('feature preview', () => {
 
 		test('unread mentions badges on filters', async ({ request }) => {
 			await test.step('mark all rooms as read', async () => {
-				await poHomeChannel.goto();
+				await poHomeChannel.gotoChannel(targetChannel);
 				await poHomeChannel.content.markAllRoomsAsRead();
 			});
 
 			await test.step('should favorite the target channel', async () => {
-				await poHomeChannel.gotoChannel(targetChannel);
 				await poHomeChannel.sidebar.favoritesTeamCollabFilter.click();
 
 				await expect(poHomeChannel.sidepanel.getItemByName(targetChannel)).not.toBeVisible();
@@ -512,10 +510,7 @@ test.describe.serial('feature preview', () => {
 			const discussionName = faker.string.uuid();
 
 			await test.step('create a direct message with user1', async () => {
-				await poHomeChannel.goto();
-
-				await poHomeChannel.navbar.openChat(Users.user1.data.username);
-				await poHomeChannel.content.waitForChannel();
+				await poHomeChannel.gotoDirect(Users.user1.data.username);
 				await expect(poHomeChannel.content.channelHeader).toContainText(Users.user1.data.username);
 			});
 

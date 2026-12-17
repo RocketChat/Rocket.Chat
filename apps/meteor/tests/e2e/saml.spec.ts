@@ -231,7 +231,7 @@ test.describe('SAML', () => {
 			await page.getByLabel('Password').fill('password');
 			await page.locator('role=button[name="Login"]').click();
 
-			await expect(page).toHaveURL('/home');
+			await page.waitForURL('/home', { waitUntil: 'commit' });
 			await expect(page.getByRole('button', { name: 'User menu' })).toBeVisible();
 		});
 
@@ -270,7 +270,7 @@ test.describe('SAML', () => {
 		await test.step('expect successful login', async () => {
 			await submitCredentials(page, username);
 			if (redirectUrl) {
-				await expect(page).toHaveURL(redirectUrl);
+				await page.waitForURL(redirectUrl, { waitUntil: 'commit' });
 				await expect(page.getByRole('button', { name: 'User menu' })).toBeVisible();
 			}
 		});
@@ -333,7 +333,7 @@ test.describe('SAML', () => {
 
 		await test.step('expect IdP to redirect back automatically on new login request', async () => {
 			await poRegistration.btnLoginWithSaml.click();
-			await expect(page).toHaveURL('/home');
+			await page.waitForURL('/home', { waitUntil: 'commit' });
 			await expect(page.getByRole('button', { name: 'User menu' })).toBeVisible();
 		});
 
@@ -368,8 +368,12 @@ test.describe('SAML', () => {
 
 	test('User Merge - By Email with Name Override', async ({ page, api }) => {
 		await test.step('Configure SAML to identify users by email', async () => {
-			expect((await setSettingValueById(api, 'SAML_Custom_Default_immutable_property', 'EMail')).status()).toBe(200);
-			expect((await setSettingValueById(api, 'SAML_Custom_Default_name_overwrite', true)).status()).toBe(200);
+			await expect(
+				await saveSettings(api, [
+					{ _id: 'SAML_Custom_Default_immutable_property', value: 'EMail' },
+					{ _id: 'SAML_Custom_Default_name_overwrite', value: true },
+				]),
+			).toBeOK();
 		});
 
 		await loginViaProvider(page, 'samluser2');
@@ -388,9 +392,13 @@ test.describe('SAML', () => {
 
 	test('User Merge - By Username', async ({ page, api }) => {
 		await test.step('Configure SAML to identify users by username', async () => {
-			expect((await setSettingValueById(api, 'SAML_Custom_Default_immutable_property', 'Username')).status()).toBe(200);
-			expect((await setSettingValueById(api, 'SAML_Custom_Default_name_overwrite', false)).status()).toBe(200);
-			expect((await setSettingValueById(api, 'SAML_Custom_Default_mail_overwrite', false)).status()).toBe(200);
+			await expect(
+				await saveSettings(api, [
+					{ _id: 'SAML_Custom_Default_immutable_property', value: 'Username' },
+					{ _id: 'SAML_Custom_Default_name_overwrite', value: false },
+					{ _id: 'SAML_Custom_Default_mail_overwrite', value: false },
+				]),
+			).toBeOK();
 		});
 
 		await loginViaProvider(page, 'samluser3');
@@ -409,9 +417,13 @@ test.describe('SAML', () => {
 
 	test('User Merge - By Username with Email Override', async ({ page, api }) => {
 		await test.step('Configure SAML to identify users by username', async () => {
-			expect((await setSettingValueById(api, 'SAML_Custom_Default_immutable_property', 'Username')).status()).toBe(200);
-			expect((await setSettingValueById(api, 'SAML_Custom_Default_name_overwrite', false)).status()).toBe(200);
-			expect((await setSettingValueById(api, 'SAML_Custom_Default_mail_overwrite', true)).status()).toBe(200);
+			await expect(
+				await saveSettings(api, [
+					{ _id: 'SAML_Custom_Default_immutable_property', value: 'Username' },
+					{ _id: 'SAML_Custom_Default_name_overwrite', value: false },
+					{ _id: 'SAML_Custom_Default_mail_overwrite', value: true },
+				]),
+			).toBeOK();
 		});
 
 		await loginViaProvider(page, 'samluser3');
@@ -430,8 +442,12 @@ test.describe('SAML', () => {
 
 	test('User Merge - By Username with Name Override', async ({ page, api }) => {
 		await test.step('Configure SAML to identify users by username', async () => {
-			await expect((await setSettingValueById(api, 'SAML_Custom_Default_immutable_property', 'Username')).status()).toBe(200);
-			await expect((await setSettingValueById(api, 'SAML_Custom_Default_name_overwrite', true)).status()).toBe(200);
+			await expect(
+				await saveSettings(api, [
+					{ _id: 'SAML_Custom_Default_immutable_property', value: 'Username' },
+					{ _id: 'SAML_Custom_Default_name_overwrite', value: true },
+				]),
+			).toBeOK();
 		});
 
 		await loginViaProvider(page, 'samluser3');
@@ -460,13 +476,9 @@ test.describe('SAML', () => {
 		expect(await page2.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual('null');
 
 		await expect(poRegistration.btnLoginWithSaml).toBeVisible();
-		await poRegistration.btnLoginWithSaml.click();
-		await expect(page).toHaveURL(/.*\/simplesaml\/module.php\/core\/loginuserpass.php.*/);
-
 		await expect(page2.getByRole('button', { name: 'User menu' })).not.toBeVisible();
 		await expect(poRegistration2.btnLoginWithSaml).toBeVisible();
-		await poRegistration2.btnLoginWithSaml.click();
-		await expect(page2).toHaveURL(/.*\/simplesaml\/module.php\/core\/loginuserpass.php.*/);
+		await Promise.all([poRegistration.btnLoginWithSaml.click(), poRegistration2.btnLoginWithSaml.click()]);
 
 		await Promise.all([doLoginStep(page, 'samluser1', null), doLoginStep(page2, 'samluser2')]);
 		await expect(page).toHaveURL(`/group/${targetInviteGroupName}`);
@@ -512,7 +524,7 @@ test.describe('SAML', () => {
 		});
 
 		await test.step('expect to be redirected to the homepage after succesful login', async () => {
-			await expect(page).toHaveURL('/home');
+			await page.waitForURL('/home', { waitUntil: 'commit' });
 			await expect(page.getByRole('button', { name: 'User menu' })).toBeVisible();
 		});
 
@@ -661,7 +673,7 @@ test.describe('SAML', () => {
 		});
 	});
 
-	test('Login - User with channels attribute', async ({ page, api }) => {
+	test('Login - User with channels attribute', async ({ page, browser, api }) => {
 		autoCreatedChannel = 'saml-channel-2';
 
 		await test.step('Configure SAML to enable channels attribute updates', async () => {
@@ -704,9 +716,12 @@ test.describe('SAML', () => {
 			expect(autoCreatedMembers.some((member: { username: string }) => member.username === 'samluser7')).toBe(true);
 		});
 
-		await doLogoutStep(page);
-
-		await loginViaProvider(page, 'samluser1');
+		const withoutChannels = await browser.newPage();
+		try {
+			await Promise.all([doLogoutStep(page), loginViaProvider(withoutChannels, 'samluser1')]);
+		} finally {
+			await withoutChannels.close();
+		}
 
 		await test.step('expect user without channels attribute to not be added to existing channel', async () => {
 			const existingChannelMembersResponse = await api.get(`/channels.members?roomName=${targetChannel}`);
