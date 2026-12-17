@@ -223,7 +223,7 @@ if [ "$START_CONTAINERS" = true ]; then
         # Build the Meteor bundle (must be run from the meteor directory)
         log_info "Building Meteor bundle..."
         cd "$ROCKETCHAT_ROOT/apps/meteor"
-        METEOR_DISABLE_OPTIMISTIC_CACHING=1 meteor build --server-only --directory "$BUILD_DIR"
+        METEOR_FORCE_EXCLUDE_ARCHS=web.browser,web.browser.legacy METEOR_DISABLE_OPTIMISTIC_CACHING=1 meteor build --server-only --directory "$BUILD_DIR"
 
         log_success "Build completed!"
     else
