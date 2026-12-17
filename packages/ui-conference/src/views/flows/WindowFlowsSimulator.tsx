@@ -68,6 +68,7 @@ const CallWindow = ({ window, dispatch }: CallWindowProps) => {
 				callId: callId ?? 'new',
 				call: {
 					name: callName,
+					placing: !callId,
 					members: phase === 'in-call' ? [...others, self] : others,
 					capabilities: embeddedCapabilities,
 				},

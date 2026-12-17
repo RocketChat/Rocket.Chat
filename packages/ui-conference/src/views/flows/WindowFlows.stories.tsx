@@ -65,7 +65,7 @@ export const StartingACall: Story = {
 		await userEvent.click(await canvas.findByRole('button', { name: /Start a call/ }));
 
 		const opened = await callWindow(canvasElement, /rocketchat-conference$/);
-		await userEvent.click(await within(opened).findByRole('button', { name: 'Join call' }));
+		await userEvent.click(await within(opened).findByRole('button', { name: 'Start call' }));
 
 		await inTheCall(opened);
 		await canvas.findByRole('button', { name: 'Open Meeting in #general' });
