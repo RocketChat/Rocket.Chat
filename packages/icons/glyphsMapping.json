@@ -1326,20 +1326,11 @@
 	"bluetooth-connected": {
 		"start": "\ue239"
 	},
-	"blur-light": {
-		"start": "\ue23b"
-	},
 	"biohazard": {
 		"start": "\ue23d"
 	},
 	"boat": {
 		"start": "\ue23f"
-	},
-	"blur-strong": {
-		"start": "\ue241"
-	},
-	"blur-medium": {
-		"start": "\ue243"
 	},
 	"bone": {
 		"start": "\ue245"
