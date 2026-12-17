@@ -137,6 +137,32 @@ const ICANN_TLDS: &[&str] = &[
     "zara", "zero", "zip", "zm", "zone", "zuerich", "zw",
 ];
 
+// Port of tldts-core `isValidHostname` (lengths in UTF-16 code units, as in JS)
+fn is_valid_hostname(host: &str) -> bool {
+    let valid = |c: char| c.is_ascii_alphanumeric() || !c.is_ascii();
+    let len: usize = host.chars().map(char::len_utf16).sum();
+    let Some(first) = host.chars().next() else { return false };
+    if len > 255 || !(valid(first) || first == '.' || first == '_') {
+        return false;
+    }
+    let mut label_len = 0;
+    let mut last = None;
+    for c in host.chars() {
+        if c == '.' {
+            if label_len > 63 || matches!(last, Some('.' | '-' | '_')) {
+                return false;
+            }
+            label_len = 0;
+        } else if valid(c) || c == '-' || c == '_' {
+            label_len += c.len_utf16();
+        } else {
+            return false;
+        }
+        last = Some(c);
+    }
+    label_len <= 63 && last != Some('-')
+}
+
 fn is_valid_autolink_tld(url: &str) -> bool {
     let s = url.strip_prefix("mailto:").unwrap_or(url);
     let s = if let Some(after) = s.strip_prefix("//") { after }
@@ -151,6 +177,8 @@ fn is_valid_autolink_tld(url: &str) -> bool {
     if segments.len() == 4 && segments.iter().all(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit())) {
         return true;
     }
+
+    if !is_valid_hostname(host) { return false; }
 
     if let Some(tld_str) = host.rsplit('.').next() {
         if tld_str.is_empty() { return false; }
@@ -7068,6 +7096,28 @@ mod tests {
     fn test_parse_empty() {
         let nodes = Parser::parse("", ParserConfig::default());
         assert!(!nodes.is_empty());
+    }
+
+    /// Expected ASTs are the output of `@rocket.chat/message-parser` (Peggy) for the same input.
+    fn assert_same_ast_as_js(cases: &[(&str, &str)]) {
+        let failures: Vec<String> = cases
+            .iter()
+            .filter_map(|(input, expected)| {
+                let actual = serde_json::to_value(Parser::parse(input, ParserConfig::default())).unwrap();
+                let expected: serde_json::Value = serde_json::from_str(expected).unwrap();
+                (actual != expected).then(|| format!("input {:?}\n  expected {}\n  actual   {}", input, expected, actual))
+            })
+            .collect();
+        assert!(failures.is_empty(), "{} case(s) differ from the JS parser:\n{}", failures.len(), failures.join("\n"));
+    }
+
+    #[test]
+    fn js_parity_hostname_labels_ending_in_underscore_or_hyphen() {
+        assert_same_ast_as_js(&[
+            ("my-.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"my-.com"}]}]"#),
+            ("https://my-.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"https://my-.com"}]}]"#),
+            ("user@my-.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"user@my-.com"}]}]"#),
+        ]);
     }
 
     #[test]
