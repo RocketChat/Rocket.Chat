@@ -25,7 +25,6 @@ const getVariant = (style: UiKit.ButtonElement['style'], secondary: boolean | un
 	return secondary ? 'secondary' : 'secondary';
 };
 
-// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types not in this package's tsconfig
 const styles = StyleSheet.create({
 	button: {
 		alignSelf: 'flex-start',
@@ -98,7 +97,6 @@ export function ButtonElement({ block }: { block: UiKit.ButtonElement }) {
 			onPress={() =>
 				confirmThen(block.confirm, () => {
 					if (block.url && UiKit.isSafeUrl(block.url)) {
-						// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 						Linking.openURL(block.url).catch(() => undefined);
 					}
 					onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value: block.value });

@@ -30,12 +30,10 @@ function VideoPlayer({
 	loadingLabel = 'Loading',
 	errorLabel = 'Video could not be loaded',
 }: VideoPlayerProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const btn = buttonTokens[themeKey];
 	const font = fontTokens[themeKey];
-	// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 	const player = useVideoPlayer(src);
 	const viewRef = useRef<VideoView>(null);
 	// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
@@ -102,7 +100,6 @@ function VideoPlayer({
 						<Pressable
 							role='button'
 							aria-label={isPlaying ? pauseLabel : playLabel}
-							// oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-return -- Animated API types unresolved in lint environment
 							onPress={() => (isPlaying ? player.pause() : player.play())}
 							style={{ ...controlStyle, width: 48, height: 48 }}
 						>
@@ -123,7 +120,6 @@ function VideoPlayer({
 				<Pressable
 					role='button'
 					aria-label={fullScreenLabel}
-					// oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-return -- Animated API types unresolved in lint environment
 					onPress={() => viewRef.current?.enterFullscreen()}
 					style={{ ...controlStyle, position: 'absolute', right: 8, bottom: 8 }}
 				>

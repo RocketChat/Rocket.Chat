@@ -44,7 +44,6 @@ export function PreviewBlock({ block }: BlockProps<UiKit.PreviewBlock>) {
 
 	if (externalUrl && UiKit.isSafeUrl(externalUrl)) {
 		return (
-			// oxlint-disable-next-line typescript/no-unsafe-return, typescript/no-unsafe-call -- react-native types unavailable in web workspace
 			<Pressable onPress={() => Linking.openURL(externalUrl).catch(() => undefined)} accessibilityRole='link'>
 				{content}
 			</Pressable>

@@ -19,7 +19,6 @@ const sizeMap: Record<string, number> = {
 };
 
 function Throbber({ disabled, size = 'x16', circleCount = 3, testID }: ThrobberProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const button = buttonTokens[themeKey];
@@ -51,35 +50,26 @@ function PulsingDot({
 	duration: number;
 	maxDelay: number;
 }) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 	const opacity = useRef(new Animated.Value(1)).current;
 
 	useEffect(() => {
-		// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 		const animation = Animated.loop(
-			// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 			Animated.sequence([
-				// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 				Animated.delay(delay),
-				// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 				Animated.timing(opacity, {
 					toValue: 0.2,
 					duration: duration / 2,
 					useNativeDriver: true,
 				}),
-				// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 				Animated.timing(opacity, {
 					toValue: 1,
 					duration: duration / 2,
 					useNativeDriver: true,
 				}),
-				// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 				Animated.delay(maxDelay - delay),
 			]),
 		);
-		// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 		animation.start();
-		// oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-return -- Animated API types unresolved in lint environment
 		return () => animation.stop();
 	}, [opacity, delay, duration, maxDelay]);
 
