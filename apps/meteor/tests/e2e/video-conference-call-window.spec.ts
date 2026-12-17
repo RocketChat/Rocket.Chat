@@ -145,11 +145,12 @@ test.describe('video conference call window', () => {
 				({ calls }) => calls.length > 0,
 			);
 
-		await expect
-			.poll(async () => (await leftovers()).length, { timeout: 10_000 })
-			.toBe(0)
-			.catch(() => undefined);
-
+		try {
+			await expect.poll(async () => (await leftovers()).length, { timeout: 10_000 }).toBe(0);
+			return;
+		} catch {
+			// Recheck before cleaning up a call that may already have ended.
+		}
 		const leaked = await leftovers();
 		if (!leaked.length) {
 			return;
@@ -602,8 +603,7 @@ test.describe('video conference call window', () => {
 			seededCalls.push({ user, callId });
 		};
 
-		await seedCall(Users.user2, firstCall);
-		await seedCall(Users.user3, secondCall);
+		await Promise.all([seedCall(Users.user2, firstCall), seedCall(Users.user3, secondCall)]);
 		await expect
 			.poll(async () => (await listJoinableCalls(request, Users.user1)).map(({ name }) => name))
 			.toEqual(expect.arrayContaining([firstCall, secondCall]));
@@ -690,29 +690,27 @@ test.describe('video conference call window', () => {
 
 	// Qase case 63.
 	test('should open nothing for a call URL that is not a web address', async ({ page }) => {
-		// A `javascript:` or `data:` URL that ran would announce itself with an alert. Dismissed as well as
-		// recorded: a dialog nobody answers holds the page.
-		const dialogs: string[] = [];
-		page.on('dialog', (dialog) => {
-			dialogs.push(dialog.message());
-			void dialog.dismiss();
-		});
+		const urls = ['javascript:alert(document.domain)', 'data:text/html,<script>alert(1)</script>', '/admin/settings'];
+		const context = page.context();
+		const pages = await Promise.all([page, context.newPage(), context.newPage()]);
+		await Promise.all(
+			urls.map((callUrl, index) =>
+				test.step(`refuses ${callUrl}`, async () => {
+					const tab = pages[index];
+					const dialogs: string[] = [];
+					tab.on('dialog', (dialog) => {
+						dialogs.push(dialog.message());
+						void dialog.dismiss();
+					});
 
-		const home = poHomeChannel;
-
-		for (const callUrl of ['javascript:alert(document.domain)', 'data:text/html,<script>alert(1)</script>', '/admin/settings']) {
-			await test.step(`refuses ${callUrl}`, async () => {
-				await page.goto(`/conference/x?callUrl=${encodeURIComponent(callUrl)}`);
-
-				// Nothing opened, so there is nothing to report either: claiming the popup was blocked would be a
-				// lie with advice attached, since allowing popups cannot make this succeed.
-				await expect(page.getByRole('dialog', { name: 'Open call in new tab', exact: true })).toHaveCount(0);
-				await home.waitForHome();
-
-				expect(page.context().pages()).toHaveLength(1);
-				expect(dialogs).toEqual([]);
-			});
-		}
+					await tab.goto(`/conference/x?callUrl=${encodeURIComponent(callUrl)}`);
+					await expect(tab.getByRole('dialog', { name: 'Open call in new tab', exact: true })).toHaveCount(0);
+					await new HomeChannel(tab).waitForHome();
+					expect(dialogs).toEqual([]);
+				}),
+			),
+		);
+		expect(context.pages()).toHaveLength(pages.length);
 	});
 });
 

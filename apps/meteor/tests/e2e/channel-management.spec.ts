@@ -27,10 +27,10 @@ test.describe.serial('channel-management', () => {
 
 	test.beforeEach(async ({ page }) => {
 		poHomeChannel = new HomeChannel(page);
-		await poHomeChannel.gotoChannel(targetChannel);
 	});
 
 	test('should add user1 to targetChannel', async () => {
+		await poHomeChannel.gotoChannel(targetChannel);
 		await poHomeChannel.roomToolbar.openMembersTab();
 		await poHomeChannel.tabs.members.showAllUsers();
 		await poHomeChannel.tabs.members.addUser('user1');
@@ -40,6 +40,7 @@ test.describe.serial('channel-management', () => {
 	});
 
 	test('edit the channel topic, announcement, description and name', async ({ page }) => {
+		await poHomeChannel.gotoChannel(targetChannel);
 		await poHomeChannel.roomToolbar.openRoomInfo();
 		await poHomeChannel.tabs.room.btnEdit.click();
 		await poHomeChannel.tabs.editRoom.inputTopic.fill('hello-topic-edited');
@@ -81,6 +82,7 @@ test.describe.serial('channel-management', () => {
 	});
 
 	test.skip('should truncate the room name for small screens', async ({ page }) => {
+		await poHomeChannel.gotoChannel(targetChannel);
 		const hugeName = faker.string.alpha(200);
 		await poHomeChannel.roomToolbar.openRoomInfo();
 		await poHomeChannel.tabs.room.btnEdit.click();
@@ -93,6 +95,7 @@ test.describe.serial('channel-management', () => {
 	});
 
 	test('should open sidebar clicking on sidebar toggler', async ({ page }) => {
+		await poHomeChannel.gotoChannel(targetChannel);
 		await page.setViewportSize({ width: 640, height: 460 });
 		await page.getByRole('button', { name: 'Open sidebar' }).click();
 
@@ -100,6 +103,7 @@ test.describe.serial('channel-management', () => {
 	});
 
 	test('should open room info when clicking on roomName', async ({ page }) => {
+		await poHomeChannel.gotoChannel(targetChannel);
 		await poHomeChannel.getBtnOpenRoomInfo(targetChannel).focus();
 		await expect(poHomeChannel.getBtnOpenRoomInfo(targetChannel)).toBeFocused();
 		await page.keyboard.press('Space');
@@ -109,6 +113,7 @@ test.describe.serial('channel-management', () => {
 	});
 
 	test('should create a discussion using the message composer', async ({ page }) => {
+		await poHomeChannel.gotoChannel(targetChannel);
 		discussionName = faker.string.uuid();
 		await poHomeChannel.composer.btnMenuMoreActions.click();
 		await page.getByRole('menuitem', { name: 'Discussion' }).click();
@@ -120,6 +125,7 @@ test.describe.serial('channel-management', () => {
 	});
 
 	test('should access targetTeam through discussion header', async ({ page }) => {
+		await poHomeChannel.gotoChannel(targetChannel);
 		await page.getByRole('listitem', { name: discussionName }).getByRole('button', { name: 'Reply' }).click();
 
 		await page.getByRole('button', { name: `Back to ${targetChannel} channel`, exact: true }).focus();
@@ -130,6 +136,7 @@ test.describe.serial('channel-management', () => {
 	});
 
 	test('should edit notification preferences of targetChannel', async () => {
+		await poHomeChannel.gotoChannel(targetChannel);
 		await poHomeChannel.roomToolbar.openMoreOptions();
 		await poHomeChannel.roomToolbar.menuItemNotificationsPreferences.click();
 		await poHomeChannel.tabs.notificationPreferences.updateAllNotificationPreferences();
@@ -161,13 +168,13 @@ test.describe.serial('channel-management', () => {
 		});
 
 		test('mute and unmute user1 while they have the channel open', async ({ browser }) => {
+			const [user1Channel] = await Promise.all([openAsUser1(browser), poHomeChannel.gotoChannel(targetChannel)]);
 			await poHomeChannel.roomToolbar.openMembersTab();
 			await poHomeChannel.tabs.members.showAllUsers();
 			await poHomeChannel.tabs.members.muteUser('user1');
 
 			await expect(poHomeChannel.content.getSystemMessageByText('muted user1')).toBeVisible();
 
-			const user1Channel = await openAsUser1(browser);
 			await expect(user1Channel.composer.readOnlyFooter).toBeVisible();
 
 			await poHomeChannel.tabs.members.unmuteUser('user1');
@@ -178,25 +185,25 @@ test.describe.serial('channel-management', () => {
 		});
 
 		test('should set user1 as moderator', async ({ browser }) => {
+			const [user1Channel] = await Promise.all([openAsUser1(browser), poHomeChannel.gotoChannel(targetChannel)]);
 			await poHomeChannel.roomToolbar.openMembersTab();
 			await poHomeChannel.tabs.members.showAllUsers();
 			await poHomeChannel.tabs.members.setUserAsModerator('user1');
 
 			await expect(poHomeChannel.content.getSystemMessageByText('set user1 as moderator')).toBeVisible();
 
-			const user1Channel = await openAsUser1(browser);
 			await user1Channel.roomToolbar.openRoomInfo();
 			await expect(user1Channel.tabs.room.btnEdit).toBeVisible();
 		});
 
 		test('should set user1 as owner', async ({ browser }) => {
+			const [user1Channel] = await Promise.all([openAsUser1(browser), poHomeChannel.gotoChannel(targetChannel)]);
 			await poHomeChannel.roomToolbar.openMembersTab();
 			await poHomeChannel.tabs.members.showAllUsers();
 			await poHomeChannel.tabs.members.setUserAsOwner('user1');
 
 			await expect(poHomeChannel.content.getSystemMessageByText('set user1 as owner')).toBeVisible();
 
-			const user1Channel = await openAsUser1(browser);
 			await user1Channel.roomToolbar.openRoomInfo();
 
 			await user1Channel.tabs.room.btnMore.click();
@@ -205,6 +212,7 @@ test.describe.serial('channel-management', () => {
 		});
 
 		test('should ignore user1 messages', async ({ page, request }) => {
+			await poHomeChannel.gotoChannel(targetChannel);
 			await poHomeChannel.roomToolbar.openMembersTab();
 			await poHomeChannel.tabs.members.showAllUsers();
 			await poHomeChannel.tabs.members.ignoreUser('user1');
@@ -238,6 +246,7 @@ test.describe.serial('channel-management', () => {
 		});
 
 		test('should unignore single user1 message', async ({ request }) => {
+			await poHomeChannel.gotoChannel(targetChannel);
 			const parentId = await sendAsUser1(request, 'only message to be unignored');
 			await expect(poHomeChannel.content.getMessageById(parentId)).toBeVisible();
 
@@ -260,6 +269,7 @@ test.describe.serial('channel-management', () => {
 		});
 
 		test('should unignore user1 messages', async ({ page, request }) => {
+			await poHomeChannel.gotoChannel(targetChannel);
 			const parentId = await sendAsUser1(request, 'message before being unignored');
 			await expect(poHomeChannel.content.getMessageById(parentId)).toBeVisible();
 
@@ -280,6 +290,7 @@ test.describe.serial('channel-management', () => {
 		});
 
 		test('should readOnlyChannel show join button', async ({ browser }) => {
+			await poHomeChannel.gotoChannel(targetChannel);
 			const channelName = faker.string.uuid();
 			await poHomeChannel.navbar.createNew('Channel', channelName, { private: false, readOnly: true });
 
