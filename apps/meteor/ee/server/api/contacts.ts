@@ -1,4 +1,5 @@
 import { isContactFavoriteEditable, type IContactPublic } from '@rocket.chat/core-typings';
+import { normalizeE164 } from '@rocket.chat/exchange';
 import { License } from '@rocket.chat/license';
 import { Contacts } from '@rocket.chat/models';
 import type { LocalContactPayload, PaginatedResult } from '@rocket.chat/rest-typings';
@@ -16,7 +17,6 @@ import {
 	validateUnauthorizedErrorResponse,
 	CONTACTS_SORTABLE_FIELDS,
 } from '@rocket.chat/rest-typings';
-import { normalizeE164 } from '@rocket.chat/tools';
 
 import { API } from '../../../server/api/api';
 import { getPaginationItems } from '../../../server/api/lib/getPaginationItems';

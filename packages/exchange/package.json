@@ -29,6 +29,7 @@
 		"@rocket.chat/server-fetch": "workspace:^",
 		"@rocket.chat/tools": "workspace:^",
 		"@xmldom/xmldom": "~0.8.15",
+		"google-libphonenumber": "^3.2.49",
 		"mongodb": "6.16.0"
 	},
 	"devDependencies": {
@@ -36,6 +37,7 @@
 		"@rocket.chat/tsconfig": "workspace:*",
 		"@types/chai": "~4.3.20",
 		"@types/chai-as-promised": "^7.1.8",
+		"@types/google-libphonenumber": "^7.4.31",
 		"@types/node": "~26.6.12",
 		"@types/sinon": "^10.0.20",
 		"chai": "^4.5.0",

@@ -10423,11 +10423,13 @@ __metadata:
     "@rocket.chat/tsconfig": "workspace:*"
     "@types/chai": "npm:~4.3.20"
     "@types/chai-as-promised": "npm:^7.1.8"
+    "@types/google-libphonenumber": "npm:^7.4.31"
     "@types/node": "npm:~26.6.12"
     "@types/sinon": "npm:^10.0.20"
     "@xmldom/xmldom": "npm:~0.8.15"
     chai: "npm:^4.5.0"
     chai-as-promised: "npm:^7.1.2"
+    google-libphonenumber: "npm:^3.2.49"
     jest: "npm:~30.5.2"
     mongodb: "npm:6.16.0"
     sinon: "npm:^19.0.5"
@@ -12251,8 +12253,6 @@ __metadata:
   dependencies:
     "@rocket.chat/jest-presets": "workspace:~"
     "@rocket.chat/tsconfig": "workspace:*"
-    "@types/google-libphonenumber": "npm:^7.4.31"
-    google-libphonenumber: "npm:^3.2.47"
     jest: "npm:~30.5.2"
     typescript: "npm:~7.0.2"
   languageName: unknown
@@ -27382,7 +27382,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"google-libphonenumber@npm:^3.2.47, google-libphonenumber@npm:^3.2.49":
+"google-libphonenumber@npm:^3.2.49":
   version: 3.2.49
   resolution: "google-libphonenumber@npm:3.2.49"
   checksum: 10/481dd84878265a9410afc6151045c2262acf11f2406bf49536afaf7dcf51178c75663e31adccc9e765ecd32a42e0ca332e2bbcd11386a8bd64d64dce9bfc13bc

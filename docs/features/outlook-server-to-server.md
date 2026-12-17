@@ -146,12 +146,11 @@ left as an intention.
 
 - **`@rocket.chat/exchange`** (`packages/exchange`): both providers behind `IExchangeProvider`, the EWS
   transport and its connection pool, retries, the active provider and the calendar window, calendar and
-  contact sync, the per-mailbox sync lease, mailbox resolution and the `Exchange` logger.
+  contact sync, the per-mailbox sync lease, mailbox resolution, the phone-number normalization that local
+  contacts and caller identification also use, and the `Exchange` logger.
 - **`@rocket.chat/ntlm`** (`packages/ntlm`): the NTLMv2 messages, channel binding and MD4.
 - **`@rocket.chat/ui-contacts`** (`packages/ui-contacts`): the contacts table, contact details, editing,
   favorites and their hooks.
-- **`@rocket.chat/tools`** (`packages/tools`): phone-number normalization, shared by the contact sync, local
-  contacts and caller identification.
 - **`apps/meteor`**: the settings (`ee/server/settings/exchange.ts`), building the provider from them
   (`ee/server/lib/exchange/ExchangeProviderRegistry.ts`), both cron jobs, the REST endpoints and the
   Contacts tab (`client/views/contacts/`).

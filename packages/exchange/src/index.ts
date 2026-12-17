@@ -26,3 +26,4 @@ export type { ContactSyncRunSummary } from './sync/contacts/runContactSync';
 export { syncContactsForUser } from './sync/contacts/syncContactsForUser';
 export { whenSyncsIdle } from './sync/syncLease';
 export { deleteUserContactAvatars } from './sync/contacts/contactAvatars';
+export { normalizeE164 } from './sync/contacts/normalizeE164';

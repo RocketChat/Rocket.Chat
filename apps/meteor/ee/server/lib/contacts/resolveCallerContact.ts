@@ -1,7 +1,7 @@
 import type { IContact, IUser } from '@rocket.chat/core-typings';
+import { normalizeE164 } from '@rocket.chat/exchange';
 import { License } from '@rocket.chat/license';
 import { Contacts } from '@rocket.chat/models';
-import { normalizeE164 } from '@rocket.chat/tools';
 
 import { settings } from '../../../../server/settings';
 
