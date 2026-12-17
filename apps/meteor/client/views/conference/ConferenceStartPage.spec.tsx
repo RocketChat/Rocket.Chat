@@ -6,6 +6,7 @@ import ConferenceStartPage from './ConferenceStartPage';
 
 const start = jest.fn(() => ({ data: { type: 'videoconference', callId: 'new-call' }, success: true }) as any);
 const join = jest.fn(() => ({ url: 'https://call.example', providerName: 'test' }) as any);
+const cancel = jest.fn(() => ({ success: true }) as any);
 const navigate = jest.fn();
 
 /**
@@ -54,6 +55,7 @@ const renderStart = (t: 'c' | 'd' = 'c') =>
 			)
 			.withEndpoint('POST', '/v1/video-conference.start', start)
 			.withEndpoint('POST', '/v1/video-conference.join', join)
+			.withEndpoint('POST', '/v1/video-conference.cancel', cancel)
 			.build(),
 	});
 
@@ -61,6 +63,7 @@ beforeEach(() => {
 	router = { navigate, buildRoutePath: () => '/conference/new-call' };
 	start.mockClear();
 	join.mockClear();
+	cancel.mockClear();
 	navigate.mockClear();
 	localStorage.clear();
 });
@@ -147,6 +150,50 @@ it('goes to the conference it created when entering it failed, rather than offer
 
 	await waitFor(() => expect(navigate).toHaveBeenCalledWith({ name: 'conference', params: { id: 'new-call' } }, { replace: true }));
 	expect(screen.queryByRole('heading', { name: 'Call_start_failed' })).not.toBeInTheDocument();
+	expect(start).toHaveBeenCalledTimes(1);
+});
+
+const failToEnter = () =>
+	join.mockImplementationOnce(() => {
+		throw new Error('Failed to fetch');
+	});
+
+// A group direct message, a caller who turned ringing off and one who may not ring all get a call that cannot be
+// cancelled, in a room that says it is direct.
+it('goes to the conference it created in a direct message when that call is not a direct one', async () => {
+	failToEnter();
+	renderStart('d');
+
+	await userEvent.click(await screen.findByRole('button', { name: 'Call Ada Lovelace' }));
+
+	await waitFor(() => expect(navigate).toHaveBeenCalledWith({ name: 'conference', params: { id: 'new-call' } }, { replace: true }));
+	expect(cancel).not.toHaveBeenCalled();
+});
+
+it('cancels a direct call that could not be entered, and offers to place it again', async () => {
+	start.mockImplementationOnce(() => ({ data: { type: 'direct', callId: 'new-call', calleeId: 'ada' }, success: true }) as any);
+	failToEnter();
+	renderStart('d');
+
+	await userEvent.click(await screen.findByRole('button', { name: 'Call Ada Lovelace' }));
+
+	expect(await screen.findByRole('button', { name: 'Try_again' })).toBeInTheDocument();
+	expect(cancel).toHaveBeenCalledWith({ callId: 'new-call' });
+	expect(navigate).not.toHaveBeenCalled();
+});
+
+// Still ringing, so placing it again would ring twice. Its own page is where it can be entered, or cancelled by closing.
+it('goes to a direct call that could be neither entered nor cancelled', async () => {
+	start.mockImplementationOnce(() => ({ data: { type: 'direct', callId: 'new-call', calleeId: 'ada' }, success: true }) as any);
+	failToEnter();
+	cancel.mockImplementationOnce(() => {
+		throw new Error('Failed to fetch');
+	});
+	renderStart('d');
+
+	await userEvent.click(await screen.findByRole('button', { name: 'Call Ada Lovelace' }));
+
+	await waitFor(() => expect(navigate).toHaveBeenCalledWith({ name: 'conference', params: { id: 'new-call' } }, { replace: true }));
 	expect(start).toHaveBeenCalledTimes(1);
 });
 

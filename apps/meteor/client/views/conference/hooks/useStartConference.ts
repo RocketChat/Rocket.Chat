@@ -62,17 +62,21 @@ export const useStartConference = (rid: string) => {
 
 				return { callId: data.callId, joined };
 			} catch (error) {
-				// A group call stays, announced in its room, and cannot be cancelled. The window goes to it unjoined,
-				// where entering it can be tried again; trying again from here would create a second one.
-				if (!isDirect) {
-					return { callId: data.callId, joined: undefined };
+				// Where the call stays, the window goes to it unjoined and entering it can be tried again there: trying
+				// again from here would create a second one.
+				const created = { callId: data.callId, joined: undefined };
+
+				// The call's type and not the room's: only a direct call can be cancelled, and a direct message does not
+				// always get one.
+				if (data.type !== 'direct') {
+					return created;
 				}
 
 				// A direct call is ringing someone by now, and cancelling is what stops the ring.
 				try {
 					await cancelConference({ callId: data.callId });
 				} catch {
-					// Nothing better to do with it: what the user has to hear is why the join failed.
+					return created;
 				}
 
 				throw error;

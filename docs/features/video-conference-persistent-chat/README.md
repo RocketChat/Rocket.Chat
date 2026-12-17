@@ -316,9 +316,13 @@ and not about the call. An answer is the same however often it is asked for, so 
 to ask again. A room the reader cannot see counts as one on the start screen. `video-conference.info` answers a
 missing call and one that is not the reader's with the same 400, so the window cannot tell those two apart.
 
-A group call that was created and could not be entered is not started again: it is already announced in its room
-and cannot be cancelled. The start screen moves to that call's page unjoined, where its preflight offers to join it.
-A direct call is cancelled, which stops the ring, and the start screen offers to try again.
+A call that was created and could not be entered is not started again where it stays: it is already announced in its
+room and cannot be cancelled. The start screen moves to that call's page unjoined, where its preflight offers to join
+it. Only a direct call can be cancelled, and it is the call's type that says so, not the room's: a direct message gets
+a group call when it has more than two people, when the caller turned ringing off, or when they may not ring anyone.
+
+A direct call is cancelled, which stops the ring, and the start screen offers to try again. One that could not be
+cancelled either is still ringing, so the window goes to its page too, where closing it cancels the call.
 
 Every state the window words itself comes from one table in `@rocket.chat/ui-conference`, drawn by one page.
 
