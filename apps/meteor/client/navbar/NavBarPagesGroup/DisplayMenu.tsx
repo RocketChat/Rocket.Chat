@@ -1,21 +1,15 @@
 import { Menu, MenuItem, MenuSection, MenuSubmenuTrigger } from '@rocket.chat/fuselage';
-import type { MenuProps } from '@rocket.chat/fuselage';
 import { GenericMenuItem, useHandleMenuAction } from '@rocket.chat/ui-client';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
-import type { ElementType } from 'react';
+import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAllGroupsItems } from '../../sidebar/categories/hooks/useAllGroupsItems';
 import { useSortMenu } from './hooks/useSortMenu';
 
-type DisplayMenuProps = {
-	is?: ElementType;
-	placement?: MenuProps<object>['placement'];
-	title?: string;
-	className?: string;
-};
+type DisplayMenuProps = Omit<ComponentProps<typeof Menu>, 'children'>;
 
-const DisplayMenu = ({ is, placement, title, className }: DisplayMenuProps) => {
+const DisplayMenu = ({ title, ...props }: DisplayMenuProps) => {
 	const { t } = useTranslation();
 	const sections = useSortMenu();
 	const allGroups = useAllGroupsItems();
@@ -31,10 +25,8 @@ const DisplayMenu = ({ is, placement, title, className }: DisplayMenuProps) => {
 		<Menu
 			icon='sort'
 			title={title ?? t('Display')}
-			is={is}
-			placement={placement}
-			className={className}
 			selectionMode='multiple'
+			{...props}
 			{...(disabledKeys.length ? { disabledKeys } : {})}
 			onAction={handleAction}
 		>

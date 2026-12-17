@@ -6,10 +6,10 @@ import DisplayMenu from '../../navbar/NavBarPagesGroup/DisplayMenu';
 
 type SidebarRailPreferencesProps = Omit<HTMLAttributes<HTMLElement>, 'is'>;
 
-const SidebarRailPreferences = ({ className }: SidebarRailPreferencesProps) => {
+const SidebarRailPreferences = (props: SidebarRailPreferencesProps) => {
 	const { t } = useTranslation();
 
-	return <DisplayMenu is={NavBarItem} placement='bottom-end' title={t('Sidebar_preferences')} className={className} />;
+	return <DisplayMenu is={NavBarItem} placement='bottom-end' title={t('Sidebar_preferences')} {...props} />;
 };
 
 export default SidebarRailPreferences;

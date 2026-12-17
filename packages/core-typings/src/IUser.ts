@@ -208,7 +208,6 @@ export interface ISidebarCategory {
 	default?: boolean;
 	showUnreads?: boolean;
 	keepUnreadsOnTop?: boolean;
-	/** An expanded group stops listing read rooms with no activity in this many hours. */
 	activityFilterHours?: number;
 }
 

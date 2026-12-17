@@ -5,6 +5,6 @@ import DisplayMenu from './DisplayMenu';
 
 export type NavBarItemSortProps = Omit<HTMLAttributes<HTMLElement>, 'is'>;
 
-const NavBarItemSort = ({ className }: NavBarItemSortProps) => <DisplayMenu is={SidebarAction} className={className} />;
+const NavBarItemSort = (props: NavBarItemSortProps) => <DisplayMenu is={SidebarAction} {...props} />;
 
 export default NavBarItemSort;
