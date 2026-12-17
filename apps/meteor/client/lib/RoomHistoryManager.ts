@@ -4,7 +4,7 @@ import { Random } from '@rocket.chat/random';
 import { differenceInMilliseconds } from 'date-fns/differenceInMilliseconds';
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { Messages, PublicSettings, Subscriptions } from '../stores';
+import { Messages, Permissions, PublicSettings, Roles, Rooms, Subscriptions, Users } from '../stores';
 import { getUserPreference } from './getUserPreference';
 import { onClientMessageReceived } from './onClientMessageReceived';
 import { sdk } from './SDKClient';
@@ -106,6 +106,16 @@ export type RoomHistoryState = {
 	cursorNext?: string | null;
 };
 
+type FailureAuthorizationScope = {
+	uid: string | undefined;
+	userRoles: string;
+	subscriptionRoles: string | undefined;
+	roomType: string | undefined;
+	allowAnonymousRead: boolean;
+	permissions: unknown;
+	roles: unknown;
+};
+
 const roomStateEvent = (rid: IRoom['_id']) => `state:${rid}` as const;
 
 class RoomHistoryManagerClass extends Emitter {
@@ -117,9 +127,9 @@ class RoomHistoryManagerClass extends Emitter {
 	// response if it changed, so a page from a dead window can't touch the rebuilt one.
 	private generations: Record<IRoom['_id'], number> = {};
 
-	// Keyed by room ID and bound to the user ID (or anonymous sentinel) that hit a permanent
-	// refusal, stopping repeated scroll requests without mutating `hasMore` / `hasMoreNext`.
-	private permanentFailures = new Map<IRoom['_id'], string>();
+	// Keyed by room ID and bound to the authorization state that hit a permanent refusal,
+	// stopping repeated scroll requests while invalidating automatically if roles/permissions change.
+	private permanentFailures = new Map<IRoom['_id'], FailureAuthorizationScope>();
 
 	private requestsList: string[] = [];
 
@@ -127,12 +137,39 @@ class RoomHistoryManagerClass extends Emitter {
 		return this.generations[rid] ?? 0;
 	}
 
-	private failureScope(): string {
-		return getUserId() ?? '';
+	private failureScope(rid: IRoom['_id']): FailureAuthorizationScope {
+		const uid = getUserId();
+		const userRoles = uid ? [...(Users.state.get(uid)?.roles ?? [])].sort().join(',') : '';
+		const subscription = Subscriptions.state.find((record) => record.rid === rid);
+		const subscriptionRoles = subscription ? [...(subscription.roles ?? [])].sort().join(',') : undefined;
+
+		return {
+			uid,
+			userRoles,
+			subscriptionRoles,
+			roomType: Rooms.state.get(rid)?.t,
+			allowAnonymousRead: PublicSettings.state.get('Accounts_AllowAnonymousRead')?.value === true,
+			permissions: Permissions.state.records,
+			roles: Roles.state.records,
+		};
 	}
 
 	private isPermanentlyFailed(rid: IRoom['_id']): boolean {
-		return this.permanentFailures.get(rid) === this.failureScope();
+		const failed = this.permanentFailures.get(rid);
+		if (!failed) {
+			return false;
+		}
+
+		const current = this.failureScope(rid);
+		return (
+			failed.uid === current.uid &&
+			failed.userRoles === current.userRoles &&
+			failed.subscriptionRoles === current.subscriptionRoles &&
+			failed.roomType === current.roomType &&
+			failed.allowAnonymousRead === current.allowAnonymousRead &&
+			failed.permissions === current.permissions &&
+			failed.roles === current.roles
+		);
 	}
 
 	public getRoom(rid: IRoom['_id']): RoomHistoryState {
@@ -208,7 +245,7 @@ class RoomHistoryManagerClass extends Emitter {
 		}
 
 		const generation = this.generation(rid);
-		const scope = this.failureScope();
+		const scope = this.failureScope(rid);
 		let queued = false;
 
 		try {
@@ -312,7 +349,7 @@ class RoomHistoryManagerClass extends Emitter {
 		}
 
 		const generation = this.generation(rid);
-		const scope = this.failureScope();
+		const scope = this.failureScope(rid);
 		let queued = false;
 
 		try {

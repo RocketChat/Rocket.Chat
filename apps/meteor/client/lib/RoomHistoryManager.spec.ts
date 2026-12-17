@@ -1,4 +1,4 @@
-import { Messages, PublicSettings } from '../stores';
+import { Messages, PublicSettings, Users } from '../stores';
 import { getUserPreference } from './getUserPreference';
 import { RoomHistoryManager } from './RoomHistoryManager';
 import { sdk } from './SDKClient';
@@ -43,7 +43,22 @@ jest.mock('../stores', () => ({
 			some: jest.fn(),
 		},
 	},
+	Permissions: {
+		state: {
+			records: new Map(),
+		},
+	},
 	PublicSettings: {
+		state: {
+			get: jest.fn(),
+		},
+	},
+	Roles: {
+		state: {
+			records: new Map(),
+		},
+	},
+	Rooms: {
 		state: {
 			get: jest.fn(),
 		},
@@ -53,11 +68,17 @@ jest.mock('../stores', () => ({
 			find: jest.fn(),
 		},
 	},
+	Users: {
+		state: {
+			get: jest.fn(),
+		},
+	},
 }));
 
 const mockedGet = jest.mocked(sdk.rest.get);
 const mockedGetUserId = jest.mocked(getUserId);
 const mockedGetSetting = jest.mocked(PublicSettings.state.get);
+const mockedGetUser = jest.mocked(Users.state.get);
 
 const createMessage = (rid: string, _id: string) => ({
 	_id,
@@ -234,5 +255,29 @@ describe('RoomHistoryManager', () => {
 
 		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
 		expect(mockedGet).toHaveBeenCalledTimes(shouldRetry ? 2 : 1);
+	});
+
+	it('invalidates cached 403 refusals for both getMore and getMoreNext when user roles change', async () => {
+		mockedGetUserId.mockReturnValue('user-id');
+		mockedGetUser.mockReturnValue({ _id: 'user-id', roles: [] } as never);
+		RoomHistoryManager.updateRoom('room-a', { hasMore: true, hasMoreNext: true, cursorNext: 'cursor-next-1' });
+
+		const forbiddenError = { success: false, error: 'You are not allowed to do this', errorType: 'error-forbidden' };
+		mockedGet.mockRejectedValueOnce(forbiddenError);
+
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+		expect(mockedGet).toHaveBeenCalledTimes(1);
+
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+		await expect(RoomHistoryManager.getMoreNext('room-a')).resolves.toBeUndefined();
+		expect(mockedGet).toHaveBeenCalledTimes(1);
+
+		mockedGetUser.mockReturnValue({ _id: 'user-id', roles: ['user'] } as never);
+
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+		expect(mockedGet).toHaveBeenCalledTimes(2);
+
+		await expect(RoomHistoryManager.getMoreNext('room-a')).resolves.toBeUndefined();
+		expect(mockedGet).toHaveBeenCalledTimes(3);
 	});
 });
