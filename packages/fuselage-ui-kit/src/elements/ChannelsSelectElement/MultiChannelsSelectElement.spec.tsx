@@ -2,11 +2,11 @@ import { MockedServerContext } from '@rocket.chat/mock-providers';
 import type { MultiChannelsSelectElement as MultiChannelsSelectElementType } from '@rocket.chat/ui-kit';
 import { BlockContext } from '@rocket.chat/ui-kit';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 
-import { contextualBarParser } from '../../surfaces';
-import { useChannelsData } from './hooks/useChannelsData';
-import MultiChannelsSelectElement from './MultiChannelsSelectElement';
+import { contextualBarParser } from '../../surfaces/index.js';
+import { useChannelsData } from './hooks/useChannelsData.js';
+import MultiChannelsSelectElement from './MultiChannelsSelectElement.js';
 
 const channelsBlock: MultiChannelsSelectElementType = {
 	type: 'multi_channels_select',
@@ -71,7 +71,7 @@ describe('UiKit MultiChannelsSelect Element', () => {
 	it('should open the channels selector', async () => {
 		renderElement();
 		const input = await screen.findByRole('textbox');
-		input.focus();
+		await userEvent.click(input, { delay: null });
 
 		expect(await screen.findByRole('listbox')).toBeInTheDocument();
 	});
@@ -80,7 +80,7 @@ describe('UiKit MultiChannelsSelect Element', () => {
 		renderElement();
 		const input = await screen.findByRole('textbox');
 
-		input.focus();
+		await userEvent.click(input, { delay: null });
 
 		const option1 = (await screen.findAllByRole('option'))[0];
 		await userEvent.click(option1, { delay: null });
@@ -97,7 +97,7 @@ describe('UiKit MultiChannelsSelect Element', () => {
 		renderElement();
 		const input = await screen.findByRole('textbox');
 
-		input.focus();
+		await userEvent.click(input, { delay: null });
 
 		const option1 = (await screen.findAllByRole('option'))[0];
 		await userEvent.click(option1, { delay: null });

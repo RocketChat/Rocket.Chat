@@ -1,6 +1,6 @@
 import type { AriaAttributes, ReactNode } from 'react';
 
-import type { CommonAttributes } from '../../types/Attributes.contract';
+import type { CommonAttributes } from '../../types/Attributes.contract.js';
 
 export type DividerContract = CommonAttributes &
 	Pick<AriaAttributes, 'aria-hidden' | 'aria-label' | 'aria-labelledby' | 'aria-orientation'> & {

@@ -30,8 +30,8 @@ import type {
 	WithId,
 } from 'mongodb';
 
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
-import { BaseRaw, type TrashStore } from './BaseRaw';
+import { readSecondaryPreferred } from '../readSecondaryPreferred.js';
+import { BaseRaw, type TrashStore } from './BaseRaw.js';
 
 export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IMessage>>) {

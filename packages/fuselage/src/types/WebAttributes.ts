@@ -8,7 +8,7 @@ import type {
 	Ref,
 } from 'react';
 
-import type { WebInteractionHandlers } from '../helpers/pickWebInteractionHandlers';
+import type { WebInteractionHandlers } from '../helpers/pickWebInteractionHandlers.js';
 
 /** The `data-*` attributes tests and the app select elements by. */
 export type WebDataAttributes = {

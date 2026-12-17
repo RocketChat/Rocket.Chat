@@ -1,17 +1,17 @@
 import { composeStories } from '@storybook/react';
 import { act, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { render } from '../../testing';
-import * as stories from './Sidebar.stories';
-import { SidebarCollapseGroup } from './SidebarCollapseGroup';
-import { SidebarCollapseGroupMenu } from './SidebarCollapseGroupMenu';
-import { SidebarDivider } from './SidebarDivider';
-import { SidebarItem } from './SidebarItem';
-import SidebarLink from './SidebarLink';
+import { render } from '../../testing.js';
+import * as stories from './Sidebar.stories.js';
+import { SidebarCollapseGroup } from './SidebarCollapseGroup.js';
+import { SidebarCollapseGroupMenu } from './SidebarCollapseGroupMenu.js';
+import { SidebarDivider } from './SidebarDivider.js';
+import { SidebarItem } from './SidebarItem/index.js';
+import SidebarLink from './SidebarLink.js';
 
 const { Default } = composeStories(stories);
 

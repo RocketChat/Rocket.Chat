@@ -1,8 +1,8 @@
 import { useCallback } from 'react';
 
-import { getEndCall } from '../utils/instanceControlsGetters';
-import type { PeerInfo } from './definitions';
-import { useMediaCallInstance } from './MediaCallInstanceContext';
+import { getEndCall } from '../utils/instanceControlsGetters.js';
+import type { PeerInfo } from './definitions.js';
+import { useMediaCallInstance } from './MediaCallInstanceContext.js';
 
 export const useWidgetExternalControls = () => {
 	const { instance, openWidget, closeWidget, targetWidgetVisibility } = useMediaCallInstance();

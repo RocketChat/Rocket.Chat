@@ -1,8 +1,8 @@
 import { isValidElement } from 'react';
 import type { ElementType, ReactNode } from 'react';
 
-import ItemContent from './ItemContent';
-import { countLines, forEachSlot } from './lines';
+import ItemContent from './ItemContent.js';
+import { countLines, forEachSlot } from './lines.js';
 
 /**
  * Whether the content among the slots of a row holds more than one line. A component that renders an `ItemContent` for

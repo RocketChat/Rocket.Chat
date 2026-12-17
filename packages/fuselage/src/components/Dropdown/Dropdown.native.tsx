@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import BottomSheet from '../../helpers/BottomSheet.native';
+import BottomSheet from '../../helpers/BottomSheet.native.js';
 
 export type DropdownProps = {
 	children: ReactNode;

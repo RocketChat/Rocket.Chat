@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
+import { Box } from '../Box/index.js';
+import { Icon } from '../Icon/index.js';
 import {
 	States,
 	StatesSubtitle,
@@ -12,9 +14,7 @@ import {
 	StatesActions,
 	StatesAction,
 	StatesLink,
-} from '.';
-import { Box } from '../Box';
-import { Icon } from '../Icon';
+} from './index.js';
 
 export default {
 	title: 'Feedback/States',

@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
-import Label from './Label';
-import { LabelInfo } from './LabelInfo';
+import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0.js';
+import Label from './Label.js';
+import { LabelInfo } from './LabelInfo.js';
 
 // G0 characterization of Label and LabelInfo on their develop implementation. A rewrite passes these unedited, in jest and
 // in the compiled zero-runtime Storybook; see src/testing/README.md.

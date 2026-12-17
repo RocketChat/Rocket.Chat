@@ -1,4 +1,4 @@
-import type { ContainerContract } from '../../types/Container.contract';
+import type { ContainerContract } from '../../types/Container.contract.js';
 
 export type TileContract = ContainerContract & {
 	/** How far the tile is raised above the page; the `nb` elevations and `0` raise it by nothing. */

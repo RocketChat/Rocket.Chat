@@ -1,9 +1,9 @@
 import { composeStories } from '@storybook/react';
 import { act, fireEvent, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 
-import { render } from '../../testing';
-import * as stories from './VideoPlayer.stories';
+import { render } from '../../testing.js';
+import * as stories from './VideoPlayer.stories.js';
 
 const { Default } = composeStories(stories);
 

@@ -1,8 +1,8 @@
 import i18next from 'i18next';
 import moment from 'moment-timezone';
 
-import { invalidData, validData, newDayData, sameDayData } from '../templates/ChatTranscript/ChatTranscript.fixtures';
-import { ChatTranscript } from './ChatTranscript';
+import { invalidData, validData, newDayData, sameDayData } from '../templates/ChatTranscript/ChatTranscript.fixtures.js';
+import { ChatTranscript } from './ChatTranscript.js';
 
 jest.mock('../templates/ChatTranscript', () => {
 	return {

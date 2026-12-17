@@ -1,11 +1,11 @@
 import nameToCharacterMapping from '@rocket.chat/icons';
 import { act, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 import type { ComponentType } from 'react';
 
-import { withResizeObserverMock } from '../../../mocks/withResizeObserverMock';
-import SelectFiltered from './SelectFiltered';
-import SelectLegacy, { type SelectOption } from './SelectLegacy';
+import { withResizeObserverMock } from '../../../mocks/withResizeObserverMock.js';
+import SelectFiltered from './SelectFiltered.js';
+import SelectLegacy, { type SelectOption } from './SelectLegacy.js';
 
 withResizeObserverMock();
 

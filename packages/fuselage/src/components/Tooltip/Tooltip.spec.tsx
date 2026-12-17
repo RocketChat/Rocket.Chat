@@ -1,8 +1,8 @@
 import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 
-import { render } from '../../testing';
-import * as stories from './Tooltip.stories';
+import { render } from '../../testing.js';
+import * as stories from './Tooltip.stories.js';
 
 const { Default, LightTooltip } = composeStories(stories);
 

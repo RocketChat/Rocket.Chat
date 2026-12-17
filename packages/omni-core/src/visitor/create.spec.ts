@@ -2,8 +2,8 @@ import { UserStatus } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import { validateEmail } from '@rocket.chat/tools';
 
-import { registerGuest } from './create';
-import { getNextVisitorUsername } from './getNextVisitorUsername';
+import { registerGuest } from './create.js';
+import { getNextVisitorUsername } from './getNextVisitorUsername.js';
 
 jest.mock('./getNextVisitorUsername');
 

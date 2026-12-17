@@ -2,7 +2,7 @@ import { styled, Text } from '@tamagui/core';
 import type { ReactNode } from 'react';
 import { use } from 'react';
 
-import { SelectWrapperContext } from './SelectWrapperContext';
+import { SelectWrapperContext } from './SelectWrapperContext.js';
 
 export type SelectAddonProps = {
 	children?: ReactNode;

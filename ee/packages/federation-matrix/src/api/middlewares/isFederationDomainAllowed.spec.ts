@@ -1,8 +1,8 @@
 import { Settings } from '@rocket.chat/core-services';
 import { Hono } from 'hono';
 
-import { logger } from '../logger';
-import { isFederationDomainAllowedMiddleware } from './isFederationDomainAllowed';
+import { logger } from '../logger.js';
+import { isFederationDomainAllowedMiddleware } from './isFederationDomainAllowed.js';
 
 jest.mock('@rocket.chat/core-services', () => ({
 	Settings: { get: jest.fn() },

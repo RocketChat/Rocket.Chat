@@ -1,8 +1,8 @@
 import { composeStories } from '@storybook/react';
 import { axe, toHaveNoViolations } from 'jest-axe';
 
-import { render } from '../../testing';
-import * as stories from './CodeSnippet.stories';
+import { render } from '../../testing.js';
+import * as stories from './CodeSnippet.stories.js';
 
 expect.extend(toHaveNoViolations);
 

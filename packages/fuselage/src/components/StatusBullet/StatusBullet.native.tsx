@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
-import type { CommonAttributes } from '../../types/Attributes.contract';
-import type { StatusBulletContract } from './StatusBullet.contract';
+import type { CommonAttributes } from '../../types/Attributes.contract.js';
+import type { StatusBulletContract } from './StatusBullet.contract.js';
 
 export type StatusBulletProps = CommonAttributes & StatusBulletContract;
 

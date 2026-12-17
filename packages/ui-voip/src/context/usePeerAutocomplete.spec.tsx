@@ -2,10 +2,10 @@ import { UserStatus } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor, act } from '@testing-library/react';
 
-import type { PeerAutocompleteOptions } from '../components';
-import MockedInstanceProvider from '../providers/MockedInstanceProvider';
-import type { PeerInfo } from './definitions';
-import { usePeerAutocomplete, isFirstPeerAutocompleteOption } from './usePeerAutocomplete';
+import type { PeerAutocompleteOptions } from '../components/index.js';
+import MockedInstanceProvider from '../providers/MockedInstanceProvider.js';
+import type { PeerInfo } from './definitions.js';
+import { usePeerAutocomplete, isFirstPeerAutocompleteOption } from './usePeerAutocomplete.js';
 
 jest.mock('@rocket.chat/ui-contexts', () => ({
 	...jest.requireActual('@rocket.chat/ui-contexts'),

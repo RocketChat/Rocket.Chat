@@ -1,7 +1,7 @@
 import { styled, Text } from '@tamagui/core';
 
-import { pickWebAttributes } from '../../../helpers/pickWebAttributes';
-import type { WebAnchorRef, WebEverySpanOrAnchorAttribute } from '../../../types/WebBoundProps';
+import { pickWebAttributes } from '../../../helpers/pickWebAttributes.js';
+import type { WebAnchorRef, WebEverySpanOrAnchorAttribute } from '../../../types/WebBoundProps.js';
 
 export type MessageGenericPreviewTitleProps = {
 	/** Makes the title a link to this address, opened in a new tab. */

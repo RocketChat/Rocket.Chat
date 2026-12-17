@@ -1,7 +1,7 @@
 import type { AnchorHTMLAttributes, HTMLAttributes } from 'react';
 import { Linking, Pressable } from 'react-native';
 
-import { Box } from '../../Box';
+import { Box } from '../../Box/index.js';
 
 export type MessageGenericPreviewTitleProps = {
 	externalUrl?: string;

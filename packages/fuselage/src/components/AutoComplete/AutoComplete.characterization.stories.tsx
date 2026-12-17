@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef, useState } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
-import AutoComplete from './AutoComplete';
+import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0.js';
+import AutoComplete from './AutoComplete.js';
 
 // G0 characterization of AutoComplete on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md. The options render in a portal, so the specs that open them
@@ -86,6 +86,23 @@ export const ClickFocusesTheInput: Story = {
 		const input = canvasElement.querySelector('input') as HTMLInputElement;
 		root.click();
 		await expect(input).toHaveFocus();
+	},
+};
+
+export const FocusAloneLeavesTheListClosed: Story = {
+	render: () => <AutoComplete aria-label='Open' filter='' options={options} onChange={onChange} />,
+	play: async ({ canvasElement }) => {
+		stubResizeObserver();
+		const input = canvasElement.querySelector('input') as HTMLInputElement;
+
+		input.focus();
+		await expect(input).toHaveFocus();
+		// the list's visibility settles after a short debounce
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		await expect(body().queryByRole('listbox')).not.toBeInTheDocument();
+
+		storyRoot(canvasElement).click();
+		await expect(await body().findByRole('listbox')).toBeInTheDocument();
 	},
 };
 

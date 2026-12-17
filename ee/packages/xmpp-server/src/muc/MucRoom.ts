@@ -1,10 +1,10 @@
-import type Element from 'ltx/lib/Element';
+import type Element from 'ltx/lib/Element.js';
 
-import type { MucJoinDecision } from '../config';
-import type { MucLeaveReason } from '../events';
-import { normalizeUserBareJid, normalizeUserFullJid } from '../jid/normalize';
-import { parseReplaceId } from '../xml/correction';
-import { buildStanzaError } from '../xml/errors';
+import type { MucJoinDecision } from '../config.js';
+import type { MucLeaveReason } from '../events.js';
+import { normalizeUserBareJid, normalizeUserFullJid } from '../jid/normalize.js';
+import { parseReplaceId } from '../xml/correction.js';
+import { buildStanzaError } from '../xml/errors.js';
 import {
 	buildDestroyPresence,
 	buildGroupchatMessage,
@@ -14,8 +14,8 @@ import {
 	MUC_STATUS,
 	parseJoinPresence,
 	splitOccupantJid,
-} from './stanzas';
-import type { MucRole, MucStatusCode } from './stanzas';
+} from './stanzas.js';
+import type { MucRole, MucStatusCode } from './stanzas.js';
 
 const userOf = (jid: string): string | undefined => {
 	try {

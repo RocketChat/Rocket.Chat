@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import { useTonePlayer } from '../../hooks/useTonePlayer';
-import Keypad from './Keypad';
+import { useTonePlayer } from '../../hooks/useTonePlayer.js';
+import Keypad from './Keypad.js';
 
 export default {
 	component: Keypad,

@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 
-import type { StepperHandle } from '../Stepper/StepperContext';
+import type { StepperHandle } from '../Stepper/StepperContext.js';
 
 /**
  * Moves the focus into the stepper when a press of the button expands it, and back to the button when the stepper folds

@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 
-import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
-import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
-import { prependClassName } from '../../../helpers/prependClassName';
-import type { WebDivProps } from '../../../types/WebBoundProps';
-import type { SidebarMediaContract } from '../Sidebar.contract';
+import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes.js';
+import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers.js';
+import { prependClassName } from '../../../helpers/prependClassName.js';
+import type { WebDivProps } from '../../../types/WebBoundProps.js';
+import type { SidebarMediaContract } from '../Sidebar.contract.js';
 
 export type SidebarMediaProps = WebDivProps<SidebarMediaContract>;
 

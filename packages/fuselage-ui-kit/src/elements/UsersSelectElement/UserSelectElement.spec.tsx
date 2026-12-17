@@ -2,11 +2,11 @@ import { MockedServerContext } from '@rocket.chat/mock-providers';
 import type { UsersSelectElement as UsersSelectElementType } from '@rocket.chat/ui-kit';
 import { BlockContext } from '@rocket.chat/ui-kit';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 
-import { contextualBarParser } from '../../surfaces';
-import { useUsersData } from './hooks/useUsersData';
-import UsersSelectElement from './UsersSelectElement';
+import { contextualBarParser } from '../../surfaces/index.js';
+import { useUsersData } from './hooks/useUsersData.js';
+import UsersSelectElement from './UsersSelectElement.js';
 
 const userBlock: UsersSelectElementType = {
 	type: 'users_select',
@@ -59,7 +59,7 @@ describe('UiKit UserSelect Element', () => {
 	it('should open the user selector', async () => {
 		renderElement();
 		const input = await screen.findByRole('textbox');
-		input.focus();
+		await userEvent.click(input, { delay: null });
 
 		expect(await screen.findByRole('listbox')).toBeInTheDocument();
 	});
@@ -68,7 +68,7 @@ describe('UiKit UserSelect Element', () => {
 		renderElement();
 		const input = await screen.findByRole('textbox');
 
-		input.focus();
+		await userEvent.click(input, { delay: null });
 
 		const option = (await screen.findAllByRole('option'))[0];
 		await userEvent.click(option, { delay: null });

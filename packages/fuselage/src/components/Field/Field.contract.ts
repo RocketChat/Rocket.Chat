@@ -1,4 +1,4 @@
-import type { DisplayContract } from '../../types/Display.contract';
+import type { DisplayContract } from '../../types/Display.contract.js';
 
 export type FieldContract = DisplayContract;
 

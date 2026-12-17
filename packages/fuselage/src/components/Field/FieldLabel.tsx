@@ -1,7 +1,7 @@
-import WithErrorWrapper from '../../helpers/WithErrorWrapper';
-import type { LabelProps } from '../Label';
-import LabelBase from '../Label/LabelBase';
-import { FieldContext } from './Field';
+import WithErrorWrapper from '../../helpers/WithErrorWrapper.js';
+import type { LabelProps } from '../Label/index.js';
+import LabelBase from '../Label/LabelBase.js';
+import { FieldContext } from './Field.js';
 
 export type FieldLabelProps = LabelProps;
 

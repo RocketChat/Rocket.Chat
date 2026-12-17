@@ -211,7 +211,8 @@ test.describe('SAML', () => {
 	});
 
 	test('Log in with SAML and sign out from the IdP', async ({ page, api }) => {
-		await poRegistration.goto();
+		// Starting the IdP container changes the host's network, and Chromium aborts the loads in flight when it notices.
+		await expect(() => poRegistration.goto()).toPass();
 		await test.step('expect to have SAML login button available', async () => {
 			await expect(poRegistration.btnLoginWithSaml).toBeVisible({ timeout: 10000 });
 		});

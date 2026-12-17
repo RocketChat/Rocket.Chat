@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebButtonRef, WebLinkRef, WebSpanLinkOrButtonProps } from '../../types/WebAttributes';
-import { BoxTransforms } from '../Box/BoxTransforms';
-import { PressTarget } from '../PressTarget';
-import type { TagContract } from './Tag.contract';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebButtonRef, WebLinkRef, WebSpanLinkOrButtonProps } from '../../types/WebAttributes.js';
+import { BoxTransforms } from '../Box/BoxTransforms.js';
+import { PressTarget } from '../PressTarget/index.js';
+import type { TagContract } from './Tag.contract.js';
 
 /**
  * The element to render. Without `is`, a tag with `href` is a link and any other a span. Use `button` for a tag

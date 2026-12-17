@@ -1,9 +1,9 @@
 import { styled, Text } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
-import { appendClassName } from '../../helpers/appendClassName';
-import type { WebDropdownSurfaceAttributes } from '../../types/WebBoundProps';
-import { PopoverSurface } from '../PopoverSurface';
+import { appendClassName } from '../../helpers/appendClassName.js';
+import type { WebDropdownSurfaceAttributes } from '../../types/WebBoundProps.js';
+import { PopoverSurface } from '../PopoverSurface/index.js';
 
 export type DropdownMobileProps = WebDropdownSurfaceAttributes & {
 	children: ReactNode;

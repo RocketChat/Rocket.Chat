@@ -1,1 +1,1 @@
-export { default as Overlay, type OverlayProps } from './Overlay.web';
+export { default as Overlay, type OverlayProps } from './Overlay.web.js';

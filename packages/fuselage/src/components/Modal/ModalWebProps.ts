@@ -1,7 +1,7 @@
 import type { CSSProperties, DialogHTMLAttributes, HTMLAttributes, ImgHTMLAttributes, Ref } from 'react';
 
-import type { ElementProps } from '../../types/ElementProps';
-import type { IconProps } from '../Icon';
+import type { ElementProps } from '../../types/ElementProps.js';
+import type { IconProps } from '../Icon/index.js';
 
 // The parts of the modal take the whole attribute set of their element, as they did as Boxes, but no `style`: a frame
 // cannot take one it does not know at build time.

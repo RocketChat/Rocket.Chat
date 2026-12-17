@@ -4,9 +4,9 @@ import path from 'node:path';
 import { parse } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
-import type { XMPPServerEventMap } from './events';
-import type { Logger } from './logger';
-import { XMPPServer } from './XMPPServer';
+import type { XMPPServerEventMap } from './events.js';
+import type { Logger } from './logger.js';
+import { XMPPServer } from './XMPPServer.js';
 
 const silentLogger: Logger = {
 	debug: () => undefined,

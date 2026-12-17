@@ -1,7 +1,7 @@
 import type { AriaAttributes, ReactNode } from 'react';
 
-import type { ActionContract } from '../../../types/Attributes.contract';
-import type { ContainerContract } from '../../../types/Container.contract';
+import type { ActionContract } from '../../../types/Attributes.contract.js';
+import type { ContainerContract } from '../../../types/Container.contract.js';
 
 /** The reactions under a message, laid out as a toolbar of pills. */
 export type MessageReactionsContract = ContainerContract & Pick<AriaAttributes, 'aria-orientation'>;

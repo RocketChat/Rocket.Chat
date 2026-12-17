@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
+import { Avatar } from '../../Avatar/index.js';
+import { IconButton } from '../../Button/index.js';
+import { GenericCondensedItem, GenericExtendedItem, GenericMediumItem, MenuTemplate, decorators, leterAvatarUrls } from '../helpers.js';
 import {
 	SidebarItem,
 	SidebarItemActions,
@@ -13,10 +16,7 @@ import {
 	SidebarItemRow,
 	SidebarItemTimestamp,
 	SidebarItemTitle,
-} from '.';
-import { Avatar } from '../../Avatar';
-import { IconButton } from '../../Button';
-import { GenericCondensedItem, GenericExtendedItem, GenericMediumItem, MenuTemplate, decorators, leterAvatarUrls } from '../helpers';
+} from './index.js';
 
 export default {
 	title: 'Navigation/Sidebar/Item',

@@ -1,8 +1,8 @@
 import { screen } from '@testing-library/react';
 
-import { withResizeObserverMock } from '../../../mocks/withResizeObserverMock';
-import { render } from '../../testing';
-import Banner from './Banner';
+import { withResizeObserverMock } from '../../../mocks/withResizeObserverMock.js';
+import { render } from '../../testing.js';
+import Banner from './Banner.js';
 
 withResizeObserverMock();
 

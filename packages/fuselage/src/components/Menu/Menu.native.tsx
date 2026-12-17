@@ -5,7 +5,7 @@ import nameToCharacterMapping from '@rocket.chat/icons';
 import { useState } from 'react';
 import { Pressable, Text, useColorScheme } from 'react-native';
 
-import BottomSheet from '../../helpers/BottomSheet.native';
+import BottomSheet from '../../helpers/BottomSheet.native.js';
 
 export type MenuOption = {
 	label: string;

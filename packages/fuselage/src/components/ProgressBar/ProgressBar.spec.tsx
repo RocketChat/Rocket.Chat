@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 
-import { render } from '../../testing';
-import ProgressBar from './ProgressBar';
+import { render } from '../../testing.js';
+import ProgressBar from './ProgressBar.js';
 
 describe('[ProgressBar Component]', () => {
 	it('shows the error as its title', () => {
