@@ -121,6 +121,7 @@ Sortable fields: \`displayName\`, \`emails.address\`, \`phones.raw\`, \`categori
 			},
 		},
 		parameterDescriptions: {
+			query: 'Accepted for compatibility; not used by this endpoint.',
 			offset:
 				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			count:

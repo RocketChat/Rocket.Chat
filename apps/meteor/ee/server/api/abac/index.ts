@@ -68,6 +68,9 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Replace room ABAC attributes',
 			tags: ['ABAC'],
+			parameterDescriptions: {
+				rid: 'ID of the room whose ABAC attributes are replaced.',
+			},
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Replaces the full ABAC attribute set for a room.
@@ -214,6 +217,9 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Delete all ABAC attributes',
 			tags: ['ABAC'],
+			parameterDescriptions: {
+				rid: 'ID of the room whose ABAC attributes are all removed.',
+			},
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Clears all ABAC attributes from a room.
@@ -285,6 +291,10 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Add ABAC attribute key to room',
 			tags: ['ABAC'],
+			parameterDescriptions: {
+				key: 'Key of the ABAC attribute to add to the room.',
+				rid: 'ID of the room to add the attribute to.',
+			},
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Adds a single ABAC attribute key to a room.
@@ -411,6 +421,10 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Set room ABAC attribute values',
 			tags: ['ABAC'],
+			parameterDescriptions: {
+				key: 'Key of the room ABAC attribute whose values are set.',
+				rid: 'ID of the room whose attribute values are set.',
+			},
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Sets the values of a single ABAC attribute on a room.
@@ -537,6 +551,10 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Delete room ABAC attribute key',
 			tags: ['ABAC'],
+			parameterDescriptions: {
+				key: 'Key of the ABAC attribute to remove from the room.',
+				rid: 'ID of the room to remove the attribute from.',
+			},
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Removes a single ABAC attribute key from a room.
@@ -898,6 +916,9 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Update ABAC attribute definition',
 			tags: ['ABAC'],
+			parameterDescriptions: {
+				_id: 'ID of the ABAC attribute definition to update.',
+			},
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Updates an existing ABAC attribute definition.
@@ -997,6 +1018,9 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Get ABAC attribute definition by ID',
 			tags: ['ABAC'],
+			parameterDescriptions: {
+				_id: 'ID of the ABAC attribute definition.',
+			},
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Retrieves a single ABAC attribute definition by ID.
@@ -1069,6 +1093,9 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Delete ABAC attribute definition by ID',
 			tags: ['ABAC'],
+			parameterDescriptions: {
+				_id: 'ID of the ABAC attribute definition to delete.',
+			},
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Deletes an ABAC attribute definition by ID.
@@ -1145,6 +1172,9 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Check if ABAC attribute is in use',
 			tags: ['ABAC'],
+			parameterDescriptions: {
+				key: 'Key of the ABAC attribute definition to check.',
+			},
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Checks whether an ABAC attribute definition is currently used by any room.

@@ -484,6 +484,7 @@ At least one of the following permissions is required:
 				},
 			},
 			parameterDescriptions: {
+				onlyMyDepartments: 'Set to `true` to only return the department if it is one the caller is an agent of.',
 				includeAgents:
 					'If agents should be included in the result. By default, the value is true and the list of agents is returned. The agents field will only be returned if the user has the `view-livechat-departments` permission.',
 				_id: 'The department ID.',
@@ -667,6 +668,14 @@ Permissions required:
 		{
 			summary: 'Get Archived Departments',
 			tags: ['Omnichannel Departments'],
+			parameterDescriptions: {
+				enabled: 'Accepted for compatibility; not used by this endpoint.',
+				excludeDepartmentId: 'ID of a department to leave out of the result.',
+				onlyMyDepartments: 'Set to `true` to only list departments the caller is an agent of.',
+				showArchived: 'Accepted for compatibility; not used by this endpoint.',
+				sort: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"name": 1}`.',
+				text: 'Text used to filter the departments.',
+			},
 			description: `Get the list of archived departments in the workspace. Any of the following permissions is required: 
  * \`view-livechat-departments\`
  * \`view-l-room\``,
@@ -1129,6 +1138,7 @@ At least one of the following permissions is required:
 				},
 			},
 			parameterDescriptions: {
+				fields: 'Accepted for compatibility; not used by this endpoint.',
 				ids: 'The department ID.',
 			},
 			authRequired: true,

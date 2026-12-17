@@ -1118,6 +1118,7 @@ API.v1.get(
 			},
 		},
 		parameterDescriptions: {
+			onlyConfirmed: 'When truthy, only returns confirmed files, leaving out files that still have an expiration date.',
 			roomName: 'The room name.  It is required if the `roomId` is not provided.',
 			roomId: 'The room ID. It is required if the `roomName` is not provided.',
 			offset:
@@ -1340,6 +1341,8 @@ class Script {
 			},
 		},
 		parameterDescriptions: {
+			includeAllPrivateGroups: 'Set to `false` to leave out integrations that target all private groups; defaults to `true`.',
+			roomName: 'Name of the private group; an alternative to `roomId`.',
 			roomId: `Enter the private channel's ID. Alternatively, you can enter the room name using the \`roomName\` query parameter. You can find the IDs by using any of the following endpoints:
 * <a href='https://docs.rocket.chat/apidocs/get-list-of-user-groups' target='_blank'>Get List of User Groups</a>: This endpoint returns all private channels in the workspace, if you have the required permissions to view them.
 * <a href='https://docs.rocket.chat/apidocs/get-groups' target='_blank'>Get Groups</a>: This endpoint returns the private channels that you are a member of.`,
@@ -1518,6 +1521,9 @@ API.v1.get(
 			},
 		},
 		parameterDescriptions: {
+			roomName: 'Name of the private group; an alternative to `roomId`.',
+			showThreadMessages: 'Set to `false` to leave out messages that belong to threads; defaults to including them.',
+			sort: 'Accepted for compatibility; not used by this endpoint.',
 			roomId: 'The room id.',
 			latest: 'The end of the time range of messages to retrieve. The default value is the current date and time.',
 			oldest: 'The start of the time range to retrieve messages.',
@@ -2050,6 +2056,7 @@ API.v1.get(
 			},
 		},
 		parameterDescriptions: {
+			query: 'Accepted for compatibility; not used by this endpoint.',
 			offset:
 				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			count:
@@ -2155,6 +2162,7 @@ Permission required: \`view-room-administration\`
 			},
 		},
 		parameterDescriptions: {
+			query: 'Accepted for compatibility; not used by this endpoint.',
 			offset:
 				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			count:
@@ -3713,6 +3721,7 @@ API.v1.get(
 			},
 		},
 		parameterDescriptions: {
+			roomName: 'Name of the private group; an alternative to `roomId`.',
 			roomId: "Enter the private channel ID. Alternatively, you can use the `roomName` parameter and enter the private channel's name.",
 		},
 		authRequired: true,

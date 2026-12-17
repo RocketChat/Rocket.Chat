@@ -22,6 +22,10 @@ const livechatBusinessHoursEndpoints = API.v1
 		{
 			summary: 'Get Default Business Hour',
 			tags: ['Omnichannel Business Hours'],
+			parameterDescriptions: {
+				_id: 'ID of the business hour to return; only meaningful for the `custom` type.',
+				type: 'Type of business hour to return, `default` or `custom`; defaults to `default`.',
+			},
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto;"></div>
 
 Fetches the default business hours of a workspace.

@@ -257,6 +257,8 @@ Permission required: \`view-moderation-console\`
 			},
 		},
 		parameterDescriptions: {
+			selector:
+				"Case-insensitive text matched against the reported message, the report description and the message author's username or name.",
 			oldest: 'It represents the oldest point in time for which you want to retrieve moderation reports.',
 			latest: 'It represents the oldest point in time for which you want to retrieve moderation reports.',
 			offset:
@@ -317,6 +319,12 @@ API.v1.get(
 	{
 		summary: 'Get Reported Users',
 		tags: ['Moderation'],
+		parameterDescriptions: {
+			latest: 'Only includes reports created before this ISO 8601 date and time; defaults to now.',
+			oldest: 'Only includes reports created after this ISO 8601 date and time; defaults to the epoch.',
+			selector: "Case-insensitive text matched against the reported user's username or name.",
+			sort: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"ts": -1}`.',
+		},
 		description: 'Get the list of reported users. Permission required: `view-moderation-console`',
 		examples: {
 			response: {
@@ -504,6 +512,7 @@ Permission required: \`view-moderation-console\`
 			},
 		},
 		parameterDescriptions: {
+			selector: 'Case-insensitive text matched against the text of the reported messages.',
 			offset:
 				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			count:
@@ -635,6 +644,8 @@ API.v1.get(
 			},
 		},
 		parameterDescriptions: {
+			selector: "Case-insensitive text matched against the reported user's username or name.",
+			sort: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"ts": -1}`.',
 			userId:
 				'Enter the user ID for which you want to retrieve the reports. Make sure that the user ID belongs to the user whose reports you want to retrieve. Entering a user ID with no reports returns the user details, and an incorrect ID returns null results.',
 		},
@@ -929,6 +940,8 @@ Permission required: \`view-moderation-console\`
 			},
 		},
 		parameterDescriptions: {
+			selector:
+				"Case-insensitive text matched against the reported message, the report description and the message author's username or name.",
 			offset:
 				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			count:

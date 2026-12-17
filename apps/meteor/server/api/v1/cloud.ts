@@ -210,6 +210,9 @@ API.v1.get(
 	{
 		summary: 'Poll Cloud Registration Confirmation',
 		tags: ['Cloud'],
+		parameterDescriptions: {
+			deviceCode: 'Device code returned when the workspace registration was started, used to poll its confirmation.',
+		},
 		authRequired: true,
 		permissionsRequired: ['manage-cloud'],
 		query: isCloudConfirmationPollProps,

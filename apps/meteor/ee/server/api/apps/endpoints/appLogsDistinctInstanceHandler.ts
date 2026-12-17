@@ -35,6 +35,9 @@ export const registerAppLogsDistinctInstanceHandler = ({ api, _orch }: AppsRestA
 		{
 			summary: "Get the Distinct Values in an App's Logs",
 			tags: ['Apps'],
+			parameterDescriptions: {
+				id: 'ID of the app whose distinct log instances and methods are listed.',
+			},
 			authRequired: true,
 			permissionsRequired: ['manage-apps'],
 			response: {

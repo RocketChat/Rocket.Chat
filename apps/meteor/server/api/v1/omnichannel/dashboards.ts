@@ -745,6 +745,12 @@ Permission required: \`view-livechat-manager\``,
 		{
 			summary: 'Get Dashboard Chart Data',
 			tags: ['Omnichannel Dashboards'],
+			parameterDescriptions: {
+				chartName: 'Name of the analytics chart to return data for.',
+				departmentId: 'Only includes conversations of this department.',
+				end: 'End of the date range, as an ISO 8601 date and time.',
+				start: 'Start of the date range, as an ISO 8601 date and time.',
+			},
 			response: {
 				200: GETLivechatAnalyticsDashboardsChartDataSuccessSchema,
 				400: validateBadRequestErrorResponse,

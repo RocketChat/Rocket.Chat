@@ -180,6 +180,9 @@ API.v1.post(
 	{
 		summary: "Call a Trigger's External Service",
 		tags: ['Livechat Triggers'],
+		parameterDescriptions: {
+			_id: 'ID of the Livechat trigger whose external service is called.',
+		},
 		authRequired: false,
 		rateLimiterOptions: {
 			numRequestsAllowed: 10,

@@ -123,6 +123,9 @@ const oauthAppsEndpoints = API.v1
 		{
 			summary: 'Get List of OAuth Apps',
 			tags: ['OAuth Apps'],
+			parameterDescriptions: {
+				uid: 'Accepted for compatibility; not used by this endpoint.',
+			},
 			description: `Use this endpoint to get the list of apps. Permission required: \`manage-oauth-apps\`
 ### Changelog
 | Version      | Description |
