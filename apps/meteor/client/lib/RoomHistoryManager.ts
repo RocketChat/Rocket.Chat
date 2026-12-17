@@ -11,9 +11,58 @@ import { sdk } from './SDKClient';
 import { dispatchToastMessage } from './toast';
 import { getUserId } from './user';
 import { getConfig } from './utils/getConfig';
+import { isForbiddenError } from './utils/isForbiddenError';
 import { mapMessageFromApi } from './utils/mapMessageFromApi';
 
 const canReadHistory = () => Boolean(getUserId()) || PublicSettings.state.get('Accounts_AllowAnonymousRead')?.value === true;
+
+const PERMANENT_HISTORY_ERROR_CODES = new Set([
+	'unauthorized',
+	'error-unauthorized',
+	'not-authorized',
+	'not_authorized',
+	'error-not-authorized',
+	'error-not-allowed',
+	'not-allowed',
+	'no-permission',
+	'error-not-authorized-federation',
+	'forbidden',
+	'error-forbidden',
+	'error-invalid-room',
+	'error-room-not-found',
+	'Resource not found',
+	'You must be logged in to do this.',
+]);
+
+const isPermanentHistoryError = (error: unknown): boolean => {
+	if (isForbiddenError(error)) {
+		return true;
+	}
+
+	if (typeof Response !== 'undefined' && error instanceof Response) {
+		return error.status === 401 || error.status === 403 || error.status === 404;
+	}
+
+	if (typeof error !== 'object' || error === null || error instanceof Error) {
+		return false;
+	}
+
+	const {
+		error: code,
+		errorType,
+		message,
+	} = error as {
+		error?: unknown;
+		errorType?: unknown;
+		message?: unknown;
+	};
+
+	return (
+		(typeof errorType === 'string' && PERMANENT_HISTORY_ERROR_CODES.has(errorType)) ||
+		(typeof code === 'string' && PERMANENT_HISTORY_ERROR_CODES.has(code)) ||
+		message === 'You must be logged in to do this.'
+	);
+};
 
 const processMessage = async (msg: IMessage & { ignored?: boolean }, { subscription }: { subscription?: ISubscription }) => {
 	const userId = msg.u?._id;
@@ -68,10 +117,22 @@ class RoomHistoryManagerClass extends Emitter {
 	// response if it changed, so a page from a dead window can't touch the rebuilt one.
 	private generations: Record<IRoom['_id'], number> = {};
 
+	// Keyed by room ID and bound to the user ID (or anonymous sentinel) that hit a permanent
+	// refusal, stopping repeated scroll requests without mutating `hasMore` / `hasMoreNext`.
+	private permanentFailures = new Map<IRoom['_id'], string>();
+
 	private requestsList: string[] = [];
 
 	private generation(rid: IRoom['_id']): number {
 		return this.generations[rid] ?? 0;
+	}
+
+	private failureScope(): string {
+		return getUserId() ?? '';
+	}
+
+	private isPermanentlyFailed(rid: IRoom['_id']): boolean {
+		return this.permanentFailures.get(rid) === this.failureScope();
 	}
 
 	public getRoom(rid: IRoom['_id']): RoomHistoryState {
@@ -142,11 +203,12 @@ class RoomHistoryManagerClass extends Emitter {
 	public async getMore(rid: IRoom['_id'], { limit = defaultLimit }: { limit?: number } = {}): Promise<void> {
 		const room = this.getRoom(rid);
 
-		if (room.hasMore !== true || !canReadHistory()) {
+		if (room.hasMore !== true || this.isPermanentlyFailed(rid) || !canReadHistory()) {
 			return;
 		}
 
 		const generation = this.generation(rid);
+		const scope = this.failureScope();
 		let queued = false;
 
 		try {
@@ -157,7 +219,7 @@ class RoomHistoryManagerClass extends Emitter {
 
 			// A `clear` may have run while queued (jump to message, jump to recent): the window this
 			// cursor belonged to is gone, and a rebuild may already have installed a different one.
-			if (generation !== this.generation(rid)) {
+			if (generation !== this.generation(rid) || this.isPermanentlyFailed(rid)) {
 				return;
 			}
 
@@ -186,6 +248,8 @@ class RoomHistoryManagerClass extends Emitter {
 			if (generation !== this.generation(rid)) {
 				return;
 			}
+
+			this.permanentFailures.delete(rid);
 
 			const messages = result.messages.map((msg) => mapMessageFromApi(msg));
 			this.updateRoom(rid, {
@@ -225,7 +289,10 @@ class RoomHistoryManagerClass extends Emitter {
 				return;
 			}
 
-			this.updateRoom(rid, { hasMore: false });
+			if (isPermanentHistoryError(error)) {
+				this.permanentFailures.set(rid, scope);
+			}
+
 			dispatchToastMessage({ type: 'error', message: error });
 		} finally {
 			if (queued) {
@@ -240,11 +307,12 @@ class RoomHistoryManagerClass extends Emitter {
 
 	public async getMoreNext(rid: IRoom['_id']) {
 		const room = this.getRoom(rid);
-		if (room.hasMoreNext !== true || !canReadHistory()) {
+		if (room.hasMoreNext !== true || this.isPermanentlyFailed(rid) || !canReadHistory()) {
 			return;
 		}
 
 		const generation = this.generation(rid);
+		const scope = this.failureScope();
 		let queued = false;
 
 		try {
@@ -255,7 +323,7 @@ class RoomHistoryManagerClass extends Emitter {
 
 			// A `clear` may have run while queued (jump to message, jump to recent): the window this
 			// cursor belonged to is gone, and a rebuild may already have installed a different one.
-			if (generation !== this.generation(rid)) {
+			if (generation !== this.generation(rid) || this.isPermanentlyFailed(rid)) {
 				return;
 			}
 
@@ -278,6 +346,8 @@ class RoomHistoryManagerClass extends Emitter {
 			if (generation !== this.generation(rid)) {
 				return;
 			}
+
+			this.permanentFailures.delete(rid);
 
 			const messages = result.messages.map((msg) => mapMessageFromApi(msg));
 
@@ -304,6 +374,10 @@ class RoomHistoryManagerClass extends Emitter {
 		} catch (error) {
 			if (generation !== this.generation(rid)) {
 				return;
+			}
+
+			if (isPermanentHistoryError(error)) {
+				this.permanentFailures.set(rid, scope);
 			}
 
 			dispatchToastMessage({ type: 'error', message: error });
@@ -339,12 +413,14 @@ class RoomHistoryManagerClass extends Emitter {
 
 	public close(rid: IRoom['_id']) {
 		this.generations[rid] = this.generation(rid) + 1;
+		this.permanentFailures.delete(rid);
 		Messages.state.remove((record) => record.rid === rid);
 		delete this.histories[rid];
 	}
 
 	public clear(rid: IRoom['_id']) {
 		this.generations[rid] = this.generation(rid) + 1;
+		this.permanentFailures.delete(rid);
 		const room = this.getRoom(rid);
 		Messages.state.remove((record) => record.rid === rid);
 		room.loaded = undefined;

@@ -139,8 +139,8 @@ describe('RoomHistoryManager', () => {
 		},
 	);
 
-	it('dispatches an error toast, stops further paging, and unqueues when getMore fails', async () => {
-		const forbiddenError = { error: 'error-not-allowed', message: 'Not allowed' };
+	it('dispatches an error toast, blocks repeated requests after a permanent error, and unqueues concurrent rooms', async () => {
+		const forbiddenError = { success: false, error: 'You are not allowed to do this', errorType: 'error-forbidden' };
 		mockedGet.mockRejectedValueOnce(forbiddenError);
 
 		await expect(Promise.all([RoomHistoryManager.getMore('room-a'), RoomHistoryManager.getMore('room-b')])).resolves.toEqual([
@@ -149,21 +149,90 @@ describe('RoomHistoryManager', () => {
 		]);
 
 		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: forbiddenError });
-		expect(RoomHistoryManager.hasMore('room-a')).toBe(false);
 		expect(RoomHistoryManager.isLoading('room-a')).toBe(false);
 		expect(RoomHistoryManager.isLoading('room-b')).toBe(false);
 		expect(mockedGet).toHaveBeenCalledTimes(2);
+
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+		expect(mockedGet).toHaveBeenCalledTimes(2);
+
+		RoomHistoryManager.clear('room-a');
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+		expect(mockedGet).toHaveBeenCalledTimes(3);
 	});
 
-	it('dispatches an error toast and resets loading state when getMoreNext fails', async () => {
+	it('allows retrying the same cursor page after a transient getMore failure', async () => {
+		mockedGet.mockResolvedValueOnce({
+			messages: [createMessage('room-a', 'page-1-message')],
+			cursor: { previous: 'cursor-prev-1', next: null },
+			unreadNotLoaded: 0,
+		} as never);
+
+		await RoomHistoryManager.getMore('room-a');
+		expect(RoomHistoryManager.hasMore('room-a')).toBe(true);
+
+		const transientError = new TypeError('Failed to fetch');
+		mockedGet.mockRejectedValueOnce(transientError);
+
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+
+		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: transientError });
+		expect(RoomHistoryManager.hasMore('room-a')).toBe(true);
+		expect(RoomHistoryManager.isLoading('room-a')).toBe(false);
+
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+
+		expect(mockedGet).toHaveBeenNthCalledWith(2, '/v1/rooms.history', {
+			roomId: 'room-a',
+			previous: 'cursor-prev-1',
+			count: 50,
+			showThreadMessages: false,
+		});
+		expect(mockedGet).toHaveBeenNthCalledWith(3, '/v1/rooms.history', {
+			roomId: 'room-a',
+			previous: 'cursor-prev-1',
+			count: 50,
+			showThreadMessages: false,
+		});
+	});
+
+	it('preserves hasMoreNext on getMoreNext failure, allows retry on transient error, and stops on permanent error', async () => {
+		RoomHistoryManager.updateRoom('room-a', { hasMoreNext: true, cursorNext: 'cursor-next-1' });
+
+		const transientError = { success: false, error: 'Too many requests' };
+		mockedGet.mockRejectedValueOnce(transientError);
+
+		await expect(RoomHistoryManager.getMoreNext('room-a')).resolves.toBeUndefined();
+
+		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: transientError });
+		expect(RoomHistoryManager.hasMoreNext('room-a')).toBe(true);
+		expect(RoomHistoryManager.isLoading('room-a')).toBe(false);
+
 		const forbiddenError = { error: 'error-not-allowed', message: 'Not allowed' };
-		RoomHistoryManager.updateRoom('room-a', { hasMoreNext: true, cursorNext: 'cursor-1' });
 		mockedGet.mockRejectedValueOnce(forbiddenError);
 
 		await expect(RoomHistoryManager.getMoreNext('room-a')).resolves.toBeUndefined();
 
-		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: forbiddenError });
 		expect(RoomHistoryManager.hasMoreNext('room-a')).toBe(true);
-		expect(RoomHistoryManager.isLoading('room-a')).toBe(false);
+		expect(mockedGet).toHaveBeenCalledTimes(2);
+
+		await expect(RoomHistoryManager.getMoreNext('room-a')).resolves.toBeUndefined();
+		expect(mockedGet).toHaveBeenCalledTimes(2);
+	});
+
+	it.each([
+		['404 not found body', { success: false, error: 'Resource not found' }, false],
+		['401 session rejected body', { status: 'error', message: 'You must be logged in to do this.' }, false],
+		['500 internal server error body', { success: false, error: 'Internal server error' }, true],
+		['503 service unavailable body', { success: false, error: 'Service Unavailable' }, true],
+		['429 rate limit body', { success: false, error: 'Error, too many requests. Please slow down.' }, true],
+	])('classifies %s correctly for retryability (shouldRetry=%s)', async (_label, error, shouldRetry) => {
+		mockedGet.mockRejectedValueOnce(error);
+
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+		expect(mockedGet).toHaveBeenCalledTimes(1);
+
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+		expect(mockedGet).toHaveBeenCalledTimes(shouldRetry ? 2 : 1);
 	});
 });
