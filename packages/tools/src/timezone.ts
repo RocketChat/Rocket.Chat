@@ -35,8 +35,18 @@ export const getTimezoneNames = (): string[] => {
 	return zones.map((name) => LEGACY_TO_CANONICAL[name] ?? name).sort();
 };
 
+export const guessTimezone = (): string => {
+	const resolved = Temporal.Now.timeZoneId();
+	return LEGACY_TO_CANONICAL[resolved] ?? resolved;
+};
+
 export const guessTimezoneFromOffset = (offset: string | number): string => {
 	const hours = Number(offset);
+	// No time zone has this offset
+	if (!Number.isFinite(hours) || hours < -12 || hours > 14) {
+		return guessTimezone();
+	}
+
 	const offsetNanoseconds = Math.round(hours * 60) * 60 * 1e9;
 	const now = Temporal.Now.instant();
 
@@ -56,9 +66,4 @@ export const guessTimezoneFromOffset = (offset: string | number): string => {
 		return 'Etc/GMT';
 	}
 	return `Etc/GMT${intHours > 0 ? '-' : '+'}${Math.abs(intHours)}`;
-};
-
-export const guessTimezone = (): string => {
-	const resolved = Temporal.Now.timeZoneId();
-	return LEGACY_TO_CANONICAL[resolved] ?? resolved;
 };

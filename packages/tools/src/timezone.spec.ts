@@ -70,6 +70,16 @@ describe('guessTimezoneFromOffset', () => {
 	it('falls back to an Etc/GMT zone when no geographic zone has the offset', () => {
 		expect(guessTimezoneFromOffset(-12)).toBe('Etc/GMT+12');
 	});
+
+	it('returns the time zone of the running process when no zone can have the offset', () => {
+		jest.spyOn(Temporal.Now, 'timeZoneId').mockReturnValue('America/Sao_Paulo');
+		expect(guessTimezoneFromOffset('abc')).toBe('America/Sao_Paulo');
+		expect(guessTimezoneFromOffset(Number.NaN)).toBe('America/Sao_Paulo');
+		expect(guessTimezoneFromOffset(Number.POSITIVE_INFINITY)).toBe('America/Sao_Paulo');
+		expect(guessTimezoneFromOffset(15)).toBe('America/Sao_Paulo');
+		expect(guessTimezoneFromOffset(-13)).toBe('America/Sao_Paulo');
+		jest.restoreAllMocks();
+	});
 });
 
 describe('guessTimezone', () => {
