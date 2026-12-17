@@ -220,10 +220,16 @@ if [ "$START_CONTAINERS" = true ]; then
         cd "$ROCKETCHAT_ROOT"
         yarn build
 
-        # Build the Meteor bundle (must be run from the meteor directory)
-        log_info "Building Meteor bundle..."
         cd "$ROCKETCHAT_ROOT/apps/meteor"
+        log_info "Building the web client..."
+        yarn build:client
+
+        log_info "Building Meteor bundle..."
         METEOR_FORCE_EXCLUDE_ARCHS=web.browser,web.browser.legacy METEOR_DISABLE_OPTIMISTIC_CACHING=1 meteor build --server-only --directory "$BUILD_DIR"
+        # The bundle serves the web client from programs/client, assembled as build:ci does
+        mkdir -p "$BUILD_DIR/bundle/programs/client"
+        cp -RL "$ROCKETCHAT_ROOT/apps/meteor/_public/." "$BUILD_DIR/bundle/programs/client"
+        cp -R "$ROCKETCHAT_ROOT/apps/meteor/vite/dist/bundle" "$BUILD_DIR/bundle/programs/client/"
 
         log_success "Build completed!"
     else
