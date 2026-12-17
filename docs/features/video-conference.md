@@ -1,7 +1,8 @@
 # Video conferences
 
-How a conference is modelled on the server: who belongs to it, how it ends, and why its chat is a separate
-question from the call itself — and how the window that renders it is put together.
+How a conference is modelled on the server: who belongs to it, how it ends, why its chat is a separate
+question from the call itself, and how a room keeps a stable address for its conferences — and how the window
+that renders it is put together.
 
 This is the model, not the mechanism. Names of functions and constants are deliberately absent — read the code
 for those.
@@ -140,6 +141,81 @@ The claim is released when the member leaves — including when leaving was infe
 crashed tab is exactly the kind of thing nobody thinks to fix by hand.
 
 Nothing about presence is allowed to fail a join. It is a courtesy; joining is not.
+
+## Conference links
+
+A conference exists only from the moment someone starts it, and its address is its id, so a room has nothing
+stable to hand out for a meeting that recurs. A **conference link** is that: a named record owned by a room, with
+an address of its own: three random words, joined by hyphens. The address says nothing about the link's title or its
+room, so it neither tells anyone which links exist elsewhere nor gets handed to another link, and it stays when the
+link is renamed.
+
+A link's address lives under a path of its own, apart from the conference addresses, so the call window can tell
+which one it was given. With nothing live, the link's address shows the screen to start its conference; once one
+runs from the link, the window moves to that conference's own address, and from there it is like any other
+conference: joined, left and reloaded through the same endpoints.
+
+Links are created and started only with a provider that runs calls inside Rocket.Chat; see
+[native video conference](native-video-conference/README.md#conference-links). A link belongs to the provider it
+was made for: with another one active it cannot be started, and reading it says so. Omnichannel rooms have none.
+
+### Who may do what
+
+Starting a conference from a link is starting a conference in its room, under the same rule: the right to manage
+calls in that room, held globally or for the room, and the right to post there. Creating, renaming and deleting
+links takes access to the room and the `manage-conference-links` permission for it, held by its owners and
+moderators and by admins. A direct message has no owner or moderator, so there everyone in it manages its links,
+and so does anyone holding the permission, admins included, without being in it. Creating one also takes the right
+to start there, which someone outside the DM lacks. There is no rule reserving a link to whoever created it.
+Seeing a room's links takes access to the room.
+
+Someone who may not start a link's conference and opens it while nothing runs is told it has not started yet. The
+window moves to the conference when someone starts it.
+
+A link is read and started through endpoints of its own, which answer about the link — its live conference if any,
+and whether the reader may start one — and never stand a link in for a conference. The conference endpoints are
+the same as for a conference started anywhere else.
+
+### One live conference per link
+
+A link has at most one live conference at a time. Starting from a link that already has one answers that one, and
+two starts at the same moment end in a single conference: the second is refused as a duplicate, and answers the
+one that won.
+
+A conference started from a link is a group conference named after the link, and it records the link, since a
+direct call has no name of its own to carry the link's. Ringing is chosen on the preflight and the call message is
+posted, as for any start. In a direct message, one-to-one or group, the ring goes the way a direct call's does:
+when the starter arrives in the call, to the other members never asked before, and only once. The room is told of
+the conference as soon as it starts, before anyone has joined it.
+
+### Renaming and deleting
+
+Neither touches a running conference: it keeps its title, and those in it stay, at the conference's own address.
+A rename keeps the link's address, so every copy of it handed out goes on working; a delete stops the address at
+once. Deleting a room deletes its links, and deleting a user deletes the links of their one-to-one direct
+messages along with those rooms.
+
+### The room header
+
+Whenever the room has more than a call to start, the room header's video call button is a split button: the
+camera starts a call as the plain button does, and the trigger next to it opens a menu of **Start new**,
+**Conference links** with a provider that runs calls inside Rocket.Chat, and **History** where the license carries
+call history, with any provider. The last two open the room's calls panel on its Links or History tab, and the
+panel shows only the tabs the room offers, with a skeleton until it knows which. Members who may not start a call
+get a single button that opens the menu, for the panel, and so does everyone in a room where a call cannot start
+now (read-only, archived, not joined): the menu then has no Start new, and the Links tab no Create link. Where the
+room offers neither tab, and in omnichannel rooms, the button only starts a call, disabled with the reason where it
+cannot.
+
+A type of room with video calls disabled in the settings has no video call button, and so no links. The call history
+stays reachable there from a **Calls** entry in the room's kebab menu, which only those rooms have.
+
+The Links tab lists the room's links, each marked while a conference runs from it. Opening a link opens its
+address in the call window; its row also copies the address and, for those who may, renames or deletes the link.
+Those who may create links do so from the tab's footer.
+
+A conference starting or ending in the room shows on its link as the room is told of it. Someone else creating,
+renaming or deleting a link shows the next time the room's links are read, not before.
 
 ## The conference window
 

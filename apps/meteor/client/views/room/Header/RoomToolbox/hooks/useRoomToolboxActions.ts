@@ -16,7 +16,8 @@ type MenuSection = {
 	items: GenericMenuItemProps[];
 };
 
-const canRenderAsMenuItem = (item: RoomToolboxActionConfig): boolean => Boolean(item.action ?? item.tabComponent);
+const canRenderAsMenuItem = (item: RoomToolboxActionConfig): boolean =>
+	!item.alwaysRenderToolboxItem && Boolean(item.action ?? item.tabComponent);
 
 const isSelfRendering = (item: RoomToolboxActionConfig): boolean => Boolean(item.renderToolboxItem) && !canRenderAsMenuItem(item);
 

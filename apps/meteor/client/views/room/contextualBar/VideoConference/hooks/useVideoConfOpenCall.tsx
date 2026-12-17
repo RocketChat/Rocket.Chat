@@ -97,8 +97,9 @@ const showsConference = (target: Window, url: URL): boolean => {
 /**
  * The conference window: one window shared by every in-product conference, focused rather than reloaded when
  * the conference it already shows is asked for again — reloading it would leave the call and join it again.
+ * `sameConferenceAt` is another address of that conference, at which the window is focused too.
  */
-const openConferenceWindow = (callUrl: string): Window | null => {
+const openConferenceWindow = (callUrl: string, sameConferenceAt?: string): Window | null => {
 	const url = asCallUrl(callUrl);
 	if (!url) {
 		return null;
@@ -113,8 +114,9 @@ const openConferenceWindow = (callUrl: string): Window | null => {
 	// Already on this conference: focus it without reloading (empty URL = no navigation) and without passing
 	// features, which would otherwise resize and recentre a window the user may have arranged.
 	const existing = findConferenceWindow();
+	const alsoAt = sameConferenceAt ? asCallUrl(sameConferenceAt) : null;
 
-	if (existing && showsConference(existing, url)) {
+	if (existing && (showsConference(existing, url) || (alsoAt && showsConference(existing, alsoAt)))) {
 		conferenceWindow = existing;
 		return window.open('', CONFERENCE_WINDOW_NAME) ?? existing;
 	}
@@ -129,7 +131,7 @@ export const useVideoConfOpenCall = () => {
 	const conferenceWindowEnabled = useSetting('VideoConf_Conference_Window_Enabled', false);
 
 	const handleOpenCall = useCallback(
-		(callUrl: string, providerName?: string): Window | null | undefined => {
+		(callUrl: string, providerName?: string, sameConferenceAt?: string): Window | null | undefined => {
 			const desktopApp = window.RocketChatDesktop;
 
 			if (desktopApp?.openInternalVideoChatWindow) {
@@ -146,7 +148,7 @@ export const useVideoConfOpenCall = () => {
 
 			// Without the call window a call is an ordinary new tab, exactly as it always was: no popup features
 			// for a browser to refuse, and no window shared between calls.
-			const open = conferenceWindowEnabled ? () => openConferenceWindow(callUrl) : () => window.open(callUrl);
+			const open = conferenceWindowEnabled ? () => openConferenceWindow(callUrl, sameConferenceAt) : () => window.open(callUrl);
 
 			// The window is handed back so the caller can watch it — see `useLeaveCallOnWindowClose`, which is what
 			// notices a call window disappearing before it could report its own departure.

@@ -29,6 +29,22 @@ on top of `videoconference-enterprise`. The provider is registered only while th
 as soon as a license without it is applied, no restart needed. `video-conference.callConfig` checks it too, since a call
 started while it was licensed outlives the license: from then on nobody can join or rejoin it.
 
+## Conference links
+
+A room's [conference links](../video-conference.md#conference-links) exist only with this provider. A link is
+created, and a conference started from one, only while the active provider runs its calls inside Rocket.Chat: a
+start from a link after the workspace has moved to another provider is refused, the link's page says it is not
+available, and omnichannel rooms have no links.
+
+The call window serves a link's address with a page of its own: the start preflight, which shows the link's title
+as text because the conference takes it, or the not-started page. Once a conference runs from the link, whoever
+started it, the window moves to the conference's address and goes on there as for any other conference, reloads
+included.
+
+With this provider the room header's video call button is split: the camera starts a call, and its menu's
+Conference links entry opens the room's calls panel on its Links tab. At phone width the button stays on the
+header, and the panel and its dialogs stay on screen.
+
 ## Settings
 
 Under **Video Conference → LiveKit** (the `video-conference-native` module):
@@ -226,7 +242,10 @@ The preflight's **Ring participants** switch lets the caller decide, and is reme
 
 - The resolution picker restarts the camera with a capture preset, which is a hint to the camera rather than a cap on
   the encoder. Publish options would be the right tool.
-- No e2e coverage for the native flow yet.
+- End-to-end coverage of conference links runs on placeholder LiveKit settings: creating, copying, opening a link to
+  its start preflight, renaming, deleting, a second user offered to join a conference running from it, and phone
+  width. Being in the call from a link (starting, joining, reloading) is covered only when the suite is given a
+  real LiveKit server, and nothing covers the call's media.
 - Background blur ships in a follow-up.
 - While a shared screen is fullscreen, what the app mounts on the page rather than in the viewer — toasts, tooltips,
   modals — is not shown.

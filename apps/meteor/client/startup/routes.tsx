@@ -17,6 +17,7 @@ const CMSPage = lazy(() => import('@rocket.chat/ui-registration').then(({ CMSPag
 const SecretURLPage = lazy(() => import('../views/invite/SecretURLPage'));
 const InvitePage = lazy(() => import('../views/invite/InvitePage'));
 const ConferenceRoute = lazy(() => import('../views/conference/ConferenceRoute'));
+const ConferenceLinkRoute = lazy(() => import('../views/conference/ConferenceLinkRoute'));
 const MailerUnsubscriptionPage = lazy(() => import('../views/mailer/MailerUnsubscriptionPage'));
 const LoginTokenRoute = lazy(() => import('../views/root/LoginTokenRoute'));
 const SAMLLoginRoute = lazy(() => import('../views/root/SAMLLoginRoute'));
@@ -87,6 +88,10 @@ declare module '@rocket.chat/ui-contexts' {
 		'conference': {
 			pathname: `/conference/${string}`;
 			pattern: '/conference/:id';
+		};
+		'conference-link': {
+			pathname: `/conference/r/${string}`;
+			pattern: '/conference/r/:url';
 		};
 		'mailer-unsubscribe': {
 			pathname: `/mailer/unsubscribe/${string}/${string}`;
@@ -210,6 +215,11 @@ router.defineRoutes([
 		path: '/conference/:id',
 		id: 'conference',
 		element: appLayout.wrap(<ConferenceRoute />, { standalone: true }),
+	},
+	{
+		path: '/conference/r/:url',
+		id: 'conference-link',
+		element: appLayout.wrap(<ConferenceLinkRoute />, { standalone: true }),
 	},
 	{
 		path: '/setup-wizard/:step?',

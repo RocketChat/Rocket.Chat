@@ -307,6 +307,62 @@ describe('useRoomToolboxActions', () => {
 			});
 		});
 
+		describe('when a demoted action that could be a menu item must always render itself', () => {
+			// mirrors useVideoCallRoomAction: a split button that also has an `action`, refused while it is disabled
+			const splitButtonAction = {
+				id: 'start-video-call',
+				title: 'Video_call',
+				icon: 'video',
+				groups: ['channel'],
+				featured: true,
+				order: 1,
+				disabled: true,
+				action: () => undefined,
+				renderToolboxItem: () => null,
+				alwaysRenderToolboxItem: true,
+			} as unknown as RoomToolboxActionConfig;
+
+			const config = layoutSetting({
+				roomType: ['c'],
+				maxVisibleNormal: 1,
+				items: [
+					{ id: 'team-info', featured: false, order: 1 },
+					{ id: 'start-video-call', featured: false, order: 2 },
+				],
+			});
+
+			const renderWithLayout = (layoutContextValue?: LayoutContextValue) => {
+				const withLayout = (children: ReactNode) =>
+					layoutContextValue ? <LayoutContext.Provider value={layoutContextValue}>{children}</LayoutContext.Provider> : children;
+
+				return renderHook(() => useRoomToolboxActions({ actions: [...actions, splitButtonAction], openTab: () => undefined }), {
+					wrapper: mockAppRoot()
+						.withSetting('Accounts_AllowFeaturePreview', true)
+						.withUserPreference('featuresPreview', [{ name: 'roomToolboxLayout', value: true }])
+						.withSetting('Room_Toolbox_Layout', config)
+						.wrap((children) => withLayout(<FakeRoomProvider roomOverrides={{ t: 'c' }}>{children}</FakeRoomProvider>))
+						.build(),
+				});
+			};
+
+			const hiddenIdsOf = (result: { hiddenActions: { items: { id?: string }[] }[] }) =>
+				result.hiddenActions.flatMap((s) => s.items.map((i) => i.id));
+
+			it('should pull it back into the visible row instead of the kebab', () => {
+				const { result } = renderWithLayout();
+
+				expect(result.current.visibleActions.map((a) => a.id)).toContain('start-video-call');
+				expect(hiddenIdsOf(result.current)).not.toContain('start-video-call');
+			});
+
+			it('should pin it to the featured row when the toolbox is collapsed', () => {
+				const { result } = renderWithLayout(collapsedLayoutContextValue);
+
+				expect(result.current.featuredActions.map((a) => a.id)).toContain('start-video-call');
+				expect(hiddenIdsOf(result.current)).not.toContain('start-video-call');
+			});
+		});
+
 		it('should handle unexpanded layout properly (roomToolboxExpanded = false)', () => {
 			const { result } = renderHook(() => useRoomToolboxActions({ actions, openTab: () => undefined }), {
 				wrapper: mockAppRoot()

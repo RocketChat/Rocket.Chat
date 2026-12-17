@@ -60,6 +60,7 @@ describe('deleteUser', () => {
 	let ReadReceiptsArchive: Record<string, sinon.SinonStub>;
 	let ModerationReports: Record<string, sinon.SinonStub>;
 	let Rooms: Record<string, sinon.SinonStub>;
+	let VideoConferenceRooms: Record<string, sinon.SinonStub>;
 	let LivechatDepartmentAgents: Record<string, sinon.SinonStub>;
 	let LivechatUnitMonitors: Record<string, sinon.SinonStub>;
 	let LivechatVisitors: Record<string, sinon.SinonStub>;
@@ -82,7 +83,12 @@ describe('deleteUser', () => {
 		ReadReceipts = { removeByUserId: sinon.stub() };
 		ReadReceiptsArchive = { removeByUserId: sinon.stub() };
 		ModerationReports = { hideMessageReportsByUserId: sinon.stub() };
-		Rooms = { updateGroupDMsRemovingUsernamesByUsername: sinon.stub(), removeDirectRoomContainingUsername: sinon.stub() };
+		Rooms = {
+			updateGroupDMsRemovingUsernamesByUsername: sinon.stub(),
+			findDirectRoomsContainingUsername: sinon.stub().returns({ toArray: async () => [{ _id: 'dm1' }, { _id: 'dm2' }] }),
+			removeDirectRoomContainingUsername: sinon.stub(),
+		};
+		VideoConferenceRooms = { removeByRoomIds: sinon.stub() };
 		LivechatDepartmentAgents = {
 			findByAgentId: sinon.stub().returns({
 				toArray: async () => [
@@ -105,6 +111,7 @@ describe('deleteUser', () => {
 		mockModel('ReadReceiptsArchive', ReadReceiptsArchive);
 		mockModel('ModerationReports', ModerationReports);
 		mockModel('Rooms', Rooms);
+		mockModel('VideoConferenceRooms', VideoConferenceRooms);
 		mockModel('LivechatDepartmentAgents', LivechatDepartmentAgents);
 		mockModel('LivechatUnitMonitors', LivechatUnitMonitors);
 		mockModel('LivechatVisitors', LivechatVisitors);
@@ -299,6 +306,8 @@ describe('deleteUser', () => {
 
 		expect(Rooms.updateGroupDMsRemovingUsernamesByUsername.calledOnceWith('jane', 'uid')).to.be.true;
 		expect(Rooms.removeDirectRoomContainingUsername.calledOnceWith('jane')).to.be.true;
+		expect(Rooms.findDirectRoomsContainingUsername.calledOnceWith('jane')).to.be.true;
+		expect(VideoConferenceRooms.removeByRoomIds.calledOnceWith(['dm1', 'dm2'])).to.be.true;
 		expect(notifyOnRoomChangedById.calledOnceWith(['r1', 'r2'])).to.be.true;
 		expect(removeUserSubscriptions.calledOnceWith('uid')).to.be.true;
 		expect(LivechatVisitors.removeContactManagerByUsername.calledOnceWith('jane')).to.be.true;

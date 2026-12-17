@@ -3,6 +3,7 @@ import type { Updater } from '@rocket.chat/models';
 import {
 	Messages,
 	VideoConference,
+	VideoConferenceRooms,
 	LivechatDepartmentAgents,
 	Rooms,
 	Subscriptions,
@@ -200,6 +201,7 @@ async function updateUsernameReferences({
 
 		// update name and username of users on video conferences
 		await VideoConference.updateUserReferences(user._id, username || previousUsername, name || previousName);
+		await VideoConferenceRooms.updateUserReferences(user._id, username || previousUsername, name || previousName);
 
 		// update name and username of users on call history
 		await CallHistory.updateUserReferences(user._id, username || previousUsername, name || previousName);

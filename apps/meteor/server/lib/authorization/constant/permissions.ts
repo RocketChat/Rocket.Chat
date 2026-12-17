@@ -90,6 +90,7 @@ export const permissions = [
 	{ _id: 'view-outside-room', roles: ['admin', 'owner', 'moderator', 'user', 'federated-external'] },
 	{ _id: 'view-broadcast-member-list', roles: ['admin', 'owner', 'moderator'] },
 	{ _id: 'call-management', roles: ['admin', 'owner', 'moderator', 'user'] },
+	{ _id: 'manage-conference-links', roles: ['admin', 'owner', 'moderator'] },
 	{ _id: 'create-invite-links', roles: ['admin', 'owner', 'moderator'] },
 	{
 		_id: 'view-l-room',

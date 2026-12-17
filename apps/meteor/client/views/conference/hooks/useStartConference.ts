@@ -1,9 +1,9 @@
-import type { CallPreferences } from '@rocket.chat/ui-conference/window';
-import { useEndpoint, usePermission, useRouter } from '@rocket.chat/ui-contexts';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEndpoint, usePermission } from '@rocket.chat/ui-contexts';
+import { useQuery } from '@tanstack/react-query';
 
 import { videoConferenceQueryKeys } from '../../../lib/queryKeys';
 import { useRoomSubscriptionQuery } from './useRoomSubscriptionQuery';
+import { useStartConferenceMutation } from './useStartConferenceMutation';
 
 /**
  * Starts the conference this window was opened for, once its preflight has been confirmed.
@@ -16,12 +16,8 @@ import { useRoomSubscriptionQuery } from './useRoomSubscriptionQuery';
  * is a direct call, and what the provider can be told about devices.
  */
 export const useStartConference = (rid: string) => {
-	const router = useRouter();
-	const queryClient = useQueryClient();
 	const getCapabilities = useEndpoint('GET', '/v1/video-conference.capabilities');
 	const startConference = useEndpoint('POST', '/v1/video-conference.start');
-	const joinConference = useEndpoint('POST', '/v1/video-conference.join');
-	const cancelConference = useEndpoint('POST', '/v1/video-conference.cancel');
 
 	// The same permission the start endpoint checks before it honours `allowRinging`. Without it the request is
 	// accepted and the ringing quietly dropped, so a screen that offered the choice would be promising a call
@@ -47,42 +43,12 @@ export const useStartConference = (rid: string) => {
 		mutate: start,
 		isPending: starting,
 		error: startError,
-	} = useMutation({
-		mutationFn: async ({ state, name, ring }: { state: CallPreferences; name?: string; ring?: boolean }) => {
-			// `allowRinging` is a request, not an instruction: the server decides from the room whether ringing is
-			// the right way to announce this call at all, and this only says whether the caller wants it where it is.
-			const { data } = await startConference({ roomId: rid, title: name, allowRinging: ring ?? true });
-
-			try {
-				const joined = await joinConference({ callId: data.callId, state });
-
-				return { callId: data.callId, joined };
-			} catch (error) {
-				// The call exists by now — a message in the room, a phone ringing somewhere — and the window is about
-				// to show an error page with no way back to it. Cancelling is what ends the ring and closes what was
-				// just opened. Only a direct call can be cancelled (`VideoConf.cancel` refuses anything else), and a
-				// group conference nobody entered is collected by the empty-call sweep instead.
-				if (isDirect) {
-					try {
-						await cancelConference({ callId: data.callId });
-					} catch {
-						// Nothing better to do with it: what the user has to hear is why the join failed.
-					}
-				}
-
-				throw error;
-			}
-		},
-		onSuccess: ({ callId, joined }) => {
-			// Handing the join on through the cache is what stops the conference page asking the same questions
-			// again the moment it opens: the user has answered them, and is already in the call.
-			queryClient.setQueryData(videoConferenceQueryKeys.join(callId), joined);
-
-			// Replaces this screen in history, so reloading the window — or reaching it again from anywhere else —
-			// lands on the conference rather than starting a second one.
-			router.navigate({ name: 'conference', params: { id: callId } }, { replace: true });
-		},
-	});
+	} = useStartConferenceMutation(
+		// `allowRinging` is a request, not an instruction: the server decides from the room whether ringing is the
+		// right way to announce this call at all, and this only says whether the caller wants it where it is.
+		async ({ name, ring }) => (await startConference({ roomId: rid, title: name, allowRinging: ring })).data,
+		{ isDirect },
+	);
 
 	const loading = isRoomPending || isCapabilitiesPending;
 

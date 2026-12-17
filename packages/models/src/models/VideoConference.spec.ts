@@ -229,3 +229,86 @@ describe('VideoConferenceRaw.setUserDeclinedById', () => {
 		expect(Object.keys(updateOne.mock.calls[0][1].$set)).not.toContain('users.$[user].joined');
 	});
 });
+
+const LIVE = { $in: [0, 1] };
+
+const setupFinders = () => {
+	const findOne = jest.fn().mockResolvedValue(null);
+	const find = jest.fn().mockReturnValue({});
+	const insertOne = jest.fn().mockResolvedValue({ insertedId: 'call-1' });
+	const model = new VideoConferenceRaw({ collection: () => ({}) } as never);
+	Object.defineProperty(model, 'findOne', { value: findOne });
+	Object.defineProperty(model, 'find', { value: find });
+	Object.defineProperty(model, 'insertOne', { value: insertOne });
+
+	return { model, findOne, find, insertOne };
+};
+
+describe('VideoConferenceRaw live conferences of a link', () => {
+	// The unique partial index is the only thing standing between two concurrent starts from one link and two
+	// conferences: the loser's insert fails with a duplicate key. A conference without a link stays out of it.
+	it('indexes', () => {
+		const { model } = setupFinders();
+		const indexes = (model as unknown as { modelIndexes: () => { key: object }[] }).modelIndexes();
+		const live = { conferenceRoomId: { $exists: true }, status: LIVE };
+
+		expect(indexes).toHaveLength(5);
+		expect(indexes.slice(0, 4).map(({ key }) => key)).toEqual([
+			{ rid: 1, createdAt: 1 },
+			{ type: 1, status: 1 },
+			{ discussionRid: 1, createdAt: 1 },
+			{ status: 1, createdAt: -1 },
+		]);
+		expect(indexes[4]).toEqual({ key: { conferenceRoomId: 1 }, unique: true, partialFilterExpression: live });
+	});
+
+	it('findOneActiveByConferenceRoomId names the live statuses', async () => {
+		const { model, findOne } = setupFinders();
+
+		await model.findOneActiveByConferenceRoomId('link-1');
+
+		expect(findOne).toHaveBeenCalledWith({ conferenceRoomId: 'link-1', status: LIVE }, undefined);
+	});
+
+	it('findActiveByConferenceRoomIds names the live statuses', () => {
+		const { model, find } = setupFinders();
+
+		model.findActiveByConferenceRoomIds(['link-1', 'link-2'], { projection: { conferenceRoomId: 1 } });
+
+		expect(find).toHaveBeenCalledWith(
+			{ conferenceRoomId: { $in: ['link-1', 'link-2'] }, status: LIVE },
+			{ projection: { conferenceRoomId: 1 } },
+		);
+	});
+});
+
+describe('VideoConferenceRaw.createGroup', () => {
+	const details = {
+		rid: 'room-1',
+		title: 'Weekly',
+		createdBy: { _id: 'u', name: 'U', username: 'u' },
+		providerName: 'LiveKit',
+		ringing: false,
+	};
+
+	it('createGroup stores the link', async () => {
+		const { model, insertOne } = setupFinders();
+
+		await model.createGroup({ ...details, conferenceRoomId: 'link-1' });
+
+		expect(insertOne.mock.calls[0][0]).toMatchObject({ conferenceRoomId: 'link-1', providerName: 'livekit' });
+	});
+
+	// Without `ignoreUndefined` the driver stores `undefined` as `null`, and `$exists` matches `null`: every
+	// conference without a link would then collide in the unique link index.
+	it('createGroup leaves an undefined link out', async () => {
+		const { model, insertOne } = setupFinders();
+
+		await model.createGroup({ ...details, conferenceRoomId: undefined });
+		await model.createGroup(details);
+
+		for (const [doc] of insertOne.mock.calls) {
+			expect(Object.keys(doc)).not.toContain('conferenceRoomId');
+		}
+	});
+});

@@ -23,6 +23,8 @@ export type RoomToolboxActionConfig = {
 	action?: () => void;
 	featured?: boolean;
 	renderToolboxItem?: (params: RenderToolboxItemParams) => ReactNode;
+	/** Drawn by `renderToolboxItem` wherever the layout puts it, never turned into a menu entry. */
+	alwaysRenderToolboxItem?: boolean;
 	tabComponent?: ComponentType<{
 		onClickBack?: () => void;
 	}>;

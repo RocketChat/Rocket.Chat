@@ -1,12 +1,21 @@
 import { faker } from '@faker-js/faker';
-import type { APIRequestContext, Browser, Page } from '@playwright/test';
+import type { Browser, Page } from '@playwright/test';
 
 import { BASE_API_URL, IS_EE } from './config/constants';
 import { createAuxContext } from './fixtures/createAuxContext';
 import type { IUserState } from './fixtures/userStates';
 import { Users } from './fixtures/userStates';
 import { ConferenceWindow, HomeChannel } from './page-objects';
-import { createTargetChannelAndReturnFullRoom, deleteChannel, isChannelMember, setSettingValueById } from './utils';
+import type { JoinableCall } from './utils';
+import {
+	asUser,
+	createTargetChannelAndReturnFullRoom,
+	deleteChannel,
+	isChannelMember,
+	leaveCallAs,
+	listJoinableCalls,
+	setSettingValueById,
+} from './utils';
 import { preserveSettings } from './utils/preserveSettings';
 import type { BaseTest } from './utils/test';
 import { expect, test } from './utils/test';
@@ -14,25 +23,6 @@ import { expect, test } from './utils/test';
 test.use({ storageState: Users.user1.state });
 
 type Session = { page: Page; poHomeChannel: HomeChannel };
-
-type JoinableCall = { callId: string; name: string; joined: boolean };
-
-const asUser = (user: IUserState) => ({ 'X-Auth-Token': user.data.loginToken, 'X-User-Id': user.data._id });
-
-/** The calls `user` would be offered in the navbar right now — what the ongoing-calls button counts. */
-const listJoinableCalls = async (request: APIRequestContext, user: IUserState): Promise<JoinableCall[]> => {
-	const response = await request.get(`${BASE_API_URL}/video-conference.joinable`, { headers: asUser(user) });
-	expect(response.status()).toBe(200);
-
-	const { calls } = (await response.json()) as { calls: JoinableCall[] };
-	return calls;
-};
-
-/** Takes `user` out of a call on the server, whatever state their call window was left in. */
-const leaveCallAs = async (request: APIRequestContext, user: IUserState, callId: string): Promise<void> => {
-	const response = await request.post(`${BASE_API_URL}/video-conference.leave`, { headers: asUser(user), data: { callId } });
-	expect(response.status()).toBe(200);
-};
 
 /**
  * Every user this suite puts in a call. Nothing else runs against the workspace at the same time
@@ -189,7 +179,7 @@ test.describe('video conference call window', () => {
 	};
 
 	const openCallWindow = (session: { page: Page; poHomeChannel: HomeChannel }): Promise<ConferenceWindow> =>
-		ConferenceWindow.openedBy(session.page, () => session.poHomeChannel.content.btnVideoCall.click());
+		ConferenceWindow.openedBy(session.page, () => session.poHomeChannel.videoCallMenu.start());
 
 	/**
 	 * Starts a conference in a channel under a name of this test's own, and lands in it.
@@ -238,8 +228,8 @@ test.describe('video conference call window', () => {
 		});
 
 		await test.step('no call is listed in the room history', async () => {
-			await poHomeChannel.roomToolbar.openCalls();
-			await expect(page.getByRole('dialog', { name: 'Calls', exact: true }).getByText('No history')).toBeVisible();
+			await poHomeChannel.videoCallMenu.openHistory('split');
+			await expect(poHomeChannel.tabs.calls.textNoHistory).toBeVisible();
 		});
 
 		await test.step('and nobody was offered a call', async () => {
@@ -755,7 +745,7 @@ test.describe('video conference call window disabled', () => {
 
 			await test.step('a ring is announced by the incoming popup, as it always was', async () => {
 				await auxPoHomeChannel.content.waitForChannel();
-				await auxPoHomeChannel.content.btnVideoCall.click();
+				await auxPoHomeChannel.videoCallMenu.startNew();
 				await auxPoHomeChannel.content.btnStartVideoCall.click();
 
 				await expect(poHomeChannel.content.getVideoConfPopup('Incoming call from user2')).toBeVisible();

@@ -12,7 +12,8 @@ const mountOpenCall = (conferenceWindowEnabled = false) => {
 		wrapper: mockAppRoot().withSetting('VideoConf_Conference_Window_Enabled', conferenceWindowEnabled).build(),
 	});
 
-	return (url: string, providerName?: string) => act(() => void result.current(url, providerName));
+	return (url: string, providerName?: string, sameConferenceAt?: string) =>
+		act(() => void result.current(url, providerName, sameConferenceAt));
 };
 
 describe('with window.RocketChatDesktop set', () => {
@@ -297,6 +298,35 @@ describe('with the call window, for an in-product conference URL', () => {
 		openCall(second);
 
 		expect(window.open).toHaveBeenCalledWith(second, 'rocketchat-conference', expect.stringContaining('popup=yes'));
+	});
+
+	it('should focus the window without reloading it when it shows the conference the requested address leads to', async () => {
+		const live = conferenceUrl();
+		const link = `${window.location.origin}/conference/r/weekly-sync`;
+		window.open = jest.fn(() => windowShowing(live));
+
+		const openCall = mountOpenCall(true);
+		openCall(live);
+		(window.open as jest.Mock).mockClear();
+
+		openCall(link, undefined, live);
+
+		expect(window.open).toHaveBeenCalledTimes(1);
+		expect(window.open).toHaveBeenCalledWith('', 'rocketchat-conference');
+	});
+
+	it('should send the window to the requested address when it shows another conference than the one named', async () => {
+		const other = conferenceUrl();
+		const link = `${window.location.origin}/conference/r/weekly-sync`;
+		window.open = jest.fn(() => windowShowing(other));
+
+		const openCall = mountOpenCall(true);
+		openCall(other);
+		(window.open as jest.Mock).mockClear();
+
+		openCall(link, undefined, conferenceUrl());
+
+		expect(window.open).toHaveBeenCalledWith(link, 'rocketchat-conference', expect.stringContaining('popup=yes'));
 	});
 
 	it('should re-open the conference once its window has been closed', async () => {

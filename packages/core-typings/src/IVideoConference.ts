@@ -2,6 +2,7 @@ import type { IMessage } from './IMessage';
 import type { IRocketChatRecord } from './IRocketChatRecord';
 import type { IRoom } from './IRoom';
 import type { IUser } from './IUser';
+import type { IVideoConferenceRoom } from './IVideoConferenceRoom';
 import type { AtLeast } from './utils';
 
 export type DirectCallParams = {
@@ -145,6 +146,8 @@ export interface IGroupVideoConference extends IVideoConference {
 	type: 'videoconference';
 	anonymousUsers: number;
 	title: string;
+	/** The conference link it was started from. */
+	conferenceRoomId?: IVideoConferenceRoom['_id'];
 }
 
 export interface ILivechatVideoConference extends IVideoConference {

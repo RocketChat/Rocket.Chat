@@ -20,9 +20,9 @@ import { conferenceNameFor } from '../../../../lib/videoConference/conferenceNam
 import type { PersistentChatMode } from '../../../../lib/videoConference/constants';
 import { isUnaskedConferenceMember } from '../../../../lib/videoConference/memberStatus';
 import { videoConferenceQueryKeys } from '../../../lib/queryKeys';
-import { isRefusal } from '../../../lib/utils/isRefusal';
 import { mapVideoConfUserFromApi } from '../../../lib/utils/mapVideoConfUserFromApi';
 import { NEW_CONFERENCE_ID } from '../lib/callWindow';
+import { retryUnlessRefused } from '../lib/retryUnlessRefused';
 import { departureFor } from './useLeaveConferenceOnClose';
 
 /**
@@ -122,10 +122,7 @@ export const useConferenceEmbedded = (callId: string) => {
 		error: infoError,
 		refetch: refetchInfo,
 	} = useVideoConferenceInfo(callId, {
-		// A conference this user may not have, or that never existed, is an answer: say so at once rather than
-		// three attempts later. A request that never arrived is not an answer about anything, and a call window is
-		// opened once — so that one is worth another go before the window gives up on it.
-		retry: (failureCount, error) => !isRefusal(error) && failureCount < 2,
+		retry: retryUnlessRefused,
 		// The shared default holds a conference indefinitely because the room's message block is told about
 		// changes. This window is too, over `{callId}/updated` below — but a dropped socket loses that, and a
 		// window that comes back to a call it is *in* has to come back to the truth. Nothing else here would ask.
