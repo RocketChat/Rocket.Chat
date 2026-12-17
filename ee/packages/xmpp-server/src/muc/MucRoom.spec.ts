@@ -392,4 +392,72 @@ describe('MucRoom', () => {
 		expect(sent).toHaveLength(1);
 		expect(sent[0].getChild('error')?.getChild('forbidden')).toBeDefined();
 	});
+
+	it('removes an unreachable occupant, telling the others with 333 and no 307 (hosted-muc R22)', async () => {
+		const { room, sent, events } = setup();
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@gone.tld/pc', 'bob'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.removeUnreachable('bob@gone.tld/pc');
+
+		expect(room.listOccupants().map((o) => o.nick)).toEqual(['diego', 'alice']);
+		expect(sent.map((s) => s.attrs.to)).toEqual(['alice@remote.tld/pc']);
+		expect(sent[0].attrs).toMatchObject({ from: `${ROOM}/bob`, type: 'unavailable' });
+		expect(
+			sent[0]
+				.getChild('x')
+				?.getChildren('status')
+				.map((s) => s.attrs.code),
+		).toEqual(['333']);
+		expect(events).toEqual([{ event: 'occupantLeft', args: [expect.objectContaining({ nick: 'bob' }), 'unreachable'] }]);
+	});
+
+	it('removes every nick an unreachable JID holds, announcing each only to the others (hosted-muc R22)', async () => {
+		const { room, sent, events } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@gone.tld/pc', 'bob'));
+		await room.handleJoin(join('bob@gone.tld/pc', 'bob2'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.removeUnreachable('bob@gone.tld/pc');
+
+		expect(room.listOccupants().map((o) => o.nick)).toEqual(['alice']);
+		expect(sent.map((s) => [s.attrs.to, s.attrs.from])).toEqual([
+			['alice@remote.tld/pc', `${ROOM}/bob`],
+			['alice@remote.tld/pc', `${ROOM}/bob2`],
+		]);
+		expect(events.map((e) => (e.args[0] as { nick: string }).nick)).toEqual(['bob', 'bob2']);
+	});
+
+	it('removes an unreachable occupant whatever case the localpart arrives in, but not another resource (hosted-muc R22)', async () => {
+		const { room, events } = setup();
+		await room.handleJoin(join('Bob@gone.tld/PC', 'bob'));
+		await room.handleJoin(join('Carol@gone.tld/PC', 'carol'));
+		events.length = 0;
+
+		room.removeUnreachable('bob@gone.tld/PC');
+		room.removeUnreachable('carol@gone.tld/pc');
+
+		expect(room.listOccupants().map((o) => o.nick)).toEqual(['carol']);
+		expect(events).toEqual([{ event: 'occupantLeft', args: [expect.objectContaining({ nick: 'bob' }), 'unreachable'] }]);
+	});
+
+	it('leaves the room untouched when the unreachable JID is no remote occupant (hosted-muc R22)', async () => {
+		const { room, sent, events } = setup();
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.removeUnreachable('alice@remote.tld/phone');
+		room.removeUnreachable('diego@rc.tld');
+
+		expect(room.listOccupants().map((o) => o.nick)).toEqual(['diego', 'alice']);
+		expect(sent).toEqual([]);
+		expect(events).toEqual([]);
+	});
 });
