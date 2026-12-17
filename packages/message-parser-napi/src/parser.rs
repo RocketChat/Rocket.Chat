@@ -956,8 +956,20 @@ impl<'a> Parser<'a> {
         Some(self.input[start..self.pos].to_string())
     }
 
+    // PEG: LocalPart = LocalPartChar+ ("." LocalPartChar+)*, LocalPartChar = AlphaNumericOrMarkChar+ LocalPartSpecialChars*
     fn parse_local_part(&mut self) -> Option<&'a str> {
-        self.consume_while1(|c| c.is_ascii_alphanumeric() || (c > '\u{7f}' && c != '\u{a0}') || "!#$%&'*+/=?^_\x60{|}~-.".contains(c))
+        let start = self.pos;
+        let alnum = |c: char| c.is_ascii_alphanumeric() || (c > '\u{7f}' && c != '\u{a0}');
+        let part = |c: char| alnum(c) || "!#$%&'*+/=?^_\x60{|}~-".contains(c);
+        self.consume_while1(alnum)?;
+        self.consume_while(part);
+        while self.try_parse(|p| {
+            p.expect_str(".")?;
+            p.consume_while1(alnum)?;
+            p.consume_while(part);
+            Some(())
+        }).is_some() {}
+        Some(&self.input[start..self.pos])
     }
 
     fn parse_email(&mut self) -> Option<String> {
@@ -7117,6 +7129,17 @@ mod tests {
             ("my-.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"my-.com"}]}]"#),
             ("https://my-.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"https://my-.com"}]}]"#),
             ("user@my-.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"user@my-.com"}]}]"#),
+        ]);
+    }
+
+    #[test]
+    fn js_parity_email_local_part() {
+        assert_same_ast_as_js(&[
+            ("user+tag@example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"mailto:user+tag@example.com"},"label":[{"type":"PLAIN_TEXT","value":"user+tag@example.com"}]}}]}]"#),
+            ("first.last@example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"mailto:first.last@example.com"},"label":[{"type":"PLAIN_TEXT","value":"first.last@example.com"}]}}]}]"#),
+            ("+user@example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"+user@example.com"}]}]"#),
+            ("a..b@example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"a..b@example.com"}]}]"#),
+            ("a.@example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"a.@example.com"}]}]"#),
         ]);
     }
 
