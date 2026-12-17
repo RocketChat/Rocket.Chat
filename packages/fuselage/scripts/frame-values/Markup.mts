@@ -28,10 +28,7 @@ const generateList = () =>
 const generateListItem = () =>
 	[
 		constant('markupListItemFrame', { ...element, display: 'list-item', padding: 0 }),
-		constant(
-			'markupListItemMarker',
-			textPart({ display: 'inline', paddingInline: space('x8'), fontWeight: '700', userSelect: 'none' }),
-		),
+		constant('markupListItemMarker', textPart({ display: 'inline', paddingInline: space('x8'), fontWeight: '700', userSelect: 'none' })),
 	].join('\n');
 
 const generateQuote = () =>

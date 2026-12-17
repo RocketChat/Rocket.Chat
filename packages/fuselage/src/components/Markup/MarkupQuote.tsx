@@ -47,10 +47,7 @@ const QuoteFrame = styled(Text, { render: 'blockquote', ...markupQuoteFrame });
 
 /** A quotation of rendered Markdown. */
 const MarkupQuote = (props: MarkupQuoteProps) => (
-	<QuoteFrame
-		className={cx('rcx-markup-quote', props.className)}
-		render={<blockquote {...ariaAndDataAttributes(props)} id={props.id} />}
-	>
+	<QuoteFrame className={cx('rcx-markup-quote', props.className)} render={<blockquote {...ariaAndDataAttributes(props)} id={props.id} />}>
 		{props.children}
 	</QuoteFrame>
 );
