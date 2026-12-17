@@ -26,7 +26,12 @@ slashCommands.add({
 
 		const regexp = new RegExp(settings.get('UTF8_Channel_Names_Validation') as string);
 
-		const channel = regexp.exec(params.trim());
+		const name = params
+			.trim()
+			.split(/\s+/)
+			.find((arg) => !arg.startsWith('--'));
+
+		const channel = name ? regexp.exec(name) : null;
 
 		if (!channel) {
 			return;
