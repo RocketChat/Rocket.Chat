@@ -302,4 +302,48 @@ describe('RoomHistoryManager', () => {
 		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
 		expect(mockedGet).toHaveBeenCalledTimes(2);
 	});
+
+	it('allows bounded revalidation after permanent refusal cooldown expires', async () => {
+		const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(1_000);
+		try {
+			const forbiddenError = { success: false, error: 'You are not allowed to do this', errorType: 'error-forbidden' };
+			mockedGet.mockRejectedValueOnce(forbiddenError);
+
+			await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+			expect(mockedGet).toHaveBeenCalledTimes(1);
+
+			nowSpy.mockReturnValue(10_000);
+			await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+			expect(mockedGet).toHaveBeenCalledTimes(1);
+
+			nowSpy.mockReturnValue(35_000);
+			await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+			expect(mockedGet).toHaveBeenCalledTimes(2);
+		} finally {
+			nowSpy.mockRestore();
+		}
+	});
+
+	it('deduplicates repeated error toasts for the same failed room and page until recovery', async () => {
+		const transientError = new TypeError('Failed to fetch');
+		mockedGet.mockRejectedValueOnce(transientError).mockRejectedValueOnce(transientError);
+
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+
+		expect(mockedGet).toHaveBeenCalledTimes(2);
+		expect(dispatchToastMessage).toHaveBeenCalledTimes(1);
+
+		mockedGet.mockResolvedValueOnce({
+			messages: [createMessage('room-a', 'page-1-message')],
+			cursor: { previous: 'cursor-prev-1', next: null },
+			unreadNotLoaded: 0,
+		} as never);
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+
+		mockedGet.mockRejectedValueOnce(transientError);
+		await expect(RoomHistoryManager.getMore('room-a')).resolves.toBeUndefined();
+
+		expect(dispatchToastMessage).toHaveBeenCalledTimes(2);
+	});
 });
