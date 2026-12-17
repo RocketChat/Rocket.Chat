@@ -124,6 +124,33 @@ log_error() {
     echo -e "${RED}❌ [$(date '+%Y-%m-%d %H:%M:%S')] $1${NC}"
 }
 
+# The bundle carries only the host's platform packages; the image runs on linux-musl
+add_musl_platform_packages() {
+    local node_modules=$1 arch dir name version target dest
+    case "$(docker info --format '{{.Architecture}}')" in
+        aarch64 | arm64) arch=arm64 ;;
+        *) arch=x64 ;;
+    esac
+
+    while IFS= read -r dir; do
+        name="$(node -p "require('$dir/package.json').name")"
+        version="$(node -p "require('$dir/package.json').version")"
+        case "$name" in
+            @img/sharp-libvips-*) target="@img/sharp-libvips-linuxmusl-$arch" ;;
+            @img/sharp-*) target="@img/sharp-linuxmusl-$arch" ;;
+            @napi-rs/pinyin-*) target="@napi-rs/pinyin-linux-$arch-musl" ;;
+            @esbuild/*) target="@esbuild/linux-$arch" ;;
+            *) continue ;;
+        esac
+        dest="$(dirname "$dir")/${target#*/}"
+        if [[ ! -d "$dest" ]]; then
+            log_info "Adding $target@$version next to $name"
+            mkdir -p "$dest"
+            curl -fsSL "$(npm view "$target@$version" dist.tarball)" | tar xz -C "$dest" --strip-components=1
+        fi
+    done < <(find "$node_modules" -type d \( -path '*/@img/sharp-*' -o -path '*/@napi-rs/pinyin-*' -o -path '*/@esbuild/*' \) -prune)
+}
+
 docker_logs() {
     echo ""
     echo "ROCKET.CHAT (rc1) LOGS:"
@@ -226,6 +253,7 @@ if [ "$START_CONTAINERS" = true ]; then
 
         log_info "Building Meteor bundle..."
         METEOR_FORCE_EXCLUDE_ARCHS=web.browser,web.browser.legacy METEOR_DISABLE_OPTIMISTIC_CACHING=1 meteor build --server-only --directory "$BUILD_DIR"
+        add_musl_platform_packages "$BUILD_DIR/bundle/programs/server/npm/node_modules"
         # The bundle serves the web client from programs/client, assembled as build:ci does
         mkdir -p "$BUILD_DIR/bundle/programs/client"
         cp -RL "$ROCKETCHAT_ROOT/apps/meteor/_public/." "$BUILD_DIR/bundle/programs/client"
