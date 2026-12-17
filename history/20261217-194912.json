@@ -1,0 +1,25 @@
+{
+  "timestamp": "2026-12-17T19:48:10Z",
+  "tag": "develop",
+  "total": 2947190698,
+  "services": {
+    "account-service": 146036499,
+    "account-service-fips": 124637197,
+    "authorization-service": 144926048,
+    "authorization-service-fips": 123530326,
+    "ddp-streamer-service": 167591370,
+    "ddp-streamer-service-fips": 146187332,
+    "omnichannel-transcript-service": 178836990,
+    "omnichannel-transcript-service-fips": 157431011,
+    "presence-service": 147350362,
+    "presence-service-fips": 125954434,
+    "queue-worker-service": 178803220,
+    "queue-worker-service-fips": 157406543,
+    "rocketchat": 306489011,
+    "rocketchat-cov": 319726898,
+    "rocketchat-fips": 279995185,
+    "xmpp-server-service": 131843183,
+    "xmpp-server-service-fips": 110445089
+  },
+  "commit": "2b5d535a7c9fc919ad76ee8c9be477741db06954"
+}
