@@ -1,0 +1,65 @@
+import { screen } from '@testing-library/react';
+
+import { render } from '../../testing';
+import { MarkupHeading, MarkupList, MarkupListItem, MarkupQuote } from '.';
+
+describe('[Markup components]', () => {
+	it('marks the items of an unordered list with a bullet hidden from assistive technology', () => {
+		render(
+			<MarkupList kind='unordered'>
+				<MarkupListItem>a</MarkupListItem>
+			</MarkupList>,
+		);
+
+		expect(screen.getByRole('list').tagName).toBe('UL');
+		const marker = screen.getByText('•');
+		expect(marker).toHaveAttribute('aria-hidden', 'true');
+		expect(screen.getByRole('listitem')).toContainElement(marker);
+	});
+
+	it('numbers the items of an ordered list', () => {
+		render(
+			<MarkupList kind='ordered'>
+				<MarkupListItem value={3}>a</MarkupListItem>
+			</MarkupList>,
+		);
+
+		expect(screen.getByRole('list').tagName).toBe('OL');
+		expect(screen.getByRole('listitem')).toHaveAttribute('value', '3');
+		expect(screen.getByText('3.')).toHaveAttribute('aria-hidden', 'true');
+	});
+
+	it('gives the items of a task list no marker', () => {
+		render(
+			<MarkupList kind='tasks'>
+				<MarkupListItem>a</MarkupListItem>
+			</MarkupList>,
+		);
+
+		expect(screen.getByRole('list').tagName).toBe('UL');
+		expect(screen.getByRole('listitem')).toHaveTextContent(/^a$/);
+	});
+
+	it('styles a nested list apart from a top-level one', () => {
+		render(
+			<>
+				<MarkupList kind='unordered' testID='top' />
+				<MarkupList kind='unordered' nested testID='nested' />
+			</>,
+		);
+
+		expect(screen.getByTestId('nested').className).not.toBe(screen.getByTestId('top').className);
+	});
+
+	it('renders a quote as a blockquote', () => {
+		render(<MarkupQuote>q</MarkupQuote>);
+
+		expect(screen.getByText('q').tagName).toBe('BLOCKQUOTE');
+	});
+
+	it.each([1, 2, 3, 4] as const)('renders level %i as a heading of that level', (level) => {
+		render(<MarkupHeading level={level}>h</MarkupHeading>);
+
+		expect(screen.getByRole('heading', { level })).toHaveTextContent('h');
+	});
+});
