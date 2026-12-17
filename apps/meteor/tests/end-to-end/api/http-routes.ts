@@ -1012,6 +1012,43 @@ describe('[HTTP routes outside the REST API]', () => {
 		});
 	});
 
+	describe('requests no route answers', () => {
+		it('answers 405 with the allowed methods to a method other than GET, HEAD and OPTIONS', async () => {
+			const res = await request.post('/no-route-here').expect(405);
+
+			expect(res.headers).to.have.property('allow', 'OPTIONS, GET, HEAD');
+			await request.delete('/no-route-here').expect(405);
+		});
+
+		it('answers 200 with the allowed methods to OPTIONS', async () => {
+			const res = await request.options('/no-route-here').expect(200);
+
+			expect(res.headers).to.have.property('allow', 'OPTIONS, GET, HEAD');
+		});
+
+		it('answers 404 to a WebSocket upgrade on a path no handler serves', async () => {
+			const status = await new Promise<number | undefined>((resolve, reject) => {
+				http
+					.get(`${apiUrl}/no-route-here`, {
+						headers: {
+							'Connection': 'Upgrade',
+							'Upgrade': 'websocket',
+							'Sec-WebSocket-Version': '13',
+							'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==',
+						},
+					})
+					.on('response', (res) => {
+						res.resume();
+						resolve(res.statusCode);
+					})
+					.on('upgrade', () => reject(new Error('upgraded')))
+					.on('error', reject);
+			});
+
+			expect(status).to.equal(404);
+		});
+	});
+
 	describe('compression', () => {
 		const COMPRESSION_THRESHOLD = 1024;
 		const largeAnswer = { count: 100 };
