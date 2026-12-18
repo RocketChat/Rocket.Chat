@@ -8,7 +8,7 @@ import type { BaseTest } from './test';
 
 /**
  * createTargetChannel:
- *  - Usefull to create a target channel for message related tests
+ *  - Useful to create a target channel for message related tests
  */
 export async function createTargetChannel(api: BaseTest['api'], options?: Omit<ChannelsCreateProps, 'name'>): Promise<string> {
 	const name = faker.string.uuid();

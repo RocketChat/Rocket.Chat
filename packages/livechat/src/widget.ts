@@ -733,7 +733,7 @@ window.RocketChat = window.RocketChat._.push;
 // exports
 window.RocketChat.livechat = livechatWidgetAPI;
 
-// proccess queue
+// process queue
 queue.forEach((c: () => void) => {
 	c.call(window.RocketChat.livechat);
 });
