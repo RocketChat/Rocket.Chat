@@ -508,24 +508,25 @@ describe('tables', () => {
 	const table: MessageParser.Table = { type: 'TABLE', value: { header: [cell('h')], rows: [row('a'), row('b'), row('c')] } };
 	const paragraph: MessageParser.Paragraph = { type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'text' }] };
 	const lineBreak: MessageParser.LineBreak = { type: 'LINE_BREAK', value: undefined };
+	const gap = 'var(--t-space-x16)';
 
 	const spacingOf = (tokens: MessageParser.Root) => {
 		render(<Markup tokens={tokens} />);
 		// oxlint-disable-next-line testing-library/no-node-access -- the spacing sits on the table's scroll wrapper, which has no role to query by
 		const style = getComputedStyle(screen.getByRole('table').closest('.rcx-markup-table') as Element);
-		return { before: style.marginBlockStart !== '', after: style.marginBlockEnd !== '' };
+		return { before: style.marginBlockStart, after: style.marginBlockEnd };
 	};
 
 	it('keeps a table apart from the blocks that touch it', () => {
-		expect(spacingOf([paragraph, table, paragraph])).toEqual({ before: true, after: true });
+		expect(spacingOf([paragraph, table, paragraph])).toEqual({ before: gap, after: gap });
 	});
 
 	it('adds no space where a blank line already separates a table from its neighbors', () => {
-		expect(spacingOf([paragraph, lineBreak, table, lineBreak, paragraph])).toEqual({ before: false, after: false });
+		expect(spacingOf([paragraph, lineBreak, table, lineBreak, paragraph])).toEqual({ before: '', after: '' });
 	});
 
 	it('adds no space at the edges of the message', () => {
-		expect(spacingOf([table])).toEqual({ before: false, after: false });
+		expect(spacingOf([table])).toEqual({ before: '', after: '' });
 	});
 
 	it('tints every other body row, starting with the second', () => {
