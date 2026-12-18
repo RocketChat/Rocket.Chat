@@ -3,7 +3,6 @@ import { isRunningMs } from '../lib/isRunningMs';
 import './coreApps';
 import { ensureMessagesTextIndex } from './ensureMessagesTextIndex';
 import './presenceTroubleshoot';
-import './disconnectGracePeriod';
 import '../hooks';
 import '../lib/rooms/roomTypes';
 import '../lib/settingsRegenerator';
