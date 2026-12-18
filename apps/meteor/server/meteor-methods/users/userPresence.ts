@@ -1,7 +1,8 @@
 import { Presence } from '@rocket.chat/core-services';
 import { UserStatus } from '@rocket.chat/core-typings';
-import type { ServerMethods } from '@rocket.chat/ddp-client';
-import { Meteor } from 'meteor/meteor';
+import type { Session } from '@rocket.chat/ddp-server';
+
+import { ddpServer } from '../../lib/realtime/ddpServer';
 
 declare module '@rocket.chat/ddp-client' {
 	interface ServerMethods {
@@ -10,17 +11,18 @@ declare module '@rocket.chat/ddp-client' {
 	}
 }
 
-Meteor.methods<ServerMethods>({
-	'UserPresence:online'() {
+// TODO: deprecate
+ddpServer.methods({
+	'UserPresence:online'(this: Session) {
 		const { userId, connection } = this;
-		if (!userId || !connection) {
+		if (!userId) {
 			return;
 		}
 		return Presence.setConnectionStatus(userId, UserStatus.ONLINE, connection.id);
 	},
-	'UserPresence:away'() {
+	'UserPresence:away'(this: Session) {
 		const { userId, connection } = this;
-		if (!userId || !connection) {
+		if (!userId) {
 			return;
 		}
 		return Presence.setConnectionStatus(userId, UserStatus.AWAY, connection.id);

@@ -1,9 +1,10 @@
 import { Presence, ClientSafeError } from '@rocket.chat/core-services';
 import { UserStatus, type IUser } from '@rocket.chat/core-typings';
-import type { ServerMethods } from '@rocket.chat/ddp-client';
-import { Meteor } from 'meteor/meteor';
+import type { Session } from '@rocket.chat/ddp-server';
+import { Users } from '@rocket.chat/models';
 
 import { limitMethodPerUser } from '../../lib/rateLimiting/ddpRateLimiter';
+import { ddpServer } from '../../lib/realtime/ddpServer';
 import { settings } from '../../settings';
 
 declare module '@rocket.chat/ddp-client' {
@@ -34,9 +35,17 @@ export const setUserStatusMethod = async (
 	await Presence.setStatus(user._id, effectiveStatus, statusText);
 };
 
-Meteor.methods<ServerMethods>({
-	setUserStatus: async (statusType, statusText) => {
-		const user = (await Meteor.userAsync()) as IUser;
+// TODO: deprecate in favor of the users.setStatus endpoint
+ddpServer.methods({
+	async setUserStatus(this: Session, statusType: IUser['status'], statusText: IUser['statusText']) {
+		const user =
+			this.userId &&
+			(await Users.findOneById<Pick<IUser, '_id' | 'username' | 'name' | 'status' | 'statusDefault' | 'roles' | 'statusText'>>(
+				this.userId,
+				{
+					projection: { username: 1, name: 1, status: 1, statusDefault: 1, roles: 1, statusText: 1 },
+				},
+			));
 		if (!user) {
 			throw new ClientSafeError('error-unauthenticated', 'Unauthenticated', { method: 'setUserStatus' });
 		}
