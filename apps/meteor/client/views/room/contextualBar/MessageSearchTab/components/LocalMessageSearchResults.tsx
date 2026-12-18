@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
 import { useMessageRowListNavigation } from '../../../../../hooks/useMessageRowListNavigation';
+import { useOnElementResize } from '../../../../../hooks/useOnElementResize';
 import type { SearchListHit } from '../../../../../lib/e2eeSearch/serverSearchHits';
 import { LocalSearchResultList } from '../layout/LocalSearchResultList';
 import LocalSearchResultListFooter from '../layout/LocalSearchResultListFooter';
@@ -33,7 +34,6 @@ const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached, loa
 	const formatDate = useFormatDate();
 	const listRef = useRef<HTMLElement>(null);
 	const navigationRef = useMessageRowListNavigation();
-	const ref = useMergedRefs(listRef, navigationRef);
 
 	const canLoadMore = !!onEndReached;
 	const loadMore = useStableCallback(() => onEndReached?.());
@@ -42,34 +42,26 @@ const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached, loa
 	/** The hit count at which the list stopped loading by itself: the user loads more with a button. */
 	const [stalledAt, setStalledAt] = useState<number>();
 
+	const loadIfAtEnd = useStableCallback(() => {
+		const list = listRef.current;
+		if (!canLoadMore || !list || !isAtEnd(list)) return;
+		// The last load added no hit, as when the server page held only encrypted messages: more can still exist.
+		if (autoLoadedAt.current === hits.length) {
+			setStalledAt(hits.length);
+			return;
+		}
+		autoLoadedAt.current = hits.length;
+		loadMore();
+	});
+
 	// A page that does not fill the panel cannot scroll, so the next one loads at once. A larger panel can also leave
 	// nothing to scroll, so a change of the list size checks again. A page that added no hit loads no other one.
 	useEffect(() => {
-		const list = listRef.current;
-		if (!canLoadMore || !list) return;
-
-		const loadIfAtEnd = () => {
-			if (!isAtEnd(list)) return;
-			// The last load added no hit, as when the server page held only encrypted messages: more can still exist.
-			if (autoLoadedAt.current === hits.length) {
-				setStalledAt(hits.length);
-				return;
-			}
-			autoLoadedAt.current = hits.length;
-			loadMore();
-		};
 		loadIfAtEnd();
+	}, [hits.length, canLoadMore, loadIfAtEnd]);
 
-		const sizeOf = () => `${list.clientWidth}x${list.clientHeight}`;
-		let size = sizeOf();
-		const observer = new ResizeObserver(() => {
-			if (sizeOf() === size) return;
-			size = sizeOf();
-			loadIfAtEnd();
-		});
-		observer.observe(list);
-		return () => observer.disconnect();
-	}, [hits.length, canLoadMore, loadMore]);
+	const resizeRef = useOnElementResize(loadIfAtEnd);
+	const ref = useMergedRefs(listRef, navigationRef, resizeRef);
 
 	const handleScroll = (event: UIEvent<HTMLElement>) => {
 		if (onEndReached && isAtEnd(event.currentTarget)) onEndReached();
