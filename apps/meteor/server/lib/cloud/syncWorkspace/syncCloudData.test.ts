@@ -16,19 +16,8 @@ describe('SyncCloudData', () => {
 	before(async () => {
 		mock.module('@rocket.chat/license', { exports: { DuplicatedLicenseError: sinon.stub() } });
 		mock.module('../../callbacks', { exports: { callbacks: { run: sinon.stub() } } });
-		mock.module('../../../../lib/errors/CloudWorkspaceAccessError', { exports: { CloudWorkspaceAccessError: sinon.stub() } });
-		mock.module('../../../../lib/errors/CloudWorkspaceRegistrationError', { exports: { CloudWorkspaceRegistrationError: sinon.stub() } });
 		mock.module('../../logger/system', { exports: { SystemLogger: { info: sinon.stub(), error: sinon.stub() } } });
 		mock.module('../buildRegistrationData', { exports: { buildWorkspaceRegistrationData: sinon.stub().resolves({}) } });
-		mock.module('../getWorkspaceAccessToken', {
-			exports: {
-				getWorkspaceAccessToken: sinon.stub().resolves('token'),
-				CloudWorkspaceAccessTokenEmptyError: sinon.stub(),
-			},
-		});
-		mock.module('../retrieveRegistrationStatus', {
-			exports: { retrieveRegistrationStatus: sinon.stub().resolves({ workspaceRegistered: true }) },
-		});
 		mock.module('./fetchWorkspaceSyncPayload', { exports: { fetchWorkspaceSyncPayload: mockedFetchWorkspaceSyncPayload } });
 		({ syncCloudData } = await import('./syncCloudData'));
 	});
@@ -81,7 +70,7 @@ describe('SyncCloudData', () => {
 
 		mockedFetchWorkspaceSyncPayload.resolves(workspaceSyncPayloadResponse);
 
-		await syncCloudData();
+		await syncCloudData('token');
 
 		expect(mockedFetchWorkspaceSyncPayload.calledOnce).to.be.true;
 
@@ -103,7 +92,7 @@ describe('SyncCloudData', () => {
 
 		mockedFetchWorkspaceSyncPayload.resolves(workspaceSyncPayloadResponse);
 
-		await syncCloudData();
+		await syncCloudData('token');
 
 		expect(mockedFetchWorkspaceSyncPayload.calledOnce).to.be.true;
 

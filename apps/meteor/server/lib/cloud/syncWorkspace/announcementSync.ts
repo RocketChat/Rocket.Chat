@@ -3,12 +3,8 @@ import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 import * as z from 'zod';
 
 import { CloudWorkspaceConnectionError } from '../../../../lib/errors/CloudWorkspaceConnectionError';
-import { CloudWorkspaceRegistrationError } from '../../../../lib/errors/CloudWorkspaceRegistrationError';
 import { settings } from '../../../settings';
-import { SystemLogger } from '../../logger/system';
 import { buildWorkspaceRegistrationData } from '../buildRegistrationData';
-import { CloudWorkspaceAccessTokenEmptyError, getWorkspaceAccessToken } from '../getWorkspaceAccessToken';
-import { retrieveRegistrationStatus } from '../retrieveRegistrationStatus';
 import { handleAnnouncementsOnWorkspaceSync, handleNpsOnWorkspaceSync } from './handleCommsSync';
 
 const fetchCloudAnnouncementsSync = async ({
@@ -51,54 +47,19 @@ const fetchCloudAnnouncementsSync = async ({
 	return result.data;
 };
 
-export async function announcementSync(ignoreOfflineLicense = false) {
-	try {
-		const { workspaceRegistered } = await retrieveRegistrationStatus();
-		if (!workspaceRegistered) {
-			throw new CloudWorkspaceRegistrationError('Workspace is not registered');
-		}
+export async function announcementSync(token: string) {
+	const workspaceRegistrationData = await buildWorkspaceRegistrationData(undefined);
 
-		const token = await getWorkspaceAccessToken(true, '', true, false, ignoreOfflineLicense);
-		if (!token) {
-			throw new CloudWorkspaceAccessTokenEmptyError();
-		}
+	const { nps, announcements } = await fetchCloudAnnouncementsSync({
+		token,
+		data: workspaceRegistrationData,
+	});
 
-		const workspaceRegistrationData = await buildWorkspaceRegistrationData(undefined);
+	if (nps) {
+		await handleNpsOnWorkspaceSync(nps);
+	}
 
-		const { nps, announcements } = await fetchCloudAnnouncementsSync({
-			token,
-			data: workspaceRegistrationData,
-		});
-
-		if (nps) {
-			await handleNpsOnWorkspaceSync(nps);
-		}
-
-		if (announcements) {
-			await handleAnnouncementsOnWorkspaceSync(announcements);
-		}
-
-		return true;
-	} catch (err) {
-		switch (true) {
-			case err instanceof CloudWorkspaceConnectionError:
-			case err instanceof CloudWorkspaceRegistrationError:
-			case err instanceof CloudWorkspaceAccessTokenEmptyError: {
-				SystemLogger.info({
-					msg: 'Failed to sync with Rocket.Chat Cloud',
-					function: 'announcementSync',
-					err,
-				});
-				break;
-			}
-			default: {
-				SystemLogger.error({
-					msg: 'Error during workspace sync',
-					function: 'announcementSync',
-					err,
-				});
-			}
-		}
-		throw err;
+	if (announcements) {
+		await handleAnnouncementsOnWorkspaceSync(announcements);
 	}
 }

@@ -338,7 +338,7 @@ API.v1.post(
 	},
 	async function action() {
 		try {
-			await syncWorkspace({ ignoreOfflineLicense: true });
+			await syncWorkspace({ forceManualSync: true });
 
 			return API.v1.success();
 		} catch (error) {

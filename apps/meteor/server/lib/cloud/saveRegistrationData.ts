@@ -4,6 +4,7 @@ import { Settings } from '@rocket.chat/models';
 import { settings } from '../../settings';
 import { updateAuditedBySystem } from '../../settings/lib/auditedSettingUpdates';
 import { notifyOnSettingChangedById } from '../notifyListener';
+import { getWorkspaceAccessTokenOrThrow } from './getWorkspaceAccessToken';
 import { syncCloudData } from './syncWorkspace/syncCloudData';
 
 type SaveRegistrationDataDTO = {
@@ -37,7 +38,8 @@ export async function saveRegistrationData({
 		registration_client_uri,
 	});
 
-	await syncCloudData();
+	const token = await getWorkspaceAccessTokenOrThrow(true);
+	await syncCloudData(token);
 }
 
 async function saveRegistrationDataBase({
