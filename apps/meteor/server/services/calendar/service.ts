@@ -552,13 +552,18 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 			}
 
 			let url = encodedUrl;
-			while (!url.includes('://')) {
-				const decodedUrl = decodeURIComponent(url);
-				if (decodedUrl === url) {
-					break;
-				}
+			try {
+				while (!url.includes('://')) {
+					const decodedUrl = decodeURIComponent(url);
+					if (decodedUrl === url) {
+						break;
+					}
 
-				url = decodedUrl;
+					url = decodedUrl;
+				}
+			} catch {
+				// A malformed URL in the description should not prevent saving the event.
+				continue;
 			}
 
 			if (url.includes('://')) {
