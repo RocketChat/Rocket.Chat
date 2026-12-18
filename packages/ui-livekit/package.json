@@ -31,6 +31,7 @@
 		"livekit-client": "^2.20.1"
 	},
 	"devDependencies": {
+		"@rocket.chat/core-typings": "workspace:^",
 		"@rocket.chat/emitter": "workspace:~",
 		"@rocket.chat/fuselage-hooks": "workspace:^",
 		"@rocket.chat/jest-presets": "workspace:~",
@@ -55,6 +56,7 @@
 		"typescript": "~7.0.2"
 	},
 	"peerDependencies": {
+		"@rocket.chat/core-typings": "workspace:^",
 		"@rocket.chat/emitter": "workspace:~",
 		"@rocket.chat/fuselage-hooks": "0.44.1",
 		"@rocket.chat/ui-client": "workspace:^",

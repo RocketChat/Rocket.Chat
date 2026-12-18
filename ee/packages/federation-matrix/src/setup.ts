@@ -2,6 +2,8 @@ import { federationSDK, init } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 
 import { registerEvents } from './events';
+import { configureMatrixRTC } from './matrixrtc/config';
+import { scheduleRTCSessionsRebuild } from './matrixrtc/inbound';
 
 const logger = new Logger('FederationSetup');
 
@@ -47,6 +49,8 @@ export async function configureFederationMatrixSettings(settings: {
 	xmppBridgeURL: string;
 	xmppBridgeHSToken: string;
 	xmppBridgeASToken: string;
+	matrixRTCEnabled: boolean;
+	matrixRTCProfile: string;
 }) {
 	const {
 		instanceId,
@@ -63,6 +67,8 @@ export async function configureFederationMatrixSettings(settings: {
 		xmppBridgeURL,
 		xmppBridgeHSToken,
 		xmppBridgeASToken,
+		matrixRTCEnabled,
+		matrixRTCProfile,
 	} = settings;
 
 	if (!validateDomain(serverName)) {
@@ -106,7 +112,14 @@ export async function configureFederationMatrixSettings(settings: {
 			processPresence: processEDUPresence,
 			processReceipt: processEDUReceipt,
 		},
+		// Every profile needs them: rings and declines are sticky even where memberships are room state.
+		enableStickyEvents: matrixRTCEnabled,
 	});
+
+	configureMatrixRTC({ enabled: matrixRTCEnabled, profile: matrixRTCProfile });
+	if (matrixRTCEnabled) {
+		scheduleRTCSessionsRebuild();
+	}
 
 	if (xmppEnabled) {
 		await federationSDK.registerAppService({
