@@ -103,8 +103,10 @@ export const createComposerAPI = (
 			}
 		}
 
-		if (!document.execCommand?.('insertText', false, pattern.replace('{{text}}', selectedText))) {
-			input.value = initText + pattern.replace('{{text}}', selectedText) + finalText;
+		const replacement = pattern.replace('{{text}}', () => selectedText);
+
+		if (!document.execCommand?.('insertText', false, replacement)) {
+			input.value = initText + replacement + finalText;
 		}
 
 		input.selectionStart = selectionStart + pattern.indexOf('{{text}}');
