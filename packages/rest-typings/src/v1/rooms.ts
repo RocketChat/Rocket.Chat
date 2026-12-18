@@ -883,6 +883,7 @@ export type RoomsMediaConfirmProps = {
 	groupable?: boolean;
 	msg?: string;
 	tmid?: string;
+	tshow?: boolean;
 	customFields?: string;
 	t?: IMessage['t'];
 	content?: IE2EEMessage['content'];
