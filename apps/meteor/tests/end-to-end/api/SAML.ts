@@ -368,6 +368,11 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 			});
 		});
 
+		it('should answer 404 for a /_saml path that names no service provider', async () => {
+			await request.get('/_saml/metadata').expect(404);
+			await request.get('/_saml').expect(404);
+		});
+
 		it('should redirect home for an unknown action', async () => {
 			await request.get(`/_saml/unknown-action/${provider}`).expect(302).expect('Location', `${apiUrl}/home`);
 		});

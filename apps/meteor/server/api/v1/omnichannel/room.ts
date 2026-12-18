@@ -172,6 +172,8 @@ const livechatRoomEndpoints = API.v1
 				},
 			},
 			parameterDescriptions: {
+				priority: 'ID of the priority to set on the room when a new room is created.',
+				sla: 'ID of the SLA policy to set on the room when a new room is created.',
 				token: 'The visitor token.',
 				rid: 'The room ID.',
 				agentId: 'The agent ID.',

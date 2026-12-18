@@ -1,5 +1,5 @@
 import type { SelectOption } from '@rocket.chat/fuselage';
-import { FieldGroup, IconButton } from '@rocket.chat/fuselage';
+import { Accordion, IconButton } from '@rocket.chat/fuselage';
 import { useFormContext, Controller, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -57,7 +57,7 @@ const NotificationPreferencesForm = ({ notificationOptions, handlePlaySound }: N
 					)}
 				/>
 			)}
-			<FieldGroup>
+			<Accordion>
 				<NotificationByDevice device={t('Desktop')} icon='desktop'>
 					<Controller
 						control={control}
@@ -118,7 +118,7 @@ const NotificationPreferencesForm = ({ notificationOptions, handlePlaySound }: N
 						)}
 					/>
 				</NotificationByDevice>
-			</FieldGroup>
+			</Accordion>
 		</>
 	);
 };

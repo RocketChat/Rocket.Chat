@@ -1,4 +1,5 @@
 import { isContactFavoriteEditable, type IContactPublic } from '@rocket.chat/core-typings';
+import { normalizeE164 } from '@rocket.chat/exchange';
 import { License } from '@rocket.chat/license';
 import { Contacts } from '@rocket.chat/models';
 import type { LocalContactPayload, PaginatedResult } from '@rocket.chat/rest-typings';
@@ -19,7 +20,6 @@ import {
 
 import { API } from '../../../server/api/api';
 import { getPaginationItems } from '../../../server/api/lib/getPaginationItems';
-import { normalizeE164 } from '../lib/exchange/sync/contacts/normalizeE164';
 
 const toLocalContact = ({ givenName, surname, companyName, emails, phones }: LocalContactPayload) => {
 	const name = givenName.trim();
@@ -121,6 +121,7 @@ Sortable fields: \`displayName\`, \`emails.address\`, \`phones.raw\`, \`categori
 			},
 		},
 		parameterDescriptions: {
+			query: 'Accepted for compatibility; not used by this endpoint.',
 			offset:
 				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			count:

@@ -679,6 +679,7 @@ const dmFilesEndpointsProps = {
 		},
 	},
 	parameterDescriptions: {
+		onlyConfirmed: 'When truthy, only returns confirmed files, leaving out files that still have an expiration date.',
 		offset:
 			'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		count:
@@ -836,6 +837,8 @@ const dmMembersEndpointsProps = {
 		},
 	},
 	parameterDescriptions: {
+		filter: 'Text to search the members by, matched against the fields listed in the `Accounts_SearchFields` setting.',
+		status: 'Only returns members whose status is one of the given values.',
 		offset:
 			'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		count:

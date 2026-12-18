@@ -13,6 +13,7 @@ import { settings } from '../../settings';
 import { API } from '../api';
 import type { SuccessResult } from '../definition';
 import { getTrimmedServerVersion } from '../lib/getTrimmedServerVersion';
+import { Api as HooksAPI } from '../webhooks';
 
 const app = express();
 app.disable('x-powered-by');
@@ -124,6 +125,9 @@ API.default.get(
 	{
 		summary: 'Get the OpenAPI Document',
 		tags: ['Miscellaneous'],
+		parameterDescriptions: {
+			withUndocumented: 'Set to `true` to also include the endpoints tagged `Missing Documentation`, which are left out by default.',
+		},
 		authRequired: false,
 		query: isOpenAPIJSONEndpoint,
 		response: {
@@ -138,7 +142,7 @@ API.default.get(
 		// 2xx body is typed as `{ success: true } & T`, and this one is the exception.
 		return {
 			statusCode: 200 as const,
-			body: makeOpenAPIResponse(getTypedRoutes(API.api.typedRoutes, { withUndocumented })),
+			body: makeOpenAPIResponse(getTypedRoutes({ ...API.api.typedRoutes, ...HooksAPI.router.typedRoutes }, { withUndocumented })),
 		} as unknown as SuccessResult<Record<string, unknown>>;
 	},
 );

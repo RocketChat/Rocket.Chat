@@ -73,6 +73,10 @@ API.v1.get(
 	{
 		summary: 'Get Licenses',
 		tags: ['Licenses'],
+		parameterDescriptions: {
+			loadValues:
+				'When truthy, includes the current values of the license limits; only honored for callers with the `view-privileged-setting` permission.',
+		},
 		description: `Retrieves a list of all registered licenses and the details in the workspace.
 
 Permission required: \`view-privileged-setting\`.

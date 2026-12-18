@@ -26,6 +26,18 @@ export const registerAppGeneralLogsHandler = ({ api, _orch }: AppsRestApi) =>
 		{
 			summary: 'Get Logs of All Apps',
 			tags: ['Apps'],
+			parameterDescriptions: {
+				appId: 'Only returns logs of this app.',
+				count: 'Maximum number of log entries to return.',
+				endDate: 'Only returns logs updated up to this ISO 8601 date and time; must be later than `startDate`.',
+				instanceId: 'Only returns logs recorded by this server instance.',
+				logLevel:
+					'Verbosity of the entries to include: `0` for errors only, `1` to add warning, info and log entries, `2` to also add debug and success entries.',
+				method: 'Only returns logs produced by this app method.',
+				offset: 'Number of log entries to skip before returning results.',
+				sort: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"_updatedAt": -1}` (the default).',
+				startDate: 'Only returns logs updated since this ISO 8601 date and time.',
+			},
 			authRequired: true,
 			permissionsRequired: ['manage-apps'],
 			query: isAppLogsProps,
