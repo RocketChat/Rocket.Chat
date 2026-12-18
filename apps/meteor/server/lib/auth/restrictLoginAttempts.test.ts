@@ -77,6 +77,12 @@ describe('restrictLoginAttempts', () => {
 			expect(await isValidLoginAttemptByIp('10.0.0.2')).to.be.true;
 		});
 
+		it('should skip IP blocking when no client address is available', async () => {
+			expect(await isValidLoginAttemptByIp(undefined)).to.be.true;
+			expect(await isValidLoginAttemptByIp('')).to.be.true;
+			expect(ServerEvents.findLastFailedAttemptByIp.called).to.be.false;
+		});
+
 		it('should not block anyone while the attempt limit is unset', async () => {
 			settingValues.set('Block_Multiple_Failed_Logins_Attempts_Until_Block_By_Ip', 0);
 
