@@ -108,13 +108,13 @@ describe('sendMessage', () => {
 		expect(optimisticOrder).toBeLessThan(postOrder);
 	});
 
-	it('should clear the composer on the upload path', async () => {
+	it('should leave the composer to processMessageUploads on the upload path', async () => {
 		const { chat, clear } = createChat();
 		mockedProcessMessageUploads.mockResolvedValue(true);
 
 		await sendMessage(chat, { text: 'hello' });
 
-		expect(clear).toHaveBeenCalledTimes(1);
+		expect(clear).not.toHaveBeenCalled();
 		expect(mockedPost).not.toHaveBeenCalled();
 	});
 
