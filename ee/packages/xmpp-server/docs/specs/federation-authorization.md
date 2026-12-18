@@ -29,18 +29,21 @@ and the other way round. Defense and coalition deployments need to name the peop
 Drafted; the open questions must be answered before the requirements that name them are
 fixed.
 
-In this spec, **the permission** is the federation permission (Q1). **An unauthorized
+In this spec, **the permission** is `access-federation`, the one Matrix federation reads (R1). **An unauthorized
 user** is a user of this server who does not hold it. **A refused domain** is one the allow
 and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a room stamped
 `xmppFederation`, of any role.
 
 **The permission**
 
-- **R1** A user of this server holds the permission while one of their roles grants it. It
-  MUST be read each time the user would federate: on every operation of R2 to R7 and for
+- **R1** A user of this server holds the permission while one of their roles grants
+  `access-federation`, the permission that gates Matrix federation, read as Matrix
+  federation reads it: from the roles the user holds across the workspace, so a role held
+  in one room grants nothing. A role that may federate over Matrix may federate over XMPP,
+  and no permission tells the two apart. It MUST be read each time the user would federate: on every operation of R2 to R7 and for
   every stanza addressed to them (R9). Granting or removing it, on a role or by giving or
   taking a role, a role synced from LDAP or SAML included, takes effect without a restart of
-  the service (a Rocket.Chat decision).
+  the service (a Rocket.Chat decision, Q1).
 - **R30** A deactivated user of this server MUST be treated as an unauthorized user in
   every requirement of this spec, whatever their roles grant. Deactivating a user acts as
   losing the permission does in R6, R7 and R8: they stop being an occupant of hosted rooms,
@@ -94,7 +97,7 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   stored message, no status, no typing indicator. An unauthorized user never gets
   `forbidden` or any answer a username nobody holds would not get, since a distinct answer
   tells a prober who holds the permission (RFC 6121 §8.5.1). R10 to R13 say what that answer
-  is where this spec sets it; Q2 and Q3 cover the stanzas where the intent and the answer a
+  is where this spec sets it; Q2 covers the stanzas where the intent and the answer a
   missing account gets today disagree.
 - **R10** A `<message/>` of type `chat` or `normal` with a `<body/>`, addressed to a bare
   or a full JID at the server domain that names no user who can chat over XMPP, MUST be
@@ -109,6 +112,14 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   is never answered (RFC 6120 §8.3.1). [direct-messages R2](direct-messages.md), which drops
   a message to an unknown username, and its Q2 change in the same PR as the code (a
   Rocket.Chat decision, among the two answers RFC 6121 §8.5.1 allows; RFC 6120 §8.3.3.19).
+- **R31** Every other `<message/>` addressed to an address R10 names, whatever its type but
+  `error` and with or without a `<body/>`, MUST be answered as R10 answers: an invitation,
+  a chat state, a receipt, a `headline`, a `groupchat`. It has no other effect: no room, no
+  user record, no indicator. [chat-states R5](chat-states.md) keeps its meaning, that a
+  chat state to a username that does not exist has no effect, but its words "answered with
+  no error" change for that case in the same PR as the code; a chat state to an existing
+  user from a JID that is not their DM partner is still not answered (a Rocket.Chat
+  decision, Q3; RFC 6121 §8.5.1).
 - **R11** An IQ `get` or `set` addressed to an unauthorized user MUST be answered
   `service-unavailable` (type `cancel`), as [s2s-connectivity R12](s2s-connectivity.md),
   [service-discovery R8](service-discovery.md) and [chat-states R6, R14](chat-states.md)
@@ -120,7 +131,7 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   ([presence R2](presence.md); RFC 6121 §8.5.1).
 - **R13** A MUC invitation addressed to an unauthorized user, mediated or direct, MUST
   create no user record for the inviter and no mirrored channel, add the invitee to no room
-  and start no join ([remote-muc R1, R2](remote-muc.md)). Whether it is answered is Q3.
+  and start no join ([remote-muc R1, R2](remote-muc.md)). It is answered as R31 says.
 
 **Refused domains**
 
@@ -217,7 +228,15 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   or joined under R6 and R7, and a stanza addressed to them is handled as R9 to R13 say. The
   failure is logged. A message whose addressee cannot be looked up at all is answered as
   R10 says, since the server cannot tell that it names a user who can chat. Nothing is
-  admitted or sent because a check failed (a Rocket.Chat decision). The lists that cannot be read are Q13.
+  admitted or sent because a check failed (a Rocket.Chat decision).
+- **R32** When the allow and deny lists cannot be read, the lists read last MUST stay in
+  force, and the read is tried again
+  ([configuration-and-lifecycle R14](configuration-and-lifecycle.md)). A domain an
+  administrator removed while the lists could not be read keeps federating until a read
+  succeeds, and its suspension (R21, R22) begins then; a domain they added stays refused
+  until then. This is the one place a failure leaves an authorization in force, and it is
+  accepted so that a failed read does not cut off every authorized domain (a Rocket.Chat
+  decision, Q13).
 - **R29** Nothing this spec decides is kept in memory alone. After a restart of the service,
   a JID refused before is refused again, an unauthorized user is neither an occupant (R6)
   nor joined (R7), and a suspension that was in effect is still in effect, with no new
@@ -266,13 +285,12 @@ None; not implemented.
 
 ## Open questions
 
-- **Q1** Which permission is it? `access-federation` exists, is granted to `admin`, `user`
+- **Q1** ~~Which permission is it? `access-federation` exists, is granted to `admin`, `user`
   and `federated-external`, and already gates Matrix room creation, invitations and joins;
   on the XMPP side it only hides the toggle in the client. Reusing it couples the two
-  federations: a role allowed to federate over Matrix federates over XMPP. A permission of
-  its own, such as `access-xmpp-federation`, keeps them apart and needs a default and a
-  migration. Either way, is it read from the user's global roles only, as Matrix reads
-  `access-federation`, so that a role scoped to one room grants nothing?
+  federations. A permission of its own keeps them apart and needs a default and a
+  migration. Either way, is it read from the user's global roles only?~~ `access-federation`,
+  read as Matrix federation reads it: R1.
 - **Q2** A `subscribe` or a `probe` addressed to an unauthorized user. The intent says
   presence addressed to them is ignored, which is also what RFC 6121 §8.5.1 says for a
   `subscribe` to a missing account. But a username that does not exist is answered
@@ -283,15 +301,10 @@ None; not implemented.
   or every missing account is ignored too, which changes presence R3 and chat-states R15
   and lets a prober tell an existing user from a missing one by a `subscribe`. Proposed:
   `unsubscribed`, as R9 implies.
-- **Q3** A `<message/>` without a body addressed to an unauthorized user or to a username
-  that does not exist: an invitation (R13), a chat state, a receipt. The intent says
-  messages get `service-unavailable`; [chat-states R5](chat-states.md) says a chat state to
-  a missing username is answered with no error, and an invitation to one is dropped
-  silently today. R10's rule, that an address which cannot chat over XMPP answers
-  `service-unavailable`, read for every message would answer all three, and change
-  chat-states R5. An invitation that carries a body, as some servers send for older
-  clients, is already answered by R10. Proposed: every message but one of type `error` is
-  answered `service-unavailable`.
+- **Q3** ~~A `<message/>` without a body addressed to an unauthorized user or to a username
+  that does not exist: an invitation (R13), a chat state, a receipt. Is it answered
+  `service-unavailable`, or ignored as [chat-states R5](chat-states.md) says for a chat
+  state to a missing username?~~ Answered, with no other effect: R31.
 - **Q4** An account on a refused domain that reaches us through an allowed one. A remote
   room on an allowed MUC domain may disclose that an occupant's real JID is on a refused
   domain ([remote-muc R6](remote-muc.md)), and a mediated invitation from it may name an
@@ -345,14 +358,11 @@ None; not implemented.
   messages in rooms stay local without a word. Should their DMs, or the user themself, get
   a notice, and should their XMPP DM partners receive an `unavailable` presence when the
   permission is lost, so none keeps showing them online? R5 sends nothing as written.
-- **Q13** The lists cannot be read. Today the server keeps running with the lists it last
-  read and tries again, at most a minute apart
-  ([configuration-and-lifecycle R14](configuration-and-lifecycle.md),
-  [ADR 0017](../adr/0017-reconfigure-restarts-the-listener-for-listener-settings-and-the-allow-list.md)),
-  so a domain an administrator just removed keeps federating until a read succeeds. The
-  intent says nothing fails open. Does a failed read after a settings change stop the
-  server until the lists can be read, which also stops every authorized domain, or does the
-  last list read stand?
+- **Q13** ~~The lists cannot be read. Today the server keeps running with the lists it last
+  read and tries again, so a domain an administrator just removed keeps federating until a
+  read succeeds. The intent says nothing fails open. Does a failed read stop the server
+  until the lists can be read, or does the last list read stand?~~ The last list read
+  stands: R32.
 - **Q14** ~~Is a deactivated user one who cannot chat over XMPP? Today a message to them is
   stored in their DM like any other. Do R4 to R7 apply to them as to an unauthorized user,
   and does R9 answer every other stanza addressed to them as for a username that does not
