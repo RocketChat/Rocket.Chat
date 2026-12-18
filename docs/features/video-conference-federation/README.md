@@ -180,7 +180,7 @@ They cross homeservers the way Element Call sends them, so Rocket.Chat and Eleme
 
 | Setting | Purpose |
 | --- | --- |
-| `Federation_Service_MatrixRTC_Enabled` | Allows calls in federated rooms. Public, so the call button can follow it. |
+| `Federation_Service_MatrixRTC_Enabled` | Allows calls in federated rooms. Public, so the call button can follow it. Also turns on the federation SDK's sticky events (MSC4354), which `@rocket.chat/federation-sdk` keeps off unless asked: every profile needs them, since rings and declines are sticky even where memberships are room state. |
 | `Federation_Service_MatrixRTC_Mode` | `compatibility` or `matrix_2_0`: the profile this server announces memberships in (see [Signalling](#signalling-memberships-in-the-matrix-room)). |
 
 LiveKit must be configured as for any native call ([native-video-conference](../native-video-conference/README.md)).
@@ -197,4 +197,6 @@ LiveKit must be configured as for any native call ([native-video-conference](../
   creates them ahead of the first token.
 - A server joining a room mid-call learns of Synapse members only when they refresh (up to an hour): Synapse does
   not push existing sticky events to newly joined servers yet.
+- Sticky events that arrive while calls in federated rooms are off are not kept, so after turning them on this
+  server learns of `matrix_2_0` members already in a call only when they refresh (up to an hour).
 - Mute requests reach only Rocket.Chat clients. A user on two devices has one hand, kept on their latest membership.
