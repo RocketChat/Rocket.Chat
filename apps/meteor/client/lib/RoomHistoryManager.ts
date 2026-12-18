@@ -4,16 +4,65 @@ import { Random } from '@rocket.chat/random';
 import { differenceInMilliseconds } from 'date-fns/differenceInMilliseconds';
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { Messages, PublicSettings, Subscriptions } from '../stores';
+import { Messages, Permissions, PublicSettings, Roles, Rooms, Subscriptions, Users } from '../stores';
 import { getUserPreference } from './getUserPreference';
 import { onClientMessageReceived } from './onClientMessageReceived';
 import { sdk } from './SDKClient';
 import { dispatchToastMessage } from './toast';
 import { getUserId } from './user';
 import { getConfig } from './utils/getConfig';
+import { isForbiddenError } from './utils/isForbiddenError';
 import { mapMessageFromApi } from './utils/mapMessageFromApi';
 
 const canReadHistory = () => Boolean(getUserId()) || PublicSettings.state.get('Accounts_AllowAnonymousRead')?.value === true;
+
+const PERMANENT_HISTORY_ERROR_CODES = new Set([
+	'unauthorized',
+	'error-unauthorized',
+	'not-authorized',
+	'not_authorized',
+	'error-not-authorized',
+	'error-not-allowed',
+	'not-allowed',
+	'no-permission',
+	'error-not-authorized-federation',
+	'forbidden',
+	'error-forbidden',
+	'error-invalid-room',
+	'error-room-not-found',
+	'Resource not found',
+	'You must be logged in to do this.',
+]);
+
+const isPermanentHistoryError = (error: unknown): boolean => {
+	if (isForbiddenError(error)) {
+		return true;
+	}
+
+	if (typeof Response !== 'undefined' && error instanceof Response) {
+		return error.status === 401 || error.status === 403 || error.status === 404;
+	}
+
+	if (typeof error !== 'object' || error === null || error instanceof Error) {
+		return false;
+	}
+
+	const {
+		error: code,
+		errorType,
+		message,
+	} = error as {
+		error?: unknown;
+		errorType?: unknown;
+		message?: unknown;
+	};
+
+	return (
+		(typeof errorType === 'string' && PERMANENT_HISTORY_ERROR_CODES.has(errorType)) ||
+		(typeof code === 'string' && PERMANENT_HISTORY_ERROR_CODES.has(code)) ||
+		message === 'You must be logged in to do this.'
+	);
+};
 
 const processMessage = async (msg: IMessage & { ignored?: boolean }, { subscription }: { subscription?: ISubscription }) => {
 	const userId = msg.u?._id;
@@ -64,6 +113,38 @@ export type RoomHistoryState = {
 	cursorNext?: string | null;
 };
 
+const PERMANENT_FAILURE_COOLDOWN_MS = 30_000;
+
+const stringifyField = (value: unknown): string =>
+	typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : '';
+
+const getErrorToastKey = (error: unknown): string => {
+	if (error instanceof Error) {
+		return `${error.name}:${error.message}`;
+	}
+	if (typeof Response !== 'undefined' && error instanceof Response) {
+		return `http:${error.status}`;
+	}
+	if (typeof error === 'object' && error !== null) {
+		const { error: code, errorType, message } = error as { error?: unknown; errorType?: unknown; message?: unknown };
+		return `${stringifyField(errorType)}:${stringifyField(code)}:${stringifyField(message)}`;
+	}
+	return stringifyField(error);
+};
+
+type FailureAuthorizationScope = {
+	uid: string | undefined;
+	userRoles: string;
+	subscriptionRoles: string | undefined;
+	roomType: string | undefined;
+	abacAttributes: string;
+	abacEnabled: boolean;
+	allowAnonymousRead: boolean;
+	permissions: unknown;
+	roles: unknown;
+	failedAt: number;
+};
+
 const roomStateEvent = (rid: IRoom['_id']) => `state:${rid}` as const;
 
 class RoomHistoryManagerClass extends Emitter {
@@ -75,10 +156,78 @@ class RoomHistoryManagerClass extends Emitter {
 	// response if it changed, so a page from a dead window can't touch the rebuilt one.
 	private generations: Record<IRoom['_id'], number> = {};
 
+	// Keyed by room ID and bound to the authorization state that hit a permanent refusal,
+	// stopping repeated scroll requests while allowing bounded revalidation and invalidating on auth changes.
+	private permanentFailures = new Map<IRoom['_id'], FailureAuthorizationScope>();
+
+	// Deduplicates repeated error toasts for the same room, direction, cursor, and error until recovery or reset.
+	private lastErrorToastKeys = new Map<IRoom['_id'], string>();
+
 	private requestsList: string[] = [];
 
 	private generation(rid: IRoom['_id']): number {
 		return this.generations[rid] ?? 0;
+	}
+
+	private failureScope(rid: IRoom['_id']): FailureAuthorizationScope {
+		const uid = getUserId();
+		const userRoles = uid ? [...(Users.state.get(uid)?.roles ?? [])].sort().join(',') : '';
+		const subscription = Subscriptions.state.find((record) => record.rid === rid);
+		const subscriptionRoles = subscription ? [...(subscription.roles ?? [])].sort().join(',') : undefined;
+		const room = Rooms.state.get(rid);
+
+		return {
+			uid,
+			userRoles,
+			subscriptionRoles,
+			roomType: room?.t,
+			abacAttributes: JSON.stringify(room?.abacAttributes ?? null),
+			abacEnabled: PublicSettings.state.get('ABAC_Enabled')?.value === true,
+			allowAnonymousRead: PublicSettings.state.get('Accounts_AllowAnonymousRead')?.value === true,
+			permissions: Permissions.state.records,
+			roles: Roles.state.records,
+			failedAt: Date.now(),
+		};
+	}
+
+	private isPermanentlyFailed(rid: IRoom['_id']): boolean {
+		const failed = this.permanentFailures.get(rid);
+		if (!failed) {
+			return false;
+		}
+
+		if (Date.now() - failed.failedAt >= PERMANENT_FAILURE_COOLDOWN_MS) {
+			this.permanentFailures.delete(rid);
+			return false;
+		}
+
+		const current = this.failureScope(rid);
+		return (
+			failed.uid === current.uid &&
+			failed.userRoles === current.userRoles &&
+			failed.subscriptionRoles === current.subscriptionRoles &&
+			failed.roomType === current.roomType &&
+			failed.abacAttributes === current.abacAttributes &&
+			failed.abacEnabled === current.abacEnabled &&
+			failed.allowAnonymousRead === current.allowAnonymousRead &&
+			failed.permissions === current.permissions &&
+			failed.roles === current.roles
+		);
+	}
+
+	private dispatchErrorToastOnce(
+		rid: IRoom['_id'],
+		direction: 'previous' | 'next',
+		cursor: string | null | undefined,
+		error: unknown,
+	): void {
+		const toastKey = `${direction}:${cursor ?? ''}:${getErrorToastKey(error)}`;
+		if (this.lastErrorToastKeys.get(rid) === toastKey) {
+			return;
+		}
+
+		this.lastErrorToastKeys.set(rid, toastKey);
+		dispatchToastMessage({ type: 'error', message: error });
 	}
 
 	public getRoom(rid: IRoom['_id']): RoomHistoryState {
@@ -149,20 +298,23 @@ class RoomHistoryManagerClass extends Emitter {
 	public async getMore(rid: IRoom['_id'], { limit = defaultLimit }: { limit?: number } = {}): Promise<void> {
 		const room = this.getRoom(rid);
 
-		if (room.hasMore !== true || !canReadHistory()) {
+		if (room.hasMore !== true || this.isPermanentlyFailed(rid) || !canReadHistory()) {
 			return;
 		}
 
 		const generation = this.generation(rid);
+		const scope = this.failureScope(rid);
+		let queued = false;
 
 		try {
 			this.updateRoom(rid, { isLoading: true });
 
 			await this.queue();
+			queued = true;
 
 			// A `clear` may have run while queued (jump to message, jump to recent): the window this
 			// cursor belonged to is gone, and a rebuild may already have installed a different one.
-			if (generation !== this.generation(rid)) {
+			if (generation !== this.generation(rid) || this.isPermanentlyFailed(rid)) {
 				return;
 			}
 
@@ -186,10 +338,14 @@ class RoomHistoryManagerClass extends Emitter {
 			});
 
 			this.unqueue();
+			queued = false;
 
 			if (generation !== this.generation(rid)) {
 				return;
 			}
+
+			this.permanentFailures.delete(rid);
+			this.lastErrorToastKeys.delete(rid);
 
 			const messages = result.messages.map((msg) => mapMessageFromApi(msg));
 			this.updateRoom(rid, {
@@ -224,7 +380,20 @@ class RoomHistoryManagerClass extends Emitter {
 			}
 
 			this.emit('loaded-messages');
+		} catch (error) {
+			if (generation !== this.generation(rid)) {
+				return;
+			}
+
+			if (isPermanentHistoryError(error)) {
+				this.permanentFailures.set(rid, { ...scope, failedAt: Date.now() });
+			}
+
+			this.dispatchErrorToastOnce(rid, 'previous', room.cursorPrevious, error);
 		} finally {
+			if (queued) {
+				this.unqueue();
+			}
 			// When stale, `clear` already reset the flag and the rebuild owns it now.
 			if (generation === this.generation(rid)) {
 				this.updateRoom(rid, { isLoading: false });
@@ -234,20 +403,23 @@ class RoomHistoryManagerClass extends Emitter {
 
 	public async getMoreNext(rid: IRoom['_id']) {
 		const room = this.getRoom(rid);
-		if (room.hasMoreNext !== true || !canReadHistory()) {
+		if (room.hasMoreNext !== true || this.isPermanentlyFailed(rid) || !canReadHistory()) {
 			return;
 		}
 
 		const generation = this.generation(rid);
+		const scope = this.failureScope(rid);
+		let queued = false;
 
 		try {
 			this.updateRoom(rid, { isLoading: true });
 
 			await this.queue();
+			queued = true;
 
 			// A `clear` may have run while queued (jump to message, jump to recent): the window this
 			// cursor belonged to is gone, and a rebuild may already have installed a different one.
-			if (generation !== this.generation(rid)) {
+			if (generation !== this.generation(rid) || this.isPermanentlyFailed(rid)) {
 				return;
 			}
 
@@ -271,6 +443,9 @@ class RoomHistoryManagerClass extends Emitter {
 				return;
 			}
 
+			this.permanentFailures.delete(rid);
+			this.lastErrorToastKeys.delete(rid);
+
 			const messages = result.messages.map((msg) => mapMessageFromApi(msg));
 
 			await upsertMessageBulk({
@@ -293,11 +468,23 @@ class RoomHistoryManagerClass extends Emitter {
 			}
 
 			room.loaded += messages.length;
+		} catch (error) {
+			if (generation !== this.generation(rid)) {
+				return;
+			}
+
+			if (isPermanentHistoryError(error)) {
+				this.permanentFailures.set(rid, { ...scope, failedAt: Date.now() });
+			}
+
+			this.dispatchErrorToastOnce(rid, 'next', room.cursorNext, error);
 		} finally {
 			if (generation === this.generation(rid)) {
 				this.updateRoom(rid, { isLoading: false });
 			}
-			this.unqueue();
+			if (queued) {
+				this.unqueue();
+			}
 		}
 	}
 
@@ -323,12 +510,16 @@ class RoomHistoryManagerClass extends Emitter {
 
 	public close(rid: IRoom['_id']) {
 		this.generations[rid] = this.generation(rid) + 1;
+		this.permanentFailures.delete(rid);
+		this.lastErrorToastKeys.delete(rid);
 		Messages.state.remove((record) => record.rid === rid);
 		delete this.histories[rid];
 	}
 
 	public clear(rid: IRoom['_id']) {
 		this.generations[rid] = this.generation(rid) + 1;
+		this.permanentFailures.delete(rid);
+		this.lastErrorToastKeys.delete(rid);
 		const room = this.getRoom(rid);
 		Messages.state.remove((record) => record.rid === rid);
 		room.loaded = undefined;
