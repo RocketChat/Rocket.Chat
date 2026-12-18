@@ -159,7 +159,7 @@ class DeeplAutoTranslate extends AutoTranslate {
 
 				if (result.status === 200 && body.translations && Array.isArray(body.translations) && body.translations.length > 0) {
 					// store translation only when the source and target language are different.
-					// multiple lines might contain different languages => Mix the text between source and detected target if neccessary
+					// multiple lines might contain different languages => Mix the text between source and detected target if necessary
 					const translatedText = body.translations
 						.map((translation: IDeepLTranslation, index: number) =>
 							translation.detected_source_language !== language ? translation.text : msgs[index],

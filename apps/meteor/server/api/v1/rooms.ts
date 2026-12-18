@@ -2381,7 +2381,7 @@ API.v1.get(
 	{
 		summary: 'Get Room Members Ordered by Role',
 		tags: ['Rooms'],
-		description: `Get room members ordered by their roles. This endpoint sorts the members according to their role in the room in the order \`Owners\` > \`Moderators\` > all other members. This can be reversed using the query paramter \`sort={"rolePriority":-1}\`. You need not be a member of the room.
+		description: `Get room members ordered by their roles. This endpoint sorts the members according to their role in the room in the order \`Owners\` > \`Moderators\` > all other members. This can be reversed using the query parameter \`sort={"rolePriority":-1}\`. You need not be a member of the room.
 
 If the room is a broadcast room, you need the \`view-broadcast-member-list\` permission to view the room members.
 
