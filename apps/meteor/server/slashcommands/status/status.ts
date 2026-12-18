@@ -13,7 +13,7 @@ slashCommands.add({
 			return;
 		}
 
-		const user = await Users.findOneById<Pick<IUser, '_id' | 'language'>>(userId, { projection: { language: 1 } });
+		const user = await Users.findOneById(userId, { projection: { language: 1 } });
 		const lng = user?.language || settings.get('Language') || 'en';
 
 		if (!user) {
