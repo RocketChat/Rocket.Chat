@@ -1,5 +1,6 @@
 import { settings } from '../../settings';
 import { SystemLogger } from '../logger/system';
+import { getLoginOptions } from './ILoginAttempt';
 import type { ILoginAttempt } from './ILoginAttempt';
 
 export const logFailedLoginAttempts = (login: ILoginAttempt): void => {
@@ -8,8 +9,9 @@ export const logFailedLoginAttempts = (login: ILoginAttempt): void => {
 	}
 
 	let user = 'unknown';
-	if (login.methodArguments[0]?.user?.username && settings.get('Login_Logs_Username')) {
-		user = login.methodArguments[0]?.user?.username;
+	const username = getLoginOptions(login)?.user?.username;
+	if (username && settings.get('Login_Logs_Username')) {
+		user = username;
 	}
 	const { connection } = login;
 	let { clientAddress } = connection;
