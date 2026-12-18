@@ -44,6 +44,7 @@ import {
 	isCmdOrCtrlPressed,
 } from './messageBoxHelpers';
 import MessageComposerFiles from './MessageComposerFiles';
+import { useScheduledMessageEditing } from './ScheduleMessage/useScheduledMessageEditing';
 import { handleRichTextSelectionWrapping } from './wrapSelection';
 
 // The first boolean will be used to enable/disable the send button
@@ -216,6 +217,10 @@ const RichTextMessageBox = ({
 	const popupOptions = useComposerPopupOptions();
 	const popup = useComposerBoxPopup(popupOptions);
 
+	const scheduledEdit = useScheduledMessageEditing(room._id, tmid, chat.composer, (value) =>
+		onSend?.({ value, tshow, previewUrls, isSlashCommandAllowed }),
+	);
+
 	const handleSendMessage = useStableCallback(() => {
 		if (isUploading || isProcessingUploads) {
 			return;
@@ -223,6 +228,10 @@ const RichTextMessageBox = ({
 
 		const text = chat.composer?.text ?? '';
 		popup.clear();
+
+		if (scheduledEdit.handleSend(text)) {
+			return;
+		}
 
 		void onSend?.({
 			value: text,
@@ -233,6 +242,9 @@ const RichTextMessageBox = ({
 	});
 
 	const closeEditing = async (event: KeyboardEvent | MouseEvent<HTMLElement>) => {
+		if (scheduledEdit.handleClose(event)) {
+			return;
+		}
 		const input = contentEditableRef.current as HTMLDivElement;
 		const mid = chat.currentEditingMessage.getMID();
 
@@ -350,6 +362,10 @@ const RichTextMessageBox = ({
 
 		switch (event.key) {
 			case 'Escape': {
+				if (scheduledEdit.handleClose(event)) {
+					event.stopPropagation();
+					return;
+				}
 				closeEditing(event);
 				if (!chat.composer?.text.trim()) onEscape?.();
 				return;
@@ -358,7 +374,7 @@ const RichTextMessageBox = ({
 			case 'ArrowUp': {
 				const { selectionEnd } = getSelectionRange(input);
 
-				if (selectionEnd === 0) {
+				if (selectionEnd === 0 && !scheduledEdit.editing) {
 					event.preventDefault();
 					event.stopPropagation();
 
@@ -492,11 +508,13 @@ const RichTextMessageBox = ({
 		<MessageBoxBase
 			rid={room._id}
 			tmid={tmid}
+			tshow={tshow}
 			composer={chat.composer}
 			messageComposerRef={messageComposerRef}
 			popup={popup}
 			shouldPopupPreview={shouldPopupPreview}
 			isEditing={isEditing}
+			isEditingScheduled={!!scheduledEdit.editing}
 			isRecording={isRecording}
 			isRecordingAudio={isRecordingAudio}
 			isRecordingVideo={isRecordingVideo}
