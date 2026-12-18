@@ -25,11 +25,13 @@ export const useCreateNewMenu = () => {
 		onClick: () => outboundMessageModal.open(),
 	};
 
+	const createNewItems = [...createRoomItems, ...(canSendOutboundMessage ? [outboundMessageItem] : [])];
+
 	const sections = [
 		{
 			title: t('Create_new'),
-			items: [...createRoomItems, ...(canSendOutboundMessage ? [outboundMessageItem] : [])],
-			permission: showCreate || canSendOutboundMessage,
+			items: createNewItems,
+			permission: (showCreate || canSendOutboundMessage) && createNewItems.length > 0,
 		},
 		{
 			items: [{ id: 'category', icon: 'folder', content: t('Category'), onClick: () => openCreate() }] as GenericMenuItemProps[],
