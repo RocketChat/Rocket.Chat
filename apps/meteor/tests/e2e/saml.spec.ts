@@ -236,7 +236,7 @@ test.describe('SAML', () => {
 		await test.step('expect to be redirected back on successful login', async () => {
 			await page.getByLabel('Username').fill('samluser1');
 			await page.getByLabel('Password').fill('password');
-			await page.locator('role=button[name="Login"]').click();
+			await page.getByRole('button', { name: 'Login', exact: true }).click({ noWaitAfter: true });
 
 			await page.waitForURL('/home', { waitUntil: 'commit' });
 			await expectVisibleAfterRedirect(page.getByRole('button', { name: 'User menu' }));
@@ -253,12 +253,14 @@ test.describe('SAML', () => {
 		});
 
 		// This should trigger a logout request from the IdP, with a redirect to our home on success
-		await page.goto('http://localhost:8080/simplesaml/saml2/idp/SingleLogoutService.php?ReturnTo=http://localhost:3000');
+		await page.goto('http://localhost:8080/simplesaml/saml2/idp/SingleLogoutService.php?ReturnTo=http://localhost:3000', {
+			waitUntil: 'commit',
+		});
 
 		await test.step('expect user to be logged out from Rocket.Chat', async () => {
 			await page.waitForURL('/home', { waitUntil: 'commit', timeout: 5000 });
 			await expect(page.getByRole('button', { name: 'User menu' })).not.toBeVisible();
-			await expect(poRegistration.btnLoginWithSaml).toBeVisible();
+			await expectVisibleAfterRedirect(poRegistration.btnLoginWithSaml);
 		});
 	});
 
@@ -270,7 +272,7 @@ test.describe('SAML', () => {
 		await expect(page).toHaveURL(/.*\/simplesaml\/module.php\/core\/loginuserpass.php.*/);
 		await page.getByLabel('Username').fill(username);
 		await page.getByLabel('Password').fill('password');
-		await page.locator('role=button[name="Login"]').click();
+		await page.getByRole('button', { name: 'Login', exact: true }).click({ noWaitAfter: true });
 	};
 
 	const doLoginStep = async (page: Page, username: string, redirectUrl: string | null = '/home') => {
@@ -483,9 +485,9 @@ test.describe('SAML', () => {
 		expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual(JSON.stringify(inviteId));
 		expect(await page2.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual('null');
 
-		await expect(poRegistration.btnLoginWithSaml).toBeVisible();
+		await expectVisibleAfterRedirect(poRegistration.btnLoginWithSaml);
 		await expect(page2.getByRole('button', { name: 'User menu' })).not.toBeVisible();
-		await expect(poRegistration2.btnLoginWithSaml).toBeVisible();
+		await expectVisibleAfterRedirect(poRegistration2.btnLoginWithSaml);
 		await Promise.all([poRegistration.btnLoginWithSaml.click(), poRegistration2.btnLoginWithSaml.click()]);
 
 		await Promise.all([doLoginStep(page, 'samluser1', null), doLoginStep(page2, 'samluser2')]);
@@ -792,11 +794,11 @@ test.describe('SAML', () => {
 			});
 
 			await test.step('expect the browser to remain unauthenticated', async () => {
-				await expect(poRegistration.btnLoginWithSaml).toBeVisible();
+				await expectVisibleAfterRedirect(poRegistration.btnLoginWithSaml);
 
 				// Reload to prove no session was persisted for this browser.
 				await poRegistration.goto();
-				await expect(poRegistration.btnLoginWithSaml).toBeVisible();
+				await expectVisibleAfterRedirect(poRegistration.btnLoginWithSaml);
 				await expect(page.getByRole('button', { name: 'User menu' })).not.toBeVisible();
 			});
 		});
