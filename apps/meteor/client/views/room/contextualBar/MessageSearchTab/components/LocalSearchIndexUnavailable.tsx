@@ -13,7 +13,7 @@ const noIndexNotes = {
 	unavailable: 'E2E_Local_Search_Unavailable',
 } as const satisfies Record<E2EESearchStatus, TranslationKey>;
 
-type LocalSearchIndexUnavailableProps = {
+export type LocalSearchIndexUnavailableProps = {
 	status: E2EESearchStatus;
 	onOpenSettings: () => void;
 };

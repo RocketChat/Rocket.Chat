@@ -3,8 +3,12 @@ import { useTranslation } from 'react-i18next';
 
 import LocalSearchIndexRoomPrompt from './LocalSearchIndexRoomPrompt';
 
+export type LocalSearchIndexRoomPromptWithDataProps = {
+	rid: string;
+};
+
 /** The prompt to index the room, with the actions that the host offers. Nothing shows when no index can open on this computer. */
-const LocalSearchIndexRoomPromptWithData = ({ rid }: { rid: string }) => {
+const LocalSearchIndexRoomPromptWithData = ({ rid }: LocalSearchIndexRoomPromptWithDataProps) => {
 	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
 	const { canIndexRoom, indexRoom: startIndexing, openSettings } = useE2EESearchActions();

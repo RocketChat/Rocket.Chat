@@ -15,7 +15,7 @@ import LocalSearchResultList from '../layout/LocalSearchResultList';
 import LocalSearchResultListFooter from '../layout/LocalSearchResultListFooter';
 import LocalMessageSearchHitWithData from './LocalMessageSearchHitWithData';
 
-type LocalMessageSearchResultsProps = {
+export type LocalMessageSearchResultsProps = {
 	id: string;
 	hits: SearchListHit[];
 	showUserAvatar: boolean;

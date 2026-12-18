@@ -4,7 +4,7 @@ import { useE2EESearchProgress } from '@rocket.chat/ui-contexts';
 import { useLocalSearchIndexRoomCoverage } from '../hooks/useLocalSearchIndexRoomCoverage';
 import LocalSearchIndexStatus from './LocalSearchIndexStatus';
 
-type LocalSearchIndexStatusWithDataProps = {
+export type LocalSearchIndexStatusWithDataProps = {
 	index: E2EESearchIndex | undefined;
 	rid: string;
 };

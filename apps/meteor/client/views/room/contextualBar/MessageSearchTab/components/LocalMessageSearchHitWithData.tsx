@@ -5,7 +5,7 @@ import { useLocalSearchHitActions } from '../hooks/useLocalSearchHitActions';
 import LocalMessageSearchHit from './LocalMessageSearchHit';
 import type { LocalMessageSearchHitProps } from './LocalMessageSearchHit';
 
-type LocalMessageSearchHitWithDataProps = Pick<LocalMessageSearchHitProps, 'hit' | 'showUserAvatar'>;
+export type LocalMessageSearchHitWithDataProps = Pick<LocalMessageSearchHitProps, 'hit' | 'showUserAvatar'>;
 
 /** A hit of the local index, with the author that the client already has and the action that opens the message. */
 const LocalMessageSearchHitWithData = ({ hit, showUserAvatar }: LocalMessageSearchHitWithDataProps) => {

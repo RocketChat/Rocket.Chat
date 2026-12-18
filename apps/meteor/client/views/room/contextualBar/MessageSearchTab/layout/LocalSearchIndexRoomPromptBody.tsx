@@ -1,7 +1,7 @@
 import { Stack } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 
-type LocalSearchIndexRoomPromptBodyProps = {
+export type LocalSearchIndexRoomPromptBodyProps = {
 	description: ReactNode;
 	actions: ReactNode;
 };

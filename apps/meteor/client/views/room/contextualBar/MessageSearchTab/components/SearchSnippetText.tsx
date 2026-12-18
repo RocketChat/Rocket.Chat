@@ -3,8 +3,12 @@ import { Fragment } from 'react';
 
 import { parseSearchSnippetLines } from '../../../../../lib/e2eeSearch/searchSnippet';
 
+export type SearchSnippetTextProps = {
+	snippet: string;
+};
+
 // The snippet is text written by other users: it is rendered as text parts, never as HTML.
-const SearchSnippetText = ({ snippet }: { snippet: string }) => (
+const SearchSnippetText = ({ snippet }: SearchSnippetTextProps) => (
 	<>
 		{parseSearchSnippetLines(snippet).map((line, lineIndex) => (
 			<Text is='div' key={lineIndex}>
