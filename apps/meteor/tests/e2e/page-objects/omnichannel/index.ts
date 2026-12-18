@@ -12,7 +12,6 @@ export * from './omnichannel-monitors';
 export * from './omnichannel-settings';
 export * from './omnichannel-business-hours';
 export * from './omnichannel-tags';
-export * from './omnichannel-transcript';
 export * from './omnichannel-triggers';
 export * from './omnichannel-priorities';
 export * from './omnichannel-reports';
