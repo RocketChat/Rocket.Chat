@@ -1184,5 +1184,1495 @@
 	},
 	"rectangle": {
 		"start": "\ue1db"
+	},
+	"alarm": {
+		"start": "\ue1e3"
+	},
+	"align": {
+		"start": "\ue1e5"
+	},
+	"air-traffic-control": {
+		"start": "\ue1e7"
+	},
+	"aperture": {
+		"start": "\ue1e9"
+	},
+	"angle": {
+		"start": "\ue1eb"
+	},
+	"ambulance": {
+		"start": "\ue1ed"
+	},
+	"app-window": {
+		"start": "\ue1f1"
+	},
+	"article": {
+		"start": "\ue1f5"
+	},
+	"asclepius": {
+		"start": "\ue1f7"
+	},
+	"asterisk": {
+		"start": "\ue1f9"
+	},
+	"atom": {
+		"start": "\ue1fb"
+	},
+	"backpack": {
+		"start": "\ue201"
+	},
+	"barn": {
+		"start": "\ue207"
+	},
+	"barcode": {
+		"start": "\ue209"
+	},
+	"bank": {
+		"start": "\ue20b"
+	},
+	"bandaids": {
+		"start": "\ue20d"
+	},
+	"barricade": {
+		"start": "\ue215"
+	},
+	"basket": {
+		"start": "\ue217"
+	},
+	"battery": {
+		"start": "\ue21f"
+	},
+	"bell-ringing": {
+		"start": "\ue229"
+	},
+	"bell-z": {
+		"start": "\ue22b"
+	},
+	"blueprint": {
+		"start": "\ue22d"
+	},
+	"bezier-curve": {
+		"start": "\ue22f"
+	},
+	"binoculars": {
+		"start": "\ue231"
+	},
+	"binary": {
+		"start": "\ue235"
+	},
+	"bluetooth": {
+		"start": "\ue237"
+	},
+	"bluetooth-connected": {
+		"start": "\ue239"
+	},
+	"biohazard": {
+		"start": "\ue23d"
+	},
+	"boat": {
+		"start": "\ue23f"
+	},
+	"book-bookmark": {
+		"start": "\ue247"
+	},
+	"bookmark": {
+		"start": "\ue24d"
+	},
+	"bounding-box": {
+		"start": "\ue24f"
+	},
+	"books": {
+		"start": "\ue251"
+	},
+	"bookmarks": {
+		"start": "\ue255"
+	},
+	"box": {
+		"start": "\ue25d"
+	},
+	"brackets": {
+		"start": "\ue25f"
+	},
+	"brain": {
+		"start": "\ue261"
+	},
+	"brackets-round": {
+		"start": "\ue265"
+	},
+	"brackets-angle": {
+		"start": "\ue269"
+	},
+	"bridge": {
+		"start": "\ue26d"
+	},
+	"briefcase": {
+		"start": "\ue26f"
+	},
+	"browser": {
+		"start": "\ue271"
+	},
+	"browsers": {
+		"start": "\ue275"
+	},
+	"briefcase-metal": {
+		"start": "\ue277"
+	},
+	"bug": {
+		"start": "\ue27b"
+	},
+	"bus": {
+		"start": "\ue27f"
+	},
+	"call-bell": {
+		"start": "\ue287"
+	},
+	"cardholder": {
+		"start": "\ue28b"
+	},
+	"calculator": {
+		"start": "\ue28d"
+	},
+	"car-battery": {
+		"start": "\ue28f"
+	},
+	"car": {
+		"start": "\ue291"
+	},
+	"cell-tower": {
+		"start": "\ue29d"
+	},
+	"cash-register": {
+		"start": "\ue2a1"
+	},
+	"chair": {
+		"start": "\ue2a3"
+	},
+	"chalkboard": {
+		"start": "\ue2a5"
+	},
+	"certificate": {
+		"start": "\ue2a7"
+	},
+	"chart-pie": {
+		"start": "\ue2a9"
+	},
+	"charging-station": {
+		"start": "\ue2ab"
+	},
+	"chart-bar": {
+		"start": "\ue2ad"
+	},
+	"chart-pie-slice": {
+		"start": "\ue2af"
+	},
+	"chart-line": {
+		"start": "\ue2b1"
+	},
+	"chart-scatter": {
+		"start": "\ue2b3"
+	},
+	"chart-polar": {
+		"start": "\ue2b5"
+	},
+	"checkerboard": {
+		"start": "\ue2b7"
+	},
+	"chart-donut": {
+		"start": "\ue2bd"
+	},
+	"circles": {
+		"start": "\ue2c5"
+	},
+	"circle-outline": {
+		"start": "\ue2c7"
+	},
+	"circle-notch": {
+		"start": "\ue2c9"
+	},
+	"circuitry": {
+		"start": "\ue2cb"
+	},
+	"city": {
+		"start": "\ue2cd"
+	},
+	"clock-afternoon": {
+		"start": "\ue2cf"
+	},
+	"clock-clockwise": {
+		"start": "\ue2d1"
+	},
+	"cloud-lightning": {
+		"start": "\ue2d3"
+	},
+	"cloud-fog": {
+		"start": "\ue2d5"
+	},
+	"cloud-moon": {
+		"start": "\ue2d7"
+	},
+	"clock-countdown": {
+		"start": "\ue2d9"
+	},
+	"cloud-snow": {
+		"start": "\ue2db"
+	},
+	"cloud-rain": {
+		"start": "\ue2dd"
+	},
+	"cloud-sun": {
+		"start": "\ue2e3"
+	},
+	"coffee": {
+		"start": "\ue2e7"
+	},
+	"coin": {
+		"start": "\ue2e9"
+	},
+	"coins": {
+		"start": "\ue2eb"
+	},
+	"compass-rose": {
+		"start": "\ue2ed"
+	},
+	"command": {
+		"start": "\ue2ef"
+	},
+	"compass-tool": {
+		"start": "\ue2f1"
+	},
+	"contactless-payment": {
+		"start": "\ue2f3"
+	},
+	"confetti": {
+		"start": "\ue2f5"
+	},
+	"columns": {
+		"start": "\ue2f7"
+	},
+	"computer-tower": {
+		"start": "\ue2f9"
+	},
+	"control": {
+		"start": "\ue2fd"
+	},
+	"copyleft": {
+		"start": "\ue301"
+	},
+	"copyright": {
+		"start": "\ue303"
+	},
+	"crane": {
+		"start": "\ue309"
+	},
+	"cpu": {
+		"start": "\ue30d"
+	},
+	"crane-tower": {
+		"start": "\ue311"
+	},
+	"crown": {
+		"start": "\ue313"
+	},
+	"crosshair": {
+		"start": "\ue315"
+	},
+	"cube-transparent": {
+		"start": "\ue319"
+	},
+	"currency": {
+		"start": "\ue31b"
+	},
+	"cursor-click": {
+		"start": "\ue31d"
+	},
+	"cursor": {
+		"start": "\ue31f"
+	},
+	"cylinder": {
+		"start": "\ue321"
+	},
+	"database": {
+		"start": "\ue323"
+	},
+	"desk": {
+		"start": "\ue325"
+	},
+	"desktop-tower": {
+		"start": "\ue327"
+	},
+	"detective": {
+		"start": "\ue329"
+	},
+	"device": {
+		"start": "\ue32b"
+	},
+	"devices": {
+		"start": "\ue32d"
+	},
+	"device-tablet": {
+		"start": "\ue32f"
+	},
+	"diamond": {
+		"start": "\ue331"
+	},
+	"dice": {
+		"start": "\ue333"
+	},
+	"dna": {
+		"start": "\ue337"
+	},
+	"divide": {
+		"start": "\ue339"
+	},
+	"door": {
+		"start": "\ue33b"
+	},
+	"disc": {
+		"start": "\ue33d"
+	},
+	"dot": {
+		"start": "\ue33f"
+	},
+	"dot-outline": {
+		"start": "\ue341"
+	},
+	"drop": {
+		"start": "\ue343"
+	},
+	"drone": {
+		"start": "\ue347"
+	},
+	"ear": {
+		"start": "\ue349"
+	},
+	"eject": {
+		"start": "\ue34b"
+	},
+	"elevator": {
+		"start": "\ue34d"
+	},
+	"empty": {
+		"start": "\ue353"
+	},
+	"engine": {
+		"start": "\ue355"
+	},
+	"escalator": {
+		"start": "\ue357"
+	},
+	"exclude": {
+		"start": "\ue35b"
+	},
+	"exam": {
+		"start": "\ue35d"
+	},
+	"exclamation-mark": {
+		"start": "\ue35f"
+	},
+	"eyedropper": {
+		"start": "\ue363"
+	},
+	"eyedropper-sample": {
+		"start": "\ue365"
+	},
+	"factory": {
+		"start": "\ue367"
+	},
+	"face-mask": {
+		"start": "\ue369"
+	},
+	"fan": {
+		"start": "\ue36b"
+	},
+	"fallout-shelter": {
+		"start": "\ue36d"
+	},
+	"faders": {
+		"start": "\ue36f"
+	},
+	"fast-forward": {
+		"start": "\ue371"
+	},
+	"farm": {
+		"start": "\ue373"
+	},
+	"feather": {
+		"start": "\ue375"
+	},
+	"file-audio": {
+		"start": "\ue377"
+	},
+	"eyes": {
+		"start": "\ue379"
+	},
+	"file-code": {
+		"start": "\ue37b"
+	},
+	"file-magnifying-glass": {
+		"start": "\ue37d"
+	},
+	"file-image": {
+		"start": "\ue37f"
+	},
+	"file-cloud": {
+		"start": "\ue381"
+	},
+	"file-video": {
+		"start": "\ue385"
+	},
+	"files": {
+		"start": "\ue387"
+	},
+	"film-script": {
+		"start": "\ue389"
+	},
+	"film-strip": {
+		"start": "\ue38b"
+	},
+	"fire-extinguisher": {
+		"start": "\ue38d"
+	},
+	"film-reel": {
+		"start": "\ue38f"
+	},
+	"fire": {
+		"start": "\ue391"
+	},
+	"first-aid": {
+		"start": "\ue393"
+	},
+	"film-slate": {
+		"start": "\ue395"
+	},
+	"flag-checkered": {
+		"start": "\ue397"
+	},
+	"flip": {
+		"start": "\ue399"
+	},
+	"flashlight": {
+		"start": "\ue39b"
+	},
+	"flag-banner": {
+		"start": "\ue39d"
+	},
+	"first-aid-kit": {
+		"start": "\ue39f"
+	},
+	"floppy-disk": {
+		"start": "\ue3a1"
+	},
+	"flag-pennant": {
+		"start": "\ue3a3"
+	},
+	"flow": {
+		"start": "\ue3a5"
+	},
+	"flame": {
+		"start": "\ue3a7"
+	},
+	"floppy-disk-back": {
+		"start": "\ue3a9"
+	},
+	"flag-banner-fold": {
+		"start": "\ue3b1"
+	},
+	"folders": {
+		"start": "\ue3b5"
+	},
+	"four-k": {
+		"start": "\ue3b7"
+	},
+	"fork-knife": {
+		"start": "\ue3b9"
+	},
+	"gas-can": {
+		"start": "\ue3bf"
+	},
+	"gas-pump": {
+		"start": "\ue3c1"
+	},
+	"gavel": {
+		"start": "\ue3c3"
+	},
+	"gauge": {
+		"start": "\ue3c5"
+	},
+	"funnel": {
+		"start": "\ue3c7"
+	},
+	"gif": {
+		"start": "\ue3d7"
+	},
+	"garage": {
+		"start": "\ue3d9"
+	},
+	"git-fork": {
+		"start": "\ue3db"
+	},
+	"git-diff": {
+		"start": "\ue3dd"
+	},
+	"git-commit": {
+		"start": "\ue3df"
+	},
+	"git-merge": {
+		"start": "\ue3e1"
+	},
+	"git-pull-request": {
+		"start": "\ue3e3"
+	},
+	"git-branch": {
+		"start": "\ue3e5"
+	},
+	"gift": {
+		"start": "\ue3e7"
+	},
+	"globe-stand": {
+		"start": "\ue3e9"
+	},
+	"gps": {
+		"start": "\ue3ed"
+	},
+	"gps-fix": {
+		"start": "\ue3ef"
+	},
+	"graphics-card": {
+		"start": "\ue3f1"
+	},
+	"greater-than": {
+		"start": "\ue3f3"
+	},
+	"gradient": {
+		"start": "\ue3f5"
+	},
+	"graduation-cap": {
+		"start": "\ue3fb"
+	},
+	"greater-than-or-equal": {
+		"start": "\ue401"
+	},
+	"hammer": {
+		"start": "\ue403"
+	},
+	"graph": {
+		"start": "\ue405"
+	},
+	"hand-coins": {
+		"start": "\ue407"
+	},
+	"hand-waving": {
+		"start": "\ue40b"
+	},
+	"hand-withdraw": {
+		"start": "\ue40d"
+	},
+	"hands-clapping": {
+		"start": "\ue40f"
+	},
+	"hand-deposit": {
+		"start": "\ue411"
+	},
+	"hard-drives": {
+		"start": "\ue413"
+	},
+	"hard-hat": {
+		"start": "\ue415"
+	},
+	"hard-drive": {
+		"start": "\ue417"
+	},
+	"head-circuit": {
+		"start": "\ue419"
+	},
+	"heart": {
+		"start": "\ue41b"
+	},
+	"heartbeat": {
+		"start": "\ue41d"
+	},
+	"highlighter": {
+		"start": "\ue41f"
+	},
+	"hexagon": {
+		"start": "\ue421"
+	},
+	"hospital": {
+		"start": "\ue425"
+	},
+	"hourglass": {
+		"start": "\ue42b"
+	},
+	"headlights": {
+		"start": "\ue42f"
+	},
+	"images": {
+		"start": "\ue431"
+	},
+	"infinity": {
+		"start": "\ue433"
+	},
+	"hurricane": {
+		"start": "\ue435"
+	},
+	"image-broken": {
+		"start": "\ue437"
+	},
+	"intersect": {
+		"start": "\ue439"
+	},
+	"invoice": {
+		"start": "\ue43b"
+	},
+	"kanban": {
+		"start": "\ue447"
+	},
+	"knife": {
+		"start": "\ue449"
+	},
+	"keyhole": {
+		"start": "\ue44b"
+	},
+	"ladder": {
+		"start": "\ue44d"
+	},
+	"lasso": {
+		"start": "\ue453"
+	},
+	"layout": {
+		"start": "\ue455"
+	},
+	"lectern": {
+		"start": "\ue457"
+	},
+	"laptop": {
+		"start": "\ue459"
+	},
+	"less-than-or-equal": {
+		"start": "\ue45b"
+	},
+	"letter-circle-h": {
+		"start": "\ue45d"
+	},
+	"less-than": {
+		"start": "\ue45f"
+	},
+	"lighthouse": {
+		"start": "\ue461"
+	},
+	"letter-circle-v": {
+		"start": "\ue463"
+	},
+	"lightbulb-filament": {
+		"start": "\ue465"
+	},
+	"lightning-a": {
+		"start": "\ue467"
+	},
+	"line-segment": {
+		"start": "\ue469"
+	},
+	"lifebuoy": {
+		"start": "\ue46b"
+	},
+	"line-segments": {
+		"start": "\ue46d"
+	},
+	"letter-circle-p": {
+		"start": "\ue46f"
+	},
+	"list-checks": {
+		"start": "\ue471"
+	},
+	"list-dashes": {
+		"start": "\ue473"
+	},
+	"list-magnifying-glass": {
+		"start": "\ue475"
+	},
+	"lock-laminated": {
+		"start": "\ue477"
+	},
+	"lockers": {
+		"start": "\ue479"
+	},
+	"magnet": {
+		"start": "\ue47b"
+	},
+	"mailbox": {
+		"start": "\ue47d"
+	},
+	"map-pin-simple-area": {
+		"start": "\ue47f"
+	},
+	"marker": {
+		"start": "\ue481"
+	},
+	"map-pin-area": {
+		"start": "\ue483"
+	},
+	"magic-wand": {
+		"start": "\ue485"
+	},
+	"math-operations": {
+		"start": "\ue489"
+	},
+	"medal": {
+		"start": "\ue48b"
+	},
+	"medal-military": {
+		"start": "\ue48d"
+	},
+	"memory": {
+		"start": "\ue493"
+	},
+	"megaphone": {
+		"start": "\ue495"
+	},
+	"map-trifold": {
+		"start": "\ue497"
+	},
+	"microscope": {
+		"start": "\ue49f"
+	},
+	"money": {
+		"start": "\ue4a1"
+	},
+	"money-wavy": {
+		"start": "\ue4a3"
+	},
+	"monitor-play": {
+		"start": "\ue4ab"
+	},
+	"moon-stars": {
+		"start": "\ue4ad"
+	},
+	"mountains": {
+		"start": "\ue4b1"
+	},
+	"mouse-middle-click": {
+		"start": "\ue4b3"
+	},
+	"mouse-left-click": {
+		"start": "\ue4b5"
+	},
+	"mouse-right-click": {
+		"start": "\ue4b7"
+	},
+	"mouse-scroll": {
+		"start": "\ue4b9"
+	},
+	"mouse": {
+		"start": "\ue4bb"
+	},
+	"network": {
+		"start": "\ue4bd"
+	},
+	"music-notes": {
+		"start": "\ue4bf"
+	},
+	"navigation": {
+		"start": "\ue4c1"
+	},
+	"newspaper": {
+		"start": "\ue4c3"
+	},
+	"notches": {
+		"start": "\ue4c5"
+	},
+	"needle": {
+		"start": "\ue4c7"
+	},
+	"newspaper-clipping": {
+		"start": "\ue4c9"
+	},
+	"notebook": {
+		"start": "\ue4cb"
+	},
+	"not-equals": {
+		"start": "\ue4cd"
+	},
+	"nut": {
+		"start": "\ue4d5"
+	},
+	"notepad": {
+		"start": "\ue4d7"
+	},
+	"nuclear-plant": {
+		"start": "\ue4d9"
+	},
+	"octagon": {
+		"start": "\ue4dd"
+	},
+	"option": {
+		"start": "\ue4df"
+	},
+	"office-chair": {
+		"start": "\ue4e7"
+	},
+	"package": {
+		"start": "\ue4e9"
+	},
+	"paint-bucket": {
+		"start": "\ue4eb"
+	},
+	"paint-roller": {
+		"start": "\ue4ed"
+	},
+	"password": {
+		"start": "\ue4f1"
+	},
+	"paragraph": {
+		"start": "\ue4f3"
+	},
+	"panorama": {
+		"start": "\ue4f5"
+	},
+	"parachute": {
+		"start": "\ue4f7"
+	},
+	"pen": {
+		"start": "\ue4fd"
+	},
+	"path": {
+		"start": "\ue4ff"
+	},
+	"pencil-ruler": {
+		"start": "\ue501"
+	},
+	"pentagon": {
+		"start": "\ue505"
+	},
+	"person": {
+		"start": "\ue507"
+	},
+	"perspective": {
+		"start": "\ue50b"
+	},
+	"pill": {
+		"start": "\ue511"
+	},
+	"picture-in-picture": {
+		"start": "\ue517"
+	},
+	"pipe-wrench": {
+		"start": "\ue519"
+	},
+	"pipe": {
+		"start": "\ue51b"
+	},
+	"plant": {
+		"start": "\ue521"
+	},
+	"placeholder": {
+		"start": "\ue525"
+	},
+	"play-pause": {
+		"start": "\ue527"
+	},
+	"playlist": {
+		"start": "\ue529"
+	},
+	"plug": {
+		"start": "\ue52b"
+	},
+	"plugs-connected": {
+		"start": "\ue52d"
+	},
+	"polygon": {
+		"start": "\ue52f"
+	},
+	"power": {
+		"start": "\ue533"
+	},
+	"plugs": {
+		"start": "\ue535"
+	},
+	"prescription": {
+		"start": "\ue537"
+	},
+	"projector-screen": {
+		"start": "\ue53b"
+	},
+	"potted-plant": {
+		"start": "\ue53f"
+	},
+	"printer": {
+		"start": "\ue541"
+	},
+	"presentation": {
+		"start": "\ue543"
+	},
+	"presentation-chart": {
+		"start": "\ue545"
+	},
+	"pulse": {
+		"start": "\ue547"
+	},
+	"qr-code": {
+		"start": "\ue549"
+	},
+	"projector-screen-chart": {
+		"start": "\ue54b"
+	},
+	"puzzle-piece": {
+		"start": "\ue54f"
+	},
+	"radio": {
+		"start": "\ue553"
+	},
+	"radio-button": {
+		"start": "\ue555"
+	},
+	"receipt": {
+		"start": "\ue557"
+	},
+	"rainbow": {
+		"start": "\ue559"
+	},
+	"radioactive": {
+		"start": "\ue55d"
+	},
+	"ranking": {
+		"start": "\ue55f"
+	},
+	"repeat-once": {
+		"start": "\ue561"
+	},
+	"robot": {
+		"start": "\ue563"
+	},
+	"rows": {
+		"start": "\ue565"
+	},
+	"rewind": {
+		"start": "\ue567"
+	},
+	"rss": {
+		"start": "\ue569"
+	},
+	"ruler": {
+		"start": "\ue56b"
+	},
+	"scales": {
+		"start": "\ue56f"
+	},
+	"scan": {
+		"start": "\ue571"
+	},
+	"road-horizon": {
+		"start": "\ue573"
+	},
+	"screencast": {
+		"start": "\ue575"
+	},
+	"scan-smiley": {
+		"start": "\ue579"
+	},
+	"scribble-loop": {
+		"start": "\ue57d"
+	},
+	"seal": {
+		"start": "\ue57f"
+	},
+	"screwdriver": {
+		"start": "\ue581"
+	},
+	"scribble": {
+		"start": "\ue583"
+	},
+	"seal-question": {
+		"start": "\ue585"
+	},
+	"seat": {
+		"start": "\ue587"
+	},
+	"seal-percent": {
+		"start": "\ue589"
+	},
+	"seatbelt": {
+		"start": "\ue58b"
+	},
+	"scroll": {
+		"start": "\ue58d"
+	},
+	"security": {
+		"start": "\ue58f"
+	},
+	"selection-all": {
+		"start": "\ue591"
+	},
+	"selection": {
+		"start": "\ue593"
+	},
+	"selection-foreground": {
+		"start": "\ue595"
+	},
+	"selection-background": {
+		"start": "\ue597"
+	},
+	"selection-inverse": {
+		"start": "\ue599"
+	},
+	"shapes": {
+		"start": "\ue59b"
+	},
+	"star-shooting": {
+		"start": "\ue59d"
+	},
+	"shield-checkered": {
+		"start": "\ue59f"
+	},
+	"shopping-cart": {
+		"start": "\ue5a1"
+	},
+	"shipping-container": {
+		"start": "\ue5a3"
+	},
+	"shield-chevron": {
+		"start": "\ue5a5"
+	},
+	"shovel": {
+		"start": "\ue5ad"
+	},
+	"shuffle-angular": {
+		"start": "\ue5af"
+	},
+	"signature": {
+		"start": "\ue5b3"
+	},
+	"signpost": {
+		"start": "\ue5b5"
+	},
+	"siren": {
+		"start": "\ue5b7"
+	},
+	"sim-card": {
+		"start": "\ue5b9"
+	},
+	"shuffle": {
+		"start": "\ue5bb"
+	},
+	"slideshow": {
+		"start": "\ue5bd"
+	},
+	"smiley-blank": {
+		"start": "\ue5bf"
+	},
+	"smiley-melting": {
+		"start": "\ue5c1"
+	},
+	"smiley-angry": {
+		"start": "\ue5c3"
+	},
+	"smiley-nervous": {
+		"start": "\ue5c5"
+	},
+	"smiley-sad": {
+		"start": "\ue5c7"
+	},
+	"smiley-wink": {
+		"start": "\ue5c9"
+	},
+	"solar-panel": {
+		"start": "\ue5d1"
+	},
+	"solar-roof": {
+		"start": "\ue5d5"
+	},
+	"snowflake": {
+		"start": "\ue5d7"
+	},
+	"speaker-hifi": {
+		"start": "\ue5db"
+	},
+	"spinner": {
+		"start": "\ue5dd"
+	},
+	"speedometer": {
+		"start": "\ue5df"
+	},
+	"sphere": {
+		"start": "\ue5e1"
+	},
+	"spinner-gap": {
+		"start": "\ue5e7"
+	},
+	"square": {
+		"start": "\ue5e9"
+	},
+	"split": {
+		"start": "\ue5ed"
+	},
+	"square-split": {
+		"start": "\ue5ef"
+	},
+	"standard-definition": {
+		"start": "\ue5f1"
+	},
+	"stairs": {
+		"start": "\ue5f3"
+	},
+	"stamp": {
+		"start": "\ue5f5"
+	},
+	"steps": {
+		"start": "\ue5fb"
+	},
+	"stethoscope": {
+		"start": "\ue5fd"
+	},
+	"strategy": {
+		"start": "\ue5ff"
+	},
+	"sticker": {
+		"start": "\ue603"
+	},
+	"sun-dim": {
+		"start": "\ue609"
+	},
+	"subtract": {
+		"start": "\ue60f"
+	},
+	"sun-horizon": {
+		"start": "\ue611"
+	},
+	"suitcase-rolling": {
+		"start": "\ue613"
+	},
+	"suitcase": {
+		"start": "\ue617"
+	},
+	"log": {
+		"start": "\ue61b"
+	},
+	"swap": {
+		"start": "\ue61d"
+	},
+	"swatches": {
+		"start": "\ue61f"
+	},
+	"syringe": {
+		"start": "\ue623"
+	},
+	"tabs": {
+		"start": "\ue627"
+	},
+	"tag-chevron": {
+		"start": "\ue62d"
+	},
+	"target": {
+		"start": "\ue62f"
+	},
+	"television": {
+		"start": "\ue635"
+	},
+	"terminal": {
+		"start": "\ue637"
+	},
+	"test-tube": {
+		"start": "\ue639"
+	},
+	"terminal-window": {
+		"start": "\ue63b"
+	},
+	"text-align": {
+		"start": "\ue63d"
+	},
+	"text-columns": {
+		"start": "\ue63f"
+	},
+	"text-a-underline": {
+		"start": "\ue641"
+	},
+	"text-align-justify": {
+		"start": "\ue643"
+	},
+	"textbox": {
+		"start": "\ue645"
+	},
+	"text-subscript": {
+		"start": "\ue647"
+	},
+	"text-outdent": {
+		"start": "\ue649"
+	},
+	"text-superscript": {
+		"start": "\ue64b"
+	},
+	"text-indent": {
+		"start": "\ue64d"
+	},
+	"thermometer-cold": {
+		"start": "\ue64f"
+	},
+	"thermometer": {
+		"start": "\ue651"
+	},
+	"three-d": {
+		"start": "\ue653"
+	},
+	"thermometer-hot": {
+		"start": "\ue655"
+	},
+	"thumbs-up": {
+		"start": "\ue65f"
+	},
+	"ticket": {
+		"start": "\ue661"
+	},
+	"toggle": {
+		"start": "\ue663"
+	},
+	"toolbox": {
+		"start": "\ue669"
+	},
+	"tornado": {
+		"start": "\ue66b"
+	},
+	"tire": {
+		"start": "\ue66d"
+	},
+	"tooth": {
+		"start": "\ue66f"
+	},
+	"trademark": {
+		"start": "\ue671"
+	},
+	"trademark-registered": {
+		"start": "\ue673"
+	},
+	"traffic-cone": {
+		"start": "\ue677"
+	},
+	"traffic-sign": {
+		"start": "\ue679"
+	},
+	"train": {
+		"start": "\ue67b"
+	},
+	"traffic-signal": {
+		"start": "\ue67d"
+	},
+	"tree": {
+		"start": "\ue687"
+	},
+	"tree-evergreen": {
+		"start": "\ue68b"
+	},
+	"triangle": {
+		"start": "\ue68d"
+	},
+	"tree-structure": {
+		"start": "\ue68f"
+	},
+	"trophy": {
+		"start": "\ue691"
+	},
+	"truck": {
+		"start": "\ue693"
+	},
+	"tote": {
+		"start": "\ue695"
+	},
+	"trolley-suitcase": {
+		"start": "\ue697"
+	},
+	"truck-trailer": {
+		"start": "\ue69b"
+	},
+	"trolley": {
+		"start": "\ue69d"
+	},
+	"umbrella": {
+		"start": "\ue69f"
+	},
+	"unite": {
+		"start": "\ue6a3"
+	},
+	"tree-view": {
+		"start": "\ue6a5"
+	},
+	"usb": {
+		"start": "\ue6a7"
+	},
+	"user-sound": {
+		"start": "\ue6a9"
+	},
+	"user-rectangle": {
+		"start": "\ue6ab"
+	},
+	"video-conference": {
+		"start": "\ue6ad"
+	},
+	"vault": {
+		"start": "\ue6af"
+	},
+	"vibrate": {
+		"start": "\ue6b1"
+	},
+	"vector": {
+		"start": "\ue6b3"
+	},
+	"virtual-reality": {
+		"start": "\ue6b9"
+	},
+	"vignette": {
+		"start": "\ue6bb"
+	},
+	"wallet": {
+		"start": "\ue6bf"
+	},
+	"virus": {
+		"start": "\ue6c1"
+	},
+	"warehouse": {
+		"start": "\ue6c3"
+	},
+	"wall": {
+		"start": "\ue6c5"
+	},
+	"warning-octagon": {
+		"start": "\ue6c7"
+	},
+	"warning-diamond": {
+		"start": "\ue6c9"
+	},
+	"waveform": {
+		"start": "\ue6cb"
+	},
+	"watch": {
+		"start": "\ue6cd"
+	},
+	"wave": {
+		"start": "\ue6cf"
+	},
+	"wave-sawtooth": {
+		"start": "\ue6d1"
+	},
+	"wave-triangle": {
+		"start": "\ue6d5"
+	},
+	"wheelchair": {
+		"start": "\ue6d7"
+	},
+	"wheelchair-motion": {
+		"start": "\ue6d9"
+	},
+	"windmill": {
+		"start": "\ue6db"
+	},
+	"wave-sine": {
+		"start": "\ue6df"
+	},
+	"wind": {
+		"start": "\ue6e1"
+	},
+	"waves": {
+		"start": "\ue6e3"
+	},
+	"wifi": {
+		"start": "\ue6e7"
+	},
+	"blur-halftone-light": {
+		"start": "\ue6e9"
+	},
+	"blur-halftone-medium": {
+		"start": "\ue6eb"
+	},
+	"blur-halftone-strong": {
+		"start": "\ue6ed"
+	},
+	"agent-transfer": {
+		"start": "\ue6ef"
+	},
+	"audit-log": {
+		"start": "\ue6f1"
+	},
+	"balloon-lightning": {
+		"start": "\ue6f3"
+	},
+	"breakout-room": {
+		"start": "\ue6f5"
+	},
+	"broadcast-alert": {
+		"start": "\ue6f7"
+	},
+	"classification-label": {
+		"start": "\ue6f9"
+	},
+	"federation": {
+		"start": "\ue6fb"
+	},
+	"flag-report": {
+		"start": "\ufe5b",
+		"end": "\ufe5c"
+	},
+	"globe-lock": {
+		"start": "\ue6ff"
+	},
+	"key-rotate": {
+		"start": "\ue701"
+	},
+	"legal-hold": {
+		"start": "\ue703"
+	},
+	"license-key": {
+		"start": "\ue705"
+	},
+	"message-timer": {
+		"start": "\ue707"
+	},
+	"mobile-lock": {
+		"start": "\ue709"
+	},
+	"network-off": {
+		"start": "\ue70b"
+	},
+	"out-of-band": {
+		"start": "\uff08",
+		"end": "\uff09"
+	},
+	"raise-hand": {
+		"start": "\ue70f"
+	},
+	"retention-clock": {
+		"start": "\ue711"
+	},
+	"satellite": {
+		"start": "\ue713"
+	},
+	"server-cluster": {
+		"start": "\ue715"
+	},
+	"shield-off": {
+		"start": "\ue717"
+	},
+	"shield-warning": {
+		"start": "\ue719"
+	},
+	"signal-weak": {
+		"start": "\ue71b"
+	},
+	"sla-timer": {
+		"start": "\ue71d"
+	},
+	"smart-card": {
+		"start": "\ue71f"
+	},
+	"transcript": {
+		"start": "\ue721"
+	},
+	"two-factor": {
+		"start": "\ue723"
+	},
+	"walkie-talkie": {
+		"start": "\ue725"
+	},
+	"balloon-federation": {
+		"start": "\ue727"
+	},
+	"gauge-low": {
+		"start": "\ue729"
 	}
 }
