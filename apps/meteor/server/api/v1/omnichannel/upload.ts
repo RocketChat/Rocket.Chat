@@ -96,6 +96,15 @@ API.v1.post(
 		parameterDescriptions: {
 			rid: 'The room ID.',
 		},
+		bodyContentType: 'multipart/form-data',
+		bodySchema: {
+			type: 'object',
+			properties: {
+				file: { type: 'string', contentMediaType: 'application/octet-stream', description: 'The file to be uploaded.' },
+				description: { type: 'string', description: 'The file description.' },
+			},
+			required: ['file'],
+		},
 		authRequired: false,
 		response: {
 			200: ajv.compile<(Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }) | false>({

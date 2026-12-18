@@ -51,6 +51,18 @@ export const registerAppLogsExportHandler = ({ api, _manager, _orch }: AppsRestA
 		{
 			summary: 'Export App Logs',
 			tags: ['Apps'],
+			parameterDescriptions: {
+				count: 'Maximum number of log entries to export; defaults to 100 and is capped at 2000.',
+				endDate: 'Only exports logs updated up to this ISO 8601 date and time; must be later than `startDate`.',
+				id: 'ID of the app whose logs are exported.',
+				instanceId: 'Only exports logs recorded by this server instance.',
+				logLevel:
+					'Verbosity of the entries to include: `0` for errors only, `1` to add warning, info and log entries, `2` to also add debug and success entries.',
+				method: 'Only exports logs produced by this app method.',
+				sort: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"_updatedAt": -1}` (the default).',
+				startDate: 'Only exports logs updated since this ISO 8601 date and time.',
+				type: 'File format of the export, either `json` or `csv`.',
+			},
 			authRequired: true,
 			permissionsRequired: ['manage-apps'],
 			query: isAppLogsExportProps,

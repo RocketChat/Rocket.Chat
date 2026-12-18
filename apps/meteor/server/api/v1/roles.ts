@@ -449,6 +449,7 @@ const rolesRoutes = API.v1
 				},
 			},
 			parameterDescriptions: {
+				sort: 'Accepted for compatibility; not used by this endpoint.',
 				role: 'The ID of the role',
 				roomId: 'The room ID.',
 				offset:

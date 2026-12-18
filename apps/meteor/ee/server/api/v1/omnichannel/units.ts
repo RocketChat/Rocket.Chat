@@ -758,6 +758,7 @@ Permission required: \`manage-livechat-units\``,
 				},
 			},
 			parameterDescriptions: {
+				sort: 'Accepted for compatibility; not used by this endpoint.',
 				unitId: 'The unit ID.',
 				offset:
 					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',

@@ -265,6 +265,9 @@ const mediaCallsStateEndpoints = API.v1
 		{
 			summary: 'Get Media Call State Signals',
 			tags: ['Media Calls'],
+			parameterDescriptions: {
+				contractId: 'Identifier of the calling client session (contract) the state signals are built for.',
+			},
 			response: {
 				200: ajv.compile<{
 					signals: ServerMediaCallSignal[];

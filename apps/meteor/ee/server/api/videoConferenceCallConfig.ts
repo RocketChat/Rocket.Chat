@@ -42,6 +42,9 @@ API.v1.get(
 	{
 		summary: 'Get Video Conference Call Configuration',
 		tags: ['Video Conference'],
+		parameterDescriptions: {
+			callId: 'ID of the video conference call whose configuration is returned.',
+		},
 		authRequired: true,
 		query: callIdQuerySchema,
 		rateLimiterOptions: { numRequestsAllowed: 10, intervalTimeInMS: 60000 },
