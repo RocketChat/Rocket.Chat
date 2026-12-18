@@ -731,4 +731,36 @@ describe('Settings', () => {
 
 		expect(settings.get(testSetting._id)).to.be.equal(false);
 	});
+
+	it('should replace the stored value of an action setting with the value from code', async () => {
+		const endpoint = { method: 'POST', path: '/v1/push.test' };
+		const storedSetting = getSettingDefaults({ _id: 'my_action_setting', type: 'action', value: 'push_test', actionText: 'Send' });
+		const settings = new CachedSettings();
+		Settings.settings = settings;
+		Settings.data.set(storedSetting._id, storedSetting);
+		settings.set(storedSetting);
+		settings.initialized();
+
+		const settingsRegistry = new SettingsRegistry({ store: settings, model: Settings as any });
+		await settingsRegistry.add(storedSetting._id, endpoint as any, { type: 'action', actionText: 'Send' });
+
+		expect(Settings.upsertCalls).to.be.equal(1);
+		expect(Settings.findOne({ _id: storedSetting._id }).value).to.be.deep.equal(endpoint);
+		expect(settings.get(storedSetting._id)).to.be.deep.equal(endpoint);
+	});
+
+	it('should not write an action setting when the stored value equals the value from code', async () => {
+		const storedSetting = getSettingDefaults({ _id: 'my_action_setting', type: 'action', value: 'my_method', actionText: 'Send' });
+		const settings = new CachedSettings();
+		Settings.settings = settings;
+		Settings.data.set(storedSetting._id, storedSetting);
+		settings.set(storedSetting);
+		settings.initialized();
+
+		const settingsRegistry = new SettingsRegistry({ store: settings, model: Settings as any });
+		await settingsRegistry.add(storedSetting._id, 'my_method', { type: 'action', actionText: 'Send' });
+
+		expect(Settings.upsertCalls).to.be.equal(0);
+		expect(Settings.insertCalls).to.be.equal(0);
+	});
 });
