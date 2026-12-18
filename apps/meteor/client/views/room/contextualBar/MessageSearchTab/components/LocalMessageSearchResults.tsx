@@ -42,24 +42,28 @@ const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached, loa
 	/** The hit count at which the list stopped loading by itself: the user loads more with a button. */
 	const [stalledAt, setStalledAt] = useState<number>();
 
+	// A page that does not fill the panel cannot scroll, so the next one loads at once. The check runs once Virtuoso measured
+	// the rows, or the panel resized, so it never reads the height of a list that is still ahead of its hits.
 	const loadIfAtEnd = useStableCallback(() => {
 		const list = listRef.current;
 		if (!canLoadMore || !list || !isAtEnd(list)) return;
-		// The last load added no hit, as when the server page held only encrypted messages: more can still exist.
-		if (autoLoadedAt.current === hits.length) {
-			setStalledAt(hits.length);
-			return;
-		}
+		if (autoLoadedAt.current === hits.length) return;
 		autoLoadedAt.current = hits.length;
 		loadMore();
 	});
 
-	// A page that does not fill the panel cannot scroll, so the next one loads at once. Virtuoso reports the list height
-	// after it measured the rows, which the hits can still be ahead of, so that report checks again. A larger panel can
-	// also leave nothing to scroll, so a change of the list size checks too. A page that added no hit loads no other one.
+	// Virtuoso reports a height only when it changes, so a list whose rows did not change reports nothing: an empty list,
+	// or one that can load again with the same hits. Its rows are measured already, so the check runs at once.
+	const isEmpty = hits.length === 0;
 	useEffect(() => {
 		loadIfAtEnd();
-	}, [hits.length, canLoadMore, loadIfAtEnd]);
+	}, [canLoadMore, isEmpty, loadIfAtEnd]);
+
+	// The last load added no hit, as when the server page held only encrypted messages: more can still exist.
+	useEffect(() => {
+		const list = listRef.current;
+		if (canLoadMore && list && isAtEnd(list) && autoLoadedAt.current === hits.length) setStalledAt(hits.length);
+	}, [hits.length, canLoadMore]);
 
 	const resizeRef = useOnElementResize(loadIfAtEnd);
 	const mergedScrollerRef = useMergedRefs(listRef, resizeRef);
@@ -69,7 +73,9 @@ const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached, loa
 	);
 
 	const handleScroll = (event: UIEvent<HTMLElement>) => {
-		if (onEndReached && isAtEnd(event.currentTarget)) onEndReached();
+		if (!onEndReached || !isAtEnd(event.currentTarget)) return;
+		autoLoadedAt.current = hits.length;
+		onEndReached();
 	};
 
 	return (

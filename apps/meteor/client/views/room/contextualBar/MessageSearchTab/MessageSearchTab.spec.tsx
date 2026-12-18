@@ -83,6 +83,27 @@ const host: E2EESearchContextValue = {
 
 const withE2EESearch = (children: ReactNode) => <E2EESearchContext.Provider value={host}>{children}</E2EESearchContext.Provider>;
 
+// Virtuoso does not report the list height in jsdom when the rows change, so the list reports it as a browser does once it
+// measured the rows: only when the height changed.
+jest.mock('react-virtuoso', () => {
+	const actual = jest.requireActual<typeof import('react-virtuoso')>('react-virtuoso');
+	const { createElement, useEffect, useRef } = jest.requireActual<typeof import('react')>('react');
+	return {
+		...actual,
+		Virtuoso: (props: Parameters<typeof actual.Virtuoso>[0]) => {
+			const { totalListHeightChanged, data } = props;
+			const reportedHeight = useRef(0);
+			useEffect(() => {
+				const height = (data?.length ?? 0) * 64;
+				if (!height || height === reportedHeight.current) return;
+				reportedHeight.current = height;
+				totalListHeightChanged?.(height);
+			}, [totalListHeightChanged, data]);
+			return createElement(actual.Virtuoso, props);
+		},
+	};
+});
+
 // Virtuoso cannot measure in jsdom, so it renders the rows that fit the size the context gives: more than the longest list here.
 const withVirtuoso = (children: ReactNode) => (
 	<VirtuosoMockContext.Provider value={{ viewportHeight: 4000, itemHeight: 64 }}>{children}</VirtuosoMockContext.Provider>

@@ -2,7 +2,7 @@ import type { IMessage } from '@rocket.chat/core-typings';
 import type { E2EESearchHit } from '@rocket.chat/desktop-api';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { E2EESearchContext } from '@rocket.chat/ui-contexts';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { VirtuosoMockContext } from 'react-virtuoso';
@@ -37,6 +37,21 @@ const withLoadedMessages = (children: ReactNode) => (
 		{children}
 	</E2EESearchContext.Provider>
 );
+
+// Virtuoso does not report a list height in jsdom after the rows change, so the test reports it when it has measured.
+let mockReportListHeight: ((height: number) => void) | undefined;
+
+jest.mock('react-virtuoso', () => {
+	const actual = jest.requireActual<typeof import('react-virtuoso')>('react-virtuoso');
+	const { createElement } = jest.requireActual<typeof import('react')>('react');
+	return {
+		...actual,
+		Virtuoso: (props: Parameters<typeof actual.Virtuoso>[0]) => {
+			mockReportListHeight = props.totalListHeightChanged;
+			return createElement(actual.Virtuoso, props);
+		},
+	};
+});
 
 const hit = (overrides: Partial<E2EESearchHit> = {}): E2EESearchHit => ({
 	id: 'm1',
@@ -208,7 +223,28 @@ describe('LocalMessageSearchResults', () => {
 				onEndReached={second}
 			/>,
 		);
+		// The new hits are not measured yet, so the list may still look as if it had nothing to scroll.
+		expect(second).not.toHaveBeenCalled();
+
+		act(() => mockReportListHeight?.(1000));
 		expect(second).toHaveBeenCalledTimes(1);
+	});
+
+	it('loads the next hits for an empty list, which reports no height', () => {
+		const onEndReached = jest.fn();
+
+		renderResults([], { onEndReached });
+
+		expect(onEndReached).toHaveBeenCalledTimes(1);
+	});
+
+	it('loads the next hits when more can exist again with the same hits, which changes no height', () => {
+		const { rerender } = renderResults([hit({ id: 'm1' })]);
+		const onEndReached = jest.fn();
+
+		rerender(<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar onEndReached={onEndReached} />);
+
+		expect(onEndReached).toHaveBeenCalledTimes(1);
 	});
 
 	it('shows a button to load more when a page added no hit and the list cannot scroll', async () => {
