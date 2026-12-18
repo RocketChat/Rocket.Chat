@@ -1,9 +1,9 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 
-import { useReadReceiptsDetailsAction } from './useReadReceiptsDetailsAction';
 import { createFakeMessage } from '../../../../tests/mocks/data';
 import { useMessageListReadReceipts } from '../list/MessageListContext';
+import { useReadReceiptsDetailsAction } from './useReadReceiptsDetailsAction';
 
 jest.mock('../list/MessageListContext', () => ({
 	useMessageListReadReceipts: jest.fn(),

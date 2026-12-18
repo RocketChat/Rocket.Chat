@@ -1,17 +1,16 @@
 import type { IMessage, ISupportedLanguage, ITranslatedMessage, MessageAttachmentDefault } from '@rocket.chat/core-typings';
 import mem from 'mem';
 
-import { AutoTranslate, createAutoTranslateMessageStreamHandler } from './autotranslate';
 import { createFakeMessage, createFakeSubscription, createFakeUser } from '../../../tests/mocks/data';
 import { Messages, Subscriptions, Users } from '../../stores';
-import { sdk } from '../SDKClient';
 import { hasPermission } from '../authorization';
+import { sdk } from '../SDKClient';
 import { settings } from '../settings';
-import { userIdStore } from '../user';
+import { useUserIdStore } from '../user';
+import { AutoTranslate, createAutoTranslateMessageStreamHandler } from './autotranslate';
 
 jest.mock('../SDKClient', () => ({
 	sdk: {
-		call: jest.fn(),
 		rest: { get: jest.fn() },
 	},
 }));
@@ -46,7 +45,21 @@ const flushPromises = async () => {
 
 const signInAs = ({ language }: { language?: string } = {}) => {
 	Users.state.store(createFakeUser({ _id: USER_ID, username: USERNAME, language }));
-	userIdStore.setState(USER_ID);
+	useUserIdStore.setState(USER_ID);
+};
+
+const mockAutoTranslateEndpoints = ({
+	providers = {},
+	languages = [],
+}: {
+	providers?: Record<string, { name: string; displayName: string }>;
+	languages?: Pick<ISupportedLanguage, 'language' | 'name'>[];
+} = {}) => {
+	asMock(sdk.rest.get).mockImplementation(async (path: string) => {
+		if (path === '/v1/autotranslate.getProviderUiMetadata') return { providers };
+		if (path === '/v1/autotranslate.getSupportedLanguages') return { languages };
+		throw new Error(`unexpected request to ${path}`);
+	});
 };
 
 describe('AutoTranslate', () => {
@@ -54,13 +67,12 @@ describe('AutoTranslate', () => {
 		jest.clearAllMocks();
 
 		asMock(settings.observe).mockReturnValue(jest.fn());
-		asMock(sdk.call).mockResolvedValue({});
-		asMock(sdk.rest.get).mockResolvedValue({ languages: [] });
+		mockAutoTranslateEndpoints();
 
 		Messages.state.replaceAll([]);
 		Subscriptions.state.replaceAll([]);
 		Users.state.replaceAll([]);
-		userIdStore.setState(undefined);
+		useUserIdStore.setState(undefined);
 
 		mem.clear(AutoTranslate.findSubscriptionByRid);
 
@@ -209,17 +221,20 @@ describe('AutoTranslate', () => {
 		const enableAutoTranslate = () => {
 			asMock(settings.peek).mockReturnValue(true);
 			asMock(hasPermission).mockReturnValue(true);
-			userIdStore.setState(USER_ID);
+			useUserIdStore.setState(USER_ID);
 		};
 
 		it('should load provider metadata and supported languages when enabled, signed in and permitted', async () => {
 			enableAutoTranslate();
-			asMock(sdk.call).mockResolvedValue({ google: { name: 'google', displayName: 'Google' } });
-			asMock(sdk.rest.get).mockResolvedValue({ languages: [{ language: 'fr', name: 'French' }] });
+			mockAutoTranslateEndpoints({
+				providers: { google: { name: 'google', displayName: 'Google' } },
+				languages: [{ language: 'fr', name: 'French' }],
+			});
 
 			AutoTranslate.init();
 			await flushPromises();
 
+			expect(sdk.rest.get).toHaveBeenCalledWith('/v1/autotranslate.getProviderUiMetadata');
 			expect(AutoTranslate.providersMetadata).toEqual({ google: { name: 'google', displayName: 'Google' } });
 			expect(AutoTranslate.supportedLanguages).toEqual([{ language: 'fr', name: 'French' }]);
 			expect(AutoTranslate.initialized).toBe(true);
@@ -236,36 +251,35 @@ describe('AutoTranslate', () => {
 		it('should not request providers when the setting is disabled', () => {
 			asMock(settings.peek).mockReturnValue(false);
 			asMock(hasPermission).mockReturnValue(true);
-			userIdStore.setState(USER_ID);
+			useUserIdStore.setState(USER_ID);
 
 			AutoTranslate.init();
 
-			expect(sdk.call).not.toHaveBeenCalled();
+			expect(sdk.rest.get).not.toHaveBeenCalled();
 		});
 
 		it('should not request providers when there is no signed-in user', () => {
 			asMock(settings.peek).mockReturnValue(true);
 			asMock(hasPermission).mockReturnValue(true);
-			userIdStore.setState(undefined);
+			useUserIdStore.setState(undefined);
 
 			AutoTranslate.init();
 
-			expect(sdk.call).not.toHaveBeenCalled();
+			expect(sdk.rest.get).not.toHaveBeenCalled();
 		});
 
 		it('should not request providers when the user lacks the auto-translate permission', () => {
 			asMock(settings.peek).mockReturnValue(true);
 			asMock(hasPermission).mockReturnValue(false);
-			userIdStore.setState(USER_ID);
+			useUserIdStore.setState(USER_ID);
 
 			AutoTranslate.init();
 
-			expect(sdk.call).not.toHaveBeenCalled();
+			expect(sdk.rest.get).not.toHaveBeenCalled();
 		});
 
 		it('should not throw and should keep defaults when loading providers fails', async () => {
 			enableAutoTranslate();
-			asMock(sdk.call).mockRejectedValue(new Error('autotranslate disabled'));
 			asMock(sdk.rest.get).mockRejectedValue(new Error('autotranslate disabled'));
 			const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
@@ -284,7 +298,7 @@ describe('AutoTranslate', () => {
 			signInAs();
 			asMock(settings.peek).mockReturnValue(false);
 			asMock(hasPermission).mockReturnValue(false);
-			userIdStore.setState(USER_ID);
+			useUserIdStore.setState(USER_ID);
 		});
 
 		const storeMessage = (overrides: Partial<ITranslatedMessage> = {}) => {

@@ -4,16 +4,16 @@ import {
 	SidebarItemAvatarWrapper,
 	SidebarItemCol,
 	SidebarItemContent,
+	SidebarItemLink,
 	SidebarItemMenu,
 	SidebarItemRow,
 	SidebarItemTimestamp,
 	SidebarItemTitle,
 } from '@rocket.chat/fuselage';
+import { useShortTimeAgo } from '@rocket.chat/ui-client';
 import { useLayout } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
 import { memo, useState } from 'react';
-
-import { useShortTimeAgo } from '../../../../hooks/useTimeAgo';
 
 export type SidePanelItemProps = {
 	href: string;
@@ -55,31 +55,37 @@ const SidePanelItem = ({
 	return (
 		<SidebarItem
 			{...props}
-			href={href}
-			onClick={() => !selected && sidebar.toggle()}
+			is='div'
+			interactive
 			selected={selected}
 			onFocus={handleFocus}
 			onPointerEnter={handlePointerEnter}
-			aria-label={title}
-			aria-current={selected ? 'page' : undefined}
 			level={2}
+			highlighted={unread}
 		>
 			<SidebarItemCol>
 				<SidebarItemRow>
 					{avatar && <SidebarItemAvatarWrapper>{avatar}</SidebarItemAvatarWrapper>}
 					{icon}
-					<SidebarItemTitle unread={unread}>{title}</SidebarItemTitle>
-					{time && <SidebarItemTimestamp unread={unread}>{formatDate(time)}</SidebarItemTimestamp>}
+					<SidebarItemTitle>
+						<SidebarItemLink
+							href={href}
+							onClick={() => !selected && sidebar.toggle()}
+							aria-label={title}
+							aria-current={selected ? 'page' : undefined}
+						>
+							{title}
+						</SidebarItemLink>
+					</SidebarItemTitle>
+					{time && <SidebarItemTimestamp>{formatDate(time)}</SidebarItemTimestamp>}
 				</SidebarItemRow>
 				<SidebarItemRow>
-					<SidebarItemContent unread={unread}>{subtitle}</SidebarItemContent>
+					<SidebarItemContent>{subtitle}</SidebarItemContent>
 					{parentRoom}
 					{titleIcon}
 					{badges}
 					{menu && (
-						<SidebarItemMenu>
-							{menuVisibility ? menu : <IconButton tabIndex={-1} aria-hidden mini rcx-sidebar-item__menu icon='kebab' />}
-						</SidebarItemMenu>
+						<SidebarItemMenu>{menuVisibility ? menu : <IconButton tabIndex={-1} aria-hidden size='mini' icon='kebab' />}</SidebarItemMenu>
 					)}
 				</SidebarItemRow>
 			</SidebarItemCol>

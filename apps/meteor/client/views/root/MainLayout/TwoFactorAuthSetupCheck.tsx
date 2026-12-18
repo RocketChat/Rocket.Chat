@@ -1,11 +1,10 @@
-import { Box } from '@rocket.chat/fuselage';
 import { useLayout } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
 import { lazy } from 'react';
 
-import LayoutWithSidebar from './LayoutWithSidebar';
-import MainContent from './MainContent';
 import { useRequire2faSetup } from '../../hooks/useRequire2faSetup';
+import AppFrame from './layout/AppFrame';
+import MainContent from './layout/MainContent';
 
 const AccountSecurityPage = lazy(() => import('../../account/security/AccountSecurityPage'));
 
@@ -17,15 +16,15 @@ const TwoFactorAuthSetupCheck = ({ children }: TwoFactorAuthSetupCheckProps) => 
 
 	if (require2faSetup) {
 		return (
-			<Box backgroundColor='surface-light' id='rocket-chat' className={embeddedLayout ? 'embedded-view' : undefined}>
+			<AppFrame embedded={embeddedLayout}>
 				<MainContent>
 					<AccountSecurityPage />
 				</MainContent>
-			</Box>
+			</AppFrame>
 		);
 	}
 
-	return <LayoutWithSidebar>{children}</LayoutWithSidebar>;
+	return children;
 };
 
 export default TwoFactorAuthSetupCheck;

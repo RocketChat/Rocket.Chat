@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { useLayoutEffect } from 'react';
 
-import { DragContext } from './WidgetDraggableContext';
 import { useMediaCallView } from '../../context';
 import { useDraggable } from '../../hooks';
+import { DragContext } from './WidgetDraggableContext';
 
 type WidgetDraggableProviderProps = {
 	children: ReactNode;
@@ -16,9 +16,7 @@ const WidgetDraggableProvider = ({ children }: WidgetDraggableProviderProps) => 
 		restorePosition: widgetPositionTracker?.lastKnownPosition,
 	});
 
-	useLayoutEffect(() => {
-		boundingRef(document.body);
-	}, [boundingRef]);
+	useLayoutEffect(() => boundingRef(document.body), [boundingRef]);
 
 	return <DragContext.Provider value={{ draggableRef, boundingRef, handleRef }}>{children}</DragContext.Provider>;
 };

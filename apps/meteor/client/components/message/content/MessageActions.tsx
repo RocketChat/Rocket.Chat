@@ -4,8 +4,8 @@ import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { Keys as IconName } from '@rocket.chat/icons';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 
-import MessageAction from './actions/MessageAction';
 import { actionLinks } from '../../../lib/actionLinks';
+import MessageAction from './actions/MessageAction';
 
 type MessageActionOptions = {
 	icon: IconName;
@@ -29,8 +29,8 @@ const MessageActions = ({ message, actions }: MessageActionsProps) => {
 	const alignment = actions[0]?.actionLinksAlignment || 'center';
 
 	return (
-		<Box display='flex' marginBlock={4} marginInline={-4} width='full' justifyContent={alignment}>
-			<ButtonGroup align='center'>
+		<Box display='flex' marginBlock={4} marginInline={-4} paddingInline={4} width='full' justifyContent={alignment}>
+			<ButtonGroup align='center' large>
 				{actions.map((action, key) => (
 					<MessageAction key={key} runAction={runAction} {...action} />
 				))}

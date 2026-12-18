@@ -1,5 +1,4 @@
-import { Meteor } from 'meteor/meteor';
-
+import { reportException } from '../../lib/error-handler/RocketChat.ErrorHandler';
 import { SystemLogger } from '../../lib/logger/system';
 import { settings } from '../../settings';
 
@@ -12,6 +11,6 @@ export function logMethodCallError(method: string, err: unknown): void {
 	SystemLogger.error({ msg: 'Exception while invoking method', err, method });
 
 	if (settings.get('Log_Level') === '2') {
-		Meteor._debug(`Exception while invoking method ${method}`, err);
+		reportException(`Exception while invoking method ${method}`, err);
 	}
 }

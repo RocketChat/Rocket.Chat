@@ -1,7 +1,7 @@
 import type { ISetting } from '@rocket.chat/core-typings';
 
-import { createDocumentMapStore } from '../lib/cachedStores/DocumentMapStore';
 import { createGlobalStore } from '../lib/cachedStores/createGlobalStore';
+import { createDocumentMapStore } from '../lib/cachedStores/DocumentMapStore';
 
 export const PublicSettings = createGlobalStore(createDocumentMapStore<ISetting>());
 

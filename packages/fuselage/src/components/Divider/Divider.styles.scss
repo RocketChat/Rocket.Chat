@@ -1,0 +1,11 @@
+@use '../../styles/colors.scss';
+@use '../../styles/lengths.scss';
+
+// Web only. The line of a labelled divider is a pseudo-element each bar draws itself, which a frame cannot state.
+.rcx-divider__bar::after {
+	flex-grow: 1;
+
+	content: '';
+
+	border: lengths.border-width(default) solid colors.stroke(extra-light);
+}

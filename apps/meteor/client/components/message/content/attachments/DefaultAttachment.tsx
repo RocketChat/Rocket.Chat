@@ -2,6 +2,9 @@ import type { MarkdownFields, MessageAttachmentDefault } from '@rocket.chat/core
 import { isActionAttachment } from '@rocket.chat/core-typings';
 import type { ReactNode, ComponentProps } from 'react';
 
+import MarkdownText from '../../../MarkdownText';
+import { useCollapse } from '../../hooks/useCollapse';
+import CollapsibleContent from '../collapsible/CollapsibleContent';
 import { ActionAttachment } from './default/ActionAttachtment';
 import FieldsAttachment from './default/FieldsAttachment';
 import AttachmentAuthor from './structure/AttachmentAuthor';
@@ -14,9 +17,6 @@ import AttachmentRow from './structure/AttachmentRow';
 import AttachmentText from './structure/AttachmentText';
 import AttachmentThumb from './structure/AttachmentThumb';
 import AttachmentTitle from './structure/AttachmentTitle';
-import MarkdownText from '../../../MarkdownText';
-import { useCollapse } from '../../hooks/useCollapse';
-import CollapsibleContent from '../collapsible/CollapsibleContent';
 
 const applyMarkdownIfRequires = (
 	list: MessageAttachmentDefault['mrkdwn_in'] = ['text', 'pretext'],
@@ -58,7 +58,7 @@ const DefaultAttachment = ({ collapseKey, ...attachment }: DefaultAttachmentProp
 					</AttachmentAuthor>
 				)}
 				{attachment.title && (
-					<AttachmentRow>
+					<AttachmentRow gap={2}>
 						<AttachmentTitle
 							{...(attachment.title_link && {
 								is: 'a',
@@ -68,7 +68,7 @@ const DefaultAttachment = ({ collapseKey, ...attachment }: DefaultAttachmentProp
 							})}
 						>
 							{attachment.title}
-						</AttachmentTitle>{' '}
+						</AttachmentTitle>
 						<CollapsibleContent key='collapsible-content-action' collapsed={collapsed} onClick={toggleCollapse} />
 					</AttachmentRow>
 				)}

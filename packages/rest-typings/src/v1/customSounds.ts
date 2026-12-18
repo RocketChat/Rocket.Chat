@@ -1,7 +1,8 @@
 import type { ICustomSound } from '@rocket.chat/core-typings';
 
-import { ajvQuery, ajv } from './Ajv';
 import { type PaginatedRequest } from '../helpers/PaginatedRequest';
+import { ajvQuery, ajv } from './Ajv';
+import { paginationQueryProperties } from './pagination';
 
 type CustomSoundsGetOne = { _id: ICustomSound['_id'] };
 
@@ -24,23 +25,12 @@ type CustomSoundsList = PaginatedRequest<{ name?: string }>;
 const CustomSoundsListSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
 		},
 		name: {
-			type: 'string',
-			nullable: true,
-		},
-		query: {
 			type: 'string',
 			nullable: true,
 		},

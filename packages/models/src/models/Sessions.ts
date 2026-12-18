@@ -27,9 +27,9 @@ import type {
 	OptionalId,
 } from 'mongodb';
 
-import { getCollectionName } from '../index';
-import { BaseRaw } from './BaseRaw';
+import { getCollectionName } from '../getCollectionName';
 import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { BaseRaw } from './BaseRaw';
 
 type DestructuredDate = { year: number; month: number; day: number };
 type DestructuredDateWithType = {
@@ -174,7 +174,7 @@ const getProjectionFullDate = (): { day: string; month: string; year: string } =
 
 export const aggregates = {
 	dailySessions(
-		collection: Collection<ISession>,
+		collection: Pick<ISessionsModel, 'aggregate'>,
 		{ start, end }: DestructuredRange,
 	): AggregationCursor<
 		Pick<ISession, 'mostImportantRole' | 'userId' | 'day' | 'year' | 'month' | 'type'> & {
@@ -855,7 +855,7 @@ export class SessionsRaw extends BaseRaw<ISession> implements ISessionsModel {
 				docs: sessions,
 				count: [{ total } = { total: 0 }],
 			},
-		] = await this.col.aggregate<WithItemCount<{ docs: DeviceManagementSession[] }>>(queryArray).toArray();
+		] = await this.aggregate<WithItemCount<{ docs: DeviceManagementSession[] }>>(queryArray).toArray();
 
 		return { sessions, total, count, offset };
 	}
@@ -981,7 +981,7 @@ export class SessionsRaw extends BaseRaw<ISession> implements ISessionsModel {
 				docs: sessions,
 				count: [{ total } = { total: 0 }],
 			},
-		] = await this.col.aggregate<WithItemCount<{ docs: DeviceManagementPopulatedSession[] }>>(queryArray).toArray();
+		] = await this.aggregate<WithItemCount<{ docs: DeviceManagementPopulatedSession[] }>>(queryArray).toArray();
 
 		return { sessions, total, count, offset };
 	}
@@ -991,8 +991,6 @@ export class SessionsRaw extends BaseRaw<ISession> implements ISessionsModel {
 			{ key: { createdAt: -1 } },
 			{ key: { loginAt: -1 } },
 			{ key: { searchTerm: 1 }, partialFilterExpression: { searchTerm: { $exists: true } }, background: true },
-			// TODO: remove this index in the next major release (8.0.0) - its only consumer (findLastLoginByIp) was removed
-			// { key: { ip: 1, loginAt: -1 } },
 			{ key: { userId: 1, sessionId: 1 } },
 			{ key: { type: 1, year: 1, month: 1, day: 1 } },
 			{ key: { sessionId: 1, instanceId: 1, year: 1, month: 1, day: 1 } },
@@ -1033,55 +1031,53 @@ export class SessionsRaw extends BaseRaw<ISession> implements ISessionsModel {
 			users: number;
 		}[]
 	> {
-		return this.col
-			.aggregate<{
-				day: number;
-				month: number;
-				year: number;
-				usersList: IUser['_id'][];
-				users: number;
-			}>([
-				{
-					$match: {
-						...matchBasedOnDate(start, end),
-						type: 'user_daily',
-						mostImportantRole: { $ne: 'anonymous' },
+		return this.aggregate<{
+			day: number;
+			month: number;
+			year: number;
+			usersList: IUser['_id'][];
+			users: number;
+		}>([
+			{
+				$match: {
+					...matchBasedOnDate(start, end),
+					type: 'user_daily',
+					mostImportantRole: { $ne: 'anonymous' },
+				},
+			},
+			{
+				$group: {
+					_id: {
+						...getProjectionFullDate(),
+						userId: '$userId',
 					},
 				},
-				{
-					$group: {
-						_id: {
-							...getProjectionFullDate(),
-							userId: '$userId',
-						},
-					},
-				},
-				{
-					$group: {
-						_id: {
-							...getProjectionByFullDate(),
-						},
-						usersList: {
-							$addToSet: '$_id.userId',
-						},
-						users: { $sum: 1 },
-					},
-				},
-				{
-					$project: {
-						_id: 0,
+			},
+			{
+				$group: {
+					_id: {
 						...getProjectionByFullDate(),
-						usersList: 1,
-						users: 1,
 					},
-				},
-				{
-					$sort: {
-						...getSortByFullDate(),
+					usersList: {
+						$addToSet: '$_id.userId',
 					},
+					users: { $sum: 1 },
 				},
-			])
-			.toArray();
+			},
+			{
+				$project: {
+					_id: 0,
+					...getProjectionByFullDate(),
+					usersList: 1,
+					users: 1,
+				},
+			},
+			{
+				$sort: {
+					...getSortByFullDate(),
+				},
+			},
+		]).toArray();
 	}
 
 	async getBusiestTimeWithinHoursPeriod({ start, end, groupSize }: DateRange & { groupSize: number }): Promise<
@@ -1120,12 +1116,10 @@ export class SessionsRaw extends BaseRaw<ISession> implements ISessionsModel {
 				hour: -1,
 			},
 		};
-		return this.col
-			.aggregate<{
-				hour: number;
-				users: number;
-			}>([match, rangeProject, unwind, groups.listGroup, groups.countGroup, presentationProject, sort])
-			.toArray();
+		return this.aggregate<{
+			hour: number;
+			users: number;
+		}>([match, rangeProject, unwind, groups.listGroup, groups.countGroup, presentationProject, sort]).toArray();
 	}
 
 	async getTotalOfSessionsByDayBetweenDates({ start, end }: DestructuredRange): Promise<
@@ -1136,40 +1130,38 @@ export class SessionsRaw extends BaseRaw<ISession> implements ISessionsModel {
 			users: number;
 		}[]
 	> {
-		return this.col
-			.aggregate<{
-				day: number;
-				month: number;
-				year: number;
-				users: number;
-			}>([
-				{
-					$match: {
-						...matchBasedOnDate(start, end),
-						type: 'user_daily',
-						mostImportantRole: { $ne: 'anonymous' },
-					},
+		return this.aggregate<{
+			day: number;
+			month: number;
+			year: number;
+			users: number;
+		}>([
+			{
+				$match: {
+					...matchBasedOnDate(start, end),
+					type: 'user_daily',
+					mostImportantRole: { $ne: 'anonymous' },
 				},
-				{
-					$group: {
-						_id: { ...getProjectionFullDate() },
-						users: { $sum: 1 },
-					},
+			},
+			{
+				$group: {
+					_id: { ...getProjectionFullDate() },
+					users: { $sum: 1 },
 				},
-				{
-					$project: {
-						_id: 0,
-						...getProjectionByFullDate(),
-						users: 1,
-					},
+			},
+			{
+				$project: {
+					_id: 0,
+					...getProjectionByFullDate(),
+					users: 1,
 				},
-				{
-					$sort: {
-						...getSortByFullDate(),
-					},
+			},
+			{
+				$sort: {
+					...getSortByFullDate(),
 				},
-			])
-			.toArray();
+			},
+		]).toArray();
 	}
 
 	async getTotalOfSessionByHourAndDayBetweenDates({ start, end }: DateRange): Promise<
@@ -1219,15 +1211,13 @@ export class SessionsRaw extends BaseRaw<ISession> implements ISessionsModel {
 			},
 		};
 
-		return this.col
-			.aggregate<{
-				hour: number;
-				day: number;
-				month: number;
-				year: number;
-				users: number;
-			}>([match, rangeProject, unwind, groups.listGroup, groups.countGroup, presentationProject, sort])
-			.toArray();
+		return this.aggregate<{
+			hour: number;
+			day: number;
+			month: number;
+			year: number;
+			users: number;
+		}>([match, rangeProject, unwind, groups.listGroup, groups.countGroup, presentationProject, sort]).toArray();
 	}
 
 	async getUniqueUsersOfYesterday(): Promise<UserSessionAggregationResult> {
@@ -1549,7 +1539,7 @@ export class SessionsRaw extends BaseRaw<ISession> implements ISessionsModel {
 			}
 		});
 
-		return this.col.bulkWrite(ops, { ordered: false });
+		return this.bulkWrite(ops, { ordered: false });
 	}
 
 	async updateDailySessionById(_id: ISession['_id'], record: Partial<ISession>): Promise<UpdateResult> {

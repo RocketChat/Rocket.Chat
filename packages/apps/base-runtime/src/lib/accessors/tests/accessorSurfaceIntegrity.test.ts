@@ -5,9 +5,9 @@ import type { IMessage } from '@rocket.chat/apps-engine/definition/messages';
 import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 
-import { createRecordingSender } from './helpers/parityHarness';
 import { AppObjectRegistry } from '../../../AppObjectRegistry';
 import { AppAccessors } from '../mod';
+import { createRecordingSender } from './helpers/parityHarness';
 
 /**
  * Guards the *wiring* of `AppAccessors`, not the behavior of any single accessor.

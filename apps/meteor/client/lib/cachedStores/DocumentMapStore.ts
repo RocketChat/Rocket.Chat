@@ -270,7 +270,10 @@ export const createDocumentMapStore = <T extends { _id: string }>({ onInvalidate
 			const affected: T[] = [];
 			set((state) => {
 				const records = new Map(state.records);
-				if (onInvalidate) affected.push(state.records.get(key)!);
+				const record = state.records.get(key);
+				if (onInvalidate && record) {
+					affected.push(record);
+				}
 				records.delete(key);
 				return { records };
 			});
@@ -300,7 +303,7 @@ export const createDocumentMapStore = <T extends { _id: string }>({ onInvalidate
 
 			const records = new Map<T['_id'], T>();
 
-			for await (const record of get().records.values()) {
+			for (const record of get().records.values()) {
 				if (predicate(record)) {
 					const newRecord = await modifier(record);
 					records.set(normalizeId(newRecord._id), newRecord);

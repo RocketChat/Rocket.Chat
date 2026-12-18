@@ -4,11 +4,11 @@ import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { useLogout } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
+import { useUserDropdownAppsActionButtons } from '../../../../hooks/useUserDropdownAppsActionButtons';
 import UserMenuHeader from '../UserMenuHeader';
 import { useAccountItems } from './useAccountItems';
 import { useKeyboardShortcutsModalHandler } from './useKeyboardShortcutsModalHandler';
 import { useStatusItems } from './useStatusItems';
-import { useUserDropdownAppsActionButtons } from '../../../../hooks/useUserDropdownAppsActionButtons';
 
 export const useUserMenu = (user: IUser) => {
 	const { t } = useTranslation();

@@ -1,9 +1,6 @@
-import { Button } from '@rocket.chat/fuselage';
-import type { ButtonHTMLAttributes } from 'react';
+import { Button, type ButtonProps } from '@rocket.chat/fuselage';
 
-export type VideoConfMessageButtonProps = { primary?: boolean } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'is'>;
+export type VideoConfMessageButtonProps = Omit<ButtonProps, 'is' | 'size'>;
 
-const VideoConfMessageButton = ({ primary, ...props }: VideoConfMessageButtonProps) => (
-	<Button {...props} marginInline={4} size='small' variant={primary ? 'primary' : undefined} />
-);
+const VideoConfMessageButton = ({ variant, ...props }: VideoConfMessageButtonProps) => <Button {...props} size='small' variant={variant} />;
 export default VideoConfMessageButton;

@@ -4,15 +4,16 @@ import { MediaCallNegotiations, MediaCalls } from '@rocket.chat/models';
 import type { SipMessage, SrfRequest, SrfResponse } from 'drachtio-srf';
 import type Srf from 'drachtio-srf';
 
-import { BaseSipCall } from './BaseSipCall';
 import { SIP_CALL_FEATURES } from '../../constants';
+import { CallRejectedError } from '../../definition/common';
 import { logger } from '../../logger';
 import { BroadcastActorAgent } from '../../server/BroadcastAgent';
 import { mediaCallDirector } from '../../server/CallDirector';
 import { getMediaCallServer } from '../../server/injection';
-import type { SipServerSession } from '../Session';
 import { SipError, SipErrorCodes } from '../errorCodes';
+import type { SipServerSession } from '../Session';
 import { parseDiversionHeader } from '../utils/parseDiversionHeader';
+import { BaseSipCall } from './BaseSipCall';
 
 export class IncomingSipCall extends BaseSipCall {
 	constructor(
@@ -57,7 +58,7 @@ export class IncomingSipCall extends BaseSipCall {
 			throw new SipError(SipErrorCodes.TEMPORARILY_UNAVAILABLE);
 		}
 
-		const caller = await this.getCallerContactFromInvite(session.sessionId, req);
+		const caller = await this.getCallerContactFromInvite(session.sessionId, req, callee.id);
 		logger.debug({ msg: 'incoming call from', callerContact: caller });
 
 		const divertedBy = await this.getDiversionContactFromInvite(req);
@@ -81,15 +82,25 @@ export class IncomingSipCall extends BaseSipCall {
 			throw new SipError(SipErrorCodes.NOT_FOUND, 'Callee agent not found');
 		}
 
-		const call = await mediaCallDirector.createCall({
-			caller,
-			callee,
-			callerAgent,
-			calleeAgent,
-			features: SIP_CALL_FEATURES,
-			...(divertedBy && { divertedBy }),
-			sipCallId: req.get('Call-ID'),
-		});
+		const call = await mediaCallDirector
+			.createCall({
+				caller,
+				callee,
+				callerAgent,
+				calleeAgent,
+				features: SIP_CALL_FEATURES,
+				...(divertedBy && { divertedBy }),
+				sipCallId: req.get('Call-ID'),
+			})
+			.catch((err) => {
+				// An incoming invite needs an answer, and only SipErrors are forwarded to it
+				if (err instanceof CallRejectedError) {
+					logger.debug({ msg: 'incoming sip call was rejected', reason: err.callRejectedReason });
+					throw new SipError(SipErrorCodes.FORBIDDEN, err.message);
+				}
+
+				throw err;
+			});
 
 		const negotiationId = await mediaCallDirector.startNewNegotiation(call, 'caller', webrtcOffer);
 
@@ -333,15 +344,19 @@ export class IncomingSipCall extends BaseSipCall {
 		};
 	}
 
-	private static async getCallerContactFromInvite(sessionId: string, req: SrfRequest): Promise<MediaCallSignedContact<'sip'>> {
+	private static async getCallerContactFromInvite(
+		sessionId: string,
+		req: SrfRequest,
+		calleeId: string,
+	): Promise<MediaCallSignedContact<'sip'>> {
 		logger.debug({ msg: 'IncomingSipCall.getCallerContactFromInvite' });
 
-		const displayName = req.callingName || undefined;
 		const sipExtension = req.callingNumber;
+		const contactName = await this.getContactNameForCallee(calleeId, sipExtension);
 
 		const defaultContactInfo: MediaCallContactInformation = {
 			sipExtension,
-			displayName: displayName || sipExtension,
+			displayName: contactName || req.callingName || sipExtension,
 		};
 
 		const contact = await mediaCallDirector.cast.getContactForExtensionNumber(sipExtension, { requiredType: 'sip' }, defaultContactInfo);
@@ -359,5 +374,18 @@ export class IncomingSipCall extends BaseSipCall {
 			contractId: sessionId,
 			...defaultContactInfo,
 		};
+	}
+
+	private static async getContactNameForCallee(calleeId: string, sipExtension: string): Promise<string | undefined> {
+		if (!sipExtension) {
+			return undefined;
+		}
+
+		return getMediaCallServer()
+			.resolveCallerName(calleeId, sipExtension)
+			.catch((err) => {
+				logger.warn({ msg: 'Failed to resolve a caller name from the contacts of the called user', err });
+				return undefined;
+			});
 	}
 }

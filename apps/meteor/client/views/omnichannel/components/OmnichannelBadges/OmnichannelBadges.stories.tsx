@@ -3,10 +3,10 @@ import type { IRoom, ISubscription } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { Meta } from '@storybook/react';
 
-import OmnichannelBadges from './OmnichannelBadges';
 import { createFakeSubscription } from '../../../../../tests/mocks/data';
 import type { OmnichannelContextValue } from '../../../../contexts/OmnichannelContext';
 import { OmnichannelContext } from '../../../../contexts/OmnichannelContext';
+import OmnichannelBadges from './OmnichannelBadges';
 
 const meta = {
 	component: OmnichannelBadges,

@@ -2,9 +2,10 @@ import type { IEmailInbox } from '@rocket.chat/core-typings';
 import { EmailInbox, Users } from '@rocket.chat/models';
 import {
 	ajv,
-	isEmailInboxList,
 	isEmailInbox,
+	isEmailInboxList,
 	isEmailInboxSearch,
+	paginatedResponseProperties,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateNotFoundErrorResponse,
@@ -20,9 +21,7 @@ const paginatedEmailInboxesResponseSchema = ajv.compile<{ emailInboxes: IEmailIn
 	type: 'object',
 	properties: {
 		emailInboxes: { type: 'array', items: { $ref: '#/components/schemas/IEmailInbox' } },
-		total: { type: 'number' },
-		count: { type: 'number' },
-		offset: { type: 'number' },
+		...paginatedResponseProperties,
 		success: { type: 'boolean', enum: [true] },
 	},
 	required: ['emailInboxes', 'total', 'count', 'offset', 'success'],
@@ -32,6 +31,73 @@ const paginatedEmailInboxesResponseSchema = ajv.compile<{ emailInboxes: IEmailIn
 API.v1.get(
 	'email-inbox.list',
 	{
+		summary: 'List Email Inbox',
+		tags: ['Email Inbox'],
+		description: `Gets Omnichannel email inbox list.
+
+Permissions required:- \`manage-email-inbox\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|9.0.0   | Removed the \`fields\` and \`query\` parameters.       |
+|3.11.0-rc.0         | Added       |`,
+		examples: {
+			query: {
+				offset: 50,
+				count: 50,
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							emailInboxes: [
+								{
+									_id: '60197e8ff82d6c83b96c53ff',
+									active: false,
+									name: 'Rocket.Chat sample account',
+									email: 'info@rocket.chat',
+									description: '',
+									senderInfo: '',
+									department: 'GgYvrkAF63aeQmsh4',
+									smtp: {
+										server: 'smtp.gmail.com',
+										port: 465,
+										username: 'info@rocket.chat',
+										password: 'kkviepoenakbccwf',
+										secure: true,
+									},
+									imap: {
+										server: 'imap.gmail.com',
+										port: 993,
+										username: 'info@rocket.chat',
+										password: 'kkviepoenakbccwf',
+										secure: true,
+									},
+									_createdAt: '2021-02-02T16:32:15.069Z',
+									_updatedAt: '2021-09-06T17:43:49.257Z',
+									_createdBy: {
+										_id: 'JxemcN9PDCdfzJeZr',
+										username: 'renato.becker',
+									},
+								},
+							],
+							count: 1,
+							offset: 0,
+							total: 1,
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			offset:
+				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			count:
+				'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 		authRequired: true,
 		permissionsRequired: ['manage-email-inbox'],
 		query: isEmailInboxList,
@@ -44,8 +110,8 @@ API.v1.get(
 	},
 	async function action() {
 		const { offset, count } = await getPaginationItems(this.queryParams);
-		const { sort, query } = await this.parseJsonQuery();
-		const emailInboxes = await findEmailInboxes({ query, pagination: { offset, count, sort } });
+		const { sort } = await this.parseJsonQuery();
+		const emailInboxes = await findEmailInboxes({ pagination: { offset, count, sort } });
 
 		return API.v1.success(emailInboxes);
 	},
@@ -54,6 +120,67 @@ API.v1.get(
 API.v1.post(
 	'email-inbox',
 	{
+		summary: 'Set Email Inbox',
+		tags: ['Email Inbox'],
+		description: `Configure the Omnichannel email inbox for your server.
+
+Permissions required:- \`manage-email-inbox\`
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|3.11.0-rc.0         | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						name: 'new email',
+						email: 'mdyemaasil@rocket.chat',
+						active: false,
+						description: 'This email has been set',
+						senderInfo: 'email sender',
+						department: 'awesome department',
+						smtp: {
+							password: '10fae4dc374fb87d',
+							port: 25,
+							secure: true,
+							server: 'smtp.mailtrap.io',
+							username: 'b5ef5safd6cb806c',
+						},
+						imap: {
+							password: '10fae4374sdfb87d',
+							port: 993,
+							secure: true,
+							server: 'imap.mailtrap.io',
+							username: 'b5ef5aafd6cb806c',
+						},
+					},
+				},
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							_id: 'JdVkn_dkOlms_',
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Duplicate': {
+						value: {
+							success: false,
+							error: 'E11000 duplicate key error index: rocketchat.rocketchat_email_inbox.$email_1 dup key: { : "mdyemail@rocket.chat" }',
+						},
+					},
+					'Invalid Inbox': {
+						value: {
+							success: false,
+							error: 'error-invalid-email-inbox',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		permissionsRequired: ['manage-email-inbox'],
 		body: isEmailInbox,
@@ -115,6 +242,65 @@ API.v1.post(
 API.v1.get(
 	'email-inbox/:_id',
 	{
+		summary: 'Get Email Inbox by ID',
+		tags: ['Email Inbox'],
+		description: `Gets Omnichannel email inbox by ID.
+
+Permissions required: \`manage-email-inbox\`
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|5.3.0       | Not Found Error Added       |
+|3.11.0-rc.0         | Added       |`,
+		examples: {
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							_id: '60197e8ff82d6c83b96c53ff',
+							active: false,
+							name: 'Rocket.Chat sample account',
+							email: 'info@rocket.chat',
+							description: '',
+							senderInfo: '',
+							department: 'GgYvrkAF63aeQmsh4',
+							smtp: {
+								server: 'smtp.gmail.com',
+								port: 465,
+								username: 'info@rocket.chat',
+								password: 'kkviepoenakbccwf',
+								secure: true,
+							},
+							imap: {
+								server: 'imap.gmail.com',
+								port: 993,
+								username: 'info@rocket.chat',
+								password: 'kkviepoenakbccwf',
+								secure: true,
+							},
+							_createdAt: '2021-02-02T16:32:15.069Z',
+							_updatedAt: '2021-09-06T17:43:49.257Z',
+							_createdBy: {
+								_id: 'JxemcN9PDCdfzJeZr',
+								username: 'ren.be',
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Resource not found': {
+						value: {
+							success: false,
+							error: 'Resource not found',
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			_id: 'Enter the email inbox ID.',
+		},
 		authRequired: true,
 		permissionsRequired: ['manage-email-inbox'],
 		response: {
@@ -158,6 +344,38 @@ API.v1.get(
 API.v1.delete(
 	'email-inbox/:_id',
 	{
+		summary: 'Delete Email Inbox by ID',
+		tags: ['Email Inbox'],
+		description: `Delete Omnichannel email inbox using ID.
+
+Permissions required: \`manage-email-inbox\`
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|3.11.0-rc.0         | Added       |`,
+		examples: {
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							_id: '61717dd1066bc500096cb36d',
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Email not found': {
+						value: {
+							success: false,
+							error: 'Resource not found',
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			_id: 'Enter the email inbox ID.',
+		},
 		authRequired: true,
 		permissionsRequired: ['manage-email-inbox'],
 		response: {
@@ -191,6 +409,62 @@ API.v1.delete(
 API.v1.get(
 	'email-inbox.search',
 	{
+		summary: 'Search Email Inbox',
+		tags: ['Email Inbox'],
+		description: `Searches Omnichannel email inbox by email address.
+
+Permissions required: \`manage-email-inbox\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|3.11.0-rc.0         | Added       |`,
+		examples: {
+			query: {
+				email: 'info@rockt.chat',
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							emailInbox: {
+								_id: '60197e8ff82d6c83b96c53ff',
+								active: false,
+								name: 'Rocket.Chat sample account',
+								email: 'info@rocket.chat',
+								description: '',
+								senderInfo: '',
+								department: 'GgYvrkAF63aeQmsh4',
+								smtp: {
+									server: 'smtp.gmail.com',
+									port: 465,
+									username: 'info@rocket.chat',
+									password: 'kkviepoenakbccwf',
+									secure: true,
+								},
+								imap: {
+									server: 'imap.gmail.com',
+									port: 993,
+									username: 'info@rocket.chat',
+									password: 'kkviepoenakbccwf',
+									secure: true,
+								},
+								_createdAt: '2021-02-02T16:32:15.069Z',
+								_updatedAt: '2021-09-06T17:43:49.257Z',
+								_createdBy: {
+									_id: 'JxemcN9PDCdfzJeZr',
+									username: 'renato.becker',
+								},
+							},
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			email: 'Enter the email inbox address.',
+		},
 		authRequired: true,
 		permissionsRequired: ['manage-email-inbox'],
 		query: isEmailInboxSearch,
@@ -221,6 +495,38 @@ API.v1.get(
 API.v1.post(
 	'email-inbox.send-test/:_id',
 	{
+		summary: 'Send Test Email',
+		tags: ['Email Inbox'],
+		description: `Send a test email from an Omnichannel email inbox to check its configuration. The workspace sends the email through the inbox's SMTP server to the verified email address of the authenticated user.
+
+The authenticated user must have a verified email address.
+
+A successful response means the workspace queued the email. It doesn't confirm that the email was delivered.
+
+Permission required: \`manage-email-inbox\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|3.11.0         | Added       |`,
+		examples: {
+			params: {
+				_id: '60197e8ff82d6c83b96c53ff',
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							_id: '60197e8ff82d6c83b96c53ff',
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			_id: 'Enter the email inbox ID.',
+		},
 		authRequired: true,
 		permissionsRequired: ['manage-email-inbox'],
 		response: {
