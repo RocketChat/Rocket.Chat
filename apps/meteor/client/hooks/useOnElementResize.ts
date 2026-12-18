@@ -22,7 +22,7 @@ export const useOnElementResize = (onResize: () => void) => {
 				size = sizeOf();
 				handleResize();
 			});
-			observer.observe(node);
+			observer.observe(node, { box: 'border-box' });
 			cleanupRef.current = () => observer.disconnect();
 		},
 		[handleResize],
