@@ -362,6 +362,21 @@ describe('ItemGroup', () => {
 });
 
 describe('ItemDisclosure', () => {
+	it('toggles without pressing the row it leads', async () => {
+		const onRowPress = jest.fn();
+		const onToggle = jest.fn();
+		render(
+			<Item onPress={onRowPress}>
+				<ItemDisclosure expanded={false} label='Engineering rooms' onPress={onToggle} />
+			</Item>,
+		);
+
+		await userEvent.click(screen.getByRole('button', { name: 'Engineering rooms' }));
+
+		expect(onToggle).toHaveBeenCalledTimes(1);
+		expect(onRowPress).not.toHaveBeenCalled();
+	});
+
 	it('keeps its column on the rows of the group that have none', () => {
 		render(
 			<ItemGroup>

@@ -76,6 +76,8 @@ const ItemDisclosure = (props: ItemDisclosureProps) => {
 
 	useEffect(() => registerDisclosure(id), [id, registerDisclosure]);
 
+	const press = pickWebPressHandlers(props);
+
 	return (
 		<ItemDisclosureFrame
 			className={cx(cxx('rcx-item__disclosure')({ collapsed: !expanded }), props.className)}
@@ -83,7 +85,11 @@ const ItemDisclosure = (props: ItemDisclosureProps) => {
 				<button
 					{...ariaAndDataAttributes(props)}
 					{...pickWebInteractionHandlers(props)}
-					{...pickWebPressHandlers(props)}
+					onClick={(event) => {
+						// Toggling the sub-list must not also press the row it leads
+						event.stopPropagation();
+						press.onClick?.(event);
+					}}
 					ref={props.ref as WebButtonRef}
 					id={props.id}
 					title={props.title}
