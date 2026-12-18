@@ -15,12 +15,18 @@ export const openDdpSession = (authToken: string) =>
 		const socket = new WebSocket(`${apiUrl.replace(/^http/, 'ws')}/websocket`);
 		sockets.push(socket);
 		const closed = new Promise<void>((resolveClosed) => socket.addEventListener('close', () => resolveClosed()));
-		const pending = new Map<string, (result: MethodResult) => void>();
 		let nextId = 0;
 		const call = (method: string, ...params: unknown[]) =>
 			new Promise<MethodResult>((resolveCall) => {
 				const id = String(++nextId);
-				pending.set(id, resolveCall);
+				const onResult = ({ data }: MessageEvent) => {
+					const message = JSON.parse(String(data));
+					if (message.msg === 'result' && message.id === id) {
+						socket.removeEventListener('message', onResult);
+						resolveCall(message);
+					}
+				};
+				socket.addEventListener('message', onResult);
 				socket.send(JSON.stringify({ msg: 'method', id, method, params }));
 			});
 		let id = '';
@@ -41,10 +47,6 @@ export const openDdpSession = (authToken: string) =>
 					return;
 				}
 				resolve({ id, closed, call });
-			}
-			if (message.msg === 'result') {
-				pending.get(message.id)?.(message);
-				pending.delete(message.id);
 			}
 		});
 	});
