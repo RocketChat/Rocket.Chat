@@ -2,6 +2,7 @@
 	"name": "@rocket.chat/ui-voip",
 	"version": "27.0.0",
 	"private": true,
+	"type": "module",
 	"exports": {
 		".": {
 			"types": "./dist/index.d.ts",

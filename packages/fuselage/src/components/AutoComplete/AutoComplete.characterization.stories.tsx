@@ -89,6 +89,23 @@ export const ClickFocusesTheInput: Story = {
 	},
 };
 
+export const FocusAloneLeavesTheListClosed: Story = {
+	render: () => <AutoComplete aria-label='Open' filter='' options={options} onChange={onChange} />,
+	play: async ({ canvasElement }) => {
+		stubResizeObserver();
+		const input = canvasElement.querySelector('input') as HTMLInputElement;
+
+		input.focus();
+		await expect(input).toHaveFocus();
+		// the list's visibility settles after a short debounce
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		await expect(body().queryByRole('listbox')).not.toBeInTheDocument();
+
+		storyRoot(canvasElement).click();
+		await expect(await body().findByRole('listbox')).toBeInTheDocument();
+	},
+};
+
 export const FilterAndSelect: Story = {
 	render: () => <Harness />,
 	play: async ({ canvasElement }) => {
