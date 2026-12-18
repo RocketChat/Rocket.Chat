@@ -76,7 +76,11 @@ const MarkupListItem = (props: MarkupListItemProps) => {
 			className={cx('rcx-markup-list-item', props.className)}
 			render={<li {...ariaAndDataAttributes(props)} id={props.id} value={props.value} />}
 		>
-			{marker && <MarkerFrame render={<span aria-hidden />}>{marker}</MarkerFrame>}
+			{marker && (
+				<MarkerFrame className='rcx-markup-list-item__marker' render={<span aria-hidden />}>
+					{marker}
+				</MarkerFrame>
+			)}
 			{props.children}
 		</ItemFrame>
 	);
