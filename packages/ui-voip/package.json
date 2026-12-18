@@ -43,7 +43,7 @@
 		"react-i18next": "~17.0.21"
 	},
 	"devDependencies": {
-		"@playwright/test": "~1.52.0",
+		"@playwright/test": "~1.66.0",
 		"@react-aria/visually-hidden": "^3.8.19",
 		"@rocket.chat/core-typings": "workspace:^",
 		"@rocket.chat/css-in-js": "workspace:~",

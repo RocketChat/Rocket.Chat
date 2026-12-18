@@ -41,7 +41,17 @@ export const forcePseudo = (element: Element, ...states: ForcedState[]) => {
 	};
 };
 
-export const computed = (element: Element, property: string) => getComputedStyle(element).getPropertyValue(property);
+export const computed = (element: Element, property: string) => {
+	const style = getComputedStyle(element);
+	const value = style.getPropertyValue(property);
+
+	// Flex alignment has equivalent spellings across browser versions.
+	if ((property === 'align-items' || property === 'justify-content') && (style.display === 'flex' || style.display === 'inline-flex')) {
+		return value.replace(/^flow-(start|end)$/, 'flex-$1');
+	}
+
+	return value;
+};
 
 /** Waits for the computed `property` of `element` to be `value`: the rewritten rules land after the render. */
 export const expectComputed = async (element: Element, property: string, value: string | RegExp) =>

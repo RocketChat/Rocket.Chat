@@ -15,14 +15,14 @@ type ViewState = Record<string, Record<string, unknown>>;
 /**
  * Types into the focused combobox, because a multi select drops its placeholder when its listbox opens.
  * Clicks only once the debounced search has replaced the unfiltered options, because a click while the list
- * changes is lost. Waits for the listbox to animate out after the pick, so its options cannot match the next pick.
+ * changes is lost. Waits for the previous listbox to disappear so its options cannot match the next pick.
  */
 const pickOption = async (page: Page, combobox: ReturnType<Page['getByPlaceholder']>, term: string, option: string | RegExp) => {
+	await expect(page.getByRole('listbox')).toHaveCount(0);
 	await combobox.click();
 	await page.keyboard.type(term);
 	await expect(page.getByRole('option').filter({ hasNotText: term })).toHaveCount(0);
 	await page.getByRole('option', { name: option, exact: typeof option === 'string' }).click();
-	await expect(page.getByRole('listbox')).toHaveCount(0);
 };
 
 test.describe.serial('Apps > UIKit components', () => {
@@ -138,7 +138,11 @@ test.describe.serial('Apps > UIKit components', () => {
 		const valueEntry = blockActionLog?.entries.find((e) => e.args[0] === 'block_action_value');
 		expect(JSON.parse(valueEntry?.args[1] ?? 'null')).toBe('user3');
 
-		await surface.getByRole('button', { name: 'Close' }).click();
+		// The modal can return focus to the accessory after the action completes.
+		const close = surface.getByRole('button', { name: 'Close' });
+		await close.focus();
+		await expect(page.getByRole('listbox')).toHaveCount(0);
+		await close.click();
 	});
 
 	test('should preselect the current conversation in a contextual bar', async ({ api, page }) => {
@@ -214,8 +218,7 @@ test.describe.serial('Apps > UIKit components', () => {
 		const table = message.getByRole('table');
 
 		await test.step('the table shows its header and rows', async () => {
-			// Playwright gives a `th` the columnheader role only with `scope="col"`.
-			await expect(table.getByRole('cell', { name: 'Service' })).toBeVisible();
+			await expect(table.getByRole('columnheader', { name: 'Service' })).toBeVisible();
 			await expect(table.getByRole('cell', { name: 'API' })).toBeVisible();
 			await expect(table.getByRole('cell', { name: '99.98%' })).toBeVisible();
 		});

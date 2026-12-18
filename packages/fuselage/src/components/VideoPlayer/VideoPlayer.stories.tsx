@@ -19,7 +19,7 @@ type Story = StoryObj<typeof VideoPlayer>;
 
 export const Default: Story = {
 	args: {
-		src: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm',
+		src: './media/flower.webm',
 		type: 'video/webm',
 	},
 };
