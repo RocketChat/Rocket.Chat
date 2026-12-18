@@ -1,8 +1,7 @@
 import { Button, Callout, Tag, Text } from '@rocket.chat/fuselage';
-import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
+import { useE2EESearchActions, useE2EESearchStatus, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import { useLocalSearchIndexRoomActions, useLocalSearchIndexStatus } from '../hooks/useLocalSearchIndexBackend';
 import LocalSearchIndexRoomPromptBody from '../layout/LocalSearchIndexRoomPromptBody';
 import LocalSearchIndexStatusPanel from '../layout/LocalSearchIndexStatusPanel';
 
@@ -10,13 +9,13 @@ import LocalSearchIndexStatusPanel from '../layout/LocalSearchIndexStatusPanel';
 const LocalSearchIndexRoomPrompt = ({ rid }: { rid: string }) => {
 	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
-	const { canIndexRoom, indexRoom: startIndexing, openSettings } = useLocalSearchIndexRoomActions(rid);
+	const { canIndexRoom, indexRoom: startIndexing, openSettings } = useE2EESearchActions();
 	// No index can open on this computer, so indexing the room cannot start: the warning of the search says why.
-	const unavailable = useLocalSearchIndexStatus() === 'unavailable';
+	const unavailable = useE2EESearchStatus() === 'unavailable';
 
 	// The desktop app refuses `indexRoom` without a user gesture, so the click handler calls it at once.
 	const indexRoom = () =>
-		void startIndexing().then((added) => {
+		void startIndexing(rid).then((added) => {
 			if (!added) dispatchToastMessage({ type: 'error', message: t('E2E_Local_Search_Index_Room_Failed') });
 		});
 

@@ -1,19 +1,38 @@
+import type { IMessage } from '@rocket.chat/core-typings';
 import type { E2EESearchHit } from '@rocket.chat/desktop-api';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
+import { E2EESearchContext } from '@rocket.chat/ui-contexts';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 
 import { expectListKeyboard } from '../../../../../../tests/mocks/utils/listContract';
 import { setMessageJumpQueryStringParameter } from '../../../../../lib/utils/setMessageJumpQueryStringParameter';
 import LocalMessageSearchResults from './LocalMessageSearchResults';
 
-const mockLoadedMessages = new Map<string, unknown>();
+const mockLoadedMessages = new Map<string, Pick<IMessage, '_id' | 'u'>>();
 
-jest.mock('../../../../../stores', () => ({
-	Messages: {
-		useStore: (selector: (state: { get: (id: string) => unknown }) => unknown) => selector({ get: (id) => mockLoadedMessages.get(id) }),
-	},
-}));
+const noStore = <T,>(value: T) => ({ get: () => value, subscribe: () => () => undefined });
+
+const withLoadedMessages = (children: ReactNode) => (
+	<E2EESearchContext.Provider
+		value={{
+			available: false,
+			canIndexRoom: false,
+			status: noStore('closed'),
+			settings: noStore(undefined),
+			progress: noStore(undefined),
+			indexVersion: noStore(0),
+			index: noStore(undefined),
+			queryLoadedMessageAuthor: (id) => noStore(mockLoadedMessages.get(id)?.u),
+			indexRoom: async () => false,
+			openSettings: () => undefined,
+			requestRoomCatchUp: () => undefined,
+		}}
+	>
+		{children}
+	</E2EESearchContext.Provider>
+);
 
 jest.mock('../../../../../lib/utils/setMessageJumpQueryStringParameter', () => ({
 	setMessageJumpQueryStringParameter: jest.fn(),
@@ -41,6 +60,7 @@ const renderResults = (
 ) =>
 	render(<LocalMessageSearchResults id='results' hits={hits} showUserAvatar={showUserAvatar} onEndReached={onEndReached} />, {
 		wrapper: mockAppRoot()
+			.wrap(withLoadedMessages)
 			.withSetting('UI_Use_Real_Name', useRealName)
 			.withRouter({
 				navigate,
@@ -68,7 +88,7 @@ describe('LocalMessageSearchResults', () => {
 				/>
 				<button type='button'>after</button>
 			</>,
-			{ wrapper: mockAppRoot().build() },
+			{ wrapper: mockAppRoot().wrap(withLoadedMessages).build() },
 		);
 
 		await expectListKeyboard(screen.getByRole('list'), screen.getAllByRole('button', { name: /needle/ })[0]);

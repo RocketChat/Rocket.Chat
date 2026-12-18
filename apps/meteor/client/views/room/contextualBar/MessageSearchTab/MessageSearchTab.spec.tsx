@@ -1,11 +1,16 @@
 import type { IMessage, IMessageSearchProvider, IUser } from '@rocket.chat/core-typings';
 import type { E2EESearchDoc, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
+import type { E2EESearchContextValue, E2EESearchIndex, E2EESearchSettings } from '@rocket.chat/ui-contexts';
+import { E2EESearchContext } from '@rocket.chat/ui-contexts';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 
 import { createFakeSearchIndexBackend } from '../../../../../tests/mocks/client/fakeSearchIndexBackend';
+import { toRoomCoverage } from '../../../../lib/e2eeSearch/roomCoverage';
 import type { SearchIndexProgress } from '../../../../lib/e2eeSearch/searchIndexScheduler';
+import { searchLocalIndex } from '../../../../lib/e2eeSearch/searchLocalIndex';
 import { toSearchDoc } from '../../../../lib/e2eeSearch/toSearchDoc';
 import MessageSearchTab from './MessageSearchTab';
 
@@ -27,6 +32,58 @@ const mockIndexVersion = {
 	},
 };
 
+const indexes = new WeakMap<ISearchIndexBackend, E2EESearchIndex>();
+let lastIndexId = 0;
+
+const toIndex = (backend: ISearchIndexBackend): E2EESearchIndex => {
+	let index = indexes.get(backend);
+	if (!index) {
+		index = {
+			id: ++lastIndexId,
+			search: (params) => searchLocalIndex(backend, params),
+			getRoomCoverage: async (rid) => toRoomCoverage(await backend.getRoomState(rid)),
+		};
+		indexes.set(backend, index);
+	}
+	return index;
+};
+
+let settingsSnapshot: E2EESearchSettings | undefined;
+
+// Each store reads the variables of the test, and a bump of the index version tells every store to read them again.
+const hostStore = <T,>(get: () => T) => ({
+	get,
+	subscribe: (listener: () => void) => {
+		mockIndexVersion.listeners.add(listener);
+		return () => mockIndexVersion.listeners.delete(listener);
+	},
+});
+
+const host: E2EESearchContextValue = {
+	available: true,
+	get canIndexRoom() {
+		return !!mockDesktopIndexRoom;
+	},
+	status: hostStore(() => (mockBackend ? 'open' : (mockIndexStatus ?? 'closed'))),
+	settings: hostStore(() => {
+		if (settingsSnapshot?.enabled !== mockIndexExpected || settingsSnapshot.rooms !== mockChosenRooms) {
+			settingsSnapshot = { enabled: mockIndexExpected, rooms: mockChosenRooms };
+		}
+		return settingsSnapshot;
+	}),
+	progress: hostStore(() => mockProgress),
+	indexVersion: hostStore(() => mockIndexVersion.value),
+	index: hostStore(() => (mockBackend ? toIndex(mockBackend) : undefined)),
+	queryLoadedMessageAuthor: () => ({ get: () => undefined, subscribe: () => () => undefined }),
+	indexRoom: (rid) => mockStartIndexing(rid),
+	openSettings: () => mockOpenSettings(),
+	requestRoomCatchUp: (rid) => mockRoomCatchUp(rid, true),
+};
+
+const withE2EESearch = (children: ReactNode) => <E2EESearchContext.Provider value={host}>{children}</E2EESearchContext.Provider>;
+
+const appRoot = () => mockAppRoot().wrap(withE2EESearch);
+
 const provider: IMessageSearchProvider = {
 	key: 'defaultProvider',
 	i18nLabel: 'Default_provider',
@@ -37,45 +94,6 @@ const provider: IMessageSearchProvider = {
 
 jest.mock('./hooks/useMessageSearchProviderQuery', () => ({
 	useMessageSearchProviderQuery: () => ({ data: provider, isSuccess: true, isError: false }),
-}));
-
-jest.mock('./hooks/useLocalSearchIndexBackend', () => ({
-	useLocalSearchIndexBackend: () => mockBackend,
-	useLocalSearchIndexStatus: () => (mockBackend ? 'open' : (mockIndexStatus ?? 'closed')),
-	useLocalSearchIndexRoomActions: jest.requireActual('./hooks/useLocalSearchIndexBackend').useLocalSearchIndexRoomActions,
-}));
-
-jest.mock('./hooks/useLocalSearchIndexProgress', () => ({
-	useLocalSearchIndexProgress: () => mockProgress,
-}));
-
-jest.mock('./hooks/useLocalSearchIndexChanges', () => ({
-	useLocalSearchIndexVersion: () =>
-		jest.requireActual<typeof import('react')>('react').useSyncExternalStore(
-			(listener: () => void) => {
-				mockIndexVersion.listeners.add(listener);
-				return () => mockIndexVersion.listeners.delete(listener);
-			},
-			() => mockIndexVersion.value,
-		),
-	useLocalSearchIndexRoomCatchUp: (rid: string, enabled: boolean) => mockRoomCatchUp(rid, enabled),
-}));
-
-jest.mock('./hooks/useLocalSearchIndexExpected', () => ({
-	useLocalSearchIndexExpected: () => mockIndexExpected,
-}));
-
-jest.mock('../../../../hooks/useE2EESearchSettings', () => ({
-	useE2EESearchSettings: () => ({ rooms: mockChosenRooms }),
-}));
-
-jest.mock('../../../../lib/e2ee/rocketchat.e2e', () => ({
-	startIndexingSearchRoom: (rid: string) => mockStartIndexing(rid),
-	e2eSearchIndexSettings: { openSettings: () => mockOpenSettings() },
-}));
-
-jest.mock('../../../../lib/e2eeSearch/desktopSearchIndexBackend', () => ({
-	getSearchIndexBackend: () => ({ indexRoom: mockDesktopIndexRoom }),
 }));
 
 let mockRoomEncrypted = true;
@@ -123,7 +141,7 @@ const message = (id: string, uid: string, date: Date, body: string): E2EESearchD
 
 const renderTab = (dispatchToast: (...args: unknown[]) => void = () => undefined) =>
 	render(<MessageSearchTab />, {
-		wrapper: mockAppRoot()
+		wrapper: appRoot()
 			.withToastMessageDispatch(dispatchToast)
 			.withUser(self)
 			.withSetting('PageSize', 10)
@@ -201,7 +219,7 @@ describe('MessageSearchTab local search', () => {
 			},
 		}));
 		render(<MessageSearchTab />, {
-			wrapper: mockAppRoot().withUser(self).withSetting('PageSize', 10).withMethod('rocketchatSearch.search', serverSearch).build(),
+			wrapper: appRoot().withUser(self).withSetting('PageSize', 10).withMethod('rocketchatSearch.search', serverSearch).build(),
 		});
 
 		await userEvent.type(screen.getByRole('textbox', { name: 'Search_Messages' }), 'note');
@@ -232,7 +250,7 @@ describe('MessageSearchTab local search', () => {
 			},
 		};
 		render(<MessageSearchTab />, {
-			wrapper: mockAppRoot()
+			wrapper: appRoot()
 				.withUser(self)
 				.withSetting('PageSize', 10)
 				.withMethod('rocketchatSearch.search', () => serverAnswer as never)
@@ -261,7 +279,7 @@ describe('MessageSearchTab local search', () => {
 			u: { _id: 'u-bob', username: 'bob' },
 		}));
 		render(<MessageSearchTab />, {
-			wrapper: mockAppRoot()
+			wrapper: appRoot()
 				.withUser(self)
 				.withSetting('PageSize', 10)
 				.withMethod('rocketchatSearch.search', () => ({ message: { docs: encryptedDocs as never[] } }))
@@ -292,7 +310,7 @@ describe('MessageSearchTab local search', () => {
 			},
 		}));
 		render(<MessageSearchTab />, {
-			wrapper: mockAppRoot().withUser(self).withSetting('PageSize', 10).withMethod('rocketchatSearch.search', serverSearch).build(),
+			wrapper: appRoot().withUser(self).withSetting('PageSize', 10).withMethod('rocketchatSearch.search', serverSearch).build(),
 		});
 
 		await userEvent.type(screen.getByRole('textbox', { name: 'Search_Messages' }), 'note on:15-05-2025');
@@ -329,8 +347,8 @@ describe('MessageSearchTab local search', () => {
 		await userEvent.type(screen.getByRole('textbox', { name: 'Search_Messages' }), 'note');
 		expect(await screen.findByRole('button', { name: /second note/ })).toBeInTheDocument();
 
-		// The index still holds the hits of the room: its removal from the index has not run yet. The settings mock is not a
-		// store, so a change of the index renders the tab again.
+		// The index still holds the hits of the room: its removal from the index has not run yet. A bump of the index version
+		// makes every store of the host read the settings again.
 		mockChosenRooms = [];
 		act(() => mockIndexVersion.bump());
 
@@ -526,7 +544,7 @@ describe('MessageSearchTab while the local index of this device is not open yet'
 			},
 		}));
 		render(<MessageSearchTab />, {
-			wrapper: mockAppRoot().withUser(self).withSetting('PageSize', 10).withMethod('rocketchatSearch.search', serverSearch).build(),
+			wrapper: appRoot().withUser(self).withSetting('PageSize', 10).withMethod('rocketchatSearch.search', serverSearch).build(),
 		});
 
 		await userEvent.type(screen.getByRole('textbox', { name: 'Search_Messages' }), 'note');
@@ -719,7 +737,7 @@ describe('MessageSearchTab in a room whose encryption was turned off', () => {
 			},
 		}));
 		render(<MessageSearchTab />, {
-			wrapper: mockAppRoot().withUser(self).withSetting('PageSize', 10).withMethod('rocketchatSearch.search', serverSearch).build(),
+			wrapper: appRoot().withUser(self).withSetting('PageSize', 10).withMethod('rocketchatSearch.search', serverSearch).build(),
 		});
 
 		await userEvent.type(screen.getByRole('textbox', { name: 'Search_Messages' }), 'note');

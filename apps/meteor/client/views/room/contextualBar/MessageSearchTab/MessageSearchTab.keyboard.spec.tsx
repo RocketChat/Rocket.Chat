@@ -36,31 +36,6 @@ jest.mock('../../MessageList/providers/MessageListProvider', () => ({
 	default: ({ children }: { children: ReactNode }) => children,
 }));
 
-// The room is not encrypted: the local search of encrypted messages stays out of this test.
-jest.mock('./hooks/useLocalSearchIndexBackend', () => ({
-	useLocalSearchIndexBackend: () => undefined,
-	useLocalSearchIndexStatus: () => 'closed',
-}));
-
-jest.mock('./hooks/useLocalSearchIndexChanges', () => ({
-	useLocalSearchIndexVersion: () => 0,
-	useLocalSearchIndexRoomCatchUp: () => undefined,
-}));
-
-jest.mock('./hooks/useLocalSearchIndexExpected', () => ({
-	useLocalSearchIndexExpected: () => false,
-}));
-
-jest.mock('../../../../hooks/useE2EESearchSettings', () => ({
-	useE2EESearchSettings: () => undefined,
-}));
-
-jest.mock('../../../../lib/e2ee/rocketchat.e2e', () => ({}));
-
-jest.mock('../../../../lib/e2eeSearch/desktopSearchIndexBackend', () => ({
-	getSearchIndexBackend: () => undefined,
-}));
-
 // Stands in for a room message: a focusable Fuselage message with a link inside it for Tab to walk.
 const MockMessage = ({ message }: { message: IMessage }) => (
 	<Message tabIndex={0} data-testid='message-row'>

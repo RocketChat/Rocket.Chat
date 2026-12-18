@@ -12,13 +12,13 @@ import {
 } from '@rocket.chat/fuselage';
 import { MessageAvatar } from '@rocket.chat/ui-avatar';
 import { useFormatDateAndTime, useFormatTime, useUserDisplayName } from '@rocket.chat/ui-client';
+import { useE2EESearchMessageAuthor } from '@rocket.chat/ui-contexts';
 import type { KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { getSearchHitAuthor } from '../../../../../lib/e2eeSearch/searchHitAuthor';
 import type { SearchListHit } from '../../../../../lib/e2eeSearch/serverSearchHits';
 import { setMessageJumpQueryStringParameter } from '../../../../../lib/utils/setMessageJumpQueryStringParameter';
-import { Messages } from '../../../../../stores';
 import { useGoToThread } from '../../../hooks/useGoToThread';
 import SearchSnippetText from './SearchSnippetText';
 
@@ -33,8 +33,8 @@ const LocalMessageSearchHit = ({ hit, showUserAvatar }: LocalMessageSearchHitPro
 	const formatTime = useFormatTime();
 	const formatDateAndTime = useFormatDateAndTime();
 	const goToThread = useGoToThread();
-	const loadedMessage = Messages.useStore((state) => state.get(hit.id));
-	const author = getSearchHitAuthor(hit, loadedMessage);
+	const loadedAuthor = useE2EESearchMessageAuthor(hit.id);
+	const author = getSearchHitAuthor(hit, loadedAuthor && { u: loadedAuthor });
 	const displayName = useUserDisplayName({ name: author.name, username: author.username });
 
 	const openMessage = () => {

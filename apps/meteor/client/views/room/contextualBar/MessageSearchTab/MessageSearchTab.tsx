@@ -12,8 +12,17 @@ import {
 	ContextualbarEmptyContent,
 	ContextualbarSkeletonContent,
 } from '@rocket.chat/ui-client';
-import type { TranslationKey } from '@rocket.chat/ui-contexts';
-import { useRoomToolbox, useUserPreference, useSetting, useUser } from '@rocket.chat/ui-contexts';
+import type { E2EESearchStatus, TranslationKey } from '@rocket.chat/ui-contexts';
+import {
+	useE2EESearchActions,
+	useE2EESearchIndex,
+	useE2EESearchSettings,
+	useE2EESearchStatus,
+	useRoomToolbox,
+	useUserPreference,
+	useSetting,
+	useUser,
+} from '@rocket.chat/ui-contexts';
 import { useState, memo, Fragment, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
@@ -22,12 +31,9 @@ import ListViewport from '../../../../components/ListViewport';
 import RoomMessage from '../../../../components/message/variants/RoomMessage';
 import SystemMessage from '../../../../components/message/variants/SystemMessage';
 import ResultsLiveRegion from '../../../../components/ResultsLiveRegion';
-import { useE2EESearchSettings } from '../../../../hooks/useE2EESearchSettings';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import { useMessageRowListNavigation } from '../../../../hooks/useMessageRowListNavigation';
-import { e2eSearchIndexSettings } from '../../../../lib/e2ee/rocketchat.e2e';
 import { parseLocalSearchQuery, withoutSearchOrder } from '../../../../lib/e2eeSearch/parseLocalSearchQuery';
-import type { SearchIndexStatus } from '../../../../lib/e2eeSearch/searchIndexSession';
 import { MAX_LOCAL_SEARCH_LIMIT } from '../../../../lib/e2eeSearch/searchLocalIndex';
 import { mergeSearchHits, toServerSearchHit } from '../../../../lib/e2eeSearch/serverSearchHits';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
@@ -39,9 +45,7 @@ import LocalSearchIndexRoomPrompt from './components/LocalSearchIndexRoomPrompt'
 import LocalSearchIndexStatus from './components/LocalSearchIndexStatus';
 import MessageSearchForm from './components/MessageSearchForm';
 import { canLoadMoreLocalHits, useLocalMessageSearchQuery } from './hooks/useLocalMessageSearchQuery';
-import { useLocalSearchIndexBackend, useLocalSearchIndexStatus } from './hooks/useLocalSearchIndexBackend';
-import { useLocalSearchIndexRoomCatchUp } from './hooks/useLocalSearchIndexChanges';
-import { useLocalSearchIndexExpected } from './hooks/useLocalSearchIndexExpected';
+import { useLocalSearchIndexRoomCatchUp } from './hooks/useLocalSearchIndexRoomCatchUp';
 import { useMessageSearchProviderQuery } from './hooks/useMessageSearchProviderQuery';
 import { useMessageSearchQuery } from './hooks/useMessageSearchQuery';
 import LocalSearchIndexStatusPanel from './layout/LocalSearchIndexStatusPanel';
@@ -53,7 +57,7 @@ const noIndexNotes = {
 	open: 'E2E_Local_Search_Index_Closed',
 	failed: 'E2E_Local_Search_Index_Failed',
 	unavailable: 'E2E_Local_Search_Unavailable',
-} as const satisfies Record<SearchIndexStatus, TranslationKey>;
+} as const satisfies Record<E2EESearchStatus, TranslationKey>;
 
 // TODO: Refactor this component to isolate the data from the visual
 const MessageSearchTab = () => {
@@ -73,22 +77,25 @@ const MessageSearchTab = () => {
 	const providerQuery = useMessageSearchProviderQuery();
 
 	const [{ searchText, globalSearch }, handleSearch] = useState({ searchText: '', globalSearch: false });
-	const indexBackend = useLocalSearchIndexBackend();
-	const indexExpected = useLocalSearchIndexExpected();
-	const indexStatus = useLocalSearchIndexStatus();
+	const index = useE2EESearchIndex();
+	const { available, openSettings } = useE2EESearchActions();
+	const searchSettings = useE2EESearchSettings();
+	// This device searches encrypted rooms in its local index: the user turned it on and the app has an index.
+	const indexExpected = searchSettings?.enabled === true && available;
+	const indexStatus = useE2EESearchStatus();
 	// The device indexes only the rooms that the user chose. Another encrypted room asks the user first.
-	const roomChosen = useE2EESearchSettings()?.rooms.includes(room._id) ?? false;
+	const roomChosen = searchSettings?.rooms.includes(room._id) ?? false;
 	// A chosen room keeps its encrypted messages in the index after its encryption is turned off, until the user leaves it.
 	const localRoom = !!room.encrypted || (roomChosen && !!subscription);
 	// A room that is not chosen has no hits in the index, also while a removal of its hits is still running.
-	const localBackend = localRoom && roomChosen ? indexBackend : undefined;
+	const localIndex = localRoom && roomChosen ? index : undefined;
 	// The local index finds the encrypted messages, and the server search finds the others.
-	const localSearch = !!localBackend || (localRoom && indexExpected);
-	const localQuery = useLocalMessageSearchQuery({ backend: localBackend, searchText, limit });
-	useLocalSearchIndexRoomCatchUp(room._id, !!localBackend);
+	const localSearch = !!localIndex || (localRoom && indexExpected);
+	const localQuery = useLocalMessageSearchQuery({ index: localIndex, searchText, limit });
+	useLocalSearchIndexRoomCatchUp(room._id, !!localIndex);
 	const canLoadMoreLocal = canLoadMoreLocalHits(localQuery, limit);
 	// With no open index, only the server search runs: the local part is done unless the index is still opening.
-	const localDone = localBackend ? localQuery.isSuccess || localQuery.isError : indexStatus !== 'opening';
+	const localDone = localIndex ? localQuery.isSuccess || localQuery.isError : indexStatus !== 'opening';
 	const {
 		isSuccess,
 		data: messageSearchData,
@@ -158,15 +165,15 @@ const MessageSearchTab = () => {
 				<ResultsLiveRegion shouldAnnounce={resultsShown && (!localSearch || hits.length > 0 || !showHitList)} itemCount={itemCount} />
 				{providerQuery.isSuccess && localSearch && (
 					<>
-						{roomChosen ? <LocalSearchIndexStatus backend={localBackend} rid={room._id} /> : <LocalSearchIndexRoomPrompt rid={room._id} />}
-						{!indexBackend && indexStatus !== 'opening' && (
+						{roomChosen ? <LocalSearchIndexStatus index={localIndex} rid={room._id} /> : <LocalSearchIndexRoomPrompt rid={room._id} />}
+						{!index && indexStatus !== 'opening' && (
 							<LocalSearchIndexStatusPanel>
 								<Callout
 									type='warning'
 									data-qa='local-search-index-unavailable'
 									actions={
 										indexStatus === 'unavailable' ? (
-											<Button size='small' onClick={() => e2eSearchIndexSettings.openSettings()}>
+											<Button size='small' onClick={openSettings}>
 												{t('E2E_Local_Search_Open_Settings')}
 											</Button>
 										) : undefined
@@ -176,7 +183,7 @@ const MessageSearchTab = () => {
 								</Callout>
 							</LocalSearchIndexStatusPanel>
 						)}
-						{searchText.trim() && (!localDone || (localBackend && localQuery.isPending) || isPending) && <Throbber />}
+						{searchText.trim() && (!localDone || (localIndex && localQuery.isPending) || isPending) && <Throbber />}
 						{searchText.trim() && localDone && !isPending && !showHitList && <ContextualbarEmptyContent title={t('No_results_found')} />}
 						{showHitList && (
 							<LocalMessageSearchResults
