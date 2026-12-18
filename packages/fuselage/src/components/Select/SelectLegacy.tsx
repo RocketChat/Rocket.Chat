@@ -67,7 +67,11 @@ function SelectLegacy({
 		setInternalValue(value || '');
 	}
 
-	const internalChangedByKeyboard = useStableCallback(([value]: OptionType) => {
+	const internalChangedByKeyboard = useStableCallback((option?: OptionType) => {
+		if (!option) {
+			return;
+		}
+		const [value] = option;
 		setInternalValue(value);
 		onChange(value as SelectOption[0]); // FIXME
 	});
