@@ -651,6 +651,13 @@ describe('MessageSearchTab in an encrypted room that this device does not index'
 		mockOpenSettings.mockClear();
 	});
 
+	it('shows no warning that the index is closed while the index is open', async () => {
+		renderTab();
+
+		expect(await screen.findByText('E2E_Local_Search_Room_Not_Chosen_Title')).toBeInTheDocument();
+		expect(screen.queryByText('E2E_Local_Search_Index_Closed')).not.toBeInTheDocument();
+	});
+
 	it('asks the user to index the room, and starts it on a click', async () => {
 		renderTab();
 

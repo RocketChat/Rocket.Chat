@@ -12,38 +12,26 @@ import {
 } from '@rocket.chat/fuselage';
 import { MessageAvatar } from '@rocket.chat/ui-avatar';
 import { useFormatDateAndTime, useFormatTime, useUserDisplayName } from '@rocket.chat/ui-client';
-import { useE2EESearchMessageAuthor } from '@rocket.chat/ui-contexts';
 import type { KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { getSearchHitAuthor } from '../../../../../lib/e2eeSearch/searchHitAuthor';
+import type { SearchHitAuthor } from '../../../../../lib/e2eeSearch/searchHitAuthor';
 import type { SearchListHit } from '../../../../../lib/e2eeSearch/serverSearchHits';
-import { setMessageJumpQueryStringParameter } from '../../../../../lib/utils/setMessageJumpQueryStringParameter';
-import { useGoToThread } from '../../../hooks/useGoToThread';
 import SearchSnippetText from './SearchSnippetText';
 
-type LocalMessageSearchHitProps = {
+export type LocalMessageSearchHitProps = {
 	hit: SearchListHit;
+	author: SearchHitAuthor;
 	showUserAvatar: boolean;
+	onOpen: () => void;
 };
 
 /** One hit of the local index, shown like a message: a click opens the message, in its thread for a thread reply. */
-const LocalMessageSearchHit = ({ hit, showUserAvatar }: LocalMessageSearchHitProps) => {
+const LocalMessageSearchHit = ({ hit, author, showUserAvatar, onOpen }: LocalMessageSearchHitProps) => {
 	const { t } = useTranslation();
 	const formatTime = useFormatTime();
 	const formatDateAndTime = useFormatDateAndTime();
-	const goToThread = useGoToThread();
-	const loadedAuthor = useE2EESearchMessageAuthor(hit.id);
-	const author = getSearchHitAuthor(hit, loadedAuthor && { u: loadedAuthor });
 	const displayName = useUserDisplayName({ name: author.name, username: author.username });
-
-	const openMessage = () => {
-		if (hit.tmid) {
-			goToThread({ rid: hit.rid, tmid: hit.tmid, msg: hit.id });
-			return;
-		}
-		void setMessageJumpQueryStringParameter(hit.id);
-	};
 
 	return (
 		<Message
@@ -51,11 +39,11 @@ const LocalMessageSearchHit = ({ hit, showUserAvatar }: LocalMessageSearchHitPro
 			role='button'
 			tabIndex={0}
 			title={t('Jump_to_message')}
-			onClick={openMessage}
+			onClick={onOpen}
 			onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
 				if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
 				event.preventDefault();
-				openMessage();
+				onOpen();
 			}}
 			data-qa='local-message-search-hit'
 		>

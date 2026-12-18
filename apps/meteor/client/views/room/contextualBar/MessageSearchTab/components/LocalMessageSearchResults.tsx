@@ -11,7 +11,7 @@ import type { SearchListHit } from '../../../../../lib/e2eeSearch/serverSearchHi
 import { LocalSearchResultList } from '../layout/LocalSearchResultList';
 import LocalSearchResultListFooter from '../layout/LocalSearchResultListFooter';
 import LocalSearchResultListItem from '../layout/LocalSearchResultListItem';
-import LocalMessageSearchHit from './LocalMessageSearchHit';
+import LocalMessageSearchHitWithData from './LocalMessageSearchHitWithData';
 
 type LocalMessageSearchResultsProps = {
 	id: string;
@@ -84,7 +84,7 @@ const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached, loa
 					return (
 						<LocalSearchResultListItem key={hit.id}>
 							{newDay && <MessageDivider>{formatDate(hit.ts)}</MessageDivider>}
-							<LocalMessageSearchHit hit={hit} showUserAvatar={showUserAvatar} />
+							<LocalMessageSearchHitWithData hit={hit} showUserAvatar={showUserAvatar} />
 						</LocalSearchResultListItem>
 					);
 				})}

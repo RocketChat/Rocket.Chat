@@ -1,29 +1,25 @@
 import { Callout, Text } from '@rocket.chat/fuselage';
 import { useFormatDateAndTime } from '@rocket.chat/ui-client';
-import type { E2EESearchIndex, E2EESearchProgress } from '@rocket.chat/ui-contexts';
-import { useE2EESearchProgress } from '@rocket.chat/ui-contexts';
+import type { E2EESearchProgress, E2EESearchRoomCoverage } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import { useLocalSearchIndexRoomCoverage } from '../hooks/useLocalSearchIndexRoomCoverage';
 import LocalSearchIndexStatusPanel from '../layout/LocalSearchIndexStatusPanel';
 
 // A stopped run (a full index) leaves rooms as incomplete as a running one: the user must not read the results as complete.
 const hasRoomsLeft = (progress: E2EESearchProgress | undefined): progress is E2EESearchProgress =>
 	!!progress && progress.status !== 'done' && progress.roomsDone < progress.rooms;
 
-type LocalSearchIndexStatusProps = {
-	index: E2EESearchIndex | undefined;
-	rid: string;
+export type LocalSearchIndexStatusProps = {
+	progress: E2EESearchProgress | undefined;
+	coverage: E2EESearchRoomCoverage | undefined;
 };
 
 /**
  * The state of the local search index for this room, above the local search results.
  */
-const LocalSearchIndexStatus = ({ index, rid }: LocalSearchIndexStatusProps) => {
+const LocalSearchIndexStatus = ({ progress, coverage }: LocalSearchIndexStatusProps) => {
 	const { t } = useTranslation();
 	const formatDateAndTime = useFormatDateAndTime();
-	const progress = useE2EESearchProgress();
-	const coverage = useLocalSearchIndexRoomCoverage(index, rid, !!progress);
 	const roomPending = hasRoomsLeft(progress) && coverage?.done === false;
 	const roomIndexed = coverage?.done === true && coverage.limitedSince === undefined;
 	const limitedSince = coverage?.done ? coverage.limitedSince : undefined;
