@@ -7,6 +7,15 @@ import type { ReactNode } from 'react';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
 import RoomListCollapser from './RoomListCollapser';
 
+jest.mock('../categories/ArchivedGroupMenu', () => ({
+	__esModule: true,
+	default: () => (
+		<button type='button' aria-label='Archived options'>
+			archived menu
+		</button>
+	),
+}));
+
 jest.mock('../categories/CategoryMenu', () => ({
 	__esModule: true,
 	default: () => (
@@ -25,6 +34,7 @@ const makeGroup = (collapsed: boolean, unread = 0, key = 'Channels') =>
 		keepUnreadsOnTop: false,
 		collapsed,
 		rooms: [],
+		allRooms: [],
 		unreadInfo: { userMentions: 0, groupMentions: 0, unread, tunread: [], tunreadUser: [] },
 	}) as unknown as SidebarRoomListGroup;
 
@@ -38,7 +48,16 @@ const ListWrapper = ({ children }: { children: ReactNode }) => (
 
 const renderCollapser = (group: SidebarRoomListGroup, onClick = jest.fn()) =>
 	render(
-		<RoomListCollapser group={group} canMoveUp={false} canMoveDown={false} onMoveUp={jest.fn()} onMoveDown={jest.fn()} onClick={onClick} />,
+		<RoomListCollapser
+			group={group}
+			canMoveUp={false}
+			canMoveDown={false}
+			onMoveUp={jest.fn()}
+			onMoveDown={jest.fn()}
+			onToggleInactive={jest.fn()}
+			onActivityFilterChange={jest.fn()}
+			onClick={onClick}
+		/>,
 		{ wrapper: ListWrapper },
 	);
 
@@ -81,6 +100,8 @@ describe('RoomListCollapser', () => {
 				canMoveDown={false}
 				onMoveUp={jest.fn()}
 				onMoveDown={jest.fn()}
+				onToggleInactive={jest.fn()}
+				onActivityFilterChange={jest.fn()}
 				onClick={jest.fn()}
 			/>,
 		);
@@ -131,5 +152,154 @@ describe('RoomListCollapser', () => {
 
 		const results = await axe(container);
 		expect(results).toHaveNoViolations();
+	});
+});
+
+const makeFilteredGroup = (overrides: Partial<SidebarRoomListGroup> = {}): SidebarRoomListGroup =>
+	({
+		...makeGroup(false),
+		activityFilterHours: 24 * 7,
+		inactiveCount: 4,
+		showingInactive: false,
+		empty: false,
+		...overrides,
+	}) as SidebarRoomListGroup;
+
+const FilterAppRoot = mockAppRoot()
+	.withTranslations('en', 'core', {
+		Activity_filter_label: '{{window}}, filter: {{filter}}',
+		Activity_filter_window_days_one: '{{count}}d',
+		Activity_filter_window_days_other: '{{count}}d',
+		Last_24_hours: 'Last 24 hours',
+		Last_7_days: 'Last 7 days',
+		Show_inactive_one: 'Show {{count}} inactive',
+		Show_inactive_other: 'Show {{count}} inactive',
+		Hide_inactive: 'Hide inactive',
+		No_inactive_rooms_hidden: 'No inactive rooms hidden',
+	})
+	.build();
+
+const FilterListWrapper = ({ children }: { children: ReactNode }) => (
+	<FilterAppRoot>
+		<div role='list'>{children}</div>
+	</FilterAppRoot>
+);
+
+const renderFilteredCollapser = (overrides: Partial<SidebarRoomListGroup> = {}, { noncollapsible = false } = {}) => {
+	const handlers = { onClick: jest.fn(), onToggleInactive: jest.fn(), onActivityFilterChange: jest.fn() };
+
+	render(
+		<RoomListCollapser
+			group={makeFilteredGroup(overrides)}
+			canMoveUp
+			canMoveDown
+			onMoveUp={jest.fn()}
+			onMoveDown={jest.fn()}
+			noncollapsible={noncollapsible}
+			{...handlers}
+		/>,
+		{ wrapper: FilterListWrapper },
+	);
+
+	return handlers;
+};
+
+const getChip = () => screen.getByRole('button', { name: '7d, filter: Last 7 days' });
+
+describe('the archived placeholder', () => {
+	const makeArchivedGroup = () =>
+		({
+			...makeGroup(true, 0),
+			key: 'Archived',
+			title: 'Archived',
+			translateTitle: true,
+			empty: true,
+		}) as SidebarRoomListGroup;
+
+	it('is listed collapsed as an empty group, with its own menu and no chip or badge', async () => {
+		renderCollapser(makeArchivedGroup());
+
+		expect(screen.getByRole('button', { name: /Archived/ })).toHaveAttribute('aria-expanded', 'false');
+		expect(screen.queryByRole('button', { name: /Filter/ })).not.toBeInTheDocument();
+		expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+		await userEvent.hover(screen.getByRole('button', { name: /Archived/ }));
+
+		expect(await screen.findByRole('button', { name: 'Archived options' })).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Options' })).not.toBeInTheDocument();
+	});
+
+	it('still folds and unfolds', async () => {
+		const onClick = jest.fn();
+		renderCollapser(makeArchivedGroup(), onClick);
+
+		await userEvent.click(screen.getByRole('button', { name: /Archived/ }));
+
+		expect(onClick).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('the activity filter chip', () => {
+	it.each([
+		{ showingInactive: false, pressed: 'true', title: 'Show 4 inactive' },
+		{ showingInactive: true, pressed: 'false', title: 'Hide inactive' },
+	])('is pressed $pressed with title "$title" when showingInactive is $showingInactive', ({ showingInactive, pressed, title }) => {
+		renderFilteredCollapser({ showingInactive });
+
+		expect(getChip()).toHaveAttribute('aria-pressed', pressed);
+		expect(getChip()).toHaveAttribute('title', title);
+	});
+
+	it('toggles the filter without collapsing the group', async () => {
+		const { onClick, onToggleInactive } = renderFilteredCollapser();
+
+		await userEvent.click(getChip());
+
+		expect(onToggleInactive).toHaveBeenCalledTimes(1);
+		expect(onClick).not.toHaveBeenCalled();
+	});
+
+	it('stays as a sign, disabled, when the filter hides nothing', () => {
+		renderFilteredCollapser({ inactiveCount: 0 });
+
+		expect(getChip()).toBeDisabled();
+		expect(getChip()).toHaveAttribute('aria-pressed', 'true');
+		expect(getChip()).toHaveAttribute('title', 'No inactive rooms hidden');
+	});
+
+	it('is absent when the group has no filter', () => {
+		renderFilteredCollapser({ activityFilterHours: undefined });
+
+		expect(screen.queryByRole('button', { name: /filter:/i })).not.toBeInTheDocument();
+	});
+
+	it('is absent while the group is collapsed', () => {
+		renderFilteredCollapser({ collapsed: true });
+
+		expect(screen.queryByRole('button', { name: /filter:/i })).not.toBeInTheDocument();
+	});
+
+	it('is absent while a search lists every match', () => {
+		renderFilteredCollapser({}, { noncollapsible: true });
+
+		expect(screen.queryByRole('button', { name: /filter:/i })).not.toBeInTheDocument();
+	});
+
+	it('has no a11y violations', async () => {
+		const { container } = render(
+			<RoomListCollapser
+				group={makeFilteredGroup()}
+				canMoveUp
+				canMoveDown
+				onMoveUp={jest.fn()}
+				onMoveDown={jest.fn()}
+				onToggleInactive={jest.fn()}
+				onActivityFilterChange={jest.fn()}
+				onClick={jest.fn()}
+			/>,
+			{ wrapper: FilterListWrapper },
+		);
+
+		expect(await axe(container)).toHaveNoViolations();
 	});
 });

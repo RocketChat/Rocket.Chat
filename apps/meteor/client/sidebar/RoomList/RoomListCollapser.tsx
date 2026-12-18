@@ -3,9 +3,12 @@ import { useDeferredMenuMount } from '@rocket.chat/ui-client';
 import type { HTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import ArchivedGroupMenu from '../categories/ArchivedGroupMenu';
 import CategoryMenu from '../categories/CategoryMenu';
+import { SIDEBAR_ARCHIVED_GROUP_KEY } from '../hooks/useCategoryList';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
+import RoomListActivityFilterChip from './RoomListActivityFilterChip';
 
 type RoomListCollapserProps = {
 	group: SidebarRoomListGroup;
@@ -13,6 +16,8 @@ type RoomListCollapserProps = {
 	canMoveDown: boolean;
 	onMoveUp: () => void;
 	onMoveDown: () => void;
+	onToggleInactive: () => void;
+	onActivityFilterChange: (activityFilterHours: number | undefined) => void;
 	onClick: () => void;
 	noncollapsible?: boolean;
 	dragging?: boolean;
@@ -24,6 +29,8 @@ const RoomListCollapser = ({
 	canMoveDown,
 	onMoveUp,
 	onMoveDown,
+	onToggleInactive,
+	onActivityFilterChange,
 	onClick,
 	noncollapsible,
 	...props
@@ -33,9 +40,47 @@ const RoomListCollapser = ({
 	const { unreadTitle, unreadVariant, showUnread, unreadCount } = useUnreadDisplay(group.unreadInfo);
 
 	const title = group.translateTitle ? t(group.title) : group.title;
+	// The archived rooms: nothing to move, filter or badge; their menu only mutes or unmutes them.
+	const isArchivedGroup = group.key === SIDEBAR_ARCHIVED_GROUP_KEY;
 	// The Unread group can neither be reordered nor hold unread options, so it has nothing to open a menu for.
 	const hasMenu = group.key !== 'Unread';
 	const toggleLabel = group.collapsed ? t('Expand_group', { group: title }) : t('Collapse_group', { group: title });
+
+	const filterChip =
+		!group.collapsed && !noncollapsible && group.activityFilterHours ? (
+			<RoomListActivityFilterChip
+				activityFilterHours={group.activityFilterHours}
+				inactiveCount={group.inactiveCount}
+				applied={!group.showingInactive}
+				onToggle={onToggleInactive}
+			/>
+		) : undefined;
+
+	// Mounted on demand, as the rows' menus are; the archived group has a menu of its own.
+	const groupMenu = (() => {
+		if (!menuVisibility) {
+			return <IconButton tabIndex={-1} aria-hidden size='mini' icon='kebab' onPointerDown={mountNow} />;
+		}
+		if (isArchivedGroup) {
+			return <ArchivedGroupMenu rooms={group.allRooms} />;
+		}
+		return (
+			<CategoryMenu
+				category={group.category}
+				groupKey={group.key}
+				groupTitle={title}
+				rooms={group.allRooms}
+				showUnreads={group.showUnreads}
+				keepUnreadsOnTop={group.keepUnreadsOnTop}
+				activityFilterHours={group.activityFilterHours}
+				canMoveUp={canMoveUp}
+				canMoveDown={canMoveDown}
+				onMoveUp={onMoveUp}
+				onMoveDown={onMoveDown}
+				onActivityFilterChange={onActivityFilterChange}
+			/>
+		);
+	})();
 
 	return (
 		<SidebarCollapseGroup
@@ -51,26 +96,8 @@ const RoomListCollapser = ({
 					</Badge>
 				) : undefined
 			}
-			menu={
-				hasMenu ? (
-					<SidebarCollapseGroupMenu>
-						{menuVisibility ? (
-							<CategoryMenu
-								category={group.category}
-								groupKey={group.key}
-								showUnreads={group.showUnreads}
-								keepUnreadsOnTop={group.keepUnreadsOnTop}
-								canMoveUp={canMoveUp}
-								canMoveDown={canMoveDown}
-								onMoveUp={onMoveUp}
-								onMoveDown={onMoveDown}
-							/>
-						) : (
-							<IconButton tabIndex={-1} aria-hidden size='mini' icon='kebab' onPointerDown={mountNow} />
-						)}
-					</SidebarCollapseGroupMenu>
-				) : undefined
-			}
+			actions={filterChip}
+			menu={hasMenu ? <SidebarCollapseGroupMenu>{groupMenu}</SidebarCollapseGroupMenu> : undefined}
 			aria-label={noncollapsible ? undefined : toggleLabel}
 			onFocus={mountNow}
 			onPointerEnter={requestMount}

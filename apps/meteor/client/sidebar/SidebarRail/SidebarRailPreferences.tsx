@@ -1,28 +1,15 @@
 import { NavBarItem } from '@rocket.chat/fuselage';
-import { GenericMenu } from '@rocket.chat/ui-client';
 import type { HTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useSortMenu } from '../../navbar/NavBarPagesGroup/hooks/useSortMenu';
+import DisplayMenu from '../../navbar/NavBarPagesGroup/DisplayMenu';
 
 type SidebarRailPreferencesProps = Omit<HTMLAttributes<HTMLElement>, 'is'>;
 
-const SidebarRailPreferences = (props: SidebarRailPreferencesProps) => {
+const SidebarRailPreferences = ({ className }: SidebarRailPreferencesProps) => {
 	const { t } = useTranslation();
 
-	const sections = useSortMenu();
-
-	return (
-		<GenericMenu
-			icon='sort'
-			sections={sections}
-			title={t('Sidebar_preferences')}
-			selectionMode='multiple'
-			is={NavBarItem}
-			placement='bottom-end'
-			{...props}
-		/>
-	);
+	return <DisplayMenu is={NavBarItem} placement='bottom-end' title={t('Sidebar_preferences')} className={className} />;
 };
 
 export default SidebarRailPreferences;

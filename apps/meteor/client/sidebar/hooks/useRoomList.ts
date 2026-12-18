@@ -1,20 +1,24 @@
 import type { ILivechatInquiryRecord, ISidebarCategory } from '@rocket.chat/core-typings';
 import { SIDEBAR_SYSTEM_GROUP_KEYS } from '@rocket.chat/core-typings';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
+import { useIsEnterprise } from '@rocket.chat/ui-client';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { useUserSubscriptions } from '@rocket.chat/ui-contexts';
 import { useVideoConfIncomingCalls, useVideoConfWindowEnabled } from '@rocket.chat/ui-video-conf';
 import { useMemo } from 'react';
 
+import { useArchivedRooms } from '../../hooks/useArchivedRooms';
 import { useSortQueryOptions } from '../../hooks/useSortQueryOptions';
 import { useOpenedRoom } from '../../lib/RoomManager';
 import { useOmnichannelEnabled } from '../../views/omnichannel/hooks/useOmnichannelEnabled';
 import { useQueuedInquiries } from '../../views/omnichannel/hooks/useQueuedInquiries';
+import { HOUR, useActivityFilterClock, useActivityFilterHours } from '../categories/hooks/useActivityFilter';
 import { useToggleUnreads } from '../categories/hooks/useToggleUnreads';
 import { useUserSidebarCategories } from '../categories/hooks/useUserSidebarCategories';
 import type { GroupUnreadInfo } from '../lib/unreadRooms';
 import { buildUnreadInfo, emptyUnreadInfo, isUnreadRoom } from '../lib/unreadRooms';
-import { filterGroupVisibility, getRoomCategory, useCategoryList } from './useCategoryList';
+import { SIDEBAR_ARCHIVED_GROUP_KEY, filterGroupVisibility, getRoomCategory, useCategoryList } from './useCategoryList';
+import type { LiftedActivityFilters } from './useLiftedActivityFilters';
 
 const query = { open: { $ne: false } };
 
@@ -27,11 +31,50 @@ export type SidebarRoomListGroup = {
 	category?: ISidebarCategory;
 	showUnreads: boolean;
 	keepUnreadsOnTop: boolean;
+	activityFilterHours?: number;
+	inactiveCount: number;
+	showingInactive: boolean;
 	collapsed: boolean;
+	/** The rooms listed under the header right now, after the collapse and the activity filter. */
 	rooms: SubscriptionWithRoom[];
+	/** Every room of the group, whatever the collapse or the filter leaves out, for actions on the group as a whole. */
+	allRooms: SubscriptionWithRoom[];
 	unreadInfo: GroupUnreadInfo;
 	empty: boolean;
 };
+
+// Quiet rooms by document, so a row keeps its object, and its memo, until the store hands out a new one.
+const quietRooms = new WeakMap<SubscriptionWithRoom, SubscriptionWithRoom>();
+
+/**
+ * The room with nothing to badge: an archived room asks for no attention, whatever arrives in it. The flags the
+ * badges already honour do it, so the counts stay for the row's own menu to offer "Mark read".
+ */
+const asQuietRoom = (room: SubscriptionWithRoom): SubscriptionWithRoom => {
+	const quiet = quietRooms.get(room) ?? { ...room, hideUnreadStatus: true, hideMentionStatus: true };
+	quietRooms.set(room, quiet);
+	return quiet;
+};
+
+/**
+ * The group listed last, holding the rooms archived out of the sidebar. Its header always looks like an empty
+ * group's and carries no badge, nor do its rooms, so the archive never asks for attention; it starts collapsed.
+ * A room stays here, whatever happens in it, until the user unarchives it.
+ */
+const makeArchivedGroup = (rooms: SubscriptionWithRoom[], collapsed: boolean): SidebarRoomListGroup => ({
+	key: SIDEBAR_ARCHIVED_GROUP_KEY,
+	title: SIDEBAR_ARCHIVED_GROUP_KEY,
+	translateTitle: true,
+	showUnreads: false,
+	keepUnreadsOnTop: false,
+	inactiveCount: 0,
+	showingInactive: false,
+	collapsed,
+	rooms: collapsed ? [] : rooms.map(asQuietRoom),
+	allRooms: rooms,
+	unreadInfo: emptyUnreadInfo(),
+	empty: true,
+});
 
 type useRoomListReturnType = {
 	groups: SidebarRoomListGroup[];
@@ -41,26 +84,44 @@ type useRoomListReturnType = {
 	totalCount: number;
 };
 
+/**
+ * When the room was last active, as the activity filter judges it: the sidebar's activity date, or for a room
+ * that has none (common on old direct messages), the last time the user read, saw or joined it.
+ */
+export const getLastActivity = (room: SubscriptionWithRoom): number | undefined => {
+	const dates = room.lm ? [room.lm] : [room.lr, room.ls, room.ts];
+	const times = dates.map((date) => (date ? new Date(date).getTime() : NaN)).filter((time) => Number.isFinite(time));
+	return times.length ? Math.max(...times) : undefined;
+};
+
 const matchesFilter = (room: { fname?: string; name?: string }, text: string) =>
 	[room.fname, room.name].some((name) => name?.toLocaleLowerCase().includes(text));
 
 export const useRoomList = ({
 	collapsedGroups,
+	liftedFilters,
 	filterText = '',
 	categories,
 }: {
 	collapsedGroups?: string[];
+	liftedFilters?: LiftedActivityFilters;
 	filterText?: string;
 	categories?: readonly string[];
 }): useRoomListReturnType => {
 	const showOmnichannel = useOmnichannelEnabled();
 
+	// The archive, unlike the categories, still needs a license
+	const { data: { isEnterprise = false } = {} } = useIsEnterprise();
+
 	const { customCategories } = useUserSidebarCategories();
 	const { isShowUnreads, isKeepUnreadsOnTop } = useToggleUnreads();
+	const { getActivityFilterHours, hasActivityFilters } = useActivityFilterHours();
+	const now = useActivityFilterClock(hasActivityFilters);
 
 	const options = useSortQueryOptions();
 
 	const rooms = useUserSubscriptions(query, options);
+	const { archivedRoomIds } = useArchivedRooms();
 
 	const inquiries = useQueuedInquiries();
 
@@ -92,7 +153,15 @@ export const useRoomList = ({
 				unfilteredGroups.set(category, new Set<SubscriptionWithRoom>());
 			});
 
+			// An archived room is in no other group, not even Unread: it waits in the archive, quietly.
+			const archivedRooms: SubscriptionWithRoom[] = [];
+
 			rooms.forEach((room) => {
+				if (isEnterprise && archivedRoomIds.has(room.rid)) {
+					archivedRooms.push(room);
+					return;
+				}
+
 				if (text && !matchesFilter(room, text)) {
 					return;
 				}
@@ -133,11 +202,33 @@ export const useRoomList = ({
 				const hasUnreadOptions = key !== 'Unread';
 				const showUnreads = hasUnreadOptions && Boolean(category ? category.showUnreads : isShowUnreads(key));
 				const keepUnreadsOnTop = hasUnreadOptions && Boolean(category ? category.keepUnreadsOnTop : isKeepUnreadsOnTop(key));
+				const activityFilterHours = getActivityFilterHours(key);
+				const appliedFilterHours = text ? undefined : activityFilterHours;
+				const showingInactive = appliedFilterHours !== undefined && liftedFilters?.[key] === appliedFilterHours;
 				const allRooms = [...set];
 				// A collapsed group still shows the room currently open, so the user can locate themselves in the
 				// sidebar, plus its unread rooms when "Show unreads" is enabled.
 				const isVisibleWhileCollapsed = (room: SubscriptionWithRoom) => room.rid === openedRoom || (showUnreads && isUnreadRoom(room));
-				let displayRooms = collapsed ? allRooms.filter(isVisibleWhileCollapsed) : allRooms;
+				// A room with no activity date at all is kept rather than guessed at.
+				const activeSince = appliedFilterHours ? now - appliedFilterHours * HOUR : undefined;
+				const isInactive = (room: SubscriptionWithRoom) =>
+					activeSince !== undefined && room.rid !== openedRoom && !isUnreadRoom(room) && (getLastActivity(room) ?? Infinity) < activeSince;
+				const activeRooms: SubscriptionWithRoom[] = [];
+				let inactiveCount = 0;
+				for (const room of allRooms) {
+					if (isInactive(room)) {
+						inactiveCount += 1;
+					} else {
+						activeRooms.push(room);
+					}
+				}
+
+				let displayRooms = allRooms;
+				if (collapsed) {
+					displayRooms = allRooms.filter(isVisibleWhileCollapsed);
+				} else if (!showingInactive) {
+					displayRooms = activeRooms;
+				}
 
 				// "Keep unreads on top": stable-partition so unread rooms come first, each partition keeping the
 				// configured sort (activity / a-z) it already has from the subscription query.
@@ -152,8 +243,12 @@ export const useRoomList = ({
 					category,
 					showUnreads,
 					keepUnreadsOnTop,
+					activityFilterHours,
+					inactiveCount,
+					showingInactive,
 					collapsed,
 					rooms: displayRooms,
+					allRooms,
 					// The header total badge only accounts for what the collapsed group hides. Rooms kept visible
 					// while collapsed — the open one, and the unread ones when "Show unreads" is on — carry their
 					// own counters, so counting them here as well would duplicate them.
@@ -164,14 +259,27 @@ export const useRoomList = ({
 
 			const groups = filterGroupVisibility(unfilteredGroups, makeGroup);
 
+			// The placeholder is not a position to persist, so the keys are taken before the archive is listed.
+			const groupKeys = groups.map((group) => group.key);
+
+			// The archive is offered from the group menus, which need a license; so is its group. Unlike the others
+			// it starts collapsed, so the collapsed list, which only records the groups toggled from their start,
+			// records it when it is expanded. A search reaches into it like into any collapsed group.
+			if (isEnterprise) {
+				const matchingArchivedRooms = text ? archivedRooms.filter((room) => matchesFilter(room, text)) : archivedRooms;
+				groups.push(makeArchivedGroup(matchingArchivedRooms, text ? false : !isCollapsed(SIDEBAR_ARCHIVED_GROUP_KEY)));
+			}
+
 			return {
 				groups: text ? groups.filter((group) => group.rooms.length > 0) : groups,
-				groupKeys: groups.map((group) => group.key),
+				groupKeys,
 				filtering: Boolean(text),
 			};
 		}, [
 			categoryList,
 			rooms,
+			archivedRoomIds,
+			isEnterprise,
 			collapsedGroups,
 			incomingCalls,
 			conferenceWindowEnabled,
@@ -179,6 +287,9 @@ export const useRoomList = ({
 			customCategories,
 			isShowUnreads,
 			isKeepUnreadsOnTop,
+			getActivityFilterHours,
+			liftedFilters,
+			now,
 			openedRoom,
 			filterText,
 		]),
