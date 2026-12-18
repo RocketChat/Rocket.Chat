@@ -2672,6 +2672,7 @@
   "error-cant-invite-for-direct-room": "Can't invite user to direct rooms",
   "error-channels-setdefault-is-same": "The channel default setting is the same as what it would be changed to.",
   "error-channels-setdefault-missing-default-param": "The bodyParam 'default' is required",
+  "error-cloud-sync-airgapped": "Could not reach Rocket.Chat Cloud. This workspace has an air-gapped (offline) license, so it can only sync with the cloud when it has internet access.",
   "error-comment-is-required": "Comment is required",
   "error-contact-has-open-rooms": "Cannot delete contact with open rooms.",
   "error-contact-not-found": "Contact not found.",
