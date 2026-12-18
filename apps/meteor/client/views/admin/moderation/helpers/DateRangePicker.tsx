@@ -1,10 +1,13 @@
 import { Select, type SelectOption } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { endOfMonth } from 'date-fns/endOfMonth';
+import { endOfWeek } from 'date-fns/endOfWeek';
 import { format } from 'date-fns/format';
 import { startOfMonth } from 'date-fns/startOfMonth';
+import { startOfWeek } from 'date-fns/startOfWeek';
 import { subDays } from 'date-fns/subDays';
 import { subMonths } from 'date-fns/subMonths';
+import { subWeeks } from 'date-fns/subWeeks';
 import type { Key } from 'react';
 import { useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -64,12 +67,16 @@ const DateRangePicker = ({ onChange, defaultSelectedKey = 'alldates', value, onP
 			case 'yesterday':
 				handleRange(getWeekRange(1, 1));
 				break;
-			case 'thisWeek':
-				handleRange(getWeekRange(7, 0));
+			case 'thisWeek': {
+				const now = new Date();
+				handleRange({ start: formatToDateInput(startOfWeek(now)), end: formatToDateInput(now) });
 				break;
-			case 'previousWeek':
-				handleRange(getWeekRange(14, 7));
+			}
+			case 'previousWeek': {
+				const lastWeek = subWeeks(new Date(), 1);
+				handleRange({ start: formatToDateInput(startOfWeek(lastWeek)), end: formatToDateInput(endOfWeek(lastWeek)) });
 				break;
+			}
 			case 'thisMonth':
 				handleRange(getMonthRange(0));
 				break;
