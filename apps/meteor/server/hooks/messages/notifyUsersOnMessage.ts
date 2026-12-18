@@ -202,6 +202,33 @@ export async function updateThreadUsersSubscriptions(message: IMessage, replies:
 	}
 }
 
+/**
+ * Highlights the room for the members who don't follow the thread of a reply, without counting the reply as unread.
+ */
+export async function setRoomAlertForThreadNonFollowers(message: IMessage, followers: IUser['_id'][]): Promise<void> {
+	const subs = await Subscriptions.findByRoomIdAndNotAlertOrOpenExcludingUserIds(
+		{
+			roomId: message.rid,
+			uidsExclude: [message.u._id, ...followers],
+			onlyRead: true,
+		},
+		{ projection: { 'u._id': 1, 'alert': 1, 'ignored': 1, 'status': 1 } },
+	).toArray();
+
+	const isActiveMember = (sub: (typeof subs)[number]) => !sub.status;
+	const uidsToAlert = subs
+		.filter((sub) => isActiveMember(sub) && !sub.alert && !sub.ignored?.includes(message.u._id))
+		.map((sub) => sub.u._id);
+	if (!uidsToAlert.length) {
+		return;
+	}
+
+	const response = await Subscriptions.setAlertForRoomIdAndUserIds(message.rid, uidsToAlert, message.u._id);
+	if (response.modifiedCount) {
+		void notifyOnSubscriptionChangedByRoomIdAndUserIds(message.rid, uidsToAlert);
+	}
+}
+
 export async function notifyUsersOnMessage(message: IMessage, room: IRoom, roomUpdater: Updater<IRoom>): Promise<IMessage> {
 	// Skips this callback if the message was edited and increments it if the edit was way in the past (aka imported)
 	if (isEditedMessage(message)) {
