@@ -18,7 +18,7 @@ it('renders without crashing', () => {
 	expect(container).not.toBeEmptyDOMElement();
 });
 
-it('filters country options when searching in the country select', () => {
+it('filters country options when searching in the country select', async () => {
 	render(
 		<OrganizationInfoForm
 			currentStep={1}
@@ -36,8 +36,9 @@ it('filters country options when searching in the country select', () => {
 	);
 
 	const countryInput = screen.getByRole('textbox', { name: /country/i });
-	fireEvent.change(countryInput, { target: { value: 'Ind' } });
+	fireEvent.click(countryInput);
+	fireEvent.input(countryInput, { target: { value: 'Ind' } });
 
-	expect(screen.getByText('India')).toBeInTheDocument();
+	expect(await screen.findByText('India')).toBeInTheDocument();
 	expect(screen.queryByText('Brazil')).not.toBeInTheDocument();
 });
