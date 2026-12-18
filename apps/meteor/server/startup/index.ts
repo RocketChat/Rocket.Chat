@@ -1,4 +1,3 @@
-import './appcache';
 import './callbacks';
 import { isRunningMs } from '../lib/isRunningMs';
 import './coreApps';
