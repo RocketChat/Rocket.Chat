@@ -318,7 +318,7 @@
 		"universal-perf-hooks": "^1.0.1",
 		"virtua": "^0.49.3",
 		"webdav": "^4.11.5",
-		"xml-crypto": "~6.1.2",
+		"xml-crypto": "~6.4.0",
 		"xml-encryption": "~4.0.1",
 		"xml2js": "~0.6.2",
 		"yaqrcode": "^0.2.1",
