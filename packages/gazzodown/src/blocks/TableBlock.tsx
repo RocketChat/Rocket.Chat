@@ -1,4 +1,5 @@
-import { Table, TableBody, TableCell, TableHead, TableRow } from '@rocket.chat/fuselage';
+import { css } from '@rocket.chat/css-in-js';
+import { Box, Palette, Table, TableBody, TableCell, TableHead, TableRow } from '@rocket.chat/fuselage';
 import type * as MessageParser from '@rocket.chat/message-parser';
 
 import InlineElements from '../elements/InlineElements';
@@ -23,29 +24,41 @@ const toAlign = (align: MessageParser.TableCell['align']): 'start' | 'center' | 
 	}
 };
 
+// Wide tables scroll inside the message instead of stretching it; the outer border hints that they scroll.
+const tableContainerStyle = css`
+	overflow-x: auto;
+	inline-size: fit-content;
+	max-inline-size: 100%;
+	border: 1px solid ${Palette.stroke['stroke-light']};
+	border-radius: 4px;
+	font-variant-numeric: tabular-nums;
+`;
+
 const TableBlock = ({ header, rows }: TableBlockProps) => (
-	<Table striped fixed={false}>
-		<TableHead>
-			<TableRow>
-				{header.map((cell, index) => (
-					<TableCell key={index} align={toAlign(cell.align)}>
-						<InlineElements>{cell.value}</InlineElements>
-					</TableCell>
-				))}
-			</TableRow>
-		</TableHead>
-		<TableBody>
-			{rows.map((row, rowIndex) => (
-				<TableRow key={rowIndex}>
-					{row.value.map((cell, cellIndex) => (
-						<TableCell key={cellIndex} align={toAlign(cell.align)}>
+	<Box className={tableContainerStyle}>
+		<Table striped fixed={false}>
+			<TableHead>
+				<TableRow>
+					{header.map((cell, index) => (
+						<TableCell key={index} align={toAlign(cell.align)}>
 							<InlineElements>{cell.value}</InlineElements>
 						</TableCell>
 					))}
 				</TableRow>
-			))}
-		</TableBody>
-	</Table>
+			</TableHead>
+			<TableBody>
+				{rows.map((row, rowIndex) => (
+					<TableRow key={rowIndex}>
+						{row.value.map((cell, cellIndex) => (
+							<TableCell key={cellIndex} align={toAlign(cell.align)}>
+								<InlineElements>{cell.value}</InlineElements>
+							</TableCell>
+						))}
+					</TableRow>
+				))}
+			</TableBody>
+		</Table>
+	</Box>
 );
 
 export default TableBlock;
