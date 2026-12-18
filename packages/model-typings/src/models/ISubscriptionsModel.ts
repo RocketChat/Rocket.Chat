@@ -296,7 +296,7 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
 	unarchiveByIds(ids: string[]): Promise<UpdateResult | Document>;
-	updateNameAndAlertByRoomId(roomId: string, name: string, fname: string): Promise<UpdateResult | Document>;
+	updateNameAndAlertByRoomId(roomId: string, name: string, fname: string, alert?: boolean): Promise<UpdateResult | Document>;
 	findByRoomIdWhenUsernameExists<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		rid: string,
 		options?: O,
