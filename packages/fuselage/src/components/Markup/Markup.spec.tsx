@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 
-import { MarkupHeading, MarkupList, MarkupListItem, MarkupQuote } from '.';
+import { MarkupHeading, MarkupList, MarkupListItem, MarkupQuote, MarkupTable, MarkupTableCell, MarkupTableRow } from '.';
 import { render } from '../../testing';
 
 describe('[Markup components]', () => {
@@ -97,5 +97,26 @@ describe('[Markup components]', () => {
 		render(<MarkupHeading level={level}>h</MarkupHeading>);
 
 		expect(screen.getByRole('heading', { level })).toHaveTextContent('h');
+	});
+
+	it('renders the head cells of a table as column headers and its body cells as data cells', () => {
+		render(
+			<MarkupTable
+				head={
+					<MarkupTableRow>
+						<MarkupTableCell>Name</MarkupTableCell>
+					</MarkupTableRow>
+				}
+			>
+				<MarkupTableRow>
+					<MarkupTableCell align='end'>Alpha</MarkupTableCell>
+				</MarkupTableRow>
+			</MarkupTable>,
+		);
+
+		expect(screen.getByRole('table')).toBeInTheDocument();
+		expect(screen.getByRole('columnheader')).toHaveTextContent('Name');
+		expect(screen.getByRole('cell')).toHaveTextContent('Alpha');
+		expect(getComputedStyle(screen.getByRole('cell')).textAlign).toBe('end');
 	});
 });
