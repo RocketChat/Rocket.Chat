@@ -37,7 +37,10 @@ function getFetchAgent<U extends string>(
 	const agentOptions: https.AgentOptions = {};
 
 	if (originalHostname) {
-		agentOptions.servername = originalHostname;
+		// Node rejects an IP address as the TLS server name (DEP0123)
+		if (!checkDirectIp(originalHostname)) {
+			agentOptions.servername = originalHostname;
+		}
 		agentOptions.rejectUnauthorized = true;
 	} else if (allowSelfSignedCerts) {
 		// For self-signed certificates, do not disable certificate validation.
