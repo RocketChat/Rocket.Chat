@@ -1,4 +1,3 @@
-import type { SelectOption } from '@rocket.chat/fuselage';
 import { Button, ButtonGroup } from '@rocket.chat/fuselage';
 import {
 	ContextualbarHeader,
@@ -12,18 +11,15 @@ import {
 import { useFormContext, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import type { NotificationPreferencesFormProps } from './NotificationPreferencesForm';
 import NotificationPreferencesForm from './NotificationPreferencesForm';
 
 export type NotificationPreferencesProps = {
 	handleClose: () => void;
 	handleSave: () => void;
-	notificationOptions: {
-		[key: string]: SelectOption[];
-	};
-	handlePlaySound: () => void;
-};
+} & NotificationPreferencesFormProps;
 
-const NotificationPreferences = ({ handleClose, handleSave, notificationOptions, handlePlaySound }: NotificationPreferencesProps) => {
+const NotificationPreferences = ({ handleClose, handleSave, ...formProps }: NotificationPreferencesProps) => {
 	const { t } = useTranslation();
 	const { reset, control } = useFormContext();
 	const { isDirty, isSubmitting } = useFormState({ control });
@@ -33,10 +29,10 @@ const NotificationPreferences = ({ handleClose, handleSave, notificationOptions,
 			<ContextualbarHeader>
 				<ContextualbarIcon name='bell' />
 				<ContextualbarTitle>{t('Notifications_Preferences')}</ContextualbarTitle>
-				{handleClose && <ContextualbarClose onClick={handleClose} />}
+				<ContextualbarClose onClick={handleClose} />
 			</ContextualbarHeader>
 			<ContextualbarScrollableContent>
-				<NotificationPreferencesForm notificationOptions={notificationOptions} handlePlaySound={handlePlaySound} />
+				<NotificationPreferencesForm {...formProps} />
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
 				<ButtonGroup stretch>
