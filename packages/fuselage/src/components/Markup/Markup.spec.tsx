@@ -66,6 +66,27 @@ describe('[Markup components]', () => {
 		expect(screen.getByTestId('nested').className).not.toBe(screen.getByTestId('top').className);
 	});
 
+	it('indents a list nested in a task item apart from one nested in a bulleted item', () => {
+		render(
+			<>
+				<MarkupList kind='tasks'>
+					<MarkupListItem>
+						a
+						<MarkupList kind='unordered' nested testID='under-task' />
+					</MarkupListItem>
+				</MarkupList>
+				<MarkupList kind='unordered'>
+					<MarkupListItem>
+						b
+						<MarkupList kind='unordered' nested testID='under-bullet' />
+					</MarkupListItem>
+				</MarkupList>
+			</>,
+		);
+
+		expect(screen.getByTestId('under-task').className).not.toBe(screen.getByTestId('under-bullet').className);
+	});
+
 	it('renders a quote as a blockquote', () => {
 		render(<MarkupQuote>q</MarkupQuote>);
 

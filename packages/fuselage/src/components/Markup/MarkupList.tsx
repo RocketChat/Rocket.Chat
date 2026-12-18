@@ -1,4 +1,5 @@
 import { styled, Text } from '@tamagui/core';
+import { useContext } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
@@ -34,6 +35,12 @@ const markupListNested = {
 	},
 	false: {},
 } as const;
+const markupListUnderTask = {
+	true: {
+		paddingInlineStart: '1.5rem',
+	},
+	false: {},
+} as const;
 
 // end of generated
 
@@ -42,30 +49,63 @@ const ListFrame = styled(Text, {
 	...markupListFrame,
 	variants: {
 		nested: markupListNested,
+		underTask: markupListUnderTask,
 	},
 });
 
-/** The list of rendered Markdown: bulleted, numbered or of tasks. */
-const MarkupList = (props: MarkupListProps) => (
-	<MarkupListKindContext.Provider value={props.kind}>
-		{props.kind === 'ordered' ? (
+const renderList = (props: MarkupListProps, underTask: boolean) => {
+	const className = cx('rcx-markup-list', props.className);
+
+	if (props.kind === 'ordered') {
+		if (underTask) {
+			return (
+				<ListFrame nested underTask className={className} render={<ol {...ariaAndDataAttributes(props)} id={props.id} />}>
+					{props.children}
+				</ListFrame>
+			);
+		}
+
+		return (
 			<ListFrame
 				nested={!!props.nested}
-				className={cx('rcx-markup-list', props.className)}
+				underTask={false}
+				className={className}
 				render={<ol {...ariaAndDataAttributes(props)} id={props.id} />}
 			>
 				{props.children}
 			</ListFrame>
-		) : (
-			<ListFrame
-				nested={!!props.nested}
-				className={cx('rcx-markup-list', props.className)}
-				render={<ul {...ariaAndDataAttributes(props)} id={props.id} />}
-			>
+		);
+	}
+
+	if (underTask) {
+		return (
+			<ListFrame nested underTask className={className} render={<ul {...ariaAndDataAttributes(props)} id={props.id} />}>
 				{props.children}
 			</ListFrame>
-		)}
-	</MarkupListKindContext.Provider>
-);
+		);
+	}
+
+	return (
+		<ListFrame
+			nested={!!props.nested}
+			underTask={false}
+			className={className}
+			render={<ul {...ariaAndDataAttributes(props)} id={props.id} />}
+		>
+			{props.children}
+		</ListFrame>
+	);
+};
+
+/** The list of rendered Markdown: bulleted, numbered or of tasks. */
+const MarkupList = (props: MarkupListProps) => {
+	const parentKind = useContext(MarkupListKindContext);
+
+	return (
+		<MarkupListKindContext.Provider value={props.kind}>
+			{renderList(props, !!props.nested && parentKind === 'tasks')}
+		</MarkupListKindContext.Provider>
+	);
+};
 
 export default MarkupList;

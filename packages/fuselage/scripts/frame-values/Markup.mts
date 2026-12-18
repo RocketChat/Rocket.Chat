@@ -24,6 +24,7 @@ const generateList = () =>
 		}),
 		// A nested list sits in its item's text, which the item already indents past its marker
 		constant('markupListNested', { true: { paddingInlineStart: 0 }, false: {} }),
+		constant('markupListUnderTask', { true: { paddingInlineStart: rem(24) }, false: {} }),
 	].join('\n');
 
 const generateListItem = () =>
