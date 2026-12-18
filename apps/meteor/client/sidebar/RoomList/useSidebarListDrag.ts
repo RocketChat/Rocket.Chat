@@ -7,16 +7,11 @@ import { useMoveRoomCategory } from '../categories/hooks/useMoveRoomCategory';
 import { useSaveCategoryOrder } from '../categories/hooks/useSaveCategoryOrder';
 import { useUserSidebarCategories } from '../categories/hooks/useUserSidebarCategories';
 import { SIDEBAR_DYNAMIC_GROUP_KEYS } from '../hooks/useCategoryList';
+import { useGroupListDrag } from '../hooks/useGroupListDrag';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
 import { getRoomDropTarget } from './getRoomDropTarget';
 
 const isDynamicGroup = (key: string) => SIDEBAR_DYNAMIC_GROUP_KEYS.includes(key);
-
-const moveKey = (keys: string[], key: string, target: string, position: 'before' | 'after') => {
-	const rest = keys.filter((k) => k !== key);
-	const index = rest.indexOf(target) + (position === 'after' ? 1 : 0);
-	return [...rest.slice(0, index), key, ...rest.slice(index)];
-};
 
 /**
  * Lets the sidebar categories be reordered by dragging their headers, and a room be dragged into another category.
@@ -30,6 +25,18 @@ export const useSidebarListDrag = (
 	const isFavoritesEnabled = useSetting('Favorite_Rooms', true);
 	const saveCategoryOrder = useSaveCategoryOrder();
 	const moveRoomCategory = useMoveRoomCategory();
+	const { canDragGroup, resolveGroupTarget, onGroupDrop, canMoveGroup, onGroupMove } = useGroupListDrag({
+		groups,
+		groupKeys,
+		canReorder,
+		canReorderGroup: (key) => !isDynamicGroup(key),
+		canDropGroup: (_source, target) => !isDynamicGroup(target),
+		saveGroupOrder: saveCategoryOrder,
+		getGroupName: (group) => {
+			const roomGroup = groups.find(({ key }) => key === group.key);
+			return roomGroup?.translateTitle ? t(roomGroup.title) : group.title;
+		},
+	});
 
 	const findRoom = (rid: string) => groups.flatMap((group) => group.rooms).find((room) => room.rid === rid);
 
@@ -51,22 +58,12 @@ export const useSidebarListDrag = (
 			return getRoomTarget(source, hover.group) === undefined ? undefined : { group: hover.group, position: 'inside' };
 		}
 
-		if (isDynamicGroup(hover.group) || hover.group === source.key) {
-			return undefined;
-		}
-
-		const position = hover.half === 'top' ? 'before' : 'after';
-		const reordered = moveKey(groupKeys, source.key, hover.group, position);
-		if (reordered.every((key, index) => key === groupKeys[index])) {
-			return undefined;
-		}
-
-		return { group: hover.group, position };
+		return resolveGroupTarget(source, hover);
 	};
 
 	const onDrop = async (source: ItemListDragSource, target: ItemListDropTarget) => {
 		if (source.kind === 'group' && target.position !== 'inside') {
-			await saveCategoryOrder(moveKey(groupKeys, source.key, target.group, target.position));
+			await onGroupDrop(source, target);
 			return;
 		}
 
@@ -83,31 +80,14 @@ export const useSidebarListDrag = (
 	};
 
 	const onMove = async (source: ItemListDragSource, direction: 'up' | 'down') => {
-		const group = groups.find(({ key }) => key === source.key);
-		if (source.kind !== 'group' || !group) {
-			return undefined;
-		}
-
-		const groupName = group.translateTitle ? t(group.title) : group.title;
-		const index = groupKeys.indexOf(source.key);
-		const neighbor = groupKeys[direction === 'up' ? index - 1 : index + 1];
-		if (!neighbor || isDynamicGroup(neighbor)) {
-			return t('Group_cannot_move_further', { groupName });
-		}
-
-		await saveCategoryOrder(moveKey(groupKeys, source.key, neighbor, direction === 'up' ? 'before' : 'after'));
-		return t('Group_moved_to_position', {
-			groupName,
-			position: groupKeys.indexOf(neighbor) + 1,
-			total: groupKeys.length,
-		});
+		return onGroupMove(source, direction);
 	};
 
 	return useItemListDrag({
-		canDrag: (source) => (source.kind === 'item' ? findRoom(source.key)?.t !== 'l' : canReorder && !isDynamicGroup(source.key)),
+		canDrag: (source) => (source.kind === 'item' ? findRoom(source.key)?.t !== 'l' : canDragGroup(source)),
 		resolveTarget,
 		onDrop,
-		canMove: (source) => source.kind === 'group',
+		canMove: canMoveGroup,
 		onMove,
 	});
 };
