@@ -25,9 +25,7 @@ import ListViewport from '../../../components/ListViewport';
 import { useExternalLink } from '../../../hooks/useExternalLink';
 import { useItemListNavigation } from '../../../hooks/useItemListNavigation';
 import { getErrorMessage } from '../../../lib/errorHandling';
-import { useOutlookAuthentication } from '../hooks/useOutlookAuthentication';
 import { useMutationOutlookCalendarSync, useOutlookCalendarListForToday } from '../hooks/useOutlookCalendarList';
-import { NotOnDesktopError } from '../lib/NotOnDesktopError';
 import OutlookEventItem from './OutlookEventItem';
 
 export type OutlookEventsListProps = {
@@ -39,13 +37,9 @@ const OutlookEventsList = ({ onClose, changeRoute }: OutlookEventsListProps) => 
 	const { t } = useTranslation();
 	const user = useUser();
 	const openExternalLink = useExternalLink();
-	const { authEnabled, isError, error } = useOutlookAuthentication();
 
-	const isServerManaged = useSetting('Exchange_Mode', 'legacy') === 'server';
 	const syncIntervalHours = getCalendarSyncIntervalHours(useSetting('Exchange_Calendar_Sync_Interval', DEFAULT_INTERVAL_HOURS));
 	const syncWindowDays = getCalendarSyncWindowDays(useSetting('Exchange_Calendar_Sync_Window_Days', DEFAULT_WINDOW_DAYS));
-
-	const hasOutlookMethods = isServerManaged || !(isError && error instanceof NotOnDesktopError);
 
 	const syncOutlookCalendar = useMutationOutlookCalendarSync();
 
@@ -102,45 +96,27 @@ const OutlookEventsList = ({ onClose, changeRoute }: OutlookEventsListProps) => 
 				</ListViewport>
 			</ContextualbarContent>
 			<ContextualbarFooter>
-				{isServerManaged ? (
-					<Stack gap='x8'>
-						<Callout>
-							{t('Outlook_calendar_sync_schedule', {
-								interval: t('Outlook_calendar_sync_interval_hours', { count: syncIntervalHours }),
-								window: t('Outlook_calendar_sync_window_days', { count: syncWindowDays }),
-							})}
-						</Callout>
+				<Stack gap='x8'>
+					<Callout>
+						{t('Outlook_calendar_sync_schedule', {
+							interval: t('Outlook_calendar_sync_interval_hours', { count: syncIntervalHours }),
+							window: t('Outlook_calendar_sync_window_days', { count: syncWindowDays }),
+						})}
+					</Callout>
+					{outlookUrl && (
 						<ButtonGroup stretch>
-							<Button onClick={changeRoute}>{t('Settings')}</Button>
-							<Button icon='refresh' loading={syncOutlookCalendar.isPending} onClick={() => syncOutlookCalendar.mutate()}>
-								{t('Sync')}
-							</Button>
-						</ButtonGroup>
-						{outlookUrl && (
 							<Button icon='new-window' onClick={() => openExternalLink(outlookUrl)}>
 								{t('Open_Outlook')}
 							</Button>
-						)}
-					</Stack>
-				) : (
-					<Stack gap='x8'>
-						<ButtonGroup stretch>
-							{authEnabled && <Button onClick={changeRoute}>{t('Calendar_settings')}</Button>}
-							{outlookUrl && (
-								<Button icon='new-window' onClick={() => openExternalLink(outlookUrl)}>
-									{t('Open_Outlook')}
-								</Button>
-							)}
 						</ButtonGroup>
-						{hasOutlookMethods && (
-							<ButtonGroup stretch>
-								<Button variant='primary' loading={syncOutlookCalendar.isPending} onClick={() => syncOutlookCalendar.mutate()}>
-									{authEnabled ? t('Sync') : t('Log_in_to_sync')}
-								</Button>
-							</ButtonGroup>
-						)}
-					</Stack>
-				)}
+					)}
+					<ButtonGroup stretch>
+						<Button onClick={changeRoute}>{t('Settings')}</Button>
+						<Button icon='refresh' loading={syncOutlookCalendar.isPending} onClick={() => syncOutlookCalendar.mutate()}>
+							{t('Sync')}
+						</Button>
+					</ButtonGroup>
+				</Stack>
 			</ContextualbarFooter>
 		</ContextualbarDialog>
 	);
