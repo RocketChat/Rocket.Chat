@@ -61,12 +61,20 @@ export class UserStatuses implements Iterable<UserStatusDescriptor> {
 		}
 
 		for (const customStatus of result) {
+			if (!this.isValidType(customStatus.statusType)) {
+				continue;
+			}
+
 			this.put(this.createFromCustom(customStatus));
 		}
 	}
 
 	public watch(stream: UserStatusStreamer, cb?: () => void) {
 		const unsubscribeUpdate = stream('updateCustomUserStatus', (data) => {
+			if (!this.isValidType(data.userStatusData.statusType)) {
+				return;
+			}
+
 			this.put(this.createFromCustom(data.userStatusData));
 			cb?.();
 		});

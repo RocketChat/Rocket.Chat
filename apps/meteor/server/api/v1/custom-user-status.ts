@@ -239,7 +239,7 @@ API.v1.post(
 		const userStatusData = {
 			_id,
 			name,
-			statusType: statusType === undefined ? undefined : (statusType ?? ''),
+			statusType: statusType ?? undefined,
 			previousName: customUserStatusToUpdate.name,
 		};
 
