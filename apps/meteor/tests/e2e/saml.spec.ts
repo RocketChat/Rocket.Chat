@@ -249,7 +249,7 @@ test.describe('SAML', () => {
 		await page.goto('http://localhost:8080/simplesaml/saml2/idp/SingleLogoutService.php?ReturnTo=http://localhost:3000');
 
 		await test.step('expect user to be logged out from Rocket.Chat', async () => {
-			await expect(page).toHaveURL('/home');
+			await page.waitForURL('/home', { waitUntil: 'commit', timeout: 5000 });
 			await expect(page.getByRole('button', { name: 'User menu' })).not.toBeVisible();
 			await expect(poRegistration.btnLoginWithSaml).toBeVisible();
 		});
@@ -278,7 +278,7 @@ test.describe('SAML', () => {
 
 	// Start at the service provider when the login screen and its redirect state are outside the scenario.
 	const startSamlLogin = async (page: Page) => {
-		await page.goto(`/_saml/authorize/test-sp/id-${faker.string.uuid()}`);
+		await page.goto(`/_saml/authorize/test-sp/id-${faker.string.uuid()}`, { waitUntil: 'commit' });
 	};
 
 	const loginViaProvider = async (page: Page, username: string) => {
@@ -304,7 +304,7 @@ test.describe('SAML', () => {
 			await page.getByRole('button', { name: 'User menu' }).click();
 			await page.getByRole('menu', { name: 'User menu' }).getByRole('menuitemcheckbox', { name: 'Logout' }).click();
 
-			await expect(page).toHaveURL('/home');
+			await page.waitForURL('/home', { waitUntil: 'commit', timeout: 5000 });
 			await expect(page.getByRole('button', { name: 'User menu' })).not.toBeVisible();
 		});
 	};
@@ -481,7 +481,7 @@ test.describe('SAML', () => {
 		await Promise.all([poRegistration.btnLoginWithSaml.click(), poRegistration2.btnLoginWithSaml.click()]);
 
 		await Promise.all([doLoginStep(page, 'samluser1', null), doLoginStep(page2, 'samluser2')]);
-		await expect(page).toHaveURL(`/group/${targetInviteGroupName}`);
+		await page.waitForURL(`/group/${targetInviteGroupName}`, { waitUntil: 'commit', timeout: 5000 });
 
 		expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual('null');
 		expect(await page2.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual('null');
@@ -557,7 +557,7 @@ test.describe('SAML', () => {
 			});
 
 			await test.step('expect to be redirected to the homepage after succesful login', async () => {
-				await expect(page).toHaveURL('/home');
+				await page.waitForURL('/home', { waitUntil: 'commit', timeout: 5000 });
 				await expect(page.getByRole('button', { name: 'User menu' })).toBeVisible();
 			});
 
@@ -597,8 +597,8 @@ test.describe('SAML', () => {
 					['missing', logoutRequest],
 				]) {
 					await test.step(`reject a logout request with a ${kind} signature`, async () => {
-						await page.goto(url);
-						await expect(page).toHaveURL('/home');
+						await page.goto(url, { waitUntil: 'commit' });
+						await page.waitForURL('/home', { waitUntil: 'commit', timeout: 5000 });
 						await expect(page.getByRole('button', { name: 'User menu' })).toBeVisible();
 					});
 				}
@@ -769,7 +769,7 @@ test.describe('SAML', () => {
 			await test.step('expect to land on the SAML handoff route carrying the credential token', async () => {
 				// SAMLLoginRoute redirects to rocketchat://auth from here. The browser has no handler for that
 				// scheme, so the page stays put and we can inspect exactly what would have been handed over.
-				await expect(page).toHaveURL(/\/saml\/[^?]+\?.*loginClient=desktop/);
+				await page.waitForURL(/\/saml\/[^?]+\?.*loginClient=desktop/, { waitUntil: 'commit', timeout: 5000 });
 
 				credentialToken = new URL(page.url()).searchParams.get('saml_idp_credentialToken');
 				expect(credentialToken).toBeTruthy();
