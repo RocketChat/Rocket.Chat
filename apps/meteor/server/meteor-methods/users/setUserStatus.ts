@@ -11,22 +11,13 @@ declare module '@rocket.chat/ddp-client' {
 	}
 }
 
-export const setUserStatusMethod = async (
-	user: Pick<IUser, '_id' | 'username' | 'name' | 'status' | 'statusDefault' | 'roles' | 'statusText'>,
-	statusType: IUser['status'],
-	statusText: IUser['statusText'],
-): Promise<void> => {
-	await Presence.setOwnStatus(user._id, statusType, statusText);
-};
-
 Meteor.methods<ServerMethods>({
-	setUserStatus: async (statusType, statusText) => {
-		const user = (await Meteor.userAsync()) as IUser;
-		if (!user) {
+	async setUserStatus(statusType, statusText) {
+		if (!this.userId) {
 			throw new ClientSafeError('error-unauthenticated', 'Unauthenticated', { method: 'setUserStatus' });
 		}
 
-		await setUserStatusMethod(user, statusType, statusText);
+		await Presence.setOwnStatus(this.userId, statusType, statusText);
 	},
 });
 
