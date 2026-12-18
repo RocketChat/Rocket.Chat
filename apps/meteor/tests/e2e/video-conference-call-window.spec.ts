@@ -34,6 +34,14 @@ const leaveCallAs = async (request: APIRequestContext, user: IUserState, callId:
 	expect(response.status()).toBe(200);
 };
 
+const leaveCallerWindow = async (request: APIRequestContext, window: ConferenceWindow) => {
+	const callId = new URL(window.page.url()).pathname.split('/').at(-1);
+	if (!callId || callId === 'new') {
+		throw new Error('Expected an active conference before leaving');
+	}
+	await leaveCallAs(request, Users.user1, callId);
+};
+
 /**
  * Every user this suite puts in a call. Nothing else runs against the workspace at the same time
  * (`workers: 1`), so whatever they are offered after a test is something that test left behind.
@@ -297,11 +305,11 @@ test.describe('video conference call window', () => {
 		// The reload is where this case gives up the one exit the others rely on: the leave the first page sent on
 		// its way out can be lost with it, and the reloaded window has not joined, so closing it may report nothing.
 		// user1 is taken out of the call explicitly instead, or it stays offered to user2 for the rest of the file.
-		await leaveCallAs(request, Users.user1, new URL(conferenceUrl).pathname.split('/').pop() as string);
+		await leaveCallerWindow(request, callWindow);
 	});
 
 	// Qase case 13.
-	test('should honour the ring choice on a direct call', async ({ page, browser }) => {
+	test('should honour the ring choice on a direct call', async ({ page, browser, request }) => {
 		// Opened before the call and looking at the very room it will be placed in: a ring only reaches a client
 		// that is there to receive it, so a callee opened afterwards would prove nothing by staying quiet.
 		const [user2] = await Promise.all([openSessionAs(browser, Users.user2, 'user1'), poHomeChannel.gotoDirect('user2')]);
@@ -353,6 +361,8 @@ test.describe('video conference call window', () => {
 			// at any moment; what a ring does, and a poll never does, is open the list unasked.
 			await expect(user2.poHomeChannel.ongoingCalls.regionOngoingCalls).toBeHidden();
 		});
+
+		await leaveCallerWindow(request, callWindow);
 	});
 
 	// Qase case 15, and case 42's "the button announces itself".
