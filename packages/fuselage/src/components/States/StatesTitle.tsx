@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { StatesPartContract } from './States.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebInteractiveHeadingProps } from '../../types/WebAttributes';
 import { PressTarget } from '../PressTarget';
+import type { StatesPartContract } from './States.contract';
 
 export type StatesTitleProps = WebInteractiveHeadingProps<StatesPartContract>;
 
@@ -17,9 +17,9 @@ const statesTitleFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	margin: 0,
-	marginBlockEnd: '$space.x8',
+	marginBlockEnd: 'x8',
 	textAlign: 'center',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	fontSize: '1.25rem',
 	lineHeight: '1.75rem',
 	fontWeight: '700',

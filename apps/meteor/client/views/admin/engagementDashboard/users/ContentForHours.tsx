@@ -6,9 +6,9 @@ import { format } from 'date-fns/format';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useHourlyChatActivity } from './useHourlyChatActivity';
 import ChartFrame from '../../../../components/dashboards/ChartFrame';
 import ChartDateNavigation from '../layout/ChartDateNavigation';
+import { useHourlyChatActivity } from './useHourlyChatActivity';
 
 export type ContentForHoursProps = {
 	displacement: number;

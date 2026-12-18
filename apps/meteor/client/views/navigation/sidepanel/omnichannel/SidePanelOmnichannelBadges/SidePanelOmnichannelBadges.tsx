@@ -1,8 +1,8 @@
 import type { IOmnichannelRoom } from '@rocket.chat/core-typings';
 
-import SidePanelPriorityTag from './SidePanelPriorityTag';
 import RoomActivityIcon from '../../../../omnichannel/components/RoomActivityIcon';
 import { useOmnichannelPriorities } from '../../../../omnichannel/hooks/useOmnichannelPriorities';
+import SidePanelPriorityTag from './SidePanelPriorityTag';
 
 export type SidePanelOmnichannelBadgesProps = { room: IOmnichannelRoom };
 

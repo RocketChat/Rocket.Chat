@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 
-import type { ItemDragHandleContract } from './Item.contract';
-import { useItemContext } from './ItemContext';
-import type { ItemPartProps } from './types';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import type { ItemDragHandleContract } from './Item.contract';
+import { useItemContext } from './ItemContext';
+import type { ItemPartProps } from './types';
 
 export type ItemDragHandleProps = ItemPartProps<ItemDragHandleContract>;
 
@@ -23,16 +23,16 @@ const itemDragHandleFrame = {
 	justifyContent: 'center',
 	flexGrow: 0,
 	flexBasis: 'auto',
-	width: '$size.x16',
-	height: '$size.x20',
+	width: 'x16',
+	height: 'x20',
 	touchAction: 'none',
 	cursor: {
 		default: 'grab',
 		press: 'grabbing',
 	},
 	color: {
-		'default': '$rcx-font-secondary-info',
-		'group-hover/item': '$rcx-font-titles-labels',
+		'default': 'rcx-font-secondary-info',
+		'group-hover/item': 'rcx-font-titles-labels',
 	},
 } as const;
 
@@ -43,8 +43,8 @@ const itemDragHandleLooks = {
 	disabled: {
 		cursor: 'not-allowed',
 		color: {
-			'default': '$rcx-font-disabled',
-			'group-hover/item': '$rcx-font-disabled',
+			'default': 'rcx-font-disabled',
+			'group-hover/item': 'rcx-font-disabled',
 		},
 	},
 } as const;

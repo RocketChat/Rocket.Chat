@@ -5,6 +5,7 @@ import { VideoConferenceStatus } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
+import { EMPTY_CALL_GRACE_MS } from '../../../lib/videoConference/constants';
 import {
 	buildDirectCall,
 	buildGroupCall,
@@ -15,7 +16,6 @@ import {
 	resetAll,
 	settingValues,
 } from './testHarness';
-import { EMPTY_CALL_GRACE_MS } from '../../../lib/videoConference/constants';
 
 // `VideoConference.findOneById` is hit more than once per `leaveCall` → `endCall` flow, with different
 // projections (`leaveCall` reads `{ rid, users, endedAt }`, `endCall`'s `getUnfiltered` reads everything). A

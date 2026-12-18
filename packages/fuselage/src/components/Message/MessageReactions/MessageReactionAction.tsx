@@ -1,6 +1,5 @@
 import { styled, View } from '@tamagui/core';
 
-import type { MessageReactionActionContract } from './MessageReactions.contract';
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
@@ -8,6 +7,7 @@ import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
 import type { WebPressableDivProps } from '../../../types/WebBoundProps';
 import { Icon } from '../../Icon';
 import { PressTarget } from '../../PressTarget';
+import type { MessageReactionActionContract } from './MessageReactions.contract';
 
 export type MessageReactionActionProps = WebPressableDivProps<MessageReactionActionContract> & { title?: string };
 
@@ -23,21 +23,21 @@ const messageReactionActionFrame = {
 	render: 'div',
 	padding: 2,
 	cursor: 'pointer',
-	color: '$rcx-font-hint',
-	borderRadius: '$radius.medium',
-	backgroundColor: '$rcx-surface-hover',
+	color: 'rcx-font-hint',
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-surface-hover',
 	borderWidth: 1,
 	borderStyle: 'solid',
 	borderColor: {
-		'default': '$rcx-stroke-light',
-		'hover': '$rcx-stroke-dark',
-		'focus-visible': '$rcx-stroke-highlight',
+		'default': 'rcx-stroke-light',
+		'hover': 'rcx-stroke-dark',
+		'focus-visible': 'rcx-stroke-highlight',
 	},
 	outlineWidth: {
 		'focus-visible': 0,
 	},
 	boxShadow: {
-		'focus-visible': '0 0 0 2px $rcx-stroke-extra-light-highlight',
+		'focus-visible': '0 0 0 2px rcx-stroke-extra-light-highlight',
 	},
 	fontSize: '0.75rem',
 	lineHeight: '1rem',

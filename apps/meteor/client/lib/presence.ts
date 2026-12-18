@@ -3,8 +3,8 @@ import { UserStatus } from '@rocket.chat/core-typings';
 import type { EventHandlerOf } from '@rocket.chat/emitter';
 import { Emitter } from '@rocket.chat/emitter';
 
-import { sdk } from './SDKClient';
 import { subscribeRaw } from '../meteor/connection';
+import { sdk } from './SDKClient';
 
 // A command-style subscription with no lifecycle: the server registers the added and removed uids and moves on.
 const subscribeUserPresence = (payload: { added?: string[]; removed?: string[] }): void => {

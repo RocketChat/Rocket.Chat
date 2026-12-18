@@ -1,5 +1,5 @@
 import http from 'node:http';
-import type { IncomingMessage, OutgoingHttpHeaders, Server, ServerResponse } from 'node:http';
+import type { OutgoingHttpHeaders, Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, describe, it, mock } from 'node:test';
 import zlib from 'node:zlib';
@@ -7,17 +7,13 @@ import zlib from 'node:zlib';
 import { RESPONSE_ALREADY_SENT, createNodeServer, createRootApp, nodeHandler } from '@rocket.chat/http-router';
 import type { RootApp } from '@rocket.chat/http-router';
 import { expect } from 'chai';
-import compression from 'compression';
 import express from 'express';
 
-import { compressResponses, leaveCompressionToRootApp, negotiateEncoding } from './compression';
-
-type NodeRequestHandler = (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => void;
+import { compressResponses, negotiateEncoding } from './compression';
 
 type Answer = { status: number; headers: http.IncomingHttpHeaders; body: Buffer };
 
 const LARGE_TEXT = 'compressible text '.repeat(200);
-const SMALL_TEXT = 'x'.repeat(100);
 const LARGE_STREAM_CHUNK = 'streamed text '.repeat((64 * 1024) / 14);
 const LARGE_STREAM_CHUNKS = 40;
 const LARGE_JSON = { items: Array.from({ length: 100 }, (_, i) => ({ id: i, name: `item ${i}` })) };
@@ -365,107 +361,6 @@ describe('compression', () => {
 			} finally {
 				mock.restoreAll();
 			}
-		});
-	});
-
-	describe('leaveCompressionToRootApp', () => {
-		type FakeMeteorApp = NodeRequestHandler & { router: { stack: { name: string; handle: NodeRequestHandler }[] } };
-
-		const meteorFilter = (req: IncomingMessage, res: ServerResponse) =>
-			!req.headers['x-no-compression'] && compression.filter(req as Parameters<typeof compression.filter>[0], res as never);
-
-		// Stands for Meteor's Express 5 app: its compressor, then the handlers behind it
-		const fakeMeteorApp = (handlers: Record<string, NodeRequestHandler>) => {
-			const meteorCompressor = compression({ filter: meteorFilter }) as unknown as NodeRequestHandler;
-			const compressedByMeteor: IncomingMessage[] = [];
-			const stack = [
-				{
-					name: 'compression',
-					handle: ((req, res, next) => {
-						compressedByMeteor.push(req);
-						meteorCompressor(req, res, next);
-					}) as NodeRequestHandler,
-				},
-				{ name: 'handlers', handle: ((req, res, next) => (handlers[req.url ?? ''] ?? next)(req, res, next)) as NodeRequestHandler },
-			];
-			const handle: NodeRequestHandler = (req, res) => {
-				const run = (index: number): void => {
-					const layer = stack[index];
-					if (!layer) {
-						res.statusCode = 404;
-						res.end();
-						return;
-					}
-					layer.handle(req, res, () => run(index + 1));
-				};
-				run(0);
-			};
-			const meteorApp: FakeMeteorApp = Object.assign(handle, { router: { stack } });
-			return { meteorApp, compressedByMeteor };
-		};
-
-		const fallbackHandlers: Record<string, NodeRequestHandler> = {
-			'/small-without-length': (_req, res) => {
-				res.setHeader('Content-Type', 'text/plain');
-				res.end(SMALL_TEXT);
-			},
-			'/large': (_req, res) => {
-				res.setHeader('Content-Type', 'text/plain');
-				res.write(LARGE_TEXT.slice(0, 1000));
-				res.end(LARGE_TEXT.slice(1000));
-			},
-		};
-
-		const fallingBackTo = async (meteorApp: NodeRequestHandler) => {
-			const app = rootAppWithCompression();
-			app.notFound((c) => {
-				meteorApp(c.env.incoming, c.env.outgoing, () => undefined);
-				return RESPONSE_ALREADY_SENT;
-			});
-			return listen(createNodeServer(app));
-		};
-
-		it('keeps a body under 1 KB that the fallback sends without a Content-Length uncompressed', async () => {
-			const { meteorApp, compressedByMeteor } = fakeMeteorApp(fallbackHandlers);
-			leaveCompressionToRootApp(meteorApp);
-			const base = await fallingBackTo(meteorApp);
-
-			const answer = await send(base, '/small-without-length');
-
-			expect(answer.headers).to.not.have.property('content-encoding');
-			expect(answer.body.toString()).to.equal(SMALL_TEXT);
-			expect(compressedByMeteor).to.have.length(0);
-		});
-
-		it('gzips a large fallback body once', async () => {
-			const { meteorApp, compressedByMeteor } = fakeMeteorApp(fallbackHandlers);
-			leaveCompressionToRootApp(meteorApp);
-			const base = await fallingBackTo(meteorApp);
-
-			const answer = await send(base, '/large');
-
-			expect(answer.headers['content-encoding']).to.equal('gzip');
-			expect(zlib.gunzipSync(answer.body).toString()).to.equal(LARGE_TEXT);
-			expect(compressedByMeteor).to.have.length(0);
-		});
-
-		it('honors x-no-compression on a fallback request', async () => {
-			const { meteorApp } = fakeMeteorApp(fallbackHandlers);
-			leaveCompressionToRootApp(meteorApp);
-			const base = await fallingBackTo(meteorApp);
-
-			const answer = await send(base, '/large', { headers: { 'x-no-compression': '1' } });
-
-			expect(answer.headers).to.not.have.property('content-encoding');
-			expect(answer.headers).to.not.have.property('vary');
-			expect(answer.body.toString()).to.equal(LARGE_TEXT);
-		});
-
-		it('throws when the app has no compression middleware', () => {
-			const { meteorApp } = fakeMeteorApp(fallbackHandlers);
-			meteorApp.router.stack.shift();
-
-			expect(() => leaveCompressionToRootApp(meteorApp)).to.throw("Meteor's app has no compression middleware to turn off");
 		});
 	});
 });

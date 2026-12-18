@@ -1,5 +1,5 @@
-import { inlineKatex, katex, link, paragraph, plain } from './helpers.js';
 import { parse } from '../src/index.js';
+import { inlineKatex, katex, link, paragraph, plain } from './helpers.js';
 
 test.each([
 	[String.raw`\\(a\\)`, [paragraph([plain(String.raw`\(a\)`)])]],

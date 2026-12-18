@@ -23,6 +23,9 @@ export type WebAttributes<TElement extends Element> = WebDataAttributes & {
 	ref?: Ref<TElement>;
 };
 
+/** What a part that takes no `ref` has on the web: its `id`, its `className` and the `data-*` attributes. */
+export type WebPartAttributes = Omit<WebAttributes<Element>, 'ref'>;
+
 /** The address of a part rendered as a link. */
 export type WebLinkAttributes = Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'rel'>;
 
@@ -101,6 +104,18 @@ export type WebLinkRef = Ref<HTMLAnchorElement>;
  */
 export type WebSpanOrLinkProps<TContract> = WebProps<TContract, HTMLSpanElement | HTMLAnchorElement> &
 	WebPressAlias<HTMLSpanElement | HTMLAnchorElement> &
+	WebLinkAttributes &
+	Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'target'> & {
+		title?: string;
+		tabIndex?: number;
+	};
+
+/**
+ * A contract as a web renderer that is a `span`, an `a` with an `href` or, through `is`, a `button` takes it: what the
+ * span-or-link renderer takes, with a `ref` that may point at the button.
+ */
+export type WebSpanLinkOrButtonProps<TContract> = WebProps<TContract, HTMLSpanElement | HTMLAnchorElement | HTMLButtonElement> &
+	WebPressAlias<HTMLSpanElement | HTMLAnchorElement | HTMLButtonElement> &
 	WebLinkAttributes &
 	Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'target'> & {
 		title?: string;

@@ -5,8 +5,8 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import type { MessageData } from './exportRoomMessagesToFile';
 import { exportMessagesMock } from '../../../tests/mocks/server/modules/apps/messages.data';
+import type { MessageData } from './exportRoomMessagesToFile';
 
 // Create stubs for dependencies
 const stubs = {

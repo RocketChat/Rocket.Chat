@@ -6,8 +6,8 @@ import type { ComponentProps } from 'react';
 import { useMemo, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import HistoryContent from './HistoryContent';
 import { sdk } from '../../../../../lib/SDKClient';
+import HistoryContent from './HistoryContent';
 
 const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 	const dispatchToastMessage = useToastMessageDispatch();

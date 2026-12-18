@@ -2,10 +2,10 @@ import type { IExtras, IRoomActivity, IUser } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 import { debounce } from 'lodash';
 
+import { Users } from '../stores';
 import { sdk } from './SDKClient';
 import { settings } from './settings';
 import { getUser, getUserId } from './user';
-import { Users } from '../stores';
 
 const TIMEOUT = 15000;
 const RENEW = TIMEOUT / 3;

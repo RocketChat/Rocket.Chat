@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 
-import type { TableColumnWidth } from './Table.contract';
-import { TableStickyContext } from './TableContext';
-import type { WebTableProps } from './TableWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import { PressTarget } from '../PressTarget';
+import type { TableColumnWidth } from './Table.contract';
+import { TableStickyContext } from './TableContext';
+import type { WebTableProps } from './TableWebProps';
 
 export type { TableColumnWidth };
 
@@ -18,7 +18,7 @@ const tableWrapperFrame = {
 	render: 'div',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -29,7 +29,7 @@ const tableFrame = {
 	render: 'table',
 	display: 'table',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -51,7 +51,7 @@ const tableColumnFrame = {
 	render: 'col',
 	display: 'table-column',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -59,67 +59,67 @@ const tableColumnFrame = {
 
 const tableColumnSizes = {
 	x1: {
-		width: '$size.x1',
+		width: 'x1',
 	},
 	x2: {
-		width: '$size.x2',
+		width: 'x2',
 	},
 	x4: {
-		width: '$size.x4',
+		width: 'x4',
 	},
 	x8: {
-		width: '$size.x8',
+		width: 'x8',
 	},
 	x12: {
-		width: '$size.x12',
+		width: 'x12',
 	},
 	x15: {
-		width: '$size.x15',
+		width: 'x15',
 	},
 	x16: {
-		width: '$size.x16',
+		width: 'x16',
 	},
 	x18: {
-		width: '$size.x18',
+		width: 'x18',
 	},
 	x20: {
-		width: '$size.x20',
+		width: 'x20',
 	},
 	x22: {
-		width: '$size.x22',
+		width: 'x22',
 	},
 	x24: {
-		width: '$size.x24',
+		width: 'x24',
 	},
 	x28: {
-		width: '$size.x28',
+		width: 'x28',
 	},
 	x32: {
-		width: '$size.x32',
+		width: 'x32',
 	},
 	x36: {
-		width: '$size.x36',
+		width: 'x36',
 	},
 	x40: {
-		width: '$size.x40',
+		width: 'x40',
 	},
 	x44: {
-		width: '$size.x44',
+		width: 'x44',
 	},
 	x48: {
-		width: '$size.x48',
+		width: 'x48',
 	},
 	x52: {
-		width: '$size.x52',
+		width: 'x52',
 	},
 	x56: {
-		width: '$size.x56',
+		width: 'x56',
 	},
 	x60: {
-		width: '$size.x60',
+		width: 'x60',
 	},
 	x64: {
-		width: '$size.x64',
+		width: 'x64',
 	},
 } as const;
 

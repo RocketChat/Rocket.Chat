@@ -752,21 +752,19 @@ export const FileUpload = {
 		const cursor = Messages.find(
 			{
 				rid,
-				'files._id': {
-					$exists: true,
-				},
+				$or: [{ 'file._id': { $exists: true } }, { 'files._id': { $exists: true } }],
 			},
 			{
 				projection: {
+					'file._id': 1,
 					'files._id': 1,
 				},
 			},
 		);
 
 		for await (const document of cursor) {
-			if (document.files) {
-				await Promise.all(document.files.map((file) => FileUpload.getStore('Uploads').deleteById(file._id)));
-			}
+			const fileIds = new Set([document.file, ...(document.files ?? [])].flatMap((file) => file?._id ?? []));
+			await Promise.all([...fileIds].map((fileId) => FileUpload.getStore('Uploads').deleteById(fileId)));
 		}
 	},
 };

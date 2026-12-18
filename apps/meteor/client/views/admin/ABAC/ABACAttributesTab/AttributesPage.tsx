@@ -15,10 +15,10 @@ import { useEndpoint, useRouter, useSearchParameter } from '@rocket.chat/ui-cont
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import AttributeMenu from './AttributeMenu';
 import FilterByText from '../../../../components/FilterByText';
 import { ABACQueryKeys } from '../../../../lib/queryKeys';
 import { useIsABACAvailable } from '../hooks/useIsABACAvailable';
+import AttributeMenu from './AttributeMenu';
 
 const AttributesPage = () => {
 	const { t } = useTranslation();

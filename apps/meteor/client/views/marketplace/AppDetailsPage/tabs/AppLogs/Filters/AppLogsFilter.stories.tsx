@@ -4,8 +4,8 @@ import type { Meta } from '@storybook/react';
 import { FormProvider } from 'react-hook-form';
 import { action } from 'storybook/actions';
 
-import { AppLogsFilter } from './AppLogsFilter';
 import { useAppLogsFilterForm } from '../useAppLogsFilterForm';
+import { AppLogsFilter } from './AppLogsFilter';
 
 export default {
 	component: AppLogsFilter,

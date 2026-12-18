@@ -242,6 +242,20 @@ const getSearchAnswerMessagesForUser = async (userId: string, messages: SearchAn
 API.v1.get(
 	'ai.search',
 	{
+		summary: 'Search Messages with AI',
+		tags: ['AI'],
+		parameterDescriptions: {
+			endDate: 'Only returns messages sent up to this ISO 8601 date and time.',
+			fromUsername: 'Only returns messages sent by this username.',
+			fromUsernames: 'Comma-separated usernames; only returns messages sent by any of them.',
+			intelligentCount: 'Number of results to return, clamped between 1 and the maximum allowed by the search service.',
+			query: 'Text to search the messages for.',
+			rid: 'Only searches messages in this room ID.',
+			rids: 'Comma-separated room IDs to restrict the search to.',
+			roomNames: 'Comma-separated room names to restrict the search to.',
+			searchType: 'Search strategy, one of `semantic`, `keyword` or `hybrid`; any other value is ignored.',
+			startDate: 'Only returns messages sent since this ISO 8601 date and time.',
+		},
 		authRequired: true,
 		query: isAISearchProps,
 		rateLimiterOptions: {
@@ -319,6 +333,8 @@ API.v1.get(
 API.v1.get(
 	'ai.llm.models',
 	{
+		summary: 'List LLM Models',
+		tags: ['AI'],
 		authRequired: true,
 		rateLimiterOptions: {
 			numRequestsAllowed: 5,
@@ -349,6 +365,8 @@ API.v1.get(
 API.v1.post(
 	'ai.search.answer',
 	{
+		summary: 'Answer a Question from Messages',
+		tags: ['AI'],
 		authRequired: true,
 		body: isSearchAnswerProps,
 		rateLimiterOptions: {

@@ -1,8 +1,6 @@
 import { styled, Text, View } from '@tamagui/core';
 import { useContext } from 'react';
 
-import type { ButtonContract } from './Button.contract';
-import { SegmentContext } from './SegmentContext';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
@@ -11,6 +9,8 @@ import type { WebButtonOrLinkProps, WebButtonRef, WebDropTargetProps, WebLinkRef
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { Icon } from '../Icon';
 import { PressTarget } from '../PressTarget';
+import type { ButtonContract } from './Button.contract';
+import { SegmentContext } from './SegmentContext';
 
 export type ButtonProps = WebButtonOrLinkProps<ButtonContract> & WebDropTargetProps;
 
@@ -20,14 +20,14 @@ const buttonFrame = {
 	render: 'button',
 	display: 'inline-block',
 	flexShrink: 1,
-	alignItems: 'normal',
+	alignItems: 'unset',
 	fontVariantNumeric: 'tabular-nums',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '500',
 	letterSpacing: 0,
 	minWidth: '5rem',
-	height: '$size.x40',
+	height: 'x40',
 	paddingBlock: 8,
 	paddingInline: 14,
 	flexDirection: 'row',
@@ -41,217 +41,217 @@ const buttonFrame = {
 	textOverflow: 'ellipsis',
 	borderWidth: 1,
 	borderStyle: 'solid',
-	borderRadius: '$radius.medium',
+	borderRadius: 'medium',
 } as const;
 
 const buttonPaints = {
 	'primary': {
-		color: '$rcx-button-font-on-primary',
+		color: 'rcx-button-font-on-primary',
 		borderColor: {
-			'default': '$rcx-button-background-primary-default',
-			'focus-visible': '$rcx-stroke-extra-dark',
-			'hover': '$rcx-button-background-primary-hover',
-			'press': '$rcx-button-background-primary-press',
+			'default': 'rcx-button-background-primary-default',
+			'focus-visible': 'rcx-stroke-extra-dark',
+			'hover': 'rcx-button-background-primary-hover',
+			'press': 'rcx-button-background-primary-press',
 		},
 		backgroundColor: {
-			'default': '$rcx-button-background-primary-default',
-			'focus-visible': '$rcx-button-background-primary-focus',
-			'hover': '$rcx-button-background-primary-hover',
-			'press': '$rcx-button-background-primary-press',
+			'default': 'rcx-button-background-primary-default',
+			'focus-visible': 'rcx-button-background-primary-focus',
+			'hover': 'rcx-button-background-primary-hover',
+			'press': 'rcx-button-background-primary-press',
 		},
 		boxShadow: {
-			'focus-visible': '0 0 0 2px $rcx-shadow-highlight',
+			'focus-visible': '0 0 0 2px rcx-shadow-highlight',
 			'hover': 'none',
 			'press': 'none',
 		},
 	},
 	'primary-disabled': {
 		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-primary-disabled',
-		borderColor: '$rcx-button-background-primary-disabled',
-		backgroundColor: '$rcx-button-background-primary-disabled',
+		color: 'rcx-button-font-on-primary-disabled',
+		borderColor: 'rcx-button-background-primary-disabled',
+		backgroundColor: 'rcx-button-background-primary-disabled',
 	},
 	'secondary': {
-		color: '$rcx-button-font-on-secondary',
+		color: 'rcx-button-font-on-secondary',
 		borderColor: {
-			'default': '$rcx-button-background-secondary-default',
-			'focus-visible': '$rcx-stroke-extra-dark',
-			'hover': '$rcx-button-background-secondary-hover',
-			'press': '$rcx-button-background-secondary-press',
+			'default': 'rcx-button-background-secondary-default',
+			'focus-visible': 'rcx-stroke-extra-dark',
+			'hover': 'rcx-button-background-secondary-hover',
+			'press': 'rcx-button-background-secondary-press',
 		},
 		backgroundColor: {
-			'default': '$rcx-button-background-secondary-default',
-			'focus-visible': '$rcx-button-background-secondary-focus',
-			'hover': '$rcx-button-background-secondary-hover',
-			'press': '$rcx-button-background-secondary-press',
+			'default': 'rcx-button-background-secondary-default',
+			'focus-visible': 'rcx-button-background-secondary-focus',
+			'hover': 'rcx-button-background-secondary-hover',
+			'press': 'rcx-button-background-secondary-press',
 		},
 		boxShadow: {
-			'focus-visible': '0 0 0 2px $rcx-shadow-highlight',
+			'focus-visible': '0 0 0 2px rcx-shadow-highlight',
 			'hover': 'none',
 			'press': 'none',
 		},
 	},
 	'secondary-disabled': {
 		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary-disabled',
-		borderColor: '$rcx-button-background-secondary-disabled',
-		backgroundColor: '$rcx-button-background-secondary-disabled',
+		color: 'rcx-button-font-on-secondary-disabled',
+		borderColor: 'rcx-button-background-secondary-disabled',
+		backgroundColor: 'rcx-button-background-secondary-disabled',
 	},
 	'danger': {
-		color: '$rcx-button-font-on-danger',
+		color: 'rcx-button-font-on-danger',
 		borderColor: {
-			'default': '$rcx-button-background-danger-default',
-			'focus-visible': '$rcx-stroke-extra-dark',
-			'hover': '$rcx-button-background-danger-hover',
-			'press': '$rcx-button-background-danger-press',
+			'default': 'rcx-button-background-danger-default',
+			'focus-visible': 'rcx-stroke-extra-dark',
+			'hover': 'rcx-button-background-danger-hover',
+			'press': 'rcx-button-background-danger-press',
 		},
 		backgroundColor: {
-			'default': '$rcx-button-background-danger-default',
-			'focus-visible': '$rcx-button-background-danger-focus',
-			'hover': '$rcx-button-background-danger-hover',
-			'press': '$rcx-button-background-danger-press',
+			'default': 'rcx-button-background-danger-default',
+			'focus-visible': 'rcx-button-background-danger-focus',
+			'hover': 'rcx-button-background-danger-hover',
+			'press': 'rcx-button-background-danger-press',
 		},
 		boxShadow: {
-			'focus-visible': '0 0 0 2px $rcx-shadow-extra-light-error',
+			'focus-visible': '0 0 0 2px rcx-shadow-extra-light-error',
 			'hover': 'none',
 			'press': 'none',
 		},
 	},
 	'danger-disabled': {
 		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-danger-disabled',
-		borderColor: '$rcx-button-background-danger-disabled',
-		backgroundColor: '$rcx-button-background-danger-disabled',
+		color: 'rcx-button-font-on-danger-disabled',
+		borderColor: 'rcx-button-background-danger-disabled',
+		backgroundColor: 'rcx-button-background-danger-disabled',
 	},
 	'secondary-danger': {
-		color: '$rcx-button-font-on-secondary-danger',
+		color: 'rcx-button-font-on-secondary-danger',
 		borderColor: {
-			'default': '$rcx-button-background-secondary-danger-default',
-			'focus-visible': '$rcx-stroke-extra-dark',
-			'hover': '$rcx-button-background-secondary-danger-hover',
-			'press': '$rcx-button-background-secondary-danger-press',
+			'default': 'rcx-button-background-secondary-danger-default',
+			'focus-visible': 'rcx-stroke-extra-dark',
+			'hover': 'rcx-button-background-secondary-danger-hover',
+			'press': 'rcx-button-background-secondary-danger-press',
 		},
 		backgroundColor: {
-			'default': '$rcx-button-background-secondary-danger-default',
-			'focus-visible': '$rcx-button-background-secondary-danger-focus',
-			'hover': '$rcx-button-background-secondary-danger-hover',
-			'press': '$rcx-button-background-secondary-danger-press',
+			'default': 'rcx-button-background-secondary-danger-default',
+			'focus-visible': 'rcx-button-background-secondary-danger-focus',
+			'hover': 'rcx-button-background-secondary-danger-hover',
+			'press': 'rcx-button-background-secondary-danger-press',
 		},
 		boxShadow: {
-			'focus-visible': '0 0 0 2px $rcx-shadow-extra-light-error',
+			'focus-visible': '0 0 0 2px rcx-shadow-extra-light-error',
 			'hover': 'none',
 			'press': 'none',
 		},
 	},
 	'secondary-danger-disabled': {
 		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary-danger-disabled',
-		borderColor: '$rcx-button-background-secondary-danger-disabled',
-		backgroundColor: '$rcx-button-background-secondary-danger-disabled',
+		color: 'rcx-button-font-on-secondary-danger-disabled',
+		borderColor: 'rcx-button-background-secondary-danger-disabled',
+		backgroundColor: 'rcx-button-background-secondary-danger-disabled',
 	},
 	'warning': {
-		color: '$rcx-button-font-on-warning',
+		color: 'rcx-button-font-on-warning',
 		borderColor: {
-			'default': '$rcx-button-background-warning-default',
-			'focus-visible': '$rcx-stroke-extra-dark',
-			'hover': '$rcx-button-background-warning-hover',
-			'press': '$rcx-button-background-warning-press',
+			'default': 'rcx-button-background-warning-default',
+			'focus-visible': 'rcx-stroke-extra-dark',
+			'hover': 'rcx-button-background-warning-hover',
+			'press': 'rcx-button-background-warning-press',
 		},
 		backgroundColor: {
-			'default': '$rcx-button-background-warning-default',
-			'focus-visible': '$rcx-button-background-warning-focus',
-			'hover': '$rcx-button-background-warning-hover',
-			'press': '$rcx-button-background-warning-press',
+			'default': 'rcx-button-background-warning-default',
+			'focus-visible': 'rcx-button-background-warning-focus',
+			'hover': 'rcx-button-background-warning-hover',
+			'press': 'rcx-button-background-warning-press',
 		},
 		boxShadow: {
-			'focus-visible': '0 0 0 2px $rcx-stroke-light',
+			'focus-visible': '0 0 0 2px rcx-stroke-light',
 			'hover': 'none',
 			'press': 'none',
 		},
 	},
 	'warning-disabled': {
 		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-warning-disabled',
-		borderColor: '$rcx-button-background-warning-disabled',
-		backgroundColor: '$rcx-button-background-warning-disabled',
+		color: 'rcx-button-font-on-warning-disabled',
+		borderColor: 'rcx-button-background-warning-disabled',
+		backgroundColor: 'rcx-button-background-warning-disabled',
 	},
 	'secondary-warning': {
-		color: '$rcx-button-font-on-secondary-warning',
+		color: 'rcx-button-font-on-secondary-warning',
 		borderColor: {
-			'default': '$rcx-button-background-secondary-warning-default',
-			'focus-visible': '$rcx-stroke-extra-dark',
-			'hover': '$rcx-button-background-secondary-warning-hover',
-			'press': '$rcx-button-background-secondary-warning-press',
+			'default': 'rcx-button-background-secondary-warning-default',
+			'focus-visible': 'rcx-stroke-extra-dark',
+			'hover': 'rcx-button-background-secondary-warning-hover',
+			'press': 'rcx-button-background-secondary-warning-press',
 		},
 		backgroundColor: {
-			'default': '$rcx-button-background-secondary-warning-default',
-			'focus-visible': '$rcx-button-background-secondary-warning-focus',
-			'hover': '$rcx-button-background-secondary-warning-hover',
-			'press': '$rcx-button-background-secondary-warning-press',
+			'default': 'rcx-button-background-secondary-warning-default',
+			'focus-visible': 'rcx-button-background-secondary-warning-focus',
+			'hover': 'rcx-button-background-secondary-warning-hover',
+			'press': 'rcx-button-background-secondary-warning-press',
 		},
 		boxShadow: {
-			'focus-visible': '0 0 0 2px $rcx-stroke-light',
+			'focus-visible': '0 0 0 2px rcx-stroke-light',
 			'hover': 'none',
 			'press': 'none',
 		},
 	},
 	'secondary-warning-disabled': {
 		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary-warning-disabled',
-		borderColor: '$rcx-button-background-secondary-warning-disabled',
-		backgroundColor: '$rcx-button-background-secondary-warning-disabled',
+		color: 'rcx-button-font-on-secondary-warning-disabled',
+		borderColor: 'rcx-button-background-secondary-warning-disabled',
+		backgroundColor: 'rcx-button-background-secondary-warning-disabled',
 	},
 	'success': {
-		color: '$rcx-button-font-on-success',
+		color: 'rcx-button-font-on-success',
 		borderColor: {
-			'default': '$rcx-button-background-success-default',
-			'focus-visible': '$rcx-stroke-extra-dark',
-			'hover': '$rcx-button-background-success-hover',
-			'press': '$rcx-button-background-success-press',
+			'default': 'rcx-button-background-success-default',
+			'focus-visible': 'rcx-stroke-extra-dark',
+			'hover': 'rcx-button-background-success-hover',
+			'press': 'rcx-button-background-success-press',
 		},
 		backgroundColor: {
-			'default': '$rcx-button-background-success-default',
-			'focus-visible': '$rcx-button-background-success-focus',
-			'hover': '$rcx-button-background-success-hover',
-			'press': '$rcx-button-background-success-press',
+			'default': 'rcx-button-background-success-default',
+			'focus-visible': 'rcx-button-background-success-focus',
+			'hover': 'rcx-button-background-success-hover',
+			'press': 'rcx-button-background-success-press',
 		},
 		boxShadow: {
-			'focus-visible': '0 0 0 2px $rcx-stroke-light',
+			'focus-visible': '0 0 0 2px rcx-stroke-light',
 			'hover': 'none',
 			'press': 'none',
 		},
 	},
 	'success-disabled': {
 		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-success-disabled',
-		borderColor: '$rcx-button-background-success-disabled',
-		backgroundColor: '$rcx-button-background-success-disabled',
+		color: 'rcx-button-font-on-success-disabled',
+		borderColor: 'rcx-button-background-success-disabled',
+		backgroundColor: 'rcx-button-background-success-disabled',
 	},
 	'secondary-success': {
-		color: '$rcx-button-font-on-secondary-success',
+		color: 'rcx-button-font-on-secondary-success',
 		borderColor: {
-			'default': '$rcx-button-background-secondary-success-default',
-			'focus-visible': '$rcx-stroke-extra-dark',
-			'hover': '$rcx-button-background-secondary-success-hover',
-			'press': '$rcx-button-background-secondary-success-press',
+			'default': 'rcx-button-background-secondary-success-default',
+			'focus-visible': 'rcx-stroke-extra-dark',
+			'hover': 'rcx-button-background-secondary-success-hover',
+			'press': 'rcx-button-background-secondary-success-press',
 		},
 		backgroundColor: {
-			'default': '$rcx-button-background-secondary-success-default',
-			'focus-visible': '$rcx-button-background-secondary-success-focus',
-			'hover': '$rcx-button-background-secondary-success-hover',
-			'press': '$rcx-button-background-secondary-success-press',
+			'default': 'rcx-button-background-secondary-success-default',
+			'focus-visible': 'rcx-button-background-secondary-success-focus',
+			'hover': 'rcx-button-background-secondary-success-hover',
+			'press': 'rcx-button-background-secondary-success-press',
 		},
 		boxShadow: {
-			'focus-visible': '0 0 0 2px $rcx-stroke-light',
+			'focus-visible': '0 0 0 2px rcx-stroke-light',
 			'hover': 'none',
 			'press': 'none',
 		},
 	},
 	'secondary-success-disabled': {
 		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary-success-disabled',
-		borderColor: '$rcx-button-background-secondary-success-disabled',
-		backgroundColor: '$rcx-button-background-secondary-success-disabled',
+		color: 'rcx-button-font-on-secondary-success-disabled',
+		borderColor: 'rcx-button-background-secondary-success-disabled',
+		backgroundColor: 'rcx-button-background-secondary-success-disabled',
 	},
 } as const;
 
@@ -271,59 +271,59 @@ const buttonFonts = {
 } as const;
 
 const buttonSmall = {
-	minWidth: '$size.x56',
-	height: '$size.x28',
+	minWidth: 'x56',
+	height: 'x28',
 	paddingBlock: 4,
 	paddingInline: 6,
 } as const;
 
 const buttonMedium = {
-	minWidth: '$size.x64',
-	height: '$size.x32',
+	minWidth: 'x64',
+	height: 'x32',
 	paddingBlock: 6,
 	paddingInline: 10,
 } as const;
 
 const buttonLarge = {
 	minWidth: '6rem',
-	height: '$size.x48',
+	height: 'x48',
 	paddingBlock: 12,
 	paddingInline: 22,
 } as const;
 
 const buttonSquares = {
 	'square': {
-		width: '$size.x40',
-		minWidth: '$size.x40',
-		height: '$size.x40',
+		width: 'x40',
+		minWidth: 'x40',
+		height: 'x40',
 		paddingBlock: 0,
 		paddingInline: 0,
 	},
 	'mini-square': {
-		width: '$size.x20',
-		minWidth: '$size.x20',
-		height: '$size.x20',
+		width: 'x20',
+		minWidth: 'x20',
+		height: 'x20',
 		paddingBlock: 0,
 		paddingInline: 0,
 	},
 	'tiny-square': {
-		width: '$size.x24',
-		minWidth: '$size.x24',
-		height: '$size.x24',
+		width: 'x24',
+		minWidth: 'x24',
+		height: 'x24',
 		paddingBlock: 0,
 		paddingInline: 0,
 	},
 	'small-square': {
-		width: '$size.x28',
-		minWidth: '$size.x28',
-		height: '$size.x28',
+		width: 'x28',
+		minWidth: 'x28',
+		height: 'x28',
 		paddingBlock: 0,
 		paddingInline: 0,
 	},
 	'medium-square': {
-		width: '$size.x32',
-		minWidth: '$size.x32',
-		height: '$size.x32',
+		width: 'x32',
+		minWidth: 'x32',
+		height: 'x32',
 		paddingBlock: 0,
 		paddingInline: 0,
 	},
@@ -344,14 +344,14 @@ const buttonSquare = {
 
 const buttonSegments = {
 	only: {
-		borderStartStartRadius: '$radius.medium',
-		borderEndStartRadius: '$radius.medium',
-		borderStartEndRadius: '$radius.medium',
-		borderEndEndRadius: '$radius.medium',
+		borderStartStartRadius: 'medium',
+		borderEndStartRadius: 'medium',
+		borderStartEndRadius: 'medium',
+		borderEndEndRadius: 'medium',
 	},
 	first: {
-		borderStartStartRadius: '$radius.medium',
-		borderEndStartRadius: '$radius.medium',
+		borderStartStartRadius: 'medium',
+		borderEndStartRadius: 'medium',
 		borderStartEndRadius: 0,
 		borderEndEndRadius: 0,
 	},
@@ -364,8 +364,8 @@ const buttonSegments = {
 	last: {
 		borderStartStartRadius: 0,
 		borderEndStartRadius: 0,
-		borderStartEndRadius: '$radius.medium',
-		borderEndEndRadius: '$radius.medium',
+		borderStartEndRadius: 'medium',
+		borderEndEndRadius: 'medium',
 	},
 } as const;
 
@@ -374,58 +374,58 @@ const buttonSegmentRaise = {
 		'focus-visible': 'relative',
 	},
 	zIndex: {
-		'focus-visible': '$zIndex.raised',
+		'focus-visible': 'raised',
 	},
 } as const;
 
 const buttonContentPaints = {
 	'primary': {
-		color: '$rcx-button-font-on-primary',
+		color: 'rcx-button-font-on-primary',
 	},
 	'primary-disabled': {
-		color: '$rcx-button-font-on-primary-disabled',
+		color: 'rcx-button-font-on-primary-disabled',
 	},
 	'secondary': {
-		color: '$rcx-button-font-on-secondary',
+		color: 'rcx-button-font-on-secondary',
 	},
 	'secondary-disabled': {
-		color: '$rcx-button-font-on-secondary-disabled',
+		color: 'rcx-button-font-on-secondary-disabled',
 	},
 	'danger': {
-		color: '$rcx-button-font-on-danger',
+		color: 'rcx-button-font-on-danger',
 	},
 	'danger-disabled': {
-		color: '$rcx-button-font-on-danger-disabled',
+		color: 'rcx-button-font-on-danger-disabled',
 	},
 	'secondary-danger': {
-		color: '$rcx-button-font-on-secondary-danger',
+		color: 'rcx-button-font-on-secondary-danger',
 	},
 	'secondary-danger-disabled': {
-		color: '$rcx-button-font-on-secondary-danger-disabled',
+		color: 'rcx-button-font-on-secondary-danger-disabled',
 	},
 	'warning': {
-		color: '$rcx-button-font-on-warning',
+		color: 'rcx-button-font-on-warning',
 	},
 	'warning-disabled': {
-		color: '$rcx-button-font-on-warning-disabled',
+		color: 'rcx-button-font-on-warning-disabled',
 	},
 	'secondary-warning': {
-		color: '$rcx-button-font-on-secondary-warning',
+		color: 'rcx-button-font-on-secondary-warning',
 	},
 	'secondary-warning-disabled': {
-		color: '$rcx-button-font-on-secondary-warning-disabled',
+		color: 'rcx-button-font-on-secondary-warning-disabled',
 	},
 	'success': {
-		color: '$rcx-button-font-on-success',
+		color: 'rcx-button-font-on-success',
 	},
 	'success-disabled': {
-		color: '$rcx-button-font-on-success-disabled',
+		color: 'rcx-button-font-on-success-disabled',
 	},
 	'secondary-success': {
-		color: '$rcx-button-font-on-secondary-success',
+		color: 'rcx-button-font-on-secondary-success',
 	},
 	'secondary-success-disabled': {
-		color: '$rcx-button-font-on-secondary-success-disabled',
+		color: 'rcx-button-font-on-secondary-success-disabled',
 	},
 } as const;
 

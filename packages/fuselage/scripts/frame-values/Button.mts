@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 
+import { tokens } from '../../src/tamagui.tokens.ts';
 import {
 	buttonChrome,
 	disabledPaint,
@@ -17,7 +18,6 @@ import { literal } from './lib/literal.mts';
 import type { Rem, Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { ch, fontScale, percent, rem, size } from './lib/tokens.mts';
-import { tokens } from '../../src/tamagui.tokens.ts';
 
 const BORDER_AND_FOCUS_ROOM = 2;
 
@@ -52,7 +52,7 @@ const generateButton = () => {
 			render: 'button',
 			display: 'inline-block',
 			flexShrink: 1,
-			alignItems: 'normal',
+			alignItems: 'unset',
 			fontVariantNumeric: 'tabular-nums',
 			...fontScale('p2m'),
 			...rectangularSize(40, 'x16', fontScale('p2').lineHeight),

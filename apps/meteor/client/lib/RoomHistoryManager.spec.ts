@@ -1,8 +1,8 @@
+import { Messages, PublicSettings } from '../stores';
+import { getUserPreference } from './getUserPreference';
 import { RoomHistoryManager } from './RoomHistoryManager';
 import { sdk } from './SDKClient';
-import { getUserPreference } from './getUserPreference';
 import { getUserId } from './user';
-import { Messages, PublicSettings } from '../stores';
 
 jest.mock('./SDKClient', () => ({
 	sdk: {

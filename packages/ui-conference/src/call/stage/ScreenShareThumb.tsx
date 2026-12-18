@@ -1,12 +1,12 @@
 import { Box } from '@rocket.chat/fuselage';
 import { StreamVideo } from '@rocket.chat/ui-media';
 
-import ScreenActions from './ScreenActions.js';
-import { ownBadgeStyles, screenThumbStyles } from './stageStyles.js';
-import ScreenAudioToggle from '../ScreenAudioToggle.js';
-import ScreenPin from '../ScreenPin.js';
 import { useScreenShareLabel } from '../hooks/useScreenShareLabel.js';
 import type { ScreenShare } from '../lib/screenShares.js';
+import ScreenAudioToggle from '../ScreenAudioToggle.js';
+import ScreenPin from '../ScreenPin.js';
+import ScreenActions from './ScreenActions.js';
+import { ownBadgeStyles, screenThumbStyles } from './stageStyles.js';
 
 export type ScreenShareThumbProps = {
 	share: ScreenShare;

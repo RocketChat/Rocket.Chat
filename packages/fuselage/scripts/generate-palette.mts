@@ -8,8 +8,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { formatSource } from './frame-values/lib/format.mts';
 import { getThemePalette } from '../src/components/PaletteStyleTag/helpers/getPalette.ts';
+import { formatSource } from './frame-values/lib/format.mts';
 
 const file = join(import.meta.dirname, '../src/styles/palette.scss');
 

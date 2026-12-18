@@ -8,10 +8,10 @@ import { useId, useMemo } from 'react';
 import { useForm, Controller, useWatch, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import UsersInRoleTable from './UsersInRoleTable';
-import { useRemoveUserFromRole } from './hooks/useRemoveUserFromRole';
 import RoomAutoComplete from '../../../../components/RoomAutoComplete';
 import UserAutoCompleteMultiple from '../../../../components/UserAutoCompleteMultiple';
+import { useRemoveUserFromRole } from './hooks/useRemoveUserFromRole';
+import UsersInRoleTable from './UsersInRoleTable';
 
 type UsersInRolePayload = {
 	rid?: IRoom['_id'];

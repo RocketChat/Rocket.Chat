@@ -1,11 +1,11 @@
 import { styled, Text } from '@tamagui/core';
 
-import { useElementDisabled } from './useElementDisabled';
 import { mergeRefs } from '../../helpers/mergeRefs';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import type { WebAnyElementAttributes } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import { useElementDisabled } from './useElementDisabled';
 
 export type SelectBoxProps = WebAnyElementAttributes & {
 	/** A `button` is the control itself; a `div` holds the control and the parts around it. */
@@ -38,7 +38,7 @@ const selectBoxFrame = {
 	flexBasis: 'auto',
 	borderWidth: 1,
 	borderStyle: 'solid',
-	borderRadius: '$radius.medium',
+	borderRadius: 'medium',
 	verticalAlign: 'baseline',
 	wordBreak: 'break-all',
 	outlineWidth: 0,
@@ -46,14 +46,14 @@ const selectBoxFrame = {
 const selectBoxLayouts = {
 	'regular': {
 		minWidth: '9rem',
-		minHeight: '$size.x40',
-		paddingBlock: '$space.x8',
+		minHeight: 'x40',
+		paddingBlock: 'x8',
 		paddingInline: 15,
 	},
 	'trigger': {
 		minWidth: '9rem',
-		minHeight: '$size.x40',
-		paddingBlock: '$space.x8',
+		minHeight: 'x40',
+		paddingBlock: 'x8',
 		paddingInline: 15,
 		display: 'flex',
 		justifyContent: 'space-between',
@@ -64,9 +64,9 @@ const selectBoxLayouts = {
 	},
 	'trigger-small': {
 		minWidth: '7rem',
-		minHeight: '$size.x28',
-		paddingBlock: '$space.x4',
-		paddingInline: '$space.x8',
+		minHeight: 'x28',
+		paddingBlock: 'x4',
+		paddingInline: 'x8',
 		display: 'flex',
 		justifyContent: 'space-between',
 		fontSize: '0.875rem',
@@ -78,59 +78,59 @@ const selectBoxLayouts = {
 const selectBoxPaints = {
 	'default': {
 		borderColor: {
-			'default': '$rcx-stroke-light',
-			'hover': '$rcx-stroke-dark',
-			'focus-within': '$rcx-stroke-highlight',
-			'focus': '$rcx-stroke-highlight',
-			'press': '$rcx-stroke-dark',
+			'default': 'rcx-stroke-light',
+			'hover': 'rcx-stroke-dark',
+			'focus-within': 'rcx-stroke-highlight',
+			'focus': 'rcx-stroke-highlight',
+			'press': 'rcx-stroke-dark',
 		},
-		backgroundColor: '$rcx-surface-light',
+		backgroundColor: 'rcx-surface-light',
 		boxShadow: {
 			'default': 'none',
-			'focus-within': '0 0 0 2px $rcx-shadow-highlight',
-			'focus': '0 0 0 2px $rcx-shadow-highlight',
+			'focus-within': '0 0 0 2px rcx-shadow-highlight',
+			'focus': '0 0 0 2px rcx-shadow-highlight',
 			'press': 'none',
 		},
 	},
 	'invalid': {
-		borderColor: '$rcx-stroke-error',
-		backgroundColor: '$rcx-surface-light',
+		borderColor: 'rcx-stroke-error',
+		backgroundColor: 'rcx-surface-light',
 		boxShadow: {
 			'default': 'none',
-			'focus-within': '0 0 0 2px $rcx-shadow-danger',
-			'focus': '0 0 0 2px $rcx-shadow-danger',
+			'focus-within': '0 0 0 2px rcx-shadow-danger',
+			'focus': '0 0 0 2px rcx-shadow-danger',
 			'press': 'none',
 		},
-		color: '$rcx-font-titles-labels',
+		color: 'rcx-font-titles-labels',
 		caretColor: {
-			focus: '$rcx-font-titles-labels',
-			press: '$rcx-font-titles-labels',
+			focus: 'rcx-font-titles-labels',
+			press: 'rcx-font-titles-labels',
 		},
 	},
 	'expanded': {
-		borderColor: '$rcx-stroke-highlight',
-		backgroundColor: '$rcx-surface-light',
+		borderColor: 'rcx-stroke-highlight',
+		backgroundColor: 'rcx-surface-light',
 		boxShadow: {
-			'default': '0 0 0 2px $rcx-shadow-highlight',
-			'focus-within': '0 0 0 2px $rcx-shadow-highlight',
+			'default': '0 0 0 2px rcx-shadow-highlight',
+			'focus-within': '0 0 0 2px rcx-shadow-highlight',
 		},
 	},
 	'expanded-invalid': {
-		borderColor: '$rcx-stroke-error',
-		backgroundColor: '$rcx-surface-light',
+		borderColor: 'rcx-stroke-error',
+		backgroundColor: 'rcx-surface-light',
 		boxShadow: {
-			'default': '0 0 0 2px $rcx-shadow-danger',
-			'focus-within': '0 0 0 2px $rcx-shadow-danger',
+			'default': '0 0 0 2px rcx-shadow-danger',
+			'focus-within': '0 0 0 2px rcx-shadow-danger',
 		},
-		color: '$rcx-font-titles-labels',
+		color: 'rcx-font-titles-labels',
 		caretColor: {
-			focus: '$rcx-font-titles-labels',
-			press: '$rcx-font-titles-labels',
+			focus: 'rcx-font-titles-labels',
+			press: 'rcx-font-titles-labels',
 		},
 	},
 	'disabled': {
-		borderColor: '$rcx-stroke-light',
-		backgroundColor: '$rcx-surface-disabled',
+		borderColor: 'rcx-stroke-light',
+		backgroundColor: 'rcx-surface-disabled',
 		boxShadow: {
 			'default': 'none',
 			'focus-within': 'none',
@@ -138,18 +138,18 @@ const selectBoxPaints = {
 		pointerEvents: 'none',
 	},
 	'disabled-invalid': {
-		borderColor: '$rcx-stroke-light',
-		backgroundColor: '$rcx-surface-disabled',
+		borderColor: 'rcx-stroke-light',
+		backgroundColor: 'rcx-surface-disabled',
 		boxShadow: {
 			'default': 'none',
 			'focus-within': 'none',
 		},
 		pointerEvents: 'none',
-		color: '$rcx-font-disabled',
+		color: 'rcx-font-disabled',
 	},
 	'inert': {
-		borderColor: '$rcx-stroke-light',
-		backgroundColor: '$rcx-surface-disabled',
+		borderColor: 'rcx-stroke-light',
+		backgroundColor: 'rcx-surface-disabled',
 		boxShadow: {
 			'default': 'none',
 			'focus-within': 'none',
@@ -158,14 +158,14 @@ const selectBoxPaints = {
 		cursor: 'not-allowed',
 	},
 	'inert-invalid': {
-		borderColor: '$rcx-stroke-light',
-		backgroundColor: '$rcx-surface-disabled',
+		borderColor: 'rcx-stroke-light',
+		backgroundColor: 'rcx-surface-disabled',
 		boxShadow: {
 			'default': 'none',
 			'focus-within': 'none',
 		},
 		pointerEvents: 'none',
-		color: '$rcx-font-disabled',
+		color: 'rcx-font-disabled',
 		cursor: 'not-allowed',
 	},
 } as const;

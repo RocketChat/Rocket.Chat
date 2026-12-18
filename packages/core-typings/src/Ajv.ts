@@ -15,6 +15,7 @@ import type { IInvite } from './IInvite';
 import type { IMeApiUser } from './IMeApiUser';
 import type { IMessage } from './IMessage';
 import type { IModerationAudit, IModerationReport } from './IModerationReport';
+import type { IImport } from './import/IImport';
 import type { IOAuthApps } from './IOAuthApps';
 import type { IPermission } from './IPermission';
 import type { IReadReceiptWithUser } from './IReadReceipt';
@@ -26,10 +27,9 @@ import type { ITeam } from './ITeam';
 import type { IUploadWithUser } from './IUpload';
 import type { IUser, IDirectoryUserResult } from './IUser';
 import type { VideoConference, VideoConferenceInstructions } from './IVideoConference';
+import type { IMediaCall } from './mediaCalls/IMediaCall';
 import type { SlashCommand } from './SlashCommands';
 import type { VideoConferenceCapabilities } from './VideoConferenceCapabilities';
-import type { IImport } from './import/IImport';
-import type { IMediaCall } from './mediaCalls/IMediaCall';
 
 export const schemas = typia.json.schemas<
 	[

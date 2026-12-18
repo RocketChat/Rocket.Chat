@@ -1,8 +1,8 @@
+import { getTrimmedServerVersion } from '../../../../server/api/lib/getTrimmedServerVersion';
+import { settings } from '../../../../server/settings/cached';
 import { getCuratedTools, getExtendedTools, type McpTool } from './catalog';
 import { dispatchTool, type McpResponseBudget } from './dispatch';
 import { SUPPORTED_PROTOCOL_VERSIONS } from './transport';
-import { getTrimmedServerVersion } from '../../../../server/api/lib/getTrimmedServerVersion';
-import { settings } from '../../../../server/settings/cached';
 
 export type McpAuth = {
 	userId: string;

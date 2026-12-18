@@ -1,9 +1,9 @@
 import { styled, View } from '@tamagui/core';
 
-import type { AccordionContract } from './Accordion.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps } from '../../types/WebAttributes';
+import type { AccordionContract } from './Accordion.contract';
 
 export type AccordionProps = WebDivProps<AccordionContract>;
 
@@ -14,12 +14,12 @@ const accordionFrame = {
 	display: 'flex',
 	flexDirection: 'column',
 	flexWrap: 'nowrap',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	borderBottomWidth: 1,
-	borderBottomColor: '$rcx-stroke-extra-light',
+	borderBottomWidth: 'default',
+	borderBottomColor: 'rcx-stroke-extra-light',
 } as const;
 
 // end of generated

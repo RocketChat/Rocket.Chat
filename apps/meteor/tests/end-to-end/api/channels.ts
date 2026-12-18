@@ -498,6 +498,7 @@ describe('[Channels]', () => {
 
 	describe('/channels.counters', () => {
 		let room: IRoom;
+		let user1Room: IRoom;
 		let user1: IUser;
 		let user2: IUser;
 		let user1Creds: { 'X-Auth-Token': string; 'X-User-Id': string };
@@ -516,11 +517,13 @@ describe('[Channels]', () => {
 					members: [user1.username as string, user2.username as string],
 				})
 			).body.channel;
+			user1Room = (await createRoom({ type: 'c', name: `counters-user1-${Date.now()}`, credentials: user1Creds })).body.channel;
 		});
 
 		after(async () => {
 			// Delete room first
 			await deleteRoom({ type: 'c', roomId: room._id });
+			await deleteRoom({ type: 'c', roomId: user1Room._id });
 			// Then delete users
 			await Promise.all([deleteUser(user1), deleteUser(user2)]);
 		});
@@ -567,6 +570,17 @@ describe('[Channels]', () => {
 					expect(res.body).to.have.property('latest');
 					expect(res.body).to.have.property('joined', true);
 				});
+		});
+
+		it('should return the counters of another user to an admin', async () => {
+			const res = await request
+				.get(api('channels.counters'))
+				.set(credentials)
+				.query({ roomId: user1Room._id, userId: user1._id })
+				.expect(200);
+
+			expect(res.body).to.include({ joined: true, members: 1 });
+			expect(res.body.unreads).to.be.a('number');
 		});
 
 		it('should not include deactivated users in members count', async () => {

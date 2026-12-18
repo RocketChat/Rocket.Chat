@@ -8,10 +8,12 @@ import express from 'express';
 import swaggerUi from 'swagger-ui-express';
 
 import { httpApp } from '../../lib/http/httpServer';
+import { getRootUrlPathPrefix } from '../../lib/rootUrl';
 import { settings } from '../../settings';
 import { API } from '../api';
 import type { SuccessResult } from '../definition';
 import { getTrimmedServerVersion } from '../lib/getTrimmedServerVersion';
+import { Api as HooksAPI } from '../webhooks';
 
 const app = express();
 app.disable('x-powered-by');
@@ -121,6 +123,11 @@ const openApiResponseSchema = ajv.compile<Record<string, unknown>>({
 API.default.get(
 	'docs/json',
 	{
+		summary: 'Get the OpenAPI Document',
+		tags: ['Miscellaneous'],
+		parameterDescriptions: {
+			withUndocumented: 'Set to `true` to also include the endpoints tagged `Missing Documentation`, which are left out by default.',
+		},
 		authRequired: false,
 		query: isOpenAPIJSONEndpoint,
 		response: {
@@ -135,7 +142,7 @@ API.default.get(
 		// 2xx body is typed as `{ success: true } & T`, and this one is the exception.
 		return {
 			statusCode: 200 as const,
-			body: makeOpenAPIResponse(getTypedRoutes(API.api.typedRoutes, { withUndocumented })),
+			body: makeOpenAPIResponse(getTypedRoutes({ ...API.api.typedRoutes, ...HooksAPI.router.typedRoutes }, { withUndocumented })),
 		} as unknown as SuccessResult<Record<string, unknown>>;
 	},
 );
@@ -161,5 +168,5 @@ mountNodeHandler(
 		res.setHeader('Access-Control-Allow-Origin', '*');
 		return handle(req, res, next);
 	},
-	{ prefix: __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '', paths: ['/api-docs'] },
+	{ prefix: getRootUrlPathPrefix(), paths: ['/api-docs'] },
 );

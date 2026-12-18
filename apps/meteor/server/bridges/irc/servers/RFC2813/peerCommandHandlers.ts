@@ -1,6 +1,6 @@
 import type RFC2813 from '.';
-import type parseMessage from './parseMessage';
 import type * as peerHandlers from '../../irc-bridge/peerHandlers';
+import type parseMessage from './parseMessage';
 
 type Message = ReturnType<typeof parseMessage>;
 type PeerArgs = { [K in keyof typeof peerHandlers]: Parameters<(typeof peerHandlers)[K]>[0] } & { userRegistered: { name: string } };

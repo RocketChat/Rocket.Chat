@@ -3,10 +3,10 @@ import { useDeferredMenuMount } from '@rocket.chat/ui-client';
 import type { HTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import TeamsPanelMenu from './TeamsPanelMenu';
+import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
 import type { TeamUnreadOptions } from './hooks/useSidebarTeams';
 import type { SidebarTeam } from './hooks/useTeamsList';
-import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
+import TeamsPanelMenu from './TeamsPanelMenu';
 
 type TeamsPanelCollapserProps = {
 	team: SidebarTeam;

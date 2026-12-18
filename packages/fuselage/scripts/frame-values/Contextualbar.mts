@@ -14,7 +14,7 @@ const constant = (name: string, value: Value) => `const ${name} = ${literal(valu
 const block: Record<string, Value> = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

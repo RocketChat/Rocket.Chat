@@ -4,29 +4,21 @@ import { Logger } from '@rocket.chat/logger';
 import { tracerActiveSpan } from '@rocket.chat/tracing';
 import { Meteor } from 'meteor/meteor';
 
+import { settings } from '../settings';
 import { getMethodArgs } from './logger/logPayloads';
 import { metrics } from './metrics';
-import { settings } from '../settings';
 import { getModifiedHttpHeaders } from './shared/getModifiedHttpHeaders';
 
 const logger = new Logger('Meteor');
 
 let Log_Trace_Methods: boolean | undefined;
-let Log_Trace_Subscriptions: boolean | undefined;
 settings.watch<boolean>('Log_Trace_Methods', (value) => {
 	Log_Trace_Methods = value;
 });
-settings.watch<boolean>('Log_Trace_Subscriptions', (value) => {
-	Log_Trace_Subscriptions = value;
-});
 
 let Log_Trace_Methods_Filter: RegExp | undefined;
-let Log_Trace_Subscriptions_Filter: RegExp | undefined;
 settings.watch<string>('Log_Trace_Methods_Filter', (value) => {
 	Log_Trace_Methods_Filter = value ? new RegExp(value) : undefined;
-});
-settings.watch<string>('Log_Trace_Subscriptions_Filter', (value) => {
-	Log_Trace_Subscriptions_Filter = value ? new RegExp(value) : undefined;
 });
 
 const traceConnection = (
@@ -107,35 +99,6 @@ Meteor.methods = function (methodMap: Partial<Record<string, Method>>) {
 		if (handler) wrapMethods(name, handler, methodMap);
 	});
 	originalMeteorMethods(methodMap);
-};
-
-const originalMeteorPublish = Meteor.publish;
-
-Meteor.publish = function (name, func) {
-	return originalMeteorPublish(name, function (...args) {
-		traceConnection(Log_Trace_Subscriptions, Log_Trace_Subscriptions_Filter, name, this.connection, this.userId);
-
-		logger.subscription({
-			publication: name,
-			userId: this.userId,
-			userAgent: this.connection?.httpHeaders['user-agent'],
-			referer: this.connection?.httpHeaders.referer,
-			remoteIP: this.connection?.clientAddress,
-			instanceId: InstanceStatus.id(),
-		});
-
-		const end = metrics.meteorSubscriptions.startTimer({ subscription: String(name) });
-		const endHistogram = metrics.meteorSubscriptionsSeconds.startTimer({ subscription: String(name) });
-
-		const originalReady: (...args: unknown[]) => void = this.ready;
-		this.ready = function () {
-			end();
-			endHistogram();
-			return originalReady.apply(this, args);
-		};
-
-		return func.apply(this, args);
-	});
 };
 
 export const instanceIdHeader: RootMiddleware = async (c, next) => {

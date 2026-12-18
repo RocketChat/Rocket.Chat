@@ -1,5 +1,5 @@
-import { color, paragraph, plain } from './helpers.js';
 import { parse } from '../src/index.js';
+import { color, paragraph, plain } from './helpers.js';
 
 test.each([
 	['color:#ccc', [paragraph([color(0xcc, 0xcc, 0xcc)])], [paragraph([plain('color:#ccc')])]],

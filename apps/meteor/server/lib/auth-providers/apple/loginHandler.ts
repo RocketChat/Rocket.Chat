@@ -1,9 +1,9 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { Accounts } from 'meteor/accounts-base';
 
-import { handleIdentityToken } from './handleIdentityToken';
 import { settings } from '../../../settings';
 import { updateOrCreateUserFromExternalService } from '../../auth/updateOrCreateUserFromExternalService';
+import { handleIdentityToken } from './handleIdentityToken';
 
 Accounts.registerLoginHandler('apple', async (loginRequest) => {
 	if (!loginRequest.identityToken) {

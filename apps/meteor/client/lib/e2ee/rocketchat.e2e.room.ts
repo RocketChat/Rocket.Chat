@@ -14,20 +14,20 @@ import { Emitter } from '@rocket.chat/emitter';
 import type { Optional } from '@tanstack/react-query';
 import EJSON from 'ejson';
 
-import type { E2ERoomState } from './E2ERoomState';
+import { RoomSettingsEnum } from '../../../definition/IRoomTypeConfig';
+import { t } from '../../../lib/i18n';
+import { Messages, Rooms, Subscriptions } from '../../stores';
+import { roomCoordinator } from '../rooms/roomCoordinator';
+import { sdk } from '../SDKClient';
 import { Binary } from './binary';
 import { decodeEncryptedContent } from './content';
 import * as Aes from './crypto/aes';
 import * as Rsa from './crypto/rsa';
+import type { E2ERoomState } from './E2ERoomState';
 import { encryptAESCTR, generateAESCTRKey, sha256HashFromArrayBuffer, createSha256HashFromText } from './helper';
 import { createLogger } from './logger';
 import { PrefixedBase64 } from './prefixed';
 import { e2e } from './rocketchat.e2e';
-import { RoomSettingsEnum } from '../../../definition/IRoomTypeConfig';
-import { t } from '../../../lib/i18n';
-import { Messages, Rooms, Subscriptions } from '../../stores';
-import { sdk } from '../SDKClient';
-import { roomCoordinator } from '../rooms/roomCoordinator';
 
 const log = createLogger('E2E:Room');
 

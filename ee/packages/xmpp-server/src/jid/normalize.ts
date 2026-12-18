@@ -30,6 +30,12 @@ export function normalizeUserBareJid(jid: string): string {
 	return `${local.toLowerCase()}@${normalizeDomain(bare.slice(at + 1))}`;
 }
 
+/** A user's full JID in the one spelling every reference to that session maps to: the bare part normalized, the resource kept as it is; throws for anything that names no user. */
+export function normalizeUserFullJid(jid: string): string {
+	const slash = jid.indexOf('/');
+	return normalizeUserBareJid(jid) + (slash === -1 ? '' : jid.slice(slash));
+}
+
 /** `jid` with its domainpart replaced by `domain`, localpart and resource kept as they are. */
 export function withDomain(jid: string, domain: string): string {
 	const slash = jid.indexOf('/');

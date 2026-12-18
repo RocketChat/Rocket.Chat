@@ -5,10 +5,10 @@ import type {
 } from '@rocket.chat/apps-engine/definition/accessors';
 import type { ICallHistoryItem } from '@rocket.chat/apps-engine/definition/mediaCalls';
 
-import { BaseBridge } from './BaseBridge';
 import { PermissionDeniedError } from '../errors/PermissionDeniedError';
 import { AppPermissionManager } from '../managers/AppPermissionManager';
 import { AppPermissions } from '../permissions/AppPermissions';
+import { BaseBridge } from './BaseBridge';
 
 export abstract class CallHistoryBridge extends BaseBridge {
 	public async doGetById(id: string, uid: string, appId: string): Promise<ICallHistoryItem | undefined> {

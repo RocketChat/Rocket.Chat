@@ -9,14 +9,14 @@ import { useCallback, useRef, useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import NavBarAISearchListBox from './NavBarAISearchListbox';
-import NavBarSearchInputAddon from './NavBarSearchInputAddon';
 import { getShortcutLabel } from './getShortcutLabel';
 import { useNavBarAISearch } from './hooks/useNavBarAISearch';
 import { SearchActiveOptionContext, useSearchActiveOption } from './hooks/useSearchActiveOption';
 import { useSearchClick } from './hooks/useSearchClick';
 import { useSearchFilters } from './hooks/useSearchFilters';
 import { useSearchFocus } from './hooks/useSearchFocus';
+import NavBarAISearchListBox from './NavBarAISearchListbox';
+import NavBarSearchInputAddon from './NavBarSearchInputAddon';
 
 const NavBarAISearchInput = () => {
 	const { t } = useTranslation();

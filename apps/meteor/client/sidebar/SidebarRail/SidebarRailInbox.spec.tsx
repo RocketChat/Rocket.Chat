@@ -3,10 +3,10 @@ import { composeStories } from '@storybook/react';
 import { render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
-import SidebarRailInbox from './SidebarRailInbox';
-import * as stories from './SidebarRailInbox.stories';
 import SidebarPortal from '../../portals/SidebarPortal';
 import LayoutProvider from '../../providers/LayoutProvider';
+import SidebarRailInbox from './SidebarRailInbox';
+import * as stories from './SidebarRailInbox.stories';
 
 const { WithMentions } = composeStories(stories);
 

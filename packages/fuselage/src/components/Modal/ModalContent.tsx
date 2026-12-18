@@ -1,10 +1,10 @@
 import { styled, Text } from '@tamagui/core';
 
-import ModalContentScroller from './ModalContentScroller';
-import type { ModalContentProps } from './ModalWebProps';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import { Scrollable } from '../Scrollable';
+import ModalContentScroller from './ModalContentScroller';
+import type { ModalContentProps } from './ModalWebProps';
 
 export type { ModalContentProps } from './ModalWebProps';
 
@@ -16,17 +16,17 @@ const contentWrapperFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	marginInline: '$space.x24',
+	marginInline: 'x24',
 } as const;
 
 const contentWrapperFill = {
 	height: '100%',
-	paddingBlockEnd: '$space.x16',
+	paddingBlockEnd: 'x16',
 } as const;
 
 // end of generated

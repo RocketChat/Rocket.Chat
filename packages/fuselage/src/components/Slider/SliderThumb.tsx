@@ -19,16 +19,16 @@ type SliderThumbProps = {
 const sliderThumbFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
 	width: 12,
 	height: 12,
-	borderRadius: '50%',
+	borderRadius: 'full',
 	cursor: 'pointer',
-	backgroundColor: '$rcx-stroke-highlight',
+	backgroundColor: 'rcx-stroke-highlight',
 } as const;
 
 const sliderThumbOrientations = {
@@ -43,14 +43,14 @@ const sliderThumbOrientations = {
 const sliderThumbStates = {
 	'rest': {},
 	'active': {
-		backgroundColor: '$rcx-font-info',
+		backgroundColor: 'rcx-font-info',
 	},
 	'disabled': {
 		cursor: 'not-allowed',
 	},
 	'disabled-active': {
 		cursor: 'not-allowed',
-		backgroundColor: '$rcx-font-info',
+		backgroundColor: 'rcx-font-info',
 	},
 } as const;
 

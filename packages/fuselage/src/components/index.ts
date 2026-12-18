@@ -33,6 +33,7 @@ export * from './Label';
 export * from './LinkButton';
 export * from './Listbox';
 export * from './Margins';
+export * from './Markup';
 export * from './Menu';
 export * from './Message';
 export * from './Modal';

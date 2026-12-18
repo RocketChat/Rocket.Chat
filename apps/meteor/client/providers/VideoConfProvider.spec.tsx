@@ -3,8 +3,8 @@ import { useVideoConfStartCall } from '@rocket.chat/ui-video-conf';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import VideoConfProvider from './VideoConfProvider';
 import { VideoConfManager } from '../lib/VideoConfManager';
+import VideoConfProvider from './VideoConfProvider';
 
 const openCall = jest.fn(() => null);
 

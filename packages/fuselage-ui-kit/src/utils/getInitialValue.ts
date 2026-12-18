@@ -1,3 +1,4 @@
+import { toCanonicalElementType } from '@rocket.chat/ui-kit';
 import type * as UiKit from '@rocket.chat/ui-kit';
 
 export type Value = { value: unknown; blockId?: string };
@@ -45,9 +46,16 @@ const getInitialSelection = (element: UiKit.ActionableElement) => {
 	return field ? (element as unknown as Record<typeof field, string | string[] | undefined>)[field] : undefined;
 };
 
+// These groups report the option the user toggled, so their value is always a list: toggling adds to it instead of replacing it.
+const isOptionGroup = (element: UiKit.ActionableElement) => {
+	const type = toCanonicalElementType(element.type);
+	return type === 'checkbox' || type === 'toggle_switch';
+};
+
 export const getInitialValue = (element: UiKit.ActionableElement) =>
-	// Checked first so a timestamp of 0 is kept rather than falling through the chain below.
+	// Numbers are checked first so a timestamp or a linear-scale point of 0 is kept rather than falling through the chain below.
 	(hasInitialDateTime(element) && typeof element.initial_date_time === 'number' ? element.initial_date_time : undefined) ??
+	(hasInitialValue(element) && typeof element.initialValue === 'number' ? element.initialValue : undefined) ??
 	((hasInitialValue(element) && element.initialValue) ||
 		(hasSnakeCaseInitialValue(element) && element.initial_value) ||
 		(hasInitialTime(element) && element.initialTime) ||
@@ -57,4 +65,4 @@ export const getInitialValue = (element: UiKit.ActionableElement) =>
 		(hasSnakeCaseInitialOption(element) && element.initial_option?.value) ||
 		(hasSnakeCaseInitialOptions(element) && element.initial_options?.map((option) => option.value)) ||
 		getInitialSelection(element) ||
-		undefined);
+		(isOptionGroup(element) ? [] : undefined));

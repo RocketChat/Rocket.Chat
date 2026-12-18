@@ -1,9 +1,9 @@
 import { Field, FieldLabel, InputBoxSkeleton, Text } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
-import RoomFormAttributeField from './RoomFormAttributeField';
 import { useAttributeList } from '../hooks/useAttributeList';
 import { useIsExternalAttributeStore } from '../hooks/useIsExternalAttributeStore';
+import RoomFormAttributeField from './RoomFormAttributeField';
 
 export type RoomFormAttributeFieldsProps = {
 	fields: { id: string }[];
