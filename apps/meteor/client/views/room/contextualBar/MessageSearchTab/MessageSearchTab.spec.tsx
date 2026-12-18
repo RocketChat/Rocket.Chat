@@ -122,10 +122,6 @@ jest.mock('../../../../lib/getRoomTypeTranslation', () => ({
 	getRoomTypeTranslation: () => 'Private group',
 }));
 
-jest.mock('../../../../lib/utils/setMessageJumpQueryStringParameter', () => ({
-	setMessageJumpQueryStringParameter: jest.fn(),
-}));
-
 // The server search list, which a local search does not render.
 jest.mock('../../MessageList/providers/MessageListProvider', () => () => null);
 jest.mock('../../MessageList/MessageListErrorBoundary', () => () => null);

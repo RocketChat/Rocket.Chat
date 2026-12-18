@@ -8,7 +8,6 @@ import type { ReactNode } from 'react';
 import { VirtuosoMockContext } from 'react-virtuoso';
 
 import { expectListKeyboard } from '../../../../../../tests/mocks/utils/listContract';
-import { setMessageJumpQueryStringParameter } from '../../../../../lib/utils/setMessageJumpQueryStringParameter';
 import LocalMessageSearchResults from './LocalMessageSearchResults';
 
 const mockLoadedMessages = new Map<string, Pick<IMessage, '_id' | 'u'>>();
@@ -39,10 +38,6 @@ const withLoadedMessages = (children: ReactNode) => (
 	</E2EESearchContext.Provider>
 );
 
-jest.mock('../../../../../lib/utils/setMessageJumpQueryStringParameter', () => ({
-	setMessageJumpQueryStringParameter: jest.fn(),
-}));
-
 const hit = (overrides: Partial<E2EESearchHit> = {}): E2EESearchHit => ({
 	id: 'm1',
 	rid: 'r1',
@@ -54,6 +49,8 @@ const hit = (overrides: Partial<E2EESearchHit> = {}): E2EESearchHit => ({
 });
 
 const navigate = jest.fn();
+
+const jumpTo = (msg: string) => [{ pathname: '/group/secret', search: { msg } }, { replace: true }] as const;
 
 const renderResults = (
 	hits: E2EESearchHit[],
@@ -72,6 +69,7 @@ const renderResults = (
 				navigate,
 				getRouteName: () => 'group',
 				getRouteParameters: () => ({ name: 'secret', tab: 'search' }),
+				getLocationPathname: () => '/group/secret',
 				getSearchParameters: () => ({}),
 			})
 			.build(),
@@ -145,7 +143,7 @@ describe('LocalMessageSearchResults', () => {
 			},
 			{ replace: false },
 		);
-		expect(setMessageJumpQueryStringParameter).not.toHaveBeenCalled();
+		expect(navigate).toHaveBeenCalledTimes(1);
 	});
 
 	it('jumps in the room to a message that is not in a thread, also when it is out of view', async () => {
@@ -153,8 +151,8 @@ describe('LocalMessageSearchResults', () => {
 
 		await userEvent.click(screen.getByText('needle'));
 
-		expect(setMessageJumpQueryStringParameter).toHaveBeenCalledWith('m9');
-		expect(navigate).not.toHaveBeenCalled();
+		expect(navigate).toHaveBeenCalledTimes(1);
+		expect(navigate).toHaveBeenCalledWith(...jumpTo('m9'));
 	});
 
 	describe('when the panel resizes', () => {
@@ -249,6 +247,6 @@ describe('LocalMessageSearchResults', () => {
 		await userEvent.tab();
 		await userEvent.keyboard('{Enter}');
 
-		expect(setMessageJumpQueryStringParameter).toHaveBeenCalledWith('m9');
+		expect(navigate).toHaveBeenCalledWith(...jumpTo('m9'));
 	});
 });
