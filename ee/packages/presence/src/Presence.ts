@@ -331,7 +331,7 @@ export class Presence extends ServiceClass implements IPresence {
 			throw new ClientSafeError('error-not-allowed', 'Not allowed', { method: 'setUserStatus' });
 		}
 
-		const user = await Users.findOneById<Pick<IUser, 'statusDefault'>>(userId, { projection: { statusDefault: 1 } });
+		const user = await Users.findOneById(userId, { projection: { statusDefault: 1 } });
 		if (!user) {
 			throw new ClientSafeError('error-invalid-user', 'Invalid user', { method: 'setUserStatus' });
 		}
