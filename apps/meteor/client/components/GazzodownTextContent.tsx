@@ -44,7 +44,7 @@ const GazzodownTextContent = ({ mentions, channels, searchText, children }: Gazz
 
 		try {
 			const pattern = searchTextIsRegExp ? searchText : escapeRegExp(searchText);
-			const regex = new RegExp(`(${pattern})(?![^<]*>)`, 'gi');
+			const regex = new RegExp(`(?:${pattern})(?![^<]*>)`, 'gi');
 			return (): RegExp => regex;
 		} catch {
 			return undefined;

@@ -259,6 +259,20 @@ describe('GazzodownText search text', () => {
 		expect(screen.getByText('world', { selector: 'mark' })).toBeInTheDocument();
 	});
 
+	it('should keep the message text when the regular expression has its own groups', () => {
+		render(
+			<GazzodownText searchText='(hel)+o'>
+				<section aria-label='message'>
+					<HighlightTester text='helo world' />
+				</section>
+			</GazzodownText>,
+			{ wrapper: regExpSearchWrapper.build() },
+		);
+
+		expect(screen.getByRole('region', { name: 'message' })).toHaveTextContent(/^helo world$/);
+		expect(screen.getByText('helo', { selector: 'mark' })).toBeInTheDocument();
+	});
+
 	it('should still render the message when the search text is an invalid regular expression', () => {
 		render(
 			<GazzodownText searchText='('>
