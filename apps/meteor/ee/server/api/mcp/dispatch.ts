@@ -13,6 +13,10 @@ export type McpResponseBudget = {
 };
 
 const TOOL_CALL_TIMEOUT_MS = 20_000;
+// routes that wait on an outside provider after their own lookups get a longer deadline
+const TOOL_CALL_TIMEOUT_MS_BY_PATH: Record<string, number> = {
+	'/api/v1/ai.search.answer': 30_000,
+};
 const MAX_TOOL_RESPONSE_BYTES = 5 * 1024 * 1024;
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
 
@@ -110,7 +114,7 @@ export const dispatchTool = async (
 		method: tool.method.toUpperCase(),
 		headers,
 		redirect: 'error',
-		signal: AbortSignal.timeout(TOOL_CALL_TIMEOUT_MS),
+		signal: AbortSignal.timeout(TOOL_CALL_TIMEOUT_MS_BY_PATH[tool.path] ?? TOOL_CALL_TIMEOUT_MS),
 	};
 
 	if (tool.method === 'get' || tool.method === 'delete') {
