@@ -1,12 +1,14 @@
 import process from 'node:process';
 
+import { _zPING } from '@rocket.chat/apps/protocol/dist/framing/control';
+import { JsonRpcError, isNotificationObject, type SuccessObject } from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
+
 import apiHandler from './handlers/api-handler';
 import handleApp from './handlers/app/handler';
 import outboundMessageHandler from './handlers/outboundcomms-handler';
 import handleScheduler from './handlers/scheduler-handler';
 import slashcommandHandler from './handlers/slashcommand-handler';
 import videoConferenceHandler from './handlers/videoconference-handler';
-import { JsonRpcError, isNotificationObject, type SuccessObject } from './lib/jsonrpc';
 import { Logger } from './lib/logger';
 import * as Messenger from './lib/messenger';
 import type { RequestContext } from './lib/requestContext';
@@ -19,10 +21,7 @@ type Handlers = {
 	videoconference: typeof videoConferenceHandler;
 	outboundCommunication: typeof outboundMessageHandler;
 	scheduler: typeof handleScheduler;
-	ping: (request: RequestContext) => Promise<'pong'>;
 };
-
-const COMMAND_PING = '_zPING';
 
 async function requestRouter(message: Messenger.JsonRpcRequest): Promise<void> {
 	const methodHandlers: Handlers = {
@@ -32,7 +31,6 @@ async function requestRouter(message: Messenger.JsonRpcRequest): Promise<void> {
 		videoconference: videoConferenceHandler,
 		outboundCommunication: outboundMessageHandler,
 		scheduler: handleScheduler,
-		ping: (_request) => Promise.resolve('pong'),
 	};
 
 	// We're not handling notifications at the moment
@@ -87,7 +85,7 @@ function handleResponse(response: Messenger.JsonRpcResponse): void {
 async function handleIncomingMessage(message: unknown): Promise<void> {
 	try {
 		// Process PING command first as it is not JSON RPC
-		if (message === COMMAND_PING) {
+		if (message === _zPING) {
 			Messenger.pongResponse();
 			return;
 		}
