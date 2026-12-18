@@ -1,4 +1,4 @@
-import { parse } from '../src';
+import { parse } from '../src/index.js';
 import {
 	italic,
 	paragraph,
@@ -12,7 +12,7 @@ import {
 	mentionChannel,
 	mentionUser,
 	inlineCode,
-} from './helpers';
+} from './helpers.js';
 
 test.each([
 	['_:smile:_', [paragraph([italic([emoji('smile')])])]],

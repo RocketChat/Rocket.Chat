@@ -1,18 +1,29 @@
+import type { Serialized } from '@rocket.chat/core-typings';
 import { isInVideoConference } from '@rocket.chat/core-typings';
+import type { OperationResult } from '@rocket.chat/rest-typings';
 import { useUserDisplayName } from '@rocket.chat/ui-client';
-import type { CallPreferences, ConferenceChatAccess } from '@rocket.chat/ui-conference';
-import { useEndpoint, useSetting, useStream, useToastMessageDispatch, useUser, useUserId } from '@rocket.chat/ui-contexts';
-import { useVideoConferenceInfo } from '@rocket.chat/ui-video-conf';
+import type { CallPreferences, ConferenceChatAccess } from '@rocket.chat/ui-conference/window';
+import {
+	useConnectionStatus,
+	useEndpoint,
+	useSetting,
+	useStream,
+	useToastMessageDispatch,
+	useUser,
+	useUserId,
+} from '@rocket.chat/ui-contexts';
+import { useVideoConfWindowEnabled, useVideoConferenceInfo } from '@rocket.chat/ui-video-conf';
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { departureFor } from './useLeaveConferenceOnClose';
 import { conferenceNameFor } from '../../../../lib/videoConference/conferenceName';
 import type { PersistentChatMode } from '../../../../lib/videoConference/constants';
 import { isUnaskedConferenceMember } from '../../../../lib/videoConference/memberStatus';
 import { videoConferenceQueryKeys } from '../../../lib/queryKeys';
 import { isRefusal } from '../../../lib/utils/isRefusal';
 import { mapVideoConfUserFromApi } from '../../../lib/utils/mapVideoConfUserFromApi';
+import { NEW_CONFERENCE_ID } from '../lib/callWindow';
+import { departureFor } from './useLeaveConferenceOnClose';
 
 /**
  * Adds the viewer's display name to the provider's URL, so they arrive named rather than anonymous.
@@ -37,11 +48,62 @@ const withDisplayName = (callUrl: string, displayName?: string): string => {
 	}
 };
 
+/**
+ * Whether the call's chat lives in a thread off the call message, rather than in the room itself.
+ *
+ * Has to give the same answer as `VideoConfService.chatLivesInAThread`, which asks the same two settings:
+ * disagree and the panel is titled "Thread in …" over a thread nobody is subscribed to. The call window is
+ * required here on top of those two, which the server does not ask — it cannot change the answer, since this
+ * only runs inside that window. See [the feature
+ * doc](../../../../../../docs/features/video-conference-persistent-chat/README.md#the-setting).
+ */
+const chatLivesInAThread = (isPersistentChatEnabled: boolean, isCallWindowEnabled: boolean, chatMode: PersistentChatMode): boolean =>
+	isPersistentChatEnabled && isCallWindowEnabled && chatMode === 'thread';
+
+const describeCall = (
+	info: Serialized<OperationResult<'GET', '/v1/video-conference.info'>> | undefined,
+	members: ReturnType<typeof mapVideoConfUserFromApi>[],
+	currentName: string,
+	uid: string | undefined,
+) => {
+	return {
+		// Who is associated with the call and where each of them stands — the call window uses it to tell
+		// "still ringing" from "nobody is coming".
+		members,
+		/** Only a direct call rang a particular person, so only there does ringing again mean anything. */
+		canRing: info?.type === 'direct',
+		/** Whether the conference has ended and can no longer be joined. */
+		ended: info ? 'endedAt' in info && !!info.endedAt : false,
+		/** What the call is called: its own name if it has one, otherwise the room it belongs to. */
+		name: currentName,
+		/** When the conference was created — serves as the timer's start point. */
+		createdAt: info?.createdAt ? new Date(info.createdAt) : undefined,
+		/**
+		 * Naming a call is the creator's to do, and only a group call has a name of its own — a direct call is
+		 * named after the other person, per viewer.
+		 */
+		canRename: info?.type === 'videoconference' && info.createdBy._id === uid,
+		/** Which devices the provider can actually be told about, which is all the preflight offers. */
+		capabilities: info?.capabilities ?? {},
+		/**
+		 * A direct call this user placed whose other side has not been asked to answer yet — entering the call
+		 * is what calls them, so the preflight says so rather than pretending they are already ringing.
+		 */
+		placing:
+			info?.type === 'direct' &&
+			info.createdBy._id === uid &&
+			members.some((member) => member._id !== uid && isUnaskedConferenceMember(member)),
+	} as const;
+};
+
 export const useConferenceEmbedded = (callId: string) => {
 	const joinConference = useEndpoint('POST', '/v1/video-conference.join');
 	const renameConference = useEndpoint('POST', '/v1/video-conference.rename');
 	const dispatchToastMessage = useToastMessageDispatch();
 	const subscribeToVideoConference = useStream('video-conference');
+	/** Bumped every time this window starts watching the call, so the catch-up read below happens once per go. */
+	const [watchingSince, setWatchingSince] = useState(0);
+	const { connected } = useConnectionStatus();
 	const queryClient = useQueryClient();
 	const uid = useUserId();
 	// The provider is told who is arriving, so the name in the call is the one the workspace shows.
@@ -51,6 +113,8 @@ export const useConferenceEmbedded = (callId: string) => {
 	// The fallback is only reached where the setting isn't registered, which is a workspace without the call
 	// window — and there the server answers `main_room` too. Once the window is on, the registered value wins.
 	const chatMode = useSetting<PersistentChatMode>('VideoConf_Persistent_Chat_Mode', 'main_room');
+	const isPersistentChatEnabled = useSetting('VideoConf_Enable_Persistent_Chat', false);
+	const isCallWindowEnabled = useVideoConfWindowEnabled();
 
 	const {
 		data: info,
@@ -68,16 +132,37 @@ export const useConferenceEmbedded = (callId: string) => {
 		refetchOnReconnect: 'always',
 	});
 
-	// The conference can change under a participant in several ways — the chat moves to another room, the same room
-	// becomes readable by members who couldn't read it, someone joins, declines or leaves — and every one of them
-	// has the same answer: read the conference again. It carries the room, who can see it, and who is in it.
-	useEffect(
-		() =>
-			subscribeToVideoConference(`${callId}/updated`, () => {
-				void queryClient.invalidateQueries({ queryKey: videoConferenceQueryKeys.conference(callId) });
-			}),
-		[callId, subscribeToVideoConference, queryClient],
-	);
+	// Subscribing too early is permanent: `allowRead` refuses a call id that does not exist yet, and a connection
+	// with no user on it, and nothing reports the refusal or asks again. So this waits for a real id and a user,
+	// and subscribes per connection — one lost with the socket leaves the window watching nothing. See [the
+	// feature doc](../../../../../../docs/features/video-conference-persistent-chat/README.md#realtime-updates).
+	useEffect(() => {
+		if (callId === NEW_CONFERENCE_ID || !connected || !uid) {
+			return;
+		}
+
+		const stop = subscribeToVideoConference(`${callId}/updated`, () => {
+			void queryClient.invalidateQueries({ queryKey: videoConferenceQueryKeys.conference(callId) });
+		});
+
+		setWatchingSince((epoch) => epoch + 1);
+
+		return stop;
+	}, [callId, connected, uid, subscribeToVideoConference, queryClient]);
+
+	// And read the call again once something is listening: subscribing is a round trip, and whatever moved while
+	// it was in flight was announced once, to nobody here. After the first read has settled, because invalidating
+	// one still in flight achieves nothing — the fetch already running is the one that returns, stale answer and
+	// all.
+	const caughtUpAt = useRef(0);
+	useEffect(() => {
+		if (!watchingSince || isInfoPending || caughtUpAt.current === watchingSince) {
+			return;
+		}
+
+		caughtUpAt.current = watchingSince;
+		void queryClient.invalidateQueries({ queryKey: videoConferenceQueryKeys.conference(callId) });
+	}, [watchingSince, isInfoPending, callId, queryClient]);
 
 	// Members who are in the call but can't read its chat — membership grants no room access.
 	// Membership timestamps arrive as strings over REST; revive them once here so nothing downstream has to care.
@@ -127,6 +212,8 @@ export const useConferenceEmbedded = (callId: string) => {
 		return { ...info.chatAccess, members: members.filter(({ _id }) => missing.has(_id)) };
 	}, [info, members]);
 
+	const isThreadedChat = chatLivesInAThread(isPersistentChatEnabled, isCallWindowEnabled, chatMode);
+
 	// Joining is the user's decision, made on the preflight screen, because it is what turns their mic and camera
 	// choices into the provider's URL — and what marks them as present. So nothing here asks for it.
 	//
@@ -174,37 +261,10 @@ export const useConferenceEmbedded = (callId: string) => {
 	const ownMember = members.find((member) => member._id === uid);
 
 	return {
-		call: {
-			// Who is associated with the call and where each of them stands — the call window uses it to tell
-			// "still ringing" from "nobody is coming".
-			members,
-			/** Only a direct call rang a particular person, so only there does ringing again mean anything. */
-			canRing: info?.type === 'direct',
-			/** Whether the conference has ended and can no longer be joined. */
-			ended: info ? 'endedAt' in info && !!info.endedAt : false,
-			/** What the call is called: its own name if it has one, otherwise the room it belongs to. */
-			name: currentName,
-			/** When the conference was created — serves as the timer's start point. */
-			createdAt: info?.createdAt ? new Date(info.createdAt) : undefined,
-			/**
-			 * Naming a call is the creator's to do, and only a group call has a name of its own — a direct call is
-			 * named after the other person, per viewer.
-			 */
-			canRename: info?.type === 'videoconference' && info.createdBy._id === uid,
-			/** Which devices the provider can actually be told about, which is all the preflight offers. */
-			capabilities: info?.capabilities ?? {},
-			/**
-			 * A direct call this user placed whose other side has not been asked to answer yet — entering the call
-			 * is what calls them, so the preflight says so rather than pretending they are already ringing.
-			 */
-			placing:
-				info?.type === 'direct' &&
-				info.createdBy._id === uid &&
-				members.some((member) => member._id !== uid && isUnaskedConferenceMember(member)),
-		} as const,
+		call: describeCall(info, members, currentName, uid),
 		room: {
 			rid: info?.discussionRid || info?.rid,
-			tmid: !info?.discussionRid && chatMode === 'thread' ? info?.messages.started : undefined,
+			tmid: !info?.discussionRid && isThreadedChat ? info?.messages.started : undefined,
 			name: info?.chatAccess.name,
 			type: info?.chatAccess.type,
 			loading: isInfoPending,
@@ -242,6 +302,8 @@ export const useConferenceEmbedded = (callId: string) => {
 			 * page reading that as a join that went wrong, so it asks this first.
 			 */
 			embedded: data ? data.url === '' : false,
+			/** Known before the join, so a provider that runs the call in here can be mounted around the preflight. */
+			providerName: info?.providerName,
 			/**
 			 * Whether *this window* has joined — which is to say, whether it holds a session to render.
 			 *

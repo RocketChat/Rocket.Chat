@@ -7,5 +7,5 @@ import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 
 export const useCustomFieldsQuery = (): UseQueryResult<OperationResult<'GET', '/v1/livechat/custom-fields'>> => {
 	const getCustomFields = useEndpoint('GET', '/v1/livechat/custom-fields');
-	return useQuery({ queryKey: omnichannelQueryKeys.livechat.customFields(), queryFn: async () => getCustomFields() });
+	return useQuery({ queryKey: omnichannelQueryKeys.livechat.customFields(), queryFn: async () => getCustomFields({}) });
 };

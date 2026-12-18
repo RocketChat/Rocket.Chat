@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { OmnichannelAdmin, OmnichannelSectionsHref } from './omnichannel-admin';
 import { FlexTab } from '../fragments/flextabs/flextab';
+import { OmnichannelAdmin, OmnichannelSectionsHref } from './omnichannel-admin';
 
 class OmnichannelManageCustomFieldsFlexTab extends FlexTab {
 	constructor(page: Page) {
@@ -24,7 +24,7 @@ class OmnichannelManageCustomFieldsFlexTab extends FlexTab {
 export class OmnichannelCustomFields extends OmnichannelAdmin {
 	protected readonly route = OmnichannelSectionsHref.customFields;
 
-	protected readonly title = 'Custom Fields';
+	protected readonly title = 'Custom fields';
 
 	readonly manageCustomFields: OmnichannelManageCustomFieldsFlexTab;
 

@@ -1,10 +1,10 @@
 import { useUserSubscription } from '@rocket.chat/ui-contexts';
 
+import { withErrorBoundary } from '../../../../components/withErrorBoundary';
+import { useSidePanelFilter } from '../../contexts/RoomsNavigationContext';
 import SidePanelAll from './SidePanelAll';
 import SidePanelChannels from './SidePanelChannels';
 import SidePanelTeams from './SidePanelTeams';
-import { withErrorBoundary } from '../../../../components/withErrorBoundary';
-import { useSidePanelFilter } from '../../contexts/RoomsNavigationContext';
 
 export type SidePanelRoomsProps = { parentRid: string };
 

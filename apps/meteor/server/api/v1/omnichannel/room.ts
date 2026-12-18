@@ -1,13 +1,5 @@
-import { Omnichannel } from '@rocket.chat/core-services';
-import type {
-	ILivechatAgent,
-	IOmnichannelInquiryExtraData,
-	IOmnichannelRoom,
-	IUser,
-	SelectedAgent,
-	TransferByData,
-	TransferData,
-} from '@rocket.chat/core-typings';
+import { Omnichannel, isClientSafeError } from '@rocket.chat/core-services';
+import type { ILivechatAgent, IOmnichannelRoom, IUser, SelectedAgent, TransferByData, TransferData } from '@rocket.chat/core-typings';
 import { isOmnichannelRoom, OmnichannelSourceType } from '@rocket.chat/core-typings';
 import { LivechatVisitors, Users, LivechatRooms } from '@rocket.chat/models';
 import {
@@ -25,21 +17,20 @@ import {
 	validateUnauthorizedErrorResponse,
 	validateForbiddenErrorResponse,
 	ajv,
+	isGETLivechatRoomParams,
+	isPOSTLivechatVisitorDepartmentTransferParams,
+	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
-import { isPOSTLivechatVisitorDepartmentTransferParams } from '@rocket.chat/rest-typings/src/v1/omnichannel';
-import { check, Match } from 'meteor/check';
-import { Meteor } from 'meteor/meteor';
 
 import { API } from '../..';
-import { findGuest, findRoom, settings, findAgent, onCheckRoomParams } from './lib/livechat';
 import { canAccessRoomAsync } from '../../../lib/authorization';
 import { hasPermissionAsync } from '../../../lib/authorization/hasPermission';
 import { callbacks } from '../../../lib/callbacks';
 import { i18n } from '../../../lib/i18n';
-import { normalizeTransferredByData } from '../../../lib/omnichannel/Helper';
 import { closeLivechatRoom } from '../../../lib/omnichannel/closeLivechatRoom';
 import { closeRoom } from '../../../lib/omnichannel/closeRoom';
 import { saveGuest } from '../../../lib/omnichannel/guests';
+import { normalizeTransferredByData } from '../../../lib/omnichannel/Helper';
 import type { CloseRoomParams } from '../../../lib/omnichannel/localTypes';
 import { livechatLogger } from '../../../lib/omnichannel/logger';
 import { createRoom, removeOmnichannelRoom, saveRoomInfo } from '../../../lib/omnichannel/rooms';
@@ -48,28 +39,163 @@ import { addUserToRoom } from '../../../lib/rooms/addUserToRoom';
 import { settings as rcSettings } from '../../../settings';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
 import { isWidget } from '../../lib/isWidget';
+import { findGuest, findRoom, settings, findAgent } from './lib/livechat';
 
 const isAgentWithInfo = (agentObj: ILivechatAgent | { hiddenInfo: boolean }): agentObj is ILivechatAgent => !('hiddenInfo' in agentObj);
 
-API.v1.addRoute(
-	'livechat/room',
-	{
-		rateLimiterOptions: {
-			numRequestsAllowed: 5,
-			intervalTimeInMS: 60000,
+const livechatRoomEndpoints = API.v1
+	.get(
+		'livechat/room',
+		{
+			summary: 'Get or Create Omnichannel Rooms',
+			tags: ['Omnichannel Rooms'],
+			description: `Get the data of an existing room of a visitor. If a room doesn't exist for the visitor, a new room is created.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.1.0   | Unknown query parameters return \`400\`. Validation error messages changed. |`,
+			examples: {
+				query: {
+					token: 'iNKE8a6k6cjbqWhWd',
+					rid: 'kCJDd5peKiZnGJLPq',
+					agentId: 'XycfA5CetCPuEjqxw',
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								room: {
+									_id: 'kCJDd5peKiZnGJLPq',
+									fname: 'Mary',
+									t: 'l',
+									v: {
+										_id: '47Dajwh9DjpnTAugW',
+										username: 'guest-165',
+										token: '8s7e9ony6ctl27e1qf8kue',
+										status: 'offline',
+										lastMessageTs: '2021-07-09T20:20:58.755Z',
+									},
+									departmentId: 'CAJioQNAvLnYWTy8i',
+									default: false,
+									ro: false,
+									sysMes: true,
+									open: true,
+									msgs: 7,
+									ts: '2021-07-09T20:12:19.795Z',
+									_updatedAt: '2021-07-09T20:21:07.334Z',
+									lm: '2021-07-09T20:20:58.755Z',
+									customFields: {
+										salesforceCrmContactId: '0032y000009mtOIAAY',
+									},
+									usersCount: 2,
+									cl: false,
+									departmentAncestors: ['sriw2wmP2Zz2pPrre'],
+									lastMessage: {
+										_id: 'SgrsSm3HNGrG5xTmk',
+										rid: 'kCJDd5peKiZnGJLPq',
+										msg: 'd',
+										token: '8s7e9ony6ctl27e1qf8kue',
+										alias: 'Mary',
+										ts: '2021-07-09T20:20:58.755Z',
+										u: {
+											_id: '47Dajwh9DjpnTAugW',
+											username: 'guest-165',
+											name: 'Mary',
+										},
+										_updatedAt: '2021-07-09T20:20:58.896Z',
+										urls: [],
+										mentions: [],
+										channels: [],
+										md: [
+											{
+												type: 'PARAGRAPH',
+												value: [
+													{
+														type: 'PLAIN_TEXT',
+														value: 'd',
+													},
+												],
+											},
+										],
+										newRoom: false,
+										showConnecting: true,
+									},
+									metrics: {
+										reaction: {
+											fd: '2021-07-09T20:19:53.243Z',
+											ft: 23.821,
+											tt: 24.006,
+										},
+										response: {
+											avg: 226.4365,
+											fd: '2021-07-09T20:19:53.243Z',
+											ft: 452.688,
+											total: 2,
+											tt: 452.873,
+										},
+										v: {
+											lq: '2021-07-09T20:20:58.755Z',
+										},
+										servedBy: {
+											lr: '2021-07-09T20:19:53.077Z',
+										},
+									},
+									servedBy: {
+										_id: 'XycfA5CetCPuEjqxw',
+										username: 'jane.doe',
+										ts: '2021-07-09T20:19:29.422Z',
+									},
+									waitingResponse: true,
+								},
+								newRoom: false,
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'token' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: 'must NOT have additional properties [error-invalid-params]',
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				token: 'The visitor token.',
+				rid: 'The room ID.',
+				agentId: 'The agent ID.',
+			},
+			rateLimiterOptions: {
+				numRequestsAllowed: 5,
+				intervalTimeInMS: 60000,
+			},
+			query: isGETLivechatRoomParams,
+			response: {
+				200: ajv.compile<{ room: IOmnichannelRoom; newRoom: boolean }>({
+					type: 'object',
+					properties: {
+						room: { type: 'object' },
+						newRoom: { type: 'boolean' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['room', 'newRoom', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
 		},
-	},
-	{
-		async get() {
-			// I'll temporary use check for validation, as validateParams doesnt support what's being done here
-			const extraCheckParams = onCheckRoomParams({
-				token: String,
-				rid: Match.Maybe(String),
-				agentId: Match.Maybe(String),
-			});
-
-			check(this.queryParams, extraCheckParams);
-
+		async function action() {
 			const { token, rid, agentId, ...extraParams } = this.queryParams;
 
 			const guest = token && (await findGuest(token));
@@ -97,7 +223,7 @@ API.v1.addRoute(
 				const roomInfo = {
 					source: {
 						...(isWidget(this.request.headers)
-							? { type: OmnichannelSourceType.WIDGET, destination: this.request.headers.get('host')! }
+							? { type: OmnichannelSourceType.WIDGET, destination: this.request.headers.get('host') ?? undefined }
 							: { type: OmnichannelSourceType.API }),
 					},
 				};
@@ -106,7 +232,7 @@ API.v1.addRoute(
 					visitor: guest,
 					roomInfo,
 					agent,
-					extraData: extraParams as IOmnichannelInquiryExtraData,
+					extraData: extraParams,
 				});
 
 				return API.v1.success({
@@ -122,16 +248,67 @@ API.v1.addRoute(
 
 			return API.v1.success({ room: froom, newRoom: false });
 		},
-	},
-);
-
-// Note: use this route if a visitor is closing a room
-// If a RC user(like eg agent) is closing a room, use the `livechat/room.closeByUser` route
-API.v1.addRoute(
-	'livechat/room.close',
-	{ validateParams: isPOSTLivechatRoomCloseParams },
-	{
-		async post() {
+	) // Note: use this route if a visitor is closing a room
+	// If a RC user(like eg agent) is closing a room, use the `livechat/room.closeByUser` route
+	.post(
+		'livechat/room.close',
+		{
+			summary: 'Close Omnichannel Room by Visitor',
+			tags: ['Omnichannel Rooms'],
+			description: 'If you are a visitor, use this endpoint to close the room.',
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							rid: 'XFzMqgn33DcsQkpJp',
+							token: 'iNKE8a6k6cjbqWhWd',
+						},
+					},
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								rid: 'XFzMqgn33DcsQkpJp',
+								comment: 'Closed by visitor',
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'token' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: "must have required property 'rid' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
+			body: isPOSTLivechatRoomCloseParams,
+			response: {
+				200: ajv.compile<{ rid: string; comment: string }>({
+					type: 'object',
+					properties: {
+						rid: { type: 'string' },
+						comment: { type: 'string' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['rid', 'comment', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
+		},
+		async function action() {
 			const { rid, token } = this.bodyParams;
 
 			if (!rcSettings.get('Omnichannel_allow_visitors_to_close_conversation')) {
@@ -205,18 +382,59 @@ API.v1.addRoute(
 
 			return API.v1.success({ rid, comment });
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/room.closeByUser',
-	{
-		validateParams: isPOSTLivechatRoomCloseByUserParams,
-		authRequired: true,
-		permissionsRequired: ['close-livechat-room'],
-	},
-	{
-		async post() {
+	)
+	.post(
+		'livechat/room.closeByUser',
+		{
+			summary: 'Close Omnichannel Room',
+			tags: ['Omnichannel Rooms'],
+			description: 'If you are an Omnichannel user (agent, manager), use this endpoint to close the room.',
+			examples: {
+				body: {
+					Example: {
+						value: {
+							rid: '8ceKgWvo5qT5TrCRN',
+							comment: 'close via API',
+							tags: ['abc', 'abc'],
+							transcriptEmail: {
+								sendToVisitor: true,
+								requestData: {
+									email: 'test@example.com',
+									subject: 'transcript',
+								},
+							},
+						},
+					},
+				},
+				response: {
+					400: {
+						'Invalid parameter': {
+							value: {
+								success: false,
+								error: "must have required property 'rid' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Room already closed': {
+							value: {
+								success: false,
+								error: 'error-room-already-closed',
+							},
+						},
+					},
+				},
+			},
+			body: isPOSTLivechatRoomCloseByUserParams,
+			authRequired: true,
+			permissionsRequired: ['close-livechat-room'],
+			response: {
+				200: validateSuccessResponse,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { rid, comment, tags, generateTranscriptPdf, transcriptEmail, forceClose } = this.bodyParams;
 
 			const allowForceClose = rcSettings.get<boolean>('Omnichannel_allow_force_close_conversations');
@@ -236,14 +454,67 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/room.survey',
-	{ validateParams: isPOSTLivechatRoomSurveyParams },
-	{
-		async post() {
+	)
+	.post(
+		'livechat/room.survey',
+		{
+			summary: 'Survey Omnichannel Room',
+			tags: ['Omnichannel Rooms'],
+			description: 'Provide feedback on an Omnichannel room.',
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							rid: 'gMMeBpWyLeowCrzBv',
+							token: 'd4a8338e5a7d98b6750b4f839431b34a3f4813b2c43f7d89597948f21f607bb4',
+							data: [
+								{
+									name: 'additionalFeedback',
+									value: 'Thankszzzzz',
+								},
+							],
+						},
+					},
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								rid: 'gMMeBpWyLeowCrzBv',
+								data: {
+									additionalFeedback: 'Thankszzzzz',
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'token' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
+			body: isPOSTLivechatRoomSurveyParams,
+			response: {
+				200: ajv.compile<{ rid: string; data: { [k: string]: string } }>({
+					type: 'object',
+					properties: {
+						rid: { type: 'string' },
+						data: { type: 'object', additionalProperties: { type: 'string' } },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['rid', 'data', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
+		},
+		async function action() {
 			const { rid, token, data } = this.bodyParams;
 
 			const visitor = await findGuest(token);
@@ -278,14 +549,50 @@ API.v1.addRoute(
 
 			return API.v1.success({ rid, data: updateData });
 		},
-	},
-);
+	)
+	.post(
+		'livechat/room.forward',
+		{
+			summary: 'Forward Omnichannel Room',
+			tags: ['Omnichannel Rooms'],
+			description: `Use this endpoint to transfer  a chat to another department or agent. When transfering the chat to another department, you can also specify a default agent in that department to receive the chat if  an [auto-assignment routing algorithm](https://docs.rocket.chat/docs/queue-types-routing-algorithm) is enabled.
 
-API.v1.addRoute(
-	'livechat/room.forward',
-	{ authRequired: true, permissionsRequired: ['view-l-room', 'transfer-livechat-guest'], validateParams: isLiveChatRoomForwardProps },
-	{
-		async post() {
+### Changelog
+| Version | Description  |
+| ------- |--------------|
+| 7.10.0  | Added support for selecting a default agent when transferring chat to another department.         |`,
+			examples: {
+				body: {
+					Example: {
+						value: {
+							roomId: 'XFzMqgn33DcsQkpJp',
+							userId: 'iNKE8a6k6cjbqWhWd',
+						},
+					},
+				},
+				response: {
+					400: {
+						Example: {
+							value: {
+								success: false,
+								error: "must have required property 'roomId' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
+			authRequired: true,
+			permissionsRequired: ['view-l-room', 'transfer-livechat-guest'],
+			body: isLiveChatRoomForwardProps,
+			response: {
+				200: validateSuccessResponse,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const transferData = this.bodyParams as typeof this.bodyParams & {
 				transferredBy: TransferByData;
 				transferredTo?: { _id: string; username?: string; name?: string };
@@ -328,14 +635,210 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-	},
-);
+	)
+	.get(
+		'livechat/room.join',
+		{
+			summary: 'Join Omnichannel Room',
+			tags: ['Omnichannel Rooms'],
+			description: `Call this endpoint to join an Omnichannel room.
+Permission required: \`view-l-room\``,
+			examples: {
+				query: {
+					roomId: 'gMMeBpWyLeowCrzBv',
+				},
+				response: {
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'roomId' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: 'error-invalid-room',
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				roomId: 'The room ID that you want to join.',
+			},
+			authRequired: true,
+			permissionsRequired: ['view-l-room'],
+			query: isLiveChatRoomJoinProps,
+			response: {
+				200: validateSuccessResponse,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
+			const { roomId } = this.queryParams;
+
+			const { user } = this;
+
+			if (!user) {
+				throw new Error('error-unauthenticated');
+			}
+
+			const room = await LivechatRooms.findOneById(roomId);
+
+			if (!room) {
+				throw new Error('error-invalid-room');
+			}
+
+			if (!room.open) {
+				throw new Error('room-closed');
+			}
+
+			if (!(await Omnichannel.isWithinMACLimit(room))) {
+				throw new Error('error-mac-limit-reached');
+			}
+
+			if (!(await canAccessRoomAsync(room, user))) {
+				throw new Error('error-not-allowed');
+			}
+
+			await addUserToRoom(roomId, user);
+
+			return API.v1.success();
+		},
+	)
+	.post(
+		'livechat/room.saveInfo',
+		{
+			summary: 'Update Omnichannel Room',
+			tags: ['Omnichannel Rooms'],
+			description: `Edit an Omnichannel room. Update the topic, tags, and other details.
+Permission required: \`view-l-room\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|5.3.0            | Added       |`,
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							guestData: {
+								_id: 'rbAXPnMktTFbNpwtJ',
+							},
+							roomData: {
+								_id: 'nf52k8bpJ8y7oHmwk',
+								topic: 'Hmm',
+								tags: ['testtags'],
+							},
+						},
+					},
+				},
+				response: {
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'guestData' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: "must have required property 'roomData' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
+			authRequired: true,
+			permissionsRequired: ['view-l-room'],
+			body: isLiveChatRoomSaveInfoProps,
+			response: {
+				200: validateSuccessResponse,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
+			const { roomData, guestData } = this.bodyParams;
+			const room = await LivechatRooms.findOneById(roomData._id);
+			if (!room || !isOmnichannelRoom(room)) {
+				throw new Error('error-invalid-room');
+			}
+
+			if (
+				(!room.servedBy || room.servedBy._id !== this.userId) &&
+				!(await hasPermissionAsync(this.user, 'save-others-livechat-room-info'))
+			) {
+				return API.v1.forbidden();
+			}
+
+			if (room.sms) {
+				delete guestData.phone;
+			}
+
+			// We want this both operations to be concurrent, so we have to go with Promise.allSettled
+			const result = await Promise.allSettled([saveGuest(guestData, this.userId), saveRoomInfo(roomData)]);
+
+			const firstError = result.find((item) => item.status === 'rejected');
+			if (firstError) {
+				throw new Error(firstError.reason.error);
+			}
+
+			await callbacks.run('livechat.saveInfo', await LivechatRooms.findOneById(roomData._id), {
+				user: this.user,
+				oldRoom: room,
+			});
+
+			return API.v1.success();
+		},
+	);
+
+// The livechat widget (packages/livechat) reads these routes' types from rest-typings, so they keep their declaration there.
+type LivechatRoomEndpoints = Omit<ExtractRoutesFromAPI<typeof livechatRoomEndpoints>, '/v1/livechat/room' | '/v1/livechat/room.survey'>;
+
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends LivechatRoomEndpoints {}
+}
 
 const livechatVisitorDepartmentTransfer = API.v1.post(
 	'livechat/visitor/department.transfer',
 	{
+		summary: 'Visitor Transfer Room',
+		tags: ['Omnichannel Rooms'],
+		description: 'This endpoint can be used by visitors to transfer an ongoing chat to another department.',
+		examples: {
+			body: {
+				'Example 1': {
+					value: {
+						token: '2c9035b72dec31be7e9ccbb3cbd9952394ea41c1517b76c528d403c00a3fccf9',
+						rid: 'dCBiZX3XPWyPsa6pt',
+						department: '68304887113ac52640bc1ca6',
+					},
+				},
+			},
+			response: {
+				400: {
+					'Example 1': {
+						value: {
+							success: false,
+							errorType: 'error-invalid-params',
+							error: "must have required property 'token'",
+						},
+					},
+				},
+			},
+		},
 		response: {
-			200: ajv.compile<void>({
+			200: ajv.compile<{ success: boolean }>({
 				type: 'object',
 				properties: {
 					success: {
@@ -389,98 +892,48 @@ const livechatVisitorDepartmentTransfer = API.v1.post(
 			return API.v1.failure('error-transfering-chat');
 		}
 
-		return API.v1.success();
+		return API.v1.success({ success: true });
 	},
 );
 
 type LivechatAnalyticsEndpoints = ExtractRoutesFromAPI<typeof livechatVisitorDepartmentTransfer>;
 declare module '@rocket.chat/rest-typings' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends LivechatAnalyticsEndpoints {}
 }
-
-API.v1.addRoute(
-	'livechat/room.join',
-	{ authRequired: true, permissionsRequired: ['view-l-room'], validateParams: isLiveChatRoomJoinProps },
-	{
-		async get() {
-			const { roomId } = this.queryParams;
-
-			const { user } = this;
-
-			if (!user) {
-				throw new Error('error-invalid-user');
-			}
-
-			const room = await LivechatRooms.findOneById(roomId);
-
-			if (!room) {
-				throw new Error('error-invalid-room');
-			}
-
-			if (!room.open) {
-				throw new Error('room-closed');
-			}
-
-			if (!(await Omnichannel.isWithinMACLimit(room))) {
-				throw new Error('error-mac-limit-reached');
-			}
-
-			if (!(await canAccessRoomAsync(room, user))) {
-				throw new Error('error-not-allowed');
-			}
-
-			await addUserToRoom(roomId, user);
-
-			return API.v1.success();
-		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/room.saveInfo',
-	{ authRequired: true, permissionsRequired: ['view-l-room'], validateParams: isLiveChatRoomSaveInfoProps },
-	{
-		async post() {
-			const { roomData, guestData } = this.bodyParams;
-			const room = await LivechatRooms.findOneById(roomData._id);
-			if (!room || !isOmnichannelRoom(room)) {
-				throw new Error('error-invalid-room');
-			}
-
-			if (
-				(!room.servedBy || room.servedBy._id !== this.userId) &&
-				!(await hasPermissionAsync(this.user, 'save-others-livechat-room-info'))
-			) {
-				return API.v1.forbidden();
-			}
-
-			if (room.sms) {
-				delete guestData.phone;
-			}
-
-			// We want this both operations to be concurrent, so we have to go with Promise.allSettled
-			const result = await Promise.allSettled([saveGuest(guestData, this.userId), saveRoomInfo(roomData)]);
-
-			const firstError = result.find((item) => item.status === 'rejected');
-			if (firstError) {
-				throw new Error(firstError.reason.error);
-			}
-
-			await callbacks.run('livechat.saveInfo', await LivechatRooms.findOneById(roomData._id), {
-				user: this.user,
-				oldRoom: room,
-			});
-
-			return API.v1.success();
-		},
-	},
-);
 
 const livechatRoomsEndpoints = API.v1
 	.post(
 		'livechat/rooms.delete',
 		{
+			summary: 'Remove a Closed Omnichannel Room',
+			tags: ['Omnichannel Rooms'],
+			description: `Use this endpoint to delete a specific closed Omnichannel room from the workspace. Permission required: \`remove-closed-livechat-room\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|7.12.0            | Added       |`,
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							roomId: 'nXHYnNu38qKRRtZDi',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								errorType: 'error-invalid-params',
+								error: "must have required property 'roomId'",
+							},
+						},
+					},
+				},
+			},
 			response: {
 				200: POSTLivechatRemoveRoomSuccess,
 				400: validateBadRequestErrorResponse,
@@ -498,7 +951,7 @@ const livechatRoomsEndpoints = API.v1
 				await removeOmnichannelRoom(roomId);
 				return API.v1.success();
 			} catch (error: unknown) {
-				if (error instanceof Meteor.Error) {
+				if (isClientSafeError(error)) {
 					return API.v1.failure(error.reason);
 				}
 
@@ -509,6 +962,38 @@ const livechatRoomsEndpoints = API.v1
 	.post(
 		'livechat/rooms.removeAllClosedRooms',
 		{
+			summary: 'Remove Closed Omnichannel Rooms',
+			tags: ['Omnichannel Rooms'],
+			description: `Use this endpoint to remove closed Omnichannel rooms. 
+
+Permission required: \`remove-closed-livechat-rooms\`. (On the workspace UI, go to **Manage** > **Workspace** > **Permissions**. Search for the \`Remove All Closed Omnichannel Rooms\` permission. By default, livechat managers and monitors have this permission.)
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|9.0.0   | The \`403\` response returns \`errorType: error-forbidden\`.       |
+|7.11.0            | Added       |`,
+			examples: {
+				response: {
+					200: {
+						'Example 1': {
+							value: {
+								removedRooms: 19,
+								success: true,
+							},
+						},
+					},
+					403: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: 'User does not have the permissions required for this action',
+								errorType: 'error-forbidden',
+							},
+						},
+					},
+				},
+			},
 			response: {
 				200: isPOSTLivechatRoomsCloseAllSuccessResponse,
 			},
@@ -536,6 +1021,6 @@ const livechatRoomsEndpoints = API.v1
 type LivechatRoomsEndpoints = ExtractRoutesFromAPI<typeof livechatRoomsEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends LivechatRoomsEndpoints {}
 }

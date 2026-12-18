@@ -1,5 +1,5 @@
-import type { LayoutBlockish } from '../LayoutBlockish';
-import type { ExperimentalTabElement } from '../elements/ExperimentalTabElement';
+import type { ExperimentalTabElement } from '../elements/ExperimentalTabElement.js';
+import type { LayoutBlockish } from '../LayoutBlockish.js';
 
 export type ExperimentalTabNavigationBlock = LayoutBlockish<{
 	type: 'tab_navigation';

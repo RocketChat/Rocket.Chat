@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
+import { ReportCardLoadingState } from '../layout/ReportCardLoadingState';
 import { ReportCardEmptyState } from './ReportCardEmptyState';
 import { ReportCardErrorState } from './ReportCardErrorState';
-import { ReportCardLoadingState } from './ReportCardLoadingState';
 
 export type ReportCardContentProps = {
 	isPending?: boolean;

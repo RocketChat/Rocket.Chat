@@ -6,20 +6,19 @@ import type {
 	IMediaCallNegotiation,
 	MediaCallContact,
 	MediaCallSignedContact,
-	ServerActor,
 	MediaCallNegotiationStream,
 } from '@rocket.chat/core-typings';
 import type { CallFeature, CallHangupReason, CallRole } from '@rocket.chat/media-signaling';
 import type { InsertionModel } from '@rocket.chat/model-typings';
 import { MediaCallNegotiations, MediaCalls } from '@rocket.chat/models';
 
-import { getCastDirector, getMediaCallServer } from './injection';
 import { SIP_CALL_FEATURES } from '../constants';
-import type { IMediaCallAgent } from '../definition/IMediaCallAgent';
-import type { IMediaCallCastDirector } from '../definition/IMediaCallCastDirector';
 import { CallRejectedError } from '../definition/common';
 import type { InternalCallParams, MediaCallHeader } from '../definition/common';
+import type { IMediaCallAgent } from '../definition/IMediaCallAgent';
+import type { IMediaCallCastDirector } from '../definition/IMediaCallCastDirector';
 import { logger } from '../logger';
+import { getCastDirector, getMediaCallServer } from './injection';
 
 const EXPIRATION_TIME = 120000;
 const EXPIRATION_CHECK_TIMEOUT = EXPIRATION_TIME + 1000;
@@ -519,7 +518,7 @@ class MediaCallDirector {
 		logger.debug({ msg: 'MediaCallDirector.hangupDetachedCall', callId: call._id, params });
 		let modified = false;
 		try {
-			const endedBy = params?.endedBy || ({ type: 'server', id: 'server' } as ServerActor);
+			const endedBy = params?.endedBy || { type: 'server' as const, id: 'server' };
 
 			modified = await this.hangupCallById(call._id, { ...params, endedBy });
 			if (!modified) {

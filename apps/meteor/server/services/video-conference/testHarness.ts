@@ -1,3 +1,5 @@
+import { mock } from 'node:test';
+
 import type {
 	IGroupVideoConference,
 	IDirectVideoConference,
@@ -6,7 +8,7 @@ import type {
 	VideoConferenceCapabilities,
 } from '@rocket.chat/core-typings';
 import { VideoConferenceStatus } from '@rocket.chat/core-typings';
-import proxyquire from 'proxyquire';
+import { mockModel, type ModelName } from '@rocket.chat/models/testing';
 import sinon from 'sinon';
 
 /**
@@ -24,6 +26,12 @@ export const providerCapabilities: { current: VideoConferenceCapabilities | unde
 // re-list all ~25 of them just to get the module to load; only the modules a spec actually cares about
 // (`@rocket.chat/models`, `@rocket.chat/core-services`, and anything else under test) are assembled by the
 // spec itself.
+/**
+ * Settings the service reads, per test. Mutable so a spec can turn one on without rebuilding the module — the
+ * same shape `providerCapabilities` uses for provider capabilities.
+ */
+export const settingValues: Record<string, unknown> = {};
+
 export const commonServiceStubs = {
 	'@rocket.chat/apps': { Apps: {} },
 	// Every level, not just `error`: a missing one throws where the service only meant to say something, and the
@@ -49,11 +57,10 @@ export const commonServiceStubs = {
 	},
 	'@rocket.chat/random': { Random: { id: () => 'randomId' } },
 	'@rocket.chat/tools': { wrapExceptions: (fn: () => unknown) => fn() },
-	'meteor/meteor': { Meteor: { startup: () => undefined } },
-	'meteor/mongo': { MongoInternals: { defaultRemoteCollectionDriver: () => ({ mongo: { db: {} } }) } },
 	'../../../definition/IRoomTypeConfig': { RoomMemberActions: {} },
 	'../../../lib/videoConference/chatAccess': { resolveChatAccessMode: () => undefined },
 	'../../database/readSecondaryPreferred': { readSecondaryPreferred: () => undefined },
+	'../../database/utils': { db: {} },
 	'../../lib/authorization/canAccessRoom': { canAccessRoomIdAsync: async () => true },
 	'../../lib/authorization/hasPermission': { hasAtLeastOnePermissionAsync: async () => true },
 	'../../lib/callbacks': { callbacks: { runAsync: () => undefined, run: () => undefined } },
@@ -74,6 +81,7 @@ export const commonServiceStubs = {
 		roomCoordinator: { getRoomDirectives: () => ({ allowMemberAction: async () => true, getDiscussionType: () => 'p' }) },
 	},
 	'../../lib/statistics/functions/updateStatsCounter': { updateCounter: () => undefined },
+	'../../lib/utils/getURL': { getWorkspaceURL: () => '' },
 	'../../lib/utils/getUserAvatarURL': { getUserAvatarURL: () => '' },
 	'../../lib/utils/lib/getUserPreference': { getUserPreference: async () => false },
 	'../../lib/videoConfProviders': {
@@ -88,8 +96,18 @@ export const commonServiceStubs = {
 	},
 	'../../lib/videoConfTypes': { videoConfTypes: { isCallManagedByApp: () => false, getTypeForRoom: () => ({}) } },
 	'../../meteor-methods/rooms/addUsersToRoom': { addUsersToRoomMethod: async () => undefined },
-	'../../settings': { settings: { get: () => undefined } },
+	'../../settings': { settings: { get: (key: string) => settingValues[key] } },
 };
+
+export const appsWithProviderManager = (manager: object) => ({
+	Apps: { self: { isLoaded: () => true, getManager: () => ({ getVideoConfProviderManager: () => manager }) } },
+});
+
+export const availableProviders = {
+	videoConfProviders: { ...commonServiceStubs['../../lib/videoConfProviders'].videoConfProviders, isProviderAvailable: () => true },
+};
+
+export const appManagedCalls = { videoConfTypes: { isCallManagedByApp: () => true, getTypeForRoom: () => ({}) } };
 
 /**
  * Loads the service with the stubs a spec actually cares about, and the inert ones filled in.
@@ -100,7 +118,8 @@ export const commonServiceStubs = {
  * service reaches for one more module.
  *
  * @param broadcast the stub to observe `api.broadcast` through.
- * @param models the `@rocket.chat/models` collections this spec stubs; the rest default to inert.
+ * @param models the `@rocket.chat/models` collections this spec stubs; the rest default to inert. They are registered
+ * each time the service is constructed, because the model registry is shared by every spec file in the run.
  * @param overrides any other module to replace — where a spec is testing something `commonServiceStubs` fakes.
  */
 export const createService = ({
@@ -109,10 +128,10 @@ export const createService = ({
 	overrides = {},
 }: {
 	broadcast?: sinon.SinonStub;
-	models?: Record<string, unknown>;
-	overrides?: Record<string, unknown>;
+	models?: Partial<Record<ModelName, object>>;
+	overrides?: Record<string, Record<string, unknown>>;
 } = {}) => {
-	const { VideoConfService } = proxyquire.noCallThru().load('./service', {
+	const stubs: Record<string, Record<string, unknown>> = {
 		...commonServiceStubs,
 		'@rocket.chat/core-services': {
 			api: { broadcast },
@@ -124,19 +143,30 @@ export const createService = ({
 			Message: { saveSystemMessage: sinon.stub().resolves() },
 			Room: { addUserToRoom: sinon.stub().resolves() },
 		},
-		'@rocket.chat/models': {
-			Users: { findOneById: sinon.stub().resolves(null) },
-			Rooms: { findOneById: sinon.stub().resolves(null) },
-			Messages: { setBlocksById: sinon.stub().resolves() },
-			Subscriptions: {
-				findByRoomIdAndNotUserId: sinon.stub().returns({ toArray: sinon.stub().resolves([]), forEach: sinon.stub().resolves() }),
-			},
-			...models,
-		},
 		...overrides,
-	});
+	};
+	for (const [specifier, exports] of Object.entries(stubs)) {
+		mock.module(specifier, { exports });
+	}
+	delete require.cache[require.resolve('./service')];
+	// oxlint-disable-next-line @typescript-eslint/no-require-imports
+	const { VideoConfService } = require('./service') as typeof import('./service');
+	mock.restoreAll();
 
-	return VideoConfService as new () => any;
+	const doubles: Partial<Record<ModelName, object>> = {
+		Users: { findOneById: sinon.stub().resolves(null) },
+		Rooms: { findOneById: sinon.stub().resolves(null) },
+		Messages: { setBlocksById: sinon.stub().resolves() },
+		Subscriptions: { findByRoomId: sinon.stub().returns({ toArray: sinon.stub().resolves([]) }) },
+		...models,
+	};
+
+	return class extends VideoConfService {
+		constructor() {
+			(Object.entries(doubles) as [ModelName, object][]).forEach(([name, double]) => mockModel(name, double));
+			super();
+		}
+	} as new () => any;
 };
 
 /**

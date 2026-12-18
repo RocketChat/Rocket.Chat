@@ -1,6 +1,6 @@
 import type { JoinableVideoConference } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { buildJoinableCall } from '@rocket.chat/ui-conference';
+import { buildJoinableCall } from '@rocket.chat/ui-conference/window';
 import { renderHook, waitFor } from '@testing-library/react';
 
 import { useOngoingCallsList } from './OngoingCallsProvider';
@@ -9,6 +9,7 @@ const renderList = (calls: JoinableVideoConference[]) =>
 	renderHook(() => useOngoingCallsList(), {
 		wrapper: mockAppRoot()
 			.withJohnDoe()
+			.withSetting('VideoConf_Conference_Window_Enabled', true)
 			.withEndpoint('GET', '/v1/video-conference.joinable', () => ({ calls, success: true }) as any)
 			.build(),
 	});

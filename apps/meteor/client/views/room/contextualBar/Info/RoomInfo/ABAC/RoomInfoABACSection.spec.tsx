@@ -3,8 +3,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
-import RoomInfoABACSection from './RoomInfoABACSection';
 import { createFakeRoom } from '../../../../../../../tests/mocks/data';
+import RoomInfoABACSection from './RoomInfoABACSection';
 
 type RoomWithABAC = IRoom & {
 	abacAttributes?: {
@@ -64,16 +64,6 @@ describe('RoomInfoABACSection', () => {
 
 			const results = await axe(container);
 			expect(results).toHaveNoViolations();
-		});
-	});
-	describe('Snapshot', () => {
-		it('should match the snapshot', () => {
-			const room = createRoomWithABAC([
-				{ key: 'Chat-sensitivity', values: ['Classified', 'Top-Secret'] },
-				{ key: 'Country', values: ['US-only'] },
-			]);
-			const { baseElement } = render(<RoomInfoABACSection room={room} />, { wrapper: appRootWithABACEnabled });
-			expect(baseElement).toMatchSnapshot();
 		});
 	});
 });

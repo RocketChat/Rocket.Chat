@@ -19,6 +19,13 @@ export class OmnichannelLiveChat extends RoutedPage {
 		await this.btnOpenLiveChat.waitFor({ state: 'visible' });
 	}
 
+	async gotoRegistration(): Promise<void> {
+		await this.navigateTo(this.route, async () => {
+			await this.waitForReady();
+			await this.inputName.waitFor({ state: 'attached' });
+		});
+	}
+
 	btnOpenOnlineLiveChat(label: string): Locator {
 		return this.page.locator(`role=button[name="${label}"]`);
 	}
@@ -83,6 +90,7 @@ export class OmnichannelLiveChat extends RoutedPage {
 		await this.btnOptions.click();
 		await this.btnCloseChat.click();
 		await this.btnCloseChatConfirm.click();
+		await expect(this.livechatModal).not.toBeVisible();
 	}
 
 	async openLiveChat(): Promise<void> {

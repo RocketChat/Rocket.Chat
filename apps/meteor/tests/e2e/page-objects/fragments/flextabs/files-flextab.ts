@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 
-import { FlexTab } from './flextab';
 import { MenuMore } from '../menu';
 import { ConfirmDeleteModal } from '../modals';
+import { FlexTab } from './flextab';
 
 export class FilesFlexTab extends FlexTab {
 	readonly menu: MenuMore;
@@ -24,6 +24,7 @@ export class FilesFlexTab extends FlexTab {
 	}
 
 	async deleteFile(name: string) {
+		await this.getFileByName(name).hover();
 		await this.getFileByName(name).getByRole('button', { name: 'More' }).click();
 		await this.menu.selectMenuItem('Delete');
 		await this.confirmDeleteModal.confirmDelete();

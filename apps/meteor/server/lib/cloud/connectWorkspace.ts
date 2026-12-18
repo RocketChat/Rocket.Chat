@@ -1,11 +1,11 @@
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
-import { getRedirectUri } from './getRedirectUri';
-import { assertNotOfflineLicense } from './offlineLicense';
-import { saveRegistrationData } from './saveRegistrationData';
 import { CloudWorkspaceConnectionError } from '../../../lib/errors/CloudWorkspaceConnectionError';
 import { settings } from '../../settings';
 import { SystemLogger } from '../logger/system';
+import { getRedirectUri } from './getRedirectUri';
+import { assertNotOfflineLicense } from './offlineLicense';
+import { saveRegistrationData } from './saveRegistrationData';
 
 const fetchRegistrationDataPayload = async ({
 	token,
@@ -38,7 +38,7 @@ const fetchRegistrationDataPayload = async ({
 		}
 	}
 
-	const payload = await response.json();
+	const payload: Parameters<typeof saveRegistrationData>[0] = await response.json();
 
 	if (!payload) {
 		return undefined;

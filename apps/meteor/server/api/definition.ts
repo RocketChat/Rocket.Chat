@@ -1,12 +1,14 @@
 import type { IncomingMessage } from 'node:http';
 
 import type { IUser, LicenseModule, RequiredField } from '@rocket.chat/core-typings';
+import type { OpenAPIDocumentation } from '@rocket.chat/http-router';
 import type { Logger } from '@rocket.chat/logger';
-import type { Method, MethodOf, OperationParams, OperationResult, PathPattern, UrlParams } from '@rocket.chat/rest-typings';
+import type { Method, OperationParams, OperationResult, PathPattern, UrlParams } from '@rocket.chat/rest-typings';
 import type { ValidateFunction } from 'ajv';
 
 import type { ITwoFactorOptions } from '../lib/2fa/code';
 import type { DeprecationLoggerNextPlannedVersion } from '../lib/deprecationWarningLogger';
+import type { ApiTag } from './tags';
 
 export type SuccessStatusCodes = Exclude<Range<208>, Range<200>>;
 
@@ -49,12 +51,12 @@ export type UnauthorizedResult<T> = {
 	};
 };
 
-export type ForbiddenResult<T> = {
+export type ForbiddenResult = {
 	statusCode: 403;
 	body: {
 		success: false;
-		// TODO: MAJOR remove 'unauthorized'
-		error: T | 'forbidden' | 'unauthorized';
+		error: string;
+		errorType: 'error-forbidden';
 	};
 };
 
@@ -119,8 +121,6 @@ export type SharedOptions<TMethod extends string> = (
 			userWithoutUsername?: boolean;
 			forceTwoFactorAuthenticationForNonEnterprise?: boolean;
 			rateLimiterOptions?: RateLimiterOptions | boolean;
-			queryOperations?: string[];
-			queryFields?: string[];
 	  }
 	| {
 			permissionsRequired?:
@@ -134,15 +134,8 @@ export type SharedOptions<TMethod extends string> = (
 			twoFactorRequired: true;
 			twoFactorOptions?: ITwoFactorOptions;
 			rateLimiterOptions?: RateLimiterOptions | boolean;
-
-			queryOperations?: string[];
-			queryFields?: string[];
 	  }
 ) & {
-	/**
-	 * @deprecated The `validateParams` option is deprecated. Use `query` and/OR `body` instead.
-	 */
-	validateParams?: ValidateFunction | { [key in TMethod]?: ValidateFunction };
 	authOrAnonRequired?: true;
 	deprecation?: {
 		version: DeprecationLoggerNextPlannedVersion;
@@ -167,41 +160,18 @@ export type ActionThis<TMethod extends Method, TPathPattern extends PathPattern,
 	readonly response: Response;
 	// TODO make it unsafe
 	readonly queryParams: TMethod extends 'GET'
-		? TOptions extends { validateParams: ValidateFunction<infer T> }
-			? T
-			: TOptions extends { validateParams: { GET: ValidateFunction<infer T> } }
-				? T
-				: Partial<OperationParams<TMethod, TPathPattern>> & { offset?: number; count?: number }
+		? Partial<OperationParams<TMethod, TPathPattern>> & { offset?: number; count?: number }
 		: Record<string, string>;
 	// TODO make it unsafe
-	readonly bodyParams: TMethod extends 'GET'
-		? Record<string, unknown>
-		: TOptions extends { validateParams: ValidateFunction<infer T> }
-			? T
-			: TOptions extends { validateParams: infer V }
-				? V extends { [key in TMethod]: ValidateFunction<infer T> }
-					? T
-					: Partial<OperationParams<TMethod, TPathPattern>>
-				: // TODO remove the extra (optionals) params when all the endpoints that use these are typed correctly
-					Partial<OperationParams<TMethod, TPathPattern>>;
+	readonly bodyParams: TMethod extends 'GET' ? Record<string, unknown> : Partial<OperationParams<TMethod, TPathPattern>>;
 	readonly request: Request;
 	readonly incoming: IncomingMessage;
-
-	readonly queryOperations: TOptions extends { queryOperations: infer T } ? T : never;
-	readonly queryFields: TOptions extends { queryFields: infer T } ? T : never;
 
 	readonly twoFactorChecked: boolean;
 
 	parseJsonQuery(): Promise<{
 		sort: Record<string, 1 | -1>;
-		/**
-		 * @deprecated To access "fields" parameter, use ALLOW_UNSAFE_QUERY_AND_FIELDS_API_PARAMS environment variable.
-		 */
 		fields: Record<string, 0 | 1>;
-		/**
-		 * @deprecated To access "query" parameter, use ALLOW_UNSAFE_QUERY_AND_FIELDS_API_PARAMS environment variable.
-		 */
-		query: Record<string, unknown>;
 	}>;
 
 	readonly connection: {
@@ -257,24 +227,6 @@ type Mutable<Immutable> = {
 	-readonly [key in keyof Immutable]: Immutable[key];
 };
 
-type Operation<TMethod extends Method, TPathPattern extends PathPattern, TEndpointOptions> =
-	| Action<TMethod, TPathPattern, TEndpointOptions>
-	| ({
-			action: Action<TMethod, TPathPattern, TEndpointOptions>;
-	  } & { twoFactorRequired: boolean });
-
-type ActionOperation<TMethod extends Method, TPathPattern extends PathPattern, TEndpointOptions extends Options = object> = {
-	action: Action<TMethod, TPathPattern, TEndpointOptions>;
-} & TEndpointOptions;
-
-export type Operations<TPathPattern extends PathPattern, TOptions extends Options = object> = {
-	[M in MethodOf<TPathPattern> as Lowercase<M>]: Operation<Uppercase<M>, TPathPattern, TOptions>;
-};
-
-export type ActionOperations<TPathPattern extends PathPattern, TOptions extends Options = object> = {
-	[M in MethodOf<TPathPattern> as Lowercase<M>]: ActionOperation<Uppercase<M>, TPathPattern, TOptions>;
-};
-
 type Range<N extends number, Result extends number[] = []> = Result['length'] extends N
 	? Result[number]
 	: Range<N, [...Result, Result['length']]>;
@@ -287,10 +239,24 @@ export type TypedOptions = {
 	};
 	query?: ValidateFunction;
 	body?: ValidateFunction;
-	tags?: string[];
+	tags?: readonly string[];
 	typed?: boolean;
 	license?: LicenseModule[];
-} & SharedOptions<'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'>;
+	licenseRequired?: boolean;
+} & OpenAPIDocumentation &
+	SharedOptions<'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'>;
+
+/** What a route must say about itself to be listed in the generated API documentation. */
+export type DocumentedOptions = TypedOptions & {
+	summary: string;
+	tags: readonly [ApiTag, ...ApiTag[]];
+};
+
+/**
+ * Documentation-only options, left out of the endpoint types callers see: they say nothing about the
+ * request or the response, and hundreds of them weigh the type graph down.
+ */
+export type RouteDocumentationKeys = 'summary' | 'description' | 'tags' | 'examples' | 'parameterDescriptions';
 
 export type TypedThis<TOptions extends TypedOptions, TPath extends string = ''> = {
 	readonly logger: Logger;
@@ -300,22 +266,14 @@ export type TypedThis<TOptions extends TypedOptions, TPath extends string = ''> 
 	urlParams: UrlParams<TPath> extends Record<any, any> ? UrlParams<TPath> : never;
 	parseJsonQuery(): Promise<{
 		sort: Record<string, 1 | -1>;
-		/**
-		 * @deprecated To access "fields" parameter, use ALLOW_UNSAFE_QUERY_AND_FIELDS_API_PARAMS environment variable.
-		 */
 		fields: Record<string, 0 | 1>;
-		/**
-		 * @deprecated To access "query" parameter, use ALLOW_UNSAFE_QUERY_AND_FIELDS_API_PARAMS environment variable.
-		 */
-		query: Record<string, unknown>;
 	}>;
 	bodyParams: TOptions['body'] extends ValidateFunction<infer Body> ? Body : never;
 	request: Request;
+	readonly incoming: IncomingMessage;
 	requestIp?: string;
 	route: string;
 	response: Response;
-	readonly queryOperations: TOptions extends { queryOperations: infer T } ? T : never;
-	readonly queryFields: TOptions extends { queryFields: infer T } ? T : never;
 	readonly connection: {
 		token: string;
 		id: string;
@@ -348,13 +306,13 @@ type Results<TResponse extends TypedOptions['response']> = {
 	[K in keyof TResponse]: K extends SuccessStatusCodes
 		? SuccessResult<InferResult<TResponse[200]>, K>
 		: K extends RedirectStatusCodes
-			? RedirectResult<InferNon200Result<TResponse[300]>, K>
+			? RedirectResult<InferResult<TResponse[K]>, K>
 			: K extends 400
 				? FailureResult<InferResult<TResponse[400]>>
 				: K extends 401
 					? UnauthorizedResult<InferNon200Result<TResponse[401]>>
 					: K extends 403
-						? ForbiddenResult<InferNon200Result<TResponse[403]>>
+						? ForbiddenResult
 						: K extends 404
 							? NotFoundResult<InferNon200Result<TResponse[404]>>
 							: K extends ErrorStatusCodes

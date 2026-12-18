@@ -1,3 +1,4 @@
+import { getRootUrlPathPrefix } from '../../../../server/lib/rootUrl';
 import type { McpTool } from './catalog';
 import type { McpAuth } from './server';
 
@@ -77,7 +78,7 @@ const readResponseText = async (response: Response, responseBudget?: McpResponse
  * Execute the REST endpoint a tool maps to, as the authenticated user.
  *
  * Dispatch is done via a loopback HTTP call to the local REST API, forwarding the
- * caller's PAT headers. This guarantees identical behaviour to a real REST client —
+ * caller's credentials. This guarantees identical behaviour to a real REST client —
  * the same auth, permission checks, parameter validation and response shape — with
  * zero duplicated business logic. (An in-process Hono dispatch is a possible future
  * optimisation to avoid the loopback hop.)
@@ -94,17 +95,13 @@ export const dispatchTool = async (
 	responseBudget?: McpResponseBudget,
 ): Promise<DispatchResult> => {
 	const port = process.env.PORT || '3000';
-	const runtimeConfig = (
-		globalThis as typeof globalThis & {
-			__meteor_runtime_config__?: { ROOT_URL_PATH_PREFIX?: string };
-		}
-	).__meteor_runtime_config__;
-	const base = `http://127.0.0.1:${port}${runtimeConfig?.ROOT_URL_PATH_PREFIX ?? ''}`;
+	const base = `http://127.0.0.1:${port}${getRootUrlPathPrefix()}`;
 
 	const headers: Record<string, string> = {
 		'Content-Type': 'application/json',
-		'X-User-Id': auth.userId,
-		'X-Auth-Token': auth.authToken,
+		...('authToken' in auth
+			? { 'X-User-Id': auth.userId, 'X-Auth-Token': auth.authToken }
+			: { Authorization: `Bearer ${auth.accessToken}` }),
 		...(clientIp && { 'X-Real-IP': clientIp }),
 	};
 

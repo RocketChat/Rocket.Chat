@@ -11,6 +11,7 @@ export interface IUpload extends IRocketChatRecord {
 	extension?: string;
 	complete?: boolean;
 	rid?: string;
+	contactId?: string;
 	uid?: string;
 	uploading?: boolean;
 	userId?: string;
@@ -46,9 +47,6 @@ export interface IUpload extends IRocketChatRecord {
 		path: string;
 	};
 	googleCloudStorage?: {
-		path: string;
-	};
-	Webdav?: {
 		path: string;
 	};
 	content?: EncryptedContent;

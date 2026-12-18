@@ -1,8 +1,8 @@
 import type { IOutboundProviderTemplate } from '@rocket.chat/apps-engine/definition/outboundCommunication';
 import { capitalize } from '@rocket.chat/tools';
 
-import { extractParameterMetadata, processTemplatePreviewText } from './template';
 import type { TemplateMediaParameter, TemplateComponent, TemplateParameterMetadata } from '../types/template';
+import { extractParameterMetadata, processTemplatePreviewText } from './template';
 
 const createMockTextMetadata = (templateId: string, type: TemplateComponent['type'], index = 0): TemplateParameterMetadata => {
 	const placeholder = `{{${index + 1}}}`;

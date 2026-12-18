@@ -2,13 +2,13 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import MessageBox from './MessageBox';
-import type { createComposerAPI } from './createComposerAPI';
 import type { ChatAPI } from '../../../../lib/chats/ChatAPI';
 import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
 import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import type { createComposerAPI } from './createComposerAPI';
+import MessageBox from './MessageBox';
 
 jest.mock('../../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: { getRoomDirectives: () => ({ canSendMessage: () => true }) },
@@ -87,7 +87,7 @@ describe('MessageBox drafts', () => {
 		// Send a message and keep its response pending.
 		await user.type(composer, 'message A');
 		// The composer listens for `which`, which userEvent does not set.
-		// eslint-disable-next-line testing-library/prefer-user-event
+		// oxlint-disable-next-line testing-library/prefer-user-event
 		fireEvent.keyDown(composer, { key: 'Enter', which: 13, keyCode: 13 });
 		await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ value: 'message A' })));
 
@@ -106,5 +106,90 @@ describe('MessageBox drafts', () => {
 
 		expect(endpointHandler).toHaveBeenCalledTimes(1);
 		expect(endpointHandler).not.toHaveBeenCalledWith(expect.objectContaining({ draft: '' }));
+	});
+
+	it('should not persist what is typed while a send is still in flight', async () => {
+		const user = userEvent.setup();
+		const endpointHandler = jest.fn(() => null);
+
+		(useRoomSubscription as jest.Mock).mockReturnValue({ rid: 'rid', draft: 'message A' });
+
+		let resolveSend: (() => void) | undefined;
+		const onSend = jest.fn(() => {
+			chat.composer?.clear();
+
+			return new Promise<void>((resolve) => {
+				resolveSend = () => resolve();
+			});
+		});
+
+		const { chat } = renderMessageBox(onSend, endpointHandler);
+
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+
+		// Send the stored draft and keep its response pending.
+		// oxlint-disable-next-line testing-library/prefer-user-event
+		fireEvent.keyDown(composer, { key: 'Enter', which: 13, keyCode: 13 });
+		await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ value: 'message A' })));
+
+		// The sent draft is discarded right away, without waiting for the response.
+		await waitFor(() => expect(endpointHandler).toHaveBeenCalledWith({ rid: 'rid', draft: '' }));
+
+		// Type again, still in the same room, while the send is in flight.
+		await user.type(composer, 'draft B');
+		await waitFor(() => expect(localStorage.getItem('messagebox_rid')).toBe('draft B'));
+
+		await act(async () => {
+			resolveSend?.();
+		});
+
+		// Staying in the room keeps the new text local only.
+		expect(endpointHandler).toHaveBeenCalledTimes(1);
+		expect(endpointHandler).not.toHaveBeenCalledWith(expect.objectContaining({ draft: 'draft B' }));
+	});
+
+	it('should keep the draft when the send flow leaves the text in the composer', async () => {
+		const user = userEvent.setup();
+		const endpointHandler = jest.fn(() => null);
+
+		const onSend = jest.fn(() => Promise.resolve());
+
+		const { unmount } = renderMessageBox(onSend, endpointHandler);
+
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+
+		await user.type(composer, 'a message over the limit');
+		await waitFor(() => expect(localStorage.getItem('messagebox_rid')).toBe('a message over the limit'));
+
+		// oxlint-disable-next-line testing-library/prefer-user-event
+		fireEvent.keyDown(composer, { key: 'Enter', which: 13, keyCode: 13 });
+		await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ value: 'a message over the limit' })));
+
+		// The unsent text survives a reload…
+		await waitFor(() => expect(localStorage.getItem('messagebox_rid')).toBe('a message over the limit'));
+
+		// …and leaving the room.
+		unmount();
+		await waitFor(() => expect(endpointHandler).toHaveBeenCalledWith({ rid: 'rid', draft: 'a message over the limit' }));
+	});
+});
+
+describe('MessageBox paste', () => {
+	it('should not queue a pasted image while editing a message', async () => {
+		const user = userEvent.setup();
+		const { chat } = renderMessageBox(
+			jest.fn(),
+			jest.fn(() => null),
+		);
+		const { handleUploadFiles } = (useFileUpload as jest.Mock).mock.results[0].value;
+
+		act(() => chat.composer?.setEditingMode(true));
+
+		await user.click(screen.getByRole('textbox', { name: 'Message #general' }));
+		const image = new File(['image'], 'image.png', { type: 'image/png' });
+		const clipboardData = { items: [{ kind: 'file', type: 'image/png', getAsFile: () => image }], getData: () => '' };
+		await user.paste(clipboardData as unknown as DataTransfer);
+
+		expect(handleUploadFiles).not.toHaveBeenCalled();
 	});
 });

@@ -3,9 +3,9 @@ import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import MessageListTab from './MessageListTab';
 import { mapMessageFromApi } from '../../../lib/utils/mapMessageFromApi';
 import { useRoom } from '../contexts/RoomContext';
+import MessageListTab from './MessageListTab';
 
 const MentionsTab = () => {
 	const getMentionedMessages = useEndpoint('GET', '/v1/chat.getMentionedMessages');

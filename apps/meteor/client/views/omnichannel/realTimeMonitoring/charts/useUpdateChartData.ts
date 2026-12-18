@@ -18,7 +18,7 @@ export function useUpdateChartData<TChartType extends chartjs.ChartType>({
 	init,
 	t,
 }: UseUpdateChartDataOptions<chartjs.Chart<TChartType>>) {
-	return useStableCallback(async (label: string, data: number[]) => {
+	return useStableCallback(async (label: string, data: chartjs.DefaultDataPoint<TChartType>) => {
 		const canvas = canvasRef.current;
 
 		if (!canvas) {

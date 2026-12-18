@@ -5,9 +5,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { roomsQueryKeys } from '../../../lib/queryKeys';
 import { useOmnichannelPriorities } from './useOmnichannelPriorities';
 import { PRIORITIES_CONFIG } from './useOmnichannelPrioritiesConfig';
-import { roomsQueryKeys } from '../../../lib/queryKeys';
 
 export const useOmnichannelPrioritiesMenu = (rid: IRoom['_id']) => {
 	const { t } = useTranslation();

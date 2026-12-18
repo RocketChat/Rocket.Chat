@@ -1,0 +1,19 @@
+@use '../../../styles/colors.scss';
+@use '../../../styles/lengths.scss';
+
+// Web only. The frames in MessageDivider.tsx state the layout and the colors.
+
+// Pseudo-element on the part's own element: the line a bar draws, which a frame cannot style
+.rcx-message-divider__bar::after {
+	flex-grow: 1;
+
+	height: lengths.border-width(default);
+
+	content: '';
+
+	background: colors.stroke(extra-light);
+}
+
+.rcx-message-divider--unread .rcx-message-divider__bar::after {
+	background: colors.stroke(error);
+}

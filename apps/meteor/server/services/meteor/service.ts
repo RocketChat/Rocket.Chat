@@ -1,12 +1,14 @@
-/* eslint-disable react-hooks/rules-of-hooks */
+/* oxlint-disable react-hooks/rules-of-hooks */
 import { api, ServiceClassInternal } from '@rocket.chat/core-services';
 import type { AutoUpdateRecord, IMeteor } from '@rocket.chat/core-services';
-import type { ILivechatAgent, LoginServiceConfiguration, UserStatus } from '@rocket.chat/core-typings';
+import type { ILivechatAgent, LoginServiceConfiguration } from '@rocket.chat/core-typings';
+import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
 import { LoginServiceConfiguration as LoginServiceConfigurationModel, Users } from '@rocket.chat/models';
-import { wrapExceptions } from '@rocket.chat/tools';
+import { ListenersModule, invalidatePublicationUserCache } from '@rocket.chat/streamer';
+import { DDP } from 'meteor/ddp';
+import { DDPCommon } from 'meteor/ddp-common';
 import { Meteor } from 'meteor/meteor';
 
-import { processOnChange, serviceConfigCallbacks } from './userReactivity';
 import { configureEmailInboxes } from '../../features/EmailInbox/EmailInbox';
 import { isOutgoingIntegration } from '../../lib/integrations/lib/definition';
 import { triggerHandler } from '../../lib/integrations/lib/triggerHandler';
@@ -15,12 +17,12 @@ import notifications from '../../lib/notifications/core/lib/Notifications';
 import { notifyGuestStatusChanged } from '../../lib/omnichannel/guests';
 import { onlineAgents, monitorAgents } from '../../lib/omnichannel/stream/agentStatus';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
+import { getClientVersion } from '../../lib/ui-master/clientVersion';
 import { getURL } from '../../lib/utils/getURL';
-import { ListenersModule } from '../../modules/listeners/listeners.module';
-import { invalidate as invalidatePublicationUserCache } from '../../modules/streamer/publication-user-cache';
 import { settings } from '../../settings';
 import { use } from '../../settings/Middleware';
 import { setValue, updateValue } from '../../settings/raw';
+import { processOnChange } from './userReactivity';
 
 const disableMsgRoundtripTracking = ['yes', 'true'].includes(String(process.env.DISABLE_MESSAGE_ROUNDTRIP_TRACKING).toLowerCase());
 
@@ -38,20 +40,7 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 	constructor() {
 		super();
 
-		new ListenersModule(this, notifications);
-
-		this.onEvent('user.forceLogout', (uid: string, sessionId?: string) => {
-			if (sessionId) {
-				const sessions = Meteor.server.sessions.get(sessionId);
-				sessions?.connectionHandle.close();
-				return;
-			}
-			Meteor.server.sessions.forEach((session) => {
-				if (session.userId === uid) {
-					session.connectionHandle.close();
-				}
-			});
-		});
+		new ListenersModule(this, notifications, settings);
 
 		this.onEvent('watch.settings', async ({ clientAction, setting }): Promise<void> => {
 			if (clientAction !== 'removed') {
@@ -61,21 +50,6 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 
 			settings.set({ ...setting, value: undefined });
 			setValue(setting._id, undefined);
-		});
-
-		this.onEvent('watch.loginServiceConfiguration', ({ clientAction, id, data }) => {
-			if (clientAction === 'removed') {
-				serviceConfigCallbacks.forEach((callbacks) => {
-					wrapExceptions(() => callbacks.removed?.(id)).suppress();
-				});
-				return;
-			}
-
-			if (data) {
-				serviceConfigCallbacks.forEach((callbacks) => {
-					wrapExceptions(() => callbacks[clientAction === 'inserted' ? 'added' : 'changed']?.(id, data)).suppress();
-				});
-			}
 		});
 
 		this.onEvent('watch.users', async (data) => {
@@ -95,14 +69,14 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 
 			switch (data.clientAction) {
 				case 'updated':
-				case 'inserted':
+				case 'inserted': {
 					const agent = await Users.findOneAgentById<Pick<ILivechatAgent, 'status' | 'statusLivechat'>>(data.id, {
 						projection: {
 							status: 1,
 							statusLivechat: 1,
 						},
 					});
-					const serviceOnline = agent && agent.status !== 'offline' && agent.statusLivechat === 'available';
+					const serviceOnline = agent && agent.status !== UserStatus.OFFLINE && agent.statusLivechat === ILivechatAgentStatus.AVAILABLE;
 
 					if (serviceOnline) {
 						return onlineAgents.add(data.id);
@@ -111,6 +85,7 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 					onlineAgents.remove(data.id);
 
 					break;
+				}
 				case 'removed':
 					onlineAgents.remove(data.id);
 					break;
@@ -151,27 +126,14 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 		}
 	}
 
+	// Pages still running the previous build learn of this one at a random point 2 to 9 minutes after start, so they don't all reload at once.
 	override async started(): Promise<void> {
-		// Even after server startup, client versions might not be updated yet, the only way
-		// to make sure we can send the most up to date versions is using the publication below.
-		// Since it receives each document one at a time, we have to store them to be able to send
-		// them all when needed (i.e.: on ddp-streamer startup).
-		Meteor.server.publish_handlers.meteor_autoupdate_clientVersions.call({
-			added(_collection: string, _id: string, version: AutoUpdateRecord) {
-				clientVersionsStore.set(_id, version);
-				void api.broadcast('meteor.clientVersionUpdated', version);
-			},
-			changed(_collection: string, _id: string, version: AutoUpdateRecord) {
-				clientVersionsStore.set(_id, version);
-				void api.broadcast('meteor.clientVersionUpdated', version);
-			},
-			onStop() {
-				//
-			},
-			ready() {
-				//
-			},
-		});
+		const version = getClientVersion();
+		const delay = process.env.NODE_ENV === 'production' ? (Math.floor(Math.random() * 8) + 2) * 60_000 : 0;
+		setTimeout(() => {
+			clientVersionsStore.set(version._id, version);
+			void api.broadcast('meteor.clientVersionUpdated', version);
+		}, delay).unref();
 	}
 
 	async getAutoUpdateClientVersions(): Promise<Record<string, AutoUpdateRecord>> {
@@ -199,8 +161,9 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 			};
 		}
 
+		const invocation = new DDPCommon.MethodInvocation({ connection: null, isSimulation: false, userId });
 		return {
-			result: await Meteor.runAsUser(userId, () => Meteor.callAsync(method, ...args)),
+			result: await DDP._CurrentInvocation.withValue(invocation as any, () => Meteor.callAsync(method, ...args)),
 		};
 	}
 

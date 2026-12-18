@@ -1,6 +1,7 @@
 import type * as MessageParser from '@rocket.chat/message-parser';
 
 import InlineElements from '../elements/InlineElements';
+import NestedListsBlock from './NestedListsBlock';
 
 export type OrderedListBlockProps = {
 	items: MessageParser.ListItem[];
@@ -8,9 +9,10 @@ export type OrderedListBlockProps = {
 
 const OrderedListBlock = ({ items }: OrderedListBlockProps) => (
 	<ol>
-		{items.map(({ value, number }, index) => (
+		{items.map(({ value, number, nested }, index) => (
 			<li key={index} value={number}>
 				<InlineElements>{value}</InlineElements>
+				{nested && <NestedListsBlock lists={nested} />}
 			</li>
 		))}
 	</ol>

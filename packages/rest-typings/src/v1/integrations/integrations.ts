@@ -1,5 +1,6 @@
 import type { IIntegration, IIntegrationHistory } from '@rocket.chat/core-typings';
 
+import type { PaginatedResult } from '../../helpers/PaginatedResult';
 import type { IntegrationsClearHistoryProps } from './IntegrationsClearHistoryProps';
 import type { IntegrationsCreateProps } from './IntegrationsCreateProps';
 import type { IntegrationsGetProps } from './IntegrationsGetProps';
@@ -8,7 +9,6 @@ import type { IntegrationsListProps } from './IntegrationsListProps';
 import type { IntegrationsRemoveProps } from './IntegrationsRemoveProps';
 import type { IntegrationsReplayProps } from './IntegrationsReplayProps';
 import type { IntegrationsUpdateProps } from './IntegrationsUpdateProps';
-import type { PaginatedResult } from '../../helpers/PaginatedResult';
 
 export type IntegrationsEndpoints = {
 	'/v1/integrations.create': {

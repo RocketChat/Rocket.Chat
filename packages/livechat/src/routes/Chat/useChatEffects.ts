@@ -1,7 +1,6 @@
 import { useRef, useCallback, useLayoutEffect } from 'preact/hooks';
 import { useTranslation } from 'react-i18next';
 
-import { useStableCallback } from './useStableCallback';
 import { canRenderMessage } from '../../helpers/canRenderMessage';
 import { upsert } from '../../helpers/upsert';
 import { normalizeQueueAlert } from '../../lib/api';
@@ -9,6 +8,7 @@ import constants from '../../lib/constants';
 import { processUnread, shouldMarkAsUnread, getLastReadMessage } from '../../lib/main';
 import { loadMessages } from '../../lib/room';
 import { useStore, type StoreState } from '../../store';
+import { useStableCallback } from './useStableCallback';
 
 export const useChatEffects = () => {
 	const {
@@ -84,7 +84,7 @@ export const useChatEffects = () => {
 				messages,
 				message,
 				({ _id }) => _id === message._id,
-				({ ts }) => ts,
+				({ ts }) => ts as string,
 			),
 		});
 	});

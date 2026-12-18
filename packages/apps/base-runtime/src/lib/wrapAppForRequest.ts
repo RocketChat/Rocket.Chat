@@ -1,11 +1,11 @@
 import type { App } from '@rocket.chat/apps-engine/definition/App';
 
-import type { RequestContext } from './requestContext';
 import { isApp, isRecord } from '../handlers/lib/assertions';
+import type { RequestContext } from './requestContext';
 
 export function wrapAppForRequest(app: App, req: RequestContext): App {
 	return new Proxy(app, {
-		get(target, property, receiver) {
+		get(target, property, receiver): unknown {
 			if (property === 'logger') {
 				return req.context.logger;
 			}

@@ -1,8 +1,9 @@
 import { isOAuthUser, type IMeApiUser, type IUser, type IUserEmail, type IUserCalendar } from '@rocket.chat/core-typings';
 import semver from 'semver';
 
-import { Info } from '../../../app/utils/rocketchat.info';
+import { Info } from '../../../rocketchat.info';
 import { resolveUsersByIds } from '../../lib/statusVisibility/resolveUsers';
+import { isUserHidingAllowed } from '../../lib/statusVisibility/settings';
 import { getURL } from '../../lib/utils/getURL';
 import { getUserPreference } from '../../lib/utils/lib/getUserPreference';
 import { settings } from '../../settings';
@@ -55,16 +56,20 @@ const filterOutdatedVersionUpdateBanners = (banners: NonNullable<IUser['banners'
 const getUserCalendar = (email: false | IUserEmail | undefined): IUserCalendar => {
 	const calendarSettings: IUserCalendar = {};
 
+	// In server mode the exchange URL is withheld, which leaves the desktop app with no sync target and
+	// keeps the two integrations from both writing to `calendar_event`.
+	const isLegacyMode = settings.get<string>('Exchange_Mode') !== 'server';
+
 	const outlook = {
 		Enabled: settings.get<boolean>('Outlook_Calendar_Enabled'),
-		Exchange_Url: settings.get<string>('Outlook_Calendar_Exchange_Url'),
+		Exchange_Url: isLegacyMode ? settings.get<string>('Outlook_Calendar_Exchange_Url') : '',
 		Outlook_Url: settings.get<string>('Outlook_Calendar_Outlook_Url'),
 	};
 
 	const domain = email ? email.address.split('@').pop() : undefined;
-	const outlookCalendarUrlMapping = settings.get<string>('Outlook_Calendar_Url_Mapping');
+	const outlookCalendarUrlMapping = isLegacyMode ? settings.get<string>('Outlook_Calendar_Url_Mapping') : '';
 
-	if (domain && outlookCalendarUrlMapping && outlookCalendarUrlMapping.includes(domain)) {
+	if (domain && outlookCalendarUrlMapping?.includes(domain)) {
 		try {
 			const mappingObject = JSON.parse(outlookCalendarUrlMapping);
 			const mappedSettings = mappingObject[domain];
@@ -94,7 +99,7 @@ export async function getUserInfo(me: IUser, pullPreferences = true): Promise<IM
 		? {
 				...(await getPreferencesWithDefaults(me)),
 				...savedPreferences,
-				...(settings.get<boolean>('Accounts_StatusVisibility_Enabled') &&
+				...(isUserHidingAllowed() &&
 					statusVisibilityDenied?.length && {
 						statusVisibilityDenied: (await resolveUsersByIds(statusVisibilityDenied)).usernames,
 					}),
@@ -124,6 +129,5 @@ export async function getUserInfo(me: IUser, pullPreferences = true): Promise<IM
 				},
 			},
 		}),
-		// Cast needed: spread of full IUser produces a superset; runtime response schema validates the actual shape
-	} as IMeApiUser;
+	};
 }
