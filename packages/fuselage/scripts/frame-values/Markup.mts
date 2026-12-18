@@ -80,6 +80,13 @@ const generateTable = () =>
 			width: 'fit-content',
 			maxWidth: percent(100),
 			overflowX: 'auto',
+		}),
+		// The outline scrolls with the table: the side still to scroll to ends square, and the scroll bar sits below it
+		constant('markupTableOutlineFrame', {
+			...boxDefaults,
+			display: 'block',
+			width: 'max-content',
+			overflow: 'hidden',
 			borderWidth: borderWidth('default'),
 			borderStyle: 'solid',
 			borderColor: themed('stroke-light'),

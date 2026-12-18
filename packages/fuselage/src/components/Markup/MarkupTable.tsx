@@ -20,6 +20,16 @@ const markupTableWrapperFrame = {
 	width: 'fit-content',
 	maxWidth: '100%',
 	overflowX: 'auto',
+} as const;
+const markupTableOutlineFrame = {
+	flexDirection: 'row',
+	alignItems: 'unset',
+	flexShrink: 1,
+	minWidth: 'auto',
+	minHeight: 'auto',
+	display: 'block',
+	width: 'max-content',
+	overflow: 'hidden',
 	borderWidth: 'default',
 	borderStyle: 'solid',
 	borderColor: 'rcx-stroke-light',
@@ -77,6 +87,7 @@ const WrapperFrame = styled(View, {
 		spacing: markupTableSpacing,
 	},
 });
+const OutlineFrame = styled(View, { render: 'div', ...markupTableOutlineFrame });
 const TableFrame = styled(Text, { render: 'table', ...markupTableFrame });
 const HeadFrame = styled(View, { render: 'thead', ...markupTableHeadFrame });
 const BodyFrame = styled(View, { render: 'tbody', ...markupTableBodyFrame });
@@ -93,12 +104,14 @@ const MarkupTable = (props: MarkupTableProps) => (
 		className={cx('rcx-markup-table', props.className)}
 		render={<div {...ariaAndDataAttributes(props)} id={props.id} />}
 	>
-		<TableFrame>
-			<MarkupTableHeaderContext.Provider value>
-				<HeadFrame>{props.head}</HeadFrame>
-			</MarkupTableHeaderContext.Provider>
-			<BodyFrame>{props.children}</BodyFrame>
-		</TableFrame>
+		<OutlineFrame>
+			<TableFrame>
+				<MarkupTableHeaderContext.Provider value>
+					<HeadFrame>{props.head}</HeadFrame>
+				</MarkupTableHeaderContext.Provider>
+				<BodyFrame>{props.children}</BodyFrame>
+			</TableFrame>
+		</OutlineFrame>
 	</WrapperFrame>
 );
 
