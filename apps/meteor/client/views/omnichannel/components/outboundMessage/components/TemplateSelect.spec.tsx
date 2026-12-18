@@ -2,8 +2,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import TemplateSelect from './TemplateSelect';
 import { createFakeOutboundTemplate } from '../../../../../../tests/mocks/data/outbound-message';
+import TemplateSelect from './TemplateSelect';
 
 const component = {
 	header: { type: 'header', text: 'New {{1}} appointment' },
@@ -17,7 +17,7 @@ const template1 = createFakeOutboundTemplate({
 	components: [component.body],
 });
 
-export const template2 = createFakeOutboundTemplate({
+const template2 = createFakeOutboundTemplate({
 	id: 'template-2',
 	name: 'Template Two',
 	language: 'pt_BR',

@@ -1,12 +1,14 @@
 import { isOmnichannelRoom } from '@rocket.chat/core-typings';
-import { Icon, SidebarAction, SidebarActions, SidebarItemIcon } from '@rocket.chat/fuselage';
+import { Icon, IconButton, SidebarItemActions } from '@rocket.chat/fuselage';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { useLayout } from '@rocket.chat/ui-contexts';
 import type { TFunction } from 'i18next';
-import type { AllHTMLAttributes, ComponentType, ReactNode } from 'react';
+import type { AllHTMLAttributes } from 'react';
 import { memo, useMemo } from 'react';
 
-import { RoomIcon } from '../../components/RoomIcon';
+import { RoomIcon, useRoomIconLabel } from '../../components/RoomIcon';
+import RoomListItem from '../../components/RoomListItem/RoomListItem';
+import type { RoomListItemViewMode } from '../../components/RoomListItem/RoomListItem';
 import { useUserStatusTooltip } from '../../hooks/useUserStatusTooltip';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 import { getSubscriptionDraft } from '../../lib/utils/getSubscriptionDraft';
@@ -14,48 +16,35 @@ import { getUidDirectMessage } from '../../lib/utils/getUidDirectMessage';
 import { isIOsDevice } from '../../lib/utils/isIOsDevice';
 import { getMessagePreview } from '../../lib/utils/normalizeMessagePreview/getMessagePreview';
 import { useOmnichannelPriorities } from '../../views/omnichannel/hooks/useOmnichannelPriorities';
-import RoomMenu from '../RoomMenu';
 import SidebarItemBadges from '../badges/SidebarItemBadges';
-import type { useAvatarTemplate } from '../hooks/useAvatarTemplate';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
+import RoomMenu from '../RoomMenu';
+
+export type RoomListRowDraft = {
+	/** Absent for the room's own draft. */
+	tmid?: string;
+	text: string;
+};
 
 type RoomListRowProps = {
-	extended: boolean;
 	t: TFunction;
-	SidebarItemTemplate: ComponentType<
-		{
-			icon: ReactNode;
-			title: ReactNode;
-			avatar: ReactNode;
-			actions: ReactNode;
-			href: string;
-			time?: Date;
-			menu?: () => ReactNode;
-			menuOptions?: unknown;
-			subtitle?: ReactNode;
-			titleIcon?: ReactNode;
-			badges?: ReactNode;
-			threadUnread?: boolean;
-			unread?: boolean;
-			selected?: boolean;
-			is?: string;
-			indent?: boolean;
-		} & AllHTMLAttributes<HTMLElement>
-	>;
-	AvatarTemplate: ReturnType<typeof useAvatarTemplate>;
+	viewMode: RoomListItemViewMode;
+	showAvatar: boolean;
+	formatTime: (time: Date | string) => string;
 	openedRoom?: string;
-	// sidebarViewMode: 'extended';
 	isAnonymous?: boolean;
 	userId?: string;
 
 	room: SubscriptionWithRoom;
+	/** The unfinished message this row stands for: it opens where the message is and previews it. */
+	draft?: RoomListRowDraft;
 	id?: string;
 	/* @deprecated */
 	style?: AllHTMLAttributes<HTMLElement>['style'];
 
 	selected?: boolean;
+	dragging?: boolean;
 
-	sidebarViewMode?: unknown;
 	videoConfActions?: {
 		[action: string]: () => void;
 	};
@@ -63,12 +52,14 @@ type RoomListRowProps = {
 
 const SidebarItemTemplateWithData = ({
 	room,
+	draft,
 	id,
 	selected,
+	dragging,
 	style,
-	extended,
-	SidebarItemTemplate,
-	AvatarTemplate,
+	viewMode,
+	showAvatar,
+	formatTime,
 	t,
 	isAnonymous,
 	videoConfActions,
@@ -76,7 +67,8 @@ const SidebarItemTemplateWithData = ({
 }: RoomListRowProps) => {
 	const { sidebar } = useLayout();
 
-	const href = roomCoordinator.getRouteLink(room.t, room) || '';
+	const roomHref = roomCoordinator.getRouteLink(room.t, room) || '';
+	const href = draft?.tmid && roomHref ? `${roomHref}/thread/${draft.tmid}` : roomHref;
 	const title = roomCoordinator.getRoomName(room.t, room) || '';
 
 	const dmUserId = getUidDirectMessage(room, userId);
@@ -86,73 +78,83 @@ const SidebarItemTemplateWithData = ({
 
 	const { lastMessage, unread = 0, alert, rid, t: type, cl } = room;
 
-	const icon = (
-		<SidebarItemIcon
-			highlighted={highlighted}
-			icon={<RoomIcon room={room} placement='sidebar' size='x20' isIncomingCall={Boolean(videoConfActions)} />}
-		/>
-	);
+	const isIncomingCall = Boolean(videoConfActions);
+	const iconLabel = useRoomIconLabel(room, isIncomingCall);
 
-	const titleIcon = getSubscriptionDraft(room) ? (
-		<Icon name='pencil' size='x12' title={room.draft ? t('Unfinished_message') : t('Unfinished_thread_message')} />
-	) : undefined;
+	const isThreadDraft = draft ? Boolean(draft.tmid) : !room.draft;
+	const titleIcon =
+		draft || getSubscriptionDraft(room) ? (
+			<Icon name='pencil' size='x12' title={isThreadDraft ? t('Thread_draft') : t('Draft')} />
+		) : undefined;
 
 	const actions = useMemo(
 		() =>
 			videoConfActions && (
-				<SidebarActions>
-					<SidebarAction onClick={videoConfActions.acceptCall} mini secondary success icon='phone' />
-					<SidebarAction onClick={videoConfActions.rejectCall} mini secondary danger icon='phone-off' />
-				</SidebarActions>
+				<SidebarItemActions>
+					<IconButton
+						onClick={videoConfActions.acceptCall}
+						size='mini'
+						variant='secondary-success'
+						icon='phone'
+						aria-label={t('Accept_Call')}
+					/>
+					<IconButton
+						onClick={videoConfActions.rejectCall}
+						size='mini'
+						variant='secondary-danger'
+						icon='phone-off'
+						aria-label={t('Reject_call')}
+					/>
+				</SidebarItemActions>
 			),
-		[videoConfActions],
+		[t, videoConfActions],
 	);
 
 	const isQueued = isOmnichannelRoom(room) && room.status === 'queued';
 	const { enabled: isPriorityEnabled } = useOmnichannelPriorities();
 
-	const message = extended && getMessagePreview(room, lastMessage, t);
-	const subtitle = message ? <span className='message-body--unstyled' dangerouslySetInnerHTML={{ __html: message }} /> : null;
+	const message = viewMode === 'extended' && (draft?.text || getMessagePreview(room, lastMessage, t));
+	const subtitle = message ? <span className='message-body--unstyled'>{message}</span> : null;
 
 	return (
-		<SidebarItemTemplate
-			is='a'
+		<RoomListItem
 			id={id}
-			indent
+			room={room}
+			viewMode={viewMode}
+			showAvatar={showAvatar}
 			data-unread={highlighted}
-			unread={highlighted}
+			highlighted={highlighted}
 			selected={selected}
+			dragging={dragging}
 			aria-current={selected ? 'page' : undefined}
 			href={href}
-			onClick={(): void => {
+			onClick={() => {
 				if (!selected) sidebar.toggle();
 			}}
 			aria-label={showUnread ? t('__unreadTitle__from__roomTitle__', { unreadTitle, roomTitle: title }) : title}
 			title={title}
-			time={lastMessage?.ts}
+			timeLabel={viewMode === 'extended' && lastMessage?.ts ? formatTime(lastMessage.ts) : undefined}
 			subtitle={subtitle}
-			icon={icon}
+			icon={<RoomIcon room={room} placement='sidebar' size='x20' isIncomingCall={isIncomingCall} />}
+			iconLabel={iconLabel}
 			titleIcon={titleIcon}
 			style={style}
 			badges={<SidebarItemBadges room={room} roomTitle={title} />}
-			avatar={AvatarTemplate && <AvatarTemplate {...room} />}
 			actions={actions}
 			menu={
-				!isIOsDevice && !isAnonymous && (!isQueued || (isQueued && isPriorityEnabled))
-					? () => (
-							<RoomMenu
-								alert={alert}
-								threadUnread={unreadCount.threads > 0}
-								rid={rid}
-								unread={!!unread}
-								roomOpen={selected}
-								type={type}
-								cl={cl}
-								name={title}
-								hideDefaultOptions={isQueued}
-							/>
-						)
-					: undefined
+				!isIOsDevice && !isAnonymous && (!isQueued || (isQueued && isPriorityEnabled)) ? (
+					<RoomMenu
+						alert={alert}
+						threadUnread={unreadCount.threads > 0}
+						rid={rid}
+						unread={!!unread}
+						roomOpen={selected}
+						type={type}
+						cl={cl}
+						name={title}
+						hideDefaultOptions={isQueued}
+					/>
+				) : undefined
 			}
 			{...dmStatusTooltipHandlers}
 		/>
@@ -169,12 +171,12 @@ function safeDateNotEqualCheck(a: Date | string | undefined, b: Date | string | 
 const keys: (keyof RoomListRowProps)[] = [
 	'id',
 	'style',
-	'extended',
+	'viewMode',
+	'showAvatar',
+	'formatTime',
 	'selected',
-	'SidebarItemTemplate',
-	'AvatarTemplate',
+	'dragging',
 	't',
-	'sidebarViewMode',
 	'videoConfActions',
 ];
 
@@ -188,6 +190,9 @@ export default memo(SidebarItemTemplateWithData, (prevProps, nextProps) => {
 	}
 
 	if (prevProps.room._id !== nextProps.room._id) {
+		return false;
+	}
+	if (prevProps.draft !== nextProps.draft) {
 		return false;
 	}
 	if (prevProps.room._updatedAt?.toISOString() !== nextProps.room._updatedAt?.toISOString()) {

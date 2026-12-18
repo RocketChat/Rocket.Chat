@@ -1,7 +1,7 @@
-import MonitorsPage from './MonitorsPage';
-import PageSkeleton from '../../../components/PageSkeleton';
-import { useHasLicenseModule } from '../../../hooks/useHasLicenseModule';
+import { PageSkeleton, useHasLicenseModule } from '@rocket.chat/ui-client';
+
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import MonitorsPage from './MonitorsPage';
 
 const MonitorsPageContainer = () => {
 	const { isPending, data: hasLicense = false } = useHasLicenseModule('livechat-enterprise');

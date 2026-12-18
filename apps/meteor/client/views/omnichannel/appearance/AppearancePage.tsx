@@ -1,5 +1,5 @@
 import type { ISetting, Serialized } from '@rocket.chat/core-typings';
-import { ButtonGroup, Button, Box } from '@rocket.chat/fuselage';
+import { ButtonGroup, Button } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { Page, PageHeader, PageScrollableContentWithShadow, PageFooter } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
@@ -7,6 +7,7 @@ import { useId } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import ContentColumn from '../../../components/ContentColumn';
 import AppearanceForm from './AppearanceForm';
 
 type LivechatAppearanceSettings = {
@@ -82,18 +83,18 @@ const AppearancePage = ({ settings }: AppearancePageProps) => {
 		<Page>
 			<PageHeader title={t('Appearance')} />
 			<PageScrollableContentWithShadow>
-				<Box maxWidth='x600' width='full' alignSelf='center'>
+				<ContentColumn>
 					<FormProvider {...methods}>
 						<form id={formId} onSubmit={handleSubmit(handleSave)}>
 							<AppearanceForm />
 						</form>
 					</FormProvider>
-				</Box>
+				</ContentColumn>
 			</PageScrollableContentWithShadow>
 			<PageFooter isDirty={isDirty}>
 				<ButtonGroup>
 					<Button onClick={() => reset()}>{t('Cancel')}</Button>
-					<Button form={formId} type='submit' primary>
+					<Button form={formId} type='submit' variant='primary'>
 						{t('Save_changes')}
 					</Button>
 				</ButtonGroup>

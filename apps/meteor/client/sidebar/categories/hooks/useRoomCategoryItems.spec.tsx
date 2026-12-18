@@ -9,7 +9,6 @@ import { useUserSidebarCategories } from './useUserSidebarCategories';
 jest.mock('./useUserSidebarCategories', () => ({ useUserSidebarCategories: jest.fn(), FAVORITES_TARGET: 'favorites' }));
 jest.mock('./useMoveRoomCategory', () => ({ useMoveRoomCategory: jest.fn() }));
 jest.mock('./useCategoryModals', () => ({ useCategoryModals: jest.fn() }));
-jest.mock('../../../hooks/useHasLicenseModule', () => ({ useHasLicenseModule: () => ({ data: true }) }));
 
 const mockedUseCustomCategories = jest.mocked(useUserSidebarCategories);
 const mockedUseMoveRoomCategory = jest.mocked(useMoveRoomCategory);
@@ -60,4 +59,9 @@ it('marks nothing as selected when the room is neither favorited nor in a catego
 	const { moveToItems } = result.current;
 	const selected = moveToItems.filter((item) => item.addon != null);
 	expect(selected).toHaveLength(0);
+});
+
+it('offers creating a new category', () => {
+	const { result } = renderHook(() => useRoomCategoryItems({ rid: 'room-2', name: 'General', isFavorite: false }), { wrapper });
+	expect(result.current.moveToItems.map(({ id }) => id)).toContain('newCategory');
 });

@@ -5,10 +5,9 @@ import {
 	validateUnauthorizedErrorResponse,
 	validateForbiddenErrorResponse,
 } from '@rocket.chat/rest-typings';
-import { check, Match } from 'meteor/check';
 
 import { API } from '../../../../server/api';
-import { isDateISOString, transformDatesForAPI } from '../../lib/engagementDashboard/date';
+import { isDateRangeParams, transformDatesForAPI } from '../../lib/engagementDashboard/date';
 import {
 	findWeeklyMessagesSentData,
 	findMessagesSentOrigin,
@@ -110,7 +109,6 @@ const topFivePopularChannelsResponseSchema = ajv.compile<{
 });
 
 declare module '@rocket.chat/rest-typings' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention
 	interface Endpoints {
 		'/v1/engagement-dashboard/messages/origin': {
 			GET: (params: { start: string; end: string }) => {
@@ -149,9 +147,60 @@ declare module '@rocket.chat/rest-typings' {
 API.v1.get(
 	'engagement-dashboard/messages/messages-sent',
 	{
+		summary: 'Get Number of Sent Messages',
+		tags: ['Messages Engagement'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Retrieve the number of messages sent daily during a specific period.
+
+Permission required: \`view-engagement-dashboard\` 
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|9.1.0            | Unknown query parameters return \`400\`. Validation error messages changed. |
+|3.1.0            | Added       |`,
+		examples: {
+			query: {
+				start: '2023-10-29T14:48:00.000Z',
+				end: '2023-11-05T14:48:00.000Z',
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							days: [
+								{
+									day: '2023-05-22T00:00:00.000Z',
+									messages: 22,
+								},
+								{
+									day: '2023-05-21T00:00:00.000Z',
+									messages: 5,
+								},
+							],
+							period: {
+								count: 760,
+								variation: 716,
+							},
+							yesterday: {
+								count: 101,
+								variation: 82,
+							},
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			start: 'The start date as an ISO 8601 date-time string, for example `2023-10-29T14:48:00.000Z`. Required.',
+			end: 'The end date as an ISO 8601 date-time string, for example `2023-11-05T14:48:00.000Z`. Required.',
+		},
 		authRequired: true,
 		permissionsRequired: ['view-engagement-dashboard'],
 		license: ['engagement-dashboard'],
+		query: isDateRangeParams,
 		response: {
 			200: weeklyDataResponseSchema,
 			400: validateBadRequestErrorResponse,
@@ -160,14 +209,6 @@ API.v1.get(
 		},
 	},
 	async function action() {
-		check(
-			this.queryParams,
-			Match.ObjectIncluding({
-				start: Match.Where(isDateISOString),
-				end: Match.Where(isDateISOString),
-			}),
-		);
-
 		const { start, end } = this.queryParams;
 
 		const data = await findWeeklyMessagesSentData(transformDatesForAPI(start, end));
@@ -178,9 +219,56 @@ API.v1.get(
 API.v1.get(
 	'engagement-dashboard/messages/origin',
 	{
+		summary: 'Get Origin of Message Sent',
+		tags: ['Messages Engagement'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Get the origin of messages sent during a specific period. It highlights the number of messages sent in private channels, private chats, and public channels.
+
+Permission required: \`view-engagement-dashboard\` 
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|9.1.0            | Unknown query parameters return \`400\`. Validation error messages changed. |
+|3.1.0            | Added       |`,
+		examples: {
+			query: {
+				start: '2023-10-29T14:48:00.000Z',
+				end: '2023-11-05T14:48:00.000Z',
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							origins: [
+								{
+									messages: 7302,
+									t: 'c',
+								},
+								{
+									messages: 1147,
+									t: 'd',
+								},
+								{
+									messages: 122,
+									t: 'p',
+								},
+							],
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			start: 'The start date as an ISO 8601 date-time string, for example `2023-10-29T14:48:00.000Z`. Required.',
+			end: 'The end date as an ISO 8601 date-time string, for example `2023-11-05T14:48:00.000Z`. Required.',
+		},
 		authRequired: true,
 		permissionsRequired: ['view-engagement-dashboard'],
 		license: ['engagement-dashboard'],
+		query: isDateRangeParams,
 		response: {
 			200: messagesOriginResponseSchema,
 			400: validateBadRequestErrorResponse,
@@ -189,14 +277,6 @@ API.v1.get(
 		},
 	},
 	async function action() {
-		check(
-			this.queryParams,
-			Match.ObjectIncluding({
-				start: Match.Where(isDateISOString),
-				end: Match.Where(isDateISOString),
-			}),
-		);
-
 		const { start, end } = this.queryParams;
 
 		const data = await findMessagesSentOrigin(transformDatesForAPI(start, end));
@@ -207,9 +287,69 @@ API.v1.get(
 API.v1.get(
 	'engagement-dashboard/messages/top-five-popular-channels',
 	{
+		summary: 'Get the Most Popular Channels',
+		tags: ['Messages Engagement'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Retrieves the top 5 popular channels in your workspace by the number of messages sent. It highlights the number of messages sent in private channels, private chats, and public channels. 
+
+Permission required: \`view-engagement-dashboard\` 
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|9.1.0            | Unknown query parameters return \`400\`. Validation error messages changed. |
+|3.1.0            | Added       |`,
+		examples: {
+			query: {
+				start: '2023-10-29T14:48:00.000Z',
+				end: '2023-11-05T14:48:00.000Z',
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							channels: [
+								{
+									messages: 727,
+									t: 'd',
+									usernames: ['google-calendar.bot', 'pavi.kim'],
+								},
+								{
+									messages: 26,
+									t: 'd',
+									usernames: ['fun.baek', 'google-calendar.bot'],
+								},
+								{
+									messages: 2,
+									t: 'd',
+									usernames: ['test.test', 'rocket.cat'],
+								},
+								{
+									messages: 1,
+									t: 'd',
+									usernames: ['ria.mit', 'rocket.cat'],
+								},
+								{
+									messages: 1,
+									t: 'd',
+									usernames: ['janna.coelho', 'rocket.cat'],
+								},
+							],
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			start: 'The start date as an ISO 8601 date-time string, for example `2023-10-29T14:48:00.000Z`. Required.',
+			end: 'The end date as an ISO 8601 date-time string, for example `2023-11-05T14:48:00.000Z`. Required.',
+		},
 		authRequired: true,
 		permissionsRequired: ['view-engagement-dashboard'],
 		license: ['engagement-dashboard'],
+		query: isDateRangeParams,
 		response: {
 			200: topFivePopularChannelsResponseSchema,
 			400: validateBadRequestErrorResponse,
@@ -218,14 +358,6 @@ API.v1.get(
 		},
 	},
 	async function action() {
-		check(
-			this.queryParams,
-			Match.ObjectIncluding({
-				start: Match.Where(isDateISOString),
-				end: Match.Where(isDateISOString),
-			}),
-		);
-
 		const { start, end } = this.queryParams;
 
 		const data = await findTopFivePopularChannelsByMessageSentQuantity(transformDatesForAPI(start, end));

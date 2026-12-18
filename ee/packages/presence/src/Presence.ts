@@ -1,16 +1,16 @@
 import { setTimeout, clearTimeout } from 'node:timers';
 
 import type { IPresence, IBrokerNode } from '@rocket.chat/core-services';
-import { License, ServiceClass, Settings } from '@rocket.chat/core-services';
+import { License, ClientSafeError, ServiceClass, Settings, StatusVisibility } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { UserStatus } from '@rocket.chat/core-typings';
 import { cronJobs } from '@rocket.chat/cron';
 import { Logger } from '@rocket.chat/logger';
 import { Users, UsersSessions } from '@rocket.chat/models';
 
-import { PresenceReaper } from './lib/PresenceReaper';
 import { normalizeStatusText } from './lib/normalizeStatusText';
 import { type ClaimUpdate, processPresence } from './lib/presenceEngine';
+import { PresenceReaper } from './lib/PresenceReaper';
 
 const logger = new Logger('Presence');
 
@@ -251,7 +251,7 @@ export class Presence extends ServiceClass implements IPresence {
 		if (!uid || !session) {
 			return;
 		}
-		await UsersSessions.removeConnectionByConnectionId(session);
+		await UsersSessions.removeConnectionById(uid, session);
 
 		await this.updateUserPresence(uid);
 
@@ -301,6 +301,10 @@ export class Presence extends ServiceClass implements IPresence {
 	}
 
 	async setStatus(userId: string, statusDefault: UserStatus, statusText?: string, statusExpiresAt?: Date): Promise<boolean> {
+		if (this.hasPresenceLicense && (await StatusVisibility.isPresenceDisabledFor(userId))) {
+			throw new ClientSafeError('error-presence-disabled', 'Presence is disabled for this user', { method: 'setStatus' });
+		}
+
 		// Selecting 'online' without a status message clears any manual claim
 		// and reverts to connection-driven presence.
 		if (statusDefault === UserStatus.ONLINE && !statusText) {

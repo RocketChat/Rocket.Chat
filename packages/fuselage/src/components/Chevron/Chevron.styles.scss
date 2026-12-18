@@ -1,0 +1,19 @@
+// Web only. Left and right mirror with the direction of the text, which a frame cannot follow without a direction; the
+// frame sets no transform for them.
+.rcx-chevron {
+	&--right {
+		transform: rotate(-90deg);
+
+		&:dir(rtl) {
+			transform: rotate(-270deg);
+		}
+	}
+
+	&--left {
+		transform: rotate(-270deg);
+
+		&:dir(rtl) {
+			transform: rotate(-90deg);
+		}
+	}
+}

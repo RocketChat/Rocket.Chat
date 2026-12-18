@@ -1,5 +1,5 @@
-import type { TextObject } from './TextObject';
-import type { PlainText } from './text/PlainText';
+import type { PlainText } from './text/PlainText.js';
+import type { TextObject } from './TextObject.js';
 
 export type ConfirmationDialog = {
 	title: PlainText;

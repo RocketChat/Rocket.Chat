@@ -16,10 +16,27 @@ import type {
 	ClientSession,
 } from 'mongodb';
 
-import type { IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
+import type { IBaseModel } from './IBaseModel';
+
+export type SubscriptionAggregation = {
+	receiver: [Pick<IUser, 'active' | 'emails' | 'language' | 'status' | 'statusConnection' | 'username' | 'settings'> | null];
+} & Pick<
+	ISubscription,
+	| 'desktopNotifications'
+	| 'emailNotifications'
+	| 'mobilePushNotifications'
+	| 'muteGroupMentions'
+	| 'name'
+	| 'rid'
+	| 'userHighlights'
+	| 'u'
+	| 'audioNotificationValue'
+>;
 
 export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
+	findNotificationRecipients(query: Filter<ISubscription>): Promise<SubscriptionAggregation[]>;
+
 	getBadgeCount(uid: string): Promise<number>;
 
 	findOneByRoomIdAndUserId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -35,6 +52,11 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 	): FindCursor<DocumentWithProjection<T, O>>;
 
 	findByRoomId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+
+	findByRoomIdExceptBanned<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		roomId: string,
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
@@ -67,12 +89,6 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 	): ReturnType<IBaseModel<ISubscription>['updateOne']>;
 
 	removeRolesByUserId(uid: IUser['_id'], roles: IRole['_id'][], rid: IRoom['_id']): Promise<UpdateResult>;
-
-	findUsersInRoles<P extends Document = IUser, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
-		roles: IRole['_id'][],
-		rid: string | undefined,
-		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<P, O>>>;
 
 	addRolesByUserId(uid: IUser['_id'], roles: IRole['_id'][], rid?: IRoom['_id']): Promise<UpdateResult>;
 
@@ -121,9 +137,14 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 		options?: AggregateOptions,
 	): Promise<SpotlightUser[]>;
 
-	incUnreadForRoomIdExcludingUserIds(roomId: IRoom['_id'], userIds: IUser['_id'][], inc: number): Promise<UpdateResult | Document>;
+	incUnreadForRoomIdExcludingUserIds(
+		roomId: IRoom['_id'],
+		userIds: IUser['_id'][],
+		inc: number,
+		senderId: IUser['_id'],
+	): Promise<UpdateResult | Document>;
 
-	setAlertForRoomIdExcludingUserId(roomId: IRoom['_id'], userId: IUser['_id']): Promise<UpdateResult | Document>;
+	setAlertForRoomIdExcludingUserId(roomId: IRoom['_id'], senderId: IUser['_id']): Promise<UpdateResult | Document>;
 
 	setOpenForRoomIdExcludingUserId(roomId: IRoom['_id'], userId: IUser['_id']): Promise<UpdateResult | Document>;
 
@@ -295,9 +316,10 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 
 	updateDirectNameAndFnameByName(name: string, newName?: string, newFname?: string): Promise<UpdateResult | Document>;
 
-	incGroupMentionsAndUnreadForRoomIdExcludingUserId(
+	incGroupMentionsAndUnreadForRoomIdExcludingUserIds(
 		roomId: IRoom['_id'],
-		userId: IUser['_id'],
+		excludedUserIds: IUser['_id'][],
+		senderId: IUser['_id'],
 		incGroup?: number,
 		incUnread?: number,
 	): Promise<UpdateResult | Document>;
@@ -306,14 +328,19 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 	updateCustomFieldsByRoomId(rid: string, cfields: Record<string, any>): Promise<UpdateResult | Document>;
 	setOpenForRoomIdAndUserIds(roomId: string, uids: string[]): Promise<UpdateResult | Document>;
 
-	setAlertForRoomIdAndUserIds(roomId: ISubscription['rid'], uids: ISubscription['u']['_id'][]): Promise<UpdateResult | Document>;
+	setAlertForRoomIdAndUserIds(
+		roomId: ISubscription['rid'],
+		uids: ISubscription['u']['_id'][],
+		senderId: IUser['_id'],
+	): Promise<UpdateResult | Document>;
 	updateTypeByRoomId(roomId: string, type: ISubscription['t']): Promise<UpdateResult | Document>;
 	setBlockedByRoomId(rid: string, blocked: string, blocker: string): Promise<UpdateResult[]>;
 	incUserMentionsAndUnreadForRoomIdAndUserIds(
 		roomId: IRoom['_id'],
 		userIds: IUser['_id'][],
-		incUser?: number,
-		incUnread?: number,
+		incUser: number,
+		incUnread: number,
+		senderId: IUser['_id'],
 	): Promise<UpdateResult | Document>;
 
 	ignoreUser(data: { _id: string; ignoredUser: string; ignore?: boolean }): Promise<UpdateResult>;
@@ -356,6 +383,7 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 		rid: string,
 		users: string[],
 		tmid: string,
+		senderId: IUser['_id'],
 		data: { groupMention?: boolean; userMention?: boolean },
 	): Promise<UpdateResult | Document | void>;
 	removeUnreadThreadByRoomIdAndUserId(rid: string, userId: string, tmid: string, clearAlert?: boolean): Promise<UpdateResult>;

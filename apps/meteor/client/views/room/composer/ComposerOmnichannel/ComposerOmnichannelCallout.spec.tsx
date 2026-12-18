@@ -4,9 +4,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import ComposerOmnichannelCallout from './ComposerOmnichannelCallout';
 import FakeRoomProvider from '../../../../../tests/mocks/client/FakeRoomProvider';
 import { createFakeContact, createFakeRoom } from '../../../../../tests/mocks/data';
+import ComposerOmnichannelCallout from './ComposerOmnichannelCallout';
 
 jest.mock('../../../omnichannel/contactInfo/tabs/ContactInfoChannels/useBlockChannel', () => ({
 	useBlockChannel: () => jest.fn(),
@@ -15,7 +15,7 @@ jest.mock('../../../omnichannel/contactInfo/tabs/ContactInfoChannels/useBlockCha
 const fakeVisitor = {
 	_id: faker.string.uuid(),
 	token: faker.string.uuid(),
-	username: faker.internet.userName(),
+	username: faker.internet.username(),
 };
 
 const fakeRoom = createFakeRoom<IOmnichannelRoom>({ t: 'l', v: fakeVisitor });

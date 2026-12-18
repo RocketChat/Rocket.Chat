@@ -5,15 +5,17 @@ import type { PaginatedRequest, PaginatedResult } from '@rocket.chat/rest-typing
 import {
 	ajv,
 	ajvQuery,
-	validateNotFoundErrorResponse,
+	paginatedResponseProperties,
+	paginationQueryProperties,
 	validateBadRequestErrorResponse,
-	validateUnauthorizedErrorResponse,
 	validateForbiddenErrorResponse,
+	validateNotFoundErrorResponse,
+	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 
 import { ensureArray } from '../../../lib/utils/arrayUtils';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
 type CallHistoryList = PaginatedRequest<{
@@ -25,12 +27,7 @@ type CallHistoryList = PaginatedRequest<{
 const CallHistoryListSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
@@ -57,6 +54,8 @@ export const isCallHistoryListProps = ajvQuery.compile<CallHistoryList>(CallHist
 const callHistoryListEndpoints = API.v1.get(
 	'call-history.list',
 	{
+		summary: 'List Call History',
+		tags: ['Call History'],
 		response: {
 			200: ajv.compile<
 				PaginatedResult<{
@@ -66,18 +65,7 @@ const callHistoryListEndpoints = API.v1.get(
 				additionalProperties: false,
 				type: 'object',
 				properties: {
-					count: {
-						type: 'number',
-						description: 'The number of history items returned in this response.',
-					},
-					offset: {
-						type: 'number',
-						description: 'The number of history items that were skipped in this response.',
-					},
-					total: {
-						type: 'number',
-						description: 'The total number of history items that match the query.',
-					},
+					...paginatedResponseProperties,
 					success: {
 						type: 'boolean',
 						description: 'Indicates if the request was successful.',
@@ -99,7 +87,7 @@ const callHistoryListEndpoints = API.v1.get(
 		authRequired: true,
 	},
 	async function action() {
-		const { offset, count } = await getPaginationItems(this.queryParams as Record<string, string | number | null | undefined>);
+		const { offset, count } = await getPaginationItems(this.queryParams);
 		const { sort } = await this.parseJsonQuery();
 
 		const { direction, state, filter } = this.queryParams;
@@ -161,6 +149,8 @@ export const isCallHistoryInfoProps = ajvQuery.compile<CallHistoryInfo>(CallHist
 const callHistoryInfoEndpoints = API.v1.get(
 	'call-history.info',
 	{
+		summary: 'Get a Call History Entry',
+		tags: ['Call History'],
 		response: {
 			200: ajv.compile<{
 				item: CallHistoryItem;
@@ -226,9 +216,9 @@ const callHistoryInfoEndpoints = API.v1.get(
 type CallHistoryInfoEndpoints = ExtractRoutesFromAPI<typeof callHistoryInfoEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends CallHistoryListEndpoints {}
 
-	// eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends CallHistoryInfoEndpoints {}
 }

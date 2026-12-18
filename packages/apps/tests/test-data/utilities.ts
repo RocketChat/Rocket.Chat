@@ -1,11 +1,11 @@
 import * as os from 'node:os';
 
-import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { IHttp, IModify, IPersistence, IRead } from '@rocket.chat/apps-engine/definition/accessors';
 import { HttpStatusCode } from '@rocket.chat/apps-engine/definition/accessors';
 import type { IApi, IApiRequest, IApiResponse } from '@rocket.chat/apps-engine/definition/api';
 import { ApiSecurity, ApiVisibility } from '@rocket.chat/apps-engine/definition/api';
 import type { IApiEndpointInfo } from '@rocket.chat/apps-engine/definition/api/IApiEndpointInfo';
+import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { IMessage, IMessageAttachment, IMessageRaw } from '@rocket.chat/apps-engine/definition/messages';
 import type {
 	IOutboundEmailMessageProvider,
@@ -25,24 +25,18 @@ import type {
 } from '@rocket.chat/apps-engine/definition/slashcommands';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 import { UserStatusConnection, UserType } from '@rocket.chat/apps-engine/definition/users';
+import type { AppVideoConference } from '@rocket.chat/apps-engine/definition/videoConferences/AppVideoConference';
+import type { VideoConference } from '@rocket.chat/apps-engine/definition/videoConferences/IVideoConference';
+import { VideoConferenceStatus } from '@rocket.chat/apps-engine/definition/videoConferences/IVideoConference';
+import type { IVideoConferenceUser } from '@rocket.chat/apps-engine/definition/videoConferences/IVideoConferenceUser';
 import type {
 	IVideoConferenceOptions,
 	IVideoConfProvider,
 	VideoConfData,
 	VideoConfDataExtended,
 } from '@rocket.chat/apps-engine/definition/videoConfProviders';
-import type { AppVideoConference } from '@rocket.chat/apps-engine/definition/videoConferences/AppVideoConference';
-import type { VideoConference } from '@rocket.chat/apps-engine/definition/videoConferences/IVideoConference';
-import { VideoConferenceStatus } from '@rocket.chat/apps-engine/definition/videoConferences/IVideoConference';
-import type { IVideoConferenceUser } from '@rocket.chat/apps-engine/definition/videoConferences/IVideoConferenceUser';
 
-import { TestsAppBridges } from './bridges/appBridges';
-import { TestSourceStorage } from './storage/TestSourceStorage';
-import { TestsAppLogStorage } from './storage/logStorage';
-import { TestsAppStorage } from './storage/storage';
-import type { AppOutboundCommunicationProviderManager } from '../../server/managers/AppOutboundCommunicationProviderManager';
 import type { AppManager } from '../../src/server/AppManager';
-import { ProxiedApp } from '../../src/server/ProxiedApp';
 import type { AppBridges } from '../../src/server/bridges';
 import { AppResourceBridge } from '../../src/server/bridges/AppResourceBridge';
 import { AppPackageParser } from '../../src/server/compiler';
@@ -53,15 +47,21 @@ import type {
 	AppSlashCommandManager,
 	AppVideoConfProviderManager,
 } from '../../src/server/managers';
+import type { AppOutboundCommunicationProviderManager } from '../../src/server/managers/AppOutboundCommunicationProviderManager';
 import type { AppRuntimeManager } from '../../src/server/managers/AppRuntimeManager';
 import type { UIActionButtonManager } from '../../src/server/managers/UIActionButtonManager';
 import type { IMarketplaceInfo, IMarketplaceSubscriptionInfo } from '../../src/server/marketplace';
 import { MarketplacePurchaseType } from '../../src/server/marketplace/MarketplacePurchaseType';
 import { MarketplaceSubscriptionStatus } from '../../src/server/marketplace/MarketplaceSubscriptionStatus';
 import { MarketplaceSubscriptionType } from '../../src/server/marketplace/MarketplaceSubscriptionType';
+import { ProxiedApp } from '../../src/server/ProxiedApp';
 import type { IRuntimeController } from '../../src/server/runtime/IRuntimeController';
 import type { AppLogStorage, AppMetadataStorage, AppSourceStorage, IAppStorageItem } from '../../src/server/storage';
 import { AppInstallationSource } from '../../src/server/storage/IAppStorageItem';
+import { TestsAppBridges } from './bridges/appBridges';
+import { TestsAppLogStorage } from './storage/logStorage';
+import { TestsAppStorage } from './storage/storage';
+import { TestSourceStorage } from './storage/TestSourceStorage';
 
 export class TestInfastructureSetup {
 	private appStorage: TestsAppStorage;

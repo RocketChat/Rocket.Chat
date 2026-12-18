@@ -1,8 +1,8 @@
 import type { ContextType, ReactNode } from 'react';
 import { useMemo, useSyncExternalStore } from 'react';
 
-import * as messageHighlightSubscription from './messageHighlightSubscription';
 import MessageHighlightContext from '../contexts/MessageHighlightContext';
+import * as messageHighlightSubscription from './messageHighlightSubscription';
 
 export type MessageHighlightProviderProps = { children: ReactNode };
 

@@ -3,9 +3,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { render, screen } from '@testing-library/react';
 
-import RoomMemberStatus from './RoomMemberStatus';
 import FakeRoomProvider from '../../../../tests/mocks/client/FakeRoomProvider';
 import { createFakeRoom, createFakeSubscription, createFakeUser } from '../../../../tests/mocks/data';
+import RoomMemberStatus from './RoomMemberStatus';
 
 const user = createFakeUser({
 	active: true,
@@ -76,9 +76,7 @@ describe('RoomMemberStatus', () => {
 			},
 		);
 
-		const wrapper = screen.getByText('In a meeting').closest('[title]');
-		expect(wrapper).toHaveAttribute('title');
-		expect(wrapper?.getAttribute('title')).not.toBe('');
+		expect(screen.getByTitle(/.+/)).toHaveTextContent('In a meeting');
 	});
 
 	it('should not render statusText for multi-user DMs (3+ participants)', () => {

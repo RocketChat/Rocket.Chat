@@ -3,6 +3,7 @@ import { Meteor } from 'meteor/meteor';
 
 import { throttledCounter } from '../../../lib/utils/throttledCounter';
 import { settings } from '../../settings';
+import { notifyBugsnag } from '../bugsnag';
 import { sendMessage } from '../messages/sendMessage';
 
 const incException = throttledCounter((counter) => {
@@ -56,25 +57,35 @@ class ErrorHandler {
 
 const errorHandler = new ErrorHandler();
 
-Meteor.startup(async () => {
-	settings.watch<string>('Log_Exceptions_to_Channel', async (value) => {
-		errorHandler.rid = null;
-		const roomName = value.trim();
+settings.watch<string>('Log_Exceptions_to_Channel', async (value) => {
+	errorHandler.rid = null;
+	const roomName = value.trim();
 
-		const rid = await errorHandler.getRoomId(roomName);
+	const rid = await errorHandler.getRoomId(roomName);
 
-		errorHandler.reporting = Boolean(rid);
-		errorHandler.rid = rid;
-	});
+	errorHandler.reporting = Boolean(rid);
+	errorHandler.rid = rid;
 });
+
+function errorDetails(error: unknown): string | undefined {
+	if (error instanceof Error) {
+		return error.toString();
+	}
+	if (typeof error === 'string') {
+		return error;
+	}
+	return undefined;
+}
+
+export function reportException(message: string, error: unknown): void {
+	void errorHandler.trackError(message, errorDetails(error));
+	notifyBugsnag(message, error);
+}
 
 const originalMeteorDebug = Meteor._debug;
 
 Meteor._debug = function (message, stack, ...args) {
-	if (!errorHandler.reporting) {
-		return originalMeteorDebug.call(this, message, stack);
-	}
-	void errorHandler.trackError(message, stack);
+	reportException(message, stack);
 	return originalMeteorDebug.apply(this, [message, stack, ...args]);
 };
 

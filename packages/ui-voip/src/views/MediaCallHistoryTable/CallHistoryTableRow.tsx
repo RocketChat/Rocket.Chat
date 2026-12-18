@@ -1,11 +1,9 @@
 import type { CallHistoryItemState } from '@rocket.chat/core-typings';
 import { GenericTableCell, GenericTableRow } from '@rocket.chat/ui-client';
 import { useLanguage } from '@rocket.chat/ui-contexts';
-import { intlFormatDistance } from 'date-fns';
+import { intlFormatDistance } from 'date-fns/intlFormatDistance';
 import type { ReactNode } from 'react';
 
-import CallHistoryTableDirection from './CallHistoryTableDirection';
-import CallHistoryTableStatus from './CallHistoryTableStatus';
 import CallHistoryUser from '../../components/CallHistoryUser';
 import type {
 	CallHistoryContact,
@@ -13,6 +11,8 @@ import type {
 	CallHistoryInternalContact,
 	CallHistoryUnknownContact,
 } from '../../definitions';
+import CallHistoryTableDirection from './CallHistoryTableDirection';
+import CallHistoryTableStatus from './CallHistoryTableStatus';
 
 export type CallHistoryTableRowProps<T extends CallHistoryContact> = {
 	_id: string;
