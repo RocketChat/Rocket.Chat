@@ -2,8 +2,6 @@ import type { App } from '@rocket.chat/apps-engine/definition/App';
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions/AppsEngineException';
 import type { IMessage } from '@rocket.chat/apps-engine/definition/messages/IMessage';
 import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms/IRoom';
-import type { Defined } from 'jsonrpc-lite';
-import { JsonRpcError } from 'jsonrpc-lite';
 
 import { AppObjectRegistry } from '../../AppObjectRegistry';
 import { MessageBuilder } from '../../lib/accessors/builders/MessageBuilder';
@@ -12,6 +10,7 @@ import { MessageExtender } from '../../lib/accessors/extenders/MessageExtender';
 import { RoomExtender } from '../../lib/accessors/extenders/RoomExtender';
 import type { AppAccessors } from '../../lib/accessors/mod';
 import { AppAccessorsInstance } from '../../lib/accessors/mod';
+import { JsonRpcError, type Defined } from '../../lib/jsonrpc';
 import type { RequestContext } from '../../lib/requestContext';
 import { Room } from '../../lib/room';
 import createRoom from '../../lib/roomFactory';
@@ -36,6 +35,7 @@ export default async function handleListener(request: RequestContext): Promise<D
 
 	try {
 		const args = parseArgs({ AppAccessorsInstance }, evtInterface, params);
+		// oxlint-disable-next-line typescript/no-unsafe-return -- Function.prototype.apply returns any because strictBindCallApply is off in this package; the value is the app's event handler result
 		return await (eventExecutor as (...args: unknown[]) => Promise<Defined>).apply(wrapAppForRequest(app, request), args);
 	} catch (e) {
 		if (e instanceof JsonRpcError) {

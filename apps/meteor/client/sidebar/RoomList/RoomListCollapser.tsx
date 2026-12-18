@@ -1,11 +1,8 @@
-import { Badge, IconButton, SidebarV2CollapseGroup, SidebarV2CollapseGroupMenu } from '@rocket.chat/fuselage';
-import type { TranslationKey } from '@rocket.chat/ui-contexts';
-import type { HTMLAttributes, KeyboardEvent, MouseEventHandler } from 'react';
+import { Badge, IconButton, SidebarCollapseGroup, SidebarCollapseGroupMenu } from '@rocket.chat/fuselage';
+import { useDeferredMenuMount } from '@rocket.chat/ui-client';
+import type { HTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useHasLicenseModule } from '../../hooks/useHasLicenseModule';
-import { usePreventPropagation } from '../../hooks/usePreventPropagation';
-import { useDeferredMenuMount } from '../Item/useDeferredMenuMount';
 import CategoryMenu from '../categories/CategoryMenu';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
@@ -16,23 +13,37 @@ type RoomListCollapserProps = {
 	canMoveDown: boolean;
 	onMoveUp: () => void;
 	onMoveDown: () => void;
-	onClick: MouseEventHandler<HTMLElement>;
-	onKeyDown: (e: KeyboardEvent) => void;
-} & Omit<HTMLAttributes<HTMLElement>, 'onClick' | 'onKeyDown'>;
+	onClick: () => void;
+	noncollapsible?: boolean;
+	dragging?: boolean;
+} & Omit<HTMLAttributes<HTMLDivElement>, 'onClick' | 'onKeyDown' | 'onToggle'>;
 
-const RoomListCollapser = ({ group, canMoveUp, canMoveDown, onMoveUp, onMoveDown, ...props }: RoomListCollapserProps) => {
+const RoomListCollapser = ({
+	group,
+	canMoveUp,
+	canMoveDown,
+	onMoveUp,
+	onMoveDown,
+	onClick,
+	noncollapsible,
+	...props
+}: RoomListCollapserProps) => {
 	const { t } = useTranslation();
-	const { data: hasLicenseModule = false } = useHasLicenseModule('experimental-enterprise-features');
-	const preventPropagation = usePreventPropagation();
 	const { mounted: menuVisibility, requestMount, mountNow } = useDeferredMenuMount();
 	const { unreadTitle, unreadVariant, showUnread, unreadCount } = useUnreadDisplay(group.unreadInfo);
 
-	const title = group.translateTitle ? t(group.title as TranslationKey) : group.title;
+	const title = group.translateTitle ? t(group.title) : group.title;
+	// The Unread group can neither be reordered nor hold unread options, so it has nothing to open a menu for.
+	const hasMenu = group.key !== 'Unread';
+	const toggleLabel = group.collapsed ? t('Expand_group', { group: title }) : t('Collapse_group', { group: title });
 
 	return (
-		<SidebarV2CollapseGroup
+		<SidebarCollapseGroup
 			title={title}
+			role='listitem'
+			empty={group.empty}
 			expanded={!group.collapsed}
+			noncollapsible={noncollapsible}
 			badge={
 				showUnread ? (
 					<Badge variant={unreadVariant} title={unreadTitle} aria-label={unreadTitle} role='status'>
@@ -40,11 +51,9 @@ const RoomListCollapser = ({ group, canMoveUp, canMoveDown, onMoveUp, onMoveDown
 					</Badge>
 				) : undefined
 			}
-			onFocus={mountNow}
-			onPointerEnter={requestMount}
 			menu={
-				hasLicenseModule ? (
-					<SidebarV2CollapseGroupMenu onClick={preventPropagation}>
+				hasMenu ? (
+					<SidebarCollapseGroupMenu>
 						{menuVisibility ? (
 							<CategoryMenu
 								category={group.category}
@@ -57,12 +66,15 @@ const RoomListCollapser = ({ group, canMoveUp, canMoveDown, onMoveUp, onMoveDown
 								onMoveDown={onMoveDown}
 							/>
 						) : (
-							<IconButton tabIndex={-1} aria-hidden mini icon='kebab' onPointerDown={mountNow} />
+							<IconButton tabIndex={-1} aria-hidden size='mini' icon='kebab' onPointerDown={mountNow} />
 						)}
-					</SidebarV2CollapseGroupMenu>
+					</SidebarCollapseGroupMenu>
 				) : undefined
 			}
-			aria-label={group.collapsed ? t('Expand_group', { group: title }) : t('Collapse_group', { group: title })}
+			aria-label={noncollapsible ? undefined : toggleLabel}
+			onFocus={mountNow}
+			onPointerEnter={requestMount}
+			onToggle={onClick}
 			{...props}
 		/>
 	);

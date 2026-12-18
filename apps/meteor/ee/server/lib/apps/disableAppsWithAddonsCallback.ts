@@ -3,7 +3,7 @@ import type { LicenseImp } from '@rocket.chat/license';
 
 import { i18n } from '../../../../server/lib/i18n';
 import { sendMessagesToAdmins } from '../../../../server/lib/sendMessagesToAdmins';
-import { Apps } from '../../apps';
+import { Apps } from './orchestrator';
 
 type OnModuleCallbackParameter = Parameters<Parameters<LicenseImp['onModule']>[0]>[0];
 

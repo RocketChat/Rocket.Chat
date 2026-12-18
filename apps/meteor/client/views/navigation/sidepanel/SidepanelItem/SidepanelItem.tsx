@@ -1,19 +1,19 @@
 import {
 	IconButton,
-	SidebarV2Item,
-	SidebarV2ItemAvatarWrapper,
-	SidebarV2ItemCol,
-	SidebarV2ItemContent,
-	SidebarV2ItemMenu,
-	SidebarV2ItemRow,
-	SidebarV2ItemTimestamp,
-	SidebarV2ItemTitle,
+	SidebarItem,
+	SidebarItemAvatarWrapper,
+	SidebarItemCol,
+	SidebarItemContent,
+	SidebarItemLink,
+	SidebarItemMenu,
+	SidebarItemRow,
+	SidebarItemTimestamp,
+	SidebarItemTitle,
 } from '@rocket.chat/fuselage';
+import { useShortTimeAgo } from '@rocket.chat/ui-client';
 import { useLayout } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
 import { memo, useState } from 'react';
-
-import { useShortTimeAgo } from '../../../../hooks/useTimeAgo';
 
 export type SidePanelItemProps = {
 	href: string;
@@ -53,37 +53,43 @@ const SidePanelItem = ({
 	const handlePointerEnter = () => setMenuVisibility(true);
 
 	return (
-		<SidebarV2Item
+		<SidebarItem
 			{...props}
-			href={href}
-			onClick={() => !selected && sidebar.toggle()}
+			is='div'
+			interactive
 			selected={selected}
 			onFocus={handleFocus}
 			onPointerEnter={handlePointerEnter}
-			aria-label={title}
-			aria-current={selected ? 'page' : undefined}
 			level={2}
+			highlighted={unread}
 		>
-			<SidebarV2ItemCol>
-				<SidebarV2ItemRow>
-					{avatar && <SidebarV2ItemAvatarWrapper>{avatar}</SidebarV2ItemAvatarWrapper>}
+			<SidebarItemCol>
+				<SidebarItemRow>
+					{avatar && <SidebarItemAvatarWrapper>{avatar}</SidebarItemAvatarWrapper>}
 					{icon}
-					<SidebarV2ItemTitle unread={unread}>{title}</SidebarV2ItemTitle>
-					{time && <SidebarV2ItemTimestamp unread={unread}>{formatDate(time)}</SidebarV2ItemTimestamp>}
-				</SidebarV2ItemRow>
-				<SidebarV2ItemRow>
-					<SidebarV2ItemContent unread={unread}>{subtitle}</SidebarV2ItemContent>
+					<SidebarItemTitle>
+						<SidebarItemLink
+							href={href}
+							onClick={() => !selected && sidebar.toggle()}
+							aria-label={title}
+							aria-current={selected ? 'page' : undefined}
+						>
+							{title}
+						</SidebarItemLink>
+					</SidebarItemTitle>
+					{time && <SidebarItemTimestamp>{formatDate(time)}</SidebarItemTimestamp>}
+				</SidebarItemRow>
+				<SidebarItemRow>
+					<SidebarItemContent>{subtitle}</SidebarItemContent>
 					{parentRoom}
 					{titleIcon}
 					{badges}
 					{menu && (
-						<SidebarV2ItemMenu>
-							{menuVisibility ? menu : <IconButton tabIndex={-1} aria-hidden mini rcx-sidebar-v2-item__menu icon='kebab' />}
-						</SidebarV2ItemMenu>
+						<SidebarItemMenu>{menuVisibility ? menu : <IconButton tabIndex={-1} aria-hidden size='mini' icon='kebab' />}</SidebarItemMenu>
 					)}
-				</SidebarV2ItemRow>
-			</SidebarV2ItemCol>
-		</SidebarV2Item>
+				</SidebarItemRow>
+			</SidebarItemCol>
+		</SidebarItem>
 	);
 };
 

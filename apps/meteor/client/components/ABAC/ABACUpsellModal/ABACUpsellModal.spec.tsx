@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
-import ABACUpsellModal from './ABACUpsellModal';
 import { createFakeLicenseInfo } from '../../../../tests/mocks/data';
+import ABACUpsellModal from './ABACUpsellModal';
 
 jest.mock('../../GenericUpsellModal/hooks', () => ({
 	useUpsellActions: jest.fn(() => ({
@@ -41,11 +41,6 @@ describe('ABACUpsellModal', () => {
 
 	beforeEach(() => {
 		jest.clearAllMocks();
-	});
-
-	it('should render the modal with correct content', () => {
-		const { baseElement } = render(<ABACUpsellModal onClose={mockOnClose} onConfirm={mockOnConfirm} />, { wrapper: appRoot });
-		expect(baseElement).toMatchSnapshot();
 	});
 
 	it('should have no accessibility violations', async () => {

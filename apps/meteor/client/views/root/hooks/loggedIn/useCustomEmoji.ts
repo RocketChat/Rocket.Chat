@@ -9,7 +9,7 @@ export const useCustomEmoji = () => {
 	const getCustomEmojis = useEndpoint('GET', '/v1/emoji-custom.list');
 	const result = useQuery({
 		queryKey: ['emoji-custom.list'],
-		queryFn: () => getCustomEmojis({ query: '' }),
+		queryFn: () => getCustomEmojis({}),
 	});
 
 	useEffect(() => {
@@ -47,9 +47,10 @@ export const useCustomEmoji = () => {
 						};
 					}
 				}
-				emoji.dispatchUpdate();
 			};
 			addCustomEmojis();
 		}
+
+		emoji.dispatchUpdate();
 	}, [result.data, result.error, result.isError, result.isSuccess]);
 };

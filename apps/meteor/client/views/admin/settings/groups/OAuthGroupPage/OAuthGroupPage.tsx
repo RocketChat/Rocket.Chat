@@ -1,16 +1,16 @@
 import type { ISetting } from '@rocket.chat/core-typings';
-import { Button } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup } from '@rocket.chat/fuselage';
 import { capitalize } from '@rocket.chat/tools';
 import { GenericModal } from '@rocket.chat/ui-client';
-import { useToastMessageDispatch, useAbsoluteUrl, useEndpoint, useTranslation, useSetModal } from '@rocket.chat/ui-contexts';
-import DOMPurify from 'dompurify';
+import { useToastMessageDispatch, useAbsoluteUrl, useEndpoint, useSetModal } from '@rocket.chat/ui-contexts';
 import { memo, useEffect, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 
-import CreateOAuthModal from './CreateOAuthModal';
 import { strRight } from '../../../../../../lib/utils/stringUtils';
 import { useEditableSettingsGroupSections } from '../../../EditableSettingsContext';
 import SettingsGroupPage from '../../SettingsGroupPage';
 import SettingsSection from '../../SettingsSection';
+import CreateOAuthModal from './CreateOAuthModal';
 
 export type OAuthGroupPageProps = ISetting & {
 	onClickBack?: () => void;
@@ -19,7 +19,7 @@ export type OAuthGroupPageProps = ISetting & {
 function OAuthGroupPage({ _id, onClickBack, ...group }: OAuthGroupPageProps) {
 	const sections = useEditableSettingsGroupSections(_id);
 	const solo = sections.length === 1;
-	const t = useTranslation();
+	const { t } = useTranslation();
 
 	const [settingSections, setSettingSections] = useState(sections);
 
@@ -116,20 +116,20 @@ function OAuthGroupPage({ _id, onClickBack, ...group }: OAuthGroupPageProps) {
 							key={sectionName}
 							groupId={_id}
 							help={
-								<span
-									dangerouslySetInnerHTML={{
-										__html: DOMPurify.sanitize(t('Custom_oauth_helper', { url: callbackURL(sectionName) })),
-									}}
+								<Trans
+									i18nKey='Custom_oauth_helper'
+									values={{ url: callbackURL(sectionName) }}
+									components={{ code: <code className='inline' /> }}
 								/>
 							}
 							sectionName={sectionName}
 							solo={solo}
 						>
-							<div className='submit'>
-								<Button secondary danger onClick={handleRemoveCustomOAuthButtonClick}>
+							<ButtonGroup>
+								<Button variant='secondary-danger' onClick={handleRemoveCustomOAuthButtonClick}>
 									{t('Remove_custom_oauth')}
 								</Button>
-							</div>
+							</ButtonGroup>
 						</SettingsSection>
 					);
 				}

@@ -1,13 +1,13 @@
 import { License } from '@rocket.chat/license';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
+import { settings } from '../../settings';
+import { SystemLogger } from '../logger/system';
 import { getRedirectUri } from './getRedirectUri';
 import { CloudWorkspaceAccessTokenError } from './getWorkspaceAccessToken';
 import { workspaceScopes } from './oauthScopes';
 import { removeWorkspaceRegistrationInfo } from './removeWorkspaceRegistrationInfo';
 import { retrieveRegistrationStatus } from './retrieveRegistrationStatus';
-import { settings } from '../../settings';
-import { SystemLogger } from '../logger/system';
 
 type WorkspaceAccessTokenWithScope = {
 	token: string;
@@ -36,7 +36,6 @@ export async function getWorkspaceAccessTokenWithScope({
 		return tokenResponse;
 	}
 
-	// eslint-disable-next-line @typescript-eslint/naming-convention
 	const client_id = settings.get<string>('Cloud_Workspace_Client_Id');
 	if (!client_id) {
 		return tokenResponse;
@@ -46,7 +45,6 @@ export async function getWorkspaceAccessTokenWithScope({
 		scope = workspaceScopes.join(' ');
 	}
 
-	// eslint-disable-next-line @typescript-eslint/naming-convention
 	const client_secret = settings.get<string>('Cloud_Workspace_Client_Secret');
 	const redirectUri = getRedirectUri();
 

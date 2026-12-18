@@ -1,16 +1,13 @@
 import type { IOmnichannelBusinessUnit } from '@rocket.chat/core-typings';
-import { Callout } from '@rocket.chat/fuselage';
 import { ContextualbarSkeletonBody } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
 
+import NotAvailableCallout from '../components/NotAvailableCallout';
 import UnitEdit from './UnitEdit';
 import { useRemoveUnit } from './useRemoveUnit';
 
 const UnitEditWithData = ({ unitId, onClose }: { unitId: IOmnichannelBusinessUnit['_id']; onClose: () => void }) => {
-	const { t } = useTranslation();
-
 	const getUnitById = useEndpoint('GET', '/v1/livechat/units/:id', { id: unitId });
 	const getMonitorsByUnitId = useEndpoint('GET', '/v1/livechat/units/:unitId/monitors', { unitId });
 	const getDepartmentsByUnitId = useEndpoint('GET', '/v1/livechat/units/:unitId/departments', { unitId });
@@ -32,7 +29,7 @@ const UnitEditWithData = ({ unitId, onClose }: { unitId: IOmnichannelBusinessUni
 		isLoading: unitMonitorsLoading,
 	} = useQuery({
 		queryKey: ['livechat-getMonitorsByUnitId', unitId],
-		queryFn: async () => getMonitorsByUnitId({ unitId }),
+		queryFn: async () => getMonitorsByUnitId(),
 		refetchOnWindowFocus: false,
 	});
 	const {
@@ -41,7 +38,7 @@ const UnitEditWithData = ({ unitId, onClose }: { unitId: IOmnichannelBusinessUni
 		isLoading: unitDepartmentsLoading,
 	} = useQuery({
 		queryKey: ['livechat-getDepartmentsByUnitId', unitId],
-		queryFn: async () => getDepartmentsByUnitId({ unitId }),
+		queryFn: async () => getDepartmentsByUnitId({}),
 		refetchOnWindowFocus: false,
 	});
 
@@ -49,12 +46,8 @@ const UnitEditWithData = ({ unitId, onClose }: { unitId: IOmnichannelBusinessUni
 		return <ContextualbarSkeletonBody />;
 	}
 
-	if (isError || unitMonitorsError || unitDepartmentsError) {
-		return (
-			<Callout margin={16} type='danger'>
-				{t('Not_Available')}
-			</Callout>
-		);
+	if (isError || unitMonitorsError || unitDepartmentsError || !unitData) {
+		return <NotAvailableCallout />;
 	}
 
 	return (

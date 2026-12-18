@@ -3,10 +3,10 @@ import { resolve, join, relative } from 'node:path';
 
 import type { Locator, Page } from '@playwright/test';
 
-import { RoomComposer, ThreadComposer } from './composer';
-import { RoomHeader } from './room-header';
 import { createMediaResponsePromise } from '../../fixtures/responses/mediaResponse';
 import { expect } from '../../utils/test';
+import { RoomComposer, ThreadComposer } from './composer';
+import { RoomHeader } from './room-header';
 
 const FIXTURES_PATH = relative(process.cwd(), resolve(__dirname, '../../fixtures/files'));
 
@@ -43,7 +43,7 @@ export class HomeContent {
 	}
 
 	get messagePopupUsers(): Locator {
-		return this.page.locator('role=menu[name="People"]');
+		return this.page.getByRole('listbox', { name: 'People' });
 	}
 
 	get mainMessageList(): Locator {
@@ -52,6 +52,11 @@ export class HomeContent {
 
 	get threadMessageList(): Locator {
 		return this.page.getByRole('list', { name: 'Thread message list', exact: true });
+	}
+
+	/** The open room, matched by id. Use it to assert a permalink landed in the room it should. */
+	getRoomById(roomId: string): Locator {
+		return this.page.locator(`[data-qa-rc-room="${roomId}"]`);
 	}
 
 	get messageListItems(): Locator {
@@ -94,6 +99,11 @@ export class HomeContent {
 		return this.messageListItems.nth(index);
 	}
 
+	/** One message of the list, by its id, for a message whose id is known from elsewhere. */
+	messageById(mid: string): Locator {
+		return this.mainMessageList.locator(`[role="listitem"][data-mid="${mid}"]`);
+	}
+
 	get lastUserMessageBody(): Locator {
 		return this.lastUserMessage.locator('[role="document"][aria-roledescription="message body"]');
 	}
@@ -112,6 +122,14 @@ export class HomeContent {
 
 	get lastIgnoredUserMessage(): Locator {
 		return this.lastUserMessageBody.locator('role=button[name="This message was ignored"]');
+	}
+
+	get lastIgnoredThreadMessage(): Locator {
+		return this.lastUserThreadMessage.getByRole('button', { name: 'This message was ignored' });
+	}
+
+	get ignoredThreadMessages(): Locator {
+		return this.threadMessageListItems.getByRole('button', { name: 'This message was ignored' });
 	}
 
 	async joinRoomIfNeeded(): Promise<void> {
@@ -168,11 +186,15 @@ export class HomeContent {
 		await this.messageListItems.last().hover();
 		await this.page.locator('role=button[name="Forward message"]').click();
 
-		await this.page.getByRole('textbox', { name: 'Person or Channel', exact: true }).click();
+		await this.page.getByRole('textbox', { name: 'Person or channel', exact: true }).click();
 		await this.page.keyboard.type(chatName);
 		await this.page.locator('#position-container').getByText(chatName).waitFor();
 		await this.page.locator('#position-container').getByText(chatName).click();
 		await this.page.locator('role=button[name="Forward"]').click();
+	}
+
+	get btnModalForward(): Locator {
+		return this.page.getByRole('dialog').getByRole('button', { name: 'Forward', exact: true });
 	}
 
 	// TODO: use modal fragments -----------------------------------------
@@ -181,7 +203,7 @@ export class HomeContent {
 	}
 
 	private get fileUploadModal(): Locator {
-		return this.page.getByRole('dialog', { name: 'File Upload' });
+		return this.page.getByRole('dialog', { name: 'File upload' });
 	}
 
 	get btnModalConfirm(): Locator {
@@ -258,7 +280,7 @@ export class HomeContent {
 	}
 
 	get linkPreview(): Locator {
-		return this.lastUserMessage.getByText('Link Preview');
+		return this.lastUserMessage.getByText('Link preview');
 	}
 
 	quotedLinkText(name: string): Locator {
@@ -327,7 +349,7 @@ export class HomeContent {
 	}
 
 	get btnContactInformation(): Locator {
-		return this.page.getByRole('button', { name: 'User Info' });
+		return this.page.getByRole('button', { name: 'User info' });
 	}
 
 	get btnContactInfoVoiceCall(): Locator {
@@ -347,7 +369,7 @@ export class HomeContent {
 	}
 
 	get btnNewCannedResponse(): Locator {
-		return this.page.locator('.rcx-vertical-bar button:has-text("Create")');
+		return this.page.getByRole('dialog', { name: 'Canned responses', exact: true }).getByRole('button', { name: 'Create', exact: true });
 	}
 
 	get imageGallery(): Locator {
@@ -379,6 +401,16 @@ export class HomeContent {
 		if (responsePromise) {
 			await responsePromise;
 		}
+	}
+
+	async pasteImage(): Promise<void> {
+		const image = await fs.readFile(getFilePath('number1.png'));
+		await this.composer.inputMessage.evaluate((element, base64) => {
+			const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+			const data = new DataTransfer();
+			data.items.add(new File([bytes], 'number1.png', { type: 'image/png' }));
+			element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+		}, image.toString('base64'));
 	}
 
 	async dragAndDropLstFile({ waitForResponse = true }: { waitForResponse?: boolean } = {}): Promise<void> {
@@ -417,6 +449,19 @@ export class HomeContent {
 		if (responsePromise) {
 			await responsePromise;
 		}
+	}
+
+	async sendMultipleFilesMessage(fileNames: string[], { waitForResponse = true }: { waitForResponse?: boolean } = {}): Promise<void> {
+		await this.page
+			.getByLabel('Room composer')
+			.locator('input[type=file]')
+			.setInputFiles(fileNames.map((name) => getFilePath(name)));
+
+		if (!waitForResponse) {
+			return;
+		}
+
+		await expect(this.composer.btnSend).toBeEnabled();
 	}
 
 	async sendFileMessage(fileName: string, { waitForResponse = true }: { waitForResponse?: boolean } = {}): Promise<void> {
@@ -464,11 +509,11 @@ export class HomeContent {
 	}
 
 	get primaryRoomActionsToolbar(): Locator {
-		return this.page.getByRole('toolbar', { name: 'Primary Room actions' });
+		return this.page.getByRole('toolbar', { name: 'Primary room actions' });
 	}
 
 	get btnVideoCall(): Locator {
-		return this.page.locator('[role=toolbar][aria-label="Primary Room actions"]').getByRole('button', { name: 'Video call' });
+		return this.page.locator('[role=toolbar][aria-label="Primary room actions"]').getByRole('button', { name: 'Video call' });
 	}
 
 	get btnToolbarOptions(): Locator {
@@ -480,7 +525,7 @@ export class HomeContent {
 	}
 
 	get starredMessagesMenuOption(): Locator {
-		return this.optionsMenu.getByRole('menuitem', { name: 'Starred Messages', exact: true });
+		return this.optionsMenu.getByRole('menuitem', { name: 'Starred messages', exact: true });
 	}
 
 	getVideoConfPopup(name?: string): Locator {
@@ -505,10 +550,6 @@ export class HomeContent {
 
 	get btnAnonymousSignIn(): Locator {
 		return this.page.locator('footer >> role=button[name="Sign in to start talking"]');
-	}
-
-	get btnAnonymousTalk(): Locator {
-		return this.page.locator('role=button[name="Or talk as anonymous"]');
 	}
 
 	get nextSlideButton(): Locator {
@@ -548,6 +589,11 @@ export class HomeContent {
 		return this.page.locator(`[role="listitem"][aria-roledescription="message"][id="${id}"]`);
 	}
 
+	/** Thread replies carry `aria-roledescription="thread message"`, so `getMessageById` skips them. */
+	getThreadMessageById(id: string): Locator {
+		return this.threadMessageList.locator(`[role="listitem"][id="${id}"]`);
+	}
+
 	async scrollToMessage(messageLocator: Locator, direction: 'up' | 'down' = 'up'): Promise<Locator> {
 		const scroller = this.mainMessageListScroller;
 		const delta = direction === 'up' ? -400 : 400;
@@ -560,13 +606,26 @@ export class HomeContent {
 		return messageLocator;
 	}
 
+	get btnJumpToRecentMessages(): Locator {
+		return this.page.getByRole('button', { name: 'Jump to recent messages', exact: true });
+	}
+
+	get btnJoinChannel(): Locator {
+		return this.page.getByRole('main').getByRole('button', { name: 'Join channel', exact: true });
+	}
+
 	async waitForChannel(): Promise<void> {
 		await this.page.locator('role=main').waitFor();
-		await this.page.locator('role=main >> role=heading[level=1]').waitFor();
-		const messageList = this.page.getByRole('main').getByRole('list', { name: 'Message list', exact: true });
-		await messageList.waitFor();
 
-		await expect(messageList).not.toHaveAttribute('aria-busy', 'true');
+		// a room the user cannot preview renders a join screen instead of the header and message list
+		await this.mainMessageList.or(this.btnJoinChannel).first().waitFor();
+
+		if (await this.btnJoinChannel.isVisible()) {
+			return;
+		}
+
+		await this.page.locator('role=main >> role=heading[level=1]').waitFor();
+		await expect(this.mainMessageList).not.toHaveAttribute('aria-busy', 'true');
 	}
 
 	async waitForThread(): Promise<void> {
@@ -597,7 +656,7 @@ export class HomeContent {
 		await this.openLastMessageMenu();
 		await this.btnOptionDeleteMessage.click();
 		await this.btnModalConfirmDelete.click();
-		await expect(this.btnModalConfirmDelete).toBeDisabled();
+		await expect(this.btnModalConfirmDelete).toBeHidden();
 	}
 
 	get btnClearSelection() {
@@ -613,7 +672,7 @@ export class HomeContent {
 	}
 
 	get btnOptionStartDiscussion(): Locator {
-		return this.page.getByRole('menuitem', { name: 'Start a Discussion' });
+		return this.page.getByRole('menuitem', { name: 'Start a discussion' });
 	}
 
 	async quoteMessage(quoteText: string, originalMessageText?: string): Promise<void> {

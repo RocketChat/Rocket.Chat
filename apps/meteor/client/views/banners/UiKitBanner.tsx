@@ -6,9 +6,9 @@ import type * as UiKit from '@rocket.chat/ui-kit';
 import { useMemo } from 'react';
 
 import MarkdownText from '../../components/MarkdownText';
-import { useBannerContextValue } from '../../uikit/hooks/useBannerContextValue';
-import { useUiKitActionManager } from '../../uikit/hooks/useUiKitActionManager';
-import { useUiKitView } from '../../uikit/hooks/useUiKitView';
+import { useUiKitActionManager } from '../../hooks/uikit/useUiKitActionManager';
+import { useUiKitView } from '../../hooks/uikit/useUiKitView';
+import { useBannerContextValue } from './hooks/useBannerContextValue';
 
 // TODO: move this to fuselage-ui-kit itself
 bannerParser.mrkdwn = ({ text }) => <MarkdownText variant='inline' content={text} />;
@@ -19,9 +19,9 @@ export type UiKitBannerProps = {
 };
 
 const UiKitBanner = ({ initialView }: UiKitBannerProps) => {
-	const { view, values, state } = useUiKitView(initialView);
+	const { view, values, updateValues, state } = useUiKitView(initialView);
 	const actionManager = useUiKitActionManager();
-	const contextValue = useBannerContextValue({ view, values });
+	const contextValue = useBannerContextValue({ view, values, updateValues });
 
 	const icon = useMemo(() => {
 		if (view.icon) {

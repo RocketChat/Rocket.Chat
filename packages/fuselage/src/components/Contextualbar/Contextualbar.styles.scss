@@ -1,0 +1,7 @@
+@use '../../styles/colors.scss';
+
+// Web only. A frame value may not be a custom property, and the pinned headers of the Item family read this one
+// (see Deviations): the surface they paint to hide what scrolls under them, such as a sticky group header
+.rcx-vertical-bar {
+	--rcx-surface: #{colors.surface(room)};
+}

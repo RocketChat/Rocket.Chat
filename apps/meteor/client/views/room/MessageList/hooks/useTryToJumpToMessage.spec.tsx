@@ -1,17 +1,19 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { MutableRefObject } from 'react';
 import type { WindowVirtualizerHandle } from 'virtua';
 
-import useTryToJumpToMessage from './useTryToJumpToMessage';
 import { RoomHistoryManager } from '../../../../lib/RoomHistoryManager';
 import { RoomContext } from '../../contexts/RoomContext';
 import { useGoToRoom } from '../../hooks/useGoToRoom';
+import useTryToJumpToMessage from './useTryToJumpToMessage';
 
 jest.mock('../../../../lib/RoomHistoryManager', () => ({
 	RoomHistoryManager: {
 		getSurroundingChannelMessages: jest.fn().mockResolvedValue(undefined),
 	},
+	useRoomHistoryState: <T,>(_rid: string, selector: (state: { hasMore: boolean; hasMoreNext: boolean; isLoading: boolean }) => T) =>
+		selector({ hasMore: false, hasMoreNext: false, isLoading: false }),
 }));
 
 jest.mock('../../hooks/useGoToRoom', () => ({
@@ -21,6 +23,7 @@ jest.mock('../../hooks/useGoToRoom', () => ({
 jest.mock('../../../../providers/RouterProvider', () => ({
 	router: {
 		getSearchParameters: jest.fn().mockReturnValue({}),
+		navigate: jest.fn(),
 	},
 }));
 
@@ -30,34 +33,47 @@ const mockedSetIsJumpingToMessage = jest.fn();
 
 beforeEach(() => {
 	jest.mocked(useGoToRoom).mockReturnValue(mockedGoToRoom);
+	mockedRoomHistoryManager.getSurroundingChannelMessages.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
 	jest.clearAllMocks();
 });
 
-const renderJumpHook = (rid: string, message: unknown) =>
+const renderJumpHook = (
+	rid: string,
+	message: unknown,
+	{
+		messages = [{ _id: 'another-msg' }],
+		leadingRows = 0,
+		scrollToIndex = jest.fn(),
+		routeParameters = {},
+	}: { messages?: { _id: string }[]; leadingRows?: number; scrollToIndex?: jest.Mock; routeParameters?: Record<string, string> } = {},
+) =>
 	renderHook(
 		() =>
 			useTryToJumpToMessage({
 				rid,
-				virtualizerRef: { current: { scrollToIndex: jest.fn() } } as unknown as MutableRefObject<WindowVirtualizerHandle | null>,
+				virtualizerRef: { current: { scrollToIndex } } as unknown as MutableRefObject<WindowVirtualizerHandle | null>,
 				setIsJumpingToMessage: mockedSetIsJumpingToMessage,
-				messages: [{ _id: 'another-msg' }],
+				messages,
+				leadingRows,
 			}),
 		{
 			wrapper: mockAppRoot()
-				.withRouter({ getSearchParameters: () => ({ msg: 'msg-1' }) })
-				.withEndpoint('GET', '/v1/chat.getMessage', (() => ({ message })) as any)
+				.withRouter({ getSearchParameters: () => ({ msg: 'msg-1' }), getRouteParameters: () => routeParameters })
+				.withEndpoint('GET', '/v1/chat.getMessage', (() => {
+					if (message instanceof Error) {
+						throw message;
+					}
+					return { message };
+				}) as any)
 				.wrap((children) => (
 					<RoomContext.Provider
 						value={
 							{
 								rid,
 								room: { _id: rid, t: 'c', name: 'general' },
-								hasMorePreviousMessages: false,
-								hasMoreNextMessages: false,
-								isLoadingMoreMessages: false,
 							} as any
 						}
 					>
@@ -92,6 +108,15 @@ it('should load surrounding messages in place when the message belongs to the cu
 	expect(mockedGoToRoom).not.toHaveBeenCalled();
 });
 
+it('should discard the jump when the target message cannot be fetched', async () => {
+	renderJumpHook('room-1', new Error('error-invalid-message'));
+
+	await waitFor(() => expect(mockedSetIsJumpingToMessage).toHaveBeenCalledWith(false));
+
+	expect(mockedRoomHistoryManager.getSurroundingChannelMessages).not.toHaveBeenCalled();
+	expect(mockedGoToRoom).not.toHaveBeenCalled();
+});
+
 it('should not navigate for a cross-room thread message, as it is handled by useTryToJumpToThreadMessage', async () => {
 	renderJumpHook('room-1', { ...message, rid: 'room-2', tmid: 'parent-msg-1', tshow: true });
 
@@ -99,4 +124,62 @@ it('should not navigate for a cross-room thread message, as it is handled by use
 
 	expect(mockedGoToRoom).not.toHaveBeenCalled();
 	expect(mockedRoomHistoryManager.getSurroundingChannelMessages).not.toHaveBeenCalled();
+});
+
+it('should request surrounding messages only once while the target stays out of the list', async () => {
+	const { rerender } = renderJumpHook('room-1', { ...message, rid: 'room-1' });
+
+	await waitFor(() => expect(mockedRoomHistoryManager.getSurroundingChannelMessages).toHaveBeenCalledTimes(1));
+
+	rerender();
+	rerender();
+
+	expect(mockedRoomHistoryManager.getSurroundingChannelMessages).toHaveBeenCalledTimes(1);
+});
+
+it('should stop jumping when the surrounding messages request fails', async () => {
+	mockedRoomHistoryManager.getSurroundingChannelMessages.mockRejectedValue(new Error('too-many-requests'));
+
+	const { rerender } = renderJumpHook('room-1', { ...message, rid: 'room-1' });
+
+	await waitFor(() => expect(mockedSetIsJumpingToMessage).toHaveBeenLastCalledWith(false));
+
+	rerender();
+
+	expect(mockedRoomHistoryManager.getSurroundingChannelMessages).toHaveBeenCalledTimes(1);
+});
+
+it('should count the rows above the first message when scrolling to the target', async () => {
+	const scrollToIndex = jest.fn();
+
+	renderJumpHook(
+		'room-1',
+		{ ...message, rid: 'room-1' },
+		{ messages: [{ _id: 'another-msg' }, { _id: 'msg-1' }], leadingRows: 1, scrollToIndex },
+	);
+
+	await waitFor(() => expect(scrollToIndex).toHaveBeenCalledWith(2, { align: 'center' }));
+});
+
+it('should leave a reply to the thread that is already open', async () => {
+	renderJumpHook(
+		'room-1',
+		{ ...message, rid: 'room-1', tmid: 'parent-msg-1' },
+		{
+			routeParameters: { tab: 'thread', context: 'parent-msg-1' },
+		},
+	);
+
+	await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+	expect(mockedSetIsJumpingToMessage).not.toHaveBeenCalledWith(true);
+	expect(mockedRoomHistoryManager.getSurroundingChannelMessages).not.toHaveBeenCalled();
+});
+
+it('should jump to the thread parent when a permalink targets a reply of a thread that is not open', async () => {
+	renderJumpHook('room-1', { ...message, rid: 'room-1', tmid: 'parent-msg-1' });
+
+	await waitFor(() =>
+		expect(mockedRoomHistoryManager.getSurroundingChannelMessages).toHaveBeenCalledWith({ _id: 'parent-msg-1', rid: 'room-1' }),
+	);
 });

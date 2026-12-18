@@ -1,11 +1,11 @@
 import { faker } from '@faker-js/faker';
 
-import { IS_EE } from './config/constants';
 import { Users } from './fixtures/userStates';
-import { AdminInfo, HomeChannel, HomeDiscussion, HomeTeam } from './page-objects';
+import { AccountFeaturePreview, AdminInfo, HomeChannel, HomeDiscussion, HomeTeam } from './page-objects';
 import { CreateNewChannelModal, CreateNewDiscussionModal } from './page-objects/fragments/modals';
 import {
-	createTargetChannel,
+	createTargetChannelAndReturnFullRoom,
+	sendMessage,
 	createTargetTeam,
 	deleteChannel,
 	deleteTeam,
@@ -13,6 +13,8 @@ import {
 	createTargetDiscussion,
 	deleteRoom,
 } from './utils';
+import { preserveSettings } from './utils/preserveSettings';
+import { sendMessageFromUser } from './utils/sendMessage';
 import { setUserPreferences } from './utils/setUserPreferences';
 import { test, expect } from './utils/test';
 
@@ -22,13 +24,21 @@ test.describe.serial('feature preview', () => {
 	let poHomeChannel: HomeChannel;
 	let poHomeTeam: HomeTeam;
 	let targetChannel: string;
+	let targetChannelId: string;
 	let targetDiscussion: Record<string, string>;
 	let sidepanelTeam: string;
 	const targetChannelNameInTeam = `channel-from-team-${faker.number.int()}`;
 
+	preserveSettings(['Accounts_AllowFeaturePreview']);
+
 	test.beforeAll(async ({ api }) => {
 		await setSettingValueById(api, 'Accounts_AllowFeaturePreview', true);
-		targetChannel = await createTargetChannel(api, { members: ['user1'] });
+		const { channel } = await createTargetChannelAndReturnFullRoom(api, { members: ['user1'] });
+		if (!channel.name) {
+			throw new Error('Feature preview requires a named channel');
+		}
+		targetChannel = channel.name;
+		targetChannelId = channel._id;
 		targetDiscussion = await createTargetDiscussion(api);
 
 		await setUserPreferences(api, {
@@ -42,7 +52,6 @@ test.describe.serial('feature preview', () => {
 	});
 
 	test.afterAll(async ({ api }) => {
-		// await setSettingValueById(api, 'Accounts_AllowFeaturePreview', false);
 		await deleteChannel(api, targetChannel);
 		await deleteRoom(api, targetDiscussion._id);
 		await setUserPreferences(api, {
@@ -61,8 +70,7 @@ test.describe.serial('feature preview', () => {
 	});
 
 	test('should show "Navigation" feature section', async ({ page }) => {
-		await page.goto('/account/feature-preview');
-		await page.waitForSelector('#main-content');
+		await new AccountFeaturePreview(page).goto();
 
 		await expect(page.getByRole('main').getByRole('button', { name: 'Navigation' })).toBeVisible();
 	});
@@ -70,9 +78,7 @@ test.describe.serial('feature preview', () => {
 	test.describe('Sidepanel', () => {
 		let newChannelModal: CreateNewChannelModal;
 
-		test.beforeEach(async ({ api }) => {
-			sidepanelTeam = await createTargetTeam(api);
-
+		test.beforeAll(async ({ api }) => {
 			await setUserPreferences(api, {
 				featuresPreview: [
 					{
@@ -87,9 +93,7 @@ test.describe.serial('feature preview', () => {
 			});
 		});
 
-		test.afterEach(async ({ api }) => {
-			await deleteTeam(api, sidepanelTeam);
-
+		test.afterAll(async ({ api }) => {
 			await setUserPreferences(api, {
 				featuresPreview: [
 					{
@@ -102,6 +106,14 @@ test.describe.serial('feature preview', () => {
 					},
 				],
 			});
+		});
+
+		test.beforeEach(async ({ api }) => {
+			sidepanelTeam = await createTargetTeam(api);
+		});
+
+		test.afterEach(async ({ api }) => {
+			await deleteTeam(api, sidepanelTeam);
 		});
 
 		test('should display new channel from team on the sidepanel', async ({ page, api }) => {
@@ -122,85 +134,79 @@ test.describe.serial('feature preview', () => {
 			await deleteChannel(api, targetChannelNameInTeam);
 		});
 
-		test('should display sidepanel item with the same display preference as the sidebar', async ({ page }) => {
-			await page.goto('/home');
-			const message = 'hello world';
-
-			await poHomeChannel.navbar.openChat(sidepanelTeam);
-			await poHomeChannel.content.sendMessage(message);
+		test('should display the sidepanel item and escape special characters in its subtitle', async () => {
+			await poHomeChannel.gotoGroup(sidepanelTeam);
+			await poHomeChannel.content.sendMessage('hello world');
 			await expect(poHomeChannel.sidepanel.getItemByName(sidepanelTeam)).toBeVisible();
-		});
 
-		test('should escape special characters on item subtitle', async ({ page }) => {
-			await page.goto('/home');
 			const message = 'hello > world';
 			const parsedWrong = 'hello &gt; world';
 
-			await poHomeChannel.navbar.openChat(sidepanelTeam);
 			await poHomeChannel.content.sendMessage(message);
 
 			await expect(poHomeChannel.sidepanel.getItemByName(sidepanelTeam)).toBeVisible();
 			await expect(poHomeChannel.sidepanel.getItemByName(sidepanelTeam)).not.toHaveText(parsedWrong);
 		});
 
-		test('should show channel in sidepanel after adding existing one', async () => {
-			await poHomeTeam.gotoGroup(sidepanelTeam);
+		test.describe('team and channels sorting', () => {
+			test('should keep the main room on the top even if child has unread messages', async ({ page, api, request }) => {
+				const teamMainRoomLink = poHomeTeam.sidepanel.getTeamItemByName(sidepanelTeam);
+				const childChannelLink = poHomeTeam.sidepanel.getTeamItemByName(targetChannel);
+				const teamMainRoomRow = poHomeTeam.sidepanel.getMainRoomByName(sidepanelTeam);
+				const childChannelRow = poHomeTeam.sidepanel.getMainRoomByName(targetChannel);
 
-			await poHomeTeam.headerToolbar.openTeamChannels();
-			await poHomeTeam.tabs.channels.addExistingChannel(targetChannel);
+				await test.step('add the channel to the team', async () => {
+					await poHomeTeam.gotoGroup(sidepanelTeam);
+					await poHomeTeam.headerToolbar.openTeamChannels();
+					await poHomeTeam.tabs.channels.addExistingChannel(targetChannel);
+					await expect(poHomeTeam.sidepanel.getItemByName(targetChannel)).toBeVisible();
+				});
 
-			await expect(poHomeTeam.sidepanel.getItemByName(targetChannel)).toBeVisible();
-		});
+				const threadId = await test.step('send a message in the channel, then a newer one in the team', async () => {
+					await childChannelLink.click();
+					await expect(page).toHaveURL(`/channel/${targetChannel}`);
+					const parentId = await sendMessage(api, targetChannelId, 'hello channel');
+					await expect(poHomeTeam.content.getMessageById(parentId)).toBeVisible();
 
-		test('should keep the main room on the top even if child has unread messages', async ({ page, browser }) => {
-			const user1Page = await browser.newPage({ storageState: Users.user1.state });
-			const user1Channel = new HomeChannel(user1Page);
+					await expect(async () => {
+						await teamMainRoomLink.focus();
+						await teamMainRoomLink.click();
+						await expect(page).toHaveURL(`/group/${sidepanelTeam}`);
+					}).toPass();
+					await poHomeTeam.content.sendMessage('hello team');
+					return parentId;
+				});
 
-			await poHomeTeam.gotoGroup(sidepanelTeam);
+				await test.step('open the team filter on the sidepanel', async () => {
+					await poHomeTeam.sidebar.getFilterItemByName(sidepanelTeam).click();
+					await expect(poHomeTeam.sidepanel.getSidepanelHeader(sidepanelTeam)).toBeVisible();
+				});
 
-			await poHomeTeam.headerToolbar.openTeamChannels();
-			await poHomeTeam.tabs.channels.addExistingChannel(targetChannel);
+				await test.step('send a thread message in the channel from another user', async () => {
+					expect((await sendMessageFromUser(request, Users.user1, targetChannelId, 'hello thread', threadId)).success).toBe(true);
+				});
 
-			const sidepanelTeamItem = poHomeTeam.sidepanel.getTeamItemByName(sidepanelTeam);
-			const targetChannelItem = poHomeTeam.sidepanel.getTeamItemByName(targetChannel);
-
-			await targetChannelItem.click();
-			expect(page.url()).toContain(`/channel/${targetChannel}`);
-			await poHomeTeam.content.sendMessage('hello channel');
-
-			await expect(async () => {
-				await sidepanelTeamItem.focus();
-				await sidepanelTeamItem.click();
-				expect(page.url()).toContain(`/group/${sidepanelTeam}`);
-			}).toPass();
-			await poHomeTeam.content.sendMessage('hello team');
-
-			await user1Page.goto(`/channel/${targetChannel}`);
-			await user1Channel.content.waitForChannel();
-			await user1Channel.content.openReplyInThread();
-			await user1Channel.content.toggleAlsoSendThreadToChannel(false);
-			await user1Channel.content.sendMessageInThread('hello thread');
-
-			const item = poHomeTeam.sidepanel.getTeamItemByName(targetChannel);
-			await expect(item.locator('..')).toHaveAttribute('data-item-index', '1');
-
-			await user1Page.close();
+				await test.step('team main room should stay above the channel with newer unread activity', async () => {
+					await expect(childChannelRow.getByRole('status', { name: '1 unread threaded message' })).toBeVisible();
+					await expect(teamMainRoomRow).toHaveAttribute('data-item-index', '0');
+					await expect(childChannelRow).toHaveAttribute('data-item-index', '1');
+				});
+			});
 		});
 
 		test('sidepanel should open the respective parent room filter if its a room filter', async ({ page }) => {
-			await page.goto(`/channel/${targetChannel}`);
+			await poHomeChannel.gotoChannel(targetChannel);
 			await poHomeChannel.waitForRoomLoad();
 			await poHomeChannel.sidebar.getFilterItemByName(sidepanelTeam).click();
 			await poHomeChannel.content.waitForChannel();
 
 			await expect(page).toHaveURL(`/group/${sidepanelTeam}`);
 			await expect(poHomeChannel.sidepanel.getSidepanelHeader(sidepanelTeam)).toBeVisible();
-			await expect(poHomeChannel.sidepanel.getItemByName(sidepanelTeam)).toHaveAttribute('aria-current', 'page');
+			await expect(poHomeChannel.sidepanel.getItemLinkByName(sidepanelTeam)).toHaveAttribute('aria-current', 'page');
 		});
 
 		test('sidepanel should not open the respective parent room filter if its not a room filter', async ({ page }) => {
-			await page.goto('/home');
-			await poHomeChannel.waitForHome();
+			await poHomeChannel.goto();
 			await poHomeChannel.sidebar.favoritesTeamCollabFilter.click();
 
 			await expect(poHomeChannel.sidepanel.getSidepanelHeader('Favorites')).toBeVisible();
@@ -214,8 +220,8 @@ test.describe.serial('feature preview', () => {
 			await expect(poHomeChannel.sidebar.favoritesTeamCollabFilter).toHaveAttribute('aria-selected', 'true');
 		});
 
-		test('should show all filters and tablist on sidepanel', async ({ page }) => {
-			await page.goto('/home');
+		test('should show all filters and tablist on sidepanel', async () => {
+			await poHomeChannel.goto();
 
 			await expect(poHomeChannel.sidebar.teamCollabFilters).toBeVisible();
 			await expect(poHomeChannel.sidebar.omnichannelFilters).toBeVisible();
@@ -226,14 +232,12 @@ test.describe.serial('feature preview', () => {
 		});
 
 		test('should show favorite team on the sidepanel', async () => {
-			test.skip(IS_EE);
-
 			await poHomeChannel.gotoGroup(sidepanelTeam);
 			await poHomeChannel.sidebar.favoritesTeamCollabFilter.click();
 
 			await expect(poHomeChannel.sidepanel.getTeamItemByName(sidepanelTeam)).not.toBeVisible();
 
-			await poHomeChannel.getRoomHeaderFavoriteBtn(IS_EE).click();
+			await poHomeChannel.content.header.pickCategoryMenuItem('Favorites');
 
 			await expect(poHomeChannel.sidepanel.getTeamItemByName(sidepanelTeam)).toBeVisible();
 		});
@@ -267,8 +271,8 @@ test.describe.serial('feature preview', () => {
 			await expect(poHomeDiscussion.sidepanel.getItemByName(discussionName)).not.toBeVisible();
 		});
 
-		test('should persist sidepanel state after page reload', async ({ page }) => {
-			await page.goto('/home');
+		test('should persist sidepanel state after reloading and visiting the admin panel', async ({ page }) => {
+			await poHomeChannel.goto();
 			await poHomeChannel.sidebar.discussionsTeamCollabFilter.click();
 			await poHomeChannel.sidepanel.unreadToggleLabel.click({ force: true });
 
@@ -279,34 +283,33 @@ test.describe.serial('feature preview', () => {
 
 			await expect(poHomeChannel.sidepanel.unreadCheckbox).toBeChecked();
 			await expect(poHomeChannel.sidepanel.getSidepanelHeader('Discussions')).toBeVisible();
+
+			await poHomeChannel.navbar.openAdminPanel();
+			await expect(page).toHaveURL(/\/admin/);
+
+			const adminPage = new AdminInfo(page);
+
+			await adminPage.sidebar.btnClose.click();
+			await expect(page).toHaveURL(/\/home/);
+
+			await expect(poHomeChannel.sidepanel.unreadCheckbox).toBeChecked();
+			await expect(poHomeChannel.sidepanel.getSidepanelHeader('Discussions')).toBeVisible();
 		});
 
-		test('should show unread filter for thread messages', async ({ page, browser }) => {
-			const user1Page = await browser.newPage({ storageState: Users.user1.state });
-			const user1Channel = new HomeChannel(user1Page);
-
+		test('should show unread filter for thread messages', async ({ api, request }) => {
 			await test.step('mark all rooms as read', async () => {
-				await page.goto('/home');
-				await poHomeChannel.waitForHome();
+				await poHomeChannel.goto();
 				await poHomeChannel.content.markAllRoomsAsRead();
 			});
 
-			await page.goto(`/channel/${targetChannel}`);
-			await poHomeChannel.content.waitForChannel();
-			await poHomeChannel.content.sendMessage('test thread message');
-
-			await poHomeChannel.navbar.btnHome.click();
+			const threadId = await sendMessage(api, targetChannelId, 'test thread message');
 			await poHomeChannel.sidebar.allTeamCollabFilter.click();
 			await poHomeChannel.sidepanel.unreadToggleLabel.click();
 
 			await expect(poHomeChannel.sidepanel.unreadCheckbox).toBeChecked();
 
 			await test.step('send a thread message from another user', async () => {
-				await user1Page.goto(`/channel/${targetChannel}`);
-				await user1Channel.content.waitForChannel();
-				await user1Channel.content.openReplyInThread();
-				await user1Channel.content.toggleAlsoSendThreadToChannel(false);
-				await user1Channel.content.sendMessageInThread('hello thread');
+				expect((await sendMessageFromUser(request, Users.user1, targetChannelId, 'hello thread', threadId)).success).toBe(true);
 			});
 
 			await expect(poHomeChannel.sidepanel.getItemByName(targetChannel)).toBeVisible();
@@ -314,7 +317,7 @@ test.describe.serial('feature preview', () => {
 				poHomeChannel.sidepanel.getItemByName(targetChannel).getByRole('status', { name: '1 unread threaded message' }),
 			).toBeVisible();
 
-			await poHomeChannel.sidepanel.getItemByName(targetChannel).click();
+			await poHomeChannel.sidepanel.getItemLinkByName(targetChannel).click();
 			await poHomeChannel.content.waitForChannel();
 
 			await expect(poHomeChannel.sidepanel.getItemByName(targetChannel)).toBeVisible();
@@ -323,29 +326,21 @@ test.describe.serial('feature preview', () => {
 			).toBeVisible();
 
 			await poHomeChannel.content.openReplyInThread();
-			await user1Page.close();
 		});
 
-		test('unread mentions badges on filters', async ({ page, browser }) => {
-			test.skip(IS_EE);
-
-			const user1Page = await browser.newPage({ storageState: Users.user1.state });
-			const user1Channel = new HomeChannel(user1Page);
-
+		test('unread mentions badges on filters', async ({ request }) => {
 			await test.step('mark all rooms as read', async () => {
-				await page.goto('/home');
-				await poHomeChannel.waitForHome();
+				await poHomeChannel.goto();
 				await poHomeChannel.content.markAllRoomsAsRead();
 			});
 
 			await test.step('should favorite the target channel', async () => {
-				await page.goto(`/channel/${targetChannel}`);
-				await poHomeChannel.content.waitForChannel();
+				await poHomeChannel.gotoChannel(targetChannel);
 				await poHomeChannel.sidebar.favoritesTeamCollabFilter.click();
 
 				await expect(poHomeChannel.sidepanel.getItemByName(targetChannel)).not.toBeVisible();
 
-				await poHomeChannel.getRoomHeaderFavoriteBtn(IS_EE).click();
+				await poHomeChannel.content.header.pickCategoryMenuItem('Favorites');
 
 				await expect(poHomeChannel.sidepanel.getItemByName(targetChannel)).toBeVisible();
 			});
@@ -364,9 +359,9 @@ test.describe.serial('feature preview', () => {
 			await poHomeChannel.navbar.btnHome.click();
 
 			await test.step('send a mention message from another user', async () => {
-				await user1Page.goto(`/channel/${targetChannel}`);
-				await user1Channel.content.waitForChannel();
-				await user1Channel.content.sendMessage(`hello @${Users.admin.data.username}`);
+				expect((await sendMessageFromUser(request, Users.user1, targetChannelId, `hello @${Users.admin.data.username}`)).success).toBe(
+					true,
+				);
 			});
 
 			await test.step('unread mentions badge should be visible on all filters', async () => {
@@ -385,7 +380,7 @@ test.describe.serial('feature preview', () => {
 			});
 
 			await test.step('read the room', async () => {
-				await poHomeChannel.sidepanel.getItemByName(targetChannel).click();
+				await poHomeChannel.sidepanel.getItemLinkByName(targetChannel).click();
 				await poHomeChannel.content.waitForChannel();
 			});
 
@@ -400,28 +395,6 @@ test.describe.serial('feature preview', () => {
 
 				await expect(poHomeChannel.sidepanel.unreadCheckbox).toBeChecked();
 			});
-
-			await user1Page.close();
-		});
-
-		test('should persist sidepanel state after switching admin panel', async ({ page }) => {
-			await page.goto('/home');
-			await poHomeChannel.sidebar.discussionsTeamCollabFilter.click();
-			await poHomeChannel.sidepanel.unreadToggleLabel.click();
-
-			await expect(poHomeChannel.sidepanel.unreadCheckbox).toBeChecked();
-			await expect(poHomeChannel.sidepanel.getSidepanelHeader('Discussions')).toBeVisible();
-
-			await poHomeChannel.navbar.openAdminPanel();
-			await expect(page).toHaveURL(/\/admin/);
-
-			const adminPage = new AdminInfo(page);
-
-			await adminPage.sidebar.btnClose.click();
-			await expect(page).toHaveURL(/\/home/);
-
-			await expect(poHomeChannel.sidepanel.unreadCheckbox).toBeChecked();
-			await expect(poHomeChannel.sidepanel.getSidepanelHeader('Discussions')).toBeVisible();
 		});
 
 		test.describe('sidebar and sidepanel in small viewport', () => {
@@ -429,17 +402,12 @@ test.describe.serial('feature preview', () => {
 				await page.setViewportSize({ width: 640, height: 460 });
 			});
 
-			test('should show button to toggle sidebar/sidepanel', async ({ page }) => {
-				await page.goto('/home');
+			test('should show the toggle button and switch between sidebar and sidepanel', async () => {
+				await poHomeChannel.goto();
 
 				await poHomeChannel.sidebar.waitForDismissal();
 				await expect(poHomeChannel.sidepanel.sidepanel).not.toBeVisible();
 				await expect(poHomeChannel.navbar.btnSidebarToggler()).toBeVisible();
-			});
-
-			test('should toggle sidebar/sidepanel when clicking the button', async ({ page }) => {
-				await page.goto('/home');
-
 				await poHomeChannel.navbar.btnSidebarToggler().click();
 				await poHomeChannel.sidebar.waitForDismissal();
 				await expect(poHomeChannel.sidepanel.sidepanel).toBeVisible();
@@ -447,10 +415,7 @@ test.describe.serial('feature preview', () => {
 				await poHomeChannel.navbar.btnSidebarToggler(true).click();
 				await poHomeChannel.sidebar.waitForDismissal();
 				await expect(poHomeChannel.sidepanel.sidepanel).not.toBeVisible();
-			});
 
-			test('toggle sidebar and sidepanel', async ({ page }) => {
-				await page.goto('/home');
 				await poHomeChannel.navbar.btnSidebarToggler().click();
 
 				await expect(poHomeChannel.sidepanel.sidepanelBackButton).toBeVisible();
@@ -466,8 +431,8 @@ test.describe.serial('feature preview', () => {
 				await expect(poHomeChannel.sidepanel.getSidepanelHeader('Favorites')).toBeVisible();
 			});
 
-			test('should close nav region when clicking outside of it', async ({ page }) => {
-				await page.goto('/home');
+			test('should close navigation on outside click and on opening a room', async ({ page }) => {
+				await poHomeChannel.goto();
 				await poHomeChannel.navbar.btnSidebarToggler().click();
 
 				await expect(poHomeChannel.sidepanel.sidepanel).toBeVisible();
@@ -476,15 +441,12 @@ test.describe.serial('feature preview', () => {
 
 				await expect(poHomeChannel.sidepanel.sidepanel).not.toBeVisible();
 				await poHomeChannel.sidebar.waitForDismissal();
-			});
 
-			test('should close nav region when opening a room', async ({ page }) => {
-				await page.goto('/home');
 				await poHomeChannel.navbar.btnSidebarToggler().click();
 
 				await expect(poHomeChannel.sidepanel.sidepanel).toBeVisible();
 
-				await poHomeChannel.sidepanel.getItemByName(targetChannel).click();
+				await poHomeChannel.sidepanel.getItemLinkByName(targetChannel).click();
 				await poHomeChannel.content.waitForChannel();
 				await expect(poHomeChannel.content.channelHeader).toContainText(targetChannel);
 
@@ -529,10 +491,8 @@ test.describe.serial('feature preview', () => {
 			});
 		});
 
-		test('should open rooms when clicking on sidebar filter', async ({ page }) => {
-			await page.goto('/home');
-
-			await poHomeChannel.waitForHome();
+		test('should open rooms from the sidebar filter and sidepanel item', async ({ page }) => {
+			await poHomeChannel.goto();
 
 			await expect(poHomeChannel.sidebar.channelsList).toBeVisible();
 			await poHomeChannel.sidebar.getFilterItemByName(sidepanelTeam).click({ force: true });
@@ -542,16 +502,6 @@ test.describe.serial('feature preview', () => {
 
 			await expect(poHomeChannel.sidepanel.getTeamItemByName(sidepanelTeam)).toBeVisible();
 			await expect(page).toHaveURL(`/group/${sidepanelTeam}`);
-		});
-
-		test('should open room when clicking on sidepanel item', async ({ page }) => {
-			await page.goto('/home');
-
-			await poHomeChannel.waitForHome();
-			await poHomeChannel.sidebar.getFilterItemByName(sidepanelTeam).click();
-
-			await expect(poHomeChannel.sidepanel.sidepanel).toBeVisible();
-			await expect(poHomeChannel.sidepanel.getSidepanelHeader(sidepanelTeam)).toBeVisible();
 
 			await poHomeChannel.sidepanel.getTeamItemByName(sidepanelTeam).click();
 			await poHomeChannel.content.waitForChannel();
@@ -562,8 +512,7 @@ test.describe.serial('feature preview', () => {
 			const discussionName = faker.string.uuid();
 
 			await test.step('create a direct message with user1', async () => {
-				await page.goto('/home');
-				await poHomeChannel.waitForHome();
+				await poHomeChannel.goto();
 
 				await poHomeChannel.navbar.openChat(Users.user1.data.username);
 				await poHomeChannel.content.waitForChannel();
@@ -598,24 +547,24 @@ test.describe.serial('feature preview', () => {
 				await expect(poHomeChannel.sidepanel.getItemByName(discussionName)).toBeVisible();
 				await expect(poHomeChannel.sidepanel.getItemByName(discussionName)).toContainText('hello');
 
-				await poHomeChannel.sidepanel.getMainRoomByName(Users.user1.data.username).click();
+				await poHomeChannel.sidepanel.getTeamItemByName(Users.user1.data.username).click();
 				await poHomeChannel.content.waitForChannel();
 				await poHomeChannel.content.sendMessage('hello DM');
 
 				await expect(poHomeChannel.content.channelHeader).toContainText(Users.user1.data.username);
 				await expect(page).toHaveURL(/direct/);
-				await expect(poHomeChannel.sidepanel.getMainRoomByName(Users.user1.data.username)).toHaveAttribute('aria-current', 'page');
+				await expect(poHomeChannel.sidepanel.getTeamItemByName(Users.user1.data.username)).toHaveAttribute('aria-current', 'page');
 				await expect(poHomeChannel.sidepanel.getMainRoomByName(Users.user1.data.username)).toContainText('hello DM');
-				await expect(poHomeChannel.sidepanel.getItemByName(discussionName)).not.toHaveAttribute('aria-current');
+				await expect(poHomeChannel.sidepanel.getItemLinkByName(discussionName)).not.toHaveAttribute('aria-current');
 				await expect(poHomeChannel.sidepanel.getItemByName(discussionName)).toContainText('hello');
 
-				await poHomeChannel.sidepanel.getItemByName(discussionName).click();
+				await poHomeChannel.sidepanel.getItemLinkByName(discussionName).click();
 				await poHomeChannel.content.waitForChannel();
 
 				await expect(page).toHaveURL(/group/);
-				await expect(poHomeChannel.sidepanel.getMainRoomByName(Users.user1.data.username)).not.toHaveAttribute('aria-current');
+				await expect(poHomeChannel.sidepanel.getTeamItemByName(Users.user1.data.username)).not.toHaveAttribute('aria-current');
 				await expect(poHomeChannel.sidepanel.getMainRoomByName(Users.user1.data.username)).toContainText('hello DM');
-				await expect(poHomeChannel.sidepanel.getItemByName(discussionName)).toHaveAttribute('aria-current', 'page');
+				await expect(poHomeChannel.sidepanel.getItemLinkByName(discussionName)).toHaveAttribute('aria-current', 'page');
 				await expect(poHomeChannel.sidepanel.getItemByName(discussionName)).toContainText('hello');
 				await expect(poHomeChannel.sidepanel.getSidepanelHeader(Users.user1.data.username)).toBeVisible();
 			});
@@ -623,9 +572,7 @@ test.describe.serial('feature preview', () => {
 
 		test('should not open rooms when clicking on sidebar filters in small viewport', async ({ page }) => {
 			await page.setViewportSize({ width: 640, height: 460 });
-			await page.goto('/home');
-
-			await poHomeChannel.waitForHome();
+			await poHomeChannel.goto();
 
 			await poHomeChannel.sidebar.waitForDismissal();
 			await expect(poHomeChannel.sidepanel.sidepanel).not.toBeVisible();

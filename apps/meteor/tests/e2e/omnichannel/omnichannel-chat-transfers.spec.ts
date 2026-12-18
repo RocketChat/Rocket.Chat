@@ -100,16 +100,13 @@ test.describe('OC - Chat transfers [Monitor role]', () => {
 
 	// Create sessions
 	test.beforeEach(async ({ browser }) => {
-		sessions = [];
-		for (const user of [Users.user1, Users.user2, Users.admin]) {
-			sessions.push(await createAuxContext(browser, user).then(wrapSession));
-		}
+		sessions = await Promise.all([Users.user1, Users.user2, Users.admin].map((user) => createAuxContext(browser, user).then(wrapSession)));
 	});
 
 	test.beforeEach(async ({ page }) => {
 		poOmnichannel = new HomeOmnichannel(page);
 
-		await page.goto('/omnichannel/current');
+		await poOmnichannel.chats.goto();
 	});
 
 	// Close sessions
@@ -236,7 +233,7 @@ test.describe('OC - Chat transfers [Monitor role]', () => {
 			await agentB.poHomeOmnichannel.sidebar.getSidebarItemByName(roomB.fname).click();
 			await expect(
 				agentB.poHomeOmnichannel.content.findSystemMessage(
-					`New Chat Transfer: user3 transferred the chat to user2 with a comment: any_comment`,
+					`New chat transfer: user3 transferred the chat to user2 with a comment: any_comment`,
 				),
 			).toBeVisible();
 			await expect(agentB.poHomeOmnichannel.content.findSystemMessage('left the channel')).toBeVisible();
@@ -280,7 +277,7 @@ test.describe('OC - Chat transfers [Monitor role]', () => {
 			await agentC.poHomeOmnichannel.sidebar.getSidebarItemByName(roomC.fname).click();
 			await expect(
 				agentC.poHomeOmnichannel.content.findSystemMessage(
-					`New Chat Transfer: user3 transferred the chat to RocketChat Internal Admin Test with a comment: any_comment`,
+					`New chat transfer: user3 transferred the chat to RocketChat Internal Admin Test with a comment: any_comment`,
 				),
 			).toBeVisible();
 			await expect(agentC.poHomeOmnichannel.content.findSystemMessage('left the channel')).toBeVisible();
@@ -361,7 +358,7 @@ test.describe('OC - Chat transfers [Manager role]', () => {
 	test.beforeEach(async ({ page }) => {
 		poOmnichannel = new HomeOmnichannel(page);
 
-		await page.goto('/omnichannel/current');
+		await poOmnichannel.chats.goto();
 	});
 
 	// Close sessions
@@ -459,7 +456,7 @@ test.describe('OC - Chat transfers [Manager role]', () => {
 			await agentB.poHomeOmnichannel.sidebar.getSidebarItemByName(roomB.fname).click();
 			await expect(
 				agentB.poHomeOmnichannel.content.findSystemMessage(
-					`New Chat Transfer: user3 transferred the chat to user2 with a comment: any_comment`,
+					`New chat transfer: user3 transferred the chat to user2 with a comment: any_comment`,
 				),
 			).toBeVisible();
 			await expect(agentB.poHomeOmnichannel.content.findSystemMessage('left the channel')).toBeVisible();
@@ -503,7 +500,7 @@ test.describe('OC - Chat transfers [Manager role]', () => {
 			await agentC.poHomeOmnichannel.sidebar.getSidebarItemByName(roomC.fname).click();
 			await expect(
 				agentC.poHomeOmnichannel.content.findSystemMessage(
-					`New Chat Transfer: user3 transferred the chat to RocketChat Internal Admin Test with a comment: any_comment`,
+					`New chat transfer: user3 transferred the chat to RocketChat Internal Admin Test with a comment: any_comment`,
 				),
 			).toBeVisible();
 			await expect(agentC.poHomeOmnichannel.content.findSystemMessage('left the channel')).toBeVisible();

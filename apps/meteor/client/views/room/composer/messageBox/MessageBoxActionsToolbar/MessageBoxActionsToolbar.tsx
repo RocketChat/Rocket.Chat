@@ -2,23 +2,22 @@ import type { IRoom, IMessage } from '@rocket.chat/core-typings';
 import { isTruthy } from '@rocket.chat/tools';
 import { GenericMenu, type GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { MessageComposerAction, MessageComposerActionsDivider } from '@rocket.chat/ui-composer';
-import type { TranslationKey } from '@rocket.chat/ui-contexts';
-import { useTranslation, useLayoutHiddenActions } from '@rocket.chat/ui-contexts';
+import { useLayoutHiddenActions } from '@rocket.chat/ui-contexts';
 import type { MouseEvent } from 'react';
 import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { messageBox } from '../../../../../lib/messageBox';
+import { useChat } from '../../../contexts/ChatContext';
+import { useRoom } from '../../../contexts/RoomContext';
 import { useAudioMessageAction } from './hooks/useAudioMessageAction';
 import { useCreateDiscussionAction } from './hooks/useCreateDiscussionAction';
 import { useFileUploadAction } from './hooks/useFileUploadAction';
+import { useMessageboxAppsActionButtons } from './hooks/useMessageboxAppsActionButtons';
 import { useScheduleMessageAction } from './hooks/useScheduleMessageAction';
 import { useShareLocationAction } from './hooks/useShareLocationAction';
 import { useTimestampAction } from './hooks/useTimestampAction';
 import { useVideoMessageAction } from './hooks/useVideoMessageAction';
-import { useWebdavActions } from './hooks/useWebdavActions';
-import { useMessageboxAppsActionButtons } from '../../../../../hooks/useMessageboxAppsActionButtons';
-import { messageBox } from '../../../../../lib/messageBox';
-import { useChat } from '../../../contexts/ChatContext';
-import { useRoom } from '../../../contexts/RoomContext';
 
 export type MessageBoxActionsToolbarProps = {
 	canSend: boolean;
@@ -46,7 +45,7 @@ const MessageBoxActionsToolbar = ({
 	isMicrophoneDenied,
 	isEditing = false,
 }: MessageBoxActionsToolbarProps) => {
-	const t = useTranslation();
+	const { t } = useTranslation();
 	const chatContext = useChat();
 
 	if (!chatContext) {
@@ -60,7 +59,6 @@ const MessageBoxActionsToolbar = ({
 	const audioMessageAction = useAudioMessageAction(disableBasicActions || isMicrophoneDenied, isMicrophoneDenied);
 	const videoMessageAction = useVideoMessageAction(disableBasicActions);
 	const fileUploadAction = useFileUploadAction(disableBasicActions);
-	const webdavActions = useWebdavActions(disableBasicActions);
 	const createDiscussionAction = useCreateDiscussionAction(disableBasicActions, room);
 	const shareLocationAction = useShareLocationAction(disableBasicActions, room, tmid);
 	const timestampAction = useTimestampAction(!canSend || isRecording, chatContext.composer);
@@ -77,7 +75,6 @@ const MessageBoxActionsToolbar = ({
 		...(!isHidden(hiddenActions, shareLocationAction) && { shareLocationAction }),
 		...(timestampAction && !isHidden(hiddenActions, timestampAction) && { timestampAction }),
 		...(scheduleMessageAction && !isHidden(hiddenActions, scheduleMessageAction) && { scheduleMessageAction }),
-		...(!hiddenActions.includes('webdav-add') && webdavActions && { webdavActions }),
 	};
 
 	const featured = [];
@@ -101,10 +98,6 @@ const MessageBoxActionsToolbar = ({
 		createNew.push(allActions.videoMessageAction);
 	} else {
 		featured.push(allActions.audioMessageAction, allActions.videoMessageAction, allActions.fileUploadAction);
-	}
-
-	if (allActions.webdavActions) {
-		createNew.push(...allActions.webdavActions);
 	}
 
 	share.push(allActions.shareLocationAction);
@@ -135,7 +128,7 @@ const MessageBoxActionsToolbar = ({
 			}));
 
 		return {
-			title: t(name as TranslationKey),
+			title: t(name),
 			items: items || [],
 		};
 	});

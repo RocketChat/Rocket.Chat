@@ -1,6 +1,6 @@
-/* eslint-disable react-hooks/rules-of-hooks */
-import { use } from './Middleware';
 import { settings } from './cached';
+/* oxlint-disable react-hooks/rules-of-hooks */
+import { use } from './Middleware';
 
 const getProcessingTimeInMS = (time: [number, number]): number => time[0] * 1000 + time[1] / 1e6;
 

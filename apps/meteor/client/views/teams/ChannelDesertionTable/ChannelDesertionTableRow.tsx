@@ -1,10 +1,10 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
-import { Box, CheckBox, Icon, Margins } from '@rocket.chat/fuselage';
+import { CheckBox, Icon } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
-import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
+import { GenericTableRow, GenericTableCell, useFormatDateAndTime } from '@rocket.chat/ui-client';
 import { useId } from 'react';
 
-import { useFormatDateAndTime } from '../../../hooks/useFormatDateAndTime';
+import ChannelSelectionCell from '../layout/ChannelSelectionCell';
 
 export type ChannelDesertionTableRowProps = {
 	onChange: (room: Serialized<IRoom> & { isLastOwner?: boolean }) => void;
@@ -21,17 +21,18 @@ const ChannelDesertionTableRow = ({ room, onChange, selected, lastOwnerWarning }
 
 	return (
 		<GenericTableRow action>
-			<GenericTableCell maxWidth='x300' withTruncatedText>
-				<CheckBox id={checkboxId} checked={selected} onChange={handleChange} disabled={isLastOwner} />
-				<Box is='label' htmlFor={checkboxId} style={{ cursor: isLastOwner ? undefined : 'pointer' }}>
-					<Margins inline={8}>
-						<Icon name={room.t === 'p' ? 'hashtag-lock' : 'hashtag'} />
-						{fname ?? name}
-						{isLastOwner && <Icon size='x16' name='info-circled' color='status-font-on-danger' title={lastOwnerWarning} />}
-					</Margins>
-				</Box>
+			<GenericTableCell truncate>
+				<ChannelSelectionCell
+					checkbox={<CheckBox id={checkboxId} checked={selected} onChange={handleChange} disabled={isLastOwner} />}
+					checkboxId={checkboxId}
+					icon={<Icon name={room.t === 'p' ? 'hashtag-lock' : 'hashtag'} />}
+					addon={isLastOwner && <Icon size='x16' name='info-circled' color='danger' title={lastOwnerWarning} />}
+					disabled={isLastOwner}
+				>
+					{fname ?? name}
+				</ChannelSelectionCell>
 			</GenericTableCell>
-			<GenericTableCell align='end' withTruncatedText>
+			<GenericTableCell align='end' truncate>
 				{formatDate(ts)}
 			</GenericTableCell>
 		</GenericTableRow>

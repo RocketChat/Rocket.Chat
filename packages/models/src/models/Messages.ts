@@ -30,11 +30,11 @@ import type {
 	WithId,
 } from 'mongodb';
 
-import { BaseRaw } from './BaseRaw';
 import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<IMessage>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IMessage>>) {
 		super(db, 'message', trash);
 	}
 
@@ -132,14 +132,13 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		return this.findPaginated<T, O>(query, options);
 	}
 
-	findDiscussionsByRoomAndText<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		rid: IRoom['_id'],
+	findDiscussionsByIdsAndText<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		drids: IRoom['_id'][],
 		text: string,
 		options?: O,
 	): FindPaginated<FindCursor<DocumentWithProjection<T, O>>> {
 		const query: Filter<IMessage> = {
-			rid,
-			drid: { $exists: true },
+			drid: { $in: drids },
 			msg: new RegExp(escapeRegExp(text), 'i'),
 		};
 
@@ -235,7 +234,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		const params = [...firstParams, group, project, sort];
 		if (onlyCount) {
 			params.push({ $count: 'total' });
-			return this.col.aggregate<{ total: number }>(params, { readPreference: readSecondaryPreferred() });
+			return this.aggregate<{ total: number }>(params, { readPreference: readSecondaryPreferred() });
 		}
 		if (options.offset) {
 			params.push({ $skip: options.offset });
@@ -243,7 +242,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate<{ _id: string | null; numberOfTransferredRooms: number }>(params, {
+		return this.aggregate<{ _id: string | null; numberOfTransferredRooms: number }>(params, {
 			allowDiskUse: true,
 			readPreference: readSecondaryPreferred(),
 		});
@@ -324,7 +323,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate(params, { allowDiskUse: true, readPreference: readSecondaryPreferred() }).toArray();
+		return this.aggregate(params, { allowDiskUse: true, readPreference: readSecondaryPreferred() }).toArray();
 	}
 
 	findLivechatClosedMessages<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -428,41 +427,37 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	}
 
 	async countRoomsWithStarredMessages(options: AggregateOptions): Promise<number> {
-		const queryResult = await this.col
-			.aggregate<{ _id: null; total: number }>(
-				[
-					{ $match: { 'starred._id': { $exists: true } } },
-					{ $group: { _id: '$rid' } },
-					{
-						$group: {
-							_id: null,
-							total: { $sum: 1 },
-						},
+		const queryResult = await this.aggregate<{ _id: null; total: number }>(
+			[
+				{ $match: { 'starred._id': { $exists: true } } },
+				{ $group: { _id: '$rid' } },
+				{
+					$group: {
+						_id: null,
+						total: { $sum: 1 },
 					},
-				],
-				options,
-			)
-			.next();
+				},
+			],
+			options,
+		).next();
 
 		return queryResult?.total || 0;
 	}
 
 	async countRoomsWithMessageType(type: IMessage['t'], options: AggregateOptions): Promise<number> {
-		const queryResult = await this.col
-			.aggregate<{ _id: null; total: number }>(
-				[
-					{ $match: { t: type } },
-					{ $group: { _id: '$rid' } },
-					{
-						$group: {
-							_id: null,
-							total: { $sum: 1 },
-						},
+		const queryResult = await this.aggregate<{ _id: null; total: number }>(
+			[
+				{ $match: { t: type } },
+				{ $group: { _id: '$rid' } },
+				{
+					$group: {
+						_id: null,
+						total: { $sum: 1 },
 					},
-				],
-				options,
-			)
-			.next();
+				},
+			],
+			options,
+		).next();
 
 		return queryResult?.total || 0;
 	}
@@ -472,21 +467,19 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	}
 
 	async countRoomsWithPinnedMessages(options: AggregateOptions): Promise<number> {
-		const queryResult = await this.col
-			.aggregate<{ _id: null; total: number }>(
-				[
-					{ $match: { pinned: true } },
-					{ $group: { _id: '$rid' } },
-					{
-						$group: {
-							_id: null,
-							total: { $sum: 1 },
-						},
+		const queryResult = await this.aggregate<{ _id: null; total: number }>(
+			[
+				{ $match: { pinned: true } },
+				{ $group: { _id: '$rid' } },
+				{
+					$group: {
+						_id: null,
+						total: { $sum: 1 },
 					},
-				],
-				options,
-			)
-			.next();
+				},
+			],
+			options,
+		).next();
 
 		return queryResult?.total || 0;
 	}
@@ -575,7 +568,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	}
 
 	removeByRoomId(roomId: string): Promise<DeleteResult> {
-		return this.deleteMany({ rid: roomId });
+		return this.deleteMany({ rid: roomId }, { bulkTrash: true });
 	}
 
 	setReactions(messageId: string, reactions: IMessage['reactions']): Promise<UpdateResult> {
@@ -683,6 +676,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		ts: Filter<IMessage>['ts'],
 		users: string[] = [],
 		ignoreThreads = true,
+		excludeIds: string[] = [],
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>> {
 		const query: Filter<IMessage> = {
@@ -700,6 +694,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			...(ignoreThreads ? { tmid: { $exists: false }, tcount: { $exists: false } } : {}),
 			...(ignoreDiscussion ? { drid: { $exists: false } } : {}),
 			...(users.length ? { 'u.username': { $in: users } } : {}),
+			...(excludeIds.length ? { _id: { $nin: excludeIds } } : {}),
 		};
 
 		return this.find<T, O>(query, options);
@@ -796,6 +791,25 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		};
 
 		return this.find<T, O>(query, options);
+	}
+
+	findDiscussionRoomIdsContainingTypes(types: MessageTypesValues[]): Promise<IRoom['_id'][]> {
+		return this.aggregate<{ _id: IRoom['_id'] }>([
+			{ $match: { t: { $in: types } } },
+			{ $group: { _id: '$rid' } },
+			{
+				$lookup: {
+					from: 'rocketchat_room',
+					localField: '_id',
+					foreignField: '_id',
+					pipeline: [{ $match: { prid: { $exists: true } } }, { $project: { _id: 1 } }],
+					as: 'discussion',
+				},
+			},
+			{ $match: { discussion: { $ne: [] } } },
+		])
+			.map(({ _id }) => _id)
+			.toArray();
 	}
 
 	countVisibleByRoomIdContainingTypes(roomId: string, types: MessageTypesValues[]): Promise<number> {
@@ -1042,6 +1056,22 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		const query = {
 			rid,
 			_id: messageId,
+		};
+
+		return this.findOne<T, O>(query, options);
+	}
+
+	findOneVisibleByRoomIdAndMessageId<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		rid: string,
+		messageId: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null> {
+		const query = {
+			rid,
+			_id: messageId,
+			_hidden: {
+				$ne: true,
+			},
 		};
 
 		return this.findOne<T, O>(query, options);
@@ -1366,7 +1396,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	// REMOVE
 
 	removeByRoomIds(rids: string[]): Promise<DeleteResult> {
-		return this.deleteMany({ rid: { $in: rids } });
+		return this.deleteMany({ rid: { $in: rids } }, { bulkTrash: true });
 	}
 
 	findThreadsByRoomIdPinnedTimestampAndUsers<
@@ -1409,11 +1439,13 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		limit: number,
 		users: string[] = [],
 		ignoreThreads = true,
+		excludeIds: string[] = [],
 	): Promise<string[]> {
 		const query: Filter<IMessage> = {
 			rid,
 			ts,
 			...(users.length > 0 && { 'u.username': { $in: users } }),
+			...(excludeIds.length > 0 && { _id: { $nin: excludeIds } }),
 		};
 
 		if (ignorePinned) {
@@ -1448,7 +1480,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		users: string[] = [],
 		ignoreThreads = true,
 		selectedMessageIds: string[] = [],
-	): Promise<number> {
+	): Promise<{ count: number; deletedIds: string[] }> {
 		const query: Filter<IMessage> = {
 			rid,
 			ts,
@@ -1468,30 +1500,35 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			query.tcount = { $exists: false };
 		}
 
-		const notCountedMessages = await this.countDocuments(
-			{
-				...query,
-				$or: [{ _hidden: true }, { editedAt: { $exists: true }, editedBy: { $exists: true }, t: 'rm' }],
-			},
-			{ ...(limit ? { limit } : {}) },
-		);
+		const notCountedMessages = await this.countDocuments({
+			...query,
+			...(limit && { _id: { $in: selectedMessageIds } }),
+			$or: [{ _hidden: true }, { editedAt: { $exists: true }, editedBy: { $exists: true }, t: 'rm' }],
+		});
+
+		const deletedIds: string[] = [];
+		const onTrash = ({ _id }: IMessage) => deletedIds.push(_id);
 
 		if (!limit) {
-			const count = (await this.deleteMany(query)).deletedCount - notCountedMessages;
+			const count = (await this.deleteMany(query, { onTrash })).deletedCount - notCountedMessages;
 
-			return count;
+			return { count, deletedIds };
 		}
 
 		const count =
 			(
-				await this.deleteMany({
-					_id: {
-						$in: selectedMessageIds,
+				await this.deleteMany(
+					{
+						...query,
+						_id: {
+							$in: selectedMessageIds,
+						},
 					},
-				})
+					{ bulkTrash: true, onTrash },
+				)
 			).deletedCount - notCountedMessages;
 
-		return count;
+		return { count, deletedIds };
 	}
 
 	removeByUserId(userId: string): Promise<DeleteResult> {
@@ -1653,6 +1690,23 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		);
 	}
 
+	async incDiscussionMetadata(room: Pick<IRoom, '_id' | 'lm'>, dcountInc: number): Promise<null | WithId<IMessage>> {
+		const { _id: drid, lm: dlm } = room;
+
+		return this.findOneAndUpdate(
+			{ drid },
+			[
+				{
+					$set: {
+						dcount: { $max: [0, { $add: [{ $ifNull: ['$dcount', 0] }, dcountInc] }] },
+						...(dlm && { dlm: { $max: ['$dlm', dlm] } }),
+					},
+				},
+			],
+			{ returnDocument: 'after' },
+		);
+	}
+
 	// //////////////////////////////////////////////////////////////////
 	// threads
 
@@ -1803,6 +1857,56 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			{
 				$set: {
 					attachments: setAttachments,
+				},
+			},
+		]);
+	}
+
+	findByDiscussionIdsOrQuotingInRoomIds<
+		T extends Document = IMessage,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(drids: IRoom['_id'][], messageLinkPattern: string, options?: O): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>(
+			{ $or: [{ drid: { $in: drids } }, { 'rid': { $in: drids }, 'attachments.message_link': { $regex: messageLinkPattern } }] },
+			options,
+		);
+	}
+
+	replaceQuotedFileAttachmentsByMessageIds(_ids: string[], messageLinkPattern: string, replaceWith: MessageAttachment) {
+		return this.updateMany({ _id: { $in: _ids } }, [
+			{
+				$set: {
+					attachments: {
+						$map: {
+							input: '$attachments',
+							as: 'att',
+							in: {
+								$cond: [
+									{
+										$and: [
+											{ $isArray: '$$att.attachments' },
+											{ $regexMatch: { input: { $ifNull: ['$$att.message_link', ''] }, regex: messageLinkPattern } },
+										],
+									},
+									{
+										$mergeObjects: [
+											'$$att',
+											{
+												attachments: {
+													$map: {
+														input: '$$att.attachments',
+														as: 'nested',
+														in: { $cond: [{ $eq: ['$$nested.type', 'file'] }, replaceWith, '$$nested'] },
+													},
+												},
+											},
+										],
+									},
+									'$$att',
+								],
+							},
+						},
+					},
 				},
 			},
 		]);

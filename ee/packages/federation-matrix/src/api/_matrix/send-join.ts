@@ -1,6 +1,6 @@
-import { federationSDK } from '@rocket.chat/federation-sdk';
+import { ROOM_ID_REGEX, federationSDK } from '@rocket.chat/federation-sdk';
 import { Router } from '@rocket.chat/http-router';
-import { ajv } from '@rocket.chat/rest-typings/dist/v1/Ajv';
+import { ajv } from '@rocket.chat/rest-typings';
 
 import { canAccessResourceMiddleware } from '../middlewares/canAccessResource';
 
@@ -12,8 +12,8 @@ const UsernameSchema = {
 
 const RoomIdSchema = {
 	type: 'string',
-	pattern: '^![A-Za-z0-9_=\\/.+-]+:(.+)$',
-	description: 'Matrix room ID in format !room:server.com',
+	pattern: ROOM_ID_REGEX.source,
+	description: 'Matrix room ID: !opaque:server.com, or !hash of the create event from room version 12',
 };
 
 const EventIdSchema = {
@@ -79,7 +79,7 @@ const SendJoinEventSchema = {
 			required: ['membership'],
 		},
 	},
-	required: ['type', 'state_key', 'sender', 'origin', 'origin_server_ts', 'content'],
+	required: ['type', 'state_key', 'sender', 'origin_server_ts', 'content'],
 };
 
 const isSendJoinEventProps = ajv.compile(SendJoinEventSchema);
@@ -117,6 +117,8 @@ const SendJoinResponseSchema = {
 const isSendJoinResponseProps = ajv.compile(SendJoinResponseSchema);
 
 export const getMatrixSendJoinRoutes = () => {
+	// PUT /_matrix/federation/v2/send_join/{roomId}/{eventId}
+	// https://spec.matrix.org/v1.19/server-server-api/#put_matrixfederationv2send_joinroomideventid
 	return new Router('/federation').put(
 		'/v2/send_join/:roomId/:stateKey',
 		{
