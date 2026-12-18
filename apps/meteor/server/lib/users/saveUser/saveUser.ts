@@ -13,7 +13,6 @@ import { passwordPolicy } from '../../auth/passwordPolicy';
 import { hasPermissionAsync } from '../../authorization/hasPermission';
 import { callbacks } from '../../callbacks';
 import { notifyOnUserChange } from '../../notifyListener';
-import { shouldBreakInVersion } from '../../shouldBreakInVersion';
 import { resolveUsersByUsernames } from '../../statusVisibility/resolveUsers';
 import { saveCustomFields } from '../saveCustomFields';
 import { saveUserIdentity } from '../saveUserIdentity';
@@ -25,8 +24,6 @@ import { sendPasswordEmail } from './sendUserEmail';
 import { setPasswordUpdater } from './setPasswordUpdater';
 import { validateUserData } from './validateUserData';
 import { validateUserEditing } from './validateUserEditing';
-
-const isBroken = shouldBreakInVersion('9.0.0');
 
 export type SaveUserData = {
 	_id?: IUser['_id'];
@@ -378,16 +375,4 @@ const _saveUser = (session?: ClientSession) =>
 		return true;
 	};
 
-export const saveUser = (() => {
-	if (!process.env.DEBUG_DISABLE_USER_AUDIT) {
-		return wrapInSessionTransaction(_saveUser);
-	}
-
-	if (isBroken) {
-		throw new Error('DEBUG_DISABLE_USER_AUDIT flag is deprecated and should be removed');
-	}
-	const saveUserNoSession = _saveUser();
-	return function saveUser(userId: IUser['_id'], userData: SaveUserData, _options?: any) {
-		return saveUserNoSession(userId, userData);
-	};
-})();
+export const saveUser = wrapInSessionTransaction(_saveUser);
