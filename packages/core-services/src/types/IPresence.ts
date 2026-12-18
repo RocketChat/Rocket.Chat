@@ -16,6 +16,7 @@ export interface IPresence extends IServiceClass {
 	updateConnection(uid: string, connectionId: string): Promise<{ uid: string; connectionId: string } | undefined>;
 	removeLostConnections(nodeID: string): Promise<string[]>;
 	setStatus(userId: string, status: UserStatus, statusText?: string, statusExpiresAt?: Date): Promise<boolean>;
+	setOwnStatus(userId: string, status?: UserStatus, statusText?: string): Promise<boolean>;
 	setActiveState(
 		userId: string,
 		newState: Pick<IUser, 'statusDefault' | 'statusSource' | 'statusText' | 'statusExpiresAt' | 'statusId'>,

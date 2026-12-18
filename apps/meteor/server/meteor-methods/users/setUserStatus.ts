@@ -1,10 +1,9 @@
 import { Presence, ClientSafeError } from '@rocket.chat/core-services';
-import { UserStatus, type IUser } from '@rocket.chat/core-typings';
+import type { IUser } from '@rocket.chat/core-typings';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
 import { Meteor } from 'meteor/meteor';
 
 import { limitMethodPerUser } from '../../lib/rateLimiting/ddpRateLimiter';
-import { settings } from '../../settings';
 
 declare module '@rocket.chat/ddp-client' {
 	interface ServerMethods {
@@ -17,21 +16,7 @@ export const setUserStatusMethod = async (
 	statusType: IUser['status'],
 	statusText: IUser['statusText'],
 ): Promise<void> => {
-	if (statusText != null && !settings.get('Accounts_AllowUserStatusMessageChange')) {
-		throw new ClientSafeError('error-not-allowed', 'Not allowed', {
-			method: 'setUserStatus',
-		});
-	}
-
-	const effectiveStatus = statusType || user.statusDefault || UserStatus.ONLINE;
-
-	if (effectiveStatus === UserStatus.OFFLINE && !settings.get('Accounts_AllowInvisibleStatusOption')) {
-		throw new ClientSafeError('error-status-not-allowed', 'Invisible status is disabled', {
-			method: 'setUserStatus',
-		});
-	}
-
-	await Presence.setStatus(user._id, effectiveStatus, statusText);
+	await Presence.setOwnStatus(user._id, statusType, statusText);
 };
 
 Meteor.methods<ServerMethods>({
