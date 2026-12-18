@@ -25,7 +25,7 @@ export default {
 				severity: 'debug',
 				method: 'app:checkPostMessageSent',
 				timestamp: '2025-06-02T13:06:43.777Z',
-				args: ["'checkPostMessageSent' was successfully called!"],
+				args: ["'checkPostMessageSent' was successfully called! The result is:", 'false'],
 			},
 		],
 		startTime: '2025-06-02T13:06:43.771Z',
