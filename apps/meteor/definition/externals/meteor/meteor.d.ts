@@ -26,7 +26,7 @@ declare module 'meteor/meteor' {
 		}
 
 		const server: {
-			options: { disconnectGracePeriod: number };
+			onConnectionHook: { each(iterator: (callback: (connection: unknown) => void) => boolean): void };
 		};
 
 		function userAsync(): Promise<IUser | null>;
