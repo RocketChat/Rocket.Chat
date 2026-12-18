@@ -524,6 +524,11 @@ export default defineConfig({
 			...Object.fromEntries(serverRoutes.map((route) => [route, proxyTo()])),
 			'/websocket': proxyTo({ ws: true }),
 			'/sockjs': proxyTo({ ws: true }),
+			// Only the consent's POST reaches the server; GET and HEAD stay with the web client.
+			'/oauth/authorize': {
+				...proxyTo(),
+				bypass: (req: { method?: string; url?: string }) => (req.method === 'GET' || req.method === 'HEAD' ? req.url : undefined),
+			},
 		},
 	},
 	build: {
