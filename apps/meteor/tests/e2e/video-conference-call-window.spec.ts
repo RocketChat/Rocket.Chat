@@ -238,8 +238,8 @@ test.describe('video conference call window', () => {
 		});
 
 		await test.step('cancelling closes the window', async () => {
-			await callWindow.btnCancel.click();
-			await expect.poll(() => callWindow.page.isClosed()).toBe(true);
+			await Promise.all([callWindow.page.waitForEvent('close'), callWindow.btnCancel.click()]);
+			expect(callWindow.page.isClosed()).toBe(true);
 		});
 
 		await test.step('no conference message was posted', async () => {

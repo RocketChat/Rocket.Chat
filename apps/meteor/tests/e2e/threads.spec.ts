@@ -44,10 +44,9 @@ test.describe.serial('Threads', () => {
 		await expect(poHomeChannel.threadComposer.inputMessage).toHaveValue('thread reply to edit after load');
 	});
 
-	test('expect thread message preview if alsoSendToChannel checkbox is checked', async ({ page }) => {
-		await poHomeChannel.gotoChannel(targetChannel.name);
-		await poHomeChannel.content.sendMessage('this is a message for reply');
-		await poHomeChannel.content.openReplyInThread();
+	test('expect thread message preview if alsoSendToChannel checkbox is checked', async ({ page, api }) => {
+		const parentId = await sendMessage(api, targetChannel._id, 'this is a message for reply');
+		await poHomeChannel.gotoChannelThread(targetChannel.name, parentId);
 
 		await expect(page).toHaveURL(/.*thread/);
 
