@@ -1,10 +1,10 @@
 import { faker } from '@faker-js/faker';
-import type { APIRequestContext, Browser, Page } from '@playwright/test';
+import type { APIRequestContext } from '@playwright/test';
 
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
 import { CreateNewDiscussionModal } from './page-objects/fragments';
-import { createTargetChannelAndReturnFullRoom } from './utils';
+import { createTargetChannelAndReturnFullRoom, deleteChannel } from './utils';
 import { sendMessageFromUser } from './utils/sendMessage';
 import { test, expect } from './utils/test';
 
@@ -148,67 +148,65 @@ test.describe.serial('channel-management', () => {
 	});
 
 	test.describe.serial('cross user tests', () => {
-		let user1Page: Page | undefined;
-		const openAsUser1 = async (browser: Browser, name = targetChannel) => {
-			user1Page = await browser.newPage({ storageState: Users.user1.state });
-			const channel = new HomeChannel(user1Page);
-			await channel.gotoChannel(name);
-			return channel;
-		};
-
 		const sendAsUser1 = async (request: APIRequestContext, text: string, threadId?: string): Promise<string> => {
 			const { success, message } = await sendMessageFromUser(request, Users.user1, channelId, text, threadId);
 			expect(success).toBe(true);
 			return message._id;
 		};
 
-		test.afterEach(async () => {
-			await user1Page?.close();
-			user1Page = undefined;
-		});
+		test.describe(() => {
+			let user1Channel: HomeChannel;
 
-		test('mute and unmute user1 while they have the channel open', async ({ browser }) => {
-			const [user1Channel] = await Promise.all([openAsUser1(browser), poHomeChannel.gotoChannel(targetChannel)]);
-			await poHomeChannel.roomToolbar.openMembersTab();
-			await poHomeChannel.tabs.members.showAllUsers();
-			await poHomeChannel.tabs.members.muteUser('user1');
+			test.beforeAll(async ({ browser }) => {
+				user1Channel = new HomeChannel(await browser.newPage({ storageState: Users.user1.state }));
+				await user1Channel.gotoChannel(targetChannel);
+			});
 
-			await expect(poHomeChannel.content.getSystemMessageByText('muted user1')).toBeVisible();
+			test.afterAll(async () => {
+				await user1Channel?.page.close();
+			});
 
-			await expect(user1Channel.composer.readOnlyFooter).toBeVisible();
+			test.beforeEach(async () => {
+				await poHomeChannel.gotoChannel(targetChannel);
+				await poHomeChannel.roomToolbar.openMembersTab();
+				await poHomeChannel.tabs.members.showAllUsers();
+			});
 
-			await poHomeChannel.tabs.members.unmuteUser('user1');
+			test('mute and unmute user1 while they have the channel open', async () => {
+				await poHomeChannel.tabs.members.muteUser('user1');
 
-			await expect(poHomeChannel.content.getSystemMessageByText('unmuted user1')).toBeVisible();
+				await expect(poHomeChannel.content.getSystemMessageByText('muted user1')).toBeVisible();
 
-			await expect(user1Channel.composer.inputMessage).toBeVisible();
-		});
+				await expect(user1Channel.composer.readOnlyFooter).toBeVisible();
 
-		test('should set user1 as moderator', async ({ browser }) => {
-			const [user1Channel] = await Promise.all([openAsUser1(browser), poHomeChannel.gotoChannel(targetChannel)]);
-			await poHomeChannel.roomToolbar.openMembersTab();
-			await poHomeChannel.tabs.members.showAllUsers();
-			await poHomeChannel.tabs.members.setUserAsModerator('user1');
+				await poHomeChannel.tabs.members.unmuteUser('user1');
 
-			await expect(poHomeChannel.content.getSystemMessageByText('set user1 as moderator')).toBeVisible();
+				await expect(poHomeChannel.content.getSystemMessageByText('unmuted user1')).toBeVisible();
 
-			await user1Channel.roomToolbar.openRoomInfo();
-			await expect(user1Channel.tabs.room.btnEdit).toBeVisible();
-		});
+				await expect(user1Channel.composer.inputMessage).toBeVisible();
+			});
 
-		test('should set user1 as owner', async ({ browser }) => {
-			const [user1Channel] = await Promise.all([openAsUser1(browser), poHomeChannel.gotoChannel(targetChannel)]);
-			await poHomeChannel.roomToolbar.openMembersTab();
-			await poHomeChannel.tabs.members.showAllUsers();
-			await poHomeChannel.tabs.members.setUserAsOwner('user1');
+			test('should set user1 as moderator', async () => {
+				await poHomeChannel.tabs.members.setUserAsModerator('user1');
 
-			await expect(poHomeChannel.content.getSystemMessageByText('set user1 as owner')).toBeVisible();
+				await expect(poHomeChannel.content.getSystemMessageByText('set user1 as moderator')).toBeVisible();
 
-			await user1Channel.roomToolbar.openRoomInfo();
+				await user1Channel.roomToolbar.openRoomInfo();
+				await expect(user1Channel.tabs.room.btnEdit).toBeVisible();
+				await user1Channel.tabs.room.close();
+			});
 
-			await user1Channel.tabs.room.btnMore.click();
+			test('should set user1 as owner', async () => {
+				await poHomeChannel.tabs.members.setUserAsOwner('user1');
 
-			await expect(user1Channel.tabs.room.optionDelete).toBeVisible();
+				await expect(poHomeChannel.content.getSystemMessageByText('set user1 as owner')).toBeVisible();
+
+				await user1Channel.roomToolbar.openRoomInfo();
+
+				await user1Channel.tabs.room.btnMore.click();
+
+				await expect(user1Channel.tabs.room.optionDelete).toBeVisible();
+			});
 		});
 
 		test('should ignore user1 messages', async ({ page, request }) => {
@@ -217,6 +215,7 @@ test.describe.serial('channel-management', () => {
 			await poHomeChannel.tabs.members.showAllUsers();
 			await poHomeChannel.tabs.members.ignoreUser('user1');
 			await poHomeChannel.toastMessage.waitForDisplay({ type: 'success', message: 'User has been ignored' });
+			await poHomeChannel.toastMessage.dismissToast();
 
 			await poHomeChannel.tabs.members.userInfo.openMoreActions();
 			await expect(poHomeChannel.tabs.members.userInfo.menu.getMenuItem('Unignore')).toBeVisible();
@@ -289,13 +288,22 @@ test.describe.serial('channel-management', () => {
 			await expect(poHomeChannel.content.lastUserMessageBody).toContainText('message after being unignored');
 		});
 
-		test('should readOnlyChannel show join button', async ({ browser }) => {
-			await poHomeChannel.gotoChannel(targetChannel);
-			const channelName = faker.string.uuid();
-			await poHomeChannel.navbar.createNew('Channel', channelName, { private: false, readOnly: true });
+		test.describe(() => {
+			test.use({ storageState: Users.user1.state });
 
-			const channel = await openAsUser1(browser, channelName);
-			await expect(channel.page.getByRole('button', { name: 'Join', exact: true })).toBeVisible();
+			test('should readOnlyChannel show join button', async ({ page, api }) => {
+				const { channel } = await createTargetChannelAndReturnFullRoom(api, { readOnly: true });
+				if (!channel.name) {
+					throw new Error('Expected a named read-only channel');
+				}
+				try {
+					expect(channel.ro).toBe(true);
+					await poHomeChannel.gotoChannel(channel.name);
+					await expect(page.getByRole('button', { name: 'Join', exact: true })).toBeVisible();
+				} finally {
+					await deleteChannel(api, channel.name);
+				}
+			});
 		});
 	});
 });
