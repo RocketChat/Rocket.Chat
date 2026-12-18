@@ -24,17 +24,16 @@ function splitArray<T, U>(arr: [...T[], U]): [T[], U] {
 }
 
 function coerceDatesToStrings(obj: unknown): unknown {
+	if (obj instanceof Date) {
+		return obj.toISOString();
+	}
 	if (Array.isArray(obj)) {
 		return obj.map(coerceDatesToStrings);
 	}
 	if (obj && typeof obj === 'object') {
 		const newObj: Record<string, unknown> = {};
 		for (const [key, value] of Object.entries(obj)) {
-			if (value instanceof Date) {
-				newObj[key] = value.toISOString();
-			} else {
-				newObj[key] = coerceDatesToStrings(value);
-			}
+			newObj[key] = coerceDatesToStrings(value);
 		}
 		return newObj;
 	}
