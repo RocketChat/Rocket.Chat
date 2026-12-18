@@ -102,6 +102,7 @@ export async function pinMessage(message: IMessage, userId: string, pinnedAt?: D
 	return Message.saveSystemMessage(pinMessageType, originalMessage.rid, '', me, {
 		attachments: [
 			{
+				id: originalMessage._id,
 				text: originalMessage.msg,
 				author_name: originalMessage.u.username,
 				author_icon: getUserAvatarURL(originalMessage.u.username),

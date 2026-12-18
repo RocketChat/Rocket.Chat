@@ -3629,6 +3629,29 @@ describe('[Chat]', () => {
 		});
 	});
 
+	describe('pin notice of a deleted message', () => {
+		let room: IRoom;
+
+		before(async () => {
+			await Promise.all([updateSetting('Message_AllowPinning', true), updatePermission('pin-message', ['owner', 'moderator', 'admin'])]);
+			room = (await createRoom({ type: 'c', name: `chat.api-pin-notice-${Date.now()}` })).body.channel;
+		});
+
+		after(() => deleteRoom({ type: 'c', roomId: room._id }));
+
+		it('should clear the pin notice attachments when the pinned message is deleted', async () => {
+			const original: IMessage = (await sendMessage({ message: { rid: room._id, msg: 'pinned then deleted' } }).expect(200)).body.message;
+			const notice: IMessage = (await pinMessage({ msgId: original._id }).expect(200)).body.message;
+			expect(notice.attachments).to.have.lengthOf(1);
+
+			await deleteMessage({ roomId: room._id, msgId: original._id }).expect(200);
+
+			const noticeAfter = await getMessageById({ msgId: notice._id });
+			expect(noticeAfter).to.have.property('t', 'message_pinned');
+			expect(noticeAfter.attachments).to.deep.equal([]);
+		});
+	});
+
 	describe('[/chat.unStarMessage]', () => {
 		after(() => updateSetting('Message_AllowStarring', true));
 
