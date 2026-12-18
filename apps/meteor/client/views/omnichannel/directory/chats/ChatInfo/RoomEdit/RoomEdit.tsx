@@ -31,7 +31,7 @@ type RoomEditFormData = {
 
 export type RoomEditProps = {
 	room: Serialized<IOmnichannelRoom>;
-	visitor: Serialized<ILivechatVisitor>;
+	visitor: Serialized<Omit<ILivechatVisitor, 'token'>>;
 	reload?: () => void;
 	reloadInfo?: () => void;
 	onClose: () => void;

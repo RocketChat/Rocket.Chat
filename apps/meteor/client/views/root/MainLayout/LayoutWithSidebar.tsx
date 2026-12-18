@@ -1,4 +1,3 @@
-import { Box } from '@rocket.chat/fuselage';
 import { FeaturePreview, FeaturePreviewOff, FeaturePreviewOn, useFeaturePreview } from '@rocket.chat/ui-client';
 import type { IRouterPaths } from '@rocket.chat/ui-contexts';
 import { useLayout, useSetting, useCurrentRoutePath, useRouter } from '@rocket.chat/ui-contexts';
@@ -12,7 +11,8 @@ import SidebarRailHeader from '../../../sidebar/SidebarRail/SidebarRailHeader';
 import NavigationRegion from '../../navigation';
 import RoomsNavigationProvider from '../../navigation/providers/RoomsNavigationProvider';
 import AccessibilityShortcut from './AccessibilityShortcut';
-import MainContent from './MainContent';
+import AppFrame from './layout/AppFrame';
+import MainContent from './layout/MainContent';
 import { MainLayoutStyleTags } from './MainLayoutStyleTags';
 
 const INVALID_ROOM_NAME_PREFIXES = ['#', '?'] as const;
@@ -90,11 +90,7 @@ const LayoutWithSidebar = ({ children }: LayoutWithSidebarProps) => {
 					</FeaturePreviewOff>
 				</FeaturePreview>
 			)}
-			<Box
-				backgroundColor='surface-light'
-				id='rocket-chat'
-				className={[embeddedLayout ? 'embedded-view' : undefined, 'menu-nav'].filter(Boolean).join(' ')}
-			>
+			<AppFrame embedded={embeddedLayout} withNavigation>
 				<MainLayoutStyleTags />
 				<FeaturePreview feature='sidebarRail' disabled={shouldToggle || embeddedLayout}>
 					<FeaturePreviewOn>
@@ -115,7 +111,7 @@ const LayoutWithSidebar = ({ children }: LayoutWithSidebarProps) => {
 					</FeaturePreview>
 				)}
 				<MainContent>{children}</MainContent>
-			</Box>
+			</AppFrame>
 		</>
 	);
 };

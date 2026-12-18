@@ -11,6 +11,7 @@ export * from './MessageGenericPreview';
 export { default as MessageHeader, type MessageHeaderProps } from './MessageHeader';
 export { default as MessageHighlight, type MessageHighlightProps } from './MessageHighlight';
 export { default as MessageLeftContainer, type MessageLeftContainerProps } from './MessageLeftContainer';
+export * from './MessageMedia';
 export * from './MessageMetrics';
 export { default as MessageName, type MessageNameProps } from './MessageName';
 export { default as MessageNameContainer, type MessageNameContainerProps } from './MessageNameContainer';

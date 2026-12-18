@@ -4,6 +4,8 @@ export const appFileUploadTest = path.resolve(__dirname, './file-upload-test_0.0
 
 export const appAPIParameterTest = path.resolve(__dirname, './api-parameter-test_0.0.1.zip');
 
+export const appApiEndpointsTest = path.resolve(__dirname, './api-endpoints-test_0.0.1.zip');
+
 export const appCausingNestedRequests = path.resolve(__dirname, './nested-requests_0.0.1.zip');
 
 export const appUiKitRoomTest = path.resolve(__dirname, './uikit-room-test_0.0.1.zip');

@@ -259,7 +259,7 @@ export const MenuForwarding: Story = {
 		const bar = canvasElement.querySelector('[role=button]') as HTMLElement;
 		// The menu belongs to the header, beside the toggle and never inside it
 		await expect(bar).not.toContainElement(menu);
-		await expect(bar.parentElement).toContainElement(menu);
+		await expect(bar.closest('.rcx-item-group-header')).toContainElement(menu);
 		await expect(canvasElement.querySelectorAll('.rcx-item__actions--reveal-hover button')).toHaveLength(1);
 	},
 };
@@ -296,7 +296,7 @@ export const ClassContract: Story = {
 			[
 				'root > div: rcx-sidebar-collapse-group',
 				'root > div > div[0]: rcx-item-group-header rcx-sidebar-collapse-group__bar',
-				'root > div > div[0] > div[0]: rcx-item-group-title rcx-sidebar-collapse-group__bar-button',
+				'root > div > div[0] > div[0] > div: rcx-item-group-title rcx-sidebar-collapse-group__bar-button',
 				'root > div > div[0] > div[1]: rcx-item__actions--reveal-hover rcx-sidebar-collapse-group__menu-wrapper',
 				'root > div > div[0] > div[1] > div > span: rcx-sidebar-collapse-group__menu',
 				'root > div > div[1]: rcx-item-group rcx-sidebar-collapse-group__panel rcx-sidebar-collapse-group__panel--expanded',

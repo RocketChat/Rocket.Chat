@@ -13,7 +13,7 @@ export type SkeletonProps = WebSpanProps<SkeletonContract>;
 
 const skeletonFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -21,9 +21,9 @@ const skeletonFrame = {
 	outlineStyle: 'none',
 	fontVariantNumeric: 'tabular-nums',
 	opacity: 0.1,
-	borderRadius: '$radius.medium',
+	borderRadius: 'medium',
 	backgroundImage:
-		'linear-gradient(to right, $rcx-stroke-extra-dark, color-mix(in srgb, $rcx-stroke-extra-dark, transparent 50%) 50%, $rcx-stroke-extra-dark)',
+		'linear-gradient(to right, rcx-stroke-extra-dark, color-mix(in srgb, rcx-stroke-extra-dark, transparent 50%) 50%, rcx-stroke-extra-dark)',
 	backgroundSize: '100vw 100%',
 	backgroundRepeat: 'repeat',
 } as const;
@@ -36,13 +36,13 @@ const skeletonShapes = {
 	},
 	rect: {},
 	circle: {
-		borderRadius: '$radius.full',
+		borderRadius: 'full',
 	},
 } as const;
 
 const skeletonInverted = {
 	true: {
-		backgroundColor: '$rcx-surface-light',
+		backgroundColor: 'rcx-surface-light',
 	},
 	false: {},
 } as const;

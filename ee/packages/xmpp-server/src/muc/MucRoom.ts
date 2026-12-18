@@ -1,7 +1,8 @@
 import type Element from 'ltx/lib/Element';
 
 import type { MucJoinDecision } from '../config';
-import { normalizeUserBareJid } from '../jid/normalize';
+import type { MucLeaveReason } from '../events';
+import { normalizeUserBareJid, normalizeUserFullJid } from '../jid/normalize';
 import { parseReplaceId } from '../xml/correction';
 import { buildStanzaError } from '../xml/errors';
 import {
@@ -24,6 +25,14 @@ const userOf = (jid: string): string | undefined => {
 	}
 };
 
+const fullJidKey = (jid: string): string => {
+	try {
+		return normalizeUserFullJid(jid);
+	} catch {
+		return jid;
+	}
+};
+
 export type MucOccupant = {
 	nick: string;
 	realJid: string;
@@ -36,7 +45,7 @@ type BroadcastMessage = { fromNick: string; body: string; id?: string; replaceId
 
 export type MucRoomEvents = {
 	occupantJoined: (occupant: MucOccupant) => void;
-	occupantLeft: (occupant: MucOccupant, reason: 'left' | 'kicked' | 'banned') => void;
+	occupantLeft: (occupant: MucOccupant, reason: MucLeaveReason) => void;
 	message: (params: { fromNick: string; fromJid: string; body: string; id?: string; replaceId?: string; raw: Element }) => void;
 };
 
@@ -100,6 +109,10 @@ export class MucRoom {
 	}
 
 	addLocalOccupant(params: { nick: string; realJid: string; role?: MucRole }): void {
+		const holder = this.occupants.get(params.nick);
+		if (holder && !holder.isLocal) {
+			this.displace(holder);
+		}
 		const occupant: MucOccupant = { nick: params.nick, realJid: params.realJid, role: params.role ?? 'participant', isLocal: true };
 		this.occupants.set(params.nick, occupant);
 		this.broadcastPresence(occupant);
@@ -282,7 +295,40 @@ export class MucRoom {
 		this.deps.emit('occupantLeft', occupant, reason);
 	}
 
-	private broadcastPresence(occupant: MucOccupant, type?: 'unavailable'): void {
+	/** Takes out, and returns, every nick a remote real JID holds once it can no longer be delivered to (hosted-muc R22). */
+	removeUnreachable(realJid: string): MucOccupant[] {
+		const target = fullJidKey(realJid);
+		const unreachable = this.remoteOccupants().filter((o) => fullJidKey(o.realJid) === target);
+		// All of them leave before any removal is announced, so none is announced to another of them
+		for (const occupant of unreachable) {
+			this.occupants.delete(occupant.nick);
+		}
+		for (const occupant of unreachable) {
+			this.broadcastPresence(occupant, 'unavailable', [MUC_STATUS.removedForError]);
+			this.deps.emit('occupantLeft', occupant, 'unreachable');
+		}
+		return unreachable;
+	}
+
+	/** Hands a remote occupant's nick to a Rocket.Chat member, telling them and the others it was taken (hosted-muc R23). */
+	private displace(occupant: MucOccupant): void {
+		this.occupants.delete(occupant.nick);
+		this.broadcastPresence(occupant, 'unavailable', [MUC_STATUS.kicked]);
+		this.deps.send(
+			buildOccupantPresence({
+				roomJid: this.roomJid,
+				nick: occupant.nick,
+				to: occupant.realJid,
+				realJid: occupant.realJid,
+				role: occupant.role,
+				type: 'unavailable',
+				statusCodes: [MUC_STATUS.selfPresence, MUC_STATUS.kicked],
+			}),
+		);
+		this.deps.emit('occupantLeft', occupant, 'displaced');
+	}
+
+	private broadcastPresence(occupant: MucOccupant, type?: 'unavailable', statusCodes?: MucStatusCode[]): void {
 		for (const recipient of this.remoteOccupants()) {
 			if (recipient.nick === occupant.nick) {
 				continue;
@@ -295,6 +341,7 @@ export class MucRoom {
 					realJid: occupant.realJid,
 					role: occupant.role,
 					type,
+					statusCodes,
 				}),
 			);
 		}

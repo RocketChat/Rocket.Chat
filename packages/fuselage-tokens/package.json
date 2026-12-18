@@ -35,7 +35,7 @@
 	},
 	"devDependencies": {
 		"change-case": "~5.4.4",
-		"style-dictionary": "~5.5.3"
+		"style-dictionary": "~5.5.5"
 	},
 	"volta": {
 		"extends": "../../package.json"

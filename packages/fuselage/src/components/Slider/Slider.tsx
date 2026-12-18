@@ -28,7 +28,7 @@ export type SliderProps<T extends number | number[]> = WebSliderProps<SliderCont
 const sliderFrame = {
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

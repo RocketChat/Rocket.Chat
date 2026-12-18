@@ -1,12 +1,13 @@
 # Proposal: finish moving HTTP and DDP off Meteor
 
-Status: proposed, not implemented.
+Status: in progress. The HTTP side is done: no request reaches Meteor's `webapp`. The DDP side (steps 4 and 5) and
+dropping the packages (step 7) remain.
 
 ## Context
 
 The server owns its HTTP server and serves DDP with `@rocket.chat/ddp-server`
-([ADR 0010](../adr/0010-own-http-server-in-front-of-meteor.md)). Meteor's `webapp` still answers every request the
-root app does not route, and Meteor's DDP code still runs the methods and accounts behind the DDP server
+([ADR 0010](../adr/0010-own-http-server-in-front-of-meteor.md)). Meteor's `webapp` no longer receives requests: the root
+app answers the ones it does not route itself. Meteor's DDP code still runs the methods and accounts behind the DDP server
 ([features/http-server.md](../features/http-server.md), [features/ddp-sessions.md](../features/ddp-sessions.md)).
 The goal is a server where nothing reaches Meteor, so `webapp`, Meteor's `ddp-server` and the packages around them
 can be dropped.
@@ -17,13 +18,7 @@ Each step is its own pull request, and each leaves production working with the M
 
 ### 1. Move the `WebApp.connectHandlers` sites to the root app
 
-Still on the fallback: avatar (and its global middleware), file-upload, fileDecrypt, data-export, assets, rnnoise,
-emoji-custom, custom-sounds, i18n, robots, livechat, CAS, SAML, requestSeats, the swagger `/api-docs`, the OAuth2
-server `/oauth/*`, and the ui-master page injection.
-
-These run after Meteor strips the `ROOT_URL` path prefix and after its static files, so a moved handler must add the
-prefix itself and must not shadow a file in `public/`. Start with the self-contained file and asset handlers, then the
-authentication flows. Leave the page injection to step 3.
+Done: no handler is registered on `WebApp.connectHandlers` anymore ([features/http-server.md](../features/http-server.md)).
 
 ### 2. Decide the path prefix of the root routes
 
@@ -33,9 +28,9 @@ and changing it is a decision of its own, with the reverse proxies and clients t
 
 ### 3. Serve the client page, runtime config and `public/`
 
-Covered by [serve-client-without-meteor-webapp.md](serve-client-without-meteor-webapp.md). After it, the client
-version published to `meteor_autoupdate_clientVersions` comes from the Vite manifest, so `MeteorService` stops
-reading it from Meteor's autoupdate publication handler.
+Done ([features/web-client-hosting.md](../features/web-client-hosting.md)): Meteor no longer
+builds a client program, and the client version published to `meteor_autoupdate_clientVersions` is a hash of the Vite
+manifest and the server's release, or `AUTOUPDATE_VERSION` when set.
 
 ### 4. Retire Meteor's DDP server
 
@@ -68,8 +63,10 @@ same exclusions, before the larger responses (files, the page) move to it.
 
 ### 7. Drop Meteor's server
 
-Once the fallback receives nothing, the root app's `notFound` answers 404, and `webapp`, Meteor's `ddp-server`,
-`ddp-rate-limiter` and `packages/meteor-inject-initial` are removed.
+The root app's `notFound` answers what Meteor's fallback answered and unclaimed upgrades get a 404, so the fallback
+receives nothing. Still to
+do: remove `webapp`, Meteor's `ddp-server`, `ddp-rate-limiter` and `packages/meteor-inject-initial`. `webapp` stays
+until Meteor's boot no longer runs its `main`, which calls the `WebApp.startListening` override that starts our server.
 
 ## Risks
 

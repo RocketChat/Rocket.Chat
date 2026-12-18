@@ -6,21 +6,15 @@ import sinon from 'sinon';
 
 const deleteContactsByUserId = sinon.stub();
 const deleteSyncStateByUserId = sinon.stub();
-const findContactAvatarsByUserId = sinon.stub();
-const deleteFromStore = sinon.stub<[string], Promise<void>>();
+const deleteUserContactAvatars = sinon.stub<[string], Promise<void>>();
 
 describe('deleteUserContacts', () => {
 	let deleteUserContacts: (typeof import('./deleteUserContacts'))['deleteUserContacts'];
 
 	before(async () => {
-		mock.module('../../../../server/lib/media/file-upload', {
-			exports: {
-				FileUpload: { getStoreByName: () => ({ delete: deleteFromStore }) },
-			},
-		});
+		mock.module('@rocket.chat/exchange', { exports: { deleteUserContactAvatars } });
 		mockModel('Contacts', { deleteByUserId: deleteContactsByUserId });
 		mockModel('ExchangeContactSyncState', { deleteByUserId: deleteSyncStateByUserId });
-		mockModel('Avatars', { findContactAvatarsByUserId });
 		({ deleteUserContacts } = await import('./deleteUserContacts'));
 	});
 
@@ -31,29 +25,18 @@ describe('deleteUserContacts', () => {
 	beforeEach(() => {
 		deleteContactsByUserId.resetHistory();
 		deleteSyncStateByUserId.resetHistory();
-		findContactAvatarsByUserId.resetHistory();
-		deleteFromStore.resetHistory();
-		findContactAvatarsByUserId.returns([
-			{ _id: 'unreachable', store: 'AmazonS3:Avatars' },
-			{ _id: 'reachable', store: 'GridFS:Avatars' },
-		]);
+		deleteUserContactAvatars.reset();
 	});
 
-	it('deletes the contacts and sync state, tries every avatar, and then reports the one that could not be deleted', async () => {
-		const error = new Error('network down');
-		deleteFromStore.callsFake(async (id: string) => {
-			if (id === 'unreachable') {
-				throw error;
-			}
-		});
+	it('deletes the contacts and sync state before their avatars, and reports avatars that could not be deleted', async () => {
+		const error = new Error('Could not delete every contact avatar of a deleted user');
+		deleteUserContactAvatars.rejects(error);
 
-		await expect(deleteUserContacts('uid')).to.be.rejected.and.eventually.have.property('cause', error);
+		await expect(deleteUserContacts('uid')).to.be.rejectedWith(error);
 
 		sinon.assert.calledWithExactly(deleteContactsByUserId, 'uid');
 		sinon.assert.calledWithExactly(deleteSyncStateByUserId, 'uid');
-		sinon.assert.calledWithExactly(findContactAvatarsByUserId, 'uid', { projection: { _id: 1, store: 1 } });
-		sinon.assert.callOrder(deleteContactsByUserId, findContactAvatarsByUserId);
-		sinon.assert.calledWithExactly(deleteFromStore, 'unreachable');
-		sinon.assert.calledWithExactly(deleteFromStore, 'reachable');
+		sinon.assert.calledWithExactly(deleteUserContactAvatars, 'uid');
+		sinon.assert.callOrder(deleteContactsByUserId, deleteSyncStateByUserId, deleteUserContactAvatars);
 	});
 });

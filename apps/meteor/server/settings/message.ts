@@ -142,6 +142,7 @@ export const createMessageSettings = () =>
 		});
 		await this.add('Message_AlwaysSearchRegExp', false, {
 			type: 'boolean',
+			public: true,
 		});
 		await this.add('Message_ShowDeletedStatus', false, {
 			type: 'boolean',

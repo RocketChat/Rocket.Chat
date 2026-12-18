@@ -56,7 +56,7 @@ const itemGroupTitleButton = {
 	outlineWidth: 0,
 	outlineStyle: 'none',
 	backgroundColor: 'transparent',
-	gap: '$space.x4',
+	gap: 'x4',
 } as const;
 
 // end of generated

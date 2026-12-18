@@ -36,8 +36,8 @@ const generate = () => {
 		'row': { columnGap: space('x16') },
 		// 8px between the cards
 		'column': { flexDirection: 'column', rowGap: space('x8') },
-		// 16px both ways, and the outer edges of each line 8px inside the group
-		'wrap': { flexWrap: 'wrap', rowGap: space('x16'), columnGap: space('x16'), paddingInline: space('x8') },
+		// 16px both ways, and none before the first or after the last card of a line
+		'wrap': { flexWrap: 'wrap', rowGap: space('x16'), columnGap: space('x16') },
 		// A stacked group that wraps keeps its spacing, and pulls what follows it 16px closer
 		'column-wrap': { flexDirection: 'column', flexWrap: 'wrap', rowGap: space('x8'), marginBlockEnd: offScale(-16) },
 	};

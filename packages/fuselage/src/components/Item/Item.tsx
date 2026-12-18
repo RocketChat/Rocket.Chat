@@ -125,8 +125,8 @@ const itemFrame = {
 	listStyle: 'none',
 	textAlign: 'start',
 	textDecorationLine: 'none',
-	color: '$rcx-font-default',
-	borderRadius: '$radius.small',
+	color: 'rcx-font-default',
+	borderRadius: 'small',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '400',
@@ -143,127 +143,127 @@ const itemSurfaces = {
 
 const itemInsets = {
 	'none-none': {
-		paddingInline: '$space.x4',
+		paddingInline: 'x4',
 		paddingBlock: {
-			default: '$space.x4',
-			pointerCoarse: '$space.x8',
+			default: 'x4',
+			pointerCoarse: 'x8',
 		},
 	},
 	'none-sm': {
-		paddingInline: '$space.x4',
+		paddingInline: 'x4',
 		paddingBlock: {
-			default: '$space.x8',
-			pointerCoarse: '$space.x12',
+			default: 'x8',
+			pointerCoarse: 'x12',
 		},
 	},
 	'none-md': {
-		paddingInline: '$space.x4',
+		paddingInline: 'x4',
 		paddingBlock: {
-			default: '$space.x12',
-			pointerCoarse: '$space.x16',
+			default: 'x12',
+			pointerCoarse: 'x16',
 		},
 	},
 	'none-lg': {
-		paddingInline: '$space.x4',
+		paddingInline: 'x4',
 		paddingBlock: {
-			default: '$space.x16',
-			pointerCoarse: '$space.x20',
+			default: 'x16',
+			pointerCoarse: 'x20',
 		},
 	},
 	'sm-none': {
-		paddingInline: '$space.x8',
+		paddingInline: 'x8',
 		paddingBlock: {
-			default: '$space.x4',
-			pointerCoarse: '$space.x8',
+			default: 'x4',
+			pointerCoarse: 'x8',
 		},
 	},
 	'sm-sm': {
-		paddingInline: '$space.x8',
+		paddingInline: 'x8',
 		paddingBlock: {
-			default: '$space.x8',
-			pointerCoarse: '$space.x12',
+			default: 'x8',
+			pointerCoarse: 'x12',
 		},
 	},
 	'sm-md': {
-		paddingInline: '$space.x8',
+		paddingInline: 'x8',
 		paddingBlock: {
-			default: '$space.x12',
-			pointerCoarse: '$space.x16',
+			default: 'x12',
+			pointerCoarse: 'x16',
 		},
 	},
 	'sm-lg': {
-		paddingInline: '$space.x8',
+		paddingInline: 'x8',
 		paddingBlock: {
-			default: '$space.x16',
-			pointerCoarse: '$space.x20',
+			default: 'x16',
+			pointerCoarse: 'x20',
 		},
 	},
 	'md-none': {
-		paddingInline: '$space.x12',
+		paddingInline: 'x12',
 		paddingBlock: {
-			default: '$space.x4',
-			pointerCoarse: '$space.x8',
+			default: 'x4',
+			pointerCoarse: 'x8',
 		},
 	},
 	'md-sm': {
-		paddingInline: '$space.x12',
+		paddingInline: 'x12',
 		paddingBlock: {
-			default: '$space.x8',
-			pointerCoarse: '$space.x12',
+			default: 'x8',
+			pointerCoarse: 'x12',
 		},
 	},
 	'md-md': {
-		paddingInline: '$space.x12',
+		paddingInline: 'x12',
 		paddingBlock: {
-			default: '$space.x12',
-			pointerCoarse: '$space.x16',
+			default: 'x12',
+			pointerCoarse: 'x16',
 		},
 	},
 	'md-lg': {
-		paddingInline: '$space.x12',
+		paddingInline: 'x12',
 		paddingBlock: {
-			default: '$space.x16',
-			pointerCoarse: '$space.x20',
+			default: 'x16',
+			pointerCoarse: 'x20',
 		},
 	},
 	'lg-none': {
 		paddingInline: {
-			'default': '$space.x24',
-			'@narrow/rcx-item-group': '$space.x16',
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
 		},
 		paddingBlock: {
-			default: '$space.x4',
-			pointerCoarse: '$space.x8',
+			default: 'x4',
+			pointerCoarse: 'x8',
 		},
 	},
 	'lg-sm': {
 		paddingInline: {
-			'default': '$space.x24',
-			'@narrow/rcx-item-group': '$space.x16',
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
 		},
 		paddingBlock: {
-			default: '$space.x8',
-			pointerCoarse: '$space.x12',
+			default: 'x8',
+			pointerCoarse: 'x12',
 		},
 	},
 	'lg-md': {
 		paddingInline: {
-			'default': '$space.x24',
-			'@narrow/rcx-item-group': '$space.x16',
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
 		},
 		paddingBlock: {
-			default: '$space.x12',
-			pointerCoarse: '$space.x16',
+			default: 'x12',
+			pointerCoarse: 'x16',
 		},
 	},
 	'lg-lg': {
 		paddingInline: {
-			'default': '$space.x24',
-			'@narrow/rcx-item-group': '$space.x16',
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
 		},
 		paddingBlock: {
-			default: '$space.x16',
-			pointerCoarse: '$space.x20',
+			default: 'x16',
+			pointerCoarse: 'x20',
 		},
 	},
 } as const;
@@ -366,69 +366,69 @@ const itemDisclosureSpacerFrame = {
 
 const itemGutters = {
 	narrow: {
-		gap: '$space.x4',
+		gap: 'x4',
 	},
 	wide: {
-		gap: '$space.x8',
+		gap: 'x8',
 	},
 } as const;
 
 const itemTones = {
 	default: {},
 	danger: {
-		color: '$rcx-status-font-on-danger',
+		color: 'rcx-status-font-on-danger',
 	},
 	success: {
-		color: '$rcx-status-font-on-success',
+		color: 'rcx-status-font-on-success',
 	},
 	warning: {
-		color: '$rcx-status-font-on-warning',
+		color: 'rcx-status-font-on-warning',
 	},
 	strong: {
-		color: '$rcx-font-titles-labels',
+		color: 'rcx-font-titles-labels',
 	},
 	primary: {
-		color: '$rcx-status-font-on-primary',
+		color: 'rcx-status-font-on-primary',
 	},
 	disabled: {
-		color: '$rcx-font-disabled',
+		color: 'rcx-font-disabled',
 	},
 	editing: {
-		color: '$rcx-status-font-on-warning-2',
+		color: 'rcx-status-font-on-warning-2',
 	},
 } as const;
 
 const itemPaints = {
 	'editing': {
-		backgroundColor: '$rcx-status-background-warning-2',
+		backgroundColor: 'rcx-status-background-warning-2',
 	},
 	'disabled': {
 		backgroundColor: 'transparent',
 	},
 	'selected': {
-		backgroundColor: '$rcx-surface-selected',
+		backgroundColor: 'rcx-surface-selected',
 	},
 	'focused': {
-		backgroundColor: '$rcx-surface-hover',
+		backgroundColor: 'rcx-surface-hover',
 	},
 	'dropActive': {
-		backgroundColor: '$rcx-status-background-info',
+		backgroundColor: 'rcx-status-background-info',
 	},
 	'dropDisabled': {
 		backgroundColor: 'transparent',
 	},
 	'hover': {
 		backgroundColor: {
-			hover: '$rcx-surface-hover',
+			hover: 'rcx-surface-hover',
 		},
 	},
 	'toast': {
-		backgroundColor: '$rcx-surface-tint',
+		backgroundColor: 'rcx-surface-tint',
 	},
 	'toast-hover': {
 		backgroundColor: {
-			default: '$rcx-surface-tint',
-			hover: '$rcx-surface-hover',
+			default: 'rcx-surface-tint',
+			hover: 'rcx-surface-hover',
 		},
 	},
 } as const;
@@ -460,7 +460,7 @@ const itemRings = {
 			'focus-visible': -2,
 		},
 		boxShadow: {
-			'focus-visible': 'inset 0 0 0 2px $rcx-stroke-highlight',
+			'focus-visible': 'inset 0 0 0 2px rcx-stroke-highlight',
 		},
 	},
 	'managed': {
@@ -482,17 +482,17 @@ const itemRings = {
 		},
 		outlineColor: 'transparent',
 		outlineOffset: -2,
-		boxShadow: 'inset 0 0 0 2px $rcx-stroke-highlight',
+		boxShadow: 'inset 0 0 0 2px rcx-stroke-highlight',
 	},
 	'dropActive': {
-		borderRadius: '$radius.medium',
-		boxShadow: 'inset 0 0 0 2px $rcx-stroke-highlight',
+		borderRadius: 'medium',
+		boxShadow: 'inset 0 0 0 2px rcx-stroke-highlight',
 	},
 	'dropAvailable': {
-		borderRadius: '$radius.medium',
+		borderRadius: 'medium',
 		outlineWidth: 1,
 		outlineStyle: 'dashed',
-		outlineColor: '$rcx-stroke-highlight',
+		outlineColor: 'rcx-stroke-highlight',
 		outlineOffset: -1,
 	},
 	'toast-native': {
@@ -509,10 +509,10 @@ const itemRings = {
 			'focus-visible': -2,
 		},
 		boxShadow: {
-			'default': '0px 0px 2px 0px $rcx-shadow-elevation-2x, 0px 0px 12px 0px $rcx-shadow-elevation-2y',
-			'focus-visible': 'inset 0 0 0 2px $rcx-stroke-highlight',
+			'default': '0px 0px 2px 0px rcx-shadow-elevation-2x, 0px 0px 12px 0px rcx-shadow-elevation-2y',
+			'focus-visible': 'inset 0 0 0 2px rcx-stroke-highlight',
 		},
-		borderRadius: '$radius.medium',
+		borderRadius: 'medium',
 	},
 	'toast-managed': {
 		outlineStyle: {
@@ -521,8 +521,8 @@ const itemRings = {
 		outlineWidth: {
 			focus: 0,
 		},
-		borderRadius: '$radius.medium',
-		boxShadow: '0px 0px 2px 0px $rcx-shadow-elevation-2x, 0px 0px 12px 0px $rcx-shadow-elevation-2y',
+		borderRadius: 'medium',
+		boxShadow: '0px 0px 2px 0px rcx-shadow-elevation-2x, 0px 0px 12px 0px rcx-shadow-elevation-2y',
 	},
 	'toast-managed-visible': {
 		outlineWidth: {
@@ -535,8 +535,8 @@ const itemRings = {
 		},
 		outlineColor: 'transparent',
 		outlineOffset: -2,
-		boxShadow: 'inset 0 0 0 2px $rcx-stroke-highlight',
-		borderRadius: '$radius.medium',
+		boxShadow: 'inset 0 0 0 2px rcx-stroke-highlight',
+		borderRadius: 'medium',
 	},
 } as const;
 

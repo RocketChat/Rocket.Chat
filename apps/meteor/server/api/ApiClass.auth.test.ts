@@ -28,7 +28,6 @@ describe('APIClass login and logout', () => {
 			exports: { DDP: { _CurrentInvocation: { withValue: (_invocation: unknown, run: () => unknown) => run() } } },
 		});
 		mock.module(require.resolve('meteor/ddp-common'), { exports: { DDPCommon: { MethodInvocation: sinon.stub() } } });
-		mock.module(require.resolve('meteor/facts-base'), { exports: { Facts: { incrementServerFact: () => undefined } } });
 		mock.module('../../rocketchat.info', { exports: { Info: { version: '0.0.0' } } });
 		mock.module('../settings', {
 			exports: {
