@@ -1,5 +1,4 @@
 import { faker } from '@faker-js/faker';
-import type { Page } from '@playwright/test';
 
 import { IS_EE } from '../config/constants';
 import { Users } from '../fixtures/userStates';
@@ -54,12 +53,12 @@ test.describe('OC - Manage Units', () => {
 		await setSettingValueById(api, 'Omnichannel_enable_department_removal', false);
 	});
 
-	test.beforeEach(async ({ page }: { page: Page }) => {
+	test.beforeEach(({ page }) => {
 		poOmnichannelUnits = new OmnichannelUnits(page);
-		await poOmnichannelUnits.goto();
 	});
 
 	test('OC - Manage Units - Create Unit', async () => {
+		await poOmnichannelUnits.goto();
 		const unitName = faker.string.uuid();
 
 		await test.step('expect correct form default state', async () => {
@@ -167,7 +166,7 @@ test.describe('OC - Manage Units', () => {
 			return unit;
 		});
 
-		await page.reload();
+		await poOmnichannelUnits.goto();
 
 		await test.step('expect to add unit departments', async () => {
 			await poOmnichannelUnits.search(unit.name);

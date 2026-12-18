@@ -38,6 +38,11 @@ export class HomeOmnichannel extends HomeChannel {
 		this.editRoomInfo = new OmnichannelEditRoomFlexTab(page);
 	}
 
+	async openAssignedChat(visitorName: string): Promise<void> {
+		await this.sidebar.getSidebarItemByName(visitorName).click();
+		await this.content.waitForChannel();
+	}
+
 	get btnContactInfo(): Locator {
 		return this.page.getByRole('button', { name: 'Contact information' });
 	}

@@ -45,8 +45,7 @@ test.describe('omnichannel- export chat transcript as PDF', () => {
 		});
 
 		await test.step('Expect to have 1 omnichannel assigned to agent 1', async () => {
-			await agent.poHomeChannel.sidebar.getSidebarItemByName(newVisitor.name).click();
-			await agent.poHomeChannel.content.waitForChannel();
+			await agent.poHomeChannel.openAssignedChat(newVisitor.name);
 		});
 
 		await test.step('Expect to be not able send transcript as PDF', async () => {
