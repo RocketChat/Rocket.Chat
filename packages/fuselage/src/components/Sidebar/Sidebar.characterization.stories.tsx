@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import { ariaSnapshot, computed, expectForwards, isJsdom, shellClasses } from '../../testing/g0';
+import { ariaSnapshot, computed, expectForwards, isJsdom, shellClasses, skipA11yRules } from '../../testing/g0';
 import { IconButton } from '../Button';
 import { ItemDivider } from '../Item';
 import { Sidebar } from './Sidebar';
@@ -54,6 +54,8 @@ const mediaHandlers = handlers();
 const mediaTitleHandlers = handlers();
 
 export const PartsForwarding: Story = {
+	// the story forwards an arbitrary aria-label to a part that has no role
+	parameters: skipA11yRules('aria-prohibited-attr'),
 	render: () => (
 		<Sidebar {...attributes('sidebar')} ref={refs.sidebar} {...sidebarHandlers}>
 			<SidebarSection {...attributes('section')} {...sectionHandlers} />

@@ -3,7 +3,7 @@ import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
 import { blankAvatar } from '../../../.storybook/helpers';
-import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation } from '../../testing/g0';
+import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation, skipA11yRules } from '../../testing/g0';
 import Chip from './Chip';
 
 // G0 characterization of Chip on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
@@ -23,6 +23,8 @@ const forwardedRef = createRef<HTMLButtonElement>();
 
 // `ref` is forwarded at runtime but absent from the type withBoxStyling exposes, so it goes in through a spread
 export const Forwarding: Story = {
+	// the story overrides the role with option, which needs a listbox parent
+	parameters: skipA11yRules('aria-required-parent'),
 	render: () => (
 		<Chip
 			{...{ ref: forwardedRef }}
@@ -125,7 +127,7 @@ export const Slots: Story = {
 			<Chip thumbUrl={blankAvatar} onClick={onClick} renderDismissSymbol={() => null}>
 				No dismiss
 			</Chip>
-			<Chip onClick={onClick} />
+			<Chip aria-label='Empty' onClick={onClick} />
 		</>
 	),
 	play: async ({ canvasElement }) => {
