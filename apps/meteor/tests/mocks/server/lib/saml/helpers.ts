@@ -83,7 +83,11 @@ export function makeSignedLoginResponse(email: string): string {
 		`<saml:AttributeStatement><saml:Attribute Name="email"><saml:AttributeValue>${email}</saml:AttributeValue></saml:Attribute></saml:AttributeStatement>` +
 		'</saml:Assertion></samlp:Response>';
 
-	const assertionSigned = signElement(unsigned, "//*[local-name(.)='Assertion']", "//*[local-name(.)='Assertion']/*[local-name(.)='Issuer']");
+	const assertionSigned = signElement(
+		unsigned,
+		"//*[local-name(.)='Assertion']",
+		"//*[local-name(.)='Assertion']/*[local-name(.)='Issuer']",
+	);
 
 	return signElement(assertionSigned, "/*[local-name(.)='Response']", "/*/*[local-name(.)='Issuer']");
 }
