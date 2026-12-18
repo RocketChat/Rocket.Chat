@@ -35,7 +35,7 @@ test.describe('omnichannel- export chat transcript as PDF', () => {
 		await agent.page.close();
 	});
 
-	test('Export PDF transcript', async ({ page }) => {
+	test('Export PDF transcript', async () => {
 		await test.step('Expect send a message as a visitor', async () => {
 			await poLiveChat.goto();
 			await poLiveChat.openLiveChat();
@@ -45,8 +45,8 @@ test.describe('omnichannel- export chat transcript as PDF', () => {
 		});
 
 		await test.step('Expect to have 1 omnichannel assigned to agent 1', async () => {
-			await new Promise((resolve) => setTimeout(resolve, 5000));
-			await agent.poHomeChannel.navbar.openChat(newVisitor.name);
+			await agent.poHomeChannel.sidebar.getSidebarItemByName(newVisitor.name).click();
+			await agent.poHomeChannel.content.waitForChannel();
 		});
 
 		await test.step('Expect to be not able send transcript as PDF', async () => {
@@ -61,20 +61,18 @@ test.describe('omnichannel- export chat transcript as PDF', () => {
 
 		// Exported PDF can be downloaded from rocket.cat room
 		await test.step('Expect to have exported PDF in rocket.cat', async () => {
-			await page.waitForTimeout(3000);
 			await agent.poHomeChannel.navbar.openChat('rocket.cat');
-			await expect(agent.poHomeChannel.content.lastUserMessage.getByText('PDF transcript successfully generated')).toBeVisible();
+			await expect(agent.poHomeChannel.content.lastUserMessage.getByText('PDF transcript successfully generated')).toBeVisible({
+				timeout: 10_000,
+			});
 			await expect(agent.poHomeChannel.content.lastUserMessage.getByRole('link', { name: 'Transcript' })).toBeVisible();
 		});
 
 		// PDF can be exported from Omnichannel Contact Center
 		await test.step('Expect to have exported PDF in rocket.cat', async () => {
 			await agent.poHomeChannel.navbar.btnContactCenter.click();
-			await agent.poHomeChannel.transcript.contactCenterChats.click();
-			await agent.poHomeChannel.transcript.contactCenterSearch.type(newVisitor.name);
-			await page.waitForTimeout(3000);
-			await agent.poHomeChannel.transcript.firstRow.click();
-			await agent.poHomeChannel.transcript.btnOpenChat.click();
+			await agent.poHomeChannel.chats.tabChats.click();
+			await agent.poHomeChannel.chats.openChat(newVisitor.name);
 			await agent.poHomeChannel.content.btnSendTranscript.click();
 			await expect(agent.poHomeChannel.content.btnSendTranscriptAsPDF).toHaveAttribute('aria-disabled', 'false');
 			await agent.poHomeChannel.content.btnSendTranscriptAsPDF.click();

@@ -52,7 +52,7 @@ test.describe.serial('Notification Sounds', () => {
 		const result = await sendMessageFromUser(page.request, Users.user1, targetChannelId, `Hello @${Users.admin.data.username} from User 1`);
 		expect(result.success).toBe(true);
 		const item = poHomeChannel.sidebar.getSidebarItemByName(targetChannel);
-		await expect(poHomeChannel.sidebar.getItemUnreadBadge(item)).toBeVisible();
+		await expect(item.getByRole('status', { name: /mention/i })).toBeVisible();
 	};
 
 	test('should play default notification sounds', async ({ page }) => {
