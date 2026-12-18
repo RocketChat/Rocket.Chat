@@ -5,8 +5,8 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ContextType } from 'react';
 
-import UiKitModal from './UiKitModal';
 import { uploadUiKitFile } from '../../../lib/uikit/uploadUiKitFile';
+import UiKitModal from './UiKitModal';
 
 jest.mock('../../../lib/getURL', () => ({ getURL: (path: string) => path }));
 jest.mock('../../../lib/RoomManager', () => ({ useOpenedRoom: () => 'GENERAL' }));

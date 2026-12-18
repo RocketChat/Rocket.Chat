@@ -5,9 +5,9 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ContextType } from 'react';
 
-import UiKitContextualBar from './UiKitContextualBar';
 import { uploadUiKitFile } from '../../../../lib/uikit/uploadUiKitFile';
 import { RoomContext } from '../../contexts/RoomContext';
+import UiKitContextualBar from './UiKitContextualBar';
 
 jest.mock('../../../../lib/getURL', () => ({ getURL: (path: string) => path }));
 jest.mock('../../../../lib/uikit/uploadUiKitFile', () => ({ uploadUiKitFile: jest.fn() }));
