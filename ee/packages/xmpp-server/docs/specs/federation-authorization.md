@@ -60,6 +60,12 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   created or adding it later, MUST be refused with the same API error. No user record and no
   subscription is created, and no invitation is sent
   ([hosted-muc R11](hosted-muc.md)).
+- **R35** An unauthorized user MUST NOT create an XMPP room, join one, or be added to one
+  by someone else, whatever the room's role: the API refuses with
+  `error-not-authorized-federation`, the error Matrix federation gives a user without the
+  permission, and no room and no subscription is created. Memberships they already hold
+  stay (R8), which is what R4, R6 and R7 are about (a Rocket.Chat decision, as Matrix
+  federation does, Q5).
 - **R4** A message an unauthorized user saves in an XMPP room, whatever the room's role, is
   stored in Rocket.Chat and MUST NOT be sent to any XMPP entity, and neither is a later edit
   of it. It is not sent once the user holds the permission again either
@@ -68,7 +74,7 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   JID).
 - **R5** No other stanza MUST be sent on behalf of an unauthorized user: no presence to
   their DM partners ([presence R1](presence.md)), no answer to a subscription request
-  other than the one R9 gives, no chat state, receipt, retraction or file link. What they
+  other than the one R33 gives, no chat state, receipt, retraction or file link. What they
   do in Rocket.Chat stays in Rocket.Chat.
 - **R6** An unauthorized user MUST NOT be an occupant of a hosted room. They are left out
   when the room is registered ([hosted-muc R2](hosted-muc.md)) and are not published when
@@ -96,9 +102,8 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   not exist, and it creates or changes nothing: no user record, no room, no subscription, no
   stored message, no status, no typing indicator. An unauthorized user never gets
   `forbidden` or any answer a username nobody holds would not get, since a distinct answer
-  tells a prober who holds the permission (RFC 6121 §8.5.1). R10 to R13 say what that answer
-  is where this spec sets it; Q2 covers the stanzas where the intent and the answer a
-  missing account gets today disagree.
+  tells a prober who holds the permission (RFC 6121 §8.5.1). R10 to R13, R31 and R33 say what that
+  answer is.
 - **R10** A `<message/>` of type `chat` or `normal` with a `<body/>`, addressed to a bare
   or a full JID at the server domain that names no user who can chat over XMPP, MUST be
   answered with `service-unavailable` (type `cancel`), from the address it was sent to,
@@ -129,13 +134,23 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
 - **R12** A `<presence/>` without a type or of type `unavailable`, addressed to an
   unauthorized user, MUST be ignored: it is not answered and changes no remote user's status
   ([presence R2](presence.md); RFC 6121 §8.5.1).
+- **R33** A `<presence type='subscribe'/>` addressed to an unauthorized user MUST be
+  answered with `unsubscribed` and nothing else, as [presence R3](presence.md) answers one
+  to a username that does not exist, even when the sender shares a DM with them: no
+  `subscribed` and no `subscribe` of our own follows. A `probe` addressed to them MUST be
+  handled as one to a username that does not exist: not answered today
+  ([presence R4](presence.md)), and answered `unsubscribed` once
+  [chat-states R15](chat-states.md) is in force. With presence off, neither is answered
+  ([presence R5](presence.md)). The intent's "presence is ignored" holds for R12 only: an
+  answer that differs from a missing account's would tell a prober who is unauthorized (a
+  Rocket.Chat decision, Q2; RFC 6121 §4.3.2, §8.5.1).
 - **R13** A MUC invitation addressed to an unauthorized user, mediated or direct, MUST
   create no user record for the inviter and no mirrored channel, add the invitee to no room
   and start no join ([remote-muc R1, R2](remote-muc.md)). It is answered as R31 says.
 
 **Refused domains**
 
-- **R14** Nothing a refused domain sends MUST leave a user record, a room, a subscription or
+- **R14** Nothing a refused domain itself sends MUST leave a user record, a room, a subscription or
   a stored message. Its connection is refused before any stanza of it is dispatched: by the
   stream error `policy-violation`, a failed SASL exchange or a failed dialback exchange
   ([s2s-connectivity R2, R4, R5, R6](s2s-connectivity.md); RFC 6120 §4.9.3.14). A domain
@@ -152,6 +167,14 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   the same API error, whether the JID is listed when the room is created, in which case the
   room is not created, or added later. No user record and no subscription is created and the
   JID receives no invitation ([hosted-muc R11, R12](hosted-muc.md)).
+- **R34** The lists decide which domains this server connects to and accepts connections
+  from, and nothing else. An account on a refused domain that reaches us through an
+  allowed one MUST be handled as any other account: a message it posts in a remote room on
+  an allowed domain is stored under the record [remote-muc R6](remote-muc.md) gives its
+  author, the record of its real JID when the room discloses it, and an invitation from
+  that room naming it as inviter is handled as [remote-muc R1](remote-muc.md) says. The
+  user record this creates changes nothing in R15 to R17: nothing is sent to that account's
+  domain, and no DM with it can be opened (a Rocket.Chat decision, Q4).
 
 **Hosted public channels**
 
@@ -167,8 +190,62 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   ([presence R3](presence.md)) MUST carry
   `<nick xmlns='http://jabber.org/protocol/nick'/>` with the user's Rocket.Chat name, or
   their username when they have no name. A presence that is not a subscription request MUST
-  NOT carry it (XEP-0172 §3, §4.1). The name on messages, the name a remote user asserts,
-  and names in rooms are Q6 and Q7.
+  NOT carry it (XEP-0172 §3, §4.1).
+- **R36** Every `chat` message with a body sent on behalf of a local user to a DM partner,
+  a correction included ([direct-messages R5, R9](direct-messages.md)), MUST carry the same
+  `<nick/>` as R19, so a name the user changes reaches the partner with their next message.
+  A message without a body carries none. Sending it on every message departs from the
+  SHOULD of XEP-0172 §4.2, which puts it on the first message to a contact only: the server
+  keeps no record of what a partner already knows. direct-messages R5 changes in the same
+  PR as the code (a Rocket.Chat decision, Q6; XEP-0172 §3, §4.2).
+- **R37** A `<nick/>` that is not empty, on a `chat` or `normal` message from a remote user
+  that is stored ([direct-messages R1](direct-messages.md)) or on a `subscribe` from a
+  remote user who has a user record, MUST become that user's display name. The latest name
+  a remote user gave wins, wherever they gave it: this `<nick/>`, or the nick they were last
+  seen under in a room ([addressing R10](addressing.md)). A stanza that is refused or
+  answered as R9 says renames no one, a `subscribe` creates no record, and a `<nick/>` on a
+  `groupchat` message is not read, since a room's occupants are named by their nick. The
+  username stays the bare JID, which is what tells apart two users who give the same name
+  (XEP-0172 §7). addressing R10 changes in the same PR as the code, which also adds an ADR
+  that supersedes [ADR
+  0015](../adr/0015-remote-room-occupants-are-the-user-their-disclosed-jid-names.md),
+  keeping its decision but for "a DM never renames anyone" (a Rocket.Chat decision, Q6;
+  XEP-0172 §3, §5).
+- **R38** On the XMPP side a user's Rocket.Chat name is their nickname and their username
+  is their JID, for local users as for remote ones
+  ([addressing R1, R3, R10](addressing.md)). A local member MUST occupy a hosted room, and
+  join a remote room, under their name as nick, or under their username when they have no
+  name: remote occupants see `<room>@<MUC domain>/<name>`, and the member's messages come
+  from it. [hosted-muc R2, R14, R16](hosted-muc.md), [remote-muc R2](remote-muc.md) and
+  [chat-states R7](chat-states.md), which put the username there, change in the same PR as
+  the code, which also adds an ADR that supersedes
+  [ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md), keeping its decision
+  but for the nick. R39 and R40 say what happens when the name cannot be the nick and when
+  it changes (a Rocket.Chat decision, Q7; XEP-0045 §7.2).
+- **R39** A local member MUST occupy a room under their username instead of their name
+  when the name cannot be their nick there:
+  - it is longer than 1023 bytes or holds nothing but whitespace;
+  - in a hosted room, another occupant, local or remote, already holds it as nick when the
+    member would be published. Of local members who share a name when the room is
+    registered ([hosted-muc R2](hosted-muc.md)), the one who has been a member longest
+    keeps it;
+  - a remote room refuses their join with `conflict`: the join is sent once more under the
+    username, and a refusal of that one is a failed join
+    ([remote-muc R5](remote-muc.md)).
+
+  A username that a remote occupant of a hosted room holds as nick is still
+  [hosted-muc D5 and Q3](hosted-muc.md#d5-a-rocketchat-member-takes-the-nick-of-an-xmpp-occupant)
+  (a Rocket.Chat decision, Q15; XEP-0045 §7.2.8).
+- **R40** When a local user's name changes, their nick MUST change at once in every room
+  they occupy, as Matrix federation sends a changed display name to its rooms. The remote
+  occupants of a hosted room receive the member's `unavailable` presence from the old nick,
+  with status code 303 and the new nick in `<item/>`, and then their presence from the new
+  nick. In a remote room the member's session sends its presence to
+  `<room JID>/<new nick>`, and a `conflict` in answer puts it under the username (R39). A
+  new name that cannot be the nick puts the member under their username the same way, and
+  a member already under their username whose new name can be the nick takes it. The entry
+  "nick changes (status 303)" under Out of scope in [hosted-muc](hosted-muc.md) changes in
+  the same PR as the code (a Rocket.Chat decision, Q16; XEP-0045 §7.6).
 
 **Usernames**
 
@@ -291,57 +368,40 @@ None; not implemented.
   federations. A permission of its own keeps them apart and needs a default and a
   migration. Either way, is it read from the user's global roles only?~~ `access-federation`,
   read as Matrix federation reads it: R1.
-- **Q2** A `subscribe` or a `probe` addressed to an unauthorized user. The intent says
-  presence addressed to them is ignored, which is also what RFC 6121 §8.5.1 says for a
-  `subscribe` to a missing account. But a username that does not exist is answered
-  `unsubscribed` today, for a `subscribe` ([presence R3](presence.md) answers it to anyone
-  who shares no DM) and for a `probe` ([chat-states R15](chat-states.md), RFC 6121 §4.3.2).
-  Ignoring an unauthorized user alone tells a prober who they are, which the intent
-  forbids. Either they get `unsubscribed` like a missing account, which R9 already implies,
-  or every missing account is ignored too, which changes presence R3 and chat-states R15
-  and lets a prober tell an existing user from a missing one by a `subscribe`. Proposed:
-  `unsubscribed`, as R9 implies.
+- **Q2** ~~A `subscribe` or a `probe` addressed to an unauthorized user. The intent says
+  presence addressed to them is ignored, but a username that does not exist is answered
+  `unsubscribed`, and ignoring an unauthorized user alone tells a prober who they are.
+  `unsubscribed` like a missing account, or every missing account ignored too?~~
+  `unsubscribed`, like a missing account: R33.
 - **Q3** ~~A `<message/>` without a body addressed to an unauthorized user or to a username
   that does not exist: an invitation (R13), a chat state, a receipt. Is it answered
   `service-unavailable`, or ignored as [chat-states R5](chat-states.md) says for a chat
   state to a missing username?~~ Answered, with no other effect: R31.
-- **Q4** An account on a refused domain that reaches us through an allowed one. A remote
-  room on an allowed MUC domain may disclose that an occupant's real JID is on a refused
-  domain ([remote-muc R6](remote-muc.md)), and a mediated invitation from it may name an
-  inviter there ([remote-muc R1](remote-muc.md)). The intent says a refused domain leaves no
-  user record. Is such an occupant's message dropped, or stored under the per-room record
-  `<nick>#<room JID>` as when no JID is disclosed? Does the room stand in for such an
-  inviter, as remote-muc R1 does for an inviter on our own domain, or is the invitation
-  dropped? Proposed: the message is not stored and the room stands in for the inviter.
-- **Q5** May an unauthorized user create an XMPP room, or be added to one? Matrix refuses
-  room creation without `access-federation` on the server; for XMPP the client hides the
-  toggle and the server checks nothing. Under R6 and R8 they can be a member who reads and
-  whose messages stay local. Proposed: creating one is refused with R2's error; being added
-  by someone else is allowed.
-- **Q6** Display names in DMs. XEP-0172 §4.2 puts `<nick/>` on the first message to a
-  contact and not on later ones; the server keeps no chat session beyond what
-  [chat-states R8](chat-states.md) defines. Is "first" the first message in the DM room,
-  the first since a restart, or every message? And inbound: does a `<nick/>` on a remote
-  user's `subscribe` or message rename their record? [ADR
+- **Q4** ~~An account on a refused domain that reaches us through an allowed one: an
+  occupant of a remote room on an allowed MUC domain whose disclosed real JID is on a
+  refused domain, or an inviter there named by that room. Is the message dropped or stored
+  under a per-room record, and is the invitation dropped or does the room stand in?~~
+  Neither: the lists govern direct connections only, and who else is in an allowed room is
+  not checked: R34.
+- **Q5** ~~May an unauthorized user create an XMPP room, or be added to one? Matrix refuses
+  both on the server; for XMPP the client hides the toggle and the server checks
+  nothing.~~ No, as Matrix: R35.
+- **Q6** ~~Display names in DMs. Is the `<nick/>` of XEP-0172 §4.2 sent on the first message
+  in the DM room, the first since a restart, or every message? Does a `<nick/>` on a remote
+  user's `subscribe` or message rename their record, which [ADR
   0015](../adr/0015-remote-room-occupants-are-the-user-their-disclosed-jid-names.md)
-  decides that a DM never renames anyone and that the name follows the last room nick
-  ([addressing R10](addressing.md)), so a yes needs an ADR that supersedes it and a rule for
-  which of the two names wins.
-- **Q7** Display names in rooms. A remote user already shows the nick they chose
-  ([addressing R10](addressing.md)). A local member's nick is their username, in hosted
-  rooms ([hosted-muc R2](hosted-muc.md)) and remote ones
-  ([ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md)). Does "ours carry
-  ours" mean the nick becomes the Rocket.Chat name? Names are not unique, so two members
-  could clash on a nick ([hosted-muc D5](hosted-muc.md#d5-a-rocketchat-member-takes-the-nick-of-an-xmpp-occupant)),
-  and the nick would change with the name. Proposed: the nick stays the username, and
-  local names travel in DMs only.
+  decides against?~~ On every message, and the latest name a remote user gave always wins:
+  R36, R37.
+- **Q7** ~~Display names in rooms. A local member's nick is their username, in hosted rooms
+  and remote ones. Does "ours carry ours" mean the nick becomes the Rocket.Chat name?~~
+  Yes: the name is the nickname and the username is the JID, everywhere: R38.
 - **Q8** When has a user "federated" for R20? Being a member of an XMPP room now is
   readable from the database, but a user who left every such room is still known by their
   JID to remote contacts. Having ever been a member, or ever sent a stanza, needs a mark
   stored on the user. Proposed: a mark set the first time a stanza is sent on their behalf
   or a hosted room publishes them, never cleared.
 - **Q9** Names. The API errors of R2 and R3, of R16 and R17, and of R20, such as
-  `error-xmpp-federation-not-allowed`, `error-xmpp-domain-not-allowed` and
+  `error-not-authorized-federation` as R35 already answers, `error-xmpp-domain-not-allowed` and
   `error-xmpp-federated-user-rename`. The system message types of R22, such as
   `xmpp-federation-suspended` and `xmpp-federation-restored`, and their author: the
   administrator who changed the lists, or a system user.
@@ -367,15 +427,22 @@ None; not implemented.
   stored in their DM like any other. Do R4 to R7 apply to them as to an unauthorized user,
   and does R9 answer every other stanza addressed to them as for a username that does not
   exist?~~ Yes to all three: R10, R30.
+- **Q15** ~~Nick clashes under R38: two local members who share a name, a name a remote
+  occupant already holds as nick, a remote room that answers `conflict`, and a name that
+  cannot be a nick.~~ The member occupies the room under their username: R39.
+- **Q16** ~~A name that changes while its user is in rooms: announced at once (XEP-0045
+  §7.6), or kept until the service restarts or the member joins again?~~ At once, as Matrix
+  federation does: R40.
 
 ## References
 
 - RFC 6121 §4.3.2 (presence probes), §8.5.1 (no such user)
 - RFC 6120 §4.9.3.14 (`policy-violation`), §8.3.1 (error rules), §8.3.3.19
   (`service-unavailable`)
-- XEP-0045 §7.2.2 (presence broadcast), §7.2.6 (members-only rooms), §7.14 (exiting a room)
-- XEP-0172 §3 (format), §4.1 (presence subscription requests), §4.2 (message exchange), §6
-  (former usages)
+- XEP-0045 §7.2 (entering a room), §7.2.2 (presence broadcast), §7.2.6 (members-only rooms),
+  §7.2.8 (nickname conflict), §7.6 (changing nickname), §7.14 (exiting a room)
+- XEP-0172 §3 (format), §4.1 (presence subscription requests), §4.2 (message exchange), §5
+  (implementation notes), §6 (former usages), §7 (security considerations)
 - [ADR 0006](../adr/0006-remote-users-are-local-users-keyed-by-bare-jid.md),
   [ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md),
   [ADR 0012](../adr/0012-core-state-is-ephemeral-and-rebuilt-from-the-database.md),
