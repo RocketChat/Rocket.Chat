@@ -1,6 +1,3 @@
-import type { Page } from '@playwright/test';
-
-import { createAuxContext } from '../fixtures/createAuxContext';
 import { Users } from '../fixtures/userStates';
 import { HomeOmnichannel } from '../page-objects';
 import { createAgent, makeAgentAvailable } from '../utils/omnichannel/agents';
@@ -12,7 +9,7 @@ test.use({ storageState: Users.user3.state });
 test.describe('OC - Manual Selection', () => {
 	let poOmnichannel: HomeOmnichannel;
 	let agents: Awaited<ReturnType<typeof createAgent>>[];
-	let agentB: { page: Page; poHomeOmnichannel: HomeOmnichannel };
+	let agentB: HomeOmnichannel;
 
 	// Change routing method to manual selection
 	test.beforeAll(async ({ api }) => {
@@ -22,21 +19,16 @@ test.describe('OC - Manual Selection', () => {
 
 	// Create agent and make it available
 	test.beforeAll(async ({ api }) => {
-		agents = await Promise.all([await createAgent(api, 'user3'), await createAgent(api, 'user1')]);
+		agents = await Promise.all([createAgent(api, 'user3'), createAgent(api, 'user1')]);
 		(await Promise.all(agents.map(({ data: agent }) => makeAgentAvailable(api, agent._id)))).forEach((res) => {
 			expect(res.status()).toBe(200);
 		});
 	});
 
-	// Create page object and redirect to home
-	test.beforeEach(async ({ page }: { page: Page }) => {
+	test.beforeEach(async ({ page, browser }) => {
 		poOmnichannel = new HomeOmnichannel(page);
-		await poOmnichannel.goto();
-	});
-
-	// Create agent b session
-	test.beforeEach(async ({ browser }) => {
-		agentB = await createAuxContext(browser, Users.user1).then(({ page }) => ({ page, poHomeOmnichannel: new HomeOmnichannel(page) }));
+		agentB = new HomeOmnichannel(await browser.newPage({ storageState: Users.user1.state }));
+		await Promise.all([poOmnichannel.goto(), agentB.goto()]);
 	});
 
 	test.afterEach(async () => {
@@ -56,14 +48,12 @@ test.describe('OC - Manual Selection', () => {
 		} = await createConversation(api);
 
 		await test.step('expect not be able to see queue when livechat is disabled', async () => {
-			await poOmnichannel.navbar.switchOmnichannelStatus('offline');
-			await agentB.poHomeOmnichannel.navbar.switchOmnichannelStatus('offline');
+			await Promise.all([poOmnichannel.navbar.switchOmnichannelStatus('offline'), agentB.navbar.switchOmnichannelStatus('offline')]);
 			await expect(poOmnichannel.sidebar.getSidebarItemByName(room.fname)).not.toBeVisible();
-			await expect(agentB.poHomeOmnichannel.sidebar.getSidebarItemByName(room.fname)).not.toBeVisible();
-			await poOmnichannel.navbar.switchOmnichannelStatus('online');
-			await agentB.poHomeOmnichannel.navbar.switchOmnichannelStatus('online');
+			await expect(agentB.sidebar.getSidebarItemByName(room.fname)).not.toBeVisible();
+			await Promise.all([poOmnichannel.navbar.switchOmnichannelStatus('online'), agentB.navbar.switchOmnichannelStatus('online')]);
 			await expect(poOmnichannel.sidebar.getSidebarItemByName(room.fname)).toBeVisible();
-			await expect(agentB.poHomeOmnichannel.sidebar.getSidebarItemByName(room.fname)).toBeVisible();
+			await expect(agentB.sidebar.getSidebarItemByName(room.fname)).toBeVisible();
 		});
 
 		await test.step('expect to be able join chat in read mode', async () => {
@@ -81,8 +71,7 @@ test.describe('OC - Manual Selection', () => {
 		});
 
 		await test.step('expect chat to leave the queue', async () => {
-			await page.waitForTimeout(250);
-			await expect(agentB.poHomeOmnichannel.sidebar.getSidebarItemByName(room.fname)).not.toBeVisible();
+			await expect(agentB.sidebar.getSidebarItemByName(room.fname)).not.toBeVisible();
 		});
 
 		await test.step('expect to be able return to queue', async () => {
@@ -95,7 +84,7 @@ test.describe('OC - Manual Selection', () => {
 			// the returning agent can transiently see the room twice (queued inquiry + not-yet-removed subscription)
 			await expect(poOmnichannel.sidebar.getSidebarItemByName(room.fname)).toHaveCount(1);
 			await expect(poOmnichannel.sidebar.getSidebarItemByName(room.fname)).toBeVisible();
-			await expect(agentB.poHomeOmnichannel.sidebar.getSidebarItemByName(room.fname)).toBeVisible();
+			await expect(agentB.sidebar.getSidebarItemByName(room.fname)).toBeVisible();
 
 			await poOmnichannel.sidebar.getSidebarItemByName(room.fname).click();
 			await expect(poOmnichannel.composer.inputMessage).not.toBeVisible();
