@@ -318,8 +318,10 @@ test.describe.serial('teams-management', () => {
 			await poHomeTeam.tabs.channels.confirmDeleteRoom();
 			await poHomeTeam.toastMessage.dismissToast();
 
-			await poHomeTeam.navbar.openChat(targetTeam);
+			await poHomeTeam.sidebar.getFilterItemByName(targetTeam).click();
+			await poHomeTeam.content.waitForChannel();
 			await poHomeTeam.headerToolbar.openTeamChannels();
+			await expect(poHomeTeam.tabs.channels.channelsList).toContainText(targetChannel);
 			await expect(poHomeTeam.tabs.channels.channelsList).not.toContainText(name);
 		});
 	});
