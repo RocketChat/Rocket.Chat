@@ -11610,7 +11610,7 @@ __metadata:
     vite: "npm:~8.2.6"
     webpack: "npm:~5.104.1"
     ws: "npm:~8.23.2"
-    xml-crypto: "npm:~6.1.2"
+    xml-crypto: "npm:~6.4.0"
     xml-encryption: "npm:~4.0.1"
     yaqrcode: "npm:^0.2.1"
     yoga-layout: "patch:yoga-layout@npm%3A3.2.1#~/.yarn/patches/yoga-layout-npm-3.2.1-51ec934670.patch"
@@ -41823,14 +41823,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"xml-crypto@npm:~6.1.2":
-  version: 6.1.2
-  resolution: "xml-crypto@npm:6.1.2"
+"xml-crypto@npm:~6.4.0":
+  version: 6.4.0
+  resolution: "xml-crypto@npm:6.4.0"
   dependencies:
     "@xmldom/is-dom-node": "npm:^1.0.1"
-    "@xmldom/xmldom": "npm:^0.8.10"
+    "@xmldom/xmldom": "npm:^0.8.15"
     xpath: "npm:^0.0.33"
-  checksum: 10/fdaa52229404274a1aa992dbf74f4919c302a0a2091e1ba7b85673b37969b7795960d52994bf8479e1e5f37ab3cac36b8f09461efa68b59d93824ef1c2da0102
+  checksum: 10/356de61c148c57e9fb6571fbdc537eba930172eedbea60d97eb1bb72fa67646c260f046a949ef1a1f14b6503659b751191e872043aa31f39a011a2a9b883b50d
   languageName: node
   linkType: hard
 
