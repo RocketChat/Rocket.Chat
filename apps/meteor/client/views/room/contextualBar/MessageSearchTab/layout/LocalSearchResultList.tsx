@@ -1,25 +1,25 @@
-import { Box } from '@rocket.chat/fuselage';
-import type { ReactNode, UIEvent } from 'react';
-import { forwardRef } from 'react';
+import { useMergedRefs } from '@rocket.chat/fuselage-hooks';
+import type { CSSProperties, ReactNode, Ref } from 'react';
 
-type LocalSearchResultListProps = { id: string; children: ReactNode; onScroll?: (event: UIEvent<HTMLElement>) => void };
+import { useMessageRowListNavigation } from '../../../../../hooks/useMessageRowListNavigation';
 
-/** The scrolling list of local search hits. */
-export const LocalSearchResultList = forwardRef<HTMLElement, LocalSearchResultListProps>(({ id, children, onScroll }, ref) => (
-	<Box
-		ref={ref}
-		id={id}
-		onScroll={onScroll}
-		is='ul'
-		role='list'
-		display='flex'
-		flexDirection='column'
-		overflowY='auto'
-		flexGrow={1}
-		data-qa='local-message-search-results'
-	>
-		{children}
-	</Box>
-));
+export type LocalSearchResultListProps = {
+	'ref'?: Ref<HTMLDivElement>;
+	'style'?: CSSProperties;
+	'data-testid'?: string;
+	'children'?: ReactNode;
+};
 
-LocalSearchResultList.displayName = 'LocalSearchResultList';
+/** The `List` of the virtualized local search hits: a `role='list'` whose rows are messages, so the arrow keys move between them. */
+const LocalSearchResultList = ({ ref, style, 'data-testid': dataTestId, children }: LocalSearchResultListProps) => {
+	const navigationRef = useMessageRowListNavigation();
+	const mergedRef = useMergedRefs(ref, navigationRef);
+
+	return (
+		<div role='list' ref={mergedRef} style={style} data-testid={dataTestId} data-qa='local-message-search-results'>
+			{children}
+		</div>
+	);
+};
+
+export default LocalSearchResultList;

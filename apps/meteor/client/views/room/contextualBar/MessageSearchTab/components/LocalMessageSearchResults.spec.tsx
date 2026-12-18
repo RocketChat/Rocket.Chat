@@ -5,6 +5,7 @@ import { E2EESearchContext } from '@rocket.chat/ui-contexts';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
+import { VirtuosoMockContext } from 'react-virtuoso';
 
 import { expectListKeyboard } from '../../../../../../tests/mocks/utils/listContract';
 import { setMessageJumpQueryStringParameter } from '../../../../../lib/utils/setMessageJumpQueryStringParameter';
@@ -13,6 +14,10 @@ import LocalMessageSearchResults from './LocalMessageSearchResults';
 const mockLoadedMessages = new Map<string, Pick<IMessage, '_id' | 'u'>>();
 
 const noStore = <T,>(value: T) => ({ get: () => value, subscribe: () => () => undefined });
+
+const withVirtuoso = (children: ReactNode) => (
+	<VirtuosoMockContext.Provider value={{ viewportHeight: 1000, itemHeight: 64 }}>{children}</VirtuosoMockContext.Provider>
+);
 
 const withLoadedMessages = (children: ReactNode) => (
 	<E2EESearchContext.Provider
@@ -61,6 +66,7 @@ const renderResults = (
 	render(<LocalMessageSearchResults id='results' hits={hits} showUserAvatar={showUserAvatar} onEndReached={onEndReached} />, {
 		wrapper: mockAppRoot()
 			.wrap(withLoadedMessages)
+			.wrap(withVirtuoso)
 			.withSetting('UI_Use_Real_Name', useRealName)
 			.withRouter({
 				navigate,
@@ -88,7 +94,7 @@ describe('LocalMessageSearchResults', () => {
 				/>
 				<button type='button'>after</button>
 			</>,
-			{ wrapper: mockAppRoot().wrap(withLoadedMessages).build() },
+			{ wrapper: mockAppRoot().wrap(withLoadedMessages).wrap(withVirtuoso).build() },
 		);
 
 		await expectListKeyboard(screen.getByRole('list'), screen.getAllByRole('button', { name: /needle/ })[0]);

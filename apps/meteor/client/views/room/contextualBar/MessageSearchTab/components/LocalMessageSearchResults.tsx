@@ -1,17 +1,18 @@
 import { Button, MessageDivider } from '@rocket.chat/fuselage';
 import { useMergedRefs, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { isSameDay } from 'date-fns/isSameDay';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { UIEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Virtuoso } from 'react-virtuoso';
 
+import ListRow from '../../../../../components/ListRow';
+import ListViewport from '../../../../../components/ListViewport';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
-import { useMessageRowListNavigation } from '../../../../../hooks/useMessageRowListNavigation';
 import { useOnElementResize } from '../../../../../hooks/useOnElementResize';
 import type { SearchListHit } from '../../../../../lib/e2eeSearch/serverSearchHits';
-import { LocalSearchResultList } from '../layout/LocalSearchResultList';
+import LocalSearchResultList from '../layout/LocalSearchResultList';
 import LocalSearchResultListFooter from '../layout/LocalSearchResultListFooter';
-import LocalSearchResultListItem from '../layout/LocalSearchResultListItem';
 import LocalMessageSearchHitWithData from './LocalMessageSearchHitWithData';
 
 type LocalMessageSearchResultsProps = {
@@ -33,7 +34,6 @@ const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached, loa
 	const { t } = useTranslation();
 	const formatDate = useFormatDate();
 	const listRef = useRef<HTMLElement>(null);
-	const navigationRef = useMessageRowListNavigation();
 
 	const canLoadMore = !!onEndReached;
 	const loadMore = useStableCallback(() => onEndReached?.());
@@ -54,14 +54,19 @@ const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached, loa
 		loadMore();
 	});
 
-	// A page that does not fill the panel cannot scroll, so the next one loads at once. A larger panel can also leave
-	// nothing to scroll, so a change of the list size checks again. A page that added no hit loads no other one.
+	// A page that does not fill the panel cannot scroll, so the next one loads at once. Virtuoso reports the list height
+	// after it measured the rows, which the hits can still be ahead of, so that report checks again. A larger panel can
+	// also leave nothing to scroll, so a change of the list size checks too. A page that added no hit loads no other one.
 	useEffect(() => {
 		loadIfAtEnd();
 	}, [hits.length, canLoadMore, loadIfAtEnd]);
 
 	const resizeRef = useOnElementResize(loadIfAtEnd);
-	const ref = useMergedRefs(listRef, navigationRef, resizeRef);
+	const mergedScrollerRef = useMergedRefs(listRef, resizeRef);
+	const scrollerRef = useCallback(
+		(scroller: HTMLElement | Window | null) => mergedScrollerRef(scroller instanceof HTMLElement ? scroller : null),
+		[mergedScrollerRef],
+	);
 
 	const handleScroll = (event: UIEvent<HTMLElement>) => {
 		if (onEndReached && isAtEnd(event.currentTarget)) onEndReached();
@@ -69,18 +74,26 @@ const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached, loa
 
 	return (
 		<>
-			<LocalSearchResultList id={id} ref={ref} onScroll={handleScroll}>
-				{hits.map((hit, index) => {
-					// The date format can hold a time, so the divider compares calendar days, not the formatted text.
-					const newDay = index === 0 || !isSameDay(hit.ts, hits[index - 1].ts);
-					return (
-						<LocalSearchResultListItem key={hit.id}>
-							{newDay && <MessageDivider>{formatDate(hit.ts)}</MessageDivider>}
+			<ListViewport id={id}>
+				<Virtuoso
+					style={{ height: '100%', width: '100%' }}
+					data={hits}
+					overscan={25}
+					computeItemKey={(_, hit) => hit.id}
+					totalListHeightChanged={loadIfAtEnd}
+					tabIndex={-1}
+					scrollerRef={scrollerRef}
+					onScroll={handleScroll}
+					components={{ List: LocalSearchResultList, Item: ListRow }}
+					itemContent={(index, hit) => (
+						<>
+							{/* The date format can hold a time, so the divider compares calendar days, not the formatted text. */}
+							{(index === 0 || !isSameDay(hit.ts, hits[index - 1].ts)) && <MessageDivider>{formatDate(hit.ts)}</MessageDivider>}
 							<LocalMessageSearchHitWithData hit={hit} showUserAvatar={showUserAvatar} />
-						</LocalSearchResultListItem>
-					);
-				})}
-			</LocalSearchResultList>
+						</>
+					)}
+				/>
+			</ListViewport>
 			{stalledAt === hits.length && (onEndReached || loadingMore) && (
 				<LocalSearchResultListFooter>
 					{/* Not disabled while a page loads: a browser takes the focus away from a disabled button. */}

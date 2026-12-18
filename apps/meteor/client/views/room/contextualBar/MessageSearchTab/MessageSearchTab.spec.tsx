@@ -6,6 +6,7 @@ import { E2EESearchContext } from '@rocket.chat/ui-contexts';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
+import { VirtuosoMockContext } from 'react-virtuoso';
 
 import { createFakeSearchIndexBackend } from '../../../../../tests/mocks/client/fakeSearchIndexBackend';
 import { toRoomCoverage } from '../../../../lib/e2eeSearch/roomCoverage';
@@ -82,7 +83,12 @@ const host: E2EESearchContextValue = {
 
 const withE2EESearch = (children: ReactNode) => <E2EESearchContext.Provider value={host}>{children}</E2EESearchContext.Provider>;
 
-const appRoot = () => mockAppRoot().wrap(withE2EESearch);
+// Virtuoso cannot measure in jsdom, so it renders the rows that fit the size the context gives: more than the longest list here.
+const withVirtuoso = (children: ReactNode) => (
+	<VirtuosoMockContext.Provider value={{ viewportHeight: 4000, itemHeight: 64 }}>{children}</VirtuosoMockContext.Provider>
+);
+
+const appRoot = () => mockAppRoot().wrap(withE2EESearch).wrap(withVirtuoso);
 
 const provider: IMessageSearchProvider = {
 	key: 'defaultProvider',
