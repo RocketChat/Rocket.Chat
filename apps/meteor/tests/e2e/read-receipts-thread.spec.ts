@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 
 import { IS_EE } from './config/constants';
-import { createAuxContext } from './fixtures/createAuxContext';
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
 import { createTargetChannel, setSettingValueById } from './utils';
@@ -29,7 +28,6 @@ test.describe.serial('read-receipts-thread', () => {
 
 	test.beforeEach(async ({ page }) => {
 		poHomeChannel = new HomeChannel(page);
-		await poHomeChannel.goto();
 	});
 
 	test.afterEach(async () => {
@@ -40,14 +38,14 @@ test.describe.serial('read-receipts-thread', () => {
 	});
 
 	test('should show read receipt as viewed in thread when both users have the thread open', async ({ browser }) => {
-		await poHomeChannel.navbar.openChat(targetChannel);
+		await poHomeChannel.gotoChannel(targetChannel);
 		await poHomeChannel.content.sendMessage('thread parent message');
 		await poHomeChannel.content.openReplyInThread();
 		await poHomeChannel.content.sendMessageInThread('first thread reply');
 
-		const { page: auxPage } = await createAuxContext(browser, Users.user1);
+		const auxPage = await browser.newPage({ storageState: Users.user1.state });
 		auxContext = { page: auxPage, poHomeChannel: new HomeChannel(auxPage) };
-		await auxContext.poHomeChannel.navbar.openChat(targetChannel);
+		await auxContext.poHomeChannel.gotoChannel(targetChannel);
 		await auxContext.poHomeChannel.content.openReplyInThread();
 
 		// the read receipt only flips once user1 has actually read the reply, so wait for it to render on their side first
@@ -57,11 +55,9 @@ test.describe.serial('read-receipts-thread', () => {
 	});
 
 	test('should show read receipt as viewed when the last unread user opens the thread', async ({ browser }) => {
-		const { page: auxPage } = await createAuxContext(browser, Users.user1);
+		const auxPage = await browser.newPage({ storageState: Users.user1.state });
 		auxContext = { page: auxPage, poHomeChannel: new HomeChannel(auxPage) };
-		await auxContext.poHomeChannel.navbar.openChat(targetChannel);
-
-		await poHomeChannel.navbar.openChat(targetChannel);
+		await Promise.all([poHomeChannel.gotoChannel(targetChannel), auxContext.poHomeChannel.gotoChannel(targetChannel)]);
 		await poHomeChannel.content.sendMessage('thread for delayed read');
 		await poHomeChannel.content.openReplyInThread();
 		await poHomeChannel.content.sendMessageInThread('reply in thread');
