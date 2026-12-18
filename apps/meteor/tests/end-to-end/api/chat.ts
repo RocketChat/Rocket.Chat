@@ -264,6 +264,22 @@ describe('[Chat]', () => {
 						expect(res.body).to.have.property('error');
 					}));
 
+			it('should reject an empty message.avatar', () =>
+				void request
+					.post(api('chat.postMessage'))
+					.set(credentials)
+					.send({
+						channel: testChannel.name,
+						text: 'Sample message',
+						avatar: '',
+					})
+					.expect('Content-Type', 'application/json')
+					.expect(400)
+					.expect((res) => {
+						expect(res.body).to.have.property('success', false);
+						expect(res.body).to.have.property('error');
+					}));
+
 			it('attachment.action.image_url', () =>
 				void request
 					.post(api('chat.postMessage'))
