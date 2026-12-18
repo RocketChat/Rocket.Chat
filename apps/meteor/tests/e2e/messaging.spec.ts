@@ -1,7 +1,6 @@
 import { faker } from '@faker-js/faker';
 import type { Page } from '@playwright/test';
 
-import { createAuxContext } from './fixtures/createAuxContext';
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
 import { createTargetChannelAndReturnFullRoom, deleteChannel } from './utils';
@@ -28,7 +27,6 @@ test.describe('Messaging', () => {
 
 	test.beforeEach(async ({ page }) => {
 		channelPage = new HomeChannel(page);
-		await channelPage.goto();
 	});
 
 	test.afterAll(async ({ api }) => {
@@ -37,7 +35,7 @@ test.describe('Messaging', () => {
 
 	test.describe.serial('Navigation', () => {
 		test.beforeEach(async () => {
-			await channelPage.navbar.openChat(targetChannel);
+			await channelPage.gotoChannel(targetChannel);
 			// wait for the room toolbox to mount, since it's a lazy loaded component
 			await channelPage.roomToolbar.waitFor();
 		});
@@ -113,7 +111,7 @@ test.describe('Messaging', () => {
 					(response) => /api\/v1\/chat.update/.test(response.url()) && response.status() === 200 && response.request().method() === 'POST',
 				);
 
-			await channelPage.navbar.openChat(targetChannel);
+			await channelPage.gotoChannel(targetChannel);
 
 			await test.step('send messages to edit', async () => {
 				await channelPage.content.sendMessage('msg1');
@@ -150,7 +148,7 @@ test.describe('Messaging', () => {
 		test('expect show a message', async ({ api }) => {
 			const messageText = faker.lorem.sentence();
 
-			await channelPage.navbar.openChat(targetChannel);
+			await channelPage.gotoChannel(targetChannel);
 
 			await api.post('/chat.postMessage', {
 				channel: targetChannel,
@@ -164,7 +162,7 @@ test.describe('Messaging', () => {
 			const messageText = faker.lorem.sentence();
 			const attachmentText = faker.lorem.sentence();
 
-			await channelPage.navbar.openChat(targetChannel);
+			await channelPage.gotoChannel(targetChannel);
 
 			await api.post('/chat.postMessage', {
 				channel: targetChannel,
@@ -183,7 +181,7 @@ test.describe('Messaging', () => {
 			const messageText = faker.lorem.sentence();
 			const attachmentText = faker.lorem.sentence();
 
-			await channelPage.navbar.openChat(targetChannel);
+			await channelPage.gotoChannel(targetChannel);
 
 			await api.post('/chat.postMessage', {
 				channel: targetChannel,
@@ -202,7 +200,7 @@ test.describe('Messaging', () => {
 			const messageText = faker.lorem.sentence();
 			const attachmentText = faker.lorem.sentence();
 
-			await channelPage.navbar.openChat(targetChannel);
+			await channelPage.gotoChannel(targetChannel);
 
 			await api.post('/chat.postMessage', {
 				channel: targetChannel,
@@ -221,7 +219,7 @@ test.describe('Messaging', () => {
 	test.describe('Both contexts', () => {
 		let auxContext: { page: Page; poHomeChannel: HomeChannel };
 		test.beforeEach(async ({ browser }) => {
-			const { page } = await createAuxContext(browser, Users.user2);
+			const page = await browser.newPage({ storageState: Users.user2.state });
 			auxContext = { page, poHomeChannel: new HomeChannel(page) };
 		});
 
@@ -230,9 +228,7 @@ test.describe('Messaging', () => {
 		});
 
 		test('expect show "hello word" in both contexts (targetChannel)', async () => {
-			await channelPage.navbar.openChat(targetChannel);
-
-			await auxContext.poHomeChannel.navbar.openChat(targetChannel);
+			await Promise.all([channelPage.gotoChannel(targetChannel), auxContext.poHomeChannel.gotoChannel(targetChannel)]);
 
 			await channelPage.content.sendMessage('hello world');
 
@@ -243,8 +239,7 @@ test.describe('Messaging', () => {
 		});
 
 		test('expect show "hello word" in both contexts (direct)', async () => {
-			await channelPage.navbar.openChat('user2');
-			await auxContext.poHomeChannel.navbar.openChat('user1');
+			await Promise.all([channelPage.gotoDirect('user2'), auxContext.poHomeChannel.gotoDirect('user1')]);
 
 			await channelPage.content.sendMessage('hello world');
 

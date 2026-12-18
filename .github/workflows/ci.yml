@@ -808,8 +808,8 @@ jobs:
       release: ee
       transporter: 'nats://nats:4222'
       enterprise-license: ${{ needs.release-versions.outputs.enterprise-license }}
-      shard: '[1, 2, 3, 4, 5, 6, 7, 8]'
-      total-shard: 8
+      shard: '[1, 2, 3, 4, 5]'
+      total-shard: 5
       mongodb-version: "['9.0']"
       coverage: '9.0'
       node-version: ${{ needs.release-versions.outputs.node-version }}
