@@ -1,0 +1,45 @@
+ee/packages/xmpp-server/docs/specs/message-retraction.md
+  s_9402d6bd43ab33::t_cdf71662be90ad 81-85,94
+  s_9402d6bd43ab33::t_4531a523f0ef2e 86-89
+ee/packages/xmpp-server/docs/specs/federation-authorization.md
+  s_9402d6bd43ab33::t_066c2816398bff 289-296
+  s_9402d6bd43ab33::t_782863c228a9f8 503,505
+  s_9402d6bd43ab33::t_7763810a9e722a 384-391
+  s_9402d6bd43ab33::t_baf82ab0fd7174 193-194
+  s_9402d6bd43ab33::t_17480d1ceafa8b 81-83
+  s_9402d6bd43ab33::t_55c644ccb10fcb 128-129
+  s_9402d6bd43ab33::t_6df6f130d50810 4
+  s_9402d6bd43ab33::t_ee67b6c1ea2a8a 196-198
+  s_9402d6bd43ab33::t_dad32f04cd2775 105
+  s_9402d6bd43ab33::t_4bbc3603fe0f4a 181-185
+  s_9402d6bd43ab33::t_a4e10e96300d96 471-473
+  s_9402d6bd43ab33::t_9804d9431e4849 298
+  s_9402d6bd43ab33::t_1ff2fd278bccf9 242-244
+  s_9402d6bd43ab33::t_94b58418a90d9f 380-383
+  s_9402d6bd43ab33::t_388fd568af5048 490-502,504
+  s_9402d6bd43ab33::t_d677518ec144fd 514-515,517,524-530
+  s_9402d6bd43ab33::t_49550d09d67ac0 93-104
+  s_9402d6bd43ab33::t_29508e88ba1ced 106-109
+  s_9402d6bd43ab33::t_651263cc9edd2b 221-222
+  s_9402d6bd43ab33::t_cee86e4d0e6c05 40-51
+  s_9402d6bd43ab33::t_3dc549ba2a13ed 378-379
+ee/packages/xmpp-server/docs/specs/display-names.md
+  s_9402d6bd43ab33::t_d93650b7377ffe 183-185
+  s_9402d6bd43ab33::t_c2b65f7704fbfd 140-141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "403114ba89e1cb0425cf79e5082e6940302e23e2",
+  "prompts": {},
+  "sessions": {
+    "s_9402d6bd43ab33": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0fe26f0a-307b-4c6e-9b52-f8123a5cdb70",
+        "model": "unknown"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
