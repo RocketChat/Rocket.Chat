@@ -78,7 +78,17 @@ None; not implemented.
   derived `_id` follows the `id` attribute (what corrections reference), so a DM retraction
   by origin id falls back to `federation.eventId`, which uses the `id` attribute too. Is a
   lookup by origin id needed at all?
+- **Q7** R2 retracts "a message that was sent to XMPP".
+  [federation-authorization](federation-authorization.md) keeps some messages from ever
+  being sent: one saved by a user without the federation permission (its R4), and one
+  saved in a DM or a mirrored channel while its domain was suspended (its R23). When such
+  a message is deleted once its author may federate again or the suspension has ended, is
+  a retraction sent? Nothing records which messages were sent, so R2 cannot tell, and its
+  R44 sends an edit of such a message for that reason. A retraction of an id the receiver
+  does not hold is ignored there, as R4 ignores one here, though R2's fallback body may
+  still be shown.
 
 ## References
 
 - XEP-0424, XEP-0359, XEP-0428 (fallback indication), XEP-0425 (not planned)
+- [federation-authorization](federation-authorization.md)

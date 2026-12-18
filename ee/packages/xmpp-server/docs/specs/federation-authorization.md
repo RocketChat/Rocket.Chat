@@ -1,7 +1,7 @@
 ---
 status: draft
 standards: [RFC 6120, RFC 6121, XEP-0045]
-adrs: [0006, 0012, 0017]
+adrs: [0006, 0009, 0010, 0012, 0015, 0017]
 code: []
 tests: []
 ---
@@ -37,10 +37,18 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   `access-federation`, the permission that gates Matrix federation, read as Matrix
   federation reads it: from the roles the user holds across the workspace, so a role held
   in one room grants nothing. A role that may federate over Matrix may federate over XMPP,
-  and no permission tells the two apart. It MUST be read each time the user would federate: on every operation of R2 to R7 and for
-  every stanza addressed to them (R9). Granting or removing it, on a role or by giving or
-  taking a role, a role synced from LDAP or SAML included, takes effect without a restart of
-  the service (a Rocket.Chat decision, Q1).
+  and no permission tells the two apart. Holding it is the role grant and nothing else: the
+  verified email domain Matrix federation also asks for when
+  `Federation_Service_Validate_User_Domain` is on is not checked, and a remote user of
+  Matrix federation, who is not a user of this server, is never an unauthorized user (a
+  Rocket.Chat decision, Q25). It MUST be read each time the user would federate: on every
+  operation of R2 to R7 and for every stanza addressed to them (R9). Granting or removing
+  it, on a role or by giving or taking a role, a role synced from LDAP or SAML included,
+  takes effect without a restart of the service (a Rocket.Chat decision, Q1). What R6, R7
+  and R42 do when it is lost or held again MUST happen at once, on the change and not on
+  the user's next operation: the
+  [intent](../intents/federation-authorization.md) has a revoked authorization stop
+  federated traffic at once.
 - **R30** A deactivated user of this server MUST be treated as an unauthorized user in
   every requirement of this spec, whatever their roles grant. Deactivating a user acts as
   losing the permission does in R6, R7, R8 and R42: they stop being an occupant of hosted
@@ -70,8 +78,9 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   stay (R8), which is what R4, R6 and R7 are about (a Rocket.Chat decision, as Matrix
   federation does, Q5, Q23).
 - **R4** A message an unauthorized user saves in an XMPP room, whatever the room's role, is
-  stored in Rocket.Chat and MUST NOT be sent to any XMPP entity, and neither is a later edit
-  of it. It is not sent once the user holds the permission again either
+  stored in Rocket.Chat and MUST NOT be sent to any XMPP entity, and neither is an edit
+  they make of it while unauthorized. It is not sent once the user holds the permission
+  again either, unless they edit it then (R44)
   ([direct-messages R5](direct-messages.md), [hosted-muc R14](hosted-muc.md),
   [remote-muc R8](remote-muc.md); as [addressing R13](addressing.md) treats a user with no
   JID).
@@ -81,20 +90,23 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   room with no remote occupant, since who occupies a room changes by the minute. The notice is
   ephemeral: only the author sees it, it is not stored, and it is gone on reload. No system
   message is posted in the room (a Rocket.Chat decision, Q12, Q22).
-- **R44** An edit of a message that was never sent MUST NOT be sent as a correction,
-  whenever it is made: a message R4 kept back, edited once its author holds the permission
-  again, and a message saved in a DM or a mirrored channel while its domain was suspended
-  (R23), edited once the suspension has ended. The peer holds no message to correct. No
-  notice is shown for such an edit when its author may federate, which is accepted. An
-  edit by an unauthorized user is not sent either, whether or not the message was sent
-  before they lost the permission, and R41 shows them its notice each time. In a hosted
-  room a message saved during a suspension went to the occupants on other domains, so its
-  edits are sent as [hosted-muc R14](hosted-muc.md) says (a Rocket.Chat decision, Q18;
-  [message-corrections](message-corrections.md)).
-- **R5** A stanza MUST NOT be sent on behalf of an unauthorized user, other than the
-  `unavailable` presences of R7 and R42 and the answers R9 gives: no presence to
-  their DM partners ([presence R1](presence.md)), no answer to a subscription request
-  (R33), no chat state, receipt, retraction or file link. What they
+- **R44** An edit made by an author who may federate MUST be sent as a correction, as
+  [message-corrections R1](message-corrections.md) says, also when the message it edits
+  was never sent: a message R4 kept back, edited once its author holds the permission
+  again, and a message saved while its domain was suspended (R23), edited once the
+  suspension has ended. No record is kept of which messages were sent. The peer holds no
+  message with the id the correction replaces, and what it does then is its own: a
+  receiver that finds no message to replace typically shows the correction as a new
+  message, dated when the edit was made and carrying the edited text, as this server does
+  for one it receives ([message-corrections](message-corrections.md) Q1). So an edit
+  delivers a message that was kept back, which is accepted: its author may federate when
+  they make it, and could post the same text again. An edit by an unauthorized user is
+  not sent, whether or not the message was sent before they lost the permission (R5), and
+  R41 shows them its notice each time (a Rocket.Chat decision, Q18).
+- **R5** A stanza of any kind MUST NOT be sent on behalf of an unauthorized user, other
+  than the `unavailable` presences of R6, R7 and R42 and the answers R9 gives: such as a
+  presence to their DM partners ([presence R1](presence.md)), an answer to a subscription
+  request (R33), a chat state, a receipt, a retraction or a file link. What they
   say in Rocket.Chat stays in Rocket.Chat; what they do to a hosted room is R43 (a
   Rocket.Chat decision).
 - **R43** What an unauthorized user does to a hosted room in Rocket.Chat MUST be sent to
@@ -113,7 +125,8 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   hold it again they MUST be published as hosted-muc R16 publishes a new member, unless
   they are banned from the room (hosted-muc R2)
   (XEP-0045 §7.14, §7.2.2).
-- **R7** An unauthorized user MUST have no session in a remote room. They are not joined
+- **R7** An unauthorized user MUST have no session in a remote room
+  ([ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md)). They are not joined
   on service start or by saving a message in a mirrored channel
   ([remote-muc R4, R8](remote-muc.md)), and they cannot be added to one (R35). When a member with a session loses the
   permission, the session MUST leave the room with an `unavailable` presence
@@ -165,9 +178,11 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
 - **R11** An IQ `get` or `set` addressed to an unauthorized user MUST be answered
   `service-unavailable` (type `cancel`), as [s2s-connectivity R12](s2s-connectivity.md),
   [service-discovery R8](service-discovery.md) and [chat-states R6, R14](chat-states.md)
-  answer one to a username that does not exist, whoever asks, their DM partner included. A
-  ping is still answered with a result, as [ping R1](ping.md) answers it for any JID at the
-  domain (RFC 6121 §8.5.1).
+  answer one to a username that does not exist, whoever asks, their DM partner included
+  (RFC 6121 §8.5.1). An IQ `result` or `error` addressed to them MUST be handled as one
+  addressed to a username that does not exist (R9). A ping is still answered with a
+  result, as [ping R1](ping.md) answers it for any JID at the domain, so it tells an
+  unauthorized user from no one (a Rocket.Chat decision, as ping R1).
 - **R12** A `<presence/>` without a type or of type `unavailable`, addressed to an
   unauthorized user, MUST be ignored: it is not answered and changes no remote user's status
   ([presence R2](presence.md); RFC 6121 §8.5.1). One addressed to a username that does not
@@ -175,9 +190,12 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   which names no addressee, changes in the same PR as the code (RFC 6121 §8.5.1). One of
   type `subscribed`, `unsubscribe`
   or `unsubscribed` has no effect either, as [presence R4](presence.md) says for any
-  addressee.
+  addressee. One of type `error` MUST be handled as one addressed to a username that does
+  not exist (R9).
 - **R33** A `<presence type='subscribe'/>` addressed to an unauthorized user MUST be
-  silently ignored, even when the sender shares a DM with them: no `subscribed`, no
+  silently ignored, even when the sender shares a DM with them, whose request
+  [ADR 0010](../adr/0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md)
+  otherwise accepts: no `subscribed`, no
   `unsubscribed` and no `subscribe` of our own is sent. One addressed to a username that
   does not exist MUST be ignored the same way, where the server answers `unsubscribed`
   today; [presence R3](presence.md) changes in the same PR as the code, and still answers
@@ -200,7 +218,8 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   stream error `policy-violation`, a failed SASL exchange or a failed dialback exchange
   ([s2s-connectivity R2, R4, R5, R6](s2s-connectivity.md); RFC 6120 §4.9.3.14). A domain
   that authenticated before the lists changed loses its connections when they change
-  ([configuration-and-lifecycle R6](configuration-and-lifecycle.md)).
+  ([configuration-and-lifecycle R6](configuration-and-lifecycle.md);
+  [ADR 0017](../adr/0017-reconfigure-restarts-the-listener-for-listener-settings-and-the-allow-list.md)).
 - **R15** A stanza addressed to a JID on a refused domain MUST NOT be sent, and no DNS
   lookup or connection to that domain is made for it. This holds for every stanza: a
   message, a correction, a presence, an invitation, a join or a leave, a kick or a ban, an
@@ -220,7 +239,9 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   from, and nothing else. An account on a refused domain that reaches us through an
   allowed one MUST be handled as any other account: a message it posts in a remote room on
   an allowed domain is stored under the record [remote-muc R6](remote-muc.md) gives its
-  author, the record of its real JID when the room discloses it, and an invitation from
+  author, the record of its real JID when the room discloses it
+  ([ADR 0015](../adr/0015-remote-room-occupants-are-the-user-their-disclosed-jid-names.md)),
+  and an invitation from
   that room naming it as inviter is handled as [remote-muc R1](remote-muc.md) says. The
   user record this creates changes nothing in R15 to R17: nothing is sent to that account's
   domain, and no DM with it can be opened (a Rocket.Chat decision, Q4).
@@ -265,9 +286,16 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   decision).
 - **R23** While a domain is suspended, nothing is sent to it and nothing is accepted from it
   (R14, R15): the sessions of local members in its rooms end with no leave sent, and its
-  users are occupants of no hosted room. A message a local member saves in an affected room
+  users are occupants of no hosted room. The change of the lists that begins a suspension
+  restarts the listener
+  ([configuration-and-lifecycle R6](configuration-and-lifecycle.md);
+  [ADR 0017](../adr/0017-reconfigure-restarts-the-listener-for-listener-settings-and-the-allow-list.md)),
+  so every remote occupant of every hosted room, on whatever domain, stops being one with
+  no `unavailable` sent, and those on allowed domains join again on their own: no presence
+  tells them that the suspended domain's occupants left (a Rocket.Chat decision, Q27). A
+  message a local member saves in an affected room
   is stored and, for the suspended domain, MUST NOT be sent, then or after the suspension
-  ends; remote occupants of a hosted room on other domains still receive it
+  ends, unless it is edited after it ends (R44); remote occupants of a hosted room on other domains still receive it
   ([hosted-muc R14](hosted-muc.md)). The sender is shown no notice for that message: R22's
   message is the notice, where a link that is merely down reports each undelivered message
   ([connection-recovery](../intents/connection-recovery.md)) (a Rocket.Chat decision).
@@ -299,9 +327,6 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   changed the lists: the service is not told, and Rocket.Chat already records every change
   of a setting, with the administrator who made it, as a `settings.changed` audit event (a
   Rocket.Chat decision, Q11).
-- **R27** A file link sent before a suspension MUST stop working when it begins, as
-  [file-transfer R1](file-transfer.md) says.
-
 **Failure and restart**
 
 - **R28** When the permission of a user of this server cannot be read, that user MUST be
@@ -350,7 +375,20 @@ Decided in the plan.
   messages.
 - Telling the remote side about a suspension. Its servers see connections refused (R14) and
   nothing else; its users are told nothing.
-- Delivering after a suspension what was posted during it: there is no queue (R23).
+- Delivering after a suspension what was posted during it: there is no queue (R23). An
+  edit made after it is the one thing that carries such a message over (R44).
+- Deleting a message that was never sent (R4, R23) once its author may federate again or
+  the suspension has ended: whether a retraction is sent is
+  [message-retraction](message-retraction.md) Q7. While the author is unauthorized or the
+  domain suspended, R5 and R15 send none.
+- File links during a suspension: [file-transfer R1](file-transfer.md) has a link sent
+  before it stop working when it begins.
+- The status Rocket.Chat shows for a remote user whose every local DM partner is
+  unauthorized or deactivated: R12 ignores their presence, so it stays as it last was, as
+  it does for a user whose server went down (a Rocket.Chat decision, Q26).
+- The verified email domain Matrix federation can require of a user
+  (`Federation_Service_Validate_User_Domain`): the permission here is the role grant alone
+  (R1).
 - An audit event for a suspension, as one durable record of the domain, the rooms and the
   administrator: the service log and the settings audit event hold it between them (R26).
 - A username freed by a deletion and taken by another person gives that person the same
@@ -430,8 +468,9 @@ None; not implemented.
 - **Q18** ~~An edit of a message that was never sent (R4, R23), made once the author holds
   the permission again or the suspension has ended: is the correction sent? And is R41's
   notice shown when an unauthorized user edits a message that was sent before they lost
-  the permission?~~ Never sent, and the notice is shown for every edit an unauthorized
-  user makes: R44.
+  the permission?~~ Sent, as any edit by an author who may federate, since nothing records
+  which messages were sent; the notice is shown for every edit an unauthorized user makes:
+  R44.
 - **Q20** ~~The status Rocket.Chat shows for the users of a suspended domain: one who was
   online when the suspension began stays online to local users until it ends.~~ Each is
   set offline when the suspension begins, and their next presence after it ends sets it
@@ -448,6 +487,22 @@ None; not implemented.
   None: they are skipped on every path, and those clauses of R6 and R7 are gone: R35.
 - **Q24** ~~An IQ or a presence whose addressee cannot be looked up at all. R28 says it for a
   message only.~~ Handled as one addressed to a username that does not exist: R28.
+- **Q25** ~~"Read as Matrix federation reads it" (R1): Matrix federation also requires a
+  verified email at its server name when `Federation_Service_Validate_User_Domain` is on,
+  and exempts its own remote users from the permission. Does the email check apply to
+  XMPP, and is a Matrix remote user in an XMPP room an unauthorized user?~~ No to both:
+  the permission is the role grant alone, and only users of this server are checked: R1.
+- **Q26** ~~A remote user whose every local DM partner is unauthorized or deactivated: R12
+  ignores their presence, so the status Rocket.Chat shows for them stays as it last was.
+  Are they set offline, as R45 does for a suspension?~~ No, the stale status is accepted:
+  Out of scope.
+- **Q27** ~~When a suspension begins, do the remote occupants on other domains receive the
+  `unavailable` of the suspended domain's occupants?~~ No: the change of the lists
+  restarts the listener and every remote occupant is dropped and joins again on their
+  own: R23.
+- **Q28** ~~A message that was never sent (R4, R23), deleted once its author holds the
+  permission again or the suspension has ended: is a retraction sent? R44 settles the edit
+  only.~~ Left to [message-retraction](message-retraction.md), as its Q7: Out of scope.
 
 ## References
 
@@ -456,12 +511,20 @@ None; not implemented.
   (`service-unavailable`)
 - XEP-0045 §7.2.2 (presence broadcast), §7.2.6 (members-only rooms), §7.14 (exiting a room)
 - [ADR 0006](../adr/0006-remote-users-are-local-users-keyed-by-bare-jid.md),
+  [ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md),
+  [ADR 0010](../adr/0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md),
   [ADR 0012](../adr/0012-core-state-is-ephemeral-and-rebuilt-from-the-database.md),
+  [ADR 0015](../adr/0015-remote-room-occupants-are-the-user-their-disclosed-jid-names.md),
   [ADR 0017](../adr/0017-reconfigure-restarts-the-listener-for-listener-settings-and-the-allow-list.md)
 - [display-names](display-names.md), [addressing](addressing.md),
   [direct-messages](direct-messages.md),
   [hosted-muc](hosted-muc.md), [remote-muc](remote-muc.md), [presence](presence.md),
   [s2s-connectivity](s2s-connectivity.md),
   [configuration-and-lifecycle](configuration-and-lifecycle.md),
-  [file-transfer](file-transfer.md), [chat-states](chat-states.md)
-- [connection-recovery](../intents/connection-recovery.md)
+  [file-transfer](file-transfer.md), [chat-states](chat-states.md),
+  [message-corrections](message-corrections.md),
+  [message-retraction](message-retraction.md), [ping](ping.md),
+  [service-discovery](service-discovery.md)
+- Intents: [federation-authorization](../intents/federation-authorization.md),
+  [connection-recovery](../intents/connection-recovery.md),
+  [scale-and-availability](../intents/scale-and-availability.md)

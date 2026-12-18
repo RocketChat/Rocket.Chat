@@ -137,7 +137,8 @@ None; not implemented.
 ## Open questions
 
 Q1 to Q5 were asked and answered in
-[federation-authorization](federation-authorization.md), as its Q6, Q7, Q15, Q16 and Q19.
+[federation-authorization](federation-authorization.md), before display names moved to
+this spec; they are no longer listed there.
 
 - **Q1** ~~Display names in DMs. Is the `<nick/>` of XEP-0172 §4.2 sent on the first message
   in the DM room, the first since a restart, or every message? Does a `<nick/>` on a remote
@@ -179,9 +180,9 @@ Q1 to Q5 were asked and answered in
   nick, a correction of an older message comes from another occupant JID than the message
   it replaces, which XEP-0308 does not allow
   ([message-corrections](message-corrections.md), Out of scope): remote clients show it as
-  a new message or drop it. Sent anyway, or kept back as
-  [federation-authorization R44](federation-authorization.md) keeps back a correction the
-  peer cannot apply?
+  a new message or drop it. Sent anyway, as
+  [federation-authorization R44](federation-authorization.md) sends a correction of a
+  message the peer never received, or kept back?
 - **Q10** Which stanzas does "refused" name in R3's "a stanza that is refused or answered
   as federation-authorization R9 says renames no one"? A `subscribe` from a remote user who
   has a record and shares no DM with the addressee is answered `unsubscribed`
