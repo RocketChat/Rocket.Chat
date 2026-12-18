@@ -1815,6 +1815,31 @@ describe('[Users]', () => {
 				});
 			});
 		});
+
+		describe("when the caller's username is another user's _id", () => {
+			let victim: TestUser<IUser>;
+			let attacker: TestUser<IUser>;
+			let attackerCredentials: Credentials;
+
+			before(async () => {
+				await Promise.all([updateSetting('Accounts_AllowUserProfileChange', true), updateSetting('Accounts_AllowUsernameChange', true)]);
+				[victim, attacker] = await Promise.all([createUser(), createUser()]);
+				attackerCredentials = await login(attacker.username, password);
+				await request
+					.post(api('users.updateOwnBasicInfo'))
+					.set(attackerCredentials)
+					.send({ data: { username: victim._id } })
+					.expect(200);
+			});
+
+			after(() => Promise.all([deleteUser(victim), deleteUser(attacker)]));
+
+			it("should not return the other user's record when searching by that username", async () => {
+				const res = await request.get(api('users.info')).set(attackerCredentials).query({ username: victim._id });
+
+				expect(res.body).to.not.have.nested.property('user._id', victim._id);
+			});
+		});
 	});
 	describe('[/users.getPresence]', () => {
 		it("should query a user's presence by userId", async () => {
