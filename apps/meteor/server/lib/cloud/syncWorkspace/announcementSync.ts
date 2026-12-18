@@ -51,14 +51,14 @@ const fetchCloudAnnouncementsSync = async ({
 	return result.data;
 };
 
-export async function announcementSync() {
+export async function announcementSync(ignoreOfflineLicense = false) {
 	try {
 		const { workspaceRegistered } = await retrieveRegistrationStatus();
 		if (!workspaceRegistered) {
 			throw new CloudWorkspaceRegistrationError('Workspace is not registered');
 		}
 
-		const token = await getWorkspaceAccessToken(true);
+		const token = await getWorkspaceAccessToken(true, '', true, false, ignoreOfflineLicense);
 		if (!token) {
 			throw new CloudWorkspaceAccessTokenEmptyError();
 		}

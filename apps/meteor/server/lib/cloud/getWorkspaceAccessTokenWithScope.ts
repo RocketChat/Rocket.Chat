@@ -18,11 +18,13 @@ type WorkspaceAccessTokenWithScope = {
 type GetWorkspaceAccessTokenWithScopeParams = {
 	scope?: string;
 	throwOnError?: boolean;
+	ignoreOfflineLicense?: boolean;
 };
 
 export async function getWorkspaceAccessTokenWithScope({
 	scope = '',
 	throwOnError = false,
+	ignoreOfflineLicense = false,
 }: GetWorkspaceAccessTokenWithScopeParams): Promise<WorkspaceAccessTokenWithScope> {
 	const { workspaceRegistered } = await retrieveRegistrationStatus();
 
@@ -32,7 +34,7 @@ export async function getWorkspaceAccessTokenWithScope({
 		return tokenResponse;
 	}
 
-	if (License.hasOfflineLicense()) {
+	if (!ignoreOfflineLicense && License.hasOfflineLicense()) {
 		return tokenResponse;
 	}
 

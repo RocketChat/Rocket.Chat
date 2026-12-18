@@ -20,14 +20,20 @@ const hasWorkspaceAccessTokenExpired = (credentials: IWorkspaceCredentials): boo
  *
  * @returns string - A valid access token for the workspace
  */
-export async function getWorkspaceAccessToken(forceNew = false, scope = '', save = true, throwOnError = false): Promise<string> {
+export async function getWorkspaceAccessToken(
+	forceNew = false,
+	scope = '',
+	save = true,
+	throwOnError = false,
+	ignoreOfflineLicense = false,
+): Promise<string> {
 	const { workspaceRegistered } = await retrieveRegistrationStatus();
 
 	if (!workspaceRegistered) {
 		return '';
 	}
 
-	if (License.hasOfflineLicense()) {
+	if (!ignoreOfflineLicense && License.hasOfflineLicense()) {
 		return '';
 	}
 
@@ -51,7 +57,7 @@ export async function getWorkspaceAccessToken(forceNew = false, scope = '', save
 		scope,
 	});
 
-	const accessToken = await getWorkspaceAccessTokenWithScope({ scope, throwOnError });
+	const accessToken = await getWorkspaceAccessTokenWithScope({ scope, throwOnError, ignoreOfflineLicense });
 
 	if (save) {
 		await WorkspaceCredentials.updateCredentialByScope({

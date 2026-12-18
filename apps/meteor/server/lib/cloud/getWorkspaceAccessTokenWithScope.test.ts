@@ -70,6 +70,15 @@ describe('getWorkspaceAccessTokenWithScope', () => {
 			expect(fetchStub.called).to.be.false;
 		});
 
+		it('should contact cloud with an offline license when ignoreOfflineLicense is set', async () => {
+			hasOfflineLicenseStub.returns(true);
+			respond(200, { access_token: 'access-token', expires_in: 3600, scope: 'marketplace:purchase' });
+
+			const result = await getWorkspaceAccessTokenWithScope({ scope: 'marketplace:purchase', ignoreOfflineLicense: true });
+
+			expect(result.token).to.equal('access-token');
+		});
+
 		it('should return an empty token without contacting cloud when the workspace has no client id', async () => {
 			settingsGetStub.withArgs('Cloud_Workspace_Client_Id').returns('');
 

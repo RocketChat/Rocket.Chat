@@ -10,14 +10,14 @@ import { CloudWorkspaceAccessTokenEmptyError, getWorkspaceAccessToken } from '..
 import { retrieveRegistrationStatus } from '../retrieveRegistrationStatus';
 import { fetchWorkspaceSyncPayload } from './fetchWorkspaceSyncPayload';
 
-export async function syncCloudData() {
+export async function syncCloudData(ignoreOfflineLicense = false) {
 	try {
 		const { workspaceRegistered } = await retrieveRegistrationStatus();
 		if (!workspaceRegistered) {
 			throw new CloudWorkspaceRegistrationError('Workspace is not registered');
 		}
 
-		const token = await getWorkspaceAccessToken(true);
+		const token = await getWorkspaceAccessToken(true, '', true, false, ignoreOfflineLicense);
 		if (!token) {
 			throw new CloudWorkspaceAccessTokenEmptyError();
 		}

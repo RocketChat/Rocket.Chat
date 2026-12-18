@@ -1,5 +1,5 @@
 import type { CloudRegistrationIntentData, CloudConfirmationPollData, CloudRegistrationStatus } from '@rocket.chat/core-typings';
-import { AirGappedRestriction } from '@rocket.chat/license';
+import { AirGappedRestriction, License } from '@rocket.chat/license';
 import {
 	isCloudConfirmationPollProps,
 	isCloudConnectWorkspaceProps,
@@ -338,10 +338,14 @@ API.v1.post(
 	},
 	async function action() {
 		try {
-			await syncWorkspace();
+			await syncWorkspace({ ignoreOfflineLicense: true });
 
 			return API.v1.success();
 		} catch (error) {
+			if (License.hasOfflineLicense()) {
+				return API.v1.failure('Cloud_Sync_Offline_License');
+			}
+
 			if (AirGappedRestriction.isWarningPeriod(settings.get<number>('Cloud_Workspace_AirGapped_Restrictions_Remaining_Days'))) {
 				return API.v1.failure('Cloud_Sync_Error_Air_Gapped');
 			}

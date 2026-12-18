@@ -13,16 +13,16 @@ import { syncCloudData } from './syncCloudData';
  * @returns {Promise<void>}
  * @throws {Error} - If there is an unexpected error during sync like a network error
  */
-export async function syncWorkspace() {
-	if (License.hasOfflineLicense()) {
+export async function syncWorkspace({ ignoreOfflineLicense = false } = {}) {
+	if (!ignoreOfflineLicense && License.hasOfflineLicense()) {
 		SystemLogger.debug({ msg: 'Skipping cloud sync: workspace has an offline license', function: 'syncWorkspace' });
 		await getCachedSupportedVersionsToken.reset();
 		return;
 	}
 
 	try {
-		await announcementSync();
-		await syncCloudData();
+		await announcementSync(ignoreOfflineLicense);
+		await syncCloudData(ignoreOfflineLicense);
 	} catch (err) {
 		switch (true) {
 			case err instanceof CloudWorkspaceRegistrationError:

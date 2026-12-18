@@ -11,3 +11,5 @@ Only an offline license (`information.offline: true`) lifts the restriction. Fle
 | 10 or more, or no report | Read-only |
 
 `AirGappedRestriction` in `@rocket.chat/license` computes the state and writes it to the setting `Cloud_Workspace_AirGapped_Restrictions_Remaining_Days`. A v2 license becomes a v3 license with `offline: false`, so it must send statistics.
+
+With an offline license, the server makes no call to Rocket.Chat Cloud. The manual workspace sync is the exception. The admin starts it, so the server tries the sync. If the sync fails, the server tells the admin that the workspace has an offline license.
