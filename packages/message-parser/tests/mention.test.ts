@@ -13,6 +13,8 @@ test.each([
 	['-#dev.team foo', [paragraph([plain('-#dev.team foo')])]],
 	['-#dev.team #general', [paragraph([plain('-#dev.team '), mentionChannel('general')])]],
 	['x#_italic_', [paragraph([plain('x#'), italic([plain('italic')])])]],
+	['_x#dev_', [paragraph([italic([plain('x#dev')])])]],
+	['x#a-#general', [paragraph([plain('x#a-#general')])]],
 	['☀#general', [paragraph([emojiUnicode('☀'), mentionChannel('general')])]],
 	['@user:server.com', [paragraph([mentionUser('user:server.com')])]],
 	['@marcos.defendi:matrix.org', [paragraph([mentionUser('marcos.defendi:matrix.org')])]],

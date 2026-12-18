@@ -720,7 +720,7 @@ UserMention
   / UserMentionDirect
 
 ChannelMention
-  = t:Text "#" channel:$(AlphaNumericChar ([-_.] / AlphaNumericChar)*) {
+  = t:Text "#" channel:$(AlphaNumericChar ([-_.]+ AlphaNumericChar / AlphaNumericChar)*) {
       return reducePlainTexts([t, plain('#' + channel)])[0];
     }
   / "#" channel:UTF8NamesValidation { return mentionChannel(channel); }
