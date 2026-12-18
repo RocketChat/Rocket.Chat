@@ -1,8 +1,10 @@
 import type { CallPreferences } from '@rocket.chat/ui-conference/window';
+import { WindowFailure } from '@rocket.chat/ui-conference/window';
 import { useEndpoint, usePermission, useRouter } from '@rocket.chat/ui-contexts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { videoConferenceQueryKeys } from '../../../lib/queryKeys';
+import { isRefusal } from '../../../lib/utils/isRefusal';
 import { useRoomSubscriptionQuery } from './useRoomSubscriptionQuery';
 
 /**
@@ -30,12 +32,13 @@ export const useStartConference = (rid: string) => {
 
 	// The subscription, not the room: its `fname` is the name this reader knows the room by, which for a direct
 	// message is the other person rather than a room name at all.
-	const { data: subscription, isPending: isRoomPending, error: roomError } = useRoomSubscriptionQuery(rid);
+	const { data: subscription, isPending: isRoomPending, error: roomError, refetch: refetchRoom } = useRoomSubscriptionQuery(rid);
 
 	const {
 		data: capabilities,
 		isPending: isCapabilitiesPending,
 		error: capabilitiesError,
+		refetch: refetchCapabilities,
 	} = useQuery({
 		queryKey: videoConferenceQueryKeys.capabilities(),
 		queryFn: async () => (await getCapabilities()).capabilities,
@@ -47,6 +50,7 @@ export const useStartConference = (rid: string) => {
 		mutate: start,
 		isPending: starting,
 		error: startError,
+		reset: resetStart,
 	} = useMutation({
 		mutationFn: async ({ state, name, ring }: { state: CallPreferences; name?: string; ring?: boolean }) => {
 			// `allowRinging` is a request, not an instruction: the server decides from the room whether ringing is
@@ -58,16 +62,21 @@ export const useStartConference = (rid: string) => {
 
 				return { callId: data.callId, joined };
 			} catch (error) {
-				// The call exists by now — a message in the room, a phone ringing somewhere — and the window is about
-				// to show an error page with no way back to it. Cancelling is what ends the ring and closes what was
-				// just opened. Only a direct call can be cancelled (`VideoConf.cancel` refuses anything else), and a
-				// group conference nobody entered is collected by the empty-call sweep instead.
-				if (isDirect) {
-					try {
-						await cancelConference({ callId: data.callId });
-					} catch {
-						// Nothing better to do with it: what the user has to hear is why the join failed.
-					}
+				// Where the call stays, the window goes to it unjoined and entering it can be tried again there: trying
+				// again from here would create a second one.
+				const created = { callId: data.callId, joined: undefined };
+
+				// The call's type and not the room's: only a direct call can be cancelled, and a direct message does not
+				// always get one.
+				if (data.type !== 'direct') {
+					return created;
+				}
+
+				// A direct call is ringing someone by now, and cancelling is what stops the ring.
+				try {
+					await cancelConference({ callId: data.callId });
+				} catch {
+					return created;
 				}
 
 				throw error;
@@ -76,7 +85,9 @@ export const useStartConference = (rid: string) => {
 		onSuccess: ({ callId, joined }) => {
 			// Handing the join on through the cache is what stops the conference page asking the same questions
 			// again the moment it opens: the user has answered them, and is already in the call.
-			queryClient.setQueryData(videoConferenceQueryKeys.join(callId), joined);
+			if (joined) {
+				queryClient.setQueryData(videoConferenceQueryKeys.join(callId), joined);
+			}
 
 			// Replaces this screen in history, so reloading the window — or reaching it again from anywhere else —
 			// lands on the conference rather than starting a second one.
@@ -91,6 +102,17 @@ export const useStartConference = (rid: string) => {
 	// with an empty string, which reads as "Meeting in " and can be confirmed.
 	const noSubscription = !loading && !roomError && !subscription;
 
+	const error = startError ?? roomError ?? capabilitiesError;
+	// An answer stays the same however often it is asked for; only a request that got none is worth another.
+	const refused = error ? isRefusal(error) : noSubscription;
+
+	let failure: WindowFailure | undefined;
+	if (refused) {
+		failure = WindowFailure.StartRefused;
+	} else if (error) {
+		failure = WindowFailure.StartFailed;
+	}
+
 	return {
 		/** The name to offer: what this reader calls the room, which is the natural name for a call in it. */
 		name: subscription?.fname || subscription?.name || '',
@@ -104,11 +126,24 @@ export const useStartConference = (rid: string) => {
 		capabilities: capabilities ?? {},
 		loading,
 		/**
-		 * Anything that stops this screen being answerable. The queries count as much as the mutation does: a
-		 * capabilities or subscription request that failed leaves the preflight with nothing to offer, and
-		 * returning empty defaults would show it anyway.
+		 * What stops this screen being answerable. The queries count as much as the mutation does: a capabilities
+		 * or subscription request that failed leaves the preflight with nothing to offer, and returning empty
+		 * defaults would show it anyway.
 		 */
-		error: startError ?? roomError ?? capabilitiesError ?? (noSubscription ? new Error('conference-room-unavailable') : null),
+		failure,
+		/** Asks again for whatever got no answer, which for a start is going back to the preflight. */
+		retry:
+			error && !refused
+				? () => {
+						resetStart();
+						if (roomError) {
+							void refetchRoom();
+						}
+						if (capabilitiesError) {
+							void refetchCapabilities();
+						}
+					}
+				: undefined,
 		/**
 		 * Whether the call is being created. This screen stays mounted while it happens — creating the conference
 		 * and joining it are two requests, and navigating away is the last thing `start` does — so the button that

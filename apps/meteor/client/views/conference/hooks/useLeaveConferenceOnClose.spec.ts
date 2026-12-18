@@ -54,9 +54,9 @@ it('stops reporting once the page is no longer showing a conference', () => {
 });
 
 describe('leaving on purpose', () => {
-	// `closeCallWindow` arms a fallback navigation for the case where `window.close()` is refused — a browser
-	// will not close a window it did not open by script. Left on a real clock, that timer outlives the test and
-	// navigates jsdom half a second into whatever is running by then.
+	// `closeCallWindow` waits to see whether `window.close()` was refused — a browser will not close a window it
+	// did not open by script. Left on a real clock, that timer outlives the test and marks the window as refused
+	// half a second into whatever is running by then.
 	beforeEach(() => {
 		jest.useFakeTimers();
 	});

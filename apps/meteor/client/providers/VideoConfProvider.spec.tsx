@@ -1,3 +1,5 @@
+import { BroadcastChannel } from 'node:worker_threads';
+
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { useVideoConfStartCall } from '@rocket.chat/ui-video-conf';
 import { render, screen } from '@testing-library/react';
@@ -5,6 +7,9 @@ import userEvent from '@testing-library/user-event';
 
 import { VideoConfManager } from '../lib/VideoConfManager';
 import VideoConfProvider from './VideoConfProvider';
+
+// jsdom has none, and the provider listens on one for where its call windows say their calls are held.
+Object.assign(window, { BroadcastChannel });
 
 const openCall = jest.fn(() => null);
 

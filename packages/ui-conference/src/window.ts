@@ -14,9 +14,11 @@ export type {
 	PreflightMedia,
 	UserPickerProps,
 } from './context/definitions.js';
+export { WindowFailure } from './lib/windowFailures.js';
 
 export { default as ConferenceWindow } from './views/ConferenceWindow.js';
 export { default as ConferencePreflight } from './views/ConferencePreflight.js';
+export { default as ConferenceFailurePage } from './views/ConferenceFailurePage.js';
 export { default as ConferenceStatePage } from './views/ConferenceStatePage.js';
 export { default as ConferenceThreadModal } from './views/ConferenceThreadModal.js';
 export { default as ConferenceViewport } from './views/ConferenceViewport.js';

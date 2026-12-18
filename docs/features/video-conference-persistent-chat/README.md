@@ -301,6 +301,31 @@ else would — the conference renders outside the main app, so the sidebar's own
 
 Guests can't be members of the conference's room, so the embedded page requires a real account. A user without access to the conference's room gets `ConferenceUnauthorizedPage`, which logs out **without navigating away**, so re-login returns to the same conference. It and `ConferencePageError` are the same `ConferenceStatePage` with different words: the window is all the user has, so both keep the conference header and carry whatever way out they have.
 
+### When a request fails
+
+What the window shows depends on whether the server answered about the call or the request never got that far:
+
+| What failed | The server said no | Anything else (network, rate limit, server error) |
+|-------------|--------------------|---------------------------------------------------|
+| Reading the call (`video-conference.info`) | `ConferenceUnauthorizedPage` | "Something went wrong" with **Retry** |
+| Joining it (`video-conference.join`) | "Couldn't join the call" with **Close** | "Something went wrong" with **Retry**, back to the preflight |
+| The start screen (the room, the capabilities, creating the call, entering a direct call) | "Couldn't start the call" with **Close** | "Couldn't start the call" with **Try again** and **Close** |
+
+The two columns are told apart by HTTP status: a 4xx is an answer, except 408 and 429, which are about the request
+and not about the call. An answer is the same however often it is asked for, so no page in the first column offers
+to ask again. A room the reader cannot see counts as one on the start screen. `video-conference.info` answers a
+missing call and one that is not the reader's with the same 400, so the window cannot tell those two apart.
+
+A call that was created and could not be entered is not started again where it stays: it is already announced in its
+room and cannot be cancelled. The start screen moves to that call's page unjoined, where its preflight offers to join
+it. Only a direct call can be cancelled, and it is the call's type that says so, not the room's: a direct message gets
+a group call when it has more than two people, when the caller turned ringing off, or when they may not ring anyone.
+
+A direct call is cancelled, which stops the ring, and the start screen offers to try again. One that could not be
+cancelled either is still ringing, so the window goes to its page too, where closing it cancels the call.
+
+Every state the window words itself comes from one table in `@rocket.chat/ui-conference`, drawn by one page.
+
 ## Chat Panel
 
 The conference page renders one room outside the main app, so the cached stores the room UI reads from are never populated by the sidebar's subscriptions:

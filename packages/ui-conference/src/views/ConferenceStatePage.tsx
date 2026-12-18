@@ -4,12 +4,17 @@ import { Page, PageHeader, PageContent } from '@rocket.chat/ui-client';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+type ConferenceStateAction = { label: string; onClick: () => void };
+
 type ConferenceStatePageProps = {
 	icon: IconName;
+	variation?: 'primary' | 'warning' | 'danger';
 	title: string;
 	subtitle?: ReactNode;
 	/** What the user can do about it, if anything. A state with nothing on offer simply says what happened. */
-	action?: { label: string; onClick: () => void };
+	action?: ConferenceStateAction;
+	/** The way out, offered beside an action that keeps the reader here. */
+	secondaryAction?: ConferenceStateAction;
 };
 
 /**
@@ -19,20 +24,25 @@ type ConferenceStatePageProps = {
  * say what happened and carry whatever way out it has. It keeps the conference's own header so the window
  * still reads as the call it was opened for.
  */
-const ConferenceStatePage = ({ icon, title, subtitle, action }: ConferenceStatePageProps) => {
+const ConferenceStatePage = ({ icon, variation = 'danger', title, subtitle, action, secondaryAction }: ConferenceStatePageProps) => {
 	const { t } = useTranslation();
 
 	return (
 		<Page background='tint'>
 			<PageHeader title={t('Video_Conference')} />
 			<PageContent display='flex' alignItems='center' justifyContent='center'>
-				<States>
-					<StatesIcon name={icon} variation='danger' />
+				<States role='alert'>
+					<StatesIcon name={icon} variation={variation} />
 					<StatesTitle>{title}</StatesTitle>
 					{subtitle && <StatesSubtitle>{subtitle}</StatesSubtitle>}
-					{action && (
+					{(action || secondaryAction) && (
 						<StatesActions>
-							<StatesAction onClick={action.onClick}>{action.label}</StatesAction>
+							{action && <StatesAction onClick={action.onClick}>{action.label}</StatesAction>}
+							{secondaryAction && (
+								<StatesAction variant='secondary' onClick={secondaryAction.onClick}>
+									{secondaryAction.label}
+								</StatesAction>
+							)}
 						</StatesActions>
 					)}
 				</States>

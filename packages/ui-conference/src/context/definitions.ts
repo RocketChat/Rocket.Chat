@@ -4,6 +4,7 @@ import type { ComponentProps, ComponentType, ReactNode } from 'react';
 
 import type { PreviewVideoProviderProps } from '../call/previewVideo.js';
 import type { CallPreferences } from '../hooks/useCallDevicesInitialState.js';
+import type { WindowFailure } from '../lib/windowFailures.js';
 
 /**
  * A member of the call, as this window holds them: who they are, and where they stand with the call.
@@ -118,6 +119,10 @@ export type ConferenceSession = {
 	error?: ConferenceFailure;
 	/** Clears a failed join, which puts the reader back on the preflight with the choice they made intact. */
 	retry: () => void;
+	/** Why the call this window was in stopped. The window stays open to say so. */
+	dropped?: WindowFailure;
+	/** Joins again after a drop, with the devices as the reader left them. */
+	rejoin: () => void;
 };
 
 /**
@@ -161,11 +166,6 @@ export type ConferenceSlots = {
 	loading?: ReactNode;
 	/** Shown where the call is not this reader's to see, since the way back into the product is the product's to offer. */
 	unauthorized?: ReactNode;
-	/**
-	 * Shown where the server refused the join itself — a different answer from "you may not see this call", and a
-	 * different way out, so the two are not one screen with two titles.
-	 */
-	joinRefused?: ReactNode;
 	/** The preflight's self-view and device choices, for a provider that can be told which devices to use. */
 	preflightMedia?: PreflightMedia;
 };

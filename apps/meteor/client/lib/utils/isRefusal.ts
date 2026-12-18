@@ -1,3 +1,8 @@
+import { errorStatusOf } from './errorStatus';
+
+/** An answer about the thing asked for. Being asked too often, or timing out, says nothing about it. */
+const isAnswer = (status: number): boolean => status >= 400 && status < 500 && status !== 408 && status !== 429;
+
 /**
  * Whether the server answered, and its answer was no.
  *
@@ -14,8 +19,14 @@ export const isRefusal = (error: unknown): boolean => {
 	// Guarded, because `Response` is not everywhere: jsdom does not define it, and an `instanceof` against a name
 	// that does not exist throws — which would turn every caller's error path into a different error.
 	if (typeof Response !== 'undefined' && error instanceof Response) {
-		return error.status >= 400 && error.status < 500;
+		return isAnswer(error.status);
 	}
 
+	const status = errorStatusOf(error);
+	if (status !== undefined) {
+		return isAnswer(status);
+	}
+
+	// With no status kept for the body, as in a spec, its own `success` flag is all there is to judge it by.
 	return typeof error === 'object' && error !== null && 'success' in error && (error as { success?: unknown }).success === false;
 };

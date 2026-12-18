@@ -1,6 +1,6 @@
 import type { IVideoCallWindow } from '@rocket.chat/desktop-api';
 
-import { _relativeToSiteRootUrl } from '../../../lib/absoluteUrl';
+import { closeRefusedStore } from './closeRefusedStore';
 
 /** How long to let `window.close` take effect before assuming it was refused. */
 const CLOSE_GRACE = 500;
@@ -15,17 +15,14 @@ export const NEW_CONFERENCE_ID = 'new';
 const desktopCallWindow = (): IVideoCallWindow | undefined => window.RocketChatDesktop?.videoCall ?? window.videoCallWindow;
 
 /**
- * Closes the call window.
- *
- * Three strategies, tried in order:
+ * Closes the call window, or leaves closing it to the reader where the browser will not.
  *
  * 1. **Desktop app**: the desktop app's preload exposes a `close()` for its video call window.
  *    `window.close()` does not reliably close a BrowserWindow that wasn't opened by `window.open()`, and
  *    the desktop app opens the conference window internally via `openInternalVideoChatWindow`.
  * 2. **Browser**: `window.close()` works when the window was opened by script (`window.open`).
- * 3. **Fallback**: navigate to `/home` so the user at least leaves the call. Through the site root, because a
- *    workspace served under `ROOT_URL_PATH_PREFIX` has no `/home` at the origin — that address is another
- *    application's, or a 404.
+ * 3. **A window no script opened**, as one reached by its address: the browser refuses, and the window stays
+ *    where it is. It never goes on to the rest of the workspace, which a call window is not for.
  */
 export const closeCallWindow = (): void => {
 	const desktop = desktopCallWindow();
@@ -36,5 +33,42 @@ export const closeCallWindow = (): void => {
 	}
 
 	window.close();
-	setTimeout(() => window.location.assign(_relativeToSiteRootUrl('/home')), CLOSE_GRACE);
+	// Only a window that is still here gets to run this.
+	setTimeout(closeRefusedStore.refuse, CLOSE_GRACE);
+};
+
+const CALL_HOLDER = 'rocketchat-conference-holder';
+
+type CallHolder = { callId: string; elsewhere: boolean };
+
+const isCallHolder = (data: unknown): data is CallHolder =>
+	typeof data === 'object' &&
+	data !== null &&
+	'callId' in data &&
+	typeof data.callId === 'string' &&
+	'elsewhere' in data &&
+	typeof data.elsewhere === 'boolean';
+
+/**
+ * Tells the workspace's other windows where the call is held. Held elsewhere, this window going away is not the
+ * reader leaving it.
+ */
+export const tellCallHolder = (callId: string, elsewhere: boolean): void => {
+	const channel = new BroadcastChannel(CALL_HOLDER);
+
+	channel.postMessage({ callId, elsewhere } satisfies CallHolder);
+	channel.close();
+};
+
+/** Hears what call windows say about where their calls are held, until the function it returns is called. */
+export const onCallHolder = (callback: (holder: CallHolder) => void): (() => void) => {
+	const channel = new BroadcastChannel(CALL_HOLDER);
+
+	channel.onmessage = ({ data }: MessageEvent<unknown>) => {
+		if (isCallHolder(data)) {
+			callback(data);
+		}
+	};
+
+	return () => channel.close();
 };

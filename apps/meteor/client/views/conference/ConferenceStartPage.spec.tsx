@@ -6,6 +6,7 @@ import ConferenceStartPage from './ConferenceStartPage';
 
 const start = jest.fn(() => ({ data: { type: 'videoconference', callId: 'new-call' }, success: true }) as any);
 const join = jest.fn(() => ({ url: 'https://call.example', providerName: 'test' }) as any);
+const cancel = jest.fn(() => ({ success: true }) as any);
 const navigate = jest.fn();
 
 /**
@@ -54,6 +55,7 @@ const renderStart = (t: 'c' | 'd' = 'c') =>
 			)
 			.withEndpoint('POST', '/v1/video-conference.start', start)
 			.withEndpoint('POST', '/v1/video-conference.join', join)
+			.withEndpoint('POST', '/v1/video-conference.cancel', cancel)
 			.build(),
 	});
 
@@ -61,6 +63,7 @@ beforeEach(() => {
 	router = { navigate, buildRoutePath: () => '/conference/new-call' };
 	start.mockClear();
 	join.mockClear();
+	cancel.mockClear();
 	navigate.mockClear();
 	localStorage.clear();
 });
@@ -102,6 +105,96 @@ it('becomes the conference it started', async () => {
 	await userEvent.click(await screen.findByRole('button', { name: 'Start_call' }));
 
 	await waitFor(() => expect(navigate).toHaveBeenCalledWith({ name: 'conference', params: { id: 'new-call' } }, { replace: true }));
+});
+
+// It used to say "Call not found" about a call that was never created, with nothing to press.
+it('says the call could not be started and goes back to the preflight to try again', async () => {
+	start.mockImplementationOnce(() => {
+		throw new Error('Failed to fetch');
+	});
+	renderStart();
+
+	await userEvent.clear(await screen.findByLabelText('Call_name'));
+	await userEvent.type(screen.getByLabelText('Call_name'), 'Release planning');
+	await userEvent.click(screen.getByRole('button', { name: 'Start_call' }));
+	expect(await screen.findByRole('heading', { name: 'Call_start_failed' })).toBeInTheDocument();
+
+	await userEvent.click(screen.getByRole('button', { name: 'Try_again' }));
+
+	expect(await screen.findByRole('button', { name: 'Start_call' })).toBeInTheDocument();
+	expect(screen.getByLabelText('Call_name')).toHaveValue('Release planning');
+});
+
+// The server's answer would be the same the next time, so offering to ask again is offering nothing.
+it('offers no second try for a start the server refused', async () => {
+	start.mockImplementationOnce(() => {
+		throw Object.assign(new Error('not-allowed'), { success: false });
+	});
+	renderStart();
+
+	await userEvent.click(await screen.findByRole('button', { name: 'Start_call' }));
+
+	expect(await screen.findByText('Call_start_refused_description')).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Try_again' })).not.toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+});
+
+// Trying again from the start screen would create the conference, and announce it in the room, a second time.
+it('goes to the conference it created when entering it failed, rather than offering to start another', async () => {
+	join.mockImplementationOnce(() => {
+		throw new Error('Failed to fetch');
+	});
+	renderStart();
+
+	await userEvent.click(await screen.findByRole('button', { name: 'Start_call' }));
+
+	await waitFor(() => expect(navigate).toHaveBeenCalledWith({ name: 'conference', params: { id: 'new-call' } }, { replace: true }));
+	expect(screen.queryByRole('heading', { name: 'Call_start_failed' })).not.toBeInTheDocument();
+	expect(start).toHaveBeenCalledTimes(1);
+});
+
+const failToEnter = () =>
+	join.mockImplementationOnce(() => {
+		throw new Error('Failed to fetch');
+	});
+
+// A group direct message, a caller who turned ringing off and one who may not ring all get a call that cannot be
+// cancelled, in a room that says it is direct.
+it('goes to the conference it created in a direct message when that call is not a direct one', async () => {
+	failToEnter();
+	renderStart('d');
+
+	await userEvent.click(await screen.findByRole('button', { name: 'Call Ada Lovelace' }));
+
+	await waitFor(() => expect(navigate).toHaveBeenCalledWith({ name: 'conference', params: { id: 'new-call' } }, { replace: true }));
+	expect(cancel).not.toHaveBeenCalled();
+});
+
+it('cancels a direct call that could not be entered, and offers to place it again', async () => {
+	start.mockImplementationOnce(() => ({ data: { type: 'direct', callId: 'new-call', calleeId: 'ada' }, success: true }) as any);
+	failToEnter();
+	renderStart('d');
+
+	await userEvent.click(await screen.findByRole('button', { name: 'Call Ada Lovelace' }));
+
+	expect(await screen.findByRole('button', { name: 'Try_again' })).toBeInTheDocument();
+	expect(cancel).toHaveBeenCalledWith({ callId: 'new-call' });
+	expect(navigate).not.toHaveBeenCalled();
+});
+
+// Still ringing, so placing it again would ring twice. Its own page is where it can be entered, or cancelled by closing.
+it('goes to a direct call that could be neither entered nor cancelled', async () => {
+	start.mockImplementationOnce(() => ({ data: { type: 'direct', callId: 'new-call', calleeId: 'ada' }, success: true }) as any);
+	failToEnter();
+	cancel.mockImplementationOnce(() => {
+		throw new Error('Failed to fetch');
+	});
+	renderStart('d');
+
+	await userEvent.click(await screen.findByRole('button', { name: 'Call Ada Lovelace' }));
+
+	await waitFor(() => expect(navigate).toHaveBeenCalledWith({ name: 'conference', params: { id: 'new-call' } }, { replace: true }));
+	expect(start).toHaveBeenCalledTimes(1);
 });
 
 // A direct call is placed to someone: it is their name on the button, and it has no name of its own to set.
