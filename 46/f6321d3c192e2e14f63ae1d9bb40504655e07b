@@ -1,0 +1,35 @@
+ee/packages/xmpp-server/docs/specs/display-names.md
+  s_75356616f3f0cf::t_fc4f3540ea7f2a 1-203
+ee/packages/xmpp-server/docs/compliance.md
+  s_75356616f3f0cf::t_4e346628332202 18,29,42
+ee/packages/xmpp-server/docs/specs/federation-authorization.md
+  s_75356616f3f0cf::t_1c65c80f82d685 198-199
+  s_75356616f3f0cf::t_d433f5f5948179 133
+  s_75356616f3f0cf::t_dd33e81e0897f7 250-251
+  s_75356616f3f0cf::t_4e346628332202 3-4,242-243,366,457
+  s_75356616f3f0cf::t_036bd91aa7d1da 173-176
+  s_75356616f3f0cf::t_8a33453deff4a3 313-316,449-450
+  s_75356616f3f0cf::t_d4f45f3be732de 66-69,71,109-110,117-118,444,447-448
+  s_75356616f3f0cf::t_f721d7ae45afd0 98-99
+  s_75356616f3f0cf::t_2d66792f7ec9d9 273
+  s_75356616f3f0cf::t_757817610ee52c 244-246,461-462
+  s_75356616f3f0cf::t_be2365c173f926 285-286
+  s_75356616f3f0cf::t_73729ab97e417c 302
+  s_75356616f3f0cf::t_f750c8eeeb756d 445-446
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "46f6321d3c192e2e14f63ae1d9bb40504655e07b",
+  "prompts": {},
+  "sessions": {
+    "s_75356616f3f0cf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2cc10588-fb51-4e17-bc0c-6d353438ef07",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
