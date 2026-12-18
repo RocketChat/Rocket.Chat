@@ -86,6 +86,7 @@ const roomWrites = {
 const findRoom = sandbox.stub();
 const findRoomsByIds = sandbox.stub();
 const findUser = sandbox.stub();
+const countByRoomIdAndUserId = sandbox.stub();
 const disableAutoTranslate = sandbox.stub();
 
 const { isABACManagedRoom } = proxyquire.noCallThru().load('../../lib/authorization/isABACManagedRoom', {
@@ -135,7 +136,7 @@ describe('saveRoomSettings', () => {
 		services.forEach((service) => api.registerService(service));
 		mockModel('Rooms', { findOneById: findRoom, findByIds: findRoomsByIds, ...roomWrites });
 		mockModel('Users', { findOneById: findUser });
-		mockModel('Subscriptions', { disableAutoTranslateByRoomId: disableAutoTranslate });
+		mockModel('Subscriptions', { countByRoomIdAndUserId, disableAutoTranslateByRoomId: disableAutoTranslate });
 	});
 
 	after(async () => {
@@ -346,12 +347,21 @@ describe('saveRoomSettings', () => {
 		it('should let a member of a direct message toggle encryption without room edit access, and nothing else', async () => {
 			givenRoom({ t: 'd' });
 			hasPermission.withArgs(userId, 'edit-room', rid).resolves(false);
+			countByRoomIdAndUserId.withArgs(rid, userId).resolves(1);
 
 			await saveRoomSettings(userId, rid, { encrypted: true, roomTopic: 'new' });
 
 			expect(roomWrites.saveEncryptedById.calledOnceWith(rid, true)).to.be.true;
 			expect(saveSystemMessage.calledOnceWith('room_e2e_enabled', rid, 'user', user)).to.be.true;
 			expect(roomWrites.setTopicById.called).to.be.false;
+		});
+
+		it('should refuse a non-member who tries to disable encryption in a direct message without room edit access', async () => {
+			givenRoom({ t: 'd', encrypted: true });
+			hasPermission.withArgs(userId, 'edit-room', rid).resolves(false);
+			countByRoomIdAndUserId.withArgs(rid, userId).resolves(0);
+
+			await expectRefused({ encrypted: false });
 		});
 
 		it('should refuse encryption without room edit access outside direct messages', async () => {
