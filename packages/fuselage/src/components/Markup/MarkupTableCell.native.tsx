@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId } from 'react';
+import { useContext, useEffect, useId, useRef } from 'react';
 import { Text, View } from 'react-native';
 import type { LayoutChangeEvent } from 'react-native';
 
@@ -19,6 +19,13 @@ const MarkupTableCell = ({ align = 'start', children, testID }: MarkupTableCellP
 	const id = useId();
 	const borderRight = column.last ? 0 : 1;
 
+	const contentWidth = useRef<number | undefined>(undefined);
+
+	// A cell that stops being last gains a right border without its content moving, so no layout event reports it
+	useEffect(() => {
+		if (contentWidth.current !== undefined) report(id, column.index, contentWidth.current + 2 * paddingInline + borderRight);
+	}, [id, column.index, borderRight, report]);
+
 	useEffect(() => () => report(id, column.index, undefined), [id, column.index, report]);
 
 	return (
@@ -38,9 +45,10 @@ const MarkupTableCell = ({ align = 'start', children, testID }: MarkupTableCellP
 			{/* Measures the content at its own width, so a column can shrink as well as grow with its cells */}
 			<View
 				style={{ alignSelf: contentAligns[align] }}
-				onLayout={(event: LayoutChangeEvent) =>
-					report(id, column.index, Math.ceil(event.nativeEvent.layout.width) + 2 * paddingInline + borderRight)
-				}
+				onLayout={(event: LayoutChangeEvent) => {
+					contentWidth.current = Math.ceil(event.nativeEvent.layout.width);
+					report(id, column.index, contentWidth.current + 2 * paddingInline + borderRight);
+				}}
 			>
 				<Text
 					style={{
