@@ -68,6 +68,18 @@ describe('MCP tool dispatch', () => {
 		expect(result).to.deep.equal({ ok: true, status: 200, body: { message: { _id: 'message-id' } } });
 	});
 
+	it('gives the intelligent search answer more time than other tools', async () => {
+		sandbox.stub(global, 'fetch').callsFake(async () => new Response(JSON.stringify({ success: true }), { status: 200 }));
+		const timeoutSpy = sandbox.spy(AbortSignal, 'timeout');
+		const tool = (path: string) => ({ name: 'tool', description: 'Tool', inputSchema: { type: 'object' }, path, method: 'post' as const });
+
+		await dispatchTool(tool('/api/v1/ai.search.answer'), { query: 'q', messages: ['message-id'] }, auth);
+		await dispatchTool(tool('/api/v1/chat.postMessage'), { roomId: 'room-id', text: 'Hello' }, auth);
+
+		expect(timeoutSpy.firstCall.args[0]).to.equal(30_000);
+		expect(timeoutSpy.secondCall.args[0]).to.equal(20_000);
+	});
+
 	it('forwards an OAuth access token as a Bearer credential', async () => {
 		const fetchMock = sandbox.stub(global, 'fetch').resolves(new Response(JSON.stringify({ success: true }), { status: 200 }));
 
