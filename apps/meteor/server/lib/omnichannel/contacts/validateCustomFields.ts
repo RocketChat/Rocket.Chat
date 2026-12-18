@@ -20,7 +20,7 @@ export function validateCustomFields(
 			continue;
 		}
 		const rawValue = customFields[cf._id];
-		// oxlint-disable-next-line typescript/no-base-to-string -- TODO: reject non-string values on the next major; clients still send arrays (['VIP'] is saved as 'VIP')
+		// oxlint-disable-next-line typescript/no-base-to-string -- TODO: reject non-string values on v10; clients still send arrays (['VIP'] is saved as 'VIP')
 		const cfValue: string = rawValue ? String(rawValue).trim() : '';
 
 		if (!cfValue || typeof cfValue !== 'string') {

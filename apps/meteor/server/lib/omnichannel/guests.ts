@@ -50,7 +50,7 @@ export async function saveGuest(
 				continue;
 			}
 			const rawValue = livechatData[field._id];
-			// oxlint-disable-next-line typescript/no-base-to-string -- TODO: reject non-string values on the next major; clients still send arrays (['VIP'] is saved as 'VIP')
+			// oxlint-disable-next-line typescript/no-base-to-string -- TODO: reject non-string values on v10; clients still send arrays (['VIP'] is saved as 'VIP')
 			const value = rawValue ? String(rawValue).trim() : '';
 			if (value !== '' && field.regexp !== undefined && field.regexp !== '') {
 				const regexp = new RegExp(field.regexp);

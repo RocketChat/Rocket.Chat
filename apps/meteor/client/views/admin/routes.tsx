@@ -126,7 +126,7 @@ registerAdminRoute('/sounds/:context?/:id?', {
 	component: lazy(() => import('./customSounds/CustomSoundsRoute')),
 });
 
-/** @deprecated in favor of `/workspace` route, this is a fallback to work in Mobile app, should be removed in the next major  */
+/** @deprecated in favor of `/workspace` route, this is a fallback to work in Mobile app, should be removed on v10 */
 registerAdminRoute('/info', {
 	name: 'info',
 	component: lazy(() => import('./workspace/WorkspaceRoute')),

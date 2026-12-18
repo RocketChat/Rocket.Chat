@@ -4,7 +4,7 @@ import { type Logger } from '@rocket.chat/logger';
 import type { MiddlewareHandler } from 'hono';
 
 import { settings } from '../../../settings';
-import { applyBreakingChanges, type APIClass } from '../../ApiClass';
+import { type APIClass } from '../../ApiClass';
 import { convertHonoContextToApiActionContext, type HonoContext } from '../../router';
 
 const isUserWithUsername = (user: IUser | null): user is RequiredField<IUser, 'username'> => {
@@ -27,14 +27,6 @@ export function authenticationMiddlewareForHono(
 
 		if (shouldPreventAnonymousRead || shouldPreventUserRead) {
 			const result = api.unauthorized('You must be logged in to do this.');
-			// TODO: MAJOR
-			if (!applyBreakingChanges) {
-				Object.assign(result.body, {
-					status: 'error',
-					message: 'You must be logged in to do this.',
-				});
-			}
-
 			return c.json(result.body, result.statusCode);
 		}
 

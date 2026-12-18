@@ -29,7 +29,7 @@ export const createGeneralSettings = async () => {
 				enableQuery: { _id: 'API_Enable_CORS', value: true },
 			});
 
-			// Should enforce the permission on next Major and remove this setting
+			// Should enforce the permission on v10 and remove this setting
 			await this.add('API_Apply_permission_view-outside-room_on_users-list', false, {
 				type: 'boolean',
 				public: true,
