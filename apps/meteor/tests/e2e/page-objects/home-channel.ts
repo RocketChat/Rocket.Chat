@@ -118,6 +118,10 @@ export class HomeChannel extends RoutedPage {
 		await this.navigateTo(`/channel/${name}`, () => this.content.waitForChannel());
 	}
 
+	async gotoChannelEmbedded(name: string): Promise<void> {
+		await this.navigateTo(`/channel/${name}?layout=embedded`, this.content.mainMessageList);
+	}
+
 	async gotoGroup(name: string): Promise<void> {
 		await this.navigateTo(`/group/${name}`, () => this.content.waitForChannel());
 	}
