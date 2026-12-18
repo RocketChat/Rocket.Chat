@@ -2668,5 +2668,11 @@
 	},
 	"walkie-talkie": {
 		"start": "\ue725"
+	},
+	"balloon-federation": {
+		"start": "\ue727"
+	},
+	"gauge-low": {
+		"start": "\ue729"
 	}
 }
