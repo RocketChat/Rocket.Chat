@@ -91,8 +91,9 @@ spoof check, domain lists) and the authentication (STARTTLS, SASL EXTERNAL, dial
   the peer offers it (abort when TLS is required and the peer offers none), SASL EXTERNAL
   when we hold a certificate and the peer offers the mechanism, otherwise dialback.
 - **R10** There is one route per remote domain holding at most one outbound session. Stanzas
-  sent while the session is not ready are queued, up to 256 per domain; beyond that the new
-  send rejects with `QueueOverflowError` and the stanzas already queued are kept. A failed connection is retried with exponential backoff
+  sent while the session is not ready are queued, up to 2000 per domain, the default
+  Openfire uses; beyond that the new send rejects with `QueueOverflowError` and the stanzas
+  already queued are kept. A failed connection is retried with exponential backoff
   and full jitter from 1 s up to 5 min; `connection.failed` reports the attempt count. A
   route idle for 10 min is closed.
 - **R11** Replies the server generates (IQ results, stanza errors) are routed by their `to`

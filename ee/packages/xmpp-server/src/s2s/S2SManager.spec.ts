@@ -36,6 +36,10 @@ describe('S2SManager', () => {
 		await manager.stopAll();
 	});
 
+	it('queues up to 2000 stanzas per domain unless configured otherwise (R10)', () => {
+		expect(resolveConfig({ domain: 'a.localhost', requireTls: false, logger: silentLogger }).outboundQueueLimit).toBe(2000);
+	});
+
 	it('rejects a send beyond the queue limit and keeps the stanzas already queued (R10)', async () => {
 		const settled: string[] = [];
 		const queued = [1, 2].map((n) =>
