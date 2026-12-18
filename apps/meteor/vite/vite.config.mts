@@ -293,6 +293,9 @@ const serverRoutes = [
 	// Federation: other homeservers reach the server through the dev origin.
 	'/_matrix',
 	'/.well-known/matrix',
+	// OAuth discovery for MCP clients and the desktop agent.
+	'/.well-known/oauth-authorization-server',
+	'/.well-known/oauth-protected-resource',
 ];
 
 // Cookies the server sets (rc_token for avatars and downloads) are scoped to its own domain; rewrite them to the dev origin.
