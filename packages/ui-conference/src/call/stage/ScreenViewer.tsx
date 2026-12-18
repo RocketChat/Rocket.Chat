@@ -21,8 +21,8 @@ export type ScreenViewerProps = {
 
 /**
  * A shared screen at the size of the stage, with what its sharer drew over it, to zoom into and show fullscreen.
- * Drawing and zooming take turns: it is not zoomed while a tool is held. Muted: the screen's own audio, if any, plays
- * with the rest of the call.
+ * Drawing and zooming take turns: it is not zoomed while a tool is held. Fullscreen only shows the drawing. Muted: the
+ * screen's own audio, if any, plays with the rest of the call.
  */
 const ScreenViewer = ({ share, pen, label, children }: ScreenViewerProps) => {
 	const { stream } = share;
@@ -30,7 +30,8 @@ const ScreenViewer = ({ share, pen, label, children }: ScreenViewerProps) => {
 	const [frameRef, frame] = useVideoFrameSize();
 	const { fullscreen, enabled: fullscreenEnabled, toggleFullscreen, targetRef } = useFullscreenToggle();
 	const { zoom, changeZoom, zoomIn, zoomOut, resetZoom, canZoomIn, canZoomOut } = useScreenZoom(stream.id);
-	const drawing = Boolean(pen?.tool);
+	const inkPen = fullscreen ? undefined : pen;
+	const drawing = Boolean(inkPen?.tool);
 	const zoomed = canZoomOut;
 
 	return (
@@ -38,7 +39,7 @@ const ScreenViewer = ({ share, pen, label, children }: ScreenViewerProps) => {
 			{/* Fullscreen hides the rest of the call without taking it out of the tab order. */}
 			<FocusScope contain={fullscreen}>
 				<ZoomableScreen ref={frameRef} stream={stream} zoom={zoom} onZoomChange={changeZoom} zoomable={!drawing} aria-labelledby={labelId}>
-					<ScreenInk share={share} frame={frame} pen={pen} />
+					<ScreenInk share={share} frame={frame} pen={inkPen} />
 				</ZoomableScreen>
 				<Box className={screenOverlayBarStyles}>
 					<Box id={labelId} className={screenLabelStyles} fontScale='c1'>

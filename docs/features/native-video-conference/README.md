@@ -135,7 +135,9 @@ shape, and *Clear all*. Everyone else sees the drawing over that screen, large o
 - **Drawing and zooming take turns.** While the sharer holds a tool, their screen offers no zoom buttons and no
   gesture zooms it; while it is zoomed, the pencil is gone until it is back at 100%. So a drag over the screen either
   draws or moves around it, never both. Whoever else zooms into the screen sees the drawing zoomed with it, on what it
-  marks. Fullscreen keeps the pencil.
+  marks.
+- **Fullscreen only shows the drawing.** The pencil is gone there and a tool held before does not draw, so the screen
+  zooms as anyone else's does. A menu opened over a fullscreen screen would open behind it, out of sight.
 
 ## Pinning
 

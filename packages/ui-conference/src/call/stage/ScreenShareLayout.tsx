@@ -35,7 +35,7 @@ const ScreenShareLayout = ({ featured, others, tiles, orientation, onStopLocalSc
 			<ScreenViewer share={featured} pen={featured.isLocal ? pen : undefined} label={label}>
 				{({ fullscreen, zoomed }) => (
 					<ScreenActions>
-						{!zoomed && featured.isLocal && <InkMenu pen={pen} onPenChange={setPen} />}
+						{!fullscreen && !zoomed && featured.isLocal && <InkMenu pen={pen} onPenChange={setPen} />}
 						{!fullscreen && <ScreenPin share={featured} />}
 						{featured.isLocal && <ScreenAudioToggle />}
 						{featured.isLocal && onStopLocalScreenShare && <StopShareButton onStop={onStopLocalScreenShare} />}
