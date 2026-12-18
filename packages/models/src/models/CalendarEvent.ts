@@ -53,7 +53,7 @@ export class CalendarEventRaw extends BaseRaw<ICalendarEvent> implements ICalend
 	): FindCursor<ICalendarEvent> {
 		const startTime = startOfDayAt(date, options?.utcOffset);
 
-		const finalTime = new Date(date.getTime() + DAY_IN_MS);
+		const finalTime = new Date(startTime.getTime() + DAY_IN_MS);
 
 		return this.find(
 			{
