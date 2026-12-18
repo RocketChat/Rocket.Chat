@@ -2582,5 +2582,89 @@
 	},
 	"blur-halftone-strong": {
 		"start": "\ue6ed"
+	},
+	"agent-transfer": {
+		"start": "\ue6ef"
+	},
+	"audit-log": {
+		"start": "\ue6f1"
+	},
+	"balloon-lightning": {
+		"start": "\ue6f3"
+	},
+	"breakout-room": {
+		"start": "\ue6f5"
+	},
+	"broadcast-alert": {
+		"start": "\ue6f7"
+	},
+	"classification-label": {
+		"start": "\ue6f9"
+	},
+	"federation": {
+		"start": "\ue6fb"
+	},
+	"flag-report": {
+		"start": "\ue6fd"
+	},
+	"globe-lock": {
+		"start": "\ue6ff"
+	},
+	"key-rotate": {
+		"start": "\ue701"
+	},
+	"legal-hold": {
+		"start": "\ue703"
+	},
+	"license-key": {
+		"start": "\ue705"
+	},
+	"message-timer": {
+		"start": "\ue707"
+	},
+	"mobile-lock": {
+		"start": "\ue709"
+	},
+	"network-off": {
+		"start": "\ue70b"
+	},
+	"out-of-band": {
+		"start": "\ue70d"
+	},
+	"raise-hand": {
+		"start": "\ue70f"
+	},
+	"retention-clock": {
+		"start": "\ue711"
+	},
+	"satellite": {
+		"start": "\ue713"
+	},
+	"server-cluster": {
+		"start": "\ue715"
+	},
+	"shield-off": {
+		"start": "\ue717"
+	},
+	"shield-warning": {
+		"start": "\ue719"
+	},
+	"signal-weak": {
+		"start": "\ue71b"
+	},
+	"sla-timer": {
+		"start": "\ue71d"
+	},
+	"smart-card": {
+		"start": "\ue71f"
+	},
+	"transcript": {
+		"start": "\ue721"
+	},
+	"two-factor": {
+		"start": "\ue723"
+	},
+	"walkie-talkie": {
+		"start": "\ue725"
 	}
 }
