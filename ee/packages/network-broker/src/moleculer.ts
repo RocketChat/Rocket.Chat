@@ -35,10 +35,10 @@ const { Base } = Serializers;
 
 export class CustomRegenerator extends Errors.Regenerator {
 	override restoreCustomError(plainError: any): Error | undefined {
-		const { message, reason, details, errorType, isClientSafe } = plainError;
+		const { message, error: code, reason, details, errorType, isClientSafe } = plainError;
 
 		if (errorType === 'Meteor.Error') {
-			const error = new ClientSafeError(message, reason, details);
+			const error = new ClientSafeError(code ?? message, reason, details);
 			error.message = message;
 			if (typeof isClientSafe !== 'undefined') {
 				error.isClientSafe = isClientSafe;
@@ -55,6 +55,7 @@ export class CustomRegenerator extends Errors.Regenerator {
 			...(isClientSafeError(err) && {
 				isClientSafe: err.isClientSafe,
 				errorType: err.errorType,
+				error: err.error,
 				reason: err.reason,
 				details: err.details,
 			}),

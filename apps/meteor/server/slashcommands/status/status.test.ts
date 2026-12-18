@@ -17,7 +17,7 @@ describe('/status', () => {
 		setStatus = sinon.stub().resolves();
 		mockModel('Users', { findOneById: findUser });
 		slashCommand = loadSlashCommand('status/status', {
-			'../../meteor-methods/users/setUserStatus': { setUserStatusMethod: setStatus },
+			'@rocket.chat/core-services': { Presence: { setOwnStatus: setStatus } },
 		});
 	});
 
@@ -30,7 +30,7 @@ describe('/status', () => {
 			findUser.resolves(user);
 			slashCommand.settings.get.withArgs('Language').returns(language);
 			await slashCommand.runCommand('status', { params: 'On vacation' });
-			sinon.assert.calledOnceWithExactly(setStatus, user, undefined, 'On vacation');
+			sinon.assert.calledOnceWithExactly(setStatus, 'actor', undefined, 'On vacation');
 			slashCommand.expectTranslatedFeedback('StatusMessage_Changed_Successfully');
 			expect(slashCommand.translate.firstCall.args[1]).to.deep.equal({ lng: expected });
 		});
@@ -38,7 +38,7 @@ describe('/status', () => {
 
 	it('allows clearing the status text', async () => {
 		await slashCommand.runCommand('status');
-		sinon.assert.calledOnceWithExactly(setStatus, { _id: 'actor', language: 'pt' }, undefined, '');
+		sinon.assert.calledOnceWithExactly(setStatus, 'actor', undefined, '');
 	});
 
 	it('does nothing without an actor', async () => {
