@@ -42,3 +42,23 @@ it.each(['audio/mpeg', 'audio/mp3', 'audio/*'])('disables the action when %s is 
 	const { result } = setup('', mimeType);
 	expect(result.current.disabled).toBe(true);
 });
+
+it('does not enable the action for a MIME type with an audio/mpeg prefix', () => {
+	const { result } = setup('audio/mpegurl');
+	expect(result.current.disabled).toBe(true);
+});
+
+it('does not block the action for a MIME type with an audio/mpeg prefix', () => {
+	const { result } = setup('', 'audio/mpegurl');
+	expect(result.current.disabled).toBe(false);
+});
+
+it('matches a complete, case-insensitive whitelist entry surrounded by whitespace', () => {
+	const { result } = setup('image/png, AUDIO/MPEG , audio/mpegurl');
+	expect(result.current.disabled).toBe(false);
+});
+
+it('matches a complete, case-insensitive blacklist entry surrounded by whitespace', () => {
+	const { result } = setup('', 'image/png, AUDIO/* , audio/mpegurl');
+	expect(result.current.disabled).toBe(true);
+});
