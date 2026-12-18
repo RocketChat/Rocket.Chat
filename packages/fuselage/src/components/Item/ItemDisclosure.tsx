@@ -27,23 +27,23 @@ const itemDisclosureFrame = {
 	flexGrow: 0,
 	flexBasis: 'auto',
 	position: 'relative',
-	zIndex: '$zIndex.raised',
-	width: '$size.x16',
-	height: '$size.x20',
+	zIndex: 'raised',
+	width: 'x16',
+	height: 'x20',
 	margin: 0,
 	padding: 0,
 	cursor: 'pointer',
 	borderWidth: 0,
 	borderStyle: 'none',
 	color: {
-		default: '$rcx-font-secondary-info',
-		hover: '$rcx-font-default',
+		default: 'rcx-font-secondary-info',
+		hover: 'rcx-font-default',
 	},
 	backgroundColor: {
 		default: 'transparent',
-		hover: '$rcx-surface-selected',
+		hover: 'rcx-surface-selected',
 	},
-	borderRadius: '$radius.small',
+	borderRadius: 'small',
 	outlineWidth: {
 		'focus-visible': 2,
 	},
@@ -57,7 +57,7 @@ const itemDisclosureFrame = {
 		'focus-visible': -2,
 	},
 	boxShadow: {
-		'focus-visible': 'inset 0 0 0 2px $rcx-stroke-highlight',
+		'focus-visible': 'inset 0 0 0 2px rcx-stroke-highlight',
 	},
 } as const;
 

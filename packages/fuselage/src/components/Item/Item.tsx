@@ -279,64 +279,64 @@ const itemIndentFrame = {
 	justifyContent: 'center',
 	flexGrow: 0,
 	flexBasis: 'auto',
-	height: '$size.x20',
+	height: 'x20',
 } as const;
 
 const itemIndents = {
 	'compact-1-narrow': {
-		width: '$size.x20',
+		width: 'x20',
 		marginInlineEnd: -4,
 	},
 	'compact-1-wide': {
-		width: '$size.x20',
+		width: 'x20',
 		marginInlineEnd: -8,
 	},
 	'compact-2-narrow': {
-		width: '$size.x32',
+		width: 'x32',
 		marginInlineEnd: -4,
 	},
 	'compact-2-wide': {
-		width: '$size.x32',
+		width: 'x32',
 		marginInlineEnd: -8,
 	},
 	'compact-3-narrow': {
-		width: '$size.x44',
+		width: 'x44',
 		marginInlineEnd: -4,
 	},
 	'compact-3-wide': {
-		width: '$size.x44',
+		width: 'x44',
 		marginInlineEnd: -8,
 	},
 	'compact-4-narrow': {
-		width: '$size.x56',
+		width: 'x56',
 		marginInlineEnd: -4,
 	},
 	'compact-4-wide': {
-		width: '$size.x56',
+		width: 'x56',
 		marginInlineEnd: -8,
 	},
 	'extended-1-narrow': {
-		width: '$size.x32',
+		width: 'x32',
 		marginInlineEnd: -4,
 	},
 	'extended-1-wide': {
-		width: '$size.x32',
+		width: 'x32',
 		marginInlineEnd: -8,
 	},
 	'extended-2-narrow': {
-		width: '$size.x48',
+		width: 'x48',
 		marginInlineEnd: -4,
 	},
 	'extended-2-wide': {
-		width: '$size.x48',
+		width: 'x48',
 		marginInlineEnd: -8,
 	},
 	'extended-3-narrow': {
-		width: '$size.x64',
+		width: 'x64',
 		marginInlineEnd: -4,
 	},
 	'extended-3-wide': {
-		width: '$size.x64',
+		width: 'x64',
 		marginInlineEnd: -8,
 	},
 	'extended-4-narrow': {
@@ -360,8 +360,8 @@ const itemDisclosureSpacerFrame = {
 	justifyContent: 'center',
 	flexGrow: 0,
 	flexBasis: 'auto',
-	width: '$size.x16',
-	height: '$size.x20',
+	width: 'x16',
+	height: 'x20',
 } as const;
 
 const itemGutters = {
@@ -678,6 +678,7 @@ const Item = (props: ItemProps) => {
 	// reports itself after the first render, which the row then repeats
 	const heldLines = multiline ?? holdsLines(children);
 	const wide = heldLines || wideReports > 0;
+	const indent = `${group.density}-${group.depth}-${wide ? 'wide' : 'narrow'}` as keyof typeof itemIndents;
 
 	const reportLines = useCallback((lines: boolean) => {
 		if (!lines) {
@@ -799,13 +800,7 @@ const Item = (props: ItemProps) => {
 						/>
 					}
 				>
-					{group.depth > 0 && (
-						<ItemIndentFrame
-							aria-hidden
-							indent={`${group.density}-${group.depth}-${wide ? 'wide' : 'narrow'}`}
-							className='rcx-item__indent'
-						/>
-					)}
+					{group.depth > 0 && <ItemIndentFrame aria-hidden indent={indent} className='rcx-item__indent' />}
 					{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
 					{children}
 				</ItemFrame>
@@ -846,13 +841,7 @@ const Item = (props: ItemProps) => {
 						/>
 					}
 				>
-					{group.depth > 0 && (
-						<ItemIndentFrame
-							aria-hidden
-							indent={`${group.density}-${group.depth}-${wide ? 'wide' : 'narrow'}`}
-							className='rcx-item__indent'
-						/>
-					)}
+					{group.depth > 0 && <ItemIndentFrame aria-hidden indent={indent} className='rcx-item__indent' />}
 					{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
 					{children}
 				</ItemFrame>
@@ -889,13 +878,7 @@ const Item = (props: ItemProps) => {
 						/>
 					}
 				>
-					{group.depth > 0 && (
-						<ItemIndentFrame
-							aria-hidden
-							indent={`${group.density}-${group.depth}-${wide ? 'wide' : 'narrow'}`}
-							className='rcx-item__indent'
-						/>
-					)}
+					{group.depth > 0 && <ItemIndentFrame aria-hidden indent={indent} className='rcx-item__indent' />}
 					{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
 					{children}
 				</ItemFrame>
@@ -931,13 +914,7 @@ const Item = (props: ItemProps) => {
 					/>
 				}
 			>
-				{group.depth > 0 && (
-					<ItemIndentFrame
-						aria-hidden
-						indent={`${group.density}-${group.depth}-${wide ? 'wide' : 'narrow'}`}
-						className='rcx-item__indent'
-					/>
-				)}
+				{group.depth > 0 && <ItemIndentFrame aria-hidden indent={indent} className='rcx-item__indent' />}
 				{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
 				{children}
 			</ItemFrame>

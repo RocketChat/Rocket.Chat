@@ -107,7 +107,10 @@ const indents = { compact: [20, 32, 44, 56], extended: [32, 48, 64, 80] };
 
 const gutters = { narrow: 4, wide: 8 } as const;
 
-const width = (pixels: number) => (Object.hasOwn(tokens.size, `x${pixels}`) ? `$size.x${pixels}` : rem(pixels));
+const width = (pixels: number) => {
+	const name = `x${pixels}`;
+	return Object.hasOwn(tokens.size, name) ? size(name as keyof typeof tokens.size) : rem(pixels);
+};
 
 // The padding of a row has one owner, its inset; the slot takes back the row's gap, so the indent is the same whatever the gutter
 const rowIndents = () =>
