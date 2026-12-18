@@ -11,7 +11,7 @@ const constant = (name: string, value: Value) => `const ${name} = ${literal(valu
 
 // A Text frame states the View defaults it does not set itself, so the runtime and the zero build agree, and keeps the
 // browser's flex defaults, as the stylesheet left them
-const text = (frame: Record<string, Value>) => ({ ...textFrameDefaults(frame), alignItems: 'normal', flexDirection: 'row', ...frame });
+const text = (frame: Record<string, Value>) => ({ ...textFrameDefaults(frame), alignItems: 'unset', flexDirection: 'row', ...frame });
 
 // One line, cut with an ellipsis
 const truncated = {

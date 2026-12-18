@@ -122,6 +122,8 @@ const openApiResponseSchema = ajv.compile<Record<string, unknown>>({
 API.default.get(
 	'docs/json',
 	{
+		summary: 'Get the OpenAPI Document',
+		tags: ['Miscellaneous'],
 		authRequired: false,
 		query: isOpenAPIJSONEndpoint,
 		response: {

@@ -1,4 +1,5 @@
 import { isContactFavoriteEditable, type IContactPublic } from '@rocket.chat/core-typings';
+import { normalizeE164 } from '@rocket.chat/exchange';
 import { License } from '@rocket.chat/license';
 import { Contacts } from '@rocket.chat/models';
 import type { LocalContactPayload, PaginatedResult } from '@rocket.chat/rest-typings';
@@ -19,7 +20,6 @@ import {
 
 import { API } from '../../../server/api/api';
 import { getPaginationItems } from '../../../server/api/lib/getPaginationItems';
-import { normalizeE164 } from '../lib/exchange/sync/contacts/normalizeE164';
 
 const toLocalContact = ({ givenName, surname, companyName, emails, phones }: LocalContactPayload) => {
 	const name = givenName.trim();
@@ -55,6 +55,80 @@ const toLocalContact = ({ givenName, surname, companyName, emails, phones }: Loc
 API.v1.get(
 	'contacts.list',
 	{
+		summary: 'List Contacts',
+		tags: ['Contacts'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+List the authenticated user's personal contacts. Returns local contacts created in Rocket.Chat. When the workspace license includes the \`outlook-calendar\` module, the response also includes contacts imported by the <a href='https://docs.rocket.chat/docs/microsoft-exchange-integration' target='_blank'>Microsoft Exchange</a> server-to-server sync and reports their count in \`syncedTotal\`.
+
+Without the \`outlook-calendar\` module, Outlook-synced contacts are omitted and \`syncedTotal\` is \`0\`.
+
+Sortable fields: \`displayName\`, \`emails.address\`, \`phones.raw\`, \`categories\`, \`companyName\`, \`officeLocation\`, \`favorite\`.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.1.0   | Added |`,
+		examples: {
+			query: {
+				offset: 50,
+				count: 50,
+			},
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							items: [
+								{
+									_id: '690c2b2d4e7e8bcf6985b3d8',
+									source: 'local',
+									displayName: 'John Doe',
+									givenName: 'John',
+									surname: 'Doe',
+									emails: [
+										{
+											address: 'john.doe@example.com',
+											label: 'work',
+										},
+									],
+									phones: [
+										{
+											raw: '+1 555 0100',
+											e164: '+15550100',
+											label: 'mobile',
+										},
+									],
+									favorite: true,
+									_updatedAt: '2025-11-05T07:53:43.420Z',
+								},
+							],
+							count: 1,
+							offset: 0,
+							total: 1,
+							syncedTotal: 0,
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Invalid Sort Keys': {
+						value: {
+							success: false,
+							error: 'error-invalid-sort-keys',
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			offset:
+				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			count:
+				'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			text: 'Filter contacts by free-text search.',
+			favorite: 'When `true`, return only favorite contacts. When `false`, return only contacts that are not favorites.',
+		},
 		authRequired: true,
 		query: isContactsListProps,
 		response: {
@@ -113,6 +187,65 @@ API.v1.get(
 API.v1.get(
 	'contacts.info',
 	{
+		summary: 'Get Contact Info',
+		tags: ['Contacts'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Get one of the authenticated user's personal contacts by ID. Returns local contacts and, when the workspace license includes the \`outlook-calendar\` module, contacts imported by the <a href='https://docs.rocket.chat/docs/microsoft-exchange-integration' target='_blank'>Microsoft Exchange</a> server-to-server sync.
+
+Without the \`outlook-calendar\` module, Outlook-synced contacts return \`404\`. Sync-only fields (\`uid\`, \`externalId\`, \`folderId\`, \`lastSyncAt\`) are never included in the response.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.1.0   | Added |`,
+		examples: {
+			query: {
+				contactId: '690c2b2d4e7e8bcf6985b3d8',
+			},
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							contact: {
+								_id: '690c2b2d4e7e8bcf6985b3d8',
+								source: 'local',
+								displayName: 'John Doe',
+								givenName: 'John',
+								surname: 'Doe',
+								emails: [
+									{
+										address: 'john.doe@example.com',
+									},
+								],
+								phones: [],
+								_updatedAt: '2025-11-05T07:53:43.420Z',
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Missing Contact ID': {
+						value: {
+							success: false,
+							error: "must have required property 'contactId' [error-invalid-params]",
+						},
+					},
+				},
+				404: {
+					'Not Found': {
+						value: {
+							success: false,
+							error: 'Resource not found',
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			contactId: 'Enter the contact ID.',
+		},
 		authRequired: true,
 		query: isContactsInfoProps,
 		response: {
@@ -149,6 +282,84 @@ API.v1.get(
 API.v1.post(
 	'contacts.create',
 	{
+		summary: 'Create Contact',
+		tags: ['Contacts'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Create a local personal contact for the authenticated user. The contact \`source\` is always \`local\`. \`displayName\` is built from \`givenName\` and optional \`surname\`.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.1.0   | Added |`,
+		examples: {
+			body: {
+				'Example 1': {
+					value: {
+						givenName: 'John',
+						surname: 'Doe',
+						companyName: 'Example Corp',
+						emails: [
+							{
+								address: 'john.doe@example.com',
+								label: 'work',
+							},
+						],
+						phones: [
+							{
+								raw: '+1 555 0100',
+								label: 'mobile',
+							},
+						],
+					},
+				},
+			},
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							contact: {
+								_id: '690c2b2d4e7e8bcf6985b3d8',
+								source: 'local',
+								displayName: 'John Doe',
+								givenName: 'John',
+								surname: 'Doe',
+								companyName: 'Example Corp',
+								emails: [
+									{
+										address: 'john.doe@example.com',
+										label: 'work',
+									},
+								],
+								phones: [
+									{
+										raw: '+1 555 0100',
+										e164: '+15550100',
+										label: 'mobile',
+									},
+								],
+								_updatedAt: '2025-11-05T07:53:43.420Z',
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Missing Given Name': {
+						value: {
+							success: false,
+							error: "must have required property 'givenName' [error-invalid-params]",
+						},
+					},
+					'Not Created': {
+						value: {
+							success: false,
+							error: 'error-contact-not-created',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isContactsCreateProps,
 		response: {
@@ -185,6 +396,62 @@ API.v1.post(
 API.v1.post(
 	'contacts.update',
 	{
+		summary: 'Update Contact',
+		tags: ['Contacts'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Update a local personal contact owned by the authenticated user. Contacts imported by the <a href='https://docs.rocket.chat/docs/microsoft-exchange-integration' target='_blank'>Microsoft Exchange</a> server-to-server sync cannot be updated and return \`404\` with \`error-contact-not-found\`.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.1.0   | Added |`,
+		examples: {
+			body: {
+				'Example 1': {
+					value: {
+						contactId: '690c2b2d4e7e8bcf6985b3d8',
+						givenName: 'John',
+						surname: 'Renamed',
+					},
+				},
+			},
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							contact: {
+								_id: '690c2b2d4e7e8bcf6985b3d8',
+								source: 'local',
+								displayName: 'John Renamed',
+								givenName: 'John',
+								surname: 'Renamed',
+								emails: [],
+								phones: [],
+								_updatedAt: '2025-11-05T08:10:00.000Z',
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Missing Contact ID': {
+						value: {
+							success: false,
+							error: "must have required property 'contactId' [error-invalid-params]",
+						},
+					},
+				},
+				404: {
+					'Not Found': {
+						value: {
+							success: false,
+							error: 'error-contact-not-found',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isContactsUpdateProps,
 		response: {
@@ -219,6 +486,43 @@ API.v1.post(
 API.v1.post(
 	'contacts.delete',
 	{
+		summary: 'Delete Contact',
+		tags: ['Contacts'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Delete a local personal contact owned by the authenticated user. Contacts imported by the <a href='https://docs.rocket.chat/docs/microsoft-exchange-integration' target='_blank'>Microsoft Exchange</a> server-to-server sync cannot be deleted here and return \`404\` with \`error-contact-not-found\`.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.1.0   | Added |`,
+		examples: {
+			body: {
+				'Example 1': {
+					value: {
+						contactId: '690c2b2d4e7e8bcf6985b3d8',
+					},
+				},
+			},
+			response: {
+				400: {
+					'Missing Contact ID': {
+						value: {
+							success: false,
+							error: "must have required property 'contactId' [error-invalid-params]",
+						},
+					},
+				},
+				404: {
+					'Not Found': {
+						value: {
+							success: false,
+							error: 'error-contact-not-found',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isContactsDeleteProps,
 		response: {
@@ -250,6 +554,44 @@ API.v1.post(
 API.v1.post(
 	'contacts.favorite',
 	{
+		summary: 'Favorite Contact',
+		tags: ['Contacts'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Mark or unmark a personal contact as favorite. Works for local contacts and for Outlook contacts synced with the Microsoft Graph provider. Contacts synced with EWS keep their favorite state in Outlook, so this endpoint returns \`404\` with \`error-contact-not-found\` for those contacts.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.1.0   | Added |`,
+		examples: {
+			body: {
+				'Example 1': {
+					value: {
+						contactId: '690c2b2d4e7e8bcf6985b3d8',
+						favorite: true,
+					},
+				},
+			},
+			response: {
+				400: {
+					'Missing Favorite': {
+						value: {
+							success: false,
+							error: "must have required property 'favorite' [error-invalid-params]",
+						},
+					},
+				},
+				404: {
+					'Not Found': {
+						value: {
+							success: false,
+							error: 'error-contact-not-found',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isContactsFavoriteProps,
 		response: {

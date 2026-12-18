@@ -41,7 +41,7 @@ const itemTitleVariants = {
 	},
 	highlighted: {
 		true: {
-			color: '$rcx-font-titles-labels',
+			color: 'rcx-font-titles-labels',
 			fontWeight: '500',
 		},
 	},

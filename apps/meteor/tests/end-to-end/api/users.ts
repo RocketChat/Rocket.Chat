@@ -8,7 +8,6 @@ import { UserStatus } from '@rocket.chat/core-typings';
 import { Random } from '@rocket.chat/random';
 import type { IGetRoomRoles, PaginatedResult, DefaultUserInfo } from '@rocket.chat/rest-typings';
 import { assert, expect } from 'chai';
-import { MongoClient } from 'mongodb';
 import speakeasy from 'speakeasy';
 import type { Response } from 'supertest';
 
@@ -26,9 +25,17 @@ import { createTeam, deleteTeam } from '../../data/teams.helper';
 import type { IUserWithCredentials } from '../../data/user';
 import { adminEmail, password, adminUsername } from '../../data/user';
 import type { TestUser } from '../../data/users.helper';
-import { createUser, login, deleteUser, deleteUserIfExists, findUserByUsername, getUserByUsername } from '../../data/users.helper';
+import {
+	createUser,
+	login,
+	deleteUser,
+	deleteUserIfExists,
+	findUserByUsername,
+	getUserByUsername,
+	updateUserInDb,
+} from '../../data/users.helper';
 import { withTimeout } from '../../data/utils';
-import { IS_EE, URL_MONGODB } from '../../e2e/config/constants';
+import { IS_EE } from '../../e2e/config/constants';
 
 const MAX_BIO_LENGTH = 260;
 const MAX_NICKNAME_LENGTH = 120;
@@ -176,18 +183,6 @@ const registerUser = async (
 	const result = await req.send({ email, name: username, username, pass: password, ...userData });
 
 	return result.body.user;
-};
-
-// For changing user data when it's not possible to do so via API
-const updateUserInDb = async (userId: IUser['_id'], userData: Partial<IUser>) => {
-	const connection = await MongoClient.connect(URL_MONGODB);
-
-	await connection
-		.db()
-		.collection('users')
-		.updateOne({ _id: userId as any }, { $set: { ...userData } });
-
-	await connection.close();
 };
 
 describe('[Users]', () => {
@@ -2537,6 +2532,27 @@ describe('[Users]', () => {
 				expect(res.body).to.have.property('success', false);
 				expect(res.body).to.have.property('errorType', 'error-invalid-file-type');
 			});
+			describe('with a maximum file size smaller than the avatar', () => {
+				let originalMaxFileSize: Awaited<ReturnType<typeof getSettingValueById>>;
+
+				before(async () => {
+					originalMaxFileSize = await getSettingValueById('FileUpload_MaxFileSize');
+					await updateSetting('FileUpload_MaxFileSize', 1024);
+				});
+
+				after(() => updateSetting('FileUpload_MaxFileSize', originalMaxFileSize));
+
+				it('should reject an avatar bigger than the maximum file size', async () => {
+					const avatarETag = async () =>
+						(await request.get(api('users.info')).set(credentials).query({ userId: user._id }).expect(200)).body.user.avatarETag;
+					const etagBefore = await avatarETag();
+
+					const res = await request.post(api('users.setAvatar')).set(userCredentials).attach('image', imgURL).expect(400);
+
+					expect(res.body).to.have.property('errorType', 'error-file-too-large');
+					expect(await avatarETag()).to.equal(etagBefore);
+				});
+			});
 			it('should update the avatar of another user by userId when the logged user has the necessary permission (edit-other-user-avatar)', async () => {
 				const res = await request
 					.post(api('users.setAvatar'))
@@ -3724,19 +3740,15 @@ describe('[Users]', () => {
 			let statusUser: TestUser<IUser>;
 			let statusUserCredentials: Credentials;
 
-			const findStatusFields = async () => {
-				const connection = await MongoClient.connect(URL_MONGODB);
-				const fields = await connection
-					.db()
-					.collection<IUser>('users')
-					.findOne(
-						{ _id: statusUser._id },
-						{ projection: { _id: 0, statusText: 1, statusDefault: 1, statusSource: 1, statusExpiresAt: 1 } },
-					);
-				await connection.close();
-
-				return fields;
-			};
+			const findStatusFields = () =>
+				withDatabase((db) =>
+					db
+						.collection<IUser>('users')
+						.findOne(
+							{ _id: statusUser._id },
+							{ projection: { _id: 0, statusText: 1, statusDefault: 1, statusSource: 1, statusExpiresAt: 1 } },
+						),
+				);
 
 			const waitForStatusFields = (expected: Partial<IUser>) =>
 				withTimeout(async (signal) => {
@@ -5244,6 +5256,39 @@ describe('[Users]', () => {
 					})
 					.expect(200);
 			});
+			describe('revoked tokens', () => {
+				const generateToken = async (name: string): Promise<string> =>
+					(await request.post(api('users.generatePersonalAccessToken')).set(credentials).send({ tokenName: name }).expect(200)).body.token;
+
+				const meWith = (token: string) => request.get(api('me')).set({ 'X-Auth-Token': token, 'X-User-Id': credentials['X-User-Id'] });
+
+				const regeneratedName = `${Date.now()}regenerated`;
+
+				after(() => request.post(api('users.removePersonalAccessToken')).set(credentials).send({ tokenName: regeneratedName }));
+
+				it('should stop accepting a token once it is regenerated', async () => {
+					const oldToken = await generateToken(regeneratedName);
+
+					const res = await request
+						.post(api('users.regeneratePersonalAccessToken'))
+						.set(credentials)
+						.send({ tokenName: regeneratedName })
+						.expect(200);
+
+					await meWith(oldToken).expect(401);
+					await meWith(res.body.token).expect(200);
+				});
+
+				it('should stop accepting a token once it is removed', async () => {
+					const name = `${Date.now()}removed`;
+					const token = await generateToken(name);
+
+					await request.post(api('users.removePersonalAccessToken')).set(credentials).send({ tokenName: name }).expect(200);
+
+					await meWith(token).expect(401);
+				});
+			});
+
 			describe('[/users.getPersonalAccessTokens]', () => {
 				it('should return an array when the user does not have personal tokens configured', async () => {
 					const res = await request

@@ -16,10 +16,10 @@ const headerFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	height: '$size.x44',
-	paddingInline: '$space.x16',
+	height: 'x44',
+	paddingInline: 'x16',
 	borderBlockEndStyle: 'solid',
-	borderBlockEndColor: '$rcx-stroke-extra-light',
+	borderBlockEndColor: 'rcx-stroke-extra-light',
 	borderBlockEndWidth: 1,
 } as const;
 
@@ -36,8 +36,8 @@ const headerInnerFrame = {
 	flexGrow: 1,
 	height: '100%',
 	marginInline: -4,
-	paddingInline: '$space.x4',
-	gap: '$space.x8',
+	paddingInline: 'x4',
+	gap: 'x8',
 } as const;
 
 // end of generated

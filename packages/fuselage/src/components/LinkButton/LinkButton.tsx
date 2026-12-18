@@ -19,7 +19,7 @@ const linkButtonFrame = {
 	render: 'button',
 	display: 'inline',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -34,16 +34,16 @@ const linkButtonFrame = {
 
 const linkButtonEnabled = {
 	cursor: 'pointer',
-	color: '$rcx-font-info',
+	color: 'rcx-font-info',
 	textDecorationLine: {
 		'default': 'underline',
 		'focus-visible': 'none',
 	},
 	borderRadius: {
-		'focus-visible': '$radius.small',
+		'focus-visible': 'small',
 	},
 	outlineColor: {
-		'focus-visible': '$rcx-stroke-highlight',
+		'focus-visible': 'rcx-stroke-highlight',
 	},
 	outlineStyle: {
 		'default': 'none',
@@ -56,13 +56,13 @@ const linkButtonEnabled = {
 		'focus-visible': 0,
 	},
 	boxShadow: {
-		'focus-visible': '0 0 0 2px $rcx-stroke-extra-light-highlight',
+		'focus-visible': '0 0 0 2px rcx-stroke-extra-light-highlight',
 	},
 } as const;
 
 const linkButtonDisabled = {
 	cursor: 'default',
-	color: '$rcx-font-disabled',
+	color: 'rcx-font-disabled',
 	textDecorationLine: 'none',
 } as const;
 

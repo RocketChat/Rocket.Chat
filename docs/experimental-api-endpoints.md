@@ -62,10 +62,8 @@ endpoints give a third path — ship now, iterate freely, commit later.
 - **Typed clients must opt in.** Experimental endpoints are declared in a separate
   `ExperimentalEndpoints` type, not in the main `Endpoints` union, so the stable SDK
   surface stays honest. Consumers import them deliberately.
-- **Use the typed API only.** Register with `.get()` / `.post()` / `.put()` /
-  `.delete()` and AJV validators. Do not use `.addRoute()`: it is already deprecated
-  across the whole API, and a namespace created to iterate on new contracts is the last
-  place that should add to the legacy path.
+- **Validate every route.** Register with `.get()` / `.post()` / `.put()` /
+  `.delete()` and AJV validators.
 
 ## Lifecycle: experimental → official
 

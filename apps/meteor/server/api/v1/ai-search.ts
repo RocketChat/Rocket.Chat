@@ -242,6 +242,8 @@ const getSearchAnswerMessagesForUser = async (userId: string, messages: SearchAn
 API.v1.get(
 	'ai.search',
 	{
+		summary: 'Search Messages with AI',
+		tags: ['AI'],
 		authRequired: true,
 		query: isAISearchProps,
 		rateLimiterOptions: {
@@ -319,6 +321,8 @@ API.v1.get(
 API.v1.get(
 	'ai.llm.models',
 	{
+		summary: 'List LLM Models',
+		tags: ['AI'],
 		authRequired: true,
 		rateLimiterOptions: {
 			numRequestsAllowed: 5,
@@ -349,6 +353,8 @@ API.v1.get(
 API.v1.post(
 	'ai.search.answer',
 	{
+		summary: 'Answer a Question from Messages',
+		tags: ['AI'],
 		authRequired: true,
 		body: isSearchAnswerProps,
 		rateLimiterOptions: {

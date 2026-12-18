@@ -18,7 +18,7 @@ Under the `ROOT_URL` path prefix:
 | any other `/sockjs/*`                  | 404: the xhr and polling transports are not served              |
 | `/websocket` without an upgrade        | 400                                                             |
 
-Microservices deployments already served only the websocket transport. Any other WebSocket upgrade goes to Meteor.
+Microservices deployments already served only the websocket transport. Any other WebSocket upgrade gets a 404.
 
 ## What a session can call
 

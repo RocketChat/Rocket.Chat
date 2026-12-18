@@ -2,6 +2,8 @@
 
 Migration from the legacy `API.v1.addRoute()` pattern to the new `API.v1.get()` / `.post()` / `.put()` / `.delete()` pattern with request/response validation.
 
+Every endpoint has been migrated and `addRoute()` no longer exists. This guide stays as the reference for the schemas, error handling and tests of the typed pattern.
+
 ## Why
 
 - **Response validation** in test mode catches mismatches between code and types

@@ -40,6 +40,8 @@ const callIdQuerySchema = ajv.compile<{ callId: string }>({
 API.v1.get(
 	'video-conference.callConfig',
 	{
+		summary: 'Get Video Conference Call Configuration',
+		tags: ['Video Conference'],
 		authRequired: true,
 		query: callIdQuerySchema,
 		rateLimiterOptions: { numRequestsAllowed: 10, intervalTimeInMS: 60000 },
