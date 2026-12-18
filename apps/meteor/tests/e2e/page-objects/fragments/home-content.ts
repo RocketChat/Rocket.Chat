@@ -182,7 +182,8 @@ export class HomeContent {
 		await this.page.keyboard.press('Enter');
 	}
 
-	async forwardMessage(chatName: string, message = this.lastUserMessage) {
+	async forwardMessage(chatName: string) {
+		const message = this.lastUserMessage;
 		await message.hover();
 		await message.getByRole('button', { name: 'Forward message', exact: true }).click();
 
