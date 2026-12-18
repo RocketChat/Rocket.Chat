@@ -189,7 +189,15 @@ function AutoComplete<TLabel = ReactNode>({
 				<Icon name={optionsAreVisible === AnimatedVisibility.VISIBLE ? 'cross' : 'magnifier'} size='x20' />
 			</AutoCompleteAddon>
 			<PositionAnimated visible={optionsAreVisible} anchor={containerRef} width='anchor'>
-				<Options onSelect={handleSelect} renderItem={renderItem} renderEmpty={renderEmpty} cursor={cursor} options={memoizedOptions} />
+				<Options
+					aria-label={props['aria-label']}
+					aria-labelledby={props['aria-labelledby']}
+					onSelect={handleSelect}
+					renderItem={renderItem}
+					renderEmpty={renderEmpty}
+					cursor={cursor}
+					options={memoizedOptions}
+				/>
 			</PositionAnimated>
 		</SelectBox>
 	);

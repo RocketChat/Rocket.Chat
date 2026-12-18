@@ -54,6 +54,7 @@ function SelectLegacy({
 	addonIcon,
 	customEmpty,
 	id,
+	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	'aria-invalid': ariaInvalid,
@@ -147,6 +148,7 @@ function SelectLegacy({
 				<Anchor
 					ref={anchorRef}
 					id={id}
+					aria-label={ariaLabel}
 					aria-labelledby={ariaLabelledBy}
 					aria-describedby={ariaDescribedBy}
 					aria-invalid={ariaInvalid}
@@ -165,7 +167,8 @@ function SelectLegacy({
 			</SelectWrapper>
 			<PositionAnimated visible={visible} anchor={containerRef} width='anchor'>
 				<_Options
-					role='listbox'
+					aria-label={ariaLabel}
+					aria-labelledby={ariaLabelledBy}
 					filter={filter}
 					options={filteredOptions}
 					onSelect={internalChangedByClick}
