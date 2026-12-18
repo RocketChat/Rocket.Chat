@@ -1,9 +1,9 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
-import type { IGetAppsFilter } from '@rocket.chat/apps/dist/server/IGetAppsFilter';
-import type { IAppStorageItem } from '@rocket.chat/apps/dist/server/storage/IAppStorageItem';
 import type { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import { AppStatusUtils } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { IAppInfo } from '@rocket.chat/apps-engine/definition/metadata';
+import type { IGetAppsFilter } from '@rocket.chat/apps/dist/server/IGetAppsFilter';
+import type { IAppStorageItem } from '@rocket.chat/apps/dist/server/storage/IAppStorageItem';
 import type { AppStatusReport, IAppsEngineService } from '@rocket.chat/core-services';
 import { ServiceClassInternal } from '@rocket.chat/core-services';
 import { InstanceStatus } from '@rocket.chat/instance-status';
@@ -158,10 +158,7 @@ export class AppsEngineService extends ServiceClassInternal implements IAppsEngi
 				return;
 			}
 
-			await Apps.self
-				?.getManager()
-				?.getSettingsManager()
-				.updateAppSetting(appId, setting as any);
+			await Apps.self?.getManager()?.getSettingsManager().updateAppSetting(appId, setting);
 		});
 	}
 
@@ -208,7 +205,7 @@ export class AppsEngineService extends ServiceClassInternal implements IAppsEngi
 		}
 
 		// If we are running MS AND this.api is defined, we KNOW there is a local node
-		/* eslint-disable-next-line @typescript-eslint/no-non-null-assertion */
+		/* oxlint-disable-next-line @typescript-eslint/no-non-null-assertion */
 		const { id: localNodeId } = (await this.api.nodeList()).find((node) => node.local)!;
 
 		const services: { name: string; nodes: string[] }[] = await this.api?.call('$node.services', { onlyActive: true });

@@ -1,6 +1,8 @@
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 
-export type FeaturesAvailable = 'secondarySidebar' | 'aiSearch' | 'roomToolboxLayout' | 'realtimeMessageComposer';
+import { disableBlockedFeaturePreviews } from './useFeaturePreviewEnableQuery';
+
+export type FeaturesAvailable = 'secondarySidebar' | 'aiSearch' | 'roomToolboxLayout' | 'realtimeMessageComposer' | 'sidebarRail';
 
 export type FeaturePreviewProps = {
 	name: FeaturesAvailable;
@@ -11,6 +13,7 @@ export type FeaturePreviewProps = {
 	value: boolean;
 	enabled: boolean;
 	disabled?: boolean;
+	disabledDescription?: TranslationKey;
 	enableQuery?: {
 		name: FeaturesAvailable;
 		value: boolean;
@@ -27,18 +30,20 @@ export const defaultFeaturesPreview: FeaturePreviewProps[] = [
 		imageUrl: 'images/featurePreview/secondary-sidebar.png',
 		value: false,
 		enabled: true,
+		enableQuery: { name: 'sidebarRail', value: false },
+		disabledDescription: 'Sidebar_rail_and_secondary_sidebar_cannot_be_combined',
 	},
 	{
 		name: 'aiSearch',
 		i18n: 'Intelligent_Search',
-		description: 'Intelligent_Search_upsell_description',
+		description: 'Intelligent_Search_description',
 		group: 'AI',
 		value: false,
 		enabled: true,
 	},
 	{
 		name: 'roomToolboxLayout',
-		i18n: 'Room_Toolbox_Layout',
+		i18n: 'Room_toolbox_layout',
 		description: 'Room_Toolbox_Layout_description',
 		group: 'Room',
 		value: false,
@@ -48,7 +53,16 @@ export const defaultFeaturesPreview: FeaturePreviewProps[] = [
 		name: 'realtimeMessageComposer',
 		i18n: 'Realtime_message_composer',
 		description: 'Realtime_message_composer_description',
-		group: 'Message',
+		group: 'Room',
+		value: false,
+		enabled: true,
+	},
+	{
+		name: 'sidebarRail',
+		i18n: 'Sidebar_rail',
+		description: 'Sidebar_rail_description',
+		group: 'Navigation',
+		imageUrl: 'images/featurePreview/sidebar-rail.png',
 		value: false,
 		enabled: true,
 	},
@@ -84,5 +98,5 @@ export const useFeaturePreviewList = (featuresList: FeaturePreviewProps[]) => {
 		return { ...defaultFeature, ...feature };
 	});
 
-	return { unseenFeatures, features: mergedFeatures };
+	return { unseenFeatures, features: disableBlockedFeaturePreviews(mergedFeatures) };
 };

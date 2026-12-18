@@ -4,8 +4,6 @@ import type { MutableRef } from 'preact/hooks';
 import { useCallback, useContext, useState } from 'preact/hooks';
 import { useTranslation } from 'react-i18next';
 
-import Picker from './Picker';
-import styles from './styles.scss';
 import { MessageList } from '../../components/Messages';
 import { ScreenContent } from '../../components/Screen';
 import { ScreenContext } from '../../components/Screen/ScreenProvider';
@@ -14,6 +12,8 @@ import { canRenderMessage } from '../../helpers/canRenderMessage';
 import { createClassName } from '../../helpers/createClassName';
 import { loadMoreMessages } from '../../lib/room';
 import { useStore } from '../../store';
+import Picker from './Picker';
+import styles from './styles.module.scss';
 
 export type ChatContentProps = {
 	notifyEmojiSelectRef: MutableRef<((native: string) => void) | undefined>;

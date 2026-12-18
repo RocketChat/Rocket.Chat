@@ -4,9 +4,9 @@ import { License } from '@rocket.chat/license';
 import { LivechatContacts, LivechatInquiry, LivechatRooms } from '@rocket.chat/models';
 
 import { client, shouldRetryTransaction } from '../../../server/database/utils';
-import { QueueManager } from '../../../server/lib/omnichannel/QueueManager';
 import { mergeContacts } from '../../../server/lib/omnichannel/contacts/mergeContacts';
 import { verifyContactChannel } from '../../../server/lib/omnichannel/contacts/verifyContactChannel';
+import { QueueManager } from '../../../server/lib/omnichannel/QueueManager';
 import { contactLogger as logger } from '../lib/omnichannel/logger';
 
 type VerifyContactChannelParams = {
@@ -50,7 +50,7 @@ async function _verifyContactChannel(
 		}
 
 		logger.error({ msg: 'Error verifying contact channel', contactId, visitorId, roomId, error: e });
-		throw new Error('error-verifying-contact-channel');
+		throw new Error('error-verifying-contact-channel', { cause: e });
 	} finally {
 		await session.endSession();
 	}

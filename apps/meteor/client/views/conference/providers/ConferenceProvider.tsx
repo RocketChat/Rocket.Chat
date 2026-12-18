@@ -1,24 +1,29 @@
-import type { ConferenceContextValue, ConferenceFailure } from '@rocket.chat/ui-conference';
-import { ConferenceContext } from '@rocket.chat/ui-conference';
+import type { ConferenceContextValue, ConferenceFailure, ConferencePanel } from '@rocket.chat/ui-conference/window';
+import { ConferenceContext, useCallDevicesInitialState } from '@rocket.chat/ui-conference/window';
 import { useEndpoint, usePermission, useSetting, useUserId, useUserPreference, useUserSubscription } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { useCallback, useMemo, useState } from 'react';
+import { Suspense, useCallback, useMemo, useState } from 'react';
 
+import PageLoading from '../../../components/PageLoading';
 import { ReactiveUserStatus } from '../../../components/UserStatus';
 import { videoConferenceQueryKeys } from '../../../lib/queryKeys';
 import { isRefusal } from '../../../lib/utils/isRefusal';
+import { setMessageJumpQueryStringParameter } from '../../../lib/utils/setMessageJumpQueryStringParameter';
+import { embeddedCallProviders } from '../../../lib/videoConference/embeddedCallProviders';
 import { useUnreadDisplay } from '../../../sidebar/hooks/useUnreadDisplay';
-import PageLoading from '../../root/PageLoading';
+import ConferenceUserPicker from '../components/ConferenceUserPicker';
 import ConferenceChat from '../ConferenceChat';
 import ConferencePageError from '../ConferencePageError';
 import ConferenceUnauthorizedPage from '../ConferenceUnauthorizedPage';
-import ConferenceUserPicker from '../components/ConferenceUserPicker';
 import { useConferenceEmbedded } from '../hooks/useConferenceEmbedded';
 import { useConferencePresenceLease } from '../hooks/useConferencePresenceLease';
 import { useConferenceSubscription } from '../hooks/useConferenceSubscription';
 import { useConfinedNavigation } from '../hooks/useConfinedNavigation';
 import { useLeaveConferenceOnClose } from '../hooks/useLeaveConferenceOnClose';
+import { useNewCallMessages } from '../hooks/useNewCallMessages';
+import { useProviderPlugin } from '../hooks/useProviderPlugin';
+import { conferencePreflightMedia } from '../lib/conferencePreflightMedia';
 
 const emptyUnreadData = { alert: false, userMentions: 0, unread: 0, groupMentions: 0 } as const;
 
@@ -36,7 +41,7 @@ const failureFor = (error: unknown): ConferenceFailure | undefined =>
  *
  * The window itself reaches no server and knows no route: this is the whole of the wiring between it and the
  * workspace — the reads, the five things that can be done to a call, the effects that keep a participant
- * counted as present, and the three parts of the window the product has to build itself.
+ * counted as present, the parts of the window only the product can build, and the provider of a call that runs in here.
  */
 const ConferenceProvider = ({ callId, children }: { callId: string; children: ReactNode }) => {
 	const { call, room, conference } = useConferenceEmbedded(callId);
@@ -72,6 +77,53 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 	// its reader asked not to be told about it at all — is the product's business rather than the window's.
 	const subscription = useUserSubscription(room.rid ?? '');
 	const { showUnread, unreadCount, unreadVariant, unreadTitle } = useUnreadDisplay(subscription ?? emptyUnreadData);
+
+	const onNewMessage = useNewCallMessages({
+		rid: room.rid,
+		tmid: room.tmid,
+		joinedAt: call.members.find(({ _id }) => _id === uid)?.joinedAt,
+		ignored: subscription?.ignored,
+	});
+
+	const jumpToMessage = useCallback((mid: string) => void setMessageJumpQueryStringParameter(mid), []);
+
+	/**
+	 * Which panel the window is showing, held here rather than in the window because a provider's page can carry
+	 * its own chat and participants buttons — those are outside the window, and the plugin below is what hears
+	 * them. See `panel` on the conference context.
+	 */
+	const [activePanel, setActivePanel] = useState<ConferencePanel | undefined>();
+	const panel = useMemo(() => ({ active: activePanel, set: setActivePanel }), [activePanel]);
+
+	const chatVisible = activePanel === 'chat';
+	// Nothing is unread about a chat the reader is looking at.
+	const hasUnread =
+		!chatVisible && ((showUnread && unreadCount.total > 0) || (Boolean(subscription?.alert) && !subscription?.hideUnreadStatus));
+
+	// Keeps the provider's own controls and this window's panels saying the same thing, and hands back who the
+	// provider has in the call and what may be asked of them — which is what the people panel renders from.
+	// Inert for a provider that speaks none of it.
+	const provider = useProviderPlugin({
+		conferenceUrl: conference.url,
+		chatVisible,
+		participantsVisible: activePanel === 'members',
+		hasUnread,
+		onToggleChat: (active) => setActivePanel(active ? 'chat' : undefined),
+		onToggleParticipants: (active) => setActivePanel(active ? 'members' : undefined),
+		// The same thing hanging up does for a provider that runs the call in here: report the departure and
+		// close the window, rather than leave a dead frame open and the roster claiming they are still in it.
+		onLeave: leaveNow,
+	});
+
+	// A provider that runs the call in here wraps the window from before the join, so joining connects it rather than
+	// mounting anything. Without one registered, a join with no URL has nothing to show.
+	const EmbeddedCallProvider = conference.providerName ? embeddedCallProviders.get(conference.providerName) : undefined;
+	const embedded = conference.embedded && Boolean(EmbeddedCallProvider);
+
+	// Read from where the preflight put it rather than from this window's own join: starting a call joins on the
+	// *start* screen, and this window then finds the result in the cache having never asked.
+	const { preferences, devices } = useCallDevicesInitialState(call.capabilities);
+	const callPreferences = useMemo(() => ({ ...preferences, ...devices }), [preferences, devices]);
 
 	const thread = useMemo(
 		() => ({
@@ -141,10 +193,12 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 					variant: unreadVariant,
 					title: unreadTitle,
 				},
+				onNewMessage,
+				jumpToMessage,
 			},
 			session: {
 				url: conference.url,
-				embedded: conference.embedded,
+				embedded,
 				joined: conference.joined,
 				loading: conference.loading,
 				error: failureFor(conference.error),
@@ -160,9 +214,12 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 				loading: <PageLoading />,
 				unauthorized: <ConferenceUnauthorizedPage />,
 				joinRefused: <ConferencePageError />,
+				preflightMedia: conferencePreflightMedia,
 			},
 			viewer: { uid, useRealName, displayAvatars, canRingUsers },
 			thread,
+			panel,
+			provider,
 		}),
 		[
 			actions,
@@ -171,12 +228,17 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 			conference,
 			canRingUsers,
 			displayAvatars,
+			embedded,
+			panel,
+			provider,
 			renderMemberStatus,
 			renderUserPicker,
 			room,
 			uid,
 			useRealName,
 			showUnread,
+			onNewMessage,
+			jumpToMessage,
 			subscription,
 			thread,
 			unreadCount.total,
@@ -185,7 +247,19 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 		],
 	);
 
-	return <ConferenceContext.Provider value={value}>{children}</ConferenceContext.Provider>;
+	const conferenceWindow = <ConferenceContext.Provider value={value}>{children}</ConferenceContext.Provider>;
+
+	if (!EmbeddedCallProvider) {
+		return conferenceWindow;
+	}
+
+	return (
+		<Suspense fallback={<PageLoading />}>
+			<EmbeddedCallProvider callId={callId} connect={conference.joined && embedded} preferences={callPreferences} onEnded={leaveNow}>
+				{conferenceWindow}
+			</EmbeddedCallProvider>
+		</Suspense>
+	);
 };
 
 export default ConferenceProvider;

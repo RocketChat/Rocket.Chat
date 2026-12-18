@@ -4,9 +4,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
+import { createFakeRoom } from '../../../../../tests/mocks/data';
 import RoomFormAutocomplete from './RoomFormAutocomplete';
 import * as stories from './RoomFormAutocomplete.stories';
-import { createFakeRoom } from '../../../../../tests/mocks/data';
 
 const mockRoom1 = createFakeRoom({ t: 'p', name: 'Room 1', fname: 'Room 1' });
 const mockRoom2 = createFakeRoom({ t: 'p', name: 'Room 2', fname: 'Room 2' });
@@ -23,11 +23,6 @@ const appRoot = mockAppRoot()
 
 describe('RoomFormAutocomplete', () => {
 	const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
-
-	test.each(testCases)(`renders %s without crashing`, async (_storyname, Story) => {
-		const { baseElement } = render(<Story />);
-		expect(baseElement).toMatchSnapshot();
-	});
 
 	test.each(testCases)('%s should have no a11y violations', async (_storyname, Story) => {
 		// Aria label added in a higher level

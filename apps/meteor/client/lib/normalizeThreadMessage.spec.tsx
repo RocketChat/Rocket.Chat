@@ -3,14 +3,14 @@ import { parse } from '@rocket.chat/message-parser';
 import { render, screen } from '@testing-library/react';
 import type { TFunction } from 'i18next';
 
+import { filterMarkdown } from '../../lib/markdown/parser/filtered/filtered';
 import { getMarkdownParserLimit } from './getMarkdownParserLimit';
 import { normalizeThreadMessage } from './normalizeThreadMessage';
-import { filterMarkdown } from '../../app/markdown/lib/markdown';
 
 jest.mock('./getMarkdownParserLimit');
-jest.mock('../../app/markdown/lib/markdown');
+jest.mock('../../lib/markdown/parser/filtered/filtered');
 jest.mock('@rocket.chat/message-parser');
-jest.mock('../../app/utils/rocketchat.info', () => ({}));
+jest.mock('../../rocketchat.info', () => ({}));
 
 const mockedGetMarkdownParserLimit = jest.mocked(getMarkdownParserLimit);
 const mockedFilterMarkdown = jest.mocked(filterMarkdown);

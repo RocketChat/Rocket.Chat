@@ -21,9 +21,9 @@ import type {
 	FindOneAndUpdateOptions,
 } from 'mongodb';
 
+import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 import type { Updater } from '../updater';
 import type { FindPaginated, IBaseModel } from './IBaseModel';
-import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 
 export interface IChannelsWithNumberOfMessagesBetweenDate {
 	room: {
@@ -221,6 +221,32 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
 
+	findByXMPPRole<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		role: NonNullable<IRoom['xmppFederation']>['role'],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+
+	findOneByXMPPMucJid<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		mucJid: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
+
+	findXMPPDirectMessagesByUserId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		uid: IUser['_id'],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+
+	findOneXMPPDirectMessageByUserIdAndRemoteJid<
+		T extends Document = IRoom,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		uid: IUser['_id'],
+		remoteJid: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
+
+	setXMPPFederationById(rid: IRoom['_id'], xmppFederation: NonNullable<IRoom['xmppFederation']>): Promise<UpdateResult>;
+
 	findBiggestFederatedRoomInNumberOfUsers(options?: FindOptions<IRoom>): Promise<IRoom | undefined>;
 
 	findSmallestFederatedRoomInNumberOfUsers(options?: FindOptions<IRoom>): Promise<IRoom | undefined>;
@@ -297,6 +323,25 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 		rids: string[],
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
+	findDiscussionsByIds<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		rids: string[],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+	findOneDiscussionById<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		rid: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
+	findDiscussionsByParentRoomId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		prid: IRoom['_id'],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+	findDiscussionsWithOriginMessageByParentRoomId<
+		T extends Document = IRoom,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		prid: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
 	findByType<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		type: IRoom['t'],
 		options?: O,
@@ -316,15 +361,11 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 	findAllPrivateRoomsWithAbacAttributes<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
-	findBySubscriptionUserId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		userId: string,
-		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<T, O>>>;
-	findBySubscriptionUserIdUpdatedAfter<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		userId: string,
+	findByIdsUpdatedAfter<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		ids: IRoom['_id'][],
 		updatedAfter: Date,
 		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<T, O>>>;
+	): FindCursor<DocumentWithProjection<T, O>>;
 	findByNameAndTypeNotDefault<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		name: IRoom['name'] | RegExp,
 		type: IRoom['t'],
@@ -414,7 +455,7 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 	saveRetentionOverrideGlobalById(rid: string, retentionOverrideGlobal: boolean): Promise<UpdateResult>;
 	saveEncryptedById(rid: string, encrypted: boolean): Promise<UpdateResult>;
 	updateGroupDMsRemovingUsernamesByUsername(username: string, userId: string): Promise<UpdateResult | Document>;
-	createWithIdTypeAndName(id: string, type: IRoom['t'], name: string, extraData?: Record<string, unknown>): Promise<IRoom>;
+	createWithIdTypeAndNameIfNotExists(id: string, type: IRoom['t'], name: string, extraData?: Partial<IRoom>): Promise<UpdateResult>;
 	createWithFullRoomData(room: Omit<IRoom, '_id' | '_updatedAt'>): Promise<IRoom>;
 	removeById(rid: string): Promise<DeleteResult>;
 	removeByIds(rids: string[]): Promise<DeleteResult>;

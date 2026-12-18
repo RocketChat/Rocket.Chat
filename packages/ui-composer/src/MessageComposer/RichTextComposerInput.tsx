@@ -66,12 +66,16 @@ const RichTextComposerInput = forwardRef<HTMLDivElement, RichTextComposerInputPr
 				paddingBlock={16}
 				borderWidth='none'
 				is='span'
+				role='textbox'
+				aria-multiline='true'
 				contentEditable={!disabled}
 				aria-disabled={disabled}
 				suppressContentEditableWarning
 				style={{
 					display: 'block',
 					whiteSpace: 'pre-wrap',
+					wordBreak: 'normal',
+					overflowWrap: 'break-word',
 					cursor: disabled ? 'default' : 'text',
 					overflowY: 'scroll',
 				}}

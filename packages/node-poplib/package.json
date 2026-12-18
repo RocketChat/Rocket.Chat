@@ -2,9 +2,23 @@
 	"name": "@rocket.chat/poplib",
 	"version": "0.0.3",
 	"private": true,
-	"main": "./src/index.js",
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"testunit": "node --test test/*.spec.ts",
+		"typecheck": "tsc --noEmit"
+	},
 	"devDependencies": {
-		"typescript": "~5.9.3"
+		"@rocket.chat/tsconfig": "workspace:*",
+		"typescript": "~7.0.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

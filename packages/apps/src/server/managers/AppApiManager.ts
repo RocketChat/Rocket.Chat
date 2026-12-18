@@ -1,6 +1,6 @@
-import { AppStatusUtils } from '@rocket.chat/apps-engine/definition/AppStatus';
 import { HttpStatusCode } from '@rocket.chat/apps-engine/definition/accessors';
 import type { IApi, IApiEndpointMetadata, IApiRequest, IApiResponse } from '@rocket.chat/apps-engine/definition/api';
+import { AppStatusUtils } from '@rocket.chat/apps-engine/definition/AppStatus';
 
 import type { AppManager } from '../AppManager';
 import type { ApiBridge } from '../bridges';
@@ -75,7 +75,7 @@ export class AppApiManager {
 		}
 
 		await this.bridge.doUnregisterApis(appId);
-		for await (const [, apiApp] of this.providedApis.get(appId).entries()) {
+		for (const [, apiApp] of this.providedApis.get(appId).entries()) {
 			await this.registerApi(appId, apiApp);
 		}
 	}
@@ -134,7 +134,7 @@ export class AppApiManager {
 			return [];
 		}
 
-		const result = [];
+		const result: IApiEndpointMetadata[] = [];
 
 		for (const api of apis.values()) {
 			const metadata: IApiEndpointMetadata = {

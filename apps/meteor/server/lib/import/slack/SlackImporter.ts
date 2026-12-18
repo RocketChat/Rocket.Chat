@@ -3,7 +3,7 @@ import { Messages, Settings, ImportData } from '@rocket.chat/models';
 import type { IZipEntry } from 'adm-zip';
 
 import { Importer, ProgressStep, ImporterWebsocket } from '..';
-import { MentionsParser } from '../../../../app/mentions/lib/MentionsParser';
+import { MentionsParser } from '../../../../lib/MentionsParser';
 import { settings } from '../../../settings';
 import { notifyOnSettingChanged } from '../../notifyListener';
 import { getUserAvatarURL } from '../../utils/getUserAvatarURL';
@@ -346,7 +346,7 @@ export class SlackImporter extends Importer {
 
 			const missedTypes: Record<string, SlackMessage> = {};
 			// If we have no slack message yet, then we can insert them instead of upserting
-			this._useUpsert = !(await Messages.findOne({ _id: /slack\-.*/ }));
+			this._useUpsert = !(await Messages.findOne({ _id: /slack-.*/ }));
 
 			for (const entry of zip.getEntries()) {
 				try {

@@ -5,15 +5,15 @@ import type { ClientMediaSignalBody } from '@rocket.chat/media-signaling';
 import { Random } from '@rocket.chat/random';
 import Srf, { type SrfResponse, type SrfRequest } from 'drachtio-srf';
 
-import { SipError, SipErrorCodes } from './errorCodes';
+import type { InternalCallParams } from '../definition/common';
+import type { IMediaCallServerSettings } from '../definition/IMediaCallServer';
 import { logger } from '../logger';
+import { mediaCallDirector } from '../server/CallDirector';
+import { getDefaultSettings } from '../server/getDefaultSettings';
+import { SipError, SipErrorCodes } from './errorCodes';
 import type { BaseSipCall } from './providers/BaseSipCall';
 import { IncomingSipCall } from './providers/IncomingSipCall';
 import { OutgoingSipCall } from './providers/OutgoingSipCall';
-import type { IMediaCallServerSettings } from '../definition/IMediaCallServer';
-import type { InternalCallParams } from '../definition/common';
-import { mediaCallDirector } from '../server/CallDirector';
-import { getDefaultSettings } from '../server/getDefaultSettings';
 
 export class SipServerSession {
 	private readonly _sessionId: string;
@@ -166,7 +166,7 @@ export class SipServerSession {
 
 		this.srf.use((req, _res, next) => {
 			logger.debug({ msg: 'Incoming message from Drachtio', method: req.method, source: req.source_address });
-			next();
+			(next as () => void)();
 		});
 
 		this.srf.invite((req, res) => {

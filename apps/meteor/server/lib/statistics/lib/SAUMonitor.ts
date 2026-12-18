@@ -1,14 +1,14 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ISession, ISessionDevice, IUser } from '@rocket.chat/core-typings';
 import { cronJobs } from '@rocket.chat/cron';
 import { Logger } from '@rocket.chat/logger';
 import { Sessions, Users, aggregates } from '@rocket.chat/models';
 import mem from 'mem';
-import { Meteor } from 'meteor/meteor';
 import UAParser from 'ua-parser-js';
 
-import { UAParserMobile, UAParserDesktop } from './UAParserCustom';
 import { getMostImportantRole } from '../../../../lib/roles/getMostImportantRole';
 import { sauEvents } from '../../../services/sauMonitor/events';
+import { UAParserMobile, UAParserDesktop } from './UAParserCustom';
 
 type DateObj = { day: number; month: number; year: number };
 
@@ -97,7 +97,7 @@ export class SAUMonitorClass {
 			this._handleOnConnection();
 			await this._startCronjobs();
 		} catch (err: any) {
-			throw new Meteor.Error(err);
+			throw new ClientSafeError(err);
 		}
 	}
 
@@ -288,7 +288,7 @@ export class SAUMonitorClass {
 		if (result.device && (result.device.type || result.device.model)) {
 			info.type = result.device.type || '';
 
-			if (result.hasOwnProperty('app') && result.app?.name) {
+			if (Object.hasOwn(result, 'app') && result.app?.name) {
 				info.name = result.app.name;
 				info.longVersion = result.app.version;
 				if (result.app.bundle) {
@@ -333,7 +333,7 @@ export class SAUMonitorClass {
 
 		logger.info({ msg: '[aggregate] - Aggregating data.', period });
 
-		for await (const record of aggregates.dailySessions(Sessions.col, period)) {
+		for await (const record of aggregates.dailySessions(Sessions, period)) {
 			await Sessions.updateDailySessionById(`${record.userId}-${record.year}-${record.month}-${record.day}`, record);
 		}
 

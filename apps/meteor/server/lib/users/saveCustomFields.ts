@@ -2,10 +2,10 @@ import type { IUser } from '@rocket.chat/core-typings';
 import type { Updater } from '@rocket.chat/models';
 import type { ClientSession } from 'mongodb';
 
-import { saveCustomFieldsWithoutValidation } from './saveCustomFieldsWithoutValidation';
-import { validateCustomFields } from './validateCustomFields';
 import { trim } from '../../../lib/utils/stringUtils';
 import { settings } from '../../settings';
+import { saveCustomFieldsWithoutValidation } from './saveCustomFieldsWithoutValidation';
+import { validateCustomFields } from './validateCustomFields';
 
 export const saveCustomFields = async function (
 	userId: string,

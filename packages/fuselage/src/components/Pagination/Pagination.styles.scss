@@ -1,0 +1,17 @@
+@use '../../styles/colors.scss';
+@use '../../styles/lengths.scss';
+
+// Web only. A pseudo-element of the part's own element, which a frame cannot style
+.rcx-pagination--divider::before {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+
+	height: 1px;
+
+	content: '';
+
+	border-radius: lengths.border-radius(small);
+	background-color: colors.stroke(extra-light);
+}

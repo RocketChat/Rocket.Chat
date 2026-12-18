@@ -1,8 +1,9 @@
 import type { IRoom, IUser, IVideoConferenceUser, VideoConferenceCapabilities, VideoConferenceChatAccess } from '@rocket.chat/core-typings';
 import type { Badge } from '@rocket.chat/fuselage';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, ComponentType, ReactNode } from 'react';
 
-import type { CallPreferences } from '../hooks/useCallDevicesInitialState';
+import type { PreviewVideoProviderProps } from '../call/previewVideo.js';
+import type { CallPreferences } from '../hooks/useCallDevicesInitialState.js';
 
 /**
  * A member of the call, as this window holds them: who they are, and where they stand with the call.
@@ -13,7 +14,13 @@ import type { CallPreferences } from '../hooks/useCallDevicesInitialState';
 export type ConferenceMember = Pick<
 	IVideoConferenceUser,
 	'_id' | 'username' | 'name' | 'joined' | 'declined' | 'declinedAt' | 'leftAt' | 'ringingAt'
->;
+> & {
+	/**
+	 * Which participant the provider knows this member as, where this window is the one that can say. Only ever
+	 * set for the reader themselves — the plugin reports the participant it joined as, and nobody else's.
+	 */
+	providerParticipantId?: string;
+};
 
 /** Chat access with the members it concerns resolved, since the UI has to name the people it is about. */
 export type ConferenceChatAccess = VideoConferenceChatAccess & {
@@ -80,6 +87,19 @@ export type ConferenceRoom = {
 		variant?: ComponentProps<typeof Badge>['variant'];
 		title?: string;
 	};
+	/** Calls `listener` with each message someone else sends to the call's chat after the reader joined, and returns how to stop. */
+	onNewMessage: (listener: (message: ConferenceNewMessage) => void) => () => void;
+	/** Takes the call's chat to a message. */
+	jumpToMessage: (mid: string) => void;
+};
+
+/** A chat message as the window previews it: who sent it, and what it says as plain text. */
+export type ConferenceNewMessage = {
+	_id: string;
+	username: string;
+	name?: string;
+	/** Absent for an encrypted message this window could not read. */
+	text?: string;
 };
 
 /** This window's own standing with the call: whether it holds a session, and what it has to show for one. */
@@ -146,6 +166,14 @@ export type ConferenceSlots = {
 	 * different way out, so the two are not one screen with two titles.
 	 */
 	joinRefused?: ReactNode;
+	/** The preflight's self-view and device choices, for a provider that can be told which devices to use. */
+	preflightMedia?: PreflightMedia;
+};
+
+/** What the preflight needs from the application to show the reader's own camera, which only the call's SDK opens. */
+export type PreflightMedia = {
+	/** Mounted around the preview for as long as the preflight is on screen; it may suspend while it loads. */
+	PreviewVideoProvider: ComponentType<PreviewVideoProviderProps>;
 };
 
 /**

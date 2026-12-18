@@ -1,15 +1,17 @@
 import { css } from '@rocket.chat/css-in-js';
-import { Box } from '@rocket.chat/fuselage';
+import { useStyle } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { ILivechatContactWithManagerData } from '@rocket.chat/rest-typings';
 import { GenericTableCell, GenericTableRow } from '@rocket.chat/ui-client';
 
-import ContactItemMenu from './ContactItemMenu';
 import { OmnichannelRoomIcon } from '../../../../components/RoomIcon/OmnichannelRoomIcon';
+import TableIconLabel from '../../../../components/TableCells/TableIconLabel';
+import TableTimestamp from '../../../../components/TableCells/TableTimestamp';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import { useTimeFromNow } from '../../../../hooks/useTimeFromNow';
 import { useOmnichannelSource } from '../../hooks/useOmnichannelSource';
 import { useOmnichannelDirectoryRouter } from '../hooks/useOmnichannelDirectoryRouter';
+import ContactItemMenu from './ContactItemMenu';
 
 /**
  * TODO: We should have a variant for aligning row cell instead of using custom CSS
@@ -21,6 +23,7 @@ const customAlignTop = css`
 `;
 
 const ContactTableRow = ({ _id, name, contactManager, lastChat, channels }: ILivechatContactWithManagerData) => {
+	const customAlignTopClassName = useStyle(customAlignTop);
 	const { getSourceLabel } = useOmnichannelSource();
 	const getTimeFromNow = useTimeFromNow(true);
 	const formatDate = useFormatDate();
@@ -47,34 +50,23 @@ const ContactTableRow = ({ _id, name, contactManager, lastChat, channels }: ILiv
 			action
 			key={_id}
 			tabIndex={0}
-			height='40px'
 			rcx-show-call-button-on-hover
-			className={customAlignTop}
+			className={customAlignTopClassName}
 			onClick={() => onRowClick(_id)}
 		>
-			<GenericTableCell fontScale='p2m' color='default' withTruncatedText>
+			<GenericTableCell strong color='default' truncate>
 				{name}
 			</GenericTableCell>
-			<GenericTableCell withTruncatedText>
+			<GenericTableCell truncate>
 				{latestChannel?.details && (
-					<Box withTruncatedText display='flex' alignItems='center'>
-						<OmnichannelRoomIcon size='x20' source={latestChannel?.details} />
-						<Box withTruncatedText marginInlineStart={8}>
-							{getSourceLabel(latestChannel?.details)}
-						</Box>
-					</Box>
+					<TableIconLabel icon={<OmnichannelRoomIcon size='x20' source={latestChannel.details} />}>
+						{getSourceLabel(latestChannel.details)}
+					</TableIconLabel>
 				)}
 			</GenericTableCell>
-			<GenericTableCell withTruncatedText>{contactManager?.username}</GenericTableCell>
-			<GenericTableCell withTruncatedText>
-				{lastChat && (
-					<Box display='flex' flexDirection='column'>
-						<Box fontScale='p2m' withTruncatedText color='default'>
-							{formatDate(lastChat.ts)}
-						</Box>
-						<Box withTruncatedText>{getTimeFromNow(lastChat.ts)}</Box>
-					</Box>
-				)}
+			<GenericTableCell truncate>{contactManager?.username}</GenericTableCell>
+			<GenericTableCell truncate>
+				{lastChat && <TableTimestamp date={formatDate(lastChat.ts)} relative={getTimeFromNow(lastChat.ts)} />}
 			</GenericTableCell>
 			<GenericTableCell>
 				<ContactItemMenu _id={_id} name={name} channels={channels} />

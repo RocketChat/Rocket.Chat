@@ -1,13 +1,11 @@
-/* eslint-disable dot-notation -- we avoid the dot notation here when testing private methods */
-
 import * as assert from 'node:assert';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { describe, it, afterEach, mock, before, after } from 'node:test';
 
 import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
-import { type RpcStatusType, SuccessObject } from 'jsonrpc-lite';
 
+import { isSuccessObject, request } from '../../../src/lib/jsonrpc';
 import type { AppManager } from '../../../src/server/AppManager';
 import type { IParseAppPackageResult } from '../../../src/server/compiler';
 import { AppApiManager } from '../../../src/server/managers';
@@ -18,8 +16,6 @@ import { TestInfastructureSetup } from '../../test-data/utilities';
 // Exercises the platform-agnostic message loop in BaseRuntimeSubprocessController
 // through its concrete Node implementation.
 describe('BaseRuntimeSubprocessController', () => {
-	const rpcTypeRequest = 'request' as RpcStatusType.request;
-
 	let manager: AppManager;
 	let controller: NodeRuntimeSubprocessController;
 	let appPackage: IParseAppPackageResult;
@@ -70,18 +66,11 @@ describe('BaseRuntimeSubprocessController', () => {
 			avatarUrl: 'https://avatars.com/123',
 		};
 
-		const response = await controller['handleBridgeMessage']({
-			type: rpcTypeRequest,
-			payload: {
-				jsonrpc: '2.0',
-				id: 'requestId',
-				method: 'bridges:getMessageBridge:doCreate',
-				params: [messageParam, 'APP_ID'],
-				serialize: () => '',
-			},
-		});
+		const response = await controller['handleBridgeMessage'](
+			request('requestId', 'bridges:getMessageBridge:doCreate', [messageParam, 'APP_ID']),
+		);
 
-		assert.ok(response instanceof SuccessObject);
+		assert.ok(isSuccessObject(response));
 
 		const { id, result } = response;
 

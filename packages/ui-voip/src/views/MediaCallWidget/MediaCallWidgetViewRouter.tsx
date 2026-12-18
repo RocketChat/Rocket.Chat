@@ -1,10 +1,13 @@
-import { OngoingCall, NewCall, IncomingCall, OutgoingCall, IncomingCallTransfer, OutgoingCallTransfer } from '..';
-import OngoingCallWithScreen from './OngoingCallWithScreen';
 import { useMediaCallView } from '../../context/MediaCallViewContext';
+import IncomingCall from './IncomingCall';
+import NewCall from './NewCall';
+import OngoingCall from './OngoingCall';
+import OngoingCallWithScreen from './OngoingCallWithScreen';
+import OutgoingCall from './OutgoingCall';
 
 const MediaCallWidgetViewRouter = () => {
 	const {
-		sessionState: { state, transferredBy, supportedFeatures },
+		sessionState: { state, supportedFeatures },
 	} = useMediaCallView();
 
 	switch (state) {
@@ -14,14 +17,8 @@ const MediaCallWidgetViewRouter = () => {
 			}
 			return <OngoingCall />;
 		case 'ringing':
-			if (transferredBy) {
-				return <IncomingCallTransfer />;
-			}
 			return <IncomingCall />;
 		case 'calling':
-			if (transferredBy) {
-				return <OutgoingCallTransfer />;
-			}
 			return <OutgoingCall />;
 		case 'none':
 		default:

@@ -13,15 +13,15 @@ import { Settings, ImportData, Imports } from '@rocket.chat/models';
 import AdmZip from 'adm-zip';
 import type { MatchKeysAndValues, MongoServerError } from 'mongodb';
 
+import { t } from '../../../../lib/i18n';
+import { ProgressStep, ImportPreparingStartedStates } from '../../../../lib/importer/ImporterProgressStep';
+import { notifyOnSettingChanged, notifyOnSettingChangedById } from '../../notifyListener';
+import type { ImporterInfo } from '../definitions/ImporterInfo';
+import { Selection, SelectionChannel, SelectionUser } from '../index';
 import { ImportDataConverter } from './ImportDataConverter';
 import type { ConverterOptions } from './ImportDataConverter';
 import { ImporterProgress } from './ImporterProgress';
 import { ImporterWebsocket } from './ImporterWebsocket';
-import { ProgressStep, ImportPreparingStartedStates } from '../../../../app/importer/lib/ImporterProgressStep';
-import { t } from '../../../../app/utils/lib/i18n';
-import { notifyOnSettingChanged, notifyOnSettingChangedById } from '../../notifyListener';
-import type { ImporterInfo } from '../definitions/ImporterInfo';
-import { Selection, SelectionChannel, SelectionUser } from '../index';
 
 type OldSettings = {
 	allowedDomainList?: string | null;

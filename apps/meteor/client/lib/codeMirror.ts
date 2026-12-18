@@ -6,7 +6,6 @@ import 'codemirror/addon/fold/foldgutter.js';
 import 'codemirror/addon/fold/indent-fold.js';
 import 'codemirror/addon/fold/markdown-fold.js';
 import 'codemirror/addon/fold/xml-fold.js';
-
 // lints
 // import 'codemirror/addon/lint/jsonlint.js';
 // import 'codemirror/addon/lint/jshint.js';
@@ -18,22 +17,17 @@ import 'codemirror/addon/fold/xml-fold.js';
 // import 'codemirror/addon/lint/yaml-lint.js';
 // import 'codemirror/addon/lint/lint.css';
 // import 'codemirror/addon/lint/lint.js';
-
 // active line mode
 import 'codemirror/addon/selection/active-line.js';
-
 // search/replace
 import 'codemirror/addon/search/search.js';
 import 'codemirror/addon/search/searchcursor.js';
 import 'codemirror/addon/dialog/dialog.js';
 import 'codemirror/addon/dialog/dialog.css';
-
 // overlay: required by `gfm.js`
 import 'codemirror/addon/mode/overlay.js';
-
 // markdown list continuation; nice complement for gfm
 import 'codemirror/addon/edit/continuelist.js';
-
 // modes
 import 'codemirror/mode/apl/apl.js';
 import 'codemirror/mode/asterisk/asterisk.js';
@@ -118,7 +112,6 @@ import 'codemirror/mode/xml/xml.js';
 import 'codemirror/mode/xquery/xquery.js';
 import 'codemirror/mode/yaml/yaml.js';
 import 'codemirror/mode/z80/z80.js';
-
 // themes
 // import 'codemirror/theme/3024-day.css';
 // import 'codemirror/theme/3024-night.css';
@@ -150,7 +143,6 @@ import 'codemirror/mode/z80/z80.js';
 // import 'codemirror/theme/vibrant-ink.css';
 // import 'codemirror/theme/xq-dark.css';
 // import 'codemirror/theme/xq-light.css';
-
 // key bindings
 // import 'codemirror/keymap/emacs.js';
 import 'codemirror/keymap/sublime.js';

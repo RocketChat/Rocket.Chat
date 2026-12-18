@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect } from 'react';
 
 import { useMediaCallInstance, usePeekMediaSessionState, usePeekMediaSessionCallId } from '../context';
+import { useSetPopoutWindow } from '../providers/useMediaSessionInstance';
 import MediaCallPopoutWindow from './MediaCallPopoutWindow';
 import { usePopoutWindow } from './usePopoutWindow';
-import { useSetPopoutWindow } from '../providers/useMediaSessionInstance';
 
 const MediaCallPopout = () => {
 	const { currentViews, unregisterView } = useMediaCallInstance();

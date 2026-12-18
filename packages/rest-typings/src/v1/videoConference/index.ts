@@ -6,6 +6,7 @@ import type {
 	VideoConferenceChatAccess,
 } from '@rocket.chat/core-typings';
 
+import type { PaginatedResult } from '../../helpers/PaginatedResult';
 import type { VideoConfAddParticipantsProps } from './VideoConfAddParticipantsProps';
 import type { VideoConfCallIdProps } from './VideoConfCallIdProps';
 import type { VideoConfInfoProps } from './VideoConfInfoProps';
@@ -15,7 +16,6 @@ import type { VideoConfRenameProps } from './VideoConfRenameProps';
 import type { VideoConfRingProps } from './VideoConfRingProps';
 import type { VideoConfShareChatProps } from './VideoConfShareChatProps';
 import type { VideoConfStartProps } from './VideoConfStartProps';
-import type { PaginatedResult } from '../../helpers/PaginatedResult';
 
 export * from './VideoConfInfoProps';
 export * from './VideoConfListProps';
@@ -55,6 +55,17 @@ export type VideoConferenceEndpoints = {
 	/** Rings one member who isn't in the call again; says whether the ring actually went out. */
 	'/v1/video-conference.ring': {
 		POST: (params: VideoConfRingProps) => { rang: boolean };
+	};
+
+	/**
+	 * What a member needs to set their call up. The provider's own key is present only when that provider needs
+	 * configuring: `livekit` carries the server, a token for this user and the room to join.
+	 */
+	'/v1/video-conference.callConfig': {
+		GET: (params: { callId: string }) => {
+			providerName: string;
+			livekit?: { serverUrl: string; token: string; roomName: string };
+		};
 	};
 
 	'/v1/video-conference.cancel': {

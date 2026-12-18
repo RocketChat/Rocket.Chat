@@ -1,13 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { FlexTab } from './flextab';
 import { Listbox } from '../listbox';
+import { FlexTab } from './flextab';
 
 export class NotificationPreferencesFlexTab extends FlexTab {
 	readonly listbox: Listbox;
 
 	constructor(page: Page) {
-		super(page.getByRole('dialog', { name: 'Notifications Preferences' }));
+		super(page.getByRole('dialog', { name: 'Notifications preferences' }));
 		this.listbox = new Listbox(page);
 	}
 
