@@ -34,6 +34,14 @@ const leaveCallAs = async (request: APIRequestContext, user: IUserState, callId:
 	expect(response.status()).toBe(200);
 };
 
+const leaveCallerWindow = async (request: APIRequestContext, window: ConferenceWindow) => {
+	const callId = new URL(window.page.url()).pathname.split('/').at(-1);
+	if (!callId || callId === 'new') {
+		throw new Error('Expected an active conference before leaving');
+	}
+	await leaveCallAs(request, Users.user1, callId);
+};
+
 /**
  * Every user this suite puts in a call. Nothing else runs against the workspace at the same time
  * (`workers: 1`), so whatever they are offered after a test is something that test left behind.
@@ -145,11 +153,12 @@ test.describe('video conference call window', () => {
 				({ calls }) => calls.length > 0,
 			);
 
-		await expect
-			.poll(async () => (await leftovers()).length, { timeout: 10_000 })
-			.toBe(0)
-			.catch(() => undefined);
-
+		try {
+			await expect.poll(async () => (await leftovers()).length, { timeout: 10_000 }).toBe(0);
+			return;
+		} catch {
+			// Recheck before cleaning up a call that may already have ended.
+		}
 		const leaked = await leftovers();
 		if (!leaked.length) {
 			return;
@@ -229,8 +238,8 @@ test.describe('video conference call window', () => {
 		});
 
 		await test.step('cancelling closes the window', async () => {
-			await callWindow.btnCancel.click();
-			await expect.poll(() => callWindow.page.isClosed()).toBe(true);
+			await Promise.all([callWindow.page.waitForEvent('close'), callWindow.btnCancel.click()]);
+			expect(callWindow.page.isClosed()).toBe(true);
 		});
 
 		await test.step('no conference message was posted', async () => {
@@ -296,11 +305,11 @@ test.describe('video conference call window', () => {
 		// The reload is where this case gives up the one exit the others rely on: the leave the first page sent on
 		// its way out can be lost with it, and the reloaded window has not joined, so closing it may report nothing.
 		// user1 is taken out of the call explicitly instead, or it stays offered to user2 for the rest of the file.
-		await leaveCallAs(request, Users.user1, new URL(conferenceUrl).pathname.split('/').pop() as string);
+		await leaveCallerWindow(request, callWindow);
 	});
 
 	// Qase case 13.
-	test('should honour the ring choice on a direct call', async ({ page, browser }) => {
+	test('should honour the ring choice on a direct call', async ({ page, browser, request }) => {
 		// Opened before the call and looking at the very room it will be placed in: a ring only reaches a client
 		// that is there to receive it, so a callee opened afterwards would prove nothing by staying quiet.
 		const [user2] = await Promise.all([openSessionAs(browser, Users.user2, 'user1'), poHomeChannel.gotoDirect('user2')]);
@@ -352,6 +361,8 @@ test.describe('video conference call window', () => {
 			// at any moment; what a ring does, and a poll never does, is open the list unasked.
 			await expect(user2.poHomeChannel.ongoingCalls.regionOngoingCalls).toBeHidden();
 		});
+
+		await leaveCallerWindow(request, callWindow);
 	});
 
 	// Qase case 15, and case 42's "the button announces itself".
@@ -602,8 +613,7 @@ test.describe('video conference call window', () => {
 			seededCalls.push({ user, callId });
 		};
 
-		await seedCall(Users.user2, firstCall);
-		await seedCall(Users.user3, secondCall);
+		await Promise.all([seedCall(Users.user2, firstCall), seedCall(Users.user3, secondCall)]);
 		await expect
 			.poll(async () => (await listJoinableCalls(request, Users.user1)).map(({ name }) => name))
 			.toEqual(expect.arrayContaining([firstCall, secondCall]));
@@ -690,29 +700,27 @@ test.describe('video conference call window', () => {
 
 	// Qase case 63.
 	test('should open nothing for a call URL that is not a web address', async ({ page }) => {
-		// A `javascript:` or `data:` URL that ran would announce itself with an alert. Dismissed as well as
-		// recorded: a dialog nobody answers holds the page.
-		const dialogs: string[] = [];
-		page.on('dialog', (dialog) => {
-			dialogs.push(dialog.message());
-			void dialog.dismiss();
-		});
+		const urls = ['javascript:alert(document.domain)', 'data:text/html,<script>alert(1)</script>', '/admin/settings'];
+		const context = page.context();
+		const pages = await Promise.all([page, context.newPage(), context.newPage()]);
+		await Promise.all(
+			urls.map((callUrl, index) =>
+				test.step(`refuses ${callUrl}`, async () => {
+					const tab = pages[index];
+					const dialogs: string[] = [];
+					tab.on('dialog', (dialog) => {
+						dialogs.push(dialog.message());
+						void dialog.dismiss();
+					});
 
-		const home = poHomeChannel;
-
-		for (const callUrl of ['javascript:alert(document.domain)', 'data:text/html,<script>alert(1)</script>', '/admin/settings']) {
-			await test.step(`refuses ${callUrl}`, async () => {
-				await page.goto(`/conference/x?callUrl=${encodeURIComponent(callUrl)}`);
-
-				// Nothing opened, so there is nothing to report either: claiming the popup was blocked would be a
-				// lie with advice attached, since allowing popups cannot make this succeed.
-				await expect(page.getByRole('dialog', { name: 'Open call in new tab', exact: true })).toHaveCount(0);
-				await home.waitForHome();
-
-				expect(page.context().pages()).toHaveLength(1);
-				expect(dialogs).toEqual([]);
-			});
-		}
+					await tab.goto(`/conference/x?callUrl=${encodeURIComponent(callUrl)}`);
+					await expect(tab.getByRole('dialog', { name: 'Open call in new tab', exact: true })).toHaveCount(0);
+					await new HomeChannel(tab).waitForHome();
+					expect(dialogs).toEqual([]);
+				}),
+			),
+		);
+		expect(context.pages()).toHaveLength(pages.length);
 	});
 });
 

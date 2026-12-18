@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 
 import { IS_EE } from './config/constants';
-import { createAuxContext } from './fixtures/createAuxContext';
 import type { IUserState } from './fixtures/userStates';
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
@@ -48,7 +47,6 @@ test.describe.serial('read-receipts-deactivated-users', () => {
 
 	test.beforeEach(async ({ page }) => {
 		poHomeChannel = new HomeChannel(page);
-		await poHomeChannel.goto();
 	});
 
 	test.afterEach(async () => {
@@ -58,18 +56,18 @@ test.describe.serial('read-receipts-deactivated-users', () => {
 	});
 
 	test('should correctly handle read receipts as users are deactivated', async ({ browser, api, page }) => {
-		const { page: page1 } = await createAuxContext(browser, testUser1State);
+		const page1 = await browser.newPage({ storageState: testUser1State.state });
 		const user1Ctx = { page: page1, poHomeChannel: new HomeChannel(page1) };
 		user1Context = user1Ctx;
 
-		const { page: page2 } = await createAuxContext(browser, testUser2State);
+		const page2 = await browser.newPage({ storageState: testUser2State.state });
 		const user2Ctx = { page: page2, poHomeChannel: new HomeChannel(page2) };
 		user2Context = user2Ctx;
 
 		await Promise.all([
-			poHomeChannel.navbar.openChat(targetChannel),
-			user1Ctx.poHomeChannel.navbar.openChat(targetChannel),
-			user2Ctx.poHomeChannel.navbar.openChat(targetChannel),
+			poHomeChannel.gotoChannel(targetChannel),
+			user1Ctx.poHomeChannel.gotoChannel(targetChannel),
+			user2Ctx.poHomeChannel.gotoChannel(targetChannel),
 		]);
 
 		await test.step('when all users are active', async () => {
