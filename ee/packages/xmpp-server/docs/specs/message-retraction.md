@@ -81,7 +81,8 @@ None; not implemented.
 - **Q7** R2 retracts "a message that was sent to XMPP".
   [federation-authorization](federation-authorization.md) keeps some messages from ever
   being sent: one saved by a user without the federation permission (its R4), and one
-  saved in a DM or a mirrored channel while its domain was suspended (its R23). When such
+  saved while a domain was suspended, which that domain never received: in a DM, a
+  mirrored channel, or a hosted room it has members in (its R23). When such
   a message is deleted once its author may federate again or the suspension has ended, is
   a retraction sent? Nothing records which messages were sent, so R2 cannot tell, and its
   R44 sends an edit of such a message for that reason. A retraction of an id the receiver
