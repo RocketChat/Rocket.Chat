@@ -183,8 +183,9 @@ export class HomeContent {
 	}
 
 	async forwardMessage(chatName: string) {
-		await this.messageListItems.last().hover();
-		await this.page.locator('role=button[name="Forward message"]').click();
+		const message = this.lastUserMessage;
+		await message.hover();
+		await message.getByRole('button', { name: 'Forward message', exact: true }).click();
 
 		await this.page.getByRole('textbox', { name: 'Person or channel', exact: true }).click();
 		await this.page.keyboard.type(chatName);
