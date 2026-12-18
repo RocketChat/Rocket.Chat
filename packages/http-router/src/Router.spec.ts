@@ -242,6 +242,32 @@ describe('Router', () => {
 			}
 		});
 
+		it('should validate date values in response arrays', async () => {
+			const ajv = new Ajv();
+			const api = new Router('/api');
+			const date = new Date('2026-01-01T00:00:00.000Z');
+
+			api.get(
+				'dates',
+				{
+					response: {
+						200: ajv.compile({
+							type: 'object',
+							properties: { dates: { type: 'array', items: { type: 'string' } } },
+							required: ['dates'],
+							additionalProperties: false,
+						}),
+					},
+				},
+				async () => ({ statusCode: 200, body: { dates: [date] } }),
+			);
+
+			const response = await request(serve(api)).get('/api/dates');
+
+			expect(response.status).toBe(200);
+			expect(response.body).toEqual({ dates: [date.toISOString()] });
+		});
+
 		it('should validate response body in test mode', async () => {
 			process.env.TEST_MODE = 'true';
 			const ajv = new Ajv();
