@@ -2169,6 +2169,9 @@
 	"scan-smiley": {
 		"start": "\ue579"
 	},
+	"scribble-loop": {
+		"start": "\ue57d"
+	},
 	"seal": {
 		"start": "\ue57f"
 	},
