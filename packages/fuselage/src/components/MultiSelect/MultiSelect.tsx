@@ -1,6 +1,6 @@
 import { useMergedRefs, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { ElementType, MouseEventHandler, ReactNode, RefAttributes } from 'react';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useId } from 'react';
 
 import { prevent } from '../../helpers/prevent';
 import type { ElementProps } from '../../types/ElementProps';
@@ -122,7 +122,8 @@ function MultiSelect({
 		return show();
 	});
 
-	const listboxId = props.id ? `${props.id}-listbox` : undefined;
+	const generatedId = useId();
+	const listboxId = `${props.id ?? generatedId}-listbox`;
 
 	const {
 		id,
@@ -212,6 +213,8 @@ function MultiSelect({
 					filter={filter}
 					renderItem={renderItem || CheckOption}
 					id={listboxId}
+					aria-label={ariaLabel}
+					aria-labelledby={ariaLabelledBy}
 					options={filteredOptions}
 					onSelect={internalChanged}
 					cursor={cursor}
