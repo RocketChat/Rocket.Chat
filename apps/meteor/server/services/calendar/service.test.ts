@@ -279,6 +279,70 @@ describe('CalendarService', () => {
 
 			sinon.assert.calledOnce(service.setupNextStatusChange);
 		});
+
+		describe('reminder', () => {
+			const minute = 60 * 1000;
+			let now: number;
+			let reminderEvent: Record<string, unknown>;
+
+			beforeEach(() => {
+				now = Date.now();
+				// an event that starts in 10 minutes, with a reminder 5 minutes before, which was already sent
+				reminderEvent = {
+					_id: fakeEventId,
+					uid: fakeUserId,
+					startTime: new Date(now + 10 * minute),
+					reminderMinutesBeforeStart: 5,
+					reminderTime: new Date(now + 5 * minute),
+					notificationSent: true,
+				};
+				CalendarEventMock.findOne.resolves(reminderEvent);
+			});
+
+			it('should move the reminder with the start time using the stored lead time', async () => {
+				const newStartTime = new Date(now + 60 * minute);
+
+				await service.update(fakeEventId, { startTime: newStartTime });
+
+				const [, updateData] = CalendarEventMock.updateEvent.firstCall.args;
+				expect(updateData.reminderTime.getTime()).to.equal(now + 55 * minute);
+			});
+
+			it('should move the reminder with the lead time using the stored start time', async () => {
+				await service.update(fakeEventId, { reminderMinutesBeforeStart: 8 });
+
+				const [, updateData] = CalendarEventMock.updateEvent.firstCall.args;
+				expect(updateData.reminderTime.getTime()).to.equal(now + 2 * minute);
+			});
+
+			it('should send the reminder again when the event moves to a later reminder time', async () => {
+				await service.update(fakeEventId, { startTime: new Date(now + 60 * minute) });
+
+				sinon.assert.calledWith(CalendarEventMock.updateEvent, fakeEventId, sinon.match.has('notificationSent', false));
+			});
+
+			it('should keep the reminder as sent when the reminder time does not change', async () => {
+				await service.update(fakeEventId, { startTime: reminderEvent.startTime as Date, subject: 'New subject' });
+
+				const [, updateData] = CalendarEventMock.updateEvent.firstCall.args;
+				expect(updateData).to.not.have.property('notificationSent');
+			});
+
+			it('should keep the reminder as sent when the new reminder time has already passed', async () => {
+				await service.update(fakeEventId, { startTime: new Date(now + 2 * minute) });
+
+				const [, updateData] = CalendarEventMock.updateEvent.firstCall.args;
+				expect(updateData).to.not.have.property('notificationSent');
+			});
+
+			it('should leave the reminder alone when neither the start time nor the lead time is updated', async () => {
+				await service.update(fakeEventId, { subject: 'New subject' });
+
+				const [, updateData] = CalendarEventMock.updateEvent.firstCall.args;
+				expect(updateData.reminderTime).to.equal(undefined);
+				expect(updateData).to.not.have.property('notificationSent');
+			});
+		});
 	});
 
 	describe('#delete', () => {

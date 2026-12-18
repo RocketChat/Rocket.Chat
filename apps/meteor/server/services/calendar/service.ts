@@ -127,7 +127,15 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 		const { startTime, endTime, subject, description, reminderMinutesBeforeStart, busy } = data;
 
 		const meetingUrl = await this.getMeetingUrl(data);
-		const reminderTime = reminderMinutesBeforeStart && startTime ? getShiftedTime(startTime, -reminderMinutesBeforeStart) : undefined;
+		// The reminder depends on both the start time and the lead time. When only one of them
+		// is part of the update, the stored value stands in for the other one.
+		const reminderInputChanged = startTime !== undefined || reminderMinutesBeforeStart !== undefined;
+		const leadMinutes = reminderMinutesBeforeStart ?? event.reminderMinutesBeforeStart;
+		const reminderTime = reminderInputChanged && leadMinutes ? getShiftedTime(startTime ?? event.startTime, -leadMinutes) : undefined;
+
+		// A reminder that was already sent is due again once the event moves to a reminder time that is still ahead.
+		const reopenNotification =
+			reminderTime !== undefined && reminderTime.getTime() > Date.now() && reminderTime.getTime() !== event.reminderTime?.getTime();
 
 		const updateData: Partial<ICalendarEvent> = {
 			startTime,
@@ -137,6 +145,7 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 			meetingUrl,
 			reminderMinutesBeforeStart,
 			reminderTime,
+			...(reopenNotification && { notificationSent: false }),
 			...(busy !== undefined && { busy }),
 		};
 
