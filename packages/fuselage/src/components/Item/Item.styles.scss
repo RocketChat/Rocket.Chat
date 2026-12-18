@@ -88,8 +88,7 @@ button.rcx-item-group-title:focus-visible::after,
 	border-block-end: lengths.border-width(default) solid colors.stroke(extra-light);
 }
 
-// A pseudo-element: the guide of a nested group, which drops from the centre of the parent row's disclosure, by the
-// parent group's density and depth. It assumes rows without an inset.
+// A pseudo-element: the guide of a nested group.
 $item-edge: lengths.padding(4);
 $item-disclosure-width: lengths.size(16);
 $item-guide-starts: (

@@ -103,14 +103,10 @@ const rowInsets = (inline: Record<string, Value>, block: Record<string, Value>) 
 		),
 	);
 
-// The start indent of each depth past the top-level group: level 1 steps past the parent's disclosure (and, extended,
-// aligns the smaller child avatar's end with the parent's); deeper levels step less so titles keep their room
 const indents = { compact: [20, 32, 44, 56], extended: [32, 48, 64, 80] };
 
-// The gap between the slots of a row, narrow or wide
 const gutters = { narrow: 4, wide: 8 } as const;
 
-// A width on the size scale, or in `rem` where the scale has no step for it, so it scales with the font size as well
 const width = (pixels: number) => (Object.hasOwn(tokens.size, `x${pixels}`) ? `$size.x${pixels}` : rem(pixels));
 
 // The padding of a row has one owner, its inset; the slot takes back the row's gap, so the indent is the same whatever the gutter
@@ -126,7 +122,6 @@ const rowIndents = () =>
 		),
 	);
 
-// The column of an `ItemDisclosure`, which a row without one keeps in a group where another row has one
 const disclosureBox = { width: size('x16'), height: size('x20') };
 
 const generateItem = () => {

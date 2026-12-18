@@ -83,7 +83,6 @@ const itemGroupInsets = {
 
 // end of generated
 
-// Deeper groups keep the indent of this depth, so titles never run out of room
 const maxIndentDepth = 4;
 
 // The group names the container its rows measure: a row in a narrow list gives up part of its inset
