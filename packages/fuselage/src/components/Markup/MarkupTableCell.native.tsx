@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { useContext, useEffect, useId } from 'react';
 import { Text, View } from 'react-native';
 import type { LayoutChangeEvent } from 'react-native';
 
@@ -8,40 +8,52 @@ import { MarkupTableColumnContext, MarkupTableNativeContext, MarkupTableRowPlace
 export type MarkupTableCellProps = MarkupTableCellContract & { id?: string; className?: string };
 
 const textAligns = { start: 'left', center: 'center', end: 'right' } as const;
+const contentAligns = { start: 'flex-start', center: 'center', end: 'flex-end' } as const;
+const paddingInline = 12;
 
 /** A cell of a table of rendered Markdown: a column header in the table's header row. */
 const MarkupTableCell = ({ align = 'start', children, testID }: MarkupTableCellProps) => {
 	const { colors, widths, report } = useContext(MarkupTableNativeContext);
 	const row = useContext(MarkupTableRowPlaceContext);
 	const column = useContext(MarkupTableColumnContext);
+	const id = useId();
+	const borderRight = column.last ? 0 : 1;
+
+	useEffect(() => () => report(id, column.index, undefined), [id, column.index, report]);
 
 	return (
 		<View
 			testID={testID}
-			onLayout={(event: LayoutChangeEvent) => report(column.index, event.nativeEvent.layout.width)}
 			style={{
-				width: widths[column.index],
-				minWidth: 60,
+				minWidth: Math.max(60, widths[column.index] ?? 0),
 				maxWidth: 324,
-				paddingHorizontal: 12,
+				paddingHorizontal: paddingInline,
 				paddingVertical: 8,
 				borderColor: colors.stroke.light,
-				borderRightWidth: column.last ? 0 : 1,
+				borderRightWidth: borderRight,
 				borderBottomWidth: row.last ? 0 : 1,
 				backgroundColor: row.header ? colors.surface.neutral : undefined,
 			}}
 		>
-			<Text
-				style={{
-					fontSize: 14,
-					lineHeight: 20,
-					fontWeight: row.header ? '700' : '400',
-					color: row.header ? colors.font.titlesLabels : colors.font.default,
-					textAlign: textAligns[align],
-				}}
+			{/* Measures the content at its own width, so a column can shrink as well as grow with its cells */}
+			<View
+				style={{ alignSelf: contentAligns[align] }}
+				onLayout={(event: LayoutChangeEvent) =>
+					report(id, column.index, Math.ceil(event.nativeEvent.layout.width) + 2 * paddingInline + borderRight)
+				}
 			>
-				{children}
-			</Text>
+				<Text
+					style={{
+						fontSize: 14,
+						lineHeight: 20,
+						fontWeight: row.header ? '700' : '400',
+						color: row.header ? colors.font.titlesLabels : colors.font.default,
+						textAlign: textAligns[align],
+					}}
+				>
+					{children}
+				</Text>
+			</View>
 		</View>
 	);
 };

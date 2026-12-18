@@ -19,7 +19,7 @@ export type MarkupTableColors = ReturnType<typeof colorsOf>;
 export const MarkupTableNativeContext = createContext<{
 	colors: MarkupTableColors;
 	widths: readonly number[];
-	report: (column: number, width: number) => void;
+	report: (cell: string, column: number, width: number | undefined) => void;
 }>({ colors: colorsOf('light'), widths: [], report: () => undefined });
 
 /** Tells the cells of a native table whether they are in its header row, and whether in its last row. */
@@ -33,17 +33,25 @@ const MarkupTable = ({ head, children, spacedBefore, spacedAfter, testID }: Mark
 	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const colors = useMemo(() => colorsOf(scheme), [scheme]);
-	const [widths, setWidths] = useState<readonly number[]>([]);
+	const [cells, setCells] = useState<ReadonlyMap<string, { column: number; width: number }>>(() => new Map());
 
 	// A column takes the width of its widest cell; React Native has no table layout to line the cells up
-	const report = useCallback((column: number, width: number) => {
-		setWidths((current) => {
-			if (width <= (current[column] ?? 0)) return current;
-			const next = [...current];
-			next[column] = Math.ceil(width);
+	const report = useCallback((cell: string, column: number, width: number | undefined) => {
+		setCells((current) => {
+			const known = current.get(cell);
+			if (known?.column === column && known.width === width) return current;
+			const next = new Map(current);
+			if (width === undefined) next.delete(cell);
+			else next.set(cell, { column, width });
 			return next;
 		});
 	}, []);
+
+	const widths = useMemo(() => {
+		const next: number[] = [];
+		for (const { column, width } of cells.values()) next[column] = Math.max(next[column] ?? 0, width);
+		return next;
+	}, [cells]);
 
 	const shared = useMemo(() => ({ colors, widths, report }), [colors, widths, report]);
 	const rows = Children.toArray(children);
@@ -65,7 +73,9 @@ const MarkupTable = ({ head, children, spacedBefore, spacedAfter, testID }: Mark
 				}}
 			>
 				<MarkupTableNativeContext.Provider value={shared}>
-					<MarkupTableRowPlaceContext.Provider value={{ header: true, last: rows.length === 0 }}>{head}</MarkupTableRowPlaceContext.Provider>
+					<MarkupTableRowPlaceContext.Provider value={{ header: true, last: rows.length === 0 }}>
+						{head}
+					</MarkupTableRowPlaceContext.Provider>
 					{rows.map((row, index) => (
 						<MarkupTableRowPlaceContext.Provider key={index} value={{ header: false, last: index === rows.length - 1 }}>
 							{row}
