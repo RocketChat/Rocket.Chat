@@ -46,6 +46,17 @@ export type UserWithRoleAndSubscriptionData = IUser & {
 	subscription: Pick<ISubscription, '_id' | 'status' | 'ts' | 'roles'>;
 };
 
+export type UsersByStatusFilters = {
+	active?: boolean;
+	hasLoggedIn?: boolean;
+	type?: string;
+	searchTerm?: string;
+	searchEmails?: boolean;
+	roles?: IRole['_id'][];
+	inactiveReasons?: NonNullable<IUser['inactiveReason']>[];
+	statusManagement?: 'default' | 'managed';
+};
+
 export interface IUsersModel extends IBaseModel<IUser> {
 	findRoomMembersSortedByRole(options: RoomMembersByRoleOptions): AggregationCursor<UserWithRoleAndSubscriptionData>;
 
@@ -568,6 +579,14 @@ export interface IUsersModel extends IBaseModel<IUser> {
 		>
 	>;
 	findPaginatedManagedPresenceUsers(searchTerm?: string, options?: FindOptions<IUser>): FindPaginated<FindCursor<IUser>>;
+	/**
+	 * Sorting by `name` orders users by the name people see (the username when there is no name), and
+	 * sorting by `name` or `username` ignores case.
+	 */
+	findPaginatedByStatus(
+		filters: UsersByStatusFilters,
+		options: { sort: Record<string, 1 | -1>; skip: number; limit: number; projection: Record<string, 1>; allowDiskUse?: boolean },
+	): Promise<{ users: IUser[]; total: number }>;
 	findPresenceDisabledByAdmin<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		userIds?: string[],
 		options?: O,
