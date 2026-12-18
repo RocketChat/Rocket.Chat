@@ -2,7 +2,7 @@ import type { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
 import Ajv from 'ajv';
 
-interface IMethodArgument {
+export interface IMethodArgument {
 	user?: { username?: string; email?: string };
 	password?: string | { digest: string; algorithm: string };
 	resume?: string;
@@ -16,7 +16,7 @@ interface IMethodArgument {
 interface ILoginAttemptBase {
 	type: string;
 	methodName: string;
-	methodArguments: IMethodArgument[];
+	methodArguments: (IMethodArgument | string)[];
 	connection: IMethodConnection;
 	error?: ClientSafeError;
 }
@@ -32,6 +32,15 @@ interface IRejectedLoginAttempt extends ILoginAttemptBase {
 }
 
 export type ILoginAttempt = IAllowedLoginAttempt | IRejectedLoginAttempt;
+
+/**
+ * The options the client sent to log in, or `undefined` for token flows such as
+ * `resetPassword` and `verifyEmail`, whose arguments are plain strings.
+ */
+export const getLoginOptions = (login: ILoginAttempt): IMethodArgument | undefined => {
+	const [options] = login.methodArguments;
+	return typeof options === 'object' ? options : undefined;
+};
 
 const methodArgumentSchema = {
 	type: 'object',
@@ -95,7 +104,7 @@ const loginAttemptSchema = {
 		methodName: { type: 'string' },
 		methodArguments: {
 			type: 'array',
-			items: methodArgumentSchema,
+			items: { anyOf: [{ type: 'string' }, methodArgumentSchema] },
 			minItems: 1,
 		},
 		connection: {
