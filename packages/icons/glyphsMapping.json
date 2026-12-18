@@ -2605,7 +2605,8 @@
 		"start": "\ue6fb"
 	},
 	"flag-report": {
-		"start": "\ue6fd"
+		"start": "\ufe5b",
+		"end": "\ufe5c"
 	},
 	"globe-lock": {
 		"start": "\ue6ff"
@@ -2629,7 +2630,8 @@
 		"start": "\ue70b"
 	},
 	"out-of-band": {
-		"start": "\ue70d"
+		"start": "\uff08",
+		"end": "\uff09"
 	},
 	"raise-hand": {
 		"start": "\ue70f"
