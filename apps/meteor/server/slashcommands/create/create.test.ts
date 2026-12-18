@@ -43,6 +43,19 @@ describe('/create', () => {
 		sinon.assert.notCalled(createChannel);
 	});
 
+	it('creates a private group when --private comes before the name', async () => {
+		await slashCommand.runCommand('create', { params: '--private #general' });
+		sinon.assert.calledOnceWithExactly(createPrivateGroup, actor, 'general', []);
+		sinon.assert.notCalled(createChannel);
+	});
+
+	it('does not create a room named after a flag', async () => {
+		await slashCommand.runCommand('create', { params: '--private' });
+		sinon.assert.notCalled(findRoom);
+		sinon.assert.notCalled(createChannel);
+		sinon.assert.notCalled(createPrivateGroup);
+	});
+
 	it('uses the configured channel-name validation for non-ASCII names', async () => {
 		slashCommand.settings.get.withArgs('UTF8_Channel_Names_Validation').returns('[áa-z]+');
 		await slashCommand.runCommand('create', { params: '#olá' });
