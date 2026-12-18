@@ -222,8 +222,8 @@ export class Router<
 				}
 			}
 
-			const isContentLess = (statusCode: number): statusCode is 101 | 204 | 205 | 304 => {
-				return [101, 204, 205, 304].includes(statusCode);
+			const isContentLess = (statusCode: number): statusCode is 204 | 205 | 304 => {
+				return [204, 205, 304].includes(statusCode);
 			};
 
 			const responseHeaders = Object.fromEntries(
