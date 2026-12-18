@@ -916,6 +916,23 @@ describe('CalendarService', () => {
 		});
 	});
 
+	describe('Private: sendCurrentNotifications', () => {
+		beforeEach(() => {
+			service.sendCurrentNotifications.restore();
+		});
+
+		it('flags the reminder time it delivered, so an event moved meanwhile keeps its new reminder unsent', async () => {
+			const reminderTime = new Date(Date.now() + 60 * 1000);
+			CalendarEventMock.findEventsToNotify.returns({
+				toArray: sinon.stub().resolves([{ _id: fakeEventId, uid: fakeUserId, reminderTime }]),
+			});
+
+			await service.sendCurrentNotifications(new Date());
+
+			sinon.assert.calledWith(CalendarEventMock.flagNotificationSent, fakeEventId, reminderTime);
+		});
+	});
+
 	describe('Private: sendEventNotification', () => {
 		const reminder = (over: Record<string, unknown> = {}) => ({
 			_id: fakeEventId,

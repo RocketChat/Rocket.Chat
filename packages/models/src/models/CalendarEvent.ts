@@ -141,10 +141,11 @@ export class CalendarEventRaw extends BaseRaw<ICalendarEvent> implements ICalend
 		);
 	}
 
-	public async flagNotificationSent(eventId: ICalendarEvent['_id']): Promise<UpdateResult> {
+	public async flagNotificationSent(eventId: ICalendarEvent['_id'], reminderTime: Date): Promise<UpdateResult> {
 		return this.updateOne(
 			{
 				_id: eventId,
+				reminderTime,
 			},
 			{
 				$set: {

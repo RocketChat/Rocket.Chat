@@ -493,7 +493,8 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 		const events = await CalendarEvent.findEventsToNotify(date, 1).toArray();
 		for (const event of events) {
 			await this.sendEventNotification(event);
-			await CalendarEvent.flagNotificationSent(event._id);
+			// Tied to the delivered reminder time: if the event was moved while it was being delivered, the new reminder stays unsent.
+			await CalendarEvent.flagNotificationSent(event._id, event.reminderTime);
 		}
 
 		await this.doSetupNextNotification(true);
