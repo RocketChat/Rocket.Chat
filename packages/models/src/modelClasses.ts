@@ -9,6 +9,7 @@ export * from './models/Banners';
 export * from './models/BannersDismiss';
 export * from './models/CalendarEvent';
 export * from './models/Contacts';
+export * from './models/ScheduledMessages';
 export * from './models/CustomSounds';
 export * from './models/CustomUserStatus';
 export * from './models/EmailInbox';
