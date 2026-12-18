@@ -15,20 +15,35 @@ const generateList = () =>
 		// The font is the surrounding text's; the markers are real children of the items
 		constant('markupListFrame', {
 			...element,
-			paddingBlockStart: space('x4'),
+			// The items space themselves from what is above them
+			paddingBlockStart: 0,
 			paddingBlockEnd: 0,
 			paddingInlineStart: 0,
 			paddingInlineEnd: 0,
 			listStyle: 'none',
 		}),
-		// A nested list sits in its item, indented by what the item's own indent used to be
-		constant('markupListNested', { true: { paddingBlockStart: 0, paddingInlineStart: rem(20) }, false: {} }),
+		// A nested list sits in its item's text, which the item already indents past its marker
+		constant('markupListNested', { true: { paddingInlineStart: 0 }, false: {} }),
 	].join('\n');
 
 const generateListItem = () =>
 	[
-		constant('markupListItemFrame', { ...element, display: 'list-item', padding: 0 }),
-		constant('markupListItemMarker', textPart({ display: 'inline', paddingInline: space('x8'), fontWeight: '700', userSelect: 'none' })),
+		// Half a line between items, and every line of a marked item indented past its marker
+		constant('markupListItemFrame', { ...element, display: 'list-item', padding: 0, paddingBlockStart: space('x8') }),
+		constant('markupListItemMarked', { true: { paddingInlineStart: rem(24) }, false: {} }),
+		// The marker hangs in the item's indent, so the wrapped lines of the item line up with its text
+		constant(
+			'markupListItemMarker',
+			textPart({
+				display: 'inline-block',
+				minWidth: rem(24),
+				marginInlineStart: rem(-24),
+				paddingInlineEnd: space('x4'),
+				textAlign: 'end',
+				fontWeight: '700',
+				userSelect: 'none',
+			}),
+		),
 	].join('\n');
 
 const generateQuote = () =>

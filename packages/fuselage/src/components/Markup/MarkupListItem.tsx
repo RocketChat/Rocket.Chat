@@ -24,19 +24,35 @@ const markupListItemFrame = {
 	flexBasis: 'auto',
 	margin: 0,
 	padding: 0,
+	paddingBlockStart: 'x8',
+} as const;
+const markupListItemMarked = {
+	true: {
+		paddingInlineStart: '1.5rem',
+	},
+	false: {},
 } as const;
 const markupListItemMarker = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
-	display: 'inline',
-	paddingInline: 'x8',
+	display: 'inline-block',
+	minWidth: '1.5rem',
+	marginInlineStart: '-1.5rem',
+	paddingInlineEnd: 'x4',
+	textAlign: 'end',
 	fontWeight: '700',
 	userSelect: 'none',
 } as const;
 
 // end of generated
 
-const ItemFrame = styled(Text, { render: 'li', ...markupListItemFrame });
+const ItemFrame = styled(Text, {
+	render: 'li',
+	...markupListItemFrame,
+	variants: {
+		marked: markupListItemMarked,
+	},
+});
 
 const MarkerFrame = styled(Text, { render: 'span', ...markupListItemMarker });
 
@@ -56,6 +72,7 @@ const MarkupListItem = (props: MarkupListItemProps) => {
 
 	return (
 		<ItemFrame
+			marked={marker !== undefined}
 			className={cx('rcx-markup-list-item', props.className)}
 			render={<li {...ariaAndDataAttributes(props)} id={props.id} value={props.value} />}
 		>

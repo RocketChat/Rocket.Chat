@@ -40,6 +40,21 @@ describe('[Markup components]', () => {
 		expect(screen.getByRole('listitem')).toHaveTextContent(/^a$/);
 	});
 
+	it('indents the items that have a marker apart from task items', () => {
+		render(
+			<>
+				<MarkupList kind='unordered'>
+					<MarkupListItem testID='marked'>a</MarkupListItem>
+				</MarkupList>
+				<MarkupList kind='tasks'>
+					<MarkupListItem testID='task'>b</MarkupListItem>
+				</MarkupList>
+			</>,
+		);
+
+		expect(screen.getByTestId('marked').className).not.toBe(screen.getByTestId('task').className);
+	});
+
 	it('styles a nested list apart from a top-level one', () => {
 		render(
 			<>

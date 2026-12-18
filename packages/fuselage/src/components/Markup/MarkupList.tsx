@@ -22,7 +22,7 @@ const markupListFrame = {
 	flexGrow: 0,
 	flexBasis: 'auto',
 	margin: 0,
-	paddingBlockStart: 'x4',
+	paddingBlockStart: 0,
 	paddingBlockEnd: 0,
 	paddingInlineStart: 0,
 	paddingInlineEnd: 0,
@@ -30,8 +30,7 @@ const markupListFrame = {
 } as const;
 const markupListNested = {
 	true: {
-		paddingBlockStart: 0,
-		paddingInlineStart: '1.25rem',
+		paddingInlineStart: 0,
 	},
 	false: {},
 } as const;
