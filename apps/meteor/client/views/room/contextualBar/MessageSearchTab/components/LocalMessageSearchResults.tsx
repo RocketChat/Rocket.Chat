@@ -11,9 +11,9 @@ import ListViewport from '../../../../../components/ListViewport';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
 import { useOnElementResize } from '../../../../../hooks/useOnElementResize';
 import type { SearchListHit } from '../../../../../lib/e2eeSearch/serverSearchHits';
-import LocalSearchResultList from '../layout/LocalSearchResultList';
 import LocalSearchResultListFooter from '../layout/LocalSearchResultListFooter';
 import LocalMessageSearchHitWithData from './LocalMessageSearchHitWithData';
+import LocalMessageSearchResultsListWrapper from './LocalMessageSearchResultsListWrapper';
 
 export type LocalMessageSearchResultsProps = {
 	id: string;
@@ -84,7 +84,7 @@ const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached, loa
 					tabIndex={-1}
 					scrollerRef={scrollerRef}
 					onScroll={handleScroll}
-					components={{ List: LocalSearchResultList, Item: ListRow }}
+					components={{ List: LocalMessageSearchResultsListWrapper, Item: ListRow }}
 					itemContent={(index, hit) => (
 						<>
 							{/* The date format can hold a time, so the divider compares calendar days, not the formatted text. */}
