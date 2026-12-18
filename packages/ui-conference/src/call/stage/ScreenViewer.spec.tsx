@@ -1,18 +1,23 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import type { ReactElement } from 'react';
 
+import type { ScreenInk } from '../context.js';
+import { ScreenInkProvider } from '../context.js';
+import type { ScreenShare } from '../lib/screenShares.js';
 import ScreenViewer from './ScreenViewer.js';
 
 const LABEL = 'Ada Lovelace — screen';
 
 const requestFullscreen = jest.fn();
 
-const streamOf = (id: string) => ({ id }) as MediaStream;
+const shareOf = (id: string) => ({ id, stream: { id } as MediaStream }) as ScreenShare;
 
-const renderViewer = (ui: ReactElement = <ScreenViewer stream={streamOf('screen')} label={LABEL} />) =>
+const screenInk: ScreenInk = { shapes: {}, draw: jest.fn(), erase: jest.fn(), clear: jest.fn() };
+
+const renderViewer = (ui: ReactElement = <ScreenViewer share={shareOf('screen')} label={LABEL} />) =>
 	render(ui, {
 		wrapper: mockAppRoot()
 			.withTranslations('en', 'core', {
@@ -25,6 +30,7 @@ const renderViewer = (ui: ReactElement = <ScreenViewer stream={streamOf('screen'
 				Exit_fullscreen: 'Exit fullscreen',
 				Screen_share_zoomed_hint: 'Drag, or use the arrow keys, to move around the zoomed screen',
 			})
+			.wrap((children) => <ScreenInkProvider value={screenInk}>{children}</ScreenInkProvider>)
 			.build(),
 	});
 
@@ -51,7 +57,7 @@ it('zooms into the screen it shows, named by its label', async () => {
 	await unfoldZoom(user);
 
 	// oxlint-disable-next-line testing-library/no-node-access -- a video has no role, so no Testing Library query reaches it
-	expect(viewer().querySelector('video')).toHaveStyle({ transform: 'translate(0%, 0%) scale(1.25)' });
+	expect(viewer().querySelector('video')?.parentElement).toHaveStyle({ transform: 'translate(0%, 0%) scale(1.25)' });
 });
 
 // Fullscreen keeps whose screen it is and the controls over it, so zoom and leaving fullscreen stay at hand, and
@@ -60,7 +66,7 @@ it('shows the screen fullscreen together with its label and controls, and nothin
 	const user = userEvent.setup();
 	renderViewer(
 		<>
-			<ScreenViewer stream={streamOf('screen')} label={LABEL} />
+			<ScreenViewer share={shareOf('screen')} label={LABEL} />
 			<button type='button'>Leave call</button>
 		</>,
 	);
@@ -78,10 +84,14 @@ it('shows the screen fullscreen together with its label and controls, and nothin
 it('tells its controls when the screen is fullscreen', async () => {
 	const user = userEvent.setup();
 	render(
-		<ScreenViewer stream={streamOf('screen')} label={LABEL}>
+		<ScreenViewer share={shareOf('screen')} label={LABEL}>
 			{({ fullscreen }) => !fullscreen && <button type='button'>Pin</button>}
 		</ScreenViewer>,
-		{ wrapper: mockAppRoot().build() },
+		{
+			wrapper: mockAppRoot()
+				.wrap((children) => <ScreenInkProvider value={screenInk}>{children}</ScreenInkProvider>)
+				.build(),
+		},
 	);
 	expect(screen.getByRole('button', { name: 'Pin' })).toBeInTheDocument();
 
@@ -96,6 +106,47 @@ it('tells its controls when the screen is fullscreen', async () => {
 	expect(screen.getByRole('button', { name: 'Fullscreen' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+it('tells its controls when the screen is zoomed', async () => {
+	const user = userEvent.setup();
+	renderViewer(
+		<ScreenViewer share={shareOf('screen')} label={LABEL}>
+			{({ zoomed }) => !zoomed && <button type='button'>Annotate</button>}
+		</ScreenViewer>,
+	);
+	expect(screen.getByRole('button', { name: 'Annotate' })).toBeInTheDocument();
+
+	await user.click(screen.getByRole('button', { name: 'Zoom' }));
+	expect(screen.queryByRole('button', { name: 'Annotate' })).not.toBeInTheDocument();
+
+	await user.click(screen.getByRole('button', { name: 'Reset zoom' }));
+	expect(screen.getByRole('button', { name: 'Annotate' })).toBeInTheDocument();
+});
+
+// Drawing and zooming take turns, so a drag or a wheel over the screen does one thing.
+it('offers no zoom while the reader holds a tool to draw with', () => {
+	renderViewer(<ScreenViewer share={shareOf('screen')} pen={{ tool: 'pen', color: 'red' }} label={LABEL} />);
+
+	expect(screen.queryByRole('button', { name: 'Zoom' })).not.toBeInTheDocument();
+	expect(fireEvent.wheel(viewer(), { ctrlKey: true, deltaY: -50 })).toBe(true);
+	expect(screen.getByRole('button', { name: 'Fullscreen' })).toBeInTheDocument();
+});
+
+// Fullscreen only shows the drawing, so the screen zooms there even while a tool is held.
+it('offers zoom again in fullscreen while the reader holds a tool', async () => {
+	const user = userEvent.setup();
+	renderViewer(<ScreenViewer share={shareOf('screen')} pen={{ tool: 'pen', color: 'red' }} label={LABEL} />);
+	expect(screen.queryByRole('button', { name: 'Zoom' })).not.toBeInTheDocument();
+
+	await user.click(screen.getByRole('button', { name: 'Fullscreen' }));
+	const [target] = requestFullscreen.mock.contexts;
+	Object.defineProperty(document, 'fullscreenElement', { value: target, configurable: true });
+	act(() => {
+		document.dispatchEvent(new Event('fullscreenchange'));
+	});
+
+	expect(screen.getByRole('button', { name: 'Zoom' })).toBeInTheDocument();
+});
+
 // Remounting it would drop the reader out of fullscreen and take the focus from under the keyboard.
 it('starts another screen unzoomed, in the same viewer', async () => {
 	const user = userEvent.setup();
@@ -103,7 +154,7 @@ it('starts another screen unzoomed, in the same viewer', async () => {
 	await unfoldZoom(user);
 	const shown = viewer();
 
-	rerender(<ScreenViewer stream={streamOf('another-screen')} label={LABEL} />);
+	rerender(<ScreenViewer share={shareOf('another-screen')} label={LABEL} />);
 
 	expect(viewer()).toBe(shown);
 	// oxlint-disable-next-line testing-library/no-node-access -- a video has no role, so no Testing Library query reaches it

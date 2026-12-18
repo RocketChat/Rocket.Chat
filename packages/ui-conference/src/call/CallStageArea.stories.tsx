@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
 import { buildScreenStream, remoteParticipants, withCall } from '../fixtures/callFixtures.js';
-import { CallSurface, conferenceAppRoot, withConferenceWindow } from '../fixtures/storyFixtures.js';
+import { CallSurface, JOHN_DOE_ID, conferenceAppRoot, withConferenceWindow } from '../fixtures/storyFixtures.js';
 import CallStageArea from './CallStageArea.js';
 
 /** The tiles of a call running in this window in each layout, with the reactions rising over them. */
@@ -81,4 +81,65 @@ export const SharingScreenWithAudioMuted: Story = {
 /** Shared without audio, so there is none to mute. */
 export const SharingScreenWithoutAudio: Story = {
 	decorators: [withCall({ state: { remoteParticipants, self: { screenSharing: true, screenStream: buildScreenStream() } } })],
+};
+
+/** The reader's own screen with what they drew on it; the pencil in its corner picks the tool and the colour. */
+export const SharingScreenAnnotated: Story = {
+	decorators: [
+		withCall({
+			state: { remoteParticipants, self: { screenSharing: true, screenStream: buildScreenStream() } },
+			screenInk: {
+				[JOHN_DOE_ID]: [
+					{
+						id: 'circle',
+						tool: 'circle',
+						color: 'red',
+						points: [
+							[0.05, 0.08],
+							[0.95, 0.22],
+						],
+					},
+					{
+						id: 'arrow',
+						tool: 'arrow',
+						color: 'blue',
+						points: [
+							[0.5, 0.9],
+							[0.4, 0.6],
+						],
+					},
+					{
+						id: 'rectangle',
+						tool: 'rectangle',
+						color: 'yellow',
+						points: [
+							[0.66, 0.26],
+							[0.94, 0.88],
+						],
+					},
+					{
+						id: 'line',
+						tool: 'line',
+						color: 'red',
+						points: [
+							[0.08, 0.92],
+							[0.3, 0.92],
+						],
+					},
+					{
+						id: 'pen',
+						tool: 'pen',
+						color: 'blue',
+						points: [
+							[0.1, 0.4],
+							[0.14, 0.34],
+							[0.2, 0.42],
+							[0.26, 0.34],
+							[0.3, 0.4],
+						],
+					},
+				],
+			},
+		}),
+	],
 };
