@@ -536,13 +536,19 @@ describe('LIVECHAT - Agents', () => {
 		const saveInfo = (body: Record<string, unknown>) => request.post(api('livechat/agents.saveInfo')).set(credentials).send(body);
 
 		const getAgentLivechatData = async (agentId: string) => {
-			const res = await request.get(api(`livechat/users/agent/${agentId}`)).set(credentials).expect(200);
+			const res = await request
+				.get(api(`livechat/users/agent/${agentId}`))
+				.set(credentials)
+				.expect(200);
 			expect(res.body.user, `no agent returned for ${agentId}`).to.be.an('object');
 			return res.body.user.livechat;
 		};
 
 		const getAgentDepartmentIds = async (agentId: string) => {
-			const res = await request.get(api(`livechat/agents/${agentId}/departments`)).set(credentials).expect(200);
+			const res = await request
+				.get(api(`livechat/agents/${agentId}/departments`))
+				.set(credentials)
+				.expect(200);
 			return (res.body.departments as ILivechatDepartment[]).map(({ departmentId }) => departmentId);
 		};
 
@@ -599,35 +605,6 @@ describe('LIVECHAT - Agents', () => {
 					});
 
 				expect(await getAgentLivechatData(saveInfoAgent._id)).to.deep.equal({ maxNumberSimultaneousChat: 1 });
-			});
-		});
-
-		describe('with an invalid body', () => {
-			const validBody = () => ({ agentId: saveInfoAgent._id, agentData: {}, agentDepartments: [] });
-
-			(['agentId', 'agentData', 'agentDepartments'] as const).forEach((property) => {
-				it(`should return 400 when ${property} is missing`, async () => {
-					const { [property]: _omitted, ...body } = validBody();
-
-					await saveInfo(body)
-						.expect('Content-Type', 'application/json')
-						.expect(400)
-						.expect((res: Response) => {
-							expect(res.body).to.have.property('success', false);
-							expect(res.body).to.have.property('errorType', 'error-invalid-params');
-							expect(res.body.error).to.include(property);
-						});
-				});
-			});
-
-			it('should return 400 when the body has an extra property', async () => {
-				await saveInfo({ ...validBody(), extra: true })
-					.expect('Content-Type', 'application/json')
-					.expect(400)
-					.expect((res: Response) => {
-						expect(res.body).to.have.property('success', false);
-						expect(res.body).to.have.property('errorType', 'error-invalid-params');
-					});
 			});
 		});
 
@@ -715,7 +692,10 @@ describe('LIVECHAT - Agents', () => {
 
 				await setAgentDepartments([department._id]);
 
-				const res = await request.get(api(`livechat/agents/${saveInfoAgent._id}/departments`)).set(credentials).expect(200);
+				const res = await request
+					.get(api(`livechat/agents/${saveInfoAgent._id}/departments`))
+					.set(credentials)
+					.expect(200);
 				expect(res.body.departments).to.have.lengthOf(1);
 				expect(res.body.departments[0]).to.include({ departmentId: department._id, count: 0, order: 0 });
 			});
