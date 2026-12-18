@@ -103,12 +103,10 @@ test.describe.serial('message-mentions', () => {
 
 	test.beforeEach(async ({ page }) => {
 		poHomeChannel = new HomeChannel(page);
-
-		await poHomeChannel.goto();
 	});
 
 	test('expect show "all" and "here" options', async () => {
-		await poHomeChannel.navbar.openChat('general');
+		await poHomeChannel.gotoChannel('general');
 		await poHomeChannel.composer.inputMessage.type('@');
 
 		await expect(poHomeChannel.content.messagePopupUsers.getByRole('option', { name: '@all' })).toBeVisible();
@@ -131,7 +129,7 @@ test.describe.serial('message-mentions', () => {
 			const mentionText = getMentionText(Users.user1.data.username, 1);
 
 			await test.step('receive bot message', async () => {
-				await adminPage.navbar.openChat(targetChannel);
+				await adminPage.gotoGroup(targetChannel);
 				await adminPage.content.sendMessage(getMentionText(Users.user1.data.username));
 				await expect(adminPage.content.lastUserMessage.locator('.rcx-message-block')).toContainText(mentionText);
 			});
@@ -179,7 +177,7 @@ test.describe.serial('message-mentions', () => {
 			const mentionText = getMentionText(Users.user2.data.username, 1);
 
 			await test.step('open thread', async () => {
-				await adminPage.navbar.openChat(targetChannel);
+				await adminPage.gotoGroup(targetChannel);
 				await adminPage.content.sendMessage('thread parent for non-member mention warning');
 				await adminPage.content.openReplyInThread();
 				await adminPage.content.waitForThread();
@@ -205,7 +203,7 @@ test.describe.serial('message-mentions', () => {
 				const userPage = new HomeChannel(page);
 
 				await test.step('receive bot message', async () => {
-					await userPage.navbar.openChat(targetChannel);
+					await userPage.gotoGroup(targetChannel);
 					await userPage.content.sendMessage(getMentionText(Users.user2.data.username));
 					await expect(userPage.content.lastUserMessage.locator('.rcx-message-block')).toContainText(mentionText);
 				});
@@ -225,7 +223,6 @@ test.describe.serial('message-mentions', () => {
 				});
 
 				await test.step('receive second bot message', async () => {
-					await userPage.navbar.openChat(targetChannel);
 					await userPage.content.sendMessage(getMentionText(Users.user2.data.username));
 					await expect(userPage.content.lastUserMessage.locator('.rcx-message-block')).toContainText(mentionText);
 				});
@@ -254,6 +251,7 @@ test.describe.serial('message-mentions', () => {
 				const userPage = new HomeChannel(page);
 
 				await test.step('create private room', async () => {
+					await poHomeChannel.goto();
 					targetChannel2 = faker.string.uuid();
 
 					await poHomeChannel.navbar.createNew('Channel', targetChannel2);
@@ -261,7 +259,7 @@ test.describe.serial('message-mentions', () => {
 				});
 
 				await test.step('receive bot message', async () => {
-					await userPage.navbar.openChat(targetChannel2);
+					await userPage.content.waitForChannel();
 					await userPage.content.sendMessage(getMentionText(Users.user2.data.username));
 					await expect(userPage.content.lastUserMessage.locator('.rcx-message-block')).toContainText(mentionText);
 				});
@@ -280,7 +278,6 @@ test.describe.serial('message-mentions', () => {
 				});
 
 				await test.step('receive second bot message', async () => {
-					await userPage.navbar.openChat(targetChannel2);
 					await userPage.content.sendMessage(getMentionText(Users.user2.data.username));
 					await expect(userPage.content.lastUserMessage.locator('.rcx-message-block')).toContainText(mentionText);
 				});
@@ -306,7 +303,7 @@ test.describe.serial('message-mentions', () => {
 				const userPage = new HomeChannel(page);
 
 				await test.step('receive bot message', async () => {
-					await userPage.navbar.openChat(targetChannel2);
+					await userPage.gotoGroup(targetChannel2);
 					await userPage.content.sendMessage(getMentionText(Users.user3.data.username));
 					await expect(userPage.content.lastUserMessage.locator('.rcx-message-block')).toContainText(
 						getMentionText(Users.user3.data.username, 2),
@@ -340,7 +337,7 @@ test.describe.serial('message-mentions', () => {
 				const userPage = new HomeChannel(page);
 
 				await test.step('do not receive bot message', async () => {
-					await userPage.navbar.openChat(targetChannel);
+					await userPage.gotoGroup(targetChannel);
 					await userPage.content.sendMessage(getMentionText(team));
 					await expect(userPage.content.lastUserMessage.locator('.rcx-message-block')).not.toBeVisible();
 				});
