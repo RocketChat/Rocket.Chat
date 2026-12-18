@@ -34,13 +34,12 @@ test.describe.serial('message-actions', () => {
 		forwardTeam = team;
 	});
 	const seedMessage = async (api: BaseTest['api'], text: string) => {
-		const id = await sendMessage(api, targetChannelId, text);
+		const [id] = await Promise.all([sendMessage(api, targetChannelId, text), poHomeChannel.gotoChannel(targetChannel)]);
 		await expect(poHomeChannel.content.getMessageById(id)).toBeVisible();
 	};
 
-	test.beforeEach(async ({ page }) => {
+	test.beforeEach(({ page }) => {
 		poHomeChannel = new HomeChannel(page);
-		await poHomeChannel.gotoChannel(targetChannel);
 	});
 
 	test('reply and toggle following with the thread open and closed', async ({ api, page }) => {
@@ -152,6 +151,10 @@ test.describe.serial('message-actions', () => {
 			await sendMessage(api, targetChannelId, 'message from admin for reply in DM');
 		});
 
+		test.beforeEach(async () => {
+			await poHomeChannel.gotoChannel(targetChannel);
+		});
+
 		test('expect option be visible and redirect to DM', async ({ page }) => {
 			await poHomeChannel.content.openLastMessageMenu();
 			await poHomeChannel.content.btnOptionReplyInDm.click();
@@ -231,7 +234,7 @@ test.describe.serial('message-actions', () => {
 		const { content, composer } = poHomeChannel;
 		const channel = forwardChannel;
 		const destination = new HomeChannel(await context.newPage());
-		await destination.gotoChannel(channel);
+		await Promise.all([poHomeChannel.gotoChannel(targetChannel), destination.gotoChannel(channel)]);
 		await expect(destination.content.getRoomById(forwardChannelId)).toBeVisible();
 		for (const [kind, filename] of files) {
 			await test.step(`expect forward ${kind} to channel`, async () => {
