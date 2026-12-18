@@ -197,7 +197,7 @@ test.describe.serial('message-actions', () => {
 		await seedMessage(api, message);
 		await poHomeChannel.content.forwardMessage(forwardChannel);
 
-		await poHomeChannel.navbar.openChat(forwardChannel);
+		await poHomeChannel.sidebar.getSidebarItemLinkByName(forwardChannel).click();
 		await expect(poHomeChannel.content.getRoomById(forwardChannelId)).toBeVisible();
 		await expect(poHomeChannel.content.lastUserMessage).toContainText(message);
 	});
@@ -236,12 +236,15 @@ test.describe.serial('message-actions', () => {
 		const destination = new HomeChannel(await context.newPage());
 		await Promise.all([poHomeChannel.gotoChannel(targetChannel), destination.gotoChannel(channel)]);
 		await expect(destination.content.getRoomById(forwardChannelId)).toBeVisible();
+		const previousCount = await content.messageListItems.count();
+		await content.sendMultipleFilesMessage(files.map(([, filename]) => filename));
+		await composer.btnSend.click();
+		await expect(content.messageListItems).toHaveCount(previousCount + files.length);
 		for (const [kind, filename] of files) {
 			await test.step(`expect forward ${kind} to channel`, async () => {
-				await content.sendFileMessage(filename);
-				await composer.btnSend.click();
-				await expect(content.lastUserMessage).toContainText(filename);
-				await content.forwardMessage(channel);
+				const message = content.messageListItems.filter({ hasText: filename });
+				await expect(message).toBeVisible();
+				await content.forwardMessage(channel, message);
 				await expect(destination.content.lastUserMessage).toContainText(filename);
 			});
 		}

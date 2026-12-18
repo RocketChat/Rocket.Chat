@@ -4,8 +4,6 @@ import { createDirectMessage, createTargetChannel, deleteChannel } from './utils
 import { test, expect } from './utils/test';
 import { createTestUser, type ITestUser } from './utils/user-helpers';
 
-const embeddedLayoutURL = (pageUrl: string) => `${pageUrl}?layout=embedded`;
-
 test.use({ storageState: Users.user1.state });
 
 test.describe('embedded-layout', () => {
@@ -26,16 +24,16 @@ test.describe('embedded-layout', () => {
 		await Promise.all([deleteChannel(api, targetChannelId), deleteChannel(api, notMemberChannelId), deleteChannel(api, joinChannelId)]);
 	});
 
-	test.beforeEach(async ({ page }) => {
+	test.beforeEach(({ page }) => {
 		poHomeChannel = new HomeChannel(page);
 	});
 
 	test.describe('Layout elements visibility', () => {
-		test('should hide primary navigation elements in embedded layout', async ({ page }) => {
+		test('should hide primary navigation elements in embedded layout', async () => {
 			await poHomeChannel.gotoChannel(targetChannelId);
 			await expect(poHomeChannel.roomHeaderToolbar).toBeVisible();
 
-			await page.goto(embeddedLayoutURL(page.url()));
+			await poHomeChannel.gotoChannelEmbedded(targetChannelId);
 			await expect(poHomeChannel.roomHeaderToolbar).not.toBeVisible();
 			await poHomeChannel.sidebar.waitForDismissal();
 		});
@@ -49,9 +47,8 @@ test.describe('embedded-layout', () => {
 				await api.post('/settings/UI_Show_top_navbar_embedded_layout', { value: false });
 			});
 
-			test('should show room header toolbar as top navbar when setting enabled', async ({ page }) => {
-				await poHomeChannel.gotoChannel(targetChannelId);
-				await page.goto(embeddedLayoutURL(page.url()));
+			test('should show room header toolbar as top navbar when setting enabled', async () => {
+				await poHomeChannel.gotoChannelEmbedded(targetChannelId);
 
 				await expect(poHomeChannel.roomHeaderToolbar).toBeVisible();
 			});
@@ -59,27 +56,24 @@ test.describe('embedded-layout', () => {
 	});
 
 	test.describe('Channel member functionality', () => {
-		test('should hide join button and enable messaging for members', async ({ page }) => {
-			await poHomeChannel.gotoChannel(targetChannelId);
-			await page.goto(embeddedLayoutURL(page.url()));
+		test('should hide join button and enable messaging for members', async () => {
+			await poHomeChannel.gotoChannelEmbedded(targetChannelId);
 
 			await expect(poHomeChannel.composer.inputMessage).toBeVisible();
 			await expect(poHomeChannel.composer.inputMessage).toBeEnabled();
 			await expect(poHomeChannel.composer.btnJoinRoom).not.toBeVisible();
 		});
 
-		test('should allow sending and receiving messages', async ({ page }) => {
-			await poHomeChannel.gotoChannel(targetChannelId);
-			await page.goto(embeddedLayoutURL(page.url()));
+		test('should allow sending and receiving messages', async () => {
+			await poHomeChannel.gotoChannelEmbedded(targetChannelId);
 
 			const testMessage = `Embedded test message ${Date.now()}`;
 			await poHomeChannel.content.sendMessage(testMessage);
 			await expect(poHomeChannel.content.lastUserMessage).toContainText(testMessage);
 		});
 
-		test('should preserve message composer functionality', async ({ page }) => {
-			await poHomeChannel.gotoChannel(targetChannelId);
-			await page.goto(embeddedLayoutURL(page.url()));
+		test('should preserve message composer functionality', async () => {
+			await poHomeChannel.gotoChannelEmbedded(targetChannelId);
 
 			await expect(poHomeChannel.composer.inputMessage).toBeVisible();
 			await expect(poHomeChannel.composer.toolbarPrimaryActions).toBeVisible();
@@ -93,19 +87,15 @@ test.describe('embedded-layout', () => {
 	});
 
 	test.describe('Channel non-member functionality', () => {
-		test('should display join button and disable composer for non-members', async ({ page }) => {
-			await poHomeChannel.goto();
-			await poHomeChannel.navbar.openChat(notMemberChannelId);
-			await page.goto(embeddedLayoutURL(page.url()));
+		test('should display join button and disable composer for non-members', async () => {
+			await poHomeChannel.gotoChannelEmbedded(notMemberChannelId);
 
 			await expect(poHomeChannel.composer.inputMessage).toBeDisabled();
 			await expect(poHomeChannel.composer.btnJoinRoom).toBeVisible();
 		});
 
-		test('should allow joining channel and enable messaging', async ({ page }) => {
-			await poHomeChannel.goto();
-			await poHomeChannel.navbar.openChat(joinChannelId);
-			await page.goto(embeddedLayoutURL(page.url()));
+		test('should allow joining channel and enable messaging', async () => {
+			await poHomeChannel.gotoChannelEmbedded(joinChannelId);
 
 			await poHomeChannel.composer.btnJoinRoom.click();
 
@@ -130,11 +120,9 @@ test.describe('embedded-layout', () => {
 			await dmTarget.delete();
 		});
 
-		test('should allow sending direct messages', async ({ page, api }) => {
+		test('should allow sending direct messages', async ({ api }) => {
 			await createDirectMessage(api);
-			await poHomeChannel.goto();
-			await poHomeChannel.navbar.openChat(Users.user2.data.username);
-			await page.goto(embeddedLayoutURL(page.url()));
+			await poHomeChannel.gotoDirectEmbedded(Users.user2.data.username);
 
 			await expect(poHomeChannel.composer.inputMessage).toBeVisible();
 			await expect(poHomeChannel.composer.inputMessage).toBeEnabled();
