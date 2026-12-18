@@ -1834,8 +1834,7 @@ API.v1.post(
 				validateCustomFields(this.bodyParams.customFields);
 			} catch (e) {
 				if (isClientSafeError(e)) {
-					const { isClientSafe, errorType, error, reason, message, details } = e;
-					return API.v1.failure({ isClientSafe, errorType, error, reason, message, details });
+					return API.v1.failure(e.message, String(e.error));
 				}
 				return API.v1.failure(e);
 			}
