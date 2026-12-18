@@ -1185,15 +1185,6 @@
 	"rectangle": {
 		"start": "\ue1db"
 	},
-	"acorn": {
-		"start": "\ue1dd"
-	},
-	"airplay": {
-		"start": "\ue1df"
-	},
-	"alien": {
-		"start": "\ue1e1"
-	},
 	"alarm": {
 		"start": "\ue1e3"
 	},
@@ -1212,14 +1203,8 @@
 	"ambulance": {
 		"start": "\ue1ed"
 	},
-	"approximate-equals": {
-		"start": "\ue1ef"
-	},
 	"app-window": {
 		"start": "\ue1f1"
-	},
-	"armchair": {
-		"start": "\ue1f3"
 	},
 	"article": {
 		"start": "\ue1f5"
@@ -1233,20 +1218,8 @@
 	"atom": {
 		"start": "\ue1fb"
 	},
-	"axe": {
-		"start": "\ue1fd"
-	},
-	"baby-carriage": {
-		"start": "\ue1ff"
-	},
 	"backpack": {
 		"start": "\ue201"
-	},
-	"avocado": {
-		"start": "\ue203"
-	},
-	"baby": {
-		"start": "\ue205"
 	},
 	"barn": {
 		"start": "\ue207"
@@ -1260,44 +1233,14 @@
 	"bandaids": {
 		"start": "\ue20d"
 	},
-	"barbell": {
-		"start": "\ue20f"
-	},
-	"baseball-cap": {
-		"start": "\ue211"
-	},
-	"bathtub": {
-		"start": "\ue213"
-	},
 	"barricade": {
 		"start": "\ue215"
 	},
 	"basket": {
 		"start": "\ue217"
 	},
-	"beanie": {
-		"start": "\ue219"
-	},
-	"baseball": {
-		"start": "\ue21b"
-	},
-	"beer-bottle": {
-		"start": "\ue21d"
-	},
 	"battery": {
 		"start": "\ue21f"
-	},
-	"beer-stein": {
-		"start": "\ue221"
-	},
-	"bed": {
-		"start": "\ue223"
-	},
-	"belt": {
-		"start": "\ue225"
-	},
-	"bicycle": {
-		"start": "\ue227"
 	},
 	"bell-ringing": {
 		"start": "\ue229"
@@ -1314,9 +1257,6 @@
 	"binoculars": {
 		"start": "\ue231"
 	},
-	"bird": {
-		"start": "\ue233"
-	},
 	"binary": {
 		"start": "\ue235"
 	},
@@ -1332,17 +1272,8 @@
 	"boat": {
 		"start": "\ue23f"
 	},
-	"bone": {
-		"start": "\ue245"
-	},
 	"book-bookmark": {
 		"start": "\ue247"
-	},
-	"boot": {
-		"start": "\ue249"
-	},
-	"boules": {
-		"start": "\ue24b"
 	},
 	"bookmark": {
 		"start": "\ue24d"
@@ -1353,20 +1284,8 @@
 	"books": {
 		"start": "\ue251"
 	},
-	"bowl-food": {
-		"start": "\ue253"
-	},
 	"bookmarks": {
 		"start": "\ue255"
-	},
-	"bowl-steam": {
-		"start": "\ue257"
-	},
-	"bowling-ball": {
-		"start": "\ue259"
-	},
-	"boxing-glove": {
-		"start": "\ue25b"
 	},
 	"box": {
 		"start": "\ue25d"
@@ -1377,20 +1296,11 @@
 	"brain": {
 		"start": "\ue261"
 	},
-	"bread": {
-		"start": "\ue263"
-	},
 	"brackets-round": {
 		"start": "\ue265"
 	},
-	"brandy": {
-		"start": "\ue267"
-	},
 	"brackets-angle": {
 		"start": "\ue269"
-	},
-	"broom": {
-		"start": "\ue26b"
 	},
 	"bridge": {
 		"start": "\ue26d"
@@ -1401,41 +1311,20 @@
 	"browser": {
 		"start": "\ue271"
 	},
-	"bug-droid": {
-		"start": "\ue273"
-	},
 	"browsers": {
 		"start": "\ue275"
 	},
 	"briefcase-metal": {
 		"start": "\ue277"
 	},
-	"bulldozer": {
-		"start": "\ue279"
-	},
 	"bug": {
 		"start": "\ue27b"
-	},
-	"cable-car": {
-		"start": "\ue27d"
 	},
 	"bus": {
 		"start": "\ue27f"
 	},
-	"cake": {
-		"start": "\ue281"
-	},
-	"cactus": {
-		"start": "\ue283"
-	},
-	"butterfly": {
-		"start": "\ue285"
-	},
 	"call-bell": {
 		"start": "\ue287"
-	},
-	"campfire": {
-		"start": "\ue289"
 	},
 	"cardholder": {
 		"start": "\ue28b"
@@ -1449,26 +1338,8 @@
 	"car": {
 		"start": "\ue291"
 	},
-	"carrot": {
-		"start": "\ue293"
-	},
-	"car-profile": {
-		"start": "\ue295"
-	},
-	"cards": {
-		"start": "\ue297"
-	},
-	"castle-turret": {
-		"start": "\ue299"
-	},
-	"cassette-tape": {
-		"start": "\ue29b"
-	},
 	"cell-tower": {
 		"start": "\ue29d"
-	},
-	"champagne": {
-		"start": "\ue29f"
 	},
 	"cash-register": {
 		"start": "\ue2a1"
@@ -1506,23 +1377,8 @@
 	"checkerboard": {
 		"start": "\ue2b7"
 	},
-	"cherries": {
-		"start": "\ue2b9"
-	},
-	"cheese": {
-		"start": "\ue2bb"
-	},
 	"chart-donut": {
 		"start": "\ue2bd"
-	},
-	"chef-hat": {
-		"start": "\ue2bf"
-	},
-	"church": {
-		"start": "\ue2c1"
-	},
-	"cigarette": {
-		"start": "\ue2c3"
 	},
 	"circles": {
 		"start": "\ue2c5"
@@ -1563,17 +1419,8 @@
 	"cloud-rain": {
 		"start": "\ue2dd"
 	},
-	"coat-hanger": {
-		"start": "\ue2df"
-	},
-	"club": {
-		"start": "\ue2e1"
-	},
 	"cloud-sun": {
 		"start": "\ue2e3"
-	},
-	"coffee-bean": {
-		"start": "\ue2e5"
 	},
 	"coffee": {
 		"start": "\ue2e7"
@@ -1605,14 +1452,8 @@
 	"computer-tower": {
 		"start": "\ue2f9"
 	},
-	"cookie": {
-		"start": "\ue2fb"
-	},
 	"control": {
 		"start": "\ue2fd"
-	},
-	"cooking-pot": {
-		"start": "\ue2ff"
 	},
 	"copyleft": {
 		"start": "\ue301"
@@ -1620,23 +1461,11 @@
 	"copyright": {
 		"start": "\ue303"
 	},
-	"court-basketball": {
-		"start": "\ue305"
-	},
-	"couch": {
-		"start": "\ue307"
-	},
 	"crane": {
 		"start": "\ue309"
 	},
-	"cowboy-hat": {
-		"start": "\ue30b"
-	},
 	"cpu": {
 		"start": "\ue30d"
-	},
-	"cricket": {
-		"start": "\ue30f"
 	},
 	"crane-tower": {
 		"start": "\ue311"
@@ -1646,9 +1475,6 @@
 	},
 	"crosshair": {
 		"start": "\ue315"
-	},
-	"crown-cross": {
-		"start": "\ue317"
 	},
 	"cube-transparent": {
 		"start": "\ue319"
@@ -1692,9 +1518,6 @@
 	"dice": {
 		"start": "\ue333"
 	},
-	"disco-ball": {
-		"start": "\ue335"
-	},
 	"dna": {
 		"start": "\ue337"
 	},
@@ -1716,9 +1539,6 @@
 	"drop": {
 		"start": "\ue343"
 	},
-	"dress": {
-		"start": "\ue345"
-	},
 	"drone": {
 		"start": "\ue347"
 	},
@@ -1731,12 +1551,6 @@
 	"elevator": {
 		"start": "\ue34d"
 	},
-	"egg": {
-		"start": "\ue34f"
-	},
-	"egg-crack": {
-		"start": "\ue351"
-	},
 	"empty": {
 		"start": "\ue353"
 	},
@@ -1746,9 +1560,6 @@
 	"escalator": {
 		"start": "\ue357"
 	},
-	"dresser": {
-		"start": "\ue359"
-	},
 	"exclude": {
 		"start": "\ue35b"
 	},
@@ -1757,9 +1568,6 @@
 	},
 	"exclamation-mark": {
 		"start": "\ue35f"
-	},
-	"eyeglasses": {
-		"start": "\ue361"
 	},
 	"eyedropper": {
 		"start": "\ue363"
@@ -1808,9 +1616,6 @@
 	},
 	"file-cloud": {
 		"start": "\ue381"
-	},
-	"diamonds": {
-		"start": "\ue383"
 	},
 	"file-video": {
 		"start": "\ue385"
@@ -1869,20 +1674,8 @@
 	"floppy-disk-back": {
 		"start": "\ue3a9"
 	},
-	"flower": {
-		"start": "\ue3ab"
-	},
-	"flower-lotus": {
-		"start": "\ue3ad"
-	},
-	"flower-tulip": {
-		"start": "\ue3af"
-	},
 	"flag-banner-fold": {
 		"start": "\ue3b1"
-	},
-	"flying-saucer": {
-		"start": "\ue3b3"
 	},
 	"folders": {
 		"start": "\ue3b5"
@@ -1892,12 +1685,6 @@
 	},
 	"fork-knife": {
 		"start": "\ue3b9"
-	},
-	"football-helmet": {
-		"start": "\ue3bb"
-	},
-	"football": {
-		"start": "\ue3bd"
 	},
 	"gas-can": {
 		"start": "\ue3bf"
@@ -1913,27 +1700,6 @@
 	},
 	"funnel": {
 		"start": "\ue3c7"
-	},
-	"gender-female": {
-		"start": "\ue3c9"
-	},
-	"gender-male": {
-		"start": "\ue3cb"
-	},
-	"gender-transgender": {
-		"start": "\ue3cd"
-	},
-	"gender-neuter": {
-		"start": "\ue3cf"
-	},
-	"gender-nonbinary": {
-		"start": "\ue3d1"
-	},
-	"ghost": {
-		"start": "\ue3d3"
-	},
-	"gender-intersex": {
-		"start": "\ue3d5"
 	},
 	"gif": {
 		"start": "\ue3d7"
@@ -1965,9 +1731,6 @@
 	"globe-stand": {
 		"start": "\ue3e9"
 	},
-	"goggles": {
-		"start": "\ue3eb"
-	},
 	"gps": {
 		"start": "\ue3ed"
 	},
@@ -1983,20 +1746,8 @@
 	"gradient": {
 		"start": "\ue3f5"
 	},
-	"guitar": {
-		"start": "\ue3f7"
-	},
-	"golf": {
-		"start": "\ue3f9"
-	},
 	"graduation-cap": {
 		"start": "\ue3fb"
-	},
-	"hair-dryer": {
-		"start": "\ue3fd"
-	},
-	"hamburger": {
-		"start": "\ue3ff"
 	},
 	"greater-than-or-equal": {
 		"start": "\ue401"
@@ -2009,9 +1760,6 @@
 	},
 	"hand-coins": {
 		"start": "\ue407"
-	},
-	"hand-soap": {
-		"start": "\ue409"
 	},
 	"hand-waving": {
 		"start": "\ue40b"
@@ -2049,23 +1797,11 @@
 	"hexagon": {
 		"start": "\ue421"
 	},
-	"hockey": {
-		"start": "\ue423"
-	},
 	"hospital": {
 		"start": "\ue425"
 	},
-	"horse": {
-		"start": "\ue427"
-	},
-	"hoodie": {
-		"start": "\ue429"
-	},
 	"hourglass": {
 		"start": "\ue42b"
-	},
-	"ice-cream": {
-		"start": "\ue42d"
 	},
 	"headlights": {
 		"start": "\ue42f"
@@ -2088,21 +1824,6 @@
 	"invoice": {
 		"start": "\ue43b"
 	},
-	"jeep": {
-		"start": "\ue43d"
-	},
-	"intersection": {
-		"start": "\ue43f"
-	},
-	"jar-label": {
-		"start": "\ue441"
-	},
-	"island": {
-		"start": "\ue443"
-	},
-	"jar": {
-		"start": "\ue445"
-	},
 	"kanban": {
 		"start": "\ue447"
 	},
@@ -2114,12 +1835,6 @@
 	},
 	"ladder": {
 		"start": "\ue44d"
-	},
-	"lamp-pendant": {
-		"start": "\ue44f"
-	},
-	"lamp": {
-		"start": "\ue451"
 	},
 	"lasso": {
 		"start": "\ue453"
@@ -2199,9 +1914,6 @@
 	"magic-wand": {
 		"start": "\ue485"
 	},
-	"mask-sad": {
-		"start": "\ue487"
-	},
 	"math-operations": {
 		"start": "\ue489"
 	},
@@ -2210,12 +1922,6 @@
 	},
 	"medal-military": {
 		"start": "\ue48d"
-	},
-	"mask-happy": {
-		"start": "\ue48f"
-	},
-	"martini": {
-		"start": "\ue491"
 	},
 	"memory": {
 		"start": "\ue493"
@@ -2226,15 +1932,6 @@
 	"map-trifold": {
 		"start": "\ue497"
 	},
-	"member-of": {
-		"start": "\ue499"
-	},
-	"metronome": {
-		"start": "\ue49b"
-	},
-	"meteor": {
-		"start": "\ue49d"
-	},
 	"microscope": {
 		"start": "\ue49f"
 	},
@@ -2244,23 +1941,11 @@
 	"money-wavy": {
 		"start": "\ue4a3"
 	},
-	"moped": {
-		"start": "\ue4a5"
-	},
-	"moped-front": {
-		"start": "\ue4a7"
-	},
-	"mosque": {
-		"start": "\ue4a9"
-	},
 	"monitor-play": {
 		"start": "\ue4ab"
 	},
 	"moon-stars": {
 		"start": "\ue4ad"
-	},
-	"motorcycle": {
-		"start": "\ue4af"
 	},
 	"mountains": {
 		"start": "\ue4b1"
@@ -2307,15 +1992,6 @@
 	"not-equals": {
 		"start": "\ue4cd"
 	},
-	"not-member-of": {
-		"start": "\ue4cf"
-	},
-	"not-subset-of": {
-		"start": "\ue4d1"
-	},
-	"not-superset-of": {
-		"start": "\ue4d3"
-	},
 	"nut": {
 		"start": "\ue4d5"
 	},
@@ -2325,23 +2001,11 @@
 	"nuclear-plant": {
 		"start": "\ue4d9"
 	},
-	"onigiri": {
-		"start": "\ue4db"
-	},
 	"octagon": {
 		"start": "\ue4dd"
 	},
 	"option": {
 		"start": "\ue4df"
-	},
-	"orange": {
-		"start": "\ue4e1"
-	},
-	"orange-slice": {
-		"start": "\ue4e3"
-	},
-	"oven": {
-		"start": "\ue4e5"
 	},
 	"office-chair": {
 		"start": "\ue4e7"
@@ -2355,9 +2019,6 @@
 	"paint-roller": {
 		"start": "\ue4ed"
 	},
-	"pants": {
-		"start": "\ue4ef"
-	},
 	"password": {
 		"start": "\ue4f1"
 	},
@@ -2370,12 +2031,6 @@
 	"parachute": {
 		"start": "\ue4f7"
 	},
-	"paw-print": {
-		"start": "\ue4f9"
-	},
-	"peace": {
-		"start": "\ue4fb"
-	},
 	"pen": {
 		"start": "\ue4fd"
 	},
@@ -2385,35 +2040,17 @@
 	"pencil-ruler": {
 		"start": "\ue501"
 	},
-	"pepper": {
-		"start": "\ue503"
-	},
 	"pentagon": {
 		"start": "\ue505"
 	},
 	"person": {
 		"start": "\ue507"
 	},
-	"pentagram": {
-		"start": "\ue509"
-	},
 	"perspective": {
 		"start": "\ue50b"
 	},
-	"pi": {
-		"start": "\ue50d"
-	},
-	"piano-keys": {
-		"start": "\ue50f"
-	},
 	"pill": {
 		"start": "\ue511"
-	},
-	"picnic-table": {
-		"start": "\ue513"
-	},
-	"pint-glass": {
-		"start": "\ue515"
 	},
 	"picture-in-picture": {
 		"start": "\ue517"
@@ -2424,17 +2061,8 @@
 	"pipe": {
 		"start": "\ue51b"
 	},
-	"pinwheel": {
-		"start": "\ue51d"
-	},
-	"ping-pong": {
-		"start": "\ue51f"
-	},
 	"plant": {
 		"start": "\ue521"
-	},
-	"pizza": {
-		"start": "\ue523"
 	},
 	"placeholder": {
 		"start": "\ue525"
@@ -2454,9 +2082,6 @@
 	"polygon": {
 		"start": "\ue52f"
 	},
-	"poker-chip": {
-		"start": "\ue531"
-	},
 	"power": {
 		"start": "\ue533"
 	},
@@ -2466,14 +2091,8 @@
 	"prescription": {
 		"start": "\ue537"
 	},
-	"popcorn": {
-		"start": "\ue539"
-	},
 	"projector-screen": {
 		"start": "\ue53b"
-	},
-	"popsicle": {
-		"start": "\ue53d"
 	},
 	"potted-plant": {
 		"start": "\ue53f"
@@ -2496,14 +2115,8 @@
 	"projector-screen-chart": {
 		"start": "\ue54b"
 	},
-	"racquet": {
-		"start": "\ue54d"
-	},
 	"puzzle-piece": {
 		"start": "\ue54f"
-	},
-	"rabbit": {
-		"start": "\ue551"
 	},
 	"radio": {
 		"start": "\ue553"
@@ -2516,9 +2129,6 @@
 	},
 	"rainbow": {
 		"start": "\ue559"
-	},
-	"radical": {
-		"start": "\ue55b"
 	},
 	"radioactive": {
 		"start": "\ue55d"
@@ -2544,9 +2154,6 @@
 	"ruler": {
 		"start": "\ue56b"
 	},
-	"rug": {
-		"start": "\ue56d"
-	},
 	"scales": {
 		"start": "\ue56f"
 	},
@@ -2559,17 +2166,8 @@
 	"screencast": {
 		"start": "\ue575"
 	},
-	"scooter": {
-		"start": "\ue577"
-	},
 	"scan-smiley": {
 		"start": "\ue579"
-	},
-	"sailboat": {
-		"start": "\ue57b"
-	},
-	"scribble-loop": {
-		"start": "\ue57d"
 	},
 	"seal": {
 		"start": "\ue57f"
@@ -2631,23 +2229,11 @@
 	"shield-chevron": {
 		"start": "\ue5a5"
 	},
-	"shirt-folded": {
-		"start": "\ue5a7"
-	},
-	"shower": {
-		"start": "\ue5a9"
-	},
-	"sigma": {
-		"start": "\ue5ab"
-	},
 	"shovel": {
 		"start": "\ue5ad"
 	},
 	"shuffle-angular": {
 		"start": "\ue5af"
-	},
-	"shrimp": {
-		"start": "\ue5b1"
 	},
 	"signature": {
 		"start": "\ue5b3"
@@ -2685,29 +2271,14 @@
 	"smiley-wink": {
 		"start": "\ue5c9"
 	},
-	"smiley-x-eyes": {
-		"start": "\ue5cb"
-	},
-	"sneaker-move": {
-		"start": "\ue5cd"
-	},
-	"sock": {
-		"start": "\ue5cf"
-	},
 	"solar-panel": {
 		"start": "\ue5d1"
-	},
-	"sneaker": {
-		"start": "\ue5d3"
 	},
 	"solar-roof": {
 		"start": "\ue5d5"
 	},
 	"snowflake": {
 		"start": "\ue5d7"
-	},
-	"skull": {
-		"start": "\ue5d9"
 	},
 	"speaker-hifi": {
 		"start": "\ue5db"
@@ -2721,20 +2292,11 @@
 	"sphere": {
 		"start": "\ue5e1"
 	},
-	"spiral": {
-		"start": "\ue5e3"
-	},
-	"spinner-ball": {
-		"start": "\ue5e5"
-	},
 	"spinner-gap": {
 		"start": "\ue5e7"
 	},
 	"square": {
 		"start": "\ue5e9"
-	},
-	"spray-bottle": {
-		"start": "\ue5eb"
 	},
 	"split": {
 		"start": "\ue5ed"
@@ -2751,12 +2313,6 @@
 	"stamp": {
 		"start": "\ue5f5"
 	},
-	"star-and-crescent": {
-		"start": "\ue5f7"
-	},
-	"star-of-david": {
-		"start": "\ue5f9"
-	},
 	"steps": {
 		"start": "\ue5fb"
 	},
@@ -2766,26 +2322,11 @@
 	"strategy": {
 		"start": "\ue5ff"
 	},
-	"stool": {
-		"start": "\ue601"
-	},
 	"sticker": {
 		"start": "\ue603"
 	},
-	"subset-of": {
-		"start": "\ue605"
-	},
-	"subset-proper-of": {
-		"start": "\ue607"
-	},
 	"sun-dim": {
 		"start": "\ue609"
-	},
-	"subway": {
-		"start": "\ue60b"
-	},
-	"sunglasses": {
-		"start": "\ue60d"
 	},
 	"subtract": {
 		"start": "\ue60f"
@@ -2796,14 +2337,8 @@
 	"suitcase-rolling": {
 		"start": "\ue613"
 	},
-	"superset-of": {
-		"start": "\ue615"
-	},
 	"suitcase": {
 		"start": "\ue617"
-	},
-	"superset-proper-of": {
-		"start": "\ue619"
 	},
 	"log": {
 		"start": "\ue61b"
@@ -2814,35 +2349,17 @@
 	"swatches": {
 		"start": "\ue61f"
 	},
-	"sword": {
-		"start": "\ue621"
-	},
 	"syringe": {
 		"start": "\ue623"
 	},
-	"swimming-pool": {
-		"start": "\ue625"
-	},
 	"tabs": {
 		"start": "\ue627"
-	},
-	"synagogue": {
-		"start": "\ue629"
-	},
-	"taxi": {
-		"start": "\ue62b"
 	},
 	"tag-chevron": {
 		"start": "\ue62d"
 	},
 	"target": {
 		"start": "\ue62f"
-	},
-	"tea-bag": {
-		"start": "\ue631"
-	},
-	"tent": {
-		"start": "\ue633"
 	},
 	"television": {
 		"start": "\ue635"
@@ -2895,18 +2412,6 @@
 	"thermometer-hot": {
 		"start": "\ue655"
 	},
-	"tennis-ball": {
-		"start": "\ue657"
-	},
-	"tipi": {
-		"start": "\ue659"
-	},
-	"tilde": {
-		"start": "\ue65b"
-	},
-	"tip-jar": {
-		"start": "\ue65d"
-	},
 	"thumbs-up": {
 		"start": "\ue65f"
 	},
@@ -2915,12 +2420,6 @@
 	},
 	"toggle": {
 		"start": "\ue663"
-	},
-	"toilet-paper": {
-		"start": "\ue665"
-	},
-	"toilet": {
-		"start": "\ue667"
 	},
 	"toolbox": {
 		"start": "\ue669"
@@ -2940,9 +2439,6 @@
 	"trademark-registered": {
 		"start": "\ue673"
 	},
-	"tractor": {
-		"start": "\ue675"
-	},
 	"traffic-cone": {
 		"start": "\ue677"
 	},
@@ -2955,23 +2451,8 @@
 	"traffic-signal": {
 		"start": "\ue67d"
 	},
-	"train-regional": {
-		"start": "\ue67f"
-	},
-	"treasure-chest": {
-		"start": "\ue681"
-	},
-	"tram": {
-		"start": "\ue683"
-	},
-	"towel": {
-		"start": "\ue685"
-	},
 	"tree": {
 		"start": "\ue687"
-	},
-	"tree-palm": {
-		"start": "\ue689"
 	},
 	"tree-evergreen": {
 		"start": "\ue68b"
@@ -2994,9 +2475,6 @@
 	"trolley-suitcase": {
 		"start": "\ue697"
 	},
-	"t-shirt": {
-		"start": "\ue699"
-	},
 	"truck-trailer": {
 		"start": "\ue69b"
 	},
@@ -3005,9 +2483,6 @@
 	},
 	"umbrella": {
 		"start": "\ue69f"
-	},
-	"union": {
-		"start": "\ue6a1"
 	},
 	"unite": {
 		"start": "\ue6a3"
@@ -3036,20 +2511,11 @@
 	"vector": {
 		"start": "\ue6b3"
 	},
-	"vinyl-record": {
-		"start": "\ue6b5"
-	},
-	"visor": {
-		"start": "\ue6b7"
-	},
 	"virtual-reality": {
 		"start": "\ue6b9"
 	},
 	"vignette": {
 		"start": "\ue6bb"
-	},
-	"van": {
-		"start": "\ue6bd"
 	},
 	"wallet": {
 		"start": "\ue6bf"
@@ -3081,9 +2547,6 @@
 	"wave-sawtooth": {
 		"start": "\ue6d1"
 	},
-	"washing-machine": {
-		"start": "\ue6d3"
-	},
 	"wave-triangle": {
 		"start": "\ue6d5"
 	},
@@ -3096,9 +2559,6 @@
 	"windmill": {
 		"start": "\ue6db"
 	},
-	"wine": {
-		"start": "\ue6dd"
-	},
 	"wave-sine": {
 		"start": "\ue6df"
 	},
@@ -3107,9 +2567,6 @@
 	},
 	"waves": {
 		"start": "\ue6e3"
-	},
-	"yin-yang": {
-		"start": "\ue6e5"
 	},
 	"wifi": {
 		"start": "\ue6e7"
