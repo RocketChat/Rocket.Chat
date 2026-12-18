@@ -102,7 +102,7 @@ export class Router<
 	}
 
 	protected parseQueryParams(request: HonoRequest) {
-		return parseQueryParams(request.raw.url.split('?')?.[1] || '');
+		return parseQueryParams(new URL(request.raw.url).search.slice(1));
 	}
 
 	protected method<TSubPathPattern extends string, TOptions extends TypedOptions>(
