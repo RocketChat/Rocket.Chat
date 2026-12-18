@@ -10,6 +10,9 @@ import { useMediaPermissions } from '../../hooks/useMediaPermissions';
 
 const audioRecorder = new AudioRecorder();
 
+const matchesAudioMediaType = (mediaTypes?: string) =>
+	mediaTypes?.split(',').some((mediaType) => ['audio/mpeg', 'audio/mp3', 'audio/*'].includes(mediaType.trim().toLowerCase()));
+
 export const useAudioMessageAction = (disabled: boolean, isMicrophoneDenied: boolean): GenericMenuItemProps => {
 	const isFileUploadEnabled = useSetting('FileUpload_Enabled', true);
 	const isAudioRecorderEnabled = useSetting('Message_AudioRecorderEnabled', true);
@@ -24,8 +27,8 @@ export const useAudioMessageAction = (disabled: boolean, isMicrophoneDenied: boo
 					!isMicrophoneDenied &&
 					isFileUploadEnabled &&
 					isAudioRecorderEnabled &&
-					!fileUploadMediaTypeBlackList?.match(/audio\/mpeg|audio\/mp3|audio\/\*/i) &&
-					(!fileUploadMediaTypeWhiteList || fileUploadMediaTypeWhiteList.match(/audio\/mpeg|audio\/mp3|audio\/\*/i)),
+					!matchesAudioMediaType(fileUploadMediaTypeBlackList) &&
+					(!fileUploadMediaTypeWhiteList || matchesAudioMediaType(fileUploadMediaTypeWhiteList)),
 			),
 		[fileUploadMediaTypeBlackList, fileUploadMediaTypeWhiteList, isAudioRecorderEnabled, isFileUploadEnabled, isMicrophoneDenied],
 	);
