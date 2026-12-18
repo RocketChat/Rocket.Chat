@@ -26,6 +26,9 @@ describe('MCP catalog - intelligent search', () => {
 								get: buildOperation('GET', '/api/v1/ai.llm.models', { authRequired: true, tags: [] }),
 							},
 						},
+						querySchemas: {
+							'/api/v1/ai.search': { get: isAISearchProps.schema },
+						},
 					},
 				},
 			},
@@ -54,6 +57,24 @@ describe('MCP catalog - intelligent search', () => {
 		const paths = [...getCuratedTools(), ...getExtendedTools()].map((tool) => tool.path);
 
 		expect(paths).to.not.include('/api/v1/ai.llm.models');
+	});
+
+	it('advertises every search filter and requires the query', () => {
+		const inputSchema = findTool('get_ai_search')?.inputSchema as { required?: string[]; properties?: Record<string, unknown> };
+
+		expect(inputSchema.properties).to.have.all.keys(
+			'query',
+			'intelligentCount',
+			'rid',
+			'rids',
+			'roomNames',
+			'fromUsername',
+			'fromUsernames',
+			'startDate',
+			'endDate',
+			'searchType',
+		);
+		expect(inputSchema.required).to.deep.equal(['query']);
 	});
 
 	it('advertises that the answer tool needs a query and messages with an id', () => {
