@@ -2,7 +2,7 @@ import { Team } from '@rocket.chat/core-services';
 import type { IRoom, IRoomWithRetentionPolicy, IUser, MessageTypesValues, ITeam, RequiredField } from '@rocket.chat/core-typings';
 import { TeamType } from '@rocket.chat/core-typings';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
-import { Rooms, Users } from '@rocket.chat/models';
+import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 import { Match } from 'meteor/check';
 import { Meteor } from 'meteor/meteor';
 
@@ -495,7 +495,7 @@ export async function saveRoomSettings(
 	}
 
 	if (!(await hasPermissionAsync(userId, 'edit-room', rid))) {
-		if (!(Object.keys(settings).includes('encrypted') && room.t === 'd')) {
+		if (!(Object.keys(settings).includes('encrypted') && room.t === 'd' && (await Subscriptions.countByRoomIdAndUserId(rid, userId)))) {
 			throw new Meteor.Error('error-action-not-allowed', 'Editing room is not allowed', {
 				method: 'saveRoomSettings',
 				action: 'Editing_room',
