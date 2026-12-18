@@ -1,7 +1,6 @@
 import { IS_EE } from '../config/constants';
 import { createAuxContext } from '../fixtures/createAuxContext';
 import { Users } from '../fixtures/userStates';
-import { HomeOmnichannel } from '../page-objects';
 import { OmnichannelLiveChatEmbedded } from '../page-objects/omnichannel';
 import { createAgent } from '../utils/omnichannel/agents';
 import { addAgentToDepartment, createDepartment } from '../utils/omnichannel/departments';
@@ -18,11 +17,10 @@ test.describe('OC - Livechat Triggers - SetDepartment', () => {
 	let departments: Awaited<ReturnType<typeof createDepartment>>[];
 	let departmentA: Awaited<ReturnType<typeof createDepartment>>['data'];
 	let departmentB: Awaited<ReturnType<typeof createDepartment>>['data'];
-	let agents: Awaited<ReturnType<typeof createDepartment>>[];
+	let agents: Awaited<ReturnType<typeof createAgent>>[];
 	let agent1: Awaited<ReturnType<typeof createAgent>>['data'];
 	let agent2: Awaited<ReturnType<typeof createAgent>>['data'];
-	let poHomeOmnichannelAgent1: HomeOmnichannel;
-	let poHomeOmnichannelAgent2: HomeOmnichannel;
+	let sessions: Awaited<ReturnType<typeof createAuxContext>>[] = [];
 
 	test.beforeAll(async ({ api }) => {
 		// Assign agents & departments
@@ -67,23 +65,16 @@ test.describe('OC - Livechat Triggers - SetDepartment', () => {
 		]);
 	});
 
-	test.beforeEach(async ({ browser, page }) => {
-		const { page: agent1Page } = await createAuxContext(browser, Users.user1, '/', true);
-		poHomeOmnichannelAgent1 = new HomeOmnichannel(agent1Page);
-		const { page: agent2Page } = await createAuxContext(browser, Users.user2, '/', true);
-		poHomeOmnichannelAgent2 = new HomeOmnichannel(agent2Page);
+	test.beforeAll(async ({ browser }) => {
+		sessions = await Promise.all([createAuxContext(browser, Users.user1), createAuxContext(browser, Users.user2)]);
+	});
 
+	test.beforeEach(({ page }) => {
 		poLiveChat = new OmnichannelLiveChatEmbedded(page);
 	});
 
-	test.afterEach(async ({ page }) => {
-		await poHomeOmnichannelAgent1.page.close();
-		await poHomeOmnichannelAgent2.page.close();
-		await poLiveChat.page.close();
-		await page.close();
-	});
-
 	test.afterAll(async ({ api }) => {
+		await Promise.all(sessions.map(({ page }) => page.close()));
 		const ids = (await (await api.get('/livechat/triggers')).json()).triggers.map(
 			(trigger: { _id: string }) => trigger._id,
 		) as unknown as string[];
