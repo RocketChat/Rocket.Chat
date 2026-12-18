@@ -1,7 +1,7 @@
 import { useEndpoint, useSetting } from '@rocket.chat/ui-contexts';
 import { useCallback, useEffect, useRef } from 'react';
 
-import { callHolderIn } from '../../../../conference/lib/callWindow';
+import { onCallHolder } from '../../../../conference/lib/callWindow';
 
 /** How often to look at the call window. Cheap, and a second's delay in ending a call nobody is in is nothing. */
 const POLL_INTERVAL = 1_000;
@@ -28,19 +28,15 @@ export const useLeaveCallOnWindowClose = () => {
 	}, []);
 
 	// A call held somewhere else is not left by the window that lost it going away.
-	useEffect(() => {
-		const onMessage = (event: MessageEvent) => {
-			const holder = callHolderIn(event);
-
-			if (holder && holder.callId === watchedCall.current) {
-				heldElsewhere.current = holder.elsewhere;
-			}
-		};
-
-		window.addEventListener('message', onMessage);
-
-		return () => window.removeEventListener('message', onMessage);
-	}, [stop]);
+	useEffect(
+		() =>
+			onCallHolder(({ callId, elsewhere }) => {
+				if (callId === watchedCall.current) {
+					heldElsewhere.current = elsewhere;
+				}
+			}),
+		[],
+	);
 
 	// Not on unmount of whatever is watching: the main app reloading or navigating away is not the call window
 	// closing, and the call window is deliberately outliving both.

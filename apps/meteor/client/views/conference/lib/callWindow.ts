@@ -41,30 +41,34 @@ const CALL_HOLDER = 'rocketchat-conference-holder';
 
 type CallHolder = { callId: string; elsewhere: boolean };
 
-type CallHolderMessage = CallHolder & { type: typeof CALL_HOLDER };
-
-const isCallHolderMessage = (data: unknown): data is CallHolderMessage =>
+const isCallHolder = (data: unknown): data is CallHolder =>
 	typeof data === 'object' &&
 	data !== null &&
-	'type' in data &&
-	data.type === CALL_HOLDER &&
 	'callId' in data &&
 	typeof data.callId === 'string' &&
 	'elsewhere' in data &&
 	typeof data.elsewhere === 'boolean';
 
 /**
- * Tells the window that opened this one where the call is held. Held elsewhere, this window going away is not
- * the reader leaving it.
+ * Tells the workspace's other windows where the call is held. Held elsewhere, this window going away is not the
+ * reader leaving it.
  */
-export const tellOpenerCallHolder = (callId: string, elsewhere: boolean): void => {
-	const opener: Window | null = window.opener;
+export const tellCallHolder = (callId: string, elsewhere: boolean): void => {
+	const channel = new BroadcastChannel(CALL_HOLDER);
 
-	opener?.postMessage({ type: CALL_HOLDER, callId, elsewhere } satisfies CallHolderMessage, window.location.origin);
+	channel.postMessage({ callId, elsewhere } satisfies CallHolder);
+	channel.close();
 };
 
-/** What a window of ours said about where its call is held, if that is what the message says. */
-export const callHolderIn = (event: MessageEvent<unknown>): CallHolder | undefined =>
-	event.origin === window.location.origin && isCallHolderMessage(event.data)
-		? { callId: event.data.callId, elsewhere: event.data.elsewhere }
-		: undefined;
+/** Hears what call windows say about where their calls are held, until the function it returns is called. */
+export const onCallHolder = (callback: (holder: CallHolder) => void): (() => void) => {
+	const channel = new BroadcastChannel(CALL_HOLDER);
+
+	channel.onmessage = ({ data }: MessageEvent<unknown>) => {
+		if (isCallHolder(data)) {
+			callback(data);
+		}
+	};
+
+	return () => channel.close();
+};

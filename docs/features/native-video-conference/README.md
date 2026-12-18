@@ -56,12 +56,13 @@ The embedded provider reports the two apart, and a call that stopped comes with 
   reader does not come back. Reporting a leave would end a call they are alone in while they try again. Closing the
   window from the page reports the departure as closing it always does.
 - **Losing the call to another device reports nothing**, on close either: the reader is still in the call. The window
-  also tells the one that opened it, which [watches it](../video-conference-persistent-chat/README.md#the-window-that-opened-the-call-watches-it)
-  and would report the leave itself. Asking for the same call again from there only focuses this window, and changes
-  none of that.
+  also says so to the workspace's other windows, over a `BroadcastChannel`: the one that opened it
+  [watches it](../video-conference-persistent-chat/README.md#the-window-that-opened-the-call-watches-it) and would
+  report the leave itself. Asking for the same call again from there only focuses this window, and changes none of
+  that.
 - **The call is back once this window is connected to it again**, not when Rejoin here is pressed: a rejoin that fails
-  on the way leaves the call on the other device, and closing this window still reports nothing. Connected, it tells
-  the window that opened it, and closing is a leave again.
+  on the way leaves the call on the other device, and closing this window still reports nothing. Connected, it says
+  so the same way, and closing is a leave again.
 - **Rejoining skips the preflight.** It asks `video-conference.join` again with the microphone and camera on or off
   as the reader left them.
 

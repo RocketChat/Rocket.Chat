@@ -5,7 +5,7 @@ import { userEvent } from '@testing-library/user-event';
 
 import type { EmbeddedCallProviderProps } from '../../../lib/videoConference/embeddedCallProviders';
 import { embeddedCallProviders } from '../../../lib/videoConference/embeddedCallProviders';
-import { closeCallWindow, tellOpenerCallHolder } from '../lib/callWindow';
+import { closeCallWindow, tellCallHolder } from '../lib/callWindow';
 import ConferenceProvider from './ConferenceProvider';
 
 // The product's room, which this provider only hands on as a node.
@@ -14,7 +14,7 @@ jest.mock('../../../lib/e2ee/rocketchat.e2e', () => ({ e2e: { decryptMessage: je
 jest.mock('../lib/callWindow', () => ({
 	...jest.requireActual('../lib/callWindow'),
 	closeCallWindow: jest.fn(),
-	tellOpenerCallHolder: jest.fn(),
+	tellCallHolder: jest.fn(),
 }));
 
 const callId = 'call-id';
@@ -138,7 +138,7 @@ it('reports no departure from a window that lost the call to another device', as
 
 	expect(leave).not.toHaveBeenCalled();
 	// The window that opened this one watches it, and would report the leave itself otherwise.
-	expect(tellOpenerCallHolder).toHaveBeenCalledWith(callId, true);
+	expect(tellCallHolder).toHaveBeenCalledWith(callId, true);
 });
 
 // Asking for the call back is not having it: the other device holds it until this window is connected again, and
@@ -153,7 +153,7 @@ it('reports no departure while the call is still being taken back', async () => 
 	hidePage();
 
 	expect(leave).not.toHaveBeenCalled();
-	expect(tellOpenerCallHolder).not.toHaveBeenCalledWith(callId, false);
+	expect(tellCallHolder).not.toHaveBeenCalledWith(callId, false);
 });
 
 it('has the call back once it is connected to it again, and tells the window that opened it', async () => {
@@ -165,7 +165,7 @@ it('has the call back once it is connected to it again, and tells the window tha
 	await waitFor(() => expect(call.connect).toBe(true));
 	act(() => call.onConnected());
 
-	expect(tellOpenerCallHolder).toHaveBeenLastCalledWith(callId, false);
+	expect(tellCallHolder).toHaveBeenLastCalledWith(callId, false);
 
 	hidePage();
 

@@ -22,7 +22,7 @@ import { useConfinedNavigation } from '../hooks/useConfinedNavigation';
 import { useLeaveConferenceOnClose } from '../hooks/useLeaveConferenceOnClose';
 import { useNewCallMessages } from '../hooks/useNewCallMessages';
 import { useProviderPlugin } from '../hooks/useProviderPlugin';
-import { tellOpenerCallHolder } from '../lib/callWindow';
+import { tellCallHolder } from '../lib/callWindow';
 import { conferencePreflightMedia } from '../lib/conferencePreflightMedia';
 
 const emptyUnreadData = { alert: false, userMentions: 0, unread: 0, groupMentions: 0 } as const;
@@ -141,7 +141,7 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 
 			if (failure === WindowFailure.JoinedElsewhere) {
 				setHeldElsewhere(true);
-				tellOpenerCallHolder(callId, true);
+				tellCallHolder(callId, true);
 			}
 		},
 		[callId, drop],
@@ -149,7 +149,7 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 
 	const onCallConnected = useCallback(() => {
 		setHeldElsewhere(false);
-		tellOpenerCallHolder(callId, false);
+		tellCallHolder(callId, false);
 	}, [callId]);
 
 	const rejoin = useCallback(() => {

@@ -1,7 +1,10 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, renderHook } from '@testing-library/react';
 
+import { onCallHolder } from '../../../../conference/lib/callWindow';
 import { useLeaveCallOnWindowClose } from './useLeaveCallOnWindowClose';
+
+jest.mock('../../../../conference/lib/callWindow', () => ({ onCallHolder: jest.fn(() => () => undefined) }));
 
 const leave = jest.fn(() => ({ success: true }) as any);
 
@@ -113,16 +116,8 @@ it('does not report leaving when the app itself goes away', async () => {
 	expect(leave).not.toHaveBeenCalled();
 });
 
-/** The call window telling the one that opened it where its call is held. */
-const sayCallHeld = (elsewhere: boolean) =>
-	act(() => {
-		window.dispatchEvent(
-			new MessageEvent('message', {
-				origin: window.location.origin,
-				data: { type: 'rocketchat-conference-holder', callId: 'the-call', elsewhere },
-			}),
-		);
-	});
+/** A call window saying where its call is held. */
+const sayCallHeld = (elsewhere: boolean) => act(() => jest.mocked(onCallHolder).mock.calls.at(-1)?.[0]({ callId: 'the-call', elsewhere }));
 
 // They are still in the call, on the device that took it over: reporting a leave would end it for them there.
 it('reports nothing for a window that said its call moved somewhere else', async () => {
