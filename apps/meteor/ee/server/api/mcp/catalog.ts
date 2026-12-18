@@ -223,7 +223,9 @@ const rawSchemaForRoute = (path: string, method: McpMethod): unknown => {
 	if (!route) {
 		return undefined;
 	}
-	return method === 'post' || method === 'put' ? route.requestBody?.content?.['application/json']?.schema : route.parameters?.[0]?.schema;
+	return method === 'post' || method === 'put'
+		? route.requestBody?.content?.['application/json']?.schema
+		: API.api.querySchemas?.[path]?.[method];
 };
 
 const VARIANT_KEYS = ['oneOf', 'anyOf'] as const;
