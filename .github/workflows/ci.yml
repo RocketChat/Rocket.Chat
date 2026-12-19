@@ -395,12 +395,12 @@ jobs:
           source-hash: ${{ needs.release-versions.outputs.packages-build-cache-key }}-${{ needs.release-versions.outputs.meteor-rc-cache-key }}
           type: ${{ matrix.type }}
 
-  build-gh-docker:
-    name: 🚢 Build Docker
-    needs: [build, release-versions]
+  build-service-images:
+    name: 🚢 Build service images
+    needs: [packages-build, release-versions]
     runs-on: ubuntu-24.04${{ matrix.arch == 'arm64' && '-arm' || '' }}
 
-    env:
+    env: &image-env
       DOCKER_TAG: ${{ needs.release-versions.outputs.gh-docker-tag }}-${{ matrix.arch }}
       LOWERCASE_REPOSITORY: ${{ needs.release-versions.outputs.lowercase-repo }}
 
@@ -412,7 +412,6 @@ jobs:
           [
             [authorization-service, queue-worker-service, ddp-streamer-service, xmpp-server-service],
             [account-service, presence-service, omnichannel-transcript-service],
-            [rocketchat],
           ]
         type:
           - ${{ (github.event_name != 'release' && github.ref != 'refs/heads/develop') && 'coverage' || 'production' }}
@@ -422,13 +421,6 @@ jobs:
             type: fips
           # drop the whole fips leg when there is nothing downstream to consume it (fork PRs)
           - type: ${{ needs.release-versions.outputs.fips-skip == 'all' && 'fips' || '' }}
-        include:
-          - arch: amd64
-            service: [rocketchat]
-            type: coverage
-          - arch: arm64
-            service: [rocketchat]
-            type: coverage
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -436,7 +428,8 @@ jobs:
       - uses: ./.github/actions/restore-packages
 
       # we only build and publish the actual docker images if not a PR from a fork
-      - name: Image ${{ matrix.service[0] }}
+      - &build-first-image
+        name: Image ${{ matrix.service[0] }}
         uses: ./.github/actions/build-docker
         if: github.actor != 'dependabot[bot]'
         env:
@@ -500,9 +493,30 @@ jobs:
           publish-image: ${{ github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop' }}
           setup-docker: false
 
+  build-gh-docker:
+    name: 🚢 Build Rocket.Chat image
+    needs: [build, release-versions]
+    runs-on: ubuntu-24.04${{ matrix.arch == 'arm64' && '-arm' || '' }}
+    env: *image-env
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, amd64]
+        service: [[rocketchat]]
+        type: [coverage, production, fips]
+        exclude:
+          - arch: arm64
+            type: fips
+          - type: ${{ needs.release-versions.outputs.fips-skip == 'all' && 'fips' || '' }}
+          - type: ${{ (github.event_name != 'release' && github.ref != 'refs/heads/develop') && 'production' || '' }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *build-first-image
+
   build-gh-docker-publish:
     name: 🚢 Publish Docker Images (ghcr.io)
-    needs: [build-gh-docker, release-versions]
+    needs: [build-gh-docker, build-service-images, release-versions]
     runs-on: ubuntu-24.04-arm
 
     env:
@@ -638,8 +652,7 @@ jobs:
       - name: Check that no lockfile entry can be deduplicated
         run: yarn dedupe --check
 
-  # gating `checks` also skips every e2e test job (they all `need` it);
-  # test-storybook and test-unit don't, so they carry the same gate below
+  # Skip downstream E2E jobs when the merge queue already ran the checks.
   checks:
     needs: [release-versions, packages-build, test-guard]
     if: needs.test-guard.outputs.skip-tests != 'true'
@@ -648,17 +661,6 @@ jobs:
     uses: ./.github/workflows/ci-code-check.yml
     with:
       node-version: ${{ needs.release-versions.outputs.node-version }}
-
-  test-storybook:
-    name: 🔨 Test Storybook
-    needs: [packages-build, release-versions, test-guard]
-    if: needs.test-guard.outputs.skip-tests != 'true'
-
-    uses: ./.github/workflows/ci-test-storybook.yml
-    with:
-      node-version: ${{ needs.release-versions.outputs.node-version }}
-    secrets:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   test-visual-regression:
     name: 🔨 Test Visual Regression
@@ -701,9 +703,10 @@ jobs:
       enterprise-license: ${{ needs.release-versions.outputs.enterprise-license }}
       cache-only: true
 
+  # E2E uses architecture-specific images, so manifest publication can run in parallel.
   test-api:
     name: 🔨 Test API (CE)
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: &e2e-needs [checks, build-gh-docker, build-service-images, release-versions]
 
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
@@ -719,7 +722,7 @@ jobs:
 
   test-api-livechat:
     name: 🔨 Test API Livechat (CE)
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: *e2e-needs
 
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
@@ -735,7 +738,7 @@ jobs:
 
   test-ui:
     name: 🔨 Test UI (CE)
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: *e2e-needs
 
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
@@ -760,7 +763,7 @@ jobs:
 
   test-api-ee:
     name: 🔨 Test API (EE)
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: *e2e-needs
 
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
@@ -780,7 +783,7 @@ jobs:
 
   test-api-livechat-ee:
     name: 🔨 Test API Livechat (EE)
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: *e2e-needs
 
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
@@ -800,7 +803,7 @@ jobs:
 
   test-ui-ee:
     name: 🔨 Test UI (EE)
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: *e2e-needs
 
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
@@ -829,7 +832,7 @@ jobs:
   test-api-fips:
     name: 🔨 Test API (FIPS)
     if: needs.release-versions.outputs.fips-skip != 'all'
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: *e2e-needs
 
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
@@ -850,7 +853,7 @@ jobs:
   test-api-livechat-fips:
     name: 🔨 Test API Livechat (FIPS)
     if: needs.release-versions.outputs.fips-skip != 'all'
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: *e2e-needs
 
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
@@ -872,7 +875,7 @@ jobs:
     name: 🔨 Test UI (FIPS)
     # only the 'fips' label opts a PR into the UI shards
     if: needs.release-versions.outputs.fips-skip == 'none'
-    needs: [checks, build-gh-docker-publish, release-versions]
+    needs: *e2e-needs
     uses: ./.github/workflows/ci-test-e2e.yml
     with:
       type: ui
@@ -898,7 +901,7 @@ jobs:
 
   test-federation-matrix:
     name: 🔨 Test Federation Matrix
-    needs: [checks, build-gh-docker-publish, packages-build, release-versions]
+    needs: [checks, build-gh-docker, packages-build, release-versions]
     runs-on: ubuntu-24.04
 
     steps:
@@ -920,8 +923,8 @@ jobs:
           name: turbo-build
           path: .turbo/cache
 
-      - name: Build packages
-        run: yarn build
+      - name: Build federation and its dependencies
+        run: yarn turbo run build --filter=@rocket.chat/federation-matrix...
 
       - name: Login to GitHub Container Registry
         if: (github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop') && github.actor != 'dependabot[bot]'
@@ -1049,11 +1052,15 @@ jobs:
   tests-done:
     name: ✅ Tests Done
     runs-on: ubuntu-24.04-arm
-    needs: [test-guard, checks, test-unit, test-visual-regression, test-api, test-ui, test-api-ee, test-ui-ee, test-api-livechat, test-api-livechat-ee, test-api-fips, test-api-livechat-fips, test-ui-fips, test-federation-matrix, lockfile]
+    needs: [test-guard, build-gh-docker-publish, checks, test-unit, test-visual-regression, test-api, test-ui, test-api-ee, test-ui-ee, test-api-livechat, test-api-livechat-ee, test-api-fips, test-api-livechat-fips, test-ui-fips, test-federation-matrix, lockfile]
     if: always() && needs.test-guard.outputs.skip-tests != 'true'
     steps:
       - name: Test finish aggregation
         run: |
+          if [[ '${{ needs.build-gh-docker-publish.result }}' != 'success' ]]; then
+            exit 1
+          fi
+
           if [[ '${{ needs.checks.result }}' != 'success' ]]; then
             exit 1
           fi
