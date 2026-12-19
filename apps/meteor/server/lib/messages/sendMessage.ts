@@ -128,6 +128,11 @@ const validateAttachment = (attachment: { fields?: unknown[]; actions?: unknown[
 
 const validateBodyAttachments = (attachments: any[]) => attachments.map(validateAttachment);
 
+const MAX_IGNORED_PREVIEW_URLS = 100;
+
+export const isIgnoredPreviewUrls = (value: unknown): value is string[] =>
+	Array.isArray(value) && value.length <= MAX_IGNORED_PREVIEW_URLS && value.every(isString);
+
 export const validateMessage = async (message: any, room: any, user: any) => {
 	validateFieldsWhenPresent(message, {
 		_id: isString,
@@ -140,6 +145,7 @@ export const validateMessage = async (message: any, room: any, user: any) => {
 		avatar: validPartialURLParam,
 		attachments: Array.isArray,
 		blocks: Array.isArray,
+		ignoredPreviewUrls: isIgnoredPreviewUrls,
 	});
 
 	if (message.alias || message.avatar) {
@@ -235,7 +241,10 @@ export const sendMessage = async function (user: any, message: any, room: any, o
 
 	reportInvalidBlocks(message.blocks, { where: 'message', rid: room._id, userId: user._id });
 
-	message = await Message.beforeSave({ message, room, user, previewUrls, parseUrls: message.parseUrls });
+	const { ignoredPreviewUrls } = message;
+	delete message.ignoredPreviewUrls;
+
+	message = await Message.beforeSave({ message, room, user, previewUrls, ignoredPreviewUrls, parseUrls: message.parseUrls });
 
 	if (!message) {
 		return;

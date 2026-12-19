@@ -236,12 +236,14 @@ export class MessageService extends ServiceClassInternal implements IMessageServ
 		room,
 		user,
 		previewUrls,
+		ignoredPreviewUrls,
 		parseUrls = true,
 	}: {
 		message: IMessage;
 		room: IRoom;
 		user: Pick<IUser, '_id' | 'username' | 'name' | 'emails' | 'language'>;
 		previewUrls?: string[];
+		ignoredPreviewUrls?: string[];
 		parseUrls?: boolean;
 	}): Promise<IMessage> {
 		// TODO looks like this one was not being used (so I'll left it commented)
@@ -259,7 +261,7 @@ export class MessageService extends ServiceClassInternal implements IMessageServ
 		message = await this.markdownParser.parseMarkdown({ message, config: this.getMarkdownConfig() });
 		message = await mentionServer.execute(message);
 		if (parseUrls) {
-			message.urls = parseUrlsInMessage(message, previewUrls);
+			message.urls = parseUrlsInMessage(message, previewUrls, ignoredPreviewUrls);
 		}
 		message = await this.spotify.convertSpotifyLinks({ message });
 		message = await this.jumpToMessage.createAttachmentForMessageURLs({

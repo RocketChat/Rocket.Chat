@@ -8,6 +8,7 @@ import { settings } from '../../settings';
 import { validateCustomMessageFields } from '../messaging/validateCustomMessageFields';
 import { notifyOnRoomChangedById } from '../notifyListener';
 import { reportInvalidBlocks } from '../uikit/reportInvalidBlocks';
+import { isIgnoredPreviewUrls } from './sendMessage';
 
 export const updateMessage = async function (
 	{
@@ -25,7 +26,7 @@ export const updateMessage = async function (
 		throw new Error('Invalid message ID.');
 	}
 
-	let messageData: IMessage = Object.assign({}, originalMessage, message);
+	let messageData: IMessage & { ignoredPreviewUrls?: string[] } = Object.assign({}, originalMessage, message);
 
 	// For the Rocket.Chat Apps :)
 	if (message && Apps.self && Apps.isLoaded()) {
@@ -40,6 +41,12 @@ export const updateMessage = async function (
 		if (typeof result === 'object') {
 			Object.assign(messageData, result);
 		}
+	}
+
+	const { ignoredPreviewUrls } = messageData;
+	delete messageData.ignoredPreviewUrls;
+	if (ignoredPreviewUrls != null && !isIgnoredPreviewUrls(ignoredPreviewUrls)) {
+		throw new Error('Invalid value for field ignoredPreviewUrls');
 	}
 
 	// Stored blocks were checked when saved, so only blocks this edit or an app hook replaced are checked.
@@ -67,7 +74,7 @@ export const updateMessage = async function (
 		return;
 	}
 
-	messageData = await Message.beforeSave({ message: messageData, room, user, previewUrls, parseUrls });
+	messageData = await Message.beforeSave({ message: messageData, room, user, previewUrls, ignoredPreviewUrls, parseUrls });
 
 	if (messageData.customFields) {
 		validateCustomMessageFields({
