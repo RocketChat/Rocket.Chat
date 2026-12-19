@@ -168,18 +168,19 @@ jobs:
       #   all      - build no fips images and run no fips tests
       #   ui-suite - build the images, run the api suites, skip the expensive UI shards (default)
       #   none     - skip nothing, the full fips suite runs
-      # Forks skip 'all': the fips base image (rocketchat/dhi-node) sits in a private DockerHub
-      # repo and secrets are unavailable to forks, so the pull could never succeed.
+      # Forks and Dependabot skip 'all': the fips base image (rocketchat/dhi-node) sits in a private
+      # DockerHub repo and secrets are unavailable to both, so the pull could never succeed.
       - id: fips
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REPO: ${{ github.repository }}
           PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          ACTOR: ${{ github.actor }}
           REPO_IS_FORK: ${{ github.event.repository.fork }}
           HAS_FIPS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'fips') }}
         run: |
           if [[ "$EVENT_NAME" == 'pull_request' ]]; then
-            if [[ "$PR_HEAD_REPO" == "$BASE_REPO" ]]; then
+            if [[ "$PR_HEAD_REPO" == "$BASE_REPO" && "$ACTOR" != 'dependabot[bot]' ]]; then
               IS_FORK='false'
             else
               IS_FORK='true'
@@ -435,10 +436,9 @@ jobs:
 
       - uses: ./.github/actions/restore-packages
 
-      # we only build and publish the actual docker images if not a PR from a fork
+      # images are published only when the run has registry secrets; otherwise they are passed to the tests as artifacts
       - name: Image ${{ matrix.service[0] }}
         uses: ./.github/actions/build-docker
-        if: github.actor != 'dependabot[bot]'
         env:
           # add suffix for the extra images with coverage if building for production
           DOCKER_TAG_SUFFIX_ROCKETCHAT: ${{ matrix.type == 'coverage' && (github.event_name == 'release' || github.ref == 'refs/heads/develop') && '-cov' || '' }}
@@ -450,11 +450,11 @@ jobs:
           arch: ${{ matrix.arch }}
           service: ${{ matrix.service[0] }}
           type: ${{ matrix.type }}
-          publish-image: ${{ github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop' }}
+          publish-image: ${{ github.actor != 'dependabot[bot]' && (github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop') }}
 
       - name: Image ${{ matrix.service[1] || '"skipped"' }}
         uses: ./.github/actions/build-docker
-        if: matrix.service[1] && github.actor != 'dependabot[bot]'
+        if: matrix.service[1]
         env:
           DOCKER_TAG_SUFFIX_ROCKETCHAT: ${{ matrix.type == 'coverage' && '-cov' || '' }}
         with:
@@ -465,12 +465,12 @@ jobs:
           arch: ${{ matrix.arch }}
           service: ${{ matrix.service[1] }}
           type: ${{ matrix.type }}
-          publish-image: ${{ github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop' }}
+          publish-image: ${{ github.actor != 'dependabot[bot]' && (github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop') }}
           setup-docker: false
 
       - name: Image ${{ matrix.service[2] || '"skipped"' }}
         uses: ./.github/actions/build-docker
-        if: matrix.service[2] && github.actor != 'dependabot[bot]'
+        if: matrix.service[2]
         env:
           DOCKER_TAG_SUFFIX_ROCKETCHAT: ${{ matrix.type == 'coverage' && '-cov' || '' }}
         with:
@@ -481,12 +481,12 @@ jobs:
           arch: ${{ matrix.arch }}
           service: ${{ matrix.service[2] }}
           type: ${{ matrix.type }}
-          publish-image: ${{ github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop' }}
+          publish-image: ${{ github.actor != 'dependabot[bot]' && (github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop') }}
           setup-docker: false
 
       - name: Image ${{ matrix.service[3] || '"skipped"' }}
         uses: ./.github/actions/build-docker
-        if: matrix.service[3] && github.actor != 'dependabot[bot]'
+        if: matrix.service[3]
         env:
           DOCKER_TAG_SUFFIX_ROCKETCHAT: ${{ matrix.type == 'coverage' && '-cov' || '' }}
         with:
@@ -497,7 +497,7 @@ jobs:
           arch: ${{ matrix.arch }}
           service: ${{ matrix.service[3] }}
           type: ${{ matrix.type }}
-          publish-image: ${{ github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop' }}
+          publish-image: ${{ github.actor != 'dependabot[bot]' && (github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop') }}
           setup-docker: false
 
   build-gh-docker-publish:
@@ -939,7 +939,7 @@ jobs:
       # Download Docker images from build artifacts
       - name: Download Docker images
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        if: github.event.pull_request.head.repo.full_name != github.repository && github.event_name != 'release' && github.ref != 'refs/heads/develop'
+        if: (github.event.pull_request.head.repo.full_name != github.repository || github.actor == 'dependabot[bot]') && github.event_name != 'release' && github.ref != 'refs/heads/develop'
         with:
           pattern: 'docker-image-rocketchat-amd64-coverage'
           path: /tmp/docker-images
@@ -947,7 +947,7 @@ jobs:
 
       # Load Docker images
       - name: Load Docker images
-        if: github.event.pull_request.head.repo.full_name != github.repository && github.event_name != 'release' && github.ref != 'refs/heads/develop'
+        if: (github.event.pull_request.head.repo.full_name != github.repository || github.actor == 'dependabot[bot]') && github.event_name != 'release' && github.ref != 'refs/heads/develop'
         shell: bash
         run: |
           set -o xtrace
