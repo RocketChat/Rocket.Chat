@@ -173,7 +173,11 @@ class MsAutoTranslate extends AutoTranslate {
 		// Thus, we'll split the message in sentences, get them translated, and join them again after translation
 		const msgs = message.msg.split('\n').map((msg) => ({ Text: msg }));
 		try {
-			return this._translate(msgs, targetLanguages);
+			const translations = await this._translate(msgs, targetLanguages);
+
+			return Object.fromEntries(
+				Object.entries(translations).map(([language, msg]) => [language, this.deTokenize(Object.assign({}, message, { msg }))]),
+			);
 		} catch (e) {
 			msLogger.error({ err: e, msg: 'Error translating message' });
 		}
