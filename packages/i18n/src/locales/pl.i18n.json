@@ -528,9 +528,9 @@
   "App_Details": "Szczegóły aplikacji",
   "App_has_been_disabled_addon_message": {
     "one": "Aplikacja {{appNames}} została wyłączona z powodu nieprawidłowego dodatku. Aby ją ponownie włączyć, potrzebna jest ważna subskrypcja dodatku",
-    "few": "Aplikacje {{appNames}} zostały wyłączone z powodu nieprawidłowych dodatków. Aby je ponownie włączyć, potrzebna jest ważna subskrypcja dodatków",
-    "many": "Aplikacje {{appNames}} zostały wyłączone z powodu nieprawidłowych dodatków. Aby je ponownie włączyć, potrzebna jest ważna subskrypcja dodatków",
-    "other": "Aplikacje {{appNames}} zostały wyłączone z powodu nieprawidłowych dodatków. Aby je ponownie włączyć, potrzebna jest ważna subskrypcja dodatków"
+    "few": "Aplikacje {{appNames}} zostały wyłączone z powodu nieprawidłowego dodatku. Aby je ponownie włączyć, potrzebna jest ważna subskrypcja dodatku",
+    "many": "Aplikacje {{appNames}} zostały wyłączone z powodu nieprawidłowego dodatku. Aby je ponownie włączyć, potrzebna jest ważna subskrypcja dodatku",
+    "other": "Aplikacje {{appNames}} zostały wyłączone z powodu nieprawidłowego dodatku. Aby je ponownie włączyć, potrzebna jest ważna subskrypcja dodatku"
   },
   "App_Info": "Info o aplikacji",
   "App_Information": "Informacje o aplikacji",
