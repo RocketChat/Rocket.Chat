@@ -112,7 +112,7 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 async function deleteThreadMessage(message: IThreadMessage, user: IUser, room: IRoom | null): Promise<void> {
 	const updatedParentMessage = await Messages.decreaseReplyCountById(message.tmid, -1);
 
-	if (room) {
+	if (room && (updatedParentMessage?.tcount ?? 0) <= 0) {
 		const { modifiedCount } = await Subscriptions.removeUnreadThreadsByRoomId(room._id, [message.tmid]);
 		if (modifiedCount > 0) {
 			// The replies array contains the ids of all the users that are following the thread (everyone that is involved + the ones who are following)
