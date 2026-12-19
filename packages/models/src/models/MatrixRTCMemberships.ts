@@ -15,6 +15,7 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 			{ key: { callId: 1, uid: 1 } },
 			{ key: { expiresAt: 1 } },
 			{ key: { mrid: 1, local: 1 } },
+			{ key: { 'notification.eventId': 1 }, sparse: true },
 		];
 	}
 
@@ -84,7 +85,7 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 		_id: IMatrixRTCMembership['_id'],
 		notification: NonNullable<IMatrixRTCMembership['notification']>,
 	): Promise<UpdateResult> {
-		return this.updateOne({ _id }, { $set: { notification } });
+		return this.updateOne({ _id }, { $set: { notification: { ...notification, rungAt: new Date() } } });
 	}
 
 	findOneByNotificationEventId(eventId: string): Promise<IMatrixRTCMembership | null> {
@@ -100,7 +101,7 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 	}
 
 	findOneRemoteRinging(callId: IVideoConference['_id'], userId: string): Promise<IMatrixRTCMembership | null> {
-		return this.findOne({ callId, 'local': false, 'notification.userIds': userId }, { sort: { _updatedAt: -1 } });
+		return this.findOne({ callId, 'local': false, 'notification.userIds': userId }, { sort: { 'notification.rungAt': -1 } });
 	}
 
 	findOneRemoteByEventIdAndUserId<

@@ -39,3 +39,29 @@ describe('MatrixRTCMembershipsRaw.findOneRemoteByEventIdAndUserId', () => {
 		expect(findOne).toHaveBeenCalledWith({ mrid: '!room:remote', eventId: '$join', userId: '@bob:remote', local: false }, undefined);
 	});
 });
+
+describe('MatrixRTCMembershipsRaw rings', () => {
+	it('should record when a ring was recorded, so the latest one can be found', async () => {
+		const model = new MatrixRTCMembershipsRaw({ collection: () => ({}) } as never);
+		const updateOne = jest.fn().mockResolvedValue({});
+		Object.defineProperty(model, 'updateOne', { value: updateOne });
+
+		await model.setNotificationById('m1', { eventId: '$ring', userIds: ['@alice:rc'] });
+
+		expect(updateOne).toHaveBeenCalledWith(
+			{ _id: 'm1' },
+			{ $set: { notification: { eventId: '$ring', userIds: ['@alice:rc'], rungAt: expect.any(Date) } } },
+		);
+	});
+
+	it('should find the membership whose latest ring rang the user, by ring time', async () => {
+		const { model, findOne } = setupModel();
+
+		await model.findOneRemoteRinging('call1', '@alice:rc');
+
+		expect(findOne).toHaveBeenCalledWith(
+			{ 'callId': 'call1', 'local': false, 'notification.userIds': '@alice:rc' },
+			{ sort: { 'notification.rungAt': -1 } },
+		);
+	});
+});

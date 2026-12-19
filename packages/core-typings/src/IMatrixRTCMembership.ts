@@ -52,8 +52,8 @@ export interface IMatrixRTCMembership extends IRocketChatRecord {
 	 */
 	livekitIdentityAliases?: string[];
 	callIntent?: 'audio' | 'video';
-	/** The latest ring the member sent, and the Matrix users it rang: what a decline relates to. */
-	notification?: { eventId: string; userIds: string[] };
+	/** The latest ring the member sent, the Matrix users it rang, and when it was recorded: what a decline relates to. */
+	notification?: { eventId: string; userIds: string[]; rungAt?: Date };
 	/** The member's raised hand: the reaction that raised it, which lowering it redacts. */
 	hand?: { eventId: string; raisedAt: Date };
 	joinedAt: Date;
