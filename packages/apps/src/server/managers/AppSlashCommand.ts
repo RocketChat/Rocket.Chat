@@ -27,6 +27,11 @@ export class AppSlashCommand {
 	 */
 	public isDisabled: boolean;
 
+	/**
+	 * States whether the App initialization that provided this command has finished.
+	 */
+	public isFromFinishedInitialization: boolean;
+
 	constructor(
 		public app: ProxiedApp,
 		public slashCommand: ISlashCommand,
@@ -34,6 +39,7 @@ export class AppSlashCommand {
 		this.isRegistered = false;
 		this.isEnabled = false;
 		this.isDisabled = false;
+		this.isFromFinishedInitialization = false;
 	}
 
 	public hasBeenRegistered(): void {
