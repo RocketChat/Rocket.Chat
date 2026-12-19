@@ -203,6 +203,10 @@ They cross homeservers the way Element Call sends them, so Rocket.Chat and Eleme
 
 LiveKit must be configured as for any native call ([native-video-conference](../native-video-conference/README.md)).
 
+A local environment with two Rocket.Chat servers, Synapse and Element, each with its own LiveKit, and a check of
+audio and video in calls between them, lives in
+[RocketChat/matrix-homeserver-local](https://github.com/RocketChat/matrix-homeserver-local) ("MatrixRTC calls").
+
 ## Known limitations (PoC)
 
 - **No end-to-end encryption.** Encrypted Matrix rooms send call keys as Olm to-device messages, and Rocket.Chat
