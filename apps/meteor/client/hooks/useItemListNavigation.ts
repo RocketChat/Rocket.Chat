@@ -24,7 +24,7 @@ const findScroller = (element: HTMLElement) => {
 	return null;
 };
 
-type ItemListNavigationOptions = {
+export type ItemListNavigationOptions = {
 	/**
 	 * Tells which elements are the rows' focus targets, the ones the up and down arrows move between. Defaults to the `ItemLink`s.
 	 */
