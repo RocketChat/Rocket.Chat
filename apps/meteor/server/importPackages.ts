@@ -30,7 +30,6 @@ import './lib/integrations/lib/validateOutgoingIntegration';
 import './api/webhooks';
 import './lib/integrations/lib/triggerHandler';
 import './lib/integrations/triggers';
-import './bridges/irc';
 import '../lib/MessageTypes';
 import './lib/bugsnag';
 import './lib/debug';
