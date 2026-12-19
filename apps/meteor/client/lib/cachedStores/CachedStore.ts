@@ -210,13 +210,17 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 
 	protected abstract getToken(): unknown;
 
+	// Bumped by clearCache: a load, a sync or a write that began before it must not apply or save its result.
+	private generation = 0;
+
 	private async loadFromCache() {
+		const { generation } = this;
 		await this.scrubbedCache;
 		const { startupCache } = this;
 		this.startupCache = undefined;
 		const data = startupCache ? startupCache.data : await localforage.getItem<CacheData>(this.name);
 
-		if (!data) {
+		if (!data || generation !== this.generation) {
 			return false;
 		}
 
@@ -284,7 +288,11 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 	private async loadFromServer() {
 		const startTime = new Date();
 		const lastTime = this.updatedAt;
+		const { generation } = this;
 		const data = await this.callLoad();
+		if (generation !== this.generation) {
+			return false;
+		}
 		this.log(`${data.length} records loaded from server`);
 
 		const newRecords = data.map((record) => {
@@ -301,6 +309,7 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 		this.handleLoadedFromServer(newRecords);
 
 		this.updatedAt = this.updatedAt === lastTime ? startTime : this.updatedAt;
+		return true;
 	}
 
 	protected mapRecord(record: U): T {
@@ -331,8 +340,9 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 	}
 
 	private async loadFromServerAndPopulate() {
-		await this.loadFromServer();
-		await this.save();
+		if (await this.loadFromServer()) {
+			await this.save();
+		}
 	}
 
 	private saving: Promise<void> = Promise.resolve();
@@ -349,7 +359,11 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 	}
 
 	private async writeCache() {
+		const { generation } = this;
 		await this.scrubbedCache;
+		if (generation !== this.generation) {
+			return;
+		}
 		this.startupCache = undefined;
 		this.log('saving cache');
 		await localforage.setItem(this.name, {
@@ -365,6 +379,8 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 
 	protected async clearCache() {
 		this.log('clearing cache');
+		this.generation++;
+		clearTimeout(this.timer);
 		// Old records must not survive logout through a pending save or an unfinished cache write.
 		this.store.getState().replaceAll([]);
 		this.save.cancel();
@@ -397,10 +413,13 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 		clearTimeout(this.timer);
 		// Wait for an empty queue to load data again and sync
 		this.timer = setTimeout(async () => {
+			const { generation } = this;
 			if (!(await this.sync())) {
 				return this.trySync(delay);
 			}
-			await this.save();
+			if (generation === this.generation) {
+				await this.save();
+			}
 		}, delay);
 	}
 
@@ -414,7 +433,11 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 
 		this.log(`syncing from ${this.updatedAt.toString()}`);
 
+		const { generation } = this;
 		const data = await this.callSync(this.updatedAt);
+		if (generation !== this.generation) {
+			return true;
+		}
 		const changes = [];
 
 		if (data.update && data.update.length > 0) {
@@ -473,10 +496,16 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 	private listenerUnsubscriber: (() => void) | undefined;
 
 	private async performInitialization() {
+		const { generation } = this;
 		if (!(await this.loadFromCache())) {
 			await this.loadFromServerAndPopulate();
 		} else {
 			this.trySync();
+		}
+
+		// A logout ended this session: the next init starts from nothing.
+		if (generation !== this.generation) {
+			return;
 		}
 
 		this.reconnectionUnsubscribe?.();
@@ -516,19 +545,25 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 
 	private initializationPromise: Promise<void> | undefined;
 
+	private initializationGeneration = 0;
+
 	init() {
-		if (this.initializationPromise) {
+		if (this.initializationPromise && this.initializationGeneration === this.generation) {
 			return this.initializationPromise;
 		}
 
-		this.initializationPromise = this.performInitialization()
+		this.initializationGeneration = this.generation;
+		const initialization: Promise<void> = this.performInitialization()
 			.catch(console.error)
 			.finally(() => {
-				this.initializationPromise = undefined;
-				this.setReady(true);
+				if (this.initializationPromise === initialization) {
+					this.initializationPromise = undefined;
+					this.setReady(true);
+				}
 			});
+		this.initializationPromise = initialization;
 
-		return this.initializationPromise;
+		return initialization;
 	}
 
 	async release() {
