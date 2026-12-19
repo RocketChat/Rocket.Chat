@@ -180,6 +180,28 @@ describe('Router', () => {
 			expect(invalidResponse.body).toHaveProperty('errorType', 'error-invalid-params');
 		});
 
+		it('should preserve literal question marks and subsequent query parameters', async () => {
+			const api = new Router('/api');
+
+			api.get(
+				'validate-query',
+				{
+					query: ajv.compile({
+						type: 'object',
+						properties: { search: { const: 'a?b' }, other: { const: 'value' } },
+						required: ['search', 'other'],
+						additionalProperties: false,
+					}),
+					response: { 200: dummyValidator, 400: dummyValidator },
+				},
+				async () => ({ statusCode: 200, body: { success: true } }),
+			);
+
+			const response = await request(serve(api)).get('/api/validate-query?search=a?b&other=value');
+			expect(response.status).toBe(200);
+			expect(response.body).toEqual({ success: true });
+		});
+
 		it('should validate request body', async () => {
 			const ajv = new Ajv();
 			const api = new Router('/api');
