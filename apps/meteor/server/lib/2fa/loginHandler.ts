@@ -3,6 +3,7 @@ import { Meteor } from 'meteor/meteor';
 import { OAuth } from 'meteor/oauth';
 
 import { checkCodeForUser } from './code';
+import { getLoginOptions } from '../auth/ILoginAttempt';
 import { callbacks } from '../callbacks';
 
 const isMeteorError = (error: any): error is Meteor.Error => {
@@ -36,8 +37,7 @@ callbacks.add(
 			return login;
 		}
 
-		const [loginArgs] = login.methodArguments;
-		const { totp } = loginArgs;
+		const { totp } = getLoginOptions(login) ?? {};
 
 		await checkCodeForUser({
 			user: login.user,
