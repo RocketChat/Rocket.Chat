@@ -77,7 +77,7 @@ const getEncryptedContent = async (filesToUpload: readonly EncryptedUpload[], e2
 };
 
 async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
-	const { msg, rid, tmid } = message;
+	const { msg, rid, tmid, tshow } = message;
 	const e2eRoom = await e2e.getInstanceByRoomId(rid);
 	const shouldConvertSentMessages = await e2eRoom?.shouldConvertSentMessages({ msg });
 	const filesToUpload = store.get();
@@ -104,7 +104,13 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 			confirmFilesQueue.push({
 				_id: upload.id,
 				name: upload.file.name,
-				composedMessage: { tmid, msg: currentMsg, fileName: upload.file.name, description: upload.altText || undefined },
+				composedMessage: {
+					tmid,
+					...(tmid && tshow && { tshow }),
+					msg: currentMsg,
+					fileName: upload.file.name,
+					description: upload.altText || undefined,
+				},
 			});
 			continue;
 		}
@@ -117,6 +123,7 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 
 		const composedMessage = {
 			tmid,
+			...(tmid && tshow && { tshow }),
 			content,
 			t: 'e2e',
 			msg: '',
