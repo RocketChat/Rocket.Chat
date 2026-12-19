@@ -4,6 +4,21 @@
  */
 import { formatDate, momentFormatToDateFns, toDate } from './dateFormat';
 
+describe('Moment backslash escapes', () => {
+	it.each([
+		[String.raw`YYYY-MM-DD \Y`, '2026-01-02 Y'],
+		[String.raw`\YYYY[ literal] MM`, 'YYYY literal 01'],
+		[String.raw`\LLLL`, 'LLLL'],
+		[String.raw`\\YYYY`, '2026'],
+		[String.raw`\-`, '-'],
+		["\\'", "'"],
+		[String.raw`\\`, ''],
+		['\\', '\\'],
+	])('formats %s without translating escaped tokens', (pattern, expected) => {
+		expect(formatDate(new Date(2026, 0, 2), pattern)).toBe(expected);
+	});
+});
+
 describe('momentFormatToDateFns', () => {
 	it('maps locale tokens', () => {
 		expect(momentFormatToDateFns('L')).toBe('P');
