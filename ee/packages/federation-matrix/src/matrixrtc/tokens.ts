@@ -44,5 +44,5 @@ export async function getRemoteLiveKitToken(
 	// its join has announced the membership the token request names.
 	const member = (await MatrixRTCMemberships.findOneActiveLocal(call._id, user._id, now)) ?? (await joinRTCSession(call, user));
 
-	return requestServiceToken(publisher.transport.serviceUrl, member);
+	return requestServiceToken(publisher.transport.serviceUrl, publisher.serverName, member);
 }

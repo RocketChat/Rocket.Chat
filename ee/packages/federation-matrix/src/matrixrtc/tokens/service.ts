@@ -8,7 +8,9 @@ import { getOpenIdTokenSubject, issueOpenIdToken } from '../openid';
 import type { Fields } from './body';
 import { fieldsOf, hasText } from './body';
 import { MatrixRTCTokenError } from './errors';
+import { requestJson } from './outbound';
 import { isUserJoined } from './roomMembership';
+import { isTokenServiceOf } from './serviceHosts';
 import { getOwnSFU, mintRemoteMemberToken, serverNameOfUserId } from './sfu';
 
 const logger = new Logger('MatrixRTCTokens');
@@ -188,44 +190,19 @@ class TokenServiceError extends Error {
 /** A token answer is an SFU address and a JWT; anything much larger is not one. */
 const SERVICE_RESPONSE_MAX_BYTES = 64 * 1024;
 
-async function readBoundedJson(response: Response, url: string): Promise<unknown> {
-	const reader = response.body?.getReader();
-	if (!reader) {
-		return undefined;
-	}
-
-	const chunks: Uint8Array[] = [];
-	let size = 0;
-	for (;;) {
-		const { done, value } = await reader.read();
-		if (done) {
-			break;
-		}
-		size += value.byteLength;
-		if (size > SERVICE_RESPONSE_MAX_BYTES) {
-			void reader.cancel();
-			throw new Error(`The token service at ${url} answered with more than ${SERVICE_RESPONSE_MAX_BYTES} bytes`);
-		}
-		chunks.push(value);
-	}
-
-	return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-}
-
 async function postToTokenService(url: string, body: Record<string, unknown>): Promise<{ serverUrl: string; token: string }> {
 	// The request carries an OpenID token, so it goes only to the address that was checked, never where it redirects.
-	const response = await fetch(url, {
+	const { status, body: answer } = await requestJson(url, {
 		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(body),
-		redirect: 'error',
-		signal: AbortSignal.timeout(SERVICE_REQUEST_TIMEOUT_MS),
+		body,
+		maxBytes: SERVICE_RESPONSE_MAX_BYTES,
+		timeoutMs: SERVICE_REQUEST_TIMEOUT_MS,
 	});
-	if (!response.ok) {
-		throw new TokenServiceError(response.status, url);
+	if (status < 200 || status >= 300) {
+		throw new TokenServiceError(status, url);
 	}
 
-	const { url: serverUrl, jwt } = fieldsOf(await readBoundedJson(response, url));
+	const { url: serverUrl, jwt } = fieldsOf(answer);
 	if (typeof serverUrl !== 'string' || !serverUrl || typeof jwt !== 'string' || !jwt) {
 		throw new Error(`The token service at ${url} answered without an SFU or a token`);
 	}
@@ -239,11 +216,16 @@ async function postToTokenService(url: string, body: Record<string, unknown>): P
  */
 export async function requestServiceToken(
 	serviceUrl: string,
+	serverName: string,
 	member: Pick<IMatrixRTCMembership, 'userId' | 'mrid' | 'slotId' | 'memberId' | 'deviceId'>,
 ): Promise<{ serverUrl: string; token: string }> {
-	// The address comes from another server's announcement, and this server is the one calling it.
+	// The address comes from another server's announcement, and the request carries a token for one of our users, so it
+	// goes only to a service that the announcing homeserver runs.
 	if (new URL(serviceUrl).protocol !== 'https:') {
 		throw new Error(`Refusing a token service that is not served over HTTPS: ${serviceUrl}`);
+	}
+	if (!(await isTokenServiceOf(serverName, serviceUrl))) {
+		throw new Error(`Refusing a token service that is not on one of ${serverName}'s hosts: ${serviceUrl}`);
 	}
 
 	const base = serviceUrl.replace(/\/+$/, '');

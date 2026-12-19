@@ -811,6 +811,11 @@ Common to both endpoints:
   returns 200 ([L1376-1422](https://github.com/element-hq/lk-jwt-service/blob/33e385153bfb9caa1d9cc86a92bed3ec7c610adf/src/handler.rs#L1376-L1422)).
 - A body that is not JSON returns 400 `M_NOT_JSON`; an OpenID failure returns 401 `M_UNAUTHORIZED`.
 
+Rocket.Chat asks for a token for its own users the same way, trying `/get_token` first and `/sfu/get` only when
+`/get_token` answers 404. It POSTs only over HTTPS, never follows a redirect, and only to a host of the member's
+homeserver, as its server name, `.well-known/matrix/server` and `.well-known/matrix/client` name them (see the
+feature README's Tokens section).
+
 Element Call also POSTs an empty body to `{livekit_service_url}/delegate_delayed_leave` on its **own** transport, and
 treats a 404 as "no delegation"
 ([`LocalMember.ts` L272-320](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/src/state/CallViewModel/localMember/LocalMember.ts#L272-L320)).

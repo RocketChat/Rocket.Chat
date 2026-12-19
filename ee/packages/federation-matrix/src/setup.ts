@@ -4,6 +4,7 @@ import { Logger } from '@rocket.chat/logger';
 import { registerEvents } from './events';
 import { configureMatrixRTC, getMatrixRTCProfile, isMatrixRTCEnabled } from './matrixrtc/config';
 import { scheduleRTCSessionsRebuild } from './matrixrtc/inbound';
+import { allowsPrivateTokenServices } from './matrixrtc/tokens/outbound';
 
 const logger = new Logger('FederationSetup');
 
@@ -127,6 +128,9 @@ export async function configureFederationMatrixSettings(settings: {
 	configureMatrixRTC({ enabled: matrixRTCEnabled, profile: matrixRTCProfile });
 	if (matrixRTCEnabled && !wasEnabled) {
 		scheduleRTCSessionsRebuild();
+		if (allowsPrivateTokenServices()) {
+			logger.warn('MATRIXRTC_ALLOW_PRIVATE_TOKEN_SERVICES is set: other homeservers can point token requests at private addresses');
+		}
 	}
 
 	if (xmppEnabled) {

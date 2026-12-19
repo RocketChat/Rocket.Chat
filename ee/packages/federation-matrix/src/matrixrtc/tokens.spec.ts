@@ -5,6 +5,8 @@ import { MatrixRTCMemberships } from '@rocket.chat/models';
 import { getOpenIdTokenSubject } from './openid';
 import { joinRTCSession } from './session';
 import { getRemoteLiveKitToken } from './tokens';
+import { requestJson } from './tokens/outbound';
+import { isTokenServiceOf } from './tokens/serviceHosts';
 
 jest.mock('@rocket.chat/models', () => ({
 	MatrixRTCMemberships: {
@@ -17,6 +19,14 @@ jest.mock('./session', () => ({
 	joinRTCSession: jest.fn(),
 }));
 
+jest.mock('./tokens/outbound', () => ({
+	requestJson: jest.fn(),
+}));
+
+jest.mock('./tokens/serviceHosts', () => ({
+	isTokenServiceOf: jest.fn(),
+}));
+
 jest.mock('@rocket.chat/federation-sdk', () => ({
 	federationSDK: {
 		getConfig: jest.fn(),
@@ -27,6 +37,8 @@ const mockFindActiveBySession = jest.mocked(MatrixRTCMemberships.findActiveBySes
 const mockFindOneActiveLocal = jest.mocked(MatrixRTCMemberships.findOneActiveLocal);
 const mockJoinRTCSession = jest.mocked(joinRTCSession);
 const mockGetConfig = jest.mocked(federationSDK.getConfig);
+const mockRequestJson = jest.mocked(requestJson);
+const mockIsTokenServiceOf = jest.mocked(isTokenServiceOf);
 
 const MRID = '!room:rc1';
 const SLOT = 'm.call#ROOM';
@@ -52,32 +64,28 @@ const alice = membership({
 const bobOn = (transport: IMatrixRTCMembership['transport']) =>
 	membership({ local: false, uid: 'bob-id', userId: '@bob:rc2', serverName: 'rc2', deviceId: 'BOB', memberId: 'bob-member', transport });
 
-const serviceAnswer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+const serviceAnswer = (status: number, body: unknown) => ({ status, body });
 
 describe('getRemoteLiveKitToken', () => {
-	let fetchSpy: jest.SpyInstance;
-
 	const sessionWith = (...memberships: IMatrixRTCMembership[]) =>
 		mockFindActiveBySession.mockReturnValue({ toArray: async () => memberships } as unknown as ReturnType<
 			typeof MatrixRTCMemberships.findActiveBySession
 		>);
 
-	const fetchedBodies = () => fetchSpy.mock.calls.map(([url, init]) => [url, JSON.parse(init.body)]);
+	const fetchedBodies = () => mockRequestJson.mock.calls.map(([url, init]) => [url, init.body as Record<string, any>]);
 
 	beforeEach(() => {
 		jest.clearAllMocks();
-		fetchSpy = jest.spyOn(global, 'fetch');
+		mockIsTokenServiceOf.mockResolvedValue(true);
 		mockGetConfig.mockImplementation(((key: string) => (key === 'serverName' ? 'rc1' : undefined)) as typeof federationSDK.getConfig);
 		mockFindOneActiveLocal.mockResolvedValue(alice);
 	});
-
-	afterEach(() => fetchSpy.mockRestore());
 
 	describe('from a member announcing a token service (livekit_service_url)', () => {
 		beforeEach(() => sessionWith(alice, bobOn({ type: 'livekit', serviceUrl: REMOTE_SERVICE })));
 
 		it('asks the service as Element Call does, with an OpenID token vouching for our member', async () => {
-			fetchSpy.mockResolvedValue(serviceAnswer(200, { url: REMOTE_SFU, jwt: 'remote-jwt' }));
+			mockRequestJson.mockResolvedValue(serviceAnswer(200, { url: REMOTE_SFU, jwt: 'remote-jwt' }));
 
 			expect(await getRemoteLiveKitToken(call, user, 'rc2', REMOTE_SERVICE)).toEqual({ serverUrl: REMOTE_SFU, token: 'remote-jwt' });
 
@@ -93,7 +101,7 @@ describe('getRemoteLiveKitToken', () => {
 		});
 
 		it('falls back to /sfu/get on a service that predates /get_token', async () => {
-			fetchSpy
+			mockRequestJson
 				.mockResolvedValueOnce(serviceAnswer(404, { errcode: 'M_UNRECOGNIZED' }))
 				.mockResolvedValueOnce(serviceAnswer(200, { url: REMOTE_SFU, jwt: 'remote-jwt' }));
 
@@ -105,31 +113,40 @@ describe('getRemoteLiveKitToken', () => {
 		});
 
 		it('takes a refusal as final', async () => {
-			fetchSpy.mockResolvedValue(serviceAnswer(403, { errcode: 'M_FORBIDDEN' }));
+			mockRequestJson.mockResolvedValue(serviceAnswer(403, { errcode: 'M_FORBIDDEN' }));
 
 			await expect(getRemoteLiveKitToken(call, user, 'rc2', REMOTE_SERVICE)).rejects.toThrow('403');
-			expect(fetchSpy).toHaveBeenCalledTimes(1);
+			expect(mockRequestJson).toHaveBeenCalledTimes(1);
 		});
 
-		it('does not follow redirects, which would carry the OpenID token elsewhere', async () => {
-			fetchSpy.mockResolvedValue(serviceAnswer(200, { url: REMOTE_SFU, jwt: 'remote-jwt' }));
+		it('takes a redirect as a refusal, which would carry the OpenID token elsewhere', async () => {
+			mockRequestJson.mockResolvedValue(serviceAnswer(307, undefined));
+
+			await expect(getRemoteLiveKitToken(call, user, 'rc2', REMOTE_SERVICE)).rejects.toThrow('307');
+			expect(mockRequestJson).toHaveBeenCalledTimes(1);
+		});
+
+		it('bounds the answer to the size of a token', async () => {
+			mockRequestJson.mockResolvedValue(serviceAnswer(200, { url: REMOTE_SFU, jwt: 'remote-jwt' }));
 
 			await getRemoteLiveKitToken(call, user, 'rc2', REMOTE_SERVICE);
 
-			expect(fetchSpy.mock.calls[0][1]).toMatchObject({ redirect: 'error' });
+			expect(mockRequestJson.mock.calls[0][1]).toMatchObject({ method: 'POST', maxBytes: 64 * 1024 });
 		});
 
-		it('refuses an answer too large to be a token, without reading it all', async () => {
-			fetchSpy.mockResolvedValue(serviceAnswer(200, { url: REMOTE_SFU, jwt: 'x'.repeat(100 * 1024) }));
+		it("refuses a token service that is not on one of the member's homeserver's hosts, without calling it", async () => {
+			mockIsTokenServiceOf.mockResolvedValue(false);
 
-			await expect(getRemoteLiveKitToken(call, user, 'rc2', REMOTE_SERVICE)).rejects.toThrow('more than');
+			await expect(getRemoteLiveKitToken(call, user, 'rc2', REMOTE_SERVICE)).rejects.toThrow("not on one of rc2's hosts");
+			expect(mockIsTokenServiceOf).toHaveBeenCalledWith('rc2', REMOTE_SERVICE);
+			expect(mockRequestJson).not.toHaveBeenCalled();
 		});
 
 		it('refuses a token service that is not served over HTTPS, without calling it', async () => {
 			sessionWith(alice, bobOn({ type: 'livekit', serviceUrl: 'http://10.0.0.1/internal' }));
 
 			await expect(getRemoteLiveKitToken(call, user, 'rc2', 'http://10.0.0.1/internal')).rejects.toThrow('HTTPS');
-			expect(fetchSpy).not.toHaveBeenCalled();
+			expect(mockRequestJson).not.toHaveBeenCalled();
 		});
 	});
 
@@ -138,7 +155,7 @@ describe('getRemoteLiveKitToken', () => {
 		sessionWith(bobOn({ type: 'livekit', serviceUrl: REMOTE_SERVICE }));
 		mockFindOneActiveLocal.mockResolvedValue(null);
 		mockJoinRTCSession.mockResolvedValue(alice);
-		fetchSpy.mockResolvedValue(serviceAnswer(200, { url: REMOTE_SFU, jwt: 'remote-jwt' }));
+		mockRequestJson.mockResolvedValue(serviceAnswer(200, { url: REMOTE_SFU, jwt: 'remote-jwt' }));
 
 		expect(await getRemoteLiveKitToken(call, user, 'rc2', REMOTE_SERVICE)).toEqual({ serverUrl: REMOTE_SFU, token: 'remote-jwt' });
 		expect(mockJoinRTCSession).toHaveBeenCalledWith(call, user);
@@ -147,7 +164,7 @@ describe('getRemoteLiveKitToken', () => {
 
 	it('does not announce a join that already is', async () => {
 		sessionWith(alice, bobOn({ type: 'livekit', serviceUrl: REMOTE_SERVICE }));
-		fetchSpy.mockResolvedValue(serviceAnswer(200, { url: REMOTE_SFU, jwt: 'remote-jwt' }));
+		mockRequestJson.mockResolvedValue(serviceAnswer(200, { url: REMOTE_SFU, jwt: 'remote-jwt' }));
 
 		await getRemoteLiveKitToken(call, user, 'rc2', REMOTE_SERVICE);
 		expect(mockJoinRTCSession).not.toHaveBeenCalled();
@@ -173,7 +190,7 @@ describe('getRemoteLiveKitToken', () => {
 			mockJoinRTCSession.mockRejectedValue(new Error('LiveKit is not configured'));
 
 			await expect(getRemoteLiveKitToken(call, user, 'rc2', REMOTE_SERVICE)).rejects.toThrow('LiveKit is not configured');
-			expect(fetchSpy).not.toHaveBeenCalled();
+			expect(mockRequestJson).not.toHaveBeenCalled();
 		});
 
 		it('refuses a conference that does not mirror a session', async () => {

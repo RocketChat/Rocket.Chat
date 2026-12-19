@@ -140,6 +140,16 @@ Endpoints this server serves for other servers' members:
 `/matrixrtc/livekit-jwt` is the `livekit_service_url` this server announces. Unlike lk-jwt-service, its OpenID
 endpoints also require the member to be joined to the room.
 
+The `livekit_service_url` comes from another server's announcement, and the request carries an OpenID token for one of
+this server's users, so this server sends it only:
+
+- over HTTPS, without following a redirect;
+- to a host of the member's own homeserver: its server name, the host its `/.well-known/matrix/server` delegates to, or
+  a `livekit_service_url` host in its `/.well-known/matrix/client` `org.matrix.msc4143.rtc_foci`. What a homeserver
+  publishes is kept for an hour, or five minutes if it did not answer;
+- to public addresses only, checked after the name is resolved, and connected to as checked. An address written in the
+  URL is checked too.
+
 Tokens for members of other servers are **subscribe-only**. They watch this SFU but never publish on it. They are
 not hidden, as MSC4195 requires, so clients tell watchers from members by identity. The member must be joined to
 the Matrix room. Token minting stays with the LiveKit provider (`apps/meteor/ee/server/lib/livekit`), reached from
@@ -204,4 +214,9 @@ LiveKit must be configured as for any native call ([native-video-conference](../
   not push existing sticky events to newly joined servers yet.
 - Sticky events that arrive while calls in federated rooms are off are not kept, so after turning them on this
   server learns of `matrix_2_0` members already in a call only when they refresh (up to an hour).
+- A homeserver whose token service is on a host it names only through the authenticated `/rtc/transports`, not in
+  its `.well-known`, cannot be subscribed to: this server cannot tell that the host is the homeserver's.
+- Every homeserver in the local test environment is on a private network, so it sets
+  `MATRIXRTC_ALLOW_PRIVATE_TOKEN_SERVICES=true`. That lets token requests go to private addresses; the HTTPS and host
+  rules still apply, and the server logs a warning at startup. Never set it in production.
 - Mute requests reach only Rocket.Chat clients. A user on two devices has one hand, kept on their latest membership.
