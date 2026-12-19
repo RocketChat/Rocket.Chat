@@ -1,6 +1,26 @@
-import { Registration } from './page-objects';
+import { faker } from '@faker-js/faker';
+import { MongoClient } from 'mongodb';
+
+import { URL_MONGODB } from './config/constants';
+import { Authenticated, Registration } from './page-objects';
+import { preserveSettings } from './utils/preserveSettings';
 import { setSettingValueById } from './utils/setSettingValueById';
 import { test, expect } from './utils/test';
+import type { ITestUser } from './utils/user-helpers';
+import { createTestUser } from './utils/user-helpers';
+
+const setPasswordResetToken = async (username: string, email: string, token: string): Promise<void> => {
+	const connection = await MongoClient.connect(URL_MONGODB);
+
+	try {
+		await connection
+			.db()
+			.collection('users')
+			.updateOne({ username }, { $set: { 'services.password.reset': { token, email, when: new Date(), reason: 'reset' } } });
+	} finally {
+		await connection.close();
+	}
+};
 
 test.describe.parallel('Reset Password', () => {
 	let poRegistration: Registration;
@@ -31,5 +51,40 @@ test.describe.parallel('Reset Password', () => {
 	test('should not have any accessibility violations', async ({ makeAxeBuilder }) => {
 		const results = await makeAxeBuilder().analyze();
 		expect(results.violations).toEqual([]);
+	});
+});
+
+test.describe('Reset Password from the email link', () => {
+	const email = faker.internet.email().toLowerCase();
+	const newPassword = 'Reset.P4ssw0rd!';
+	let user: ITestUser;
+	let poRegistration: Registration;
+
+	preserveSettings(['Accounts_RequirePasswordConfirmation']);
+
+	test.beforeAll(async ({ api }) => {
+		await setSettingValueById(api, 'Accounts_RequirePasswordConfirmation', true);
+		user = await createTestUser(api, { email });
+	});
+
+	test.afterAll(async () => {
+		await user.delete();
+	});
+
+	test.beforeEach(async ({ page }) => {
+		poRegistration = new Registration(page);
+	});
+
+	test('should change the password and log the user in', async ({ page }) => {
+		const token = faker.string.alphanumeric(43);
+		await setPasswordResetToken(user.data.username, email, token);
+
+		await page.goto(`/reset-password/${token}`);
+		await poRegistration.inputPassword.fill(newPassword);
+		await poRegistration.inputPasswordConfirm.fill(newPassword);
+		await poRegistration.btnReset.click();
+
+		await new Authenticated(page).waitForDisplay();
+		await expect(page).toHaveURL(/\/home$/);
 	});
 });
