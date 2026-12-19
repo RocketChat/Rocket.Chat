@@ -19,6 +19,7 @@ import {
 	useRoomToolbox,
 } from '@rocket.chat/ui-contexts';
 import { createPortal } from 'react-dom';
+import { useEffect } from 'react';
 
 import { useGoToThreadList } from '../../hooks/useGoToThreadList';
 import ChatProvider from '../../providers/ChatProvider';
