@@ -257,6 +257,26 @@ describe('Reactions', () => {
 			await setReaction(room, user, message, ':test:', true);
 			expect(modelsMock.Messages.unsetReactions.calledWith(message._id)).to.be.true;
 		});
+		it('should allow removing a reaction in an archived read-only room', async () => {
+			const room = {
+				archived: true,
+				ro: true,
+				reactWhenReadOnly: false,
+			};
+			const user = {
+				username: 'test',
+			};
+			const message = {
+				_id: 'test',
+				reactions: {
+					':test:': {
+						usernames: ['test'],
+					},
+				},
+			};
+			await setReaction(room, user, message, ':test:', true);
+			expect(modelsMock.Messages.unsetReactions.calledWith(message._id)).to.be.true;
+		});
 		it('should remove the user reaction if userAlreadyReacted is true and call unsetReaction if reaction is the last one on message', async () => {
 			const room = {
 				_id: 'test',
