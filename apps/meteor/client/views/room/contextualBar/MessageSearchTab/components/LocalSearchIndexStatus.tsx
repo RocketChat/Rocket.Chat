@@ -1,4 +1,4 @@
-import { Callout, Text } from '@rocket.chat/fuselage';
+import { Callout, Tag, Text } from '@rocket.chat/fuselage';
 import { useFormatDateAndTime } from '@rocket.chat/ui-client';
 import type { E2EESearchProgress, E2EESearchRoomCoverage } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +29,16 @@ const LocalSearchIndexStatus = ({ progress, coverage }: LocalSearchIndexStatusPr
 	return (
 		<LocalSearchIndexStatusPanel>
 			{roomIndexed && (
-				<Callout type='success' role='status' data-qa='local-search-room-indexed' title={t('E2E_Local_Search_Room_Indexed_Title')}>
+				<Callout
+					type='success'
+					role='status'
+					data-qa='local-search-room-indexed'
+					title={
+						<>
+							{t('E2E_Local_Search_Room_Indexed_Title')} <Tag variant='featured'>{t('Experimental')}</Tag>
+						</>
+					}
+				>
 					{t('E2E_Local_Search_Room_Indexed_Description')}
 				</Callout>
 			)}

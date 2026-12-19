@@ -176,7 +176,7 @@ const renderTab = (dispatchToast: (...args: unknown[]) => void = () => undefined
 				E2E_Local_Search_Room_Indexed_Since: 'Results include every message since {{date}}. Older messages are still being indexed.',
 				E2E_Local_Search_Room_Not_Indexed_Yet: 'Older messages of this room are not indexed yet.',
 				E2E_Local_Search_Unavailable:
-					'Local search is off on this computer, because the system keyring cannot protect the search index. Open the app settings to see how to turn it on.',
+					'Encrypted message search is off on this device, because the system keyring cannot protect the search index. Go to App settings > Encrypted message search to turn it on.',
 			})
 			.build(),
 	});
@@ -616,7 +616,7 @@ describe('MessageSearchTab while the local index of this device is not open yet'
 
 		await userEvent.type(screen.getByRole('textbox', { name: 'Search_Messages' }), 'secret');
 
-		expect(screen.getByText(/^Local search is off on this computer/)).toBeInTheDocument();
+		expect(screen.getByText(/^Encrypted message search is off on this device/)).toBeInTheDocument();
 		expect(screen.queryByText('E2E_Local_Search_Index_Closed')).not.toBeInTheDocument();
 		expect(await screen.findByRole('heading', { name: 'No_results_found' })).toBeInTheDocument();
 
@@ -630,7 +630,7 @@ describe('MessageSearchTab while the local index of this device is not open yet'
 		mockIndexStatus = 'unavailable';
 		renderTab();
 
-		expect(await screen.findByText(/^Local search is off on this computer/)).toBeInTheDocument();
+		expect(await screen.findByText(/^Encrypted message search is off on this device/)).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'E2E_Local_Search_Open_Settings' })).toBeInTheDocument();
 		expect(screen.queryByText('E2E_Local_Search_Server_Hint')).not.toBeInTheDocument();
 	});
@@ -724,7 +724,7 @@ describe('MessageSearchTab in an encrypted room that this device does not index'
 		mockIndexStatus = 'unavailable';
 		renderTab();
 
-		expect(await screen.findByText(/^Local search is off on this computer/)).toBeInTheDocument();
+		expect(await screen.findByText(/^Encrypted message search is off on this device/)).toBeInTheDocument();
 		expect(screen.queryByText('E2E_Local_Search_Room_Not_Chosen_Title')).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'E2E_Local_Search_Index_Room' })).not.toBeInTheDocument();
 
