@@ -1,5 +1,5 @@
-import { Accordion, AccordionItem, Button, ButtonGroup, Callout, CardGrid, CardGridItem, Stack } from '@rocket.chat/fuselage';
-import { useDebouncedValue, useSessionStorage } from '@rocket.chat/fuselage-hooks';
+import { Button, ButtonGroup, Callout, CardGrid, CardGridItem, Stack } from '@rocket.chat/fuselage';
+import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
 import {
 	Page,
 	PageScrollableContentWithShadow,
@@ -8,7 +8,6 @@ import {
 	useInvalidateLicense,
 	useLicenseWithCloudAnnouncement,
 	useIsEnterprise,
-	useShortcut,
 } from '@rocket.chat/ui-client';
 import { useSearchParameter, useRouter } from '@rocket.chat/ui-contexts';
 import { t } from 'i18next';
@@ -24,34 +23,22 @@ import FeaturesCard from './components/cards/FeaturesCard';
 import MACCard from './components/cards/MACCard';
 import PlanCard from './components/cards/PlanCard';
 import SeatsCard from './components/cards/SeatsCard';
+import LicenseDiagnosticsDebug from './components/LicenseDiagnostics/LicenseDiagnosticsDebug';
 import UpgradeButton from './components/UpgradeButton';
 import UpgradeToGetMore from './components/UpgradeToGetMore';
 import { useCancelSubscriptionModal } from './hooks/useCancelSubscriptionModal';
+import { useLicenseDiagnostics } from './hooks/useLicenseDiagnostics';
 import { useWorkspaceSync } from './hooks/useWorkspaceSync';
 import { SubscriptionCalloutLimits } from './SubscriptionCalloutLimits';
 import SubscriptionPageSkeleton from './SubscriptionPageSkeleton';
 import UiKitSubscriptionLicense from './surface/UiKitSubscriptionLicense';
 
-function useShowLicense() {
-	const [showLicenseTab, setShowLicenseTab] = useSessionStorage('admin:showLicenseTab', false);
-
-	useShortcut(
-		'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a',
-		() => {
-			setShowLicenseTab((showLicenseTab) => !showLicenseTab);
-		},
-		{ ignoreInputs: false },
-	);
-
-	return showLicenseTab;
-}
-
 const SubscriptionPage = () => {
-	const showLicense = useShowLicense();
 	const router = useRouter();
 	const { data: enterpriseData } = useIsEnterprise();
 	const { canViewRegistrationStatus } = useRegistrationStatus();
 	const { data: licensesData, isLoading: isLicenseLoading } = useLicenseWithCloudAnnouncement({ loadValues: true });
+	const { data: licenseDiagnostics } = useLicenseDiagnostics();
 	const syncLicenseUpdate = useWorkspaceSync();
 	const invalidateLicenseQuery = useInvalidateLicense();
 
@@ -130,13 +117,7 @@ const SubscriptionPage = () => {
 					{isLicenseLoading && <SubscriptionPageSkeleton />}
 					{!isLicenseLoading && (
 						<>
-							{showLicense && (
-								<Accordion>
-									<AccordionItem title={t('License')}>
-										<pre>{JSON.stringify(licensesData, null, 2)}</pre>
-									</AccordionItem>
-								</Accordion>
-							)}
+							<LicenseDiagnosticsDebug diagnostics={licenseDiagnostics} activeModules={activeModules} />
 							<CardGrid minRowHeight={260}>
 								<CardGridItem lg={4} xs={4}>
 									<PlanCard license={license} licenseLimits={{ activeUsers: seatsLimit }} />
