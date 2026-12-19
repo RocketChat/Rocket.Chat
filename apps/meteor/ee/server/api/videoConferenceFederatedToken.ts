@@ -1,13 +1,16 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import {
 	ajv,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
+	validateInternalErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../../../server/api/api';
 import type { FederatedToken } from '../lib/livekit/federatedToken';
 import { getFederatedToken } from '../lib/livekit/federatedToken';
+import { FEDERATED_TOKENS_PER_ADDRESS, consumeFederatedTokenAllowance } from '../lib/livekit/federatedTokenAllowance';
 
 const federatedTokenResponseSchema = ajv.compile<FederatedToken>({
 	type: 'object',
@@ -43,16 +46,27 @@ API.v1.get(
 		},
 		authRequired: true,
 		query: federatedTokenQuerySchema,
-		// One per remote SFU in the call, and again whenever that connection is reopened.
-		rateLimiterOptions: { numRequestsAllowed: 30, intervalTimeInMS: 60000 },
+		// The ceiling for one address; each user has a smaller allowance of their own, counted in the action.
+		rateLimiterOptions: FEDERATED_TOKENS_PER_ADDRESS,
 		response: {
 			200: federatedTokenResponseSchema,
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
 			403: validateForbiddenErrorResponse,
+			429: validateInternalErrorResponse,
 		},
 	},
 	async function action() {
+		const allowance = consumeFederatedTokenAllowance(this.userId);
+		if (!allowance.allowed) {
+			const seconds = Math.ceil(allowance.timeToReset / 1000);
+			throw new ClientSafeError(
+				'error-too-many-requests',
+				`Too many requests. Please slow down. You must wait ${seconds} seconds before trying this endpoint again.`,
+				{ timeToReset: allowance.timeToReset, seconds },
+			);
+		}
+
 		const { callId, serverName, transport } = this.queryParams;
 		const result = await getFederatedToken(callId, this.user, serverName, transport);
 

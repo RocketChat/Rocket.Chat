@@ -150,6 +150,9 @@ this server's users, so this server sends it only:
 - to public addresses only, checked after the name is resolved, and connected to as checked. An address written in the
   URL is checked too.
 
+`video-conference.federatedToken` allows each user 30 requests a minute, enough for one per remote SFU and for
+reopened connections, and every address 300 a minute, so many users behind one office NAT can join together.
+
 Tokens for members of other servers are **subscribe-only**. They watch this SFU but never publish on it. They are
 not hidden, as MSC4195 requires, so clients tell watchers from members by identity. The member must be joined to
 the Matrix room. Token minting stays with the LiveKit provider (`apps/meteor/ee/server/lib/livekit`), reached from
