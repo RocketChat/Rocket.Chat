@@ -192,6 +192,27 @@ type ObjectSchemaLike = {
 
 type CollectedProperties = { properties: Record<string, Record<string, unknown>>; required: Set<string> };
 
+const schemaMapKeywords = new Set(['properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas', 'dependencies']);
+
+const schemaKeywords = new Set([
+	'allOf',
+	'anyOf',
+	'oneOf',
+	'not',
+	'if',
+	'then',
+	'else',
+	'items',
+	'prefixItems',
+	'additionalItems',
+	'additionalProperties',
+	'contains',
+	'propertyNames',
+	'unevaluatedItems',
+	'unevaluatedProperties',
+	'contentSchema',
+]);
+
 /**
  * `nullable` is how OpenAPI 3.0 spelled it; 3.1, being JSON Schema 2020, spells it as a `null` member
  * of `type`. AJV understands `nullable`, so the schemas keep it and the conversion happens here, on a
@@ -206,10 +227,19 @@ const toOpenAPI31 = <T>(schema: T): T => {
 		return schema;
 	}
 
-	const { nullable, ...rest } = Object.fromEntries(Object.entries(schema).map(([key, value]) => [key, toOpenAPI31(value)])) as Record<
-		string,
-		unknown
-	> & { nullable?: unknown };
+	const { nullable, ...rest } = Object.fromEntries(
+		Object.entries(schema).map(([key, value]) => {
+			if (schemaMapKeywords.has(key) && value && typeof value === 'object' && !Array.isArray(value)) {
+				return [key, Object.fromEntries(Object.entries(value).map(([name, subschema]) => [name, toOpenAPI31(subschema)]))];
+			}
+
+			if (schemaKeywords.has(key)) {
+				return [key, toOpenAPI31(value)];
+			}
+
+			return [key, value];
+		}),
+	) as Record<string, unknown> & { nullable?: unknown };
 
 	if (nullable !== true) {
 		return rest as T;
