@@ -325,7 +325,7 @@ services:
       - ${CERTS_DIR}/ca/rootCA.crt:/etc/ssl/certs/rootCA.pem:ro
 
   element:
-    image: ${ELEMENT_IMAGE:-vectorim/element-web:v1.12.33}
+    image: ${ELEMENT_IMAGE:-vectorim/element-web:v1.12.38}
     profiles: [interop]
     restart: unless-stopped
     volumes:
