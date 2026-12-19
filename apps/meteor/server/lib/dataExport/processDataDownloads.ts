@@ -75,7 +75,10 @@ const generateUserFile = async (exportOperation: IExportOperation, userData?: IU
 	return new Promise<void>((resolve, reject) => {
 		const stream = createWriteStream(fileName, { encoding: 'utf8' });
 
-		stream.on('finish', resolve);
+		stream.on('finish', () => {
+			exportOperation.generatedUserFile = true;
+			resolve();
+		});
 		stream.on('error', reject);
 
 		stream.write('<!DOCTYPE html>\n');
@@ -146,6 +149,22 @@ const isExportComplete = (exportOperation: IExportOperation) => {
 	return !incomplete;
 };
 
+const pathExists = async (path: string | undefined): Promise<boolean> => {
+	if (!path) {
+		return false;
+	}
+
+	try {
+		await access(path);
+		return true;
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+			return false;
+		}
+		throw error;
+	}
+};
+
 const continueExportOperation = async function (exportOperation: IExportOperation): Promise<void> {
 	if (exportOperation.status === 'completed') {
 		return;
@@ -164,11 +183,21 @@ const continueExportOperation = async function (exportOperation: IExportOperatio
 	}
 
 	try {
-		if (!exportOperation.generatedUserFile) {
+		// Temporary files don't survive a restart, and an operation that keeps failing is never old enough to be
+		// skipped, so it would block every export queued behind it.
+		const canUploadZip = exportOperation.status === 'uploading' && (await pathExists(exportOperation.generatedFile));
+		const exportedRooms = ['downloading', 'compressing', 'uploading'].includes(exportOperation.status);
+		if ((exportOperation.generatedUserFile || exportedRooms) && !canUploadZip && !(await pathExists(exportOperation.exportPath))) {
+			console.error(`Skipping export operation ${exportOperation._id}: its export folder no longer exists`);
+			exportOperation.status = 'skipped';
+			return;
+		}
+
+		if (!exportOperation.generatedUserFile && !canUploadZip) {
 			await generateUserFile(exportOperation, exportOperation.userData);
 		}
 
-		if (!exportOperation.generatedAvatar) {
+		if (!exportOperation.generatedAvatar && !canUploadZip) {
 			await generateUserAvatarFile(exportOperation, exportOperation.userData);
 		}
 
@@ -213,6 +242,10 @@ const continueExportOperation = async function (exportOperation: IExportOperatio
 			const targetFile = joinPath(zipFolder, `${generatedFileName}.zip`);
 			await rm(targetFile, { force: true });
 
+			exportOperation.status = 'compressing';
+		}
+
+		if (exportOperation.status === 'uploading' && !(await pathExists(exportOperation.generatedFile))) {
 			exportOperation.status = 'compressing';
 		}
 
