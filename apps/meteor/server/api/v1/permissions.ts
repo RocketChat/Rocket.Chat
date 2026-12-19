@@ -273,7 +273,7 @@ Permission required: \`access-permissions\`
 			}
 
 			const permissionKeys = bodyParams.permissions.map(({ _id }) => _id);
-			const permissionsCount = await Permissions.countDocuments({ _id: { $in: permissionKeys } });
+			const permissionsCount = await Permissions.countInIds(permissionKeys);
 
 			if (permissionsCount !== bodyParams.permissions.length) {
 				return API.v1.failure('Invalid permission', 'error-invalid-permission');
@@ -281,7 +281,7 @@ Permission required: \`access-permissions\`
 
 			const roleKeys = [...new Set(bodyParams.permissions.flatMap((p) => p.roles))];
 
-			const rolesCount = await Roles.countDocuments({ _id: { $in: roleKeys } });
+			const rolesCount = await Roles.countInIds(roleKeys);
 
 			if (rolesCount !== roleKeys.length) {
 				return API.v1.failure('Invalid role', 'error-invalid-role');
