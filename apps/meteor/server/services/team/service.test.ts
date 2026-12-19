@@ -10,6 +10,7 @@ const Rooms = {
 	findDefaultRoomsForTeam: sinon.stub(),
 	findOneById: sinon.stub(),
 	unsetTeamId: sinon.stub(),
+	countGroupedByTeamId: sinon.stub(),
 };
 
 const Users = {
@@ -24,9 +25,14 @@ const Message = {
 
 const Room = { create: sinon.stub() };
 
-const Team = { insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub() };
+const Team = {
+	insertOne: sinon.stub(),
+	updateMainRoomForTeam: sinon.stub(),
+	findPaginated: sinon.stub(),
+	findByIdsPaginated: sinon.stub(),
+};
 
-const TeamMember = { insertMany: sinon.stub() };
+const TeamMember = { insertMany: sinon.stub(), findByUserId: sinon.stub(), countGroupedByTeamId: sinon.stub() };
 
 const checkUsernameAvailability = sinon.stub();
 
@@ -239,5 +245,72 @@ describe('Team service', () => {
 			expect(Message.saveSystemMessage.called).to.be.false;
 			expect(Rooms.unsetTeamId.calledOnceWith('team-id')).to.be.true;
 		});
+	});
+});
+
+describe('Team service listings', () => {
+	const page = <T>(records: T[]) => ({ cursor: { toArray: sinon.stub().resolves(records) }, totalCount: Promise.resolve(records.length) });
+	const teams = [{ _id: 't1' }, { _id: 't2' }, { _id: 't3' }];
+
+	before(() => {
+		mockModel('Team', Team);
+		mockModel('Rooms', Rooms);
+		mockModel('TeamMember', TeamMember);
+	});
+
+	beforeEach(() => {
+		Team.findPaginated.reset();
+		Team.findByIdsPaginated.reset();
+		TeamMember.findByUserId.reset();
+		Rooms.countGroupedByTeamId.reset();
+		TeamMember.countGroupedByTeamId.reset();
+
+		Rooms.countGroupedByTeamId.resolves([
+			{ _id: 't2', count: 4 },
+			{ _id: 't1', count: 1 },
+		]);
+		TeamMember.countGroupedByTeamId.resolves([
+			{ _id: 't1', count: 3 },
+			{ _id: 't3', count: 7 },
+		]);
+	});
+
+	it('should give every listed team its own room and member counts, from one grouped query per collection', async () => {
+		Team.findPaginated.returns(page(teams));
+
+		const { total, records } = await service.listAll({ offset: 0, count: 50 });
+
+		expect(total).to.equal(3);
+		expect(records.map(({ _id, rooms, numberOfUsers }: any) => ({ _id, rooms, numberOfUsers }))).to.deep.equal([
+			{ _id: 't1', rooms: 1, numberOfUsers: 3 },
+			{ _id: 't2', rooms: 4, numberOfUsers: 0 },
+			{ _id: 't3', rooms: 0, numberOfUsers: 7 },
+		]);
+		expect(Rooms.countGroupedByTeamId.calledOnceWithExactly(['t1', 't2', 't3'])).to.be.true;
+		expect(TeamMember.countGroupedByTeamId.calledOnceWithExactly(['t1', 't2', 't3'])).to.be.true;
+	});
+
+	it("should count only the teams on the requested page of the user's teams", async () => {
+		TeamMember.findByUserId.returns({ toArray: sinon.stub().resolves([{ teamId: 't1' }, { teamId: 't3' }, { teamId: 't9' }]) });
+		Team.findByIdsPaginated.returns(page([teams[0], teams[2]]));
+
+		const { records } = await service.list('user-id', { offset: 0, count: 2 });
+
+		expect(Team.findByIdsPaginated.firstCall.args[0]).to.deep.equal(['t1', 't3', 't9']);
+		expect(Rooms.countGroupedByTeamId.calledOnceWithExactly(['t1', 't3'])).to.be.true;
+		expect(records.map(({ _id, rooms, numberOfUsers }: any) => ({ _id, rooms, numberOfUsers }))).to.deep.equal([
+			{ _id: 't1', rooms: 1, numberOfUsers: 3 },
+			{ _id: 't3', rooms: 0, numberOfUsers: 7 },
+		]);
+	});
+
+	it('should not run the count queries for an empty page', async () => {
+		Team.findPaginated.returns(page([]));
+
+		const { records } = await service.listAll({ offset: 100, count: 50 });
+
+		expect(records).to.deep.equal([]);
+		expect(Rooms.countGroupedByTeamId.called).to.be.false;
+		expect(TeamMember.countGroupedByTeamId.called).to.be.false;
 	});
 });

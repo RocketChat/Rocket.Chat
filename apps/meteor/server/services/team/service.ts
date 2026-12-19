@@ -47,6 +47,23 @@ const isAbacError = (error: unknown): boolean => {
 	return error instanceof Error && error.message.startsWith('error-abac-');
 };
 
+const withRoomAndMemberCounts = async (teams: ITeam[]): Promise<ITeamInfo[]> => {
+	if (!teams.length) {
+		return [];
+	}
+
+	const teamIds = teams.map(({ _id }) => _id);
+	const [roomCounts, memberCounts] = await Promise.all([Rooms.countGroupedByTeamId(teamIds), TeamMember.countGroupedByTeamId(teamIds)]);
+	const roomsByTeamId = new Map(roomCounts.map(({ _id, count }) => [_id, count]));
+	const membersByTeamId = new Map(memberCounts.map(({ _id, count }) => [_id, count]));
+
+	return teams.map((team) => ({
+		...team,
+		rooms: roomsByTeamId.get(team._id) ?? 0,
+		numberOfUsers: membersByTeamId.get(team._id) ?? 0,
+	}));
+};
+
 export class TeamService extends ServiceClassInternal implements ITeamService {
 	protected name = 'team';
 
@@ -293,18 +310,9 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 
 		const [records, total] = await Promise.all([cursor.toArray(), totalCount]);
 
-		const results: ITeamInfo[] = [];
-		for (const record of records) {
-			results.push({
-				...record,
-				rooms: await Rooms.countByTeamId(record._id),
-				numberOfUsers: await TeamMember.countByTeamId(record._id),
-			});
-		}
-
 		return {
 			total,
-			records: results,
+			records: await withRoomAndMemberCounts(records),
 		};
 	}
 
@@ -319,18 +327,9 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 
 		const [records, total] = await Promise.all([cursor.toArray(), totalCount]);
 
-		const results: ITeamInfo[] = [];
-		for (const record of records) {
-			results.push({
-				...record,
-				rooms: await Rooms.countByTeamId(record._id),
-				numberOfUsers: await TeamMember.countByTeamId(record._id),
-			});
-		}
-
 		return {
 			total,
-			records: results,
+			records: await withRoomAndMemberCounts(records),
 		};
 	}
 
