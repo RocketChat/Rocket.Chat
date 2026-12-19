@@ -21,6 +21,7 @@ export type ComposerAPI = {
 			selection?:
 				| { readonly start?: number; readonly end?: number }
 				| ((previous: { readonly start: number; readonly end: number }) => { readonly start?: number; readonly end?: number });
+			skipFocus?: boolean;
 		},
 	): void;
 	wrapSelection(pattern: string): {

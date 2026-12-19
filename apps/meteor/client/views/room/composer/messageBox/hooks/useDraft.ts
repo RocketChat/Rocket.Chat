@@ -1,9 +1,12 @@
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export const useDraft = (rid: string, serverDraft?: string, tmid?: string, threadExists = true) => {
+// While `draftPending` is true the draft of the room is still being fetched: nothing is saved over it, and it is returned as `lateDraft` when it arrives.
+export const useDraft = (rid: string, serverDraft?: string, tmid?: string, threadExists = true, draftPending = false) => {
 	const storageKey = `messagebox_${rid}${tmid ? `-${tmid}` : ''}`;
 	const saveDraft = useEndpoint('POST', '/v1/rooms.saveDraft');
+
+	const pendingKey = `${storageKey}_pending`;
 
 	const setLocalDraft = useCallback(
 		(value?: string) => {
@@ -11,26 +14,64 @@ export const useDraft = (rid: string, serverDraft?: string, tmid?: string, threa
 				localStorage.setItem(storageKey, value);
 			} else {
 				localStorage.removeItem(storageKey);
+				localStorage.removeItem(pendingKey);
 			}
 		},
-		[storageKey],
+		[storageKey, pendingKey],
 	);
 
-	const [initialValue] = useState(() => serverDraft || localStorage.getItem(storageKey) || '');
 	const draftRef = useRef<string | null>(null);
+	// Text typed while the server draft was pending is newer than the server draft that is still stale on a later visit.
+	// It is flushed on leave, so the marker does not outlive it.
+	const [initialValue] = useState(() => {
+		const local = localStorage.getItem(storageKey);
+		if (local && localStorage.getItem(pendingKey)) {
+			draftRef.current = local;
+			return local;
+		}
+		return serverDraft || local || '';
+	});
+	const [lateDraft, setLateDraft] = useState<string>();
 	const threadExistsRef = useRef(threadExists);
 	const serverValueRef = useRef(serverDraft ?? '');
+
+	const draftPendingRef = useRef(draftPending);
+	const waitedForDraftRef = useRef(draftPending);
 
 	useEffect(() => {
 		threadExistsRef.current = threadExists;
 	}, [threadExists]);
 
+	useEffect(() => {
+		draftPendingRef.current = draftPending;
+		if (draftPending) {
+			waitedForDraftRef.current = true;
+			return;
+		}
+		if (!waitedForDraftRef.current) {
+			return;
+		}
+
+		waitedForDraftRef.current = false;
+		if (!serverDraft) {
+			return;
+		}
+
+		serverValueRef.current = serverDraft;
+		setLateDraft(serverDraft);
+	}, [draftPending, serverDraft]);
+
 	const persistLocal = useCallback(
 		(value: string) => {
 			draftRef.current = value;
 			setLocalDraft(value);
+			if (value && draftPendingRef.current) {
+				localStorage.setItem(pendingKey, '1');
+			} else {
+				localStorage.removeItem(pendingKey);
+			}
 		},
-		[setLocalDraft],
+		[setLocalDraft, pendingKey],
 	);
 
 	const flushDraft = useCallback(
@@ -38,6 +79,12 @@ export const useDraft = (rid: string, serverDraft?: string, tmid?: string, threa
 			const draft = value ?? draftRef.current;
 
 			if (draft === null) {
+				return;
+			}
+
+			if (draftPendingRef.current) {
+				// An empty value while pending is not a choice to clear the draft that has not arrived.
+				draftRef.current = draft || null;
 				return;
 			}
 
@@ -76,6 +123,7 @@ export const useDraft = (rid: string, serverDraft?: string, tmid?: string, threa
 
 	return {
 		initialValue,
+		lateDraft,
 		persistLocal,
 		flushDraft,
 		discardDraft,
