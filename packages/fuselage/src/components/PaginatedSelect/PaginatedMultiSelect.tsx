@@ -33,14 +33,16 @@ export type PaginatedMultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'onCh
 	value?: PaginatedMultiSelectOption[];
 	onChange: (values: PaginatedMultiSelectOption[]) => void;
 	renderOptions?: ComponentType<{
-		width?: CSSProperties['width'];
-		multiple?: boolean;
-		filter?: string;
-		role?: string;
-		options: PaginatedMultiSelectOption[];
-		cursor: number;
-		endReached?: (start?: number, end?: number) => void;
-		renderItem?: ComponentType<{
+		'width'?: CSSProperties['width'];
+		'multiple'?: boolean;
+		'filter'?: string;
+		'role'?: string;
+		'aria-label'?: string;
+		'aria-labelledby'?: string;
+		'options': PaginatedMultiSelectOption[];
+		'cursor': number;
+		'endReached'?: (start?: number, end?: number) => void;
+		'renderItem'?: ComponentType<{
 			role?: string;
 			label?: ReactNode;
 			title?: string;
@@ -50,8 +52,8 @@ export type PaginatedMultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'onCh
 			value?: string | number;
 			onMouseDown?: (e: MouseEvent<HTMLElement>) => void;
 		}>;
-		onSelect: (option: [unknown, string]) => void;
-		onMouseDown?: (e: MouseEvent<HTMLElement>) => void;
+		'onSelect': (option: [unknown, string]) => void;
+		'onMouseDown'?: (e: MouseEvent<HTMLElement>) => void;
 	}>;
 	renderItem?: ComponentType<{
 		role?: string;
@@ -81,6 +83,7 @@ const PaginatedMultiSelect = ({
 	renderItem = Option,
 	endReached,
 	id,
+	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	'aria-invalid': ariaInvalid,
@@ -138,12 +141,13 @@ const PaginatedMultiSelect = ({
 	return (
 		<SelectBox is='div' layout='regular' invalid={!!error} disabled={disabled} onClick={handleClick} {...props} ref={containerMergedRef}>
 			<SelectField>
-				<SelectValues spacious role='listbox'>
+				<SelectValues spacious role='listbox' aria-label={ariaLabel} aria-labelledby={ariaLabelledBy}>
 					<Anchor
 						disabled={disabled}
 						ref={ref}
 						aria-haspopup='listbox'
 						id={id}
+						aria-label={ariaLabel}
 						aria-labelledby={ariaLabelledBy}
 						aria-describedby={ariaDescribedBy}
 						aria-invalid={ariaInvalid}
@@ -182,6 +186,8 @@ const PaginatedMultiSelect = ({
 					multiple
 					filter={filter}
 					role='listbox'
+					aria-label={ariaLabel}
+					aria-labelledby={ariaLabelledBy}
 					options={options}
 					cursor={-1}
 					endReached={endReached}

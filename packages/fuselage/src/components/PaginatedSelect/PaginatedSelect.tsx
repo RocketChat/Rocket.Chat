@@ -43,6 +43,7 @@ export const PaginatedSelect = ({
 	renderItem = Option,
 	endReached,
 	id,
+	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	'aria-invalid': ariaInvalid,
@@ -97,6 +98,7 @@ export const PaginatedSelect = ({
 					ref={ref}
 					aria-haspopup='listbox'
 					id={id}
+					aria-label={ariaLabel}
 					aria-labelledby={ariaLabelledBy}
 					aria-describedby={ariaDescribedBy}
 					aria-invalid={ariaInvalid}
@@ -111,6 +113,8 @@ export const PaginatedSelect = ({
 				<_Options
 					withTitle={withTitle}
 					role='listbox'
+					aria-label={ariaLabel}
+					aria-labelledby={ariaLabelledBy}
 					filter={filter}
 					options={options}
 					onSelect={internalChangedByClick}

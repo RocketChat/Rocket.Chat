@@ -37,7 +37,7 @@ function MenuItem({ item, state }: MenuItemProps) {
 		<Item
 			{...mergeProps(menuItemProps, { onPointerDown: onPointerUp })}
 			ref={ref}
-			is='label'
+			is='div'
 			inset='md'
 			focused={isFocused}
 			focusVisible={isFocused && isFocusVisible}
