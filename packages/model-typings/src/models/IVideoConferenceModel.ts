@@ -9,8 +9,9 @@ import type {
 	VideoConferenceStatus,
 	IVoIPVideoConference,
 } from '@rocket.chat/core-typings';
-import type { FindCursor, UpdateOptions, UpdateFilter, UpdateResult, FindOptions } from 'mongodb';
+import type { FindCursor, UpdateOptions, UpdateFilter, UpdateResult, FindOptions, Document } from 'mongodb';
 
+import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 import type { FindPaginated, IBaseModel, InsertionModel } from './IBaseModel';
 
 export interface IVideoConferenceModel extends IBaseModel<VideoConference> {
@@ -100,4 +101,19 @@ export interface IVideoConferenceModel extends IBaseModel<VideoConference> {
 	unsetDiscussionRid(discussionRid: IRoom['_id']): Promise<void>;
 
 	createVoIP(call: InsertionModel<IVoIPVideoConference>): Promise<string | undefined>;
+
+	/** Every open conference that mirrors the call of a federated room. */
+	findActiveFederated<T extends Document = VideoConference, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+
+	/** An open conference mirroring one MatrixRTC session of a federated room. */
+	findOneActiveByFederationSession<
+		T extends Document = VideoConference,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		mrid: string,
+		slotId: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
 }

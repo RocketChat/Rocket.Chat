@@ -9,6 +9,9 @@ jest.mock('./BaseRaw', () => ({
 	},
 }));
 
+// oxlint-disable-next-line import-x/first -- the BaseRaw mock above has to come first
+import { VideoConferenceStatus } from '@rocket.chat/core-typings';
+
 // oxlint-disable-next-line import-x/first -- must be registered before the module under test is loaded
 import { VideoConferenceRaw } from './VideoConference';
 
@@ -238,5 +241,38 @@ describe('VideoConferenceRaw.setMemberFederationById', () => {
 		await model.setMemberFederationById('call-1', 'user-1', federation);
 
 		expect(updateOne).toHaveBeenCalledWith({ '_id': 'call-1', 'users._id': 'user-1' }, { $set: { 'users.$.federation': federation } });
+	});
+});
+
+describe('VideoConferenceRaw federated finders', () => {
+	const setupFinders = () => {
+		const find = jest.fn().mockReturnValue({});
+		const findOne = jest.fn().mockResolvedValue(null);
+		const model = new VideoConferenceRaw({ collection: () => ({}) } as never);
+		Object.defineProperty(model, 'find', { value: find });
+		Object.defineProperty(model, 'findOne', { value: findOne });
+		return { model, find, findOne };
+	};
+
+	// Naming the live statuses is what makes the partial status index eligible.
+	const open = { status: { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] }, endedAt: { $exists: false } };
+
+	it('should list only open conferences that mirror a federated room', () => {
+		const { model, find } = setupFinders();
+
+		model.findActiveFederated({ projection: { federation: 1 } });
+
+		expect(find).toHaveBeenCalledWith({ ...open, 'federation.mrid': { $exists: true } }, { projection: { federation: 1 } });
+	});
+
+	it('should find the open conference of one session, with the order the caller asks for', async () => {
+		const { model, findOne } = setupFinders();
+
+		await model.findOneActiveByFederationSession('!room:remote', 'm.call#ROOM', { sort: { createdAt: -1 } });
+
+		expect(findOne).toHaveBeenCalledWith(
+			{ ...open, 'federation.mrid': '!room:remote', 'federation.slotId': 'm.call#ROOM' },
+			{ sort: { createdAt: -1 } },
+		);
 	});
 });

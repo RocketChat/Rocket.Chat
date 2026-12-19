@@ -10,7 +10,13 @@ import type {
 	VideoConferenceMemberFederation,
 } from '@rocket.chat/core-typings';
 import { VideoConferenceStatus } from '@rocket.chat/core-typings';
-import type { FindPaginated, InsertionModel, IVideoConferenceModel } from '@rocket.chat/model-typings';
+import type {
+	FindPaginated,
+	InsertionModel,
+	IVideoConferenceModel,
+	DocumentWithProjection,
+	FindOptionsWithProjection,
+} from '@rocket.chat/model-typings';
 import type {
 	FindCursor,
 	UpdateOptions,
@@ -20,6 +26,7 @@ import type {
 	Collection,
 	Db,
 	CountDocumentsOptions,
+	Document,
 } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
@@ -445,6 +452,34 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 				endedAt: { $exists: false },
 			},
 			{ projection: { _id: 1, rid: 1, users: 1, providerName: 1 } },
+		);
+	}
+
+	public findActiveFederated<T extends Document = VideoConference, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>(
+			{
+				'status': { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] },
+				'endedAt': { $exists: false },
+				'federation.mrid': { $exists: true },
+			},
+			options,
+		);
+	}
+
+	public findOneActiveByFederationSession<
+		T extends Document = VideoConference,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(mrid: string, slotId: string, options?: O): Promise<DocumentWithProjection<T, O> | null> {
+		return this.findOne<T, O>(
+			{
+				'federation.mrid': mrid,
+				'federation.slotId': slotId,
+				'status': { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] },
+				'endedAt': { $exists: false },
+			},
+			options,
 		);
 	}
 }
