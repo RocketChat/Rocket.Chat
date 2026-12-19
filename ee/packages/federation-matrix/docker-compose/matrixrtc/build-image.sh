@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds the Rocket.Chat image used by rc1 and rc2 from the current checkout.
 #
-# Same steps as tests/scripts/run-integration-tests.sh: a server-only Meteor
-# bundle built into a temp dir outside the repo, then the release-standard
+# Same steps as `yarn build:ci` in apps/meteor (Vite client + server-only Meteor
+# bundle), built into a temp dir outside the repo, then the release-standard
 # target of apps/meteor/.docker/Dockerfile.alpine.
 #
 # Usage: ./build-image.sh [--no-packages] [--tag <image>]
@@ -55,11 +55,24 @@ log "image: $IMAGE"
 
 if [[ "$BUILD_PACKAGES" == true ]]; then
 	log "yarn build (workspace packages)..."
-	(cd "$REPO_ROOT" && yarn build)
+	# Leaves out the experimental native message parser: it would be built for this Mac, which the
+	# Linux image can't load, the server only loads it behind EXPERIMENTAL_NAPI_PARSER, and it needs
+	# Rust 1.88. Only the Meteor app depends on it, and `meteor build` below builds the app.
+	(cd "$REPO_ROOT" && yarn build --filter='!@rocket.chat/meteor' --filter='!@rocket.chat/message-parser-napi')
 fi
 
+# The same steps as `yarn build:ci` in apps/meteor, into BUILD_DIR: the Vite client, the server-only
+# Meteor bundle, then the client's static files next to it, where the image's server serves them from.
+log "vite client build"
+(cd "$REPO_ROOT/apps/meteor" && node vite/buildForServer.mjs)
+
 log "meteor build --server-only -> $BUILD_DIR"
-(cd "$REPO_ROOT/apps/meteor" && METEOR_DISABLE_OPTIMISTIC_CACHING=1 meteor build --server-only --directory "$BUILD_DIR")
+(cd "$REPO_ROOT/apps/meteor" &&
+	METEOR_FORCE_EXCLUDE_ARCHS=web.browser,web.browser.legacy METEOR_DISABLE_OPTIMISTIC_CACHING=1 \
+		meteor build --server-only --directory "$BUILD_DIR")
+mkdir -p "$BUILD_DIR/bundle/programs/client"
+cp -RL "$REPO_ROOT/apps/meteor/_public/." "$BUILD_DIR/bundle/programs/client"
+cp -R "$REPO_ROOT/apps/meteor/vite/dist/bundle" "$BUILD_DIR/bundle/programs/client/"
 log "meteor build done"
 
 # Same base as the Dockerfile's builder stage, so the swapped binaries match the image.
