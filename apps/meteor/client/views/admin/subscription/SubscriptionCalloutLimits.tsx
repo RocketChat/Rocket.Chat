@@ -97,7 +97,7 @@ export const SubscriptionCalloutLimits = () => {
 				<Callout type='danger' title={t('subscription.callout.allPremiumCapabilitiesDisabled')}>
 					<Trans
 						i18nKey='subscription.callout.description.limitsExceeded'
-						count={disable_modules.length}
+						count={invalidate_license.length}
 						values={{ val: invalidate_license.map(toTranslationKey) }}
 					>
 						Your workspace exceeded the <>{invalidate_license.map(toTranslationKey)}</> license limit.
