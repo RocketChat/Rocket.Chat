@@ -16,7 +16,15 @@ const LocalSearchIndexRoomPrompt = ({ canIndexRoom, onIndexRoom, onOpenSettings 
 
 	return (
 		<LocalSearchIndexStatusPanel>
-			<Callout type='info' title={t('E2E_Local_Search_Room_Not_Chosen_Title')} data-qa='local-search-room-prompt'>
+			<Callout
+				type='info'
+				title={
+					<>
+						{t('E2E_Local_Search_Room_Not_Chosen_Title')} <Tag variant='featured'>{t('Experimental')}</Tag>
+					</>
+				}
+				data-qa='local-search-room-prompt'
+			>
 				<LocalSearchIndexRoomPromptBody
 					description={<Text is='p'>{t('E2E_Local_Search_Room_Not_Chosen_Description')}</Text>}
 					actions={
@@ -29,7 +37,6 @@ const LocalSearchIndexRoomPrompt = ({ canIndexRoom, onIndexRoom, onOpenSettings 
 							<Button size='small' variant='secondary' onClick={onOpenSettings}>
 								{t('E2E_Local_Search_Open_Settings')}
 							</Button>
-							<Tag variant='featured'>{t('Experimental')}</Tag>
 						</>
 					}
 				/>
