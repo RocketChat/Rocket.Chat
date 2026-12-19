@@ -64,7 +64,7 @@ export class SettingsRaw extends BaseRaw<ISetting> implements ISettingsModel {
 	): Promise<UpdateResult> {
 		const query = {
 			blocked: { $ne: true },
-			value: { $ne: value },
+			...(!options?.upsert && { value: { $ne: value } }),
 			_id,
 		};
 
