@@ -29,7 +29,11 @@ const lastFailedAt = new Date('2026-11-04T10:00:00.000Z');
 const rocketCat = { _id: 'rocket.cat', username: 'rocket.cat' };
 const alertRoom = { _id: 'security-room', name: 'security' };
 
-const loginAs = (username?: string) => ({ methodArguments: [{ user: username ? { username } : undefined }] }) as ILoginAttempt;
+const loginAs = (username?: string) =>
+	({
+		methodName: 'login',
+		methodArguments: [username ? { user: { username }, password: 'secret' } : { resume: 'token' }],
+	}) as ILoginAttempt;
 
 describe('restrictLoginAttempts', () => {
 	before(async () => {

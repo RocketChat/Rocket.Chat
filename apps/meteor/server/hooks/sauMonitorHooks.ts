@@ -18,7 +18,8 @@ Accounts.onLogin((info: ILoginAttempt) => {
 		return;
 	}
 
-	const resume = getLoginOptions(info)?.resume;
+	const options = getLoginOptions(info);
+	const resume = options && 'resume' in options ? options.resume : undefined;
 	const loginToken = resume ? hashLoginToken(resume) : '';
 	const instanceId = InstanceStatus.id();
 	const clientAddress = info.connection.clientAddress || getHeader(httpHeaders, 'x-real-ip');
