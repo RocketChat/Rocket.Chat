@@ -23,14 +23,25 @@
 		"name": "Rocket.Chat",
 		"url": "https://rocket.chat/"
 	},
-	"main": "index.js",
-	"types": "dist/index.d.ts",
+	"main": "./dist/fuselage.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/fuselage.js"
+		},
+		"./dist/*.js": {
+			"types": "./dist/*.d.ts"
+		},
+		"./dist/*.css": "./dist/*.css",
+		"./dist/fonts/*": "./dist/fonts/*",
+		"./package.json": "./package.json"
+	},
 	"files": [
-		"/dist",
-		"/index.js"
+		"/dist"
 	],
 	"scripts": {
-		"build": "rm -rf dist && vite build --mode development && vite build --mode production && node scripts/check-dist-env.mjs && tsc -p tsconfig.build.json --emitDeclarationOnly",
+		"build": "rm -rf dist && vite build && node scripts/check-dist-env.mjs && tsc -p tsconfig.build.json --emitDeclarationOnly",
 		"build-storybook": "NODE_ENV=production storybook build",
 		"generate:frame-values": "yarn run -T tsx scripts/generate-frame-values.mts",
 		"generate:palette": "yarn run -T tsx scripts/generate-palette.mts",
@@ -40,7 +51,7 @@
 		"lint": "yarn run -T oxlint && yarn run stylelint && yarn generate:frame-values --check && yarn verify:css-hacks:check && yarn verify:selectors:check",
 		"lint:fix": "yarn run -T oxlint --fix && stylelint --fix '**/*.{scss,css}'",
 		"stylelint": "stylelint --allow-empty-input '**/*.{scss,css}'",
-		"start": "vite build --watch --mode development",
+		"start": "vite build --watch",
 		"storybook": "storybook dev -p 6006",
 		"test": "jest",
 		"test:stories": "node scripts/test-stories.mjs",
