@@ -26,6 +26,7 @@ import type { BackgroundEffectsManifest } from '../../lib/video-conference/backg
 import { getBackgroundEffectsCatalogue } from '../../lib/video-conference/backgroundEffectsCatalogue';
 import { videoConfProviders } from '../../lib/videoConfProviders';
 import { API } from '../api';
+import { applyBreakingChanges } from '../ApiClass';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
 const startResponseSchema = ajv.compile<{ data: VideoConferenceInstructions & { providerName: string } }>({
@@ -342,6 +343,7 @@ Members of the conference can join it even without access to the conference's ro
 			200: joinResponseSchema,
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
+			404: validateNotFoundErrorResponse,
 		},
 	},
 	async function action() {
@@ -355,6 +357,9 @@ Members of the conference can join it even without access to the conference's ro
 		// published and clients depend on the status, so moving it belongs to the next major, with
 		// `applyBreakingChanges`.
 		if (!call) {
+			if (applyBreakingChanges) {
+				return API.v1.notFound();
+			}
 			return API.v1.failure('invalid-params');
 		}
 
@@ -366,6 +371,9 @@ Members of the conference can join it even without access to the conference's ro
 			: await canAccessRoomIdAsync(call.rid, userId);
 
 		if (!canAccessConference) {
+			if (applyBreakingChanges) {
+				return API.v1.notFound();
+			}
 			return API.v1.failure('invalid-params');
 		}
 
@@ -430,6 +438,7 @@ API.v1.post(
 			200: cancelResponseSchema,
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
+			404: validateNotFoundErrorResponse,
 		},
 	},
 	async function action() {
@@ -443,10 +452,16 @@ API.v1.post(
 		// published and clients depend on the status, so moving it belongs to the next major, with
 		// `applyBreakingChanges`.
 		if (!call) {
+			if (applyBreakingChanges) {
+				return API.v1.notFound();
+			}
 			return API.v1.failure('invalid-params');
 		}
 
 		if (!(await canAccessRoomIdAsync(call.rid, userId))) {
+			if (applyBreakingChanges) {
+				return API.v1.notFound();
+			}
 			return API.v1.failure('invalid-params');
 		}
 
@@ -1052,6 +1067,7 @@ You must be a member of the conference or have access to the conference's room o
 			200: infoResponseSchema,
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
+			404: validateNotFoundErrorResponse,
 		},
 	},
 	async function action() {
@@ -1064,6 +1080,9 @@ You must be a member of the conference or have access to the conference's room o
 		// published and clients depend on the status, so moving it belongs to the next major, with
 		// `applyBreakingChanges`.
 		if (!call) {
+			if (applyBreakingChanges) {
+				return API.v1.notFound();
+			}
 			return API.v1.failure('invalid-params');
 		}
 
@@ -1253,6 +1272,7 @@ API.v1.get(
 			200: listResponseSchema,
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
+			404: validateNotFoundErrorResponse,
 		},
 	},
 	async function action() {
@@ -1267,6 +1287,9 @@ API.v1.get(
 		// published and clients depend on the status, so moving it belongs to the next major, with
 		// `applyBreakingChanges`.
 		if (!(await canAccessRoomIdAsync(roomId, userId))) {
+			if (applyBreakingChanges) {
+				return API.v1.notFound();
+			}
 			return API.v1.failure('invalid-params');
 		}
 
