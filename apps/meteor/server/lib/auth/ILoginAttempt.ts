@@ -17,10 +17,6 @@ interface ILoginOptions {
 	};
 }
 
-/**
- * The arguments of each Meteor method that runs a login attempt: `login` and `createUser`
- * take an options object, the email-token methods take the token itself.
- */
 type LoginMethodCall =
 	| { methodName: 'resetPassword'; methodArguments: [token: string, newPassword: LoginPassword] }
 	| { methodName: 'verifyEmail'; methodArguments: [token: string] }

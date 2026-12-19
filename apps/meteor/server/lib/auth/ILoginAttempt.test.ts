@@ -120,6 +120,23 @@ describe('isLoginAttempt', () => {
 			expect(isLoginAttempt(attempt({}, { methodArguments: ['token123'] }))).to.be.false;
 		});
 
+		it('rejects a createUser whose options are a string', () => {
+			expect(isLoginAttempt(attempt({}, { methodName: 'createUser', methodArguments: ['admin'] }))).to.be.false;
+		});
+
+		it('rejects a password reset whose new password is a number', () => {
+			expect(isLoginAttempt(attempt({}, { methodName: 'resetPassword', methodArguments: ['reset-token', 42] }))).to.be.false;
+		});
+
+		it('rejects a password reset whose hashed password has no algorithm', () => {
+			const methodArguments = ['reset-token', { digest: 'abc123' }];
+			expect(isLoginAttempt(attempt({}, { methodName: 'resetPassword', methodArguments }))).to.be.false;
+		});
+
+		it('rejects an email verification without the token', () => {
+			expect(isLoginAttempt(attempt({}, { methodName: 'verifyEmail', methodArguments: [] }))).to.be.false;
+		});
+
 		it('rejects a password reset without the new password', () => {
 			expect(isLoginAttempt(attempt({}, { methodName: 'resetPassword', methodArguments: ['reset-token'] }))).to.be.false;
 		});
@@ -187,7 +204,10 @@ describe('isLoginAttempt', () => {
 		});
 
 		it('returns undefined for a password reset', () => {
-			const login = attempt({}, { methodName: 'resetPassword', methodArguments: ['reset-token', 'new-password'] }) as unknown as ILoginAttempt;
+			const login = attempt(
+				{},
+				{ methodName: 'resetPassword', methodArguments: ['reset-token', 'new-password'] },
+			) as unknown as ILoginAttempt;
 			expect(getLoginOptions(login)).to.be.undefined;
 		});
 
