@@ -485,6 +485,7 @@ This endpoint replaces the \`readThreads\` realtime method, which was removed in
 ### Changelog
 | Version      | Description | 
 | ---------------- | ------------|
+| 9.2.0            | Enforces \`Message_MaxAllowedSize\`, rejecting oversized edits with \`error-message-size-exceeded\` |
 | 6.12.0           | Fixed \`customFields\` not updating if \`text\` was unchanged |
 | 6.4.0            | Add previewUrls param       |        
 | 0.49.0           | Added       |`,
