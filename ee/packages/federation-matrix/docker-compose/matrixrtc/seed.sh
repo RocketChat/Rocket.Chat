@@ -44,7 +44,9 @@ find_rc2_room() {
 retry "the DM reaching rc2" 30 find_rc2_room
 log "rc2 room $RC2_RID"
 
-SUB_STATUS="$(api "$RC2" "$CAROL" GET "subscriptions.getOne?roomId=$RC2_RID" | jq -r '.subscription.status // "JOINED"')"
+res="$(api "$RC2" "$CAROL" GET "subscriptions.getOne?roomId=$RC2_RID")"
+# A joined subscription carries no status; a missing subscription is a failure, not a join.
+SUB_STATUS="$(jq -er 'if .subscription then (.subscription.status // "JOINED") else empty end' <<<"$res")" || fail "carol has no subscription on rc2 room $RC2_RID: $res"
 if [[ "$SUB_STATUS" == "INVITED" ]]; then
 	log "carol accepts the invite on rc2"
 	res="$(api "$RC2" "$CAROL" POST rooms.invite "$(jq -nc --arg r "$RC2_RID" '{roomId: $r, action: "accept"}')")"
@@ -53,12 +55,14 @@ else
 	log "carol's subscription on rc2 is $SUB_STATUS"
 fi
 
-# rc1 records the accepted invite as a "user joined" system message.
+# rc1 records the accepted invite as a "user joined" system message, the latest one when carol has just accepted.
 carol_joined_on_rc1() {
 	api "$RC1" "$ALICE" GET "dm.history?roomId=$RC1_RID&count=100" |
 		jq -e --arg u "$CAROL_MXID" '.messages[]? | select(.t == "uj" and .u.username == $u)' >/dev/null
 }
-retry "carol's join reaching rc1" 30 carol_joined_on_rc1
+if [[ "$SUB_STATUS" == "INVITED" ]]; then
+	retry "carol's join reaching rc1" 30 carol_joined_on_rc1
+fi
 log "carol is a member of the DM on rc1"
 
 send() {

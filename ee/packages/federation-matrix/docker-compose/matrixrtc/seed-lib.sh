@@ -34,7 +34,7 @@ api() {
 login() {
 	local base="$1" user="$2" pass="$3" res
 	res="$(api "$base" '' POST login "$(jq -nc --arg u "$user" --arg p "$pass" '{user: $u, password: $p}')")"
-	jq -er '.data | "\(.userId):\(.authToken)"' <<<"$res" || fail "login $user on $base: $res"
+	jq -er '.data | select(.userId and .authToken) | "\(.userId):\(.authToken)"' <<<"$res" || fail "login $user on $base: $res"
 }
 
 ensure_user() {
@@ -67,7 +67,7 @@ retry() {
 require_federation() {
 	local base code
 	for base in "$@"; do
-		code="$(curl -s -o /dev/null -w '%{http_code}' --cacert "$CA_CERT" "$base/_matrix/federation/v1/version" || true)"
+		code="$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' --cacert "$CA_CERT" "$base/_matrix/federation/v1/version" || true)"
 		[[ "$code" == 200 ]] || fail "federation is not active on $base (HTTP $code); an expired or missing licence is the usual cause"
 	done
 }

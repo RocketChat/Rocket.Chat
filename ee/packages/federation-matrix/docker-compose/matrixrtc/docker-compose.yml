@@ -31,7 +31,7 @@ x-rc-env: &rc-env
   NODE_EXTRA_CA_CERTS: /usr/local/share/ca-certificates/rootCA.pem
   LOG_LEVEL: ${RC_LOG_LEVEL:-debug}
   # No REST rate limits, no 2FA prompts on REST logins; also exits on unhandled rejections.
-  TEST_MODE: ${RC_TEST_MODE:-api}
+  TEST_MODE: ${RC_TEST_MODE-api}
   # Outlive traefik's 90s idle timeout so the proxy never reuses a socket the server closed.
   HTTP_SOCKET_TIMEOUT_MS: 120000
   SERVER_DISCOVERY_CACHE_MAX_AGE: 0
@@ -49,7 +49,7 @@ x-rc-env: &rc-env
   OVERWRITE_SETTING_VideoConf_Conference_Window_Enabled: 'true'
   OVERWRITE_SETTING_VideoConf_Default_Provider: livekit
   # ---- MatrixRTC PoC settings ---------------------------------------------------------------
-  # Not registered by the server until the PoC adds them; unknown OVERWRITE_SETTING_ keys are ignored.
+  # MatrixRTC settings, registered by apps/meteor/server/settings/federation-service.ts.
   OVERWRITE_SETTING_Federation_Service_MatrixRTC_Enabled: 'true'
   # -------------------------------------------------------------------------------------------
 
@@ -86,9 +86,10 @@ services:
       - '--entrypoints.websecure.address=:443'
       # Room aliases (#room:server) travel encoded in Matrix paths, e.g. /directory/room/%23room%3Ahs1.
       - '--entrypoints.websecure.http.encodedCharacters.allowEncodedHash=true'
+    # Loopback only: the servers run in API test mode, with an internal test admin.
     ports:
-      - '80:80'
-      - '443:443'
+      - '127.0.0.1:80:80'
+      - '127.0.0.1:443:443'
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./traefik-dynamic.yml:/etc/traefik/dynamic.yml:ro

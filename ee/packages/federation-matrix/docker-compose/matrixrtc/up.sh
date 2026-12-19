@@ -27,9 +27,10 @@ if [[ ! -f .env ]] || ! grep -qE '^LIVEKIT3_API_KEY=.+' .env; then
 	./init-env.sh
 fi
 
-env_value() { grep -E "^$1=" .env | tail -1 | cut -d= -f2-; }
+env_value() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- || true; }
 CA_CERT="$(env_value CERTS_DIR)/ca/rootCA.crt"
-IMAGE="$(env_value RC_IMAGE)"
+# The image compose runs: the shell's RC_IMAGE wins over .env, as in ./build-image.sh.
+IMAGE="${RC_IMAGE:-$(env_value RC_IMAGE)}"
 IMAGE="${IMAGE:-rocketchat/rocket.chat:matrixrtc-poc}"
 
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
@@ -72,7 +73,7 @@ fi
 # Federation and the LiveKit provider are enterprise modules: without a valid licence the server
 # answers its federation API with 403 and never registers the LiveKit settings.
 for h in rc1 rc2; do
-	code="$(curl -s -o /dev/null -w '%{http_code}' --cacert "$CA_CERT" "https://$h/_matrix/federation/v1/version" || true)"
+	code="$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' --cacert "$CA_CERT" "https://$h/_matrix/federation/v1/version" || true)"
 	if [[ "$code" == 200 ]]; then
 		echo "federation on $h: enabled"
 	else

@@ -15,7 +15,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const root = path.resolve(process.argv[2] || '');
+if (!process.argv[2]) {
+	console.error('usage: node fix-bundle-natives.js <bundle>/programs/server/npm/node_modules');
+	process.exit(1);
+}
+const root = path.resolve(process.argv[2]);
 if (!fs.existsSync(root)) {
 	console.error(`not found: ${root}`);
 	process.exit(1);
@@ -82,24 +86,7 @@ const parentOf = ({ dir, pkg }) => {
 	return candidates.find((p) => p.pkg.optionalDependencies[pkg.name] === pkg.version) || candidates[0];
 };
 
-const work = new Map(); // parent dir -> { parent, nodeModulesDir, foreign: [] }
-for (const f of foreign) {
-	const parent = parentOf(f);
-	if (!parent) {
-		console.warn(`fix-bundle-natives: no parent found for ${f.pkg.name}, left as is`);
-		continue;
-	}
-	const nodeModulesDir = f.dir.slice(0, f.dir.length - f.pkg.name.length - 1);
-	const key = `${parent.dir}|${nodeModulesDir}`;
-	if (!work.has(key)) {
-		work.set(key, { parent, nodeModulesDir, foreign: [] });
-	}
-	work.get(key).foreign.push(f);
-}
-
-for (const { parent, nodeModulesDir, foreign: list } of work.values()) {
-	const spec = `${parent.pkg.name}@${parent.pkg.version}`;
-	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'natives-'));
+function replaceNatives(spec, tmp, nodeModulesDir, list) {
 	console.log(`fix-bundle-natives: ${spec}: replacing ${list.map((f) => f.pkg.name).join(', ')}`);
 	execFileSync(
 		'npm',
@@ -133,6 +120,10 @@ for (const { parent, nodeModulesDir, foreign: list } of work.values()) {
 		}
 	};
 	collect(path.join(tmp, 'node_modules'));
+	if (fresh.length === 0) {
+		// The originals stay: the bundle without them would fail just the same, and with no clue why.
+		throw new Error(`fix-bundle-natives: ${spec} installs no package for ${process.platform}-${process.arch}-${libc}`);
+	}
 
 	for (const { dir, pkg } of fresh) {
 		const target = path.join(nodeModulesDir, pkg.name);
@@ -145,5 +136,29 @@ for (const { parent, nodeModulesDir, foreign: list } of work.values()) {
 		fs.rmSync(f.dir, { recursive: true, force: true });
 		console.log(`fix-bundle-natives:   - ${f.pkg.name}@${f.pkg.version}`);
 	}
-	fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+const work = new Map(); // parent dir -> { parent, nodeModulesDir, foreign: [] }
+for (const f of foreign) {
+	const parent = parentOf(f);
+	if (!parent) {
+		// Left in place, it would fail on the first require in the image.
+		throw new Error(`fix-bundle-natives: no parent found for ${f.pkg.name}`);
+	}
+	const nodeModulesDir = f.dir.slice(0, f.dir.length - f.pkg.name.length - 1);
+	const key = `${parent.dir}|${nodeModulesDir}`;
+	if (!work.has(key)) {
+		work.set(key, { parent, nodeModulesDir, foreign: [] });
+	}
+	work.get(key).foreign.push(f);
+}
+
+for (const { parent, nodeModulesDir, foreign: list } of work.values()) {
+	const spec = `${parent.pkg.name}@${parent.pkg.version}`;
+	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'natives-'));
+	try {
+		replaceNatives(spec, tmp, nodeModulesDir, list);
+	} finally {
+		fs.rmSync(tmp, { recursive: true, force: true });
+	}
 }

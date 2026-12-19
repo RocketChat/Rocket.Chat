@@ -24,16 +24,18 @@ IMAGE=""
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 		--no-packages) BUILD_PACKAGES=false; shift ;;
-		--tag) IMAGE="$2"; shift 2 ;;
+		--tag) [[ -n "${2:-}" && "$2" != -* ]] || { echo "--tag needs an image name" >&2; exit 1; }; IMAGE="$2"; shift 2 ;;
 		-h|--help) sed -n '2,14p' "$0"; exit 0 ;;
 		*) echo "Unknown option: $1" >&2; exit 1 ;;
 	esac
 done
 
+# The image compose runs: the shell's RC_IMAGE wins over .env, as in ./up.sh.
+IMAGE="${IMAGE:-${RC_IMAGE:-}}"
 if [[ -z "$IMAGE" && -f "$SCRIPT_DIR/.env" ]]; then
 	IMAGE="$(grep -E '^RC_IMAGE=' "$SCRIPT_DIR/.env" | tail -1 | cut -d= -f2- || true)"
 fi
-IMAGE="${IMAGE:-${RC_IMAGE:-$DEFAULT_IMAGE}}"
+IMAGE="${IMAGE:-$DEFAULT_IMAGE}"
 
 command -v meteor >/dev/null || { echo "meteor not found in PATH" >&2; exit 1; }
 command -v docker >/dev/null || { echo "docker not found in PATH" >&2; exit 1; }
@@ -49,8 +51,8 @@ trap 'rm -rf "$BUILD_DIR"' EXIT
 log "repo:  $REPO_ROOT"
 GIT_HEAD="$(git -C "$REPO_ROOT" rev-parse HEAD)"
 log "HEAD:  $(git -C "$REPO_ROOT" log -1 --format='%h %s' "$GIT_HEAD")"
-DIRTY="$(git -C "$REPO_ROOT" status --porcelain --untracked-files=no | wc -l | tr -d ' ')"
-log "dirty tracked files: $DIRTY (the bundle includes uncommitted changes)"
+DIRTY="$(git -C "$REPO_ROOT" status --porcelain | wc -l | tr -d ' ')"
+log "uncommitted files: $DIRTY (the bundle includes them)"
 log "image: $IMAGE"
 
 if [[ "$BUILD_PACKAGES" == true ]]; then

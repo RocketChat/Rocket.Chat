@@ -18,6 +18,10 @@ SRC_ENV="$SRC_DIR/.env"
 CERTS_DIR="$SRC_DIR/traefik/certs"
 
 [[ -f "$SRC_ENV" ]] || { echo "not found: $SRC_ENV" >&2; exit 1; }
+# Compose reads CERTS_DIR from this directory, so a relative checkout path is made absolute.
+SRC_DIR="$(cd "$SRC_DIR" && pwd)"
+SRC_ENV="$SRC_DIR/.env"
+CERTS_DIR="$SRC_DIR/traefik/certs"
 for f in ca/rootCA.crt rc1.pem rc1-key.pem rc2.pem rc2-key.pem hs1.pem hs1-key.pem element.pem element-key.pem; do
 	[[ -f "$CERTS_DIR/$f" ]] || { echo "missing certificate: $CERTS_DIR/$f" >&2; exit 1; }
 done
@@ -39,28 +43,53 @@ set_var() {
 		grep -vE "^$name=" "$ENV_FILE" > "$ENV_FILE.tmp" || true
 		mv "$ENV_FILE.tmp" "$ENV_FILE"
 	fi
+	# A hand-edited .env may lack its final newline, which would join this assignment to the last one.
+	if [[ -s "$ENV_FILE" && -n "$(tail -c1 "$ENV_FILE")" ]]; then
+		echo >> "$ENV_FILE"
+	fi
 	printf '%s=%s\n' "$name" "$value" >> "$ENV_FILE"
 	echo "  set       $name"
 }
 
+# For values that follow from this run's arguments: a different checkout replaces the one recorded.
+replace_var() {
+	local name="$1" value="$2"
+	if grep -qxF "$name=$value" "$ENV_FILE"; then
+		echo "  kept      $name"
+		return
+	fi
+	grep -vE "^$name=" "$ENV_FILE" > "$ENV_FILE.tmp" || true
+	mv "$ENV_FILE.tmp" "$ENV_FILE"
+	set_var "$name" "$value"
+}
+
 copy_var() {
 	local name="$1" value
-	value="$(grep -E "^$name=" "$SRC_ENV" | tail -1 | cut -d= -f2-)"
+	if has_var "$name"; then
+		echo "  kept      $name"
+		return
+	fi
+	value="$(grep -E "^$name=" "$SRC_ENV" | tail -1 | cut -d= -f2- || true)"
 	[[ -n "$value" ]] || { echo "  MISSING   $name (not set in $SRC_ENV)" >&2; return 1; }
 	set_var "$name" "$value"
 }
 
 echo "Writing $ENV_FILE"
-set_var CERTS_DIR "$CERTS_DIR"
+replace_var CERTS_DIR "$CERTS_DIR"
 set_var RC_IMAGE "rocketchat/rocket.chat:matrixrtc-poc"
 copy_var ENTERPRISE_LICENSE_RC1
 copy_var ENTERPRISE_LICENSE_RC2
 copy_var MATRIX_SIGNING_KEY_RC1
 copy_var MATRIX_SIGNING_KEY_RC2
-# Hex only, so the values need no quoting inside LiveKit's YAML config.
-set_var LIVEKIT1_API_KEY "APIrc1$(openssl rand -hex 6)"
-set_var LIVEKIT1_API_SECRET "$(openssl rand -hex 24)"
-set_var LIVEKIT2_API_KEY "APIrc2$(openssl rand -hex 6)"
-set_var LIVEKIT2_API_SECRET "$(openssl rand -hex 24)"
-set_var LIVEKIT3_API_KEY "APIhs1$(openssl rand -hex 6)"
-set_var LIVEKIT3_API_SECRET "$(openssl rand -hex 24)"
+# Hex only, so the values need no quoting inside LiveKit's YAML config. Generated into variables first, so a failing
+# openssl stops the script instead of writing a broken value.
+set_livekit_keys() {
+	local n="$1" prefix="$2" key secret
+	key="$prefix$(openssl rand -hex 6)"
+	secret="$(openssl rand -hex 24)"
+	set_var "LIVEKIT${n}_API_KEY" "$key"
+	set_var "LIVEKIT${n}_API_SECRET" "$secret"
+}
+set_livekit_keys 1 APIrc1
+set_livekit_keys 2 APIrc2
+set_livekit_keys 3 APIhs1
