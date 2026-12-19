@@ -21,7 +21,7 @@
 	"dependencies": {
 		"@rocket.chat/models": "workspace:^",
 		"@rocket.chat/patch-injection": "workspace:^",
-		"mongodb": "6.16.0"
+		"mongodb": "7.8.0"
 	},
 	"devDependencies": {
 		"@rocket.chat/jest-presets": "workspace:~",
