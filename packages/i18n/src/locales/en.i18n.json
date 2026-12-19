@@ -2417,6 +2417,8 @@
   "E2E_indecipherable": "This message is end-to-end encrypted and cannot be decrypted due to multiple room key resets",
   "E2E_Invalid_Key": "No E2E encryption key found for this room",
   "E2E_Key_Error": "This message is end-to-end encrypted and cannot be decrypted due to incorrect encryption key",
+  "E2E_key_decode_failed": "Wasn't possible to decode your encryption key to be imported.",
+  "E2E_password_wrong_click_to_retry": "Your encryption password seems wrong. Click here to try again.",
   "E2E_key_reset_email": "E2E key reset notification",
   "E2E_message_encrypted_placeholder": "This message is end-to-end encrypted. To view it, you must enter your encryption key in your account settings.",
   "E2E_password_request_text": "To access your encrypted channels and direct messages, enter your encryption password. This is not stored on the server, so you’ll need to use it on every device.",
