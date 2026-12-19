@@ -56,6 +56,14 @@ describe('isLoginAttempt', () => {
 			expect(isLoginAttempt(attempt({}, { methodName: 'resetPassword', methodArguments: ['reset-token', 'new-password'] }))).to.be.true;
 		});
 
+		it('accepts a password reset with a hashed new password', () => {
+			expect(isLoginAttempt(attempt({}, { methodName: 'resetPassword', methodArguments: ['reset-token', password] }))).to.be.true;
+		});
+
+		it('accepts a createUser with its options', () => {
+			expect(isLoginAttempt(attempt({ username: 'admin', email: 'a@b.com', password }, { methodName: 'createUser' }))).to.be.true;
+		});
+
 		it('accepts an email verification with token', () => {
 			expect(isLoginAttempt(attempt({}, { methodName: 'verifyEmail', methodArguments: ['verify-token'] }))).to.be.true;
 		});
@@ -95,6 +103,32 @@ describe('isLoginAttempt', () => {
 		});
 	});
 
+	describe('arguments per method', () => {
+		it('rejects an unknown method', () => {
+			expect(isLoginAttempt(attempt({ resume: 'token123' }, { methodName: 'somethingElse' }))).to.be.false;
+		});
+
+		it('rejects a login whose options are a string', () => {
+			expect(isLoginAttempt(attempt({}, { methodArguments: ['token123'] }))).to.be.false;
+		});
+
+		it('rejects a password reset without the new password', () => {
+			expect(isLoginAttempt(attempt({}, { methodName: 'resetPassword', methodArguments: ['reset-token'] }))).to.be.false;
+		});
+
+		it('rejects a password reset whose token is an operator object', () => {
+			expect(isLoginAttempt(attempt({}, { methodName: 'resetPassword', methodArguments: [{ $ne: '' }, 'new-password'] }))).to.be.false;
+		});
+
+		it('rejects an email verification whose token is an operator object', () => {
+			expect(isLoginAttempt(attempt({}, { methodName: 'verifyEmail', methodArguments: [{ $ne: '' }] }))).to.be.false;
+		});
+
+		it('rejects an email verification with extra arguments', () => {
+			expect(isLoginAttempt(attempt({}, { methodName: 'verifyEmail', methodArguments: ['verify-token', 'extra'] }))).to.be.false;
+		});
+	});
+
 	describe('structural validation', () => {
 		for (const field of ['type', 'allowed', 'methodName', 'methodArguments', 'connection']) {
 			it(`rejects a payload missing ${field}`, () => {
@@ -103,7 +137,7 @@ describe('isLoginAttempt', () => {
 			});
 		}
 
-		it('rejects a non-string, non-object method argument', () => {
+		it('rejects a non-object login argument', () => {
 			expect(isLoginAttempt(attempt({}, { methodArguments: [42] }))).to.be.false;
 		});
 
@@ -145,7 +179,12 @@ describe('isLoginAttempt', () => {
 		});
 
 		it('returns undefined for a password reset', () => {
-			const login = attempt({}, { methodArguments: ['reset-token', 'new-password'] }) as unknown as ILoginAttempt;
+			const login = attempt({}, { methodName: 'resetPassword', methodArguments: ['reset-token', 'new-password'] }) as unknown as ILoginAttempt;
+			expect(getLoginOptions(login)).to.be.undefined;
+		});
+
+		it('returns undefined for an email verification', () => {
+			const login = attempt({}, { methodName: 'verifyEmail', methodArguments: ['verify-token'] }) as unknown as ILoginAttempt;
 			expect(getLoginOptions(login)).to.be.undefined;
 		});
 	});

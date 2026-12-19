@@ -2,9 +2,11 @@ import type { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
 import Ajv from 'ajv';
 
-export interface IMethodArgument {
+type LoginPassword = string | { digest: string; algorithm: string };
+
+interface ILoginOptions {
 	user?: { username?: string; email?: string };
-	password?: string | { digest: string; algorithm: string };
+	password?: LoginPassword;
 	resume?: string;
 
 	cas?: boolean | { credentialToken: string };
@@ -15,34 +17,56 @@ export interface IMethodArgument {
 	};
 }
 
-interface ILoginAttemptBase {
+/**
+ * The arguments of each Meteor method that runs a login attempt: `login` and `createUser`
+ * take an options object, the email-token methods take the token itself.
+ */
+type LoginMethodCall =
+	| { methodName: 'resetPassword'; methodArguments: [token: string, newPassword: LoginPassword] }
+	| { methodName: 'verifyEmail'; methodArguments: [token: string] }
+	| { methodName: 'login' | 'createUser'; methodArguments: [options: ILoginOptions] };
+
+type ILoginAttemptBase = LoginMethodCall & {
 	type: string;
-	methodName: string;
-	methodArguments: (IMethodArgument | string)[];
 	connection: IMethodConnection;
 	error?: ClientSafeError;
-}
+};
 
-interface IAllowedLoginAttempt extends ILoginAttemptBase {
+type IAllowedLoginAttempt = ILoginAttemptBase & {
 	allowed: true;
 	user: IUser;
-}
+};
 
-interface IRejectedLoginAttempt extends ILoginAttemptBase {
+type IRejectedLoginAttempt = ILoginAttemptBase & {
 	allowed: false;
 	user?: IUser;
-}
+};
 
 export type ILoginAttempt = IAllowedLoginAttempt | IRejectedLoginAttempt;
 
 /**
- * The options the client sent to log in, or `undefined` for token flows such as
- * `resetPassword` and `verifyEmail`, whose arguments are plain strings.
+ * The options the client sent to log in, or `undefined` for the email-token methods, which send none.
  */
-export const getLoginOptions = (login: ILoginAttempt): IMethodArgument | undefined => {
-	const [options] = login.methodArguments;
-	return typeof options === 'object' ? options : undefined;
+export const getLoginOptions = (login: ILoginAttempt): ILoginOptions | undefined => {
+	if (login.methodName === 'resetPassword' || login.methodName === 'verifyEmail') {
+		return undefined;
+	}
+	return login.methodArguments[0];
 };
+
+const passwordSchema = {
+	oneOf: [
+		{ type: 'string' },
+		{
+			type: 'object',
+			properties: {
+				digest: { type: 'string' },
+				algorithm: { type: 'string' },
+			},
+			required: ['digest', 'algorithm'],
+		},
+	],
+} as const;
 
 const methodArgumentSchema = {
 	type: 'object',
@@ -56,20 +80,7 @@ const methodArgumentSchema = {
 			additionalProperties: false,
 			nullable: true,
 		},
-		password: {
-			oneOf: [
-				{ type: 'null' },
-				{ type: 'string' },
-				{
-					type: 'object',
-					properties: {
-						digest: { type: 'string' },
-						algorithm: { type: 'string' },
-					},
-					required: ['digest', 'algorithm'],
-				},
-			],
-		},
+		password: { oneOf: [{ type: 'null' }, ...passwordSchema.oneOf] },
 		resume: { type: 'string', nullable: true },
 		cas: {
 			oneOf: [
@@ -96,19 +107,14 @@ const methodArgumentSchema = {
 		},
 	},
 	additionalProperties: true,
-};
+} as const;
 
 const loginAttemptSchema = {
 	type: 'object',
 	properties: {
 		type: { type: 'string' },
 		allowed: { type: 'boolean' },
-		methodName: { type: 'string' },
-		methodArguments: {
-			type: 'array',
-			items: { anyOf: [{ type: 'string' }, methodArgumentSchema] },
-			minItems: 1,
-		},
+		methodName: { enum: ['login', 'createUser', 'resetPassword', 'verifyEmail'] },
 		connection: {
 			type: 'object',
 			properties: {
@@ -119,8 +125,28 @@ const loginAttemptSchema = {
 	},
 	required: ['type', 'allowed', 'methodName', 'methodArguments', 'connection'],
 	additionalProperties: true,
-	if: { properties: { allowed: { const: true } } },
-	then: { required: ['user'] },
+	allOf: [
+		{
+			if: { properties: { allowed: { const: true } } },
+			then: { required: ['user'] },
+		},
+		{
+			if: { properties: { methodName: { const: 'resetPassword' } } },
+			then: {
+				properties: {
+					methodArguments: { type: 'array', items: [{ type: 'string' }, passwordSchema], minItems: 2, additionalItems: false },
+				},
+			},
+		},
+		{
+			if: { properties: { methodName: { const: 'verifyEmail' } } },
+			then: { properties: { methodArguments: { type: 'array', items: [{ type: 'string' }], minItems: 1, additionalItems: false } } },
+		},
+		{
+			if: { properties: { methodName: { enum: ['login', 'createUser'] } } },
+			then: { properties: { methodArguments: { type: 'array', items: methodArgumentSchema, minItems: 1 } } },
+		},
+	],
 } as const;
 
 const ajv = new Ajv({ coerceTypes: false });
