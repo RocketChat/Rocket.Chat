@@ -29,7 +29,7 @@ export const detectEmoji = (text: string): DetectedEmoji[] => {
 		name: span.title,
 		className: span.className,
 		image: span.style.backgroundImage || undefined,
-		content: span.innerText,
+		content: span.textContent || '',
 	}));
 
 	if (cache.size >= MAX_CACHED_TEXTS) {
