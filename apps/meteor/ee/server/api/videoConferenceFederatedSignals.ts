@@ -30,8 +30,8 @@ const reactionBodySchema = ajv.compile<{ callId: string; emoji: string }>({
 	type: 'object',
 	properties: {
 		callId: { type: 'string', minLength: 1 },
-		// One emoji, with whatever modifiers and joiners it is written with.
-		emoji: { type: 'string', minLength: 1, maxLength: 32 },
+		// Meant for one emoji with its modifiers and joiners; only the length is checked, as other servers do.
+		emoji: { type: 'string', minLength: 1, maxLength: 32, pattern: '\\S' },
 	},
 	required: ['callId', 'emoji'],
 	additionalProperties: false,

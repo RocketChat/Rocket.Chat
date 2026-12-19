@@ -1,6 +1,7 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IUser } from '@rocket.chat/core-typings';
+import { VideoConferenceStatus } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -64,10 +65,19 @@ describe('federated hands and reactions', () => {
 		expect(sendRTCReaction.firstCall.args).to.deep.equal([federatedCall, user, '🎉']);
 	});
 
-	it('refuses a call that is not running, telling nobody', async () => {
+	it('refuses a call that has ended, telling nobody', async () => {
 		findOneById.resolves({ ...federatedCall, endedAt: new Date() });
 
 		expect(await sendFederatedHand('call', user, true)).to.deep.equal({ error: 'error-videoconf-invalid-call' });
+		expect(sendRTCHand.called).to.be.false;
+	});
+
+	it('refuses a call whose status says it is over, even without an end date, telling nobody', async () => {
+		for (const status of [VideoConferenceStatus.EXPIRED, VideoConferenceStatus.ENDED, VideoConferenceStatus.DECLINED]) {
+			findOneById.resolves({ ...federatedCall, status });
+
+			expect(await sendFederatedHand('call', user, true)).to.deep.equal({ error: 'error-videoconf-invalid-call' });
+		}
 		expect(sendRTCHand.called).to.be.false;
 	});
 
@@ -83,6 +93,7 @@ describe('federated hands and reactions', () => {
 		findOneById.resolves({ ...federatedCall, federation: undefined });
 
 		expect(await sendFederatedHand('call', user, true)).to.deep.equal({ error: 'error-videoconf-not-federated' });
+		expect(sendRTCHand.called).to.be.false;
 	});
 
 	it('reports a hand the other homeservers could not be told about', async () => {

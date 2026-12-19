@@ -144,6 +144,15 @@ describe('getCallConfig', () => {
 		beforeEach(() => {
 			findOneById.resolves(federatedCall);
 			joinRTCSession.resolves(membership);
+			settingsGet.withArgs('Federation_Service_MatrixRTC_Enabled').returns(true);
+		});
+
+		it('announces nothing and mints nothing while calls in federated rooms are off', async () => {
+			settingsGet.withArgs('Federation_Service_MatrixRTC_Enabled').returns(false);
+
+			expect(await getCallConfig('call', user)).to.deep.equal({ error: 'error-videoconf-federation-disabled' });
+			expect(joinRTCSession.called).to.be.false;
+			expect(createLiveKitAccessToken.called).to.be.false;
 		});
 
 		it("hands the member this server's SFU, in the session's room, publishing as their membership says", async () => {

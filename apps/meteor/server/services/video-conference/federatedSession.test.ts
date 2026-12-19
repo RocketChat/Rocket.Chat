@@ -144,6 +144,9 @@ describe('VideoConfService: this server members in a federated conference', () =
 
 			await service.addUser('call1', 'joiner');
 
+			expect(FederationMatrixMock.joinRTCSession.calledOnce).to.be.true;
+			expect(FederationMatrixMock.joinRTCSession.firstCall.args[0]).to.include({ _id: 'call1' });
+			expect(FederationMatrixMock.joinRTCSession.firstCall.args[1]).to.include({ _id: 'joiner' });
 			expect(VideoConferenceModelMock.setUserJoinedById.calledOnce).to.be.true;
 		});
 

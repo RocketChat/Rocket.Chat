@@ -68,8 +68,8 @@ export interface IVideoConfService {
 	setMemberFederation(callId: VideoConference['_id'], uid: IUser['_id'], federation: VideoConferenceMemberFederation): Promise<void>;
 	/**
 	 * Mirrors a federated room's MatrixRTC session in its conference: starts one for members of other servers when none
-	 * is running, and joins them to and leaves them from the roster as their memberships come and go. Returns the
-	 * conference, if there is one.
+	 * is running and calls in federated rooms are on, and joins them to and leaves them from the roster as their
+	 * memberships come and go. Returns the conference, if there is one.
 	 */
 	syncFederatedSession(rid: IRoom['_id'], session: VideoConferenceFederation): Promise<VideoConference['_id'] | undefined>;
 	/** Forgets the MatrixRTC memberships that ran out, and lets the conferences they were in follow. */

@@ -1610,7 +1610,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		emoji: string,
 		reactionId: string,
 	): Promise<void> {
-		void api.broadcast('video-conference.reaction', { callId, uid, emoji, reactionId });
+		await api.broadcast('video-conference.reaction', { callId, uid, emoji, reactionId });
 	}
 
 	public async ringFromFederation(callId: VideoConference['_id'], callerId: IUser['_id'], uids: IUser['_id'][]): Promise<void> {

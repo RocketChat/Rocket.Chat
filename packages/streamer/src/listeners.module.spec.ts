@@ -65,11 +65,21 @@ describe('ListenersModule', () => {
 			expect(emit).toHaveBeenCalledWith('call1/updated', [], undefined, false);
 		});
 
+		it('delivers video-conference.reaction to this instance only', () => {
+			const emit = jest.spyOn(notifications.streamVideoConference, '_emit');
+
+			fire('video-conference.reaction', { callId: 'call1', uid: 'user1', emoji: '🎉', reactionId: '$reaction' });
+
+			expect(emit).toHaveBeenCalledTimes(1);
+			expect(emit).toHaveBeenCalledWith('call1/reaction', [{ uid: 'user1', emoji: '🎉', reactionId: '$reaction' }], undefined, false);
+		});
+
 		it('does not relay video conference events to other processes', () => {
 			const broadcast = jest.mocked(api.broadcast);
 
 			fire('room.video-conference', { rid: 'room1', callId: 'call1' });
 			fire('video-conference.updated', { callId: 'call1' });
+			fire('video-conference.reaction', { callId: 'call1', uid: 'user1', emoji: '🎉', reactionId: '$reaction' });
 
 			expect(broadcast).not.toHaveBeenCalled();
 		});

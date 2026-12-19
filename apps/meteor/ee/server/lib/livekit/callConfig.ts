@@ -24,6 +24,7 @@ export type CallConfigError =
 	| 'error-videoconf-livekit-not-licensed'
 	| 'error-videoconf-livekit-not-configured'
 	| 'error-videoconf-livekit-token-failed'
+	| 'error-videoconf-federation-disabled'
 	| 'error-videoconf-federation-failed';
 
 export type CallConfigResult = { config: CallConfig } | { error: CallConfigError };
@@ -112,6 +113,10 @@ export async function getCallConfig(callId: string, user: IUser): Promise<CallCo
 	}
 
 	if (call.federation) {
+		if (!settings.get<boolean>('Federation_Service_MatrixRTC_Enabled')) {
+			return { error: 'error-videoconf-federation-disabled' };
+		}
+
 		return getFederatedCallConfig(call, call.federation, user);
 	}
 

@@ -51,14 +51,18 @@ const withDisplayName = (callUrl: string, displayName?: string): string => {
 /**
  * Whether the call's chat lives in a thread off the call message, rather than in the room itself.
  *
- * Has to give the same answer as `VideoConfService.chatLivesInAThread`, which asks the same two settings:
- * disagree and the panel is titled "Thread in …" over a thread nobody is subscribed to. The call window is
- * required here on top of those two, which the server does not ask — it cannot change the answer, since this
- * only runs inside that window. See [the feature
+ * Has to give the same answer as `VideoConfService.chatLivesInAThread`, which asks the same two settings and whether
+ * the call is federated: disagree and the panel is titled "Thread in …" over a thread nobody is subscribed to. The
+ * call window is required here on top of those, which the server does not ask — it cannot change the answer, since
+ * this only runs inside that window. See [the feature
  * doc](../../../../../../docs/features/video-conference-persistent-chat/README.md#the-setting).
  */
-const chatLivesInAThread = (isPersistentChatEnabled: boolean, isCallWindowEnabled: boolean, chatMode: PersistentChatMode): boolean =>
-	isPersistentChatEnabled && isCallWindowEnabled && chatMode === 'thread';
+const chatLivesInAThread = (
+	isFederated: boolean,
+	isPersistentChatEnabled: boolean,
+	isCallWindowEnabled: boolean,
+	chatMode: PersistentChatMode,
+): boolean => !isFederated && isPersistentChatEnabled && isCallWindowEnabled && chatMode === 'thread';
 
 const describeCall = (
 	info: Serialized<OperationResult<'GET', '/v1/video-conference.info'>> | undefined,
@@ -212,8 +216,7 @@ export const useConferenceEmbedded = (callId: string) => {
 		return { ...info.chatAccess, members: members.filter(({ _id }) => missing.has(_id)) };
 	}, [info, members]);
 
-	// A federated call's message stays on this server, so a thread off it would never reach the other servers.
-	const isThreadedChat = !info?.federation && chatLivesInAThread(isPersistentChatEnabled, isCallWindowEnabled, chatMode);
+	const isThreadedChat = chatLivesInAThread(Boolean(info?.federation), isPersistentChatEnabled, isCallWindowEnabled, chatMode);
 
 	// Joining is the user's decision, made on the preflight screen, because it is what turns their mic and camera
 	// choices into the provider's URL — and what marks them as present. So nothing here asks for it.
