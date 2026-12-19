@@ -1,31 +1,21 @@
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { composerDraftStorage } from '../../../../../lib/composerDraftStorage';
+
 // While `draftPending` is true the draft of the room is still being fetched: nothing is saved over it, and it is returned as `lateDraft` when it arrives.
 export const useDraft = (rid: string, serverDraft?: string, tmid?: string, threadExists = true, draftPending = false) => {
 	const storageKey = `messagebox_${rid}${tmid ? `-${tmid}` : ''}`;
 	const saveDraft = useEndpoint('POST', '/v1/rooms.saveDraft');
 
-	const pendingKey = `${storageKey}_pending`;
-
-	const setLocalDraft = useCallback(
-		(value?: string) => {
-			if (value) {
-				localStorage.setItem(storageKey, value);
-			} else {
-				localStorage.removeItem(storageKey);
-				localStorage.removeItem(pendingKey);
-			}
-		},
-		[storageKey, pendingKey],
-	);
+	const setLocalDraft = useCallback((value?: string) => composerDraftStorage.write(storageKey, value), [storageKey]);
 
 	const draftRef = useRef<string | null>(null);
 	// Text typed while the server draft was pending is newer than the server draft that is still stale on a later visit.
 	// It is flushed on leave, so the marker does not outlive it.
 	const [initialValue] = useState(() => {
-		const local = localStorage.getItem(storageKey);
-		if (local && localStorage.getItem(pendingKey)) {
+		const { text: local, pending } = composerDraftStorage.read(storageKey);
+		if (local && pending) {
 			draftRef.current = local;
 			return local;
 		}
@@ -65,13 +55,9 @@ export const useDraft = (rid: string, serverDraft?: string, tmid?: string, threa
 		(value: string) => {
 			draftRef.current = value;
 			setLocalDraft(value);
-			if (value && draftPendingRef.current) {
-				localStorage.setItem(pendingKey, '1');
-			} else {
-				localStorage.removeItem(pendingKey);
-			}
+			composerDraftStorage.markPending(storageKey, !!value && draftPendingRef.current);
 		},
-		[setLocalDraft, pendingKey],
+		[setLocalDraft, storageKey],
 	);
 
 	const flushDraft = useCallback(
