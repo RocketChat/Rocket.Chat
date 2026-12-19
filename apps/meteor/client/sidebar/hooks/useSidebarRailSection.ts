@@ -1,5 +1,5 @@
 import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
-import { useFeaturePreview } from '@rocket.chat/ui-client';
+import { useEmbeddedLayout, useFeaturePreview } from '@rocket.chat/ui-client';
 import { useLayout } from '@rocket.chat/ui-contexts';
 
 import { useOmnichannelEnabled } from '../../views/omnichannel/hooks/useOmnichannelEnabled';
@@ -15,9 +15,9 @@ export const useSidebarRailSection = () => {
 	const secondarySidebarEnabled = useFeaturePreview('secondarySidebar');
 	const omnichannelEnabled = useOmnichannelEnabled();
 	const {
-		isEmbedded,
 		sidebar: { shouldToggle },
 	} = useLayout();
+	const isEmbedded = useEmbeddedLayout();
 	const [storedSection, setSection] = useLocalStorage<SidebarRailSection>('sidebarRail.section', 'inbox');
 
 	const available = railEnabled && !secondarySidebarEnabled && !isEmbedded && !shouldToggle;
