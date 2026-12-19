@@ -466,6 +466,9 @@ export const createEmailSettings = () =>
 			await this.add('Offline_Message_Use_DeepLink', true, {
 				type: 'boolean',
 			});
+			await this.add('Offline_Message_Delay_After_Push', 0, {
+				type: 'int',
+			});
 		});
 
 		await this.section('Invitation', async function () {
