@@ -15,6 +15,10 @@ x-rc-common: &rc-common
       condition: service_healthy
   volumes:
     - ${CERTS_DIR:?set CERTS_DIR in .env}/ca/rootCA.crt:/usr/local/share/ca-certificates/rootCA.pem:ro
+  # Names Docker does not know fail at once instead of waiting on the host's resolver: the SDK's server discovery
+  # asks for a CNAME of each peer, which Docker Desktop takes 10 s to fail, past the SDK's 5 s reachability check.
+  dns: ['127.0.0.1']
+  dns_opt: ['timeout:1', 'attempts:1']
   healthcheck:
     test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/health >/dev/null 2>&1 || exit 1']
     interval: 10s
@@ -31,6 +35,8 @@ x-rc-env: &rc-env
   # Outlive traefik's 90s idle timeout so the proxy never reuses a socket the server closed.
   HTTP_SOCKET_TIMEOUT_MS: 120000
   SERVER_DISCOVERY_CACHE_MAX_AGE: 0
+  # Lookups of Rocket.Chat Cloud, unreachable here, must not hold up the lookups federation makes.
+  UV_THREADPOOL_SIZE: 32
   # Test fixture admin, as in docker-compose.test.yml.
   ADMIN_USERNAME: admin
   ADMIN_PASS: admin
