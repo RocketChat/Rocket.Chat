@@ -16,6 +16,7 @@ import { useRoute, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { onActivationKey } from '../../../lib/utils/onActivationKey';
 import SendTestButton from './SendTestButton';
 
 const EmailInboxTable = () => {
@@ -92,7 +93,7 @@ const EmailInboxTable = () => {
 							{result.data.emailInboxes.map((emailInbox) => (
 								<GenericTableRow
 									key={emailInbox._id}
-									onKeyDown={onClick(emailInbox._id)}
+									onKeyDown={onActivationKey(onClick(emailInbox._id))}
 									onClick={onClick(emailInbox._id)}
 									tabIndex={0}
 									role='link'
