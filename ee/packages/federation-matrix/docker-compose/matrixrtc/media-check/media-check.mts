@@ -725,9 +725,13 @@ const rcJoinFromOngoingCalls = async (participant: Participant, timeout: number)
 	const { home } = participant;
 	const button = home.getByRole('button', { name: /^\d+ ongoing calls?$/ });
 	await button.waitFor({ timeout });
-	// A ring opens the list by itself, and the button would close it again.
-	if ((await button.getAttribute('aria-expanded')) !== 'true') {
-		await button.click();
+	const list = home.getByRole('list', { name: 'Ongoing calls', exact: true });
+	// A ring opens the list by itself and the button toggles it, so a ring arriving just after a click closes it again.
+	for (let attempt = 0; attempt < 5 && !(await list.isVisible()); attempt++) {
+		if ((await button.getAttribute('aria-expanded')) !== 'true') {
+			await button.click();
+		}
+		await list.waitFor({ timeout: 2_000 }).catch(() => undefined);
 	}
 	// The call opens in a window of its own, or in this tab where the browser refuses the window.
 	const newWindow = participant.context.waitForEvent('page', { timeout: 30_000 });
@@ -735,7 +739,6 @@ const rcJoinFromOngoingCalls = async (participant: Participant, timeout: number)
 	newWindow.catch(() => undefined);
 	sameTab.catch(() => undefined);
 	// Calls from earlier runs stay listed; the one ringing now is the one to answer.
-	const list = home.getByRole('list', { name: 'Ongoing calls', exact: true });
 	const ringingItem = list.getByRole('listitem').filter({ hasText: 'Ringing' });
 	const target = (await ringingItem.count()) > 0 ? ringingItem.first().getByRole('link') : list.getByRole('link').first();
 	await target.click();
