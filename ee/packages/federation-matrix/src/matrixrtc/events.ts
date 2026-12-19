@@ -5,8 +5,11 @@ import { MATRIXRTC_ROOM_CALL_SLOT_ID } from './derive';
 /** A device's membership as room state, one per device: what Element Call announces in its default mode. */
 export const CALL_MEMBER_EVENT_TYPE = 'org.matrix.msc3401.call.member';
 
-/** A membership as a sticky event (MSC4354), one per join. The unstable name is the one sent. */
-export const RTC_MEMBER_EVENT_TYPES = ['org.matrix.msc4143.rtc.member', 'm.rtc.member'] as const;
+/** A membership as a sticky event (MSC4354), one per join: the only name current js-sdk sends or reads. */
+export const RTC_MEMBER_EVENT_TYPE = 'm.rtc.member';
+
+/** Every name a sticky membership is read under: Element Call 0.26 and earlier send the unstable one. */
+export const RTC_MEMBER_EVENT_TYPES = [RTC_MEMBER_EVENT_TYPE, 'org.matrix.msc4143.rtc.member'] as const;
 
 /** A ring, or a quieter notification, about a call. */
 export const RTC_NOTIFICATION_EVENT_TYPES = ['org.matrix.msc4075.rtc.notification', 'm.rtc.invite'] as const;
@@ -99,22 +102,36 @@ const isMatrixUserId = (value: string): boolean => /^@[^:\s]+:\S+$/.test(value);
 
 const callIntentOf = (value: unknown): CallIntent | undefined => (value === 'audio' || value === 'video' ? value : undefined);
 
+/** MSC4196's stable intents, and the bare ones Element Call 0.26 and earlier send. */
+const STICKY_CALL_INTENTS = new Map<unknown, CallIntent>([
+	['m.audio', 'audio'],
+	['m.video', 'video'],
+	['audio', 'audio'],
+	['video', 'video'],
+]);
+
+const stickyCallIntentOf = (value: unknown): CallIntent | undefined => STICKY_CALL_INTENTS.get(value);
+
+/** MSC4195's stable transport type, and the one that predates it. */
+const LIVEKIT_TRANSPORT_TYPE = 'm.livekit';
+const LEGACY_LIVEKIT_TRANSPORT_TYPE = 'livekit';
+
 /**
  * Undefined for any other kind of transport, or one that names no token service: an SFU announced only by its
  * address is reached through MSC4195, which this server does not take part in.
  */
-const liveKitTransportOf = (value: unknown): MatrixRTCLiveKitTransport | undefined => {
-	if (!isRecord(value) || value.type !== 'livekit' || !isString(value.livekit_service_url) || !value.livekit_service_url) {
+const liveKitTransportOf = (value: unknown, type: string): MatrixRTCLiveKitTransport | undefined => {
+	if (!isRecord(value) || value.type !== type || !isString(value.livekit_service_url) || !value.livekit_service_url) {
 		return undefined;
 	}
 
 	return { type: 'livekit', serviceUrl: value.livekit_service_url };
 };
 
-const publishedTransportOf = ({ serviceUrl }: MatrixRTCLiveKitTransport): Record<string, string> => ({
-	type: 'livekit',
-	livekit_service_url: serviceUrl,
-});
+/** js-sdk's `selectLivekitTransport`: the first stable LiveKit transport, else the first legacy one. */
+const selectLiveKitTransport = (published: unknown[]): MatrixRTCLiveKitTransport | undefined =>
+	published.map((value) => liveKitTransportOf(value, LIVEKIT_TRANSPORT_TYPE)).find(Boolean) ??
+	published.map((value) => liveKitTransportOf(value, LEGACY_LIVEKIT_TRANSPORT_TYPE)).find(Boolean);
 
 type CompatContent = {
 	'device_id': string;
@@ -150,7 +167,7 @@ export function parseCompatMembership(event: MatrixRTCPdu): AnnouncedMembership 
 		return undefined;
 	}
 
-	const transport = liveKitTransportOf(content.foci_preferred?.[0]);
+	const transport = liveKitTransportOf(content.foci_preferred?.[0], LEGACY_LIVEKIT_TRANSPORT_TYPE);
 	if (!transport) {
 		return undefined;
 	}
@@ -171,10 +188,6 @@ export function parseCompatMembership(event: MatrixRTCPdu): AnnouncedMembership 
 		expiresAt: joinedAt + expires,
 	};
 }
-
-const STICKY_KEY_FIELDS = ['msc4354_sticky_key', 'sticky_key'];
-
-const LEAVE_FIELDS = new Set(['slot_id', ...STICKY_KEY_FIELDS]);
 
 /** Undefined when absent, or when the unstable and stable keys disagree. */
 const stickyKeyOf = (content: Record<string, unknown>): string | undefined => {
@@ -204,15 +217,27 @@ export const stickyExpiryOf = (event: MatrixRTCPdu, now: number): number | undef
 type RtcJoinContent = {
 	slot_id: string;
 	application: Record<string, unknown> & { type: string };
-	member: { user_id: string; device_id: string; id: string };
+	member: { user_id: string; device_id: string; id: string; membership?: 'join' };
 	transports: { published: Record<string, unknown>[] };
 };
 
-/** js-sdk's `checkRtcMembershipData`. */
+/**
+ * js-sdk's `checkRtcMembershipData`, as of v45 and as it was before: a join names its membership and what it can
+ * subscribe to, and one from before that carries `versions` instead.
+ */
 const isRtcJoinContent = (content: Record<string, unknown>, sender: string): content is RtcJoinContent => {
 	const { application, member, transports, slot_id: slotId } = content;
 
+	const isCurrentForm = isRecord(member) && member.membership === 'join' && isRecord(transports) && isStringArray(transports.can_subscribe);
+	const isPreviousForm =
+		isRecord(member) &&
+		member.membership === undefined &&
+		isRecord(transports) &&
+		isAbsentOr(transports.can_subscribe, isStringArray) &&
+		isStringArray(content.versions);
+
 	return (
+		(isCurrentForm || isPreviousForm) &&
 		isRecord(application) &&
 		isString(application.type) &&
 		!application.type.includes('#') &&
@@ -227,9 +252,7 @@ const isRtcJoinContent = (content: Record<string, unknown>, sender: string): con
 		isString(member.id) &&
 		isRecord(transports) &&
 		Array.isArray(transports.published) &&
-		transports.published.every(isTyped) &&
-		isAbsentOr(transports.can_subscribe, isStringArray) &&
-		isStringArray(content.versions)
+		transports.published.every(isTyped)
 	);
 };
 
@@ -256,15 +279,11 @@ export function parseRtcMembership(
 
 	const leave = { kind: 'leave', userId: sender, memberId } as const;
 
-	if (
-		Object.keys(content).every((field) => LEAVE_FIELDS.has(field)) ||
-		!isRtcJoinContent(content, sender) ||
-		content.member.id !== memberId
-	) {
+	if (!isRtcJoinContent(content, sender) || content.member.id !== memberId) {
 		return leave;
 	}
 
-	const transport = content.transports.published.map(liveKitTransportOf).find(Boolean);
+	const transport = selectLiveKitTransport(content.transports.published);
 	if (!transport) {
 		return leave;
 	}
@@ -277,7 +296,7 @@ export function parseRtcMembership(
 		memberId,
 		slotId: content.slot_id,
 		transport,
-		callIntent: callIntentOf(content.application['m.call.intent']),
+		callIntent: stickyCallIntentOf(content.application.intent ?? content.application['m.call.intent']),
 		joinedAt: Math.min(now, event.origin_server_ts),
 		expiresAt: expiry,
 	};
@@ -364,7 +383,7 @@ export const buildCompatMembership = ({
 
 export const buildCompatMembershipLeave = (): Record<string, unknown> => ({});
 
-/** A sticky membership in the room-wide slot, keyed by the member id. */
+/** js-sdk's `makeMyMembership`: a sticky membership in the room-wide slot, keyed by the member id. */
 export const buildRtcMembership = ({
 	userId,
 	deviceId,
@@ -379,16 +398,19 @@ export const buildRtcMembership = ({
 	callIntent?: CallIntent;
 }): Record<string, unknown> => ({
 	slot_id: MATRIXRTC_ROOM_CALL_SLOT_ID,
-	application: { type: 'm.call', ...(callIntent && { 'm.call.intent': callIntent }) },
-	transports: { published: [publishedTransportOf(transport)], can_subscribe: ['livekit'] },
-	member: { device_id: deviceId, user_id: userId, id: memberId },
-	versions: [],
+	application: { type: 'm.call', ...(callIntent && { intent: `m.${callIntent}` }) },
+	transports: {
+		published: [{ type: LIVEKIT_TRANSPORT_TYPE, livekit_service_url: transport.serviceUrl }],
+		can_subscribe: [LIVEKIT_TRANSPORT_TYPE],
+	},
+	member: { device_id: deviceId, user_id: userId, id: memberId, membership: 'join' },
 	msc4354_sticky_key: memberId,
 });
 
-/** Sent with the same sticky duration as the join it ends. */
+/** js-sdk's `makeMyLeftMembership`, sent with the same sticky duration as the join it ends. */
 export const buildRtcMembershipLeave = (memberId: string): Record<string, unknown> => ({
 	slot_id: MATRIXRTC_ROOM_CALL_SLOT_ID,
+	member: { id: memberId, membership: 'leave' },
 	msc4354_sticky_key: memberId,
 });
 

@@ -24,7 +24,7 @@ import {
 	NOTIFICATION_STICKY_DURATION_MS,
 	RAISED_HAND_REACTION_KEY,
 	RTC_DECLINE_EVENT_TYPES,
-	RTC_MEMBER_EVENT_TYPES,
+	RTC_MEMBER_EVENT_TYPE,
 	RTC_NOTIFICATION_EVENT_TYPES,
 	buildCallReaction,
 	buildCompatMembership,
@@ -130,7 +130,7 @@ const sendRtcMembership = async (
 	const content = buildRtcMembership({ ...membership, callIntent: CALL_INTENT });
 	const { eventId } = await federationSDK.sendStickyEvent(
 		mrid as RoomID,
-		RTC_MEMBER_EVENT_TYPES[0],
+		RTC_MEMBER_EVENT_TYPE,
 		content,
 		userId as UserID,
 		MEMBERSHIP_STICKY_DURATION_MS,
@@ -209,7 +209,7 @@ async function announceMembership(call: IVideoConference, user: IUser, now: Date
 		...announcement,
 		transport,
 		serverName: federationSDK.getConfig('serverName'),
-		livekitIdentity: localLiveKitIdentityFor(profile, { userId, deviceId, memberId: announcement.memberId }),
+		livekitIdentity: localLiveKitIdentityFor({ userId, deviceId }),
 		callIntent: CALL_INTENT,
 	};
 
@@ -323,7 +323,7 @@ async function announceLeave({ _id, mode, mrid, userId, stateKey, memberId, expi
 			if (expiresAt > now && isMatrixRTCEnabled()) {
 				await federationSDK.sendStickyEvent(
 					mrid as RoomID,
-					RTC_MEMBER_EVENT_TYPES[0],
+					RTC_MEMBER_EVENT_TYPE,
 					buildRtcMembershipLeave(memberId),
 					userId as UserID,
 					MEMBERSHIP_STICKY_DURATION_MS,

@@ -21,8 +21,27 @@ import {
 
 const MEMBER_ID = '2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10';
 
-/** protocol.md §2.2 */
+/** protocol.md §2.2, what js-sdk v45 (Element Call 0.30) sends */
 const rtcJoinContent = () => ({
+	slot_id: 'm.call#ROOM',
+	application: { type: 'm.call', intent: 'm.video' },
+	transports: {
+		published: [{ type: 'm.livekit', livekit_service_url: 'https://matrix-rtc.example.com/livekit/jwt' }],
+		can_subscribe: ['m.livekit'],
+	},
+	member: { device_id: 'ABCDEFGHIJ', user_id: '@alice:example.com', id: MEMBER_ID, membership: 'join' },
+	msc4354_sticky_key: MEMBER_ID,
+});
+
+/** protocol.md §2.3 */
+const rtcLeaveContent = () => ({
+	slot_id: 'm.call#ROOM',
+	member: { id: MEMBER_ID, membership: 'leave' },
+	msc4354_sticky_key: MEMBER_ID,
+});
+
+/** What Element Call 0.26 sends, under `org.matrix.msc4143.rtc.member` */
+const previousRtcJoinContent = () => ({
 	slot_id: 'm.call#ROOM',
 	application: { 'type': 'm.call', 'm.call.intent': 'video' },
 	transports: {
@@ -211,15 +230,14 @@ describe('sticky memberships', () => {
 		// protocol.md §1.7, the PDU Rocket.Chat itself sends
 		const event = {
 			content: {
-				application: { 'type': 'm.call', 'm.call.intent': 'video' },
-				member: { device_id: 'RCDEVICE01', id: MEMBER_ID, user_id: '@alice:rc.example.com' },
+				application: { intent: 'm.video', type: 'm.call' },
+				member: { device_id: 'RCDEVICE01', id: MEMBER_ID, membership: 'join', user_id: '@alice:rc.example.com' },
 				msc4354_sticky_key: MEMBER_ID,
 				slot_id: 'm.call#ROOM',
 				transports: {
-					can_subscribe: ['livekit'],
-					published: [{ type: 'livekit', livekit_service_url: 'https://rc.example.com/_rc/livekit-jwt' }],
+					can_subscribe: ['m.livekit'],
+					published: [{ livekit_service_url: 'https://rc.example.com/_rc/livekit-jwt', type: 'm.livekit' }],
 				},
-				versions: [],
 			},
 			msc4354_sticky: { duration_ms: 3600000 },
 			origin_server_ts: 1791374400000,
@@ -257,10 +275,101 @@ describe('sticky memberships', () => {
 	});
 
 	it('reads the leave form as a leave of that member', () => {
-		// protocol.md §2.3
+		expect(parseRtcMembership(sticky(rtcLeaveContent()), { now })).toEqual({
+			kind: 'leave',
+			userId: '@alice:example.com',
+			memberId: MEMBER_ID,
+		});
+	});
+
+	it('reads a leave that gives its reason', () => {
+		const content = { ...rtcLeaveContent(), leave_reason: { code: 'm.timeout' } };
+
+		expect(parseRtcMembership(sticky(content), { now })).toMatchObject({ kind: 'leave', memberId: MEMBER_ID });
+	});
+
+	it('reads the join of Element Call 0.26', () => {
+		expect(parseRtcMembership(sticky(previousRtcJoinContent()), { now })).toEqual({
+			kind: 'join',
+			form: 'matrix_2_0',
+			userId: '@alice:example.com',
+			deviceId: 'ABCDEFGHIJ',
+			memberId: MEMBER_ID,
+			slotId: 'm.call#ROOM',
+			transport: { type: 'livekit', serviceUrl: 'https://matrix-rtc.example.com/livekit/jwt' },
+			callIntent: 'video',
+			joinedAt: ORIGIN_TS,
+			expiresAt: ORIGIN_TS + HOUR,
+		});
+	});
+
+	it('reads the leave of Element Call 0.26 as a leave of that member', () => {
 		const content = { slot_id: 'm.call#ROOM', msc4354_sticky_key: MEMBER_ID };
 
 		expect(parseRtcMembership(sticky(content), { now })).toEqual({ kind: 'leave', userId: '@alice:example.com', memberId: MEMBER_ID });
+	});
+
+	it('reads a join of Element Call 0.26 that lists nothing to subscribe to, as js-sdk did then', () => {
+		const content = { ...previousRtcJoinContent(), transports: { published: previousRtcJoinContent().transports.published } };
+
+		expect(parseRtcMembership(sticky(content), { now })).toMatchObject({ kind: 'join' });
+	});
+
+	it.each([
+		['m.audio', 'audio'],
+		['m.video', 'video'],
+		['audio', 'audio'],
+		['video', 'video'],
+	])('reads the call intent %s', (intent, callIntent) => {
+		const content = { ...rtcJoinContent(), application: { type: 'm.call', intent } };
+
+		expect(parseRtcMembership(sticky(content), { now })).toMatchObject({ callIntent });
+	});
+
+	it('reads the call intent older clients name m.call.intent', () => {
+		const content = { ...rtcJoinContent(), application: { 'type': 'm.call', 'm.call.intent': 'm.audio' } };
+
+		expect(parseRtcMembership(sticky(content), { now })).toMatchObject({ callIntent: 'audio' });
+	});
+
+	it('prefers the stable call intent', () => {
+		const content = { ...rtcJoinContent(), application: { 'type': 'm.call', 'intent': 'm.audio', 'm.call.intent': 'video' } };
+
+		expect(parseRtcMembership(sticky(content), { now })).toMatchObject({ callIntent: 'audio' });
+	});
+
+	it('reads no call intent it does not know', () => {
+		const content = { ...rtcJoinContent(), application: { type: 'm.call', intent: 'm.screenshare' } };
+
+		expect(parseRtcMembership(sticky(content), { now })).not.toHaveProperty('callIntent', expect.anything());
+	});
+
+	it('publishes on the first stable LiveKit transport, ahead of a legacy one listed first', () => {
+		const content = {
+			...rtcJoinContent(),
+			transports: {
+				published: [
+					{ type: 'livekit', livekit_service_url: 'https://legacy.example.com/jwt' },
+					{ type: 'm.livekit', livekit_service_url: 'https://stable.example.com/jwt' },
+				],
+				can_subscribe: ['m.livekit'],
+			},
+		};
+
+		expect(parseRtcMembership(sticky(content), { now })).toMatchObject({
+			transport: { type: 'livekit', serviceUrl: 'https://stable.example.com/jwt' },
+		});
+	});
+
+	it('publishes on a legacy LiveKit transport when it is the only one', () => {
+		const content = {
+			...rtcJoinContent(),
+			transports: { published: [{ type: 'livekit', livekit_service_url: 'https://legacy.example.com/jwt' }], can_subscribe: [] },
+		};
+
+		expect(parseRtcMembership(sticky(content), { now })).toMatchObject({
+			transport: { type: 'livekit', serviceUrl: 'https://legacy.example.com/jwt' },
+		});
 	});
 
 	it('treats a member claiming to be someone other than the sender as gone', () => {
@@ -269,18 +378,33 @@ describe('sticky memberships', () => {
 		expect(parseRtcMembership(sticky(content), { now })).toMatchObject({ kind: 'leave', memberId: MEMBER_ID });
 	});
 
+	const { member } = rtcJoinContent();
+	const canSubscribe = ['m.livekit'];
+
 	it.each([
 		['a slot of another application', { slot_id: 'm.other#ROOM' }],
 		['a slot with two separators', { slot_id: 'm.call#ROOM#2' }],
 		['an application type with a separator', { application: { type: 'm.call#x' } }],
-		['no versions', { versions: undefined }],
-		['published transports without a type', { transports: { published: [{ url: 'wss://x' }] } }],
+		['no membership', { member: { ...member, membership: undefined } }],
+		['a membership other than join', { member: { ...member, membership: 'knock' } }],
+		['nothing it can subscribe to', { transports: { published: rtcJoinContent().transports.published } }],
+		['published transports without a type', { transports: { published: [{ url: 'wss://x' }], can_subscribe: canSubscribe } }],
 		['subscribable transports that are not strings', { transports: { published: [], can_subscribe: [1] } }],
-		['a member id that is not the sticky key', { member: { device_id: 'ABCDEFGHIJ', user_id: '@alice:example.com', id: 'other' } }],
-		['nothing to publish on but a full mesh', { transports: { published: [{ type: 'full_mesh' }] } }],
-		['an SFU named only by its address (MSC4195)', { transports: { published: [{ type: 'livekit', url: 'wss://sfu.example.com' }] } }],
-	])('treats content with %s as gone', (_, override) => {
+		['a member id that is not the sticky key', { member: { ...member, id: 'other' } }],
+		['nothing to publish on but a full mesh', { transports: { published: [{ type: 'full_mesh' }], can_subscribe: canSubscribe } }],
+		[
+			'an SFU named only by its address (MSC4195)',
+			{ transports: { published: [{ type: 'm.livekit', url: 'wss://sfu.example.com' }], can_subscribe: canSubscribe } },
+		],
+	])('treats content with %s as gone, as js-sdk does', (_, override) => {
 		expect(parseRtcMembership(sticky({ ...rtcJoinContent(), ...override }), { now })).toMatchObject({ kind: 'leave' });
+	});
+
+	it.each([
+		['no versions', { versions: undefined }],
+		['versions that are not strings', { versions: [1] }],
+	])('treats a join of Element Call 0.26 with %s as gone, as js-sdk did then', (_, override) => {
+		expect(parseRtcMembership(sticky({ ...previousRtcJoinContent(), ...override }), { now })).toMatchObject({ kind: 'leave' });
 	});
 
 	it('cannot place an event whose sticky keys disagree', () => {
@@ -305,6 +429,36 @@ describe('sticky memberships', () => {
 		).toEqual(rtcJoinContent());
 	});
 
+	it('builds a join js-sdk reads back as an audio call', () => {
+		const content = buildRtcMembership({
+			userId: '@alice:example.com',
+			deviceId: 'ABCDEFGHIJ',
+			memberId: MEMBER_ID,
+			transport: { type: 'livekit', serviceUrl: 'https://matrix-rtc.example.com/livekit/jwt' },
+			callIntent: 'audio',
+		});
+
+		expect(content.application).toEqual({ type: 'm.call', intent: 'm.audio' });
+	});
+
+	it('reads back what it builds', () => {
+		const content = buildRtcMembership({
+			userId: '@alice:example.com',
+			deviceId: 'ABCDEFGHIJ',
+			memberId: MEMBER_ID,
+			transport: { type: 'livekit', serviceUrl: 'https://rc.example.com/matrixrtc/livekit-jwt' },
+			callIntent: 'video',
+		});
+
+		expect(parseRtcMembership(sticky(content), { now })).toMatchObject({
+			kind: 'join',
+			memberId: MEMBER_ID,
+			transport: { type: 'livekit', serviceUrl: 'https://rc.example.com/matrixrtc/livekit-jwt' },
+			callIntent: 'video',
+		});
+		expect(parseRtcMembership(sticky(buildRtcMembershipLeave(MEMBER_ID)), { now })).toMatchObject({ kind: 'leave', memberId: MEMBER_ID });
+	});
+
 	it('builds a join without a call intent', () => {
 		const content = buildRtcMembership({
 			userId: '@alice:example.com',
@@ -317,7 +471,7 @@ describe('sticky memberships', () => {
 	});
 
 	it('builds the leave js-sdk sends', () => {
-		expect(buildRtcMembershipLeave(MEMBER_ID)).toEqual({ slot_id: 'm.call#ROOM', msc4354_sticky_key: MEMBER_ID });
+		expect(buildRtcMembershipLeave(MEMBER_ID)).toEqual(rtcLeaveContent());
 	});
 });
 

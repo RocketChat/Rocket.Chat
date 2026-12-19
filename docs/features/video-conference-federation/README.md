@@ -32,12 +32,16 @@ Matrix clients are mid-migration, and each generation announces memberships, nam
 identities differently. `Federation_Service_MatrixRTC_Mode` picks the profile this server **announces** in; every
 profile is always **read**:
 
-| Profile                   | Membership                                                                   | Transport announced   | Identity published as          | How others get a token for our SFU               |
-| ------------------------- | ---------------------------------------------------------------------------- | --------------------- | ------------------------------ | ------------------------------------------------ |
-| `compatibility` (default) | state `org.matrix.msc3401.call.member`, one per device                       | `livekit_service_url` | `@user:server:DEVICE`          | OpenID at our lk-jwt-service-compatible endpoint |
-| `matrix_2_0`              | sticky `org.matrix.msc4143.rtc.member` (MSC4354), fresh `member.id` per join | `livekit_service_url` | `H([user, device, member.id])` | OpenID at our lk-jwt-service-compatible endpoint |
+| Profile                   | Membership                                                  | Transport announced   | Identity published as | How others get a token for our SFU               |
+| ------------------------- | ----------------------------------------------------------- | --------------------- | --------------------- | ------------------------------------------------ |
+| `compatibility` (default) | state `org.matrix.msc3401.call.member`, one per device      | `livekit_service_url` | `@user:server:DEVICE` | OpenID at our lk-jwt-service-compatible endpoint |
+| `matrix_2_0`              | sticky `m.rtc.member` (MSC4354), fresh `member.id` per join | `livekit_service_url` | `@user:server:DEVICE` | OpenID at our lk-jwt-service-compatible endpoint |
 
-These are what deployed Element Call does in its two modes, and both work with it and between Rocket.Chat servers.
+These are what Element Call 0.27 and later do in its two modes, and both work with it and between Rocket.Chat
+servers. Element Call 0.26 and earlier announce `matrix_2_0` memberships under `org.matrix.msc4143.rtc.member`, in
+an older content shape, and read nothing else: this server still reads those, but they never see its `matrix_2_0`
+members, so calls with them need `compatibility`
+([protocol §0](protocol.md#0-sources-and-generations), [§2](protocol.md#2-membership-in-matrix_2_0-mode)).
 
 Homeserver-issued tokens (MSC4195) are not supported. This server never names its SFU by its address (`url`) alone,
 and a membership that does is not read, so its member stays out of the call here: watching that SFU takes a token

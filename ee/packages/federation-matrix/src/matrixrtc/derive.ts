@@ -13,11 +13,14 @@ const hashOf = (...inputs: string[]): string => createHash('sha256').update(JSON
 export const liveKitRoomAliasFor = (matrixRoomId: string, slotId: string): string => hashOf(matrixRoomId, slotId);
 
 /**
- * The LiveKit identity deployed Element Call expects of a Matrix 2.0 member announcing a `livekit_service_url`, and
- * the one lk-jwt-service's OpenID `/get_token` mints.
+ * The LiveKit identity Element Call 0.26 expects of a Matrix 2.0 member announcing a `livekit_service_url`, and the
+ * one lk-jwt-service's OpenID `/get_token` mints.
  */
 export const legacyLiveKitIdentityFor = (matrixUserId: string, deviceId: string, memberId: string): string =>
 	hashOf(matrixUserId, deviceId, memberId);
 
-/** The LiveKit identity of a compatibility (state event) member, and the one lk-jwt-service's `/sfu/get` mints. */
+/**
+ * The LiveKit identity of a member announcing a `livekit_service_url` to current Element Call, in either form, and
+ * the one lk-jwt-service's `/sfu/get` mints.
+ */
 export const sfuGetLiveKitIdentityFor = (matrixUserId: string, deviceId: string): string => `${matrixUserId}:${deviceId}`;

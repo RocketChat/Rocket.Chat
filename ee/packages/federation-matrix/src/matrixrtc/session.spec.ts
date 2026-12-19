@@ -4,7 +4,6 @@ import { federationSDK } from '@rocket.chat/federation-sdk';
 import { MatrixRTCMemberships } from '@rocket.chat/models';
 
 import { configureMatrixRTC } from './config';
-import { legacyLiveKitIdentityFor } from './derive';
 import { setMatrixRTCLiveKitIssuer } from './issuer';
 import {
 	MEMBERSHIP_REFRESH_HEADROOM_MS,
@@ -463,23 +462,17 @@ describe('the Matrix 2.0 profile', () => {
 		expect(sdk.sendStickyEvent).toHaveBeenCalledTimes(1);
 		const [roomId, type, content, sender, duration] = sdk.sendStickyEvent.mock.calls[0];
 		expect(membership.memberId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
-		expect([roomId, type, sender, duration]).toEqual([
-			'!abc:rc.example.com',
-			'org.matrix.msc4143.rtc.member',
-			'@alice:rc.example.com',
-			HOUR,
-		]);
+		expect([roomId, type, sender, duration]).toEqual(['!abc:rc.example.com', 'm.rtc.member', '@alice:rc.example.com', HOUR]);
 		expect(content).toEqual({
 			slot_id: 'm.call#ROOM',
-			application: { 'type': 'm.call', 'm.call.intent': 'video' },
-			transports: { published: [{ type: 'livekit', livekit_service_url: SERVICE_URL }], can_subscribe: ['livekit'] },
-			member: { device_id: membership.deviceId, user_id: '@alice:rc.example.com', id: membership.memberId },
-			versions: [],
+			application: { type: 'm.call', intent: 'm.video' },
+			transports: { published: [{ type: 'm.livekit', livekit_service_url: SERVICE_URL }], can_subscribe: ['m.livekit'] },
+			member: { device_id: membership.deviceId, user_id: '@alice:rc.example.com', id: membership.memberId, membership: 'join' },
 			msc4354_sticky_key: membership.memberId,
 		});
 	});
 
-	it('mints, in matrix_2_0, the identity deployed Element Call derives from a token-service membership', async () => {
+	it('mints, in matrix_2_0, the identity current Element Call derives from a token-service membership', async () => {
 		configureMatrixRTC({ enabled: true, profile: 'matrix_2_0' });
 
 		const membership = await joinRTCSession(call, alice);
@@ -488,7 +481,7 @@ describe('the Matrix 2.0 profile', () => {
 			mode: 'matrix_2_0',
 			eventId: '$sticky',
 			transport: { type: 'livekit', serviceUrl: SERVICE_URL },
-			livekitIdentity: legacyLiveKitIdentityFor('@alice:rc.example.com', membership.deviceId, membership.memberId),
+			livekitIdentity: `@alice:rc.example.com:${membership.deviceId}`,
 			joinedAt: new Date(SENT_AT),
 			expiresAt: new Date(SENT_AT + HOUR),
 		});
@@ -504,7 +497,7 @@ describe('the Matrix 2.0 profile', () => {
 		const membership = await joinRTCSession(call, alice);
 
 		const [, type, content, , duration] = sdk.sendStickyEvent.mock.calls[0];
-		expect([type, duration]).toEqual(['org.matrix.msc4143.rtc.member', HOUR]);
+		expect([type, duration]).toEqual(['m.rtc.member', HOUR]);
 		expect(content).toMatchObject({ member: { device_id: 'ABCDEFGHIJ', id: '2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10' } });
 		expect(membership).toMatchObject({
 			eventId: '$sticky',
@@ -520,8 +513,12 @@ describe('the Matrix 2.0 profile', () => {
 
 		expect(sdk.sendStickyEvent).toHaveBeenCalledWith(
 			'!abc:rc.example.com',
-			'org.matrix.msc4143.rtc.member',
-			{ slot_id: 'm.call#ROOM', msc4354_sticky_key: '2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10' },
+			'm.rtc.member',
+			{
+				slot_id: 'm.call#ROOM',
+				member: { id: '2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10', membership: 'leave' },
+				msc4354_sticky_key: '2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10',
+			},
 			'@alice:rc.example.com',
 			HOUR,
 		);

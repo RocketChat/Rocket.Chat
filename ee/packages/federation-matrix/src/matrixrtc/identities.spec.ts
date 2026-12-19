@@ -6,11 +6,8 @@ const PLAIN = '@alice:example.com:DEVICE123';
 const THREE_TUPLE = 'vu2cNfg0JmLFFMg3dVov9ejilJ/kWq/40z2RuIpNTTI';
 
 describe('LiveKit identities of this server users', () => {
-	it.each([
-		['compatibility', PLAIN],
-		['matrix_2_0', THREE_TUPLE],
-	] as const)('mints, in %s, the identity deployed readers of that form expect', (profile, identity) => {
-		expect(localLiveKitIdentityFor(profile, MEMBER)).toBe(identity);
+	it('mints the identity current Element Call expects of a member naming a token service', () => {
+		expect(localLiveKitIdentityFor(MEMBER)).toBe(PLAIN);
 	});
 });
 
@@ -22,10 +19,10 @@ describe('LiveKit identities of other servers members', () => {
 		});
 	});
 
-	it('expects a Matrix 2.0 member as deployed Element Call does, and as the in-flight one does', () => {
+	it('expects a Matrix 2.0 member as current Element Call does, and as Element Call 0.26 does', () => {
 		expect(remoteLiveKitIdentitiesFor({ ...MEMBER, form: 'matrix_2_0' })).toEqual({
-			livekitIdentity: THREE_TUPLE,
-			livekitIdentityAliases: [PLAIN],
+			livekitIdentity: PLAIN,
+			livekitIdentityAliases: [THREE_TUPLE],
 		});
 	});
 });
