@@ -1,5 +1,5 @@
 import { useStableCallback, useMergedRefs } from '@rocket.chat/fuselage-hooks';
-import { useState, useRef, type ComponentType, type ReactNode, type MouseEvent, type CSSProperties } from 'react';
+import { useState, useRef, useId, type ComponentType, type ReactNode, type MouseEvent, type CSSProperties } from 'react';
 
 import { prevent } from '../../helpers/prevent';
 import type { ElementProps } from '../../types/ElementProps';
@@ -99,6 +99,8 @@ const PaginatedMultiSelect = ({
 
 	const ref = useRef<HTMLInputElement>(null);
 	const containerRef = useRef<HTMLElement>(null);
+	const generatedId = useId();
+	const anchorId = id ?? generatedId;
 	const containerMergedRef = useMergedRefs(outerRef, containerRef);
 
 	const handleClick = useStableCallback(() => {
@@ -141,12 +143,12 @@ const PaginatedMultiSelect = ({
 	return (
 		<SelectBox is='div' layout='regular' invalid={!!error} disabled={disabled} onClick={handleClick} {...props} ref={containerMergedRef}>
 			<SelectField>
-				<SelectValues spacious role='listbox' aria-label={ariaLabel} aria-labelledby={ariaLabelledBy}>
+				<SelectValues spacious role='listbox' aria-labelledby={anchorId}>
 					<Anchor
 						disabled={disabled}
 						ref={ref}
 						aria-haspopup='listbox'
-						id={id}
+						id={anchorId}
 						aria-label={ariaLabel}
 						aria-labelledby={ariaLabelledBy}
 						aria-describedby={ariaDescribedBy}
@@ -186,8 +188,7 @@ const PaginatedMultiSelect = ({
 					multiple
 					filter={filter}
 					role='listbox'
-					aria-label={ariaLabel}
-					aria-labelledby={ariaLabelledBy}
+					aria-labelledby={anchorId}
 					options={options}
 					cursor={-1}
 					endReached={endReached}

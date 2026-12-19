@@ -123,7 +123,8 @@ function MultiSelect({
 	});
 
 	const generatedId = useId();
-	const listboxId = `${props.id ?? generatedId}-listbox`;
+	const anchorId = props.id ?? generatedId;
+	const listboxId = `${anchorId}-listbox`;
 
 	const {
 		id,
@@ -161,7 +162,7 @@ function MultiSelect({
 						aria-expanded={visible === AnimatedVisibility.VISIBLE}
 						aria-haspopup='listbox'
 						aria-controls={listboxId}
-						id={id}
+						id={anchorId}
 						name={name}
 						aria-label={ariaLabel}
 						aria-labelledby={ariaLabelledBy}
@@ -213,8 +214,7 @@ function MultiSelect({
 					filter={filter}
 					renderItem={renderItem || CheckOption}
 					id={listboxId}
-					aria-label={ariaLabel}
-					aria-labelledby={ariaLabelledBy}
+					aria-labelledby={anchorId}
 					options={filteredOptions}
 					onSelect={internalChanged}
 					cursor={cursor}

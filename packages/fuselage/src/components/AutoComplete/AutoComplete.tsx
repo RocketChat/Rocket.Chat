@@ -9,7 +9,7 @@ import type {
 	ReactNode,
 	RefAttributes,
 } from 'react';
-import { useEffect, useRef, useMemo, useState } from 'react';
+import { useEffect, useRef, useMemo, useState, useId } from 'react';
 
 import { AnimatedVisibility } from '../AnimatedVisibility';
 import { Chip } from '../Chip';
@@ -152,6 +152,9 @@ function AutoComplete<TLabel = ReactNode>({
 
 	useEffect(reset, [filter, reset]);
 
+	const generatedId = useId();
+	const inputId = props.id ?? generatedId;
+
 	return (
 		<SelectBox
 			is='div'
@@ -174,6 +177,7 @@ function AutoComplete<TLabel = ReactNode>({
 					value={filter}
 					disabled={disabled}
 					{...props}
+					id={inputId}
 				/>
 				{selected.map((itemSelected) =>
 					RenderSelected ? (
@@ -190,8 +194,7 @@ function AutoComplete<TLabel = ReactNode>({
 			</AutoCompleteAddon>
 			<PositionAnimated visible={optionsAreVisible} anchor={containerRef} width='anchor'>
 				<Options
-					aria-label={props['aria-label']}
-					aria-labelledby={props['aria-labelledby']}
+					aria-labelledby={inputId}
 					onSelect={handleSelect}
 					renderItem={renderItem}
 					renderEmpty={renderEmpty}

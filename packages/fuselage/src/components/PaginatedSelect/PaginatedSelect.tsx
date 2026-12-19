@@ -1,5 +1,5 @@
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
-import { type ElementType, useState, useRef } from 'react';
+import { type ElementType, useState, useRef, useId } from 'react';
 
 import type { OptionType, SelectOption, SelectProps } from '..';
 import { prevent } from '../../helpers/prevent';
@@ -67,6 +67,9 @@ export const PaginatedSelect = ({
 
 	const containerRef = useRef<HTMLElement>(null);
 
+	const generatedId = useId();
+	const anchorId = id ?? generatedId;
+
 	const valueLabel = option?.label;
 
 	const isUnfilteredOrHidden = filter === undefined || visible === AnimatedVisibility.HIDDEN;
@@ -97,7 +100,7 @@ export const PaginatedSelect = ({
 					filter={filter}
 					ref={ref}
 					aria-haspopup='listbox'
-					id={id}
+					id={anchorId}
 					aria-label={ariaLabel}
 					aria-labelledby={ariaLabelledBy}
 					aria-describedby={ariaDescribedBy}
@@ -113,8 +116,7 @@ export const PaginatedSelect = ({
 				<_Options
 					withTitle={withTitle}
 					role='listbox'
-					aria-label={ariaLabel}
-					aria-labelledby={ariaLabelledBy}
+					aria-labelledby={anchorId}
 					filter={filter}
 					options={options}
 					onSelect={internalChangedByClick}

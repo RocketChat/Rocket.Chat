@@ -1,6 +1,6 @@
 import { useMergedRefs, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { ElementType, MouseEvent, RefAttributes } from 'react';
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo, useId } from 'react';
 
 import type { ElementProps } from '../../types/ElementProps';
 import { AnimatedVisibility } from '../AnimatedVisibility';
@@ -94,6 +94,8 @@ function SelectLegacy({
 
 	const innerRef = useRef<HTMLInputElement | null>(null);
 	const anchorRef = useMergedRefs(ref, innerRef);
+	const generatedId = useId();
+	const anchorId = id ?? generatedId;
 
 	const internalChangedByClick = useStableCallback(([value]: OptionType) => {
 		setInternalValue(value);
@@ -147,7 +149,7 @@ function SelectLegacy({
 					))}
 				<Anchor
 					ref={anchorRef}
-					id={id}
+					id={anchorId}
 					aria-label={ariaLabel}
 					aria-labelledby={ariaLabelledBy}
 					aria-describedby={ariaDescribedBy}
@@ -167,8 +169,7 @@ function SelectLegacy({
 			</SelectWrapper>
 			<PositionAnimated visible={visible} anchor={containerRef} width='anchor'>
 				<_Options
-					aria-label={ariaLabel}
-					aria-labelledby={ariaLabelledBy}
+					aria-labelledby={anchorId}
 					filter={filter}
 					options={filteredOptions}
 					onSelect={internalChangedByClick}
