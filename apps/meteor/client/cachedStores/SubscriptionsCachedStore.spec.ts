@@ -290,6 +290,7 @@ describe('SubscriptionsCachedStore mapRecord', () => {
 describe('SubscriptionsCachedStore', () => {
 	// The store read the disk when the module loaded: a logout drops that read, so each test reads its own cache.
 	beforeEach(async () => {
+		jest.requireMock('../lib/SDKClient').sdk.rest.get.mockReset();
 		SubscriptionsCachedStore.clearCacheOnLogout();
 		await new Promise((resolve) => setTimeout(resolve, 0));
 	});

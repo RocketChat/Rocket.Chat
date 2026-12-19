@@ -243,10 +243,10 @@ export class E2ERoom extends Emitter {
 
 		if (message.msg !== subscription.lastMessage?.msg) {
 			span.info('decryptSubscriptions updating lastMessage');
-			Subscriptions.state.store({
-				...subscription,
-				lastMessage: message,
-			});
+			Subscriptions.state.update(
+				(record) => record.rid === this.roomId,
+				(record) => (record.lastMessage?._id === lastMessage._id ? { ...record, lastMessage: message } : record),
+			);
 		}
 
 		span.info('decryptSubscriptions Done');
