@@ -52,7 +52,6 @@ await Promise.all([
 	createLayoutSettings(),
 	createMessageSettings(),
 	createMetaSettings(),
-	createMiscSettings(),
 	createMobileSettings(),
 	createOauthSettings(),
 	createOmniSettings(),
@@ -67,3 +66,7 @@ await Promise.all([
 	createVConfSettings(),
 	createUserDataSettings(),
 ]);
+
+// Misc settings verify the deployment fingerprint against Site_Url, so they must run
+// after the general settings that register it.
+await createMiscSettings();

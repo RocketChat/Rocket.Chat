@@ -5,12 +5,16 @@ import { Settings } from '@rocket.chat/models';
 
 import { settingsRegistry, settings } from '.';
 import { notifyOnSettingChangedById } from '../lib/notifyListener';
+import { getRootUrl } from '../lib/rootUrl';
 import { updateAuditedBySystem } from './lib/auditedSettingUpdates';
 
 const logger = new Logger('FingerPrint');
 
 const generateFingerprint = function () {
-	const siteUrl = settings.get<string>('Site_Url');
+	// On a fresh install Site_Url may not be registered yet when the fingerprint is first
+	// generated; its default value is ROOT_URL, so fall back to that instead of hashing
+	// the string "undefined" and flagging a change on the first restart.
+	const siteUrl = settings.get<string>('Site_Url') ?? getRootUrl();
 	const dbConnectionString = process.env.MONGO_URL;
 
 	const fingerprint = `${siteUrl}${dbConnectionString}`;
