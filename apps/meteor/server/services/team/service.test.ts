@@ -121,6 +121,14 @@ describe('Team service', () => {
 		Message.saveSystemMessage.reset();
 		filterDefaultChannelsForUser.reset();
 		filterDefaultChannelsForUser.callsFake((rooms: unknown[]) => Promise.resolve(rooms));
+		checkUsernameAvailability.reset();
+		Rooms.findOneByName.reset();
+		Users.findOneById.reset();
+		Users.findActiveByIdsOrUsernames.reset();
+		Room.create.reset();
+		Team.insertOne.reset();
+		Team.updateMainRoomForTeam.reset();
+		TeamMember.insertMany.reset();
 	});
 
 	it('should not forward client room options to room creation', async () => {
@@ -216,6 +224,112 @@ describe('Team service', () => {
 		expect(filterDefaultChannelsForUser.calledOnce).to.be.true;
 		expect(filterDefaultChannelsForUser.firstCall.args[2]?.refreshUserAttributes).to.not.be.true;
 		expect(filterDefaultChannelsForUser.firstCall.args[2]?.audit).to.equal(false);
+	});
+
+	describe('create', () => {
+		const createParams = (overrides: Record<string, any> = {}): any => ({
+			team: { name: 'team', type: 0 },
+			room: { name: 'team' },
+			members: [] as Array<string>,
+			...overrides,
+		});
+
+		const stubSuccessfulCreate = () => {
+			checkUsernameAvailability.resolves(true);
+			Rooms.findOneByName.resolves(null);
+			Users.findOneById.resolves({ _id: 'caller', username: 'caller' });
+			Rooms.findOneById.resolves(null);
+			Users.findActiveByIdsOrUsernames.returns({ toArray: () => Promise.resolve([]) });
+			Room.create.resolves({ _id: 'room-id' });
+			Team.insertOne.resolves({ insertedId: 'team-id' });
+		};
+
+		it('should reject a missing team', async () => {
+			await expect(service.create('caller', createParams({ team: undefined }))).to.be.rejectedWith('invalid-team-name');
+
+			expect(checkUsernameAvailability.called).to.be.false;
+		});
+
+		it('should reject a blank team name', async () => {
+			await expect(service.create('caller', createParams({ team: { name: '', type: 0 } }))).to.be.rejectedWith('invalid-team-name');
+
+			expect(checkUsernameAvailability.called).to.be.false;
+		});
+
+		it('should reject a whitespace-only team name', async () => {
+			const params = createParams({ team: { name: '   ', type: 0 } });
+
+			await expect(service.create('caller', params)).to.be.rejectedWith('invalid-team-name');
+
+			expect(checkUsernameAvailability.called).to.be.false;
+		});
+
+		it('should reject a non-string team name', async () => {
+			await expect(service.create('caller', createParams({ team: { name: 1, type: 0 } }))).to.be.rejectedWith('invalid-team-name');
+
+			expect(checkUsernameAvailability.called).to.be.false;
+		});
+
+		it('should reject an invalid team type', async () => {
+			const params = createParams({ team: { name: 'team', type: 2 } });
+
+			await expect(service.create('caller', params)).to.be.rejectedWith('invalid-team-type');
+
+			expect(checkUsernameAvailability.called).to.be.false;
+		});
+
+		it('should reject members that are not an array', async () => {
+			await expect(service.create('caller', createParams({ members: 'user-1' }))).to.be.rejectedWith('invalid-members');
+
+			expect(checkUsernameAvailability.called).to.be.false;
+		});
+
+		it('should reject members that contain non-string entries', async () => {
+			await expect(service.create('caller', createParams({ members: ['user-1', 1] }))).to.be.rejectedWith('invalid-members');
+
+			expect(checkUsernameAvailability.called).to.be.false;
+		});
+
+		it('should filter undefined and empty members out instead of rejecting them', async () => {
+			stubSuccessfulCreate();
+			Users.findActiveByIdsOrUsernames.returns({
+				toArray: () => Promise.resolve([{ _id: 'user-1', username: 'user-1' }]),
+			});
+
+			await service.create('caller', createParams({ members: ['user-1', undefined, ''] }));
+
+			expect(Users.findActiveByIdsOrUsernames.calledOnce).to.be.true;
+			expect(Users.findActiveByIdsOrUsernames.firstCall.args[0]).to.deep.equal(['user-1']);
+			expect(Room.create.calledOnce).to.be.true;
+		});
+
+		it('should reject an empty or whitespace-only owner', async () => {
+			await expect(service.create('caller', createParams({ owner: '' }))).to.be.rejectedWith('invalid-owner');
+			await expect(service.create('caller', createParams({ owner: '   ' }))).to.be.rejectedWith('invalid-owner');
+
+			expect(checkUsernameAvailability.called).to.be.false;
+		});
+
+		it('should reject a room id that does not resolve to a room', async () => {
+			stubSuccessfulCreate();
+
+			const params = createParams({ room: { name: 'team', id: 'missing-room' } });
+
+			await expect(service.create('caller', params)).to.be.rejectedWith('invalid-room');
+
+			expect(Room.create.called).to.be.false;
+		});
+
+		it('should trim the team name and create the room for a valid payload', async () => {
+			stubSuccessfulCreate();
+
+			await service.create('caller', createParams({ team: { name: '  team  ', type: 0 } }));
+
+			expect(checkUsernameAvailability.calledOnceWith('team', 'room')).to.be.true;
+			expect(Rooms.findOneByName.calledOnceWith('team')).to.be.true;
+			expect(Room.create.calledOnce).to.be.true;
+			expect(Room.create.firstCall.args[1]).to.include({ name: 'team', type: 'c' });
+		});
 	});
 
 	describe('unsetTeamIdOfRooms', () => {
