@@ -80,7 +80,8 @@ of a federated room.
 - A call message (`t: 'videoconf'`) is not sent to Matrix. Other servers learn of the call from the memberships,
   and Matrix clients show their own call banner.
 - Since the call message stays here, the call's chat is the **room**, never a thread off that message, whatever
-  `VideoConf_Persistent_Chat_Mode` says. A federated call gets no discussion either.
+  `VideoConf_Persistent_Chat_Mode` says. A federated call gets no discussion either: a discussion would exist only on
+  this server, so sharing the chat by moving it to one is refused (`error-videoconf-federated-discussion`).
 - Presence of local members still comes from their leases (heartbeat). Presence of remote members comes from their
   memberships: a leave or the membership expiring. The lease sweep leaves remote members alone; the presence cron
   removes expired remote memberships and re-syncs their sessions.

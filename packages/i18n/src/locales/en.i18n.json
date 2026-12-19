@@ -2879,6 +2879,7 @@
   "error-videoconf-direct-call-accept-canceled": "The remote user hang up before we had time to accept the call.",
   "error-videoconf-direct-call-accept-ended": "The server ended the call before we had time to accept it.",
   "error-videoconf-direct-call-accept-timeout": "No response from remote user after notifying the call was accepted.",
+  "error-videoconf-federated-discussion": "Calls in federated rooms keep their chat in the room: a discussion would only exist on this workspace.",
   "error-videoconf-federated-signal-failed": "Could not share this with the participants on other servers.",
   "error-videoconf-federated-token-failed": "Could not connect to the participants on another server.",
   "error-videoconf-federation-disabled": "Video calls are not enabled for federated rooms on this workspace.",

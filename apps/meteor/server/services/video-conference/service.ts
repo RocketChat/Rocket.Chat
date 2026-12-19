@@ -2247,6 +2247,13 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		}
 
 		if (resolved === 'discussion') {
+			// A discussion lives only on this server, so members on the other servers of a federated call would stay in
+			// its room while this server's moved away from them.
+			const call = await VideoConferenceModel.findOneById<Pick<VideoConference, 'federation'>>(callId, { projection: { federation: 1 } });
+			if (call?.federation) {
+				throw new Error('error-videoconf-federated-discussion');
+			}
+
 			// The same rules regular discussion creation enforces: this path calls `createRoom` directly, so
 			// nothing downstream would ask. A refusal, not a fallback to inviting — see `resolveChatAccessMode`.
 			if (
