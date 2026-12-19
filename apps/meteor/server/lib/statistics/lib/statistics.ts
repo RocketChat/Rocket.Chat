@@ -459,32 +459,86 @@ export const statistics = {
 
 		statsPms.push(Analytics.resetSeatRequestCount());
 
-		// TODO: Is that the best way to do this? maybe we should use a promise.all()
-
 		statistics.dashboardCount = settings.get('Engagement_Dashboard_Load_Count');
 		statistics.messageAuditApply = settings.get('Message_Auditing_Apply_Count');
 		statistics.messageAuditLoad = settings.get('Message_Auditing_Panel_Load_Count');
 		statistics.joinJitsiButton = settings.get('Jitsi_Click_To_Join_Count');
 		statistics.slashCommandsJitsi = settings.get('Jitsi_Start_SlashCommands_Count');
-		statistics.totalBroadcastRooms = await Rooms.countByBroadcast({ readPreference });
+		statsPms.push(
+			Rooms.countByBroadcast({ readPreference }).then((result) => {
+				statistics.totalBroadcastRooms = result;
+			}),
+		);
 		statistics.totalTriggeredEmails = settings.get('Triggered_Emails_Count');
-		statistics.totalRoomsWithStarred = await Messages.countRoomsWithStarredMessages({ readPreference });
-		statistics.totalRoomsWithPinned = await Messages.countRoomsWithPinnedMessages({ readPreference });
-		statistics.totalUserTOTP = await Users.countActiveUsersTOTPEnable({ readPreference });
-		statistics.totalUserEmail2fa = await Users.countActiveUsersEmail2faEnable({ readPreference });
-		statistics.totalPinned = await Messages.countPinned({ readPreference });
-		statistics.totalStarred = await Messages.countStarred({ readPreference });
-		statistics.totalLinkInvitation = await Invites.estimatedDocumentCount();
-		statistics.totalLinkInvitationUses = await Invites.countUses();
+		statsPms.push(
+			Messages.countRoomsWithStarredMessages({ readPreference }).then((result) => {
+				statistics.totalRoomsWithStarred = result;
+			}),
+		);
+		statsPms.push(
+			Messages.countRoomsWithPinnedMessages({ readPreference }).then((result) => {
+				statistics.totalRoomsWithPinned = result;
+			}),
+		);
+		statsPms.push(
+			Users.countActiveUsersTOTPEnable({ readPreference }).then((result) => {
+				statistics.totalUserTOTP = result;
+			}),
+		);
+		statsPms.push(
+			Users.countActiveUsersEmail2faEnable({ readPreference }).then((result) => {
+				statistics.totalUserEmail2fa = result;
+			}),
+		);
+		statsPms.push(
+			Messages.countPinned({ readPreference }).then((result) => {
+				statistics.totalPinned = result;
+			}),
+		);
+		statsPms.push(
+			Messages.countStarred({ readPreference }).then((result) => {
+				statistics.totalStarred = result;
+			}),
+		);
+		statsPms.push(
+			Invites.estimatedDocumentCount().then((result) => {
+				statistics.totalLinkInvitation = result;
+			}),
+		);
+		statsPms.push(
+			Invites.countUses().then((result) => {
+				statistics.totalLinkInvitationUses = result;
+			}),
+		);
 		statistics.totalEmailInvitation = settings.get('Invitation_Email_Count');
-		statistics.totalE2ERooms = await Rooms.countByE2E({ readPreference });
+		statsPms.push(
+			Rooms.countByE2E({ readPreference }).then((result) => {
+				statistics.totalE2ERooms = result;
+			}),
+		);
 		statistics.logoChange = Object.keys(settings.get('Assets_logo') || {}).includes('url');
 		statistics.showHomeButton = settings.get('Layout_Show_Home_Button');
-		statistics.totalEncryptedMessages = await Messages.countByType('e2e', { readPreference });
+		statsPms.push(
+			Messages.countByType('e2e', { readPreference }).then((result) => {
+				statistics.totalEncryptedMessages = result;
+			}),
+		);
 		statistics.totalManuallyAddedUsers = settings.get('Manual_Entry_User_Count');
-		statistics.totalSubscriptionRoles = await RolesRaw.countByScope('Subscriptions', { readPreference });
-		statistics.totalUserRoles = await RolesRaw.countByScope('Users', { readPreference });
-		statistics.totalCustomRoles = await RolesRaw.countCustomRoles({ readPreference });
+		statsPms.push(
+			RolesRaw.countByScope('Subscriptions', { readPreference }).then((result) => {
+				statistics.totalSubscriptionRoles = result;
+			}),
+		);
+		statsPms.push(
+			RolesRaw.countByScope('Users', { readPreference }).then((result) => {
+				statistics.totalUserRoles = result;
+			}),
+		);
+		statsPms.push(
+			RolesRaw.countCustomRoles({ readPreference }).then((result) => {
+				statistics.totalCustomRoles = result;
+			}),
+		);
 		statistics.totalWebRTCCalls = settings.get('WebRTC_Calls_Count');
 		statistics.uncaughtExceptionsCount = settings.get('Uncaught_Exceptions_Count');
 
