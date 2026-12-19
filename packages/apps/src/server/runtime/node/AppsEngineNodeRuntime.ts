@@ -27,6 +27,8 @@ export class NodeRuntimeSubprocessController extends BaseRuntimeSubprocessContro
 			this.appPackage.info.id,
 			'--spawnId',
 			String(this.spawnId++),
+			'--requestTimeout',
+			String(this.options.timeout),
 		];
 
 		// SECURITY: We control the command, the arguments and the script that will be executed.
