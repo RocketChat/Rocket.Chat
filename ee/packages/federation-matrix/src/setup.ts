@@ -112,6 +112,8 @@ export async function configureFederationMatrixSettings(settings: {
 			processPresence: processEDUPresence,
 			processReceipt: processEDUReceipt,
 		},
+		// Every profile needs them: rings and declines are sticky even where memberships are room state.
+		enableStickyEvents: matrixRTCEnabled,
 	});
 
 	configureMatrixRTC({ enabled: matrixRTCEnabled, profile: matrixRTCProfile });

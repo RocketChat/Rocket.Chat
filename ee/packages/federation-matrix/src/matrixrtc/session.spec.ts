@@ -605,3 +605,52 @@ describe('sendRTCReaction', () => {
 		);
 	});
 });
+
+describe('while calls in federated rooms are off', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		configureMatrixRTC({ enabled: false, profile: 'matrix_2_0' });
+		sdk.getConfig.mockReturnValue('rc.example.com' as any);
+	});
+
+	afterEach(() => {
+		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
+	});
+
+	it('announces no member', async () => {
+		await expect(joinRTCSession(call, alice)).rejects.toThrow('disabled');
+
+		expect(memberships.findOneActiveLocal).not.toHaveBeenCalled();
+		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
+		expect(sdk.sendStateEvent).not.toHaveBeenCalled();
+	});
+
+	it('rings nobody on other servers', async () => {
+		memberships.findOneActiveLocal.mockResolvedValue(storedMembership());
+
+		await expect(notifyRTCSession(call, alice, [], 'ring')).rejects.toThrow('disabled');
+
+		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
+	});
+
+	it('turns down no ring', async () => {
+		memberships.findOneRemoteRinging.mockResolvedValue(
+			storedMembership({ local: false, notification: { eventId: '$ring', userIds: ['@alice:rc.example.com'] } }),
+		);
+
+		await declineRTCSession(call, alice);
+
+		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
+	});
+
+	it('forgets a sticky membership announced before, which runs out on its own', async () => {
+		memberships.findLocalByCallIdAndUid.mockReturnValue(
+			cursorOf([storedMembership({ mode: 'matrix_2_0', stateKey: undefined, expiresAt: new Date(Date.now() + HOUR) })]),
+		);
+
+		await leaveRTCSession(call, 'alice-id');
+
+		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
+		expect(memberships.removeByIds).toHaveBeenCalledWith(['membership1']);
+	});
+});

@@ -14,7 +14,7 @@ import type { EventID, RoomID, UserID } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 import { MatrixRTCMemberships } from '@rocket.chat/models';
 
-import { getMatrixRTCProfile } from './config';
+import { getMatrixRTCProfile, isMatrixRTCEnabled } from './config';
 import {
 	CALL_MEMBER_EVENT_TYPE,
 	CALL_REACTION_EVENT_TYPE,
@@ -59,6 +59,13 @@ const roomVersions = new Map<string, string>();
 
 const generateDeviceId = (): string =>
 	Array.from({ length: DEVICE_ID_LENGTH }, () => DEVICE_ID_ALPHABET[randomInt(DEVICE_ID_ALPHABET.length)]).join('');
+
+/** Nothing is announced to other servers while calls in federated rooms are off. */
+const assertMatrixRTCEnabled = (): void => {
+	if (!isMatrixRTCEnabled()) {
+		throw new Error('Calls in federated rooms are disabled');
+	}
+};
 
 const sessionOf = (call: IVideoConference): VideoConferenceFederation => {
 	if (!call.federation) {
@@ -306,11 +313,14 @@ async function refreshIfDue(membership: IMatrixRTCMembership, now: Date): Promis
 	}
 }
 
-/** A sticky membership that ran out has already stopped counting, so there is nothing left to supersede. */
+/**
+ * A sticky membership that ran out has already stopped counting, so there is nothing left to supersede; one announced
+ * before calls in federated rooms were turned off runs out on its own.
+ */
 async function announceLeave({ _id, mode, mrid, userId, stateKey, memberId, expiresAt }: IMatrixRTCMembership, now: Date): Promise<void> {
 	try {
 		if (mode === 'matrix_2_0') {
-			if (expiresAt > now) {
+			if (expiresAt > now && isMatrixRTCEnabled()) {
 				await federationSDK.sendStickyEvent(
 					mrid as RoomID,
 					RTC_MEMBER_EVENT_TYPES[0],
@@ -336,8 +346,10 @@ const memberKey = (callId: IVideoConference['_id'], uid: IUser['_id']): string =
  * Announces in the room that one of this server's users is in a federated conference, or confirms the announcement
  * still stands, and returns the membership. Safe to repeat on every join and every token request: it is also what
  * announces the membership again before it would stop counting. The member's roster entry follows the membership.
+ * Refused while calls in federated rooms are off.
  */
 export async function joinRTCSession(call: IVideoConference, user: IUser): Promise<IMatrixRTCMembership> {
+	assertMatrixRTCEnabled();
 	sessionOf(call);
 
 	const membership = await perMember(memberKey(call._id, user._id), async () => {
@@ -371,7 +383,8 @@ export async function leaveRTCSession(call: IVideoConference, uid: IUser['_id'])
 
 /**
  * Rings, or tells about the call, the members of other servers through the room, mentioning each of them. The ring
- * relates to the caller's own membership, so the caller must be announced first.
+ * relates to the caller's own membership, so the caller must be announced first. Refused while calls in federated rooms
+ * are off.
  */
 export async function notifyRTCSession(
 	call: IVideoConference,
@@ -379,6 +392,7 @@ export async function notifyRTCSession(
 	targets: IUser[],
 	kind: 'ring' | 'notification',
 ): Promise<void> {
+	assertMatrixRTCEnabled();
 	const { mrid } = sessionOf(call);
 
 	const membership = await MatrixRTCMemberships.findOneActiveLocal(call._id, caller._id);
@@ -406,8 +420,15 @@ export async function notifyRTCSession(
 	await MatrixRTCMemberships.setNotificationById(membership._id, { eventId, userIds });
 }
 
-/** Turns down, for one of this server's users, the ring another server rang them with in a conference, if any. */
+/**
+ * Turns down, for one of this server's users, the ring another server rang them with in a conference, if any. Rings
+ * are not heard while calls in federated rooms are off, so there is none to turn down then.
+ */
 export async function declineRTCSession(call: IVideoConference, user: IUser): Promise<void> {
+	if (!isMatrixRTCEnabled()) {
+		return;
+	}
+
 	const { mrid } = sessionOf(call);
 	const userId = matrixUserIdOf(user);
 
