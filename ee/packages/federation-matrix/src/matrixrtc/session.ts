@@ -305,11 +305,22 @@ async function refreshIfDue(membership: IMatrixRTCMembership, now: Date): Promis
 		return membership;
 	}
 
+	let refreshed: IMatrixRTCMembership;
 	try {
-		return await moveHand(membership, await refreshMembership(membership, now));
+		refreshed = await refreshMembership(membership, now);
 	} catch (err) {
 		logger.error({ msg: 'Failed to refresh a MatrixRTC membership', membershipId: membership._id, callId: membership.callId, err });
 		return membership;
+	}
+
+	try {
+		return await moveHand(membership, refreshed);
+	} catch (err) {
+		// Readers stop counting a hand on a superseded announcement: it is lowered, and can be raised again.
+		logger.warn({ msg: 'Failed to raise a hand again on a refreshed membership', membershipId: membership._id, err });
+		await MatrixRTCMemberships.setHandById(refreshed._id, null);
+		const { hand: _, ...lowered } = refreshed;
+		return lowered;
 	}
 }
 

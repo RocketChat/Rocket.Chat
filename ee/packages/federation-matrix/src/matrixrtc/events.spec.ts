@@ -511,6 +511,10 @@ describe('rings', () => {
 		expect(parseRtcNotification(pdu(content))).toBeUndefined();
 	});
 
+	it.each([0, -1, 1.5, 120_001])('ignores a ring whose lifetime of %d is not one MSC4075 allows', (lifetime) => {
+		expect(parseRtcNotification(pdu({ ...notificationContent(), lifetime }))).toBeUndefined();
+	});
+
 	it('ignores a withdrawn ring', () => {
 		expect(parseRtcNotification(pdu({ msc4354_sticky_key: 'm.call#ROOM' }))).toBeUndefined();
 	});

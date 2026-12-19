@@ -26,6 +26,9 @@ export const COMPAT_MEMBERSHIP_EXPIRY_MS = 4 * 60 * 60_000;
 
 export const RING_LIFETIME_MS = 90_000;
 
+/** MSC4075 caps how long a notification may ring. */
+export const MAX_NOTIFICATION_LIFETIME_MS = 120_000;
+
 /** Element keeps a notification sticky for 20 s past its lifetime. */
 export const NOTIFICATION_STICKY_DURATION_MS = RING_LIFETIME_MS + 20_000;
 
@@ -313,6 +316,10 @@ export function parseRtcNotification(event: MatrixRTCPdu): RtcNotification | und
 	}
 
 	if ((kind !== 'ring' && kind !== 'notification') || !isString(slotId) || !isNumber(senderTs) || !isNumber(lifetime)) {
+		return undefined;
+	}
+
+	if (!Number.isInteger(lifetime) || lifetime <= 0 || lifetime > MAX_NOTIFICATION_LIFETIME_MS) {
 		return undefined;
 	}
 

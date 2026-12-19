@@ -1,7 +1,8 @@
 import { federationSDK } from '@rocket.chat/federation-sdk';
 
 import { getMatrixRTCProfile, isMatrixRTCEnabled } from './matrixrtc/config';
-import { configureFederationMatrixSettings } from './setup';
+import { scheduleRTCSessionsRebuild } from './matrixrtc/inbound';
+import { configureFederationMatrixSettings, disableFederationMatrixRTC } from './setup';
 
 jest.mock('@rocket.chat/federation-sdk', () => ({
 	federationSDK: {
@@ -47,6 +48,7 @@ const sdkConfig = () => sdk.setConfig.mock.calls[0][0];
 describe('configureFederationMatrixSettings', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		disableFederationMatrixRTC();
 	});
 
 	describe("the SDK's sticky events", () => {
@@ -73,11 +75,32 @@ describe('configureFederationMatrixSettings', () => {
 		});
 	});
 
-	it('configures nothing for an invalid domain', async () => {
+	it('catches up on rooms with calls each time calls come on, not each time a setting changes', async () => {
+		await configureFederationMatrixSettings(settings({ matrixRTCEnabled: true }));
+		await configureFederationMatrixSettings(settings({ matrixRTCEnabled: true, processEDUTyping: false }));
+		await configureFederationMatrixSettings(settings({ matrixRTCEnabled: false }));
+		await configureFederationMatrixSettings(settings({ matrixRTCEnabled: true }));
+
+		expect(scheduleRTCSessionsRebuild).toHaveBeenCalledTimes(2);
+	});
+
+	it('turns calls off when federation goes off', async () => {
+		await configureFederationMatrixSettings(settings({ matrixRTCEnabled: true }));
+
+		disableFederationMatrixRTC();
+
+		expect(isMatrixRTCEnabled()).toBe(false);
+	});
+
+	it('configures nothing for an invalid domain, and turns calls off', async () => {
+		await configureFederationMatrixSettings(settings({ matrixRTCEnabled: true }));
+		jest.clearAllMocks();
+
 		await expect(configureFederationMatrixSettings(settings({ domain: 'RC.example.com', matrixRTCEnabled: true }))).rejects.toThrow(
 			'Invalid Federation domain',
 		);
 
 		expect(sdk.setConfig).not.toHaveBeenCalled();
+		expect(isMatrixRTCEnabled()).toBe(false);
 	});
 });

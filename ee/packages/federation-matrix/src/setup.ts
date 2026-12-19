@@ -2,7 +2,7 @@ import { federationSDK, init } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 
 import { registerEvents } from './events';
-import { configureMatrixRTC } from './matrixrtc/config';
+import { configureMatrixRTC, getMatrixRTCProfile, isMatrixRTCEnabled } from './matrixrtc/config';
 import { scheduleRTCSessionsRebuild } from './matrixrtc/inbound';
 
 const logger = new Logger('FederationSetup');
@@ -32,6 +32,11 @@ function validateDomain(domain: string): boolean {
 	}
 
 	return true;
+}
+
+/** Without federation there are no calls in federated rooms, whatever their own setting says. */
+export function disableFederationMatrixRTC(): void {
+	configureMatrixRTC({ enabled: false, profile: getMatrixRTCProfile() });
 }
 
 export async function configureFederationMatrixSettings(settings: {
@@ -72,6 +77,7 @@ export async function configureFederationMatrixSettings(settings: {
 	} = settings;
 
 	if (!validateDomain(serverName)) {
+		disableFederationMatrixRTC();
 		throw new Error('Invalid Federation domain');
 	}
 
@@ -116,8 +122,10 @@ export async function configureFederationMatrixSettings(settings: {
 		enableStickyEvents: matrixRTCEnabled,
 	});
 
+	// What happened in rooms with calls while they were off was not read, so each time they come on it is caught up on.
+	const wasEnabled = isMatrixRTCEnabled();
 	configureMatrixRTC({ enabled: matrixRTCEnabled, profile: matrixRTCProfile });
-	if (matrixRTCEnabled) {
+	if (matrixRTCEnabled && !wasEnabled) {
 		scheduleRTCSessionsRebuild();
 	}
 

@@ -51,7 +51,8 @@ const RTC_DECLINE_TYPES = new Set<string>(RTC_DECLINE_EVENT_TYPES);
 
 const perRoom = createKeyedQueue();
 
-const queuedRebuilds = new Set<string>();
+/** Per room, the rebuild queued and not yet started: it covers whatever arrives before it starts. */
+const queuedRebuilds = new Map<string, Promise<void>>();
 
 const isOwnUser = (userId: string): boolean => extractDomainFromMatrixUserId(userId) === federationSDK.getConfig('serverName');
 
@@ -163,7 +164,13 @@ export async function rebuildRTCSession(room: IRoomNativeFederated): Promise<voi
 	const announced = new Set(memberships.map(keyOf));
 	const gone = (await MatrixRTCMemberships.findRemoteByRoom(mrid).toArray()).filter((membership) => !announced.has(keyOf(membership)));
 
-	await Promise.all(memberships.map((membership) => MatrixRTCMemberships.upsertRemote(membership)));
+	// Every write settles before the room's queue moves on, even when one of them fails.
+	const failed = (await Promise.allSettled(memberships.map((membership) => MatrixRTCMemberships.upsertRemote(membership)))).find(
+		(result): result is PromiseRejectedResult => result.status === 'rejected',
+	);
+	if (failed) {
+		throw failed.reason;
+	}
 	if (gone.length) {
 		await MatrixRTCMemberships.removeByIds(gone.map(({ _id }) => _id));
 	}
@@ -172,18 +179,19 @@ export async function rebuildRTCSession(room: IRoomNativeFederated): Promise<voi
 }
 
 /** A rebuild still waiting to start covers whatever arrives before it does. */
-const queueRebuild = (room: IRoomNativeFederated): Promise<void> => {
-	const { mrid } = room.federation;
-	if (queuedRebuilds.has(mrid)) {
-		return Promise.resolve();
+const queueRebuild = (mrid: string, rebuild: () => Promise<void>): Promise<void> => {
+	const queued = queuedRebuilds.get(mrid);
+	if (queued) {
+		return queued;
 	}
 
-	queuedRebuilds.add(mrid);
-
-	return perRoom(mrid, async () => {
+	const run = perRoom(mrid, () => {
 		queuedRebuilds.delete(mrid);
-		await rebuildRTCSession(room);
+		return rebuild();
 	});
+	queuedRebuilds.set(mrid, run);
+
+	return run;
 };
 
 /** Someone leaving the room leaves its call with it: js-sdk only counts members joined to the room. */
@@ -271,8 +279,11 @@ async function recordDecline({ event }: MatrixEvent): Promise<void> {
 }
 
 /** A member of another server whose call an event is about: the membership it relates to has to be the sender's own. */
-const remoteMembershipAt = (mrid: string, membershipEventId: string, sender: string): Promise<IMatrixRTCMembership | null> =>
-	MatrixRTCMemberships.findOneRemoteByEventIdAndUserId(mrid, membershipEventId, sender);
+/** The member's membership a hand or reaction relates to, while it still counts. */
+const remoteMembershipAt = async (mrid: string, membershipEventId: string, sender: string): Promise<IMatrixRTCMembership | null> => {
+	const membership = await MatrixRTCMemberships.findOneRemoteByEventIdAndUserId(mrid, membershipEventId, sender);
+	return membership && membership.expiresAt > new Date() ? membership : null;
+};
 
 /** The member's roster entry follows their membership, raised hand included. */
 const showOnRoster = async (membership: IMatrixRTCMembership): Promise<void> => {
@@ -355,11 +366,21 @@ const kindOf = async (payload: MatrixEvent): Promise<RTCEventKind | undefined> =
  * What another server says about a room's call, in any form; everything else is ignored. Each room's events are
  * handled in the order they arrive, so a ring finds the membership announced before it.
  */
-export async function handleMatrixRTCEvent(payload: MatrixEvent): Promise<void> {
+export function handleMatrixRTCEvent(payload: MatrixEvent): Promise<void> {
 	if (!isMatrixRTCEnabled()) {
-		return;
+		return Promise.resolve();
 	}
 
+	// The order is the one events arrive in, so their place in the room's queue is taken before anything is read.
+	const { event, room_id: mrid } = payload;
+	if (isMembershipEvent(event.type) && !isOwnUser(event.sender)) {
+		return queueRebuild(mrid, () => handleInRoomOrder(payload));
+	}
+
+	return perRoom(mrid, () => handleInRoomOrder(payload));
+}
+
+async function handleInRoomOrder(payload: MatrixEvent): Promise<void> {
 	const kind = await kindOf(payload);
 	if (!kind) {
 		return;
@@ -372,17 +393,17 @@ export async function handleMatrixRTCEvent(payload: MatrixEvent): Promise<void> 
 
 	switch (kind) {
 		case 'session':
-			return queueRebuild(room);
+			return rebuildRTCSession(room);
 		case 'ring':
-			return perRoom(room.federation.mrid, () => ringLocalUsers(room, payload));
+			return ringLocalUsers(room, payload);
 		case 'decline':
-			return perRoom(room.federation.mrid, () => recordDecline(payload));
+			return recordDecline(payload);
 		case 'hand':
-			return perRoom(room.federation.mrid, () => recordRaisedHand(room, payload));
+			return recordRaisedHand(room, payload);
 		case 'lowered-hand':
-			return perRoom(room.federation.mrid, () => recordLoweredHand(room, payload));
+			return recordLoweredHand(room, payload);
 		case 'reaction':
-			return perRoom(room.federation.mrid, () => relayReaction(room, payload));
+			return relayReaction(room, payload);
 	}
 }
 
@@ -404,7 +425,7 @@ export async function rebuildRTCSessions(): Promise<void> {
 		try {
 			const room = await Rooms.findOneFederatedByMrid(mrid);
 			if (room && isRoomNativeFederated(room)) {
-				await queueRebuild(room);
+				await queueRebuild(mrid, () => rebuildRTCSession(room));
 			}
 		} catch (err) {
 			logger.error({ msg: 'Failed to rebuild the MatrixRTC session of a room', mrid, err });
@@ -412,16 +433,38 @@ export async function rebuildRTCSessions(): Promise<void> {
 	}
 }
 
-let rebuildScheduled = false;
+const REBUILD_ATTEMPTS = 3;
 
-/** Once per process, the first time calls in federated rooms are possible. */
+let rebuildPending = false;
+
+const attemptRebuild = (attempt: number): void => {
+	setTimeout(() => {
+		if (!isMatrixRTCEnabled()) {
+			rebuildPending = false;
+			return;
+		}
+		rebuildRTCSessions().then(
+			() => {
+				rebuildPending = false;
+			},
+			(err) => {
+				logger.error({ msg: 'Failed to rebuild MatrixRTC sessions', attempt, err });
+				if (attempt < REBUILD_ATTEMPTS) {
+					attemptRebuild(attempt + 1);
+					return;
+				}
+				rebuildPending = false;
+			},
+		);
+	}, STARTUP_REBUILD_DELAY_MS * attempt);
+};
+
+/** Catches up once calls in federated rooms come on, retrying a failed attempt after a longer wait each time. */
 export const scheduleRTCSessionsRebuild = (): void => {
-	if (rebuildScheduled) {
+	if (rebuildPending) {
 		return;
 	}
 
-	rebuildScheduled = true;
-	setTimeout(() => {
-		void rebuildRTCSessions().catch((err) => logger.error({ msg: 'Failed to rebuild MatrixRTC sessions', err }));
-	}, STARTUP_REBUILD_DELAY_MS);
+	rebuildPending = true;
+	attemptRebuild(1);
 };

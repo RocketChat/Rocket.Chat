@@ -419,7 +419,7 @@ describe('rings and declines from other servers', () => {
 		...overrides,
 	});
 
-	const ring = (content = ringContent()) =>
+	const ring = (content = ringContent(), originServerTs = NOW - 1000) =>
 		({
 			event_id: '$ring',
 			room_id: MRID,
@@ -427,7 +427,7 @@ describe('rings and declines from other servers', () => {
 				type: 'org.matrix.msc4075.rtc.notification',
 				room_id: MRID,
 				sender: '@bob:remote.example.org',
-				origin_server_ts: NOW - 1000,
+				origin_server_ts: originServerTs,
 				content,
 			},
 		}) as any;
@@ -501,17 +501,45 @@ describe('rings and declines from other servers', () => {
 		expect(ringFromFederation).toHaveBeenCalledWith('call2', 'bob', ['alice']);
 	});
 
+	// alice is still found here: what stops these is the ring itself, not a lack of callees.
 	it.each([
-		['a ring past its lifetime', ringContent({ sender_ts: NOW - 90_001 })],
-		['a mere notification', ringContent({ notification_type: 'notification' })],
-		['a ring in another slot', ringContent({ slot_id: 'm.call#other' })],
-		['a ring that mentions nobody here', ringContent({ 'm.mentions': { user_ids: ['@carol:remote.example.org'] } })],
-	])('rings nobody for %s', async (_, content) => {
+		['a ring past its lifetime', ringContent({ sender_ts: NOW - 90_001 }), NOW - 90_001],
+		['a mere notification', ringContent({ notification_type: 'notification' }), NOW - 1000],
+		['a ring in another slot', ringContent({ slot_id: 'm.call#other' }), NOW - 1000],
+	])('rings nobody for %s', async (_, content, originServerTs) => {
+		await handleMatrixRTCEvent(ring(content, originServerTs));
+
+		expect(users.findByUsernames).not.toHaveBeenCalled();
+		expect(ringFromFederation).not.toHaveBeenCalled();
+	});
+
+	it('rings nobody for a ring that mentions nobody here', async () => {
 		users.findByUsernames.mockReturnValue(cursorOf([]));
 
-		await handleMatrixRTCEvent(ring(content));
+		await handleMatrixRTCEvent(ring(ringContent({ 'm.mentions': { user_ids: ['@carol:remote.example.org'] } })));
 
 		expect(ringFromFederation).not.toHaveBeenCalled();
+	});
+
+	it('rings only once the membership event that arrived before the ring has been read', async () => {
+		let release: () => void = () => undefined;
+		sdk.getLatestRoomState.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					release = () => resolve(stateOf() as any);
+				}),
+		);
+
+		const session = handleMatrixRTCEvent(event());
+		const rung = handleMatrixRTCEvent(ring());
+		await new Promise(process.nextTick);
+
+		expect(ringFromFederation).not.toHaveBeenCalled();
+
+		release();
+		await Promise.all([session, rung]);
+
+		expect(ringFromFederation).toHaveBeenCalledWith('call1', 'bob', ['alice']);
 	});
 
 	it('rings nobody for a caller who is not in the call', async () => {
@@ -589,6 +617,7 @@ describe('hands and reactions from other servers', () => {
 		transport: { type: 'livekit', serviceUrl: SERVICE_URL },
 		livekitIdentity: '@bob:remote.example.org:BOBDEVICE',
 		livekitIdentityAliases: [],
+		expiresAt: new Date(NOW + 60_000),
 	};
 
 	const fromBob = (type: string, content: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
@@ -623,6 +652,22 @@ describe('hands and reactions from other servers', () => {
 			'bob',
 			expect.objectContaining({ serverName: 'remote.example.org', local: false, handRaisedAt: new Date(NOW - 1000) }),
 		);
+	});
+
+	it('ignores a hand raised or a reaction sent on a membership that no longer counts', async () => {
+		memberships.findOneRemoteByEventIdAndUserId.mockResolvedValue({ ...bob, expiresAt: new Date(NOW - 1) } as any);
+
+		await handleMatrixRTCEvent(raiseHand());
+		await handleMatrixRTCEvent(
+			fromBob('io.element.call.reaction', {
+				'name': 'party',
+				'emoji': '🎉',
+				'm.relates_to': { rel_type: 'm.reference', event_id: '$bob_membership' },
+			}),
+		);
+
+		expect(memberships.setHandById).not.toHaveBeenCalled();
+		expect(broadcastFederatedReaction).not.toHaveBeenCalled();
 	});
 
 	it('ignores a hand raised on someone else membership', async () => {

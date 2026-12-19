@@ -1,6 +1,11 @@
 import { api, FederationMatrix as FederationMatrixService } from '@rocket.chat/core-services';
 import type { SlashCommandCallbackParams } from '@rocket.chat/core-typings';
-import { FederationMatrix, configureFederationMatrixSettings, setupFederationMatrix } from '@rocket.chat/federation-matrix';
+import {
+	FederationMatrix,
+	configureFederationMatrixSettings,
+	disableFederationMatrixRTC,
+	setupFederationMatrix,
+} from '@rocket.chat/federation-matrix';
 import { InstanceStatus } from '@rocket.chat/instance-status';
 import { License } from '@rocket.chat/license';
 import { Logger } from '@rocket.chat/logger';
@@ -16,6 +21,7 @@ const logger = new Logger('Federation');
 const configureFederation = async () => {
 	const serviceEnabled = License.hasModule('federation') && settings.get('Federation_Service_Enabled');
 	if (!serviceEnabled) {
+		disableFederationMatrixRTC();
 		return;
 	}
 
