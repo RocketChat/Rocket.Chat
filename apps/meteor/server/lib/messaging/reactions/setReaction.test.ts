@@ -227,6 +227,36 @@ describe('Reactions', () => {
 			canAccessRoomAsyncMock.resolves(false);
 			await expect(setReaction(room, user, message, ':test:')).to.be.rejectedWith("You can't send messages because the room is readonly.");
 		});
+		it('should throw an error if room is archived and user is trying to add a reaction', async () => {
+			const room = {
+				archived: true,
+			};
+			const user = {
+				username: 'test',
+			};
+			const message = {
+				_id: 'test',
+			};
+			await expect(setReaction(room, user, message, ':test:', false)).to.be.rejectedWith('room_is_archived');
+		});
+		it('should allow removing a reaction in an archived room', async () => {
+			const room = {
+				archived: true,
+			};
+			const user = {
+				username: 'test',
+			};
+			const message = {
+				_id: 'test',
+				reactions: {
+					':test:': {
+						usernames: ['test'],
+					},
+				},
+			};
+			await setReaction(room, user, message, ':test:', true);
+			expect(modelsMock.Messages.unsetReactions.calledWith(message._id)).to.be.true;
+		});
 		it('should remove the user reaction if userAlreadyReacted is true and call unsetReaction if reaction is the last one on message', async () => {
 			const room = {
 				_id: 'test',

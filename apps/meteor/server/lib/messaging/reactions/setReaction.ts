@@ -39,6 +39,10 @@ export async function setReaction(room: IRoom, user: IUser, message: IMessage, r
 		});
 	}
 
+	if (room.archived && !userAlreadyReacted) {
+		throw new Error('room_is_archived');
+	}
+
 	if (room.ro === true && !room.reactWhenReadOnly && !(await hasPermissionAsync(user, 'post-readonly', room._id))) {
 		// Unless the user was manually unmuted
 		if (!(room.unmuted || []).includes(user.username as string)) {
