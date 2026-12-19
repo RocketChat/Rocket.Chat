@@ -1,5 +1,16 @@
 # @rocket.chat/ddp-server
 
+## 0.0.3
+
+### Patch Changes
+
+- ([#44592](https://github.com/RocketChat/Rocket.Chat/pull/44592) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes users who stayed offline while their connection was still open, after the server lost the record of that connection
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@9.1.1
+
+  </details>
+
 ## 0.0.2
 
 ### Patch Changes
