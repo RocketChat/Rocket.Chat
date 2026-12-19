@@ -66,8 +66,10 @@ describe('CachedStore', () => {
 		localStorage.clear();
 	});
 
-	afterEach(() => {
+	afterEach(async () => {
+		const stores = [...createdStores];
 		cancelPendingSaves();
+		await Promise.all(stores.map((store) => store.clear()));
 		jest.requireMock('../SDKClient').sdk.stream.mockReset().mockReturnValue({ stop: jest.fn() });
 	});
 
@@ -628,6 +630,112 @@ describe('CachedStore', () => {
 			expect(mockCall.mock.calls).toEqual([['subscriptions/get', expect.any(Date)]]);
 			expect(restored).toEqual([[{ ...fresh, encrypted: true, hadDraft: true }]]);
 			expect(cachedStore.store.getState().get(fresh._id)).toEqual({ ...fresh, encrypted: true, draft: 'okapi draft' });
+		});
+
+		it('tries again to restore the drafts that a failed request left out, after the next successful sync', async () => {
+			let attempts = 0;
+			localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
+			mockGetItem.mockResolvedValue({
+				version: Number.MAX_SAFE_INTEGER,
+				token: 'token',
+				updatedAt: new Date(),
+				records: [{ ...fresh, encrypted: true, hadDraft: true }],
+			});
+			mockCall.mockResolvedValue({ update: [], remove: [] });
+			const cachedStore = new (class extends TestCachedStore {
+				protected override async restoreOmittedDrafts() {
+					attempts++;
+					if (attempts > 1) {
+						this.restoreDraft(fresh._id, { draft: 'okapi draft' } as Partial<TestRecord>);
+					}
+				}
+			})();
+
+			await cachedStore.init();
+
+			await waitFor(() => expect(cachedStore.store.getState().get(fresh._id)).toEqual({ ...fresh, encrypted: true, draft: 'okapi draft' }));
+			expect(attempts).toBe(2);
+		});
+
+		describe('when the requests for the drafts keep failing and no sync follows', () => {
+			const arrangeFailing = () => {
+				localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
+				mockGetItem.mockResolvedValue({
+					version: Number.MAX_SAFE_INTEGER,
+					token: 'token',
+					updatedAt: new Date(),
+					records: [{ ...fresh, encrypted: true, hadDraft: true }],
+				});
+				mockCall.mockResolvedValue({ update: [], remove: [] });
+				const attempts = { count: 0, succeedAt: Infinity };
+				const cachedStore = new (class extends TestCachedStore {
+					protected override async restoreOmittedDrafts() {
+						attempts.count++;
+						if (attempts.count >= attempts.succeedAt) {
+							this.restoreDraft(fresh._id, { draft: 'okapi draft' } as Partial<TestRecord>);
+						}
+					}
+				})();
+				// The sync that follows a cache load would also retry: this case is about the backoff alone.
+				(cachedStore as unknown as { trySync(): void }).trySync = () => undefined;
+				return { cachedStore, attempts };
+			};
+
+			it('retries after 5 s, 30 s and 120 s, then stops and keeps the mark', async () => {
+				jest.useFakeTimers();
+				try {
+					const { cachedStore, attempts } = arrangeFailing();
+
+					await cachedStore.init();
+					expect(attempts.count).toBe(1);
+
+					await jest.advanceTimersByTimeAsync(5000);
+					expect(attempts.count).toBe(2);
+					await jest.advanceTimersByTimeAsync(30000);
+					expect(attempts.count).toBe(3);
+					await jest.advanceTimersByTimeAsync(120000);
+					expect(attempts.count).toBe(4);
+					await jest.advanceTimersByTimeAsync(600000);
+
+					expect(attempts.count).toBe(4);
+					expect(cachedStore.store.getState().get(fresh._id)).toHaveProperty('hadDraft', true);
+				} finally {
+					jest.useRealTimers();
+				}
+			});
+
+			it('stops retrying once a retry restores the draft', async () => {
+				jest.useFakeTimers();
+				try {
+					const { cachedStore, attempts } = arrangeFailing();
+					attempts.succeedAt = 2;
+
+					await cachedStore.init();
+					await jest.advanceTimersByTimeAsync(5000 + 30000 + 120000);
+
+					expect(attempts.count).toBe(2);
+					expect(cachedStore.store.getState().get(fresh._id)).toHaveProperty('draft', 'okapi draft');
+				} finally {
+					jest.useRealTimers();
+				}
+			});
+
+			it('cancels the pending retries when the session ends', async () => {
+				jest.useFakeTimers();
+				try {
+					const { cachedStore, attempts } = arrangeFailing();
+
+					await cachedStore.init();
+					expect(jest.getTimerCount()).toBeGreaterThan(0);
+					await cachedStore.clear();
+					expect(jest.getTimerCount()).toBe(0);
+					await jest.advanceTimersByTimeAsync(200000);
+
+					expect(attempts.count).toBe(1);
+				} finally {
+					jest.useRealTimers();
+				}
+			});
 		});
 
 		describe('while the drafts that the cache left out are being fetched', () => {

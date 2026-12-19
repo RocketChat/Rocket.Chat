@@ -49,6 +49,8 @@ const DRAFT_OMITTED = 'hadDraft';
 
 const RESTORE_DRAFTS_CAP = 3000;
 
+const RESTORE_RETRY_DELAYS = [5000, 30000, 120000];
+
 const hasOmittedDraft = (record: unknown): boolean =>
 	typeof record === 'object' && record !== null && DRAFT_OMITTED in record && record[DRAFT_OMITTED] === true;
 
@@ -379,6 +381,9 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 	protected async clearCache() {
 		this.log('clearing cache');
 		this.generation++;
+		this.restoringDrafts = undefined;
+		clearTimeout(this.restoreRetryTimer);
+		this.restoreRetries = 0;
 		this.listenerUnsubscriber?.();
 		clearTimeout(this.timer);
 		// Old records must not survive logout through a pending save or an unfinished cache write.
@@ -418,6 +423,9 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 				return this.trySync(delay);
 			}
 			if (generation === this.generation) {
+				// A restore that failed or ran past its cap is tried again.
+				this.restoreRetries = 0;
+				void this.restoreOmitted();
 				await this.save();
 			}
 		}, delay);
@@ -536,11 +544,10 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 			this.listenerUnsubscriber = undefined;
 		};
 
-		// The store is ready only with the drafts, because a composer reads its draft once when it mounts.
+		// Ready waits for the drafts, so the first screen already shows them.
 		// The listener is already attached: a stream update replaces the record and restoreDraft then skips it.
-		const omitted = Array.from(this.store.getState().records.values()).filter(hasOmittedDraft);
-		if (omitted.length > 0) {
-			const restoring = this.restoreOmittedDrafts(omitted).catch(console.error);
+		const restoring = this.restoreOmitted();
+		if (restoring) {
 			// A stalled request must not keep the app from starting: the drafts then arrive when it ends.
 			let timer: ReturnType<typeof setTimeout> | undefined;
 			const capped = new Promise<void>((resolve) => {
@@ -549,6 +556,54 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 			await Promise.race([restoring, capped]);
 			clearTimeout(timer);
 		}
+	}
+
+	private restoringDrafts: Promise<void> | undefined;
+
+	private restoreRetries = 0;
+
+	private restoreRetryTimer: ReturnType<typeof setTimeout> | undefined;
+
+	// One request at a time: the sync that follows a cache load must not repeat the restore that the init still waits for.
+	private restoreOmitted() {
+		if (this.restoringDrafts) {
+			return this.restoringDrafts;
+		}
+		const omitted = Array.from(this.store.getState().records.values()).filter(hasOmittedDraft);
+		if (omitted.length === 0) {
+			return undefined;
+		}
+		const { generation } = this;
+		const restoring: Promise<void> = this.restoreOmittedDrafts(omitted)
+			.catch(console.error)
+			.finally(() => {
+				if (this.restoringDrafts === restoring) {
+					this.restoringDrafts = undefined;
+				}
+				this.scheduleRestoreRetry(generation);
+			});
+		this.restoringDrafts = restoring;
+		return restoring;
+	}
+
+	// A failure that leaves the socket up triggers no sync, so the restore backs off and retries a few times.
+	private scheduleRestoreRetry(generation: number) {
+		if (generation !== this.generation) {
+			return;
+		}
+		clearTimeout(this.restoreRetryTimer);
+		if (!Array.from(this.store.getState().records.values()).some(hasOmittedDraft)) {
+			return;
+		}
+		const delay = RESTORE_RETRY_DELAYS[this.restoreRetries++];
+		if (delay === undefined) {
+			return;
+		}
+		this.restoreRetryTimer = setTimeout(() => {
+			if (generation === this.generation) {
+				void this.restoreOmitted();
+			}
+		}, delay);
 	}
 
 	private initializationPromise: Promise<void> | undefined;
