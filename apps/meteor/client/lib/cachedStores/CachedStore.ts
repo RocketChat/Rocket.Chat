@@ -343,6 +343,11 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 		return write;
 	});
 
+	scheduleSave() {
+		// The debounced save returns nothing until it first fires.
+		void Promise.resolve(this.save()).catch(console.error);
+	}
+
 	private async writeCache() {
 		await this.scrubbedCache;
 		this.startupCache = undefined;
