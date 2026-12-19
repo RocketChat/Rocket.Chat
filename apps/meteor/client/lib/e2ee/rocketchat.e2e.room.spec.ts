@@ -102,4 +102,74 @@ describe('E2ERoom.decryptSubscription', () => {
 		expect(Subscriptions.state.get('subscription-1')).not.toBe(stored);
 		expect(Subscriptions.state.get('subscription-1')?.lastMessage).toMatchObject({ msg: 'hello', e2e: 'done' });
 	});
+
+	it('keeps what a store update changed in the subscription while the last message was being decrypted', async () => {
+		const e2eRoom = makeRoom();
+		let finishDecrypt: (content: { msg: string }) => void = () => undefined;
+		jest.spyOn(e2eRoom, 'decrypt').mockReturnValue(
+			new Promise((resolve) => {
+				finishDecrypt = resolve;
+			}),
+		);
+		const lastMessage = createFakeMessage({
+			rid: 'room-1',
+			t: 'e2e',
+			msg: '',
+			content: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'encrypted' },
+		});
+		Subscriptions.state.store(createFakeSubscription({ _id: 'subscription-1', rid: 'room-1', lastMessage }));
+
+		const decrypting = e2eRoom.decryptSubscription();
+		Subscriptions.state.update(
+			(record) => record.rid === 'room-1',
+			(record) => ({ ...record, draft: 'restored draft' }),
+		);
+		finishDecrypt({ msg: 'hello' });
+		await decrypting;
+
+		expect(Subscriptions.state.get('subscription-1')).toMatchObject({ draft: 'restored draft', lastMessage: { msg: 'hello' } });
+	});
+
+	const decryptWhile = async (change: () => void) => {
+		const e2eRoom = makeRoom();
+		let finishDecrypt: (content: { msg: string }) => void = () => undefined;
+		jest.spyOn(e2eRoom, 'decrypt').mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					finishDecrypt = resolve;
+				}),
+		);
+		const lastMessage = createFakeMessage({
+			_id: 'old-message',
+			rid: 'room-1',
+			t: 'e2e',
+			msg: '',
+			content: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'encrypted' },
+		});
+		Subscriptions.state.store(createFakeSubscription({ _id: 'subscription-1', rid: 'room-1', lastMessage }));
+
+		const decrypting = e2eRoom.decryptSubscription();
+		change();
+		finishDecrypt({ msg: 'hello' });
+		await decrypting;
+	};
+
+	it('does not replace a newer last message with the one that finished decrypting', async () => {
+		const newer = createFakeMessage({ _id: 'new-message', rid: 'room-1', msg: 'newer' });
+
+		await decryptWhile(() =>
+			Subscriptions.state.update(
+				(record) => record.rid === 'room-1',
+				(record) => ({ ...record, lastMessage: newer }),
+			),
+		);
+
+		expect(Subscriptions.state.get('subscription-1')?.lastMessage).toEqual(newer);
+	});
+
+	it('does not bring back a subscription that was removed while its last message was decrypted', async () => {
+		await decryptWhile(() => Subscriptions.state.delete('subscription-1'));
+
+		expect(Subscriptions.state.get('subscription-1')).toBeUndefined();
+	});
 });
