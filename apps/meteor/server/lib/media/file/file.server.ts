@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
+import { finished, pipeline } from 'node:stream/promises';
 
 import type { ObjectId } from 'bson';
 import mime from 'mime-type/with-db';
@@ -23,6 +24,8 @@ interface IRocketChatFileStore {
 	remove(fileId: string): Promise<void>;
 
 	createWriteStream(fileName: string, contentType: string): void;
+
+	copyFile(source: Readable, fileName: string, contentType: string, onCleanupError: (error: unknown) => void): Promise<void>;
 
 	createReadStream(fileName: string): void;
 
@@ -77,6 +80,43 @@ class GridFS implements IRocketChatFileStore {
 
 	createReadStream(fileName: string) {
 		return this.bucket.openDownloadStreamByName(fileName);
+	}
+
+	async copyFile(source: Readable, fileName: string, contentType: string, onCleanupError: (error: unknown) => void) {
+		await pipeline(source, async (chunks) => {
+			if (await this.findOne(fileName)) {
+				throw new Error(`File already exists: ${fileName}`);
+			}
+
+			const upload = this.bucket.openUploadStream(fileName, { contentType });
+			const completion = finished(upload, { cleanup: true });
+			void completion.catch(() => undefined);
+			try {
+				for await (const chunk of chunks) {
+					// Wait for each chunk write before cleanup can begin. GridFS can issue multiple
+					// inserts for a single write if it spans more than one chunk boundary.
+					const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+					for (let offset = 0; offset < buffer.length; offset += upload.chunkSizeBytes) {
+						await new Promise<void>((resolve, reject) => {
+							upload.write(buffer.subarray(offset, offset + upload.chunkSizeBytes), (err) => (err ? reject(err) : resolve()));
+						});
+					}
+				}
+				upload.end();
+				await completion;
+			} catch (error) {
+				upload.destroy();
+				// A failed upload can have chunks without a files document. Clean up
+				// by this upload's ID, even if it never became visible by filename.
+				try {
+					await db.collection(`${this.name}.files`).deleteOne({ _id: upload.id });
+					await db.collection(`${this.name}.chunks`).deleteMany({ files_id: upload.id });
+				} catch (cleanupError) {
+					onCleanupError(cleanupError);
+				}
+				throw error;
+			}
+		});
 	}
 
 	async getFileWithReadStream(fileName: string) {
@@ -150,6 +190,21 @@ class FileSystem implements IRocketChatFileStore {
 
 	createReadStream(fileName: string) {
 		return fs.createReadStream(path.join(this.absolutePath, sanitizeFileName(fileName)));
+	}
+
+	async copyFile(source: Readable, fileName: string, _contentType: string, onCleanupError: (error: unknown) => void) {
+		const destination = path.join(this.absolutePath, sanitizeFileName(fileName));
+		await pipeline(source, async (chunks) => {
+			// Only clean up a file that this copy created. Exclusive open also
+			// protects an existing destination if two writers race.
+			const file = await fsp.open(destination, 'wx');
+			try {
+				await pipeline(chunks, file.createWriteStream());
+			} catch (error) {
+				await fsp.unlink(destination).catch(onCleanupError);
+				throw error;
+			}
+		});
 	}
 
 	stat(fileName: string) {
