@@ -206,6 +206,33 @@ describe('CachedStore', () => {
 		expect(recordsOf(cachedStore)).toEqual([]);
 	});
 
+	it('does not release the new session when the release of the old one waited for the first init', async () => {
+		const { sdk } = jest.requireMock('../SDKClient');
+		const stop = jest.fn();
+		sdk.stream.mockClear().mockReturnValue({ stop });
+		let answerFirst: (records: TestRecord[]) => void = () => undefined;
+		mockCall
+			.mockReturnValueOnce(
+				new Promise<TestRecord[]>((resolve) => {
+					answerFirst = resolve;
+				}),
+			)
+			.mockResolvedValueOnce([fresh]);
+		const cachedStore = new TestCachedStore();
+
+		const first = cachedStore.init();
+		await waitFor(() => expect(mockCall).toHaveBeenCalledTimes(1));
+		await cachedStore.clear();
+		const releasing = cachedStore.release();
+		await cachedStore.init();
+		answerFirst([stale]);
+		await Promise.all([first, releasing]);
+
+		expect(recordsOf(cachedStore)).toEqual([fresh]);
+		expect(cachedStore.useReady.getState()).toBe(true);
+		expect(stop).not.toHaveBeenCalled();
+	});
+
 	it('keeps the records it has when the load fails, instead of blanking the store over a network error', async () => {
 		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 		const cachedStore = new TestCachedStore();
