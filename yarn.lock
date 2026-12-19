@@ -11839,7 +11839,6 @@ __metadata:
     i18next: "npm:~26.4.7"
     jest: "npm:~30.5.2"
     mem: "npm:^8.1.1"
-    moment-timezone: "npm:^0.5.48"
     mongo-message-queue: "npm:^1.1.0"
     mongodb: "npm:6.16.0"
     pino: "npm:10.3.1"

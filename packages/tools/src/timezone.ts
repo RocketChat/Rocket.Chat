@@ -1,5 +1,5 @@
-// Zones where Node/browser Intl returns a legacy IANA name instead of the
-// current canonical one. Workaround until Temporal lands (~late 2026).
+// Zones that Intl and Temporal still report under a legacy IANA name instead
+// of the current canonical one (Temporal keeps whatever ID it is given).
 // Source: https://data.iana.org/time-zones/tzdb/backward
 // Ref: https://github.com/tc39/proposal-temporal/issues/3249
 const LEGACY_TO_CANONICAL: Record<string, string> = {
@@ -35,29 +35,27 @@ export const getTimezoneNames = (): string[] => {
 	return zones.map((name) => LEGACY_TO_CANONICAL[name] ?? name).sort();
 };
 
+export const guessTimezone = (): string => {
+	const resolved = Temporal.Now.timeZoneId();
+	return LEGACY_TO_CANONICAL[resolved] ?? resolved;
+};
+
 export const guessTimezoneFromOffset = (offset: string | number): string => {
 	const hours = Number(offset);
-	const totalMinutes = Math.round(hours * 60);
+	// No time zone has this offset
+	if (!Number.isFinite(hours) || hours < -12 || hours > 14) {
+		return guessTimezone();
+	}
 
-	const supportedZones = Intl.supportedValuesOf('timeZone');
-	const now = new Date();
+	const offsetNanoseconds = Math.round(hours * 60) * 60 * 1e9;
+	const now = Temporal.Now.instant();
 
-	for (const tz of supportedZones) {
+	for (const tz of Intl.supportedValuesOf('timeZone')) {
 		// Skip synthetic Etc/ zones — prefer geographic names (DST-aware)
 		if (tz.startsWith('Etc/')) {
 			continue;
 		}
-		const formatter = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'shortOffset' });
-		const parts = formatter.formatToParts(now);
-		const tzPart = parts.find((p) => p.type === 'timeZoneName')?.value ?? '';
-		// tzPart looks like "GMT", "GMT+5:30", "GMT-3"
-		const match = tzPart.match(/^GMT([+-]\d{1,2}(?::(\d{2}))?)?$/);
-		if (!match) {
-			continue;
-		}
-		const tzHours = match[1] ? parseInt(match[1], 10) : 0;
-		const tzMinutes = match[2] ? parseInt(match[2], 10) * (tzHours < 0 ? -1 : 1) : 0;
-		if (tzHours * 60 + tzMinutes === totalMinutes) {
+		if (now.toZonedDateTimeISO(tz).offsetNanoseconds === offsetNanoseconds) {
 			return LEGACY_TO_CANONICAL[tz] ?? tz;
 		}
 	}
@@ -68,9 +66,4 @@ export const guessTimezoneFromOffset = (offset: string | number): string => {
 		return 'Etc/GMT';
 	}
 	return `Etc/GMT${intHours > 0 ? '-' : '+'}${Math.abs(intHours)}`;
-};
-
-export const guessTimezone = (): string => {
-	const resolved = new Intl.DateTimeFormat().resolvedOptions().timeZone;
-	return LEGACY_TO_CANONICAL[resolved] ?? resolved;
 };
