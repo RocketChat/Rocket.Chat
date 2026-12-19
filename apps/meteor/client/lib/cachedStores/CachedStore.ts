@@ -567,8 +567,14 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 	}
 
 	async release() {
+		const generation = this.initializationGeneration;
 		if (this.initializationPromise) {
 			await this.initializationPromise;
+		}
+
+		// A newer session started while the old init finished: its listener and ready state are not ours to release.
+		if (this.initializationGeneration !== generation) {
+			return;
 		}
 
 		this.listenerUnsubscriber?.();
