@@ -1,6 +1,7 @@
 import { Settings } from '@rocket.chat/core-services';
 import { federationSDK } from '@rocket.chat/federation-sdk';
 
+import { configureMatrixRTC } from '../../matrixrtc/config';
 import { legacyLiveKitIdentityFor, liveKitRoomAliasFor, sfuGetLiveKitIdentityFor } from '../../matrixrtc/derive';
 import type { IMatrixRTCLiveKitIssuer } from '../../matrixrtc/issuer';
 import { setMatrixRTCLiveKitIssuer } from '../../matrixrtc/issuer';
@@ -60,6 +61,7 @@ const post = (path: string, body: unknown) =>
 describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
 		setMatrixRTCLiveKitIssuer(issuer);
 		mockSettingsGet.mockResolvedValue(true);
 		mockGetConfig.mockImplementation(((key: string) => (key === 'serverName' ? 'rc1' : undefined)) as typeof federationSDK.getConfig);
@@ -67,7 +69,27 @@ describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () 
 		mockMakeSignedRequest.mockResolvedValue(userInfoAnswer({ sub: '@carol:hs1' }));
 	});
 
-	afterAll(() => setMatrixRTCLiveKitIssuer(undefined));
+	afterAll(() => {
+		setMatrixRTCLiveKitIssuer(undefined);
+		configureMatrixRTC({ enabled: false, profile: 'compatibility' });
+	});
+
+	it.each(['/get_token', '/sfu/get'])('issues no token at %s while calls in federated rooms are off', async (path) => {
+		configureMatrixRTC({ enabled: false, profile: 'compatibility' });
+
+		const response = await post(path, path.endsWith('get_token') ? getTokenRequest : sfuGetRequest);
+
+		expect(response.status).toBe(404);
+		expect(await response.json()).toMatchObject({ errcode: 'M_UNRECOGNIZED' });
+		expect(issuer.mintToken).not.toHaveBeenCalled();
+	});
+
+	it('refuses a body larger than lk-jwt-service accepts, before reading it as JSON', async () => {
+		const response = await post('/get_token', { ...getTokenRequest, padding: 'x'.repeat(1024 * 1024) });
+
+		expect(response.status).toBe(413);
+		expect(issuer.mintToken).not.toHaveBeenCalled();
+	});
 
 	describe('CORS', () => {
 		it('answers the browser preflight for any origin', async () => {
@@ -159,8 +181,10 @@ describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () 
 			['member.claimed_device_id', { member: { ...getTokenRequest.member, claimed_device_id: '' } }],
 			['openid_token.access_token', { openid_token: { ...openidToken, access_token: '' } }],
 			['openid_token.matrix_server_name', { openid_token: { ...openidToken, matrix_server_name: undefined } }],
-			['delay_timeout, with delay_id', { delay_id: 'delay' }],
-			['delay_id, with delay_timeout', { delay_timeout: 1000 }],
+			['delay_timeout, with delay_id', { delay_id: 'delay', delay_cs_api_url: 'https://hs.example.org' }],
+			['delay_id, with delay_timeout', { delay_timeout: 1000, delay_cs_api_url: 'https://hs.example.org' }],
+			['delay_id and delay_timeout, with delay_cs_api_url', { delay_cs_api_url: 'https://hs.example.org' }],
+			['a positive delay_timeout', { delay_id: 'delay', delay_timeout: 0, delay_cs_api_url: 'https://hs.example.org' }],
 		])('refuses a request without %s', async (_field, change) => {
 			const response = await post('/get_token', { ...getTokenRequest, ...change });
 
@@ -170,7 +194,12 @@ describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () 
 		});
 
 		it('refuses to take over the leave of a member of another homeserver', async () => {
-			const response = await post('/get_token', { ...getTokenRequest, delay_id: 'delay', delay_timeout: 1000 });
+			const response = await post('/get_token', {
+				...getTokenRequest,
+				delay_id: 'delay',
+				delay_timeout: 1000,
+				delay_cs_api_url: 'https://hs.example.org',
+			});
 
 			expect(response.status).toBe(400);
 			expect(await response.json()).toEqual({

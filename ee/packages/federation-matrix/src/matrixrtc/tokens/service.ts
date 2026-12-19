@@ -2,6 +2,7 @@ import type { IMatrixRTCMembership } from '@rocket.chat/core-typings';
 import { federationSDK } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 
+import { isMatrixRTCEnabled } from '../config';
 import { MATRIXRTC_ROOM_CALL_SLOT_ID, legacyLiveKitIdentityFor, liveKitRoomAliasFor, sfuGetLiveKitIdentityFor } from '../derive';
 import { getOpenIdTokenSubject, issueOpenIdToken } from '../openid';
 import type { Fields } from './body';
@@ -36,14 +37,19 @@ const badJson = (message: string) => new MatrixRTCTokenError(400, 'M_BAD_JSON', 
 
 /** Delegating the leave to this service is only for its own homeserver's users, which members of others never are. */
 const refuseDelayedEventDelegation = (fields: Fields): void => {
-	const hasDelayId = hasText(fields, 'delay_id');
-	const hasDelayTimeout = typeof fields.delay_timeout === 'number' && fields.delay_timeout > 0;
-	if (hasDelayId !== hasDelayTimeout) {
-		throw badJson('The request body is missing `delay_id` or `delay_timeout`');
+	const given = [hasText(fields, 'delay_id'), fields.delay_timeout !== undefined, fields.delay_cs_api_url !== undefined];
+	if (given.every((field) => !field)) {
+		return;
 	}
-	if (hasDelayId) {
-		throw badJson('Delegation of delayed events is only supported for full access users');
+	if (
+		!given.every(Boolean) ||
+		typeof fields.delay_timeout !== 'number' ||
+		fields.delay_timeout <= 0 ||
+		!hasText(fields, 'delay_cs_api_url')
+	) {
+		throw badJson('The request body must give all of `delay_id`, `delay_timeout` and `delay_cs_api_url`, or none');
 	}
+	throw badJson('Delegation of delayed events is only supported for full access users');
 };
 
 const parseServiceTokenRequest = (body: unknown): ServiceTokenRequest => {
@@ -113,6 +119,10 @@ async function verifyOpenIdToken(token: OpenIdToken, claimedUserId?: string): Pr
 
 /** The SFU this service hands tokens for; while LiveKit is not configured, there is no service here. */
 const requireOwnSFU = () => {
+	if (!isMatrixRTCEnabled()) {
+		throw new MatrixRTCTokenError(404, 'M_UNRECOGNIZED', 'Calls in federated rooms are off on this server');
+	}
+
 	const sfu = getOwnSFU();
 	if (!sfu) {
 		throw new MatrixRTCTokenError(404, 'M_UNRECOGNIZED', 'This server hosts no SFU');
@@ -175,18 +185,47 @@ class TokenServiceError extends Error {
 	}
 }
 
+/** A token answer is an SFU address and a JWT; anything much larger is not one. */
+const SERVICE_RESPONSE_MAX_BYTES = 64 * 1024;
+
+async function readBoundedJson(response: Response, url: string): Promise<unknown> {
+	const reader = response.body?.getReader();
+	if (!reader) {
+		return undefined;
+	}
+
+	const chunks: Uint8Array[] = [];
+	let size = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) {
+			break;
+		}
+		size += value.byteLength;
+		if (size > SERVICE_RESPONSE_MAX_BYTES) {
+			void reader.cancel();
+			throw new Error(`The token service at ${url} answered with more than ${SERVICE_RESPONSE_MAX_BYTES} bytes`);
+		}
+		chunks.push(value);
+	}
+
+	return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+
 async function postToTokenService(url: string, body: Record<string, unknown>): Promise<{ serverUrl: string; token: string }> {
+	// The request carries an OpenID token, so it goes only to the address that was checked, never where it redirects.
 	const response = await fetch(url, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify(body),
+		redirect: 'error',
 		signal: AbortSignal.timeout(SERVICE_REQUEST_TIMEOUT_MS),
 	});
 	if (!response.ok) {
 		throw new TokenServiceError(response.status, url);
 	}
 
-	const { url: serverUrl, jwt } = fieldsOf(await response.json());
+	const { url: serverUrl, jwt } = fieldsOf(await readBoundedJson(response, url));
 	if (typeof serverUrl !== 'string' || !serverUrl || typeof jwt !== 'string' || !jwt) {
 		throw new Error(`The token service at ${url} answered without an SFU or a token`);
 	}

@@ -111,6 +111,20 @@ describe('getRemoteLiveKitToken', () => {
 			expect(fetchSpy).toHaveBeenCalledTimes(1);
 		});
 
+		it('does not follow redirects, which would carry the OpenID token elsewhere', async () => {
+			fetchSpy.mockResolvedValue(serviceAnswer(200, { url: REMOTE_SFU, jwt: 'remote-jwt' }));
+
+			await getRemoteLiveKitToken(call, user, 'rc2', REMOTE_SERVICE);
+
+			expect(fetchSpy.mock.calls[0][1]).toMatchObject({ redirect: 'error' });
+		});
+
+		it('refuses an answer too large to be a token, without reading it all', async () => {
+			fetchSpy.mockResolvedValue(serviceAnswer(200, { url: REMOTE_SFU, jwt: 'x'.repeat(100 * 1024) }));
+
+			await expect(getRemoteLiveKitToken(call, user, 'rc2', REMOTE_SERVICE)).rejects.toThrow('more than');
+		});
+
 		it('refuses a token service that is not served over HTTPS, without calling it', async () => {
 			sessionWith(alice, bobOn({ type: 'livekit', serviceUrl: 'http://10.0.0.1/internal' }));
 

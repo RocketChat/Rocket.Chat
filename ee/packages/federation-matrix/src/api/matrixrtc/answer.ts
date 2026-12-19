@@ -1,10 +1,12 @@
 import { ajv } from '@rocket.chat/rest-typings';
-import type { ValidateFunction } from 'ajv';
 import type { Context } from 'hono';
 
 import { MatrixRTCTokenError } from '../../matrixrtc/tokens/errors';
 import { logger } from '../logger';
 
+type ValidateFunction<T> = ReturnType<typeof ajv.compile<T>>;
+
+// Not `_matrix/client/_shared`'s copy: that module reads the federation SDK at load time, which these routes do not need.
 const isMatrixErrorResponseProps = ajv.compile<{ errcode: string; error: string }>({
 	type: 'object',
 	properties: { errcode: { type: 'string' }, error: { type: 'string' } },

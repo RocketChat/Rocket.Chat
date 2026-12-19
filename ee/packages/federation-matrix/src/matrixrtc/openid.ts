@@ -15,11 +15,13 @@ export type MatrixOpenIdToken = {
 // They live in this process, so only the instance that issued a token answers userinfo for it.
 const issued = new Map<string, { sub: string; expiresAt: number }>();
 
+/** Every token lives as long as the others, so the expired ones are the first ones issued. */
 const forgetExpired = (now: number): void => {
 	for (const [accessToken, { expiresAt }] of issued) {
-		if (expiresAt <= now) {
-			issued.delete(accessToken);
+		if (expiresAt > now) {
+			break;
 		}
+		issued.delete(accessToken);
 	}
 };
 
