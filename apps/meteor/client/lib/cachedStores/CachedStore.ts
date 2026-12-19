@@ -37,12 +37,11 @@ const hasUnserializedUpdatedAt = <T>(record: T): record is T & { _updatedAt: Con
 	'_updatedAt' in record &&
 	!((record as unknown as { _updatedAt: unknown })._updatedAt instanceof Date);
 
-// Keeps the drafts of encrypted rooms off the disk.
-const hasEncryptedRoomDraft = (record: unknown): record is { encrypted: true; draft?: unknown; threadDrafts?: unknown } =>
+// Keeps the drafts of encrypted rooms off the disk. A record whose room is not known yet (`encrypted` undefined) counts as encrypted.
+const hasEncryptedRoomDraft = (record: unknown): record is { encrypted?: boolean; draft?: unknown; threadDrafts?: unknown } =>
 	typeof record === 'object' &&
 	record !== null &&
-	'encrypted' in record &&
-	record.encrypted === true &&
+	(!('encrypted' in record) || record.encrypted !== false) &&
 	('draft' in record || 'threadDrafts' in record);
 
 // Marks a cached record whose draft was left out. The sync skips an unchanged record, so the store fetches its draft after a reload.

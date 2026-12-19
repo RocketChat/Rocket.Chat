@@ -552,12 +552,12 @@ describe('CachedStore', () => {
 			expect(records[0].lastMessage).toEqual(lastMessage);
 		});
 
-		it('never writes the drafts of an encrypted room to the persistent cache, and keeps the drafts of another room', async () => {
+		it('never writes the drafts of an encrypted room to the persistent cache, and keeps the drafts of a plain room', async () => {
 			const cachedStore = new TestCachedStore();
 			const drafts = { draft: 'okapi draft', threadDrafts: { 'thread-1': 'okapi thread draft' } };
 			mockCall.mockResolvedValue([
 				{ ...fresh, encrypted: true, ...drafts },
-				{ ...stale, ...drafts },
+				{ ...stale, encrypted: false, ...drafts },
 			]);
 
 			await cachedStore.init();
@@ -570,6 +570,18 @@ describe('CachedStore', () => {
 			expect(records[1]).not.toHaveProperty('hadDraft');
 			// The drafts stay in memory for the composer.
 			expect(recordsOf(cachedStore)[0]).toMatchObject(drafts);
+		});
+
+		it('treats a room whose encryption is not known yet as encrypted, so its draft never reaches the disk', async () => {
+			const cachedStore = new TestCachedStore();
+			mockCall.mockResolvedValue([{ ...fresh, draft: 'okapi draft' }]);
+
+			await cachedStore.init();
+			const records = await savedRecords();
+
+			expect(JSON.stringify(records)).not.toContain('okapi');
+			expect(records[0]).toHaveProperty('hadDraft', true);
+			expect(recordsOf(cachedStore)[0]).toHaveProperty('draft', 'okapi draft');
 		});
 
 		it('removes the drafts of an encrypted room from a cache that an old client left on disk', async () => {

@@ -7,7 +7,7 @@ import { sdk } from '../lib/SDKClient';
 import { Rooms, Subscriptions } from '../stores';
 
 const mapRoomFields = (room: IRoom | undefined) => ({
-	encrypted: room?.encrypted,
+	encrypted: room === undefined ? undefined : !!room.encrypted,
 	description: room?.description,
 	cl: room?.cl,
 	topic: room?.topic,

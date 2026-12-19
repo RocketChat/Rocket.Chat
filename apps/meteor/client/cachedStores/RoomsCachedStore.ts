@@ -18,7 +18,7 @@ class RoomsCachedStore extends PrivateCachedStore<IRoom> {
 	private merge(room: IRoom, sub: SubscriptionWithRoom): SubscriptionWithRoom {
 		return {
 			...sub,
-			encrypted: room.encrypted,
+			encrypted: !!room.encrypted,
 			description: room.description,
 			cl: room.cl,
 			topic: room.topic,
@@ -86,9 +86,9 @@ class RoomsCachedStore extends PrivateCachedStore<IRoom> {
 		Subscriptions.useStore.getState().storeMany(subscriptionsWithRoom);
 	}
 
-	// A subscription cached before its room arrived has no `encrypted` yet, so its drafts went to the disk in plain text.
+	// A room that turns encrypted after its subscription was saved as plain left the draft on the disk.
 	private rewriteWhenEncryptionLearned(room: IRoom, sub: SubscriptionWithRoom) {
-		if (room.encrypted && !sub.encrypted) SubscriptionsCachedStore.scheduleSave();
+		if (room.encrypted && sub.encrypted === false) SubscriptionsCachedStore.scheduleSave();
 	}
 
 	private mergeIntoSubscriptions(room: IRoom) {
