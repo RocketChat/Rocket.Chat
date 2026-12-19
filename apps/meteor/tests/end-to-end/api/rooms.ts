@@ -2777,6 +2777,28 @@ describe('[Rooms]', () => {
 			expect(res.body).to.have.property('success', true);
 			expect(res.body).to.have.property('items').and.to.be.an('array');
 		});
+		it('should return an error when the "selector" parameter is not valid JSON', async () => {
+			const res = await request
+				.get(api('rooms.autocomplete.channelAndPrivate'))
+				.set(credentials)
+				.query({ selector: 'abc' })
+				.expect('Content-Type', 'application/json')
+				.expect(400);
+
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.have.property('error');
+		});
+		it('should return an error when the "selector" parameter is valid JSON but not an object', async () => {
+			const res = await request
+				.get(api('rooms.autocomplete.channelAndPrivate'))
+				.set(credentials)
+				.query({ selector: 'null' })
+				.expect('Content-Type', 'application/json')
+				.expect(400);
+
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.have.property('error');
+		});
 		it('should return the rooms with cyrillic characters in channel name', async () => {
 			const res = await request
 				.get(api('rooms.autocomplete.channelAndPrivate'))
