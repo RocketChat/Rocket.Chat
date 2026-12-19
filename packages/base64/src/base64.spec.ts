@@ -39,3 +39,44 @@ describe('non-text examples', () => {
 		expect(decoded).toStrictEqual(expectedAsBinary);
 	});
 });
+
+describe('invalid input', () => {
+	it.each([['!!!!'], ['A!AA'], ['AA!A'], ['!AAA'], ['AAA*'], ['AB CD'], ['AA\nA='], ['é'], ['AA-_']])('throws on invalid characters in %p', (input) => {
+		expect(() => Base64.decode(input)).toThrow('invalid base64 string');
+	});
+
+	it('throws on padding in the first two positions of a block', () => {
+		expect(() => Base64.decode('=AAA')).toThrow('invalid base64 string');
+		expect(() => Base64.decode('A=AA')).toThrow('invalid base64 string');
+	});
+});
+
+describe('padding', () => {
+	it.each([['AA=A'], ['AA==AAAA'], ['AAAA===='], ['AA='], ['A===']])('rejects invalid padding in %p', (input) => {
+		expect(() => Base64.decode(input)).toThrow('invalid base64 string');
+	});
+
+	it.each([
+		['Zg==', 'f'],
+		['Zm8=', 'fo'],
+		['Zm9v', 'foo'],
+		['Zg', 'f'],
+		['Zm8', 'fo'],
+	])('decodes valid input %p', (input, expected) => {
+		expect(Base64.decode(input)).toStrictEqual(Uint8Array.from(Buffer.from(expected, 'ascii')));
+	});
+});
+
+describe('string encoding', () => {
+	it('encodes an ASCII string', () => {
+		expect(Base64.encode('Hello')).toBe('SGVsbG8=');
+	});
+
+	it('rejects characters outside the supported byte range', () => {
+		expect(() => Base64.encode('₹')).toThrow('Not ascii. Base64.encode can only take ascii strings.');
+	});
+
+	it('creates a zero-initialized binary array', () => {
+		expect(Base64.newBinary(3)).toStrictEqual(Uint8Array.from([0, 0, 0]));
+	});
+});
