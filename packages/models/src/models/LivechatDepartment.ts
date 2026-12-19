@@ -320,7 +320,7 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 	findNotArchived<T extends Document = ILivechatDepartment, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>> {
-		const query = { archived: { $ne: false } };
+		const query = { archived: { $ne: true } };
 
 		return this.find<T, O>(query, options);
 	}
