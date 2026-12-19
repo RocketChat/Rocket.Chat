@@ -66,7 +66,10 @@ describe('CachedStore', () => {
 		localStorage.clear();
 	});
 
-	afterEach(cancelPendingSaves);
+	afterEach(() => {
+		cancelPendingSaves();
+		jest.requireMock('../SDKClient').sdk.stream.mockReset().mockReturnValue({ stop: jest.fn() });
+	});
 
 	it('drops records left in memory by a previous session when loading from the server after a cache miss', async () => {
 		const cachedStore = new TestCachedStore();
@@ -212,6 +215,71 @@ describe('CachedStore', () => {
 		expect(recordsOf(cachedStore)).toEqual([fresh]);
 		expect(cachedStore.useReady.getState()).toBe(true);
 		expect(stop).not.toHaveBeenCalled();
+	});
+
+	it('does not load from the server for a session that ended while it read the cache', async () => {
+		let finishRead: (data: null) => void = () => undefined;
+		mockGetItem.mockReturnValue(
+			new Promise((resolve) => {
+				finishRead = resolve;
+			}),
+		);
+		const cachedStore = new TestCachedStore();
+
+		const initializing = cachedStore.init();
+		const clearing = cachedStore.clear();
+		finishRead(null);
+		await Promise.all([initializing, clearing]);
+
+		expect(mockCall).not.toHaveBeenCalled();
+	});
+
+	it('stops the listener of the first init when a logout and a login happen while it restores drafts', async () => {
+		const { sdk } = jest.requireMock('../SDKClient');
+		const stopFirst = jest.fn();
+		const stopSecond = jest.fn();
+		sdk.stream.mockReset().mockReturnValueOnce({ stop: stopFirst }).mockReturnValueOnce({ stop: stopSecond });
+		localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
+		mockGetItem.mockResolvedValue({
+			version: Number.MAX_SAFE_INTEGER,
+			token: 'token',
+			updatedAt: new Date(),
+			records: [{ ...fresh, encrypted: true, hadDraft: true }],
+		});
+		mockCall.mockResolvedValue({ update: [], remove: [] });
+		let finishFetch: () => void = () => undefined;
+		const fetching = new Promise<void>((resolve) => {
+			finishFetch = resolve;
+		});
+		const cachedStore = new (class extends TestCachedStore {
+			protected override async restoreOmittedDrafts() {
+				await fetching;
+			}
+		})();
+
+		const first = cachedStore.init();
+		await waitFor(() => expect(sdk.stream).toHaveBeenCalledTimes(1));
+		await cachedStore.clear();
+		const second = cachedStore.init();
+		await waitFor(() => expect(sdk.stream).toHaveBeenCalledTimes(2));
+		finishFetch();
+		await Promise.all([first, second]);
+
+		expect(stopFirst).toHaveBeenCalledTimes(1);
+		expect(stopSecond).not.toHaveBeenCalled();
+	});
+
+	it('stops the listener when the session ends, even if the next init never attaches one', async () => {
+		const { sdk } = jest.requireMock('../SDKClient');
+		const stop = jest.fn();
+		sdk.stream.mockReset().mockReturnValue({ stop });
+		mockCall.mockResolvedValue([fresh]);
+		const cachedStore = new TestCachedStore();
+
+		await cachedStore.init();
+		await cachedStore.clear();
+
+		expect(stop).toHaveBeenCalledTimes(1);
 	});
 
 	it('keeps the records it has when the load fails, instead of blanking the store over a network error', async () => {

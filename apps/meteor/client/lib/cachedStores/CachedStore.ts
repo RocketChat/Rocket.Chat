@@ -380,6 +380,7 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 	protected async clearCache() {
 		this.log('clearing cache');
 		this.generation++;
+		this.listenerUnsubscriber?.();
 		clearTimeout(this.timer);
 		// Old records must not survive logout through a pending save or an unfinished cache write.
 		this.store.getState().replaceAll([]);
@@ -497,13 +498,19 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 
 	private async performInitialization() {
 		const { generation } = this;
-		if (!(await this.loadFromCache())) {
+		const loadedFromCache = await this.loadFromCache();
+
+		// A logout ended this session: the next init starts from nothing.
+		if (generation !== this.generation) {
+			return;
+		}
+
+		if (!loadedFromCache) {
 			await this.loadFromServerAndPopulate();
 		} else {
 			this.trySync();
 		}
 
-		// A logout ended this session: the next init starts from nothing.
 		if (generation !== this.generation) {
 			return;
 		}
@@ -522,6 +529,8 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 			}
 		});
 
+		// An earlier init of a session that ended can still own a listener.
+		this.listenerUnsubscriber?.();
 		const subscription = this.setupListener();
 		this.listenerUnsubscriber = () => {
 			subscription.stop();
