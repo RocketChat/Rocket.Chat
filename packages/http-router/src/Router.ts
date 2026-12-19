@@ -222,30 +222,31 @@ export class Router<
 				}
 			}
 
+			const isContentLess = (statusCode: number): statusCode is 204 | 205 | 304 => {
+				return [204, 205, 304].includes(statusCode);
+			};
+
 			const responseHeaders = Object.fromEntries(
 				Object.entries({
 					...res.headers,
-					'Content-Type': 'application/json',
+					...(!isContentLess(statusCode) && { 'Content-Type': 'application/json' }),
 					'Cache-Control': 'no-store',
 					'Pragma': 'no-cache',
 					...headers,
 				}).map(([key, value]) => [key.toLowerCase(), value]),
 			);
 
-			const contentType = (responseHeaders['content-type'] || 'application/json') as string;
-
-			const isContentLess = (statusCode: number): statusCode is 101 | 204 | 205 | 304 => {
-				return [101, 204, 205, 304].includes(statusCode);
-			};
-
-			if (isContentLess(statusCode)) {
-				return c.status(statusCode);
-			}
 			Object.entries(responseHeaders).forEach(([key, value]) => {
 				if (value) {
 					c.header(key, String(value));
 				}
 			});
+
+			if (isContentLess(statusCode)) {
+				return c.body(null, statusCode);
+			}
+
+			const contentType = (responseHeaders['content-type'] || 'application/json') as string;
 
 			return c.body(contentType?.match(/json|javascript/) ? JSON.stringify(body) : body, statusCode as StatusCode);
 		});
