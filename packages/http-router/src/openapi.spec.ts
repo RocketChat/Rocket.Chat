@@ -340,6 +340,49 @@ describe('buildOperation', () => {
 		expect(properties.plain).toEqual({ type: 'string' });
 		expect(JSON.stringify(operation)).not.toContain('nullable');
 	});
+	it('should preserve property and definition names while converting nested nullable schemas', () => {
+		const schema = ajv.compile({
+			type: 'object',
+			properties: {
+				nullable: { type: 'boolean' },
+				name: { type: 'string', nullable: true },
+				items: {
+					type: 'array',
+					items: { type: 'object', properties: { nullable: { type: 'boolean' } } },
+				},
+			},
+			required: ['nullable'],
+			$defs: { nullable: { type: 'number', nullable: true } },
+		});
+
+		const operation = build('GET', '/api/v1/rooms.info', { response: { 200: schema } });
+		expect(operation.responses[200].content?.['application/json'].schema).toEqual({
+			type: 'object',
+			properties: {
+				nullable: { type: 'boolean' },
+				name: { type: ['string', 'null'] },
+				items: {
+					type: 'array',
+					items: { type: 'object', properties: { nullable: { type: 'boolean' } } },
+				},
+			},
+			required: ['nullable'],
+			$defs: { nullable: { type: ['number', 'null'] } },
+		});
+		expect(schema.schema).toHaveProperty('properties.name.nullable', true);
+	});
+
+	it('should preserve literal schema examples, defaults, and enum values', () => {
+		const value = { nullable: true, type: 'literal' };
+		const schema = ajv.compile({
+			type: 'object',
+			properties: { payload: { type: 'object', example: value, default: value, enum: [value] } },
+		});
+
+		const operation = build('GET', '/api/v1/rooms.info', { response: { 200: schema } });
+		expect(operation.responses[200].content?.['application/json'].schema).toEqual(schema.schema);
+	});
+
 	it('should require every path parameter, even one the router declares optional', () => {
 		const operation = build('GET', '/api/v1/settings/:_id?');
 
