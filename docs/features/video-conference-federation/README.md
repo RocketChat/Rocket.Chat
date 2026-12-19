@@ -198,7 +198,8 @@ LiveKit must be configured as for any native call ([native-video-conference](../
   per-session queues that keep memberships and conferences from being created twice are per process.
 - Group calls send no `notification`-type announcement, and Element's room-mention rings outside DMs are ignored.
 - This server's SFU must create LiveKit rooms on demand (`room.auto_create`, LiveKit's default), since nothing
-  creates them ahead of the first token.
+  creates them ahead of the first token. This differs from lk-jwt-service, which pre-creates rooms and runs its SFU
+  with `room.auto_create: false` (`protocol.md` §5.3).
 - A server joining a room mid-call learns of Synapse members only when they refresh (up to an hour): Synapse does
   not push existing sticky events to newly joined servers yet.
 - Sticky events that arrive while calls in federated rooms are off are not kept, so after turning them on this

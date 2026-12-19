@@ -224,7 +224,7 @@ signatures are placeholders. The PDU fields follow room versions 10 to 12.
           "can_subscribe": ["m.livekit"],
           "published": [
             {
-              "livekit_service_url": "https://rc.example.com/_rc/livekit-jwt",
+              "livekit_service_url": "https://rc.example.com/matrixrtc/livekit-jwt",
               "type": "m.livekit"
             }
           ]
@@ -729,7 +729,9 @@ lk-jwt-service `get_join_token` ([`handler.rs` L50-77](https://github.com/elemen
 
 The homeserver (or its service) pre-creates the LiveKit room. lk-jwt-service uses `empty_timeout` 300 s,
 `departure_timeout` 20 s and `max_participants` 0 ([`helper.rs` L679-731](https://github.com/element-hq/lk-jwt-service/blob/33e385153bfb9caa1d9cc86a92bed3ec7c610adf/src/helper.rs#L679-L731)).
-The SFU should run with `room.auto_create: false`.
+An lk-jwt-service deployment runs its SFU with `room.auto_create: false`, since the service pre-creates rooms.
+Rocket.Chat creates none ahead of the first token, so its SFU keeps LiveKit's default (`true`); see the feature
+README's limitations.
 
 ### 5.4 Legacy OpenID flow (what deployed Element Call uses)
 
