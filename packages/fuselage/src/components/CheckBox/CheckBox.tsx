@@ -19,7 +19,7 @@ const checkBoxLabel = {
 	minHeight: 'auto',
 	position: 'relative',
 	display: 'inline-flex',
-	verticalAlign: 'middle',
+	verticalAlign: 'top',
 	cursor: 'pointer',
 	outlineWidth: 0,
 } as const;
