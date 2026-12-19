@@ -31,6 +31,27 @@ import { e2e } from './rocketchat.e2e';
 
 const log = createLogger('E2E:Room');
 
+const isPlainObject = (value: unknown): boolean => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+// The sender controls the decrypted payload, so only the fields the client encrypts, with the expected shape, may reach the record.
+const CONTENT_FIELDS = {
+	message: {
+		msg: (value) => typeof value === 'string',
+		attachments: Array.isArray,
+		files: Array.isArray,
+		file: isPlainObject,
+	},
+	upload: {
+		type: (value) => typeof value === 'string',
+		typeGroup: (value) => typeof value === 'string',
+		name: (value) => typeof value === 'string',
+		encryption: isPlainObject,
+		hashes: isPlainObject,
+	},
+} satisfies Record<string, Record<string, (value: unknown) => boolean>>;
+
+type ContentKind = keyof typeof CONTENT_FIELDS;
+
 const KEY_ID = Symbol('keyID');
 const PAUSED = Symbol('PAUSED');
 
@@ -711,7 +732,7 @@ export class E2ERoom extends Emitter {
 	}
 
 	async decryptContent<T extends EncryptedMessageContent>(data: T) {
-		const content = await this.decrypt(data.content);
+		const content = await this.decrypt(data.content, 'upload');
 		Object.assign(data, content);
 		return data;
 	}
@@ -789,7 +810,8 @@ export class E2ERoom extends Emitter {
 	/** `decryptFailed` is set when the key is missing or wrong: `msg` is then the placeholder text, not the message. */
 	async decrypt(
 		message: string | EncryptedContent,
-	): Promise<Pick<Partial<IMessage>, 'attachments' | 'files' | 'file' | 'msg'> & { decryptFailed?: true }> {
+		kind: ContentKind = 'message',
+	): Promise<Record<string, unknown> & Pick<Partial<IMessage>, 'attachments' | 'files' | 'file' | 'msg'> & { decryptFailed?: true }> {
 		const span = log.span('decrypt').set('rid', this.roomId);
 		const payload = decodeEncryptedContent(message);
 		span.set('payload', payload);
@@ -813,20 +835,19 @@ export class E2ERoom extends Emitter {
 				return { msg: t('E2E_indecipherable'), decryptFailed: true };
 			}
 
-			// `decryptFailed` is this client's marker of a failed decrypt. A field of the same name in the payload must not set it.
-			const { decryptFailed: _payloadMarker, ...ret } = parsed as { decryptFailed?: unknown };
-
-			if ('text' in ret && typeof ret.text === 'string' && !('msg' in ret)) {
-				const { text, ...rest } = ret;
-				return { msg: text, ...rest };
+			const payload: Record<string, unknown> = { ...parsed };
+			if (kind === 'message' && typeof payload.text === 'string' && !('msg' in payload)) {
+				payload.msg = payload.text;
 			}
 
-			if ('msg' in ret && typeof ret.msg === 'string') {
-				const { msg, ...rest } = ret;
-				return { msg, ...rest };
+			const content: Record<string, unknown> = {};
+			for (const [field, isValid] of Object.entries<(value: unknown) => boolean>(CONTENT_FIELDS[kind])) {
+				if (isValid(payload[field])) {
+					content[field] = payload[field];
+				}
 			}
 
-			return { ...ret };
+			return content;
 		} catch (error) {
 			span.set('error', error).error('Error decrypting message');
 			return { msg: t('E2E_Key_Error'), decryptFailed: true };
