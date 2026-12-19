@@ -50,4 +50,26 @@ export interface IMatrixRTCMembershipsModel extends IBaseModel<IMatrixRTCMembers
 		userId: string,
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
+
+	setNotificationById(
+		_id: IMatrixRTCMembership['_id'],
+		notification: NonNullable<IMatrixRTCMembership['notification']>,
+	): Promise<UpdateResult>;
+
+	/** The membership whose member sent a ring, by the ring's event. */
+	findOneByNotificationEventId(eventId: string): Promise<IMatrixRTCMembership | null>;
+
+	/** The membership of another server's member whose latest ring in a conference rang a Matrix user. */
+	findOneRemoteRinging(callId: IVideoConference['_id'], userId: string): Promise<IMatrixRTCMembership | null>;
+
+	/** The membership another server announced for one of its users in a Matrix room by a given event. */
+	findOneRemoteByEventIdAndUserId<
+		T extends Document = IMatrixRTCMembership,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		mrid: string,
+		eventId: string,
+		userId: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
 }

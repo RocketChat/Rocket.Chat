@@ -29,3 +29,13 @@ describe('MatrixRTCMembershipsRaw.findOneRemoteByUserId', () => {
 		expect(findOne).toHaveBeenCalledWith({ mrid: '!room:remote', userId: '@bob:remote', local: false }, { sort: { joinedAt: -1 } });
 	});
 });
+
+describe('MatrixRTCMembershipsRaw.findOneRemoteByEventIdAndUserId', () => {
+	it('should look for the membership another server announced by that event, for that user', async () => {
+		const { model, findOne } = setupModel();
+
+		await model.findOneRemoteByEventIdAndUserId('!room:remote', '$join', '@bob:remote');
+
+		expect(findOne).toHaveBeenCalledWith({ mrid: '!room:remote', eventId: '$join', userId: '@bob:remote', local: false }, undefined);
+	});
+});

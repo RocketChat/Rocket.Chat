@@ -79,4 +79,26 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 	): Promise<DocumentWithProjection<T, O> | null> {
 		return this.findOne<T, O>({ mrid, userId, local: false }, options);
 	}
+
+	setNotificationById(
+		_id: IMatrixRTCMembership['_id'],
+		notification: NonNullable<IMatrixRTCMembership['notification']>,
+	): Promise<UpdateResult> {
+		return this.updateOne({ _id }, { $set: { notification } });
+	}
+
+	findOneByNotificationEventId(eventId: string): Promise<IMatrixRTCMembership | null> {
+		return this.findOne({ 'notification.eventId': eventId });
+	}
+
+	findOneRemoteRinging(callId: IVideoConference['_id'], userId: string): Promise<IMatrixRTCMembership | null> {
+		return this.findOne({ callId, 'local': false, 'notification.userIds': userId }, { sort: { _updatedAt: -1 } });
+	}
+
+	findOneRemoteByEventIdAndUserId<
+		T extends Document = IMatrixRTCMembership,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(mrid: string, eventId: string, userId: string, options?: O): Promise<DocumentWithProjection<T, O> | null> {
+		return this.findOne<T, O>({ mrid, eventId, userId, local: false }, options);
+	}
 }
