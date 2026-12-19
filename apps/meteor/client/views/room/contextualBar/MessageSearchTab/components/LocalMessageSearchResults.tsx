@@ -28,6 +28,8 @@ export type LocalMessageSearchResultsProps = {
 /** How close to the end of the list, in pixels, the next hits start to load. */
 const END_REACHED_THRESHOLD = 200;
 
+const messageSelector = '.rcx-message, .rcx-message-system, .rcx-message-thread';
+
 const isAtEnd = (element: HTMLElement) => element.scrollTop + element.clientHeight >= element.scrollHeight - END_REACHED_THRESHOLD;
 
 const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached, loadingMore = false }: LocalMessageSearchResultsProps) => {
@@ -72,6 +74,28 @@ const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached, loa
 		[mergedScrollerRef],
 	);
 
+	const showLoadMore = stalledAt === hits.length && (canLoadMore || loadingMore);
+	/** Whether the load-more button held the focus: a page that removes it must not leave the keyboard user nowhere. */
+	const loadMoreFocused = useRef(false);
+	const firstNewHit = useRef(0);
+	useEffect(() => {
+		if (showLoadMore) {
+			firstNewHit.current = hits.length;
+			return;
+		}
+		if (!loadMoreFocused.current) return;
+		loadMoreFocused.current = false;
+		// The list draws the new hits on its next frame.
+		const frame = requestAnimationFrame(() => {
+			const list = listRef.current;
+			// The user already moved on: their focus stays where it is.
+			if (!list || (document.activeElement && document.activeElement !== document.body)) return;
+			const row = list.querySelector(`[data-index="${firstNewHit.current}"]`)?.querySelector<HTMLElement>(messageSelector);
+			(row ?? list).focus();
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [showLoadMore, hits.length]);
+
 	const handleScroll = (event: UIEvent<HTMLElement>) => {
 		if (!onEndReached || !isAtEnd(event.currentTarget)) return;
 		autoLoadedAt.current = hits.length;
@@ -100,10 +124,22 @@ const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached, loa
 					)}
 				/>
 			</ListViewport>
-			{stalledAt === hits.length && (onEndReached || loadingMore) && (
+			{showLoadMore && (
 				<LocalSearchResultListFooter>
 					{/* Not disabled while a page loads: a browser takes the focus away from a disabled button. */}
-					<Button size='small' variant='secondary' onClick={onEndReached}>
+					<Button
+						size='small'
+						variant='secondary'
+						aria-disabled={!onEndReached}
+						onClick={onEndReached}
+						onFocus={() => {
+							loadMoreFocused.current = true;
+						}}
+						onBlur={(event) => {
+							// A button removed from the page reports no next target: that is the page that ended, not the user leaving.
+							if (event.relatedTarget) loadMoreFocused.current = false;
+						}}
+					>
 						{t('Load_more')}
 					</Button>
 				</LocalSearchResultListFooter>

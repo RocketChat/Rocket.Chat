@@ -2,7 +2,7 @@ import type { IMessage } from '@rocket.chat/core-typings';
 import type { E2EESearchHit } from '@rocket.chat/desktop-api';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { E2EESearchContext } from '@rocket.chat/ui-contexts';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { VirtuosoMockContext } from 'react-virtuoso';
@@ -262,6 +262,68 @@ describe('LocalMessageSearchResults', () => {
 		// While the page loads, the button keeps its place and the focus.
 		rerender(<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar loadingMore />);
 		expect(screen.getByRole('button', { name: 'Load_more' })).toHaveFocus();
+	});
+
+	it('marks the load-more button unavailable while a page loads, and blocks it', async () => {
+		const { rerender } = renderResults([hit({ id: 'm1' })], { onEndReached: jest.fn() });
+		rerender(<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar />);
+		const next = jest.fn();
+		rerender(<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar onEndReached={next} />);
+		expect(screen.getByRole('button', { name: 'Load_more' })).toHaveAttribute('aria-disabled', 'false');
+
+		rerender(<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar loadingMore />);
+		const button = screen.getByRole('button', { name: 'Load_more' });
+		expect(button).toHaveAttribute('aria-disabled', 'true');
+		await userEvent.click(button);
+
+		expect(next).not.toHaveBeenCalled();
+	});
+
+	it('moves the focus to the first new hit when the page that loaded removes the focused load-more button', async () => {
+		const { rerender } = renderResults([hit({ id: 'm1' })], { onEndReached: jest.fn() });
+		rerender(<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar />);
+		rerender(<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar onEndReached={jest.fn()} />);
+		await userEvent.click(screen.getByRole('button', { name: 'Load_more' }));
+		rerender(<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar loadingMore />);
+
+		rerender(
+			<LocalMessageSearchResults
+				id='results'
+				hits={[hit({ id: 'm1' }), hit({ id: 'm2', snippet: 'second <mark>needle</mark>' })]}
+				showUserAvatar
+			/>,
+		);
+
+		expect(screen.queryByRole('button', { name: 'Load_more' })).not.toBeInTheDocument();
+		await waitFor(() => expect(screen.getByRole('button', { name: /second/ })).toHaveFocus());
+	});
+
+	it('leaves the focus where the user put it when the load-more button goes away', async () => {
+		const { rerender } = renderResults([hit({ id: 'm1' })], { onEndReached: jest.fn() });
+		rerender(
+			<>
+				<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar />
+				<button type='button'>elsewhere</button>
+			</>,
+		);
+		rerender(
+			<>
+				<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar onEndReached={jest.fn()} />
+				<button type='button'>elsewhere</button>
+			</>,
+		);
+		await userEvent.click(screen.getByRole('button', { name: 'Load_more' }));
+		await userEvent.click(screen.getByRole('button', { name: 'elsewhere' }));
+
+		rerender(
+			<>
+				<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' }), hit({ id: 'm2' })]} showUserAvatar onEndReached={jest.fn()} />
+				<button type='button'>elsewhere</button>
+			</>,
+		);
+
+		await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+		expect(screen.getByRole('button', { name: 'elsewhere' })).toHaveFocus();
 	});
 
 	it('reaches the load-more button with Tab from the hits', async () => {
