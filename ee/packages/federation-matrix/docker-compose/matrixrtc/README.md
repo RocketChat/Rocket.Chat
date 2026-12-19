@@ -169,7 +169,34 @@ take part in encrypted calls. Log in to https://element as `elena`; a new browse
 its identity: choose "Can't confirm?" and reset it, which keeps the rooms.
 
 Element Call reads its call profile from its own settings, not from Rocket.Chat's: it uses
-`compatibility` unless told otherwise.
+`compatibility` unless told otherwise. The media check sets it to the mode under test.
+
+## Media check
+
+`media-check/` drives real calls in Chrome with its fake camera and microphone (a test pattern and a
+tone), one browser context per user. It checks from WebRTC statistics, in every page and frame, that
+each participant receives the others' video and audio, then checks mute and unmute of the microphone
+and camera in both directions, and that leaving ends the call. It writes `report.json` and screenshots
+under `media-check/results/` (gitignored), and exits non-zero when a check fails.
+
+```bash
+./media-check/run.sh --dry-run                                   # logins, settings access, stats capture; no call
+./media-check/run.sh --mode compatibility                        # rc1-rc2 and rc1-hs1
+./media-check/run.sh --mode matrix_2_0 --scenario rc1-rc2
+./media-check/run.sh --scenario rc1-hs1 --start-from element      # Element places the call
+./media-check/run.sh --scenario three-way                        # alice@rc1, carol@rc2, elena@hs1
+./media-check/run.sh --scenario hs1-control                      # two Element users on hs1, no Rocket.Chat
+./media-check/run.sh --help
+```
+
+Before placing calls it sets `Federation_Service_MatrixRTC_Mode` on rc1 and rc2 through the REST
+API as `admin` (`--skip-settings` leaves it alone), and Element Call's profile to the same mode. Both
+servers must use the same mode. `hs1-control` runs Element against hs1 alone, to tell a problem in the
+environment from one in Rocket.Chat.
+
+`run.sh` makes Node trust the mkcert CA and needs Node 22.18 or later (`NODE=/path/to/node` to pick
+one). It uses the installed Chrome (`--channel chrome`); `--channel chromium` uses Playwright's own,
+once installed with `npx playwright install chromium`.
 
 ## Everyday commands
 
@@ -191,5 +218,6 @@ curl http://localhost:7980        # "OK" when livekit1 is up
 | `up.sh` warns `federation on rc1 answers HTTP 403`, `seed.sh` stops early, no LiveKit settings in the admin UI | federation and the LiveKit provider are enterprise modules: the licence in `.env` is missing or expired (`docker compose logs rc1 \| grep License` shows `Period validation failed`). Put valid ones in `.env` and run `./up.sh --recreate` |
 | `bind: address already in use` on 80/443                                                                       | another traefik (matrix-homeserver-local, docker-compose.test.yml) is running                                                                                                                                                               |
 | Call connects but no media                                                                                     | `./logs.sh livekit1` for ICE errors; UDP 7982/7992 (7972 for hs1) must be free on the host                                                                                                                                                  |
+| media check fails `the browser opens its fake camera and microphone`                                           | macOS asks the app that started Chrome for microphone access, and Chrome waits until it is answered. Run it from a terminal app allowed to use the microphone (System Settings > Privacy & Security > Microphone)                           |
 | `seed-interop.sh` can't invite `@alice:rc1`                                                                    | federation on rc1 is off (licence); `seed.sh` reports the same                                                                                                                                                                              |
-| Element Call joins but sees nobody from Rocket.Chat                                                            | both Rocket.Chat servers and Element Call must use the same mode                                                                                                                                                                            |
+| Element Call joins but sees nobody from Rocket.Chat                                                            | both Rocket.Chat servers and Element Call must use the same mode; run the media check with `--mode`, which sets all three                                                                                                                   |
