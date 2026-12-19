@@ -31,6 +31,13 @@ jest.mock('../lib/sdk/ddpSdk', () => ({
 
 const mockGetItem = jest.requireMock('localforage').getItem as jest.Mock;
 
+// A stream event on the subscriptions is what makes the store save after the rooms were merged.
+const emitSubscriptionChange = async (subscription: unknown) => {
+	const { sdk } = jest.requireMock('../lib/SDKClient');
+	const call = sdk.stream.mock.calls.find(([, [name]]: [string, string[]]) => name.endsWith('subscriptions-changed'));
+	await call[2]('changed', subscription);
+};
+
 describe('RoomsCachedStore', () => {
 	beforeEach(() => {
 		jest.useFakeTimers();
@@ -42,6 +49,25 @@ describe('RoomsCachedStore', () => {
 	afterEach(async () => {
 		await Promise.all([SubscriptionsCachedStore.release(), RoomsCachedStore.release()]);
 		jest.useRealTimers();
+	});
+
+	it('keeps the draft off the disk until the rooms are known, and writes it once its room is known to be plain', async () => {
+		const room = createFakeRoom({ _id: 'plain-room', t: 'p' });
+		const subscription = createFakeSubscription({ _id: 'plain-sub', rid: 'plain-room', t: 'p', draft: 'okapi draft' });
+		mockCall.mockImplementation(async (method: string) => (method === 'subscriptions/get' ? [subscription] : [room]));
+
+		await SubscriptionsCachedStore.init();
+		await jest.advanceTimersByTimeAsync(1000);
+		const before = mockSetItem.mock.calls.filter(([name]) => name === 'subscriptions').at(-1)?.[1] as { records: unknown[] };
+		expect(JSON.stringify(before.records)).not.toContain('okapi');
+
+		await RoomsCachedStore.init();
+		await emitSubscriptionChange(subscription);
+		await jest.advanceTimersByTimeAsync(1000);
+
+		const after = mockSetItem.mock.calls.filter(([name]) => name === 'subscriptions').at(-1)?.[1] as { records: unknown[] };
+		expect(Subscriptions.useStore.getState().get('plain-sub')).toHaveProperty('encrypted', false);
+		expect(JSON.stringify(after.records)).toContain('okapi draft');
 	});
 
 	it('rewrites the cached subscriptions once the rooms say that one is encrypted, so its draft is not left on disk', async () => {
@@ -60,6 +86,25 @@ describe('RoomsCachedStore', () => {
 		const written = mockSetItem.mock.calls.filter(([name]) => name === 'subscriptions').at(-1)?.[1] as { records: unknown[] };
 		expect(JSON.stringify(written.records)).not.toContain('okapi');
 		expect(Subscriptions.useStore.getState().get('e2e-sub')).toHaveProperty('draft', 'okapi draft');
+	});
+
+	it('rewrites the cached subscriptions when a room that was plain turns encrypted', async () => {
+		const room = createFakeRoom({ _id: 'turning-room', t: 'p' });
+		const subscription = createFakeSubscription({ _id: 'turning-sub', rid: 'turning-room', t: 'p', draft: 'okapi draft' });
+		mockCall.mockImplementation(async (method: string) => (method === 'subscriptions/get' ? [subscription] : [room]));
+		const { sdk } = jest.requireMock('../lib/SDKClient');
+		sdk.stream.mockClear();
+
+		await SubscriptionsCachedStore.init();
+		await RoomsCachedStore.init();
+		await emitSubscriptionChange(subscription);
+		await jest.advanceTimersByTimeAsync(1000);
+		const roomsStream = sdk.stream.mock.calls.find(([, [name]]: [string, string[]]) => name.endsWith('rooms-changed'));
+		await roomsStream[2]('changed', { ...room, encrypted: true });
+		await jest.advanceTimersByTimeAsync(1000);
+
+		const written = mockSetItem.mock.calls.filter(([name]) => name === 'subscriptions').at(-1)?.[1] as { records: unknown[] };
+		expect(JSON.stringify(written.records)).not.toContain('okapi');
 	});
 
 	// The debounced save of a store returns nothing until it first fires, so these cases need stores that never saved.

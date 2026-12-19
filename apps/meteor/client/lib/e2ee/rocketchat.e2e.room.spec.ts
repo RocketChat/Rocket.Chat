@@ -1,3 +1,5 @@
+import type { IMessage } from '@rocket.chat/core-typings';
+
 import { createFakeMessage, createFakeSubscription } from '../../../tests/mocks/data';
 import { Subscriptions } from '../../stores';
 import { toSearchDoc } from '../e2eeSearch/toSearchDoc';
@@ -204,7 +206,10 @@ describe('E2ERoom.decryptSubscription', () => {
 		expect(Subscriptions.state.get('subscription-1')).toMatchObject({ draft: 'restored draft', lastMessage: { msg: 'hello' } });
 	});
 
-	const decryptWhile = async (change: () => void) => {
+	const decryptWhile = async (
+		change: () => void,
+		original: Partial<IMessage> = { content: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'encrypted' } },
+	) => {
 		const e2eRoom = makeRoom();
 		let finishDecrypt: (content: { msg: string }) => void = () => undefined;
 		jest.spyOn(e2eRoom, 'decrypt').mockImplementation(
@@ -218,7 +223,7 @@ describe('E2ERoom.decryptSubscription', () => {
 			rid: 'room-1',
 			t: 'e2e',
 			msg: '',
-			content: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'encrypted' },
+			...original,
 		});
 		Subscriptions.state.store(createFakeSubscription({ _id: 'subscription-1', rid: 'room-1', lastMessage }));
 
@@ -239,6 +244,40 @@ describe('E2ERoom.decryptSubscription', () => {
 		);
 
 		expect(Subscriptions.state.get('subscription-1')?.lastMessage).toEqual(newer);
+	});
+
+	it('does not replace an edit of the same last message that arrived while the old text was decrypted', async () => {
+		const edited = createFakeMessage({
+			_id: 'old-message',
+			rid: 'room-1',
+			t: 'e2e',
+			msg: '',
+			content: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'encrypted-after-edit' },
+		});
+
+		await decryptWhile(() =>
+			Subscriptions.state.update(
+				(record) => record.rid === 'room-1',
+				(record) => ({ ...record, lastMessage: edited }),
+			),
+		);
+
+		expect(Subscriptions.state.get('subscription-1')?.lastMessage).toEqual(edited);
+	});
+
+	it('does not replace an edit of an old-format last message, whose ciphertext is in msg', async () => {
+		const edited = createFakeMessage({ _id: 'old-message', rid: 'room-1', t: 'e2e', msg: 'ciphertext-after-edit' });
+
+		await decryptWhile(
+			() =>
+				Subscriptions.state.update(
+					(record) => record.rid === 'room-1',
+					(record) => ({ ...record, lastMessage: edited }),
+				),
+			{ msg: 'ciphertext-before-edit' },
+		);
+
+		expect(Subscriptions.state.get('subscription-1')?.lastMessage).toEqual(edited);
 	});
 
 	it('does not bring back a subscription that was removed while its last message was decrypted', async () => {

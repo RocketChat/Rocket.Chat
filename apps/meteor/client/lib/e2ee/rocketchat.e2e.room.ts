@@ -245,7 +245,12 @@ export class E2ERoom extends Emitter {
 			span.info('decryptSubscriptions updating lastMessage');
 			Subscriptions.state.update(
 				(record) => record.rid === this.roomId,
-				(record) => (record.lastMessage?._id === lastMessage._id ? { ...record, lastMessage: message } : record),
+				(record) =>
+					record.lastMessage?._id === lastMessage._id &&
+					record.lastMessage.msg === lastMessage.msg &&
+					record.lastMessage.content?.ciphertext === lastMessage.content?.ciphertext
+						? { ...record, lastMessage: message }
+						: record,
 			);
 		}
 
