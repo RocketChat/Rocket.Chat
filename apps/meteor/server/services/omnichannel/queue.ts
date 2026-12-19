@@ -201,8 +201,27 @@ export class OmnichannelQueue implements IOmnichannelQueue {
 					inquiryId,
 					step: 'reconciliation',
 				});
-				// Reconciliate served inquiries, by updating their status to taken after queue tried to pick and failed
-				await LivechatInquiry.takeInquiry(inquiryId);
+				// Reconciliate served inquiries, by updating their status to taken after queue tried to pick and failed.
+				// takeInquiry only matches inquiries that are still queued, so confirm the outcome instead of
+				// assuming it: the inquiry may have been taken, removed or moved to another status since it was locked.
+				const result = await LivechatInquiry.takeInquiry(inquiryId);
+				if (result.matchedCount === 0) {
+					const current = await LivechatInquiry.findOneById(inquiryId);
+					if (!current) {
+						void notifyOnLivechatInquiryChangedByRoom(roomId, 'removed');
+						break;
+					}
+					if (current.status !== LivechatInquiryStatus.TAKEN) {
+						queueLogger.debug({
+							msg: 'Inquiry status changed before reconciliation. Leaving it to its current workflow',
+							roomId,
+							inquiryId,
+							status: current.status,
+							step: 'reconciliation',
+						});
+						return false;
+					}
+				}
 				void notifyOnLivechatInquiryChangedByRoom(roomId, 'updated', { status: LivechatInquiryStatus.TAKEN, takenAt: new Date() });
 				break;
 			}

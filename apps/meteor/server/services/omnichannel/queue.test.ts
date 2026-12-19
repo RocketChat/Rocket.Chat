@@ -33,6 +33,7 @@ const models = {
 		unlock: Sinon.stub(),
 		removeByRoomId: Sinon.stub(),
 		takeInquiry: Sinon.stub(),
+		findOneById: Sinon.stub(),
 	},
 	LivechatRooms: {
 		findOneById: Sinon.stub(),
@@ -257,6 +258,7 @@ describe('Omnichannel Queue processor', () => {
 		beforeEach(() => {
 			models.LivechatInquiry.removeByRoomId.resetHistory();
 			models.LivechatInquiry.takeInquiry.resetHistory();
+			models.LivechatInquiry.findOneById.resetHistory();
 		});
 
 		it('should remove inquiries from rooms that do not exist', async () => {
@@ -266,10 +268,32 @@ describe('Omnichannel Queue processor', () => {
 			expect(models.LivechatInquiry.removeByRoomId.calledOnce).to.be.true;
 		});
 		it('should take an inquiry if the room was taken', async () => {
+			models.LivechatInquiry.takeInquiry.resolves({ matchedCount: 1 });
 			const queue = new OmnichannelQueue();
-			await queue.reconciliation('taken', { roomId: 'rid', inquiryId: 'inquiryId' });
+			expect(await queue.reconciliation('taken', { roomId: 'rid', inquiryId: 'inquiryId' })).to.be.true;
 
 			expect(models.LivechatInquiry.takeInquiry.calledOnce).to.be.true;
+			expect(models.LivechatInquiry.findOneById.notCalled).to.be.true;
+		});
+		it('should still report success when the inquiry was already taken before reconciliation', async () => {
+			models.LivechatInquiry.takeInquiry.resolves({ matchedCount: 0 });
+			models.LivechatInquiry.findOneById.resolves({ _id: 'inquiryId', status: 'taken' });
+			const queue = new OmnichannelQueue();
+			expect(await queue.reconciliation('taken', { roomId: 'rid', inquiryId: 'inquiryId' })).to.be.true;
+
+			expect(models.LivechatInquiry.findOneById.calledOnceWithExactly('inquiryId')).to.be.true;
+		});
+		it('should not report success when the inquiry moved to another status before reconciliation', async () => {
+			models.LivechatInquiry.takeInquiry.resolves({ matchedCount: 0 });
+			models.LivechatInquiry.findOneById.resolves({ _id: 'inquiryId', status: 'ready' });
+			const queue = new OmnichannelQueue();
+			expect(await queue.reconciliation('taken', { roomId: 'rid', inquiryId: 'inquiryId' })).to.be.false;
+		});
+		it('should report success when the inquiry was removed before reconciliation', async () => {
+			models.LivechatInquiry.takeInquiry.resolves({ matchedCount: 0 });
+			models.LivechatInquiry.findOneById.resolves(null);
+			const queue = new OmnichannelQueue();
+			expect(await queue.reconciliation('taken', { roomId: 'rid', inquiryId: 'inquiryId' })).to.be.true;
 		});
 		it('should remove inquiries from rooms that were closed', async () => {
 			const queue = new OmnichannelQueue();
