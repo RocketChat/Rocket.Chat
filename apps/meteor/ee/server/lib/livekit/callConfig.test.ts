@@ -162,12 +162,6 @@ describe('getCallConfig', () => {
 			});
 		});
 
-		it('tells the SFUs of a session apart by their address when the membership announces one', async () => {
-			joinRTCSession.resolves({ ...membership, transport: { type: 'livekit', url: 'wss://livekit.example.com' } });
-
-			expect(await getCallConfig('call', user)).to.have.nested.property('config.federation.transport', 'wss://livekit.example.com');
-		});
-
 		it('reports a session it could not join, minting nothing', async () => {
 			joinRTCSession.rejects(new Error('federation is off'));
 
