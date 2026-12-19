@@ -3,7 +3,7 @@ import type { LocalParticipant, Room } from 'livekit-client';
 import { RoomEvent } from 'livekit-client';
 
 import type { CallConnection, CallSFU, RemoteSFU } from './callConnections.js';
-import { OWN_SFU } from './callConnections.js';
+import { OWN_SFU, createRemoteSFU } from './callConnections.js';
 import { encodeMessage } from './callDataProtocol.js';
 import type { CallPerson } from './callParticipants.js';
 import { useCallDataChannel } from './useCallDataChannel.js';
@@ -37,7 +37,7 @@ const fakeRoom = () => {
 	};
 };
 
-const RC2: RemoteSFU = { local: false, key: 'rc2', serverName: 'rc2', transport: 'wss://lk.rc2' };
+const RC2: RemoteSFU = createRemoteSFU('rc2', 'wss://lk.rc2');
 
 const ownRoom = fakeRoom();
 const rc2Room = fakeRoom();

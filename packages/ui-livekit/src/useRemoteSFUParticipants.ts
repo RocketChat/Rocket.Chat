@@ -20,9 +20,6 @@ export type RemoteSFUParticipant = { connection: RemoteSFUConnection; participan
 const participantsOf = (connections: readonly RemoteSFUConnection[]): RemoteSFUParticipant[] =>
 	connections.flatMap((connection) => [...connection.room.remoteParticipants.values()].map((participant) => ({ connection, participant })));
 
-const sameParticipants = (a: RemoteSFUParticipant[], b: RemoteSFUParticipant[]): boolean =>
-	a.length === b.length && a.every((entry, index) => entry.participant === b[index].participant);
-
 /** Everyone the remote SFU connections carry, read again whenever any of them arrives, leaves or changes what they publish. */
 export const useRemoteSFUParticipants = (connections: readonly RemoteSFUConnection[]): RemoteSFUParticipant[] => {
 	const store = useMemo(() => {
@@ -34,11 +31,9 @@ export const useRemoteSFUParticipants = (connections: readonly RemoteSFUConnecti
 					snapshot = participantsOf(connections);
 					onChange();
 				};
-				// Someone who arrived between reading the snapshot and listening shows up on the check React makes after subscribing.
-				const current = participantsOf(connections);
-				if (!sameParticipants(snapshot, current)) {
-					snapshot = current;
-				}
+				// Whatever changed between reading the snapshot and listening, an arrival or a track, shows up on the check React
+				// makes after subscribing.
+				snapshot = participantsOf(connections);
 				connections.forEach(({ room }) => PARTICIPANT_EVENTS.forEach((event) => room.on(event, refresh)));
 				return () => {
 					connections.forEach(({ room }) => PARTICIPANT_EVENTS.forEach((event) => room.off(event, refresh)));

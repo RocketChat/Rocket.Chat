@@ -1,9 +1,10 @@
 import type { Room } from 'livekit-client';
 
 import type { RemoteSFU } from './callConnections.js';
+import { createRemoteSFU } from './callConnections.js';
 import { RemoteSFUConnections } from './RemoteSFUConnections.js';
 
-const sfu = (serverName: string): RemoteSFU => ({ local: false, key: serverName, serverName, transport: `wss://lk.${serverName}` });
+const sfu = (serverName: string): RemoteSFU => createRemoteSFU(serverName, `wss://lk.${serverName}`);
 
 type FakeRoom = {
 	connect: jest.Mock;
@@ -105,6 +106,20 @@ it('reports an SFU it could not reach and drops it, so it is asked again', async
 	sync(sfu('rc2'));
 	await settle();
 	expect(credentialsFor).toHaveBeenCalledTimes(2);
+});
+
+it('reports an SFU that refused the connection and drops it, closing what it opened', async () => {
+	const { sync, onError, rooms, connections } = setup();
+	const refusal = new Error('could not establish signal connection');
+
+	sync(sfu('rc2'));
+	rooms[0].connect.mockRejectedValue(refusal);
+	await settle();
+
+	expect(rooms[0].connect).toHaveBeenCalledWith('wss://lk.rc2', 'token-rc2');
+	expect(rooms[0].disconnect).toHaveBeenCalled();
+	expect(onError).toHaveBeenCalledWith(refusal);
+	expect(connections.getSnapshot()).toEqual([]);
 });
 
 // Both sides of a call being set up at once can refuse the first token: the member's join may not be announced yet.

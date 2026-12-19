@@ -302,14 +302,19 @@ export const LiveKitCallProvider = ({
 		onError: onToggleError,
 	});
 
-	// What the other SFUs carry plays through the speaker the call is on.
+	// What the other SFUs carry plays through the speaker the call is on. One switch at a time per room, in the order
+	// asked, as on the call's own room: a slow switch finishing last would leave that room on an older speaker.
 	const speakerId = deviceSelection.selectedIds.audiooutput;
+	const [remoteSpeakerSwitches] = useState(() => new WeakMap<Room, Promise<unknown>>());
 	useEffect(() => {
 		if (!speakerId) return;
 		remoteSFUs.forEach(({ room: remoteRoom }) => {
-			remoteRoom.switchActiveDevice('audiooutput', speakerId).catch((err: unknown) => console.warn('audiooutput switch failed', err));
+			const next = (remoteSpeakerSwitches.get(remoteRoom) ?? Promise.resolve())
+				.then(() => remoteRoom.switchActiveDevice('audiooutput', speakerId))
+				.catch((err: unknown) => console.warn('audiooutput switch failed', err));
+			remoteSpeakerSwitches.set(remoteRoom, next);
 		});
-	}, [remoteSFUs, speakerId]);
+	}, [remoteSFUs, speakerId, remoteSpeakerSwitches]);
 
 	const speakingWhileMuted = useSpeakingWhileMuted(connected && !micEnabled, playMutedReminder, deviceSelection.selectedIds.audioinput);
 

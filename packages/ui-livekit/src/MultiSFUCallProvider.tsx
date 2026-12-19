@@ -28,7 +28,8 @@ export const MultiSFUCallProvider = ({ members, ...props }: MultiSFUCallProvider
 		({ _id, name, username }: CallMember): CallPerson => ({
 			id: _id,
 			displayName: getUserDisplayName(name, username, useRealName) || username || _id,
-			avatarUrl: username ? getUserAvatarPath({ username }) : getUserAvatarPath({ userId: _id }),
+			// By id: a federated member's username is a Matrix user id, which is no avatar path.
+			avatarUrl: getUserAvatarPath({ userId: _id }),
 		}),
 		[useRealName, getUserAvatarPath],
 	);

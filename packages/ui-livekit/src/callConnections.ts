@@ -6,11 +6,18 @@ export const OWN_SFU = { local: true } as const;
 /** Another homeserver's SFU in a federated call, where the members that homeserver hosts publish. */
 export type RemoteSFU = {
 	local: false;
-	/** Tells one remote SFU from another. */
+	/** Tells one remote SFU from another; made by `createRemoteSFU` from the server name and transport. */
 	key: string;
 	serverName: string;
 	transport: string;
 };
+
+export const createRemoteSFU = (serverName: string, transport: string): RemoteSFU => ({
+	local: false,
+	key: JSON.stringify([serverName, transport]),
+	serverName,
+	transport,
+});
 
 /** The SFU a connection leads to. */
 export type CallSFU = typeof OWN_SFU | RemoteSFU;
