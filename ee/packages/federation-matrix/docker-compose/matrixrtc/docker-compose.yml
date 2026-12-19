@@ -78,6 +78,8 @@ services:
       - '--entrypoints.web.http.redirections.entrypoint.to=websecure'
       - '--entrypoints.web.http.redirections.entrypoint.scheme=https'
       - '--entrypoints.websecure.address=:443'
+      # Room aliases (#room:server) travel encoded in Matrix paths, e.g. /directory/room/%23room%3Ahs1.
+      - '--entrypoints.websecure.http.encodedCharacters.allowEncodedHash=true'
     ports:
       - '80:80'
       - '443:443'
@@ -221,17 +223,19 @@ services:
     networks:
       - rc2-net
 
-  # ---- interop profile: a Synapse homeserver and Element, for tests against a reference server ----
+  # ---- interop profile: Synapse + Element Web with Element Call, as an Element deployment runs them ----
   hs1:
-    image: ${SYNAPSE_IMAGE:-matrixdotorg/synapse:v1.160.0}
+    image: ${SYNAPSE_IMAGE:-matrixdotorg/synapse:v1.167.1}
     profiles: [interop]
     restart: unless-stopped
+    # The shared homeserver.yaml (also used by ../../docker-compose.test.yml) plus this environment's
+    # MatrixRTC layer, which Synapse merges over it.
     entrypoint: |
       sh -c
       "update-ca-certificates &&
       mkdir -p /data/media_store &&
       chown 991:991 /data /data/media_store &&
-      /start.py &
+      /start.py run -c /data/homeserver.yaml -c /data/matrixrtc.yaml &
       until curl -sf http://localhost:8008/_matrix/client/versions >/dev/null; do
         echo '=====> Waiting for Synapse...';
         sleep 2;
@@ -243,6 +247,7 @@ services:
     volumes:
       - hs1-data:/data
       - ../hs1/homeserver.yaml:/data/homeserver.yaml:ro
+      - ./hs1-matrixrtc.yaml:/data/matrixrtc.yaml:ro
       - ../hs1/hs1.log.config:/data/hs1.log.config:ro
       - ../hs1/hs1.signing.key:/data/hs1.signing.key:ro
       - ${CERTS_DIR}/ca/rootCA.crt:/usr/local/share/ca-certificates/rootCA.crt:ro
@@ -256,12 +261,69 @@ services:
       - 'traefik.http.routers.hs1.tls=true'
       - 'traefik.http.services.hs1.loadbalancer.server.port=8008'
 
+  # hs1's SFU, for its Element Call users, as livekit1 and livekit2 are for rc1 and rc2.
+  livekit3:
+    <<: *livekit-common
+    profiles: [interop]
+    environment:
+      LIVEKIT_CONFIG: |
+        port: 7970
+        rtc:
+          tcp_port: 7971
+          udp_port: 7972
+          use_external_ip: false
+          node_ip: 127.0.0.1
+        keys:
+          ${LIVEKIT3_API_KEY:-}: ${LIVEKIT3_API_SECRET:-}
+        logging:
+          level: ${LIVEKIT_LOG_LEVEL:-info}
+    ports:
+      - '127.0.0.1:7970:7970/tcp'
+      - '127.0.0.1:7971:7971/tcp'
+      - '127.0.0.1:7972:7972/udp'
+    networks:
+      - hs1-net
+    # Routes https://hs1/livekit/jwt to hs1-jwt, which shares this container's network namespace.
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.docker.network=rc-matrixrtc_hs1-net'
+      - 'traefik.http.routers.hs1-jwt.rule=Host(`hs1`) && PathPrefix(`/livekit/jwt`)'
+      - 'traefik.http.routers.hs1-jwt.entrypoints=websecure'
+      - 'traefik.http.routers.hs1-jwt.tls=true'
+      - 'traefik.http.routers.hs1-jwt.middlewares=hs1-jwt-strip'
+      - 'traefik.http.middlewares.hs1-jwt-strip.stripprefix.prefixes=/livekit/jwt'
+      - 'traefik.http.services.hs1-jwt.loadbalancer.server.port=8080'
+
+  # MatrixRTC authorization service (lk-jwt-service): what Element Call asks for LiveKit tokens with an
+  # OpenID token, the `livekit_service_url` hs1 advertises. Standalone (legacy OpenID endpoints only):
+  # 0.11 and later only run as a Synapse application service.
+  hs1-jwt:
+    image: ${LK_JWT_IMAGE:-ghcr.io/element-hq/lk-jwt-service:0.10.1}
+    profiles: [interop]
+    restart: unless-stopped
+    # In livekit3's network namespace: LIVEKIT_URL is both what browsers connect to and what the service
+    # creates rooms through, and ws://localhost:7970 is livekit3 from both places only this way.
+    network_mode: service:livekit3
+    depends_on:
+      - livekit3
+    environment:
+      LIVEKIT_URL: ws://localhost:7970
+      LIVEKIT_KEY: ${LIVEKIT3_API_KEY:-}
+      LIVEKIT_SECRET: ${LIVEKIT3_API_SECRET:-}
+      # hs1's users publish and create rooms; members from rc1 and rc2 only subscribe.
+      LIVEKIT_FULL_ACCESS_HOMESERVERS: hs1
+      LIVEKIT_JWT_BIND: ':8080'
+      # OpenID tokens are checked against each user's homeserver through traefik, with the mkcert CA.
+      SSL_CERT_FILE: /etc/ssl/certs/rootCA.pem
+    volumes:
+      - ${CERTS_DIR}/ca/rootCA.crt:/etc/ssl/certs/rootCA.pem:ro
+
   element:
-    image: ${ELEMENT_IMAGE:-vectorim/element-web:v1.12.30}
+    image: ${ELEMENT_IMAGE:-vectorim/element-web:v1.12.33}
     profiles: [interop]
     restart: unless-stopped
     volumes:
-      - ../element/config.json:/app/config.json:ro
+      - ./element-config.json:/app/config.json:ro
     networks:
       - element-net
     labels:

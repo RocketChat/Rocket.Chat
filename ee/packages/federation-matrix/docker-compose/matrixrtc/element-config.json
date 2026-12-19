@@ -1,0 +1,17 @@
+{
+	"default_server_config": {
+		"m.homeserver": {
+			"base_url": "https://hs1",
+			"server_name": "hs1"
+		}
+	},
+	"disable_custom_urls": true,
+	"disable_guests": true,
+	"brand": "Element",
+	"element_call": {
+		"use_exclusively": true
+	},
+	"enable_presence_by_hs_url": {
+		"https://hs1": false
+	}
+}

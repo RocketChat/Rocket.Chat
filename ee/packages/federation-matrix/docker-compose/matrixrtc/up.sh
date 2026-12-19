@@ -4,7 +4,7 @@
 # Usage: ./up.sh [--recreate] [--interop]
 #   --recreate  recreate rc1 and rc2 on the current image (after ./build-image.sh) and drop
 #               the untagged images of earlier builds
-#   --interop   also start hs1 (Synapse) and element
+#   --interop   also start hs1 (Synapse), its SFU livekit3 and lk-jwt-service, and element
 
 set -euo pipefail
 
@@ -22,7 +22,10 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-[[ -f .env ]] || ./init-env.sh
+# Also completes an .env written before a variable was added.
+if [[ ! -f .env ]] || ! grep -qE '^LIVEKIT3_API_KEY=.+' .env; then
+	./init-env.sh
+fi
 
 env_value() { grep -E "^$1=" .env | tail -1 | cut -d= -f2-; }
 CA_CERT="$(env_value CERTS_DIR)/ca/rootCA.crt"
@@ -61,6 +64,8 @@ wait_for rc1 https://rc1/api/info
 wait_for rc2 https://rc2/api/info
 if [[ ${#PROFILE_ARGS[@]} -gt 0 ]]; then
 	wait_for hs1 https://hs1/_matrix/client/versions 120
+	wait_for livekit3 http://localhost:7970 60
+	wait_for hs1-jwt https://hs1/livekit/jwt/healthz 60
 	wait_for element https://element 60
 fi
 
@@ -81,5 +86,6 @@ cat <<INFO
   rc2       https://rc2           (LiveKit ws://localhost:7990)
   admin     admin / admin on both servers
   seed      ./seed.sh   creates alice@rc1 and carol@rc2 and a federated DM between them
+            ./seed-interop.sh   (with --interop) elena@hs1, a DM with alice@rc1 and a room with all three
   logs      ./logs.sh [service...]
 INFO

@@ -1,0 +1,36 @@
+# What hs1 needs on top of ../hs1/homeserver.yaml for Element Call: Synapse merges this file over it
+# (see hs1 in docker-compose.yml), so the shared file stays as the federation integration tests use it.
+# Follows Element Call's self-hosting guide (docs/self_hosting.md) for the pinned Synapse.
+
+# Clients find hs1's MatrixRTC transport here as well as on /rtc/transports.
+public_baseurl: https://hs1/
+serve_client_wellknown: true
+extra_well_known_client_content:
+  org.matrix.msc4143.rtc_foci:
+    - type: livekit
+      livekit_service_url: https://hs1/livekit/jwt
+
+experimental_features:
+  # MSC4354 sticky events: the matrix_2_0 memberships, and sticky rings and declines.
+  msc4354_enabled: true
+  # MSC4075 push rules, so a ring that mentions an Element user notifies them.
+  msc4075_enabled: true
+  # The unstable /rtc/transports endpoint, for clients that don't use the stable one.
+  msc4143_enabled: true
+  # MSC3266 (room summary) and MSC4222 (state_after) are stable in the pinned Synapse.
+
+# MSC4140 delayed events: Element Call's delayed leave.
+max_event_delay_duration: 24h
+
+# Element Call restarts its delayed leave every few seconds.
+rc_delayed_event_mgmt:
+  per_second: 10000
+  burst_count: 10000
+
+# Only `livekit_service_url`: Element Call then gets its tokens from hs1-jwt with OpenID, as deployed
+# Element Call does. A `url` would make it ask Synapse instead (MSC4195), which needs hs1-jwt set up as
+# an application service.
+matrix_rtc:
+  transports:
+    - type: livekit
+      livekit_service_url: https://hs1/livekit/jwt
