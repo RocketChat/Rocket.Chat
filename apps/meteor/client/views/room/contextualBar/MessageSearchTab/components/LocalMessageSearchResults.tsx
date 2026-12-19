@@ -9,6 +9,7 @@ import { Virtuoso } from 'react-virtuoso';
 import ListRow from '../../../../../components/ListRow';
 import ListViewport from '../../../../../components/ListViewport';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
+import { messageRowSelector } from '../../../../../hooks/useMessageRowListNavigation';
 import { useOnElementResize } from '../../../../../hooks/useOnElementResize';
 import type { SearchListHit } from '../../../../../lib/e2eeSearch/serverSearchHits';
 import LocalSearchResultListFooter from '../layout/LocalSearchResultListFooter';
@@ -27,8 +28,6 @@ export type LocalMessageSearchResultsProps = {
 
 /** How close to the end of the list, in pixels, the next hits start to load. */
 const END_REACHED_THRESHOLD = 200;
-
-const messageSelector = '.rcx-message, .rcx-message-system, .rcx-message-thread';
 
 const isAtEnd = (element: HTMLElement) => element.scrollTop + element.clientHeight >= element.scrollHeight - END_REACHED_THRESHOLD;
 
@@ -90,7 +89,7 @@ const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached, loa
 			const list = listRef.current;
 			// The user already moved on: their focus stays where it is.
 			if (!list || (document.activeElement && document.activeElement !== document.body)) return;
-			const row = list.querySelector(`[data-index="${firstNewHit.current}"]`)?.querySelector<HTMLElement>(messageSelector);
+			const row = list.querySelector(`[data-index="${firstNewHit.current}"]`)?.querySelector<HTMLElement>(messageRowSelector);
 			(row ?? list).focus();
 		});
 		return () => cancelAnimationFrame(frame);
