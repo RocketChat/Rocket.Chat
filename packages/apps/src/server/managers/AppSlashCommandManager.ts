@@ -77,13 +77,18 @@ export class AppSlashCommandManager {
 	 * It is case insensitive.
 	 *
 	 * @param command the command to check if it exists or not
+	 * @param excludeAppId optional app id to exclude from the check (e.g. when an app re-registers its own kept command)
 	 * @returns whether or not it is already provided
 	 */
-	public isAlreadyDefined(command: string): boolean {
+	public isAlreadyDefined(command: string, excludeAppId?: string): boolean {
 		const search = command.toLowerCase().trim();
 		let exists = false;
 
-		this.providedCommands.forEach((cmds) => {
+		this.providedCommands.forEach((cmds, id) => {
+			if (excludeAppId && id === excludeAppId) {
+				return;
+			}
+
 			if (cmds.has(search)) {
 				exists = true;
 			}
@@ -111,8 +116,8 @@ export class AppSlashCommandManager {
 			throw new CommandHasAlreadyBeenTouchedError(command.command);
 		}
 
-		// Verify the command doesn't exist already
-		if ((await this.bridge.doDoesCommandExist(command.command, appId)) || this.isAlreadyDefined(command.command)) {
+		// Verify the command doesn't exist already (excluding commands already owned by this app)
+		if ((await this.bridge.doDoesCommandExist(command.command, appId)) || this.isAlreadyDefined(command.command, appId)) {
 			throw new CommandAlreadyExistsError(command.command);
 		}
 
