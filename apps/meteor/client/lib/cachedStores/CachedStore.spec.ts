@@ -1,3 +1,5 @@
+import { waitFor } from '@testing-library/react';
+
 import { NOTIFICATION_ATTACHMENT_COLOR } from '../../../lib/constants';
 import { STORAGE_KEYS } from '../sdk/storage';
 import { PrivateCachedStore } from './CachedStore';
@@ -449,6 +451,82 @@ describe('CachedStore', () => {
 			expect(mockCall.mock.calls).toEqual([['subscriptions/get', expect.any(Date)]]);
 			expect(restored).toEqual([[{ ...fresh, encrypted: true, hadDraft: true }]]);
 			expect(cachedStore.store.getState().get(fresh._id)).toEqual({ ...fresh, encrypted: true, draft: 'okapi draft' });
+		});
+
+		describe('while the drafts that the cache left out are being fetched', () => {
+			const arrange = () => {
+				let finishFetch: () => void = () => undefined;
+				const fetching = new Promise<void>((resolve) => {
+					finishFetch = resolve;
+				});
+				localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
+				mockGetItem.mockResolvedValue({
+					version: Number.MAX_SAFE_INTEGER,
+					token: 'token',
+					updatedAt: new Date(),
+					records: [{ ...fresh, encrypted: true, hadDraft: true }],
+				});
+				mockCall.mockResolvedValue({ update: [], remove: [] });
+				const { sdk } = jest.requireMock('../SDKClient');
+				sdk.stream.mockClear();
+				const cachedStore = new (class extends TestCachedStore {
+					protected override async restoreOmittedDrafts() {
+						await fetching;
+						this.restoreDraft(fresh._id, { draft: 'fetched draft' } as Partial<TestRecord>);
+					}
+				})();
+				return { cachedStore, finishFetch, stream: sdk.stream as jest.Mock };
+			};
+
+			it('listens to the stream before the drafts arrive, and is ready only after them', async () => {
+				const { cachedStore, finishFetch, stream } = arrange();
+
+				const initializing = cachedStore.init();
+				await waitFor(() => expect(stream).toHaveBeenCalledTimes(1));
+				expect(cachedStore.useReady.getState()).toBe(false);
+
+				finishFetch();
+				await initializing;
+
+				expect(cachedStore.useReady.getState()).toBe(true);
+				expect(cachedStore.store.getState().get(fresh._id)).toEqual({ ...fresh, encrypted: true, draft: 'fetched draft' });
+			});
+
+			it('is ready after a time cap when the request for the drafts never ends, and restores them if it ends later', async () => {
+				jest.useFakeTimers();
+				try {
+					const { cachedStore, finishFetch } = arrange();
+
+					const initializing = cachedStore.init();
+					await jest.advanceTimersByTimeAsync(2900);
+					expect(cachedStore.useReady.getState()).toBe(false);
+
+					await jest.advanceTimersByTimeAsync(200);
+					await initializing;
+					expect(cachedStore.useReady.getState()).toBe(true);
+					expect(cachedStore.store.getState().get(fresh._id)).toHaveProperty('hadDraft', true);
+
+					finishFetch();
+					await jest.advanceTimersByTimeAsync(0);
+					expect(cachedStore.store.getState().get(fresh._id)).toEqual({ ...fresh, encrypted: true, draft: 'fetched draft' });
+				} finally {
+					jest.useRealTimers();
+				}
+			});
+
+			it('does not overwrite a record that the stream replaced in the meantime', async () => {
+				const { cachedStore, finishFetch, stream } = arrange();
+
+				const initializing = cachedStore.init();
+				await waitFor(() => expect(stream).toHaveBeenCalledTimes(1));
+				const onEvent = stream.mock.calls[0][2] as (action: 'changed', record: TestRecord) => Promise<void>;
+				const replaced = { ...fresh, encrypted: true, draft: 'newer draft' };
+				await onEvent('changed', replaced as TestRecord);
+				finishFetch();
+				await initializing;
+
+				expect(cachedStore.store.getState().get(fresh._id)).toEqual(replaced);
+			});
 		});
 
 		it('syncs only the changes after a restart when the cache left out no draft', async () => {

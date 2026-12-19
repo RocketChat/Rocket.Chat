@@ -48,6 +48,8 @@ const hasEncryptedRoomDraft = (record: unknown): record is { encrypted: true; dr
 // Marks a cached record whose draft was left out. The sync skips an unchanged record, so the store fetches its draft after a reload.
 const DRAFT_OMITTED = 'hadDraft';
 
+const RESTORE_DRAFTS_CAP = 3000;
+
 const hasOmittedDraft = (record: unknown): boolean =>
 	typeof record === 'object' && record !== null && DRAFT_OMITTED in record && record[DRAFT_OMITTED] === true;
 
@@ -470,10 +472,6 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 			await this.loadFromServerAndPopulate();
 		} else {
 			this.trySync();
-			const omitted = Array.from(this.store.getState().records.values()).filter(hasOmittedDraft);
-			if (omitted.length > 0) {
-				await this.restoreOmittedDrafts(omitted).catch(console.error);
-			}
 		}
 
 		this.reconnectionUnsubscribe?.();
@@ -495,6 +493,20 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 			subscription.stop();
 			this.listenerUnsubscriber = undefined;
 		};
+
+		// The store is ready only with the drafts, because a composer reads its draft once when it mounts.
+		// The listener is already attached: a stream update replaces the record and restoreDraft then skips it.
+		const omitted = Array.from(this.store.getState().records.values()).filter(hasOmittedDraft);
+		if (omitted.length > 0) {
+			const restoring = this.restoreOmittedDrafts(omitted).catch(console.error);
+			// A stalled request must not keep the app from starting: the drafts then arrive when it ends.
+			let timer: ReturnType<typeof setTimeout> | undefined;
+			const capped = new Promise<void>((resolve) => {
+				timer = setTimeout(resolve, RESTORE_DRAFTS_CAP);
+			});
+			await Promise.race([restoring, capped]);
+			clearTimeout(timer);
+		}
 	}
 
 	private initializationPromise: Promise<void> | undefined;
