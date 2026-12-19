@@ -158,6 +158,24 @@ describe('MCP tool catalog', () => {
 									},
 								},
 							},
+							'/api/v1/rooms.sendFile': {
+								post: {
+									tags: ['Rooms'],
+									requestBody: {
+										content: {
+											'application/json': {
+												schema: {
+													type: 'object',
+													description: 'Send a file',
+													properties: { rid: { type: 'string' }, fileName: { type: 'string' }, content: { type: 'string' } },
+													required: ['rid', 'fileName', 'content'],
+													additionalProperties: false,
+												},
+											},
+										},
+									},
+								},
+							},
 							'/api/v1/users.delete': {
 								post: {
 									tags: ['Users'],
@@ -229,6 +247,14 @@ describe('MCP tool catalog', () => {
 		sinon.assert.match(tool, { path: '/api/v1/rooms.saveDraft', method: 'post', description: 'Save a draft' });
 		expect(tool?.inputSchema.required).to.deep.equal(['rid', 'draft']);
 		expect(getCuratedTools().some(({ name }) => name === 'post_rooms_saveDraft')).to.equal(false);
+	});
+
+	it('exposes rooms.sendFile only in the extended catalog', () => {
+		const tool = getExtendedTools().find(({ name }) => name === 'post_rooms_sendFile');
+
+		sinon.assert.match(tool, { path: '/api/v1/rooms.sendFile', method: 'post', description: 'Send a file' });
+		expect(tool?.inputSchema.required).to.deep.equal(['rid', 'fileName', 'content']);
+		expect(getCuratedTools().some(({ name }) => name === 'post_rooms_sendFile')).to.equal(false);
 	});
 
 	it('keeps curated tool names stable when the extended catalog is enabled', () => {
