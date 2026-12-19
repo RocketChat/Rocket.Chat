@@ -5,7 +5,7 @@ import Ajv from 'ajv';
 type LoginPassword = string | { digest: string; algorithm: string };
 
 interface ILoginOptions {
-	user?: { username?: string; email?: string };
+	user?: { id?: string; username?: string; email?: string };
 	password?: LoginPassword;
 	resume?: string;
 
@@ -74,6 +74,7 @@ const methodArgumentSchema = {
 		user: {
 			type: 'object',
 			properties: {
+				id: { type: 'string', nullable: true },
 				username: { type: 'string', nullable: true },
 				email: { type: 'string', nullable: true },
 			},

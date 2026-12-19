@@ -23,6 +23,10 @@ describe('isLoginAttempt', () => {
 			expect(isLoginAttempt(attempt({ user: { username: 'admin' }, password }))).to.be.true;
 		});
 
+		it('accepts a password login with user id', () => {
+			expect(isLoginAttempt(attempt({ user: { id: 'uid' }, password }))).to.be.true;
+		});
+
 		it('accepts a password login with email', () => {
 			expect(isLoginAttempt(attempt({ user: { email: 'a@b.com' }, password }))).to.be.true;
 		});
@@ -84,6 +88,10 @@ describe('isLoginAttempt', () => {
 
 		it('rejects an array as username', () => {
 			expect(isLoginAttempt(attempt({ user: { username: ['admin'] }, password }))).to.be.false;
+		});
+
+		it('rejects an operator object as user id', () => {
+			expect(isLoginAttempt(attempt({ user: { id: { $ne: '' } }, password }))).to.be.false;
 		});
 
 		it('rejects an operator object as email', () => {
