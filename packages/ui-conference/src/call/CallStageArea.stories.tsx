@@ -82,3 +82,8 @@ export const SharingScreenWithAudioMuted: Story = {
 export const SharingScreenWithoutAudio: Story = {
 	decorators: [withCall({ state: { remoteParticipants, self: { screenSharing: true, screenStream: buildScreenStream() } } })],
 };
+
+/** The reader's tile while their background effect starts. */
+export const CameraStarting: Story = {
+	decorators: [withCall({ state: { remoteParticipants, self: { cameraStarting: true } } })],
+};

@@ -2,6 +2,7 @@ import type { PreviewVideoProviderProps } from '@rocket.chat/ui-conference/windo
 import { PreviewVideoContext } from '@rocket.chat/ui-conference/window';
 import { useMediaDevices } from '@rocket.chat/ui-media';
 
+import PreviewBackgroundEffect from './backgroundEffects/PreviewBackgroundEffect.js';
 import { usePreviewVideoTrack } from './usePreviewVideoTrack.js';
 
 /**
@@ -13,5 +14,9 @@ export const PreviewVideoProvider = ({ enabled, deviceId, quality, children }: P
 	const { refresh } = useMediaDevices();
 	const preview = usePreviewVideoTrack(enabled, { deviceId, quality, onOpen: refresh });
 
-	return <PreviewVideoContext.Provider value={preview}>{children}</PreviewVideoContext.Provider>;
+	return (
+		<PreviewVideoContext.Provider value={preview}>
+			<PreviewBackgroundEffect preview={preview}>{children}</PreviewBackgroundEffect>
+		</PreviewVideoContext.Provider>
+	);
 };

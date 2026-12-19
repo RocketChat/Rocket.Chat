@@ -28,10 +28,24 @@ describe('trackPresence', () => {
 		expect(Presence.newConnection).toHaveBeenCalledWith('user1', 'connection1', 'node1');
 	});
 
-	it('refreshes the connection of a logged-in session on activity', () => {
-		lifecycle.emit('activity', makeSession());
+	it('refreshes the connection of a logged-in session on activity and keeps the session open', async () => {
+		jest.mocked(Presence.updateConnection).mockResolvedValueOnce({ uid: 'user1', connectionId: 'connection1' });
+		const session = makeSession();
+
+		lifecycle.emit('activity', session);
+		await new Promise(setImmediate);
 
 		expect(Presence.updateConnection).toHaveBeenCalledWith('user1', 'connection1');
+		expect(session.ws.close).not.toHaveBeenCalled();
+	});
+
+	it('closes a session whose connection Presence no longer knows', async () => {
+		const session = makeSession();
+
+		lifecycle.emit('activity', session);
+		await new Promise(setImmediate);
+
+		expect(session.ws.close).toHaveBeenCalled();
 	});
 
 	it.each(['loggedOut', 'disconnected'] as const)('removes the connection of a logged-in session once %s', (event) => {

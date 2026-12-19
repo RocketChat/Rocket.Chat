@@ -22,6 +22,8 @@ import { availabilityErrors } from '../../../lib/videoConference/constants';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import { canSendMessageAsync } from '../../lib/authorization/canSendMessage';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
+import type { BackgroundEffectsManifest } from '../../lib/video-conference/backgroundEffectsCatalogue';
+import { getBackgroundEffectsCatalogue } from '../../lib/video-conference/backgroundEffectsCatalogue';
 import { videoConfProviders } from '../../lib/videoConfProviders';
 import { API } from '../api';
 import { getPaginationItems } from '../lib/getPaginationItems';
@@ -172,6 +174,26 @@ const capabilitiesResponseSchema = ajv.compile<{ providerName: string; capabilit
 		capabilities: { $ref: '#/components/schemas/VideoConferenceCapabilities' },
 	},
 	additionalProperties: true,
+});
+
+const backgroundEffectsResponseSchema = ajv.compile<BackgroundEffectsManifest>({
+	type: 'object',
+	properties: {
+		runtime: { type: 'string' },
+		model: { type: 'string' },
+		presets: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: { id: { type: 'string' }, path: { type: 'string' } },
+				required: ['id', 'path'],
+				additionalProperties: false,
+			},
+		},
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['runtime', 'model', 'presets', 'success'],
+	additionalProperties: false,
 });
 
 API.v1.post(
@@ -1352,5 +1374,48 @@ Rate limiting: 3 requests per 1000ms`,
 		const data = await VideoConf.listCapabilities();
 
 		return API.v1.success(data);
+	},
+);
+
+API.v1.get(
+	'video-conference.backgroundEffects',
+	{
+		summary: 'Get Video Conference Background Effects Files',
+		tags: ['Video Conference'],
+		description: `Get the paths of the files the native video conference client needs to apply background effects: the segmentation runtime, the segmentation model and the preset background pictures. Each path is relative to the site's root and carries the version of the file it serves, so the files can be cached for a year.
+
+Rate limiting: 3 requests per 1000ms`,
+		examples: {
+			response: {
+				200: {
+					runtime: 'video-conference/background-effects/runtime/0.10.14',
+					model: 'video-conference/background-effects/model/0123456789abcdef/selfie_segmenter.tflite',
+					presets: [
+						{ id: 'dusk-light', path: 'video-conference/background-effects/presets/0123456789abcdef/dusk-light.jpg' },
+						{ id: 'dusk-dark', path: 'video-conference/background-effects/presets/fedcba9876543210/dusk-dark.jpg' },
+					],
+					success: true,
+				},
+				400: {
+					success: false,
+					error: 'background-effects-not-available',
+				},
+			},
+		},
+		authRequired: true,
+		rateLimiterOptions: { numRequestsAllowed: 3, intervalTimeInMS: 1000 },
+		response: {
+			200: backgroundEffectsResponseSchema,
+			400: validateBadRequestErrorResponse,
+			401: validateUnauthorizedErrorResponse,
+		},
+	},
+	async function action() {
+		const catalogue = await getBackgroundEffectsCatalogue().catch(() => undefined);
+		if (!catalogue) {
+			return API.v1.failure('background-effects-not-available');
+		}
+
+		return API.v1.success(catalogue.manifest);
 	},
 );
