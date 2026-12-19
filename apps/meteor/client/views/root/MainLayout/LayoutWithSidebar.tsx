@@ -1,4 +1,4 @@
-import { FeaturePreview, FeaturePreviewOff, FeaturePreviewOn, useFeaturePreview } from '@rocket.chat/ui-client';
+import { FeaturePreview, FeaturePreviewOff, FeaturePreviewOn, useEmbeddedLayout, useFeaturePreview } from '@rocket.chat/ui-client';
 import type { IRouterPaths } from '@rocket.chat/ui-contexts';
 import { useLayout, useSetting, useCurrentRoutePath, useRouter } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
@@ -22,8 +22,8 @@ const SIDEBAR_COLLAPSING_ROUTES = /^\/(directory|omnichannel-directory)(\/|$)/;
 export type LayoutWithSidebarProps = { children: ReactNode };
 
 const LayoutWithSidebar = ({ children }: LayoutWithSidebarProps) => {
+	const embeddedLayout = useEmbeddedLayout();
 	const {
-		isEmbedded: embeddedLayout,
 		sidebar: { shouldToggle, setOverlayed },
 	} = useLayout();
 
