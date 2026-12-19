@@ -1,5 +1,6 @@
 import { Logger } from '@rocket.chat/logger';
 import type { Method } from '@rocket.chat/rest-typings';
+import type { AnySchema } from 'ajv';
 import type { Context, HonoRequest, MiddlewareHandler } from 'hono';
 import { Hono } from 'hono';
 import { routePath } from 'hono/route';
@@ -69,6 +70,12 @@ export class Router<
 
 	public typedRoutes: Record<string, Record<string, Route>> = {};
 
+	/**
+	 * The query schema each route validates, keyed like `typedRoutes`. The OpenAPI document splits a
+	 * query into one parameter per field and drops the rules between fields, such as a `oneOf`.
+	 */
+	public querySchemas: Record<string, Record<string, AnySchema>> = {};
+
 	protected registerTypedRoutes<
 		TSubPathPattern extends string,
 		TOptions extends TypedOptions,
@@ -79,6 +86,9 @@ export class Router<
 		this.typedRoutes = this.typedRoutes || {};
 		this.typedRoutes[documentedPath] = this.typedRoutes[documentedPath] || {};
 		this.typedRoutes[documentedPath][method.toLowerCase()] = buildOperation(method, path, options);
+		if (options.query?.schema) {
+			this.querySchemas[documentedPath] = { ...this.querySchemas[documentedPath], [method.toLowerCase()]: options.query.schema };
+		}
 	}
 
 	protected async parseBodyParams({ request }: { request: HonoRequest }): Promise<NonNullable<unknown>> {
@@ -339,6 +349,10 @@ export class Router<
 				// merged per path: normalizing the keys can bring two distinct paths onto the same one, and
 				// replacing the map would drop the methods the other router documented
 				this.typedRoutes[documentedPath] = { ...this.typedRoutes[documentedPath], ...routes };
+			}
+			for (const [path, schemas] of Object.entries(innerRouter.querySchemas)) {
+				const documentedPath = toOpenAPIPath(`${this.base}${path}`);
+				this.querySchemas[documentedPath] = { ...this.querySchemas[documentedPath], ...schemas };
 			}
 
 			this.innerRouter.route(innerRouter.base, innerRouter.innerRouter);
