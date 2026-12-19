@@ -1009,12 +1009,12 @@ API.v1.get(
 		},
 	},
 	async function action() {
-		const { roomId, mentionIds, starredIds, pinned } = this.queryParams;
+		const { mentionIds, starredIds, pinned } = this.queryParams;
 		const { offset, count } = await getPaginationItems(this.queryParams);
 		const { sort, fields } = await this.parseJsonQuery();
 
 		const findResult = await findChannelByIdOrName({
-			params: { roomId },
+			params: 'roomId' in this.queryParams ? { roomId: this.queryParams.roomId } : { roomName: this.queryParams.roomName },
 			checkedArchived: false,
 		});
 
