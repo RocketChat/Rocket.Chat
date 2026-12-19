@@ -117,6 +117,36 @@ describe('the modal a visitor sees', () => {
 			'app',
 		);
 	});
+
+	it('keeps the modal the app opens in answer to a close when it reuses the closed view id', async () => {
+		const { onClose } = lastModalProps();
+		mockSendUiInteraction.mockReset();
+		respond({ type: UIKitInteractionType.MODAL_OPEN, view: { ...view, title: { type: 'plain_text', text: 'Replacement' } } });
+
+		await onClose({});
+
+		expect(lastModalProps().view).toMatchObject({ id: 'view-1', title: { text: 'Replacement' } });
+	});
+
+	it('shows the modal the app opens in answer to a close under a different id', async () => {
+		const { onClose } = lastModalProps();
+		mockSendUiInteraction.mockReset();
+		respond({ type: UIKitInteractionType.MODAL_OPEN, view: { ...view, id: 'view-2' } });
+
+		await onClose({});
+
+		expect(lastModalProps().view.id).toBe('view-2');
+	});
+
+	it('closes the modal when the app answers a close with errors', async () => {
+		const { onClose } = lastModalProps();
+		mockSendUiInteraction.mockReset();
+		respond({ type: UIKitInteractionType.ERRORS, viewId: 'view-1', errors: { field: 'Required' } });
+
+		await onClose({});
+
+		expect(mockSetState).toHaveBeenLastCalledWith({ modal: null });
+	});
 });
 
 describe('the modal stack', () => {
