@@ -101,7 +101,7 @@ export const isValidAttemptByUser = async (login: ILoginAttempt): Promise<boolea
 		return true;
 	}
 
-	const loginUsername = getLoginUsername(login);
+	const loginUsername = login.user?.username || getLoginUsername(login);
 	if (!loginUsername) {
 		return true;
 	}

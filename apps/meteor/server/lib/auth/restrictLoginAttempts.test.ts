@@ -81,6 +81,28 @@ describe('restrictLoginAttempts', () => {
 			expect(await isValidLoginAttemptByIp('10.0.0.2')).to.be.true;
 		});
 
+		it('should block a user that logs in by email once the user reached the limit', async () => {
+			const login = {
+				methodName: 'login',
+				methodArguments: [{ user: { email: 'alice@example.com' }, password: 'secret' }],
+				user: { username: 'alice' },
+			} as ILoginAttempt;
+
+			expect(await isValidAttemptByUser(login)).to.be.false;
+			expect(ServerEvents.countFailedAttemptsByUsernameSince.firstCall.args[0]).to.equal('alice');
+		});
+
+		it('should block a user whose password login is wrapped in a TOTP login once the user reached the limit', async () => {
+			const login = {
+				methodName: 'login',
+				methodArguments: [{ totp: { code: '123456', login: { user: { username: 'alice' }, password: 'secret' } } }],
+				user: { username: 'alice' },
+			} as ILoginAttempt;
+
+			expect(await isValidAttemptByUser(login)).to.be.false;
+			expect(ServerEvents.countFailedAttemptsByUsernameSince.firstCall.args[0]).to.equal('alice');
+		});
+
 		it('should not block anyone while the attempt limit is unset', async () => {
 			settingValues.set('Block_Multiple_Failed_Logins_Attempts_Until_Block_By_Ip', 0);
 
