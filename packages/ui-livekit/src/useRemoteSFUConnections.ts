@@ -2,10 +2,10 @@ import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useEndpoint, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
-import { RemoteSFUConnections } from './RemoteSFUConnections.js';
 import type { RemoteSFUConnection } from './callConnections.js';
 import type { CallMember } from './callRoster.js';
 import { remoteSFUsOf } from './callRoster.js';
+import { RemoteSFUConnections } from './RemoteSFUConnections.js';
 
 /**
  * The connections a federated call holds to other homeservers' SFUs while the reader is in it: one for each SFU

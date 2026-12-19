@@ -1,5 +1,6 @@
 import { Router } from '@rocket.chat/http-router';
 
+import type { MATRIXRTC_TOKEN_SERVICE_PATH } from '../matrixrtc/tokens/service';
 import { getWellKnownRoutes } from './.well-known/server';
 import { getClientRoutes } from './_matrix/client';
 import { getMatrixInviteRoutes } from './_matrix/invite';
@@ -18,7 +19,6 @@ import { getMatrixRTCTokenServiceRoutes } from './matrixrtc/livekit-jwt';
 import { isFederationDomainAllowedMiddleware } from './middlewares/isFederationDomainAllowed';
 import { isFederationEnabledMiddleware } from './middlewares/isFederationEnabled';
 import { isLicenseEnabledMiddleware } from './middlewares/isLicenseEnabled';
-import type { MATRIXRTC_TOKEN_SERVICE_PATH } from '../matrixrtc/tokens/service';
 
 export const getFederationRoutes = (
 	version: string,

@@ -5,11 +5,11 @@ import type { Room } from 'livekit-client';
 import { ConnectionState, Track } from 'livekit-client';
 import type { ReactNode } from 'react';
 
-import { LiveKitCallProvider } from './LiveKitCallProvider.js';
 import type { RemoteSFUConnection } from './callConnections.js';
 import { OWN_SFU } from './callConnections.js';
 import type { CallMember } from './callRoster.js';
 import { createCallRoster, remoteSFUsOf } from './callRoster.js';
+import { LiveKitCallProvider } from './LiveKitCallProvider.js';
 import type { CallDataChannelPeers } from './useCallDataChannel.js';
 
 const room = { state: ConnectionState.Connected, on: jest.fn(), off: jest.fn() };

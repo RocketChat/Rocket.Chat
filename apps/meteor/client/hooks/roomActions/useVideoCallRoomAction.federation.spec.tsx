@@ -2,8 +2,8 @@ import type { IRoom } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 
-import { useVideoCallRoomAction } from './useVideoCallRoomAction';
 import { createFakeRoom } from '../../../tests/mocks/data';
+import { useVideoCallRoomAction } from './useVideoCallRoomAction';
 
 jest.mock('../../views/room/contextualBar/VideoConference/hooks/useVideoConfWarning', () => ({
 	useVideoConfWarning: () => jest.fn(),

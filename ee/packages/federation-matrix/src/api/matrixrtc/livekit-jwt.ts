@@ -3,10 +3,10 @@ import { Router } from '@rocket.chat/http-router';
 import { ajv } from '@rocket.chat/rest-typings';
 import { cors } from 'hono/cors';
 
-import { answerTokenRequest, readTokenRequestBody, tokenEndpointResponses } from './answer';
 import { MATRIXRTC_TOKEN_SERVICE_PATH, grantServiceToken, grantSfuGetToken } from '../../matrixrtc/tokens/service';
 import { isFederationEnabledMiddleware } from '../middlewares/isFederationEnabled';
 import { isLicenseEnabledMiddleware } from '../middlewares/isLicenseEnabled';
+import { answerTokenRequest, readTokenRequestBody, tokenEndpointResponses } from './answer';
 
 const isSfuResponseProps = ajv.compile<{ url: string; jwt: string }>({
 	type: 'object',

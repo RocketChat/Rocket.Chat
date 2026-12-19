@@ -5,6 +5,8 @@ import { VideoConferenceStatus } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
+import { EMPTY_CALL_GRACE_MS } from '../../../lib/videoConference/constants';
+import { PRESENCE_LEASE_MS } from '../../../lib/videoConference/presence';
 import {
 	buildDirectCall,
 	buildGroupCall,
@@ -16,8 +18,6 @@ import {
 	resetAll,
 	settingValues,
 } from './testHarness';
-import { EMPTY_CALL_GRACE_MS } from '../../../lib/videoConference/constants';
-import { PRESENCE_LEASE_MS } from '../../../lib/videoConference/presence';
 
 /**
  * A conference in a federated room mirrors the room's MatrixRTC session: it exists while anyone is in the session,
@@ -109,13 +109,12 @@ const VideoConferenceModelMock = {
 	}),
 	setRingingById: sinon.stub().resolves(),
 	setUsersRingingById: sinon.stub().callsFake(async (_callId: string, uids: string[], ringingAt = new Date()) => {
-		conference().users.filter(({ _id }) => uids.includes(_id)).forEach((user) => Object.assign(user, { ringingAt }));
+		conference()
+			.users.filter(({ _id }) => uids.includes(_id))
+			.forEach((user) => Object.assign(user, { ringingAt }));
 	}),
 	setUserDeclinedById: sinon.stub().callsFake(async (_callId: string, uid: string) => {
-		Object.assign(
-			memberOnRecord(uid),
-			{ declined: true },
-		);
+		Object.assign(memberOnRecord(uid), { declined: true });
 	}),
 	addMemberById: sinon.stub().callsFake(async (_callId: string, user: IVideoConferenceUser) => {
 		if (!conference().users.some(({ _id }) => _id === user._id)) {
@@ -127,10 +126,7 @@ const VideoConferenceModelMock = {
 		Object.assign(member, { joined: true, joinedAt, lastSeenAt: joinedAt, leftAt: undefined });
 	}),
 	setUserLeftById: sinon.stub().callsFake(async (_callId: string, uid: string, leftAt: Date) => {
-		Object.assign(
-			memberOnRecord(uid),
-			{ leftAt },
-		);
+		Object.assign(memberOnRecord(uid), { leftAt });
 	}),
 	setMemberFederationById: sinon.stub().callsFake(async (_callId: string, uid: string, federation: IVideoConferenceUser['federation']) => {
 		const member = fixture?.users.find(({ _id }) => _id === uid);

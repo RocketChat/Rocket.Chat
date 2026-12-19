@@ -6,6 +6,9 @@ import type { HomeserverEventSignatures, RoomID } from '@rocket.chat/federation-
 import { Logger } from '@rocket.chat/logger';
 import { MatrixRTCMemberships, Rooms, Users, VideoConference } from '@rocket.chat/models';
 
+import { extractDomainFromMatrixUserId } from '../helpers/extractDomainFromMatrixUserId';
+import { getOrCreateFederatedUser } from '../helpers/getOrCreateFederatedUser';
+import { getUsernameServername } from '../helpers/getUsernameServername';
 import { isMatrixRTCEnabled } from './config';
 import { MATRIXRTC_ROOM_CALL_SLOT_ID } from './derive';
 import {
@@ -25,9 +28,6 @@ import {
 import type { AnnouncedMembership, RtcNotification } from './events';
 import { remoteLiveKitIdentitiesFor } from './identities';
 import { createKeyedQueue } from './keyedQueue';
-import { extractDomainFromMatrixUserId } from '../helpers/extractDomainFromMatrixUserId';
-import { getOrCreateFederatedUser } from '../helpers/getOrCreateFederatedUser';
-import { getUsernameServername } from '../helpers/getUsernameServername';
 
 const logger = new Logger('MatrixRTCInbound');
 

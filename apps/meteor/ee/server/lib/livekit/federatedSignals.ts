@@ -7,7 +7,10 @@ import { VideoConference as VideoConferenceModel } from '@rocket.chat/models';
 const logger = new Logger('VideoConference/FederatedSignals');
 
 export type FederatedSignalError =
-	'error-videoconf-invalid-call' | 'forbidden' | 'error-videoconf-not-federated' | 'error-videoconf-federated-signal-failed';
+	| 'error-videoconf-invalid-call'
+	| 'forbidden'
+	| 'error-videoconf-not-federated'
+	| 'error-videoconf-federated-signal-failed';
 
 export type FederatedSignalResult = { sent: true } | { error: FederatedSignalError };
 

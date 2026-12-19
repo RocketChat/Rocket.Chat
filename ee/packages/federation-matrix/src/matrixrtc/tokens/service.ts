@@ -2,13 +2,13 @@ import type { IMatrixRTCMembership } from '@rocket.chat/core-typings';
 import { federationSDK } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 
+import { MATRIXRTC_ROOM_CALL_SLOT_ID, legacyLiveKitIdentityFor, liveKitRoomAliasFor, sfuGetLiveKitIdentityFor } from '../derive';
+import { getOpenIdTokenSubject, issueOpenIdToken } from '../openid';
 import type { Fields } from './body';
 import { fieldsOf, hasText } from './body';
 import { MatrixRTCTokenError } from './errors';
 import { isUserJoined } from './roomMembership';
 import { getOwnSFU, mintRemoteMemberToken, serverNameOfUserId } from './sfu';
-import { MATRIXRTC_ROOM_CALL_SLOT_ID, legacyLiveKitIdentityFor, liveKitRoomAliasFor, sfuGetLiveKitIdentityFor } from '../derive';
-import { getOpenIdTokenSubject, issueOpenIdToken } from '../openid';
 
 const logger = new Logger('MatrixRTCTokens');
 

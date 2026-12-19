@@ -1,7 +1,7 @@
 import type { Room } from 'livekit-client';
 
-import { RemoteSFUConnections } from './RemoteSFUConnections.js';
 import type { RemoteSFU } from './callConnections.js';
+import { RemoteSFUConnections } from './RemoteSFUConnections.js';
 
 const sfu = (serverName: string): RemoteSFU => ({ local: false, key: serverName, serverName, transport: `wss://lk.${serverName}` });
 

@@ -1,11 +1,11 @@
 import { Settings } from '@rocket.chat/core-services';
 import { federationSDK } from '@rocket.chat/federation-sdk';
 
-import { getMatrixRTCTokenServiceRoutes } from './livekit-jwt';
 import { legacyLiveKitIdentityFor, liveKitRoomAliasFor, sfuGetLiveKitIdentityFor } from '../../matrixrtc/derive';
 import type { IMatrixRTCLiveKitIssuer } from '../../matrixrtc/issuer';
 import { setMatrixRTCLiveKitIssuer } from '../../matrixrtc/issuer';
 import { issueOpenIdToken } from '../../matrixrtc/openid';
+import { getMatrixRTCTokenServiceRoutes } from './livekit-jwt';
 
 jest.mock('@rocket.chat/core-services', () => ({
 	Settings: { get: jest.fn() },

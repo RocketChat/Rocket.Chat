@@ -1,10 +1,10 @@
 import type { IMatrixRTCLiveKitIssuer } from '@rocket.chat/federation-matrix';
 import { MATRIXRTC_TOKEN_SERVICE_PATH } from '@rocket.chat/federation-matrix';
 
+import { settings } from '../../../../server/settings';
 import { getLiveKitConfig, isLiveKitFullyConfigured } from './config';
 import type { VideoGrant } from './token';
 import { createLiveKitAccessToken } from './token';
-import { settings } from '../../../../server/settings';
 
 const grantFor = (roomName: string, canPublish: boolean, hidden = false): VideoGrant => ({
 	roomJoin: true,

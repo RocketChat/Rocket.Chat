@@ -1,5 +1,5 @@
-import { getMatrixOpenIdRoutes } from './openid';
 import { issueOpenIdToken } from '../../matrixrtc/openid';
+import { getMatrixOpenIdRoutes } from './openid';
 
 const userInfo = (query: string) => getMatrixOpenIdRoutes().getHonoRouter().request(`/v1/openid/userinfo${query}`);
 

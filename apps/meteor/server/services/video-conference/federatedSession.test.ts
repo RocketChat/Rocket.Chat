@@ -5,6 +5,7 @@ import { VideoConferenceStatus } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
+import { PRESENCE_LEASE_MS } from '../../../lib/videoConference/presence';
 import {
 	buildDirectCall,
 	buildGroupCall,
@@ -15,7 +16,6 @@ import {
 	resetAll,
 	settingValues,
 } from './testHarness';
-import { PRESENCE_LEASE_MS } from '../../../lib/videoConference/presence';
 
 /**
  * How a conference in a federated room keeps the MatrixRTC session told about this server's own members: this

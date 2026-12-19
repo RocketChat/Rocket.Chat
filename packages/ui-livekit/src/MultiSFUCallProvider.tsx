@@ -2,11 +2,11 @@ import { getUserDisplayName } from '@rocket.chat/core-typings';
 import { useSetting, useUserAvatarPath } from '@rocket.chat/ui-contexts';
 import { useCallback, useMemo } from 'react';
 
-import type { LiveKitCallProviderProps } from './LiveKitCallProvider.js';
-import { LiveKitCallProvider } from './LiveKitCallProvider.js';
 import type { CallPerson } from './callParticipants.js';
 import type { CallMember } from './callRoster.js';
 import { createCallRoster } from './callRoster.js';
+import type { LiveKitCallProviderProps } from './LiveKitCallProvider.js';
+import { LiveKitCallProvider } from './LiveKitCallProvider.js';
 import { useFederatedSignals } from './useFederatedSignals.js';
 import { useRemoteSFUConnections } from './useRemoteSFUConnections.js';
 

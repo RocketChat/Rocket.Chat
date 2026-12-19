@@ -19,7 +19,9 @@ const user = { _id: 'uid', name: 'Real Name', username: 'user.name' } as IUser;
 
 describe('getCallConfig', () => {
 	before(async () => {
-		mock.module('@rocket.chat/core-services', { exports: { Authorization: { canAccessConference }, FederationMatrix: { joinRTCSession } } });
+		mock.module('@rocket.chat/core-services', {
+			exports: { Authorization: { canAccessConference }, FederationMatrix: { joinRTCSession } },
+		});
 		mock.module('@rocket.chat/federation-matrix', {
 			exports: { liveKitRoomAliasFor: (mrid: string, slotId: string) => `alias(${mrid},${slotId})` },
 		});

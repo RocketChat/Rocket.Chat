@@ -69,7 +69,8 @@ export type LiveKitCallProviderProps = {
 const NO_REMOTE_SFUS: readonly RemoteSFUConnection[] = [];
 
 /** Names the reader in the call: their user id, or their identity on the SFU until the user is known. */
-const selfIdOf = (user: ReturnType<typeof useUser>, localParticipant: Pick<Participant, 'identity'>) => user?._id || localParticipant.identity;
+const selfIdOf = (user: ReturnType<typeof useUser>, localParticipant: Pick<Participant, 'identity'>) =>
+	user?._id || localParticipant.identity;
 
 /** New arrivals are announced only while each face in the call still matters. */
 const JOIN_CHIME_MAX_PARTICIPANTS = 6;

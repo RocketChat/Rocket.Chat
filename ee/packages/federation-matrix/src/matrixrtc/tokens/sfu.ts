@@ -1,8 +1,8 @@
 import { Logger } from '@rocket.chat/logger';
 
-import { MatrixRTCTokenError } from './errors';
 import type { IMatrixRTCLiveKitIssuer, MatrixRTCOwnTransport } from '../issuer';
 import { getMatrixRTCLiveKitIssuer } from '../issuer';
+import { MatrixRTCTokenError } from './errors';
 
 const logger = new Logger('MatrixRTCTokens');
 

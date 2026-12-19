@@ -9,7 +9,10 @@ const logger = new Logger('VideoConference/FederatedToken');
 export type FederatedToken = { serverUrl: string; token: string };
 
 export type FederatedTokenError =
-	'error-videoconf-invalid-call' | 'forbidden' | 'error-videoconf-not-federated' | 'error-videoconf-federated-token-failed';
+	| 'error-videoconf-invalid-call'
+	| 'forbidden'
+	| 'error-videoconf-not-federated'
+	| 'error-videoconf-federated-token-failed';
 
 export type FederatedTokenResult = { token: FederatedToken } | { error: FederatedTokenError };
 
