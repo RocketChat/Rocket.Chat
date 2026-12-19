@@ -5,6 +5,8 @@ import { useCustomSound } from '@rocket.chat/ui-contexts';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { onActivationKey } from '../../../../lib/utils/onActivationKey';
+
 export type CustomSoundRowProps = {
 	onClick: (soundId: ICustomSound['_id']) => () => void;
 	sound: {
@@ -33,7 +35,7 @@ const CustomSoundRow = ({ onClick, sound }: CustomSoundRowProps) => {
 	return (
 		<GenericTableRow
 			key={sound._id}
-			onKeyDown={onClick(sound._id)}
+			onKeyDown={onActivationKey(onClick(sound._id))}
 			onClick={onClick(sound._id)}
 			tabIndex={0}
 			role='link'

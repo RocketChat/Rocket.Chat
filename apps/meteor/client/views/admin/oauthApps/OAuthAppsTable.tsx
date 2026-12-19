@@ -14,6 +14,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { onActivationKey } from '../../../lib/utils/onActivationKey';
+
 const OAuthAppsTable = () => {
 	const { t } = useTranslation();
 	const formatDateAndTime = useFormatDateAndTime();
@@ -67,7 +69,7 @@ const OAuthAppsTable = () => {
 						{data?.oauthApps.map(({ _id, name, _createdAt, _createdBy: { username: createdBy } }) => (
 							<GenericTableRow
 								key={_id}
-								onKeyDown={onClick(_id)}
+								onKeyDown={onActivationKey(onClick(_id))}
 								onClick={onClick(_id)}
 								tabIndex={0}
 								role='link'
