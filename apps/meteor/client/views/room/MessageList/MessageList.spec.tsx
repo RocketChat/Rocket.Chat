@@ -132,6 +132,20 @@ const createMessage = (_id: string, ts = new Date()): IMessage =>
 		},
 	}) as IMessage;
 
+const createScroller = (metrics: { scrollTop: number; scrollHeight: number; clientHeight: number }) => {
+	const scroller = document.createElement('div');
+	Object.defineProperties(scroller, {
+		scrollTop: { get: () => metrics.scrollTop, configurable: true },
+		scrollHeight: { get: () => metrics.scrollHeight, configurable: true },
+		clientHeight: { get: () => metrics.clientHeight, configurable: true },
+	});
+
+	return {
+		scroller,
+		setMetrics: (next: Partial<typeof metrics>) => Object.assign(metrics, next),
+	};
+};
+
 const defaultProps = {
 	rid: 'room-id' as IRoom['_id'],
 	canPreview: true,
@@ -317,6 +331,141 @@ describe('MessageList scroll position', () => {
 		fireEvent.scroll(screen.getByTestId('message-list'));
 
 		expect(isAtBottom.current).toBe(true);
+	});
+
+	it('should keep following the latest messages when a custom emoji row grows below the viewport', () => {
+		(RoomManager.getStore as jest.Mock).mockReturnValue({ scroll: undefined, atBottom: true, update: jest.fn() });
+		const { scroller, setMetrics } = createScroller({ scrollTop: 500, scrollHeight: 1000, clientHeight: 500 });
+		const isAtBottom = { current: true };
+
+		const { rerender } = render(<MessageList {...defaultProps} isAtBottom={isAtBottom} scrollerRef={{ current: scroller }} />, {
+			wrapper: root.build(),
+		});
+
+		fireEvent.scroll(screen.getByTestId('message-list'));
+		expect(isAtBottom.current).toBe(true);
+
+		// Custom CSS makes the emoji row taller, so the list grows below the viewport after it settles.
+		setMetrics({ scrollHeight: 1140 });
+		fireEvent.scroll(screen.getByTestId('message-list'));
+
+		expect(isAtBottom.current).toBe(true);
+
+		(useMessages as jest.Mock).mockReturnValue([createMessage('message-1'), createMessage('message-2'), createMessage('message-3')]);
+		mockVirtualizerHandle.scrollSize = 1140;
+		mockVirtualizerHandle.scrollToIndex.mockClear();
+
+		rerender(<MessageList {...defaultProps} isAtBottom={isAtBottom} scrollerRef={{ current: scroller }} />);
+
+		expect(mockVirtualizerHandle.scrollToIndex).toHaveBeenCalledWith(3, { align: 'end' });
+	});
+
+	it('should keep following when a measurement clamps the scroll offset before the content grows again', () => {
+		(RoomManager.getStore as jest.Mock).mockReturnValue({ scroll: undefined, atBottom: true, update: jest.fn() });
+		const { scroller, setMetrics } = createScroller({ scrollTop: 500, scrollHeight: 1000, clientHeight: 500 });
+		const isAtBottom = { current: true };
+
+		render(<MessageList {...defaultProps} isAtBottom={isAtBottom} scrollerRef={{ current: scroller }} />, { wrapper: root.build() });
+
+		fireEvent.scroll(screen.getByTestId('message-list'));
+		expect(isAtBottom.current).toBe(true);
+
+		// The emoji row is measured smaller, so the browser clamps the offset.
+		setMetrics({ scrollTop: 440, scrollHeight: 940 });
+		fireEvent.scroll(screen.getByTestId('message-list'));
+		expect(isAtBottom.current).toBe(true);
+
+		// It then settles taller, leaving part of the content below the viewport.
+		setMetrics({ scrollHeight: 1040 });
+		fireEvent.scroll(screen.getByTestId('message-list'));
+		expect(isAtBottom.current).toBe(true);
+
+		// A later scroll that only moves the viewport up is the user leaving the latest messages.
+		setMetrics({ scrollTop: 300 });
+		fireEvent.scroll(screen.getByTestId('message-list'));
+		expect(isAtBottom.current).toBe(false);
+	});
+
+	it('should keep following the bottom across consecutive custom emoji messages measured after they are sent', () => {
+		(RoomManager.getStore as jest.Mock).mockReturnValue({ scroll: undefined, atBottom: true, update: jest.fn() });
+		const { scroller, setMetrics } = createScroller({ scrollTop: 500, scrollHeight: 1000, clientHeight: 500 });
+		const isAtBottom = { current: true };
+		const messages = [createMessage('message-1'), createMessage('message-2')];
+
+		const { rerender } = render(<MessageList {...defaultProps} isAtBottom={isAtBottom} scrollerRef={{ current: scroller }} />, {
+			wrapper: root.build(),
+		});
+
+		fireEvent.scroll(screen.getByTestId('message-list'));
+		expect(isAtBottom.current).toBe(true);
+
+		for (let count = 3; count <= 5; count++) {
+			messages.push(createMessage(`message-${count}`));
+			(useMessages as jest.Mock).mockReturnValue([...messages]);
+			mockVirtualizerHandle.scrollSize += 80;
+			setMetrics({ scrollHeight: 1000 + (count - 2) * 80 });
+			mockVirtualizerHandle.scrollToIndex.mockClear();
+
+			rerender(<MessageList {...defaultProps} isAtBottom={isAtBottom} scrollerRef={{ current: scroller }} />);
+
+			expect(mockVirtualizerHandle.scrollToIndex).toHaveBeenCalledWith(count, { align: 'end' });
+
+			// The row is measured after the list scrolled, pushing the bottom further away.
+			fireEvent.scroll(screen.getByTestId('message-list'));
+
+			expect(isAtBottom.current).toBe(true);
+		}
+	});
+
+	it('should stop following the latest messages when the user scrolls up', () => {
+		(RoomManager.getStore as jest.Mock).mockReturnValue({ scroll: undefined, atBottom: true, update: jest.fn() });
+		const { scroller, setMetrics } = createScroller({ scrollTop: 500, scrollHeight: 1000, clientHeight: 500 });
+		const isAtBottom = { current: true };
+
+		const { rerender } = render(<MessageList {...defaultProps} isAtBottom={isAtBottom} scrollerRef={{ current: scroller }} />, {
+			wrapper: root.build(),
+		});
+
+		fireEvent.scroll(screen.getByTestId('message-list'));
+		expect(isAtBottom.current).toBe(true);
+
+		setMetrics({ scrollTop: 300 });
+		fireEvent.scroll(screen.getByTestId('message-list'));
+		expect(isAtBottom.current).toBe(false);
+
+		(useMessages as jest.Mock).mockReturnValue([createMessage('message-1'), createMessage('message-2'), createMessage('message-3')]);
+		mockVirtualizerHandle.scrollSize = 1080;
+		mockVirtualizerHandle.scrollToIndex.mockClear();
+
+		rerender(<MessageList {...defaultProps} isAtBottom={isAtBottom} scrollerRef={{ current: scroller }} />);
+
+		expect(mockVirtualizerHandle.scrollToIndex).not.toHaveBeenCalled();
+		expect(isAtBottom.current).toBe(false);
+	});
+
+	it('should follow the latest messages again once the user scrolls back to the bottom', () => {
+		(RoomManager.getStore as jest.Mock).mockReturnValue({ scroll: undefined, atBottom: true, update: jest.fn() });
+		const { scroller, setMetrics } = createScroller({ scrollTop: 300, scrollHeight: 1000, clientHeight: 500 });
+		const isAtBottom = { current: false };
+
+		const { rerender } = render(<MessageList {...defaultProps} isAtBottom={isAtBottom} scrollerRef={{ current: scroller }} />, {
+			wrapper: root.build(),
+		});
+
+		fireEvent.scroll(screen.getByTestId('message-list'));
+		expect(isAtBottom.current).toBe(false);
+
+		setMetrics({ scrollTop: 500 });
+		fireEvent.scroll(screen.getByTestId('message-list'));
+		expect(isAtBottom.current).toBe(true);
+
+		(useMessages as jest.Mock).mockReturnValue([createMessage('message-1'), createMessage('message-2'), createMessage('message-3')]);
+		mockVirtualizerHandle.scrollSize = 1080;
+		mockVirtualizerHandle.scrollToIndex.mockClear();
+
+		rerender(<MessageList {...defaultProps} isAtBottom={isAtBottom} scrollerRef={{ current: scroller }} />);
+
+		expect(mockVirtualizerHandle.scrollToIndex).toHaveBeenCalledWith(3, { align: 'end' });
 	});
 
 	it('should persist the virtualizer cache snapshot alongside the scroll position and the message count it was measured against', async () => {
