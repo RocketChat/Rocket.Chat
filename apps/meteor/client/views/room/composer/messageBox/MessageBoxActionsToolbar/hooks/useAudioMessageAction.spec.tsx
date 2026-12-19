@@ -53,12 +53,32 @@ it('does not block the action for a MIME type with an audio/mpeg prefix', () => 
 	expect(result.current.disabled).toBe(false);
 });
 
-it('matches a complete, case-insensitive whitelist entry surrounded by whitespace', () => {
-	const { result } = setup('image/png, AUDIO/MPEG , audio/mpegurl');
+it('matches a complete whitelist entry surrounded by whitespace', () => {
+	const { result } = setup('image/png, audio/mpeg , audio/mpegurl');
 	expect(result.current.disabled).toBe(false);
 });
 
-it('matches a complete, case-insensitive blacklist entry surrounded by whitespace', () => {
-	const { result } = setup('', 'image/png, AUDIO/* , audio/mpegurl');
+it('matches a complete blacklist entry surrounded by whitespace', () => {
+	const { result } = setup('', 'image/png, audio/* , audio/mpegurl');
+	expect(result.current.disabled).toBe(true);
+});
+
+it('does not enable recording for an uppercase whitelist entry', () => {
+	const { result } = setup('AUDIO/MPEG');
+	expect(result.current.disabled).toBe(true);
+});
+
+it('does not block recording for an uppercase blacklist entry', () => {
+	const { result } = setup('', 'AUDIO/*');
+	expect(result.current.disabled).toBe(false);
+});
+
+it('allows recording with an unrestricted wildcard whitelist', () => {
+	const { result } = setup('*');
+	expect(result.current.disabled).toBe(false);
+});
+
+it('honors the blacklist even with an unrestricted wildcard whitelist', () => {
+	const { result } = setup('*', 'audio/mpeg');
 	expect(result.current.disabled).toBe(true);
 });
