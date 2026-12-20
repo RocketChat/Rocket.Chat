@@ -4,12 +4,12 @@ import type { CallMember } from './callRoster.js';
 import { useRemoteSFUConnections } from './useRemoteSFUConnections.js';
 
 const getFederatedToken = jest.fn();
-const rooms: { connect: jest.Mock; disconnect: jest.Mock }[] = [];
+const rooms: { connect: jest.Mock; disconnect: jest.Mock; once: jest.Mock }[] = [];
 
 jest.mock('livekit-client', () => ({
 	...jest.requireActual('livekit-client'),
 	Room: jest.fn(() => {
-		const room = { connect: jest.fn(() => Promise.resolve()), disconnect: jest.fn(() => Promise.resolve()) };
+		const room = { connect: jest.fn(() => Promise.resolve()), disconnect: jest.fn(() => Promise.resolve()), once: jest.fn() };
 		rooms.push(room);
 		return room;
 	}),

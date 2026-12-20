@@ -235,9 +235,15 @@ export const LiveKitCallProvider = ({
 	const videoQuality = useVideoQuality(room, camEnabled ? localCameraTrack : undefined, sendResolution?.height);
 	const noiseSuppression = useNoiseSuppression(room, localMicPub?.audioTrack, rnnoiseBaseUrl);
 
+	// Everyone whose media arrives, on whichever SFU they publish.
 	const diagnostics = useCallDiagnostics(
 		room,
-		allParticipants.filter((p) => p !== localParticipant && personOf(OWN_SFU, p)),
+		[
+			...allParticipants.filter((p) => p !== localParticipant && personOf(OWN_SFU, p)),
+			...remoteSFUParticipants
+				.filter(({ connection, participant }) => personOf(connection.sfu, participant))
+				.map(({ participant }) => participant),
+		],
 		credentials?.serverUrl ?? '',
 		connected,
 	);

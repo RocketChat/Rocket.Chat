@@ -92,7 +92,8 @@ export const useCallDataChannel = (
 				}
 				if (msg.type === 'mute') {
 					// Muting is done here, by the microphone's own client: the only place a microphone can be turned off.
-					if (msg.target !== localParticipant.identity) {
+					// Only someone in the call may ask, never a packet nobody in it sent.
+					if (!sender || msg.target !== localParticipant.identity) {
 						return;
 					}
 
@@ -103,7 +104,7 @@ export const useCallDataChannel = (
 					// A microphone that goes quiet on its own reads as a bug, so whose decision it was is said.
 					dispatchToastMessage({
 						type: 'info',
-						message: t('You_were_muted_by__name__', { name: sender?.displayName || t('User') }),
+						message: t('You_were_muted_by__name__', { name: sender.displayName || t('User') }),
 					});
 					return;
 				}

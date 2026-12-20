@@ -1,6 +1,6 @@
 import { isInVideoConference } from '@rocket.chat/core-typings';
 import { useEndpoint, useStream } from '@rocket.chat/ui-contexts';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 
 import type { HandsMap } from './callDataProtocol.js';
 import type { CallMember } from './callRoster.js';
@@ -47,10 +47,18 @@ export const useFederatedSignals = (callId: string, members: readonly CallMember
 		[subscribeToVideoConference, callId],
 	);
 
+	// One at a time, so the other servers end up with the hand where the reader left it, whatever order requests land in.
+	const handQueue = useRef<Promise<void>>(Promise.resolve());
+
 	// The call goes on whether or not other servers heard: what the reader did is already on their own screen.
 	const raiseHand = useCallback(
 		(raised: boolean) => {
-			void postHand({ callId, raised }).catch((err: unknown) => console.warn('raise-hand federation failed', err));
+			handQueue.current = handQueue.current
+				.then(() => postHand({ callId, raised }))
+				.then(
+					() => undefined,
+					(err: unknown) => console.warn('raise-hand federation failed', err),
+				);
 		},
 		[postHand, callId],
 	);

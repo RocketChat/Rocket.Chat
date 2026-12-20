@@ -1,3 +1,5 @@
+import { EventEmitter } from 'events';
+
 import type { Room } from 'livekit-client';
 
 import type { RemoteSFU } from './callConnections.js';
@@ -6,17 +8,22 @@ import { RemoteSFUConnections } from './RemoteSFUConnections.js';
 
 const sfu = (serverName: string): RemoteSFU => createRemoteSFU(serverName, `wss://lk.${serverName}`);
 
-type FakeRoom = {
+type FakeRoom = EventEmitter & {
 	connect: jest.Mock;
 	disconnect: jest.Mock;
 	localParticipant: { publishData: jest.Mock; setMicrophoneEnabled: jest.Mock };
 };
 
-const createRoom = (): FakeRoom => ({
-	connect: jest.fn(() => Promise.resolve()),
-	disconnect: jest.fn(() => Promise.resolve()),
-	localParticipant: { publishData: jest.fn(), setMicrophoneEnabled: jest.fn() },
-});
+// Closing a room tells its listeners at once, the earliest LiveKit could.
+const createRoom = (): FakeRoom => {
+	const room = new EventEmitter() as FakeRoom;
+	room.connect = jest.fn(() => Promise.resolve());
+	room.disconnect = jest.fn(async () => {
+		room.emit('disconnected');
+	});
+	room.localParticipant = { publishData: jest.fn(), setMicrophoneEnabled: jest.fn() };
+	return room;
+};
 
 const setup = (retryDelaysMs: readonly number[] = []) => {
 	const rooms: FakeRoom[] = [];
@@ -161,4 +168,32 @@ it('tells its listeners when the connections change, and closes them all at the 
 	expect(rooms[0].disconnect).toHaveBeenCalled();
 	expect(connections.getSnapshot()).toEqual([]);
 	expect(listener).toHaveBeenCalledTimes(2);
+});
+
+it('opens an SFU still wanted again once LiveKit gives up on its connection', async () => {
+	const { sync, credentialsFor, rooms, roomFor } = setup();
+
+	sync(sfu('rc2'));
+	await settle();
+	rooms[0].emit('disconnected');
+	await settle();
+
+	expect(credentialsFor).toHaveBeenCalledTimes(2);
+	expect(rooms).toHaveLength(2);
+	expect(roomFor('rc2')).toBe(rooms[1]);
+	expect(rooms[1].connect).toHaveBeenCalledWith('wss://lk.rc2', 'token-rc2');
+});
+
+it('opens nothing again for a connection closed on purpose', async () => {
+	const { sync, connections, credentialsFor, rooms } = setup();
+
+	sync(sfu('rc2'), sfu('rc3'));
+	await settle();
+	sync(sfu('rc3'));
+	connections.close();
+	await settle();
+
+	expect(rooms.every(({ disconnect }) => disconnect.mock.calls.length > 0)).toBe(true);
+	expect(credentialsFor).toHaveBeenCalledTimes(2);
+	expect(connections.getSnapshot()).toEqual([]);
 });

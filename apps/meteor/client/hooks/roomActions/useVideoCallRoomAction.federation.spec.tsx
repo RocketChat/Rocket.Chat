@@ -43,7 +43,7 @@ it('offers a call in a native federated room when MatrixRTC calls run in the cal
 
 	const { result } = renderAction({ matrixRTC: true, conferenceWindow: true });
 
-	expect(result.current?.disabled).toBeFalsy();
+	expect(result.current?.disabled).toBe(false);
 });
 
 it.each([
@@ -72,5 +72,5 @@ it('leaves rooms outside federation as they were', () => {
 
 	const { result } = renderAction({ matrixRTC: false, conferenceWindow: true });
 
-	expect(result.current?.disabled).toBeFalsy();
+	expect(result.current?.disabled).toBe(false);
 });

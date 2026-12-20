@@ -1,4 +1,4 @@
-import { Room } from 'livekit-client';
+import { Room, RoomEvent } from 'livekit-client';
 
 import type { RemoteSFU, RemoteSFUConnection } from './callConnections.js';
 
@@ -35,25 +35,23 @@ export class RemoteSFUConnections {
 		onError: (error: unknown) => void,
 	): void {
 		const wantedKeys = new Set(wanted.map(({ key }) => key));
-		const kept = this.connections.filter(({ sfu, room }) => {
-			if (wantedKeys.has(sfu.key)) {
-				return true;
-			}
-			void room.disconnect();
-			return false;
-		});
+		const kept = this.connections.filter(({ sfu }) => wantedKeys.has(sfu.key));
+		const dropped = this.connections.filter((connection) => !kept.includes(connection));
 
 		const keptKeys = new Set(kept.map(({ sfu }) => sfu.key));
 		const opened = wanted.filter(({ key }) => !keptKeys.has(key)).map((sfu) => this.open(sfu, credentialsFor, onError));
 
-		if (opened.length > 0 || kept.length !== this.connections.length) {
+		if (opened.length > 0 || dropped.length > 0) {
 			this.update([...kept, ...opened]);
 		}
+		// Forgotten before they are closed, so that closing them is not taken for losing them.
+		dropped.forEach(({ room }) => void room.disconnect());
 	}
 
 	close(): void {
-		this.connections.forEach(({ room }) => void room.disconnect());
+		const closed = this.connections;
 		this.update([]);
+		closed.forEach(({ room }) => void room.disconnect());
 	}
 
 	readonly subscribe = (listener: () => void): (() => void) => {
@@ -79,6 +77,8 @@ export class RemoteSFUConnections {
 					const { serverUrl, token } = await credentialsFor(sfu);
 					if (isOpen()) {
 						await connection.room.connect(serverUrl, token);
+						// LiveKit gave up on the connection: an SFU still wanted is opened afresh.
+						connection.room.once(RoomEvent.Disconnected, () => this.reopen(connection, credentialsFor, onError));
 					}
 					return;
 				} catch (error) {
@@ -99,12 +99,25 @@ export class RemoteSFUConnections {
 			if (!isOpen()) {
 				return;
 			}
-			void connection.room.disconnect();
 			this.update(this.connections.filter((other) => other !== connection));
+			void connection.room.disconnect();
 			onError(error);
 		});
 
 		return connection;
+	}
+
+	/** Only a connection still on record is opened again: one dropped or closed on purpose is gone for good. */
+	private reopen(
+		connection: RemoteSFUConnection,
+		credentialsFor: (sfu: RemoteSFU) => Promise<RemoteSFUCredentials>,
+		onError: (error: unknown) => void,
+	): void {
+		if (!this.connections.includes(connection)) {
+			return;
+		}
+
+		this.update(this.connections.map((other) => (other === connection ? this.open(connection.sfu, credentialsFor, onError) : other)));
 	}
 
 	private update(connections: readonly RemoteSFUConnection[]): void {

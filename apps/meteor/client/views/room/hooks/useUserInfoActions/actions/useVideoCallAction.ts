@@ -20,7 +20,7 @@ import {
 import { useMemo } from 'react';
 
 import { useFederatedVideoCallsEnabled } from '../../../../../hooks/useFederatedVideoCallsEnabled';
-import { federationAllowsVideoCall } from '../../../../../lib/videoConference/federatedVideoCalls';
+import { federationAllowsVideoCall, federationAllowsVideoCallWith } from '../../../../../lib/videoConference/federatedVideoCalls';
 import { useVideoConfWarning } from '../../../contextualBar/VideoConference/hooks/useVideoConfWarning';
 import type { UserInfoAction } from '../useUserInfoActions';
 
@@ -71,10 +71,12 @@ export const useVideoCallAction = (user: Pick<IUser, '_id' | 'username' | 'feder
 		};
 
 		// Without a DM, the entry is only offered to someone a DM can be created with: im.create needs a username. A
-		// federated user's DM is federated too, so they are offered the call only where federated calls run.
+		// federated user's DM is federated too, so they are offered the call only where their DM could hold one.
 		const hasCallableRoom = room
 			? federationAllowsVideoCall(room, federatedCallsEnabled)
-			: canCreateDirectMessage && !!user.username && (!user.federated || federatedCallsEnabled);
+			: canCreateDirectMessage &&
+				!!user.username &&
+				federationAllowsVideoCallWith({ username: user.username, federated: user.federated }, federatedCallsEnabled);
 
 		const shouldShowStartCall =
 			hasCallableRoom && user._id !== ownUserId && enabledForDMs && permittedToCallManagement && !isCalling && !isRinging;
