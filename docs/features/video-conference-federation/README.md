@@ -79,7 +79,10 @@ of a federated room.
   this server, so sharing the chat by moving it to one is refused (`error-videoconf-federated-discussion`).
 - Presence of local members still comes from their leases (heartbeat). Presence of remote members comes from their
   memberships: a leave or the membership expiring. The lease sweep leaves remote members alone; the presence cron
-  removes expired remote memberships and re-syncs their sessions.
+  re-syncs the sessions of expired remote memberships, and only then removes them, so a session that fails to sync
+  is tried again on the next run. A remote member is marked present and as another server's in one write.
+- When the lease sweep withdraws the last local member, it reads the roster again before ending the call: a remote
+  member may have arrived meanwhile. A call ends here even when the other servers could not be told.
 - A remote member who leaves keeps their roster `federation` entry, with `leftAt` set, so clients can tell which SFU
   connection to close.
 
@@ -91,7 +94,7 @@ of a federated room.
   generated for the join, a fresh member id and this server's SFU as the transport. The membership is announced as a
   `call.member` state event. Repeated calls return the same membership. (`FederationMatrix.joinRTCSession`)
 - **Refresh**: each heartbeat (`renewPresence`) re-announces a membership due to expire within 10 minutes, and
-  recreates one a sweep removed. A membership carries `expires`, and its content changes on every refresh, since
+  recreates one a sweep removed. A member still being rung is not announced by a heartbeat: only arriving does. A membership carries `expires`, and its content changes on every refresh, since
   identical state would be a no-op.
 - **Late joiners**: a server that joins the room mid-call reads this server's memberships from the room state.
 - **Leave**: leaving, or the lease running out, sends the leave form and removes the membership. This server plays
@@ -113,8 +116,12 @@ membership (`call.member`), notification and decline types.
   and has not expired. Each remote row carries the identity the sender publishes as (§4.1 of the protocol).
 - The session's conference is then found or started, and roster entries are joined or left.
 - A live `ring` rings the local users it mentions (or every local member of a DM when it mentions the room),
-  through the existing ring path. The conference is found through the membership the ring relates to, and the ring
-  is remembered on that membership so a local decline can answer it.
+  through the existing ring path. Only local users joined to the room are rung, since being rung makes them members
+  of the conference; an invited user is not. The conference is found through the caller's membership, which must
+  still count: the one the ring relates to, or else the caller's latest. The ring is remembered on that membership so
+  a local decline can answer it.
+- A failed rebuild is retried, while the rooms that did not fail are kept. Calls turned back on during a catch-up
+  start one more once it ends.
 
 ## Tokens
 
@@ -132,7 +139,10 @@ Endpoints this server serves for other servers' members:
 | `POST /matrixrtc/livekit-jwt/{get_token,sfu/get}`, `GET …/healthz` | OpenID in the body, CORS open | lk-jwt-service clients: other servers' members, Element Call |
 
 `/matrixrtc/livekit-jwt` is the `livekit_service_url` this server announces. Unlike lk-jwt-service, its OpenID
-endpoints also require the member to be joined to the room.
+endpoints also require the member to be joined to the room. That is checked before the token's homeserver is asked
+about it, so an unauthenticated request can only make this server ask a homeserver with someone in the room:
+`/get_token` needs the claimed member to be joined, on the token's homeserver; `/sfu/get`, which names no member,
+needs the token's homeserver to have someone joined. The member the token stands for is then checked again.
 
 The `livekit_service_url` comes from another server's announcement, and the request carries an OpenID token for one of
 this server's users, so this server sends it only:
@@ -184,7 +194,10 @@ They cross homeservers the way Element Call sends them, so Rocket.Chat and Eleme
   remote membership and shown as `handRaisedAt` on the member's roster entry, so a member arriving later sees it. A
   reaction is passed to this server's members in the call over the `video-conference` stream (`<callId>/reaction`),
   and dropped if it arrives over 30 s after it was sent.
-- Mute requests stay Rocket.Chat's own: Element Call has no request to mute someone else.
+- Mute requests stay Rocket.Chat's own: Element Call has no request to mute someone else. A client acts only on a
+  request sent by someone in the call.
+- While calls in federated rooms are off, hands cannot be raised and reactions are not sent, but a raised hand can
+  still be lowered: otherwise other servers would keep showing it. Tokens for other servers' SFUs are refused too.
 
 ## Settings
 
@@ -218,3 +231,12 @@ audio and video in calls between them, lives in
   `MATRIXRTC_ALLOW_PRIVATE_TOKEN_SERVICES=true`. That lets token requests go to private addresses; the HTTPS and host
   rules still apply, and the server logs a warning at startup. Never set it in production.
 - Mute requests reach only Rocket.Chat clients. A user on two devices has one hand, kept on their latest membership.
+- **Announcements this server can lose track of.** It may still be announcing a member to other servers that it
+  cannot withdraw, until the membership expires (four hours):
+  - the membership event was sent but recording it failed, so a later leave does not find it;
+  - a join, heartbeat or token request was already on its way when the member left or the call ended, and announced
+    the member afterwards.
+- A direct call's first ring to another server is lost if announcing the caller failed when they arrived: a later
+  heartbeat announces them, but does not ring again.
+- A conference whose call message could not be sent is still used, without a message, by the next start or by
+  members of other servers joining.
