@@ -5,7 +5,7 @@ import { Users } from './fixtures/userStates';
 import { AdminModeration, HomeChannel } from './page-objects';
 import { ReportMessageModal } from './page-objects/fragments';
 import { createTargetChannel, deleteChannel } from './utils';
-import { test, expect } from './utils/test';
+import { test, expect, useSerialPage } from './utils/test';
 
 test.use({ storageState: Users.user1.state });
 
@@ -34,7 +34,7 @@ test.describe.serial('report message', () => {
 		]);
 	});
 
-	test.beforeEach(async ({ page }) => {
+	useSerialPage(async (page) => {
 		poHomeChannel = new HomeChannel(page);
 		await poHomeChannel.gotoChannel(targetChannel);
 	});
@@ -61,6 +61,7 @@ test.describe.serial('report message', () => {
 		await test.step('verify report option is not visible for own message', async () => {
 			await poHomeChannel.content.openLastMessageMenu();
 			await expect(page.getByRole('menuitem', { name: 'Report' })).not.toBeVisible();
+			await page.keyboard.press('Escape');
 		});
 	});
 

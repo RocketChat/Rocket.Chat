@@ -4,7 +4,7 @@ import { timeUnitToMs, TIMEUNIT } from '../../client/lib/convertTimeUnit';
 import { Users } from './fixtures/userStates';
 import { HomeChannel, HomeTeam } from './page-objects';
 import { createTargetTeam, createTargetPrivateChannel, getSettingValueById, setSettingValueById } from './utils';
-import { test, expect } from './utils/test';
+import { test, expect, useSerialPage } from './utils/test';
 
 test.use({ storageState: Users.admin.state });
 
@@ -19,8 +19,7 @@ test.describe.serial('retention-policy', () => {
 		const { channel } = await response.json();
 		await api.post('/channels.addOwner', { roomId: channel._id, userId: Users.user1.data._id });
 
-		targetGroup = await createTargetPrivateChannel(api);
-		targetTeam = await createTargetTeam(api);
+		[targetGroup, targetTeam] = await Promise.all([createTargetPrivateChannel(api), createTargetTeam(api)]);
 	});
 
 	test.beforeEach(async ({ page }) => {
@@ -162,17 +161,19 @@ test.describe.serial('retention-policy', () => {
 				expect((await setSettingValueById(api, 'RetentionPolicy_TTL_Channels', timeUnitToMs(TIMEUNIT.days, 15))).status()).toBe(200);
 			});
 
-			test.beforeEach(async () => {
-				await poHomeChannel.gotoChannel(targetChannel);
-				await poHomeChannel.roomToolbar.openRoomInfo();
-				await poHomeChannel.tabs.room.btnEdit.click();
-				await poHomeChannel.tabs.editRoom.pruneAccordion.click();
+			useSerialPage(async (page) => {
+				const channel = new HomeChannel(page);
+				await channel.gotoChannel(targetChannel);
+				await channel.roomToolbar.openRoomInfo();
+				await channel.tabs.room.btnEdit.click();
+				await channel.tabs.editRoom.pruneAccordion.click();
 			});
 
 			test('should display the default max age in edit channel', async () => {
 				await poHomeChannel.tabs.editRoom.checkboxOverrideGlobalRetention.click();
 
 				await expect(poHomeChannel.tabs.editRoom.getMaxAgeLabel('15')).toBeVisible();
+				await poHomeChannel.tabs.editRoom.checkboxOverrideGlobalRetention.click();
 			});
 
 			test('should display overridden retention max age value', async () => {

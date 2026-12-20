@@ -1,5 +1,6 @@
 import type { Browser, Page } from '@playwright/test';
 
+import { waitForApp } from '../utils/test';
 import type { IUserState } from './userStates';
 
 export const createAuxContext = async (
@@ -12,7 +13,7 @@ export const createAuxContext = async (
 	await page.goto(route);
 
 	if (waitForMainContent) {
-		await page.locator('#main-content').waitFor();
+		await waitForApp(page.locator('#main-content'));
 	}
 
 	return { page };

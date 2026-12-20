@@ -9,7 +9,7 @@ import { ConferenceWindow, HomeChannel } from './page-objects';
 import { createTargetChannelAndReturnFullRoom, deleteChannel, isChannelMember, setSettingValueById } from './utils';
 import { preserveSettings } from './utils/preserveSettings';
 import type { BaseTest } from './utils/test';
-import { expect, test } from './utils/test';
+import { expect, test, waitForApp } from './utils/test';
 
 test.use({ storageState: Users.user1.state });
 
@@ -234,7 +234,7 @@ test.describe('video conference call window', () => {
 
 		await test.step('the window opens on a preflight for a conference that does not exist yet', async () => {
 			await expect(callWindow.page).toHaveURL(/\/conference\/new\?.*rid=/);
-			await expect(callWindow.getPreflightHeading('Start a new conference')).toBeVisible();
+			await waitForApp(callWindow.getPreflightHeading('Start a new conference'), 5000);
 		});
 
 		await test.step('cancelling closes the window', async () => {
@@ -275,7 +275,7 @@ test.describe('video conference call window', () => {
 		});
 
 		await test.step('a direct call names the person being called', async () => {
-			await expect(callWindow.getPreflightHeading('Start conference with user2')).toBeVisible();
+			await waitForApp(callWindow.getPreflightHeading('Start conference with user2'), 5000);
 		});
 
 		await callWindow.getBtnCall('user2').click();
@@ -376,7 +376,7 @@ test.describe('video conference call window', () => {
 		const callWindow = await openCallWindow({ page, poHomeChannel });
 
 		await test.step('the caller is still choosing, so nobody is ringing', async () => {
-			await expect(callWindow.getPreflightHeading('Start conference with user2')).toBeVisible();
+			await waitForApp(callWindow.getPreflightHeading('Start conference with user2'), 5000);
 			await expect(user2.poHomeChannel.ongoingCalls.btnOngoingCalls).toBeHidden();
 		});
 
@@ -408,8 +408,8 @@ test.describe('video conference call window', () => {
 			await expect(calleeWindow.page).toHaveURL(/\/conference\/[^/?]+$/);
 			// The heading names the call, which for a direct call is the people on it — so this is deliberately
 			// not pinned to a single name. See the report on Qase case 17.
-			await expect(calleeWindow.getPreflightHeading(/^Join conference with /)).toBeVisible();
-			await expect(calleeWindow.btnJoinCall).toBeVisible();
+			await waitForApp(calleeWindow.getPreflightHeading(/^Join conference with /), 5000);
+			await waitForApp(calleeWindow.btnJoinCall, 5000);
 			await expect(calleeWindow.inputCallName).toHaveCount(0);
 		});
 
@@ -489,7 +489,7 @@ test.describe('video conference call window', () => {
 		});
 
 		const calleeWindow = await joinFromList(user2, 'user1');
-		await expect(calleeWindow.btnJoinCall).toBeVisible();
+		await waitForApp(calleeWindow.btnJoinCall, 5000);
 		await calleeWindow.btnJoinCall.click();
 		await expect(calleeWindow.getBtnMembers(2)).toBeVisible();
 
@@ -524,7 +524,7 @@ test.describe('video conference call window', () => {
 		const callWindow = await openCallWindow({ page, poHomeChannel });
 
 		await test.step('the preflight offers the room as the name and asks nothing about ringing', async () => {
-			await expect(callWindow.getPreflightHeading('Start a new conference')).toBeVisible();
+			await waitForApp(callWindow.getPreflightHeading('Start a new conference'), 5000);
 			await expect(callWindow.inputCallName).toHaveValue(`Meeting in "${channel}"`);
 			// A channel announces a call rather than ringing it, so there is nothing for the switch to change.
 			await expect(callWindow.checkboxRingPeople).toHaveCount(0);

@@ -1,7 +1,7 @@
 import { IS_EE } from '../config/constants';
 import { Users } from '../fixtures/userStates';
 import { OmnichannelMonitors } from '../page-objects/omnichannel';
-import { test, expect } from '../utils/test';
+import { test, expect, useSerialPage } from '../utils/test';
 
 test.use({ storageState: Users.user1.state });
 
@@ -27,7 +27,7 @@ test.describe.serial('OC - Manage Monitors', () => {
 		]);
 	});
 
-	test.beforeEach(async ({ page }) => {
+	useSerialPage(async (page) => {
 		poMonitors = new OmnichannelMonitors(page);
 		await poMonitors.goto();
 	});

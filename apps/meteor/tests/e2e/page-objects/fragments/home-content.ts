@@ -4,7 +4,7 @@ import { resolve, join, relative } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 
 import { createMediaResponsePromise } from '../../fixtures/responses/mediaResponse';
-import { expect } from '../../utils/test';
+import { expect, waitForApp } from '../../utils/test';
 import { RoomComposer, ThreadComposer } from './composer';
 import { RoomHeader } from './room-header';
 
@@ -614,10 +614,10 @@ export class HomeContent {
 	}
 
 	async waitForChannel(): Promise<void> {
-		await this.page.locator('role=main').waitFor();
+		await waitForApp(this.page.locator('role=main'));
 
 		// a room the user cannot preview renders a join screen instead of the header and message list
-		await this.mainMessageList.or(this.btnJoinChannel).first().waitFor();
+		await waitForApp(this.mainMessageList.or(this.btnJoinChannel).first());
 
 		if (await this.btnJoinChannel.isVisible()) {
 			return;
