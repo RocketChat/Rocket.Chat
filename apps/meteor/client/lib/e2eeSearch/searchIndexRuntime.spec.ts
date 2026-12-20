@@ -514,6 +514,7 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 		if (failRemove) jest.spyOn(backend, 'removeRoom').mockRejectedValue(new Error('disk full'));
 
 		const saved: number[] = [];
+		let clock = NOW;
 		let savedRooms = skippedRooms;
 		const syncTime = {
 			read: () => saved.at(-1) ?? syncedAt,
@@ -534,7 +535,7 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 			decryptMessage: async (message) => message,
 			getRooms: () => [{ rid: 'r1', lastActivityAt: NOW - DAY }],
 			syncTime,
-			now: () => NOW,
+			now: () => clock,
 			onError,
 			createScheduler: () => {
 				const scheduler = createSchedulerStub();
@@ -580,6 +581,10 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 			session,
 			runtime,
 			scheduler: schedulers[0],
+			schedulers,
+			setNow: (at: number) => {
+				clock = at;
+			},
 			saved,
 			savedRooms: () => savedRooms,
 			roomsAtStart,
@@ -684,6 +689,29 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 
 		expect(backend.removeRoom).toHaveBeenCalledTimes(2);
 		expect(backend.removeRoom).toHaveBeenLastCalledWith('r1');
+	});
+
+	it('catches up the rooms after a short disconnect, and empties them after one longer than the deletion records are kept', async () => {
+		const { backend, runtime, scheduler, schedulers, setNow, saved, reportDone } = await setup(NOW - DAY);
+		reportDone();
+		expect(saved).toEqual([NOW]);
+
+		setNow(NOW + DAY);
+		runtime.onReconnect();
+		await runtime.whenSettled();
+		expect(scheduler.requestCatchUpBetweenBackfill).toHaveBeenCalledTimes(1);
+		expect(await backend.listRooms()).toEqual(['r1']);
+
+		setNow(NOW + REINDEX_AFTER_MS + DAY);
+		runtime.onReconnect();
+		await runtime.whenSettled();
+
+		expect(scheduler.requestCatchUpBetweenBackfill).toHaveBeenCalledTimes(1);
+		expect(await backend.listRooms()).toEqual([]);
+		expect(schedulers).toHaveLength(2);
+		expect(schedulers[1].start).toHaveBeenCalledTimes(1);
+		expect(runtime.getSearchableBackend()).toBe(backend);
+		expect(saved).toEqual([NOW]);
 	});
 
 	it('keeps the local search off while the rooms of an out-of-date index could not be emptied', async () => {

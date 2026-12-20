@@ -368,8 +368,14 @@ export const createSearchIndexRuntime = ({
 		}
 	};
 
-	/** Replaces the running scheduler of the index with a new one. A scheduler that was not started yet is left alone. */
-	const replaceStartedScheduler = async (opened: ISearchIndexBackend, onStopped?: (lastRoom: string | undefined) => Promise<void>) => {
+	/**
+	 * Replaces the running scheduler of the index with a new one. A scheduler that was not started yet is left alone.
+	 * `onStopped` returns false when the new scheduler must save no catch-up time.
+	 */
+	const replaceStartedScheduler = async (
+		opened: ISearchIndexBackend,
+		onStopped?: (lastRoom: string | undefined) => Promise<boolean | void>,
+	) => {
 		const stopped = scheduler;
 		if (backend !== opened || !stopped || stopped !== startedScheduler) return;
 
@@ -378,13 +384,32 @@ export const createSearchIndexRuntime = ({
 		setScheduler(undefined);
 		const lastRoom = await stopping;
 		if (backend !== opened) return;
-		await onStopped?.(lastRoom);
+		const keepsSync = await onStopped?.(lastRoom);
 		if (backend !== opened) return;
 
 		const created = buildScheduler(opened);
 		setScheduler(created);
-		startScheduler(created, { recordSync });
+		startScheduler(created, { recordSync: recordSync && keepsSync !== false });
 	};
+
+	const isOutOfSync = () =>
+		!!syncTime && (!isRecent(syncTime.read()) || Object.values(syncTime.readRooms()).some((at) => !isRecent(at)));
+
+	/** Empties the out-of-date rooms after a disconnect longer than the server keeps its deletion records, then indexes again. */
+	const reindexAfterReconnect = (opened: ISearchIndexBackend) =>
+		replaceStartedScheduler(opened, async () => {
+			searchable = false;
+			notify();
+			try {
+				await reindexIfOutOfSync(opened);
+			} catch (error) {
+				onError(error);
+				return false;
+			}
+			if (backend !== opened) return;
+			searchable = true;
+			notify();
+		});
 
 	/**
 	 * Restarts the crawler after the desktop app lost rows of the index. The room of the last request starts over: its page
@@ -476,6 +501,11 @@ export const createSearchIndexRuntime = ({
 		whenSettled: () => Promise.all([pruning, restarting]).then(() => undefined),
 		onReconnect: () => {
 			if (!scheduler) return;
+			const opened = backend;
+			if (opened && recordsSync && isOutOfSync()) {
+				restarting = restarting.then(() => reindexAfterReconnect(opened)).catch(onError);
+				return;
+			}
 			if (recordsSync && catchUpStartedAt === undefined) catchUpStartedAt = now();
 			scheduler.requestCatchUpBetweenBackfill();
 		},
