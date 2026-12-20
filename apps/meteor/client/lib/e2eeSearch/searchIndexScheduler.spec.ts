@@ -746,6 +746,24 @@ describe('createSearchIndexScheduler', () => {
 			scheduler.stop();
 		});
 
+		it('indexes a room again when the user joined it again while its removal waited for the page in flight', async () => {
+			const rooms = [{ rid: 'recent', lastActivityAt: NOW }];
+			const { scheduler, indexed } = await setup({ rooms, messagesPerRoom: 5 });
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(REQUEST_MS / 2);
+			const left = rooms.splice(0);
+			const removed = scheduler.removeRoom('recent');
+			rooms.push(...left);
+			await jest.advanceTimersByTimeAsync(REQUEST_MS);
+			await removed;
+			indexed.clear();
+			await jest.advanceTimersByTimeAsync(5 * 60_000 + 30_000);
+
+			expect(indexed.size).toBe(5);
+			scheduler.stop();
+		});
+
 		it('catches up only the requested room', async () => {
 			const { scheduler, requests } = await setup({ rooms: twoRooms, messagesPerRoom: 5 });
 

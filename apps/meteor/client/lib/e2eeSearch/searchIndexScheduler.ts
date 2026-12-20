@@ -653,6 +653,8 @@ export const createSearchIndexScheduler = ({
 
 		async removeRoom(rid) {
 			removedRooms.add(rid);
+			// The user can join the room again while the removal waits for the request in flight.
+			if (!getRooms().some((room) => room.rid === rid)) absentAfterRemoval.add(rid);
 			keyArrived.delete(rid);
 			if (retryJob?.rid === rid) retryJob = undefined;
 			await inFlight;

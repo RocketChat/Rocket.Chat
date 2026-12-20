@@ -180,6 +180,37 @@ describe('createSearchIndexRuntime', () => {
 		expect(schedulers[1].scheduler.removeRoom).toHaveBeenCalledWith('r1');
 	});
 
+	it('keeps the rows of a left room that the user joined again while the index listed its rooms', async () => {
+		const backend = createFakeSearchIndexBackend();
+		await backend.open({ userId: 'u1' });
+		await backend.setRoomState('rejoined', { backfillDone: true });
+		await backend.setRoomState('left', { backfillDone: true });
+		const subscribed = new Set<string>();
+		const listRooms = backend.listRooms.bind(backend);
+		jest.spyOn(backend, 'listRooms').mockImplementation(async () => {
+			const rids = await listRooms();
+			subscribed.add('rejoined');
+			return rids;
+		});
+		const schedulers: jest.Mocked<SearchIndexScheduler>[] = [];
+		const runtime = createSearchIndexRuntime({
+			session: createSessionStub(backend),
+			writer: { remove: async () => undefined, flush: async () => undefined },
+			syncMessages: jest.fn(),
+			decryptMessage: async (message) => message,
+			getRooms: () => [],
+			getSubscribedRids: () => new Set(subscribed),
+			createScheduler: () => {
+				schedulers.push(createSchedulerStub());
+				return schedulers[0];
+			},
+		});
+
+		await runtime.whenSettled();
+
+		expect(schedulers[0].removeRoom.mock.calls).toEqual([['left']]);
+	});
+
 	it('passes a change of the room list to the scheduler of the open index, and does nothing with no index open', () => {
 		const { session, schedulers, runtime } = stubRuntime();
 

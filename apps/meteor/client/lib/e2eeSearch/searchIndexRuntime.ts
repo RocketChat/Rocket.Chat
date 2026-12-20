@@ -318,10 +318,10 @@ export const createSearchIndexRuntime = ({
 		await whenRoomsReady();
 		if (backend !== opened) return;
 
-		const subscribed = getSubscribedRids();
-		const left = (await opened.listRooms()).filter((rid) => !subscribed.has(rid));
-		for (const rid of left) {
+		for (const rid of await opened.listRooms()) {
 			if (backend !== opened) return;
+			// The user can join a room again while the rooms before it are removed.
+			if (getSubscribedRids().has(rid)) continue;
 			await (scheduler ? scheduler.removeRoom(rid) : opened.removeRoom(rid));
 		}
 	};
