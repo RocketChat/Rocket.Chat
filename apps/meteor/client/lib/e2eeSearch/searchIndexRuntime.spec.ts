@@ -8,6 +8,7 @@ import {
 	createSearchIndexRuntime,
 	createSyncMessagesFetcher,
 	REINDEX_AFTER_MS,
+	SYNC_MESSAGES_TIMEOUT_MS,
 	searchIndexTuningFromPreferences,
 	toSearchIndexRooms,
 } from './searchIndexRuntime';
@@ -910,6 +911,45 @@ describe('createSyncMessagesFetcher', () => {
 
 		expect(fetchMock).not.toHaveBeenCalled();
 		expect(error.status).toBe(401);
+	});
+
+	describe('with a server that stops answering', () => {
+		beforeEach(() => {
+			jest.useFakeTimers();
+		});
+
+		afterEach(() => {
+			jest.useRealTimers();
+		});
+
+		/** Like `fetch`, rejects when the signal of the request aborts. */
+		const untilAborted = (init?: RequestInit) =>
+			new Promise<never>((_resolve, reject) => {
+				init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+			});
+
+		it.each([
+			['the answer', (_url: string, init?: RequestInit) => untilAborted(init)],
+			[
+				'the body of the answer',
+				async (_url: string, init?: RequestInit) =>
+					({ ...fakeResponse(200, undefined), json: () => untilAborted(init) }) as unknown as Response,
+			],
+		])('rejects when %s does not come within the time limit', async (_case, fetchFn) => {
+			const fetchSyncMessages = createSyncMessagesFetcher({
+				baseUrl: 'https://chat.example',
+				getCredentials: () => credentials,
+				fetch: fetchFn as typeof fetch,
+			});
+
+			const result = fetchSyncMessages({ roomId: 'r1', type: 'UPDATED', count: 10, previous: '5' }).then(
+				() => 'resolved',
+				() => 'rejected',
+			);
+			await jest.advanceTimersByTimeAsync(SYNC_MESSAGES_TIMEOUT_MS);
+
+			expect(await result).toBe('rejected');
+		});
 	});
 
 	it('sends the cursor and the credentials, and maps the dates of the messages', async () => {

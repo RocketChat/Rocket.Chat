@@ -41,6 +41,9 @@ const rateLimitOf = (headers: Headers): SyncMessagesRateLimit | undefined => {
 	return { limit, remaining, resetAt };
 };
 
+/** A request that the server does not answer, body included, within this time fails, so it does not hold the crawler. */
+export const SYNC_MESSAGES_TIMEOUT_MS = 60_000;
+
 /** Calls `chat.syncMessages` for the crawler. A failed call rejects with the `Response`, so the scheduler can read its headers. */
 export const createSyncMessagesFetcher =
 	({ baseUrl, getCredentials, fetch: fetchFn = (...args) => fetch(...args) }: SyncMessagesFetcherOptions) =>
@@ -54,14 +57,19 @@ export const createSyncMessagesFetcher =
 			if (value !== undefined) query.set(key, String(value));
 		}
 
+		// The time limit also covers the body of a failed answer, which the scheduler reads.
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), SYNC_MESSAGES_TIMEOUT_MS);
 		const response = await fetchFn(`${baseUrl}/api/v1/chat.syncMessages?${query}`, {
 			method: 'GET',
 			headers: { ...credentials },
+			signal: controller.signal,
 		});
 		// oxlint-disable-next-line typescript/only-throw-error -- the scheduler reads the rate-limit headers of the failed Response
 		if (!response.ok) throw response;
 
 		const { result } = (await response.json()) as SyncMessagesBody;
+		clearTimeout(timer);
 		const rateLimit = rateLimitOf(response.headers);
 		return {
 			updated: result.updated.map((message) => mapMessageFromApi(message)),
