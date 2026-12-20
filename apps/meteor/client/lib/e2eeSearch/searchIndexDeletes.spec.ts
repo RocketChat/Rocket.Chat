@@ -1,7 +1,10 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
+import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
 import { applyDeleteMessageBulkToSearchIndex } from './searchIndexDeletes';
+import { createSearchIndexWriter } from './searchIndexWriter';
 import type { SearchIndexWriter } from './searchIndexWriter';
+import { toSearchDoc } from './toSearchDoc';
 
 const createWriter = () =>
 	({
@@ -57,7 +60,35 @@ describe('applyDeleteMessageBulkToSearchIndex', () => {
 		);
 
 		expect(writer.index).toHaveBeenCalledWith(loaded);
-		expect(writer.remove).toHaveBeenCalledWith(['not-loaded'], { deleted: false });
+		expect(writer.remove).toHaveBeenCalledWith(['m1', 'not-loaded'], { deleted: false });
+	});
+
+	it('removes the old document of a message older than the depth limit whose files were pruned', async () => {
+		const DAY = 24 * 60 * 60 * 1000;
+		const backend = createFakeSearchIndexBackend();
+		await backend.open({ userId: 'u1' });
+		const writer = createSearchIndexWriter({
+			getBackend: () => backend,
+			getMaxAgeMs: () => DAY,
+			now: () => Date.parse('2026-11-26T12:00:00Z'),
+		});
+		const withFile = { ...decrypted('m1'), msg: 'text that stays invoice' } as IMessage;
+		const oldDoc = toSearchDoc(withFile);
+		if (!oldDoc) throw new Error('the message must have a search document');
+		await backend.upsert([oldDoc]);
+
+		await applyDeleteMessageBulkToSearchIndex(
+			{ rid: 'room1', ids: ['m1'], filesOnly: true },
+			{ writer, findMessage: () => decrypted('m1') },
+		);
+		await writer.flush();
+
+		expect(await backend.search({ text: 'invoice' })).toEqual([]);
+
+		// The message is not marked deleted: the crawler can still index it.
+		writer.bindToOpenIndex({ depthChecked: true })(decrypted('m1'));
+		await writer.flush();
+		expect((await backend.search({ text: 'stays' })).map(({ id }) => id)).toEqual(['m1']);
 	});
 
 	it('removes a loaded message that has no text left after its files were pruned', async () => {
