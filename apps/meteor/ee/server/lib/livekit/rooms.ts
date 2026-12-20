@@ -11,7 +11,7 @@ export async function deleteLiveKitRoom(roomName: string): Promise<void> {
 		method: 'POST',
 		headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
 		body: JSON.stringify({ room: roomName }),
-		// The address is the one an administrator configured for LiveKit, commonly on a private network.
+		// SECURITY: the address is the one an administrator configured for LiveKit's server API, commonly on a private network, never one a user supplies.
 		ignoreSsrfValidation: true,
 	});
 
