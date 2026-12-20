@@ -42,7 +42,7 @@ const VideoConferenceModelMock = {
 	setStatusById: sinon.stub().resolves(),
 	setRingingById: sinon.stub().resolves(),
 	setUsersRingingById: sinon.stub().resolves(),
-	renewUserPresenceById: sinon.stub().resolves({ revived: false, rid: 'room1', providerName: 'livekit' }),
+	renewUserPresenceById: sinon.stub().resolves({ revived: false, joined: true, rid: 'room1', providerName: 'livekit' }),
 	setMemberFederationById: sinon.stub().resolves({ modifiedCount: 1 }),
 	find: sinon.stub().returns({ toArray: async () => [] }),
 	findActiveWithMembers: sinon.stub().callsFake(() => ({
@@ -176,7 +176,20 @@ describe('VideoConfService: this server members in a federated conference', () =
 			await service.renewPresence('joiner', 'call1');
 
 			expect(FederationMatrixMock.joinRTCSession.called).to.be.false;
-			VideoConferenceModelMock.renewUserPresenceById.resolves({ revived: false, rid: 'room1', providerName: 'livekit' });
+			VideoConferenceModelMock.renewUserPresenceById.resolves({ revived: false, joined: true, rid: 'room1', providerName: 'livekit' });
+		});
+
+		it('announces nobody who is still being rung: only arriving does', async () => {
+			fixture = buildGroupCall([buildMember({ _id: 'joiner', joined: false, joinedAt: undefined })], {
+				providerName: 'livekit',
+				federation: session,
+			});
+			VideoConferenceModelMock.renewUserPresenceById.resolves({ revived: false, joined: false, rid: 'room1', providerName: 'livekit' });
+
+			await service.renewPresence('joiner', 'call1');
+
+			expect(FederationMatrixMock.joinRTCSession.called).to.be.false;
+			VideoConferenceModelMock.renewUserPresenceById.resolves({ revived: false, joined: true, rid: 'room1', providerName: 'livekit' });
 		});
 
 		it('reads no conference while federated calls are off', async () => {
@@ -249,6 +262,17 @@ describe('VideoConfService: this server members in a federated conference', () =
 			await service.setStatus('call1', VideoConferenceStatus.ENDED);
 
 			expect(FederationMatrixMock.leaveRTCSession.args.map(([, uid]) => uid)).to.have.members(['joiner', 'other']);
+			MatrixRTCMembershipsMock.findLocalByCallId.returns({ toArray: async () => [] });
+		});
+
+		it('ends the conference here even when the other servers cannot be told', async () => {
+			fixture = buildGroupCall([buildMember({ _id: 'joiner' })], { providerName: 'livekit', federation: session });
+			MatrixRTCMembershipsMock.findLocalByCallId.returns({ toArray: async () => Promise.reject(new Error('database down')) });
+
+			await service.setStatus('call1', VideoConferenceStatus.ENDED);
+
+			expect(fixture.status).to.equal(VideoConferenceStatus.ENDED);
+			expect(broadcastStub.args.some(([channel]) => channel === 'room.video-conference')).to.be.true;
 			MatrixRTCMembershipsMock.findLocalByCallId.returns({ toArray: async () => [] });
 		});
 	});

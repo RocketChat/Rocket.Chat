@@ -118,10 +118,12 @@ const VideoConferenceModelMock = {
 			conference().users.push({ ...user, joined: false });
 		}
 	}),
-	setUserJoinedById: sinon.stub().callsFake(async (_callId: string, uid: string, joinedAt: Date) => {
-		const member = memberOnRecord(uid);
-		Object.assign(member, { joined: true, joinedAt, lastSeenAt: joinedAt, leftAt: undefined });
-	}),
+	setUserJoinedById: sinon
+		.stub()
+		.callsFake(async (_callId: string, uid: string, joinedAt: Date, federation?: IVideoConferenceUser['federation']) => {
+			const member = memberOnRecord(uid);
+			Object.assign(member, { joined: true, joinedAt, lastSeenAt: joinedAt, leftAt: undefined, ...(federation && { federation }) });
+		}),
 	setUserLeftById: sinon.stub().callsFake(async (_callId: string, uid: string, leftAt: Date) => {
 		Object.assign(memberOnRecord(uid), { leftAt });
 	}),
@@ -145,8 +147,8 @@ const MatrixRTCMembershipsMock = {
 	findActiveBySession: sinon.stub().callsFake(() => ({ toArray: async () => memberships })),
 	attachSessionToCall: sinon.stub().resolves(),
 	findExpired: sinon.stub().callsFake(() => ({ toArray: async () => memberships.filter(({ expiresAt }) => expiresAt <= NOW) })),
-	removeByIds: sinon.stub().callsFake(async (ids: string[]) => {
-		memberships = memberships.filter(({ _id }) => !ids.includes(_id));
+	removeExpiredByIds: sinon.stub().callsFake(async (ids: string[], now: Date) => {
+		memberships = memberships.filter(({ _id, expiresAt }) => !ids.includes(_id) || expiresAt > now);
 	}),
 	findLocalByCallId: sinon.stub().returns({ toArray: async () => [] }),
 };
@@ -327,6 +329,8 @@ describe('VideoConfService: conferences in federated rooms', () => {
 			});
 			expect(sendMessageStub.calledOnce).to.be.true;
 			expect(sendMessageStub.firstCall.args[0]).to.include({ _id: 'bob' });
+			// Present and marked as another server's in the same write, never one without the other.
+			expect(VideoConferenceModelMock.setUserJoinedById.calledWith('new-call', 'bob', sinon.match.date, bobFederation)).to.be.true;
 			expect(VideoConferenceModelMock.setMessageById.calledWith('new-call', 'started', 'msg1')).to.be.true;
 			expect(MatrixRTCMembershipsMock.attachSessionToCall.calledWith(session.mrid, session.slotId, 'new-call')).to.be.true;
 		});
@@ -440,6 +444,27 @@ describe('VideoConfService: conferences in federated rooms', () => {
 			expect(conference().status).to.equal(VideoConferenceStatus.ENDED);
 		});
 
+		it('keeps a conference going when a member of another server arrives while the sweep withdraws the last one here', async () => {
+			fixture = buildGroupCall(
+				[
+					buildMember({
+						_id: 'alice',
+						lastSeenAt: new Date(NOW.getTime() - PRESENCE_LEASE_MS - 1000),
+						federation: { ...bobFederation, serverName: 'rc.example.com', local: true },
+					}),
+				],
+				{ providerName: 'livekit', federation: session },
+			);
+			FederationMatrixMock.leaveRTCSession.callsFake(async () => {
+				conference().users.push(buildMember({ _id: 'bob', federation: bobFederation }));
+			});
+
+			await service.expirePresenceLeases(NOW);
+
+			expect(conference().status).to.not.equal(VideoConferenceStatus.ENDED);
+			FederationMatrixMock.leaveRTCSession.resolves();
+		});
+
 		it('keeps members of other servers out of the lease sweep: their own server renews them', async () => {
 			memberships = [remoteMembership()];
 			await service.syncFederatedSession('room1', session);
@@ -463,8 +488,22 @@ describe('VideoConfService: conferences in federated rooms', () => {
 
 			await service.expireFederatedMemberships(NOW);
 
-			expect(MatrixRTCMembershipsMock.removeByIds.calledOnceWith(['membership-bob', 'm-carol'])).to.be.true;
+			expect(MatrixRTCMembershipsMock.removeExpiredByIds.calledOnceWith(['membership-bob', 'm-carol'], NOW)).to.be.true;
 			expect(MatrixRTCMembershipsMock.findActiveBySession.calledOnce).to.be.true;
+			expect(memberships.map(({ _id }) => _id)).to.deep.equal(['still-counts']);
+		});
+
+		it('keeps them on record when their session could not follow, so the next sweep tries again', async () => {
+			fixture = buildGroupCall([], { providerName: 'livekit', federation: session });
+			memberships = [remoteMembership({ expiresAt: NOW })];
+			MatrixRTCMembershipsMock.attachSessionToCall.rejects(new Error('database down'));
+
+			await service.expireFederatedMemberships(NOW);
+			expect(MatrixRTCMembershipsMock.removeExpiredByIds.called).to.be.false;
+
+			MatrixRTCMembershipsMock.attachSessionToCall.resolves();
+			await service.expireFederatedMemberships(NOW);
+			expect(MatrixRTCMembershipsMock.removeExpiredByIds.calledOnceWith(['membership-bob'], NOW)).to.be.true;
 		});
 
 		it('does nothing when none ran out', async () => {
@@ -472,7 +511,7 @@ describe('VideoConfService: conferences in federated rooms', () => {
 
 			await service.expireFederatedMemberships(NOW);
 
-			expect(MatrixRTCMembershipsMock.removeByIds.called).to.be.false;
+			expect(MatrixRTCMembershipsMock.removeExpiredByIds.called).to.be.false;
 		});
 	});
 

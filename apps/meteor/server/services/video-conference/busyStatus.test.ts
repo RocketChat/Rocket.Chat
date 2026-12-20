@@ -50,7 +50,7 @@ const VideoConferenceModelMock = {
 		delete member.leftAt;
 		delete member.leftReason;
 		member.lastSeenAt = new Date();
-		return { revived, rid: fixture.rid, providerName: fixture.providerName };
+		return { revived, joined: member.joined !== false, rid: fixture.rid, providerName: fixture.providerName };
 	}),
 	setDataById: sinon.stub().callsFake(async (_callId: string, data: Partial<VideoConference>) => {
 		Object.assign(fixture, data);

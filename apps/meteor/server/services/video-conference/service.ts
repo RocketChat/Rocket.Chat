@@ -1766,8 +1766,10 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		}
 
 		// The lease is what keeps a federated membership announced, and what announces it again after the sweep
-		// withdrew it.
-		await this.renewFederatedSession(callId, uid);
+		// withdrew it. Someone still being rung is not in the call: only arriving announces them.
+		if (renewal.joined) {
+			await this.renewFederatedSession(callId, uid);
+		}
 
 		// Nothing was revived: nothing to undo, so no side effects at all.
 		if (!renewal.revived) {
@@ -1825,11 +1827,9 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 				this.notifyConferenceUpdate(call._id);
 
 				// No second grace period: the lease *was* the grace period, and it is far longer than the one a
-				// reported departure gets. Anyone who came back renewed it and is not in `expired` at all.
-				const remaining = call.users.filter(({ _id }) => !expired.some((lease) => lease.uid === _id));
-				if (!remaining.some(isInVideoConference)) {
-					await this.endCall(call._id);
-				}
+				// reported departure gets. Who is left is read again: a member of another server may have arrived
+				// while the other servers were being told.
+				await this.endCallIfEmpty(call._id);
 			} catch (err) {
 				// One malformed call must not stop the sweep for every other call.
 				logger.error({ msg: 'Failed to expire presence leases for a conference', callId: call._id, err });
@@ -1878,14 +1878,21 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		}
 	}
 
-	/** Whoever this server announced in a conference that ended: nobody is left to report their departure. */
+	/**
+	 * Whoever this server announced in a conference that ended: nobody is left to report their departure. Never fails
+	 * the ending it is part of: the call is over here whether or not the other servers heard.
+	 */
 	private async leaveFederatedSessionForEveryone(call: VideoConference): Promise<void> {
 		if (!call.federation) {
 			return;
 		}
 
-		const members = await MatrixRTCMemberships.findLocalByCallId(call._id).toArray();
-		await Promise.all([...new Set(members.map(({ uid }) => uid))].map((uid) => this.leaveFederatedSession(call, uid)));
+		try {
+			const members = await MatrixRTCMemberships.findLocalByCallId(call._id).toArray();
+			await Promise.all([...new Set(members.map(({ uid }) => uid))].map((uid) => this.leaveFederatedSession(call, uid)));
+		} catch (err) {
+			logger.error({ msg: 'Failed to withdraw the members of an ended federated conference', callId: call._id, err });
+		}
 	}
 
 	private async renewFederatedSession(callId: VideoConference['_id'], uid: IUser['_id']): Promise<void> {
@@ -2044,8 +2051,10 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 				}
 
 				await VideoConferenceModel.addMemberById(call._id, { ...user, ts: now });
-				await VideoConferenceModel.setUserJoinedById(call._id, uid, now);
+				// Present and from another server in one write: a member left untagged would read as one of ours.
+				await VideoConferenceModel.setUserJoinedById(call._id, uid, now, getVideoConferenceMemberFederation(membership));
 				arrived.push(uid);
+				continue;
 			}
 
 			changed = (await this.writeMemberFederation(call._id, uid, getVideoConferenceMemberFederation(membership))) || changed;
@@ -2086,12 +2095,20 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			return;
 		}
 
-		await MatrixRTCMemberships.removeByIds(expired.map(({ _id }) => _id));
+		const sessions = new Map<string, { rid: IRoom['_id']; session: VideoConferenceFederation; ids: IMatrixRTCMembership['_id'][] }>();
+		for (const { _id, rid, mrid, slotId } of expired) {
+			const key = JSON.stringify([mrid, slotId]);
+			const entry = sessions.get(key) ?? { rid, session: { mrid, slotId }, ids: [] };
+			entry.ids.push(_id);
+			sessions.set(key, entry);
+		}
 
-		const sessions = new Map(expired.map(({ rid, mrid, slotId }) => [JSON.stringify([mrid, slotId]), { rid, session: { mrid, slotId } }]));
-		for (const { rid, session } of sessions.values()) {
+		// A session's expired memberships stay on record until its conference has followed them, so a sync that fails
+		// is tried again by the next sweep.
+		for (const { rid, session, ids } of sessions.values()) {
 			try {
 				await this.syncFederatedSession(rid, session);
+				await MatrixRTCMemberships.removeExpiredByIds(ids, now);
 			} catch (err) {
 				logger.error({ msg: 'Failed to follow expired memberships in a federated conference', rid, err });
 			}

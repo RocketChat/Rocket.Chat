@@ -1,5 +1,5 @@
 import type { IMatrixRTCMembership, IUser, IVideoConference } from '@rocket.chat/core-typings';
-import type { Document, FindCursor, UpdateResult } from 'mongodb';
+import type { DeleteResult, Document, FindCursor, UpdateResult } from 'mongodb';
 
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 import type { IBaseModel } from './IBaseModel';
@@ -16,6 +16,9 @@ export interface IMatrixRTCMembershipsModel extends IBaseModel<IMatrixRTCMembers
 
 	/** Memberships past their expiry that are still on record. */
 	findExpired(now?: Date): FindCursor<IMatrixRTCMembership>;
+
+	/** Forgets the given memberships, but only those still expired at `now`: one renewed meanwhile counts again. */
+	removeExpiredByIds(ids: IMatrixRTCMembership['_id'][], now?: Date): Promise<DeleteResult>;
 
 	/** Every membership this server announced for one of its users in a conference, whether or not it still counts. */
 	findLocalByCallIdAndUid(callId: IVideoConference['_id'], uid: IUser['_id']): FindCursor<IMatrixRTCMembership>;
@@ -35,7 +38,10 @@ export interface IMatrixRTCMembershipsModel extends IBaseModel<IMatrixRTCMembers
 	/** The Matrix rooms in which other servers announced memberships this server still holds. */
 	findRemoteRoomIds(): Promise<string[]>;
 
-	/** Records a membership another server announced, keyed by its state key. When it was first seen is kept. */
+	/**
+	 * Records a membership another server announced, keyed by its state key. When it was first seen is kept across
+	 * refreshes; a new join under the same state key replaces it, and forgets the earlier join's hand and ring.
+	 */
 	upsertRemote(membership: Omit<IMatrixRTCMembership, '_id' | '_updatedAt' | 'callId' | 'local'>): Promise<UpdateResult>;
 
 	/** Attaches every membership of a session that still counts to the conference mirroring it. */

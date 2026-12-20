@@ -87,6 +87,21 @@ describe('VideoConferenceRaw.setUserJoinedById', () => {
 		expect(options).toEqual({ arrayFilters: [{ 'user._id': 'user-1' }] });
 	});
 
+	it('should record where a member of another server publishes in the same write', async () => {
+		const { model, updateOne } = setupModel();
+		const joinedAt = new Date('2026-08-01T10:00:00Z');
+		const federation = { serverName: 'remote', transport: 't', livekitIdentity: '@bob:remote:DEV', local: false };
+
+		await model.setUserJoinedById('call-1', 'user-1', joinedAt, federation);
+
+		expect(updateOne.mock.calls[0][1].$set).toEqual({
+			'users.$[user].joined': true,
+			'users.$[user].joinedAt': joinedAt,
+			'users.$[user].lastSeenAt': joinedAt,
+			'users.$[user].federation': federation,
+		});
+	});
+
 	// An earlier departure left in place would report the member as gone while they're on the call, and could
 	// end the call under them once presence is what decides that.
 	it('should clear an earlier departure, since rejoining contradicts it', async () => {
@@ -151,10 +166,28 @@ describe('VideoConferenceRaw.renewUserPresenceById', () => {
 			providerName: 'test',
 			users: [{ _id: 'user-1', leftAt: new Date('2026-08-01T10:00:00Z'), leftReason: 'timeout' }],
 		});
-		expect(await model.renewUserPresenceById('call-1', 'user-1')).toEqual({ revived: true, rid: 'room-1', providerName: 'test' });
+		expect(await model.renewUserPresenceById('call-1', 'user-1')).toEqual({
+			revived: true,
+			joined: true,
+			rid: 'room-1',
+			providerName: 'test',
+		});
 
 		findOneAndUpdate.mockResolvedValueOnce({ rid: 'room-1', providerName: 'test', users: [{ _id: 'user-1' }] });
-		expect(await model.renewUserPresenceById('call-1', 'user-1')).toEqual({ revived: false, rid: 'room-1', providerName: 'test' });
+		expect(await model.renewUserPresenceById('call-1', 'user-1')).toEqual({
+			revived: false,
+			joined: true,
+			rid: 'room-1',
+			providerName: 'test',
+		});
+
+		findOneAndUpdate.mockResolvedValueOnce({ rid: 'room-1', providerName: 'test', users: [{ _id: 'user-1', joined: false }] });
+		expect(await model.renewUserPresenceById('call-1', 'user-1')).toEqual({
+			revived: false,
+			joined: false,
+			rid: 'room-1',
+			providerName: 'test',
+		});
 
 		findOneAndUpdate.mockResolvedValueOnce(null);
 		expect(await model.renewUserPresenceById('call-1', 'user-1')).toBeNull();
@@ -233,17 +266,6 @@ describe('VideoConferenceRaw.setUserDeclinedById', () => {
 	});
 });
 
-describe('VideoConferenceRaw.setMemberFederationById', () => {
-	it('should set the federation of the matching member only', async () => {
-		const { model, updateOne } = setupModel();
-		const federation = { serverName: 'rc.example.com', transport: 'https://rc.example.com/jwt', livekitIdentity: 'id', local: true };
-
-		await model.setMemberFederationById('call-1', 'user-1', federation);
-
-		expect(updateOne).toHaveBeenCalledWith({ '_id': 'call-1', 'users._id': 'user-1' }, { $set: { 'users.$.federation': federation } });
-	});
-});
-
 describe('VideoConferenceRaw federated finders', () => {
 	const setupFinders = () => {
 		const find = jest.fn().mockReturnValue({});
@@ -273,6 +295,21 @@ describe('VideoConferenceRaw federated finders', () => {
 		expect(findOne).toHaveBeenCalledWith(
 			{ ...open, 'federation.mrid': '!room:remote', 'federation.slotId': 'm.call#ROOM' },
 			{ sort: { createdAt: -1 } },
+		);
+	});
+});
+
+describe('VideoConferenceRaw.setMemberFederationById', () => {
+	// The write stamps `_updatedAt`, so only the query can keep an identical entry from counting as modified.
+	it('should set the federation of the matching member only when their entry differs', async () => {
+		const { model, updateOne } = setupModel();
+		const federation = { serverName: 'remote', transport: 't', livekitIdentity: '@bob:remote:DEV', local: false };
+
+		await model.setMemberFederationById('call-1', 'user-1', federation);
+
+		expect(updateOne).toHaveBeenCalledWith(
+			{ _id: 'call-1', users: { $elemMatch: { _id: 'user-1', federation: { $ne: federation } } } },
+			{ $set: { 'users.$.federation': federation } },
 		);
 	});
 });

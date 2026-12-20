@@ -64,26 +64,28 @@ export interface IVideoConferenceModel extends IBaseModel<VideoConference> {
 	/** Associates a user with the call. It never marks them present — `setUserJoinedById` is what arriving does. */
 	addMemberById(callId: string, user: Required<Pick<IUser, '_id' | 'name' | 'username' | 'avatarETag'>> & { ts?: Date }): Promise<void>;
 
-	setUserJoinedById(callId: string, uid: IUser['_id'], joinedAt?: Date): Promise<void>;
+	/** Marks a member present; a member of another server arrives with where they publish. */
+	setUserJoinedById(callId: string, uid: IUser['_id'], joinedAt?: Date, federation?: VideoConferenceMemberFederation): Promise<void>;
 
 	setUserDeclinedById(callId: string, uid: IUser['_id'], declinedAt?: Date): Promise<void>;
 	setUserLeftById(callId: string, uid: IUser['_id'], leftAt?: Date, reason?: VideoConferenceLeaveReason): Promise<void>;
 	setUsersRingingById(callId: string, uids: IUser['_id'][], ringingAt?: Date): Promise<void>;
 
-	/** Records where a member of a federated conference publishes. */
+	/** Records where a member of a federated conference publishes; an identical entry modifies nothing. */
 	setMemberFederationById(callId: string, uid: IUser['_id'], federation: VideoConferenceMemberFederation): Promise<UpdateResult>;
 
 	/**
 	 * Renews one member's presence lease, and with it any departure that was inferred rather than reported.
 	 * Answers atomically with what the write found: `null` when nothing matched (ended call, unknown member,
-	 * reported leave), otherwise whether an inferred departure was revived, with the call's room and provider.
+	 * reported leave), otherwise whether an inferred departure was revived, whether the member had joined at all
+	 * (someone still being rung has not), and the call's room and provider.
 	 */
 	renewUserPresenceById(
 		callId: string,
 		uid: IUser['_id'],
 		lastSeenAt?: Date,
 		inferredReasons?: VideoConferenceLeaveReason[],
-	): Promise<{ revived: boolean; rid: IRoom['_id']; providerName: string } | null>;
+	): Promise<{ revived: boolean; joined: boolean; rid: IRoom['_id']; providerName: string } | null>;
 
 	/** Every open call, with the roster and provider the presence sweep judges it by. */
 	findActiveWithMembers(): FindCursor<Pick<VideoConference, '_id' | 'rid' | 'users' | 'providerName'>>;

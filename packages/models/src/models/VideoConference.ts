@@ -264,14 +264,27 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 		);
 	}
 
-	/** Marks an existing member as being in the call, mutating their entry in place. */
-	public async setUserJoinedById(callId: string, uid: IUser['_id'], joinedAt = new Date()): Promise<void> {
+	/**
+	 * Marks an existing member as being in the call, mutating their entry in place. A member of another server arrives
+	 * with where they publish, so they are never on the roster as present without it.
+	 */
+	public async setUserJoinedById(
+		callId: string,
+		uid: IUser['_id'],
+		joinedAt = new Date(),
+		federation?: VideoConferenceMemberFederation,
+	): Promise<void> {
 		await this.updateOne(
 			{ _id: callId },
 			{
 				// Joining is the first renewal of the member's presence lease: it is the strongest evidence there
 				// is that they are in the call, and stamping it here saves a second write to say so.
-				$set: { 'users.$[user].joined': true, 'users.$[user].joinedAt': joinedAt, 'users.$[user].lastSeenAt': joinedAt },
+				$set: {
+					'users.$[user].joined': true,
+					'users.$[user].joinedAt': joinedAt,
+					'users.$[user].lastSeenAt': joinedAt,
+					...(federation && { 'users.$[user].federation': federation }),
+				},
 				// Rejoining makes an earlier departure meaningless: leaving it behind would report the member as
 				// gone while they are on the call, and could end the call under them.  Clearing ringingAt stops
 				// the caller's ringback tone — the person answered.
@@ -292,7 +305,7 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 		uid: IUser['_id'],
 		lastSeenAt = new Date(),
 		inferredReasons: VideoConferenceLeaveReason[] = ['timeout'],
-	): Promise<{ revived: boolean; rid: IRoom['_id']; providerName: string } | null> {
+	): Promise<{ revived: boolean; joined: boolean; rid: IRoom['_id']; providerName: string } | null> {
 		const before = await this.findOneAndUpdate(
 			{
 				_id: callId,
@@ -317,6 +330,7 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 		const member = before.users.find(({ _id }) => _id === uid);
 		return {
 			revived: !!member?.leftAt && !!member.leftReason && inferredReasons.includes(member.leftReason),
+			joined: member?.joined !== false,
 			rid: before.rid,
 			providerName: before.providerName,
 		};
@@ -336,7 +350,11 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 	}
 
 	public setMemberFederationById(callId: string, uid: IUser['_id'], federation: VideoConferenceMemberFederation): Promise<UpdateResult> {
-		return this.updateOne({ '_id': callId, 'users._id': uid }, { $set: { 'users.$.federation': federation } });
+		// Matching only a different entry keeps an identical write from counting as a change.
+		return this.updateOne(
+			{ _id: callId, users: { $elemMatch: { _id: uid, federation: { $ne: federation } } } },
+			{ $set: { 'users.$.federation': federation } },
+		);
 	}
 
 	/** `reason` is written only when there is something to say: an absent one reads as reported. */

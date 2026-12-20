@@ -65,3 +65,54 @@ describe('MatrixRTCMembershipsRaw rings', () => {
 		);
 	});
 });
+
+describe('MatrixRTCMembershipsRaw.removeExpiredByIds', () => {
+	// A membership renewed between the sweep reading it and forgetting it counts again, and must stay.
+	it('should forget only the given memberships still expired at the cutoff', async () => {
+		const model = new MatrixRTCMembershipsRaw({ collection: () => ({}) } as never);
+		const deleteMany = jest.fn().mockResolvedValue({ deletedCount: 1 });
+		Object.defineProperty(model, 'deleteMany', { value: deleteMany });
+		const now = new Date('2026-08-01T10:00:00Z');
+
+		await model.removeExpiredByIds(['m1', 'm2'], now);
+
+		expect(deleteMany).toHaveBeenCalledWith({ _id: { $in: ['m1', 'm2'] }, expiresAt: { $lte: now } });
+	});
+});
+
+describe('MatrixRTCMembershipsRaw.upsertRemote', () => {
+	const membership = {
+		rid: 'room1',
+		mrid: '!room:remote',
+		slotId: 'm.call#ROOM',
+		userId: '@bob:remote',
+		uid: 'bob',
+		deviceId: 'DEV',
+		memberId: 'join-2',
+		stateKey: '_@bob:remote_DEV_m.call',
+		eventId: '$join2',
+		transport: { type: 'livekit', serviceUrl: 'https://remote/jwt' },
+		serverName: 'remote',
+		livekitIdentity: '@bob:remote:DEV',
+		joinedAt: new Date('2026-08-01T10:00:00Z'),
+		expiresAt: new Date('2026-08-01T14:00:00Z'),
+	} as const;
+
+	// The state key outlives a join: the device leaving and joining again only shows as a new member id.
+	it('should start a new join under the same state key afresh, and keep the first sight of a refreshed one', async () => {
+		const model = new MatrixRTCMembershipsRaw({ collection: () => ({}) } as never);
+		const updateOne = jest.fn().mockResolvedValue({});
+		Object.defineProperty(model, 'updateOne', { value: updateOne });
+		const { joinedAt, ...rest } = membership;
+
+		await model.upsertRemote(membership);
+
+		const key = { mrid: '!room:remote', userId: '@bob:remote', stateKey: '_@bob:remote_DEV_m.call', local: false };
+		expect(updateOne).toHaveBeenNthCalledWith(
+			1,
+			{ ...key, memberId: { $ne: 'join-2' } },
+			{ $set: { joinedAt }, $unset: { hand: 1, notification: 1 } },
+		);
+		expect(updateOne).toHaveBeenNthCalledWith(2, key, { $set: { ...rest, local: false }, $setOnInsert: { joinedAt } }, { upsert: true });
+	});
+});

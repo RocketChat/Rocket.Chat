@@ -1,6 +1,6 @@
 import type { IMatrixRTCMembership, IUser, IVideoConference, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
 import type { IMatrixRTCMembershipsModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
-import type { Collection, Db, Document, FindCursor, IndexDescription, UpdateResult } from 'mongodb';
+import type { Collection, Db, DeleteResult, Document, FindCursor, IndexDescription, UpdateResult } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
 
@@ -35,6 +35,10 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 		return this.find({ expiresAt: { $lte: now } });
 	}
 
+	removeExpiredByIds(ids: IMatrixRTCMembership['_id'][], now = new Date()): Promise<DeleteResult> {
+		return this.deleteMany({ _id: { $in: ids }, expiresAt: { $lte: now } });
+	}
+
 	findLocalByCallIdAndUid(callId: IVideoConference['_id'], uid: IUser['_id']): FindCursor<IMatrixRTCMembership> {
 		return this.find({ callId, uid, local: true });
 	}
@@ -58,8 +62,17 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 		return this.distinct('mrid', { local: false });
 	}
 
-	upsertRemote({ joinedAt, ...membership }: Omit<IMatrixRTCMembership, '_id' | '_updatedAt' | 'callId' | 'local'>): Promise<UpdateResult> {
-		const { mrid, userId, stateKey } = membership;
+	async upsertRemote({
+		joinedAt,
+		...membership
+	}: Omit<IMatrixRTCMembership, '_id' | '_updatedAt' | 'callId' | 'local'>): Promise<UpdateResult> {
+		const { mrid, userId, stateKey, memberId } = membership;
+
+		// A device that joined again under the same state key starts afresh: nothing of its earlier join carries over.
+		await this.updateOne(
+			{ mrid, userId, stateKey, local: false, memberId: { $ne: memberId } },
+			{ $set: { joinedAt }, $unset: { hand: 1, notification: 1 } },
+		);
 
 		return this.updateOne(
 			{ mrid, userId, stateKey, local: false },
