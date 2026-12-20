@@ -5,14 +5,14 @@ import sinon from 'sinon';
 
 const fetch = sinon.stub();
 const createLiveKitAccessToken = sinon.stub();
-const url = { current: 'wss://livekit.example.com/' };
+const apiUrl = { current: 'https://livekit.example.com' };
 
 let deleteLiveKitRoom: typeof import('./rooms').deleteLiveKitRoom;
 
 describe('deleteLiveKitRoom', () => {
 	before(async () => {
 		mock.module('@rocket.chat/server-fetch', { exports: { serverFetch: fetch } });
-		mock.module('./config', { exports: { getLiveKitConfig: () => ({ url: url.current }) } });
+		mock.module('./config', { exports: { getLiveKitConfig: () => ({ url: 'wss://livekit.example.com', apiUrl: apiUrl.current }) } });
 		mock.module('./token', { exports: { createLiveKitAccessToken } });
 		({ deleteLiveKitRoom } = await import('./rooms'));
 	});
@@ -21,12 +21,12 @@ describe('deleteLiveKitRoom', () => {
 
 	beforeEach(() => {
 		[fetch, createLiveKitAccessToken].forEach((stub) => stub.reset());
-		url.current = 'wss://livekit.example.com/';
+		apiUrl.current = 'https://livekit.example.com';
 		createLiveKitAccessToken.resolves('admin-token');
 		fetch.resolves({ ok: true, status: 200 });
 	});
 
-	it("asks LiveKit's room service, over HTTP, to delete the room, with a token that may manage rooms", async () => {
+	it("asks LiveKit's room service to delete the room, with a token that may manage rooms", async () => {
 		await deleteLiveKitRoom('room');
 
 		const [target, options] = fetch.firstCall.args;
@@ -36,8 +36,8 @@ describe('deleteLiveKitRoom', () => {
 		expect(createLiveKitAccessToken.firstCall.args[0].grant).to.deep.equal({ roomCreate: true });
 	});
 
-	it('reaches a LiveKit served without TLS over plain HTTP', async () => {
-		url.current = 'ws://livekit:7880';
+	it('reaches LiveKit where this server reaches its server API, not where browsers reach it', async () => {
+		apiUrl.current = 'http://livekit:7880';
 
 		await deleteLiveKitRoom('room');
 

@@ -7674,6 +7674,8 @@
   "VideoConf_LiveKit": "Rocket.Chat Native (LiveKit)",
   "VideoConf_LiveKit_Api_Key": "API Key",
   "VideoConf_LiveKit_Api_Secret": "API Secret",
+  "VideoConf_LiveKit_Api_Url": "LiveKit server API URL",
+  "VideoConf_LiveKit_Api_Url_Description": "The address this Rocket.Chat server uses for LiveKit's server API, such as closing a call's room, when it cannot reach LiveKit at the LiveKit URL browsers use. For example, an address on the internal network. Leave empty to use the LiveKit URL.",
   "VideoConf_LiveKit_Beta_Alert": "Rocket.Chat Native (LiveKit) is currently in beta. Its capabilities and configuration may evolve as we gather feedback.",
   "VideoConf_LiveKit_Enabled": "LiveKit Enabled",
   "VideoConf_LiveKit_Enabled_Description": "Enable the built-in LiveKit video conference provider. Requires a LiveKit server URL, API key, and API secret to be configured.",
