@@ -129,6 +129,7 @@ export const getThemePalette = (theme: Themes) => {
 			description: 'Status Font',
 			list: [
 				{ name: 'status-font-on-info', color: status['font-on-info'] },
+				{ name: 'status-font-on-primary', color: status['font-on-primary'] },
 				{ name: 'status-font-on-success', color: status['font-on-success'] },
 				{ name: 'status-font-on-danger', color: status['font-on-danger'] },
 				{ name: 'status-font-on-warning', color: status['font-on-warning'] },
@@ -225,6 +226,10 @@ export const getThemePalette = (theme: Themes) => {
 				{
 					name: 'button-background-secondary-keyfocus',
 					color: button.backgroundSecondaryKeyfocus,
+				},
+				{
+					name: 'button-background-secondary-translucent',
+					color: button.backgroundSecondaryTranslucent,
 				},
 				{
 					name: 'button-background-secondary-disabled',

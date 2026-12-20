@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/ui-contexts",
-	"version": "37.0.0-rc.0",
+	"version": "37.0.0",
 	"private": true,
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",
@@ -10,6 +10,8 @@
 	"scripts": {
 		"build": "rm -rf dist && tsc -p tsconfig.build.json",
 		"dev": "tsc --watch --preserveWatchOutput -p tsconfig.build.json",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		"test": "jest",
@@ -33,19 +35,19 @@
 		"@rocket.chat/tools": "workspace:~",
 		"@types/react": "~19.2.18",
 		"@types/react-dom": "~19.2.7",
-		"i18next": "~26.4.2",
+		"i18next": "~26.4.7",
 		"jest": "~30.5.2",
 		"mongodb": "6.16.0",
-		"react": "~19.2.8",
-		"react-dom": "~19.2.8",
-		"react-virtuoso": "~4.18.16",
+		"react": "~19.2.9",
+		"react-dom": "~19.2.9",
+		"react-virtuoso": "~4.18.26",
 		"typescript": "~7.0.2"
 	},
 	"peerDependencies": {
 		"@rocket.chat/core-typings": "workspace:^",
 		"@rocket.chat/ddp-client": "workspace:^",
 		"@rocket.chat/emitter": "workspace:~",
-		"@rocket.chat/fuselage-hooks": "0.44.1-rc.0",
+		"@rocket.chat/fuselage-hooks": "0.44.1",
 		"@rocket.chat/i18n": "workspace:~",
 		"@rocket.chat/rest-typings": "workspace:^",
 		"react": "*"

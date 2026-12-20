@@ -4,11 +4,11 @@ import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
 import { useMediaUrl } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 
-import { useReloadOnError } from './hooks/useReloadOnError';
 import { userAgentMIMETypeFallback } from '../../../../../lib/utils/userAgentMIMETypeFallback';
 import MarkdownText from '../../../../MarkdownText';
 import MessageCollapsible from '../../../MessageCollapsible';
 import MessageContentBody from '../../../MessageContentBody';
+import { useReloadOnError } from './hooks/useReloadOnError';
 
 const VideoAttachment = ({
 	title,
@@ -35,7 +35,7 @@ const VideoAttachment = ({
 						{customPlayer ? (
 							<VideoPlayer ref={mediaRef} src={src} type={userAgentMIMETypeFallback(type)} />
 						) : (
-							<Box is='video' controls preload='metadata' ref={mediaRef} position='relative'>
+							<Box is='video' controls preload='metadata' ref={mediaRef} position='relative' minHeight='x158' maxHeight='x368'>
 								<source src={src} type={userAgentMIMETypeFallback(type)} />
 							</Box>
 						)}

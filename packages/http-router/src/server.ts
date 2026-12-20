@@ -45,6 +45,31 @@ export const createMiddlewareSlot = (): { middleware: RootMiddleware; add: (...m
 export const createNodeServer = (app: RootApp): Server => createServer(getRequestListener(app.fetch, { overrideGlobalObjects: false }));
 
 /**
+ * The incoming message as a stream that reads from it only when a reader asks for bytes. A byte stream, because teeing
+ * one (as `Request.clone` does) asks for nothing up front, while teeing a default stream reads ahead a chunk.
+ */
+const lazyBody = (incoming: IncomingMessage): ReadableStream<Uint8Array> => {
+	let chunks: AsyncIterator<Buffer> | undefined;
+
+	return new ReadableStream({
+		type: 'bytes',
+		async pull(controller) {
+			chunks ??= incoming[Symbol.asyncIterator]();
+			const { value, done } = await chunks.next();
+			if (done) {
+				controller.close();
+				controller.byobRequest?.respond(0);
+				return;
+			}
+			controller.enqueue(new Uint8Array(value));
+		},
+		async cancel(reason) {
+			await chunks?.return?.(reason);
+		},
+	});
+};
+
+/**
  * A request whose body is read from the incoming message only as it is consumed, so cloning it reads nothing and a
  * route may still stream the body from the incoming message itself.
  */
@@ -53,7 +78,7 @@ const lazyBodyRequest = (raw: Request, incoming: IncomingMessage): Request =>
 		method: raw.method,
 		headers: raw.headers,
 		signal: raw.signal,
-		...(!['GET', 'HEAD'].includes(raw.method) && { body: incoming as unknown as ReadableStream, duplex: 'half' }),
+		...(!['GET', 'HEAD'].includes(raw.method) && { body: lazyBody(incoming), duplex: 'half' }),
 	});
 
 /**

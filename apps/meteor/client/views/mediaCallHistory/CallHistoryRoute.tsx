@@ -1,9 +1,9 @@
 import { useRouteParameter, useRouter } from '@rocket.chat/ui-contexts';
 import { useCallback } from 'react';
 
+import ContactsTab from '../contacts/ContactsTab';
 import CallHistoryPage from './CallHistoryPage';
 import type { CallHistoryTab } from './CallHistoryPageLayout';
-import ContactsTab from '../contacts/ContactsTab';
 
 const CallHistoryRoute = () => {
 	const router = useRouter();

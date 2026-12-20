@@ -1,9 +1,9 @@
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 
+import { useAsyncImage } from './hooks/useAsyncImage';
 import MapViewFallback from './MapViewFallback';
 import MapViewImage from './MapViewImage';
-import { useAsyncImage } from './hooks/useAsyncImage';
 
 export type MapViewProps = {
 	latitude: number;

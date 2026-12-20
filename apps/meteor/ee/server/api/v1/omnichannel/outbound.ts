@@ -5,7 +5,6 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 
-import { outboundMessageProvider } from './lib/outbound';
 import { API } from '../../../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
 import {
@@ -16,11 +15,17 @@ import {
 	POSTOutboundMessageParams,
 	POSTOutboundMessageSuccessSchema,
 } from '../../../lib/omnichannel/outboundcomms/rest';
+import { outboundMessageProvider } from './lib/outbound';
 
 const outboundCommsEndpoints = API.v1
 	.get(
 		'omnichannel/outbound/providers',
 		{
+			summary: 'List Outbound Message Providers',
+			tags: ['Omnichannel Outbound'],
+			parameterDescriptions: {
+				type: 'Only lists providers of this type, `phone` or `email`.',
+			},
 			response: {
 				200: GETOutboundProvidersResponseSchema,
 				400: GETOutboundProviderBadRequestErrorSchema,
@@ -44,6 +49,11 @@ const outboundCommsEndpoints = API.v1
 	.get(
 		'omnichannel/outbound/providers/:id/metadata',
 		{
+			summary: 'Get Outbound Provider Metadata',
+			tags: ['Omnichannel Outbound'],
+			parameterDescriptions: {
+				id: 'ID of the outbound provider whose metadata is returned.',
+			},
 			response: {
 				200: GETOutboundProviderMetadataSchema,
 				400: GETOutboundProviderBadRequestErrorSchema,
@@ -66,6 +76,11 @@ const outboundCommsEndpoints = API.v1
 	.post(
 		'omnichannel/outbound/providers/:id/message',
 		{
+			summary: 'Send an Outbound Message',
+			tags: ['Omnichannel Outbound'],
+			parameterDescriptions: {
+				id: 'ID of the outbound provider that sends the message.',
+			},
 			response: {
 				200: POSTOutboundMessageSuccessSchema,
 				400: validateBadRequestErrorResponse,

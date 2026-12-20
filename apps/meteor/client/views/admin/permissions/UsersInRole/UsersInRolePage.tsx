@@ -1,5 +1,5 @@
 import type { IRole, IRoom } from '@rocket.chat/core-typings';
-import { Box, Field, FieldLabel, FieldRow, ButtonGroup, Button, Callout, FieldError, Stack } from '@rocket.chat/fuselage';
+import { Field, FieldGroup, FieldLabel, FieldRow, ButtonGroup, Button, Callout, FieldError, Stack } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { usePaginatedQuery, usePagination, Page, PageHeader, PageContent } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
@@ -8,10 +8,10 @@ import { useId, useMemo } from 'react';
 import { useForm, Controller, useWatch, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import UsersInRoleTable from './UsersInRoleTable';
-import { useRemoveUserFromRole } from './hooks/useRemoveUserFromRole';
 import RoomAutoComplete from '../../../../components/RoomAutoComplete';
 import UserAutoCompleteMultiple from '../../../../components/UserAutoCompleteMultiple';
+import { useRemoveUserFromRole } from './hooks/useRemoveUserFromRole';
+import UsersInRoleTable from './UsersInRoleTable';
 
 type UsersInRolePayload = {
 	rid?: IRoom['_id'];
@@ -93,7 +93,7 @@ const UsersInRolePage = ({ role }: UsersInRolePageProps) => {
 				</ButtonGroup>
 			</PageHeader>
 			<PageContent gap={8}>
-				<Box display='flex' flexDirection='column' width='full' gap={4}>
+				<FieldGroup>
 					{role.scope !== 'Users' && (
 						<Field>
 							<FieldLabel htmlFor={roomFieldId}>{t('Choose_a_room')}</FieldLabel>
@@ -156,7 +156,7 @@ const UsersInRolePage = ({ role }: UsersInRolePageProps) => {
 							</FieldRow>
 						)}
 					</Field>
-				</Box>
+				</FieldGroup>
 				{(role.scope === 'Users' || rid) && (
 					<UsersInRoleTable
 						isLoading={isLoading}

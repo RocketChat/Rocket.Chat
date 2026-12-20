@@ -196,7 +196,6 @@
 		"react/jsx-fragments": ["error", "syntax"],
 		"react/no-multi-comp": "error",
 		"anti-trojan-source/no-bidi": "error",
-		"prettier/prettier": "error",
 		"array-callback-return": [
 			"error",
 			{
@@ -368,16 +367,6 @@
 			"error",
 			{
 				"allowKeywords": true
-			}
-		],
-		"importx/order": [
-			"error",
-			{
-				"newlines-between": "always",
-				"groups": ["builtin", ["external", "internal"], ["parent", "sibling", "index"]],
-				"alphabetize": {
-					"order": "asc"
-				}
 			}
 		],
 		"importx/no-useless-path-segments": "error",
@@ -791,10 +780,6 @@
 		{
 			"name": "anti-trojan-source",
 			"specifier": "eslint-plugin-anti-trojan-source"
-		},
-		{
-			"name": "prettier",
-			"specifier": "eslint-plugin-prettier"
 		},
 		{
 			"name": "testing-library",

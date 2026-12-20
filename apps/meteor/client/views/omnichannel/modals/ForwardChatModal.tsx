@@ -1,5 +1,5 @@
 import type { IOmnichannelRoom } from '@rocket.chat/core-typings';
-import { Field, FieldGroup, TextAreaInput, Box, Divider, FieldLabel, FieldRow } from '@rocket.chat/fuselage';
+import { Field, FieldGroup, TextAreaInput, Divider, FieldLabel, FieldRow, Text } from '@rocket.chat/fuselage';
 import { GenericModal } from '@rocket.chat/ui-client';
 import { useEffect, useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -83,45 +83,43 @@ const ForwardChatModal = ({ room, showIdleAgents, onForward, onCancel }: Forward
 					</FieldRow>
 				</Field>
 				<Divider>{t('or')}</Divider>
-				<Box display='flex' flexDirection='column' gap='x16' paddingBlockEnd='x16'>
-					<Field>
-						<FieldLabel htmlFor={userFieldId}>{t('Forward_to_user')}</FieldLabel>
-						<FieldRow>
-							<Controller
-								name='username'
-								control={control}
-								render={({ field: { ref: _ref, ...field } }) => (
-									<AutoCompleteAgent
-										id={userFieldId}
-										{...field}
-										aria-label={t('Forward_to_user')}
-										withTitle
-										onlyAvailable
-										excludeId={room.servedBy?._id}
-										showIdleAgents={showIdleAgents}
-										placeholder={t('Username_name_email')}
-										disabled={!canPickAgent}
-									/>
-								)}
-							/>
-						</FieldRow>
-					</Field>
-					<Field>
-						<FieldLabel htmlFor={commentFieldId}>
-							{t('Leave_a_comment')}
-							<Box marginInlineStart={4} is='span' color='annotation'>
-								({t('Optional')})
-							</Box>
-						</FieldLabel>
-						<FieldRow>
-							<Controller
-								name='comment'
-								control={control}
-								render={({ field }) => <TextAreaInput {...field} id={commentFieldId} rows={8} />}
-							/>
-						</FieldRow>
-					</Field>
-				</Box>
+				<Field>
+					<FieldLabel htmlFor={userFieldId}>{t('Forward_to_user')}</FieldLabel>
+					<FieldRow>
+						<Controller
+							name='username'
+							control={control}
+							render={({ field: { ref: _ref, ...field } }) => (
+								<AutoCompleteAgent
+									id={userFieldId}
+									{...field}
+									aria-label={t('Forward_to_user')}
+									withTitle
+									onlyAvailable
+									excludeId={room.servedBy?._id}
+									showIdleAgents={showIdleAgents}
+									placeholder={t('Username_name_email')}
+									disabled={!canPickAgent}
+								/>
+							)}
+						/>
+					</FieldRow>
+				</Field>
+				<Field>
+					<FieldLabel htmlFor={commentFieldId}>
+						{t('Leave_a_comment')}{' '}
+						<Text is='span' color='annotation'>
+							({t('Optional')})
+						</Text>
+					</FieldLabel>
+					<FieldRow>
+						<Controller
+							name='comment'
+							control={control}
+							render={({ field }) => <TextAreaInput {...field} id={commentFieldId} rows={8} />}
+						/>
+					</FieldRow>
+				</Field>
 			</FieldGroup>
 		</GenericModal>
 	);

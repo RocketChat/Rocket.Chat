@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/gazzodown-alt",
-	"version": "1.0.1-rc.0",
+	"version": "1.0.1",
 	"private": true,
 	"type": "module",
 	"exports": {
@@ -17,6 +17,8 @@
 	"scripts": {
 		"build": "rm -rf dist && tsc -p tsconfig.build.json",
 		"dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		"testunit": "jest",
@@ -30,8 +32,8 @@
 		"@types/react-dom": "~19.2.7",
 		"fast-check": "~4.6.0",
 		"jest": "~30.5.2",
-		"react": "~19.2.8",
-		"react-dom": "~19.2.8",
+		"react": "~19.2.9",
+		"react-dom": "~19.2.9",
 		"typescript": "~7.0.2"
 	},
 	"peerDependencies": {

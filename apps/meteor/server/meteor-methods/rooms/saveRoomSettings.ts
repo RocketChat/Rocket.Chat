@@ -1,7 +1,7 @@
 import { Team, ClientSafeError } from '@rocket.chat/core-services';
 import type { IRoom, IRoomWithRetentionPolicy, IUser, MessageTypesValues, ITeam, RequiredField } from '@rocket.chat/core-typings';
 import { TeamType } from '@rocket.chat/core-typings';
-import { Rooms, Users } from '@rocket.chat/models';
+import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 
 import { RoomSettingsEnum } from '../../../definition/IRoomTypeConfig';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
@@ -259,16 +259,12 @@ type RoomSettingsSavers = {
 
 const settingSavers: RoomSettingsSavers = {
 	async roomName({ value, rid, user, room }) {
-		if (!(await saveRoomName(rid, value, user))) {
+		if (!(await saveRoomName(rid, value, user)) || !value) {
 			return;
 		}
 
 		if (room.teamId && room.teamMain) {
-			void Team.update(user._id, room.teamId, {
-				type: room.t === 'c' ? TeamType.PUBLIC : TeamType.PRIVATE,
-				name: value,
-				updateRoom: false,
-			});
+			await Team.update(user._id, room.teamId, { name: value, updateRoom: false });
 		}
 	},
 	async roomTopic({ value, room, rid, user }) {
@@ -311,7 +307,7 @@ const settingSavers: RoomSettingsSavers = {
 
 		if (room.teamId && room.teamMain) {
 			const type = value === 'c' ? TeamType.PUBLIC : TeamType.PRIVATE;
-			void Team.update(user._id, room.teamId, { type, updateRoom: false });
+			await Team.update(user._id, room.teamId, { type, updateRoom: false });
 		}
 	},
 	async readOnly({ value, room, rid, user }) {
@@ -468,7 +464,7 @@ export async function saveRoomSettings(
 	}
 
 	if (!(await hasPermissionAsync(userId, 'edit-room', rid))) {
-		if (!(Object.keys(settings).includes('encrypted') && room.t === 'd')) {
+		if (!(Object.keys(settings).includes('encrypted') && room.t === 'd' && (await Subscriptions.countByRoomIdAndUserId(rid, userId)))) {
 			throw new ClientSafeError('error-action-not-allowed', 'Editing room is not allowed', {
 				method: 'saveRoomSettings',
 				action: 'Editing_room',

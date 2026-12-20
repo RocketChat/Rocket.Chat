@@ -1,4 +1,4 @@
-import { Box, Field, FieldHint, FieldLabel, FieldRow, ToggleSwitch } from '@rocket.chat/fuselage';
+import { Field, FieldHint, FieldLabel, FieldRow, Stack, ToggleSwitch } from '@rocket.chat/fuselage';
 import type { ChangeEvent } from 'react';
 
 import ResetSettingButton from '../ResetSettingButton';
@@ -29,10 +29,10 @@ function BooleanSettingInput({
 				<FieldLabel htmlFor={_id} title={_id} required={required}>
 					{label}
 				</FieldLabel>
-				<Box display='flex' alignItems='center' gap={8}>
+				<Stack direction='row' align='center' gap='x8'>
 					{hasResetButton && <ResetSettingButton onClick={onResetButtonClick} />}
 					<ToggleSwitch id={_id} checked={value === true} disabled={disabled || readonly} onChange={handleChange} />
-				</Box>
+				</Stack>
 			</FieldRow>
 			{hint && <FieldHint>{hint}</FieldHint>}
 		</Field>

@@ -3,14 +3,14 @@ import type { LivechatRoomEvents } from '@rocket.chat/ddp-client';
 import { Emitter } from '@rocket.chat/emitter';
 
 import { isDefined } from './helpers/isDefined';
-import type { HooksWidgetAPI } from './lib/hooks';
+import type { HooksWidgetAPI, PopoutState } from './lib/hooks';
 import type { StoreState } from './store';
 
 type InternalWidgetAPI = {
 	ready: () => void;
 	minimizeWindow: () => void;
 	restoreWindow: () => void;
-	openPopout: (state: StoreState) => void;
+	openPopout: (state: PopoutState) => void;
 	openWidget: () => void;
 	resizeWidget: (height: number) => void;
 	removeWidget: () => void;
@@ -52,7 +52,7 @@ const WIDGET_MINIMIZED_HEIGHT = 54;
 const WIDGET_MARGIN = 16;
 
 window.RocketChat = window.RocketChat || { _: [] };
-const config: { url?: string } = {};
+let widgetUrl: URL;
 let widget: HTMLDivElement | null;
 let iframe: HTMLIFrameElement | null;
 let hookQueue: [keyof HooksWidgetAPI, Parameters<HooksWidgetAPI[keyof HooksWidgetAPI]>][] = [];
@@ -61,6 +61,7 @@ let smallScreen = false;
 let scrollPosition: number;
 let widgetHeight: number;
 let popoutWindow: Window | null = null;
+let pendingPopoutState: PopoutState | undefined;
 
 export const VALID_CALLBACKS = [
 	'chat-maximized',
@@ -121,7 +122,7 @@ function callHook(action: keyof HooksWidgetAPI, ...params: Parameters<HooksWidge
 
 	const data = formatMessage(action, ...params);
 
-	iframe.contentWindow?.postMessage(data, '*');
+	iframe.contentWindow.postMessage(data, widgetUrl.origin);
 
 	return undefined;
 }
@@ -478,28 +479,21 @@ const api: InternalWidgetAPI = {
 		closeWidget();
 	},
 	restoreWindow() {
-		if (popoutWindow && popoutWindow.closed !== true) {
-			popoutWindow.close();
-			popoutWindow = null;
-		}
+		popoutWindow?.close();
+		popoutWindow = null;
+		pendingPopoutState = undefined;
 		openWidget();
 	},
 
-	openPopout(state: Partial<StoreState>) {
-		closeWidget();
-
-		if (!config.url) {
-			throw new Error('Config.url is not set!');
-		}
-
-		const url = new URL(config.url);
-		url.searchParams.append('mode', 'popout');
-
-		listenForMessageOnce('ready', () => {
-			popoutWindow?.postMessage(formatMessage('syncState', state), '*');
-		});
+	openPopout(state: PopoutState) {
+		const url = new URL(widgetUrl);
+		url.searchParams.set('mode', 'popout');
 
 		popoutWindow = window.open(url, 'livechat-popout', `width=${WIDGET_OPEN_WIDTH}, height=${widgetHeight}, toolbars=no`);
+		if (popoutWindow) {
+			pendingPopoutState = state;
+			closeWidget();
+		}
 	},
 
 	removeWidget() {
@@ -634,52 +628,31 @@ const currentPage: { href: string | null; title: string | null } = {
 	title: null,
 };
 
-function isValidMessage(event: MessageEvent<LivechatMessageEventData<InternalWidgetAPI>>) {
-	if (event.source === event.target) {
-		return false;
-	}
-
-	if (!event.data || typeof event.data !== 'object') {
-		return false;
-	}
-
-	if (!event.data.src || event.data.src !== 'rocketchat') {
-		return false;
-	}
-
-	return true;
-}
-
 function onNewMessage(event: MessageEvent<LivechatMessageEventData<InternalWidgetAPI>>) {
-	if (!isValidMessage(event)) {
+	if (!event.source || event.origin !== widgetUrl.origin || (event.source !== iframe?.contentWindow && event.source !== popoutWindow)) {
+		return;
+	}
+
+	if (event.data?.src !== 'rocketchat') {
 		return;
 	}
 
 	const { fn, args } = event.data;
+	if (typeof fn !== 'string' || !Object.hasOwn(api, fn) || !Array.isArray(args)) {
+		return;
+	}
 
-	if (!Object.hasOwn(api, fn)) {
+	if (event.source === popoutWindow && fn === 'ready') {
+		if (pendingPopoutState) {
+			popoutWindow.postMessage(formatMessage('syncState', pendingPopoutState), widgetUrl.origin);
+			pendingPopoutState = undefined;
+		}
 		return;
 	}
 
 	// There is an existing issue with overload resolution with type union arguments please see https://github.com/microsoft/TypeScript/issues/14107
 	// @ts-expect-error: A spread argument must either have a tuple type or be passed to a rest parameter
 	api[fn](...args);
-}
-
-function listenForMessageOnce<K extends keyof InternalWidgetAPI>(
-	key: K,
-	callback: (data: LivechatMessageEventData<InternalWidgetAPI, K>) => void,
-): void {
-	const listener = (event: MessageEvent<LivechatMessageEventData<InternalWidgetAPI, K>>) => {
-		if (!isValidMessage(event) || event.data.fn !== key) {
-			return;
-		}
-
-		callback(event.data);
-		window.removeEventListener('message', listener);
-	};
-
-	window.addEventListener('message', listener);
 }
 
 const attachMessageListener = () => {
@@ -706,9 +679,9 @@ const init = (url: string) => {
 		return;
 	}
 
-	config.url = trimmedUrl;
+	widgetUrl = new URL(trimmedUrl, document.baseURI);
 
-	createWidget(trimmedUrl);
+	createWidget(widgetUrl.href);
 	attachMessageListener();
 	trackNavigation();
 };

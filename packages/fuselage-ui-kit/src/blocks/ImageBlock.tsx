@@ -2,9 +2,9 @@ import { Box, Skeleton } from '@rocket.chat/fuselage';
 import * as UiKit from '@rocket.chat/ui-kit';
 import { memo, useEffect, useState } from 'react';
 
-import { Image } from './ImageBlock.styles';
 import { useSurfaceType } from '../hooks/useSurfaceType';
 import type { BlockProps } from '../utils/BlockProps';
+import { Image } from './ImageBlock.styles';
 
 const fetchImageState = (img: HTMLImageElement) => {
 	if (!img.complete) {
@@ -68,7 +68,7 @@ const ImageBlock = ({ className, block, surfaceRenderer }: ImageBlockProps) => {
 				)}
 				{loading ? (
 					<Box display='flex' borderRadius='large' overflow='hidden'>
-						<Skeleton variant='rect' width='100%' style={{ aspectRatio: '21 / 9' }} />
+						<Skeleton variant='rect' width='100%' aspectRatio='21 / 9' />
 					</Box>
 				) : (
 					<Image imageUrl={block.imageUrl} width={width} height={height} aria-label={block.altText} />

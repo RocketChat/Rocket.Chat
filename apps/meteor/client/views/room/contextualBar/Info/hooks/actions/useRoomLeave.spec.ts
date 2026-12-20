@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 
-import { useRoomLeave } from './useRoomLeave';
 import { createFakeRoom, createFakeSubscription } from '../../../../../../../tests/mocks/data';
+import { useRoomLeave } from './useRoomLeave';
 
 const mockRoom = createFakeRoom({ _id: 'room1', t: 'c', name: 'room1', fname: 'Room 1' });
 const mockSubscription = createFakeSubscription({ name: 'room1', t: 'c', disableNotifications: false, rid: 'room1' });

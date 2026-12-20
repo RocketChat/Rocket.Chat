@@ -1,21 +1,10 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect, spy } from 'chai';
 
 import type { AppServerOrchestrator } from './orchestrator';
 
 let _disableAppsWithAddonsCallback: typeof import('./disableAppsWithAddonsCallback')._disableAppsWithAddonsCallback;
-
-before(async () => {
-	mock.module('./orchestrator', { exports: {} });
-	mock.module('../../../../server/lib/sendMessagesToAdmins', { exports: { sendMessagesToAdmins: () => undefined } });
-	mock.module('../../../../server/lib/i18n', {
-		exports: {
-			i18n: { t: () => undefined },
-		},
-	});
-	({ _disableAppsWithAddonsCallback } = await import('./disableAppsWithAddonsCallback'));
-});
 
 /**
  * I've used named "empty" functions to spy on as it is easier to
@@ -25,6 +14,19 @@ before(async () => {
  */
 
 describe('disableAppsWithAddonsCallback', () => {
+	before(async () => {
+		mock.module('./orchestrator', { exports: {} });
+		mock.module('../../../../server/lib/sendMessagesToAdmins', { exports: { sendMessagesToAdmins: () => undefined } });
+		mock.module('../../../../server/lib/i18n', {
+			exports: {
+				i18n: { t: () => undefined },
+			},
+		});
+		({ _disableAppsWithAddonsCallback } = await import('./disableAppsWithAddonsCallback'));
+	});
+
+	after(() => mock.restoreAll());
+
 	function sendMessagesToAdmins(): any {
 		return undefined;
 	}

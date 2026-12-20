@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -24,17 +24,19 @@ const hasPermissionStub = sinon.stub();
 
 let closeLivechatRoom: typeof import('./closeLivechatRoom').closeLivechatRoom;
 
-before(async () => {
-	mock.module('./closeRoom', { exports: { default: livechatStub } });
-	mock.module('../authorization/hasPermission', {
-		exports: {
-			hasPermissionAsync: hasPermissionStub,
-		},
-	});
-	({ closeLivechatRoom } = await import('./closeLivechatRoom'));
-});
-
 describe('closeLivechatRoom', () => {
+	before(async () => {
+		mock.module('./closeRoom', { exports: { default: livechatStub } });
+		mock.module('../authorization/hasPermission', {
+			exports: {
+				hasPermissionAsync: hasPermissionStub,
+			},
+		});
+		({ closeLivechatRoom } = await import('./closeLivechatRoom'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const user = createFakeUser();
 	const room = createFakeRoom({ t: 'l', open: true });
 	const subscription = createFakeSubscription({ rid: room._id, u: { username: user.username, _id: user._id } });

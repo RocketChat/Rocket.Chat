@@ -1,5 +1,4 @@
 import {
-	Box,
 	Button,
 	ButtonGroup,
 	Field,
@@ -22,13 +21,13 @@ import { useId } from 'react';
 import { Controller, useForm, useFormState, useWatch } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 
-import UserPresenceConfirmModal from './UserPresenceConfirmModal';
+import UserAutoCompleteMultiple from '../../../components/UserAutoCompleteMultiple';
+import { USER_STATUS_TEXT_MAX_LENGTH } from '../../../lib/constants';
 import { useApplyUserPresenceRules } from './useApplyUserPresenceRules';
 import type { ManagedPresenceUser } from './useManagedPresenceUsers';
 import { hasAdminStatusRules } from './useManagedPresenceUsers';
 import { useResetUserPresenceRules } from './useResetUserPresenceRules';
-import UserAutoCompleteMultiple from '../../../components/UserAutoCompleteMultiple';
-import { USER_STATUS_TEXT_MAX_LENGTH } from '../../../lib/constants';
+import UserPresenceConfirmModal from './UserPresenceConfirmModal';
 
 type UserPresenceEditorFormValues = {
 	username: string;
@@ -113,11 +112,7 @@ const UserPresenceEditorForm = ({ user, defaultUsername, onClose }: UserPresence
 				<UserPresenceConfirmModal
 					title={t('Replace_user_status_settings')}
 					description={
-						<Trans
-							i18nKey='Replace_user_status_settings_description'
-							values={{ name: username }}
-							components={{ bold: <Box is='span' fontWeight='bold' /> }}
-						/>
+						<Trans i18nKey='Replace_user_status_settings_description' values={{ name: username }} components={{ bold: <strong /> }} />
 					}
 					confirmText={t('Replace')}
 					onConfirm={apply}

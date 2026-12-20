@@ -49,5 +49,5 @@
 	@if map.has-key(palette.$light, button-font-#{$type}) {
 		@return -color(button-font-#{$type});
 	}
-	@error "Unknown button type #{$type}.";
+	@error 'Unknown button type #{$type}.';
 }

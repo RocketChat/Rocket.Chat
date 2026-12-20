@@ -2,10 +2,10 @@ import { FieldGroup, Accordion, AccordionItem } from '@rocket.chat/fuselage';
 import { useRouteParameter } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 
-import AppSetting from './AppSetting';
 import ContentColumn from '../../../../../components/ContentColumn';
 import type { ISettings } from '../../../definitions/ISettings';
 import { useAppTranslation } from '../../../hooks/useAppTranslation';
+import AppSetting from './AppSetting';
 
 export type AppSettingsProps = { settings: ISettings };
 

@@ -1,8 +1,7 @@
 import { cronJobs } from '@rocket.chat/cron';
-import { logger, scrubForLog } from '@rocket.chat/exchange';
+import { logger, runContactSync, scrubForLog } from '@rocket.chat/exchange';
 import { isValidCron } from 'cron-validator';
 
-import { runContactSync } from './runContactSync';
 import { settings } from '../../../../../../server/settings';
 
 export const CONTACT_SYNC_JOB = 'Exchange_Contacts_Sync';

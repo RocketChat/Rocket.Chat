@@ -2,13 +2,13 @@ import type { OAuthConfiguration } from '@rocket.chat/core-typings';
 import passport from 'passport';
 import type { DoneCallback, Profile } from 'passport';
 
+import { oAuthRouter } from '../../configuration/configurePassport';
+import { settings } from '../../settings';
+import { CustomOAuthStrategy } from '../auth-providers/custom-oauth/customOAuth';
 import { allowPassportOAuthMiddleware } from './allowPassportOAuthMiddleware';
 import { passportOAuthCallback, passportOAuthErrorCallback } from './passportOAuthCallback';
 import { removeOAuthRoutes } from './removeOAuthRoutes';
 import { verifyFunction } from './verifyFunction';
-import { oAuthRouter } from '../../configuration/configurePassport';
-import { settings } from '../../settings';
-import { CustomOAuthStrategy } from '../auth-providers/custom-oauth/customOAuth';
 
 export const addPassportCustomOAuth = (
 	serviceName: string,

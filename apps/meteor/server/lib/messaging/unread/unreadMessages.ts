@@ -2,8 +2,8 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMessage, IRoom } from '@rocket.chat/core-typings';
 import { Messages, Subscriptions } from '@rocket.chat/models';
 
-import logger from './logger';
 import { notifyOnSubscriptionChangedByRoomIdAndUserId } from '../../notifyListener';
+import logger from './logger';
 
 export const unreadMessages = async (userId: string, firstUnreadMessage?: Pick<IMessage, '_id'>, room?: IRoom['_id']): Promise<void> => {
 	if (room && typeof room === 'string') {

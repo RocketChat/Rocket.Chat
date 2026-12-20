@@ -116,6 +116,7 @@ export type StatusBackgroundColors = keyof typeof statusBackgroundColors;
 
 export const statusColors = {
 	'status-font-on-info': new Var('status-font-on-info', statusTokens['font-on-info']),
+	'status-font-on-primary': new Var('status-font-on-primary', statusTokens['font-on-primary']),
 	'status-font-on-success': new Var('status-font-on-success', statusTokens['font-on-success']),
 	'status-font-on-warning': new Var('status-font-on-warning', statusTokens['font-on-warning']),
 	'status-font-on-warning-2': new Var('status-font-on-warning-2', statusTokens['font-on-warning-2']),

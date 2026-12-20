@@ -2,9 +2,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import UserInfoZoomableAvatar from './UserInfoZoomableAvatar';
 import type { ImageGalleryComponentProps } from '../ImageGalleryContext';
 import { ImageGalleryContext } from '../ImageGalleryContext';
+import UserInfoZoomableAvatar from './UserInfoZoomableAvatar';
 
 const Gallery = ({ images, onClose }: ImageGalleryComponentProps) => (
 	<div role='dialog' aria-label={images[0].description}>

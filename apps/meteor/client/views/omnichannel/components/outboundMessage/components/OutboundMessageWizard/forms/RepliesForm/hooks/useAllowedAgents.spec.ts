@@ -1,9 +1,9 @@
 import type { ILivechatDepartmentAgents, IUser, Serialized } from '@rocket.chat/core-typings';
 import { renderHook } from '@testing-library/react';
 
-import { useAllowedAgents } from './useAllowedAgents';
 import { createFakeUser } from '../../../../../../../../../../tests/mocks/data';
 import { getAgentDerivedFromUser } from '../utils/getAgentDerivedFromUser';
+import { useAllowedAgents } from './useAllowedAgents';
 
 jest.mock('../utils/getAgentDerivedFromUser', () => ({
 	getAgentDerivedFromUser: jest.fn(),

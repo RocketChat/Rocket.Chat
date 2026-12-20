@@ -1,6 +1,6 @@
+import { useCallPins, useCallState } from './context.js';
 import ParticipantPin from './ParticipantPin.js';
 import ScreenPin from './ScreenPin.js';
-import { useCallPins, useCallState } from './context.js';
 
 export type CallMemberPinsProps = {
 	memberId: string;

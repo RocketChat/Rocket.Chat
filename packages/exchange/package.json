@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/exchange",
-	"version": "0.1.0-rc.0",
+	"version": "0.1.0",
 	"private": true,
 	"description": "Server-to-server Exchange connection: Microsoft Graph and EWS providers behind one interface",
 	"main": "./dist/index.js",
@@ -8,10 +8,14 @@
 	"scripts": {
 		"build": "rm -rf dist && tsc -p tsconfig.build.json",
 		"dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
-		"test": "TZ=UTC jest",
-		"testunit": "TZ=UTC jest",
+		".testunit:jest": "TZ=UTC jest",
+		".testunit:node": "TZ=UTC node --test --experimental-test-module-mocks --require tsx --require ./tests/setup/chaiPlugins.ts 'src/**/*.test.ts'",
+		"test": "yarn .testunit:jest && yarn .testunit:node",
+		"testunit": "yarn .testunit:jest && yarn .testunit:node",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
@@ -25,12 +29,22 @@
 		"@rocket.chat/server-fetch": "workspace:^",
 		"@rocket.chat/tools": "workspace:^",
 		"@xmldom/xmldom": "~0.8.15",
+		"google-libphonenumber": "^3.2.49",
 		"mongodb": "6.16.0"
 	},
 	"devDependencies": {
 		"@rocket.chat/jest-presets": "workspace:~",
 		"@rocket.chat/tsconfig": "workspace:*",
+		"@types/chai": "~4.3.20",
+		"@types/chai-as-promised": "^7.1.8",
+		"@types/google-libphonenumber": "^7.4.31",
+		"@types/node": "~26.6.12",
+		"@types/sinon": "^10.0.20",
+		"chai": "^4.5.0",
+		"chai-as-promised": "^7.1.2",
 		"jest": "~30.5.2",
+		"sinon": "^19.0.5",
+		"tsx": "~4.22.5",
 		"typescript": "~7.0.2"
 	},
 	"volta": {

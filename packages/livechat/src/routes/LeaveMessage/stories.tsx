@@ -1,8 +1,8 @@
 import type { Meta, StoryFn } from '@storybook/preact';
 
+import { screenDecorator } from '../../../.storybook/helpers';
 import type { LeaveMessageProps } from './index';
 import LeaveMessage from './index';
-import { screenDecorator } from '../../../.storybook/helpers';
 
 export default {
 	title: 'Routes/Leave a message',

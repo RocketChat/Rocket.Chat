@@ -7,9 +7,9 @@ import {
 } from '@rocket.chat/core-typings';
 
 import { useLivechatInquiryStore } from '../../hooks/useLivechatInquiryStore';
-import { sdk } from '../SDKClient';
 import { queryClient } from '../queryClient';
 import { roomsQueryKeys } from '../queryKeys';
+import { sdk } from '../SDKClient';
 import { settings } from '../settings';
 import { dispatchToastMessage } from '../toast';
 import { mapMessageFromApi } from '../utils/mapMessageFromApi';

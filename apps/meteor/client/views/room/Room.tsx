@@ -6,20 +6,20 @@ import { useMediaCallOpenRoomTracker } from '@rocket.chat/ui-voip';
 import { createElement, lazy, memo, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ClassificationBanner from './ClassificationBanner';
-import RoomE2EESetup from './E2EESetup/RoomE2EESetup';
-import Header from './Header';
-import MessageHighlightProvider from './MessageList/providers/MessageHighlightProvider';
-import RoomInvite from './RoomInvite';
+import ReportableErrorBoundary from '../../components/ErrorReport/ReportableErrorBoundary';
 import MediaCallRoom from './body/MediaCallRoom';
 import RoomBody from './body/RoomBody';
+import ClassificationBanner from './ClassificationBanner';
 import { useRoom, useRoomSubscription } from './contexts/RoomContext';
+import RoomE2EESetup from './E2EESetup/RoomE2EESetup';
+import Header from './Header';
 import { useAppsContextualBar } from './hooks/useAppsContextualBar';
 import RoomLayout from './layout/RoomLayout';
+import MessageHighlightProvider from './MessageList/providers/MessageHighlightProvider';
 import ChatProvider from './providers/ChatProvider';
 import { DateListProvider } from './providers/DateListProvider';
 import { SelectedMessagesProvider } from './providers/SelectedMessagesProvider';
-import ReportableErrorBoundary from '../../components/ErrorReport/ReportableErrorBoundary';
+import RoomInvite from './RoomInvite';
 
 const UiKitContextualBar = lazy(() => import('./contextualBar/uikit/UiKitContextualBar'));
 

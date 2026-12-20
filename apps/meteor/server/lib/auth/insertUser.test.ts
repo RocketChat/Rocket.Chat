@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -9,7 +9,7 @@ const Users = {
 	findOneById: sinon.stub(),
 	findOneByRoleAndType: sinon.stub(),
 };
-const Roles = { findUsersInRole: sinon.stub() };
+const getUsersInRole = sinon.stub();
 const Settings = { updateValueById: sinon.stub() };
 
 const settingValues = new Map<string, unknown>();
@@ -27,48 +27,50 @@ const triggerEvent = sinon.stub();
 
 let insertUser: any;
 
-before(async () => {
-	mock.module('@rocket.chat/apps', {
-		exports: {
-			Apps: { self: { triggerEvent, getRocketChatLogger: () => ({ error: sinon.stub() }) } },
-			AppEvents: { IPostUserCreated: 'IPostUserCreated' },
-		},
-	});
-	mock.module('./accountEmails', {
-		exports: {
-			getUserToActivateEmail: (options: { name?: string; email?: string }) => ({
-				subject: 'Activate',
-				html: `${options.name} ${options.email}`,
-			}),
-		},
-	});
-	mock.module('../../services/user/lib/getNewUserRoles', { exports: { getNewUserRoles } });
-	mock.module('../../settings', { exports: { settings: { get: (key: string) => settingValues.get(key) } } });
-	mock.module('../auth-providers/custom-oauth/customOAuth', { exports: { applyCustomOAuthUserFields } });
-	mock.module('../callbacks', { exports: { callbacks: { run: runCallback } } });
-	mock.module('../callbacks/beforeCreateUserCallback', { exports: { beforeCreateUserCallback: { run: runBeforeCreateUser } } });
-	mock.module('../notifications/email/api', { exports: { send: sendEmail } });
-	mock.module('../notifyListener', { exports: { notifyOnSettingChangedById } });
-	mock.module('../roles/addUserRoles', { exports: { addUserRolesAsync } });
-	mock.module('../rooms/joinDefaultChannels', { exports: { joinDefaultChannels } });
-	mock.module('../users/getAvatarSuggestionForUser', { exports: { getAvatarSuggestionForUser } });
-	mock.module('../users/setUserAvatar', { exports: { setAvatarFromServiceWithValidation } });
-	({ insertUser } = await import('./insertUser'));
-});
-
 const insertedUser = () => Users.insertOne.firstCall.args[0];
 
 describe('insertUser', () => {
+	before(async () => {
+		mock.module('@rocket.chat/apps', {
+			exports: {
+				Apps: { self: { isLoaded: () => true, triggerEvent, getRocketChatLogger: () => ({ error: sinon.stub() }) } },
+				AppEvents: { IPostUserCreated: 'IPostUserCreated' },
+			},
+		});
+		mock.module('./accountEmails', {
+			exports: {
+				getUserToActivateEmail: (options: { name?: string; email?: string }) => ({
+					subject: 'Activate',
+					html: `${options.name} ${options.email}`,
+				}),
+			},
+		});
+		mock.module('../../services/user/lib/getNewUserRoles', { exports: { getNewUserRoles } });
+		mock.module('../../settings', { exports: { settings: { get: (key: string) => settingValues.get(key) } } });
+		mock.module('../auth-providers/custom-oauth/customOAuth', { exports: { applyCustomOAuthUserFields } });
+		mock.module('../callbacks', { exports: { callbacks: { run: runCallback } } });
+		mock.module('../callbacks/beforeCreateUserCallback', { exports: { beforeCreateUserCallback: { run: runBeforeCreateUser } } });
+		mock.module('../notifications/email/api', { exports: { send: sendEmail } });
+		mock.module('../notifyListener', { exports: { notifyOnSettingChangedById } });
+		mock.module('../roles/addUserRoles', { exports: { addUserRolesAsync } });
+		mock.module('../authorization/getUsersInRole', { exports: { getUsersInRole } });
+		mock.module('../rooms/joinDefaultChannels', { exports: { joinDefaultChannels } });
+		mock.module('../users/getAvatarSuggestionForUser', { exports: { getAvatarSuggestionForUser } });
+		mock.module('../users/setUserAvatar', { exports: { setAvatarFromServiceWithValidation } });
+		({ insertUser } = await import('./insertUser'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', Users);
-		mockModel('Roles', Roles);
 		mockModel('Settings', Settings);
 	});
 
 	beforeEach(() => {
 		for (const stub of [
 			...Object.values(Users),
-			...Object.values(Roles),
+			getUsersInRole,
 			...Object.values(Settings),
 			getNewUserRoles,
 			applyCustomOAuthUserFields,
@@ -181,7 +183,7 @@ describe('insertUser', () => {
 
 	it('should leave users pending approval and email the admins when approval is manual', async () => {
 		settingValues.set('Accounts_ManuallyApproveNewUsers', true);
-		Roles.findUsersInRole.resolves([{ name: 'Admin', emails: [{ address: 'admin@example.com' }] }]);
+		getUsersInRole.resolves([{ name: 'Admin', emails: [{ address: 'admin@example.com' }] }]);
 
 		await insertUser({ reason: 'hi' }, { username: 'alice', emails: [{ address: 'alice@example.com', verified: false }] });
 
@@ -198,7 +200,7 @@ describe('insertUser', () => {
 
 		await insertUser({ skipAdminEmail: true }, { username: 'alice' });
 
-		sinon.assert.notCalled(Roles.findUsersInRole);
+		sinon.assert.notCalled(getUsersInRole);
 		sinon.assert.notCalled(sendEmail);
 	});
 

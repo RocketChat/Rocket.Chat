@@ -5,12 +5,12 @@ import { Subscriptions, Users, Settings, LivechatContacts } from '@rocket.chat/m
 import { wrapExceptions } from '@rocket.chat/tools';
 import moment from 'moment';
 
-import { getAppCount } from './lib/getAppCount';
 import { callbacks } from '../../../../server/lib/callbacks';
 import { syncWorkspace } from '../../../../server/lib/cloud/syncWorkspace';
 import { SystemLogger } from '../../../../server/lib/logger/system';
 import { notifyOnSettingChangedById } from '../../../../server/lib/notifyListener';
 import { settings } from '../../../../server/settings';
+import { getAppCount } from './lib/getAppCount';
 
 const applyStartupLicense = async (): Promise<void> => {
 	// Licenses can't be validated before the workspace URL is known; set it explicitly
@@ -45,7 +45,7 @@ export const startLicense = async () => {
 
 	License.onRemoveLicense(async () => {
 		if ((await Settings.updateValueById('Enterprise_License', '')).modifiedCount) {
-			void notifyOnSettingChangedById('Enterprise_License_Status');
+			void notifyOnSettingChangedById('Enterprise_License');
 		}
 
 		if ((await Settings.updateValueById('Enterprise_License_Status', 'Invalid')).modifiedCount) {

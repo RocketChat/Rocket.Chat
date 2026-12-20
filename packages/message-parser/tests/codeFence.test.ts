@@ -1,5 +1,5 @@
-import { paragraph, plain, codeLine, code, lineBreak } from './helpers.js';
 import { parse } from '../src/index.js';
+import { paragraph, plain, codeLine, code, lineBreak } from './helpers.js';
 
 const multiply = <T>(a: number, element: T): Array<T> => Array.from({ length: a }, () => element);
 

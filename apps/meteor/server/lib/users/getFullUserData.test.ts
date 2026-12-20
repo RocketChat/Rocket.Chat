@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -19,27 +19,29 @@ let defaultFields: any;
 let fullFields: any;
 let defaultFieldsWithoutAbac: any;
 
-before(async () => {
-	mock.module('@rocket.chat/logger', {
-		exports: {
-			Logger: class {
-				warn = loggerWarn;
-			},
-		},
-	});
-	mock.module('../../settings', { exports: { settings: { get: settingsGet, watch: settingsWatch } } });
-	mock.module('../authorization/hasPermission', { exports: { hasPermissionAsync } });
-	mock.module('../statusVisibility/hiddenUsers', { exports: { getUsersHiddenFrom, redactHiddenUser } });
-	mock.module('../statusVisibility/resolveUsers', { exports: { resolveUsersByIds } });
-	mock.module('../statusVisibility/settings', { exports: { isAdminHidingAllowed, isUserHidingAllowed } });
-	({ getFullUserDataByUniqueSearchTerm, defaultFields, fullFields } = await import('./getFullUserData'));
-	const { abacAttributes: _abac, ...withoutAbac } = defaultFields;
-	defaultFieldsWithoutAbac = withoutAbac;
-});
-
 const setCustomFieldsSetting = (value: string) => settingsWatch.firstCall.args[1](value);
 
 describe('getFullUserDataByUniqueSearchTerm', () => {
+	before(async () => {
+		mock.module('@rocket.chat/logger', {
+			exports: {
+				Logger: class {
+					warn = loggerWarn;
+				},
+			},
+		});
+		mock.module('../../settings', { exports: { settings: { get: settingsGet, watch: settingsWatch } } });
+		mock.module('../authorization/hasPermission', { exports: { hasPermissionAsync } });
+		mock.module('../statusVisibility/hiddenUsers', { exports: { getUsersHiddenFrom, redactHiddenUser } });
+		mock.module('../statusVisibility/resolveUsers', { exports: { resolveUsersByIds } });
+		mock.module('../statusVisibility/settings', { exports: { isAdminHidingAllowed, isUserHidingAllowed } });
+		({ getFullUserDataByUniqueSearchTerm, defaultFields, fullFields } = await import('./getFullUserData'));
+		const { abacAttributes: _abac, ...withoutAbac } = defaultFields;
+		defaultFieldsWithoutAbac = withoutAbac;
+	});
+
+	after(() => mock.restoreAll());
+
 	let Users: Record<string, sinon.SinonStub>;
 
 	const caller = {
@@ -101,13 +103,21 @@ describe('getFullUserDataByUniqueSearchTerm', () => {
 		] as const
 	).forEach(([searchType, searchValue, finder]) => {
 		it(`treats a ${searchType} search matching the caller as a search for itself`, async () => {
+			Users[finder].resolves({ _id: 'caller' });
+
 			const result = await getFullUserDataByUniqueSearchTerm('caller', searchValue, searchType);
 
 			expect(Users[finder].calledOnceWith(searchValue, { projection: { ...defaultFieldsWithoutAbac, ...fullFields, services: 1 } })).to.be
 				.true;
-			expect(result).to.deep.equal({ _id: 'target', canViewAllInfo: true });
+			expect(result).to.deep.equal({ _id: 'caller', canViewAllInfo: true });
 			expect(getUsersHiddenFrom.called).to.be.false;
 			expect(redactHiddenUser.called).to.be.false;
+		});
+
+		it(`returns null for a ${searchType} search matching the caller when the record found belongs to another user`, async () => {
+			Users[finder].resolves({ _id: 'target', services: { password: { bcrypt: 'hash' } } });
+
+			expect(await getFullUserDataByUniqueSearchTerm('caller', searchValue, searchType)).to.be.null;
 		});
 	});
 

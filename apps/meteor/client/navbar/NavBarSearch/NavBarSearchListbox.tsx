@@ -7,12 +7,12 @@ import { useRef } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import ResultsLiveRegion from '../../components/ResultsLiveRegion';
+import { useSyncSearchOptions } from './hooks/useSearchActiveOption';
+import { useSearchItems } from './hooks/useSearchItems';
 import NavBarSearchItemSkeleton from './NavBarSearchItemSkeleton';
 import NavBarSearchNoResults from './NavBarSearchNoResults';
 import NavBarSearchRow from './NavBarSearchRow';
-import { useSyncSearchOptions } from './hooks/useSearchActiveOption';
-import { useSearchItems } from './hooks/useSearchItems';
-import ResultsLiveRegion from '../../components/ResultsLiveRegion';
 
 export type NavBarSearchListBoxProps = {
 	state: OverlayTriggerState;

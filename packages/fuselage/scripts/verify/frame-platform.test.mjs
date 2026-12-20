@@ -6,10 +6,10 @@ import { test } from 'node:test';
 
 import { checkFrame, checkFrames } from './frame-platform.mjs';
 
-const frame = (body) => `import { styled, View } from '@tamagui/web';\n${body}\nexport const Frame = styled(View, { name: 'Frame' });\n`;
+const frame = (body) => `import { styled, View } from '@tamagui/core';\n${body}\nexport const Frame = styled(View, { name: 'Frame' });\n`;
 
 test('a frame without DOM imports or types passes', () => {
-	assert.deepEqual(checkFrame(frame("import type { ViewProps } from '@tamagui/web';")), []);
+	assert.deepEqual(checkFrame(frame("import type { ViewProps } from '@tamagui/core';")), []);
 });
 
 test('a frame that imports react-dom fails', () => {

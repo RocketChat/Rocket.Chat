@@ -3,8 +3,6 @@ import { ExternalLink, useHasLicenseModule } from '@rocket.chat/ui-client';
 import DOMPurify from 'dompurify';
 import { useTranslation } from 'react-i18next';
 
-import AppDetailsAPIs from './AppDetailsAPIs';
-import { normalizeUrl } from './normalizeUrl';
 import ContentColumn from '../../../../../components/ContentColumn';
 import RichContent from '../../../../../components/RichContent';
 import { useExternalLink } from '../../../../../hooks/useExternalLink';
@@ -14,6 +12,8 @@ import type { AppInfo } from '../../../definitions/AppInfo';
 import { purifyOptions } from '../../../lib/purifyOptions';
 import AppDetailsTabContent from '../../layout/AppDetailsTabContent';
 import AppInfoSection from '../../layout/AppInfoSection';
+import AppDetailsAPIs from './AppDetailsAPIs';
+import { normalizeUrl } from './normalizeUrl';
 
 export type AppDetailsProps = {
 	app: AppInfo;

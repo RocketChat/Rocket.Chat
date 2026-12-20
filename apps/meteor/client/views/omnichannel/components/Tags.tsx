@@ -1,13 +1,14 @@
-import { Box, TextInput, Chip, Button, FieldLabel, FieldRow, Stack } from '@rocket.chat/fuselage';
+import { TextInput, Chip, Button, FieldLabel, FieldRow, Stack } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import type { ChangeEvent } from 'react';
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import ChipList from '../../../components/ChipList';
 import { CurrentChatTags } from '../additionalForms';
-import { FormSkeleton } from './FormSkeleton';
 import { useLivechatTags } from '../hooks/useLivechatTags';
+import { FormSkeleton } from './layout/FormSkeleton';
 
 export type TagsProps = {
 	tags?: string[];
@@ -104,13 +105,13 @@ const Tags = ({ tags = [], handler, error, tagRequired, department }: TagsProps)
 
 			{customTags.length > 0 && (
 				<FieldRow>
-					<Box display='flex' alignItems='center' minWidth={0} gap={8} paddingInlineEnd={8}>
+					<ChipList>
 						{customTags?.map((tag, i) => (
 							<Chip key={i} onClick={(): void => removeTag(tag)}>
 								{tag}
 							</Chip>
 						))}
-					</Box>
+					</ChipList>
 				</FieldRow>
 			)}
 		</>

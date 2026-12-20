@@ -1,5 +1,5 @@
-import type { ChatAPI } from './chats/ChatAPI';
 import { clearHighlightMessage } from '../views/room/MessageList/providers/messageHighlightSubscription';
+import type { ChatAPI } from './chats/ChatAPI';
 
 export class CurrentEditingMessage {
 	private lock = false;

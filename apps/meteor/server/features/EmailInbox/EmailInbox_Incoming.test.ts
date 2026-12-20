@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { OmnichannelSourceType } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -18,22 +18,6 @@ const notifyOnMessageChange = sinon.stub();
 const fileStore = { insert: sinon.stub() };
 
 let onEmailReceived: any;
-
-before(async () => {
-	mock.module('@rocket.chat/omni-core', { exports: { registerGuest } });
-	mock.module('./logger', { exports: { logger: { info: sinon.stub(), debug: sinon.stub(), error: sinon.stub() } } });
-	mock.module('../../lib/media/file-upload', {
-		exports: {
-			FileUpload: { getStore: () => fileStore, getPath: (path: string) => `/file-upload/${path}` },
-		},
-	});
-	mock.module('../../lib/notifyListener', { exports: { notifyOnMessageChange } });
-	mock.module('../../lib/omnichannel/QueueManager', { exports: { QueueManager: { unarchiveRoom } } });
-	mock.module('../../lib/omnichannel/departmentsLib', { exports: { setDepartmentForGuest } });
-	mock.module('../../lib/omnichannel/messages', { exports: { sendMessage } });
-	mock.module('../../settings', { exports: { settings: { get: sinon.stub() } } });
-	({ onEmailReceived } = await import('./EmailInbox_Incoming'));
-});
 
 const guest = { _id: 'visitor1', token: 'visitor-token', department: 'sales' };
 
@@ -62,6 +46,24 @@ const flush = () => new Promise(setImmediate);
 const sentMessage = () => sendMessage.firstCall.args[0];
 
 describe('onEmailReceived', () => {
+	before(async () => {
+		mock.module('@rocket.chat/omni-core', { exports: { registerGuest } });
+		mock.module('./logger', { exports: { logger: { info: sinon.stub(), debug: sinon.stub(), error: sinon.stub() } } });
+		mock.module('../../lib/media/file-upload', {
+			exports: {
+				FileUpload: { getStore: () => fileStore, getPath: (path: string) => `/file-upload/${path}` },
+			},
+		});
+		mock.module('../../lib/notifyListener', { exports: { notifyOnMessageChange } });
+		mock.module('../../lib/omnichannel/QueueManager', { exports: { QueueManager: { unarchiveRoom } } });
+		mock.module('../../lib/omnichannel/departmentsLib', { exports: { setDepartmentForGuest } });
+		mock.module('../../lib/omnichannel/messages', { exports: { sendMessage } });
+		mock.module('../../settings', { exports: { settings: { get: sinon.stub() } } });
+		({ onEmailReceived } = await import('./EmailInbox_Incoming'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LivechatVisitors', models.LivechatVisitors);
 		mockModel('LivechatRooms', models.LivechatRooms);

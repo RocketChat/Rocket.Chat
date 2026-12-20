@@ -5,9 +5,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 import { userEvent } from 'storybook/test';
 
-import RecipientStep from './RecipientStep';
 import { createFakeContact, createFakeContactChannel, createFakeContactWithManagerData } from '../../../../../../../../tests/mocks/data';
 import { createFakeOutboundTemplate, createFakeProviderMetadata } from '../../../../../../../../tests/mocks/data/outbound-message';
+import RecipientStep from './RecipientStep';
 
 const steps = new StepsLinkedList([
 	{ id: 'test-step-1', title: 'Test Step 1' },

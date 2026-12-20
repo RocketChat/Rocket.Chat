@@ -2,9 +2,9 @@ import type { IMessage, IRoom, ISubscription, IE2EEMessage, IUpload } from '@roc
 import type { IActionManager } from '@rocket.chat/ui-contexts';
 import type { RefObject } from 'react';
 
-import type { Upload, EncryptedFile } from './Upload';
-import type { ReadStateManager } from './readStateManager';
 import type { FormattingButton } from '../messageBoxFormatting';
+import type { ReadStateManager } from './readStateManager';
+import type { Upload, EncryptedFile } from './Upload';
 
 type Subscribable<T> = {
 	get(): T;
@@ -21,6 +21,7 @@ export type ComposerAPI = {
 			selection?:
 				| { readonly start?: number; readonly end?: number }
 				| ((previous: { readonly start: number; readonly end: number }) => { readonly start?: number; readonly end?: number });
+			skipFocus?: boolean;
 		},
 	): void;
 	wrapSelection(pattern: string): {

@@ -430,8 +430,9 @@ InlineItemAlphaOrColor
 // Remaining: non-ASCII, rare punct not dispatched above
 InlineItemNonAlphaSlowPath
   = AutolinkedEmail
-  / AutolinkedURL
   / InlineEmoji
+  / AutolinkedURL
+  / ChannelMention
   / PlainRun
 
 /**
@@ -584,7 +585,7 @@ AutolinkedEmail = &("mailto:"? [^ \t\r\n@]+ "@") e:Email { return autoEmail(e); 
 PlainUnderscoreThenDomain = "_" d:DomainName &(EndOfLine / !. / [^\x5F]) { return plain('_' + d); }
 
 // Guard: only attempt URL parse if :// or . exists ahead on this line
-AutolinkedURL = &([^ \t\r\n:./@]* ("://" / ".")) u:AutoLinkURL { return autoLink(u, options.customDomains); }
+AutolinkedURL = &(![\p{P}]u [^ \t\r\n:./@]* ("://" / ".")) u:AutoLinkURL { return autoLink(u, options.customDomains); }
 
 AutoLinkURL
   = head:($(URLScheme URLAuthority) / $(URLAuthorityHost)) tail:$(AutoLinkURLBody*) { return head + tail; }
@@ -731,7 +732,7 @@ UserMention
   / UserMentionDirect
 
 ChannelMention
-  = t:Text "#" channel:AlphaNumericChar {
+  = t:Text "#" channel:$(AlphaNumericChar ([-_.]+ AlphaNumericChar / AlphaNumericChar)*) {
       return reducePlainTexts([t, plain('#' + channel)])[0];
     }
   / "#" channel:UTF8NamesValidation { return mentionChannel(channel); }

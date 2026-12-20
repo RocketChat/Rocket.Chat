@@ -84,7 +84,7 @@ Every category is available as `dist/<category>.json`, `dist/<category>.d.json.t
 | `border`       | `radius` (`none`, `default`, `small`, `medium`, `large`, `extra-large`, `full`) and `width` (`none`, `default`, `medium`, `large`, `extra-large`).                     |
 | `spacing`      | The spacing scale for margins, paddings and gaps: `x4`, `x8`, `x12`, `x16`, `x20`, `x24`, `x32` and `x40`. The SCSS map holds them in `px`.                            |
 | `size`         | The size scale for widths and heights: `x1`, `x2`, the multiples of 4 from `x4` to `x64`, and the icon steps `x15`, `x18` and `x22`. The SCSS map holds them in `rem`. |
-| `zIndex`       | Stacking layers: `raised` (1), `overlap` (2), `sticky` (10) and `overlay` (100).                                                                                       |
+| `zIndex`       | Stacking layers: `raised` (1), `overlap` (2), `sticky` (10) and `overlay` (100); and the planes of a drag, above the other layer tokens: `dropTarget` (9996), `dragShield` (9997), `dragPreview` (9999) and `dropIndicator` (10000). |
 
 `surface`, `font`, `stroke`, `status`, `statusBullet`, `badge`, `button` and `shadow` are split by theme: `light`, `dark` and `high-contrast`.
 

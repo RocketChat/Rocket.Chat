@@ -1,12 +1,10 @@
 import { hashPassword } from '@rocket.chat/account-utils';
-import { ClientSafeError } from '@rocket.chat/core-services';
+import { Authorization, ClientSafeError } from '@rocket.chat/core-services';
 import { UserStatus, type IUser } from '@rocket.chat/core-typings';
-import { Settings, Rooms, Users, Roles } from '@rocket.chat/models';
+import { Settings, Rooms, Users } from '@rocket.chat/models';
 import { validateEmail } from '@rocket.chat/tools';
 import colors from 'colors/safe';
-import { Meteor } from 'meteor/meteor';
 
-import { addCallHistoryTestData } from './callHistoryTestData';
 import { FileUpload } from '../lib/media/file-upload';
 import { notifyOnSettingChangedById } from '../lib/notifyListener';
 import { readPrivateAsset } from '../lib/privateAssets';
@@ -14,10 +12,11 @@ import { addUserRolesAsync } from '../lib/roles/addUserRoles';
 import { addUserToDefaultChannels } from '../lib/rooms/addUserToDefaultChannels';
 import { checkUsernameAvailability } from '../lib/users/checkUsernameAvailability';
 import { settings } from '../settings';
+import { addCallHistoryTestData } from './callHistoryTestData';
 
 export async function insertAdminUserFromEnv() {
 	if (process.env.ADMIN_PASS) {
-		if ((await Roles.countUsersInRole('admin')) === 0) {
+		if ((await Authorization.countUsersInRole('admin')) === 0) {
 			const adminUser: Partial<IUser> = {
 				name: process.env.ADMIN_NAME || 'Administrator',
 				username: 'admin',
@@ -86,36 +85,6 @@ export async function insertAdminUserFromEnv() {
 }
 
 export const insertInitialData = async (): Promise<void> => {
-	const dynamicImport = {
-		'dynamic-import': {
-			useLocationOrigin: true,
-		},
-	};
-
-	if (!Meteor.settings) {
-		Meteor.settings = {
-			public: {
-				packages: {
-					'dynamic-import': dynamicImport,
-				},
-			},
-		};
-	}
-
-	if (!Meteor.settings.public) {
-		Meteor.settings.public = {
-			packages: {
-				'dynamic-import': dynamicImport,
-			},
-		};
-	}
-
-	if (!Meteor.settings.public.packages) {
-		Meteor.settings.public.packages = dynamicImport;
-	}
-
-	Meteor.settings.public.packages['dynamic-import'] = dynamicImport['dynamic-import'];
-
 	if (!settings.get('Initial_Channel_Created')) {
 		if (!(await Rooms.findOneById('GENERAL', { projection: { _id: 1 } }))) {
 			await Rooms.createWithIdTypeAndNameIfNotExists('GENERAL', 'c', 'general', { default: true });
@@ -186,7 +155,7 @@ export const insertInitialData = async (): Promise<void> => {
 		}
 	}
 
-	if ((await Roles.countUsersInRole('admin')) === 0) {
+	if ((await Authorization.countUsersInRole('admin')) === 0) {
 		const oldestUser = await Users.getOldest({ projection: { _id: 1, username: 1, name: 1 } });
 
 		if (oldestUser) {
@@ -195,7 +164,7 @@ export const insertInitialData = async (): Promise<void> => {
 		}
 	}
 
-	if ((await Roles.countUsersInRole('admin')) !== 0) {
+	if ((await Authorization.countUsersInRole('admin')) !== 0) {
 		if (settings.get('Show_Setup_Wizard') === 'pending') {
 			console.log('Setting Setup Wizard to "in_progress" because, at least, one admin was found');
 

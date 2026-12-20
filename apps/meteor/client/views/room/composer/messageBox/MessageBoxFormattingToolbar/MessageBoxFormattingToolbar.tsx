@@ -2,12 +2,12 @@ import { MessageComposerAction } from '@rocket.chat/ui-composer';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import FormattingToolbarDropdown from './FormattingToolbarDropdown';
 import { useExternalLink } from '../../../../../hooks/useExternalLink';
 import type { ComposerAPI } from '../../../../../lib/chats/ChatAPI';
 import type { FormattingButton } from '../../../../../lib/messageBoxFormatting';
 import { isLinePrefixButton, isPromptButton } from '../../../../../lib/messageBoxFormatting';
 import { toggleLinePrefix } from '../../../../../lib/toggleLinePrefix';
+import FormattingToolbarDropdown from './FormattingToolbarDropdown';
 
 export type MessageBoxFormattingToolbarProps = {
 	composer: ComposerAPI;

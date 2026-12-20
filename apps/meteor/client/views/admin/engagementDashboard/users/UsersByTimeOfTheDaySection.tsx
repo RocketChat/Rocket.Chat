@@ -10,12 +10,12 @@ import { isSameDay } from 'date-fns/isSameDay';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useUsersByTimeOfTheDay } from './useUsersByTimeOfTheDay';
+import ChartFrame from '../../../../components/dashboards/ChartFrame';
 import DownloadDataButton from '../../../../components/dashboards/DownloadDataButton';
 import PeriodSelector from '../../../../components/dashboards/PeriodSelector';
 import { usePeriodSelectorState } from '../../../../components/dashboards/usePeriodSelectorState';
-import ChartFrame from '../layout/ChartFrame';
 import EngagementDashboardCardFilter from '../layout/EngagementDashboardCardFilter';
+import { useUsersByTimeOfTheDay } from './useUsersByTimeOfTheDay';
 
 export type UsersByTimeOfTheDaySectionProps = {
 	timezone: 'utc' | 'local';

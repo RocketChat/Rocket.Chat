@@ -4,8 +4,8 @@ import { Icon } from '@rocket.chat/fuselage';
 import type { ComponentProps } from 'react';
 import { isValidElement } from 'react';
 
-import { OmnichannelRoomIcon } from './OmnichannelRoomIcon';
 import { useRoomIcon } from '../../hooks/useRoomIcon';
+import { OmnichannelRoomIcon } from './OmnichannelRoomIcon';
 
 export const RoomIcon = ({
 	room,
