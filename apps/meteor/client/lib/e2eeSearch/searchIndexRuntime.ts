@@ -350,7 +350,18 @@ export const createSearchIndexRuntime = ({
 	 */
 	const restartAfterLoss = (lost: ISearchIndexBackend) =>
 		replaceStartedScheduler(lost, async (lastRoom) => {
-			if (lastRoom) await lost.removeRoom(lastRoom).catch(onError);
+			if (!lastRoom) return;
+			// No crawler reads that room's position before the room is emptied: the tries go on while the index stays open.
+			const { backoffBaseMs = DEFAULT_BACKOFF_BASE_MS, backoffMaxMs = DEFAULT_BACKOFF_MAX_MS } = getTuning();
+			for (let delay = backoffBaseMs; backend === lost; delay = Math.min(delay * 2, backoffMaxMs)) {
+				try {
+					await lost.removeRoom(lastRoom);
+					return;
+				} catch (error) {
+					onError(error);
+				}
+				await new Promise((resolve) => setTimeout(resolve, delay));
+			}
 		});
 
 	const watchIndexEvents = (opened: ISearchIndexBackend) => {

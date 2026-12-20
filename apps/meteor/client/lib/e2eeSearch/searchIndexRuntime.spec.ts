@@ -282,6 +282,30 @@ describe('createSearchIndexRuntime', () => {
 		expect(listenerCount()).toBe(0);
 	});
 
+	it('empties the room of the last request again before the new scheduler starts, when the first try after the loss failed', async () => {
+		jest.useFakeTimers();
+		try {
+			const removeRoom = jest.fn(async (_rid: string) => undefined).mockRejectedValueOnce(new Error('index busy'));
+			const { backend, emit } = withIndexEvents({ name: 'A', removeRoom } as unknown as ISearchIndexBackend);
+			const { schedulers, runtime } = stubRuntime(backend);
+			schedulers[0].scheduler.stop.mockResolvedValue('r1');
+
+			emit({ type: 'lost' });
+			await jest.advanceTimersByTimeAsync(0);
+			expect(removeRoom).toHaveBeenCalledTimes(1);
+			expect(schedulers).toHaveLength(1);
+
+			await jest.advanceTimersByTimeAsync(60_000);
+			await runtime.whenSettled();
+
+			expect(removeRoom.mock.calls).toEqual([['r1'], ['r1']]);
+			expect(schedulers).toHaveLength(2);
+			expect(schedulers[1].scheduler.start).toHaveBeenCalledTimes(1);
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
 	it('restarts the crawler of the open index with the current tuning, and keeps every row', async () => {
 		const backend = createFakeSearchIndexBackend();
 		await backend.open({ userId: 'u1' });
