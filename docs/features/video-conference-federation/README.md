@@ -23,6 +23,9 @@ Every member publishes on **their own homeserver's SFU** and watches the members
   (publish and subscribe) and one subscribe-only connection per other SFU that has members in the call.
 - On every SFU the session uses the same LiveKit room, `liveKitRoomAliasFor(matrixRoomId, slotId)`
   (`src/matrixrtc/derive.ts` in `@rocket.chat/federation-matrix`). The slot is `m.call#ROOM`: one call per room.
+- Every call in a room therefore meets in the same LiveKit room. When a federated call ends or expires, this server
+  closes that room on its own SFU (LiveKit's `RoomService/DeleteRoom`), disconnecting anyone still in it, unless the
+  next call of the session already holds it by then. A failure to close it is logged and never holds up the ending.
 - A member publishes under a **LiveKit identity derived from their membership**, which is how every client maps a
   track to a member. A non-federated call keeps `mc-<callId>` and identity `user._id`.
 
@@ -84,10 +87,15 @@ of a federated room.
 - When the lease sweep withdraws the last local member, it reads the roster again before ending the call: a remote
   member may have arrived meanwhile. Whether a federated call is empty is decided in its session's turn, the one
   arrivals from other servers take, and a remote membership still counting in the session counts as someone present
-  even before it reaches the roster. A call ends here even when the other servers could not be told.
+  even before it reaches the roster. What a room says about other servers' members is recorded in that same turn, so
+  an ending never contradicts a membership that arrived while it was being decided: the member arrives after it, in a
+  call of their own. The ending itself is one write that requires nobody present, so a member joining here while it
+  is decided keeps the call going; a join that lands after the call ended is refused. A call ends here even when the
+  other servers could not be told.
 - The presence cron also ends a federated call everyone left more than the grace period ago. Its ending was due when
   the last member left, and is lost if the server stopped before then; a call nobody is in would otherwise be the one
-  the next start in the room joins.
+  the next start in the room joins. Who left when is read again in the session's turn, so a member who came back
+  and left again since the cron read the call gets the full grace period.
 - A remote member who leaves keeps their roster `federation` entry, with `leftAt` set, so clients can tell which SFU
   connection to close.
 
@@ -151,6 +159,20 @@ endpoints also require the member to be joined to the room. That is checked befo
 about it, so an unauthenticated request can only make this server ask a homeserver with someone in the room:
 `/get_token` needs the claimed member to be joined, on the token's homeserver; `/sfu/get`, which names no member,
 needs the token's homeserver to have someone joined. The member the token stands for is then checked again.
+
+Both refuse an OpenID token this server issued (403 `M_FORBIDDEN`), before anything else is checked. This server's
+users get their tokens from `video-conference.callConfig`, never through this endpoint, so such a token can only be
+one handed to another server's token service, presented back here. `/get_token` also refuses a slot other than
+`m.call#ROOM`, the only call this server runs, whether or not the member announced one.
+
+OpenID tokens this server issues last an hour, as Synapse's do. Refusing them here keeps the token service that
+received one from using it on this server. It can still present it, within the hour, to a third server's token
+service for a call this user is joined to there, as with any homeserver Element Call runs against.
+
+LiveKit tokens this server mints for a federated call, its own users' and other servers' members', last ten minutes,
+not `VideoConf_LiveKit_Token_TTL`: a token must not outlive by much the call whose room the next one reuses. LiveKit
+checks it only when connecting; connected clients get fresh tokens from LiveKit and reconnect with them, and a client
+that has to start over asks for a new one.
 
 The `livekit_service_url` comes from another server's announcement, and the request carries an OpenID token for one of
 this server's users, so this server sends it only:
