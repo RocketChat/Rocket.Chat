@@ -23,6 +23,17 @@ const setup = (maxRooms?: number) => {
 };
 
 describe('createSearchIndexDeleteStreams', () => {
+	it('tells whether its last sync follows every room, false past the most rooms', () => {
+		const { streams } = setup(2);
+		expect(streams.followsAll()).toBe(true);
+
+		streams.sync(new Set(['r1', 'r2', 'r3']));
+		expect(streams.followsAll()).toBe(false);
+
+		streams.sync(new Set(['r1', 'r2']));
+		expect(streams.followsAll()).toBe(true);
+	});
+
 	it('follows only the first rooms up to the most rooms, and keeps them while they stay in the set', () => {
 		const { streams, handlers, stops } = setup(2);
 

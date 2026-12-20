@@ -182,6 +182,8 @@ type SearchIndexRuntimeOptions = {
 	onError?: (error: unknown) => void;
 	/** The time of the last full catch-up. An old or unknown time makes the next open index the rooms again. */
 	syncTime?: SearchIndexSyncTime;
+	/** Whether every indexed room gets its deletes live while connected. Only then does connected time count as caught up. */
+	deletesAreLive?: () => boolean;
 	now?: () => number;
 	/** Builds the crawler and its scheduler for an open index. Specs replace it. */
 	createScheduler?: (backend: ISearchIndexBackend) => SearchIndexScheduler;
@@ -237,6 +239,7 @@ export const createSearchIndexRuntime = ({
 	getTuning = () => ({}),
 	onError = () => undefined,
 	syncTime,
+	deletesAreLive = () => false,
 	now = () => Date.now(),
 	createScheduler,
 }: SearchIndexRuntimeOptions): SearchIndexRuntime => {
@@ -318,7 +321,7 @@ export const createSearchIndexRuntime = ({
 	/** While connected and caught up, the delete streams remove deleted messages live: the index is caught up now. */
 	const saveConnectedTime = (minIntervalMs: number) => {
 		const current = scheduler;
-		if (!connected || !recordsSync || catchUpStartedAt !== undefined || !current) return;
+		if (!connected || !recordsSync || catchUpStartedAt !== undefined || !current || !deletesAreLive()) return;
 		if (current.getProgress().status === 'stopped' || !current.isCaughtUp()) return;
 		if (syncedAt !== undefined && now() - syncedAt < minIntervalMs) return;
 		saveCatchUp(now(), current.getSkippedRooms());

@@ -503,7 +503,11 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 
 	const setup = async (
 		syncedAt: number | undefined,
-		{ failRemove = false, skippedRooms = {} }: { failRemove?: boolean; skippedRooms?: Record<string, number> } = {},
+		{
+			failRemove = false,
+			skippedRooms = {},
+			deletesAreLive = () => true,
+		}: { failRemove?: boolean; skippedRooms?: Record<string, number>; deletesAreLive?: () => boolean } = {},
 	) => {
 		const backend = createFakeSearchIndexBackend();
 		await backend.open({ userId: 'u1' });
@@ -535,6 +539,7 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 			decryptMessage: async (message) => message,
 			getRooms: () => [{ rid: 'r1', lastActivityAt: NOW - DAY }],
 			syncTime,
+			deletesAreLive,
 			now: () => clock,
 			onError,
 			createScheduler: () => {
@@ -747,6 +752,17 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 		runtime.onReconnect();
 		await runtime.whenSettled();
 		expect(await backend.listRooms()).toEqual(['r1']);
+	});
+
+	it('does not advance the catch-up time while some indexed room gets no live deletes', async () => {
+		const { runtime, setNow, saved, reportDone } = await setup(NOW - DAY, { deletesAreLive: () => false });
+		reportDone();
+
+		setNow(NOW + 2 * DAY);
+		reportDone();
+		runtime.onDisconnect();
+
+		expect(saved).toEqual([NOW]);
 	});
 
 	it('keeps the own time of a skipped room while the connected time advances', async () => {
