@@ -9,7 +9,13 @@ import type {
 	IMessageWithPendingFileImport,
 	DeepWritable,
 } from '@rocket.chat/core-typings';
-import type { FindPaginated, IMessagesModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
+import type {
+	FindPaginated,
+	IMessagesModel,
+	DocumentWithProjection,
+	FindOptionsWithProjection,
+	MessagesPageCursor,
+} from '@rocket.chat/model-typings';
 import type { PaginatedRequest } from '@rocket.chat/rest-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
 import type {
@@ -32,6 +38,12 @@ import type {
 
 import { readSecondaryPreferred } from '../readSecondaryPreferred';
 import { BaseRaw, type TrashStore } from './BaseRaw';
+
+const pastCursor = (field: '_updatedAt' | '_deletedAt', { at, id, before }: MessagesPageCursor) => {
+	const operator = before ? '$lt' : '$gt';
+	if (id === undefined) return { [field]: { [operator]: at } };
+	return { $or: [{ [field]: { [operator]: at } }, { [field]: at, _id: { [operator]: id } }] };
+};
 
 export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IMessage>>) {
@@ -866,6 +878,22 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		};
 
 		return this.find<T, O>(query, options);
+	}
+
+	findForUpdatesFromCursor<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: IMessage['rid'],
+		cursor: MessagesPageCursor,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ rid: roomId, _hidden: { $ne: true }, ...pastCursor('_updatedAt', cursor) }, options);
+	}
+
+	trashFindDeletedFromCursor(
+		roomId: IMessage['rid'],
+		cursor: MessagesPageCursor,
+		options?: FindOptions<RocketChatRecordDeleted<IMessage>>,
+	): FindCursor<WithId<RocketChatRecordDeleted<IMessage>>> | undefined {
+		return this.trashFind({ rid: roomId, ...pastCursor('_deletedAt', cursor) }, options);
 	}
 
 	findVisibleByRoomIdBeforeTimestamp<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(

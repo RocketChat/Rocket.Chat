@@ -1,5 +1,6 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMessage, IRoom } from '@rocket.chat/core-typings';
+import type { MessagesPageCursor } from '@rocket.chat/model-typings';
 import { Messages } from '@rocket.chat/models';
 import type { FindOptions } from 'mongodb';
 
@@ -18,33 +19,57 @@ export function extractTimestampFromCursor(cursor: string): Date {
 	return new Date(timestamp);
 }
 
-export function mountCursorQuery({ next, previous, count }: { next?: string; previous?: string; count: number }): {
-	query: { $gt: Date } | { $lt: Date };
+/** A cursor is `<ms>`, or `<ms>_<_id>` for a position inside a millisecond. */
+const parseCursor = (cursor: string): MessagesPageCursor => {
+	const separator = cursor.indexOf('_');
+	if (separator === -1) return { at: extractTimestampFromCursor(cursor) };
+	return { at: extractTimestampFromCursor(cursor.slice(0, separator)), id: cursor.slice(separator + 1) };
+};
+
+/** A caller that sends a compound cursor gets compound cursors back; one that sends `<ms>` keeps getting `<ms>`. */
+const isCompoundCursor = (cursor?: string): boolean => cursor?.includes('_') ?? false;
+
+export function mountCursorQuery({
+	next,
+	previous,
+	count,
+	type = 'UPDATED',
+}: {
+	next?: string;
+	previous?: string;
+	count: number;
+	type?: CursorPaginationType;
+}): {
+	cursor: MessagesPageCursor;
 	options: FindOptions<IMessage>;
 } {
+	const field = type === 'DELETED' ? '_deletedAt' : '_updatedAt';
+	const direction = previous ? -1 : 1;
 	const options: FindOptions<IMessage> = {
-		sort: { _updatedAt: 1 },
+		sort: { [field]: direction, _id: direction },
 		...(next || previous ? { limit: count + 1 } : {}),
 	};
 
 	if (next) {
-		return { query: { $gt: extractTimestampFromCursor(next) }, options };
+		return { cursor: parseCursor(next), options };
 	}
 
 	if (previous) {
-		return { query: { $lt: extractTimestampFromCursor(previous) }, options: { ...options, sort: { _updatedAt: -1 } } };
+		return { cursor: { ...parseCursor(previous), before: true }, options };
 	}
 
-	return { query: { $gt: new Date(0) }, options };
+	return { cursor: { at: new Date(0) }, options };
 }
 
-export function mountCursorFromMessage(message: IMessage & { _deletedAt?: Date }, type: 'UPDATED' | 'DELETED'): string {
+export function mountCursorFromMessage(message: IMessage & { _deletedAt?: Date }, type: 'UPDATED' | 'DELETED', compound = false): string {
+	const id = compound ? `_${message._id}` : '';
+
 	if (type === 'UPDATED' && message._updatedAt) {
-		return `${message._updatedAt.getTime()}`;
+		return `${message._updatedAt.getTime()}${id}`;
 	}
 
 	if (type === 'DELETED' && message._deletedAt) {
-		return `${message._deletedAt.getTime()}`;
+		return `${message._deletedAt.getTime()}${id}`;
 	}
 
 	throw new ClientSafeError('error-cursor-not-found', 'Cursor not found', { method: 'messages/get' });
@@ -61,8 +86,10 @@ export function mountNextCursor(
 		return null;
 	}
 
+	const compound = isCompoundCursor(next ?? previous);
+
 	if (previous) {
-		return mountCursorFromMessage(messages[0], type);
+		return mountCursorFromMessage(messages[0], type, compound);
 	}
 
 	if (messages.length <= count && next) {
@@ -70,10 +97,10 @@ export function mountNextCursor(
 	}
 
 	if (messages.length > count && next) {
-		return mountCursorFromMessage(messages[messages.length - 2], type);
+		return mountCursorFromMessage(messages[messages.length - 2], type, compound);
 	}
 
-	return mountCursorFromMessage(messages[messages.length - 1], type);
+	return mountCursorFromMessage(messages[messages.length - 1], type, compound);
 }
 
 export function mountPreviousCursor(
@@ -87,12 +114,14 @@ export function mountPreviousCursor(
 		return null;
 	}
 
+	const compound = isCompoundCursor(next ?? previous);
+
 	if (messages.length <= count && next) {
-		return mountCursorFromMessage(messages[0], type);
+		return mountCursorFromMessage(messages[0], type, compound);
 	}
 
 	if (messages.length > count && next) {
-		return mountCursorFromMessage(messages[0], type);
+		return mountCursorFromMessage(messages[0], type, compound);
 	}
 
 	if (messages.length <= count && previous) {
@@ -100,10 +129,10 @@ export function mountPreviousCursor(
 	}
 
 	if (messages.length > count && previous) {
-		return mountCursorFromMessage(messages[messages.length - 2], type);
+		return mountCursorFromMessage(messages[messages.length - 2], type, compound);
 	}
 
-	return mountCursorFromMessage(messages[0], type);
+	return mountCursorFromMessage(messages[0], type, compound);
 }
 
 export async function handleWithoutPagination(rid: IRoom['_id'], lastUpdate: Date, fromTs?: Date) {
@@ -138,13 +167,13 @@ export async function handleCursorPagination(
 		previous: string | null;
 	};
 }> {
-	const { query, options } = mountCursorQuery({ next, previous, count });
+	const { cursor: position, options } = mountCursorQuery({ next, previous, count, type });
 
 	let response: IMessage[];
 	if (type === 'UPDATED') {
-		response = await Messages.findForUpdates(rid, { updatedAt: query }, options).toArray();
+		response = await Messages.findForUpdatesFromCursor(rid, position, options).toArray();
 	} else {
-		const deletedCursor = Messages.trashFind({ rid, _deletedAt: query }, { projection: { _id: 1, _deletedAt: 1 }, ...options });
+		const deletedCursor = Messages.trashFindDeletedFromCursor(rid, position, { projection: { _id: 1, _deletedAt: 1 }, ...options });
 		if (!deletedCursor) {
 			throw new Error('The messages trash collection is not available');
 		}
