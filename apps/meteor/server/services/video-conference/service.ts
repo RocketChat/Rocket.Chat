@@ -2115,8 +2115,23 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		}
 	}
 
-	/** A rejoin inside the grace period is what cancels the ending. */
+	/**
+	 * A rejoin inside the grace period is what cancels the ending. Members of other servers arrive through their
+	 * session's queue, so in a federated call the check and the ending take their turn in it: nobody can arrive between.
+	 */
 	private async endCallIfEmpty(callId: VideoConference['_id']): Promise<void> {
+		const call = await VideoConferenceModel.findOneById(callId, { projection: { federation: 1, endedAt: 1 } });
+		if (!call || call.endedAt) {
+			return;
+		}
+
+		if (call.federation) {
+			return this.serializeFederatedSession(call.federation, () => this.endCallIfStillEmpty(callId));
+		}
+		return this.endCallIfStillEmpty(callId);
+	}
+
+	private async endCallIfStillEmpty(callId: VideoConference['_id']): Promise<void> {
 		const call = await VideoConferenceModel.findOneById(callId, { projection: { users: 1, endedAt: 1 } });
 		if (!call || call.endedAt || call.users.some(isInVideoConference)) {
 			return;

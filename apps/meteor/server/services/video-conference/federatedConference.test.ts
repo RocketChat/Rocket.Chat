@@ -465,6 +465,41 @@ describe('VideoConfService: conferences in federated rooms', () => {
 			FederationMatrixMock.leaveRTCSession.resolves();
 		});
 
+		it('keeps a member of another server who arrives while the sweep decides whether to end the conference', async () => {
+			fixture = buildGroupCall(
+				[
+					buildMember({
+						_id: 'alice',
+						lastSeenAt: new Date(NOW.getTime() - PRESENCE_LEASE_MS - 1000),
+						federation: { ...bobFederation, serverName: 'rc.example.com', local: true },
+					}),
+				],
+				{ providerName: 'livekit', federation: session },
+			);
+			memberships = [remoteMembership()];
+			let arrival: Promise<unknown> | undefined;
+			VideoConferenceModelMock.findOneById.callsFake(async (_callId: string, options?: { projection?: Record<string, 1> }) => {
+				const snapshot = fixture ? cloneFixture(fixture) : null;
+				// Bob's arrival is under way while the roster that decides the ending is read.
+				if (options?.projection?.users && !arrival) {
+					arrival = service.syncFederatedSession('room1', session);
+					await new Promise((resolve) => setImmediate(resolve));
+					await new Promise((resolve) => setImmediate(resolve));
+				}
+				return snapshot;
+			});
+
+			try {
+				await service.expirePresenceLeases(NOW);
+				await arrival;
+			} finally {
+				VideoConferenceModelMock.findOneById.callsFake(async () => (fixture ? cloneFixture(fixture) : null));
+			}
+
+			expect(conference().endedAt).to.be.undefined;
+			expect(member('bob')?.joined).to.be.true;
+		});
+
 		it('keeps members of other servers out of the lease sweep: their own server renews them', async () => {
 			memberships = [remoteMembership()];
 			await service.syncFederatedSession('room1', session);

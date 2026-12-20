@@ -75,4 +75,16 @@ describe('in their direct room', () => {
 
 		expect(result.current).toBeUndefined();
 	});
+
+	// An XMPP DM is not marked federated, so it is offered a call as before, whatever MatrixRTC calls do.
+	it.each([true, false])('leaves an XMPP DM as it was when MatrixRTC calls are %s', (matrixRTC) => {
+		const xmppDM = createFakeRoom({
+			t: 'd',
+			xmppFederation: { version: 1, role: 'dm', with: 'dave@xmpp.example', origin: 'xmpp.example' },
+		} as Partial<IRoom>);
+
+		const { result } = renderAction({ matrixRTC, room: xmppDM, user: { _id: 'dave', username: 'dave@xmpp.example', federated: true } });
+
+		expect(result.current).toBeDefined();
+	});
 });

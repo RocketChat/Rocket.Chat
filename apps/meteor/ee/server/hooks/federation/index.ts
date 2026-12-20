@@ -51,8 +51,15 @@ const isMatrixRTCCallMessage = async (message: IMessage): Promise<boolean> => {
 		return false;
 	}
 
-	const call = await VideoConference.findOneById(callId, { projection: { federation: 1 } });
-	return !!call?.federation;
+	// Unsure, the message is held back: a MatrixRTC call's text must not reach Matrix, and nothing here can fail the
+	// save of a message already stored.
+	try {
+		const call = await VideoConference.findOneById(callId, { projection: { federation: 1 } });
+		return !!call?.federation;
+	} catch (err) {
+		console.error('[sendMessage] Could not tell whether a call message belongs to a MatrixRTC call, so it is not federated:', err);
+		return true;
+	}
 };
 
 callbacks.add(
