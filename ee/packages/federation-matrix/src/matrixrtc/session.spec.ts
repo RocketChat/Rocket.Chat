@@ -40,6 +40,7 @@ jest.mock('@rocket.chat/federation-sdk', () => ({
 		getLatestRoomState2: jest.fn(),
 		getEventById: jest.fn(),
 		sendStateEvent: jest.fn(),
+		sendStickyEvent: jest.fn(),
 		sendReaction: jest.fn(),
 		redactMessage: jest.fn(),
 		sendCustomEvent: jest.fn(),
@@ -73,6 +74,7 @@ const storedMembership = (overrides: Partial<IMatrixRTCMembership> = {}): IMatri
 	mrid: '!abc:rc.example.com',
 	slotId: 'm.call#ROOM',
 	callId: 'call1',
+	mode: 'compatibility',
 	userId: '@alice:rc.example.com',
 	uid: 'alice-id',
 	local: true,
@@ -96,7 +98,7 @@ describe('joinRTCSession', () => {
 		jest.clearAllMocks();
 		jest.useFakeTimers({ now: SENT_AT, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
 
-		configureMatrixRTC({ enabled: true });
+		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
 		setMatrixRTCLiveKitIssuer({
 			getOwnTransport: () => ({ url: 'wss://sfu.rc.example.com', serviceUrl: SERVICE_URL }),
 			mintToken: jest.fn(),
@@ -152,6 +154,7 @@ describe('joinRTCSession', () => {
 			mrid: '!abc:rc.example.com',
 			slotId: 'm.call#ROOM',
 			callId: 'call1',
+			mode: 'compatibility',
 			userId: '@alice:rc.example.com',
 			uid: 'alice-id',
 			local: true,
@@ -343,16 +346,27 @@ describe('notifyRTCSession', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		jest.useFakeTimers({ now: SENT_AT, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
-		configureMatrixRTC({ enabled: true });
+		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
 		sdk.getConfig.mockReturnValue('rc.example.com' as any);
 		sdk.sendCustomEvent.mockResolvedValue({ eventId: '$ring' } as any);
+		sdk.sendStickyEvent.mockResolvedValue({ eventId: '$ring' } as any);
 	});
 
 	afterEach(() => {
 		jest.useRealTimers();
 	});
 
-	it('rings the callee with a plain event, mentioning them and relating to the caller membership', async () => {
+	const ring = {
+		'slot_id': 'm.call#ROOM',
+		'm.mentions': { user_ids: ['@bob:remote.example.org'] },
+		'notification_type': 'ring',
+		'm.relates_to': { rel_type: 'm.reference', event_id: '$join' },
+		'sender_ts': SENT_AT,
+		'lifetime': 90_000,
+		'm.call.intent': 'video',
+	};
+
+	it('rings the callee beside a state membership with a plain event, mentioning them and relating to the caller membership', async () => {
 		memberships.findOneActiveLocal.mockResolvedValue(storedMembership());
 
 		await notifyRTCSession(call, alice, [bob], 'ring');
@@ -360,17 +374,25 @@ describe('notifyRTCSession', () => {
 		expect(sdk.sendCustomEvent).toHaveBeenCalledWith(
 			'!abc:rc.example.com',
 			'org.matrix.msc4075.rtc.notification',
-			{
-				'slot_id': 'm.call#ROOM',
-				'm.mentions': { user_ids: ['@bob:remote.example.org'] },
-				'notification_type': 'ring',
-				'm.relates_to': { rel_type: 'm.reference', event_id: '$join' },
-				'sender_ts': SENT_AT,
-				'lifetime': 90_000,
-				'm.call.intent': 'video',
-			},
+			ring,
 			'@alice:rc.example.com',
 		);
+		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
+	});
+
+	it('rings the callee beside a sticky membership as Element Call does, sticky for 20 s past the ring', async () => {
+		memberships.findOneActiveLocal.mockResolvedValue(storedMembership({ mode: 'matrix_2_0', stateKey: undefined }));
+
+		await notifyRTCSession(call, alice, [bob], 'ring');
+
+		expect(sdk.sendStickyEvent).toHaveBeenCalledWith(
+			'!abc:rc.example.com',
+			'org.matrix.msc4075.rtc.notification',
+			{ ...ring, msc4354_sticky_key: 'm.call#ROOM' },
+			'@alice:rc.example.com',
+			110_000,
+		);
+		expect(sdk.sendCustomEvent).not.toHaveBeenCalled();
 	});
 
 	it('remembers the ring, which a decline relates to', async () => {
@@ -386,21 +408,27 @@ describe('notifyRTCSession', () => {
 
 		await expect(notifyRTCSession(call, alice, [bob], 'ring')).rejects.toThrow(/no membership/);
 		expect(sdk.sendCustomEvent).not.toHaveBeenCalled();
+		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
 	});
 });
 
 describe('declineRTCSession', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-		configureMatrixRTC({ enabled: true });
+		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
 		sdk.getConfig.mockReturnValue('rc.example.com' as any);
 		sdk.sendCustomEvent.mockResolvedValue({ eventId: '$decline' } as any);
+		sdk.sendStickyEvent.mockResolvedValue({ eventId: '$decline' } as any);
 	});
 
-	it('turns down the ring that rang the user with a plain event', async () => {
-		memberships.findOneRemoteRinging.mockResolvedValue(
-			storedMembership({ local: false, notification: { eventId: '$ring', userIds: ['@alice:rc.example.com'] } }),
-		);
+	afterEach(() => {
+		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
+	});
+
+	const ringer = () => storedMembership({ local: false, notification: { eventId: '$ring', userIds: ['@alice:rc.example.com'] } });
+
+	it('turns down the ring that rang the user with a plain event in the compatibility profile', async () => {
+		memberships.findOneRemoteRinging.mockResolvedValue(ringer());
 
 		await declineRTCSession(call, alice);
 
@@ -411,6 +439,23 @@ describe('declineRTCSession', () => {
 			{ 'm.relates_to': { rel_type: 'm.reference', event_id: '$ring' } },
 			'@alice:rc.example.com',
 		);
+		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
+	});
+
+	it('turns down the ring sticky, as js-sdk does, in the Matrix 2.0 profile', async () => {
+		configureMatrixRTC({ enabled: true, profile: 'matrix_2_0' });
+		memberships.findOneRemoteRinging.mockResolvedValue(ringer());
+
+		await declineRTCSession(call, alice);
+
+		expect(sdk.sendStickyEvent).toHaveBeenCalledWith(
+			'!abc:rc.example.com',
+			'org.matrix.msc4310.rtc.decline',
+			{ 'm.relates_to': { rel_type: 'm.reference', event_id: '$ring' }, 'msc4354_sticky_key': '$ring' },
+			'@alice:rc.example.com',
+			120_000,
+		);
+		expect(sdk.sendCustomEvent).not.toHaveBeenCalled();
 	});
 
 	it('sends nothing when no other server rang the user', async () => {
@@ -419,6 +464,119 @@ describe('declineRTCSession', () => {
 		await declineRTCSession(call, alice);
 
 		expect(sdk.sendCustomEvent).not.toHaveBeenCalled();
+		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
+	});
+});
+
+describe('the Matrix 2.0 profile', () => {
+	const WSS = 'wss://sfu.rc.example.com';
+
+	const stickyMembership = (overrides: Partial<IMatrixRTCMembership> = {}): IMatrixRTCMembership =>
+		storedMembership({
+			mode: 'matrix_2_0',
+			stateKey: undefined,
+			memberId: '2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10',
+			livekitIdentity: 'H3',
+			expiresAt: new Date(SENT_AT + HOUR),
+			...overrides,
+		});
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		jest.useFakeTimers({ now: SENT_AT, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+
+		setMatrixRTCLiveKitIssuer({ getOwnTransport: () => ({ url: WSS, serviceUrl: SERVICE_URL }), mintToken: jest.fn() });
+		sdk.getConfig.mockReturnValue('rc.example.com' as any);
+		sdk.getEventById.mockResolvedValue({ event: { origin_server_ts: SENT_AT } } as any);
+		sdk.sendStickyEvent.mockResolvedValue({ eventId: '$sticky' } as any);
+		memberships.findOneActiveLocal.mockResolvedValue(null);
+		memberships.insertOne.mockResolvedValue({ insertedId: 'membership1' } as any);
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
+	});
+
+	it('announces a sticky membership for an hour, naming the token service, under a fresh member id', async () => {
+		configureMatrixRTC({ enabled: true, profile: 'matrix_2_0' });
+
+		const membership = await joinRTCSession(call, alice);
+
+		expect(sdk.sendStateEvent).not.toHaveBeenCalled();
+		expect(sdk.sendStickyEvent).toHaveBeenCalledTimes(1);
+		const [roomId, type, content, sender, duration] = sdk.sendStickyEvent.mock.calls[0];
+		expect(membership.memberId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+		expect([roomId, type, sender, duration]).toEqual(['!abc:rc.example.com', 'm.rtc.member', '@alice:rc.example.com', HOUR]);
+		expect(content).toEqual({
+			slot_id: 'm.call#ROOM',
+			application: { type: 'm.call', intent: 'm.video' },
+			transports: { published: [{ type: 'm.livekit', livekit_service_url: SERVICE_URL }], can_subscribe: ['m.livekit'] },
+			member: { device_id: membership.deviceId, user_id: '@alice:rc.example.com', id: membership.memberId, membership: 'join' },
+			msc4354_sticky_key: membership.memberId,
+		});
+	});
+
+	it('mints, in matrix_2_0, the identity current Element Call derives from a token-service membership', async () => {
+		configureMatrixRTC({ enabled: true, profile: 'matrix_2_0' });
+
+		const membership = await joinRTCSession(call, alice);
+
+		expect(membership).toMatchObject({
+			mode: 'matrix_2_0',
+			eventId: '$sticky',
+			transport: { type: 'livekit', serviceUrl: SERVICE_URL },
+			livekitIdentity: `@alice:rc.example.com:${membership.deviceId}`,
+			joinedAt: new Date(SENT_AT),
+			expiresAt: new Date(SENT_AT + HOUR),
+		});
+		expect(membership).not.toHaveProperty('stateKey');
+		expect(setMemberFederation).toHaveBeenCalledWith('call1', 'alice-id', expect.objectContaining({ transport: SERVICE_URL }));
+	});
+
+	it('sends the same membership again before the hour runs out', async () => {
+		jest.setSystemTime(SENT_AT + HOUR - MEMBERSHIP_REFRESH_HEADROOM_MS);
+		memberships.findOneActiveLocal.mockResolvedValue(stickyMembership());
+		sdk.getEventById.mockResolvedValue({ event: { origin_server_ts: SENT_AT + HOUR - MEMBERSHIP_REFRESH_HEADROOM_MS } } as any);
+
+		const membership = await joinRTCSession(call, alice);
+
+		const [, type, content, , duration] = sdk.sendStickyEvent.mock.calls[0];
+		expect([type, duration]).toEqual(['m.rtc.member', HOUR]);
+		expect(content).toMatchObject({ member: { device_id: 'ABCDEFGHIJ', id: '2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10' } });
+		expect(membership).toMatchObject({
+			eventId: '$sticky',
+			joinedAt: new Date(SENT_AT),
+			expiresAt: new Date(SENT_AT + 2 * HOUR - MEMBERSHIP_REFRESH_HEADROOM_MS),
+		});
+	});
+
+	it('leaves with the leave form, as sticky as the join it supersedes', async () => {
+		memberships.findLocalByCallIdAndUid.mockReturnValue(cursorOf([stickyMembership()]));
+
+		await leaveRTCSession(call, 'alice-id');
+
+		expect(sdk.sendStickyEvent).toHaveBeenCalledWith(
+			'!abc:rc.example.com',
+			'm.rtc.member',
+			{
+				slot_id: 'm.call#ROOM',
+				member: { id: '2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10', membership: 'leave' },
+				msc4354_sticky_key: '2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10',
+			},
+			'@alice:rc.example.com',
+			HOUR,
+		);
+		expect(memberships.removeByIds).toHaveBeenCalledWith(['membership1']);
+	});
+
+	it('sends no leave for a membership that already stopped counting', async () => {
+		memberships.findLocalByCallIdAndUid.mockReturnValue(cursorOf([stickyMembership({ expiresAt: new Date(SENT_AT) })]));
+
+		await leaveRTCSession(call, 'alice-id');
+
+		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
+		expect(memberships.removeByIds).toHaveBeenCalledWith(['membership1']);
 	});
 });
 
@@ -426,7 +584,7 @@ describe('sendRTCHand', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		jest.useFakeTimers({ now: SENT_AT, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
-		configureMatrixRTC({ enabled: true });
+		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
 		sdk.sendReaction.mockResolvedValue('$hand');
 		sdk.redactMessage.mockResolvedValue('$redaction');
 	});
@@ -475,7 +633,7 @@ describe('sendRTCHand', () => {
 describe('sendRTCReaction', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-		configureMatrixRTC({ enabled: true });
+		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
 	});
 
 	it('sends the reaction as Element Call does, referencing the member own membership', async () => {
@@ -495,18 +653,19 @@ describe('sendRTCReaction', () => {
 describe('while calls in federated rooms are off', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-		configureMatrixRTC({ enabled: false });
+		configureMatrixRTC({ enabled: false, profile: 'matrix_2_0' });
 		sdk.getConfig.mockReturnValue('rc.example.com' as any);
 	});
 
 	afterEach(() => {
-		configureMatrixRTC({ enabled: true });
+		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
 	});
 
 	it('announces no member', async () => {
 		await expect(joinRTCSession(call, alice)).rejects.toThrow('disabled');
 
 		expect(memberships.findOneActiveLocal).not.toHaveBeenCalled();
+		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
 		expect(sdk.sendStateEvent).not.toHaveBeenCalled();
 	});
 
@@ -516,6 +675,7 @@ describe('while calls in federated rooms are off', () => {
 		await expect(notifyRTCSession(call, alice, [], 'ring')).rejects.toThrow('disabled');
 
 		expect(sdk.sendCustomEvent).not.toHaveBeenCalled();
+		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
 	});
 
 	it('raises no hand and sends no reaction', async () => {
@@ -545,6 +705,18 @@ describe('while calls in federated rooms are off', () => {
 		await declineRTCSession(call, alice);
 
 		expect(sdk.sendCustomEvent).not.toHaveBeenCalled();
+		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
+	});
+
+	it('forgets a sticky membership announced before, which runs out on its own', async () => {
+		memberships.findLocalByCallIdAndUid.mockReturnValue(
+			cursorOf([storedMembership({ mode: 'matrix_2_0', stateKey: undefined, expiresAt: new Date(Date.now() + HOUR) })]),
+		);
+
+		await leaveRTCSession(call, 'alice-id');
+
+		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
+		expect(memberships.removeByIds).toHaveBeenCalledWith(['membership1']);
 	});
 });
 

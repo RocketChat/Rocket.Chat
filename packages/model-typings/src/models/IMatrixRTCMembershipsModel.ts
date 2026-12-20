@@ -42,8 +42,9 @@ export interface IMatrixRTCMembershipsModel extends IBaseModel<IMatrixRTCMembers
 	findRemoteRoomIds(): Promise<string[]>;
 
 	/**
-	 * Records a membership another server announced, keyed by its state key. When it was first seen is kept across
-	 * refreshes; a new join under the same state key replaces it, and forgets the earlier join's hand and ring.
+	 * Records a membership another server announced, keyed as its announcement is: by state key for a compatibility
+	 * membership, by member id for a sticky one. When it was first seen is kept across refreshes; a new compatibility
+	 * join under the same state key replaces it, and forgets the earlier join's hand and ring.
 	 */
 	upsertRemote(membership: Omit<IMatrixRTCMembership, '_id' | '_updatedAt' | 'callId' | 'local'>): Promise<UpdateResult>;
 

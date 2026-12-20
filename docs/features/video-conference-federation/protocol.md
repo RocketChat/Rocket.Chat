@@ -1,11 +1,9 @@
 # MatrixRTC wire protocol reference
 
 The exact formats Rocket.Chat must emit and accept to take part in MatrixRTC (LiveKit) calls in federated rooms, as
-the reference implementations use them on 2026-10-07. The identities (§4) were read again from js-sdk v45.4.0, the
-generation called **Current** below. The overview of the feature is in [README.md](README.md).
-
-Rocket.Chat speaks `compatibility` (§3): its memberships are room state, and its rings and declines plain timeline
-events. Sticky events (§1) and `matrix_2_0` memberships (§2) are future work.
+the reference implementations use them on 2026-10-07. The `matrix_2_0` membership (§2) and the identities (§4) were
+read again from js-sdk v45.4.0, the generation called **Current** below. The overview of the feature is in
+[README.md](README.md).
 
 Everything below was read from source. Each claim links to the file and lines at a fixed commit or tag. Where an MSC
 and the implementation disagree, both are given, and the "on the wire" column says which one Element actually sends.
@@ -60,8 +58,9 @@ talking. This document uses three generations:
 | **In flight** | js-sdk `develop` (PR [#5587](https://github.com/matrix-org/matrix-js-sdk/pull/5587) merged 2026-10-06, unreleased), js-sdk PR [#5588](https://github.com/matrix-org/matrix-js-sdk/pull/5588) (open), Element Call PR [#4331](https://github.com/element-hq/element-call/pull/4331) (open) | Aligns with MSC4195: identity chosen by the transport's shape, homeserver C-S token endpoint |
 | **Current**   | Element Call v0.30.2 + js-sdk v45.4.0                                                                                                                                                                                                                                                     | In flight, shipped: the stable `m.rtc.member` with MSC4143's content, `m.livekit` transports |
 
-Every generation sends and reads `compatibility` memberships, which is all Rocket.Chat announces and reads, so calls
-work with all of them. A member Element Call announces in `matrix_2_0` mode is not seen by Rocket.Chat yet.
+Rocket.Chat's `matrix_2_0` profile speaks Current, which Element Call has sent since 0.27. Released reads only
+`org.matrix.msc4143.rtc.member` and Current reads only `m.rtc.member`, so Element Call 0.26 and earlier do not see
+Rocket.Chat's `matrix_2_0` members, nor Rocket.Chat theirs in calls with them; `compatibility` works with both.
 
 Element Call's mode switch is documented in [`docs/matrix_rtc_modes.md`](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/docs/matrix_rtc_modes.md):
 `compatibility` is the default; `matrix_2_0` needs a homeserver advertising `org.matrix.msc4354` and all clients on
@@ -71,6 +70,7 @@ Element Call ≥ v0.17.0.
 
 | Assumption                                                                                | Verdict                                                                                                                                                                                                                                                                                                |
 | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `matrix_2_0` uses sticky `org.matrix.msc4143.rtc.member`                                  | **Released only.** Current sends and reads only `m.rtc.member`. Sticky duration 3 600 000 ms, sticky key in `content.msc4354_sticky_key` = `member.id`. See [§2](#2-membership-in-matrix_2_0-mode).                                                                                                    |
 | compat uses state `org.matrix.msc3401.call.member` with key `_@user:server_DEVICE_m.call` | **Confirmed** for ordinary room versions. Room versions matching `^org\.matrix\.msc(3757\|3779)` drop the leading `_`.                                                                                                                                                                                 |
 | S-S token path `/_matrix/federation/unstable/io.element.msc4195/rtc/livekit/get_token`    | **Confirmed**, but no released Element client triggers it. Only lk-jwt-service running as a Synapse application service serves it. The body changed on 2026-09-30, from `member:{…}` (v0.7.0) to `member_id` (`main` and MSC).                                                                         |
 | Room alias `base64nopad(sha256(json([room_id, slot_id])))`                                | **Confirmed.** The alphabet is standard base64 (`+`, `/`), unpadded, and the slot is always `m.call#ROOM`. lk-jwt-service also uses it for the legacy `/sfu/get`.                                                                                                                                      |
@@ -78,13 +78,361 @@ Element Call ≥ v0.17.0.
 
 ## 1. Sticky events (MSC4354)
 
-Not used by Rocket.Chat yet. Rings and declines from Element arrive sticky, and are read as the timeline events
-they also are (§6).
+### 1.1 Where stickiness lives
+
+A sticky event is an ordinary PDU (message event) with one extra **top-level** key. It cannot live in `content`,
+because encrypted sticky events must still be recognisable to servers.
+([MSC L45-71](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md#L45-L71), footnote [L564-565](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md#L564-L565))
+
+| Item                               | Stable (MSC)                            | Unstable (on the wire today)                     |
+| ---------------------------------- | --------------------------------------- | ------------------------------------------------ |
+| PDU / client event top-level field | `sticky: { "duration_ms": <int> }`      | `msc4354_sticky: { "duration_ms": <int> }`       |
+| C-S query parameter on `/send`     | `sticky_duration_ms`                    | `org.matrix.msc4354.sticky_duration_ms`          |
+| Sticky (map) key                   | `content.sticky_key`                    | `content.msc4354_sticky_key`                     |
+| Remaining TTL given to clients     | `unsigned.sticky_duration_remaining_ms` | `unsigned.msc4354_sticky_duration_ttl_ms`        |
+| `/sync` section                    | `rooms.join.{id}.sticky.events`         | `rooms.join.{id}.msc4354_sticky.events`          |
+| `/versions` flag                   |                                         | `unstable_features["org.matrix.msc4354"] = true` |
+
+Sources: [MSC unstable prefix L392-409](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md#L392-L409);
+Synapse [`api/constants.py` L479-507](https://github.com/element-hq/synapse/blob/2392446370a5f708a5290bb69c5f9ebc37298d41/synapse/api/constants.py#L479-L507) (`QUERY_PARAM_NAME`, `EVENT_FIELD_NAME = "msc4354_sticky"`, `MAX_DURATION = 1h`, `MAX_EVENTS_IN_SYNC = 100`) and [L329](https://github.com/element-hq/synapse/blob/2392446370a5f708a5290bb69c5f9ebc37298d41/synapse/api/constants.py#L329) (`msc4354_sticky_duration_ttl_ms`);
+Synapse `/versions` [`rust/src/handlers/versions.rs` L261-263, L331](https://github.com/element-hq/synapse/blob/2392446370a5f708a5290bb69c5f9ebc37298d41/rust/src/handlers/versions.rs#L261-L263) (gated by `experimental_features.msc4354_enabled`);
+js-sdk reads `event.msc4354_sticky` and `unsigned.msc4354_sticky_duration_ttl_ms` ([`models/event.ts` L76-100](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/models/event.ts#L76-L100), [L1765-1777](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/models/event.ts#L1765-L1777)).
+
+### 1.2 Duration, start and expiry
+
+- `duration_ms` is an integer in milliseconds. The intended range is 0–3 600 000. Any integer is accepted and clamped
+  to 1 hour when evaluated. The stored PDU keeps whatever the sender wrote, since Synapse copies the query parameter
+  verbatim ([Synapse `rest/client/room.py` L431-465](https://github.com/element-hq/synapse/blob/2392446370a5f708a5290bb69c5f9ebc37298d41/synapse/rest/client/room.py#L431-L465)).
+- **Server-side**, the start is `min(received_ts, origin_server_ts)` and the end is
+  `start + min(duration_ms, 3600000)`. The event is sticky while the end is in the future
+  ([MSC L79-89](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md#L79-L89)).
+  Synapse implements exactly this ([`rust/src/events/mod.rs` L408-477](https://github.com/element-hq/synapse/blob/2392446370a5f708a5290bb69c5f9ebc37298d41/rust/src/events/mod.rs#L408-L477)).
+  A missing or non-integer `duration_ms`, or a negative one (the `as_u64()` call fails), makes the event
+  non-sticky. Rejected and spam-flagged events are never sticky. Events without a `received_ts` (persisted before the
+  feature was enabled) are never sticky.
+- **Client-side** (js-sdk): `expiresAt = now + min(unsigned.msc4354_sticky_duration_ttl_ms, 1h)` when the server
+  gave a TTL, otherwise `min(now, origin_server_ts) + min(duration_ms, 1h)`. `duration_ms` of `0` or missing means
+  "not sticky" ([`models/event.ts` L216, L462-468](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/models/event.ts#L462-L468)).
+- The MSC says the duration SHOULD NOT be below 5 minutes because of clock skew
+  ([L295](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md#L295)).
+  Element nonetheless sends 110 000 ms for notifications and 120 000 ms for declines ([§6](#6-ringing-and-declining-msc4075-msc4310)).
+
+### 1.3 Sticky key and the ephemeral map
+
+- The key is in **content** (`msc4354_sticky_key`) and is "ignored server-side"
+  ([MSC L438-445](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md#L438-L445)).
+- Clients keep a map keyed by `(room_id, sender, type, sticky_key)`. On collision the MSC picks the highest
+  `origin_server_ts + duration_ms`, then the lexicographically highest event ID
+  ([L446-456](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md#L446-L456)).
+  js-sdk sorts by its computed `unstableStickyExpiresAt` (§1.2), then event ID
+  ([`models/room-sticky-events.ts` L61-82](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/models/room-sticky-events.ts#L61-L82)).
+  Sticky events without a key are kept in a separate unkeyed set.
+- Removing an entry means sending another sticky event with the same key and no other application fields, using the
+  **same duration** as the entry it replaces ([L473-479](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md#L473-L479)).
+- Two events with the same key sent in the same millisecond can resolve in either order. Senders must leave at least
+  1 ms between them ([L452-455](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md#L452-L455)).
+
+### 1.4 Hashes, signatures, redaction
+
+- `msc4354_sticky` is **not** in the redaction allow-list
+  ([Synapse `rust/src/events/utils.rs` L106-133](https://github.com/element-hq/synapse/blob/2392446370a5f708a5290bb69c5f9ebc37298d41/rust/src/events/utils.rs#L106-L133);
+  [MSC L54-55, L206-208](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md#L206-L208)).
+  Consequences:
+  - It **is** covered by the content hash (`hashes.sha256`). That hash covers the whole event minus `unsigned`,
+    `signatures`, `hashes`, `age_ts`, `outlier` and `destinations`
+    ([`crypto/event_signing.py` L83-108](https://github.com/element-hq/synapse/blob/2392446370a5f708a5290bb69c5f9ebc37298d41/synapse/crypto/event_signing.py#L83-L108)).
+  - It is **not** covered by the signatures or the event ID (reference hash), since both are computed over the
+    redacted form ([`utils.rs` L63-82](https://github.com/element-hq/synapse/blob/2392446370a5f708a5290bb69c5f9ebc37298d41/rust/src/events/utils.rs#L63-L82)).
+    A tampered `msc4354_sticky` fails the content-hash check, so the receiver redacts the event, which drops the
+    stickiness.
+  - Redacting a sticky event removes its stickiness.
+- Rocket.Chat must include `msc4354_sticky` in the object it hashes for `hashes.sha256`. It must strip it before
+  computing the reference hash (event ID) and the signature, as the redaction algorithm does for every unknown
+  top-level key.
+
+### 1.5 Server obligations over federation
+
+From the MSC ([L91-116](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md#L91-L116), [L247-280](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md#L247-L280)):
+
+1. Push **your own** unexpired sticky events (sender's domain = you) to all joined servers. Respect backoff. Never
+   drop them from the queue because of volume. Only your own, because the receiver may need to fetch `prev_events`
+   from you.
+2. When a server **newly joins**, push all your own unexpired sticky events to it.
+3. Deliver unexpired sticky events to clients of all joined users regardless of history visibility. This is
+   C-S only and does not concern Rocket.Chat.
+4. Re-evaluate soft-failure of unexpired sticky events when their authorising state changes. Never soft-fail an
+   accepted event retroactively.
+5. No history-visibility checks on unexpired sticky events, on any endpoint that can return them.
+6. Apply spam checks and policy servers. An event flagged as spam is treated as non-sticky.
+7. Optional: rate-limit sticky events received over federation; send best-effort in creation order; do not catch up
+   sticky events of erased users.
+
+What Synapse actually does today:
+
+- Sticky events go out in normal `/send` transactions as part of the PDU. There is no separate EDU.
+- Catch-up after a destination was unreachable is implemented: a per-(destination, room) backlog
+  (`destination_rooms_sticky_events_backlog`) is drained alternately with the live queue, at most 50 locally
+  originated, unexpired sticky events per transaction
+  ([`storage/databases/main/sticky_events.py` L792-975](https://github.com/element-hq/synapse/blob/2392446370a5f708a5290bb69c5f9ebc37298d41/synapse/storage/databases/main/sticky_events.py#L792-L975),
+  [`federation/sender/per_destination_queue.py` L1085-1145](https://github.com/element-hq/synapse/blob/2392446370a5f708a5290bb69c5f9ebc37298d41/synapse/federation/sender/per_destination_queue.py#L1085-L1145)).
+- **Not implemented: pushing to newly joined servers.** The tracking issue lists "Federation: sending historical
+  sticky events to newly-joined servers" as a current gap ([element-hq/synapse#19409](https://github.com/element-hq/synapse/issues/19409)).
+  Element Call refreshes a sticky membership only about once an hour (§2.4). So when Rocket.Chat joins a room after a
+  Synapse user is already in a call, it may not see that membership for up to about 60 minutes.
+- Outlier events (for example ones received via backfill) are never stored as sticky, because the room state at
+  them is unknown ([`sticky_events.py` L342-391](https://github.com/element-hq/synapse/blob/2392446370a5f708a5290bb69c5f9ebc37298d41/synapse/storage/databases/main/sticky_events.py#L342-L391)).
+  Soft-failed sticky events are stored and re-checked later.
+
+### 1.6 How a client asks for one (C-S, for reference)
+
+```
+PUT /_matrix/client/v3/rooms/{roomId}/send/{eventType}/{txnId}?org.matrix.msc4354.sticky_duration_ms=3600000
+```
+
+With MSC4140 delayed events, Synapse uses the same endpoint plus `org.matrix.msc4140.delay=<ms>`. The sticky
+duration is stored with the delayed event and applied when it fires
+([`rest/client/room.py` L431-450](https://github.com/element-hq/synapse/blob/2392446370a5f708a5290bb69c5f9ebc37298d41/synapse/rest/client/room.py#L431-L450);
+js-sdk [`client.ts` L3554-3585, L3630-3654](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/client.ts#L3554-L3585)).
+js-sdk refuses to send a sticky event unless `/versions` lists `org.matrix.msc4354`
+([`client.ts` L589](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/client.ts#L589)).
+The MSC used to allow sticky **state** events from clients but no longer does
+([L556-562](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md#L556-L562)).
+
+### 1.7 Example PDU over federation
+
+A `matrix_2_0` join as Rocket.Chat would put it in `PUT /_matrix/federation/v1/send/{txnId}`. The hashes and
+signatures are placeholders. The PDU fields follow room versions 10 to 12.
+
+```json
+{
+  "origin": "rc.example.com",
+  "origin_server_ts": 1791374400050,
+  "pdus": [
+    {
+      "auth_events": ["$create", "$power_levels", "$alice_join"],
+      "content": {
+        "application": { "intent": "m.video", "type": "m.call" },
+        "member": {
+          "device_id": "RCDEVICE01",
+          "id": "2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10",
+          "membership": "join",
+          "user_id": "@alice:rc.example.com"
+        },
+        "msc4354_sticky_key": "2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10",
+        "slot_id": "m.call#ROOM",
+        "transports": {
+          "can_subscribe": ["m.livekit"],
+          "published": [
+            {
+              "livekit_service_url": "https://rc.example.com/matrixrtc/livekit-jwt",
+              "type": "m.livekit"
+            }
+          ]
+        }
+      },
+      "depth": 1234,
+      "hashes": {
+        "sha256": "<unpadded base64 sha256 over the event including msc4354_sticky>"
+      },
+      "msc4354_sticky": { "duration_ms": 3600000 },
+      "origin_server_ts": 1791374400000,
+      "prev_events": ["$latest"],
+      "room_id": "!abc:rc.example.com",
+      "sender": "@alice:rc.example.com",
+      "signatures": {
+        "rc.example.com": {
+          "ed25519:0": "<sig over the redacted form, which has no msc4354_sticky>"
+        }
+      },
+      "type": "m.rtc.member"
+    }
+  ]
+}
+```
 
 ## 2. Membership in `matrix_2_0` mode
 
-Future work. Element Call in this mode announces sticky `m.rtc.member` events (`org.matrix.msc4143.rtc.member` in
-Element Call 0.26 and earlier); Rocket.Chat neither sends nor reads them, so such a member is not in the call here.
+### 2.1 Event type
+
+`m.rtc.member` in Current, which sends and parses only this type
+([`MembershipManager.ts` L1452-1481](https://github.com/matrix-org/matrix-js-sdk/blob/v45.4.0/src/matrixrtc/MembershipManager.ts#L1452-L1481),
+[`CallMembership.ts` L124](https://github.com/matrix-org/matrix-js-sdk/blob/v45.4.0/src/matrixrtc/CallMembership.ts#L124)); `org.matrix.msc4143.rtc.member` in Released and Main. It
+is a **message event**: sticky, no `state_key`.
+([js-sdk `@types/event.ts` L159-164](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/@types/event.ts#L159-L164);
+[MSC4143 L747-755](https://github.com/matrix-org/matrix-spec-proposals/blob/ed8d4dfa9f44eb3bb789018d7c2d76731f09ee2d/proposals/4143-matrix-rtc.md#L747-L755))
+
+Rocket.Chat sends `m.rtc.member` and reads both, so a member announced by an older client still counts here.
+
+### 2.2 Join content as js-sdk sends it
+
+Sent with `msc4354_sticky.duration_ms = 3600000` (`MEMBERSHIP_STICKY_DURATION_MS`). Current, `makeMyMembership`
+([`MembershipManager.ts` L1500-1519](https://github.com/matrix-org/matrix-js-sdk/blob/v45.4.0/src/matrixrtc/MembershipManager.ts#L1500-L1519)):
+
+```json
+{
+  "slot_id": "m.call#ROOM",
+  "application": {
+    "type": "m.call",
+    "intent": "m.video"
+  },
+  "transports": {
+    "published": [
+      {
+        "type": "m.livekit",
+        "livekit_service_url": "https://matrix-rtc.example.com/livekit/jwt"
+      }
+    ],
+    "can_subscribe": ["m.livekit"]
+  },
+  "member": {
+    "device_id": "ABCDEFGHIJ",
+    "user_id": "@alice:example.com",
+    "id": "2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10",
+    "membership": "join"
+  },
+  "msc4354_sticky_key": "2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10"
+}
+```
+
+Released and Main
+([`MembershipManager.ts` L96, L1290-1300, L1319-1332](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MembershipManager.ts#L1290-L1332))
+differ in four places: `application["m.call.intent"]` is `"video"`, the transport type and `can_subscribe` are
+`"livekit"`, `member` has no `membership`, and a required `versions: []` sits at the top level.
+
+Field by field, as Current sends it:
+
+| Field                      | Value                                      | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slot_id`                  | `"m.call#ROOM"`                            | `{application}#{id}`; the default slot is `{ application: "m.call", id: "ROOM" }` ([`MatrixRTCSessionManager.ts` L61](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MatrixRTCSessionManager.ts#L61)). The MSC4143 text says `m.call#room`, but the implementation uses upper-case `ROOM`, and the hashes in §4 depend on it.                                                                                                                                                                     |
+| `application.type`         | `"m.call"`                                 | Must not contain `#`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `application.intent`       | `"m.audio"` or `"m.video"` (MSC4196)       | Only when set. Element Call sets it from the user's intent ([`UrlConfiguration.ts` L185-221](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/src/UrlConfiguration.ts#L185-L221)). Readers fall back to Released's `application["m.call.intent"]` (`"audio"` or `"video"`) and map both to the stable values ([`CallMembership.ts` L279-298](https://github.com/matrix-org/matrix-js-sdk/blob/v45.4.0/src/matrixrtc/CallMembership.ts#L279-L298)).                                                                 |
+| `application.capabilities` | e.g. `["m.render_audio","m.render_video"]` | js-sdk `develop` only ([#5577](https://github.com/matrix-org/matrix-js-sdk/pull/5577), 2026-10-06); Element Call does not set it yet                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `transports.published`     | array of transport objects                 | Released and Main publish `{type:"livekit", livekit_service_url}` only. Released js-sdk strips every other key ([`24929be` `MembershipManager.ts` L1101-1127](https://github.com/matrix-org/matrix-js-sdk/blob/24929be0e741be6a5d0a7226f1c682e245263b8a/src/matrixrtc/MembershipManager.ts#L1101-L1127)). In flight, `url` and/or `livekit_service_url` are published as discovered ([`LivekitTransport.ts` L57-71](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/LivekitTransport.ts#L57-L71)). |
+| `transports.can_subscribe` | `["m.livekit"]`                            | Constant, and required by Current's validator. A LiveKit transport is published as `m.livekit` only; readers accept `m.livekit` or `livekit` and pick the first `m.livekit` ([`LivekitTransport.ts` L106-150](https://github.com/matrix-org/matrix-js-sdk/blob/v45.4.0/src/matrixrtc/LivekitTransport.ts#L106-L150)).                                                                                                                                                                                                                                      |
+| `member.user_id`           | sender                                     | Receivers **reject** the event if it differs from `sender` ([`rtc.ts` L78-83](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/membershipData/rtc.ts#L78-L83))                                                                                                                                                                                                                                                                                                                                      |
+| `member.device_id`         | the device                                 | Required string                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `member.id`                | UUID v4, new per join                      | Element Call: `uuidv4()` in `matrix_2_0` ([`CallViewModel.ts` L563-574](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/src/state/CallViewModel/CallViewModel.ts#L563-L574))                                                                                                                                                                                                                                                                                                                                      |
+| `member.membership`        | `"join"`                                   | Required by Current's validator; absent in Released                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `msc4354_sticky_key`       | equals `member.id`                         | `sticky_key` (stable) is also accepted; if both are present they must be equal                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+
+Released only: on every re-send after the first, js-sdk `24929be`/v43 adds
+`"m.relation": { "rel_type": "m.reference", "event_id": "<own previous membership event>" }`. Note the key is
+`m.relation`, not `m.relates_to`. It was removed by [#5586](https://github.com/matrix-org/matrix-js-sdk/pull/5586)
+([v43 `MembershipManager.ts` L1323-1350](https://github.com/matrix-org/matrix-js-sdk/blob/v43.0.0/src/matrixrtc/MembershipManager.ts#L1323-L1350)).
+Receivers ignore it.
+
+**Spec vs reference implementation**
+([MSC4143 L173-258](https://github.com/matrix-org/matrix-spec-proposals/blob/ed8d4dfa9f44eb3bb789018d7c2d76731f09ee2d/proposals/4143-matrix-rtc.md#L173-L258), [implementation differences L772-801](https://github.com/matrix-org/matrix-spec-proposals/blob/ed8d4dfa9f44eb3bb789018d7c2d76731f09ee2d/proposals/4143-matrix-rtc.md#L772-L801)):
+
+| MSC4143                                             | On the wire                                                                                                                                                                                                                                           |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `member: { id, membership: "join" }`                | Current matches, with `user_id` and `device_id` too. Released has no `membership`: joined means a valid `application` object is present.                                                                                                              |
+| `sticky_key`                                        | `msc4354_sticky_key`                                                                                                                                                                                                                                  |
+| transport `type: "m.livekit"` (MSC4195)             | Current matches; Released sends `"livekit"`                                                                                                                                                                                                           |
+| slot `m.call#room`                                  | `m.call#ROOM`                                                                                                                                                                                                                                         |
+| (no `versions`)                                     | Current matches; Released requires `versions: []`                                                                                                                                                                                                     |
+| `/rtc/transports` returns `{ "transports": [...] }` | Synapse returns `{ "rtc_transports": [...] }` ([`rest/client/matrixrtc.py` L30-44](https://github.com/element-hq/synapse/blob/2392446370a5f708a5290bb69c5f9ebc37298d41/synapse/rest/client/matrixrtc.py#L30-L44)); MSC4519 also says `rtc_transports` |
+
+### 2.3 Leave
+
+- **Current**: a sticky `m.rtc.member` with duration 3 600 000 and content, `makeMyLeftMembership`
+  ([`MembershipManager.ts` L1524-1530](https://github.com/matrix-org/matrix-js-sdk/blob/v45.4.0/src/matrixrtc/MembershipManager.ts#L1524-L1530)):
+
+  ```json
+  {
+    "slot_id": "m.call#ROOM",
+    "member": {
+      "id": "2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10",
+      "membership": "leave"
+    },
+    "msc4354_sticky_key": "2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10"
+  }
+  ```
+
+  A content counts as "left" if `member.membership` is `"leave"`
+  ([`membershipData/common.ts` L24-29](https://github.com/matrix-org/matrix-js-sdk/blob/v45.4.0/src/matrixrtc/membershipData/common.ts#L24-L29)). This is MSC4143's form, which also
+  allows `leave_reason: { code: "leave" | "delayed_leave" | "slot_closed", reason }`
+  ([L275-298](https://github.com/matrix-org/matrix-spec-proposals/blob/ed8d4dfa9f44eb3bb789018d7c2d76731f09ee2d/proposals/4143-matrix-rtc.md#L275-L298)).
+  Element sends it as an MSC4140 **delayed** event, scheduled before the join and restarted periodically. It fires
+  on a voluntary hang-up (`/send` action) or when the restarts stop.
+
+- **Released**: a sticky `org.matrix.msc4143.rtc.member` whose content is only `slot_id` and `msc4354_sticky_key`
+  ([`MembershipManager.ts` L1280-1288](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MembershipManager.ts#L1280-L1288)),
+  "left" if every key is one of those
+  ([`membershipData/common.ts` L25-27](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/membershipData/common.ts#L25-L27)).
+- Either way, content that fails validation replaces the join under the same sticky key, so the member is dropped.
+- Rocket.Chat sends Current's form with the **same** sticky duration as the join, at least 1 ms after the last join
+  or refresh (§1.3).
+
+### 2.4 Refresh and stale-member cleanup
+
+| What                                          | Value                                                                                                                                                          | Source                                                                                                                                                                                                                                                                                                                      |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sticky duration of join, refresh and leave    | 3 600 000 ms                                                                                                                                                   | `MEMBERSHIP_STICKY_DURATION_MS` [L96](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MembershipManager.ts#L96)                                                                                                                                                     |
+| Refresh (re-send the same join content)       | every `min(membershipEventExpiryMs = 4h, 1h) × n − 5 s`, about 59 min 55 s                                                                                     | [L434-440](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MembershipManager.ts#L434-L440)                                                                                                                                                                          |
+| Delayed leave, client-managed                 | Element Call: `delay_ms 18000`, restart every `4000`; js-sdk default `8000` / `5000`                                                                           | [EC `ConfigOptions.ts` L302-306](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/src/config/ConfigOptions.ts#L302-L306), [js-sdk L441-446](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MembershipManager.ts#L441-L446) |
+| Delayed leave, delegated to the SFU's service | `delay_ms 3600000`, restart `300000`; the service restarts it while the LiveKit participant is connected and sends it on disconnect (SFU webhook plus polling) | [MSC4195 L457-579](https://github.com/hughns/matrix-spec-proposals/blob/357dcfa8ac73263b85736e79c46d4ad07cb312c7/proposals/4195-matrixrtc-livekit.md#L457-L579)                                                                                                                                                             |
+
+Delayed events are purely client-to-own-homeserver (MSC4140). Nothing about them crosses federation: other servers
+see only the leave event when it fires, with `origin_server_ts` set to the firing time. Rocket.Chat, which owns its
+users' devices, emulates them server-side:
+
+1. On join, send the join sticky event.
+2. Re-send it before the 1-hour stickiness runs out, with the same content and duration. Element uses a 5-second
+   headroom; a larger one is safer.
+3. When the user leaves or vanishes, send the leave form. Vanishing means the LiveKit `participant_left` webhook for
+   that identity on Rocket.Chat's SFU, or a missed client heartbeat; Element's delayed leave fires after about 18 s.
+
+Receivers drop a `matrix_2_0` membership when stickiness expires, when a leave supersedes it in the map, when the
+sender stops being joined to the room, or when the slot is explicitly closed (§2.5). Content-level expiry does not
+apply: `getAbsoluteExpiry()` is `undefined` for these
+([`CallMembership.ts` L369-379](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/CallMembership.ts#L369-L379)).
+
+### 2.5 How a receiver decides a membership is active (js-sdk)
+
+`MatrixRTCSession.sessionMembershipsForSlot` ([`MatrixRTCSession.ts` L428-456](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MatrixRTCSession.ts#L428-L456), helpers [L942-1055](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MatrixRTCSession.ts#L942-L1055)):
+
+1. Take the **current** entry per `(type, sender, msc4354_sticky_key)` from the unexpired sticky store, filtered to
+   `m.rtc.member` (Current) or `org.matrix.msc4143.rtc.member` (Released). This happens **unless the slot is explicitly closed**: an
+   `org.matrix.msc4143.rtc.slot` state event whose `state_key` is the slot ID and whose content has
+   `status !== "open"` or a mismatching `application.type`. When no slot event exists, sticky memberships still count
+   ([L1030](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MatrixRTCSession.ts#L1030),
+   [`utils.ts` L99-112](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/utils.ts#L99-L112)).
+2. Add legacy `org.matrix.msc3401.call.member` state events, skipping any whose `state_key` equals some sticky
+   event's `msc4354_sticky_key`.
+3. Drop left contents (§2.3). Keep only contents with more than one non-sticky-key field and an `application` field
+   ([L972-991](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MatrixRTCSession.ts#L972-L991)).
+4. Validate with `checkRtcMembershipData`
+   ([`rtc.ts` L52-146](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/membershipData/rtc.ts#L52-L146)):
+   - `slot_id` is a string starting with `${application.type}#` with exactly one `#`.
+   - `member.user_id` is a valid mxid equal to the sender; `member.device_id` and `member.id` are strings.
+   - Current only: `member.membership` is `"join"`
+     ([v45.4.0 `rtc.ts` L86-177](https://github.com/matrix-org/matrix-js-sdk/blob/v45.4.0/src/matrixrtc/membershipData/rtc.ts#L86-L177)).
+   - `application.type` is a string without `#`.
+   - `transports.published` is an array of objects with a string `type`; `transports.can_subscribe` is an array of
+     strings, and required in Current.
+   - Released only: `versions` is an array of strings.
+   - `sticky_key` or `msc4354_sticky_key` is a string; if both are present they are equal.
+5. Keep it if the slot ID matches, it has not expired, and the sender's room membership is `join`
+   ([L993-1017](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MatrixRTCSession.ts#L993-L1017)).
+
+**Spec vs reference implementation**: MSC4143 requires an **open** `m.rtc.slot` for a member to count, and the
+sticky event to be currently sticky
+([L260-273](https://github.com/matrix-org/matrix-spec-proposals/blob/ed8d4dfa9f44eb3bb789018d7c2d76731f09ee2d/proposals/4143-matrix-rtc.md#L260-L273)).
+js-sdk only excludes on an explicitly closed slot. Neither Element Call `main` nor Element Web's `createRoom.ts` or
+`models/Call.ts` sends `org.matrix.msc4143.rtc.slot`. js-sdk can (`ensureRtcSlotOpen`,
+[L383-399](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MatrixRTCSession.ts#L383-L399)),
+but no caller was found. Slot content for reference:
+
+```json
+// type: org.matrix.msc4143.rtc.slot, state_key: "m.call#ROOM"
+{ "status": "open", "application": { "type": "m.call" } }
+```
+
+`encryption: { "type": "org.matrix.msc4143.per_member" }` is added in encrypted rooms
+([`types.ts` L540-564](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/types.ts#L540-L564)).
+Rocket.Chat need not send a slot, and must not require one when reading. Sending a **closed** slot hides every sticky
+membership from Element.
 
 ## 3. Membership in `compatibility` mode
 
@@ -229,8 +577,11 @@ What this means for Rocket.Chat:
 
 - **compatibility**: publish `{ "type": "livekit", "livekit_service_url": "<https base>" }` and mint
   `@user:server:DEVICE` (`membershipID`). This works for every generation.
-- **matrix_2_0**: not announced or read yet (§2). A `url` transport and `H([user_id, member_id])` are not used either,
-  since nothing can watch a `url`-only SFU until clients ask their homeserver for tokens (§5.1).
+- **matrix_2_0**: publish `{ "type": "m.livekit", "livekit_service_url": "<https base>" }` only and mint
+  `@user:server:DEVICE`, as Current expects. A remote `matrix_2_0` member is expected under that identity first, and
+  under `H([user_id, device_id, member_id])` too, for a member announced by a Released client. A `url` transport and
+  `H([user_id, member_id])` are not used, since nothing can watch a `url`-only SFU until clients ask their homeserver
+  for tokens (§5.1).
 
 ### 4.2 LiveKit room name
 
@@ -558,8 +909,9 @@ plain timeline event otherwise. The mode does not matter
 
 It does **not** check `m.mentions` itself, nor the slot.
 
-**Rocket.Chat** sends the ring as a plain timeline event, without `msc4354_sticky_key`, and reads Element's sticky
-ones as the timeline events they also are. A server that joins the room after the ring was sent never hears it.
+**Rocket.Chat** sends the ring sticky beside a `matrix_2_0` membership, as above, and as a plain timeline event,
+without `msc4354_sticky_key`, beside a `compatibility` one. It reads Element's sticky rings as the timeline events they
+also are. A server that joins the room after a plain ring was sent never hears it.
 
 js-sdk's `parseCallNotificationContent` implements the full MSC4075 rules, including an **open slot**, but Element
 Web does not use it yet ([`types.ts` L266-380](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/types.ts#L266-L380)).
@@ -603,8 +955,8 @@ falling back to a plain event without sticky support
 }
 ```
 
-Rocket.Chat sends it as a plain timeline event, without `msc4354_sticky_key`. Element Call (the caller) watches
-**timeline** events of this type whose relation targets its notification and whose
+Rocket.Chat sends it sticky in the `matrix_2_0` profile and as a plain timeline event, without `msc4354_sticky_key`, in
+`compatibility`. Element Call (the caller) watches **timeline** events of this type whose relation targets its notification and whose
 sender is the DM peer ([`CallNotificationLifecycle.ts` L71-80, L148-157](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/src/state/CallViewModel/CallNotificationLifecycle.ts#L71-L80)).
 The original MSC4310 had only `m.relates_to` plus an optional reason
 ([MSC4310](https://github.com/matrix-org/matrix-spec-proposals/blob/67687dc381f56c626edf6e00a2bd2c5e2d04e56b/proposals/4310-matrixRTC-call-decline.md)).
@@ -682,11 +1034,17 @@ rooms it also adds `"im.vector.modular.widgets": 100`
    and whether they require an open `rtc.slot` for rings are unknown.
 3. **Element Call 0.27 to 0.29.** Only 0.26.1 (Released) and 0.30.2 (Current) were read. That every build from
    0.27 on sends Current's membership is assumed, not read from those builds.
-4. **LiveKit Rust SDK claim set.** The exact JWT claims emitted by `AccessToken::to_jwt()` (for example whether
+4. **Sticky catch-up to newly joined servers.** Missing in Synapse. Whether a Synapse sends unexpired sticky events
+   when Rocket.Chat backfills (`/backfill`, `/get_missing_events`) was not tested. The MSC exempts sticky events from
+   history visibility, but Synapse's federation filtering for them was not traced.
+5. **Synapse with `msc4354_enabled` off** receiving a sticky PDU from Rocket.Chat: it should accept it as a normal
+   event, since unknown top-level keys are preserved. Not traced; js-sdk then sees no stickiness, so the membership is
+   invisible to `matrix_2_0` readers.
+6. **LiveKit Rust SDK claim set.** The exact JWT claims emitted by `AccessToken::to_jwt()` (for example whether
    `name` or `jti` are added) were not checked. Element reads only `video.room` and `sub`.
-5. **Synapse PDU field set for room v11+.** Whether Synapse still emits `origin` or `unsigned.age_ts` on outgoing
-   PDUs was not checked. Both are ignored by v11+ redaction and auth.
-6. **`video.hidden`.** MSC4195 says it MUST be `false`; lk-jwt-service complies. Element Call's behaviour towards
+7. **Synapse PDU field set for room v11+.** Whether Synapse still emits `origin` or `unsigned.age_ts` on outgoing
+   PDUs was not checked. The §1.7 example omits both; both are ignored by v11+ redaction and auth.
+8. **`video.hidden`.** MSC4195 says it MUST be `false`; lk-jwt-service complies. Element Call's behaviour towards
    hidden remote subscribers was not checked.
-7. **Lowercase `m.call#room`** (MSC4143 text) against upper-case `m.call#ROOM` (every implementation). Assumed to stay
+9. **Lowercase `m.call#room`** (MSC4143 text) against upper-case `m.call#ROOM` (every implementation). Assumed to stay
    `ROOM` until the MSC lands.
