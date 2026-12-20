@@ -49,7 +49,7 @@ const call = { _id: 'call', federation: { mrid: MRID, slotId: SLOT } } as IVideo
 const user = { _id: 'alice-id' } as IUser;
 
 const membership = (fields: Partial<IMatrixRTCMembership>): IMatrixRTCMembership =>
-	({ mrid: MRID, slotId: SLOT, callId: 'call', mode: 'matrix_2_0', ...fields }) as IMatrixRTCMembership;
+	({ mrid: MRID, slotId: SLOT, callId: 'call', ...fields }) as IMatrixRTCMembership;
 
 const alice = membership({
 	local: true,

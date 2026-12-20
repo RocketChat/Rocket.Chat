@@ -59,11 +59,10 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 	}
 
 	upsertRemote({ joinedAt, ...membership }: Omit<IMatrixRTCMembership, '_id' | '_updatedAt' | 'callId' | 'local'>): Promise<UpdateResult> {
-		const { mrid, userId, mode } = membership;
-		const key = mode === 'compatibility' ? { stateKey: membership.stateKey } : { memberId: membership.memberId };
+		const { mrid, userId, stateKey } = membership;
 
 		return this.updateOne(
-			{ mrid, userId, mode, local: false, ...key },
+			{ mrid, userId, stateKey, local: false },
 			{ $set: { ...membership, local: false }, $setOnInsert: { joinedAt } },
 			{ upsert: true },
 		);

@@ -1,6 +1,6 @@
 import { federationSDK } from '@rocket.chat/federation-sdk';
 
-import { getMatrixRTCProfile, isMatrixRTCEnabled } from './matrixrtc/config';
+import { isMatrixRTCEnabled } from './matrixrtc/config';
 import { scheduleRTCSessionsRebuild } from './matrixrtc/inbound';
 import { configureFederationMatrixSettings, disableFederationMatrixRTC } from './setup';
 
@@ -39,7 +39,6 @@ const settings = (overrides: Partial<Parameters<typeof configureFederationMatrix
 	xmppBridgeHSToken: '',
 	xmppBridgeASToken: '',
 	matrixRTCEnabled: false,
-	matrixRTCProfile: 'compatibility',
 	...overrides,
 });
 
@@ -51,28 +50,16 @@ describe('configureFederationMatrixSettings', () => {
 		disableFederationMatrixRTC();
 	});
 
-	describe("the SDK's sticky events", () => {
-		it.each(['compatibility', 'matrix_2_0'])('are on with calls in federated rooms, in the %s profile', async (matrixRTCProfile) => {
-			await configureFederationMatrixSettings(settings({ matrixRTCEnabled: true, matrixRTCProfile }));
+	it.each([true, false])('turns calls in federated rooms on or off with the setting (%s)', async (matrixRTCEnabled) => {
+		await configureFederationMatrixSettings(settings({ matrixRTCEnabled }));
 
-			expect(sdkConfig()).toMatchObject({ enableStickyEvents: true });
-			expect(isMatrixRTCEnabled()).toBe(true);
-			expect(getMatrixRTCProfile()).toBe(matrixRTCProfile);
-		});
+		expect(isMatrixRTCEnabled()).toBe(matrixRTCEnabled);
+	});
 
-		it('are off without calls in federated rooms', async () => {
-			await configureFederationMatrixSettings(settings({ matrixRTCEnabled: false, matrixRTCProfile: 'matrix_2_0' }));
+	it("leaves the SDK's sticky events off: calls announce, ring and decline with room state and plain events", async () => {
+		await configureFederationMatrixSettings(settings({ matrixRTCEnabled: true }));
 
-			expect(sdkConfig()).toMatchObject({ enableStickyEvents: false });
-			expect(isMatrixRTCEnabled()).toBe(false);
-		});
-
-		it('follow the setting each time it changes', async () => {
-			await configureFederationMatrixSettings(settings({ matrixRTCEnabled: true }));
-			await configureFederationMatrixSettings(settings({ matrixRTCEnabled: false }));
-
-			expect(sdk.setConfig.mock.calls.map(([config]) => config.enableStickyEvents)).toEqual([true, false]);
-		});
+		expect(sdkConfig()).not.toHaveProperty('enableStickyEvents');
 	});
 
 	it('catches up on rooms with calls each time calls come on, not each time a setting changes', async () => {

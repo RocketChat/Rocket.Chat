@@ -19,12 +19,11 @@ const remote = (
 	sfu: { serverName: string; transport: string },
 	livekitIdentity: string,
 	rest: Partial<CallMember> = {},
-	livekitIdentityAliases?: string[],
 ): CallMember => ({
 	_id,
 	username: `@${_id}:${sfu.serverName}`,
 	name: _id.toUpperCase(),
-	federation: { ...sfu, livekitIdentity, livekitIdentityAliases, local: false },
+	federation: { ...sfu, livekitIdentity, local: false },
 	...rest,
 });
 
@@ -70,12 +69,7 @@ describe('remoteSFUsOf', () => {
 });
 
 describe('memberOn', () => {
-	const members = [
-		local('alice', 'h-alice'),
-		remote('carol', RC2, 'h-carol'),
-		remote('erin', RC3, 'h-erin', {}, ['@erin:rc3:DEVICE', 'h3-erin']),
-		{ _id: 'bob', username: 'bob', name: 'Bob' },
-	];
+	const members = [local('alice', 'h-alice'), remote('carol', RC2, 'h-carol'), { _id: 'bob', username: 'bob', name: 'Bob' }];
 
 	it('finds this server’s members on its own SFU by the identity they publish as', () => {
 		expect(memberOn(members, OWN_SFU, 'h-alice')?._id).toBe('alice');
@@ -83,12 +77,6 @@ describe('memberOn', () => {
 
 	it('finds another homeserver’s members on that homeserver’s SFU', () => {
 		expect(memberOn(members, sfuOf(RC2), 'h-carol')?._id).toBe('carol');
-	});
-
-	// Matrix clients of different generations publish the same membership under different identities.
-	it('knows a member by any identity their membership may publish as', () => {
-		expect(memberOn(members, sfuOf(RC3), '@erin:rc3:DEVICE')?._id).toBe('erin');
-		expect(memberOn(members, sfuOf(RC3), 'h3-erin')?._id).toBe('erin');
 	});
 
 	// Tokens for other servers' members are not hidden, so every SFU also carries people watching it.
@@ -113,7 +101,7 @@ describe('memberOn', () => {
 });
 
 describe('createCallRoster', () => {
-	const members = [local('alice', 'h-alice'), remote('carol', RC2, 'h-carol', {}, ['@carol:rc2:DEVICE'])];
+	const members = [local('alice', 'h-alice'), remote('carol', RC2, '@carol:rc2:DEVICE')];
 	const roster = createCallRoster(members, ({ _id, username }) => ({ id: _id, displayName: username, avatarUrl: `/avatar/${username}` }));
 
 	it('draws a participant as the member they are, not as their identity', () => {
@@ -126,11 +114,11 @@ describe('createCallRoster', () => {
 	});
 
 	it('draws nobody for a participant who is not a member on that SFU', () => {
-		expect(roster.personOn(OWN_SFU, 'h-carol')).toBeUndefined();
+		expect(roster.personOn(OWN_SFU, '@carol:rc2:DEVICE')).toBeUndefined();
 	});
 
 	it('says which identity a member publishes as', () => {
-		expect(roster.identityOf('carol')).toBe('h-carol');
+		expect(roster.identityOf('carol')).toBe('@carol:rc2:DEVICE');
 		expect(roster.identityOf('nobody')).toBeUndefined();
 	});
 });

@@ -27,9 +27,7 @@ export const remoteSFUsOf = (members: readonly CallMember[]): RemoteSFU[] => {
 const publishesOn = (federation: VideoConferenceMemberFederation, sfu: CallSFU): boolean =>
 	sfu.local ? federation.local : !federation.local && federation.serverName === sfu.serverName && federation.transport === sfu.transport;
 
-/** Matrix clients of different generations derive a different identity from the same membership, so any of them is the member's. */
-const publishesAs = ({ livekitIdentity, livekitIdentityAliases }: VideoConferenceMemberFederation, identity: string): boolean =>
-	livekitIdentity === identity || Boolean(livekitIdentityAliases?.includes(identity));
+const publishesAs = ({ livekitIdentity }: VideoConferenceMemberFederation, identity: string): boolean => livekitIdentity === identity;
 
 /**
  * The member a participant seen on an SFU is: the one the roster says is in the call and publishes there, under that

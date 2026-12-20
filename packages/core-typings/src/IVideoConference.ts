@@ -91,8 +91,6 @@ export type VideoConferenceMemberFederation = {
 	transport: string;
 	/** The LiveKit identity the member publishes as. */
 	livekitIdentity: string;
-	/** Other identities the member may publish as: see `IMatrixRTCMembership.livekitIdentityAliases`. */
-	livekitIdentityAliases?: string[];
 	/**
 	 * When a member of another server raised their hand, as the room says. Hands of this server's members travel over
 	 * the call itself, so theirs are never here.

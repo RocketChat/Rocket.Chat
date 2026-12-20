@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 
 import { VideoConf } from '@rocket.chat/core-services';
 import { getVideoConferenceMemberFederation, isUserNativeFederated } from '@rocket.chat/core-typings';
@@ -14,24 +14,18 @@ import type { EventID, RoomID, UserID } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 import { MatrixRTCMemberships } from '@rocket.chat/models';
 
-import { getMatrixRTCProfile, isMatrixRTCEnabled } from './config';
+import { isMatrixRTCEnabled } from './config';
 import {
 	CALL_MEMBER_EVENT_TYPE,
 	CALL_REACTION_EVENT_TYPE,
 	COMPAT_MEMBERSHIP_EXPIRY_MS,
-	DECLINE_STICKY_DURATION_MS,
-	MEMBERSHIP_STICKY_DURATION_MS,
-	NOTIFICATION_STICKY_DURATION_MS,
 	RAISED_HAND_REACTION_KEY,
 	RTC_DECLINE_EVENT_TYPES,
-	RTC_MEMBER_EVENT_TYPE,
 	RTC_NOTIFICATION_EVENT_TYPES,
 	buildCallReaction,
 	buildCompatMembership,
 	buildCompatMembershipLeave,
 	buildRtcDecline,
-	buildRtcMembership,
-	buildRtcMembershipLeave,
 	buildRtcNotification,
 	compatMembershipStateKey,
 } from './events';
@@ -95,7 +89,7 @@ const roomVersionOf = async (mrid: string): Promise<string> => {
 const originServerTsOf = async (eventId: EventID): Promise<number | undefined> =>
 	(await federationSDK.getEventById(eventId))?.event.origin_server_ts;
 
-type Announcement = Pick<IMatrixRTCMembership, 'mode' | 'memberId' | 'stateKey' | 'eventId' | 'joinedAt' | 'expiresAt'>;
+type Announcement = Pick<IMatrixRTCMembership, 'memberId' | 'stateKey' | 'eventId' | 'joinedAt' | 'expiresAt'>;
 
 const sendCompatMembership = async ({
 	mrid,
@@ -120,26 +114,6 @@ const sendCompatMembership = async ({
 	return eventId;
 };
 
-/** Sticky for the hour js-sdk keeps a membership: it stops counting then unless announced again. */
-const sendRtcMembership = async (
-	mrid: string,
-	membership: Pick<IMatrixRTCMembership, 'userId' | 'deviceId' | 'memberId' | 'transport'>,
-	now: Date,
-): Promise<Pick<IMatrixRTCMembership, 'eventId' | 'expiresAt'> & { sentAt: Date }> => {
-	const { userId } = membership;
-	const content = buildRtcMembership({ ...membership, callIntent: CALL_INTENT });
-	const { eventId } = await federationSDK.sendStickyEvent(
-		mrid as RoomID,
-		RTC_MEMBER_EVENT_TYPE,
-		content,
-		userId as UserID,
-		MEMBERSHIP_STICKY_DURATION_MS,
-	);
-	const sentAt = new Date((await originServerTsOf(eventId)) ?? now.getTime());
-
-	return { eventId, sentAt, expiresAt: new Date(sentAt.getTime() + MEMBERSHIP_STICKY_DURATION_MS) };
-};
-
 async function announceCompatMembership(
 	mrid: string,
 	{ userId, deviceId, transport }: Pick<IMatrixRTCMembership, 'userId' | 'deviceId' | 'transport'>,
@@ -157,7 +131,6 @@ async function announceCompatMembership(
 	const joinedAt = new Date((await originServerTsOf(eventId)) ?? now.getTime());
 
 	return {
-		mode: 'compatibility',
 		// The member id the OpenID `/get_token` path reads from a compatibility membership is its `membershipID`.
 		memberId: `${userId}:${deviceId}`,
 		stateKey,
@@ -167,18 +140,7 @@ async function announceCompatMembership(
 	};
 }
 
-async function announceRtcMembership(
-	mrid: string,
-	member: Pick<IMatrixRTCMembership, 'userId' | 'deviceId' | 'transport'>,
-	now: Date,
-): Promise<Announcement> {
-	const memberId = randomUUID();
-	const { eventId, sentAt, expiresAt } = await sendRtcMembership(mrid, { ...member, memberId }, now);
-
-	return { mode: 'matrix_2_0', memberId, eventId, joinedAt: sentAt, expiresAt };
-}
-
-/** Announces a fresh membership in the configured profile: a new device, a new member id, and this server's SFU. */
+/** Announces a fresh membership: a new device, a new member id, and this server's SFU. */
 async function announceMembership(call: IVideoConference, user: IUser, now: Date): Promise<IMatrixRTCMembership> {
 	const { mrid, slotId } = sessionOf(call);
 
@@ -187,15 +149,11 @@ async function announceMembership(call: IVideoConference, user: IUser, now: Date
 		throw new Error('Federated calls are unavailable: LiveKit is not configured on this server');
 	}
 
-	const profile = getMatrixRTCProfile();
 	const userId = matrixUserIdOf(user);
 	const deviceId = generateDeviceId();
 	const transport: MatrixRTCLiveKitTransport = { type: 'livekit', serviceUrl: ownTransport.serviceUrl };
 
-	const announcement =
-		profile === 'compatibility'
-			? await announceCompatMembership(mrid, { userId, deviceId, transport }, now)
-			: await announceRtcMembership(mrid, { userId, deviceId, transport }, now);
+	const announcement = await announceCompatMembership(mrid, { userId, deviceId, transport }, now);
 
 	const membership: Omit<IMatrixRTCMembership, '_id' | '_updatedAt'> = {
 		rid: call.rid,
@@ -219,22 +177,11 @@ async function announceMembership(call: IVideoConference, user: IUser, now: Date
 }
 
 /**
- * Announces the membership again before it stops counting. A sticky one is sent again as it was; a compatibility one
- * must differ, since identical state would be a no-op, so it keeps its `created_ts` and grows its `expires`.
+ * Announces the membership again before it stops counting. It must differ from the last announcement, since identical
+ * state would be a no-op, so it keeps its `created_ts` and grows its `expires`.
  */
-async function refreshMembership(membership: IMatrixRTCMembership, now: Date): Promise<IMatrixRTCMembership> {
+async function refreshMembership(membership: IMatrixRTCMembership): Promise<IMatrixRTCMembership> {
 	const { mrid, userId, deviceId, stateKey, transport, joinedAt } = membership;
-
-	if (membership.mode === 'matrix_2_0') {
-		const { eventId, expiresAt } = await sendRtcMembership(mrid, membership, now);
-		await MatrixRTCMemberships.updateAnnouncementById(membership._id, { eventId, expiresAt });
-
-		return { ...membership, eventId, expiresAt };
-	}
-
-	if (!stateKey) {
-		throw new Error(`Membership ${membership._id} lacks what its compatibility announcement needs`);
-	}
 
 	const expires = membership.expiresAt.getTime() - joinedAt.getTime() + COMPAT_MEMBERSHIP_EXPIRY_MS;
 	const eventId = await sendCompatMembership({
@@ -307,7 +254,7 @@ async function refreshIfDue(membership: IMatrixRTCMembership, now: Date): Promis
 
 	let refreshed: IMatrixRTCMembership;
 	try {
-		refreshed = await refreshMembership(membership, now);
+		refreshed = await refreshMembership(membership);
 	} catch (err) {
 		logger.error({ msg: 'Failed to refresh a MatrixRTC membership', membershipId: membership._id, callId: membership.callId, err });
 		return membership;
@@ -324,28 +271,9 @@ async function refreshIfDue(membership: IMatrixRTCMembership, now: Date): Promis
 	}
 }
 
-/**
- * A sticky membership that ran out has already stopped counting, so there is nothing left to supersede; one announced
- * before calls in federated rooms were turned off runs out on its own.
- */
-async function announceLeave({ _id, mode, mrid, userId, stateKey, memberId, expiresAt }: IMatrixRTCMembership, now: Date): Promise<void> {
+async function announceLeave({ _id, mrid, userId, stateKey }: IMatrixRTCMembership): Promise<void> {
 	try {
-		if (mode === 'matrix_2_0') {
-			if (expiresAt > now && isMatrixRTCEnabled()) {
-				await federationSDK.sendStickyEvent(
-					mrid as RoomID,
-					RTC_MEMBER_EVENT_TYPE,
-					buildRtcMembershipLeave(memberId),
-					userId as UserID,
-					MEMBERSHIP_STICKY_DURATION_MS,
-				);
-			}
-			return;
-		}
-
-		if (stateKey) {
-			await federationSDK.sendStateEvent(mrid as RoomID, CALL_MEMBER_EVENT_TYPE, stateKey, buildCompatMembershipLeave(), userId as UserID);
-		}
+		await federationSDK.sendStateEvent(mrid as RoomID, CALL_MEMBER_EVENT_TYPE, stateKey, buildCompatMembershipLeave(), userId as UserID);
 	} catch (err) {
 		logger.error({ msg: 'Failed to announce that a member left a MatrixRTC session', membershipId: _id, err });
 	}
@@ -386,8 +314,7 @@ export async function leaveRTCSession(call: IVideoConference, uid: IUser['_id'])
 			return;
 		}
 
-		const now = new Date();
-		await Promise.all(memberships.map((membership) => announceLeave(membership, now)));
+		await Promise.all(memberships.map((membership) => announceLeave(membership)));
 		await MatrixRTCMemberships.removeByIds(memberships.map(({ _id }) => _id));
 	});
 }
@@ -420,13 +347,7 @@ export async function notifyRTCSession(
 		callIntent: membership.callIntent,
 	});
 
-	const { eventId } = await federationSDK.sendStickyEvent(
-		mrid as RoomID,
-		RTC_NOTIFICATION_EVENT_TYPES[0],
-		content,
-		membership.userId as UserID,
-		NOTIFICATION_STICKY_DURATION_MS,
-	);
+	const { eventId } = await federationSDK.sendCustomEvent(mrid, RTC_NOTIFICATION_EVENT_TYPES[0], content, membership.userId);
 
 	await MatrixRTCMemberships.setNotificationById(membership._id, { eventId, userIds });
 }
@@ -448,13 +369,7 @@ export async function declineRTCSession(call: IVideoConference, user: IUser): Pr
 		return;
 	}
 
-	await federationSDK.sendStickyEvent(
-		mrid as RoomID,
-		RTC_DECLINE_EVENT_TYPES[0],
-		buildRtcDecline(ringer.notification.eventId),
-		userId as UserID,
-		DECLINE_STICKY_DURATION_MS,
-	);
+	await federationSDK.sendCustomEvent(mrid, RTC_DECLINE_EVENT_TYPES[0], buildRtcDecline(ringer.notification.eventId), userId);
 }
 
 /** This server's user's membership in a federated conference, which their hand and reactions relate to. */

@@ -37,7 +37,6 @@ jest.mock('@rocket.chat/federation-sdk', () => ({
 	federationSDK: {
 		getConfig: jest.fn(),
 		getLatestRoomState: jest.fn(),
-		getActiveStickyEvents: jest.fn(),
 	},
 }));
 
@@ -94,45 +93,6 @@ const compatMember = (userId: string, deviceId: string, content: Record<string, 
 
 const stateOf = (...events: ReturnType<typeof pdu>[]) => new Map(events.map((event) => [`${event.type}:${event.stateKey}`, event]));
 
-const stickyMember = ({
-	userId = '@bob:remote.example.org',
-	memberId = 'member-1',
-	type = 'm.rtc.member',
-	eventId,
-	expiresAt,
-	content,
-}: {
-	userId?: string;
-	memberId?: string;
-	type?: string;
-	eventId: string;
-	expiresAt: number;
-	content?: Record<string, unknown>;
-}) => ({
-	event_id: eventId,
-	expiresAt,
-	event: {
-		type,
-		sender: userId,
-		room_id: MRID,
-		origin_server_ts: NOW - 1000,
-		msc4354_sticky: { duration_ms: HOUR },
-		content: content ?? {
-			slot_id: 'm.call#ROOM',
-			application: { type: 'm.call', intent: 'm.video' },
-			transports: { published: [{ type: 'm.livekit', livekit_service_url: SERVICE_URL }], can_subscribe: ['m.livekit'] },
-			member: { user_id: userId, device_id: 'DEVICEB', id: memberId, membership: 'join' },
-			msc4354_sticky_key: memberId,
-		},
-	},
-});
-
-const stickyLeave = (memberId = 'member-1') => ({
-	slot_id: 'm.call#ROOM',
-	member: { id: memberId, membership: 'leave' },
-	msc4354_sticky_key: memberId,
-});
-
 const event = (overrides: Record<string, unknown> = {}) =>
 	({
 		event_id: '$event',
@@ -154,10 +114,9 @@ describe('handleMatrixRTCEvent', () => {
 		jest.clearAllMocks();
 		jest.useFakeTimers({ now: NOW, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
 
-		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
+		configureMatrixRTC({ enabled: true });
 		sdk.getConfig.mockReturnValue('rc.example.com' as any);
 		sdk.getLatestRoomState.mockResolvedValue(stateOf() as any);
-		sdk.getActiveStickyEvents.mockResolvedValue([]);
 		rooms.findOneFederatedByMrid.mockResolvedValue(room as any);
 		memberships.findRemoteByRoom.mockReturnValue(cursorOf([]));
 		jest
@@ -169,7 +128,7 @@ describe('handleMatrixRTCEvent', () => {
 		jest.useRealTimers();
 	});
 
-	it('records the member another server announces, with every identity it may publish as, and lets the conference follow', async () => {
+	it('records the member another server announces, with the identity it publishes as, and lets the conference follow', async () => {
 		sdk.getLatestRoomState.mockResolvedValue(
 			stateOf(joined('@bob:remote.example.org'), compatMember('@bob:remote.example.org', 'DEVICEB')) as any,
 		);
@@ -181,7 +140,6 @@ describe('handleMatrixRTCEvent', () => {
 			rid: 'room1',
 			mrid: MRID,
 			slotId: 'm.call#ROOM',
-			mode: 'compatibility',
 			userId: '@bob:remote.example.org',
 			uid: 'uid-of-@bob:remote.example.org',
 			deviceId: 'DEVICEB',
@@ -191,7 +149,6 @@ describe('handleMatrixRTCEvent', () => {
 			transport: { type: 'livekit', serviceUrl: SERVICE_URL },
 			serverName: 'remote.example.org',
 			livekitIdentity: '@bob:remote.example.org:DEVICEB',
-			livekitIdentityAliases: [],
 			callIntent: 'video',
 			joinedAt: new Date(NOW - 1000),
 			expiresAt: new Date(NOW - 1000 + 4 * HOUR),
@@ -202,15 +159,15 @@ describe('handleMatrixRTCEvent', () => {
 	it('forgets the members the room no longer announces, whatever event brought the news', async () => {
 		memberships.findRemoteByRoom.mockReturnValue(
 			cursorOf([
-				{ _id: 'gone', mode: 'compatibility', userId: '@bob:remote.example.org', stateKey: '_@bob:remote.example.org_DEVICEB_m.call' },
-				{ _id: 'gone-sticky', mode: 'matrix_2_0', userId: '@carol:remote.example.org', memberId: 'member-9' },
+				{ _id: 'gone', userId: '@bob:remote.example.org', stateKey: '_@bob:remote.example.org_DEVICEB_m.call' },
+				{ _id: 'gone-too', userId: '@carol:remote.example.org', stateKey: '_@carol:remote.example.org_DEVICEC_m.call' },
 			]),
 		);
 
 		await handleMatrixRTCEvent(event({ content: {} }));
 
 		expect(memberships.upsertRemote).not.toHaveBeenCalled();
-		expect(memberships.removeByIds).toHaveBeenCalledWith(['gone', 'gone-sticky']);
+		expect(memberships.removeByIds).toHaveBeenCalledWith(['gone', 'gone-too']);
 		expect(syncFederatedSession).toHaveBeenCalledTimes(1);
 	});
 
@@ -244,7 +201,7 @@ describe('handleMatrixRTCEvent', () => {
 	});
 
 	it('ignores everything while federated calls are off', async () => {
-		configureMatrixRTC({ enabled: false, profile: 'compatibility' });
+		configureMatrixRTC({ enabled: false });
 
 		await handleMatrixRTCEvent(event());
 
@@ -263,95 +220,6 @@ describe('handleMatrixRTCEvent', () => {
 		await handleMatrixRTCEvent(event());
 
 		expect(sdk.getLatestRoomState).not.toHaveBeenCalled();
-	});
-
-	describe('sticky memberships', () => {
-		beforeEach(() => {
-			sdk.getLatestRoomState.mockResolvedValue(stateOf(joined('@bob:remote.example.org')) as any);
-		});
-
-		it('records the member with the expiry the server gives and every identity Element Call may know them by', async () => {
-			sdk.getActiveStickyEvents.mockImplementation(async (_roomId, options) =>
-				options?.type === 'm.rtc.member' ? [stickyMember({ eventId: '$a', expiresAt: NOW + HOUR - 1000 })] : [],
-			);
-
-			await handleMatrixRTCEvent(event({ type: 'm.rtc.member', state_key: undefined }));
-
-			expect(sdk.getActiveStickyEvents).toHaveBeenCalledWith(MRID, { type: 'm.rtc.member', now: NOW });
-			expect(sdk.getActiveStickyEvents).toHaveBeenCalledWith(MRID, { type: 'org.matrix.msc4143.rtc.member', now: NOW });
-			expect(memberships.upsertRemote).toHaveBeenCalledWith(
-				expect.objectContaining({
-					mode: 'matrix_2_0',
-					memberId: 'member-1',
-					eventId: '$a',
-					transport: { type: 'livekit', serviceUrl: SERVICE_URL },
-					livekitIdentity: '@bob:remote.example.org:DEVICEB',
-					livekitIdentityAliases: [expect.any(String)],
-					callIntent: 'video',
-					expiresAt: new Date(NOW + HOUR - 1000),
-				}),
-			);
-			expect(memberships.upsertRemote.mock.calls[0][0]).not.toHaveProperty('stateKey');
-		});
-
-		it('still records a member Element Call 0.26 announces under the unstable type', async () => {
-			const type = 'org.matrix.msc4143.rtc.member';
-			sdk.getActiveStickyEvents.mockImplementation(async (_roomId, options) =>
-				options?.type === type
-					? [
-							stickyMember({
-								type,
-								eventId: '$a',
-								expiresAt: NOW + HOUR,
-								content: {
-									slot_id: 'm.call#ROOM',
-									application: { 'type': 'm.call', 'm.call.intent': 'video' },
-									transports: { published: [{ type: 'livekit', livekit_service_url: SERVICE_URL }], can_subscribe: ['livekit'] },
-									member: { user_id: '@bob:remote.example.org', device_id: 'DEVICEB', id: 'member-1' },
-									versions: [],
-									msc4354_sticky_key: 'member-1',
-								},
-							}),
-						]
-					: [],
-			);
-
-			await handleMatrixRTCEvent(event({ type, state_key: undefined }));
-
-			expect(memberships.upsertRemote).toHaveBeenCalledWith(
-				expect.objectContaining({ mode: 'matrix_2_0', memberId: 'member-1', eventId: '$a', callIntent: 'video' }),
-			);
-		});
-
-		it('takes a leave that outlasts the join as the member leaving', async () => {
-			sdk.getActiveStickyEvents.mockImplementation(async (_roomId, options) =>
-				options?.type === 'm.rtc.member'
-					? [
-							stickyMember({ eventId: '$join', expiresAt: NOW + HOUR - 5000 }),
-							stickyMember({ eventId: '$leave', expiresAt: NOW + HOUR, content: stickyLeave() }),
-						]
-					: [],
-			);
-
-			await handleMatrixRTCEvent(event({ type: 'm.rtc.member', state_key: undefined }));
-
-			expect(memberships.upsertRemote).not.toHaveBeenCalled();
-		});
-
-		it('takes the join that outlasts an older leave', async () => {
-			sdk.getActiveStickyEvents.mockImplementation(async (_roomId, options) =>
-				options?.type === 'm.rtc.member'
-					? [
-							stickyMember({ eventId: '$leave', expiresAt: NOW + 1000, content: stickyLeave() }),
-							stickyMember({ eventId: '$join', expiresAt: NOW + HOUR }),
-						]
-					: [],
-			);
-
-			await handleMatrixRTCEvent(event({ type: 'm.rtc.member', state_key: undefined }));
-
-			expect(memberships.upsertRemote).toHaveBeenCalledWith(expect.objectContaining({ eventId: '$join' }));
-		});
 	});
 
 	describe('someone leaving the room', () => {
@@ -437,7 +305,7 @@ describe('rings and declines from other servers', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		jest.useFakeTimers({ now: NOW, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
-		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
+		configureMatrixRTC({ enabled: true });
 		sdk.getConfig.mockReturnValue('rc.example.com' as any);
 		rooms.findOneFederatedByMrid.mockResolvedValue(room as any);
 		memberships.findOneRemoteByEventIdAndUserId.mockResolvedValue(bobMembership as any);
@@ -616,7 +484,6 @@ describe('hands and reactions from other servers', () => {
 		serverName: 'remote.example.org',
 		transport: { type: 'livekit', serviceUrl: SERVICE_URL },
 		livekitIdentity: '@bob:remote.example.org:BOBDEVICE',
-		livekitIdentityAliases: [],
 		expiresAt: new Date(NOW + 60_000),
 	};
 
@@ -632,7 +499,7 @@ describe('hands and reactions from other servers', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		jest.useFakeTimers({ now: NOW, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
-		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
+		configureMatrixRTC({ enabled: true });
 		sdk.getConfig.mockReturnValue('rc.example.com' as any);
 		rooms.findOneFederatedByMrid.mockResolvedValue(room as any);
 		memberships.findOneRemoteByEventIdAndUserId.mockResolvedValue(bob as any);

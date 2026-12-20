@@ -62,7 +62,6 @@ const remoteMembership = (overrides: Partial<IMatrixRTCMembership> = {}): IMatri
 	rid: 'room1',
 	mrid: session.mrid,
 	slotId: session.slotId,
-	mode: 'compatibility',
 	userId: '@bob:remote.example.org',
 	uid: 'bob',
 	local: false,
@@ -73,7 +72,6 @@ const remoteMembership = (overrides: Partial<IMatrixRTCMembership> = {}): IMatri
 	transport: { type: 'livekit', serviceUrl: 'https://remote.example.org/livekit/jwt' },
 	serverName: 'remote.example.org',
 	livekitIdentity: '@bob:remote.example.org:DEVICEB',
-	livekitIdentityAliases: [],
 	joinedAt: new Date(NOW.getTime() - 60_000),
 	expiresAt: new Date(NOW.getTime() + 3_600_000),
 	...overrides,
@@ -83,7 +81,6 @@ const bobFederation = {
 	serverName: 'remote.example.org',
 	transport: 'https://remote.example.org/livekit/jwt',
 	livekitIdentity: '@bob:remote.example.org:DEVICEB',
-	livekitIdentityAliases: [],
 	local: false,
 };
 

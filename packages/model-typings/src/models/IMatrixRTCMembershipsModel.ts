@@ -35,10 +35,7 @@ export interface IMatrixRTCMembershipsModel extends IBaseModel<IMatrixRTCMembers
 	/** The Matrix rooms in which other servers announced memberships this server still holds. */
 	findRemoteRoomIds(): Promise<string[]>;
 
-	/**
-	 * Records a membership another server announced, keyed as its announcement is: by state key for a compatibility
-	 * membership, by member id for a sticky one. When it was first seen is kept.
-	 */
+	/** Records a membership another server announced, keyed by its state key. When it was first seen is kept. */
 	upsertRemote(membership: Omit<IMatrixRTCMembership, '_id' | '_updatedAt' | 'callId' | 'local'>): Promise<UpdateResult>;
 
 	/** Attaches every membership of a session that still counts to the conference mirroring it. */
