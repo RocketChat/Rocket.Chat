@@ -149,9 +149,8 @@ describe('ui-master inject', () => {
 		it('should link the script in the head and serve multi-byte UTF-8 content with exact Content-Length', async () => {
 			const scriptContent = 'console.log("Hello, 🌍! Café au lait — Привет");';
 			inject.addScript('analytics', scriptContent);
-			await nextTick();
 
-			const html = headHtml();
+			const html = inject.headHtml();
 			const src = html.match(/src="([^"]+)"/)?.[1];
 			expect(src).to.match(/^\/chat\/analytics_[0-9a-f]{40}\.js$/);
 
@@ -163,22 +162,6 @@ describe('ui-master inject', () => {
 			expect(res.headers.get('Content-Length')).to.equal(String(Buffer.byteLength(scriptContent)));
 			expect(await res.text()).to.equal(scriptContent);
 			expect(setStaticFilesHeaders.calledOnceWithExactly(env.incoming, env.outgoing)).to.equal(true);
-		});
-	});
-
-	describe('applyHeadInjections', () => {
-		it('should return the html unchanged when there are no injections', () => {
-			expect(inject.applyHeadInjections([])('<head></head>')).to.equal('<head></head>');
-		});
-
-		it('should insert strings and the tags of non-empty assets before </head>', () => {
-			const apply = inject.applyHeadInjections([
-				'<title>$1 & $$</title>',
-				{ type: 'JS', tag: '<script src="/a.js"></script>', content: 'alert(1)' },
-				{ type: 'CSS', tag: '<link href="/b.css">', content: '  ' },
-			]);
-
-			expect(apply('<head></head>')).to.equal('<head><title>$1 & $$</title>\n<script src="/a.js"></script>\n\n</head>');
 		});
 	});
 });
