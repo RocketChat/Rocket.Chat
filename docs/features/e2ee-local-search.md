@@ -203,7 +203,9 @@ key. The page is read again after the key arrives, also after a restart. At last
 indexes their pages as they are, because the key may never come: a key of the room's history can be lost. The messages that
 do not decrypt stay pending in memory, up to a limit, and the crawler tries them again when the room key arrives. When
 the room has its current key and a message still fails, that message needs an old key that does not come back. The
-crawler then saves the progress, so the next login does not read that history again.
+crawler then saves the progress, so the next login does not read that history again. A page where only some messages
+decrypt does not wait for the key. But while the room has no key, the crawler does not save the progress past that page,
+so a restart reads it again.
 
 ## The scheduler
 

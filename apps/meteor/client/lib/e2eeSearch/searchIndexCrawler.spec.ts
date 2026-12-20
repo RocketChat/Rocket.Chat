@@ -680,7 +680,7 @@ describe('createSearchIndexCrawler', () => {
 			expect(await backend.getRoomState('room1')).toMatchObject({ backfillCursor: `${NOW - 2000}`, backfillDone: false });
 		});
 
-		it('saves the cursor without waiting for the key when some messages of the page decrypt', async () => {
+		it('does not wait for the key when some messages of the page decrypt, and does not save the cursor past the others', async () => {
 			const { crawler, backend } = await setup({
 				pages: [
 					{
@@ -693,7 +693,40 @@ describe('createSearchIndexCrawler', () => {
 			});
 
 			expect(await crawler.backfillRoomPage('room1', { waitForKey: true })).toEqual({ done: false, indexed: 1 });
+			expect(await backend.getRoomState('room1')).toEqual({ lastUpdate: NOW - 1000, backfillDone: false });
+		});
+
+		it('saves the cursor past a message that fails while the room has its key, also when the job waits for keys', async () => {
+			const { crawler, backend } = await setup({
+				pages: [
+					{
+						updated: [encrypted('m2', NOW - 1000), encrypted('m1', NOW - 2000)],
+						deleted: [],
+						cursor: { next: null, previous: `${NOW - 2000}` },
+					},
+				],
+				undecryptable: new Set(['m1']),
+				hasRoomKey: async () => true,
+			});
+
+			expect(await crawler.backfillRoomPage('room1', { waitForKey: true })).toEqual({ done: false, indexed: 1 });
 			expect(await backend.getRoomState('room1')).toMatchObject({ backfillCursor: `${NOW - 2000}` });
+		});
+
+		it('does not save lastUpdate past an update that waits for the room key when other updates of the page decrypt', async () => {
+			const { crawler, backend } = await setup({
+				pages: [
+					{ updated: [encrypted('m5', NOW + 6000), encrypted('m4', NOW + 5000)], deleted: [], cursor: noMore },
+					{ updated: [], deleted: [], cursor: noMore },
+				],
+				undecryptable: new Set(['m4']),
+			});
+			await backend.setRoomState('room1', { lastUpdate: NOW, backfillDone: true });
+
+			await untilDone(() => crawler.catchUpRoomPage('room1', { waitForKey: true }));
+
+			expect(await backend.getRoomState('room1')).toEqual({ lastUpdate: NOW, backfillDone: true });
+			expect(crawler.getPendingDecrypt('room1').map(({ _id }) => _id)).toEqual(['m4']);
 		});
 
 		it('keeps the catch-up cursor when no updated message decrypts', async () => {
