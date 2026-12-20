@@ -9,6 +9,9 @@ export interface IMatrixRTCMembershipsModel extends IBaseModel<IMatrixRTCMembers
 	findActiveBySession(mrid: string, slotId: string, now?: Date): FindCursor<IMatrixRTCMembership>;
 
 	/** The memberships attached to one conference that still count at `now`. */
+	/** Any membership another server announced in a session that still counts. */
+	findOneActiveRemoteBySession(mrid: string, slotId: string, now?: Date): Promise<Pick<IMatrixRTCMembership, '_id'> | null>;
+
 	findActiveByCallId(callId: IVideoConference['_id'], now?: Date): FindCursor<IMatrixRTCMembership>;
 
 	/** The membership this server announced for one of its users in a conference, if it still counts. */

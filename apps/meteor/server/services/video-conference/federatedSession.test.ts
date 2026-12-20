@@ -56,7 +56,10 @@ const joiner = { _id: 'joiner', username: 'joiner.user', name: 'Joiner', avatarE
 
 const UsersMock = { findOneById: sinon.stub().resolves(joiner), find: sinon.stub().returns({ toArray: async () => [] }) };
 
-const MatrixRTCMembershipsMock = { findLocalByCallId: sinon.stub().returns({ toArray: async () => [] }) };
+const MatrixRTCMembershipsMock = {
+	findLocalByCallId: sinon.stub().returns({ toArray: async () => [] }),
+	findOneActiveRemoteBySession: sinon.stub().resolves(null),
+};
 
 const FederationMatrixMock = { joinRTCSession: sinon.stub().resolves(), leaveRTCSession: sinon.stub().resolves() };
 

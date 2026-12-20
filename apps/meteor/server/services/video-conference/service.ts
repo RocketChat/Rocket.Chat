@@ -2132,12 +2132,39 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 	}
 
 	private async endCallIfStillEmpty(callId: VideoConference['_id']): Promise<void> {
-		const call = await VideoConferenceModel.findOneById(callId, { projection: { users: 1, endedAt: 1 } });
+		const call = await VideoConferenceModel.findOneById(callId, { projection: { users: 1, endedAt: 1, federation: 1 } });
 		if (!call || call.endedAt || call.users.some(isInVideoConference)) {
 			return;
 		}
 
+		// A member of another server already in the session is on their way into the roster.
+		if (call.federation && (await MatrixRTCMemberships.findOneActiveRemoteBySession(call.federation.mrid, call.federation.slotId))) {
+			return;
+		}
+
 		await this.endCall(callId);
+	}
+
+	/**
+	 * Ends the federated conferences everyone left over a grace period ago. Their ending was due when the last of them
+	 * left, and is lost if this process stopped before then; left running, a conference nobody is in would be the one
+	 * the next call in the room joins.
+	 */
+	public async endAbandonedFederatedCalls(now = new Date()): Promise<void> {
+		for await (const call of VideoConferenceModel.findActiveFederated<Pick<VideoConference, '_id' | 'users'>>({
+			projection: { users: 1 },
+		})) {
+			const lastLeftAt = Math.max(0, ...call.users.map(({ leftAt }) => leftAt?.getTime() ?? 0));
+			if (!lastLeftAt || now.getTime() - lastLeftAt < EMPTY_CALL_GRACE_MS || call.users.some(isInVideoConference)) {
+				continue;
+			}
+
+			try {
+				await this.endCallIfEmpty(call._id);
+			} catch (err) {
+				logger.error({ msg: 'Failed to end an abandoned federated conference', callId: call._id, err });
+			}
+		}
 	}
 
 	/**

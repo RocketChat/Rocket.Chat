@@ -44,6 +44,20 @@ describe('MatrixRTCMembershipsRaw.findOneLatestLiveRemoteByUserId', () => {
 	});
 });
 
+describe('MatrixRTCMembershipsRaw.findOneActiveRemoteBySession', () => {
+	it("should look only at other servers' memberships in the session that still count", async () => {
+		const { model, findOne } = setupModel();
+		const now = new Date('2026-08-01T12:00:00Z');
+
+		await model.findOneActiveRemoteBySession('!room:remote', 'm.call#ROOM', now);
+
+		expect(findOne).toHaveBeenCalledWith(
+			{ mrid: '!room:remote', slotId: 'm.call#ROOM', local: false, expiresAt: { $gt: now } },
+			{ projection: { _id: 1 } },
+		);
+	});
+});
+
 describe('MatrixRTCMembershipsRaw.findOneRemoteByEventIdAndUserId', () => {
 	it('should look for the membership another server announced by that event, for that user', async () => {
 		const { model, findOne } = setupModel();

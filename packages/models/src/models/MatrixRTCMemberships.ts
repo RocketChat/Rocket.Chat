@@ -23,6 +23,10 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 		return this.find({ mrid, slotId, expiresAt: { $gt: now } });
 	}
 
+	findOneActiveRemoteBySession(mrid: string, slotId: string, now = new Date()): Promise<Pick<IMatrixRTCMembership, '_id'> | null> {
+		return this.findOne({ mrid, slotId, local: false, expiresAt: { $gt: now } }, { projection: { _id: 1 } });
+	}
+
 	findActiveByCallId(callId: IVideoConference['_id'], now = new Date()): FindCursor<IMatrixRTCMembership> {
 		return this.find({ callId, expiresAt: { $gt: now } });
 	}

@@ -141,6 +141,13 @@ const VideoConferenceModelMock = {
 			yield cloneFixture(conference());
 		},
 	})),
+	findActiveFederated: sinon.stub().callsFake(() => ({
+		async *[Symbol.asyncIterator]() {
+			if (fixture && !fixture.endedAt && fixture.federation) {
+				yield cloneFixture(fixture);
+			}
+		},
+	})),
 };
 
 const MatrixRTCMembershipsMock = {
@@ -151,6 +158,14 @@ const MatrixRTCMembershipsMock = {
 		memberships = memberships.filter(({ _id, expiresAt }) => !ids.includes(_id) || expiresAt > now);
 	}),
 	findLocalByCallId: sinon.stub().returns({ toArray: async () => [] }),
+	findOneActiveRemoteBySession: sinon
+		.stub()
+		.callsFake(
+			async (mrid: string, slotId: string, now = new Date()) =>
+				memberships.find(
+					(membership) => !membership.local && membership.mrid === mrid && membership.slotId === slotId && membership.expiresAt > now,
+				) ?? null,
+		),
 };
 
 const users: Record<string, unknown> = {
@@ -465,6 +480,7 @@ describe('VideoConfService: conferences in federated rooms', () => {
 			FederationMatrixMock.leaveRTCSession.resolves();
 		});
 
+		// Bob's membership is on record but not yet on the roster: his sync waits for the sweep's turn in the session.
 		it('keeps a member of another server who arrives while the sweep decides whether to end the conference', async () => {
 			fixture = buildGroupCall(
 				[
@@ -476,6 +492,7 @@ describe('VideoConfService: conferences in federated rooms', () => {
 				],
 				{ providerName: 'livekit', federation: session },
 			);
+			const originalId = fixture._id;
 			memberships = [remoteMembership()];
 			let arrival: Promise<unknown> | undefined;
 			VideoConferenceModelMock.findOneById.callsFake(async (_callId: string, options?: { projection?: Record<string, 1> }) => {
@@ -496,8 +513,10 @@ describe('VideoConfService: conferences in federated rooms', () => {
 				VideoConferenceModelMock.findOneById.callsFake(async () => (fixture ? cloneFixture(fixture) : null));
 			}
 
-			expect(conference().endedAt).to.be.undefined;
-			expect(member('bob')?.joined).to.be.true;
+			const ended = VideoConferenceModelMock.setDataById.args.filter(([, data]) => 'endedAt' in data);
+			expect(ended).to.deep.equal([]);
+			expect(VideoConferenceModelMock.createGroup.called).to.be.false;
+			expect(VideoConferenceModelMock.setUserJoinedById.calledWith(originalId, 'bob')).to.be.true;
 		});
 
 		it('keeps members of other servers out of the lease sweep: their own server renews them', async () => {
@@ -509,6 +528,48 @@ describe('VideoConfService: conferences in federated rooms', () => {
 			await service.expirePresenceLeases(new Date());
 
 			expect(member('bob')?.leftAt).to.be.undefined;
+		});
+	});
+
+	describe('conferences everyone left', () => {
+		const leftBy = (leftAt: Date) =>
+			buildGroupCall([buildMember({ _id: 'alice', leftAt, federation: { ...bobFederation, serverName: 'rc.example.com', local: true } })], {
+				providerName: 'livekit',
+				federation: session,
+			});
+
+		// The ending was due a grace period after the last departure, and went with the process that would have run it.
+		it('ends one whose last member left over the grace period ago', async () => {
+			fixture = leftBy(new Date(NOW.getTime() - EMPTY_CALL_GRACE_MS - 1));
+
+			await service.endAbandonedFederatedCalls(NOW);
+
+			expect(conference().status).to.equal(VideoConferenceStatus.ENDED);
+		});
+
+		it('leaves one whose last member left within the grace period, for its own ending', async () => {
+			fixture = leftBy(new Date(NOW.getTime() - EMPTY_CALL_GRACE_MS + 1000));
+
+			await service.endAbandonedFederatedCalls(NOW);
+
+			expect(conference().endedAt).to.be.undefined;
+		});
+
+		it('leaves one a member of another server is still in the session of', async () => {
+			fixture = leftBy(new Date(NOW.getTime() - EMPTY_CALL_GRACE_MS - 1));
+			memberships = [remoteMembership()];
+
+			await service.endAbandonedFederatedCalls(NOW);
+
+			expect(conference().endedAt).to.be.undefined;
+		});
+
+		it('leaves one nobody has left yet, such as one whose caller is still on the way in', async () => {
+			fixture = buildGroupCall([buildMember({ _id: 'alice', joined: false })], { providerName: 'livekit', federation: session });
+
+			await service.endAbandonedFederatedCalls(NOW);
+
+			expect(conference().endedAt).to.be.undefined;
 		});
 	});
 
