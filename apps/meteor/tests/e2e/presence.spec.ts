@@ -5,7 +5,7 @@ import { createAuxContext } from './fixtures/createAuxContext';
 import { Users } from './fixtures/userStates';
 import { AccountProfile, HomeChannel, Login } from './page-objects';
 import { expectPollUserStatus } from './utils/expectPollUserStatus';
-import { test, expect } from './utils/test';
+import { test, expect, useSerialPage } from './utils/test';
 import type { ITestUser } from './utils/user-helpers';
 import { createTestUser, loginTestUser } from './utils/user-helpers';
 
@@ -132,9 +132,7 @@ test.describe.serial('Presence', () => {
 	test.describe('Status expiration', () => {
 		test.use({ storageState: Users.admin.state });
 
-		test.beforeEach(async () => {
-			await poHomeChannel.goto();
-		});
+		useSerialPage((page) => new HomeChannel(page).goto());
 
 		test('should toggle custom date/time inputs when selecting duration', async () => {
 			await poHomeChannel.navbar.openEditStatusModal();

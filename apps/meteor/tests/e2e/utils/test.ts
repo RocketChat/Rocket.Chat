@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import AxeBuilder from '@axe-core/playwright';
-import type { Locator, APIResponse, APIRequestContext, ExpectMatcherState } from '@playwright/test';
+import type { Locator, APIResponse, APIRequestContext, BrowserContext, ExpectMatcherState, Page } from '@playwright/test';
 import { test as baseTest, request as baseRequest } from '@playwright/test';
 
 import { BASE_API_URL, API_PREFIX, ADMIN_CREDENTIALS } from '../config/constants';
@@ -33,36 +33,41 @@ let apiContext: APIRequestContext;
 
 const cacheFromCredentials = new Map<string, string>();
 
+async function installContextCoverage(context: BrowserContext) {
+	await context.addInitScript(installCoverage, [...coverageFiles.keys()]);
+
+	await fs.promises.mkdir(PATH_NYC_OUTPUT, { recursive: true });
+
+	await context.exposeFunction('collectIstanbulCoverage', (coverageJSON: string) => {
+		if (coverageJSON) {
+			fs.writeFileSync(
+				path.join(PATH_NYC_OUTPUT, `playwright_coverage_${randomUUID()}.json`),
+				restoreCoverage(coverageJSON, coverageFiles),
+			);
+		}
+	});
+}
+
+async function flushContextCoverage(context: BrowserContext) {
+	await Promise.all(
+		context.pages().map(async (page) => {
+			await page.evaluate(() => window.flushIstanbulCoverage());
+			await page.close();
+		}),
+	);
+}
+
 export const test = baseTest.extend<BaseTest>({
 	context: async ({ context }, use) => {
 		if (!process.env.E2E_COVERAGE) {
 			await use(context);
 			await context.close();
-
 			return;
 		}
 
-		await context.addInitScript(installCoverage, [...coverageFiles.keys()]);
-
-		await fs.promises.mkdir(PATH_NYC_OUTPUT, { recursive: true });
-
-		await context.exposeFunction('collectIstanbulCoverage', (coverageJSON: string) => {
-			if (coverageJSON) {
-				fs.writeFileSync(
-					path.join(PATH_NYC_OUTPUT, `playwright_coverage_${randomUUID()}.json`),
-					restoreCoverage(coverageJSON, coverageFiles),
-				);
-			}
-		});
-
+		await installContextCoverage(context);
 		await use(context);
-
-		await Promise.all(
-			context.pages().map(async (page) => {
-				await page.evaluate(() => window.flushIstanbulCoverage());
-				await page.close();
-			}),
-		);
+		await flushContextCoverage(context);
 	},
 
 	api: async ({ request }, use) => {
@@ -128,7 +133,45 @@ export const test = baseTest.extend<BaseTest>({
 	},
 });
 
+/** For serial tests that leave the same signed-in page ready for the next case. */
+export function useSerialPage(open: (page: Page) => Promise<void>) {
+	let page: Page;
+
+	test.beforeAll(async ({ browser, storageState }) => {
+		page = await browser.newPage({ storageState });
+		if (process.env.E2E_COVERAGE) {
+			await installContextCoverage(page.context());
+		}
+		await open(page);
+	});
+
+	test.use({
+		// oxlint-disable-next-line no-empty-pattern -- Playwright requires destructuring even for a fixture with no dependencies.
+		page: async ({}, use) => {
+			await use(page);
+		},
+	});
+
+	test.afterAll(async () => {
+		if (!page) {
+			return;
+		}
+		try {
+			if (process.env.E2E_COVERAGE) {
+				await flushContextCoverage(page.context());
+			}
+		} finally {
+			await page.context().close();
+		}
+	});
+}
+
 export const { expect } = test;
+
+/** Keep checking during app startup without the long backoff for slow navigations. */
+export async function waitForApp(locator: Locator, timeout = 0): Promise<void> {
+	await expect.poll(() => locator.isVisible(), { intervals: [20, 50, 100], timeout, message: `Waiting for ${locator}` }).toBe(true);
+}
 
 /**
  * Waits for `attribute="true"`, or under `.not` for it to clear.

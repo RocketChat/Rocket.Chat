@@ -16,7 +16,7 @@ import { getUserInfo } from './utils/getUserInfo';
 import { saveSettings } from './utils/saveSettings';
 import { setSettingValueById } from './utils/setSettingValueById';
 import type { BaseTest } from './utils/test';
-import { test, expect } from './utils/test';
+import { test, expect, waitForApp } from './utils/test';
 
 const KEY = 'fuselage-sessionStorage-saml_invite_token';
 
@@ -135,15 +135,10 @@ test.describe('SAML', () => {
 
 	const containerPath = path.join(__dirname, 'containers', 'saml');
 
-	// Check promptly after each redirect, even when the app takes a few seconds to load.
-	const expectVisibleAfterRedirect = async (locator: Locator) => {
-		await expect
-			.poll(() => locator.isVisible(), { intervals: [100], message: `Expected ${locator} to be visible after redirect` })
-			.toBe(true);
-	};
+	const expectVisibleAfterRedirect = (locator: Locator) => waitForApp(locator, 5000);
 
 	test.beforeAll(async ({ api }) => {
-		await resetTestData({ api });
+		await Promise.all([resetTestData({ api }), compose.buildOne('testsamlidp_idp', { cwd: containerPath })]);
 
 		// Only one setting updated through the API to avoid refreshing the service configurations several times
 		await expect((await setSettingValueById(api, 'SAML_Custom_Default', true)).status()).toBe(200);
@@ -152,10 +147,6 @@ test.describe('SAML', () => {
 		if (constants.IS_EE) {
 			samlRoleId = await setupCustomRole(api);
 		}
-
-		await compose.buildOne('testsamlidp_idp', {
-			cwd: containerPath,
-		});
 
 		await compose.upOne('testsamlidp_idp', {
 			cwd: containerPath,
@@ -613,7 +604,7 @@ test.describe('SAML', () => {
 					});
 				}
 
-				await page.goto(`${logoutRequest}&Signature=${logoutRequestSignature}`);
+				await page.goto(`${logoutRequest}&Signature=${logoutRequestSignature}`, { waitUntil: 'commit' });
 				await expectLoggedOutAfterLogoutRequest(page);
 			});
 		});
@@ -626,7 +617,7 @@ test.describe('SAML', () => {
 			test('Ignore Invalid Signature on Logout Request', async ({ page }) => {
 				await loginViaProvider(page, 'samluser1');
 
-				await page.goto(`${logoutRequest}&Signature=invalid`);
+				await page.goto(`${logoutRequest}&Signature=invalid`, { waitUntil: 'commit' });
 
 				await expectLoggedOutAfterLogoutRequest(page);
 			});
@@ -634,7 +625,7 @@ test.describe('SAML', () => {
 			test('Ignore Missing Signature on Logout Request', async ({ page }) => {
 				await loginViaProvider(page, 'samluser1');
 
-				await page.goto(logoutRequest);
+				await page.goto(logoutRequest, { waitUntil: 'commit' });
 
 				await expectLoggedOutAfterLogoutRequest(page);
 			});

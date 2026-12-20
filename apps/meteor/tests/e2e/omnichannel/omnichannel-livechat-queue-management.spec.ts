@@ -149,10 +149,11 @@ test.describe('OC - Contact Manager Routing', () => {
 			},
 		});
 
-		const { page: omniPage } = await createAuxContext(browser, Users.user1, '/', true);
+		const [{ page: omniPage }, { page: omniPageUser2 }] = await Promise.all([
+			createAuxContext(browser, Users.user1),
+			createAuxContext(browser, Users.user2),
+		]);
 		poHomeOmnichannel = new HomeOmnichannel(omniPage);
-
-		const { page: omniPageUser2 } = await createAuxContext(browser, Users.user2, '/', true);
 		poHomeOmnichannelUser2 = new HomeOmnichannel(omniPageUser2);
 	});
 
@@ -220,11 +221,10 @@ test.describe('OC - Contact Manager Routing', () => {
 		});
 
 		await test.step('refresh both agent pages', async () => {
-			await poHomeOmnichannel.page.reload();
-			await poHomeOmnichannel.page.waitForLoadState('networkidle');
-
-			await poHomeOmnichannelUser2.page.reload();
-			await poHomeOmnichannelUser2.page.waitForLoadState('networkidle');
+			await Promise.all([
+				poHomeOmnichannel.page.reload({ waitUntil: 'networkidle' }),
+				poHomeOmnichannelUser2.page.reload({ waitUntil: 'networkidle' }),
+			]);
 		});
 
 		await test.step('verify non-manager agent still does not see the inquiry after refresh', async () => {
