@@ -45,6 +45,10 @@ const rateLimitOf = (headers: Headers): SyncMessagesRateLimit | undefined => {
 export const createSyncMessagesFetcher =
 	({ baseUrl, getCredentials, fetch: fetchFn = (...args) => fetch(...args) }: SyncMessagesFetcherOptions) =>
 	async (params: SyncMessagesParams): Promise<SyncMessagesPage> => {
+		const credentials = getCredentials();
+		// The login is not back yet (a reconnect): the scheduler waits and tries again, as after an expired login.
+		if (!credentials) throw Object.assign(new Error('No credentials for chat.syncMessages'), { status: 401 });
+
 		const query = new URLSearchParams();
 		for (const [key, value] of Object.entries(params)) {
 			if (value !== undefined) query.set(key, String(value));
@@ -52,7 +56,7 @@ export const createSyncMessagesFetcher =
 
 		const response = await fetchFn(`${baseUrl}/api/v1/chat.syncMessages?${query}`, {
 			method: 'GET',
-			headers: { ...getCredentials() },
+			headers: { ...credentials },
 		});
 		// oxlint-disable-next-line typescript/only-throw-error -- the scheduler reads the rate-limit headers of the failed Response
 		if (!response.ok) throw response;

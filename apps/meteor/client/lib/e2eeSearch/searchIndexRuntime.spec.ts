@@ -898,6 +898,20 @@ describe('createSyncMessagesFetcher', () => {
 		expect(error.headers.get('X-RateLimit-Reset')).toBe('123');
 	});
 
+	it('sends no request without credentials, and rejects as a 401 so the scheduler retries later', async () => {
+		const fetchMock = jest.fn();
+		const fetchSyncMessages = createSyncMessagesFetcher({
+			baseUrl: 'https://chat.example',
+			getCredentials: () => undefined,
+			fetch: fetchMock,
+		});
+
+		const error = await fetchSyncMessages({ roomId: 'r1', type: 'UPDATED', count: 10, previous: '5' }).catch((e) => e);
+
+		expect(fetchMock).not.toHaveBeenCalled();
+		expect(error.status).toBe(401);
+	});
+
 	it('sends the cursor and the credentials, and maps the dates of the messages', async () => {
 		const fetchMock = jest.fn(async (_url: string, _init?: RequestInit) =>
 			fakeResponse(200, {

@@ -442,6 +442,19 @@ describe('createSearchIndexScheduler', () => {
 			expect(roomsOf()).toContain('old');
 		});
 
+		it('backs off and tries the room again after a 401 (an expired login), and skips no room', async () => {
+			const { scheduler, failures, onError, roomsOf } = await setup({ rooms: twoRooms });
+			failures.push(httpError(401), httpError(401));
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(30_000);
+
+			expect(roomsOf().slice(0, 3)).toEqual(['recent', 'recent', 'recent']);
+			expect(onError).not.toHaveBeenCalled();
+			expect(scheduler.getProgress().roomsSkipped).toBe(0);
+			await scheduler.stop();
+		});
+
 		it('reports another error, skips that room and goes on with the next one', async () => {
 			const { scheduler, failures, removeRoom, onError, roomsOf } = await setup({ rooms: twoRooms });
 			const error = httpError(400, {}, { success: false, errorType: 'error-invalid-params' });
