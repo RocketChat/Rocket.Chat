@@ -1,7 +1,7 @@
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
 import { createTargetChannel } from './utils';
-import { test, expect } from './utils/test';
+import { test, expect, useSerialPage } from './utils/test';
 
 test.use({ storageState: Users.user2.state });
 
@@ -15,8 +15,6 @@ test.describe.serial('permissions', () => {
 
 	test.beforeEach(async ({ page }) => {
 		poHomeChannel = new HomeChannel(page);
-
-		await poHomeChannel.gotoChannel(targetChannel);
 	});
 
 	test.describe.serial('Edit message', () => {
@@ -27,6 +25,7 @@ test.describe.serial('permissions', () => {
 		});
 
 		test('expect option(edit) not be visible', async ({ page }) => {
+			await poHomeChannel.gotoChannel(targetChannel);
 			await poHomeChannel.content.sendMessage('expect option(edit) not be visible');
 
 			await expect(page.locator('.rcx-message', { hasText: 'expect option(edit) not be visible' })).not.toHaveAttribute(
@@ -52,6 +51,7 @@ test.describe.serial('permissions', () => {
 		});
 
 		test('expect option(delete) not be visible', async ({ page }) => {
+			await poHomeChannel.gotoChannel(targetChannel);
 			await poHomeChannel.content.sendMessage('expect option(delete) not be visible');
 
 			await expect(page.locator('.rcx-message', { hasText: 'expect option(delete) not be visible' })).not.toHaveAttribute(
@@ -81,6 +81,7 @@ test.describe.serial('permissions', () => {
 		});
 
 		test('expect option(pin) not be visible', async ({ page }) => {
+			await poHomeChannel.gotoChannel(targetChannel);
 			await poHomeChannel.content.sendMessage('expect option(pin) not be visible');
 
 			await expect(page.locator('.rcx-message', { hasText: 'expect option(pin) not be visible' })).not.toHaveAttribute('aria-busy', 'true');
@@ -106,6 +107,7 @@ test.describe.serial('permissions', () => {
 		});
 
 		test('expect option(star) not be visible', async ({ page }) => {
+			await poHomeChannel.gotoChannel(targetChannel);
 			await poHomeChannel.content.sendMessage('expect option(star) not be visible');
 
 			await expect(page.locator('.rcx-message', { hasText: 'expect option(star) not be visible' })).not.toHaveAttribute(
@@ -124,57 +126,61 @@ test.describe.serial('permissions', () => {
 		});
 	});
 
-	test.describe.serial('Upload file', () => {
-		test.beforeAll(async ({ api }) => {
-			const statusCode = (await api.post('/settings/FileUpload_Enabled', { value: false })).status();
+	test.describe(() => {
+		useSerialPage((page) => new HomeChannel(page).gotoChannel(targetChannel));
 
-			await expect(statusCode).toBe(200);
+		test.describe.serial('Upload file', () => {
+			test.beforeAll(async ({ api }) => {
+				const statusCode = (await api.post('/settings/FileUpload_Enabled', { value: false })).status();
+
+				await expect(statusCode).toBe(200);
+			});
+
+			test('expect option (upload file) not be visible', async () => {
+				await expect(poHomeChannel.composer.btnOptionFileUpload).toBeDisabled();
+			});
+
+			test.afterAll(async ({ api }) => {
+				const statusCode = (await api.post('/settings/FileUpload_Enabled', { value: true })).status();
+
+				await expect(statusCode).toBe(200);
+			});
 		});
 
-		test('expect option (upload file) not be visible', async () => {
-			await expect(poHomeChannel.composer.btnOptionFileUpload).toBeDisabled();
+		test.describe.serial('Upload audio', () => {
+			test.beforeAll(async ({ api }) => {
+				const statusCode = (await api.post('/settings/Message_AudioRecorderEnabled', { value: false })).status();
+
+				await expect(statusCode).toBe(200);
+			});
+
+			test('expect option (upload audio) not be visible', async () => {
+				await expect(poHomeChannel.composer.btnAudioMessage).toBeDisabled();
+			});
+
+			test.afterAll(async ({ api }) => {
+				const statusCode = (await api.post('/settings/Message_AudioRecorderEnabled', { value: true })).status();
+
+				await expect(statusCode).toBe(200);
+			});
 		});
 
-		test.afterAll(async ({ api }) => {
-			const statusCode = (await api.post('/settings/FileUpload_Enabled', { value: true })).status();
+		test.describe.serial('Upload video', () => {
+			test.beforeAll(async ({ api }) => {
+				const statusCode = (await api.post('/settings/Message_VideoRecorderEnabled', { value: false })).status();
 
-			await expect(statusCode).toBe(200);
-		});
-	});
+				await expect(statusCode).toBe(200);
+			});
 
-	test.describe.serial('Upload audio', () => {
-		test.beforeAll(async ({ api }) => {
-			const statusCode = (await api.post('/settings/Message_AudioRecorderEnabled', { value: false })).status();
+			test('expect option (upload video) not be visible', async () => {
+				await expect(poHomeChannel.composer.btnVideoMessage).toBeDisabled();
+			});
 
-			await expect(statusCode).toBe(200);
-		});
+			test.afterAll(async ({ api }) => {
+				const statusCode = (await api.post('/settings/Message_VideoRecorderEnabled', { value: true })).status();
 
-		test('expect option (upload audio) not be visible', async () => {
-			await expect(poHomeChannel.composer.btnAudioMessage).toBeDisabled();
-		});
-
-		test.afterAll(async ({ api }) => {
-			const statusCode = (await api.post('/settings/Message_AudioRecorderEnabled', { value: true })).status();
-
-			await expect(statusCode).toBe(200);
-		});
-	});
-
-	test.describe.serial('Upload video', () => {
-		test.beforeAll(async ({ api }) => {
-			const statusCode = (await api.post('/settings/Message_VideoRecorderEnabled', { value: false })).status();
-
-			await expect(statusCode).toBe(200);
-		});
-
-		test('expect option (upload video) not be visible', async () => {
-			await expect(poHomeChannel.composer.btnVideoMessage).toBeDisabled();
-		});
-
-		test.afterAll(async ({ api }) => {
-			const statusCode = (await api.post('/settings/Message_VideoRecorderEnabled', { value: true })).status();
-
-			await expect(statusCode).toBe(200);
+				await expect(statusCode).toBe(200);
+			});
 		});
 	});
 
@@ -188,6 +194,7 @@ test.describe.serial('permissions', () => {
 		});
 
 		test('expect badword be censored', async () => {
+			await poHomeChannel.gotoChannel(targetChannel);
 			await poHomeChannel.content.sendMessage('badword');
 
 			await expect(poHomeChannel.content.lastUserMessage).toContainText('*'.repeat(7));
