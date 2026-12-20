@@ -599,6 +599,19 @@ describe('createSearchIndexWriter remove', () => {
 		expect(backend.remove.mock.calls.map(([ids]) => ids.length)).toEqual([500, 500, 201]);
 	});
 
+	it('rejects the next flush with throwOnError when the remove of an emptied message failed, and indexes a later edit', async () => {
+		const backend = createBackend();
+		backend.remove.mockRejectedValueOnce(new Error('remove failed'));
+		const writer = createSearchIndexWriter({ getBackend: () => backend, delayMs: DELAY });
+
+		writer.bindToOpenIndex({ depthChecked: true })(message('m1', { msg: '  ' }));
+		await expect(writer.flush({ throwOnError: true })).rejects.toThrow('remove failed');
+
+		writer.index(message('m1', { msg: 'new words' }));
+		await expect(writer.flush({ throwOnError: true })).resolves.toBeUndefined();
+		expect(backend.upsert.mock.calls.map(([docs]) => docs.map((doc) => doc.body))).toEqual([['new words']]);
+	});
+
 	it('reports a failed remove', async () => {
 		const backend = createBackend();
 		const onError = jest.fn();

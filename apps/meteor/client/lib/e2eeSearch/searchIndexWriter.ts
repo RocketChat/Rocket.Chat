@@ -45,8 +45,8 @@ export type SearchIndexWriter = {
 	 */
 	remove(ids: string[], options?: { deleted?: boolean; throwOnError?: boolean }): Promise<void>;
 	/**
-	 * Sends the queued documents now. With `throwOnError`, rejects when the open index rejected a document since the last
-	 * such flush, so a caller can keep its checkpoint.
+	 * Sends the queued documents now. With `throwOnError`, rejects when the open index rejected a document or a remove that
+	 * nobody waited for since the last such flush, so a caller can keep its checkpoint.
 	 */
 	flush(options?: { throwOnError?: boolean }): Promise<void>;
 	/** Calls the listener after the index took documents or removed them. Returns the function that removes it. */
@@ -122,7 +122,7 @@ export const createSearchIndexWriter = ({
 	/** Upserts and removes run one after the other, so a remove never lands before an upsert of the same message. */
 	let calls: Promise<void> = Promise.resolve();
 	let version = 0;
-	/** The first rejected document of an index that no flush with `throwOnError` reported yet. */
+	/** The first rejected document or remove of an index that no flush with `throwOnError` reported yet. */
 	let unreportedFailure: { error: unknown; backend: ISearchIndexBackend } | undefined;
 	const listeners = new Set<() => void>();
 
@@ -259,6 +259,11 @@ export const createSearchIndexWriter = ({
 				try {
 					await backend.remove(ids.slice(start, start + MAX_DOCS_PER_CALL));
 				} catch (error) {
+					if (!throwOnError) {
+						// A caller that does not wait for the remove learns of its failure from the next strict flush.
+						fail(backend, error);
+						continue;
+					}
 					failure ??= { error };
 					onError(error);
 				}
