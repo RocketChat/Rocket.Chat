@@ -105,6 +105,7 @@ export class Importer {
 		await this.updateProgress(ProgressStep.IMPORTING_STARTED);
 		this.reloadCount();
 		const started = Date.now();
+		const importedChannelIds = new Set<string>();
 
 		const beforeImportFn = async ({ data, dataType: type }: IImportRecord) => {
 			if (this.importRecord.valid === false) {
@@ -113,6 +114,14 @@ export class Importer {
 			}
 
 			switch (type) {
+				case 'message':
+					if ('rid' in data && importedChannelIds.has(data.rid)) {
+						return true;
+					}
+
+					// The progress total includes messages from unchecked channels.
+					await this.addCountCompleted(1);
+					return false;
 				case 'channel': {
 					if (importSelection.channels?.all) {
 						return true;
@@ -153,16 +162,20 @@ export class Importer {
 					return importSelection.contacts.list.includes(id);
 				}
 			}
-
-			return false;
 		};
 
-		const afterImportFn = async () => {
+		const afterImportFn = async ({ dataType, data }: IImportRecord) => {
 			await this.addCountCompleted(1);
 
 			if (this.importRecord.valid === false) {
 				this.converter.abort();
 				throw new Error('The import operation is no longer valid.');
+			}
+
+			if (dataType === 'channel' && 'importIds' in data) {
+				for (const id of data.importIds) {
+					importedChannelIds.add(id);
+				}
 			}
 		};
 
@@ -210,7 +223,7 @@ export class Importer {
 				await this.converter.convertChannels(startedByUserId, { beforeImportFn, afterImportFn, onErrorFn });
 
 				await this.updateProgress(ProgressStep.IMPORTING_MESSAGES);
-				await this.converter.convertMessages({ afterImportFn, onErrorFn, afterImportAllMessagesFn });
+				await this.converter.convertMessages({ beforeImportFn, afterImportFn, onErrorFn, afterImportAllMessagesFn });
 
 				await this.updateProgress(ProgressStep.FINISHING);
 
