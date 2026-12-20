@@ -31,20 +31,21 @@ test.describe.serial('retention-policy', () => {
 			await setSettingValueById(api, 'RetentionPolicy_Enabled', false);
 		});
 
-		test('should not show prune banner in channel', async () => {
-			await poHomeChannel.gotoChannel(targetChannel);
+		useSerialPage((page) => new HomeChannel(page).gotoChannel(targetChannel));
 
+		test('should not show prune banner in channel', async () => {
 			await expect(poHomeChannel.content.channelRetentionPolicyWarning).not.toBeVisible();
 		});
 
-		test('should not show prune banner in team', async () => {
-			await poHomeChannel.gotoGroup(targetTeam);
+		test('should not show prune banner in team', async ({ page }) => {
+			await poHomeChannel.navbar.openChat(targetTeam);
+			await expect(page).toHaveURL(`/group/${targetTeam}`);
 
 			await expect(poHomeChannel.content.channelRetentionPolicyWarning).not.toBeVisible();
 		});
 
 		test('should not show prune section on edit channel', async () => {
-			await poHomeChannel.gotoChannel(targetChannel);
+			await poHomeChannel.navbar.openChat(targetChannel);
 			await poHomeChannel.roomToolbar.openRoomInfo();
 			await poHomeChannel.tabs.room.btnEdit.click();
 
@@ -89,11 +90,12 @@ test.describe.serial('retention-policy', () => {
 		test.describe('edit-room-retention-policy permission', async () => {
 			test.use({ storageState: Users.user1.state });
 
-			test.beforeEach(async () => {
-				await poHomeChannel.gotoChannel(targetChannel);
-				await poHomeChannel.roomToolbar.openRoomInfo();
-				await poHomeChannel.tabs.room.btnEdit.click();
-				await expect(poHomeChannel.tabs.editRoom.advancedSettingsAccordion).toBeVisible();
+			useSerialPage(async (page) => {
+				const channel = new HomeChannel(page);
+				await channel.gotoChannel(targetChannel);
+				await channel.roomToolbar.openRoomInfo();
+				await channel.tabs.room.btnEdit.click();
+				await expect(channel.tabs.editRoom.advancedSettingsAccordion).toBeVisible();
 			});
 
 			test('should not show prune section in edit channel for users without permission', async () => {
@@ -116,39 +118,43 @@ test.describe.serial('retention-policy', () => {
 				await setSettingValueById(api, 'RetentionPolicy_AppliesToDMs', true);
 			});
 
+			useSerialPage((page) => new HomeChannel(page).gotoChannel(targetChannel));
+
 			test('should prune old messages checkbox enabled by default in channel and show retention policy banner', async () => {
-				await poHomeChannel.gotoChannel(targetChannel);
 				await expect(poHomeChannel.content.channelRetentionPolicyWarning).toBeVisible();
 
 				await poHomeChannel.roomToolbar.openRoomInfo();
 				await poHomeChannel.tabs.room.btnEdit.click();
 				await poHomeChannel.tabs.editRoom.pruneAccordion.click();
 				await expect(poHomeChannel.tabs.editRoom.checkboxPruneMessages).toBeChecked();
+				await poHomeChannel.tabs.editRoom.close();
 			});
 
 			test('should prune old messages checkbox enabled by default in team and show retention policy banner', async ({ page }) => {
 				const poHomeTeam = new HomeTeam(page);
-				await poHomeTeam.gotoGroup(targetTeam);
+				await poHomeTeam.navbar.openChat(targetTeam);
 				await expect(poHomeTeam.content.channelRetentionPolicyWarning).toBeVisible();
 
 				await poHomeTeam.headerToolbar.openTeamInfo();
 				await poHomeTeam.tabs.room.btnEdit.click();
 				await poHomeTeam.tabs.editRoom.pruneAccordion.click();
 				await expect(poHomeTeam.tabs.editRoom.checkboxPruneMessages).toBeChecked();
+				await poHomeTeam.tabs.editRoom.close();
 			});
 
 			test('should prune old messages checkbox enabled by default in group and show retention policy banner', async () => {
-				await poHomeChannel.gotoGroup(targetGroup);
+				await poHomeChannel.navbar.openChat(targetGroup);
 				await expect(poHomeChannel.content.channelRetentionPolicyWarning).toBeVisible();
 
 				await poHomeChannel.roomToolbar.openRoomInfo();
 				await poHomeChannel.tabs.room.btnEdit.click();
 				await poHomeChannel.tabs.editRoom.pruneAccordion.click();
 				await expect(poHomeChannel.tabs.editRoom.checkboxPruneMessages).toBeChecked();
+				await poHomeChannel.tabs.editRoom.close();
 			});
 
 			test('should show retention policy banner in DMs', async () => {
-				await poHomeChannel.gotoDirect('user1');
+				await poHomeChannel.navbar.openChat('user1');
 				await expect(poHomeChannel.content.channelRetentionPolicyWarning).toBeVisible();
 			});
 		});

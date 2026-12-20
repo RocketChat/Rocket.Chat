@@ -136,9 +136,16 @@ test.describe('SAML', () => {
 	const containerPath = path.join(__dirname, 'containers', 'saml');
 
 	const expectVisibleAfterRedirect = (locator: Locator) => waitForApp(locator, 5000);
+	const waitForIdpLogin = async (page: Page) => {
+		await page.waitForURL(/\/simplesaml\/module\.php\/core\/loginuserpass\.php/, { waitUntil: 'commit', timeout: 5000 });
+		await expectVisibleAfterRedirect(page.getByLabel('Username'));
+	};
 
 	test.beforeAll(async ({ api }) => {
-		await Promise.all([resetTestData({ api }), compose.buildOne('testsamlidp_idp', { cwd: containerPath })]);
+		await Promise.all([
+			resetTestData({ api }),
+			compose.buildOne('testsamlidp_idp', { cwd: containerPath }).then(() => compose.upOne('testsamlidp_idp', { cwd: containerPath })),
+		]);
 
 		// Only one setting updated through the API to avoid refreshing the service configurations several times
 		await expect((await setSettingValueById(api, 'SAML_Custom_Default', true)).status()).toBe(200);
@@ -147,10 +154,6 @@ test.describe('SAML', () => {
 		if (constants.IS_EE) {
 			samlRoleId = await setupCustomRole(api);
 		}
-
-		await compose.upOne('testsamlidp_idp', {
-			cwd: containerPath,
-		});
 	});
 
 	test.beforeAll(async ({ api }) => {
@@ -211,7 +214,7 @@ test.describe('SAML', () => {
 	test('Log in with SAML and sign out from the IdP', async ({ page, api }) => {
 		await poRegistration.goto();
 		await test.step('expect to have SAML login button available', async () => {
-			await expect(poRegistration.btnLoginWithSaml).toBeVisible({ timeout: 10000 });
+			await waitForApp(poRegistration.btnLoginWithSaml, 10000);
 		});
 
 		await test.step('expect to have SAML login button to have the required background color', async () => {
@@ -219,9 +222,9 @@ test.describe('SAML', () => {
 		});
 
 		await test.step('expect to be redirected to the IdP for login', async () => {
-			await poRegistration.btnLoginWithSaml.click();
+			await poRegistration.btnLoginWithSaml.click({ noWaitAfter: true });
 
-			await expect(page).toHaveURL(/.*\/simplesaml\/module.php\/core\/loginuserpass.php.*/);
+			await waitForIdpLogin(page);
 		});
 
 		await test.step('expect to be redirected back on successful login', async () => {
@@ -260,7 +263,7 @@ test.describe('SAML', () => {
 	};
 
 	const submitCredentials = async (page: Page, username: string) => {
-		await expect(page).toHaveURL(/.*\/simplesaml\/module.php\/core\/loginuserpass.php.*/);
+		await waitForIdpLogin(page);
 		await page.getByLabel('Username').fill(username);
 		await page.getByLabel('Password').fill('password');
 		await page.getByRole('button', { name: 'Login', exact: true }).click({ noWaitAfter: true });
@@ -341,10 +344,9 @@ test.describe('SAML', () => {
 		await doLogoutStep(page);
 
 		await test.step('expect IdP to show login form on new login request', async () => {
-			await poRegistration.btnLoginWithSaml.click();
+			await poRegistration.btnLoginWithSaml.click({ noWaitAfter: true });
 
-			await expect(page).toHaveURL(/.*\/simplesaml\/module.php\/core\/loginuserpass.php.*/);
-			await expect(page.getByLabel('Username')).toBeVisible();
+			await waitForIdpLogin(page);
 		});
 	});
 
@@ -497,7 +499,7 @@ test.describe('SAML', () => {
 		expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual(JSON.stringify(inviteId));
 
 		await poRegistration.goto();
-		await poRegistration.btnLoginWithSaml.click();
+		await poRegistration.btnLoginWithSaml.click({ noWaitAfter: true });
 		await doLoginStep(page, 'samluser4');
 
 		expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual('null');
@@ -762,7 +764,7 @@ test.describe('SAML', () => {
 			await expect(page).toHaveURL(/loginClient=desktop/);
 
 			// Passing null skips the logged-in assertions, since the browser must not get a session here.
-			await poRegistration.btnLoginWithSaml.click();
+			await poRegistration.btnLoginWithSaml.click({ noWaitAfter: true });
 			await doLoginStep(page, 'samluser1', null);
 
 			let credentialToken: string | null = null;

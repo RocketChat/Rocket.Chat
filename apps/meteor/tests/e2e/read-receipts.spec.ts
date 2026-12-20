@@ -2,7 +2,7 @@ import { IS_EE } from './config/constants';
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
 import { createTargetChannel, setSettingValueById } from './utils';
-import { expect, test } from './utils/test';
+import { expect, test, useSerialPage } from './utils/test';
 
 test.use({ storageState: Users.admin.state });
 
@@ -18,12 +18,11 @@ test.describe.serial('read-receipts', () => {
 
 	test.beforeEach(async ({ page }) => {
 		poHomeChannel = new HomeChannel(page);
-
-		await poHomeChannel.gotoChannel(targetChannel);
 	});
 
 	test.describe('read receipt settings disabled', async () => {
 		test('should not show read receipts item menu', async ({ page }) => {
+			await poHomeChannel.gotoChannel(targetChannel);
 			await poHomeChannel.content.sendMessage('hello world');
 			await poHomeChannel.content.openLastMessageMenu();
 			await expect(page.locator('role=menuitem[name="Read receipts"]')).not.toBeVisible();
@@ -45,21 +44,26 @@ test.describe.serial('read-receipts', () => {
 			test.use({ storageState: Users.user1.state });
 
 			test('should show read receipts message sent status in the sent message', async () => {
+				await poHomeChannel.gotoChannel(targetChannel);
 				await poHomeChannel.content.sendMessage('hello admin');
 
 				await expect(poHomeChannel.content.lastUserMessage.getByRole('status', { name: 'Message sent' })).toBeVisible();
 			});
 		});
 
-		test('should show read receipts message viewed status in the sent message', async () => {
-			await expect(poHomeChannel.content.lastUserMessage.getByRole('status', { name: 'Message viewed' })).toBeVisible();
-		});
+		test.describe(() => {
+			useSerialPage((page) => new HomeChannel(page).gotoChannel(targetChannel));
 
-		test('should show the reads receipt modal with the users who read the message', async ({ page }) => {
-			await poHomeChannel.content.openLastMessageMenu();
-			await page.locator('role=menuitem[name="Read receipts"]').click();
+			test('should show read receipts message viewed status in the sent message', async () => {
+				await expect(poHomeChannel.content.lastUserMessage.getByRole('status', { name: 'Message viewed' })).toBeVisible();
+			});
 
-			await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(2);
+			test('should show the reads receipt modal with the users who read the message', async ({ page }) => {
+				await poHomeChannel.content.openLastMessageMenu();
+				await page.locator('role=menuitem[name="Read receipts"]').click();
+
+				await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(2);
+			});
 		});
 	});
 });
