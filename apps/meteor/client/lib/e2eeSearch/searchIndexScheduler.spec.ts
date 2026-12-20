@@ -908,6 +908,29 @@ describe('createSearchIndexScheduler', () => {
 			scheduler.stop();
 		});
 
+		it('is not caught up when a reconnect comes while the catch-up of an older reconnect reads its last page', async () => {
+			const rooms = [{ rid: 'recent', lastActivityAt: NOW }];
+			const { scheduler, backend, requests } = await setup({ rooms });
+			await backend.setRoomState('recent', { lastUpdate: NOW - HOUR, backfillDone: true });
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(10_000);
+			expect(scheduler.isCaughtUp()).toBe(true);
+
+			const sent = requests.length;
+			scheduler.requestCatchUpBetweenBackfill();
+			// The catch-up reads the updates, then the deletes: the second reconnect comes while the deletes are read.
+			while (requests.length < sent + 2) await jest.advanceTimersByTimeAsync(10);
+			expect(requests.at(-1)?.params.type).toBe('DELETED');
+			scheduler.requestCatchUpBetweenBackfill();
+			await jest.advanceTimersByTimeAsync(REQUEST_MS);
+
+			expect(scheduler.isCaughtUp()).toBe(false);
+			await jest.advanceTimersByTimeAsync(10_000);
+			expect(scheduler.isCaughtUp()).toBe(true);
+			expect(requests.length).toBe(sent + 4);
+			await scheduler.stop();
+		});
+
 		it('shows the back-off while it waits after an error outside a request', async () => {
 			const { scheduler, backend, onError } = await setup({ rooms: twoRooms });
 			jest.spyOn(backend, 'getRoomState').mockRejectedValueOnce(new Error('index busy'));

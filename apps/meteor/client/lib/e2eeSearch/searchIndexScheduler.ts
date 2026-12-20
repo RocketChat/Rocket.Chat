@@ -407,8 +407,11 @@ export const createSearchIndexScheduler = ({
 		if (kind === 'catch-up') {
 			if (result.done) {
 				catchUpPending.delete(rid);
-				reconnectCatchUp.delete(rid);
-				if (activityMark !== undefined && activityPending.get(rid) === activityMark) activityPending.delete(rid);
+				// A reconnect during this catch-up asked for another one: the room is caught up only after it.
+				if (activityMark !== undefined && activityPending.get(rid) === activityMark) {
+					activityPending.delete(rid);
+					reconnectCatchUp.delete(rid);
+				}
 			}
 			return result.rateLimit;
 		}
