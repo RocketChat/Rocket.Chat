@@ -93,6 +93,10 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 		return this.findOne<T, O>({ mrid, userId, local: false }, options);
 	}
 
+	findOneLatestLiveRemoteByUserId(mrid: string, userId: string, now = new Date()): Promise<IMatrixRTCMembership | null> {
+		return this.findOne({ mrid, userId, local: false, expiresAt: { $gt: now } }, { sort: { joinedAt: -1 } });
+	}
+
 	setNotificationById(
 		_id: IMatrixRTCMembership['_id'],
 		notification: NonNullable<IMatrixRTCMembership['notification']>,

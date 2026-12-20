@@ -143,17 +143,24 @@ export const requestJson = (
 				},
 			},
 			(res) => {
-				readBoundedBody(res, maxBytes, url).then((raw) => {
-					let parsed: unknown;
-					try {
-						parsed = raw.length ? JSON.parse(raw.toString('utf8')) : undefined;
-					} catch {
-						parsed = undefined;
-					}
-					const status = res.statusCode ?? 0;
-					const { location } = res.headers;
-					resolve({ status, body: parsed, ...(status >= 300 && status < 400 && location && { location: new URL(location, target).href }) });
-				}, reject);
+				readBoundedBody(res, maxBytes, url)
+					.then((raw) => {
+						let parsed: unknown;
+						try {
+							parsed = raw.length ? JSON.parse(raw.toString('utf8')) : undefined;
+						} catch {
+							parsed = undefined;
+						}
+						const status = res.statusCode ?? 0;
+						const { location } = res.headers;
+						// A redirect target that is not a URL fails the request, as an unreadable answer would.
+						resolve({
+							status,
+							body: parsed,
+							...(status >= 300 && status < 400 && location && { location: new URL(location, target).href }),
+						});
+					})
+					.catch(reject);
 			},
 		);
 		req.on('error', reject);

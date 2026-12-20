@@ -218,7 +218,7 @@ async function ringLocalUsers(room: IRoomNativeFederated, { event, event_id: eve
 	const live = (membership: IMatrixRTCMembership | null) => (membership && membership.expiresAt > now ? membership : null);
 	const caller =
 		live(await MatrixRTCMemberships.findOneRemoteByEventIdAndUserId(mrid, ring.membershipEventId, event.sender)) ??
-		live(await MatrixRTCMemberships.findOneRemoteByUserId(mrid, event.sender, { sort: { joinedAt: -1 } }));
+		(await MatrixRTCMemberships.findOneLatestLiveRemoteByUserId(mrid, event.sender, now));
 	if (!caller) {
 		return;
 	}

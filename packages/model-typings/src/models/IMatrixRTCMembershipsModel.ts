@@ -54,6 +54,9 @@ export interface IMatrixRTCMembershipsModel extends IBaseModel<IMatrixRTCMembers
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
 
+	/** The latest-joined membership another server announced for one of its users in a Matrix room that still counts. */
+	findOneLatestLiveRemoteByUserId(mrid: string, userId: string, now?: Date): Promise<IMatrixRTCMembership | null>;
+
 	setNotificationById(
 		_id: IMatrixRTCMembership['_id'],
 		notification: NonNullable<IMatrixRTCMembership['notification']>,

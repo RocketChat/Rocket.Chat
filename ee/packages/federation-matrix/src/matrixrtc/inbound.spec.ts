@@ -20,6 +20,7 @@ jest.mock('@rocket.chat/models', () => ({
 	MatrixRTCMemberships: {
 		findRemoteByRoom: jest.fn(),
 		findOneRemoteByUserId: jest.fn(),
+		findOneLatestLiveRemoteByUserId: jest.fn(),
 		findOneRemoteByEventIdAndUserId: jest.fn(),
 		upsertRemote: jest.fn(),
 		removeByIds: jest.fn(),
@@ -320,7 +321,7 @@ describe('rings and declines from other servers', () => {
 		rooms.findOneFederatedByMrid.mockResolvedValue(room as any);
 		memberships.findRemoteByRoom.mockReturnValue(cursorOf([]));
 		memberships.findOneRemoteByEventIdAndUserId.mockResolvedValue(bobMembership as any);
-		memberships.findOneRemoteByUserId.mockResolvedValue(null);
+		memberships.findOneLatestLiveRemoteByUserId.mockResolvedValue(null);
 		users.findByUsernames.mockReturnValue(cursorOf([{ _id: 'alice', username: 'alice' }]));
 		users.findByIds.mockReturnValue(cursorOf([]));
 		subscribed('alice');
@@ -342,13 +343,14 @@ describe('rings and declines from other servers', () => {
 		expect(ringFromFederation).toHaveBeenCalledWith('call1', 'bob', ['alice']);
 	});
 
-	it("falls back to the caller's latest membership when the ring relates to one no longer on record", async () => {
+	// The caller's newest device may be the one gone stale while an older one is still in the call.
+	it("falls back to the caller's latest membership that still counts when the ring relates to one no longer on record", async () => {
 		memberships.findOneRemoteByEventIdAndUserId.mockResolvedValue(null);
-		memberships.findOneRemoteByUserId.mockResolvedValue(bobMembership as any);
+		memberships.findOneLatestLiveRemoteByUserId.mockResolvedValue(bobMembership as any);
 
 		await handleMatrixRTCEvent(ring());
 
-		expect(memberships.findOneRemoteByUserId).toHaveBeenCalledWith(MRID, '@bob:remote.example.org', { sort: { joinedAt: -1 } });
+		expect(memberships.findOneLatestLiveRemoteByUserId).toHaveBeenCalledWith(MRID, '@bob:remote.example.org', new Date(NOW));
 		expect(ringFromFederation).toHaveBeenCalledWith('call1', 'bob', ['alice']);
 	});
 
@@ -463,7 +465,7 @@ describe('rings and declines from other servers', () => {
 		await handleMatrixRTCEvent(ring());
 		expect(ringFromFederation).not.toHaveBeenCalled();
 
-		memberships.findOneRemoteByUserId.mockResolvedValue(bobMembership as any);
+		memberships.findOneLatestLiveRemoteByUserId.mockResolvedValue(bobMembership as any);
 
 		await handleMatrixRTCEvent(ring());
 		expect(ringFromFederation).toHaveBeenCalledWith('call1', 'bob', ['alice']);

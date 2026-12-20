@@ -30,6 +30,20 @@ describe('MatrixRTCMembershipsRaw.findOneRemoteByUserId', () => {
 	});
 });
 
+describe('MatrixRTCMembershipsRaw.findOneLatestLiveRemoteByUserId', () => {
+	it('should leave out expired memberships before picking the latest-joined one', async () => {
+		const { model, findOne } = setupModel();
+		const now = new Date('2026-08-01T12:00:00Z');
+
+		await model.findOneLatestLiveRemoteByUserId('!room:remote', '@bob:remote', now);
+
+		expect(findOne).toHaveBeenCalledWith(
+			{ mrid: '!room:remote', userId: '@bob:remote', local: false, expiresAt: { $gt: now } },
+			{ sort: { joinedAt: -1 } },
+		);
+	});
+});
+
 describe('MatrixRTCMembershipsRaw.findOneRemoteByEventIdAndUserId', () => {
 	it('should look for the membership another server announced by that event, for that user', async () => {
 		const { model, findOne } = setupModel();

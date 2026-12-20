@@ -1,9 +1,23 @@
 import { lookup } from 'node:dns';
+import { EventEmitter } from 'node:events';
+import { request } from 'node:https';
 import { Readable } from 'node:stream';
 
 import { BodyTooLargeError, checkedLookup, isPublicAddress, readBoundedBody, requestJson } from './outbound';
 
 jest.mock('node:dns', () => ({ lookup: jest.fn() }));
+jest.mock('node:https', () => ({ request: jest.fn() }));
+
+const mockRequest = jest.mocked(request) as unknown as jest.Mock;
+
+/** Answers the next request with a redirect to `location`, the way a server would. */
+const answersRedirect = (location: string) =>
+	mockRequest.mockImplementation((_url, _options, onResponse: (res: unknown) => void) => {
+		const req = Object.assign(new EventEmitter(), {
+			end: () => onResponse(Object.assign(Readable.from([]), { statusCode: 301, headers: { location } })),
+		});
+		return req;
+	});
 
 const mockLookup = jest.mocked(lookup) as unknown as jest.Mock;
 
@@ -113,4 +127,20 @@ describe('requestJson', () => {
 			await expect(requestJson(url, { method: 'POST', maxBytes: 64, timeoutMs: 1000 })).rejects.toThrow('not a public address');
 		},
 	);
+
+	it('reads where a redirect points, relative to the request', async () => {
+		answersRedirect('/elsewhere/server');
+
+		await expect(
+			requestJson('https://example.org/.well-known/matrix/server', { method: 'GET', maxBytes: 64, timeoutMs: 1000 }),
+		).resolves.toEqual({ status: 301, body: undefined, location: 'https://example.org/elsewhere/server' });
+	});
+
+	it('fails on a redirect that does not point to a URL', async () => {
+		answersRedirect('https://[');
+
+		await expect(
+			requestJson('https://example.org/.well-known/matrix/server', { method: 'GET', maxBytes: 64, timeoutMs: 1000 }),
+		).rejects.toThrow('Invalid URL');
+	});
 });
