@@ -1,9 +1,12 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 
 import { ResetPasswordForm } from './ResetPasswordForm.js';
 
 it('should keep the submit button disabled while the reset request is pending', async () => {
+	const user = userEvent.setup();
+
 	let resolveRequest!: () => void;
 
 	const pendingRequest = new Promise<void>((resolve) => {
@@ -25,24 +28,19 @@ it('should keep the submit button disabled while the reset request is pending', 
 		name: 'registration.page.resetPassword.sendInstructions',
 	});
 
-	fireEvent.change(emailInput, {
-		target: { value: 'test@example.com' },
-	});
-
-	await act(async () => {
-		fireEvent.click(submitButton);
-	});
-
-	await waitFor(() => {
-		expect(sendRequest).toHaveBeenCalledTimes(1);
-	});
+	await user.type(emailInput, 'test@example.com');
+	await user.click(submitButton);
 
 	try {
-		expect(submitButton).toBeDisabled();
-	} finally {
-		await act(async () => {
-			resolveRequest();
+		await waitFor(() => {
+			expect(sendRequest).toHaveBeenCalledTimes(1);
 		});
+
+		await waitFor(() => {
+			expect(submitButton).toBeDisabled();
+		});
+	} finally {
+		resolveRequest();
 	}
 
 	await waitFor(() => {

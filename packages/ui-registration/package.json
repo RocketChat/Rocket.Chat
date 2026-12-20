@@ -52,6 +52,7 @@
 		"@tanstack/react-query": "~5.65.1",
 		"@testing-library/dom": "~10.4.2",
 		"@testing-library/react": "~16.3.3",
+		"@testing-library/user-event": "~14.6.15",
 		"@types/react": "~19.2.18",
 		"@types/react-dom": "~19.2.7",
 		"i18next": "~26.4.7",
