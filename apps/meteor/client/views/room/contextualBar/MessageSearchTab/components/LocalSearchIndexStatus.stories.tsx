@@ -33,3 +33,10 @@ export const PendingNotStarted: Story = {
 		coverage: { done: false },
 	},
 };
+
+export const Incomplete: Story = {
+	args: {
+		progress: { status: 'done', rooms: 40, roomsDone: 39, roomsSkipped: 1, indexed: 300, pendingDecrypt: 0 },
+		coverage: { done: false, since: Date.UTC(2026, 8, 1) },
+	},
+};
