@@ -3281,6 +3281,102 @@ describe('[Chat]', () => {
 
 			expect(res.body).to.have.property('success', true);
 		});
+
+		describe('concurrent reactions', () => {
+			let room: IRoom;
+			let users: TestUser[];
+			let userCredentials: Credentials[];
+
+			before(async () => {
+				room = (await createRoom({ type: 'c', name: `chat.react-concurrent-${Date.now()}` })).body.channel;
+				users = await Promise.all([createUser(), createUser(), createUser(), createUser()]);
+				userCredentials = await Promise.all(users.map((user) => login(user.username, password)));
+				await addUserToRoom({ rid: room._id, usernames: users.map((user) => user.username) });
+			});
+
+			after(async () => {
+				await deleteRoom({ type: 'c', roomId: room._id });
+				await Promise.all(users.map((user) => deleteUser(user)));
+			});
+
+			it('should keep all reactions when multiple users react in parallel', async () => {
+				const sent = await sendSimpleMessage({ roomId: room._id, text: 'parallel vote' });
+				const messageId = sent.body.message._id;
+				const expectedUsernames = users.map((user) => user.username).sort();
+
+				const responses = await Promise.all(
+					userCredentials.map((creds) =>
+						request
+							.post(api('chat.react'))
+							.set(creds)
+							.send({ emoji: ':thumbsup:', messageId, shouldReact: true })
+							.expect('Content-Type', 'application/json')
+							.expect(200),
+					),
+				);
+				responses.forEach((res) => expect(res.body).to.have.property('success', true));
+
+				const storedMessage = await getMessageById({ msgId: messageId });
+				expect(storedMessage.reactions?.[':thumbsup:']?.usernames.slice().sort()).to.deep.equal(expectedUsernames);
+
+				const roomInfo = await request.get(api('channels.info')).set(credentials).query({ roomId: room._id }).expect(200);
+				expect(roomInfo.body.channel.lastMessage?.reactions?.[':thumbsup:']?.usernames.slice().sort()).to.deep.equal(expectedUsernames);
+			});
+
+			it('should keep the remaining user when other users unreact in parallel', async () => {
+				const sent = await sendSimpleMessage({ roomId: room._id, text: 'parallel partial unreact' });
+				const messageId = sent.body.message._id;
+				const [keptUser] = users;
+				const removingCredentials = userCredentials.slice(1);
+
+				await Promise.all(
+					userCredentials.map((creds) =>
+						request.post(api('chat.react')).set(creds).send({ emoji: ':thumbsup:', messageId, shouldReact: true }).expect(200),
+					),
+				);
+
+				const responses = await Promise.all(
+					removingCredentials.map((creds) =>
+						request
+							.post(api('chat.react'))
+							.set(creds)
+							.send({ emoji: ':thumbsup:', messageId, shouldReact: false })
+							.expect('Content-Type', 'application/json')
+							.expect(200),
+					),
+				);
+				responses.forEach((res) => expect(res.body).to.have.property('success', true));
+
+				const storedMessage = await getMessageById({ msgId: messageId });
+				expect(storedMessage.reactions?.[':thumbsup:']?.usernames).to.deep.equal([keptUser.username]);
+
+				const roomInfo = await request.get(api('channels.info')).set(credentials).query({ roomId: room._id }).expect(200);
+				expect(roomInfo.body.channel.lastMessage?.reactions?.[':thumbsup:']?.usernames).to.deep.equal([keptUser.username]);
+			});
+
+			it('should unset empty reactions cleanly when all users unreact in parallel', async () => {
+				const sent = await sendSimpleMessage({ roomId: room._id, text: 'parallel unreact' });
+				const messageId = sent.body.message._id;
+
+				await Promise.all(
+					userCredentials.map((creds) =>
+						request.post(api('chat.react')).set(creds).send({ emoji: ':thumbsup:', messageId, shouldReact: true }).expect(200),
+					),
+				);
+
+				await Promise.all(
+					userCredentials.map((creds) =>
+						request.post(api('chat.react')).set(creds).send({ emoji: ':thumbsup:', messageId, shouldReact: false }).expect(200),
+					),
+				);
+
+				const storedMessage = await getMessageById({ msgId: messageId });
+				expect(storedMessage.reactions).to.be.undefined;
+
+				const roomInfo = await request.get(api('channels.info')).set(credentials).query({ roomId: room._id }).expect(200);
+				expect(roomInfo.body.channel.lastMessage?.reactions).to.be.undefined;
+			});
+		});
 	});
 
 	describe('[/chat.getMessageReadReceipts]', () => {

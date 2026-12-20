@@ -266,6 +266,8 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 	): Promise<DocumentWithProjection<T, O> | null>;
 	setReactionsInLastMessage(roomId: string, reactions: NonNullable<IRoom['lastMessage']>['reactions']): Promise<UpdateResult>;
 	unsetReactionsInLastMessage(roomId: string): Promise<UpdateResult>;
+	addReactionInLastMessage(roomId: string, messageId: string, reaction: string, username: string): Promise<UpdateResult>;
+	removeReactionInLastMessage(roomId: string, messageId: string, reaction: string, username: string): Promise<UpdateResult>;
 	unsetAllImportIds(): Promise<Document | UpdateResult>;
 	updateLastMessageStar(roomId: string, userId: string, starred?: boolean): Promise<UpdateResult>;
 	// TODO check types
