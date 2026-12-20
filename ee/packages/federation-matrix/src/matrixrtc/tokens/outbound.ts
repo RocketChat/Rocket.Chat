@@ -106,7 +106,8 @@ export const readBoundedBody = (stream: Readable, maxBytes: number, url: string)
 		stream.on('close', () => ended || reject(new Error(`${url} closed before its answer was complete`)));
 	});
 
-export type OutboundAnswer = { status: number; body: unknown };
+/** `location` is where a redirect points, so a caller that may follow it can, through this same function. */
+export type OutboundAnswer = { status: number; body: unknown; location?: string };
 
 /**
  * A JSON request to another homeserver's service, over HTTPS only, to public addresses only, never following a
@@ -149,7 +150,9 @@ export const requestJson = (
 					} catch {
 						parsed = undefined;
 					}
-					resolve({ status: res.statusCode ?? 0, body: parsed });
+					const status = res.statusCode ?? 0;
+					const { location } = res.headers;
+					resolve({ status, body: parsed, ...(status >= 300 && status < 400 && location && { location: new URL(location, target).href }) });
 				}, reject);
 			},
 		);

@@ -390,6 +390,11 @@ export async function sendRTCHand(call: IVideoConference, user: IUser, raised: b
 	sessionOf(call);
 
 	await perMember(memberKey(call._id, user._id), async () => {
+		// Lowering stays possible while calls are off: it takes back a hand the other servers would otherwise keep seeing.
+		if (raised) {
+			assertMatrixRTCEnabled();
+		}
+
 		const membership = await announcedMembershipOf(call, user);
 		if (raised === Boolean(membership.hand)) {
 			return;
@@ -401,6 +406,7 @@ export async function sendRTCHand(call: IVideoConference, user: IUser, raised: b
 
 /** Shows the members of other servers a reaction of one of this server's users, over their membership. */
 export async function sendRTCReaction(call: IVideoConference, user: IUser, emoji: string): Promise<void> {
+	assertMatrixRTCEnabled();
 	const { mrid } = sessionOf(call);
 	const membership = await announcedMembershipOf(call, user);
 

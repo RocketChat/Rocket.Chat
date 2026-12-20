@@ -2,6 +2,7 @@ import type { IMatrixRTCMembership, IUser, IVideoConference } from '@rocket.chat
 import { federationSDK } from '@rocket.chat/federation-sdk';
 import { MatrixRTCMemberships } from '@rocket.chat/models';
 
+import { configureMatrixRTC } from './config';
 import { getOpenIdTokenSubject } from './openid';
 import { joinRTCSession } from './session';
 import { getRemoteLiveKitToken } from './tokens';
@@ -76,6 +77,7 @@ describe('getRemoteLiveKitToken', () => {
 
 	beforeEach(() => {
 		jest.clearAllMocks();
+		configureMatrixRTC({ enabled: true });
 		mockIsTokenServiceOf.mockResolvedValue(true);
 		mockGetConfig.mockImplementation(((key: string) => (key === 'serverName' ? 'rc1' : undefined)) as typeof federationSDK.getConfig);
 		mockFindOneActiveLocal.mockResolvedValue(alice);
@@ -190,6 +192,14 @@ describe('getRemoteLiveKitToken', () => {
 			mockJoinRTCSession.mockRejectedValue(new Error('LiveKit is not configured'));
 
 			await expect(getRemoteLiveKitToken(call, user, 'rc2', REMOTE_SERVICE)).rejects.toThrow('LiveKit is not configured');
+			expect(mockRequestJson).not.toHaveBeenCalled();
+		});
+
+		it('asks no other server for a token while calls in federated rooms are off, though the member is announced', async () => {
+			sessionWith(alice, bobOn({ type: 'livekit', serviceUrl: REMOTE_SERVICE }));
+			configureMatrixRTC({ enabled: false });
+
+			await expect(getRemoteLiveKitToken(call, user, 'rc2', REMOTE_SERVICE)).rejects.toThrow('disabled');
 			expect(mockRequestJson).not.toHaveBeenCalled();
 		});
 

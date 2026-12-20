@@ -70,6 +70,29 @@ describe('isTokenServiceOf', () => {
 		]);
 	});
 
+	it('follows a .well-known that redirects, as Matrix discovery does', async () => {
+		mockRequestJson.mockImplementation(async (url) => {
+			if (url === 'https://example.org/.well-known/matrix/server') {
+				return { status: 301, body: undefined, location: 'https://www.example.org/.well-known/matrix/server' };
+			}
+			if (url === 'https://www.example.org/.well-known/matrix/server') {
+				return { status: 200, body: { 'm.server': 'sfu.example.net:443' } };
+			}
+			return { status: 404, body: undefined };
+		});
+
+		await expect(isTokenServiceOf('example.org', 'https://sfu.example.net/livekit/jwt')).resolves.toBe(true);
+	});
+
+	it('stops following a .well-known that keeps redirecting', async () => {
+		mockRequestJson.mockImplementation(async (url) =>
+			url.includes('/server') ? { status: 302, body: undefined, location: `${url}?again` } : { status: 404, body: undefined },
+		);
+
+		await expect(isTokenServiceOf('example.org', 'https://example.org/livekit/jwt')).resolves.toBe(true);
+		expect(mockRequestJson.mock.calls.filter(([url]) => url.includes('/server'))).toHaveLength(4);
+	});
+
 	it("still accepts the homeserver's own host when its .well-known cannot be read", async () => {
 		mockRequestJson.mockRejectedValue(new Error('Refusing example.org: it resolves to 10.0.0.1, which is not public'));
 

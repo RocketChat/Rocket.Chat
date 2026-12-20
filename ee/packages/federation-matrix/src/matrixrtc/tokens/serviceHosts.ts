@@ -7,6 +7,7 @@ const logger = new Logger('MatrixRTCTokenServiceHosts');
 
 const WELL_KNOWN_MAX_BYTES = 64 * 1024;
 const WELL_KNOWN_TIMEOUT_MS = 10_000;
+const WELL_KNOWN_MAX_REDIRECTS = 3;
 const KNOWN_FOR_MS = 60 * 60 * 1000;
 const UNKNOWN_FOR_MS = 5 * 60 * 1000;
 
@@ -32,14 +33,25 @@ const hostOfUrl = (url: unknown): string | undefined => {
 	}
 };
 
+/**
+ * A homeserver's `.well-known` document. Matrix discovery follows redirects, so this does too, a few hops at most:
+ * the request carries nothing of this server's, and every hop is held to the same HTTPS and public-address rules.
+ */
 const wellKnown = async (serverName: string, path: string): Promise<Record<string, unknown> | undefined> => {
 	try {
-		const { status, body } = await requestJson(`https://${serverName}/.well-known/matrix/${path}`, {
-			method: 'GET',
-			maxBytes: WELL_KNOWN_MAX_BYTES,
-			timeoutMs: WELL_KNOWN_TIMEOUT_MS,
-		});
-		return status >= 200 && status < 300 ? fieldsOf(body) : undefined;
+		let url = `https://${serverName}/.well-known/matrix/${path}`;
+		for (let hop = 0; hop <= WELL_KNOWN_MAX_REDIRECTS; hop++) {
+			const { status, body, location } = await requestJson(url, {
+				method: 'GET',
+				maxBytes: WELL_KNOWN_MAX_BYTES,
+				timeoutMs: WELL_KNOWN_TIMEOUT_MS,
+			});
+			if (!location) {
+				return status >= 200 && status < 300 ? fieldsOf(body) : undefined;
+			}
+			url = location;
+		}
+		return undefined;
 	} catch (err) {
 		logger.debug({ msg: 'Could not read a homeserver .well-known', serverName, path, err });
 		return undefined;

@@ -340,6 +340,7 @@ describe('notifyRTCSession', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		jest.useFakeTimers({ now: SENT_AT, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+		configureMatrixRTC({ enabled: true });
 		sdk.getConfig.mockReturnValue('rc.example.com' as any);
 		sdk.sendCustomEvent.mockResolvedValue({ eventId: '$ring' } as any);
 	});
@@ -388,6 +389,7 @@ describe('notifyRTCSession', () => {
 describe('declineRTCSession', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		configureMatrixRTC({ enabled: true });
 		sdk.getConfig.mockReturnValue('rc.example.com' as any);
 		sdk.sendCustomEvent.mockResolvedValue({ eventId: '$decline' } as any);
 	});
@@ -421,6 +423,7 @@ describe('sendRTCHand', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		jest.useFakeTimers({ now: SENT_AT, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+		configureMatrixRTC({ enabled: true });
 		sdk.sendReaction.mockResolvedValue('$hand');
 		sdk.redactMessage.mockResolvedValue('$redaction');
 	});
@@ -469,6 +472,7 @@ describe('sendRTCHand', () => {
 describe('sendRTCReaction', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		configureMatrixRTC({ enabled: true });
 	});
 
 	it('sends the reaction as Element Call does, referencing the member own membership', async () => {
@@ -509,6 +513,25 @@ describe('while calls in federated rooms are off', () => {
 		await expect(notifyRTCSession(call, alice, [], 'ring')).rejects.toThrow('disabled');
 
 		expect(sdk.sendCustomEvent).not.toHaveBeenCalled();
+	});
+
+	it('raises no hand and sends no reaction', async () => {
+		memberships.findOneActiveLocal.mockResolvedValue(storedMembership());
+
+		await expect(sendRTCHand(call, alice, true)).rejects.toThrow('disabled');
+		await expect(sendRTCReaction(call, alice, '🎉')).rejects.toThrow('disabled');
+
+		expect(sdk.sendReaction).not.toHaveBeenCalled();
+		expect(sdk.sendCustomEvent).not.toHaveBeenCalled();
+	});
+
+	it('still lowers a raised hand, so the other servers stop showing it', async () => {
+		memberships.findOneActiveLocal.mockResolvedValue(storedMembership({ hand: { eventId: '$hand', raisedAt: new Date(SENT_AT) } }));
+		sdk.redactMessage.mockResolvedValue('$redaction' as any);
+
+		await sendRTCHand(call, alice, false);
+
+		expect(sdk.redactMessage).toHaveBeenCalledWith('!abc:rc.example.com', '$hand');
 	});
 
 	it('turns down no ring', async () => {

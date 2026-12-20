@@ -2,6 +2,7 @@ import type { IMatrixRTCMembership, IUser, IVideoConference } from '@rocket.chat
 import { getMatrixRTCTransportKey } from '@rocket.chat/core-typings';
 import { MatrixRTCMemberships } from '@rocket.chat/models';
 
+import { isMatrixRTCEnabled } from './config';
 import { joinRTCSession } from './session';
 import { requestServiceToken } from './tokens/service';
 
@@ -43,6 +44,11 @@ export async function getRemoteLiveKitToken(
 	// A client joining a call that already has remote members asks for their SFU straight away, which can be before
 	// its join has announced the membership the token request names.
 	const member = (await MatrixRTCMemberships.findOneActiveLocal(call._id, user._id, now)) ?? (await joinRTCSession(call, user));
+
+	// Asking another server for a token speaks for the member, which nothing here does while calls are off.
+	if (!isMatrixRTCEnabled()) {
+		throw new Error('Calls in federated rooms are disabled');
+	}
 
 	return requestServiceToken(publisher.transport.serviceUrl, publisher.serverName, member);
 }
