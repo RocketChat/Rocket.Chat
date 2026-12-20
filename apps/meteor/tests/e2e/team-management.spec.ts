@@ -4,7 +4,7 @@ import { Users } from './fixtures/userStates';
 import { HomeTeam } from './page-objects';
 import { CreateNewTeamModal, CreateNewChannelModal } from './page-objects/fragments/modals';
 import { createTargetChannel, deleteTeam, isChannelMember, updatePermissions } from './utils';
-import { expect, test } from './utils/test';
+import { expect, test, useSerialPage } from './utils/test';
 
 test.use({ storageState: Users.admin.state });
 
@@ -91,86 +91,88 @@ test.describe.serial('teams-management', () => {
 		newChannelModal = new CreateNewChannelModal(page);
 	});
 
-	test('create a private team, reply in a thread and make the team read-only', async ({ page }) => {
-		await poHomeTeam.goto();
-		await test.step('should create targetTeam private', async () => {
-			await poHomeTeam.navbar.createNew('Team', targetTeam, {
-				private: true,
-				members: ['user1'],
+	test.describe(() => {
+		useSerialPage((page) => new HomeTeam(page).goto());
+
+		test('create a private team, reply in a thread and make the team read-only', async ({ page }) => {
+			await test.step('should create targetTeam private', async () => {
+				await poHomeTeam.navbar.createNew('Team', targetTeam, {
+					private: true,
+					members: ['user1'],
+				});
+
+				await expect(page).toHaveURL(`/group/${targetTeam}`);
+				await poHomeTeam.toastMessage.dismissToast();
 			});
 
-			await expect(page).toHaveURL(`/group/${targetTeam}`);
-			await poHomeTeam.toastMessage.dismissToast();
-		});
-
-		await test.step('should send hello in the targetTeam and reply in a thread', async () => {
-			await poHomeTeam.content.sendMessage('hello');
-			await poHomeTeam.content.openReplyInThread();
-			await poHomeTeam.threadComposer.inputMessage.fill('any-reply-message');
-			await page.keyboard.press('Enter');
-			await expect(poHomeTeam.content.lastUserThreadMessage).toHaveText('any-reply-message');
-			await poHomeTeam.btnContextualbarClose.click();
-		});
-
-		await test.step('should set targetTeam as readonly', async () => {
-			await poHomeTeam.headerToolbar.openTeamInfo();
-			await poHomeTeam.tabs.room.btnEdit.click();
-			await poHomeTeam.tabs.editRoom.advancedSettingsAccordion.click();
-			await poHomeTeam.tabs.editRoom.checkboxReadOnly.click();
-			await poHomeTeam.tabs.editRoom.btnSave.click();
-
-			await expect(poHomeTeam.content.getSystemMessageByText('set room to read-only')).toBeVisible();
-		});
-	});
-
-	test('create a public team, remove a member and delete the team', async ({ page }) => {
-		await poHomeTeam.goto();
-		await test.step('should create targetTeamNonPrivate non private', async () => {
-			await poHomeTeam.navbar.createNew('Team', targetTeamNonPrivate, {
-				private: false,
-				members: ['user1'],
+			await test.step('should send hello in the targetTeam and reply in a thread', async () => {
+				await poHomeTeam.content.sendMessage('hello');
+				await poHomeTeam.content.openReplyInThread();
+				await poHomeTeam.threadComposer.inputMessage.fill('any-reply-message');
+				await page.keyboard.press('Enter');
+				await expect(poHomeTeam.content.lastUserThreadMessage).toHaveText('any-reply-message');
+				await poHomeTeam.btnContextualbarClose.click();
 			});
 
-			await expect(page).toHaveURL(`/channel/${targetTeamNonPrivate}`);
-			await poHomeTeam.toastMessage.dismissToast();
+			await test.step('should set targetTeam as readonly', async () => {
+				await poHomeTeam.headerToolbar.openTeamInfo();
+				await poHomeTeam.tabs.room.btnEdit.click();
+				await poHomeTeam.tabs.editRoom.advancedSettingsAccordion.click();
+				await poHomeTeam.tabs.editRoom.checkboxReadOnly.click();
+				await poHomeTeam.tabs.editRoom.btnSave.click();
+
+				await expect(poHomeTeam.content.getSystemMessageByText('set room to read-only')).toBeVisible();
+			});
 		});
 
-		await test.step('should remove user1 from targetTeamNonPrivate', async () => {
-			await poHomeTeam.headerToolbar.openMoreOptions();
-			await poHomeTeam.headerToolbar.openTeamMembers();
-			await poHomeTeam.tabs.members.showAllUsers();
-			await poHomeTeam.tabs.members.openMemberOptionMoreActions('user1');
-			await poHomeTeam.tabs.members.getMenuItemAction('Remove from team').click();
-			await poHomeTeam.tabs.members.confirmRemoveUser();
-			await poHomeTeam.toastMessage.dismissToast();
-			await expect(poHomeTeam.tabs.members.memberOption('user1')).not.toBeVisible();
-		});
+		test('create a public team, remove a member and delete the team', async ({ page }) => {
+			await test.step('should create targetTeamNonPrivate non private', async () => {
+				await poHomeTeam.navbar.createNew('Team', targetTeamNonPrivate, {
+					private: false,
+					members: ['user1'],
+				});
 
-		await test.step('should delete targetTeamNonPrivate', async () => {
-			await poHomeTeam.headerToolbar.openTeamInfo();
-			await poHomeTeam.tabs.room.deleteTeam();
-
-			await poHomeTeam.navbar.typeSearch(targetTeamNonPrivate);
-			await expect(poHomeTeam.navbar.getSearchRoomByName(targetTeamNonPrivate)).not.toBeVisible();
-		});
-	});
-
-	test('create a read-only team and reject a duplicate team name', async ({ page }) => {
-		await poHomeTeam.goto();
-		await test.step('should create targetTeamReadOnly readonly', async () => {
-			await poHomeTeam.navbar.createNew('Team', targetTeamReadOnly, {
-				readOnly: true,
-				members: ['user1'],
+				await expect(page).toHaveURL(`/channel/${targetTeamNonPrivate}`);
+				await poHomeTeam.toastMessage.dismissToast();
 			});
 
-			await expect(page).toHaveURL(`/group/${targetTeamReadOnly}`);
-			await expect(poHomeTeam.composer.readOnlyFooter).toBeVisible();
+			await test.step('should remove user1 from targetTeamNonPrivate', async () => {
+				await poHomeTeam.headerToolbar.openMoreOptions();
+				await poHomeTeam.headerToolbar.openTeamMembers();
+				await poHomeTeam.tabs.members.showAllUsers();
+				await poHomeTeam.tabs.members.openMemberOptionMoreActions('user1');
+				await poHomeTeam.tabs.members.getMenuItemAction('Remove from team').click();
+				await poHomeTeam.tabs.members.confirmRemoveUser();
+				await poHomeTeam.toastMessage.dismissToast();
+				await expect(poHomeTeam.tabs.members.memberOption('user1')).not.toBeVisible();
+			});
+
+			await test.step('should delete targetTeamNonPrivate', async () => {
+				await poHomeTeam.headerToolbar.openTeamInfo();
+				await poHomeTeam.tabs.room.deleteTeam();
+
+				await poHomeTeam.navbar.typeSearch(targetTeamNonPrivate);
+				await expect(poHomeTeam.navbar.getSearchRoomByName(targetTeamNonPrivate)).not.toBeVisible();
+				await page.keyboard.press('Escape');
+			});
 		});
 
-		await test.step('should throw validation error if team name already exists', async () => {
-			newTeamModal = new CreateNewTeamModal(page);
-			await poHomeTeam.navbar.createNew('Team', targetTeam);
-			await expect(newTeamModal.inputName).toHaveAttribute('aria-invalid', 'true');
+		test('create a read-only team and reject a duplicate team name', async ({ page }) => {
+			await test.step('should create targetTeamReadOnly readonly', async () => {
+				await poHomeTeam.navbar.createNew('Team', targetTeamReadOnly, {
+					readOnly: true,
+					members: ['user1'],
+				});
+
+				await expect(page).toHaveURL(`/group/${targetTeamReadOnly}`);
+				await expect(poHomeTeam.composer.readOnlyFooter).toBeVisible();
+			});
+
+			await test.step('should throw validation error if team name already exists', async () => {
+				newTeamModal = new CreateNewTeamModal(page);
+				await poHomeTeam.navbar.createNew('Team', targetTeam);
+				await expect(newTeamModal.inputName).toHaveAttribute('aria-invalid', 'true');
+			});
 		});
 	});
 
