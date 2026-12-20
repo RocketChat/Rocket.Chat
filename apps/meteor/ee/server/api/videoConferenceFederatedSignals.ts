@@ -2,6 +2,7 @@ import {
 	ajv,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
+	validateInternalErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 
@@ -42,6 +43,7 @@ const responses = {
 	400: validateBadRequestErrorResponse,
 	401: validateUnauthorizedErrorResponse,
 	403: validateForbiddenErrorResponse,
+	500: validateInternalErrorResponse,
 };
 
 const answer = (result: FederatedSignalResult) => {
@@ -51,6 +53,11 @@ const answer = (result: FederatedSignalResult) => {
 
 	if (result.error === 'forbidden') {
 		return API.v1.forbidden();
+	}
+
+	// The request was fine: it is the other servers that could not be told.
+	if (result.error === 'error-videoconf-federated-signal-failed') {
+		return API.v1.internalError(result.error);
 	}
 
 	return API.v1.failure(result.error);

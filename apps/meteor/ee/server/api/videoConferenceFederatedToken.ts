@@ -54,6 +54,7 @@ API.v1.get(
 			401: validateUnauthorizedErrorResponse,
 			403: validateForbiddenErrorResponse,
 			429: validateInternalErrorResponse,
+			500: validateInternalErrorResponse,
 		},
 	},
 	async function action() {
@@ -76,6 +77,11 @@ API.v1.get(
 
 		if (result.error === 'forbidden') {
 			return API.v1.forbidden();
+		}
+
+		// The request was fine: it is the other homeserver's token service that did not answer with a token.
+		if (result.error === 'error-videoconf-federated-token-failed') {
+			return API.v1.internalError(result.error);
 		}
 
 		return API.v1.failure(result.error);

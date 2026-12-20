@@ -2,7 +2,8 @@ import { FederationMatrix, Message, ClientSafeError, Room } from '@rocket.chat/c
 import { isEditedMessage, isRoomNativeFederated, isUserNativeFederated, isBannedSubscription } from '@rocket.chat/core-typings';
 import type { IRoomNativeFederated, IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
 import { isReservedByExclusiveBridge, validateFederatedUsername } from '@rocket.chat/federation-matrix';
-import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
+import { Rooms, Subscriptions, Users, VideoConference } from '@rocket.chat/models';
+import type { VideoConferenceBlock } from '@rocket.chat/ui-kit';
 
 import { callbacks } from '../../../../server/lib/callbacks';
 import { afterBanFromRoomCallback } from '../../../../server/lib/callbacks/afterBanFromRoomCallback';
@@ -44,6 +45,16 @@ callbacks.add('federation.afterCreateFederatedRoom', async (room, { owner, origi
 	);
 });
 
+const isMatrixRTCCallMessage = async (message: IMessage): Promise<boolean> => {
+	const callId = message.blocks?.find((block): block is VideoConferenceBlock => block.type === 'video_conf')?.callId;
+	if (!callId) {
+		return false;
+	}
+
+	const call = await VideoConference.findOneById(callId, { projection: { federation: 1 } });
+	return !!call?.federation;
+};
+
 callbacks.add(
 	'afterSaveMessage',
 	async (message, { room, user }) => {
@@ -51,8 +62,9 @@ callbacks.add(
 			return;
 		}
 
-		// Other servers learn of a call from its memberships, and their clients show a call banner of their own.
-		if (message.t === 'videoconf') {
+		// Other servers learn of a call in the room from its memberships, and their clients show a call banner of their
+		// own. A call outside the room's session, such as one an app started, is told as any other message.
+		if (message.t === 'videoconf' && (await isMatrixRTCCallMessage(message))) {
 			return;
 		}
 
