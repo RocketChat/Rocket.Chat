@@ -159,6 +159,8 @@ export type SearchIndexSyncTime = {
 /** The server keeps deletion records (`rocketchat__trash`) for 30 days. Some days of margin cover a client clock that is wrong. */
 export const DELETION_RECORDS_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
 export const REINDEX_AFTER_MS = DELETION_RECORDS_KEPT_MS - 5 * 24 * 60 * 60 * 1000;
+/** How often a connected index that is caught up saves the time again. */
+const CONNECTED_SYNC_INTERVAL_MS = 60 * 60 * 1000;
 
 type SearchIndexRuntimeOptions = {
 	session: Pick<SearchIndexSession, 'getActiveBackend' | 'subscribe'>;
@@ -196,6 +198,8 @@ export type SearchIndexRuntime = {
 	subscribe(listener: () => void): () => void;
 	/** Catches up every room, after the connection to the server came back. */
 	onReconnect(): void;
+	/** Saves the time up to which the index is caught up, after the connection to the server dropped. */
+	onDisconnect(): void;
 	/** Catches up the room before the next backfill page, and moves its backfill first. */
 	requestRoomCatchUp(rid: string): void;
 	/** Catches up the rooms whose activity moved, after the user's subscriptions changed. */
@@ -270,6 +274,7 @@ export const createSearchIndexRuntime = ({
 	/** The time of the last catch-up of every room of the open index, or `undefined` when its open emptied it. */
 	let syncedAt: number | undefined;
 	let searchable = false;
+	let connected = true;
 	const listeners = new Set<() => void>();
 
 	const notify = () => {
@@ -288,6 +293,7 @@ export const createSearchIndexRuntime = ({
 					saveCatchUp(catchUpStartedAt, next.getSkippedRooms());
 					catchUpStartedAt = undefined;
 				}
+				saveConnectedTime(CONNECTED_SYNC_INTERVAL_MS);
 				notify();
 			});
 		}
@@ -307,6 +313,15 @@ export const createSearchIndexRuntime = ({
 		if (!syncTime.writeRooms(rooms)) return;
 		syncTime.write(at);
 		syncedAt = at;
+	};
+
+	/** While connected and caught up, the delete streams remove deleted messages live: the index is caught up now. */
+	const saveConnectedTime = (minIntervalMs: number) => {
+		const current = scheduler;
+		if (!connected || !recordsSync || catchUpStartedAt !== undefined || !current) return;
+		if (current.getProgress().status === 'stopped' || !current.isCaughtUp()) return;
+		if (syncedAt !== undefined && now() - syncedAt < minIntervalMs) return;
+		saveCatchUp(now(), current.getSkippedRooms());
 	};
 
 	const startScheduler = (built: SearchIndexScheduler, { recordSync }: { recordSync: boolean }) => {
@@ -392,8 +407,7 @@ export const createSearchIndexRuntime = ({
 		startScheduler(created, { recordSync: recordSync && keepsSync !== false });
 	};
 
-	const isOutOfSync = () =>
-		!!syncTime && (!isRecent(syncTime.read()) || Object.values(syncTime.readRooms()).some((at) => !isRecent(at)));
+	const isOutOfSync = () => !!syncTime && (!isRecent(syncTime.read()) || Object.values(syncTime.readRooms()).some((at) => !isRecent(at)));
 
 	/** Empties the out-of-date rooms after a disconnect longer than the server keeps its deletion records, then indexes again. */
 	const reindexAfterReconnect = (opened: ISearchIndexBackend) =>
@@ -500,6 +514,7 @@ export const createSearchIndexRuntime = ({
 		},
 		whenSettled: () => Promise.all([pruning, restarting]).then(() => undefined),
 		onReconnect: () => {
+			connected = true;
 			if (!scheduler) return;
 			const opened = backend;
 			if (opened && recordsSync && isOutOfSync()) {
@@ -508,6 +523,10 @@ export const createSearchIndexRuntime = ({
 			}
 			if (recordsSync && catchUpStartedAt === undefined) catchUpStartedAt = now();
 			scheduler.requestCatchUpBetweenBackfill();
+		},
+		onDisconnect: () => {
+			saveConnectedTime(0);
+			connected = false;
 		},
 		requestRoomCatchUp(rid) {
 			scheduler?.resumeAfterFull();

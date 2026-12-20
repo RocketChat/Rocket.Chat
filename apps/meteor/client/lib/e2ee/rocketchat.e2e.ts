@@ -1294,8 +1294,10 @@ RoomManager.on('closed', (rid) => {
 {
 	const { connection } = getDdpSdk();
 	let wentOffline = connection.status !== 'connected';
+	if (wentOffline) e2eSearchIndexRuntime.onDisconnect();
 	connection.on('connection', () => {
 		if (connection.status !== 'connected') {
+			if (!wentOffline) e2eSearchIndexRuntime.onDisconnect();
 			wentOffline = true;
 			return;
 		}

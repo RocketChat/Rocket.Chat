@@ -714,6 +714,51 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 		expect(saved).toEqual([NOW]);
 	});
 
+	it('advances the catch-up time at most once an hour while connected and caught up, so a reconnect after weeks online keeps the rooms', async () => {
+		const HOUR = DAY / 24;
+		const { backend, runtime, scheduler, setNow, saved, reportDone } = await setup(NOW - DAY);
+		reportDone();
+		setNow(NOW + HOUR / 2);
+		reportDone();
+		expect(saved).toEqual([NOW]);
+
+		const online = NOW + REINDEX_AFTER_MS + DAY;
+		for (let at = NOW + HOUR; at <= online; at += HOUR) {
+			setNow(at);
+			reportDone();
+		}
+		runtime.onReconnect();
+		await runtime.whenSettled();
+
+		expect(saved.at(-1)).toBe(online);
+		expect(await backend.listRooms()).toEqual(['r1']);
+		expect(scheduler.requestCatchUpBetweenBackfill).toHaveBeenCalledTimes(1);
+	});
+
+	it('saves the time when the connection drops, so only the time offline counts at the reconnect', async () => {
+		const { backend, runtime, setNow, saved, reportDone } = await setup(NOW - DAY);
+		reportDone();
+
+		setNow(NOW + 10 * DAY);
+		runtime.onDisconnect();
+		expect(saved).toEqual([NOW, NOW + 10 * DAY]);
+
+		setNow(NOW + 30 * DAY);
+		runtime.onReconnect();
+		await runtime.whenSettled();
+		expect(await backend.listRooms()).toEqual(['r1']);
+	});
+
+	it('keeps the own time of a skipped room while the connected time advances', async () => {
+		const { setNow, saved, savedRooms, report } = await setup(NOW - DAY);
+		report({ skipped: ['r1'] });
+		setNow(NOW + 2 * DAY);
+		report({ skipped: ['r1'] });
+
+		expect(saved).toEqual([NOW, NOW + 2 * DAY]);
+		expect(savedRooms()).toEqual({ r1: NOW - DAY });
+	});
+
 	it('keeps the local search off while the rooms of an out-of-date index could not be emptied', async () => {
 		const { backend, runtime } = await setup(undefined, { failRemove: true });
 
