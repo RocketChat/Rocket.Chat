@@ -1,4 +1,5 @@
 import type {
+	IMatrixRTCMembership,
 	IRoom,
 	IStats,
 	IUser,
@@ -16,6 +17,13 @@ import type {
 import type { InsertionModel } from '@rocket.chat/model-typings';
 import type { PaginatedResult } from '@rocket.chat/rest-typings';
 import type * as UiKit from '@rocket.chat/ui-kit';
+
+/** What a federated room says about the members other servers have in its call. */
+export type AnnouncedRemoteMemberships = {
+	memberships: Omit<IMatrixRTCMembership, '_id' | '_updatedAt' | 'callId' | 'local'>[];
+	/** The memberships this server recorded that the room no longer announces. */
+	goneIds: IMatrixRTCMembership['_id'][];
+};
 
 export type VideoConferenceJoinOptions = {
 	mic?: boolean;
@@ -69,9 +77,14 @@ export interface IVideoConfService {
 	/**
 	 * Mirrors a federated room's MatrixRTC session in its conference: starts one for members of other servers when none
 	 * is running and calls in federated rooms are on, and joins them to and leaves them from the roster as their
-	 * memberships come and go. Returns the conference, if there is one.
+	 * memberships come and go, after recording what the room says of them, if given. Returns the conference, if there
+	 * is one.
 	 */
-	syncFederatedSession(rid: IRoom['_id'], session: VideoConferenceFederation): Promise<VideoConference['_id'] | undefined>;
+	syncFederatedSession(
+		rid: IRoom['_id'],
+		session: VideoConferenceFederation,
+		announced?: AnnouncedRemoteMemberships,
+	): Promise<VideoConference['_id'] | undefined>;
 	/** Forgets the MatrixRTC memberships that ran out, and lets the conferences they were in follow. */
 	expireFederatedMemberships(now?: Date): Promise<void>;
 	/** Ends the federated conferences everyone left, whose ending this server did not get to. */

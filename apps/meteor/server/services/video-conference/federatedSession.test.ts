@@ -15,6 +15,7 @@ import {
 	providerCapabilities,
 	resetAll,
 	settingValues,
+	conditionalWritesOn,
 } from './testHarness';
 
 /**
@@ -51,6 +52,7 @@ const VideoConferenceModelMock = {
 		},
 	})),
 };
+Object.assign(VideoConferenceModelMock, conditionalWritesOn(VideoConferenceModelMock));
 
 const joiner = { _id: 'joiner', username: 'joiner.user', name: 'Joiner', avatarETag: null };
 
@@ -61,7 +63,11 @@ const MatrixRTCMembershipsMock = {
 	findOneActiveRemoteBySession: sinon.stub().resolves(null),
 };
 
-const FederationMatrixMock = { joinRTCSession: sinon.stub().resolves(), leaveRTCSession: sinon.stub().resolves() };
+const FederationMatrixMock = {
+	joinRTCSession: sinon.stub().resolves(),
+	leaveRTCSession: sinon.stub().resolves(),
+	closeRTCMediaRoom: sinon.stub().resolves(),
+};
 
 const broadcastStub = sinon.stub().resolves();
 
@@ -151,6 +157,23 @@ describe('VideoConfService: this server members in a federated conference', () =
 			expect(FederationMatrixMock.joinRTCSession.firstCall.args[0]).to.include({ _id: 'call1' });
 			expect(FederationMatrixMock.joinRTCSession.firstCall.args[1]).to.include({ _id: 'joiner' });
 			expect(VideoConferenceModelMock.setUserJoinedById.calledOnce).to.be.true;
+		});
+
+		// The sweep ended the call while they were on their way in: an ended call takes nobody in.
+		it('refuses a member whose arrival lands after the call ended, announcing nothing', async () => {
+			fixture = buildGroupCall([], { providerName: 'livekit', federation: session });
+			VideoConferenceModelMock.addMemberById.callsFake(async () => {
+				Object.assign(fixture, { endedAt: new Date(), status: VideoConferenceStatus.ENDED });
+			});
+
+			try {
+				await expect(service.addUser('call1', 'joiner')).to.be.rejectedWith('Invalid video conference');
+			} finally {
+				VideoConferenceModelMock.addMemberById.resolves();
+			}
+
+			expect(VideoConferenceModelMock.setUserJoinedById.called).to.be.false;
+			expect(FederationMatrixMock.joinRTCSession.called).to.be.false;
 		});
 
 		it('announces nothing for a conference outside a federated room', async () => {

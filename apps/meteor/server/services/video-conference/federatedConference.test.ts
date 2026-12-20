@@ -17,6 +17,7 @@ import {
 	providerCapabilities,
 	resetAll,
 	settingValues,
+	conditionalWritesOn,
 } from './testHarness';
 
 /**
@@ -149,6 +150,8 @@ const VideoConferenceModelMock = {
 		},
 	})),
 };
+const ConditionalWritesMock = conditionalWritesOn(VideoConferenceModelMock);
+Object.assign(VideoConferenceModelMock, ConditionalWritesMock);
 
 const MatrixRTCMembershipsMock = {
 	findActiveBySession: sinon.stub().callsFake(() => ({ toArray: async () => memberships })),
@@ -158,6 +161,12 @@ const MatrixRTCMembershipsMock = {
 		memberships = memberships.filter(({ _id, expiresAt }) => !ids.includes(_id) || expiresAt > now);
 	}),
 	findLocalByCallId: sinon.stub().returns({ toArray: async () => [] }),
+	upsertRemote: sinon.stub().callsFake(async (membership: IMatrixRTCMembership) => {
+		memberships = [...memberships.filter(({ memberId }) => memberId !== membership.memberId), { ...membership, local: false }];
+	}),
+	removeByIds: sinon.stub().callsFake(async (ids: string[]) => {
+		memberships = memberships.filter(({ _id }) => !ids.includes(_id));
+	}),
 	findOneActiveRemoteBySession: sinon
 		.stub()
 		.callsFake(
@@ -167,6 +176,19 @@ const MatrixRTCMembershipsMock = {
 				) ?? null,
 		),
 };
+
+const findOneActiveRemote = async (mrid: string, slotId: string, now = new Date()) =>
+	memberships.find(
+		(membership) => !membership.local && membership.mrid === mrid && membership.slotId === slotId && membership.expiresAt > now,
+	) ?? null;
+
+const activeFederated = () => ({
+	async *[Symbol.asyncIterator]() {
+		if (fixture && !fixture.endedAt && fixture.federation) {
+			yield cloneFixture(fixture);
+		}
+	},
+});
 
 const users: Record<string, unknown> = {
 	alice: { _id: 'alice', username: 'alice', name: 'Alice', avatarETag: null },
@@ -204,6 +226,7 @@ const FederationMatrixMock = {
 	leaveRTCSession: sinon.stub().resolves(),
 	notifyRTCSession: sinon.stub().resolves(),
 	declineRTCSession: sinon.stub().resolves(),
+	closeRTCMediaRoom: sinon.stub().resolves(),
 };
 
 const sendMessageStub = sinon.stub().resolves({ _id: 'msg1' });
@@ -498,7 +521,7 @@ describe('VideoConfService: conferences in federated rooms', () => {
 			VideoConferenceModelMock.findOneById.callsFake(async (_callId: string, options?: { projection?: Record<string, 1> }) => {
 				const snapshot = fixture ? cloneFixture(fixture) : null;
 				// Bob's arrival is under way while the roster that decides the ending is read.
-				if (options?.projection?.users && !arrival) {
+				if (!options?.projection && !arrival) {
 					arrival = service.syncFederatedSession('room1', session);
 					await new Promise((resolve) => setImmediate(resolve));
 					await new Promise((resolve) => setImmediate(resolve));
@@ -517,6 +540,41 @@ describe('VideoConfService: conferences in federated rooms', () => {
 			expect(ended).to.deep.equal([]);
 			expect(VideoConferenceModelMock.createGroup.called).to.be.false;
 			expect(VideoConferenceModelMock.setUserJoinedById.calledWith(originalId, 'bob')).to.be.true;
+		});
+
+		// Bob's membership arrives just after the sweep looked for one, while it is ending the conference.
+		it('records what another server announces in the conference own turn, so an ending under way never contradicts it', async () => {
+			fixture = buildGroupCall(
+				[
+					buildMember({
+						_id: 'alice',
+						lastSeenAt: new Date(NOW.getTime() - PRESENCE_LEASE_MS - 1000),
+						federation: { ...bobFederation, serverName: 'rc.example.com', local: true },
+					}),
+				],
+				{ providerName: 'livekit', federation: session },
+			);
+			const { _id: originalId } = fixture;
+			const { _id, _updatedAt, local, ...announced } = remoteMembership();
+			let arrival: Promise<unknown> | undefined;
+			MatrixRTCMembershipsMock.findOneActiveRemoteBySession.callsFake(async (...args: [string, string, Date?]) => {
+				arrival ??= service.syncFederatedSession('room1', session, { memberships: [announced], goneIds: [] });
+				await new Promise((resolve) => setImmediate(resolve));
+				await new Promise((resolve) => setImmediate(resolve));
+				return findOneActiveRemote(...args);
+			});
+
+			try {
+				await service.expirePresenceLeases(NOW);
+				await arrival;
+			} finally {
+				MatrixRTCMembershipsMock.findOneActiveRemoteBySession.callsFake(findOneActiveRemote);
+			}
+
+			// The ending decided on what was on record; Bob arrived after it, in a conference of his own.
+			expect(ConditionalWritesMock.setEndedIfEmptyById.calledWith(originalId)).to.be.true;
+			expect(MatrixRTCMembershipsMock.upsertRemote.calledAfter(ConditionalWritesMock.setEndedIfEmptyById)).to.be.true;
+			expect(VideoConferenceModelMock.setUserJoinedById.calledWith(originalId, 'bob')).to.be.false;
 		});
 
 		it('keeps members of other servers out of the lease sweep: their own server renews them', async () => {
@@ -551,6 +609,26 @@ describe('VideoConfService: conferences in federated rooms', () => {
 			fixture = leftBy(new Date(NOW.getTime() - EMPTY_CALL_GRACE_MS + 1000));
 
 			await service.endAbandonedFederatedCalls(NOW);
+
+			expect(conference().endedAt).to.be.undefined;
+		});
+
+		// The sweep reads every conference first; one whose member came back and left again meanwhile waits its own grace.
+		it('leaves one whose member came back and left again since the sweep read it', async () => {
+			fixture = leftBy(new Date(NOW.getTime() - EMPTY_CALL_GRACE_MS - 1));
+			const read = cloneFixture(fixture);
+			VideoConferenceModelMock.findActiveFederated.callsFake(() => ({
+				async *[Symbol.asyncIterator]() {
+					yield read;
+				},
+			}));
+			conference().users[0].leftAt = new Date(NOW.getTime() - 1000);
+
+			try {
+				await service.endAbandonedFederatedCalls(NOW);
+			} finally {
+				VideoConferenceModelMock.findActiveFederated.callsFake(activeFederated);
+			}
 
 			expect(conference().endedAt).to.be.undefined;
 		});

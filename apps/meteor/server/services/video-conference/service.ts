@@ -1,7 +1,7 @@
 import { Apps } from '@rocket.chat/apps';
 import type { VideoConfData, VideoConfDataExtended } from '@rocket.chat/apps-engine/definition/videoConfProviders';
 import type { AppVideoConfProviderManager } from '@rocket.chat/apps/dist/server/managers/AppVideoConfProviderManager';
-import type { IVideoConfService, VideoConferenceJoinOptions } from '@rocket.chat/core-services';
+import type { AnnouncedRemoteMemberships, IVideoConfService, VideoConferenceJoinOptions } from '@rocket.chat/core-services';
 import { api, ServiceClassInternal, FederationMatrix, Message, Presence, Room } from '@rocket.chat/core-services';
 import type {
 	IDirectVideoConference,
@@ -576,6 +576,11 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		}
 
 		await VideoConferenceModel.setDataById(call._id, { endedAt: new Date(), status: VideoConferenceStatus.ENDED });
+		await this.followCallEnding(call);
+	}
+
+	/** Everything a call's ending sets off, once the ending is recorded. */
+	private async followCallEnding(call: VideoConference): Promise<void> {
 		await this.leaveFederatedSessionForEveryone(call);
 		await this.runVideoConferenceChangedEvent(call._id);
 		this.notifyVideoConfUpdate(call.rid, call._id);
@@ -1313,7 +1318,12 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		// (it no-ops for an existing member), the second marks them present. Running both also closes the race
 		// where two joins land between the read above and the write.
 		await VideoConferenceModel.addMemberById(call._id, { _id, username, name, avatarETag, ts });
-		await VideoConferenceModel.setUserJoinedById(call._id, _id, ts);
+		if (!isEmbedded) {
+			await VideoConferenceModel.setUserJoinedById(call._id, _id, ts);
+		} else if (!(await VideoConferenceModel.setUserJoinedInOngoingCallById(call._id, _id, ts))) {
+			// The call ended while they were joining; an embedded call is ended for good.
+			throw new Error('Invalid video conference');
+		}
 		this.notifyConferenceUpdate(call._id);
 		// And the room, as every other change to the roster does, so the call's message block keeps its count.
 		this.notifyVideoConfUpdate(call.rid, call._id);
@@ -1958,8 +1968,16 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		return run;
 	}
 
-	public async syncFederatedSession(rid: IRoom['_id'], session: VideoConferenceFederation): Promise<VideoConference['_id'] | undefined> {
+	public async syncFederatedSession(
+		rid: IRoom['_id'],
+		session: VideoConferenceFederation,
+		announced?: AnnouncedRemoteMemberships,
+	): Promise<VideoConference['_id'] | undefined> {
 		return this.serializeFederatedSession(session, async () => {
+			if (announced) {
+				await this.recordAnnouncedMemberships(announced);
+			}
+
 			const now = new Date();
 			const remote = (await MatrixRTCMemberships.findActiveBySession(session.mrid, session.slotId, now).toArray()).filter(
 				({ local }) => !local,
@@ -2052,8 +2070,9 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 
 				await VideoConferenceModel.addMemberById(call._id, { ...user, ts: now });
 				// Present and from another server in one write: a member left untagged would read as one of ours.
-				await VideoConferenceModel.setUserJoinedById(call._id, uid, now, getVideoConferenceMemberFederation(membership));
-				arrived.push(uid);
+				if (await VideoConferenceModel.setUserJoinedInOngoingCallById(call._id, uid, now, getVideoConferenceMemberFederation(membership))) {
+					arrived.push(uid);
+				}
 				continue;
 			}
 
@@ -2119,21 +2138,31 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 	 * A rejoin inside the grace period is what cancels the ending. Members of other servers arrive through their
 	 * session's queue, so in a federated call the check and the ending take their turn in it: nobody can arrive between.
 	 */
-	private async endCallIfEmpty(callId: VideoConference['_id']): Promise<void> {
+	private async endCallIfEmpty(callId: VideoConference['_id'], { afterGrace = false } = {}): Promise<void> {
 		const call = await VideoConferenceModel.findOneById(callId, { projection: { federation: 1, endedAt: 1 } });
 		if (!call || call.endedAt) {
 			return;
 		}
 
 		if (call.federation) {
-			return this.serializeFederatedSession(call.federation, () => this.endCallIfStillEmpty(callId));
+			return this.serializeFederatedSession(call.federation, () => this.endCallIfStillEmpty(callId, afterGrace));
 		}
-		return this.endCallIfStillEmpty(callId);
+		return this.endCallIfStillEmpty(callId, afterGrace);
 	}
 
-	private async endCallIfStillEmpty(callId: VideoConference['_id']): Promise<void> {
-		const call = await VideoConferenceModel.findOneById(callId, { projection: { users: 1, endedAt: 1, federation: 1 } });
+	/**
+	 * The ending itself is one conditional write, so whoever arrives while it is being decided, from here or another
+	 * server, either keeps the call going or finds it ended. `afterGrace` also keeps a call someone left within the
+	 * grace period.
+	 */
+	private async endCallIfStillEmpty(callId: VideoConference['_id'], afterGrace: boolean): Promise<void> {
+		const call = await this.getUnfiltered(callId);
 		if (!call || call.endedAt || call.users.some(isInVideoConference)) {
+			return;
+		}
+
+		const leftBefore = afterGrace ? new Date(Date.now() - EMPTY_CALL_GRACE_MS) : undefined;
+		if (leftBefore && call.users.some(({ leftAt }) => leftAt && leftAt > leftBefore)) {
 			return;
 		}
 
@@ -2142,7 +2171,35 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			return;
 		}
 
-		await this.endCall(callId);
+		if (!(await VideoConferenceModel.setEndedIfEmptyById(callId, new Date(), leftBefore))) {
+			return;
+		}
+
+		await this.followCallEnding(call);
+	}
+
+	/**
+	 * Records what the room says about the members of other servers, in the session's turn, so an ending decided in the
+	 * same turn sees every member it could keep. Every write settles before the turn moves on, even when one fails.
+	 */
+	private async recordAnnouncedMemberships({ memberships, goneIds }: AnnouncedRemoteMemberships): Promise<void> {
+		const failed = (
+			await Promise.allSettled(
+				memberships.map((membership) =>
+					MatrixRTCMemberships.upsertRemote({
+						...membership,
+						joinedAt: new Date(membership.joinedAt),
+						expiresAt: new Date(membership.expiresAt),
+					}),
+				),
+			)
+		).find((result): result is PromiseRejectedResult => result.status === 'rejected');
+		if (failed) {
+			throw failed.reason;
+		}
+		if (goneIds.length) {
+			await MatrixRTCMemberships.removeByIds(goneIds);
+		}
 	}
 
 	/**
@@ -2160,7 +2217,8 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			}
 
 			try {
-				await this.endCallIfEmpty(call._id);
+				// Who left when is read again in the session's turn: someone may have come back and left since.
+				await this.endCallIfEmpty(call._id, { afterGrace: true });
 			} catch (err) {
 				logger.error({ msg: 'Failed to end an abandoned federated conference', callId: call._id, err });
 			}

@@ -117,18 +117,12 @@ export async function rebuildRTCSession(room: IRoomNativeFederated): Promise<voi
 	const announced = new Set(memberships.map(keyOf));
 	const gone = (await MatrixRTCMemberships.findRemoteByRoom(mrid).toArray()).filter((membership) => !announced.has(keyOf(membership)));
 
-	// Every write settles before the room's queue moves on, even when one of them fails.
-	const failed = (await Promise.allSettled(memberships.map((membership) => MatrixRTCMemberships.upsertRemote(membership)))).find(
-		(result): result is PromiseRejectedResult => result.status === 'rejected',
+	// Recorded in the conference's own turn: an ending decided meanwhile must see every member who could keep it going.
+	await VideoConf.syncFederatedSession(
+		room._id,
+		{ mrid, slotId: MATRIXRTC_ROOM_CALL_SLOT_ID },
+		{ memberships, goneIds: gone.map(({ _id }) => _id) },
 	);
-	if (failed) {
-		throw failed.reason;
-	}
-	if (gone.length) {
-		await MatrixRTCMemberships.removeByIds(gone.map(({ _id }) => _id));
-	}
-
-	await VideoConf.syncFederatedSession(room._id, { mrid, slotId: MATRIXRTC_ROOM_CALL_SLOT_ID });
 }
 
 /** A rebuild still waiting to start covers whatever arrives before it does. */

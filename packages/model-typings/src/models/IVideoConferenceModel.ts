@@ -67,6 +67,20 @@ export interface IVideoConferenceModel extends IBaseModel<VideoConference> {
 	/** Marks a member present; a member of another server arrives with where they publish. */
 	setUserJoinedById(callId: string, uid: IUser['_id'], joinedAt?: Date, federation?: VideoConferenceMemberFederation): Promise<void>;
 
+	/** `setUserJoinedById`, only while the call has not ended; whether it had not. */
+	setUserJoinedInOngoingCallById(
+		callId: string,
+		uid: IUser['_id'],
+		joinedAt?: Date,
+		federation?: VideoConferenceMemberFederation,
+	): Promise<boolean>;
+
+	/**
+	 * Ends the call only if nobody is in it, and, given `leftBefore`, nobody left it after then; whether it ended. Read
+	 * and write are one, so a member arriving meanwhile keeps the call going.
+	 */
+	setEndedIfEmptyById(callId: string, endedAt?: Date, leftBefore?: Date): Promise<boolean>;
+
 	setUserDeclinedById(callId: string, uid: IUser['_id'], declinedAt?: Date): Promise<void>;
 	setUserLeftById(callId: string, uid: IUser['_id'], leftAt?: Date, reason?: VideoConferenceLeaveReason): Promise<void>;
 	setUsersRingingById(callId: string, uids: IUser['_id'][], ringingAt?: Date): Promise<void>;

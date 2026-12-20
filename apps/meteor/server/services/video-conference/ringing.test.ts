@@ -15,6 +15,7 @@ import {
 	resetAll,
 	ringedUserIds,
 	settingValues,
+	conditionalWritesOn,
 } from './testHarness';
 
 /**
@@ -47,6 +48,7 @@ const VideoConferenceModelMock = {
 	setStatusById: sinon.stub().resolves(),
 	find: sinon.stub().returns({ toArray: async () => [] }),
 };
+Object.assign(VideoConferenceModelMock, conditionalWritesOn(VideoConferenceModelMock));
 
 // `notifyUsersAddedToConference` reads the adder and the rung members straight off `Users` and broadcasts a
 // desktop notification for each — it must not throw for that to happen, so both calls need to resolve

@@ -7,7 +7,15 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 import { PRESENCE_LEASE_MS } from '../../../lib/videoConference/presence';
-import { buildGroupCall, buildMember, cloneFixture, commonServiceStubs, providerCapabilities, resetAll } from './testHarness';
+import {
+	buildGroupCall,
+	buildMember,
+	cloneFixture,
+	commonServiceStubs,
+	providerCapabilities,
+	resetAll,
+	conditionalWritesOn,
+} from './testHarness';
 
 /**
  * The claim this suite is about is made through `Presence`, which the shared harness has no stub for — so this one
@@ -58,6 +66,7 @@ const VideoConferenceModelMock = {
 	setStatusById: sinon.stub().resolves(),
 	find: sinon.stub().returns({ toArray: async () => [] }),
 };
+Object.assign(VideoConferenceModelMock, conditionalWritesOn(VideoConferenceModelMock));
 
 const UsersMock = { findOneById: sinon.stub().resolves({ _id: 'joiner', language: 'en' }) };
 

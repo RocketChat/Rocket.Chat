@@ -55,6 +55,9 @@ const memberships = jest.mocked(MatrixRTCMemberships);
 const rooms = jest.mocked(Rooms);
 const syncFederatedSession = jest.mocked(VideoConf.syncFederatedSession);
 
+/** The members of other servers the room was last read to announce. */
+const announcedMemberships = () => syncFederatedSession.mock.calls.at(-1)?.[2]?.memberships;
+
 const NOW = 1_791_374_400_000;
 const HOUR = 3_600_000;
 const MRID = '!abc:remote.example.org';
@@ -137,25 +140,28 @@ describe('handleMatrixRTCEvent', () => {
 
 		await handleMatrixRTCEvent(event());
 
-		expect(memberships.upsertRemote).toHaveBeenCalledTimes(1);
-		expect(memberships.upsertRemote).toHaveBeenCalledWith({
-			rid: 'room1',
-			mrid: MRID,
-			slotId: 'm.call#ROOM',
-			userId: '@bob:remote.example.org',
-			uid: 'uid-of-@bob:remote.example.org',
-			deviceId: 'DEVICEB',
-			memberId: '@bob:remote.example.org:DEVICEB',
-			stateKey: '_@bob:remote.example.org_DEVICEB_m.call',
-			eventId: '$member_DEVICEB',
-			transport: { type: 'livekit', serviceUrl: SERVICE_URL },
-			serverName: 'remote.example.org',
-			livekitIdentity: '@bob:remote.example.org:DEVICEB',
-			callIntent: 'video',
-			joinedAt: new Date(NOW - 1000),
-			expiresAt: new Date(NOW - 1000 + 4 * HOUR),
-		});
-		expect(syncFederatedSession).toHaveBeenCalledWith('room1', { mrid: MRID, slotId: 'm.call#ROOM' });
+		expect(announcedMemberships()).toEqual([
+			{
+				rid: 'room1',
+				mrid: MRID,
+				slotId: 'm.call#ROOM',
+				userId: '@bob:remote.example.org',
+				uid: 'uid-of-@bob:remote.example.org',
+				deviceId: 'DEVICEB',
+				memberId: '@bob:remote.example.org:DEVICEB',
+				stateKey: '_@bob:remote.example.org_DEVICEB_m.call',
+				eventId: '$member_DEVICEB',
+				transport: { type: 'livekit', serviceUrl: SERVICE_URL },
+				serverName: 'remote.example.org',
+				livekitIdentity: '@bob:remote.example.org:DEVICEB',
+				callIntent: 'video',
+				joinedAt: new Date(NOW - 1000),
+				expiresAt: new Date(NOW - 1000 + 4 * HOUR),
+			},
+		]);
+		expect(syncFederatedSession).toHaveBeenCalledWith('room1', { mrid: MRID, slotId: 'm.call#ROOM' }, expect.anything());
+		// Recorded by the conference in its own turn, not here.
+		expect(memberships.upsertRemote).not.toHaveBeenCalled();
 	});
 
 	it('forgets the members the room no longer announces, whatever event brought the news', async () => {
@@ -168,9 +174,9 @@ describe('handleMatrixRTCEvent', () => {
 
 		await handleMatrixRTCEvent(event({ content: {} }));
 
-		expect(memberships.upsertRemote).not.toHaveBeenCalled();
-		expect(memberships.removeByIds).toHaveBeenCalledWith(['gone', 'gone-too']);
 		expect(syncFederatedSession).toHaveBeenCalledTimes(1);
+		expect(syncFederatedSession.mock.calls[0][2]).toEqual({ memberships: [], goneIds: ['gone', 'gone-too'] });
+		expect(memberships.removeByIds).not.toHaveBeenCalled();
 	});
 
 	it.each([
@@ -182,7 +188,7 @@ describe('handleMatrixRTCEvent', () => {
 
 		await handleMatrixRTCEvent(event());
 
-		expect(memberships.upsertRemote).not.toHaveBeenCalled();
+		expect(announcedMemberships()).toEqual([]);
 	});
 
 	it('leaves this server own announcements to this server', async () => {
@@ -192,7 +198,7 @@ describe('handleMatrixRTCEvent', () => {
 
 		await handleMatrixRTCEvent(event());
 
-		expect(memberships.upsertRemote).not.toHaveBeenCalled();
+		expect(announcedMemberships()).toEqual([]);
 	});
 
 	it('ignores events this server sent', async () => {

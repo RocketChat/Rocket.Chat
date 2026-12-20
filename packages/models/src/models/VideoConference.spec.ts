@@ -313,3 +313,57 @@ describe('VideoConferenceRaw.setMemberFederationById', () => {
 		);
 	});
 });
+
+describe('VideoConferenceRaw.setUserJoinedInOngoingCallById', () => {
+	it('should join the member only while the call has not ended, in the query, with the same update', async () => {
+		const { model, updateOne } = setupModel();
+		const joinedAt = new Date('2026-08-01T12:00:00Z');
+		updateOne.mockResolvedValue({ matchedCount: 1 });
+
+		await expect(model.setUserJoinedInOngoingCallById('call-1', 'user-1', joinedAt)).resolves.toBe(true);
+		await model.setUserJoinedById('call-1', 'user-1', joinedAt);
+
+		const [[query, update, options], [, plainUpdate]] = updateOne.mock.calls;
+		expect(query).toEqual({ _id: 'call-1', endedAt: { $exists: false } });
+		expect(update).toEqual(plainUpdate);
+		expect(options).toEqual({ arrayFilters: [{ 'user._id': 'user-1' }] });
+	});
+
+	it('should tell an ended call apart', async () => {
+		const { model, updateOne } = setupModel();
+		updateOne.mockResolvedValue({ matchedCount: 0 });
+
+		await expect(model.setUserJoinedInOngoingCallById('call-1', 'user-1')).resolves.toBe(false);
+	});
+});
+
+describe('VideoConferenceRaw.setEndedIfEmptyById', () => {
+	it('should end the call only while nobody is in it, in the query', async () => {
+		const { model, updateOne } = setupModel();
+		const endedAt = new Date('2026-08-01T12:00:00Z');
+		updateOne.mockResolvedValue({ modifiedCount: 1 });
+
+		await expect(model.setEndedIfEmptyById('call-1', endedAt)).resolves.toBe(true);
+
+		expect(updateOne).toHaveBeenCalledWith(
+			{
+				_id: 'call-1',
+				endedAt: { $exists: false },
+				users: { $not: { $elemMatch: { $or: [{ joined: { $ne: false }, leftAt: null }] } } },
+			},
+			{ $set: { endedAt, status: VideoConferenceStatus.ENDED } },
+		);
+	});
+
+	it('should also keep a call someone left after the given time', async () => {
+		const { model, updateOne } = setupModel();
+		const leftBefore = new Date('2026-08-01T11:59:50Z');
+		updateOne.mockResolvedValue({ modifiedCount: 0 });
+
+		await expect(model.setEndedIfEmptyById('call-1', new Date(), leftBefore)).resolves.toBe(false);
+
+		expect(updateOne.mock.calls[0][0].users).toEqual({
+			$not: { $elemMatch: { $or: [{ joined: { $ne: false }, leftAt: null }, { leftAt: { $gt: leftBefore } }] } },
+		});
+	});
+});

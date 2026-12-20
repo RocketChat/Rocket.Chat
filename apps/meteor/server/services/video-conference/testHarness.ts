@@ -146,7 +146,11 @@ export const createService = ({
 			},
 			Message: { saveSystemMessage: sinon.stub().resolves() },
 			Room: { addUserToRoom: sinon.stub().resolves() },
-			FederationMatrix: { joinRTCSession: sinon.stub().resolves(), leaveRTCSession: sinon.stub().resolves() },
+			FederationMatrix: {
+				joinRTCSession: sinon.stub().resolves(),
+				leaveRTCSession: sinon.stub().resolves(),
+				closeRTCMediaRoom: sinon.stub().resolves(),
+			},
 			...services,
 		},
 		...overrides,
@@ -175,6 +179,37 @@ export const createService = ({
 		}
 	} as new () => any;
 };
+
+/**
+ * The model's conditional writes, played against a spec's fixture through its own unconditional ones, so what a spec
+ * already observes of a join or an ending stays where it looks.
+ */
+export const conditionalWritesOn = (model: {
+	findOneById: (callId: string) => Promise<VideoConference | null | undefined>;
+	setUserJoinedById?: (...args: any[]) => Promise<unknown>;
+	setDataById?: (...args: any[]) => Promise<unknown>;
+}) => ({
+	setUserJoinedInOngoingCallById: sinon.stub().callsFake(async (callId: string, ...rest: unknown[]) => {
+		const call = await model.findOneById(callId);
+		if (!call || call.endedAt) {
+			return false;
+		}
+		await model.setUserJoinedById?.(callId, ...rest);
+		return true;
+	}),
+	setEndedIfEmptyById: sinon.stub().callsFake(async (callId: string, endedAt = new Date(), leftBefore?: Date) => {
+		const call = await model.findOneById(callId);
+		if (
+			!call ||
+			call.endedAt ||
+			call.users.some(({ joined, leftAt }) => (joined !== false && !leftAt) || (leftBefore && leftAt && leftAt > leftBefore))
+		) {
+			return false;
+		}
+		await model.setDataById?.(callId, { endedAt, status: VideoConferenceStatus.ENDED });
+		return true;
+	}),
+});
 
 /**
  * Bare `sinon.stub()`s live outside sinon's default sandbox, so `sinon.resetHistory()` is a no-op for them —
