@@ -82,7 +82,12 @@ of a federated room.
   re-syncs the sessions of expired remote memberships, and only then removes them, so a session that fails to sync
   is tried again on the next run. A remote member is marked present and as another server's in one write.
 - When the lease sweep withdraws the last local member, it reads the roster again before ending the call: a remote
-  member may have arrived meanwhile. A call ends here even when the other servers could not be told.
+  member may have arrived meanwhile. Whether a federated call is empty is decided in its session's turn, the one
+  arrivals from other servers take, and a remote membership still counting in the session counts as someone present
+  even before it reaches the roster. A call ends here even when the other servers could not be told.
+- The presence cron also ends a federated call everyone left more than the grace period ago. Its ending was due when
+  the last member left, and is lost if the server stopped before then; a call nobody is in would otherwise be the one
+  the next start in the room joins.
 - A remote member who leaves keeps their roster `federation` entry, with `leftAt` set, so clients can tell which SFU
   connection to close.
 
@@ -120,8 +125,10 @@ membership (`call.member`), notification and decline types.
   of the conference; an invited user is not. The conference is found through the caller's membership, which must
   still count: the one the ring relates to, or else the caller's latest. The ring is remembered on that membership so
   a local decline can answer it.
-- The catch-up when calls come on is tried up to three times, waiting longer each time, and keeps the rooms that did
-  not fail. Calls turned back on during a catch-up start one more once it ends. A rebuild that a membership event
+- The catch-up when calls come on looks only at rooms with a recorded remote membership or a running federated
+  conference. A call another server started in an otherwise idle room while calls were off here is not found until
+  one of its members' memberships changes. The catch-up is tried up to three times, waiting longer each time, and
+  keeps the rooms that did not fail. Calls turned back on during a catch-up start one more once it ends. A rebuild that a membership event
   started is not retried when it fails: it is logged, and the room is rebuilt again on its next membership event.
 
 ## Tokens
