@@ -7,6 +7,7 @@ import { VideoConference as VideoConferenceModel } from '@rocket.chat/models';
 
 import { settings } from '../../../../server/settings';
 import { getLiveKitConfig, isLiveKitFullyConfigured, isLiveKitLicensed } from './config';
+import { FEDERATED_CALL_TOKEN_TTL_SECONDS } from './federatedCallTokens';
 import { createLiveKitAccessToken } from './token';
 
 const logger = new Logger('VideoConference/CallConfig');
@@ -40,10 +41,12 @@ const mintMemberToken = (
 	roomName: string,
 	identity: string,
 	user: Pick<IUser, '_id' | 'name' | 'username'>,
+	ttlSeconds?: number,
 ): Promise<string | undefined> =>
 	createLiveKitAccessToken({
 		identity,
 		name: displayNameOf(user),
+		ttlSeconds,
 		grant: { roomJoin: true, room: roomName, canPublish: true, canSubscribe: true, canPublishData: true },
 	}).catch((err) => {
 		logger.error({ msg: 'Failed to mint LiveKit access token', callId, err });
@@ -68,7 +71,7 @@ async function getFederatedCallConfig(
 	}
 
 	const roomName = liveKitRoomAliasFor(mrid, slotId);
-	const token = await mintMemberToken(call._id, roomName, membership.livekitIdentity, user);
+	const token = await mintMemberToken(call._id, roomName, membership.livekitIdentity, user, FEDERATED_CALL_TOKEN_TTL_SECONDS);
 	if (!token) {
 		return { error: 'error-videoconf-livekit-token-failed' };
 	}

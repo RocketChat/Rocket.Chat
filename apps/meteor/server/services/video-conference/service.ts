@@ -582,6 +582,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 	/** Everything a call's ending sets off, once the ending is recorded. */
 	private async followCallEnding(call: VideoConference): Promise<void> {
 		await this.leaveFederatedSessionForEveryone(call);
+		this.closeFederatedMediaRoom(call);
 		await this.runVideoConferenceChangedEvent(call._id);
 		this.notifyVideoConfUpdate(call.rid, call._id);
 
@@ -615,6 +616,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 
 		await VideoConferenceModel.setDataById(call._id, { endedAt: new Date(), status: VideoConferenceStatus.EXPIRED });
 		await this.leaveFederatedSessionForEveryone(call);
+		this.closeFederatedMediaRoom(call);
 	}
 
 	private async endDirectCall(call: IDirectVideoConference): Promise<void> {
@@ -1903,6 +1905,24 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		} catch (err) {
 			logger.error({ msg: 'Failed to withdraw the members of an ended federated conference', callId: call._id, err });
 		}
+	}
+
+	/**
+	 * Closes the SFU room an ended federated conference used, unless another conference of its session holds it by
+	 * then: every conference of a session meets in the same room, so a token for this one must not reach the next.
+	 * Never holds up the ending, and takes its turn in the session, which the ending may itself be holding.
+	 */
+	private closeFederatedMediaRoom({ _id: callId, federation }: Pick<VideoConference, '_id' | 'federation'>): void {
+		if (!federation) {
+			return;
+		}
+
+		void this.serializeFederatedSession(federation, async () => {
+			if (await this.findRunningFederatedCall(federation)) {
+				return;
+			}
+			await FederationMatrix.closeRTCMediaRoom(federation);
+		}).catch((err) => logger.error({ msg: 'Failed to close the media room of an ended federated conference', callId, err }));
 	}
 
 	private async renewFederatedSession(callId: VideoConference['_id'], uid: IUser['_id']): Promise<void> {

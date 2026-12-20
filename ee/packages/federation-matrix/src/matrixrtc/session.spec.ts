@@ -4,9 +4,11 @@ import { federationSDK } from '@rocket.chat/federation-sdk';
 import { MatrixRTCMemberships } from '@rocket.chat/models';
 
 import { configureMatrixRTC } from './config';
+import { liveKitRoomAliasFor } from './derive';
 import { setMatrixRTCLiveKitIssuer } from './issuer';
 import {
 	MEMBERSHIP_REFRESH_HEADROOM_MS,
+	closeRTCMediaRoom,
 	declineRTCSession,
 	joinRTCSession,
 	leaveRTCSession,
@@ -98,6 +100,7 @@ describe('joinRTCSession', () => {
 		setMatrixRTCLiveKitIssuer({
 			getOwnTransport: () => ({ url: 'wss://sfu.rc.example.com', serviceUrl: SERVICE_URL }),
 			mintToken: jest.fn(),
+			closeRoom: jest.fn(),
 		});
 
 		sdk.getConfig.mockReturnValue('rc.example.com' as any);
@@ -542,5 +545,22 @@ describe('while calls in federated rooms are off', () => {
 		await declineRTCSession(call, alice);
 
 		expect(sdk.sendCustomEvent).not.toHaveBeenCalled();
+	});
+});
+
+describe('closeRTCMediaRoom', () => {
+	afterEach(() => setMatrixRTCLiveKitIssuer(undefined));
+
+	it("closes the SFU room every server's members of the session meet in", async () => {
+		const closeRoom = jest.fn(async () => undefined);
+		setMatrixRTCLiveKitIssuer({ getOwnTransport: jest.fn(), mintToken: jest.fn(), closeRoom });
+
+		await closeRTCMediaRoom({ mrid: '!room:rc1', slotId: 'm.call#ROOM' });
+
+		expect(closeRoom).toHaveBeenCalledWith(liveKitRoomAliasFor('!room:rc1', 'm.call#ROOM'));
+	});
+
+	it('does nothing while LiveKit is not configured', async () => {
+		await expect(closeRTCMediaRoom({ mrid: '!room:rc1', slotId: 'm.call#ROOM' })).resolves.toBeUndefined();
 	});
 });

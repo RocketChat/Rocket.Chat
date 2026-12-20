@@ -6,6 +6,7 @@ import type {
 	ISubscription,
 	IUser,
 	IVideoConference,
+	VideoConferenceFederation,
 } from '@rocket.chat/core-typings';
 import type { EventID, EventStore, PduForType } from '@rocket.chat/federation-sdk';
 
@@ -50,6 +51,8 @@ export interface IFederationMatrixService {
 	joinRTCSession(call: IVideoConference, user: IUser): Promise<IMatrixRTCMembership>;
 	/** Announces in the room that one of this server's users left a federated conference. */
 	leaveRTCSession(call: IVideoConference, uid: IUser['_id']): Promise<void>;
+	/** Closes the SFU room a session's calls use on this server, disconnecting whoever is still in it. */
+	closeRTCMediaRoom(session: VideoConferenceFederation): Promise<void>;
 	/** Rings, or tells about the call, the members of other servers through the room. */
 	notifyRTCSession(call: IVideoConference, caller: IUser, targets: IUser[], kind: 'ring' | 'notification'): Promise<void>;
 	/** Turns down, for one of this server's users, a ring that came from another server. */

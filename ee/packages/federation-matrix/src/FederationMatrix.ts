@@ -24,6 +24,7 @@ import type {
 	IRoomNativeFederated,
 	ISubscription,
 	IVideoConference,
+	VideoConferenceFederation,
 } from '@rocket.chat/core-typings';
 import { eventIdSchema, roomIdSchema, userIdSchema, federationSDK, FederationRequestError } from '@rocket.chat/federation-sdk';
 import type { EventID, FileMessageType, PduForType, PresenceState } from '@rocket.chat/federation-sdk';
@@ -46,6 +47,7 @@ import {
 	getRemoteLiveKitToken,
 	joinRTCSession,
 	leaveRTCSession,
+	closeRTCMediaRoom,
 	notifyRTCSession,
 	sendRTCHand,
 	sendRTCReaction,
@@ -1257,6 +1259,10 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 
 	async leaveRTCSession(call: IVideoConference, uid: IUser['_id']): Promise<void> {
 		return leaveRTCSession(call, uid);
+	}
+
+	async closeRTCMediaRoom(session: VideoConferenceFederation): Promise<void> {
+		return closeRTCMediaRoom(session);
 	}
 
 	async notifyRTCSession(call: IVideoConference, caller: IUser, targets: IUser[], kind: 'ring' | 'notification'): Promise<void> {

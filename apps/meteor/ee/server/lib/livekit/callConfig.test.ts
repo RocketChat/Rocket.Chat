@@ -121,6 +121,8 @@ describe('getCallConfig', () => {
 			config: { providerName: 'livekit', livekit: { serverUrl: 'wss://livekit.example.com', token: 'token', roomName: 'mc-call' } },
 		});
 		expect(createLiveKitAccessToken.firstCall.args[0]).to.deep.include({ identity: 'uid' });
+		// Outside federation each call has a room of its own, so the workspace's lifetime applies.
+		expect(createLiveKitAccessToken.firstCall.args[0].ttlSeconds).to.be.undefined;
 	});
 
 	it('names the participant the way the workspace names people', async () => {
@@ -164,7 +166,7 @@ describe('getCallConfig', () => {
 				},
 			});
 			expect(joinRTCSession.firstCall.args).to.deep.equal([federatedCall, user]);
-			expect(createLiveKitAccessToken.firstCall.args[0]).to.deep.include({ identity: 'identity' });
+			expect(createLiveKitAccessToken.firstCall.args[0]).to.deep.include({ identity: 'identity', ttlSeconds: 600 });
 			expect(createLiveKitAccessToken.firstCall.args[0].grant).to.deep.include({
 				room: 'alias(!room:rc1,m.call#ROOM)',
 				canPublish: true,

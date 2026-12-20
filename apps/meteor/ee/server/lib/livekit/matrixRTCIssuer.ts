@@ -3,6 +3,8 @@ import { MATRIXRTC_TOKEN_SERVICE_PATH } from '@rocket.chat/federation-matrix';
 
 import { settings } from '../../../../server/settings';
 import { getLiveKitConfig, isLiveKitFullyConfigured } from './config';
+import { FEDERATED_CALL_TOKEN_TTL_SECONDS } from './federatedCallTokens';
+import { deleteLiveKitRoom } from './rooms';
 import type { VideoGrant } from './token';
 import { createLiveKitAccessToken } from './token';
 
@@ -30,6 +32,15 @@ export const matrixRTCLiveKitIssuer: IMatrixRTCLiveKitIssuer = {
 	},
 
 	mintToken({ roomName, identity, name, canPublish, hidden }) {
-		return createLiveKitAccessToken({ identity, name, grant: grantFor(roomName, canPublish, hidden) });
+		return createLiveKitAccessToken({
+			identity,
+			name,
+			ttlSeconds: FEDERATED_CALL_TOKEN_TTL_SECONDS,
+			grant: grantFor(roomName, canPublish, hidden),
+		});
+	},
+
+	closeRoom(roomName) {
+		return deleteLiveKitRoom(roomName);
 	},
 };

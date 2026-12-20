@@ -651,6 +651,76 @@ describe('VideoConfService: conferences in federated rooms', () => {
 		});
 	});
 
+	// Every conference of a session meets in the same SFU room, so a token for one that ended must not reach the next.
+	describe('the media room', () => {
+		const settle = async () => {
+			for (let i = 0; i < 5; i++) {
+				await new Promise((resolve) => setImmediate(resolve));
+			}
+		};
+
+		beforeEach(() => {
+			fixture = buildGroupCall(
+				[
+					buildMember({
+						_id: 'alice',
+						leftAt: new Date(NOW.getTime() - EMPTY_CALL_GRACE_MS - 1),
+						federation: { ...bobFederation, local: true },
+					}),
+				],
+				{ providerName: 'livekit', federation: session },
+			);
+		});
+
+		it('is closed once the conference ends', async () => {
+			await service.endAbandonedFederatedCalls(NOW);
+			await settle();
+
+			expect(conference().status).to.equal(VideoConferenceStatus.ENDED);
+			expect(FederationMatrixMock.closeRTCMediaRoom.calledOnceWith(session)).to.be.true;
+		});
+
+		it('is left open when the next conference of the session holds it by then', async () => {
+			const next = buildGroupCall([buildMember({ _id: 'dave' })], {
+				_id: 'next-call',
+				providerName: 'livekit',
+				federation: session,
+			} as any);
+			// The next conference starts as soon as this one has ended, before the room gets its turn to close.
+			VideoConferenceModelMock.setDataById.callsFake(async (_callId: string, data: Partial<VideoConference>) => {
+				Object.assign(conference(), data);
+				if (data.endedAt) {
+					fixture = next;
+				}
+			});
+
+			try {
+				await service.endAbandonedFederatedCalls(NOW);
+				await settle();
+			} finally {
+				VideoConferenceModelMock.setDataById.callsFake(async (_callId: string, data: Partial<VideoConference>) => {
+					Object.assign(conference(), data);
+				});
+			}
+
+			expect(FederationMatrixMock.closeRTCMediaRoom.called).to.be.false;
+		});
+
+		it('never holds up the ending when it cannot be closed', async () => {
+			FederationMatrixMock.closeRTCMediaRoom.rejects(new Error('LiveKit is down'));
+
+			try {
+				await service.endAbandonedFederatedCalls(NOW);
+				await settle();
+			} finally {
+				FederationMatrixMock.closeRTCMediaRoom.resolves();
+			}
+
+			expect(conference().status).to.equal(VideoConferenceStatus.ENDED);
+			expect(FederationMatrixMock.closeRTCMediaRoom.calledOnce).to.be.true;
+		});
+	});
+
 	describe('memberships running out', () => {
 		it('forgets them and lets each session they were in follow, once', async () => {
 			fixture = buildGroupCall([], { providerName: 'livekit', federation: session });

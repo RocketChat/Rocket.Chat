@@ -12,6 +12,8 @@ export interface IMatrixRTCLiveKitIssuer {
 	getOwnTransport(): MatrixRTCOwnTransport | undefined;
 	/** A token for this server's SFU. */
 	mintToken(params: { roomName: string; identity: string; name?: string; canPublish: boolean; hidden?: boolean }): Promise<string>;
+	/** Closes a room on this server's SFU, disconnecting whoever is still in it; a room that is not open is no error. */
+	closeRoom(roomName: string): Promise<void>;
 }
 
 let issuer: IMatrixRTCLiveKitIssuer | undefined;

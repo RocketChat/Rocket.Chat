@@ -15,6 +15,7 @@ import { Logger } from '@rocket.chat/logger';
 import { MatrixRTCMemberships } from '@rocket.chat/models';
 
 import { isMatrixRTCEnabled } from './config';
+import { liveKitRoomAliasFor } from './derive';
 import {
 	CALL_MEMBER_EVENT_TYPE,
 	CALL_REACTION_EVENT_TYPE,
@@ -411,4 +412,9 @@ export async function sendRTCReaction(call: IVideoConference, user: IUser, emoji
 	const membership = await announcedMembershipOf(call, user);
 
 	await federationSDK.sendCustomEvent(mrid, CALL_REACTION_EVENT_TYPE, buildCallReaction(membership.eventId, emoji), membership.userId);
+}
+
+/** Closes the SFU room a session's calls use here, so nothing minted for a call that ended reaches the next one. */
+export async function closeRTCMediaRoom({ mrid, slotId }: VideoConferenceFederation): Promise<void> {
+	await getMatrixRTCLiveKitIssuer()?.closeRoom(liveKitRoomAliasFor(mrid, slotId));
 }
