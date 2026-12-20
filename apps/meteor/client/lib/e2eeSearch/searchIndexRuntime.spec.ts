@@ -176,7 +176,35 @@ describe('createSearchIndexRuntime', () => {
 		await removed;
 
 		expect(schedulers).toHaveLength(2);
-		expect(schedulers[1].scheduler.removeRoom).toHaveBeenCalledWith('r1');
+		expect(schedulers[1].scheduler.removeRoom).toHaveBeenCalledWith('r1', { absent: true });
+	});
+
+	it('tells the scheduler that a room was absent when its removal started, also when it is listed again before the removal runs', async () => {
+		const session = createSessionStub(backendA);
+		const scheduler = createSchedulerStub();
+		const rooms: { rid: string; lastActivityAt: number }[] = [];
+		let endFlush: () => void = () => undefined;
+		const runtime = createSearchIndexRuntime({
+			session,
+			writer: {
+				remove: async () => undefined,
+				flush: () =>
+					new Promise<void>((resolve) => {
+						endFlush = resolve;
+					}),
+			},
+			syncMessages: jest.fn(),
+			decryptMessage: async (message) => message,
+			getRooms: () => rooms,
+			createScheduler: () => scheduler,
+		});
+
+		const removed = runtime.onRoomRemoved('r1');
+		rooms.push({ rid: 'r1', lastActivityAt: NOW });
+		endFlush();
+		await removed;
+
+		expect(scheduler.removeRoom).toHaveBeenCalledWith('r1', { absent: true });
 	});
 
 	it('passes a change of the room list to the scheduler of the open index, and does nothing with no index open', () => {

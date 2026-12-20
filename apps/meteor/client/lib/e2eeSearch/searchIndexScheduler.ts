@@ -68,8 +68,12 @@ export type SearchIndexScheduler = {
 	retryPendingDecrypt(rid: string): void;
 	/** Keeps a live message that failed to decrypt (room key missing) for the retry of its room. */
 	addPendingDecrypt(message: IMessage): void;
-	/** Stops indexing the room and removes its rows, after the request in flight, so no page of the room lands after the remove. */
-	removeRoom(rid: string): Promise<void>;
+	/**
+	 * Stops indexing the room and removes its rows, after the request in flight, so no page of the room lands after the remove.
+	 * `absent` tells that the room was not in the room list when its removal started: if it is listed again, the user chose or
+	 * joined it again, and its history is indexed again.
+	 */
+	removeRoom(rid: string, options?: { absent?: boolean }): Promise<void>;
 	getProgress(): SearchIndexProgress;
 	/** True when no room waits for a catch-up: every room caught up since the last start, reconnect or catch-up request. */
 	isCaughtUp(): boolean;
@@ -419,7 +423,7 @@ export const createSearchIndexScheduler = ({
 		return result.rateLimit;
 	};
 
-	const removeRoom = async (rid: string) => {
+	const removeRoom = async (rid: string, { absent = false }: { absent?: boolean } = {}) => {
 		removedRooms.add(rid);
 		catchUpPending.delete(rid);
 		catchUpAfterBackfill.delete(rid);
@@ -431,7 +435,7 @@ export const createSearchIndexScheduler = ({
 		reconnectCatchUp.delete(rid);
 		focusOrder = focusOrder.filter((focused) => focused !== rid);
 		// The user left the room: the next refresh that lists it again sees that the user joined it again.
-		if (!getRooms().some((room) => room.rid === rid)) absentAfterRemoval.add(rid);
+		if (absent || !getRooms().some((room) => room.rid === rid)) absentAfterRemoval.add(rid);
 		crawler.forgetRoom(rid);
 		try {
 			await backend.removeRoom(rid);
@@ -647,12 +651,17 @@ export const createSearchIndexScheduler = ({
 			publish();
 		},
 
-		async removeRoom(rid) {
+		async removeRoom(rid, options) {
 			removedRooms.add(rid);
 			keyArrived.delete(rid);
 			if (retryJob?.rid === rid) retryJob = undefined;
 			await inFlight;
-			await removeRoom(rid);
+			await removeRoom(rid, options);
+			// The room can be listed again while its rows went: it does not wait for the next refresh.
+			if (started) {
+				refreshRooms();
+				wake();
+			}
 			publish();
 		},
 

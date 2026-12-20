@@ -442,6 +442,8 @@ export const createSearchIndexRuntime = ({
 		async onRoomRemoved(rid) {
 			const current = backend;
 			if (!current) return;
+			// The user can choose the room again while its rows go: then its history is indexed again.
+			const absent = !getRooms().some((room) => room.rid === rid);
 
 			// Sends the queued documents first, so the remove also takes the ones of this room.
 			await writer.flush();
@@ -450,7 +452,7 @@ export const createSearchIndexRuntime = ({
 			// The index closed or another one opened meanwhile: this removal was for the index that closed.
 			if (backend !== current) return;
 			if (scheduler) {
-				await scheduler.removeRoom(rid);
+				await scheduler.removeRoom(rid, { absent });
 				return;
 			}
 			try {
