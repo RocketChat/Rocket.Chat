@@ -1324,6 +1324,47 @@ describe('createSearchIndexCrawler', () => {
 			expect(removedFromIndex).toEqual([{ ids: ['aging'], options: { deleted: false, throwOnError: true } }]);
 		});
 
+		it('reads every edit of one millisecond, also past a page boundary', async () => {
+			const server = createSyncMessagesServerMock({ startAt: NOW, advanceOnWrite: false });
+			for (let i = 0; i < 250; i++) server.addHistory(`h${String(i).padStart(3, '0')}`, ROOM, NOW - DAY);
+			const { crawler, indexed } = await crawlAgainst(server);
+			await untilDone(() => crawler.backfillRoomPage(ROOM));
+
+			server.advance(1000);
+			for (let i = 0; i < 250; i++) server.edit(`h${String(i).padStart(3, '0')}`);
+			await untilDone(() => crawler.catchUpRoomPage(ROOM));
+
+			expect(indexed).toEqual(server.liveVersions(ROOM));
+			expect(new Set(indexed.values())).toEqual(new Set([server.now()]));
+		});
+
+		it('removes every message deleted in one millisecond, also past a page boundary', async () => {
+			const server = createSyncMessagesServerMock({ startAt: NOW, advanceOnWrite: false });
+			for (let i = 0; i < 250; i++) server.addHistory(`h${String(i).padStart(3, '0')}`, ROOM, NOW - DAY);
+			const { crawler, indexed } = await crawlAgainst(server);
+			await untilDone(() => crawler.backfillRoomPage(ROOM));
+			expect(indexed.size).toBe(250);
+
+			server.advance(1000);
+			for (let i = 0; i < 250; i++) server.remove(`h${String(i).padStart(3, '0')}`);
+			await untilDone(() => crawler.catchUpRoomPage(ROOM));
+
+			expect(indexed.size).toBe(0);
+		});
+
+		it('indexes a message sent in the millisecond after the newest history row with a depth of 0', async () => {
+			const server = createSyncMessagesServerMock({ startAt: NOW });
+			server.addHistory('old', ROOM, NOW - 1);
+			const { crawler, indexed } = await crawlAgainst(server, { maxAgeMs: 0 });
+			await untilDone(() => crawler.backfillRoomPage(ROOM));
+			expect(indexed.size).toBe(0);
+
+			server.sendInSameMillisecond('new', ROOM);
+			await untilDone(() => crawler.catchUpRoomPage(ROOM));
+
+			expect([...indexed.keys()]).toEqual(['new']);
+		});
+
 		it('continues a backfill from a saved cursor of the old format and loses 0 messages', async () => {
 			const server = createSyncMessagesServerMock({ startAt: NOW });
 			for (let i = 0; i < 250; i++) server.addHistory(`h${String(i).padStart(3, '0')}`, ROOM, NOW - DAY - (i % 50));
