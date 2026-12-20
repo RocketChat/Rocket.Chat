@@ -4,7 +4,7 @@ import type { IMatrixRTCMembership, IRoomNativeFederated, IUser } from '@rocket.
 import { federationSDK } from '@rocket.chat/federation-sdk';
 import type { HomeserverEventSignatures, RoomID } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
-import { MatrixRTCMemberships, Rooms, Users, VideoConference } from '@rocket.chat/models';
+import { MatrixRTCMemberships, Rooms, Subscriptions, Users, VideoConference } from '@rocket.chat/models';
 
 import { extractDomainFromMatrixUserId } from '../helpers/extractDomainFromMatrixUserId';
 import { getOrCreateFederatedUser } from '../helpers/getOrCreateFederatedUser';
@@ -154,7 +154,10 @@ const isDepartureFromCall = async ({ event: { type, state_key: userId, content }
 	typeof userId === 'string' &&
 	!!(await MatrixRTCMemberships.findOneRemoteByUserId(mrid, userId, { projection: { _id: 1 } }));
 
-/** This server's users a ring is for: those it mentions, and everyone here in a direct message rung as a whole. */
+/**
+ * This server's users a ring is for: those it mentions, and everyone here in a direct message rung as a whole. Only
+ * members joined to the room count: a ring names users, and being rung makes them members of the conference.
+ */
 async function localCalleesOf(
 	room: IRoomNativeFederated,
 	{ userIds, roomMention }: RtcNotification,
@@ -175,11 +178,26 @@ async function localCalleesOf(
 		Users.findByUsernames(usernames, options).toArray(),
 		roomMention && room.t === 'd' ? Users.findByIds(room.uids ?? [], options).toArray() : [],
 	]);
-	const callees = [...new Map([...mentioned, ...members].map((user) => [user._id, user])).values()];
+	const callees = [...new Map([...mentioned, ...members].map((user) => [user._id, user])).values()].filter(
+		(user) => !isUserNativeFederated(user) && user.username,
+	);
+	if (!callees.length) {
+		return [];
+	}
 
-	return callees
-		.filter((user) => !isUserNativeFederated(user) && user.username)
-		.map(({ _id, username }) => ({ uid: _id, userId: `@${username}:${serverName}` }));
+	const joined = new Set(
+		(
+			await Subscriptions.findByRoomIdAndUserIds(
+				room._id,
+				callees.map(({ _id }) => _id),
+				{ projection: { 'u._id': 1, 'status': 1 } },
+			).toArray()
+		)
+			.filter(({ status }) => !status)
+			.map(({ u }) => u._id),
+	);
+
+	return callees.filter(({ _id }) => joined.has(_id)).map(({ _id, username }) => ({ uid: _id, userId: `@${username}:${serverName}` }));
 }
 
 /** A ring from another server's member rings this server's users it is for, in the conference of its caller. */
@@ -195,9 +213,12 @@ async function ringLocalUsers(room: IRoomNativeFederated, { event, event_id: eve
 	}
 
 	const { mrid } = room.federation;
+	const now = new Date();
+	// A caller whose membership no longer counts is not in the call they ring for.
+	const live = (membership: IMatrixRTCMembership | null) => (membership && membership.expiresAt > now ? membership : null);
 	const caller =
-		(await MatrixRTCMemberships.findOneRemoteByEventIdAndUserId(mrid, ring.membershipEventId, event.sender)) ??
-		(await MatrixRTCMemberships.findOneRemoteByUserId(mrid, event.sender, { sort: { joinedAt: -1 } }));
+		live(await MatrixRTCMemberships.findOneRemoteByEventIdAndUserId(mrid, ring.membershipEventId, event.sender)) ??
+		live(await MatrixRTCMemberships.findOneRemoteByUserId(mrid, event.sender, { sort: { joinedAt: -1 } }));
 	if (!caller) {
 		return;
 	}
@@ -373,7 +394,9 @@ const roomsWithCalls = async (): Promise<string[]> => {
 };
 
 /** Catches up on what happened in rooms with calls while this server was not listening. */
+/** One room failing does not hold up the others, but fails the catch-up so that it is tried again. */
 export async function rebuildRTCSessions(): Promise<void> {
+	const failed: string[] = [];
 	for (const mrid of await roomsWithCalls()) {
 		try {
 			const room = await Rooms.findOneFederatedByMrid(mrid);
@@ -381,8 +404,13 @@ export async function rebuildRTCSessions(): Promise<void> {
 				await queueRebuild(mrid, () => rebuildRTCSession(room));
 			}
 		} catch (err) {
+			failed.push(mrid);
 			logger.error({ msg: 'Failed to rebuild the MatrixRTC session of a room', mrid, err });
 		}
+	}
+
+	if (failed.length) {
+		throw new Error(`Failed to rebuild the MatrixRTC sessions of ${failed.length} room(s)`);
 	}
 }
 
@@ -390,34 +418,42 @@ const REBUILD_ATTEMPTS = 3;
 
 let rebuildPending = false;
 
+/** Calls came on again while a catch-up was running, which may have read a room before what was missed meanwhile. */
+let rebuildRequested = false;
+
+const finishRebuild = (): void => {
+	rebuildPending = false;
+	if (rebuildRequested) {
+		rebuildRequested = false;
+		scheduleRTCSessionsRebuild();
+	}
+};
+
 const attemptRebuild = (attempt: number): void => {
 	setTimeout(() => {
 		if (!isMatrixRTCEnabled()) {
 			rebuildPending = false;
+			rebuildRequested = false;
 			return;
 		}
-		rebuildRTCSessions().then(
-			() => {
-				rebuildPending = false;
-			},
-			(err) => {
-				logger.error({ msg: 'Failed to rebuild MatrixRTC sessions', attempt, err });
-				if (attempt < REBUILD_ATTEMPTS) {
-					attemptRebuild(attempt + 1);
-					return;
-				}
-				rebuildPending = false;
-			},
-		);
+		rebuildRTCSessions().then(finishRebuild, (err) => {
+			logger.error({ msg: 'Failed to rebuild MatrixRTC sessions', attempt, err });
+			if (attempt < REBUILD_ATTEMPTS) {
+				attemptRebuild(attempt + 1);
+				return;
+			}
+			finishRebuild();
+		});
 	}, STARTUP_REBUILD_DELAY_MS * attempt);
 };
 
 /** Catches up once calls in federated rooms come on, retrying a failed attempt after a longer wait each time. */
-export const scheduleRTCSessionsRebuild = (): void => {
+export function scheduleRTCSessionsRebuild(): void {
 	if (rebuildPending) {
+		rebuildRequested = true;
 		return;
 	}
 
 	rebuildPending = true;
 	attemptRebuild(1);
-};
+}

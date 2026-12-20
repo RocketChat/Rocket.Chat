@@ -1,6 +1,6 @@
 import { VideoConf } from '@rocket.chat/core-services';
 import { federationSDK } from '@rocket.chat/federation-sdk';
-import { MatrixRTCMemberships, Rooms, Users } from '@rocket.chat/models';
+import { MatrixRTCMemberships, Rooms, Subscriptions, Users } from '@rocket.chat/models';
 
 import { getOrCreateFederatedUser } from '../helpers/getOrCreateFederatedUser';
 import { configureMatrixRTC } from './config';
@@ -29,6 +29,7 @@ jest.mock('@rocket.chat/models', () => ({
 		findOneRemoteByHandEventId: jest.fn(),
 	},
 	Rooms: { findOneFederatedByMrid: jest.fn() },
+	Subscriptions: { findByRoomIdAndUserIds: jest.fn() },
 	Users: { findByUsernames: jest.fn(), findByIds: jest.fn() },
 	VideoConference: { findActiveFederated: jest.fn() },
 }));
@@ -300,18 +301,32 @@ describe('rings and declines from other servers', () => {
 			},
 		}) as any;
 
-	const bobMembership = { _id: 'm-bob', uid: 'bob', callId: 'call1', userId: '@bob:remote.example.org' };
+	const subscriptions = jest.mocked(Subscriptions);
+
+	const bobMembership = { _id: 'm-bob', uid: 'bob', callId: 'call1', userId: '@bob:remote.example.org', expiresAt: new Date(NOW + HOUR) };
+
+	/** The local users joined to the room, by id: only they have a subscription to it without a status. */
+	const subscribed = (...uids: string[]) =>
+		subscriptions.findByRoomIdAndUserIds.mockImplementation((_rid, userIds) =>
+			cursorOf(uids.filter((uid) => userIds.includes(uid)).map((uid) => ({ u: { _id: uid } }))),
+		);
 
 	beforeEach(() => {
 		jest.clearAllMocks();
 		jest.useFakeTimers({ now: NOW, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
 		configureMatrixRTC({ enabled: true });
 		sdk.getConfig.mockReturnValue('rc.example.com' as any);
+		sdk.getLatestRoomState.mockResolvedValue(stateOf() as any);
 		rooms.findOneFederatedByMrid.mockResolvedValue(room as any);
+		memberships.findRemoteByRoom.mockReturnValue(cursorOf([]));
 		memberships.findOneRemoteByEventIdAndUserId.mockResolvedValue(bobMembership as any);
 		memberships.findOneRemoteByUserId.mockResolvedValue(null);
 		users.findByUsernames.mockReturnValue(cursorOf([{ _id: 'alice', username: 'alice' }]));
 		users.findByIds.mockReturnValue(cursorOf([]));
+		subscribed('alice');
+		jest
+			.mocked(getOrCreateFederatedUser)
+			.mockImplementation(async (userId: string) => ({ _id: `uid-of-${userId}`, username: userId }) as any);
 	});
 
 	afterEach(() => {
@@ -407,6 +422,50 @@ describe('rings and declines from other servers', () => {
 		release();
 		await Promise.all([session, rung]);
 
+		expect(ringFromFederation).toHaveBeenCalledWith('call1', 'bob', ['alice']);
+	});
+
+	it('rings nobody here who is not joined to the room, and adds them to no conference', async () => {
+		subscribed();
+
+		await handleMatrixRTCEvent(ring());
+
+		expect(subscriptions.findByRoomIdAndUserIds).toHaveBeenCalledWith('room1', ['alice'], expect.anything());
+		expect(ringFromFederation).not.toHaveBeenCalled();
+		expect(memberships.setNotificationById).not.toHaveBeenCalled();
+	});
+
+	it('rings nobody here who is only invited to the room', async () => {
+		subscriptions.findByRoomIdAndUserIds.mockReturnValue(cursorOf([{ u: { _id: 'alice' }, status: 'INVITED' }]));
+
+		await handleMatrixRTCEvent(ring());
+
+		expect(ringFromFederation).not.toHaveBeenCalled();
+	});
+
+	it('rings only the mentioned users here who are joined to the room', async () => {
+		users.findByUsernames.mockReturnValue(
+			cursorOf([
+				{ _id: 'alice', username: 'alice' },
+				{ _id: 'eve', username: 'eve' },
+			]),
+		);
+
+		await handleMatrixRTCEvent(ring(ringContent({ 'm.mentions': { user_ids: ['@alice:rc.example.com', '@eve:rc.example.com'] } })));
+
+		expect(ringFromFederation).toHaveBeenCalledWith('call1', 'bob', ['alice']);
+		expect(memberships.setNotificationById).toHaveBeenCalledWith('m-bob', { eventId: '$ring', userIds: ['@alice:rc.example.com'] });
+	});
+
+	it('rings nobody for a caller whose membership no longer counts, falling back to one that still does', async () => {
+		memberships.findOneRemoteByEventIdAndUserId.mockResolvedValue({ ...bobMembership, expiresAt: new Date(NOW - 1) } as any);
+
+		await handleMatrixRTCEvent(ring());
+		expect(ringFromFederation).not.toHaveBeenCalled();
+
+		memberships.findOneRemoteByUserId.mockResolvedValue(bobMembership as any);
+
+		await handleMatrixRTCEvent(ring());
 		expect(ringFromFederation).toHaveBeenCalledWith('call1', 'bob', ['alice']);
 	});
 

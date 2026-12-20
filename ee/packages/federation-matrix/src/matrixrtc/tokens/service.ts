@@ -9,7 +9,7 @@ import type { Fields } from './body';
 import { fieldsOf, hasText } from './body';
 import { MatrixRTCTokenError } from './errors';
 import { requestJson } from './outbound';
-import { isUserJoined } from './roomMembership';
+import { hasJoinedServer, isUserJoined } from './roomMembership';
 import { isTokenServiceOf } from './serviceHosts';
 import { getOwnSFU, mintRemoteMemberToken, serverNameOfUserId } from './sfu';
 
@@ -109,11 +109,39 @@ async function lookUpOpenIdSubject({
 	}
 }
 
+const unauthorized = () => new MatrixRTCTokenError(401, 'M_UNAUTHORIZED', 'The request could not be authorised.');
+
+const notJoined = () => new MatrixRTCTokenError(403, 'M_FORBIDDEN', 'The requesting user is not a member of the room');
+
+/**
+ * Refuses, before any other server is asked about the token, a request whose token could only come from a homeserver
+ * with nobody joined to the room: the homeserver of the room's members is the only one this service ever asks.
+ */
+async function requireJoinedHomeserver(
+	roomId: string,
+	{ matrix_server_name: serverName }: OpenIdToken,
+	claimedUserId?: string,
+): Promise<void> {
+	if (claimedUserId === undefined) {
+		if (!(await hasJoinedServer(roomId, serverName))) {
+			throw notJoined();
+		}
+		return;
+	}
+
+	if (serverNameOfUserId(claimedUserId) !== serverName) {
+		throw unauthorized();
+	}
+	if (!(await isUserJoined(roomId, claimedUserId))) {
+		throw notJoined();
+	}
+}
+
 /** The Matrix user an OpenID token stands for, if its homeserver vouches for them and they are who they claim. */
 async function verifyOpenIdToken(token: OpenIdToken, claimedUserId?: string): Promise<string> {
 	const sub = await lookUpOpenIdSubject(token);
 	if (!sub || serverNameOfUserId(sub) !== token.matrix_server_name || (claimedUserId !== undefined && claimedUserId !== sub)) {
-		throw new MatrixRTCTokenError(401, 'M_UNAUTHORIZED', 'The request could not be authorised.');
+		throw unauthorized();
 	}
 
 	return sub;
@@ -138,7 +166,7 @@ async function grantToJoinedUser(
 	{ userId, roomId, slotId, identity }: { userId: string; roomId: string; slotId: string; identity: string },
 ): Promise<{ url: string; jwt: string }> {
 	if (!(await isUserJoined(roomId, userId))) {
-		throw new MatrixRTCTokenError(403, 'M_FORBIDDEN', 'The requesting user is not a member of the room');
+		throw notJoined();
 	}
 
 	const jwt = await mintRemoteMemberToken(sfu.issuer, liveKitRoomAliasFor(roomId, slotId), identity);
@@ -150,6 +178,7 @@ async function grantToJoinedUser(
 export async function grantServiceToken(body: unknown): Promise<{ url: string; jwt: string }> {
 	const request = parseServiceTokenRequest(body);
 	const sfu = requireOwnSFU();
+	await requireJoinedHomeserver(request.room_id, request.openid_token, request.member.claimed_user_id);
 	const userId = await verifyOpenIdToken(request.openid_token, request.member.claimed_user_id);
 
 	return grantToJoinedUser(sfu, {
@@ -164,6 +193,7 @@ export async function grantServiceToken(body: unknown): Promise<{ url: string; j
 export async function grantSfuGetToken(body: unknown): Promise<{ url: string; jwt: string }> {
 	const request = parseSfuGetRequest(body);
 	const sfu = requireOwnSFU();
+	await requireJoinedHomeserver(request.room, request.openid_token);
 	const userId = await verifyOpenIdToken(request.openid_token);
 
 	return grantToJoinedUser(sfu, {

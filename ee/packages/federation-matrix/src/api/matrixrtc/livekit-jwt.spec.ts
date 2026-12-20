@@ -17,6 +17,7 @@ jest.mock('@rocket.chat/federation-sdk', () => ({
 	federationSDK: {
 		getConfig: jest.fn(),
 		isUserJoined: jest.fn(),
+		getJoinedServers: jest.fn(),
 		makeSignedRequest: jest.fn(),
 	},
 }));
@@ -24,6 +25,7 @@ jest.mock('@rocket.chat/federation-sdk', () => ({
 const mockSettingsGet = jest.mocked(Settings.get);
 const mockGetConfig = jest.mocked(federationSDK.getConfig);
 const mockIsUserJoined = jest.mocked(federationSDK.isUserJoined);
+const mockGetJoinedServers = jest.mocked(federationSDK.getJoinedServers);
 const mockMakeSignedRequest = jest.mocked(federationSDK.makeSignedRequest);
 
 const OWN_SFU = 'wss://livekit.rc1';
@@ -34,8 +36,13 @@ const issuer = {
 	mintToken: jest.fn(async () => 'jwt'),
 } satisfies IMatrixRTCLiveKitIssuer;
 
-/** The room as this server sees it: who is joined, by Matrix user id. */
-const joined = (...userIds: string[]) => mockIsUserJoined.mockImplementation(async (_roomId, userId) => userIds.includes(userId));
+/** The room as this server sees it: who is joined, by Matrix user id. Any other room is one it does not know. */
+const joined = (...userIds: string[]) => {
+	mockIsUserJoined.mockImplementation(async (roomId, userId) => roomId === ROOM_ID && userIds.includes(userId));
+	mockGetJoinedServers.mockImplementation(async (roomId) =>
+		roomId === ROOM_ID ? [...new Set(userIds.map((userId) => userId.split(':')[1]))] : [],
+	);
+};
 
 const userInfoAnswer = (body: unknown) => ({ json: async () => body }) as Awaited<ReturnType<typeof federationSDK.makeSignedRequest>>;
 
@@ -118,13 +125,14 @@ describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () 
 			expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
 		});
 
-		it('lets the browser read that federation is off', async () => {
+		it('lets the browser read that federation is off, as a Matrix error', async () => {
 			mockSettingsGet.mockResolvedValue(false);
 
 			const response = await post('/get_token', getTokenRequest);
 
 			expect(response.status).toBe(403);
 			expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+			expect(await response.json()).toEqual({ errcode: 'M_FORBIDDEN', error: 'Federation is not enabled' });
 		});
 	});
 
@@ -230,6 +238,8 @@ describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () 
 		});
 
 		it('refuses a member claiming to be someone the OpenID token does not stand for', async () => {
+			joined('@alice:rc1', '@carol:hs1', '@mallory:hs1');
+
 			const response = await post('/get_token', {
 				...getTokenRequest,
 				member: { ...getTokenRequest.member, claimed_user_id: '@mallory:hs1' },
@@ -240,7 +250,7 @@ describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () 
 			expect(issuer.mintToken).not.toHaveBeenCalled();
 		});
 
-		it('refuses a user who is not joined to the room', async () => {
+		it('refuses a user who is not joined to the room, without asking their homeserver', async () => {
 			joined('@alice:rc1');
 
 			const response = await post('/get_token', getTokenRequest);
@@ -248,6 +258,31 @@ describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () 
 			expect(response.status).toBe(403);
 			expect(await response.json()).toMatchObject({ errcode: 'M_FORBIDDEN' });
 			expect(issuer.mintToken).not.toHaveBeenCalled();
+			expect(mockMakeSignedRequest).not.toHaveBeenCalled();
+		});
+
+		it("refuses a token from another homeserver than the claimed member's, without asking it", async () => {
+			const response = await post('/get_token', {
+				...getTokenRequest,
+				openid_token: { ...openidToken, matrix_server_name: 'collector.example' },
+			});
+
+			expect(response.status).toBe(401);
+			expect(await response.json()).toMatchObject({ errcode: 'M_UNAUTHORIZED' });
+			expect(mockMakeSignedRequest).not.toHaveBeenCalled();
+		});
+
+		it('refuses a room this server does not federate, without asking anyone', async () => {
+			const response = await post('/get_token', {
+				...getTokenRequest,
+				room_id: '!probe:collector.example',
+				openid_token: { ...openidToken, matrix_server_name: 'collector.example' },
+				member: { ...getTokenRequest.member, claimed_user_id: '@probe:collector.example' },
+			});
+
+			expect(response.status).toBe(403);
+			expect(await response.json()).toMatchObject({ errcode: 'M_FORBIDDEN' });
+			expect(mockMakeSignedRequest).not.toHaveBeenCalled();
 		});
 
 		it('is not here while LiveKit is not configured', async () => {
@@ -293,8 +328,24 @@ describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () 
 			expect(response.status).toBe(401);
 		});
 
-		it('refuses a user who is not joined to the room', async () => {
+		it('refuses a token from a homeserver with nobody joined to the room, without asking it', async () => {
 			joined('@alice:rc1');
+
+			const response = await post('/sfu/get', sfuGetRequest);
+
+			expect(response.status).toBe(403);
+			expect(mockMakeSignedRequest).not.toHaveBeenCalled();
+		});
+
+		it('refuses a room this server does not federate, without asking anyone', async () => {
+			const response = await post('/sfu/get', { ...sfuGetRequest, room: '!probe:collector.example' });
+
+			expect(response.status).toBe(403);
+			expect(mockMakeSignedRequest).not.toHaveBeenCalled();
+		});
+
+		it('refuses a user who is not joined to the room, though someone of their homeserver is', async () => {
+			mockMakeSignedRequest.mockResolvedValue(userInfoAnswer({ sub: '@dave:hs1' }));
 
 			const response = await post('/sfu/get', sfuGetRequest);
 
