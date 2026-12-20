@@ -52,7 +52,7 @@ export const performUserRemoval = async function (
 		await Message.saveSystemMessage('command', room._id, 'survey', user);
 	}
 
-	const deletedSubscription = await Subscriptions.removeByRoomIdAndUserId(room._id, user._id);
+	const deletedSubscription = await Room.removeSubscription(room._id, user._id);
 	if (deletedSubscription) {
 		void notifyOnSubscriptionChanged(deletedSubscription, 'removed');
 	}

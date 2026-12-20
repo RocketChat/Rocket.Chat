@@ -2,10 +2,11 @@ import type { ILivechatAgent, IUser, Serialized } from '@rocket.chat/core-typing
 import { createTransformFromUpdateFilter } from '@rocket.chat/mongo-adapter';
 import { create } from 'zustand';
 
-import { sdk } from './SDKClient';
 import { Users } from '../stores';
+import { clearLocalStorageKeepingSearchIndexSyncTimes } from './e2eeSearch/searchIndexSyncTime';
 import { clearStoredCredentials } from './sdk/ddpSdk';
 import { STORAGE_KEYS, getStoredItem } from './sdk/storage';
+import { sdk } from './SDKClient';
 
 export const useUserDataSyncReady = create(() => false);
 
@@ -181,5 +182,5 @@ export const synchronizeUserData = async (uid: IUser['_id']): Promise<RawUserDat
 
 export const removeLocalUserData = () => {
 	Users.state.replaceAll([]);
-	localStorage.clear();
+	clearLocalStorageKeepingSearchIndexSyncTimes();
 };

@@ -76,6 +76,22 @@ describe('MucRoom', () => {
 		expect(sent.indexOf(subject as (typeof sent)[number])).toBe(sent.length - 1);
 	});
 
+	it('tells remote occupants about a new subject, and nobody about an unchanged one (R19)', async () => {
+		const { room, sent } = setup();
+		room.setSubject('release planning');
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });
+		sent.length = 0;
+
+		room.setSubject('release planning');
+		expect(sent).toHaveLength(0);
+
+		room.setSubject('retrospective');
+		expect(sent).toHaveLength(1);
+		expect(sent[0].attrs).toMatchObject({ from: ROOM, to: 'alice@remote.tld/pc', type: 'groupchat' });
+		expect(sent[0].getChildText('subject')).toBe('retrospective');
+	});
+
 	it('sends the existing roster to a newcomer and announces them to others', async () => {
 		const { room, sent } = setup();
 		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
@@ -137,6 +153,22 @@ describe('MucRoom', () => {
 		expect(events.find((e) => e.event === 'message')?.args[0]).toMatchObject({ body: 'fixed', id: 'm2', replaceId: 'm1' });
 	});
 
+	it('relays a correction to the other occupants with its replace id (message-corrections R5)', async () => {
+		const { room, sent } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		sent.length = 0;
+
+		room.handleGroupchatMessage(
+			p(
+				`<message from='alice@remote.tld/pc' to='${ROOM}' type='groupchat' id='m2'><body>fixed</body><replace xmlns='urn:xmpp:message-correct:0' id='m1'/></message>`,
+			),
+		);
+
+		const relayed = sent.find((s) => s.attrs.to === 'bob@remote.tld/pc' && s.name === 'message');
+		expect(relayed?.getChild('replace', 'urn:xmpp:message-correct:0')?.attrs.id).toBe('m1');
+	});
+
 	it('does not deliver stanzas to local (virtual) occupants but keeps them in the roster', async () => {
 		const { room, sent } = setup();
 		room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });
@@ -187,12 +219,24 @@ describe('MucRoom', () => {
 		expect(room.listOccupants()).toHaveLength(0);
 	});
 
-	it('finds an occupant by bare JID regardless of resource', async () => {
-		const { room } = setup();
+	it('refuses with forbidden a join to a room the authorizer says no room hosts (hosted-muc R4)', async () => {
+		const { room, sent } = setup(async () => ({ allow: false, reason: 'forbidden' }));
 		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
 
-		expect(room.findOccupantByJid('alice@remote.tld')?.nick).toBe('alice');
-		expect(room.findOccupantByJid('mallory@remote.tld')).toBeUndefined();
+		expect(sent[0].getChild('error')?.attrs.type).toBe('auth');
+		expect(sent[0].getChild('error')?.getChild('forbidden')).toBeDefined();
+		expect(room.listOccupants()).toHaveLength(0);
+	});
+
+	it('finds every occupant of a user, whatever nick, resource or letter case their JID arrived with (R9)', async () => {
+		const { room } = setup();
+		await room.handleJoin(join('Alice@Remote.TLD/pc', 'alice'));
+		await room.handleJoin(join('alice@remote.tld/phone', 'alice-phone'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+
+		expect(room.findOccupantsByJid('alice@remote.tld').map((o) => o.nick)).toEqual(['alice', 'alice-phone']);
+		expect(room.findOccupantsByJid('mallory@remote.tld')).toEqual([]);
+		expect(room.findOccupantsByJid('remote.tld')).toEqual([]);
 	});
 
 	it('kicks an occupant with status 307', async () => {
@@ -210,5 +254,279 @@ describe('MucRoom', () => {
 				.map((s) => s.attrs.code),
 		).toContain('307');
 		expect(room.listOccupants().map((o) => o.nick)).toEqual(['alice']);
+	});
+
+	it('tells the kicked occupant they were removed, with 307 and 110 (R9)', async () => {
+		const { room, sent } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		sent.length = 0;
+
+		room.kick('bob');
+		const ownNotice = sent.find((s) => s.attrs.to === 'bob@remote.tld/pc');
+		expect(ownNotice?.attrs).toMatchObject({ from: `${ROOM}/bob`, type: 'unavailable' });
+		expect(
+			ownNotice
+				?.getChild('x')
+				?.getChildren('status')
+				.map((s) => s.attrs.code),
+		).toEqual(['307', '110']);
+	});
+
+	it('tells the kicked occupant before the remaining occupants (R9)', async () => {
+		const { room, sent } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		sent.length = 0;
+
+		room.kick('bob');
+		const ownIndex = sent.findIndex((s) => s.attrs.to === 'bob@remote.tld/pc' && s.attrs.type === 'unavailable');
+		const aliceIndex = sent.findIndex((s) => s.attrs.to === 'alice@remote.tld/pc' && s.attrs.type === 'unavailable');
+		expect(ownIndex).toBeGreaterThan(-1);
+		expect(aliceIndex).toBeGreaterThan(ownIndex);
+	});
+
+	it('removes a banned occupant with 301, as an outcast (R20)', async () => {
+		const { room, sent, events } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		sent.length = 0;
+
+		room.ban('bob@remote.tld');
+		const codesTo = (to: string) =>
+			sent
+				.find((s) => s.attrs.to === to && s.attrs.type === 'unavailable')
+				?.getChild('x')
+				?.getChildren('status')
+				.map((s) => s.attrs.code);
+		expect(codesTo('bob@remote.tld/pc')).toEqual(['301', '110']);
+		expect(codesTo('alice@remote.tld/pc')).toEqual(['301']);
+		expect(sent.every((s) => s.getChild('x')?.getChild('item')?.attrs.affiliation === 'outcast')).toBe(true);
+		expect(room.listOccupants().map((o) => o.nick)).toEqual(['alice']);
+		expect(events.find((e) => e.event === 'occupantLeft')?.args[1]).toBe('banned');
+	});
+
+	it('tells the remote occupants a banned local occupant is gone with 301, as an outcast (R20)', async () => {
+		const { room, sent } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });
+		sent.length = 0;
+
+		room.ban('carol@rc.tld');
+		expect(sent).toHaveLength(1);
+		expect(sent[0].attrs).toMatchObject({ from: `${ROOM}/carol`, to: 'alice@remote.tld/pc', type: 'unavailable' });
+		expect(
+			sent[0]
+				.getChild('x')
+				?.getChildren('status')
+				.map((s) => s.attrs.code),
+		).toEqual(['301']);
+		expect(sent[0].getChild('x')?.getChild('item')?.attrs.affiliation).toBe('outcast');
+		expect(room.listOccupants().map((o) => o.nick)).toEqual(['alice']);
+	});
+
+	it('tells every remote occupant the room is destroyed, and empties it (R21)', async () => {
+		const { room, sent, events } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.destroy();
+		expect(sent.map((s) => s.attrs)).toEqual([
+			expect.objectContaining({ from: `${ROOM}/alice`, to: 'alice@remote.tld/pc', type: 'unavailable' }),
+			expect.objectContaining({ from: `${ROOM}/bob`, to: 'bob@remote.tld/pc', type: 'unavailable' }),
+		]);
+		for (const presence of sent) {
+			expect(presence.getChild('x')?.getChild('destroy')).toBeDefined();
+			expect(presence.getChild('x')?.getChild('item')?.attrs).toMatchObject({ affiliation: 'none', role: 'none' });
+		}
+		expect(room.listOccupants()).toEqual([]);
+		expect(events).toEqual([]);
+	});
+
+	it.each([
+		['would be admitted', { allow: true }],
+		['would be refused as members-only', { allow: false, reason: 'members-only' }],
+	] as const)('refuses a join still being authorized when the room is destroyed and it %s (R21)', async (_, decision) => {
+		let decide!: () => void;
+		const { room, sent, events } = setup(
+			() =>
+				new Promise((resolve) => {
+					decide = () => resolve(decision);
+				}),
+		);
+		const joining = room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		room.destroy();
+		decide();
+		await joining;
+
+		expect(room.listOccupants()).toEqual([]);
+		expect(events).toEqual([]);
+		expect(sent).toHaveLength(1);
+		expect(sent[0].attrs).toMatchObject({ type: 'error', to: 'alice@remote.tld/pc' });
+		expect(sent[0].getChild('error')?.getChild('forbidden')).toBeDefined();
+	});
+
+	it('authorizes again a join still pending when its user is banned (R20)', async () => {
+		let admitFirst!: () => void;
+		const authorizeJoin = jest
+			.fn()
+			.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						admitFirst = () => resolve({ allow: true });
+					}),
+			)
+			.mockResolvedValueOnce({ allow: false, reason: 'banned' });
+		const { room, sent, events } = setup(authorizeJoin);
+		const joining = room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		room.ban('bob@remote.tld');
+		admitFirst();
+		await joining;
+
+		expect(authorizeJoin).toHaveBeenCalledTimes(2);
+		expect(room.listOccupants()).toEqual([]);
+		expect(events).toEqual([]);
+		expect(sent).toHaveLength(1);
+		expect(sent[0].getChild('error')?.getChild('forbidden')).toBeDefined();
+	});
+
+	it('removes a remote occupant whose nick a Rocket.Chat member takes, telling them with 110 and 307 and the others with 307 (hosted-muc R23)', async () => {
+		const { room, sent, events } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'diego'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+
+		const codesOf = (stanza: Element) =>
+			stanza
+				.getChild('x')
+				?.getChildren('status')
+				.map((s) => s.attrs.code);
+		const removals = sent.filter((s) => s.attrs.from === `${ROOM}/diego` && s.attrs.type === 'unavailable');
+		expect(removals.map((s) => [s.attrs.to, codesOf(s)])).toEqual([
+			['bob@remote.tld/pc', ['307']],
+			['alice@remote.tld/pc', ['110', '307']],
+		]);
+		const arrival = sent.filter((s) => s.attrs.from === `${ROOM}/diego` && s.attrs.type !== 'unavailable');
+		expect(arrival.map((s) => [s.attrs.to, s.getChild('x')?.getChild('item')?.attrs.jid])).toEqual([['bob@remote.tld/pc', 'diego@rc.tld']]);
+		expect(room.listOccupants().map((o) => [o.nick, o.realJid])).toEqual([
+			['bob', 'bob@remote.tld/pc'],
+			['diego', 'diego@rc.tld'],
+		]);
+		expect(events).toEqual([{ event: 'occupantLeft', args: [expect.objectContaining({ realJid: 'alice@remote.tld/pc' }), 'displaced'] }]);
+	});
+
+	it('refuses the displaced occupant the nick when they join with it again (hosted-muc R23, R5)', async () => {
+		const { room, sent } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'diego'));
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+		sent.length = 0;
+
+		await room.handleJoin(join('alice@remote.tld/pc', 'diego'));
+
+		expect(sent.map((s) => [s.attrs.type, s.getChild('error')?.getChild('conflict') !== undefined])).toEqual([['error', true]]);
+	});
+
+	it('takes only the clashing nick from a remote JID that holds several (hosted-muc R23)', async () => {
+		const { room, sent, events } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'diego'));
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+
+		expect(room.listOccupants().map((o) => [o.nick, o.isLocal])).toEqual([
+			['alice', false],
+			['diego', true],
+		]);
+		expect(events.map((e) => (e.args[0] as { nick: string }).nick)).toEqual(['diego']);
+	});
+
+	it('leaves a Rocket.Chat member registered again in place, without a removal (hosted-muc R2, R23)', async () => {
+		const { room, sent, events } = setup();
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+
+		expect(sent.filter((s) => s.attrs.type === 'unavailable')).toEqual([]);
+		expect(events).toEqual([]);
+		expect(room.listOccupants().map((o) => o.nick)).toEqual(['diego', 'alice']);
+	});
+
+	it('removes an unreachable occupant, telling the others with 333 and no 307 (hosted-muc R22)', async () => {
+		const { room, sent, events } = setup();
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@gone.tld/pc', 'bob'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.removeUnreachable('bob@gone.tld/pc');
+
+		expect(room.listOccupants().map((o) => o.nick)).toEqual(['diego', 'alice']);
+		expect(sent.map((s) => s.attrs.to)).toEqual(['alice@remote.tld/pc']);
+		expect(sent[0].attrs).toMatchObject({ from: `${ROOM}/bob`, type: 'unavailable' });
+		expect(
+			sent[0]
+				.getChild('x')
+				?.getChildren('status')
+				.map((s) => s.attrs.code),
+		).toEqual(['333']);
+		expect(events).toEqual([{ event: 'occupantLeft', args: [expect.objectContaining({ nick: 'bob' }), 'unreachable'] }]);
+	});
+
+	it('removes every nick an unreachable JID holds, announcing each only to the others (hosted-muc R22)', async () => {
+		const { room, sent, events } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@gone.tld/pc', 'bob'));
+		await room.handleJoin(join('bob@gone.tld/pc', 'bob2'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.removeUnreachable('bob@gone.tld/pc');
+
+		expect(room.listOccupants().map((o) => o.nick)).toEqual(['alice']);
+		expect(sent.map((s) => [s.attrs.to, s.attrs.from])).toEqual([
+			['alice@remote.tld/pc', `${ROOM}/bob`],
+			['alice@remote.tld/pc', `${ROOM}/bob2`],
+		]);
+		expect(events.map((e) => (e.args[0] as { nick: string }).nick)).toEqual(['bob', 'bob2']);
+	});
+
+	it('removes an unreachable occupant whatever case the localpart arrives in, but not another resource (hosted-muc R22)', async () => {
+		const { room, events } = setup();
+		await room.handleJoin(join('Bob@gone.tld/PC', 'bob'));
+		await room.handleJoin(join('Carol@gone.tld/PC', 'carol'));
+		events.length = 0;
+
+		room.removeUnreachable('bob@gone.tld/PC');
+		room.removeUnreachable('carol@gone.tld/pc');
+
+		expect(room.listOccupants().map((o) => o.nick)).toEqual(['carol']);
+		expect(events).toEqual([{ event: 'occupantLeft', args: [expect.objectContaining({ nick: 'bob' }), 'unreachable'] }]);
+	});
+
+	it('leaves the room untouched when the unreachable JID is no remote occupant (hosted-muc R22)', async () => {
+		const { room, sent, events } = setup();
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.removeUnreachable('alice@remote.tld/phone');
+		room.removeUnreachable('diego@rc.tld');
+
+		expect(room.listOccupants().map((o) => o.nick)).toEqual(['diego', 'alice']);
+		expect(sent).toEqual([]);
+		expect(events).toEqual([]);
 	});
 });

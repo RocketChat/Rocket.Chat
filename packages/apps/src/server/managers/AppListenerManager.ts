@@ -41,11 +41,11 @@ import type { IFileUploadInternalContext } from '@rocket.chat/apps-engine/defini
 import type { IUser, IUserContext, IUserStatusContext, IUserUpdateContext } from '@rocket.chat/apps-engine/definition/users';
 
 import type { AppManager } from '../AppManager';
-import type { ProxiedApp } from '../ProxiedApp';
 import { isEventResult, makeHostEventResult } from '../eventResult';
 import type { MediaCallEvent, PreMediaCallCreatedOutcome } from '../mediaCalls';
 import { getMediaCallCreatePatch } from '../mediaCalls';
 import { Utilities } from '../misc/Utilities';
+import type { ProxiedApp } from '../ProxiedApp';
 import { JSONRPC_METHOD_NOT_FOUND } from '../runtime/base/BaseRuntimeSubprocessController';
 
 export interface IListenerExecutor {
@@ -1098,7 +1098,9 @@ export class AppListenerManager {
 			interactionType: UIKitIncomingInteractionType,
 			interaction: IUIKitLivechatIncomingInteraction,
 		):
-			IUIKitLivechatBlockIncomingInteraction | IUIKitLivechatViewSubmitIncomingInteraction | IUIKitLivechatViewCloseIncomingInteraction => {
+			| IUIKitLivechatBlockIncomingInteraction
+			| IUIKitLivechatViewSubmitIncomingInteraction
+			| IUIKitLivechatViewCloseIncomingInteraction => {
 			const { actionId, message, visitor, room, triggerId, container } = interaction;
 
 			switch (interactionType) {

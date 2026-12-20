@@ -51,8 +51,9 @@ Three things to know:
 - A `package.json` listing `@rocket.chat/apps-engine`, such as
   `{ "name": "<app-name>", "private": true, "devDependencies": { "@rocket.chat/apps-engine": "^1.58.0" } }`. Without it,
   `npx` runs from the enclosing workspace and reports a missing `app.json`.
-- TypeScript 5, installed with `npm i --no-save --no-package-lock --ignore-scripts typescript@5`. The CLI uses the
-  TypeScript compiler API, which the monorepo's TypeScript 7 does not ship.
+- TypeScript 5 and `@types/node` 16, installed with `npm i --no-save --no-package-lock --ignore-scripts typescript@5 @types/node@16`.
+  The CLI uses the TypeScript compiler API, which the monorepo's TypeScript 7 does not ship. It also never resolves imports
+  made from `@types/node`, so the newer `@types/node` in the monorepo fails on its `undici-types` import.
 
 ### Available apps
 
@@ -185,6 +186,78 @@ export class TestEndpoint extends ApiEndpoint {
 				'Content-Type': 'text/plain',
 			},
 		};
+	}
+}
+```
+
+</details>
+
+#### API Endpoints Test
+
+File name: `api-endpoints-test_0.0.1.zip`
+
+An app that provides public and private endpoints, to test how the server routes requests to them and how it answers when an endpoint fails.
+
+- `GET public-echo` and `GET private-echo` return `{ username, hash, query }`: the calling user's username or `null`, the endpoint's private hash or `null`, and the query string.
+- `GET public-auth-required` is the same echo, with `authRequired` set.
+- `GET public-throws` and `GET private-throws` throw `Error('app endpoint failed')`.
+
+<details>
+<summary>App source code</summary>
+
+**ApiEndpointsTestApp.ts**
+
+```typescript
+import { IConfigurationExtend } from '@rocket.chat/apps-engine/definition/accessors';
+import { ApiEndpoint, ApiSecurity, ApiVisibility, IApiEndpointInfo, IApiRequest, IApiResponse } from '@rocket.chat/apps-engine/definition/api';
+import { App } from '@rocket.chat/apps-engine/definition/App';
+
+class EchoEndpoint extends ApiEndpoint {
+	constructor(
+		app: App,
+		public path: string,
+		public authRequired = false,
+	) {
+		super(app);
+	}
+
+	public async get(request: IApiRequest, endpoint: IApiEndpointInfo): Promise<IApiResponse> {
+		return this.json({
+			status: 200,
+			content: { username: request.user?.username ?? null, hash: endpoint.hash ?? null, query: request.query },
+		});
+	}
+}
+
+class ThrowingEndpoint extends ApiEndpoint {
+	constructor(
+		app: App,
+		public path: string,
+	) {
+		super(app);
+	}
+
+	public async get(): Promise<IApiResponse> {
+		throw new Error('app endpoint failed');
+	}
+}
+
+export class ApiEndpointsTestApp extends App {
+	protected async extendConfiguration(configuration: IConfigurationExtend): Promise<void> {
+		await configuration.api.provideApi({
+			visibility: ApiVisibility.PUBLIC,
+			security: ApiSecurity.UNSECURE,
+			endpoints: [
+				new EchoEndpoint(this, 'public-echo'),
+				new EchoEndpoint(this, 'public-auth-required', true),
+				new ThrowingEndpoint(this, 'public-throws'),
+			],
+		});
+		await configuration.api.provideApi({
+			visibility: ApiVisibility.PRIVATE,
+			security: ApiSecurity.UNSECURE,
+			endpoints: [new EchoEndpoint(this, 'private-echo'), new ThrowingEndpoint(this, 'private-throws')],
+		});
 	}
 }
 ```
@@ -1943,6 +2016,79 @@ export class AbacRoomCreationTestApp extends App {
 			visibility: ApiVisibility.PUBLIC,
 			security: ApiSecurity.UNSECURE,
 			endpoints: [new CreateRoomEndpoint(this), new SendMessageEndpoint(this)],
+		});
+	}
+}
+```
+
+</details>
+
+#### Livechat room creation
+
+File name: `livechat-room-creation-test_0.0.1.zip`
+
+An app that creates a livechat room through `ILivechatCreator.createRoom()`, passing the `customFields` of `IExtraRoomParams`. `tests/end-to-end/apps/app-livechat-room-creation.ts` uses it to check that the custom fields an app passes are stored on the room.
+
+**Endpoints:**
+
+- `POST /api/apps/public/:appId/create-livechat-room` with `{ "visitorToken", "agentId"?, "customFields"? }`. Without `customFields` the app passes no extra params. It returns `{ "roomId", "customFields" }`, where `customFields` is what the app reads back on the room `createRoom()` resolved with (`null` when it has none). It returns a 400 with `{ "error": "visitor-not-found" }` when no visitor matches `visitorToken`, or a 400 with `{ "error" }` holding the message of the error `createRoom()` threw.
+
+<details>
+<summary>App source code</summary>
+
+```typescript
+import { App } from '@rocket.chat/apps-engine/definition/App';
+import type { IAppAccessors, IConfigurationExtend, IHttp, ILogger, IModify, IPersistence, IRead } from '@rocket.chat/apps-engine/definition/accessors';
+import { HttpStatusCode } from '@rocket.chat/apps-engine/definition/accessors';
+import { ApiEndpoint, ApiSecurity, ApiVisibility } from '@rocket.chat/apps-engine/definition/api';
+import type { IApiEndpointInfo, IApiRequest, IApiResponse } from '@rocket.chat/apps-engine/definition/api';
+import type { IAppInfo } from '@rocket.chat/apps-engine/definition/metadata';
+import type { IUser } from '@rocket.chat/apps-engine/definition/users';
+
+class CreateLivechatRoomEndpoint extends ApiEndpoint {
+	public path = 'create-livechat-room';
+
+	public async post(
+		request: IApiRequest,
+		_endpoint: IApiEndpointInfo,
+		read: IRead,
+		modify: IModify,
+		_http: IHttp,
+		_persistence: IPersistence,
+	): Promise<IApiResponse> {
+		const { visitorToken, agentId, customFields } = request.content;
+
+		const visitor = await read.getLivechatReader().getLivechatVisitorByToken(visitorToken);
+
+		if (!visitor) {
+			return { status: HttpStatusCode.BAD_REQUEST, content: { error: 'visitor-not-found' } };
+		}
+
+		const agent = agentId ? await read.getUserReader().getById(agentId) : undefined;
+
+		try {
+			const room = await modify
+				.getCreator()
+				.getLivechatCreator()
+				.createRoom(visitor, agent as IUser, customFields === undefined ? undefined : { customFields });
+
+			return { status: HttpStatusCode.OK, content: { roomId: room.id, customFields: room.customFields ?? null } };
+		} catch (error) {
+			return { status: HttpStatusCode.BAD_REQUEST, content: { error: error instanceof Error ? error.message : String(error) } };
+		}
+	}
+}
+
+export class LivechatRoomCreationTestApp extends App {
+	constructor(info: IAppInfo, logger: ILogger, accessors: IAppAccessors) {
+		super(info, logger, accessors);
+	}
+
+	protected async extendConfiguration(configuration: IConfigurationExtend): Promise<void> {
+		await configuration.api.provideApi({
+			visibility: ApiVisibility.PUBLIC,
+			security: ApiSecurity.UNSECURE,
+			endpoints: [new CreateLivechatRoomEndpoint(this)],
 		});
 	}
 }

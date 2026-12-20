@@ -2,9 +2,9 @@ import type { SearchFilterSuggestion } from '@rocket.chat/ai-search';
 import { Box } from '@rocket.chat/fuselage';
 import type { ReactElement, SyntheticEvent } from 'react';
 
+import { useSearchFilters } from './hooks/useSearchFilters';
 import NavBarSearchFilterSuggestionOption from './NavBarSearchFilterSuggestionOption';
 import NavBarSearchFilterUserSuggestion from './NavBarSearchFilterUserSuggestion';
-import { useSearchFilters } from './hooks/useSearchFilters';
 
 export type NavBarSearchFilterSuggestionsProps = {
 	suggestions: SearchFilterSuggestion[];

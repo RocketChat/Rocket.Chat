@@ -1,7 +1,7 @@
 import { usePermission } from '@rocket.chat/ui-contexts';
 
-import OmnichannelDirectoryPage from './OmnichannelDirectoryPage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import OmnichannelDirectoryPage from './OmnichannelDirectoryPage';
 
 const OmnichannelDirectoryRouter = () => {
 	const canViewDirectory = usePermission('view-omnichannel-contact-center');

@@ -2,8 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
-import Tabs from './Tabs';
-import TabsItem from './TabsItem';
 import {
 	ariaSnapshot,
 	classContract,
@@ -14,6 +12,8 @@ import {
 	forcePseudo,
 	isJsdom,
 } from '../../testing/g0';
+import Tabs from './Tabs';
+import TabsItem from './TabsItem';
 
 // G0 characterization of Tabs and TabsItem on their develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.

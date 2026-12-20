@@ -3,10 +3,10 @@ import { Rooms } from '@rocket.chat/models';
 import { removeEmpty } from '@rocket.chat/tools';
 import limax from 'limax';
 
-import type { UserIdentification, MentionedChannel } from './ConverterCache';
-import { RecordConverter } from './RecordConverter';
 import { insertMessage } from '../../../messages/insertMessage';
 import type { IConversionCallbacks } from '../../definitions/IConversionCallbacks';
+import type { UserIdentification, MentionedChannel } from './ConverterCache';
+import { RecordConverter } from './RecordConverter';
 
 export type MessageConversionCallbacks = IConversionCallbacks & { afterImportAllMessagesFn?: (roomIds: string[]) => Promise<void> };
 

@@ -3,11 +3,11 @@ import { TeamType } from '@rocket.chat/core-typings';
 import { useUserId } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import ParentRoomButton from './ParentRoomButton';
 import { useTeamInfoQuery } from '../../../../hooks/useTeamInfoQuery';
 import { isForbiddenError } from '../../../../lib/utils/isForbiddenError';
 import { useGoToRoom } from '../../hooks/useGoToRoom';
 import { useUserTeamsQuery } from '../../hooks/useUserTeamsQuery';
+import ParentRoomButton from './ParentRoomButton';
 
 export type ParentTeamProps = {
 	room: IRoom;

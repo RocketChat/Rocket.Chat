@@ -8,6 +8,7 @@ import { expect } from 'chai';
 import { getCredentials, api, request, credentials, apiUsername, apiEmail } from '../../data/api-data';
 import { pinMessage, sendMessage, starMessage, updateMessage } from '../../data/chat.helper';
 import { updateSetting, updatePermission } from '../../data/permissions.helper';
+import { retry } from '../../data/retry';
 import { deleteRoom } from '../../data/rooms.helper';
 import { testFileUploads } from '../../data/uploads.helper';
 import { password, adminUsername } from '../../data/user';
@@ -1067,18 +1068,22 @@ describe('[Direct Messages]', () => {
 		});
 
 		it('should have fname property updated', async () => {
-			const res = await request
-				.get(api('subscriptions.getOne'))
-				.set(credentials)
-				.query({
-					roomId: directMessageId,
-				})
-				.expect('Content-Type', 'application/json')
-				.expect(200);
+			await retry(
+				'subscription has the new fname',
+				async () => {
+					const res = await request
+						.get(api('subscriptions.getOne'))
+						.set(credentials)
+						.query({ roomId: directMessageId })
+						.expect('Content-Type', 'application/json')
+						.expect(200);
 
-			expect(res.body).to.have.property('success', true);
-			expect(res.body.subscription).to.have.property('name', username);
-			expect(res.body.subscription).to.have.property('fname', updatedName);
+					expect(res.body).to.have.property('success', true);
+					expect(res.body.subscription).to.have.property('name', username);
+					expect(res.body.subscription).to.have.property('fname', updatedName);
+				},
+				{ retries: 20, delayMs: 200 },
+			);
 		});
 	});
 

@@ -3,8 +3,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import AbacAttributesManage, { getInitialAttributeRows } from './AbacAttributesManage';
 import { createFakeRoom } from '../../../../../tests/mocks/data';
+import AbacAttributesManage, { getInitialAttributeRows } from './AbacAttributesManage';
 
 jest.mock('../../../../components/ABAC/AbacRoomMembershipPreview/AbacRoomMembershipPreview', () => ({
 	__esModule: true,

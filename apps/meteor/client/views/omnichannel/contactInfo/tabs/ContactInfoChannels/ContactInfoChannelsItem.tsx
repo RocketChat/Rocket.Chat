@@ -1,16 +1,16 @@
-import type { ILivechatContact, ILivechatContactChannel, Serialized } from '@rocket.chat/core-typings';
+import type { ILivechatContact, ILivechatContactChannel, IVisitorExternalIdentifier, Serialized } from '@rocket.chat/core-typings';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemMeta, ItemRow, ItemTitle } from '@rocket.chat/fuselage';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { GenericMenu } from '@rocket.chat/ui-client';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useBlockChannel } from './useBlockChannel';
 import { OmnichannelRoomIcon } from '../../../../../components/RoomIcon/OmnichannelRoomIcon';
 import { useTimeFromNow } from '../../../../../hooks/useTimeFromNow';
 import { useOutboundMessageModal } from '../../../components/outboundMessage/modals/OutboundMessageModal';
 import { useVisitorInfo } from '../../../directory/hooks/useVisitorInfo';
 import { useOmnichannelSource } from '../../../hooks/useOmnichannelSource';
+import { useBlockChannel } from './useBlockChannel';
 
 export type ContactInfoChannelsItemProps = Serialized<ILivechatContactChannel> & {
 	contact?: Pick<ILivechatContact, '_id' | 'unknown'>;
@@ -34,7 +34,8 @@ const ContactInfoChannelsItem = ({
 	const channelLabel = useMemo(() => {
 		const phone = getSourceLabel(details);
 		const externalId = details?.id ? visitorData?.externalIds?.find((e) => e.appId === details.id) : undefined;
-		const username = externalId?.metadata?.username;
+		const metadata: IVisitorExternalIdentifier['metadata'] = externalId?.metadata;
+		const username = metadata?.username;
 
 		if (typeof username === 'string' && phone) {
 			return `${username} - ${phone}`;

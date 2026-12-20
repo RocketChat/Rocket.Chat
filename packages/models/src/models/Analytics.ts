@@ -3,8 +3,8 @@ import type { IAnalyticsModel, IChannelsWithNumberOfMessagesBetweenDate } from '
 import { Random } from '@rocket.chat/random';
 import type { AggregationCursor, Db, IndexDescription, FindOptions, UpdateResult, Document, Collection } from 'mongodb';
 
-import { BaseRaw } from './BaseRaw';
 import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { BaseRaw } from './BaseRaw';
 
 export class AnalyticsRaw extends BaseRaw<IAnalytics> implements IAnalyticsModel {
 	constructor(db: Db) {
@@ -82,7 +82,7 @@ export class AnalyticsRaw extends BaseRaw<IAnalytics> implements IAnalyticsModel
 		_id: IAnalytics['date'];
 		messages: number;
 	}> {
-		return this.col.aggregate<{
+		return this.aggregate<{
 			_id: IAnalytics['date'];
 			messages: number;
 		}>(
@@ -131,7 +131,7 @@ export class AnalyticsRaw extends BaseRaw<IAnalytics> implements IAnalyticsModel
 				},
 			},
 		];
-		return this.col.aggregate(params, { readPreference: readSecondaryPreferred() });
+		return this.aggregate(params, { readPreference: readSecondaryPreferred() });
 	}
 
 	getMostPopularChannelsByMessagesSentQuantity({
@@ -148,7 +148,7 @@ export class AnalyticsRaw extends BaseRaw<IAnalytics> implements IAnalyticsModel
 		messages: number;
 		usernames: string[];
 	}> {
-		return this.col.aggregate(
+		return this.aggregate(
 			[
 				{
 					$match: {
@@ -190,7 +190,7 @@ export class AnalyticsRaw extends BaseRaw<IAnalytics> implements IAnalyticsModel
 		_id: IAnalytics['date'];
 		users: number;
 	}> {
-		return this.col.aggregate<{
+		return this.aggregate<{
 			_id: IAnalytics['date'];
 			users: number;
 		}>(
@@ -325,7 +325,7 @@ export class AnalyticsRaw extends BaseRaw<IAnalytics> implements IAnalyticsModel
 		options?: any;
 	}): AggregationCursor<{ channels: IChannelsWithNumberOfMessagesBetweenDate[]; total: number }> {
 		const aggregationParams = this.getRoomsWithNumberOfMessagesBetweenDateQuery(params);
-		return this.col.aggregate<{ channels: IChannelsWithNumberOfMessagesBetweenDate[]; total: number }>(aggregationParams, {
+		return this.aggregate<{ channels: IChannelsWithNumberOfMessagesBetweenDate[]; total: number }>(aggregationParams, {
 			allowDiskUse: true,
 			readPreference: readSecondaryPreferred(),
 		});

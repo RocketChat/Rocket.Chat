@@ -15,8 +15,8 @@ import MessageContentFallback from '../MessageContentFallback';
 import MessageHeader from '../MessageHeader';
 import MessageToolbarHolder from '../MessageToolbarHolder';
 import StatusIndicators from '../StatusIndicators';
-import ThreadMessageContent from './thread/ThreadMessageContent';
 import { messageToolbarScope } from '../toolbar/MessageToolbarReveal';
+import ThreadMessageContent from './thread/ThreadMessageContent';
 
 export type ThreadMessageProps = {
 	message: IThreadMessage | IThreadMainMessage;
@@ -63,7 +63,6 @@ const ThreadMessage = ({ message, sequential, unread, showUserAvatar, ignoredUse
 						size='x36'
 						onMouseEnter={(e) => openUserCard(e, message.u.username)}
 						onClick={() => openUserInfo(message.u.username)}
-						style={{ cursor: 'pointer' }}
 						// Redundant pointer-only shortcut for the accessible name button next to it
 						aria-hidden='true'
 					/>

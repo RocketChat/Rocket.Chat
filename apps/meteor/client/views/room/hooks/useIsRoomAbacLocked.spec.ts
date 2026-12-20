@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { useIsRoomAbacLocked } from './useIsRoomAbacLocked';
 import { createFakeRoom } from '../../../../tests/mocks/data';
+import { useIsRoomAbacLocked } from './useIsRoomAbacLocked';
 
 const hasLicenseModule = jest.fn(() => true);
 

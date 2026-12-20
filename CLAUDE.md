@@ -22,6 +22,14 @@ POC or once the definition settles the expected behavior, but opening a pull req
 it out of draft are a person's decisions: never do either without confirmation. Full rules:
 [docs/change-organization.md](docs/change-organization.md).
 
+Every REST route declares a `summary` and `tags`, and a change that alters what a caller of an
+endpoint sees adds a row to the `### Changelog` table of its `description`. Full rules:
+[docs/api-endpoint-documentation.md](docs/api-endpoint-documentation.md).
+
+Changes never introduce lint warnings. When a warning can't be avoided, disable the rule on
+that line with `// oxlint-disable-next-line <rule> -- <reason>`, where the reason says why the
+code can't comply.
+
 ## Documentation index
 
 Read the doc that matches the task instead of scanning `docs/` wholesale.
@@ -56,8 +64,9 @@ Read the doc that matches the task instead of scanning `docs/` wholesale.
 - [docs/features/http-server.md](docs/features/http-server.md) — the server's own HTTP server: base middlewares, routes on the root app, the Meteor fallback, where to add a route
 - [docs/features/ddp-sessions.md](docs/features/ddp-sessions.md) — DDP over the WebSocket with `@rocket.chat/ddp-server`: endpoints, what runs through Meteor, login, who follows a session
 - [docs/database-access.md](docs/database-access.md) — every query and write is a named model method; what callers may still pass, how to add a method, why models never call other models or validate input
-- [docs/api-endpoint-migration.md](docs/api-endpoint-migration.md) — migrating `API.v1.addRoute()` to the validated `API.v1.get()`/`.post()`/… pattern
+- [docs/api-endpoint-migration.md](docs/api-endpoint-migration.md) — the validated `API.v1.get()`/`.post()`/… pattern (schemas, errors, tests); `addRoute()` is gone
 - [docs/ajv-instances.md](docs/ajv-instances.md) — when to use `ajv` vs `ajvQuery` in `@rocket.chat/rest-typings`
+- [docs/api-endpoint-documentation.md](docs/api-endpoint-documentation.md) — what a route declares for the generated API document (summary, tags, description, examples) and when to add a row to its changelog
 - [docs/apps-engine-migration.md](docs/apps-engine-migration.md) — phased extraction of apps execution into a microservice
 - [docs/service-brokers.md](docs/service-brokers.md) — how services reach each other: the local and Moleculer brokers, how events and stream relays reach other instances in each deployment, and the calls that only work because both ends share a process
 
@@ -81,9 +90,11 @@ Read the doc that matches the task instead of scanning `docs/` wholesale.
 - [ee/packages/xmpp-server/docs/](ee/packages/xmpp-server/docs/README.md) — the XMPP server is developed spec-first; its specs, ADRs, plans and compliance matrix live in the package, not here; `/xmpp-intent`, `/xmpp-spec` and `/xmpp-plan` drive its authoring stages from any directory
 - [docs/features/](docs/features/) — per-feature notes
   - [uikit/](docs/features/uikit/README.md) — UiKit blocks, surfaces, rendering, interactions; field reference and per-surface support matrix
+  - [discussions.md](docs/features/discussions.md) — what a discussion is, how it is created, its card and quote, why discussions never nest, and why a discussion started inside a discussion keeps its card there but is listed in the parent
   - [client-boot.md](docs/features/client-boot.md) — the path to the first screen, and why components on it must not suspend
   - [web-client-hosting.md](docs/features/web-client-hosting.md) — how the server serves the Vite-built client (manifest, entry injection, CDN, cache) and how to serve the client from another host
+  - [e2ee-local-search.md](docs/features/e2ee-local-search.md) — local search of end-to-end encrypted messages: index session, writer, history crawler and pacing, deletes, query merge with the server search, opt-in, desktop bridge contract
+  - [fuselage-tokens.md](docs/features/fuselage-tokens.md) — how the design tokens are layered (base colors, specialized colors per theme, scales), a token's path against its `dist` shape, who reads each output, the names Fuselage writes, Fuselage's Tamagui config, adding a token and its dark and high-contrast values
 - [docs/proposals/](docs/proposals/) — design proposals, not yet implemented
-  - [serve-client-without-meteor-webapp.md](docs/proposals/serve-client-without-meteor-webapp.md) — serving the client without Meteor's `web.browser` program
   - [finish-moving-http-and-ddp-off-meteor.md](docs/proposals/finish-moving-http-and-ddp-off-meteor.md) — what still reaches Meteor's HTTP and DDP servers, and the order to move it
   - [view-isolation-migration.md](docs/proposals/view-isolation-migration.md) — what still ties the views to Meteor and the browser, and the phases to apply the view isolation rules

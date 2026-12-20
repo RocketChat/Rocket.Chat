@@ -25,7 +25,7 @@ Under **Admin → Settings → Federation → XMPP Server (Native)**. The sectio
 | `XMPP_Server_TLS_Key` | TLS Private Key (PEM) | empty | PEM private key |
 | `XMPP_Server_MUC_Subdomain` | MUC Subdomain | `conference` | Subdomain of the MUC service (`conference.chat.example.com`) |
 | `XMPP_Server_Domain_Allow_List` | Domain Allow List | empty | Comma-separated remote domains allowed to federate; empty allows all. Matched exactly, see below |
-| `XMPP_Server_Presence_Enabled` | Exchange Presence | on | Toggle presence exchange (both directions). See [Presence](#presence) for what works today |
+| `XMPP_Server_Presence_Enabled` | Exchange Presence | on | Toggle presence exchange (both directions) |
 
 A hidden setting, `XMPP_Server_Message_Id_Secret`, is generated once at first start. Inbound
 message ids are derived from it, and corrections depend on those ids staying stable
@@ -34,12 +34,14 @@ Do not change or clear it.
 
 ### When a change takes effect
 
-- **Domain, port, MUC subdomain, certificate or key**: the listener restarts at once and every
-  open S2S connection is dropped.
+- **Domain, port, MUC subdomain, certificate, key or Domain Allow List**: the listener
+  restarts at once and every open S2S connection is dropped. Reordering, re-casing or
+  repeating allow list entries is not a change and keeps the connections open.
 - **Exchange Presence**: takes effect at once.
-- **Domain Allow List**: applied only the next time the listener starts. Restart the service,
-  turn **Enabled** off and on, or change one of the listener settings above
-  ([configuration-and-lifecycle D1](specs/configuration-and-lifecycle.md#d1-allow-list-changes-need-a-service-restart)).
+- **Settings or license cannot be read**: nothing changes and open S2S connections stay up.
+  The read is retried at intervals that grow to at most a minute; each failure logs
+  `Failed to read native XMPP server configuration`. A change made meanwhile, such as
+  removing a domain from the allow list, applies only once a read succeeds.
 
 ### Domain allow list
 
@@ -225,7 +227,7 @@ up:
 - **Presence**: send a subscription request to a Rocket.Chat user you already share a DM
   with; it is accepted automatically, and a request back is sent. Requests from anyone else
   are declined. With **Exchange Presence** off, requests get no answer at all. See
-  [Presence](#presence) for what is exchanged after that.
+  [the presence spec](specs/presence.md) for what is exchanged after that.
 - **Join a Rocket.Chat-hosted room**: join `<room>@conference.chat.example.com` as a regular
   MUC. Public channels admit anyone; private groups require an invitation (a join without one
   is refused with `registration-required`). `disco#items` on `chat.example.com` lists the
@@ -242,21 +244,6 @@ up:
 Gaps an administrator or user will notice today. Each is recorded in its spec, as a known
 defect or as out of scope; the spec has the details.
 
-### Presence
-
-Presence works one way only. A contact's XMPP presence sets their Rocket.Chat status, but
-Rocket.Chat status changes do not reach XMPP contacts
-([presence D2](specs/presence.md#d2-rocketchat-status-changes-do-not-reach-xmpp-contacts)).
-
-### Hosted rooms
-
-- A topic changed in Rocket.Chat reaches only XMPP occupants who join afterwards
-  ([hosted-muc D3](specs/hosted-muc.md#d3-a-new-topic-does-not-reach-occupants-already-in-the-room)).
-- A room deleted in Rocket.Chat keeps running for its XMPP occupants until the service
-  restarts ([hosted-muc D4](specs/hosted-muc.md#d4-a-deleted-room-keeps-running-until-the-service-restarts)).
-- An XMPP user removed from a room is not told, and their client still shows them in it
-  ([hosted-muc D1](specs/hosted-muc.md#d1-kicked-xmpp-users-are-not-told-they-were-removed)).
-
 ### Remote rooms
 
 Invitations to a remote room whose name the workspace's channel-name validation rejects are
@@ -269,10 +256,10 @@ The suite in `tests/end-to-end/` runs against servers you already have, or again
 
 What the servers need:
 
-- **ejabberd**: `mod_register` allows registration and `registration_timeout: infinity` is
-  set (otherwise one registration per IP every ten minutes); `mod_muc` and `mod_mam` are on,
-  so rooms archive and stamp XEP-0359 stanza ids, which some of the duplicate cases depend
-  on; `s2s_use_starttls: optional` when Rocket.Chat has no TLS certificate.
+- **XMPP server**: in-band registration (XEP-0077) is open, with no limit on registrations
+  per IP, since every suite registers fresh accounts; MUC is on, and rooms can archive
+  (XEP-0313) and stamp XEP-0359 stanza ids, which some of the duplicate cases depend on; S2S
+  accepts a peer without STARTTLS when Rocket.Chat has no TLS certificate.
 - **Rocket.Chat**: the repo's test admin exists (as under `TEST_MODE`,
   `apps/meteor/tests/data/user.ts`); the XMPP server is enabled; the allow list is empty or
   includes both the XMPP server's domain and its MUC domain. The suite checks the domain
@@ -305,10 +292,10 @@ node --import tsx --test --test-force-exit --test-name-pattern='stores a message
 
 ### The Openfire stack
 
-`docker-compose.test.yml` runs Rocket.Chat in microservices mode (with the authorization,
-presence and XMPP server services) and Openfire 5.1 in its default configuration, already
-federating with each other. `yarn test:e2e:stack` builds the images from the working tree,
-starts the stack, runs the suite against it and tears it down:
+`docker-compose.test.yml` runs Rocket.Chat in microservices mode (with the account,
+authorization, presence, DDP streamer and XMPP server services) and Openfire 5.1 in its
+default configuration, already federating with each other. `yarn test:e2e:stack` builds the images
+from the working tree, starts the stack, runs the suite against it and tears it down:
 
 ```sh
 echo 'ENTERPRISE_LICENSE=<license with the federation module>' > ee/packages/xmpp-server/.env
@@ -321,8 +308,33 @@ yarn workspace @rocket.chat/xmpp-server test:e2e:stack
 | `--skip-build` | Reuse the images the previous run built |
 | `--no-test` | Start the stack and leave it running, to use it by hand |
 | `--keep-running` | Leave the stack running after the suite |
+| `--dev` | Run `xmpp-server-service` on this package's local `dist` and leave the stack running |
+| `--reload` | On a stack started with `--dev`: compile the package, restart `xmpp-server-service` and run the suite |
+| `--rebuild <service>` | On a running stack: build one image (`rocketchat` or one of the services above) from the working tree, recreate its container and run the suite; repeatable |
 | `--down` | Tear down a stack left running |
 | `-- <args>` | Pass `node --test` arguments instead of the whole suite, e.g. `-- --test-name-pattern='…' tests/end-to-end/remote-muc.spec.ts` |
+
+#### Iterating on the package
+
+A change to this package only needs `xmpp-server-service` to run it, unless it touches one of
+the few constants and helpers Rocket.Chat imports from it. `--dev` mounts the package's `dist`
+(`docker-compose.dev.yml`) over the one in the image, so each change after that costs a
+compile and a restart of the service instead of an image build and a new stack:
+
+```sh
+yarn workspace @rocket.chat/xmpp-server test:e2e:stack --skip-build --dev
+# after each change
+yarn workspace @rocket.chat/xmpp-server test:e2e:stack --reload -- tests/end-to-end/hosted-muc.spec.ts
+```
+
+`--dev` combines with a fresh build, `--skip-build` or `--image-tag`. Only the package itself
+is mounted; its dependencies, including other workspace packages such as `@rocket.chat/models`,
+come from the image. A change to them or a new dependency needs
+`--rebuild xmpp-server-service`; a change on the Rocket.Chat side (the hooks in
+`apps/meteor/ee/server/hooks/xmpp/`, the settings), or to an export of this package that
+Rocket.Chat imports, needs `--rebuild rocketchat`, which also restarts `xmpp-server-service` on
+the rebuilt `dist`. Either rebuilds that one image and leaves the rest of the stack running. The
+database keeps its state across reloads and rebuilds; `--down` and a new `--dev` start over.
 
 | | Rocket.Chat | Openfire |
 | --- | --- | --- |
@@ -330,8 +342,14 @@ yarn workspace @rocket.chat/xmpp-server test:e2e:stack
 | Reached at | `http://localhost:3000`, the test admin (`rocketchat.internal.admin.test`, same password) | `xmpp://localhost:5222`; admin console `http://localhost:9090` (`admin` / `admin`) |
 | Host port variable | `XMPP_STACK_RC_PORT` | `XMPP_STACK_OPENFIRE_C2S_PORT`, `XMPP_STACK_OPENFIRE_ADMIN_PORT` |
 
-The service's `/stats` is on `XMPP_STACK_SERVICE_PORT` (3039). The license is validated
-against `XMPP_STACK_ROOT_URL`, `http://rc.host` by default.
+The service's `/stats` is on `XMPP_STACK_SERVICE_PORT` (3039), and the DDP streamer on
+`XMPP_STACK_DDP_PORT` (4000). The license is validated against `XMPP_STACK_ROOT_URL`,
+`http://rc.host` by default.
+
+`XMPP_STACK_RC_PORT` is a proxy, as in a microservices deployment: it sends `/websocket` and
+`/sockjs` to the DDP streamer and everything else to Rocket.Chat. A user is online only while
+they hold a DDP streamer session, so a browser on that port is what shows a Rocket.Chat user
+online to XMPP contacts. XMPP clients such as Gajim send typing only to a contact who is online.
 
 Inside the stack each server's domain and `conference.` subdomain are network aliases, with
 no SRV records, so both sides reach each other on 5269. The `certs` container issues a private

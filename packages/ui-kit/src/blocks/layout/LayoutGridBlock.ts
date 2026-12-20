@@ -1,3 +1,4 @@
+import type { LayoutBlockish } from '../LayoutBlockish.js';
 import type { ActionsBlock } from './ActionsBlock.js';
 import type { AlertBlock } from './AlertBlock.js';
 import type { CardBlock } from './CardBlock.js';
@@ -15,7 +16,6 @@ import type { RichTextBlock } from './RichTextBlock.js';
 import type { SectionBlock } from './SectionBlock.js';
 import type { TableBlock } from './TableBlock.js';
 import type { VideoBlock } from './VideoBlock.js';
-import type { LayoutBlockish } from '../LayoutBlockish.js';
 
 /** The block types a layout accepts in its items. */
 export const layoutItemBlockTypes = [
@@ -59,7 +59,14 @@ export type LayoutItemBlock =
 
 /** The blocks an app supplies for clients that cannot draw a layout. */
 export type LayoutFallbackBlock =
-	ContextBlock | DividerBlock | HeaderBlock | ImageBlock | RichTextBlock | SectionBlock | TableBlock | VideoBlock;
+	| ContextBlock
+	| DividerBlock
+	| HeaderBlock
+	| ImageBlock
+	| RichTextBlock
+	| SectionBlock
+	| TableBlock
+	| VideoBlock;
 
 /** One block in a row; `width` weighs its share of the row as narrow 1, standard 2 and wide 3. */
 export type LayoutItem = {

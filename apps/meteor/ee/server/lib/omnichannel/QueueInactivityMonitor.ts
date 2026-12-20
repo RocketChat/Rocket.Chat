@@ -1,14 +1,15 @@
 import { Agenda } from '@rocket.chat/agenda';
 import type { IUser, IOmnichannelRoom } from '@rocket.chat/core-typings';
+import { LivechatInquiryStatus } from '@rocket.chat/core-typings';
 import type { MainLogger } from '@rocket.chat/logger';
 import { LivechatRooms, LivechatInquiry as LivechatInquiryRaw, Users } from '@rocket.chat/models';
 import type { Db } from 'mongodb';
 
-import { schedulerLogger } from './logger';
 import { client, db } from '../../../../server/database/utils';
 import { i18n } from '../../../../server/lib/i18n';
 import { closeRoom } from '../../../../server/lib/omnichannel/closeRoom';
 import { settings } from '../../../../server/settings';
+import { schedulerLogger } from './logger';
 
 const SCHEDULER_NAME = 'omnichannel_queue_inactivity_monitor';
 
@@ -111,7 +112,7 @@ export class OmnichannelQueueInactivityMonitorClass {
 		const { inquiryId } = data;
 		// TODO: add projection and maybe use findOneQueued to avoid fetching the whole inquiry
 		const inquiry = await LivechatInquiryRaw.findOneById(inquiryId);
-		if (inquiry?.status !== 'queued') {
+		if (inquiry?.status !== LivechatInquiryStatus.QUEUED) {
 			return;
 		}
 

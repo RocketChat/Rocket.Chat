@@ -3,18 +3,23 @@ import { render } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import type { ComponentType } from 'react';
 
+import * as backgroundEffectsModal from '../backgrounds/BackgroundEffectsModal.stories.js';
+import * as backgroundEffectsPanel from '../backgrounds/BackgroundEffectsPanel.stories.js';
+import * as cameraWithoutEffectModal from '../backgrounds/CameraWithoutEffectModal.stories.js';
+import * as callBar from '../components/CallBar.stories.js';
+import * as callMessagePreview from '../components/CallMessagePreviews/CallMessagePreview.stories.js';
+import * as callMessagePreviewList from '../components/CallMessagePreviews/CallMessagePreviewList.stories.js';
+import * as callPresenting from '../components/CallPresenting.stories.js';
+import * as callRaisedHands from '../components/CallRaisedHands.stories.js';
 import * as audioDevicePicker from './AudioDevicePicker.stories.js';
 import * as callControls from './CallControls.stories.js';
 import * as callHeader from './CallHeader.stories.js';
 import * as callReactions from './CallReactions.stories.js';
 import * as callStageArea from './CallStageArea.stories.js';
 import * as cameraPicker from './CameraPicker.stories.js';
-import * as voiceActivity from './VoiceActivity.stories.js';
 import * as callDiagnosticsPanel from './diagnostics/CallDiagnosticsPanel.stories.js';
 import * as participantTile from './tile/ParticipantTile.stories.js';
-import * as callBar from '../components/CallBar.stories.js';
-import * as callPresenting from '../components/CallPresenting.stories.js';
-import * as callRaisedHands from '../components/CallRaisedHands.stories.js';
+import * as voiceActivity from './VoiceActivity.stories.js';
 
 type ComposedStory = ComponentType & { storyName?: string; play?: (context: { canvasElement: HTMLElement }) => Promise<void> };
 
@@ -23,10 +28,15 @@ const casesOf = (file: string, stories: Record<string, ComposedStory>) =>
 
 const testCases = [
 	...casesOf('AudioDevicePicker', composeStories(audioDevicePicker)),
+	...casesOf('BackgroundEffectsModal', composeStories(backgroundEffectsModal)),
+	...casesOf('BackgroundEffectsPanel', composeStories(backgroundEffectsPanel)),
+	...casesOf('CameraWithoutEffectModal', composeStories(cameraWithoutEffectModal)),
 	...casesOf('CallBar', composeStories(callBar)),
 	...casesOf('CallControls', composeStories(callControls)),
 	...casesOf('CallDiagnosticsPanel', composeStories(callDiagnosticsPanel)),
 	...casesOf('CallHeader', composeStories(callHeader)),
+	...casesOf('CallMessagePreview', composeStories(callMessagePreview)),
+	...casesOf('CallMessagePreviewList', composeStories(callMessagePreviewList)),
 	...casesOf('CallPresenting', composeStories(callPresenting)),
 	...casesOf('CallRaisedHands', composeStories(callRaisedHands)),
 	...casesOf('CallReactions', composeStories(callReactions)),
@@ -37,6 +47,12 @@ const testCases = [
 ];
 
 describe('call stories', () => {
+	// A story sharing a screen plays it, which this environment cannot.
+	beforeAll(() => {
+		jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+		jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+	});
+
 	// Played first: a story with a `play` is the state it leaves behind, such as an open menu.
 	test.each(testCases)('%s should have no a11y violations', async (_storyname, Story) => {
 		const { container } = render(<Story />);

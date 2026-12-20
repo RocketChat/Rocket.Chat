@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/mp3-encoder",
-	"version": "0.32.0-rc.0",
+	"version": "0.32.0",
 	"description": "A LAME encoder to be used in web workers",
 	"type": "module",
 	"keywords": [
@@ -28,6 +28,8 @@
 	],
 	"scripts": {
 		"build": "rollup -c",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		"start": "rollup -c -w",
@@ -40,7 +42,7 @@
 		"@rocket.chat/tsconfig": "workspace:~",
 		"@rollup/plugin-commonjs": "~29.0.3",
 		"@rollup/plugin-node-resolve": "~16.0.3",
-		"@rollup/plugin-typescript": "~12.3.0",
+		"@rollup/plugin-typescript": "~12.3.1",
 		"jest": "~30.5.2",
 		"rollup": "~4.62.5",
 		"typescript": "~5.9.3"

@@ -8,20 +8,32 @@ page and the page loads the client. This page explains how that works and how to
 `yarn build:client` (`apps/meteor/vite/buildForServer.mjs`) builds the client with `RC_CLIENT_TARGET=server` and
 copies:
 
-- `vite/dist/bundle` to `public/bundle`, which the server ships as static files;
-- `vite/dist/.vite/manifest.json` to `private/vite-manifest.json`.
+- `vite/dist/.vite/manifest.json` to `private/vite-manifest.json`, which the server reads;
+- the livechat widget from `packages/livechat/dist`, without its source maps, to `_public/livechat`, and its page to
+  `private/livechat/index.html`. `yarn dev` copies it too, unless `RC_SERVER_URL` is set.
 
-`yarn build:ci` runs it before `meteor build`, so both end up in the server bundle.
+`yarn build:ci` runs it before `meteor build`, so both end up in the server bundle. After `meteor build`, it copies
+`_public/` (following its symlinks into `node_modules`) and `vite/dist/bundle` to `bundle/programs/client`. The client's
+static files live in `_public/`, which Meteor doesn't ship (`.meteorignore`). The server serves them from
+`bundle/programs/client` in a build, and from `_public/` under `yarn dev` (see [HTTP server](http-server.md#client-files)). The Docker images strip the source maps from that directory.
 
-Meteor still builds a `web.browser` program, but its main module (`client/meteorShell.ts`) is empty: Meteor only
-renders the page. Meteor bundles every CSS file under `client/` whether or not a module imports it, so
-`.meteorignore` hides them; otherwise the page would load a second copy of the client's styles. Everything the server already did for that page keeps working:
+Meteor builds only the server program: `METEOR_FORCE_EXCLUDE_ARCHS=web.browser,web.browser.legacy` skips its client
+programs. The root app renders the page (`server/lib/ui-master/page.ts`) for a `GET` or `HEAD` no route answered,
+under the path prefix. It holds:
 
 - the head and body injections of `server/lib/ui-master` (title, metas, favicons, theme variables, custom CSS and the
   `Custom_Script_*` scripts);
-- `__meteor_runtime_config__`, loaded from `/meteor_runtime_config.js` when the Content-Security-Policy is on;
-- `public/` assets, the `/assets/*` defaults and the livechat widget files;
-- the new-version notice: the client files are in `public/`, so a new build changes the version Meteor publishes.
+- the runtime config, with `ROOT_URL`, `ROOT_URL_PATH_PREFIX`, `isModern` and the client's version under
+  `autoupdate.versions`, as a JSON data block (`<script type="application/json" id="rc-runtime-config">`). The
+  browser never runs a data block, so the Content-Security-Policy needs no inline script for it.
+  `client/lib/meteorRuntimeConfig.ts` reads it, and falls back to `window.__meteor_runtime_config__` on a page built
+  elsewhere;
+- the client's entry, below.
+
+The new-version notice compares that version with the one the server publishes to `meteor_autoupdate_clientVersions`.
+The server names its client build by the Vite manifest and its release, or by `AUTOUPDATE_VERSION` when set, and in
+production publishes it 2 to 9 minutes after it starts, so the pages still on the previous build don't all reload at
+once.
 
 At startup `server/lib/ui-master/clientEntry.ts` reads the manifest and adds to the page the client's stylesheets, a
 `modulepreload` for each chunk it imports up front, and its entry as a `<script type="module">`. No tag is inline, so
@@ -36,7 +48,7 @@ server serves `/bundle/*` with `Cache-Control: public, max-age=31536000, immutab
 
 The build the server serves has hidden source maps: every chunk gets a `.map` next to it, but the chunk does not
 reference it, so browsers never request one. The Docker images strip the maps; the build tarball keeps them, at
-`bundle/programs/web.browser/app/bundle/<chunk>.js.map`. That tarball is the CI artifact `build-production` and is
+`bundle/programs/client/bundle/<chunk>.js.map`. That tarball is the CI artifact `build-production` and is
 published at `https://download.rocket.chat/build/rocket.chat-<version>.tgz` for releases and at
 `https://download.rocket.chat/build/rocket.chat-<version>.<commit>.tgz` for `develop` builds.
 
@@ -46,8 +58,8 @@ workspace:
 1. Download the tarball of the build the workspace runs and extract the maps. `<version>` is `info.version` and
    `<commit>` is the full `info.commit.hash` that `/api/info` returns to a user with `view-statistics`; anonymous
    callers only get the major and minor version.
-   `tar xzf rocket.chat-<version>[.<commit>].tgz --wildcards 'bundle/programs/web.browser/app/bundle/*.map'`.
-2. Serve them with CORS, for example `npx http-server bundle/programs/web.browser/app/bundle --cors -p 8080`.
+   `tar xzf rocket.chat-<version>[.<commit>].tgz --wildcards 'bundle/programs/client/bundle/*.map'`.
+2. Serve them with CORS, for example `npx http-server bundle/programs/client/bundle --cors -p 8080`.
 3. In Chrome DevTools, open the chunk under Sources, right-click its code, choose **Add source map…** and enter
    `http://localhost:8080/<chunk>.js.map`. Firefox has the same entry in its debugger.
 
@@ -65,16 +77,18 @@ CDN. Nothing else changes.
 ### From your own host
 
 `yarn build:vite` (without `RC_CLIENT_TARGET=server`) builds a standalone client into `apps/meteor/vite/dist`:
-`index.html`, `bundle/` and a copy of `public/`. To serve it yourself, in front of a Rocket.Chat server:
+`index.html`, `bundle/` and a copy of `_public/`. To serve it yourself, in front of a Rocket.Chat server:
 
 1. Serve `vite/dist` as static files. Answer page navigations (`GET` requests that accept `text/html`) with
-   `index.html`, since the client routes on the browser side, except under the server's own pages: `/api`, `/oauth`,
-   `/_oauth`, `/_saml`, `/_cas`, `/file-upload`, `/file-decrypt`, `/data-export` and `/livechat`. Of those, only
-   `/oauth/authorize` and `/oauth/error` are client pages.
+   `index.html`, since the client routes on the browser side, except under the server's own pages: `/api`,
+   `/api-docs`, `/oauth`, `/_oauth`, `/_saml`, `/_cas`, `/file-upload`, `/file-decrypt`, `/data-export` and
+   `/livechat`. Of those, only `/oauth/authorize` and `/oauth/error` are client pages.
 2. Proxy every other path to the Rocket.Chat server, and the `/websocket` and `/sockjs` WebSockets. Rewrite the cookie
    domain to your host, so `rc_token` reaches avatars and downloads.
-3. Define `window.__meteor_runtime_config__` before the entry runs, with at least `ROOT_URL` (your host) and
-   `ROOT_URL_PATH_PREFIX`. Use an external script if your host sends a Content-Security-Policy.
+3. Give the page its runtime config before the entry runs, with at least `ROOT_URL` (your host) and
+   `ROOT_URL_PATH_PREFIX`: a `<script type="application/json" id="rc-runtime-config">` block, which no
+   Content-Security-Policy blocks, or `window.__meteor_runtime_config__` set by an external script (or an inline
+   script the policy allows).
 
 The standalone build builds full URLs from the page's own origin instead of `Site_Url`, so links keep going through
 your proxy, and does not offer admins to change `Site_Url` to that origin. What the server-rendered page adds is missing: the title and metas, the theme variables, custom CSS, the
@@ -84,6 +98,6 @@ your proxy, and does not offer admins to change `Site_Url` to that origin. What 
 
 ## Development
 
-`yarn dev` runs Vite in front of a local Meteor server. Vite fetches the page Meteor renders, adds its own entry, and
+`yarn dev` runs Vite in front of a local Meteor server. Vite fetches the page the server renders, adds its own entry, and
 proxies the server routes, so the page matches production. With `RC_SERVER_URL` set, Vite serves the standalone
 `index.html` against that server instead. See [getting-started.md](../getting-started.md).

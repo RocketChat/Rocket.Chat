@@ -5,6 +5,12 @@ import { serverFetch } from '@rocket.chat/server-fetch';
 import { isTruthy } from '@rocket.chat/tools';
 import pLimit from 'p-limit';
 
+import { buildEntityIdentifier, buildAttributeFqns, getUserEntityKey } from '../clients/virtru/identity';
+import { HEALTH_CHECK_TIMEOUT } from '../clients/virtru/VirtruClient';
+import type { VirtruClient } from '../clients/virtru/VirtruClient';
+import { OnlyCompliantCanBeAddedToRoomError, PdpHealthCheckError } from '../errors';
+import { classifyDecisions, previewRoomMembersInSteps } from '../helper';
+import { logger } from '../logger';
 import type {
 	AttributeSetChange,
 	EvaluableSubject,
@@ -17,12 +23,6 @@ import type {
 	ReevaluationUser,
 	RoomMembersPreview,
 } from './types';
-import { HEALTH_CHECK_TIMEOUT } from '../clients/virtru/VirtruClient';
-import type { VirtruClient } from '../clients/virtru/VirtruClient';
-import { buildEntityIdentifier, buildAttributeFqns, getUserEntityKey } from '../clients/virtru/identity';
-import { OnlyCompliantCanBeAddedToRoomError, PdpHealthCheckError } from '../errors';
-import { classifyDecisions, previewRoomMembersInSteps } from '../helper';
-import { logger } from '../logger';
 
 const pdpLogger = logger.section('VirtruPDP');
 

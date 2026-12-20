@@ -1,6 +1,6 @@
 import { Apps } from '@rocket.chat/apps';
-import type { AppVideoConfProviderManager } from '@rocket.chat/apps/dist/server/managers/AppVideoConfProviderManager';
 import type { VideoConfData, VideoConfDataExtended } from '@rocket.chat/apps-engine/definition/videoConfProviders';
+import type { AppVideoConfProviderManager } from '@rocket.chat/apps/dist/server/managers/AppVideoConfProviderManager';
 import type { IVideoConfService, VideoConferenceJoinOptions } from '@rocket.chat/core-services';
 import { api, ServiceClassInternal, Message, Presence, Room } from '@rocket.chat/core-services';
 import type {
@@ -61,8 +61,8 @@ import { RocketChatAssets } from '../../lib/media/assets';
 import { sendMessage } from '../../lib/messages/sendMessage';
 import { follow } from '../../lib/messaging/threads/functions';
 import { metrics } from '../../lib/metrics/lib/metrics';
-import { Push } from '../../lib/notifications/push/push';
 import PushNotification from '../../lib/notifications/push-config/lib/PushNotification';
+import { Push } from '../../lib/notifications/push/push';
 import { notifyOnMessageChange } from '../../lib/notifyListener';
 import { createRoom } from '../../lib/rooms/createRoom';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
@@ -652,7 +652,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		const appId = videoConfProviders.getProviderAppId(call.providerName);
 		const user = createdBy || (appId && (await Users.findOneByAppId(appId))) || (await Users.findOneById('rocket.cat'));
 
-		const message = await sendMessage(user, record, room);
+		const message: IMessage | false | undefined = await sendMessage(user, record, room);
 
 		if (!message) {
 			throw new Error('failed-to-create-message');
@@ -1962,11 +1962,12 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			return;
 		}
 
-		if (!call.messages.started || !call.users.length) {
+		const { started } = call.messages;
+		if (!started || !call.users.length) {
 			return;
 		}
 
-		await Promise.all(call.users.map(({ _id }) => follow({ tmid: call.messages.started!, uid: _id })));
+		await Promise.all(call.users.map(({ _id }) => follow({ tmid: started, uid: _id })));
 	}
 
 	private async maybeCreateDiscussion(callId: VideoConference['_id'], createdBy?: IUser): Promise<void> {

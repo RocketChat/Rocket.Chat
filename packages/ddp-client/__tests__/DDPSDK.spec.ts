@@ -3,11 +3,11 @@ import util from 'node:util';
 import WS from 'jest-websocket-mock';
 import { WebSocket } from 'ws';
 
-import { fireStreamChange, fireStreamAdded, fireStreamRemove, handleConnection, handleSubscription, handleMethod } from './helpers';
 import { ConnectionLostError } from '../src/ClientStream';
 import type { ConnectionImpl } from '../src/Connection';
 import { DDPSDK, toRestUrl } from '../src/DDPSDK';
 import { LivechatClientImpl } from '../src/livechat/LivechatClientImpl';
+import { fireStreamChange, fireStreamAdded, fireStreamRemove, handleConnection, handleSubscription, handleMethod } from './helpers';
 
 (global as any).WebSocket = (global as any).WebSocket || WebSocket;
 

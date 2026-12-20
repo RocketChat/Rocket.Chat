@@ -4,9 +4,9 @@ import { useClipboardWithToast } from '@rocket.chat/ui-client';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { parseOutboundPhoneNumber } from '../../../../../lib/voip/parseOutboundPhoneNumber';
 import ContactInfoDetailsEntry from './ContactInfoDetailsEntry';
 import ContactInfoOutboundMessageButton from './ContactInfoOutboundMessageButton';
-import { parseOutboundPhoneNumber } from '../../../../../lib/voip/parseOutboundPhoneNumber';
 
 export type ContactInfoPhoneEntryProps = Omit<ComponentProps<typeof ContactInfoDetailsEntry>, 'icon' | 'actions'> & {
 	contact?: Pick<ILivechatContact, '_id' | 'unknown'>;

@@ -1,10 +1,10 @@
-import { Box, Skeleton } from '@rocket.chat/fuselage';
+import { Skeleton } from '@rocket.chat/fuselage';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useEffect, useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import CounterItem from '../realTimeMonitoring/counter/CounterItem';
-import CounterRow from '../realTimeMonitoring/counter/CounterRow';
+import CounterItem from '../realTimeMonitoring/layout/CounterItem';
+import CounterRow from '../realTimeMonitoring/layout/CounterRow';
 
 const initialData: { title?: string; value: string | number }[] = Array.from({ length: 3 }).map(() => ({ title: undefined, value: '' }));
 
@@ -57,22 +57,15 @@ const Overview = ({ type, dateRange, departmentId }: OverviewProps) => {
 	}, [start, end, loadData, params]);
 
 	return (
-		<Box paddingBlock='x24' flexDirection='column'>
+		<>
 			{displayData.map((items = [], i) => (
-				<CounterRow key={i} border='0' paddingBlock='none'>
+				<CounterRow key={i} grouped>
 					{items.map(({ title, value }, i) => (
-						<CounterItem
-							flexShrink={1}
-							paddingBlock={8}
-							flexBasis='100%'
-							key={i}
-							title={title ? t(title) : <Skeleton width='x60' />}
-							count={value}
-						/>
+						<CounterItem key={i} grouped title={title ? t(title) : <Skeleton width='x60' />} count={value} />
 					))}
 				</CounterRow>
 			))}
-		</Box>
+		</>
 	);
 };
 

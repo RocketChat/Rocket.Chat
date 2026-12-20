@@ -6,10 +6,10 @@ import zlib from 'node:zlib';
 import type { IUpload } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 
-import { getContentDisposition } from './helper';
 import { UploadFS } from '../../../../ufs';
 import { FileUploadClass, FileUpload } from '../lib/FileUpload';
 import { getFileRange, setRangeHeaders } from '../lib/ranges';
+import { getContentDisposition } from './helper';
 
 const logger = new Logger('FileUpload');
 
@@ -28,7 +28,7 @@ class ExtractRange extends stream.Transform {
 		this.bytes_read = 0;
 	}
 
-	override _transform(chunk: any, _enc: BufferEncoding, cb: TransformCallback) {
+	override _transform(chunk: Buffer, _enc: BufferEncoding, cb: TransformCallback) {
 		if (this.bytes_read > this.stop) {
 			// done reading
 			this.end();
@@ -101,7 +101,8 @@ const readFromGridFS = async function (
 		return;
 	}
 
-	const accept = (Array.isArray(req.headers['accept-encoding']) ? req.headers['accept-encoding'][0] : req.headers['accept-encoding']) || '';
+	const accept: string =
+		(Array.isArray(req.headers['accept-encoding']) ? req.headers['accept-encoding'][0] : req.headers['accept-encoding']) || '';
 
 	// Compress data using gzip
 	if (accept.match(/\bgzip\b/)) {

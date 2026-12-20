@@ -3,8 +3,14 @@ import type Stream from 'node:stream';
 
 import type { IUploadDetails } from '@rocket.chat/apps-engine/definition/uploads/IUploadDetails';
 import { api, ServiceClassInternal } from '@rocket.chat/core-services';
-import type { ISendFileLivechatMessageParams, ISendFileMessageParams, IUploadFileParams, IUploadService } from '@rocket.chat/core-services';
-import type { IUpload, IUser, FilesAndAttachments, IMessage, AtLeast } from '@rocket.chat/core-typings';
+import type {
+	IInsertContactAvatarParams,
+	ISendFileLivechatMessageParams,
+	ISendFileMessageParams,
+	IUploadFileParams,
+	IUploadService,
+} from '@rocket.chat/core-services';
+import type { IAvatar, IUpload, IUser, FilesAndAttachments, IMessage, AtLeast } from '@rocket.chat/core-typings';
 import { isFileAttachment } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import { Uploads, Users } from '@rocket.chat/models';
@@ -36,7 +42,7 @@ export class UploadService extends ServiceClassInternal implements IUploadServic
 		return sendFileMessage(userId, { roomId, file, msgData: message });
 	}
 
-	async sendFileLivechatMessage({ roomId, visitorToken, file, message }: ISendFileLivechatMessageParams): Promise<boolean> {
+	async sendFileLivechatMessage({ roomId, visitorToken, file, message }: ISendFileLivechatMessageParams) {
 		return sendFileLivechatMessage({ roomId, visitorToken, file, msgData: message });
 	}
 
@@ -229,5 +235,13 @@ export class UploadService extends ServiceClassInternal implements IUploadServic
 		await FileUpload.getStore('Avatars').deleteByName(user.username);
 		await Users.unsetAvatarData(user._id);
 		void api.broadcast('user.avatarUpdate', { username: user.username, avatarETag: undefined });
+	}
+
+	async insertContactAvatar({ userId, contactId, contentType, buffer }: IInsertContactAvatarParams): Promise<IAvatar> {
+		return FileUpload.getStore('Avatars').insert({ userId, contactId, type: contentType, size: buffer.byteLength }, buffer);
+	}
+
+	async deleteContactAvatar({ _id, store }: Required<Pick<IAvatar, '_id' | 'store'>>): Promise<void> {
+		await FileUpload.getStoreByName(store).delete(_id);
 	}
 }

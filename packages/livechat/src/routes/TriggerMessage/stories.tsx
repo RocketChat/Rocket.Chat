@@ -1,8 +1,8 @@
 import type { Meta, StoryFn } from '@storybook/preact';
 
-import TriggerMessage, { type TriggerMessageProps } from './index';
 import { screenDecorator, storeDecorator } from '../../../.storybook/helpers';
 import type { StoreState } from '../../store';
+import TriggerMessage, { type TriggerMessageProps } from './index';
 
 const now = new Date(Date.parse('2021-01-01T00:00:00.000Z'));
 

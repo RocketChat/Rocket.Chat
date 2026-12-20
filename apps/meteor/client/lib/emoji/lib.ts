@@ -3,7 +3,7 @@ import type { EmojiPackages } from '@rocket.chat/ui-emoji-picker';
 
 export const emojiEmitter = new Emitter<{ updated: void }>();
 
-export const emoji: EmojiPackages & { dispatchUpdate: () => void } = {
+export const emoji: EmojiPackages & { version: number; dispatchUpdate: () => void } = {
 	packages: {
 		base: {
 			emojiCategories: [{ key: 'recent', i18n: 'Frequently_Used' }],
@@ -24,7 +24,9 @@ export const emoji: EmojiPackages & { dispatchUpdate: () => void } = {
 		},
 	},
 	list: {},
+	version: 0,
 	dispatchUpdate() {
+		emoji.version++;
 		queueMicrotask(() => {
 			emojiEmitter.emit('updated');
 		});

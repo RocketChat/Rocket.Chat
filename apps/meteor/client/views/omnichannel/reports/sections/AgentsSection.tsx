@@ -1,7 +1,8 @@
-import { Box } from '@rocket.chat/fuselage';
+import { Text } from '@rocket.chat/fuselage';
 import { useResizeObserver } from '@rocket.chat/fuselage-hooks';
 import { useTranslation } from 'react-i18next';
 
+import ChartBesideTable from '../../../../components/dashboards/ChartBesideTable';
 import { AgentsTable, BarChart, ReportCard } from '../components';
 import { useAgentsSection } from '../hooks';
 import { ellipsis } from '../utils/ellipsis';
@@ -18,11 +19,14 @@ export const AgentsSection = () => {
 
 	return (
 		<ReportCard ref={ref} {...config}>
-			<Box display='flex' flexDirection={wrapped ? 'column' : 'row'}>
-				<Box flexGrow={1}>
-					<Box is='p' fontScale='p2' marginBlockEnd={8}>
+			<ChartBesideTable
+				stacked={wrapped}
+				caption={
+					<Text is='p' fontScale='p2'>
 						{t('Top_5_agents_with_the_most_conversations')}
-					</Box>
+					</Text>
+				}
+				chart={
 					<BarChart
 						data={data.slice(0, 5)}
 						maxWidth={wrapped ? width : width / 2}
@@ -43,12 +47,9 @@ export const AgentsSection = () => {
 							},
 						}}
 					/>
-				</Box>
-
-				<Box display='flex' height='x360' minWidth='50%' flexGrow={1}>
-					<AgentsTable data={data} sortBy={sortBy} sortDirection={sortDirection} setSort={setSort} />
-				</Box>
-			</Box>
+				}
+				table={<AgentsTable data={data} sortBy={sortBy} sortDirection={sortDirection} setSort={setSort} />}
+			/>
 		</ReportCard>
 	);
 };

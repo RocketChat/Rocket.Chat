@@ -25,7 +25,6 @@ const MobileAppsCard = (props: Omit<ComponentProps<typeof Card>, 'type'>) => {
 					{t('App_Store')}
 				</GenericCardButton>,
 			]}
-			width='x340'
 			{...props}
 		/>
 	);

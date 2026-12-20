@@ -4,9 +4,6 @@ import { Messages, Uploads, LivechatRooms, Rooms, Users } from '@rocket.chat/mod
 import { isTruthy } from '@rocket.chat/tools';
 import type Mail from 'nodemailer/lib/mailer';
 
-import { inboxes } from './EmailInbox';
-import type { Inbox } from './EmailInbox';
-import { logger } from './logger';
 import { callbacks } from '../../lib/callbacks';
 import { i18n } from '../../lib/i18n';
 import { FileUpload } from '../../lib/media/file-upload';
@@ -14,6 +11,9 @@ import { sendMessage } from '../../lib/messages/sendMessage';
 import { notifyOnMessageChange } from '../../lib/notifyListener';
 import { slashCommands } from '../../lib/utils/slashCommand';
 import { settings } from '../../settings';
+import { inboxes } from './EmailInbox';
+import type { Inbox } from './EmailInbox';
+import { logger } from './logger';
 
 const livechatQuoteRegExp = /^\[\s\]\(https?:\/\/.+\/live\/.+\?msg=(?<id>.+?)\)\s(?<text>.+)/s;
 
@@ -35,7 +35,7 @@ async function buildMailAttachment(file: IUpload): Promise<Mail.Attachment | und
 }
 
 // TODO: change these messages with room notifications
-const sendErrorReplyMessage = async (error: string, options: any) => {
+const sendErrorReplyMessage = async (error: string, options: any): Promise<unknown> => {
 	if (!options?.rid || !options?.msgId) {
 		return;
 	}
@@ -56,7 +56,7 @@ const sendErrorReplyMessage = async (error: string, options: any) => {
 	return sendMessage(user, message, { _id: options.rid });
 };
 
-const sendSuccessReplyMessage = async (options: { room: IOmnichannelRoom; msgId: string; sender: string }) => {
+const sendSuccessReplyMessage = async (options: { room: IOmnichannelRoom; msgId: string; sender: string }): Promise<unknown> => {
 	if (!options?.room?._id || !options?.msgId) {
 		return;
 	}

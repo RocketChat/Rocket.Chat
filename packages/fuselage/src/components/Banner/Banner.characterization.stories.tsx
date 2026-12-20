@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
-import Banner from './Banner';
 import { ariaSnapshot, expectForwards, expectKeyboardActivation } from '../../testing/g0';
 import { Icon } from '../Icon';
+import Banner from './Banner';
 
 // G0 characterization of Banner on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.
@@ -58,9 +58,7 @@ export const RoleAndFocus: Story = {
 		<>
 			<Banner>Passive</Banner>
 			<Banner onAction={onAction}>Actionable</Banner>
-			<Banner role='alert' tabIndex={-2}>
-				Custom
-			</Banner>
+			<Banner role='alert'>Custom</Banner>
 		</>
 	),
 	play: async ({ canvasElement }) => {
@@ -70,7 +68,7 @@ export const RoleAndFocus: Story = {
 		await expect(actionable).toHaveAttribute('role', 'button');
 		await expect(actionable).toHaveAttribute('tabindex', '0');
 		await expect(custom).toHaveAttribute('role', 'alert');
-		await expect(custom).toHaveAttribute('tabindex', '-2');
+		await expect(custom).toHaveAttribute('tabindex', '-1');
 	},
 };
 

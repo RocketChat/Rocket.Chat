@@ -10,13 +10,29 @@ import type { ReactElement, FormEvent, MouseEvent, ClipboardEvent } from 'react'
 import { memo, useRef, useReducer, useCallback, useState, useSyncExternalStore, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { MessageBoxProps } from './MessageBox';
-import MessageBoxBase from './MessageBoxBase';
-import MessageComposerFiles from './MessageComposerFiles';
+import { useExternalLink } from '../../../../hooks/useExternalLink';
+import { useIsFederationEnabled } from '../../../../hooks/useIsFederationEnabled';
+import { createRichTextComposerAPI } from '../../../../lib/createRichTextComposerAPI';
+import { emoji } from '../../../../lib/emoji';
+import { formattingButtons } from '../../../../lib/messageBoxFormatting';
+import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
+import { getContentEndOffset, getSelectionRange, setSelectionRange } from '../../../../lib/selectionRange';
+import { keyCodes } from '../../../../lib/utils/keyCodes';
+import { Subscriptions } from '../../../../stores';
+import { useFileUpload } from '../../body/hooks/useFileUpload';
+import { useChat } from '../../contexts/ChatContext';
+import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
+import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import { useAutoLinkDomains } from '../../MessageList/hooks/useAutoLinkDomains';
+import { getComposerPopupListboxId, useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
+import { useEnablePopupPreview } from '../hooks/useEnablePopupPreview';
+import { useApplyLateDraft } from './hooks/useApplyLateDraft';
 import { useComposerHistory } from './hooks/useComposerHistory';
 import { useDraft } from './hooks/useDraft';
 import { useMessageBoxAutoFocus } from './hooks/useMessageBoxAutoFocus';
 import { useMessageBoxPlaceholder } from './hooks/useMessageBoxPlaceholder';
+import type { MessageBoxProps } from './MessageBox';
+import MessageBoxBase from './MessageBoxBase';
 import {
 	emptySubscribe,
 	getEmptyFalse,
@@ -28,23 +44,8 @@ import {
 	getModifierClickHref,
 	isCmdOrCtrlPressed,
 } from './messageBoxHelpers';
+import MessageComposerFiles from './MessageComposerFiles';
 import { handleRichTextSelectionWrapping } from './wrapSelection';
-import { useExternalLink } from '../../../../hooks/useExternalLink';
-import { useIsFederationEnabled } from '../../../../hooks/useIsFederationEnabled';
-import { createRichTextComposerAPI } from '../../../../lib/createRichTextComposerAPI';
-import { emoji } from '../../../../lib/emoji';
-import { formattingButtons } from '../../../../lib/messageBoxFormatting';
-import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
-import { getContentEndOffset, getSelectionRange, setSelectionRange } from '../../../../lib/selectionRange';
-import { keyCodes } from '../../../../lib/utils/keyCodes';
-import { Subscriptions } from '../../../../stores';
-import { useAutoLinkDomains } from '../../MessageList/hooks/useAutoLinkDomains';
-import { useFileUpload } from '../../body/hooks/useFileUpload';
-import { useChat } from '../../contexts/ChatContext';
-import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
-import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
-import { getComposerPopupListboxId, useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
-import { useEnablePopupPreview } from '../hooks/useEnablePopupPreview';
 
 // The first boolean will be used to enable/disable the send button
 // The second boolean will be used to show/hide the placeholder
@@ -78,6 +79,8 @@ const RichTextMessageBox = ({
 	previewUrls,
 	threadExists,
 }: MessageBoxProps): ReactElement => {
+	'use no memo';
+
 	const chat = useChat();
 	const room = useRoom();
 	const { t } = useTranslation();
@@ -144,12 +147,14 @@ const RichTextMessageBox = ({
 	const messageComposerRef = useRef<HTMLElement>(null);
 
 	const subscription = useRoomSubscription();
-	const { initialValue, persistLocal, flushDraft, discardDraft } = useDraft(
+	const { initialValue, lateDraft, persistLocal, flushDraft, discardDraft } = useDraft(
 		room._id,
 		tmid ? subscription?.threadDrafts?.[tmid] : subscription?.draft,
 		tmid,
 		threadExists,
+		subscription?.hadDraft === true,
 	);
+	useApplyLateDraft(chat, initialValue, lateDraft);
 
 	// Get parse options and pass it as prop to the RichTextComposer API
 	// Colors and KaTeX are intentionally left out: gazzodown-alt has no renderer for those nodes,
@@ -210,6 +215,9 @@ const RichTextMessageBox = ({
 	});
 
 	const { hasUploads, handleUploadFiles, isUploading, isProcessingUploads } = useFileUpload();
+
+	const popupOptions = useComposerPopupOptions();
+	const popup = useComposerBoxPopup(popupOptions);
 
 	const handleSendMessage = useStableCallback(() => {
 		if (isUploading || isProcessingUploads) {
@@ -279,7 +287,7 @@ const RichTextMessageBox = ({
 	const isRecording = isRecordingAudio || isRecordingVideo;
 
 	const federationMatrixEnabled = useIsFederationEnabled();
-	const subscribeSubscriptions = useCallback((onStoreChange: () => void) => Subscriptions.use.subscribe(onStoreChange), []);
+	const subscribeSubscriptions = useCallback((onStoreChange: () => void) => Subscriptions.useStore.subscribe(onStoreChange), []);
 	const canSend = useSyncExternalStore(subscribeSubscriptions, () => {
 		if (!room.t) {
 			return false;
@@ -404,10 +412,15 @@ const RichTextMessageBox = ({
 
 		const files = extractImageFilesFromClipboard(event, format);
 
-		if (isEditing) {
-			dispatchToastMessage({ type: 'error', message: t('Files_cannot_be_attached_while_editing') });
-		} else {
-			handleUploadFiles?.(files);
+		if (files.length) {
+			event.preventDefault();
+
+			if (isEditing) {
+				dispatchToastMessage({ type: 'error', message: t('Files_cannot_be_attached_while_editing') });
+			} else {
+				handleUploadFiles?.(files);
+			}
+			return;
 		}
 
 		const pastedText = extractPastedPlainText(event);
@@ -440,9 +453,6 @@ const RichTextMessageBox = ({
 	const handleMouseMove = useStableCallback((event: MouseEvent<HTMLDivElement>) => setLinkModifier(isCmdOrCtrlPressed(event)));
 
 	const handleMouseLeave = useStableCallback(() => setLinkModifier(false));
-
-	const popupOptions = useComposerPopupOptions();
-	const popup = useComposerBoxPopup(popupOptions);
 
 	const keyDownHandlerCallbackRef = useCallback(
 		(node: HTMLDivElement) => {

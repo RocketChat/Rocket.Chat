@@ -30,8 +30,8 @@ import type {
 	AggregationCursor,
 } from 'mongodb';
 
-import { BaseRaw } from './BaseRaw';
 import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { BaseRaw } from './BaseRaw';
 
 export class LivechatContactsRaw extends BaseRaw<ILivechatContact> implements ILivechatContactsModel {
 	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ILivechatContact>>) {
@@ -421,7 +421,7 @@ export class LivechatContactsRaw extends BaseRaw<ILivechatContact> implements IL
 	}
 
 	getStatistics(): AggregationCursor<{ totalConflicts: number; avgChannelsPerContact: number }> {
-		return this.col.aggregate<{ totalConflicts: number; avgChannelsPerContact: number }>(
+		return this.aggregate<{ totalConflicts: number; avgChannelsPerContact: number }>(
 			[
 				{
 					$group: {

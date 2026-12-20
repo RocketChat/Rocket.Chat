@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { userEvent, within } from 'storybook/test';
 
-import PreflightDevices from './PreflightDevices.js';
 import { withPreviewMedia } from '../fixtures/preflightFixtures.js';
 import { conferenceAppRoot, embeddedCapabilities, storeCallPreferences, withConferenceWindow } from '../fixtures/storyFixtures.js';
+import PreflightDevices from './PreflightDevices.js';
 
 /** The devices to arrive on, under the preflight's preview. */
 const meta = {
@@ -44,5 +44,14 @@ export const CameraMenuOpen: Story = {
 	decorators: [withPreviewMedia()],
 	play: async ({ canvasElement }) => {
 		await userEvent.click(await within(canvasElement).findByRole('button', { name: /^Camera/ }));
+	},
+};
+
+export const BackgroundsDialogOpen: Story = {
+	decorators: [withPreviewMedia()],
+	play: async ({ canvasElement }) => {
+		await userEvent.click(await within(canvasElement).findByRole('button', { name: /^Camera/ }));
+		await userEvent.click(await within(canvasElement.ownerDocument.body).findByText('Settings'));
+		await within(canvasElement.ownerDocument.body).findByRole('dialog', { name: 'Backgrounds' });
 	},
 };

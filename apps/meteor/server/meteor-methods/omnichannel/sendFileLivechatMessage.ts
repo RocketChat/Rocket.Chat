@@ -4,14 +4,15 @@ import type {
 	ImageAttachmentProps,
 	AudioAttachmentProps,
 	VideoAttachmentProps,
+	IMessage,
 	IUpload,
 } from '@rocket.chat/core-typings';
 import { LivechatVisitors, LivechatRooms } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import { ajv } from '@rocket.chat/rest-typings';
 
-import { sendMessageLivechat } from './sendMessageLivechat';
 import { FileUpload } from '../../lib/media/file-upload';
+import { sendMessageLivechat } from './sendMessageLivechat';
 
 interface ISendFileLivechatMessage {
 	roomId: string;
@@ -32,7 +33,12 @@ const isLivechatFileMessageData = ajv.compile<ISendFileLivechatMessage['msgData'
 	additionalProperties: false,
 });
 
-export const sendFileLivechatMessage = async ({ roomId, visitorToken, file, msgData = {} }: ISendFileLivechatMessage): Promise<boolean> => {
+export const sendFileLivechatMessage = async ({
+	roomId,
+	visitorToken,
+	file,
+	msgData = {},
+}: ISendFileLivechatMessage): Promise<(Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }) | false> => {
 	const visitor = await LivechatVisitors.getVisitorByToken(visitorToken);
 
 	if (!visitor) {

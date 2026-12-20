@@ -1,14 +1,15 @@
-import type { ISettingColor } from '@rocket.chat/core-typings';
+import { SettingEditor, type ISettingColor } from '@rocket.chat/core-typings';
 import { Settings } from '@rocket.chat/models';
 import { escapeHTML } from '@rocket.chat/tools';
 
-import { injectIntoBody, injectIntoHead } from './inject';
 import { getMessageMaxParseLength } from '../../../lib/getMessageMaxParseLength';
 import { withDebouncing } from '../../../lib/utils/highOrderFunctions';
 import { settings } from '../../settings';
+import { getRootUrlPathPrefix } from '../rootUrl';
 import { getURL } from '../utils/getURL';
-
+import { injectIntoBody, injectIntoHead } from './inject';
 import './clientEntry';
+import './page';
 import './scripts';
 
 export * from './inject';
@@ -112,7 +113,7 @@ const baseUrl = ((prefix) => {
 	}
 
 	return /\/$/.test(prefix) ? prefix : `${prefix}/`;
-})(__meteor_runtime_config__.ROOT_URL_PATH_PREFIX);
+})(getRootUrlPathPrefix());
 
 injectIntoHead('base', `<base href="${baseUrl}">`);
 
@@ -123,9 +124,9 @@ const renderDynamicCssList = withDebouncing({ wait: 500 })(async () => {
 	// const variables = RocketChat.models.Settings.findOne({_id:'theme-custom-variables'}, {fields: { value: 1}});
 	const colors = await Settings.find({ _id: /theme-color-rc/i }, { projection: { value: 1, editor: 1 } }).toArray();
 	const css = colors
-		.filter((color): color is ISettingColor => !!color?.value)
+		.filter((color): color is ISettingColor & { value: string } => typeof color?.value === 'string' && color.value !== '')
 		.map(({ _id, value, editor }) => {
-			if (editor === 'expression') {
+			if (editor === SettingEditor.EXPRESSION) {
 				return `--${_id.replace('theme-color-', '')}: var(--${value});`;
 			}
 			return `--${_id.replace('theme-color-', '')}: ${value};`;

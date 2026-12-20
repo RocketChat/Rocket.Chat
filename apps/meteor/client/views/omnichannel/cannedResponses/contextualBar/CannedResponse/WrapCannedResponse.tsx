@@ -3,9 +3,9 @@ import { useSetModal } from '@rocket.chat/ui-contexts';
 import type { MouseEvent, MouseEventHandler } from 'react';
 import { memo } from 'react';
 
-import CannedResponse from './CannedResponse';
 import { useCanEditCannedResponse } from '../../hooks/useCanEditCannedResponse';
 import CreateCannedResponse from '../../modals/CreateCannedResponse';
+import CannedResponse from './CannedResponse';
 
 export type WrapCannedResponseProps = {
 	canUseCannedResponses: boolean;

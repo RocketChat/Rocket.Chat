@@ -1,7 +1,7 @@
+import { Authorization } from '@rocket.chat/core-services';
 import { Users } from '@rocket.chat/models';
 
 import { settings } from '../../settings';
-import { hasRoleAsync } from '../authorization/hasRole';
 
 type LockResult = {
 	acquired: boolean;
@@ -13,7 +13,7 @@ export async function conditionalLockAgent(agentId: string): Promise<LockResult>
 	// Lock and chats limits enforcement are only required when waiting_queue is enabled and the agent is not a bot
 	const shouldLock = settings.get<boolean>('Livechat_waiting_queue');
 
-	if (!shouldLock || (await hasRoleAsync(agentId, 'bot'))) {
+	if (!shouldLock || (await Authorization.hasAnyRole(agentId, ['bot']))) {
 		return {
 			acquired: false,
 			required: false,

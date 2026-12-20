@@ -2,15 +2,15 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
+import { ariaSnapshot, classContract, computed, expectComputed, expectForwards, forcePseudo, isJsdom } from '../../../testing/g0';
+import Message from '../Message';
+import MessageBody from '../MessageBody';
+import MessageContainer from '../MessageContainer';
 import MessageReaction from './MessageReaction';
 import MessageReactionAction from './MessageReactionAction';
 import MessageReactionCounter from './MessageReactionCounter';
 import MessageReactionEmoji from './MessageReactionEmoji';
 import MessageReactions from './MessageReactions';
-import { ariaSnapshot, classContract, computed, expectComputed, expectForwards, forcePseudo, isJsdom } from '../../../testing/g0';
-import Message from '../Message';
-import MessageBody from '../MessageBody';
-import MessageContainer from '../MessageContainer';
 
 // G0 characterization of the message reactions on their develop implementation. A rewrite passes these unedited, in jest and
 // in the compiled zero-runtime Storybook; see src/testing/README.md.

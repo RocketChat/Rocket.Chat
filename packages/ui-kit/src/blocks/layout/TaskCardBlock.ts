@@ -1,6 +1,6 @@
+import type { UrlSourceElement } from '../elements/UrlSourceElement.js';
 import type { LayoutBlockish } from '../LayoutBlockish.js';
 import type { RichTextBlock } from './RichTextBlock.js';
-import type { UrlSourceElement } from '../elements/UrlSourceElement.js';
 
 export type TaskStatus = 'pending' | 'in_progress' | 'complete' | 'error';
 

@@ -3,5 +3,6 @@
 	"compilerOptions": {
 		"erasableSyntaxOnly": true
 	},
-	"include": ["src", ".storybook/**/*", "jest.config.ts"]
+	"include": ["src", ".storybook/**/*", "jest.config.ts"],
+	"exclude": ["src/**/*.native.ts", "src/**/*.native.tsx", "src/native"]
 }

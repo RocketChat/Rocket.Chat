@@ -1,8 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { escapeRegExp } from '@rocket.chat/tools';
 
-import { FlexTab } from './flextab';
 import { MenuMore } from '../menu';
+import { FlexTab } from './flextab';
 
 export class UserInfoFlexTab extends FlexTab {
 	readonly menu: MenuMore;

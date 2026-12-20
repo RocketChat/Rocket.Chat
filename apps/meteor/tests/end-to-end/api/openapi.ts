@@ -106,3 +106,45 @@ describe('[OpenAPI]', () => {
 		expect(undocumented(documentWithUndocumented).filter((route) => documented.includes(route))).to.be.empty;
 	});
 });
+
+describe('[Swagger page]', () => {
+	it('should redirect the bare mount path to the page', async () => {
+		await request.get('/api-docs').expect(301).expect('Location', '/api-docs/');
+	});
+
+	it('should serve the page, readable from any origin, ahead of the browser check', async () => {
+		const res = await request
+			.get('/api-docs/')
+			.set('Cookie', 'browser_version_check=force')
+			.expect(200)
+			.expect('Content-Type', /text\/html/);
+
+		expect(res.text).to.include('<div id="swagger-ui"></div>');
+		expect(res.headers).to.have.property('access-control-allow-origin', '*');
+		expect(res.headers).to.not.have.property('x-powered-by');
+	});
+
+	it('should serve its assets, gzipped', async () => {
+		const res = await request
+			.get('/api-docs/swagger-ui.css')
+			.set('Accept-Encoding', 'gzip')
+			.expect(200)
+			.expect('Content-Type', /text\/css/);
+
+		expect(res.headers).to.have.property('content-encoding', 'gzip');
+		expect(res.headers).to.have.property('access-control-allow-origin', '*');
+	});
+
+	it('should point the page at the document the REST API serves beside it', async () => {
+		const init = await request
+			.get('/api-docs/swagger-ui-init.js')
+			.expect(200)
+			.expect('Content-Type', /javascript/);
+		expect(init.text).to.include('"url": "../api/docs/json"');
+
+		await request
+			.get('/api/docs/json')
+			.expect(200)
+			.expect('Content-Type', /application\/json/);
+	});
+});
