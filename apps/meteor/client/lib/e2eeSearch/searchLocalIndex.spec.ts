@@ -43,12 +43,12 @@ describe('searchLocalIndex', () => {
 		await backend.open({ userId: 'u1' });
 		const body = Array.from({ length: 20 }, (_, i) => `word${i}`).join(' ');
 		await backend.upsert([{ id: 'm1', rid: 'r1', uid: 'u1', username: 'alice', ts: 1, updatedAt: 1, kind: 'text', body }]);
-		jest.spyOn(backend, 'search');
+		jest.spyOn(backend, 'searchRecentPage');
 
 		await expect(searchLocalIndex(backend, { searchText: body, rid: 'r1', limit: 10 })).resolves.toMatchObject([{ id: 'm1' }]);
 		await expect(searchLocalIndex(backend, { searchText: `word1 ${'x'.repeat(2000)}`, rid: 'r1', limit: 10 })).resolves.toEqual([]);
 
-		const texts = (backend.search as jest.Mock).mock.calls.map(([query]) => query.text as string);
+		const texts = (backend.searchRecentPage as jest.Mock).mock.calls.map(([query]) => query.text as string);
 		expect(texts[0].split(' ')).toHaveLength(16);
 		expect(texts[1]).toHaveLength(1024);
 	});
@@ -309,5 +309,49 @@ describe('searchLocalIndex filters', () => {
 
 		expect(backend.search.mock.calls[0][0]).toMatchObject({ username: 'me' });
 		expect(backend.search.mock.calls[0][0]).not.toHaveProperty('uid');
+	});
+	describe('with the cursor paging of the desktop index', () => {
+		const openBackend = async (count: number, author = { uid: 'u1', username: 'alice' }, ts = (_i: number) => 5) => {
+			const backend = createFakeSearchIndexBackend();
+			await backend.open({ userId: 'u1' });
+			await backend.upsert(
+				Array.from({ length: count }, (_, i) => ({
+					id: `m${i}`,
+					rid: 'r1',
+					...author,
+					ts: ts(i),
+					updatedAt: 1,
+					kind: 'text' as const,
+					body: 'hello',
+				})),
+			);
+			return backend;
+		};
+
+		it('lists every hit of a millisecond that holds more than one page of hits', async () => {
+			const backend = await openBackend(150);
+
+			const hits = await searchLocalIndex(backend, { searchText: 'hello', rid: 'r1', limit: 1000 });
+
+			expect(hits).toHaveLength(150);
+			expect(new Set(hits.map(({ id }) => id)).size).toBe(150);
+		});
+
+		it('reads at most 20 index pages when it filters the hits', async () => {
+			const backend = await openBackend(5000, { uid: 'u-carol', username: 'carol' }, (i) => 5000 - i);
+			const searchRecentPage = jest.spyOn(backend, 'searchRecentPage');
+
+			await expect(searchLocalIndex(backend, { searchText: 'from:bob from:dan', rid: 'r1', limit: 10 })).resolves.toEqual([]);
+			expect(searchRecentPage).toHaveBeenCalledTimes(20);
+		});
+
+		it('uses the time-bound search when the desktop index has no cursor paging', async () => {
+			const backend = await openBackend(3);
+			const legacy: ISearchIndexBackend = { ...backend, searchRecentPage: undefined };
+			const search = jest.spyOn(legacy, 'search');
+
+			await expect(searchLocalIndex(legacy, { searchText: 'hello', rid: 'r1', limit: 10 })).resolves.toHaveLength(3);
+			expect(search).toHaveBeenCalled();
+		});
 	});
 });

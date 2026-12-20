@@ -1,4 +1,4 @@
-import type { E2EESearchHit, ISearchIndexBackend } from '@rocket.chat/desktop-api';
+import type { E2EESearchHit, E2EESearchRecentCursor, E2EESearchRecentQuery, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 
 import { parseLocalSearchQuery } from './parseLocalSearchQuery';
 
@@ -46,6 +46,33 @@ const toIndexText = (text: string): string => {
 	return words.slice(0, MAX_QUERY_WORDS).join(' ').slice(0, MAX_QUERY_LENGTH);
 };
 
+/** Reads the index newest first, each page after the last hit of the one before, so hits that share a time are all listed. */
+const searchByCursor = async (
+	searchRecentPage: NonNullable<ISearchIndexBackend['searchRecentPage']>,
+	query: E2EESearchRecentQuery,
+	{
+		wanted,
+		filtersHits,
+		isKept,
+		signal,
+	}: { wanted: number; filtersHits: boolean; isKept: (hit: E2EESearchHit) => boolean; signal?: AbortSignal },
+): Promise<E2EESearchHit[]> => {
+	const kept: E2EESearchHit[] = [];
+	let cursor: E2EESearchRecentCursor | undefined;
+	for (let pagesRead = 1; ; pagesRead++) {
+		signal?.throwIfAborted();
+		const page = await searchRecentPage({
+			...query,
+			limit: filtersHits ? INDEX_PAGE_LIMIT : Math.min(INDEX_PAGE_LIMIT, wanted - kept.length),
+			...(cursor && { cursor }),
+		});
+		kept.push(...page.hits.filter(isKept));
+		if (!page.nextCursor || kept.length >= wanted || (filtersHits && pagesRead >= MAX_FILTERED_PAGES)) break;
+		cursor = page.nextCursor;
+	}
+	return kept.slice(0, wanted);
+};
+
 /**
  * Searches the local index of decrypted messages in one room, newest first, with no request to the server. The text can
  * carry the filters of the server search, also with no words.
@@ -86,6 +113,20 @@ export const searchLocalIndex = async (
 			(hit.uid !== undefined && uids.has(hit.uid)) ||
 			(hit.username !== undefined && unresolved.has(hit.username.toLowerCase())));
 
+	const query = {
+		text,
+		rid,
+		...(singleUid && { uid: singleUid }),
+		...(singleUsername && { username: singleUsername }),
+		...(from !== undefined && { from }),
+		...(to !== undefined && { to }),
+	};
+
+	if (backend.searchRecentPage) {
+		return searchByCursor(backend.searchRecentPage.bind(backend), query, { wanted, filtersHits, isKept, signal });
+	}
+
+	// Desktop versions without cursor paging page by time only, so a millisecond with more than one page of hits is cut.
 	const kept: E2EESearchHit[] = [];
 	const seen = new Set<string>();
 	let pageTo = to;
@@ -94,13 +135,9 @@ export const searchLocalIndex = async (
 		// After the first page, a full index page: the inclusive time bound reads some hits of the last page again.
 		const pageLimit = filtersHits || !first ? INDEX_PAGE_LIMIT : Math.min(INDEX_PAGE_LIMIT, wanted);
 		const page = await backend.search({
-			text,
-			rid,
+			...query,
 			order: 'recent',
 			limit: pageLimit,
-			...(singleUid && { uid: singleUid }),
-			...(singleUsername && { username: singleUsername }),
-			...(from !== undefined && { from }),
 			...(pageTo !== undefined && { to: pageTo }),
 		});
 
