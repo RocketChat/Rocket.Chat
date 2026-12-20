@@ -442,6 +442,22 @@ describe('createSearchIndexScheduler', () => {
 			expect(roomsOf()).toContain('old');
 		});
 
+		it('removes the rows of a removed room again on the next turn when the index rejected the removal', async () => {
+			const { scheduler, backend, removeRoom, onError, roomsOf } = await setup({ rooms: twoRooms });
+			await backend.upsert([{ id: 'x', rid: 'recent', uid: 'u2', username: 'bob', ts: NOW, updatedAt: NOW, kind: 'text', body: 'secret' }]);
+			removeRoom.mockRejectedValueOnce(new Error('index busy'));
+
+			scheduler.start();
+			await scheduler.removeRoom('recent');
+			expect(onError).toHaveBeenCalledWith(new Error('index busy'));
+			await jest.advanceTimersByTimeAsync(30_000);
+			await scheduler.stop();
+
+			expect(removeRoom).toHaveBeenCalledTimes(2);
+			expect(await backend.search({ text: 'secret' })).toEqual([]);
+			expect(roomsOf()).not.toContain('recent');
+		});
+
 		it('backs off and tries the room again after a 401 (an expired login), and skips no room', async () => {
 			const { scheduler, failures, onError, roomsOf } = await setup({ rooms: twoRooms });
 			failures.push(httpError(401), httpError(401));

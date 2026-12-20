@@ -195,6 +195,9 @@ export const createSearchIndexScheduler = ({
 
 	const backfillDone = new Map<string, boolean>();
 	const removedRooms = new Set<string>();
+	const purging = new Map<string, Promise<void>>();
+	/** Removed rooms whose rows the index failed to remove: they are not indexed again before their removal succeeds. */
+	const purgeFailed = new Set<string>();
 	const skippedRooms = new Set<string>();
 	const catchUpPending = new Set<string>();
 	const catchUpAfterBackfill = new Set<string>();
@@ -316,7 +319,7 @@ export const createSearchIndexScheduler = ({
 		for (const rid of removedRooms) {
 			if (!present.has(rid)) {
 				absentAfterRemoval.add(rid);
-			} else if (absentAfterRemoval.has(rid)) {
+			} else if (absentAfterRemoval.has(rid) && !purgeFailed.has(rid)) {
 				removedRooms.delete(rid);
 				absentAfterRemoval.delete(rid);
 				skippedRooms.delete(rid);
@@ -437,11 +440,27 @@ export const createSearchIndexScheduler = ({
 		// The user left the room: the next refresh that lists it again sees that the user joined it again.
 		if (!getRooms().some((room) => room.rid === rid)) absentAfterRemoval.add(rid);
 		crawler.forgetRoom(rid);
-		try {
-			await backend.removeRoom(rid);
-		} catch (error) {
-			onError(error);
-		}
+		await purge(rid);
+	};
+
+	/** Removes the rows of a removed room. One removal runs per room, and a failed one is tried again at each turn. */
+	const purge = (rid: string): Promise<void> => {
+		const running =
+			purging.get(rid) ??
+			backend
+				.removeRoom(rid)
+				.then(
+					() => {
+						purgeFailed.delete(rid);
+					},
+					(error) => {
+						purgeFailed.add(rid);
+						onError(error);
+					},
+				)
+				.finally(() => purging.delete(rid));
+		purging.set(rid, running);
+		return running;
 	};
 
 	/** Returns how long to wait before the next request. */
@@ -512,6 +531,7 @@ export const createSearchIndexScheduler = ({
 	const runLoop = async (run: number) => {
 		while (run === generation) {
 			try {
+				for (const rid of [...purgeFailed]) await purge(rid);
 				await indexRoomsWithNewKeys();
 				if (run !== generation) return;
 
