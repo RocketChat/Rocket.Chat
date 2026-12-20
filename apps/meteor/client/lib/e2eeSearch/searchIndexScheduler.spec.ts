@@ -747,6 +747,22 @@ describe('createSearchIndexScheduler', () => {
 			scheduler.stop();
 		});
 
+		it('only catches up a room that keeps its rows with encryption off: its deletes leave the index, and it gets no backfill', async () => {
+			const rooms = [{ rid: 'plain', lastActivityAt: NOW, catchUpOnly: true as const }];
+			const { scheduler, backend, server, indexed, requests } = await setup({ rooms, messagesPerRoom: 5 });
+			await backend.setRoomState('plain', { lastUpdate: NOW - HOUR, backfillCursor: `${NOW - 98 * HOUR}`, backfillDone: false });
+			indexed.set('plain-m4', NOW - 96 * HOUR);
+			server.remove('plain-m4');
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(60_000);
+
+			expect(indexed.has('plain-m4')).toBe(false);
+			expect(requests.map(({ params }) => params.type)).toEqual(['UPDATED', 'DELETED']);
+			expect(scheduler.getProgress()).toMatchObject({ rooms: 1, roomsDone: 1 });
+			scheduler.stop();
+		});
+
 		it('catches up only the requested room', async () => {
 			const { scheduler, requests } = await setup({ rooms: twoRooms, messagesPerRoom: 5 });
 

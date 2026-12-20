@@ -71,11 +71,18 @@ type RoomLike = { rid: string; encrypted?: boolean; lm?: Date | string; lastMess
 
 const timeOf = (value: Date | string | undefined): number => (value === undefined ? 0 : new Date(value).getTime() || 0);
 
-/** The encrypted rooms of the user, with the time of their last message, for the crawler. */
-export const toSearchIndexRooms = (subscriptions: Iterable<RoomLike>): SearchIndexRoom[] =>
+/**
+ * The encrypted rooms of the user, with the time of their last message, for the crawler. A `retained` room whose encryption
+ * was turned off stays for its catch-up only, so a message deleted in it leaves the index.
+ */
+export const toSearchIndexRooms = (subscriptions: Iterable<RoomLike>, retained: ReadonlySet<string> = new Set()): SearchIndexRoom[] =>
 	[...subscriptions]
-		.filter((sub) => sub.encrypted === true)
-		.map((sub) => ({ rid: sub.rid, lastActivityAt: timeOf(sub.lm ?? sub.lastMessage?.ts ?? sub.ts) }));
+		.filter((sub) => sub.encrypted === true || retained.has(sub.rid))
+		.map((sub) => ({
+			rid: sub.rid,
+			lastActivityAt: timeOf(sub.lm ?? sub.lastMessage?.ts ?? sub.ts),
+			...(sub.encrypted !== true && { catchUpOnly: true as const }),
+		}));
 
 const AVERAGE_MONTH_MS = (365.25 / 12) * 24 * 60 * 60 * 1000;
 

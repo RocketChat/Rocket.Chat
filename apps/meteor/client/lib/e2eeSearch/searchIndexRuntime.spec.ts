@@ -996,4 +996,20 @@ describe('toSearchIndexRooms', () => {
 			{ rid: 'enc-no-lm', lastActivityAt: 1000 },
 		]);
 	});
+
+	it('keeps an unencrypted room whose rows stay, for its catch-up only', () => {
+		expect(
+			toSearchIndexRooms(
+				[
+					{ rid: 'enc', encrypted: true, lm: new Date(2000) },
+					{ rid: 'turned-off', encrypted: false, lm: new Date(3000) },
+					{ rid: 'plain', encrypted: false, lm: new Date(4000) },
+				],
+				new Set(['enc', 'turned-off']),
+			),
+		).toEqual([
+			{ rid: 'enc', lastActivityAt: 2000 },
+			{ rid: 'turned-off', lastActivityAt: 3000, catchUpOnly: true },
+		]);
+	});
 });
