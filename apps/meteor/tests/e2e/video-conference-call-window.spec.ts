@@ -228,9 +228,10 @@ test.describe('video conference call window', () => {
 	test('should leave no trace when the start preflight is cancelled', async ({ api, page, browser }) => {
 		const { name: channel } = await createSharedChannel(api);
 		const callName = `Meeting in "${channel}"`;
-		const [user2] = await Promise.all([openSessionAs(browser, Users.user2), poHomeChannel.gotoChannel(channel)]);
-
-		const callWindow = await openCallWindow({ page, poHomeChannel });
+		const [user2, callWindow] = await Promise.all([
+			openSessionAs(browser, Users.user2),
+			poHomeChannel.gotoChannel(channel).then(() => openCallWindow({ page, poHomeChannel })),
+		]);
 
 		await test.step('the window opens on a preflight for a conference that does not exist yet', async () => {
 			await expect(callWindow.page).toHaveURL(/\/conference\/new\?.*rid=/);
@@ -313,12 +314,13 @@ test.describe('video conference call window', () => {
 		test('should honour the ring choice on a direct call', async ({ page, browser, request }) => {
 			// Opened before the call and looking at the very room it will be placed in: a ring only reaches a client
 			// that is there to receive it, so a callee opened afterwards would prove nothing by staying quiet.
-			const user2 = await openSessionAs(browser, Users.user2, 'user1');
+			const [user2, callWindow] = await Promise.all([
+				openSessionAs(browser, Users.user2, 'user1'),
+				openCallWindow({ page, poHomeChannel }),
+			]);
 
 			// This DM carries the other tests' calls too, so what the last step waits for is one *more* than this.
 			const conferencesBefore = await user2.poHomeChannel.content.videoConfMessageBlock.count();
-
-			const callWindow = await openCallWindow({ page, poHomeChannel });
 
 			await test.step('the preflight asks, and says what saying yes means', async () => {
 				await expect(callWindow.checkboxRingPeople).toBeChecked();
@@ -365,6 +367,11 @@ test.describe('video conference call window', () => {
 
 			await leaveCallerWindow(request, callWindow);
 		});
+	});
+
+	// The quiet call saves the caller's ring preference in local storage.
+	test.describe(() => {
+		useSerialPage((page) => new HomeChannel(page).gotoDirect('user2'));
 
 		// Qase case 15, and case 42's "the button announces itself".
 		test('should ring only after the caller arrives and let the callee answer through the join preflight', async ({ page, browser }) => {
@@ -378,6 +385,7 @@ test.describe('video conference call window', () => {
 
 			await test.step('the caller is still choosing, so nobody is ringing', async () => {
 				await waitForApp(callWindow.getPreflightHeading('Start conference with user2'), 5000);
+				await expect(callWindow.checkboxRingPeople).toBeChecked();
 				await expect(user2.poHomeChannel.ongoingCalls.btnOngoingCalls).toBeHidden();
 			});
 
@@ -512,8 +520,10 @@ test.describe('video conference call window', () => {
 
 	// Qase cases 12, 27, 30, 41 and 52.
 	test('name a group call, verify its listing and switch panels with persistent chat off', async ({ api, page, browser }) => {
-		await setSettingValueById(api, 'VideoConf_Enable_Persistent_Chat', false);
-		const { name: channel } = await createSharedChannel(api);
+		const [{ name: channel }] = await Promise.all([
+			createSharedChannel(api),
+			setSettingValueById(api, 'VideoConf_Enable_Persistent_Chat', false),
+		]);
 		const callName = `Sprint sync ${faker.string.uuid()}`;
 		const [user2] = await Promise.all([openSessionAs(browser, Users.user2), poHomeChannel.gotoChannel(channel)]);
 
