@@ -39,6 +39,12 @@ API.v1.get(
 	{
 		summary: "Get a Token for Another Homeserver's SFU in a Federated Video Conference",
 		tags: ['Video Conference'],
+		description: `Gets the caller a subscribe-only token for the SFU of another homeserver in a federated call, from that homeserver's token service. Answers 500 when that service does not answer with a token.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.2.0   | Added |`,
 		parameterDescriptions: {
 			callId: 'ID of the federated video conference call.',
 			serverName: 'Server name of the homeserver whose SFU carries the members to watch.',

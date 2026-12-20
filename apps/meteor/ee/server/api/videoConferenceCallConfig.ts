@@ -52,6 +52,13 @@ API.v1.get(
 	{
 		summary: 'Get Video Conference Call Configuration',
 		tags: ['Video Conference'],
+		description: `Returns what a member needs to set their call up.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.2.0   | Answers a \`federation\` block in a federated call: the member's server name, transport and LiveKit identity. |
+| 8.10.0  | Added |`,
 		parameterDescriptions: {
 			callId: 'ID of the video conference call whose configuration is returned.',
 		},

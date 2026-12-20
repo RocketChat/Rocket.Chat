@@ -68,6 +68,12 @@ API.v1.post(
 	{
 		summary: 'Raise or Lower a Hand in a Federated Video Conference',
 		tags: ['Video Conference'],
+		description: `Tells the other servers in a federated call that the caller raised or lowered their hand. Lowering is accepted even while calls in federated rooms are off. Answers 500 when the other servers could not be told.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.2.0   | Added |`,
 		parameterDescriptions: {
 			callId: 'ID of the federated video conference call.',
 			raised: 'Whether the hand goes up or down.',
@@ -87,6 +93,12 @@ API.v1.post(
 	{
 		summary: 'Send a Reaction in a Federated Video Conference',
 		tags: ['Video Conference'],
+		description: `Tells the other servers in a federated call about the caller's reaction. Answers 500 when the other servers could not be told.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.2.0   | Added |`,
 		parameterDescriptions: {
 			callId: 'ID of the federated video conference call.',
 			emoji: 'The emoji to show.',

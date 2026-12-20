@@ -120,8 +120,9 @@ membership (`call.member`), notification and decline types.
   of the conference; an invited user is not. The conference is found through the caller's membership, which must
   still count: the one the ring relates to, or else the caller's latest. The ring is remembered on that membership so
   a local decline can answer it.
-- A failed rebuild is retried, while the rooms that did not fail are kept. Calls turned back on during a catch-up
-  start one more once it ends.
+- The catch-up when calls come on is tried up to three times, waiting longer each time, and keeps the rooms that did
+  not fail. Calls turned back on during a catch-up start one more once it ends. A rebuild that a membership event
+  started is not retried when it fails: it is logged, and the room is rebuilt again on its next membership event.
 
 ## Tokens
 
@@ -196,8 +197,9 @@ They cross homeservers the way Element Call sends them, so Rocket.Chat and Eleme
   and dropped if it arrives over 30 s after it was sent.
 - Mute requests stay Rocket.Chat's own: Element Call has no request to mute someone else. A client acts only on a
   request sent by someone in the call.
-- While calls in federated rooms are off, hands cannot be raised and reactions are not sent, but a raised hand can
-  still be lowered: otherwise other servers would keep showing it. Tokens for other servers' SFUs are refused too.
+- While calls in federated rooms are off, the server tells other servers of no new hand and no reaction, but it still
+  lowers a raised hand: otherwise other servers would keep showing it. Members on this server's SFU still see each
+  other's hands and reactions, which travel over the call itself. Tokens for other servers' SFUs are refused too.
 
 ## Settings
 
@@ -232,7 +234,8 @@ audio and video in calls between them, lives in
   rules still apply, and the server logs a warning at startup. Never set it in production.
 - Mute requests reach only Rocket.Chat clients. A user on two devices has one hand, kept on their latest membership.
 - **Announcements this server can lose track of.** It may still be announcing a member to other servers that it
-  cannot withdraw, until the membership expires (four hours):
+  cannot withdraw, until the membership expires. That is four hours after it was announced, or up to four hours and
+  ten minutes after its last refresh, which adds four hours to an expiry at most ten minutes away:
   - the membership event was sent but recording it failed, so a later leave does not find it;
   - a join, heartbeat or token request was already on its way when the member left or the call ended, and announced
     the member afterwards.
