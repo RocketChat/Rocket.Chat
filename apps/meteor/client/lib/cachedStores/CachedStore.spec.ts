@@ -66,7 +66,12 @@ describe('CachedStore', () => {
 		localStorage.clear();
 	});
 
-	afterEach(cancelPendingSaves);
+	afterEach(async () => {
+		const stores = [...createdStores];
+		cancelPendingSaves();
+		await Promise.all(stores.map((store) => store.clear()));
+		jest.requireMock('../SDKClient').sdk.stream.mockReset().mockReturnValue({ stop: jest.fn() });
+	});
 
 	it('drops records left in memory by a previous session when loading from the server after a cache miss', async () => {
 		const cachedStore = new TestCachedStore();
@@ -187,6 +192,25 @@ describe('CachedStore', () => {
 		expect(cachedStore.useReady.getState()).toBe(false);
 	});
 
+	it('gives a sync removal to handleSyncEvent as the stored record, because the server sends only its _id and _deletedAt', async () => {
+		const removals: TestRecord[] = [];
+		class ListeningCachedStore extends TestCachedStore {
+			protected override handleSyncEvent(action: 'removed' | 'changed', record: TestRecord) {
+				if (action === 'removed') removals.push(record);
+			}
+		}
+		localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
+		mockGetItem.mockResolvedValue({ version: Number.MAX_SAFE_INTEGER, token: 'token', records: [stale], updatedAt: new Date() });
+		mockCall.mockResolvedValue({ update: [], remove: [{ _id: stale._id, _deletedAt: new Date() }] });
+		const cachedStore = new ListeningCachedStore();
+
+		await cachedStore.init();
+		await new Promise((resolve) => setTimeout(resolve, 50));
+
+		expect(removals).toEqual([stale]);
+		expect(recordsOf(cachedStore)).toEqual([]);
+	});
+
 	it('does not release the new session when the release of the old one waited for the first init', async () => {
 		const { sdk } = jest.requireMock('../SDKClient');
 		const stop = jest.fn();
@@ -212,6 +236,71 @@ describe('CachedStore', () => {
 		expect(recordsOf(cachedStore)).toEqual([fresh]);
 		expect(cachedStore.useReady.getState()).toBe(true);
 		expect(stop).not.toHaveBeenCalled();
+	});
+
+	it('does not load from the server for a session that ended while it read the cache', async () => {
+		let finishRead: (data: null) => void = () => undefined;
+		mockGetItem.mockReturnValue(
+			new Promise((resolve) => {
+				finishRead = resolve;
+			}),
+		);
+		const cachedStore = new TestCachedStore();
+
+		const initializing = cachedStore.init();
+		const clearing = cachedStore.clear();
+		finishRead(null);
+		await Promise.all([initializing, clearing]);
+
+		expect(mockCall).not.toHaveBeenCalled();
+	});
+
+	it('stops the listener of the first init when a logout and a login happen while it restores drafts', async () => {
+		const { sdk } = jest.requireMock('../SDKClient');
+		const stopFirst = jest.fn();
+		const stopSecond = jest.fn();
+		sdk.stream.mockReset().mockReturnValueOnce({ stop: stopFirst }).mockReturnValueOnce({ stop: stopSecond });
+		localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
+		mockGetItem.mockResolvedValue({
+			version: Number.MAX_SAFE_INTEGER,
+			token: 'token',
+			updatedAt: new Date(),
+			records: [{ ...fresh, encrypted: true, hadDraft: true }],
+		});
+		mockCall.mockResolvedValue({ update: [], remove: [] });
+		let finishFetch: () => void = () => undefined;
+		const fetching = new Promise<void>((resolve) => {
+			finishFetch = resolve;
+		});
+		const cachedStore = new (class extends TestCachedStore {
+			protected override async restoreOmittedDrafts() {
+				await fetching;
+			}
+		})();
+
+		const first = cachedStore.init();
+		await waitFor(() => expect(sdk.stream).toHaveBeenCalledTimes(1));
+		await cachedStore.clear();
+		const second = cachedStore.init();
+		await waitFor(() => expect(sdk.stream).toHaveBeenCalledTimes(2));
+		finishFetch();
+		await Promise.all([first, second]);
+
+		expect(stopFirst).toHaveBeenCalledTimes(1);
+		expect(stopSecond).not.toHaveBeenCalled();
+	});
+
+	it('stops the listener when the session ends, even if the next init never attaches one', async () => {
+		const { sdk } = jest.requireMock('../SDKClient');
+		const stop = jest.fn();
+		sdk.stream.mockReset().mockReturnValue({ stop });
+		mockCall.mockResolvedValue([fresh]);
+		const cachedStore = new TestCachedStore();
+
+		await cachedStore.init();
+		await cachedStore.clear();
+
+		expect(stop).toHaveBeenCalledTimes(1);
 	});
 
 	it('keeps the records it has when the load fails, instead of blanking the store over a network error', async () => {
@@ -484,12 +573,12 @@ describe('CachedStore', () => {
 			expect(records[0].lastMessage).toEqual(lastMessage);
 		});
 
-		it('never writes the drafts of an encrypted room to the persistent cache, and keeps the drafts of another room', async () => {
+		it('never writes the drafts of an encrypted room to the persistent cache, and keeps the drafts of a plain room', async () => {
 			const cachedStore = new TestCachedStore();
 			const drafts = { draft: 'okapi draft', threadDrafts: { 'thread-1': 'okapi thread draft' } };
 			mockCall.mockResolvedValue([
 				{ ...fresh, encrypted: true, ...drafts },
-				{ ...stale, ...drafts },
+				{ ...stale, encrypted: false, ...drafts },
 			]);
 
 			await cachedStore.init();
@@ -502,6 +591,18 @@ describe('CachedStore', () => {
 			expect(records[1]).not.toHaveProperty('hadDraft');
 			// The drafts stay in memory for the composer.
 			expect(recordsOf(cachedStore)[0]).toMatchObject(drafts);
+		});
+
+		it('treats a room whose encryption is not known yet as encrypted, so its draft never reaches the disk', async () => {
+			const cachedStore = new TestCachedStore();
+			mockCall.mockResolvedValue([{ ...fresh, draft: 'okapi draft' }]);
+
+			await cachedStore.init();
+			const records = await savedRecords();
+
+			expect(JSON.stringify(records)).not.toContain('okapi');
+			expect(records[0]).toHaveProperty('hadDraft', true);
+			expect(recordsOf(cachedStore)[0]).toHaveProperty('draft', 'okapi draft');
 		});
 
 		it('removes the drafts of an encrypted room from a cache that an old client left on disk', async () => {
@@ -548,6 +649,112 @@ describe('CachedStore', () => {
 			expect(mockCall.mock.calls).toEqual([['subscriptions/get', expect.any(Date)]]);
 			expect(restored).toEqual([[{ ...fresh, encrypted: true, hadDraft: true }]]);
 			expect(cachedStore.store.getState().get(fresh._id)).toEqual({ ...fresh, encrypted: true, draft: 'okapi draft' });
+		});
+
+		it('tries again to restore the drafts that a failed request left out, after the next successful sync', async () => {
+			let attempts = 0;
+			localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
+			mockGetItem.mockResolvedValue({
+				version: Number.MAX_SAFE_INTEGER,
+				token: 'token',
+				updatedAt: new Date(),
+				records: [{ ...fresh, encrypted: true, hadDraft: true }],
+			});
+			mockCall.mockResolvedValue({ update: [], remove: [] });
+			const cachedStore = new (class extends TestCachedStore {
+				protected override async restoreOmittedDrafts() {
+					attempts++;
+					if (attempts > 1) {
+						this.restoreDraft(fresh._id, { draft: 'okapi draft' } as Partial<TestRecord>);
+					}
+				}
+			})();
+
+			await cachedStore.init();
+
+			await waitFor(() => expect(cachedStore.store.getState().get(fresh._id)).toEqual({ ...fresh, encrypted: true, draft: 'okapi draft' }));
+			expect(attempts).toBe(2);
+		});
+
+		describe('when the requests for the drafts keep failing and no sync follows', () => {
+			const arrangeFailing = () => {
+				localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
+				mockGetItem.mockResolvedValue({
+					version: Number.MAX_SAFE_INTEGER,
+					token: 'token',
+					updatedAt: new Date(),
+					records: [{ ...fresh, encrypted: true, hadDraft: true }],
+				});
+				mockCall.mockResolvedValue({ update: [], remove: [] });
+				const attempts = { count: 0, succeedAt: Infinity };
+				const cachedStore = new (class extends TestCachedStore {
+					protected override async restoreOmittedDrafts() {
+						attempts.count++;
+						if (attempts.count >= attempts.succeedAt) {
+							this.restoreDraft(fresh._id, { draft: 'okapi draft' } as Partial<TestRecord>);
+						}
+					}
+				})();
+				// The sync that follows a cache load would also retry: this case is about the backoff alone.
+				(cachedStore as unknown as { trySync(): void }).trySync = () => undefined;
+				return { cachedStore, attempts };
+			};
+
+			it('retries after 5 s, 30 s and 120 s, then stops and keeps the mark', async () => {
+				jest.useFakeTimers();
+				try {
+					const { cachedStore, attempts } = arrangeFailing();
+
+					await cachedStore.init();
+					expect(attempts.count).toBe(1);
+
+					await jest.advanceTimersByTimeAsync(5000);
+					expect(attempts.count).toBe(2);
+					await jest.advanceTimersByTimeAsync(30000);
+					expect(attempts.count).toBe(3);
+					await jest.advanceTimersByTimeAsync(120000);
+					expect(attempts.count).toBe(4);
+					await jest.advanceTimersByTimeAsync(600000);
+
+					expect(attempts.count).toBe(4);
+					expect(cachedStore.store.getState().get(fresh._id)).toHaveProperty('hadDraft', true);
+				} finally {
+					jest.useRealTimers();
+				}
+			});
+
+			it('stops retrying once a retry restores the draft', async () => {
+				jest.useFakeTimers();
+				try {
+					const { cachedStore, attempts } = arrangeFailing();
+					attempts.succeedAt = 2;
+
+					await cachedStore.init();
+					await jest.advanceTimersByTimeAsync(5000 + 30000 + 120000);
+
+					expect(attempts.count).toBe(2);
+					expect(cachedStore.store.getState().get(fresh._id)).toHaveProperty('draft', 'okapi draft');
+				} finally {
+					jest.useRealTimers();
+				}
+			});
+
+			it('cancels the pending retries when the session ends', async () => {
+				jest.useFakeTimers();
+				try {
+					const { cachedStore, attempts } = arrangeFailing();
+
+					await cachedStore.init();
+					expect(jest.getTimerCount()).toBeGreaterThan(0);
+					await cachedStore.clear();
+					expect(jest.getTimerCount()).toBe(0);
+					await jest.advanceTimersByTimeAsync(200000);
+
+					expect(attempts.count).toBe(1);
+				} finally {
+					jest.useRealTimers();
+				}
+			});
 		});
 
 		describe('while the drafts that the cache left out are being fetched', () => {

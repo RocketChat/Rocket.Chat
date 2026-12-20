@@ -3,11 +3,12 @@ import { DEFAULT_SLA_CONFIG, isRoomNativeFederated, LivechatPriorityWeight } fro
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
 import { PrivateCachedStore } from '../lib/cachedStores/CachedStore';
+import { subscriptionRemovals } from '../lib/e2eeSearch/subscriptionRemovals';
 import { sdk } from '../lib/SDKClient';
 import { Rooms, Subscriptions } from '../stores';
 
 const mapRoomFields = (room: IRoom | undefined) => ({
-	encrypted: room?.encrypted,
+	encrypted: room === undefined ? undefined : !!room.encrypted,
 	description: room?.description,
 	cl: room?.cl,
 	topic: room?.topic,
@@ -83,6 +84,11 @@ class SubscriptionsCachedStore extends PrivateCachedStore<SubscriptionWithRoom, 
 
 			lm: subscription.lr ? new Date(Math.max(subscription.lr.getTime(), lastRoomUpdate?.getTime() || 0)) : lastRoomUpdate,
 		};
+	}
+
+	// Publishes the rooms of the subscriptions that a sync removed.
+	protected override handleSyncEvent(action: 'removed' | 'changed', record: SubscriptionWithRoom): void {
+		if (action === 'removed' && record.rid) subscriptionRemovals.emit('removed', { rid: record.rid });
 	}
 
 	// One request for all rooms: the server limits each route to a few calls per minute, and a user can have many drafts.
