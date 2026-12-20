@@ -82,7 +82,8 @@ of a federated room.
   or declining a call, and adding people to it (`video-conference.add-participants`), refuse anyone who is not
   (`error-videoconf-federation-non-member`); an add refuses the whole request, and an invitation to the room is not
   enough. A ring from another server rings only this server's users joined to the room. A direct call's other side
-  is the DM's other member, and is put on the roster as in any direct call.
+  is the DM's other member, and is put on the roster as in any direct call. The call window offers no "Add people" in
+  a federated call: the people its picker offers are the ones outside the room.
 - Since the call message stays here, the call's chat is the **room**, never a thread off that message, whatever
   `VideoConf_Persistent_Chat_Mode` says. A federated call gets no discussion either: a discussion would exist only on
   this server, so sharing the chat by moving it to one is refused (`error-videoconf-federated-discussion`).
@@ -243,6 +244,9 @@ They cross homeservers the way Element Call sends them, so Rocket.Chat and Eleme
 | `Federation_Service_MatrixRTC_Enabled` | Allows calls in federated rooms. Public, so the call button can follow it. The federation SDK's sticky events stay off: nothing here needs them. |
 
 LiveKit must be configured as for any native call ([native-video-conference](../native-video-conference/README.md)).
+Closing a call's room goes through LiveKit's server API at `VideoConf_LiveKit_Api_Url`, or, when it is empty, at
+`VideoConf_LiveKit_Url` over HTTP(S). Set it when this server cannot reach LiveKit at the address browsers use, such
+as in Docker, where that address is often the container's own localhost; otherwise every close fails and is logged.
 
 A local environment with two Rocket.Chat servers, Synapse and Element, each with its own LiveKit, and a check of
 audio and video in calls between them, lives in

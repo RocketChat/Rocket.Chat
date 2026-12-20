@@ -255,6 +255,21 @@ describe('where the chat lives', () => {
 				.build(),
 		});
 
+	it('lets people be added to a call outside a federated room', async () => {
+		const { result } = renderWithChatSettings({ enabled: true, mode: 'main_room', providerSupport: true });
+
+		await waitFor(() => expect(result.current.room.rid).toBe('room-id'));
+		expect(result.current.call.canAddPeople).toBe(true);
+	});
+
+	// A federated call takes only the room's members, who can already join.
+	it('lets nobody be added to a federated call', async () => {
+		const { result } = renderWithChatSettings({ enabled: true, mode: 'main_room', providerSupport: true, federated: true });
+
+		await waitFor(() => expect(result.current.room.rid).toBe('room-id'));
+		expect(result.current.call.canAddPeople).toBe(false);
+	});
+
 	it('is the call message thread when the server would put it there', async () => {
 		const { result } = renderWithChatSettings({ enabled: true, mode: 'thread', providerSupport: true });
 

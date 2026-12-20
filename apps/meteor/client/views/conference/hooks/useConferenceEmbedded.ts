@@ -87,6 +87,8 @@ const describeCall = (
 		 * named after the other person, per viewer.
 		 */
 		canRename: info?.type === 'videoconference' && info.createdBy._id === uid,
+		/** A federated call takes only the room's members, who can already join, so there is nobody to add. */
+		canAddPeople: !info?.federation,
 		/** Which devices the provider can actually be told about, which is all the preflight offers. */
 		capabilities: info?.capabilities ?? {},
 		/**
