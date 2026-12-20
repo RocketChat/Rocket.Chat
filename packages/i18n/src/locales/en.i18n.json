@@ -2884,6 +2884,7 @@
   "error-videoconf-federated-token-failed": "Could not connect to the participants on another server.",
   "error-videoconf-federation-disabled": "Video calls are not enabled for federated rooms on this workspace.",
   "error-videoconf-federation-failed": "Could not join this call on the other servers in this room.",
+  "error-videoconf-federation-non-member": "Only people who have joined this federated room can be in its calls.",
   "error-videoconf-federation-requires-livekit": "Video calls in federated rooms need LiveKit as the video conference provider.",
   "error-videoconf-federation-room-not-ready": "This federated room is not ready for calls yet. Try again in a moment.",
   "error-videoconf-invalid-call": "This call does not exist.",

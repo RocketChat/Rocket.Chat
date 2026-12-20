@@ -232,6 +232,9 @@ const FederationMatrixMock = {
 const sendMessageStub = sinon.stub().resolves({ _id: 'msg1' });
 const broadcastStub = sinon.stub().resolves();
 
+/** Everyone is joined to the room, unless a test says otherwise. */
+const SubscriptionsCountMock = sinon.stub().resolves(1);
+
 let VideoConfService: ReturnType<typeof createService>;
 
 let activeProvider = 'livekit';
@@ -250,6 +253,7 @@ describe('VideoConfService: conferences in federated rooms', () => {
 				Rooms: { findOneById: sinon.stub().callsFake(async () => room) },
 				Subscriptions: {
 					findByRoomId: sinon.stub().returns({ toArray: async () => [] }),
+					countByRoomIdAndUserId: SubscriptionsCountMock,
 					findByRoomIdAndNotUserId: sinon.stub().returns({ toArray: async () => [], forEach: async () => undefined }),
 				},
 			},
@@ -286,6 +290,8 @@ describe('VideoConfService: conferences in federated rooms', () => {
 		activeProvider = 'livekit';
 		providerCapabilities.current = { embedded: true };
 		settingValues.Federation_Service_MatrixRTC_Enabled = true;
+		SubscriptionsCountMock.reset();
+		SubscriptionsCountMock.resolves(1);
 		resetAll(
 			...Object.values(VideoConferenceModelMock),
 			...Object.values(MatrixRTCMembershipsMock),
@@ -330,6 +336,15 @@ describe('VideoConfService: conferences in federated rooms', () => {
 			await Promise.all([service.start('alice', 'room1', {}), service.start('alice', 'room1', {})]);
 
 			expect(VideoConferenceModelMock.createGroup.calledOnce).to.be.true;
+		});
+
+		it('refuses someone not joined to the room, starting nothing', async () => {
+			SubscriptionsCountMock.resolves(0);
+
+			await expect(service.start('alice', 'room1', {})).to.be.rejectedWith('error-videoconf-federation-non-member');
+
+			expect(SubscriptionsCountMock.calledWith('room1', 'alice')).to.be.true;
+			expect(VideoConferenceModelMock.createGroup.called).to.be.false;
 		});
 
 		it('refuses while federated calls are off', async () => {
@@ -807,6 +822,21 @@ describe('VideoConfService: conferences in federated rooms', () => {
 			await service.ringMember('alice', 'call1', 'bob');
 
 			expect(FederationMatrixMock.notifyRTCSession.called).to.be.false;
+		});
+
+		// A ring from another server can name anyone; only the room's members can be in its call.
+		it('rings nobody here who is not joined to the room', async () => {
+			fixture = buildDirectCall([buildMember({ _id: 'bob', federation: bobFederation })], {
+				providerName: 'livekit',
+				createdBy: { _id: 'bob', username: '@bob:remote.example.org', name: '@bob:remote.example.org' },
+				federation: session,
+			});
+			SubscriptionsCountMock.resolves(0);
+
+			await service.ringFromFederation('call1', 'bob', ['alice']);
+
+			expect(member('alice')).to.be.undefined;
+			expect(rings()).to.deep.equal([]);
 		});
 
 		it('rings the users here a member of another server calls, as any ring does', async () => {

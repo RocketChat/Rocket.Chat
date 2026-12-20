@@ -144,6 +144,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		return wrapExceptions(async () => {
 			const providerName = await this.getValidatedProvider();
 			const federation = await this.getSessionForNewCall(rid, providerName);
+			await this.requireJoinedToFederatedRoom({ rid, federation }, [caller]);
 
 			const startCall = async () => {
 				const initialData = await this.getTypeForNewVideoConference(rid, Boolean(allowRinging));
@@ -898,7 +899,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		// call leaves a history entry. Only where the ring waits for the caller: a callee rung at creation has
 		// always entered `users` by answering, and doing it earlier rewrites the history clients build from it.
 		if (this.runsInOurCallWindow(providerName)) {
-			await this.addAbsentMember(callId, calleeId);
+			await this.addAbsentMember({ _id: callId, rid }, calleeId);
 		}
 
 		await this.maybeCreateDiscussion(callId, user);
@@ -1301,6 +1302,8 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		// so for those a join must do what it always did: record the member, and nothing else.
 		const isEmbedded = this.isEmbeddedProvider(call.providerName);
 
+		await this.requireJoinedToFederatedRoom(call, [_id]);
+
 		// A user is in one call at a time, and this is where that becomes true rather than hoped for. A window that
 		// dies without reporting its departure — a crash, a killed tab — otherwise leaves its user counted as
 		// present forever, which both misreports them and keeps a finished call listed as occupied.
@@ -1367,7 +1370,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		usernames: NonNullable<IUser['username']>[],
 		{ ring = true }: { ring?: boolean } = {},
 	): Promise<IUser['_id'][]> {
-		const call = await VideoConferenceModel.findOneById(callId, { projection: { rid: 1, users: 1, endedAt: 1 } });
+		const call = await VideoConferenceModel.findOneById(callId, { projection: { rid: 1, users: 1, endedAt: 1, federation: 1 } });
 		if (!call) {
 			throw new Error('invalid-video-conference');
 		}
@@ -1382,6 +1385,12 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			{ username: { $in: usernames } },
 			{ projection: { username: 1, name: 1, avatarETag: 1 } },
 		).toArray();
+
+		// All or nobody: a request that adds some of the people asked for reads as having added them all.
+		await this.requireJoinedToFederatedRoom(
+			call,
+			users.filter(({ _id }) => !call.users.some((member) => member._id === _id)).map(({ _id }) => _id),
+		);
 
 		const added: IUser['_id'][] = [];
 		const ts = new Date();
@@ -1423,8 +1432,11 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			throw new Error('invalid-video-conference');
 		}
 
-		if (!call.users.some(({ _id }) => _id === uid) && !(await this.addAbsentMember(callId, uid))) {
-			throw new Error('invalid-user');
+		if (!call.users.some(({ _id }) => _id === uid)) {
+			await this.requireJoinedToFederatedRoom(call, [uid]);
+			if (!(await this.addAbsentMember(call, uid))) {
+				throw new Error('invalid-user');
+			}
 		}
 
 		await VideoConferenceModel.setUserDeclinedById(callId, uid);
@@ -1479,16 +1491,39 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 	 *
 	 * A person has to exist on the call before an answer, a decline or a history row can be recorded for them.
 	 */
-	private async addAbsentMember(callId: VideoConference['_id'], uid: IUser['_id']): Promise<boolean> {
+	private async addAbsentMember(call: Pick<VideoConference, '_id' | 'rid' | 'federation'>, uid: IUser['_id']): Promise<boolean> {
 		const user = await Users.findOneById<Required<Pick<IUser, '_id' | 'username' | 'name' | 'avatarETag'>>>(uid, {
 			projection: { username: 1, name: 1, avatarETag: 1 },
 		});
-		if (!user) {
+		if (!user || (call.federation && !(await this.isJoinedToRoom(call.rid, uid)))) {
 			return false;
 		}
 
-		await VideoConferenceModel.addMemberById(callId, user);
+		await VideoConferenceModel.addMemberById(call._id, user);
 		return true;
+	}
+
+	private async isJoinedToRoom(rid: IRoom['_id'], uid: IUser['_id']): Promise<boolean> {
+		// Invitations do not count: an invited user has no part in the room's session until they accept.
+		return (await Subscriptions.countByRoomIdAndUserId(rid, uid)) > 0;
+	}
+
+	/**
+	 * Refuses anyone not joined to a federated call's room: being in its call means being in the room's MatrixRTC
+	 * session, which only the room's members can announce themselves in or be given media for.
+	 */
+	private async requireJoinedToFederatedRoom(
+		{ rid, federation }: Pick<VideoConference, 'rid' | 'federation'>,
+		uids: IUser['_id'][],
+	): Promise<void> {
+		if (!federation || !uids.length) {
+			return;
+		}
+
+		const joined = await Promise.all(uids.map((uid) => this.isJoinedToRoom(rid, uid)));
+		if (joined.includes(false)) {
+			throw new Error('error-videoconf-federation-non-member');
+		}
 	}
 
 	private async leaveOtherCalls(callId: VideoConference['_id'], uid: IUser['_id']): Promise<void> {
@@ -1634,7 +1669,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		const ringable: IUser['_id'][] = [];
 		for (const uid of uids) {
 			const member = call.users.find(({ _id }) => _id === uid);
-			if (member ? canRingConferenceMember(member) : await this.addAbsentMember(callId, uid)) {
+			if (member ? canRingConferenceMember(member) : await this.addAbsentMember(call, uid)) {
 				ringable.push(uid);
 			}
 		}

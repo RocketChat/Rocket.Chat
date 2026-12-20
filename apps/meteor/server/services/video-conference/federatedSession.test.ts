@@ -71,6 +71,9 @@ const FederationMatrixMock = {
 
 const broadcastStub = sinon.stub().resolves();
 
+/** Everyone is joined to the room, unless a test says otherwise. */
+const SubscriptionsCountMock = sinon.stub().resolves(1);
+
 let VideoConfService: ReturnType<typeof createService>;
 
 const conferenceUpdates = (): unknown[] => broadcastStub.args.filter(([channel]) => channel === 'video-conference.updated');
@@ -85,6 +88,7 @@ describe('VideoConfService: this server members in a federated conference', () =
 				MatrixRTCMemberships: MatrixRTCMembershipsMock,
 				Subscriptions: {
 					findByRoomId: sinon.stub().returns({ toArray: async () => [] }),
+					countByRoomIdAndUserId: SubscriptionsCountMock,
 					findByRoomIdAndNotUserId: sinon.stub().returns({ toArray: async () => [], forEach: async () => undefined }),
 				},
 			},
@@ -109,6 +113,8 @@ describe('VideoConfService: this server members in a federated conference', () =
 			FederationMatrixMock.leaveRTCSession,
 			broadcastStub,
 		);
+		SubscriptionsCountMock.reset();
+		SubscriptionsCountMock.resolves(1);
 		FederationMatrixMock.joinRTCSession.resetBehavior();
 		FederationMatrixMock.joinRTCSession.resolves();
 		VideoConferenceModelMock.setMemberFederationById.resolves({ modifiedCount: 1 });
@@ -174,6 +180,28 @@ describe('VideoConfService: this server members in a federated conference', () =
 
 			expect(VideoConferenceModelMock.setUserJoinedById.called).to.be.false;
 			expect(FederationMatrixMock.joinRTCSession.called).to.be.false;
+		});
+
+		// Only the room's members can be in its MatrixRTC session; a member of a public room who never joined it cannot.
+		it('refuses someone not joined to the room, putting nobody on the roster', async () => {
+			fixture = buildGroupCall([], { providerName: 'livekit', federation: session });
+			SubscriptionsCountMock.resolves(0);
+
+			await expect(service.addUser('call1', 'joiner')).to.be.rejectedWith('error-videoconf-federation-non-member');
+
+			expect(SubscriptionsCountMock.calledWith(fixture.rid, 'joiner')).to.be.true;
+			expect(VideoConferenceModelMock.addMemberById.called).to.be.false;
+			expect(FederationMatrixMock.joinRTCSession.called).to.be.false;
+		});
+
+		it('lets someone outside the room join a call that is not federated, as before', async () => {
+			fixture = buildGroupCall([], { providerName: 'livekit' });
+			SubscriptionsCountMock.resolves(0);
+
+			await service.addUser('call1', 'joiner');
+
+			expect(VideoConferenceModelMock.addMemberById.calledOnce).to.be.true;
+			expect(SubscriptionsCountMock.called).to.be.false;
 		});
 
 		it('announces nothing for a conference outside a federated room', async () => {

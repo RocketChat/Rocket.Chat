@@ -167,7 +167,10 @@ export const createService = ({
 		Users: { findOneById: sinon.stub().resolves(null) },
 		Rooms: { findOneById: sinon.stub().resolves(null) },
 		Messages: { setBlocksById: sinon.stub().resolves() },
-		Subscriptions: { findByRoomId: sinon.stub().returns({ toArray: sinon.stub().resolves([]) }) },
+		Subscriptions: {
+			findByRoomId: sinon.stub().returns({ toArray: sinon.stub().resolves([]) }),
+			countByRoomIdAndUserId: sinon.stub().resolves(1),
+		},
 		MatrixRTCMemberships: { findLocalByCallId: sinon.stub().returns({ toArray: sinon.stub().resolves([]) }) },
 		...models,
 	};
