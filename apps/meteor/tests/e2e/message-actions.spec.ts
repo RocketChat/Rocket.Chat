@@ -5,7 +5,7 @@ import { CreateNewDiscussionModal } from './page-objects/fragments';
 import { createTargetChannelAndReturnFullRoom, createTargetTeam, getPermissionRoles, sendMessage } from './utils';
 import { setUserPreferences } from './utils/setUserPreferences';
 import type { BaseTest } from './utils/test';
-import { expect, test } from './utils/test';
+import { expect, test, useSerialPage } from './utils/test';
 
 test.use({ storageState: Users.admin.state });
 test.describe.serial('message-actions', () => {
@@ -34,7 +34,11 @@ test.describe.serial('message-actions', () => {
 		forwardTeam = team;
 	});
 	const seedMessage = async (api: BaseTest['api'], text: string) => {
-		const [id] = await Promise.all([sendMessage(api, targetChannelId, text), poHomeChannel.gotoChannel(targetChannel)]);
+		const inChannel = await poHomeChannel.content.getRoomById(targetChannelId).isVisible();
+		const [id] = await Promise.all([
+			sendMessage(api, targetChannelId, text),
+			inChannel ? undefined : poHomeChannel.gotoChannel(targetChannel),
+		]);
 		await expect(poHomeChannel.content.getMessageById(id)).toBeVisible();
 	};
 
@@ -42,79 +46,83 @@ test.describe.serial('message-actions', () => {
 		poHomeChannel = new HomeChannel(page);
 	});
 
-	test('reply and toggle following with the thread open and closed', async ({ api, page }) => {
-		await seedMessage(api, 'this is a message for reply');
-		await poHomeChannel.content.openReplyInThread();
-		await poHomeChannel.threadComposer.inputMessage.fill('this is a reply message');
-		await page.keyboard.press('Enter');
-		await expect(poHomeChannel.content.lastUserThreadMessage).toHaveText('this is a reply message');
+	test.describe(() => {
+		useSerialPage((page) => new HomeChannel(page).gotoChannel(targetChannel));
 
-		const message = poHomeChannel.content.lastUserMessage;
-		const following = message.getByRole('button', { name: 'Following' });
-		const notFollowing = message.getByRole('button', { name: 'Not following' });
+		test('reply and toggle following with the thread open and closed', async ({ api, page }) => {
+			await seedMessage(api, 'this is a message for reply');
+			await poHomeChannel.content.openReplyInThread();
+			await poHomeChannel.threadComposer.inputMessage.fill('this is a reply message');
+			await page.keyboard.press('Enter');
+			await expect(poHomeChannel.content.lastUserThreadMessage).toHaveText('this is a reply message');
 
-		const toggleFollowing = async () => {
-			await expect(following).toBeVisible();
-			await following.click();
-			await expect(notFollowing).toBeVisible();
-			await notFollowing.click();
-			await expect(following).toBeVisible();
-		};
+			const message = poHomeChannel.content.lastUserMessage;
+			const following = message.getByRole('button', { name: 'Following' });
+			const notFollowing = message.getByRole('button', { name: 'Not following' });
 
-		await test.step('unfollow and follow with the thread open', toggleFollowing);
-		await poHomeChannel.btnContextualbarClose.click();
-		await expect(poHomeChannel.btnContextualbarClose).toBeHidden();
-		await test.step('unfollow and follow with the thread closed', toggleFollowing);
-	});
+			const toggleFollowing = async () => {
+				await expect(following).toBeVisible();
+				await following.click();
+				await expect(notFollowing).toBeVisible();
+				await notFollowing.click();
+				await expect(following).toBeVisible();
+			};
 
-	test('edit a message and delete the edited version', async ({ api, page }) => {
-		await seedMessage(api, 'This is a message to edit');
-		await poHomeChannel.content.openLastMessageMenu();
-		await page.locator('role=menuitem[name="Edit"]').click();
-		await page.locator('[name="msg"]').fill('this message was edited');
-		await page.keyboard.press('Enter');
+			await test.step('unfollow and follow with the thread open', toggleFollowing);
+			await poHomeChannel.btnContextualbarClose.click();
+			await expect(poHomeChannel.btnContextualbarClose).toBeHidden();
+			await test.step('unfollow and follow with the thread closed', toggleFollowing);
+		});
 
-		await poHomeChannel.content.scrollToMessage(poHomeChannel.content.getMessageByText('this message was edited'), 'down');
-		await expect(poHomeChannel.content.lastUserMessageBody).toHaveText('this message was edited');
+		test('edit a message and delete the edited version', async ({ api, page }) => {
+			await seedMessage(api, 'This is a message to edit');
+			await poHomeChannel.content.openLastMessageMenu();
+			await page.locator('role=menuitem[name="Edit"]').click();
+			await page.locator('[name="msg"]').fill('this message was edited');
+			await page.keyboard.press('Enter');
 
-		const messageToDelete = poHomeChannel.content.getMessageByText('this message was edited');
-		await expect(messageToDelete).toBeVisible();
-		await poHomeChannel.content.deleteLastMessage();
+			await poHomeChannel.content.scrollToMessage(poHomeChannel.content.getMessageByText('this message was edited'), 'down');
+			await expect(poHomeChannel.content.lastUserMessageBody).toHaveText('this message was edited');
 
-		await expect(messageToDelete).toHaveCount(0);
-	});
+			const messageToDelete = poHomeChannel.content.getMessageByText('this message was edited');
+			await expect(messageToDelete).toBeVisible();
+			await poHomeChannel.content.deleteLastMessage();
 
-	test('expect quote the message', async ({ api, page }) => {
-		const message = `Message for quote - ${Date.now()}`;
+			await expect(messageToDelete).toHaveCount(0);
+		});
 
-		await seedMessage(api, message);
-		await poHomeChannel.content.lastUserMessage.hover();
-		await poHomeChannel.content.lastUserMessage.getByRole('button', { name: 'Quote' }).click();
-		await page.locator('[name="msg"]').fill('this is a quote message');
-		await page.keyboard.press('Enter');
+		test('expect quote the message', async ({ api, page }) => {
+			const message = `Message for quote - ${Date.now()}`;
 
-		await poHomeChannel.content.scrollToMessage(poHomeChannel.content.getMessageByText(message), 'down');
-		await expect(poHomeChannel.content.lastMessageTextAttachmentEqualsText).toHaveText(message);
-	});
+			await seedMessage(api, message);
+			await poHomeChannel.content.lastUserMessage.hover();
+			await poHomeChannel.content.lastUserMessage.getByRole('button', { name: 'Quote' }).click();
+			await page.locator('[name="msg"]').fill('this is a quote message');
+			await page.keyboard.press('Enter');
 
-	test('expect create a discussion from message', async ({ api, page }) => {
-		const message = `Message for discussion - ${Date.now()}`;
-		const discussionName = `Discussion Name - ${Date.now()}`;
+			await poHomeChannel.content.scrollToMessage(poHomeChannel.content.getMessageByText(message), 'down');
+			await expect(poHomeChannel.content.lastMessageTextAttachmentEqualsText).toHaveText(message);
+		});
 
-		await seedMessage(api, message);
-		await poHomeChannel.content.openLastMessageMenu();
-		await page.locator('role=menuitem[name="Start a discussion"]').click();
-		const createDiscussionModal = new CreateNewDiscussionModal(page);
-		const createButton = createDiscussionModal.btnCreate;
-		// Name should be prefilled thus making the create button enabled
-		await expect(createButton).not.toBeDisabled();
-		await createDiscussionModal.inputName.fill(discussionName);
-		await createButton.click();
-		await expect(page.locator('header h1')).toHaveText(discussionName);
-		await poHomeChannel.navbar.openChat(targetChannel);
-		// Should fail if more than one discussion has been created
-		await poHomeChannel.content.scrollToMessage(poHomeChannel.content.getMessageByText(message), 'down');
-		await expect(poHomeChannel.content.getMessageByText(discussionName)).toHaveCount(1);
+		test('expect create a discussion from message', async ({ api, page }) => {
+			const message = `Message for discussion - ${Date.now()}`;
+			const discussionName = `Discussion Name - ${Date.now()}`;
+
+			await seedMessage(api, message);
+			await poHomeChannel.content.openLastMessageMenu();
+			await page.locator('role=menuitem[name="Start a discussion"]').click();
+			const createDiscussionModal = new CreateNewDiscussionModal(page);
+			const createButton = createDiscussionModal.btnCreate;
+			// Name should be prefilled thus making the create button enabled
+			await expect(createButton).not.toBeDisabled();
+			await createDiscussionModal.inputName.fill(discussionName);
+			await createButton.click();
+			await expect(page.locator('header h1')).toHaveText(discussionName);
+			await poHomeChannel.navbar.openChat(targetChannel);
+			// Should fail if more than one discussion has been created
+			await poHomeChannel.content.scrollToMessage(poHomeChannel.content.getMessageByText(message), 'down');
+			await expect(poHomeChannel.content.getMessageByText(discussionName)).toHaveCount(1);
+		});
 	});
 
 	test('copy a message and its link, then star it and check the starred list', async ({ api, page, context }) => {
