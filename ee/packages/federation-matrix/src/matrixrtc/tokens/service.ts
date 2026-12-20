@@ -4,7 +4,7 @@ import { Logger } from '@rocket.chat/logger';
 
 import { isMatrixRTCEnabled } from '../config';
 import { MATRIXRTC_ROOM_CALL_SLOT_ID, legacyLiveKitIdentityFor, liveKitRoomAliasFor, sfuGetLiveKitIdentityFor } from '../derive';
-import { getOpenIdTokenSubject, issueOpenIdToken } from '../openid';
+import { issueOpenIdToken } from '../openid';
 import type { Fields } from './body';
 import { fieldsOf, hasText } from './body';
 import { MatrixRTCTokenError } from './errors';
@@ -88,10 +88,6 @@ async function lookUpOpenIdSubject({
 	access_token: accessToken,
 	matrix_server_name: serverName,
 }: OpenIdToken): Promise<string | undefined> {
-	if (serverName === federationSDK.getConfig('serverName')) {
-		return getOpenIdTokenSubject(accessToken);
-	}
-
 	try {
 		// Userinfo needs no signature; the signed request is what reaches a homeserver through the SDK's discovery.
 		const response = await federationSDK.makeSignedRequest({
@@ -112,6 +108,24 @@ async function lookUpOpenIdSubject({
 const unauthorized = () => new MatrixRTCTokenError(401, 'M_UNAUTHORIZED', 'The request could not be authorised.');
 
 const notJoined = () => new MatrixRTCTokenError(403, 'M_FORBIDDEN', 'The requesting user is not a member of the room');
+
+/**
+ * Refuses an OpenID token this server issued. This server's own users get their tokens from it directly and never
+ * through this service, so such a token can only be one this server handed another homeserver's token service for
+ * a call there, presented back here for a call it was not given for.
+ */
+function refuseOwnToken({ matrix_server_name: serverName }: OpenIdToken): void {
+	if (serverName.toLowerCase() === String(federationSDK.getConfig('serverName')).toLowerCase()) {
+		throw new MatrixRTCTokenError(403, 'M_FORBIDDEN', 'This server does not accept OpenID tokens it issued');
+	}
+}
+
+/** Only the room-wide call is run here, so only its SFU room is ever handed out. */
+function requireRoomCall(slotId: string): void {
+	if (slotId !== MATRIXRTC_ROOM_CALL_SLOT_ID) {
+		throw new MatrixRTCTokenError(403, 'M_FORBIDDEN', 'This server only runs the room-wide call');
+	}
+}
 
 /**
  * Refuses, before any other server is asked about the token, a request whose token could only come from a homeserver
@@ -178,6 +192,8 @@ async function grantToJoinedUser(
 export async function grantServiceToken(body: unknown): Promise<{ url: string; jwt: string }> {
 	const request = parseServiceTokenRequest(body);
 	const sfu = requireOwnSFU();
+	refuseOwnToken(request.openid_token);
+	requireRoomCall(request.slot_id);
 	await requireJoinedHomeserver(request.room_id, request.openid_token, request.member.claimed_user_id);
 	const userId = await verifyOpenIdToken(request.openid_token, request.member.claimed_user_id);
 
@@ -193,6 +209,7 @@ export async function grantServiceToken(body: unknown): Promise<{ url: string; j
 export async function grantSfuGetToken(body: unknown): Promise<{ url: string; jwt: string }> {
 	const request = parseSfuGetRequest(body);
 	const sfu = requireOwnSFU();
+	refuseOwnToken(request.openid_token);
 	await requireJoinedHomeserver(request.room, request.openid_token);
 	const userId = await verifyOpenIdToken(request.openid_token);
 

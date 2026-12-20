@@ -34,6 +34,7 @@ const ROOM_ID = '!room:hs1';
 const issuer = {
 	getOwnTransport: jest.fn(() => ({ url: OWN_SFU, serviceUrl: 'https://rc1/matrixrtc/livekit-jwt' })),
 	mintToken: jest.fn(async () => 'jwt'),
+	closeRoom: jest.fn(async () => undefined),
 } satisfies IMatrixRTCLiveKitIssuer;
 
 /** The room as this server sees it: who is joined, by Matrix user id. Any other room is one it does not know. */
@@ -160,7 +161,9 @@ describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () 
 			});
 		});
 
-		it('checks an OpenID token this server issued without asking anyone', async () => {
+		// This server's users get tokens from it directly; one it issued can only be a token handed to another server's
+		// token service, presented back here for a call it was not given for.
+		it('refuses an OpenID token this server issued, though the user it stands for is joined', async () => {
 			joined('@alice:rc1');
 			const ownToken = issueOpenIdToken('@alice:rc1', 'rc1');
 
@@ -170,7 +173,19 @@ describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () 
 				member: { id: 'member1', claimed_user_id: '@alice:rc1', claimed_device_id: 'DEVICE' },
 			});
 
-			expect(response.status).toBe(200);
+			expect(response.status).toBe(403);
+			expect(await response.json()).toEqual({ errcode: 'M_FORBIDDEN', error: 'This server does not accept OpenID tokens it issued' });
+			expect(issuer.mintToken).not.toHaveBeenCalled();
+			expect(mockMakeSignedRequest).not.toHaveBeenCalled();
+		});
+
+		// Element may ask before announcing itself, so a slot is refused for what it is, not for an absent membership.
+		it('refuses a call slot other than the room-wide call, the only one run here', async () => {
+			const response = await post('/get_token', { ...getTokenRequest, slot_id: 'm.call#other' });
+
+			expect(response.status).toBe(403);
+			expect(await response.json()).toEqual({ errcode: 'M_FORBIDDEN', error: 'This server only runs the room-wide call' });
+			expect(issuer.mintToken).not.toHaveBeenCalled();
 			expect(mockMakeSignedRequest).not.toHaveBeenCalled();
 		});
 
@@ -318,6 +333,16 @@ describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () 
 
 			expect(response.status).toBe(400);
 			expect(await response.json()).toMatchObject({ errcode: 'M_BAD_JSON' });
+		});
+
+		it('refuses an OpenID token this server issued', async () => {
+			joined('@alice:rc1');
+
+			const response = await post('/sfu/get', { ...sfuGetRequest, openid_token: issueOpenIdToken('@alice:rc1', 'rc1') });
+
+			expect(response.status).toBe(403);
+			expect(await response.json()).toMatchObject({ errcode: 'M_FORBIDDEN' });
+			expect(issuer.mintToken).not.toHaveBeenCalled();
 		});
 
 		it('refuses an OpenID token its homeserver does not vouch for', async () => {
