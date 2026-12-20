@@ -3284,7 +3284,7 @@ describe('[Chat]', () => {
 
 		describe('concurrent reactions', () => {
 			let room: IRoom;
-			let users: TestUser[];
+			let users: TestUser<IUser>[];
 			let userCredentials: Credentials[];
 
 			before(async () => {

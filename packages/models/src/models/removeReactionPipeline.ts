@@ -21,7 +21,7 @@ export function buildRemoveReactionPipeline(
 											as: 'entry',
 											in: {
 												$cond: [
-													{ $eq: ['$$entry.k', reaction] },
+													{ $eq: ['$$entry.k', { $literal: reaction }] },
 													{
 														k: '$$entry.k',
 														v: {
@@ -32,7 +32,7 @@ export function buildRemoveReactionPipeline(
 																		$filter: {
 																			input: { $ifNull: ['$$entry.v.usernames', []] },
 																			as: 'u',
-																			cond: { $ne: ['$$u', username] },
+																			cond: { $ne: ['$$u', { $literal: username }] },
 																		},
 																	},
 																},
@@ -46,7 +46,10 @@ export function buildRemoveReactionPipeline(
 									},
 									as: 'entry',
 									cond: {
-										$or: [{ $ne: ['$$entry.k', reaction] }, { $gt: [{ $size: { $ifNull: ['$$entry.v.usernames', []] } }, 0] }],
+										$or: [
+											{ $ne: ['$$entry.k', { $literal: reaction }] },
+											{ $gt: [{ $size: { $ifNull: ['$$entry.v.usernames', []] } }, 0] },
+										],
 									},
 								},
 							},

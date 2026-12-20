@@ -29,6 +29,17 @@ describe('buildRemoveReactionPipeline', () => {
 			'$lastMessage.reactions',
 		);
 	});
+
+	it('should wrap username and reaction values in $literal so $-prefixed strings are not evaluated as field paths', () => {
+		const [stage] = buildRemoveReactionPipeline('reactions', ':thumbsup:', '$alice');
+		const filterNode = stage.$set.reactions.$let.vars.updated.$filter;
+		const mapCond = filterNode.input.$map.in.$cond;
+		const usernameFilterCond = mapCond[1].v.$mergeObjects[1].usernames.$filter.cond;
+
+		expect(mapCond[0]).toEqual({ $eq: ['$$entry.k', { $literal: ':thumbsup:' }] });
+		expect(usernameFilterCond).toEqual({ $ne: ['$$u', { $literal: '$alice' }] });
+		expect(filterNode.cond.$or[0]).toEqual({ $ne: ['$$entry.k', { $literal: ':thumbsup:' }] });
+	});
 });
 
 describe('MessagesRaw atomic reaction methods', () => {
