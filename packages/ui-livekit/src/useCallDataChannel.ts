@@ -1,7 +1,7 @@
 import type { ActiveReaction } from '@rocket.chat/ui-conference/window';
 import { playHandRaiseChime } from '@rocket.chat/ui-conference/window';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
-import type { LocalParticipant, Participant, RemoteParticipant } from 'livekit-client';
+import type { LocalParticipant, Participant, RemoteParticipant, Room } from 'livekit-client';
 import { RoomEvent } from 'livekit-client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,6 +23,12 @@ import type { CallPerson } from './callParticipants.js';
 import type { FederatedSignals } from './useFederatedSignals.js';
 
 const NO_HANDS: HandsMap = {};
+
+const ownersOn = (owners: WeakMap<Room, Map<string, string>>, room: Room): Map<string, string> => {
+	const known = owners.get(room) ?? new Map<string, string>();
+	owners.set(room, known);
+	return known;
+};
 
 export type CallDataChannelPeers = {
 	/** Names the reader's own hand and reactions. */
@@ -61,6 +67,11 @@ export const useCallDataChannel = (
 	const localRaisedAtRef = useRef(0);
 	/** Whose raised hand has already been announced, so the same hand is never announced twice. */
 	const announcedHandsRef = useRef<Set<string>>(new Set());
+	/**
+	 * Per connection, who each participant with a hand up is: someone the roster already lets go of still has to leave
+	 * the queue when they disconnect.
+	 */
+	const handOwnersRef = useRef(new WeakMap<Room, Map<string, string>>());
 
 	const [activeReactions, setActiveReactions] = useState<ActiveReaction[]>([]);
 
@@ -73,7 +84,13 @@ export const useCallDataChannel = (
 				const sender = participant && personOf(sfu, participant);
 				if (participant && !sender) return;
 				if (msg.type === 'hand') {
-					if (!sender) return;
+					if (!sender || !participant) return;
+
+					if (msg.raised) {
+						ownersOn(handOwnersRef.current, room).set(participant.identity, sender.id);
+					} else {
+						ownersOn(handOwnersRef.current, room).delete(participant.identity);
+					}
 
 					// Announced only on the way up, and only for a hand that was not already up: a hand held through a
 					// reconnect, or rebroadcast because we arrived after it went up, is not news. Kept in a ref rather than
@@ -121,11 +138,15 @@ export const useCallDataChannel = (
 		return () => stops.forEach((stop) => stop());
 	}, [connections, personOf, selfId, localParticipant, dispatchToastMessage, t, federation]);
 
-	const remoteHands = federation?.hands ?? NO_HANDS;
+	const remoteHands = federation?.hands;
 	const knownRemoteHandsRef = useRef<HandsMap | undefined>(undefined);
 
-	// A hand already up when the reader arrives is not news, any more than a rebroadcast one is.
+	// A hand already up when the reader arrives is not news, any more than a rebroadcast one is. Until the room's
+	// hands are known there is nothing to compare with: the first ones seen are those already up.
 	useEffect(() => {
+		if (!remoteHands) {
+			return;
+		}
 		const known = knownRemoteHandsRef.current;
 		knownRemoteHandsRef.current = remoteHands;
 		if (!known) {
@@ -221,15 +242,17 @@ export const useCallDataChannel = (
 		[localParticipant, targetOf],
 	);
 
-	const raisedHands = useMemo(() => orderRaisedHands({ ...handsMap, ...remoteHands }), [handsMap, remoteHands]);
+	const raisedHands = useMemo(() => orderRaisedHands({ ...handsMap, ...(remoteHands ?? NO_HANDS) }), [handsMap, remoteHands]);
 
 	// Someone who leaves leaves the queue, so the positions behind them stay right.
 	useEffect(() => {
 		const stops = connections.map(({ sfu, room }) => {
 			const onDisconnect = (participant: RemoteParticipant) => {
-				const person = personOf(sfu, participant);
-				if (person) {
-					setHandsMap((prev) => dropHand(prev, person.id));
+				const owners = ownersOn(handOwnersRef.current, room);
+				const personId = personOf(sfu, participant)?.id ?? owners.get(participant.identity);
+				owners.delete(participant.identity);
+				if (personId) {
+					setHandsMap((prev) => dropHand(prev, personId));
 				}
 			};
 			room.on(RoomEvent.ParticipantDisconnected, onDisconnect);

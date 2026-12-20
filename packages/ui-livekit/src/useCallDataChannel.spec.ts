@@ -150,6 +150,22 @@ it('takes a member out of the queue when they leave their SFU', () => {
 	expect(result.current.raisedHands).toEqual([]);
 });
 
+// The roster can let go of someone before their SFU says they left.
+it('takes a member out of the queue when they leave their SFU, even once the roster has let go of them', () => {
+	const { result } = renderChannel();
+	send(rc2Room, 'h-carol', { type: 'hand', raised: true, raisedAt: 10 });
+
+	const carol = people['rc2:h-carol'];
+	delete people['rc2:h-carol'];
+	try {
+		act(() => rc2Room.emit(RoomEvent.ParticipantDisconnected, { identity: 'h-carol' }));
+	} finally {
+		people['rc2:h-carol'] = carol;
+	}
+
+	expect(result.current.raisedHands).toEqual([]);
+});
+
 describe('in a federated call', () => {
 	const federation = (hands: Record<string, number> = {}) => {
 		let deliver: ((reaction: { uid: string; emoji: string; reactionId: string }) => void) | undefined;
@@ -190,6 +206,28 @@ describe('in a federated call', () => {
 
 		expect(result.current.raisedHands).toEqual([]);
 		expect(result.current.activeReactions).toEqual([]);
+	});
+
+	// Hands already up on other servers when the room's hands first arrive are not news, whenever they arrive.
+	it('chimes for a hand raised on another server only after the room’s hands are known', () => {
+		const { playHandRaiseChime } = jest.requireMock('@rocket.chat/ui-conference/window');
+		const { rerender } = renderHook(
+			({ signals }) =>
+				useCallDataChannel(localParticipant as unknown as LocalParticipant, {
+					selfId: 'me',
+					connections,
+					personOf,
+					targetOf,
+					federation: signals,
+				}),
+			{ initialProps: { signals: undefined as ReturnType<typeof federation> | undefined } },
+		);
+
+		rerender({ signals: federation({ carol: 5 }) });
+		expect(playHandRaiseChime).not.toHaveBeenCalled();
+
+		rerender({ signals: federation({ carol: 5, dave: 7 }) });
+		expect(playHandRaiseChime).toHaveBeenCalledTimes(1);
 	});
 
 	it('still hears this server’s members over the call', () => {
