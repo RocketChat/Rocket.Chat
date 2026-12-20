@@ -306,6 +306,10 @@ export const createSearchIndexWriter = ({
 			queueBackend = backend;
 		}
 
+		// Decrypts end out of order (a quote can delay one): the newest version of the message wins, with its origin.
+		const queued = queue.get(doc.id);
+		if (queued && queued.updatedAt > doc.updatedAt) return;
+
 		queue.delete(doc.id);
 		queue.set(doc.id, doc);
 		if (depthChecked) fromRoomView.delete(doc.id);
