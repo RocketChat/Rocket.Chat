@@ -49,6 +49,7 @@ const createSchedulerStub = (): jest.Mocked<SearchIndexScheduler> => ({
 	removeRoom: jest.fn(),
 	getProgress: jest.fn(),
 	isCaughtUp: jest.fn(() => false),
+	getSkippedRooms: jest.fn(() => []),
 	subscribe: jest.fn((_listener: () => void) => jest.fn()),
 });
 
@@ -352,7 +353,7 @@ describe('createSearchIndexRuntime', () => {
 			syncMessages: jest.fn(),
 			decryptMessage: async (message) => message,
 			getRooms: () => [],
-			syncTime: { read: () => undefined, write: jest.fn() },
+			syncTime: { read: () => undefined, write: jest.fn(), readRooms: () => ({}), writeRooms: () => true },
 			createScheduler: () => {
 				const scheduler = createSchedulerStub();
 				built.push({ pauseMs, scheduler });
@@ -500,7 +501,10 @@ describe('createSearchIndexRuntime', () => {
 describe('createSearchIndexRuntime after the server dropped old deletion records', () => {
 	const DAY = 24 * 60 * 60 * 1000;
 
-	const setup = async (syncedAt: number | undefined, { failRemove = false } = {}) => {
+	const setup = async (
+		syncedAt: number | undefined,
+		{ failRemove = false, skippedRooms = {} }: { failRemove?: boolean; skippedRooms?: Record<string, number> } = {},
+	) => {
 		const backend = createFakeSearchIndexBackend();
 		await backend.open({ userId: 'u1' });
 		await backend.upsert([
@@ -510,7 +514,16 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 		if (failRemove) jest.spyOn(backend, 'removeRoom').mockRejectedValue(new Error('disk full'));
 
 		const saved: number[] = [];
-		const syncTime = { read: () => saved.at(-1) ?? syncedAt, write: (at: number) => saved.push(at) };
+		let savedRooms = skippedRooms;
+		const syncTime = {
+			read: () => saved.at(-1) ?? syncedAt,
+			write: (at: number) => saved.push(at),
+			readRooms: () => savedRooms,
+			writeRooms: (rooms: Record<string, number>) => {
+				savedRooms = rooms;
+				return true;
+			},
+		};
 		const session = createSessionStub();
 		const schedulers: jest.Mocked<SearchIndexScheduler>[] = [];
 		const onError = jest.fn();
@@ -519,7 +532,7 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 			writer: { remove: async () => undefined, flush: async () => undefined },
 			syncMessages: jest.fn(),
 			decryptMessage: async (message) => message,
-			getRooms: () => [],
+			getRooms: () => [{ rid: 'r1', lastActivityAt: NOW - DAY }],
 			syncTime,
 			now: () => NOW,
 			onError,
@@ -546,22 +559,34 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 
 		const report = ({
 			status = 'done',
-			roomsSkipped = 0,
+			skipped = [],
 			caughtUp = true,
-		}: { status?: 'indexing' | 'done'; roomsSkipped?: number; caughtUp?: boolean } = {}) => {
+		}: { status?: 'indexing' | 'done'; skipped?: string[]; caughtUp?: boolean } = {}) => {
 			schedulers[0].isCaughtUp.mockReturnValue(caughtUp);
+			schedulers[0].getSkippedRooms.mockReturnValue(skipped);
 			schedulers[0].getProgress.mockReturnValue({
 				status,
 				rooms: 1,
-				roomsDone: 1 - roomsSkipped,
-				roomsSkipped,
+				roomsDone: 1 - skipped.length,
+				roomsSkipped: skipped.length,
 				indexed: 0,
 				pendingDecrypt: 0,
 			});
 			for (const [listener] of schedulers[0].subscribe.mock.calls) listener();
 		};
-		const reportDone = (options: { roomsSkipped?: number } = {}) => report(options);
-		return { backend, session, runtime, scheduler: schedulers[0], saved, roomsAtStart, report, reportDone, onError };
+		const reportDone = (options: { skipped?: string[] } = {}) => report(options);
+		return {
+			backend,
+			session,
+			runtime,
+			scheduler: schedulers[0],
+			saved,
+			savedRooms: () => savedRooms,
+			roomsAtStart,
+			report,
+			reportDone,
+			onError,
+		};
 	};
 
 	it('empties every room before the crawler starts when the last full catch-up is older than the deletion records', async () => {
@@ -612,12 +637,34 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 		expect(saved).toEqual([NOW]);
 	});
 
-	it('saves no time when a room was skipped after an error, as that room was not caught up', async () => {
-		const { saved, reportDone } = await setup(NOW - DAY);
+	it('saves the time when a room was skipped after an error, and keeps the time of the last catch-up of that room', async () => {
+		const { saved, savedRooms, reportDone } = await setup(NOW - DAY);
 
-		reportDone({ roomsSkipped: 1 });
+		reportDone({ skipped: ['r1'] });
 
-		expect(saved).toEqual([]);
+		expect(saved).toEqual([NOW]);
+		expect(savedRooms()).toEqual({ r1: NOW - DAY });
+
+		reportDone({ skipped: ['r1'] });
+		expect(savedRooms()).toEqual({ r1: NOW - DAY });
+	});
+
+	it('forgets the time of a skipped room once a catch-up covered it', async () => {
+		const { savedRooms, reportDone } = await setup(NOW - DAY, { skippedRooms: { r1: NOW - 2 * DAY } });
+
+		reportDone();
+
+		expect(savedRooms()).toEqual({});
+	});
+
+	it('empties only the skipped rooms whose last catch-up is older than the deletion records, at the next open', async () => {
+		const stale = await setup(NOW - DAY, { skippedRooms: { r1: NOW - REINDEX_AFTER_MS - DAY } });
+		expect(await stale.backend.listRooms()).toEqual([]);
+		expect(stale.savedRooms()).toEqual({ r1: NOW });
+		expect(stale.saved).toEqual([]);
+
+		const recent = await setup(NOW - DAY, { skippedRooms: { r1: NOW - 2 * DAY } });
+		expect(await recent.backend.listRooms()).toEqual(['r1']);
 	});
 
 	it('saves no time when the rooms could not be emptied, so the next open tries again', async () => {

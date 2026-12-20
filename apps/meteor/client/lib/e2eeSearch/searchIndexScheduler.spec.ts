@@ -942,6 +942,20 @@ describe('createSearchIndexScheduler', () => {
 			scheduler.stop();
 		});
 
+		it('is caught up when the other rooms are, after an error skipped the catch-up of a room, and names that room', async () => {
+			const { scheduler, backend, failures } = await setup({ rooms: twoRooms });
+			for (const { rid } of twoRooms) await backend.setRoomState(rid, { lastUpdate: NOW - HOUR, backfillDone: true });
+			failures.push(httpError(400, {}, { success: false, errorType: 'error-invalid-params' }));
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(10_000);
+
+			expect(scheduler.getProgress().roomsSkipped).toBe(1);
+			expect(scheduler.isCaughtUp()).toBe(true);
+			expect(scheduler.getSkippedRooms()).toEqual(['recent']);
+			await scheduler.stop();
+		});
+
 		it('is not caught up when a reconnect comes while the catch-up of an older reconnect reads its last page', async () => {
 			const rooms = [{ rid: 'recent', lastActivityAt: NOW }];
 			const { scheduler, backend, requests } = await setup({ rooms });

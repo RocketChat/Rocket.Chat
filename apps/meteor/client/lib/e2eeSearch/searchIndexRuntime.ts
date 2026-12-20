@@ -147,7 +147,14 @@ export const searchIndexTuningFromPreferences = (
 	};
 };
 
-export type SearchIndexSyncTime = { read(): number | undefined; write(at: number): void };
+export type SearchIndexSyncTime = {
+	read(): number | undefined;
+	write(at: number): void;
+	/** The time of the last catch-up of each room that an error skipped in the catch-ups after it. */
+	readRooms(): Record<string, number>;
+	/** Returns false when the times were not saved. */
+	writeRooms(rooms: Record<string, number>): boolean;
+};
 
 /** The server keeps deletion records (`rocketchat__trash`) for 30 days. Some days of margin cover a client clock that is wrong. */
 export const DELETION_RECORDS_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
@@ -260,6 +267,8 @@ export const createSearchIndexRuntime = ({
 	let catchUpStartedAt: number | undefined;
 	/** False while the rooms of an out-of-date index could not be emptied: no catch-up time is saved for it then. */
 	let recordsSync = false;
+	/** The time of the last catch-up of every room of the open index, or `undefined` when its open emptied it. */
+	let syncedAt: number | undefined;
 	let searchable = false;
 	const listeners = new Set<() => void>();
 
@@ -275,16 +284,29 @@ export const createSearchIndexRuntime = ({
 		scheduler = next;
 		if (next) {
 			unsubscribeScheduler = next.subscribe(() => {
-				const { status, roomsSkipped } = next.getProgress();
-				// A skipped room was not caught up, so the time is not saved: its deletions can still be missing.
-				if (catchUpStartedAt !== undefined && status !== 'stopped' && roomsSkipped === 0 && next.isCaughtUp()) {
-					syncTime?.write(catchUpStartedAt);
+				if (catchUpStartedAt !== undefined && next.getProgress().status !== 'stopped' && next.isCaughtUp()) {
+					saveCatchUp(catchUpStartedAt, next.getSkippedRooms());
 					catchUpStartedAt = undefined;
 				}
 				notify();
 			});
 		}
 		notify();
+	};
+
+	/**
+	 * Saves the time of a catch-up of every room. A room that an error skipped keeps the time of its own last catch-up,
+	 * so its deletions are not taken as read: the open after its deletion records expired empties it.
+	 */
+	const saveCatchUp = (at: number, skipped: string[]) => {
+		if (!syncTime) return;
+		const listed = new Set(getRooms().map(({ rid }) => rid));
+		const rooms = Object.fromEntries(Object.entries(syncTime.readRooms()).filter(([rid]) => !listed.has(rid) || skipped.includes(rid)));
+		for (const rid of skipped) rooms[rid] ??= syncedAt ?? at;
+		// Without the times of the skipped rooms, the time of every room is not saved either.
+		if (!syncTime.writeRooms(rooms)) return;
+		syncTime.write(at);
+		syncedAt = at;
 	};
 
 	const startScheduler = (built: SearchIndexScheduler, { recordSync }: { recordSync: boolean }) => {
@@ -301,17 +323,34 @@ export const createSearchIndexRuntime = ({
 		started.start();
 	};
 
-	/** Empties every room of an index too old for the server's deletion records, so a deleted message does not stay searchable. */
-	const reindexIfOutOfSync = async (opened: ISearchIndexBackend) => {
-		const syncedAt = syncTime?.read();
-		const age = syncedAt === undefined ? undefined : now() - syncedAt;
-		// A time in the future was saved with a clock that was ahead: the real age of the index is unknown.
-		if (age !== undefined && age >= 0 && age <= REINDEX_AFTER_MS) return;
+	// A time in the future was saved with a clock that was ahead: the real age of the index is unknown.
+	const isRecent = (at: number | undefined) => at !== undefined && now() - at >= 0 && now() - at <= REINDEX_AFTER_MS;
 
+	/**
+	 * Empties every room of an index too old for the server's deletion records, or only the skipped rooms too old for
+	 * them, so a deleted message does not stay searchable.
+	 */
+	const reindexIfOutOfSync = async (opened: ISearchIndexBackend) => {
+		if (!syncTime) return;
+		syncedAt = syncTime.read();
+		if (isRecent(syncedAt)) {
+			const rooms = syncTime.readRooms();
+			for (const [rid, at] of Object.entries(rooms)) {
+				if (backend !== opened) return;
+				if (isRecent(at)) continue;
+				await opened.removeRoom(rid);
+				rooms[rid] = now();
+				syncTime.writeRooms(rooms);
+			}
+			return;
+		}
+
+		syncedAt = undefined;
 		for (const rid of await opened.listRooms()) {
 			if (backend !== opened) return;
 			await opened.removeRoom(rid);
 		}
+		syncTime.writeRooms({});
 	};
 
 	// Removes the rows of the rooms that the user left while the index was closed: no removal event reached it then.

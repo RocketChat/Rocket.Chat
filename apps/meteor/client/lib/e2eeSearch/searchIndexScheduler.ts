@@ -71,8 +71,13 @@ export type SearchIndexScheduler = {
 	/** Stops indexing the room and removes its rows, after the request in flight, so no page of the room lands after the remove. */
 	removeRoom(rid: string): Promise<void>;
 	getProgress(): SearchIndexProgress;
-	/** True when no room waits for a catch-up: every room caught up since the last start, reconnect or catch-up request. */
+	/**
+	 * True when no room waits for a catch-up: every room caught up since the last start, reconnect or catch-up request.
+	 * A room that an error skipped does not wait.
+	 */
 	isCaughtUp(): boolean;
+	/** The listed rooms that an error skipped in this run: they were not caught up. */
+	getSkippedRooms(): string[];
 	/** Calls the listener each time `getProgress` changes. Returns the function that removes it. */
 	subscribe(listener: () => void): () => void;
 };
@@ -684,7 +689,9 @@ export const createSearchIndexScheduler = ({
 
 		getProgress: () => progress,
 
-		isCaughtUp: () => !rooms().some(({ rid }) => catchUpPending.has(rid) || reconnectCatchUp.has(rid)),
+		isCaughtUp: () => !rooms().some(({ rid }) => !skippedRooms.has(rid) && (catchUpPending.has(rid) || reconnectCatchUp.has(rid))),
+
+		getSkippedRooms: () => rooms().flatMap(({ rid }) => (skippedRooms.has(rid) ? [rid] : [])),
 
 		subscribe(listener) {
 			listeners.add(listener);
