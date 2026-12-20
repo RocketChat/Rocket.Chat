@@ -1,6 +1,6 @@
+import type { App } from '@rocket.chat/apps-engine/definition/App';
 import type { WithSecureFields } from '@rocket.chat/apps/dist/lib/SecureFields';
 import { hasSecureFields, kSecureFields } from '@rocket.chat/apps/dist/lib/SecureFields';
-import type { App } from '@rocket.chat/apps-engine/definition/App';
 
 import { AppObjectRegistry } from '../AppObjectRegistry';
 

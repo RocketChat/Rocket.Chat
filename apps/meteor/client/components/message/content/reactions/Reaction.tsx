@@ -5,10 +5,10 @@ import type { ComponentProps } from 'react';
 import { useRef, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ReactionTooltip from './ReactionTooltip';
 import { normalizeUsername } from '../../../../../lib/utils/normalizeUsername';
 import { getEmojiClassNameAndDataTitle } from '../../../../lib/utils/renderEmoji';
 import { MessageListContext } from '../../list/MessageListContext';
+import ReactionTooltip from './ReactionTooltip';
 
 const normalizeUsernames = (names: string[]) => names.map<string>(normalizeUsername);
 

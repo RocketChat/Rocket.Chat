@@ -1,10 +1,10 @@
 import { styled, Text } from '@tamagui/core';
 import { useContext, useId, useLayoutEffect } from 'react';
 
-import { StepperContext } from './StepperContext';
-import type { StepperValueContract } from './StepperValue.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import type { WebOutputProps } from '../../types/WebAttributes';
+import { StepperContext } from './StepperContext';
+import type { StepperValueContract } from './StepperValue.contract';
 
 export type StepperValueProps = WebOutputProps<StepperValueContract>;
 
@@ -21,14 +21,14 @@ const stepperValueFrame = {
 	alignContent: 'center',
 	flexShrink: 1,
 	boxSizing: 'border-box',
-	paddingInline: '$space.x8',
-	width: '$size.x64',
+	paddingInline: 'x8',
+	width: 'x64',
 	overflow: 'hidden',
 	textAlign: 'center',
 	whiteSpace: 'nowrap',
 	wordWrap: 'normal',
 	textOverflow: 'ellipsis',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	fontVariantNumeric: 'tabular-nums',
 } as const;
 

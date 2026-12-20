@@ -1,27 +1,19 @@
-import { css } from '@rocket.chat/css-in-js';
-import { Box } from '@rocket.chat/fuselage';
 import type * as MessageParser from '@rocket.chat/message-parser';
+import { createContext } from 'react';
 
 import Markup from '../Markup';
 
-// The message body strips list indentation, so nested lists win it back here.
-const nestedListsStyle = css`
-	padding-inline-start: 1.25rem;
-
-	&& > ul,
-	&& > ol {
-		padding-block: 0;
-	}
-`;
+/** Tells the lists rendered inside an item that they are nested in it. */
+export const NestedListContext = createContext(false);
 
 type NestedListsBlockProps = {
 	lists: MessageParser.NestedList[];
 };
 
 const NestedListsBlock = ({ lists }: NestedListsBlockProps) => (
-	<Box className={nestedListsStyle}>
+	<NestedListContext.Provider value>
 		<Markup tokens={lists} />
-	</Box>
+	</NestedListContext.Provider>
 );
 
 export default NestedListsBlock;

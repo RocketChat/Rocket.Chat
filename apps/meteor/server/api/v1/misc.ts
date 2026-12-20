@@ -180,6 +180,77 @@ import { logMethodCallError } from '../lib/logMethodCallError';
 API.v1.get(
 	'me',
 	{
+		summary: 'Get Profile Information',
+		tags: ['Authentication'],
+		description: `Quick information about the authenticated user.
+### Changelog
+ | Version      | Description | 
+ | ---------------- | ------------|
+ |1.0.0            | Added \`avatarUrl\` property to response       |
+ |0.68.0            | Added \`customFields\` property.      |
+ |0.48.0            | Added      |`,
+		examples: {
+			response: {
+				200: {
+					'User profile': {
+						value: {
+							_id: 'aobEdbYhXfu5hkeqG',
+							name: 'Example User',
+							emails: [
+								{
+									address: 'example@example.com',
+									verified: true,
+								},
+							],
+							status: 'offline',
+							statusConnection: 'offline',
+							username: 'example',
+							utcOffset: 0,
+							active: true,
+							roles: ['user', 'admin'],
+							settings: {
+								preferences: {
+									enableAutoAway: false,
+									idleTimeoutLimit: 300,
+									desktopNotificationDuration: 0,
+									audioNotifications: 'mentions',
+									desktopNotifications: 'mentions',
+									mobileNotifications: 'mentions',
+									unreadAlert: true,
+									useEmojis: true,
+									convertAsciiEmoji: true,
+									autoImageLoad: true,
+									saveMobileBandwidth: true,
+									collapseMediaByDefault: false,
+									hideUsernames: false,
+									hideRoles: false,
+									hideFlexTab: false,
+									hideAvatars: false,
+									roomsListExhibitionMode: 'category',
+									sidebarViewMode: 'medium',
+									sidebarHideAvatar: false,
+									sidebarShowUnread: false,
+									sidebarShowFavorites: true,
+									sendOnEnter: 'normal',
+									messageViewMode: 0,
+									emailNotificationMode: 'all',
+									roomCounterSidebar: false,
+									newRoomNotification: 'door',
+									newMessageNotification: 'chime',
+									muteFocusedConversations: true,
+									notificationsSoundVolume: 100,
+								},
+							},
+							customFields: {
+								twitter: '@userstwi',
+							},
+							avatarUrl: 'http://localhost:3000/avatar/test',
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		userWithoutUsername: true,
 		response: {
@@ -207,6 +278,36 @@ const shieldSvgResponseSchema = ajv.compile<string>({
 API.v1.get(
 	'shield.svg',
 	{
+		summary: 'Shield SVG',
+		tags: ['Miscellaneous'],
+		description: `A simple method, requires no authentication, that returns the shield svg(badge) to add in your website. It must have \`API_Enable_Shields\` enabled.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|0.55.0        | Added       |`,
+		examples: {
+			query: {
+				type: 'online',
+				icon: 'false',
+				channel: 'general',
+				name: 'Rocket.Chat',
+			},
+			response: {
+				200: {
+					Example: {
+						value:
+							'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="141" height="20"> <linearGradient id="b" x2="0" y2="100%"> <stop offset="0" stop-color="#bbb" stop-opacity=".1"/> <stop offset="1" stop-opacity=".1"/> </linearGradient> <mask id="a"> <rect width="141" height="20" rx="3" fill="#fff"/> </mask> <g mask="url(#a)"> <path fill="#555" d="M0 0h67v20H0z"/> <path fill="#4c1" d="M67 0h74v20H67z"/> <path fill="url(#b)" d="M0 0h141v20H0z"/> </g> <image x="5" y="3" width="14" height="14" xlink:href="/assets/favicon.svg"/> <g fill="#fff" font-family="DejaVu Sans,Verdana,Geneva,sans-serif" font-size="11"> <text x="24" y="15" fill="#010101" fill-opacity=".3">Rocket</text> <text x="24" y="14">Rocket</text> <text x="74" y="15" fill="#010101" fill-opacity=".3">JOIN CHAT</text> <text x="74" y="14">JOIN CHAT</text> </g> </svg>',
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			icon: 'Set to `false` to hide the icon; `name` must then be non-empty.',
+			type: 'Can either be `online`, `user`, `channel`',
+			channel: 'Name of the channel',
+			name: 'Name to show',
+		},
 		authRequired: false,
 		rateLimiterOptions: {
 			numRequestsAllowed: 60,
@@ -392,6 +493,52 @@ const spotlightResponseSchema = ajv.compile<{
 API.v1.get(
 	'spotlight',
 	{
+		summary: 'Spotlight',
+		tags: ['Miscellaneous'],
+		description: `Searches for users or rooms that are visible to the user. It will only return rooms that user didn't join yet.
+
+If the  <a href="https://docs.rocket.chat/docs/accounts" target="_blank">\`Allow Anonymous Read\` setting</a> is enabled, anonymous callers can use this endpoint to resolve public channels through the navbar search.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|8.9.0       | Changed the rate limit to 100 requests every 100 seconds per client IP address. |
+|8.6.0       | Added \`usernames\`, \`type\`, and \`rid\` query parameters, and allowed anonymous read when \`Allow Anonymous Read\` is enabled. |
+|0.64.0       | Added support to '#' and '@' searches, for channels and users respectively.       |
+|0.61.0      | Added       |`,
+		examples: {
+			query: {
+				query: 'john',
+				usernames: 'rocket.cat,john.doe',
+				type: 'users',
+				rid: 'GENERAL',
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							users: [
+								{
+									_id: 'rocket.cat',
+									name: 'Rocket.Cat',
+									username: 'rocket.cat',
+									status: 'online',
+									avatarETag: '5BB9B5ny5DkKdrwkq',
+								},
+							],
+							rooms: [],
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			query: "The term to be searched. Supports '#' for channels and '@' for users",
+			usernames: 'Comma-separated list of usernames to exclude from the user results.',
+			type: 'Restricts the search to a single result type. Accepts `users` or `rooms`.',
+			rid: 'The room ID to scope the user search to a specific room.',
+		},
 		// DDP `spotlight` accepts anonymous calls (Accounts_AllowAnonymousRead).
 		// Keep parity so anonymous-user / embedded-layout flows can still
 		// resolve a public channel through the navbar search.
@@ -443,6 +590,66 @@ const directoryResponseSchema = ajv.compile<{
 API.v1.get(
 	'directory',
 	{
+		summary: 'Directory',
+		tags: ['Directory'],
+		description: `Search workspace directory for users, channels and teams. 
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|9.0.0   | Removed the \`query\` parameter.       |
+| 8.9.0   | Changed the rate limit to 100 requests every 100 seconds per client IP addres. |
+| 7.0.0   | Added \`type\`, \`workspace\` and \`text\` query parameters |
+| 1.0.0   | Added workspace query param |
+| 0.65.0  | Added Pagination fields: count, total, offset |
+| 0.64.0  | Added |`,
+		examples: {
+			query: {
+				text: 'rocket',
+				type: 'users',
+				workspace: 'local',
+				offset: 50,
+				count: 50,
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							result: [
+								{
+									_id: 'jRca8kibJx8NkLJxt',
+									createdAt: '2018-04-13T12:46:26.517Z',
+									emails: [
+										{
+											address: 'user.test.1523623548558@rocket.chat',
+											verified: false,
+										},
+									],
+									name: 'EditedRealNameuser.test.1523623548558',
+									username: 'editedusernameuser.test.1523623548558',
+									avatarETag: '6YbLtc4v9b4conXon',
+								},
+							],
+							count: 1,
+							offset: 0,
+							total: 1,
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			text: 'The search term to be filtered',
+			type: `It can be \`channels\` or \`users\`.
+When \`type\` is users you can send an additional workspace field, that can be local (default) or all. Workspace=all will work only if <a href="https://docs.rocket.chat/use-rocket.chat/rocket.chat-federation" target="_blank">federation</a> is enabled.`,
+			workspace: 'It can be `local` or `all`( if federation is enabled). It is `local` by default.',
+			offset:
+				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			count:
+				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 		authRequired: true,
 		rateLimiterOptions: { numRequestsAllowed: 100, intervalTimeInMS: 100000 },
 		query: isDirectoryProps,
@@ -505,6 +712,41 @@ const pwGetPolicyResponseSchema = ajv.compile<{ enabled: boolean; policy: [strin
 API.v1.get(
 	'pw.getPolicy',
 	{
+		summary: 'Get Password Policy',
+		tags: ['Password policy'],
+		description: `Get the current [password policy](https://docs.rocket.chat/v1/docs/accounts#password-policy) for users in your workspace.
+The \`pw.getPolicyReset\` endpoint has been removed from 7.0. Use this endpoint instead.`,
+		examples: {
+			response: {
+				200: {
+					Success: {
+						value: {
+							enabled: true,
+							policy: [
+								[
+									'get-password-policy-minLength',
+									{
+										minLength: 7,
+									},
+								],
+								['get-password-policy-forbidRepeatingCharacters'],
+								[
+									'get-password-policy-forbidRepeatingCharactersCount',
+									{
+										forbidRepeatingCharactersCount: 3,
+									},
+								],
+								['get-password-policy-mustContainAtLeastOneLowercase'],
+								['get-password-policy-mustContainAtLeastOneUppercase'],
+								['get-password-policy-mustContainAtLeastOneNumber'],
+								['get-password-policy-mustContainAtLeastOneSpecialCharacter'],
+							],
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: false,
 		response: {
 			200: pwGetPolicyResponseSchema,
@@ -619,6 +861,11 @@ const mountResult = ({
 API.v1.post(
 	'method.call/:method',
 	{
+		summary: 'Call a Server Method',
+		tags: ['Miscellaneous'],
+		parameterDescriptions: {
+			method: 'Name of the server method; the method actually invoked is the one in the `message` body.',
+		},
 		authRequired: true,
 		userWithoutUsername: true,
 		rateLimiterOptions: false,
@@ -671,6 +918,11 @@ API.v1.post(
 API.v1.post(
 	'method.callAnon/:method',
 	{
+		summary: 'Call a Server Method Anonymously',
+		tags: ['Miscellaneous'],
+		parameterDescriptions: {
+			method: 'Name of the server method; the method actually invoked is the one in the `message` body.',
+		},
 		authRequired: false,
 		userWithoutUsername: true,
 		rateLimiterOptions: false,
@@ -726,6 +978,21 @@ const smtpCheckResponseSchema = ajv.compile<{ isSMTPConfigured: boolean }>({
 API.v1.get(
 	'smtp.check',
 	{
+		summary: 'Check SMTP',
+		tags: ['Mailer'],
+		description: 'Use this endpoint to verify whether or not SMTP has been configured in the workspace.',
+		examples: {
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							isSMTPConfigured: true,
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		response: {
 			200: smtpCheckResponseSchema,
@@ -780,6 +1047,56 @@ const fingerprintResponseSchema = ajv.compile<void>({
 API.v1.post(
 	'fingerprint',
 	{
+		summary: 'Update Fingerprint',
+		tags: ['Cloud'],
+		description: `Confirms how the workspace deployment should be handled after Rocket.Chat detects a change to its deployment fingerprint.
+
+On startup, Rocket.Chat generates a deployment fingerprint based on the configured Site_Url and MongoDB connection string. If the generated fingerprint differs from the stored value, Rocket.Chat assumes the workspace may have been duplicated, migrated, or reconfigured.
+
+Use this endpoint to confirm how the deployment should be treated:
+
+- \`new-workspace\`: Treats the deployment as a new workspace. This clears the existing Rocket.Chat Cloud registration data and related credentials so the workspace can register again as a new instance. Use this option for cloned environments, staging instances created from production backups, or other duplicated deployments.
+
+- \`updated-configuration\`: Confirms that the deployment is the same workspace and that only its configuration has changed. This preserves the existing Rocket.Chat Cloud registration and is intended for legitimate migrations, infrastructure changes, or Site_Url updates.
+
+After processing either option, Rocket.Chat marks the deployment fingerprint as verified and dismisses the fingerprint verification prompt.
+
+Permission required: \`manage-cloud\`
+  
+### Changelog
+| Version | Description | 
+| ------- | ----------- | 
+|9.0.0   | The \`403\` response returns \`errorType: error-forbidden\`.       |
+| 8.6.0 | Added an authorization check. Callers without the \`manage-cloud\` permission now receive a \`403\` error instead of a successful response. |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						setDeploymentAs: 'new-workspace',
+					},
+				},
+			},
+			response: {
+				400: {
+					'Invalid Parameter': {
+						value: {
+							success: false,
+							error: 'Invalid body params',
+							errorType: 'error-invalid-body-params',
+						},
+					},
+				},
+				403: {
+					'Permission Error': {
+						value: {
+							success: false,
+							error: 'User does not have the permissions required for this action',
+							errorType: 'error-forbidden',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		permissionsRequired: ['manage-cloud'],
 		body: isFingerprintProps,

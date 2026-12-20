@@ -1,9 +1,9 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { BadgeContract } from './Badge.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebSpanProps } from '../../types/WebAttributes';
+import type { BadgeContract } from './Badge.contract';
 
 export type BadgeProps = WebSpanProps<BadgeContract>;
 
@@ -18,18 +18,18 @@ const badgeFrame = {
 	display: 'flex',
 	flexDirection: 'row',
 	flexShrink: 1,
-	alignItems: 'normal',
+	alignItems: 'unset',
 	justifyContent: 'center',
 	overflow: 'hidden',
 	width: 'fit-content',
 	paddingBlock: 2,
-	paddingInline: '$space.x4',
+	paddingInline: 'x4',
 	textAlign: 'center',
 	whiteSpace: 'nowrap',
 	textDecoration: 'none',
 	textOverflow: 'ellipsis',
 	wordBreak: 'keep-all',
-	borderRadius: '$radius.full',
+	borderRadius: 'full',
 	fontSize: '0.625rem',
 	lineHeight: '0.75rem',
 	fontWeight: '700',
@@ -38,31 +38,31 @@ const badgeFrame = {
 
 const badgeLooks = {
 	primary: {
-		color: '$rcx-font-pure-white',
-		backgroundColor: '$rcx-badge-background-level-2',
+		color: 'rcx-font-pure-white',
+		backgroundColor: 'rcx-badge-background-level-2',
 	},
 	secondary: {
-		color: '$rcx-font-pure-white',
-		backgroundColor: '$rcx-badge-background-level-1',
+		color: 'rcx-font-pure-white',
+		backgroundColor: 'rcx-badge-background-level-1',
 	},
 	warning: {
-		color: '$rcx-font-pure-white',
-		backgroundColor: '$rcx-badge-background-level-3',
+		color: 'rcx-font-pure-white',
+		backgroundColor: 'rcx-badge-background-level-3',
 	},
 	danger: {
-		color: '$rcx-font-pure-white',
-		backgroundColor: '$rcx-badge-background-level-4',
+		color: 'rcx-font-pure-white',
+		backgroundColor: 'rcx-badge-background-level-4',
 	},
 } as const;
 
 const badgeSizing = {
 	regular: {
-		minWidth: '$size.x16',
-		minHeight: '$size.x16',
+		minWidth: 'x16',
+		minHeight: 'x16',
 	},
 	small: {
-		minWidth: '$size.x8',
-		minHeight: '$size.x8',
+		minWidth: 'x8',
+		minHeight: 'x8',
 	},
 } as const;
 

@@ -4,7 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useUiKitState } from './useUiKitState';
 
 describe('state function', () => {
-	const context = BlockContext.NONE;
+	const context: BlockContext = BlockContext.NONE;
 
 	it('should handle arrays', async () => {
 		const element: MultiStaticSelectElement = {
@@ -33,7 +33,7 @@ describe('state function', () => {
 });
 
 describe('action function', () => {
-	const context = BlockContext.ACTION;
+	const context: BlockContext = BlockContext.ACTION;
 
 	it('should handle arrays', async () => {
 		const element: MultiStaticSelectElement = {

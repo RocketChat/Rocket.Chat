@@ -2,7 +2,7 @@ import type { ILivechatContact, IOmnichannelRoom } from '@rocket.chat/core-typin
 import type { FindPaginated } from '@rocket.chat/model-typings';
 import { LivechatContacts, LivechatRooms } from '@rocket.chat/models';
 import { makeFunction } from '@rocket.chat/patch-injection';
-import type { PaginatedResult, VisitorSearchChatsResult } from '@rocket.chat/rest-typings';
+import type { ContactSearchChatsResult, PaginatedResult } from '@rocket.chat/rest-typings';
 import type { FindOptions, Sort, FindCursor } from 'mongodb';
 
 export type GetContactHistoryParams = {
@@ -29,7 +29,7 @@ export const fetchContactHistory = makeFunction(
 );
 
 export const getContactHistory = makeFunction(
-	async (params: GetContactHistoryParams): Promise<PaginatedResult<{ history: VisitorSearchChatsResult[] }>> => {
+	async (params: GetContactHistoryParams): Promise<PaginatedResult<{ history: ContactSearchChatsResult[] }>> => {
 		const { contactId, count, offset, sort } = params;
 
 		const contact = await LivechatContacts.findOneEnabledById<Pick<ILivechatContact, '_id'>>(contactId, { projection: { _id: 1 } });

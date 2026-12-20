@@ -4,11 +4,11 @@ import { Random } from '@rocket.chat/random';
 import { differenceInMilliseconds } from 'date-fns/differenceInMilliseconds';
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { sdk } from './SDKClient';
+import { Messages, PublicSettings, Subscriptions } from '../stores';
 import { getUserPreference } from './getUserPreference';
 import { onClientMessageReceived } from './onClientMessageReceived';
+import { sdk } from './SDKClient';
 import { dispatchToastMessage } from './toast';
-import { Messages, PublicSettings, Subscriptions } from '../stores';
 import { getUserId } from './user';
 import { getConfig } from './utils/getConfig';
 import { mapMessageFromApi } from './utils/mapMessageFromApi';
@@ -29,8 +29,15 @@ const processMessage = async (msg: IMessage & { ignored?: boolean }, { subscript
 	return (await onClientMessageReceived(msg)) || msg;
 };
 
+export const messagesBeingUpserted = new Set<IMessage['_id']>();
+
 export async function upsertMessage({ msg, subscription }: { msg: IMessage & { ignored?: boolean }; subscription?: ISubscription }) {
-	Messages.state.store(await processMessage(msg, { subscription }));
+	messagesBeingUpserted.add(msg._id);
+	try {
+		Messages.state.store(await processMessage(msg, { subscription }));
+	} finally {
+		messagesBeingUpserted.delete(msg._id);
+	}
 }
 
 export async function upsertMessageBulk({

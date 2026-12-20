@@ -2,15 +2,15 @@ import { useBreakpoints } from '@rocket.chat/fuselage-hooks';
 import { styled, View } from '@tamagui/core';
 import { useContext, useMemo } from 'react';
 
-import type { GridBreakpoint, GridContract } from './Grid.contract';
-import { CardGridLayoutContext, GridContext, gutterOf } from './GridContext';
-import GridItem from './GridItem';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import type { GridBreakpoint, GridContract } from './Grid.contract';
+import { CardGridLayoutContext, GridContext, gutterOf } from './GridContext';
+import GridItem from './GridItem';
 
 export type GridProps = WebDivProps<GridContract>;
 
@@ -19,7 +19,7 @@ export type GridProps = WebDivProps<GridContract>;
 const gridWrapperFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -29,7 +29,7 @@ const gridWrapperFrame = {
 const gridFrame = {
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

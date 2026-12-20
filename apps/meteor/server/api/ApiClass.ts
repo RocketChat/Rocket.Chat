@@ -23,6 +23,16 @@ import { DDPCommon } from 'meteor/ddp-common';
 import { Meteor } from 'meteor/meteor';
 import _ from 'underscore';
 
+import { license } from '../../ee/server/api/v1/middlewares/license';
+import { licenseRequired } from '../../ee/server/api/v1/middlewares/licenseRequired';
+import { isObject } from '../../lib/utils/isObject';
+import { checkCodeForUser } from '../lib/2fa/code';
+import { getNestedProp } from '../lib/getNestedProp';
+import { notifyOnUserChangeAsync } from '../lib/notifyListener';
+import { shouldBreakInVersion } from '../lib/shouldBreakInVersion';
+import { createMeteorInvocation } from '../lib/utils/createMeteorInvocation';
+import { getDefaultUserFields } from '../lib/utils/functions/getDefaultUserFields';
+import { settings } from '../settings';
 import { canBypassRateLimit, checkPermissions, parseDeprecation } from './api.helpers';
 import type {
 	FailureResult,
@@ -30,13 +40,14 @@ import type {
 	InnerAction,
 	InternalError,
 	NotFoundResult,
-	Operations,
 	Options,
 	RateLimiterOptions,
 	SuccessResult,
 	TypedThis,
 	TypedAction,
 	TypedOptions,
+	DocumentedOptions,
+	RouteDocumentationKeys,
 	UnauthorizedResult,
 	RedirectStatusCodes,
 	RedirectResult,
@@ -57,18 +68,8 @@ import {
 } from './lib/routeRateLimiters';
 import type { APIActionContext, HonoContext } from './router';
 import { RocketChatAPIRouter } from './router';
-import { isObject } from '../../lib/utils/isObject';
-import { checkCodeForUser } from '../lib/2fa/code';
-import { getNestedProp } from '../lib/getNestedProp';
-import { notifyOnUserChangeAsync } from '../lib/notifyListener';
-import { shouldBreakInVersion } from '../lib/shouldBreakInVersion';
 import { authenticationMiddlewareForHono } from './v1/middlewares/authenticationHono';
 import { permissionsMiddleware } from './v1/middlewares/permissions';
-import { license } from '../../ee/server/api/v1/middlewares/license';
-import { licenseRequired } from '../../ee/server/api/v1/middlewares/licenseRequired';
-import { createMeteorInvocation } from '../lib/utils/createMeteorInvocation';
-import { getDefaultUserFields } from '../lib/utils/functions/getDefaultUserFields';
-import { settings } from '../settings';
 
 const authErrors = { 400: validateBadRequestErrorResponse, 429: validateInternalErrorResponse };
 const loginBody = ajv.compile<LoginRequest>({ type: 'object' });
@@ -115,6 +116,23 @@ const logoutResponse = ajv.compile<AuthLogoutResponse>({
 	additionalProperties: false,
 });
 const logoutOptions = {
+	summary: 'Logout',
+	tags: ['Authentication'] as const,
+	description: 'Invalidate your REST API authentication token.',
+	examples: {
+		response: {
+			200: {
+				Example: {
+					value: {
+						status: 'success',
+						data: {
+							message: "You've been logged out!",
+						},
+					},
+				},
+			},
+		},
+	},
 	authRequired: true as const,
 	responseDescriptions: { 200: 'Session invalidated.' },
 	response: { 200: logoutResponse, 401: validateUnauthorizedErrorResponse, ...authErrors },
@@ -651,11 +669,11 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 	> {
 		// any thrown refusal answers 403, so every typed route can answer it
 		const response = options.response && { ...options.response, 403: validateForbiddenErrorResponse };
-		this.addRoute([subpath], { tags: [], ...options, response, typed: true }, { [method.toLowerCase()]: { action } } as any);
+		this.registerRoute(method, subpath, { tags: [], ...options, response, typed: true }, action);
 		return this;
 	}
 
-	get<TSubPathPattern extends string, TOptions extends TypedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
+	get<TSubPathPattern extends string, TOptions extends DocumentedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
 		subpath: TSubPathPattern,
 		options: TOptions,
 		action: TypedAction<TOptions, TSubPathPattern>,
@@ -666,13 +684,13 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 				{
 					method: 'GET';
 					path: TPathPattern;
-				} & TOptions
+				} & Omit<TOptions, RouteDocumentationKeys>
 		  >
 	> {
 		return this.method('GET', subpath, options, action);
 	}
 
-	post<TSubPathPattern extends string, TOptions extends TypedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
+	post<TSubPathPattern extends string, TOptions extends DocumentedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
 		subpath: TSubPathPattern,
 		options: TOptions,
 		action: TypedAction<TOptions, TSubPathPattern>,
@@ -682,18 +700,18 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		| ({
 				method: 'POST';
 				path: TPathPattern;
-		  } & Omit<TOptions, 'response'>)
+		  } & Omit<TOptions, 'response' | RouteDocumentationKeys>)
 		| Prettify<
 				{
 					method: 'POST';
 					path: TPathPattern;
-				} & TOptions
+				} & Omit<TOptions, RouteDocumentationKeys>
 		  >
 	> {
 		return this.method('POST', subpath, options, action);
 	}
 
-	put<TSubPathPattern extends string, TOptions extends TypedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
+	put<TSubPathPattern extends string, TOptions extends DocumentedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
 		subpath: TSubPathPattern,
 		options: TOptions,
 		action: TypedAction<TOptions, TSubPathPattern>,
@@ -703,18 +721,18 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		| ({
 				method: 'PUT';
 				path: TPathPattern;
-		  } & Omit<TOptions, 'response'>)
+		  } & Omit<TOptions, 'response' | RouteDocumentationKeys>)
 		| Prettify<
 				{
 					method: 'PUT';
 					path: TPathPattern;
-				} & TOptions
+				} & Omit<TOptions, RouteDocumentationKeys>
 		  >
 	> {
 		return this.method('PUT', subpath, options, action);
 	}
 
-	delete<TSubPathPattern extends string, TOptions extends TypedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
+	delete<TSubPathPattern extends string, TOptions extends DocumentedOptions, TPathPattern extends `${TBasePath}/${TSubPathPattern}`>(
 		subpath: TSubPathPattern,
 		options: TOptions,
 		action: TypedAction<TOptions, TSubPathPattern>,
@@ -724,200 +742,114 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		| ({
 				method: 'DELETE';
 				path: TPathPattern;
-		  } & Omit<TOptions, 'response'>)
+		  } & Omit<TOptions, 'response' | RouteDocumentationKeys>)
 		| Prettify<
 				{
 					method: 'DELETE';
 					path: TPathPattern;
-				} & TOptions
+				} & Omit<TOptions, RouteDocumentationKeys>
 		  >
 	> {
 		return this.method('DELETE', subpath, options, action);
 	}
 
-	/**
-	 * @deprecated The addRoute method is deprecated. Please use the new route registration methods (get, post, put OR delete).
-	 */
-	addRoute<TSubPathPattern extends string>(
-		subpath: TSubPathPattern,
-		operations: Operations<JoinPathPattern<TBasePath, TSubPathPattern>>,
-	): void;
-
-	/**
-	 * @deprecated The addRoute method is deprecated. Please use the new route registration methods (get, post, put OR delete).
-	 */
-	addRoute<TSubPathPattern extends string, TPathPattern extends JoinPathPattern<TBasePath, TSubPathPattern>>(
-		subpaths: TSubPathPattern[],
-		operations: Operations<TPathPattern>,
-	): void;
-
-	/**
-	 * @deprecated The addRoute method is deprecated. Please use the new route registration methods (get, post, put OR delete).
-	 */
-	addRoute<TSubPathPattern extends string, TOptions extends Options>(
-		subpath: TSubPathPattern,
-		options: TOptions,
-		operations: Operations<JoinPathPattern<TBasePath, TSubPathPattern>, TOptions>,
-	): void;
-
-	/**
-	 * @deprecated The addRoute method is deprecated. Please use the new route registration methods (get, post, put OR delete).
-	 */
-	addRoute<TSubPathPattern extends string, TPathPattern extends JoinPathPattern<TBasePath, TSubPathPattern>, TOptions extends Options>(
-		subpaths: TSubPathPattern[],
-		options: TOptions,
-		operations: Operations<TPathPattern, TOptions>,
-	): void;
-
-	/**
-	 * @deprecated The addRoute method is deprecated. Please use the new route registration methods (get, post, put OR delete).
-	 */
-	public addRoute<
-		TSubPathPattern extends string,
-		TPathPattern extends JoinPathPattern<TBasePath, TSubPathPattern>,
-		TOptions extends Options,
-	>(subpaths: TSubPathPattern[], options: TOptions, endpoints?: Operations<TPathPattern, TOptions>): void {
-		// Note: required if the developer didn't provide options
-		if (endpoints === undefined) {
-			endpoints = options as unknown as Operations<TPathPattern>;
-			options = {} as TOptions;
-		}
-
-		const operations = endpoints;
-
+	private registerRoute(method: MinimalRoute['method'], route: string, options: TypedOptions, action: unknown): void {
 		checkPermissions(options);
 
-		// Allow for more than one route using the same option and endpoints
-		if (!Array.isArray(subpaths)) {
-			subpaths = [subpaths];
-		}
 		if (this.shouldAddRateLimitToRoute(options)) {
 			this.addRateLimiterRuleForRoutes({
-				routes: subpaths,
+				routes: [route],
 				rateLimiterOptions: options.rateLimiterOptions || defaultRateLimiterOptions,
-				endpoints: operations as unknown as string[],
+				endpoints: [method.toLowerCase()],
 			});
 		}
-		subpaths.forEach((route) => {
-			// Note: This is required due to Restivus calling `addRoute` in the constructor of itself
-			Object.keys(operations).forEach((method) => {
-				const _options = { ...options };
-				const { tags = ['Missing Documentation'] } = _options as Record<string, any>;
+		const _options = { ...options };
+		const operation: Record<string, any> = {};
+		const originalAction = action as (this: unknown) => Promise<unknown>;
 
-				if (typeof operations[method as keyof Operations<TPathPattern, TOptions>] === 'function') {
-					(operations as Record<string, any>)[method] = {
-						action: operations[method as keyof Operations<TPathPattern, TOptions>],
-					};
+		if (options.deprecation && shouldBreakInVersion(options.deprecation.version)) {
+			throw new ClientSafeError('error-deprecated', `The endpoint ${route} should be removed`);
+		}
+
+		// oxlint-disable-next-line @typescript-eslint/no-this-alias
+		const api = this;
+		operation.action = async function _internalRouteActionHandler() {
+			this.logger = logger;
+
+			const authToken = this.request.headers.get('x-auth-token');
+			this.token = hashLoginToken(String(authToken));
+
+			let result;
+
+			const connection = { ...generateConnection(this.requestIp, this.request.headers), token: this.token };
+			this.connection = connection;
+
+			try {
+				if (options.deprecation) {
+					parseDeprecation(this, options.deprecation);
+				}
+
+				if (
+					this.userId &&
+					(await api.processTwoFactor({
+						userId: this.userId,
+						request: this.request,
+						options: _options,
+						connection: connection as unknown as IMethodConnection,
+					}))
+				) {
+					this.twoFactorChecked = true;
+				}
+
+				this.parseJsonQuery = () => api.parseJsonQuery(this);
+
+				if (options.applyMeteorContext) {
+					result = await createMeteorInvocation(connection, this.userId, this.token).applyInvocation(() => originalAction.apply(this));
 				} else {
-					const extraOptions: Record<string, any> = { ...operations[method as keyof Operations<TPathPattern, TOptions>] } as Record<
-						string,
-						any
-					>;
-					delete extraOptions.action;
-					Object.assign(_options, extraOptions);
+					result = await originalAction.apply(this);
 				}
-				// Add a try/catch for each endpoint
-				const originalAction: (this: unknown) => Promise<unknown> = (
-					operations[method as keyof Operations<TPathPattern, TOptions>] as Record<string, any>
-				).action;
+			} catch (e: any) {
+				result = api.errorResult(e);
+			} finally {
+				delete Accounts._accountData[connection.id];
+			}
 
-				if (options.deprecation && shouldBreakInVersion(options.deprecation.version)) {
-					throw new ClientSafeError('error-deprecated', `The endpoint ${route} should be removed`);
+			return result;
+		} as InnerAction<any, any, any>;
+		// Allow the endpoints to make usage of the logger which respects the user's settings
+		operation.logger = logger;
+		this.router[method.toLowerCase() as 'get' | 'post' | 'put' | 'delete'](
+			`/${route}`.replaceAll('//', '/'),
+			_options,
+			authenticationMiddlewareForHono(this, {
+				authRequired: options.authRequired,
+				authOrAnonRequired: options.authOrAnonRequired,
+				userWithoutUsername: options.userWithoutUsername,
+				logger,
+			}),
+			permissionsMiddleware(_options),
+			licenseRequired(_options, License),
+			license(_options, License),
+			async (c: HonoContext, next: Next) => {
+				try {
+					await api.enforceRateLimit(
+						{ IPAddr: c.get('remoteAddress'), route: api.getFullRouteName(route, c.req.method.toLowerCase()) },
+						c.req.raw,
+						c.res,
+						c.get('user')?._id,
+					);
+				} catch (e) {
+					const { body, statusCode } = api.errorResult(e);
+					return c.json(body, statusCode, { 'Cache-Control': 'no-store', 'Pragma': 'no-cache' });
 				}
-
-				// oxlint-disable-next-line @typescript-eslint/no-this-alias
-				const api = this;
-				(operations[method as keyof Operations<TPathPattern, TOptions>] as Record<string, any>).action =
-					async function _internalRouteActionHandler() {
-						this.logger = logger;
-
-						const authToken = this.request.headers.get('x-auth-token');
-						this.token = hashLoginToken(String(authToken));
-
-						let result;
-
-						const connection = { ...generateConnection(this.requestIp, this.request.headers), token: this.token };
-						this.connection = connection;
-
-						try {
-							if (options.deprecation) {
-								parseDeprecation(this, options.deprecation);
-							}
-
-							if (_options.validateParams) {
-								const requestMethod = this.request.method as Method;
-								const validatorFunc =
-									typeof _options.validateParams === 'function' ? _options.validateParams : _options.validateParams[requestMethod];
-
-								if (validatorFunc && !validatorFunc(requestMethod === 'GET' ? this.queryParams : this.bodyParams)) {
-									throw new ClientSafeError('error-invalid-params', validatorFunc.errors?.map((error) => error.message).join('\n '));
-								}
-							}
-							if (
-								this.userId &&
-								(await api.processTwoFactor({
-									userId: this.userId,
-									request: this.request,
-									options: _options,
-									connection: connection as unknown as IMethodConnection,
-								}))
-							) {
-								this.twoFactorChecked = true;
-							}
-
-							this.parseJsonQuery = () => api.parseJsonQuery(this);
-
-							if (options.applyMeteorContext) {
-								result = await createMeteorInvocation(connection, this.userId, this.token).applyInvocation(() =>
-									originalAction.apply(this),
-								);
-							} else {
-								result = await originalAction.apply(this);
-							}
-						} catch (e: any) {
-							result = api.errorResult(e);
-						} finally {
-							delete Accounts._accountData[connection.id];
-						}
-
-						return result;
-					} as InnerAction<any, any, any>;
-				// Allow the endpoints to make usage of the logger which respects the user's settings
-				(operations[method as keyof Operations<TPathPattern, TOptions>] as Record<string, any>).logger = logger;
-				this.router[method.toLowerCase() as 'get' | 'post' | 'put' | 'delete'](
-					`/${route}`.replaceAll('//', '/'),
-					{ ..._options, tags } as TypedOptions,
-					authenticationMiddlewareForHono(this, {
-						authRequired: options.authRequired,
-						authOrAnonRequired: options.authOrAnonRequired,
-						userWithoutUsername: options.userWithoutUsername,
-						logger,
-					}),
-					permissionsMiddleware(_options as TypedOptions),
-					licenseRequired(_options as TypedOptions, License),
-					license(_options as TypedOptions, License),
-					async (c: HonoContext, next: Next) => {
-						try {
-							await api.enforceRateLimit(
-								{ IPAddr: c.get('remoteAddress'), route: api.getFullRouteName(route, c.req.method.toLowerCase()) },
-								c.req.raw,
-								c.res,
-								c.get('user')?._id,
-							);
-						} catch (e) {
-							const { body, statusCode } = api.errorResult(e);
-							return c.json(body, statusCode, { 'Cache-Control': 'no-store', 'Pragma': 'no-cache' });
-						}
-						return next();
-					},
-					(operations[method as keyof Operations<TPathPattern, TOptions>] as Record<string, any>).action,
-				);
-				this._routes.push({
-					path: route,
-					options: _options,
-					endpoints: operations[method as keyof Operations<TPathPattern, TOptions>] as unknown as Record<string, string>,
-				});
-			});
+				return next();
+			},
+			operation.action,
+		);
+		this._routes.push({
+			path: route,
+			options: _options,
+			endpoints: operation,
 		});
 	}
 
@@ -1062,6 +994,63 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		return this.post(
 			'login',
 			{
+				summary: 'Login with Username and Password',
+				tags: ['Authentication'],
+				description: `-  Although none of the body parameters are required, it's mandatory to include  either the \`user\` AND \`password\`  or only the \`resume\` parameter.
+
+- To authenticate a request, you need to pass the \`userId\` and \`authToken\` values from this JSON response object as headers in the request. The \`authToken\` is passed as \`X-Auth-Token\` header, while the \`userId\` as \`X-User-Id\` header.
+
+-  If LDAP authentication is enabled, you must maintain the login in the same way as you normally do. Similarly, if 2FA is enabled for an LDAP user, everything stays the same.
+  
+### Changelog
+| Version      | Description | 
+ | ---------------- | ------------|
+ |1.0.0            | Added \`avatarUrl\` property to response       |
+ |0.64.0            | Added \`me\` property.      |
+ |0.60.0            | Added      |`,
+				examples: {
+					body: {
+						Example: {
+							value: {
+								user: 'test@rocket.test',
+								password: 'vanvica32',
+							},
+						},
+					},
+					response: {
+						200: {
+							'Login successful': {
+								value: {
+									status: 'success',
+									data: {
+										authToken: '9HqLlyZOugoStsXCUfD_0YdwnNnunAJF8V47U3QHXSq',
+										userId: 'aobEdbYhXfu5hkeqG',
+										me: {
+											_id: 'aYjNnig8BEAWeQzMh',
+											name: 'Rocket Cat',
+											emails: [
+												{
+													address: 'rocket.cat@rocket.chat',
+													verified: false,
+												},
+											],
+											status: 'offline',
+											statusConnection: 'offline',
+											username: 'rocket.cat',
+											utcOffset: -3,
+											active: true,
+											roles: ['admin'],
+											settings: {
+												preferences: {},
+											},
+											avatarUrl: 'http://localhost:3000/avatar/test',
+										},
+									},
+								},
+							},
+						},
+					},
+				},
 				authRequired: false,
 				userWithoutUsername: true,
 				body: loginBody,

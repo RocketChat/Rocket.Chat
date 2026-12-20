@@ -6,8 +6,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { useForm, useWatch, FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import PruneMessages from './PruneMessages';
 import { useRoom } from '../../contexts/RoomContext';
+import PruneMessages from './PruneMessages';
 
 const getTimeZoneOffset = (): string => {
 	const offset = new Date().getTimezoneOffset();
@@ -59,6 +59,7 @@ const PruneMessagesWithData = () => {
 	const discussion = watched.discussion ?? false;
 	const threads = watched.threads ?? false;
 	const attached = watched.attached ?? false;
+	const deletesDiscussions = !discussion && !attached;
 
 	const fromDate = useMemo(() => {
 		return new Date(`${newerDate || '0001-01-01'}T${newerTime || '00:00'}:00${getTimeZoneOffset()}`);
@@ -116,7 +117,7 @@ const PruneMessagesWithData = () => {
 				onConfirm={handlePruneAction}
 				confirmText={t('Yes_prune_them')}
 			>
-				{t('Prune_Modal')}
+				{deletesDiscussions ? t('Prune_Modal_discussions') : t('Prune_Modal')}
 			</GenericModal>,
 		);
 	});
@@ -126,6 +127,7 @@ const PruneMessagesWithData = () => {
 		const exceptPinned = pinned ? ` ${t('except_pinned')}` : '';
 		const ifFrom = users.length ? ` ${t('if_they_are_from', { users: users.map((element) => element).join(', ') })}` : '';
 		const filesOrMessages = attached ? t('files') : t('messages');
+		const discussionsWarning = deletesDiscussions ? ` ${t('Prune_Warning_discussions')}` : '';
 
 		if (newerDate && olderDate) {
 			return (
@@ -136,24 +138,31 @@ const PruneMessagesWithData = () => {
 					toDate: formatDate(toDate, 'L LT'),
 				}) +
 				exceptPinned +
-				ifFrom
+				ifFrom +
+				discussionsWarning
 			);
 		}
 
 		if (newerDate) {
 			return (
-				t('Prune_Warning_after', { items: filesOrMessages, roomName: name, fromDate: formatDate(fromDate, 'L LT') }) + exceptPinned + ifFrom
+				t('Prune_Warning_after', { items: filesOrMessages, roomName: name, fromDate: formatDate(fromDate, 'L LT') }) +
+				exceptPinned +
+				ifFrom +
+				discussionsWarning
 			);
 		}
 
 		if (olderDate) {
 			return (
-				t('Prune_Warning_before', { items: filesOrMessages, roomName: name, toDate: formatDate(toDate, 'L LT') }) + exceptPinned + ifFrom
+				t('Prune_Warning_before', { items: filesOrMessages, roomName: name, toDate: formatDate(toDate, 'L LT') }) +
+				exceptPinned +
+				ifFrom +
+				discussionsWarning
 			);
 		}
 
-		return t('Prune_Warning_all', { items: filesOrMessages, roomName: name }) + exceptPinned + ifFrom;
-	}, [attached, fromDate, newerDate, olderDate, pinned, room, t, toDate, users]);
+		return t('Prune_Warning_all', { items: filesOrMessages, roomName: name }) + exceptPinned + ifFrom + discussionsWarning;
+	}, [attached, deletesDiscussions, fromDate, newerDate, olderDate, pinned, room, t, toDate, users]);
 
 	const validateText = useMemo(() => {
 		if (fromDate > toDate) {

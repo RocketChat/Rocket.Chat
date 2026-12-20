@@ -3,8 +3,6 @@ import { Settings } from '@rocket.chat/models';
 import moment from 'moment';
 import Queue from 'queue-fifo';
 
-import * as localHandlerModules from './localHandlers';
-import * as peerHandlerModules from './peerHandlers';
 import { withThrottling } from '../../../../lib/utils/highOrderFunctions';
 import { callbacks } from '../../../lib/callbacks';
 import { afterLeaveRoomCallback } from '../../../lib/callbacks/afterLeaveRoomCallback';
@@ -13,6 +11,8 @@ import { notifyOnSettingChangedById } from '../../../lib/notifyListener';
 import { updateAuditedBySystem } from '../../../settings/lib/auditedSettingUpdates';
 import * as servers from '../servers';
 import type { LocalCommand } from '../servers/RFC2813/localCommandHandlers';
+import * as localHandlerModules from './localHandlers';
+import * as peerHandlerModules from './peerHandlers';
 
 const logger = new Logger('IRC Bridge');
 const queueLogger = logger.section('Queue');
@@ -79,6 +79,10 @@ class Bridge {
 		this.loggedInUsers = [];
 
 		const lastPing = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Last_Ping');
+		if (!this.server) {
+			return;
+		}
+
 		if (lastPing) {
 			if (Math.abs(moment(lastPing.value).diff(Date.now())) < 1000 * 30) {
 				this.log('Not trying to connect.');
@@ -103,6 +107,10 @@ class Bridge {
 	}
 
 	remove() {
+		if (!this.server) {
+			return;
+		}
+
 		this.log('Removing current connection.');
 		removed = true;
 		this.server = null;
@@ -138,8 +146,17 @@ class Bridge {
 			return;
 		}
 
-		// The lookup is not awaited, so the reset check never passes; fixing it changes behavior and is out of this migration's scope.
-		const lastResetTime = Settings.findOneById('IRC_Bridge_Reset_Time') as unknown as { value: Date } | null;
+		let lastResetTime: { value: Date } | null = null;
+		try {
+			lastResetTime = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Time');
+		} catch (e) {
+			this.logQueue(e);
+		}
+
+		if (!this.server) {
+			return;
+		}
+
 		if (lastResetTime && lastResetTime.value > this.initTime) {
 			this.stop();
 			this.remove();

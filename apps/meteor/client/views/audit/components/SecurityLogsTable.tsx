@@ -18,13 +18,13 @@ import { format } from 'date-fns/format';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import SecurityLogDisplayModal from './SecurityLogDisplayModal';
-import { SettingSelect } from './SettingSelect';
-import DateRangePicker from './forms/DateRangePicker';
-import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
+import IdentityCell from '../../../components/IdentityCell';
 import SecurityLogsFilters from '../layout/SecurityLogsFilters';
 import type { DateRange } from '../utils/dateRange';
 import { getTypeTranslation } from '../utils/getAppTypeTranslation';
+import DateRangePicker from './forms/DateRangePicker';
+import SecurityLogDisplayModal from './SecurityLogDisplayModal';
+import { SettingSelect } from './SettingSelect';
 
 const SecurityLogsTable = () => {
 	const { t } = useTranslation();
@@ -196,7 +196,7 @@ const SecurityLogsTable = () => {
 									}
 								>
 									<GenericTableCell truncate>
-										<TableIdentityCell
+										<IdentityCell
 											media={item.actor.type === 'user' && <UserAvatar size='x24' userId={item.actor._id} />}
 											title={item.actor.type === 'user' ? item.actor.username : t(getTypeTranslation(item.actor.type))}
 										/>

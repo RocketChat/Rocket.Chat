@@ -1,13 +1,13 @@
 import { styled, Text } from '@tamagui/core';
 import { memo } from 'react';
 
-import type { MessagePartContract } from './Message.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebInteractiveSpanProps } from '../../types/WebAttributes';
 import { PressTarget } from '../PressTarget';
+import type { MessagePartContract } from './Message.contract';
 
 export type MessageNameProps = WebInteractiveSpanProps<MessagePartContract>;
 
@@ -18,7 +18,7 @@ const messageNameFrame = {
 	wordWrap: 'inherit',
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
-	color: '$rcx-font-titles-labels',
+	color: 'rcx-font-titles-labels',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '700',

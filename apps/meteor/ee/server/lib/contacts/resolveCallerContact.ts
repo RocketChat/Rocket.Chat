@@ -1,9 +1,9 @@
 import type { IContact, IUser } from '@rocket.chat/core-typings';
+import { normalizeE164 } from '@rocket.chat/exchange';
 import { License } from '@rocket.chat/license';
 import { Contacts } from '@rocket.chat/models';
 
 import { settings } from '../../../../server/settings';
-import { normalizeE164 } from '../exchange/sync/contacts/normalizeE164';
 
 export const resolveCallerContact = async (
 	uid: IUser['_id'],

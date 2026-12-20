@@ -18,14 +18,14 @@ import {
 import moment from 'moment';
 import type { Document } from 'mongodb';
 
-import { OmnichannelQueueInactivityMonitor } from './QueueInactivityMonitor';
-import { updateInquiryQueueSla } from './SlaHelper';
-import { memoizeDebounce } from './debounceByParams';
-import { logger } from './logger';
 import { getOmniChatSortQuery } from '../../../../lib/livechat/inquiries';
 import { callbacks } from '../../../../server/lib/callbacks';
 import { getInquirySortMechanismSetting } from '../../../../server/lib/omnichannel/settings';
 import { settings } from '../../../../server/settings';
+import { memoizeDebounce } from './debounceByParams';
+import { logger } from './logger';
+import { OmnichannelQueueInactivityMonitor } from './QueueInactivityMonitor';
+import { updateInquiryQueueSla } from './SlaHelper';
 
 type QueueInfo = {
 	message: {

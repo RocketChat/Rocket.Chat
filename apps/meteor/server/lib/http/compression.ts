@@ -4,10 +4,6 @@ import { nodeHandler } from '@rocket.chat/http-router';
 import compression from 'compression';
 import Negotiator from 'negotiator';
 
-type NodeRequestHandler = (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => void;
-
-type ExpressLayer = { name: string; handle: NodeRequestHandler };
-
 /**
  * The encoding to answer `req` with: the client's best of gzip, deflate and identity, except that a client that
  * prefers deflate but accepts gzip gets the better of gzip and identity. Never Brotli.
@@ -36,18 +32,3 @@ export const compressResponses = nodeHandler((req, res, next) => {
 	// the compressor picks Brotli for a client that ranks it at least as high as gzip, so it only sees the encoding chosen here
 	compressor({ method: req.method, headers: { ...req.headers, 'accept-encoding': negotiateEncoding(req) } }, res, next);
 });
-
-/**
- * Turns off the compressor of Meteor's app, so that `compressResponses` is the only one. Throws when Meteor's app has
- * no compressor to turn off.
- */
-export const leaveCompressionToRootApp = (meteorApp: object): void => {
-	// Meteor's app is an Express 5 app; the Express types the server compiles against are version 4's
-	const { stack } = (meteorApp as { router: { stack: ExpressLayer[] } }).router;
-	const layer = stack.find(({ name }) => name === 'compression');
-	if (!layer) {
-		throw new Error("Meteor's app has no compression middleware to turn off");
-	}
-
-	layer.handle = (_req, _res, next) => next();
-};

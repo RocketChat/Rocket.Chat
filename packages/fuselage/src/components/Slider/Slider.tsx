@@ -5,13 +5,13 @@ import type { AriaSliderProps } from 'react-aria';
 import { useNumberFormatter, useSlider } from 'react-aria';
 import { useSliderState } from 'react-stately';
 
+import { pickWebAttributes } from '../../helpers/pickWebAttributes';
+import { prependClassName } from '../../helpers/prependClassName';
+import type { WebDivElement } from '../../types/WebElementProps';
 import type { SliderContract } from './Slider.contract';
 import { SliderHead } from './SliderHead';
 import { SliderThumb } from './SliderThumb';
 import { SliderTrack } from './SliderTrack';
-import { pickWebAttributes } from '../../helpers/pickWebAttributes';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebDivElement } from '../../types/WebElementProps';
 
 // Per member of the contract's union, so a controlled slider keeps its typed `onChange`
 type WebSliderProps<TContract> = TContract extends unknown
@@ -28,7 +28,7 @@ export type SliderProps<T extends number | number[]> = WebSliderProps<SliderCont
 const sliderFrame = {
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

@@ -6,12 +6,12 @@ import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import type { ReactNode } from 'react';
 
-import AddParticipantsModal from './AddParticipantsModal.js';
-import * as stories from './AddParticipantsModal.stories.js';
 import { ConferenceContext } from '../../context/ConferenceContext.js';
 import type { UserPickerProps } from '../../context/definitions.js';
 import { buildConferenceContext } from '../../fixtures/storyFixtures.js';
 import { callPreferencesStorageKey } from '../../hooks/useCallDevicesInitialState.js';
+import AddParticipantsModal from './AddParticipantsModal.js';
+import * as stories from './AddParticipantsModal.stories.js';
 
 // The mocked app root leaves its toast provider commented out, so what the modal reports has to be observed
 // at the dispatch instead of in the DOM.

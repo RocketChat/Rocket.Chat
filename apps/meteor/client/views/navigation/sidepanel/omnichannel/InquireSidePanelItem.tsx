@@ -5,15 +5,16 @@ import { useUserId } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import SidePanelOmnichannelBadges from './SidePanelOmnichannelBadges';
 import { OmnichannelRoomIcon } from '../../../../components/RoomIcon/OmnichannelRoomIcon';
 import type { LivechatInquiryLocalRecord } from '../../../../hooks/useLivechatInquiryStore';
 import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
 import { isIOsDevice } from '../../../../lib/utils/isIOsDevice';
 import { normalizeMessagePreview } from '../../../../lib/utils/normalizeMessagePreview/normalizeMessagePreview';
 import { useOmnichannelPriorities } from '../../../omnichannel/hooks/useOmnichannelPriorities';
+import SidePanelMessagePreview from '../layout/SidePanelMessagePreview';
 import SidePanelItem from '../SidepanelItem';
 import RoomMenu from '../SidepanelItem/RoomMenu';
+import SidePanelOmnichannelBadges from './SidePanelOmnichannelBadges';
 
 export type InquireSidePanelItemProps = {
 	room: LivechatInquiryLocalRecord;
@@ -28,8 +29,8 @@ const InquireSidePanelItem = ({ room, openedRoom, ...props }: InquireSidePanelIt
 	const { alert, rid, t: type } = room;
 
 	const time = 'lastMessage' in room ? room.lastMessage?.ts : undefined;
-	const message =
-		room.lastMessage && `${room.lastMessage.u.name || room.lastMessage.u.username}: ${normalizeMessagePreview(room.lastMessage, t)}`;
+	const preview = room.lastMessage && normalizeMessagePreview(room.lastMessage, t);
+	const message = room.lastMessage && preview && `${room.lastMessage.u.name || room.lastMessage.u.username}: ${preview}`;
 	const title = roomCoordinator.getRoomName(room.t, room) || '';
 	const href = roomCoordinator.getRouteLink(room.t, room) || '';
 
@@ -64,7 +65,7 @@ const InquireSidePanelItem = ({ room, openedRoom, ...props }: InquireSidePanelIt
 			}
 			unread={highlighted}
 			time={time}
-			subtitle={message ? <span className='message-body--unstyled'>{message}</span> : null}
+			subtitle={message ? <SidePanelMessagePreview>{message}</SidePanelMessagePreview> : null}
 			badges={badges}
 			menu={menu}
 			{...props}

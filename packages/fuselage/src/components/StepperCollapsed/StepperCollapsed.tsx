@@ -1,13 +1,13 @@
 import { styled, View } from '@tamagui/core';
 import { useId } from 'react';
 
-import type { StepperCollapsedContract } from './StepperCollapsed.contract';
-import { useExpandedFocus } from './useExpandedFocus';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import type { WebDivProps } from '../../types/WebAttributes';
 import { IconButton } from '../Button';
 import { Stepper } from '../Stepper';
 import { StepperHolderContext } from '../Stepper/StepperContext';
+import type { StepperCollapsedContract } from './StepperCollapsed.contract';
+import { useExpandedFocus } from './useExpandedFocus';
 
 export type StepperCollapsedProps = WebDivProps<StepperCollapsedContract>;
 
@@ -26,7 +26,7 @@ const stepperCollapsedFrame = {
 
 const stepperCollapsedTriggerFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -46,7 +46,7 @@ const stepperCollapsedTriggerExpanded = {
 
 const stepperCollapsedContentFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -74,7 +74,7 @@ const stepperCollapsedControlsFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	display: 'flex',
-	gap: '$space.x8',
+	gap: 'x8',
 } as const;
 
 // end of generated

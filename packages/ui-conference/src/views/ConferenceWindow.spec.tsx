@@ -6,16 +6,17 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
-import ConferenceWindow from './ConferenceWindow.js';
 import type { CallState } from '../call/context.js';
 import { CallActionsProvider, CallDiagnosticsProvider, CallStateProvider } from '../call/context.js';
 import type { ConferenceContextValue, ConferencePanel } from '../context/ConferenceContext.js';
 import { ConferenceContext } from '../context/ConferenceContext.js';
+import { BACKGROUND_EFFECTS_UNAVAILABLE, BackgroundEffectProvider } from '../devices/BackgroundEffectContext.js';
 import type { NoiseSuppressionSelection } from '../devices/NoiseSuppressionContext.js';
 import { NoiseSuppressionProvider } from '../devices/NoiseSuppressionContext.js';
 import type { VideoQualitySelection } from '../devices/VideoQualityContext.js';
 import { VideoQualityProvider } from '../devices/VideoQualityContext.js';
 import { buildConferenceContext } from '../fixtures/storyFixtures.js';
+import ConferenceWindow from './ConferenceWindow.js';
 
 const buildCallState = (overrides: Partial<CallState> = {}): CallState => ({
 	self: {
@@ -64,7 +65,9 @@ const CallContexts = ({ state = buildCallState(), children }: { state?: CallStat
 			<DeviceSelectionProvider value={deviceSelection}>
 				<VideoQualityProvider value={videoQuality}>
 					<NoiseSuppressionProvider value={noiseSuppression}>
-						<CallDiagnosticsProvider value={null}>{children}</CallDiagnosticsProvider>
+						<BackgroundEffectProvider value={BACKGROUND_EFFECTS_UNAVAILABLE}>
+							<CallDiagnosticsProvider value={null}>{children}</CallDiagnosticsProvider>
+						</BackgroundEffectProvider>
 					</NoiseSuppressionProvider>
 				</VideoQualityProvider>
 			</DeviceSelectionProvider>

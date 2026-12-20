@@ -5,7 +5,6 @@ import { RequestMethod } from '@rocket.chat/apps-engine/definition/accessors';
 import type { IApi, IApiRequest } from '@rocket.chat/apps-engine/definition/api';
 
 import type { AppManager } from '../../../src/server/AppManager';
-import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 import type { AppBridges } from '../../../src/server/bridges';
 import type {
 	AppExternalComponentManager,
@@ -16,6 +15,7 @@ import type {
 import { AppApiManager } from '../../../src/server/managers';
 import { AppApi } from '../../../src/server/managers/AppApi';
 import type { UIActionButtonManager } from '../../../src/server/managers/UIActionButtonManager';
+import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 import type { AppLogStorage, IAppStorageItem } from '../../../src/server/storage';
 import { TestsAppBridges } from '../../test-data/bridges/appBridges';
 import { TestsAppLogStorage } from '../../test-data/storage/logStorage';

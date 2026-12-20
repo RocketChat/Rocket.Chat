@@ -1,13 +1,13 @@
 import { styled, Text } from '@tamagui/core';
 
-import { FieldContext } from './Field';
-import type { FieldLinkContract } from './Field.contract';
-import WithErrorWrapper from '../../helpers/WithErrorWrapper';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import WithErrorWrapper from '../../helpers/WithErrorWrapper';
 import type { WebAnchorProps } from '../../types/WebElementAttributes';
+import { FieldContext } from './Field';
+import type { FieldLinkContract } from './Field.contract';
 
 export type FieldLinkProps = WebAnchorProps<FieldLinkContract>;
 
@@ -20,12 +20,12 @@ const fieldLinkFrame = {
 	render: 'a',
 	display: 'inline',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	marginBlock: 2,
-	color: '$rcx-font-info',
+	color: 'rcx-font-info',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',

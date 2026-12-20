@@ -8,8 +8,8 @@ import { BaseCallProvider } from '../../base/BaseCallProvider';
 import { logger } from '../../logger';
 import type { BroadcastActorAgent } from '../../server/BroadcastAgent';
 import { mediaCallDirector } from '../../server/CallDirector';
-import type { SipServerSession } from '../Session';
 import { SipErrorCodes } from '../errorCodes';
+import type { SipServerSession } from '../Session';
 
 export type SipCallNegotiation = {
 	id: string;

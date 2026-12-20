@@ -1,7 +1,7 @@
 import { Box } from '@rocket.chat/fuselage';
 
-import Section from './Section';
 import type { templateType } from '../../../utils/templates';
+import Section from './Section';
 
 export type ContainerProps = { templates: templateType[] };
 

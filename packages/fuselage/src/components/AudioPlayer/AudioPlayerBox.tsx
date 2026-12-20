@@ -16,12 +16,12 @@ const audioPlayerBox = {
 	render: 'div',
 	width: '100%',
 	maxWidth: '23rem',
-	padding: '$space.x8',
+	padding: 'x8',
 	borderWidth: 1,
 	borderStyle: 'solid',
-	borderColor: '$rcx-stroke-extra-light',
-	borderRadius: '$radius.medium',
-	backgroundColor: '$rcx-surface-tint',
+	borderColor: 'rcx-stroke-extra-light',
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-surface-tint',
 } as const;
 
 // end of generated

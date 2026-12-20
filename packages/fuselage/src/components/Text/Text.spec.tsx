@@ -2,9 +2,9 @@ import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { render } from '../../testing';
 import Text from './Text';
 import * as stories from './Text.stories';
-import { render } from '../../testing';
 
 const { Default, Semantic } = composeStories(stories);
 

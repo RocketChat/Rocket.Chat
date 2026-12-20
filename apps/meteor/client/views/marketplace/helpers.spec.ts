@@ -1,8 +1,8 @@
 import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { App, AppPricingPlan, AppSubscriptionStatus } from '@rocket.chat/core-typings';
 
-import { appButtonProps, appMultiStatusProps, appStatusSpanProps } from './helpers';
 import { createFakeApp } from '../../../tests/mocks/data';
+import { appButtonProps, appMultiStatusProps, appStatusSpanProps } from './helpers';
 
 const createApp = (overrides: Partial<App> = {}): App => {
 	const app = createFakeApp({

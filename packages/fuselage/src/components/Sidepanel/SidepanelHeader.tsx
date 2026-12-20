@@ -1,11 +1,11 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { SidepanelHeaderContract } from './Sidepanel.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps } from '../../types/WebBoundProps';
 import { Divider } from '../Divider';
+import type { SidepanelHeaderContract } from './Sidepanel.contract';
 
 export type SidepanelHeaderProps = WebDivProps<SidepanelHeaderContract>;
 
@@ -23,10 +23,10 @@ const headerFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	justifyContent: 'space-between',
-	gap: '$space.x8',
-	height: '$size.x44',
+	gap: 'x8',
+	height: 'x44',
 	marginBlockEnd: -2,
-	paddingInline: '$space.x12',
+	paddingInline: 'x12',
 } as const;
 
 // end of generated

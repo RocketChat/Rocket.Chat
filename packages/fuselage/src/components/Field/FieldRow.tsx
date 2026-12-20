@@ -1,13 +1,13 @@
 import { styled, View } from '@tamagui/core';
 
-import { FieldContext } from './Field';
-import type { FieldRowContract } from './Field.contract';
-import WithErrorWrapper from '../../helpers/WithErrorWrapper';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import WithErrorWrapper from '../../helpers/WithErrorWrapper';
 import type { WebSpanProps } from '../../types/WebElementAttributes';
+import { FieldContext } from './Field';
+import type { FieldRowContract } from './Field.contract';
 
 export type FieldRowProps = WebSpanProps<FieldRowContract>;
 
@@ -23,9 +23,9 @@ const fieldRowFrame = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	marginBlockStart: '$space.x4',
+	marginBlockStart: 'x4',
 	marginBlockEnd: 2,
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 } as const;
 
 const fieldRowEnd = {

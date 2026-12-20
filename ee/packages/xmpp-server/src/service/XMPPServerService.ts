@@ -13,13 +13,14 @@ import { Logger } from '@rocket.chat/logger';
 import { Messages, Rooms, Subscriptions, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 
-import { XMPPServer } from '../XMPPServer';
 import { XMPP_SERVER_DEFAULTS, type MucJoinDecision, type XMPPServerConfig } from '../config';
 import { InvalidJidError } from '../errors';
 import type { IncomingChatMessage, IncomingPresence, XMPPServerEventMap } from '../events';
-import type { XMPPServerConfiguration } from './configuration';
 import { normalizeDomain, normalizeUserBareJid } from '../jid/normalize';
 import type { Logger as CoreLogger } from '../logger';
+import type { XmppDnsResolver } from '../s2s/dnsResolver';
+import { XMPPServer } from '../XMPPServer';
+import type { XMPPServerConfiguration } from './configuration';
 import { isXMPPSettingKey, readXMPPServerConfiguration } from './configuration';
 import { domainOfJid, localJidOf, localUsernameOf, remoteUsernameOf, toBareJid } from './helpers/jid';
 import { deriveInboundEventId, deriveInboundMessageId } from './helpers/messageId';
@@ -27,7 +28,6 @@ import type { InboundEventKey, InboundMessageKey } from './helpers/messageId';
 import { mapPresenceToStatus, mapStatusToPresence } from './helpers/presence';
 import { mirroredRoomDisplayName, mirroredRoomName } from './helpers/remoteRoom';
 import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './helpers/xmppUser';
-import type { XmppDnsResolver } from '../s2s/dnsResolver';
 
 function toCoreLogger(logger: Logger): CoreLogger {
 	const log = (level: 'debug' | 'info' | 'warn' | 'error') => (obj: unknown, msg?: string) => {
@@ -49,6 +49,9 @@ function toCoreLogger(logger: Logger): CoreLogger {
 
 /** Everything the hosted-MUC helpers need from a room document. */
 const HOSTED_ROOM_PROJECTION = { _id: 1, t: 1, u: 1, topic: 1, xmppFederation: 1 } as const;
+
+const RECHECK_FIRST_MS = 1_000;
+const RECHECK_MAX_MS = 60_000;
 
 const coreRoomIdOf = (mucJid: string): string => mucJid.split('@')[0];
 
@@ -123,6 +126,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	private reconfiguring: Promise<void> = Promise.resolve();
 
+	private recheck: NodeJS.Timeout | undefined;
+
+	private recheckMs = RECHECK_FIRST_MS;
+
+	private stopRequested = false;
+
 	constructor({ forwardToRocketChat = true, observeHandler, resolver }: XMPPServerServiceOptions = {}) {
 		super();
 		this.forwardToRocketChat = forwardToRocketChat;
@@ -156,10 +165,15 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	}
 
 	override async started(): Promise<void> {
+		this.stopRequested = false;
 		await this.reconfigure();
 	}
 
 	override async stopped(): Promise<void> {
+		this.stopRequested = true;
+		await this.stopServer();
+		await this.reconfiguring;
+		this.scheduleRecheck(false);
 		await this.stopServer();
 	}
 
@@ -175,14 +189,40 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	/** Brings the listener in line with the current settings and license; runs one at a time so a burst of changes cannot race two listeners onto the port. */
 	private reconfigure(): Promise<void> {
 		this.reconfiguring = this.reconfiguring.then(async () => {
+			if (this.stopRequested) {
+				return;
+			}
+
+			let config: XMPPServerConfiguration;
 			try {
-				const config = await readXMPPServerConfiguration((key) => Settings.get(key), await License.hasModule('federation'));
+				config = await readXMPPServerConfiguration((key) => Settings.get(key), await License.hasModule('federation'));
+			} catch (err) {
+				this.logger.error({ msg: 'Failed to read native XMPP server configuration', err });
+				this.scheduleRecheck(true);
+				return;
+			}
+
+			this.scheduleRecheck(config.awaitingLicense);
+			try {
 				await this.applyConfiguration(config);
 			} catch (err) {
 				this.logger.error({ msg: 'Failed to configure native XMPP server', err });
 			}
 		});
 		return this.reconfiguring;
+	}
+
+	/** Reads the configuration again later while it could not be read or the feature is switched on without the license, since a `license.module` event can miss a service that is still starting. */
+	private scheduleRecheck(due: boolean): void {
+		clearTimeout(this.recheck);
+		this.recheck = undefined;
+		if (!due) {
+			this.recheckMs = RECHECK_FIRST_MS;
+			return;
+		}
+		const delayMs = this.recheckMs;
+		this.recheckMs = Math.min(delayMs * 2, RECHECK_MAX_MS);
+		this.recheck = setTimeout(() => void this.reconfigure(), delayMs);
 	}
 
 	private async applyConfiguration(config: XMPPServerConfiguration): Promise<void> {
@@ -383,6 +423,38 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		});
 	}
 
+	async banFromHostedRoom(rid: string, userId: string): Promise<void> {
+		if (!this.server) {
+			return;
+		}
+		const [room, user] = await Promise.all([
+			Rooms.findOneById(rid, { projection: HOSTED_ROOM_PROJECTION }),
+			Users.findOneById(userId, { projection: { username: 1, federated: 1, xmppFederation: 1 } }),
+		]);
+		if (!room || !isRoomXMPPHostedMuc(room) || !user?.username) {
+			return;
+		}
+		const bareJid = isUserXMPPFederated(user) ? user.username : this.addressOf(user);
+		if (bareJid) {
+			this.server.mucBanOccupantByJid({ roomId: coreRoomIdOf(room.xmppFederation.muc), bareJid });
+		}
+	}
+
+	async destroyHostedRoom(rid: string): Promise<void> {
+		if (!this.server) {
+			return;
+		}
+		const room = await Rooms.findOneById(rid, { projection: HOSTED_ROOM_PROJECTION });
+		if (room && isRoomXMPPHostedMuc(room)) {
+			this.server.mucDestroyRoom(coreRoomIdOf(room.xmppFederation.muc));
+		}
+	}
+
+	private async isBannedFrom(rid: string, userId: string): Promise<boolean> {
+		const subscription = await Subscriptions.findOneByRoomIdAndUserId(rid, userId, { projection: { status: 1 } });
+		return subscription !== null && isBannedSubscription(subscription);
+	}
+
 	/** Re-registers every hosted room and its local occupants with the core. */
 	private async registerHostedRooms(): Promise<void> {
 		const rooms = await Rooms.findByXMPPRole('host-muc', { projection: HOSTED_ROOM_PROJECTION }).toArray();
@@ -401,7 +473,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return;
 		}
 		const roomId = coreRoomIdOf(room.xmppFederation.muc);
-		const subscriptions = await Subscriptions.findByRoomId(room._id, { projection: { 'u._id': 1 } }).toArray();
+		const subscriptions = await Subscriptions.findByRoomIdExceptBanned(room._id, { projection: { 'u._id': 1 } }).toArray();
 		const members = await Users.findByIds(
 			subscriptions.map(({ u }) => u._id),
 			{ projection: { username: 1, xmppFederation: 1 } },
@@ -480,6 +552,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			}
 			const subscriptions = await Subscriptions.findByRoomId(room._id, { projection: { 'u._id': 1 } }).toArray();
 			for (const { u } of subscriptions) {
+				if (this.stopRequested) {
+					return;
+				}
 				await this.joinRemoteMUC(u._id, room._id).catch((err) =>
 					this.logger.warn({ msg: 'Failed to rejoin remote MUC', room: room.xmppFederation.muc, user: u._id, err }),
 				);
@@ -609,9 +684,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			);
 		});
 
-		// A kick is the echo of a Rocket.Chat removal — only a voluntary leave has to be mirrored back.
+		// Only a voluntary leave is mirrored back: a kick or a ban echoes a Rocket.Chat removal, and an unreachable or displaced occupant stays a member (hosted-muc R22, R23)
 		server.on('muc.occupantLeft', (event) => {
-			if (event.reason === 'kicked') {
+			if (event.reason === 'kicked' || event.reason === 'banned' || event.reason === 'unreachable' || event.reason === 'displaced') {
 				return;
 			}
 			this.track(
@@ -670,7 +745,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	private async onHostedOccupantLeft(mucJid: string, occupantJid: string): Promise<void> {
 		const room = await Rooms.findOneByXMPPMucJid(mucJid);
 		const user = room && (await this.findXMPPUser(occupantJid));
-		if (!room || !user) {
+		if (!room || !user || (await this.isBannedFrom(room._id, user._id))) {
 			return;
 		}
 		// performUserRemoval runs no callbacks, so the removal does not bounce back as a kick
@@ -803,12 +878,15 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 	}
 
-	/** Replaces the text of the message `replaceId` names; false when the author has no such message in the room. */
+	/** Replaces the text of the message `replaceId` names unless its author is banned from the room; false when the author has no such message in the room. */
 	private async applyCorrection({ rid, author, authorKey, body }: InboundMessage, replaceId: string): Promise<boolean> {
 		const id = this.deriveMessageId({ rid, authorKey, senderId: replaceId });
 		const original = id && (await Messages.findOneById(id));
 		if (!original || original.rid !== rid || original.u._id !== author._id) {
 			return false;
+		}
+		if (await this.isBannedFrom(rid, author._id)) {
+			return true;
 		}
 		// Every member session of a remote room delivers its own copy of the correction
 		if (original.msg !== body) {
@@ -952,8 +1030,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 	}
 
-	/** Changes exactly when a setting the listener is bound to changes. */
+	/** Changes exactly when a setting that only a new listener applies changes. */
 	private fingerprintOf(config: XMPPServerConfiguration): string {
-		return [config.domain, config.port, config.mucSubdomain, config.tlsCert, config.tlsKey].join('\0');
+		return [config.domain, config.port, config.mucSubdomain, config.tlsCert, config.tlsKey, config.domainAllowList.join(',')].join('\0');
 	}
 }

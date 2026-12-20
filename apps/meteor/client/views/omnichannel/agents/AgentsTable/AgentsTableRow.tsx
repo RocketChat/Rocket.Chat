@@ -4,7 +4,7 @@ import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
 import { useRouter } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import TableIdentityCell from '../../../../components/TableCells/TableIdentityCell';
+import IdentityCell from '../../../../components/IdentityCell';
 import { useRemoveAgent } from '../hooks/useRemoveAgent';
 
 const AgentsTableRow = ({
@@ -29,7 +29,7 @@ const AgentsTableRow = ({
 	return (
 		<GenericTableRow action onClick={() => router.navigate(`/omnichannel/agents/info/${_id}`)}>
 			<GenericTableCell>
-				<TableIdentityCell
+				<IdentityCell
 					media={username && <UserAvatar size={mediaQuery ? 'x28' : 'x40'} username={username} etag={avatarETag} />}
 					title={name || username}
 					subtitle={!mediaQuery && name && `@${username}`}

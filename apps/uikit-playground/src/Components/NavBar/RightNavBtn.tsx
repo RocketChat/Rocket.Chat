@@ -1,8 +1,8 @@
 import { Box, Button } from '@rocket.chat/fuselage';
 import { useContext } from 'react';
 
-import BurgerIcon from './BurgerIcon';
 import { context, navMenuToggleAction } from '../../Context';
+import BurgerIcon from './BurgerIcon';
 
 const RightNavBtn = () => {
 	const { state, dispatch } = useContext(context);

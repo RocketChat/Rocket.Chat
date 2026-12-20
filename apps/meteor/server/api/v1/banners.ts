@@ -31,6 +31,10 @@ const dismissResponseSchema = ajv.compile<void>({
 API.v1.get(
 	'banners/:id',
 	{
+		parameterDescriptions: {
+			id: 'The banner ID.',
+			platform: 'The platform rendering the banner.',
+		},
 		authRequired: true,
 		summary: 'Get a banner by id',
 		description: 'Gets the banner to be shown to the authenticated user.',
@@ -63,6 +67,9 @@ API.v1.get(
 API.v1.get(
 	'banners',
 	{
+		parameterDescriptions: {
+			platform: 'The platform rendering the banner',
+		},
 		authRequired: true,
 		summary: 'List banners',
 		description: 'Gets the banners to be shown to the authenticated user.',

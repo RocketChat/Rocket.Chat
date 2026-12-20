@@ -5,17 +5,7 @@ import { isEditedMessage } from '@rocket.chat/core-typings';
 import type { MessageUrl, IMessage, MessageTypesValues, IUser, IRoom, AtLeast } from '@rocket.chat/core-typings';
 import { Messages, Rooms } from '@rocket.chat/models';
 
-import { OEmbed } from './hooks/AfterSaveOEmbed';
 import { BeforeSaveCannedResponse } from '../../../ee/server/hooks/messages/BeforeSaveCannedResponse';
-import { FederationMatrixInvalidConfigurationError } from '../federation/utils';
-import { FederationActions } from './hooks/BeforeFederationActions';
-import { BeforeSaveBadWords } from './hooks/BeforeSaveBadWords';
-import { BeforeSaveCheckMAC } from './hooks/BeforeSaveCheckMAC';
-import { BeforeSaveJumpToMessage } from './hooks/BeforeSaveJumpToMessage';
-import { BeforeSaveMarkdownParser } from './hooks/BeforeSaveMarkdownParser';
-import { mentionServer } from './hooks/BeforeSaveMentions';
-import { BeforeSavePreventMention } from './hooks/BeforeSavePreventMention';
-import { BeforeSaveSpotify } from './hooks/BeforeSaveSpotify';
 import { closeUnclosedCodeBlock } from '../../../lib/utils/closeUnclosedCodeBlock';
 import { notifyUsersOnSystemMessage } from '../../hooks/messages/notifyUsersOnMessage';
 import { SystemLogger } from '../../lib/logger/system';
@@ -29,6 +19,16 @@ import { notifyOnRoomChangedById, notifyOnMessageChange } from '../../lib/notify
 import { getUserAvatarURL } from '../../lib/utils/getUserAvatarURL';
 import { executeSendMessage } from '../../meteor-methods/messages/sendMessage';
 import { settings } from '../../settings';
+import { FederationMatrixInvalidConfigurationError } from '../federation/utils';
+import { OEmbed } from './hooks/AfterSaveOEmbed';
+import { FederationActions } from './hooks/BeforeFederationActions';
+import { BeforeSaveBadWords } from './hooks/BeforeSaveBadWords';
+import { BeforeSaveCheckMAC } from './hooks/BeforeSaveCheckMAC';
+import { BeforeSaveJumpToMessage } from './hooks/BeforeSaveJumpToMessage';
+import { BeforeSaveMarkdownParser } from './hooks/BeforeSaveMarkdownParser';
+import { mentionServer } from './hooks/BeforeSaveMentions';
+import { BeforeSavePreventMention } from './hooks/BeforeSavePreventMention';
+import { BeforeSaveSpotify } from './hooks/BeforeSaveSpotify';
 
 const disableMarkdownParser = ['yes', 'true'].includes(String(process.env.DISABLE_MESSAGE_PARSER).toLowerCase());
 

@@ -1,8 +1,8 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { WebContextualbarSectionProps } from './ContextualbarWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import type { WebContextualbarSectionProps } from './ContextualbarWebProps';
 
 export type ContextualbarSectionProps = WebContextualbarSectionProps;
 
@@ -20,9 +20,9 @@ const sectionFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	flexGrow: 1,
-	padding: '$space.x16',
+	padding: 'x16',
 	borderBlockEndStyle: 'solid',
-	borderBlockEndColor: '$rcx-stroke-extra-light',
+	borderBlockEndColor: 'rcx-stroke-extra-light',
 	borderBlockEndWidth: 1,
 } as const;
 

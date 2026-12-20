@@ -1,13 +1,13 @@
 import type { IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 
-import { applyDeferredSideEffects } from './applyDeferredSideEffects';
-import { resolveMailbox } from '../resolveMailboxes';
-import type { CalendarSyncOutcome } from './syncCalendarWindow';
-import { syncCalendarWindow } from './syncCalendarWindow';
 import { ExchangeError } from '../../errors';
 import { getExchangeProvider, getCalendarSyncWindow } from '../../registry';
+import { resolveMailbox } from '../resolveMailboxes';
 import { acquireSyncLease } from '../syncLease';
+import { applyDeferredSideEffects } from './applyDeferredSideEffects';
+import type { CalendarSyncOutcome } from './syncCalendarWindow';
+import { syncCalendarWindow } from './syncCalendarWindow';
 
 export const syncCalendarForUser = async (uid: IUser['_id']): Promise<CalendarSyncOutcome> => {
 	const provider = getExchangeProvider();

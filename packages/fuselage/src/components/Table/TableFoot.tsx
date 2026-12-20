@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 
-import type { WebTableSectionProps } from './TableWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import { PressTarget } from '../PressTarget';
+import type { WebTableSectionProps } from './TableWebProps';
 
 export type TableFootProps = WebTableSectionProps;
 
@@ -14,7 +14,7 @@ const tableFootFrame = {
 	render: 'tfoot',
 	display: 'table-footer-group',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

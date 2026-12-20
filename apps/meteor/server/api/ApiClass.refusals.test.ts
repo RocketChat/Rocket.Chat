@@ -64,6 +64,8 @@ describe('APIClass refusals', () => {
 		const api = new APIClass({ apiPath: 'refusals/', useDefaultAuth: false, enableCors: false, prettyJson: false }).get(
 			'throws',
 			{
+				summary: 'Throws',
+				tags: ['Miscellaneous'],
 				authRequired: false,
 				response: {
 					200: successResponse,

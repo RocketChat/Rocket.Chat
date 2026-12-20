@@ -1,9 +1,12 @@
-import Bridge from './irc-bridge';
 import { settings } from '../../settings/cached';
+import Bridge from './irc-bridge';
 
 let current: Bridge | undefined;
 
 export async function startIrcBridge(): Promise<void> {
+	current?.stop();
+	current?.remove();
+
 	const config = {
 		server: {
 			protocol: settings.get<'RFC2813'>('IRC_Protocol'),

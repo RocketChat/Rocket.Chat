@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 
-import { useSaveSidebarTeams } from './useSidebarTeams';
-import type { TeamSubscriptions } from './useTeamsList';
 import { useItemListDrag } from '../../../hooks/useItemListDrag';
 import type { ItemListDragSource, ItemListDropHover, ItemListDropTarget } from '../../../hooks/useItemListDrag';
+import { useSaveSidebarTeams } from './useSidebarTeams';
+import type { TeamSubscriptions } from './useTeamsList';
 
 const moveKey = (keys: string[], key: string, target: string, position: 'before' | 'after') => {
 	const rest = keys.filter((k) => k !== key);

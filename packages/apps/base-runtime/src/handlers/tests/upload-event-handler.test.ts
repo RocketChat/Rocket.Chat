@@ -10,11 +10,11 @@ import type { App } from '@rocket.chat/apps-engine/definition/App';
 import type { IPreFileUpload } from '@rocket.chat/apps-engine/definition/uploads/IPreFileUpload';
 import type { IUploadDetails } from '@rocket.chat/apps-engine/definition/uploads/IUploadDetails';
 
-import { createMockRequest } from './helpers/mod';
 import { AppObjectRegistry } from '../../AppObjectRegistry';
 import { JsonRpcError } from '../../lib/jsonrpc';
 import handleUploadEvents from '../app/handleUploadEvents';
 import { Errors } from '../lib/assertions';
+import { createMockRequest } from './helpers/mod';
 
 describe('handlers > upload', () => {
 	let app: App & IPreFileUpload;

@@ -1,10 +1,10 @@
 import type { ISidebarCategory } from '@rocket.chat/core-typings';
 import { useCallback } from 'react';
 
-import { usePersistCategoriesMutation } from './usePersistCategoriesMutation';
-import { useUserSidebarCategories } from './useUserSidebarCategories';
 import { withDynamicFirst } from '../../hooks/useCategoryList';
 import { useSidebarSectionsOrder } from '../../hooks/useSidebarSectionsOrder';
+import { usePersistCategoriesMutation } from './usePersistCategoriesMutation';
+import { useUserSidebarCategories } from './useUserSidebarCategories';
 
 export const useToggleUnreads = () => {
 	const { rawCategories } = useUserSidebarCategories();

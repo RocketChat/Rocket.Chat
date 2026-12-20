@@ -109,6 +109,18 @@ describe('handlers > api', () => {
 		_spy.mock.restore();
 	});
 
+	it('logs that an endpoint ran without logging the request it received', async () => {
+		const sentinel = 'SENTINEL-request-body';
+		const request = createMockRequest({ method: 'api:/test:post', params: [{ content: { text: sentinel } }, 'endpointInfo'] });
+
+		await apiHandler(request);
+
+		const logged = JSON.stringify(request.context.logger.getEntries());
+		assert.ok(!logged.includes(sentinel), 'the request body is not logged');
+		assert.match(logged, /\/test's api:\/test:post is being executed/);
+		assert.match(logged, /\/test's api:\/test:post was successfully executed/);
+	});
+
 	it('correctly handles an error if the method not exists for the selected endpoint', async () => {
 		const result = await apiHandler(createMockRequest({ method: `api:/test:delete`, params: ['request', 'endpointInfo'] }));
 

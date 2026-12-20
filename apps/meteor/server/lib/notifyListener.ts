@@ -39,9 +39,9 @@ import {
 } from '@rocket.chat/models';
 import mem from 'mem';
 
+import { subscriptionFields } from '../../lib/publishFields';
 import { keepPublicAuthorFields } from './messages/keepPublicAuthorFields';
 import { shouldHideSystemMessage } from './systemMessage/hideSystemMessage';
-import { subscriptionFields } from '../../lib/publishFields';
 
 type ClientAction = 'inserted' | 'updated' | 'removed';
 

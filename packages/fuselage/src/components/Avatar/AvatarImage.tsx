@@ -1,13 +1,13 @@
 import { styled, View } from '@tamagui/core';
 import { useContext } from 'react';
 
-import type { AvatarContract } from './Avatar.contract';
-import { AvatarStackContext } from './AvatarStackContext';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebImageProps } from '../../types/WebTriggerProps';
+import type { AvatarContract } from './Avatar.contract';
+import { AvatarStackContext } from './AvatarStackContext';
 
 // The container takes the `className`, so the image has none of its own
 export type AvatarImageProps = Omit<WebImageProps<AvatarContract>, 'className'>;
@@ -16,7 +16,7 @@ export type AvatarImageProps = Omit<WebImageProps<AvatarContract>, 'className'>;
 
 const avatarImageFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -28,16 +28,16 @@ const avatarImageFrame = {
 
 const avatarImageShape = {
 	small: {
-		borderRadius: '$radius.small',
+		borderRadius: 'small',
 	},
 	medium: {
-		borderRadius: '$radius.medium',
+		borderRadius: 'medium',
 	},
 	large: {
-		borderRadius: '$radius.large',
+		borderRadius: 'large',
 	},
 	rounded: {
-		borderRadius: '$radius.full',
+		borderRadius: 'full',
 	},
 } as const;
 

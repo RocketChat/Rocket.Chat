@@ -6,13 +6,13 @@ import type { ReactNode } from 'react';
 const audioPlayerSpeed = {
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 0,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
 	justifyContent: 'center',
-	width: '$size.x64',
+	width: 'x64',
 } as const;
 
 // end of generated
