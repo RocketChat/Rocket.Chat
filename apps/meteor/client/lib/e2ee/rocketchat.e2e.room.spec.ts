@@ -286,3 +286,38 @@ describe('E2ERoom.decryptSubscription', () => {
 		expect(Subscriptions.state.get('subscription-1')).toBeUndefined();
 	});
 });
+
+describe('E2ERoom old room keys', () => {
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	it('loads the old room keys again at the READY after a room key reset, and waits for that load', async () => {
+		jest.spyOn(E2ERoom.prototype, 'handshake').mockResolvedValue(undefined);
+		jest.spyOn(E2ERoom.prototype, 'decryptPendingMessages').mockResolvedValue(undefined);
+		jest.spyOn(E2ERoom.prototype, 'decryptSubscription').mockResolvedValue(undefined);
+		const loads: Array<() => void> = [];
+		const decryptOldRoomKeys = jest
+			.spyOn(E2ERoom.prototype, 'decryptOldRoomKeys')
+			.mockImplementation(() => new Promise<void>((resolve) => loads.push(resolve)));
+		const e2eRoom = makeRoom();
+		const seen: Promise<void>[] = [];
+		e2eRoom.on('READY', () => seen.push(e2eRoom.whenOldRoomKeysLoaded()));
+
+		e2eRoom.setState('KEYS_RECEIVED');
+		e2eRoom.setState('READY');
+		e2eRoom.onRoomKeyReset('new-key');
+		e2eRoom.setState('KEYS_RECEIVED');
+		e2eRoom.setState('READY');
+
+		expect(decryptOldRoomKeys).toHaveBeenCalledTimes(2);
+		loads[0]();
+		const waited = jest.fn();
+		void seen[1].then(waited);
+		await Promise.resolve();
+		expect(waited).not.toHaveBeenCalled();
+		loads[1]();
+		await seen[1];
+		expect(waited).toHaveBeenCalled();
+	});
+});
