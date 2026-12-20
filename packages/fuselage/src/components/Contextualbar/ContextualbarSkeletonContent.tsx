@@ -1,9 +1,9 @@
 import { styled, View } from '@tamagui/core';
 
-import type { WebContextualbarSkeletonContentProps } from './ContextualbarWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import { Skeleton } from '../Skeleton';
+import type { WebContextualbarSkeletonContentProps } from './ContextualbarWebProps';
 
 export type ContextualbarSkeletonContentProps = WebContextualbarSkeletonContentProps;
 
@@ -12,13 +12,13 @@ export type ContextualbarSkeletonContentProps = WebContextualbarSkeletonContentP
 const skeletonFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	padding: '$space.x24',
-	gap: '$space.x4',
+	padding: 'x24',
+	gap: 'x4',
 } as const;
 
 // end of generated

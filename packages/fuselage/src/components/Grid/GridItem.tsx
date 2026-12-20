@@ -2,9 +2,6 @@ import { useBreakpoints } from '@rocket.chat/fuselage-hooks';
 import { styled, View } from '@tamagui/core';
 import { useContext } from 'react';
 
-import type { GridBreakpoint } from './Grid.contract';
-import { GridContext, gutterOf } from './GridContext';
-import type { GridItemContract } from './GridItem.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { openStyle } from '../../helpers/openStyle';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
@@ -12,6 +9,9 @@ import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps, WebScrollHandler } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import type { GridBreakpoint } from './Grid.contract';
+import { GridContext, gutterOf } from './GridContext';
+import type { GridItemContract } from './GridItem.contract';
 
 export type GridItemProps = WebDivProps<GridItemContract> & WebScrollHandler;
 
@@ -20,7 +20,7 @@ export type GridItemProps = WebDivProps<GridItemContract> & WebScrollHandler;
 const gridItemFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -30,13 +30,13 @@ const gridItemFrame = {
 
 const gridItemGutters = {
 	narrow: {
-		padding: '$space.x8',
+		padding: 'x8',
 	},
 	wide: {
-		padding: '$space.x12',
+		padding: 'x12',
 	},
 	card: {
-		padding: '$space.x8',
+		padding: 'x8',
 	},
 } as const;
 
@@ -316,12 +316,14 @@ const GridItem = (props: GridItemProps) => {
 
 	// A forced breakpoint's span and gutter win over the viewport's
 	const spanOn = lastWithSpan(props, forced) ?? lastWithSpan(props, viewport);
+	const span = spanOn && props[spanOn];
 	const gutter = card ? 'card' : gutterOf(forced.at(-1) ?? viewport.at(-1) ?? 'xs');
 
 	return (
 		<GridItemFrame
 			gutter={gutter}
-			span={spanOn && (`${spanOn}-${props[spanOn]}` as const)}
+			// the contract pairs each breakpoint with its own column count, which TypeScript cannot follow through `props[spanOn]`
+			span={spanOn && span ? (`${spanOn}-${span}` as keyof typeof gridItemSpans) : undefined}
 			card={Boolean(card)}
 			className={transformed.className}
 			render={

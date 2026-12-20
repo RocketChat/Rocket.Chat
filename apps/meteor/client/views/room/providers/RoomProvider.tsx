@@ -3,25 +3,25 @@ import { LayoutContext, useLayout, useSearchParameter } from '@rocket.chat/ui-co
 import type { ReactNode, ContextType } from 'react';
 import { useMemo, memo, useEffect } from 'react';
 
-import ComposerPopupProvider from './ComposerPopupProvider';
-import RoomToolboxProvider from './RoomToolboxProvider';
-import UserCardProvider from './UserCardProvider';
-import { useRedirectOnSettingsChanged } from './hooks/useRedirectOnSettingsChanged';
-import { useSubscriptionFieldsOfRoom } from './hooks/useSubscriptionFieldsOfRoom';
-import { useUsersNameChanged } from './hooks/useUsersNameChanged';
 import { omit } from '../../../../lib/utils/omit';
 import { useFireGlobalEvent } from '../../../hooks/useFireGlobalEvent';
 import { useRoomRolesQuery } from '../../../hooks/useRoomRolesQuery';
 import { RoomHistoryManager } from '../../../lib/RoomHistoryManager';
 import { RoomManager } from '../../../lib/RoomManager';
-import { UserAction } from '../../../lib/UserAction';
 import { roomCoordinator } from '../../../lib/rooms/roomCoordinator';
+import { UserAction } from '../../../lib/UserAction';
 import ImageGalleryProvider from '../../../providers/ImageGalleryProvider';
 import { Rooms, Subscriptions } from '../../../stores';
-import RoomNotFound from '../RoomNotFound';
-import RoomSkeleton from '../RoomSkeleton';
 import type { IRoomWithFederationOriginalName } from '../contexts/RoomContext';
 import { RoomContext, RoomSubscriptionContext } from '../contexts/RoomContext';
+import RoomNotFound from '../RoomNotFound';
+import RoomSkeleton from '../RoomSkeleton';
+import ComposerPopupProvider from './ComposerPopupProvider';
+import { useRedirectOnSettingsChanged } from './hooks/useRedirectOnSettingsChanged';
+import { useSubscriptionFieldsOfRoom } from './hooks/useSubscriptionFieldsOfRoom';
+import { useUsersNameChanged } from './hooks/useUsersNameChanged';
+import RoomToolboxProvider from './RoomToolboxProvider';
+import UserCardProvider from './UserCardProvider';
 
 export type RoomProviderProps = {
 	children: ReactNode;

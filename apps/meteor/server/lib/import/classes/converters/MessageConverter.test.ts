@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -8,12 +8,14 @@ const insertMessage = sinon.stub();
 
 let MessageConverter: any;
 
-before(async () => {
-	mock.module('../../../messages/insertMessage', { exports: { insertMessage } });
-	({ MessageConverter } = await import('./MessageConverter'));
-});
-
 describe('Message Converter', () => {
+	before(async () => {
+		mock.module('../../../messages/insertMessage', { exports: { insertMessage } });
+		({ MessageConverter } = await import('./MessageConverter'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		insertMessage.reset();
 		settingsStub.reset();

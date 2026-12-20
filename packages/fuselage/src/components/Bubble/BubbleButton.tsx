@@ -2,14 +2,14 @@ import type { Keys as IconName } from '@rocket.chat/icons';
 import { styled, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
-import type { BubblePartContract } from './Bubble.contract';
-import { BubbleContent, type BubblePartLook } from './BubbleContent';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebButtonBehavior, WebButtonProps } from '../../types/WebAttributes';
 import { PressTarget } from '../PressTarget';
+import type { BubblePartContract } from './Bubble.contract';
+import { BubbleContent, type BubblePartLook } from './BubbleContent';
 
 /** The label part or the dismiss button as the web takes it: a button's attributes, without a click of its own. */
 export type BubblePartProps = Omit<WebButtonProps<BubblePartContract>, 'onClick'> & WebButtonBehavior;
@@ -26,8 +26,8 @@ const bubbleButton = {
 	justifyContent: 'center',
 	margin: 0,
 	paddingBlock: 0,
-	paddingInlineStart: '$space.x8',
-	columnGap: '$space.x4',
+	paddingInlineStart: 'x8',
+	columnGap: 'x4',
 	overflow: 'hidden',
 	whiteSpace: 'nowrap',
 	textOverflow: 'ellipsis',
@@ -40,69 +40,69 @@ const bubbleButton = {
 
 const bubblePaints = {
 	'primary': {
-		color: '$rcx-button-font-on-primary',
+		color: 'rcx-button-font-on-primary',
 		borderColor: {
-			'default': '$rcx-button-background-primary-default',
-			'focus-visible': '$rcx-stroke-extra-dark',
-			'hover': '$rcx-button-background-primary-hover',
-			'press': '$rcx-button-background-primary-press',
+			'default': 'rcx-button-background-primary-default',
+			'focus-visible': 'rcx-stroke-extra-dark',
+			'hover': 'rcx-button-background-primary-hover',
+			'press': 'rcx-button-background-primary-press',
 		},
 		backgroundColor: {
-			'default': '$rcx-button-background-primary-default',
-			'focus-visible': '$rcx-button-background-primary-focus',
-			'hover': '$rcx-button-background-primary-hover',
-			'press': '$rcx-button-background-primary-press',
+			'default': 'rcx-button-background-primary-default',
+			'focus-visible': 'rcx-button-background-primary-focus',
+			'hover': 'rcx-button-background-primary-hover',
+			'press': 'rcx-button-background-primary-press',
 		},
 		boxShadow: {
-			'focus-visible': '0 0 0 2px $rcx-shadow-highlight',
+			'focus-visible': '0 0 0 2px rcx-shadow-highlight',
 			'hover': 'none',
 			'press': 'none',
 		},
 	},
 	'primary-disabled': {
 		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-primary-disabled',
-		borderColor: '$rcx-button-background-primary-disabled',
-		backgroundColor: '$rcx-button-background-primary-disabled',
+		color: 'rcx-button-font-on-primary-disabled',
+		borderColor: 'rcx-button-background-primary-disabled',
+		backgroundColor: 'rcx-button-background-primary-disabled',
 	},
 	'secondary': {
-		color: '$rcx-button-font-on-secondary',
+		color: 'rcx-button-font-on-secondary',
 		borderColor: {
-			'default': '$rcx-button-background-secondary-default',
-			'focus-visible': '$rcx-stroke-extra-dark',
-			'hover': '$rcx-button-background-secondary-hover',
-			'press': '$rcx-button-background-secondary-press',
+			'default': 'rcx-button-background-secondary-default',
+			'focus-visible': 'rcx-stroke-extra-dark',
+			'hover': 'rcx-button-background-secondary-hover',
+			'press': 'rcx-button-background-secondary-press',
 		},
 		backgroundColor: {
-			'default': '$rcx-button-background-secondary-default',
-			'focus-visible': '$rcx-button-background-secondary-focus',
-			'hover': '$rcx-button-background-secondary-hover',
-			'press': '$rcx-button-background-secondary-press',
+			'default': 'rcx-button-background-secondary-default',
+			'focus-visible': 'rcx-button-background-secondary-focus',
+			'hover': 'rcx-button-background-secondary-hover',
+			'press': 'rcx-button-background-secondary-press',
 		},
 		boxShadow: {
-			'focus-visible': '0 0 0 2px $rcx-shadow-highlight',
+			'focus-visible': '0 0 0 2px rcx-shadow-highlight',
 			'hover': 'none',
 			'press': 'none',
 		},
 	},
 	'secondary-disabled': {
 		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary-disabled',
-		borderColor: '$rcx-button-background-secondary-disabled',
-		backgroundColor: '$rcx-button-background-secondary-disabled',
+		color: 'rcx-button-font-on-secondary-disabled',
+		borderColor: 'rcx-button-background-secondary-disabled',
+		backgroundColor: 'rcx-button-background-secondary-disabled',
 	},
 } as const;
 
 const bubbleSizes = {
 	regular: {
-		height: '$size.x28',
+		height: 'x28',
 		fontSize: '0.75rem',
 		lineHeight: '1rem',
 		fontWeight: '700',
 		letterSpacing: 0,
 	},
 	small: {
-		height: '$size.x20',
+		height: 'x20',
 		fontSize: '0.625rem',
 		lineHeight: '0.75rem',
 		fontWeight: '700',
@@ -112,31 +112,31 @@ const bubbleSizes = {
 
 const bubbleTrails = {
 	regular: {
-		paddingInlineEnd: '$space.x8',
+		paddingInlineEnd: 'x8',
 	},
 	wide: {
-		paddingInlineEnd: '$space.x12',
+		paddingInlineEnd: 'x12',
 	},
 } as const;
 
 const bubbleCorners = {
 	alone: {
-		borderTopLeftRadius: '$radius.extra-large',
-		borderBottomLeftRadius: '$radius.extra-large',
-		borderTopRightRadius: '$radius.extra-large',
-		borderBottomRightRadius: '$radius.extra-large',
+		borderTopLeftRadius: 'extra-large',
+		borderBottomLeftRadius: 'extra-large',
+		borderTopRightRadius: 'extra-large',
+		borderBottomRightRadius: 'extra-large',
 	},
 	first: {
-		borderTopLeftRadius: '$radius.extra-large',
-		borderBottomLeftRadius: '$radius.extra-large',
+		borderTopLeftRadius: 'extra-large',
+		borderBottomLeftRadius: 'extra-large',
 		borderTopRightRadius: 0,
 		borderBottomRightRadius: 0,
 	},
 	last: {
 		borderTopLeftRadius: 0,
 		borderBottomLeftRadius: 0,
-		borderTopRightRadius: '$radius.extra-large',
-		borderBottomRightRadius: '$radius.extra-large',
+		borderTopRightRadius: 'extra-large',
+		borderBottomRightRadius: 'extra-large',
 	},
 } as const;
 

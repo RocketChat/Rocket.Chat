@@ -1,13 +1,13 @@
 import type { IMessage, ISupportedLanguage, ITranslatedMessage, MessageAttachmentDefault } from '@rocket.chat/core-typings';
 import mem from 'mem';
 
-import { AutoTranslate, createAutoTranslateMessageStreamHandler } from './autotranslate';
 import { createFakeMessage, createFakeSubscription, createFakeUser } from '../../../tests/mocks/data';
 import { Messages, Subscriptions, Users } from '../../stores';
-import { sdk } from '../SDKClient';
 import { hasPermission } from '../authorization';
+import { sdk } from '../SDKClient';
 import { settings } from '../settings';
 import { useUserIdStore } from '../user';
+import { AutoTranslate, createAutoTranslateMessageStreamHandler } from './autotranslate';
 
 jest.mock('../SDKClient', () => ({
 	sdk: {

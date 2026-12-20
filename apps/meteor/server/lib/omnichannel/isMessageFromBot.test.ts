@@ -4,8 +4,8 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { isMessageFromBot } from './isMessageFromBot';
 import { createFakeMessage } from '../../../tests/mocks/data';
+import { isMessageFromBot } from './isMessageFromBot';
 
 const modelsMock = {
 	Users: {

@@ -7,6 +7,7 @@ import type {
 	IMessage,
 	IRole,
 	IRoom,
+	ISubscription,
 	ITeam,
 	IUpload,
 	IUser,
@@ -39,7 +40,7 @@ import { createUser, deleteUser, login } from '../../data/users.helper';
 import { IS_EE } from '../../e2e/config/constants';
 
 const lstURL = './tests/e2e/fixtures/files/lst-test.lst';
-const svgLogoURL = './public/images/logo/logo.svg';
+const svgLogoURL = './_public/images/logo/logo.svg';
 const svgLogoFileName = 'logo.svg';
 
 describe('[Rooms]', () => {
@@ -65,6 +66,91 @@ describe('[Rooms]', () => {
 		expect(res.body).to.have.property('success', true);
 		expect(res.body).to.have.property('update').that.have.lengthOf(0);
 		expect(res.body).to.have.property('remove').that.have.lengthOf(0);
+	});
+
+	it('/rooms.get should refuse an updatedSince that is not a date', async () => {
+		const res = await request.get(api('rooms.get')).set(credentials).query({ updatedSince: 'not-a-date' }).expect(400);
+
+		expect(res.body).to.have.property('errorType', 'error-updatedSince-param-invalid');
+	});
+
+	it('/rooms.get?updatedSince should list a room deleted since then in remove', async () => {
+		const updatedSince = new Date().toISOString();
+		const deletedRoom = (await createRoom({ type: 'c', name: `rooms.get.deleted.${Date.now()}` })).body.channel;
+		await deleteRoom({ type: 'c', roomId: deletedRoom._id });
+
+		const res = await request.get(api('rooms.get')).set(credentials).query({ updatedSince }).expect(200);
+
+		expect(res.body.remove.map(({ _id }: IRoom) => _id)).to.include(deletedRoom._id);
+		expect(res.body.update.map(({ _id }: IRoom) => _id)).to.not.include(deletedRoom._id);
+	});
+
+	describe('/rooms.media upload refusals', () => {
+		let channel: IRoom;
+		let directMessage: IRoom;
+		let dmUser: TestUser<IUser>;
+		let originalSettings: Record<string, SettingValue>;
+		const uploadSettings = ['FileUpload_MaxFileSize', 'FileUpload_Enabled', 'FileUpload_Enabled_Direct'];
+
+		const upload = (roomId: IRoom['_id']) =>
+			request
+				.post(api(`rooms.media/${roomId}`))
+				.set(credentials)
+				.attach('file', imgURL);
+
+		const fileCount = async (endpoint: 'channels.files' | 'im.files', roomId: IRoom['_id']) =>
+			(await request.get(api(endpoint)).set(credentials).query({ roomId }).expect(200)).body.total;
+
+		before(async () => {
+			originalSettings = Object.fromEntries(
+				await Promise.all(uploadSettings.map(async (id) => [id, await getSettingValueById(id)] as const)),
+			);
+			dmUser = await createUser();
+			channel = (await createRoom({ type: 'c', name: `rooms.media.refusals.${Date.now()}` })).body.channel;
+			directMessage = (await createRoom({ type: 'd', username: dmUser.username })).body.room;
+		});
+
+		afterEach(() => Promise.all(uploadSettings.map((id) => updateSetting(id, originalSettings[id]))));
+
+		after(() =>
+			Promise.all([
+				deleteRoom({ type: 'c', roomId: channel._id }),
+				deleteRoom({ type: 'd', roomId: directMessage._id }),
+				deleteUser(dmUser),
+			]),
+		);
+
+		it('should refuse a file bigger than the maximum file size', async () => {
+			await updateSetting('FileUpload_MaxFileSize', 1024);
+
+			const res = await upload(channel._id).expect(400);
+
+			expect(res.body).to.have.property('errorType', 'error-file-too-large');
+			expect(await fileCount('channels.files', channel._id)).to.equal(0);
+		});
+
+		it('should refuse every upload while uploads are off', async () => {
+			await updateSetting('FileUpload_Enabled', false);
+
+			const res = await upload(channel._id).expect(400);
+
+			expect(res.body).to.have.property('errorType', 'error-file-upload-disabled');
+			expect(await fileCount('channels.files', channel._id)).to.equal(0);
+		});
+
+		it('should refuse an upload to a direct message while uploads are off for direct messages only', async () => {
+			await updateSetting('FileUpload_Enabled_Direct', false);
+
+			const res = await upload(directMessage._id).expect(400);
+
+			expect(res.body).to.have.property('errorType', 'error-direct-message-file-upload-not-allowed');
+			expect(await fileCount('im.files', directMessage._id)).to.equal(0);
+			const channelUpload = await upload(channel._id).expect(200);
+			await request
+				.post(api(`rooms.mediaConfirm/${channel._id}/${channelUpload.body.file._id}`))
+				.set(credentials)
+				.expect(200);
+		});
 	});
 
 	describe('/rooms.saveNotification:', () => {
@@ -3493,6 +3579,89 @@ describe('[Rooms]', () => {
 				});
 		});
 
+		describe('encryption of a direct message without edit-room', () => {
+			let member: TestUser<IUser>;
+			let peer: TestUser<IUser>;
+			let outsider: TestUser<IUser>;
+			let invitee: TestUser<IUser>;
+			let memberCredentials: Credentials;
+			let outsiderCredentials: Credentials;
+			let inviteeCredentials: Credentials;
+			let dm: IRoom;
+
+			const getDM = async () =>
+				(await request.get(api('rooms.info')).set(memberCredentials).query({ roomId: dm._id }).expect(200)).body.room;
+			const getE2EMessages = async () =>
+				(await request.get(api('im.messages')).set(memberCredentials).query({ roomId: dm._id }).expect(200)).body.messages.filter(
+					(message: IMessage) => message.t === 'room_e2e_enabled' || message.t === 'room_e2e_disabled',
+				);
+
+			before(async () => {
+				await updateSetting('E2E_Enable', true);
+				[member, peer, outsider, invitee] = await Promise.all([createUser(), createUser(), createUser(), createUser()]);
+				[memberCredentials, outsiderCredentials, inviteeCredentials] = await Promise.all([
+					login(member.username, password),
+					login(outsider.username, password),
+					login(invitee.username, password),
+				]);
+				dm = (await createRoom({ type: 'd', username: peer.username, credentials: memberCredentials })).body.room;
+				await withDatabase((db) =>
+					db.collection<Pick<ISubscription, '_id' | 'rid' | 't' | 'u' | 'status'>>('rocketchat_subscription').insertOne({
+						_id: Random.id(),
+						rid: dm._id,
+						t: 'd',
+						u: { _id: invitee._id, username: invitee.username },
+						status: 'INVITED',
+					}),
+				);
+			});
+
+			after(() =>
+				Promise.all([
+					updateSetting('E2E_Enable', false),
+					deleteRoom({ type: 'd', roomId: dm._id }),
+					deleteUser(member),
+					deleteUser(peer),
+					deleteUser(outsider),
+					deleteUser(invitee),
+				]),
+			);
+
+			it('should let a member of the direct message change its encryption', async () => {
+				await request.post(api('rooms.saveRoomSettings')).set(memberCredentials).send({ rid: dm._id, encrypted: true }).expect(200);
+
+				expect(await getDM()).to.have.property('encrypted', true);
+				expect(await getE2EMessages()).to.have.lengthOf(1);
+			});
+
+			it('should not let a user outside the direct message change its encryption', async () => {
+				await request
+					.post(api('rooms.saveRoomSettings'))
+					.set(outsiderCredentials)
+					.send({ rid: dm._id, encrypted: false })
+					.expect(400)
+					.expect((res) => {
+						expect(res.body).to.have.property('errorType', 'error-action-not-allowed');
+					});
+
+				expect(await getDM()).to.have.property('encrypted', true);
+				expect(await getE2EMessages()).to.have.lengthOf(1);
+			});
+
+			it('should not let a user with a pending invitation to the direct message change its encryption', async () => {
+				await request
+					.post(api('rooms.saveRoomSettings'))
+					.set(inviteeCredentials)
+					.send({ rid: dm._id, encrypted: false })
+					.expect(400)
+					.expect((res) => {
+						expect(res.body).to.have.property('errorType', 'error-action-not-allowed');
+					});
+
+				expect(await getDM()).to.have.property('encrypted', true);
+			});
+		});
+
 		describe('limits on who changes what', () => {
 			let owner: TestUser<IUser>;
 			let member: TestUser<IUser>;
@@ -6296,6 +6465,26 @@ describe('[/rooms.history]', () => {
 		expect(res.body.messages[0].attachments).to.be.an('array');
 
 		await deleteRoom({ type: 'c', roomId: discussion.body.discussion._id });
+	});
+
+	it('should return messages with a table whose columns have no alignment', async () => {
+		const tableChannel = (await createRoom({ type: 'c', name: `rooms-history-table-${Date.now()}` })).body.channel;
+
+		try {
+			const sent = await sendMessage({ message: { rid: tableChannel._id, msg: '| a | b |\n|---|---|\n| 1 | 2 |' } }).expect(200);
+
+			const res = await request
+				.get(api('rooms.history'))
+				.set(credentials)
+				.query({ roomId: tableChannel._id })
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(res.body.messages[0]._id).to.equal(sent.body.message._id);
+			expect(res.body.messages[0].md[0]).to.have.property('type', 'TABLE');
+		} finally {
+			await deleteRoom({ type: 'c', roomId: tableChannel._id });
+		}
 	});
 
 	it('should build a window around `aroundId` and expose both cursors', async () => {

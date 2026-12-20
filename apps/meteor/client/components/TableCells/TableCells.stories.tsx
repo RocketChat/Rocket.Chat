@@ -10,8 +10,8 @@ import {
 } from '@rocket.chat/ui-client';
 import type { Meta, StoryObj } from '@storybook/react';
 
+import IdentityCell from '../IdentityCell';
 import TableIconLabel from './TableIconLabel';
-import TableIdentityCell from './TableIdentityCell';
 import TableTimestamp from './TableTimestamp';
 
 const meta = {
@@ -37,13 +37,13 @@ export const UsersTable: StoryObj = {
 			<GenericTableBody>
 				<GenericTableRow>
 					<GenericTableCell>
-						<TableIdentityCell media={<UserAvatar size='x40' username='rocket.cat' />} title='Rocket Cat' subtitle='@rocket.cat' />
+						<IdentityCell media={<UserAvatar size='x40' username='rocket.cat' />} title='Rocket Cat' subtitle='@rocket.cat' />
 					</GenericTableCell>
 					<GenericTableCell>rocket.cat@rocket.chat</GenericTableCell>
 				</GenericTableRow>
 				<GenericTableRow>
 					<GenericTableCell>
-						<TableIdentityCell
+						<IdentityCell
 							media={<UserAvatar size='x40' username='a.very.long.username' />}
 							title='Someone with a name long enough to be cut with an ellipsis'
 							subtitle='@a.very.long.username.that.does.not.fit'
@@ -68,11 +68,11 @@ export const ChatsTable: StoryObj = {
 			<GenericTableBody>
 				<GenericTableRow>
 					<GenericTableCell>
-						<TableIdentityCell title='Jane Doe'>
+						<IdentityCell title='Jane Doe'>
 							<div>
 								<Tag disabled>billing</Tag> <Tag disabled>priority</Tag>
 							</div>
-						</TableIdentityCell>
+						</IdentityCell>
 					</GenericTableCell>
 					<GenericTableCell>
 						<TableIconLabel icon={<Icon name='livechat' size='x20' />}>Livechat</TableIconLabel>

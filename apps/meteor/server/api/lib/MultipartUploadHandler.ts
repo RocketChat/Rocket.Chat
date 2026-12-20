@@ -9,7 +9,7 @@ import { Random } from '@rocket.chat/random';
 import busboy, { type BusboyConfig } from 'busboy';
 import ExifTransformer from 'exif-be-gone';
 
-import { getMimeType } from '../../../lib/mimeTypes';
+import { getExtension, getMimeType } from '../../../lib/mimeTypes';
 import { UploadFS } from '../../ufs';
 
 export type ParsedUpload = {
@@ -26,6 +26,12 @@ export type ParseOptions = {
 	allowedMimeTypes?: string[];
 	transforms?: Transform[]; // Optional transform pipeline (e.g., EXIF stripping)
 	fileOptional?: boolean;
+};
+
+// Names a file part the client sent without a filename.
+const generateFilename = (fileId: string, mimeType: string): string => {
+	const extension = getExtension(mimeType);
+	return extension ? `${fileId}.${extension}` : fileId;
 };
 
 export class MultipartUploadHandler {
@@ -106,7 +112,7 @@ export class MultipartUploadHandler {
 		});
 
 		bb.on('file', (fieldname, file, info) => {
-			const { filename, mimeType } = info;
+			const { mimeType } = info;
 
 			++filePendingCount;
 
@@ -121,6 +127,7 @@ export class MultipartUploadHandler {
 			}
 
 			const fileId = Random.id();
+			const filename = info.filename ?? generateFilename(fileId, mimeType);
 			const tempFilePath = UploadFS.getTempFilePath(fileId);
 
 			const writeStream = fs.createWriteStream(tempFilePath);

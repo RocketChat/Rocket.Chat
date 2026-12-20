@@ -5,8 +5,8 @@ import { useRouter } from '@rocket.chat/ui-contexts';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import SettingsGroupCardDescription from './layout/SettingsGroupCardDescription';
 import MarkdownText from '../../../components/MarkdownText';
+import SettingsGroupCardDescription from './layout/SettingsGroupCardDescription';
 
 export type SettingsGroupCardProps = {
 	id: ISetting['_id'];

@@ -1,11 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { OmnichannelContactInfo } from '../omnichannel-info';
-import { OmnichannelContactCenter } from './omnichannel-contact-center';
 import { MenuMoreActions } from '../../fragments';
 import { OmnichannelEditContactFlexTab } from '../../fragments/flextabs';
 import { OmnichannelDeleteContactModal } from '../../fragments/modals';
 import { OmnichannelSectionsHref } from '../omnichannel-admin';
+import { OmnichannelContactInfo } from '../omnichannel-info';
+import { OmnichannelContactCenter } from './omnichannel-contact-center';
 
 export class OmnichannelContactCenterContacts extends OmnichannelContactCenter {
 	protected readonly route = OmnichannelSectionsHref.currentContacts;

@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -31,21 +31,6 @@ let sendEnrollmentEmail: any;
 let sendVerificationEmail: any;
 let getUserActivatedEmail: any;
 
-before(async () => {
-	mock.module('../notifications/email/api', {
-		exports: {
-			getTemplateWrapped: (template: string, fn: (html: string) => void) => fn(templates[template]),
-			replace,
-			replacekey: (str: string, key: string, value: string) => str.replace(`[${key}]`, value),
-			sendNoWrap,
-		},
-	});
-	mock.module('../../settings', { exports: { settings: { get: (id: string) => settingValues[id] } } });
-	mock.module('../i18n', { exports: { i18n: { t: (key: string) => key } } });
-	mock.module('../utils/getURL', { exports: { getWorkspaceURL: (path: string) => `https://chat.example.com/${path}` } });
-	({ sendResetPasswordEmail, sendEnrollmentEmail, sendVerificationEmail, getUserActivatedEmail } = await import('./accountEmails'));
-});
-
 const user = {
 	_id: 'user-id',
 	name: 'Jane',
@@ -57,6 +42,23 @@ const user = {
 };
 
 describe('accountEmails', () => {
+	before(async () => {
+		mock.module('../notifications/email/api', {
+			exports: {
+				getTemplateWrapped: (template: string, fn: (html: string) => void) => fn(templates[template]),
+				replace,
+				replacekey: (str: string, key: string, value: string) => str.replace(`[${key}]`, value),
+				sendNoWrap,
+			},
+		});
+		mock.module('../../settings', { exports: { settings: { get: (id: string) => settingValues[id] } } });
+		mock.module('../i18n', { exports: { i18n: { t: (key: string) => key } } });
+		mock.module('../utils/getURL', { exports: { getWorkspaceURL: (path: string) => `https://chat.example.com/${path}` } });
+		({ sendResetPasswordEmail, sendEnrollmentEmail, sendVerificationEmail, getUserActivatedEmail } = await import('./accountEmails'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', { findOneById, setPasswordResetToken, setPasswordEnrollToken, addEmailVerificationToken });
 	});

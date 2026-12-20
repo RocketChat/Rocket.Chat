@@ -287,14 +287,10 @@ const serverRoutes = [
 	'/assets',
 	'/livechat',
 	'/theme.css',
+	'/video-conference/background-effects',
 	'/robots.txt',
 	'^/css-theme',
 	'^/scripts_',
-	// What the page the server renders loads from Meteor itself: the runtime config and the files of its (empty)
-	// client program, all versioned by a query parameter, and the source maps of those files.
-	'^/[^?]*\\?(hash|meteor_js_resource|meteor_css_resource)=',
-	'^/(packages|app)/[0-9a-f]+\\.map$',
-	'/__meteor__',
 	// Federation: other homeservers reach the server through the dev origin.
 	'/_matrix',
 	'/.well-known/matrix',
@@ -342,14 +338,17 @@ const findSourceOf = (root: string, declared: string | undefined): string | unde
 	return source ? [`${source}.ts`, `${source}.tsx`].map((file) => join(root, file)).find((file) => existsSync(file)) : undefined;
 };
 
-// A package's subpath entries (`@rocket.chat/x/window`), each with the source file it is built from.
-const findSubpathSources = (root: string) =>
-	readdirSync(root, { withFileTypes: true }).flatMap((dirent) => {
-		if (!dirent.isDirectory() || ['dist', 'src', 'node_modules'].includes(dirent.name)) return [];
-		const manifest = join(root, dirent.name, 'package.json');
-		if (!existsSync(manifest)) return [];
-		const entry = findSourceOf(root, JSON.parse(readFileSync(manifest, 'utf8')).main);
-		return entry ? [{ subpath: dirent.name, entry }] : [];
+type ExportTarget = string | { browser?: ExportTarget; import?: ExportTarget; default?: ExportTarget } | null | undefined;
+
+const exportedFile = (target: ExportTarget): string | undefined =>
+	typeof target === 'string' || !target ? (target ?? undefined) : exportedFile(target.browser ?? target.import ?? target.default);
+
+// A package's subpath entries (`@rocket.chat/x/window`), declared in its `exports`, each with the source file it is built from.
+const findSubpathSources = (root: string, exports: Record<string, ExportTarget> | undefined) =>
+	Object.entries(typeof exports === 'object' && exports ? exports : {}).flatMap(([key, target]) => {
+		if (!key.startsWith('./') || key.startsWith('./dist/') || key.includes('*')) return [];
+		const entry = findSourceOf(root, exportedFile(target));
+		return entry ? [{ subpath: key.slice(2), entry }] : [];
 	});
 
 const findWorkspaceSources = (): WorkspaceSource[] => {
@@ -363,13 +362,13 @@ const findWorkspaceSources = (): WorkspaceSource[] => {
 			const manifest = join(root, 'package.json');
 			if (!existsSync(manifest) || !existsSync(join(root, 'src'))) return [];
 
-			const { name, main, browser } = JSON.parse(readFileSync(manifest, 'utf8'));
+			const { name, main, browser, exports } = JSON.parse(readFileSync(manifest, 'utf8'));
 			if (distOnly.has(name)) return [];
 
 			const declared: string | undefined = typeof browser === 'string' ? browser : main;
 			const entry =
 				findSourceOf(root, declared) ?? ['src/index.ts', 'src/index.tsx'].map((file) => join(root, file)).find((file) => existsSync(file));
-			return [{ name, root, entry, subpaths: findSubpathSources(root) }];
+			return [{ name, root, entry, subpaths: findSubpathSources(root, exports) }];
 		}),
 	);
 };
@@ -440,7 +439,7 @@ const prebundledWorkspaceDeps = [
 
 export default defineConfig({
 	root: here,
-	publicDir: join(appRoot, 'public'),
+	publicDir: join(appRoot, '_public'),
 	// Relative, so chunks, fonts and images resolve from wherever the entry is loaded: a CDN, a path prefix or the root.
 	base: './',
 	plugins: [

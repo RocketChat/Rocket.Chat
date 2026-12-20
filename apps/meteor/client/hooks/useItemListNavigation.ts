@@ -1,6 +1,6 @@
 import { createFocusManager, getFocusableTreeWalker } from '@react-aria/focus';
 import type { RefCallback } from 'react';
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 
 const isItemLink = (node: Element) => node.classList.contains('rcx-item__link');
 
@@ -24,7 +24,7 @@ const findScroller = (element: HTMLElement) => {
 	return null;
 };
 
-type ItemListNavigationOptions = {
+export type ItemListNavigationOptions = {
 	/**
 	 * Tells which elements are the rows' focus targets, the ones the up and down arrows move between. Defaults to the `ItemLink`s.
 	 */
@@ -60,13 +60,8 @@ export const useItemListNavigation = ({
 	enterAtLast = false,
 	onLeave,
 }: ItemListNavigationOptions = {}): RefCallback<HTMLElement> => {
-	const cleanupRef = useRef<(() => void) | null>(null);
-
 	return useCallback(
 		(node: HTMLElement | null) => {
-			cleanupRef.current?.();
-			cleanupRef.current = null;
-
 			if (!node) return;
 
 			const focusManager = createFocusManager({ current: node });
@@ -269,7 +264,7 @@ export const useItemListNavigation = ({
 			doc.addEventListener('focusin', onDocumentFocusIn, { capture: true });
 			doc.addEventListener('pointerdown', onDocumentPointerDown, { capture: true });
 			node.addEventListener('focusin', onFocusIn);
-			cleanupRef.current = () => {
+			return () => {
 				doc.removeEventListener('keydown', onKeyDown, { capture: true });
 				doc.removeEventListener('focusin', onDocumentFocusIn, { capture: true });
 				doc.removeEventListener('pointerdown', onDocumentPointerDown, { capture: true });

@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -25,15 +25,17 @@ const contactMergerStub = {
 
 let runMergeContacts: any;
 
-before(async () => {
-	mock.module('../../../server/lib/omnichannel/contacts/mergeContacts', { exports: { mergeContacts: { patch: sinon.stub() } } });
-	mock.module('../../../server/lib/omnichannel/contacts/ContactMerger', { exports: { ContactMerger: contactMergerStub } });
-	mock.module('../lib/omnichannel/logger', { exports: { contactLogger: { info: sinon.stub(), debug: sinon.stub() } } });
-	mock.module('../../../server/lib/notifyListener', { exports: { notifyOnSettingChanged: sinon.stub() } });
-	({ runMergeContacts } = await import('./mergeContacts'));
-});
-
 describe('mergeContacts', () => {
+	before(async () => {
+		mock.module('../../../server/lib/omnichannel/contacts/mergeContacts', { exports: { mergeContacts: { patch: sinon.stub() } } });
+		mock.module('../../../server/lib/omnichannel/contacts/ContactMerger', { exports: { ContactMerger: contactMergerStub } });
+		mock.module('../lib/omnichannel/logger', { exports: { contactLogger: { info: sinon.stub(), debug: sinon.stub() } } });
+		mock.module('../../../server/lib/notifyListener', { exports: { notifyOnSettingChanged: sinon.stub() } });
+		({ runMergeContacts } = await import('./mergeContacts'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const targetChannel = {
 		name: 'channelName',
 		visitor: {

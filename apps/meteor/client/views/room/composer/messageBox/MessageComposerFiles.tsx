@@ -2,9 +2,9 @@ import { MessageComposerFileGroup } from '@rocket.chat/ui-composer';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import MessageComposerFileItem from './MessageComposerFileItem';
 import type { Upload } from '../../../../lib/chats/Upload';
 import { useFileUpload } from '../../body/hooks/useFileUpload';
+import MessageComposerFileItem from './MessageComposerFileItem';
 
 const MessageComposerFiles = () => {
 	const { t } = useTranslation();

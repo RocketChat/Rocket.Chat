@@ -8,6 +8,10 @@ import { useId, useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DashboardColumns from '../../../components/dashboards/DashboardColumns';
+import DashboardSections from '../../../components/dashboards/DashboardSections';
+import { FilterFields } from '../../../components/FilterBar';
+import WrappingOptionLabel from '../../../components/WrappingOptionLabel';
+import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 import { getDateRange } from '../../../lib/utils/getDateRange';
 import AutoCompleteDepartment from '../components/AutoCompleteDepartment';
 import AgentStatusChart from './charts/AgentStatusChart';
@@ -20,10 +24,6 @@ import AgentsOverview from './overviews/AgentsOverview';
 import ChatsOverview from './overviews/ChatsOverview';
 import ConversationOverview from './overviews/ConversationOverview';
 import ProductivityOverview from './overviews/ProductivityOverview';
-import { FilterFields } from '../../../components/FilterBar';
-import WrappingOptionLabel from '../../../components/WrappingOptionLabel';
-import DashboardSections from '../../../components/dashboards/DashboardSections';
-import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 
 const dateRange = getDateRange();
 

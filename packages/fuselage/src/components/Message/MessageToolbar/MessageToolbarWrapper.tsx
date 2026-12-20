@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 
-import type { MessageToolbarWrapperContract } from './MessageToolbar.contract';
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
 import type { WebDivProps } from '../../../types/WebBoundProps';
+import type { MessageToolbarWrapperContract } from './MessageToolbar.contract';
 
 export type MessageToolbarWrapperProps = WebDivProps<MessageToolbarWrapperContract>;
 
@@ -13,14 +13,14 @@ export type MessageToolbarWrapperProps = WebDivProps<MessageToolbarWrapperContra
 const messageToolbarWrapperFrame = {
 	display: 'none',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
 	position: 'absolute',
 	top: 0,
-	insetInlineEnd: '$space.x20',
+	insetInlineEnd: 'x20',
 	userSelect: 'none',
 } as const;
 

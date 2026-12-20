@@ -3,13 +3,13 @@ import type { IMessage, IUser, RequiredField, MessageAttachment, IRoom } from '@
 import { removeEmpty } from '@rocket.chat/tools';
 import _ from 'underscore';
 
-import { sendMessage, validateMessage } from './sendMessage';
 import { ensureArray } from '../../../lib/utils/arrayUtils';
 import { trim } from '../../../lib/utils/stringUtils';
 import { settings } from '../../settings';
 import { validateRoomMessagePermissionsAsync } from '../authorization/canSendMessage';
 import { SystemLogger } from '../logger/system';
 import { getRoomByNameOrIdWithOptionToJoin } from '../rooms/getRoomByNameOrIdWithOptionToJoin';
+import { sendMessage, validateMessage } from './sendMessage';
 
 type Payload = {
 	channel?: string | string[];

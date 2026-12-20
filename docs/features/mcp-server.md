@@ -63,7 +63,7 @@ An OAuth access token is not bound to MCP: one issued to any OAuth app of the wo
 
 The endpoint validates the `Origin` header to protect browser-accessible deployments from DNS-rebinding attacks. Requests without `Origin` are accepted for native MCP clients. Browser requests are accepted only when their normalized origin matches `Site_Url` or an explicit entry in `API_CORS_Origin` while CORS is enabled. The wildcard (`*`) does not authorize a browser origin for MCP.
 
-Tool dispatch is restricted to server-generated, allow-listed REST paths on `127.0.0.1`; client input cannot select a URL. Redirects are rejected, calls time out after 20 seconds, and each REST response and final encoded MCP response is capped at 5 MiB. Batches run at most four calls concurrently and share the same 5 MiB streaming response budget.
+Tool dispatch is restricted to server-generated, allow-listed REST paths on `127.0.0.1`; client input cannot select a URL. Redirects are rejected, calls time out after 20 seconds (30 seconds for `ai.search.answer`, which waits on the LLM provider after its own lookups), and each REST response and final encoded MCP response is capped at 5 MiB. Batches run at most four calls concurrently and share the same 5 MiB streaming response budget.
 
 ## Licensing
 
@@ -102,7 +102,22 @@ MCP / the Anthropic tools API require each `inputSchema` to be a plain object sc
 - resolves `oneOf`/`anyOf`/`allOf` by adopting the first branch (so a value union like `string | string[]` keeps a concrete type, and a sub-schema union yields a clean object);
 - forces a top-level `type: "object"`.
 
+Because the first branch is the one advertised, a route lists first the branch a tool should show.
+
 Tool **descriptions** are sourced from the route schema's own `description` (added in `rest-typings`), falling back to a per-route string.
+
+### Intelligent search tools
+
+The extended set includes intelligent search as two tools:
+
+- `get_ai_search` maps to `GET /api/v1/ai.search`. It finds messages by meaning, by exact terms, or both, in the rooms the caller is a member of.
+- `post_ai_search_answer` maps to `POST /api/v1/ai.search.answer`. It writes an answer to a question from messages the caller passes.
+
+An agent searches first, then passes the `_id` of the results it wants to the answer tool.
+
+Both REST endpoints keep their own gates: the AI license, `AI_Intelligent_Search_Enabled`, and, for the answer, answer generation and its LLM provider. With intelligent search off, `get_ai_search` returns no results and a `meta` object that says which part is missing. With answer generation off, `post_ai_search_answer` fails with `error-ai-not-enabled`.
+
+`GET /api/v1/ai.llm.models` is not exposed. It helps admins configure the LLM provider and has nothing to do with search.
 
 ## Dispatch
 
@@ -111,11 +126,11 @@ Tool **descriptions** are sourced from the route schema's own `description` (add
 - the caller's credential — `X-User-Id` + `X-Auth-Token` for a PAT, `Authorization: Bearer` for an OAuth access token — so all validation and permission checks run exactly as for a real REST client — **zero duplicated business logic**;
 - `X-Real-IP` set to the resolved client address (`this.requestIp`), so the target endpoint's per-route rate limiter keys on the real client rather than the loopback address.
 
-The REST response is wrapped as MCP `content` (`type: "text"`); a non-2xx REST response is returned with `isError: true`. Internal calls time out after 20 seconds. REST bodies and final encoded MCP responses are capped at 5 MiB; batched calls use bounded concurrency and share a single streaming body budget to limit retained response data.
+The REST response is wrapped as MCP `content` (`type: "text"`); a non-2xx REST response is returned with `isError: true`. Internal calls time out after 20 seconds, or 30 seconds for `ai.search.answer`. REST bodies and final encoded MCP responses are capped at 5 MiB; batched calls use bounded concurrency and share a single streaming body budget to limit retained response data.
 
 ## Rate limiting
 
-The MCP endpoint uses Rocket.Chat's **built-in per-route rate limiter** with a limit of 60 requests per minute (enabled by `API_Enable_Rate_Limiter`, honoring `api-bypass-rate-limit`). Every tool call is also subject to its target REST endpoint's rate limit. The resolved client address is propagated to that endpoint rather than being counted as loopback traffic. MCP protocol requests are additionally bounded to 20 batch entries, four concurrent dispatches, 20-second calls, and a shared 5 MiB response budget. As with every Rocket.Chat API route, deployments behind a proxy must configure `HTTP_FORWARDED_COUNT` and trusted forwarding headers correctly.
+The MCP endpoint uses Rocket.Chat's **built-in per-route rate limiter** with a limit of 60 requests per minute (enabled by `API_Enable_Rate_Limiter`, honoring `api-bypass-rate-limit`). Every tool call is also subject to its target REST endpoint's rate limit. The resolved client address is propagated to that endpoint rather than being counted as loopback traffic. MCP protocol requests are additionally bounded to 20 batch entries, four concurrent dispatches, 20-second calls (30 seconds for `ai.search.answer`), and a shared 5 MiB response budget. As with every Rocket.Chat API route, deployments behind a proxy must configure `HTTP_FORWARDED_COUNT` and trusted forwarding headers correctly.
 
 ## Settings
 
@@ -172,5 +187,5 @@ curl -s "${H[@]}" http://localhost:3000/api/v1/mcp \
 | EE module load                                                               | `apps/meteor/ee/server/api/index.ts`                                                               |
 | Settings (license-gated)                                                     | `apps/meteor/server/settings/ai.ts`                                                                |
 | License module                                                               | `packages/ai-search/src/constants.ts` (`AI_LICENSE_MODULE`)                                        |
-| Schema descriptions reused as tool docs                                      | `packages/rest-typings/src/v1/chat.ts`, `packages/rest-typings/src/v1/users/UsersInfoParamsGet.ts` |
+| Schema descriptions reused as tool docs                                      | `packages/rest-typings/src/v1/chat.ts`, `packages/rest-typings/src/v1/users/UsersInfoParamsGet.ts`, `packages/rest-typings/src/v1/aiSearch.ts` |
 | i18n                                                                         | `packages/i18n/src/locales/en.i18n.json` (`MCP_*` keys)                                            |

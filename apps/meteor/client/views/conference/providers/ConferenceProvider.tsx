@@ -5,21 +5,23 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Suspense, useCallback, useMemo, useState } from 'react';
 
+import PageLoading from '../../../components/PageLoading';
 import { ReactiveUserStatus } from '../../../components/UserStatus';
+import { useJumpToMessage } from '../../../hooks/useJumpToMessage';
 import { videoConferenceQueryKeys } from '../../../lib/queryKeys';
 import { isRefusal } from '../../../lib/utils/isRefusal';
 import { embeddedCallProviders } from '../../../lib/videoConference/embeddedCallProviders';
 import { useUnreadDisplay } from '../../../sidebar/hooks/useUnreadDisplay';
-import PageLoading from '../../root/PageLoading';
+import ConferenceUserPicker from '../components/ConferenceUserPicker';
 import ConferenceChat from '../ConferenceChat';
 import ConferencePageError from '../ConferencePageError';
 import ConferenceUnauthorizedPage from '../ConferenceUnauthorizedPage';
-import ConferenceUserPicker from '../components/ConferenceUserPicker';
 import { useConferenceEmbedded } from '../hooks/useConferenceEmbedded';
 import { useConferencePresenceLease } from '../hooks/useConferencePresenceLease';
 import { useConferenceSubscription } from '../hooks/useConferenceSubscription';
 import { useConfinedNavigation } from '../hooks/useConfinedNavigation';
 import { useLeaveConferenceOnClose } from '../hooks/useLeaveConferenceOnClose';
+import { useNewCallMessages } from '../hooks/useNewCallMessages';
 import { useProviderPlugin } from '../hooks/useProviderPlugin';
 import { conferencePreflightMedia } from '../lib/conferencePreflightMedia';
 
@@ -75,6 +77,16 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 	// its reader asked not to be told about it at all — is the product's business rather than the window's.
 	const subscription = useUserSubscription(room.rid ?? '');
 	const { showUnread, unreadCount, unreadVariant, unreadTitle } = useUnreadDisplay(subscription ?? emptyUnreadData);
+
+	const onNewMessage = useNewCallMessages({
+		rid: room.rid,
+		tmid: room.tmid,
+		joinedAt: call.members.find(({ _id }) => _id === uid)?.joinedAt,
+		ignored: subscription?.ignored,
+	});
+
+	const jumpToMessageInRoom = useJumpToMessage();
+	const jumpToMessage = useCallback((mid: string) => jumpToMessageInRoom(mid), [jumpToMessageInRoom]);
 
 	/**
 	 * Which panel the window is showing, held here rather than in the window because a provider's page can carry
@@ -182,6 +194,8 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 					variant: unreadVariant,
 					title: unreadTitle,
 				},
+				onNewMessage,
+				jumpToMessage,
 			},
 			session: {
 				url: conference.url,
@@ -224,6 +238,8 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 			uid,
 			useRealName,
 			showUnread,
+			onNewMessage,
+			jumpToMessage,
 			subscription,
 			thread,
 			unreadCount.total,

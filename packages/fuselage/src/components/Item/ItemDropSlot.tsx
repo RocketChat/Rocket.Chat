@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { ItemDropSlotContract } from './Item.contract';
-import type { ItemPartProps } from './types';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebDivRef, WebLiRef } from '../../types/WebElementAttributes';
+import type { ItemDropSlotContract } from './Item.contract';
+import type { ItemPartProps } from './types';
 
 export type ItemDropSlotProps = ItemPartProps<ItemDropSlotContract> & {
 	/**
@@ -25,17 +25,17 @@ const itemDropSlotFrame = {
 	alignItems: 'center',
 	flexShrink: 1,
 	minWidth: 'auto',
-	minHeight: '$size.x28',
+	minHeight: 'x28',
 	render: 'div',
 	justifyContent: 'center',
 	margin: 0,
-	padding: '$space.x4',
+	padding: 'x4',
 	listStyle: 'none',
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 	borderWidth: 1,
 	borderStyle: 'dashed',
-	borderColor: '$rcx-stroke-light',
-	borderRadius: '$radius.small',
+	borderColor: 'rcx-stroke-light',
+	borderRadius: 'small',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',
@@ -44,13 +44,13 @@ const itemDropSlotFrame = {
 
 const itemDropSlotTargets = {
 	available: {
-		borderColor: '$rcx-stroke-highlight',
+		borderColor: 'rcx-stroke-highlight',
 	},
 	active: {
-		color: '$rcx-font-titles-labels',
+		color: 'rcx-font-titles-labels',
 		borderStyle: 'solid',
-		borderColor: '$rcx-stroke-highlight',
-		backgroundColor: '$rcx-status-background-info',
+		borderColor: 'rcx-stroke-highlight',
+		backgroundColor: 'rcx-status-background-info',
 	},
 } as const;
 

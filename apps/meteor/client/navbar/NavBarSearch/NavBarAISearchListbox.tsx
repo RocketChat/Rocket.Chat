@@ -8,17 +8,17 @@ import { useId, useMemo, useRef } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import NavBarSearchFilterSuggestions from './NavBarSearchFilterSuggestions';
-import NavBarSearchFilterTypeRow from './NavBarSearchFilterTypeRow';
-import NavBarSearchFiltersView from './NavBarSearchFiltersView';
-import NavBarSearchIntelligentSection from './NavBarSearchIntelligentSection';
-import NavBarSearchRoomSection from './NavBarSearchRoomSection';
+import AISearchErrorCallout from '../../components/AISearchErrorCallout';
+import ResultsLiveRegion from '../../components/ResultsLiveRegion';
 import { useAISearchItems } from './hooks/useAISearchItems';
 import { useAISearchRooms } from './hooks/useAISearchRooms';
 import { useSyncSearchOptions } from './hooks/useSearchActiveOption';
 import { useSearchFilters } from './hooks/useSearchFilters';
-import AISearchErrorCallout from '../../components/AISearchErrorCallout';
-import ResultsLiveRegion from '../../components/ResultsLiveRegion';
+import NavBarSearchFilterSuggestions from './NavBarSearchFilterSuggestions';
+import NavBarSearchFiltersView from './NavBarSearchFiltersView';
+import NavBarSearchFilterTypeRow from './NavBarSearchFilterTypeRow';
+import NavBarSearchIntelligentSection from './NavBarSearchIntelligentSection';
+import NavBarSearchRoomSection from './NavBarSearchRoomSection';
 
 export type NavBarAISearchListBoxProps = {
 	state: OverlayTriggerState;

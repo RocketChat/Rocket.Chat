@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/preact';
 import type { ComponentProps } from 'preact';
 
+import { Button } from '../Button';
 import Tooltip from './Tooltip';
 import TooltipContainer from './TooltipContainer';
 import TooltipTrigger from './TooltipTrigger';
-import { Button } from '../Button';
 
 const placements = [null, 'left', 'top', 'right', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right'] as const;
 

@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -58,23 +58,25 @@ const isObjectMock = {
 
 let getRoomByNameOrIdWithOptionToJoin: GetRoomByNameOrIdWithOptionToJoinFn;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', {
-		exports: {
-			Room: RoomServiceStub,
-			ClientSafeError,
-		},
-	});
-	mock.module('../../../lib/utils/isObject', { exports: isObjectMock });
-	mock.module('../../meteor-methods/messages/createDirectMessage', {
-		exports: {
-			createDirectMessage: createDirectMessageStub,
-		},
-	});
-	({ getRoomByNameOrIdWithOptionToJoin } = (await import('./getRoomByNameOrIdWithOptionToJoin')) as any);
-});
-
 describe('getRoomByNameOrIdWithOptionToJoin', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', {
+			exports: {
+				Room: RoomServiceStub,
+				ClientSafeError,
+			},
+		});
+		mock.module('../../../lib/utils/isObject', { exports: isObjectMock });
+		mock.module('../../meteor-methods/messages/createDirectMessage', {
+			exports: {
+				createDirectMessage: createDirectMessageStub,
+			},
+		});
+		({ getRoomByNameOrIdWithOptionToJoin } = (await import('./getRoomByNameOrIdWithOptionToJoin')) as any);
+	});
+
+	after(() => mock.restoreAll());
+
 	const baseUser: IUser = {
 		_id: 'userId',
 		username: 'user',

@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -8,12 +8,14 @@ const method = sinon.stub();
 
 let twoFactorRequired: typeof import('./twoFactorRequired').twoFactorRequired;
 
-before(async () => {
-	mock.module('./code', { exports: { checkCodeForUser } });
-	({ twoFactorRequired } = await import('./twoFactorRequired'));
-});
-
 describe('twoFactorRequired', () => {
+	before(async () => {
+		mock.module('./code', { exports: { checkCodeForUser } });
+		({ twoFactorRequired } = await import('./twoFactorRequired'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const connection = { id: 'connection-id', clientAddress: '127.0.0.1', httpHeaders: {} };
 	const options = { requireSecondFactor: true };
 	const call = (context: object, ...args: unknown[]) => (twoFactorRequired(method, options) as any).apply(context, args);

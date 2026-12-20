@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -19,12 +19,14 @@ const settingsGetMock = {
 
 let parseTranscriptRequest: any;
 
-before(async () => {
-	mock.module('../../settings', { exports: { settings: settingsGetMock } });
-	({ parseTranscriptRequest } = await import('./parseTranscriptRequest'));
-});
-
 describe('parseTranscriptRequest', () => {
+	before(async () => {
+		mock.module('../../settings', { exports: { settings: settingsGetMock } });
+		({ parseTranscriptRequest } = await import('./parseTranscriptRequest'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', modelsMock.Users);
 		mockModel('LivechatVisitors', modelsMock.LivechatVisitors);

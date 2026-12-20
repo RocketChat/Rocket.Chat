@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { literal } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
-import { fontScale, offScale, rem, space, themed } from './lib/tokens.mts';
+import { borderWidth, fontScale, offScale, rem, space, themed } from './lib/tokens.mts';
 
 const component = (file: string) => join(import.meta.dirname, '../../src/components/Accordion', file);
 
@@ -13,11 +13,11 @@ const generateAccordion = () => {
 		display: 'flex',
 		flexDirection: 'column',
 		flexWrap: 'nowrap',
-		alignItems: 'normal',
+		alignItems: 'unset',
 		flexShrink: 1,
 		minWidth: 'auto',
 		minHeight: 'auto',
-		borderBottomWidth: offScale(1),
+		borderBottomWidth: borderWidth('default'),
 		borderBottomColor: themed('stroke-extra-light'),
 	};
 
@@ -30,13 +30,13 @@ const generateItem = () => {
 		display: 'flex',
 		flexDirection: 'column',
 		flexWrap: 'nowrap',
-		alignItems: 'normal',
+		alignItems: 'unset',
 		flexShrink: 1,
 		minWidth: 'auto',
 		minHeight: 'auto',
 	};
 
-	const underline = offScale(1);
+	const underline = borderWidth('default');
 	const rule = themed('stroke-extra-light');
 	const focus = themed('stroke-highlight');
 
@@ -46,7 +46,7 @@ const generateItem = () => {
 		display: 'flex',
 		flexDirection: 'row',
 		flexWrap: 'nowrap',
-		alignItems: 'normal',
+		alignItems: 'unset',
 		flexShrink: 1,
 		minWidth: 'auto',
 		minHeight: rem(88),
@@ -89,7 +89,7 @@ const generateItem = () => {
 		render: 'h2',
 		display: 'block',
 		flexDirection: 'row',
-		alignItems: 'normal',
+		alignItems: 'unset',
 		flexGrow: 1,
 		flexShrink: 1,
 		flexBasis: 0,
@@ -105,7 +105,7 @@ const generateItem = () => {
 		render: 'div',
 		display: 'block',
 		flexDirection: 'row',
-		alignItems: 'normal',
+		alignItems: 'unset',
 		flexShrink: 1,
 		minWidth: 'auto',
 		minHeight: 'auto',

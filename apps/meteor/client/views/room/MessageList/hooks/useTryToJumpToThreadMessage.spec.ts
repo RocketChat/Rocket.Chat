@@ -1,9 +1,9 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import useTryToJumpToThreadMessage from './useTryToJumpToThreadMessage';
 import { RoomManager } from '../../../../lib/RoomManager';
 import { useGoToRoom } from '../../hooks/useGoToRoom';
+import useTryToJumpToThreadMessage from './useTryToJumpToThreadMessage';
 
 jest.mock('../../hooks/useGoToRoom', () => ({
 	useGoToRoom: jest.fn(),

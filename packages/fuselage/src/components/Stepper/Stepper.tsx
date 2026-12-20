@@ -1,11 +1,11 @@
 import { styled, View } from '@tamagui/core';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useContext, useLayoutEffect, useMemo, useState } from 'react';
 
-import type { StepperContract } from './Stepper.contract';
-import { StepperContext, StepperSegmentContext, type StepperButtonEntry } from './StepperContext';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import type { WebGroupProps } from '../../types/WebAttributes';
 import { positionOf, SegmentContext, segmentsOf, segmentValue } from '../Button/SegmentContext';
+import type { StepperContract } from './Stepper.contract';
+import { StepperContext, StepperHolderContext, StepperSegmentContext, type StepperButtonEntry } from './StepperContext';
 
 // Per member of the contract's union, so each way of naming the group keeps its own attribute
 type DistributedWebGroupProps<T> = T extends unknown ? WebGroupProps<T> : never;
@@ -23,8 +23,8 @@ const stepperFrame = {
 	render: 'div',
 	display: 'inline-flex',
 	flexWrap: 'nowrap',
-	borderRadius: '$radius.medium',
-	backgroundColor: '$rcx-button-background-secondary-translucent',
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-button-background-secondary-translucent',
 } as const;
 
 // end of generated
@@ -77,6 +77,18 @@ function Stepper(props: StepperProps) {
 			button.focus();
 		},
 		[pendingFocus],
+	);
+
+	const registerWithHolder = useContext(StepperHolderContext);
+	useLayoutEffect(
+		() =>
+			registerWithHolder({
+				focusLast: (options) => {
+					const [last] = [...buttons].filter((button) => !button.disabled).sort((a, b) => b.index - a.index);
+					return last?.focus(options) ?? false;
+				},
+			}),
+		[registerWithHolder, buttons],
 	);
 
 	const context = useMemo(

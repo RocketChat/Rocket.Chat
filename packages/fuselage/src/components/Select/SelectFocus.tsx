@@ -1,9 +1,9 @@
 import { styled, Text } from '@tamagui/core';
 import { use } from 'react';
 
-import { SelectWrapperContext } from './SelectWrapperContext';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import type { WebButtonRef, WebSelectControlAttributes } from '../../types/WebBoundProps';
+import { SelectWrapperContext } from './SelectWrapperContext';
 
 export type SelectFocusProps = WebSelectControlAttributes & {
 	/** Puts it after the values beside it. */
@@ -20,7 +20,7 @@ const selectFocusFrame = {
 	wordWrap: 'inherit',
 	display: 'inline-block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -35,7 +35,7 @@ const selectFocusFrame = {
 	outlineWidth: 0,
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
-	color: '$rcx-font-hint',
+	color: 'rcx-font-hint',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '500',

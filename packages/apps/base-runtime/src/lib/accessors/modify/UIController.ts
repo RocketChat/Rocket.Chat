@@ -19,9 +19,9 @@ import type {
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 
 import { AppObjectRegistry } from '../../../AppObjectRegistry';
-import { UIHelper } from '../../UIHelper';
 import { bridgeCall } from '../../bridges/bridgeCall';
 import type * as Messenger from '../../messenger';
+import { UIHelper } from '../../UIHelper';
 
 export class UIController implements IUIController {
 	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}

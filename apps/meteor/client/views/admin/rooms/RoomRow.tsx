@@ -8,7 +8,7 @@ import { useRouter } from '@rocket.chat/ui-contexts';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
+import IdentityCell from '../../../components/IdentityCell';
 import { useFormatDate } from '../../../hooks/useFormatDate';
 import { roomCoordinator } from '../../../lib/rooms/roomCoordinator';
 
@@ -61,7 +61,7 @@ const RoomRow = ({ room }: RoomRowProps) => {
 	return (
 		<GenericTableRow action key={_id} onKeyDown={onClick(_id)} onClick={onClick(_id)} tabIndex={0} role='link' data-qa-room-id={_id}>
 			<GenericTableCell truncate>
-				<TableIdentityCell
+				<IdentityCell
 					media={<RoomAvatar size={mediaQuery ? 'x28' : 'x40'} room={{ type, name: roomName, _id, ...args }} />}
 					titleIcon={icon && <Icon name={icon} size='x16' />}
 					title={roomName}

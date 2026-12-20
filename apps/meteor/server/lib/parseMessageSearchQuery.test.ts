@@ -2,8 +2,8 @@ import { describe, it } from 'node:test';
 
 import { expect } from 'chai';
 
-import { parseMessageSearchQuery } from './parseMessageSearchQuery';
 import { createFakeUser } from '../../tests/mocks/data';
+import { parseMessageSearchQuery } from './parseMessageSearchQuery';
 
 describe('parseMessageSearchQuery', () => {
 	const params = {

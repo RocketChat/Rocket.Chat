@@ -1,6 +1,6 @@
-import { isEncryptedUpload, type Upload } from './Upload';
 import { getDecryptedFileUrl } from '../e2ee/getDecryptedFileUrl';
 import { getURL } from '../getURL';
+import { isEncryptedUpload, type Upload } from './Upload';
 
 // Where a restored upload's content can be loaded from. Encrypted uploads go through the same decrypting service worker
 // route as encrypted attachments in messages.

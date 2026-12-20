@@ -1,13 +1,13 @@
 import { styled, Text } from '@tamagui/core';
 
-import { FieldContext } from './Field';
-import type { FieldTextContract } from './Field.contract';
-import WithErrorWrapper from '../../helpers/WithErrorWrapper';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import WithErrorWrapper from '../../helpers/WithErrorWrapper';
 import type { WebSpanProps } from '../../types/WebElementAttributes';
+import { FieldContext } from './Field';
+import type { FieldTextContract } from './Field.contract';
 
 export type FieldDescriptionProps = WebSpanProps<FieldTextContract>;
 
@@ -20,12 +20,12 @@ const fieldDescriptionFrame = {
 	render: 'span',
 	display: 'inline',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	marginBlock: 2,
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '400',

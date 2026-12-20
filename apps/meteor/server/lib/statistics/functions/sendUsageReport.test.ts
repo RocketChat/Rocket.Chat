@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -27,16 +27,18 @@ const mocks = {
 
 let sendUsageReport: any;
 
-before(async () => {
-	mock.module('@rocket.chat/server-fetch', { exports: { serverFetch: mocks.serverFetch } });
-	mock.module('../index', { exports: { statistics: mocks.statistics } });
-	mock.module('../../cloud', { exports: { getWorkspaceAccessToken: mocks.getWorkspaceAccessToken } });
-	mock.module('../../utils/getURL', { exports: { getWorkspaceURL: mocks.getWorkspaceURL } });
-	mock.module('../../../../rocketchat.info', { exports: { Info: mocks.Info } });
-	({ sendUsageReport } = await import('./sendUsageReport'));
-});
-
 describe('sendUsageReport', () => {
+	before(async () => {
+		mock.module('@rocket.chat/server-fetch', { exports: { serverFetch: mocks.serverFetch } });
+		mock.module('../index', { exports: { statistics: mocks.statistics } });
+		mock.module('../../cloud', { exports: { getWorkspaceAccessToken: mocks.getWorkspaceAccessToken } });
+		mock.module('../../utils/getURL', { exports: { getWorkspaceURL: mocks.getWorkspaceURL } });
+		mock.module('../../../../rocketchat.info', { exports: { Info: mocks.Info } });
+		({ sendUsageReport } = await import('./sendUsageReport'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Statistics', mocks.Statistics);
 	});

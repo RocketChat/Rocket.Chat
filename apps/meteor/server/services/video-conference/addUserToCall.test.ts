@@ -57,31 +57,31 @@ const broadcastStub = sinon.stub().resolves();
 
 let VideoConfService: any;
 
-before(async () => {
-	const stubs: Record<string, Record<string, unknown>> = {
-		...commonServiceStubs,
-		'@rocket.chat/core-services': {
-			api: { broadcast: broadcastStub },
-			ServiceClassInternal: class {
-				onEvent() {
-					/* no-op */
-				}
-			},
-			Message: { saveSystemMessage: sinon.stub().resolves() },
-			Room: { addUserToRoom: sinon.stub().resolves() },
-			Presence: PresenceMock,
-		},
-		'../../lib/messaging/threads/functions': { follow: followStub },
-		'../../settings': { settings: { get: (key: string) => settingsValues[key] } },
-	};
-	for (const [specifier, exports] of Object.entries(stubs)) {
-		mock.module(specifier, { exports });
-	}
-	({ VideoConfService } = await import('./service'));
-	mock.restoreAll();
-});
-
 describe('VideoConfService.addUserToCall provider gating', () => {
+	before(async () => {
+		const stubs: Record<string, Record<string, unknown>> = {
+			...commonServiceStubs,
+			'@rocket.chat/core-services': {
+				api: { broadcast: broadcastStub },
+				ServiceClassInternal: class {
+					onEvent() {
+						/* no-op */
+					}
+				},
+				Message: { saveSystemMessage: sinon.stub().resolves() },
+				Room: { addUserToRoom: sinon.stub().resolves() },
+				Presence: PresenceMock,
+			},
+			'../../lib/messaging/threads/functions': { follow: followStub },
+			'../../settings': { settings: { get: (key: string) => settingsValues[key] } },
+		};
+		for (const [specifier, exports] of Object.entries(stubs)) {
+			mock.module(specifier, { exports });
+		}
+		({ VideoConfService } = await import('./service'));
+		mock.restoreAll();
+	});
+
 	let service: any;
 
 	before(() => {

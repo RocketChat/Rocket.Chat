@@ -5,8 +5,6 @@ import type { IUserPhoneNumber, UserStatus, IUser } from '@rocket.chat/core-typi
 import { Users } from '@rocket.chat/models';
 import type { UpdateFilter } from 'mongodb';
 
-import { setEmailFunction } from './setEmail';
-import { setUserStatusMethod } from './setUserStatus';
 import { getUserInfo } from '../../api/lib/getUserInfo';
 import { type AuthenticatedContext, twoFactorRequired } from '../../lib/2fa/twoFactorRequired';
 import { passwordPolicy } from '../../lib/auth/passwordPolicy';
@@ -18,6 +16,8 @@ import { saveCustomFields } from '../../lib/users/saveCustomFields';
 import { validateUserEditing } from '../../lib/users/saveUser';
 import { saveUserIdentity } from '../../lib/users/saveUserIdentity';
 import { settings as rcSettings } from '../../settings';
+import { setEmailFunction } from './setEmail';
+import { setUserStatusMethod } from './setUserStatus';
 
 const MAX_BIO_LENGTH = 260;
 const MAX_NICKNAME_LENGTH = 120;
@@ -210,26 +210,6 @@ async function saveUserProfile(
 const saveUserProfileWithTwoFactor = twoFactorRequired(saveUserProfile, {
 	requireSecondFactor: true,
 });
-
-declare module '@rocket.chat/ddp-client' {
-	interface ServerMethods {
-		saveUserProfile(
-			settings: {
-				email?: string;
-				username?: string;
-				realname?: string;
-				newPassword?: string;
-				statusText?: string;
-				statusType?: string;
-				bio?: string;
-				nickname?: string;
-				phones?: IUserPhoneNumber[];
-			},
-			customFields: Record<string, any>,
-			...args: unknown[]
-		): boolean;
-	}
-}
 
 export function executeSaveUserProfile(
 	this: AuthenticatedContext,

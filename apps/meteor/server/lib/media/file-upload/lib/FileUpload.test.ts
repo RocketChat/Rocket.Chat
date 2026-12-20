@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { PassThrough, Readable } from 'node:stream';
 import { text } from 'node:stream/consumers';
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -26,30 +26,32 @@ const roomCoordinatorStub = {
 let FileUpload: any;
 let FileUploadClass: any;
 
-before(async () => {
-	mock.module('sharp', { exports: { default: sinon.stub() } });
-	mock.module('stream-buffers', { exports: { default: sinon.stub() } });
-	mock.module('@rocket.chat/tools', { exports: {} });
-	mock.module('../../../i18n', { exports: {} });
-	mock.module('../../../logger/system', { exports: { SystemLogger: systemLoggerStub } });
-	mock.module('../../../rooms/roomCoordinator', { exports: { roomCoordinator: roomCoordinatorStub } });
-	mock.module('../../../../ufs', { exports: {} });
-	mock.module('../../../../ufs/ufs-methods', { exports: {} });
-	mock.module('../../../../settings', { exports: { settings: settingsStub } });
-	mock.module('../../../../../lib/mimeTypes', { exports: {} });
-	mock.module('../../../utils/getURL', { exports: { getURL: sinon.stub() } });
-	mock.module('../../../utils/lib/JWTHelper', {
-		exports: { validateAndDecodeJWT: validateAndDecodeJWTStub, generateJWT: sinon.stub() },
-	});
-	mock.module('../../../utils/restrictions', { exports: {} });
-	mock.module('../../../../api/lib/MultipartUploadHandler', { exports: {} });
-	mock.module('@rocket.chat/account-utils', {
-		exports: { hashLoginToken: sinon.stub().callsFake((token) => `hashed_${token}`) },
-	});
-	({ FileUpload, FileUploadClass } = await import('./FileUpload'));
-});
-
 describe('FileUpload', () => {
+	before(async () => {
+		mock.module('sharp', { exports: { default: sinon.stub() } });
+		mock.module('stream-buffers', { exports: { default: sinon.stub() } });
+		mock.module('@rocket.chat/tools', { exports: {} });
+		mock.module('../../../i18n', { exports: {} });
+		mock.module('../../../logger/system', { exports: { SystemLogger: systemLoggerStub } });
+		mock.module('../../../rooms/roomCoordinator', { exports: { roomCoordinator: roomCoordinatorStub } });
+		mock.module('../../../../ufs', { exports: {} });
+		mock.module('../../../../ufs/ufs-methods', { exports: {} });
+		mock.module('../../../../settings', { exports: { settings: settingsStub } });
+		mock.module('../../../../../lib/mimeTypes', { exports: {} });
+		mock.module('../../../utils/getURL', { exports: { getURL: sinon.stub() } });
+		mock.module('../../../utils/lib/JWTHelper', {
+			exports: { validateAndDecodeJWT: validateAndDecodeJWTStub, generateJWT: sinon.stub() },
+		});
+		mock.module('../../../utils/restrictions', { exports: {} });
+		mock.module('../../../../api/lib/MultipartUploadHandler', { exports: {} });
+		mock.module('@rocket.chat/account-utils', {
+			exports: { hashLoginToken: sinon.stub().callsFake((token) => `hashed_${token}`) },
+		});
+		({ FileUpload, FileUploadClass } = await import('./FileUpload'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Messages', messagesModelStub);
 		new FileUploadClass({ name: 'fakeStorage:Uploads', model: fakeStorageModel, store: {} });
@@ -106,6 +108,7 @@ describe('FileUpload', () => {
 		fakeStorageModel.findOneById.callsFake((_id) => ({ _id, store: 'fakeStorage:Uploads' }));
 
 		const fakeMessage = createFakeMessageWithAttachment({
+			file: { _id: 'file-id', name: 'image', size: 100, type: 'image/png', format: 'png' },
 			files: [
 				{ _id: 'file-id', name: 'image', size: 100, type: 'image/png', format: 'png' },
 				{ _id: 'thumbnail-id', name: 'thumbnail-image', size: 25, type: 'image/png', format: 'png' },
@@ -121,6 +124,19 @@ describe('FileUpload', () => {
 		expect(fakeStorageModel.deleteFile.calledTwice).to.be.true;
 		expect(fakeStorageModel.deleteFile.calledWith('file-id')).to.be.true;
 		expect(fakeStorageModel.deleteFile.calledWith('thumbnail-id')).to.be.true;
+	});
+
+	it('should delete the file of old messages that have a single file and no files array', async () => {
+		fakeStorageModel.findOneById.callsFake((_id) => ({ _id, store: 'fakeStorage:Uploads' }));
+		messagesModelStub.find.returns([{ _id: 'old', file: { _id: 'old-file' } }]);
+
+		await FileUpload.removeFilesByRoomId('rid');
+
+		expect(messagesModelStub.find.firstCall.args[0].$or).to.deep.equal([
+			{ 'file._id': { $exists: true } },
+			{ 'files._id': { $exists: true } },
+		]);
+		expect(fakeStorageModel.deleteFile.calledOnceWith('old-file')).to.be.true;
 	});
 
 	describe('requestCanAccessFiles', () => {

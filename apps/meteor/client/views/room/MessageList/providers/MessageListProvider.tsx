@@ -7,6 +7,7 @@ import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { useMemo, memo } from 'react';
 
 import { normalizeUsername } from '../../../../../lib/utils/normalizeUsername';
+import MarkupPreferencesProvider from '../../../../components/MarkupPreferencesProvider';
 import type { MessageListContextValue } from '../../../../components/message/list/MessageListContext';
 import { MessageListContext } from '../../../../components/message/list/MessageListContext';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
@@ -173,7 +174,9 @@ const MessageListProvider = ({ children, attachmentDimension }: MessageListProvi
 
 	return (
 		<AttachmentProvider width={attachmentDimension?.width} height={attachmentDimension?.height}>
-			<MessageListContext.Provider value={context}>{children}</MessageListContext.Provider>
+			<MessageListContext.Provider value={context}>
+				<MarkupPreferencesProvider>{children}</MarkupPreferencesProvider>
+			</MessageListContext.Provider>
 		</AttachmentProvider>
 	);
 };

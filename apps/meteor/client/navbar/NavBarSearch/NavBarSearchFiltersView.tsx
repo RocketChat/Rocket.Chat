@@ -4,8 +4,8 @@ import type { ReactElement } from 'react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import NavBarSearchFilterChips from './NavBarSearchFilterChips';
 import { useSearchFilters } from './hooks/useSearchFilters';
+import NavBarSearchFilterChips from './NavBarSearchFilterChips';
 
 export type NavBarSearchFiltersViewProps = {
 	id?: string;

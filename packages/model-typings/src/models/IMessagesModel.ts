@@ -21,8 +21,8 @@ import type {
 	WithId,
 } from 'mongodb';
 
-import type { FindPaginated, IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
+import type { FindPaginated, IBaseModel } from './IBaseModel';
 
 type PaginatedRequest<S extends string = string> = {
 	count?: number;
@@ -59,8 +59,8 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		options?: O,
 	): FindPaginated<FindCursor<DocumentWithProjection<T, O>>>;
 
-	findDiscussionsByRoomAndText<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		rid: IRoom['_id'],
+	findDiscussionsByIdsAndText<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		drids: IRoom['_id'][],
 		text: string,
 		options?: O,
 	): FindPaginated<FindCursor<DocumentWithProjection<T, O>>>;

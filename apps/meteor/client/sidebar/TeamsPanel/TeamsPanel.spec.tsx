@@ -4,9 +4,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
+import { createFakeSubscription } from '../../../tests/mocks/data';
 import TeamsPanel from './TeamsPanel';
 import { useTeamsPanelStore } from './teamsPanelStore';
-import { createFakeSubscription } from '../../../tests/mocks/data';
 
 type MockGroup = { key: string; group: unknown; items: SubscriptionWithRoom[] };
 
@@ -77,6 +77,8 @@ it('should filter teams and rooms while the search is open, and list every team 
 
 	expect(screen.getByText(/backend/)).toBeInTheDocument();
 	expect(screen.queryByText('Operations')).not.toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Engineering' })).toHaveAttribute('aria-disabled', 'true');
+	expect(screen.queryByRole('listitem', { name: /Collapse_group|Expand_group/ })).not.toBeInTheDocument();
 
 	await userEvent.keyboard('{Escape}');
 

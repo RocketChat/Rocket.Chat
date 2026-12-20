@@ -4,9 +4,9 @@ import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import CannedResponseEdit from './CannedResponseEdit';
 import { omnichannelQueryKeys } from '../../../../lib/queryKeys';
 import NotAvailableCallout from '../../components/NotAvailableCallout';
+import CannedResponseEdit from './CannedResponseEdit';
 
 const CannedResponseEditWithDepartmentData = ({
 	cannedResponseData,
@@ -18,11 +18,7 @@ const CannedResponseEditWithDepartmentData = ({
 	const departmentId = useMemo(() => cannedResponseData?.departmentId, [cannedResponseData]) as string;
 
 	const getDepartment = useEndpoint('GET', '/v1/livechat/department/:_id', { _id: departmentId });
-	const {
-		data: departmentData,
-		isPending,
-		isError,
-	} = useQuery({
+	const { isPending, isError } = useQuery({
 		queryKey: omnichannelQueryKeys.department(departmentId),
 		queryFn: async () => {
 			const { department } = await getDepartment({});
@@ -38,7 +34,7 @@ const CannedResponseEditWithDepartmentData = ({
 		return <NotAvailableCallout />;
 	}
 
-	return <CannedResponseEdit cannedResponseData={cannedResponseData} departmentData={departmentData.department} onDelete={onDelete} />;
+	return <CannedResponseEdit cannedResponseData={cannedResponseData} onDelete={onDelete} />;
 };
 
 export default CannedResponseEditWithDepartmentData;

@@ -1,14 +1,14 @@
 import { styled, View } from '@tamagui/core';
 import { useCallback, useState } from 'react';
 
-import type { ItemGroupHeaderContract } from './Item.contract';
-import { ItemGroupHeaderContext, ItemRowContext } from './ItemContext';
-import type { ItemPartProps } from './types';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebDivRef, WebLiRef } from '../../types/WebElementAttributes';
+import type { ItemGroupHeaderContract } from './Item.contract';
+import { ItemGroupHeaderContext, ItemRowContext } from './ItemContext';
+import type { ItemPartProps } from './types';
 
 export type ItemGroupHeaderProps = ItemPartProps<ItemGroupHeaderContract> & {
 	/**
@@ -27,14 +27,14 @@ const itemGroupHeaderFrame = {
 	alignItems: 'center',
 	flexShrink: 1,
 	minWidth: 0,
-	minHeight: '$size.x28',
+	minHeight: 'x28',
 	render: 'div',
 	position: 'relative',
 	margin: 0,
 	listStyle: 'none',
-	color: '$rcx-font-secondary-info',
-	borderRadius: '$radius.small',
-	gap: '$space.x4',
+	color: 'rcx-font-secondary-info',
+	borderRadius: 'small',
+	gap: 'x4',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '700',
@@ -43,100 +43,100 @@ const itemGroupHeaderFrame = {
 
 const itemGroupHeaderInsets = {
 	'none-none': {
-		paddingInline: '$space.x4',
-		paddingBlock: '$space.x4',
+		paddingInline: 'x4',
+		paddingBlock: 'x4',
 	},
 	'none-sm': {
-		paddingInline: '$space.x4',
-		paddingBlock: '$space.x8',
+		paddingInline: 'x4',
+		paddingBlock: 'x8',
 	},
 	'none-md': {
-		paddingInline: '$space.x4',
-		paddingBlock: '$space.x12',
+		paddingInline: 'x4',
+		paddingBlock: 'x12',
 	},
 	'none-lg': {
-		paddingInline: '$space.x4',
-		paddingBlock: '$space.x16',
+		paddingInline: 'x4',
+		paddingBlock: 'x16',
 	},
 	'sm-none': {
-		paddingInline: '$space.x8',
-		paddingBlock: '$space.x4',
+		paddingInline: 'x8',
+		paddingBlock: 'x4',
 	},
 	'sm-sm': {
-		paddingInline: '$space.x8',
-		paddingBlock: '$space.x8',
+		paddingInline: 'x8',
+		paddingBlock: 'x8',
 	},
 	'sm-md': {
-		paddingInline: '$space.x8',
-		paddingBlock: '$space.x12',
+		paddingInline: 'x8',
+		paddingBlock: 'x12',
 	},
 	'sm-lg': {
-		paddingInline: '$space.x8',
-		paddingBlock: '$space.x16',
+		paddingInline: 'x8',
+		paddingBlock: 'x16',
 	},
 	'md-none': {
-		paddingInline: '$space.x12',
-		paddingBlock: '$space.x4',
+		paddingInline: 'x12',
+		paddingBlock: 'x4',
 	},
 	'md-sm': {
-		paddingInline: '$space.x12',
-		paddingBlock: '$space.x8',
+		paddingInline: 'x12',
+		paddingBlock: 'x8',
 	},
 	'md-md': {
-		paddingInline: '$space.x12',
-		paddingBlock: '$space.x12',
+		paddingInline: 'x12',
+		paddingBlock: 'x12',
 	},
 	'md-lg': {
-		paddingInline: '$space.x12',
-		paddingBlock: '$space.x16',
+		paddingInline: 'x12',
+		paddingBlock: 'x16',
 	},
 	'lg-none': {
 		paddingInline: {
-			'default': '$space.x24',
-			'@narrow/rcx-item-group': '$space.x16',
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
 		},
-		paddingBlock: '$space.x4',
+		paddingBlock: 'x4',
 	},
 	'lg-sm': {
 		paddingInline: {
-			'default': '$space.x24',
-			'@narrow/rcx-item-group': '$space.x16',
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
 		},
-		paddingBlock: '$space.x8',
+		paddingBlock: 'x8',
 	},
 	'lg-md': {
 		paddingInline: {
-			'default': '$space.x24',
-			'@narrow/rcx-item-group': '$space.x16',
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
 		},
-		paddingBlock: '$space.x12',
+		paddingBlock: 'x12',
 	},
 	'lg-lg': {
 		paddingInline: {
-			'default': '$space.x24',
-			'@narrow/rcx-item-group': '$space.x16',
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
 		},
-		paddingBlock: '$space.x16',
+		paddingBlock: 'x16',
 	},
 } as const;
 
 const itemGroupHeaderSurfaces = {
 	'sticky': {
 		position: 'sticky',
-		zIndex: '$zIndex.overlap',
+		zIndex: 'overlap',
 		top: 0,
 	},
 	'interactive': {
 		backgroundColor: {
-			hover: '$rcx-surface-hover',
+			hover: 'rcx-surface-hover',
 		},
 	},
 	'sticky-interactive': {
 		position: 'sticky',
-		zIndex: '$zIndex.overlap',
+		zIndex: 'overlap',
 		top: 0,
 		backgroundColor: {
-			hover: '$rcx-surface-hover',
+			hover: 'rcx-surface-hover',
 		},
 	},
 } as const;

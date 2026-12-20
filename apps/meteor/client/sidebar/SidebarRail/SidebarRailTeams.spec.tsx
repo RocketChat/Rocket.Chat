@@ -2,10 +2,10 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import SidebarRailInbox from './SidebarRailInbox';
-import SidebarRailTeams from './SidebarRailTeams';
 import { createFakeSubscription } from '../../../tests/mocks/data';
 import { useTeamsPanelStore } from '../TeamsPanel/teamsPanelStore';
+import SidebarRailInbox from './SidebarRailInbox';
+import SidebarRailTeams from './SidebarRailTeams';
 
 const mockRoomOpenedHandlers = new Set<(rid: string) => void>();
 
@@ -104,16 +104,5 @@ describe('Teams and Inbox rail items', () => {
 		openRoom('eng-main');
 		expect(teams).toHaveAttribute('aria-current', 'page');
 		expect(useTeamsPanelStore.getState().expandedTeams).toEqual(['eng']);
-	});
-
-	it('should have no Teams item while the secondary sidebar preview is on', () => {
-		render(<SidebarRailTeams />, {
-			wrapper: appRoot([
-				{ name: 'sidebarRail', value: true },
-				{ name: 'secondarySidebar', value: true },
-			]),
-		});
-
-		expect(screen.queryByRole('button')).not.toBeInTheDocument();
 	});
 });

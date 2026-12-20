@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 
-import type { SplitButtonContract } from './SplitButton.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import type { WebGroupProps } from '../../types/WebAttributes';
 import { positionOf, SegmentContext, segmentsOf, segmentValue } from '../Button/SegmentContext';
 import type { SegmentTone } from '../Button/SegmentContext';
+import type { SplitButtonContract } from './SplitButton.contract';
 
 // Per member of the contract's union, so each way of naming the group keeps its own attribute
 type DistributedWebGroupProps<T> = T extends unknown ? WebGroupProps<T> : never;
@@ -22,24 +22,24 @@ const splitButtonFrame = {
 	render: 'div',
 	display: 'inline-flex',
 	flexWrap: 'nowrap',
-	borderRadius: '$radius.medium',
+	borderRadius: 'medium',
 } as const;
 
 const splitButtonTones = {
 	default: {
-		backgroundColor: 'color-mix(in srgb, $rcx-button-background-secondary-default 70%, transparent)',
+		backgroundColor: 'color-mix(in srgb, rcx-button-background-secondary-default 70%, transparent)',
 	},
 	danger: {
-		backgroundColor: 'color-mix(in srgb, $rcx-button-background-danger-default 70%, transparent)',
+		backgroundColor: 'color-mix(in srgb, rcx-button-background-danger-default 70%, transparent)',
 	},
 	warning: {
-		backgroundColor: 'color-mix(in srgb, $rcx-button-background-warning-default 70%, transparent)',
+		backgroundColor: 'color-mix(in srgb, rcx-button-background-warning-default 70%, transparent)',
 	},
 	success: {
-		backgroundColor: 'color-mix(in srgb, $rcx-button-background-success-default 70%, transparent)',
+		backgroundColor: 'color-mix(in srgb, rcx-button-background-success-default 70%, transparent)',
 	},
 	primary: {
-		backgroundColor: 'color-mix(in srgb, $rcx-button-background-primary-default 70%, transparent)',
+		backgroundColor: 'color-mix(in srgb, rcx-button-background-primary-default 70%, transparent)',
 	},
 } as const;
 

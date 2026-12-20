@@ -6,8 +6,8 @@
 // and we use that to construct hex string.
 
 import { BrowserRandomGenerator } from './BrowserRandomGenerator.js';
-import type { RandomGenerator } from './RandomGenerator.js';
 import { createAleaGeneratorWithGeneratedSeed } from './createAleaGenerator.js';
+import type { RandomGenerator } from './RandomGenerator.js';
 
 let generator: RandomGenerator;
 if (typeof window !== 'undefined' && !!window.crypto?.getRandomValues) {

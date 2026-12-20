@@ -28,9 +28,9 @@ import type {
 	FindOneAndUpdateOptions,
 } from 'mongodb';
 
-import { BaseRaw, type TrashStore } from './BaseRaw';
 import { readSecondaryPreferred } from '../readSecondaryPreferred';
 import type { Updater } from '../updater';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IRoom>>) {
@@ -1227,6 +1227,13 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null> {
 		return this.findOne<T, O>({ _id, prid: { $exists: true } }, options);
+	}
+
+	findDiscussionsByParentRoomId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		prid: IRoom['_id'],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ prid }, options);
 	}
 
 	findDiscussionsWithOriginMessageByParentRoomId<

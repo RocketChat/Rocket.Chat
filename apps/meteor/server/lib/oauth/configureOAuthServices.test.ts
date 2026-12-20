@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -13,18 +13,6 @@ const loginErrorCallback = sandbox.stub();
 
 let configureOAuthServices: any;
 
-before(async () => {
-	mock.module('../auth/updateOrCreateUserFromExternalService', { exports: { updateOrCreateUserFromExternalService } });
-	mock.module('passport', { exports: { default: { use: sandbox.stub(), unuse: sandbox.stub(), authenticate } } });
-	mock.module('./allowPassportOAuthMiddleware', { exports: { allowPassportOAuthMiddleware: () => sandbox.stub() } });
-	mock.module('./passportOAuthCallback', {
-		exports: { passportOAuthCallback: () => loginCallback, passportOAuthErrorCallback: () => loginErrorCallback },
-	});
-	mock.module('./removeOAuthRoutes', { exports: { removeOAuthRoutes: sandbox.stub() } });
-	mock.module('../../configuration/configurePassport', { exports: { oAuthRouter: routes } });
-	({ configureOAuthServices } = await import('./configureOAuthServices'));
-});
-
 let verify: (...args: unknown[]) => Promise<unknown>;
 
 class FakeStrategy {
@@ -36,6 +24,20 @@ class FakeStrategy {
 const settings = { get: () => 'https://chat.example.com/' };
 
 describe('configureOAuthServices', () => {
+	before(async () => {
+		mock.module('../auth/updateOrCreateUserFromExternalService', { exports: { updateOrCreateUserFromExternalService } });
+		mock.module('passport', { exports: { default: { use: sandbox.stub(), unuse: sandbox.stub(), authenticate } } });
+		mock.module('./allowPassportOAuthMiddleware', { exports: { allowPassportOAuthMiddleware: () => sandbox.stub() } });
+		mock.module('./passportOAuthCallback', {
+			exports: { passportOAuthCallback: () => loginCallback, passportOAuthErrorCallback: () => loginErrorCallback },
+		});
+		mock.module('./removeOAuthRoutes', { exports: { removeOAuthRoutes: sandbox.stub() } });
+		mock.module('../../configuration/configurePassport', { exports: { oAuthRouter: routes } });
+		({ configureOAuthServices } = await import('./configureOAuthServices'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		sandbox.resetHistory();
 		configureOAuthServices(

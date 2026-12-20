@@ -1,10 +1,10 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { SidepanelSectionContract } from './Sidepanel.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps } from '../../types/WebBoundProps';
+import type { SidepanelSectionContract } from './Sidepanel.contract';
 
 export type SidepanelSectionProps = WebDivProps<SidepanelSectionContract>;
 
@@ -22,8 +22,8 @@ const sectionFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	justifyContent: 'space-between',
-	gap: '$space.x8',
-	padding: '$space.x16',
+	gap: 'x8',
+	padding: 'x16',
 } as const;
 
 // end of generated

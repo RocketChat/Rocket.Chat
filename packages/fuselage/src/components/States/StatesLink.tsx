@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { StatesPartContract } from './States.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebAnchorProps } from '../../types/WebElementAttributes';
 import { PressTarget } from '../PressTarget';
+import type { StatesPartContract } from './States.contract';
 
 export type StatesLinkProps = WebAnchorProps<StatesPartContract> & { tabIndex?: number };
 
@@ -15,8 +15,8 @@ export type StatesLinkProps = WebAnchorProps<StatesPartContract> & { tabIndex?: 
 const statesLinkFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
-	marginBlock: '$space.x16',
-	color: '$rcx-font-info',
+	marginBlock: 'x16',
+	color: 'rcx-font-info',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '400',

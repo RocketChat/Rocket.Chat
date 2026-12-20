@@ -3,14 +3,14 @@ import { GenericModal } from '@rocket.chat/ui-client';
 import { useForm, Controller, useFormState, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import type { ComposerAPI } from '../../../../../../../lib/chats/ChatAPI';
+import { dateToISOString, generateTimestampMarkup } from '../../../../../../../lib/utils/timestamp/conversion';
+import type { TimezoneKey, TimestampFormat } from '../../../../../../../lib/utils/timestamp/types';
 import DatePicker from './DatePicker';
 import FormatSelector from './FormatSelector';
 import Preview from './Preview';
 import TimePicker from './TimePicker';
 import TimezoneSelector from './TimezoneSelector';
-import type { ComposerAPI } from '../../../../../../../lib/chats/ChatAPI';
-import { dateToISOString, generateTimestampMarkup } from '../../../../../../../lib/utils/timestamp/conversion';
-import type { TimezoneKey, TimestampFormat } from '../../../../../../../lib/utils/timestamp/types';
 
 type TimestampForm = {
 	date: Date;

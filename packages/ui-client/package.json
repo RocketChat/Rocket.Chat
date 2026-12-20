@@ -22,7 +22,8 @@
 	"dependencies": {
 		"@react-aria/dialog": "^3.5.21",
 		"@react-aria/overlays": "^3.25.0",
-		"date-fns": "~4.1.0"
+		"date-fns": "~4.1.0",
+		"tinykeys": "^4.0.1"
 	},
 	"devDependencies": {
 		"@react-aria/toolbar": "^3.0.0-nightly.5042",
@@ -43,23 +44,23 @@
 		"@rocket.chat/tsconfig": "workspace:*",
 		"@rocket.chat/ui-avatar": "workspace:~",
 		"@rocket.chat/ui-contexts": "workspace:~",
-		"@storybook/react": "~10.6.5",
+		"@storybook/react": "~10.6.10",
 		"@tanstack/react-query": "~5.65.1",
 		"@testing-library/dom": "~10.4.2",
 		"@testing-library/react": "~16.3.3",
 		"@types/react": "~19.2.18",
 		"@types/react-dom": "~19.2.7",
-		"i18next": "~26.4.2",
+		"i18next": "~26.4.7",
 		"jest": "~30.5.2",
 		"overlayscrollbars": "~2.17.1",
-		"overlayscrollbars-react": "^0.5.6",
+		"overlayscrollbars-react": "^0.5.8",
 		"re-resizable": "^6.10.4",
-		"react": "~19.2.8",
-		"react-dom": "~19.2.8",
+		"react": "~19.2.9",
+		"react-dom": "~19.2.9",
 		"react-hook-form": "~7.54.2",
-		"react-i18next": "~17.0.16",
-		"react-virtuoso": "~4.18.16",
-		"storybook": "~10.6.5",
+		"react-i18next": "~17.0.21",
+		"react-virtuoso": "~4.18.26",
+		"storybook": "~10.6.10",
 		"typescript": "~7.0.2"
 	},
 	"peerDependencies": {

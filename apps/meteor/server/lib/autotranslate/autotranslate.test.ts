@@ -1,4 +1,4 @@
-import { beforeEach, describe, it, mock } from 'node:test';
+import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IMessage, IRoom } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
@@ -32,6 +32,8 @@ describe('TranslationProviderRegistry', () => {
 		({ TranslationProviderRegistry } = require('./autotranslate'));
 		mock.restoreAll();
 	});
+
+	afterEach(() => mock.restoreAll());
 
 	it('should remove the afterSaveMessage callback and not register a new one when disabled', () => {
 		TranslationProviderRegistry.setEnable(false);

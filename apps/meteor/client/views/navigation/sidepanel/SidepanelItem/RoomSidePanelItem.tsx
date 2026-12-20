@@ -5,10 +5,6 @@ import { useUserId, type SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import RoomMenu from './RoomMenu';
-import RoomSidePanelItemBadges from './RoomSidePanelItemBadges';
-import SidePanelParent from './SidePanelParent';
-import SidePanelItem from './SidepanelItem';
 import { RoomIcon } from '../../../../components/RoomIcon';
 import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
 import { getSubscriptionDraft } from '../../../../lib/utils/getSubscriptionDraft';
@@ -16,6 +12,11 @@ import { isIOsDevice } from '../../../../lib/utils/isIOsDevice';
 import { getMessagePreview } from '../../../../lib/utils/normalizeMessagePreview/getMessagePreview';
 import { useOmnichannelPriorities } from '../../../omnichannel/hooks/useOmnichannelPriorities';
 import { useUnreadDisplay } from '../../sidebar/hooks/useUnreadDisplay';
+import SidePanelMessagePreview from '../layout/SidePanelMessagePreview';
+import RoomMenu from './RoomMenu';
+import RoomSidePanelItemBadges from './RoomSidePanelItemBadges';
+import SidePanelItem from './SidepanelItem';
+import SidePanelParent from './SidePanelParent';
 
 export type RoomSidePanelItemProps = {
 	room: SubscriptionWithRoom;
@@ -70,7 +71,7 @@ const RoomSidePanelItem = ({ room, openedRoom, isRoomFilter, ...props }: RoomSid
 			icon={<SidebarItemIcon icon={<RoomIcon room={room} placement='sidebar' size='x20' />} />}
 			unread={highlighted}
 			time={time}
-			subtitle={message ? <span className='message-body--unstyled'>{message}</span> : null}
+			subtitle={message ? <SidePanelMessagePreview>{message}</SidePanelMessagePreview> : null}
 			parentRoom={!isRoomFilter && parentRoomId && <SidePanelParent room={room} />}
 			badges={<RoomSidePanelItemBadges room={room} roomTitle={title} />}
 			menu={menu}

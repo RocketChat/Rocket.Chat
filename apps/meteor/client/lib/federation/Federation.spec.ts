@@ -1,9 +1,9 @@
 import type { IRoom, ISubscription, IUser, ValueOf } from '@rocket.chat/core-typings';
 
-import * as Federation from './Federation';
 import { RoomMemberActions, RoomSettingsEnum } from '../../../definition/IRoomTypeConfig';
 import { queryClient } from '../queryClient';
 import { roomsQueryKeys } from '../queryKeys';
+import * as Federation from './Federation';
 
 afterEach(() => {
 	queryClient.resetQueries();

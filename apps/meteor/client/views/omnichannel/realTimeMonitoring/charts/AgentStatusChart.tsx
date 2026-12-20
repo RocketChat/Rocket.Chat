@@ -7,11 +7,11 @@ import type { MutableRefObject } from 'react';
 import { useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useChartContext } from './useChartContext';
-import { useUpdateChartData } from './useUpdateChartData';
 import { omnichannelQueryKeys } from '../../../../lib/queryKeys';
 import { drawDoughnutChart } from '../../chartHandler';
 import Chart from '../layout/Chart';
+import { useChartContext } from './useChartContext';
+import { useUpdateChartData } from './useUpdateChartData';
 
 const labels = ['Available', 'Away', 'Busy', 'Offline'];
 

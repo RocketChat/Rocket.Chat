@@ -4,8 +4,8 @@ import { PropsVariationSection, variationPseudoStatesWithFocusVisible } from '..
 import { Avatar } from '../Avatar';
 import { Badge } from '../Badge';
 import { ButtonGroup } from '../ButtonGroup';
-import IconButton from './IconButton';
 import { avatarUrl } from '../Message/helpers';
+import IconButton from './IconButton';
 
 export default {
 	title: 'Inputs/IconButton',

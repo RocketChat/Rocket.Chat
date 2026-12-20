@@ -1,9 +1,9 @@
 import { styled, Text, View } from '@tamagui/core';
 
-import type { DividerContract } from './Divider.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivRef, WebElementProps, WebHrRef } from '../../types/WebElementProps';
+import type { DividerContract } from './Divider.contract';
 
 export type DividerProps = WebElementProps<DividerContract>;
 
@@ -11,7 +11,7 @@ export type DividerProps = WebElementProps<DividerContract>;
 
 const dividerRule = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -22,55 +22,55 @@ const dividerRule = {
 
 const dividerLooks = {
 	'default': {
-		borderTopColor: '$rcx-stroke-extra-light',
+		borderTopColor: 'rcx-stroke-extra-light',
 	},
 	'vertical': {
 		width: 0,
 		borderLeftWidth: 1,
 		borderLeftStyle: 'solid',
-		borderTopColor: '$rcx-stroke-extra-light',
-		borderLeftColor: '$rcx-stroke-extra-light',
+		borderTopColor: 'rcx-stroke-extra-light',
+		borderLeftColor: 'rcx-stroke-extra-light',
 	},
 	'danger': {
-		borderColor: '$rcx-stroke-error',
+		borderColor: 'rcx-stroke-error',
 	},
 	'vertical-danger': {
 		width: 0,
 		borderLeftWidth: 1,
 		borderLeftStyle: 'solid',
-		borderColor: '$rcx-stroke-error',
+		borderColor: 'rcx-stroke-error',
 	},
 	'light': {
-		borderColor: '$rcx-stroke-light',
+		borderColor: 'rcx-stroke-light',
 	},
 	'vertical-light': {
 		width: 0,
 		borderLeftWidth: 1,
 		borderLeftStyle: 'solid',
-		borderColor: '$rcx-stroke-light',
+		borderColor: 'rcx-stroke-light',
 	},
 	'medium': {
-		borderColor: '$rcx-stroke-medium',
+		borderColor: 'rcx-stroke-medium',
 	},
 	'vertical-medium': {
 		width: 0,
 		borderLeftWidth: 1,
 		borderLeftStyle: 'solid',
-		borderColor: '$rcx-stroke-medium',
+		borderColor: 'rcx-stroke-medium',
 	},
 } as const;
 
 const dividerSpacings = {
 	'rule': {
-		marginBlock: '$space.x8',
+		marginBlock: 'x8',
 	},
 	'vertical': {
 		marginBlock: 0,
-		marginInline: '$space.x8',
+		marginInline: 'x8',
 	},
 	'vertical-small': {
 		marginBlock: 0,
-		marginInline: '$space.x4',
+		marginInline: 'x4',
 	},
 	'flush': {
 		margin: 0,
@@ -79,7 +79,7 @@ const dividerSpacings = {
 
 const dividerStretches = {
 	fixed: {
-		height: '$size.x20',
+		height: 'x20',
 	},
 	fill: {
 		alignSelf: 'stretch',
@@ -94,7 +94,7 @@ const dividerLabelled = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	position: 'relative',
-	zIndex: '$zIndex.raised',
+	zIndex: 'raised',
 	display: 'flex',
 	marginBottom: -1,
 	paddingInline: 0,
@@ -117,14 +117,14 @@ const dividerLabel = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'block',
-	marginBlock: '$space.x8',
-	paddingInline: '$space.x8',
-	color: '$rcx-font-default',
+	marginBlock: 'x8',
+	paddingInline: 'x8',
+	color: 'rcx-font-default',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '700',

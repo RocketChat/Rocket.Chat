@@ -3,9 +3,9 @@ import { mockAppRoot, type StreamControllerRef } from '@rocket.chat/mock-provide
 import { QueryClient } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { useAppSlashCommands } from './useAppSlashCommands';
 import { appsQueryKeys } from '../lib/queryKeys';
 import { slashCommands } from '../lib/slashCommand';
+import { useAppSlashCommands } from './useAppSlashCommands';
 
 const mockSlashCommands: SlashCommand[] = [
 	{

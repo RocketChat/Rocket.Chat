@@ -1,5 +1,5 @@
-import type { Job } from './Job.js';
 import type { JobDefinition } from './definition/JobDefinition.js';
+import type { Job } from './Job.js';
 
 export class JobProcessingQueue {
 	private _queue: Job[] = [];

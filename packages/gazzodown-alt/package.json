@@ -32,8 +32,8 @@
 		"@types/react-dom": "~19.2.7",
 		"fast-check": "~4.6.0",
 		"jest": "~30.5.2",
-		"react": "~19.2.8",
-		"react-dom": "~19.2.8",
+		"react": "~19.2.9",
+		"react-dom": "~19.2.9",
 		"typescript": "~7.0.2"
 	},
 	"peerDependencies": {

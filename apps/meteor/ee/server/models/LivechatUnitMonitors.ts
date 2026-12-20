@@ -1,6 +1,6 @@
 import { registerModel } from '@rocket.chat/models';
 
-import { LivechatUnitMonitorsRaw } from './raw/LivechatUnitMonitors';
 import { db } from '../../../server/database/utils';
+import { LivechatUnitMonitorsRaw } from './raw/LivechatUnitMonitors';
 
 registerModel('ILivechatUnitMonitorsModel', new LivechatUnitMonitorsRaw(db));

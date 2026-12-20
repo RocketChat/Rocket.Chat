@@ -10,13 +10,29 @@ import type { ReactElement, FormEvent, MouseEvent, ClipboardEvent } from 'react'
 import { memo, useRef, useReducer, useCallback, useState, useSyncExternalStore, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { MessageBoxProps } from './MessageBox';
-import MessageBoxBase from './MessageBoxBase';
-import MessageComposerFiles from './MessageComposerFiles';
+import { useExternalLink } from '../../../../hooks/useExternalLink';
+import { useIsFederationEnabled } from '../../../../hooks/useIsFederationEnabled';
+import { createRichTextComposerAPI } from '../../../../lib/createRichTextComposerAPI';
+import { emoji } from '../../../../lib/emoji';
+import { formattingButtons } from '../../../../lib/messageBoxFormatting';
+import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
+import { getContentEndOffset, getSelectionRange, setSelectionRange } from '../../../../lib/selectionRange';
+import { keyCodes } from '../../../../lib/utils/keyCodes';
+import { Subscriptions } from '../../../../stores';
+import { useFileUpload } from '../../body/hooks/useFileUpload';
+import { useChat } from '../../contexts/ChatContext';
+import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
+import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import { useAutoLinkDomains } from '../../MessageList/hooks/useAutoLinkDomains';
+import { getComposerPopupListboxId, useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
+import { useEnablePopupPreview } from '../hooks/useEnablePopupPreview';
+import { useApplyLateDraft } from './hooks/useApplyLateDraft';
 import { useComposerHistory } from './hooks/useComposerHistory';
 import { useDraft } from './hooks/useDraft';
 import { useMessageBoxAutoFocus } from './hooks/useMessageBoxAutoFocus';
 import { useMessageBoxPlaceholder } from './hooks/useMessageBoxPlaceholder';
+import type { MessageBoxProps } from './MessageBox';
+import MessageBoxBase from './MessageBoxBase';
 import {
 	emptySubscribe,
 	getEmptyFalse,
@@ -28,23 +44,8 @@ import {
 	getModifierClickHref,
 	isCmdOrCtrlPressed,
 } from './messageBoxHelpers';
+import MessageComposerFiles from './MessageComposerFiles';
 import { handleRichTextSelectionWrapping } from './wrapSelection';
-import { useExternalLink } from '../../../../hooks/useExternalLink';
-import { useIsFederationEnabled } from '../../../../hooks/useIsFederationEnabled';
-import { createRichTextComposerAPI } from '../../../../lib/createRichTextComposerAPI';
-import { emoji } from '../../../../lib/emoji';
-import { formattingButtons } from '../../../../lib/messageBoxFormatting';
-import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
-import { getContentEndOffset, getSelectionRange, setSelectionRange } from '../../../../lib/selectionRange';
-import { keyCodes } from '../../../../lib/utils/keyCodes';
-import { Subscriptions } from '../../../../stores';
-import { useAutoLinkDomains } from '../../MessageList/hooks/useAutoLinkDomains';
-import { useFileUpload } from '../../body/hooks/useFileUpload';
-import { useChat } from '../../contexts/ChatContext';
-import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
-import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
-import { getComposerPopupListboxId, useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
-import { useEnablePopupPreview } from '../hooks/useEnablePopupPreview';
 
 // The first boolean will be used to enable/disable the send button
 // The second boolean will be used to show/hide the placeholder
@@ -146,12 +147,14 @@ const RichTextMessageBox = ({
 	const messageComposerRef = useRef<HTMLElement>(null);
 
 	const subscription = useRoomSubscription();
-	const { initialValue, persistLocal, flushDraft, discardDraft } = useDraft(
+	const { initialValue, lateDraft, persistLocal, flushDraft, discardDraft } = useDraft(
 		room._id,
 		tmid ? subscription?.threadDrafts?.[tmid] : subscription?.draft,
 		tmid,
 		threadExists,
+		subscription?.hadDraft === true,
 	);
+	useApplyLateDraft(chat, initialValue, lateDraft);
 
 	// Get parse options and pass it as prop to the RichTextComposer API
 	// Colors and KaTeX are intentionally left out: gazzodown-alt has no renderer for those nodes,

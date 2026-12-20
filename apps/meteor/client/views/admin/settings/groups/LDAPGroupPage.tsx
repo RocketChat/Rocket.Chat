@@ -7,10 +7,10 @@ import type { ChangeEvent } from 'react';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import BaseGroupPage from './BaseGroupPage';
 import { useExternalLink } from '../../../../hooks/useExternalLink';
 import { useLdapSync } from '../../../../hooks/useLdapSync';
 import { useEditableSettings } from '../../EditableSettingsContext';
+import BaseGroupPage from './BaseGroupPage';
 
 export type LDAPGroupPageProps = ISetting & {
 	onClickBack?: () => void;

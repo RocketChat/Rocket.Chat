@@ -1,8 +1,8 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { ModalTitleProps } from './ModalWebProps';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import type { ModalTitleProps } from './ModalWebProps';
 
 export type { ModalTitleProps } from './ModalWebProps';
 
@@ -13,7 +13,7 @@ const titleFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -24,7 +24,7 @@ const titleFrame = {
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
 	whiteSpace: 'nowrap',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	fontSize: '1.5rem',
 	lineHeight: '2rem',
 	fontWeight: '700',

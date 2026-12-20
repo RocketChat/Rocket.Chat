@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { PopoverSurfaceContract } from './PopoverSurface.contract';
 import { openStyle } from '../../helpers/openStyle';
 import { pickPositionStyle, type PositionStyle } from '../../helpers/pickPositionStyle';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import type { WebAnyElementAttributes, WebDivRef } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import type { PopoverSurfaceContract } from './PopoverSurface.contract';
 
 export type PopoverSurfaceProps = WebAnyElementAttributes &
 	Pick<PopoverSurfaceContract, 'maxHeight' | 'flush' | 'elevation'> & {
@@ -21,15 +21,15 @@ const popoverSurfaceFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
 	display: 'flex',
-	color: '$rcx-font-default',
-	borderRadius: '$radius.medium',
-	backgroundColor: '$rcx-surface-light',
+	color: 'rcx-font-default',
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-surface-light',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '400',
@@ -40,22 +40,22 @@ const popoverSurfaceFrame = {
 
 const popoverSurfaceElevations = {
 	'1': {
-		boxShadow: '0 0 12px 0 $rcx-shadow-elevation-1',
+		boxShadow: '0 0 12px 0 rcx-shadow-elevation-1',
 		borderWidth: 1,
 		borderStyle: 'solid',
-		borderColor: '$rcx-shadow-elevation-border',
+		borderColor: 'rcx-shadow-elevation-border',
 	},
 	'2': {
-		boxShadow: '0 0 2px 0 $rcx-shadow-elevation-2x, 0 0 12px 0 $rcx-shadow-elevation-2y',
+		boxShadow: '0 0 2px 0 rcx-shadow-elevation-2x, 0 0 12px 0 rcx-shadow-elevation-2y',
 		borderWidth: 1,
 		borderStyle: 'solid',
-		borderColor: '$rcx-shadow-elevation-border',
+		borderColor: 'rcx-shadow-elevation-border',
 	},
 } as const;
 
 const popoverSurfacePadding = {
 	true: {
-		paddingBlock: '$space.x12',
+		paddingBlock: 'x12',
 	},
 	false: {
 		paddingBlock: 0,

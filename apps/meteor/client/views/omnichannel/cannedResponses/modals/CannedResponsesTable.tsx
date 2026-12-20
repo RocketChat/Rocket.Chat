@@ -20,9 +20,9 @@ import { hashKey } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import CannedResponseFilter from './CannedResponseFilter';
-import RemoveCannedResponseButton from '../RemoveCannedResponseButton';
 import CannedResponseCreator from '../layout/CannedResponseCreator';
+import RemoveCannedResponseButton from '../RemoveCannedResponseButton';
+import CannedResponseFilter from './CannedResponseFilter';
 
 type Scope = 'global' | 'department' | 'user';
 
