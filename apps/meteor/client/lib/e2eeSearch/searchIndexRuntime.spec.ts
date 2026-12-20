@@ -638,6 +638,18 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 		expect(backend.removeRoom).toHaveBeenCalledTimes(2);
 		expect(backend.removeRoom).toHaveBeenLastCalledWith('r1');
 	});
+
+	it('keeps the local search off while the rooms of an out-of-date index could not be emptied', async () => {
+		const { backend, runtime } = await setup(undefined, { failRemove: true });
+
+		expect(await backend.listRooms()).toEqual(['r1']);
+		expect(runtime.getSearchableBackend()).toBeUndefined();
+	});
+
+	it('gives the local search the index once its out-of-date rooms are emptied, or at once when it is recent', async () => {
+		expect((await setup(undefined)).runtime.getSearchableBackend()).toBeDefined();
+		expect((await setup(NOW - DAY)).runtime.getSearchableBackend()).toBeDefined();
+	});
 });
 
 describe('createSearchIndexRuntime with the admin depth limit', () => {

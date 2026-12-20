@@ -181,6 +181,8 @@ type SearchIndexRuntimeOptions = {
 export type SearchIndexRuntime = {
 	/** The scheduler of the open index, or `undefined` while no index is open. */
 	getScheduler(): SearchIndexScheduler | undefined;
+	/** The open index, or `undefined` while it can still find deleted messages: an out-of-date index that is not emptied yet. */
+	getSearchableBackend(): ISearchIndexBackend | undefined;
 	/** The indexing progress of the open index, or `undefined` while no index is open. */
 	getProgress(): SearchIndexProgress | undefined;
 	/** Calls the listener each time `getProgress` changes. Returns the function that removes it. */
@@ -258,6 +260,7 @@ export const createSearchIndexRuntime = ({
 	let catchUpStartedAt: number | undefined;
 	/** False while the rooms of an out-of-date index could not be emptied: no catch-up time is saved for it then. */
 	let recordsSync = false;
+	let searchable = false;
 	const listeners = new Set<() => void>();
 
 	const notify = () => {
@@ -385,6 +388,7 @@ export const createSearchIndexRuntime = ({
 		unsubscribeIndexEvents = undefined;
 		backend = next;
 		tuningChanged = false;
+		searchable = !syncTime;
 		if (!next) return;
 		watchIndexEvents(next);
 
@@ -398,6 +402,10 @@ export const createSearchIndexRuntime = ({
 
 		pruning = reindexIfOutOfSync(next).then(
 			() => {
+				if (backend === next) {
+					searchable = true;
+					notify();
+				}
 				startScheduler(created, { recordSync: true });
 				return pruneLeftRooms(next).catch(onError);
 			},
@@ -418,6 +426,7 @@ export const createSearchIndexRuntime = ({
 
 	return {
 		getScheduler: () => scheduler,
+		getSearchableBackend: () => (searchable ? backend : undefined),
 		getProgress: () => scheduler?.getProgress(),
 		subscribe(listener) {
 			listeners.add(listener);

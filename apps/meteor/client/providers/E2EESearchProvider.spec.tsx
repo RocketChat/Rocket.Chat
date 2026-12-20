@@ -27,6 +27,8 @@ const mockHost = {
 	progress: undefined as object | undefined,
 	version: 0,
 	backend: undefined as ISearchIndexBackend | undefined,
+	/** False while the runtime keeps the open index out of the search (an out-of-date index that is not emptied yet). */
+	searchable: true,
 	desktopBackend: undefined as object | undefined,
 	users: [] as { _id: string; username: string }[],
 	messages: new Map<string, { _id: string; rid: string; u: { _id: string; username: string } }>(),
@@ -49,6 +51,7 @@ jest.mock('../lib/e2ee/rocketchat.e2e', () => ({
 	},
 	e2eSearchIndexRuntime: {
 		getProgress: () => mockHost.progress,
+		getSearchableBackend: () => (mockHost.searchable ? mockHost.backend : undefined),
 		subscribe: (listener: () => void) => mockSubscribe(listener),
 		requestRoomCatchUp: (rid: string) => mockHost.requestRoomCatchUp(rid),
 	},
@@ -84,6 +87,7 @@ afterEach(() => {
 		progress: undefined,
 		version: 0,
 		backend: undefined,
+		searchable: true,
 		desktopBackend: undefined,
 	});
 	mockHost.users = [];
@@ -166,6 +170,17 @@ describe('E2EESearchProvider', () => {
 			const { result } = renderHook(() => useE2EESearchIndex(), { wrapper });
 
 			expect(result.current).toBeUndefined();
+		});
+
+		it('is undefined while the open index can still find deleted messages, and the index once it is emptied', () => {
+			mockHost.backend = createFakeSearchIndexBackend();
+			mockHost.searchable = false;
+			const { result } = renderHook(() => useE2EESearchIndex(), { wrapper });
+			expect(result.current).toBeUndefined();
+
+			mockHost.searchable = true;
+			act(() => mockNotify());
+			expect(result.current).toBeDefined();
 		});
 
 		it('is the same object on each render of an open index, and a new one for the next open', async () => {
