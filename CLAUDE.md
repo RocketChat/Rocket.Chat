@@ -90,6 +90,7 @@ Read the doc that matches the task instead of scanning `docs/` wholesale.
 - [ee/packages/xmpp-server/docs/](ee/packages/xmpp-server/docs/README.md) — the XMPP server is developed spec-first; its specs, ADRs, plans and compliance matrix live in the package, not here; `/xmpp-intent`, `/xmpp-spec` and `/xmpp-plan` drive its authoring stages from any directory
 - [docs/features/](docs/features/) — per-feature notes
   - [uikit/](docs/features/uikit/README.md) — UiKit blocks, surfaces, rendering, interactions; field reference and per-surface support matrix
+  - [message-attachment-actions.md](docs/features/message-attachment-actions.md) — attachment `actions` buttons: storage unchanged, web renders UiKit buttons by position, the `attachment-actions-core` click handler, the server acts on buttons of bot, app and integration messages and fills the composer for the rest, image buttons stay legacy, EmailInbox offers
   - [discussions.md](docs/features/discussions.md) — what a discussion is, how it is created, its card and quote, why discussions never nest, and why a discussion started inside a discussion keeps its card there but is listed in the parent
   - [client-boot.md](docs/features/client-boot.md) — the path to the first screen, and why components on it must not suspend
   - [web-client-hosting.md](docs/features/web-client-hosting.md) — how the server serves the Vite-built client (manifest, entry injection, CDN, cache) and how to serve the client from another host
