@@ -114,6 +114,10 @@ last status change heard on `presence.status`, numbered in the order heard; the 
 send that status instead of the one they read when a change was heard after their read
 began. This is what Openfire does by answering from the session's live presence. It holds
 for one process hosting the service, and a restart loses nothing a read would not return.
+It keeps one small entry per local user whose status changed since the service started and
+never drops one, since telling when no read older than an entry is still in flight would
+cost more than the entry: the memory is bounded by the number of local users, and a restart
+frees it.
 
 ## Out of scope
 
