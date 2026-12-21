@@ -233,6 +233,39 @@ describe('E2ERoom old room keys', () => {
 		await seen[1];
 		expect(waited).toHaveBeenCalled();
 	});
+
+	it.each([
+		['before', true],
+		['after', false],
+	])(
+		'decrypts the pending messages only with the keys of the last reset, when its READY comes %s the first load ends',
+		async (_when, first) => {
+			jest.spyOn(E2ERoom.prototype, 'handshake').mockResolvedValue(undefined);
+			jest.spyOn(E2ERoom.prototype, 'decryptSubscription').mockResolvedValue(undefined);
+			const decryptPending = jest.spyOn(E2ERoom.prototype, 'decryptPendingMessages').mockResolvedValue(undefined);
+			const loads: Array<() => void> = [];
+			jest.spyOn(E2ERoom.prototype, 'decryptOldRoomKeys').mockImplementation(() => new Promise<void>((resolve) => loads.push(resolve)));
+			const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+			const e2eRoom = makeRoom();
+			const becomeReady = () => {
+				e2eRoom.setState('KEYS_RECEIVED');
+				e2eRoom.setState('READY');
+			};
+
+			becomeReady();
+			e2eRoom.onRoomKeyReset('new-key');
+			if (first) becomeReady();
+			loads[0]();
+			await settle();
+			if (!first) becomeReady();
+			await settle();
+			expect(decryptPending).not.toHaveBeenCalled();
+
+			loads[1]();
+			await settle();
+			expect(decryptPending).toHaveBeenCalledTimes(1);
+		},
+	);
 });
 
 describe('E2ERoom.decryptSubscription', () => {
