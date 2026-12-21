@@ -1,7 +1,13 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
+const KEEP_MOUNTED_EMBEDS_LIMIT = 5;
+
 /** `leadingRows` counts the rows the list renders above the first message, such as a header or a loader. */
 export const useKeepMountedMessages = (messages: IMessage[], leadingRows: number): number[] => {
+	const olderEmbeds = new Set(
+		messages.filter((message) => message.urls?.some((url) => url.meta?.oembedHtml)).slice(0, -KEEP_MOUNTED_EMBEDS_LIMIT),
+	);
+
 	return messages.reduce<number[]>((acc, message, index) => {
 		// Keep mounted anything with an embed that reloads when re-mounted: file
 		// attachments (audio/video players) and URL previews (e.g. YouTube iframes).
@@ -13,7 +19,7 @@ export const useKeepMountedMessages = (messages: IMessage[], leadingRows: number
 		// scroll position, so it only scales for the "needs a live browser resource" case
 		// above and adding more to it defeats virtualization in media-heavy channels.
 		const hasUrlPreview = message.urls?.some((url) => Object.keys(url.meta ?? {}).length > 0 || !!url.headers) ?? false;
-		if ((message.files?.length ?? 0) > 0 || hasUrlPreview) {
+		if ((message.files?.length ?? 0) > 0 || (hasUrlPreview && !olderEmbeds.has(message))) {
 			acc.push(index + leadingRows);
 		}
 		return acc;
