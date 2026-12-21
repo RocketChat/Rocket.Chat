@@ -1,5 +1,6 @@
 import {
 	Authorization,
+	ClientSafeError,
 	type IFederationMatrixService,
 	Message,
 	MeteorService,
@@ -16,7 +17,14 @@ import {
 	UserStatus,
 } from '@rocket.chat/core-typings';
 import type { MessageQuoteAttachment, IMessage, IRoom, IUser, IRoomNativeFederated, ISubscription } from '@rocket.chat/core-typings';
-import { eventIdSchema, roomIdSchema, userIdSchema, federationSDK, FederationRequestError } from '@rocket.chat/federation-sdk';
+import {
+	eventIdSchema,
+	roomIdSchema,
+	userIdSchema,
+	federationSDK,
+	FederationRequestError,
+	FederationValidationError,
+} from '@rocket.chat/federation-sdk';
 import type { EventID, FileMessageType, PduForType, PresenceState } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 import { Users, Subscriptions, Messages, Rooms } from '@rocket.chat/models';
@@ -259,32 +267,37 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 		}
 	}
 
-	async createDirectMessageRoom(room: IRoom, members: IUser[], creatorId: IUser['_id']): Promise<void> {
+	async createDirectMessageRoom(memberUsernames: string[], creatorId: IUser['_id']): Promise<{ mrid: string; origin: string }> {
+		this.logger.debug({ msg: 'Creating direct message room in Matrix', memberCount: memberUsernames.length });
+
+		const creator = await Users.findOneById<Pick<IUser, 'username'>>(creatorId, { projection: { username: 1 } });
+		if (!creator?.username) {
+			throw new Error('Creator not found');
+		}
+
+		const members = memberUsernames
+			.filter((username) => username !== creator.username)
+			.map((username) => userIdSchema.parse(validateFederatedUsername(username) ? username : `@${username}:${this.serverName}`));
+
+		let mrid: string;
 		try {
-			this.logger.debug({ msg: 'Creating direct message room in Matrix', roomId: room._id, memberCount: members.length });
-
-			const creator = await Users.findOneById<Pick<IUser, 'username'>>(creatorId, { projection: { username: 1 } });
-			if (!creator) {
-				throw new Error('Creator not found in members list');
-			}
-
-			const roomId = await federationSDK.createDirectMessage({
+			mrid = await federationSDK.createDirectMessage({
 				creatorUserId: userIdSchema.parse(`@${creator.username}:${this.serverName}`),
-				members: members
-					.filter((member) => member._id !== creatorId)
-					.map((member) => userIdSchema.parse(isUserNativeFederated(member) ? member.username : `@${member.username}:${this.serverName}`)),
+				members,
 			});
-
-			await Rooms.setAsFederated(room._id, {
-				mrid: roomId,
-				origin: this.serverName,
-			});
-
-			this.logger.debug({ roomId: room._id, msg: 'Direct message room creation completed successfully' });
 		} catch (err) {
 			this.logger.error({ msg: 'Failed to create direct message room', err });
+			if (err instanceof FederationValidationError) {
+				throw toClientSafeError(err);
+			}
 			throw err;
 		}
+
+		await this.ensureFederatedUsersExistLocally(memberUsernames);
+
+		this.logger.debug({ msg: 'Direct message room creation completed successfully', mrid });
+
+		return { mrid, origin: this.serverName };
 	}
 
 	private getMatrixMessageType(mimeType?: string): FileMessageType {
@@ -1231,5 +1244,26 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 			thread,
 			ts: new Date(event.origin_server_ts),
 		});
+	}
+}
+
+function toClientSafeError(err: FederationValidationError): ClientSafeError {
+	const { userId, domain } = err.details;
+
+	switch (err.code) {
+		case 'USER_NOT_FOUND':
+			return new ClientSafeError(
+				'error-federation-user-not-found',
+				`${userId} couldn't be found on their server. Check the username and server, for example @user:server.com.`,
+				{ userId, domain },
+			);
+		case 'CONNECTION_FAILED':
+			return new ClientSafeError(
+				'error-federation-connection-failed',
+				`${domain} could not be reached or does not support federation. Try again later, or contact that server's administrator.`,
+				{ userId, domain },
+			);
+		default:
+			return new ClientSafeError('error-federation-policy-denied', err.userMessage, { userId, domain });
 	}
 }

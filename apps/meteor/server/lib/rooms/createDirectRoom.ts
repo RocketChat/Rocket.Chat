@@ -1,13 +1,15 @@
 import { AppEvents, Apps } from '@rocket.chat/apps';
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
-import { ClientSafeError } from '@rocket.chat/core-services';
+import { ClientSafeError, FederationMatrix } from '@rocket.chat/core-services';
 import type { ISubscriptionExtraData } from '@rocket.chat/core-services';
+import { isRoomNativeFederated } from '@rocket.chat/core-typings';
 import type { ICreatedRoom, IRoom, ISubscription, IUser } from '@rocket.chat/core-typings';
 import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import { isTruthy } from '@rocket.chat/tools';
 import type { MatchKeysAndValues } from 'mongodb';
 
+import { isFederationEnabled } from '../../services/federation/utils';
 import { getNameForDMs } from '../../services/room/getNameForDMs';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
@@ -145,6 +147,38 @@ async function upsertMembersDirectSubscriptions(
 	}
 }
 
+function describeMembers(roomMembers: IUser[]): { usernames: string[]; uids: IUser['_id'][]; isReadOnlyForDeactivatedMember: boolean } {
+	const sortName = (user: IUser) => user.name || user.username || '';
+	roomMembers.sort((u1, u2) => sortName(u1).localeCompare(sortName(u2)));
+	const uids = roomMembers.map(({ _id }) => _id).sort();
+
+	return {
+		usernames: roomMembers.map(({ username }) => username as string).filter(Boolean),
+		uids,
+		// Mirror setUserActiveStatus: a 1-on-1 DM containing a deactivated user is read-only
+		isReadOnlyForDeactivatedMember: uids.length === 2 && roomMembers.some((member) => member.active === false),
+	};
+}
+
+// A federated DM gets its Matrix room before it is saved, so a remote member that can't be invited leaves nothing behind.
+async function ensureMatrixDirectRoom(room: Partial<IRoom>, members: string[], creatorId?: IUser['_id']): Promise<void> {
+	if (!isRoomNativeFederated(room) || room.federation.mrid) {
+		return;
+	}
+
+	if (!isFederationEnabled()) {
+		throw new ClientSafeError('error-federation-disabled', 'Federation is not enabled');
+	}
+
+	if (!creatorId) {
+		throw new ClientSafeError('error-creator-not-in-room', 'The creator user must be part of the direct room');
+	}
+
+	const { mrid, origin } = await FederationMatrix.createDirectMessageRoom(members, creatorId);
+
+	room.federation = { ...room.federation, mrid, origin };
+}
+
 export async function createDirectRoom(
 	members: IUser[] | string[],
 	roomExtraData: Partial<IRoom> = {},
@@ -176,25 +210,24 @@ export async function createDirectRoom(
 
 	await callbacks.run('beforeCreateDirectRoom', membersUsernames, roomExtraData);
 
-	const roomMembers = await Users.findUsersByUsernames(membersUsernames).toArray();
+	let roomMembers = await Users.findUsersByUsernames(membersUsernames).toArray();
 
-	// oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
-	const sortedMembers = roomMembers.sort((u1, u2) => (u1.name! || u1.username!).localeCompare(u2.name! || u2.username!));
+	const { usernames, uids, isReadOnlyForDeactivatedMember } = describeMembers(roomMembers);
 
-	const usernames: string[] = sortedMembers.map(({ username }) => username as string).filter(Boolean);
-	const uids = roomMembers.map(({ _id }) => _id).sort();
+	// a remote member who is not a local user yet cannot be in an existing room
+	const unknownUsernames = roomExtraData.federated
+		? membersUsernames.filter((username) => !roomMembers.some((member) => member.username === username))
+		: [];
 
+	const hasNoExistingRoom = options?.forceNew || unknownUsernames.length; // either options force a new creation or there is at least one non-existing user, i.e. likely remote user;
 	// Deprecated: using users' _id to compose the room _id is deprecated
 	// No projection: the full room is spread into the ICreatedRoom returned below.
-	const room: IRoom | null = options?.forceNew ? null : await Rooms.findOneDirectRoomContainingAllUserIDs(uids);
+	const room: IRoom | null = hasNoExistingRoom ? null : await Rooms.findOneDirectRoomContainingAllUserIDs(uids);
 
 	const isNewRoom = !room;
 
-	// Mirror setUserActiveStatus: a 1-on-1 DM containing a deactivated user is read-only
-	const isReadOnlyForDeactivatedMember = uids.length === 2 && roomMembers.some((member) => member.active === false);
-
 	const roomInfo = {
-		t: 'd',
+		t: 'd' as const,
 		usernames,
 		usersCount: members.length,
 		msgs: 0,
@@ -205,7 +238,20 @@ export async function createDirectRoom(
 	};
 
 	if (isNewRoom) {
-		await applyPreRoomCreateAppEvents(roomInfo, usernames);
+		await applyPreRoomCreateAppEvents(roomInfo, [...usernames, ...unknownUsernames]);
+		// once we have the full room record ready inmemory, we perform some federation actions
+		await ensureMatrixDirectRoom(roomInfo, membersUsernames, options?.creator);
+	}
+
+	if (unknownUsernames.length) {
+		roomMembers = await Users.findUsersByUsernames(membersUsernames).toArray();
+
+		const resolved = describeMembers(roomMembers);
+		Object.assign(roomInfo, {
+			usernames: resolved.usernames,
+			uids: resolved.uids,
+			...(resolved.isReadOnlyForDeactivatedMember && { ro: true, reactWhenReadOnly: false }),
+		});
 	}
 
 	// @ts-expect-error - TODO: room expects `u` to be passed, but it's not part of the original object in here
@@ -235,7 +281,7 @@ export async function createDirectRoom(
 		// oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
 		...room!,
 		_id: String(rid),
-		usernames,
+		usernames: roomInfo.usernames,
 		t: 'd',
 		rid,
 		inserted: isNewRoom,

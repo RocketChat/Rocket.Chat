@@ -10,12 +10,18 @@ const sandbox = sinon.createSandbox();
 
 const settingsGet = sandbox.stub();
 const callbacksRun = sandbox.stub();
+const FederationMatrix = { createDirectMessageRoom: sandbox.stub() };
+const isFederationEnabled = sandbox.stub();
 const triggerEvent = sandbox.stub();
 const notifyOnRoomChangedById = sandbox.stub();
 const notifyOnSubscriptionChangedByRoomIdAndUserId = sandbox.stub();
 
 const Users = { findUsersByUsernames: sandbox.stub(), find: sandbox.stub() };
-const Rooms = { findOneDirectRoomContainingAllUserIDs: sandbox.stub(), insertOne: sandbox.stub(), findOneById: sandbox.stub() };
+const Rooms = {
+	findOneDirectRoomContainingAllUserIDs: sandbox.stub(),
+	insertOne: sandbox.stub(),
+	findOneById: sandbox.stub(),
+};
 const Subscriptions = { updateOne: sandbox.stub() };
 
 const AppEvents = {
@@ -34,7 +40,8 @@ const carol = { _id: 'u3', username: 'carol', name: 'Carol' };
 describe('createDirectRoom', () => {
 	before(async () => {
 		mock.module('@rocket.chat/apps', { exports: { Apps: { self: { triggerEvent } }, AppEvents } });
-		mock.module('@rocket.chat/core-services', { exports: { ClientSafeError } });
+		mock.module('@rocket.chat/core-services', { exports: { ClientSafeError, FederationMatrix } });
+		mock.module('../../services/federation/utils', { exports: { isFederationEnabled } });
 		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
 		mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
 		mock.module('../notifyListener', { exports: { notifyOnRoomChangedById, notifyOnSubscriptionChangedByRoomIdAndUserId } });
@@ -399,6 +406,106 @@ describe('createDirectRoom', () => {
 				userMentions: 1,
 			});
 			expect(aliceCall.args[1].$setOnInsert).to.not.have.property('roles');
+		});
+	});
+
+	describe('federated DM', () => {
+		const remote = { _id: 'u9', username: '@zed:remote.org', name: '@zed:remote.org' };
+		const federatedDm = { federated: true, federation: { version: 1 } };
+		const matrixRoom = { mrid: '!dm:local.org', origin: 'local.org' };
+
+		beforeEach(() => {
+			isFederationEnabled.returns(true);
+			FederationMatrix.createDirectMessageRoom.resolves(matrixRoom);
+		});
+
+		it('creates the Matrix room of a new federated DM before saving it, and saves the room with its reference', async () => {
+			await createDirectRoom(['bob', 'alice'], federatedDm, { creator: 'u1' });
+
+			expect(FederationMatrix.createDirectMessageRoom.calledOnceWithExactly(['bob', 'alice'], 'u1')).to.be.true;
+			expect(FederationMatrix.createDirectMessageRoom.calledBefore(Rooms.insertOne)).to.be.true;
+			expect(Rooms.insertOne.firstCall.args[0].federation).to.deep.equal({ version: 1, ...matrixRoom });
+		});
+
+		it('saves nothing when the federation side refuses the room', async () => {
+			FederationMatrix.createDirectMessageRoom.rejects(new ClientSafeError('error-federation-user-not-found'));
+
+			const error = await createDirectRoom(['bob', '@zed:remote.org'], federatedDm, { creator: 'u1' }).catch((e: unknown) => e);
+
+			expect(error).to.include({ error: 'error-federation-user-not-found' });
+			expect(Rooms.insertOne.called).to.be.false;
+			expect(Subscriptions.updateOne.called).to.be.false;
+		});
+
+		it('creates a new room with a remote member who is not a local user yet, resolving the member after the Matrix room exists', async () => {
+			Users.findUsersByUsernames.onFirstCall().returns({ toArray: async () => [{ ...bob }] });
+			Users.findUsersByUsernames.onSecondCall().returns({ toArray: async () => [{ ...bob }, { ...remote }] });
+			Users.find.returns({ toArray: async () => [{ ...bob }, { ...remote }] });
+			let usernamesSeenByApps: unknown;
+			triggerEvent.withArgs('IPreRoomCreatePrevent').callsFake(async (_event: string, room: { _USERNAMES?: string[] }) => {
+				usernamesSeenByApps = room._USERNAMES;
+			});
+
+			const result = await createDirectRoom(['bob', '@zed:remote.org'], federatedDm, { creator: 'u1' });
+
+			expect(Rooms.findOneDirectRoomContainingAllUserIDs.called).to.be.false;
+			expect(usernamesSeenByApps).to.deep.equal(['bob', '@zed:remote.org']);
+			expect(triggerEvent.withArgs('IPreRoomCreatePrevent').firstCall.calledBefore(FederationMatrix.createDirectMessageRoom.firstCall)).to
+				.be.true;
+			expect(Rooms.insertOne.firstCall.args[0]).to.deep.include({ uids: ['u1', 'u9'], usernames: ['@zed:remote.org', 'bob'] });
+			expect(Subscriptions.updateOne.callCount).to.equal(2);
+			expect(result.usernames).to.deep.equal(['@zed:remote.org', 'bob']);
+		});
+
+		it('opens an existing federated DM without creating a Matrix room', async () => {
+			Rooms.findOneDirectRoomContainingAllUserIDs.resolves({ _id: 'existing', t: 'd', ...federatedDm });
+
+			const result = await createDirectRoom(['bob', 'alice'], federatedDm, { creator: 'u1' });
+
+			expect(result._id).to.equal('existing');
+			expect(FederationMatrix.createDirectMessageRoom.called).to.be.false;
+		});
+
+		it('creates no second Matrix room for a DM that arrives with one', async () => {
+			await createDirectRoom(
+				['bob', 'alice'],
+				{ federated: true, federation: { version: 1, ...matrixRoom } },
+				{ creator: 'u1', forceNew: true },
+			);
+
+			expect(FederationMatrix.createDirectMessageRoom.called).to.be.false;
+			expect(Rooms.insertOne.firstCall.args[0].federation).to.deep.equal({ version: 1, ...matrixRoom });
+		});
+
+		it('creates no Matrix room for a DM that is not federated', async () => {
+			await createDirectRoom(['bob', 'alice'], {}, { creator: 'u1' });
+
+			expect(FederationMatrix.createDirectMessageRoom.called).to.be.false;
+		});
+
+		it('refuses a federated DM without a creator', async () => {
+			const error = await createDirectRoom(['bob', 'alice'], federatedDm, {}).catch((e: unknown) => e);
+
+			expect(error).to.include({ error: 'error-creator-not-in-room' });
+			expect(Rooms.insertOne.called).to.be.false;
+		});
+
+		it('refuses a new federated DM while federation is disabled', async () => {
+			isFederationEnabled.returns(false);
+
+			const error = await createDirectRoom(['bob', 'alice'], federatedDm, { creator: 'u1' }).catch((e: unknown) => e);
+
+			expect(error).to.include({ error: 'error-federation-disabled' });
+			expect(FederationMatrix.createDirectMessageRoom.called).to.be.false;
+			expect(Rooms.insertOne.called).to.be.false;
+		});
+
+		it('still reuses an existing room when a member of a non-federated DM is unknown', async () => {
+			Users.findUsersByUsernames.returns({ toArray: async () => [{ ...bob }, { ...alice }] });
+
+			await createDirectRoom(['bob', 'alice', 'ghost'], {}, { creator: 'u1' });
+
+			expect(Rooms.findOneDirectRoomContainingAllUserIDs.calledOnce).to.be.true;
 		});
 	});
 });

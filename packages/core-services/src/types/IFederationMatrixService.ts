@@ -4,7 +4,7 @@ import type { EventID, EventStore, PduForType } from '@rocket.chat/federation-sd
 export interface IFederationMatrixService {
 	createRoom(room: IRoomFederated, owner: IUser): Promise<{ room_id: string; event_id: string }>;
 	ensureFederatedUsersExistLocally(members: string[]): Promise<void>;
-	createDirectMessageRoom(room: IRoomFederated, members: IUser[], creatorId: IUser['_id']): Promise<void>;
+	createDirectMessageRoom(memberUsernames: string[], creatorId: IUser['_id']): Promise<{ mrid: string; origin: string }>;
 	sendMessage(message: IMessage, room: IRoomFederated, user: IUser): Promise<void>;
 	deleteMessage(matrixRoomId: string, message: IMessage): Promise<void>;
 	sendReaction(messageId: string, reaction: string, user: IUser): Promise<void>;
