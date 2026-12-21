@@ -19,6 +19,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@rocket.chat/api-client": "workspace:^",
 		"@rocket.chat/password-policies": "workspace:^"
 	},
 	"devDependencies": {
