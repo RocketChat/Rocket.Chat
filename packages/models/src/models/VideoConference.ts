@@ -50,6 +50,15 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 				unique: false,
 				partialFilterExpression: { status: { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] } },
 			},
+			// One running conference per federated session, whichever instance creates it.
+			{
+				key: { 'federation.mrid': 1, 'federation.slotId': 1 },
+				unique: true,
+				partialFilterExpression: {
+					'status': { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] },
+					'federation.mrid': { $exists: true },
+				},
+			},
 		];
 	}
 
@@ -514,6 +523,19 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 			},
 			options,
 		);
+	}
+
+	public async setEndedStatusOfEndedByFederationSession(mrid: string, slotId: string): Promise<boolean> {
+		const { modifiedCount } = await this.updateMany(
+			{
+				'federation.mrid': mrid,
+				'federation.slotId': slotId,
+				'status': { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] },
+				'endedAt': { $exists: true },
+			},
+			{ $set: { status: VideoConferenceStatus.ENDED } },
+		);
+		return modifiedCount > 0;
 	}
 
 	public findOneActiveByFederationSession<

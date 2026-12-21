@@ -299,6 +299,43 @@ describe('VideoConferenceRaw federated finders', () => {
 	});
 });
 
+describe('VideoConferenceRaw one running conference per federated session', () => {
+	const live = { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] };
+
+	it('should keep the database from holding two running conferences of one session, and nothing else', () => {
+		const model = new VideoConferenceRaw({ collection: () => ({}) } as never);
+
+		const indexes = (model as unknown as { modelIndexes(): Record<string, unknown>[] }).modelIndexes();
+
+		expect(indexes).toContainEqual({
+			key: { 'federation.mrid': 1, 'federation.slotId': 1 },
+			unique: true,
+			partialFilterExpression: { 'status': live, 'federation.mrid': { $exists: true } },
+		});
+	});
+
+	// The unique index can only tell running conferences by their status, which an ending through an app may leave behind.
+	it('should give ended conferences of the session that kept a running status the ended one', async () => {
+		const model = new VideoConferenceRaw({ collection: () => ({}) } as never);
+		const updateMany = jest.fn().mockResolvedValue({ modifiedCount: 1 });
+		Object.defineProperty(model, 'updateMany', { value: updateMany });
+
+		await expect(model.setEndedStatusOfEndedByFederationSession('!room:remote', 'm.call#ROOM')).resolves.toBe(true);
+
+		expect(updateMany).toHaveBeenCalledWith(
+			{ 'federation.mrid': '!room:remote', 'federation.slotId': 'm.call#ROOM', 'status': live, 'endedAt': { $exists: true } },
+			{ $set: { status: VideoConferenceStatus.ENDED } },
+		);
+	});
+
+	it('should say when there was none', async () => {
+		const model = new VideoConferenceRaw({ collection: () => ({}) } as never);
+		Object.defineProperty(model, 'updateMany', { value: jest.fn().mockResolvedValue({ modifiedCount: 0 }) });
+
+		await expect(model.setEndedStatusOfEndedByFederationSession('!room:remote', 'm.call#ROOM')).resolves.toBe(false);
+	});
+});
+
 describe('VideoConferenceRaw.setMemberFederationById', () => {
 	// The write stamps `_updatedAt`, so only the query can keep an identical entry from counting as modified.
 	it('should set the federation of the matching member only when their entry differs', async () => {

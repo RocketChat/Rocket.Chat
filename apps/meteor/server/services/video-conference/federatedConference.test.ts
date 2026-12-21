@@ -87,13 +87,16 @@ const bobFederation = {
 
 let memberships: IMatrixRTCMembership[] = [];
 
+const createGroupOnRecord = async (data: Partial<VideoConference>) => {
+	fixture = buildGroupCall([], { ...data, _id: 'new-call' } as any);
+	return 'new-call';
+};
+
 const VideoConferenceModelMock = {
 	findOneActiveByFederationSession: sinon.stub().callsFake(async () => (fixture && !fixture.endedAt ? cloneFixture(fixture) : null)),
 	findOneById: sinon.stub().callsFake(async () => (fixture ? cloneFixture(fixture) : null)),
-	createGroup: sinon.stub().callsFake(async (data: Partial<VideoConference>) => {
-		fixture = buildGroupCall([], { ...data, _id: 'new-call' } as any);
-		return 'new-call';
-	}),
+	createGroup: sinon.stub().callsFake(createGroupOnRecord),
+	setEndedStatusOfEndedByFederationSession: sinon.stub().resolves(false),
 	createDirect: sinon.stub().callsFake(async (data: Partial<VideoConference>) => {
 		fixture = buildDirectCall([], { ...data, _id: 'new-call', status: VideoConferenceStatus.CALLING, ringing: true } as any);
 		return 'new-call';
@@ -365,6 +368,66 @@ describe('VideoConfService: conferences in federated rooms', () => {
 			await service.start('alice', 'room1', {});
 
 			expect(VideoConferenceModelMock.createGroup.firstCall.args[0]).to.not.have.property('federation');
+		});
+	});
+
+	describe('another instance starting the session conference at the same time', () => {
+		const duplicateKey = () => Object.assign(new Error('E11000 duplicate key error'), { code: 11000 });
+
+		/** The other instance's conference lands just before this one's, which the database then refuses. */
+		const losingTheRace = async () => {
+			fixture = buildGroupCall([], { _id: 'other-instance', providerName: 'livekit', federation: session } as any);
+			throw duplicateKey();
+		};
+
+		afterEach(() => {
+			VideoConferenceModelMock.createGroup.callsFake(createGroupOnRecord);
+			VideoConferenceModelMock.setEndedStatusOfEndedByFederationSession.resolves(false);
+		});
+
+		it('joins the conference the other instance started', async () => {
+			VideoConferenceModelMock.createGroup.callsFake(losingTheRace);
+
+			await expect(service.start('alice', 'room1', {})).to.eventually.deep.equal({
+				type: 'videoconference',
+				callId: 'other-instance',
+				rid: 'room1',
+			});
+			expect(sendMessageStub.called).to.be.false;
+		});
+
+		it('takes a member of another server into the conference the other instance started, sending no call message of its own', async () => {
+			memberships = [remoteMembership()];
+			VideoConferenceModelMock.createGroup.callsFake(losingTheRace);
+
+			await expect(service.syncFederatedSession('room1', session)).to.eventually.equal('other-instance');
+
+			expect(sendMessageStub.called).to.be.false;
+			expect(MatrixRTCMembershipsMock.attachSessionToCall.calledWith(session.mrid, session.slotId, 'other-instance')).to.be.true;
+			expect(member('bob')).to.deep.include({ joined: true, federation: bobFederation });
+		});
+
+		it('starts the conference once an ended one that kept a running status gives the session up', async () => {
+			VideoConferenceModelMock.createGroup.onFirstCall().rejects(duplicateKey());
+			VideoConferenceModelMock.setEndedStatusOfEndedByFederationSession.resolves(true);
+
+			try {
+				await expect(service.start('alice', 'room1', {})).to.eventually.include({ callId: 'new-call' });
+			} finally {
+				VideoConferenceModelMock.createGroup.resetBehavior();
+			}
+
+			expect(VideoConferenceModelMock.setEndedStatusOfEndedByFederationSession.calledOnceWith(session.mrid, session.slotId)).to.be.true;
+			expect(VideoConferenceModelMock.createGroup.calledTwice).to.be.true;
+		});
+
+		it('fails a start on any other error, without looking for another conference', async () => {
+			VideoConferenceModelMock.createGroup.rejects(new Error('database down'));
+
+			await expect(service.start('alice', 'room1', {})).to.be.rejectedWith('database down');
+
+			expect(VideoConferenceModelMock.findOneActiveByFederationSession.calledOnce).to.be.true;
+			expect(VideoConferenceModelMock.setEndedStatusOfEndedByFederationSession.called).to.be.false;
 		});
 	});
 

@@ -123,6 +123,12 @@ export interface IVideoConferenceModel extends IBaseModel<VideoConference> {
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
 
+	/**
+	 * Gives the status of an ended conference to those of a federated session whose ending recorded none, which would
+	 * otherwise keep holding the session. Whether there was any.
+	 */
+	setEndedStatusOfEndedByFederationSession(mrid: string, slotId: string): Promise<boolean>;
+
 	/** An open conference mirroring one MatrixRTC session of a federated room. */
 	findOneActiveByFederationSession<
 		T extends Document = VideoConference,
