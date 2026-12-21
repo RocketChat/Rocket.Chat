@@ -503,6 +503,27 @@ describe('createSearchIndexScheduler', () => {
 			await scheduler.stop();
 		});
 
+		it('reads the edits made while the client was offline when the reconnect goes on with a catch-up that was reading the deletes', async () => {
+			const rooms = [{ rid: 'recent', lastActivityAt: NOW }];
+			const { scheduler, server, backend, failures, indexed } = await setup({ rooms, messagesPerRoom: 5 });
+			await backend.setRoomState('recent', { lastUpdate: NOW - HOUR, backfillDone: true });
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(REQUEST_MS);
+			// The updates are read: each request for the deletes fails.
+			failures.push(...Array.from({ length: 3 }, () => new TypeError('Failed to fetch')));
+			await jest.advanceTimersByTimeAsync(30_000);
+			expect(scheduler.getProgress().roomsSkipped).toBe(1);
+			server.edit('recent-m0');
+
+			scheduler.requestCatchUpBetweenBackfill();
+			await jest.advanceTimersByTimeAsync(30_000);
+
+			expect(scheduler.isCaughtUp()).toBe(true);
+			expect(indexed.get('recent-m0')).toBe(server.liveVersions('recent').get('recent-m0'));
+			await scheduler.stop();
+		});
+
 		it('reports another error, skips that room and goes on with the next one', async () => {
 			const { scheduler, failures, removeRoom, onError, roomsOf } = await setup({ rooms: twoRooms });
 			const error = httpError(400, {}, { success: false, errorType: 'error-invalid-params' });

@@ -114,11 +114,8 @@ type Failure =
 	| { kind: 'skip-room' }
 	| { kind: 'index-full' };
 
-/**
- * `waitForKey: false` indexes a page that failed to decrypt instead of waiting for the room key. A finished catch-up
- * clears only its `activityMark`, so activity during the catch-up asks for another one.
- */
-type Job = { kind: 'catch-up' | 'backfill'; rid: string; waitForKey?: boolean; fromActivity?: boolean; activityMark?: number };
+/** `waitForKey: false` indexes a page that failed to decrypt instead of waiting for the room key. */
+type Job = { kind: 'catch-up' | 'backfill'; rid: string; waitForKey?: boolean; fromActivity?: boolean };
 
 const isHttpErrorResponse = (error: unknown): error is HttpErrorResponse =>
 	typeof error === 'object' && error !== null && typeof (error as { status?: unknown }).status === 'number';
@@ -219,6 +216,11 @@ export const createSearchIndexScheduler = ({
 	/** Rooms whose catch-up a reconnect asked for in the activity queue: the rooms are not caught up until it runs. */
 	const reconnectCatchUp = new Set<string>();
 	let activityMarks = 0;
+	/**
+	 * The activity mark of each room when its running catch-up started. The finished catch-up clears only that mark: activity
+	 * or a reconnect after its start asks for another one, as the catch-up can be past the updates by then.
+	 */
+	const catchUpMarks = new Map<string, number | undefined>();
 	/** True after a catch-up that activity asked for: the next turn goes to a backfill page, if one waits. */
 	let lastJobFromActivity = false;
 	let visitedThisPass = new Set<string>();
@@ -348,8 +350,7 @@ export const createSearchIndexScheduler = ({
 		const catchUpOrder = [...active.filter(({ rid }) => rid === opened), ...active.filter(({ rid }) => rid !== opened)];
 		for (const { rid } of catchUpOrder) {
 			if (!catchUpPending.has(rid)) continue;
-			if ((await backend.getRoomState(rid))?.lastUpdate !== undefined)
-				return { kind: 'catch-up', rid, activityMark: activityPending.get(rid) };
+			if ((await backend.getRoomState(rid))?.lastUpdate !== undefined) return { kind: 'catch-up', rid };
 			catchUpPending.delete(rid);
 		}
 
@@ -358,9 +359,8 @@ export const createSearchIndexScheduler = ({
 		// A room with no lastUpdate has no backfill page yet: its first page starts now, so it covers the new activity.
 		if (!(lastJobFromActivity && backfill.length)) {
 			for (const { rid } of active) {
-				const activityMark = activityPending.get(rid);
-				if (activityMark === undefined) continue;
-				if ((await backend.getRoomState(rid))?.lastUpdate !== undefined) return { kind: 'catch-up', rid, fromActivity: true, activityMark };
+				if (!activityPending.has(rid)) continue;
+				if ((await backend.getRoomState(rid))?.lastUpdate !== undefined) return { kind: 'catch-up', rid, fromActivity: true };
 				activityPending.delete(rid);
 				reconnectCatchUp.delete(rid);
 			}
@@ -404,11 +404,12 @@ export const createSearchIndexScheduler = ({
 		return undefined;
 	};
 
-	const runJob = async ({ kind, rid, waitForKey: jobWaitsForKey = true, fromActivity = false, activityMark }: Job) => {
+	const runJob = async ({ kind, rid, waitForKey: jobWaitsForKey = true, fromActivity = false }: Job) => {
 		// A job picked before `removeRoom` must not index the removed room again.
 		if (removedRooms.has(rid)) return;
 		lastJobFromActivity = fromActivity;
 		const options = { waitForKey: jobWaitsForKey && !noKeyWait.has(rid) };
+		if (kind === 'catch-up' && !catchUpMarks.has(rid)) catchUpMarks.set(rid, activityPending.get(rid));
 		const result = kind === 'catch-up' ? await crawler.catchUpRoomPage(rid, options) : await crawler.backfillRoomPage(rid, options);
 		indexed += result.indexed;
 		// A key that arrived while the page ran is retried at once, so the room does not wait for it.
@@ -416,7 +417,8 @@ export const createSearchIndexScheduler = ({
 		if (kind === 'catch-up') {
 			if (result.done) {
 				catchUpPending.delete(rid);
-				// A reconnect during this catch-up asked for another one: the room is caught up only after it.
+				const activityMark = catchUpMarks.get(rid);
+				catchUpMarks.delete(rid);
 				if (activityMark !== undefined && activityPending.get(rid) === activityMark) {
 					activityPending.delete(rid);
 					reconnectCatchUp.delete(rid);
@@ -442,6 +444,7 @@ export const createSearchIndexScheduler = ({
 		seenActivity.delete(rid);
 		activityPending.delete(rid);
 		reconnectCatchUp.delete(rid);
+		catchUpMarks.delete(rid);
 		focusOrder = focusOrder.filter((focused) => focused !== rid);
 		// The user left the room: the next refresh that lists it again sees that the user joined it again.
 		if (!getRooms().some((room) => room.rid === rid)) absentAfterRemoval.add(rid);
