@@ -266,12 +266,11 @@ test.describe.parallel('administration', () => {
 		});
 
 		test('expect search to show results from the first page when started on a later page', async () => {
-			await poAdminPermissions.getPageButton(2).click();
-			await expect(poAdminPermissions.getPageButton(2)).toBeDisabled();
+			await poAdminPermissions.pagination.goToPage(2);
 
 			await poAdminPermissions.inputSearch.fill('Access permissions screen');
 
-			await expect(poAdminPermissions.getPermissionByName('Access permissions screen')).toBeVisible();
+			await expect(poAdminPermissions.permissionsTable.findPermissionByName('Access permissions screen')).toBeVisible();
 		});
 
 		test.describe('Users in role', () => {
