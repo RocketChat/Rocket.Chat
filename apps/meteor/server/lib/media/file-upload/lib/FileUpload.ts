@@ -738,11 +738,6 @@ export const FileUpload = {
 
 			SystemLogger.error({ msg: 'Error proxying a file from the storage', err });
 
-			if (res.headersSent) {
-				res.destroy();
-				return;
-			}
-
 			res.setHeader('content-length', 0);
 			res.writeHead(500);
 			res.end();
