@@ -1,12 +1,15 @@
 import { VALID_CALLBACKS } from '../widget';
 
-const getParentWindowTarget = () => {
-	const opener: Window | null = window.opener;
-	if (opener && !opener.closed) {
-		return opener;
+// Embedding pages can suppress the referrer. Window identity is still required in that case.
+export const parentOrigin = /^https?:/.test(document.referrer) ? new URL(document.referrer).origin : undefined;
+
+export const getParentWindowTarget = (): Window | null => {
+	if (window.parent !== window) {
+		return window.parent;
 	}
 
-	return window.parent;
+	const opener: Window | null = window.opener;
+	return opener && !opener.closed && new URLSearchParams(window.location.search).get('mode') === 'popout' ? opener : null;
 };
 
 export const parentCall = (method: string, ...args: any[]) => {
@@ -16,9 +19,7 @@ export const parentCall = (method: string, ...args: any[]) => {
 		args,
 	};
 
-	const target = getParentWindowTarget();
-	// TODO: This lgtm ignoring deserves more attention urgently!
-	target.postMessage(data, '*'); // lgtm [js/cross-window-information-leak]
+	getParentWindowTarget()?.postMessage(data, parentOrigin || '*');
 };
 
 export const runCallbackEventEmitter = (callbackName: string, data: unknown) =>
