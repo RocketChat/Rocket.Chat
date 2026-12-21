@@ -14,7 +14,7 @@ supports TS7.
 | --- | --- |
 | `@rocket.chat/core-typings`, `@rocket.chat/ui-kit` | typia toolchain — they build with `ttsc`/`tsgo` but keep TS5.9 for the editor/`typecheck` path until typia settles on a released TS7 binary. |
 | `@rocket.chat/lint-config` | the ESLint plugins oxlint loads as JS plugins (jest, storybook, testing-library) import `@typescript-eslint/utils`, which links the JS compiler API. Typed linting itself runs on oxlint's TS7-based tsgolint. `installConfig.hoistingLimits: workspaces` nests the plugins beside the pinned TS. |
-| `@rocket.chat/message-parser`, `@rocket.chat/livechat` | webpack configs load `webpack.config.ts` through ts-node. |
+| `@rocket.chat/message-parser` | webpack-cli loads `webpack.config.ts` through ts-node. |
 | `@rocket.chat/emitter`, `@rocket.chat/mp3-encoder`, `@rocket.chat/css-in-js`, `@rocket.chat/fuselage-hooks`, `@rocket.chat/styled` | `@rollup/plugin-typescript` links the JS compiler API. |
 
 ## Constraints to respect when migrating the rest
@@ -25,9 +25,7 @@ supports TS7.
   module-level singleton that means two physical copies that don't share state.
   `react-i18next` is the case that bit us (`NO_I18NEXT_INSTANCE` → raw keys), so
   every package rendering its components in one tree must sit on the same side
-  of the boundary. All react-i18next consumers are on TS7 except `livechat`,
-  which keeps a TS5.9 copy shipped as an isolated bundle that never shares a
-  tree with them.
+  of the boundary. All react-i18next consumers are on TS7.
 - `typedoc` supports TS ≤ 6, so `apps-engine`'s `gen-doc` needs a local TS5.9
   until typedoc ships TS7 support (manual doc script, not in CI).
 - `@rocket.chat/federation-sdk` (external) declares a `typescript ~5.9.2`
