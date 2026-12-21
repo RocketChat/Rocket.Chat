@@ -1,7 +1,7 @@
 ---
 status: draft
 standards: [RFC 6120, RFC 6121, XEP-0045]
-adrs: [0006, 0009, 0010, 0012, 0015, 0017]
+adrs: [0006, 0009, 0012, 0015, 0017, 0018]
 code: []
 tests: []
 ---
@@ -107,7 +107,8 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   not sent, whether or not the message was sent before they lost the permission (R5), and
   R41 shows them its notice each time (a Rocket.Chat decision, Q18).
 - **R5** A stanza of any kind MUST NOT be sent on behalf of an unauthorized user, such as
-  a presence to their DM partners ([presence R1](presence.md)), an answer to a
+  a presence to their DM partners, on a change of status or when presence is turned back
+  on ([presence R1, R9](presence.md)), an answer to a
   subscription request (R33), a chat state, a receipt, a retraction or a file link. The
   only exceptions are the `unavailable` presences of R6, R7 and R42 and the answers R9
   gives. What they
@@ -203,16 +204,13 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   not exist (R9).
 - **R33** A `<presence type='subscribe'/>` addressed to an unauthorized user MUST be
   silently ignored, even when the sender shares a DM with them, whose request
-  [ADR 0010](../adr/0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md)
-  otherwise accepts: no `subscribed`, no
-  `unsubscribed` and no `subscribe` of our own is sent. One addressed to a username that
-  does not exist MUST be ignored the same way, where the server answers `unsubscribed`
-  today; [presence R3](presence.md) changes in the same PR as the code, and still answers
-  `unsubscribed` for a user who can chat and shares no DM with the sender. A `probe` addressed to them MUST be
-  handled as one to a username that does not exist: not answered today
-  ([presence R4](presence.md)), and answered `unsubscribed` once
-  [chat-states R15](chat-states.md) is in force. With presence off, neither is answered
-  ([presence R5](presence.md)). An
+  [ADR 0018](../adr/0018-presence-probes-are-answered-for-dm-partners.md) otherwise
+  accepts: no `subscribed`, no `unsubscribed`, no presence and no `subscribe` of our own
+  is sent, as [presence R3](presence.md) ignores one addressed to a username that does not
+  exist. A `probe` addressed to them MUST be answered as [presence R8](presence.md)
+  answers one to a username that does not exist, their DM partner included: with
+  `unsubscribed` from the bare JID of the address it was sent to, and with nothing else.
+  With presence off, neither is answered ([presence R5](presence.md)). An
   answer that differs from a missing account's would tell a prober who is unauthorized.
   Ignoring the `subscribe` is the MUST of RFC 6121 §8.5.1 for an account that does not
   exist; for a `probe`, §8.5.1 allows either answer (Q2; RFC 6121 §4.3.2, §8.5.1).
@@ -552,10 +550,10 @@ None; not implemented.
 - XEP-0045 §7.2.2 (presence broadcast), §7.2.6 (members-only rooms), §7.14 (exiting a room)
 - [ADR 0006](../adr/0006-remote-users-are-local-users-keyed-by-bare-jid.md),
   [ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md),
-  [ADR 0010](../adr/0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md),
   [ADR 0012](../adr/0012-core-state-is-ephemeral-and-rebuilt-from-the-database.md),
   [ADR 0015](../adr/0015-remote-room-occupants-are-the-user-their-disclosed-jid-names.md),
-  [ADR 0017](../adr/0017-reconfigure-restarts-the-listener-for-listener-settings-and-the-allow-list.md)
+  [ADR 0017](../adr/0017-reconfigure-restarts-the-listener-for-listener-settings-and-the-allow-list.md),
+  [ADR 0018](../adr/0018-presence-probes-are-answered-for-dm-partners.md)
 - [display-names](display-names.md), [addressing](addressing.md),
   [direct-messages](direct-messages.md),
   [hosted-muc](hosted-muc.md), [remote-muc](remote-muc.md), [presence](presence.md),
