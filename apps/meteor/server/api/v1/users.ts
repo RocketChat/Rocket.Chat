@@ -4402,7 +4402,7 @@ API.v1.post(
 		body: ajv.compile<{ secret: string }>({
 			type: 'object',
 			properties: {
-				secret: { type: 'string' },
+				secret: { type: 'string', minLength: 1 },
 			},
 			required: ['secret'],
 			additionalProperties: false,

@@ -1157,6 +1157,17 @@ describe('[Users]', () => {
 					});
 			});
 
+			it('should reject an empty registration secret', async () => {
+				await request
+					.post(api('users.checkRegistrationSecret'))
+					.send({ secret: '' })
+					.expect('Content-Type', 'application/json')
+					.expect(400)
+					.expect((res: Response) => {
+						expect(res.body).to.have.property('errorType', 'error-invalid-params');
+					});
+			});
+
 			it('should reject registration without a secret when registration is limited to a secret URL', async () => {
 				const username = `missingSecret_${Date.now()}`;
 				const email = `${username}@rocket.chat`;
