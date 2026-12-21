@@ -492,6 +492,8 @@ treats a 404 as "no delegation"
   ([spec `server-server/openid.yaml`](https://github.com/matrix-org/matrix-spec/blob/c6a54df511489a9e7f7880b4d55a36ae67405400/data/api/server-server/openid.yaml)).
   lk-jwt-service does not perform that check
   ([`verify_openid_token` L675-701](https://github.com/element-hq/lk-jwt-service/blob/33e385153bfb9caa1d9cc86a92bed3ec7c610adf/src/handler.rs#L675-L701)).
+  The request can reach any instance of the issuing server, not only the one that issued the token: Rocket.Chat keeps
+  issued tokens, hashed, in its database until they expire.
 - How lk-jwt-service locates `matrix_server_name`'s federation API
   ([`helper.rs` L1240-1298](https://github.com/element-hq/lk-jwt-service/blob/33e385153bfb9caa1d9cc86a92bed3ec7c610adf/src/helper.rs#L1240-L1298)):
   an explicit port is used verbatim; otherwise `GET https://{server_name}/.well-known/matrix/server` and its `m.server`
