@@ -231,6 +231,10 @@ export const createSearchIndexCrawler = ({
 			return true;
 		}
 
+		// The messages that a running catch-up left pending are retried now: it saves its own time when it ends.
+		const catchUp = catchUps.get(rid);
+		if (catchUp?.keepsPending) catchUps.set(rid, { ...catchUp, keepsPending: false });
+
 		const lastUpdate = unsavedLastUpdate.get(rid);
 		if (backfill === undefined && lastUpdate === undefined) return false;
 

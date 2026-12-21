@@ -927,6 +927,27 @@ describe('createSearchIndexCrawler', () => {
 	});
 
 	describe('retryPendingDecrypt', () => {
+		it('saves the time of a catch-up that was still running when the key arrived', async () => {
+			const undecryptable = new Set(['m1']);
+			const { crawler, backend } = await setup({
+				pages: [
+					{ updated: [encrypted('m1', 2000), encrypted('m2', 3000)], deleted: [], cursor: { next: '3000_m2', previous: null } },
+					{ updated: [encrypted('m3', 4000)], deleted: [], cursor: { next: null, previous: null } },
+					{ updated: [], deleted: [], cursor: { next: null, previous: null } },
+				],
+				undecryptable,
+				hasRoomKey: async () => undecryptable.size === 0,
+			});
+			await backend.setRoomState('room1', { lastUpdate: 1000, backfillDone: true });
+
+			await crawler.catchUpRoomPage('room1', { waitForKey: true });
+			undecryptable.clear();
+			expect(await crawler.retryPendingDecrypt('room1')).toEqual({ indexed: 1 });
+			await untilDoneCounting(() => crawler.catchUpRoomPage('room1', { waitForKey: true }));
+
+			expect((await backend.getRoomState('room1'))?.lastUpdate).toBe(4000);
+		});
+
 		it('indexes the pending messages of the room when its key arrives, with no server call', async () => {
 			const undecryptable = new Set(['m2']);
 			const { crawler, calls, decryptMessage, writer } = await setup({
