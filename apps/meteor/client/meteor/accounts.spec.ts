@@ -16,11 +16,18 @@ jest.mock('../lib/sdk/ddpSdk', () => ({
 	adoptAccountFromMeteorLoginResult: jest.fn(),
 }));
 
-const loadAccounts = (): { useUserIdStore: typeof UserIdStore; accounts: typeof import('./accounts') } => {
-	let loaded!: { useUserIdStore: typeof UserIdStore; accounts: typeof import('./accounts') };
+type LoadedModules = {
+	useUserIdStore: typeof UserIdStore;
+	accounts: typeof import('./accounts');
+	RestClientError: typeof import('@rocket.chat/api-client').RestClientError;
+};
+
+const loadAccounts = (): LoadedModules => {
+	let loaded!: LoadedModules;
 	jest.isolateModules(() => {
 		const { useUserIdStore } = jest.requireActual<typeof import('../lib/user')>('../lib/user');
-		loaded = { useUserIdStore, accounts: jest.requireActual<typeof import('./accounts')>('./accounts') };
+		const { RestClientError } = jest.requireActual<typeof import('@rocket.chat/api-client')>('@rocket.chat/api-client');
+		loaded = { useUserIdStore, accounts: jest.requireActual<typeof import('./accounts')>('./accounts'), RestClientError };
 	});
 	return loaded;
 };
@@ -83,8 +90,10 @@ describe('logging in with credentials', () => {
 	});
 
 	it('rejects a refused login with the error the login form reads', async () => {
-		mockRestLogin.mockRejectedValue({ success: false, status: 'error', error: 'Unauthorized', message: 'Unauthorized' });
-		const { accounts } = loadAccounts();
+		const { accounts, RestClientError } = loadAccounts();
+		mockRestLogin.mockRejectedValue(
+			new RestClientError({ status: 401 } as Response, { success: false, status: 'error', error: 'Unauthorized', message: 'Unauthorized' }),
+		);
 
 		await expect(accounts.callLoginMethod(credentials)).rejects.toEqual({
 			error: 401,
@@ -95,8 +104,15 @@ describe('logging in with credentials', () => {
 	});
 
 	it('keeps the code and details of a second-factor challenge', async () => {
-		mockRestLogin.mockRejectedValue({ success: false, error: 'totp-required', message: 'TOTP Required', details: { method: 'totp' } });
-		const { accounts } = loadAccounts();
+		const { accounts, RestClientError } = loadAccounts();
+		mockRestLogin.mockRejectedValue(
+			new RestClientError({ status: 400 } as Response, {
+				success: false,
+				error: 'totp-required',
+				message: 'TOTP Required',
+				details: { method: 'totp' },
+			}),
+		);
 
 		await expect(accounts.callLoginMethod(credentials)).rejects.toEqual({
 			error: 'totp-required',
@@ -106,8 +122,8 @@ describe('logging in with credentials', () => {
 	});
 
 	it('shows the error of a failure whose body has no message', async () => {
-		mockRestLogin.mockRejectedValue({ success: false, error: 'Internal server error' });
-		const { accounts } = loadAccounts();
+		const { accounts, RestClientError } = loadAccounts();
+		mockRestLogin.mockRejectedValue(new RestClientError({ status: 500 } as Response, { success: false, error: 'Internal server error' }));
 
 		await expect(accounts.callLoginMethod(credentials)).rejects.toEqual({
 			error: 'Internal server error',
