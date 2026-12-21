@@ -8,7 +8,7 @@ export const getParentWindowTarget = (): Window | null => {
 		return window.parent;
 	}
 
-	const opener: Window | null = window.opener;
+	const { opener }: { opener: Window | null } = window;
 	return opener && !opener.closed && new URLSearchParams(window.location.search).get('mode') === 'popout' ? opener : null;
 };
 
