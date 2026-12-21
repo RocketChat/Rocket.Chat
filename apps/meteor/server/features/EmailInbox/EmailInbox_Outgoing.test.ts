@@ -127,7 +127,16 @@ describe('EmailInbox_Outgoing', () => {
 
 			const [sender, offer, offerRoom, options] = sendMessage.firstCall.args;
 			expect(sender).to.equal(rocketCat);
-			expect(offer.attachments[0].actions[0]).to.include({ msg: '/sendEmailAttachment withFiles', msg_processing_type: 'sendMessage' });
+			expect(offer).to.have.property('msg', '');
+			expect(offer).to.not.have.property('attachments');
+			expect(offer.blocks).to.have.lengthOf(1);
+			expect(offer.blocks[0]).to.include({ type: 'actions', appId: 'email-inbox-core' });
+			expect(offer.blocks[0].elements[0]).to.include({
+				type: 'button',
+				actionId: 'send-attachment',
+				value: 'withFiles',
+				appId: 'email-inbox-core',
+			});
 			expect(offerRoom).to.equal(room);
 			expect(options).to.deep.equal({ upsert: true });
 		});

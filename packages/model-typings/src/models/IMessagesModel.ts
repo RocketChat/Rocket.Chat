@@ -100,6 +100,13 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 
 	setBlocksById(_id: string, blocks: Required<IMessage>['blocks']): Promise<void>;
 
+	/** Resolves to whether this call replaced the blocks, which it only does while an actions block still has the element. */
+	setBlocksByIdWhenActionPresent(
+		_id: string,
+		action: { appId: string; actionId: string },
+		blocks: Required<IMessage>['blocks'],
+	): Promise<boolean>;
+
 	countRoomsWithMessageType(type: IMessage['t'], options: AggregateOptions): Promise<number>;
 
 	countByType(type: IMessage['t'], options: CountDocumentsOptions): Promise<number>;

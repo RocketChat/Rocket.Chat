@@ -10,6 +10,7 @@ import { settings } from '../../settings';
 import { inboxes } from './EmailInbox';
 import { getRocketCatUser, sendEmail, sendErrorReplyMessage } from './sendEmail';
 import { sendEmailAttachment } from './sendEmailAttachment';
+import { sendAttachmentActions } from './uiKit';
 
 const livechatQuoteRegExp = /^\[\s\]\(https?:\/\/.+\/live\/.+\?msg=(?<id>.+?)\)\s(?<text>.+)/s;
 
@@ -51,19 +52,7 @@ callbacks.add(
 				user,
 				{
 					msg: '',
-					attachments: [
-						{
-							actions: [
-								{
-									type: 'button',
-									text: t('Send_via_Email_as_attachment'),
-									msg: `/sendEmailAttachment ${message._id}`,
-									msg_in_chat_window: true,
-									msg_processing_type: 'sendMessage',
-								},
-							],
-						},
-					],
+					blocks: [sendAttachmentActions({ fileMessageId: message._id, text: t('Send_via_Email_as_attachment') })],
 				},
 				room,
 				{ upsert: true },
