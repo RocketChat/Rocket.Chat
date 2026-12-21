@@ -57,26 +57,34 @@ export const createSyncMessagesFetcher =
 			if (value !== undefined) query.set(key, String(value));
 		}
 
-		// The time limit also covers the body of a failed answer, which the scheduler reads.
 		const controller = new AbortController();
 		const timer = setTimeout(() => controller.abort(), SYNC_MESSAGES_TIMEOUT_MS);
-		const response = await fetchFn(`${baseUrl}/api/v1/chat.syncMessages?${query}`, {
-			method: 'GET',
-			headers: { ...credentials },
-			signal: controller.signal,
-		});
-		// oxlint-disable-next-line typescript/only-throw-error -- the scheduler reads the rate-limit headers of the failed Response
-		if (!response.ok) throw response;
+		let response: Response | undefined;
+		try {
+			response = await fetchFn(`${baseUrl}/api/v1/chat.syncMessages?${query}`, {
+				method: 'GET',
+				headers: { ...credentials },
+				signal: controller.signal,
+			});
+			// oxlint-disable-next-line typescript/only-throw-error -- the scheduler reads the rate-limit headers of the failed Response
+			if (!response.ok) throw response;
 
-		const { result } = (await response.json()) as SyncMessagesBody;
-		clearTimeout(timer);
-		const rateLimit = rateLimitOf(response.headers);
-		return {
-			updated: result.updated.map((message) => mapMessageFromApi(message)),
-			deleted: result.deleted,
-			...(result.cursor && { cursor: result.cursor }),
-			...(rateLimit && { rateLimit }),
-		};
+			const { result } = (await response.json()) as SyncMessagesBody;
+			const rateLimit = rateLimitOf(response.headers);
+			return {
+				updated: result.updated.map((message) => mapMessageFromApi(message)),
+				deleted: result.deleted,
+				...(result.cursor && { cursor: result.cursor }),
+				...(rateLimit && { rateLimit }),
+			};
+		} catch (error) {
+			// The same status as a request timeout of the server, so the scheduler tries again and skips no room.
+			if (controller.signal.aborted) throw Object.assign(new Error('No answer from chat.syncMessages in time'), { status: 408 });
+			throw error;
+		} finally {
+			// The time limit goes on for the body of a failed answer, which the scheduler reads.
+			if (!response || response.ok) clearTimeout(timer);
+		}
 	};
 
 type RoomLike = { rid: string; encrypted?: boolean; lm?: Date | string; lastMessage?: { ts?: Date | string }; ts?: Date | string };

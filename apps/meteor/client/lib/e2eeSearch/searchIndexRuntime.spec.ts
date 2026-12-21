@@ -1147,11 +1147,41 @@ describe('createSyncMessagesFetcher', () => {
 
 			const result = fetchSyncMessages({ roomId: 'r1', type: 'UPDATED', count: 10, previous: '5' }).then(
 				() => 'resolved',
-				() => 'rejected',
+				(error) => error.status,
 			);
 			await jest.advanceTimersByTimeAsync(SYNC_MESSAGES_TIMEOUT_MS);
 
-			expect(await result).toBe('rejected');
+			// A request timeout, which the scheduler tries again without a limit.
+			expect(await result).toBe(408);
+		});
+
+		it('stops its timer when the request fails, and reports the failure itself', async () => {
+			const failure = new TypeError('Failed to fetch');
+			const fetchSyncMessages = createSyncMessagesFetcher({
+				baseUrl: 'https://chat.example',
+				getCredentials: () => credentials,
+				fetch: () => Promise.reject(failure),
+			});
+
+			await expect(fetchSyncMessages({ roomId: 'r1', type: 'UPDATED', count: 10, previous: '5' })).rejects.toBe(failure);
+			expect(jest.getTimerCount()).toBe(0);
+		});
+
+		it('keeps the time limit on the body of a failed answer, which the scheduler reads', async () => {
+			let signal: AbortSignal | null | undefined;
+			const fetchSyncMessages = createSyncMessagesFetcher({
+				baseUrl: 'https://chat.example',
+				getCredentials: () => credentials,
+				fetch: async (_url, init) => {
+					signal = init?.signal;
+					return fakeResponse(400, undefined);
+				},
+			});
+
+			await fetchSyncMessages({ roomId: 'r1', type: 'UPDATED', count: 10, previous: '5' }).catch(() => undefined);
+			await jest.advanceTimersByTimeAsync(SYNC_MESSAGES_TIMEOUT_MS);
+
+			expect(signal?.aborted).toBe(true);
 		});
 	});
 

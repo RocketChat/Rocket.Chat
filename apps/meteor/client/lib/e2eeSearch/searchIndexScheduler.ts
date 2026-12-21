@@ -156,8 +156,8 @@ const classify = async (error: unknown, now: number): Promise<Failure> => {
 	if (!isHttpErrorResponse(error)) {
 		return isNotAllowed(error) ? { kind: 'room-gone' } : { kind: 'retry', limited: true };
 	}
-	// A 401 is a login that expired or is not back yet, the same for every room: a later try can pass.
-	if (error.status === 401 || error.status === 429 || error.status >= 500) {
+	// A 401 is a login that expired or is not back yet, and a 408 a server that did not answer in time: a later try can pass.
+	if (error.status === 401 || error.status === 408 || error.status === 429 || error.status >= 500) {
 		return { kind: 'retry', retryAfterMs: retryAfterOf(error, now), limited: false };
 	}
 	if (error.status === 403) return { kind: 'room-gone' };
