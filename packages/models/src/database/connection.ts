@@ -1,19 +1,17 @@
 import { isTracingEnabled } from '@rocket.chat/tracing';
 import { MongoClient } from 'mongodb';
-import type { Db, MongoClientOptions } from 'mongodb';
+import type { MongoClientOptions } from 'mongodb';
 
-import { setDatabase } from './database';
+import { type Database, setDatabase } from './database';
 
 const { MONGO_URL = 'mongodb://localhost:27017/rocketchat' } = process.env;
 
 const name = /^mongodb:\/\/.*?(?::[0-9]+)?\/([^?]*)/.exec(MONGO_URL)?.[1];
 
-type Connection = { db: Db; client: MongoClient };
+let connection: Database | undefined;
+let connected: Promise<Database> | undefined;
 
-let connection: Connection | undefined;
-let connected: Promise<Connection> | undefined;
-
-export function openConnection(options?: MongoClientOptions): Connection {
+export function openConnection(options?: MongoClientOptions): Database {
 	if (!connection) {
 		const client = new MongoClient(MONGO_URL, { ...options, monitorCommands: isTracingEnabled() });
 		connection = { client, db: client.db(name) };
@@ -22,12 +20,11 @@ export function openConnection(options?: MongoClientOptions): Connection {
 	return connection;
 }
 
-export function getConnection(options?: MongoClientOptions): Promise<Connection> {
-	const opened = openConnection(options);
+export function getConnection(): Promise<Database> {
+	const opened = openConnection();
 	connected ??= opened.client.connect().then(
 		() => opened,
 		(error) => {
-			// exits the process in case of any error
 			console.error(error);
 			process.exit(1);
 		},
