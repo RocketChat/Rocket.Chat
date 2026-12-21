@@ -1,11 +1,11 @@
 import { Box } from '@rocket.chat/fuselage';
-import { StreamVideo } from '@rocket.chat/ui-media';
 
 import { useScreenShareLabel } from '../hooks/useScreenShareLabel.js';
 import type { ScreenShare } from '../lib/screenShares.js';
 import ScreenAudioToggle from '../ScreenAudioToggle.js';
 import ScreenPin from '../ScreenPin.js';
 import ScreenActions from './ScreenActions.js';
+import ScreenPicture from './ScreenPicture.js';
 import { ownBadgeStyles, screenThumbStyles } from './stageStyles.js';
 
 export type ScreenShareThumbProps = {
@@ -18,7 +18,7 @@ const ScreenShareThumb = ({ share }: ScreenShareThumbProps) => {
 
 	return (
 		<Box className={screenThumbStyles}>
-			<StreamVideo stream={share.stream} fit='contain' />
+			<ScreenPicture share={share} />
 			<Box className={ownBadgeStyles} fontScale='c1'>
 				{label}
 			</Box>
