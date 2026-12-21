@@ -13,7 +13,9 @@ export type DrawerContract = CommonAttributes &
 		onOpenChange?: (open: boolean) => void;
 		/**
 		 * `overlay` lays the drawer over the content as a modal dialog, with a backdrop, and keeps the focus inside it while
-		 * it is open. `inline` places it beside the content, which takes back its room as it closes.
+		 * it is open. The rest of the page is hidden from assistive technologies, except the controls whose `aria-controls`
+		 * names the drawer's `id`, so the button that toggles it can close it. `inline` places it beside the content, which
+		 * takes back its room as it closes.
 		 */
 		type?: 'overlay' | 'inline';
 		/** The edge the drawer is attached to: the start or the end of the line, which follow the text direction. */

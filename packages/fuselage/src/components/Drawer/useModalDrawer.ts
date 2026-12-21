@@ -2,9 +2,20 @@ import { ariaHideOutside } from '@react-aria/overlays';
 import type { RefCallback } from 'react';
 import { useCallback, useLayoutEffect, useRef } from 'react';
 
+const findControls = (node: HTMLElement): Element[] => {
+	if (!node.id) {
+		return [];
+	}
+
+	return Array.from(node.ownerDocument.querySelectorAll('[aria-controls]')).filter((element) =>
+		element.getAttribute('aria-controls')?.split(/\s+/).includes(node.id),
+	);
+};
+
 /**
- * Makes an open overlay drawer modal: it takes the focus, hides everything outside it from assistive technologies,
- * closes on Escape, and gives the focus back to where it was when it closes.
+ * Makes an open overlay drawer modal: it takes the focus, hides everything outside it from assistive technologies but
+ * the controls that name it in `aria-controls`, closes on Escape, and gives the focus back to where it was when it
+ * closes.
  */
 export const useModalDrawer = (active: boolean, onDismiss: () => void): RefCallback<HTMLElement> => {
 	const dismiss = useRef(onDismiss);
@@ -35,7 +46,7 @@ export const useModalDrawer = (active: boolean, onDismiss: () => void): RefCallb
 			};
 			takeFocus(10);
 
-			const showOutside = ariaHideOutside([node]);
+			const showOutside = ariaHideOutside([node, ...findControls(node)]);
 
 			const handleKeyDown = (event: KeyboardEvent) => {
 				if (event.key !== 'Escape' || event.defaultPrevented) {
