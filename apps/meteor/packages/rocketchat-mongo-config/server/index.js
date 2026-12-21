@@ -1,18 +1,6 @@
-import tls from 'tls';
-
 // A named import of @rocket.chat/models comes back undefined in this package; the namespace import does not.
 import * as models from '@rocket.chat/models';
 import { MongoInternals } from 'meteor/mongo';
-
-// we always want Meteor to disable oplog tailing
-Package['disable-oplog'] = {};
-
-// FIX For TLS error see more here https://github.com/RocketChat/Rocket.Chat/issues/9316
-// TODO: Remove after NodeJS fix it, more information
-// https://github.com/nodejs/node/issues/16196
-// https://github.com/nodejs/node/pull/16853
-// This is fixed in Node 10, but this supports LTS versions
-tls.DEFAULT_ECDH_CURVE = 'auto';
 
 const mongoConnectionOptions = {
 	// add retryWrites=false if not present in MONGO_URL
@@ -43,5 +31,3 @@ MongoInternals.defaultRemoteCollectionDriver = () => {
 	}
 	return driver;
 };
-
-process.env.HTTP_FORWARDED_COUNT = process.env.HTTP_FORWARDED_COUNT || '1';
