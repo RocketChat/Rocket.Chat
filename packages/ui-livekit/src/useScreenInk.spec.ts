@@ -37,7 +37,11 @@ const publishData = jest.fn(async (_payload: Uint8Array, _options: { reliable?: 
 const me = { identity: 'me', publishData } as unknown as LocalParticipant;
 
 const published = () => publishData.mock.calls.map(([payload, options]) => ({ message: parseMessage(payload), ...options }));
-const receive = (message: CallDataMessage, identity: string) => emit(RoomEvent.DataReceived, encodeMessage(message), { identity });
+const receive = (message: CallDataMessage, identity: string, sharing = true) =>
+	emit(RoomEvent.DataReceived, encodeMessage(message), {
+		identity,
+		getTrackPublication: (source: Track.Source) => (sharing && source === Track.Source.ScreenShare ? {} : undefined),
+	});
 
 const renderInk = (sharing = true) => renderHook(({ sharing }) => useScreenInk(room, me, sharing), { initialProps: { sharing } });
 
@@ -98,6 +102,17 @@ it('forgets a drawing when its share ends', () => {
 	expect(result.current.shapes).toEqual({ me: [line] });
 
 	rerender({ sharing: false });
+	expect(result.current.shapes).toEqual({});
+});
+
+// The end of a share and the last of its ink travel apart, so the ink can be the one to arrive second.
+it('takes no ink from someone who is not sharing a screen', () => {
+	const { result } = renderInk();
+	receive({ type: 'ink', op: 'draw', shape: circle }, 'ada');
+	emit(RoomEvent.TrackUnpublished, { source: Track.Source.ScreenShare }, { identity: 'ada' });
+
+	receive({ type: 'ink', op: 'draw', shape: line }, 'ada', false);
+
 	expect(result.current.shapes).toEqual({});
 });
 

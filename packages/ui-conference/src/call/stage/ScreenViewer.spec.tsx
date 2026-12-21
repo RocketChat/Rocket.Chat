@@ -147,6 +147,27 @@ it('offers zoom again in fullscreen while the reader holds a tool', async () => 
 	expect(screen.getByRole('button', { name: 'Zoom' })).toBeInTheDocument();
 });
 
+// Zoomed, the screen has no pencil to put the tool down with, so the way back to 100% has to stay.
+it('keeps the zoom at hand, and the tool from drawing, on a screen left zoomed out of fullscreen', async () => {
+	const user = userEvent.setup();
+	renderViewer(<ScreenViewer share={shareOf('screen')} pen={{ tool: 'pen', color: 'red' }} label={LABEL} />);
+
+	await user.click(screen.getByRole('button', { name: 'Fullscreen' }));
+	const [target] = requestFullscreen.mock.contexts;
+	Object.defineProperty(document, 'fullscreenElement', { value: target, configurable: true });
+	act(() => {
+		document.dispatchEvent(new Event('fullscreenchange'));
+	});
+	await unfoldZoom(user);
+	Object.defineProperty(document, 'fullscreenElement', { value: null, configurable: true });
+	act(() => {
+		document.dispatchEvent(new Event('fullscreenchange'));
+	});
+
+	await user.click(screen.getByRole('button', { name: 'Reset zoom' }));
+	expect(screen.queryByRole('button', { name: 'Zoom' })).not.toBeInTheDocument();
+});
+
 // Remounting it would drop the reader out of fullscreen and take the focus from under the keyboard.
 it('starts another screen unzoomed, in the same viewer', async () => {
 	const user = userEvent.setup();

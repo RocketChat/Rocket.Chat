@@ -29,6 +29,8 @@ const renderCanvas = (pen: InkPen, shapes: InkShape[] = []) => {
 	const surface = container.querySelector('svg') as SVGSVGElement;
 	surface.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 450 }) as DOMRect;
 	surface.setPointerCapture = jest.fn();
+	// jsdom has no pointer capture.
+	Element.prototype.hasPointerCapture ??= () => false;
 
 	const user = userEvent.setup();
 	return {
@@ -120,4 +122,36 @@ it('erases the shape the eraser is pressed on', async () => {
 
 	expect(onErase).toHaveBeenCalledWith('circle');
 	expect(onDraw).not.toHaveBeenCalled();
+});
+
+// A palm resting on a touch screen, or a second finger, is another pointer over the same surface.
+it('keeps a shape to the pointer that started it', async () => {
+	const { user, surface, press, release } = renderCanvas({ tool: 'line', color: 'red' });
+
+	await press({ clientX: 80, clientY: 45 });
+	await user.pointer([
+		{ keys: '[TouchA>]', target: surface, coords: { clientX: 400, clientY: 225 } },
+		{ pointerName: 'TouchA', target: surface, coords: { clientX: 600, clientY: 300 } },
+		{ keys: '[/TouchA]' },
+	]);
+	await user.pointer({ target: surface, coords: { clientX: 160, clientY: 90 } });
+	await release();
+
+	expect(new Set(onDraw.mock.calls.map(([shape]) => shape.id)).size).toBe(1);
+	expect(lastDrawn().points).toEqual([
+		[0.1, 0.1],
+		[0.2, 0.2],
+	]);
+});
+
+// A touch is captured by what it lands on, and would cross every other shape without entering any.
+it('lets go of the pointer the eraser is pressed with, so a drag reaches the shapes it crosses', async () => {
+	const { user, paths } = renderCanvas({ tool: 'eraser', color: 'red' }, [circle]);
+	const [, target] = paths();
+	target.hasPointerCapture = () => true;
+	target.releasePointerCapture = jest.fn();
+
+	await user.pointer({ keys: '[TouchA>]', target });
+
+	expect(target.releasePointerCapture).toHaveBeenCalledTimes(1);
 });

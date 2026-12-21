@@ -24,7 +24,8 @@ const ScreenInk = ({ share, frame, pen }: ScreenInkProps) => {
 	}
 
 	return pen ? (
-		<InkCanvas frame={frame} shapes={drawn} pen={pen} onDraw={draw} onErase={erase} />
+		// A shape being drawn does not outlive the tool it was started with.
+		<InkCanvas key={pen.tool} frame={frame} shapes={drawn} pen={pen} onDraw={draw} onErase={erase} />
 	) : (
 		<InkLayer frame={frame} shapes={drawn} />
 	);

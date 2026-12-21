@@ -33,6 +33,8 @@ export const useScreenInk = (room: Room, localParticipant: LocalParticipant, sha
 		const onData = (payload: Uint8Array, participant?: RemoteParticipant) => {
 			const message = parseMessage(payload);
 			if (message?.type !== 'ink' || !participant) return;
+			// What a share's end left on its way must not be there for that person's next share.
+			if (!participant.getTrackPublication(Track.Source.ScreenShare)) return;
 			setShapes((ink) => applyInk(ink, participant.identity, message));
 		};
 		const onTrackUnpublished = (publication: RemoteTrackPublication, participant: RemoteParticipant) => {

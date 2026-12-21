@@ -17,11 +17,22 @@ export type InkCanvasProps = {
 	onErase: (shapeId: string) => void;
 };
 
+/** A touch stays with what it landed on; let go of, it reaches every shape it is dragged across. */
+const letGo = (event: PointerEvent<SVGSVGElement>) => {
+	// The call can be in a window of its own, whose elements are not instances of this window's Element.
+	const target = event.target as Element;
+	if (target.hasPointerCapture(event.pointerId)) {
+		target.releasePointerCapture(event.pointerId);
+	}
+};
+
 /** The sharer's own screen as a surface to draw on with the tool they picked. */
 const InkCanvas = ({ frame, shapes, pen, onDraw, onErase }: InkCanvasProps) => {
 	const [draft, setDraft] = useState<InkShape | null>(null);
 	// Read by the pointer handlers, which can run more than once between two renders.
 	const draftRef = useRef<InkShape | null>(null);
+	// A shape is drawn by the pointer that started it: a second finger or a resting palm neither moves nor ends it.
+	const drawnBy = useRef<number | null>(null);
 	const handedOverAt = useRef(0);
 
 	const shown = useMemo(() => (draft ? putInkShape(shapes, draft) : shapes), [shapes, draft]);
@@ -31,7 +42,7 @@ const InkCanvas = ({ frame, shapes, pen, onDraw, onErase }: InkCanvasProps) => {
 	}
 
 	if (pen.tool === 'eraser') {
-		return <InkLayer frame={frame} shapes={shapes} drawing onErase={onErase} />;
+		return <InkLayer frame={frame} shapes={shapes} drawing onErase={onErase} onPointerDown={letGo} />;
 	}
 
 	const { tool, color } = pen;
@@ -50,8 +61,9 @@ const InkCanvas = ({ frame, shapes, pen, onDraw, onErase }: InkCanvasProps) => {
 	};
 
 	const start = (event: PointerEvent<SVGSVGElement>) => {
-		if (event.button !== 0) return;
+		if (event.button !== 0 || draftRef.current) return;
 		event.currentTarget.setPointerCapture(event.pointerId);
+		drawnBy.current = event.pointerId;
 		const shape = startInkShape(tool, color, pointOf(event));
 		sketch(shape);
 		handOver(shape, event.timeStamp);
@@ -59,7 +71,7 @@ const InkCanvas = ({ frame, shapes, pen, onDraw, onErase }: InkCanvasProps) => {
 
 	const move = (event: PointerEvent<SVGSVGElement>) => {
 		const { current } = draftRef;
-		if (!current) return;
+		if (!current || event.pointerId !== drawnBy.current) return;
 
 		const point = pointOf(event);
 		const shape = extendInkShape(current, point);
@@ -79,7 +91,7 @@ const InkCanvas = ({ frame, shapes, pen, onDraw, onErase }: InkCanvasProps) => {
 
 	const finish = (event: PointerEvent<SVGSVGElement>) => {
 		const { current } = draftRef;
-		if (!current) return;
+		if (!current || event.pointerId !== drawnBy.current) return;
 		handOver(current, event.timeStamp);
 		sketch(null);
 	};

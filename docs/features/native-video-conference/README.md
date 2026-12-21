@@ -130,6 +130,10 @@ shape, and *Clear all*. Everyone else sees the drawing over that screen, large o
   stroke too long for one packet carries on as a new shape from where it stopped.
 - **A drawing lasts as long as its share.** Nothing is stored: when the share ends it is gone for everyone. The
   sharer's client sends it again to whoever joins while the share is on, since the data channel does not replay.
+  Ink from someone who is not sharing a screen is dropped: the end of a share and the last of its ink travel apart,
+  and ink arriving second would otherwise wait for that person's next share.
+- **A shape belongs to one pointer and one tool.** A second finger, or a palm resting on the screen, neither moves
+  nor ends the shape being drawn, and a shape still being drawn when its tool is put down stays as last sent.
 - ***Stop annotating* puts the tool down and clears the drawing** for everyone, so a drawing is only on screen while
   its sharer is annotating. The colour stays chosen for the next time.
 - **Drawing and zooming take turns.** While the sharer holds a tool, their screen offers no zoom buttons and no
@@ -137,7 +141,8 @@ shape, and *Clear all*. Everyone else sees the drawing over that screen, large o
   draws or moves around it, never both. Whoever else zooms into the screen sees the drawing zoomed with it, on what it
   marks.
 - **Fullscreen only shows the drawing.** The pencil is gone there and a tool held before does not draw, so the screen
-  zooms as anyone else's does. A menu opened over a fullscreen screen would open behind it, out of sight.
+  zooms as anyone else's does. Left zoomed, it stays that way out of fullscreen, with the tool still not drawing,
+  until it is back at 100%. A menu opened over a fullscreen screen would open behind it, out of sight.
 
 ## Pinning
 
