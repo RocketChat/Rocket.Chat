@@ -1,11 +1,12 @@
 import type { ReactElement } from 'react';
 import { useMemo } from 'react';
 
-import { Box, type BoxProps } from '../Box';
-import { Icon } from '../Icon';
+import type { ElementProps } from '../../types/ElementProps';
+import { Box } from '../Box';
+import { Icon, type IconProps } from '../Icon';
 
-export type ChevronProps = Omit<BoxProps, 'size'> & {
-	size?: BoxProps['width'];
+export type ChevronProps = ElementProps<HTMLSpanElement> & {
+	size?: IconProps['size'];
 	up?: boolean;
 	right?: boolean;
 	left?: boolean;

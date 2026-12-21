@@ -1,16 +1,12 @@
 import { Team } from '@rocket.chat/core-services';
 import type { IUser, AtLeast } from '@rocket.chat/core-typings';
-import type { ServerMethods } from '@rocket.chat/ddp-client';
 import { Rooms, Users, Subscriptions } from '@rocket.chat/models';
 import { escapeRegExp, isTruthy } from '@rocket.chat/tools';
 import mem from 'mem';
-import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
-import { Meteor } from 'meteor/meteor';
 import type { FindOptions, SortDirection } from 'mongodb';
 
 import { trim } from '../../../lib/utils/stringUtils';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
-import { methodDeprecationLogger } from '../../lib/deprecationWarningLogger';
 import { settings } from '../../settings';
 
 const sortChannels = (field: string, direction: 'asc' | 'desc'): Record<string, 1 | -1> => {
@@ -282,13 +278,6 @@ type BrowseChannelsParams = {
 	limit?: number;
 };
 
-declare module '@rocket.chat/ddp-client' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention
-	interface ServerMethods {
-		browseChannels: (params: BrowseChannelsParams) => Promise<unknown>;
-	}
-}
-
 export const browseChannelsMethod = async (
 	{
 		text = '',
@@ -344,22 +333,3 @@ export const browseChannelsMethod = async (
 		default:
 	}
 };
-
-Meteor.methods<ServerMethods>({
-	async browseChannels(params: BrowseChannelsParams) {
-		methodDeprecationLogger.method('browseChannels', '9.0.0', '/v1/directory');
-		return browseChannelsMethod(params, await Meteor.userAsync());
-	},
-});
-
-DDPRateLimiter.addRule(
-	{
-		type: 'method',
-		name: 'browseChannels',
-		userId(/* userId*/) {
-			return true;
-		},
-	},
-	100,
-	100000,
-);

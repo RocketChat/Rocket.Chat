@@ -1,14 +1,13 @@
 import { Box, ButtonGroup } from '@rocket.chat/fuselage';
 import { useResizeObserver } from '@rocket.chat/fuselage-hooks';
-import { ActionButton, ToggleButton } from '@rocket.chat/ui-media';
+import { ActionButton, ToggleButton, useFullscreenToggle } from '@rocket.chat/ui-media';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Timer, DevicePicker, useShouldWrapCards, ActionStrip } from '../components';
 import MediaCallCardList from './MediaCallCardList';
-import { useFullscreenToggle } from './useFullscreenToggle';
 import { useMediaCallView } from '../context/MediaCallViewContext';
-import { isExternalPeer } from '../utils/isExternalPeer';
+import { isInternalPeer } from '../utils/isInternalPeer';
 
 export type MediaCallPopoutViewProps = {
 	user: {
@@ -43,7 +42,7 @@ const MediaCallPopoutView = ({ user, onClickClosePopout }: MediaCallPopoutViewPr
 	const connecting = connectionState === 'CONNECTING';
 	const reconnecting = connectionState === 'RECONNECTING';
 
-	if (!peerInfo || isExternalPeer(peerInfo)) {
+	if (!peerInfo || !isInternalPeer(peerInfo)) {
 		return null;
 	}
 

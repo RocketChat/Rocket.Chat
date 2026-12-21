@@ -1,4 +1,3 @@
-/* eslint no-multi-spaces: 0 */
 import type { IPermission, ISetting } from '@rocket.chat/core-typings';
 import { Permissions, Settings } from '@rocket.chat/models';
 
@@ -22,7 +21,6 @@ export const upsertPermissions = async (): Promise<void> => {
 		{ name: 'bot', scope: 'Users', description: '' },
 		{ name: 'app', scope: 'Users', description: 'App' },
 		{ name: 'guest', scope: 'Users', description: '' },
-		{ name: 'anonymous', scope: 'Users', description: '' },
 		{ name: 'livechat-agent', scope: 'Users', description: 'Livechat Agent' },
 		{ name: 'livechat-manager', scope: 'Users', description: 'Livechat Manager' },
 	] as const;
@@ -97,13 +95,13 @@ export const upsertPermissions = async (): Promise<void> => {
 		const previousSettingPermissions = await getPreviousPermissions();
 
 		const settings = await Settings.findNotHidden().toArray();
-		for await (const setting of settings) {
+		for (const setting of settings) {
 			await createSettingPermission(setting, previousSettingPermissions);
 		}
 
 		// remove permissions for non-existent settings
 		for (const obsoletePermission of Object.keys(previousSettingPermissions)) {
-			if (previousSettingPermissions.hasOwnProperty(obsoletePermission)) {
+			if (Object.hasOwn(previousSettingPermissions, obsoletePermission)) {
 				await Permissions.deleteOne({ _id: obsoletePermission });
 			}
 		}

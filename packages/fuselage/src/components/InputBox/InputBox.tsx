@@ -1,23 +1,20 @@
-import { useMergedRefs } from '@rocket.chat/fuselage-hooks';
-import type { ChangeEvent, ReactNode, RefAttributes } from 'react';
-import { useCallback, useLayoutEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
+import { useRef } from 'react';
 
-import type { BoxProps } from '../Box';
+import type { WebFieldAttributes, WebFieldElement } from '../../types/WebBoundProps';
 import { Icon } from '../Icon';
-import Input from './Input';
+import type { InputBoxContract } from './InputBox.contract';
 import InputBoxAddon from './InputBoxAddon';
 import InputBoxWrapper from './InputBoxWrapper';
+import InputField from './InputField';
+import { useInputValidity } from './useInputValidity';
+import { mergeRefs } from '../../helpers/mergeRefs';
 
-export type InputBoxProps<T extends HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement = any> = Omit<BoxProps, 'ref'> &
-	RefAttributes<T> & {
-		startAddon?: ReactNode;
-		endAddon?: ReactNode;
+export type InputBoxProps<T extends WebFieldElement = any> = Omit<WebFieldAttributes<T>, 'type' | keyof InputBoxContract> &
+	InputBoxContract & {
+		/** Lands on the wrapper when there is an addon, and on the input otherwise. */
+		className?: string;
 		input?: ReactNode;
-		multiple?: boolean;
-		error?: string;
-		placeholder?: string;
-		placeholderVisible?: boolean;
-		small?: boolean;
 		type:
 			| 'button'
 			| 'checkbox'
@@ -46,18 +43,33 @@ export type InputBoxProps<T extends HTMLInputElement | HTMLSelectElement | HTMLT
 			| 'select';
 	};
 
+// Firefox shows its own calendar button in a date field, which the field cannot hide
+const drawsItsOwnDatePicker = typeof CSS !== 'undefined' && Boolean(CSS.supports?.('-moz-orient', 'inline'));
+
+const controlOf = (type: InputBoxProps['type'], multiple: boolean | undefined) => {
+	if (type === 'textarea') return 'textarea';
+	if (type === 'select') return multiple ? 'select-multiple' : 'select';
+	return undefined;
+};
+
+const layoutOf = (type: InputBoxProps['type'], small: boolean | undefined, endAddonFlush: boolean | undefined) => {
+	if (small) return 'small';
+	if (type === 'textarea') return endAddonFlush ? 'textarea-flush' : 'textarea';
+	return endAddonFlush ? 'flush' : 'regular';
+};
+
 /**
  * A decorated input control with support for addons.
  *
  * Usually you'll perfer to use `-Input` (e.g. <LinkTo kind='Forms/TextInput' story='Default'>`TextInput`</LinkTo>)
  * components over this one because it works as a construction block for them.
  */
-// eslint-disable-next-line complexity
 function InputBox<T extends HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>({
 	ref,
 	className,
 	startAddon,
 	endAddon,
+	endAddonFlush,
 	error,
 	hidden,
 	invisible,
@@ -65,35 +77,13 @@ function InputBox<T extends HTMLInputElement | HTMLSelectElement | HTMLTextAreaE
 	placeholderVisible,
 	type = 'text',
 	small,
-	onChange,
+	input: _input,
 	...props
 }: InputBoxProps<T>) {
 	const innerRef = useRef<T>(null);
-	const mergedRef = useMergedRefs(ref, innerRef);
+	const [validity, validityRef] = useInputValidity(error);
+	const mergedRef = mergeRefs(ref, innerRef, validityRef);
 	let defaultAddon = endAddon;
-
-	useLayoutEffect(() => {
-		if (innerRef.current && innerRef.current.setCustomValidity) {
-			innerRef.current.setCustomValidity(error || '');
-		}
-	}, [error]);
-
-	useLayoutEffect(() => {
-		if (defaultAddon && innerRef.current && innerRef.current.parentElement) {
-			innerRef.current.parentElement.classList.toggle('invalid', !innerRef.current.checkValidity());
-		}
-	}, [defaultAddon, error]);
-
-	const handleChange = useCallback(
-		(event: ChangeEvent<HTMLElement>) => {
-			if (defaultAddon && innerRef.current && innerRef.current.parentElement) {
-				innerRef.current.parentElement.classList.toggle('invalid', !innerRef.current.checkValidity());
-			}
-
-			onChange?.call(event.currentTarget, event);
-		},
-		[defaultAddon, onChange],
-	);
 
 	const handleAddonClick = () => (innerRef.current as HTMLInputElement).showPicker();
 
@@ -104,52 +94,65 @@ function InputBox<T extends HTMLInputElement | HTMLSelectElement | HTMLTextAreaE
 		defaultAddon = <Icon name='clock' size='x20' onClick={handleAddonClick} />;
 	}
 
+	const is = (type === 'textarea' && 'textarea') || (type === 'select' && 'select') || 'input';
+	const inputType = type === 'textarea' || type === 'select' ? undefined : type;
+	const modifiers = [multiple && 'multiple', placeholderVisible && 'placeholder-visible', small && 'small', `type-${type}`].filter(
+		(modifier): modifier is string => Boolean(modifier),
+	);
+
 	if (!defaultAddon && !startAddon) {
 		return (
-			<Input
-				is={(type === 'textarea' && 'textarea') || (type === 'select' && 'select') || 'input'}
+			<InputField
+				{...props}
+				is={is}
 				className={className}
-				cols={(type === 'textarea' && 1) || (type === 'select' && 0) || 0}
 				hidden={hidden}
 				invisible={invisible}
 				multiple={multiple}
 				ref={mergedRef}
-				htmlSize={(type === 'textarea' && undefined) || (type === 'select' && 1) || 1}
-				type={type === 'textarea' || type === 'select' ? undefined : type}
-				onChange={handleChange}
-				rcx-input-box--multiple={multiple}
-				rcx-input-box--placeholder-visible={placeholderVisible}
-				rcx-input-box--type={type}
-				rcx-input-box--small={small}
-				{...props}
+				htmlSize={1}
+				type={inputType}
+				validity={validity}
+				box={small ? 'small' : 'regular'}
+				control={controlOf(type, multiple)}
+				placeholderVisible={placeholderVisible}
+				modifiers={modifiers}
 			/>
 		);
 	}
 
 	return (
 		<InputBoxWrapper
-			className={[props.disabled && 'disabled', ...(Array.isArray(className) ? className : [className])]}
+			className={className}
 			hidden={hidden}
 			invisible={invisible}
+			validity={validity}
+			layout={layoutOf(type, small, endAddonFlush)}
+			endAddonFlush={endAddonFlush}
 		>
-			{startAddon && <InputBoxAddon>{startAddon}</InputBoxAddon>}
-			<Input
-				is={(type === 'textarea' && 'textarea') || (type === 'select' && 'select') || 'input'}
-				className={className}
-				cols={(type === 'textarea' && 1) || (type === 'select' && 0) || 0}
+			{startAddon && (
+				<InputBoxAddon side='start' disabled={validity.disabled}>
+					{startAddon}
+				</InputBoxAddon>
+			)}
+			<InputField
+				{...props}
+				is={is}
 				multiple={multiple}
 				ref={mergedRef}
-				htmlSize={(type === 'textarea' && undefined) || (type === 'select' && 1) || 1}
-				type={type === 'textarea' || type === 'select' ? undefined : type}
-				onChange={handleChange}
-				rcx-input-box--multiple={multiple}
-				rcx-input-box--placeholder-visible={placeholderVisible}
-				rcx-input-box--type={type}
-				rcx-input-box--undecorated
-				rcx-input-box--small={small}
-				{...props}
+				htmlSize={1}
+				type={inputType}
+				validity={validity}
+				box={small ? 'inset-small' : 'inset'}
+				control={controlOf(type, multiple)}
+				placeholderVisible={placeholderVisible}
+				modifiers={[...modifiers, 'undecorated']}
 			/>
-			{defaultAddon && <InputBoxAddon>{defaultAddon}</InputBoxAddon>}
+			{defaultAddon && !(type === 'date' && drawsItsOwnDatePicker) && (
+				<InputBoxAddon side='end' disabled={validity.disabled}>
+					{defaultAddon}
+				</InputBoxAddon>
+			)}
 		</InputBoxWrapper>
 	);
 }

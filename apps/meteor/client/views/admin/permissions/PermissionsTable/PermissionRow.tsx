@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import RoleCell from './RoleCell';
 import { CONSTANTS } from '../../../../../lib/authorization';
 import { useChangeRole } from '../hooks/useChangeRole';
+import PermissionName from '../layout/PermissionName';
 
 const getName = (t: TFunction, permission: IPermission): string => {
 	if (permission.level === CONSTANTS.SETTINGS_LEVEL) {
@@ -17,7 +18,7 @@ const getName = (t: TFunction, permission: IPermission): string => {
 		if (permission.section) {
 			path = `${path}${t(permission.section)} > `;
 		}
-		return `${path}${t(permission.settingId!)}`;
+		return `${path}${t(permission.settingId ?? permission._id)}`;
 	}
 
 	return t(permission._id);
@@ -38,8 +39,8 @@ const PermissionRow = ({ permission, roleList, onGrant, onRemove }: PermissionRo
 
 	return (
 		<GenericTableRow key={permissionId} role='link' action tabIndex={0}>
-			<GenericTableCell maxWidth='x300' withTruncatedText title={t(`${permissionId}_description`)}>
-				{permissionName}
+			<GenericTableCell truncate title={t(`${permissionId}_description`)}>
+				<PermissionName>{permissionName}</PermissionName>
 			</GenericTableCell>
 			{roleList.map(({ _id: roleId, name, description }) => (
 				<RoleCell

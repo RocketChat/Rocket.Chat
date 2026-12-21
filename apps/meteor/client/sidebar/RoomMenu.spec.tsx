@@ -1,12 +1,11 @@
 import type { RoomType } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { QueryClient } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import userEvent from '@testing-library/user-event';
 
 import RoomMenu from './RoomMenu';
-import { createFakeLicenseInfo, createFakeSubscription } from '../../tests/mocks/data';
+import { createFakeSubscription } from '../../tests/mocks/data';
 
 jest.mock('../../client/lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: {
@@ -50,35 +49,11 @@ const buildBase = () =>
 		.withPermission('leave-p');
 
 const renderOptions = {
-	wrapper: buildBase().build(),
+	wrapper: buildBase().withJohnDoe().build(),
 };
 
-const buildEnterpriseQueryClient = () => {
-	const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-	client.setQueryData(['licenses', 'getLicenses', undefined], {
-		license: createFakeLicenseInfo({ hasValidLicense: true }),
-	});
-	return client;
-};
-
-const enterpriseRenderOptions = {
-	wrapper: buildBase().withJohnDoe().withQueryClient(buildEnterpriseQueryClient()).build(),
-};
-
-it('should display Hide, Mark Unread, Leave and Favorite toggle for regular rooms without enterprise', async () => {
+it('should display Hide, Mark Unread, Leave and Move to for regular rooms', async () => {
 	render(<RoomMenu {...defaultProps} />, renderOptions);
-
-	await userEvent.click(screen.queryByRole('button') as HTMLElement);
-
-	expect(await screen.findByRole('menuitem', { name: 'Hide' })).toBeInTheDocument();
-	expect(await screen.findByRole('menuitem', { name: 'Mark Unread' })).toBeInTheDocument();
-	expect(await screen.findByRole('menuitem', { name: 'Leave' })).toBeInTheDocument();
-	expect(await screen.findByRole('menuitem', { name: 'Favorite' })).toBeInTheDocument();
-	expect(screen.queryByRole('menuitem', { name: 'Move to' })).not.toBeInTheDocument();
-});
-
-it('should display Hide, Mark Unread, Leave and Move to for regular rooms with enterprise', async () => {
-	render(<RoomMenu {...defaultProps} />, enterpriseRenderOptions);
 
 	await userEvent.click(screen.queryByRole('button') as HTMLElement);
 
@@ -89,8 +64,8 @@ it('should display Hide, Mark Unread, Leave and Move to for regular rooms with e
 	expect(screen.queryByRole('menuitem', { name: 'Favorite' })).not.toBeInTheDocument();
 });
 
-it('should reveal Favorites and New category inside the "Move to" submenu for enterprise rooms', async () => {
-	render(<RoomMenu {...defaultProps} />, enterpriseRenderOptions);
+it('should reveal Favorites and New category inside the "Move to" submenu', async () => {
+	render(<RoomMenu {...defaultProps} />, renderOptions);
 
 	await userEvent.click(screen.queryByRole('button') as HTMLElement);
 	await userEvent.hover(await screen.findByRole('menuitem', { name: 'Move to' }));
@@ -99,25 +74,23 @@ it('should reveal Favorites and New category inside the "Move to" submenu for en
 	expect(await screen.findByRole('menuitem', { name: 'New category' })).toBeInTheDocument();
 });
 
-const enterpriseFavoriteRenderOptions = {
+const favoriteRenderOptions = {
 	wrapper: buildBase()
 		.withJohnDoe()
-		.withQueryClient(buildEnterpriseQueryClient())
 		.withSubscription(createFakeSubscription({ rid: 'roomId', f: true, t: 'c' }))
 		.build(),
 };
 
-const enterpriseCategoryRenderOptions = {
+const categoryRenderOptions = {
 	wrapper: buildBase()
 		.withJohnDoe()
-		.withQueryClient(buildEnterpriseQueryClient())
 		.withSubscription(createFakeSubscription({ rid: 'roomId', f: false, t: 'c', category: 'cat-design' }))
 		.withUserPreference('sidebarCategories', [{ _id: 'cat-design', name: 'Design', showUnreads: true }])
 		.build(),
 };
 
 it('shows "Remove from Favorites" in the Move to submenu when the room is in favorites', async () => {
-	render(<RoomMenu {...defaultProps} />, enterpriseFavoriteRenderOptions);
+	render(<RoomMenu {...defaultProps} />, favoriteRenderOptions);
 
 	await userEvent.click(screen.queryByRole('button') as HTMLElement);
 	await userEvent.hover(await screen.findByRole('menuitem', { name: 'Move to' }));
@@ -126,7 +99,7 @@ it('shows "Remove from Favorites" in the Move to submenu when the room is in fav
 });
 
 it('shows "Remove from Design" in the Move to submenu when the room is in a custom category', async () => {
-	render(<RoomMenu {...defaultProps} />, enterpriseCategoryRenderOptions);
+	render(<RoomMenu {...defaultProps} />, categoryRenderOptions);
 
 	await userEvent.click(screen.queryByRole('button') as HTMLElement);
 	await userEvent.hover(await screen.findByRole('menuitem', { name: 'Move to' }));

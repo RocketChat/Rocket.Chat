@@ -1,21 +1,16 @@
-import type { Keys as IconName } from '@rocket.chat/icons';
-import nameToCharacterMapping from '@rocket.chat/icons';
-import type { RefAttributes } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 
-import { Box, type BoxProps } from '../Box';
+import type { IconContract } from './Icon.contract';
+import type { WebProps } from '../../types/WebAttributes';
 
-export type IconProps = Omit<BoxProps, 'ref' | 'name' | 'size'> &
-	RefAttributes<HTMLElement> & {
-		name: IconName;
-		size?: BoxProps['width'];
-	};
+export type { IconColor, IconContract, IconSize } from './Icon.contract';
 
-function Icon({ name, size, ...props }: IconProps) {
-	return (
-		<Box is='i' rcx-icon rcx-icon--name={name} aria-hidden='true' fontSize={size} {...props}>
-			{nameToCharacterMapping[name]}
-		</Box>
-	);
-}
+/** The contract as the web renderer takes it, with what only an element of a page has. */
+export type IconProps = WebProps<IconContract, HTMLElement> & {
+	title?: string;
+	onClick?: (event: MouseEvent<HTMLElement>) => void;
+	onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
+	onMouseEnter?: (event: MouseEvent<HTMLElement>) => void;
+};
 
-export default Icon;
+export { default } from './Icon.web';

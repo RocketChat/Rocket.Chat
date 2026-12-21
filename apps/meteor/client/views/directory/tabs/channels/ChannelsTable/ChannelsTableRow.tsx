@@ -1,5 +1,5 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
-import { Box, Avatar } from '@rocket.chat/fuselage';
+import { Box, Avatar, Stack, Text } from '@rocket.chat/fuselage';
 import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
 import type { KeyboardEvent, MouseEvent } from 'react';
 
@@ -27,32 +27,32 @@ const ChannelsTableRow = ({ onClick, room, mediaQuery }: ChannelsTableRowProps) 
 				<Box display='flex'>
 					<Box flexGrow={0}>{avatarUrl && <Avatar size='x40' title={fname || name} url={avatarUrl} />}</Box>
 					<Box flexGrow={1} marginInline={8} withTruncatedText>
-						<Box display='flex' alignItems='center'>
+						<Stack direction='row' align='center' gap='x4'>
 							<RoomIcon room={room} />
-							<Box fontScale='p2m' marginInline={4}>
+							<Text fontScale='p2m' truncate>
 								{fname || name}
-							</Box>
+							</Text>
 							<RoomTags room={room} />
-						</Box>
+						</Stack>
 						{topic && <MarkdownText variant='inlineWithoutBreaks' fontScale='p2' color='hint' withTruncatedText content={topic} />}
 					</Box>
 				</Box>
 			</GenericTableCell>
-			<GenericTableCell fontScale='p2' color='hint' withTruncatedText>
+			<GenericTableCell color='hint' truncate>
 				{usersCount}
 			</GenericTableCell>
 			{mediaQuery && ts && (
-				<GenericTableCell fontScale='p2' color='hint' withTruncatedText>
+				<GenericTableCell color='hint' truncate>
 					{formatDate(ts)}
 				</GenericTableCell>
 			)}
 			{mediaQuery && (
-				<GenericTableCell fontScale='p2' color='hint' withTruncatedText>
+				<GenericTableCell color='hint' truncate>
 					{lastMessageTs && formatDate(lastMessageTs)}
 				</GenericTableCell>
 			)}
 			{mediaQuery && (
-				<GenericTableCell fontScale='p2' color='hint' withTruncatedText>
+				<GenericTableCell color='hint' truncate>
 					{belongsTo}
 				</GenericTableCell>
 			)}

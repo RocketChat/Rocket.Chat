@@ -7,9 +7,7 @@ jest.mock('react-i18next', () => ({
 }));
 
 jest.mock('./useSidebarListNavigation', () => ({
-	useSidebarListNavigation: () => ({
-		sidebarListRef: { current: null },
-	}),
+	useSidebarListNavigation: () => () => undefined,
 }));
 
 describe('RoomListWrapper', () => {
@@ -34,5 +32,15 @@ describe('RoomListWrapper', () => {
 		expect(screen.getByRole('list', { name: 'Channels' })).toBeInTheDocument();
 		expect(screen.getByTestId('room-list-wrapper')).toHaveStyle({ height: '100%' });
 		expect(screen.getByText('general')).toBeInTheDocument();
+	});
+
+	it('takes the name the caller gives the list', () => {
+		render(
+			<RoomListWrapper aria-label='Teams' style={{ height: '100%' }}>
+				<div>engineering</div>
+			</RoomListWrapper>,
+		);
+
+		expect(screen.getByRole('list', { name: 'Teams' })).toBeInTheDocument();
 	});
 });

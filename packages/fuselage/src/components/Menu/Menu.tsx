@@ -1,28 +1,24 @@
 import type { UsePositionOptions } from '@rocket.chat/fuselage-hooks';
 import type { ElementType, ReactElement } from 'react';
-import { cloneElement, useRef } from 'react';
+import { cloneElement, useContext, useEffect, useRef } from 'react';
 import type { AriaMenuProps } from 'react-aria';
 import { useButton, useMenuTrigger } from 'react-aria';
-import { createPortal } from 'react-dom';
 import type { MenuTriggerProps } from 'react-stately';
 import { useMenuTriggerState } from 'react-stately';
 
-import { useOwnerDocument } from '../../contexts';
-import type { BoxProps } from '../Box';
 import { IconButton } from '../Button';
 import MenuDropDown from './MenuDropdown';
 import MenuPopover from './MenuPopover';
 import type { IconButtonProps } from '../Button/IconButton';
+import { ItemActionsContext } from '../Item/ItemContext';
+import { Overlay } from '../Overlay';
 import { getPlacement } from './helpers/helpers';
 
 export type MenuProps<T> = AriaMenuProps<T> &
 	MenuTriggerProps & {
 		icon?: IconButtonProps['icon'];
-		large?: boolean;
-		medium?: boolean;
-		small?: boolean;
-		tiny?: boolean;
-		mini?: boolean;
+		/** The size of the trigger. */
+		size?: IconButtonProps['size'];
 		placement?: UsePositionOptions['placement'];
 		title?: string;
 		detached?: boolean;
@@ -30,9 +26,10 @@ export type MenuProps<T> = AriaMenuProps<T> &
 		 * A component that renders an IconButton
 		 */
 		is?: ElementType;
-		className?: BoxProps['className'];
+		className?: string;
 		pressed?: boolean;
-		maxWidth?: string;
+		/** How wide the popup grows: 250px unless stated, or as wide as its content. */
+		maxWidth?: 'x250' | 'full';
 		button?: ReactElement<any>;
 	};
 
@@ -43,12 +40,17 @@ const Menu = <T extends object>({
 	is: MenuButton = IconButton,
 	className,
 	pressed,
-	maxWidth = 'x250',
+	maxWidth,
 	button,
 	detached,
+	size = 'small',
 	...props
 }: MenuProps<T>) => {
 	const state = useMenuTriggerState(props);
+	const holdOpen = useContext(ItemActionsContext);
+
+	// The actions of a row that hide until it is hovered stay shown while the menu they hold is open
+	useEffect(() => (state.isOpen ? holdOpen?.() : undefined), [holdOpen, state.isOpen]);
 
 	const ref = useRef<Element>(null);
 	const { menuTriggerProps, menuProps } = useMenuTrigger<T>({}, state, ref);
@@ -61,12 +63,6 @@ const Menu = <T extends object>({
 		},
 		ref,
 	);
-
-	const { large, medium, tiny, mini } = props;
-	const sizes = { large, medium, tiny, mini };
-	const defaultSmall = !large && !medium && !tiny && !mini;
-
-	const { document: ownerDocument } = useOwnerDocument();
 
 	const popover = state.isOpen && (
 		<MenuPopover state={state} triggerRef={ref} placement={getPlacement(placement)} maxWidth={maxWidth}>
@@ -93,11 +89,10 @@ const Menu = <T extends object>({
 					className={className}
 					title={title}
 					pressed={pressed || state.isOpen}
-					small={defaultSmall}
-					{...sizes}
+					size={size}
 				/>
 			)}
-			{detached ? createPortal(popover, ownerDocument?.body || document.body) : popover}
+			{detached ? <Overlay>{popover}</Overlay> : popover}
 		</>
 	);
 };

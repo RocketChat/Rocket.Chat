@@ -1,4 +1,4 @@
-import { PasswordPolicy, PasswordPolicyError } from './index';
+import { PasswordPolicy, PasswordPolicyError } from './index.js';
 
 describe('Password tests with default options', () => {
 	it('should allow all passwords', () => {

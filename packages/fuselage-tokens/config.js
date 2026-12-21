@@ -13,6 +13,9 @@ const categories = [
 	'stroke',
 	'surface',
 	'border',
+	'spacing',
+	'size',
+	'zIndex',
 ];
 
 const filterByCategory = (root) => (token) => token.attributes.category === root;

@@ -1,12 +1,11 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUserEmail } from '@rocket.chat/core-typings';
 import { isUserFederated, isDirectMessageRoom } from '@rocket.chat/core-typings';
 import { Rooms, Users, Subscriptions, OAuthAccessTokens, OAuthRefreshTokens, OAuthAuthCodes } from '@rocket.chat/models';
-import { Accounts } from 'meteor/accounts-base';
-import { check } from 'meteor/check';
-import { Meteor } from 'meteor/meteor';
 
 import { getUserSingleOwnedRooms } from './getUserSingleOwnedRooms';
 import { settings } from '../../settings';
+import { getUserActivatedEmail } from '../auth/accountEmails';
 import { callbacks } from '../callbacks';
 import * as Mailer from '../notifications/email/api';
 import {
@@ -55,9 +54,6 @@ export async function setUserActiveStatus(
 	confirmRelinquish = false,
 	executedBy?: string,
 ): Promise<boolean | undefined> {
-	check(userId, String);
-	check(active, Boolean);
-
 	const user = await Users.findOneById(userId);
 
 	if (!user) {
@@ -65,7 +61,7 @@ export async function setUserActiveStatus(
 	}
 
 	if (isUserFederated(user)) {
-		throw new Meteor.Error('error-user-is-federated', 'Cannot change federated users status', {
+		throw new ClientSafeError('error-user-is-federated', 'Cannot change federated users status', {
 			method: 'setUserActiveStatus',
 		});
 	}
@@ -75,7 +71,7 @@ export async function setUserActiveStatus(
 		const userAdmin = await Users.findOneAdmin(userId || '');
 		const adminsCount = await Users.countActiveUsersInRoles(['admin']);
 		if (userAdmin && adminsCount === 1) {
-			throw new Meteor.Error('error-action-not-allowed', 'Leaving the app without an active admin is not allowed', {
+			throw new ClientSafeError('error-action-not-allowed', 'Leaving the app without an active admin is not allowed', {
 				method: 'removeUserFromRole',
 				action: 'Remove_last_admin',
 			});
@@ -87,8 +83,8 @@ export async function setUserActiveStatus(
 		const livechatSubscribedRooms = subscribedRooms.filter(({ t }) => t === 'l');
 
 		if (shouldRemoveOrChangeOwner(chatSubscribedRooms) && !confirmRelinquish) {
-			const rooms = await getUserSingleOwnedRooms(chatSubscribedRooms as []);
-			throw new Meteor.Error('user-last-owner', '', rooms);
+			const rooms = await getUserSingleOwnedRooms(chatSubscribedRooms);
+			throw new ClientSafeError('user-last-owner', '', rooms);
 		}
 
 		// We don't want one killing the other :)
@@ -149,20 +145,10 @@ export async function setUserActiveStatus(
 
 	const destinations = user.emails.map((email: IUserEmail) => `${user.name || user.username}<${email.address}>`);
 
-	type UserActivated = {
-		subject: (params: { active: boolean }) => string;
-		html: (params: { active: boolean; name: string; username: string }) => string;
-	};
-	const { subject, html } = (Accounts.emailTemplates as unknown as { userActivated: UserActivated }).userActivated;
 	const email = {
 		to: String(destinations),
 		from: String(settings.get('From_Email')),
-		subject: subject({ active } as any),
-		html: html({
-			active,
-			name: user.name,
-			username: user.username,
-		} as any),
+		...getUserActivatedEmail({ active, name: user.name, username: user.username }),
 	};
 
 	void Mailer.sendNoWrap(email);

@@ -1,15 +1,17 @@
 import { Box } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
-import PreflightDeviceMenu from './PreflightDeviceMenu';
-import { usePreviewMedia } from './PreviewMediaContext';
-import { useVideoQualityChoices } from '../devices/useVideoQualityChoices';
+import PreflightDeviceMenu from './PreflightDeviceMenu.js';
+import { usePreviewMedia } from './PreviewMediaContext.js';
+import { useNoiseSuppressionChoices } from '../devices/useNoiseSuppressionChoices.js';
+import { useVideoQualityChoices } from '../devices/useVideoQualityChoices.js';
 
 /** The devices to arrive on, one menu per kind the provider can be told about. */
 const PreflightDevices = () => {
 	const { t } = useTranslation();
 	const { capabilities } = usePreviewMedia();
 	const videoQuality = useVideoQualityChoices();
+	const noiseSuppression = useNoiseSuppressionChoices();
 
 	return (
 		<Box
@@ -23,7 +25,7 @@ const PreflightDevices = () => {
 			// forcing three cut every device name down to nothing.
 			style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}
 		>
-			{capabilities.mic && <PreflightDeviceMenu kind='audioinput' label={t('Microphone')} />}
+			{capabilities.mic && <PreflightDeviceMenu kind='audioinput' label={t('Microphone')} choices={[noiseSuppression]} />}
 			<PreflightDeviceMenu kind='audiooutput' label={t('Speaker')} />
 			{capabilities.cam && <PreflightDeviceMenu kind='videoinput' label={t('Camera')} choices={[videoQuality]} />}
 		</Box>

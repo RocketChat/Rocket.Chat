@@ -1,4 +1,4 @@
-import type { Decorator, Meta, StoryObj } from '@storybook/react-webpack5';
+import type { Decorator, Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 
 import { Box } from '../Box';
@@ -16,7 +16,7 @@ export default {
 			description: {
 				component:
 					'Fuses a menu trigger and its primary action into a single control, with no gap and group-level rounded corners.\n\n' +
-					'The `SplitButtonTrigger` is a **ghost** segment: it stays transparent so the translucent group background (the secondary button background at 70% opacity) shows through. Pass it as the `Menu` `button`, next to the primary action.\n\n' +
+					'The `SplitButtonTrigger` is a **ghost** segment: it stays transparent so the translucent group background (the secondary button background at 70% opacity) shows through. Pass it as the `Menu` `button`, next to the primary action. When disabled, it has the same paint as the disabled action.\n\n' +
 					"A variant set on the group (`danger`, `warning`, `success`, `primary`) keeps its identity on the ghost segment: the group background, the trigger glyph and its hover/active/focus feedback use the variant's own tokens at the same 70% translucency.\n\n" +
 					'**Rules**\n' +
 					'- Exactly two children: a `Menu` whose `button` is a `SplitButtonTrigger`, and the primary action.\n' +
@@ -53,7 +53,7 @@ export const Default: Story = {
 			<SplitButton aria-label='Microphone'>
 				<Menu
 					icon='kebab'
-					button={<SplitButtonTrigger secondary small icon='kebab' />}
+					button={<SplitButtonTrigger variant='secondary' size='small' icon='kebab' />}
 					aria-label='Audio settings'
 					placement='top-start'
 					selectionMode='single'
@@ -68,8 +68,8 @@ export const Default: Story = {
 					))}
 				</Menu>
 				<IconButton
-					secondary
-					small
+					variant='secondary'
+					size='small'
 					icon={enabled ? 'mic' : 'mic-off'}
 					aria-label='Microphone'
 					aria-pressed={enabled}
@@ -86,13 +86,23 @@ export const Danger: Story = {
 		<SplitButton danger aria-label='Leave call'>
 			<Menu
 				icon='chevron-up'
-				button={<SplitButtonTrigger secondary small icon='chevron-up' />}
+				button={<SplitButtonTrigger variant='secondary' size='small' icon='chevron-up' />}
 				aria-label='Leave options'
 				placement='top-start'
 			>
 				<MenuItem key='end-for-all'>End call for everyone</MenuItem>
 			</Menu>
-			<IconButton secondary danger small icon='phone-off' aria-label='Leave call' />
+			<IconButton variant='secondary-danger' size='small' icon='phone-off' aria-label='Leave call' />
+		</SplitButton>
+	),
+};
+
+export const Disabled: Story = {
+	decorators: [withLightSurface],
+	render: () => (
+		<SplitButton aria-label='Send'>
+			<IconButton variant='secondary' size='small' disabled icon='send' aria-label='Send' />
+			<SplitButtonTrigger variant='secondary' size='small' disabled icon='chevron-up' aria-label='Send options' />
 		</SplitButton>
 	),
 };
@@ -104,57 +114,57 @@ export const Variants: Story = {
 			<SplitButton aria-label='Microphone'>
 				<Menu
 					icon='chevron-up'
-					button={<SplitButtonTrigger secondary small icon='chevron-up' />}
+					button={<SplitButtonTrigger variant='secondary' size='small' icon='chevron-up' />}
 					aria-label='Microphone options'
 					placement='top-start'
 				>
 					<MenuItem key='built-in'>Built-in Microphone</MenuItem>
 				</Menu>
-				<IconButton secondary small icon='mic' aria-label='Microphone' />
+				<IconButton variant='secondary' size='small' icon='mic' aria-label='Microphone' />
 			</SplitButton>
 			<SplitButton danger aria-label='Leave call'>
 				<Menu
 					icon='chevron-up'
-					button={<SplitButtonTrigger secondary small icon='chevron-up' />}
+					button={<SplitButtonTrigger variant='secondary' size='small' icon='chevron-up' />}
 					aria-label='Leave options'
 					placement='top-start'
 				>
 					<MenuItem key='end-for-all'>End call for everyone</MenuItem>
 				</Menu>
-				<IconButton secondary danger small icon='phone-off' aria-label='Leave call' />
+				<IconButton variant='secondary-danger' size='small' icon='phone-off' aria-label='Leave call' />
 			</SplitButton>
 			<SplitButton warning aria-label='Raise hand'>
 				<Menu
 					icon='chevron-up'
-					button={<SplitButtonTrigger secondary small icon='chevron-up' />}
+					button={<SplitButtonTrigger variant='secondary' size='small' icon='chevron-up' />}
 					aria-label='Raise hand options'
 					placement='top-start'
 				>
 					<MenuItem key='lower-all'>Lower all hands</MenuItem>
 				</Menu>
-				<IconButton secondary warning small icon='hand' aria-label='Raise hand' />
+				<IconButton variant='secondary-warning' size='small' icon='hand' aria-label='Raise hand' />
 			</SplitButton>
 			<SplitButton success aria-label='Answer call'>
 				<Menu
 					icon='chevron-up'
-					button={<SplitButtonTrigger secondary small icon='chevron-up' />}
+					button={<SplitButtonTrigger variant='secondary' size='small' icon='chevron-up' />}
 					aria-label='Answer options'
 					placement='top-start'
 				>
 					<MenuItem key='audio-only'>Answer with audio only</MenuItem>
 				</Menu>
-				<IconButton secondary success small icon='phone' aria-label='Answer call' />
+				<IconButton variant='secondary-success' size='small' icon='phone' aria-label='Answer call' />
 			</SplitButton>
 			<SplitButton primary aria-label='Camera'>
 				<Menu
 					icon='chevron-up'
-					button={<SplitButtonTrigger secondary small icon='chevron-up' />}
+					button={<SplitButtonTrigger variant='secondary' size='small' icon='chevron-up' />}
 					aria-label='Camera options'
 					placement='top-start'
 				>
 					<MenuItem key='built-in'>Built-in Camera</MenuItem>
 				</Menu>
-				<IconButton primary small icon='video' aria-label='Camera' />
+				<IconButton variant='primary' size='small' icon='video' aria-label='Camera' />
 			</SplitButton>
 		</Box>
 	),
@@ -179,13 +189,18 @@ export const CallControls: Story = {
 		return (
 			<ButtonGroup aria-label='Call controls'>
 				<SplitButton aria-label='Microphone'>
-					<Menu icon='kebab' button={<SplitButtonTrigger secondary small icon='kebab' />} aria-label='Audio settings' placement='top-start'>
+					<Menu
+						icon='kebab'
+						button={<SplitButtonTrigger variant='secondary' size='small' icon='kebab' />}
+						aria-label='Audio settings'
+						placement='top-start'
+					>
 						<MenuItem key='built-in'>Built-in Microphone</MenuItem>
 						<MenuItem key='headset'>Headset</MenuItem>
 					</Menu>
 					<IconButton
-						secondary
-						small
+						variant='secondary'
+						size='small'
 						icon={micOn ? 'mic' : 'mic-off'}
 						aria-label='Microphone'
 						aria-pressed={micOn}
@@ -195,7 +210,7 @@ export const CallControls: Story = {
 				<SplitButton aria-label='Camera'>
 					<Menu
 						icon='chevron-up'
-						button={<SplitButtonTrigger secondary small icon='chevron-up' />}
+						button={<SplitButtonTrigger variant='secondary' size='small' icon='chevron-up' />}
 						aria-label='Video settings'
 						placement='top-start'
 					>
@@ -203,37 +218,42 @@ export const CallControls: Story = {
 						<MenuItem key='external'>External Camera</MenuItem>
 					</Menu>
 					<IconButton
-						secondary
-						small
+						variant='secondary'
+						size='small'
 						icon={cameraOn ? 'video' : 'video-off'}
 						aria-label='Camera'
 						aria-pressed={cameraOn}
 						onClick={() => setCameraOn((on) => !on)}
 					/>
 				</SplitButton>
-				<IconButton secondary small icon='desktop-arrow-up' aria-label='Present now' />
-				<IconButton secondary small icon='emoji' aria-label='Send a reaction' />
+				<IconButton variant='secondary' size='small' icon='desktop-arrow-up' aria-label='Present now' />
+				<IconButton variant='secondary' size='small' icon='emoji' aria-label='Send a reaction' />
 				<IconButton
-					secondary
-					small
+					variant='secondary'
+					size='small'
 					icon='closed-captions'
 					aria-label='Captions'
 					aria-pressed={captionsOn}
 					onClick={() => setCaptionsOn((on) => !on)}
 				/>
 				<IconButton
-					secondary
-					small
+					variant='secondary'
+					size='small'
 					icon='hand'
 					aria-label='Raise hand'
 					aria-pressed={handRaised}
 					onClick={() => setHandRaised((raised) => !raised)}
 				/>
-				<Menu icon='kebab' button={<IconButton secondary small icon='kebab' />} aria-label='More options' placement='top-end'>
+				<Menu
+					icon='kebab'
+					button={<IconButton variant='secondary' size='small' icon='kebab' />}
+					aria-label='More options'
+					placement='top-end'
+				>
 					<MenuItem key='settings'>Settings</MenuItem>
 					<MenuItem key='report'>Report a problem</MenuItem>
 				</Menu>
-				<Button danger small square icon='phone-off' aria-label='Leave call' />
+				<Button variant='danger' size='small' square icon='phone-off' aria-label='Leave call' />
 			</ButtonGroup>
 		);
 	},

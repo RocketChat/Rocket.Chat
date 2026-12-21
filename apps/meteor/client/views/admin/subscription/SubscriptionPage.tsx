@@ -1,4 +1,4 @@
-import { Accordion, AccordionItem, Box, Button, ButtonGroup, Callout, Grid, GridItem } from '@rocket.chat/fuselage';
+import { Accordion, AccordionItem, Button, ButtonGroup, Callout, CardGrid, CardGridItem, Stack } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useSessionStorage } from '@rocket.chat/fuselage-hooks';
 import {
 	Page,
@@ -7,6 +7,7 @@ import {
 	PageBlockWithBorder,
 	useInvalidateLicense,
 	useLicenseWithCloudAnnouncement,
+	useIsEnterprise,
 } from '@rocket.chat/ui-client';
 import { useSearchParameter, useRouter } from '@rocket.chat/ui-contexts';
 import { t } from 'i18next';
@@ -29,7 +30,6 @@ import SeatsCard from './components/cards/SeatsCard';
 import { useCancelSubscriptionModal } from './hooks/useCancelSubscriptionModal';
 import { useWorkspaceSync } from './hooks/useWorkspaceSync';
 import UiKitSubscriptionLicense from './surface/UiKitSubscriptionLicense';
-import { useIsEnterprise } from '../../../hooks/useIsEnterprise';
 import { useRegistrationStatus } from '../../../hooks/useRegistrationStatus';
 
 function useShowLicense() {
@@ -93,7 +93,7 @@ const SubscriptionPage = () => {
 		if (subscriptionSuccess) {
 			router.navigate(
 				{
-					name: router.getRouteName()!,
+					name: 'subscription',
 					params: Object.fromEntries(Object.entries(router.getSearchParameters()).filter(([key]) => key !== 'subscriptionSuccess')),
 				},
 				{
@@ -112,7 +112,7 @@ const SubscriptionPage = () => {
 							{t('Sync_license_update')}
 						</Button>
 					)}
-					<UpgradeButton target='subscription_header' action={isEnterprise ? 'manage_subscription' : 'upgrade'} primary>
+					<UpgradeButton target='subscription_header' action={isEnterprise ? 'manage_subscription' : 'upgrade'} variant='primary'>
 						{t(isEnterprise ? 'Manage_subscription' : 'Upgrade')}
 					</UpgradeButton>
 				</ButtonGroup>
@@ -122,80 +122,80 @@ const SubscriptionPage = () => {
 					<UiKitSubscriptionLicense key='license' initialView={cloudSyncAnnouncement} />
 				</PageBlockWithBorder>
 			)}
-			<PageScrollableContentWithShadow padding={16}>
-				{(showSubscriptionCallout || syncLicenseUpdate.isPending) && (
-					<Callout type='info' title={t('Sync_license_update_Callout_Title')} margin={8}>
-						{t('Sync_license_update_Callout')}
-					</Callout>
-				)}
-				<SubscriptionCalloutLimits />
-				{isLicenseLoading && <SubscriptionPageSkeleton />}
-				{!isLicenseLoading && (
-					<>
-						{showLicense && (
-							<Accordion>
-								<AccordionItem title={t('License')}>
-									<pre>{JSON.stringify(licensesData, null, 2)}</pre>
-								</AccordionItem>
-							</Accordion>
-						)}
-						<Box marginBlock='none' marginInline='auto' width='full' color='default'>
-							<Grid margin={0}>
-								<GridItem lg={4} xs={4} padding={8} minHeight={260}>
+			<PageScrollableContentWithShadow padding='x24'>
+				<Stack gap='x16'>
+					{(showSubscriptionCallout || syncLicenseUpdate.isPending) && (
+						<Callout type='info' title={t('Sync_license_update_Callout_Title')}>
+							{t('Sync_license_update_Callout')}
+						</Callout>
+					)}
+					<SubscriptionCalloutLimits />
+					{isLicenseLoading && <SubscriptionPageSkeleton />}
+					{!isLicenseLoading && (
+						<>
+							{showLicense && (
+								<Accordion>
+									<AccordionItem title={t('License')}>
+										<pre>{JSON.stringify(licensesData, null, 2)}</pre>
+									</AccordionItem>
+								</Accordion>
+							)}
+							<CardGrid minRowHeight={260}>
+								<CardGridItem lg={4} xs={4}>
 									<PlanCard license={license} licenseLimits={{ activeUsers: seatsLimit }} />
-								</GridItem>
+								</CardGridItem>
 
-								<GridItem lg={8} xs={4} padding={8} minHeight={260}>
+								<CardGridItem lg={8} xs={4}>
 									<FeaturesCard activeModules={activeModules} isEnterprise={isEnterprise} />
-								</GridItem>
+								</CardGridItem>
 
 								{seatsLimit.value !== undefined && (
-									<GridItem lg={6} xs={4} padding={8} minHeight={260}>
+									<CardGridItem lg={6} xs={4}>
 										{seatsLimit.max !== Infinity ? (
 											<SeatsCard value={seatsLimit.value} max={seatsLimit.max} hideManageSubscription={licensesData?.trial} />
 										) : (
 											<CountSeatsCard activeUsers={seatsLimit?.value} />
 										)}
-									</GridItem>
+									</CardGridItem>
 								)}
 
 								{macLimit.value !== undefined && (
-									<GridItem lg={6} xs={4} padding={8} minHeight={260}>
+									<CardGridItem lg={6} xs={4}>
 										{macLimit.max !== Infinity ? (
 											<MACCard max={macLimit.max} value={macLimit.value} hideManageSubscription={licensesData?.trial} />
 										) : (
 											<CountMACCard macsCount={macLimit.value} />
 										)}
-									</GridItem>
+									</CardGridItem>
+								)}
+
+								{!license && limits?.marketplaceApps !== undefined && (
+									<CardGridItem lg={4} xs={4}>
+										<AppsUsageCard privateAppsLimit={limits?.privateApps} marketplaceAppsLimit={limits.marketplaceApps} />
+									</CardGridItem>
 								)}
 
 								{!license && (
-									<>
-										{limits?.marketplaceApps !== undefined && (
-											<GridItem lg={4} xs={4} padding={8} minHeight={260}>
-												<AppsUsageCard privateAppsLimit={limits?.privateApps} marketplaceAppsLimit={limits.marketplaceApps} />
-											</GridItem>
-										)}
-
-										<GridItem lg={4} xs={4} padding={8} minHeight={260}>
-											<ActiveSessionsCard />
-										</GridItem>
-										<GridItem lg={4} xs={4} padding={8} minHeight={260}>
-											<ActiveSessionsPeakCard />
-										</GridItem>
-									</>
+									<CardGridItem lg={4} xs={4}>
+										<ActiveSessionsCard />
+									</CardGridItem>
 								)}
-							</Grid>
+								{!license && (
+									<CardGridItem lg={4} xs={4}>
+										<ActiveSessionsPeakCard />
+									</CardGridItem>
+								)}
+							</CardGrid>
 							<UpgradeToGetMore activeModules={activeModules} isEnterprise={isEnterprise}>
 								{Boolean(licensesData?.license?.information.cancellable) && (
-									<Button loading={isCancelSubscriptionLoading} secondary danger onClick={openCancelSubscriptionModal}>
+									<Button loading={isCancelSubscriptionLoading} variant='secondary-danger' onClick={openCancelSubscriptionModal}>
 										{t('Cancel_subscription')}
 									</Button>
 								)}
 							</UpgradeToGetMore>
-						</Box>
-					</>
-				)}
+						</>
+					)}
+				</Stack>
 			</PageScrollableContentWithShadow>
 		</Page>
 	);

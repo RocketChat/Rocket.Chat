@@ -1,12 +1,13 @@
 import type { Keys } from '@rocket.chat/icons';
 import nameToCharacterMapping from '@rocket.chat/icons';
-import type { Meta, StoryObj } from '@storybook/react-webpack5';
+import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 
 import { Box } from '../Box';
 import { Divider } from '../Divider';
 import { InputBox } from '../InputBox';
 import Icon from './Icon';
+import { iconSizes } from './Icon.contract';
 
 export default {
 	title: 'Data Display/Icon',
@@ -18,13 +19,16 @@ export default {
 			table: { category: 'Content' },
 		},
 		size: {
-			control: 'text',
-			description: 'Size of the icon; accepts a Box `width` value (e.g. `x16`, `x20`, `x40`).',
+			control: 'select',
+			options: iconSizes.map((pixels) => `x${pixels}`),
+			description:
+				'A step of the icon scale, by its name (`x16`) or its pixels (`16`); without it, the icon takes the size of the text around it.',
 			table: { category: 'Size' },
 		},
 		color: {
 			control: 'text',
-			description: 'Text color token applied to the icon.',
+			description:
+				'A semantic text or status font token (`info`, `danger`, `status-font-on-warning`…); without it, the icon takes the colour of the text around it.',
 			table: { category: 'Kind' },
 		},
 	},
@@ -39,6 +43,46 @@ export const Default: Story = {
 		<Box color='default'>
 			{iconsList.map((name) => (
 				<Icon key={name} name={name} size='x40' />
+			))}
+		</Box>
+	),
+};
+
+export const Colors: Story = {
+	render: () => (
+		<Box display='flex' flexDirection='column' gap={8} color='default' fontScale='p2'>
+			{(['default', 'hint', 'info', 'danger', 'status-font-on-success', 'status-font-on-warning', 'status-font-on-danger'] as const).map(
+				(color) => (
+					<Box key={color} display='flex' alignItems='center' gap={4}>
+						<Icon name='bell' size='x20' color={color} />
+						{color}
+					</Box>
+				),
+			)}
+		</Box>
+	),
+};
+
+export const Sizes: Story = {
+	render: () => (
+		<Box display='flex' alignItems='center' gap='x8' color='default'>
+			{iconSizes.map((pixels) => (
+				<Icon key={pixels} name='bell' size={pixels} />
+			))}
+		</Box>
+	),
+};
+
+export const Directional: Story = {
+	render: () => (
+		<Box display='flex' flexDirection='column' gap='x8' color='default'>
+			{(['ltr', 'rtl'] as const).map((dir) => (
+				<div key={dir} dir={dir}>
+					<Icon name='arrow-back' size='x20' />
+					<Icon name='chevron-left' size='x20' />
+					<Icon name='send' size='x20' />
+					<Icon name='bell' size='x20' />
+				</div>
 			))}
 		</Box>
 	),

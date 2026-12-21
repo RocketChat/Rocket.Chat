@@ -75,6 +75,54 @@ The camera menu offers *Auto / 1080p / 720p / 360p / 180p*, and the local tile s
 Choosing restarts the camera at the new preset, and the choice is remembered only once the restart succeeded. Chosen
 with the camera off, it is remembered straight away and applied when the camera comes back on.
 
+## Noise cancellation
+
+The microphone menu offers *Off / Standard / Advanced*: no filter, the browser's `noiseSuppression`, or RNNoise
+(`@sapphi-red/web-noise-suppressor`) in an AudioWorklet. The browser's filter is the default, since it is what calls
+had before there was a choice.
+
+- **RNNoise never runs on top of the browser's filter.** Two suppressors in a row eat into the voice, so choosing it
+  first restarts the microphone with `noiseSuppression: false`, and the room's audio capture defaults follow the
+  choice so a microphone opened later starts that way. The restart passes every constraint the track has: the ones
+  passed replace them all, and without the device the restart opens the browser's default microphone.
+- **RNNoise gets its own 48 kHz `AudioContext`.** It was trained at that rate, and the room's context runs at the
+  output device's, often 44.1 kHz.
+- **It fails rather than sends silence.** A context the browser keeps suspended (no user gesture yet in this window), or
+  one the browser cannot feed a microphone into at another rate (Firefox), would publish a silent track. The processor
+  throws instead and the call falls back to the browser's filter. A failure at the start of the call keeps the choice
+  on offer, since choosing it from the menu is the gesture it lacked; a failure the reader asked for hides it.
+- **The workspace serves the files** at `/video-conference/rnnoise/` from the installed package, by its package exports,
+  so clients never reach a third party. About 125 KB gzipped, fetched the first time it is chosen; the WebAssembly is
+  kept for the page. The URLs carry no version, so the files are revalidated (`Last-Modified`) rather than cached for
+  a while: an upgrade would otherwise pair a new client with an old worklet.
+- **A browser that cannot run RNNoise** (no AudioWorklet) never tries: a remembered *Advanced* runs, and shows, as
+  *Standard*.
+
+## Pinning
+
+A participant can pin one person, themselves included, to see them large. The pin belongs to that call window alone:
+nothing is sent to the server or to the other participants, and nobody else's stage changes.
+
+- In Sidebar and Spotlight the pinned person replaces the active speaker as the large view. In Grid, and in Spotlight
+  while a share is live, the stage takes the sidebar arrangement while the pin lasts, and the layout setting stays as
+  chosen.
+- A pin takes the stage over screen shares too: while someone is pinned, every share is a thumbnail at the head of
+  the strip, a share that starts joins them there, and choosing a share from its thumbnail ends the pin.
+- When the pinned person drops out of the call's video, the stage carries on unpinned. If they are back within 30
+  seconds, as after a reconnect or a reload of their window, the pin applies again; otherwise it is forgotten.
+- Changing layout or opening a panel keeps it; leaving the call, the call ending or reloading the window clears it.
+
+Screens follow the same rule: the reader's choice holds. With nothing chosen, the share that started last is on the
+stage. A share pinned from its thumbnail, or from the sharer's row in the People panel, stays there whatever starts
+after it. Unpinning the share on the stage, chosen or not, returns the reader's layout: shares then lead the grid's
+cells or the sidebar's thumbnails (Spotlight draws none; they are pinned from the People panel), and a share that
+starts joins them, until the reader pins one or nobody is sharing anymore. One pin holds at a time: pinning a person
+ends the choice of screen, and pinning a screen ends the person pin.
+
+Tiles offer the control on hover and focus, and always on a touch screen, except tiles narrower than a strip
+thumbnail, which only show the mark; the People panel offers it for everyone in the call's video, including people the
+layout does not draw.
+
 ## Data-channel messages
 
 | Type | Reliable | Payload | Meaning |
@@ -111,4 +159,4 @@ The preflight's **Ring participants** switch lets the caller decide, and is reme
 - The resolution picker restarts the camera with a capture preset, which is a hint to the camera rather than a cap on
   the encoder. Publish options would be the right tool.
 - No e2e coverage for the native flow yet.
-- Background blur and noise suppression ship in a follow-up.
+- Background blur ships in a follow-up.

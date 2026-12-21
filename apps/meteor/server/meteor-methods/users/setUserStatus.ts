@@ -1,13 +1,12 @@
-import { Presence } from '@rocket.chat/core-services';
+import { Presence, ClientSafeError } from '@rocket.chat/core-services';
 import { UserStatus, type IUser } from '@rocket.chat/core-typings';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
 import { Meteor } from 'meteor/meteor';
 
-import { RateLimiterClass as RateLimiter } from '../../lib/RateLimiter';
+import { limitMethodPerUser } from '../../lib/rateLimiting/ddpRateLimiter';
 import { settings } from '../../settings';
 
 declare module '@rocket.chat/ddp-client' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention
 	interface ServerMethods {
 		setUserStatus(statusType: IUser['status'], statusText: IUser['statusText']): void;
 	}
@@ -19,7 +18,7 @@ export const setUserStatusMethod = async (
 	statusText: IUser['statusText'],
 ): Promise<void> => {
 	if (statusText != null && !settings.get('Accounts_AllowUserStatusMessageChange')) {
-		throw new Meteor.Error('error-not-allowed', 'Not allowed', {
+		throw new ClientSafeError('error-not-allowed', 'Not allowed', {
 			method: 'setUserStatus',
 		});
 	}
@@ -27,7 +26,7 @@ export const setUserStatusMethod = async (
 	const effectiveStatus = statusType || user.statusDefault || UserStatus.ONLINE;
 
 	if (effectiveStatus === UserStatus.OFFLINE && !settings.get('Accounts_AllowInvisibleStatusOption')) {
-		throw new Meteor.Error('error-status-not-allowed', 'Invisible status is disabled', {
+		throw new ClientSafeError('error-status-not-allowed', 'Invisible status is disabled', {
 			method: 'setUserStatus',
 		});
 	}
@@ -39,13 +38,13 @@ Meteor.methods<ServerMethods>({
 	setUserStatus: async (statusType, statusText) => {
 		const user = (await Meteor.userAsync()) as IUser;
 		if (!user) {
-			throw new Meteor.Error('error-invalid-user', 'Invalid user', { method: 'setUserStatus' });
+			throw new ClientSafeError('error-unauthenticated', 'Unauthenticated', { method: 'setUserStatus' });
 		}
 
 		await setUserStatusMethod(user, statusType, statusText);
 	},
 });
 
-RateLimiter.limitMethod('setUserStatus', 1, 1000, {
-	userId: () => true,
-});
+if (process.env.TEST_MODE !== 'true' && process.env.TEST_MODE !== 'api') {
+	limitMethodPerUser('setUserStatus', 1, 1000);
+}

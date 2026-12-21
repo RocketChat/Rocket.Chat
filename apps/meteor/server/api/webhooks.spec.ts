@@ -1,6 +1,8 @@
-import express from 'express';
-import { WebApp } from 'meteor/webapp';
+import { createNodeServer } from '@rocket.chat/http-router';
+import { mockModel } from '@rocket.chat/models/testing';
 import request from 'supertest';
+
+import { httpApp } from '../lib/http/httpServer';
 
 const mockIntegrations = {
 	findOneByIdAndToken: jest.fn(),
@@ -31,18 +33,15 @@ class MockRateLimiter {
 
 	private counters = rateLimiterCounters;
 
-	addRule(_rule: unknown, numRequestsAllowed: number, intervalTimeInMS: number) {
+	addRule({ numRequestsAllowed, intervalTime }: { numRequestsAllowed: number; intervalTime: number }) {
 		this.numRequestsAllowed = numRequestsAllowed;
-		this.intervalTimeInMS = intervalTimeInMS;
+		this.intervalTimeInMS = intervalTime;
 	}
 
-	increment(match: Record<string, unknown>) {
+	consume(match: Record<string, unknown>) {
 		const key = JSON.stringify(match);
-		this.counters.set(key, (this.counters.get(key) ?? 0) + 1);
-	}
-
-	async check(match: Record<string, unknown>) {
-		const used = this.counters.get(JSON.stringify(match)) ?? 0;
+		const used = (this.counters.get(key) ?? 0) + 1;
+		this.counters.set(key, used);
 		return {
 			allowed: used <= this.numRequestsAllowed,
 			numInvocationsLeft: Math.max(0, this.numRequestsAllowed - used),
@@ -51,34 +50,10 @@ class MockRateLimiter {
 	}
 }
 
-jest.mock(
-	'meteor/meteor',
-	() => ({
-		Meteor: {
-			startup: (callback: () => void) => callback(),
-			Error: class MeteorError extends Error {
-				public details?: unknown;
-
-				constructor(
-					public error: string,
-					public reason?: string,
-					details?: unknown,
-				) {
-					super(reason ?? error);
-					this.details = details;
-				}
-			},
-		},
-	}),
-	{ virtual: true },
-);
-jest.mock('meteor/webapp', () => ({ WebApp: { rawConnectHandlers: { use: jest.fn() } } }), { virtual: true });
-jest.mock('meteor/rate-limit', () => ({ RateLimiter: MockRateLimiter }), { virtual: true });
-jest.mock(
-	'meteor/accounts-base',
-	() => ({ Accounts: { _hashLoginToken: (token: string) => `hashed-${token}`, _accountData: {} as Record<string, unknown> } }),
-	{ virtual: true },
-);
+jest.mock('meteor/meteor', () => ({ Meteor: {} }), { virtual: true });
+jest.mock('../lib/http/httpServer', () => ({ httpApp: jest.requireActual('@rocket.chat/http-router').createRootApp() }));
+jest.mock('../lib/rateLimiting/RateLimiter', () => ({ RateLimiter: MockRateLimiter }));
+jest.mock('meteor/accounts-base', () => ({ Accounts: { _accountData: {} as Record<string, unknown> } }), { virtual: true });
 jest.mock('meteor/ddp', () => ({ DDP: {} }), { virtual: true });
 jest.mock('meteor/ddp-common', () => ({ DDPCommon: {} }), { virtual: true });
 
@@ -96,12 +71,7 @@ jest.mock('../settings', () => ({
 
 jest.mock('meteor/facts-base', () => ({ Facts: { incrementServerFact: () => undefined } }), { virtual: true });
 
-jest.mock('@rocket.chat/models', () => ({
-	Integrations: mockIntegrations,
-	Users: mockUsers,
-}));
-
-jest.mock('meteor/email', () => ({ Email: {} }), { virtual: true });
+jest.mock('../lib/notifications/email/transport', () => ({ sendMail: jest.fn() }));
 jest.mock('../lib/authorization/hasPermission', () => ({ hasPermissionAsync: mockHasPermissionAsync }));
 jest.mock('../lib/messages/processWebhookMessage', () => ({ processWebhookMessage: mockProcessWebhookMessage }));
 jest.mock('../meteor-methods/integrations/outgoing/addOutgoingIntegration', () => ({
@@ -130,12 +100,24 @@ const ASSIGNED_USER = { _id: 'assigned-user-id', username: 'rocket.cat', name: '
 const HOOK_URL = '/hooks/integration-id/the-token';
 const LEGACY_HOOK_URL = '/hooks/integration-id/legacy-user-id/the-token';
 
+jest.requireActual('./validation/ajv');
 jest.requireActual('./api');
 jest.requireActual('./webhooks');
 
-const app = express().use(jest.mocked(WebApp.rawConnectHandlers.use).mock.calls[0][0] as unknown as express.RequestHandler);
+const { ClientSafeError } = jest.requireActual<typeof import('@rocket.chat/core-services')>('@rocket.chat/core-services');
+
+const app = createNodeServer(httpApp).listen(0);
+
+afterAll(() => {
+	app.close();
+});
 
 describe('Webhooks API', () => {
+	beforeAll(() => {
+		mockModel('Integrations', mockIntegrations);
+		mockModel('Users', mockUsers);
+	});
+
 	beforeEach(() => {
 		jest.clearAllMocks();
 		rateLimiterCounters.clear();
@@ -326,7 +308,7 @@ describe('Webhooks API', () => {
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(400);
+			expect(response.statusCode).toBe(403);
 			expect(response.body.error).toBe('error-user-lacks-message-impersonate-permission');
 			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
 		});
@@ -362,7 +344,7 @@ describe('Webhooks API', () => {
 		it('refuses a `channel` override when overriding is disabled', async () => {
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello', channel: '#other' });
 
-			expect(response.statusCode).toBe(400);
+			expect(response.statusCode).toBe(403);
 			expect(response.body.error).toBe('overriding destination channel is disabled for this integration');
 			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
 		});
@@ -370,7 +352,7 @@ describe('Webhooks API', () => {
 		it('refuses a `roomId` override when overriding is disabled', async () => {
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello', roomId: 'room-id' });
 
-			expect(response.statusCode).toBe(400);
+			expect(response.statusCode).toBe(403);
 			expect(response.body.error).toBe('overriding destination channel is disabled for this integration');
 			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
 		});
@@ -393,7 +375,7 @@ describe('Webhooks API', () => {
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(400);
+			expect(response.statusCode).toBe(500);
 			expect(response.body.error).toBe('unknown-error');
 		});
 
@@ -402,8 +384,47 @@ describe('Webhooks API', () => {
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(400);
+			expect(response.statusCode).toBe(404);
 			expect(response.body.error).toBe('error-invalid-room');
+		});
+
+		it.each(['error-not-allowed', 'error-not-authorized', 'not-authorized', 'not_authorized', 'no-permission', 'error-forbidden'])(
+			'answers 403 when message processing rejects with the refusal code %s',
+			async (code) => {
+				mockProcessWebhookMessage.mockRejectedValue(Object.assign(new Error('boom'), { error: code }));
+
+				const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
+
+				expect(response.statusCode).toBe(403);
+				expect(response.body).toEqual({ success: false, error: code, errorType: 'error-forbidden' });
+			},
+		);
+
+		it('answers a refusal thrown as a ClientSafeError with its reason, without the code suffix', async () => {
+			mockProcessWebhookMessage.mockRejectedValue(new ClientSafeError('error-not-allowed', 'Not allowed'));
+
+			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
+
+			expect(response.statusCode).toBe(403);
+			expect(response.body).toEqual({ success: false, error: 'Not allowed', errorType: 'error-forbidden' });
+		});
+
+		it('answers a refusal thrown as a ClientSafeError without a reason with the default message', async () => {
+			mockProcessWebhookMessage.mockRejectedValue(new ClientSafeError('not_authorized'));
+
+			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
+
+			expect(response.statusCode).toBe(403);
+			expect(response.body).toEqual({ success: false, error: 'You are not allowed to do this', errorType: 'error-forbidden' });
+		});
+
+		it('answers 400 with the code when message processing rejects with a ClientSafeError that is not a refusal', async () => {
+			mockProcessWebhookMessage.mockRejectedValue(new ClientSafeError('invalid-channel'));
+
+			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
+
+			expect(response.statusCode).toBe(400);
+			expect(response.body.error).toBe('invalid-channel');
 		});
 
 		it('surfaces the message when message processing rejects without an error code', async () => {
@@ -524,12 +545,22 @@ describe('Webhooks API', () => {
 			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
 		});
 
+		it('keeps custom fields in a script-defined error response', async () => {
+			withScript("return { error: { code: 'order-closed', retryable: false } };");
+
+			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
+
+			expect(response.statusCode).toBe(400);
+			expect(response.body).toEqual({ success: false, code: 'order-closed', retryable: false });
+			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+		});
+
 		it('fails when the script returns no usable payload', async () => {
 			withScript('return { content: undefined };');
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(400);
+			expect(response.statusCode).toBe(500);
 			expect(response.body.error).toBe('error-running-script');
 			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
 		});
@@ -539,7 +570,7 @@ describe('Webhooks API', () => {
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(400);
+			expect(response.statusCode).toBe(500);
 			expect(response.body.error).toBe('error-running-script');
 			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
 		});
@@ -572,6 +603,27 @@ describe('Webhooks API', () => {
 				expect.objectContaining({ _id: 'script-user' }),
 				expect.anything(),
 			);
+		});
+
+		it.each([{ value: ['accepted'] }, { value: 'accepted' }, { value: 1 }, { value: true }])(
+			'returns a script-defined JSON response verbatim: $value',
+			async ({ value }) => {
+				withScript(`return { content: { text: 'hello' }, response: ${JSON.stringify(value)} };`);
+
+				const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
+
+				expect(response.statusCode).toBe(200);
+				expect(response.body).toEqual(value);
+			},
+		);
+
+		it.each([false, 0, '', null])('uses the normal delivery response when the script response is %j', async (value) => {
+			withScript(`return { content: { text: 'hello' }, response: ${JSON.stringify(value)} };`);
+
+			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
+
+			expect(response.statusCode).toBe(200);
+			expect(response.body).toEqual({ success: true });
 		});
 
 		it('returns the custom response the script produced', async () => {
@@ -629,7 +681,15 @@ describe('Webhooks API', () => {
 
 	describe('creating outgoing integrations', () => {
 		beforeEach(() => {
-			mockAddOutgoingIntegration.mockResolvedValue({ _id: 'created-id' });
+			mockAddOutgoingIntegration.mockResolvedValue({
+				...INTEGRATION,
+				_id: 'created-id',
+				type: 'webhook-outgoing',
+				_createdBy: ASSIGNED_USER,
+				_createdAt: new Date(0),
+				username: 'rocket.cat',
+				event: 'sendMessage',
+			});
 		});
 
 		it('creates a channel integration, prefixing the channel name with #', async () => {
@@ -643,6 +703,7 @@ describe('Webhooks API', () => {
 				});
 
 			expect(response.statusCode).toBe(200);
+			expect(response.body).toMatchObject({ success: true, _id: 'created-id', type: 'webhook-outgoing' });
 			expect(mockAddOutgoingIntegration).toHaveBeenCalledWith(
 				'assigned-user-id',
 				expect.objectContaining({ channel: '#general', name: 'my hook', urls: ['https://example.com/hook'], enabled: true }),
@@ -712,6 +773,7 @@ describe('Webhooks API', () => {
 				.send({ event: 'somethingElse', name: 'my hook', target_url: 'https://example.com/hook' });
 
 			expect(response.statusCode).toBe(400);
+			expect(response.body.errorType).toBe('error-invalid-params');
 			expect(mockAddOutgoingIntegration).not.toHaveBeenCalled();
 		});
 	});
@@ -736,7 +798,8 @@ describe('Webhooks API', () => {
 				.post('/hooks/remove/integration-id/legacy-user-id/the-token')
 				.send({ target_url: 'https://example.com/missing' });
 
-			expect(JSON.stringify(response.body)).toContain('integration-not-found');
+			expect(response.statusCode).toBe(404);
+			expect(response.body.error).toBe('integration-not-found');
 			expect(mockDeleteOutgoingIntegration).not.toHaveBeenCalled();
 		});
 	});
@@ -804,6 +867,26 @@ describe('Webhooks API', () => {
 			expect(firstOnB.statusCode).toBe(200);
 			expect(firstOnLegacy.statusCode).toBe(200);
 			expect(secondOnA.statusCode).toBe(429);
+		});
+
+		it('counts a webhook url against one budget whatever host it is called on', async () => {
+			enableRateLimiter();
+
+			const first = await request(app).post(HOOK_URL).set('Host', 'chat.example.com').send({ text: 'a' });
+			const second = await request(app).post(HOOK_URL).set('Host', 'internal.example.com:3000').send({ text: 'b' });
+
+			expect(first.statusCode).toBe(200);
+			expect(second.statusCode).toBe(429);
+		});
+
+		it('counts a webhook url against one budget whatever query string it carries', async () => {
+			enableRateLimiter();
+
+			const first = await post(`${HOOK_URL}?attempt=1`, 'a');
+			const second = await post(`${HOOK_URL}?attempt=2`, 'b');
+
+			expect(first.statusCode).toBe(200);
+			expect(second.statusCode).toBe(429);
 		});
 	});
 });

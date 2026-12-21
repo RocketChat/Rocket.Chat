@@ -1,9 +1,15 @@
 import type { RocketChatRecordDeleted } from '@rocket.chat/core-typings';
 import type {
+	AggregationCursor,
+	AggregateOptions,
+	BulkWriteResult,
+	IndexDescriptionInfo,
+	IndexSpecification,
+	CreateIndexesOptions,
+	AnyBulkWriteOperation,
 	BulkWriteOptions,
 	ChangeStream,
 	ClientSession,
-	Collection,
 	CountDocumentsOptions,
 	DeleteOptions,
 	DeleteResult,
@@ -54,7 +60,12 @@ export interface IBaseModel<
 	C extends DefaultFields<T> = undefined,
 	TDeleted extends RocketChatRecordDeleted<T> = RocketChatRecordDeleted<T>,
 > {
-	col: Collection<T>;
+	aggregate<P extends Document = Document>(pipeline: Document[], options?: AggregateOptions): AggregationCursor<P>;
+	bulkWrite(operations: readonly AnyBulkWriteOperation<T>[], options?: BulkWriteOptions): Promise<BulkWriteResult>;
+	indexes(): Promise<IndexDescriptionInfo[]>;
+	createIndex(key: IndexSpecification, options?: CreateIndexesOptions): Promise<string>;
+	dropIndex(name: string): Promise<Document>;
+	updateManyWithoutTimestamp(filter: Filter<T>, update: UpdateFilter<T> | Document[]): Promise<UpdateResult>;
 
 	createIndexes(): Promise<string[] | void>;
 

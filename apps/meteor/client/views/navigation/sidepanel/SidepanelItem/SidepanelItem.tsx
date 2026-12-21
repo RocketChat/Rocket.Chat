@@ -62,23 +62,22 @@ const SidePanelItem = ({
 			aria-label={title}
 			aria-current={selected ? 'page' : undefined}
 			level={2}
+			highlighted={unread}
 		>
 			<SidebarItemCol>
 				<SidebarItemRow>
 					{avatar && <SidebarItemAvatarWrapper>{avatar}</SidebarItemAvatarWrapper>}
 					{icon}
-					<SidebarItemTitle unread={unread}>{title}</SidebarItemTitle>
-					{time && <SidebarItemTimestamp unread={unread}>{formatDate(time)}</SidebarItemTimestamp>}
+					<SidebarItemTitle>{title}</SidebarItemTitle>
+					{time && <SidebarItemTimestamp>{formatDate(time)}</SidebarItemTimestamp>}
 				</SidebarItemRow>
 				<SidebarItemRow>
-					<SidebarItemContent unread={unread}>{subtitle}</SidebarItemContent>
+					<SidebarItemContent>{subtitle}</SidebarItemContent>
 					{parentRoom}
 					{titleIcon}
 					{badges}
 					{menu && (
-						<SidebarItemMenu>
-							{menuVisibility ? menu : <IconButton tabIndex={-1} aria-hidden mini rcx-sidebar-item__menu icon='kebab' />}
-						</SidebarItemMenu>
+						<SidebarItemMenu>{menuVisibility ? menu : <IconButton tabIndex={-1} aria-hidden size='mini' icon='kebab' />}</SidebarItemMenu>
 					)}
 				</SidebarItemRow>
 			</SidebarItemCol>

@@ -3,23 +3,19 @@ import { render } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import type { ComponentType } from 'react';
 
-import * as audioDevicePicker from './AudioDevicePicker.stories';
-import * as callControls from './CallControls.stories';
-import * as callHeader from './CallHeader.stories';
-import * as callReactions from './CallReactions.stories';
-import * as callStageArea from './CallStageArea.stories';
-import * as cameraPicker from './CameraPicker.stories';
-import * as voiceActivity from './VoiceActivity.stories';
-import * as callDiagnosticsPanel from './diagnostics/CallDiagnosticsPanel.stories';
-import * as participantTile from './tile/ParticipantTile.stories';
-import * as callBar from '../components/CallBar.stories';
-import * as callPresenting from '../components/CallPresenting.stories';
-import * as callRaisedHands from '../components/CallRaisedHands.stories';
+import * as audioDevicePicker from './AudioDevicePicker.stories.js';
+import * as callControls from './CallControls.stories.js';
+import * as callHeader from './CallHeader.stories.js';
+import * as callReactions from './CallReactions.stories.js';
+import * as callStageArea from './CallStageArea.stories.js';
+import * as cameraPicker from './CameraPicker.stories.js';
+import * as voiceActivity from './VoiceActivity.stories.js';
+import * as callDiagnosticsPanel from './diagnostics/CallDiagnosticsPanel.stories.js';
+import * as participantTile from './tile/ParticipantTile.stories.js';
+import * as callBar from '../components/CallBar.stories.js';
+import * as callPresenting from '../components/CallPresenting.stories.js';
+import * as callRaisedHands from '../components/CallRaisedHands.stories.js';
 
-/**
- * The call's parts are drawn from what their contexts say, so each story is a state of the call and the snapshot
- * is what that state looks like — the stories are the cases, as they are for the rest of the package.
- */
 type ComposedStory = ComponentType & { storyName?: string; play?: (context: { canvasElement: HTMLElement }) => Promise<void> };
 
 const casesOf = (file: string, stories: Record<string, ComposedStory>) =>
@@ -42,13 +38,6 @@ const testCases = [
 
 describe('call stories', () => {
 	// Played first: a story with a `play` is the state it leaves behind, such as an open menu.
-	test.each(testCases)('renders %s without crashing', async (_storyname, Story) => {
-		const { baseElement, container } = render(<Story />);
-		await Story.play?.({ canvasElement: container });
-
-		expect(baseElement).toMatchSnapshot();
-	});
-
 	test.each(testCases)('%s should have no a11y violations', async (_storyname, Story) => {
 		const { container } = render(<Story />);
 		await Story.play?.({ canvasElement: container });

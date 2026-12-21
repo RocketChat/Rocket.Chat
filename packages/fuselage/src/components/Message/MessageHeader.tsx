@@ -1,11 +1,13 @@
-import type { HTMLAttributes } from 'react';
+import { MessageHeaderContext } from './MessageContext';
+import { cx } from '../../helpers/composeClassNames';
+import ItemRow, { type ItemRowProps } from '../Item/ItemRow';
 
-export type MessageHeaderProps = HTMLAttributes<HTMLDivElement>;
+export type MessageHeaderProps = ItemRowProps;
 
-const MessageHeader = ({ children, ...props }: MessageHeaderProps) => (
-	<div className='rcx-box rcx-box--full rcx-message-header' {...props}>
-		<div className='rcx-box rcx-box--full rcx-message-header__wrapper'>{children}</div>
-	</div>
+const MessageHeader = ({ className, ...props }: MessageHeaderProps) => (
+	<MessageHeaderContext.Provider value>
+		<ItemRow {...props} className={cx('rcx-message-header', className)} />
+	</MessageHeaderContext.Provider>
 );
 
 export default MessageHeader;

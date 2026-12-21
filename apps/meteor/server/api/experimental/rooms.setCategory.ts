@@ -1,11 +1,6 @@
 import { SIDEBAR_SYSTEM_GROUP_KEYS } from '@rocket.chat/core-typings';
 import { Subscriptions, Users } from '@rocket.chat/models';
-import {
-	ajv,
-	validateBadRequestErrorResponse,
-	validateUnauthorizedErrorResponse,
-	validateForbiddenErrorResponse,
-} from '@rocket.chat/rest-typings';
+import { ajv, validateBadRequestErrorResponse, validateUnauthorizedErrorResponse } from '@rocket.chat/rest-typings';
 
 import { notifyOnSubscriptionsChangedByRoomIdsAndUserId } from '../../lib/notifyListener';
 import { API } from '../api';
@@ -33,7 +28,6 @@ API.experimental.post(
 	'rooms.setCategory',
 	{
 		authRequired: true,
-		licenseRequired: true,
 		body: isRoomsSetCategoryParamsPOST,
 		response: {
 			200: ajv.compile<void>({
@@ -46,7 +40,6 @@ API.experimental.post(
 			}),
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
-			403: validateForbiddenErrorResponse,
 		},
 	},
 	async function action() {

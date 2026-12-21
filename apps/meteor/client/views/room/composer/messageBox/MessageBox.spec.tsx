@@ -87,7 +87,7 @@ describe('MessageBox drafts', () => {
 		// Send a message and keep its response pending.
 		await user.type(composer, 'message A');
 		// The composer listens for `which`, which userEvent does not set.
-		// eslint-disable-next-line testing-library/prefer-user-event
+		// oxlint-disable-next-line testing-library/prefer-user-event
 		fireEvent.keyDown(composer, { key: 'Enter', which: 13, keyCode: 13 });
 		await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ value: 'message A' })));
 
@@ -128,7 +128,7 @@ describe('MessageBox drafts', () => {
 		const composer = screen.getByRole('textbox', { name: 'Message #general' });
 
 		// Send the stored draft and keep its response pending.
-		// eslint-disable-next-line testing-library/prefer-user-event
+		// oxlint-disable-next-line testing-library/prefer-user-event
 		fireEvent.keyDown(composer, { key: 'Enter', which: 13, keyCode: 13 });
 		await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ value: 'message A' })));
 
@@ -161,7 +161,7 @@ describe('MessageBox drafts', () => {
 		await user.type(composer, 'a message over the limit');
 		await waitFor(() => expect(localStorage.getItem('messagebox_rid')).toBe('a message over the limit'));
 
-		// eslint-disable-next-line testing-library/prefer-user-event
+		// oxlint-disable-next-line testing-library/prefer-user-event
 		fireEvent.keyDown(composer, { key: 'Enter', which: 13, keyCode: 13 });
 		await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ value: 'a message over the limit' })));
 
@@ -171,5 +171,25 @@ describe('MessageBox drafts', () => {
 		// …and leaving the room.
 		unmount();
 		await waitFor(() => expect(endpointHandler).toHaveBeenCalledWith({ rid: 'rid', draft: 'a message over the limit' }));
+	});
+});
+
+describe('MessageBox paste', () => {
+	it('should not queue a pasted image while editing a message', async () => {
+		const user = userEvent.setup();
+		const { chat } = renderMessageBox(
+			jest.fn(),
+			jest.fn(() => null),
+		);
+		const { handleUploadFiles } = (useFileUpload as jest.Mock).mock.results[0].value;
+
+		act(() => chat.composer?.setEditingMode(true));
+
+		await user.click(screen.getByRole('textbox', { name: 'Message #general' }));
+		const image = new File(['image'], 'image.png', { type: 'image/png' });
+		const clipboardData = { items: [{ kind: 'file', type: 'image/png', getAsFile: () => image }], getData: () => '' };
+		await user.paste(clipboardData as unknown as DataTransfer);
+
+		expect(handleUploadFiles).not.toHaveBeenCalled();
 	});
 });

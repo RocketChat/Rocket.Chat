@@ -1,13 +1,14 @@
-import type { StoryFn, Meta } from '@storybook/react-webpack5';
-import type { ReactNode } from 'react';
-import { useState } from 'react';
+import type { StoryFn, Meta } from '@storybook/react';
+import type { ComponentProps, ReactNode } from 'react';
+import { forwardRef, useState } from 'react';
 import { action } from 'storybook/actions';
+import { userEvent, within } from 'storybook/test';
 
 import type { MenuItemIconProps } from '.';
 import { Menu, MenuItem, MenuSection, MenuSubmenuTrigger, MenuItemColumn, MenuItemContent, MenuItemIcon, MenuItemInput } from '.';
 import { Box } from '../Box';
 import type { IconButtonProps } from '../Button';
-import { IconButton } from '../Button';
+import { Button, IconButton } from '../Button';
 import { ButtonGroup } from '../ButtonGroup';
 import { CheckBox } from '../CheckBox';
 import { Icon } from '../Icon';
@@ -62,7 +63,7 @@ export const Complex: StoryFn<typeof Menu> = (args) => (
 			<MenuItemContent>Chats</MenuItemContent>
 		</MenuItem>
 		<MenuItem key='settings' aria-label='Settings'>
-			<MenuItemIcon name='cog' color='font-info' />
+			<MenuItemIcon name='cog' color='info' />
 			<MenuItemContent>Settings</MenuItemContent>
 		</MenuItem>
 	</Menu>
@@ -134,7 +135,9 @@ export const MenuDisplayExample = (args: Omit<MenuProps<object>, 'children'>) =>
 					<MenuItemIcon name='user-rounded' />
 					<MenuItemContent>Avatars</MenuItemContent>
 					<MenuItemInput>
-						<ToggleSwitch marginInlineEnd={16} onChange={() => setAvatarDisplay(!avatarDisplay)} checked={avatarDisplay} />
+						<Box display='flex' marginInlineEnd={16}>
+							<ToggleSwitch onChange={() => setAvatarDisplay(!avatarDisplay)} checked={avatarDisplay} />
+						</Box>
 					</MenuItemInput>
 				</MenuItem>
 			</MenuSection>
@@ -206,30 +209,50 @@ export const MenuMapGenericItem = () => {
 		{
 			name: 'Unread',
 			icon: 'flag',
-			input: <CheckBox marginInline={16} checked={groupByUnread} onChange={() => setGroupByUnread(!groupByUnread)} />,
+			input: (
+				<Box display='flex' marginInline={16}>
+					<CheckBox checked={groupByUnread} onChange={() => setGroupByUnread(!groupByUnread)} />
+				</Box>
+			),
 		},
 		{
 			name: 'favorites',
 			icon: 'star',
 			description: 'Group by favorites and unread bla bla balaisudhf ioioasdhoaisdf asdifh oaisdhf aosidhf aisdhf aosdihf',
-			input: <CheckBox marginInline={16} checked={groupByFav} onChange={() => setGroupByFav(!groupByFav)} />,
+			input: (
+				<Box display='flex' marginInline={16}>
+					<CheckBox checked={groupByFav} onChange={() => setGroupByFav(!groupByFav)} />
+				</Box>
+			),
 		},
 		{
 			name: 'Types',
 			icon: 'group-by-type',
-			input: <CheckBox marginInline={16} checked={groupByTypes} onChange={() => setGroupByTypes(!groupByTypes)} />,
+			input: (
+				<Box display='flex' marginInline={16}>
+					<CheckBox checked={groupByTypes} onChange={() => setGroupByTypes(!groupByTypes)} />
+				</Box>
+			),
 		},
 	];
 	const sortByItems: Item[] = [
 		{
 			name: 'Activities',
 			icon: 'clock',
-			input: <CheckBox marginInline={16} onChange={() => setSortBy('activity')} checked={sortBy === 'activity'} />,
+			input: (
+				<Box display='flex' marginInline={16}>
+					<CheckBox onChange={() => setSortBy('activity')} checked={sortBy === 'activity'} />
+				</Box>
+			),
 		},
 		{
 			name: 'Name',
 			icon: 'sort-az',
-			input: <CheckBox marginInline={16} onChange={() => setSortBy('alphabetical')} checked={sortBy === 'alphabetical'} />,
+			input: (
+				<Box display='flex' marginInline={16}>
+					<CheckBox onChange={() => setSortBy('alphabetical')} checked={sortBy === 'alphabetical'} />
+				</Box>
+			),
 		},
 	];
 
@@ -331,27 +354,27 @@ export const ItemVariants = () => (
 
 export const Sizes = () => (
 	<ButtonGroup>
-		<Menu large title='Large Menu'>
+		<Menu size='large' title='Large Menu'>
 			<MenuItem key='1'>Profile</MenuItem>
 			<MenuItem key='2'>Chats</MenuItem>
 			<MenuItem key='3'>Settings</MenuItem>
 		</Menu>
-		<Menu medium title='Medium Menu'>
+		<Menu size='medium' title='Medium Menu'>
 			<MenuItem key='1'>Profile</MenuItem>
 			<MenuItem key='2'>Chats</MenuItem>
 			<MenuItem key='3'>Settings</MenuItem>
 		</Menu>
-		<Menu small title='Small Menu'>
+		<Menu size='small' title='Small Menu'>
 			<MenuItem key='1'>Profile</MenuItem>
 			<MenuItem key='2'>Chats</MenuItem>
 			<MenuItem key='3'>Settings</MenuItem>
 		</Menu>
-		<Menu tiny title='Tiny Menu'>
+		<Menu size='tiny' title='Tiny Menu'>
 			<MenuItem key='1'>Profile</MenuItem>
 			<MenuItem key='2'>Chats</MenuItem>
 			<MenuItem key='3'>Settings</MenuItem>
 		</Menu>
-		<Menu mini title='Mini Menu'>
+		<Menu size='mini' title='Mini Menu'>
 			<MenuItem key='1'>Profile</MenuItem>
 			<MenuItem key='2'>Chats</MenuItem>
 			<MenuItem key='3'>Settings</MenuItem>
@@ -359,11 +382,11 @@ export const Sizes = () => (
 	</ButtonGroup>
 );
 
-const CustomButton = (props: IconButtonProps) => <IconButton {...props} icon='kebab' secondary small={false} />;
+const CustomButton = (props: IconButtonProps) => <IconButton {...props} icon='kebab' variant='secondary' size='large' />;
 
 export const WithCustomButton = () => (
 	<ButtonGroup>
-		<Menu title='using prop customButton' button={<IconButton icon='kebab' secondary />}>
+		<Menu title='using prop customButton' button={<IconButton icon='kebab' variant='secondary' />}>
 			<MenuItem key='1'>Profile</MenuItem>
 			<MenuItem key='2'>Chats</MenuItem>
 			<MenuItem key='3'>Settings</MenuItem>
@@ -375,6 +398,26 @@ export const WithCustomButton = () => (
 		</Menu>
 	</ButtonGroup>
 );
+
+const TextTrigger = forwardRef<HTMLButtonElement, Omit<ComponentProps<typeof Button>, 'icon'> & { icon?: unknown; pressed?: boolean }>(
+	function TextTrigger({ icon: _icon, pressed: _pressed, ...props }, ref) {
+		return (
+			<Button ref={ref} size='small' {...props}>
+				Insert placeholder
+			</Button>
+		);
+	},
+);
+
+export const WithWideTrigger: StoryFn<typeof Menu> = () => (
+	<Menu title='Insert placeholder' button={<TextTrigger />}>
+		<MenuItem key='name'>Name</MenuItem>
+		<MenuItem key='email'>Email</MenuItem>
+	</Menu>
+);
+WithWideTrigger.play = async ({ canvasElement }) => {
+	await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Insert placeholder' }));
+};
 
 export const Scrollable = () => {
 	const items = Array.from({ length: 30 }, (_, i) => <MenuItem key={i}>Item {i + 1}</MenuItem>);

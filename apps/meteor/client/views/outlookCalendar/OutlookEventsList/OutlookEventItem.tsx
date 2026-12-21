@@ -28,7 +28,7 @@ const OutlookEventItem = ({ subject, description, startTime, meetingUrl }: Outlo
 	};
 
 	return (
-		<Item inset='lg'>
+		<Item inset='lg' interactive>
 			<ItemContent>
 				<ItemTitle>
 					<ItemLink is='button' onClick={handleOpenEvent}>
@@ -39,7 +39,7 @@ const OutlookEventItem = ({ subject, description, startTime, meetingUrl }: Outlo
 			</ItemContent>
 			{meetingUrl && (
 				<ItemActions>
-					<Button onClick={openCall} small>
+					<Button onClick={openCall} size='small'>
 						{t('Join')}
 					</Button>
 				</ItemActions>

@@ -1,19 +1,19 @@
-import { useStableCallback, useResizeObserver } from '@rocket.chat/fuselage-hooks';
-import { type ElementType, useState, useRef, useMemo } from 'react';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { type ElementType, useState, useRef } from 'react';
 
 import type { OptionType, SelectOption, SelectProps } from '..';
 import { prevent } from '../../helpers/prevent';
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Box } from '../Box';
 import { Icon } from '../Icon';
-import { Margins } from '../Margins';
 import { Option } from '../Option';
 import { useVisible } from '../Options/useVisible';
 import { OptionsPaginated } from '../OptionsPaginated';
 import { PositionAnimated } from '../PositionAnimated';
-import PaginatedSelectWrapper from './PaginatedSelectWrapper';
 import SelectAddon from '../Select/SelectAddon';
+import SelectBox from '../Select/SelectBox';
 import SelectFocus from '../Select/SelectFocus';
+import SelectItem from '../Select/SelectItem';
+import SelectWrapper from '../Select/SelectWrapper';
 
 export type PaginatedOptionType = {
 	value: string | number;
@@ -32,16 +32,20 @@ export const PaginatedSelect = ({
 	value,
 	withTitle,
 	filter,
-	setFilter: _setFilter,
+	'setFilter': _setFilter,
 	error,
 	disabled,
 	options = [],
-	anchor: Anchor = SelectFocus,
-	onChange = () => {},
+	'anchor': Anchor = SelectFocus,
+	onChange = () => undefined,
 	placeholder,
-	renderOptions: _Options = OptionsPaginated,
+	'renderOptions': _Options = OptionsPaginated,
 	renderItem = Option,
 	endReached,
+	id,
+	'aria-labelledby': ariaLabelledBy,
+	'aria-describedby': ariaDescribedBy,
+	'aria-invalid': ariaInvalid,
 	...props
 }: PaginatedSelectProps) => {
 	const [internalValue, setInternalValue] = useState(value);
@@ -60,7 +64,7 @@ export const PaginatedSelect = ({
 
 	const ref = useRef<HTMLInputElement>(null);
 
-	const { ref: containerRef, borderBoxSize } = useResizeObserver();
+	const containerRef = useRef<HTMLElement>(null);
 
 	const valueLabel = option?.label;
 
@@ -72,27 +76,19 @@ export const PaginatedSelect = ({
 		if (visible === AnimatedVisibility.VISIBLE) {
 			return hide();
 		}
-		if (ref && ref.current) {
+		if (ref?.current) {
 			ref.current.focus();
 			return show();
 		}
 	});
 
 	return (
-		<Box
-			animated
-			rcx-select
-			disabled={disabled}
-			ref={containerRef}
-			onClick={handleClick}
-			className={useMemo(() => [error && 'invalid', disabled && 'disabled'], [error, disabled])}
-			{...props}
-		>
-			<PaginatedSelectWrapper display='flex' marginInline='neg-x4' rcx-select__wrapper--hidden={!!visibleText}>
+		<SelectBox is='div' layout='regular' animated invalid={!!error} disabled={disabled} ref={containerRef} onClick={handleClick} {...props}>
+			<SelectWrapper collapsed={!!visibleText}>
 				{visibleText && (
-					<Box flexGrow={1} is='span' marginInline={4} rcx-select__item fontScale='p2m' color={valueLabel ? 'titles-labels' : 'hint'}>
+					<SelectItem placeholder={!valueLabel} emphasis='medium'>
 						{visibleText}
-					</Box>
+					</SelectItem>
 				)}
 				<Anchor
 					disabled={disabled}
@@ -100,19 +96,20 @@ export const PaginatedSelect = ({
 					filter={filter}
 					ref={ref}
 					aria-haspopup='listbox'
+					id={id}
+					aria-labelledby={ariaLabelledBy}
+					aria-describedby={ariaDescribedBy}
+					aria-invalid={ariaInvalid}
 					onClick={show}
 					onBlur={hide}
 				/>
-				<Margins inline='x4'>
-					<SelectAddon>
-						<Icon name={visible === AnimatedVisibility.VISIBLE ? 'chevron-up' : 'chevron-down'} size='x20' />
-					</SelectAddon>
-				</Margins>
-			</PaginatedSelectWrapper>
-			<PositionAnimated visible={visible} anchor={containerRef}>
+				<SelectAddon>
+					<Icon name={visible === AnimatedVisibility.VISIBLE ? 'chevron-up' : 'chevron-down'} size='x20' />
+				</SelectAddon>
+			</SelectWrapper>
+			<PositionAnimated visible={visible} anchor={containerRef} width='anchor'>
 				<_Options
 					withTitle={withTitle}
-					width={borderBoxSize.inlineSize}
 					role='listbox'
 					filter={filter}
 					options={options}
@@ -122,6 +119,6 @@ export const PaginatedSelect = ({
 					renderItem={renderItem}
 				/>
 			</PositionAnimated>
-		</Box>
+		</SelectBox>
 	);
 };

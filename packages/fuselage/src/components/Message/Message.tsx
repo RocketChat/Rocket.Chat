@@ -1,37 +1,54 @@
-import type { AllHTMLAttributes, RefAttributes } from 'react';
+import type { MessageContract } from './Message.contract';
+import { MessagePendingContext } from './MessageContext';
+import { cx, cxx } from '../../helpers/composeClassNames';
+import Item, { type ItemAttributes } from '../Item/Item';
+import type { ItemInset } from '../Item/types';
 
-import { prependClassName } from '../../helpers/prependClassName';
-
-export type MessageProps = AllHTMLAttributes<HTMLDivElement> &
-	RefAttributes<HTMLDivElement> & {
-		clickable?: boolean;
-		sequential?: boolean;
-		className?: string;
-		isSelected?: boolean;
-		isEditing?: boolean;
-		isPending?: boolean;
-		highlight?: boolean;
+export type MessageProps = Omit<MessageContract, 'ref'> &
+	ItemAttributes & {
+		/**
+		 * Adds space above and below the message, for a list of separate messages such as a panel's threads or discussions.
+		 */
+		insetBlock?: ItemInset;
+		/**
+		 * Draws a rule under the message, for a list of separate messages that needs a line between them.
+		 */
+		divided?: boolean;
 	};
 
-function Message({ className, clickable, sequential, isSelected, isEditing, isPending, highlight, ...props }: MessageProps) {
+function Message({
+	className,
+	clickable,
+	hoverable = true,
+	sequential,
+	isSelected,
+	isEditing,
+	isPending,
+	// The web detects no long press: the application reveals what a long press reaches, on hover and on focus
+	onLongPress: _onLongPress,
+	...props
+}: MessageProps) {
 	return (
-		<div
-			className={prependClassName(
-				className,
-				[
-					'rcx-message',
-					(clickable || props.onClick) && 'rcx-message--clickable',
-					sequential && 'rcx-message--sequential',
-					isSelected && 'rcx-message--selected',
-					isEditing && 'rcx-message--editing',
-					isPending && 'rcx-message--pending',
-					highlight && 'rcx-message--highlight',
-				]
-					.filter(Boolean)
-					.join(' '),
-			)}
-			{...props}
-		/>
+		<MessagePendingContext.Provider value={!!isPending}>
+			<Item
+				{...props}
+				align='start'
+				inset='lg'
+				multiline
+				hoverable={hoverable}
+				interactive={clickable}
+				selected={isSelected}
+				editing={isEditing}
+				className={cx(
+					cxx('rcx-message')({
+						sequential: !!sequential,
+						editing: !!isEditing,
+						pending: !!isPending,
+					}),
+					className,
+				)}
+			/>
+		</MessagePendingContext.Provider>
 	);
 }
 

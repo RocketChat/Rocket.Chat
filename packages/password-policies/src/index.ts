@@ -1,2 +1,2 @@
-export { PasswordPolicy, type PasswordPolicyOptions, type PasswordPolicyValidation } from './PasswordPolicy';
-export { PasswordPolicyError } from './PasswordPolicyError';
+export { PasswordPolicy, type PasswordPolicyOptions, type PasswordPolicyValidation } from './PasswordPolicy.js';
+export { PasswordPolicyError } from './PasswordPolicyError.js';

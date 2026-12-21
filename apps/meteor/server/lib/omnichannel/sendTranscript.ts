@@ -1,6 +1,8 @@
-import { Message, Omnichannel } from '@rocket.chat/core-services';
+import { Message, Omnichannel, ClientSafeError } from '@rocket.chat/core-services';
 import {
 	type IUser,
+	type IMessage,
+	type MessageAttachment,
 	type MessageTypesValues,
 	type IOmnichannelSystemMessage,
 	type ILivechatVisitor,
@@ -15,7 +17,6 @@ import { MessageTypes } from '@rocket.chat/message-types';
 import { LivechatRooms, Messages, Uploads, Users } from '@rocket.chat/models';
 import createDOMPurify from 'dompurify';
 import { JSDOM } from 'jsdom';
-import { Meteor } from 'meteor/meteor';
 import moment from 'moment-timezone';
 
 import { settings } from '../../settings';
@@ -28,6 +29,49 @@ import { getTimezone } from '../utils/lib/getTimezone';
 const logger = new Logger('Livechat-SendTranscript');
 
 const DOMPurify = createDOMPurify(new JSDOM('').window);
+
+async function buildAttachmentsHTML(
+	attachments: MessageAttachment[],
+	files: IMessage['files'],
+	roomId: IOmnichannelRoom['_id'],
+	InvalidFileMessage: string,
+	escapeHtml: (str: string) => string,
+): Promise<string> {
+	let filesHTML = '';
+
+	for (const attachment of attachments) {
+		if (!isFileAttachment(attachment)) {
+			continue;
+		}
+
+		if (!isFileImageAttachment(attachment)) {
+			filesHTML += `<div>${escapeHtml(attachment.title || '')}${InvalidFileMessage}</div>`;
+			continue;
+		}
+
+		const file = files?.find((file) => file.name === attachment.title);
+
+		if (!file) {
+			filesHTML += `<div>${escapeHtml(attachment.title || '')}${InvalidFileMessage}</div>`;
+			continue;
+		}
+
+		const uploadedFile = typeof file._id === 'string' ? await Uploads.findOneByIdAndRoomId(file._id, roomId) : null;
+
+		if (!uploadedFile) {
+			filesHTML += `<div>${escapeHtml(file.name)}${InvalidFileMessage}</div>`;
+			continue;
+		}
+
+		const uploadedFileBuffer = await FileUpload.getBuffer(uploadedFile);
+		filesHTML += `<div style="color: ${colors.n700}; margin-top: 4px; flex-direction: column;">
+					<p>${escapeHtml(file.name)}</p>
+					<img src="data:${attachment.image_type};base64,${uploadedFileBuffer.toString('base64')}" style="width: 400px; max-height: 240px; object-fit: contain; object-position: 0;" />
+				</div>`;
+	}
+
+	return filesHTML;
+}
 
 export async function sendTranscript({
 	token,
@@ -119,36 +163,7 @@ export async function sendTranscript({
 			messageContent = message.attachments[0].description || '';
 			escapeHtml(messageContent);
 
-			for await (const attachment of message.attachments) {
-				if (!isFileAttachment(attachment)) {
-					continue;
-				}
-
-				if (!isFileImageAttachment(attachment)) {
-					filesHTML += `<div>${escapeHtml(attachment.title || '')}${InvalidFileMessage}</div>`;
-					continue;
-				}
-
-				const file = message.files?.find((file) => file.name === attachment.title);
-
-				if (!file) {
-					filesHTML += `<div>${escapeHtml(attachment.title || '')}${InvalidFileMessage}</div>`;
-					continue;
-				}
-
-				const uploadedFile = await Uploads.findOneById(file._id);
-
-				if (!uploadedFile) {
-					filesHTML += `<div>${escapeHtml(file.name)}${InvalidFileMessage}</div>`;
-					continue;
-				}
-
-				const uploadedFileBuffer = await FileUpload.getBuffer(uploadedFile);
-				filesHTML += `<div style="color: ${colors.n700}; margin-top: 4px; flex-direction: column;">
-					<p>${escapeHtml(file.name)}</p>
-					<img src="data:${attachment.image_type};base64,${uploadedFileBuffer.toString('base64')}" style="width: 400px; max-height: 240px; object-fit: contain; object-position: 0;" />
-				</div>`;
-			}
+			filesHTML = await buildAttachmentsHTML(message.attachments, message.files, room._id, InvalidFileMessage, escapeHtml);
 		}
 
 		const datetime = moment.tz(message.ts, timezone).locale(userLanguage).format('LLL');
@@ -163,12 +178,7 @@ export async function sendTranscript({
 	html = `${html}</div>`;
 
 	const fromEmail = settings.get<string>('From_Email').match(/\b[A-Z0-9._%+-]+@(?:[A-Z0-9-]+\.)+[A-Z]{2,4}\b/i);
-	let emailFromRegexp = '';
-	if (fromEmail) {
-		emailFromRegexp = fromEmail[0];
-	} else {
-		emailFromRegexp = settings.get<string>('From_Email');
-	}
+	const emailFromRegexp = fromEmail ? fromEmail[0] : settings.get<string>('From_Email');
 
 	// Some endpoints allow the caller to pass a different `subject` via parameter.
 	// IF subject is passed, we'll use that one and treat it as an override
@@ -233,11 +243,11 @@ export async function requestTranscript({
 	const room = await LivechatRooms.findOneById(rid, { projection: { _id: 1, open: 1, transcriptRequest: 1, v: 1 } });
 
 	if (!room?.open) {
-		throw new Meteor.Error('error-invalid-room', 'Invalid room');
+		throw new ClientSafeError('error-invalid-room', 'Invalid room');
 	}
 
 	if (room.transcriptRequest) {
-		throw new Meteor.Error('error-transcript-already-requested', 'Transcript already requested');
+		throw new ClientSafeError('error-transcript-already-requested', 'Transcript already requested');
 	}
 
 	if (!(await Omnichannel.isWithinMACLimit(room))) {

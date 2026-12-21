@@ -59,8 +59,6 @@ type CommandsListParams = {
 	offset?: number;
 	count?: number;
 	sort?: string;
-	query?: string;
-	fields?: string;
 };
 
 const isCommandsListParams = ajvQuery.compile<CommandsListParams>({
@@ -68,8 +66,6 @@ const isCommandsListParams = ajvQuery.compile<CommandsListParams>({
 	properties: {
 		...paginationQueryProperties,
 		sort: { type: 'string', nullable: true },
-		query: { type: 'string', nullable: true },
-		fields: { type: 'string', nullable: true },
 	},
 	additionalProperties: false,
 });
@@ -160,13 +156,9 @@ const commandsEndpoints = API.v1
 			}
 
 			const { offset, count } = await getPaginationItems(this.queryParams);
-			const { sort, query } = await this.parseJsonQuery();
+			const { sort } = await this.parseJsonQuery();
 
-			let commands = Object.values(slashCommands.commands);
-
-			if (query?.command) {
-				commands = commands.filter((command) => command.command === query.command);
-			}
+			const commands = Object.values(slashCommands.commands);
 
 			// Read before paging: `processQueryOptionsOnResult` splices in place, so afterwards
 			// `commands` is the page rather than the collection.
@@ -211,7 +203,7 @@ const processQueryOptionsOnResult = <T extends { _id?: string } & Record<string,
 			result = result.sort((a, b) => {
 				let r = 0;
 				for (const field in options.sort) {
-					if (options.sort.hasOwnProperty(field)) {
+					if (Object.hasOwn(options.sort, field)) {
 						const direction = options.sort[field];
 						let valueA;
 						let valueB;
@@ -249,8 +241,9 @@ const processQueryOptionsOnResult = <T extends { _id?: string } & Record<string,
 	const fieldsToGet: F[] = [];
 
 	if (options.fields) {
+		// oxlint-disable-next-line typescript/no-for-in-array -- iterating field names would turn on a projection no caller uses; removal tracked in CORE-3042
 		for (const field in Object.keys(options.fields)) {
-			if (options.fields.hasOwnProperty(field as F)) {
+			if (Object.hasOwn(options.fields, field)) {
 				if (options.fields[field as F] === 0) {
 					fieldsToRemove.push(field as F);
 				} else if (options.fields[field as F] === 1) {
@@ -519,6 +512,6 @@ API.v1.post(
 export type CommandsEndpoints = ExtractRoutesFromAPI<typeof commandsEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends CommandsEndpoints {}
 }

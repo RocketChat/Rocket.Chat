@@ -1,7 +1,9 @@
 import type { IUser, AvatarObject } from '@rocket.chat/core-typings';
-import { Box, Button, Avatar, IconButton } from '@rocket.chat/fuselage';
+import { css } from '@rocket.chat/css-in-js';
+import { Box, Button, Avatar, IconButton, useStyle } from '@rocket.chat/fuselage';
 import { Field, FieldLabel, FieldRow, FieldError, TextInput } from '@rocket.chat/fuselage-forms';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
+import { useSingleFileInput } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useSetting } from '@rocket.chat/ui-contexts';
 import type { ChangeEvent } from 'react';
 import { useState, useCallback } from 'react';
@@ -10,7 +12,6 @@ import { useTranslation } from 'react-i18next';
 import type { UserAvatarSuggestion } from './UserAvatarSuggestion';
 import UserAvatarSuggestions from './UserAvatarSuggestions';
 import { readFileAsDataURL } from './readFileAsDataURL';
-import { useSingleFileInput } from '../../../hooks/useSingleFileInput';
 import { isSafeAvatarUrl } from '../../../lib/utils/isSafeAvatarUrl';
 import { isValidImageFormat } from '../../../lib/utils/isValidImageFormat';
 
@@ -27,6 +28,9 @@ function UserAvatarEditor({ currentUsername, username, setAvatarObj, name, disab
 	const { t } = useTranslation();
 	const useFullNameForDefaultAvatar = useSetting('UI_Use_Name_Avatar');
 	const rotateImages = useSetting('FileUpload_RotateImages');
+	const avatarClassName = useStyle(css`
+		image-orientation: ${rotateImages ? 'from-image' : 'none'};
+	`);
 	const [avatarFromUrl, setAvatarFromUrl] = useState('');
 	const [newAvatarSource, setNewAvatarSource] = useState<string>();
 	const dispatchToastMessage = useToastMessageDispatch();
@@ -108,49 +112,48 @@ function UserAvatarEditor({ currentUsername, username, setAvatarObj, name, disab
 					username={currentUsername || ''}
 					etag={etag}
 					objectFit='contain'
-					style={{
-						imageOrientation: rotateImages ? 'from-image' : 'none',
-					}}
+					className={avatarClassName}
 					onError={() => setAvatarUrlError(t('error-invalid-image-url'))}
 				/>
 				<Box display='flex' flexDirection='column' flexGrow='1' marginInlineStart={4}>
-					<Box display='flex' flexDirection='row' marginBlockStart='none'>
-						<Button square disabled={disabled} marginInline={4} title={t('Accounts_SetDefaultAvatar')} onClick={clickReset}>
+					<Box display='flex' flexDirection='row' marginBlockStart='none' paddingInlineStart={4} gap={8}>
+						<Button square disabled={disabled} title={t('Accounts_SetDefaultAvatar')} onClick={clickReset}>
 							<Avatar url={`/avatar/%40${useFullNameForDefaultAvatar ? name : username}`} />
 						</Button>
-						<IconButton icon='upload' secondary disabled={disabled} title={t('Upload')} marginInline={4} onClick={clickUpload} />
+						<IconButton icon='upload' variant='secondary' disabled={disabled} title={t('Upload')} onClick={clickUpload} />
 						<UserAvatarSuggestions disabled={disabled} onSelectOne={handleSelectSuggestion} />
 					</Box>
-					<Field paddingInlineStart={4} marginBlockStart={12}>
-						<FieldLabel>{t('Use_url_for_avatar')}</FieldLabel>
-						<FieldRow>
-							<TextInput
-								placeholder={t('Use_url_for_avatar')}
-								endAddon={
-									<IconButton
-										icon='permalink'
-										secondary
-										small
-										disabled={!canAddUrl}
-										title={t('Add_URL')}
-										onClick={handleAddUrl}
-										marginBlock={-4}
-										marginInlineEnd={-4}
-									/>
-								}
-								disabled={disabled}
-								value={avatarFromUrl}
-								onChange={handleAvatarFromUrlChange}
-								error={avatarUrlError}
-								onKeyDown={(event): void => {
-									if (event.key === 'Enter') {
-										handleAddUrl();
+					<Box paddingInlineStart={4} marginBlockStart={12}>
+						<Field>
+							<FieldLabel>{t('Use_url_for_avatar')}</FieldLabel>
+							<FieldRow>
+								<TextInput
+									placeholder={t('Use_url_for_avatar')}
+									endAddonFlush
+									endAddon={
+										<IconButton
+											icon='permalink'
+											variant='secondary'
+											size='small'
+											disabled={!canAddUrl}
+											title={t('Add_URL')}
+											onClick={handleAddUrl}
+										/>
 									}
-								}}
-							/>
-						</FieldRow>
-						{avatarUrlError && <FieldError>{avatarUrlError}</FieldError>}
-					</Field>
+									disabled={disabled}
+									value={avatarFromUrl}
+									onChange={handleAvatarFromUrlChange}
+									error={avatarUrlError}
+									onKeyDown={(event): void => {
+										if (event.key === 'Enter') {
+											handleAddUrl();
+										}
+									}}
+								/>
+							</FieldRow>
+							{avatarUrlError && <FieldError>{avatarUrlError}</FieldError>}
+						</Field>
+					</Box>
 				</Box>
 			</Box>
 		</Box>

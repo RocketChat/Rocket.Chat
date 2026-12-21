@@ -8,6 +8,7 @@ import { hasPermissionAsync, hasAllPermissionAsync } from './authorization/hasPe
 import { roomCoordinator } from './rooms/roomCoordinator';
 import { trim } from '../../lib/utils/stringUtils';
 import { readSecondaryPreferred } from '../database/readSecondaryPreferred';
+import { db } from '../database/utils';
 
 export class Spotlight {
 	async fetchRooms(userId, rooms) {
@@ -39,7 +40,7 @@ export class Spotlight {
 			sort: {
 				name: 1,
 			},
-			readPreference: readSecondaryPreferred(Rooms.col.s.db),
+			readPreference: readSecondaryPreferred(db),
 		};
 
 		if (userId == null) {
@@ -182,7 +183,7 @@ export class Spotlight {
 			sort: {
 				[settings.get('UI_Use_Real_Name') ? 'name' : 'username']: 1,
 			},
-			readPreference: readSecondaryPreferred(Users.col.s.db),
+			readPreference: readSecondaryPreferred(db),
 		};
 
 		const room = await Rooms.findOneById(rid, { projection: { ...roomAccessAttributes, _id: 1, t: 1, uids: 1 } });

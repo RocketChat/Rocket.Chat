@@ -2,7 +2,6 @@ import type { IOmnichannelRoom } from '@rocket.chat/core-typings';
 import {
 	Button,
 	Modal,
-	Box,
 	ModalHeader,
 	ModalIcon,
 	ModalTitle,
@@ -68,13 +67,13 @@ const TranscriptModal = ({ email: emailDefault = '', room, onRequest, onSend, on
 	}, [setValue, transcriptRequest]);
 
 	return (
-		<Modal open wrapperFunction={(props) => <Box is='form' onSubmit={handleSubmit(submit)} {...props} />} {...props}>
+		<Modal open onSubmit={handleSubmit(submit)} {...props}>
 			<ModalHeader>
 				<ModalIcon name='mail-arrow-top-right' />
 				<ModalTitle>{t('Transcript')}</ModalTitle>
 				<ModalClose onClick={onCancel} />
 			</ModalHeader>
-			<ModalContent fontScale='p2'>
+			<ModalContent>
 				{!!transcriptRequest && <p>{t('Livechat_transcript_already_requested_warning')}</p>}
 				<FieldGroup>
 					<Field>
@@ -89,7 +88,6 @@ const TranscriptModal = ({ email: emailDefault = '', room, onRequest, onSend, on
 										{...field}
 										disabled={!!emailDefault || !!transcriptRequest}
 										error={errors.email?.message}
-										flexGrow={1}
 										aria-required='true'
 									/>
 								)}
@@ -105,7 +103,7 @@ const TranscriptModal = ({ email: emailDefault = '', room, onRequest, onSend, on
 								control={control}
 								rules={{ required: t('Required_field', { field: t('Subject') }) }}
 								render={({ field }) => (
-									<TextInput {...field} disabled={!!transcriptRequest} error={errors.subject?.message} flexGrow={1} aria-required='true' />
+									<TextInput {...field} disabled={!!transcriptRequest} error={errors.subject?.message} aria-required='true' />
 								)}
 							/>
 						</FieldRow>
@@ -117,17 +115,17 @@ const TranscriptModal = ({ email: emailDefault = '', room, onRequest, onSend, on
 				<ModalFooterControllers>
 					<Button onClick={onCancel}>{t('Cancel')}</Button>
 					{roomOpen && transcriptRequest && (
-						<Button danger onClick={handleDiscard}>
+						<Button variant='danger' onClick={handleDiscard}>
 							{t('Undo_request')}
 						</Button>
 					)}
 					{roomOpen && !transcriptRequest && (
-						<Button disabled={isSubmitting} loading={isSubmitting} primary type='submit'>
+						<Button disabled={isSubmitting} loading={isSubmitting} variant='primary' type='submit'>
 							{t('Request')}
 						</Button>
 					)}
 					{!roomOpen && (
-						<Button disabled={isSubmitting} loading={isSubmitting} primary type='submit'>
+						<Button disabled={isSubmitting} loading={isSubmitting} variant='primary' type='submit'>
 							{t('Send')}
 						</Button>
 					)}

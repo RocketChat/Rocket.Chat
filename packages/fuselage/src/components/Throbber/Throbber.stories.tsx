@@ -1,5 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-webpack5';
-import { action } from 'storybook/actions';
+import type { Meta, StoryObj } from '@storybook/react';
 
 import { PropsVariationSection } from '../../../.storybook/helpers';
 import { Box } from '../Box';
@@ -48,7 +47,7 @@ export const Disabled: Story = {
 
 export const InsideButton: Story = {
 	render: () => (
-		<Button minHeight='x40'>
+		<Button>
 			<Throbber size='x12' />
 		</Button>
 	),
@@ -56,11 +55,11 @@ export const InsideButton: Story = {
 
 export const InsideButtonInheritColor: Story = {
 	render: () => (
-		<Box>
-			<Button primary danger minHeight='x40' marginInlineEnd='5px'>
+		<Box display='flex' gap={4}>
+			<Button variant='primary'>
 				<Throbber size='x12' inheritColor />
 			</Button>
-			<Button primary minHeight='x40'>
+			<Button variant='primary'>
 				<Throbber size='x12' inheritColor />
 			</Button>
 		</Box>
@@ -71,7 +70,7 @@ export const States: Story = {
 	render: () => (
 		<PropsVariationSection
 			component={Throbber}
-			common={{ onClick: action('click') }}
+			common={{}}
 			yAxis={{
 				'default': {},
 				'3 circles + x40': { circleCount: 3, size: 'x40' },
