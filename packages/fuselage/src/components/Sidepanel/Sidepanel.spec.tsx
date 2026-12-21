@@ -5,6 +5,7 @@ import * as stories from './Sidepanel.stories';
 import SidepanelDivider from './SidepanelDivider';
 import SidepanelHeader from './SidepanelHeader';
 import SidepanelList from './SidepanelList';
+import Sidepanel from './Sidepanel';
 import { render } from '../../testing';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
@@ -17,6 +18,19 @@ test.each(testCases)('%s should have no a11y violations', async (_storyname, Sto
 });
 
 describe('[Sidepanel bridges]', () => {
+	it('should render as a Sidebar variation', () => {
+		const { getByRole } = render(<Sidepanel role='navigation' aria-label='Channels' collapsed />);
+
+		expect(getByRole('navigation', { name: 'Channels' })).toHaveClass(
+			'rcx-box',
+			'rcx-box--full',
+			'rcx-sidebar',
+			'rcx-box--animated',
+			'rcx-sidebar--collapsed',
+			'rcx-sidepanel',
+		);
+	});
+
 	it('should render `SidepanelList` as an `ItemGroup` list', () => {
 		const { getByRole } = render(
 			<SidepanelList aria-label='Rooms'>
