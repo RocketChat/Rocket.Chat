@@ -79,10 +79,12 @@ import {
 	AbacAttributesRaw,
 	TwoFactorChallengesRaw,
 	SamlUsedAssertionsRaw,
+	getDb,
 } from '@rocket.chat/models';
 
 import { trash } from './database/trash';
-import { db } from './database/utils';
+
+const db = getDb();
 
 registerModel('IAnalyticsModel', new AnalyticsRaw(db));
 registerModel('IAppLogsModel', new AppsLogsModel(db));

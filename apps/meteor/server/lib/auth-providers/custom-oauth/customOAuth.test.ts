@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IUser, OAuthConfiguration } from '@rocket.chat/core-typings';
-import { mockModel } from '@rocket.chat/models/testing';
+import { mockDatabase, mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import { OAuth2 } from 'oauth';
 import sinon from 'sinon';
@@ -91,7 +91,7 @@ async function setup() {
 	mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts: accounts } });
 	mock.module('@rocket.chat/logger', { exports: { Logger: sinon.stub().callsFake(() => ({ debug: sinon.stub() })) } });
 	mockModel('Users', users);
-	mock.module('../../../database/utils', { exports: { client: { startSession } } });
+	mockDatabase({ client: { startSession } });
 	mock.module('../../../settings/cached', { exports: { settings } });
 	mock.module('../../../settings', { exports: { settings } });
 	mock.module('../../callbacks', { exports: { callbacks: { run: runCallback } } });

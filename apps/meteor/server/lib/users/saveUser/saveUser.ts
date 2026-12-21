@@ -3,10 +3,9 @@ import { ClientSafeError, Presence, StatusVisibility } from '@rocket.chat/core-s
 import { isUserFederated, UserStatus } from '@rocket.chat/core-typings';
 import type { IUser, IRole, IUserSettings, RequiredField } from '@rocket.chat/core-typings';
 import type { Updater } from '@rocket.chat/model-typings';
-import { Users } from '@rocket.chat/models';
+import { onceTransactionCommitedSuccessfully, Users, wrapInSessionTransaction } from '@rocket.chat/models';
 import type { ClientSession } from 'mongodb';
 
-import { wrapInSessionTransaction, onceTransactionCommitedSuccessfully } from '../../../database/utils';
 import type { UserChangedAuditStore } from '../../auditServerEvents/userChanged';
 import { generatePassword } from '../../auth/generatePassword';
 import { passwordPolicy } from '../../auth/passwordPolicy';
