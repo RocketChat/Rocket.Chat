@@ -747,6 +747,36 @@ describe('createSearchIndexScheduler', () => {
 			scheduler.stop();
 		});
 
+		it.each([
+			['chosen again', { absent: true }, false],
+			['joined again', undefined, true],
+		])('indexes every message of a room that is %s, also when the rooms are read during its removal', async (_case, options, leaves) => {
+			const rooms = [{ rid: 'recent', lastActivityAt: NOW }];
+			const { scheduler, backend, removeRoom, indexed } = await setup({ rooms, messagesPerRoom: 5 });
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(60_000);
+			indexed.clear();
+			const [room] = rooms;
+			if (leaves) rooms.length = 0;
+			removeRoom.mockImplementationOnce(async (rid) => {
+				await new Promise((resolve) => setTimeout(resolve, 5000));
+				await backend.removeRoom(rid);
+			});
+
+			const removed = scheduler.removeRoom('recent', options);
+			await jest.advanceTimersByTimeAsync(1000);
+			scheduler.noteRoomActivity();
+			if (leaves) rooms.push(room);
+			await jest.advanceTimersByTimeAsync(1000);
+			scheduler.noteRoomActivity();
+			await jest.advanceTimersByTimeAsync(60_000);
+			await removed;
+
+			expect(indexed.size).toBe(5);
+			expect(await backend.getRoomState('recent')).toMatchObject({ backfillDone: true });
+			await scheduler.stop();
+		});
+
 		it('only catches up a room that keeps its rows with encryption off: its deletes leave the index, and it gets no backfill', async () => {
 			const rooms = [{ rid: 'plain', lastActivityAt: NOW, catchUpOnly: true as const }];
 			const { scheduler, backend, server, indexed, requests } = await setup({ rooms, messagesPerRoom: 5 });

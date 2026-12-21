@@ -214,6 +214,8 @@ export const createSearchIndexScheduler = ({
 	const seenActivity = new Map<string, number>();
 	/** Removed rooms that were then absent from the room list: when one comes back, the user joined it again. */
 	const absentAfterRemoval = new Set<string>();
+	/** Rooms whose rows are not removed yet: they do not come back before that, as the removal also takes new rows and the state. */
+	const removing = new Set<string>();
 	const activityPending = new Map<string, number>();
 	/** Rooms whose catch-up a reconnect asked for in the activity queue: the rooms are not caught up until it runs. */
 	const reconnectCatchUp = new Set<string>();
@@ -322,6 +324,7 @@ export const createSearchIndexScheduler = ({
 		const listed = getRooms();
 		const present = new Set(listed.map(({ rid }) => rid));
 		for (const rid of removedRooms) {
+			if (removing.has(rid) && present.has(rid)) continue;
 			if (!present.has(rid)) {
 				absentAfterRemoval.add(rid);
 			} else if (absentAfterRemoval.has(rid)) {
@@ -428,6 +431,16 @@ export const createSearchIndexScheduler = ({
 		return result.rateLimit;
 	};
 
+	const removeRoomWhenIdle = async (rid: string, options?: { absent?: boolean }) => {
+		removing.add(rid);
+		try {
+			await inFlight;
+			await removeRoom(rid, options);
+		} finally {
+			removing.delete(rid);
+		}
+	};
+
 	const removeRoom = async (rid: string, { absent = false }: { absent?: boolean } = {}) => {
 		removedRooms.add(rid);
 		catchUpPending.delete(rid);
@@ -477,7 +490,7 @@ export const createSearchIndexScheduler = ({
 				return 0;
 			}
 			if (failure.kind === 'room-gone') {
-				await removeRoom(job.rid);
+				await removeRoomWhenIdle(job.rid);
 			} else {
 				onError(error);
 				skippedRooms.add(job.rid);
@@ -660,8 +673,7 @@ export const createSearchIndexScheduler = ({
 			removedRooms.add(rid);
 			keyArrived.delete(rid);
 			if (retryJob?.rid === rid) retryJob = undefined;
-			await inFlight;
-			await removeRoom(rid, options);
+			await removeRoomWhenIdle(rid, options);
 			// The room can be listed again while its rows went: it does not wait for the next refresh.
 			if (started) {
 				refreshRooms();
