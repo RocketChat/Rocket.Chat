@@ -43,6 +43,7 @@ import type { FederatedSignals } from './useFederatedSignals.js';
 import { useLiveKitTransport } from './useLiveKitTransport.js';
 import { useNoiseSuppression } from './useNoiseSuppression.js';
 import { useRemoteSFUParticipants } from './useRemoteSFUParticipants.js';
+import { useRemoteSpeakerSync } from './useRemoteSpeakerSync.js';
 import { useSendResolution } from './useSendResolution.js';
 import { useSpeakingWhileMuted } from './useSpeakingWhileMuted.js';
 import { useVideoQuality } from './useVideoQuality.js';
@@ -57,7 +58,6 @@ export type LiveKitCallProviderProps = {
 	onEnded: () => void;
 	/** Where the workspace serves RNNoise's worklet and WebAssembly from. */
 	rnnoiseBaseUrl: string;
-	/** Who is who in a federated call, whose participants go by their membership's LiveKit identity rather than their user id. */
 	roster?: CallRoster;
 	/** The other homeservers' SFUs a federated call watches, where the members they host publish. */
 	remoteSFUs?: readonly RemoteSFUConnection[];
@@ -71,6 +71,22 @@ const NO_REMOTE_SFUS: readonly RemoteSFUConnection[] = [];
 /** Names the reader in the call: their user id, or their identity on the SFU until the user is known. */
 const selfIdOf = (user: ReturnType<typeof useUser>, localParticipant: Pick<Participant, 'identity'>) =>
 	user?._id || localParticipant.identity;
+
+type PersonOf = (sfu: CallSFU, participant: Pick<Participant, 'identity' | 'name'>) => CallPerson | undefined;
+
+const isPerson = (personOf: PersonOf, sfu: CallSFU, participant: RemoteParticipant) =>
+	!isAgentParticipant(participant) && Boolean(personOf(sfu, participant));
+
+/** A participant seen on an SFU as the person they are, with the identity a request meant for them has to name. */
+const seenAs = (
+	personOf: PersonOf,
+	sfu: CallSFU,
+	participant: Parameters<typeof toPersonInfo>[0],
+	tracks: Parameters<typeof toPersonInfo>[1],
+): { person: CallPerson; info: RemoteParticipantInfo; identity: string } | undefined => {
+	const person = personOf(sfu, participant);
+	return person && { person, info: toPersonInfo(participant, tracks, person), identity: participant.identity };
+};
 
 /** New arrivals are announced only while each face in the call still matters. */
 const JOIN_CHIME_MAX_PARTICIPANTS = 6;
@@ -204,21 +220,17 @@ export const LiveKitCallProvider = ({
 	// Each person with the identity they are seen under, which is the one a request meant for them has to name.
 	const { remoteParticipants, identities } = useMemo(() => {
 		const ownTracks = { camera: remoteCameraTracks, screen: remoteScreenTracks, microphone: remoteAudioTracks };
-		const people: RemoteParticipantInfo[] = [];
-		const identityByPerson = new Map<string, string>();
+		const seen = [
+			...remotes.map((participant) => seenAs(personOf, OWN_SFU, participant, ownTracks)),
+			...remoteSFUParticipants.map(({ connection, participant }) =>
+				seenAs(personOf, connection.sfu, participant, subscribedTracksOf(participant)),
+			),
+		].filter((entry) => entry !== undefined);
 
-		const add = (sfu: CallSFU, participant: Parameters<typeof toPersonInfo>[0], tracks: Parameters<typeof toPersonInfo>[1]) => {
-			const person = personOf(sfu, participant);
-			if (person) {
-				people.push(toPersonInfo(participant, tracks, person));
-				identityByPerson.set(person.id, participant.identity);
-			}
+		return {
+			remoteParticipants: seen.map(({ info }) => info),
+			identities: new Map(seen.map(({ person, identity }) => [person.id, identity])),
 		};
-
-		remotes.forEach((participant) => add(OWN_SFU, participant, ownTracks));
-		remoteSFUParticipants.forEach(({ connection, participant }) => add(connection.sfu, participant, subscribedTracksOf(participant)));
-
-		return { remoteParticipants: people, identities: identityByPerson };
 	}, [remotes, remoteSFUParticipants, remoteCameraTracks, remoteScreenTracks, remoteAudioTracks, personOf]);
 
 	const localScreenPub = localParticipant.getTrackPublication(Track.Source.ScreenShare);
@@ -251,15 +263,12 @@ export const LiveKitCallProvider = ({
 	const connections = useMemo((): CallConnection[] => [{ sfu: OWN_SFU, room }, ...remoteSFUs], [room, remoteSFUs]);
 
 	useEffect(() => {
-		const isPerson = (sfu: CallSFU, participant: RemoteParticipant) =>
-			!isAgentParticipant(participant) && Boolean(personOf(sfu, participant));
-
 		const stops = connections.map(({ sfu, room: connectionRoom }) => {
 			const onConnect = (participant: RemoteParticipant) => {
-				if (!isPerson(sfu, participant)) return;
+				if (!isPerson(personOf, sfu, participant)) return;
 				// People only, the reader included, so the chime sounds while the call grows to six and is silent from the seventh.
 				const people = connections.reduce(
-					(count, other) => count + [...other.room.remoteParticipants.values()].filter((p) => isPerson(other.sfu, p)).length,
+					(count, other) => count + [...other.room.remoteParticipants.values()].filter((p) => isPerson(personOf, other.sfu, p)).length,
 					1,
 				);
 				if (people <= JOIN_CHIME_MAX_PARTICIPANTS) {
@@ -308,19 +317,7 @@ export const LiveKitCallProvider = ({
 		onError: onToggleError,
 	});
 
-	// What the other SFUs carry plays through the speaker the call is on. One switch at a time per room, in the order
-	// asked, as on the call's own room: a slow switch finishing last would leave that room on an older speaker.
-	const speakerId = deviceSelection.selectedIds.audiooutput;
-	const [remoteSpeakerSwitches] = useState(() => new WeakMap<Room, Promise<unknown>>());
-	useEffect(() => {
-		if (!speakerId) return;
-		remoteSFUs.forEach(({ room: remoteRoom }) => {
-			const next = (remoteSpeakerSwitches.get(remoteRoom) ?? Promise.resolve())
-				.then(() => remoteRoom.switchActiveDevice('audiooutput', speakerId))
-				.catch((err: unknown) => console.warn('audiooutput switch failed', err));
-			remoteSpeakerSwitches.set(remoteRoom, next);
-		});
-	}, [remoteSFUs, speakerId, remoteSpeakerSwitches]);
+	useRemoteSpeakerSync(remoteSFUs, deviceSelection.selectedIds.audiooutput);
 
 	const speakingWhileMuted = useSpeakingWhileMuted(connected && !micEnabled, playMutedReminder, deviceSelection.selectedIds.audioinput);
 
