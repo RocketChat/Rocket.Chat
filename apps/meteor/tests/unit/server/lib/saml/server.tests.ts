@@ -44,8 +44,8 @@ import {
 	makeLogoutResponseEnvelope,
 	makeSignedLoginResponse,
 } from './helpers';
-import { SAMLUtils } from '../../../../../server/lib/saml/lib/Utils';
 import type { SAML as SAMLClass } from '../../../../../server/lib/saml/lib/SAML';
+import { SAMLUtils } from '../../../../../server/lib/saml/lib/Utils';
 import { AuthorizeRequest } from '../../../../../server/lib/saml/lib/generators/AuthorizeRequest';
 import { LogoutRequest } from '../../../../../server/lib/saml/lib/generators/LogoutRequest';
 import { LogoutResponse } from '../../../../../server/lib/saml/lib/generators/LogoutResponse';
