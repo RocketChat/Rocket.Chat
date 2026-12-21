@@ -33,7 +33,7 @@ it('should be displayed if contact is unknown', async () => {
 	);
 
 	await waitFor(() => expect(getContactMockFn).toHaveBeenCalled());
-	expect(screen.getByText('Unknown_contact_callout_description')).toBeVisible();
+	expect(await screen.findByText('Unknown_contact_callout_description')).toBeVisible();
 	expect(screen.getByRole('button', { name: 'Add_contact' })).toBeVisible();
 	expect(screen.getByRole('button', { name: 'Block' })).toBeVisible();
 	expect(screen.getByRole('button', { name: 'Dismiss' })).toBeVisible();
@@ -66,7 +66,7 @@ it('should hide callout on dismiss', async () => {
 	);
 
 	await waitFor(() => expect(getContactMockFn).toHaveBeenCalled());
-	expect(screen.getByText('Unknown_contact_callout_description')).toBeVisible();
+	expect(await screen.findByText('Unknown_contact_callout_description')).toBeVisible();
 
 	const btnDismiss = screen.getByRole('button', { name: 'Dismiss' });
 	await userEvent.click(btnDismiss);
