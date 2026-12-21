@@ -21,4 +21,4 @@ export const getDb = (): Db => getDatabase().db;
 export const getMongoClient = (): MongoClient => getDatabase().client;
 
 export const readSecondaryPreferred = (): ReadPreferenceLike =>
-	new ReadPreference(ReadPreference.SECONDARY_PREFERRED, database?.db.readPreference?.tags);
+	new ReadPreference(ReadPreference.SECONDARY_PREFERRED, getDb().readPreference?.tags);
