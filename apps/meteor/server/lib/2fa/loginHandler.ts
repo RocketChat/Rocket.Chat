@@ -27,7 +27,8 @@ callbacks.add(
 			return login;
 		}
 
-		const { totp } = getLoginOptions(login) ?? {};
+		const options = getLoginOptions(login);
+		const totp = options && 'totp' in options ? options.totp : undefined;
 
 		await checkCodeForUser({
 			user: login.user,
