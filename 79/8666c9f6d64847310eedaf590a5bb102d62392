@@ -1,0 +1,25 @@
+ee/packages/xmpp-server/docs/intents/interop-certification.md
+  s_315dbb8d7f368e::t_96eb0962792875 20
+  s_315dbb8d7f368e::t_1b67e4ee2df799 36-37,48-49
+  s_315dbb8d7f368e::t_b6180e2fd1f77b 1,7,16,25-29,41-42,60-61,63-67,85-86
+  s_315dbb8d7f368e::t_db50773d931caa 23-24
+  s_315dbb8d7f368e::t_68010afa140a7f 50-51
+  s_315dbb8d7f368e::t_b10582a1f1c7b8 52-53
+  s_315dbb8d7f368e::t_8f8a34e84c4990 9-15,21-22,33-34,38-40,43-44,54-57,62,72-77,80-81,88-89,94-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "798666c9f6d64847310eedaf590a5bb102d62392",
+  "prompts": {},
+  "sessions": {
+    "s_315dbb8d7f368e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee9d7cf6-3d33-4439-b300-d1173b2ca004",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": null
+    }
+  }
+}
