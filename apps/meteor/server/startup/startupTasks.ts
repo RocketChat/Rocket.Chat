@@ -1,4 +1,3 @@
-import { addUiKitRateLimiter } from '../../ee/server/api/apps/uikit';
 import { configureOutlookCalendar } from '../../ee/server/configuration/exchange';
 import { configureLdapEnterprise } from '../../ee/server/configuration/ldap';
 import { configureVideoConferenceEnterprise } from '../../ee/server/configuration/videoConference';
@@ -48,7 +47,6 @@ export const runStartupTasks = async (): Promise<void> => {
 	await reportServerRunning();
 	void AutoTransferChatScheduler.init();
 	void AutoCloseOnHoldScheduler.init();
-	addUiKitRateLimiter();
 	await syncSettingsWithLicense();
 	await configureLdapEnterprise();
 	await configureOutlookCalendar();

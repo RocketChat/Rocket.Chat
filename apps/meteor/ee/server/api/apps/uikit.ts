@@ -7,13 +7,13 @@ import bodyParser from 'body-parser';
 import cors from 'cors';
 import type { Request, Response } from 'express';
 import express from 'express';
-import rateLimit from 'express-rate-limit';
 
 import { authenticationMiddleware } from '../../../../server/api/v1/middlewares/authentication';
 import { nodeLoggerMiddleware } from '../../../../server/api/v1/middlewares/logger';
 import { httpApp } from '../../../../server/lib/http/httpServer';
 import { isComposerInteractionAllowed } from '../../../../server/lib/uikit/composerInteractions';
 import { confirmViewFiles } from '../../../../server/lib/uikit/confirmViewFiles';
+import { uiKitInteractionRateLimiter } from '../../../../server/lib/uikit/interactionRateLimiter';
 import { viewSubmitAnswer, withDefaultCloseTarget } from '../../../../server/lib/uikit/interactionResponses';
 import { recordInteractionView, withRecordedView } from '../../../../server/lib/uikit/recordedViews';
 import { reportInvalidInteractionBlocks } from '../../../../server/lib/uikit/reportInvalidBlocks';
@@ -53,19 +53,6 @@ const unauthorized = (res: Response): unknown =>
 		message: 'You must be logged in to do this.',
 	});
 
-export const addUiKitRateLimiter = (): void => {
-	// use specific rate limit of 600 (which is 60 times the default limits) requests per minute (around 10/second)
-	const apiLimiter = rateLimit({
-		windowMs: settings.get('API_Enable_Rate_Limiter_Limit_Time_Default'),
-		max: settings.get<number>('API_Enable_Rate_Limiter_Limit_Calls_Default') * 60,
-		skip: () =>
-			settings.get('API_Enable_Rate_Limiter') !== true ||
-			(process.env.NODE_ENV === 'development' && settings.get('API_Enable_Rate_Limiter_Dev') !== true),
-	});
-
-	router.use(apiLimiter);
-};
-
 router.use(authenticationMiddleware({ rejectUnauthorized: false }));
 
 router.use(async (req: Request, res, next) => {
@@ -81,6 +68,8 @@ router.use(async (req: Request, res, next) => {
 
 	next();
 });
+
+router.use(uiKitInteractionRateLimiter);
 
 const corsOptions: cors.CorsOptions = {
 	origin: (origin, callback) => {

@@ -15,6 +15,8 @@ const recordInteractionView = sinon.stub();
 const isComposerInteractionAllowed = sinon.stub();
 const coreApp = { isRegistered: sinon.stub(), blockAction: sinon.stub(), viewSubmit: sinon.stub(), viewClosed: sinon.stub() };
 const routerPosts: ((req: unknown, res: unknown, next: () => void) => Promise<void>)[] = [];
+const routerStack: { use?: (req: unknown, res: unknown, next: () => void) => unknown; post?: (typeof routerPosts)[number] }[] = [];
+const settingsGet = sinon.stub();
 
 const convertToApp = sinon.stub();
 const convertMessageById = sinon.stub();
@@ -30,7 +32,7 @@ const appMessage = { id: 'message-id' };
 const appRoom = { id: 'room-id' };
 
 const buildRes = () => {
-	const res = { send: sinon.stub(), status: sinon.stub() };
+	const res = { send: sinon.stub(), status: sinon.stub(), setHeader: sinon.stub(), headersSent: false };
 	res.status.returns(res);
 	return res;
 };
@@ -43,13 +45,21 @@ describe('AppUIKitInteractionApi routeHandler', () => {
 		mock.module('express', {
 			exports: {
 				default: Object.assign(() => ({ disable: sinon.stub(), use: sinon.stub() }), {
-					Router: () => ({ use: sinon.stub(), post: (_path: string, handler: (typeof routerPosts)[number]) => routerPosts.push(handler) }),
+					Router: () => ({
+						use: (handler: NonNullable<(typeof routerStack)[number]['use']>) => routerStack.push({ use: handler }),
+						post: (_path: string, handler: (typeof routerPosts)[number]) => {
+							routerPosts.push(handler);
+							routerStack.push({ post: handler });
+						},
+					}),
 				}),
 			},
 		});
 		mock.module('@rocket.chat/http-router', { exports: { nodeHandler: () => () => undefined } });
 		mock.module('@rocket.chat/logger', { exports: { Logger: class {} } });
-		mock.module('../../../../server/api/v1/middlewares/authentication', { exports: { authenticationMiddleware: () => () => undefined } });
+		mock.module('../../../../server/api/v1/middlewares/authentication', {
+			exports: { authenticationMiddleware: () => (_req: unknown, _res: unknown, next: () => void) => next() },
+		});
 		mock.module('../../../../server/api/v1/middlewares/logger', { exports: { nodeLoggerMiddleware: () => () => undefined } });
 		mock.module('../../../../server/lib/http/httpServer', { exports: { httpApp: { use: sinon.stub() } } });
 		mock.module('../../../../server/lib/uikit/composerInteractions', { exports: { isComposerInteractionAllowed } });
@@ -61,7 +71,7 @@ describe('AppUIKitInteractionApi routeHandler', () => {
 		mock.module('../../../../server/lib/uikit/reportInvalidBlocks', {
 			exports: { reportInvalidInteractionBlocks: sinon.stub().returns(false) },
 		});
-		mock.module('../../../../server/settings', { exports: { settings: { watch: sinon.stub(), get: sinon.stub() } } });
+		mock.module('../../../../server/settings', { exports: { settings: { watch: sinon.stub(), get: settingsGet } } });
 		mock.module('../../lib/apps/orchestrator', { exports: { Apps: {} } });
 		({ AppUIKitInteractionApi } = await import('./uikit'));
 	});
@@ -102,6 +112,64 @@ describe('AppUIKitInteractionApi routeHandler', () => {
 
 		api = new AppUIKitInteractionApi(orch);
 		res = buildRes();
+	});
+
+	describe('rate limit', () => {
+		const settingValues: Record<string, unknown> = {
+			API_Enable_Rate_Limiter: true,
+			API_Enable_Rate_Limiter_Limit_Time_Default: 60000,
+			API_Enable_Rate_Limiter_Limit_Calls_Default: 1,
+		};
+
+		// Runs a request through the router the way express does, in registration order.
+		const through = async (req: object, response: ReturnType<typeof buildRes>) => {
+			for (const layer of routerStack) {
+				if (layer.use) {
+					let passed = false;
+					await layer.use(req, response, () => {
+						passed = true;
+					});
+					await new Promise((resolve) => setImmediate(resolve));
+					if (!passed) {
+						return;
+					}
+				} else if (layer.post) {
+					await layer.post(req, response, () => undefined);
+					return;
+				}
+			}
+		};
+
+		it('should answer 429 to a core app request once the user is over the limit', async () => {
+			settingsGet.callsFake((key: string) => settingValues[key]);
+			coreApp.isRegistered.resolves(true);
+			coreApp.blockAction.resolves(undefined);
+			const request = () => ({
+				params: { id: 'app-id' },
+				user: reqUser,
+				headers: {},
+				ip: '127.0.0.1',
+				app: { get: () => undefined },
+				body: {
+					type: 'blockAction',
+					actionId: 'a',
+					triggerId: 't',
+					payload: {},
+					container: { type: 'message', id: 'm' },
+					mid: 'm',
+					rid: 'r',
+				},
+			});
+
+			for (let i = 0; i < 60; i++) {
+				await through(request(), buildRes());
+			}
+			const limited = buildRes();
+			await through(request(), limited);
+
+			expect(coreApp.blockAction.callCount).to.equal(60);
+			expect(limited.status.calledWith(429)).to.equal(true);
+		});
 	});
 
 	describe('composer interactions', () => {
