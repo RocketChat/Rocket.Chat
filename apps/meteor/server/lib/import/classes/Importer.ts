@@ -105,7 +105,7 @@ export class Importer {
 		await this.updateProgress(ProgressStep.IMPORTING_STARTED);
 		this.reloadCount();
 		const started = Date.now();
-		const importedChannelIds = new Set<string>();
+		const selectedChannelIds = new Set<string>();
 
 		const beforeImportFn = async ({ data, dataType: type }: IImportRecord) => {
 			if (this.importRecord.valid === false) {
@@ -115,7 +115,7 @@ export class Importer {
 
 			switch (type) {
 				case 'message':
-					if ('rid' in data && importedChannelIds.has(data.rid)) {
+					if (importSelection.channels?.all || ('rid' in data && selectedChannelIds.has(data.rid))) {
 						return true;
 					}
 
@@ -133,7 +133,15 @@ export class Importer {
 					const channelData = data as IImportChannel;
 
 					const id = channelData.t === 'd' ? '__directMessages__' : channelData.importIds[0];
-					return importSelection.channels.list?.includes(id);
+					if (!importSelection.channels.list.includes(id)) {
+						return false;
+					}
+
+					// Selected messages still need room lookup and error reporting if channel conversion fails.
+					for (const importId of channelData.importIds) {
+						selectedChannelIds.add(importId);
+					}
+					return true;
 				}
 				case 'user': {
 					if (importSelection.users?.all) {
@@ -164,18 +172,12 @@ export class Importer {
 			}
 		};
 
-		const afterImportFn = async ({ dataType, data }: IImportRecord) => {
+		const afterImportFn = async () => {
 			await this.addCountCompleted(1);
 
 			if (this.importRecord.valid === false) {
 				this.converter.abort();
 				throw new Error('The import operation is no longer valid.');
-			}
-
-			if (dataType === 'channel' && 'importIds' in data) {
-				for (const id of data.importIds) {
-					importedChannelIds.add(id);
-				}
 			}
 		};
 

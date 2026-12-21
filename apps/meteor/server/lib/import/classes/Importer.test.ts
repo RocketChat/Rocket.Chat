@@ -147,18 +147,41 @@ describe('Importer', () => {
 		expect(second.getProgress().count.completed).to.equal(4);
 	});
 
-	it('should skip messages when the selected channel fails to import', async () => {
-		const importer = await createImporter({ channels: [channel('general')] });
+	it('should still attempt messages for a selected existing channel when its update fails', async () => {
+		const channels = [channel('general'), channel('random')];
+		await runImport(await createImporter({ channels }), { channels: { all: true } });
+		const previousCount = imported.length;
+		const importer = await createImporter({ channels });
+		await importer.converter.addMessage({ msg: 'unchecked', rid: 'random', u: { _id: 'alice' }, ts: new Date() });
 		onRecordImported = (id) => {
 			if (id === 'general') {
-				throw new Error('Channel import failed');
+				throw new Error('Channel update failed');
 			}
 		};
 
-		await runImport(importer, { channels: { all: true } });
+		await runImport(importer, { channels: { list: ['general'] } });
 
-		expect(imported).to.deep.equal(['general']);
-		expect(importer.getProgress().step).to.equal(ProgressStep.DONE);
+		expect(imported.slice(previousCount)).to.deep.equal(['general', 'hello', 'bye']);
+		expect(importer.getProgress().count.completed).to.equal(4);
+	});
+
+	[{ all: true }, { list: ['general'] }].forEach((channels) => {
+		it(`should record message errors when a selected channel fails without a mapping for ${JSON.stringify(channels)}`, async () => {
+			const importer = await createImporter({ channels: [channel('general')] });
+			const saveError = sinon.spy(importer.converter._messageConverter, 'saveError');
+			onRecordImported = (id) => {
+				throw new Error(id === 'general' ? 'Channel import failed' : 'importer-message-unknown-room');
+			};
+
+			await runImport(importer, { channels });
+
+			expect(saveError.callCount).to.equal(2);
+			expect(saveError.getCalls().map(({ args }) => args[1].message)).to.deep.equal([
+				'importer-message-unknown-room',
+				'importer-message-unknown-room',
+			]);
+			expect(importer.getProgress().count.completed).to.equal(3);
+		});
 	});
 
 	[
