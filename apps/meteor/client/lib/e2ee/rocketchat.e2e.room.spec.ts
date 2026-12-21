@@ -286,3 +286,87 @@ describe('E2ERoom.decryptSubscription', () => {
 		expect(Subscriptions.state.get('subscription-1')).toBeUndefined();
 	});
 });
+
+describe('E2ERoom.decrypt', () => {
+	const encrypted = { algorithm: 'rc.v2.aes-sha2', kid: 'kid', iv: 'AAAAAAAAAAAAAAAAAAAAAA==', ciphertext: 'AAAA' } as const;
+
+	const roomDecrypting = (payload: unknown) => {
+		(Aes.decrypt as jest.Mock).mockResolvedValue(JSON.stringify(payload));
+		const room = makeRoom();
+		room.groupSessionKey = { algorithm: { name: 'AES-GCM' }, extractable: false, type: 'secret', usages: [] } as unknown as Aes.Key;
+		return room;
+	};
+
+	const forged = { _id: 'forged-id', rid: 'other-room', u: { _id: 'victim', username: 'victim' }, ts: { $date: 1 }, t: 'uj', tmid: 'x' };
+
+	beforeEach(() => jest.clearAllMocks());
+
+	it('drops server-controlled fields from the decrypted payload', async () => {
+		const room = roomDecrypting({ msg: 'hi', ...forged });
+
+		expect(await room.decrypt(encrypted)).toEqual({ msg: 'hi' });
+	});
+
+	it('keeps msg, attachments, files and file', async () => {
+		const content = { msg: 'hi', attachments: [{ title: 'a' }], files: [{ _id: 'f', name: 'n' }], file: { _id: 'f', name: 'n' } };
+		const room = roomDecrypting({ ...content, ...forged });
+
+		expect(await room.decrypt(encrypted)).toEqual(content);
+	});
+
+	it('maps the old text field to msg', async () => {
+		const room = roomDecrypting({ text: 'old', ...forged });
+
+		expect(await room.decrypt(encrypted)).toEqual({ msg: 'old' });
+	});
+
+	it('leaves the envelope intact when decrypting message content', async () => {
+		const room = roomDecrypting({ msg: 'hi', ...forged });
+		const envelope = { _id: 'm1', rid: 'room-1', u: { _id: 'u1', username: 'alice' }, ts: new Date(0), t: 'e2e', content: encrypted };
+
+		const result = await room.decryptMessage({ ...envelope, e2e: 'pending' } as any);
+
+		expect(result).toMatchObject({ _id: 'm1', rid: 'room-1', u: envelope.u, ts: envelope.ts, t: 'e2e', msg: 'hi', e2e: 'done' });
+	});
+
+	it('keeps the upload content and drops forged identity fields of an upload record', async () => {
+		const upload = {
+			type: 'image/png',
+			typeGroup: 'image',
+			name: 'cat.png',
+			encryption: { key: { k: 'key' }, iv: 'iv' },
+			hashes: { sha256: 'hash' },
+		};
+		const room = roomDecrypting({ ...upload, ...forged, path: '/evil', url: '/evil' });
+		const record = { _id: 'f1', rid: 'room-1', path: '/real', content: encrypted };
+
+		expect(await room.decryptContent(record as any)).toEqual({ _id: 'f1', rid: 'room-1', path: '/real', content: encrypted, ...upload });
+	});
+
+	it('drops message fields with an unexpected shape', async () => {
+		const room = roomDecrypting({ msg: { match: 1 }, attachments: 'x', files: {}, file: [] });
+
+		expect(await room.decrypt(encrypted)).toEqual({});
+	});
+
+	it('drops upload fields with an unexpected shape', async () => {
+		const room = roomDecrypting({ type: 1, typeGroup: {}, name: [], encryption: 'k', hashes: [] });
+
+		expect(await room.decrypt(encrypted, 'upload')).toEqual({});
+	});
+
+	it('does not apply message fields to an upload', async () => {
+		const room = roomDecrypting({ msg: 'hi', name: 'a' });
+
+		expect(await room.decrypt(encrypted, 'upload')).toEqual({ name: 'a' });
+	});
+
+	it('keeps the envelope and applies msg in the old-format payload', async () => {
+		const room = roomDecrypting({ msg: 'hi', ...forged });
+		const message = { _id: 'm1', rid: 'room-1', u: { _id: 'u1' }, t: 'e2e', msg: `kidkidkidkid${'A'.repeat(24)}` };
+
+		const result = await room.decryptMessage(message as any);
+
+		expect(result).toMatchObject({ _id: 'm1', rid: 'room-1', u: { _id: 'u1' }, t: 'e2e', msg: 'hi' });
+	});
+});
