@@ -29,6 +29,6 @@ describe('CustomRegenerator', () => {
 	it('should keep the message of a Meteor error built from a code and a reason', () => {
 		const restored = roundTrip(new ClientSafeError('error-not-allowed', 'Not allowed'));
 
-		expect(restored).toMatchObject({ message: 'Not allowed [error-not-allowed]', reason: 'Not allowed' });
+		expect(restored).toMatchObject({ message: 'Not allowed [error-not-allowed]', error: 'error-not-allowed', reason: 'Not allowed' });
 	});
 });
