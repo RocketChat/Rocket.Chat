@@ -211,8 +211,9 @@ router.post('/:id', async (req: UiKitUserInteractionRequest, res, next) => {
 				throw new Error('Type not supported');
 		}
 	} catch (e) {
-		const error = e instanceof Error ? e.message : e;
-		res.status(500).send({ error });
+		// What a core app throws is for the log: the client only shows a generic error.
+		logger.error({ msg: 'Core app interaction failed', appId, err: e });
+		res.status(500).send({ error: 'Internal Server Error' });
 	}
 });
 

@@ -17,6 +17,7 @@ const coreApp = { isRegistered: sinon.stub(), blockAction: sinon.stub(), viewSub
 const routerPosts: ((req: unknown, res: unknown, next: () => void) => Promise<void>)[] = [];
 const routerStack: { use?: (req: unknown, res: unknown, next: () => void) => unknown; post?: (typeof routerPosts)[number] }[] = [];
 const settingsGet = sinon.stub();
+const loggerError = sinon.stub();
 
 const convertToApp = sinon.stub();
 const convertMessageById = sinon.stub();
@@ -56,7 +57,13 @@ describe('AppUIKitInteractionApi routeHandler', () => {
 			},
 		});
 		mock.module('@rocket.chat/http-router', { exports: { nodeHandler: () => () => undefined } });
-		mock.module('@rocket.chat/logger', { exports: { Logger: class {} } });
+		mock.module('@rocket.chat/logger', {
+			exports: {
+				Logger: class {
+					error = loggerError;
+				},
+			},
+		});
 		mock.module('../../../../server/api/v1/middlewares/authentication', {
 			exports: { authenticationMiddleware: () => (_req: unknown, _res: unknown, next: () => void) => next() },
 		});
@@ -274,6 +281,36 @@ describe('AppUIKitInteractionApi routeHandler', () => {
 				});
 			});
 		}
+	});
+
+	describe('a core app that fails', () => {
+		it('should log the error and answer a generic one, not the message it threw', async () => {
+			coreApp.isRegistered.resolves(true);
+			coreApp.blockAction.rejects(new Error('database password is hunter2'));
+			const response = buildRes();
+
+			await routerPosts[0](
+				{
+					params: { id: 'app-id' },
+					user: reqUser,
+					body: {
+						type: 'blockAction',
+						actionId: 'a',
+						triggerId: 't',
+						payload: {},
+						container: { type: 'message', id: 'm' },
+						mid: 'm',
+						rid: 'r',
+					},
+				},
+				response,
+				sinon.stub(),
+			);
+
+			expect(response.status.calledWith(500)).to.equal(true);
+			expect(response.send.calledOnceWithExactly({ error: 'Internal Server Error' })).to.equal(true);
+			expect(loggerError.calledOnce).to.equal(true);
+		});
 	});
 
 	describe('blockAction', () => {
