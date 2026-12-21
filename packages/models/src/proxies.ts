@@ -13,6 +13,7 @@ import type {
 	IExportOperationsModel,
 	IFederationKeysModel,
 	IMatrixRTCMembershipsModel,
+	IMatrixRTCOpenIdTokensModel,
 	IInstanceStatusModel,
 	IIntegrationHistoryModel,
 	IIntegrationsModel,
@@ -107,6 +108,7 @@ export const EmojiCustom = proxify<IEmojiCustomModel>('IEmojiCustomModel');
 export const ExportOperations = proxify<IExportOperationsModel>('IExportOperationsModel');
 export const FederationKeys = proxify<IFederationKeysModel>('IFederationKeysModel');
 export const MatrixRTCMemberships = proxify<IMatrixRTCMembershipsModel>('IMatrixRTCMembershipsModel');
+export const MatrixRTCOpenIdTokens = proxify<IMatrixRTCOpenIdTokensModel>('IMatrixRTCOpenIdTokensModel');
 export const ImportData = proxify<IImportDataModel>('IImportDataModel');
 export const Imports = proxify<IImportsModel>('IImportsModel');
 export const InstanceStatus = proxify<IInstanceStatusModel>('IInstanceStatusModel');

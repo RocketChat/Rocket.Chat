@@ -28,6 +28,7 @@ import {
 	CronHistoryRaw,
 	VideoConferenceRaw,
 	MatrixRTCMembershipsRaw,
+	MatrixRTCOpenIdTokensRaw,
 } from './modelClasses';
 import { registerModel } from './proxify';
 
@@ -77,6 +78,7 @@ export function registerServiceModels(db: Db): void {
 	// process holds the stream — ddp-streamer, once the services are split out.
 	registerModel('IVideoConferenceModel', () => new VideoConferenceRaw(db));
 	registerModel('IMatrixRTCMembershipsModel', () => new MatrixRTCMembershipsRaw(db));
+	registerModel('IMatrixRTCOpenIdTokensModel', () => new MatrixRTCOpenIdTokensRaw(db));
 	registerModel('ISamlUsedAssertionsModel', () => new SamlUsedAssertionsRaw(db));
 	registerModel('ICronHistoryModel', () => new CronHistoryRaw(db));
 }

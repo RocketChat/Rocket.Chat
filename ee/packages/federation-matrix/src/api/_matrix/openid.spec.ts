@@ -1,11 +1,24 @@
+import type { IMatrixRTCOpenIdToken } from '@rocket.chat/core-typings';
+import { mockModel } from '@rocket.chat/models/testing';
+
 import { issueOpenIdToken } from '../../matrixrtc/openid';
 import { getMatrixOpenIdRoutes } from './openid';
 
 const userInfo = (query: string) => getMatrixOpenIdRoutes().getHonoRouter().request(`/v1/openid/userinfo${query}`);
 
 describe('GET /_matrix/federation/v1/openid/userinfo', () => {
+	beforeAll(() => {
+		const stored = new Map<string, IMatrixRTCOpenIdToken>();
+		mockModel('MatrixRTCOpenIdTokens', {
+			insertToken: async (token: IMatrixRTCOpenIdToken) => {
+				stored.set(token._id, token);
+			},
+			findOneUnexpiredById: async (_id: string) => stored.get(_id) ?? null,
+		});
+	});
+
 	it('answers with the user a token issued here vouches for, without asking for a signature', async () => {
-		const { access_token: accessToken } = issueOpenIdToken('@alice:rc1', 'rc1');
+		const { access_token: accessToken } = await issueOpenIdToken('@alice:rc1', 'rc1');
 
 		const response = await userInfo(`?access_token=${encodeURIComponent(accessToken)}`);
 

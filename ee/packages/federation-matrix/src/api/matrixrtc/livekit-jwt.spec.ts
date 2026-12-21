@@ -1,5 +1,6 @@
 import { Settings } from '@rocket.chat/core-services';
 import { federationSDK } from '@rocket.chat/federation-sdk';
+import { mockModel } from '@rocket.chat/models/testing';
 
 import { configureMatrixRTC } from '../../matrixrtc/config';
 import { legacyLiveKitIdentityFor, liveKitRoomAliasFor, sfuGetLiveKitIdentityFor } from '../../matrixrtc/derive';
@@ -67,6 +68,10 @@ const post = (path: string, body: unknown) =>
 	request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () => {
+	beforeAll(() => {
+		mockModel('MatrixRTCOpenIdTokens', { insertToken: jest.fn() });
+	});
+
 	beforeEach(() => {
 		jest.clearAllMocks();
 		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
@@ -165,7 +170,7 @@ describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () 
 		// token service, presented back here for a call it was not given for.
 		it('refuses an OpenID token this server issued, though the user it stands for is joined', async () => {
 			joined('@alice:rc1');
-			const ownToken = issueOpenIdToken('@alice:rc1', 'rc1');
+			const ownToken = await issueOpenIdToken('@alice:rc1', 'rc1');
 
 			const response = await post('/get_token', {
 				...getTokenRequest,
@@ -338,7 +343,7 @@ describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () 
 		it('refuses an OpenID token this server issued', async () => {
 			joined('@alice:rc1');
 
-			const response = await post('/sfu/get', { ...sfuGetRequest, openid_token: issueOpenIdToken('@alice:rc1', 'rc1') });
+			const response = await post('/sfu/get', { ...sfuGetRequest, openid_token: await issueOpenIdToken('@alice:rc1', 'rc1') });
 
 			expect(response.status).toBe(403);
 			expect(await response.json()).toMatchObject({ errcode: 'M_FORBIDDEN' });

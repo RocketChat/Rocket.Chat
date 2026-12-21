@@ -276,7 +276,7 @@ export async function requestServiceToken(
 	}
 
 	const base = serviceUrl.replace(/\/+$/, '');
-	const openidToken = issueOpenIdToken(member.userId, federationSDK.getConfig('serverName'));
+	const openidToken = await issueOpenIdToken(member.userId, federationSDK.getConfig('serverName'));
 
 	try {
 		return await postToTokenService(`${base}/get_token`, {
