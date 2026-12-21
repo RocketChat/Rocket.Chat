@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react';
 
+import type { CallMember } from './callRoster.js';
 import { remoteHandsOf, useFederatedSignals } from './useFederatedSignals.js';
 
 const postHand = jest.fn();
@@ -9,7 +10,11 @@ jest.mock('@rocket.chat/ui-contexts', () => ({
 	useStream: () => jest.fn(),
 }));
 
-const member = (id: string, federation: Record<string, unknown>, presence: Record<string, unknown> = { joined: true }) => ({
+const member = (
+	id: string,
+	federation: Partial<NonNullable<CallMember['federation']>>,
+	presence: Pick<CallMember, 'joined' | 'leftAt'> = { joined: true },
+): CallMember => ({
 	_id: id,
 	username: id,
 	name: id,
@@ -18,8 +23,8 @@ const member = (id: string, federation: Record<string, unknown>, presence: Recor
 });
 
 describe('remoteHandsOf', () => {
-	it('reads when each member of another server raised their hand, from its serialized date', () => {
-		expect(remoteHandsOf([member('carol', { handRaisedAt: '2026-10-15T12:00:00.000Z' })] as any)).toEqual({
+	it('reads when each member of another server raised their hand', () => {
+		expect(remoteHandsOf([member('carol', { handRaisedAt: new Date('2026-10-15T12:00:00.000Z') })])).toEqual({
 			carol: Date.parse('2026-10-15T12:00:00.000Z'),
 		});
 	});
@@ -28,9 +33,13 @@ describe('remoteHandsOf', () => {
 		expect(
 			remoteHandsOf([
 				member('dave', {}),
-				member('alice', { local: true, handRaisedAt: '2026-10-15T12:00:00.000Z' }),
-				member('erin', { handRaisedAt: '2026-10-15T12:00:00.000Z' }, { joined: true, leftAt: '2026-10-15T12:05:00.000Z' }),
-			] as any),
+				member('alice', { local: true, handRaisedAt: new Date('2026-10-15T12:00:00.000Z') }),
+				member(
+					'erin',
+					{ handRaisedAt: new Date('2026-10-15T12:00:00.000Z') },
+					{ joined: true, leftAt: new Date('2026-10-15T12:05:00.000Z') },
+				),
+			]),
 		).toEqual({});
 	});
 });

@@ -90,6 +90,8 @@ const FEDERATED_CALL_PROVIDER = 'livekit';
 /** Members of other servers are in the call for as long as their memberships count, which their own server renews. */
 const holdsPresenceLease = (member: IVideoConferenceUser): boolean => member.federation?.local !== false;
 
+const isDuplicateKeyError = (err: unknown): boolean => (err as { code?: unknown } | null)?.code === 11000;
+
 export class VideoConfService extends ServiceClassInternal implements IVideoConfService {
 	protected name = 'video-conference';
 
@@ -168,10 +170,13 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 				return startCall();
 			}
 
-			// One call per room: whoever starts it second, on whichever server, joins the first.
+			// One call per room: whoever starts it second, on whichever server or instance, joins the first.
 			return this.serializeFederatedSession(federation, async () => {
 				const running = await this.findRunningFederatedCall(federation);
-				return running ? this.instructionsFor(running, caller) : startCall();
+				if (running) {
+					return this.instructionsFor(running, caller);
+				}
+				return this.createInFederatedSession(federation, startCall, (winner) => this.instructionsFor(winner, caller));
 			});
 		}).catch((err) => {
 			logger.error({
@@ -1945,7 +1950,8 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 	/**
 	 * Closes the SFU room an ended federated conference used, unless another conference of its session holds it by
 	 * then: every conference of a session meets in the same room, so a token for this one must not reach the next.
-	 * Never holds up the ending, and takes its turn in the session, which the ending may itself be holding.
+	 * Never holds up the ending, and takes its turn in the session, which the ending may itself be holding. A
+	 * conference another instance starts between the check and the close can lose its first member to it.
 	 */
 	private closeFederatedMediaRoom({ _id: callId, federation }: Pick<VideoConference, '_id' | 'federation'>): void {
 		if (!federation) {
@@ -2005,9 +2011,39 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		return { type: 'videoconference', callId: call._id, rid: call.rid };
 	}
 
+	/**
+	 * Creates a session's conference, or, when another instance created one first, hands over that one instead: the
+	 * database holds one running conference per session. A conference whose ending left it a running status gets the
+	 * ended one, and the creation is tried once more.
+	 */
+	private async createInFederatedSession<T>(
+		session: VideoConferenceFederation,
+		create: () => Promise<T>,
+		adoptRunning: (running: VideoConference) => T,
+	): Promise<T> {
+		try {
+			return await create();
+		} catch (err) {
+			if (!isDuplicateKeyError(err)) {
+				throw err;
+			}
+		}
+
+		const running = await this.findRunningFederatedCall(session);
+		if (running) {
+			return adoptRunning(running);
+		}
+
+		await VideoConferenceModel.setEndedStatusOfEndedByFederationSession(session.mrid, session.slotId);
+		return create();
+	}
+
 	private readonly federatedSessionTails = new Map<string, Promise<unknown>>();
 
-	/** One session at a time, so a call starting here and a member arriving from elsewhere cannot make two conferences. */
+	/**
+	 * One session at a time within this process, so its own starts, arrivals and endings take turns. Other instances
+	 * do not wait for it: the database's one running conference per session is what keeps them to one conference.
+	 */
 	private serializeFederatedSession<T>({ mrid, slotId }: VideoConferenceFederation, task: () => Promise<T>): Promise<T> {
 		const key = JSON.stringify([mrid, slotId]);
 		const run = (this.federatedSessionTails.get(key) ?? Promise.resolve()).then(task);
@@ -2041,7 +2077,11 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			const call =
 				(await this.findRunningFederatedCall(session)) ??
 				(remote.length && settings.get<boolean>('Federation_Service_MatrixRTC_Enabled')
-					? await this.startFederatedCall(rid, session, remote)
+					? await this.createInFederatedSession(
+							session,
+							() => this.startFederatedCall(rid, session, remote),
+							(running) => running,
+						)
 					: null);
 			if (!call) {
 				return undefined;

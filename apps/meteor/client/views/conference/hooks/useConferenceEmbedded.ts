@@ -51,10 +51,8 @@ const withDisplayName = (callUrl: string, displayName?: string): string => {
 /**
  * Whether the call's chat lives in a thread off the call message, rather than in the room itself.
  *
- * Has to give the same answer as `VideoConfService.chatLivesInAThread`, which asks the same two settings and whether
- * the call is federated: disagree and the panel is titled "Thread in …" over a thread nobody is subscribed to. The
- * call window is required here on top of those, which the server does not ask — it cannot change the answer, since
- * this only runs inside that window. See [the feature
+ * Has to give the same answer as `VideoConfService.chatLivesInAThread`: disagree and the panel is titled "Thread in …"
+ * over a thread nobody is subscribed to. See [the feature
  * doc](../../../../../../docs/features/video-conference-persistent-chat/README.md#the-setting).
  */
 const chatLivesInAThread = (
@@ -87,7 +85,6 @@ const describeCall = (
 		 * named after the other person, per viewer.
 		 */
 		canRename: info?.type === 'videoconference' && info.createdBy._id === uid,
-		/** A federated call takes only the room's members, who can already join, so there is nobody to add. */
 		canAddPeople: !info?.federation,
 		/** Which devices the provider can actually be told about, which is all the preflight offers. */
 		capabilities: info?.capabilities ?? {},

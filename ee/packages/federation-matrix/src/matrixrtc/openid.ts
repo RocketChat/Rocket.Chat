@@ -1,4 +1,6 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+
+import { MatrixRTCOpenIdTokens } from '@rocket.chat/models';
 
 /** What Synapse issues, so services that cache by it see the lifetime they expect. */
 const OPENID_TOKEN_TTL_SECONDS = 3600;
@@ -11,44 +13,28 @@ export type MatrixOpenIdToken = {
 	expires_in: number;
 };
 
-// TODO(matrixrtc): keep issued OpenID tokens where every instance can read them
-// They live in this process, so only the instance that issued a token answers userinfo for it.
-const issued = new Map<string, { sub: string; expiresAt: number }>();
-
-/** Every token lives as long as the others, so the expired ones are the first ones issued. */
-const forgetExpired = (now: number): void => {
-	for (const [accessToken, { expiresAt }] of issued) {
-		if (expiresAt > now) {
-			break;
-		}
-		issued.delete(accessToken);
-	}
-};
+const hashOf = (accessToken: string): string => createHash('sha256').update(accessToken).digest('hex');
 
 /**
  * An OpenID token with which a service of another homeserver can learn, from this server's userinfo endpoint, that
  * its bearer is `matrixUserId`. Only for this server's own users: the token names this server as the one vouching.
  */
-export function issueOpenIdToken(matrixUserId: string, serverName: string, now = Date.now()): MatrixOpenIdToken {
-	forgetExpired(now);
-
+export async function issueOpenIdToken(matrixUserId: string, serverName: string, now = new Date()): Promise<MatrixOpenIdToken> {
 	const accessToken = randomBytes(32).toString('base64url');
-	issued.set(accessToken, { sub: matrixUserId, expiresAt: now + OPENID_TOKEN_TTL_SECONDS * 1000 });
+	await MatrixRTCOpenIdTokens.insertToken({
+		_id: hashOf(accessToken),
+		sub: matrixUserId,
+		expiresAt: new Date(now.getTime() + OPENID_TOKEN_TTL_SECONDS * 1000),
+	});
 
 	return { access_token: accessToken, token_type: 'Bearer', matrix_server_name: serverName, expires_in: OPENID_TOKEN_TTL_SECONDS };
 }
 
 /** The Matrix user an OpenID token issued here vouches for, while it is valid. */
-export function getOpenIdTokenSubject(accessToken: string, now = Date.now()): string | undefined {
-	const token = issued.get(accessToken);
-	if (!token) {
+export async function getOpenIdTokenSubject(accessToken: string, now = new Date()): Promise<string | undefined> {
+	if (!accessToken) {
 		return undefined;
 	}
 
-	if (token.expiresAt <= now) {
-		issued.delete(accessToken);
-		return undefined;
-	}
-
-	return token.sub;
+	return (await MatrixRTCOpenIdTokens.findOneUnexpiredById(hashOf(accessToken), now))?.sub;
 }

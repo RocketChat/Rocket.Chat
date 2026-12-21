@@ -19,7 +19,15 @@ export type MultiSFUCallProviderProps = Omit<LiveKitCallProviderProps, 'roster' 
  * A LiveKit call across every SFU its members publish on. Outside a federated room that is this server's alone; in
  * one, every other homeserver with members in the call adds its own, which the call watches but never publishes on.
  */
-export const MultiSFUCallProvider = ({ members, ...props }: MultiSFUCallProviderProps) => {
+export const MultiSFUCallProvider = ({
+	callId,
+	connect,
+	preferences,
+	onEnded,
+	rnnoiseBaseUrl,
+	members,
+	children,
+}: MultiSFUCallProviderProps) => {
 	const useRealName = useSetting('UI_Use_Real_Name', false);
 	const getUserAvatarPath = useUserAvatarPath();
 
@@ -35,10 +43,23 @@ export const MultiSFUCallProvider = ({ members, ...props }: MultiSFUCallProvider
 	);
 
 	const roster = useMemo(() => createCallRoster(members, describe), [members, describe]);
-	const remoteSFUs = useRemoteSFUConnections(props.callId, props.connect, members);
-	const federatedSignals = useFederatedSignals(props.callId, members);
+	const remoteSFUs = useRemoteSFUConnections(callId, connect, members);
+	const federatedSignals = useFederatedSignals(callId, members);
 
-	return <LiveKitCallProvider {...props} roster={roster} remoteSFUs={remoteSFUs} federatedSignals={federatedSignals} />;
+	return (
+		<LiveKitCallProvider
+			callId={callId}
+			connect={connect}
+			preferences={preferences}
+			onEnded={onEnded}
+			rnnoiseBaseUrl={rnnoiseBaseUrl}
+			roster={roster}
+			remoteSFUs={remoteSFUs}
+			federatedSignals={federatedSignals}
+		>
+			{children}
+		</LiveKitCallProvider>
+	);
 };
 
 export default MultiSFUCallProvider;

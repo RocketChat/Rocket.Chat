@@ -1,12 +1,13 @@
 import { VideoConf } from '@rocket.chat/core-services';
-import type { IMatrixRTCMembership, IUser, IVideoConference } from '@rocket.chat/core-typings';
+import type { IMatrixRTCMembership, IUser, IVideoConference, MatrixRTCMembershipClaim } from '@rocket.chat/core-typings';
 import { federationSDK } from '@rocket.chat/federation-sdk';
-import { MatrixRTCMemberships } from '@rocket.chat/models';
+import { mockModel } from '@rocket.chat/models/testing';
 
 import { configureMatrixRTC } from './config';
 import { liveKitRoomAliasFor } from './derive';
 import { setMatrixRTCLiveKitIssuer } from './issuer';
 import {
+	ANNOUNCEMENT_CLAIM_MS,
 	MEMBERSHIP_REFRESH_HEADROOM_MS,
 	closeRTCMediaRoom,
 	declineRTCSession,
@@ -19,19 +20,6 @@ import {
 
 jest.mock('@rocket.chat/core-services', () => ({
 	VideoConf: { setMemberFederation: jest.fn() },
-}));
-
-jest.mock('@rocket.chat/models', () => ({
-	MatrixRTCMemberships: {
-		findOneActiveLocal: jest.fn(),
-		insertOne: jest.fn(),
-		updateAnnouncementById: jest.fn(),
-		findLocalByCallIdAndUid: jest.fn(),
-		removeByIds: jest.fn(),
-		setNotificationById: jest.fn(),
-		findOneRemoteRinging: jest.fn(),
-		setHandById: jest.fn(),
-	},
 }));
 
 jest.mock('@rocket.chat/federation-sdk', () => ({
@@ -51,7 +39,6 @@ jest.mock('@rocket.chat/logger', () => ({
 	Logger: jest.fn().mockImplementation(() => ({ error: jest.fn(), warn: jest.fn(), info: jest.fn(), debug: jest.fn() })),
 }));
 
-const memberships = jest.mocked(MatrixRTCMemberships);
 const sdk = jest.mocked(federationSDK);
 const setMemberFederation = jest.mocked(VideoConf.setMemberFederation);
 
@@ -93,6 +80,127 @@ const storedMembership = (overrides: Partial<IMatrixRTCMembership> = {}): IMatri
 
 const cursorOf = <T>(items: T[]) => ({ toArray: jest.fn().mockResolvedValue(items) }) as any;
 
+/** The memberships on record, shared by every instance: what another instance does shows up here. */
+const store = new Map<string, IMatrixRTCMembership>();
+const remember = (membership: IMatrixRTCMembership): void => {
+	store.set(membership._id, membership);
+};
+const onRecord = (): IMatrixRTCMembership[] => [...store.values()];
+
+const duplicateKey = () => Object.assign(new Error('E11000 duplicate key error'), { code: 11000 });
+
+/** The collection as the unique index on this server's members keeps it: one membership per user and conference. */
+const memberships = {
+	findOneActiveLocal: jest.fn(
+		async (callId: string, uid: string, now = new Date()) =>
+			onRecord().find(
+				(m) =>
+					m.callId === callId && m.uid === uid && m.local && !m.pending && m.expiresAt > now && (!m.leavingUntil || m.leavingUntil > now),
+			) ?? null,
+	),
+	claimLocal: jest.fn(async (claim: MatrixRTCMembershipClaim, now = new Date()) => {
+		const existing = onRecord().find((m) => m.callId === claim.callId && m.uid === claim.uid && m.local);
+		if (existing && existing.expiresAt > now && (!existing.leavingUntil || existing.leavingUntil > now)) {
+			throw duplicateKey();
+		}
+		const claimed = { _id: existing?._id ?? 'membership1', _updatedAt: now, ...claim };
+		remember(claimed);
+		return { ...claimed };
+	}),
+	setAnnouncedById: jest.fn(async (_id: string, deviceId: string, announcement: Partial<IMatrixRTCMembership>) => {
+		const found = store.get(_id);
+		if (found?.deviceId !== deviceId || !found.pending) {
+			return false;
+		}
+		const { pending: _, ...announced } = found;
+		remember({ ...announced, ...announcement });
+		return true;
+	}),
+	removeByIdAndDeviceId: jest.fn(async (_id: string, deviceId: string) => store.get(_id)?.deviceId === deviceId && store.delete(_id)),
+	removeClaimById: jest.fn(async (_id: string, deviceId: string) => {
+		const found = store.get(_id);
+		return found?.deviceId === deviceId && !!found.pending && store.delete(_id);
+	}),
+	markLeavingById: jest.fn(async (_id: string, deviceId: string, until: Date, now = new Date()) => {
+		const found = store.get(_id);
+		if (found?.deviceId !== deviceId || found.pending || (found.leavingUntil && found.leavingUntil > now)) {
+			return false;
+		}
+		remember({ ...found, leavingUntil: until });
+		return true;
+	}),
+	claimRefreshById: jest.fn(async (_id: string, eventId: string, until: Date, now = new Date()) => {
+		const found = store.get(_id);
+		if (found?.eventId !== eventId || found.leavingUntil || (found.refreshingUntil && found.refreshingUntil > now)) {
+			return false;
+		}
+		remember({ ...found, refreshingUntil: until });
+		return true;
+	}),
+	updateAnnouncementById: jest.fn(async (_id: string, deviceId: string, announcement: Partial<IMatrixRTCMembership>) => {
+		const found = store.get(_id);
+		if (found?.deviceId !== deviceId || found.leavingUntil) {
+			return false;
+		}
+		const { refreshingUntil: _, ...rest } = found;
+		remember({ ...rest, ...announcement });
+		return true;
+	}),
+	raiseHandById: jest.fn(async (_id: string, membershipEventId: string, hand: IMatrixRTCMembership['hand']) => {
+		const found = store.get(_id);
+		if (found?.eventId !== membershipEventId || found.hand) {
+			return false;
+		}
+		remember({ ...found, hand });
+		return true;
+	}),
+	moveHandById: jest.fn(async (_id: string, fromHandEventId: string, hand: IMatrixRTCMembership['hand']) => {
+		const found = store.get(_id);
+		if (found?.hand?.eventId !== fromHandEventId) {
+			return false;
+		}
+		remember({ ...found, hand });
+		return true;
+	}),
+	lowerHandById: jest.fn(async (_id: string, handEventId: string) => {
+		const found = store.get(_id);
+		if (found?.hand?.eventId !== handEventId) {
+			return false;
+		}
+		const { hand: _, ...lowered } = found;
+		remember(lowered);
+		return true;
+	}),
+	findLocalByCallIdAndUid: jest.fn((callId: string, uid: string) =>
+		cursorOf(onRecord().filter((m) => m.callId === callId && m.uid === uid && m.local)),
+	),
+	setNotificationById: jest.fn(),
+	findOneRemoteRinging: jest.fn(),
+};
+
+beforeAll(() => {
+	mockModel('MatrixRTCMemberships', memberships);
+});
+
+beforeEach(() => {
+	store.clear();
+});
+
+/** Another instance's claim to announce alice, which it has yet to announce. */
+const claimedElsewhere = (overrides: Partial<IMatrixRTCMembership> = {}): IMatrixRTCMembership => {
+	const { eventId: _, ...claim } = storedMembership({
+		deviceId: 'OTHERINSTA',
+		memberId: '@alice:rc.example.com:OTHERINSTA',
+		stateKey: '_@alice:rc.example.com_OTHERINSTA_m.call',
+		livekitIdentity: '@alice:rc.example.com:OTHERINSTA',
+		pending: true,
+		joinedAt: new Date(SENT_AT),
+		expiresAt: new Date(SENT_AT + ANNOUNCEMENT_CLAIM_MS),
+		...overrides,
+	});
+	return claim;
+};
+
 describe('joinRTCSession', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -109,8 +217,6 @@ describe('joinRTCSession', () => {
 		sdk.getLatestRoomState2.mockResolvedValue({ version: '10' } as any);
 		sdk.getEventById.mockResolvedValue({ event: { origin_server_ts: SENT_AT } } as any);
 		sdk.sendStateEvent.mockResolvedValue({ eventId: '$join' } as any);
-		memberships.findOneActiveLocal.mockResolvedValue(null);
-		memberships.insertOne.mockResolvedValue({ insertedId: 'membership1' } as any);
 	});
 
 	afterEach(() => {
@@ -167,7 +273,90 @@ describe('joinRTCSession', () => {
 			joinedAt: new Date(SENT_AT),
 			expiresAt: new Date(SENT_AT + 4 * HOUR),
 		});
-		expect(memberships.insertOne).toHaveBeenCalledWith(expect.objectContaining({ uid: 'alice-id', local: true }));
+		expect(membership).not.toHaveProperty('pending');
+		expect(onRecord()).toEqual([expect.objectContaining({ _id: 'membership1', deviceId, eventId: '$join', joinedAt: new Date(SENT_AT) })]);
+		expect(onRecord()[0]).not.toHaveProperty('pending');
+	});
+
+	// Two instances can each be asked to join the same member; only the one whose claim stands announces them.
+	it('claims the membership before announcing it, in a claim nothing counts as a member', async () => {
+		sdk.sendStateEvent.mockImplementation(async () => {
+			expect(onRecord()).toEqual([expect.objectContaining({ pending: true, expiresAt: new Date(SENT_AT + ANNOUNCEMENT_CLAIM_MS) })]);
+			expect(await memberships.findOneActiveLocal('call1', 'alice-id')).toBeNull();
+			return { eventId: '$join' } as any;
+		});
+
+		await joinRTCSession(call, alice);
+
+		expect(sdk.sendStateEvent).toHaveBeenCalledTimes(1);
+	});
+
+	it('waits for the announcement of a join another instance claimed, announcing no second device', async () => {
+		remember(claimedElsewhere());
+
+		const joined = joinRTCSession(call, alice);
+		await jest.advanceTimersByTimeAsync(250);
+		const { pending: _, ...announced } = claimedElsewhere();
+		remember({ ...announced, eventId: '$elsewhere', expiresAt: new Date(SENT_AT + 4 * HOUR) });
+		await jest.advanceTimersByTimeAsync(250);
+
+		await expect(joined).resolves.toMatchObject({ deviceId: 'OTHERINSTA', eventId: '$elsewhere' });
+		expect(sdk.sendStateEvent).not.toHaveBeenCalled();
+	});
+
+	it('fails clearly, announcing nothing, when the join another instance claimed never shows up', async () => {
+		remember(claimedElsewhere());
+
+		const failure = joinRTCSession(call, alice).catch((err: unknown) => err);
+		await jest.advanceTimersByTimeAsync(ANNOUNCEMENT_CLAIM_MS / 2);
+
+		expect(await failure).toEqual(expect.objectContaining({ message: expect.stringMatching(/being announced elsewhere/) }));
+
+		expect(sdk.sendStateEvent).not.toHaveBeenCalled();
+	});
+
+	// An instance that stopped while announcing must not keep its member out of the call.
+	it('takes over a claim that lapsed, announcing a device of its own', async () => {
+		remember(claimedElsewhere({ expiresAt: new Date(SENT_AT - 1) }));
+
+		const { deviceId } = await joinRTCSession(call, alice);
+
+		expect(deviceId).not.toBe('OTHERINSTA');
+		expect(sdk.sendStateEvent).toHaveBeenCalledTimes(1);
+		expect(onRecord()).toEqual([expect.objectContaining({ _id: 'membership1', deviceId, eventId: '$join' })]);
+	});
+
+	it('takes over a membership that ran out and is still on record', async () => {
+		remember(storedMembership({ expiresAt: new Date(SENT_AT - 1), hand: { eventId: '$hand', raisedAt: new Date(SENT_AT - HOUR) } }));
+
+		const membership = await joinRTCSession(call, alice);
+
+		expect(membership.deviceId).not.toBe('ABCDEFGHIJ');
+		expect(onRecord()).toHaveLength(1);
+		expect(onRecord()[0]).toMatchObject({ deviceId: membership.deviceId, eventId: '$join' });
+	});
+
+	it('takes the announcement back when a leave withdrew the claim meanwhile', async () => {
+		sdk.sendStateEvent.mockImplementationOnce(async () => {
+			store.clear();
+			return { eventId: '$join' } as any;
+		});
+
+		await expect(joinRTCSession(call, alice)).rejects.toThrow(/left conference call1/);
+
+		const [[, , joinedKey], [, , leftKey, leftContent]] = sdk.sendStateEvent.mock.calls;
+		expect(leftKey).toBe(joinedKey);
+		expect(leftContent).toEqual({});
+		expect(setMemberFederation).not.toHaveBeenCalled();
+	});
+
+	it('gives up its claim when the announcement fails, so the next join need not wait for it', async () => {
+		sdk.sendStateEvent.mockRejectedValueOnce(new Error('rejected'));
+
+		await expect(joinRTCSession(call, alice)).rejects.toThrow('rejected');
+		expect(onRecord()).toEqual([]);
+
+		await expect(joinRTCSession(call, alice)).resolves.toMatchObject({ eventId: '$join' });
 	});
 
 	it('puts the membership on the member roster entry', async () => {
@@ -191,12 +380,12 @@ describe('joinRTCSession', () => {
 	});
 
 	it('returns the membership that still counts instead of announcing another', async () => {
-		memberships.findOneActiveLocal.mockResolvedValue(storedMembership());
+		remember(storedMembership());
 
 		await expect(joinRTCSession(call, alice)).resolves.toMatchObject({ _id: 'membership1', eventId: '$join' });
 
 		expect(sdk.sendStateEvent).not.toHaveBeenCalled();
-		expect(memberships.insertOne).not.toHaveBeenCalled();
+		expect(memberships.claimLocal).not.toHaveBeenCalled();
 		expect(setMemberFederation).toHaveBeenCalledWith(
 			'call1',
 			'alice-id',
@@ -205,13 +394,6 @@ describe('joinRTCSession', () => {
 	});
 
 	it('announces once for joins that arrive together, as a join and a token request do', async () => {
-		let stored: IMatrixRTCMembership | null = null;
-		memberships.findOneActiveLocal.mockImplementation(async () => stored);
-		memberships.insertOne.mockImplementation(async (doc) => {
-			stored = { ...(doc as IMatrixRTCMembership), _id: 'membership1' };
-			return { insertedId: 'membership1' } as any;
-		});
-
 		const [first, second] = await Promise.all([joinRTCSession(call, alice), joinRTCSession(call, alice)]);
 
 		expect(sdk.sendStateEvent).toHaveBeenCalledTimes(1);
@@ -223,6 +405,7 @@ describe('joinRTCSession', () => {
 
 		await expect(joinRTCSession(call, alice)).rejects.toThrow(/LiveKit is not configured/);
 		expect(sdk.sendStateEvent).not.toHaveBeenCalled();
+		expect(onRecord()).toEqual([]);
 	});
 
 	it('refuses a conference that is not in a federated room', async () => {
@@ -233,7 +416,7 @@ describe('joinRTCSession', () => {
 	describe('refreshing', () => {
 		it('leaves a membership alone while it counts for longer than the headroom', async () => {
 			jest.setSystemTime(SENT_AT + 4 * HOUR - MEMBERSHIP_REFRESH_HEADROOM_MS - 1);
-			memberships.findOneActiveLocal.mockResolvedValue(storedMembership());
+			remember(storedMembership());
 
 			await joinRTCSession(call, alice);
 
@@ -242,7 +425,7 @@ describe('joinRTCSession', () => {
 
 		it('announces it again before it runs out, from its first announcement and for longer', async () => {
 			jest.setSystemTime(SENT_AT + 4 * HOUR - MEMBERSHIP_REFRESH_HEADROOM_MS);
-			memberships.findOneActiveLocal.mockResolvedValue(storedMembership());
+			remember(storedMembership());
 			sdk.sendStateEvent.mockResolvedValue({ eventId: '$refresh' } as any);
 
 			const membership = await joinRTCSession(call, alice);
@@ -251,15 +434,69 @@ describe('joinRTCSession', () => {
 			expect(stateKey).toBe('_@alice:rc.example.com_ABCDEFGHIJ_m.call');
 			expect(content).toMatchObject({ device_id: 'ABCDEFGHIJ', created_ts: SENT_AT, expires: 8 * HOUR });
 			expect(membership).toMatchObject({ eventId: '$refresh', expiresAt: new Date(SENT_AT + 8 * HOUR) });
-			expect(memberships.updateAnnouncementById).toHaveBeenCalledWith('membership1', {
+			expect(memberships.updateAnnouncementById).toHaveBeenCalledWith('membership1', 'ABCDEFGHIJ', {
 				eventId: '$refresh',
 				expiresAt: new Date(SENT_AT + 8 * HOUR),
 			});
+			expect(onRecord()[0]).toMatchObject({ eventId: '$refresh', expiresAt: new Date(SENT_AT + 8 * HOUR) });
+			expect(onRecord()[0]).not.toHaveProperty('refreshingUntil');
+		});
+
+		it('leaves the refresh to the instance already refreshing it, keeping the membership it read', async () => {
+			jest.setSystemTime(SENT_AT + 4 * HOUR - 1000);
+			remember(storedMembership({ refreshingUntil: new Date(SENT_AT + 4 * HOUR + 1000) }));
+
+			await expect(joinRTCSession(call, alice)).resolves.toMatchObject({ eventId: '$join' });
+
+			expect(sdk.sendStateEvent).not.toHaveBeenCalled();
+		});
+
+		it('never announces again a membership whose leave is being announced', async () => {
+			jest.setSystemTime(SENT_AT + 4 * HOUR - 1000);
+			remember(storedMembership({ leavingUntil: new Date(SENT_AT + 4 * HOUR + 1000) }));
+
+			await expect(joinRTCSession(call, alice)).resolves.toMatchObject({ eventId: '$join' });
+
+			expect(sdk.sendStateEvent).not.toHaveBeenCalled();
+		});
+
+		it('refreshes one whose refreshing instance is gone', async () => {
+			jest.setSystemTime(SENT_AT + 4 * HOUR - 1000);
+			remember(storedMembership({ refreshingUntil: new Date(SENT_AT + 4 * HOUR - 2000) }));
+			sdk.sendStateEvent.mockResolvedValue({ eventId: '$refresh' } as any);
+
+			await expect(joinRTCSession(call, alice)).resolves.toMatchObject({ eventId: '$refresh' });
+		});
+
+		it('leaves the refresh to whoever refreshed the announcement it read first', async () => {
+			jest.setSystemTime(SENT_AT + 4 * HOUR - 1000);
+			const read = storedMembership();
+			remember({ ...read, eventId: '$elsewhere', expiresAt: new Date(SENT_AT + 8 * HOUR) });
+			memberships.findOneActiveLocal.mockResolvedValueOnce(read);
+
+			await joinRTCSession(call, alice);
+
+			expect(sdk.sendStateEvent).not.toHaveBeenCalled();
+		});
+
+		it('takes the refresh back when the membership was withdrawn meanwhile', async () => {
+			jest.setSystemTime(SENT_AT + 4 * HOUR - 1000);
+			remember(storedMembership());
+			sdk.sendStateEvent.mockImplementationOnce(async () => {
+				store.clear();
+				return { eventId: '$refresh' } as any;
+			});
+
+			await joinRTCSession(call, alice);
+
+			const [, [, , stateKey, content]] = sdk.sendStateEvent.mock.calls;
+			expect([stateKey, content]).toEqual(['_@alice:rc.example.com_ABCDEFGHIJ_m.call', {}]);
+			expect(onRecord()).toEqual([]);
 		});
 
 		it('grows the expiry again on the next refresh, so the content always changes', async () => {
 			jest.setSystemTime(SENT_AT + 8 * HOUR - 1000);
-			memberships.findOneActiveLocal.mockResolvedValue(storedMembership({ expiresAt: new Date(SENT_AT + 8 * HOUR) }));
+			remember(storedMembership({ expiresAt: new Date(SENT_AT + 8 * HOUR) }));
 
 			await joinRTCSession(call, alice);
 
@@ -270,7 +507,7 @@ describe('joinRTCSession', () => {
 		it('raises a raised hand again on the refreshed membership, and takes back the old one', async () => {
 			jest.setSystemTime(SENT_AT + 4 * HOUR - 1000);
 			const raisedAt = new Date(SENT_AT + HOUR);
-			memberships.findOneActiveLocal.mockResolvedValue(storedMembership({ hand: { eventId: '$hand', raisedAt } }));
+			remember(storedMembership({ hand: { eventId: '$hand', raisedAt } }));
 			sdk.sendStateEvent.mockResolvedValue({ eventId: '$refresh' } as any);
 			sdk.sendReaction.mockResolvedValue('$hand2');
 
@@ -278,13 +515,45 @@ describe('joinRTCSession', () => {
 
 			expect(sdk.sendReaction).toHaveBeenCalledWith('!abc:rc.example.com', '$refresh', '🖐️', '@alice:rc.example.com');
 			expect(sdk.redactMessage).toHaveBeenCalledWith('!abc:rc.example.com', '$hand');
-			expect(memberships.setHandById).toHaveBeenCalledWith('membership1', { eventId: '$hand2', raisedAt });
+			expect(memberships.moveHandById).toHaveBeenCalledWith('membership1', '$hand', { eventId: '$hand2', raisedAt });
 			expect(membership.hand).toEqual({ eventId: '$hand2', raisedAt });
+			expect(onRecord()[0].hand).toEqual({ eventId: '$hand2', raisedAt });
+		});
+
+		it('takes the moved hand back when another instance lowered it meanwhile', async () => {
+			jest.setSystemTime(SENT_AT + 4 * HOUR - 1000);
+			remember(storedMembership({ hand: { eventId: '$hand', raisedAt: new Date(SENT_AT + HOUR) } }));
+			sdk.sendStateEvent.mockResolvedValue({ eventId: '$refresh' } as any);
+			sdk.sendReaction.mockImplementation(async () => {
+				const { hand: _, ...lowered } = onRecord()[0];
+				remember(lowered);
+				return '$hand2';
+			});
+
+			const membership = await joinRTCSession(call, alice);
+
+			expect(sdk.redactMessage).toHaveBeenCalledWith('!abc:rc.example.com', '$hand2');
+			expect(sdk.redactMessage).toHaveBeenCalledWith('!abc:rc.example.com', '$hand');
+			expect(membership.hand).toBeUndefined();
+			expect(onRecord()[0].hand).toBeUndefined();
+		});
+
+		it('lowers a hand it could not raise again: readers no longer count it on the old announcement', async () => {
+			jest.setSystemTime(SENT_AT + 4 * HOUR - 1000);
+			remember(storedMembership({ hand: { eventId: '$hand', raisedAt: new Date(SENT_AT + HOUR) } }));
+			sdk.sendStateEvent.mockResolvedValue({ eventId: '$refresh' } as any);
+			sdk.sendReaction.mockRejectedValue(new Error('rejected'));
+
+			const membership = await joinRTCSession(call, alice);
+
+			expect(membership).toMatchObject({ eventId: '$refresh' });
+			expect(membership.hand).toBeUndefined();
+			expect(onRecord()[0].hand).toBeUndefined();
 		});
 
 		it('keeps the membership that still counts when the refresh fails', async () => {
 			jest.setSystemTime(SENT_AT + 4 * HOUR - 1000);
-			memberships.findOneActiveLocal.mockResolvedValue(storedMembership());
+			remember(storedMembership());
 			sdk.sendStateEvent.mockRejectedValue(new Error('rejected'));
 
 			await expect(joinRTCSession(call, alice)).resolves.toMatchObject({ eventId: '$join' });
@@ -300,12 +569,8 @@ describe('leaveRTCSession', () => {
 	});
 
 	it('withdraws every device this server announced for the member, with the empty state Element leaves with', async () => {
-		memberships.findLocalByCallIdAndUid.mockReturnValue(
-			cursorOf([
-				storedMembership(),
-				storedMembership({ _id: 'membership2', userId: '@alice:rc.example.com', stateKey: '_@alice:rc.example.com_KLMNOPQRST_m.call' }),
-			]),
-		);
+		remember(storedMembership());
+		remember(storedMembership({ _id: 'membership2', deviceId: 'KLMNOPQRST', stateKey: '_@alice:rc.example.com_KLMNOPQRST_m.call' }));
 
 		await leaveRTCSession(call, 'alice-id');
 
@@ -314,24 +579,83 @@ describe('leaveRTCSession', () => {
 			['!abc:rc.example.com', 'org.matrix.msc3401.call.member', '_@alice:rc.example.com_ABCDEFGHIJ_m.call', {}, '@alice:rc.example.com'],
 			['!abc:rc.example.com', 'org.matrix.msc3401.call.member', '_@alice:rc.example.com_KLMNOPQRST_m.call', {}, '@alice:rc.example.com'],
 		]);
-		expect(memberships.removeByIds).toHaveBeenCalledWith(['membership1', 'membership2']);
+		expect(onRecord()).toEqual([]);
 	});
 
 	it('forgets the membership even when the leave cannot be sent: it runs out anyway', async () => {
-		memberships.findLocalByCallIdAndUid.mockReturnValue(cursorOf([storedMembership()]));
+		remember(storedMembership());
 		sdk.sendStateEvent.mockRejectedValue(new Error('unreachable'));
 
 		await expect(leaveRTCSession(call, 'alice-id')).resolves.toBeUndefined();
-		expect(memberships.removeByIds).toHaveBeenCalledWith(['membership1']);
+		expect(onRecord()).toEqual([]);
 	});
 
 	it('does nothing for a member this server never announced', async () => {
-		memberships.findLocalByCallIdAndUid.mockReturnValue(cursorOf([]));
+		await leaveRTCSession(call, 'alice-id');
+
+		expect(sdk.sendStateEvent).not.toHaveBeenCalled();
+		expect(memberships.removeByIdAndDeviceId).not.toHaveBeenCalled();
+	});
+
+	it('withdraws a join still announcing the member, which then takes its announcement back', async () => {
+		remember(claimedElsewhere());
 
 		await leaveRTCSession(call, 'alice-id');
 
 		expect(sdk.sendStateEvent).not.toHaveBeenCalled();
-		expect(memberships.removeByIds).not.toHaveBeenCalled();
+		expect(onRecord()).toEqual([]);
+	});
+
+	it('leaves the leave to the instance announcing it already', async () => {
+		remember(storedMembership({ leavingUntil: new Date(Date.now() + ANNOUNCEMENT_CLAIM_MS) }));
+
+		await leaveRTCSession(call, 'alice-id');
+
+		expect(sdk.sendStateEvent).not.toHaveBeenCalled();
+		expect(onRecord()).toHaveLength(1);
+	});
+
+	it('announces a leave another instance abandoned', async () => {
+		remember(storedMembership({ leavingUntil: new Date(Date.now() - 1) }));
+
+		await leaveRTCSession(call, 'alice-id');
+
+		expect(sdk.sendStateEvent).toHaveBeenCalledTimes(1);
+		expect(onRecord()).toEqual([]);
+	});
+
+	// A client that asks for its token while hanging up must not announce the member again.
+	it('keeps the membership counting until its leave is out', async () => {
+		remember(storedMembership({ expiresAt: new Date(Date.now() + HOUR) }));
+		let countedDuringLeave: IMatrixRTCMembership | null = null;
+		sdk.sendStateEvent.mockImplementationOnce(async () => {
+			countedDuringLeave = await memberships.findOneActiveLocal('call1', 'alice-id');
+			return { eventId: '$leave' } as any;
+		});
+
+		await leaveRTCSession(call, 'alice-id');
+
+		expect(countedDuringLeave).toMatchObject({ _id: 'membership1' });
+		expect(onRecord()).toEqual([]);
+	});
+
+	it('announces the leave of a claim announced while the leave read it', async () => {
+		const claim = claimedElsewhere();
+		remember(claim);
+		memberships.findLocalByCallIdAndUid.mockReturnValueOnce({ toArray: async () => [{ ...claim }] } as any);
+		const { pending: _, ...announced } = claim;
+		remember({ ...announced, eventId: '$join' });
+
+		await leaveRTCSession(call, 'alice-id');
+
+		expect(sdk.sendStateEvent).toHaveBeenCalledWith(
+			'!abc:rc.example.com',
+			'org.matrix.msc3401.call.member',
+			claim.stateKey,
+			{},
+			claim.userId,
+		);
+		expect(onRecord()).toEqual([]);
 	});
 });
 
@@ -367,7 +691,7 @@ describe('notifyRTCSession', () => {
 	};
 
 	it('rings the callee beside a state membership with a plain event, mentioning them and relating to the caller membership', async () => {
-		memberships.findOneActiveLocal.mockResolvedValue(storedMembership());
+		remember(storedMembership());
 
 		await notifyRTCSession(call, alice, [bob], 'ring');
 
@@ -381,7 +705,7 @@ describe('notifyRTCSession', () => {
 	});
 
 	it('rings the callee beside a sticky membership as Element Call does, sticky for 20 s past the ring', async () => {
-		memberships.findOneActiveLocal.mockResolvedValue(storedMembership({ mode: 'matrix_2_0', stateKey: undefined }));
+		remember(storedMembership({ mode: 'matrix_2_0', stateKey: undefined }));
 
 		await notifyRTCSession(call, alice, [bob], 'ring');
 
@@ -396,7 +720,7 @@ describe('notifyRTCSession', () => {
 	});
 
 	it('remembers the ring, which a decline relates to', async () => {
-		memberships.findOneActiveLocal.mockResolvedValue(storedMembership());
+		remember(storedMembership());
 
 		await notifyRTCSession(call, alice, [bob], 'ring');
 
@@ -404,7 +728,7 @@ describe('notifyRTCSession', () => {
 	});
 
 	it('cannot ring for a caller who is not announced: the ring would relate to nothing', async () => {
-		memberships.findOneActiveLocal.mockResolvedValue(null);
+		remember(claimedElsewhere());
 
 		await expect(notifyRTCSession(call, alice, [bob], 'ring')).rejects.toThrow(/no membership/);
 		expect(sdk.sendCustomEvent).not.toHaveBeenCalled();
@@ -470,27 +794,38 @@ describe('declineRTCSession', () => {
 
 describe('the Matrix 2.0 profile', () => {
 	const WSS = 'wss://sfu.rc.example.com';
+	const MEMBER_ID = '2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10';
 
 	const stickyMembership = (overrides: Partial<IMatrixRTCMembership> = {}): IMatrixRTCMembership =>
 		storedMembership({
 			mode: 'matrix_2_0',
 			stateKey: undefined,
-			memberId: '2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10',
+			memberId: MEMBER_ID,
 			livekitIdentity: 'H3',
 			expiresAt: new Date(SENT_AT + HOUR),
 			...overrides,
 		});
 
+	const stickyLeave = {
+		slot_id: 'm.call#ROOM',
+		member: { id: MEMBER_ID, membership: 'leave' },
+		msc4354_sticky_key: MEMBER_ID,
+	};
+
 	beforeEach(() => {
 		jest.clearAllMocks();
 		jest.useFakeTimers({ now: SENT_AT, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
 
-		setMatrixRTCLiveKitIssuer({ getOwnTransport: () => ({ url: WSS, serviceUrl: SERVICE_URL }), mintToken: jest.fn() });
+		setMatrixRTCLiveKitIssuer({
+			getOwnTransport: () => ({ url: WSS, serviceUrl: SERVICE_URL }),
+			mintToken: jest.fn(),
+			closeRoom: jest.fn(),
+		});
 		sdk.getConfig.mockReturnValue('rc.example.com' as any);
 		sdk.getEventById.mockResolvedValue({ event: { origin_server_ts: SENT_AT } } as any);
 		sdk.sendStickyEvent.mockResolvedValue({ eventId: '$sticky' } as any);
-		memberships.findOneActiveLocal.mockResolvedValue(null);
-		memberships.insertOne.mockResolvedValue({ insertedId: 'membership1' } as any);
+		sdk.sendReaction.mockResolvedValue('$hand2');
+		sdk.redactMessage.mockResolvedValue('$redaction');
 	});
 
 	afterEach(() => {
@@ -531,52 +866,141 @@ describe('the Matrix 2.0 profile', () => {
 			expiresAt: new Date(SENT_AT + HOUR),
 		});
 		expect(membership).not.toHaveProperty('stateKey');
+		expect(membership).not.toHaveProperty('pending');
 		expect(setMemberFederation).toHaveBeenCalledWith('call1', 'alice-id', expect.objectContaining({ transport: SERVICE_URL }));
+	});
+
+	// The claim is what keeps two instances from announcing the same member twice, whichever form they announce in.
+	it('claims the sticky membership, under its member id, before announcing it', async () => {
+		configureMatrixRTC({ enabled: true, profile: 'matrix_2_0' });
+		sdk.sendStickyEvent.mockImplementationOnce(async () => {
+			expect(onRecord()).toEqual([expect.objectContaining({ mode: 'matrix_2_0', pending: true })]);
+			expect(onRecord()[0]).not.toHaveProperty('stateKey');
+			return { eventId: '$sticky' } as any;
+		});
+
+		const membership = await joinRTCSession(call, alice);
+
+		expect(memberships.claimLocal).toHaveBeenCalledWith(
+			expect.objectContaining({ mode: 'matrix_2_0', memberId: membership.memberId }),
+			expect.any(Date),
+		);
+		expect(memberships.setAnnouncedById).toHaveBeenCalledWith('membership1', membership.deviceId, {
+			eventId: '$sticky',
+			joinedAt: new Date(SENT_AT),
+			expiresAt: new Date(SENT_AT + HOUR),
+		});
+		expect(onRecord()).toEqual([expect.objectContaining({ memberId: membership.memberId, eventId: '$sticky' })]);
+	});
+
+	it('waits for the sticky announcement of a join another instance claimed, announcing no second member', async () => {
+		configureMatrixRTC({ enabled: true, profile: 'matrix_2_0' });
+		const { eventId: _, ...claim } = stickyMembership({
+			deviceId: 'OTHERINSTA',
+			pending: true,
+			expiresAt: new Date(SENT_AT + ANNOUNCEMENT_CLAIM_MS),
+		});
+		remember(claim);
+
+		const joined = joinRTCSession(call, alice);
+		await jest.advanceTimersByTimeAsync(250);
+		remember(stickyMembership({ deviceId: 'OTHERINSTA', eventId: '$elsewhere' }));
+		await jest.advanceTimersByTimeAsync(250);
+
+		await expect(joined).resolves.toMatchObject({ deviceId: 'OTHERINSTA', memberId: MEMBER_ID, eventId: '$elsewhere' });
+		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
+	});
+
+	it('takes a sticky announcement back, with the leave form, when a leave withdrew the claim meanwhile', async () => {
+		configureMatrixRTC({ enabled: true, profile: 'matrix_2_0' });
+		sdk.sendStickyEvent.mockImplementationOnce(async () => {
+			store.clear();
+			return { eventId: '$sticky' } as any;
+		});
+
+		await expect(joinRTCSession(call, alice)).rejects.toThrow(/left conference call1/);
+
+		const [[, , joined], [, type, left]] = sdk.sendStickyEvent.mock.calls;
+		expect(type).toBe('m.rtc.member');
+		expect(left).toEqual({
+			slot_id: 'm.call#ROOM',
+			member: { id: joined.msc4354_sticky_key, membership: 'leave' },
+			msc4354_sticky_key: joined.msc4354_sticky_key,
+		});
+		expect(setMemberFederation).not.toHaveBeenCalled();
 	});
 
 	it('sends the same membership again before the hour runs out', async () => {
 		jest.setSystemTime(SENT_AT + HOUR - MEMBERSHIP_REFRESH_HEADROOM_MS);
-		memberships.findOneActiveLocal.mockResolvedValue(stickyMembership());
+		remember(stickyMembership());
 		sdk.getEventById.mockResolvedValue({ event: { origin_server_ts: SENT_AT + HOUR - MEMBERSHIP_REFRESH_HEADROOM_MS } } as any);
 
 		const membership = await joinRTCSession(call, alice);
 
 		const [, type, content, , duration] = sdk.sendStickyEvent.mock.calls[0];
 		expect([type, duration]).toEqual(['m.rtc.member', HOUR]);
-		expect(content).toMatchObject({ member: { device_id: 'ABCDEFGHIJ', id: '2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10' } });
+		expect(content).toMatchObject({ member: { device_id: 'ABCDEFGHIJ', id: MEMBER_ID } });
 		expect(membership).toMatchObject({
 			eventId: '$sticky',
 			joinedAt: new Date(SENT_AT),
 			expiresAt: new Date(SENT_AT + 2 * HOUR - MEMBERSHIP_REFRESH_HEADROOM_MS),
 		});
+		expect(memberships.claimRefreshById).toHaveBeenCalledWith('membership1', '$join', expect.any(Date), expect.any(Date));
+		expect(onRecord()[0]).toMatchObject({ eventId: '$sticky', expiresAt: new Date(SENT_AT + 2 * HOUR - MEMBERSHIP_REFRESH_HEADROOM_MS) });
+		expect(onRecord()[0]).not.toHaveProperty('refreshingUntil');
+	});
+
+	it('leaves the refresh to the instance already sending the membership again', async () => {
+		jest.setSystemTime(SENT_AT + HOUR - MEMBERSHIP_REFRESH_HEADROOM_MS);
+		remember(stickyMembership({ refreshingUntil: new Date(Date.now() + ANNOUNCEMENT_CLAIM_MS) }));
+
+		await expect(joinRTCSession(call, alice)).resolves.toMatchObject({ eventId: '$join' });
+
+		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
+	});
+
+	it('takes back a sticky refresh whose membership a leave withdrew meanwhile', async () => {
+		jest.setSystemTime(SENT_AT + HOUR - MEMBERSHIP_REFRESH_HEADROOM_MS);
+		remember(stickyMembership());
+		sdk.sendStickyEvent.mockImplementationOnce(async () => {
+			remember(stickyMembership({ leavingUntil: new Date(Date.now() + ANNOUNCEMENT_CLAIM_MS) }));
+			return { eventId: '$sticky' } as any;
+		});
+
+		await joinRTCSession(call, alice);
+
+		expect(sdk.sendStickyEvent).toHaveBeenLastCalledWith('!abc:rc.example.com', 'm.rtc.member', stickyLeave, '@alice:rc.example.com', HOUR);
+	});
+
+	it('raises the hand again on the event that sent the membership again', async () => {
+		jest.setSystemTime(SENT_AT + HOUR - MEMBERSHIP_REFRESH_HEADROOM_MS);
+		remember(stickyMembership({ hand: { eventId: '$hand', raisedAt: new Date(SENT_AT) } }));
+
+		const membership = await joinRTCSession(call, alice);
+
+		expect(sdk.sendReaction).toHaveBeenCalledWith('!abc:rc.example.com', '$sticky', '🖐️', '@alice:rc.example.com');
+		expect(sdk.redactMessage).toHaveBeenCalledWith('!abc:rc.example.com', '$hand');
+		expect(membership.hand).toEqual({ eventId: '$hand2', raisedAt: new Date(SENT_AT) });
+		expect(onRecord()[0].hand).toEqual({ eventId: '$hand2', raisedAt: new Date(SENT_AT) });
 	});
 
 	it('leaves with the leave form, as sticky as the join it supersedes', async () => {
-		memberships.findLocalByCallIdAndUid.mockReturnValue(cursorOf([stickyMembership()]));
+		remember(stickyMembership());
 
 		await leaveRTCSession(call, 'alice-id');
 
-		expect(sdk.sendStickyEvent).toHaveBeenCalledWith(
-			'!abc:rc.example.com',
-			'm.rtc.member',
-			{
-				slot_id: 'm.call#ROOM',
-				member: { id: '2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10', membership: 'leave' },
-				msc4354_sticky_key: '2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10',
-			},
-			'@alice:rc.example.com',
-			HOUR,
-		);
-		expect(memberships.removeByIds).toHaveBeenCalledWith(['membership1']);
+		expect(sdk.sendStickyEvent).toHaveBeenCalledWith('!abc:rc.example.com', 'm.rtc.member', stickyLeave, '@alice:rc.example.com', HOUR);
+		expect(memberships.markLeavingById).toHaveBeenCalledWith('membership1', 'ABCDEFGHIJ', expect.any(Date), expect.any(Date));
+		expect(onRecord()).toEqual([]);
 	});
 
 	it('sends no leave for a membership that already stopped counting', async () => {
-		memberships.findLocalByCallIdAndUid.mockReturnValue(cursorOf([stickyMembership({ expiresAt: new Date(SENT_AT) })]));
+		remember(stickyMembership({ expiresAt: new Date(SENT_AT) }));
 
 		await leaveRTCSession(call, 'alice-id');
 
 		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
-		expect(memberships.removeByIds).toHaveBeenCalledWith(['membership1']);
+		expect(onRecord()).toEqual([]);
 	});
 });
 
@@ -594,28 +1018,50 @@ describe('sendRTCHand', () => {
 	});
 
 	it('raises the hand as Element Call does: the hand emoji, annotating the member own membership', async () => {
-		memberships.findOneActiveLocal.mockResolvedValue(storedMembership());
+		remember(storedMembership());
 
 		await sendRTCHand(call, alice, true);
 
 		expect(sdk.sendReaction).toHaveBeenCalledWith('!abc:rc.example.com', '$join', '🖐️', '@alice:rc.example.com');
-		expect(memberships.setHandById).toHaveBeenCalledWith('membership1', { eventId: '$hand', raisedAt: new Date(SENT_AT) });
+		expect(memberships.raiseHandById).toHaveBeenCalledWith('membership1', '$join', { eventId: '$hand', raisedAt: new Date(SENT_AT) });
+		expect(onRecord()[0].hand).toEqual({ eventId: '$hand', raisedAt: new Date(SENT_AT) });
+	});
+
+	it('takes its reaction back when another instance raised the hand meanwhile, keeping that one', async () => {
+		remember(storedMembership());
+		sdk.sendReaction.mockImplementation(async () => {
+			remember({ ...onRecord()[0], hand: { eventId: '$elsewhere', raisedAt: new Date(SENT_AT) } });
+			return '$hand';
+		});
+
+		await sendRTCHand(call, alice, true);
+
+		expect(sdk.redactMessage).toHaveBeenCalledWith('!abc:rc.example.com', '$hand');
+		expect(onRecord()[0].hand?.eventId).toBe('$elsewhere');
 	});
 
 	it('lowers it by redacting the reaction that raised it', async () => {
-		memberships.findOneActiveLocal.mockResolvedValue(storedMembership({ hand: { eventId: '$hand', raisedAt: new Date(SENT_AT) } }));
+		remember(storedMembership({ hand: { eventId: '$hand', raisedAt: new Date(SENT_AT) } }));
 
 		await sendRTCHand(call, alice, false);
 
 		expect(sdk.redactMessage).toHaveBeenCalledWith('!abc:rc.example.com', '$hand');
-		expect(memberships.setHandById).toHaveBeenCalledWith('membership1', null);
+		expect(memberships.lowerHandById).toHaveBeenCalledWith('membership1', '$hand');
+		expect(onRecord()[0].hand).toBeUndefined();
+	});
+
+	it('lowers a hand another instance lowered meanwhile without failing', async () => {
+		remember(storedMembership({ hand: { eventId: '$hand', raisedAt: new Date(SENT_AT) } }));
+		memberships.lowerHandById.mockResolvedValueOnce(false);
+
+		await expect(sendRTCHand(call, alice, false)).resolves.toBeUndefined();
 	});
 
 	it('sends nothing when the hand already is where it was asked to be', async () => {
-		memberships.findOneActiveLocal.mockResolvedValue(storedMembership({ hand: { eventId: '$hand', raisedAt: new Date(SENT_AT) } }));
+		remember(storedMembership({ hand: { eventId: '$hand', raisedAt: new Date(SENT_AT) } }));
 		await sendRTCHand(call, alice, true);
 
-		memberships.findOneActiveLocal.mockResolvedValue(storedMembership());
+		remember(storedMembership());
 		await sendRTCHand(call, alice, false);
 
 		expect(sdk.sendReaction).not.toHaveBeenCalled();
@@ -623,8 +1069,6 @@ describe('sendRTCHand', () => {
 	});
 
 	it('cannot raise a hand for a member who is not announced: it would relate to nothing', async () => {
-		memberships.findOneActiveLocal.mockResolvedValue(null);
-
 		await expect(sendRTCHand(call, alice, true)).rejects.toThrow('no membership');
 		expect(sdk.sendReaction).not.toHaveBeenCalled();
 	});
@@ -633,11 +1077,16 @@ describe('sendRTCHand', () => {
 describe('sendRTCReaction', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		jest.useFakeTimers({ now: SENT_AT, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
 		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
 	});
 
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
 	it('sends the reaction as Element Call does, referencing the member own membership', async () => {
-		memberships.findOneActiveLocal.mockResolvedValue(storedMembership());
+		remember(storedMembership());
 
 		await sendRTCReaction(call, alice, '🎉');
 
@@ -653,11 +1102,13 @@ describe('sendRTCReaction', () => {
 describe('while calls in federated rooms are off', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		jest.useFakeTimers({ now: SENT_AT, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
 		configureMatrixRTC({ enabled: false, profile: 'matrix_2_0' });
 		sdk.getConfig.mockReturnValue('rc.example.com' as any);
 	});
 
 	afterEach(() => {
+		jest.useRealTimers();
 		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
 	});
 
@@ -670,7 +1121,7 @@ describe('while calls in federated rooms are off', () => {
 	});
 
 	it('rings nobody on other servers', async () => {
-		memberships.findOneActiveLocal.mockResolvedValue(storedMembership());
+		remember(storedMembership());
 
 		await expect(notifyRTCSession(call, alice, [], 'ring')).rejects.toThrow('disabled');
 
@@ -679,7 +1130,7 @@ describe('while calls in federated rooms are off', () => {
 	});
 
 	it('raises no hand and sends no reaction', async () => {
-		memberships.findOneActiveLocal.mockResolvedValue(storedMembership());
+		remember(storedMembership());
 
 		await expect(sendRTCHand(call, alice, true)).rejects.toThrow('disabled');
 		await expect(sendRTCReaction(call, alice, '🎉')).rejects.toThrow('disabled');
@@ -689,7 +1140,7 @@ describe('while calls in federated rooms are off', () => {
 	});
 
 	it('still lowers a raised hand, so the other servers stop showing it', async () => {
-		memberships.findOneActiveLocal.mockResolvedValue(storedMembership({ hand: { eventId: '$hand', raisedAt: new Date(SENT_AT) } }));
+		remember(storedMembership({ hand: { eventId: '$hand', raisedAt: new Date(SENT_AT) } }));
 		sdk.redactMessage.mockResolvedValue('$redaction' as any);
 
 		await sendRTCHand(call, alice, false);
@@ -709,14 +1160,12 @@ describe('while calls in federated rooms are off', () => {
 	});
 
 	it('forgets a sticky membership announced before, which runs out on its own', async () => {
-		memberships.findLocalByCallIdAndUid.mockReturnValue(
-			cursorOf([storedMembership({ mode: 'matrix_2_0', stateKey: undefined, expiresAt: new Date(Date.now() + HOUR) })]),
-		);
+		remember(storedMembership({ mode: 'matrix_2_0', stateKey: undefined, expiresAt: new Date(Date.now() + HOUR) }));
 
 		await leaveRTCSession(call, 'alice-id');
 
 		expect(sdk.sendStickyEvent).not.toHaveBeenCalled();
-		expect(memberships.removeByIds).toHaveBeenCalledWith(['membership1']);
+		expect(onRecord()).toEqual([]);
 	});
 });
 

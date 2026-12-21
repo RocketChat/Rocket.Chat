@@ -20,6 +20,7 @@ export * from './models/ExchangeSyncLease';
 export * from './models/ExportOperations';
 export * from './models/FederationKeys';
 export * from './models/MatrixRTCMemberships';
+export * from './models/MatrixRTCOpenIdTokens';
 export * from './models/ImportData';
 export * from './models/Imports';
 export * from './models/InstanceStatus';

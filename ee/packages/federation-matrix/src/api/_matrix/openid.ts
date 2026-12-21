@@ -29,7 +29,7 @@ export const getMatrixOpenIdRoutes = () => {
 			license: ['federation'],
 		},
 		async (c) => {
-			const sub = getOpenIdTokenSubject(c.req.query('access_token') ?? '');
+			const sub = await getOpenIdTokenSubject(c.req.query('access_token') ?? '');
 			if (!sub) {
 				return {
 					statusCode: 401,

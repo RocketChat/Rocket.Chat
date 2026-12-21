@@ -65,7 +65,10 @@ callee.
 - **`IMatrixRTCMembership`** (`rocketchat_matrix_rtc_memberships`): one device's presence in one session, local or
   remote. It holds the member's transport (their SFU's token service), their LiveKit identity, their homeserver,
   the event that announced them and when the membership stops counting (`expiresAt`). A user is in a federated call
-  while any of their memberships counts.
+  while any of their memberships counts. Its `mode` says which form announced it: a `compatibility` membership is
+  keyed by its `stateKey`, a `matrix_2_0` one by its `memberId`, the sticky key. A local one may also be a claim a
+  join has yet to announce (`pending`), or carry the turn an instance took to announce it again (`refreshingUntil`)
+  or to announce its leave (`leavingUntil`).
 - **`IVideoConference.federation`** `{ mrid, slotId }`: the session a conference mirrors.
 - **`IVideoConferenceUser.federation`** `{ serverName, transport, livekitIdentity, local }`: where a roster member
   publishes, taken from their latest membership. This is what a client uses to know which connection carries whose
@@ -80,7 +83,10 @@ of a federated room.
   counts. When the last one goes, the conference ends as any conference does when it empties.
 - A membership arriving for a session with no running conference here starts one. The conference is created
   by the remote member, with the usual call message in the room.
-- Starting a call in a federated room where a conference already mirrors the session returns that conference.
+- Starting a call in a federated room where a conference already mirrors the session returns that conference. A
+  session has one running conference whichever instance creates it: the database refuses a second, and the instance
+  it refused uses the one that won, as a start or as a member arriving from another server. A conference whose ending
+  left it a running status, which only an app can do, is given the ended one when it gets in the way.
   Starting one needs `Federation_Service_MatrixRTC_Enabled` and the LiveKit provider; otherwise the refusal
   (`error-videoconf-federation-*`) is what the start endpoint answers.
 - A call message (`t: 'videoconf'`) is not sent to Matrix. Other servers learn of the call from the memberships,
@@ -120,16 +126,30 @@ of a federated room.
   joining a call that already has remote members asks for their SFU straight away, possibly before its join is
   announced, so the token request announces it too. That means a device id
   generated for the join, a fresh member id and this server's SFU as the transport. The membership is announced in
-  the mode's form. Repeated calls return the same membership. (`FederationMatrix.joinRTCSession`)
+  the mode's form: a `call.member` state event in `compatibility`, a sticky `m.rtc.member` in `matrix_2_0`. Repeated
+  calls return the same membership. (`FederationMatrix.joinRTCSession`)
+- **One membership per user and conference**, on any number of instances and in either mode: a join first claims the
+  membership, in the form it is about to announce, and only the join whose claim stands announces it. A claim counts
+  as nobody's membership. A join on another instance meanwhile waits up to ten seconds for that announcement, and
+  fails if it does not come; the next heartbeat or token request tries again. A claim lapses after 30 seconds, so an
+  instance that stopped while announcing does not keep its member out, and a join whose announcement failed gives its
+  claim up at once.
 - **Refresh**: each heartbeat (`renewPresence`) re-announces a membership due to expire within 10 minutes, and
-  recreates one a sweep removed. A member still being rung is not announced by a heartbeat: only arriving does. Sticky
-  memberships last an hour; compatibility memberships carry `expires`, and their content changes on every refresh,
-  since identical state would be a no-op.
+  recreates one a sweep removed. A membership is refreshed in the form it was announced in, whatever the mode is now.
+  One instance at a time refreshes a membership, from the announcement it read; the others keep the one that still
+  counts. A refresh's turn lapses like a claim. A member still being rung is not announced by a heartbeat: only
+  arriving does. Sticky memberships last an hour and are sent again as they were; compatibility memberships carry
+  `expires`, and their content changes on every refresh, since identical state would be a no-op. A raised hand moves
+  to the event that announced the membership again.
 - **Late joiners**: a server that joins the room mid-call reads this server's compatibility memberships from the room
   state, and receives its unexpired sticky memberships from the SDK (MSC4354), since nothing else would tell it for up
   to an hour.
 - **Leave**: leaving, or the lease running out, sends the leave form and removes the membership. This server plays
-  the role Matrix clients give to delayed events: it knows when its user is gone.
+  the role Matrix clients give to delayed events: it knows when its user is gone. A leave first takes the turn to
+  announce it, so leaves on two instances send one, and no refresh announces the membership again from then on. The
+  membership counts until its leave is out: a token request racing the hang-up finds it rather than announcing the
+  member again. A leave also withdraws a claim; the join announcing it then takes its announcement back, and so does a
+  refresh that finds its membership gone or leaving.
 - **Ring**: a call in a federated DM rings the remote callee with an `rtc.notification` (`ring`) that mentions them
   and relates to the caller's membership. (`FederationMatrix.notifyRTCSession`)
 - **Decline**: a local user turning down a remote ring sends `rtc.decline` relating to that notification.
@@ -143,7 +163,8 @@ membership, notification and decline types.
 - A membership event does not update one row: it triggers a **rebuild of the room's remote memberships** from the
   room's current state (`call.member`) and its unexpired sticky events, keeping the current entry per sender and
   sticky key as matrix-js-sdk does. Arrival order therefore doesn't matter, and the same rebuild runs at startup for
-  rooms with calls. Rebuilds are queued and coalesced per room.
+  rooms with calls. Rebuilds are queued and coalesced per room. A room's events reach one instance at a time, in
+  order, while the federation SDK holds the room's processing lock, so instances do not race each other over them.
 - A membership counts only when its sender is on another server, is joined to the room, is in slot `m.call#ROOM`
   and has not expired. Each remote row carries every identity the sender may publish as (§4.1 of the protocol).
 - The session's conference is then found or started, and roster entries are joined or left.
@@ -184,7 +205,8 @@ users get their tokens from `video-conference.callConfig`, never through this en
 one handed to another server's token service, presented back here. `/get_token` also refuses a slot other than
 `m.call#ROOM`, the only call this server runs, whether or not the member announced one.
 
-OpenID tokens this server issues last an hour, as Synapse's do. Refusing them here keeps the token service that
+OpenID tokens this server issues last an hour, as Synapse's do. They are kept, by their hash only, in the database,
+so whichever instance another server's token service reaches answers userinfo for them. Refusing them here keeps the token service that
 received one from using it on this server. It can still present it, within the hour, to a third server's token
 service for a call this user is joined to there, as with any homeserver Element Call runs against.
 
@@ -239,7 +261,8 @@ They cross homeservers the way Element Call sends them, so Rocket.Chat and Eleme
   `video-conference.reaction`, and the server sends them over the member's announced membership. The reaction that
   raised a hand is kept on the membership, which lowering it redacts. A refresh replaces the membership event, so a
   raised hand is raised again on the new one and the old reaction redacted: readers only count a hand on the
-  current one.
+  current one. A hand changes only from the state its sender saw, so instances do not raise it twice; a reaction
+  that lost is redacted.
 - **In**: an event counts only when it relates to a membership of its own sender. A raised hand is kept on the
   remote membership and shown as `handRaisedAt` on the member's roster entry, so a member arriving later sees it. A
   reaction is passed to this server's members in the call over the `video-conference` stream (`<callId>/reaction`),
@@ -271,8 +294,14 @@ audio and video in calls between them, lives in
 - **No end-to-end encryption.** Encrypted Matrix rooms send call keys as Olm to-device messages, and Rocket.Chat
   users have no Matrix devices. Calls work only in unencrypted rooms.
 - **One membership per user on the roster.** A user on two devices shows once, with the latest device's transport.
-- **Single instance.** OpenID tokens issued for remote SFUs live in memory, and the per-member, per-room and
-  per-session queues that keep memberships and conferences from being created twice are per process.
+- **Several instances: closing the media room.** Whether a session still has a running conference is read again
+  just before its SFU room is closed. A conference another instance starts in the few tens of milliseconds between
+  can lose its first member to the close; they have to join again.
+- **Several instances: the catch-up.** The rebuild of rooms' remote memberships when calls come on runs on every
+  instance, outside the room's processing order. One that read a room before an event another instance just handled
+  can drop that event's member, until the room's next membership event.
+- **Several instances: a hand raised during a refresh.** A raise that lands while another instance announces the
+  membership again is taken back; raising it again works.
 - Group calls send no `notification`-type announcement, and Element's room-mention rings outside DMs are ignored.
 - This server's SFU must create LiveKit rooms on demand (`room.auto_create`, LiveKit's default), since nothing
   creates them ahead of the first token. This differs from lk-jwt-service, which pre-creates rooms and runs its SFU
@@ -290,8 +319,9 @@ audio and video in calls between them, lives in
   rules still apply, and the server logs a warning at startup. Never set it in production.
 - Mute requests reach only Rocket.Chat clients. A user on two devices has one hand, kept on their latest membership.
 - **Announcements this server can lose track of.** It may still be announcing a member to other servers that it
-  cannot withdraw, until the membership expires. That is four hours after it was announced, or up to four hours and
-  ten minutes after its last refresh, which adds four hours to an expiry at most ten minutes away:
+  cannot withdraw, until the membership expires. For a `compatibility` membership that is four hours after it was
+  announced, or up to four hours and ten minutes after its last refresh, which adds four hours to an expiry at most ten
+  minutes away; for a sticky `matrix_2_0` one, an hour after it was last sent:
   - the membership event was sent but recording it failed, so a later leave does not find it;
   - a join, heartbeat or token request was already on its way when the member left or the call ended, and announced
     the member afterwards.

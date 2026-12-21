@@ -9,12 +9,22 @@ import { getRemoteLiveKitToken } from './tokens';
 import { requestJson } from './tokens/outbound';
 import { isTokenServiceOf } from './tokens/serviceHosts';
 
-jest.mock('@rocket.chat/models', () => ({
-	MatrixRTCMemberships: {
-		findActiveBySession: jest.fn(),
-		findOneActiveLocal: jest.fn(),
-	},
-}));
+jest.mock('@rocket.chat/models', () => {
+	const issued = new Map<string, { sub: string }>();
+
+	return {
+		MatrixRTCMemberships: {
+			findActiveBySession: jest.fn(),
+			findOneActiveLocal: jest.fn(),
+		},
+		MatrixRTCOpenIdTokens: {
+			insertToken: jest.fn(async (token: { _id: string; sub: string }) => {
+				issued.set(token._id, token);
+			}),
+			findOneUnexpiredById: jest.fn(async (_id: string) => issued.get(_id) ?? null),
+		},
+	};
+});
 
 jest.mock('./session', () => ({
 	joinRTCSession: jest.fn(),
@@ -99,7 +109,7 @@ describe('getRemoteLiveKitToken', () => {
 				openid_token: { access_token: expect.any(String), token_type: 'Bearer', matrix_server_name: 'rc1', expires_in: 3600 },
 				member: { id: 'alice-member', claimed_user_id: '@alice:rc1', claimed_device_id: 'ALICEDEVICE' },
 			});
-			expect(getOpenIdTokenSubject(body.openid_token.access_token)).toBe('@alice:rc1');
+			expect(await getOpenIdTokenSubject(body.openid_token.access_token)).toBe('@alice:rc1');
 		});
 
 		it('falls back to /sfu/get on a service that predates /get_token', async () => {

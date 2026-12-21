@@ -28,8 +28,7 @@ export const remoteHandsOf = (members: readonly CallMember[]): HandsMap => {
 	for (const member of members) {
 		const raisedAt = member.federation?.handRaisedAt;
 		if (raisedAt && !member.federation?.local && isInVideoConference(member)) {
-			// Dates arrive serialized over REST.
-			hands[member._id] = new Date(raisedAt).getTime();
+			hands[member._id] = raisedAt.getTime();
 		}
 	}
 	return hands;
