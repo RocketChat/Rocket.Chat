@@ -266,7 +266,9 @@ in another tab. A sync after a reload also reports the rooms that the user left 
 delete. The runtime saves the time of the last full catch-up of every room. If that time is older than 25 days, or
 unknown for an index with rows, the runtime empties every room before the backfill starts. Thus a message deleted in
 between does not stay searchable. A skipped room was not caught up, so its time is not saved. A time in the future came
-from a clock that was ahead, so the real age is unknown and the index is emptied.
+from a clock that was ahead, so the real age is unknown and the index is emptied. The local search is off
+from the time that the index is known to be out of date until its rooms are empty. If a room could not be emptied, the next
+reconnect or open tries again.
 
 While the client is connected and caught up, the runtime also moves this time forward, because the delete streams remove
 deleted messages live. It stops when a chosen room gets no delete stream (more than 50 rooms), and starts again only

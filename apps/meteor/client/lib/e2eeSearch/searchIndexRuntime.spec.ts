@@ -685,13 +685,12 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 		expect(await recent.backend.listRooms()).toEqual(['r1']);
 	});
 
-	it('saves no time when the rooms could not be emptied, so the next open tries again', async () => {
+	it('saves no time when the rooms could not be emptied, so the next reconnect or open tries again', async () => {
 		const { backend, session, scheduler, saved, reportDone, onError, runtime } = await setup(undefined, { failRemove: true });
 
 		expect(onError).toHaveBeenCalled();
 		expect(scheduler.start).toHaveBeenCalledTimes(1);
 		expect(backend.removeRoom).toHaveBeenCalledTimes(1);
-		runtime.onReconnect();
 		reportDone();
 
 		expect(saved).toEqual([]);
@@ -816,6 +815,79 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 
 		expect(await backend.listRooms()).toEqual(['r1']);
 		expect(runtime.getSearchableBackend()).toBeUndefined();
+	});
+
+	it.each([
+		['the open', undefined],
+		['a reconnect', NOW - DAY],
+	])(
+		'empties the out-of-date rooms at the next reconnect when that failed at %s, and then saves the catch-up time',
+		async (_when, syncedAt) => {
+			const { backend, runtime, schedulers, saved, setNow } = await setup(syncedAt, { failRemove: true });
+			setNow(NOW + REINDEX_AFTER_MS + DAY);
+			if (syncedAt !== undefined) {
+				runtime.onReconnect();
+				await runtime.whenSettled();
+			}
+			expect(runtime.getSearchableBackend()).toBeUndefined();
+
+			jest.mocked(backend.removeRoom).mockRestore();
+			runtime.onReconnect();
+			await runtime.whenSettled();
+
+			expect(await backend.listRooms()).toEqual([]);
+			expect(runtime.getSearchableBackend()).toBe(backend);
+			const last = schedulers[schedulers.length - 1];
+			last.isCaughtUp.mockReturnValue(true);
+			for (const [listener] of last.subscribe.mock.calls) listener();
+			expect(saved).toEqual([NOW + REINDEX_AFTER_MS + DAY]);
+		},
+	);
+
+	it('turns the local search off at a reconnect with an out-of-date index, before the request in flight ends', async () => {
+		const { backend, runtime, scheduler, setNow } = await setup(NOW - DAY);
+		let endRequest: () => void = () => undefined;
+		scheduler.stop.mockReturnValue(
+			new Promise((resolve) => {
+				endRequest = () => resolve(undefined);
+			}),
+		);
+		const listener = jest.fn();
+		runtime.subscribe(listener);
+
+		setNow(NOW + REINDEX_AFTER_MS + DAY);
+		runtime.onReconnect();
+		expect(runtime.getSearchableBackend()).toBeUndefined();
+		expect(listener).toHaveBeenCalled();
+
+		endRequest();
+		await runtime.whenSettled();
+		expect(runtime.getSearchableBackend()).toBe(backend);
+	});
+
+	it.each([
+		['every room', NOW + REINDEX_AFTER_MS + DAY],
+		['the skipped rooms', NOW + REINDEX_AFTER_MS - 1.5 * DAY],
+	])('leaves the saved room times alone when the index closes while %s are emptied: they are of the next user', async (_which, at) => {
+		const times = { r1: NOW - 2 * DAY };
+		const { backend, session, runtime, savedRooms, setNow } = await setup(NOW - DAY, { skippedRooms: times });
+		session.set(undefined);
+		let endRemoval: () => void = () => undefined;
+		const removeRoom = jest.spyOn(backend, 'removeRoom').mockReturnValue(
+			new Promise<void>((resolve) => {
+				endRemoval = resolve;
+			}),
+		);
+		setNow(at);
+		session.set(backend);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(removeRoom).toHaveBeenCalledTimes(1);
+
+		session.set(undefined);
+		endRemoval();
+		await runtime.whenSettled();
+
+		expect(savedRooms()).toEqual({ r1: NOW - 2 * DAY });
 	});
 
 	it('catches up a room whose live delete failed, and no other delete', async () => {
