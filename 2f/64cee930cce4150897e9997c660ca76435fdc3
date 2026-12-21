@@ -1,0 +1,28 @@
+ee/packages/xmpp-server/docs/intents/interop-certification.md
+  s_315dbb8d7f368e::t_1b67e4ee2df799 11-13,34,37-38,48-49
+  s_315dbb8d7f368e::t_db50773d931caa 24-25,56-57
+  s_315dbb8d7f368e::t_4d2c8f7745eca4 9-10
+  s_315dbb8d7f368e::t_39d7b12073779f 39
+  s_315dbb8d7f368e::t_b10582a1f1c7b8 52-54
+  s_315dbb8d7f368e::t_68010afa140a7f 50-51
+  s_315dbb8d7f368e::t_b1aac8968b4818 73
+  s_315dbb8d7f368e::t_0fb031ee0db615 77-78
+  s_315dbb8d7f368e::t_b6180e2fd1f77b 1,7,15-17,26-30,40-43,55,60-68,74-76,86-87,95-96
+  s_315dbb8d7f368e::t_96eb0962792875 21-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2f64cee930cce4150897e9997c660ca76435fdc3",
+  "prompts": {},
+  "sessions": {
+    "s_315dbb8d7f368e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee9d7cf6-3d33-4439-b300-d1173b2ca004",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
