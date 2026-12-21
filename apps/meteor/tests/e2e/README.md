@@ -1,311 +1,217 @@
-# E2E Testing with Playwright
+# Writing Playwright UI tests
 
-## Running tests
-The application must be started with `TEST_MODE=true`
+Start with a sentence a user could verify. **When I dismiss a quote, the preview disappears
+from the composer.** That sentence gives you the test name, the action to perform in the
+browser and the result to assert. Use fixtures or the API for the state the user already has when the test begins.
 
-```sh
-$ TEST_MODE=true yarn dev
-```
+## Choose what to exercise
 
-Then we can run a single suite with
+Use a UI test when the risk involves what someone can see or do in the browser. Check
+input combinations and business rules in unit or API tests when the browser adds no
+new evidence. For the UI, choose cases where the user's experience changes.
 
-```sh
-$ yarn test:e2e ./tests/e2e/administration.spec.ts
-```
+| Behavior | Prepare through fixtures or REST | Exercise and verify in the browser |
+| --- | --- | --- |
+| Dismiss a quote | A channel and a message | Quote the message, see the preview, dismiss it and see it disappear. |
+| Create a private channel | A signed-in user with permission | Choose **Private**, submit the form and verify the new room is private. |
+| Filter a list | A matching item and a similar nonmatching item | Apply the filter and check which rows remain. |
+| Receive a call | Two users who can call each other | Connect the recipient, place the call and check what the recipient sees. |
 
-Or all the tests with
+Keep dependent actions in one `test`. Use `test.step` to name meaningful stages of a
+longer journey. Give independent outcomes separate tests so each can run first. Use
+`test.describe` to group cases with the same setup.
 
-```sh
-$ yarn test:e2e
-```
+## Example of a focused test
 
-We can also provide some env vars to `test:e2e` script:
-- `BASE_URL=<any_url>` Run the tests to the given url
-- `PWDEBUG=1` Control the test execution
-
-## Page Objects
-- Any locator name must start with of one the following prefixes: `btn`, `link`, `input`, `select`, `checkbox`, `text`
-
-## Important links
-- [playwright docs](https://playwright.dev/docs/intro)
-
-## Assertions and waiting
-
-- Prefer Playwright web-first assertions such as `toBeVisible()` and `toHaveText()`. They retry until the expected condition is met.
-- Use Playwright's `expect` matchers instead of Node-style `assert` statements.
-- Rely on Playwright's built-in auto-waiting whenever possible.
-- When an explicit wait is necessary, wait for something the user can perceive: an element, `aria-busy` clearing, `page.waitForURL()`.
-- `page.waitForResponse()` and `page.waitForRequest()` are a last resort. If the test needs the network to know the screen is ready, a screen reader can't tell either - see [Lists that update in place](#lists-that-update-in-place).
-- Prefer waiting for observable conditions over fixed delays. If a fixed delay is unavoidable, document why no observable condition can be awaited.
+This example can live in a `.spec.ts` file in this directory. Import `test` and `expect`
+from [the project's fixtures](./utils/test.ts) to get the API client, configured browser
+fixtures and coverage hooks.
 
 ```ts
- await expect(anyElement).toBeVisible();
- ```
+import { Users } from './fixtures/userStates';
+import { HomeChannel } from './page-objects';
+import { createTargetChannelAndReturnFullRoom, deleteChannel, sendMessage } from './utils';
+import { expect, test } from './utils/test';
 
-For a slow app start or redirect, wait for the destination URL when it matters, then for a control
-unique to that screen. If Playwright's retry intervals add measurable delay, use
-[`waitForApp(locator, 5_000)`](./utils/test.ts) for the visibility check, as in
-[the auth page objects](./page-objects/auth.ts). Keep the existing timeout budget.
-Visibility alone can't tell you whether a list has finished updating.
+test.use({ storageState: Users.admin.state });
 
-### Lists that update in place
-
-A search, a sort or a tab switch leaves the old rows on screen until the new ones arrive, and a debounced search box
-waits before it even asks the server. An assertion that already holds on the old rows passes at once, and the next
-action races the update: a menu opened on a row closes when the list re-renders, a click lands on a row that is about
-to go away.
-
-- Assert something that only holds once the list has changed, or wait for the list's `aria-busy` to clear -
-  `Table.waitForSettled()` does that. An empty state has no busy signal, so after a search that starts from
-  "No results", assert the new rows too.
-- If the list has no busy state, give it one: `aria-busy` while the search params and the request haven't caught up,
-  e.g. `params !== debouncedParams || isFetching`. Assistive technology needs the same signal.
-- If the UI fix is out of scope, wait for the response, then assert something only the new rows satisfy, and leave a
-  `TODO` in the page object naming the component that lacks the signal.
-
-# Playwright Locator Best Practices
-
-## Preferred locator types:
-
-### 1. By role `.getByRole()`:
-This is the most recommended locator type. 
-- It ensures our element is accessible to screen readers and other assistive technologies.
-- It ensures that the element is uniquely identifiable.
-- It's recommended to use the `exact` option to ensure that the locator doesn't match any other element with the same role
-
-
-```ts
-await page.getByRole('button', { name: 'Save', exact: true });
-
-// Without the `exact` option, Playwright would match buttons with 'Save' and 'Save changes' labels.
-```
-
-
-### 2. By text `.getByText()` or `.getByLabel()`:
-- Use this when locating by role is not possible or not sufficient.
-- Be sure to restrict the scope of the locator to the element you are looking for.
-
-### 3. Locator with `has`:
-Our input elements hide the native input and render a custom component.
-
-To target the input and trigger changes, you should locate the label that wraps the input and use the `has` locator.
-```ts
-page.locator('label', { has: this.page.getByRole('checkbox', { name: 'Private' }) });
-```
-
-## Locator types to avoid (at all costs):
-If you are not able to find the element by role, label or text, it's a sign that the element is not accessible to the user.
-The component should be refactored to allow a more accessible locator.
-### 1. By `data-qa-id` or testId `.getByTestId()`:
-```ts
-// DON'T ❌ 
-page.locator('[data-qa-id="menu-more-actions"]'); 
-
-// DO ✅
-page.getByRole('menu', {name: 'More actions', exact: true }); 
-```
-
-### 2. By elements and class names `.locator('div.class-name')`:
-The HTML structure and/or class names can easily change over time, so it's better to use the locator by role and name.
-
-```ts
-// DON'T ❌
-page.locator('#modal-root .rcx-button-group--align-end .rcx-button--primary');
-
-// #modal-root was used to locate the injected portal element for the modal.
-// This can be better located by role 'dialog' and making sure the modal has the proper name attribute.
-
-// DO ✅
-page.getByRole('dialog', name: 'Modal name example').getByRole('button', { name: 'Confirm', exact: true });
-```
-
-### 3. By position:
-Using `nth-child` or similar selectors is not recommended as it can easily change.
-It's a fragile locator and it's hard to maintain.
-
-### 4. Parent/Child relationships: 
-A change in the DOM structure can break the test.
-
-## Use our page-objects:
-> apps/meteor/tests/e2e/page-objects
-- page-objects are a great way to reuse locators across tests using `getters` and `methods`.
-- They make it easier to write tests that are more readable and maintainable.
-- Always make sure to use the most restricted scope possible - not the whole page to avoid multiple matches.
-- Page objects own navigation - see [Navigation](#navigation-goto-owns-the-wait).
-
-If you are writing a new test, make sure to look at the existing page-objects to see if there is a suitable one for your use case.
-
-If not, evaluate if creating a reusable getter/method is worth it and create the ones you need in the respective context.
-
-E.g.:
-Writing a new test for a sidebar behavior.
-- check `apps/meteor/tests/e2e/page-objects/fragments/sidebar.ts` if the fragments you need are already there.
-- If not, create new getters and/or methods in this file.
-
-Usage example:
-
-```ts
-// apps/meteor/tests/e2e/page-objects/fragments/sidebar.ts
-// ...
-
-	get sidebar(): Locator {
-		return this.page.getByRole('navigation', { name: 'sidebar' });
+test('dismissing a quote removes its preview from the composer', async ({ api, page }) => {
+	const { channel } = await createTargetChannelAndReturnFullRoom(api);
+	if (!channel.name) {
+		throw new Error('Quoting a message requires a named channel');
 	}
 
-	get channelsList(): Locator {
-		return this.sidebar.getByRole('list', { name: 'Channels' });
+	try {
+		const home = new HomeChannel(page);
+		const [id] = await Promise.all([sendMessage(api, channel._id, 'Can we ship on Friday?'), home.gotoChannel(channel.name)]);
+
+		const message = home.content.getMessageById(id);
+		await message.hover();
+		await message.getByRole('button', { name: 'Quote', exact: true }).click();
+		await expect(home.content.quotePreview).toBeVisible();
+
+		await home.content.btnCancelQuotePreview.click();
+		await expect(home.content.quotePreview).toBeHidden();
+	} finally {
+		await deleteChannel(api, channel.name);
 	}
-
-  // Restricted scope: inside navigation > sidebar > list named Channels > link with name
-	getSearchRoomByName(name: string) {
-		return this.channelsList.getByRole('link', { name });
-	}
-```
-
-```ts
-// test.spec.ts
-
-  test('should display sidebar items', async ({ page }) => {
-      poHomeChannel = new HomeChannel(page);
-      await poHomeChannel.goto();
-      const targetChannel = 'channel-test';
-
-      await expect(poHomeChannel.sidebar.getSearchRoomByName(targetChannel)).toBeVisible();
-  });
-```
-
-## Navigation: `goto()` owns the wait
-
-`page.goto()` resolves as soon as the document loads, long before the SPA has rendered - the next
-locator then races the app. So page objects own navigation: `goto()` navigates *and* waits.
-
-```ts
-poAdminUsers = new AdminUsers(page);
-await poAdminUsers.goto(); // the next line can act on the page
-```
-
-Never call `page.goto()` from a test. If the page you need has no page object, add one - under
-`Admin`, `Account` or `OmnichannelAdmin` it is usually two lines:
-
-```ts
-export class AdminThirdPartyLogin extends Admin {
-	protected readonly route = AdminSectionsHref.thirdPartyLogin;
-
-	protected readonly title = 'Third-party login';
-}
-```
-
-`title` is the page's heading, matched with `exact: true` - copy it from
-`packages/i18n/src/locales/en.i18n.json` rather than guessing the casing. It also scopes
-`pageContent`, the `main` region to hang the page's other locators off.
-
-Anything else extends `RoutedPage` directly and implements `waitForReady()`. Override it when the
-heading is not enough - `AdminUsers` waits for its search box, `OmnichannelAdmin` for its table.
-
-Two more hooks:
-
-- `gotoExpecting(until)` - the route settles on something else, e.g. an upsell dialog on CE.
-- `navigateTo(route, until?)` - build extra `gotoSomething()` methods when a page object owns more
-  than one route (`gotoGeneral()`, `gotoChannel(name)`). `until` takes a `Locator` or an async waiter.
-
-Auth screens (`Login`, `Registration`, `Authenticated`) take the url to navigate to, since an
-anonymous visitor asking for `/home` lands somewhere else.
-
-A raw `page.goto()` is still right for external urls, urls derived from `page.url()`, and tests that
-must not wait for the route to settle.
-
-## Cleanup after tests
-
-- Delete users, rooms and messages created for the test. Pair per-test setup with `afterEach` and group setup with `afterAll`.
-- Call [`preserveSettings`](./utils/preserveSettings.ts) inside the group **before** registering hooks that change workspace settings. It restores the values the workspace had when the group started. Restore any user preferences and role assignments you change, too.
-- Close extra browser contexts you open, including their popups. Use `try/finally` or a teardown hook so cleanup still runs after a failed assertion. Let the fixture close the pages it owns.
-
-## General recommendations
-
-### Use descriptive test names
-
-Test names should clearly describe the behavior and expected outcome being verified.
-
-### Use `test.describe` for grouping tests
-It can be used to group related tests into a test suite. It provides a way to organize tests logically and improve the readability and maintainability of your test code.
-```ts
-test.describe('Feature Test', () => {
-  test('should display the feature heading after navigation', async ({ api}) => {
-    // do some tests
-  });
 });
 ```
 
-### Use `test.step` for grouping steps
-Enhances test readability and provides more detailed information in test reports
-```ts
-test.describe('Feature Test', () => {
-  test('should display the feature heading after navigation', async ({ page }) => {
-    await test.step('open the feature page', async () => {
-      const poFeature = new FeaturePage(page);
-      await poFeature.goto();
-      await expect(page.getByRole('heading', { name: 'Feature' })).toBeVisible();
-    });
-  });
-});
-```
-
-### Keep serial groups small
-
-Prefer independent tests. Use `test.step` for dependent actions in one user journey.
-In a serial group, one failure skips later cases and a retry repeats the whole group.
-Avoid making a whole file serial to save setup time.
+- **Overlap independent work.** Once the channel exists, sending the message and opening
+  the room can finish in either order. If the behavior depends on receiving a live event,
+  connect the listener before triggering it.
+- **Act on the record you created.** The message ID identifies the right row even if
+  another message arrives. Playwright waits for that row when it performs `hover()`.
+- **Prove the transition.** A hidden preview alone could mean the quote never opened.
+  Checking both states also tells you which action failed.
+- **Own the cleanup.** The test deletes its channel even when an assertion fails.
+  The fixture closes the browser context.
 
 ## Performance patterns
 
-Start with the slowest spec on the slowest shard. Check whether time goes into app startup,
-test setup, user interactions or teardown before choosing a change.
+### Make setup cheap and specific
 
-### Seed prerequisites through the API
+Start signed in with the [user fixture](./fixtures/userStates.ts) that has the role the
+scenario requires. For a permission check, use a user subject to that restriction.
+For a login test, start signed out and go through the login screen.
 
-Keep the interaction under test in the browser. For example, create the parent message with
-`sendMessage(api, roomId, text)` and click **Reply in thread** in the UI. Use the returned ID
-with `content.getMessageById(id)` so an earlier message can't satisfy the assertion.
-When testing message creation itself, send through the composer.
+Use [setup helpers](#api-helpers-for-state-seeding) to create only what the test needs.
+When you need both a room name and ID, keep the full room returned at creation. This saves
+a lookup and gives the test a stable way to identify the room.
 
-Run independent work together. In [message actions](./message-actions.spec.ts), the room already exists,
-so the browser can open it while the API seeds the message. Wait for that message before acting.
-Keep dependent steps in order. In [the quiet-call test](./video-conference-call-window.spec.ts),
-the callee connects before the caller starts the call. The test waits for the callee to receive
-one more call message before checking that nothing rang. A negative assertion alone could pass
-while the client was still loading.
+Move expensive, unchanged prerequisites into `beforeAll` when the group can safely share
+them. A read-only directory can serve several searches. A test that empties the directory
+needs its own data. Give each test its own message, thread or room whenever it changes
+state that another case could observe.
 
-### Reuse a page only where the starting state is clear
+### Open the right view once
 
-Playwright normally gives each test a fresh context, even in a serial group. If several cases
-in an existing sequential flow repeatedly load the same app as the same user, scope
-[`useSerialPage`](./utils/test.ts) to the smallest matching `test.describe` block.
+On a fresh page, go directly to a known room with [`HomeChannel`](./page-objects/home-channel.ts).
+Use `gotoChannel(name)` for a public channel, `gotoGroup(name)` for a private group or
+`gotoDirect(username)` for a DM. A newly created room may reach the search index late.
 
-- Register the hooks that create the room or change initial settings before calling `useSerialPage`. The helper opens the page once per group in each worker.
-- Use the `page` fixture for the shared page. It starts with the configured `storageState`. For permissions or extra tabs, use `page.context()`. The separate `context` fixture does not own the shared page.
-- Give each case fresh data and a known starting view. Close open panels and restore viewport and permission changes. Run each case alone and in sequence. See [thread actions](./threads.spec.ts).
-- Keep fresh contexts for different users, login and logout flows, or tests that depend on browser defaults. A new tab in the same context still shares local storage.
+On an open page, use the visible room link and verify the destination before interacting.
+If the test covers search, preview, joining a room or a redirect, keep that path in the test.
 
-`useSerialPage` closes the context and, when `E2E_COVERAGE` is enabled, collects coverage from the first
-navigation through teardown. Creating a context by hand can bypass that setup. The [coverage helper](./utils/coverage.ts)
-reuses Istanbul metadata for matching file hashes. Each page still reports its own execution counts.
+### Keep isolation by default
 
-The quiet-call case also illustrates where to stop sharing. It unchecks **Ring people**.
-The browser remembers that choice after the call window closes. Sharing the caller's context
-made the next case fail to ring. The ringing group now starts with a fresh context and checks
-the default before calling.
+A fresh context per test keeps cookies, local storage and permissions separate. Start
+there. If loading the app repeatedly dominates a small group of sequential cases, consider
+[`useSerialPage`](./utils/test.ts) only when all cases use the same account and can start
+from the same view.
 
-### Open known rooms directly
+1. Create shared prerequisites in `beforeAll`, then register `useSerialPage` inside the
+   smallest matching `test.describe`. Its callback opens the starting view once.
+2. Use the group's `page` fixture and `page.context()` for that page's tabs or permissions.
+   The helper manages coverage and closes its context.
+3. Reset the view between cases. Close panels, clear filters and restore the viewport
+   and permissions. Run each case alone and with its neighbors.
 
-On a fresh page, use `gotoChannel(name)`, `gotoGroup(name)` or `gotoDirect(username)` on
-[`HomeChannel`](./page-objects/home-channel.ts). These methods wait for the room and avoid
-racing the search index after creating it. On an already open page, use a visible room link and
-check the destination URL or room identity before asserting its contents. Keep search, preview
-and join flows intact when they are the behavior under test.
+If a case changes a remembered preference, a new tab still inherits it. Use a fresh
+context when the next case depends on defaults. Keep separate contexts for different
+users and for tests of login, logout or session persistence.
+
+Avoid making a file `.serial` to speed it up. A failure skips later cases and a retry
+repeats the whole group. See [thread actions](./threads.spec.ts) for an example of sharing
+a page while giving each case a fresh parent message.
+
+## Assertions and waiting
+
+Ask **could this assertion pass before the action takes effect?** If so, identify a
+change that distinguishes the new screen from the old one.
+
+| Situation | What to wait for |
+| --- | --- |
+| An item was deleted | See the specific item before deletion. After confirming, check that it disappears from the same list. |
+| A user lacks a permission | Wait for the correct room and its menu to open before checking that an action is absent. |
+| A redirect finished | Check the destination URL when it matters, then a control unique to that screen. |
+| An event should be silent | Wait for evidence that the recipient processed the event, such as a new call message, before checking that no notification appeared. |
+
+Use Playwright's retrying assertions, such as `await expect(button).toBeEnabled()`.
+A single call to `isEnabled()` captures a moment and can race a render. Let actions like
+`click()` wait for their target unless readiness itself is part of the behavior.
+
+Choose an expected result independently of the implementation. For example, check a
+rendered date against a known display value. Calling the same formatter as the UI would
+let the same bug produce both values.
+
+### Lists that update in place
+
+A debounced search can leave old rows visible until new results arrive. Start with a
+row that should remain and one that should disappear. Wait for a result unique to the
+new query or use [`Table.waitForSettled()`](./page-objects/fragments/table.ts) when
+the table exposes `aria-busy` throughout the update. Then check both rows. When starting
+from an empty state, wait for a matching result before acting on it.
+
+If users have no way to tell when the list is ready, expose a busy state that covers
+the debounce and the fetch. When a UI change is out of scope, register a response wait
+before the action, then assert the rendered result. Leave a `TODO` in the page object
+naming the missing UI signal. Fixed delays waste time on fast runs and fail on slow ones.
+
+## Page objects and locators
+
+Keep the scenario and its expected outcome in the spec. Put reusable controls, navigation
+and readiness checks in [page objects](./page-objects/). Look for an existing fragment
+before adding one.
+
+- Scope a locator to the relevant dialog, row or message, then select by role and accessible
+  name. Use `exact: true` when **Save** and **Save changes** could both match.
+- Use `getByLabel()` for a labeled input and `getByText()` for visible content. Use
+  `filter({ has: ... })` to identify a row by a child control. For a styled checkbox,
+  click the visible label and assert the checked state on the input.
+- Avoid CSS classes, DOM ancestry, test IDs and positional selectors. If a control lacks
+  an accessible name, fix its label. Use the existing locator prefixes `btn`, `link`,
+  `input`, `select`, `checkbox` and `text` when adding controls.
+
+### Navigation and readiness
+
+A page object's `goto()` should return when the user can start the next action. The
+document can load well before the app renders. Put the wait in one place so callers
+can go straight to the interaction.
+
+- For an admin, account or omnichannel screen, extend `Admin`, `Account` or
+  `OmnichannelAdmin`. Set the route and use the exact heading from the
+  [English translations](../../../../packages/i18n/src/locales/en.i18n.json).
+- For other routes, extend [`RoutedPage`](./page-objects/routed-page.ts) and implement
+  `waitForReady()`. Choose a signal specific to the screen, such as a usable search box.
+  Use `navigateTo(route, until)` for another route on the same page and
+  `gotoExpecting(until)` when the destination differs, such as an upsell dialog on CE.
+- Use raw `page.goto()` for external or dynamically derived URLs, or when the test must
+  observe navigation before the route settles. For slow app startup with measurable
+  polling delays, [`waitForApp`](./utils/test.ts) can check visibility more frequently.
+  Keep the existing timeout budget and verify any additional state the action needs.
+
+## Cleanup after tests
+
+Match cleanup to the lifetime of the data. Use `try/finally` or `afterEach` for test
+resources and `afterAll` for group resources. Close any extra browser contexts you open.
+Restore changed preferences, role assignments and workspace settings even after a failed
+assertion. Register [`preserveSettings`](./utils/preserveSettings.ts) before the hooks that
+change settings so the group restores the original values.
+
+## Running tests
+
+From `apps/meteor`, start the app with `TEST_MODE=true yarn dev`. In another terminal
+in the same directory, run one case, then its file.
+
+```sh
+yarn test:e2e ./tests/e2e/quote-messages.spec.ts -g 'should cancel quote preview'
+yarn test:e2e ./tests/e2e/quote-messages.spec.ts
+```
+
+Use `PWDEBUG=1` to step through a case, `BASE_URL` to target another instance and
+`yarn test:e2e` to run the full suite. See the [Playwright documentation](https://playwright.dev/docs/intro).
+
+Before submitting, check that the case fails if the behavior breaks and passes in
+isolation and with its neighbors. When optimizing, compare repeated runs under the same
+conditions. Include setup and cleanup time and check that assertions, skips and retries
+still account for the same behavior.
 
 ## API helpers for state seeding
 
-Prefer these helpers in `beforeAll` / `beforeEach` and in setup `test.step`s. All live under `apps/meteor/tests/e2e/utils/`.
+Import these helpers from [`./utils`](./utils/index.ts), except `sendMessageFromUser`,
+which comes from [`./utils/sendMessage`](./utils/sendMessage.ts).
 
 | Intent                               | Helper                                                    | REST endpoint             |
 | ------------------------------------ | --------------------------------------------------------- | ------------------------- |
@@ -324,113 +230,4 @@ Prefer these helpers in `beforeAll` / `beforeEach` and in setup `test.step`s. Al
 | Delete room (by id)                  | `deleteRoom(api, roomId)`                                 | `/rooms.delete`           |
 | Delete team                          | `deleteTeam(api, teamName)`                               | `/teams.delete`           |
 
-If the helper you need is missing, add it under `utils/` and re-export it from `utils/index.ts` rather than inlining the REST call in the spec.
-
-## Example of a scoped shared page
-
-These cases share the signed-in page and channel. Each opens its own thread and can run first.
-The second case checks the result of closing the thread, so cleanup must also handle an already closed panel.
-
-```ts
-import { Users } from './fixtures/userStates';
-import { HomeChannel } from './page-objects';
-import { createTargetChannelAndReturnFullRoom, deleteChannel, sendMessage } from './utils';
-import { expect, test, useSerialPage } from './utils/test';
-
-test.use({ storageState: Users.admin.state });
-
-test.describe('Thread replies', () => {
-	let room: { name: string; _id: string };
-	let home: HomeChannel;
-
-	test.beforeAll(async ({ api }) => {
-		const { channel } = await createTargetChannelAndReturnFullRoom(api);
-		if (!channel.name) {
-			throw new Error('Thread replies require a named channel');
-		}
-		room = { name: channel.name, _id: channel._id };
-	});
-
-	useSerialPage(async (page) => {
-		home = new HomeChannel(page);
-		await home.gotoChannel(room.name);
-	});
-
-	test.beforeEach(async ({ api }) => {
-		const id = await sendMessage(api, room._id, 'Release notes');
-		const parent = home.content.getMessageById(id);
-		await parent.hover();
-		await parent.getByRole('button', { name: 'Reply in thread' }).click();
-		await home.content.waitForThread();
-	});
-
-	test.afterEach(async () => {
-		if (await home.btnContextualbarClose.isVisible()) {
-			await home.btnContextualbarClose.click();
-			await expect(home.btnContextualbarClose).toBeHidden();
-		}
-	});
-
-	test.afterAll(async ({ api }) => {
-		if (room) {
-			await deleteChannel(api, room.name);
-		}
-	});
-
-	test('shows a reply in the open thread', async () => {
-		await home.content.sendMessageInThread('Ready for review');
-		await expect(home.content.lastUserThreadMessage).toHaveText('Ready for review');
-	});
-
-	test('closing the thread returns to the channel', async ({ page }) => {
-		await expect(page).toHaveURL(/thread/);
-		await home.btnContextualbarClose.click();
-		await expect(page).toHaveURL(`/channel/${room.name}`);
-		await expect(home.threadComposer.inputMessage).toBeHidden();
-	});
-});
-```
-
-## Migrating an existing suite
-
-Keep PRs to at most five files so reviews stay tractable.
-
-1. **Baseline** the spec with three runs and record the median. When local EE runs are unavailable, use comparable CI runs and link them in the PR.
-2. **Separate setup from behavior.** Move prerequisites to [API helpers](#api-helpers-for-state-seeding). Keep the user actions and assertions that prove the behavior. Reuse a page only if each test can still run alone.
-3. **Verify isolation.** Run the changed cases individually and as a group. Check for leftover preferences, filters, dialogs and permissions. If you combine cases, account for every original assertion in the PR.
-4. **Repeat the measurement.** Record the before and after medians, which setup moved to the API and which cases need isolation. For gains below 30%, reconsider whether the added coupling is worthwhile.
-
-### Comparing CI runs
-
-Compare EE and CE separately. Use several successful `develop` merge queue runs as a baseline
-and compare the draft before and after the change on the same base. Keep the shard count, worker
-count and coverage settings fixed. Check test names and outcomes per shard, including skips and
-retries. If cases moved or were combined, explain the difference before claiming a speedup.
-
-| Question | Measurement |
-| --- | --- |
-| Which spec is expensive? | Sum successful first-attempt Playwright case durations per spec. Report retries and failures separately. This sum excludes work outside individual tests, including shared setup. |
-| Which shard finishes slowly? | Compare full job durations from start to finish, including app startup, hooks, coverage merge and cleanup. Inspect step timings when a faster spec leaves the job slow. |
-| How long did the UI checks take? | Measure from the first UI job start to the last finish. Staggered starts can make this longer than the slowest job. Sum job durations separately for total runner time. |
-
-If startup is slow across unrelated specs, compare the time from the test command to Playwright's
-first test. In [PR #44538](https://github.com/RocketChat/Rocket.Chat/pull/44538), Git diff collection
-timed out on pull request runs. The [Playwright config](../../playwright.config.ts) skips that diff on
-pull requests only. Count that saving separately from faster tests.
-
-[The rebased draft](https://github.com/RocketChat/Rocket.Chat/actions/runs/50655963802)
-and [the optimized run](https://github.com/RocketChat/Rocket.Chat/actions/runs/50694684344) used five EE
-and four CE shards. The slowest job fell from 22m47s to 19m46s, but EE 3/5 rose from 15m51s
-to 19m46s. The experiment's 20-minute job and 80-second spec targets were met on that run.
-With only 14 seconds to spare, check more runs before treating the result as typical.
-
-## Anti-patterns to flag in review
-
-- Sending setup messages through the composer when `sendMessage(api, ...)` would create the same starting state.
-- Opening menus or modals purely to create a discussion, thread, or DM as a setup step.
-- Sharing a page across cases that depend on different browser preferences, or making a test depend on the preceding test's data.
-- Repeating a full app load for each action in the same room without an isolation requirement.
-- Bypassing [page object navigation](#navigation-goto-owns-the-wait) or searching for a newly created room just to open it.
-- Inline `api.post('/im.create', …)` / `api.post('/chat.sendMessage', …)` in a spec instead of extending the helpers in `utils/`.
-- `page.waitForResponse()` to know a list or page is ready, without a `TODO` naming the missing UI signal (see [Lists that update in place](#lists-that-update-in-place)).
-- `fill()` on a search box followed by an assertion that was already true before typing.
+Add missing helpers under `utils/` and re-export them from `utils/index.ts` so other specs can reuse them.
