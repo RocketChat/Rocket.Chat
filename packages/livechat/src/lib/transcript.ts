@@ -3,6 +3,7 @@ import i18next from 'i18next';
 import { Livechat } from '../api';
 import { ModalManager } from '../components/Modal';
 import store from '../store';
+import { rejectWithErrorBody } from './rejectWithErrorBody';
 
 const promptTranscript = async () => {
 	const {
@@ -33,7 +34,7 @@ const promptTranscript = async () => {
 		text: message,
 	}).then((result) => {
 		if (typeof result.success === 'boolean' && result.success) {
-			return Livechat.requestTranscript(email, { rid: _id });
+			return Livechat.requestTranscript(email, { rid: _id }).catch(rejectWithErrorBody);
 		}
 
 		return undefined;

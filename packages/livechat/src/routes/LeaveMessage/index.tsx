@@ -17,6 +17,7 @@ import { sortArrayByColumn } from '../../helpers/sortArrayByColumn';
 import { validateEmail } from '../../lib/email';
 import { parentCall } from '../../lib/parentCall';
 import { createToken } from '../../lib/random';
+import { rejectWithErrorBody } from '../../lib/rejectWithErrorBody';
 import { StoreContext } from '../../store';
 import styles from './styles.module.scss';
 
@@ -70,7 +71,7 @@ const LeaveMessage = (_: LeaveMessageProps) => {
 		try {
 			// TODO: Remove intersection after ts refactor of parseOfflineMessage
 			const payload = parseOfflineMessage(fields) as LeaveMessageFormValues & { host: string };
-			const text = await Livechat.sendOfflineMessage(payload);
+			const text = await Livechat.sendOfflineMessage(payload).catch(rejectWithErrorBody);
 			await ModalManager.alert({
 				text: offlineSuccessMessage || text,
 			});

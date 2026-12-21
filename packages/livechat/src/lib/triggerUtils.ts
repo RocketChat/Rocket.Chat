@@ -5,6 +5,7 @@ import type { Agent } from '../definitions/agents';
 import { upsert } from '../helpers/upsert';
 import store from '../store';
 import { processUnread } from './main';
+import { rejectWithErrorBody } from './rejectWithErrorBody';
 
 type AgentPromise = { username: string } | Serialized<ILivechatAgent> | null;
 
@@ -27,7 +28,7 @@ const getNextAgentFromQueue = async () => {
 	const dep = department || defaultDepartment;
 
 	let agent = null;
-	const tempAgent = await Livechat.nextAgent({ department: dep });
+	const tempAgent = await Livechat.nextAgent({ department: dep }).catch(rejectWithErrorBody);
 
 	if (isAgentWithInfo(tempAgent?.agent)) {
 		agent = tempAgent.agent;
@@ -111,7 +112,9 @@ export const requestTriggerMessages = async ({
 			[],
 		);
 
-		const { response } = await Livechat.rest.post(`/v1/livechat/triggers/${triggerId}/external-service/call`, { extraData, token });
+		const { response } = await Livechat.rest
+			.post(`/v1/livechat/triggers/${triggerId}/external-service/call`, { extraData, token })
+			.catch(rejectWithErrorBody);
 		return response.contents;
 	} catch (error) {
 		if (!fallbackMessage) {

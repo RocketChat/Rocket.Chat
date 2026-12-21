@@ -11,6 +11,7 @@ import { Screen, ScreenContent, ScreenFooter } from '../../components/Screen';
 import { createClassName } from '../../helpers/createClassName';
 import { loadConfig } from '../../lib/main';
 import { createToken } from '../../lib/random';
+import { rejectWithErrorBody } from '../../lib/rejectWithErrorBody';
 import { useStore } from '../../store';
 import styles from './styles.module.scss';
 
@@ -60,7 +61,7 @@ const SwitchDepartment = (_: SwitchDepartmentProps) => {
 		}
 
 		if (!room) {
-			const { visitor: user } = await Livechat.grantVisitor({ visitor: { department, token } });
+			const { visitor: user } = await Livechat.grantVisitor({ visitor: { department, token } }).catch(rejectWithErrorBody);
 			dispatch({
 				user,
 				alerts: (alerts.push({ id: createToken(), children: t('department_switched'), success: true }), alerts),
@@ -72,7 +73,7 @@ const SwitchDepartment = (_: SwitchDepartmentProps) => {
 		dispatch({ loading: true });
 		try {
 			const { _id: rid } = room;
-			const result = await Livechat.transferChat({ rid, department });
+			const result = await Livechat.transferChat({ rid, department }).catch(rejectWithErrorBody);
 			const { success } = result;
 
 			if (!success) {
