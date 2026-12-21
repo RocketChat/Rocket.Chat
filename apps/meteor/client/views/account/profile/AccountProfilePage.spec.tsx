@@ -1,3 +1,4 @@
+import type { IUser } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { QueryClient } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -5,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 
 import AccountProfilePage from './AccountProfilePage';
 
-const renderPage = ({ withUser = true } = {}) => {
+const renderPage = ({ withUser = true, user = {} }: { withUser?: boolean; user?: Partial<IUser> } = {}) => {
 	const updateOwnBasicInfo = jest.fn(() => ({ user: {} as any }));
 	const setStatus = jest.fn(() => null as any);
 	const resetAvatar = jest.fn(() => null as any);
@@ -16,6 +17,7 @@ const renderPage = ({ withUser = true } = {}) => {
 			emails: [{ address: 'john.doe@example.com', verified: true }],
 			nickname: 'Johnny',
 			bio: 'Old bio',
+			...user,
 		});
 	}
 
@@ -69,7 +71,7 @@ it('refreshes the user views after an avatar-only save, once the avatar is updat
 	const invalidateQueries = jest.spyOn(QueryClient.prototype, 'invalidateQueries').mockImplementation(async () => {
 		calls.push('invalidate');
 	});
-	const { updateOwnBasicInfo, resetAvatar } = renderPage();
+	const { updateOwnBasicInfo, resetAvatar } = renderPage({ user: { avatarOrigin: 'upload' } });
 	resetAvatar.mockImplementation(() => {
 		calls.push('resetAvatar');
 		return null;
@@ -84,7 +86,7 @@ it('refreshes the user views after an avatar-only save, once the avatar is updat
 });
 
 it('saves the avatar again when it is changed after a previous save', async () => {
-	const { resetAvatar } = renderPage();
+	const { resetAvatar } = renderPage({ user: { avatarOrigin: 'upload' } });
 
 	await userEvent.click(screen.getByTitle('Accounts_SetDefaultAvatar'));
 	await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
@@ -94,6 +96,18 @@ it('saves the avatar again when it is changed after a previous save', async () =
 	await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 	await waitFor(() => expect(resetAvatar).toHaveBeenCalledTimes(2));
 });
+
+it.each([undefined, 'none'])(
+	'does not offer to save the default avatar when it is already the avatar (origin %s)',
+	async (avatarOrigin) => {
+		const { resetAvatar } = renderPage({ user: { avatarOrigin } });
+
+		await userEvent.click(screen.getByTitle('Accounts_SetDefaultAvatar'));
+
+		expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
+		expect(resetAvatar).not.toHaveBeenCalled();
+	},
+);
 
 it('sends a typed email even before the user record resolves', async () => {
 	const { updateOwnBasicInfo } = renderPage({ withUser: false });
