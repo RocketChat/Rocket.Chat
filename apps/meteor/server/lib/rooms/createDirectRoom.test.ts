@@ -219,6 +219,34 @@ describe('createDirectRoom', () => {
 		expect(result).to.deep.equal({ _id: 'rid1', usernames: ['alice', 'bob'], t: 'd', rid: 'rid1', inserted: true });
 	});
 
+	it('includes fields from the fetched room document when creating a new DM', async () => {
+		const ts = new Date('2026-01-01T00:00:00.000Z');
+		const insertedRoom = {
+			_id: 'rid1',
+			t: 'd',
+			uids: ['u1', 'u2'],
+			usersCount: 2,
+			msgs: 0,
+			ts,
+			ro: true,
+			reactWhenReadOnly: false,
+			topic: 'hi',
+			usernames: ['old'],
+		};
+		Rooms.findOneById.resolves(insertedRoom);
+
+		const result = await createDirectRoom(['bob', 'alice'], { topic: 'hi' }, {});
+
+		expect(result).to.deep.equal({
+			...insertedRoom,
+			_id: 'rid1',
+			usernames: ['alice', 'bob'],
+			t: 'd',
+			rid: 'rid1',
+			inserted: true,
+		});
+	});
+
 	it('reuses an existing room without app events, insertion or after-create hooks', async () => {
 		Rooms.findOneDirectRoomContainingAllUserIDs.resolves({ _id: 'existing', t: 'd', fname: 'old', usernames: ['x'] });
 		Subscriptions.updateOne.resolves({ modifiedCount: 1, upsertedCount: 0 });
