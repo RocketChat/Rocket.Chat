@@ -484,6 +484,24 @@ describe('createSearchIndexScheduler', () => {
 			await scheduler.stop();
 		});
 
+		it('indexes a room that was skipped while the client was offline once the connection is back', async () => {
+			const { scheduler, failures, indexed } = await setup({ rooms: twoRooms, messagesPerRoom: 5 });
+			failures.push(...Array.from({ length: 3 }, () => new TypeError('Failed to fetch')));
+			const indexedOf = (rid: string) => [...indexed.keys()].filter((id) => id.startsWith(`${rid}-`)).length;
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(60_000);
+			expect(scheduler.getProgress().roomsSkipped).toBe(1);
+			expect(indexedOf('recent')).toBe(0);
+
+			scheduler.requestCatchUpBetweenBackfill();
+			await jest.advanceTimersByTimeAsync(60_000);
+
+			expect(indexedOf('recent')).toBe(5);
+			expect(scheduler.getProgress()).toMatchObject({ status: 'done', rooms: 2, roomsDone: 2, roomsSkipped: 0 });
+			await scheduler.stop();
+		});
+
 		it('reports another error, skips that room and goes on with the next one', async () => {
 			const { scheduler, failures, removeRoom, onError, roomsOf } = await setup({ rooms: twoRooms });
 			const error = httpError(400, {}, { success: false, errorType: 'error-invalid-params' });

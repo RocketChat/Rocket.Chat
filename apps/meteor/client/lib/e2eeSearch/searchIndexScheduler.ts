@@ -55,7 +55,8 @@ export type SearchIndexScheduler = {
 	requestCatchUp(rids?: string[]): void;
 	/**
 	 * Catches up every room again, taking turns with the backfill pages, after a reconnect. A reconnect can come many
-	 * times a day, and with many rooms the catch-ups alone take hours.
+	 * times a day, and with many rooms the catch-ups alone take hours. Skipped rooms are tried again: the lost connection
+	 * can be why they failed.
 	 */
 	requestCatchUpBetweenBackfill(): void;
 	/** Reads the room list again after it changed. A room with new activity gets a catch-up, also while a backfill runs. */
@@ -636,6 +637,7 @@ export const createSearchIndexScheduler = ({
 
 		requestCatchUpBetweenBackfill() {
 			if (!started) return;
+			skippedRooms.clear();
 			for (const { rid } of rooms()) {
 				activityPending.set(rid, ++activityMarks);
 				reconnectCatchUp.add(rid);

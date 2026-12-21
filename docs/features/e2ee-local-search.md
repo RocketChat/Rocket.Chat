@@ -229,7 +229,8 @@ The next full pause repays them, so the average pace stays the same.
 - A network failure gets a few retries.
 - 403, or 400 with `error-not-allowed`, means the user can no longer read the room. The scheduler removes the room from
   the index.
-- Any other error skips the room for this run.
+- Any other error, or a network failure that goes on, skips the room until the connection to the server comes back or the
+  scheduler starts again.
 
 When no work is left, the scheduler waits and then reads the room list again. Thus it catches up the rooms with new
 activity and starts the rooms that the user joined, or joined again.
