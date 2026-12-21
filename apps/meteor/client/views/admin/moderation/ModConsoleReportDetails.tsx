@@ -1,27 +1,28 @@
 import type { IUser } from '@rocket.chat/core-typings';
-import { Tabs, TabsItem, ContextualbarHeader, ContextualbarTitle } from '@rocket.chat/fuselage';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
-import { ContextualbarClose, ContextualbarDialog } from '@rocket.chat/ui-client';
-import { useTranslation, useRouter, useRouteParameter } from '@rocket.chat/ui-contexts';
+import { Tabs, TabsItem } from '@rocket.chat/fuselage';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { ContextualbarClose, ContextualbarDialog, ContextualbarHeader, ContextualbarTitle } from '@rocket.chat/ui-client';
+import { useRouter, useRouteParameter } from '@rocket.chat/ui-contexts';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import UserMessages from './UserMessages';
 import UserReportInfo from './UserReports/UserReportInfo';
 
-type ModConsoleReportDetailsProps = {
+export type ModConsoleReportDetailsProps = {
 	userId: IUser['_id'];
 	default: string;
 	onRedirect: (mid: string) => void;
 };
 
 const ModConsoleReportDetails = ({ userId, default: defaultTab, onRedirect }: ModConsoleReportDetailsProps) => {
-	const t = useTranslation();
+	const { t } = useTranslation();
 	const [tab, setTab] = useState<string>(defaultTab);
 	const moderationRoute = useRouter();
 
 	const activeTab = useRouteParameter('tab');
 
-	const handleCloseContextualbar = useEffectEvent(() => moderationRoute.navigate(`/admin/moderation/${activeTab}`, { replace: true }));
+	const handleCloseContextualbar = useStableCallback(() => moderationRoute.navigate(`/admin/moderation/${activeTab}`, { replace: true }));
 
 	return (
 		<ContextualbarDialog onClose={handleCloseContextualbar}>
@@ -29,7 +30,7 @@ const ModConsoleReportDetails = ({ userId, default: defaultTab, onRedirect }: Mo
 				<ContextualbarTitle>{t('Reports')}</ContextualbarTitle>
 				<ContextualbarClose onClick={handleCloseContextualbar} />
 			</ContextualbarHeader>
-			<Tabs paddingBlockStart={8}>
+			<Tabs>
 				<TabsItem selected={tab === 'messages'} onClick={() => setTab('messages')}>
 					{t('Messages')}
 				</TabsItem>

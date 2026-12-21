@@ -1,16 +1,7 @@
-import { action } from '@storybook/addon-actions';
 import type { Meta, StoryObj } from '@storybook/react';
+import { action } from 'storybook/actions';
 
 import OutboundMessageUpsellModal from './OutboundMessageUpsellModal';
-
-const g = globalThis as typeof globalThis & {
-	__meteor_runtime_config__?: { ROOT_URL_PATH_PREFIX?: string };
-};
-
-g.__meteor_runtime_config__ = {
-	...(g.__meteor_runtime_config__ ?? {}),
-	ROOT_URL_PATH_PREFIX: '',
-};
 
 export default {
 	component: OutboundMessageUpsellModal,

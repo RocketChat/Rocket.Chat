@@ -1,21 +1,26 @@
 import type { ILivechatDepartment, IOmnichannelCannedResponse } from '@rocket.chat/core-typings';
-import { Box, Button, ButtonGroup, Tag } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup } from '@rocket.chat/fuselage';
 import {
 	ContextualbarHeader,
 	ContextualbarTitle,
 	ContextualbarAction,
-	ContextualbarContent,
+	ContextualbarScrollableContent,
 	ContextualbarFooter,
 	ContextualbarDialog,
 	ContextualbarClose,
+	InfoPanel,
+	InfoPanelField,
+	InfoPanelLabel,
+	InfoPanelText,
 } from '@rocket.chat/ui-client';
 import type { MouseEventHandler } from 'react';
-import { memo } from 'react';
+import { memo, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import TagList from '../../../../../components/TagList';
 import { useScopeDict } from '../../../hooks/useScopeDict';
 
-type CannedResponseProps = {
+export type CannedResponseProps = {
 	allowEdit: boolean;
 	allowUse: boolean;
 	data: {
@@ -42,6 +47,7 @@ const CannedResponse = ({
 }: CannedResponseProps) => {
 	const { t } = useTranslation();
 	const scope = useScopeDict(dataScope, departmentName);
+	const tagsLabelId = useId();
 
 	return (
 		<ContextualbarDialog>
@@ -50,56 +56,30 @@ const CannedResponse = ({
 				<ContextualbarTitle>!{shortcut}</ContextualbarTitle>
 				{onClose && <ContextualbarClose onClick={onClose} />}
 			</ContextualbarHeader>
-			<ContextualbarContent>
-				<Box pb='24px'>
-					<Box mbe='16px'>
-						<Box fontScale='p2m' mbe='8px'>
-							{t('Shortcut')}:
-						</Box>
-						<Box fontScale='c1' color='hint'>
-							!{shortcut}
-						</Box>
-					</Box>
-					<Box mbe='16px'>
-						<Box fontScale='p2m' mbe='8px'>
-							{t('Content')}:
-						</Box>
-						<Box fontScale='c1' color='hint'>
-							"{text}"
-						</Box>
-					</Box>
-					<Box mbe='16px'>
-						<Box fontScale='p2m' mbe='8px'>
-							{t('Sharing')}:
-						</Box>
-						<Box fontScale='c1' color='hint'>
-							{scope}
-						</Box>
-					</Box>
-					<Box mbe='16px'>
-						<Box fontScale='p2m' mbe='8px'>
-							{t('Tags')}:
-						</Box>
-						<Box display='flex' flexDirection='row'>
-							{tags && tags.length > 0 ? (
-								<Box display='flex' w='full' flexDirection='row' mbs='8px' flexWrap='wrap'>
-									{tags.map((tag: string, idx: number) => (
-										<Box key={idx} mie='4px' mbe='4px'>
-											<Tag>{tag}</Tag>
-										</Box>
-									))}
-								</Box>
-							) : (
-								'-'
-							)}
-						</Box>
-					</Box>
-				</Box>
-			</ContextualbarContent>
+			<ContextualbarScrollableContent>
+				<InfoPanel>
+					<InfoPanelField>
+						<InfoPanelLabel>{t('Shortcut')}</InfoPanelLabel>
+						<InfoPanelText>!{shortcut}</InfoPanelText>
+					</InfoPanelField>
+					<InfoPanelField>
+						<InfoPanelLabel>{t('Content')}</InfoPanelLabel>
+						<InfoPanelText>&quot;{text}&quot;</InfoPanelText>
+					</InfoPanelField>
+					<InfoPanelField>
+						<InfoPanelLabel>{t('Sharing')}</InfoPanelLabel>
+						<InfoPanelText>{scope}</InfoPanelText>
+					</InfoPanelField>
+					<InfoPanelField>
+						<InfoPanelLabel id={tagsLabelId}>{t('Tags')}</InfoPanelLabel>
+						<InfoPanelText>{tags && tags.length > 0 ? <TagList tags={tags} aria-labelledby={tagsLabelId} /> : '-'}</InfoPanelText>
+					</InfoPanelField>
+				</InfoPanel>
+			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
 				<ButtonGroup stretch>
 					{allowEdit && <Button onClick={onClickEdit}>{t('Edit')}</Button>}
-					<Button primary disabled={!allowUse} onClick={onClickUse}>
+					<Button variant='primary' disabled={!allowUse} onClick={onClickUse}>
 						{t('Use')}
 					</Button>
 				</ButtonGroup>

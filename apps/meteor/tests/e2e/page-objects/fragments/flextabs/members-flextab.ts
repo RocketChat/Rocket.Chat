@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test';
 
-import { FlexTab } from './flextab';
 import { Listbox } from '../listbox';
 import { MenuMore } from '../menu';
 import { ConfirmRemoveModal } from '../modals';
-import { UserInfoFlexTab } from './user-info-flextab';
 import { Modal } from '../modals/modal';
+import { FlexTab } from './flextab';
+import { UserInfoFlexTab } from './user-info-flextab';
 
 export class ConfirmMuteModal extends Modal {
 	constructor(page: Page) {
@@ -18,6 +18,37 @@ export class ConfirmMuteModal extends Modal {
 
 	async confirmMute() {
 		await this.btnMute.click();
+		await this.waitForDismissal();
+	}
+}
+
+export class RemoveTeamMemberModal extends Modal {
+	constructor(page: Page) {
+		super(page.getByRole('dialog', { name: 'Removing member' }));
+	}
+
+	get description() {
+		return this.root.getByText('Select the channels you want the user to be removed from');
+	}
+
+	channel(channelName: string) {
+		return this.root.getByText(channelName);
+	}
+
+	channelCheckbox(channelName: string) {
+		return this.root.getByRole('row', { name: channelName }).getByRole('checkbox');
+	}
+
+	async selectChannel(channelName: string) {
+		await this.channel(channelName).click();
+	}
+
+	private get btnContinue() {
+		return this.root.getByRole('button', { name: 'Continue' });
+	}
+
+	async continue() {
+		await this.btnContinue.click();
 		await this.waitForDismissal();
 	}
 }
@@ -47,6 +78,8 @@ export class MembersFlexTab extends FlexTab {
 
 	readonly removeModal: ConfirmRemoveModal;
 
+	readonly removeTeamMemberModal: RemoveTeamMemberModal;
+
 	readonly menu: MenuMore;
 
 	readonly confirmMuteModal: ConfirmMuteModal;
@@ -58,6 +91,7 @@ export class MembersFlexTab extends FlexTab {
 	constructor(page: Page) {
 		super(page.getByRole('dialog', { name: 'Members' }));
 		this.removeModal = new ConfirmRemoveModal(page.getByRole('dialog', { name: 'Confirmation', exact: true }));
+		this.removeTeamMemberModal = new RemoveTeamMemberModal(page);
 		this.listbox = new Listbox(page);
 		this.menu = new MenuMore(page);
 		this.confirmMuteModal = new ConfirmMuteModal(page);
@@ -66,7 +100,7 @@ export class MembersFlexTab extends FlexTab {
 	}
 
 	memberOption(username: string) {
-		return this.root.locator('li', { hasText: username });
+		return this.root.getByRole('listitem').filter({ hasText: username });
 	}
 
 	getMenuItemAction(action: string) {
@@ -92,7 +126,7 @@ export class MembersFlexTab extends FlexTab {
 	}
 
 	private get btnInviteLink() {
-		return this.root.getByRole('button', { name: 'Invite Link' });
+		return this.root.getByRole('button', { name: 'Invite link' });
 	}
 
 	async inviteUser() {
@@ -121,7 +155,7 @@ export class MembersFlexTab extends FlexTab {
 	}
 
 	async showAllUsers() {
-		await this.root.getByRole('button', { name: 'Online' }).click();
+		await this.root.getByRole('combobox', { name: 'Status' }).click();
 		await this.listbox.selectOption('All');
 	}
 

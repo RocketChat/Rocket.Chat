@@ -1,6 +1,15 @@
 import type { IUser } from '@rocket.chat/core-typings';
-import { TextInput, ButtonGroup, Button, FieldGroup, Field, FieldLabel, FieldRow, FieldError, Box } from '@rocket.chat/fuselage';
-import { VerticalWizardLayout, Form } from '@rocket.chat/layout';
+import { TextInput, ButtonGroup, Button, FieldGroup, Field, FieldLabel, FieldRow, FieldError } from '@rocket.chat/fuselage';
+import {
+	LayoutLogoImage,
+	VerticalWizardLayout,
+	Form,
+	FormContainer,
+	FormFooter,
+	FormHeader,
+	FormSubtitle,
+	FormTitle,
+} from '@rocket.chat/layout';
 import { CustomFieldsForm } from '@rocket.chat/ui-client';
 import {
 	useSetting,
@@ -84,7 +93,7 @@ const RegisterUsername = () => {
 			}
 
 			if ([error.errorType].includes('')) {
-				return setError('username', { type: 'username-invalid', message: t('Username_invalid') });
+				return setError('username', { type: 'username-invalid', message: t('Username_invalid', { username }) });
 			}
 
 			dispatchToastMessage({ type: 'error', message: error });
@@ -94,14 +103,14 @@ const RegisterUsername = () => {
 	return (
 		<VerticalWizardLayout
 			background={customBackground}
-			logo={!hideLogo && customLogo ? <Box is='img' maxHeight='x40' mi='neg-x8' src={customLogo} alt='Logo' /> : <></>}
+			logo={!hideLogo && customLogo ? <LayoutLogoImage src={customLogo} alt='Logo' /> : <></>}
 		>
 			<Form aria-labelledby={formLabelId} onSubmit={handleSubmit((data) => registerUsernameMutation.mutate(data))}>
-				<Form.Header>
-					<Form.Title id={formLabelId}>{t('Username_title')}</Form.Title>
-					<Form.Subtitle>{t('Username_description')}</Form.Subtitle>
-				</Form.Header>
-				<Form.Container>
+				<FormHeader>
+					<FormTitle id={formLabelId}>{t('Username_title')}</FormTitle>
+					<FormSubtitle>{t('Username_description')}</FormSubtitle>
+				</FormHeader>
+				<FormContainer>
 					{!isLoading && (
 						<FieldGroup>
 							<Field>
@@ -122,15 +131,15 @@ const RegisterUsername = () => {
 					)}
 					{isLoading && t('Loading_suggestion')}
 					<CustomFieldsForm formName='customFields' formControl={control} metadata={customFields} />
-				</Form.Container>
-				<Form.Footer>
+				</FormContainer>
+				<FormFooter>
 					<ButtonGroup stretch vertical>
-						<Button disabled={isLoading} type='submit' primary>
+						<Button disabled={isLoading} type='submit' variant='primary'>
 							{t('Use_this_username')}
 						</Button>
 						<Button onClick={logout}>{t('Logout')}</Button>
 					</ButtonGroup>
-				</Form.Footer>
+				</FormFooter>
 			</Form>
 		</VerticalWizardLayout>
 	);

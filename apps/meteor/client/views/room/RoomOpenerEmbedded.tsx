@@ -2,19 +2,18 @@ import type { ISubscription, RoomType } from '@rocket.chat/core-typings';
 import { Box, States, StatesIcon, StatesSubtitle, StatesTitle } from '@rocket.chat/fuselage';
 import { Header } from '@rocket.chat/ui-client';
 import { useStream, useUserId } from '@rocket.chat/ui-contexts';
-import type { ReactElement } from 'react';
 import { lazy, Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import NotSubscribedRoom from './NotSubscribedRoom';
-import RoomSkeleton from './RoomSkeleton';
-import { useOpenRoom } from './hooks/useOpenRoom';
 import { SubscriptionsCachedStore } from '../../cachedStores';
 import { getErrorMessage } from '../../lib/errorHandling';
 import { NotAuthorizedError } from '../../lib/errors/NotAuthorizedError';
 import { NotSubscribedToRoomError } from '../../lib/errors/NotSubscribedToRoomError';
 import { OldUrlRoomError } from '../../lib/errors/OldUrlRoomError';
 import { RoomNotFoundError } from '../../lib/errors/RoomNotFoundError';
+import { useOpenRoom } from './hooks/useOpenRoom';
+import NotSubscribedRoom from './NotSubscribedRoom';
+import RoomSkeleton from './RoomSkeleton';
 
 const RoomProvider = lazy(() => import('./providers/RoomProvider'));
 const RoomNotFound = lazy(() => import('./RoomNotFound'));
@@ -27,7 +26,7 @@ type RoomOpenerProps = {
 	reference: string;
 };
 
-const RoomOpenerEmbedded = ({ type, reference }: RoomOpenerProps): ReactElement => {
+const RoomOpenerEmbedded = ({ type, reference }: RoomOpenerProps) => {
 	const { data, error, isSuccess, isError, isLoading } = useOpenRoom({ type, reference });
 	const uid = useUserId();
 	const subscribeToNotifyUser = useStream('notify-user');
@@ -51,7 +50,7 @@ const RoomOpenerEmbedded = ({ type, reference }: RoomOpenerProps): ReactElement 
 	const { t } = useTranslation();
 
 	return (
-		<Box display='flex' w='full' h='full'>
+		<Box display='flex' width='full' height='full'>
 			<Suspense fallback={<RoomSkeleton />}>
 				{isLoading && <RoomSkeleton />}
 				{isSuccess && (

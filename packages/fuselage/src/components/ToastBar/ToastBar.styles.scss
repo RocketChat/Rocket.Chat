@@ -1,0 +1,72 @@
+@use '../../styles/colors.scss';
+@use '../../styles/lengths.scss';
+
+// Web only. What the frames of the toast cannot state: the keyframe animations, and the pseudo-elements that draw the
+// stripe of the surface and the fill of the bar.
+
+.rcx-toastbar {
+	animation: rcx-toastbar-side-open 0.5s;
+
+	&::before {
+		position: absolute;
+		top: 0;
+		inset-inline: 0;
+
+		display: block;
+
+		height: lengths.size(4);
+
+		content: '';
+
+		border-radius: lengths.border-radius(medium) lengths.border-radius(medium) 0 0;
+		background-color: transparent;
+	}
+
+	&--success::before {
+		background-color: colors.status-font(on-success);
+	}
+
+	&--error::before {
+		background-color: colors.status-font(on-danger);
+	}
+}
+
+// The fill takes the duration the bar sets inline as `--toast-time`
+.rcx-toastbar_progressbar {
+	&::after {
+		display: block;
+
+		width: 0%;
+		height: 100%;
+
+		content: '';
+
+		animation: rcx-toastbar-progress var(--toast-time) forwards running;
+
+		background-color: colors.surface(neutral);
+	}
+
+	&--paused::after {
+		animation-play-state: paused;
+	}
+}
+
+@keyframes rcx-toastbar-side-open {
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes rcx-toastbar-progress {
+	from {
+		width: 0%;
+	}
+
+	to {
+		width: 100%;
+	}
+}

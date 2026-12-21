@@ -2,9 +2,9 @@ import { css } from '@rocket.chat/css-in-js';
 import { Box } from '@rocket.chat/fuselage';
 import { useEffect, useContext } from 'react';
 
+import { context, previewTabsToggleAction } from '../../Context';
 import NavPanel from './NavPanel';
 import Wrapper from './Wrapper';
-import { context, previewTabsToggleAction } from '../../Context';
 
 const Preview = () => {
 	const {
@@ -20,11 +20,11 @@ const Preview = () => {
 		<Box
 			display='flex'
 			flexGrow={1}
-			bg='#fff'
+			backgroundColor='#fff'
 			zIndex={3}
 			height='100%'
 			flexDirection='column'
-			pis={isMobile ? '' : 'var(--sidebar-width)'}
+			paddingInlineStart={isMobile ? '' : 'var(--sidebar-width)'}
 			className={css`
 				transition: 0.5s ease;
 			`}

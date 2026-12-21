@@ -5,42 +5,38 @@ import { createPredicateFromFilter } from '@rocket.chat/mongo-adapter';
 import type { FindOptions, SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { UserContext, useRouteParameter, useSearchParameter } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
-import { Meteor } from 'meteor/meteor';
 import type { Filter, ObjectId } from 'mongodb';
-import type { ContextType, ReactElement, ReactNode } from 'react';
+import type { ContextType, ReactNode } from 'react';
 import { useEffect, useMemo, useRef } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 
+import { useIdleConnection } from '../../hooks/useIdleConnection';
+import { applyQueryOptions } from '../../lib/cachedStores/applyQueryOptions';
+import type { IDocumentMapStore } from '../../lib/cachedStores/DocumentMapStore';
+import { getDdpSdk } from '../../lib/sdk/ddpSdk';
+import { settings } from '../../lib/settings';
+import { useUserIdStore } from '../../lib/user';
+import { logout } from '../../meteor/accounts';
+import { logoutFromSamlIdp } from '../../meteor/login/saml';
+import { Users, Rooms, Subscriptions } from '../../stores';
+import { useSamlInviteToken } from '../../views/invite/hooks/useSamlInviteToken';
 import { useClearRemovedRoomsHistory } from './hooks/useClearRemovedRoomsHistory';
 import { useDeleteUser } from './hooks/useDeleteUser';
 import { useEmailVerificationWarning } from './hooks/useEmailVerificationWarning';
 import { useReloadAfterLogin } from './hooks/useReloadAfterLogin';
 import { useUpdateAvatar } from './hooks/useUpdateAvatar';
-import { sdk } from '../../../app/utils/client/lib/SDKClient';
-import { useIdleConnection } from '../../hooks/useIdleConnection';
-import type { IDocumentMapStore } from '../../lib/cachedStores/DocumentMapStore';
-import { applyQueryOptions } from '../../lib/cachedStores/applyQueryOptions';
-import { getDdpSdk } from '../../lib/sdk/ddpSdk';
-import { settings } from '../../lib/settings';
-import { userIdStore } from '../../lib/user';
-import { Users, Rooms, Subscriptions } from '../../stores';
-import { useSamlInviteToken } from '../../views/invite/hooks/useSamlInviteToken';
 
-type UserProviderProps = {
+export type UserProviderProps = {
 	children: ReactNode;
 };
 
+// Local logout broadcaster — `onLogout(cb)` consumers (e.g. e2ee cleanup) still
+// subscribe to this. The post-logout side effects that used to require a
+// `sdk.call('logoutCleanUp')` round-trip (afterLogoutCleanUpCallback +
+// Apps.IPostUserLoggedOut) now fire server-side via `Accounts.onLogout` and
+// `POST /v1/users.logout`, so this emitter is purely client-side fan-out.
 const ee = new Emitter();
 getDdpSdk().account.onLogout(() => ee.emit('logout'));
-
-ee.on('logout', async () => {
-	const userId = userIdStore.getState();
-	if (!userId) return;
-	const user = Users.state.get(userId);
-	if (!user) return;
-
-	await sdk.call('logoutCleanUp', user);
-});
 
 const queryRoom = (
 	query: Filter<Pick<IRoom, '_id'>>,
@@ -49,7 +45,7 @@ const queryRoom = (
 	let snapshot = Rooms.state.find(predicate);
 
 	const subscribe = (onStoreChange: () => void) =>
-		Rooms.use.subscribe(() => {
+		Rooms.useStore.subscribe(() => {
 			const newSnapshot = Rooms.state.find(predicate);
 			if (newSnapshot === snapshot) return;
 			snapshot = newSnapshot;
@@ -61,10 +57,10 @@ const queryRoom = (
 	return [subscribe, getSnapshot];
 };
 
-const UserProvider = ({ children }: UserProviderProps): ReactElement => {
-	const userId = userIdStore();
+const UserProvider = ({ children }: UserProviderProps) => {
+	const userId = useUserIdStore();
 
-	const user = Users.use((state) => {
+	const user = Users.useStore((state) => {
 		if (!userId) return null;
 		return state.get(userId) ?? null;
 	});
@@ -109,17 +105,17 @@ const UserProvider = ({ children }: UserProviderProps): ReactElement => {
 				return [subscribe, getSnapshot];
 			};
 
-		return userId ? createSubscriptionFactory(Subscriptions.use) : createSubscriptionFactory(Rooms.use);
+		return userId ? createSubscriptionFactory(Subscriptions.useStore) : createSubscriptionFactory(Rooms.useStore);
 	}, [userId]);
 
 	const querySubscription = useMemo(() => {
 		return (query: object): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => SubscriptionWithRoom] => {
 			const predicate = createPredicateFromFilter<SubscriptionWithRoom>(query);
-			let snapshot = Subscriptions.use.getState().find(predicate);
+			let snapshot = Subscriptions.useStore.getState().find(predicate);
 
 			const subscribe = (onStoreChange: () => void) =>
-				Subscriptions.use.subscribe(() => {
-					const newSnapshot = Subscriptions.use.getState().find(predicate);
+				Subscriptions.useStore.subscribe(() => {
+					const newSnapshot = Subscriptions.useStore.getState().find(predicate);
 					if (newSnapshot === snapshot) return;
 					snapshot = newSnapshot;
 					onStoreChange();
@@ -144,7 +140,7 @@ const UserProvider = ({ children }: UserProviderProps): ReactElement => {
 				const effectiveKey = String(key);
 
 				const subscribe = (onStoreChange: () => void): (() => void) => {
-					const unsubUsers = Users.use.subscribe(onStoreChange);
+					const unsubUsers = Users.useStore.subscribe(onStoreChange);
 					const unsubSettings = settings.observe(`Accounts_Default_User_Preferences_${effectiveKey}`, onStoreChange);
 					return () => {
 						unsubUsers();
@@ -164,7 +160,12 @@ const UserProvider = ({ children }: UserProviderProps): ReactElement => {
 			querySubscription,
 			queryRoom,
 			querySubscriptions,
-			logout: async () => Meteor.logout(),
+			logout: async () => {
+				if (await logoutFromSamlIdp()) {
+					return;
+				}
+				return logout();
+			},
 			onLogout: (cb) => {
 				return ee.on('logout', cb);
 			},

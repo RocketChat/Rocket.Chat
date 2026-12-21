@@ -1,27 +1,29 @@
-import { CheckBox } from '@rocket.chat/fuselage';
+import { CheckBox, MarkupList, MarkupListItem } from '@rocket.chat/fuselage';
 import type * as MessageParser from '@rocket.chat/message-parser';
-import type { ReactElement } from 'react';
 import { useContext } from 'react';
 
-import { MarkupInteractionContext } from '../MarkupInteractionContext';
 import InlineElements from '../elements/InlineElements';
+import { MarkupInteractionContext } from '../MarkupInteractionContext';
+import NestedListsBlock, { NestedListContext } from './NestedListsBlock';
 
-type TaskListBlockProps = {
+export type TaskListBlockProps = {
 	tasks: MessageParser.Task[];
 };
 
-const TaksListBlock = ({ tasks }: TaskListBlockProps): ReactElement => {
+const TaskListBlock = ({ tasks }: TaskListBlockProps) => {
 	const { onTaskChecked } = useContext(MarkupInteractionContext);
+	const nested = useContext(NestedListContext);
 
 	return (
-		<ul className='task-list'>
+		<MarkupList kind='tasks' nested={nested}>
 			{tasks.map((item, index) => (
-				<li key={index}>
+				<MarkupListItem key={index}>
 					<CheckBox checked={item.status} onChange={onTaskChecked?.(item)} /> <InlineElements>{item.value}</InlineElements>
-				</li>
+					{item.nested && <NestedListsBlock lists={item.nested} />}
+				</MarkupListItem>
 			))}
-		</ul>
+		</MarkupList>
 	);
 };
 
-export default TaksListBlock;
+export default TaskListBlock;

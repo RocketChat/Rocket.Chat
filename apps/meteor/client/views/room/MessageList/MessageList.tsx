@@ -3,30 +3,35 @@ import { isThreadMessage } from '@rocket.chat/core-typings';
 import { useDebouncedCallback } from '@rocket.chat/fuselage-hooks';
 import { MessageTypes } from '@rocket.chat/message-types';
 import { useSearchParameter, useSetting, useUserPreference } from '@rocket.chat/ui-contexts';
-import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { VirtualizerHandle } from 'virtua';
 import { VList } from 'virtua';
 
-import { MessageListItem } from './MessageListItem';
-import { useRoomSubscription } from '../contexts/RoomContext';
-import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
-import { SelectedMessagesProvider } from '../providers/SelectedMessagesProvider';
-import { useMessages } from './hooks/useMessages';
-import useTryToJumpToMessage from './hooks/useTryToJumpToMessage';
-import { isMessageSequential } from './lib/isMessageSequential';
-import MessageListProvider from './providers/MessageListProvider';
 import { RoomManager } from '../../../lib/RoomManager';
+import { useStoreScrollPosition } from '../body/hooks/useStoreScrollPosition';
 import LoadingMessagesIndicator from '../body/LoadingMessagesIndicator';
 import RetentionPolicyWarning from '../body/RetentionPolicyWarning';
 import RoomForeword from '../body/RoomForeword/RoomForeword';
-import { useStoreScrollPosition } from '../body/hooks/useStoreScrollPosition';
 import { useChat } from '../contexts/ChatContext';
+import { useRoomSubscription } from '../contexts/RoomContext';
+import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
 import type { RetentionPolicy } from '../hooks/useRetentionPolicy';
+import { SelectedMessagesProvider } from '../providers/SelectedMessagesProvider';
 import { useKeepMountedMessages } from './hooks/useKeepMountedMessages';
+import { useMessages } from './hooks/useMessages';
+import { usePrependShift } from './hooks/usePrependShift';
+import useTryToJumpToMessage from './hooks/useTryToJumpToMessage';
+import { getDistanceFromBottom } from './lib/getDistanceFromBottom';
+import { isMessageNewDay } from './lib/isMessageNewDay';
+import { isMessageSequential } from './lib/isMessageSequential';
+import { MessageListItem } from './MessageListItem';
+import MessageListProvider from './providers/MessageListProvider';
 
-type MessageListProps = {
+const AT_BOTTOM_THRESHOLD_PX = 60;
+
+export type MessageListProps = {
 	rid: IRoom['_id'];
 	canPreview: boolean;
 	hasMorePreviousMessages: boolean;
@@ -37,14 +42,16 @@ type MessageListProps = {
 	hasMoreNextMessages: boolean;
 	shouldJumpToBottom: boolean;
 	isAtBottom: MutableRefObject<boolean>;
+	scrollerRef: RefObject<HTMLElement | null>;
 	isJumpingToMessage: boolean;
 	setIsJumpingToMessage: Dispatch<SetStateAction<boolean>>;
 	setUnreadCount: Dispatch<SetStateAction<number>>;
 	setLastMessageDate: Dispatch<SetStateAction<Date | undefined>>;
 	debouncedClearNewMessagesOnScroll: () => void;
-	handleDateScroll: (topMessage: IMessage | undefined) => void;
+	handleDateScroll: (topMessage: IMessage | undefined, offset: number) => void;
 	setShouldJumpToBottom: Dispatch<SetStateAction<boolean>>;
 	debouncedMessageRead: () => void;
+	setKeepAtBottom: (keepAtBottom: () => void) => void;
 };
 
 export const MessageList = function MessageList({
@@ -59,6 +66,7 @@ export const MessageList = function MessageList({
 	shouldJumpToBottom,
 	setShouldJumpToBottom,
 	isAtBottom,
+	scrollerRef,
 	isJumpingToMessage,
 	setIsJumpingToMessage,
 	setUnreadCount,
@@ -66,50 +74,88 @@ export const MessageList = function MessageList({
 	debouncedClearNewMessagesOnScroll,
 	handleDateScroll,
 	debouncedMessageRead,
+	setKeepAtBottom,
 }: MessageListProps) {
-	// Prepend ref needed for adjusting the message list shift
-	// https://inokawa.github.io/virtua/?path=/story/advanced-chat--default
-	const isPrepend = useRef<boolean>(false);
 	useLayoutEffect(() => {
-		isPrepend.current = false;
+		// FIXME: isAtBottom should be better calculated, as it does no alwas represent the correct value
+		if (hasMoreNextMessages) {
+			isAtBottom.current = false;
+		}
 	});
 
 	const virtualizerRef = useRef<VirtualizerHandle | null>(null);
 	const lastScrollSizeRef = useRef(0);
 
 	const messages = useMessages({ rid });
+	const shift = usePrependShift(messages);
 
-	const keepMountedMessages = useKeepMountedMessages(messages, canPreview);
+	// Virtua's cache is positional, so only reuse it when the message count still matches the one it was captured against.
+	const initialCacheRef = useRef(
+		(() => {
+			const store = RoomManager.getStore(rid);
+			return store?.cacheMessageCount === messages.length ? store.cache : undefined;
+		})(),
+	);
 
-	useTryToJumpToMessage({ rid, virtualizerRef, setIsJumpingToMessage, messages });
+	const messagesLength = canPreview ? messages.length + 1 : messages.length;
 
-	const handlePrepend = useCallback(
+	useEffect(() => {
+		setKeepAtBottom(() => {
+			if (virtualizerRef.current) {
+				virtualizerRef.current.scrollToIndex(messagesLength, {
+					align: 'end',
+				});
+			}
+		});
+	}, [messagesLength, setKeepAtBottom]);
+
+	const keepMountedMessages = useKeepMountedMessages(messages, canPreview ? 1 : 0);
+
+	useTryToJumpToMessage({ rid, virtualizerRef, setIsJumpingToMessage, messages, leadingRows: canPreview ? 1 : 0 });
+
+	const updateIsAtBottom = useCallback(
 		(offset: number) => {
-			// If the offset is less than 200, it means the user is reaching the top of the list,
-			// so the prepend need to be enabled for smooth scrolling,
-			// if the prepend is enabled when a new message is added, the list will misalign.
-			if (offset < 200) {
-				isPrepend.current = true;
+			if (!isRoomInitialized.current) {
+				return;
 			}
 
-			const scrollSize = virtualizerRef.current?.scrollSize ?? 0;
-			const viewportSize = virtualizerRef.current?.viewportSize ?? 0;
-
-			if (scrollSize >= viewportSize) {
-				isAtBottom.current = true;
+			if (hasMoreNextMessages) {
+				isAtBottom.current = false;
+				return;
 			}
 
-			isAtBottom.current = offset - scrollSize + viewportSize >= -60;
+			const virtualizer = virtualizerRef.current;
+			if (!virtualizer) {
+				return;
+			}
+
+			isAtBottom.current = getDistanceFromBottom(scrollerRef.current, virtualizer, offset) <= AT_BOTTOM_THRESHOLD_PX;
 			if (shouldJumpToBottom && isAtBottom.current) {
 				setShouldJumpToBottom(false);
 			}
 		},
-		[isAtBottom, setShouldJumpToBottom, shouldJumpToBottom],
+		[isAtBottom, scrollerRef, setShouldJumpToBottom, shouldJumpToBottom, hasMoreNextMessages],
 	);
 
 	const isRoomInitialized = useRef<boolean>(false);
 
 	const firstUnreadMessageId = useFirstUnreadMessageId();
+	const subscription = useRoomSubscription();
+	// The first unread id may only be computed after the room is initialized, so the messages already listed are checked too.
+	const hasUnseenMessages = useMemo(() => {
+		const lastSeen = subscription?.ls?.getTime();
+		if (lastSeen === undefined) {
+			return false;
+		}
+		for (let i = messages.length - 1; i >= 0 && messages[i].ts.getTime() > lastSeen; i--) {
+			const message = messages[i];
+			if (message.u._id !== user?._id && (!message.tmid || message.tshow)) {
+				return true;
+			}
+		}
+		return false;
+	}, [messages, subscription?.ls, user?._id]);
+	const hasUnreadMessages = Boolean(firstUnreadMessageId || hasUnseenMessages);
 
 	const messageJumpParam = useSearchParameter('msg');
 
@@ -133,7 +179,7 @@ export const MessageList = function MessageList({
 
 			if (!store?.atBottom && store?.scroll !== undefined) {
 				// When unreads are present, always scroll to bottom
-				if (firstUnreadMessageId) {
+				if (hasUnreadMessages) {
 					isRoomInitialized.current = true;
 					setShouldJumpToBottom(true);
 					return;
@@ -141,14 +187,7 @@ export const MessageList = function MessageList({
 
 				setShouldJumpToBottom(false);
 
-				const index = virtualizerRef.current?.findItemIndex(store?.scroll);
-				if (index !== undefined) {
-					virtualizerRef.current?.scrollToIndex(index, {
-						align: 'start',
-					});
-				} else {
-					virtualizerRef.current?.scrollTo(store?.scroll);
-				}
+				virtualizerRef.current?.scrollTo(store?.scroll);
 				isAtBottom.current = false;
 				isRoomInitialized.current = true;
 				return;
@@ -181,13 +220,12 @@ export const MessageList = function MessageList({
 		isLoadingMoreMessages,
 		messageJumpParam,
 		rid,
-		firstUnreadMessageId,
+		hasUnreadMessages,
 		setShouldJumpToBottom,
 	]);
 
-	const storeScrollPosition = useStoreScrollPosition({ rid, isAtBottom, virtualizerRef });
+	const storeScrollPosition = useStoreScrollPosition({ rid, isAtBottom, virtualizerRef, messagesLength: messages.length });
 
-	const subscription = useRoomSubscription();
 	const showUserAvatar = !!useUserPreference<boolean>('displayAvatars');
 	const messageGroupingPeriod = useSetting('Message_GroupingPeriod', 300);
 	const { t } = useTranslation();
@@ -219,8 +257,18 @@ export const MessageList = function MessageList({
 		}
 	}, [chat, isUnreadMarkVisible]);
 
-	const handleTopVisibleMessage = useDebouncedCallback(
-		(topMessage: IMessage | undefined) => {
+	const getTopVisibleMessage = useCallback((): IMessage | undefined => {
+		const handle = virtualizerRef.current;
+		if (!handle) {
+			return undefined;
+		}
+		const viewportTopPadding = 21; // TODO: we should derive this value from somewhere else.
+		return messages[handle.findItemIndex(handle.scrollOffset - viewportTopPadding) - (canPreview ? 1 : 0)];
+	}, [messages, canPreview]);
+
+	const updateTopVisibleMessage = useDebouncedCallback(
+		() => {
+			const topMessage = getTopVisibleMessage();
 			if (!topMessage) {
 				setUnreadCount(0);
 				return;
@@ -228,8 +276,13 @@ export const MessageList = function MessageList({
 			setLastMessageDate(topMessage.ts);
 		},
 		300,
-		[setUnreadCount, setLastMessageDate],
+		[getTopVisibleMessage, setUnreadCount, setLastMessageDate],
 	);
+
+	// The unread bubble must be counted even when the list settles without the user scrolling.
+	useEffect(() => {
+		updateTopVisibleMessage();
+	}, [messages, firstUnreadMessageId, updateTopVisibleMessage]);
 
 	unreadMarkIndex.current = null;
 
@@ -238,34 +291,35 @@ export const MessageList = function MessageList({
 			<SelectedMessagesProvider>
 				<VList
 					ref={virtualizerRef}
-					shift={isPrepend.current === true}
+					shift={shift}
 					style={{ height: '100%' }}
 					aria-label={t('Message_list')}
 					aria-busy={isLoadingMoreMessages}
 					role='list'
 					className='messages-list'
 					keepMounted={keepMountedMessages}
+					cache={initialCacheRef.current}
 					onScroll={(offset: number) => {
-						handlePrepend(offset);
+						updateIsAtBottom(offset);
 						storeScrollPosition();
 						debouncedClearNewMessagesOnScroll();
 
-						const handle = virtualizerRef.current;
-						const topMessage = handle ? messages[handle.findItemIndex(handle.scrollOffset) - (canPreview ? 1 : 0)] : undefined;
-						handleTopVisibleMessage(topMessage);
-						handleDateScroll(topMessage);
+						updateTopVisibleMessage();
+						handleDateScroll(getTopVisibleMessage(), offset);
 						debouncedMessageRead();
 					}}
 				>
 					{canPreview ? (
 						<>
 							{hasMorePreviousMessages ? (
-								<li className='load-more'>{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}</li>
+								<div className='load-more' role='presentation'>
+									{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}
+								</div>
 							) : (
-								<li>
+								<div role='listitem'>
 									<RoomForeword user={user} room={room} />
 									{retentionPolicy?.isActive ? <RetentionPolicyWarning room={room} /> : null}
-								</li>
+								</div>
 							)}
 						</>
 					) : null}
@@ -283,18 +337,25 @@ export const MessageList = function MessageList({
 							<Fragment key={message._id}>
 								<MessageListItem
 									message={message}
-									previous={previous}
+									newDay={isMessageNewDay(message, previous)}
 									showUnreadDivider={showUnreadDivider}
 									showUserAvatar={showUserAvatar}
 									sequential={sequential}
 									visible={visible}
-									subscription={subscription}
+									unread={!!subscription?.tunread?.includes(message._id)}
+									mention={!!subscription?.tunreadUser?.includes(message._id)}
+									all={!!subscription?.tunreadGroup?.includes(message._id)}
+									ignoredUser={!!subscription?.ignored?.includes(message.u._id)}
 									system={system}
 								/>
 							</Fragment>
 						);
 					})}
-					{hasMoreNextMessages ? <li className='load-more'>{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}</li> : null}
+					{hasMoreNextMessages ? (
+						<div className='load-more' role='presentation'>
+							{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}
+						</div>
+					) : null}
 				</VList>
 			</SelectedMessagesProvider>
 		</MessageListProvider>

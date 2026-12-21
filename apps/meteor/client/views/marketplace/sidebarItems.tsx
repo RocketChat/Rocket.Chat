@@ -1,7 +1,8 @@
-import MarketplaceRequestBadge from './components/MarketplaceRequestBadge';
-import { hasAtLeastOnePermission, hasPermission } from '../../../app/authorization/client';
+import { links } from '@rocket.chat/ui-client';
+
+import { hasAtLeastOnePermission, hasPermission } from '../../lib/authorization';
 import { createSidebarItems } from '../../lib/createSidebarItems';
-import { links } from '../../lib/links';
+import MarketplaceRequestBadge from './components/MarketplaceRequestBadge';
 
 export const {
 	registerSidebarItem: registerMarketplaceSidebarItem,

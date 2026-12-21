@@ -5,7 +5,6 @@ import { RequestMethod } from '@rocket.chat/apps-engine/definition/accessors';
 import type { IApi, IApiRequest } from '@rocket.chat/apps-engine/definition/api';
 
 import type { AppManager } from '../../../src/server/AppManager';
-import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 import type { AppBridges } from '../../../src/server/bridges';
 import type {
 	AppExternalComponentManager,
@@ -13,9 +12,10 @@ import type {
 	AppSlashCommandManager,
 	AppVideoConfProviderManager,
 } from '../../../src/server/managers';
-import { AppAccessorManager, AppApiManager } from '../../../src/server/managers';
+import { AppApiManager } from '../../../src/server/managers';
 import { AppApi } from '../../../src/server/managers/AppApi';
 import type { UIActionButtonManager } from '../../../src/server/managers/UIActionButtonManager';
+import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 import type { AppLogStorage, IAppStorageItem } from '../../../src/server/storage';
 import { TestsAppBridges } from '../../test-data/bridges/appBridges';
 import { TestsAppLogStorage } from '../../test-data/storage/logStorage';
@@ -24,7 +24,6 @@ import { TestData } from '../../test-data/utilities';
 describe('AppApiManager', () => {
 	let mockBridges: TestsAppBridges;
 	let mockApp: ProxiedApp;
-	let mockAccessors: AppAccessorManager;
 	let mockManager: AppManager;
 
 	beforeEach(() => {
@@ -63,12 +62,6 @@ describe('AppApiManager', () => {
 				return {} as AppVideoConfProviderManager;
 			},
 		} as AppManager;
-
-		mockAccessors = new AppAccessorManager(mockManager);
-		const ac = mockAccessors;
-		mockManager.getAccessorManager = function _getAccessorManager(): AppAccessorManager {
-			return ac;
-		};
 	});
 
 	afterEach(() => {
@@ -82,7 +75,6 @@ describe('AppApiManager', () => {
 		const ascm = new AppApiManager(mockManager);
 		assert.strictEqual((ascm as any).manager, mockManager);
 		assert.strictEqual((ascm as any).bridge, mockBridges.getApiBridge());
-		assert.strictEqual((ascm as any).accessors, mockManager.getAccessorManager());
 		assert.ok((ascm as any).providedApis !== undefined);
 		assert.strictEqual((ascm as any).providedApis.size, 0);
 	});
