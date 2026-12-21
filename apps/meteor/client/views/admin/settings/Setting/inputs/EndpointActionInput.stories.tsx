@@ -1,10 +1,10 @@
 import type { Meta } from '@storybook/react';
 
-import ActionSettingInput from './ActionSettingInput';
+import EndpointActionInput from './EndpointActionInput';
 
 export default {
-	component: ActionSettingInput,
-} satisfies Meta<typeof ActionSettingInput>;
+	component: EndpointActionInput,
+} satisfies Meta<typeof EndpointActionInput>;
 
 export const Default = {
 	args: {
