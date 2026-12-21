@@ -1,6 +1,8 @@
 import { Box, Drawer } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 
+import { NAVIGATION_DRAWER_ID } from '../../../lib/constants';
+
 export type NavigationRegionFrameProps = {
 	/** The id the sidebar portal renders the admin and account sidebars into, laid over the region's own content. */
 	'id': string;
@@ -20,6 +22,7 @@ export type NavigationRegionFrameProps = {
  */
 const NavigationRegionFrame = ({ id, overlay, open, onClose, 'aria-label': ariaLabel, children }: NavigationRegionFrameProps) => (
 	<Drawer
+		id={NAVIGATION_DRAWER_ID}
 		type={overlay ? 'overlay' : 'inline'}
 		open={overlay ? open : true}
 		onOpenChange={(next) => !next && onClose()}

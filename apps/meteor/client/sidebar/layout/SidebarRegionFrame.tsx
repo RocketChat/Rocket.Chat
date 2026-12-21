@@ -2,6 +2,8 @@ import { Box, Drawer } from '@rocket.chat/fuselage';
 import { useMediaQuery } from '@rocket.chat/fuselage-hooks';
 import type { ReactNode } from 'react';
 
+import { NAVIGATION_DRAWER_ID } from '../../lib/constants';
+
 export type SidebarRegionFrameProps = {
 	/** Lays the sidebar over the content as a modal drawer, as on phones. */
 	'overlay': boolean;
@@ -46,6 +48,7 @@ const SidebarRegionFrame = ({
 
 	return (
 		<Drawer
+			id={NAVIGATION_DRAWER_ID}
 			type={overlay ? 'overlay' : 'inline'}
 			open={open}
 			onOpenChange={(next) => !next && onClose()}
