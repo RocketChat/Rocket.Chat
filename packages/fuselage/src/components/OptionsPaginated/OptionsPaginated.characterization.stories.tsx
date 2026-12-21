@@ -38,6 +38,7 @@ export const EmptyState: Story = {
 		const rows = canvasElement.querySelectorAll('.rcx-option');
 		await expect(rows).toHaveLength(1);
 		await expect(rows[0]).toHaveTextContent('Empty');
+		await expect(rows[0]).toHaveAttribute('aria-disabled', 'true');
 		await expect(canvasElement.querySelector('#custom-empty')).not.toBeNull();
 	},
 };
