@@ -9,6 +9,7 @@ import type { Logger } from '../logger';
 import { buildStanzaError, stanzaErrorCondition } from '../xml/errors';
 import { NS_MUC } from '../xml/namespaces';
 import { MucRoom } from './MucRoom';
+import type { MucRoomDeps, MucRoomEvents } from './MucRoom';
 import { parseMucInvite, splitOccupantJid } from './stanzas';
 
 /**
@@ -37,6 +38,8 @@ export type MucServiceDeps = {
 	events: Emitter<XMPPServerEventMap>;
 	logger: Logger;
 	send: (stanza: Element) => void;
+	chatStates: MucRoomDeps['chatStates'];
+	chatStatesEnabled: () => boolean;
 };
 
 /** Registry of hosted rooms: routes MUC-domain stanzas to them and lists the public ones. */
@@ -75,6 +78,8 @@ export class MucService {
 			subject: params.subject,
 			send: this.deps.send,
 			authorizeJoin: this.deps.config.delegates.authorizeMucJoin,
+			chatStates: this.deps.chatStates,
+			chatStatesEnabled: this.deps.chatStatesEnabled,
 			emit: (event, ...args) => this.forwardRoomEvent(params.roomId, event, args),
 		});
 		this.rooms.set(params.roomId, room);
@@ -98,6 +103,14 @@ export class MucService {
 
 	getRoom(roomId: string): MucRoom | undefined {
 		return this.rooms.get(roomId);
+	}
+
+	/** Sends the `<paused/>` that ends a local member's `<composing/>` in a hosted room (chat-states R18). */
+	sendLocalPaused({ memberJid, roomJid }: { memberJid: string; roomJid: string }): void {
+		const at = roomJid.lastIndexOf('@');
+		if (roomJid.slice(at + 1) === this.deps.config.mucDomain) {
+			this.rooms.get(roomJid.slice(0, at))?.sendLocalPaused(memberJid);
+		}
 	}
 
 	listPublicRooms(): { jid: string; name?: string }[] {
@@ -217,8 +230,13 @@ export class MucService {
 				break;
 			}
 			case 'message': {
-				const [msg] = args as [{ fromNick: string; fromJid: string; body: string; id?: string; replaceId?: string; raw: Element }];
+				const [msg] = args as Parameters<MucRoomEvents['message']>;
 				this.deps.events.emit('muc.messageReceived', { roomId, ...msg });
+				break;
+			}
+			case 'chatStateReceived': {
+				const [chatState] = args as Parameters<MucRoomEvents['chatStateReceived']>;
+				this.deps.events.emit('muc.chatStateReceived', { roomId, ...chatState });
 				break;
 			}
 			default:
