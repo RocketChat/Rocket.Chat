@@ -1,4 +1,4 @@
-import { once } from 'node:events';
+import { EventEmitter, once } from 'node:events';
 import { PassThrough, Readable } from 'node:stream';
 import { text } from 'node:stream/consumers';
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
@@ -375,7 +375,12 @@ describe('FileUpload', () => {
 
 		const createUpstream = (statusCode: number, headers: Record<string, string>, body = '') => {
 			const fileRes = Object.assign(Readable.from([Buffer.from(body)]), { statusCode, headers });
-			return { get: sinon.stub().callsFake((_url, _options, callback) => callback(fileRes)) };
+			return {
+				get: sinon.stub().callsFake((_url, _options, callback) => {
+					callback(fileRes);
+					return new EventEmitter();
+				}),
+			};
 		};
 
 		const createResponse = () => {
@@ -464,11 +469,43 @@ describe('FileUpload', () => {
 			const fileRes = Object.assign(new PassThrough(), { statusCode: 200, headers: {} });
 			const res = Object.assign(new PassThrough(), { setHeader: sinon.stub() });
 
-			FileUpload.proxyFile('audio.mp3', fileUrl, false, { get: sinon.stub().yields(fileRes) }, { headers: {} } as any, res);
+			FileUpload.proxyFile(
+				'audio.mp3',
+				fileUrl,
+				false,
+				{ get: sinon.stub().yields(fileRes).returns(new EventEmitter()) },
+				{ headers: {} } as any,
+				res,
+			);
 			res.destroy();
 			await once(res, 'close');
 
 			expect(fileRes.destroyed).to.be.true;
+		});
+
+		it('should release the storage response when the client left before the storage answered', () => {
+			const fileRes = Object.assign(new PassThrough(), { statusCode: 200, headers: {} });
+			const res = Object.assign(new PassThrough(), { setHeader: sinon.stub() });
+			const request = { get: sinon.stub().returns(new EventEmitter()) };
+
+			FileUpload.proxyFile('audio.mp3', fileUrl, false, request, { headers: {} } as any, res);
+			res.destroy();
+
+			expect(() => request.get.firstCall.args[2](fileRes)).to.not.throw();
+			expect(fileRes.destroyed).to.be.true;
+		});
+
+		it('should fail with 500 when the storage cannot be reached', async () => {
+			const storageRequest = new EventEmitter();
+			const request = { get: sinon.stub().returns(storageRequest) };
+			const { res, body } = createResponse();
+
+			FileUpload.proxyFile('audio.mp3', fileUrl, false, request, { headers: {} } as any, res);
+			storageRequest.emit('error', new Error('connect ECONNREFUSED'));
+
+			expect(await body).to.equal('');
+			expect(res.statusCode).to.equal(500);
+			expect(systemLoggerStub.error.calledOnce).to.be.true;
 		});
 	});
 });
