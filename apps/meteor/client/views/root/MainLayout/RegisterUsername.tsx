@@ -29,7 +29,8 @@ import MarkdownText from '../../../components/MarkdownText';
 
 type RegisterUsernamePayload = {
 	username: Exclude<IUser['username'], undefined>;
-} & IUser['customFields'];
+	customFields?: IUser['customFields'];
+};
 
 const RegisterUsername = () => {
 	const t = useTranslation();
@@ -40,7 +41,7 @@ const RegisterUsername = () => {
 	const customLogo = useAssetWithDarkModePath('logo');
 	const customBackground = useAssetWithDarkModePath('background');
 	const dispatchToastMessage = useToastMessageDispatch();
-	const customFields = useAccountsCustomFields();
+	const customFieldsMetadata = useAccountsCustomFields();
 
 	if (!uid) {
 		throw new Error('Invalid user');
@@ -73,10 +74,7 @@ const RegisterUsername = () => {
 	const queryClient = useQueryClient();
 
 	const registerUsernameMutation = useMutation({
-		mutationFn: async (data: RegisterUsernamePayload) => {
-			const { username, ...customFields } = data;
-			return Promise.all([setBasicInfo({ data: { username }, customFields })]);
-		},
+		mutationFn: ({ username, customFields }: RegisterUsernamePayload) => setBasicInfo({ data: { username }, customFields }),
 		onSuccess: () => {
 			dispatchToastMessage({ type: 'success', message: t('Username_has_been_updated') });
 			queryClient.invalidateQueries({ queryKey: ['users.info'] });
@@ -130,7 +128,7 @@ const RegisterUsername = () => {
 						</FieldGroup>
 					)}
 					{isLoading && t('Loading_suggestion')}
-					<CustomFieldsForm formName='customFields' formControl={control} metadata={customFields} />
+					<CustomFieldsForm formName='customFields' formControl={control} metadata={customFieldsMetadata} />
 				</FormContainer>
 				<FormFooter>
 					<ButtonGroup stretch vertical>

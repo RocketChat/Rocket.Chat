@@ -39,6 +39,10 @@ export const saveCustomFieldsWithoutValidation = async function (
 			.map((key) => [key, formData[key]]),
 	);
 
+	if (Object.keys(customFields).length === 0) {
+		return;
+	}
+
 	const { _updater, session } = options || {};
 
 	const updater = _updater || Users.getUpdater();
