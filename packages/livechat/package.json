@@ -59,6 +59,7 @@
 		"@babel/preset-env": "~7.29.17",
 		"@babel/preset-react": "~7.28.5",
 		"@babel/preset-typescript": "~7.28.5",
+		"@rocket.chat/api-client": "workspace:^",
 		"@rocket.chat/core-typings": "workspace:^",
 		"@rocket.chat/ddp-client": "workspace:^",
 		"@rocket.chat/fuselage-hooks": "workspace:^",

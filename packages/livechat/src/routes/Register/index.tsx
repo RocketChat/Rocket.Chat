@@ -14,6 +14,7 @@ import { sortArrayByColumn } from '../../helpers/sortArrayByColumn';
 import CustomFields from '../../lib/customFields';
 import { validateEmail } from '../../lib/email';
 import { parentCall } from '../../lib/parentCall';
+import { rejectWithErrorBody } from '../../lib/rejectWithErrorBody';
 import Triggers from '../../lib/triggers';
 import { StoreContext } from '../../store';
 import styles from './styles.module.scss';
@@ -93,7 +94,7 @@ export const Register = (_: RegisterProps) => {
 		dispatch({ loading: true });
 
 		try {
-			const { visitor: user } = await Livechat.grantVisitor({ visitor: { ...fields, token } });
+			const { visitor: user } = await Livechat.grantVisitor({ visitor: { ...fields, token } }).catch(rejectWithErrorBody);
 			dispatch({
 				user,
 				...(user.contactManager && { agent: user.contactManager }),

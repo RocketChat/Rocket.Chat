@@ -21,6 +21,7 @@ import SendIcon from '../../icons/send.svg';
 import EmojiIcon from '../../icons/smile.svg';
 import { loadConfig } from '../../lib/main';
 import { createToken } from '../../lib/random';
+import { rejectWithErrorBody } from '../../lib/rejectWithErrorBody';
 import { useStore } from '../../store';
 import styles from './styles.module.scss';
 import { useStableCallback } from './useStableCallback';
@@ -97,7 +98,10 @@ const ChatFooter = ({
 
 		try {
 			stopTypingDebounced.stop();
-			await Promise.all([stopTyping({ rid, username: user?.username ?? '' }), Livechat.sendMessage({ msg, token, rid })]);
+			await Promise.all([
+				stopTyping({ rid, username: user?.username ?? '' }),
+				Livechat.sendMessage({ msg, token, rid }).catch(rejectWithErrorBody),
+			]);
 		} catch (error: any) {
 			const reason = error?.error ?? error.message;
 			const alert = { id: createToken(), children: reason, error: true, timeout: 5000 };
@@ -123,7 +127,7 @@ const ChatFooter = ({
 				throw new Error('error-room-not-found');
 			}
 
-			await Livechat.closeChat({ rid });
+			await Livechat.closeChat({ rid }).catch(rejectWithErrorBody);
 		} catch (error) {
 			console.error(error);
 			const alert = { id: createToken(), children: t('error_closing_chat'), error: true, timeout: 0 };
@@ -144,7 +148,7 @@ const ChatFooter = ({
 
 		dispatch({ loading: true });
 		try {
-			await Livechat.deleteVisitor();
+			await Livechat.deleteVisitor().catch(rejectWithErrorBody);
 		} catch (error) {
 			console.error(error);
 			const alert = { id: createToken(), children: t('error_removing_user_data'), error: true, timeout: 0 };
