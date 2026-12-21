@@ -113,7 +113,7 @@ function SettingField({ className = undefined, settingId, sectionChanged, disabl
 
 	const { _id, readonly, type, packageValue, i18nLabel, i18nDescription, alert } = setting;
 
-	const disabled = !useEditableSettingVisibilityQuery(persistedSetting.enableQuery) || Boolean(forceDisabled);
+	const disabled = !useEditableSettingVisibilityQuery(persistedSetting.enableQuery) || Boolean(forceDisabled) || persistedSetting.blocked;
 	const invisible = !useEditableSettingVisibilityQuery(persistedSetting.displayQuery);
 
 	const labelText = (i18n.exists(i18nLabel) && t(i18nLabel)) || (i18n.exists(_id) && t(_id)) || i18nLabel || _id;
