@@ -2,6 +2,7 @@ import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
+import { createRef } from 'react';
 import { VirtuosoMockContext } from 'react-virtuoso';
 
 import { render } from '../../testing';
@@ -99,5 +100,35 @@ describe('[PaginatedSelectFiltered Component]', () => {
 				index: 1,
 			}),
 		);
+	});
+
+	test('should attach caller ref to the filter input without overriding the dropdown anchor', async () => {
+		const ref = createRef<HTMLInputElement>();
+
+		render(
+			<PaginatedSelectFiltered
+				ref={ref}
+				data-testid='root'
+				setFilter={jest.fn()}
+				onChange={jest.fn()}
+				options={[{ value: 'item1', label: 'Item 1' }]}
+				placeholder='Select an option...'
+			/>,
+			{
+				wrapper: ({ children }) => (
+					<VirtuosoMockContext.Provider value={{ viewportHeight: 300, itemHeight: 30 }}>{children}</VirtuosoMockContext.Provider>
+				),
+			},
+		);
+
+		const root = screen.getByTestId('root');
+		const input = screen.getByRole('textbox');
+		expect(ref.current).toBe(input);
+
+		Object.defineProperty(root, 'offsetWidth', { value: 280 });
+		await userEvent.click(input);
+
+		const listbox = await screen.findByRole('listbox');
+		expect(listbox.style.width).toBe('280px');
 	});
 });
