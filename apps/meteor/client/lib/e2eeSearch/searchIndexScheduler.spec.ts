@@ -459,13 +459,14 @@ describe('createSearchIndexScheduler', () => {
 		});
 
 		it('backs off and tries the room again after a 401 (an expired login), and skips no room', async () => {
-			const { scheduler, failures, onError, roomsOf } = await setup({ rooms: twoRooms });
+			const { scheduler, failures, onError, roomsOf, gaps } = await setup({ rooms: twoRooms });
 			failures.push(httpError(401), httpError(401));
 
 			scheduler.start();
 			await jest.advanceTimersByTimeAsync(30_000);
 
 			expect(roomsOf().slice(0, 3)).toEqual(['recent', 'recent', 'recent']);
+			expect(gaps().slice(0, 2)).toEqual([REQUEST_MS + 750, REQUEST_MS + 1500]);
 			expect(onError).not.toHaveBeenCalled();
 			expect(scheduler.getProgress().roomsSkipped).toBe(0);
 			await scheduler.stop();
