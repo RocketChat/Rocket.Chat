@@ -100,6 +100,9 @@ export class E2ERoom extends Emitter {
 	/** The load of the old room keys of the current room key, or `undefined` until the next `READY` starts it. */
 	private oldRoomKeysLoaded: Promise<void> | undefined;
 
+	/** Counts the resets by other members, so a load of old room keys that started before one does not write its keys. */
+	private roomKeyResets = 0;
+
 	constructor(userId: string, room: IRoom) {
 		super();
 
@@ -270,6 +273,7 @@ export class E2ERoom extends Emitter {
 			return;
 		}
 
+		const resets = this.roomKeyResets;
 		const keys = [];
 		for (const key of sub.oldRoomKeys) {
 			try {
@@ -287,6 +291,7 @@ export class E2ERoom extends Emitter {
 			}
 		}
 
+		if (resets !== this.roomKeyResets) return;
 		this.oldKeys = keys;
 	}
 
@@ -530,6 +535,7 @@ export class E2ERoom extends Emitter {
 		this.sessionKeyExported = undefined;
 		this.oldKeys = undefined;
 		this.oldRoomKeysLoaded = undefined;
+		this.roomKeyResets++;
 	}
 
 	async encryptKeyForOtherParticipants() {

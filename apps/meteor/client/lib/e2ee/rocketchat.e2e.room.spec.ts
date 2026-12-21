@@ -290,6 +290,46 @@ describe('E2ERoom.decryptSubscription', () => {
 describe('E2ERoom old room keys', () => {
 	afterEach(() => {
 		jest.restoreAllMocks();
+		Subscriptions.state.delete('subscription-1');
+	});
+
+	const startSlowLoad = () => {
+		Subscriptions.state.store(
+			createFakeSubscription({
+				_id: 'subscription-1',
+				rid: 'room-1',
+				oldRoomKeys: [{ E2EKey: 'encrypted', ts: new Date(), e2eKeyId: 'older-key' }],
+			}),
+		);
+		let finishDecrypt: () => void = () => undefined;
+		jest.spyOn(E2ERoom.prototype, 'decryptSessionKey').mockReturnValueOnce(
+			new Promise((resolve) => {
+				finishDecrypt = () => resolve('older' as never);
+			}),
+		);
+		const e2eRoom = makeRoom();
+		const loaded = e2eRoom.decryptOldRoomKeys();
+		return { e2eRoom, loaded, finishDecrypt };
+	};
+
+	it('does not bring back the old keys of a load that a room key reset overtook', async () => {
+		const { e2eRoom, loaded, finishDecrypt } = startSlowLoad();
+
+		e2eRoom.onRoomKeyReset('new-key');
+		finishDecrypt();
+		await loaded;
+
+		expect(e2eRoom.oldKeys).toBeUndefined();
+	});
+
+	it('keeps the old keys of a load during which this user reset the room key: no other load follows', async () => {
+		const { e2eRoom, loaded, finishDecrypt } = startSlowLoad();
+
+		await e2eRoom.createNewGroupKey();
+		finishDecrypt();
+		await loaded;
+
+		expect(e2eRoom.oldKeys).toMatchObject([{ e2eKeyId: 'older-key', E2EKey: 'older' }]);
 	});
 
 	it('loads the old room keys again at the READY after a room key reset, and waits for that load', async () => {
