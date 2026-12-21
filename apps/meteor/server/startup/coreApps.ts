@@ -1,3 +1,4 @@
+import { AttachmentActionsModule } from '../modules/core-apps/attachmentActions.module';
 import { BannerModule } from '../modules/core-apps/banner.module';
 import { CloudAnnouncementsModule } from '../modules/core-apps/cloudAnnouncements.module';
 import { CloudSubscriptionCommunication } from '../modules/core-apps/cloudSubscriptionCommunication.module';
@@ -12,3 +13,4 @@ registerCoreApp(new Nps());
 registerCoreApp(new BannerModule());
 registerCoreApp(new VideoConfModule());
 registerCoreApp(new MentionModule());
+registerCoreApp(new AttachmentActionsModule());

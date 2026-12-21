@@ -313,6 +313,62 @@ describe('AppUIKitInteractionApi routeHandler', () => {
 		});
 	});
 
+	describe('blockAction of a core app', () => {
+		it('hands the thread of the interaction to the app', async () => {
+			coreApp.isRegistered.resolves(true);
+			coreApp.blockAction.resolves(undefined);
+
+			await routerPosts[0](
+				{
+					params: { id: 'app-id' },
+					user: reqUser,
+					body: {
+						type: 'blockAction',
+						actionId: 'action-id',
+						triggerId: 'trigger-id',
+						payload: {},
+						container: { type: 'message', id: 'container-id' },
+						mid: 'message-id',
+						tmid: 'thread-id',
+						rid: 'room-id',
+					},
+				},
+				buildRes(),
+				sinon.stub(),
+			);
+
+			sinon.assert.calledOnceWithMatch(coreApp.blockAction, { message: 'message-id', room: 'room-id', tmid: 'thread-id' });
+		});
+	});
+
+	describe('blockAction of a core app', () => {
+		it('hands the thread of the interaction to the app', async () => {
+			coreApp.isRegistered.resolves(true);
+			coreApp.blockAction.resolves(undefined);
+
+			await routerPosts[0](
+				{
+					params: { id: 'app-id' },
+					user: reqUser,
+					body: {
+						type: 'blockAction',
+						actionId: 'action-id',
+						triggerId: 'trigger-id',
+						payload: {},
+						container: { type: 'message', id: 'container-id' },
+						mid: 'message-id',
+						tmid: 'thread-id',
+						rid: 'room-id',
+					},
+				},
+				buildRes(),
+				sinon.stub(),
+			);
+
+			sinon.assert.calledOnceWithMatch(coreApp.blockAction, { message: 'message-id', room: 'room-id', tmid: 'thread-id' });
+		});
+	});
+
 	describe('blockAction', () => {
 		it('triggers the interaction handler with the converted user, message and room and sends the result', async () => {
 			await api.routeHandler(
