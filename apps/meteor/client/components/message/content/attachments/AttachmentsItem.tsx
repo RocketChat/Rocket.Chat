@@ -12,9 +12,11 @@ export type AttachmentsItemProps = {
 	id: string | undefined;
 	path: string;
 	source?: AudioAttachmentSource;
+	/** The position of the attachment in the stored message, when it is a top-level one. */
+	messageIndex?: number;
 };
 
-const AttachmentsItem = ({ attachment, id, path, source }: AttachmentsItemProps) => {
+const AttachmentsItem = ({ attachment, id, path, source, messageIndex }: AttachmentsItemProps) => {
 	if (isFileAttachment(attachment)) {
 		return <FileAttachment id={id} source={source} {...attachment} />;
 	}
@@ -23,7 +25,17 @@ const AttachmentsItem = ({ attachment, id, path, source }: AttachmentsItemProps)
 		return <QuoteAttachment attachment={attachment} source={source} path={path} />;
 	}
 
-	return <DefaultAttachment {...attachment} collapseKey={source?.mid ? `${source.mid}-${path}` : undefined} />;
+	return (
+		<DefaultAttachment
+			{...attachment}
+			collapseKey={source?.mid ? `${source.mid}-${path}` : undefined}
+			location={
+				source?.rid && source.mid && messageIndex !== undefined
+					? { rid: source.rid, mid: source.mid, attachmentIndex: messageIndex }
+					: undefined
+			}
+		/>
+	);
 };
 
 export default memo(AttachmentsItem);
