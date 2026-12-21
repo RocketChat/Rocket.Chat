@@ -92,10 +92,10 @@ test.describe.serial('Thread replies', () => {
 			await expect(threadReply(replyText(40))).toBeInViewport({ timeout: 500 });
 		}).toPass();
 
-		const replyCount = poHomeChannel.content.lastUserMessage.getByText(/\d+ replies/);
-		const repliesBefore = parseInt(await replyCount.innerText(), 10);
+		const threadList = poHomeChannel.content.threadMessageList;
+		const scrollHeightBefore = await threadList.evaluate((list) => list.scrollHeight);
 		await sendMessage(api, targetChannel._id, 'reply while reading', parentId);
-		await expect(replyCount).toContainText(`${repliesBefore + 1} replies`);
+		await expect.poll(() => threadList.evaluate((list) => list.scrollHeight)).toBeGreaterThan(scrollHeightBefore);
 
 		await expect(threadReply(replyText(40))).toBeInViewport();
 		await expect(threadReply('reply while reading')).not.toBeInViewport();

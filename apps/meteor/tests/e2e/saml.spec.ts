@@ -12,6 +12,7 @@ import { Users } from './fixtures/userStates';
 import { Registration } from './page-objects';
 import { convertHexToRGB } from './utils/convertHexToRGB';
 import { createCustomRole, deleteCustomRole } from './utils/custom-role';
+import { getSettingValueById } from './utils/getSettingValueById';
 import { getUserInfo } from './utils/getUserInfo';
 import { saveSettings } from './utils/saveSettings';
 import { setSettingValueById } from './utils/setSettingValueById';
@@ -766,16 +767,15 @@ test.describe('SAML', () => {
 	});
 
 	test.describe('Data Sync - Custom Field Map', () => {
+		let previousFieldMap: unknown;
+
 		test.beforeAll(async ({ api }) => {
+			previousFieldMap = await getSettingValueById(api, 'SAML_Custom_Default_user_data_custom_fieldmap');
 			await doChangeSetting(api, 'SAML_Custom_Default_user_data_custom_fieldmap', '{"eduPersonAffiliation":"affiliation"}');
 		});
 
 		test.afterAll(async ({ api }) => {
-			await doChangeSetting(
-				api,
-				'SAML_Custom_Default_user_data_custom_fieldmap',
-				'{"custom1":"custom1", "custom2":"custom2", "custom3":"custom3"}',
-			);
+			await doChangeSetting(api, 'SAML_Custom_Default_user_data_custom_fieldmap', previousFieldMap);
 		});
 
 		test('should save the IdP attributes in the custom fields the map names', async ({ page }) => {
@@ -784,8 +784,9 @@ test.describe('SAML', () => {
 			await test.step('expect the mapped attribute in the custom fields of the user', async () => {
 				const connection = await MongoClient.connect(constants.URL_MONGODB);
 				try {
-					const user = await connection.db().collection('users').findOne({ username: 'samluser1' });
-					expect(user?.customFields).toMatchObject({ affiliation: 'group1' });
+					await expect
+						.poll(async () => (await connection.db().collection('users').findOne({ username: 'samluser1' }))?.customFields)
+						.toMatchObject({ affiliation: 'group1' });
 				} finally {
 					await connection.close();
 				}
