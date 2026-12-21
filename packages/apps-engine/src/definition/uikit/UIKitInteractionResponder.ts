@@ -1,6 +1,8 @@
 import type { IUIKitErrorInteractionParam } from '../accessors/IUIController';
 import type {
 	IUIKitBlockSuggestionResponse,
+	IUIKitComposerInsertResponse,
+	IUIKitComposerQuoteResponse,
 	IUIKitContextualBarResponse,
 	IUIKitErrorResponse,
 	IUIKitModalClearResponse,
@@ -97,6 +99,71 @@ export class UIKitInteractionResponder {
 			success: true,
 			...formatContextualBarInteraction(viewData, { appId, triggerId, type: UIKitInteractionType.CONTEXTUAL_BAR_UPDATE }),
 		};
+	}
+
+	/**
+	 * Fills the composer of the room the user interacted in; the user reviews the text and sends it.
+	 * `mode` is `replace` (the default) to replace what the composer has, or `append` to add to it.
+	 * `append` adds the text at the end. The text goes to the composer of the thread when the interaction came from a
+	 * message of a thread, and to the main composer of the room otherwise.
+	 * An interaction that did not happen in a room, such as one from the user dropdown, has no composer: the response
+	 * is then `{ success: false }`, which the client ignores.
+	 */
+	public composerInsertResponse({
+		text,
+		mode,
+	}: {
+		text: string;
+		mode?: 'replace' | 'append';
+	}): IUIKitComposerInsertResponse | IUIKitResponse {
+		const { appId, triggerId = '' } = this.baseContext;
+		const target = this.composerTarget();
+
+		if (!target) {
+			return this.errorResponse();
+		}
+
+		return {
+			success: true,
+			type: UIKitInteractionType.COMPOSER_INSERT,
+			appId,
+			triggerId,
+			...target,
+			text,
+			...(mode && { mode }),
+		};
+	}
+
+	/**
+	 * Quotes a message of the room the user interacted in in the composer; the user reviews and sends it.
+	 * Like `composerInsertResponse`, it is `{ success: false }` when the interaction did not happen in a room.
+	 */
+	public composerQuoteResponse({ messageId }: { messageId: string }): IUIKitComposerQuoteResponse | IUIKitResponse {
+		const { appId, triggerId = '' } = this.baseContext;
+		const target = this.composerTarget();
+
+		if (!target) {
+			return this.errorResponse();
+		}
+
+		return {
+			success: true,
+			type: UIKitInteractionType.COMPOSER_QUOTE,
+			appId,
+			triggerId,
+			...target,
+			mid: messageId,
+		};
+	}
+
+	private composerTarget(): { rid: string; tmid?: string } | undefined {
+		const { room, threadId } = this.baseContext;
+
+		if (!room) {
+			return undefined;
+		}
+
+		return { rid: room.id, ...(threadId && { tmid: threadId }) };
 	}
 
 	public optionsResponse({ options, option_groups }: IUIKitBlockSuggestionResponse): IUIKitBlockSuggestionResponse {

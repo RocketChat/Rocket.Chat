@@ -72,8 +72,29 @@ The app returns one of these from its handler, usually built with `UIKitInteract
 | `contextual_bar.open`                            | Stores the view and navigates the room to `tab=app&context=<view.id>`.                                                                                                                                                                    |
 | `contextual_bar.update` / `contextual_bar.close` | Replaces or disposes the contextual bar.                                                                                                                                                                                                  |
 | `errors`                                         | Marks fields as invalid. `errors` maps `actionId` to a message. **Only modals display them**; the contextual bar and banner contexts do not pass errors down to their elements.                                                           |
+| `composer.insert` / `composer.quote`             | Fills the composer of the room (or thread) the user interacted in. See [Composer interactions](#composer-interactions).                                                                                                                  |
 
 After a `viewSubmit`, the view is disposed unless the response is `errors`, `modal.update`, `modal.push` or `contextual_bar.update`. After a `viewClosed`, it is disposed unless the response is `errors`.
+
+## Composer interactions
+
+`composer.insert` and `composer.quote` let an app answer a click by filling the composer. The user reviews and sends; nothing is sent for them.
+
+- `composer.insert` carries `text` and an optional `mode`: `replace` (the default) sets the composer text, `append` adds the text at the end of what is there.
+- `composer.quote` carries `mid` and quotes that message, as the Quote action does.
+
+Both carry `rid` and may carry `tmid`. They are valid only as the direct answer to an interaction of the user: an app cannot push them with `UIController` (the `uiInteraction` bridge drops them and logs a warning), because nothing then says which room is meant.
+
+The client applies them only to the composer of that room, and without `tmid` only to the main composer of the room, never to a thread's; with `tmid`, only to that thread's. If no such composer is on screen, nothing happens, and the client does not navigate to the room. Like the other responses, they apply only to the app that got the trigger ID (`appId` must match). The livechat widget ignores them.
+
+The server answers `{}` instead of the response, and logs a warning, unless all of these hold (`isComposerInteractionAllowed`, run for core apps and Apps-Engine apps alike on `blockAction`, `viewSubmit`, `viewClosed` and `actionButton` answers):
+
+- the payload is valid and there is a logged-in user (not a visitor) who can access the room;
+- `rid` is the room of the interaction the app is answering (the `rid` of the request, or the room of its `mid`; modals send the opened room's `rid`);
+- `tmid` is the thread of the interaction when it says which (a message block action or an action button), and otherwise absent or a thread of that room;
+- for `composer.quote`, `mid` is a message of that room.
+
+`UIKitInteractionResponder` has `composerInsertResponse({ text, mode? })` and `composerQuoteResponse({ messageId })`. They take the room, and the thread when the interaction came from a message of one, from the interaction; with no room they answer `{ success: false }`, which the client ignores. An app built with an Apps-Engine that has these methods needs a server that supports the interactions; an older server does not recognize them and the click does nothing.
 
 ## View lifecycle
 

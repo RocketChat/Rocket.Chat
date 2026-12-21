@@ -995,6 +995,7 @@ export class AppListenerManager {
 						value,
 						message: data.message,
 						container: data.container,
+						threadId: data.tmid,
 					})
 					.catch(handleError(method));
 			}
@@ -1072,6 +1073,7 @@ export class AppListenerManager {
 						room: ('room' in data && data.room) || undefined,
 						user,
 						...('message' in data && { message: data.message }),
+						...('tmid' in data && { threadId: data.tmid }),
 					})
 					.catch(handleError(method));
 			}
