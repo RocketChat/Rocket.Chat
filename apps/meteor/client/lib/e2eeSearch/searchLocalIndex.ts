@@ -58,6 +58,7 @@ const searchByCursor = async (
 	}: { wanted: number; filtersHits: boolean; isKept: (hit: E2EESearchHit) => boolean; signal?: AbortSignal },
 ): Promise<E2EESearchHit[]> => {
 	const kept: E2EESearchHit[] = [];
+	const seen = new Set<string>();
 	let cursor: E2EESearchRecentCursor | undefined;
 	for (let pagesRead = 1; ; pagesRead++) {
 		signal?.throwIfAborted();
@@ -66,9 +67,16 @@ const searchByCursor = async (
 			limit: filtersHits ? INDEX_PAGE_LIMIT : Math.min(INDEX_PAGE_LIMIT, wanted - kept.length),
 			...(cursor && { cursor }),
 		});
-		kept.push(...page.hits.filter(isKept));
-		if (!page.nextCursor || kept.length >= wanted || (filtersHits && pagesRead >= MAX_FILTERED_PAGES)) break;
-		cursor = page.nextCursor;
+		// A message that the index stored again while the pages are read makes a page repeat hits, also a full page of them.
+		for (const hit of page.hits) {
+			if (seen.has(hit.id)) continue;
+			seen.add(hit.id);
+			if (isKept(hit)) kept.push(hit);
+		}
+		const { nextCursor } = page;
+		if (!nextCursor || kept.length >= wanted || (filtersHits && pagesRead >= MAX_FILTERED_PAGES)) break;
+		if (nextCursor.ts === cursor?.ts && nextCursor.id === cursor.id) break;
+		cursor = nextCursor;
 	}
 	return kept.slice(0, wanted);
 };

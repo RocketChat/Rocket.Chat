@@ -337,6 +337,28 @@ describe('searchLocalIndex filters', () => {
 			expect(new Set(hits.map(({ id }) => id)).size).toBe(150);
 		});
 
+		it('lists a message once when the index repeats a full page of a millisecond, and goes on to the hits after it', async () => {
+			const backend = await openBackend(0);
+			const hits = Array.from({ length: 150 }, (_, i) => hit(`m${i}`, 'r1'));
+			const first = { hits: hits.slice(0, 100), nextCursor: { ts: 5, id: 'm99' } };
+			jest
+				.spyOn(backend, 'searchRecentPage')
+				.mockResolvedValueOnce(first)
+				.mockResolvedValueOnce({ hits: [hits[99], ...hits.slice(0, 99)], nextCursor: { ts: 5, id: 'm98' } })
+				.mockResolvedValueOnce({ hits: hits.slice(99) });
+
+			await expect(searchLocalIndex(backend, { searchText: 'hello', rid: 'r1', limit: 1000 })).resolves.toEqual(hits);
+		});
+
+		it('stops when the index answers with the cursor that it was asked for', async () => {
+			const backend = await openBackend(0);
+			const page = { hits: [hit('m1', 'r1')], nextCursor: { ts: 5, id: 'm1' } };
+			const searchRecentPage = jest.spyOn(backend, 'searchRecentPage').mockResolvedValue(page);
+
+			await expect(searchLocalIndex(backend, { searchText: 'hello', rid: 'r1', limit: 10 })).resolves.toEqual(page.hits);
+			expect(searchRecentPage).toHaveBeenCalledTimes(2);
+		});
+
 		it('reads at most 20 index pages when it filters the hits', async () => {
 			const backend = await openBackend(5000, { uid: 'u-carol', username: 'carol' }, (i) => 5000 - i);
 			const searchRecentPage = jest.spyOn(backend, 'searchRecentPage');
