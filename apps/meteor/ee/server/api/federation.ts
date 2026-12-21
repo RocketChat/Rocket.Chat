@@ -16,6 +16,9 @@ API.v1.get(
 	{
 		summary: 'Verify Matrix IDs',
 		tags: ['Federation'],
+		parameterDescriptions: {
+			matrixIds: 'Matrix IDs to verify.',
+		},
 		authRequired: true,
 		query: ajvQuery.compile<{
 			matrixIds: string[];

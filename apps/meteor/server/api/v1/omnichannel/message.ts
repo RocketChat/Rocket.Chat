@@ -536,6 +536,8 @@ const livechatMessageEndpoints = API.v1
 				},
 			},
 			parameterDescriptions: {
+				searchText: 'Accepted for compatibility; not used by this endpoint.',
+				sort: 'Accepted for compatibility; not used by this endpoint.',
 				rid: 'The room ID.',
 				token: 'The visitor token.',
 				ls: 'The timestamp to start loading the messages.',

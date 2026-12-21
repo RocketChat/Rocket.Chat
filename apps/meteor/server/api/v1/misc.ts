@@ -303,6 +303,7 @@ API.v1.get(
 			},
 		},
 		parameterDescriptions: {
+			icon: 'Set to `false` to hide the icon; `name` must then be non-empty.',
 			type: 'Can either be `online`, `user`, `channel`',
 			channel: 'Name of the channel',
 			name: 'Name to show',
@@ -862,6 +863,9 @@ API.v1.post(
 	{
 		summary: 'Call a Server Method',
 		tags: ['Miscellaneous'],
+		parameterDescriptions: {
+			method: 'Name of the server method; the method actually invoked is the one in the `message` body.',
+		},
 		authRequired: true,
 		userWithoutUsername: true,
 		rateLimiterOptions: false,
@@ -916,6 +920,9 @@ API.v1.post(
 	{
 		summary: 'Call a Server Method Anonymously',
 		tags: ['Miscellaneous'],
+		parameterDescriptions: {
+			method: 'Name of the server method; the method actually invoked is the one in the `message` body.',
+		},
 		authRequired: false,
 		userWithoutUsername: true,
 		rateLimiterOptions: false,

@@ -84,6 +84,7 @@ Permission required: \`view-livechat-manager\``,
 				},
 			},
 			parameterDescriptions: {
+				sort: 'Accepted for compatibility; not used by this endpoint.',
 				start: 'The start date.',
 				end: 'The end date.',
 				count:
@@ -196,6 +197,7 @@ Permission required: \`view-livechat-manager\`
 				},
 			},
 			parameterDescriptions: {
+				sort: 'Accepted for compatibility; not used by this endpoint.',
 				start: 'The start date.',
 				end: 'The end date.',
 				offset:
@@ -348,6 +350,7 @@ Permission required: \`view-livechat-manager\``,
 				},
 			},
 			parameterDescriptions: {
+				sort: 'Accepted for compatibility; not used by this endpoint.',
 				start: 'The start date.',
 				end: 'The end date.',
 				fullReport:

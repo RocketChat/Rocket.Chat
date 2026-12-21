@@ -127,6 +127,8 @@ const livechatAgentsEndpoints = API.v1
 				},
 			},
 			parameterDescriptions: {
+				department:
+					'ID of the department to pick the next agent from; defaults to the required department when the workspace enforces one.',
 				token: 'The visitor token.',
 			},
 			query: isGETAgentNextToken,

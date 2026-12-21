@@ -103,6 +103,7 @@ Use this endpoint to view the list of sources of Omnichannel conversation during
 				},
 			},
 			parameterDescriptions: {
+				sort: 'Accepted for compatibility; not used by this endpoint.',
 				start: 'Enter the start date. Format: YYYY-MM-DD',
 				end: 'Enter the end date. Format: YYYY-MM-DD',
 			},
@@ -181,6 +182,7 @@ Permission required: \`view-livechat-reports\`
 				},
 			},
 			parameterDescriptions: {
+				sort: 'Accepted for compatibility; not used by this endpoint.',
 				start: 'The start date.',
 				end: 'The end date.',
 			},
@@ -336,6 +338,7 @@ Permission required: \`view-livechat-reports\`
 				},
 			},
 			parameterDescriptions: {
+				sort: 'JSON object of fields to order the grouped results by, with 1 for ascending and -1 for descending.',
 				start: 'The start date.',
 				end: 'The end date.',
 			},
@@ -440,6 +443,7 @@ Permission required: \`view-livechat-reports\`
 				},
 			},
 			parameterDescriptions: {
+				sort: 'JSON object of fields to order the grouped results by, with 1 for ascending and -1 for descending.',
 				start: 'The start date.',
 				end: 'The end date.',
 			},

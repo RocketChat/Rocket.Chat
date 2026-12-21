@@ -1,5 +1,6 @@
 import { Accounts } from 'meteor/accounts-base';
 
+import { getLoginOptions } from '../auth/ILoginAttempt';
 import { callbacks } from '../callbacks';
 import { checkCodeForUser } from './code';
 
@@ -26,8 +27,7 @@ callbacks.add(
 			return login;
 		}
 
-		const [loginArgs] = login.methodArguments;
-		const { totp } = loginArgs;
+		const { totp } = getLoginOptions(login) ?? {};
 
 		await checkCodeForUser({
 			user: login.user,

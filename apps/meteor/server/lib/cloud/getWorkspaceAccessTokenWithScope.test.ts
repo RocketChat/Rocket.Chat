@@ -26,7 +26,9 @@ describe('getWorkspaceAccessTokenWithScope', () => {
 		mock.module('@rocket.chat/license', { exports: { License: { hasOfflineLicense: hasOfflineLicenseStub } } });
 		mock.module('@rocket.chat/server-fetch', { exports: { serverFetch: fetchStub } });
 		mock.module('./getRedirectUri', { exports: { getRedirectUri: () => 'https://open.rocket.chat/admin/cloud/oauth-callback' } });
-		mock.module('./getWorkspaceAccessToken', { exports: { CloudWorkspaceAccessTokenError } });
+		mock.module('./getWorkspaceAccessToken', {
+			exports: { CloudWorkspaceAccessTokenError, isCloudConnectionError: (err: { type?: string }) => err.type === 'system' },
+		});
 		mock.module('./removeWorkspaceRegistrationInfo', { exports: { removeWorkspaceRegistrationInfo: removeWorkspaceRegistrationInfoStub } });
 		mock.module('./retrieveRegistrationStatus', { exports: { retrieveRegistrationStatus: retrieveRegistrationStatusStub } });
 		mock.module('../../settings', { exports: { settings: { get: settingsGetStub } } });
@@ -68,6 +70,15 @@ describe('getWorkspaceAccessTokenWithScope', () => {
 
 			expect(await getWorkspaceAccessTokenWithScope({ scope: 'marketplace:purchase' })).to.deep.equal(emptyResult);
 			expect(fetchStub.called).to.be.false;
+		});
+
+		it('should contact cloud with an offline license when ignoreOfflineLicense is set', async () => {
+			hasOfflineLicenseStub.returns(true);
+			respond(200, { access_token: 'access-token', expires_in: 3600, scope: 'marketplace:purchase' });
+
+			const result = await getWorkspaceAccessTokenWithScope({ scope: 'marketplace:purchase', ignoreOfflineLicense: true });
+
+			expect(result.token).to.equal('access-token');
 		});
 
 		it('should return an empty token without contacting cloud when the workspace has no client id', async () => {
@@ -141,6 +152,16 @@ describe('getWorkspaceAccessTokenWithScope', () => {
 			fetchStub.rejects(new Error('ECONNREFUSED'));
 
 			expect(await getWorkspaceAccessTokenWithScope({ scope: 'marketplace:purchase', throwOnError: true })).to.deep.equal(emptyResult);
+			expect(removeWorkspaceRegistrationInfoStub.called).to.be.false;
+		});
+
+		it('should throw when cloud cannot be reached and ignoreOfflineLicense is set', async () => {
+			const connectionError = Object.assign(new Error('getaddrinfo ENOTFOUND cloud.rocket.chat'), { type: 'system' });
+			fetchStub.rejects(connectionError);
+
+			await expect(getWorkspaceAccessTokenWithScope({ scope: 'marketplace:purchase', ignoreOfflineLicense: true })).to.be.rejectedWith(
+				connectionError,
+			);
 			expect(removeWorkspaceRegistrationInfoStub.called).to.be.false;
 		});
 

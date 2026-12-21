@@ -72,6 +72,7 @@ Permission required: \`view-l-room\``,
 			},
 		},
 		parameterDescriptions: {
+			enabledDepartmentsOnly: 'Set to `true` to only return departments that are enabled.',
 			agentId: 'The agent ID.',
 		},
 		authRequired: true,

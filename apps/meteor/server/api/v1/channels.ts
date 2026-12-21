@@ -1415,6 +1415,9 @@ List all the moderators in a channel.
 			},
 		},
 		parameterDescriptions: {
+			user: 'Accepted for compatibility; not used by this endpoint.',
+			userId: 'Accepted for compatibility; not used by this endpoint.',
+			username: 'Accepted for compatibility; not used by this endpoint.',
 			roomId: 'The room ID. It is required if the `roomName` is not provided.',
 			roomName: 'The room name.  It is required if the `roomId` is not provided.',
 		},
@@ -2202,6 +2205,7 @@ API.v1.get(
 			},
 		},
 		parameterDescriptions: {
+			onlyConfirmed: 'When truthy, only returns confirmed files, leaving out files that still have an expiration date.',
 			roomId: 'The room ID. It is required if the `roomName` is not provided.',
 			roomName: 'The room name.  It is required if the `roomId` is not provided.',
 			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
@@ -2375,6 +2379,8 @@ It will return the integrations based on the user's permission.
 			},
 		},
 		parameterDescriptions: {
+			includeAllPublicChannels: 'Set to `false` to leave out integrations that target all public channels; defaults to `true`.',
+			roomName: 'Name of the channel; an alternative to `roomId`.',
 			roomId: 'The room id.',
 			offset:
 				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
@@ -2786,6 +2792,7 @@ API.v1.get(
 			},
 		},
 		parameterDescriptions: {
+			_id: 'Only returns the channel with this room ID.',
 			offset:
 				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			count:
@@ -2933,6 +2940,9 @@ API.v1.get(
 			},
 		},
 		parameterDescriptions: {
+			_id: 'Accepted for compatibility; not used by this endpoint.',
+			roomId: 'Accepted for compatibility; not used by this endpoint.',
+			roomName: 'Accepted for compatibility; not used by this endpoint.',
 			offset:
 				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			count:
