@@ -42,8 +42,8 @@ import {
 	makeLogoutResponseEnvelope,
 	makeSignedLoginResponse,
 } from './helpers';
-import { SAMLUtils } from '../../../../app/meteor-accounts-saml/server/lib/Utils';
 import type { SAML as SAMLClass } from '../../../../app/meteor-accounts-saml/server/lib/SAML';
+import { SAMLUtils } from '../../../../app/meteor-accounts-saml/server/lib/Utils';
 import { AuthorizeRequest } from '../../../../app/meteor-accounts-saml/server/lib/generators/AuthorizeRequest';
 import { LogoutRequest } from '../../../../app/meteor-accounts-saml/server/lib/generators/LogoutRequest';
 import { LogoutResponse } from '../../../../app/meteor-accounts-saml/server/lib/generators/LogoutResponse';
