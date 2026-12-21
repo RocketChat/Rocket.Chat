@@ -4,8 +4,19 @@ import type { Config } from 'jest';
 export default {
 	preset: client.preset,
 	testMatch: ['<rootDir>/src/**/*.spec.[jt]s?(x)'],
-	// Transpile with the same babel.config.js the webpack build uses, so tests run the code that ships.
-	transform: { '^.+\\.m?(t|j)sx?$': 'babel-jest' },
+	// swc's ES5 output matches the shipped build (`var`, ES5 classes) but, unlike the loose Babel build, can extend the native `Emitter` class.
+	transform: {
+		'^.+\\.m?(t|j)sx?$': [
+			'@swc/jest',
+			{
+				jsc: {
+					target: 'es5',
+					transform: { react: { runtime: 'automatic', importSource: 'preact' } },
+					parser: { syntax: 'typescript', tsx: true },
+				},
+			},
+		],
+	},
 	moduleNameMapper: {
 		'\\.scss$': 'identity-obj-proxy',
 		'^react$': 'preact/compat',
