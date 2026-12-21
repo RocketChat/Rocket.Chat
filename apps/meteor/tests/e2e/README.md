@@ -1,4 +1,4 @@
-# E2E Testing with playwright
+# E2E Testing with Playwright
 
 ## Running tests
 The application must be started with `TEST_MODE=true`
@@ -41,6 +41,12 @@ We can also provide some env vars to `test:e2e` script:
 ```ts
  await expect(anyElement).toBeVisible();
  ```
+
+For a slow app start or redirect, wait for the destination URL when it matters, then for a control
+unique to that screen. If Playwright's retry intervals add measurable delay, use
+[`waitForApp(locator, 5_000)`](./utils/test.ts) for the visibility check, as in
+[the auth page objects](./page-objects/auth.ts). Keep the existing timeout budget.
+Visibility alone can't tell you whether a list has finished updating.
 
 ### Lists that update in place
 
@@ -209,41 +215,10 @@ A raw `page.goto()` is still right for external urls, urls derived from `page.ur
 must not wait for the route to settle.
 
 ## Cleanup after tests
-- Remember to delete all users, channels, rooms, etc, created during the tests.
-- Reset settings to their default values after the tests, if changed.
-- Close all new pages opened during the tests.
-- You can use the `test.afterAll()` or `test.afterEach()` methods to clean up after the tests.
 
-
-```ts
-// test.spec.ts
-
-test.describe.serial('feature example', ({ api}) => {
-	  let targetChannel;
-	  let targetDiscussion;
-
-    test.beforeAll(async ({ api }) => {
-      // change setting value
-		  await setSettingValueById(api, 'Accounts_AllowFeaturePreview', true);
-
-      // create channel
-      targetChannel = await createTargetChannel(api, { members: ['user1'] });
-
-      // create discussion
-      targetDiscussion = await createTargetDiscussion(api);
-    });
-    test.afterAll(async ({ api }) => {
-      // reset setting value
-		  await setSettingValueById(api, 'Accounts_AllowFeaturePreview', false);
-
-      // delete  channel
-      await deleteChannel(api, targetChannel);
-
-      // delete discussion
-      await deleteRoom(api, targetDiscussion._id);
-    });
-})
-```
+- Delete users, rooms and messages created for the test. Pair per-test setup with `afterEach` and group setup with `afterAll`.
+- Call [`preserveSettings`](./utils/preserveSettings.ts) inside the group **before** registering hooks that change workspace settings. It restores the values the workspace had when the group started. Restore any user preferences and role assignments you change, too.
+- Close extra browser contexts you open, including their popups. Use `try/finally` or a teardown hook so cleanup still runs after a failed assertion. Let the fixture close the pages it owns.
 
 ## General recommendations
 
@@ -275,62 +250,58 @@ test.describe('Feature Test', () => {
 });
 ```
 
-### Big test files should not be `.serial`:
-- Ok for tests with very few steps, when steps have dependencies on each other, you can simulate the user flow sequentially.
-- Avoid chaining big tests with `test.serial` - dependant steps make it harder to debug and/or make small changes
-> If you are changing something on the 34th step, you would have to run the whole test suite multiple times during development, instead of olny running the test step in question.
+### Keep serial groups small
+
+Prefer independent tests. Use `test.step` for dependent actions in one user journey.
+In a serial group, one failure skips later cases and a retry repeats the whole group.
+Avoid making a whole file serial to save setup time.
 
 ## Performance patterns
 
-E2E tests are the most expensive tests we run. Two patterns, applied together, typically cut a suite's runtime by ~80% and remove the most common sources of flake. They are the standard for new suites and the target for migrating existing ones.
+Start with the slowest spec on the slowest shard. Check whether time goes into app startup,
+test setup, user interactions or teardown before choosing a change.
 
-### Pattern 1 — seed state through the API, not the UI
+### Seed prerequisites through the API
 
-Use the browser **only for what the test actually verifies**. Everything else — creating rooms, DMs, discussions, threads, sending setup messages — goes through REST.
+Keep the interaction under test in the browser. For example, create the parent message with
+`sendMessage(api, roomId, text)` and click **Reply in thread** in the UI. Use the returned ID
+with `content.getMessageById(id)` so an earlier message can't satisfy the assertion.
+When testing message creation itself, send through the composer.
 
-Why:
-- A REST call costs 30–150ms; the equivalent UI flow (menu → modal → input → submit → wait for nav) costs 2–8s per step.
-- API errors are deterministic and synchronous. UI errors manifest as timeouts on overloaded CI, which is a slow and ambiguous signal.
-- The test fails only when the feature under test breaks, not when an unrelated setup UI regresses. A broken "create discussion" modal should not take down every test that needs a discussion as fixture.
-- Removes the most flake-prone interactions: hover-revealed menus, modal animations, search debounces.
+Run independent work together. In [message actions](./message-actions.spec.ts), the room already exists,
+so the browser can open it while the API seeds the message. Wait for that message before acting.
+Keep dependent steps in order. In [the quiet-call test](./video-conference-call-window.spec.ts),
+the callee connects before the caller starts the call. The test waits for the callee to receive
+one more call message before checking that nothing rang. A negative assertion alone could pass
+while the client was still loading.
 
-Do **not** apply when the setup UI is the actual subject of the test (`create-direct.spec.ts`, `create-discussion.spec.ts`, `create-channel.spec.ts`, etc.). There, keep one test per creation flow going through the UI; unrelated tests rely on the API path.
+### Reuse a page only where the starting state is clear
 
-### Pattern 2 — share the browser context across a serial suite
+Playwright normally gives each test a fresh context, even in a serial group. If several cases
+in an existing sequential flow repeatedly load the same app as the same user, scope
+[`useSerialPage`](./utils/test.ts) to the smallest matching `test.describe` block.
 
-For suites already using `test.describe.serial`, move `browser.newContext(), pageObject.goto()` and the initial room navigation from `beforeEach` to `beforeAll`.
+- Register the hooks that create the room or change initial settings before calling `useSerialPage`. The helper opens the page once per group in each worker.
+- Use the `page` fixture for the shared page. It starts with the configured `storageState`. For permissions or extra tabs, use `page.context()`. The separate `context` fixture does not own the shared page.
+- Give each case fresh data and a known starting view. Close open panels and restore viewport and permission changes. Run each case alone and in sequence. See [thread actions](./threads.spec.ts).
+- Keep fresh contexts for different users, login and logout flows, or tests that depend on browser defaults. A new tab in the same context still shares local storage.
 
-Why: bootstrapping a Playwright context plus hydrating the Meteor app costs ~1.5–2.5s per test. In a serial suite the isolation cost is already paid — collecting the speed benefit is free.
+`useSerialPage` closes the context and, when `E2E_COVERAGE` is enabled, collects coverage from the first
+navigation through teardown. Creating a context by hand can bypass that setup. The [coverage helper](./utils/coverage.ts)
+reuses Istanbul metadata for matching file hashes. Each page still reports its own execution counts.
 
-Preconditions:
-- Suite is `test.describe.serial`.
-- All tests share the same user / storage state.
-- Each test leaves the page in a known "home position" (base room open, no modals, threads, or side panels lingering).
+The quiet-call case also illustrates where to stop sharing. It unchecks **Ring people**.
+The browser remembers that choice after the call window closes. Sharing the caller's context
+made the next case fail to ring. The ringing group now starts with a fresh context and checks
+the default before calling.
 
-Do **not** apply when:
-- Tests need different users or storage states.
-- Suite covers auth, 2FA, or session lifecycle — the browser state is the subject.
-- Suite has more than ~15 tests: the debug cost of shared state outgrows the speed win (see "Big test files should not be `.serial`" above).
+### Open known rooms directly
 
-### Pattern 3 — navigate to a known room by URL, not by search
-
-When a test already knows the room it needs (a channel created via API, `general`, etc.), open it directly with `poHomeChannel.gotoChannel(name)` instead of going home and searching for it.
-
-```ts
-// ❌ fragile — three independent things must align before the combobox `fill` resolves
-await page.goto('/home');
-await poHomeChannel.navbar.openChat(targetChannel);
-
-// ✅ deterministic — navigate straight to the room, then wait for it to be ready
-await poHomeChannel.gotoChannel(targetChannel);
-```
-
-Why: searching the navbar couples the navigation to (1) the app shell hydrating, (2) the **search index** having picked up the room — a real lag for a channel created moments earlier via API — and (3) the listbox rendering and the option becoming clickable. Any one stalling makes `searchInput.fill` hang until the test timeout, surfacing as the misleading `Target page, context or browser has been closed`. `gotoChannel` loads `/channel/<name>` and then `waitForChannel()` (main region, heading, message list, `aria-busy` cleared), so it has a proper readiness wait without the search dependency.
-
-Do **not** apply when:
-- The navbar search is the actual subject of the test.
-- Navigating to a **DM** (`/direct/<username>`) or a **discussion** — `gotoChannel` builds a `/channel/` URL only.
-- Reaching a channel the user is **not a member of** — the direct URL hits a different preview/join flow; verify the behavior before switching.
+On a fresh page, use `gotoChannel(name)`, `gotoGroup(name)` or `gotoDirect(username)` on
+[`HomeChannel`](./page-objects/home-channel.ts). These methods wait for the room and avoid
+racing the search index after creating it. On an already open page, use a visible room link and
+check the destination URL or room identity before asserting its contents. Keep search, preview
+and join flows intact when they are the behavior under test.
 
 ## API helpers for state seeding
 
@@ -355,74 +326,111 @@ Prefer these helpers in `beforeAll` / `beforeEach` and in setup `test.step`s. Al
 
 If the helper you need is missing, add it under `utils/` and re-export it from `utils/index.ts` rather than inlining the REST call in the spec.
 
-## Template: optimized `.serial` suite
+## Example of a scoped shared page
 
-Copy-paste starting point for a new suite that applies both patterns.
+These cases share the signed-in page and channel. Each opens its own thread and can run first.
+The second case checks the result of closing the thread, so cleanup must also handle an already closed panel.
 
 ```ts
-import type { Page, BrowserContext } from 'playwright-core';
-
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
-import { createTargetChannel, sendMessage } from './utils';
-import { expect, test } from './utils/test';
+import { createTargetChannelAndReturnFullRoom, deleteChannel, sendMessage } from './utils';
+import { expect, test, useSerialPage } from './utils/test';
 
 test.use({ storageState: Users.admin.state });
 
-test.describe.serial('Feature X', () => {
-    let poHomeChannel: HomeChannel;
-    let targetChannel: string;
-    let targetChannelId: string;
-    let page: Page;
-    let context: BrowserContext;
+test.describe('Thread replies', () => {
+	let room: { name: string; _id: string };
+	let home: HomeChannel;
 
-    test.beforeAll(async ({ browser, api }) => {
-        targetChannel = await createTargetChannel(api);
-        const info = await (await api.get(`/channels.info?roomName=${targetChannel}`)).json();
-        targetChannelId = info.channel._id;
+	test.beforeAll(async ({ api }) => {
+		const { channel } = await createTargetChannelAndReturnFullRoom(api);
+		if (!channel.name) {
+			throw new Error('Thread replies require a named channel');
+		}
+		room = { name: channel.name, _id: channel._id };
+	});
 
-        context = await browser.newContext();
-        page = await context.newPage();
-        poHomeChannel = new HomeChannel(page);
+	useSerialPage(async (page) => {
+		home = new HomeChannel(page);
+		await home.gotoChannel(room.name);
+	});
 
-        await poHomeChannel.gotoChannel(targetChannel);
-    });
+	test.beforeEach(async ({ api }) => {
+		const id = await sendMessage(api, room._id, 'Release notes');
+		const parent = home.content.getMessageById(id);
+		await parent.hover();
+		await parent.getByRole('button', { name: 'Reply in thread' }).click();
+		await home.content.waitForThread();
+	});
 
-    test.afterAll(async ({ api }) => {
-        await api.post('/channels.delete', { roomName: targetChannel });
-        await page.close();
-        await context.close();
-    });
+	test.afterEach(async () => {
+		if (await home.btnContextualbarClose.isVisible()) {
+			await home.btnContextualbarClose.click();
+			await expect(home.btnContextualbarClose).toBeHidden();
+		}
+	});
 
-    test('exercises the feature', async ({ api }) => {
-        const messageText = 'seed';
-        await sendMessage(api, targetChannelId, messageText);
-        await expect(poHomeChannel.content.lastUserMessage).toContainText(messageText);
-        // assertions for the feature under test
-    });
+	test.afterAll(async ({ api }) => {
+		if (room) {
+			await deleteChannel(api, room.name);
+		}
+	});
+
+	test('shows a reply in the open thread', async () => {
+		await home.content.sendMessageInThread('Ready for review');
+		await expect(home.content.lastUserThreadMessage).toHaveText('Ready for review');
+	});
+
+	test('closing the thread returns to the channel', async ({ page }) => {
+		await expect(page).toHaveURL(/thread/);
+		await home.btnContextualbarClose.click();
+		await expect(page).toHaveURL(`/channel/${room.name}`);
+		await expect(home.threadComposer.inputMessage).toBeHidden();
+	});
 });
 ```
 
 ## Migrating an existing suite
 
-Recipe for a single spec. Keep PRs to at most 5 files so reviews stay tractable.
+Keep PRs to at most five files so reviews stay tractable.
 
-1. **Baseline**. Run the spec three times locally and record the median per-test time. Paste it in the PR body.
-2. **Map setup**. For every test, mark each `test.step` and every `beforeEach` call that only prepares state (creates rooms, messages, threads, opens menus). These are candidates for API seeding.
-3. **Apply Pattern 1**. Replace the marked UI setup with helpers from the table above. If a helper is missing, add it under `utils/` and export it from `utils/index.ts`.
-4. **Apply Pattern 2** — only if the suite is `.serial` and the preconditions hold. Move context, page, navigation to `beforeAll`. Close page and context in `afterAll`. Ensure every test returns the page to the home position.
-5. **Check coverage when consolidating**. If you merge tests (e.g. four formatting tests into one), confirm the merged test still asserts every behavior the originals covered. List the merges in the PR body.
-6. **Compare**. Run three times again, record the new median. If the improvement is under 30%, revisit — the coupling may not be worth it.
-7. **PR body must include**: before/after timings, the list of UI setups moved to API, and an explicit reason if you chose not to apply one of the patterns.
+1. **Baseline** the spec with three runs and record the median. When local EE runs are unavailable, use comparable CI runs and link them in the PR.
+2. **Separate setup from behavior.** Move prerequisites to [API helpers](#api-helpers-for-state-seeding). Keep the user actions and assertions that prove the behavior. Reuse a page only if each test can still run alone.
+3. **Verify isolation.** Run the changed cases individually and as a group. Check for leftover preferences, filters, dialogs and permissions. If you combine cases, account for every original assertion in the PR.
+4. **Repeat the measurement.** Record the before and after medians, which setup moved to the API and which cases need isolation. For gains below 30%, reconsider whether the added coupling is worthwhile.
+
+### Comparing CI runs
+
+Compare EE and CE separately. Use several successful `develop` merge queue runs as a baseline
+and compare the draft before and after the change on the same base. Keep the shard count, worker
+count and coverage settings fixed. Check test names and outcomes per shard, including skips and
+retries. If cases moved or were combined, explain the difference before claiming a speedup.
+
+| Question | Measurement |
+| --- | --- |
+| Which spec is expensive? | Sum successful first-attempt Playwright case durations per spec. Report retries and failures separately. This sum excludes work outside individual tests, including shared setup. |
+| Which shard finishes slowly? | Compare full job durations from start to finish, including app startup, hooks, coverage merge and cleanup. Inspect step timings when a faster spec leaves the job slow. |
+| How long did the UI checks take? | Measure from the first UI job start to the last finish. Staggered starts can make this longer than the slowest job. Sum job durations separately for total runner time. |
+
+If startup is slow across unrelated specs, compare the time from the test command to Playwright's
+first test. In [PR #44538](https://github.com/RocketChat/Rocket.Chat/pull/44538), Git diff collection
+timed out on pull request runs. The [Playwright config](../../playwright.config.ts) skips that diff on
+pull requests only. Count that saving separately from faster tests.
+
+[The rebased draft](https://github.com/RocketChat/Rocket.Chat/actions/runs/50655963802)
+and [the optimized run](https://github.com/RocketChat/Rocket.Chat/actions/runs/50694684344) used five EE
+and four CE shards. The slowest job fell from 22m47s to 19m46s, but EE 3/5 rose from 15m51s
+to 19m46s. The experiment's 20-minute job and 80-second spec targets were met on that run.
+With only 14 seconds to spare, check more runs before treating the result as typical.
 
 ## Anti-patterns to flag in review
 
-- `poHomeChannel.content.sendMessage(...)` used inside `beforeEach` or `beforeAll` — that is setup, should be `sendMessage(api, ...)`.
-- Opening meatball menus or modals purely to create a discussion, thread, or DM as a setup step.
-- `test.describe.serial` that builds a fresh context and navigates in `beforeEach` — both should be shared in `beforeAll`.
-- Any raw `page.goto(...)` in a spec — use the page object's `goto()` (see [Navigation](#navigation-goto-owns-the-wait)).
-- `goto()` + `navbar.openChat(name)` to reach a room the test already knows — use `poHomeChannel.gotoChannel(name)` (see Pattern 3). Searching a just-created channel races the search index and hangs until timeout.
-- New non-serial suites whose tests still each carry >3s of UI setup.
+- Sending setup messages through the composer when `sendMessage(api, ...)` would create the same starting state.
+- Opening menus or modals purely to create a discussion, thread, or DM as a setup step.
+- Sharing a page across cases that depend on different browser preferences, or making a test depend on the preceding test's data.
+- Repeating a full app load for each action in the same room without an isolation requirement.
+- Bypassing [page object navigation](#navigation-goto-owns-the-wait) or searching for a newly created room just to open it.
 - Inline `api.post('/im.create', …)` / `api.post('/chat.sendMessage', …)` in a spec instead of extending the helpers in `utils/`.
 - `page.waitForResponse()` to know a list or page is ready, without a `TODO` naming the missing UI signal (see [Lists that update in place](#lists-that-update-in-place)).
 - `fill()` on a search box followed by an assertion that was already true before typing.
