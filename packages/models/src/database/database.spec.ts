@@ -17,6 +17,6 @@ describe('readSecondaryPreferred', () => {
 	it('falls back to plain secondaryPreferred when the connection has no tags', () => {
 		setDatabase({ db: { readPreference: { mode: 'primary' } } as unknown as Db, client: {} as MongoClient });
 
-		expect(readSecondaryPreferred()).toBe(ReadPreference.SECONDARY_PREFERRED);
+		expect(readSecondaryPreferred()).toMatchObject({ mode: ReadPreference.SECONDARY_PREFERRED, tags: undefined });
 	});
 });
