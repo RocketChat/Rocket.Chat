@@ -1,7 +1,6 @@
 import '../../imports/personal-access-tokens/server/api/methods';
 import './auth/addOAuthService';
 import './auth/addUserToRole';
-import './auth/checkRegistrationSecretURL';
 import './auth/removeOAuthService';
 import './auth/sendConfirmationEmail';
 import './auth/sendForgotPasswordEmail';

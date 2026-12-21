@@ -1126,6 +1126,37 @@ describe('[Users]', () => {
 				]);
 			});
 
+			it('should tell whether a registration secret is the one set for the secret URL', async () => {
+				await request
+					.post(api('users.checkRegistrationSecret'))
+					.send({ secret: 'valid-secret' })
+					.expect('Content-Type', 'application/json')
+					.expect(200)
+					.expect((res: Response) => {
+						expect(res.body).to.have.property('valid', true);
+					});
+
+				await request
+					.post(api('users.checkRegistrationSecret'))
+					.send({ secret: 'invalid-secret' })
+					.expect('Content-Type', 'application/json')
+					.expect(200)
+					.expect((res: Response) => {
+						expect(res.body).to.have.property('valid', false);
+					});
+			});
+
+			it('should reject a registration secret check without a secret', async () => {
+				await request
+					.post(api('users.checkRegistrationSecret'))
+					.send({})
+					.expect('Content-Type', 'application/json')
+					.expect(400)
+					.expect((res: Response) => {
+						expect(res.body).to.have.property('errorType', 'error-invalid-params');
+					});
+			});
+
 			it('should reject registration without a secret when registration is limited to a secret URL', async () => {
 				const username = `missingSecret_${Date.now()}`;
 				const email = `${username}@rocket.chat`;

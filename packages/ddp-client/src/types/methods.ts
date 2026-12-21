@@ -1,6 +1,5 @@
 export interface ServerMethods {
 	resetPassword(token: string, password: string): { token: string };
-	checkRegistrationSecretURL(hash: string): boolean;
 }
 
 export type ServerMethodName = keyof ServerMethods;
