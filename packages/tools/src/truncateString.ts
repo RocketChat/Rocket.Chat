@@ -7,6 +7,9 @@
  */
 export function truncateString(str: string, maxLength: number, shouldAddEllipses = true): string {
 	const ellipsis = '...';
+	if (maxLength <= 0) {
+		return '';
+	}
 	if (str.length <= maxLength) {
 		return str;
 	}
