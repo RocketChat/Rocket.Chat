@@ -94,13 +94,21 @@ describe('getFullUserDataByUniqueSearchTerm', () => {
 		] as const
 	).forEach(([searchType, searchValue, finder]) => {
 		it(`treats a ${searchType} search matching the caller as a search for itself`, async () => {
+			Users[finder].resolves({ _id: 'caller' });
+
 			const result = await getFullUserDataByUniqueSearchTerm('caller', searchValue, searchType);
 
 			expect(Users[finder].calledOnceWith(searchValue, { projection: { ...defaultFieldsWithoutAbac, ...fullFields, services: 1 } })).to.be
 				.true;
-			expect(result).to.deep.equal({ _id: 'target', canViewAllInfo: true });
+			expect(result).to.deep.equal({ _id: 'caller', canViewAllInfo: true });
 			expect(getUsersHiddenFrom.called).to.be.false;
 			expect(redactHiddenUser.called).to.be.false;
+		});
+
+		it(`returns null for a ${searchType} search matching the caller when the record found belongs to another user`, async () => {
+			Users[finder].resolves({ _id: 'target', services: { password: { bcrypt: 'hash' } } });
+
+			expect(await getFullUserDataByUniqueSearchTerm('caller', searchValue, searchType)).to.be.null;
 		});
 	});
 

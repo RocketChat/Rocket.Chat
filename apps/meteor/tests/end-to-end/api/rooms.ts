@@ -7,6 +7,7 @@ import type {
 	IMessage,
 	IRole,
 	IRoom,
+	ISubscription,
 	ITeam,
 	IUpload,
 	IUser,
@@ -3491,6 +3492,89 @@ describe('[Rooms]', () => {
 					expect(res.body.room).to.have.property('_id', testChannel._id);
 					expect(res.body.room).to.not.have.property('favorite');
 				});
+		});
+
+		describe('encryption of a direct message without edit-room', () => {
+			let member: TestUser<IUser>;
+			let peer: TestUser<IUser>;
+			let outsider: TestUser<IUser>;
+			let invitee: TestUser<IUser>;
+			let memberCredentials: Credentials;
+			let outsiderCredentials: Credentials;
+			let inviteeCredentials: Credentials;
+			let dm: IRoom;
+
+			const getDM = async () =>
+				(await request.get(api('rooms.info')).set(memberCredentials).query({ roomId: dm._id }).expect(200)).body.room;
+			const getE2EMessages = async () =>
+				(await request.get(api('im.messages')).set(memberCredentials).query({ roomId: dm._id }).expect(200)).body.messages.filter(
+					(message: IMessage) => message.t === 'room_e2e_enabled' || message.t === 'room_e2e_disabled',
+				);
+
+			before(async () => {
+				await updateSetting('E2E_Enable', true);
+				[member, peer, outsider, invitee] = await Promise.all([createUser(), createUser(), createUser(), createUser()]);
+				[memberCredentials, outsiderCredentials, inviteeCredentials] = await Promise.all([
+					login(member.username, password),
+					login(outsider.username, password),
+					login(invitee.username, password),
+				]);
+				dm = (await createRoom({ type: 'd', username: peer.username, credentials: memberCredentials })).body.room;
+				await withDatabase((db) =>
+					db.collection<Pick<ISubscription, '_id' | 'rid' | 't' | 'u' | 'status'>>('rocketchat_subscription').insertOne({
+						_id: Random.id(),
+						rid: dm._id,
+						t: 'd',
+						u: { _id: invitee._id, username: invitee.username },
+						status: 'INVITED',
+					}),
+				);
+			});
+
+			after(() =>
+				Promise.all([
+					updateSetting('E2E_Enable', false),
+					deleteRoom({ type: 'd', roomId: dm._id }),
+					deleteUser(member),
+					deleteUser(peer),
+					deleteUser(outsider),
+					deleteUser(invitee),
+				]),
+			);
+
+			it('should let a member of the direct message change its encryption', async () => {
+				await request.post(api('rooms.saveRoomSettings')).set(memberCredentials).send({ rid: dm._id, encrypted: true }).expect(200);
+
+				expect(await getDM()).to.have.property('encrypted', true);
+				expect(await getE2EMessages()).to.have.lengthOf(1);
+			});
+
+			it('should not let a user outside the direct message change its encryption', async () => {
+				await request
+					.post(api('rooms.saveRoomSettings'))
+					.set(outsiderCredentials)
+					.send({ rid: dm._id, encrypted: false })
+					.expect(400)
+					.expect((res) => {
+						expect(res.body).to.have.property('errorType', 'error-action-not-allowed');
+					});
+
+				expect(await getDM()).to.have.property('encrypted', true);
+				expect(await getE2EMessages()).to.have.lengthOf(1);
+			});
+
+			it('should not let a user with a pending invitation to the direct message change its encryption', async () => {
+				await request
+					.post(api('rooms.saveRoomSettings'))
+					.set(inviteeCredentials)
+					.send({ rid: dm._id, encrypted: false })
+					.expect(400)
+					.expect((res) => {
+						expect(res.body).to.have.property('errorType', 'error-action-not-allowed');
+					});
+
+				expect(await getDM()).to.have.property('encrypted', true);
+			});
 		});
 
 		describe('limits on who changes what', () => {
