@@ -565,6 +565,7 @@ API.v1.get(
 			},
 		},
 		parameterDescriptions: {
+			sort: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"_id": 1}`.',
 			includeDefaults: 'When set to true, it fetches both the current value and the default value (packageValue) of the settings',
 			offset:
 				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',

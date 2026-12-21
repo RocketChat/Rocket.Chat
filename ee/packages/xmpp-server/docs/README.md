@@ -215,6 +215,16 @@ Requirements are the part of a spec everything else is held to. A good one:
 - **Cites the standard** with its section number when it implements one, so a reviewer can
   check the reading.
 
+The requirements as a set must also leave no case unsaid. Take each piece of state the spec
+creates, such as a typing indicator, a stop or a timer, and each event that can create,
+renew or end it. Events come from Rocket.Chat as well as from the standard, such as the
+server stopping, a setting changing, a lookup failing, or one remote entity reaching us
+through several sessions. Each request the spec answers needs its answer for when the data
+that answer depends on cannot be read. Each pair is settled by an `R`, an Out of scope entry
+or an open question. Checking requirements one by one cannot find one that is missing, and a
+plan that finds it later has to stop and send it back to the spec instead of deciding
+behaviour nobody reviewed.
+
 Everything a capability deliberately does not do goes under Out of scope, with the reason
 when it is not obvious. That list is what turns a status into `partial` instead of
 `implemented`, and it is what the compliance matrix's Notes column summarizes.
@@ -254,7 +264,7 @@ them as `specs/hosted-muc.md R4` or `hosted-muc D5`.
 Open questions, in intents and specs alike, are numbered `Q1`, `Q2`, … and never renumbered,
 so a tracker issue or a review comment can cite `federation-authorization Q2`. An answered
 question keeps its number with the text struck through and a pointer to where the answer
-went: a requirement, a constraint, or an ADR.
+went: a requirement, an Out of scope entry, a constraint, an ADR, or the plan.
 
 Every `D` heading is an anchor. The skipped test that pins the defect, end-to-end or
 integration, carries a comment with the relative path and the anchor, for example
@@ -321,7 +331,9 @@ sequenceDiagram
 - Review the plan's Proof table before any code exists. A requirement with no test in that
   table will not be proven.
 - When Claude proposes behaviour the spec does not have, decide whether it belongs in the
-  spec. Either add the `R` or drop the code.
+  spec. Either add the `R` or drop the code. A plan never proposes it for someone to confirm
+  later: the answer goes into the spec before the plan is committed, since that commit is
+  the approval.
 - Claude edits specs too. Read every spec diff as carefully as a code diff: it changes what
   the code is held to.
 

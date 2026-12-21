@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 
+import { tokens } from '../../src/tamagui.tokens.ts';
 import { literal, type Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
@@ -102,6 +103,30 @@ const rowInsets = (inline: Record<string, Value>, block: Record<string, Value>) 
 		),
 	);
 
+const indents = { compact: [20, 32, 44, 56], extended: [32, 48, 64, 80] };
+
+const gutters = { narrow: 4, wide: 8 } as const;
+
+const width = (pixels: number) => {
+	const name = `x${pixels}`;
+	return Object.hasOwn(tokens.size, name) ? size(name as keyof typeof tokens.size) : rem(pixels);
+};
+
+// The padding of a row has one owner, its inset; the slot takes back the row's gap, so the indent is the same whatever the gutter
+const rowIndents = () =>
+	Object.fromEntries(
+		Object.entries(indents).flatMap(([density, steps]) =>
+			steps.flatMap((indent, index) =>
+				Object.entries(gutters).map(([gutter, gap]) => [
+					`${density}-${index + 1}-${gutter}`,
+					{ width: width(indent), marginInlineEnd: offScale(-gap) },
+				]),
+			),
+		),
+	);
+
+const disclosureBox = { width: size('x16'), height: size('x20') };
+
 const generateItem = () => {
 	const frame = viewFrame({
 		render: 'div',
@@ -182,7 +207,10 @@ const generateItem = () => {
 		constant('itemFrame', frame),
 		constant('itemSurfaces', surfaces),
 		constant('itemInsets', rowInsets(edges, blockEdges)),
-		constant('itemGutters', { narrow: { gap: space('x4') }, wide: { gap: space('x8') } }),
+		constant('itemIndentFrame', viewFrame({ ...slot, height: size('x20') })),
+		constant('itemIndents', rowIndents()),
+		constant('itemDisclosureSpacerFrame', viewFrame({ ...slot, ...disclosureBox })),
+		constant('itemGutters', { narrow: { gap: space(`x${gutters.narrow}`) }, wide: { gap: space(`x${gutters.wide}`) } }),
 		constant('itemTones', tones),
 		constant('itemPaints', paints),
 		constant('itemCursors', cursors),
@@ -549,11 +577,33 @@ const generateItemGroupTitle = () => {
 	].join('\n\n');
 };
 
+const generateItemDisclosure = () => {
+	const frame = viewFrame({
+		...slot,
+		render: 'button',
+		position: 'relative',
+		zIndex: zIndex('raised'),
+		...disclosureBox,
+		margin: 0,
+		padding: 0,
+		cursor: 'pointer',
+		borderWidth: 0,
+		borderStyle: 'none',
+		color: { default: themed('font-secondary-info'), hover: themed('font-default') },
+		backgroundColor: { default: 'transparent', hover: themed('surface-selected') },
+		borderRadius: radius('small'),
+		...whenFocusVisible(focusRing),
+	});
+
+	return constant('itemDisclosureFrame', frame);
+};
+
 export default [
 	{ file: component('Item.tsx'), generate: generateItem },
 	{ file: component('ItemActions.tsx'), generate: generateItemActions },
 	{ file: component('ItemContent.tsx'), generate: generateItemContent },
 	{ file: component('ItemDescription.tsx'), generate: generateItemDescription },
+	{ file: component('ItemDisclosure.tsx'), generate: generateItemDisclosure },
 	{ file: component('ItemDivider.tsx'), generate: generateItemDivider },
 	{ file: component('ItemDragHandle.tsx'), generate: generateItemDragHandle },
 	{ file: component('ItemDropSlot.tsx'), generate: generateItemDropSlot },

@@ -7,13 +7,11 @@ import { setPageRoute } from '../http/httpServer';
 import { bodyHtml, headHtml, injectionsRevision } from './inject';
 import { runtimeConfigTag } from './runtimeConfig';
 
-// Paths that are never the page, as Meteor's webapp decided: well-known files and the routes Meteor's packages declare.
+// Well-known files that are never the page, as Meteor's webapp decided.
 const NOT_PAGES = ['/favicon.ico', '/robots.txt', '/voice-call-popup.html'];
-const NOT_PAGE_PREFIXES = ['/_cas/', '/_saml/'];
 
 /** Whether a path inside the `ROOT_URL` path prefix, with the prefix removed, gets the web client's page. */
-export const isPageRequest = (pathname: string): boolean =>
-	!NOT_PAGES.includes(pathname) && !NOT_PAGE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+export const isPageRequest = (pathname: string): boolean => !NOT_PAGES.includes(pathname);
 
 let rendered: { revision: number; configTag: string; html: string } | undefined;
 

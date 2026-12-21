@@ -10,6 +10,7 @@ import type { CallState, ScreenInk } from '../call/context.js';
 import { CallActionsProvider, CallDiagnosticsProvider, CallStateProvider, ScreenInkProvider } from '../call/context.js';
 import type { ConferenceContextValue, ConferencePanel } from '../context/ConferenceContext.js';
 import { ConferenceContext } from '../context/ConferenceContext.js';
+import { BACKGROUND_EFFECTS_UNAVAILABLE, BackgroundEffectProvider } from '../devices/BackgroundEffectContext.js';
 import type { NoiseSuppressionSelection } from '../devices/NoiseSuppressionContext.js';
 import { NoiseSuppressionProvider } from '../devices/NoiseSuppressionContext.js';
 import type { VideoQualitySelection } from '../devices/VideoQualityContext.js';
@@ -66,9 +67,11 @@ const CallContexts = ({ state = buildCallState(), children }: { state?: CallStat
 			<DeviceSelectionProvider value={deviceSelection}>
 				<VideoQualityProvider value={videoQuality}>
 					<NoiseSuppressionProvider value={noiseSuppression}>
-						<CallDiagnosticsProvider value={null}>
-							<ScreenInkProvider value={screenInk}>{children}</ScreenInkProvider>
-						</CallDiagnosticsProvider>
+						<BackgroundEffectProvider value={BACKGROUND_EFFECTS_UNAVAILABLE}>
+							<CallDiagnosticsProvider value={null}>
+								<ScreenInkProvider value={screenInk}>{children}</ScreenInkProvider>
+							</CallDiagnosticsProvider>
+						</BackgroundEffectProvider>
 					</NoiseSuppressionProvider>
 				</VideoQualityProvider>
 			</DeviceSelectionProvider>

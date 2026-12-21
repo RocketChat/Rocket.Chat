@@ -35,6 +35,7 @@ export {
 	useCallDevicesInitialState,
 	useCallRingPreference,
 	useVideoQualityPreference,
+	useBackgroundEffectPreference,
 	useNoiseSuppressionPreference,
 	callPreferencesStorageKey,
 	useUpdateCallPreferences,
@@ -86,6 +87,21 @@ export { VideoQualityProvider } from './devices/VideoQualityContext.js';
 export type { VideoQualitySelection } from './devices/VideoQualityContext.js';
 export { NoiseSuppressionProvider, supportsRnnoise } from './devices/NoiseSuppressionContext.js';
 export type { NoiseSuppressionSelection } from './devices/NoiseSuppressionContext.js';
+export {
+	BackgroundEffectProvider,
+	BACKGROUND_EFFECTS_UNAVAILABLE,
+	NO_BACKGROUND_EFFECT,
+	isSameEffect,
+} from './devices/BackgroundEffectContext.js';
+export { useBackgroundImages } from './hooks/useBackgroundImages.js';
+export { default as CameraWithoutEffectModal } from './backgrounds/CameraWithoutEffectModal.js';
+export type {
+	BackgroundEffect,
+	BackgroundEffectSelection,
+	BackgroundImage,
+	BackgroundPreset,
+	BlurLevel,
+} from './devices/BackgroundEffectContext.js';
 export { playHandRaiseChime, playJoinChime, playMutedReminder } from './call/lib/callChimes.js';
 export { parseInkShape, putInkShape } from './call/lib/ink.js';
 export type { InkShape } from './call/lib/ink.js';

@@ -2,7 +2,7 @@ import type { WebRowHandlers } from '../../helpers/pickWebRowHandlers';
 import type { WebAnchorAttributes, WebElementProps } from '../../types/WebElementAttributes';
 import type { ItemPartContract } from './Item.contract';
 
-export type { ItemInset } from './Item.contract';
+export type { ItemDensity, ItemInset } from './Item.contract';
 
 /** A part's contract as the web renderer takes it. */
 export type ItemPartProps<TContract> = WebElementProps<TContract>;

@@ -1531,6 +1531,10 @@ When the Premium **User status hiding** feature is enabled, users who have hidde
 			},
 		},
 		parameterDescriptions: {
+			'inactiveReason': 'Only returns users whose inactive reason is one of `deactivated`, `pending_approval` or `idle_too_long`.',
+			'roles': 'Only returns users that have the given roles.',
+			'statusManagement':
+				'`managed` only returns users whose presence or status visibility is managed by an administrator, `default` excludes them; requires admin permissions.',
 			'offset':
 				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			'sort':
@@ -1612,6 +1616,11 @@ API.v1.get(
 	{
 		summary: 'List Users with Admin-Managed Presence',
 		tags: ['Users'],
+		parameterDescriptions: {
+			count: 'Maximum number of users to return.',
+			offset: 'Number of users to skip before returning results.',
+			searchTerm: 'Case-insensitive text matched against the username and name of the users.',
+		},
 		authRequired: true,
 		permissionsRequired: ['edit-other-user-info', 'view-full-other-user-info'],
 		query: isUsersListStatusVisibilityParamsGET,
@@ -1994,6 +2003,8 @@ const usersEndpoints = API.v1
 				},
 			},
 			parameterDescriptions: {
+				user: 'Username of the user; an alternative to `userId` and `username`.',
+				username: 'Username of the user; an alternative to `userId`.',
 				userId: 'The user ID. Alternatively, you can enter the `username` parameter.',
 			},
 			authRequired: true,
@@ -4094,6 +4105,8 @@ API.v1
 				},
 			},
 			parameterDescriptions: {
+				user: 'Username of the user; an alternative to `userId` and `username`.',
+				username: 'Username of the user; an alternative to `userId`.',
 				userId:
 					'The user ID. Alternatively, you can enter the `username` parameter. If not provided, the user who sending the request is retrieved.',
 			},
@@ -4302,6 +4315,8 @@ API.v1
 				},
 			},
 			parameterDescriptions: {
+				user: 'Username of the user; an alternative to `userId` and `username`.',
+				username: 'Username of the user; an alternative to `userId`.',
 				userId:
 					'The `userId` of the user. Alternatively, you can use the `username` property and value. If the value is not provided, the authenticated user is used.',
 			},

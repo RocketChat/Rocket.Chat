@@ -10,6 +10,7 @@ import {
 	validateBadRequestErrorResponse,
 } from '@rocket.chat/rest-typings';
 
+import { CloudOfflineLicenseError } from '../../../lib/errors/CloudOfflineLicenseError';
 import { CloudWorkspaceRegistrationError } from '../../../lib/errors/CloudWorkspaceRegistrationError';
 import { buildWorkspaceRegistrationData } from '../../lib/cloud/buildRegistrationData';
 import { connectWorkspace } from '../../lib/cloud/connectWorkspace';
@@ -210,6 +211,9 @@ API.v1.get(
 	{
 		summary: 'Poll Cloud Registration Confirmation',
 		tags: ['Cloud'],
+		parameterDescriptions: {
+			deviceCode: 'Device code returned when the workspace registration was started, used to poll its confirmation.',
+		},
 		authRequired: true,
 		permissionsRequired: ['manage-cloud'],
 		query: isCloudConfirmationPollProps,
@@ -336,10 +340,13 @@ API.v1.post(
 	},
 	async function action() {
 		try {
-			await syncWorkspace();
+			await syncWorkspace({ ignoreOfflineLicense: true });
 
 			return API.v1.success();
 		} catch (error) {
+			if (error instanceof CloudOfflineLicenseError) {
+				return API.v1.failure('error-cloud-sync-airgapped');
+			}
 			return API.v1.failure('Error during workspace sync');
 		}
 	},

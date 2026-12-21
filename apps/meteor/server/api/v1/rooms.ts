@@ -1407,6 +1407,8 @@ API.v1.get(
 			},
 		},
 		parameterDescriptions: {
+			direction:
+				'`older` (default) returns the starting image and the ones uploaded before it, newest first; `newer` returns the images uploaded after the starting image, oldest first.',
 			roomId: 'The room ID.',
 			startingFromId: 'Filter images using the file ID.',
 			offset:
@@ -1538,6 +1540,7 @@ Permission required: \`view-room-administration\`
 			},
 		},
 		parameterDescriptions: {
+			query: 'Accepted for compatibility; not used by this endpoint.',
 			types: `The room types. The possible room types are:
  - \`d\`: Direct messages
  - \`c\`: Public channel
@@ -1890,6 +1893,7 @@ API.v1.get(
 			},
 		},
 		parameterDescriptions: {
+			query: 'Accepted for compatibility; not used by this endpoint.',
 			count:
 				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			offset:
@@ -2332,6 +2336,7 @@ API.v1.get(
 			},
 		},
 		parameterDescriptions: {
+			username: 'Username of the user to check; an alternative to `userId`.',
 			roomId: 'Enter the room ID in which you want to check for the user.',
 			userId:
 				'Enter the user ID that you want to check. Alternatively, you can use the `username` parameter and provide the user name instead of the user ID.',
@@ -3394,6 +3399,10 @@ Call it within 24 hours of the upload, using the same user account and room that
 		{
 			summary: 'List Private Rooms as Admin',
 			tags: ['Rooms'],
+			parameterDescriptions: {
+				filter: 'Text used to filter the rooms by name.',
+				sort: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"name": 1}`; defaults to `{"default": -1, "name": 1}`.',
+			},
 			authRequired: true,
 			permissionsRequired: ['view-room-administration'],
 			query: ajvQuery.compile<{
@@ -3646,6 +3655,9 @@ Call it within 24 hours of the upload, using the same user account and room that
 		{
 			summary: 'List Banned Users of a Room',
 			tags: ['Rooms'],
+			parameterDescriptions: {
+				roomId: 'ID of the room whose banned users are listed.',
+			},
 			authRequired: true,
 			query: isRoomsBannedUsersProps,
 			response: {

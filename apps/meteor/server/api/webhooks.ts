@@ -454,7 +454,7 @@ class WebHookAPI extends APIClass<'/hooks'> {
 	}
 }
 
-const Api = new WebHookAPI({
+export const Api = new WebHookAPI({
 	enableCors: true,
 	apiPath: 'hooks/',
 	useDefaultAuth: false,

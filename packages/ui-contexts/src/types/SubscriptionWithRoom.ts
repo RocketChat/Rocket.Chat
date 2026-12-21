@@ -40,4 +40,6 @@ export type SubscriptionWithRoom = ISubscription &
 	} & Pick<Partial<IRoomWithRetentionPolicy>, 'retention'> & {
 		lowerCaseName: string;
 		lowerCaseFName: string;
+		// True while the draft of this subscription is still to be fetched.
+		hadDraft?: boolean;
 	};

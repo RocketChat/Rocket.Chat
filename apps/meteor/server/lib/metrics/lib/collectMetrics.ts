@@ -3,7 +3,6 @@ import http from 'node:http';
 import { Statistics } from '@rocket.chat/models';
 import { tracerSpan } from '@rocket.chat/tracing';
 import connect from 'connect';
-import { Facts } from 'meteor/facts-base';
 import client from 'prom-client';
 import gcStats from 'prometheus-gc-stats';
 
@@ -14,10 +13,6 @@ import { getControl } from '../../migrations';
 import { sessions } from '../../realtime/sessions';
 import { getAppsStatistics } from '../../statistics/lib/getAppsStatistics';
 import { metrics } from './metrics';
-
-Facts.incrementServerFact = function (pkg: 'pkg' | 'fact', fact: string | number, increment: number): void {
-	metrics.meteorFacts.inc({ pkg, fact }, increment);
-};
 
 const setPrometheusData = async (): Promise<void> => {
 	metrics.info.set(

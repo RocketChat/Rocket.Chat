@@ -392,4 +392,141 @@ describe('MucRoom', () => {
 		expect(sent).toHaveLength(1);
 		expect(sent[0].getChild('error')?.getChild('forbidden')).toBeDefined();
 	});
+
+	it('removes a remote occupant whose nick a Rocket.Chat member takes, telling them with 110 and 307 and the others with 307 (hosted-muc R23)', async () => {
+		const { room, sent, events } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'diego'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+
+		const codesOf = (stanza: Element) =>
+			stanza
+				.getChild('x')
+				?.getChildren('status')
+				.map((s) => s.attrs.code);
+		const removals = sent.filter((s) => s.attrs.from === `${ROOM}/diego` && s.attrs.type === 'unavailable');
+		expect(removals.map((s) => [s.attrs.to, codesOf(s)])).toEqual([
+			['bob@remote.tld/pc', ['307']],
+			['alice@remote.tld/pc', ['110', '307']],
+		]);
+		const arrival = sent.filter((s) => s.attrs.from === `${ROOM}/diego` && s.attrs.type !== 'unavailable');
+		expect(arrival.map((s) => [s.attrs.to, s.getChild('x')?.getChild('item')?.attrs.jid])).toEqual([['bob@remote.tld/pc', 'diego@rc.tld']]);
+		expect(room.listOccupants().map((o) => [o.nick, o.realJid])).toEqual([
+			['bob', 'bob@remote.tld/pc'],
+			['diego', 'diego@rc.tld'],
+		]);
+		expect(events).toEqual([{ event: 'occupantLeft', args: [expect.objectContaining({ realJid: 'alice@remote.tld/pc' }), 'displaced'] }]);
+	});
+
+	it('refuses the displaced occupant the nick when they join with it again (hosted-muc R23, R5)', async () => {
+		const { room, sent } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'diego'));
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+		sent.length = 0;
+
+		await room.handleJoin(join('alice@remote.tld/pc', 'diego'));
+
+		expect(sent.map((s) => [s.attrs.type, s.getChild('error')?.getChild('conflict') !== undefined])).toEqual([['error', true]]);
+	});
+
+	it('takes only the clashing nick from a remote JID that holds several (hosted-muc R23)', async () => {
+		const { room, sent, events } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'diego'));
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+
+		expect(room.listOccupants().map((o) => [o.nick, o.isLocal])).toEqual([
+			['alice', false],
+			['diego', true],
+		]);
+		expect(events.map((e) => (e.args[0] as { nick: string }).nick)).toEqual(['diego']);
+	});
+
+	it('leaves a Rocket.Chat member registered again in place, without a removal (hosted-muc R2, R23)', async () => {
+		const { room, sent, events } = setup();
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+
+		expect(sent.filter((s) => s.attrs.type === 'unavailable')).toEqual([]);
+		expect(events).toEqual([]);
+		expect(room.listOccupants().map((o) => o.nick)).toEqual(['diego', 'alice']);
+	});
+
+	it('removes an unreachable occupant, telling the others with 333 and no 307 (hosted-muc R22)', async () => {
+		const { room, sent, events } = setup();
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@gone.tld/pc', 'bob'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.removeUnreachable('bob@gone.tld/pc');
+
+		expect(room.listOccupants().map((o) => o.nick)).toEqual(['diego', 'alice']);
+		expect(sent.map((s) => s.attrs.to)).toEqual(['alice@remote.tld/pc']);
+		expect(sent[0].attrs).toMatchObject({ from: `${ROOM}/bob`, type: 'unavailable' });
+		expect(
+			sent[0]
+				.getChild('x')
+				?.getChildren('status')
+				.map((s) => s.attrs.code),
+		).toEqual(['333']);
+		expect(events).toEqual([{ event: 'occupantLeft', args: [expect.objectContaining({ nick: 'bob' }), 'unreachable'] }]);
+	});
+
+	it('removes every nick an unreachable JID holds, announcing each only to the others (hosted-muc R22)', async () => {
+		const { room, sent, events } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@gone.tld/pc', 'bob'));
+		await room.handleJoin(join('bob@gone.tld/pc', 'bob2'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.removeUnreachable('bob@gone.tld/pc');
+
+		expect(room.listOccupants().map((o) => o.nick)).toEqual(['alice']);
+		expect(sent.map((s) => [s.attrs.to, s.attrs.from])).toEqual([
+			['alice@remote.tld/pc', `${ROOM}/bob`],
+			['alice@remote.tld/pc', `${ROOM}/bob2`],
+		]);
+		expect(events.map((e) => (e.args[0] as { nick: string }).nick)).toEqual(['bob', 'bob2']);
+	});
+
+	it('removes an unreachable occupant whatever case the localpart arrives in, but not another resource (hosted-muc R22)', async () => {
+		const { room, events } = setup();
+		await room.handleJoin(join('Bob@gone.tld/PC', 'bob'));
+		await room.handleJoin(join('Carol@gone.tld/PC', 'carol'));
+		events.length = 0;
+
+		room.removeUnreachable('bob@gone.tld/PC');
+		room.removeUnreachable('carol@gone.tld/pc');
+
+		expect(room.listOccupants().map((o) => o.nick)).toEqual(['carol']);
+		expect(events).toEqual([{ event: 'occupantLeft', args: [expect.objectContaining({ nick: 'bob' }), 'unreachable'] }]);
+	});
+
+	it('leaves the room untouched when the unreachable JID is no remote occupant (hosted-muc R22)', async () => {
+		const { room, sent, events } = setup();
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.removeUnreachable('alice@remote.tld/phone');
+		room.removeUnreachable('diego@rc.tld');
+
+		expect(room.listOccupants().map((o) => o.nick)).toEqual(['diego', 'alice']);
+		expect(sent).toEqual([]);
+		expect(events).toEqual([]);
+	});
 });

@@ -166,6 +166,7 @@ The response may include \`externalIds\` when the visitor has been linked to an 
 				},
 			},
 			parameterDescriptions: {
+				sort: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"ts": -1}`.',
 				roomId: 'The room ID.',
 			},
 			authRequired: true,

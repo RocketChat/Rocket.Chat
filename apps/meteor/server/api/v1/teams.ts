@@ -1021,6 +1021,8 @@ API.v1.get(
 			},
 		},
 		parameterDescriptions: {
+			filter: "Text used to filter the team's rooms by name.",
+			sort: 'Accepted for compatibility; not used by this endpoint.',
 			teamId: 'The team id.  It is required if the `teamName` is not provided.',
 			teamName: 'The team name.  It is required if the `teamId` is not provided.',
 			type: "The room's type (search filter).",
@@ -1154,6 +1156,8 @@ Permissions required: \`view-all-teams\`, \`view-all-team-channels\``,
 			},
 		},
 		parameterDescriptions: {
+			canUserDelete: 'Set to `true` to only list rooms the user is allowed to delete.',
+			sort: 'Accepted for compatibility; not used by this endpoint.',
 			teamName: 'The team name.  It is required if the `teamId` is not provided.',
 			teamId: 'The team id.  It is required if the `teamName` is not provided.',
 			userId: 'The user ID.',
@@ -1473,6 +1477,7 @@ API.v1.get(
 			},
 		},
 		parameterDescriptions: {
+			sort: 'Accepted for compatibility; not used by this endpoint.',
 			teamName: 'The team name.  It is required if the `teamId` is not provided.',
 			teamId: 'The team id.  It is required if the `teamName` is not provided.',
 			name: "Search filter for the user's name",

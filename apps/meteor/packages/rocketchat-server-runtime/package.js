@@ -20,7 +20,6 @@ const serverPackages = [
 	'mongo@2.6.3',
 	'shell-server@0.7.2',
 	'routepolicy@1.1.3',
-	'facts-base@1.0.3',
 ];
 
 Package.onUse(function (api) {

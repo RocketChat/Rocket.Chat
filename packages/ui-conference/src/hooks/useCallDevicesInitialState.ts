@@ -3,6 +3,8 @@ import { useUserId } from '@rocket.chat/ui-contexts';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 import { NOISE_METHOD_LABELS, VIDEO_QUALITY_LABELS, choicesOf } from '../call/lib/mediaChoiceLabels.js';
+import type { BackgroundEffect } from '../devices/BackgroundEffectContext.js';
+import { NO_BACKGROUND_EFFECT, isBackgroundEffect, isSameEffect } from '../devices/BackgroundEffectContext.js';
 
 /** Whether to arrive with mic and camera on. Exactly what the join endpoint accepts, which rejects anything more. */
 export type CallPreferences = {
@@ -40,12 +42,19 @@ export type CallNoiseSuppressionPreference = { noiseMethod: NoiseMethod };
 /** Whether holding Space opens a muted microphone for as long as it is held. */
 export type CallPushToTalkPreference = { pushToTalk: boolean };
 
+/**
+ * `backgroundHistory` is newest last and never *None*: the quick toggle turns its last usable entry back on, and
+ * removing a picture in use falls back to that entry.
+ */
+export type CallBackgroundEffectPreference = { backgroundEffect: BackgroundEffect; backgroundHistory: BackgroundEffect[] };
+
 type StoredCallPreferences = CallPreferences &
 	CallDevices &
 	CallRingPreference &
 	CallVideoQualityPreference &
 	CallNoiseSuppressionPreference &
-	CallPushToTalkPreference;
+	CallPushToTalkPreference &
+	CallBackgroundEffectPreference;
 
 /**
  * Muted and unseen is the safe way in: it can only surprise in the harmless direction. The browser's filter is what
@@ -58,7 +67,11 @@ const DEFAULTS: StoredCallPreferences = {
 	videoQuality: 'auto',
 	noiseMethod: 'browser',
 	pushToTalk: false,
+	backgroundEffect: NO_BACKGROUND_EFFECT,
+	backgroundHistory: [],
 };
+
+const BACKGROUND_HISTORY_LENGTH = 8;
 
 const STORAGE_KEY = 'videoconf-call-preferences';
 
@@ -89,6 +102,13 @@ const sanitise = (value: unknown): StoredCallPreferences => {
 	if (!choicesOf(NOISE_METHOD_LABELS).includes(stored.noiseMethod as NoiseMethod)) {
 		stored.noiseMethod = DEFAULTS.noiseMethod;
 	}
+
+	if (!isBackgroundEffect(stored.backgroundEffect)) {
+		stored.backgroundEffect = DEFAULTS.backgroundEffect;
+	}
+	stored.backgroundHistory = Array.isArray(stored.backgroundHistory)
+		? stored.backgroundHistory.filter((effect) => isBackgroundEffect(effect) && effect.kind !== 'none')
+		: [];
 
 	// Optional, so they have no default to fall back to: one that is not a device id is no choice at all.
 	for (const field of Object.values(callDeviceIdField)) {
@@ -216,6 +236,38 @@ export const usePushToTalkPreference = () => {
 	const setPushToTalk = useCallback((enabled: boolean) => setStored((current) => ({ ...current, pushToTalk: enabled })), [setStored]);
 
 	return { pushToTalk, setPushToTalk };
+};
+
+const pushHistory = (history: BackgroundEffect[], effect: BackgroundEffect) =>
+	effect.kind === 'none' ? history : [...history.filter((used) => !isSameEffect(used, effect)), effect].slice(-BACKGROUND_HISTORY_LENGTH);
+
+export const useBackgroundEffectPreference = () => {
+	const [stored, setStored] = useStoredCallPreferences();
+
+	const { backgroundEffect, backgroundHistory } = stored;
+
+	const selectBackgroundEffect = useCallback(
+		(effect: BackgroundEffect) =>
+			setStored((current) => ({
+				...current,
+				backgroundEffect: effect,
+				backgroundHistory: pushHistory(current.backgroundHistory, effect),
+			})),
+		[setStored],
+	);
+
+	/** Forgets an effect that can no longer be used; if it was the one chosen, `fallback` is chosen instead. */
+	const forgetBackgroundEffect = useCallback(
+		(effect: BackgroundEffect, fallback: BackgroundEffect) =>
+			setStored((current) => ({
+				...current,
+				backgroundHistory: current.backgroundHistory.filter((used) => !isSameEffect(used, effect)),
+				backgroundEffect: isSameEffect(current.backgroundEffect, effect) ? fallback : current.backgroundEffect,
+			})),
+		[setStored],
+	);
+
+	return { backgroundEffect, backgroundHistory, selectBackgroundEffect, forgetBackgroundEffect };
 };
 
 /** Which resolution to ask the camera for, remembered like the rest of it. */

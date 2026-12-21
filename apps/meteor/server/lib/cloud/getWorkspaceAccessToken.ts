@@ -16,18 +16,25 @@ const hasWorkspaceAccessTokenExpired = (credentials: IWorkspaceCredentials): boo
  * @param {boolean} forceNew - If true, it will get a new token even if the current one is not expired
  * @param {string} scope - The scope of the token to get
  * @param {boolean} save - If true, it will save the new token to the database
+ * @param {boolean} ignoreOfflineLicense - If true, it will contact the cloud even with an offline license, and throw when the cloud cannot be reached
  * @throws {CloudWorkspaceAccessTokenError} If the workspace is not registered (no credentials in the database)
  *
  * @returns string - A valid access token for the workspace
  */
-export async function getWorkspaceAccessToken(forceNew = false, scope = '', save = true, throwOnError = false): Promise<string> {
+export async function getWorkspaceAccessToken(
+	forceNew = false,
+	scope = '',
+	save = true,
+	throwOnError = false,
+	ignoreOfflineLicense = false,
+): Promise<string> {
 	const { workspaceRegistered } = await retrieveRegistrationStatus();
 
 	if (!workspaceRegistered) {
 		return '';
 	}
 
-	if (License.hasOfflineLicense()) {
+	if (License.hasOfflineLicense() && !ignoreOfflineLicense) {
 		return '';
 	}
 
@@ -51,7 +58,7 @@ export async function getWorkspaceAccessToken(forceNew = false, scope = '', save
 		scope,
 	});
 
-	const accessToken = await getWorkspaceAccessTokenWithScope({ scope, throwOnError });
+	const accessToken = await getWorkspaceAccessTokenWithScope({ scope, throwOnError, ignoreOfflineLicense });
 
 	if (save) {
 		await WorkspaceCredentials.updateCredentialByScope({
@@ -76,6 +83,15 @@ export const isAbortError = (error: unknown): error is { type: 'AbortError' } =>
 	}
 
 	return 'type' in error && error.type === 'AbortError';
+};
+
+/** Whether the request never got an answer from the cloud: DNS, refused or reset connection, unreachable network or timeout. */
+export const isCloudConnectionError = (error: unknown): boolean => {
+	if (typeof error !== 'object' || error === null) {
+		return false;
+	}
+
+	return ('type' in error && error.type === 'system') || ('name' in error && error.name === 'AbortError');
 };
 
 export class CloudWorkspaceAccessTokenEmptyError extends Error {
