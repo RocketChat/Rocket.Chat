@@ -129,8 +129,8 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   hold it again they MUST be published as hosted-muc R16 publishes a new member, unless
   they are banned from the room (hosted-muc R2). A member who holds the permission, is
   not banned and is not an occupant, as after R28 treated them as unauthorized, MUST be
-  published the same way when they save a message in the room, before that message is
-  sent, as [remote-muc R8](remote-muc.md) joins a member who has no session
+  published the same way when they save or edit a message in the room, before that
+  message or correction is sent, as [remote-muc R8](remote-muc.md) joins a member who has no session
   (XEP-0045 §7.14, §7.2.2).
 - **R7** An unauthorized user MUST have no session in a remote room
   ([ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md)). They are not joined
@@ -357,9 +357,9 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   one addressed to a username that does not exist. When the permission cannot be read as
   a change of it is applied (R1), the user MUST be treated as having lost it at once, as
   R6, R7 and R42 say. The read is not tried again on its own: what they lost comes back
-  with what they next do, once a read finds that they hold the permission. Saving a
-  message in a hosted room publishes them (R6), saving one in a mirrored channel joins
-  them ([remote-muc R8](remote-muc.md)), and their next change of status reaches their DM
+  with what they next do, once a read finds that they hold the permission. Saving or
+  editing a message in a hosted room publishes them (R6), saving or editing one in a
+  mirrored channel joins them ([remote-muc R8](remote-muc.md)), and their next change of status reaches their DM
   partners ([presence R1](presence.md)). The same holds for a user left out because the
   read failed when a room was registered or rejoined (a Rocket.Chat decision, Q29). Nothing is
   admitted or sent because a check failed (a Rocket.Chat decision, Q24).
