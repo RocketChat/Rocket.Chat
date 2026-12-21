@@ -106,7 +106,7 @@ const omnichannelIntegrationsEndpoints = API.v1.post(
 			useragent: this.request.headers.get('user-agent') || '',
 		});
 
-		const promises = settingsIds.map((setting) => auditSettingOperation(Settings.updateValueById, setting._id, setting.value));
+		const promises = settingsIds.map((setting) => auditSettingOperation(Settings.updateValueNotBlockedById, setting._id, setting.value));
 
 		(await Promise.all(promises)).forEach((value, index) => {
 			if (value?.modifiedCount) {

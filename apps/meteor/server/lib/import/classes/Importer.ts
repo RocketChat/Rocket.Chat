@@ -255,7 +255,7 @@ export class Importer {
 			{ _id: 'FileUpload_MediaTypeBlackList', value: settingValues.mediaTypeBlackList ?? '' },
 		];
 
-		const promises = settingsIds.map((setting) => Settings.updateValueById(setting._id, setting.value));
+		const promises = settingsIds.map((setting) => Settings.updateValueNotBlockedById(setting._id, setting.value));
 
 		(await Promise.all(promises)).forEach((value, index) => {
 			if (value?.modifiedCount) {
