@@ -119,7 +119,8 @@ export async function getFullUserDataByUniqueSearchTerm(
 
 	const user = await findTargetUser(searchType, searchValue, options);
 
-	if (!user) {
+	// `myself` was decided from the search term, and the record found can belong to another user
+	if (!user || (myself && user._id !== userId)) {
 		return null;
 	}
 
