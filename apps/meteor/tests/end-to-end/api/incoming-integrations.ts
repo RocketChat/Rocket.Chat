@@ -439,6 +439,7 @@ describe('[Incoming Integrations]', () => {
 		describe('Script integration tests', () => {
 			let withScript: IIntegration;
 			let withScriptDefaultContentType: IIntegration;
+			let withQueryScript: IIntegration;
 
 			const strictModeScript =
 				'const buildMessage = (obj) => {\n' +
@@ -509,10 +510,66 @@ describe('[Incoming Integrations]', () => {
 					})
 					.expect(200);
 				withScriptDefaultContentType = res2.body.integration;
+
+				const res3 = await request
+					.post(api('integrations.create'))
+					.set(credentials)
+					.send({
+						type: 'webhook-incoming',
+						name: 'Incoming test with script reading the query string',
+						enabled: true,
+						alias: 'test',
+						username: 'rocket.cat',
+						scriptEnabled: true,
+						overrideDestinationChannelEnabled: false,
+						channel: '#general',
+						script: `
+							class Script {
+								process_incoming_request({ request }) {
+									return {
+										content:{
+											text: request.url.query.q
+										}
+									};
+								}
+							}
+						`,
+					})
+					.expect(200);
+				withQueryScript = res3.body.integration;
 			});
 
 			after(async () => {
-				await Promise.all([removeIntegration(withScript._id, 'incoming'), removeIntegration(withScriptDefaultContentType._id, 'incoming')]);
+				await Promise.all([
+					removeIntegration(withScript._id, 'incoming'),
+					removeIntegration(withScriptDefaultContentType._id, 'incoming'),
+					removeIntegration(withQueryScript._id, 'incoming'),
+				]);
+			});
+
+			it('should run the script and send its message when the webhook is called with GET', async () => {
+				const text = `Message sent through a GET request at #${Date.now()}`;
+
+				await request
+					.get(`/hooks/${withQueryScript._id}/${withQueryScript.token}`)
+					.query({ q: text })
+					.expect(200)
+					.expect((res) => {
+						expect(res.body).to.have.property('success', true);
+					});
+
+				const messagesResult = await request
+					.get(api('channels.messages'))
+					.set(credentials)
+					.query({
+						roomId: 'GENERAL',
+					})
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(messagesResult.body).to.have.property('success', true);
+				expect(messagesResult.body).to.have.property('messages').and.to.be.an('array');
+				expect(!!(messagesResult.body.messages as IMessage[]).find((m) => m.msg === text)).to.be.true;
 			});
 
 			it('should send a message if the payload is a application/x-www-form-urlencoded JSON AND the integration has a valid script', async () => {

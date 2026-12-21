@@ -164,13 +164,15 @@ function getBodyParams(bodyParams: unknown, request: Request): Record<string, un
 
 async function buildIntegrationScriptRequest(
 	context: IntegrationThis,
-	body: ReadableStream<Uint8Array>,
+	body: ReadableStream<Uint8Array> | null,
 	bodyParams: Record<string, unknown>,
 ) {
 	const buffers = [];
-	const reader = body.getReader();
-	for (let result = await reader.read(); !result.done; result = await reader.read()) {
-		buffers.push(result.value);
+	if (body) {
+		const reader = body.getReader();
+		for (let result = await reader.read(); !result.done; result = await reader.read()) {
+			buffers.push(result.value);
+		}
 	}
 	const contentRaw = Buffer.concat(buffers).toString('utf8');
 	const url = new URL(context.request.url);
@@ -259,7 +261,7 @@ async function executeIntegrationRest(
 	const separateResponse = bodyParams.separateResponse === true;
 	let scriptResponse: ScriptResponse | undefined;
 
-	if (scriptEngine.integrationHasValidScript(integration) && this.request.body) {
+	if (scriptEngine.integrationHasValidScript(integration)) {
 		const request = await buildIntegrationScriptRequest(this, this.request.body, bodyParams);
 
 		try {
