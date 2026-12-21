@@ -1,7 +1,7 @@
 import { FocusScope } from '@react-aria/focus';
-import { ModalBackdrop } from '@rocket.chat/fuselage';
 import { useLayout, useLayoutSizes } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { NAVIGATION_REGION_ID } from '../../lib/constants';
 import NavigationRegionFrame from './layout/NavigationRegionFrame';
@@ -11,6 +11,7 @@ import Sidebar from './sidebar';
 import SidePanel from './sidepanel';
 
 const NavigationRegion = () => {
+	const { t } = useTranslation();
 	const {
 		isTablet,
 		sidebar,
@@ -20,28 +21,31 @@ const NavigationRegion = () => {
 
 	const showSideBar = !displaySidePanel || !isTablet;
 	const isSidebarOpen = !sidebar.isCollapsed && isTablet;
-	const hideSidePanel = sidebar.overlayed || (sidebar.isCollapsed && isTablet);
+	const hideSidePanel = sidebar.overlayed;
 
 	return (
-		<>
-			{isSidebarOpen && <ModalBackdrop contained onClick={() => sidebar.toggle()} />}
-			<NavigationRegionFrame id={NAVIGATION_REGION_ID} overlay={isTablet} opened={isSidebarOpen}>
-				{showSideBar && (
-					<NavigationSidebarSlot width={sidebarSize} collapsed={Boolean(sidebar.overlayed && !isSidebarOpen)}>
-						<FocusScope>
-							<Sidebar />
-						</FocusScope>
-					</NavigationSidebarSlot>
-				)}
-				{displaySidePanel && (
-					<NavigationSidePanelSlot hidden={hideSidePanel}>
-						<FocusScope>
-							<SidePanel />
-						</FocusScope>
-					</NavigationSidePanelSlot>
-				)}
-			</NavigationRegionFrame>
-		</>
+		<NavigationRegionFrame
+			id={NAVIGATION_REGION_ID}
+			overlay={isTablet}
+			open={isSidebarOpen}
+			onClose={() => sidebar.collapse()}
+			aria-label={t('Navigation')}
+		>
+			{showSideBar && (
+				<NavigationSidebarSlot width={sidebarSize} collapsed={Boolean(sidebar.overlayed && !isSidebarOpen)}>
+					<FocusScope>
+						<Sidebar />
+					</FocusScope>
+				</NavigationSidebarSlot>
+			)}
+			{displaySidePanel && (
+				<NavigationSidePanelSlot hidden={hideSidePanel}>
+					<FocusScope>
+						<SidePanel />
+					</FocusScope>
+				</NavigationSidePanelSlot>
+			)}
+		</NavigationRegionFrame>
 	);
 };
 
