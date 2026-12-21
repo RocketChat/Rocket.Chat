@@ -18,12 +18,12 @@ const t = i18n.getFixedT(language);
 
 slashCommands.add({
 	command: 'sendEmailAttachment',
-	callback: async ({ command, params }: SlashCommandCallbackParams<'sendEmailAttachment'>) => {
+	callback: async ({ command, params, message, userId }: SlashCommandCallbackParams<'sendEmailAttachment'>) => {
 		if (command !== 'sendEmailAttachment') {
 			return;
 		}
 
-		await sendEmailAttachment(params.trim());
+		await sendEmailAttachment(params.trim(), { rid: message.rid, userId });
 	},
 	options: {
 		description: 'Send attachment as email',

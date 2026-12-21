@@ -8,8 +8,8 @@ import sinon from 'sinon';
 import { createFakeMessage, createFakeUser } from '../../../tests/mocks/data';
 
 const models = {
-	Messages: { findOneById: sinon.stub(), updateOne: sinon.stub() },
-	Uploads: { find: sinon.stub() },
+	Messages: { findOneById: sinon.stub(), setBlocksById: sinon.stub() },
+	Uploads: { findByIds: sinon.stub() },
 	LivechatRooms: { updateEmailThreadByRoomId: sinon.stub() },
 	Rooms: { findOneById: sinon.stub() },
 	Users: { findOneById: sinon.stub() },
@@ -27,9 +27,12 @@ let sendEmailAttachment: any;
 
 const rocketCat = createFakeUser({ _id: 'rocket.cat', username: 'rocket.cat' });
 const agent = { _id: 'agent1', username: 'agent' };
+const servedBy = { _id: 'servedBy1' };
 
 const room = {
 	_id: 'room1',
+	open: true,
+	servedBy,
 	email: { inbox: 'support@test', replyTo: 'jane@test', subject: 'Order', thread: ['<m1@mail>', '<m2@mail>'] },
 };
 
@@ -232,11 +235,12 @@ describe('EmailInbox_Outgoing', () => {
 			inboxes.set('support@test', inbox);
 			models.Messages.findOneById.resolves(fileMessage);
 			models.Rooms.findOneById.resolves(room);
-			models.Uploads.find.returns({ toArray: async () => uploads });
+			models.Uploads.findByIds.returns({ toArray: async () => uploads });
 			getBuffer.callsFake(async (file: { name: string }) => Buffer.from(file.name));
 		});
 
-		const run = () => sendEmailAttachment({ command: 'sendEmailAttachment', params: ' fileMsg ', message: {}, userId: 'agent1' });
+		const run = (rid = 'room1', userId = 'agent1') =>
+			sendEmailAttachment({ command: 'sendEmailAttachment', params: ' fileMsg ', message: { _id: 'cmd', rid }, userId });
 
 		it('should email the message files in the room thread and confirm it to the agent', async () => {
 			await run();
@@ -256,13 +260,55 @@ describe('EmailInbox_Outgoing', () => {
 				references: ['<m1@mail>', '<m2@mail>'],
 			});
 			expect(models.LivechatRooms.updateEmailThreadByRoomId.calledOnceWith('room1', '<reply@mail>')).to.be.true;
-			const [filter, update] = models.Messages.updateOne.firstCall.args;
-			expect(filter).to.deep.equal({ _id: 'fileMsg' });
-			expect(update.$set.blocks[0].elements[0].text).to.equal('**To:** jane@test\n**Subject:** Order');
-			expect(update.$pull).to.deep.equal({ attachments: { 'actions.0.type': 'button' } });
+			const [id, blocks] = models.Messages.setBlocksById.firstCall.args;
+			expect(id).to.equal('fileMsg');
+			expect(blocks[0].elements[0].text).to.equal('**To:** jane@test\n**Subject:** Order');
 			expect(notifyOnMessageChange.calledOnceWith({ id: 'fileMsg' })).to.be.true;
 			expect(sendMessage.firstCall.args[0]).to.equal(rocketCat);
 			expect(sendMessage.firstCall.args[1]).to.include({ rid: 'room1', msg: '@agent Attachment was sent successfully' });
+		});
+
+		it('should email the files for the agent serving the room', async () => {
+			await run('room1', 'servedBy1');
+
+			expect(inbox.smtp.sendMail.calledOnce).to.be.true;
+		});
+
+		it('should send nothing for a message of another room', async () => {
+			await run('room2');
+
+			expect(inbox.smtp.sendMail.called).to.be.false;
+			expect(models.Messages.setBlocksById.called).to.be.false;
+		});
+
+		it('should send nothing for someone who neither sent the files nor serves the room', async () => {
+			await run('room1', 'stranger');
+
+			expect(inbox.smtp.sendMail.called).to.be.false;
+			expect(models.Messages.setBlocksById.called).to.be.false;
+			expect(sendMessage.called).to.be.false;
+		});
+
+		it('should send nothing for a room that is closed', async () => {
+			models.Rooms.findOneById.resolves({ ...room, open: false });
+
+			await run();
+
+			expect(inbox.smtp.sendMail.called).to.be.false;
+			expect(models.Messages.setBlocksById.called).to.be.false;
+		});
+
+		it('should leave the file message alone and say so when the inbox refuses the email', async () => {
+			inbox.smtp.sendMail.rejects(new Error('550 mailbox unavailable'));
+
+			expect(await run()).to.equal(undefined);
+			await flush();
+
+			expect(models.Messages.setBlocksById.called).to.be.false;
+			expect(models.LivechatRooms.updateEmailThreadByRoomId.called).to.be.false;
+			expect(notifyOnMessageChange.called).to.be.false;
+			expect(sendMessage.calledOnce).to.be.true;
+			expect(sendMessage.firstCall.args[1].msg).to.include('550 mailbox unavailable');
 		});
 
 		it('should email only the files that still have content', async () => {
@@ -278,7 +324,7 @@ describe('EmailInbox_Outgoing', () => {
 
 			await run();
 
-			expect(models.Uploads.find.calledOnceWith({ _id: { $in: ['f2'] } })).to.be.true;
+			expect(models.Uploads.findByIds.calledOnceWith(['f2'])).to.be.true;
 		});
 
 		it('should send nothing when no file has content', async () => {
@@ -287,7 +333,7 @@ describe('EmailInbox_Outgoing', () => {
 			await run();
 
 			expect(inbox.smtp.sendMail.called).to.be.false;
-			expect(models.Messages.updateOne.called).to.be.false;
+			expect(models.Messages.setBlocksById.called).to.be.false;
 		});
 
 		it('should send nothing for a message without files', async () => {
@@ -316,7 +362,7 @@ describe('EmailInbox_Outgoing', () => {
 			expect(sendMessage.firstCall.args[1].msg).to.equal(
 				'@agent something went wrong when replying email, sorry. **Error:**: Email inbox support@test not found or disabled.',
 			);
-			expect(models.Uploads.find.called).to.be.false;
+			expect(models.Uploads.findByIds.called).to.be.false;
 		});
 	});
 

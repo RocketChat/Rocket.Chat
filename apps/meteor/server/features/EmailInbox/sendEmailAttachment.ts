@@ -46,10 +46,14 @@ const sendSuccessReplyMessage = async (options: { room: IOmnichannelRoom; msgId:
 	return sendMessage(user, message, options.room);
 };
 
-/** Emails the files of a message to the customer of its room; resolves to whether they were handed to the inbox. */
-export async function sendEmailAttachment(messageId: string): Promise<boolean> {
+/**
+ * Emails the files of a message to the customer of its room; resolves to whether they were handed to the inbox.
+ * Only a message of the given room, while it is open, and only for whoever sent the files or serves that room.
+ * The note and the confirmation wait for the inbox to take the email, so a failed send leaves everything as it was.
+ */
+export async function sendEmailAttachment(messageId: string, { rid, userId }: { rid: string; userId: string }): Promise<boolean> {
 	const message = await Messages.findOneById(messageId);
-	if (!message) {
+	if (!message || message.rid !== rid) {
 		return false;
 	}
 
@@ -59,7 +63,7 @@ export async function sendEmailAttachment(messageId: string): Promise<boolean> {
 	}
 
 	const room = await Rooms.findOneById<IOmnichannelRoom>(message.rid);
-	if (!room?.email) {
+	if (!room?.email || !room.open || (message.u._id !== userId && room.servedBy?._id !== userId)) {
 		return false;
 	}
 
@@ -87,7 +91,7 @@ export async function sendEmailAttachment(messageId: string): Promise<boolean> {
 			.filter(Boolean)
 			.join('\n\n') || '';
 
-	void sendEmail(
+	const info = await sendEmail(
 		inbox,
 		{
 			to: room.email?.replyTo,
@@ -102,7 +106,13 @@ export async function sendEmailAttachment(messageId: string): Promise<boolean> {
 			sender: message.u.username,
 			rid: message.rid,
 		},
-	).then((info) => info && LivechatRooms.updateEmailThreadByRoomId(room._id, info.messageId));
+	);
+
+	if (!info) {
+		return false;
+	}
+
+	await LivechatRooms.updateEmailThreadByRoomId(room._id, info.messageId);
 
 	await Messages.setBlocksById(message._id, [
 		{
