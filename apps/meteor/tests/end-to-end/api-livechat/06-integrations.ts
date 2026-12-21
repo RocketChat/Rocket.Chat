@@ -227,20 +227,20 @@ describe('LIVECHAT - Integrations', () => {
 			});
 
 			const mediaCases = [
-				{ contentType: 'image/png', path: 'image/png', expected: { image_type: 'image/png' }, urlField: 'image_url' },
-				{ contentType: 'audio/mpeg', path: 'bytes/16', expected: { audio_type: 'audio/mpeg' }, urlField: 'audio_url' },
-				{ contentType: 'video/mp4', path: 'bytes/16', expected: { video_type: 'video/mp4' }, urlField: 'video_url' },
-				{ contentType: 'application/pdf', path: 'bytes/16', expected: { type: 'file', title_link_download: true }, urlField: 'title_link' },
+				{ contentType: 'image/png', expected: { image_type: 'image/png' }, urlField: 'image_url' },
+				{ contentType: 'audio/mpeg', expected: { audio_type: 'audio/mpeg' }, urlField: 'audio_url' },
+				{ contentType: 'video/mp4', expected: { video_type: 'video/mp4' }, urlField: 'video_url' },
+				{ contentType: 'application/pdf', expected: { type: 'file', title_link_download: true }, urlField: 'title_link' },
 			];
 
-			for (const { contentType, path, expected, urlField } of mediaCases) {
+			for (const { contentType, expected, urlField } of mediaCases) {
 				it(`should attach ${contentType} media as the matching attachment type`, async () => {
 					const visitor = await createSmsVisitor();
 
 					await sendSms(visitor.phone?.[0].phoneNumber as string, {
 						Body: contentType,
 						NumMedia: '1',
-						MediaUrl0: `${mediaServerUrl}/${path}`,
+						MediaUrl0: `${mediaServerUrl}/image/png`,
 						MediaContentType0: contentType,
 					});
 
