@@ -230,6 +230,25 @@ describe('TypingIndicators', () => {
 		expect(activity).not.toContainEqual(typing(inRemote));
 	});
 
+	it('clears every indicator in one room at once, leaving the other rooms (R9)', async () => {
+		const { indicators, activity, receive } = setup();
+		const place = deferredPlace();
+		const CAROL: TypingIndicatorKey = { room: DAVE.room, user: 'carol@b.example' };
+		const inHostedForCarol: TypingIndicatorPlace = { roomId: 'hosted', name: 'carol' };
+
+		await receive(BOB, 'composing', 'dm', async () => inDm);
+		await receive(DAVE, 'composing', 'host-muc', async () => inHosted);
+		const pending = receive(CAROL, 'composing', 'host-muc', place.resolve);
+
+		indicators.clearRoom(DAVE.room);
+		place.settle(inHostedForCarol);
+		await pending;
+
+		expect(activity).toEqual([typing(inDm), typing(inHosted), stopped(inHosted)]);
+		jest.advanceTimersByTime(5_000);
+		expect(activity.at(-1)).toEqual(typing(inDm));
+	});
+
 	it('clears one user at once, leaving the others (R3, R9)', async () => {
 		const { indicators, activity, receive } = setup();
 

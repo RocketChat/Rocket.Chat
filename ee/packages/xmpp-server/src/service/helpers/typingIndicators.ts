@@ -92,6 +92,21 @@ export class TypingIndicators {
 		this.hide(id);
 	}
 
+	/** Clears at once every indicator in the room `room` names, as when the room is destroyed (chat-states R9). */
+	clearRoom(room: string): void {
+		const prefix = idOf({ room, user: '' });
+		for (const id of [...this.resolving.keys()]) {
+			if (id.startsWith(prefix)) {
+				this.resolving.delete(id);
+			}
+		}
+		for (const id of [...this.shown.keys()]) {
+			if (id.startsWith(prefix)) {
+				this.hide(id);
+			}
+		}
+	}
+
 	/** Clears every indicator at once and cancels its timers (chat-states R12, R19). */
 	clearAll(): void {
 		this.resolving.clear();

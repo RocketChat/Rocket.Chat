@@ -575,7 +575,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 		const room = await Rooms.findOneById(rid, { projection: HOSTED_ROOM_PROJECTION });
 		if (room && isRoomXMPPHostedMuc(room)) {
-			this.server.mucDestroyRoom(coreRoomIdOf(room.xmppFederation.muc));
+			const roomId = coreRoomIdOf(room.xmppFederation.muc);
+			this.server.mucDestroyRoom(roomId);
+			// Its occupants leave with it, and so does their typing (chat-states R9)
+			this.typing.clearRoom(`${roomId}@${this.server.mucDomain}`);
 		}
 	}
 

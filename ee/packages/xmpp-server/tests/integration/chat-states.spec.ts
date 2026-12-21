@@ -666,6 +666,18 @@ describe('XMPPServerService: chat states', () => {
 		expect(typingShown().at(-1)).toEqual({ ...typing, isTyping: false });
 	});
 
+	it("clears a hosted room's typing at once when the room is destroyed (R9)", async () => {
+		const since = typingShown().length;
+		const occupant = { roomId: 'team', fromNick: 'bobby', fromJid: 'bob@b.localhost/pc', raw: xml('message') };
+		const typing: UserActivity = { roomId: 'hosted', user: 'bob@b.localhost', isTyping: true };
+
+		emitFromCore('muc.chatStateReceived', { ...occupant, chatState: 'composing' });
+		await waitForTyping(typing, since);
+		await service.destroyHostedRoom('hosted');
+
+		expect(typingShown().at(-1)).toEqual({ ...typing, isTyping: false });
+	});
+
 	it('shows a remote occupant with no record as remote-muc R6 would, creating none, and a copy of the state shown changes nothing (R10)', async () => {
 		const since = typingShown().length;
 		const handledSince = settled.length;

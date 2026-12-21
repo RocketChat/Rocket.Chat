@@ -205,8 +205,8 @@ This spec predates the intent stage, so no intent produced it.
   answered `not-acceptable`. A `groupchat` from a current occupant, with or without a body,
   MUST show or clear typing for the occupant's user in the Rocket.Chat room as R3 says for a
   DM partner, except that `gone` does not change the indicator, and the occupant leaving the
-  room clears it, since their `unavailable` comes from their occupant JID, not a bare JID
-  (XEP-0045 §7.4, §7.14, §17.2; XEP-0085 §5.5).
+  room clears it, since their `unavailable` comes from their occupant JID, not a bare JID,
+  as does the room being destroyed (XEP-0045 §7.4, §7.14, §17.2; XEP-0085 §5.5).
 - **R10** A `groupchat` from a remote room, with or without a body, from a nick that none of
   our members' sessions in that room holds, MUST show or clear typing in the mirrored
   channel for the user that remote-muc R6 resolves for that nick, as R9 says. A chat state
