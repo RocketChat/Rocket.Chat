@@ -7,6 +7,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { Messages, PublicSettings, Subscriptions } from '../stores';
 import { getUserPreference } from './getUserPreference';
 import { onClientMessageReceived } from './onClientMessageReceived';
+import { rejectWithErrorBody } from './rejectWithErrorBody';
 import { sdk } from './SDKClient';
 import { dispatchToastMessage } from './toast';
 import { getUserId } from './user';
@@ -177,13 +178,15 @@ class RoomHistoryManagerClass extends Emitter {
 
 			const { cursorPrevious: previous } = room;
 
-			const result = await sdk.rest.get('/v1/rooms.history', {
-				roomId: rid,
-				...(previous && { previous }),
-				...(ls && { lastSeen: new Date(ls).toISOString() }),
-				count: limit,
-				showThreadMessages: showThreadsInMainChannel,
-			});
+			const result = await sdk.rest
+				.get('/v1/rooms.history', {
+					roomId: rid,
+					...(previous && { previous }),
+					...(ls && { lastSeen: new Date(ls).toISOString() }),
+					count: limit,
+					showThreadMessages: showThreadsInMainChannel,
+				})
+				.catch(rejectWithErrorBody);
 
 			this.unqueue();
 
@@ -259,12 +262,14 @@ class RoomHistoryManagerClass extends Emitter {
 			const subscription = Subscriptions.state.find((record) => record.rid === rid);
 			const showThreadsInMainChannel = getUserPreference(getUserId(), 'showThreadsInMainChannel', false);
 
-			const result = await sdk.rest.get('/v1/rooms.history', {
-				roomId: rid,
-				next,
-				count: defaultLimit,
-				showThreadMessages: showThreadsInMainChannel,
-			});
+			const result = await sdk.rest
+				.get('/v1/rooms.history', {
+					roomId: rid,
+					next,
+					count: defaultLimit,
+					showThreadMessages: showThreadsInMainChannel,
+				})
+				.catch(rejectWithErrorBody);
 
 			// Covers a `clear` that landed while the request was on the wire.
 			if (generation !== this.generation(rid)) {
@@ -369,12 +374,14 @@ class RoomHistoryManagerClass extends Emitter {
 		let generation = this.generation(message.rid);
 
 		try {
-			const result = await sdk.rest.get('/v1/rooms.history', {
-				roomId: message.rid,
-				aroundId: message._id,
-				count: defaultLimit,
-				showThreadMessages,
-			});
+			const result = await sdk.rest
+				.get('/v1/rooms.history', {
+					roomId: message.rid,
+					aroundId: message._id,
+					count: defaultLimit,
+					showThreadMessages,
+				})
+				.catch(rejectWithErrorBody);
 
 			// A `clear`/`close` that landed while the fetch was on the wire superseded this jump;
 			// clearing here would wipe the newer window and rebuild a stale one over it.

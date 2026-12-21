@@ -9,6 +9,7 @@ import {
 import { useLivechatInquiryStore } from '../../hooks/useLivechatInquiryStore';
 import { queryClient } from '../queryClient';
 import { roomsQueryKeys } from '../queryKeys';
+import { rejectWithErrorBody } from '../rejectWithErrorBody';
 import { sdk } from '../SDKClient';
 import { settings } from '../settings';
 import { dispatchToastMessage } from '../toast';
@@ -67,7 +68,7 @@ const INQUIRY_COUNT_SETTING = 'Livechat_guest_pool_max_number_incoming_livechats
 
 const getInquiriesFromAPI = async () => {
 	const count = settings.peek<number>(INQUIRY_COUNT_SETTING) ?? 0;
-	const { inquiries } = await sdk.rest.get('/v1/livechat/inquiries.queuedForUser', { count });
+	const { inquiries } = await sdk.rest.get('/v1/livechat/inquiries.queuedForUser', { count }).catch(rejectWithErrorBody);
 	return inquiries;
 };
 
@@ -103,7 +104,9 @@ const updateInquiries = async (inquiries: Serialized<ILivechatInquiryRecord>[] =
 	});
 
 const getAgentsDepartments = async (userId: IOmnichannelAgent['_id']) => {
-	const { departments } = await sdk.rest.get(`/v1/livechat/agents/${userId}/departments`, { enabledDepartmentsOnly: 'true' });
+	const { departments } = await sdk.rest
+		.get(`/v1/livechat/agents/${userId}/departments`, { enabledDepartmentsOnly: 'true' })
+		.catch(rejectWithErrorBody);
 	return departments;
 };
 
@@ -129,7 +132,7 @@ const addAgentListener = (userId: IOmnichannelAgent['_id']) => {
 
 const subscribe = async (userId: IOmnichannelAgent['_id']) => {
 	try {
-		const { config } = await sdk.rest.get('/v1/livechat/config/routing');
+		const { config } = await sdk.rest.get('/v1/livechat/config/routing').catch(rejectWithErrorBody);
 		if (config?.autoAssignAgent) {
 			return;
 		}

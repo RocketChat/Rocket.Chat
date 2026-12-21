@@ -1,6 +1,7 @@
 import type { CallPreferences, DirectCallData, DirectCallParams, IRoom, IUser, ProviderCapabilities } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 
+import { rejectWithErrorBody } from './rejectWithErrorBody';
 import { sdk } from './SDKClient';
 import { getConfig } from './utils/getConfig';
 
@@ -161,14 +162,17 @@ export const VideoConfManager = new (class VideoConfManager extends Emitter<Vide
 		this.startingNewCall = true;
 		this.emit('calling/changed');
 
-		const { data } = await sdk.rest.post('/v1/video-conference.start', { roomId, title, allowRinging: true }).catch((e: any) => {
-			console.error(`[VideoConf] Failed to start new call on room ${roomId}`, e);
-			this.startingNewCall = false;
-			this.emit('calling/changed');
-			this.emitError(e?.xhr?.responseJSON?.error || 'error-videoconf-unexpected');
+		const { data } = await sdk.rest
+			.post('/v1/video-conference.start', { roomId, title, allowRinging: true })
+			.catch(rejectWithErrorBody)
+			.catch((e: any) => {
+				console.error(`[VideoConf] Failed to start new call on room ${roomId}`, e);
+				this.startingNewCall = false;
+				this.emit('calling/changed');
+				this.emitError(e?.xhr?.responseJSON?.error || 'error-videoconf-unexpected');
 
-			throw e;
-		});
+				throw e;
+			});
 
 		this.startingNewCall = false;
 		this.emit('calling/changed');
@@ -280,12 +284,15 @@ export const VideoConfManager = new (class VideoConfManager extends Emitter<Vide
 	}
 
 	public async loadCapabilities(): Promise<void> {
-		const { capabilities } = await sdk.rest.get('/v1/video-conference.capabilities').catch((e: any) => {
-			console.error(`[VideoConf] Failed to load video conference capabilities`, e);
-			this.emitError();
+		const { capabilities } = await sdk.rest
+			.get('/v1/video-conference.capabilities')
+			.catch(rejectWithErrorBody)
+			.catch((e: any) => {
+				console.error(`[VideoConf] Failed to load video conference capabilities`, e);
+				this.emitError();
 
-			throw e;
-		});
+				throw e;
+			});
 
 		this._capabilities = capabilities || {};
 		this.emit('capabilities/changed');
@@ -440,12 +447,15 @@ export const VideoConfManager = new (class VideoConfManager extends Emitter<Vide
 			},
 		};
 
-		const { url, providerName } = await sdk.rest.post('/v1/video-conference.join', params).catch((e) => {
-			console.error(`[VideoConf] Failed to join call ${callId}`, e);
-			this.emitError(e?.xhr?.responseJSON?.error || 'error-videoconf-join-failed');
+		const { url, providerName } = await sdk.rest
+			.post('/v1/video-conference.join', params)
+			.catch(rejectWithErrorBody)
+			.catch((e) => {
+				console.error(`[VideoConf] Failed to join call ${callId}`, e);
+				this.emitError(e?.xhr?.responseJSON?.error || 'error-videoconf-join-failed');
 
-			throw e;
-		});
+				throw e;
+			});
 
 		if (!url) {
 			this.emitError('error-videoconf-missing-url');

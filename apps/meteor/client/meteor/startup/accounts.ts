@@ -1,6 +1,7 @@
 import { t } from '../../../lib/i18n';
 import { PublicSettingsCachedStore, SubscriptionsCachedStore } from '../../cachedStores';
 import { clearDecryptedFilesCache } from '../../lib/e2ee/clearDecryptedFilesCache';
+import { rejectWithErrorBody } from '../../lib/rejectWithErrorBody';
 import { getDdpSdk } from '../../lib/sdk/ddpSdk';
 import { FORGET_SESSION_SETTING_ID } from '../../lib/sdk/meteorBackedSdk';
 import { STORAGE_KEYS, getStoredItem } from '../../lib/sdk/storage';
@@ -80,7 +81,7 @@ if (!getStoredItem(STORAGE_KEYS.LOGIN_TOKEN)) {
 
 getDdpSdk().account.onEmailVerificationLink(async (token: string) => {
 	try {
-		await sdk.rest.post('/v1/users.verifyEmail', { token });
+		await sdk.rest.post('/v1/users.verifyEmail', { token }).catch(rejectWithErrorBody);
 		await whenMainReady();
 		dispatchToastMessage({ type: 'success', message: t('Email_verified') });
 	} catch (error) {

@@ -6,6 +6,7 @@ import { t } from '../../../../lib/i18n';
 import { getFileExtension } from '../../../../lib/utils/getFileExtension';
 import { e2e } from '../../e2ee/rocketchat.e2e';
 import type { E2ERoom } from '../../e2ee/rocketchat.e2e.room';
+import { rejectWithErrorBody } from '../../rejectWithErrorBody';
 import { sdk } from '../../SDKClient';
 import { dispatchToastMessage } from '../../toast';
 import type { ChatAPI, UploadsAPI } from '../ChatAPI';
@@ -129,7 +130,7 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 	try {
 		store.setProcessingUploads(true);
 		for (const fileToConfirm of confirmFilesQueue) {
-			await sdk.rest.post(`/v1/rooms.mediaConfirm/${rid}/${fileToConfirm._id}`, fileToConfirm.composedMessage);
+			await sdk.rest.post(`/v1/rooms.mediaConfirm/${rid}/${fileToConfirm._id}`, fileToConfirm.composedMessage).catch(rejectWithErrorBody);
 			store.removeUpload(fileToConfirm._id);
 		}
 	} catch (error: unknown) {

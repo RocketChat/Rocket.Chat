@@ -1,5 +1,6 @@
 import type { SlashCommandCallbackParams } from '@rocket.chat/core-typings';
 
+import { rejectWithErrorBody } from '../../lib/rejectWithErrorBody';
 import { sdk } from '../../lib/SDKClient';
 import { slashCommands } from '../../lib/slashCommand';
 import { dispatchToastMessage } from '../../lib/toast';
@@ -12,7 +13,7 @@ slashCommands.add({
 		}
 
 		try {
-			await sdk.rest.post('/v1/users.setStatus', { message: params });
+			await sdk.rest.post('/v1/users.setStatus', { message: params }).catch(rejectWithErrorBody);
 		} catch (error) {
 			dispatchToastMessage({ type: 'error', message: error });
 		}

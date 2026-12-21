@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import UserAutoCompleteMultiple from '../../components/UserAutoCompleteMultiple';
+import { rejectWithErrorBody } from '../../lib/rejectWithErrorBody';
 import { useOpenedRoom } from '../../lib/RoomManager';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 import { sdk } from '../../lib/SDKClient';
@@ -29,18 +30,20 @@ const GameCenterInvitePlayersModal = ({ game, onClose }: IGameCenterInvitePlayer
 		const privateGroupName = `${name.replace(/\s/g, '-')}-${Random.id(10)}`;
 
 		try {
-			const { group } = await sdk.rest.post('/v1/groups.create', { name: privateGroupName, members: users });
+			const { group } = await sdk.rest.post('/v1/groups.create', { name: privateGroupName, members: users }).catch(rejectWithErrorBody);
 
 			roomCoordinator.openRouteLink(group.t, { rid: group._id, name: group.name });
 
 			if (openedRoom === group._id) {
-				await sdk.rest.post('/v1/chat.sendMessage', {
-					message: {
-						_id: Random.id(),
-						rid: group._id,
-						msg: t('Apps_Game_Center_Play_Game_Together', { name }),
-					},
-				});
+				await sdk.rest
+					.post('/v1/chat.sendMessage', {
+						message: {
+							_id: Random.id(),
+							rid: group._id,
+							msg: t('Apps_Game_Center_Play_Game_Together', { name }),
+						},
+					})
+					.catch(rejectWithErrorBody);
 			}
 			onClose();
 		} catch (err) {

@@ -36,6 +36,7 @@ import { subscriptionRemovals } from '../e2eeSearch/subscriptionRemovals';
 import { isDecryptFailed, isDeletionPlaceholder } from '../e2eeSearch/toSearchDoc';
 import { getUserAvatarURL } from '../getUserAvatarURL';
 import { limitQuoteChain } from '../limitQuoteChain';
+import { rejectWithErrorBody } from '../rejectWithErrorBody';
 import { APIClient } from '../RestApiClient';
 import { RoomManager } from '../RoomManager';
 import { getDdpSdk } from '../sdk/ddpSdk';
@@ -326,23 +327,29 @@ class E2E extends Emitter {
 			throw new Error('Failed to encode private key with provided password.');
 		}
 
-		await sdk.rest.post('/v1/e2e.setUserPublicAndPrivateKeys', {
-			public_key,
-			private_key: JSON.stringify(encodedPrivateKey),
-			force,
-		});
+		await sdk.rest
+			.post('/v1/e2e.setUserPublicAndPrivateKeys', {
+				public_key,
+				private_key: JSON.stringify(encodedPrivateKey),
+				force,
+			})
+			.catch(rejectWithErrorBody);
 	}
 
 	async acceptSuggestedKey(rid: string): Promise<void> {
-		await sdk.rest.post('/v1/e2e.acceptSuggestedGroupKey', {
-			rid,
-		});
+		await sdk.rest
+			.post('/v1/e2e.acceptSuggestedGroupKey', {
+				rid,
+			})
+			.catch(rejectWithErrorBody);
 	}
 
 	async rejectSuggestedKey(rid: string): Promise<void> {
-		await sdk.rest.post('/v1/e2e.rejectSuggestedGroupKey', {
-			rid,
-		});
+		await sdk.rest
+			.post('/v1/e2e.rejectSuggestedGroupKey', {
+				rid,
+			})
+			.catch(rejectWithErrorBody);
 	}
 
 	getKeysFromLocalStorage(): KeyPair {
@@ -526,7 +533,7 @@ class E2E extends Emitter {
 		const span = log.span('loadKeysFromDB');
 		try {
 			this.setState('LOADING_KEYS');
-			const { public_key, private_key } = await sdk.rest.get('/v1/e2e.fetchMyKeys');
+			const { public_key, private_key } = await sdk.rest.get('/v1/e2e.fetchMyKeys').catch(rejectWithErrorBody);
 
 			// The session ended while the request was in flight: these keys belong to the previous user.
 			if (this.isStale(generation)) {
@@ -644,6 +651,7 @@ class E2E extends Emitter {
 
 		const request: Promise<void> = sdk.rest
 			.post('/v1/e2e.requestSubscriptionKeys')
+			.catch(rejectWithErrorBody)
 			.then(() => undefined)
 			.finally(() => {
 				// After stopClient, a newer request can be in flight. Only the request that set the field clears it.
@@ -926,7 +934,7 @@ class E2E extends Emitter {
 
 				let quotedMessage: Serialized<IMessage>;
 				try {
-					const getQuotedMessage = await sdk.rest.get('/v1/chat.getMessage', { msgId });
+					const getQuotedMessage = await sdk.rest.get('/v1/chat.getMessage', { msgId }).catch(rejectWithErrorBody);
 					quotedMessage = getQuotedMessage?.message;
 				} catch (error) {
 					log.span('parseQuoteAttachment').error('Error getting quoted message', error);
@@ -1034,7 +1042,9 @@ class E2E extends Emitter {
 				return;
 			}
 
-			const { usersWaitingForE2EKeys = {} } = await sdk.rest.get('/v1/e2e.fetchUsersWaitingForGroupKey', { roomIds: sampleIds });
+			const { usersWaitingForE2EKeys = {} } = await sdk.rest
+				.get('/v1/e2e.fetchUsersWaitingForGroupKey', { roomIds: sampleIds })
+				.catch(rejectWithErrorBody);
 
 			if (!Object.keys(usersWaitingForE2EKeys).length) {
 				return;
@@ -1047,7 +1057,9 @@ class E2E extends Emitter {
 			}
 
 			try {
-				await sdk.rest.post('/v1/e2e.provideUsersSuggestedGroupKeys', { usersSuggestedGroupKeys: userKeysWithRooms });
+				await sdk.rest
+					.post('/v1/e2e.provideUsersSuggestedGroupKeys', { usersSuggestedGroupKeys: userKeysWithRooms })
+					.catch(rejectWithErrorBody);
 			} catch (error) {
 				return span.error('provideUsersSuggestedGroupKeys', error);
 			}
