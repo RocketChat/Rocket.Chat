@@ -10,7 +10,7 @@ type ServiceConfigurations = {
 	configurations: Array<LoginServiceConfiguration & { loginStyle?: string }>;
 };
 
-const customOAuthAuthorizeUrlPattern = /https:\/\/(www\.)?rocket\.chat\/(oauth\/)?authorize/;
+const customOAuthAuthorizeUrlPattern = /https:\/\/rocketchat\.com\/(oauth\/)?authorize/;
 const googleOAuthService = 'google';
 const customOAuthService = 'test';
 
