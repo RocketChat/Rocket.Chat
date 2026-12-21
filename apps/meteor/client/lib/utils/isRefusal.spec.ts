@@ -1,12 +1,12 @@
 import { isRefusal } from './isRefusal';
 
-// What the browser sees: the REST client rejects with the `Response`, and `RestApiClient`'s middleware replaces
-// it with the body that response carried.
-it('reads a refusal the app client has already unwrapped', () => {
+// What the browser sees: the REST client rejects with the `Response`, and `useEndpoint` rejects with the body
+// that response carried.
+it('reads a refusal the app has already unwrapped', () => {
 	expect(isRefusal({ success: false, error: 'not-allowed' })).toBe(true);
 });
 
-// What a spec against the bare client sees, and what the middleware is handed before it rewrites it. Built by
+// What a spec against the bare client sees, and what the app's client is handed before it wraps it. Built by
 // hand rather than with `new Response`, which jsdom does not provide — the guard in the subject is there for the
 // same reason, so the type is stood up instead of skipping the case.
 class FakeResponse {

@@ -1,3 +1,5 @@
+import { RestClientError } from '@rocket.chat/api-client';
+
 const clearStoredCredentials = jest.fn();
 let mockLoginToken = 'token';
 
@@ -54,10 +56,22 @@ describe('APIClient', () => {
 		mockLoginToken = 'token';
 	});
 
+	it('rejects a failed request with the response and the body it carried', async () => {
+		const body = { success: false, error: 'error-not-allowed' };
+		respond(403, body);
+
+		const error = await APIClient.get('/v1/custom-sounds.list' as any).catch((e) => e);
+
+		expect(error).toBeInstanceOf(RestClientError);
+		expect(error.status).toBe(403);
+		expect(error.response).toBeInstanceOf(FakeResponse);
+		expect(error.body).toBe(body);
+	});
+
 	it('ends the session when a mutation is rejected for its token', async () => {
 		respond(401, sessionRejected);
 		await expect(APIClient.post('/v1/rooms.hide' as any, { roomId: 'room' } as any)).rejects.toMatchObject({
-			error: sessionRejected.error,
+			body: { error: sessionRejected.error },
 		});
 		expect(clearStoredCredentials).toHaveBeenCalledTimes(1);
 	});
@@ -65,7 +79,7 @@ describe('APIClient', () => {
 	it('ends the session when an endpoint answers the rejection in `message` only', async () => {
 		respond(401, { status: 'error', message: sessionRejected.message });
 		await expect(APIClient.post('/v1/rooms.hide' as any, { roomId: 'room' } as any)).rejects.toMatchObject({
-			message: sessionRejected.message,
+			body: { message: sessionRejected.message },
 		});
 		expect(clearStoredCredentials).toHaveBeenCalledTimes(1);
 	});
@@ -76,26 +90,30 @@ describe('APIClient', () => {
 			return new FakeResponse(sessionRejected, 401) as unknown as Response;
 		});
 		await expect(APIClient.post('/v1/rooms.hide' as any, { roomId: 'room' } as any)).rejects.toMatchObject({
-			error: sessionRejected.error,
+			body: { error: sessionRejected.error },
 		});
 		expect(clearStoredCredentials).not.toHaveBeenCalled();
 	});
 
 	it('keeps the session when an endpoint answers 401 for its own reason', async () => {
 		respond(401, { success: false, error: 'unauthorized' });
-		await expect(APIClient.post('/v1/rooms.hide' as any, { roomId: 'room' } as any)).rejects.toMatchObject({ error: 'unauthorized' });
+		await expect(APIClient.post('/v1/rooms.hide' as any, { roomId: 'room' } as any)).rejects.toMatchObject({
+			body: { error: 'unauthorized' },
+		});
 		expect(clearStoredCredentials).not.toHaveBeenCalled();
 	});
 
 	it('keeps the session when a read is rejected', async () => {
 		respond(401, sessionRejected);
-		await expect(APIClient.get('/v1/custom-sounds.list' as any)).rejects.toMatchObject({ error: sessionRejected.error });
+		await expect(APIClient.get('/v1/custom-sounds.list' as any)).rejects.toMatchObject({ body: { error: sessionRejected.error } });
 		expect(clearStoredCredentials).not.toHaveBeenCalled();
 	});
 
 	it('keeps the session on a forbidden answer', async () => {
 		respond(403, { success: false, error: 'error-not-allowed' });
-		await expect(APIClient.post('/v1/rooms.hide' as any, { roomId: 'room' } as any)).rejects.toMatchObject({ error: 'error-not-allowed' });
+		await expect(APIClient.post('/v1/rooms.hide' as any, { roomId: 'room' } as any)).rejects.toMatchObject({
+			body: { error: 'error-not-allowed' },
+		});
 		expect(clearStoredCredentials).not.toHaveBeenCalled();
 	});
 });
