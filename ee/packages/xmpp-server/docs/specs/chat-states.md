@@ -191,7 +191,8 @@ This spec predates the intent stage, so no intent produced it.
   `groupchat` without a body, from `<room>/<username>` to every remote occupant, under the
   same once-per-change rule. R8 does not apply in rooms (R11). In a room with role
   `remote-muc` it MUST be sent to the remote room from the member's session, and MUST NOT be
-  sent for a member without a session ([remote-muc](remote-muc.md), [ADR
+  sent for a member without a session, nor before the room has admitted them with its own
+  presence ([remote-muc](remote-muc.md), [ADR
   0009](../adr/0009-one-remote-muc-session-per-local-member.md)). A private message to an
   occupant, chat state or not, is still refused as [hosted-muc R17](hosted-muc.md) says
   (XEP-0085 §5.5; XEP-0045 §7.4, §7.5).

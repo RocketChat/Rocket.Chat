@@ -71,9 +71,13 @@ const sendToTeam = (server: XMPPServer, id: string, replaceId?: string) =>
 const REMOTE_ROOM = 'team@conference.remote.tld';
 const inRemoteTeam = { kind: 'remote-muc', localJid: 'alice@a.localhost', roomJid: REMOTE_ROOM } as const;
 
-/** Joins a local member into a remote room under their username, and forgets the join it sent. */
-const joinRemoteTeam = async ({ server, sent }: Awaited<ReturnType<typeof startCapturing>>, localJid = 'alice@a.localhost') => {
-	await server.mucJoinRemoteRoom({ localJid, roomJid: REMOTE_ROOM, nick: localJid.split('@')[0] });
+/** Joins a local member into a remote room under their username, has the room admit them, and forgets the join it sent. */
+const joinRemoteTeam = async ({ server, sent, receive }: Awaited<ReturnType<typeof startCapturing>>, localJid = 'alice@a.localhost') => {
+	const nick = localJid.split('@')[0];
+	await server.mucJoinRemoteRoom({ localJid, roomJid: REMOTE_ROOM, nick });
+	receive(
+		`<presence from='${REMOTE_ROOM}/${nick}' to='${localJid}/rocketchat'><x xmlns='http://jabber.org/protocol/muc#user'><item affiliation='member' role='participant'/><status code='110'/></x></presence>`,
+	);
 	sent.length = 0;
 };
 
@@ -574,13 +578,16 @@ describe('XMPPServer chat states in remote rooms', () => {
 
 		it("forgets a member's last state and wait when they leave the remote room, so their typing once back sends composing (R17, R18)", async () => {
 			const capturing = await startCapturing();
-			const { server, sent } = capturing;
+			const { server, sent, receive } = capturing;
 			await joinRemoteTeam(capturing);
 
 			await server.reportActivity({ ...inRemoteTeam, typing: true });
 			await server.mucLeaveRemoteRoom(inRemoteTeam);
 			jest.advanceTimersByTime(10_000);
 			await server.mucJoinRemoteRoom({ ...inRemoteTeam, nick: 'alice' });
+			receive(
+				`<presence from='${REMOTE_ROOM}/alice' to='alice@a.localhost/rocketchat'><x xmlns='http://jabber.org/protocol/muc#user'><item affiliation='member' role='participant'/><status code='110'/></x></presence>`,
+			);
 			await server.reportActivity({ ...inRemoteTeam, typing: true });
 			jest.advanceTimersByTime(10_000);
 

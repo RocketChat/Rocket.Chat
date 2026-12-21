@@ -32,6 +32,14 @@ const createSession = (overrides: Partial<RemoteMucSessionDeps> = {}): { session
 	return { session, sent };
 };
 
+/** The room's own presence with status 110, which admits the member it joined as `alice`. */
+const admit = (session: RemoteMucSession) =>
+	session.handlePresence(
+		p(
+			"<presence from='team@conference.remote.tld/alice'><x xmlns='http://jabber.org/protocol/muc#user'><item affiliation='member' role='participant'/><status code='110'/></x></presence>",
+		),
+	);
+
 const joinStanza = async (maxHistoryStanzas?: number): Promise<Element> => {
 	const { session, sent } = createSession({ maxHistoryStanzas });
 	await session.join();
@@ -73,6 +81,9 @@ describe('RemoteMucSession', () => {
 
 	it("sends the member's chat state alone from their occupant JID, once per change (R7)", async () => {
 		const { session, sent } = createSession();
+		await session.join();
+		admit(session);
+		sent.length = 0;
 
 		await session.reportActivity({ typing: true });
 		await session.reportActivity({ typing: true });
@@ -86,26 +97,45 @@ describe('RemoteMucSession', () => {
 
 	it("ends the member's chat session when they leave or their join fails, so their next typing sends composing again (R17)", async () => {
 		const chatStates = new OutboundChatStates({ enabled: true, sendPaused: () => undefined });
-		const typeThenEnd = async (end: (session: RemoteMucSession) => Promise<void>) => {
+		const typeThenEnd = async (end: (session: RemoteMucSession) => Promise<void>, { admitted = true } = {}) => {
 			const { session, sent } = createSession({ chatStates });
 			await session.join();
+			if (admitted) {
+				admit(session);
+			}
 			await session.reportActivity({ typing: true });
 			await end(session);
 			return sent.filter((stanza) => stanza.name === 'message').map((stanza) => stanza.getChildElements()[0]?.name);
 		};
 
 		const left = await typeThenEnd((session) => session.leave());
-		const refused = await typeThenEnd(async (session) =>
-			session.handlePresence(
-				p(
-					"<presence from='team@conference.remote.tld/alice' type='error'><error type='cancel'><conflict xmlns='urn:ietf:params:xml:ns:xmpp-stanzas'/></error></presence>",
+		// Typing while the join is unanswered sends nothing (R7), so the refusal leaves nothing recorded either
+		const refused = await typeThenEnd(
+			async (session) =>
+				session.handlePresence(
+					p(
+						"<presence from='team@conference.remote.tld/alice' type='error'><error type='cancel'><conflict xmlns='urn:ietf:params:xml:ns:xmpp-stanzas'/></error></presence>",
+					),
 				),
-			),
+			{ admitted: false },
 		);
 		const afterwards = await typeThenEnd(async () => undefined);
 		chatStates.dispose();
 
-		expect([left, refused, afterwards]).toEqual([['composing'], ['composing'], ['composing']]);
+		expect([left, refused, afterwards]).toEqual([['composing'], [], ['composing']]);
+	});
+
+	it('sends no chat state until the room admits the member, and records none meanwhile (R7)', async () => {
+		const { session, sent } = createSession();
+		await session.join();
+		sent.length = 0;
+
+		await session.reportActivity({ typing: true });
+		await session.sendPaused();
+		admit(session);
+		await session.reportActivity({ typing: true });
+
+		expect(sent.map((stanza) => stanza.getChildElements()[0]?.name)).toEqual(['composing']);
 	});
 
 	it('sends the room nothing more once it removes the member, and keeps going through a nick change (remote-muc R16)', async () => {
@@ -113,6 +143,7 @@ describe('RemoteMucSession', () => {
 		const typingAfterOwnUnavailable = async (codes: number[]) => {
 			const { session, sent } = createSession({ chatStates });
 			await session.join();
+			admit(session);
 			session.handlePresence(
 				p(
 					`<presence from='team@conference.remote.tld/alice' type='unavailable'><x xmlns='http://jabber.org/protocol/muc#user'><item affiliation='none' role='none'/>${codes.map((code) => `<status code='${code}'/>`).join('')}</x></presence>`,

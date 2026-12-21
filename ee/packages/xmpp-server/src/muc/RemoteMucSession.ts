@@ -99,8 +99,8 @@ export class RemoteMucSession {
 
 	/** Sends the room the chat state, if any, that the member's activity calls for (chat-states R7). */
 	async reportActivity({ typing }: { typing: boolean }): Promise<void> {
-		// remote-muc R16: a member the room removed sends it nothing more
-		if (this.state === 'removed') {
+		// Only a member the room has admitted, and not since removed, types in it (chat-states R7, remote-muc R16)
+		if (this.state !== 'joined') {
 			return;
 		}
 		const chatState = this.deps.chatStates.reportActivity(this.chatStateTarget, { typing });
@@ -111,7 +111,7 @@ export class RemoteMucSession {
 
 	/** Sends the `<paused/>` that ends the member's `<composing/>` once they stop reporting typing (chat-states R18). */
 	async sendPaused(): Promise<void> {
-		if (this.state !== 'removed') {
+		if (this.state === 'joined') {
 			await this.sendChatState('paused');
 		}
 	}
