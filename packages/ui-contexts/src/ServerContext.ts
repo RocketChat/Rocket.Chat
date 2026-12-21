@@ -24,6 +24,7 @@ export type ServerContextValue = {
 		methodName: MethodName,
 		...args: ServerMethodParameters<MethodName>
 	) => Promise<ServerMethodReturn<MethodName>>;
+	/** Calls a REST endpoint. A request the server answers with a failure rejects with a `RestClientError`. */
 	callEndpoint: <TMethod extends Method, TPathPattern extends PathPattern>(args: {
 		method: TMethod;
 		pathPattern: TPathPattern;
