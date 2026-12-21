@@ -7,6 +7,7 @@ import { expect } from 'chai';
 import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
+import type { SAML as SAMLClass } from './SAML';
 import { SAMLUtils } from './Utils';
 import { AuthorizeRequest } from './generators/AuthorizeRequest';
 import { LogoutRequest } from './generators/LogoutRequest';
@@ -14,7 +15,6 @@ import { LogoutResponse } from './generators/LogoutResponse';
 import { LogoutRequestParser } from './parsers/LogoutRequest';
 import { LogoutResponseParser } from './parsers/LogoutResponse';
 import { ResponseParser } from './parsers/Response';
-import type { SAML as SAMLClass } from './SAML';
 import {
 	serviceProviderOptions,
 	simpleMetadata,

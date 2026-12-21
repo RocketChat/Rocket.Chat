@@ -1,7 +1,7 @@
 import { SignedXml } from 'xml-crypto';
 
-import type { SAMLDocumentType, SAMLPOSTEnvelope, SAMLRedirectEnvelope } from '../../../../../ee/server/lib/saml/definition/SAMLEnvelope';
 import { privateKey } from './data';
+import type { SAMLDocumentType, SAMLPOSTEnvelope, SAMLRedirectEnvelope } from '../../../../../ee/server/lib/saml/definition/SAMLEnvelope';
 
 export function makeLogoutEnvelope<T extends SAMLDocumentType>(
 	type: T,
