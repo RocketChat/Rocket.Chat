@@ -5,6 +5,8 @@ import type { VideoConfContextValue } from '@rocket.chat/ui-video-conf';
 import { act, renderHook } from '@testing-library/react';
 import type { ContextType } from 'react';
 
+import type { ChatAPI } from '../../../lib/chats/ChatAPI';
+import { ChatContext } from '../../../views/room/contexts/ChatContext';
 import { useMessageBlockContextValue } from './useMessageBlockContextValue';
 
 const joinCall = jest.fn();
@@ -23,7 +25,8 @@ const renderContext = ({
 	isCalling = false,
 	isRinging = false,
 	conferenceWindowEnabled = false,
-}: { isCalling?: boolean; isRinging?: boolean; conferenceWindowEnabled?: boolean } = {}) => {
+	chat,
+}: { isCalling?: boolean; isRinging?: boolean; conferenceWindowEnabled?: boolean; chat?: Pick<ChatAPI, 'tmid'> } = {}) => {
 	const videoConf = {
 		conferenceWindowEnabled,
 		joinCall,
@@ -41,7 +44,9 @@ const renderContext = ({
 				<VideoConfContext.Provider value={videoConf}>
 					<ActionManagerContext.Provider value={{ emitInteraction } as unknown as ContextType<typeof ActionManagerContext>}>
 						<ModalContext.Provider value={{ modal: { setModal }, currentModal: { component: null } }}>
-							<RoomToolboxContext.Provider value={{ actions: [], openTab, closeTab: jest.fn() }}>{children}</RoomToolboxContext.Provider>
+							<RoomToolboxContext.Provider value={{ actions: [], openTab, closeTab: jest.fn() }}>
+								<ChatContext.Provider value={chat as ChatAPI | undefined}>{children}</ChatContext.Provider>
+							</RoomToolboxContext.Provider>
 						</ModalContext.Provider>
 					</ActionManagerContext.Provider>
 				</VideoConfContext.Provider>
@@ -132,6 +137,18 @@ describe('useMessageBlockContextValue', () => {
 	});
 
 	describe('app blocks', () => {
+		it.each([
+			['the thread panel', { tmid: 'thread-id' }, 'thread-id'],
+			['the main room', {}, undefined],
+			['no chat', undefined, undefined],
+		])('should send the thread of the chat the click happened in: %s', async (_where, chat, tmid) => {
+			await renderContext({ chat })('app-id', 'action');
+
+			const [, interaction] = emitInteraction.mock.calls[0];
+			expect(interaction).toMatchObject({ rid: 'room-id', mid: 'message-id' });
+			expect(interaction.tmid).toBe(tmid);
+		});
+
 		it('should not treat an app action with a reserved name as a call history action', async () => {
 			await renderContext()('app-id', 'open-history');
 

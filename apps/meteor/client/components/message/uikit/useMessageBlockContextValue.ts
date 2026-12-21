@@ -15,6 +15,7 @@ import {
 import type { ContextType } from 'react';
 
 import { useUiKitActionManager } from '../../../hooks/uikit/useUiKitActionManager';
+import { useChat } from '../../../views/room/contexts/ChatContext';
 import { useVideoConfWarning } from '../../../views/room/contextualBar/VideoConference/hooks/useVideoConfWarning';
 import { useForwardToMentionedUsers } from './useForwardToMentionedUsers';
 
@@ -52,6 +53,9 @@ export const useMessageBlockContextValue = (rid: IRoom['_id'], mid: IMessage['_i
 	});
 
 	const actionManager = useUiKitActionManager();
+
+	// The thread whose panel holds the clicked block, not the thread the message belongs to: it is where the answer lands.
+	const tmid = useChat()?.tmid;
 
 	const { openTab } = useRoomToolbox();
 
@@ -94,6 +98,7 @@ export const useMessageBlockContextValue = (rid: IRoom['_id'], mid: IMessage['_i
 				},
 				rid,
 				mid,
+				...(tmid && { tmid }),
 			});
 		},
 		suggest: ({ appId, actionId, blockId, value }) =>
