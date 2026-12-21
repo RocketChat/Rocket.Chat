@@ -1,4 +1,10 @@
-import type { IMatrixRTCMembership, IUser, IVideoConference, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
+import type {
+	IMatrixRTCMembership,
+	IUser,
+	IVideoConference,
+	MatrixRTCMembershipClaim,
+	RocketChatRecordDeleted,
+} from '@rocket.chat/core-typings';
 import type { IMatrixRTCMembershipsModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
 import type { Collection, Db, DeleteResult, Document, FindCursor, IndexDescription, UpdateResult } from 'mongodb';
 
@@ -13,6 +19,8 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 		return [
 			{ key: { mrid: 1, slotId: 1, expiresAt: 1 } },
 			{ key: { callId: 1, uid: 1 } },
+			// One membership of this server's per user and conference, whichever instance announces it.
+			{ key: { callId: 1, uid: 1 }, name: 'callId_1_uid_1_local', unique: true, partialFilterExpression: { local: true } },
 			{ key: { expiresAt: 1 } },
 			{ key: { mrid: 1, local: 1 } },
 			{ key: { 'notification.eventId': 1 }, sparse: true },
@@ -20,7 +28,7 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 	}
 
 	findActiveBySession(mrid: string, slotId: string, now = new Date()): FindCursor<IMatrixRTCMembership> {
-		return this.find({ mrid, slotId, expiresAt: { $gt: now } });
+		return this.find({ mrid, slotId, expiresAt: { $gt: now }, pending: { $exists: false } });
 	}
 
 	findOneActiveRemoteBySession(mrid: string, slotId: string, now = new Date()): Promise<Pick<IMatrixRTCMembership, '_id'> | null> {
@@ -28,11 +36,84 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 	}
 
 	findActiveByCallId(callId: IVideoConference['_id'], now = new Date()): FindCursor<IMatrixRTCMembership> {
-		return this.find({ callId, expiresAt: { $gt: now } });
+		return this.find({ callId, expiresAt: { $gt: now }, pending: { $exists: false } });
 	}
 
 	findOneActiveLocal(callId: IVideoConference['_id'], uid: IUser['_id'], now = new Date()): Promise<IMatrixRTCMembership | null> {
-		return this.findOne({ callId, uid, local: true, expiresAt: { $gt: now } }, { sort: { joinedAt: -1 } });
+		return this.findOne(
+			{
+				callId,
+				uid,
+				local: true,
+				expiresAt: { $gt: now },
+				pending: { $exists: false },
+				$or: [{ leavingUntil: { $exists: false } }, { leavingUntil: { $gt: now } }],
+			},
+			{ sort: { joinedAt: -1 } },
+		);
+	}
+
+	claimLocal(claim: MatrixRTCMembershipClaim, now = new Date()): Promise<IMatrixRTCMembership | null> {
+		const { callId, uid } = claim;
+
+		return this.findOneAndUpdate(
+			{ callId, uid, local: true, $or: [{ expiresAt: { $lte: now } }, { leavingUntil: { $lte: now } }] },
+			{ $set: claim, $unset: { eventId: 1, hand: 1, notification: 1, refreshingUntil: 1, leavingUntil: 1 } },
+			{ upsert: true, returnDocument: 'after' },
+		);
+	}
+
+	async setAnnouncedById(
+		_id: IMatrixRTCMembership['_id'],
+		deviceId: IMatrixRTCMembership['deviceId'],
+		{ eventId, joinedAt, expiresAt }: Required<Pick<IMatrixRTCMembership, 'eventId' | 'joinedAt' | 'expiresAt'>>,
+	): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne(
+			{ _id, deviceId, pending: true },
+			{ $set: { eventId, joinedAt, expiresAt }, $unset: { pending: 1 } },
+		);
+		return modifiedCount > 0;
+	}
+
+	async removeByIdAndDeviceId(_id: IMatrixRTCMembership['_id'], deviceId: IMatrixRTCMembership['deviceId']): Promise<boolean> {
+		const { deletedCount } = await this.deleteOne({ _id, deviceId });
+		return deletedCount > 0;
+	}
+
+	async removeClaimById(_id: IMatrixRTCMembership['_id'], deviceId: IMatrixRTCMembership['deviceId']): Promise<boolean> {
+		const { deletedCount } = await this.deleteOne({ _id, deviceId, pending: true });
+		return deletedCount > 0;
+	}
+
+	async markLeavingById(
+		_id: IMatrixRTCMembership['_id'],
+		deviceId: IMatrixRTCMembership['deviceId'],
+		until: Date,
+		now = new Date(),
+	): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne(
+			{
+				_id,
+				deviceId,
+				pending: { $exists: false },
+				$or: [{ leavingUntil: { $exists: false } }, { leavingUntil: { $lte: now } }],
+			},
+			{ $set: { leavingUntil: until } },
+		);
+		return modifiedCount > 0;
+	}
+
+	async claimRefreshById(_id: IMatrixRTCMembership['_id'], eventId: string, until: Date, now = new Date()): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne(
+			{
+				_id,
+				eventId,
+				leavingUntil: { $exists: false },
+				$or: [{ refreshingUntil: { $exists: false } }, { refreshingUntil: { $lte: now } }],
+			},
+			{ $set: { refreshingUntil: until } },
+		);
+		return modifiedCount > 0;
 	}
 
 	findExpired(now = new Date()): FindCursor<IMatrixRTCMembership> {
@@ -51,11 +132,16 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 		return this.find({ callId, local: true });
 	}
 
-	updateAnnouncementById(
+	async updateAnnouncementById(
 		_id: IMatrixRTCMembership['_id'],
-		{ eventId, expiresAt }: Pick<IMatrixRTCMembership, 'eventId' | 'expiresAt'>,
-	): Promise<UpdateResult> {
-		return this.updateOne({ _id }, { $set: { eventId, expiresAt } });
+		deviceId: IMatrixRTCMembership['deviceId'],
+		{ eventId, expiresAt }: Required<Pick<IMatrixRTCMembership, 'eventId' | 'expiresAt'>>,
+	): Promise<boolean> {
+		const { matchedCount } = await this.updateOne(
+			{ _id, deviceId, leavingUntil: { $exists: false } },
+			{ $set: { eventId, expiresAt }, $unset: { refreshingUntil: 1 } },
+		);
+		return matchedCount > 0;
 	}
 
 	findRemoteByRoom(mrid: string): FindCursor<IMatrixRTCMembership> {
@@ -86,7 +172,7 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 	}
 
 	attachSessionToCall(mrid: string, slotId: string, callId: IVideoConference['_id'], now = new Date()): Promise<UpdateResult | Document> {
-		return this.updateMany({ mrid, slotId, callId: { $ne: callId }, expiresAt: { $gt: now } }, { $set: { callId } });
+		return this.updateMany({ mrid, slotId, local: false, callId: { $ne: callId }, expiresAt: { $gt: now } }, { $set: { callId } });
 	}
 
 	findOneRemoteByUserId<T extends Document = IMatrixRTCMembership, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -114,6 +200,29 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 
 	setHandById(_id: IMatrixRTCMembership['_id'], hand: IMatrixRTCMembership['hand'] | null): Promise<UpdateResult> {
 		return this.updateOne({ _id }, hand ? { $set: { hand } } : { $unset: { hand: 1 } });
+	}
+
+	async raiseHandById(
+		_id: IMatrixRTCMembership['_id'],
+		membershipEventId: string,
+		hand: NonNullable<IMatrixRTCMembership['hand']>,
+	): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne({ _id, eventId: membershipEventId, hand: { $exists: false } }, { $set: { hand } });
+		return modifiedCount > 0;
+	}
+
+	async moveHandById(
+		_id: IMatrixRTCMembership['_id'],
+		fromHandEventId: string,
+		hand: NonNullable<IMatrixRTCMembership['hand']>,
+	): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne({ _id, 'hand.eventId': fromHandEventId }, { $set: { hand } });
+		return modifiedCount > 0;
+	}
+
+	async lowerHandById(_id: IMatrixRTCMembership['_id'], handEventId: string): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne({ _id, 'hand.eventId': handEventId }, { $unset: { hand: 1 } });
+		return modifiedCount > 0;
 	}
 
 	findOneRemoteByHandEventId(mrid: string, eventId: string): Promise<IMatrixRTCMembership | null> {

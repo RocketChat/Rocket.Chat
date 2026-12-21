@@ -47,7 +47,25 @@ export interface IMatrixRTCMembership extends IRocketChatRecord {
 	joinedAt: Date;
 	/** Past this, the membership no longer counts, whether or not a leave ever arrives. */
 	expiresAt: Date;
+	/**
+	 * Claimed by a join of this server's that has yet to announce it: it does not count, and `expiresAt` is when the
+	 * claim lapses, presumed abandoned.
+	 */
+	pending?: true;
+	/** Some instance is announcing the membership again; others leave it to that one until then. */
+	refreshingUntil?: Date;
+	/**
+	 * Some instance is announcing that the member left: the membership still counts, and is never announced again, until
+	 * that leave is out or, presumed abandoned, until then.
+	 */
+	leavingUntil?: Date;
 }
+
+/** What a join of this server's claims for its user before announcing them, so that only one join announces them. */
+export type MatrixRTCMembershipClaim = Omit<
+	IMatrixRTCMembership,
+	'_id' | '_updatedAt' | 'eventId' | 'hand' | 'notification' | 'pending' | 'refreshingUntil' | 'leavingUntil'
+> & { local: true; pending: true };
 
 /** The key that tells one SFU of a federated call from another: its token service's address. */
 export const getMatrixRTCTransportKey = (transport: MatrixRTCLiveKitTransport): string => transport.serviceUrl;
