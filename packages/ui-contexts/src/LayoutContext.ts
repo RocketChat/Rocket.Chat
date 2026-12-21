@@ -14,6 +14,9 @@ export type LayoutContextValue = {
 	sidebar: {
 		overlayed: boolean;
 		setOverlayed: (value: boolean) => void;
+		/** Whether what is laid over the sidebar keeps the sidebar's narrowest width on wide screens. */
+		fixedWidth: boolean;
+		setFixedWidth: (value: boolean) => void;
 		isCollapsed: boolean;
 		shouldToggle: boolean;
 		toggle: () => void;
@@ -56,6 +59,8 @@ export const LayoutContext = createContext<LayoutContextValue>({
 	sidebar: {
 		overlayed: false,
 		setOverlayed: () => undefined,
+		fixedWidth: false,
+		setFixedWidth: () => undefined,
 		isCollapsed: false,
 		shouldToggle: false,
 		toggle: () => undefined,
