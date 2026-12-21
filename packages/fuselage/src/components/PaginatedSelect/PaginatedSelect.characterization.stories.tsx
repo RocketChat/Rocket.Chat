@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef, useState } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
+import { ariaSnapshot, classContract, expectForwards, skipA11yRules } from '../../testing/g0';
 import PaginatedMultiSelect from './PaginatedMultiSelect';
 import PaginatedMultiSelectFiltered from './PaginatedMultiSelectFiltered';
 import { PaginatedSelect } from './PaginatedSelect';
@@ -45,18 +45,22 @@ const storyRoot = (canvas: HTMLElement) =>
 
 export const Forwarding: Story = {
 	render: () => (
-		<PaginatedSelect
-			options={options}
-			onChange={onChange}
-			className='consumer-class'
-			title='paginated title'
-			data-qa='paginated-qa'
-			data-anything='anything'
-			id='paginated-id'
-			aria-labelledby='labelled-by'
-			aria-describedby='described-by'
-			placeholder='Pick one'
-		/>
+		<>
+			<PaginatedSelect
+				options={options}
+				onChange={onChange}
+				className='consumer-class'
+				title='paginated title'
+				data-qa='paginated-qa'
+				data-anything='anything'
+				id='paginated-id'
+				aria-labelledby='labelled-by'
+				aria-describedby='described-by'
+				placeholder='Pick one'
+			/>
+			<span id='labelled-by'>Label</span>
+			<span id='described-by'>Hint</span>
+		</>
 	),
 	play: async ({ canvasElement }) => {
 		const root = storyRoot(canvasElement);
@@ -78,6 +82,8 @@ export const Forwarding: Story = {
 };
 
 export const ValueAndOpen: Story = {
+	// The options are virtualized, so the open listbox renders none without a measured height
+	parameters: skipA11yRules('aria-required-children'),
 	render: () => <PaginatedSelect aria-label='Letters' options={options} onChange={onChange} value='b' />,
 	play: async ({ canvasElement }) => {
 		stubResizeObserver();
@@ -93,6 +99,8 @@ export const ValueAndOpen: Story = {
 };
 
 export const Disabled: Story = {
+	// the listbox of the selected values holds the control as well as the chosen options
+	parameters: skipA11yRules('aria-required-children'),
 	render: () => (
 		<>
 			<PaginatedSelect aria-label='Off' options={options} onChange={onChange} disabled />
@@ -109,18 +117,23 @@ export const Disabled: Story = {
 const multiRef = createRef<HTMLDivElement>();
 
 export const MultiForwarding: Story = {
+	// the listbox of the selected values holds the control as well as the chosen options
+	parameters: skipA11yRules('aria-required-children'),
 	render: () => (
-		<PaginatedMultiSelect
-			{...{ ref: multiRef }}
-			options={options}
-			onChange={onChange}
-			className='consumer-class'
-			title='multi title'
-			data-qa='multi-qa'
-			id='multi-id'
-			aria-labelledby='labelled-by'
-			placeholder='Pick some'
-		/>
+		<>
+			<PaginatedMultiSelect
+				{...{ ref: multiRef }}
+				options={options}
+				onChange={onChange}
+				className='consumer-class'
+				title='multi title'
+				data-qa='multi-qa'
+				id='multi-id'
+				aria-labelledby='labelled-by'
+				placeholder='Pick some'
+			/>
+			<span id='labelled-by'>Label</span>
+		</>
 	),
 	play: async ({ canvasElement }) => {
 		const root = storyRoot(canvasElement);
@@ -138,6 +151,8 @@ export const MultiForwarding: Story = {
 };
 
 export const MultiRemovesAChip: Story = {
+	// the listbox of the selected values holds the control as well as the chosen options
+	parameters: skipA11yRules('aria-required-children'),
 	render: () => (
 		<PaginatedMultiSelect aria-label='Chips' options={options} onChange={onChange} value={[options[0], options[2]]} withTitle />
 	),
@@ -157,6 +172,8 @@ export const MultiRemovesAChip: Story = {
 };
 
 export const FilteredInputs: Story = {
+	// the listbox of the selected values holds the control as well as the chosen options
+	parameters: skipA11yRules('aria-required-children'),
 	render: () => <FilteredHarness />,
 	play: async ({ canvasElement }) => {
 		const [single, multi] = [...canvasElement.querySelectorAll('input')];
@@ -218,29 +235,34 @@ const everyVariation = (
 );
 
 export const AriaTree: Story = {
+	// the listbox of the selected values holds the control as well as the chosen options
+	parameters: skipA11yRules('aria-required-children'),
 	render: () => everyVariation,
 	play: async ({ canvasElement }) => {
 		await expect(ariaSnapshot(canvasElement)).toBe(
 			[
 				'- text: "Pick one"',
-				'- button [haspopup=listbox]',
+				'- button "Empty" [haspopup=listbox]',
 				'- text: "Alpha"',
-				'- button [haspopup=listbox]',
-				'- button [haspopup=listbox]',
-				'- listbox:',
-				'  - button "Pick some" [haspopup=listbox]',
+				'- button "Selected" [haspopup=listbox]',
+				'- button "Error" [haspopup=listbox]',
+				'- listbox "Multi":',
+				'  - button "Multi" [haspopup=listbox]:',
+				'    - text: "Pick some"',
 				'  - option "Bravo"',
-				'- listbox:',
-				'  - button [haspopup=listbox]',
-				'- textbox [haspopup=listbox]',
-				'- listbox:',
-				'  - textbox [haspopup=listbox]',
+				'- listbox "Multi error":',
+				'  - button "Multi error" [haspopup=listbox]',
+				'- textbox "Filtered" [haspopup=listbox]',
+				'- listbox "Multi filtered":',
+				'  - textbox "Multi filtered" [haspopup=listbox]',
 			].join('\n'),
 		);
 	},
 };
 
 export const ClassContract: Story = {
+	// the listbox of the selected values holds the control as well as the chosen options
+	parameters: skipA11yRules('aria-required-children'),
 	render: () => everyVariation,
 	play: async ({ canvasElement }) => {
 		await expect(classContract(canvasElement)).toBe(

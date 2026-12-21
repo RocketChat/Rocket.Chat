@@ -56,17 +56,19 @@ const onPointerEnter = fn();
 // The props RoomListCollapser puts on the group: the role of an older list, the toggle handlers and the label
 export const RootForwarding: Story = {
 	render: () => (
-		<SidebarCollapseGroup
-			{...attributes('group')}
-			ref={panelRef}
-			role='listitem'
-			title='Favorites'
-			defaultExpanded
-			{...rootHandlers}
-			onPointerEnter={onPointerEnter}
-		>
-			{row('general')}
-		</SidebarCollapseGroup>
+		<div role='list'>
+			<SidebarCollapseGroup
+				{...attributes('group')}
+				ref={panelRef}
+				role='listitem'
+				title='Favorites'
+				defaultExpanded
+				{...rootHandlers}
+				onPointerEnter={onPointerEnter}
+			>
+				{row('general')}
+			</SidebarCollapseGroup>
+		</div>
 	),
 	play: async ({ canvasElement }) => {
 		const root = canvasElement.querySelector('#group-id') as HTMLElement;
