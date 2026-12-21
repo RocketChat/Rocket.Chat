@@ -39,8 +39,8 @@ describe('MessagesRaw.findForUpdatesFromCursor', () => {
 		model.findForUpdatesFromCursor('room', { at, id: 'm1', before: true });
 
 		expect(find.mock.calls.map(([filter]) => filter)).toEqual([
-			{ rid: 'room', _hidden: { $ne: true }, $or: [{ _updatedAt: { $gt: at } }, { _updatedAt: at, _id: { $gt: 'm1' } }] },
-			{ rid: 'room', _hidden: { $ne: true }, $or: [{ _updatedAt: { $lt: at } }, { _updatedAt: at, _id: { $lt: 'm1' } }] },
+			{ rid: 'room', _hidden: { $ne: true }, _updatedAt: { $gte: at }, $nor: [{ _updatedAt: at, _id: { $lte: 'm1' } }] },
+			{ rid: 'room', _hidden: { $ne: true }, _updatedAt: { $lte: at }, $nor: [{ _updatedAt: at, _id: { $gte: 'm1' } }] },
 		]);
 	});
 });
@@ -54,7 +54,7 @@ describe('MessagesRaw.trashFindDeletedFromCursor', () => {
 
 		expect(trashFind.mock.calls.map(([filter]) => filter)).toEqual([
 			{ rid: 'room', _deletedAt: { $lt: at } },
-			{ rid: 'room', $or: [{ _deletedAt: { $gt: at } }, { _deletedAt: at, _id: { $gt: 'm1' } }] },
+			{ rid: 'room', _deletedAt: { $gte: at }, $nor: [{ _deletedAt: at, _id: { $lte: 'm1' } }] },
 		]);
 	});
 });

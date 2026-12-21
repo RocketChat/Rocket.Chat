@@ -39,10 +39,10 @@ import type {
 import { readSecondaryPreferred } from '../readSecondaryPreferred';
 import { BaseRaw, type TrashStore } from './BaseRaw';
 
+/** Selects the records past the cursor with one range on the time: an `$or` of the two cases reads the index of the room twice. */
 const pastCursor = (field: '_updatedAt' | '_deletedAt', { at, id, before }: MessagesPageCursor) => {
-	const operator = before ? '$lt' : '$gt';
-	if (id === undefined) return { [field]: { [operator]: at } };
-	return { $or: [{ [field]: { [operator]: at } }, { [field]: at, _id: { [operator]: id } }] };
+	if (id === undefined) return { [field]: { [before ? '$lt' : '$gt']: at } };
+	return { [field]: { [before ? '$lte' : '$gte']: at }, $nor: [{ [field]: at, _id: { [before ? '$gte' : '$lte']: id } }] };
 };
 
 export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
