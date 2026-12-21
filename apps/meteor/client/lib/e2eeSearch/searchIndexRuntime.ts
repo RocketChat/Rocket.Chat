@@ -212,6 +212,8 @@ export type SearchIndexRuntime = {
 	onReconnect(): void;
 	/** Saves the time up to which the index is caught up, after the connection to the server dropped. */
 	onDisconnect(): void;
+	/** Catches up the room when the removal of messages that were deleted live failed: the catch-up reads the deletes again. */
+	followLiveDelete(rid: string, removal: Promise<void>): Promise<void>;
 	/** Catches up the room before the next backfill page, and moves its backfill first. */
 	requestRoomCatchUp(rid: string): void;
 	/** Catches up the rooms whose activity moved, after the user's subscriptions changed. */
@@ -547,6 +549,7 @@ export const createSearchIndexRuntime = ({
 			saveConnectedTime(0);
 			connected = false;
 		},
+		followLiveDelete: (rid, removal) => removal.catch(() => scheduler?.requestCatchUpBetweenBackfill([rid])),
 		requestRoomCatchUp(rid) {
 			scheduler?.resumeAfterFull();
 			scheduler?.requestCatchUp([rid]);

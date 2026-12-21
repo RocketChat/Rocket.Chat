@@ -995,6 +995,26 @@ describe('createSearchIndexScheduler', () => {
 			scheduler.stop();
 		});
 
+		it('catches up again only the room that is asked for, and is not caught up before that', async () => {
+			const { scheduler, server, backend, requests, indexed } = await setup({ rooms: twoRooms, messagesPerRoom: 5 });
+			for (const { rid } of twoRooms) await backend.setRoomState(rid, { lastUpdate: NOW - 200 * HOUR, backfillDone: true });
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(30_000);
+			expect(scheduler.isCaughtUp()).toBe(true);
+			expect(indexed.has('recent-m0')).toBe(true);
+
+			const sent = requests.length;
+			server.remove('recent-m0');
+			scheduler.requestCatchUpBetweenBackfill(['recent']);
+			expect(scheduler.isCaughtUp()).toBe(false);
+			await jest.advanceTimersByTimeAsync(30_000);
+
+			expect(scheduler.isCaughtUp()).toBe(true);
+			expect(indexed.has('recent-m0')).toBe(false);
+			expect(requests.slice(sent).map(({ params }) => params.roomId)).toEqual(['recent', 'recent']);
+			await scheduler.stop();
+		});
+
 		it('is caught up when the other rooms are, after an error skipped the catch-up of a room, and names that room', async () => {
 			const { scheduler, backend, failures } = await setup({ rooms: twoRooms });
 			for (const { rid } of twoRooms) await backend.setRoomState(rid, { lastUpdate: NOW - HOUR, backfillDone: true });

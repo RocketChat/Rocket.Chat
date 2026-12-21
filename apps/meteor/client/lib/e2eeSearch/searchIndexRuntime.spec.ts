@@ -818,6 +818,16 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 		expect(runtime.getSearchableBackend()).toBeUndefined();
 	});
 
+	it('catches up a room whose live delete failed, and no other delete', async () => {
+		const { runtime, scheduler } = await setup(NOW - DAY);
+
+		await runtime.followLiveDelete('r1', Promise.resolve());
+		expect(scheduler.requestCatchUpBetweenBackfill).not.toHaveBeenCalled();
+
+		await runtime.followLiveDelete('r1', Promise.reject(new Error('index busy')));
+		expect(scheduler.requestCatchUpBetweenBackfill).toHaveBeenCalledWith(['r1']);
+	});
+
 	it('gives the local search the index once its out-of-date rooms are emptied, or at once when it is recent', async () => {
 		expect((await setup(undefined)).runtime.getSearchableBackend()).toBeDefined();
 		expect((await setup(NOW - DAY)).runtime.getSearchableBackend()).toBeDefined();

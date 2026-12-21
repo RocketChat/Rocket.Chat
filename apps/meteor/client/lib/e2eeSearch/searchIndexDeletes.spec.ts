@@ -32,7 +32,7 @@ describe('applyDeleteMessageBulkToSearchIndex', () => {
 
 		await applyDeleteMessageBulkToSearchIndex({ rid: 'room1', ids: ['m1', 'm2'] }, { writer, findMessage: () => undefined });
 
-		expect(writer.remove).toHaveBeenCalledWith(['m1', 'm2']);
+		expect(writer.remove).toHaveBeenCalledWith(['m1', 'm2'], { throwOnError: true });
 	});
 
 	it('removes the messages that show a deleted status (moderation)', async () => {
@@ -43,7 +43,7 @@ describe('applyDeleteMessageBulkToSearchIndex', () => {
 			{ writer, findMessage: () => decrypted('m1') },
 		);
 
-		expect(writer.remove).toHaveBeenCalledWith(['m1']);
+		expect(writer.remove).toHaveBeenCalledWith(['m1'], { throwOnError: true });
 		expect(writer.index).not.toHaveBeenCalled();
 	});
 

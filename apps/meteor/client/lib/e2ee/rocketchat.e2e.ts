@@ -1135,15 +1135,18 @@ export const e2eSearchIndexWriter = createSearchIndexWriter({
 
 roomMessageDeletes.on('deleteMessage', ({ _id, rid }) => {
 	if (!getChosenRids().has(rid)) return;
-	void e2eSearchIndexWriter.remove([_id]);
+	void e2eSearchIndexRuntime.followLiveDelete(rid, e2eSearchIndexWriter.remove([_id], { throwOnError: true }));
 });
 
 roomMessageDeletes.on('deleteMessageBulk', (event) => {
 	if (!getChosenRids().has(event.rid)) return;
-	void applyDeleteMessageBulkToSearchIndex(event, {
-		writer: e2eSearchIndexWriter,
-		findMessage: (id) => Messages.state.get(id),
-	});
+	void e2eSearchIndexRuntime.followLiveDelete(
+		event.rid,
+		applyDeleteMessageBulkToSearchIndex(event, {
+			writer: e2eSearchIndexWriter,
+			findMessage: (id) => Messages.state.get(id),
+		}),
+	);
 });
 
 /** The chosen rooms that the user still has a subscription to. */
@@ -1165,9 +1168,13 @@ const searchIndexDeleteStreams = createSearchIndexDeleteStreams({
 		];
 		return () => streams.forEach((stream) => stream.stop());
 	},
-	onDelete: ({ _id }) => void e2eSearchIndexWriter.remove([_id]),
+	onDelete: ({ _id, rid }) => void e2eSearchIndexRuntime.followLiveDelete(rid, e2eSearchIndexWriter.remove([_id], { throwOnError: true })),
 	// A room with no open stream has no current copy of its messages: a message that lost its files leaves the index until a sync.
-	onDeleteBulk: (event) => void applyDeleteMessageBulkToSearchIndex(event, { writer: e2eSearchIndexWriter, findMessage: () => undefined }),
+	onDeleteBulk: (event) =>
+		void e2eSearchIndexRuntime.followLiveDelete(
+			event.rid,
+			applyDeleteMessageBulkToSearchIndex(event, { writer: e2eSearchIndexWriter, findMessage: () => undefined }),
+		),
 });
 
 /** Follows the deletes of the indexed rooms with no open room stream, while the index is open. */
