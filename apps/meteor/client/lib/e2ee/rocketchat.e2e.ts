@@ -1189,6 +1189,7 @@ export const e2eSearchIndexRuntime = createSearchIndexRuntime({
 	syncTime: createSearchIndexSyncTimeStore(e2eSearchIndexNamespace, getE2EUserId),
 	// The rooms with an open room stream get their deletes from it: the delete streams follow the other rooms.
 	deletesAreLive: () => searchIndexDeleteStreams.followsAll(),
+	onCatchUpStart: () => searchIndexDeleteStreams.noteCatchUpStart(),
 	writer: e2eSearchIndexWriter,
 	syncMessages: createSyncMessagesFetcher({
 		baseUrl: baseURI.replace(/\/$/, ''),

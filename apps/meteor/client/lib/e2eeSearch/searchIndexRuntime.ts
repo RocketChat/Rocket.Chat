@@ -190,8 +190,10 @@ type SearchIndexRuntimeOptions = {
 	onError?: (error: unknown) => void;
 	/** The time of the last full catch-up. An old or unknown time makes the next open index the rooms again. */
 	syncTime?: SearchIndexSyncTime;
-	/** Whether every indexed room gets its deletes live while connected. Only then does connected time count as caught up. */
+	/** Whether every indexed room got its deletes live since `onCatchUpStart`. Only then does connected time count as caught up. */
 	deletesAreLive?: () => boolean;
+	/** A catch-up of every room starts, which also reads the deletes that were missed before it. */
+	onCatchUpStart?: () => void;
 	now?: () => number;
 	/** Builds the crawler and its scheduler for an open index. Specs replace it. */
 	createScheduler?: (backend: ISearchIndexBackend) => SearchIndexScheduler;
@@ -248,6 +250,7 @@ export const createSearchIndexRuntime = ({
 	onError = () => undefined,
 	syncTime,
 	deletesAreLive = () => false,
+	onCatchUpStart = () => undefined,
 	now = () => Date.now(),
 	createScheduler,
 }: SearchIndexRuntimeOptions): SearchIndexRuntime => {
@@ -335,6 +338,11 @@ export const createSearchIndexRuntime = ({
 		saveCatchUp(now(), current.getSkippedRooms());
 	};
 
+	const beginCatchUp = () => {
+		catchUpStartedAt = now();
+		onCatchUpStart();
+	};
+
 	const startScheduler = (built: SearchIndexScheduler, { recordSync }: { recordSync: boolean }) => {
 		if (scheduler !== built || !backend) return;
 		let started = built;
@@ -345,7 +353,7 @@ export const createSearchIndexRuntime = ({
 		}
 		startedScheduler = started;
 		recordsSync = recordSync;
-		if (recordSync) catchUpStartedAt = now();
+		if (recordSync) beginCatchUp();
 		started.start();
 	};
 
@@ -532,7 +540,7 @@ export const createSearchIndexRuntime = ({
 				restarting = restarting.then(() => reindexAfterReconnect(opened)).catch(onError);
 				return;
 			}
-			if (recordsSync && catchUpStartedAt === undefined) catchUpStartedAt = now();
+			if (recordsSync && catchUpStartedAt === undefined) beginCatchUp();
 			scheduler.requestCatchUpBetweenBackfill();
 		},
 		onDisconnect: () => {

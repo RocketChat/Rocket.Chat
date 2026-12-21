@@ -18,8 +18,10 @@ export type SearchIndexDeleteStreams = {
 	 * starts the streams of the first new rooms while there is room.
 	 */
 	sync(rids: ReadonlySet<string>): void;
-	/** True when the last `sync` follows every room of its set: no room is left out by the most rooms. */
+	/** True when each `sync` since the start of the last catch-up follows every room of its set: no room missed a delete. */
 	followsAll(): boolean;
+	/** A catch-up of every room starts: it reads the deletes that a room left out by the most rooms missed before. */
+	noteCatchUpStart(): void;
 };
 
 /**
@@ -33,7 +35,9 @@ export const createSearchIndexDeleteStreams = ({
 	maxRooms = Infinity,
 }: SearchIndexDeleteStreamsOptions): SearchIndexDeleteStreams => {
 	const streams = new Map<string, () => void>();
+	let rooms: ReadonlySet<string> = new Set();
 	let followsAll = true;
+	const followsRooms = () => [...rooms].every((rid) => streams.has(rid));
 	return {
 		sync(rids) {
 			for (const [rid, stop] of streams) {
@@ -46,8 +50,12 @@ export const createSearchIndexDeleteStreams = ({
 				if (streams.size >= maxRooms) break;
 				if (!streams.has(rid)) streams.set(rid, subscribe(rid, { onDelete, onDeleteBulk }));
 			}
-			followsAll = [...rids].every((rid) => streams.has(rid));
+			rooms = rids;
+			followsAll &&= followsRooms();
 		},
 		followsAll: () => followsAll,
+		noteCatchUpStart() {
+			followsAll = followsRooms();
+		},
 	};
 };

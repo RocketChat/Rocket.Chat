@@ -267,6 +267,10 @@ unknown for an index with rows, the runtime empties every room before the backfi
 between does not stay searchable. A skipped room was not caught up, so its time is not saved. A time in the future came
 from a clock that was ahead, so the real age is unknown and the index is emptied.
 
+While the client is connected and caught up, the runtime also moves this time forward, because the delete streams remove
+deleted messages live. It stops when a chosen room gets no delete stream (more than 50 rooms), and starts again only
+after the next catch-up of every room: a stream that comes back does not send the deletes that the room missed.
+
 **Lost rows.** A `lost` event starts a new crawler and scheduler. They read the room states again and catch up every
 room. The room of the last request starts over, because its page can have saved its position after the loss.
 

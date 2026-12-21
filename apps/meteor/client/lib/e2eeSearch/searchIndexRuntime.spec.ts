@@ -3,6 +3,7 @@ import type { E2EESearchIndexEvent, ISearchIndexBackend } from '@rocket.chat/des
 
 import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
 import { createSyncMessagesServerMock } from '../../../tests/mocks/client/syncMessagesServerMock';
+import { createSearchIndexDeleteStreams } from './searchIndexDeleteStreams';
 import {
 	backfillMonthsToMaxAgeMs,
 	createSearchIndexRuntime,
@@ -507,7 +508,13 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 			failRemove = false,
 			skippedRooms = {},
 			deletesAreLive = () => true,
-		}: { failRemove?: boolean; skippedRooms?: Record<string, number>; deletesAreLive?: () => boolean } = {},
+			onCatchUpStart,
+		}: {
+			failRemove?: boolean;
+			skippedRooms?: Record<string, number>;
+			deletesAreLive?: () => boolean;
+			onCatchUpStart?: () => void;
+		} = {},
 	) => {
 		const backend = createFakeSearchIndexBackend();
 		await backend.open({ userId: 'u1' });
@@ -540,6 +547,7 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 			getRooms: () => [{ rid: 'r1', lastActivityAt: NOW - DAY }],
 			syncTime,
 			deletesAreLive,
+			onCatchUpStart,
 			now: () => clock,
 			onError,
 			createScheduler: () => {
@@ -763,6 +771,34 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 		runtime.onDisconnect();
 
 		expect(saved).toEqual([NOW]);
+	});
+
+	it('does not advance the catch-up time after some room got no live deletes for a while, until the next catch-up of every room', async () => {
+		const streams = createSearchIndexDeleteStreams({
+			maxRooms: 1,
+			subscribe: () => () => undefined,
+			onDelete: jest.fn(),
+			onDeleteBulk: jest.fn(),
+		});
+		const { runtime, setNow, saved, reportDone } = await setup(NOW - DAY, {
+			deletesAreLive: () => streams.followsAll(),
+			onCatchUpStart: () => streams.noteCatchUpStart(),
+		});
+		reportDone();
+		// The user closes r2 while the only stream follows r1, then opens r1.
+		streams.sync(new Set(['r1', 'r2']));
+		streams.sync(new Set(['r2']));
+
+		setNow(NOW + DAY);
+		reportDone();
+		runtime.onDisconnect();
+		expect(saved).toEqual([NOW]);
+
+		runtime.onReconnect();
+		reportDone();
+		setNow(NOW + 2 * DAY);
+		reportDone();
+		expect(saved).toEqual([NOW, NOW + DAY, NOW + 2 * DAY]);
 	});
 
 	it('keeps the own time of a skipped room while the connected time advances', async () => {
