@@ -40,7 +40,7 @@ const RegisterUsername = () => {
 	const customLogo = useAssetWithDarkModePath('logo');
 	const customBackground = useAssetWithDarkModePath('background');
 	const dispatchToastMessage = useToastMessageDispatch();
-	const customFields = useAccountsCustomFields();
+	const customFieldsMetadata = useAccountsCustomFields();
 
 	if (!uid) {
 		throw new Error('Invalid user');
@@ -130,7 +130,7 @@ const RegisterUsername = () => {
 						</FieldGroup>
 					)}
 					{isLoading && t('Loading_suggestion')}
-					<CustomFieldsForm formName='customFields' formControl={control} metadata={customFields} />
+					<CustomFieldsForm formName='customFields' formControl={control} metadata={customFieldsMetadata} />
 				</FormContainer>
 				<FormFooter>
 					<ButtonGroup stretch vertical>
