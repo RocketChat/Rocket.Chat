@@ -11,7 +11,9 @@ export type ActionsBlockProps = BlockProps<UiKit.ActionsBlock>;
 const ActionsBlock = ({ className, block, surfaceRenderer }: ActionsBlockProps) => {
 	const surfaceType = useSurfaceType();
 
-	const [showMoreVisible, setShowMoreVisible] = useState(() => block.elements.length > 5 && surfaceType !== 'banner');
+	const [showMoreVisible, setShowMoreVisible] = useState(
+		() => block.elements.length > 5 && surfaceType !== 'banner' && surfaceType !== 'attachment',
+	);
 
 	const handleShowMoreClick = useCallback(() => {
 		setShowMoreVisible(false);

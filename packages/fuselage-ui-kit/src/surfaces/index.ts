@@ -1,3 +1,4 @@
+import AttachmentSurface from './AttachmentSurface';
 import BannerSurface from './BannerSurface';
 import { BannerSurfaceRenderer } from './BannerSurfaceRenderer';
 import ContextualBarSurface from './ContextualBarSurface';
@@ -14,6 +15,8 @@ export const modalParser = new ModalSurfaceRenderer();
 export const contextualBarParser = new ContextualBarSurfaceRenderer();
 
 export const UiKitBanner = createSurfaceRenderer(BannerSurface, bannerParser);
+/** Blocks inside a part of a message, such as an attachment: the message's rendering without its own spacing and width. */
+export const UiKitAttachment = createSurfaceRenderer(AttachmentSurface, messageParser);
 export const UiKitModal = createSurfaceRenderer(ModalSurface, modalParser);
 export const UiKitContextualBar = createSurfaceRenderer(ContextualBarSurface, contextualBarParser);
 
