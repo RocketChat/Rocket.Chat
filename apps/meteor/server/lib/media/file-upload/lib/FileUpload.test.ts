@@ -533,5 +533,17 @@ describe('FileUpload', () => {
 			expect(res.statusCode).to.equal(500);
 			expect(systemLoggerStub.error.calledOnce).to.be.true;
 		});
+
+		it('should cut the transfer when the storage connection breaks after the headers were sent', () => {
+			const storageRequest = createStorageRequest();
+			const res = Object.assign(new PassThrough(), { setHeader: sinon.stub(), headersSent: true });
+
+			FileUpload.proxyFile('audio.mp3', fileUrl, false, { get: sinon.stub().returns(storageRequest) }, { headers: {} } as any, res);
+			res.setHeader.resetHistory();
+			storageRequest.emit('error', new Error('read ECONNRESET'));
+
+			expect(res.destroyed).to.be.true;
+			expect(res.setHeader.called).to.be.false;
+		});
 	});
 });

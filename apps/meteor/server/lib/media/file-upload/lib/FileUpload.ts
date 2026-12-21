@@ -738,6 +738,12 @@ export const FileUpload = {
 
 			SystemLogger.error({ msg: 'Error proxying a file from the storage', err });
 
+			// the status already went out, so dropping the connection is the only way to tell the client the transfer failed
+			if (res.headersSent) {
+				res.destroy();
+				return;
+			}
+
 			res.setHeader('content-length', 0);
 			res.writeHead(500);
 			res.end();
