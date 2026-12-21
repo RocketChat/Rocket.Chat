@@ -22,6 +22,7 @@ import type {
 	ITeamStats,
 	AtLeast,
 } from '@rocket.chat/core-typings';
+import { Logger } from '@rocket.chat/logger';
 import type { InsertionModel } from '@rocket.chat/model-typings';
 import { Team, Rooms, Subscriptions, Users, TeamMember } from '@rocket.chat/models';
 import { escapeRegExp } from '@rocket.chat/tools';
@@ -39,6 +40,8 @@ import { assertAbacRoomStaysPrivate, saveRoomType } from '../../lib/rooms/settin
 import { omitStatusVisibilityConfig } from '../../lib/statusVisibility/redactStatus';
 import { checkUsernameAvailability } from '../../lib/users/checkUsernameAvailability';
 import { settings } from '../../settings';
+
+const logger = new Logger('TeamService');
 
 const isAbacError = (error: unknown): boolean => {
 	if (isClientSafeError(error)) {
@@ -1037,7 +1040,13 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 			const joinable = await filterDefaultChannelsForUser(defaultRooms, user, { audit: false });
 
 			// at this point, users are already part of the team so we won't check for membership
-			await Promise.all(joinable.map((room) => addUserToRoom(room._id, user, inviter, { skipSystemMessage: false })));
+			await Promise.all(
+				joinable.map((room) =>
+					addUserToRoom(room._id, user, inviter, { skipSystemMessage: false }).catch((err) => {
+						logger.error({ msg: 'Could not add the user to a default room of the team', teamId, roomId: room._id, userId: user._id, err });
+					}),
+				),
+			);
 		}
 	}
 
