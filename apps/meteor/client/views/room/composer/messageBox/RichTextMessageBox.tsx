@@ -26,6 +26,7 @@ import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
 import { useAutoLinkDomains } from '../../MessageList/hooks/useAutoLinkDomains';
 import { getComposerPopupListboxId, useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
 import { useEnablePopupPreview } from '../hooks/useEnablePopupPreview';
+import { useApplyLateDraft } from './hooks/useApplyLateDraft';
 import { useComposerHistory } from './hooks/useComposerHistory';
 import { useDraft } from './hooks/useDraft';
 import { useMessageBoxAutoFocus } from './hooks/useMessageBoxAutoFocus';
@@ -146,12 +147,14 @@ const RichTextMessageBox = ({
 	const messageComposerRef = useRef<HTMLElement>(null);
 
 	const subscription = useRoomSubscription();
-	const { initialValue, persistLocal, flushDraft, discardDraft } = useDraft(
+	const { initialValue, lateDraft, persistLocal, flushDraft, discardDraft } = useDraft(
 		room._id,
 		tmid ? subscription?.threadDrafts?.[tmid] : subscription?.draft,
 		tmid,
 		threadExists,
+		subscription?.hadDraft === true,
 	);
+	useApplyLateDraft(chat, initialValue, lateDraft);
 
 	// Get parse options and pass it as prop to the RichTextComposer API
 	// Colors and KaTeX are intentionally left out: gazzodown-alt has no renderer for those nodes,
