@@ -574,6 +574,56 @@ describe('processRoomAbandonment', () => {
 			const result = await getSecondsSinceLastAgentResponse(room, agentLastMessage);
 			expect(result).to.be.equal(2100);
 		});
+		it('should not count negative time when the agent last message was sent after BH ended on the first day', async () => {
+			settingsStub.withArgs('Livechat_enable_business_hours').returns(true);
+			const room = {
+				closedAt: new Date('2024-01-02T12:00:00Z'),
+			};
+			const agentLastMessage = {
+				ts: new Date('2024-01-01T12:00:00Z'),
+			};
+			businessHourManagerMock.getBusinessHour.resolves({
+				workHours: [
+					{
+						day: 'Monday',
+						start: { utc: { dayOfWeek: 'Monday', time: '10:00' } },
+						finish: { utc: { dayOfWeek: 'Monday', time: '11:00' } },
+						open: true,
+					},
+					{
+						day: 'Tuesday',
+						start: { utc: { dayOfWeek: 'Tuesday', time: '10:00' } },
+						finish: { utc: { dayOfWeek: 'Tuesday', time: '11:00' } },
+						open: true,
+					},
+				],
+			});
+
+			const result = await getSecondsSinceLastAgentResponse(room, agentLastMessage);
+			expect(result).to.be.equal(3600);
+		});
+		it('should return 0 when the room was closed before BH started', async () => {
+			settingsStub.withArgs('Livechat_enable_business_hours').returns(true);
+			const room = {
+				closedAt: new Date('2024-01-01T09:00:00Z'),
+			};
+			const agentLastMessage = {
+				ts: new Date('2024-01-01T00:00:00Z'),
+			};
+			businessHourManagerMock.getBusinessHour.resolves({
+				workHours: [
+					{
+						day: 'Monday',
+						start: { utc: { dayOfWeek: 'Monday', time: '10:00' } },
+						finish: { utc: { dayOfWeek: 'Monday', time: '11:00' } },
+						open: true,
+					},
+				],
+			});
+
+			const result = await getSecondsSinceLastAgentResponse(room, agentLastMessage);
+			expect(result).to.be.equal(0);
+		});
 	});
 	describe('onCloseRoom', () => {
 		beforeEach(() => {

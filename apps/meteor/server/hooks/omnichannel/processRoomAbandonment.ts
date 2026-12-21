@@ -88,12 +88,20 @@ export const getSecondsSinceLastAgentResponse = async (room: IOmnichannelRoom, a
 		}
 
 		// 2: Room was inactive before start but was closed before end of BH, we add the inactive time
-		if (startOfInactivity.isBefore(todayStartOfficeHours) && endOfConversation.isBefore(todayEndOfficeHours)) {
+		if (
+			startOfInactivity.isBefore(todayStartOfficeHours) &&
+			endOfConversation.isAfter(todayStartOfficeHours) &&
+			endOfConversation.isBefore(todayEndOfficeHours)
+		) {
 			totalSeconds += endOfConversation.diff(todayStartOfficeHours, 'seconds');
 		}
 
 		// 3: Room was inactive after start and ended after end of BH, we add the inactive time
-		if (startOfInactivity.isAfter(todayStartOfficeHours) && endOfConversation.isAfter(todayEndOfficeHours)) {
+		if (
+			startOfInactivity.isAfter(todayStartOfficeHours) &&
+			startOfInactivity.isBefore(todayEndOfficeHours) &&
+			endOfConversation.isAfter(todayEndOfficeHours)
+		) {
 			totalSeconds += todayEndOfficeHours.diff(startOfInactivity, 'seconds');
 		}
 
