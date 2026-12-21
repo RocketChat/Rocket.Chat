@@ -3,10 +3,14 @@ import type { IUIKitInteraction } from '@rocket.chat/apps-engine/definition/uiki
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 import { UiInteractionBridge as AppsEngineUiInteractionBridge } from '@rocket.chat/apps/dist/server/bridges/UiInteractionBridge';
 import { api } from '@rocket.chat/core-services';
+import { Logger } from '@rocket.chat/logger';
 import type * as UiKit from '@rocket.chat/ui-kit';
 
+import { isComposerInteraction } from '../../../lib/uikit/composerInteractions';
 import { recordInteractionView } from '../../../lib/uikit/recordedViews';
 import { reportInvalidInteractionBlocks } from '../../../lib/uikit/reportInvalidBlocks';
+
+const logger = new Logger('UiKit');
 
 export class UiInteractionBridge extends AppsEngineUiInteractionBridge {
 	constructor(private readonly orch: IAppServerOrchestrator) {
@@ -20,6 +24,11 @@ export class UiInteractionBridge extends AppsEngineUiInteractionBridge {
 
 		if (!app) {
 			throw new Error('Invalid app provided');
+		}
+
+		if (isComposerInteraction(interaction)) {
+			logger.warn({ msg: 'UiKit composer interaction dropped', reason: 'pushed without an interaction to answer', appId, userId: user.id });
+			return;
 		}
 
 		if (reportInvalidInteractionBlocks(interaction, { where: 'ui interaction push', appId, userId: user.id })) {
