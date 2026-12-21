@@ -221,7 +221,8 @@ const livechatSmsIncomingEndpoints = API.v1.post(
 
 			try {
 				const uploadedFile = await getUploadFile(details, smsUrl);
-				file = { _id: uploadedFile._id, name: uploadedFile.name || 'file', type: uploadedFile.type };
+				const name = uploadedFile.name || 'file';
+				file = { _id: uploadedFile._id, name, type: uploadedFile.type, format: getFileExtension(name), size: uploadedFile.size };
 				const fileUrl = FileUpload.getPath(`${file._id}/${encodeURI(file.name || 'file')}`);
 
 				const fileType = file.type as string;
@@ -287,14 +288,6 @@ const livechatSmsIncomingEndpoints = API.v1.post(
 					title: 'Attachment upload failed',
 					type: 'file',
 					description: 'An attachment was received, but upload to server failed',
-					fields: [
-						{
-							title: 'User upload failed',
-							value: 'An attachment was received, but upload to server failed',
-							short: true,
-						},
-					],
-					color: 'yellow',
 				};
 
 				attachments.push(attachment);
