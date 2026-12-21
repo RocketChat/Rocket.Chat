@@ -127,7 +127,10 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   occupant loses the permission, the remote occupants MUST receive their `unavailable`
   presence as [hosted-muc R10](hosted-muc.md) sends it for a member who leaves; when they
   hold it again they MUST be published as hosted-muc R16 publishes a new member, unless
-  they are banned from the room (hosted-muc R2)
+  they are banned from the room (hosted-muc R2). A member who holds the permission, is
+  not banned and is not an occupant, as after R28 treated them as unauthorized, MUST be
+  published the same way when they save a message in the room, before that message is
+  sent, as [remote-muc R8](remote-muc.md) joins a member who has no session
   (XEP-0045 §7.14, §7.2.2).
 - **R7** An unauthorized user MUST have no session in a remote room
   ([ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md)). They are not joined
@@ -297,7 +300,9 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   ([configuration-and-lifecycle R6](configuration-and-lifecycle.md);
   [ADR 0017](../adr/0017-reconfigure-restarts-the-listener-for-listener-settings-and-the-allow-list.md)),
   so every remote occupant of every hosted room, on whatever domain, stops being one with
-  no `unavailable` sent, and those on allowed domains join again on their own: no presence
+  no `unavailable` sent, and those on allowed domains join again on their own, and the
+  sessions of local members in mirrored channels on allowed domains end and are joined
+  again ([configuration-and-lifecycle R7](configuration-and-lifecycle.md)): no presence
   tells them that the suspended domain's occupants left (a Rocket.Chat decision, Q27). A
   message a local member saves in an affected room
   is stored and, for the suspended domain, MUST NOT be sent, then or after the suspension
@@ -337,6 +342,7 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   changed the lists: the service is not told, and Rocket.Chat already records every change
   of a setting, with the administrator who made it, as a `settings.changed` audit event (a
   Rocket.Chat decision, Q11).
+
 **Failure and restart**
 
 - **R28** When the permission of a user of this server cannot be read, that user MUST be
@@ -350,9 +356,12 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   presence whose addressee cannot be looked up MUST be handled as R11, R12 and R33 handle
   one addressed to a username that does not exist. When the permission cannot be read as
   a change of it is applied (R1), the user MUST be treated as having lost it at once, as
-  R6, R7 and R42 say, and the read MUST be tried again; once a read finds that they hold
-  it, they are published, joined and their presence is sent as R6, R7 and R42 say for a
-  user who holds it again (a Rocket.Chat decision, Q29). Nothing is
+  R6, R7 and R42 say. The read is not tried again on its own: what they lost comes back
+  with what they next do, once a read finds that they hold the permission. Saving a
+  message in a hosted room publishes them (R6), saving one in a mirrored channel joins
+  them ([remote-muc R8](remote-muc.md)), and their next change of status reaches their DM
+  partners ([presence R1](presence.md)). The same holds for a user left out because the
+  read failed when a room was registered or rejoined (a Rocket.Chat decision, Q29). Nothing is
   admitted or sent because a check failed (a Rocket.Chat decision, Q24).
 - **R32** When the allow and deny lists cannot be read, the lists read last MUST stay in
   force, and the read is tried again
@@ -363,9 +372,9 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   accepted so that a failed read does not cut off every authorized domain (a Rocket.Chat
   decision, Q13).
 - **R29** Nothing this spec decides is kept in memory alone. After a restart of the service,
-  a JID refused before is refused again, an unauthorized user is neither an occupant (R6)
-  nor joined (R7), and a suspension that was in effect is still in effect, with no new
-  system message (R22)
+  a JID refused before MUST be refused again, an unauthorized user MUST be neither an
+  occupant (R6) nor joined (R7), and a suspension that was in effect MUST still be in
+  effect, with no new system message (R22)
   ([ADR 0012](../adr/0012-core-state-is-ephemeral-and-rebuilt-from-the-database.md)).
 
 ## Design
@@ -525,8 +534,9 @@ None; not implemented.
   only.~~ Left to [message-retraction](message-retraction.md), as its Q7: Out of scope.
 - **Q29** ~~The permission cannot be read as a change of it is applied (R1). R28 says it
   for the operation at hand only: does a user who is an occupant or has sessions keep
-  them, or lose them at once?~~ They lose them at once, the read is tried again, and they
-  are restored once it finds they hold the permission: R28.
+  them, or lose them at once, and is the read tried again?~~ They lose them at once and no
+  read is tried again on its own: their next message or change of status restores them:
+  R6, R28.
 - **Q30** ~~An administrator can deactivate or delete the record of a remote XMPP user.
   Does that block the JID, or is it refused as for a Matrix remote user?~~ Neither: it has
   no effect on federation: Out of scope.
