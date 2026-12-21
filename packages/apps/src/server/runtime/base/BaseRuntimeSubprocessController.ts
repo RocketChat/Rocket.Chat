@@ -106,7 +106,7 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 		manager: AppManager,
 		// We need to keep the appSource around in case the subprocess needs to be restarted
 		protected readonly appPackage: IParseAppPackageResult,
-		private readonly storageItem: IAppStorageItem,
+		protected readonly storageItem: IAppStorageItem,
 	) {
 		super();
 
