@@ -10,13 +10,14 @@ import {
 	ModalFooterControllers,
 } from '@rocket.chat/fuselage';
 import { FieldGroup, Field, FieldLabel, FieldRow, FieldError, FieldHint } from '@rocket.chat/fuselage-forms';
-import { useEndpoint, useToastMessageDispatch, useSetting } from '@rocket.chat/ui-contexts';
+import { useEndpoint, useSetting } from '@rocket.chat/ui-contexts';
 import { useMutation } from '@tanstack/react-query';
 import { useId, memo } from 'react';
 import { useForm, Controller, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import UserAutoCompleteMultiple from '../../../components/UserAutoCompleteMultiple';
+import { getErrorMessage } from '../../../lib/errorHandling';
 import { useGoToRoom } from '../../../views/room/hooks/useGoToRoom';
 
 export type CreateDirectMessageProps = { onClose: () => void; onSuccess?: (rid: string) => void | Promise<void> };
@@ -26,11 +27,10 @@ const CreateDirectMessage = ({ onClose, onSuccess }: CreateDirectMessageProps) =
 	const directMaxUsers = useSetting('DirectMesssage_maxUsers', 1);
 	const xmppEnabled = useSetting('XMPP_Server_Enabled', false);
 	const createDMFormId = useId();
-	const dispatchToastMessage = useToastMessageDispatch();
 
 	const createDirectAction = useEndpoint('POST', '/v1/dm.create');
 
-	const { control, handleSubmit } = useForm({ defaultValues: { users: [] } });
+	const { control, handleSubmit, setError } = useForm({ defaultValues: { users: [] } });
 	const { isSubmitting, isValidating, errors } = useFormState({ control });
 
 	const goToRoom = useGoToRoom();
@@ -40,17 +40,17 @@ const CreateDirectMessage = ({ onClose, onSuccess }: CreateDirectMessageProps) =
 		onSuccess: ({ room }) => {
 			goToRoom(room.rid);
 			void onSuccess?.(room.rid);
-		},
-		onError: (error) => {
-			dispatchToastMessage({ type: 'error', message: error });
-		},
-		onSettled: () => {
 			onClose();
 		},
 	});
 
+	// A refused direct message keeps the dialog and the picked users, so the user can fix the recipients and try again.
 	const handleCreate = async ({ users }: { users: IUser['username'][] }) => {
-		return mutateDirectMessage.mutateAsync({ usernames: users.join(',') });
+		try {
+			await mutateDirectMessage.mutateAsync({ usernames: users.join(',') });
+		} catch (error) {
+			setError('users', { type: 'server', message: getErrorMessage(error, 'Something_went_wrong') });
+		}
 	};
 
 	return (
