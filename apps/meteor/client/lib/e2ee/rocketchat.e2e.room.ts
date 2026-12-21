@@ -17,6 +17,7 @@ import EJSON from 'ejson';
 import { RoomSettingsEnum } from '../../../definition/IRoomTypeConfig';
 import { t } from '../../../lib/i18n';
 import { Messages, Rooms, Subscriptions } from '../../stores';
+import { rejectWithErrorBody } from '../rejectWithErrorBody';
 import { roomCoordinator } from '../rooms/roomCoordinator';
 import { sdk } from '../SDKClient';
 import { Binary } from './binary';
@@ -482,7 +483,7 @@ export class E2ERoom extends Emitter {
 		await this.createNewGroupKey();
 
 		try {
-			await sdk.rest.post('/v1/e2e.setRoomKeyID', { rid: this.roomId, keyID: this.keyID });
+			await sdk.rest.post('/v1/e2e.setRoomKeyID', { rid: this.roomId, keyID: this.keyID }).catch(rejectWithErrorBody);
 		} catch (error) {
 			if (error instanceof Response && (await isRoomKeyAlreadyExistsError(error))) {
 				span.info('Room key already established by another member; discarding local key');
@@ -497,11 +498,13 @@ export class E2ERoom extends Emitter {
 		}
 		const myKey = await this.encryptGroupKeyForParticipant(e2e.publicKey);
 		if (myKey) {
-			await sdk.rest.post('/v1/e2e.updateGroupKey', {
-				rid: this.roomId,
-				uid: this.userId,
-				key: myKey,
-			});
+			await sdk.rest
+				.post('/v1/e2e.updateGroupKey', {
+					rid: this.roomId,
+					uid: this.userId,
+					key: myKey,
+				})
+				.catch(rejectWithErrorBody);
 			await this.encryptKeyForOtherParticipants();
 		}
 		return true;
@@ -554,7 +557,7 @@ export class E2ERoom extends Emitter {
 		try {
 			const mySub = Subscriptions.state.find((record) => record.rid === this.roomId);
 			const decryptedOldGroupKeys = await this.exportOldRoomKeys(mySub?.oldRoomKeys);
-			const { users: roomUsers } = await sdk.rest.get('/v1/e2e.getUsersOfRoomWithoutKey', { rid: this.roomId });
+			const { users: roomUsers } = await sdk.rest.get('/v1/e2e.getUsersOfRoomWithoutKey', { rid: this.roomId }).catch(rejectWithErrorBody);
 			const users = roomUsers.flatMap((user) => (user.e2e?.public_key ? [{ _id: user._id, publicKey: user.e2e.public_key }] : []));
 
 			if (!users.length) {
@@ -586,7 +589,7 @@ export class E2ERoom extends Emitter {
 				usersSuggestedGroupKeys[this.roomId].push({ _id: user._id, key: encryptedGroupKey, oldKeys: undefined });
 			}
 
-			await sdk.rest.post('/v1/e2e.provideUsersSuggestedGroupKeys', { usersSuggestedGroupKeys });
+			await sdk.rest.post('/v1/e2e.provideUsersSuggestedGroupKeys', { usersSuggestedGroupKeys }).catch(rejectWithErrorBody);
 		} catch (error) {
 			return span.set('error', error).error('Error getting room users');
 		}

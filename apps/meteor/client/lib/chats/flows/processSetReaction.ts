@@ -2,6 +2,7 @@ import type { IMessage } from '@rocket.chat/core-typings';
 
 import { Rooms, Subscriptions, Messages } from '../../../stores';
 import { emoji } from '../../emoji';
+import { rejectWithErrorBody } from '../../rejectWithErrorBody';
 import { roomCoordinator } from '../../rooms/roomCoordinator';
 import { sdk } from '../../SDKClient';
 import { dispatchToastMessage } from '../../toast';
@@ -101,7 +102,7 @@ export const processSetReaction = async (chat: ChatAPI, { msg }: Pick<IMessage, 
 	chat.composer?.clear();
 	runOptimisticSetReaction(reaction, lastMessage._id);
 	try {
-		await sdk.rest.post('/v1/chat.react', { emoji: reaction, messageId: lastMessage._id });
+		await sdk.rest.post('/v1/chat.react', { emoji: reaction, messageId: lastMessage._id }).catch(rejectWithErrorBody);
 	} catch (error) {
 		dispatchToastMessage({ type: 'error', message: error });
 		throw error;

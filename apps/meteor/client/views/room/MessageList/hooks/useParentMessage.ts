@@ -3,6 +3,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { useQuery } from '@tanstack/react-query';
 
 import { withDebouncing } from '../../../../../lib/utils/highOrderFunctions';
+import { rejectWithErrorBody } from '../../../../lib/rejectWithErrorBody';
 import { sdk } from '../../../../lib/SDKClient';
 import { mapMessageFromApi } from '../../../../lib/utils/mapMessageFromApi';
 import { Messages } from '../../../../stores';
@@ -28,7 +29,10 @@ const findParentMessage = (() => {
 		resolve(
 			Promise.all(
 				batches.map((ids) =>
-					sdk.rest.post('/v1/chat.getMessages', { messageIds: ids }).then(({ messages }) => messages.map((msg) => mapMessageFromApi(msg))),
+					sdk.rest
+						.post('/v1/chat.getMessages', { messageIds: ids })
+						.catch(rejectWithErrorBody)
+						.then(({ messages }) => messages.map((msg) => mapMessageFromApi(msg))),
 				),
 			).then((results) => results.flat()),
 		);

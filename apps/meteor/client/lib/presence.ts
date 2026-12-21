@@ -4,6 +4,7 @@ import type { EventHandlerOf } from '@rocket.chat/emitter';
 import { Emitter } from '@rocket.chat/emitter';
 
 import { subscribeRaw } from '../meteor/connection';
+import { rejectWithErrorBody } from './rejectWithErrorBody';
 import { sdk } from './SDKClient';
 
 // A command-style subscription with no lifecycle: the server registers the added and removed uids and moves on.
@@ -77,7 +78,7 @@ const getPresence = ((): ((uid: UserPresence['_id']) => void) => {
 					ids: [...currentUids],
 				};
 
-				const { users } = await sdk.rest.get('/v1/users.presence', params);
+				const { users } = await sdk.rest.get('/v1/users.presence', params).catch(rejectWithErrorBody);
 
 				const fallbackStatus = status === 'disabled' ? UserStatus.DISABLED : UserStatus.OFFLINE;
 

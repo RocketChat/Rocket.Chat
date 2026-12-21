@@ -1,5 +1,6 @@
 import type { SlashCommandCallbackParams } from '@rocket.chat/core-typings';
 
+import { rejectWithErrorBody } from '../../lib/rejectWithErrorBody';
 import { sdk } from '../../lib/SDKClient';
 import { slashCommands } from '../../lib/slashCommand';
 /*
@@ -8,7 +9,7 @@ import { slashCommands } from '../../lib/slashCommand';
  */
 async function Gimme({ message, params }: SlashCommandCallbackParams<'gimme'>): Promise<void> {
 	const msg = message;
-	await sdk.rest.post('/v1/chat.sendMessage', { message: { ...msg, msg: `༼ つ ◕_◕ ༽つ ${params}` } });
+	await sdk.rest.post('/v1/chat.sendMessage', { message: { ...msg, msg: `༼ つ ◕_◕ ༽つ ${params}` } }).catch(rejectWithErrorBody);
 }
 
 slashCommands.add({

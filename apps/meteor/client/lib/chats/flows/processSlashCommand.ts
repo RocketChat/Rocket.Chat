@@ -4,6 +4,7 @@ import { escapeHTML } from '@rocket.chat/tools';
 
 import { t } from '../../../../lib/i18n';
 import { hasAtLeastOnePermission } from '../../authorization';
+import { rejectWithErrorBody } from '../../rejectWithErrorBody';
 import { sdk } from '../../SDKClient';
 import { settings } from '../../settings';
 import { slashCommands } from '../../slashCommand';
@@ -95,13 +96,15 @@ export const processSlashCommand = async (chat: ChatAPI, message: IMessage): Pro
 		}
 
 		chat.composer?.clear();
-		const { result } = await sdk.rest.post('/v1/commands.run', {
-			command: commandName,
-			params,
-			roomId: message.rid,
-			...(message.tmid && { tmid: message.tmid }),
-			...(triggerId && { triggerId }),
-		});
+		const { result } = await sdk.rest
+			.post('/v1/commands.run', {
+				command: commandName,
+				params,
+				roomId: message.rid,
+				...(message.tmid && { tmid: message.tmid }),
+				...(triggerId && { triggerId }),
+			})
+			.catch(rejectWithErrorBody);
 
 		handleResult?.(undefined, result, data);
 	} catch (error: unknown) {

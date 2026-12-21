@@ -2,6 +2,7 @@ import type { SlashCommandCallbackParams } from '@rocket.chat/core-typings';
 import { clientCallbacks } from '@rocket.chat/ui-client';
 
 import { hasPermission } from '../../lib/authorization';
+import { rejectWithErrorBody } from '../../lib/rejectWithErrorBody';
 import { sdk } from '../../lib/SDKClient';
 import { slashCommands } from '../../lib/slashCommand';
 import { dispatchToastMessage } from '../../lib/toast';
@@ -12,7 +13,7 @@ slashCommands.add({
 	callback: async function Topic({ params, message }: SlashCommandCallbackParams<'topic'>): Promise<void> {
 		if (hasPermission('edit-room', message.rid)) {
 			try {
-				await sdk.rest.post('/v1/rooms.saveRoomSettings', { rid: message.rid, roomTopic: params });
+				await sdk.rest.post('/v1/rooms.saveRoomSettings', { rid: message.rid, roomTopic: params }).catch(rejectWithErrorBody);
 				await clientCallbacks.run('roomTopicChanged', Rooms.state.get(message.rid));
 			} catch (error: unknown) {
 				dispatchToastMessage({ type: 'error', message: error });
