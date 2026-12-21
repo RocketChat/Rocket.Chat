@@ -142,16 +142,16 @@ Two mechanisms handle it. Stored events carry `seriesMasterId`, so a removal mat
 
 One consequence worth recording because it is not obvious: converting a single event into a recurring one **keeps its id** and turns that item into the series master. The row already stored under that id stops being an event in its own right the moment the occurrences appear, so the series prune clears it along with the occurrences the re-expansion dropped.
 
-- ### The legacy desktop integration is untouched
+- ### The legacy desktop integration is removed
 
-The existing client-to-server integration keeps working exactly as before, and the two are kept from colliding by an explicit mode setting rather than by convention. In server mode the Exchange URL is withheld from `getUserInfo`, which leaves a fresh desktop setup with no sync target. That alone is not enough, because a client configured before the switch has it cached, so the server also refuses the writes.
+Until 10.0 the client-to-server integration ran beside this one, kept from colliding by an explicit mode setting. 10.0 removed it: the server no longer hands the desktop app an Exchange URL, the web client no longer calls its Outlook bridge methods, and `Outlook_Calendar_Enabled` alone decides whether the sync runs. A workspace still in legacy mode is upgraded with the integration turned off, so nothing is read before an administrator configures the connection.
 
-Those refusals split along what the question actually is, which is why there are two errors rather than one:
+The calendar endpoints still refuse the writes that would collide with the sync, and those refusals split along what the question actually is, which is why there are two errors rather than one:
 
-- **`create` with an `externalId`, and `import`, are refused while `Exchange_Mode` is `server`**, with `error-calendar-managed-by-server-sync`. There is no stored event to inspect at that point, and the question is whether the workspace still accepts an import at all.
-- **`update` and `delete` are refused for any event whose `source` is `'outlook'`**, with `error-calendar-event-owned-by-outlook-sync`, and with no reference to the setting. The sync re-sets every field it owns and re-reads the whole window on its next run, so an edit would silently revert and a deletion would come straight back. Gating that on the setting left a hole: turn the mode off, edit, turn it back on, and the change is lost with no feedback.
+- **`create` with an `externalId`, and `import`, are refused while `Outlook_Calendar_Enabled` is on**, with `error-calendar-managed-by-server-sync`. There is no stored event to inspect at that point, and the question is whether the workspace still accepts an import at all.
+- **`update` and `delete` are refused for any event whose `source` is `'outlook'`**, with `error-calendar-event-owned-by-outlook-sync`, and with no reference to the setting. The sync re-sets every field it owns and re-reads the whole window on its next run, so an edit would silently revert and a deletion would come straight back. Gating that on the setting left a hole: turn the integration off, edit, turn it back on, and the change is lost with no feedback.
 
-An event the desktop imported carries an `externalId` and no `source`, so it stays fully editable, as does a user's own manually created event. This is pre-existent.
+An event the desktop imported before 10.0 carries an `externalId` and no `source`, so it stays fully editable, as does a user's own manually created event.
 
 - ### Contacts sync is per folder, and local contacts are first class
 

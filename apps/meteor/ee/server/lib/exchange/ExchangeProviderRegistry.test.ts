@@ -60,7 +60,6 @@ describe('Exchange provider registry', () => {
 		const configured = (over: Record<string, unknown> = {}) => {
 			const values: Record<string, unknown> = {
 				Outlook_Calendar_Enabled: true,
-				Exchange_Mode: 'server',
 				Exchange_Sync_Provider: 'graph',
 				Exchange_Graph_Tenant_Id: 'contoso',
 				Exchange_Graph_Client_Id: 'client',
@@ -97,7 +96,6 @@ describe('Exchange provider registry', () => {
 		(
 			[
 				['the integration is off', { Outlook_Calendar_Enabled: false }],
-				['the mode is legacy', { Exchange_Mode: 'legacy' }],
 				['the configured type is not one we implement', { Exchange_Sync_Provider: 'imap' }],
 			] as const
 		).forEach(([scenario, over]) => {
