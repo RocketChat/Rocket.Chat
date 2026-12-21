@@ -60,6 +60,7 @@ export const useModalContextValue = ({
 					blockId,
 					value,
 				},
+				rid,
 			});
 		},
 		suggest: async ({ appId, actionId, blockId, value, viewId }) => {

@@ -41,6 +41,7 @@ const UiKitModal = ({ initialView }: UiKitModalProps) => {
 				},
 			},
 			viewId: view.id,
+			rid,
 		});
 	});
 
@@ -73,6 +74,7 @@ const UiKitModal = ({ initialView }: UiKitModalProps) => {
 				},
 				isCleared: false,
 			},
+			rid,
 		});
 	});
 
@@ -90,6 +92,7 @@ const UiKitModal = ({ initialView }: UiKitModalProps) => {
 				},
 				isCleared: true,
 			},
+			rid,
 		});
 	});
 
