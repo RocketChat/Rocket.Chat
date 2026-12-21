@@ -742,6 +742,12 @@ export const FileUpload = {
 			res.writeHead(500);
 			res.end();
 		});
+
+		res.once('close', () => {
+			if (!res.writableFinished) {
+				storageRequest.destroy();
+			}
+		});
 	},
 
 	generateJWTToFileUrls({ rid, userId, fileId }: { rid: string; userId: string; fileId: string }) {

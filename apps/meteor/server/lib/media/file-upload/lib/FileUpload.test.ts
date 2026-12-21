@@ -373,12 +373,14 @@ describe('FileUpload', () => {
 	describe('proxyFile', () => {
 		const fileUrl = 'https://bucket.s3.amazonaws.com/file-id?X-Amz-Signature=abc';
 
+		const createStorageRequest = () => Object.assign(new EventEmitter(), { destroy: sinon.stub() });
+
 		const createUpstream = (statusCode: number, headers: Record<string, string>, body = '') => {
 			const fileRes = Object.assign(Readable.from([Buffer.from(body)]), { statusCode, headers });
 			return {
 				get: sinon.stub().callsFake((_url, _options, callback) => {
 					callback(fileRes);
-					return new EventEmitter();
+					return createStorageRequest();
 				}),
 			};
 		};
@@ -473,7 +475,7 @@ describe('FileUpload', () => {
 				'audio.mp3',
 				fileUrl,
 				false,
-				{ get: sinon.stub().yields(fileRes).returns(new EventEmitter()) },
+				{ get: sinon.stub().yields(fileRes).returns(createStorageRequest()) },
 				{ headers: {} } as any,
 				res,
 			);
@@ -486,7 +488,7 @@ describe('FileUpload', () => {
 		it('should release the storage response when the client left before the storage answered', () => {
 			const fileRes = Object.assign(new PassThrough(), { statusCode: 200, headers: {} });
 			const res = Object.assign(new PassThrough(), { setHeader: sinon.stub() });
-			const request = { get: sinon.stub().returns(new EventEmitter()) };
+			const request = { get: sinon.stub().returns(createStorageRequest()) };
 
 			FileUpload.proxyFile('audio.mp3', fileUrl, false, request, { headers: {} } as any, res);
 			res.destroy();
@@ -495,8 +497,32 @@ describe('FileUpload', () => {
 			expect(fileRes.destroyed).to.be.true;
 		});
 
+		it('should abort the storage request when the client leaves before the storage answers', async () => {
+			const storageRequest = createStorageRequest();
+			const res = Object.assign(new PassThrough(), { setHeader: sinon.stub() });
+
+			FileUpload.proxyFile('audio.mp3', fileUrl, false, { get: sinon.stub().returns(storageRequest) }, { headers: {} } as any, res);
+			res.destroy();
+			await once(res, 'close');
+
+			expect(storageRequest.destroy.calledOnce).to.be.true;
+		});
+
+		it('should not abort the storage request once the file was relayed', async () => {
+			const request = createUpstream(200, { 'content-length': '4' }, 'data');
+			const { res, body } = createResponse();
+
+			FileUpload.proxyFile('audio.mp3', fileUrl, false, request, { headers: {} } as any, res);
+			expect(await body).to.equal('data');
+			if (!res.closed) {
+				await once(res, 'close');
+			}
+
+			expect(request.get.firstCall.returnValue.destroy.called).to.be.false;
+		});
+
 		it('should fail with 500 when the storage cannot be reached', async () => {
-			const storageRequest = new EventEmitter();
+			const storageRequest = createStorageRequest();
 			const request = { get: sinon.stub().returns(storageRequest) };
 			const { res, body } = createResponse();
 
