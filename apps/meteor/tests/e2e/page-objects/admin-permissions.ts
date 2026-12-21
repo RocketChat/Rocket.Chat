@@ -15,6 +15,18 @@ export class AdminPermissions extends Admin {
 		return this.page.getByRole('table').getByRole('button', { name });
 	}
 
+	get inputSearch(): Locator {
+		return this.pageContent.getByRole('textbox', { name: 'Search' });
+	}
+
+	getPageButton(page: number): Locator {
+		return this.pageContent.getByRole('button', { name: `Page ${page}`, exact: true });
+	}
+
+	getPermissionByName(name: string): Locator {
+		return this.pageContent.getByRole('table').getByText(name, { exact: true });
+	}
+
 	get btnUsersInRole(): Locator {
 		return this.page.getByRole('dialog').getByRole('button', { name: 'Users in role', exact: true });
 	}

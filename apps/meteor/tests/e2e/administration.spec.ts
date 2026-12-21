@@ -265,6 +265,15 @@ test.describe.parallel('administration', () => {
 			await expect(page.getByRole('dialog', { name: 'Custom roles' })).toBeVisible();
 		});
 
+		test('expect search to show results from the first page when started on a later page', async () => {
+			await poAdminPermissions.getPageButton(2).click();
+			await expect(poAdminPermissions.getPageButton(2)).toBeDisabled();
+
+			await poAdminPermissions.inputSearch.fill('Access permissions screen');
+
+			await expect(poAdminPermissions.getPermissionByName('Access permissions screen')).toBeVisible();
+		});
+
 		test.describe('Users in role', () => {
 			const channelName = faker.string.uuid();
 			test.beforeAll(async ({ api }) => {
