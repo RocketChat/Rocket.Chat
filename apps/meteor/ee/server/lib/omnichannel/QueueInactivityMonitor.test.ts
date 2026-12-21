@@ -24,7 +24,6 @@ const modelsMock = {
 const createIndexStub = sinon.stub();
 const databaseUtilsMock = {
 	db: { collection: sinon.stub().returns({ createIndex: createIndexStub }) },
-	client: { db: sinon.stub() },
 };
 const livechatMock = { closeRoom: sinon.stub() };
 const settingsMock = { settings: { get: sinon.stub() } };

@@ -63,7 +63,7 @@ let AutoTransferChatSchedulerClass: any;
 describe('AutoTransferChats', () => {
 	before(async () => {
 		mock.module('@rocket.chat/agenda', { exports: { Agenda: MockAgendaClass } });
-		mockDatabase({ client: { db: sinon.stub() } });
+		mockDatabase({ db: {} });
 		mock.module('../../../../server/lib/omnichannel/RoutingManager', {
 			exports: { RoutingManager: { getConfig: routingConfigMock, getNextAgent } },
 		});

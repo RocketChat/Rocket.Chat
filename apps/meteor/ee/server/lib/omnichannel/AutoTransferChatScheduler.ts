@@ -1,7 +1,7 @@
 import { Agenda } from '@rocket.chat/agenda';
 import type { IUser } from '@rocket.chat/core-typings';
 import type { MainLogger } from '@rocket.chat/logger';
-import { getMongoClient, LivechatRooms, Users } from '@rocket.chat/models';
+import { LivechatRooms, Users, getDb } from '@rocket.chat/models';
 
 import { forwardRoomToAgent } from '../../../../server/lib/omnichannel/Helper';
 import { returnRoomAsInquiry } from '../../../../server/lib/omnichannel/rooms';
@@ -30,7 +30,7 @@ export class AutoTransferChatSchedulerClass {
 		}
 
 		this.scheduler = new Agenda({
-			mongo: getMongoClient().db(),
+			mongo: getDb(),
 			db: { collection: SCHEDULER_NAME },
 			defaultConcurrency: 1,
 			processEvery: process.env.TEST_MODE === 'true' || process.env.TEST_MODE === 'api' ? '3 seconds' : '1 minute',

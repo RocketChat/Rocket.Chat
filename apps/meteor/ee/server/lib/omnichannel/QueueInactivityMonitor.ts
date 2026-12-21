@@ -2,7 +2,7 @@ import { Agenda } from '@rocket.chat/agenda';
 import type { IUser, IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatInquiryStatus } from '@rocket.chat/core-typings';
 import type { MainLogger } from '@rocket.chat/logger';
-import { getDb, getMongoClient, LivechatInquiry as LivechatInquiryRaw, LivechatRooms, Users } from '@rocket.chat/models';
+import { getDb, LivechatInquiry as LivechatInquiryRaw, LivechatRooms, Users } from '@rocket.chat/models';
 import type { Db } from 'mongodb';
 
 import { i18n } from '../../../../server/lib/i18n';
@@ -35,7 +35,7 @@ export class OmnichannelQueueInactivityMonitorClass {
 		this._name = 'Omnichannel-Queue-Inactivity-Monitor';
 		this.logger = schedulerLogger.section(this._name);
 		this.scheduler = new Agenda({
-			mongo: getMongoClient().db(),
+			mongo: getDb(),
 			db: { collection: SCHEDULER_NAME },
 			defaultConcurrency: 1,
 			processEvery: process.env.TEST_MODE === 'true' || process.env.TEST_MODE === 'api' ? '3 seconds' : '1 minute',

@@ -57,7 +57,7 @@ let AutoCloseOnHoldSchedulerClass: any;
 describe('AutoCloseOnHoldScheduler', () => {
 	before(async () => {
 		mock.module('@rocket.chat/agenda', { exports: { Agenda: MockAgendaClass } });
-		mockDatabase({ client: { db: sinon.stub() } });
+		mockDatabase({ db: {} });
 		mock.module('../../../../server/lib/omnichannel/closeRoom', { exports: { closeRoom: mockLivechatCloseRoom } });
 		mock.module('./logger', { exports: { schedulerLogger: mockLogger } });
 		({ AutoCloseOnHoldSchedulerClass } = await import('./AutoCloseOnHoldScheduler'));
