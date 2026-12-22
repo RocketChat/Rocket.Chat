@@ -1,13 +1,13 @@
-import { styled, View as TamaguiView } from '@tamagui/core';
 import { useState } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
 
+import { styled, Text, View } from '../../primitives';
 import type { ChangeEvents } from '../../types/Attributes.contract';
 import type { RadioButtonContract } from './RadioButton.contract';
 
 export type RadioButtonProps = RadioButtonContract & ChangeEvents<boolean>;
 
-const RadioCircle = styled(TamaguiView, {
+const RadioCircle = styled(View, {
 	width: 20,
 	height: 20,
 	borderRadius: 10,
@@ -16,7 +16,7 @@ const RadioCircle = styled(TamaguiView, {
 	justifyContent: 'center',
 });
 
-const RadioDot = styled(TamaguiView, {
+const RadioDot = styled(View, {
 	width: 10,
 	height: 10,
 	borderRadius: 5,

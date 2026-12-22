@@ -1,9 +1,8 @@
-import { styled, Text } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
+import { styled, Text } from '../../../primitives';
 import type { WebInteractiveSpanProps } from '../../../types/WebAttributes';
 import { PressTarget } from '../../PressTarget';
 import type { MessageStatusPrivateIndicatorContract } from './MessageStatusIndicator.contract';

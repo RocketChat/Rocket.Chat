@@ -1,8 +1,7 @@
-import { styled, Text } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, Text } from '../../primitives';
 import type { WebButtonRef, WebLinkRef, WebSpanLinkOrButtonProps } from '../../types/WebAttributes';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { PressTarget } from '../PressTarget';

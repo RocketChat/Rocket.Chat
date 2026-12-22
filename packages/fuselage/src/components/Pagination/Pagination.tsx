@@ -1,9 +1,9 @@
-import { styled, Text, View } from '@tamagui/core';
 import { useId, useMemo } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, Text, View } from '../../primitives';
 import { Chevron } from '../Chevron';
 import { PressTarget } from '../PressTarget';
 import type { ItemsPerPage } from './Pagination.contract';

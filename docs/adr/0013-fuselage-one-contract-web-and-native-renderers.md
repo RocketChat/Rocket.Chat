@@ -175,7 +175,7 @@ Tamagui stays, isolated behind L1, so leaving it later touches one layer.
 
 ## Open
 
-- The components that still import `@tamagui/core` directly, from before decision 12, are to move to the primitives.
+- `InputBox.native.tsx` still reads the theme with `useTheme` from `@tamagui/core`, from before decision 12.
 - The release that carries the Custom CSS release note and starts the `onClick` deprecation with its codemod: to be
   defined.
 - Shorten theme keys below Tamagui's 41-character limit so the patch that keeps full variable names can be dropped.

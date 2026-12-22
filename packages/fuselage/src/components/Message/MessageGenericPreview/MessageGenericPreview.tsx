@@ -1,6 +1,5 @@
-import { styled, Text } from '@tamagui/core';
-
 import { pickWebAttributes } from '../../../helpers/pickWebAttributes';
+import { styled, Text } from '../../../primitives';
 import type { WebEveryDivAttribute } from '../../../types/WebBoundProps';
 
 export type MessageGenericPreviewProps = WebEveryDivAttribute;

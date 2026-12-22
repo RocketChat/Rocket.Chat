@@ -1,7 +1,7 @@
-import { styled, Text, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
 import { prependClassName } from '../../../helpers/prependClassName';
+import { styled, Text, View } from '../../../primitives';
 import type { ButtonGroupProps } from '../../ButtonGroup';
 import { SidebarButtonGroup } from '../SidebarButtonGroup';
 

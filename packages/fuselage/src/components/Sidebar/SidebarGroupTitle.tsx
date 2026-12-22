@@ -1,7 +1,7 @@
-import { styled, Text, View } from '@tamagui/core';
 import type { AriaAttributes, ReactNode } from 'react';
 
 import { cx } from '../../helpers/composeClassNames';
+import { styled, Text, View } from '../../primitives';
 import { Chevron } from '../Chevron';
 import { ItemGroupHeader, ItemGroupTitle } from '../Item';
 import type { ItemPartAttributes } from '../Item/types';

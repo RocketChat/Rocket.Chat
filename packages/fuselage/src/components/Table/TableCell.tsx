@@ -1,11 +1,11 @@
-/* oxlint-disable jsx-a11y/scope -- a consumer's scope reaches the cell whatever tag it renders */
-import { styled, Text, View } from '@tamagui/core';
 import { useContext } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+/* oxlint-disable jsx-a11y/scope -- a consumer's scope reaches the cell whatever tag it renders */
+import { styled, Text, View } from '../../primitives';
 import { PressTarget } from '../PressTarget';
 import { TableHeadContext } from './TableHead';
 import type { WebTableCellProps } from './TableWebProps';

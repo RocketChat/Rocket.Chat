@@ -1,8 +1,8 @@
-import { styled, Text, View } from '@tamagui/core';
 import type { ReactElement } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, Text, View } from '../../primitives';
 import type { WebPreProps } from '../../types/WebElementProps';
 import { Button } from '../Button';
 import { Skeleton } from '../Skeleton';
