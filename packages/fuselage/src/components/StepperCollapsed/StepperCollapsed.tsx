@@ -1,7 +1,7 @@
-import { styled, View } from '@tamagui/core';
 import { useId } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
+import { styled, View } from '../../primitives';
 import type { WebDivProps } from '../../types/WebAttributes';
 import { IconButton } from '../Button';
 import { Stepper } from '../Stepper';

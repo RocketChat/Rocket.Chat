@@ -1,8 +1,7 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, View } from '../../primitives';
 import type { WebDivPressAlias, WebDivProps } from '../../types/WebAttributes';
 import { PressTarget } from '../PressTarget';
 import type { TabsContract } from './Tabs.contract';

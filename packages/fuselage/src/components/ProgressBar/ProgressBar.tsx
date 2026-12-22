@@ -1,8 +1,7 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { openStyle } from '../../helpers/openStyle';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, View } from '../../primitives';
 import type { WebDivProps } from '../../types/WebElementProps';
 import type { ProgressBarContract } from './ProgressBar.contract';
 

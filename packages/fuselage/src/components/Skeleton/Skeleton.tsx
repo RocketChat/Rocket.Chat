@@ -1,8 +1,7 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { openStyle } from '../../helpers/openStyle';
+import { styled, View } from '../../primitives';
 import { size } from '../../styleTokens';
 import type { WebSpanProps } from '../../types/WebElementProps';
 import type { SkeletonContract } from './Skeleton.contract';

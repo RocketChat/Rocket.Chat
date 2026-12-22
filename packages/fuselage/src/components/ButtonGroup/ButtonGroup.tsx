@@ -1,6 +1,5 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
+import { styled, View } from '../../primitives';
 import type { WebGroupProps } from '../../types/WebAttributes';
 import type { ButtonGroupContract } from './ButtonGroup.contract';
 

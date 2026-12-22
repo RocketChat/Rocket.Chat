@@ -1,9 +1,9 @@
-import { styled, View } from '@tamagui/core';
 import type { CSSProperties } from 'react';
 
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { openStyle } from '../../helpers/openStyle';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
+import { styled, View } from '../../primitives';
 import type { ToastBarProgressProps } from './ToastBarWebProps';
 
 export type { ToastBarProgressProps } from './ToastBarWebProps';

@@ -1,10 +1,10 @@
-import { styled, View } from '@tamagui/core';
 import type { RefObject } from 'react';
 import { useState } from 'react';
 
 import { useOwnerDocument } from '../../contexts';
 import { canSetVolume } from '../../helpers/canSetVolume';
 import { openStyle } from '../../helpers/openStyle';
+import { styled, View } from '../../primitives';
 import type { WebVideoElement } from '../../types/WebElementProps';
 import { IconButton } from '../Button';
 import VideoPlayerThumb from './VideoPlayerThumb';

@@ -1,10 +1,10 @@
 import type { Keys as IconName } from '@rocket.chat/icons';
-import { styled, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, View } from '../../primitives';
 import type { BubblePartProps } from './BubbleButton';
 import { BubbleContent, type BubblePartLook } from './BubbleContent';
 

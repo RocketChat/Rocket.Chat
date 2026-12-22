@@ -1,9 +1,8 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import { styled, View } from '../../primitives';
 import type { ItemDragHandleContract } from './Item.contract';
 import { useItemContext } from './ItemContext';
 import type { ItemPartProps } from './types';

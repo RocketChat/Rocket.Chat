@@ -1,7 +1,6 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, View } from '../../primitives';
 import type { WebDivProps } from '../../types/WebAttributes';
 import type { AccordionContract } from './Accordion.contract';
 

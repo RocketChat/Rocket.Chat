@@ -1,4 +1,3 @@
-import { styled, View } from '@tamagui/core';
 import { useMemo } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
@@ -6,6 +5,7 @@ import { cx, cxx } from '../../helpers/composeClassNames';
 import { pickVirtualizedListStyle } from '../../helpers/pickVirtualizedListStyle';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import { styled, View } from '../../primitives';
 import type { VirtualizedListAttributes, WebDivRef, WebOlRef, WebUlRef } from '../../types/WebElementAttributes';
 import type { ItemGroupContract } from './Item.contract';
 import { ItemGroupContext, useItemGroupContext } from './ItemGroupContext';
