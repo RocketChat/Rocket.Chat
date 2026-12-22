@@ -45,17 +45,9 @@ const bubbleItemPaints = {
 const bubbleSizes = {
 	regular: {
 		height: 'x28',
-		fontSize: '0.75rem',
-		lineHeight: '1rem',
-		fontWeight: '700',
-		letterSpacing: 0,
 	},
 	small: {
 		height: 'x20',
-		fontSize: '0.625rem',
-		lineHeight: '0.75rem',
-		fontWeight: '700',
-		letterSpacing: 0,
 	},
 } as const;
 
@@ -95,7 +87,6 @@ const BubbleItemFrame = styled(View, {
 	...bubbleItem,
 	variants: {
 		paint: bubbleItemPaints,
-		// @ts-expect-error -- its children inherit this font, on the web only
 		sizing: bubbleSizes,
 		trail: bubbleTrails,
 		corners: bubbleCorners,
@@ -128,6 +119,6 @@ export const BubbleItem = ({ look, part = {}, icon, label }: BubbleItemProps) =>
 			/>
 		}
 	>
-		<BubbleContent place='item' icon={icon} label={label} />
+		<BubbleContent place='item' labelSize={look.small ? 'small' : 'regular'} icon={icon} label={label} />
 	</BubbleItemFrame>
 );

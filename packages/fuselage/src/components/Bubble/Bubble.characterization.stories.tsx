@@ -258,8 +258,8 @@ export const Sizes: Story = {
 		await expect(computed(el(canvasElement, '#regular button'), 'padding-left')).toBe('8px');
 		await expect(computed(el(canvasElement, '#regular'), 'overflow')).toBe('hidden');
 		await expect(computed(el(canvasElement, '#regular'), 'display')).toBe('flex');
-		await expect(parseFloat(computed(el(canvasElement, '#small button'), 'font-size'))).toBeLessThan(
-			parseFloat(computed(el(canvasElement, '#regular button'), 'font-size')),
+		await expect(parseFloat(computed(el(canvasElement, '#small button > span'), 'font-size'))).toBeLessThan(
+			parseFloat(computed(el(canvasElement, '#regular button > span'), 'font-size')),
 		);
 	},
 };

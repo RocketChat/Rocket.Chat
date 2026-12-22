@@ -96,17 +96,9 @@ const bubblePaints = {
 const bubbleSizes = {
 	regular: {
 		height: 'x28',
-		fontSize: '0.75rem',
-		lineHeight: '1rem',
-		fontWeight: '700',
-		letterSpacing: 0,
 	},
 	small: {
 		height: 'x20',
-		fontSize: '0.625rem',
-		lineHeight: '0.75rem',
-		fontWeight: '700',
-		letterSpacing: 0,
 	},
 } as const;
 
@@ -147,7 +139,6 @@ const BubbleButtonFrame = styled(View, {
 	group: 'bubble',
 	variants: {
 		paint: bubblePaints,
-		// @ts-expect-error -- its children inherit this font, on the web only
 		sizing: bubbleSizes,
 		trail: bubbleTrails,
 		corners: bubbleCorners,
@@ -194,7 +185,7 @@ export const BubbleButton = ({ look, part = {}, icon, label, onClick }: BubbleBu
 					/>
 				}
 			>
-				<BubbleContent place='button' icon={icon} label={label} />
+				<BubbleContent place='button' labelSize={look.small ? 'small' : 'regular'} icon={icon} label={label} />
 			</BubbleButtonFrame>
 		</PressTarget>
 	);

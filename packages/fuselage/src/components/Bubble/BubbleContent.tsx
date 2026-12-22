@@ -62,6 +62,21 @@ const bubbleLabelPlaces = {
 	item: {},
 } as const;
 
+const bubbleLabelSizes = {
+	regular: {
+		fontSize: '0.75rem',
+		lineHeight: '1rem',
+		fontWeight: '700',
+		letterSpacing: 0,
+	},
+	small: {
+		fontSize: '0.625rem',
+		lineHeight: '0.75rem',
+		fontWeight: '700',
+		letterSpacing: 0,
+	},
+} as const;
+
 // end of generated
 
 const BubbleGlyph = styled(Text, {
@@ -73,7 +88,7 @@ const BubbleGlyph = styled(Text, {
 
 const BubbleLabel = styled(Text, {
 	...bubbleLabel,
-	variants: { place: bubbleLabelPlaces },
+	variants: { place: bubbleLabelPlaces, sizing: bubbleLabelSizes },
 });
 
 /** How the label part or the dismiss button of a bubble looks, decided by the bubble. */
@@ -87,18 +102,23 @@ export type BubblePartLook = {
 
 type BubbleContentProps = {
 	place: 'button' | 'item';
+	labelSize: 'regular' | 'small';
 	icon?: IconName;
 	label?: ReactNode;
 };
 
 /** The icon and the label a part of a bubble holds. */
-export const BubbleContent = ({ place, icon, label }: BubbleContentProps) => (
+export const BubbleContent = ({ place, labelSize, icon, label }: BubbleContentProps) => (
 	<>
 		{icon && (
 			<BubbleGlyph place={place} className={iconClassName(icon)} render={<i aria-hidden='true' />}>
 				{iconCharacter(icon)}
 			</BubbleGlyph>
 		)}
-		{label && <BubbleLabel place={place}>{label}</BubbleLabel>}
+		{label && (
+			<BubbleLabel place={place} sizing={labelSize}>
+				{label}
+			</BubbleLabel>
+		)}
 	</>
 );
