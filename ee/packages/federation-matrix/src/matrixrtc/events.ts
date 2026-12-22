@@ -24,6 +24,9 @@ export const RAISED_HAND_REACTION_KEY = '🖐️';
 /** A reaction in a call, which Element Call shows over the reacting member's tile. */
 export const CALL_REACTION_EVENT_TYPE = 'io.element.call.reaction';
 
+/** The furthest past its event a membership can count: a refresh adds one expiry period to one close to its end. */
+const MAX_MEMBERSHIP_VALIDITY_MS = 2 * COMPAT_MEMBERSHIP_EXPIRY_MS;
+
 /** As long as a reaction this server sends may be: one emoji with its modifiers and joiners. */
 const MAX_CALL_REACTION_LENGTH = 32;
 
@@ -123,7 +126,7 @@ const isCompatContent = (content: Record<string, unknown>): content is CompatCon
  * The member a compatibility state event announces, or undefined when it announces none: a leave (`{}`), the pre-2024
  * form, content js-sdk rejects, or a member publishing on no LiveKit SFU.
  */
-export function parseCompatMembership(event: MatrixRTCPdu): AnnouncedMembership | undefined {
+export function parseCompatMembership(event: MatrixRTCPdu, now = Date.now()): AnnouncedMembership | undefined {
 	const { content, sender } = event;
 	if (!isCompatContent(content)) {
 		return undefined;
@@ -134,8 +137,12 @@ export function parseCompatMembership(event: MatrixRTCPdu): AnnouncedMembership 
 		return undefined;
 	}
 
-	const joinedAt = content.created_ts ?? event.origin_server_ts;
+	// The sender's server sets every time here: one from the future, or a membership counting for longer than any
+	// refresh would make it, would keep its member in the call long after they stopped renewing it.
+	const sentAt = Math.min(event.origin_server_ts, now);
+	const joinedAt = Math.min(content.created_ts ?? sentAt, sentAt);
 	const expires = isNumber(content.expires) ? content.expires : COMPAT_MEMBERSHIP_EXPIRY_MS;
+	const expiresAt = Math.min(joinedAt + expires, sentAt + MAX_MEMBERSHIP_VALIDITY_MS);
 
 	return {
 		userId: sender,
@@ -146,7 +153,7 @@ export function parseCompatMembership(event: MatrixRTCPdu): AnnouncedMembership 
 		transport,
 		callIntent: callIntentOf(content['m.call.intent']),
 		joinedAt,
-		expiresAt: joinedAt + expires,
+		expiresAt,
 	};
 }
 

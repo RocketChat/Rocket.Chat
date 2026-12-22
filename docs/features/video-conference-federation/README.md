@@ -147,7 +147,9 @@ membership (`call.member`), notification and decline types.
   rooms with calls. Rebuilds are queued and coalesced per room. A room's events reach one instance at a time, in
   order, while the federation SDK holds the room's processing lock, so instances do not race each other over them.
 - A membership counts only when its sender is on another server, is joined to the room, is in slot `m.call#ROOM`
-  and has not expired. Each remote row carries the identity the sender publishes as (§4.1 of the protocol).
+  and has not expired. Its expiry is the sender's, but never more than two expiry periods past the event, counted from
+  when it arrived if it claims to be from the future. Each remote row carries the identity the sender publishes as (§4.1
+  of the protocol).
 - The session's conference is then found or started, and roster entries are joined or left.
 - A live `ring` rings the local users it mentions (or every local member of a DM when it mentions the room),
   through the existing ring path. Only local users joined to the room are rung, since being rung makes them members

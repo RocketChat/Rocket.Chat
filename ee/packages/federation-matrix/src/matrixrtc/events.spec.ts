@@ -83,6 +83,24 @@ describe('compatibility memberships', () => {
 		expect(membership).toMatchObject({ joinedAt: ORIGIN_TS - HOUR, expiresAt: ORIGIN_TS + 7 * HOUR });
 	});
 
+	it('counts a membership no longer than two expiry periods past its event, whatever expiry it claims', () => {
+		const membership = parseCompatMembership(pdu({ ...compatJoinContent(), expires: 1e13 }));
+
+		expect(membership).toMatchObject({ joinedAt: ORIGIN_TS, expiresAt: ORIGIN_TS + 8 * HOUR });
+	});
+
+	it('counts a membership claiming to start after its event from the event', () => {
+		const membership = parseCompatMembership(pdu({ ...compatJoinContent(), created_ts: ORIGIN_TS + 10 * HOUR }));
+
+		expect(membership).toMatchObject({ joinedAt: ORIGIN_TS, expiresAt: ORIGIN_TS + 4 * HOUR });
+	});
+
+	it('counts a membership sent from the future from when it arrived', () => {
+		const membership = parseCompatMembership(pdu(compatJoinContent(), { origin_server_ts: ORIGIN_TS + 1e12 }), ORIGIN_TS);
+
+		expect(membership).toMatchObject({ joinedAt: ORIGIN_TS, expiresAt: ORIGIN_TS + 4 * HOUR });
+	});
+
 	it('defaults the membership id and the expiry the way receivers do', () => {
 		const { membershipID: _, expires: __, ...content } = compatJoinContent();
 
