@@ -1,5 +1,6 @@
 import type { ServerMethods } from '@rocket.chat/ddp-client';
 import { Integrations, IntegrationHistory } from '@rocket.chat/models';
+import { check } from 'meteor/check';
 import { Meteor } from 'meteor/meteor';
 
 import { hasPermissionAsync } from '../../../authorization/server/functions/hasPermission';
@@ -16,6 +17,7 @@ Meteor.methods<ServerMethods>({
 	async clearIntegrationHistory(integrationId) {
 		let integration;
 
+		check(integrationId, String);
 		if (!this.userId) {
 			throw new Meteor.Error('not_authorized', 'Unauthorized', {
 				method: 'clearIntegrationHistory',
