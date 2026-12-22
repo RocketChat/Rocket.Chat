@@ -4,7 +4,7 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { styled, Text, View } from '../../primitives';
+import { styled, Text } from '../../primitives';
 import type { WebButtonOrLinkProps, WebButtonRef, WebDropTargetProps, WebLinkRef } from '../../types/WebAttributes';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { Icon } from '../Icon';
@@ -18,6 +18,8 @@ export type ButtonProps = WebButtonOrLinkProps<ButtonContract> & WebDropTargetPr
 
 const buttonFrame = {
 	render: 'button',
+	boxSizing: 'border-box',
+	wordWrap: 'inherit',
 	display: 'inline-block',
 	flexShrink: 1,
 	alignItems: 'unset',
@@ -447,12 +449,11 @@ const buttonContent = {
 
 // end of generated
 
-const ButtonFrame = styled(View, {
+const ButtonFrame = styled(Text, {
 	...buttonFrame,
 	group: 'button',
 	variants: {
 		// Each variant sets properties no other one does: font by size, box by size, compact and square, layout by square
-		// @ts-expect-error -- its children inherit this font, on the web only
 		fontScale: buttonFonts,
 		box: {
 			'compact': buttonCompact,
