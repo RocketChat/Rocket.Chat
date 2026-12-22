@@ -45,7 +45,9 @@ call we run ourselves. The provider's `persistentChat` capability decides only t
 (see [Provider Requirements](#provider-requirements)), which is what it decided before the window existed.
 
 `VideoConfService.chatLivesInAThread` is where the server applies exactly that, and `autoFollowCallThread` and
-the thread's title both ask it; `useConferenceEmbedded` mirrors it from the two public settings.
+the thread's title both ask it; `useConferenceEmbedded` mirrors it from the two public settings. A call in a
+federated room never threads: its message stays on this server, so a thread off it would never reach the members
+of the other servers, and its chat is the room itself.
 
 ## The flows at a glance
 

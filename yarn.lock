@@ -12714,6 +12714,7 @@ __metadata:
   dependencies:
     "@livekit/components-react": "npm:2.9.26"
     "@livekit/track-processors": "npm:0.9.0"
+    "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/emitter": "workspace:~"
     "@rocket.chat/fuselage-hooks": "workspace:^"
     "@rocket.chat/jest-presets": "workspace:~"
@@ -12738,6 +12739,7 @@ __metadata:
     react-i18next: "npm:~17.0.21"
     typescript: "npm:~7.0.2"
   peerDependencies:
+    "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/emitter": "workspace:~"
     "@rocket.chat/fuselage-hooks": 0.44.1
     "@rocket.chat/ui-client": "workspace:^"

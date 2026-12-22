@@ -23,21 +23,28 @@ import {
 } from '@rocket.chat/ui-conference/window';
 import { useToastMessageDispatch, useUser, useUserAvatarPath } from '@rocket.chat/ui-contexts';
 import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
-import type { RemoteParticipant } from 'livekit-client';
+import type { Participant, RemoteParticipant } from 'livekit-client';
 import { ConnectionState, Room, RoomEvent, Track } from 'livekit-client';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useBackgroundEffect } from './backgroundEffects/useBackgroundEffect.js';
-import { connectionStateFor, isAgentParticipant, otherPeople, toRemoteParticipantInfo } from './callParticipants.js';
+import type { CallConnection, CallSFU, RemoteSFUConnection } from './callConnections.js';
+import { OWN_SFU } from './callConnections.js';
+import type { CallPerson } from './callParticipants.js';
+import { connectionStateFor, isAgentParticipant, otherPeople, subscribedTracksOf, toPersonInfo } from './callParticipants.js';
+import type { CallRoster } from './callRoster.js';
 import { startScreenShare, stopScreenShare } from './screenShare.js';
 import { useArrivalHoldBack } from './useArrivalHoldBack.js';
 import { useCallDataChannel } from './useCallDataChannel.js';
 import { useCallDeviceSwitching } from './useCallDeviceSwitching.js';
 import { useCallDiagnostics } from './useCallDiagnostics.js';
 import { useCameraToggle } from './useCameraToggle.js';
+import type { FederatedSignals } from './useFederatedSignals.js';
 import { useLiveKitTransport } from './useLiveKitTransport.js';
 import { useNoiseSuppression } from './useNoiseSuppression.js';
+import { useRemoteSFUParticipants } from './useRemoteSFUParticipants.js';
+import { useRemoteSpeakerSync } from './useRemoteSpeakerSync.js';
 import { useScreenInk } from './useScreenInk.js';
 import { useSendResolution } from './useSendResolution.js';
 import { useSpeakingWhileMuted } from './useSpeakingWhileMuted.js';
@@ -53,7 +60,34 @@ export type LiveKitCallProviderProps = {
 	onEnded: () => void;
 	/** Where the workspace serves RNNoise's worklet and WebAssembly from. */
 	rnnoiseBaseUrl: string;
+	roster?: CallRoster;
+	/** The other homeservers' SFUs a federated call watches, where the members they host publish. */
+	remoteSFUs?: readonly RemoteSFUConnection[];
+	/** How hands and reactions cross homeservers in a federated call. */
+	federatedSignals?: FederatedSignals;
 	children: ReactNode;
+};
+
+const NO_REMOTE_SFUS: readonly RemoteSFUConnection[] = [];
+
+/** Names the reader in the call: their user id, or their identity on the SFU until the user is known. */
+const selfIdOf = (user: ReturnType<typeof useUser>, localParticipant: Pick<Participant, 'identity'>) =>
+	user?._id || localParticipant.identity;
+
+type PersonOf = (sfu: CallSFU, participant: Pick<Participant, 'identity' | 'name'>) => CallPerson | undefined;
+
+const isPerson = (personOf: PersonOf, sfu: CallSFU, participant: RemoteParticipant) =>
+	!isAgentParticipant(participant) && Boolean(personOf(sfu, participant));
+
+/** A participant seen on an SFU as the person they are, with the identity a request meant for them has to name. */
+const seenAs = (
+	personOf: PersonOf,
+	sfu: CallSFU,
+	participant: Parameters<typeof toPersonInfo>[0],
+	tracks: Parameters<typeof toPersonInfo>[1],
+): { person: CallPerson; info: RemoteParticipantInfo; identity: string } | undefined => {
+	const person = personOf(sfu, participant);
+	return person && { person, info: toPersonInfo(participant, tracks, person), identity: participant.identity };
 };
 
 /** New arrivals are announced only while each face in the call still matters. */
@@ -69,16 +103,28 @@ const useArrivalPreferences = (preferences: LiveKitCallProviderProps['preference
 };
 
 /**
- * A LiveKit call running in the conference window. Meant to be loaded lazily, so the SDK is fetched for a call
- * rather than on every page load.
+ * A LiveKit call running in the conference window, published on this server's SFU. In a federated call, whoever the
+ * other homeservers' SFUs carry is in it too. Meant to be loaded lazily, so the SDK is fetched for a call rather than
+ * on every page load.
  *
  * Mounted around the window before the join: the room exists from the first render and `connect` is what flips,
  * so nothing it wraps remounts when the call starts.
  */
-export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnnoiseBaseUrl, children }: LiveKitCallProviderProps) => {
+export const LiveKitCallProvider = ({
+	callId,
+	connect,
+	preferences,
+	onEnded,
+	rnnoiseBaseUrl,
+	roster,
+	remoteSFUs = NO_REMOTE_SFUS,
+	federatedSignals,
+	children,
+}: LiveKitCallProviderProps) => {
 	const dispatchToastMessage = useToastMessageDispatch();
 	const { data: credentials, error: transportError } = useLiveKitTransport(callId, connect);
 	const [room] = useState(() => new Room());
+	const federated = Boolean(credentials?.federation);
 
 	// Failing before the call is up leaves no call to sit in; failing inside one, as a device refusing to publish
 	// does, leaves the call as it was.
@@ -154,20 +200,40 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 	const remoteAudioTracks = useTracks([Track.Source.Microphone], { room, onlySubscribed: true });
 	const screenAudioTracks = useTracks([Track.Source.ScreenShareAudio], { room });
 
-	// A participant's identity is their user id, which is what names their avatar.
+	const remoteSFUParticipants = useRemoteSFUParticipants(remoteSFUs);
+
 	const getUserAvatarPath = useUserAvatarPath();
 
-	const remoteParticipants = useMemo(
-		(): RemoteParticipantInfo[] =>
-			remotes.map((p) =>
-				toRemoteParticipantInfo(
-					p,
-					{ camera: remoteCameraTracks, screen: remoteScreenTracks, microphone: remoteAudioTracks },
-					getUserAvatarPath({ userId: p.identity }),
-				),
-			),
-		[remotes, remoteCameraTracks, remoteScreenTracks, remoteAudioTracks, getUserAvatarPath],
+	const personOf = useCallback(
+		(sfu: CallSFU, participant: Pick<Participant, 'identity' | 'name'>): CallPerson | undefined => {
+			if (federated) {
+				return roster?.personOn(sfu, participant.identity);
+			}
+			// Outside a federated call a participant's identity is their user id, which is what names their avatar.
+			return {
+				id: participant.identity,
+				displayName: participant.name || participant.identity,
+				avatarUrl: getUserAvatarPath({ userId: participant.identity }),
+			};
+		},
+		[federated, roster, getUserAvatarPath],
 	);
+
+	// Each person with the identity they are seen under, which is the one a request meant for them has to name.
+	const { remoteParticipants, identities } = useMemo(() => {
+		const ownTracks = { camera: remoteCameraTracks, screen: remoteScreenTracks, microphone: remoteAudioTracks };
+		const seen = [
+			...remotes.map((participant) => seenAs(personOf, OWN_SFU, participant, ownTracks)),
+			...remoteSFUParticipants.map(({ connection, participant }) =>
+				seenAs(personOf, connection.sfu, participant, subscribedTracksOf(participant)),
+			),
+		].filter((entry) => entry !== undefined);
+
+		return {
+			remoteParticipants: seen.map(({ info }) => info),
+			identities: new Map(seen.map(({ person, identity }) => [person.id, identity])),
+		};
+	}, [remotes, remoteSFUParticipants, remoteCameraTracks, remoteScreenTracks, remoteAudioTracks, personOf]);
 
 	const localScreenPub = localParticipant.getTrackPublication(Track.Source.ScreenShare);
 	const localMicPub = localParticipant.getTrackPublication(Track.Source.Microphone);
@@ -183,31 +249,59 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 	const videoQuality = useVideoQuality(room, camEnabled ? localCameraTrack : undefined, sendResolution?.height);
 	const noiseSuppression = useNoiseSuppression(room, localMicPub?.audioTrack, rnnoiseBaseUrl);
 
+	// Everyone whose media arrives, on whichever SFU they publish.
 	const diagnostics = useCallDiagnostics(
 		room,
-		allParticipants.filter((p) => p !== localParticipant),
+		[
+			...allParticipants.filter((p) => p !== localParticipant && personOf(OWN_SFU, p)),
+			...remoteSFUParticipants
+				.filter(({ connection, participant }) => personOf(connection.sfu, participant))
+				.map(({ participant }) => participant),
+		],
 		credentials?.serverUrl ?? '',
 		connected,
 	);
 
+	const connections = useMemo((): CallConnection[] => [{ sfu: OWN_SFU, room }, ...remoteSFUs], [room, remoteSFUs]);
+
 	useEffect(() => {
-		const onConnect = (participant: RemoteParticipant) => {
-			if (isAgentParticipant(participant)) return;
-			// People only, the reader included, so the chime sounds while the call grows to six and is silent from the seventh.
-			const people = [...room.remoteParticipants.values()].filter((p) => !isAgentParticipant(p)).length + 1;
-			if (people <= JOIN_CHIME_MAX_PARTICIPANTS) {
-				playJoinChime();
-			}
-		};
-		room.on(RoomEvent.ParticipantConnected, onConnect);
-		return () => {
-			room.off(RoomEvent.ParticipantConnected, onConnect);
-		};
-	}, [room]);
+		const stops = connections.map(({ sfu, room: connectionRoom }) => {
+			const onConnect = (participant: RemoteParticipant) => {
+				if (!isPerson(personOf, sfu, participant)) return;
+				// People only, the reader included, so the chime sounds while the call grows to six and is silent from the seventh.
+				const people = connections.reduce(
+					(count, other) => count + [...other.room.remoteParticipants.values()].filter((p) => isPerson(personOf, other.sfu, p)).length,
+					1,
+				);
+				if (people <= JOIN_CHIME_MAX_PARTICIPANTS) {
+					playJoinChime();
+				}
+			};
+			connectionRoom.on(RoomEvent.ParticipantConnected, onConnect);
+			return () => {
+				connectionRoom.off(RoomEvent.ParticipantConnected, onConnect);
+			};
+		});
+		return () => stops.forEach((stop) => stop());
+	}, [connections, personOf]);
+
+	const user = useUser();
+	const selfId = selfIdOf(user, localParticipant);
+
+	const targetOf = useCallback(
+		(personId: string) => (federated ? (identities.get(personId) ?? roster?.identityOf(personId)) : personId),
+		[federated, identities, roster],
+	);
 
 	const { raisedHands, localHandRaised, activeReactions, toggleHand, sendReaction, muteParticipant } = useCallDataChannel(
-		room,
 		localParticipant,
+		{
+			selfId,
+			connections,
+			personOf,
+			targetOf,
+			federation: federated ? federatedSignals : undefined,
+		},
 	);
 
 	const screenInk = useScreenInk(room, localParticipant, screenEnabled);
@@ -227,14 +321,15 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 		onError: onToggleError,
 	});
 
+	useRemoteSpeakerSync(remoteSFUs, deviceSelection.selectedIds.audiooutput);
+
 	const speakingWhileMuted = useSpeakingWhileMuted(connected && !micEnabled, playMutedReminder, deviceSelection.selectedIds.audioinput);
 
-	const user = useUser();
 	const selfDisplayName = useUserDisplayName({ name: user?.name, username: user?.username });
 
 	const self = useMemo(
 		(): CallSelf => ({
-			id: user?._id || localParticipant.identity,
+			id: selfId,
 			displayName: selfDisplayName || '',
 			avatarUrl: getUserAvatarPath({ userId: user?._id || '' }),
 			muted: !micEnabled,
@@ -250,8 +345,8 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 			microphoneStream,
 		}),
 		[
+			selfId,
 			user?._id,
-			localParticipant.identity,
 			selfDisplayName,
 			getUserAvatarPath,
 			micEnabled,
@@ -331,6 +426,9 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 									<ScreenInkProvider value={screenInk}>
 										{children}
 										<RoomAudioRenderer room={room} />
+										{remoteSFUs.map(({ sfu, room: remoteRoom }) => (
+											<RoomAudioRenderer key={sfu.key} room={remoteRoom} />
+										))}
 									</ScreenInkProvider>
 								</CallDiagnosticsProvider>
 							</BackgroundEffectProvider>

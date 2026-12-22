@@ -120,7 +120,7 @@ const CallMembersPanel = ({ inCall, onClose }: CallMembersPanelProps) => {
 	return (
 		<>
 			<CallPanelHeader title={t('People')} onClose={onClose}>
-				{rid && (
+				{rid && call.canAddPeople && (
 					<Button
 						size='small'
 						icon='user-plus'

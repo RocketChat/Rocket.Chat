@@ -119,6 +119,17 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 			invalidValue: false,
 		});
 
+		await this.section('Federation_Service_MatrixRTC', async function () {
+			await this.add('Federation_Service_MatrixRTC_Enabled', false, {
+				type: 'boolean',
+				public: true,
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: false,
+				enableQuery: { _id: 'Federation_Service_Enabled', value: true },
+			});
+		});
+
 		await this.section('XMPP', async function () {
 			await this.add('Federation_XMPP_Enabled', false, {
 				type: 'boolean',

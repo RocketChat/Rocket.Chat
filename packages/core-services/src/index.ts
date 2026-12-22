@@ -70,7 +70,7 @@ import type {
 	IUploadService,
 } from './types/IUploadService';
 import type { IUserService } from './types/IUserService';
-import type { IVideoConfService, VideoConferenceJoinOptions } from './types/IVideoConfService';
+import type { AnnouncedRemoteMemberships, IVideoConfService, VideoConferenceJoinOptions } from './types/IVideoConfService';
 import type { IXMPPServerService } from './types/IXMPPServerService';
 
 export type { AppStatusReport } from './types/IAppsEngineService';
@@ -158,6 +158,7 @@ export type {
 	IUiKitCoreApp,
 	IUiKitCoreAppService,
 	IVideoConfService,
+	AnnouncedRemoteMemberships,
 	NPSCreatePayload,
 	NPSVotePayload,
 	ResizeResult,

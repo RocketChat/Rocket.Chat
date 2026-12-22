@@ -32,6 +32,7 @@ describe('VideoConfService: push ringing when a direct call starts', () => {
 					findOneById: sinon.stub().callsFake(async () => cloneFixture(fixture)),
 					addMemberById: sinon.stub().resolves(),
 					setUserJoinedById: sinon.stub().resolves(),
+					setUserJoinedInOngoingCallById: sinon.stub().resolves(true),
 					setStatusById: sinon.stub().resolves(),
 				},
 			},

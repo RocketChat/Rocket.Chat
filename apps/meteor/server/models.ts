@@ -21,6 +21,8 @@ import {
 	ExchangeSyncLeaseRaw,
 	ExportOperationsRaw,
 	FederationKeysRaw,
+	MatrixRTCMembershipsRaw,
+	MatrixRTCOpenIdTokensRaw,
 	ImportDataRaw,
 	ImportsModel,
 	InstanceStatusRaw,
@@ -108,6 +110,8 @@ registerModel('IExchangeContactSyncStateModel', new ExchangeContactSyncStateRaw(
 registerModel('IExchangeSyncLeaseModel', new ExchangeSyncLeaseRaw(db));
 registerModel('IExportOperationsModel', new ExportOperationsRaw(db));
 registerModel('IFederationKeysModel', new FederationKeysRaw(db));
+registerModel('IMatrixRTCMembershipsModel', new MatrixRTCMembershipsRaw(db));
+registerModel('IMatrixRTCOpenIdTokensModel', new MatrixRTCOpenIdTokensRaw(db));
 registerModel('IImportDataModel', new ImportDataRaw(db));
 registerModel('IImportsModel', new ImportsModel(db));
 registerModel('IInstanceStatusModel', new InstanceStatusRaw(db));

@@ -76,6 +76,7 @@ export const defaultConferenceContextValue: ConferenceContextValue = {
 		name: '',
 		createdAt: undefined,
 		canRename: false,
+		canAddPeople: true,
 		capabilities: {},
 		placing: false,
 	},
