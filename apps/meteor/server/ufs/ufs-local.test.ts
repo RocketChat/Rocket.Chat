@@ -90,28 +90,28 @@ describe('LocalStore', () => {
 		const fileId = 'testfile';
 		const file = { extension: 'txt' };
 
-		afterEach(async () => {
-			const filePath = await store.getFilePath(fileId, file);
-			await fsPromises.rm(filePath, { force: true });
-		});
-
 		it('writes uploaded files without execute bit (0644)', async () => {
 			await waitForDir(TMP_DIR);
 
-			const writeStream = await store.getWriteStream(fileId, file);
-			await new Promise<void>((resolve, reject) => {
-				writeStream.on('error', reject);
-				writeStream.on('finish', resolve);
-				writeStream.end(Buffer.from('hello'));
-			});
-
 			const filePath = await store.getFilePath(fileId, file);
-		  const stat = await fsPromises.stat(filePath);
-		  const expected = 0o644 & ~process.umask();
-		  const actual = stat.mode & 0o777;
 
-		  expect(actual).to.equal(expected);
-		  expect(actual & 0o111).to.equal(0);
+			try {
+				const writeStream = await store.getWriteStream(fileId, file);
+				await new Promise<void>((resolve, reject) => {
+					writeStream.on('error', reject);
+					writeStream.on('finish', resolve);
+					writeStream.end(Buffer.from('hello'));
+				});
+
+				const stat = await fsPromises.stat(filePath);
+				const expected = 0o644 & ~process.umask();
+				const actual = stat.mode & 0o777;
+
+				expect(actual).to.equal(expected);
+				expect(actual & 0o111).to.equal(0);
+			} finally {
+				await fsPromises.rm(filePath, { force: true });
+			}
 		});
 
 		it('creates the store directory with execute bit for traversal (0744)', async () => {
