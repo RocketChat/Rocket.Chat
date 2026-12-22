@@ -89,6 +89,7 @@ export const MessageList = function MessageList({
 		[messages, messageGroupingPeriod, firstUnreadMessageId, ignoredUserIds],
 	);
 	const messageIndexById = useMemo(() => getMessageIndexById(groupedMessages), [groupedMessages]);
+	const shift = usePrependShift(groupedMessages[0]?.message._id, messageIndexById);
 
 	// Virtua's cache is positional, so only reuse it when the message count still matches the one it was captured against.
 	const initialCacheRef = useRef(
