@@ -1,14 +1,20 @@
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { styled, View } from '@tamagui/core';
 
 export type MessageLeftContainerProps = {
-	children?: ReactNode;
+	children?: import('react').ReactNode;
 };
 
+const LeftContainerFrame = styled(View, {
+	flexDirection: 'column',
+	alignItems: 'flex-end',
+	justifyContent: 'center',
+	flexShrink: 0,
+	flexGrow: 0,
+	width: '$x36',
+});
+
 const MessageLeftContainer = ({ children }: MessageLeftContainerProps) => (
-	<View style={{ flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center', flexShrink: 0, flexGrow: 0, width: 36 }}>
-		{children}
-	</View>
+	<LeftContainerFrame>{children}</LeftContainerFrame>
 );
 
 export default MessageLeftContainer;

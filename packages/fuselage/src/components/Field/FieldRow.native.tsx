@@ -1,24 +1,28 @@
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { styled, View } from '@tamagui/core';
 
 export type FieldRowProps = {
-	children?: ReactNode;
+	children?: import('react').ReactNode;
 	justify?: 'end';
 };
 
+const FieldRowFrame = styled(View, {
+	flexDirection: 'row',
+	justifyContent: 'space-between',
+	alignItems: 'center',
+	flexShrink: 1,
+	marginTop: '$x4',
+	marginBottom: 2,
+
+	variants: {
+		justify: {
+			end: { justifyContent: 'flex-end' },
+			between: {},
+		},
+	} as const,
+});
+
 const FieldRow = ({ children, justify }: FieldRowProps) => (
-	<View
-		style={{
-			flexDirection: 'row',
-			justifyContent: justify === 'end' ? 'flex-end' : 'space-between',
-			alignItems: 'center',
-			flexShrink: 1,
-			marginTop: 4,
-			marginBottom: 2,
-		}}
-	>
-		{children}
-	</View>
+	<FieldRowFrame justify={justify === 'end' ? 'end' : 'between'}>{children}</FieldRowFrame>
 );
 
 export default FieldRow;
