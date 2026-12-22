@@ -108,6 +108,9 @@ for (const [id, schema] of [...sharedComponents, ...Object.entries(components)])
 	registry.add(schema, { id });
 }
 
+const isUndefinedOnly = (schema: z.ZodType): boolean =>
+	schema instanceof z.ZodOptional ? isUndefinedOnly(schema.unwrap() as z.ZodType) : schema instanceof z.ZodUndefined;
+
 const generate = (): Record<string, z.core.JSONSchema.BaseSchema> => {
 	const { schemas } = z.toJSONSchema(registry, {
 		target: 'draft-2020-12',
@@ -115,6 +118,12 @@ const generate = (): Record<string, z.core.JSONSchema.BaseSchema> => {
 		unrepresentable: 'any',
 		uri: (id) => `#/components/schemas/${id}`,
 		override: ({ jsonSchema, zodSchema }) => {
+			const { shape } = zodSchema._zod.def as { shape?: Record<string, z.ZodType> };
+			for (const [key, property] of Object.entries(shape ?? {})) {
+				if (isUndefinedOnly(property)) {
+					delete jsonSchema.properties?.[key];
+				}
+			}
 			if (jsonSchema.format === 'date-time') {
 				delete jsonSchema.pattern;
 			}

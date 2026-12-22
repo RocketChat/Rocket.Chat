@@ -8,7 +8,10 @@ export const TimePickerElementSchema = z.object({
 	placeholder: TextObjectSchema.optional(),
 	initialTime: z.string().optional(),
 	/** IANA name of the time zone `initialTime` and the picked time are in; the user's own when absent. */
-	timezone: z.string().optional(),
+	timezone: z
+		.string()
+		.optional()
+		.describe("IANA name of the time zone `initialTime` and the picked time are in; the user's own when absent."),
 	focus_on_load: z.boolean().optional(),
 	...actionableShape,
 });

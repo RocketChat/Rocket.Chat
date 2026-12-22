@@ -61,18 +61,22 @@ const MediaCallStateSchema = z.enum(['none', 'ringing', 'accepted', 'active', 'h
  * because this record has to still read years after the app is gone: a stored namespace
  * survives a change to that convention, a derived one does not.
  */
-export const CallPreventionRecordSchema = z.object({
-	appId: z.string(),
-	appName: z.string(),
-	text: z.string(),
-	i18n: z
-		.object({
-			key: z.string(),
-			ns: z.string(),
-			args: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
-		})
-		.optional(),
-});
+export const CallPreventionRecordSchema = z
+	.object({
+		appId: z.string(),
+		appName: z.string(),
+		text: z.string(),
+		i18n: z
+			.object({
+				key: z.string(),
+				ns: z.string(),
+				args: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+			})
+			.optional(),
+	})
+	.describe(
+		"What app refused a call, and what it said about it.\n\n`appName` is the app's name as of the moment it acted; an uninstalled app cannot be asked\nfor it.\n\n`text` always carries words a reader can read on its own.\n\n`i18n.ns` is always `app-<appId>` today and so derivable from `appId`. It is stored anyway\nbecause this record has to still read years after the app is gone: a stored namespace\nsurvives a change to that convention, a derived one does not.",
+	);
 
 export type CallPreventionRecord = z.infer<typeof CallPreventionRecordSchema>;
 
@@ -96,28 +100,32 @@ export const IMediaCallSchema = IRocketChatRecordSchema.extend({
 	expiresAt: TimestampSchema,
 
 	/** The timestamp of the moment the callee accepted the call */
-	acceptedAt: TimestampSchema.optional(),
+	acceptedAt: TimestampSchema.optional().describe('The timestamp of the moment the callee accepted the call'),
 	/** The timestamp of the moment either side reported the call as active for the first time */
-	activatedAt: TimestampSchema.optional(),
+	activatedAt: TimestampSchema.optional().describe(
+		'The timestamp of the moment either side reported the call as active for the first time',
+	),
 
 	callerRequestedId: z.string().optional(),
 	parentCallId: z.string().optional(),
 
 	/** transferred* fields are filled as soon as the transfer is requested, but the old call will only end when the new one is created */
-	transferredBy: MediaCallSignedContactSchema.optional(),
+	transferredBy: MediaCallSignedContactSchema.optional().describe(
+		'transferred* fields are filled as soon as the transfer is requested, but the old call will only end when the new one is created',
+	),
 	transferredTo: MediaCallContactSchema.optional(),
 	transferredAt: TimestampSchema.optional(),
 
 	/** The party whose line was diverted at the SIP level (from the Diversion header) */
-	divertedBy: MediaCallContactSchema.optional(),
+	divertedBy: MediaCallContactSchema.optional().describe('The party whose line was diverted at the SIP level (from the Diversion header)'),
 
 	/** Set only on a call an app refused */
-	preventedBy: CallPreventionRecordSchema.optional(),
+	preventedBy: CallPreventionRecordSchema.optional().describe('Set only on a call an app refused'),
 
 	uids: z.array(z.string()),
 
 	/** The list of features that may be used in this call. Values are final once the call is accepted. */
-	features: z.array(z.string()),
+	features: z.array(z.string()).describe('The list of features that may be used in this call. Values are final once the call is accepted.'),
 
 	sipCallId: z.string().optional(),
 });

@@ -72,24 +72,33 @@ export const VideoConferenceLeaveReasonSchema = z.enum(['reported', 'timeout']);
 
 export type VideoConferenceLeaveReason = z.infer<typeof VideoConferenceLeaveReasonSchema>;
 
-export const IVideoConferenceUserSchema = IUserSchema.pick({ _id: true, username: true, name: true }).required().extend({
-	avatarETag: z.string().nullable(),
-	/** When the user became a member of the conference. */
-	ts: TimestampSchema,
-	joined: z.boolean().optional(),
-	joinedAt: TimestampSchema.optional(),
-	/** The member dismissed the call. Not exclusive with `joined` — they can decline and join later. */
-	declined: z.boolean().optional(),
-	declinedAt: TimestampSchema.optional(),
-	/** When they left the call. Cleared if they rejoin, so it only ever describes the latest departure. */
-	leftAt: TimestampSchema.optional(),
-	/** How the departure was learned. Absent means reported, which is how pre-existing entries read. */
-	leftReason: VideoConferenceLeaveReasonSchema.optional(),
-	/** When there was last evidence this member was still in the call. */
-	lastSeenAt: TimestampSchema.optional(),
-	/** When they were last rung. Tells a phone ringing now from one rung and ignored. */
-	ringingAt: TimestampSchema.optional(),
-});
+export const IVideoConferenceUserSchema = IUserSchema.pick({ _id: true, username: true, name: true })
+	.required()
+	.extend({
+		avatarETag: z.string().nullable(),
+		/** When the user became a member of the conference. */
+		ts: TimestampSchema.describe('When the user became a member of the conference.'),
+		joined: z.boolean().optional(),
+		joinedAt: TimestampSchema.optional(),
+		/** The member dismissed the call. Not exclusive with `joined` — they can decline and join later. */
+		declined: z
+			.boolean()
+			.optional()
+			.describe('The member dismissed the call. Not exclusive with `joined` — they can decline and join later.'),
+		declinedAt: TimestampSchema.optional(),
+		/** When they left the call. Cleared if they rejoin, so it only ever describes the latest departure. */
+		leftAt: TimestampSchema.optional().describe(
+			'When they left the call. Cleared if they rejoin, so it only ever describes the latest departure.',
+		),
+		/** How the departure was learned. Absent means reported, which is how pre-existing entries read. */
+		leftReason: VideoConferenceLeaveReasonSchema.optional().describe(
+			'How the departure was learned. Absent means reported, which is how pre-existing entries read.',
+		),
+		/** When there was last evidence this member was still in the call. */
+		lastSeenAt: TimestampSchema.optional().describe('When there was last evidence this member was still in the call.'),
+		/** When they were last rung. Tells a phone ringing now from one rung and ignored. */
+		ringingAt: TimestampSchema.optional().describe('When they were last rung. Tells a phone ringing now from one rung and ignored.'),
+	});
 
 export type IVideoConferenceUser = z.infer<typeof IVideoConferenceUserSchema>;
 

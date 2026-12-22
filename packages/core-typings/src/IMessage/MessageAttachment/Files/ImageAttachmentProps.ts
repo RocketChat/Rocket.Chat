@@ -16,7 +16,10 @@ export const ImageAttachmentPropsSchema = MessageAttachmentBaseSchema.extend({
 	image_type: z.string().optional(),
 	image_size: z.number().optional(),
 	/** Accessibility alternative text for the image. Kept separate from `description` so it is not rendered as a visible caption. */
-	image_alt: z.string().optional(),
+	image_alt: z
+		.string()
+		.optional()
+		.describe('Accessibility alternative text for the image. Kept separate from `description` so it is not rendered as a visible caption.'),
 	file: FilePropSchema.optional(),
 });
 

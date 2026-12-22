@@ -36,7 +36,12 @@ export const IIncomingIntegrationSchema = IRocketChatRecordSchema.extend({
 	 * compatibility). Deprecated field — removed in 9.0.0 together with
 	 * the Babel transpilation path.
 	 */
-	skipTranspile: z.boolean().optional(),
+	skipTranspile: z
+		.boolean()
+		.optional()
+		.describe(
+			'When `true`, the integration script is stored as-is without Babel\ntranspilation — matching the 9.0.0 default where Babel is removed\nentirely. Defaults to `false` (transpile with Babel for backwards\ncompatibility). Deprecated field — removed in 9.0.0 together with\nthe Babel transpilation path.',
+		),
 
 	name: z.string(),
 	enabled: z.boolean(),
@@ -89,7 +94,12 @@ export const IOutgoingIntegrationSchema = IRocketChatRecordSchema.extend({
 	 * compatibility). Deprecated field — removed in 9.0.0 together with
 	 * the Babel transpilation path.
 	 */
-	skipTranspile: z.boolean().optional(),
+	skipTranspile: z
+		.boolean()
+		.optional()
+		.describe(
+			'When `true`, the integration script is stored as-is without Babel\ntranspilation — matching the 9.0.0 default where Babel is removed\nentirely. Defaults to `false` (transpile with Babel for backwards\ncompatibility). Deprecated field — removed in 9.0.0 together with\nthe Babel transpilation path.',
+		),
 	runOnEdits: z.boolean().optional(),
 
 	retryFailedCalls: z.boolean().optional(),

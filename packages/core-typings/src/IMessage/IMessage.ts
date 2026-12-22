@@ -156,11 +156,9 @@ const EncryptedContentFederationSchema = z.object({
 	ciphertext: z.string(),
 });
 
-export const EncryptedContentSchema = z.discriminatedUnion('algorithm', [
-	EncryptedContentV1Schema,
-	EncryptedContentV2Schema,
-	EncryptedContentFederationSchema,
-]);
+export const EncryptedContentSchema = z
+	.discriminatedUnion('algorithm', [EncryptedContentV1Schema, EncryptedContentV2Schema, EncryptedContentFederationSchema])
+	.meta({ type: 'object', discriminator: { propertyName: 'algorithm' } });
 
 export type EncryptedContent = z.infer<typeof EncryptedContentSchema>;
 
@@ -223,10 +221,11 @@ export const IMessageSchema = z.object({
 				params: z.string(),
 			}),
 		)
-		.optional(),
+		.optional()
+		.meta({ deprecated: true }),
 
 	/** @deprecated Deprecated in favor of files */
-	file: FilePropSchema.optional(),
+	file: FilePropSchema.optional().meta({ deprecated: true }),
 	fileUpload: z
 		.object({
 			publicFilePath: z.string(),

@@ -25,7 +25,10 @@ export const IModerationReportSchema = IRocketChatRecordSchema.extend({
 			action: z.string(),
 			reason: z.string(),
 		})
-		.optional(),
+		.optional()
+		.describe(
+			"Right now we're assuming neither Room Info or User Info changes.\nThere's no update method referencing reports as of now (6.3.0-develop).\nThis means that a possible user or room change will not be reflected in the report.",
+		),
 	_hidden: z.boolean().optional(),
 });
 

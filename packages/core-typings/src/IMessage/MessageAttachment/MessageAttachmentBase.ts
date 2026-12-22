@@ -9,7 +9,10 @@ export const MessageAttachmentBaseSchema = z.object({
 	ts: TimestampSchema.optional(),
 	collapsed: z.boolean().optional(),
 	/** description isn't being used on client for non-image attachments, we're keeping it for backward compatibility */
-	description: z.string().optional(),
+	description: z
+		.string()
+		.optional()
+		.describe("description isn't being used on client for non-image attachments, we're keeping it for backward compatibility"),
 	descriptionMd: RootSchema.optional(),
 	text: z.string().optional(),
 	md: RootSchema.optional(),

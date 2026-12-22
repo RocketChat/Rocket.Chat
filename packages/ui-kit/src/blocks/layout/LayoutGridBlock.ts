@@ -60,16 +60,18 @@ const LayoutItemLeafBlockSchema = z.discriminatedUnion('type', [
 ]);
 
 /** The blocks an app supplies for clients that cannot draw a layout. */
-export const LayoutFallbackBlockSchema = z.discriminatedUnion('type', [
-	ContextBlockSchema,
-	DividerBlockSchema,
-	HeaderBlockSchema,
-	ImageBlockSchema,
-	RichTextBlockSchema,
-	SectionBlockSchema,
-	TableBlockSchema,
-	VideoBlockSchema,
-]);
+export const LayoutFallbackBlockSchema = z
+	.discriminatedUnion('type', [
+		ContextBlockSchema,
+		DividerBlockSchema,
+		HeaderBlockSchema,
+		ImageBlockSchema,
+		RichTextBlockSchema,
+		SectionBlockSchema,
+		TableBlockSchema,
+		VideoBlockSchema,
+	])
+	.describe('The blocks an app supplies for clients that cannot draw a layout.');
 
 export type LayoutFallbackBlock = z.infer<typeof LayoutFallbackBlockSchema>;
 
@@ -123,24 +125,42 @@ export type LayoutGridBlock = {
 	blockId?: string;
 };
 
-export const LayoutItemSchema = z.object({
-	get block(): z.ZodType<LayoutItemBlock> {
-		return z.union([ContainerBlockSchema, LayoutItemLeafBlockSchema]);
-	},
-	width: z.enum(['narrow', 'standard', 'wide']).optional(),
-	horizontal_alignment: z.enum(['start', 'center', 'end']).optional(),
-}) satisfies z.ZodType<LayoutItem>;
+export const LayoutItemSchema = z
+	.object({
+		get block(): z.ZodType<LayoutItemBlock> {
+			return z.union([ContainerBlockSchema, LayoutItemLeafBlockSchema]);
+		},
+		width: z.enum(['narrow', 'standard', 'wide']).optional().describe('Defaults to `standard`.'),
+		horizontal_alignment: z
+			.enum(['start', 'center', 'end'])
+			.optional()
+			.describe('Omit to let the content fill the cell. `start` and `end` follow the text direction.'),
+	})
+	.describe('One block in a row; `width` weighs its share of the row as narrow 1, standard 2 and wide 3.') satisfies z.ZodType<LayoutItem>;
 
-export const LayoutRowSchema = z.object({
-	items: z.array(LayoutItemSchema).readonly(),
-}) satisfies z.ZodType<LayoutRow>;
+export const LayoutRowSchema = z
+	.object({
+		items: z.array(LayoutItemSchema).readonly(),
+	})
+	.describe('From 1 to 3 items side by side; they wrap when the row is too narrow.') satisfies z.ZodType<LayoutRow>;
 
-export const LayoutGridBlockSchema = z.object({
-	type: z.literal('layout'),
-	label: z.string(),
-	is_label_visible: z.boolean().optional(),
-	rows: z.array(LayoutRowSchema).readonly(),
-	grid_lines: z.enum(['none', 'rows', 'outer']).optional(),
-	fallback: z.array(LayoutFallbackBlockSchema).readonly().optional(),
-	...layoutBlockishShape,
-}) satisfies z.ZodType<LayoutGridBlock>;
+export const LayoutGridBlockSchema = z
+	.object({
+		type: z.literal('layout'),
+		label: z.string().describe('At most 150 characters. Only drawn when `is_label_visible` is true.'),
+		is_label_visible: z.boolean().optional().describe('Draws the label as bold text above the rows. Defaults to false.'),
+		rows: z.array(LayoutRowSchema).readonly().describe('From 1 to 5 rows.'),
+		grid_lines: z
+			.enum(['none', 'rows', 'outer'])
+			.optional()
+			.describe('Defaults to `none`; `rows` adds an outer border and lines between rows, `outer` the border only.'),
+		fallback: z
+			.array(LayoutFallbackBlockSchema)
+			.readonly()
+			.optional()
+			.describe('Drawn by clients that do not support layout blocks, in place of the layout.'),
+		...layoutBlockishShape,
+	})
+	.describe(
+		'Arranges blocks in 1 to 5 rows of up to 3 items. It is purely visual and adds no grid semantics.',
+	) satisfies z.ZodType<LayoutGridBlock>;

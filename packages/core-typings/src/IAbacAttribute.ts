@@ -7,12 +7,12 @@ export const IAbacAttributeDefinitionSchema = z.object({
 	 * Validation expectation (NOT enforced here, must be enforced by caller):
 	 *   /^[A-Za-z0-9_-]+$/
 	 */
-	key: z.string(),
+	key: z.string().describe('Validation expectation (NOT enforced here, must be enforced by caller):\n  /^[A-Za-z0-9_-]+$/'),
 
 	/**
 	 * List of string values for this attribute key.
 	 */
-	values: z.array(z.string()),
+	values: z.array(z.string()).describe('List of string values for this attribute key.'),
 });
 
 export type IAbacAttributeDefinition = z.infer<typeof IAbacAttributeDefinitionSchema>;

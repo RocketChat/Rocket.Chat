@@ -7,7 +7,7 @@ import { LayoutBlockSchema } from '../blocks/LayoutBlock.js';
  */
 export const ViewSchema = z.object({
 	/** The ID of the app that created this view. */
-	appId: z.string(),
+	appId: z.string().describe('The ID of the app that created this view.'),
 	/** The blocks that make up the content of the view. */
 	blocks: z.array(LayoutBlockSchema),
 });

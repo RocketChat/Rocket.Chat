@@ -6,21 +6,23 @@ import { TimestampSchema } from './utils';
 /**
  * Public service fields exposed by getUserInfo (password hash is never leaked).
  */
-export const IMeApiUserServicesSchema = z.object({
-	github: z.record(z.string(), z.unknown()).optional(),
-	gitlab: z.record(z.string(), z.unknown()).optional(),
-	email2fa: z.object({ enabled: z.boolean(), changedAt: TimestampSchema.optional() }).optional(),
-	totp: z.object({ enabled: z.boolean() }).optional(),
-	password: z.object({ exists: z.boolean() }),
-	email: z
-		.object({
-			verificationTokens: z.array(z.object({ token: z.string(), address: z.string(), when: TimestampSchema })).optional(),
-		})
-		.optional(),
-	cloud: z.object({ accessToken: z.string().optional(), refreshToken: z.string().optional(), expiresAt: TimestampSchema }).optional(),
-	resume: z.object({ loginTokens: z.array(z.record(z.string(), z.unknown())).optional() }).optional(),
-	emailCode: z.array(z.object({ code: z.string(), expire: TimestampSchema })).optional(),
-});
+export const IMeApiUserServicesSchema = z
+	.object({
+		github: z.record(z.string(), z.unknown()).optional(),
+		gitlab: z.record(z.string(), z.unknown()).optional(),
+		email2fa: z.object({ enabled: z.boolean(), changedAt: TimestampSchema.optional() }).optional(),
+		totp: z.object({ enabled: z.boolean() }).optional(),
+		password: z.object({ exists: z.boolean() }),
+		email: z
+			.object({
+				verificationTokens: z.array(z.object({ token: z.string(), address: z.string(), when: TimestampSchema })).optional(),
+			})
+			.optional(),
+		cloud: z.object({ accessToken: z.string().optional(), refreshToken: z.string().optional(), expiresAt: TimestampSchema }).optional(),
+		resume: z.object({ loginTokens: z.array(z.record(z.string(), z.unknown())).optional() }).optional(),
+		emailCode: z.array(z.object({ code: z.string(), expire: TimestampSchema })).optional(),
+	})
+	.describe('Public service fields exposed by getUserInfo (password hash is never leaked).');
 
 export type IMeApiUserServices = z.infer<typeof IMeApiUserServicesSchema>;
 
@@ -73,13 +75,13 @@ export const IMeApiUserSchema = MeProjectedUserFieldsSchema.extend({
 	email: z.string().optional(),
 	services: IMeApiUserServicesSchema.optional(),
 	/** Present when projected via getBaseUserFields (not on IUser). */
-	enableAutoAway: z.boolean().optional(),
+	enableAutoAway: z.boolean().optional().describe('Present when projected via getBaseUserFields (not on IUser).'),
 	/** Present when projected via getBaseUserFields (not on IUser). */
-	idleTimeLimit: z.number().optional(),
+	idleTimeLimit: z.number().optional().describe('Present when projected via getBaseUserFields (not on IUser).'),
 	/** Present when projected via getBaseUserFields (not on IUser). */
-	statusLivechat: z.string().optional(),
+	statusLivechat: z.string().optional().describe('Present when projected via getBaseUserFields (not on IUser).'),
 	/** Present when projected via getBaseUserFields (not on IUser). */
-	openBusinessHours: z.array(z.string()).optional(),
+	openBusinessHours: z.array(z.string()).optional().describe('Present when projected via getBaseUserFields (not on IUser).'),
 });
 
 export type IMeApiUser = z.infer<typeof IMeApiUserSchema>;
