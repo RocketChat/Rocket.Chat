@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { useLoginSendEmailConfirmation } from './hooks/useLoginSendEmailConfirmation.js';
+import { EMAIL_PATTERN } from './lib/emailPattern.js';
 
 export const EmailConfirmationForm = ({ email, onBackToLogin }: { email?: string; onBackToLogin: () => void }) => {
 	const { t } = useTranslation();
@@ -45,15 +46,19 @@ export const EmailConfirmationForm = ({ email, onBackToLogin }: { email?: string
 						<FieldRow>
 							<TextInput
 								{...register('email', {
-									required: true,
+									required: t('registration.component.form.requiredField'),
+									pattern: {
+										value: EMAIL_PATTERN,
+										message: t('registration.component.form.invalidEmail'),
+									},
 								})}
-								error={errors.email && t('registration.component.form.requiredField')}
-								aria-invalid={errors?.email?.type === 'required'}
+								error={errors.email?.message}
+								aria-invalid={Boolean(errors.email)}
 								placeholder={t('registration.component.form.emailPlaceholder')}
 								id='email'
 							/>
 						</FieldRow>
-						{errors.email && <FieldError>{t('registration.component.form.requiredField')}</FieldError>}
+						{errors.email && <FieldError>{errors.email.message}</FieldError>}
 					</Field>
 				</FieldGroup>
 				{sendEmail.isSuccess && (
