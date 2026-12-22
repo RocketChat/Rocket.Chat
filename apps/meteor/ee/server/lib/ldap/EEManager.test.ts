@@ -5,10 +5,16 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 const settingsStub = { get: sinon.stub() };
-const roomsStub = { findOneByNonValidatedName: sinon.stub() };
+const roomsStub = { findOneByNonValidatedName: sinon.stub(), findPrivateRoomsByIdsWithAbacAttributes: sinon.stub() };
 const subscriptionsStub = { findOneByRoomIdAndUserId: sinon.stub() };
 const addUserToRoomStub = sinon.stub();
 const removeUserFromRoomStub = sinon.stub();
+const teamStub = {
+	listByNames: sinon.stub(),
+	listTeamsBySubscriberUserId: sinon.stub(),
+	insertMemberOnTeams: sinon.stub(),
+	removeMemberFromTeams: sinon.stub(),
+};
 const loggerStub = { debug: sinon.stub(), error: sinon.stub(), info: sinon.stub(), warn: sinon.stub() };
 const usersStub = { findLDAPUsers: sinon.stub() };
 const setUserActiveStatusStub = sinon.stub();
@@ -23,7 +29,7 @@ let LDAPEEManager: typeof import('./EEManager').LDAPEEManager;
 
 describe('EEManager', () => {
 	before(async () => {
-		mock.module('@rocket.chat/core-services', { exports: { Abac: {}, Team: {} } });
+		mock.module('@rocket.chat/core-services', { exports: { Abac: {}, Team: teamStub } });
 		mock.module('@rocket.chat/license', { exports: { License: { hasModule: () => false } } });
 		mock.module('../../../../server/lib/import/definitions/IConversionCallbacks', { exports: {} });
 		mock.module('../../../../server/settings', { exports: { settings: settingsStub } });
@@ -130,6 +136,43 @@ describe('EEManager', () => {
 
 			expect(addUserToRoomStub.calledWith('ridA', user)).to.be.true;
 			expect(removeUserFromRoomStub.calledWith('ridB', user)).to.be.true;
+		});
+	});
+
+	describe('LDAPEEManager syncUserTeams', () => {
+		before(() => {
+			mockModel('Rooms', roomsStub);
+		});
+
+		beforeEach(() => {
+			settingsStub.get.reset();
+			settingsStub.get.withArgs('LDAP_Enable_LDAP_Groups_To_RC_Teams').returns(true);
+			settingsStub.get.withArgs('LDAP_Validate_Teams_For_Each_Login').returns(true);
+			settingsStub.get.withArgs('LDAP_Query_To_Get_User_Teams').returns('(member=#{userdn})');
+			settingsStub.get.withArgs('LDAP_Groups_To_Rocket_Chat_Teams').returns(JSON.stringify({ groupA: 'team-a', groupB: 'team-b' }));
+			settingsStub.get.withArgs('ABAC_Enabled').returns(true);
+
+			teamStub.listByNames.resolves([
+				{ _id: 'teamA', name: 'team-a', roomId: 'roomA' },
+				{ _id: 'teamB', name: 'team-b', roomId: 'roomB' },
+			]);
+			teamStub.listTeamsBySubscriberUserId.resolves([{ teamId: 'teamB' }]);
+			teamStub.insertMemberOnTeams.reset();
+			teamStub.removeMemberFromTeams.reset();
+			roomsStub.findPrivateRoomsByIdsWithAbacAttributes.returns({ map: () => ({ toArray: () => Promise.resolve(['teamA']) }) });
+		});
+
+		it('should remove the user from teams they left in LDAP when ABAC leaves no team to add', async () => {
+			const groupsStub = sinon.stub(LDAPEEManager as any, 'getLdapGroupsByUsername').resolves(['groupA']);
+
+			try {
+				await (LDAPEEManager as any).syncUserTeams({ options: { baseDN: 'dc=lab' } }, user, 'dn', false);
+			} finally {
+				groupsStub.restore();
+			}
+
+			expect(teamStub.insertMemberOnTeams.calledWith(user._id, ['teamA'])).to.be.false;
+			expect(teamStub.removeMemberFromTeams.calledWith(user._id, ['teamB'])).to.be.true;
 		});
 	});
 
