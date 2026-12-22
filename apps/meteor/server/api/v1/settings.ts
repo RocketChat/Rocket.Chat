@@ -757,7 +757,7 @@ For example, the following code in \`settings.js\` file:
 		}
 
 		if (isSettingsUpdatePropDefault(bodyParams)) {
-			// TODO(next major): unify both validations into one function with a common API error response
+			// TODO(v10): unify both validations into one function with a common API error response
 			checkSettingValueBounds(setting, bodyParams.value);
 
 			try {

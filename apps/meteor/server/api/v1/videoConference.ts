@@ -363,7 +363,7 @@ Members of the conference can join it even without access to the conference's ro
 		// TODO: answer 404 when a conference is missing or is not the caller's
 		// The params are valid — what failed is that the call does not exist, or does not belong to this caller —
 		// so 400 describes the wrong thing. The endpoints added alongside this one already answer 404. This one is
-		// published and clients depend on the status, so moving it belongs to the next major, with
+		// published and clients depend on the status, so moving it belongs to v10, with
 		// `applyBreakingChanges`.
 		if (!call) {
 			return API.v1.failure('invalid-params');
@@ -455,7 +455,7 @@ API.v1.post(
 		// TODO: answer 404 when a conference is missing or is not the caller's
 		// The params are valid — what failed is that the call does not exist, or does not belong to this caller —
 		// so 400 describes the wrong thing. The endpoints added alongside this one already answer 404. This one is
-		// published and clients depend on the status, so moving it belongs to the next major, with
+		// published and clients depend on the status, so moving it belongs to v10, with
 		// `applyBreakingChanges`.
 		if (!call) {
 			return API.v1.failure('invalid-params');
@@ -1080,7 +1080,7 @@ You must be a member of the conference or have access to the conference's room o
 		// TODO: answer 404 when a conference is missing or is not the caller's
 		// The params are valid — what failed is that the call does not exist, or does not belong to this caller —
 		// so 400 describes the wrong thing. The endpoints added alongside this one already answer 404. This one is
-		// published and clients depend on the status, so moving it belongs to the next major, with
+		// published and clients depend on the status, so moving it belongs to v10, with
 		// `applyBreakingChanges`.
 		if (!call) {
 			return API.v1.failure('invalid-params');
@@ -1283,7 +1283,7 @@ API.v1.get(
 		// TODO: answer 404 when a conference is missing or is not the caller's
 		// The params are valid — what failed is that the call does not exist, or does not belong to this caller —
 		// so 400 describes the wrong thing. The endpoints added alongside this one already answer 404. This one is
-		// published and clients depend on the status, so moving it belongs to the next major, with
+		// published and clients depend on the status, so moving it belongs to v10, with
 		// `applyBreakingChanges`.
 		if (!(await canAccessRoomIdAsync(roomId, userId))) {
 			return API.v1.failure('invalid-params');

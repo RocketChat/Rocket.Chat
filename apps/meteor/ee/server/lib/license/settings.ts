@@ -1,7 +1,7 @@
 import { settingsRegistry } from '../../../../server/settings';
 
 // The proper name for this group is Premium, but we can't change it because it's already in use and we will break the settings
-// TODO: Keep this until next major updates
+// TODO: Keep this until v10
 await settingsRegistry.addGroup('Enterprise', async function () {
 	await this.section('Enterprise', async function () {
 		await this.add('Enterprise_License', '', {

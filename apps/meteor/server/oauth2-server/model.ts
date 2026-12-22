@@ -220,7 +220,7 @@ export class Model implements AuthorizationCodeModel, RefreshTokenModel {
 		}
 
 		// Keep compatibility with old collection
-		// Deprecated: Remove on next major within a migration
+		// Deprecated: Remove on v10 within a migration
 		const token =
 			(await OAuthAccessTokens.findOneByRefreshToken(refreshToken)) || (await OAuthRefreshTokens.findOneByRefreshToken(refreshToken));
 
@@ -243,7 +243,7 @@ export class Model implements AuthorizationCodeModel, RefreshTokenModel {
 			// oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
 			refreshToken: token.refreshToken!,
 			// Keep compatibility with old collection
-			// Deprecated: Remove on next major within a migration
+			// Deprecated: Remove on v10 within a migration
 			refreshTokenExpiresAt: 'refreshTokenExpiresAt' in token ? token.refreshTokenExpiresAt : token.expires,
 			client: {
 				id: client.id,
@@ -265,7 +265,7 @@ export class Model implements AuthorizationCodeModel, RefreshTokenModel {
 		if (token.refreshToken) {
 			await OAuthAccessTokens.deleteOne({ refreshToken: token.refreshToken });
 			// Keep compatibility with old collection
-			// Deprecated: Remove on next major within a migration
+			// Deprecated: Remove on v10 within a migration
 			await OAuthRefreshTokens.deleteOne({ refreshToken: token.refreshToken });
 		}
 
