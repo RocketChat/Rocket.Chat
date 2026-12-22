@@ -1,8 +1,8 @@
 import { AbacContractError } from '@rocket.chat/abac';
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
-import { Message, Team, Room, ClientSafeError, isClientSafeError } from '@rocket.chat/core-services';
-import { isBannedSubscription, isRoomNativeFederated, type IRoom, type IUser } from '@rocket.chat/core-typings';
+import { Team, Room, ClientSafeError, isClientSafeError } from '@rocket.chat/core-services';
+import { isRoomNativeFederated, type IRoom, type IUser } from '@rocket.chat/core-typings';
 import { Subscriptions, Users, Rooms } from '@rocket.chat/models';
 
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';
@@ -10,7 +10,7 @@ import { beforeAddUserToRoom as beforeAddUserToRoomPatch } from '../../hooks/roo
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { beforeAddUserToRoom } from '../callbacks/beforeAddUserToRoom';
-import { notifyOnRoomChangedById, notifyOnSubscriptionChanged } from '../notifyListener';
+import { notifyOnRoomChangedById } from '../notifyListener';
 import { roomCoordinator } from './roomCoordinator';
 
 const runBeforeAddUserToRoomHooks = async (userToBeAdded: IUser, room: IRoom, inviter?: Pick<IUser, '_id' | 'username'>) => {
@@ -69,6 +69,10 @@ export const addUserToRoom = async (
 		return;
 	}
 
+	if (await Subscriptions.findOneBannedSubscription(rid, userToBeAdded._id)) {
+		return;
+	}
+
 	await runBeforeAddUserToRoomHooks(userToBeAdded, room, inviter);
 
 	// TODO: are we calling this twice?
@@ -101,19 +105,7 @@ export const addUserToRoom = async (
 
 	const subscription = await Subscriptions.findOneByRoomIdAndUserId(rid, userToBeAdded._id);
 	if (subscription) {
-		if (!isBannedSubscription(subscription)) {
-			return true;
-		}
-
-		const deletedSub = await Room.removeSubscription(rid, userToBeAdded._id);
-		if (!deletedSub) {
-			return true;
-		}
-		void notifyOnSubscriptionChanged(deletedSub, 'removed');
-
-		if (!skipSystemMessage && inviter) {
-			await Message.saveSystemMessage('user-unbanned', rid, userToBeAdded.username ?? '', inviter, { ts: now });
-		}
+		return true;
 	}
 
 	await Room.createUserSubscription({

@@ -5923,6 +5923,34 @@ describe('[Rooms]', () => {
 				});
 		});
 
+		it('should keep the ban when the banned user leaves the room', async () => {
+			await request.post(api('rooms.leave')).set(bannableUserCredentials).send({ roomId: testChannel._id }).expect(200);
+
+			const res = await request
+				.post(api('channels.join'))
+				.set(bannableUserCredentials)
+				.send({ roomId: testChannel._id })
+				.expect('Content-Type', 'application/json')
+				.expect(403);
+
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
+		});
+
+		it('should refuse to kick the banned user and keep the ban', async () => {
+			const res = await request
+				.post(api('channels.kick'))
+				.set(credentials)
+				.send({ roomId: testChannel._id, userId: bannableUser._id })
+				.expect('Content-Type', 'application/json')
+				.expect(400);
+
+			expect(res.body).to.have.property('errorType', 'error-user-is-banned');
+
+			const { body } = await request.get(api('rooms.bannedUsers')).set(credentials).query({ roomId: testChannel._id }).expect(200);
+
+			expect(body.bannedUsers.map(({ _id }: IUser) => _id)).to.deep.equal([bannableUser._id]);
+		});
+
 		describe('unban via re-invite', () => {
 			it('should fail to invite a banned user', async () => {
 				await request

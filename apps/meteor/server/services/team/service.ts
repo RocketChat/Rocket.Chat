@@ -771,6 +771,10 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 
 		for (const member of members) {
 			const user = (await Users.findOneById(member.userId, { projection: { username: 1 } })) as Pick<IUser, '_id' | 'username'>;
+			if (await Subscriptions.findOneBannedSubscription(team.roomId, user._id)) {
+				continue;
+			}
+
 			await addUserToRoom(team.roomId, user, createdBy, { skipSystemMessage: false });
 
 			if (member.roles) {
@@ -906,6 +910,11 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 				const user = await Users.findOneById(userId);
 
 				if (!team || !user) {
+					return;
+				}
+
+				if (await Subscriptions.findOneBannedSubscription(team.roomId, userId)) {
+					await this.removeMember(teamId, userId);
 					return;
 				}
 
