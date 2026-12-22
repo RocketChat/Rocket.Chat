@@ -42,10 +42,11 @@ under load.
 
 - **R1** The configuration is read from the `XMPP_Server_*` settings listed in
   [operations.md](../operations.md#admin-settings) and from the license.
-- **R2** The server is enabled only when the license has the `federation` module and
+- **R2** The server is enabled only when the license has the `xmpp-federation` module and
   `XMPP_Server_Enabled` is on and `XMPP_Server_Domain` is a valid domain; a blank or
   malformed one counts as unset. Otherwise it is stopped, and Rocket.Chat treats XMPP as
-  off: it neither offers XMPP rooms nor takes typed JIDs as XMPP users.
+  off: it neither offers XMPP rooms nor takes typed JIDs as XMPP users. The `federation`
+  module covers Matrix federation only and does not enable the server.
 - **R3** TLS is required when both certificate and key are set. With either missing, the
   server starts without STARTTLS ([ADR 0004](../adr/0004-starttls-required-sasl-external-preferred-dialback-fallback.md)).
 - **R4** The allow list is the comma-separated setting, entries trimmed and lowercased, empty
@@ -54,7 +55,8 @@ under load.
 **Lifecycle**
 
 - **R5** The service applies its configuration on start and again on every `watch.settings`
-  event for an `XMPP_Server_*` key and every `license.module` event for `federation`.
+  event for an `XMPP_Server_*` key and every `license.module` event for
+  `xmpp-federation`.
   Applications are serialized ([ADR 0017](../adr/0017-reconfigure-restarts-the-listener-for-listener-settings-and-the-allow-list.md)).
 - **R6** A change to the domain, port, MUC subdomain, certificate, key or the entries of the
   allow list stops the server and starts a new one; reordering, re-casing or repeating
@@ -67,7 +69,7 @@ under load.
   waiting for its S2S connection.
 - **R9** Inbound handlers run detached from the stanza that triggered them; a handler
   failure is logged and never closes the stream.
-- **R14** While `XMPP_Server_Enabled` is on and the license lacks the `federation` module,
+- **R14** While `XMPP_Server_Enabled` is on and the license lacks the `xmpp-federation` module,
   or while the settings or the license cannot be read, the service keeps reading them
   again, at intervals that grow to at most a minute. A license installed while the service
   is still starting, whose `license.module` event does not reach it, enables the server

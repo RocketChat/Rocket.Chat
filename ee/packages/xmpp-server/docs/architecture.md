@@ -267,7 +267,7 @@ remote user types      → message.chatState / muc.chatStateReceived / muc.remot
 Deliberately minimal:
 
 - `CreateChannelModal.tsx`: an `xmppFederated` toggle, gated like the Matrix one
-  (`XMPP_Server_Enabled` + `federation` license module + `access-federation` permission),
+  (`XMPP_Server_Enabled` + `xmpp-federation` license module + `access-federation` permission),
   mutually exclusive with the Matrix toggle. Flows as `extraData.xmppFederated` and is
   converted server-side by a `beforeCreateRoomCallback` into the `xmppFederation` room field.
   `beforeCreateRoom` rather than `prepareCreateRoom` because only the former sees the final

@@ -2,7 +2,7 @@ import { XMPP_SERVER_DEFAULTS } from '../config';
 
 export type XMPPServerConfiguration = {
 	enabled: boolean;
-	/** Switched on in the settings, but the license lacks the `federation` module. */
+	/** Switched on in the settings, but the license lacks the `xmpp-federation` module. */
 	awaitingLicense: boolean;
 	domain: string;
 	port: number;
@@ -42,14 +42,14 @@ const parseAllowList = (raw: string): string[] => {
 
 export async function readXMPPServerConfiguration(
 	getSetting: (key: XMPPSettingKey) => unknown,
-	hasFederationModule: boolean,
+	hasXMPPFederationModule: boolean,
 ): Promise<XMPPServerConfiguration> {
 	const get = async <T>(key: XMPPSettingKey, fallback: T): Promise<T> => ((await getSetting(key)) as T | undefined) ?? fallback;
 	const switchedOn = await get('XMPP_Server_Enabled', false);
 
 	return {
-		enabled: hasFederationModule && switchedOn,
-		awaitingLicense: switchedOn && !hasFederationModule,
+		enabled: hasXMPPFederationModule && switchedOn,
+		awaitingLicense: switchedOn && !hasXMPPFederationModule,
 		domain: await get('XMPP_Server_Domain', ''),
 		port: await get('XMPP_Server_Port', XMPP_SERVER_DEFAULTS.port),
 		tlsCert: await get('XMPP_Server_TLS_Certificate', ''),

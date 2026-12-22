@@ -68,6 +68,9 @@ const getFederationHintKey = (federationModule: boolean, featureToggle: boolean,
 	return 'Federation_Matrix_Federated_Description';
 };
 
+const getXmppHintKey = (xmppFederationModule: boolean): TranslationKey =>
+	xmppFederationModule ? 'XMPP_Federated_Description' : 'error-this-is-a-premium-feature';
+
 const getNameIcon = (isAbacManaged: boolean, isPrivate: boolean): ComponentProps<typeof Icon>['name'] => {
 	if (isAbacManaged) {
 		return 'hash-shield';
@@ -98,7 +101,8 @@ const CreateChannelModal = ({ teamId = '', mainRoom, onClose, reload, onSuccess,
 	const federationFieldHint = getFederationHintKey(federationModule, federationEnabled, federationAccessPermission);
 
 	const xmppServerEnabled = useSetting('XMPP_Server_Enabled', false);
-	const canUseXmpp = federationModule && xmppServerEnabled && federationAccessPermission;
+	const { data: xmppFederationModule = false } = useHasLicenseModule('xmpp-federation');
+	const canUseXmpp = xmppFederationModule && xmppServerEnabled && federationAccessPermission;
 
 	const channelNameExists = useEndpoint('GET', '/v1/rooms.nameExists');
 	const createChannel = useEndpoint('POST', '/v1/channels.create');
@@ -290,7 +294,7 @@ const CreateChannelModal = ({ teamId = '', mainRoom, onClose, reload, onSuccess,
 					render={({ field: { value, ...field } }) => <ToggleSwitch {...field} checked={value} disabled={!canUseXmpp || federated} />}
 				/>
 			</FieldRow>
-			<FieldHint>{t('XMPP_Federated_Description')}</FieldHint>
+			<FieldHint>{t(getXmppHintKey(xmppFederationModule))}</FieldHint>
 		</Field>
 	);
 

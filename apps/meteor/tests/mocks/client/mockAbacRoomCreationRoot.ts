@@ -1,3 +1,4 @@
+import type { LicenseModule } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 
 import { createFakeLicenseInfo } from '../data';
@@ -33,8 +34,16 @@ export const mockAbacRoomCreationRoot = ({
 	createTeam = () => ({ team: { roomId: 'team-room' } }),
 	createChannel = () => ({ channel: { _id: 'channel-room' } }),
 	createGroup = () => ({ group: { _id: 'group-room' } }),
-}: AbacRoomCreationRootOptions = {}) =>
-	[...permissions, ...(federation || xmpp ? ['access-federation'] : [])]
+}: AbacRoomCreationRootOptions = {}) => {
+	const activeModules: LicenseModule[] = ['abac'];
+	if (federation) {
+		activeModules.push('federation');
+	}
+	if (xmpp) {
+		activeModules.push('xmpp-federation');
+	}
+
+	return [...permissions, ...(federation || xmpp ? ['access-federation'] : [])]
 		.reduce(
 			(root, permission) => root.withPermission(permission),
 			mockAppRoot()
@@ -49,7 +58,7 @@ export const mockAbacRoomCreationRoot = ({
 					'GET',
 					'/v1/licenses.info',
 					jest.fn().mockImplementation(() => ({
-						license: createFakeLicenseInfo({ activeModules: federation || xmpp ? ['abac', 'federation'] : ['abac'] }),
+						license: createFakeLicenseInfo({ activeModules }),
 					})),
 				)
 				.withEndpoint('GET', '/v1/abac/attributes.listAssignable', jest.fn().mockImplementation(assignableAttributes))
@@ -64,3 +73,4 @@ export const mockAbacRoomCreationRoot = ({
 				),
 		)
 		.build();
+};

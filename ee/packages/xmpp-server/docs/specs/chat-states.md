@@ -265,7 +265,7 @@ This spec predates the intent stage, so no intent produced it.
   client let its user do so (XEP-0085 §2, §4, §5.2, §9; a Rocket.Chat decision, as Matrix
   federation's `Federation_Service_EDU_Process_Typing`).
 - **R19** When the server stops, because XMPP is turned off or the license loses
-  `federation` ([configuration-and-lifecycle R2](configuration-and-lifecycle.md)), a change
+  `xmpp-federation` ([configuration-and-lifecycle R2](configuration-and-lifecycle.md)), a change
   of the listener settings restarts it (configuration-and-lifecycle R6), or the service
   stops (configuration-and-lifecycle R8), every indicator R3, R9 and R10 show MUST be
   cleared at once, as turning R12's setting off clears them. After a restart, an indicator

@@ -212,7 +212,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		});
 
 		this.onEvent('license.module', async ({ module }): Promise<void> => {
-			if (module === 'federation') {
+			if (module === 'xmpp-federation') {
 				await this.reconfigure();
 			}
 		});
@@ -249,7 +249,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 			let config: XMPPServerConfiguration;
 			try {
-				config = await readXMPPServerConfiguration((key) => Settings.get(key), await License.hasModule('federation'));
+				config = await readXMPPServerConfiguration((key) => Settings.get(key), await License.hasModule('xmpp-federation'));
 			} catch (err) {
 				this.logger.error({ msg: 'Failed to read native XMPP server configuration', err });
 				this.scheduleRecheck(true);
