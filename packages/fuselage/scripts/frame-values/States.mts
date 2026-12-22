@@ -63,19 +63,23 @@ export default [
 	},
 	{
 		file: component('StatesSuggestion.tsx'),
-		generate: () => constant('statesSuggestionFrame', viewPart({ ...column, marginBlockEnd: space('x24'), ...fontScale('p2m') })),
+		generate: () => constant('statesSuggestionFrame', viewPart({ ...column, marginBlockEnd: space('x24') })),
 	},
 	{
 		file: component('StatesSuggestionText.tsx'),
-		generate: () => constant('statesSuggestionTextFrame', textPart({ display: 'block' })),
+		generate: () => constant('statesSuggestionTextFrame', textPart({ display: 'block', ...fontScale('p2m') })),
 	},
 	{
 		file: component('StatesSuggestionList.tsx'),
-		generate: () => constant('statesSuggestionListFrame', viewPart({ ...column, ...fontScale('p2m') })),
+		generate: () => constant('statesSuggestionListFrame', viewPart(column)),
 	},
 	{
 		file: component('StatesSuggestionListItem.tsx'),
-		generate: () => constant('statesSuggestionListItemFrame', textPart({ display: 'inline', marginInlineStart: offScale(-4) })),
+		generate: () =>
+			[
+				constant('statesSuggestionListItemFrame', textPart({ display: 'list-item', ...fontScale('p2m') })),
+				constant('statesSuggestionListItemTextFrame', textPart({ display: 'inline', marginInlineStart: offScale(-4) })),
+			].join('\n\n'),
 	},
 	{
 		file: component('StatesLink.tsx'),

@@ -258,8 +258,10 @@ export const Layout: Story = {
 		await expect(style('suggestion', 'margin')).toBe('0px 0px 24px');
 		await expect(style('list', 'margin')).toBe('0px');
 		await expect(style('subtitle', 'font-size')).toBe('16px');
-		await expect(style('suggestion', 'font-size')).toBe('14px');
-		await expect(style('suggestion', 'font-weight')).toBe('500');
+		for (const testId of ['text', 'item']) {
+			await expect(style(testId, 'font-size')).toBe('14px');
+			await expect(style(testId, 'font-weight')).toBe('500');
+		}
 		await expect(style('list', 'list-style-type')).toBe('disc');
 		await expect(style('list', 'list-style-position')).toBe('outside');
 

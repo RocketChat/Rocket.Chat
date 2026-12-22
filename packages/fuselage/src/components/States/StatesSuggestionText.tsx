@@ -15,6 +15,10 @@ const statesSuggestionTextFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
 	display: 'block',
+	fontSize: '0.875rem',
+	lineHeight: '1.25rem',
+	fontWeight: '500',
+	letterSpacing: 0,
 } as const;
 
 // end of generated
