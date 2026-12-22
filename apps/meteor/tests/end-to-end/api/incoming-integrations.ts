@@ -572,6 +572,31 @@ describe('[Incoming Integrations]', () => {
 				expect(!!(messagesResult.body.messages as IMessage[]).find((m) => m.msg === text)).to.be.true;
 			});
 
+			it('should run the script and send its message when the webhook is called with POST without a body', async () => {
+				const text = `Message sent through a POST request without a body at #${Date.now()}`;
+
+				await request
+					.post(`/hooks/${withQueryScript._id}/${withQueryScript.token}`)
+					.query({ q: text })
+					.expect(200)
+					.expect((res) => {
+						expect(res.body).to.have.property('success', true);
+					});
+
+				const messagesResult = await request
+					.get(api('channels.messages'))
+					.set(credentials)
+					.query({
+						roomId: 'GENERAL',
+					})
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(messagesResult.body).to.have.property('success', true);
+				expect(messagesResult.body).to.have.property('messages').and.to.be.an('array');
+				expect(!!(messagesResult.body.messages as IMessage[]).find((m) => m.msg === text)).to.be.true;
+			});
+
 			it('should send a message if the payload is a application/x-www-form-urlencoded JSON AND the integration has a valid script', async () => {
 				const payload = { text: `Message as x-www-form-urlencoded JSON sent successfully at #${Date.now()}` };
 
