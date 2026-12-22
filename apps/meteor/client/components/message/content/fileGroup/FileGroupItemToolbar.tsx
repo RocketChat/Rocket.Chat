@@ -1,9 +1,9 @@
 import type { FileAttachmentProps, IMessage, IRoom, ISubscription } from '@rocket.chat/core-typings';
 import { useMemo } from 'react';
 
-import { useDownloadAttachments } from './hooks/useDownloadAttachments';
 import type { MessageActionConfig } from '../../../../lib/MessageAction';
 import MessageToolbar from '../../toolbar/MessageToolbar';
+import { useDownloadAttachments } from './hooks/useDownloadAttachments';
 
 export type FileGroupItemToolbarProps = {
 	message: IMessage;
@@ -37,7 +37,6 @@ const FileGroupItemToolbar = ({ message, attachment, room, subscription, onChang
 	return (
 		<MessageToolbar
 			message={message}
-			messageContext='message'
 			room={room}
 			subscription={subscription}
 			onChangeMenuVisibility={onChangeMenuVisibility}

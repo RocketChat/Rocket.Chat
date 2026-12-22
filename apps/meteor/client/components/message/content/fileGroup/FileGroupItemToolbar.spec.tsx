@@ -1,13 +1,13 @@
-import type { FileAttachmentProps } from '@rocket.chat/core-typings';
+import type { FileAttachmentProps, IRoom } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { EmojiPickerContext } from '@rocket.chat/ui-emoji-picker';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ContextType } from 'react';
 
-import FileGroupItemToolbar from './FileGroupItemToolbar';
 import FakeRoomProvider from '../../../../../tests/mocks/client/FakeRoomProvider';
 import { createFakeMessage, createFakeRoom, createFakeSubscription, createFakeUser } from '../../../../../tests/mocks/data';
+import FileGroupItemToolbar from './FileGroupItemToolbar';
 
 jest.mock('../../../../lib/getPermaLink', () => ({
 	getPermaLink: jest.fn(() => Promise.resolve(null)),
@@ -34,8 +34,8 @@ const attachment: FileAttachmentProps = {
 	image_url: '/file-upload/photo.png',
 };
 
-const renderToolbar = (fileAttachment = attachment) => {
-	const room = createFakeRoom({ t: 'c' });
+const renderToolbar = (fileAttachment = attachment, roomOverrides: Partial<IRoom> = {}) => {
+	const room = createFakeRoom({ t: 'c', ...roomOverrides });
 	const subscription = createFakeSubscription({ rid: room._id });
 	const message = createFakeMessage({ rid: room._id, attachments: [fileAttachment] });
 
@@ -82,4 +82,20 @@ it('should not offer a download the sender disallowed', async () => {
 
 	expect(await screen.findByRole('menu')).toBeInTheDocument();
 	expect(screen.queryByRole('menuitem', { name: 'Download' })).not.toBeInTheDocument();
+});
+
+it('should not offer to forward the file in a federated room', () => {
+	renderToolbar(attachment, {
+		federated: true,
+		federation: { version: 1, mrid: '!room:example.org', origin: 'example.org' },
+	} as Partial<IRoom>);
+
+	expect(screen.getByRole('button', { name: 'Reply_in_thread' })).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Forward_message' })).not.toBeInTheDocument();
+});
+
+it('should offer to forward the file in other rooms', () => {
+	renderToolbar();
+
+	expect(screen.getByRole('button', { name: 'Forward_message' })).toBeInTheDocument();
 });
