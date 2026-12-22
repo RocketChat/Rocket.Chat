@@ -81,6 +81,14 @@ describe('buildOperation', () => {
 		]);
 	});
 
+	it('should take the params schema without a compiled validator', () => {
+		const operation = build('GET', '/api/v1/banners/:id', {
+			params: { type: 'object', properties: { id: { type: 'string', description: 'The id of the banner' } } },
+		});
+
+		expect(operation.parameters).toEqual([expect.objectContaining({ name: 'id', in: 'path', description: 'The id of the banner' })]);
+	});
+
 	it('should explode the query schema into one parameter per property', () => {
 		const operation = build('GET', '/api/v1/banners', { query: querySchema });
 

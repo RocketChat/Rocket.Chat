@@ -13,17 +13,20 @@ const channelsModeratorsPropsSchema = {
 				userId: {
 					type: 'string',
 					nullable: true,
-					description: 'Accepted for compatibility; not used by this endpoint.',
+					description:
+						'The ID of the user whose role changes. One of `userId`, `username` or `user` is required to change it. Not used by `channels.moderators`.',
 				},
 				username: {
 					type: 'string',
 					nullable: true,
-					description: 'Accepted for compatibility; not used by this endpoint.',
+					description:
+						'The username of the user whose role changes. One of `userId`, `username` or `user` is required to change it. Not used by `channels.moderators`.',
 				},
 				user: {
 					type: 'string',
 					nullable: true,
-					description: 'Accepted for compatibility; not used by this endpoint.',
+					description:
+						'The username of the user whose role changes, as an alternative to `username`. One of `userId`, `username` or `user` is required to change it. Not used by `channels.moderators`.',
 				},
 			},
 			required: ['roomId'],
@@ -37,17 +40,20 @@ const channelsModeratorsPropsSchema = {
 				userId: {
 					type: 'string',
 					nullable: true,
-					description: 'Accepted for compatibility; not used by this endpoint.',
+					description:
+						'The ID of the user whose role changes. One of `userId`, `username` or `user` is required to change it. Not used by `channels.moderators`.',
 				},
 				username: {
 					type: 'string',
 					nullable: true,
-					description: 'Accepted for compatibility; not used by this endpoint.',
+					description:
+						'The username of the user whose role changes. One of `userId`, `username` or `user` is required to change it. Not used by `channels.moderators`.',
 				},
 				user: {
 					type: 'string',
 					nullable: true,
-					description: 'Accepted for compatibility; not used by this endpoint.',
+					description:
+						'The username of the user whose role changes, as an alternative to `username`. One of `userId`, `username` or `user` is required to change it. Not used by `channels.moderators`.',
 				},
 			},
 			required: ['roomName'],

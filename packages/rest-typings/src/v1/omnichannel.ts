@@ -737,13 +737,13 @@ const LivechatDepartmentSchema = {
 			enum: ['true', 'false'],
 			nullable: true,
 			description:
-				'Set to `true` to only list the departments that you are an agent of. This parameter is for users with managers or admin roles.',
+				'Set to `true` to only list the departments that you are an agent of or whose unit you monitor. It has no effect for admins and Omnichannel managers, or when the workspace has no units.',
 		},
 		enabled: {
 			type: 'string',
 			nullable: true,
 			description:
-				'Filter the result to only show enabled departments. The value can be boolean true or false. Not used by `livechat/departments/archived`.',
+				'Not used by `livechat/departments/archived`. Filter the result to only show enabled departments. The value can be boolean true or false.',
 		},
 		excludeDepartmentId: {
 			type: 'string',
@@ -754,7 +754,7 @@ const LivechatDepartmentSchema = {
 			type: 'string',
 			nullable: true,
 			description:
-				'You can include the archived departments in the result. The value can be boolean true or false. Not used by `livechat/departments/archived`.',
+				'Not used by `livechat/departments/archived`. You can include the archived departments in the result. The value can be boolean true or false.',
 		},
 		...paginationQueryProperties,
 		sort: {
@@ -4138,16 +4138,16 @@ const GETDashboardConversationsByTypeSchema = {
 	properties: {
 		start: {
 			type: 'string',
-			description: 'Enter the start date. Format: YYYY-MM-DD',
+			description: 'The start date, as `YYYY-MM-DD` or an ISO 8601 date-time.',
 		},
 		end: {
 			type: 'string',
-			description: 'Enter the end date. Format: YYYY-MM-DD',
+			description: 'The end date, as `YYYY-MM-DD` or an ISO 8601 date-time.',
 		},
 		sort: {
 			type: 'string',
 			description:
-				'JSON object of fields to order the grouped results by, with 1 for ascending and -1 for descending. Not used by the `conversations-by-source` and `conversations-by-status` dashboards.',
+				'Not used by the `conversations-by-source` and `conversations-by-status` dashboards. JSON object of fields to order the grouped results by, with 1 for ascending and -1 for descending.',
 		},
 	},
 	required: ['start', 'end'],
