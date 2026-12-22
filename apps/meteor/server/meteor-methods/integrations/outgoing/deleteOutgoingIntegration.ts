@@ -1,5 +1,6 @@
 import type { ServerMethods } from '@rocket.chat/ddp-client';
 import { Integrations, IntegrationHistory } from '@rocket.chat/models';
+import { check } from 'meteor/check';
 import { Meteor } from 'meteor/meteor';
 
 import { hasPermissionAsync } from '../../../lib/authorization/hasPermission';
@@ -48,6 +49,7 @@ export const deleteOutgoingIntegration = async (integrationId: string, userId: s
 Meteor.methods<ServerMethods>({
 	async deleteOutgoingIntegration(integrationId) {
 		methodDeprecationLogger.method('deleteOutgoingIntegration', '9.0.0', '/v1/integrations.remove');
+		check(integrationId, String);
 		const userId = Meteor.userId();
 		if (!userId) {
 			throw new Meteor.Error('not_authorized', 'Unauthorized', {
