@@ -90,7 +90,9 @@ const mockRemoteRoomWithTwoMembers = (): void => {
 		findByXMPPRole: (role: string) => ({ toArray: async () => (role === 'remote-muc' ? [room] : []) }),
 		findOneById: async () => room,
 	});
-	mockModel('Subscriptions', { findByRoomId: () => ({ toArray: async () => [{ u: { _id: 'alice' } }, { u: { _id: 'bob' } }] }) });
+	mockModel('Subscriptions', {
+		findByRoomIdExceptBanned: () => ({ toArray: async () => [{ u: { _id: 'alice' } }, { u: { _id: 'bob' } }] }),
+	});
 	mockModel('Users', { findOneById: async (_id: string) => ({ _id, username: _id }) });
 };
 

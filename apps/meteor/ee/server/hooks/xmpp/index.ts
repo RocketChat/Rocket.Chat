@@ -263,11 +263,17 @@ callbacks.add(
 
 afterBanFromRoomCallback.add(
 	async ({ bannedUser }, room) => {
-		if (!isXMPPServerEnabled() || !isRoomXMPPHostedMuc(room)) {
+		if (!isXMPPServerEnabled()) {
 			return;
 		}
 		try {
-			await XMPPServer.banFromHostedRoom(room._id, bannedUser._id);
+			if (isRoomXMPPRemoteMuc(room)) {
+				await XMPPServer.leaveRemoteMUC(bannedUser._id, room._id);
+				return;
+			}
+			if (isRoomXMPPHostedMuc(room)) {
+				await XMPPServer.banFromHostedRoom(room._id, bannedUser._id);
+			}
 		} catch (error) {
 			logger.error({ msg: 'Failed to ban XMPP room member', err: error });
 		}

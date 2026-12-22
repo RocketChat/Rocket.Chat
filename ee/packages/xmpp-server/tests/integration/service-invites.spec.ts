@@ -101,6 +101,7 @@ describe('XMPPServerService: invitations', () => {
 	];
 	const settled: { event: string; outcome: string }[] = [];
 	let service: XMPPServerService;
+	let joinRemoteMUC: jest.SpyInstance;
 	let peer: XMPPServer;
 
 	beforeAll(async () => {
@@ -135,6 +136,7 @@ describe('XMPPServerService: invitations', () => {
 
 	beforeEach(() => {
 		settled.length = 0;
+		joinRemoteMUC = jest.spyOn(service, 'joinRemoteMUC').mockClear();
 		mockRoom.addUserToRoom.mockReset();
 		mockRoom.create.mockReset();
 		upsertXMPPUser.mockClear();
@@ -147,15 +149,30 @@ describe('XMPPServerService: invitations', () => {
 		expect(settled).toEqual([{ event: 'muc.inviteReceived', outcome: 'ok' }]);
 	};
 
-	it('adds the invitee to the room that mirrors the remote room (R1)', async () => {
+	it('adds the invitee to the room that mirrors the remote room and joins them into it (R1, R2)', async () => {
 		roomWithThatJid = {
 			_id: 'mirror-id',
 			xmppFederation: { version: 1, role: 'remote-muc', muc: roomJid, origin: 'conference.b.localhost' },
 		};
+		mockRoom.addUserToRoom.mockResolvedValue(true);
 
 		await inviteAndWait('alice@a.localhost');
 
 		expect(mockRoom.addUserToRoom).toHaveBeenCalledWith('mirror-id', localUser, inviter);
+		expect(joinRemoteMUC).toHaveBeenCalledWith('alice-id', 'mirror-id');
+	});
+
+	it('never joins an invitee banned from the mirrored channel into the remote room (R17)', async () => {
+		roomWithThatJid = {
+			_id: 'mirror-id',
+			xmppFederation: { version: 1, role: 'remote-muc', muc: roomJid, origin: 'conference.b.localhost' },
+		};
+		mockRoom.addUserToRoom.mockResolvedValue(undefined);
+
+		await inviteAndWait('alice@a.localhost');
+
+		expect(mockRoom.addUserToRoom).toHaveBeenCalled();
+		expect(joinRemoteMUC).not.toHaveBeenCalled();
 	});
 
 	it('adds the invitee whatever the case of the localpart (addressing R1)', async () => {
