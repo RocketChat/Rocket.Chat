@@ -1,73 +1,78 @@
-import type { EncryptedContent } from './IMessage';
-import type { IRocketChatRecord } from './IRocketChatRecord';
-import type { IUser } from './IUser';
+import * as z from 'zod';
 
-export interface IUpload extends IRocketChatRecord {
-	typeGroup?: string;
-	description?: string;
-	type?: string;
-	name?: string;
-	aliases?: string;
-	extension?: string;
-	complete?: boolean;
-	rid?: string;
-	contactId?: string;
-	uid?: string;
-	uploading?: boolean;
-	userId?: string;
-	progress?: number;
-	etag?: string;
-	size?: number;
-	identify?: {
-		format?: string;
-		size?: {
-			width: number;
-			height: number;
-		};
-		pages?: number;
-	};
-	store?: string;
-	path?: string;
-	token?: string;
-	uploadedAt?: Date;
-	modifiedAt?: Date;
-	expiresAt?: Date;
-	url?: string;
-	originalStore?: string;
-	originalId?: string;
-	message_id?: string;
-	instanceId?: string;
-	AmazonS3?: {
-		path: string;
-	};
-	s3?: {
-		path: string;
-	};
-	GoogleStorage?: {
-		path: string;
-	};
-	googleCloudStorage?: {
-		path: string;
-	};
-	content?: EncryptedContent;
-	encryption?: {
-		iv: string;
-		key: JsonWebKey;
-	};
-	hashes?: {
-		sha256: string;
-	};
-	federation?: {
-		mxcUri: string;
-		mrid: string;
-		serverName: string;
-		mediaId: string;
-	};
-}
+import { EncryptedContentSchema, type EncryptedContent } from './IMessage';
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
+import { IUserSchema } from './IUser';
+import { TimestampSchema } from './utils';
 
-export interface IUploadWithUser extends IUpload {
-	user?: Pick<IUser, '_id' | 'name' | 'username'>;
-}
+export const IUploadSchema = IRocketChatRecordSchema.extend({
+	typeGroup: z.string().optional(),
+	description: z.string().optional(),
+	type: z.string().optional(),
+	name: z.string().optional(),
+	aliases: z.string().optional(),
+	extension: z.string().optional(),
+	complete: z.boolean().optional(),
+	rid: z.string().optional(),
+	contactId: z.string().optional(),
+	uid: z.string().optional(),
+	uploading: z.boolean().optional(),
+	userId: z.string().optional(),
+	progress: z.number().optional(),
+	etag: z.string().optional(),
+	size: z.number().optional(),
+	identify: z
+		.object({
+			format: z.string().optional(),
+			size: z
+				.object({
+					width: z.number(),
+					height: z.number(),
+				})
+				.optional(),
+			pages: z.number().optional(),
+		})
+		.optional(),
+	store: z.string().optional(),
+	path: z.string().optional(),
+	token: z.string().optional(),
+	uploadedAt: TimestampSchema.optional(),
+	modifiedAt: TimestampSchema.optional(),
+	expiresAt: TimestampSchema.optional(),
+	url: z.string().optional(),
+	originalStore: z.string().optional(),
+	originalId: z.string().optional(),
+	message_id: z.string().optional(),
+	instanceId: z.string().optional(),
+	AmazonS3: z.object({ path: z.string() }).optional(),
+	s3: z.object({ path: z.string() }).optional(),
+	GoogleStorage: z.object({ path: z.string() }).optional(),
+	googleCloudStorage: z.object({ path: z.string() }).optional(),
+	content: EncryptedContentSchema.optional(),
+	encryption: z
+		.object({
+			iv: z.string(),
+			key: z.custom<JsonWebKey>(),
+		})
+		.optional(),
+	hashes: z.object({ sha256: z.string() }).optional(),
+	federation: z
+		.object({
+			mxcUri: z.string(),
+			mrid: z.string(),
+			serverName: z.string(),
+			mediaId: z.string(),
+		})
+		.optional(),
+});
+
+export type IUpload = z.infer<typeof IUploadSchema>;
+
+export const IUploadWithUserSchema = IUploadSchema.extend({
+	user: IUserSchema.pick({ _id: true, name: true, username: true }).optional(),
+});
+
+export type IUploadWithUser = z.infer<typeof IUploadWithUserSchema>;
 
 export interface IE2EEUpload extends IUpload {
 	content: EncryptedContent;

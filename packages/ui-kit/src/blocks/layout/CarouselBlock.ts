@@ -1,8 +1,13 @@
-import type { LayoutBlockish } from '../LayoutBlockish.js';
-import type { CardBlock } from './CardBlock.js';
+import * as z from 'zod';
+
+import { layoutBlockishShape } from '../LayoutBlockish.js';
+import { CardBlockSchema } from './CardBlock.js';
 
 /** Cards in a row that scrolls sideways; from 1 to 10 cards. */
-export type CarouselBlock = LayoutBlockish<{
-	type: 'carousel';
-	elements: readonly CardBlock[];
-}>;
+export const CarouselBlockSchema = z.object({
+	type: z.literal('carousel'),
+	elements: z.array(CardBlockSchema).readonly(),
+	...layoutBlockishShape,
+});
+
+export type CarouselBlock = z.infer<typeof CarouselBlockSchema>;

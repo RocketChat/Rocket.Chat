@@ -1,6 +1,11 @@
-import type { LayoutBlockish } from '../LayoutBlockish.js';
+import * as z from 'zod';
 
-export type VideoConferenceBlock = LayoutBlockish<{
-	type: 'video_conf';
-	callId: string;
-}>;
+import { layoutBlockishShape } from '../LayoutBlockish.js';
+
+export const VideoConferenceBlockSchema = z.object({
+	type: z.literal('video_conf'),
+	callId: z.string(),
+	...layoutBlockishShape,
+});
+
+export type VideoConferenceBlock = z.infer<typeof VideoConferenceBlockSchema>;

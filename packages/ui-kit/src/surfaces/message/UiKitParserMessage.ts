@@ -1,3 +1,31 @@
+import * as z from 'zod';
+
+import { ActionsBlockSchema } from '../../blocks/layout/ActionsBlock.js';
+import { AlertBlockSchema } from '../../blocks/layout/AlertBlock.js';
+import { CalloutBlockSchema } from '../../blocks/layout/CalloutBlock.js';
+import { CardBlockSchema } from '../../blocks/layout/CardBlock.js';
+import { CarouselBlockSchema } from '../../blocks/layout/CarouselBlock.js';
+import { ContainerBlockSchema } from '../../blocks/layout/ContainerBlock.js';
+import { ContextActionsBlockSchema } from '../../blocks/layout/ContextActionsBlock.js';
+import { ContextBlockSchema } from '../../blocks/layout/ContextBlock.js';
+import { DataTableBlockSchema } from '../../blocks/layout/DataTableBlock.js';
+import { DataVisualizationBlockSchema } from '../../blocks/layout/DataVisualizationBlock.js';
+import { DividerBlockSchema } from '../../blocks/layout/DividerBlock.js';
+import { FileBlockSchema } from '../../blocks/layout/FileBlock.js';
+import { HeaderBlockSchema } from '../../blocks/layout/HeaderBlock.js';
+import { ImageBlockSchema } from '../../blocks/layout/ImageBlock.js';
+import { InfoCardBlockSchema } from '../../blocks/layout/InfoCardBlock.js';
+import { InputBlockSchema } from '../../blocks/layout/InputBlock.js';
+import { LayoutGridBlockSchema } from '../../blocks/layout/LayoutGridBlock.js';
+import { MarkdownBlockSchema } from '../../blocks/layout/MarkdownBlock.js';
+import { PlanBlockSchema } from '../../blocks/layout/PlanBlock.js';
+import { PreviewBlockSchema } from '../../blocks/layout/PreviewBlock.js';
+import { RichTextBlockSchema } from '../../blocks/layout/RichTextBlock.js';
+import { SectionBlockSchema } from '../../blocks/layout/SectionBlock.js';
+import { TableBlockSchema } from '../../blocks/layout/TableBlock.js';
+import { TaskCardBlockSchema } from '../../blocks/layout/TaskCardBlock.js';
+import { VideoBlockSchema } from '../../blocks/layout/VideoBlock.js';
+import { VideoConferenceBlockSchema } from '../../blocks/layout/VideoConferenceBlock.js';
 import type { RenderableLayoutBlock } from '../../blocks/RenderableLayoutBlock.js';
 import { SurfaceRenderer } from '../../rendering/SurfaceRenderer.js';
 
@@ -38,5 +66,36 @@ export abstract class UiKitParserMessage<OutputElement> extends SurfaceRenderer<
 		super(messageSurfaceLayoutBlockTypes);
 	}
 }
+
+export const MessageSurfaceLayoutSchema: z.ZodType<MessageSurfaceLayout> = z.array(
+	z.discriminatedUnion('type', [
+		ActionsBlockSchema,
+		AlertBlockSchema,
+		CalloutBlockSchema,
+		CardBlockSchema,
+		CarouselBlockSchema,
+		ContainerBlockSchema,
+		ContextActionsBlockSchema,
+		ContextBlockSchema,
+		DataTableBlockSchema,
+		DataVisualizationBlockSchema,
+		DividerBlockSchema,
+		FileBlockSchema,
+		HeaderBlockSchema,
+		ImageBlockSchema,
+		InfoCardBlockSchema,
+		InputBlockSchema,
+		LayoutGridBlockSchema,
+		MarkdownBlockSchema,
+		PlanBlockSchema,
+		PreviewBlockSchema,
+		RichTextBlockSchema,
+		SectionBlockSchema,
+		TableBlockSchema,
+		TaskCardBlockSchema,
+		VideoBlockSchema,
+		VideoConferenceBlockSchema,
+	]),
+);
 
 export type MessageSurfaceLayout = MessageSurfaceLayoutBlock[];

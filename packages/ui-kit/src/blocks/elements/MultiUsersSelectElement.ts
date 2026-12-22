@@ -1,12 +1,17 @@
-import type { Actionable } from '../Actionable.js';
-import type { PlainText } from '../text/PlainText.js';
+import * as z from 'zod';
 
-export type MultiUsersSelectElement = Actionable<{
-	type: 'multi_users_select';
-	placeholder?: PlainText;
+import { actionableShape } from '../Actionable.js';
+import { PlainTextSchema } from '../text/PlainText.js';
+
+export const MultiUsersSelectElementSchema = z.object({
+	type: z.literal('multi_users_select'),
+	placeholder: PlainTextSchema.optional(),
 	/** Usernames of the users selected when the view opens. */
-	initial_users?: string[];
+	initial_users: z.array(z.string()).optional(),
 	/** Most users that can be selected. */
-	max_selected_items?: number;
-	focus_on_load?: boolean;
-}>;
+	max_selected_items: z.number().optional(),
+	focus_on_load: z.boolean().optional(),
+	...actionableShape,
+});
+
+export type MultiUsersSelectElement = z.infer<typeof MultiUsersSelectElementSchema>;

@@ -1,8 +1,9 @@
-import type { IMessage } from './IMessage';
-import type { IRocketChatRecord } from './IRocketChatRecord';
+import * as z from 'zod';
+
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
 import type { IRoom } from './IRoom';
-import type { IUser } from './IUser';
-import type { AtLeast } from './utils';
+import { IUserSchema, type IUser } from './IUser';
+import { TimestampSchema, type AtLeast } from './utils';
 
 export type DirectCallParams = {
 	uid: IUser['_id'];
@@ -33,50 +34,64 @@ export enum VideoConferenceStatus {
 	DECLINED = 4,
 }
 
-export type DirectCallInstructions = {
-	type: 'direct';
-	calleeId: IUser['_id'];
-	callId: string;
-};
+export const VideoConferenceStatusSchema = z.enum(VideoConferenceStatus);
 
-export type ConferenceInstructions = {
-	type: 'videoconference';
-	callId: string;
-	rid: IRoom['_id'];
-};
+export const DirectCallInstructionsSchema = z.object({
+	type: z.literal('direct'),
+	calleeId: z.string(),
+	callId: z.string(),
+});
 
-export type LivechatInstructions = {
-	type: 'livechat';
-	callId: string;
-};
+export type DirectCallInstructions = z.infer<typeof DirectCallInstructionsSchema>;
 
-export type VideoConferenceType = DirectCallInstructions['type'] | ConferenceInstructions['type'] | LivechatInstructions['type'] | 'voip';
+export const ConferenceInstructionsSchema = z.object({
+	type: z.literal('videoconference'),
+	callId: z.string(),
+	rid: z.string(),
+});
+
+export type ConferenceInstructions = z.infer<typeof ConferenceInstructionsSchema>;
+
+export const LivechatInstructionsSchema = z.object({
+	type: z.literal('livechat'),
+	callId: z.string(),
+});
+
+export type LivechatInstructions = z.infer<typeof LivechatInstructionsSchema>;
+
+export const VideoConferenceTypeSchema = z.enum(['direct', 'videoconference', 'livechat', 'voip']);
+
+export type VideoConferenceType = z.infer<typeof VideoConferenceTypeSchema>;
 
 /**
  * A conference **member**, which is not the same as someone currently in the call. Membership authorizes
  * joining and never expires.
  */
 /** How a departure was recorded: the member's own client, or their presence lease running out. */
-export type VideoConferenceLeaveReason = 'reported' | 'timeout';
+export const VideoConferenceLeaveReasonSchema = z.enum(['reported', 'timeout']);
 
-export interface IVideoConferenceUser extends Pick<Required<IUser>, '_id' | 'username' | 'name'> {
-	avatarETag: string | null;
+export type VideoConferenceLeaveReason = z.infer<typeof VideoConferenceLeaveReasonSchema>;
+
+export const IVideoConferenceUserSchema = IUserSchema.pick({ _id: true, username: true, name: true }).required().extend({
+	avatarETag: z.string().nullable(),
 	/** When the user became a member of the conference. */
-	ts: Date;
-	joined?: boolean;
-	joinedAt?: Date;
+	ts: TimestampSchema,
+	joined: z.boolean().optional(),
+	joinedAt: TimestampSchema.optional(),
 	/** The member dismissed the call. Not exclusive with `joined` — they can decline and join later. */
-	declined?: boolean;
-	declinedAt?: Date;
+	declined: z.boolean().optional(),
+	declinedAt: TimestampSchema.optional(),
 	/** When they left the call. Cleared if they rejoin, so it only ever describes the latest departure. */
-	leftAt?: Date;
+	leftAt: TimestampSchema.optional(),
 	/** How the departure was learned. Absent means reported, which is how pre-existing entries read. */
-	leftReason?: VideoConferenceLeaveReason;
+	leftReason: VideoConferenceLeaveReasonSchema.optional(),
 	/** When there was last evidence this member was still in the call. */
-	lastSeenAt?: Date;
+	lastSeenAt: TimestampSchema.optional(),
 	/** When they were last rung. Tells a phone ringing now from one rung and ignored. */
-	ringingAt?: Date;
-}
+	ringingAt: TimestampSchema.optional(),
+});
+
+export type IVideoConferenceUser = z.infer<typeof IVideoConferenceUserSchema>;
 
 /** Absent `joined` predates the flag, and entries were only written on join then — so absent reads as joined. */
 export const hasJoinedVideoConference = (user: Pick<IVideoConferenceUser, 'joined'>): boolean => user.joined !== false;
@@ -113,62 +128,72 @@ export const isRingingVideoConferenceMember = (
 	return now - user.ringingAt.getTime() < VIDEO_CONF_RINGING_WINDOW_MS;
 };
 
-export interface IVideoConference extends IRocketChatRecord {
-	type: VideoConferenceType;
-	rid: string;
-	users: IVideoConferenceUser[];
-	status: VideoConferenceStatus;
-	messages: {
-		started?: IMessage['_id'];
-		ended?: IMessage['_id'];
-	};
-	url?: string;
+export const IVideoConferenceSchema = IRocketChatRecordSchema.extend({
+	type: VideoConferenceTypeSchema,
+	rid: z.string(),
+	users: z.array(IVideoConferenceUserSchema),
+	status: VideoConferenceStatusSchema,
+	messages: z.object({
+		started: z.string().optional(),
+		ended: z.string().optional(),
+	}),
+	url: z.string().optional(),
 
-	createdBy: Pick<Required<IUser>, '_id' | 'username' | 'name'>;
-	createdAt: Date;
+	createdBy: IVideoConferenceUserSchema.pick({ _id: true, username: true, name: true }),
+	createdAt: TimestampSchema,
 
-	endedBy?: Pick<Required<IUser>, '_id' | 'username' | 'name'>;
-	endedAt?: Date;
+	endedBy: IVideoConferenceUserSchema.pick({ _id: true, username: true, name: true }).optional(),
+	endedAt: TimestampSchema.optional(),
 
-	providerName: string;
-	providerData?: Record<string, any>;
+	providerName: z.string(),
+	providerData: z.record(z.string(), z.any()).optional(),
 
-	ringing?: boolean;
-	discussionRid?: IRoom['_id'];
-}
+	ringing: z.boolean().optional(),
+	discussionRid: z.string().optional(),
+});
 
-export interface IDirectVideoConference extends IVideoConference {
-	type: 'direct';
-}
+export type IVideoConference = z.infer<typeof IVideoConferenceSchema>;
 
-export interface IGroupVideoConference extends IVideoConference {
-	type: 'videoconference';
-	anonymousUsers: number;
-	title: string;
-}
+export const IDirectVideoConferenceSchema = IVideoConferenceSchema.extend({
+	type: z.literal('direct'),
+});
 
-export interface ILivechatVideoConference extends IVideoConference {
-	type: 'livechat';
-}
+export type IDirectVideoConference = z.infer<typeof IDirectVideoConferenceSchema>;
 
-export interface IVoIPVideoConference extends IVideoConference {
-	type: 'voip';
-	externalId: string;
+export const IGroupVideoConferenceSchema = IVideoConferenceSchema.extend({
+	type: z.literal('videoconference'),
+	anonymousUsers: z.number(),
+	title: z.string(),
+});
 
-	callerExtension?: string;
-	calleeExtension?: string;
-	external?: boolean;
-	transferred?: boolean;
-	duration?: number;
+export type IGroupVideoConference = z.infer<typeof IGroupVideoConferenceSchema>;
 
-	events: {
-		outgoing?: boolean;
-		hold?: boolean;
-		park?: boolean;
-		bridge?: boolean;
-		answer?: boolean;
-	};
-}
+export const ILivechatVideoConferenceSchema = IVideoConferenceSchema.extend({
+	type: z.literal('livechat'),
+});
+
+export type ILivechatVideoConference = z.infer<typeof ILivechatVideoConferenceSchema>;
+
+export const IVoIPVideoConferenceSchema = IVideoConferenceSchema.extend({
+	type: z.literal('voip'),
+	externalId: z.string(),
+
+	callerExtension: z.string().optional(),
+	calleeExtension: z.string().optional(),
+	external: z.boolean().optional(),
+	transferred: z.boolean().optional(),
+	duration: z.number().optional(),
+
+	events: z.object({
+		outgoing: z.boolean().optional(),
+		hold: z.boolean().optional(),
+		park: z.boolean().optional(),
+		bridge: z.boolean().optional(),
+		answer: z.boolean().optional(),
+	}),
+});
+
+export type IVoIPVideoConference = z.infer<typeof IVoIPVideoConferenceSchema>;
 
 /**
  * Where a conference's chat lives and who cannot read it.
@@ -215,6 +240,19 @@ export type ExternalVideoConference = IDirectVideoConference | IGroupVideoConfer
 type InternalVideoConference = IVoIPVideoConference;
 
 export type VideoConference = ExternalVideoConference | InternalVideoConference;
+
+export const VideoConferenceSchema = z.discriminatedUnion('type', [
+	IDirectVideoConferenceSchema,
+	IGroupVideoConferenceSchema,
+	ILivechatVideoConferenceSchema,
+	IVoIPVideoConferenceSchema,
+]);
+
+export const VideoConferenceInstructionsSchema = z.discriminatedUnion('type', [
+	DirectCallInstructionsSchema,
+	ConferenceInstructionsSchema,
+	LivechatInstructionsSchema,
+]);
 
 export type VideoConferenceInstructions = DirectCallInstructions | ConferenceInstructions | LivechatInstructions;
 

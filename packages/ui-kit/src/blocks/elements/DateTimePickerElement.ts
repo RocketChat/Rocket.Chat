@@ -1,8 +1,13 @@
-import type { Actionable } from '../Actionable.js';
+import * as z from 'zod';
+
+import { actionableShape } from '../Actionable.js';
 
 /** Picks a date and a time together; the value is a Unix timestamp in seconds, shown in the user's time zone. */
-export type DateTimePickerElement = Actionable<{
-	type: 'datetimepicker';
-	initial_date_time?: number;
-	focus_on_load?: boolean;
-}>;
+export const DateTimePickerElementSchema = z.object({
+	type: z.literal('datetimepicker'),
+	initial_date_time: z.number().optional(),
+	focus_on_load: z.boolean().optional(),
+	...actionableShape,
+});
+
+export type DateTimePickerElement = z.infer<typeof DateTimePickerElementSchema>;

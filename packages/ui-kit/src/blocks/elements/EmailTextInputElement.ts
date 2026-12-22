@@ -1,10 +1,15 @@
-import type { Actionable } from '../Actionable.js';
-import type { PlainText } from '../text/PlainText.js';
+import * as z from 'zod';
+
+import { actionableShape } from '../Actionable.js';
+import { PlainTextSchema } from '../text/PlainText.js';
 
 /** A field for an email address. */
-export type EmailTextInputElement = Actionable<{
-	type: 'email_text_input';
-	placeholder?: PlainText;
-	initial_value?: string;
-	focus_on_load?: boolean;
-}>;
+export const EmailTextInputElementSchema = z.object({
+	type: z.literal('email_text_input'),
+	placeholder: PlainTextSchema.optional(),
+	initial_value: z.string().optional(),
+	focus_on_load: z.boolean().optional(),
+	...actionableShape,
+});
+
+export type EmailTextInputElement = z.infer<typeof EmailTextInputElementSchema>;

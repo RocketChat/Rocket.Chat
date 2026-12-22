@@ -1,23 +1,35 @@
-import type { UrlSourceElement } from '../elements/UrlSourceElement.js';
-import type { LayoutBlockish } from '../LayoutBlockish.js';
-import type { RichTextBlock } from './RichTextBlock.js';
+import * as z from 'zod';
 
-export type TaskStatus = 'pending' | 'in_progress' | 'complete' | 'error';
+import { UrlSourceElementSchema } from '../elements/UrlSourceElement.js';
+import { layoutBlockishShape } from '../LayoutBlockish.js';
+import { RichTextBlockSchema } from './RichTextBlock.js';
+
+export const TaskStatusSchema = z.enum(['pending', 'in_progress', 'complete', 'error']);
+
+export type TaskStatus = z.infer<typeof TaskStatusSchema>;
 
 /** What a task shows, whether it stands alone as a `task_card` or sits in a `plan`. */
-export type TaskCard = {
+export const TaskCardSchema = z.object({
 	/** Tells the tasks of a plan apart, so an app can update one of them. */
-	task_id: string;
-	title: string;
-	status: TaskStatus;
+	task_id: z.string(),
+	title: z.string(),
+	status: TaskStatusSchema,
 	/** What the task sets out to do. */
-	details?: RichTextBlock;
+	details: RichTextBlockSchema.optional(),
 	/** What the task produced. */
-	output?: RichTextBlock;
-	sources?: readonly UrlSourceElement[];
+	output: RichTextBlockSchema.optional(),
+	sources: z.array(UrlSourceElementSchema).readonly().optional(),
 	/** Shows `details` as the first line instead of the title. */
-	hide_title?: boolean;
-};
+	hide_title: z.boolean().optional(),
+});
+
+export type TaskCard = z.infer<typeof TaskCardSchema>;
 
 /** One step of a multi-step task, such as an AI agent's, with its status. */
-export type TaskCardBlock = LayoutBlockish<{ type: 'task_card' } & TaskCard>;
+export const TaskCardBlockSchema = z.object({
+	type: z.literal('task_card'),
+	...TaskCardSchema.shape,
+	...layoutBlockishShape,
+});
+
+export type TaskCardBlock = z.infer<typeof TaskCardBlockSchema>;

@@ -1,6 +1,10 @@
-import type { LayoutBlock } from './LayoutBlock.js';
-import type { LayoutBlockish } from './LayoutBlockish.js';
+import * as z from 'zod';
 
-it('should have the same shape of `LayoutBlockish<{}>`', () => {
-	expect<Expect<Required<LayoutBlock> extends Required<LayoutBlockish<object>> ? true : false>>(true).toBeTruthy();
+import type { LayoutBlock } from './LayoutBlock.js';
+import { layoutBlockishShape } from './LayoutBlockish.js';
+
+const LayoutBlockishSchema = z.object(layoutBlockishShape);
+
+it('should have the same shape of `LayoutBlockish`', () => {
+	expect<Expect<Required<LayoutBlock> extends Required<z.infer<typeof LayoutBlockishSchema>> ? true : false>>(true).toBeTruthy();
 });

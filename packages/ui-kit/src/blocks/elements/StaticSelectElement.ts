@@ -1,14 +1,19 @@
-import type { Actionable } from '../Actionable.js';
-import type { Option } from '../Option.js';
-import type { OptionGroup } from '../OptionGroup.js';
-import type { TextObject } from '../TextObject.js';
+import * as z from 'zod';
 
-export type StaticSelectElement = Actionable<{
-	type: 'static_select';
-	placeholder: TextObject;
-	options: readonly Option[];
-	optionGroups?: readonly OptionGroup[];
-	initialOption?: Option;
-	initialValue?: Option['value'];
-	focus_on_load?: boolean;
-}>;
+import { actionableShape } from '../Actionable.js';
+import { OptionSchema } from '../Option.js';
+import { OptionGroupSchema } from '../OptionGroup.js';
+import { TextObjectSchema } from '../TextObject.js';
+
+export const StaticSelectElementSchema = z.object({
+	type: z.literal('static_select'),
+	placeholder: TextObjectSchema,
+	options: z.array(OptionSchema).readonly(),
+	optionGroups: z.array(OptionGroupSchema).readonly().optional(),
+	initialOption: OptionSchema.optional(),
+	initialValue: OptionSchema.shape.value.optional(),
+	focus_on_load: z.boolean().optional(),
+	...actionableShape,
+});
+
+export type StaticSelectElement = z.infer<typeof StaticSelectElementSchema>;

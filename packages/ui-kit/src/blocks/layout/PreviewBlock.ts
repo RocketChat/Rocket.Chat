@@ -1,34 +1,52 @@
-import type { LayoutBlockish } from '../LayoutBlockish.js';
-import type { TextObject } from '../TextObject.js';
-import type { ContextBlock } from './ContextBlock.js';
+import * as z from 'zod';
 
-type Image = {
-	url: string;
-	dimensions?: {
-		width: number;
-		height: number;
-	};
-};
+import { layoutBlockishShape } from '../LayoutBlockish.js';
+import { TextObjectSchema } from '../TextObject.js';
+import { ContextBlockSchema } from './ContextBlock.js';
 
-export type PreviewBlockBase = LayoutBlockish<{
-	type: 'preview';
-	title: TextObject[];
-	description: TextObject[];
-	footer?: ContextBlock;
-}>;
+const ImageSchema = z.object({
+	url: z.string(),
+	dimensions: z
+		.object({
+			width: z.number(),
+			height: z.number(),
+		})
+		.optional(),
+});
 
-export type PreviewBlockWithThumb = PreviewBlockBase & {
-	thumb: Image;
-};
+export const PreviewBlockBaseSchema = z.object({
+	type: z.literal('preview'),
+	title: z.array(TextObjectSchema),
+	description: z.array(TextObjectSchema),
+	footer: ContextBlockSchema.optional(),
+	...layoutBlockishShape,
+});
 
-export type PreviewBlockWithPreview = PreviewBlockBase & {
-	preview: Image;
-	externalUrl?: string;
-	oembedUrl?: string;
-	thumb: undefined;
-};
+export type PreviewBlockBase = z.infer<typeof PreviewBlockBaseSchema>;
 
-export type PreviewBlock = PreviewBlockBase | PreviewBlockWithThumb | PreviewBlockWithPreview;
+export const PreviewBlockWithThumbSchema = PreviewBlockBaseSchema.extend({
+	thumb: ImageSchema,
+});
+
+export type PreviewBlockWithThumb = z.infer<typeof PreviewBlockWithThumbSchema>;
+
+export const PreviewBlockWithPreviewSchema = PreviewBlockBaseSchema.extend({
+	preview: ImageSchema,
+	externalUrl: z.string().optional(),
+	oembedUrl: z.string().optional(),
+	thumb: z.undefined(),
+});
+
+export type PreviewBlockWithPreview = z.infer<typeof PreviewBlockWithPreviewSchema>;
+
+export const PreviewBlockSchema = PreviewBlockBaseSchema.extend({
+	thumb: ImageSchema.optional(),
+	preview: ImageSchema.optional(),
+	externalUrl: z.string().optional(),
+	oembedUrl: z.string().optional(),
+});
+
+export type PreviewBlock = z.infer<typeof PreviewBlockSchema>;
 
 export const isPreviewBlockWithThumb = (previewBlock: PreviewBlock): previewBlock is PreviewBlockWithThumb => 'thumb' in previewBlock;
 

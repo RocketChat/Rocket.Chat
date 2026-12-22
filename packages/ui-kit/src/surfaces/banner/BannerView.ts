@@ -1,22 +1,23 @@
-import type { Keys as IconName } from '@rocket.chat/icons';
-import typia from 'typia';
+import Icons, { type Keys as IconName } from '@rocket.chat/icons';
+import * as z from 'zod';
 
-import type { TextObject } from '../../blocks/TextObject.js';
-import type { View } from '../View.js';
-import type { BannerSurfaceLayout } from './UiKitParserBanner.js';
+import { TextObjectSchema } from '../../blocks/TextObject.js';
+import { BannerSurfaceLayoutSchema } from './UiKitParserBanner.js';
 
 /**
  * A view that is displayed as a banner.
  */
-// Omitting `blocks` from `View` because array intersections are weird
-export type BannerView = Omit<View, 'blocks'> & {
-	viewId: string;
-	inline?: boolean;
-	variant?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
-	icon?: IconName;
+export const BannerViewSchema = z.object({
+	appId: z.string(),
+	viewId: z.string(),
+	inline: z.boolean().optional(),
+	variant: z.enum(['neutral', 'info', 'success', 'warning', 'danger']).optional(),
+	icon: z.enum(Object.keys(Icons) as [IconName, ...IconName[]]).optional(),
 	/** Title as plain string (legacy) or UiKit text object (e.g. { type: 'mrkdwn', text: '...' }). */
-	title?: string | TextObject;
-	blocks: BannerSurfaceLayout;
-};
+	title: z.union([z.string(), TextObjectSchema]).optional(),
+	blocks: BannerSurfaceLayoutSchema,
+});
 
-export const isBannerView = typia.createIs<BannerView>();
+export type BannerView = z.infer<typeof BannerViewSchema>;
+
+export const isBannerView = (input: unknown): input is BannerView => BannerViewSchema.safeParse(input).success;

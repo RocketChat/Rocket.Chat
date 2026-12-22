@@ -1,160 +1,235 @@
-import type { LayoutBlockish } from '../LayoutBlockish.js';
+import * as z from 'zod';
 
-export type RichTextStyle = {
-	bold?: boolean;
-	italic?: boolean;
-	strike?: boolean;
-	code?: boolean;
-};
+import { layoutBlockishShape } from '../LayoutBlockish.js';
 
-export type RichTextTextElement = {
-	type: 'text';
-	text: string;
-	style?: RichTextStyle;
-};
+export const RichTextStyleSchema = z.object({
+	bold: z.boolean().optional(),
+	italic: z.boolean().optional(),
+	strike: z.boolean().optional(),
+	code: z.boolean().optional(),
+});
 
-export type RichTextLinkElement = {
-	type: 'link';
-	url: string;
-	text?: string;
-	style?: RichTextStyle;
-};
+export type RichTextStyle = z.infer<typeof RichTextStyleSchema>;
 
-export type RichTextEmojiElement = {
-	type: 'emoji';
-	name: string;
-	unicode?: string;
-};
+export const RichTextTextElementSchema = z.object({
+	type: z.literal('text'),
+	text: z.string(),
+	style: RichTextStyleSchema.optional(),
+});
 
-export type RichTextUserElement = {
-	type: 'user';
-	user_id: string;
-};
+export type RichTextTextElement = z.infer<typeof RichTextTextElementSchema>;
 
-export type RichTextChannelElement = {
-	type: 'channel';
-	channel_id: string;
-};
+export const RichTextLinkElementSchema = z.object({
+	type: z.literal('link'),
+	url: z.string(),
+	text: z.string().optional(),
+	style: RichTextStyleSchema.optional(),
+});
 
-export type RichTextDateElement = {
-	type: 'date';
-	timestamp: number;
-	format?: 't' | 'T' | 'd' | 'D' | 'f' | 'F' | 'R';
-};
+export type RichTextLinkElement = z.infer<typeof RichTextLinkElementSchema>;
 
-export type RichTextBroadcastElement = {
-	type: 'broadcast';
-	range: 'here' | 'channel' | 'everyone';
-};
+export const RichTextEmojiElementSchema = z.object({
+	type: z.literal('emoji'),
+	name: z.string(),
+	unicode: z.string().optional(),
+});
+
+export type RichTextEmojiElement = z.infer<typeof RichTextEmojiElementSchema>;
+
+export const RichTextUserElementSchema = z.object({
+	type: z.literal('user'),
+	user_id: z.string(),
+});
+
+export type RichTextUserElement = z.infer<typeof RichTextUserElementSchema>;
+
+export const RichTextChannelElementSchema = z.object({
+	type: z.literal('channel'),
+	channel_id: z.string(),
+});
+
+export type RichTextChannelElement = z.infer<typeof RichTextChannelElementSchema>;
+
+export const RichTextDateElementSchema = z.object({
+	type: z.literal('date'),
+	timestamp: z.number(),
+	format: z.enum(['t', 'T', 'd', 'D', 'f', 'F', 'R']).optional(),
+});
+
+export type RichTextDateElement = z.infer<typeof RichTextDateElementSchema>;
+
+export const RichTextBroadcastElementSchema = z.object({
+	type: z.literal('broadcast'),
+	range: z.enum(['here', 'channel', 'everyone']),
+});
+
+export type RichTextBroadcastElement = z.infer<typeof RichTextBroadcastElementSchema>;
 
 /** A colour swatch with its hex value, as `#RRGGBB` or `#RRGGBBAA`. */
-export type RichTextColorElement = {
-	type: 'color';
-	value: string;
-};
+export const RichTextColorElementSchema = z.object({
+	type: z.literal('color'),
+	value: z.string(),
+});
 
-export type RichTextTagColor = 'gray' | 'brown' | 'purple' | 'indigo' | 'blue' | 'green' | 'yellow' | 'orange' | 'red';
+export type RichTextColorElement = z.infer<typeof RichTextColorElementSchema>;
+
+export const RichTextTagColorSchema = z.enum(['gray', 'brown', 'purple', 'indigo', 'blue', 'green', 'yellow', 'orange', 'red']);
+
+export type RichTextTagColor = z.infer<typeof RichTextTagColorSchema>;
 
 /** A short label drawn as a chip. */
-export type RichTextTagElement = {
-	type: 'tag';
-	text: string;
-	color?: RichTextTagColor;
-	style?: RichTextStyle;
-};
+export const RichTextTagElementSchema = z.object({
+	type: z.literal('tag'),
+	text: z.string(),
+	color: RichTextTagColorSchema.optional(),
+	style: RichTextStyleSchema.optional(),
+});
 
-export type RichTextCitationDetails =
-	| { citation_type: 'web'; display_name?: string; title?: string; snippet?: string }
-	| { citation_type: 'external'; app_name?: string; app_icon_url?: string }
-	| { citation_type: 'message'; channel: string; message_id: string }
-	| { citation_type: 'file'; descriptor?: string; file_id: string };
+export type RichTextTagElement = z.infer<typeof RichTextTagElementSchema>;
+
+export const RichTextCitationDetailsSchema = z.discriminatedUnion('citation_type', [
+	z.object({
+		citation_type: z.literal('web'),
+		display_name: z.string().optional(),
+		title: z.string().optional(),
+		snippet: z.string().optional(),
+	}),
+	z.object({
+		citation_type: z.literal('external'),
+		app_name: z.string().optional(),
+		app_icon_url: z.string().optional(),
+	}),
+	z.object({
+		citation_type: z.literal('message'),
+		channel: z.string(),
+		message_id: z.string(),
+	}),
+	z.object({
+		citation_type: z.literal('file'),
+		descriptor: z.string().optional(),
+		file_id: z.string(),
+	}),
+]);
+
+export type RichTextCitationDetails = z.infer<typeof RichTextCitationDetailsSchema>;
 
 /** A numbered reference to a source, drawn as a link labelled with its `index`. */
-export type RichTextCitationElement = {
-	type: 'citation';
-	url: string;
-	text: string;
-	index: number;
-	details?: RichTextCitationDetails;
-	from_llm?: boolean;
-};
+export const RichTextCitationElementSchema = z.object({
+	type: z.literal('citation'),
+	url: z.string(),
+	text: z.string(),
+	index: z.number(),
+	details: RichTextCitationDetailsSchema.optional(),
+	from_llm: z.boolean().optional(),
+});
+
+export type RichTextCitationElement = z.infer<typeof RichTextCitationElementSchema>;
 
 /** A link to a message, by the id of the room that holds it and the id of the message. */
-export type RichTextMessageMentionElement = {
-	type: 'message_mention';
-	channel_id: string;
-	message_id: string;
-	text?: string;
-	url?: string;
-	author_id?: string;
-	style?: RichTextStyle;
-};
+export const RichTextMessageMentionElementSchema = z.object({
+	type: z.literal('message_mention'),
+	channel_id: z.string(),
+	message_id: z.string(),
+	text: z.string().optional(),
+	url: z.string().optional(),
+	author_id: z.string().optional(),
+	style: RichTextStyleSchema.optional(),
+});
 
-export type RichTextAttachmentMentionElement = {
-	type: 'attachment_mention';
-	url: string;
-	text?: string;
-	app_id?: string;
-	icon_url?: string;
-	style?: RichTextStyle;
-};
+export type RichTextMessageMentionElement = z.infer<typeof RichTextMessageMentionElementSchema>;
+
+export const RichTextAttachmentMentionElementSchema = z.object({
+	type: z.literal('attachment_mention'),
+	url: z.string(),
+	text: z.string().optional(),
+	app_id: z.string().optional(),
+	icon_url: z.string().optional(),
+	style: RichTextStyleSchema.optional(),
+});
+
+export type RichTextAttachmentMentionElement = z.infer<typeof RichTextAttachmentMentionElementSchema>;
 
 /** Mentions a team's members; Rocket.Chat has no user groups, so the id is a team id. */
-export type RichTextUsergroupElement = {
-	type: 'usergroup';
-	usergroup_id: string;
-	style?: RichTextStyle;
-};
+export const RichTextUsergroupElementSchema = z.object({
+	type: z.literal('usergroup'),
+	usergroup_id: z.string(),
+	style: RichTextStyleSchema.optional(),
+});
+
+export type RichTextUsergroupElement = z.infer<typeof RichTextUsergroupElementSchema>;
 
 /** Mentions a team's main room by team id. */
-export type RichTextTeamElement = {
-	type: 'team';
-	team_id: string;
-	style?: RichTextStyle;
-};
+export const RichTextTeamElementSchema = z.object({
+	type: z.literal('team'),
+	team_id: z.string(),
+	style: RichTextStyleSchema.optional(),
+});
 
-export type RichTextInlineElement =
-	| RichTextTextElement
-	| RichTextLinkElement
-	| RichTextEmojiElement
-	| RichTextUserElement
-	| RichTextChannelElement
-	| RichTextDateElement
-	| RichTextBroadcastElement
-	| RichTextColorElement
-	| RichTextTagElement
-	| RichTextCitationElement
-	| RichTextMessageMentionElement
-	| RichTextAttachmentMentionElement
-	| RichTextUsergroupElement
-	| RichTextTeamElement;
+export type RichTextTeamElement = z.infer<typeof RichTextTeamElementSchema>;
 
-export type RichTextSection = {
-	type: 'rich_text_section';
-	elements: RichTextInlineElement[];
-};
+export const RichTextInlineElementSchema = z.discriminatedUnion('type', [
+	RichTextTextElementSchema,
+	RichTextLinkElementSchema,
+	RichTextEmojiElementSchema,
+	RichTextUserElementSchema,
+	RichTextChannelElementSchema,
+	RichTextDateElementSchema,
+	RichTextBroadcastElementSchema,
+	RichTextColorElementSchema,
+	RichTextTagElementSchema,
+	RichTextCitationElementSchema,
+	RichTextMessageMentionElementSchema,
+	RichTextAttachmentMentionElementSchema,
+	RichTextUsergroupElementSchema,
+	RichTextTeamElementSchema,
+]);
 
-export type RichTextList = {
-	type: 'rich_text_list';
-	style: 'bullet' | 'ordered';
-	indent?: number;
-	elements: RichTextSection[];
-};
+export type RichTextInlineElement = z.infer<typeof RichTextInlineElementSchema>;
 
-export type RichTextQuote = {
-	type: 'rich_text_quote';
-	elements: RichTextInlineElement[];
-};
+export const RichTextSectionSchema = z.object({
+	type: z.literal('rich_text_section'),
+	elements: z.array(RichTextInlineElementSchema),
+});
 
-export type RichTextPreformatted = {
-	type: 'rich_text_preformatted';
-	elements: RichTextInlineElement[];
-};
+export type RichTextSection = z.infer<typeof RichTextSectionSchema>;
 
-export type RichTextContainer = RichTextSection | RichTextList | RichTextQuote | RichTextPreformatted;
+export const RichTextListSchema = z.object({
+	type: z.literal('rich_text_list'),
+	style: z.enum(['bullet', 'ordered']),
+	indent: z.number().optional(),
+	elements: z.array(RichTextSectionSchema),
+});
+
+export type RichTextList = z.infer<typeof RichTextListSchema>;
+
+export const RichTextQuoteSchema = z.object({
+	type: z.literal('rich_text_quote'),
+	elements: z.array(RichTextInlineElementSchema),
+});
+
+export type RichTextQuote = z.infer<typeof RichTextQuoteSchema>;
+
+export const RichTextPreformattedSchema = z.object({
+	type: z.literal('rich_text_preformatted'),
+	elements: z.array(RichTextInlineElementSchema),
+});
+
+export type RichTextPreformatted = z.infer<typeof RichTextPreformattedSchema>;
+
+export const RichTextContainerSchema = z.discriminatedUnion('type', [
+	RichTextSectionSchema,
+	RichTextListSchema,
+	RichTextQuoteSchema,
+	RichTextPreformattedSchema,
+]);
+
+export type RichTextContainer = z.infer<typeof RichTextContainerSchema>;
 
 /** Structured rich text: sections, lists, quotes and code, with mentions given by id. */
-export type RichTextBlock = LayoutBlockish<{
-	type: 'rich_text';
-	elements: RichTextContainer[];
-}>;
+export const RichTextBlockSchema = z.object({
+	type: z.literal('rich_text'),
+	elements: z.array(RichTextContainerSchema),
+	...layoutBlockishShape,
+});
+
+export type RichTextBlock = z.infer<typeof RichTextBlockSchema>;

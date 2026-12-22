@@ -1,19 +1,24 @@
-import type { MessageAttachmentBase } from '../MessageAttachmentBase';
-import type { AudioAttachmentProps } from './AudioAttachmentProps';
-import type { FileProp } from './FileProp';
-import type { ImageAttachmentProps } from './ImageAttachmentProps';
-import type { VideoAttachmentProps } from './VideoAttachmentProps';
+import * as z from 'zod';
 
-type CommonFileProps = {
-	type: 'file';
-	fileId?: FileProp['_id'];
-};
+import { MessageAttachmentBaseSchema, type MessageAttachmentBase } from '../MessageAttachmentBase';
+import { AudioAttachmentPropsSchema } from './AudioAttachmentProps';
+import { FilePropSchema } from './FileProp';
+import { ImageAttachmentPropsSchema } from './ImageAttachmentProps';
+import { VideoAttachmentPropsSchema } from './VideoAttachmentProps';
 
-export type FileAttachmentProps =
-	| (CommonFileProps & VideoAttachmentProps)
-	| (CommonFileProps & ImageAttachmentProps)
-	| (CommonFileProps & AudioAttachmentProps)
-	| (CommonFileProps & MessageAttachmentBase);
+const CommonFilePropsSchema = z.object({
+	type: z.literal('file'),
+	fileId: FilePropSchema.shape._id.optional(),
+});
+
+export const FileAttachmentPropsSchema = z.union([
+	VideoAttachmentPropsSchema.extend(CommonFilePropsSchema.shape),
+	ImageAttachmentPropsSchema.extend(CommonFilePropsSchema.shape),
+	AudioAttachmentPropsSchema.extend(CommonFilePropsSchema.shape),
+	MessageAttachmentBaseSchema.extend(CommonFilePropsSchema.shape),
+]);
+
+export type FileAttachmentProps = z.infer<typeof FileAttachmentPropsSchema>;
 
 export const isFileAttachment = (attachment: MessageAttachmentBase): attachment is FileAttachmentProps =>
 	'type' in attachment && (attachment as any).type === 'file';

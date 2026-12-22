@@ -1,10 +1,15 @@
-import type { Actionable } from '../Actionable.js';
+import * as z from 'zod';
+
+import { actionableShape } from '../Actionable.js';
 
 /** Lets the user attach files; the value is the list of the uploaded file IDs. */
-export type FileInputElement = Actionable<{
-	type: 'file_input';
+export const FileInputElementSchema = z.object({
+	type: z.literal('file_input'),
 	/** Accepted extensions, without the dot (`pdf`, `png`). Any file is accepted when omitted. */
-	filetypes?: string[];
+	filetypes: z.array(z.string()).optional(),
 	/** Defaults to 10. */
-	max_files?: number;
-}>;
+	max_files: z.number().optional(),
+	...actionableShape,
+});
+
+export type FileInputElement = z.infer<typeof FileInputElementSchema>;

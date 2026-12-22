@@ -1,16 +1,21 @@
-import type { Actionable } from '../Actionable.js';
-import type { PlainText } from '../text/PlainText.js';
-import type { ConversationsSelectFilter } from './ConversationsSelectFilter.js';
+import * as z from 'zod';
+
+import { actionableShape } from '../Actionable.js';
+import { PlainTextSchema } from '../text/PlainText.js';
+import { ConversationsSelectFilterSchema } from './ConversationsSelectFilter.js';
 
 /** Picks one conversation the user belongs to: a channel, a private group or a direct message. Its value is the room id. */
-export type ConversationsSelectElement = Actionable<{
-	type: 'conversations_select';
-	placeholder?: PlainText;
+export const ConversationsSelectElementSchema = z.object({
+	type: z.literal('conversations_select'),
+	placeholder: PlainTextSchema.optional(),
 	/** Id of the room selected when the view opens. */
-	initial_conversation?: string;
+	initial_conversation: z.string().optional(),
 	/** Starts with the conversation the view was opened from when nothing else is selected. */
-	default_to_current_conversation?: boolean;
+	default_to_current_conversation: z.boolean().optional(),
 	/** Which kinds of conversation to list: `im` is a direct message with one person, `mpim` one with several. */
-	filter?: ConversationsSelectFilter;
-	focus_on_load?: boolean;
-}>;
+	filter: ConversationsSelectFilterSchema.optional(),
+	focus_on_load: z.boolean().optional(),
+	...actionableShape,
+});
+
+export type ConversationsSelectElement = z.infer<typeof ConversationsSelectElementSchema>;

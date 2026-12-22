@@ -1,11 +1,16 @@
-import type { Actionable } from '../Actionable.js';
-import type { TextObject } from '../TextObject.js';
+import * as z from 'zod';
 
-export type TimePickerElement = Actionable<{
-	type: 'time_picker' | 'timepicker';
-	placeholder?: TextObject;
-	initialTime?: string;
+import { actionableShape } from '../Actionable.js';
+import { TextObjectSchema } from '../TextObject.js';
+
+export const TimePickerElementSchema = z.object({
+	type: z.enum(['time_picker', 'timepicker']),
+	placeholder: TextObjectSchema.optional(),
+	initialTime: z.string().optional(),
 	/** IANA name of the time zone `initialTime` and the picked time are in; the user's own when absent. */
-	timezone?: string;
-	focus_on_load?: boolean;
-}>;
+	timezone: z.string().optional(),
+	focus_on_load: z.boolean().optional(),
+	...actionableShape,
+});
+
+export type TimePickerElement = z.infer<typeof TimePickerElementSchema>;

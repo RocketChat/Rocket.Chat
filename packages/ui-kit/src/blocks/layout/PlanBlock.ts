@@ -1,9 +1,14 @@
-import type { LayoutBlockish } from '../LayoutBlockish.js';
-import type { TaskCard } from './TaskCardBlock.js';
+import * as z from 'zod';
+
+import { layoutBlockishShape } from '../LayoutBlockish.js';
+import { TaskCardSchema } from './TaskCardBlock.js';
 
 /** The steps of a multi-step task, such as an AI agent's, shown together under a title. */
-export type PlanBlock = LayoutBlockish<{
-	type: 'plan';
-	title: string;
-	tasks: readonly TaskCard[];
-}>;
+export const PlanBlockSchema = z.object({
+	type: z.literal('plan'),
+	title: z.string(),
+	tasks: z.array(TaskCardSchema).readonly(),
+	...layoutBlockishShape,
+});
+
+export type PlanBlock = z.infer<typeof PlanBlockSchema>;

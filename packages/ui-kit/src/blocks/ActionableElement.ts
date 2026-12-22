@@ -1,58 +1,63 @@
-import type { ButtonElement } from './elements/ButtonElement.js';
-import type { ChannelsSelectElement } from './elements/ChannelsSelectElement.js';
-import type { CheckboxElement } from './elements/CheckboxElement.js';
-import type { ConversationsSelectElement } from './elements/ConversationsSelectElement.js';
-import type { DatePickerElement } from './elements/DatePickerElement.js';
-import type { DateTimePickerElement } from './elements/DateTimePickerElement.js';
-import type { EmailTextInputElement } from './elements/EmailTextInputElement.js';
-import type { ExperimentalTabElement } from './elements/ExperimentalTabElement.js';
-import type { ExternalSelectElement } from './elements/ExternalSelectElement.js';
-import type { FeedbackButtonsElement } from './elements/FeedbackButtonsElement.js';
-import type { FileInputElement } from './elements/FileInputElement.js';
-import type { IconButtonElement } from './elements/IconButtonElement.js';
-import type { LinearScaleElement } from './elements/LinearScaleElement.js';
-import type { MultiChannelsSelectElement } from './elements/MultiChannelsSelectElement.js';
-import type { MultiConversationsSelectElement } from './elements/MultiConversationsSelectElement.js';
-import type { MultiExternalSelectElement } from './elements/MultiExternalSelectElement.js';
-import type { MultiStaticSelectElement } from './elements/MultiStaticSelectElement.js';
-import type { MultiUsersSelectElement } from './elements/MultiUsersSelectElement.js';
-import type { NumberInputElement } from './elements/NumberInputElement.js';
-import type { OverflowElement } from './elements/OverflowElement.js';
-import type { PlainTextInputElement } from './elements/PlainTextInputElement.js';
-import type { RadioButtonElement } from './elements/RadioButtonElement.js';
-import type { RichTextInputElement } from './elements/RichTextInputElement.js';
-import type { StaticSelectElement } from './elements/StaticSelectElement.js';
-import type { TimePickerElement } from './elements/TimePickerElement.js';
-import type { ToggleSwitchElement } from './elements/ToggleSwitchElement.js';
-import type { UrlTextInputElement } from './elements/UrlTextInputElement.js';
-import type { UsersSelectElement } from './elements/UsersSelectElement.js';
+import * as z from 'zod';
 
-export type ActionableElement =
-	| ButtonElement
-	| ChannelsSelectElement
-	| ConversationsSelectElement
-	| DatePickerElement
-	| DateTimePickerElement
-	| ExternalSelectElement
-	| LinearScaleElement
-	| MultiChannelsSelectElement
-	| MultiConversationsSelectElement
-	| MultiExternalSelectElement
-	| MultiStaticSelectElement
-	| MultiUsersSelectElement
-	| OverflowElement
-	| PlainTextInputElement
-	| NumberInputElement
-	| EmailTextInputElement
-	| UrlTextInputElement
-	| FeedbackButtonsElement
-	| FileInputElement
-	| StaticSelectElement
-	| UsersSelectElement
-	| ToggleSwitchElement
-	| RadioButtonElement
-	| RichTextInputElement
-	| CheckboxElement
-	| TimePickerElement
-	| ExperimentalTabElement
-	| IconButtonElement;
+import { ButtonElementSchema } from './elements/ButtonElement.js';
+import { ChannelsSelectElementSchema } from './elements/ChannelsSelectElement.js';
+import { CheckboxElementSchema } from './elements/CheckboxElement.js';
+import { ConversationsSelectElementSchema } from './elements/ConversationsSelectElement.js';
+import { DatePickerElementSchema } from './elements/DatePickerElement.js';
+import { DateTimePickerElementSchema } from './elements/DateTimePickerElement.js';
+import { EmailTextInputElementSchema } from './elements/EmailTextInputElement.js';
+import { ExperimentalTabElementSchema } from './elements/ExperimentalTabElement.js';
+import { ExternalSelectElementSchema } from './elements/ExternalSelectElement.js';
+import { FeedbackButtonsElementSchema } from './elements/FeedbackButtonsElement.js';
+import { FileInputElementSchema } from './elements/FileInputElement.js';
+import { IconButtonElementSchema } from './elements/IconButtonElement.js';
+import { LinearScaleElementSchema } from './elements/LinearScaleElement.js';
+import { MultiChannelsSelectElementSchema } from './elements/MultiChannelsSelectElement.js';
+import { MultiConversationsSelectElementSchema } from './elements/MultiConversationsSelectElement.js';
+import { MultiExternalSelectElementSchema } from './elements/MultiExternalSelectElement.js';
+import { MultiStaticSelectElementSchema } from './elements/MultiStaticSelectElement.js';
+import { MultiUsersSelectElementSchema } from './elements/MultiUsersSelectElement.js';
+import { NumberInputElementSchema } from './elements/NumberInputElement.js';
+import { OverflowElementSchema } from './elements/OverflowElement.js';
+import { PlainTextInputElementSchema } from './elements/PlainTextInputElement.js';
+import { RadioButtonElementSchema } from './elements/RadioButtonElement.js';
+import { RichTextInputElementSchema } from './elements/RichTextInputElement.js';
+import { StaticSelectElementSchema } from './elements/StaticSelectElement.js';
+import { TimePickerElementSchema } from './elements/TimePickerElement.js';
+import { ToggleSwitchElementSchema } from './elements/ToggleSwitchElement.js';
+import { UrlTextInputElementSchema } from './elements/UrlTextInputElement.js';
+import { UsersSelectElementSchema } from './elements/UsersSelectElement.js';
+
+export const ActionableElementSchema = z.discriminatedUnion('type', [
+	ButtonElementSchema,
+	ChannelsSelectElementSchema,
+	ConversationsSelectElementSchema,
+	DatePickerElementSchema,
+	DateTimePickerElementSchema,
+	ExternalSelectElementSchema,
+	LinearScaleElementSchema,
+	MultiChannelsSelectElementSchema,
+	MultiConversationsSelectElementSchema,
+	MultiExternalSelectElementSchema,
+	MultiStaticSelectElementSchema,
+	MultiUsersSelectElementSchema,
+	OverflowElementSchema,
+	PlainTextInputElementSchema,
+	NumberInputElementSchema,
+	EmailTextInputElementSchema,
+	UrlTextInputElementSchema,
+	FeedbackButtonsElementSchema,
+	FileInputElementSchema,
+	StaticSelectElementSchema,
+	UsersSelectElementSchema,
+	ToggleSwitchElementSchema,
+	RadioButtonElementSchema,
+	RichTextInputElementSchema,
+	CheckboxElementSchema,
+	TimePickerElementSchema,
+	ExperimentalTabElementSchema,
+	IconButtonElementSchema,
+]);
+
+export type ActionableElement = z.infer<typeof ActionableElementSchema>;
