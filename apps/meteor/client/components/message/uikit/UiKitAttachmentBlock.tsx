@@ -16,7 +16,7 @@ const UiKitAttachmentBlock = ({ rid, mid, blocks }: UiKitAttachmentBlockProps) =
 	const contextValue = useMessageBlockContextValue(rid, mid);
 
 	return (
-		<Box marginBlockStart={4}>
+		<Box marginBlockStart='x4'>
 			<UiKitContext.Provider value={contextValue}>
 				<UiKitComponent render={UiKitAttachmentSurfaceRender} blocks={blocks} />
 			</UiKitContext.Provider>
