@@ -70,6 +70,7 @@ function LoggedIn() {
 						)}
 						{view.kind === 'room' && (
 							<RoomScreen
+								key={room.rid}
 								room={room}
 								onBack={() => openRoom(undefined)}
 								onOpenThread={(parent) => setView({ kind: 'thread', parent })}
