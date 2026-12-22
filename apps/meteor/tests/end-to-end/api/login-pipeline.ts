@@ -25,6 +25,7 @@ type LoginCase = {
 	name: string;
 	password?: string;
 	active?: boolean;
+	withoutPasswordHash?: boolean;
 	params: (user: CaseUser) => [] | [options: Record<string, unknown>];
 	asWritten: Outcome;
 	preBlocked: Outcome;
@@ -178,6 +179,13 @@ const loginCases: LoginCase[] = [
 		preBlocked: invalid,
 	},
 	{
+		name: 'user without a password hash',
+		withoutPasswordHash: true,
+		params: ({ username, password }) => [{ user: { username }, password }],
+		asWritten: unauthorized,
+		preBlocked: blocked,
+	},
+	{
 		name: 'deactivated user',
 		active: false,
 		params: ({ username, password }) => [{ user: { username }, password }],
@@ -209,9 +217,18 @@ const countFailedLoginRows = () =>
 const releaseLockout = (username: string) =>
 	withDatabase((db) => db.collection('rocketchat_server_events').deleteMany({ 't': 'failed-login-attempt', 'u.username': username }));
 
-const createCaseUser = async ({ password: userPassword = password, active = true }: Pick<LoginCase, 'password' | 'active'> = {}) => {
+const createCaseUser = async ({
+	password: userPassword = password,
+	active = true,
+	withoutPasswordHash = false,
+}: Pick<LoginCase, 'password' | 'active' | 'withoutPasswordHash'> = {}) => {
 	const user = await createUser({ password: userPassword, active });
 	createdUsers.push(user);
+	if (withoutPasswordHash) {
+		await withDatabase((db) =>
+			db.collection<Pick<IUser, '_id'>>('users').updateOne({ _id: user._id }, { $unset: { 'services.password.bcrypt': 1 } }),
+		);
+	}
 	const token = randomBytes(32).toString('hex');
 	const expiredToken = randomBytes(32).toString('hex');
 	await setOnUserInDb(user._id, {
@@ -228,6 +245,17 @@ const enableTotp = async (user: CaseUser) => {
 	await setOnUserInDb(user._id, { 'services.totp': { enabled: true, secret: base32, hashedBackup: [] } });
 	return base32;
 };
+
+const updatedAtOf = async (userId: string) => (await findUserInDb(userId))?._updatedAt;
+
+const waitForStatus = (userId: string, status: string) =>
+	retry(
+		`presence marks the user ${status}`,
+		async () => {
+			expect(await findUserInDb(userId)).to.have.property('status', status);
+		},
+		{ retries: 20, delayMs: 250 },
+	);
 
 const waitForSessionRecord = (userId: string, sessionId: string) =>
 	retry(
@@ -381,6 +409,55 @@ describe('[Login pipeline]', () => {
 				}
 			});
 		}
+	});
+
+	describe('handler order', () => {
+		it('lets the resume handler win over a wrong password in the same options', async () => {
+			const user = await createCaseUser();
+			const session = await openAnonymousDdpSession();
+
+			await expectMethodOutcome(
+				() => session.call('login', { resume: user.token, user: { username: user.username }, password: 'wrong' }),
+				'pass',
+				user._id,
+			);
+		});
+
+		it('fails on an unknown resume token even with the right password in the same options', async () => {
+			const user = await createCaseUser();
+			const session = await openAnonymousDdpSession();
+
+			await expectMethodOutcome(
+				() => session.call('login', { resume: randomBytes(32).toString('hex'), user: { username: user.username }, password }),
+				unauthorized,
+				user._id,
+			);
+		});
+	});
+
+	describe('username that two accounts share ignoring case (the collation lookup of D3 changes it)', () => {
+		const ambiguousCase: LoginCase = {
+			name: 'username that two accounts share ignoring case',
+			params: ({ username, password }) => [{ user: { username: username.replace(/^./, (first) => first.toUpperCase()) }, password }],
+			asWritten: unauthorized,
+			preBlocked: unauthorized,
+		};
+
+		const createAmbiguousUser = async () => {
+			const user = await createCaseUser();
+			const twin = await createUser();
+			createdUsers.push(twin);
+			await setOnUserInDb(twin._id, { username: user.username.toUpperCase() });
+			return user;
+		};
+
+		it('finds no user over DDP', async () => {
+			await expectDdpLogin(ambiguousCase, await createAmbiguousUser(), ambiguousCase.asWritten);
+		});
+
+		it('finds no user over REST', async () => {
+			await expectRestLogin(ambiguousCase, await createAmbiguousUser(), ambiguousCase.asWritten);
+		});
 	});
 
 	describe('side effects of a password login', () => {
@@ -578,6 +655,20 @@ describe('[Login pipeline]', () => {
 			expect(await loginTokensOf(user._id)).to.have.lengthOf(2);
 		});
 
+		it('pulls personal access tokens with the other login tokens', async () => {
+			const user = await createCaseUser();
+			await setOnUserInDb(user._id, {
+				'services.resume.loginTokens': [
+					{ hashedToken: hashToken(user.token), when: new Date() },
+					{ hashedToken: hashToken(randomBytes(32).toString('hex')), when: new Date(), type: 'personalAccessToken', name: 'pat' },
+				],
+			});
+			const session = await openDdpSession(user.token);
+
+			expect(await session.call('changePassword', password, `${password}-new`)).to.not.have.property('error');
+			expect(await loginTokensOf(user._id)).to.deep.equal([hashToken(user.token)]);
+		});
+
 		it('pulls every other login token over method.call', async () => {
 			const user = await createCaseUser();
 
@@ -627,6 +718,20 @@ describe('[Login pipeline]', () => {
 			expect(await loginTokensOf(user._id)).to.include(hashToken((result as { token: string }).token));
 		});
 
+		it('getNewToken inserts its token without touching _updatedAt', async () => {
+			const user = await createCaseUser();
+			const session = await openDdpSession(user.token);
+			await waitForSessionRecord(user._id, session.id);
+			await waitForStatus(user._id, 'online');
+			const updatedAt = await updatedAtOf(user._id);
+			expect(updatedAt).to.be.an.instanceOf(Date);
+
+			const { result } = await session.call('getNewToken');
+
+			expect(await loginTokensOf(user._id)).to.include(hashToken((result as { token: string }).token));
+			expect(await updatedAtOf(user._id)).to.deep.equal(updatedAt);
+		});
+
 		it('removeOtherTokens keeps only the current token', async () => {
 			const user = await createCaseUser();
 			const session = await openDdpSession(user.token);
@@ -659,6 +764,27 @@ describe('[Login pipeline]', () => {
 			expect(await closesWithin(session, 5000)).to.equal(true);
 		});
 
+		it('pulls the token without touching _updatedAt while another session keeps the user online', async () => {
+			const user = await createCaseUser();
+			const otherToken = randomBytes(32).toString('hex');
+			await setOnUserInDb(user._id, {
+				'services.resume.loginTokens': [
+					{ hashedToken: hashToken(user.token), when: new Date() },
+					{ hashedToken: hashToken(otherToken), when: new Date() },
+				],
+			});
+			const [session, other] = await Promise.all([openDdpSession(user.token), openDdpSession(otherToken)]);
+			await Promise.all([waitForSessionRecord(user._id, session.id), waitForSessionRecord(user._id, other.id)]);
+			await waitForStatus(user._id, 'online');
+			const updatedAt = await updatedAtOf(user._id);
+			expect(updatedAt).to.be.an.instanceOf(Date);
+
+			await session.call('logout');
+
+			expect(await loginTokensOf(user._id)).to.deep.equal([hashToken(otherToken)]);
+			expect(await updatedAtOf(user._id)).to.deep.equal(updatedAt);
+		});
+
 		it('closes a DDP session whose token a REST logout pulls', async () => {
 			const user = await createCaseUser();
 			const session = await openDdpSession(user.token);
@@ -670,7 +796,7 @@ describe('[Login pipeline]', () => {
 	});
 
 	describe('second factor on login', () => {
-		it('lets a TOTP user log in with a password and no code', async () => {
+		it('lets a TOTP user log in with a password and no code in TEST_MODE', async () => {
 			const user = await createCaseUser();
 			await enableTotp(user);
 			const session = await openAnonymousDdpSession();
@@ -693,7 +819,7 @@ describe('[Login pipeline]', () => {
 			);
 		});
 
-		it('lets a TOTP user log in through the totp handler with a wrong code', async () => {
+		it('lets a TOTP user log in through the totp handler with a wrong code in TEST_MODE', async () => {
 			const user = await createCaseUser();
 			await enableTotp(user);
 			const session = await openAnonymousDdpSession();
@@ -717,7 +843,7 @@ describe('[Login pipeline]', () => {
 			);
 		});
 
-		it('lets an email 2FA user log in with a password and no code', async () => {
+		it('lets an email 2FA user log in with a password and no code in TEST_MODE', async () => {
 			const user = await createCaseUser();
 			await setOnUserInDb(user._id, { 'services.email2fa': { enabled: true, changedAt: new Date() }, 'emails.0.verified': true });
 			const session = await openAnonymousDdpSession();
@@ -794,7 +920,7 @@ describe('[Login pipeline]', () => {
 			expect(await rememberedTokenOf(user)).to.have.property('twoFactorAuthorizedUntil');
 		});
 
-		it('passes with an email code in the headers', async () => {
+		it('passes with an email code in the headers and remembers it on the request token', async () => {
 			const user = await createCaseUser();
 			await setOnUserInDb(user._id, {
 				'services.email2fa': { enabled: true, changedAt: new Date() },
@@ -808,6 +934,7 @@ describe('[Login pipeline]', () => {
 				.send({ data: { newPassword } });
 
 			expect(response.status).to.equal(200);
+			expect(await rememberedTokenOf(user)).to.have.property('twoFactorAuthorizedUntil');
 		});
 	});
 
@@ -874,6 +1001,17 @@ describe('[Login pipeline]', () => {
 	});
 
 	describe('password hash cost', () => {
+		const waitForRehash = (userId: string) =>
+			retry(
+				'the hash is rewritten after the login answers',
+				async () => {
+					const hash = (await findUserInDb(userId))?.services?.password?.bcrypt ?? '';
+					expect(bcrypt.getRounds(hash)).to.equal(10);
+					expect(await bcrypt.compare(sha256Hex(password), hash)).to.equal(true);
+				},
+				{ retries: 20, delayMs: 250 },
+			);
+
 		it('logs in with a cost-12 hash and rewrites it at cost 10', async () => {
 			const user = await createCaseUser();
 			await setOnUserInDb(user._id, { 'services.password.bcrypt': await bcrypt.hash(sha256Hex(password), 12) });
@@ -881,15 +1019,21 @@ describe('[Login pipeline]', () => {
 
 			await expectMethodOutcome(() => session.call('login', { user: { username: user.username }, password }), 'pass', user._id);
 
-			await retry(
-				'the hash is rewritten after the login answers',
-				async () => {
-					const hash = (await findUserInDb(user._id))?.services?.password?.bcrypt ?? '';
-					expect(bcrypt.getRounds(hash)).to.equal(10);
-					expect(await bcrypt.compare(sha256Hex(password), hash)).to.equal(true);
-				},
-				{ retries: 20, delayMs: 250 },
-			);
+			await waitForRehash(user._id);
+		});
+
+		it('rewrites the hash without moving _updatedAt past the lastLogin write of a REST login', async () => {
+			const user = await createCaseUser();
+			await setOnUserInDb(user._id, { 'services.password.bcrypt': await bcrypt.hash(sha256Hex(password), 12) });
+
+			await request
+				.post(api('login'))
+				.send({ user: { username: user.username }, password })
+				.expect(200);
+			await waitForRehash(user._id);
+
+			const stored = await findUserInDb(user._id);
+			expect(stored?._updatedAt.getTime()).to.be.closeTo(stored?.lastLogin?.getTime() ?? 0, 1);
 		});
 	});
 
@@ -976,23 +1120,11 @@ describe('[Login pipeline]', () => {
 			const session = await openDdpSession(user.token);
 			await waitForSessionRecord(user._id, session.id);
 
-			await retry(
-				'presence marks the user online',
-				async () => {
-					expect(await findUserInDb(user._id)).to.have.property('status', 'online');
-				},
-				{ retries: 20, delayMs: 250 },
-			);
+			await waitForStatus(user._id, 'online');
 
 			await session.call('logout');
 
-			await retry(
-				'presence marks the user offline',
-				async () => {
-					expect(await findUserInDb(user._id)).to.have.property('status', 'offline');
-				},
-				{ retries: 20, delayMs: 250 },
-			);
+			await waitForStatus(user._id, 'offline');
 		});
 
 		it('records logoutAt on the session after logout', async () => {
