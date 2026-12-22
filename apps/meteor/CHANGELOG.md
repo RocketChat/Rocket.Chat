@@ -1,5 +1,33 @@
 # @rocket.chat/meteor
 
+## 8.9.3
+
+### Patch Changes
+
+- Bump @rocket.chat/meteor version.
+
+- Bump @rocket.chat/meteor version.
+
+- ([#44682](https://github.com/RocketChat/Rocket.Chat/pull/44682) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes `getRoomByTypeAndName` not validating that the room type and name are strings
+
+- ([#44749](https://github.com/RocketChat/Rocket.Chat/pull/44749)) Fixes the integration delete and history methods accepting an integration id that is not a string
+
+- ([#44704](https://github.com/RocketChat/Rocket.Chat/pull/44704)) Fixes the OAuth credential retrieval accepting a credential secret that is not a string
+
+- ([#44739](https://github.com/RocketChat/Rocket.Chat/pull/44739) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes resetting a password or verifying an email failing with "Invalid login attempt"
+
+- ([#44726](https://github.com/RocketChat/Rocket.Chat/pull/44726) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes the author information saved on user removal and ban system messages
+
+- ([#44647](https://github.com/RocketChat/Rocket.Chat/pull/44647) by [@dionisio-bot](https://github.com/dionisio-bot)) Security Hotfix (https://docs.rocket.chat/docs/security-fixes-and-updates)
+
+- ([#44697](https://github.com/RocketChat/Rocket.Chat/pull/44697)) Fixes the integration update methods accepting an integration id that is not a string
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@8.9.3
+  - @rocket.chat/rest-typings@8.9.3
+
+  </details>
+
 ## 8.9.2
 
 ### Patch Changes
