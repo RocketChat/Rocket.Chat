@@ -3,7 +3,7 @@ import * as z from 'zod';
 import { EncryptedContentSchema, type EncryptedContent } from './IMessage';
 import { IRocketChatRecordSchema } from './IRocketChatRecord';
 import { IUserSchema } from './IUser';
-import { TimestampSchema } from './utils';
+import { JsonWebKeySchema, TimestampSchema } from './utils';
 
 export const IUploadSchema = IRocketChatRecordSchema.extend({
 	typeGroup: z.string().optional(),
@@ -52,7 +52,7 @@ export const IUploadSchema = IRocketChatRecordSchema.extend({
 	encryption: z
 		.object({
 			iv: z.string(),
-			key: z.custom<JsonWebKey>(),
+			key: JsonWebKeySchema,
 		})
 		.optional(),
 	hashes: z.object({ sha256: z.string() }).optional(),

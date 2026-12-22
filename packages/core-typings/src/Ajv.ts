@@ -21,6 +21,7 @@ import { IInviteSchema } from './IInvite';
 import { IMeApiUserSchema } from './IMeApiUser';
 import * as MessageSchemas from './IMessage';
 import { IMessageSchema } from './IMessage/IMessage';
+import * as MarkdownSchemas from './IMessage/RootSchema';
 import { IModerationAuditSchema, IModerationReportSchema } from './IModerationReport';
 import { IImportSchema } from './import/IImport';
 import { IOAuthAppsSchema } from './IOAuthApps';
@@ -97,7 +98,7 @@ const components = {
 	VideoConferenceCapabilities: VideoConferenceCapabilitiesSchema,
 };
 
-const sharedComponents = [UiKit, MessageSchemas]
+const sharedComponents = [UiKit, MessageSchemas, MarkdownSchemas]
 	.flatMap((module) => Object.entries(module))
 	.filter((entry): entry is [string, z.ZodType] => entry[0].endsWith('Schema') && entry[1] instanceof z.ZodType)
 	.map(([name, schema]) => [name.slice(0, -'Schema'.length), schema] as const);
@@ -113,9 +114,25 @@ const generate = (): Record<string, z.core.JSONSchema.BaseSchema> => {
 		io: 'input',
 		unrepresentable: 'any',
 		uri: (id) => `#/components/schemas/${id}`,
-		override: ({ jsonSchema }) => {
+		override: ({ jsonSchema, zodSchema }) => {
 			if (jsonSchema.format === 'date-time') {
 				delete jsonSchema.pattern;
+			}
+			if (jsonSchema.anyOf) {
+				const options: z.ZodType[] = (zodSchema._zod.def as { options?: z.ZodType[] }).options ?? [];
+				const members = jsonSchema.anyOf
+					.filter((_member, index) => options[index]?._zod.def.type !== 'undefined')
+					.toSorted((a, b) => Number(b.type === 'null') - Number(a.type === 'null'));
+				delete jsonSchema.anyOf;
+				const types = members.flatMap(({ type, ...rest }) => (typeof type === 'string' && !Object.keys(rest).length ? [type] : []));
+				if (types.length === members.length) {
+					jsonSchema.type = [...new Set(types)];
+				} else {
+					jsonSchema.oneOf = members;
+				}
+			}
+			if (jsonSchema.enum || jsonSchema.const !== undefined) {
+				delete jsonSchema.type;
 			}
 		},
 	});

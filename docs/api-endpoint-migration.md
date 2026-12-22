@@ -263,7 +263,7 @@ For response fields that use complex types already defined in `@rocket.chat/core
 
 Source: `apps/meteor/app/api/server/v1/custom-sounds.ts`
 
-The registered names are the keys of the `components` object in `packages/core-typings/src/Ajv.ts`, plus the UiKit and message attachment schemas. For a union type that has no name of its own there, such as `IIntegration`, reference its variants with `anyOf`: `{ anyOf: [{ $ref: '#/components/schemas/IIncomingIntegration' }, { $ref: '#/components/schemas/IOutgoingIntegration' }] }`.
+The registered names are the keys of the `components` object in `packages/core-typings/src/Ajv.ts`, plus the UiKit, message attachment and message-parser schemas. For a union type that has no name of its own there, such as `IIntegration`, reference its variants with `anyOf`: `{ anyOf: [{ $ref: '#/components/schemas/IIncomingIntegration' }, { $ref: '#/components/schemas/IOutgoingIntegration' }] }`.
 
 ### Handling nullable types
 

@@ -17,7 +17,7 @@ export type MessageAttachment =
 export const MessageAttachmentSchema: z.ZodType<MessageAttachment> = z.union([
 	MessageAttachmentActionSchema,
 	MessageAttachmentDefaultSchema,
-	FileAttachmentPropsSchema,
+	...FileAttachmentPropsSchema.options,
 	MessageQuoteAttachmentSchema,
 	RemovedFileAttachmentPropsSchema,
 ]);

@@ -4,7 +4,7 @@ import { IMessageSchema } from './IMessage/IMessage';
 import { IRocketChatRecordSchema } from './IRocketChatRecord';
 import { IRoomSchema } from './IRoom';
 import { IUserSchema } from './IUser';
-import { TimestampSchema } from './utils';
+import { keyMayBeMissing, TimestampSchema } from './utils';
 
 export const IModerationReportSchema = IRocketChatRecordSchema.extend({
 	message: IMessageSchema.optional(),
@@ -42,8 +42,8 @@ export type UserReport = Omit<IModerationReport, 'message' | 'room'> & {
 
 export const IModerationAuditSchema = z.object({
 	userId: IUserSchema.shape._id,
-	username: IUserSchema.shape.username,
-	name: IUserSchema.shape.name,
+	username: keyMayBeMissing(z.union([IUserSchema.shape.username.unwrap(), z.undefined()])),
+	name: keyMayBeMissing(z.union([IUserSchema.shape.name.unwrap(), z.undefined()])),
 	message: IMessageSchema.shape.msg,
 	msgId: IMessageSchema.shape._id,
 	roomIds: z.array(IRoomSchema.shape._id),

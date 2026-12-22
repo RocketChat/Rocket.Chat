@@ -1,5 +1,4 @@
-import type Icons from '@rocket.chat/icons';
-import type { Root } from '@rocket.chat/message-parser';
+import Icons, { type Keys as IconName } from '@rocket.chat/icons';
 import { MessageSurfaceLayoutSchema } from '@rocket.chat/ui-kit';
 import * as z from 'zod';
 
@@ -11,6 +10,7 @@ import { IUserSchema, type IUser } from '../IUser';
 import { TimestampSchema } from '../utils';
 import { FilePropSchema } from './MessageAttachment/Files/FileProp';
 import { MessageAttachmentSchema, type MessageAttachment } from './MessageAttachment/MessageAttachment';
+import { RootSchema } from './RootSchema';
 
 export const MessageUrlSchema = z.object({
 	url: z.string(),
@@ -182,7 +182,7 @@ export const IMessageSchema = z.object({
 	},
 	blocks: MessageSurfaceLayoutSchema.optional(),
 	alias: z.string().optional(),
-	md: z.custom<Root>().optional(),
+	md: RootSchema.optional(),
 
 	_hidden: z.boolean().optional(),
 	imported: z.boolean().optional(),
@@ -216,7 +216,7 @@ export const IMessageSchema = z.object({
 	actionLinks: z
 		.array(
 			z.object({
-				icon: z.custom<keyof typeof Icons>((value) => typeof value === 'string'),
+				icon: z.enum(Object.keys(Icons) as [IconName, ...IconName[]]),
 				i18nLabel: z.unknown(),
 				label: z.string(),
 				method_id: z.string(),

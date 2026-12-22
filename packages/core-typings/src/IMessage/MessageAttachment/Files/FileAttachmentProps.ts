@@ -15,7 +15,7 @@ export const FileAttachmentPropsSchema = z.union([
 	VideoAttachmentPropsSchema.extend(CommonFilePropsSchema.shape),
 	ImageAttachmentPropsSchema.extend(CommonFilePropsSchema.shape),
 	AudioAttachmentPropsSchema.extend(CommonFilePropsSchema.shape),
-	MessageAttachmentBaseSchema.extend(CommonFilePropsSchema.shape),
+	z.strictObject({ ...MessageAttachmentBaseSchema.shape, ...CommonFilePropsSchema.shape }),
 ]);
 
 export type FileAttachmentProps = z.infer<typeof FileAttachmentPropsSchema>;

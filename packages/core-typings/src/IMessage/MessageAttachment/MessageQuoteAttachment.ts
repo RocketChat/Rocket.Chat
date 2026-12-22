@@ -1,6 +1,6 @@
-import type { Root } from '@rocket.chat/message-parser';
 import * as z from 'zod';
 
+import { RootSchema } from '../RootSchema';
 import { MessageAttachmentSchema, type MessageAttachment } from './MessageAttachment';
 import { MessageAttachmentBaseSchema } from './MessageAttachmentBase';
 
@@ -11,7 +11,7 @@ const MessageQuoteAttachmentShape = z.object({
 	author_icon: z.string(),
 	message_link: z.string(),
 	text: z.string(),
-	md: z.custom<Root>().optional(),
+	md: RootSchema.optional(),
 });
 
 export type MessageQuoteAttachment = z.infer<typeof MessageQuoteAttachmentShape> & {

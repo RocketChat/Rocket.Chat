@@ -72,6 +72,30 @@ export type Serialized<T> =
 							? undefined
 							: null;
 
+/** For a required key whose type admits `undefined`: the key may be left out, as the TypeScript type allows. */
+export const keyMayBeMissing = <T extends z.ZodType>(schema: T): T => schema.optional() as unknown as T;
+
+export const JsonWebKeySchema = z.object({
+	alg: z.string().optional(),
+	crv: z.string().optional(),
+	d: z.string().optional(),
+	dp: z.string().optional(),
+	dq: z.string().optional(),
+	e: z.string().optional(),
+	ext: z.boolean().optional(),
+	k: z.string().optional(),
+	key_ops: z.array(z.string()).optional(),
+	kty: z.string().optional(),
+	n: z.string().optional(),
+	oth: z.array(z.object({ d: z.string().optional(), r: z.string().optional(), t: z.string().optional() })).optional(),
+	p: z.string().optional(),
+	q: z.string().optional(),
+	qi: z.string().optional(),
+	use: z.string().optional(),
+	x: z.string().optional(),
+	y: z.string().optional(),
+}) satisfies z.ZodType<JsonWebKey>;
+
 export const TimestampSchema = z.codec(z.iso.datetime(), z.date(), {
 	encode: (date) => date.toISOString(),
 	decode: (str) => new Date(str),

@@ -1,6 +1,6 @@
-import type { Root } from '@rocket.chat/message-parser';
 import * as z from 'zod';
 
+import { RootSchema } from '../RootSchema';
 import { MessageAttachmentSchema, type MessageAttachment } from './MessageAttachment';
 import { MessageAttachmentBaseSchema } from './MessageAttachmentBase';
 
@@ -40,7 +40,7 @@ const MessageAttachmentDefaultShape = z.object({
 	mrkdwn_in: z.array(MarkdownFieldsSchema).optional(),
 	pretext: z.string().optional(),
 	text: z.string().optional(),
-	md: z.custom<Root>().optional(),
+	md: RootSchema.optional(),
 
 	thumb_url: z.string().optional(),
 
@@ -54,7 +54,7 @@ export type MessageAttachmentDefault = z.infer<typeof MessageAttachmentDefaultSh
 	attachments?: MessageAttachment[];
 };
 
-export const MessageAttachmentDefaultSchema: z.ZodType<MessageAttachmentDefault> = z.object({
+export const MessageAttachmentDefaultSchema: z.ZodType<MessageAttachmentDefault> = z.strictObject({
 	...MessageAttachmentDefaultShape.shape,
 	get attachments() {
 		return z.array(MessageAttachmentSchema).optional();

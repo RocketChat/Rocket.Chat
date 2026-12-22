@@ -1,7 +1,7 @@
-import type { Root } from '@rocket.chat/message-parser';
 import * as z from 'zod';
 
-import { TimestampSchema } from '../../utils';
+import { JsonWebKeySchema, TimestampSchema } from '../../utils';
+import { RootSchema } from '../RootSchema';
 
 export const MessageAttachmentBaseSchema = z.object({
 	id: z.string().optional(),
@@ -10,9 +10,9 @@ export const MessageAttachmentBaseSchema = z.object({
 	collapsed: z.boolean().optional(),
 	/** description isn't being used on client for non-image attachments, we're keeping it for backward compatibility */
 	description: z.string().optional(),
-	descriptionMd: z.custom<Root>().optional(),
+	descriptionMd: RootSchema.optional(),
 	text: z.string().optional(),
-	md: z.custom<Root>().optional(),
+	md: RootSchema.optional(),
 	size: z.number().optional(),
 	format: z.string().optional(),
 	title_link: z.string().optional(),
@@ -20,7 +20,7 @@ export const MessageAttachmentBaseSchema = z.object({
 	encryption: z
 		.object({
 			iv: z.string(),
-			key: z.custom<JsonWebKey>((value) => typeof value === 'object' && value !== null),
+			key: JsonWebKeySchema,
 		})
 		.optional(),
 	hashes: z
