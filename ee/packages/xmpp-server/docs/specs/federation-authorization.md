@@ -73,7 +73,12 @@ a requirement any spec gains later is narrowed the same way. In the same PR as t
 each spec this narrows, such as hosted-muc, remote-muc, presence, direct-messages,
 message-corrections and chat-states, gains one sentence at the head of its Behaviour
 that says so and points here. A requirement whose behaviour changes for every user is
-named where it changes (R6, R10, R12, R14, R31).
+named where it changes, such as in R5, R6, R10, R12, R14, R28 and R31.
+
+What this spec refuses or tells a user in an XMPP room, the rename of R20, the joining and
+adding of R35, the notice of R41 and the topic of R43, depends on the room's stamp and on
+nothing else: it holds while XMPP is turned off, the license is missing or the service is
+stopped, so that turning XMPP off and on is no way round it (a Rocket.Chat decision).
 
 **The permission**
 
@@ -91,7 +96,8 @@ named where it changes (R6, R10, R12, R14, R31).
   of its roles, and one that federated before this spec stops when it takes effect.
   [operations.md](../operations.md) and the changeset say so in the same PR as the code
   (a Rocket.Chat decision). It MUST be read each time the user would federate: on every
-  operation of R2 to R7 and for every stanza addressed to them (R9). Granting or removing
+  operation of R2 to R7 and for every stanza addressed to them that reaches no session
+  of theirs (R9, R28). Granting or removing
   it, on a role or by giving or taking a role, a role synced from LDAP or SAML included,
   takes effect without a restart of the service (a Rocket.Chat decision, Q1). What R6, R7
   and R42 do when it is lost or held again MUST happen at once, on the change and not on
@@ -145,7 +151,9 @@ named where it changes (R6, R10, R12, R14, R31).
   is in the room: also when nothing would have gone out for any member, as in a hosted
   room with no remote occupant, since who occupies a room changes by the minute. A system
   message is not such a message, since [direct-messages R5](direct-messages.md) sends none
-  for anyone: the one a topic change leaves (R43) and R22's own bring no notice. The notice is
+  for anyone: the one a topic change leaves (R43) and R22's own bring no notice. Neither is an edit of
+  another user's message, which [message-corrections R2](message-corrections.md) keeps
+  local whoever makes it: the notice is for what the permission alone kept back. The notice is
   ephemeral: only the author sees it, it is not stored, and it is gone on reload. No system
   message is posted in the room (a Rocket.Chat decision, Q12, Q22).
 - **R44** An edit made by an author who may federate MUST be sent as a correction, as
@@ -179,7 +187,12 @@ named where it changes (R6, R10, R12, R14, R31).
   handed over for sending while they held the permission, and still waiting for its
   connection when they lose it ([s2s-connectivity R10](s2s-connectivity.md)), is sent
   when the connection comes up: the permission is read when the user acts (R1), as R14
-  handles a stanza dispatched before a change (a Rocket.Chat decision).
+  handles a stanza dispatched before a change (a Rocket.Chat decision). When a user loses
+  the permission, the last chat state sent for them and the wait that follows a
+  `<composing/>` ([chat-states R17, R18](chat-states.md)) are discarded as a restart
+  discards them, with no `<paused/>` sent, so that their next typing once they hold it
+  again is sent; chat-states R17 and R18 gain the event in the same PR as the code (a
+  Rocket.Chat decision).
 - **R43** What an unauthorized user does to a hosted room in Rocket.Chat MUST be sent to
   its remote occupants as when any other member does it, since these stanzas speak for the
   room and not for the user, such as removing or banning a remote member
@@ -193,11 +206,11 @@ named where it changes (R6, R10, R12, R14, R31).
   the topic stays as it was, for local members too. The topic of a mirrored channel is
   never sent to its room, and they can change it (a Rocket.Chat decision, Q17).
 - **R6** An unauthorized user MUST NOT be an occupant of a hosted room. They are left out
-  when the room is registered, on its creation and on service start
+  when the room is registered on service start
   ([hosted-muc R2](hosted-muc.md)), and they cannot be added
   to it or join it (R35). Registering the room again because its settings changed
-  (hosted-muc R2) reads no permission and changes nobody's occupancy: only a change of
-  permission (R1) and a saved or edited message do (Q39). When a member who is an
+  (hosted-muc R2) reads no permission and changes nobody's occupancy: of what this spec adds, only a
+  change of permission (R1) and a saved or edited message do (Q39). When a member who is an
   occupant loses the permission, the remote occupants MUST receive their `unavailable`
   presence as [hosted-muc R10](hosted-muc.md) sends it for a member who leaves; when they
   hold it again they MUST be published as hosted-muc R16 publishes a new member, unless
@@ -209,7 +222,10 @@ named where it changes (R6, R10, R12, R14, R31).
   occupant it MUST NOT be sent to the room's remote occupants, as remote-muc R8 sends
   none for a member without a session; [chat-states R7](chat-states.md), which sends the
   typing of every local member, changes in the same PR as the code (a Rocket.Chat
-  decision, Q36).
+  decision, Q36). A member who is not an occupant, being unauthorized or left out by
+  R28, leaves the room or is removed from it with no presence sent to its remote
+  occupants; [hosted-muc R10](hosted-muc.md), which broadcasts one for every local
+  member, changes in the same PR as the code (a Rocket.Chat decision).
 - **R7** An unauthorized user MUST have no session in a remote room
   ([ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md)). They are not joined
   on service start or by saving a message in a mirrored channel
@@ -222,7 +238,7 @@ named where it changes (R6, R10, R12, R14, R31).
   ([presence R5](presence.md)), an `unavailable` presence MUST be sent from their bare JID
   to the `with` JID of every XMPP DM room they are in, so no partner keeps showing them
   online. After it and the `unavailable` presences of R6 and R7, nothing is sent on their
-  behalf (R5). When they hold the permission again,
+  behalf but what R5 excepts. When they hold the permission again,
   their current presence MUST be sent to the same partners, as [presence R1](presence.md)
   sends a change of status. Neither is sent to a partner on a refused domain (R15) (a
   Rocket.Chat decision, Q12; RFC 6121 §4.5).
@@ -313,7 +329,7 @@ named where it changes (R6, R10, R12, R14, R31).
   ([s2s-connectivity R6](s2s-connectivity.md)) is closed with the rest, a stream error
   being for the whole stream, and the allowed domain connects again (Q37).
   [configuration-and-lifecycle R6](configuration-and-lifecycle.md), which restarts it for
-  a change of the allow list, and [operations.md](../operations.md#admin-settings) change
+  a change of the allow list, and [operations.md](../operations.md#when-a-change-takes-effect) change
   in the same PR as the code, which also adds an ADR that supersedes
   [ADR 0017](../adr/0017-reconfigure-restarts-the-listener-for-listener-settings-and-the-allow-list.md),
   keeping its decision but for the allow list (a Rocket.Chat decision, Q27).
@@ -376,7 +392,7 @@ named where it changes (R6, R10, R12, R14, R31).
   domain it does not list is suspended. A suspension is of the domain the lists refuse
   and of no other ([addressing R5](addressing.md)): a subdomain they still allow keeps
   federating. Taking `navy.example` off and leaving `conference.navy.example`, where its
-  rooms are, suspends the DMs with its users and removes them from hosted rooms, while
+  rooms are, suspends the DMs with its users and ends their occupancy of hosted rooms (R23), while
   the channels that mirror its rooms carry on in both directions, what its users say
   there included (R34). The description of the `XMPP_Server_Domain_Allow_List` setting
   MUST tell the administrator that each entry names one domain and none under it, and
@@ -392,7 +408,11 @@ named where it changes (R6, R10, R12, R14, R31).
   started. A change of the lists applied together with a setting that restarts the
   listener ([configuration-and-lifecycle R6](configuration-and-lifecycle.md)), as when
   one save changes both, is not such a start: the service is running and knows the lists
-  it had, so the suspension begins or ends as for any change the running server applies
+  it had, so the suspension begins or ends as for any change the running server applies.
+  What R14 and R23 put on the wire may then be the restart's own: every connection is
+  closed as a restart closes it and every remote occupant is dropped with no presence
+  sent, with no `policy-violation` and no status code 333 first. The system messages,
+  the statuses, the log entry and the rejoin are done all the same (R22, R25, R26, R45)
   (a Rocket.Chat decision, Q38).
 - **R22** When a suspension begins, each room it affects MUST get one system message that
   names the domain, such as "Federation with `navy.example` suspended", and when it ends,
@@ -413,7 +433,12 @@ named where it changes (R6, R10, R12, R14, R31).
   with status code 333 and no 307, as [hosted-muc R22](hosted-muc.md) removes an occupant
   whose server cannot be connected to. Nothing else is touched: remote occupants on other
   domains stay occupants, and the sessions of local members in mirrored channels on other
-  domains stay joined (R14) (a Rocket.Chat decision, Q27). A
+  domains stay joined (R14) (a Rocket.Chat decision, Q27). The last chat state sent to a DM
+  partner on the domain or to a room on it, and its wait, are discarded then as a restart
+  discards them, and every typing indicator shown for a user of the domain is cleared at
+  once, as [chat-states R19](chat-states.md) clears them when the server stops;
+  chat-states R17 to R19 gain the event in the same PR as the code (a Rocket.Chat
+  decision). A
   message a local member saves in an affected room
   is stored and, for the suspended domain, MUST NOT be sent, then or after the suspension
   ends, unless it is edited after it ends (R44); remote occupants of a hosted room on other domains still receive it
@@ -460,7 +485,8 @@ named where it changes (R6, R10, R12, R14, R31).
   create nothing, the message of R4 is not sent, then or later unless it is edited once
   the permission is read and held (R44), and its author is shown R41's notice, the user is
   not registered
-  or joined under R6 and R7, and a stanza addressed to them is handled as R9 to R13 say. The
+  or joined under R6 and R7, the presence R5 sends for them when presence is turned back on is `unavailable`,
+  and a stanza addressed to them is handled as R9 to R13 say. The
   failure is logged with the user's id and, when it keeps them out of a room or ends
   their session in one, the id of that room. A message whose addressee cannot be looked up at all is answered as
   R10 says, since the server cannot tell that it names a user who can chat. An IQ or a
@@ -536,6 +562,8 @@ Decided in the plan.
   R22 posts nothing for them.
 - A banner or any other room element for a suspension: the intent settles on system
   messages.
+- A system message or a log entry for a user who loses or regains the permission: R41's
+  notice to the user is all that marks it (a Rocket.Chat decision).
 - Telling the remote side about a suspension. Its servers see connections refused (R14) and
   nothing else; its users are told nothing.
 - Delivering after a suspension what was posted during it: there is no queue (R23). An
@@ -622,8 +650,8 @@ None; not implemented.
   occupant of a remote room on an allowed MUC domain whose disclosed real JID is on a
   refused domain, or an inviter there named by that room. Is the message dropped or stored
   under a per-room record, and is the invitation dropped or does the room stand in?~~
-  Neither: the lists govern direct connections only, and who else is in an allowed room is
-  not checked: R34.
+  Neither: the lists are applied to a domain, and who else is in an allowed room is not
+  checked: R34.
 - **Q5** ~~May an unauthorized user create an XMPP room, or be added to one? Matrix refuses
   both on the server; for XMPP the client hides the toggle and the server checks
   nothing.~~ No, as Matrix: R35.
