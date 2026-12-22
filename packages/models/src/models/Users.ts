@@ -3136,6 +3136,14 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.updateOne({ _id }, { $set: fields });
 	}
 
+	createServiceIdIndex(serviceName: string) {
+		return this.createIndex({ [`services.${serviceName}.id`]: 1 }, { unique: true, sparse: true });
+	}
+
+	dropServiceIdIndex(serviceName: string) {
+		return this.dropIndex(`services.${serviceName}.id_1`);
+	}
+
 	setUsername(_id: IUser['_id'], username: string, options?: UpdateOptions) {
 		const update = { $set: { username } };
 
