@@ -203,7 +203,7 @@ describe('banUserFromRoom', () => {
 			expect(args[1]).to.equal('room1');
 			expect(args[2]).to.equal('testuser');
 			expect(args[3]).to.equal(byUser);
-			expect(args[4]).to.be.undefined;
+			expect(args[4]).to.equal(undefined);
 		});
 
 		it('should notify subscription as removed so client drops the stream', async () => {

@@ -1,22 +1,20 @@
-import { before, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 
-import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const { SearchResultValidationService } = proxyquire.noCallThru().load('./SearchResultValidationService', {
+	'@rocket.chat/models': {
+		Users: { findOneById: sinon.stub().resolves({ _id: 'author', username: 'alice' }) },
+		Rooms: { findOneById: sinon.stub().resolves({ _id: 'room1', name: 'general', t: 'c' }) },
+	},
 	'meteor/meteor': { Meteor: { userId: () => 'viewer' } },
 	'../../authorization': { canAccessRoomAsync: sinon.stub().resolves(true) },
 	'../logger/logger': { SearchLogger: { debug: sinon.stub() } },
 });
 
 describe('SearchResultValidationService', () => {
-	before(() => {
-		mockModel('Users', { findOneById: sinon.stub().resolves({ _id: 'author', username: 'alice' }) });
-		mockModel('Rooms', { findOneById: sinon.stub().resolves({ _id: 'room1', name: 'general', t: 'c' }) });
-	});
-
 	it('should return only the public identity of message authors', async () => {
 		const result = await new SearchResultValidationService().validateSearchResult({
 			message: {
