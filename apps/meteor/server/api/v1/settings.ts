@@ -1,6 +1,6 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ISetting, ISettingColor, LoginServiceConfiguration, OAuthConfiguration } from '@rocket.chat/core-typings';
-import { isActionSettingWithEndpoint, isSettingAction, isSettingColor } from '@rocket.chat/core-typings';
+import { isSettingColor } from '@rocket.chat/core-typings';
 import { LoginServiceConfiguration as LoginServiceConfigurationModel, Settings } from '@rocket.chat/models';
 import {
 	ajv,
@@ -8,14 +8,12 @@ import {
 	isSettingsGetParams,
 	isSettingsPublicWithPaginationProps,
 	isSettingsUpdatePropDefault,
-	isSettingsUpdatePropsActions,
 	isSettingsUpdatePropsColor,
 	paginatedResponseProperties,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
-import { Meteor } from 'meteor/meteor';
 import type { FindOptions } from 'mongodb';
 import _ from 'underscore';
 
@@ -112,11 +110,10 @@ const settingByIdPostResponseSchema = ajv.compile<void>({
 	additionalProperties: false,
 });
 
-const settingsUpdateBodySchema = ajv.compile<{ value?: unknown; execute?: boolean; editor?: string }>({
+const settingsUpdateBodySchema = ajv.compile<{ value?: ISetting['value']; editor?: ISettingColor['editor'] }>({
 	type: 'object',
 	properties: {
 		value: {},
-		execute: { type: 'boolean' },
 		editor: { type: 'string' },
 	},
 	additionalProperties: true,
@@ -681,15 +678,10 @@ For example, the following code in \`settings.js\` file:
   \`\`\`json
   { value: '<color-code>',
     editor: 'color' }
-  \`\`\`
-
-  And also to trigger a action-button, use:
-  \`\`\`json
-  { execute: true }
-  \`\`\`
-  ### Changelog
+  \`\`\`  ### Changelog
   | Version      | Description |
   | ---------------- | ------------|
+  |9.2.0             | Removed the \`execute\` option. Settings buttons call their own endpoints. |
   |0.65.0            | Added option to set a color and trigger an action       |
   |0.42.0            | Added       |`,
 		parameterDescriptions: {
@@ -725,16 +717,6 @@ For example, the following code in \`settings.js\` file:
 		}
 
 		const { bodyParams } = this;
-
-		if (
-			isSettingAction(setting) &&
-			isSettingsUpdatePropsActions(bodyParams) &&
-			bodyParams.execute &&
-			!isActionSettingWithEndpoint(setting.value)
-		) {
-			await Meteor.callAsync(setting.value);
-			return API.v1.success();
-		}
 
 		const auditSettingOperation = updateAuditedByUser({
 			_id: this.userId,
