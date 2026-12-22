@@ -6851,6 +6851,7 @@
   "Team_has_been_deleted": "Team has been deleted",
   "Team_Info": "Team info",
   "Team_Mapping": "Team mapping",
+  "Team_member_could_not_join_some_channels": "`@{{username}}` joined the team but could not join some channels.",
   "Team_Name": "Team name",
   "Team_Remove_from_team": "Remove from team",
   "Team_Remove_from_team_modal_content": "Would you like to remove this channel from {{teamName}}? The channel will be moved back to the workspace.",

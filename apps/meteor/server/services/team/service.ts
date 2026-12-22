@@ -1,4 +1,4 @@
-import { Room, Authorization, Message, ServiceClassInternal, api, isClientSafeError } from '@rocket.chat/core-services';
+import { Room, Authorization, Message, ServiceClassInternal, api, ClientSafeError, isClientSafeError } from '@rocket.chat/core-services';
 import type {
 	IListRoomsFilter,
 	ITeamAutocompleteResult,
@@ -28,6 +28,7 @@ import { Team, Rooms, Subscriptions, Users, TeamMember } from '@rocket.chat/mode
 import { escapeRegExp } from '@rocket.chat/tools';
 import type { Document, FindOptions, Filter } from 'mongodb';
 
+import { i18n } from '../../lib/i18n';
 import { notifyOnSubscriptionChangedByRoomIdAndUserId, notifyOnRoomChangedById } from '../../lib/notifyListener';
 import { addUserToRoom } from '../../lib/rooms/addUserToRoom';
 import { filterDefaultChannelsForUser } from '../../lib/rooms/filterDefaultChannelsForUser';
@@ -1039,15 +1040,54 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 		for (const user of users) {
 			const joinable = await filterDefaultChannelsForUser(defaultRooms, user, { audit: false });
 
+			const failures: { room: IRoom; err: unknown }[] = [];
+
 			// at this point, users are already part of the team so we won't check for membership
 			await Promise.all(
-				joinable.map((room) =>
-					addUserToRoom(room._id, user, inviter, { skipSystemMessage: false }).catch((err) => {
+				joinable.map(async (room) => {
+					try {
+						if (await Subscriptions.findOneBannedSubscription(room._id, user._id)) {
+							throw new ClientSafeError('error-user-is-banned', 'User is banned from this room');
+						}
+						await addUserToRoom(room._id, user, inviter, { skipSystemMessage: false });
+					} catch (err) {
+						failures.push({ room, err });
 						logger.error({ msg: 'Could not add the user to a default room of the team', teamId, roomId: room._id, userId: user._id, err });
-					}),
-				),
+					}
+				}),
 			);
+
+			if (failures.length) {
+				await this.notifyDefaultRoomsNotJoined(inviter, teamId, user.username, failures).catch((err) => {
+					logger.error({ msg: 'Could not report the default rooms the user did not join', teamId, userId: user._id, err });
+				});
+			}
 		}
+	}
+
+	private async notifyDefaultRoomsNotJoined(
+		inviter: Pick<IUser, '_id'>,
+		teamId: string,
+		username: IUser['username'],
+		failures: { room: IRoom; err: unknown }[],
+	): Promise<void> {
+		const team = await Team.findOneById(teamId, { projection: { roomId: 1 } });
+		if (!team) {
+			return;
+		}
+
+		const recipient = await Users.findOneById(inviter._id, { projection: { language: 1 } });
+		const lng = recipient?.language || settings.get<string>('Language') || 'en';
+		const lines = [i18n.t('Team_member_could_not_join_some_channels', { interpolation: { escapeValue: false }, username, lng })];
+
+		for (const { room, err } of failures) {
+			if (await Authorization.canAccessRoom(room, inviter)) {
+				const reason = isClientSafeError(err) && i18n.t(String(err.error), { lng, defaultValue: err.reason || '' });
+				lines.push(`- #${room.fname || room.name}${reason ? `: ${reason}` : ''}`);
+			}
+		}
+
+		void api.broadcast('notify.ephemeralMessage', inviter._id, team.roomId, { msg: lines.join('\n') });
 	}
 
 	async deleteById(teamId: string): Promise<boolean> {

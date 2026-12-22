@@ -24,9 +24,11 @@ const Message = {
 
 const Room = { create: sinon.stub() };
 
-const Team = { insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub() };
+const Team = { insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub(), findOneById: sinon.stub() };
 
 const TeamMember = { insertMany: sinon.stub() };
+
+const Subscriptions = { findOneBannedSubscription: sinon.stub() };
 
 const checkUsernameAvailability = sinon.stub();
 
@@ -36,6 +38,10 @@ const filterDefaultChannelsForUser = sinon.stub();
 
 const logError = sinon.stub();
 
+const broadcast = sinon.stub();
+
+const canAccessRoom = sinon.stub();
+
 let service: any;
 
 describe('Team service', () => {
@@ -43,10 +49,21 @@ describe('Team service', () => {
 		mock.module('@rocket.chat/core-services', {
 			exports: {
 				Room,
-				Authorization: {},
+				Authorization: { canAccessRoom },
 				Message,
 				ServiceClassInternal: class {},
-				api: {},
+				api: { broadcast },
+				ClientSafeError: class extends Error {
+					errorType = 'Meteor.Error';
+
+					constructor(
+						public error: string,
+						public reason?: string,
+					) {
+						super(reason);
+					}
+				},
+				isClientSafeError: (error: any) => error?.errorType === 'Meteor.Error',
 			},
 		});
 		mock.module('@rocket.chat/logger', {
@@ -96,6 +113,14 @@ describe('Team service', () => {
 				removeUserFromRoom: sinon.stub(),
 			},
 		});
+		mock.module('../../lib/i18n', {
+			exports: {
+				i18n: {
+					t: (key: string, { lng, defaultValue }: { lng: string; defaultValue?: string }) =>
+						key === 'error-app-prevented' ? defaultValue : `${lng}:${key}`,
+				},
+			},
+		});
 		mock.module('../../lib/notifyListener', {
 			exports: {
 				notifyOnSubscriptionChangedByRoomIdAndUserId: sinon.stub(),
@@ -119,6 +144,7 @@ describe('Team service', () => {
 		mockModel('Rooms', Rooms);
 		mockModel('Users', Users);
 		mockModel('TeamMember', TeamMember);
+		mockModel('Subscriptions', Subscriptions);
 	});
 
 	beforeEach(() => {
@@ -131,6 +157,9 @@ describe('Team service', () => {
 		Message.saveSystemMessage.reset();
 		filterDefaultChannelsForUser.reset();
 		logError.reset();
+		broadcast.reset();
+		canAccessRoom.reset();
+		Subscriptions.findOneBannedSubscription.reset();
 		filterDefaultChannelsForUser.callsFake((rooms: unknown[]) => Promise.resolve(rooms));
 	});
 
@@ -179,6 +208,56 @@ describe('Team service', () => {
 		expect(logError.firstCall.args[0]).to.include({ teamId: 'team-id', roomId: 'room-a', userId: 'user-1', err: error });
 	});
 
+	it('should tell the inviter which default rooms the member could not join and why, without naming rooms the inviter cannot access', async () => {
+		const refusals = {
+			'by-app': { errorType: 'Meteor.Error', error: 'error-app-prevented', reason: 'refused by app' },
+			'by-bug': new Error('internal detail'),
+			'hidden': { errorType: 'Meteor.Error', error: 'error-app-prevented', reason: 'secret' },
+		};
+		Object.entries(refusals).forEach(([rid, error]) => addUserToRoom.withArgs(rid).rejects(error));
+		Rooms.findDefaultRoomsForTeam.returns({
+			toArray: () => Promise.resolve([...Object.keys(refusals), 'joined'].map((name) => ({ _id: name, name }))),
+		});
+		Users.findActiveByIds.returns({
+			toArray: () => Promise.resolve([{ _id: 'user-1', username: 'user-1' }]),
+		});
+		Users.findOneById.resolves({ _id: 'inviter', language: 'pt-BR' });
+		Team.findOneById.resolves({ _id: 'team-id', roomId: 'team-room' });
+		canAccessRoom.callsFake(async ({ _id }: { _id: string }) => _id !== 'hidden');
+
+		await service.addMembersToDefaultRooms({ _id: 'inviter', username: 'inviter' }, 'team-id', [{ userId: 'user-1' }]);
+
+		expect(broadcast.calledOnce).to.be.true;
+		expect(broadcast.firstCall.args).to.deep.equal([
+			'notify.ephemeralMessage',
+			'inviter',
+			'team-room',
+			{
+				msg: ['pt-BR:Team_member_could_not_join_some_channels', '- #by-app: refused by app', '- #by-bug'].join('\n'),
+			},
+		]);
+	});
+
+	it('should keep a banned member out of the default room and tell the inviter', async () => {
+		Rooms.findDefaultRoomsForTeam.returns({
+			toArray: () => Promise.resolve([{ _id: 'banned-room', name: 'banned-room' }]),
+		});
+		Users.findActiveByIds.returns({
+			toArray: () => Promise.resolve([{ _id: 'user-1', username: 'user-1' }]),
+		});
+		Users.findOneById.resolves({ _id: 'inviter', language: 'en' });
+		Team.findOneById.resolves({ _id: 'team-id', roomId: 'team-room' });
+		canAccessRoom.resolves(true);
+		Subscriptions.findOneBannedSubscription.withArgs('banned-room', 'user-1').resolves({ _id: 'subscription' });
+
+		await service.addMembersToDefaultRooms({ _id: 'inviter', username: 'inviter' }, 'team-id', [{ userId: 'user-1' }]);
+
+		expect(addUserToRoom.called).to.be.false;
+		expect(broadcast.firstCall.args[3].msg).to.equal(
+			'en:Team_member_could_not_join_some_channels\n- #banned-room: en:error-user-is-banned',
+		);
+	});
+
 	it('should leave out the default rooms the user is not allowed to join', async () => {
 		const allowedRoom = { _id: 'allowed-room' };
 		const refusedRoom = { _id: 'refused-room' };
@@ -196,6 +275,7 @@ describe('Team service', () => {
 
 		expect(addUserToRoom.callCount).to.equal(1);
 		expect(addUserToRoom.firstCall.args[0]).to.equal('allowed-room');
+		expect(broadcast.called).to.be.false;
 	});
 
 	it('should filter the default rooms without refreshing the member attributes or auditing the grant', async () => {
