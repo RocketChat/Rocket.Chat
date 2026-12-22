@@ -42,16 +42,14 @@ const runReportingErrors = async (name: string, run: () => unknown): Promise<voi
 export const validateLogin = async (connection: LoginConnection, attempt: Attempt): Promise<void> => {
 	for (const validator of validators) {
 		try {
-			if (await validator(withConnection(connection, attempt))) {
-				continue;
+			if (!(await validator(withConnection(connection, attempt)))) {
+				attempt.allowed = false;
+				attempt.error ||= new ClientSafeError(403, 'Login forbidden');
 			}
 		} catch (error) {
 			attempt.allowed = false;
 			attempt.error = error as ClientSafeError;
-			continue;
 		}
-		attempt.allowed = false;
-		attempt.error ||= new ClientSafeError(403, 'Login forbidden');
 	}
 };
 
