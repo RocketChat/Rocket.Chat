@@ -15,13 +15,13 @@ import {
 	useToggleSelectMessages,
 } from '../../../views/room/MessageList/contexts/SelectedMessagesContext';
 import Emoji from '../../Emoji';
+import { useMessageListReadReceipts } from '../list/MessageListContext';
 import MessageContentFallback from '../MessageContentFallback';
 import MessageHeader from '../MessageHeader';
 import MessageToolbarHolder from '../MessageToolbarHolder';
 import StatusIndicators from '../StatusIndicators';
-import RoomMessageFileGroupContent from './room/RoomMessageFileGroupContent';
-import { useMessageListReadReceipts } from '../list/MessageListContext';
 import { messageToolbarScope } from '../toolbar/MessageToolbarReveal';
+import RoomMessageFileGroupContent from './room/RoomMessageFileGroupContent';
 
 type RoomMessageFileGroupProps = {
 	messages: IMessage[];

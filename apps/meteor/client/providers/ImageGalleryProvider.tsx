@@ -33,7 +33,9 @@ const ImageGalleryProvider = ({ children }: ImageGalleryProviderProps) => {
 	}, []);
 
 	return (
-		<ImageGalleryContext.Provider value={{ imageId: imageId || '', isOpen: !!imageId, onClose: () => setImageId(undefined), open: setImageId }}>
+		<ImageGalleryContext.Provider
+			value={{ imageId: imageId || '', isOpen: !!imageId, onClose: () => setImageId(undefined), open: setImageId }}
+		>
 			{children}
 			{!!singleImageUrl && (
 				<ImageGallery images={[{ _id: singleImageUrl, url: singleImageUrl }]} onClose={() => setSingleImageUrl(undefined)} />

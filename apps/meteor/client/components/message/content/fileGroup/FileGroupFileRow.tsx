@@ -1,11 +1,11 @@
 import { memo } from 'react';
 
-import FileGroupItemToolbarHolder from './FileGroupItemToolbarHolder';
-import { fileGroupItemHighlighted, fileGroupItemScope } from './FileGroupItemToolbarReveal';
-import type { FileGroupItem } from './getFileGroupItems';
 import { useIsMessageHighlight } from '../../../../views/room/MessageList/contexts/MessageHighlightContext';
 import { useIsSelecting } from '../../../../views/room/MessageList/contexts/SelectedMessagesContext';
 import FileAttachment from '../attachments/FileAttachment';
+import FileGroupItemToolbarHolder from './FileGroupItemToolbarHolder';
+import { fileGroupItemHighlighted, fileGroupItemScope } from './FileGroupItemToolbarReveal';
+import type { FileGroupItem } from './getFileGroupItems';
 
 export type FileGroupFileRowProps = {
 	item: FileGroupItem;
