@@ -35,8 +35,8 @@ The component contract is platform-neutral, and the web is one renderer of it.
 | Layer | Content | Shared |
 | --- | --- | --- |
 | L0 Tokens | Colour, space, size, radius, font scale, z-layer, motion; the light, dark and high-contrast themes | All |
-| L1 Primitives | `View`, `Text`, `Stack`, `Pressable`, `Icon`, `Image`, `ScrollArea`, `Overlay`, `TextField`. The only layer that imports `@tamagui/*` | Frames shared; `Image`, `Icon`, `Overlay`, `ScrollArea`, `TextField` per platform |
-| L2 Components | `Button`, `Tag`, `Avatar`, `Field`, `Item`, the Message parts | Shared, split only where structure differs (`Menu`, `Select`, `Modal`, `Tooltip`, `Dropdown`) |
+| L1 Primitives | `View`, `Text`, `Pressable`, `Icon`, `Image`, `ScrollArea`, `Overlay`, `TextField`. The only layer that imports `@tamagui/*` | Frames shared; `Image`, `Icon`, `Overlay`, `ScrollArea`, `TextField` per platform |
+| L2 Components | `Stack`, `Button`, `Tag`, `Avatar`, `Field`, `Item`, the Message parts | Shared, split only where structure differs (`Menu`, `Select`, `Modal`, `Tooltip`, `Dropdown`) |
 | L3 Behaviour | Headless hooks: press, selection, disclosure, list navigation, focus management; `measure(ref)` | Interface shared; react-aria on web, React Native accessibility and gestures on native |
 | L4 Containers | `Page`, `Contextualbar`, `FilterBar`, sheets, in `ui-client` or the app | Per platform, same names where the role exists on both |
 
