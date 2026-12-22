@@ -47,56 +47,54 @@ const GameCenterList = ({ handleClose, handleOpenGame, games, isLoading }: IGame
 			</ContextualbarHeader>
 			<ContextualbarContent>
 				{games && (
-					<div>
-						<Table>
-							<TableHead>
-								<TableRow>
-									<TableCell>{t('Name')}</TableCell>
-									<TableCell>{t('Description')}</TableCell>
-									<TableCell></TableCell>
-								</TableRow>
-							</TableHead>
-							<TableBody>
-								{games.map((game, key) => (
-									<TableRow
-										key={key}
-										action
-										tabIndex={0}
-										role='link'
-										onKeyDown={(e) => {
-											if (e.key === 'Enter' || e.key === ' ') {
-												e.preventDefault();
-												handleOpenGame(game);
-											}
-										}}
-										onClick={() => handleOpenGame(game)}
-									>
-										<TableCell>
-											<Avatar url={game.icon} /> {game.name}
-										</TableCell>
-										<TableCell>{game.description}</TableCell>
-										<TableCell>
-											<IconButton
-												icon='plus'
-												size='small'
-												title={t('Apps_Game_Center_Invite_Friends')}
-												aria-label={t('Apps_Game_Center_Invite_Friends')}
-												onKeyDown={(e) => {
-													if (e.key === 'Enter' || e.key === ' ') {
-														e.stopPropagation();
-													}
-												}}
-												onClick={(e) => {
+					<Table>
+						<TableHead>
+							<TableRow>
+								<TableCell>{t('Name')}</TableCell>
+								<TableCell>{t('Description')}</TableCell>
+								<TableCell></TableCell>
+							</TableRow>
+						</TableHead>
+						<TableBody>
+							{games.map((game, key) => (
+								<TableRow
+									key={key}
+									action
+									tabIndex={0}
+									role='link'
+									onKeyDown={(e) => {
+										if (e.key === 'Enter' || e.key === ' ') {
+											e.preventDefault();
+											handleOpenGame(game);
+										}
+									}}
+									onClick={() => handleOpenGame(game)}
+								>
+									<TableCell>
+										<Avatar url={game.icon} /> {game.name}
+									</TableCell>
+									<TableCell>{game.description}</TableCell>
+									<TableCell>
+										<IconButton
+											icon='plus'
+											size='small'
+											title={t('Apps_Game_Center_Invite_Friends')}
+											aria-label={t('Apps_Game_Center_Invite_Friends')}
+											onKeyDown={(e) => {
+												if (e.key === 'Enter' || e.key === ' ') {
 													e.stopPropagation();
-													handleInvitePlayer(game);
-												}}
-											/>
-										</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</Table>
-					</div>
+												}
+											}}
+											onClick={(e) => {
+												e.stopPropagation();
+												handleInvitePlayer(game);
+											}}
+										/>
+									</TableCell>
+								</TableRow>
+							))}
+						</TableBody>
+					</Table>
 				)}
 			</ContextualbarContent>
 		</ContextualbarDialog>
