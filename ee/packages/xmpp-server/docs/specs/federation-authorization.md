@@ -48,7 +48,11 @@ The intent stays as it was accepted. Where the two differ, this spec holds:
 - a DM partner whose server probed a user while they were unauthorized no longer
   subscribes to them, and has to ask again once they hold the permission (R33);
 - a suspension that begins or ends while the server is not running leaves no system
-  message, no offline status and no log entry, then or later (R21, R22).
+  message, no offline status and no log entry, then or later (R21, R22);
+- a file link sent before its author lost the permission keeps working until it expires,
+  and a stanza of theirs still waiting for its connection is sent (Out of scope, R5);
+- display names are carried in neither direction until a spec of their own is agreed
+  (Out of scope).
 
 ## Behaviour
 
@@ -139,7 +143,9 @@ named where it changes (R6, R10, R12, R14, R31).
 - **R41** Each time an unauthorized user saves or edits a message in an XMPP room, they MUST
   be shown a notice that it was not sent because they are not allowed to federate, whoever
   is in the room: also when nothing would have gone out for any member, as in a hosted
-  room with no remote occupant, since who occupies a room changes by the minute. The notice is
+  room with no remote occupant, since who occupies a room changes by the minute. A system
+  message is not such a message, since [direct-messages R5](direct-messages.md) sends none
+  for anyone: the one a topic change leaves (R43) and R22's own bring no notice. The notice is
   ephemeral: only the author sees it, it is not stored, and it is gone on reload. No system
   message is posted in the room (a Rocket.Chat decision, Q12, Q22).
 - **R44** An edit made by an author who may federate MUST be sent as a correction, as
@@ -159,11 +165,16 @@ named where it changes (R6, R10, R12, R14, R31).
   not sent, whether or not the message was sent before they lost the permission (R5), and
   R41 shows them its notice each time (a Rocket.Chat decision, Q18).
 - **R5** A stanza of any kind MUST NOT be sent on behalf of an unauthorized user, such as
-  a presence to their DM partners, on a change of status or when presence is turned back
-  on ([presence R1, R9](presence.md)), an answer to a
+  a presence to their DM partners on a change of status ([presence R1](presence.md)), an
+  answer to a
   subscription request (R33), a chat state, a receipt, a retraction or a file link. The
-  only exceptions are the `unavailable` presences of R6, R7 and R42 and the answers R9
-  gives. What they
+  only exceptions are the `unavailable` presences of R6, R7 and R42, the answers R9
+  gives, and the presence sent when presence is turned back on:
+  [presence R9](presence.md) sends a presence for every local user to their DM partners
+  then, that being a change of the system and not something a user does, and for an
+  unauthorized user it MUST be `unavailable` from their bare JID, whatever their status,
+  so that no partner keeps showing them online, as R42 has it; presence R9 changes in
+  the same PR as the code (a Rocket.Chat decision, Q40). What they
   say in Rocket.Chat stays in Rocket.Chat; what they do to a hosted room is R43. A stanza
   handed over for sending while they held the permission, and still waiting for its
   connection when they lose it ([s2s-connectivity R10](s2s-connectivity.md)), is sent
@@ -171,7 +182,7 @@ named where it changes (R6, R10, R12, R14, R31).
   handles a stanza dispatched before a change (a Rocket.Chat decision).
 - **R43** What an unauthorized user does to a hosted room in Rocket.Chat MUST be sent to
   its remote occupants as when any other member does it, since these stanzas speak for the
-  room and not for the user: removing or banning a remote member
+  room and not for the user, such as removing or banning a remote member
   ([hosted-muc R9, R20](hosted-muc.md)), deleting the room ([hosted-muc R21](hosted-muc.md)),
   and adding a local member who holds the permission, who is published as
   [hosted-muc R16](hosted-muc.md) says. Kept back, a removal would leave the remote member
@@ -182,8 +193,11 @@ named where it changes (R6, R10, R12, R14, R31).
   the topic stays as it was, for local members too. The topic of a mirrored channel is
   never sent to its room, and they can change it (a Rocket.Chat decision, Q17).
 - **R6** An unauthorized user MUST NOT be an occupant of a hosted room. They are left out
-  when the room is registered ([hosted-muc R2](hosted-muc.md)), and they cannot be added
-  to it or join it (R35). When a member who is an
+  when the room is registered, on its creation and on service start
+  ([hosted-muc R2](hosted-muc.md)), and they cannot be added
+  to it or join it (R35). Registering the room again because its settings changed
+  (hosted-muc R2) reads no permission and changes nobody's occupancy: only a change of
+  permission (R1) and a saved or edited message do (Q39). When a member who is an
   occupant loses the permission, the remote occupants MUST receive their `unavailable`
   presence as [hosted-muc R10](hosted-muc.md) sends it for a member who leaves; when they
   hold it again they MUST be published as hosted-muc R16 publishes a new member, unless
@@ -294,7 +308,10 @@ named where it changes (R6, R10, R12, R14, R31).
   `policy-violation`, and what was queued for it is not sent (R15). A stanza of that
   domain dispatched before the change is handled as if the change came after it. The
   connections of every other domain stay open: a change of the lists is applied to the
-  running server and does not restart the listener.
+  running server and does not restart the listener. A connection on which a refused
+  domain and an allowed one have both authenticated
+  ([s2s-connectivity R6](s2s-connectivity.md)) is closed with the rest, a stream error
+  being for the whole stream, and the allowed domain connects again (Q37).
   [configuration-and-lifecycle R6](configuration-and-lifecycle.md), which restarts it for
   a change of the allow list, and [operations.md](../operations.md#admin-settings) change
   in the same PR as the code, which also adds an ADR that supersedes
@@ -315,8 +332,8 @@ named where it changes (R6, R10, R12, R14, R31).
   the same API error, whether the JID is listed when the room is created, in which case the
   room is not created, or added later. No user record and no subscription is created and the
   JID receives no invitation ([hosted-muc R11, R12](hosted-muc.md)).
-- **R34** The lists decide which domains this server connects to and accepts connections
-  from, and nothing else. An account on a refused domain that reaches us through an
+- **R34** The lists are applied to a domain, never to an account that reaches us through
+  another domain. An account on a refused domain that reaches us through an
   allowed one MUST be handled as any other account: a message it posts in a remote room on
   an allowed domain is stored under the record [remote-muc R6](remote-muc.md) gives its
   author, the record of its real JID when the room discloses it
@@ -372,7 +389,11 @@ named where it changes (R6, R10, R12, R14, R31).
   the next start, the first start with this capability included: the lists are enforced
   from that start (R14, R15, R29), and no system message is posted, no status is set and
   nothing is logged for it, since the server does not know what the lists were before it
-  started (a Rocket.Chat decision).
+  started. A change of the lists applied together with a setting that restarts the
+  listener ([configuration-and-lifecycle R6](configuration-and-lifecycle.md)), as when
+  one save changes both, is not such a start: the service is running and knows the lists
+  it had, so the suspension begins or ends as for any change the running server applies
+  (a Rocket.Chat decision, Q38).
 - **R22** When a suspension begins, each room it affects MUST get one system message that
   names the domain, such as "Federation with `navy.example` suspended", and when it ends,
   each room that got one MUST get one more, such as "Federation with `navy.example`
@@ -450,13 +471,16 @@ named where it changes (R6, R10, R12, R14, R31).
   partner's subscription for good over a failure that passes, and silence tells the
   prober nothing of who holds the permission (a Rocket.Chat decision). A stanza a remote
   room sends to the session of a member who has one is never answered with an error
-  because a read failed: the session takes it or it is dropped, since a room removes an
-  occupant whose address answers it with an error (a Rocket.Chat decision). When the permission cannot be read as
+  because a read failed, since a room removes an occupant whose address answers it with
+  an error: the session takes it, and no permission is read for it. R1's read is for a
+  stanza that reaches no session; a session exists only because the permission was last
+  read as held, and a change of it ends the session (R7) (a Rocket.Chat decision, Q41). When the permission cannot be read as
   a change of it is applied (R1), the user MUST be treated as having lost it at once, as
   R6, R7 and R42 say. The read is not tried again on its own: what they lost comes back
   with what they next do, once a read finds that they hold the permission. Saving or
   editing a message in a hosted room publishes them (R6), saving or editing one in a
-  mirrored channel joins them ([remote-muc R8](remote-muc.md)), and their next change of status reaches their DM
+  mirrored channel joins them, as [remote-muc R8](remote-muc.md) joins for a saved message
+  and, in the same PR as the code, for an edit, and their next change of status reaches their DM
   partners ([presence R1](presence.md)). The same holds for a user left out because the
   read failed when a room was registered or rejoined (a Rocket.Chat decision, Q29). A
   mirrored channel can so be left with no session, when the read fails for every member
@@ -588,7 +612,8 @@ None; not implemented.
   presence addressed to them is ignored, but a username that does not exist is answered
   `unsubscribed`, and ignoring an unauthorized user alone tells a prober who they are.
   `unsubscribed` like a missing account, or every missing account ignored too?~~
-  Every missing account ignored too, as RFC 6121 §8.5.1 requires for a `subscribe`: R33.
+  A `subscribe` is ignored, as RFC 6121 §8.5.1 requires for every missing account; a
+  `probe` is answered `unsubscribed`, as for a missing account: R33.
 - **Q3** ~~A `<message/>` without a body addressed to an unauthorized user or to a username
   that does not exist: an invitation (R13), a chat state, a receipt. Is it answered
   `service-unavailable`, or ignored as [chat-states R5](chat-states.md) says for a chat
@@ -720,6 +745,41 @@ None; not implemented.
   [remote-muc R8](remote-muc.md) does for a member without a session, or does it publish
   them? Proposed: kept back, and they are not published for it.~~ Kept back, and they
   are not published for it: R6.
+- **Q37** ~~An inbound connection on which a domain the lists now refuse and one they still
+  allow have both authenticated ([s2s-connectivity R6](s2s-connectivity.md)), as when a
+  peer sends for its server domain and its MUC domain over one stream, which is R21's own
+  example. R14 closes the connections of the first and keeps those of the second open. Is
+  the stream closed with `policy-violation`, the allowed domain connecting again, or kept
+  open with the refused domain no longer authenticated on it? Proposed: closed, since a
+  stream error cannot be given to one domain of a stream.~~ Closed: R14.
+- **Q38** ~~The allow list changes in the same application of the configuration as a setting
+  that restarts the listener ([configuration-and-lifecycle R6](configuration-and-lifecycle.md)),
+  as when one save changes both. The service is running and knows the lists it had. Is the
+  suspension begun or ended as for a running server (R22, R23, R25, R26, R45), or is the
+  restart a start, at which nothing is done (R21)? Proposed: as for a running server,
+  since R21's reason is that the earlier lists are not known.~~ As for a running server:
+  R21.
+- **Q39** ~~A hosted room is registered again because its Rocket.Chat settings changed
+  ([hosted-muc R2](hosted-muc.md)). R6 leaves an unauthorized user out "when the room is
+  registered". Is each member's permission read again then? If it is, does an occupant
+  whose read fails leave with an `unavailable`, and is a member R28 had left out published
+  with a presence, though R28 says the read is not tried again on its own? Proposed:
+  registering again changes nobody's occupancy; only a change of permission (R1) and a
+  saved message (R6) do.~~ It changes nobody's occupancy: R6.
+- **Q40** ~~Presence is turned back on while a user is unauthorized.
+  [presence R9](presence.md) then sends every user's presence so that no partner keeps an
+  old one, and R5 sends none for this user; R42 sent no `unavailable` if they lost the
+  permission while presence was off. A partner who saw them online before it was turned
+  off keeps showing them online. Is their `unavailable` sent to their partners when
+  presence is turned back on, or is the stale status accepted as an Out of scope entry?
+  Proposed: sent, R42's own reason being that no partner keeps showing them online.~~
+  A presence is sent for every user, `unavailable` for an unauthorized one: R5.
+- **Q41** ~~A stanza a remote room sends to a member's session while that member's
+  permission cannot be read: R28 says "the session takes it or it is dropped" and does not
+  say which, nor whether R1's read "for every stanza addressed to them" is made for a
+  stanza that reaches a session at all. Proposed: the session takes it and no read is
+  made, since the session exists only because the permission was last read as held, and a
+  change of it ends the session (R7).~~ The session takes it and no read is made: R28.
 
 ## References
 
