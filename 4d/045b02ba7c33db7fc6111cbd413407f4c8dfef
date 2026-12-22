@@ -1,0 +1,30 @@
+ee/packages/xmpp-server/docs/specs/federation-authorization.md
+  s_9402d6bd43ab33::t_b8a4839fac10b6 324
+  s_9402d6bd43ab33::t_1bf2a9492eede7 526-535
+  s_9402d6bd43ab33::t_ed34d80276b5c1 420-427
+  s_9402d6bd43ab33::t_cb90ae39de1a82 97-100
+  s_9402d6bd43ab33::t_5b684aa3785c69 109-113
+  s_9402d6bd43ab33::t_e5309819034908 330-334
+  s_9402d6bd43ab33::t_ee14295dbce259 351-355
+  s_9402d6bd43ab33::t_d034ea792467e6 189-191
+  s_9402d6bd43ab33::t_114947f2dbd707 143-144
+  s_9402d6bd43ab33::t_20e02251b107d8 344-346
+ee/packages/xmpp-server/docs/specs/message-retraction.md
+  s_9402d6bd43ab33::t_75e8ec5d0de3b5 84-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4d045b02ba7c33db7fc6111cbd413407f4c8dfef",
+  "prompts": {},
+  "sessions": {
+    "s_9402d6bd43ab33": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0fe26f0a-307b-4c6e-9b52-f8123a5cdb70",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}

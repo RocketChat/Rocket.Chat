@@ -1,0 +1,55 @@
+ee/packages/xmpp-server/docs/specs/federation-authorization.md
+  s_88963293768007::t_21efc84ce06e1c 109-110
+  s_88963293768007::t_530ae9e085c693 122
+  s_88963293768007::t_004677550e9029 94
+  s_e514abb2b8766b::t_039a4206bc6a39 95-103,512-515
+  s_88963293768007::t_e9ed1983bff645 173-177
+  s_88963293768007::t_afd4a767dce660 182
+  s_e514abb2b8766b::t_2f8993f6bb226f 271-272,277-289,295,521-522,524-525
+  s_88963293768007::t_f46f07d1e8ab69 435-440
+  s_88963293768007::t_b5797c385b84ea 458
+  s_88963293768007::t_538307c94181e7 246-247
+  s_88963293768007::t_c23d4ab1eee51e 543-544
+  s_88963293768007::t_7413c57aa66eec 517-518,523
+  s_88963293768007::t_708858f74a55b1 117-118
+  s_e514abb2b8766b::t_447dd86e175e13 90
+  s_88963293768007::t_06fdfc0e8fa293 293-294
+  s_e514abb2b8766b::t_64736bc865d6cf 3,539
+  s_e514abb2b8766b::t_aed9ed6e7b0850 75-78,80,532-534
+  s_e514abb2b8766b::t_886de6c8585a5c 81-89,516,519-520
+  s_88963293768007::t_f4d4e1c33f3009 91-92
+  s_88963293768007::t_c9449d4745d90c 4
+  s_88963293768007::t_9edb60d66795d3 169-171
+  s_e514abb2b8766b::t_a2bb0f56b76275 204-207,530-531
+  s_e514abb2b8766b::t_185f11c73832fd 344-350,526-529
+  s_88963293768007::t_c8d050c68eaf3a 53-54,57
+  s_88963293768007::t_268891315daaea 181,183-184
+  s_88963293768007::t_599a0ad7b90a8a 239-241
+  s_88963293768007::t_766d01943e0c4e 377
+ee/packages/xmpp-server/docs/compliance.md
+  s_e514abb2b8766b::t_64736bc865d6cf 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "91ea82a8b6cdbdb1dd82da39b89a7624741ae021",
+  "prompts": {},
+  "sessions": {
+    "s_88963293768007": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57960a23-2b83-4107-b782-188a935c7703",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    },
+    "s_e514abb2b8766b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a765fb63-691f-4721-9d7e-aba902a29657",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
