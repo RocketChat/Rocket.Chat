@@ -1,5 +1,4 @@
 import { Accounts } from 'meteor/accounts-base';
-import { check } from 'meteor/check';
 import { Meteor } from 'meteor/meteor';
 import { OAuth } from 'meteor/oauth';
 
@@ -72,8 +71,10 @@ const recreateError = (errorDoc: Error | Meteor.Error): Error | Meteor.Error => 
 };
 
 OAuth._retrievePendingCredential = async function (key, ...args): Promise<string | Error | void> {
-	const credentialSecret = args.length > 0 && args[0] !== undefined ? args[0] : undefined;
-	check(key, String);
+	const credentialSecret = args[0] ?? null;
+	if (typeof key !== 'string' || (credentialSecret !== null && typeof credentialSecret !== 'string')) {
+		throw new Meteor.Error(400, 'Invalid arguments');
+	}
 
 	const pendingCredential = await OAuth._pendingCredentials.findOneAsync({
 		key,
