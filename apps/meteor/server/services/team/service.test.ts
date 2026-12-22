@@ -10,6 +10,7 @@ const Rooms = {
 	findDefaultRoomsForTeam: sinon.stub(),
 	findOneById: sinon.stub(),
 	unsetTeamId: sinon.stub(),
+	setTeamDefaultById: sinon.stub(),
 };
 
 const Users = {
@@ -287,6 +288,26 @@ describe('Team service', () => {
 		expect(filterDefaultChannelsForUser.calledOnce).to.be.true;
 		expect(filterDefaultChannelsForUser.firstCall.args[2]?.refreshUserAttributes).to.not.be.true;
 		expect(filterDefaultChannelsForUser.firstCall.args[2]?.audit).to.equal(false);
+	});
+
+	it('should keep adding the remaining team members when one cannot join a room made default', async () => {
+		const error = new Error('room-add-failed');
+		Rooms.findOneById.resolves({ _id: 'room-a', teamId: 'team-id', usersCount: 1, u: { _id: 'owner' } });
+		Users.findOneById.resolves({ _id: 'caller', username: 'caller' });
+		const members = sinon.stub(service, 'members').resolves({
+			records: [{ user: { _id: 'user-1', username: 'user-1' } }, { user: { _id: 'user-2', username: 'user-2' } }],
+		});
+		addUserToRoom.withArgs('room-a', sinon.match({ _id: 'user-1' })).rejects(error);
+
+		try {
+			const room = await service.updateRoom('caller', 'room-a', true, true);
+
+			expect(addUserToRoom.getCalls().map((call) => call.args[1]._id)).to.deep.equal(['user-1', 'user-2']);
+			expect(room.usersCount).to.equal(2);
+			expect(logError.firstCall.args[0]).to.include({ teamId: 'team-id', roomId: 'room-a', userId: 'user-1', err: error });
+		} finally {
+			members.restore();
+		}
 	});
 
 	describe('unsetTeamIdOfRooms', () => {

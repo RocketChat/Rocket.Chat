@@ -538,7 +538,17 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 			);
 
 			for (const member of allowed) {
-				if (await addUserToRoom(room._id, member, user)) {
+				const added = await addUserToRoom(room._id, member, user).catch((err) => {
+					logger.error({
+						msg: 'Could not add a team member to a room made default',
+						teamId: room.teamId,
+						roomId: room._id,
+						userId: member._id,
+						err,
+					});
+					return false;
+				});
+				if (added) {
 					room.usersCount++;
 				}
 			}
