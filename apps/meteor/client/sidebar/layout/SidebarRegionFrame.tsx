@@ -1,8 +1,8 @@
 import { Box, Drawer } from '@rocket.chat/fuselage';
-import { useMediaQuery } from '@rocket.chat/fuselage-hooks';
 import type { ReactNode } from 'react';
 
 import { NAVIGATION_DRAWER_ID } from '../../lib/constants';
+import { useSidebarWidth } from '../hooks/useSidebarWidth';
 
 export type SidebarRegionFrameProps = {
 	/** Lays the sidebar over the content as a modal drawer, as on phones. */
@@ -16,17 +16,6 @@ export type SidebarRegionFrameProps = {
 	/** Hides the sidebar while the admin, account or rail content is laid over it. */
 	'covered': boolean;
 	'children': ReactNode;
-};
-
-const useSidebarWidth = () => {
-	const wide = useMediaQuery('(min-width: 100em)');
-	const wider = useMediaQuery('(min-width: 120em)');
-
-	if (!wide) {
-		return 'var(--sidebar-width)';
-	}
-
-	return wider ? 'var(--sidebar-lg-width)' : 'var(--sidebar-md-width)';
 };
 
 /**
