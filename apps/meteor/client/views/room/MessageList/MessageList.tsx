@@ -97,9 +97,7 @@ export const MessageList = function MessageList({
 		[messages, messageGroupingPeriod, firstUnreadMessageId, ignoredUserIds],
 	);
 	const messageIndexById = useMemo(() => getMessageIndexById(groupedMessages), [groupedMessages]);
-	// a row's message is its group's first, so files that join a group already listed shift nothing
-	const rowMessages = useMemo(() => groupedMessages.map(({ message }) => message), [groupedMessages]);
-	const shift = usePrependShift(rowMessages);
+	const shift = usePrependShift(groupedMessages[0]?.message._id, messageIndexById);
 
 	// Virtua's cache is positional, so only reuse it when the message count still matches the one it was captured against.
 	const initialCacheRef = useRef(
