@@ -4317,6 +4317,22 @@ describe('[Channels]', () => {
 				});
 		});
 
+		it('should return the messages of a room found by its name', async () => {
+			await request
+				.get(api('channels.messages'))
+				.set(credentials)
+				.query({
+					roomName: testChannel.name,
+				})
+				.expect('Content-Type', 'application/json')
+				.expect(200)
+				.expect((res) => {
+					expect(res.body).to.have.property('success', true);
+					expect(res.body).to.have.property('messages').and.to.be.an('array').that.has.lengthOf(5);
+					expect(res.body).to.have.property('total', 5);
+				});
+		});
+
 		it('should not return message when the user does NOT have the necessary permission', async () => {
 			await updatePermission('view-c-room', []);
 			await request
