@@ -1872,13 +1872,11 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 					await this.releaseBusyForCall(uid);
 				}
 
-				// This server stands in for its members' Matrix clients, so it is the one to tell the other servers.
-				const announced = expired.filter(({ uid }) => call.users.some(({ _id, federation }) => _id === uid && federation?.local));
-				if (announced.length) {
-					const federatedCall = await this.getUnfiltered(call._id);
-					if (federatedCall?.federation) {
-						await Promise.all(announced.map(({ uid }) => this.leaveFederatedSession(federatedCall, uid)));
-					}
+				// This server stands in for its members' Matrix clients, so it is the one to tell the other servers — about
+				// everyone whose lease ran out, since a roster entry can miss an announcement that did go out.
+				const federatedCall = await this.getUnfiltered(call._id);
+				if (federatedCall?.federation) {
+					await Promise.all(expired.map(({ uid }) => this.leaveFederatedSession(federatedCall, uid)));
 				}
 
 				this.notifyVideoConfUpdate(call.rid, call._id);

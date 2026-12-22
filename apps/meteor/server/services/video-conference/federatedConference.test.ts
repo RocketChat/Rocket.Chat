@@ -581,6 +581,17 @@ describe('VideoConfService: conferences in federated rooms', () => {
 			FederationMatrixMock.leaveRTCSession.resolves();
 		});
 
+		it('withdraws a member whose lease ran out even when their roster entry never recorded the announcement', async () => {
+			fixture = buildGroupCall([buildMember({ _id: 'alice', lastSeenAt: new Date(NOW.getTime() - PRESENCE_LEASE_MS - 1000) })], {
+				providerName: 'livekit',
+				federation: session,
+			});
+
+			await service.expirePresenceLeases(NOW);
+
+			expect(FederationMatrixMock.leaveRTCSession.calledWith(sinon.match.any, 'alice')).to.be.true;
+		});
+
 		// Bob's membership is on record but not yet on the roster: his sync waits for the sweep's turn in the session.
 		it('keeps a member of another server who arrives while the sweep decides whether to end the conference', async () => {
 			fixture = buildGroupCall(
