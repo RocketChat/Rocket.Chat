@@ -14,6 +14,7 @@ import { getSettingValueById, updateSetting } from '../../data/permissions.helpe
 import { retry } from '../../data/retry';
 import { password } from '../../data/user';
 import { createUser, deleteUser } from '../../data/users.helper';
+import { IS_EE } from '../../e2e/config/constants';
 
 type StageCode = 'error-login-blocked-for-user' | 'error-invalid-login-attempt';
 
@@ -195,6 +196,9 @@ const loginCases: LoginCase[] = [
 	},
 ];
 
+// The EE stack serves /websocket from ddp-streamer, which accepts only resume logins and runs other account methods without a connection.
+const itOverMeteorDdp = IS_EE ? it.skip : it;
+
 const createdUsers: Pick<IUser, '_id'>[] = [];
 
 const findUserInDb = (userId: string) => withDatabase((db) => db.collection<IUser>('users').findOne({ _id: userId }));
@@ -345,11 +349,11 @@ describe('[Login pipeline]', () => {
 
 	describe('login over DDP', () => {
 		for (const loginCase of loginCases) {
-			it(`${loginCase.name}`, async () => {
+			itOverMeteorDdp(`${loginCase.name}`, async () => {
 				await expectDdpLogin(loginCase, await createCaseUser(loginCase), loginCase.asWritten);
 			});
 
-			it(`${loginCase.name}, against a pre-blocked user`, async () => {
+			itOverMeteorDdp(`${loginCase.name}, against a pre-blocked user`, async () => {
 				const user = await createCaseUser(loginCase);
 				await preBlock(user);
 
@@ -406,7 +410,7 @@ describe('[Login pipeline]', () => {
 	});
 
 	describe('handler order', () => {
-		it('lets the resume handler win over a wrong password in the same options', async () => {
+		itOverMeteorDdp('lets the resume handler win over a wrong password in the same options', async () => {
 			const user = await createCaseUser();
 			const session = await openAnonymousDdpSession();
 
@@ -417,7 +421,7 @@ describe('[Login pipeline]', () => {
 			);
 		});
 
-		it('fails on an unknown resume token even with the right password in the same options', async () => {
+		itOverMeteorDdp('fails on an unknown resume token even with the right password in the same options', async () => {
 			const user = await createCaseUser();
 			const session = await openAnonymousDdpSession();
 
@@ -430,7 +434,7 @@ describe('[Login pipeline]', () => {
 	});
 
 	describe('side effects of a password login', () => {
-		it('stores one hashed token, sets lastLogin and records the session', async () => {
+		itOverMeteorDdp('stores one hashed token, sets lastLogin and records the session', async () => {
 			const user = await createUser();
 			createdUsers.push(user);
 			expect(await findUserInDb(user._id)).to.not.have.property('lastLogin');
@@ -457,7 +461,7 @@ describe('[Login pipeline]', () => {
 			return token;
 		};
 
-		it('logs in with a valid reset token, verifies the email, unsets the tokens and clears the login tokens', async () => {
+		itOverMeteorDdp('logs in with a valid reset token, verifies the email, unsets the tokens and clears the login tokens', async () => {
 			const user = await createCaseUser();
 			const resetToken = await seedResetToken(user, 'reset', new Date());
 			const session = await openAnonymousDdpSession();
@@ -471,7 +475,7 @@ describe('[Login pipeline]', () => {
 			expect(await loginTokensOf(user._id)).to.deep.equal([hashToken((response.result as { token: string }).token)]);
 		});
 
-		it('logs in with a valid enroll token', async () => {
+		itOverMeteorDdp('logs in with a valid enroll token', async () => {
 			const user = await createCaseUser();
 			const enrollToken = await seedResetToken(user, 'enroll', new Date());
 			const session = await openAnonymousDdpSession();
@@ -480,7 +484,7 @@ describe('[Login pipeline]', () => {
 			expect((await findUserInDb(user._id))?.services?.password).to.not.have.property('enroll');
 		});
 
-		it('fails with an expired reset token', async () => {
+		itOverMeteorDdp('fails with an expired reset token', async () => {
 			const user = await createCaseUser();
 			const resetToken = await seedResetToken(user, 'reset', new Date(0));
 			const session = await openAnonymousDdpSession();
@@ -488,7 +492,7 @@ describe('[Login pipeline]', () => {
 			await expectMethodOutcome(() => session.call('resetPassword', resetToken, `${password}-new`), { code: 403, rows: 1 }, user._id);
 		});
 
-		it('fails with an unknown token', async () => {
+		itOverMeteorDdp('fails with an unknown token', async () => {
 			const session = await openAnonymousDdpSession();
 
 			await expectMethodOutcome(
@@ -498,7 +502,7 @@ describe('[Login pipeline]', () => {
 			);
 		});
 
-		it('fails as an invalid login attempt with malformed arguments', async () => {
+		itOverMeteorDdp('fails as an invalid login attempt with malformed arguments', async () => {
 			const session = await openAnonymousDdpSession();
 
 			await expectMethodOutcome(() => session.call('resetPassword', 1, `${password}-new`), invalid, '');
@@ -533,7 +537,7 @@ describe('[Login pipeline]', () => {
 			return token;
 		};
 
-		it('logs in with a valid token and verifies the address', async () => {
+		itOverMeteorDdp('logs in with a valid token and verifies the address', async () => {
 			const user = await createCaseUser();
 			const token = await seedVerificationToken(user, user.email, new Date());
 			const session = await openAnonymousDdpSession();
@@ -542,7 +546,7 @@ describe('[Login pipeline]', () => {
 			expect((await findUserInDb(user._id))?.emails?.[0]).to.have.property('verified', true);
 		});
 
-		it('fails with an expired token', async () => {
+		itOverMeteorDdp('fails with an expired token', async () => {
 			const user = await createCaseUser();
 			const token = await seedVerificationToken(user, user.email, new Date(0));
 			const session = await openAnonymousDdpSession();
@@ -550,13 +554,13 @@ describe('[Login pipeline]', () => {
 			await expectMethodOutcome(() => session.call('verifyEmail', token), { code: 403, rows: 1 }, user._id);
 		});
 
-		it('fails with an unknown token', async () => {
+		itOverMeteorDdp('fails with an unknown token', async () => {
 			const session = await openAnonymousDdpSession();
 
 			await expectMethodOutcome(() => session.call('verifyEmail', randomBytes(16).toString('hex')), { code: 403, rows: 1 }, '');
 		});
 
-		it('fails when the address is no longer on the user', async () => {
+		itOverMeteorDdp('fails when the address is no longer on the user', async () => {
 			const user = await createCaseUser();
 			const token = await seedVerificationToken(user, `gone-${user.email}`, new Date());
 			const session = await openAnonymousDdpSession();
@@ -564,7 +568,7 @@ describe('[Login pipeline]', () => {
 			await expectMethodOutcome(() => session.call('verifyEmail', token), { code: 403, rows: 1 }, user._id);
 		});
 
-		it('fails as an invalid login attempt with a malformed token', async () => {
+		itOverMeteorDdp('fails as an invalid login attempt with a malformed token', async () => {
 			const session = await openAnonymousDdpSession();
 
 			await expectMethodOutcome(() => session.call('verifyEmail', 1), invalid, '');
@@ -588,7 +592,7 @@ describe('[Login pipeline]', () => {
 			['an empty object', {}, { code: 403, rows: 1 }],
 			['a string', 'x', invalid],
 		] as const) {
-			it(`fails as a failed login attempt with ${name}`, async () => {
+			itOverMeteorDdp(`fails as a failed login attempt with ${name}`, async () => {
 				const session = await openAnonymousDdpSession();
 
 				await expectMethodOutcome(() => session.call('createUser', options), outcome, '');
@@ -606,7 +610,7 @@ describe('[Login pipeline]', () => {
 	});
 
 	describe('changePassword', () => {
-		it('pulls every other login token when the old password is right', async () => {
+		itOverMeteorDdp('pulls every other login token when the old password is right', async () => {
 			const user = await createCaseUser();
 			const session = await openDdpSession(user.token);
 
@@ -614,7 +618,7 @@ describe('[Login pipeline]', () => {
 			expect(await loginTokensOf(user._id)).to.deep.equal([hashToken(user.token)]);
 		});
 
-		it('fails and keeps every login token when the old password is wrong', async () => {
+		itOverMeteorDdp('fails and keeps every login token when the old password is wrong', async () => {
 			const user = await createCaseUser();
 			const session = await openDdpSession(user.token);
 
@@ -624,7 +628,7 @@ describe('[Login pipeline]', () => {
 			expect(await loginTokensOf(user._id)).to.have.lengthOf(2);
 		});
 
-		it('pulls personal access tokens with the other login tokens', async () => {
+		itOverMeteorDdp('pulls personal access tokens with the other login tokens', async () => {
 			const user = await createCaseUser();
 			await setOnUserInDb(user._id, {
 				'services.resume.loginTokens': [
@@ -652,7 +656,7 @@ describe('[Login pipeline]', () => {
 	});
 
 	describe('forgotPassword', () => {
-		it('answers nothing for an unknown email', async () => {
+		itOverMeteorDdp('answers nothing for an unknown email', async () => {
 			const session = await openAnonymousDdpSession();
 
 			const response = await session.call('forgotPassword', { email: `unknown-${randomBytes(8).toString('hex')}@rocket.chat` });
@@ -661,7 +665,7 @@ describe('[Login pipeline]', () => {
 			expect(response).to.not.have.property('result');
 		});
 
-		it('stores a reset token for a known email that resetPassword then accepts', async () => {
+		itOverMeteorDdp('stores a reset token for a known email that resetPassword then accepts', async () => {
 			const user = await createCaseUser();
 			const session = await openAnonymousDdpSession();
 
@@ -672,7 +676,7 @@ describe('[Login pipeline]', () => {
 			await expectMethodOutcome(() => session.call('resetPassword', reset?.token, 'a-new-password'), 'pass', user._id);
 		});
 
-		it('stores a reset token for a known email in another case', async () => {
+		itOverMeteorDdp('stores a reset token for a known email in another case', async () => {
 			const user = await createCaseUser();
 			const session = await openAnonymousDdpSession();
 
@@ -697,7 +701,7 @@ describe('[Login pipeline]', () => {
 	});
 
 	describe('token methods over DDP', () => {
-		it('getNewToken stores and returns a new token for the user', async () => {
+		itOverMeteorDdp('getNewToken stores and returns a new token for the user', async () => {
 			const user = await createCaseUser();
 			const session = await openDdpSession(user.token);
 
@@ -707,7 +711,7 @@ describe('[Login pipeline]', () => {
 			expect(await loginTokensOf(user._id)).to.include(hashToken((result as { token: string }).token));
 		});
 
-		it('getNewToken inserts its token without touching _updatedAt', async () => {
+		itOverMeteorDdp('getNewToken inserts its token without touching _updatedAt', async () => {
 			const user = await createCaseUser();
 			const session = await openDdpSession(user.token);
 			await waitForSessionRecord(user._id, session.id);
@@ -721,7 +725,7 @@ describe('[Login pipeline]', () => {
 			expect(await updatedAtOf(user._id)).to.deep.equal(updatedAt);
 		});
 
-		it('removeOtherTokens keeps only the current token', async () => {
+		itOverMeteorDdp('removeOtherTokens keeps only the current token', async () => {
 			const user = await createCaseUser();
 			const session = await openDdpSession(user.token);
 
@@ -729,7 +733,7 @@ describe('[Login pipeline]', () => {
 			expect(await loginTokensOf(user._id)).to.deep.equal([hashToken(user.token)]);
 		});
 
-		it('logoutAllClients clears every token', async () => {
+		itOverMeteorDdp('logoutAllClients clears every token', async () => {
 			const user = await createCaseUser();
 			const session = await openDdpSession(user.token);
 			await waitForSessionRecord(user._id, session.id);
@@ -740,7 +744,7 @@ describe('[Login pipeline]', () => {
 	});
 
 	describe('logout', () => {
-		it('pulls the token and closes the socket over DDP', async () => {
+		itOverMeteorDdp('pulls the token and closes the socket over DDP', async () => {
 			const user = await createCaseUser();
 			const session = await openDdpSession(user.token);
 			await waitForSessionRecord(user._id, session.id);
@@ -753,7 +757,7 @@ describe('[Login pipeline]', () => {
 			expect(await closesWithin(session, 5000)).to.equal(true);
 		});
 
-		it('pulls the token without touching _updatedAt while another session keeps the user online', async () => {
+		itOverMeteorDdp('pulls the token without touching _updatedAt while another session keeps the user online', async () => {
 			const user = await createCaseUser();
 			const otherToken = randomBytes(32).toString('hex');
 			await setOnUserInDb(user._id, {
@@ -774,7 +778,7 @@ describe('[Login pipeline]', () => {
 			expect(await updatedAtOf(user._id)).to.deep.equal(updatedAt);
 		});
 
-		it('closes a DDP session whose token a REST logout pulls', async () => {
+		itOverMeteorDdp('closes a DDP session whose token a REST logout pulls', async () => {
 			const user = await createCaseUser();
 			const session = await openDdpSession(user.token);
 
@@ -785,7 +789,7 @@ describe('[Login pipeline]', () => {
 	});
 
 	describe('second factor on login', () => {
-		it('lets a TOTP user log in with a password and no code in TEST_MODE', async () => {
+		itOverMeteorDdp('lets a TOTP user log in with a password and no code in TEST_MODE', async () => {
 			const user = await createCaseUser();
 			await enableTotp(user);
 			const session = await openAnonymousDdpSession();
@@ -793,7 +797,7 @@ describe('[Login pipeline]', () => {
 			await expectMethodOutcome(() => session.call('login', { user: { username: user.username }, password }), 'pass', user._id);
 		});
 
-		it('lets a TOTP user log in through the totp handler with a valid code', async () => {
+		itOverMeteorDdp('lets a TOTP user log in through the totp handler with a valid code', async () => {
 			const user = await createCaseUser();
 			const secret = await enableTotp(user);
 			const session = await openAnonymousDdpSession();
@@ -808,7 +812,7 @@ describe('[Login pipeline]', () => {
 			);
 		});
 
-		it('lets a TOTP user log in through the totp handler with a wrong code in TEST_MODE', async () => {
+		itOverMeteorDdp('lets a TOTP user log in through the totp handler with a wrong code in TEST_MODE', async () => {
 			const user = await createCaseUser();
 			await enableTotp(user);
 			const session = await openAnonymousDdpSession();
@@ -820,7 +824,7 @@ describe('[Login pipeline]', () => {
 			);
 		});
 
-		it('fails through the totp handler with the wrong password', async () => {
+		itOverMeteorDdp('fails through the totp handler with the wrong password', async () => {
 			const user = await createCaseUser();
 			await enableTotp(user);
 			const session = await openAnonymousDdpSession();
@@ -832,7 +836,7 @@ describe('[Login pipeline]', () => {
 			);
 		});
 
-		it('lets an email 2FA user log in with a password and no code in TEST_MODE', async () => {
+		itOverMeteorDdp('lets an email 2FA user log in with a password and no code in TEST_MODE', async () => {
 			const user = await createCaseUser();
 			await setOnUserInDb(user._id, { 'services.email2fa': { enabled: true, changedAt: new Date() }, 'emails.0.verified': true });
 			const session = await openAnonymousDdpSession();
@@ -928,7 +932,7 @@ describe('[Login pipeline]', () => {
 	});
 
 	describe('resume token storage', () => {
-		it('upgrades a legacy unhashed token to its hashed copy', async () => {
+		itOverMeteorDdp('upgrades a legacy unhashed token to its hashed copy', async () => {
 			const user = await createCaseUser();
 			const token = randomBytes(32).toString('hex');
 			await setOnUserInDb(user._id, { 'services.resume.loginTokens': [{ token, when: new Date() }] });
@@ -946,7 +950,7 @@ describe('[Login pipeline]', () => {
 			['a Date', (ms: number) => new Date(ms)],
 			['a number', (ms: number) => ms],
 		] as const) {
-			it(`fails with an expired token whose when is ${kind}`, async () => {
+			itOverMeteorDdp(`fails with an expired token whose when is ${kind}`, async () => {
 				const user = await createCaseUser();
 				const token = randomBytes(32).toString('hex');
 				await setOnUserInDb(user._id, { 'services.resume.loginTokens': [{ hashedToken: hashToken(token), when: toWhen(0) }] });
@@ -955,7 +959,7 @@ describe('[Login pipeline]', () => {
 				await expectMethodOutcome(() => session.call('login', { resume: token }), unauthorized, user._id);
 			});
 
-			it(`derives tokenExpires from a valid token whose when is ${kind}`, async () => {
+			itOverMeteorDdp(`derives tokenExpires from a valid token whose when is ${kind}`, async () => {
 				const user = await createCaseUser();
 				const token = randomBytes(32).toString('hex');
 				const when = Date.now() - dayMs;
@@ -970,7 +974,7 @@ describe('[Login pipeline]', () => {
 			});
 		}
 
-		it('getNewToken keeps the when of the current token', async () => {
+		itOverMeteorDdp('getNewToken keeps the when of the current token', async () => {
 			const user = await createCaseUser();
 			const when = new Date(Date.now() - dayMs);
 			await setOnUserInDb(user._id, { 'services.resume.loginTokens': [{ hashedToken: hashToken(user.token), when }] });
@@ -1001,7 +1005,7 @@ describe('[Login pipeline]', () => {
 				{ retries: 20, delayMs: 250 },
 			);
 
-		it('logs in with a cost-12 hash and rewrites it at cost 10', async () => {
+		itOverMeteorDdp('logs in with a cost-12 hash and rewrites it at cost 10', async () => {
 			const user = await createCaseUser();
 			await setOnUserInDb(user._id, { 'services.password.bcrypt': await bcrypt.hash(sha256Hex(password), 12) });
 			const session = await openAnonymousDdpSession();
@@ -1027,7 +1031,7 @@ describe('[Login pipeline]', () => {
 	});
 
 	describe('login-token and iframe handlers', () => {
-		it('logs in with a stored login token and unsets it', async () => {
+		itOverMeteorDdp('logs in with a stored login token and unsets it', async () => {
 			const user = await createCaseUser();
 			const loginToken = randomBytes(16).toString('hex');
 			await setOnUserInDb(user._id, { 'services.loginToken': { token: loginToken } });
@@ -1037,19 +1041,19 @@ describe('[Login pipeline]', () => {
 			expect((await findUserInDb(user._id))?.services).to.not.have.property('loginToken');
 		});
 
-		it('fails with an unknown login token', async () => {
+		itOverMeteorDdp('fails with an unknown login token', async () => {
 			const session = await openAnonymousDdpSession();
 
 			await expectMethodOutcome(() => session.call('login', { loginToken: randomBytes(16).toString('hex') }), unauthorized, '');
 		});
 
-		it('fails with a login token that is not a string', async () => {
+		itOverMeteorDdp('fails with a login token that is not a string', async () => {
 			const session = await openAnonymousDdpSession();
 
 			await expectMethodOutcome(() => session.call('login', { loginToken: 1 }), invalid, '');
 		});
 
-		it('logs in with a stored iframe token', async () => {
+		itOverMeteorDdp('logs in with a stored iframe token', async () => {
 			const user = await createCaseUser();
 			const token = randomBytes(16).toString('hex');
 			await setOnUserInDb(user._id, { 'services.iframe': { token } });
@@ -1058,13 +1062,13 @@ describe('[Login pipeline]', () => {
 			await expectMethodOutcome(() => session.call('login', { iframe: true, token }), 'pass', user._id);
 		});
 
-		it('fails with an unknown iframe token', async () => {
+		itOverMeteorDdp('fails with an unknown iframe token', async () => {
 			const session = await openAnonymousDdpSession();
 
 			await expectMethodOutcome(() => session.call('login', { iframe: true, token: randomBytes(16).toString('hex') }), unauthorized, '');
 		});
 
-		it('fails with an iframe token that is not a string', async () => {
+		itOverMeteorDdp('fails with an iframe token that is not a string', async () => {
 			const session = await openAnonymousDdpSession();
 
 			await expectMethodOutcome(() => session.call('login', { iframe: true, token: 1 }), invalid, '');
@@ -1072,7 +1076,7 @@ describe('[Login pipeline]', () => {
 	});
 
 	describe('login and logout hooks', () => {
-		it('records a successful login event', async () => {
+		itOverMeteorDdp('records a successful login event', async () => {
 			const user = await createCaseUser();
 			const session = await openAnonymousDdpSession();
 
@@ -1089,7 +1093,7 @@ describe('[Login pipeline]', () => {
 			);
 		});
 
-		it('trims the login tokens of a user at the limit', async () => {
+		itOverMeteorDdp('trims the login tokens of a user at the limit', async () => {
 			const user = await createCaseUser();
 			await setOnUserInDb(user._id, {
 				'services.resume.loginTokens': Array.from({ length: 50 }, (_, index) => ({
@@ -1104,7 +1108,7 @@ describe('[Login pipeline]', () => {
 			expect(await loginTokensOf(user._id)).to.have.lengthOf(50);
 		});
 
-		it('sets the user online on login and offline on logout', async () => {
+		itOverMeteorDdp('sets the user online on login and offline on logout', async () => {
 			const user = await createCaseUser();
 			const session = await openDdpSession(user.token);
 			await waitForSessionRecord(user._id, session.id);
@@ -1116,7 +1120,7 @@ describe('[Login pipeline]', () => {
 			await waitForStatus(user._id, 'offline');
 		});
 
-		it('records logoutAt on the session after logout', async () => {
+		itOverMeteorDdp('records logoutAt on the session after logout', async () => {
 			const user = await createCaseUser();
 			const session = await openDdpSession(user.token);
 			await waitForSessionRecord(user._id, session.id);
@@ -1134,7 +1138,7 @@ describe('[Login pipeline]', () => {
 			);
 		});
 
-		it('makes a system-modified livechat agent available on login and not available on logout', async () => {
+		itOverMeteorDdp('makes a system-modified livechat agent available on login and not available on logout', async () => {
 			const agent = await createUser({ roles: ['user', 'livechat-agent'] });
 			createdUsers.push(agent);
 			const token = randomBytes(32).toString('hex');
@@ -1167,7 +1171,7 @@ describe('[Login pipeline]', () => {
 	});
 
 	describe('transport limits', () => {
-		it('refuses the sixth login on one DDP connection within 10 seconds', async () => {
+		itOverMeteorDdp('refuses the sixth login on one DDP connection within 10 seconds', async () => {
 			const user = await createCaseUser();
 			const session = await openAnonymousDdpSession();
 
