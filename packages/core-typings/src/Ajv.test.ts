@@ -34,4 +34,10 @@ describe('REST component schemas', () => {
 		assert.equal('thumb' in components.PreviewBlockWithPreview.properties, false);
 		assert.equal('thumb' in components.PreviewBlock.properties, true);
 	});
+
+	it('keeps `Image` for the preview image, apart from the markdown one', () => {
+		assert.deepEqual(Object.keys(components.Image.properties), ['url', 'dimensions']);
+		assert.equal(components.PreviewBlockWithPreview.properties.preview.$ref, '#/components/schemas/Image');
+		assert.equal(components.MarkdownImage.properties.type.const, 'IMAGE');
+	});
 });
