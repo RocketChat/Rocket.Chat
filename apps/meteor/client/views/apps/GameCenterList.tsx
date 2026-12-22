@@ -1,4 +1,4 @@
-import { Avatar, Icon, Table, TableBody, TableCell, TableHead, TableRow } from '@rocket.chat/fuselage';
+import { Avatar, IconButton, Table, TableBody, TableCell, TableHead, TableRow } from '@rocket.chat/fuselage';
 import {
 	ContextualbarHeader,
 	ContextualbarTitle,
@@ -58,24 +58,35 @@ const GameCenterList = ({ handleClose, handleOpenGame, games, isLoading }: IGame
 							</TableHead>
 							<TableBody>
 								{games.map((game, key) => (
-									<TableRow key={key} action onKeyDown={() => handleOpenGame(game)} onClick={() => handleOpenGame(game)}>
+									<TableRow
+										key={key}
+										action
+										tabIndex={0}
+										role='link'
+										onKeyDown={(e) => {
+											if (e.key === 'Enter' || e.key === ' ') {
+												e.preventDefault();
+												handleOpenGame(game);
+											}
+										}}
+										onClick={() => handleOpenGame(game)}
+									>
 										<TableCell>
 											<Avatar url={game.icon} /> {game.name}
 										</TableCell>
 										<TableCell>{game.description}</TableCell>
 										<TableCell>
-											<Icon
-												onKeyDown={(e) => {
-													e.stopPropagation();
-													handleInvitePlayer(game);
-												}}
+											<IconButton
+												icon='plus'
+												size='small'
+												title={t('Apps_Game_Center_Invite_Friends')}
+												aria-label={t('Apps_Game_Center_Invite_Friends')}
+												onKeyDown={(e) => e.stopPropagation()}
 												onClick={(e) => {
 													e.stopPropagation();
 													handleInvitePlayer(game);
 												}}
-												name='plus'
-												title={t('Apps_Game_Center_Invite_Friends')}
-											></Icon>
+											/>
 										</TableCell>
 									</TableRow>
 								))}
