@@ -14,7 +14,7 @@ import { getUserAvatarURL } from '../../utils/getUserAvatarURL';
 
 const recursiveRemove = (msg: MessageAttachment, deep = 1) => {
 	if (!msg || !isQuoteAttachment(msg)) {
-		return;
+		return msg;
 	}
 
 	if (deep > (settings.get<number>('Message_QuoteChainLimit') ?? 0)) {
@@ -107,7 +107,7 @@ export async function pinMessage(message: IMessage, userId: string, pinnedAt?: D
 				author_icon: getUserAvatarURL(originalMessage.u.username),
 				...(originalMessage.content && { content: originalMessage.content }),
 				ts: originalMessage.ts,
-				attachments: attachments.map(recursiveRemove),
+				attachments: attachments.map((attachment) => recursiveRemove(attachment)),
 			},
 		],
 	});
