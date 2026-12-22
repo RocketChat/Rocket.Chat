@@ -335,8 +335,6 @@
   "Body": "Body",
   "bold": "fett",
   "bot_request": "Bot-Anfrage",
-  "BotHelpers_userFields": "Benutzerfelder",
-  "BotHelpers_userFields_Description": "CSV von Benutzerfeldern, auf die von Bots-Hilfsmethoden zugegriffen werden kann.",
   "Bots": "Bots",
   "Branch": "Branch",
   "Broadcast_channel": "Rundfunkkanal",

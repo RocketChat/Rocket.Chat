@@ -2,7 +2,6 @@ import { createAccountSettings } from './accounts';
 import { createAISettings } from './ai';
 import { createAnalyticsSettings } from './analytics';
 import { createAssetsSettings } from './assets';
-import { createBotsSettings } from './bots';
 import { createCasSettings } from './cas';
 import { createEmojiSettings } from './custom-emoji';
 import { createSoundsSettings } from './custom-sounds';
@@ -38,7 +37,6 @@ await Promise.all([
 	createAISettings(),
 	createAnalyticsSettings(),
 	createAssetsSettings(),
-	createBotsSettings(),
 	createCasSettings(),
 	createEmojiSettings(),
 	createSoundsSettings(),

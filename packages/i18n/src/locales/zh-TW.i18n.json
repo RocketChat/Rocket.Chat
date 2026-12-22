@@ -608,8 +608,6 @@
   "Body": "本文",
   "bold": "粗體",
   "bot_request": "Bot 請求",
-  "BotHelpers_userFields": "使用者欄位",
-  "BotHelpers_userFields_Description": "可以通過機器人輔助方法存取的使用者欄位的 CSV。",
   "Bots": "機器人",
   "Branch": "分支",
   "Broadcast": "廣播",

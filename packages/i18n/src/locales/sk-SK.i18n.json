@@ -338,8 +338,6 @@
   "Body": "Telo",
   "bold": "tučný",
   "bot_request": "Žiadosť bota",
-  "BotHelpers_userFields": "Používateľské polia",
-  "BotHelpers_userFields_Description": "CSV používateľských polí, ku ktorým je možné pristupovať pomocou pomocných metód botov.",
   "Bots": "Boti",
   "Branch": "Vetva",
   "Broadcast_channel": "Vysielaný kanál",

@@ -356,8 +356,6 @@
   "Body": "身体",
   "bold": "粗体",
   "bot_request": "Bot请求",
-  "BotHelpers_userFields": "用户字段",
-  "BotHelpers_userFields_Description": "可以通过机器人辅助方法访问的用户字段的CSV。",
   "Bots": "机器人",
   "Branch": "科",
   "Broadcast_channel": "广播频道",

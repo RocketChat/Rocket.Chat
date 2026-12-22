@@ -426,8 +426,6 @@
   "Body": "Corpo",
   "bold": "negrito",
   "bot_request": "Requisição de Bot",
-  "BotHelpers_userFields": "Campos de utilizador",
-  "BotHelpers_userFields_Description": "CSV de campos de utilizador que podem ser acedidos por métodos auxiliares de bots.",
   "Bots": "Bots",
   "Branch": "Ramo",
   "Broadcast_channel": "Canal de Transmissão",

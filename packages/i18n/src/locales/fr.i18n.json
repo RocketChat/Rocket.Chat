@@ -613,8 +613,6 @@
   "Body": "Corps",
   "bold": "gras",
   "bot_request": "Requête de bot",
-  "BotHelpers_userFields": "Champs utilisateur",
-  "BotHelpers_userFields_Description": "Liste CSV des champs utilisateurs accessibles par les méthodes helper des bots.",
   "Bots": "Bots",
   "Branch": "Branche",
   "Broadcast": "Diffuser",

@@ -577,8 +577,6 @@
   "Body": "Body",
   "bold": "fed",
   "bot_request": "Bot-anmodning",
-  "BotHelpers_userFields": "Brugerfelter",
-  "BotHelpers_userFields_Description": "CSV af brugerfelter der kan fås ved hjælp af bots hjælper-metode.",
   "Bots": "Botter",
   "Branch": "Filial",
   "Broadcast_channel": "Broadcast-kanal",

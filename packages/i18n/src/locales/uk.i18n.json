@@ -470,8 +470,6 @@
   "Body": "Тіло",
   "bold": "напівжирний",
   "bot_request": "Запит бота",
-  "BotHelpers_userFields": "Поля користувача",
-  "BotHelpers_userFields_Description": "CSV полів користувачів, до яких можна отримати доступ допоміжними методами ботів.",
   "Bots": "Боти",
   "Branch": "Гілка",
   "Broadcast_channel": "Канал трансляції",

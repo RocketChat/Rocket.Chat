@@ -334,8 +334,6 @@
   "Body": "ร่างกาย",
   "bold": "กล้า",
   "bot_request": "คำขอ Bot",
-  "BotHelpers_userFields": "ฟิลด์ผู้ใช้",
-  "BotHelpers_userFields_Description": "CSV ของฟิลด์ผู้ใช้ที่สามารถเข้าถึงได้โดยใช้วิธีการช่วยเหลือแบบ bots",
   "Bots": "บอท",
   "Branch": "สาขา",
   "Broadcast_channel": "ช่องทางออกอากาศ",
