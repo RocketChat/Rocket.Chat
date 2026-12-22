@@ -88,7 +88,7 @@ of L1 and L3, and in the few L2 components that differ structurally.
     `--rcx-color-<key>`. There is no run-time Tamagui theme object.
 12. **Tamagui is an implementation detail.** Nothing outside L1 names it: not component code, the public types, or
     what a consumer installs or configures. Only L1 and the build tooling may import `@tamagui/*`. Components take
-    `View` and `styled` from `packages/fuselage/src/primitives`.
+    `View`, `Text` and `styled` from `packages/fuselage/src/primitives`.
 
 ### Requirements from the spikes
 
@@ -170,7 +170,6 @@ Tamagui stays, isolated behind L1, so leaving it later touches one layer.
 - Decision 7 makes `@tamagui/core` a peer dependency that a React Native app installs itself, which decision 12 rules
   out. How the native build keeps one runtime without naming Tamagui to its consumer is to be defined.
 - The components that still import `@tamagui/core` directly, from before decision 12, are to move to the primitives.
-  Those with a text frame wait for a `Text` primitive.
 - The release that carries the Custom CSS release note and starts the `onClick` deprecation with its codemod: to be
   defined.
 - Shorten theme keys below Tamagui's 41-character limit so the patch that keeps full variable names can be dropped.

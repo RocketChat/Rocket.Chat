@@ -1,40 +1,50 @@
 // The zero-runtime build replaces this module with `@tamagui/core`, so an export here has a runtime value only if it is the Tamagui export of the same name
 import {
 	styled as tamaguiStyled,
+	Text as TamaguiText,
 	View as TamaguiView,
 	type GetFinalProps,
 	type InferStyleProps,
+	type RNTamaguiTextNonStyleProps,
 	type RNTamaguiViewNonStyleProps,
 	type StackStyleBase,
 	type TamaguiElement,
+	type TamaguiTextElement,
+	type TextStylePropsBase,
 } from '@tamagui/core';
 import type { ReactElement, ReactNode, Ref } from 'react';
 
-type FrameProps<TVariants> = GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleBase, TVariants> & {
-	ref?: Ref<TamaguiElement>;
-};
+type FrameKind = 'box' | 'text';
 
-type FrameStyle = Partial<InferStyleProps<typeof TamaguiView, object>>;
+type FrameProps<TVariants, TKind extends FrameKind> = {
+	box: GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleBase, TVariants> & { ref?: Ref<TamaguiElement> };
+	text: GetFinalProps<RNTamaguiTextNonStyleProps, TextStylePropsBase, TVariants> & { ref?: Ref<TamaguiTextElement> };
+}[TKind];
 
-/** A box that takes the design system's style values and the variants it declares. */
-export interface Frame<TVariants = unknown> {
-	(props: FrameProps<TVariants>): ReactNode;
+type FrameStyle<TKind extends FrameKind> = {
+	box: Partial<InferStyleProps<typeof TamaguiView, object>>;
+	text: Partial<InferStyleProps<typeof TamaguiText, object>>;
+}[TKind];
+
+/** An element that takes the design system's style values and the variants it declares. */
+export interface Frame<TVariants = unknown, TKind extends FrameKind = 'box'> {
+	(props: FrameProps<TVariants, TKind>): ReactNode;
 	displayName?: string;
 }
 
 declare const primitive: unique symbol;
 
 /** What a frame can be declared from. A frame is not one: the zero-runtime compiler cannot lower a frame made from another. */
-export interface Primitive {
-	readonly [primitive]: true;
+export interface Primitive<TKind extends FrameKind> {
+	readonly [primitive]: TKind;
 }
 
 type VariantTable = Record<string, Record<string, object>>;
 
 /** The table with every value checked against the style props, a misspelled key in a shared constant included. */
-type StylesOnly<TTable> = {
+type StylesOnly<TTable, TStyle> = {
 	[TVariant in keyof TTable]: {
-		[TOption in keyof TTable[TVariant]]: FrameStyle & Partial<Record<Exclude<keyof TTable[TVariant][TOption], keyof FrameStyle>, never>>;
+		[TOption in keyof TTable[TVariant]]: TStyle & Partial<Record<Exclude<keyof TTable[TVariant][TOption], keyof TStyle>, never>>;
 	};
 };
 
@@ -46,17 +56,20 @@ type VariantProps<TTable> = {
 		: never;
 };
 
-type FrameOptions<TTable> = Omit<FrameProps<object>, keyof TTable | 'render'> & {
+type FrameOptions<TTable, TKind extends FrameKind> = Omit<FrameProps<object, TKind>, keyof TTable | 'render'> & {
 	/** The tag the frame is on the web, when no element is given where it renders. */
 	render?: string | ReactElement;
-	variants?: TTable & NoInfer<StylesOnly<TTable>>;
+	variants?: TTable & NoInfer<StylesOnly<TTable, FrameStyle<TKind>>>;
 };
 
 /** The box every layout frame is made of. */
-export const View = TamaguiView as unknown as Frame & Primitive;
+export const View = TamaguiView as unknown as Frame & Primitive<'box'>;
 
-/** Declares a frame: a `View` with its own look and variants. */
-export const styled = tamaguiStyled as unknown as <const TTable extends VariantTable = Record<never, never>>(
-	base: Primitive,
-	options: FrameOptions<TTable>,
-) => Frame<VariantProps<TTable>>;
+/** The text every frame that sets a font is made of: on native, text does not inherit the font of a box around it. */
+export const Text = TamaguiText as unknown as Frame<unknown, 'text'> & Primitive<'text'>;
+
+/** Declares a frame: a `View` or a `Text` with its own look and variants. */
+export const styled = tamaguiStyled as unknown as <TKind extends FrameKind, const TTable extends VariantTable = Record<never, never>>(
+	base: Primitive<TKind>,
+	options: FrameOptions<TTable, NoInfer<TKind>>,
+) => Frame<VariantProps<TTable>, TKind>;
