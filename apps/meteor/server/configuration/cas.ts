@@ -1,24 +1,29 @@
+import { mountNodeHandler } from '@rocket.chat/http-router';
 import debounce from 'lodash.debounce';
-import { RoutePolicy } from 'meteor/routepolicy';
-import { WebApp } from 'meteor/webapp';
+import { Accounts } from 'meteor/accounts-base';
 
-import type { ICachedSettings } from '../../app/settings/server/CachedSettings';
 import { loginHandlerCAS } from '../lib/cas/loginHandler';
 import { middlewareCAS } from '../lib/cas/middleware';
 import { updateCasServices } from '../lib/cas/updateCasService';
+import { httpApp } from '../lib/http/httpServer';
+import { getRootUrlPathPrefix } from '../lib/rootUrl';
+import type { ICachedSettings } from '../settings/CachedSettings';
+
+mountNodeHandler(
+	httpApp,
+	(req, res) =>
+		middlewareCAS(req, res, () => {
+			res.writeHead(404);
+			res.end();
+		}),
+	{ prefix: getRootUrlPathPrefix(), paths: ['/_cas'] },
+);
 
 export async function configureCAS(settings: ICachedSettings) {
 	const _updateCasServices = debounce(updateCasServices, 2000);
 
 	settings.watchByRegex(/^CAS_.+/, async () => {
 		await _updateCasServices();
-	});
-
-	RoutePolicy.declare('/_cas/', 'network');
-
-	// Listen to incoming OAuth http requests
-	WebApp.connectHandlers.use((req, res, next) => {
-		middlewareCAS(req, res, next);
 	});
 
 	/*

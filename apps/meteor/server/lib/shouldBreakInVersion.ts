@@ -1,6 +1,7 @@
 import semver from 'semver';
 
-import type { DeprecationLoggerNextPlannedVersion } from '../../app/lib/server/lib/deprecationWarningLogger';
-import { Info } from '../../app/utils/rocketchat.info';
+import { Info } from '../../rocketchat.info';
+import type { DeprecationLoggerNextPlannedVersion } from './deprecationWarningLogger';
 
-export const shouldBreakInVersion = (version: DeprecationLoggerNextPlannedVersion) => semver.gte(Info.version, version);
+export const shouldBreakInVersion = (version: DeprecationLoggerNextPlannedVersion) =>
+	semver.gte(semver.coerce(Info.version) ?? Info.version, version);

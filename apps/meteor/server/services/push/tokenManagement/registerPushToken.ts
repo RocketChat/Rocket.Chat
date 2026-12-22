@@ -4,29 +4,32 @@ import { PushToken } from '@rocket.chat/models';
 import { logger } from '../logger';
 import { findDocumentToUpdate } from './findDocumentToUpdate';
 
-export async function registerPushToken(
-	data: Optional<Pick<IPushToken, '_id' | 'token' | 'authToken' | 'appName' | 'userId' | 'metadata'>, '_id' | 'metadata'>,
-): Promise<IPushToken['_id']> {
-	const doc = await findDocumentToUpdate(data);
+export type PushTokenData = Optional<
+	Pick<IPushToken, '_id' | 'tokenType' | 'tokenValue' | 'authToken' | 'appName' | 'userId' | 'metadata'>,
+	'_id' | 'metadata'
+>;
 
-	if (!doc) {
-		const insertResult = await PushToken.insertToken({
-			...(data._id && { _id: data._id }),
-			token: data.token,
-			authToken: data.authToken,
-			appName: data.appName,
-			userId: data.userId,
-			...(data.metadata && { metadata: data.metadata }),
-		});
+async function insertToken(data: PushTokenData): Promise<IPushToken['_id']> {
+	const insertResult = await PushToken.insertToken({
+		...(data._id && { _id: data._id }),
+		tokenType: data.tokenType,
+		tokenValue: data.tokenValue,
+		authToken: data.authToken,
+		appName: data.appName,
+		userId: data.userId,
+		...(data.metadata && { metadata: data.metadata }),
+	});
 
-		const { authToken: _, ...dataWithNoAuthToken } = data;
-		logger.debug({ msg: 'Push token added', dataWithNoAuthToken, insertResult });
+	const { authToken: _, ...dataWithNoAuthToken } = data;
+	logger.debug({ msg: 'Push token added', dataWithNoAuthToken, insertResult });
 
-		return insertResult.insertedId;
-	}
+	return insertResult.insertedId;
+}
 
+async function updateToken(doc: IPushToken, data: PushTokenData): Promise<IPushToken['_id']> {
 	const updateResult = await PushToken.refreshTokenById(doc._id, {
-		token: data.token,
+		tokenType: data.tokenType,
+		tokenValue: data.tokenValue,
 		authToken: data.authToken,
 		appName: data.appName,
 		userId: data.userId,
@@ -38,4 +41,23 @@ export async function registerPushToken(
 	}
 
 	return doc._id;
+}
+
+export async function registerPushToken(data: PushTokenData): Promise<IPushToken['_id']> {
+	const doc = await findDocumentToUpdate(data);
+	const _id = doc ? await updateToken(doc, data) : await insertToken(data);
+
+	const removeResult = await PushToken.removeDuplicateTokens({
+		_id,
+		tokenType: data.tokenType,
+		tokenValue: data.tokenValue,
+		appName: data.appName,
+		authToken: data.authToken,
+		userId: data.userId,
+	});
+	if (removeResult.deletedCount) {
+		logger.debug({ msg: 'Removed existing app items', tokenType: data.tokenType, removed: removeResult.deletedCount });
+	}
+
+	return _id;
 }

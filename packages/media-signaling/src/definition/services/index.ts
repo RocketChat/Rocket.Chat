@@ -1,4 +1,4 @@
-export * from './webrtc/IWebRTCProcessor';
-export * from './IServiceProcessorFactoryList';
-export * from './MediaStreamFactory';
-export * from './negotiation';
+export type * from './webrtc/IWebRTCProcessor.js';
+export type * from './IServiceProcessorFactoryList.js';
+export type * from './MediaStreamFactory.js';
+export type * from './negotiation.js';

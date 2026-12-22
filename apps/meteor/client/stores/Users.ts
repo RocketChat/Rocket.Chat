@@ -1,8 +1,8 @@
 import type { IUser } from '@rocket.chat/core-typings';
 
+import { createGlobalStore } from '../lib/cachedStores/createGlobalStore';
 import type { IDocumentMapStoreHooks } from '../lib/cachedStores/DocumentMapStore';
 import { createDocumentMapStore } from '../lib/cachedStores/DocumentMapStore';
-import { createGlobalStore } from '../lib/cachedStores/createGlobalStore';
 
 const hooks: IDocumentMapStoreHooks<IUser> = {};
 

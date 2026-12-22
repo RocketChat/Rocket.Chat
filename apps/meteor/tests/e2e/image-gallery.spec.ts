@@ -38,17 +38,19 @@ test.describe.serial('Image Gallery', async () => {
 
 	test.describe('When sending an image as a file', () => {
 		test.beforeAll(async () => {
+			const largeFileName = 'test-large-image.jpeg';
+
 			await poHomeChannel.navbar.openChat(targetChannel);
 			for await (const imageName of imageNames) {
 				await poHomeChannel.content.sendFileMessage(imageName);
-				await poHomeChannel.content.btnModalConfirm.click();
+				await poHomeChannel.composer.btnSend.click();
 				await expect(poHomeChannel.content.lastUserMessage).toContainText(imageName);
 			}
 
 			await poHomeChannel.navbar.openChat(targetChannelLargeImage);
-			await poHomeChannel.content.sendFileMessage('test-large-image.jpeg');
-			await poHomeChannel.content.btnModalConfirm.click();
-			await expect(poHomeChannel.content.lastUserMessage).toContainText('test-large-image.jpeg');
+			await poHomeChannel.content.sendFileMessage(largeFileName);
+			await poHomeChannel.composer.btnSend.click();
+			await expect(poHomeChannel.content.lastUserMessage).toContainText(largeFileName);
 
 			await poHomeChannel.content.lastUserMessage.locator('img.gallery-item').click();
 		});
@@ -96,7 +98,7 @@ test.describe.serial('Image Gallery', async () => {
 		test('expect successfully move to older images by using the left arrow button', async () => {
 			await poHomeChannel.navbar.openChat(targetChannel);
 			await poHomeChannel.content.lastUserMessage.locator('img.gallery-item').click();
-			/* eslint-disable no-await-in-loop */
+
 			for (let i = 0; i < imageNames.length - 1; i++) {
 				await expect(poHomeChannel.content.previousSlideButton).toBeEnabled();
 				await expect(poHomeChannel.content.currentGalleryImage).toHaveAttribute(
@@ -115,6 +117,28 @@ test.describe.serial('Image Gallery', async () => {
 				await poHomeChannel.content.nextSlideButton.click();
 			}
 			await expect(poHomeChannel.content.nextSlideButton).toBeDisabled();
+			await (await poHomeChannel.content.getGalleryButtonByName('close')).click();
+		});
+
+		test('expect to move to both older and newer images when opening an image in the middle', async () => {
+			const middleIndex = 2;
+			const middleMessage = poHomeChannel.content.getMessageByText(imageNames[middleIndex]);
+			await middleMessage.scrollIntoViewIfNeeded();
+			await middleMessage.locator('img.gallery-item').click();
+
+			await expect(poHomeChannel.content.currentGalleryImage).toHaveAttribute('src', new RegExp(`${imageNames[middleIndex]}$`));
+
+			for (let i = middleIndex + 1; i < imageNames.length; i++) {
+				await poHomeChannel.content.nextSlideButton.click();
+				await expect(poHomeChannel.content.currentGalleryImage).toHaveAttribute('src', new RegExp(`${imageNames[i]}$`));
+			}
+			await expect(poHomeChannel.content.nextSlideButton).toBeDisabled();
+
+			for (let i = imageNames.length - 2; i >= 0; i--) {
+				await poHomeChannel.content.previousSlideButton.click();
+				await expect(poHomeChannel.content.currentGalleryImage).toHaveAttribute('src', new RegExp(`${imageNames[i]}$`));
+			}
+			await expect(poHomeChannel.content.previousSlideButton).toBeDisabled();
 			await (await poHomeChannel.content.getGalleryButtonByName('close')).click();
 		});
 	});

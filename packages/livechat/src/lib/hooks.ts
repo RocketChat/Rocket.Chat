@@ -6,10 +6,15 @@ import { initialState, store } from '../store';
 import type { LivechatMessageEventData } from '../widget';
 import CustomFields from './customFields';
 import { loadConfig, updateBusinessUnit } from './main';
-import { parentCall } from './parentCall';
+import { getParentWindowTarget, parentCall, parentOrigin } from './parentCall';
 import { createToken } from './random';
 import { loadMessages } from './room';
 import Triggers from './triggers';
+
+export type PopoutState = Pick<StoreState, 'token' | 'iframe' | 'customFieldsQueue'>;
+
+type Theme = StoreState['iframe']['theme'];
+type ThemeUpdate = { [Key in keyof Theme]?: Theme[Key] | null };
 
 export const evaluateChangesAndLoadConfigByFields = async (fn: () => Promise<void>) => {
 	const oldStore = JSON.parse(
@@ -70,7 +75,7 @@ export const createOrUpdateGuest = async (guest: StoreState['guest']) => {
 		return;
 	}
 
-	store.setState({ user: newUser } as Omit<StoreState['user'], 'ts'>);
+	store.setState({ user: newUser });
 	Triggers.callbacks?.emit('chat-visitor-registered');
 };
 
@@ -109,19 +114,33 @@ const updateIframeData = (data: Partial<StoreState['iframe']>) => {
 };
 
 const api = {
-	syncState(data: Partial<StoreState>) {
-		if (!data || typeof data !== 'object') {
+	syncState(data: PopoutState) {
+		if (window.parent !== window || !data || typeof data !== 'object') {
+			return;
+		}
+
+		const { token, iframe, customFieldsQueue } = data;
+		if (
+			typeof token !== 'string' ||
+			!token ||
+			!iframe ||
+			typeof iframe !== 'object' ||
+			Array.isArray(iframe) ||
+			!customFieldsQueue ||
+			typeof customFieldsQueue !== 'object' ||
+			Array.isArray(customFieldsQueue)
+		) {
 			return;
 		}
 
 		void evaluateChangesAndLoadConfigByFields(async () => {
 			const { user } = store.state;
 
-			if (user && data.token && user.token !== data.token) {
-				await createOrUpdateGuest({ token: data.token });
+			if (user && user.token !== token) {
+				await createOrUpdateGuest({ token });
 			}
 
-			store.setState(data);
+			store.setState({ token, iframe, customFieldsQueue });
 		});
 	},
 
@@ -142,21 +161,24 @@ const api = {
 		CustomFields.setCustomField(key, value, overwrite);
 	},
 
-	setTheme: (theme: StoreState['iframe']['theme']) => {
+	setTheme: (theme: ThemeUpdate) => {
+		if (!theme || typeof theme !== 'object' || Array.isArray(theme)) {
+			return;
+		}
+
 		const {
 			iframe,
 			iframe: { theme: currentTheme },
 		} = store.state;
+		const nextTheme = { ...currentTheme, ...theme } as Theme;
 
-		store.setState({
-			iframe: {
-				...iframe,
-				theme: {
-					...currentTheme,
-					...theme,
-				},
-			},
-		});
+		for (const key of Object.keys(theme) as Array<keyof Theme>) {
+			if (theme[key] === null) {
+				delete nextTheme[key];
+			}
+		}
+
+		store.setState({ iframe: { ...iframe, theme: nextTheme } });
 	},
 
 	setDepartment: async (value: string) => {
@@ -193,7 +215,9 @@ const api = {
 
 	clearBusinessUnit: async () => {
 		const { businessUnit } = store.state;
-		return businessUnit && updateBusinessUnit();
+		if (businessUnit) {
+			return updateBusinessUnit();
+		}
 	},
 
 	clearDepartment: () => {
@@ -202,7 +226,7 @@ const api = {
 
 	clearWidgetData: async () => {
 		const { minimized, visible, undocked, expanded, businessUnit, ...initial } = initialState();
-		await store.setState(initial);
+		store.setState(initial);
 	},
 
 	setAgent: (agent: StoreState['defaultAgent']) => {
@@ -250,7 +274,7 @@ const api = {
 	},
 
 	registerGuest: async (newGuest: StoreState['guest']) => {
-		if (typeof newGuest !== 'object') {
+		if (!newGuest || typeof newGuest !== 'object' || Array.isArray(newGuest)) {
 			return;
 		}
 
@@ -327,38 +351,47 @@ const api = {
 	},
 };
 
+// Only JSON data crosses into the widget. An explicit undefined still resets a theme property.
+const normalizeMessageArgs = (args: unknown): unknown[] | undefined => {
+	if (!Array.isArray(args)) {
+		return;
+	}
+
+	try {
+		return JSON.parse(JSON.stringify(args, (_key, value: unknown) => (value === undefined ? null : value))) as unknown[];
+	} catch {
+		return undefined;
+	}
+};
+
 function onNewMessageHandler(event: MessageEvent<LivechatMessageEventData<HooksWidgetAPI>>) {
-	if (event.source === event.target) {
+	if (!event.source || event.source !== getParentWindowTarget() || (parentOrigin && event.origin !== parentOrigin)) {
 		return;
 	}
 
-	if (!event.data || typeof event.data !== 'object') {
-		return;
-	}
-
-	if (!event.data.src || event.data.src !== 'rocketchat') {
+	if (event.data?.src !== 'rocketchat') {
 		return;
 	}
 
 	const { fn, args } = event.data;
+	if (typeof fn !== 'string' || !Object.hasOwn(api, fn)) {
+		return;
+	}
 
-	if (!api.hasOwnProperty(fn)) {
+	const normalizedArgs = normalizeMessageArgs(args);
+	if (!normalizedArgs) {
 		return;
 	}
 
 	// There is an existing issue with overload resolution with type union arguments please see https://github.com/microsoft/TypeScript/issues/14107
 	// @ts-expect-error: A spread argument must either have a tuple type or be passed to a rest parameter
-	void api[fn](...args);
+	void api[fn](...normalizedArgs);
 }
 
 class Hooks {
 	private _started: boolean;
 
 	constructor() {
-		if (instance) {
-			throw new Error('Hooks already has an instance.');
-		}
-
 		this._started = false;
 	}
 

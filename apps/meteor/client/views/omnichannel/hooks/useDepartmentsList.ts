@@ -1,6 +1,7 @@
 import type { ILivechatDepartment, Serialized } from '@rocket.chat/core-typings';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -21,6 +22,12 @@ type DepartmentsListOptions = {
 
 const DEFAULT_QUERY_LIMIT = 50;
 
+const formatDepartmentItem = ({ _id, name, archived }: Serialized<ILivechatDepartment>, t: TFunction): DepartmentListItem => ({
+	_id,
+	label: archived ? `${name} [${t('Archived')}]` : name,
+	value: _id,
+});
+
 export const useDepartmentsList = (options: DepartmentsListOptions) => {
 	const { t } = useTranslation();
 	const { enabled, filter, unitId, showArchived, excludeId, onlyMyDepartments, limit = DEFAULT_QUERY_LIMIT } = options;
@@ -30,16 +37,9 @@ export const useDepartmentsList = (options: DepartmentsListOptions) => {
 	const getDepartments = options.unitId !== undefined ? getUnitDepartments : getLivechatDepartments;
 	const getDepartment = useEndpoint('GET', '/v1/livechat/department/:_id', { _id: options.selectedDepartmentId ?? '' });
 
-	const formatDepartmentItem = ({ _id, name, ...department }: Serialized<ILivechatDepartment>): DepartmentListItem => ({
-		_id,
-		label: department.archived ? `${name} [${t('Archived')}]` : name,
-		value: _id,
-	});
-
 	const selectedQueryResult = useQuery({
 		queryKey: ['/v1/livechat/department/:_id', options.selectedDepartmentId],
 		queryFn: async () => getDepartment({}),
-		select: (data) => formatDepartmentItem(data.department),
 		enabled: options.selectedDepartmentId !== undefined,
 	});
 
@@ -61,7 +61,9 @@ export const useDepartmentsList = (options: DepartmentsListOptions) => {
 
 			return {
 				...data,
-				departments: departments.map(formatDepartmentItem).filter((item) => item._id !== options.selectedDepartmentId),
+				departments: departments
+					.map((department) => formatDepartmentItem(department, t))
+					.filter((item) => item._id !== options.selectedDepartmentId),
 			};
 		},
 		select: (data) => {
@@ -96,13 +98,15 @@ export const useDepartmentsList = (options: DepartmentsListOptions) => {
 		}),
 	});
 
+	const selectedDepartment = selectedQueryResult.data?.department;
+
 	const data = useMemo(() => {
-		if (selectedQueryResult.data) {
-			return [...listQueryResult.data, selectedQueryResult.data];
+		if (selectedDepartment) {
+			return [...listQueryResult.data, formatDepartmentItem(selectedDepartment, t)];
 		}
 
 		return listQueryResult.data;
-	}, [selectedQueryResult.data, listQueryResult.data]);
+	}, [selectedDepartment, listQueryResult.data, t]);
 
 	return {
 		...listQueryResult,

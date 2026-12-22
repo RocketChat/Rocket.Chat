@@ -1,13 +1,14 @@
 import { Logger } from '@rocket.chat/logger';
 import type { Method } from '@rocket.chat/rest-typings';
 import type { AnySchema } from 'ajv';
-import express from 'express';
 import type { Context, HonoRequest, MiddlewareHandler } from 'hono';
 import { Hono } from 'hono';
+import { routePath } from 'hono/route';
 import type { StatusCode } from 'hono/utils/http-status';
 
 import type { ResponseSchema, TypedOptions } from './definition';
-import { honoAdapterForExpress } from './middlewares/honoAdapterForExpress';
+import type { Route } from './openapi';
+import { buildOperation, toOpenAPIPath } from './openapi';
 import { parseQueryParams } from './parseQueryParams';
 
 const logger = new Logger('HttpRouter');
@@ -41,41 +42,8 @@ function coerceDatesToStrings(obj: unknown): unknown {
 	return obj;
 }
 
-export type Route = {
-	responses: Record<
-		number,
-		{
-			description: string;
-			content: {
-				'application/json': {
-					schema: AnySchema;
-				};
-			};
-		}
-	>;
-	parameters?: {
-		schema: AnySchema;
-		in: 'query';
-		name: 'query';
-		required: true;
-	}[];
-	requestBody?: {
-		required: true;
-		content: {
-			'application/json': {
-				schema: AnySchema;
-			};
-		};
-	};
-	security?: {
-		userId: [];
-		authToken: [];
-	}[];
-	tags?: string[];
-};
-
 export abstract class AbstractRouter<TActionCallback = (c: Context) => Promise<ResponseSchema<TypedOptions>>> {
-	protected abstract convertActionToHandler(action: TActionCallback): (c: Context) => Promise<ResponseSchema<TypedOptions>>;
+	protected abstract convertActionToHandler(action: TActionCallback, logger: Logger): (c: Context) => Promise<ResponseSchema<TypedOptions>>;
 }
 
 type InnerRouter = Hono<{
@@ -102,56 +70,25 @@ export class Router<
 
 	public typedRoutes: Record<string, Record<string, Route>> = {};
 
+	/**
+	 * The query schema each route validates, keyed like `typedRoutes`. The OpenAPI document splits a
+	 * query into one parameter per field and drops the rules between fields, such as a `oneOf`.
+	 */
+	public querySchemas: Record<string, Record<string, AnySchema>> = {};
+
 	protected registerTypedRoutes<
 		TSubPathPattern extends string,
 		TOptions extends TypedOptions,
 		TPathPattern extends `${TBasePath}/${TSubPathPattern}`,
 	>(method: Method, subpath: TSubPathPattern, options: TOptions): void {
 		const path = `/${this.base}/${subpath}`.replaceAll('//', '/') as TPathPattern;
+		const documentedPath = toOpenAPIPath(path);
 		this.typedRoutes = this.typedRoutes || {};
-		this.typedRoutes[path] = this.typedRoutes[path] || {};
-		const { query, response = {}, authRequired, body, tags, ...rest } = options;
-		this.typedRoutes[path][method.toLowerCase()] = {
-			responses: Object.fromEntries(
-				Object.entries(response).map(([status, schema]) => [
-					parseInt(status, 10),
-					{
-						description: '',
-						content: {
-							'application/json': { schema: ('schema' in schema ? schema.schema : schema) as AnySchema },
-						},
-					},
-				]),
-			),
-			...(query && {
-				parameters: [
-					{
-						schema: query.schema,
-						in: 'query',
-						name: 'query',
-						required: true,
-					},
-				],
-			}),
-			...(body && {
-				requestBody: {
-					required: true,
-					content: {
-						'application/json': { schema: body.schema },
-					},
-				},
-			}),
-			...(authRequired && {
-				...rest,
-				security: [
-					{
-						userId: [],
-						authToken: [],
-					},
-				],
-			}),
-			tags,
-		};
+		this.typedRoutes[documentedPath] = this.typedRoutes[documentedPath] || {};
+		this.typedRoutes[documentedPath][method.toLowerCase()] = buildOperation(method, path, options);
+		if (options.query?.schema) {
+			this.querySchemas[documentedPath] = { ...this.querySchemas[documentedPath], [method.toLowerCase()]: options.query.schema };
+		}
 	}
 
 	protected async parseBodyParams({ request }: { request: HonoRequest }): Promise<NonNullable<unknown>> {
@@ -159,7 +96,7 @@ export class Router<
 			const contentType = request.header('content-type') || '';
 
 			if (contentType.includes('application/json')) {
-				return await request.raw.clone().json();
+				return (await request.raw.clone().json()) as NonNullable<unknown>;
 			}
 
 			if (contentType.includes('application/x-www-form-urlencoded')) {
@@ -185,7 +122,7 @@ export class Router<
 		...actions: MiddlewareHandlerListAndActionHandler<TOptions, TActionCallback>
 	): Router<TBasePath, TOperations, TActionCallback> {
 		const [middlewares, action] = splitArray<MiddlewareHandler, TActionCallback>(actions);
-		const convertedAction = this.convertActionToHandler(action);
+		const convertedAction = this.convertActionToHandler(action, logger);
 
 		const path = `/${subpath}`.replace('//', '/');
 		(
@@ -213,7 +150,7 @@ export class Router<
 						msg: 'Query parameters validation failed - route spec does not match request payload',
 						method: req.method,
 						path: req.url,
-						error: validatorFn.errors?.map((error: any) => error.message).join('\n '),
+						error: validatorFn.errors?.map((error) => error.message).join('\n '),
 						bodyParams: undefined,
 						queryParams,
 					});
@@ -221,7 +158,7 @@ export class Router<
 						{
 							success: false,
 							errorType: 'error-invalid-params',
-							error: validatorFn.errors?.map((error: any) => error.message).join('\n '),
+							error: validatorFn.errors?.map((error) => error.message).join('\n '),
 						},
 						400,
 					);
@@ -237,16 +174,14 @@ export class Router<
 					logger.warn({
 						msg: 'Request body validation failed - route spec does not match request payload',
 						method: req.method,
-						path: req.url,
-						error: validatorFn.errors?.map((error: any) => error.message).join('\n '),
-						bodyParams,
-						queryParams: undefined,
+						path: routePath(c),
+						error: validatorFn.errors?.map((error) => error.message).join('\n '),
 					});
 					return c.json(
 						{
 							success: false,
-							errorType: 'invalid-params',
-							error: validatorFn.errors?.map((error: any) => error.message).join('\n '),
+							errorType: 'error-invalid-params',
+							error: validatorFn.errors?.map((error) => error.message).join('\n '),
 						},
 						400,
 					);
@@ -267,30 +202,30 @@ export class Router<
 					throw new Error(`Missing response validator for endpoint ${req.method} - ${req.url} with status code ${statusCode}`);
 				}
 				if (responseValidatorFn && !responseValidatorFn(coerceDatesToStrings(body))) {
+					const errorMessage = responseValidatorFn.errors
+						?.map((error: any) => {
+							const pathDesc = error.instancePath ? `at path '${error.instancePath}'` : "at path '(root)'";
+							const paramsStr = Object.keys(error.params || {}).length
+								? ` (${Object.entries(error.params)
+										.map(([key, value]) => `${key}: ${String(value)}`)
+										.join(', ')})`
+								: '';
+							return `${pathDesc}: ${error.message}${paramsStr}`;
+						})
+						.join('\n');
 					logger.warn({
 						msg: 'Response validation failed - response does not match route spec',
 						method: req.method,
 						path: req.url,
-						error: responseValidatorFn.errors?.map((error: any) => error.message).join('\n '),
+						error: errorMessage,
 						originalResponse: body,
 					});
 					return c.json(
 						{
 							success: false,
+							body,
 							errorType: 'error-invalid-body',
-							error: `Invalid response for endpoint ${req.method} - ${req.url}. Error: ${responseValidatorFn.errors
-								?.map(
-									(error: any) =>
-										`${error.message} (${[
-											error.instancePath,
-											Object.entries(error.params)
-												.map(([key, value]) => `${key}: ${value}`)
-												.join(', '),
-										]
-											.filter(Boolean)
-											.join(' - ')})`,
-								)
-								.join('\n')}`,
+							error: `Invalid response for endpoint ${req.method} - ${req.url}. Error: ${errorMessage}`,
 						},
 						400,
 					);
@@ -314,7 +249,7 @@ export class Router<
 			};
 
 			if (isContentLess(statusCode)) {
-				return c.status(statusCode as 101 | 204 | 205 | 304);
+				return c.status(statusCode);
 			}
 			Object.entries(responseHeaders).forEach(([key, value]) => {
 				if (value) {
@@ -322,13 +257,13 @@ export class Router<
 				}
 			});
 
-			return c.body((contentType?.match(/json|javascript/) ? JSON.stringify(body) : body) as any, statusCode as StatusCode);
+			return c.body(contentType?.match(/json|javascript/) ? JSON.stringify(body) : body, statusCode as StatusCode);
 		});
 		this.registerTypedRoutes(method, subpath, options);
 		return this;
 	}
 
-	protected convertActionToHandler(action: TActionCallback): (c: Context) => Promise<ResponseSchema<TypedOptions>> {
+	protected convertActionToHandler(action: TActionCallback, _logger: Logger): (c: Context) => Promise<ResponseSchema<TypedOptions>> {
 		// Default implementation simply passes through the action
 		// Subclasses can override this to provide custom handling
 		return action as (c: Context) => Promise<ResponseSchema<TypedOptions>>;
@@ -408,32 +343,33 @@ export class Router<
 
 	use(innerRouter: unknown): any {
 		if (innerRouter instanceof Router) {
-			this.typedRoutes = {
-				...this.typedRoutes,
-				...Object.fromEntries(Object.entries(innerRouter.typedRoutes).map(([path, routes]) => [`${this.base}${path}`, routes])),
-			};
+			for (const [path, routes] of Object.entries(innerRouter.typedRoutes)) {
+				const documentedPath = toOpenAPIPath(`${this.base}${path}`);
+
+				// merged per path: normalizing the keys can bring two distinct paths onto the same one, and
+				// replacing the map would drop the methods the other router documented
+				this.typedRoutes[documentedPath] = { ...this.typedRoutes[documentedPath], ...routes };
+			}
+			for (const [path, schemas] of Object.entries(innerRouter.querySchemas)) {
+				const documentedPath = toOpenAPIPath(`${this.base}${path}`);
+				this.querySchemas[documentedPath] = { ...this.querySchemas[documentedPath], ...schemas };
+			}
 
 			this.innerRouter.route(innerRouter.base, innerRouter.innerRouter);
 		}
 		if (typeof innerRouter === 'function') {
 			this.innerRouter.use(innerRouter as any);
 		}
-		return this as any;
+		return this;
 	}
 
-	get router(): express.Router {
-		// eslint-disable-next-line new-cap
-		const router = express.Router();
-		const hono = new Hono();
-		router.use(
-			this.base,
-			honoAdapterForExpress(
-				hono.route(this.base, this.innerRouter).options('*', (c) => {
-					return c.body('OK');
-				}),
-			),
-		);
-		return router;
+	/**
+	 * An app answering every request under the router's base, with the routes the router has when it is called.
+	 */
+	toHono(): Hono {
+		return new Hono().route(this.base, this.innerRouter).options(`${this.base}/*`, (c) => {
+			return c.body('OK');
+		});
 	}
 
 	getHonoRouter(): InnerRouter {

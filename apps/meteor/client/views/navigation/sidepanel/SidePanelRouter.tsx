@@ -1,9 +1,10 @@
-import SidePanelAll from './tabs/SidePanelAll';
 import { useRoomsListContext, useSidePanelFilter } from '../contexts/RoomsNavigationContext';
 import SidePanelInProgress from './omnichannel/tabs/SidePanelInProgress';
-import SidePanelQueue from './omnichannel/tabs/SidePanelQueue';
 import SidePanelOnHold from './omnichannel/tabs/SidepanelOnHold';
+import SidePanelQueue from './omnichannel/tabs/SidePanelQueue';
+import SidePanelAll from './tabs/SidePanelAll';
 import SidePanelDiscussions from './tabs/SidePanelDiscussions';
+import SidePanelDrafts from './tabs/SidePanelDrafts';
 import SidePanelFavorites from './tabs/SidePanelFavorites';
 import SidePanelRooms from './tabs/SidePanelRooms';
 
@@ -18,6 +19,8 @@ const SidePanelRouter = () => {
 			return <SidePanelFavorites />;
 		case 'discussions':
 			return <SidePanelDiscussions />;
+		case 'drafts':
+			return <SidePanelDrafts />;
 		case 'teams':
 		case 'channels':
 		case 'directMessages':

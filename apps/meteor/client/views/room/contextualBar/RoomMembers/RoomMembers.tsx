@@ -1,6 +1,6 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import type { SelectOption } from '@rocket.chat/fuselage';
-import { Box, Icon, TextInput, Select, Throbber, ButtonGroup, Button, Callout } from '@rocket.chat/fuselage';
+import { Select, ButtonGroup, Button, Callout, Stack } from '@rocket.chat/fuselage';
 import { useAutoFocus, useDebouncedCallback } from '@rocket.chat/fuselage-hooks';
 import {
 	VirtualizedScrollbars,
@@ -11,27 +11,35 @@ import {
 	ContextualbarContent,
 	ContextualbarFooter,
 	ContextualbarEmptyContent,
+	ContextualbarSkeletonContent,
 	ContextualbarSection,
 	ContextualbarDialog,
 } from '@rocket.chat/ui-client';
-import { useTranslation, useSetting } from '@rocket.chat/ui-contexts';
-import type { ReactElement, FormEventHandler, ComponentProps, MouseEvent, ElementType } from 'react';
-import { useMemo } from 'react';
+import { useSetting } from '@rocket.chat/ui-contexts';
+import type { ChangeEventHandler, ComponentProps, MouseEvent, ElementType } from 'react';
+import { useId, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { GroupedVirtuoso } from 'react-virtuoso';
 
-import { MembersListDivider } from './MembersListDivider';
-import RoomMembersRow from './RoomMembersRow';
+import ContextualbarListSummary from '../../../../components/ContextualbarListSummary';
+import { FilterBar, FilterBarFilters, FilterBarSearch } from '../../../../components/FilterBar';
 import InfiniteListAnchor from '../../../../components/InfiniteListAnchor';
+import ListViewport from '../../../../components/ListViewport';
+import ResultsLiveRegion from '../../../../components/ResultsLiveRegion';
 import type { RoomMember } from '../../../hooks/useMembersList';
+import { MembersListGroupHeader } from './MembersListGroupHeader';
+import RoomMembersListWrapper from './RoomMembersListWrapper';
+import RoomMembersRow from './RoomMembersRow';
 
-type RoomMembersProps = {
+export type RoomMembersProps = {
 	rid: IRoom['_id'];
 	isTeam?: boolean;
 	isDirect?: boolean;
-	loading: boolean;
+	isPending: boolean;
+	isSuccess: boolean;
 	text: string;
 	type: string;
-	setText: FormEventHandler<HTMLInputElement>;
+	setText: ChangeEventHandler<HTMLInputElement>;
 	setType: (type: 'online' | 'all') => void;
 	members: RoomMember[];
 	total: number;
@@ -44,10 +52,12 @@ type RoomMembersProps = {
 	renderRow?: ElementType<ComponentProps<typeof RoomMembersRow>>;
 	reload: () => void;
 	isABACRoom?: boolean;
+	isAbacLocked?: boolean;
 };
 
 const RoomMembers = ({
-	loading,
+	isPending,
+	isSuccess,
 	members = [],
 	text,
 	type = 'online',
@@ -66,8 +76,10 @@ const RoomMembers = ({
 	isDirect,
 	reload,
 	isABACRoom = false,
-}: RoomMembersProps): ReactElement => {
-	const t = useTranslation();
+	isAbacLocked = false,
+}: RoomMembersProps) => {
+	const { t } = useTranslation();
+	const membersListId = useId();
 	const inputRef = useAutoFocus<HTMLInputElement>(true);
 	const itemData = useMemo(() => ({ onClickView, rid }), [onClickView, rid]);
 
@@ -112,22 +124,22 @@ const RoomMembers = ({
 
 		if (owners.length > 0) {
 			counts.push(owners.length);
-			titles.push(<MembersListDivider title='Owners' count={owners.length} />);
+			titles.push(<MembersListGroupHeader title='Owners' count={owners.length} isFirst={titles.length === 0} />);
 		}
 
 		if (leaders.length > 0) {
 			counts.push(leaders.length);
-			titles.push(<MembersListDivider title='Leaders' count={leaders.length} />);
+			titles.push(<MembersListGroupHeader title='Leaders' count={leaders.length} isFirst={titles.length === 0} />);
 		}
 
 		if (moderators.length > 0) {
 			counts.push(moderators.length);
-			titles.push(<MembersListDivider title='Moderators' count={moderators.length} />);
+			titles.push(<MembersListGroupHeader title='Moderators' count={moderators.length} isFirst={titles.length === 0} />);
 		}
 
 		if (normalMembers.length > 0) {
 			counts.push(normalMembers.length);
-			titles.push(<MembersListDivider title='Members' count={normalMembers.length} />);
+			titles.push(<MembersListGroupHeader title='Members' count={normalMembers.length} isFirst={titles.length === 0} />);
 		}
 
 		return { counts, titles };
@@ -141,82 +153,90 @@ const RoomMembers = ({
 				{onClickClose && <ContextualbarClose onClick={onClickClose} />}
 			</ContextualbarHeader>
 			<ContextualbarSection>
-				<TextInput
-					placeholder={t('Search_by_username')}
-					value={text}
-					ref={inputRef}
-					onChange={setText}
-					addon={<Icon name='magnifier' size='x20' />}
-				/>
-				<Box w='x144' mis={8}>
-					<Select onChange={(value): void => setType(value as 'online' | 'all')} value={type} options={options} />
-				</Box>
+				<FilterBar compact>
+					<FilterBarSearch
+						placeholder={t('Search_by_username')}
+						aria-label={t('Search_by_username')}
+						aria-controls={isSuccess ? membersListId : undefined}
+						value={text}
+						ref={inputRef}
+						onChange={setText}
+					/>
+					<FilterBarFilters>
+						<Select
+							aria-label={t('Status')}
+							options={options}
+							value={type}
+							onChange={(value): void => setType(value as 'online' | 'all')}
+						/>
+					</FilterBarFilters>
+				</FilterBar>
 			</ContextualbarSection>
-			<ContextualbarContent p={0} pb={12}>
-				{loading && (
-					<Box pi={24} pb={12}>
-						<Throbber size='x12' />
-					</Box>
-				)}
-
+			<ContextualbarContent flush spaced={!isPending}>
+				<ResultsLiveRegion shouldAnnounce={isSuccess} itemCount={members.length} />
+				{isPending && <ContextualbarSkeletonContent />}
 				{error && (
-					<Box pi={24} pb={12}>
-						<Callout type='danger'>{error.message}</Callout>
-					</Box>
+					<ContextualbarEmptyContent
+						icon='circle-exclamation'
+						iconVariation='danger'
+						title={t('Something_went_wrong')}
+						subtitle={error.message}
+					/>
 				)}
-
-				{!loading && members.length <= 0 && <ContextualbarEmptyContent title={t('No_members_found')} />}
-
-				{!loading && members.length > 0 && (
+				{isSuccess && (
 					<>
-						<Box pi={24} pb={12}>
-							<Box is='span' color='hint' fontScale='p2'>
-								{t('Showing_current_of_total', { current: members.length, total })}
-							</Box>
-						</Box>
-
-						<Box w='full' h='full' overflow='hidden' flexShrink={1}>
-							<VirtualizedScrollbars>
-								<GroupedVirtuoso
-									style={{
-										height: '100%',
-										width: '100%',
-									}}
-									overscan={50}
-									groupCounts={counts}
-									groupContent={(index): ReactElement => titles[index]}
-									// eslint-disable-next-line react/no-multi-comp
-									components={{ Footer: () => <InfiniteListAnchor loadMore={loadMoreMembers} /> }}
-									itemContent={(index): ReactElement => (
-										<RowComponent useRealName={useRealName} data={itemData} user={members[index]} index={index} reload={reload} />
-									)}
-								/>
-							</VirtualizedScrollbars>
-						</Box>
+						{members.length > 0 && (
+							<ContextualbarListSummary>{t('Showing_current_of_total', { current: members.length, total })}</ContextualbarListSummary>
+						)}
+						<ListViewport id={membersListId}>
+							{members.length <= 0 && <ContextualbarEmptyContent title={t('No_members_found')} />}
+							{members.length > 0 && (
+								<VirtualizedScrollbars>
+									<GroupedVirtuoso
+										style={{
+											height: '100%',
+											width: '100%',
+										}}
+										overscan={50}
+										groupCounts={counts}
+										groupContent={(index) => titles[index]}
+										components={{
+											Footer: () => <InfiniteListAnchor loadMore={loadMoreMembers} />,
+											List: RoomMembersListWrapper,
+										}}
+										itemContent={(index) => (
+											<RowComponent useRealName={useRealName} data={itemData} user={members[index]} index={index} reload={reload} />
+										)}
+									/>
+								</VirtualizedScrollbars>
+							)}
+						</ListViewport>
 					</>
 				)}
 			</ContextualbarContent>
 			{!isDirect && (onClickInvite || onClickAdd) && (
 				<ContextualbarFooter>
-					<ButtonGroup stretch>
-						{onClickInvite && (
-							<Button
-								icon='link'
-								onClick={onClickInvite}
-								width='50%'
-								disabled={isABACRoom}
-								title={isABACRoom ? t('Not_available_for_ABAC_enabled_rooms') : undefined}
-								aria-label={t('Invite_Link')}
-							>
-								{t('Invite_Link')}
-							</Button>
-						)}
-						{onClickAdd && (
-							<Button icon='user-plus' onClick={onClickAdd} width='50%' primary>
-								{t('Add')}
-							</Button>
-						)}
-					</ButtonGroup>
+					<Stack gap={16}>
+						{isAbacLocked && <Callout type='danger'>{t('ABAC_Cannot_add_members_to_locked_room')}</Callout>}
+						<ButtonGroup stretch='equal'>
+							{onClickInvite && (
+								<Button
+									icon='link'
+									onClick={onClickInvite}
+									disabled={isABACRoom || isAbacLocked}
+									title={isABACRoom ? t('Not_available_for_ABAC_enabled_rooms') : undefined}
+									aria-label={t('Invite_Link')}
+								>
+									{t('Invite_Link')}
+								</Button>
+							)}
+							{onClickAdd && (
+								<Button icon='user-plus' onClick={onClickAdd} variant='primary' disabled={isAbacLocked}>
+									{t('Add')}
+								</Button>
+							)}
+						</ButtonGroup>
+					</Stack>
 				</ContextualbarFooter>
 			)}
 		</ContextualbarDialog>

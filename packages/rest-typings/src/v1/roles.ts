@@ -1,7 +1,8 @@
 import type { RocketChatRecordDeleted, IRole, IUserInRole } from '@rocket.chat/core-typings';
 
-import { ajv } from './Ajv';
 import type { PaginatedRequest } from '../helpers/PaginatedRequest';
+import { ajv, ajvQuery } from './Ajv';
+import { paginationQueryProperties } from './pagination';
 
 type RoleDeleteProps = { roleId: IRole['_id'] };
 
@@ -90,19 +91,8 @@ const RolesGetUsersInRolePropsSchema = {
 		role: {
 			type: 'string',
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
-			type: 'string',
-			nullable: true,
-		},
-		query: {
 			type: 'string',
 			nullable: true,
 		},
@@ -111,16 +101,19 @@ const RolesGetUsersInRolePropsSchema = {
 	additionalProperties: false,
 };
 
-export const isRolesGetUsersInRoleProps = ajv.compile<RolesGetUsersInRoleProps>(RolesGetUsersInRolePropsSchema);
+export const isRolesGetUsersInRoleProps = ajvQuery.compile<RolesGetUsersInRoleProps>(RolesGetUsersInRolePropsSchema);
 
 type RoleSyncProps = {
 	updatedSince?: string;
 };
 
+// Public mirror of the implementation-derived routes (apps/meteor/server/api/v1/roles.ts,
+// `ExtractRoutesFromAPI<typeof rolesRoutes>`). Kept identical so the two declarations merge
+// without TS2320, and so SDK/external consumers that don't compile apps/meteor keep these routes.
 export type RolesEndpoints = {
 	'/v1/roles.list': {
-		GET: () => {
-			roles: IRole[];
+		GET: (params?: never) => {
+			roles: Omit<IRole, '_updatedAt'>[];
 		};
 	};
 	'/v1/roles.sync': {
@@ -146,11 +139,11 @@ export type RolesEndpoints = {
 	};
 
 	'/v1/roles.delete': {
-		POST: (prop: RoleDeleteProps) => void;
+		POST: (params: RoleDeleteProps) => void;
 	};
 
 	'/v1/roles.removeUserFromRole': {
-		POST: (props: RoleRemoveUserFromRoleProps) => {
+		POST: (params: RoleRemoveUserFromRoleProps) => {
 			role: IRole;
 		};
 	};

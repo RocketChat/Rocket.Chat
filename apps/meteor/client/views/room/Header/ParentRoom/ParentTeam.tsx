@@ -3,14 +3,13 @@ import { TeamType } from '@rocket.chat/core-typings';
 import { useUserId } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import ParentRoomButton from './ParentRoomButton';
 import { useTeamInfoQuery } from '../../../../hooks/useTeamInfoQuery';
-import { goToRoomById } from '../../../../lib/utils/goToRoomById';
+import { isForbiddenError } from '../../../../lib/utils/isForbiddenError';
+import { useGoToRoom } from '../../hooks/useGoToRoom';
 import { useUserTeamsQuery } from '../../hooks/useUserTeamsQuery';
+import ParentRoomButton from './ParentRoomButton';
 
-type APIErrorResult = { success: boolean; error: string };
-
-type ParentTeamProps = {
+export type ParentTeamProps = {
 	room: IRoom;
 };
 
@@ -32,7 +31,7 @@ const ParentTeam = ({ room }: ParentTeamProps) => {
 		data: teamInfo,
 		isLoading: teamInfoLoading,
 		isError: teamInfoError,
-	} = useTeamInfoQuery(teamId, { retry: (_, error) => (error as unknown as APIErrorResult)?.error !== 'unauthorized' });
+	} = useTeamInfoQuery(teamId, { retry: (_, error) => !isForbiddenError(error) });
 
 	const { data: userTeams, isLoading: userTeamsLoading } = useUserTeamsQuery(userId);
 
@@ -40,13 +39,15 @@ const ParentTeam = ({ room }: ParentTeamProps) => {
 	const isPublicTeam = teamInfo?.type === TeamType.PUBLIC;
 	const shouldDisplayTeam = isPublicTeam || userBelongsToTeam;
 
+	const goToRoom = useGoToRoom();
+
 	const redirectToMainRoom = (): void => {
 		const rid = teamInfo?.roomId;
 		if (!rid) {
 			return;
 		}
 
-		goToRoomById(rid);
+		goToRoom(rid);
 	};
 
 	if (teamInfoError || !shouldDisplayTeam) {

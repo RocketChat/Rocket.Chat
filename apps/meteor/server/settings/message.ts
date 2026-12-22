@@ -1,5 +1,6 @@
-import { MessageTypesValues } from '../../app/lib/lib/MessageTypes';
-import { settingsRegistry } from '../../app/settings/server';
+import { settingsRegistry } from '.';
+import { MessageTypesValues } from '../../lib/MessageTypes';
+import { validCron } from './functions/validationRuleBuilders';
 
 export const createMessageSettings = () =>
 	settingsRegistry.addGroup('Message', async function () {
@@ -65,6 +66,49 @@ export const createMessageSettings = () =>
 				public: true,
 				enableQuery: { _id: 'Message_Read_Receipt_Enabled', value: true },
 			});
+			await this.add('Message_Read_Receipt_Archive_Enabled', false, {
+				type: 'boolean',
+				enterprise: true,
+				invalidValue: false,
+				modules: ['message-read-receipt'],
+				i18nDescription: 'Message_Read_Receipt_Archive_Enabled_Description',
+				alert: 'Message_Read_Receipt_Archive_Enabled_Alert',
+				enableQuery: { _id: 'Message_Read_Receipt_Store_Users', value: true },
+			});
+			await this.add('Message_Read_Receipt_Archive_Retention_Days', 30, {
+				type: 'int',
+				enterprise: true,
+				invalidValue: 30,
+				modules: ['message-read-receipt'],
+				i18nDescription: 'Message_Read_Receipt_Archive_Retention_Days_Description',
+				enableQuery: [
+					{ _id: 'Message_Read_Receipt_Store_Users', value: true },
+					{ _id: 'Message_Read_Receipt_Archive_Enabled', value: true },
+				],
+			});
+			await this.add('Message_Read_Receipt_Archive_Cron', '0 2 * * *', {
+				type: 'string',
+				validation: [validCron()],
+				enterprise: true,
+				invalidValue: '0 2 * * *',
+				modules: ['message-read-receipt'],
+				i18nDescription: 'Message_Read_Receipt_Archive_Cron_Description',
+				enableQuery: [
+					{ _id: 'Message_Read_Receipt_Store_Users', value: true },
+					{ _id: 'Message_Read_Receipt_Archive_Enabled', value: true },
+				],
+			});
+			await this.add('Message_Read_Receipt_Archive_Batch_Size', 10000, {
+				type: 'int',
+				enterprise: true,
+				invalidValue: 10000,
+				modules: ['message-read-receipt'],
+				i18nDescription: 'Message_Read_Receipt_Archive_Batch_Size_Description',
+				enableQuery: [
+					{ _id: 'Message_Read_Receipt_Store_Users', value: true },
+					{ _id: 'Message_Read_Receipt_Archive_Enabled', value: true },
+				],
+			});
 		});
 		await this.add('Message_CustomDomain_AutoLink', '', {
 			type: 'string',
@@ -98,6 +142,7 @@ export const createMessageSettings = () =>
 		});
 		await this.add('Message_AlwaysSearchRegExp', false, {
 			type: 'boolean',
+			public: true,
 		});
 		await this.add('Message_ShowDeletedStatus', false, {
 			type: 'boolean',
@@ -274,6 +319,10 @@ export const createMessageSettings = () =>
 					key: 'microsoft-translate',
 					i18nLabel: 'AutoTranslate_Microsoft',
 				},
+				{
+					key: 'libre-translate',
+					i18nLabel: 'AutoTranslate_LibreTranslate',
+				},
 			],
 			enableQuery: [{ _id: 'AutoTranslate_Enabled', value: true }],
 			i18nLabel: 'AutoTranslate_ServiceProvider',
@@ -333,6 +382,44 @@ export const createMessageSettings = () =>
 				},
 			],
 		});
+
+		await this.add('AutoTranslate_LibreTranslateAPIURL', '', {
+			type: 'string',
+			group: 'Message',
+			section: 'AutoTranslate_LibreTranslate',
+			public: false,
+			i18nLabel: 'AutoTranslate_LibreTranslate_API_URL',
+			enableQuery: [
+				{
+					_id: 'AutoTranslate_Enabled',
+					value: true,
+				},
+				{
+					_id: 'AutoTranslate_ServiceProvider',
+					value: 'libre-translate',
+				},
+			],
+		});
+
+		await this.add('AutoTranslate_LibreTranslateAPIKey', '', {
+			type: 'string',
+			group: 'Message',
+			section: 'AutoTranslate_LibreTranslate',
+			public: false,
+			secret: true,
+			i18nLabel: 'AutoTranslate_APIKey',
+			enableQuery: [
+				{
+					_id: 'AutoTranslate_Enabled',
+					value: true,
+				},
+				{
+					_id: 'AutoTranslate_ServiceProvider',
+					value: 'libre-translate',
+				},
+			],
+		});
+
 		await this.add('HexColorPreview_Enabled', true, {
 			type: 'boolean',
 			i18nLabel: 'Enabled',

@@ -2,61 +2,62 @@ import type { Keys as IconNames } from '@rocket.chat/icons';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { getPeerDisplayName } from '../components/PeerInfo/usePeerDisplayName';
 import type { PeerInfo } from '../context';
-import { useMediaCallExternalContext } from '../context';
+import { usePeekMediaSessionPeerInfo } from '../context/usePeekMediaSessionPeerInfo';
+import { usePeekMediaSessionState } from '../context/usePeekMediaSessionState';
+import { useWidgetExternalControls } from '../context/useWidgetExternalControls';
 
 export const useMediaCallAction = (
 	callee?: PeerInfo,
 ): { title: string; icon: IconNames; action: (callee?: PeerInfo) => void } | undefined => {
 	const { t } = useTranslation();
 
-	const { state, onToggleWidget, onEndCall, peerInfo } = useMediaCallExternalContext();
+	const { toggleWidget, endCall } = useWidgetExternalControls();
+	const state = usePeekMediaSessionState();
+	const peerInfo = usePeekMediaSessionPeerInfo();
 
 	return useMemo(() => {
-		if (state === 'unauthorized') {
+		if (state === 'unavailable') {
 			return undefined;
 		}
 
-		const getDisplayName = (peerInfo: { displayName?: string; number?: string }) => {
-			return 'displayName' in peerInfo ? peerInfo?.displayName : peerInfo?.number;
-		};
-
 		if (state === 'ongoing' && peerInfo) {
 			return {
-				title: t('Voice_call__user__hangup', { user: getDisplayName(peerInfo) }),
+				title: t('Voice_call__user__hangup', { user: getPeerDisplayName(t, peerInfo) }),
 				icon: 'phone-off',
-				action: () => onEndCall(),
+				action: () => endCall(),
 			};
 		}
 
 		if (state === 'calling' && peerInfo) {
 			return {
-				title: t('Voice_call__user__cancel', { user: getDisplayName(peerInfo) }),
+				title: t('Voice_call__user__cancel', { user: getPeerDisplayName(t, peerInfo) }),
 				icon: 'phone-off',
-				action: () => onEndCall(),
+				action: () => endCall(),
 			};
 		}
 
 		if (state === 'ringing' && peerInfo) {
 			return {
-				title: t('Voice_call__user__reject', { user: getDisplayName(peerInfo) }),
+				title: t('Voice_call__user__reject', { user: getPeerDisplayName(t, peerInfo) }),
 				icon: 'phone-off',
-				action: () => onEndCall(),
+				action: () => endCall(),
 			};
 		}
 
 		if (callee) {
 			return {
-				title: t('Voice_call__user_', { user: getDisplayName(callee) }),
+				title: t('Voice_call__user_', { user: getPeerDisplayName(t, callee) }),
 				icon: 'phone',
-				action: () => onToggleWidget(callee),
+				action: () => toggleWidget(callee),
 			};
 		}
 
 		return {
 			title: t('New_voice_call'),
-			icon: 'dialpad',
-			action: () => onToggleWidget(),
+			icon: 'dialpad' as const,
+			action: () => toggleWidget(undefined),
 		};
-	}, [state, peerInfo, callee, t, onEndCall, onToggleWidget]);
+	}, [state, t, peerInfo, callee, toggleWidget, endCall]);
 };

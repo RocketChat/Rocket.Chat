@@ -3,9 +3,15 @@ import { isDirectMessageRoom, isE2EEMessage, isMultipleDirectMessageRoom, isVide
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import type { TFunction } from 'i18next';
 
+import { getSubscriptionDraft } from '../getSubscriptionDraft';
 import { normalizeMessagePreview } from './normalizeMessagePreview';
 
 export const getMessagePreview = (room: SubscriptionWithRoom, lastMessage: IMessage | undefined, t: TFunction): string | undefined => {
+	const draft = getSubscriptionDraft(room);
+	if (draft) {
+		return `${t('Draft')}: ${draft}`;
+	}
+
 	if (!lastMessage) {
 		return t('No_messages_yet');
 	}

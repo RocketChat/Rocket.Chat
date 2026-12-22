@@ -1,7 +1,8 @@
 import type { IAuditServerActor } from '@rocket.chat/core-typings';
 
 import type { PaginatedRequest } from '../../helpers/PaginatedRequest';
-import { ajv } from '../Ajv';
+import { ajvQuery } from '../Ajv';
+import { paginationQueryProperties } from '../pagination';
 
 export type ServerEventsAuditSettingsParamsGET = PaginatedRequest<{
 	start?: string;
@@ -17,14 +18,7 @@ const ServerEventsAuditSettingsParamsGetSchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		start: {
 			type: 'string',
 			nullable: true,
@@ -71,4 +65,6 @@ const ServerEventsAuditSettingsParamsGetSchema = {
 	additionalProperties: false,
 };
 
-export const isServerEventsAuditSettingsProps = ajv.compile<ServerEventsAuditSettingsParamsGET>(ServerEventsAuditSettingsParamsGetSchema);
+export const isServerEventsAuditSettingsProps = ajvQuery.compile<ServerEventsAuditSettingsParamsGET>(
+	ServerEventsAuditSettingsParamsGetSchema,
+);

@@ -2,8 +2,8 @@ import type { ILivechatDepartment } from '@rocket.chat/core-typings';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 
+import { FormSkeleton } from '../components/layout/FormSkeleton';
 import CloseChatModal from './CloseChatModal';
-import { FormSkeleton } from '../components/FormSkeleton';
 
 const CloseChatModalData = ({
 	departmentId,

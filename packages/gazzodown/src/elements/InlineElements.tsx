@@ -1,7 +1,12 @@
 import type * as MessageParser from '@rocket.chat/message-parser';
-import type { ReactElement } from 'react';
 import { lazy } from 'react';
 
+import CodeElement from '../code/CodeElement';
+import ColorElement from '../colors/ColorElement';
+import EmojiElement from '../emoji/EmojiElement';
+import KatexErrorBoundary from '../katex/KatexErrorBoundary';
+import ChannelMentionElement from '../mentions/ChannelMentionElement';
+import UserMentionElement from '../mentions/UserMentionElement';
 import BoldSpan from './BoldSpan';
 import ImageElement from './ImageElement';
 import ItalicSpan from './ItalicSpan';
@@ -10,20 +15,14 @@ import PlainSpan from './PlainSpan';
 import SpoilerSpan from './SpoilerSpan';
 import StrikeSpan from './StrikeSpan';
 import Timestamp from './Timestamp';
-import CodeElement from '../code/CodeElement';
-import ColorElement from '../colors/ColorElement';
-import EmojiElement from '../emoji/EmojiElement';
-import KatexErrorBoundary from '../katex/KatexErrorBoundary';
-import ChannelMentionElement from '../mentions/ChannelMentionElement';
-import UserMentionElement from '../mentions/UserMentionElement';
 
 const KatexElement = lazy(() => import('../katex/KatexElement'));
 
-type InlineElementsProps = {
+export type InlineElementsProps = {
 	children: (MessageParser.Inlines | { fallback: MessageParser.Plain; type: undefined })[];
 };
 
-const InlineElements = ({ children }: InlineElementsProps): ReactElement => (
+const InlineElements = ({ children }: InlineElementsProps) => (
 	<>
 		{children.map((child, index) => {
 			switch (child.type) {

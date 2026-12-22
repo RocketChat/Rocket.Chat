@@ -1,21 +1,16 @@
-import { ajv } from '../Ajv';
+import { ajvQuery } from '../Ajv';
 
-export type GroupsOnlineProps = { _id?: string; query?: Record<string, any> };
+export type GroupsOnlineProps = { _id: string };
 
 const groupsOnlinePropsSchema = {
 	type: 'object',
 	properties: {
 		_id: {
 			type: 'string',
-			nullable: true,
-		},
-		query: {
-			type: 'string',
-			nullable: true,
 		},
 	},
-	required: [],
+	required: ['_id'],
 	additionalProperties: false,
 };
 
-export const isGroupsOnlineProps = ajv.compile<GroupsOnlineProps>(groupsOnlinePropsSchema);
+export const isGroupsOnlineProps = ajvQuery.compile<GroupsOnlineProps>(groupsOnlinePropsSchema);

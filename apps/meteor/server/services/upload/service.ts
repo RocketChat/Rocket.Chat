@@ -1,24 +1,31 @@
-import fs from 'fs';
-import type Stream from 'stream';
+import fs from 'node:fs';
+import type Stream from 'node:stream';
 
 import type { IUploadDetails } from '@rocket.chat/apps-engine/definition/uploads/IUploadDetails';
-import { ServiceClassInternal } from '@rocket.chat/core-services';
-import type { ISendFileLivechatMessageParams, ISendFileMessageParams, IUploadFileParams, IUploadService } from '@rocket.chat/core-services';
-import type { IUpload, IUser, FilesAndAttachments, IMessage } from '@rocket.chat/core-typings';
+import { api, ServiceClassInternal } from '@rocket.chat/core-services';
+import type {
+	IInsertContactAvatarParams,
+	ISendFileLivechatMessageParams,
+	ISendFileMessageParams,
+	IUploadFileParams,
+	IUploadService,
+} from '@rocket.chat/core-services';
+import type { IAvatar, IUpload, IUser, FilesAndAttachments, IMessage, AtLeast } from '@rocket.chat/core-typings';
 import { isFileAttachment } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
-import { Uploads } from '@rocket.chat/models';
+import { Uploads, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import sharp from 'sharp';
 
-import { canAccessRoomIdAsync } from '../../../app/authorization/server/functions/canAccessRoom';
-import { canDeleteMessageAsync } from '../../../app/authorization/server/functions/canDeleteMessage';
-import { FileUpload } from '../../../app/file-upload/server';
-import { parseFileIntoMessageAttachments, sendFileMessage } from '../../../app/file-upload/server/methods/sendFileMessage';
-import { updateMessage } from '../../../app/lib/server/functions/updateMessage';
-import { sendFileLivechatMessage } from '../../../app/livechat/server/methods/sendFileLivechatMessage';
 import { NOTIFICATION_ATTACHMENT_COLOR } from '../../../lib/constants';
+import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
+import { canDeleteMessageAsync } from '../../lib/authorization/canDeleteMessage';
 import { i18n } from '../../lib/i18n';
+import { FileUpload } from '../../lib/media/file-upload';
+import { updateMessage } from '../../lib/messages/updateMessage';
+import { setUserAvatar } from '../../lib/users/setUserAvatar';
+import { parseFileIntoMessageAttachments, sendFileMessage } from '../../meteor-methods/messages/sendFileMessage';
+import { sendFileLivechatMessage } from '../../meteor-methods/omnichannel/sendFileLivechatMessage';
 import { UploadFS } from '../../ufs';
 
 const logger = new Logger('UploadService');
@@ -26,16 +33,16 @@ const logger = new Logger('UploadService');
 export class UploadService extends ServiceClassInternal implements IUploadService {
 	protected name = 'upload';
 
-	async uploadFile({ buffer, details }: IUploadFileParams): Promise<IUpload> {
+	async uploadFile({ buffer, details, federation }: IUploadFileParams): Promise<IUpload> {
 		const fileStore = FileUpload.getStore('Uploads');
-		return fileStore.insert(details, buffer);
+		return fileStore.insert({ ...details, ...(federation && { federation }) }, buffer);
 	}
 
 	async sendFileMessage({ roomId, file, userId, message }: ISendFileMessageParams): Promise<boolean | undefined> {
 		return sendFileMessage(userId, { roomId, file, msgData: message });
 	}
 
-	async sendFileLivechatMessage({ roomId, visitorToken, file, message }: ISendFileLivechatMessageParams): Promise<boolean> {
+	async sendFileLivechatMessage({ roomId, visitorToken, file, message }: ISendFileLivechatMessageParams) {
 		return sendFileLivechatMessage({ roomId, visitorToken, file, msgData: message });
 	}
 
@@ -56,7 +63,11 @@ export class UploadService extends ServiceClassInternal implements IUploadServic
 		return parseFileIntoMessageAttachments(file, roomId, user);
 	}
 
-	async canDeleteFile(user: IUser, file: IUpload, msg: IMessage | null): Promise<boolean> {
+	async canDeleteFile(
+		user: Pick<IUser, '_id' | 'username'>,
+		file: Pick<IUpload, '_id' | 'userId' | 'rid' | 'expiresAt' | 'uploadedAt'>,
+		msg: IMessage | null,
+	): Promise<boolean> {
 		if (msg) {
 			return canDeleteMessageAsync(user, msg);
 		}
@@ -100,7 +111,7 @@ export class UploadService extends ServiceClassInternal implements IUploadServic
 		// The main file is already deleted; From here forward we'll return a success response even if some sub-process fails
 		const deletedFiles: IUpload['_id'][] = [fileId];
 		// Delete them one by one as the store may include requests to external services
-		for await (const id of additionalFiles) {
+		for (const id of additionalFiles) {
 			try {
 				await store.deleteById(id);
 				deletedFiles.push(id);
@@ -180,8 +191,12 @@ export class UploadService extends ServiceClassInternal implements IUploadServic
 		const writeStream = fs.createWriteStream(tempFilePath);
 		streamParam.pipe(writeStream);
 
-		const cleanup = (err: unknown) => {
-			fs.promises.unlink(tempFilePath).catch(() => undefined);
+		const writeStreamClosed = () =>
+			writeStream.closed ? Promise.resolve() : new Promise<void>((resolve) => writeStream.once('close', () => resolve()));
+
+		const cleanup = async (err: unknown) => {
+			await writeStreamClosed();
+			await fs.promises.unlink(tempFilePath).catch(() => undefined);
 			resolver.reject(err);
 		};
 
@@ -198,13 +213,35 @@ export class UploadService extends ServiceClassInternal implements IUploadServic
 				.catch(cleanup);
 		});
 
-		streamParam.on('error', async (err) => {
+		streamParam.on('error', (err) => {
 			writeStream.destroy();
-			cleanup(err);
+			void cleanup(err);
 		});
 
-		writeStream.on('error', cleanup);
+		writeStream.on('error', (err) => void cleanup(err));
 
 		return resolver.promise;
+	}
+
+	async setUserAvatar(user: Pick<IUser, '_id' | 'username'>, buffer: Buffer, contentType: string, service: 'rest'): Promise<void> {
+		return setUserAvatar(user, buffer, contentType, service);
+	}
+
+	async resetUserAvatar(user: AtLeast<IUser, '_id' | 'username'>): Promise<void> {
+		if (!user.username) {
+			throw new Error('Username is required to reset avatar');
+		}
+
+		await FileUpload.getStore('Avatars').deleteByName(user.username);
+		await Users.unsetAvatarData(user._id);
+		void api.broadcast('user.avatarUpdate', { username: user.username, avatarETag: undefined });
+	}
+
+	async insertContactAvatar({ userId, contactId, contentType, buffer }: IInsertContactAvatarParams): Promise<IAvatar> {
+		return FileUpload.getStore('Avatars').insert({ userId, contactId, type: contentType, size: buffer.byteLength }, buffer);
+	}
+
+	async deleteContactAvatar({ _id, store }: Required<Pick<IAvatar, '_id' | 'store'>>): Promise<void> {
+		await FileUpload.getStoreByName(store).delete(_id);
 	}
 }

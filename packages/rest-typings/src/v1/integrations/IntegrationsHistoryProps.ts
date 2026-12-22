@@ -1,5 +1,6 @@
 import type { PaginatedRequest } from '../../helpers/PaginatedRequest';
-import { ajv } from '../Ajv';
+import { ajvQuery } from '../Ajv';
+import { paginationQueryProperties } from '../pagination';
 
 export type IntegrationsHistoryProps = PaginatedRequest<{ id: string }>;
 
@@ -7,13 +8,11 @@ const integrationsHistorySchema = {
 	type: 'object',
 	properties: {
 		id: { type: 'string', nullable: false, minLength: 1 },
-		offset: { type: 'number', nullable: true },
-		count: { type: 'number', nullable: true },
+		...paginationQueryProperties,
 		sort: { type: 'string', nullable: true },
-		query: { type: 'string', nullable: true },
 	},
 	required: ['id'],
 	additionalProperties: false,
 };
 
-export const isIntegrationsHistoryProps = ajv.compile<IntegrationsHistoryProps>(integrationsHistorySchema);
+export const isIntegrationsHistoryProps = ajvQuery.compile<IntegrationsHistoryProps>(integrationsHistorySchema);

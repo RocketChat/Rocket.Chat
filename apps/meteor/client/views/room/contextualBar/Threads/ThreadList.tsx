@@ -1,5 +1,5 @@
 import type { IMessage, IThreadMainMessage } from '@rocket.chat/core-typings';
-import { Box, Icon, TextInput, Select, Callout, Throbber } from '@rocket.chat/fuselage';
+import { Select } from '@rocket.chat/fuselage';
 import { useResizeObserver, useAutoFocus, useLocalStorage, useDebouncedValue } from '@rocket.chat/fuselage-hooks';
 import {
 	VirtualizedScrollbars,
@@ -9,24 +9,33 @@ import {
 	ContextualbarIcon,
 	ContextualbarTitle,
 	ContextualbarEmptyContent,
+	ContextualbarSkeletonContent,
 	ContextualbarSection,
 	ContextualbarDialog,
 } from '@rocket.chat/ui-client';
-import { useTranslation, useUserId, useRoomToolbox } from '@rocket.chat/ui-contexts';
-import type { FormEvent } from 'react';
-import { useMemo, useState, useCallback } from 'react';
+import { useUserId, useRoomToolbox } from '@rocket.chat/ui-contexts';
+import type { ChangeEvent } from 'react';
+import { useMemo, useState, useCallback, useId } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
-import ThreadListItem from './components/ThreadListItem';
-import { useThreadsList } from './hooks/useThreadsList';
+import { FilterBar, FilterBarFilters, FilterBarSearch } from '../../../../components/FilterBar';
+import ListViewport from '../../../../components/ListViewport';
+import ResultsLiveRegion from '../../../../components/ResultsLiveRegion';
+import { useMessageRowListNavigation } from '../../../../hooks/useMessageRowListNavigation';
 import { getErrorMessage } from '../../../../lib/errorHandling';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
 import { useGoToThread } from '../../hooks/useGoToThread';
+import ThreadListItem from './components/ThreadListItem';
+import { useThreadsList } from './hooks/useThreadsList';
 
 type ThreadType = 'all' | 'following' | 'unread';
 
+// TODO: Refactor this component to isolate the data from the visual
 const ThreadList = () => {
-	const t = useTranslation();
+	const { t } = useTranslation();
+	const threadListId = useId();
+	const threadListRef = useMessageRowListNavigation();
 
 	const { closeTab } = useRoomToolbox();
 
@@ -43,7 +52,7 @@ const ThreadList = () => {
 	const [searchText, setSearchText] = useState('');
 
 	const handleSearchTextChange = useCallback(
-		(event: FormEvent<HTMLInputElement>) => {
+		(event: ChangeEvent<HTMLInputElement>) => {
 			setSearchText(event.currentTarget.value);
 		},
 		[setSearchText],
@@ -124,57 +133,61 @@ const ThreadList = () => {
 				<ContextualbarClose onClick={handleTabBarCloseButtonClick} />
 			</ContextualbarHeader>
 			<ContextualbarSection>
-				<TextInput
-					placeholder={t('Search_Messages')}
-					addon={<Icon name='magnifier' size='x20' />}
-					ref={autoFocusRef}
-					value={searchText}
-					onChange={handleSearchTextChange}
-				/>
-				<Box w='x144' mis={8}>
-					<Select options={typeOptions} value={type} onChange={(value) => handleTypeChange(String(value))} />
-				</Box>
+				<FilterBar compact>
+					<FilterBarSearch
+						aria-label={t('Search_Messages')}
+						aria-controls={isSuccess ? threadListId : undefined}
+						placeholder={t('Search_Messages')}
+						ref={autoFocusRef}
+						value={searchText}
+						onChange={handleSearchTextChange}
+					/>
+					<FilterBarFilters>
+						<Select aria-label={t('Filter')} options={typeOptions} value={type} onChange={(value) => handleTypeChange(String(value))} />
+					</FilterBarFilters>
+				</FilterBar>
 			</ContextualbarSection>
-			<ContextualbarContent paddingInline={0}>
-				{isPending && (
-					<Box pi={24} pb={12}>
-						<Throbber size='x12' />
-					</Box>
-				)}
-
+			<ContextualbarContent flush ref={ref}>
+				<ResultsLiveRegion shouldAnnounce={isSuccess} itemCount={itemCount} />
+				{isPending && <ContextualbarSkeletonContent />}
 				{error && (
-					<Callout mi={24} type='danger'>
-						{getErrorMessage(error, t('Something_went_wrong'))}
-					</Callout>
+					<ContextualbarEmptyContent
+						icon='circle-exclamation'
+						iconVariation='danger'
+						title={t('Something_went_wrong')}
+						subtitle={getErrorMessage(error, t('Something_went_wrong'))}
+					/>
 				)}
-
-				{isSuccess && itemCount === 0 && <ContextualbarEmptyContent title={t('No_Threads')} />}
-
-				<Box flexGrow={1} flexShrink={1} overflow='hidden' display='flex' ref={ref}>
-					{!error && itemCount > 0 && items.length > 0 && (
-						<VirtualizedScrollbars>
-							<Virtuoso
-								style={{
-									height: blockSize,
-									width: inlineSize,
-								}}
-								totalCount={itemCount}
-								endReached={() => fetchNextPage()}
-								overscan={25}
-								data={items}
-								itemContent={(_index, data: IThreadMainMessage) => (
-									<ThreadListItem
-										thread={data}
-										unread={subscription?.tunread ?? []}
-										unreadUser={subscription?.tunreadUser ?? []}
-										unreadGroup={subscription?.tunreadGroup ?? []}
-										onClick={handleThreadClick}
-									/>
-								)}
-							/>
-						</VirtualizedScrollbars>
-					)}
-				</Box>
+				{isSuccess && (
+					<ListViewport id={threadListId} ref={threadListRef}>
+						{items.length === 0 && <ContextualbarEmptyContent title={t('No_Threads')} />}
+						{items.length > 0 && (
+							<VirtualizedScrollbars>
+								<Virtuoso
+									style={{
+										height: blockSize,
+										width: inlineSize,
+									}}
+									totalCount={itemCount}
+									endReached={() => fetchNextPage()}
+									overscan={25}
+									data={items}
+									itemContent={(_index, data: IThreadMainMessage) => (
+										<ThreadListItem
+											thread={data}
+											unread={subscription?.tunread ?? []}
+											unreadUser={subscription?.tunreadUser ?? []}
+											unreadGroup={subscription?.tunreadGroup ?? []}
+											hasDraft={Boolean(subscription?.threadDrafts?.[data._id])}
+											ignoredUser={Boolean(subscription?.ignored?.includes(data.u._id))}
+											onClick={handleThreadClick}
+										/>
+									)}
+								/>
+							</VirtualizedScrollbars>
+						)}
+					</ListViewport>
+				)}
 			</ContextualbarContent>
 		</ContextualbarDialog>
 	);

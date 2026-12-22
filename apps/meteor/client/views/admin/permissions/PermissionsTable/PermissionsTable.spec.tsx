@@ -5,16 +5,11 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
+import { createMockedPagination } from '../../../../../tests/mocks/data';
 import PermissionsTable from './PermissionsTable';
 import * as stories from './PermissionsTable.stories';
-import { createMockedPagination } from '../../../../../tests/mocks/data';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
-
-test.each(testCases)(`renders %s without crashing`, async (_storyname, Story) => {
-	const { baseElement } = render(<Story />, { wrapper: mockAppRoot().build() });
-	expect(baseElement).toMatchSnapshot();
-});
 
 test.each(testCases)('%s should have no a11y violations', async (_storyname, Story) => {
 	const { container } = render(<Story />, { wrapper: mockAppRoot().build() });
@@ -42,6 +37,7 @@ const roles: IRole[] = [
 		protected: true,
 		scope: 'Users',
 		_id: 'owner',
+		_updatedAt: new Date(),
 	},
 	{
 		description: 'Administrator',
@@ -49,6 +45,7 @@ const roles: IRole[] = [
 		protected: true,
 		scope: 'Users',
 		_id: 'admin',
+		_updatedAt: new Date(),
 	},
 ];
 

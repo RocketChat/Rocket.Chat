@@ -1,5 +1,6 @@
 import type { PaginatedRequest } from '../../helpers/PaginatedRequest';
-import { ajv } from '../Ajv';
+import { ajvQuery } from '../Ajv';
+import { paginationQueryProperties } from '../pagination';
 
 export type DmMemberProps = PaginatedRequest<
 	(
@@ -15,7 +16,7 @@ export type DmMemberProps = PaginatedRequest<
 	}
 >;
 
-export const isDmMemberProps = ajv.compile<DmMemberProps>({
+export const isDmMemberProps = ajvQuery.compile<DmMemberProps>({
 	oneOf: [
 		{
 			type: 'object',
@@ -32,18 +33,10 @@ export const isDmMemberProps = ajv.compile<DmMemberProps>({
 				filter: {
 					type: 'string',
 				},
-				query: {
-					type: 'string',
-				},
 				sort: {
 					type: 'string',
 				},
-				count: {
-					type: 'number',
-				},
-				offset: {
-					type: 'number',
-				},
+				...paginationQueryProperties,
 			},
 			required: ['roomId'],
 			additionalProperties: false,
@@ -63,18 +56,10 @@ export const isDmMemberProps = ajv.compile<DmMemberProps>({
 				filter: {
 					type: 'string',
 				},
-				query: {
-					type: 'string',
-				},
 				sort: {
 					type: 'string',
 				},
-				count: {
-					type: 'number',
-				},
-				offset: {
-					type: 'number',
-				},
+				...paginationQueryProperties,
 			},
 			required: ['username'],
 			additionalProperties: false,

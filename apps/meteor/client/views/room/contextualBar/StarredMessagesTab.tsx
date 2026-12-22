@@ -3,11 +3,11 @@ import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import MessageListTab from './MessageListTab';
 import { onClientMessageReceived } from '../../../lib/onClientMessageReceived';
 import { roomsQueryKeys } from '../../../lib/queryKeys';
 import { mapMessageFromApi } from '../../../lib/utils/mapMessageFromApi';
 import { useRoom } from '../contexts/RoomContext';
+import MessageListTab from './MessageListTab';
 
 const StarredMessagesTab = () => {
 	const getStarredMessages = useEndpoint('GET', '/v1/chat.getStarredMessages');
@@ -22,7 +22,6 @@ const StarredMessagesTab = () => {
 			for (
 				let offset = 0, result = await getStarredMessages({ roomId: room._id, offset: 0 });
 				result.count > 0;
-				// eslint-disable-next-line no-await-in-loop
 				offset += result.count, result = await getStarredMessages({ roomId: room._id, offset })
 			) {
 				messages.push(...result.messages.map(mapMessageFromApi));

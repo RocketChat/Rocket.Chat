@@ -1,26 +1,11 @@
-import tls from 'tls';
-import { PassThrough } from 'stream';
-
-import { Email } from 'meteor/email';
-import { Mongo } from 'meteor/mongo';
-
-// we always want Meteor to disable oplog tailing
-Package['disable-oplog'] = {};
-
-// FIX For TLS error see more here https://github.com/RocketChat/Rocket.Chat/issues/9316
-// TODO: Remove after NodeJS fix it, more information
-// https://github.com/nodejs/node/issues/16196
-// https://github.com/nodejs/node/pull/16853
-// This is fixed in Node 10, but this supports LTS versions
-tls.DEFAULT_ECDH_CURVE = 'auto';
+// A named import of @rocket.chat/models comes back undefined in this package; the namespace import does not.
+import * as models from '@rocket.chat/models';
+import { MongoInternals } from 'meteor/mongo';
 
 const mongoConnectionOptions = {
 	// add retryWrites=false if not present in MONGO_URL
 	...(!process.env.MONGO_URL.includes('retryWrites') && { retryWrites: false }),
 	ignoreUndefined: false,
-
-	// TODO ideally we should call isTracingEnabled(), but since this is a Meteor package we can't :/
-	monitorCommands: ['yes', 'true'].includes(String(process.env.TRACING_ENABLED).toLowerCase()),
 };
 
 const mongoOptionStr = process.env.MONGO_OPTIONS;
@@ -33,25 +18,16 @@ if (typeof mongoOptionStr !== 'undefined') {
 	}
 }
 
-if (Object.keys(mongoConnectionOptions).length > 0) {
-	Mongo.setConnectionOptions(mongoConnectionOptions);
-}
-
-process.env.HTTP_FORWARDED_COUNT = process.env.HTTP_FORWARDED_COUNT || '1';
-
-// Just print to logs if in TEST_MODE due to a bug in Meteor 2.5: TypeError: Cannot read property '_syncSendMail' of null
-if (process.env.TEST_MODE === 'true') {
-	Email.sendAsync = async function _sendAsync(options) {
-		console.log('Email.sendAsync', options);
-	};
-} else if (process.env.NODE_ENV !== 'development') {
-	// Send emails to a "fake" stream instead of print them in console in case MAIL_URL or SMTP is not configured
-	const stream = new PassThrough();
-	stream.on('data', () => {});
-	stream.on('end', () => {});
-
-	const { sendAsync } = Email;
-	Email.sendAsync = function _sendAsync(options) {
-		return sendAsync.call(this, { stream, ...options });
-	};
-}
+// Meteor's collections run on the client from @rocket.chat/models. Meteor still builds a client of its own, but
+// only its default driver connects it, so it never opens a connection.
+const connection = models.openConnection(mongoConnectionOptions);
+const { RemoteCollectionDriver } = MongoInternals;
+let driver;
+MongoInternals.defaultRemoteCollectionDriver = () => {
+	if (!driver) {
+		driver = new RemoteCollectionDriver(process.env.MONGO_URL, {});
+		Object.assign(driver.mongo, connection);
+		Meteor.startup(() => connection.client.connect());
+	}
+	return driver;
+};

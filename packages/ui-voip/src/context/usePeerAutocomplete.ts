@@ -3,10 +3,10 @@ import { useUserPresence } from '@rocket.chat/ui-contexts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-import type { PeerInfo } from './MediaCallContext';
-import { useMediaCallContext } from './MediaCallContext';
 import type { PeerAutocompleteOptions } from '../components';
 import { mediaCallQueryKeys } from '../utils/queryKeys';
+import type { PeerInfo } from './definitions';
+import { useMediaCallInstance } from './MediaCallInstanceContext';
 
 const PREFIX_FIRST_OPTION = 'rcx-first-option-';
 
@@ -19,7 +19,7 @@ const getFirstOption = (filter: string): PeerAutocompleteOptions => {
 };
 
 export const usePeerAutocomplete = (onSelectPeer: (peerInfo: PeerInfo) => void, peerInfo: PeerInfo | undefined) => {
-	const { getAutocompleteOptions } = useMediaCallContext();
+	const { getAutocompleteOptions } = useMediaCallInstance();
 	const [filter, setFilter] = useState('');
 
 	const debouncedFilter = useDebouncedValue(filter, 400);
@@ -29,7 +29,8 @@ export const usePeerAutocomplete = (onSelectPeer: (peerInfo: PeerInfo) => void, 
 		queryFn: async () => {
 			const options = await getAutocompleteOptions(debouncedFilter);
 
-			if (debouncedFilter.length > 0) {
+			// A result already reading exactly as the filter makes the dial option an indistinguishable duplicate of it.
+			if (debouncedFilter.length > 0 && !options.some(({ label }) => label === debouncedFilter)) {
 				return [getFirstOption(debouncedFilter), ...options];
 			}
 
@@ -65,7 +66,7 @@ export const usePeerAutocomplete = (onSelectPeer: (peerInfo: PeerInfo) => void, 
 			}
 
 			if (isFirstPeerAutocompleteOption(value)) {
-				onSelectPeer({ number: value.replace(PREFIX_FIRST_OPTION, '') });
+				onSelectPeer({ type: 'sip', number: value.replace(PREFIX_FIRST_OPTION, '') });
 				return;
 			}
 
@@ -76,6 +77,7 @@ export const usePeerAutocomplete = (onSelectPeer: (peerInfo: PeerInfo) => void, 
 			}
 
 			onSelectPeer({
+				type: 'user',
 				userId: localInfo.value,
 				displayName: localInfo.label,
 				avatarUrl: localInfo.avatarUrl,

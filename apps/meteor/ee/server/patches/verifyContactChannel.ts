@@ -1,13 +1,12 @@
 import { LivechatInquiryStatus } from '@rocket.chat/core-typings';
 import type { ILivechatContact, IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { License } from '@rocket.chat/license';
-import { LivechatContacts, LivechatInquiry, LivechatRooms } from '@rocket.chat/models';
+import { getMongoClient, LivechatContacts, LivechatInquiry, LivechatRooms, shouldRetryTransaction } from '@rocket.chat/models';
 
-import { QueueManager } from '../../../app/livechat/server/lib/QueueManager';
-import { mergeContacts } from '../../../app/livechat/server/lib/contacts/mergeContacts';
-import { verifyContactChannel } from '../../../app/livechat/server/lib/contacts/verifyContactChannel';
-import { client, shouldRetryTransaction } from '../../../server/database/utils';
-import { contactLogger as logger } from '../../app/livechat-enterprise/server/lib/logger';
+import { mergeContacts } from '../../../server/lib/omnichannel/contacts/mergeContacts';
+import { verifyContactChannel } from '../../../server/lib/omnichannel/contacts/verifyContactChannel';
+import { QueueManager } from '../../../server/lib/omnichannel/QueueManager';
+import { contactLogger as logger } from '../lib/omnichannel/logger';
 
 type VerifyContactChannelParams = {
 	contactId: string;
@@ -24,7 +23,7 @@ async function _verifyContactChannel(
 ): Promise<ILivechatContact | null> {
 	const { contactId, field, value, visitorId, roomId } = params;
 
-	const session = client.startSession();
+	const session = getMongoClient().startSession();
 	try {
 		session.startTransaction();
 		logger.debug({ msg: 'Start verifying contact channel', contactId, visitorId, roomId });
@@ -50,7 +49,7 @@ async function _verifyContactChannel(
 		}
 
 		logger.error({ msg: 'Error verifying contact channel', contactId, visitorId, roomId, error: e });
-		throw new Error('error-verifying-contact-channel');
+		throw new Error('error-verifying-contact-channel', { cause: e });
 	} finally {
 		await session.endSession();
 	}

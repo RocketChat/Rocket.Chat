@@ -1,44 +1,29 @@
 import type {
-	IOmnichannelCannedResponse,
 	ILivechatAgent,
 	ILivechatDepartment,
 	ILivechatDepartmentAgents,
-	ILivechatMonitor,
 	ILivechatTag,
 	ILivechatVisitor,
 	ILivechatVisitorDTO,
 	IMessage,
 	IOmnichannelRoom,
-	IOmnichannelRoomWithDepartment,
 	IRoom,
-	ISetting,
-	ILivechatAgentActivity,
 	ILivechatCustomField,
 	IOmnichannelSystemMessage,
 	Serialized,
-	ILivechatBusinessHour,
-	ILivechatTrigger,
-	ILivechatInquiryRecord,
-	IOmnichannelServiceLevelAgreements,
-	ILivechatPriority,
 	LivechatDepartmentDTO,
 	ILivechatTriggerCondition,
 	ILivechatTriggerAction,
-	ReportResult,
-	ReportWithUnmatchingElements,
-	SMSProviderResponse,
-	ILivechatTriggerActionResponse,
 	ILivechatContact,
-	ILivechatContactChannel,
 	IUser,
 	OmichannelRoutingConfig,
 } from '@rocket.chat/core-typings';
-import { ILivechatAgentStatus } from '@rocket.chat/core-typings';
-import type { WithId } from 'mongodb';
+import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
 
-import { ajv } from './Ajv';
 import type { PaginatedRequest } from '../helpers/PaginatedRequest';
 import type { PaginatedResult } from '../helpers/PaginatedResult';
+import { ajv, ajvQuery } from './Ajv';
+import { paginationQueryProperties } from './pagination';
 
 type booleanString = 'true' | 'false';
 
@@ -57,7 +42,7 @@ const LivechatVisitorsInfoSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatVisitorsInfoProps = ajv.compile<LivechatVisitorsInfo>(LivechatVisitorsInfoSchema);
+export const isLivechatVisitorsInfoProps = ajvQuery.compile<LivechatVisitorsInfo>(LivechatVisitorsInfoSchema);
 
 type LivechatRoomOnHold = {
 	roomId: IRoom['_id'];
@@ -103,21 +88,23 @@ const LivechatDepartmentIdSchema = {
 	properties: {
 		onlyMyDepartments: {
 			type: 'string',
+			enum: ['true', 'false'],
 			nullable: true,
 		},
 		includeAgents: {
 			type: 'string',
+			enum: ['true', 'false'],
 			nullable: true,
 		},
 	},
 	additionalProperties: false,
 };
 
-export const isLivechatDepartmentIdProps = ajv.compile<LivechatDepartmentId>(LivechatDepartmentIdSchema);
+export const isLivechatDepartmentIdProps = ajvQuery.compile<LivechatDepartmentId>(LivechatDepartmentIdSchema);
 
 type LivechatDepartmentAutocomplete = {
 	selector: string;
-	onlyMyDepartments: booleanString;
+	onlyMyDepartments?: booleanString;
 	showArchived?: booleanString;
 };
 
@@ -126,32 +113,31 @@ const LivechatDepartmentAutocompleteSchema = {
 	properties: {
 		selector: {
 			type: 'string',
+			minLength: 1,
 		},
 		onlyMyDepartments: {
 			type: 'string',
+			enum: ['true', 'false'],
+			nullable: true,
 		},
 		showArchived: {
 			type: 'string',
+			enum: ['true', 'false'],
 			nullable: true,
 		},
 	},
-	required: ['selector', 'onlyMyDepartments'],
+	required: ['selector'],
 	additionalProperties: false,
 };
 
-export const isLivechatDepartmentAutocompleteProps = ajv.compile<LivechatDepartmentAutocomplete>(LivechatDepartmentAutocompleteSchema);
+export const isLivechatDepartmentAutocompleteProps = ajvQuery.compile<LivechatDepartmentAutocomplete>(LivechatDepartmentAutocompleteSchema);
 
 type LivechatDepartmentDepartmentIdAgentsGET = PaginatedRequest;
 
 const LivechatDepartmentDepartmentIdAgentsGETSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
@@ -160,7 +146,7 @@ const LivechatDepartmentDepartmentIdAgentsGETSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatDepartmentDepartmentIdAgentsGETProps = ajv.compile<LivechatDepartmentDepartmentIdAgentsGET>(
+export const isLivechatDepartmentDepartmentIdAgentsGETProps = ajvQuery.compile<LivechatDepartmentDepartmentIdAgentsGET>(
 	LivechatDepartmentDepartmentIdAgentsGETSchema,
 );
 
@@ -185,10 +171,10 @@ const LivechatDepartmentDepartmentIdAgentsPOSTSchema = {
 					},
 					name: { type: 'string' },
 					count: {
-						type: 'number',
+						type: 'integer',
 					},
 					order: {
-						type: 'number',
+						type: 'integer',
 					},
 				},
 				required: ['agentId', 'username'],
@@ -210,10 +196,10 @@ const LivechatDepartmentDepartmentIdAgentsPOSTSchema = {
 						type: 'string',
 					},
 					count: {
-						type: 'number',
+						type: 'integer',
 					},
 					order: {
-						type: 'number',
+						type: 'integer',
 					},
 					departmentEnabled: { type: 'boolean' },
 					departmentId: { type: 'string' },
@@ -248,7 +234,7 @@ const LivechatVisitorTokenGetSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatVisitorTokenGetProps = ajv.compile<LivechatVisitorTokenGet>(LivechatVisitorTokenGetSchema);
+export const isLivechatVisitorTokenGetProps = ajvQuery.compile<LivechatVisitorTokenGet>(LivechatVisitorTokenGetSchema);
 
 type LivechatVisitorTokenDelete = {
 	token: string;
@@ -297,6 +283,7 @@ const LivechatVisitorStatusSchema = {
 		},
 		status: {
 			type: 'string',
+			enum: Object.values(UserStatus),
 		},
 	},
 	required: ['token', 'status'],
@@ -304,6 +291,47 @@ const LivechatVisitorStatusSchema = {
 };
 
 export const isLivechatVisitorStatusProps = ajv.compile<LivechatVisitorStatus>(LivechatVisitorStatusSchema);
+
+type POSTLivechatVisitor = {
+	visitor: ILivechatVisitorDTO;
+};
+
+const POSTLivechatVisitorSchema = {
+	type: 'object',
+	properties: {
+		visitor: {
+			type: 'object',
+			properties: {
+				token: { type: 'string' },
+				name: { type: 'string', nullable: true },
+				email: { type: 'string', nullable: true },
+				department: { type: 'string', nullable: true },
+				phone: { type: 'string', nullable: true },
+				username: { type: 'string', nullable: true },
+				customFields: {
+					type: 'array',
+					nullable: true,
+					items: {
+						type: 'object',
+						properties: {
+							key: { type: 'string' },
+							value: { type: 'string' },
+							overwrite: { type: 'boolean' },
+						},
+						required: ['key', 'value', 'overwrite'],
+						additionalProperties: true,
+					},
+				},
+			},
+			required: ['token'],
+			additionalProperties: true,
+		},
+	},
+	required: ['visitor'],
+	additionalProperties: false,
+};
+
+export const isPOSTLivechatVisitorProps = ajv.compile<POSTLivechatVisitor>(POSTLivechatVisitorSchema);
 
 type LiveChatRoomJoin = {
 	roomId: string;
@@ -452,36 +480,25 @@ const LiveChatRoomSaveInfoSchema = {
 
 export const isLiveChatRoomSaveInfoProps = ajv.compile<LiveChatRoomSaveInfo>(LiveChatRoomSaveInfoSchema);
 
-type LivechatMonitorsListProps = PaginatedRequest<{ text: string }>;
+type LivechatMonitorsListProps = PaginatedRequest<{ text?: string }>;
 
 const LivechatMonitorsListSchema = {
 	type: 'object',
 	properties: {
 		text: {
 			type: 'string',
-		},
-		count: {
-			type: 'number',
 			nullable: true,
 		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
 		},
-		query: {
-			type: 'string',
-			nullable: true,
-		},
 	},
-	required: ['text'],
 	additionalProperties: false,
 };
 
-export const isLivechatMonitorsListProps = ajv.compile<LivechatMonitorsListProps>(LivechatMonitorsListSchema);
+export const isLivechatMonitorsListProps = ajvQuery.compile<LivechatMonitorsListProps>(LivechatMonitorsListSchema);
 
 type POSTLivechatMonitorCreateRequest = {
 	username: string;
@@ -617,7 +634,7 @@ const POSTLivechatTagsSaveSuccessResponseSchema = {
 	additionalProperties: false,
 };
 
-export const POSTLivechatTagsSaveSuccessResponse = ajv.compile<ILivechatTag>(POSTLivechatTagsSaveSuccessResponseSchema);
+export const POSTLivechatTagsSaveSuccessResponse = ajv.compile<Omit<ILivechatTag, '_updatedAt'>>(POSTLivechatTagsSaveSuccessResponseSchema);
 
 type POSTLivechatTagsDeleteParams = {
 	id: string;
@@ -649,7 +666,7 @@ const POSTLivechatTagsDeleteSuccessResponseSchema = {
 
 export const POSTLivechatTagsDeleteSuccessResponse = ajv.compile<void>(POSTLivechatTagsDeleteSuccessResponseSchema);
 
-type LivechatTagsListProps = PaginatedRequest<{ text: string; viewAll?: 'true' | 'false'; department?: string }, 'name'>;
+type LivechatTagsListProps = PaginatedRequest<{ text?: string; viewAll?: 'true' | 'false'; department?: string }, 'name'>;
 
 const LivechatTagsListSchema = {
 	type: 'object',
@@ -666,28 +683,16 @@ const LivechatTagsListSchema = {
 			nullable: true,
 			enum: ['true', 'false'],
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
 		},
-		query: {
-			type: 'string',
-			nullable: true,
-		},
 	},
-	required: ['text'],
 	additionalProperties: false,
 };
 
-export const isLivechatTagsListProps = ajv.compile<LivechatTagsListProps>(LivechatTagsListSchema);
+export const isLivechatTagsListProps = ajvQuery.compile<LivechatTagsListProps>(LivechatTagsListSchema);
 
 type LivechatDepartmentProps = PaginatedRequest<{
 	text?: string;
@@ -721,19 +726,8 @@ const LivechatDepartmentSchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
-			type: 'string',
-			nullable: true,
-		},
-		query: {
 			type: 'string',
 			nullable: true,
 		},
@@ -741,7 +735,7 @@ const LivechatDepartmentSchema = {
 	additionalProperties: false,
 };
 
-export const isGETLivechatDepartmentProps = ajv.compile<LivechatDepartmentProps>(LivechatDepartmentSchema);
+export const isGETLivechatDepartmentProps = ajvQuery.compile<LivechatDepartmentProps>(LivechatDepartmentSchema);
 
 type POSTLivechatDepartmentProps = {
 	department: LivechatDepartmentDTO;
@@ -749,73 +743,57 @@ type POSTLivechatDepartmentProps = {
 	departmentUnit?: { _id?: string };
 };
 
+const LivechatDepartmentDataSchema = {
+	type: 'object',
+	properties: {
+		enabled: {
+			type: 'boolean',
+		},
+		name: {
+			type: 'string',
+		},
+		description: {
+			type: 'string',
+		},
+		showOnRegistration: {
+			type: 'boolean',
+		},
+		showOnOfflineForm: {
+			type: 'boolean',
+		},
+		requestTagBeforeClosingChat: {
+			type: 'boolean',
+		},
+		chatClosingTags: {
+			type: 'array',
+			items: {
+				type: 'string',
+			},
+		},
+		fallbackForwardDepartment: {
+			type: 'string',
+		},
+		email: {
+			type: 'string',
+		},
+		departmentsAllowedToForward: {
+			type: 'array',
+			items: {
+				type: 'string',
+			},
+		},
+		allowReceiveForwardOffline: {
+			type: 'boolean',
+		},
+	},
+	required: ['name', 'email', 'enabled', 'showOnRegistration', 'showOnOfflineForm'],
+	additionalProperties: { type: ['string', 'integer', 'boolean'] },
+};
+
 const POSTLivechatDepartmentSchema = {
 	type: 'object',
 	properties: {
-		department: {
-			type: 'object',
-			properties: {
-				enabled: {
-					type: 'boolean',
-				},
-				name: {
-					type: 'string',
-				},
-				description: {
-					type: 'string',
-					nullable: true,
-				},
-				showOnRegistration: {
-					type: 'boolean',
-				},
-				showOnOfflineForm: {
-					type: 'boolean',
-				},
-				requestTagBeforeClosingChat: {
-					type: 'boolean',
-					nullable: true,
-				},
-				chatClosingTags: {
-					type: 'array',
-					items: {
-						type: 'string',
-					},
-					nullable: true,
-				},
-				fallbackForwardDepartment: {
-					type: 'string',
-					nullable: true,
-				},
-				email: {
-					type: 'string',
-				},
-				departmentsAllowedToForward: {
-					type: 'array',
-					items: {
-						type: 'string',
-					},
-					nullable: true,
-				},
-				allowReceiveForwardOffline: {
-					type: 'boolean',
-					nullable: true,
-				},
-				offlineMessageChannelName: {
-					type: 'string',
-					nullable: true,
-				},
-				abandonedRoomsCloseCustomMessage: {
-					type: 'string',
-					nullable: true,
-				},
-				waitingQueueMessage: {
-					type: 'string',
-					nullable: true,
-				},
-			},
-			required: ['name', 'email', 'enabled', 'showOnRegistration', 'showOnOfflineForm'],
-			additionalProperties: true,
-		},
+		department: LivechatDepartmentDataSchema,
 		agents: {
 			type: 'array',
 			items: {
@@ -825,11 +803,11 @@ const POSTLivechatDepartmentSchema = {
 						type: 'string',
 					},
 					count: {
-						type: 'number',
+						type: 'integer',
 						nullable: true,
 					},
 					order: {
-						type: 'number',
+						type: 'integer',
 						nullable: true,
 					},
 				},
@@ -854,6 +832,59 @@ const POSTLivechatDepartmentSchema = {
 
 export const isPOSTLivechatDepartmentProps = ajv.compile<POSTLivechatDepartmentProps>(POSTLivechatDepartmentSchema);
 
+type PUTLivechatDepartmentProps = {
+	department: LivechatDepartmentDTO;
+	agents?: Pick<ILivechatDepartmentAgents, 'agentId' | 'count' | 'order' | 'username'>[] | null;
+	departmentUnit?: { _id?: string } | null;
+};
+
+const PUTLivechatDepartmentSchema = {
+	type: 'object',
+	properties: {
+		department: LivechatDepartmentDataSchema,
+		agents: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: {
+					agentId: {
+						type: 'string',
+					},
+					username: {
+						type: 'string',
+						nullable: true,
+					},
+					count: {
+						type: 'integer',
+						nullable: true,
+					},
+					order: {
+						type: 'integer',
+						nullable: true,
+					},
+				},
+				required: ['agentId'],
+				additionalProperties: true,
+			},
+			nullable: true,
+		},
+		departmentUnit: {
+			type: 'object',
+			properties: {
+				_id: {
+					type: 'string',
+				},
+			},
+			additionalProperties: false,
+			nullable: true,
+		},
+	},
+	required: ['department'],
+	additionalProperties: false,
+};
+
+export const isPUTLivechatDepartmentProps = ajv.compile<PUTLivechatDepartmentProps>(PUTLivechatDepartmentSchema);
+
 type LivechatDepartmentsAvailableByUnitIdProps = PaginatedRequest<{ text: string; onlyMyDepartments?: 'true' | 'false' }>;
 
 const LivechatDepartmentsAvailableByUnitIdSchema = {
@@ -867,19 +898,8 @@ const LivechatDepartmentsAvailableByUnitIdSchema = {
 			enum: ['true', 'false'],
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
-			type: 'string',
-			nullable: true,
-		},
-		query: {
 			type: 'string',
 			nullable: true,
 		},
@@ -888,7 +908,7 @@ const LivechatDepartmentsAvailableByUnitIdSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatDepartmentsAvailableByUnitIdProps = ajv.compile<LivechatDepartmentsAvailableByUnitIdProps>(
+export const isLivechatDepartmentsAvailableByUnitIdProps = ajvQuery.compile<LivechatDepartmentsAvailableByUnitIdProps>(
 	LivechatDepartmentsAvailableByUnitIdSchema,
 );
 
@@ -900,19 +920,8 @@ const LivechatDepartmentsByUnitSchema = {
 		text: {
 			type: 'string',
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
-			type: 'string',
-			nullable: true,
-		},
-		query: {
 			type: 'string',
 			nullable: true,
 		},
@@ -921,26 +930,15 @@ const LivechatDepartmentsByUnitSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatDepartmentsByUnitProps = ajv.compile<LivechatDepartmentsByUnitProps>(LivechatDepartmentsByUnitSchema);
+export const isLivechatDepartmentsByUnitProps = ajvQuery.compile<LivechatDepartmentsByUnitProps>(LivechatDepartmentsByUnitSchema);
 
 type LivechatDepartmentsByUnitIdProps = PaginatedRequest;
 
 const LivechatDepartmentsByUnitIdSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
-			type: 'string',
-			nullable: true,
-		},
-		query: {
 			type: 'string',
 			nullable: true,
 		},
@@ -949,11 +947,10 @@ const LivechatDepartmentsByUnitIdSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatDepartmentsByUnitIdProps = ajv.compile<LivechatDepartmentsByUnitIdProps>(LivechatDepartmentsByUnitIdSchema);
+export const isLivechatDepartmentsByUnitIdProps = ajvQuery.compile<LivechatDepartmentsByUnitIdProps>(LivechatDepartmentsByUnitIdSchema);
 
 type LivechatUsersManagerGETProps = PaginatedRequest<{
 	text?: string;
-	fields?: string;
 	onlyAvailable?: boolean;
 	excludeId?: string;
 	showIdleAgents?: boolean;
@@ -978,23 +975,8 @@ const LivechatUsersManagerGETSchema = {
 			type: 'boolean',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
-			type: 'string',
-			nullable: true,
-		},
-		query: {
-			type: 'string',
-			nullable: true,
-		},
-		fields: {
 			type: 'string',
 			nullable: true,
 		},
@@ -1003,7 +985,7 @@ const LivechatUsersManagerGETSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatUsersManagerGETProps = ajv.compile<LivechatUsersManagerGETProps>(LivechatUsersManagerGETSchema);
+export const isLivechatUsersManagerGETProps = ajvQuery.compile<LivechatUsersManagerGETProps>(LivechatUsersManagerGETSchema);
 
 type LivechatUsersManagerPOSTProps = PaginatedRequest<{ username: string }>;
 
@@ -1013,19 +995,8 @@ const LivechatUsersManagerPOSTSchema = {
 		username: {
 			type: 'string',
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
-			type: 'string',
-			nullable: true,
-		},
-		query: {
 			type: 'string',
 			nullable: true,
 		},
@@ -1060,12 +1031,7 @@ const LivechatQueuePropsSchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
@@ -1074,7 +1040,7 @@ const LivechatQueuePropsSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatQueueProps = ajv.compile<LivechatQueueProps>(LivechatQueuePropsSchema);
+export const isLivechatQueueProps = ajvQuery.compile<LivechatQueueProps>(LivechatQueuePropsSchema);
 
 type CannedResponsesProps = PaginatedRequest<{
 	scope?: string;
@@ -1115,14 +1081,7 @@ const CannedResponsesPropsSchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
@@ -1131,7 +1090,7 @@ const CannedResponsesPropsSchema = {
 	additionalProperties: false,
 };
 
-export const isCannedResponsesProps = ajv.compile<CannedResponsesProps>(CannedResponsesPropsSchema);
+export const isCannedResponsesProps = ajvQuery.compile<CannedResponsesProps>(CannedResponsesPropsSchema);
 
 type LivechatCustomFieldsProps = PaginatedRequest<{ text?: string }>;
 
@@ -1142,19 +1101,8 @@ const LivechatCustomFieldsSchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
-			type: 'string',
-			nullable: true,
-		},
-		query: {
 			type: 'string',
 			nullable: true,
 		},
@@ -1162,7 +1110,7 @@ const LivechatCustomFieldsSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatCustomFieldsProps = ajv.compile<LivechatCustomFieldsProps>(LivechatCustomFieldsSchema);
+export const isLivechatCustomFieldsProps = ajvQuery.compile<LivechatCustomFieldsProps>(LivechatCustomFieldsSchema);
 
 export type LivechatRoomsProps = {
 	roomName?: string;
@@ -1255,14 +1203,7 @@ type LivechatRidMessagesProps = PaginatedRequest<{ searchTerm?: string }>;
 const LivechatRidMessagesSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
@@ -1276,7 +1217,7 @@ const LivechatRidMessagesSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatRidMessagesProps = ajv.compile<LivechatRidMessagesProps>(LivechatRidMessagesSchema);
+export const isLivechatRidMessagesProps = ajvQuery.compile<LivechatRidMessagesProps>(LivechatRidMessagesSchema);
 
 type LivechatUsersAgentProps = PaginatedRequest<{ text?: string }>;
 
@@ -1287,19 +1228,8 @@ const LivechatUsersAgentSchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
-			type: 'string',
-			nullable: true,
-		},
-		query: {
 			type: 'string',
 			nullable: true,
 		},
@@ -1308,7 +1238,7 @@ const LivechatUsersAgentSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatUsersAgentProps = ajv.compile<LivechatUsersAgentProps>(LivechatUsersAgentSchema);
+export const isLivechatUsersAgentProps = ajvQuery.compile<LivechatUsersAgentProps>(LivechatUsersAgentSchema);
 
 type LivechatPrioritiesProps = PaginatedRequest<{ text?: string }>;
 
@@ -1319,23 +1249,8 @@ const LivechatPrioritiesPropsSchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
-			type: 'string',
-			nullable: true,
-		},
-		query: {
-			type: 'string',
-			nullable: true,
-		},
-		fields: {
 			type: 'string',
 			nullable: true,
 		},
@@ -1344,7 +1259,7 @@ const LivechatPrioritiesPropsSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatPrioritiesProps = ajv.compile<LivechatPrioritiesProps>(LivechatPrioritiesPropsSchema);
+export const isLivechatPrioritiesProps = ajvQuery.compile<LivechatPrioritiesProps>(LivechatPrioritiesPropsSchema);
 
 type CreateOrUpdateLivechatSlaProps = {
 	name: string;
@@ -1400,6 +1315,7 @@ const POSTOmnichannelContactSchema = {
 		},
 		username: {
 			type: 'string',
+			nullable: true,
 		},
 		email: {
 			type: 'string',
@@ -1421,9 +1337,11 @@ const POSTOmnichannelContactSchema = {
 					type: 'string',
 				},
 			},
+			required: ['username'],
+			additionalProperties: false,
 		},
 	},
-	required: ['token', 'name', 'username'],
+	required: ['token', 'name'],
 	additionalProperties: false,
 };
 
@@ -1632,7 +1550,7 @@ const GETOmnichannelContactsSchema = {
 	additionalProperties: false,
 };
 
-export const isGETOmnichannelContactsProps = ajv.compile<GETOmnichannelContactsProps>(GETOmnichannelContactsSchema);
+export const isGETOmnichannelContactsProps = ajvQuery.compile<GETOmnichannelContactsProps>(GETOmnichannelContactsSchema);
 
 type GETOmnichannelContactsSearchProps = PaginatedRequest<{
 	searchText: string;
@@ -1642,12 +1560,7 @@ type GETOmnichannelContactsSearchProps = PaginatedRequest<{
 const GETOmnichannelContactsSearchSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
@@ -1662,7 +1575,7 @@ const GETOmnichannelContactsSearchSchema = {
 	additionalProperties: false,
 };
 
-export const isGETOmnichannelContactsSearchProps = ajv.compile<GETOmnichannelContactsSearchProps>(GETOmnichannelContactsSearchSchema);
+export const isGETOmnichannelContactsSearchProps = ajvQuery.compile<GETOmnichannelContactsSearchProps>(GETOmnichannelContactsSearchSchema);
 
 type GETOmnichannelContactsCheckExistenceProps = {
 	contactId?: string;
@@ -1712,7 +1625,7 @@ const GETOmnichannelContactsCheckExistenceSchema = {
 	],
 };
 
-export const isGETOmnichannelContactsCheckExistenceProps = ajv.compile<GETOmnichannelContactsCheckExistenceProps>(
+export const isGETOmnichannelContactsCheckExistenceProps = ajvQuery.compile<GETOmnichannelContactsCheckExistenceProps>(
 	GETOmnichannelContactsCheckExistenceSchema,
 );
 
@@ -1730,12 +1643,7 @@ const GETOmnichannelContactHistorySchema = {
 		source: {
 			type: 'string',
 		},
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
@@ -1744,7 +1652,7 @@ const GETOmnichannelContactHistorySchema = {
 	additionalProperties: false,
 };
 
-export const isGETOmnichannelContactHistoryProps = ajv.compile<GETOmnichannelContactHistoryProps>(GETOmnichannelContactHistorySchema);
+export const isGETOmnichannelContactHistoryProps = ajvQuery.compile<GETOmnichannelContactHistoryProps>(GETOmnichannelContactHistorySchema);
 
 type GETOmnichannelContactsChannelsProps = {
 	contactId: string;
@@ -1761,7 +1669,9 @@ const GETOmnichannelContactsChannelsSchema = {
 	additionalProperties: false,
 };
 
-export const isGETOmnichannelContactsChannelsProps = ajv.compile<GETOmnichannelContactsChannelsProps>(GETOmnichannelContactsChannelsSchema);
+export const isGETOmnichannelContactsChannelsProps = ajvQuery.compile<GETOmnichannelContactsChannelsProps>(
+	GETOmnichannelContactsChannelsSchema,
+);
 
 type GETOmnichannelContactProps = { contactId: string };
 
@@ -1776,9 +1686,9 @@ const GETOmnichannelContactSchema = {
 	additionalProperties: false,
 };
 
-export const isGETOmnichannelContactProps = ajv.compile<GETOmnichannelContactProps>(GETOmnichannelContactSchema);
+export const isGETOmnichannelContactProps = ajvQuery.compile<GETOmnichannelContactProps>(GETOmnichannelContactSchema);
 
-type GETOmnichannelContactSearchProps = { email: string } | { phone: string };
+type GETOmnichannelContactSearchProps = { email?: string; phone?: string; custom?: string };
 
 type LivechatAnalyticsAgentsAverageServiceTimeProps = PaginatedRequest<{
 	start: string;
@@ -1794,12 +1704,7 @@ const LivechatAnalyticsAgentsAverageServiceTimeSchema = {
 		end: {
 			type: 'string',
 		},
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
@@ -1808,36 +1713,27 @@ const LivechatAnalyticsAgentsAverageServiceTimeSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatAnalyticsAgentsAverageServiceTimeProps = ajv.compile<LivechatAnalyticsAgentsAverageServiceTimeProps>(
+export const isLivechatAnalyticsAgentsAverageServiceTimeProps = ajvQuery.compile<LivechatAnalyticsAgentsAverageServiceTimeProps>(
 	LivechatAnalyticsAgentsAverageServiceTimeSchema,
 );
 
 const GETOmnichannelContactSearchSchema = {
-	anyOf: [
-		{
-			type: 'object',
-			properties: {
-				email: {
-					type: 'string',
-				},
-			},
-			required: ['email'],
-			additionalProperties: false,
+	type: 'object',
+	properties: {
+		email: {
+			type: 'string',
 		},
-		{
-			type: 'object',
-			properties: {
-				phone: {
-					type: 'string',
-				},
-			},
-			required: ['phone'],
-			additionalProperties: false,
+		phone: {
+			type: 'string',
 		},
-	],
+		custom: {
+			type: 'string',
+		},
+	},
+	additionalProperties: false,
 };
 
-export const isGETOmnichannelContactSearchProps = ajv.compile<GETOmnichannelContactSearchProps>(GETOmnichannelContactSearchSchema);
+export const isGETOmnichannelContactSearchProps = ajvQuery.compile<GETOmnichannelContactSearchProps>(GETOmnichannelContactSearchSchema);
 
 type POSTLivechatAgentStatusProps = { status?: ILivechatAgent['statusLivechat']; agentId?: string };
 
@@ -1915,12 +1811,7 @@ const LivechatAnalyticsAgentsTotalServiceTimeSchema = {
 		end: {
 			type: 'string',
 		},
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
@@ -1929,7 +1820,7 @@ const LivechatAnalyticsAgentsTotalServiceTimeSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatAnalyticsAgentsTotalServiceTimeProps = ajv.compile<LivechatAnalyticsAgentsTotalServiceTimeProps>(
+export const isLivechatAnalyticsAgentsTotalServiceTimeProps = ajvQuery.compile<LivechatAnalyticsAgentsTotalServiceTimeProps>(
 	LivechatAnalyticsAgentsTotalServiceTimeSchema,
 );
 
@@ -1952,12 +1843,7 @@ const LivechatAnalyticsAgentsAvailableForServiceHistorySchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
@@ -1966,9 +1852,8 @@ const LivechatAnalyticsAgentsAvailableForServiceHistorySchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatAnalyticsAgentsAvailableForServiceHistoryProps = ajv.compile<LivechatAnalyticsAgentsAvailableForServiceHistoryProps>(
-	LivechatAnalyticsAgentsAvailableForServiceHistorySchema,
-);
+export const isLivechatAnalyticsAgentsAvailableForServiceHistoryProps =
+	ajvQuery.compile<LivechatAnalyticsAgentsAvailableForServiceHistoryProps>(LivechatAnalyticsAgentsAvailableForServiceHistorySchema);
 
 type LivechatAnalyticsDepartmentsAmountOfChatsProps = PaginatedRequest<{
 	start: string;
@@ -1994,12 +1879,7 @@ const LivechatAnalyticsDepartmentsAmountOfChatsSchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
@@ -2008,7 +1888,7 @@ const LivechatAnalyticsDepartmentsAmountOfChatsSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatAnalyticsDepartmentsAmountOfChatsProps = ajv.compile<LivechatAnalyticsDepartmentsAmountOfChatsProps>(
+export const isLivechatAnalyticsDepartmentsAmountOfChatsProps = ajvQuery.compile<LivechatAnalyticsDepartmentsAmountOfChatsProps>(
 	LivechatAnalyticsDepartmentsAmountOfChatsSchema,
 );
 
@@ -2031,12 +1911,7 @@ const LivechatAnalyticsDepartmentsAverageServiceTimeSchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
@@ -2045,7 +1920,7 @@ const LivechatAnalyticsDepartmentsAverageServiceTimeSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatAnalyticsDepartmentsAverageServiceTimeProps = ajv.compile<LivechatAnalyticsDepartmentsAverageServiceTimeProps>(
+export const isLivechatAnalyticsDepartmentsAverageServiceTimeProps = ajvQuery.compile<LivechatAnalyticsDepartmentsAverageServiceTimeProps>(
 	LivechatAnalyticsDepartmentsAverageServiceTimeSchema,
 );
 
@@ -2068,12 +1943,7 @@ const LivechatAnalyticsDepartmentsAverageChatDurationTimeSchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
@@ -2083,7 +1953,7 @@ const LivechatAnalyticsDepartmentsAverageChatDurationTimeSchema = {
 };
 
 export const isLivechatAnalyticsDepartmentsAverageChatDurationTimeProps =
-	ajv.compile<LivechatAnalyticsDepartmentsAverageChatDurationTimeProps>(LivechatAnalyticsDepartmentsAverageChatDurationTimeSchema);
+	ajvQuery.compile<LivechatAnalyticsDepartmentsAverageChatDurationTimeProps>(LivechatAnalyticsDepartmentsAverageChatDurationTimeSchema);
 
 type LivechatAnalyticsDepartmentsTotalServiceTimeProps = PaginatedRequest<{
 	start: string;
@@ -2104,12 +1974,7 @@ const LivechatAnalyticsDepartmentsTotalServiceTimeSchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
@@ -2118,7 +1983,7 @@ const LivechatAnalyticsDepartmentsTotalServiceTimeSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatAnalyticsDepartmentsTotalServiceTimeProps = ajv.compile<LivechatAnalyticsDepartmentsTotalServiceTimeProps>(
+export const isLivechatAnalyticsDepartmentsTotalServiceTimeProps = ajvQuery.compile<LivechatAnalyticsDepartmentsTotalServiceTimeProps>(
 	LivechatAnalyticsDepartmentsTotalServiceTimeSchema,
 );
 
@@ -2141,12 +2006,7 @@ const LivechatAnalyticsDepartmentsAverageWaitingTimeSchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
@@ -2155,7 +2015,7 @@ const LivechatAnalyticsDepartmentsAverageWaitingTimeSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatAnalyticsDepartmentsAverageWaitingTimeProps = ajv.compile<LivechatAnalyticsDepartmentsAverageWaitingTimeProps>(
+export const isLivechatAnalyticsDepartmentsAverageWaitingTimeProps = ajvQuery.compile<LivechatAnalyticsDepartmentsAverageWaitingTimeProps>(
 	LivechatAnalyticsDepartmentsAverageWaitingTimeSchema,
 );
 
@@ -2178,12 +2038,7 @@ const LivechatAnalyticsDepartmentsTotalTransferredChatsSchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
@@ -2192,9 +2047,8 @@ const LivechatAnalyticsDepartmentsTotalTransferredChatsSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatAnalyticsDepartmentsTotalTransferredChatsProps = ajv.compile<LivechatAnalyticsDepartmentsTotalTransferredChatsProps>(
-	LivechatAnalyticsDepartmentsTotalTransferredChatsSchema,
-);
+export const isLivechatAnalyticsDepartmentsTotalTransferredChatsProps =
+	ajvQuery.compile<LivechatAnalyticsDepartmentsTotalTransferredChatsProps>(LivechatAnalyticsDepartmentsTotalTransferredChatsSchema);
 
 type LivechatAnalyticsDepartmentsTotalAbandonedChatsProps = PaginatedRequest<{
 	start: string;
@@ -2215,12 +2069,7 @@ const LivechatAnalyticsDepartmentsTotalAbandonedChatsSchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
@@ -2229,9 +2078,8 @@ const LivechatAnalyticsDepartmentsTotalAbandonedChatsSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatAnalyticsDepartmentsTotalAbandonedChatsProps = ajv.compile<LivechatAnalyticsDepartmentsTotalAbandonedChatsProps>(
-	LivechatAnalyticsDepartmentsTotalAbandonedChatsSchema,
-);
+export const isLivechatAnalyticsDepartmentsTotalAbandonedChatsProps =
+	ajvQuery.compile<LivechatAnalyticsDepartmentsTotalAbandonedChatsProps>(LivechatAnalyticsDepartmentsTotalAbandonedChatsSchema);
 
 type LivechatAnalyticsDepartmentsPercentageAbandonedChatsProps = PaginatedRequest<{
 	start: string;
@@ -2252,12 +2100,7 @@ const LivechatAnalyticsDepartmentsPercentageAbandonedChatsSchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
@@ -2267,7 +2110,7 @@ const LivechatAnalyticsDepartmentsPercentageAbandonedChatsSchema = {
 };
 
 export const isLivechatAnalyticsDepartmentsPercentageAbandonedChatsProps =
-	ajv.compile<LivechatAnalyticsDepartmentsPercentageAbandonedChatsProps>(LivechatAnalyticsDepartmentsPercentageAbandonedChatsSchema);
+	ajvQuery.compile<LivechatAnalyticsDepartmentsPercentageAbandonedChatsProps>(LivechatAnalyticsDepartmentsPercentageAbandonedChatsSchema);
 
 type GETAgentNextToken = {
 	department?: string;
@@ -2284,7 +2127,7 @@ const GETAgentNextTokenSchema = {
 	additionalProperties: false,
 };
 
-export const isGETAgentNextToken = ajv.compile<GETAgentNextToken>(GETAgentNextTokenSchema);
+export const isGETAgentNextToken = ajvQuery.compile<GETAgentNextToken>(GETAgentNextTokenSchema);
 
 type GETLivechatConfigParams = {
 	token?: string;
@@ -2311,7 +2154,7 @@ const GETLivechatConfigParamsSchema = {
 	additionalProperties: false,
 };
 
-export const isGETLivechatConfigParams = ajv.compile<GETLivechatConfigParams>(GETLivechatConfigParamsSchema);
+export const isGETLivechatConfigParams = ajvQuery.compile<GETLivechatConfigParams>(GETLivechatConfigParamsSchema);
 
 export const GETLivechatConfigRoutingSchema = {
 	type: 'object',
@@ -2351,7 +2194,7 @@ export const GETLivechatConfigRoutingSchema = {
 	additionalProperties: false,
 };
 
-export const GETLivechatConfigRouting = ajv.compile<{ config: OmichannelRoutingConfig | undefined }>(GETLivechatConfigRoutingSchema);
+export const GETLivechatConfigRouting = ajvQuery.compile<{ config: OmichannelRoutingConfig | undefined }>(GETLivechatConfigRoutingSchema);
 
 type POSTLivechatCustomFieldParams = {
 	token: string;
@@ -2436,7 +2279,7 @@ const GETWebRTCCallSchema = {
 	additionalProperties: false,
 };
 
-export const isGETWebRTCCall = ajv.compile<GETWebRTCCall>(GETWebRTCCallSchema);
+export const isGETWebRTCCall = ajvQuery.compile<GETWebRTCCall>(GETWebRTCCallSchema);
 
 type PUTWebRTCCallId = { rid: string; status: string };
 
@@ -2638,7 +2481,7 @@ const GETLivechatMessageIdParamsSchema = {
 	additionalProperties: false,
 };
 
-export const isGETLivechatMessageIdParams = ajv.compile<GETLivechatMessageIdParams>(GETLivechatMessageIdParamsSchema);
+export const isGETLivechatMessageIdParams = ajvQuery.compile<GETLivechatMessageIdParams>(GETLivechatMessageIdParamsSchema);
 
 type PUTLivechatMessageIdParams = {
 	token: string;
@@ -2679,14 +2522,7 @@ const DELETELivechatMessageIdParamsSchema = {
 		rid: {
 			type: 'string',
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
@@ -2716,14 +2552,7 @@ const GETLivechatMessagesHistoryRidParamsSchema = {
 		token: {
 			type: 'string',
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
@@ -2745,7 +2574,7 @@ const GETLivechatMessagesHistoryRidParamsSchema = {
 	additionalProperties: false,
 };
 
-export const isGETLivechatMessagesHistoryRidParams = ajv.compile<GETLivechatMessagesHistoryRidParams>(
+export const isGETLivechatMessagesHistoryRidParams = ajvQuery.compile<GETLivechatMessagesHistoryRidParams>(
 	GETLivechatMessagesHistoryRidParamsSchema,
 );
 
@@ -2791,12 +2620,14 @@ const GETLivechatMessagesParamsSchema = {
 	additionalProperties: false,
 };
 
-export const isGETLivechatMessagesParams = ajv.compile<GETLivechatMessagesParams>(GETLivechatMessagesParamsSchema);
+export const isGETLivechatMessagesParams = ajvQuery.compile<GETLivechatMessagesParams>(GETLivechatMessagesParamsSchema);
 
 type GETLivechatRoomParams = {
 	token: string;
 	rid?: string;
 	agentId?: string;
+	sla?: string;
+	priority?: string;
 };
 
 const GETLivechatRoomParamsSchema = {
@@ -2813,12 +2644,20 @@ const GETLivechatRoomParamsSchema = {
 			type: 'string',
 			nullable: true,
 		},
+		sla: {
+			type: 'string',
+			nullable: true,
+		},
+		priority: {
+			type: 'string',
+			nullable: true,
+		},
 	},
 	required: ['token'],
-	additionalProperties: true,
+	additionalProperties: false,
 };
 
-export const isGETLivechatRoomParams = ajv.compile<GETLivechatRoomParams>(GETLivechatRoomParamsSchema);
+export const isGETLivechatRoomParams = ajvQuery.compile<GETLivechatRoomParams>(GETLivechatRoomParamsSchema);
 
 type POSTLivechatRoomCloseParams = {
 	token: string;
@@ -3024,23 +2863,6 @@ const POSTCannedResponsesPropsSchema = {
 
 export const isPOSTCannedResponsesProps = ajv.compile<POSTCannedResponsesProps>(POSTCannedResponsesPropsSchema);
 
-type DELETECannedResponsesProps = {
-	_id: string;
-};
-
-const DELETECannedResponsesPropsSchema = {
-	type: 'object',
-	properties: {
-		_id: {
-			type: 'string',
-		},
-	},
-	required: ['_id'],
-	additionalProperties: false,
-};
-
-export const isDELETECannedResponsesProps = ajv.compile<DELETECannedResponsesProps>(DELETECannedResponsesPropsSchema);
-
 type POSTLivechatUsersTypeProps = {
 	username: string;
 };
@@ -3063,14 +2885,7 @@ type GETLivechatVisitorsPagesVisitedRoomIdParams = PaginatedRequest;
 const GETLivechatVisitorsPagesVisitedRoomIdParamsSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
@@ -3079,7 +2894,7 @@ const GETLivechatVisitorsPagesVisitedRoomIdParamsSchema = {
 	additionalProperties: false,
 };
 
-export const isGETLivechatVisitorsPagesVisitedRoomIdParams = ajv.compile<GETLivechatVisitorsPagesVisitedRoomIdParams>(
+export const isGETLivechatVisitorsPagesVisitedRoomIdParams = ajvQuery.compile<GETLivechatVisitorsPagesVisitedRoomIdParams>(
 	GETLivechatVisitorsPagesVisitedRoomIdParamsSchema,
 );
 
@@ -3088,14 +2903,7 @@ type GETLivechatVisitorsChatHistoryRoomRoomIdVisitorVisitorIdParams = PaginatedR
 const GETLivechatVisitorsChatHistoryRoomRoomIdVisitorVisitorIdParamsSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
@@ -3105,7 +2913,7 @@ const GETLivechatVisitorsChatHistoryRoomRoomIdVisitorVisitorIdParamsSchema = {
 };
 
 export const isGETLivechatVisitorsChatHistoryRoomRoomIdVisitorVisitorIdParams =
-	ajv.compile<GETLivechatVisitorsChatHistoryRoomRoomIdVisitorVisitorIdParams>(
+	ajvQuery.compile<GETLivechatVisitorsChatHistoryRoomRoomIdVisitorVisitorIdParams>(
 		GETLivechatVisitorsChatHistoryRoomRoomIdVisitorVisitorIdParamsSchema,
 	);
 
@@ -3119,14 +2927,7 @@ type GETLivechatVisitorsSearchChatsRoomRoomIdVisitorVisitorIdParams = PaginatedR
 const GETLivechatVisitorsSearchChatsRoomRoomIdVisitorVisitorIdParamsSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
@@ -3152,7 +2953,7 @@ const GETLivechatVisitorsSearchChatsRoomRoomIdVisitorVisitorIdParamsSchema = {
 };
 
 export const isGETLivechatVisitorsSearchChatsRoomRoomIdVisitorVisitorIdParams =
-	ajv.compile<GETLivechatVisitorsSearchChatsRoomRoomIdVisitorVisitorIdParams>(
+	ajvQuery.compile<GETLivechatVisitorsSearchChatsRoomRoomIdVisitorVisitorIdParams>(
 		GETLivechatVisitorsSearchChatsRoomRoomIdVisitorVisitorIdParamsSchema,
 	);
 
@@ -3169,7 +2970,7 @@ const GETLivechatVisitorsAutocompleteParamsSchema = {
 	additionalProperties: false,
 };
 
-export const isGETLivechatVisitorsAutocompleteParams = ajv.compile<GETLivechatVisitorsAutocompleteParams>(
+export const isGETLivechatVisitorsAutocompleteParams = ajvQuery.compile<GETLivechatVisitorsAutocompleteParams>(
 	GETLivechatVisitorsAutocompleteParamsSchema,
 );
 
@@ -3178,14 +2979,7 @@ type GETLivechatVisitorsSearch = PaginatedRequest<{ term?: string }>;
 const GETLivechatVisitorsSearchSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
@@ -3198,7 +2992,7 @@ const GETLivechatVisitorsSearchSchema = {
 	additionalProperties: false,
 };
 
-export const isGETLivechatVisitorsSearch = ajv.compile<GETLivechatVisitorsSearch>(GETLivechatVisitorsSearchSchema);
+export const isGETLivechatVisitorsSearch = ajvQuery.compile<GETLivechatVisitorsSearch>(GETLivechatVisitorsSearchSchema);
 
 type GETLivechatAgentsAgentIdDepartmentsParams = { enabledDepartmentsOnly?: booleanString };
 
@@ -3213,7 +3007,7 @@ const GETLivechatAgentsAgentIdDepartmentsParamsSchema = {
 	additionalProperties: false,
 };
 
-export const isGETLivechatAgentsAgentIdDepartmentsParams = ajv.compile<GETLivechatAgentsAgentIdDepartmentsParams>(
+export const isGETLivechatAgentsAgentIdDepartmentsParams = ajvQuery.compile<GETLivechatAgentsAgentIdDepartmentsParams>(
 	GETLivechatAgentsAgentIdDepartmentsParamsSchema,
 );
 
@@ -3234,21 +3028,14 @@ const GETBusinessHourParamsSchema = {
 	additionalProperties: false,
 };
 
-export const isGETBusinessHourParams = ajv.compile<GETBusinessHourParams>(GETBusinessHourParamsSchema);
+export const isGETBusinessHourParams = ajvQuery.compile<GETBusinessHourParams>(GETBusinessHourParamsSchema);
 
 type GETLivechatTriggersParams = PaginatedRequest;
 
 const GETLivechatTriggersParamsSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
@@ -3420,10 +3207,9 @@ export const POSTLivechatBusinessHoursRemoveSuccessSchema = {
 
 export const POSTLivechatBusinessHoursRemoveSuccessResponse = ajv.compile<void>(POSTLivechatBusinessHoursRemoveSuccessSchema);
 
-export const isGETLivechatTriggersParams = ajv.compile<GETLivechatTriggersParams>(GETLivechatTriggersParamsSchema);
+export const isGETLivechatTriggersParams = ajvQuery.compile<GETLivechatTriggersParams>(GETLivechatTriggersParamsSchema);
 
 export type GETLivechatRoomsParams = PaginatedRequest<{
-	fields?: string;
 	createdAt?: string;
 	customFields?: string;
 	closedAt?: string;
@@ -3441,23 +3227,8 @@ export type GETLivechatRoomsParams = PaginatedRequest<{
 const GETLivechatRoomsParamsSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
-			type: 'string',
-			nullable: true,
-		},
-		query: {
-			type: 'string',
-			nullable: true,
-		},
-		fields: {
 			type: 'string',
 			nullable: true,
 		},
@@ -3485,7 +3256,7 @@ const GETLivechatRoomsParamsSchema = {
 			nullable: true,
 		},
 		departmentId: {
-			oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+			anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
 		},
 		open: {
 			anyOf: [
@@ -3522,7 +3293,7 @@ const GETLivechatRoomsParamsSchema = {
 	additionalProperties: false,
 };
 
-export const isGETLivechatRoomsParams = ajv.compile<GETLivechatRoomsParams>(GETLivechatRoomsParamsSchema);
+export const isGETLivechatRoomsParams = ajvQuery.compile<GETLivechatRoomsParams>(GETLivechatRoomsParamsSchema);
 
 export type POSTLivechatRoomPriorityParams = {
 	priorityId: string;
@@ -3546,14 +3317,7 @@ type GETLivechatQueueParams = PaginatedRequest<{ agentId?: string; departmentId?
 const GETLivechatQueueParamsSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
@@ -3574,21 +3338,14 @@ const GETLivechatQueueParamsSchema = {
 	additionalProperties: false,
 };
 
-export const isGETLivechatQueueParams = ajv.compile<GETLivechatQueueParams>(GETLivechatQueueParamsSchema);
+export const isGETLivechatQueueParams = ajvQuery.compile<GETLivechatQueueParams>(GETLivechatQueueParamsSchema);
 
 type GETLivechatPrioritiesParams = PaginatedRequest<{ text?: string }>;
 
 const GETLivechatPrioritiesParamsSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
@@ -3602,7 +3359,7 @@ const GETLivechatPrioritiesParamsSchema = {
 	additionalProperties: false,
 };
 
-export const isGETLivechatPrioritiesParams = ajv.compile<GETLivechatPrioritiesParams>(GETLivechatPrioritiesParamsSchema);
+export const isGETLivechatPrioritiesParams = ajvQuery.compile<GETLivechatPrioritiesParams>(GETLivechatPrioritiesParamsSchema);
 
 type DELETELivechatPriorityParams = {
 	priorityId: string;
@@ -3646,14 +3403,7 @@ type GETLivechatInquiriesListParams = PaginatedRequest<{ department?: string }>;
 const GETLivechatInquiriesListParamsSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
@@ -3666,7 +3416,7 @@ const GETLivechatInquiriesListParamsSchema = {
 	additionalProperties: false,
 };
 
-export const isGETLivechatInquiriesListParams = ajv.compile<GETLivechatInquiriesListParams>(GETLivechatInquiriesListParamsSchema);
+export const isGETLivechatInquiriesListParams = ajvQuery.compile<GETLivechatInquiriesListParams>(GETLivechatInquiriesListParamsSchema);
 
 type POSTLivechatInquiriesTakeParams = {
 	inquiryId: string;
@@ -3727,14 +3477,7 @@ type GETLivechatInquiriesQueuedForUserParams = PaginatedRequest<{ department?: s
 const GETLivechatInquiriesQueuedForUserParamsSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
@@ -3747,7 +3490,7 @@ const GETLivechatInquiriesQueuedForUserParamsSchema = {
 	additionalProperties: false,
 };
 
-export const isGETLivechatInquiriesQueuedForUserParams = ajv.compile<GETLivechatInquiriesQueuedForUserParams>(
+export const isGETLivechatInquiriesQueuedForUserParams = ajvQuery.compile<GETLivechatInquiriesQueuedForUserParams>(
 	GETLivechatInquiriesQueuedForUserParamsSchema,
 );
 
@@ -3766,7 +3509,9 @@ const GETLivechatInquiriesGetOneParamsSchema = {
 	required: ['roomId'],
 };
 
-export const isGETLivechatInquiriesGetOneParams = ajv.compile<GETLivechatInquiriesGetOneParams>(GETLivechatInquiriesGetOneParamsSchema);
+export const isGETLivechatInquiriesGetOneParams = ajvQuery.compile<GETLivechatInquiriesGetOneParams>(
+	GETLivechatInquiriesGetOneParamsSchema,
+);
 
 type POSTLivechatInquiriesReturnAsInquiry = {
 	roomId: string;
@@ -3834,7 +3579,7 @@ const GETLivechatAnalyticsDashboardsConversationTotalizersParamsSchema = {
 	required: ['start', 'end'],
 };
 
-export const isGETDashboardTotalizerParams = ajv.compile<GETDashboardTotalizers>(
+export const isGETDashboardTotalizerParams = ajvQuery.compile<GETDashboardTotalizers>(
 	GETLivechatAnalyticsDashboardsConversationTotalizersParamsSchema,
 );
 
@@ -3855,7 +3600,7 @@ const GETLivechatAnalyticsDashboardsAgentStatusParamsSchema = {
 	additionalProperties: true,
 };
 
-export const isGETDashboardsAgentStatusParams = ajv.compile<GETDashboardsAgentStatusParams>(
+export const isGETDashboardsAgentStatusParams = ajvQuery.compile<GETDashboardsAgentStatusParams>(
 	GETLivechatAnalyticsDashboardsAgentStatusParamsSchema,
 );
 
@@ -3886,7 +3631,7 @@ const GETLivechatAnalyticsDashboardsChartDataParamsSchema = {
 	required: ['chartName', 'start', 'end'],
 };
 
-export const isGETLivechatAnalyticsDashboardsChartDataParams = ajv.compile<GETLivechatAnalyticsDashboardsChartDataParams>(
+export const isGETLivechatAnalyticsDashboardsChartDataParams = ajvQuery.compile<GETLivechatAnalyticsDashboardsChartDataParams>(
 	GETLivechatAnalyticsDashboardsChartDataParamsSchema,
 );
 
@@ -3951,17 +3696,17 @@ const PUTLivechatPrioritySchema = {
 export const isPUTLivechatPriority = ajv.compile<PUTLivechatPriority>(PUTLivechatPrioritySchema);
 
 type POSTomnichannelIntegrations = {
-	LivechatWebhookUrl: string;
-	LivechatSecretToken: string;
-	LivechatHttpTimeout: number;
-	LivechatWebhookOnStart: boolean;
-	LivechatWebhookOnClose: boolean;
-	LivechatWebhookOnChatTaken: boolean;
-	LivechatWebhookOnChatQueued: boolean;
-	LivechatWebhookOnForward: boolean;
-	LivechatWebhookOnOfflineMsg: boolean;
-	LivechatWebhookOnVisitorMessage: boolean;
-	LivechatWebhookOnAgentMessage: boolean;
+	LivechatWebhookUrl?: string;
+	LivechatSecretToken?: string;
+	LivechatHttpTimeout?: number;
+	LivechatWebhookOnStart?: boolean;
+	LivechatWebhookOnClose?: boolean;
+	LivechatWebhookOnChatTaken?: boolean;
+	LivechatWebhookOnChatQueued?: boolean;
+	LivechatWebhookOnForward?: boolean;
+	LivechatWebhookOnOfflineMsg?: boolean;
+	LivechatWebhookOnVisitorMessage?: boolean;
+	LivechatWebhookOnAgentMessage?: boolean;
 };
 
 const POSTomnichannelIntegrationsSchema = {
@@ -3969,47 +3714,36 @@ const POSTomnichannelIntegrationsSchema = {
 	properties: {
 		LivechatWebhookUrl: {
 			type: 'string',
-			nullable: true,
 		},
 		LivechatSecretToken: {
 			type: 'string',
-			nullable: true,
 		},
 		LivechatHttpTimeout: {
 			type: 'number',
-			nullable: true,
 		},
 		LivechatWebhookOnStart: {
 			type: 'boolean',
-			nullable: true,
 		},
 		LivechatWebhookOnClose: {
 			type: 'boolean',
-			nullable: true,
 		},
 		LivechatWebhookOnChatTaken: {
 			type: 'boolean',
-			nullable: true,
 		},
 		LivechatWebhookOnChatQueued: {
 			type: 'boolean',
-			nullable: true,
 		},
 		LivechatWebhookOnForward: {
 			type: 'boolean',
-			nullable: true,
 		},
 		LivechatWebhookOnOfflineMsg: {
 			type: 'boolean',
-			nullable: true,
 		},
 		LivechatWebhookOnVisitorMessage: {
 			type: 'boolean',
-			nullable: true,
 		},
 		LivechatWebhookOnAgentMessage: {
 			type: 'boolean',
-			nullable: true,
 		},
 	},
 	required: [],
@@ -4249,7 +3983,7 @@ const LivechatAnalyticsAgentOverviewPropsSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatAnalyticsAgentOverviewProps = ajv.compile<LivechatAnalyticsAgentOverviewProps>(
+export const isLivechatAnalyticsAgentOverviewProps = ajvQuery.compile<LivechatAnalyticsAgentOverviewProps>(
 	LivechatAnalyticsAgentOverviewPropsSchema,
 );
 
@@ -4281,7 +4015,7 @@ const LivechatAnalyticsOverviewPropsSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatAnalyticsOverviewProps = ajv.compile<LivechatAnalyticsOverviewProps>(LivechatAnalyticsOverviewPropsSchema);
+export const isLivechatAnalyticsOverviewProps = ajvQuery.compile<LivechatAnalyticsOverviewProps>(LivechatAnalyticsOverviewPropsSchema);
 
 type LivechatTriggerWebhookTestParams = {
 	webhookUrl: string;
@@ -4597,148 +4331,10 @@ export type ILivechatContactWithManagerData = Omit<ILivechatContact, 'contactMan
 };
 
 export type OmnichannelEndpoints = {
-	'/v1/livechat/appearance': {
-		GET: () => {
-			appearance: ISetting[];
-		};
-		POST: (params: POSTLivechatAppearanceParams) => void;
-	};
-	'/v1/livechat/visitors.info': {
-		GET: (params: LivechatVisitorsInfo) => {
-			visitor: ILivechatVisitor;
-		};
-	};
-	'/v1/livechat/room.onHold': {
-		POST: (params: LivechatRoomOnHold) => void;
-	};
-	'/v1/livechat/room.resumeOnHold': {
-		POST: (params: LivechatRoomResumeOnHold) => void;
-	};
-	'/v1/livechat/room.join': {
-		GET: (params: LiveChatRoomJoin) => void;
-	};
-	'/v1/livechat/room.forward': {
-		POST: (params: LiveChatRoomForward) => { success: boolean };
-	};
-	'/v1/livechat/room.saveInfo': {
-		POST: (params: LiveChatRoomSaveInfo) => void;
-	};
-	'/v1/livechat/monitors': {
-		GET: (params: LivechatMonitorsListProps) => PaginatedResult<{
-			monitors: ILivechatMonitor[];
-		}>;
-	};
-	'/v1/livechat/monitors/:username': {
-		GET: () => ILivechatMonitor;
-	};
-	'/v1/livechat/tags': {
-		GET: (params: LivechatTagsListProps) => PaginatedResult<{
-			tags: ILivechatTag[];
-		}>;
-	};
-	'/v1/livechat/tags/:tagId': {
-		GET: () => ILivechatTag;
-	};
-	'/v1/livechat/department': {
-		GET: (params?: LivechatDepartmentProps) => PaginatedResult<{
-			departments: ILivechatDepartment[];
-		}>;
-		POST: (params: {
-			department: LivechatDepartmentDTO;
-			agents: Pick<ILivechatDepartmentAgents, 'agentId' | 'count' | 'order'>[];
-			departmentUnit?: { _id?: string };
-		}) => {
-			department: ILivechatDepartment;
-			agents: ILivechatDepartmentAgents[];
-		};
-	};
-	'/v1/livechat/department/:_id': {
-		GET: (params: LivechatDepartmentId) => {
-			department: ILivechatDepartment;
-			agents?: ILivechatDepartmentAgents[];
-		};
-		PUT: (params: {
-			department: LivechatDepartmentDTO;
-			agents: Pick<ILivechatDepartmentAgents, 'agentId' | 'count' | 'order' | 'username'>[];
-			departmentUnit?: { _id?: string };
-		}) => {
-			department: ILivechatDepartment | null;
-			agents: ILivechatDepartmentAgents[];
-		};
-		DELETE: () => void;
-	};
-	'/v1/livechat/departments/archived': {
-		GET: (params?: LivechatDepartmentProps) => PaginatedResult<{
-			departments: ILivechatDepartment[];
-		}>;
-	};
-	'/v1/livechat/department/:_id/archive': {
-		POST: () => void;
-	};
-	'/v1/livechat/department/:_id/unarchive': {
-		POST: () => void;
-	};
-
-	'/v1/livechat/department.autocomplete': {
-		GET: (params: LivechatDepartmentAutocomplete) => {
-			items: ILivechatDepartment[];
-		};
-	};
-	'/v1/livechat/department/:_id/agents': {
-		GET: (params: LivechatDepartmentDepartmentIdAgentsGET) => PaginatedResult<{ agents: ILivechatDepartmentAgents[] }>;
-		POST: (params: LivechatDepartmentDepartmentIdAgentsPOST) => void;
-	};
-	'/v1/livechat/units/:unitId/departments/available': {
-		GET: (params: LivechatDepartmentsAvailableByUnitIdProps) => PaginatedResult<{
-			departments: ILivechatDepartment[];
-		}>;
-	};
 	'/v1/livechat/departments.by-unit/': {
 		GET: (params: LivechatDepartmentsByUnitProps) => PaginatedResult<{
 			departments: ILivechatDepartment[];
 		}>;
-	};
-
-	'/v1/livechat/units/:unitId/departments': {
-		GET: (params: LivechatDepartmentsByUnitIdProps) => PaginatedResult<{
-			departments: ILivechatDepartment[];
-		}>;
-	};
-
-	'/v1/livechat/department.listByIds': {
-		GET: (params: { ids: string[]; fields?: Record<string, unknown> }) => {
-			departments: ILivechatDepartment[];
-		};
-	};
-
-	'/v1/livechat/department/isDepartmentCreationAvailable': {
-		GET: () => { isDepartmentCreationAvailable: boolean };
-	};
-
-	'/v1/livechat/custom-fields': {
-		GET: (params?: LivechatCustomFieldsProps) => PaginatedResult<{
-			customFields: ILivechatCustomField[];
-		}>;
-	};
-	'/v1/livechat/custom-fields/:_id': {
-		GET: () => { customField: ILivechatCustomField };
-	};
-	'/v1/livechat/:rid/messages': {
-		GET: (params: LivechatRidMessagesProps) => PaginatedResult<{
-			messages: IMessage[];
-		}>;
-	};
-
-	'/v1/livechat/users/:type': {
-		GET: (params: LivechatUsersManagerGETProps) => PaginatedResult<{
-			users: (ILivechatAgent & { departments: string[] })[];
-		}>;
-		POST: (params: POSTLivechatUsersTypeProps) => { success: boolean };
-	};
-
-	'/v1/livechat/users/:type/:_id': {
-		GET: () => { user: Pick<ILivechatAgent, '_id' | 'username' | 'name' | 'status' | 'statusLivechat' | 'emails' | 'livechat'> | null };
-		DELETE: () => void;
 	};
 
 	// For some reason, when using useEndpointData with POST, it's not able to detect the actual type of a path with path params
@@ -4796,10 +4392,6 @@ export type OmnichannelEndpoints = {
 		};
 	};
 
-	'/v1/livechat/visitor/:token/room': {
-		GET: (params: LivechatVisitorTokenRoom) => { rooms: IOmnichannelRoom[] };
-	};
-
 	'/v1/livechat/visitor.status': {
 		POST: (params: LivechatVisitorStatus) => {
 			token: string;
@@ -4811,87 +4403,6 @@ export type OmnichannelEndpoints = {
 		GET: (params: { enableDepartmentsOnly: 'true' | 'false' | '0' | '1' }) => { departments: ILivechatDepartmentAgents[] };
 	};
 
-	'/v1/livechat/agent.status': {
-		POST: (params: POSTLivechatAgentStatusProps) => { status: ILivechatAgent['statusLivechat'] };
-	};
-
-	'/v1/canned-responses': {
-		GET: (params: CannedResponsesProps) => PaginatedResult<{
-			cannedResponses: IOmnichannelCannedResponse[];
-		}>;
-		POST: (params: POSTCannedResponsesProps) => void;
-		DELETE: (params: DELETECannedResponsesProps) => void;
-	};
-
-	'/v1/canned-responses/:_id': {
-		GET: () => { cannedResponse: IOmnichannelCannedResponse };
-	};
-
-	'/v1/canned-responses.get': {
-		GET: () => { responses: IOmnichannelCannedResponse[] };
-	};
-
-	'/v1/livechat/sla': {
-		GET: (params: LivechatPrioritiesProps) => PaginatedResult<{ sla: IOmnichannelServiceLevelAgreements[] }>;
-		POST: (params: CreateOrUpdateLivechatSlaProps) => { sla: Omit<IOmnichannelServiceLevelAgreements, '_updatedAt'> };
-	};
-
-	'/v1/livechat/sla/:slaId': {
-		GET: () => IOmnichannelServiceLevelAgreements;
-		PUT: (params: CreateOrUpdateLivechatSlaProps) => { sla: Omit<IOmnichannelServiceLevelAgreements, '_updatedAt'> };
-		DELETE: () => void;
-	};
-
-	'/v1/livechat/priorities': {
-		GET: (params: GETLivechatPrioritiesParams) => PaginatedResult<{ priorities: ILivechatPriority[] }>;
-	};
-
-	'/v1/livechat/priorities/:priorityId': {
-		GET: () => ILivechatPriority;
-		PUT: (params: PUTLivechatPriority) => void;
-	};
-
-	'/v1/livechat/priorities.reset': {
-		POST: () => void;
-		GET: () => { reset: boolean };
-	};
-
-	'/v1/livechat/visitors.search': {
-		GET: (params: GETLivechatVisitorsSearch) => PaginatedResult<{ visitors: (ILivechatVisitor & { fname?: string })[] }>;
-	};
-	'/v1/omnichannel/contact': {
-		POST: (params: POSTOmnichannelContactProps) => { contact: string };
-
-		GET: (params: GETOmnichannelContactProps) => { contact: ILivechatVisitor | null };
-	};
-
-	'/v1/omnichannel/contacts': {
-		POST: (params: POSTOmnichannelContactsProps) => { contactId: string };
-	};
-	'/v1/omnichannel/contacts.update': {
-		POST: (params: POSTUpdateOmnichannelContactsProps) => { contact: ILivechatContact };
-	};
-	'/v1/omnichannel/contacts.conflicts': {
-		POST: (params: POSTOmnichannelContactsConflictsProps) => { contact: ILivechatContact };
-	};
-	'/v1/omnichannel/contacts.get': {
-		GET: (params: GETOmnichannelContactsProps) => { contact: ILivechatContact | null };
-	};
-	'/v1/omnichannel/contacts.search': {
-		GET: (params: GETOmnichannelContactsSearchProps) => PaginatedResult<{ contacts: ILivechatContactWithManagerData[] }>;
-	};
-	'/v1/omnichannel/contacts.checkExistence': {
-		GET: (params: GETOmnichannelContactsCheckExistenceProps) => { exists: boolean };
-	};
-	'/v1/omnichannel/contacts.history': {
-		GET: (params: GETOmnichannelContactHistoryProps) => PaginatedResult<{ history: ContactSearchChatsResult[] }>;
-	};
-	'/v1/omnichannel/contacts.channels': {
-		GET: (params: GETOmnichannelContactsChannelsProps) => { channels: ILivechatContactChannel[] | null };
-	};
-	'/v1/omnichannel/contact.search': {
-		GET: (params: GETOmnichannelContactSearchProps) => { contact: ILivechatVisitor | null };
-	};
 	'/v1/livechat/agent.info/:rid/:token': {
 		GET: () => { agent: ILivechatAgent | { hiddenInfo: true } };
 	};
@@ -4909,15 +4420,8 @@ export type OmnichannelEndpoints = {
 	'/v1/livechat/custom.fields': {
 		POST: (params: POSTLivechatCustomFieldsParams) => { fields: { Key: string; value: string; overwrite: boolean }[] };
 	};
-	'/v1/livechat/transfer.history/:rid': {
-		GET: () => PaginatedResult<{ history: IOmnichannelSystemMessage['transferData'][] }>;
-	};
 	'/v1/livechat/transcript': {
 		POST: (params: POSTLivechatTranscriptParams) => { message: string };
-	};
-	'/v1/livechat/transcript/:rid': {
-		DELETE: () => void;
-		POST: (params: POSTLivechatTranscriptRequestParams) => void;
 	};
 	'/v1/livechat/offline.message': {
 		POST: (params: POSTLivechatOfflineMessageParams) => { message: string };
@@ -4936,17 +4440,11 @@ export type OmnichannelEndpoints = {
 	'/v1/livechat/messages.history/:rid': {
 		GET: (params: GETLivechatMessagesHistoryRidParams) => { messages: IMessage[] };
 	};
-	'/v1/livechat/messages': {
-		POST: (params: GETLivechatMessagesParams) => { messages: { username: string; msg: string; ts: Date }[] };
-	};
 	'/v1/livechat/room': {
 		GET: (params: GETLivechatRoomParams) => { room: IOmnichannelRoom; newRoom: boolean } | IOmnichannelRoom;
 	};
 	'/v1/livechat/room.close': {
 		POST: (params: POSTLivechatRoomCloseParams) => { rid: string; comment: string };
-	};
-	'/v1/livechat/room.closeByUser': {
-		POST: (params: POSTLivechatRoomCloseByUserParams) => void;
 	};
 	'/v1/livechat/visitor/department.transfer': {
 		POST: (params: POSTLivechatVisitorDepartmentTransferParams) => { success: boolean };
@@ -4954,262 +4452,15 @@ export type OmnichannelEndpoints = {
 	'/v1/livechat/room.survey': {
 		POST: (params: POSTLivechatRoomSurveyParams) => { rid: string; data: unknown };
 	};
-	'/v1/livechat/visitors.pagesVisited/:roomId': {
-		GET: (params: GETLivechatVisitorsPagesVisitedRoomIdParams) => PaginatedResult<{ pages: IMessage[] }>;
-	};
-	'/v1/livechat/visitors.chatHistory/room/:roomId/visitor/:visitorId': {
-		GET: (params: GETLivechatVisitorsChatHistoryRoomRoomIdVisitorVisitorIdParams) => PaginatedResult<{ history: IOmnichannelRoom[] }>;
-	};
-	'/v1/livechat/visitors.searchChats/room/:roomId/visitor/:visitorId': {
-		GET: (
-			params: GETLivechatVisitorsSearchChatsRoomRoomIdVisitorVisitorIdParams,
-		) => PaginatedResult<{ history: VisitorSearchChatsResult[] }>;
-	};
-	'/v1/livechat/visitors.autocomplete': {
-		GET: (params: GETLivechatVisitorsAutocompleteParams) => {
-			items: (ILivechatVisitor & {
-				custom_name: string;
-			})[];
-		};
-	};
-	'/v1/livechat/agents/:agentId/departments': {
-		GET: (params?: GETLivechatAgentsAgentIdDepartmentsParams) => {
-			departments: (ILivechatDepartmentAgents & { departmentName: string })[];
-		};
-	};
-	'/v1/livechat/business-hour': {
-		GET: (params: GETBusinessHourParams) => { businessHour: ILivechatBusinessHour };
-	};
-	'/v1/livechat/triggers': {
-		GET: (params: GETLivechatTriggersParams) => PaginatedResult<{ triggers: WithId<ILivechatTrigger>[] }>;
-		POST: (params: POSTLivechatTriggersParams) => void;
-	};
-	'/v1/livechat/triggers/:_id': {
-		GET: () => { trigger: ILivechatTrigger };
-		DELETE: () => void;
-	};
-	'/v1/livechat/rooms': {
-		GET: (params: GETLivechatRoomsParams) => PaginatedResult<{ rooms: IOmnichannelRoomWithDepartment[] }>;
-	};
-	'/v1/livechat/room/:rid/priority': {
-		POST: (params: POSTLivechatRoomPriorityParams) => void;
-		DELETE: () => void;
-	};
-	'/v1/livechat/queue': {
-		GET: (params: GETLivechatQueueParams) => PaginatedResult<{
-			queue: {
-				_id: string;
-				user: { _id: string; userId: string; username: string; status: string };
-				department: { _id: string; name: string };
-				chats: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/integrations.settings': {
-		GET: () => { settings: ISetting[]; success: boolean };
-	};
 	'/v1/livechat/upload/:rid': {
 		POST: (params: { file: File }) => IMessage & { newRoom: boolean; showConnecting: boolean };
 	};
-	'/v1/livechat/inquiries.list': {
-		GET: (params: GETLivechatInquiriesListParams) => PaginatedResult<{ inquiries: ILivechatInquiryRecord[] }>;
-	};
-	'/v1/livechat/inquiries.take': {
-		POST: (params: POSTLivechatInquiriesTakeParams) => { inquiry: ILivechatInquiryRecord };
-	};
-	'/v1/livechat/inquiries.queuedForUser': {
-		GET: (params: GETLivechatInquiriesQueuedForUserParams) => PaginatedResult<{ inquiries: ILivechatInquiryRecord[] }>;
-	};
-	'/v1/livechat/inquiries.getOne': {
-		GET: (params: GETLivechatInquiriesGetOneParams) => { inquiry: ILivechatInquiryRecord | null };
-	};
-	'/v1/livechat/analytics/dashboards/conversation-totalizers': {
-		GET: (params: GETDashboardTotalizers) => {
-			totalizers: { title: string; value: number }[];
-		};
-	};
-	'/v1/livechat/analytics/dashboards/agents-productivity-totalizers': {
-		GET: (params: GETDashboardTotalizers) => {
-			totalizers: { title: string; value: number }[];
-		};
-	};
-	'/v1/livechat/analytics/dashboards/chats-totalizers': {
-		GET: (params: GETDashboardTotalizers) => {
-			totalizers: { title: string; value: number }[];
-		};
-	};
-	'/v1/livechat/analytics/dashboards/productivity-totalizers': {
-		GET: (params: GETDashboardTotalizers) => {
-			totalizers: { title: string; value: number }[];
-		};
-	};
-	'/v1/livechat/analytics/dashboards/charts/chats': {
-		GET: (params: GETDashboardTotalizers) => {
-			open: number;
-			closed: number;
-			queued: number;
-			onhold: number;
-		};
-	};
-	'/v1/livechat/analytics/dashboards/charts/chats-per-agent': {
-		GET: (params: GETDashboardTotalizers) => {
-			[k: string]: { open: number; closed: number; onhold: number };
-		};
-	};
-	'/v1/livechat/analytics/dashboards/charts/chats-per-department': {
-		GET: (params: GETDashboardTotalizers) => {
-			[k: string]: { open: number; closed: number };
-		};
-	};
-	'/v1/livechat/analytics/dashboards/charts/timings': {
-		GET: (params: GETDashboardTotalizers) => {
-			response: { avg: number; longest: number };
-			reaction: { avg: number; longest: number };
-			chatDuration: { avg: number; longest: number };
-		};
-	};
-	'/v1/livechat/analytics/dashboards/charts/agents-status': {
-		GET: (params: GETDashboardsAgentStatusParams) => { offline: number; away: number; busy: number; available: number };
-	};
-	'/v1/livechat/rooms/filters': {
-		GET: () => { filters: IOmnichannelRoom['source'][] };
-	};
-	'/v1/livechat/analytics/agent-overview': {
-		GET: (params: LivechatAnalyticsAgentOverviewProps) => {
-			head: { name: string }[];
-			data: { name: string; value: number }[];
-		};
-	};
-	'/v1/livechat/analytics/overview': {
-		GET: (params: LivechatAnalyticsOverviewProps) => {
-			title: string;
-			value: string | number;
-		}[];
-	};
-	'/v1/livechat/sms-incoming/:service': {
-		POST: (params: unknown) => SMSProviderResponse;
-	};
-	'/v1/livechat/triggers/external-service/test': {
-		POST: (params: LivechatTriggerWebhookTestParams) => ILivechatTriggerActionResponse;
-	};
 	'/v1/livechat/triggers/:_id/external-service/call': {
-		POST: (params: LivechatTriggerWebhookCallParams) => ILivechatTriggerActionResponse;
+		POST: (params: LivechatTriggerWebhookCallParams) => {
+			triggerId: string;
+			response: { statusCode: number; contents: { msg: string; order: number }[] };
+		};
 	};
 } & {
 	// EE
-	'/v1/livechat/analytics/agents/average-service-time': {
-		GET: (params: LivechatAnalyticsAgentsAverageServiceTimeProps) => PaginatedResult<{
-			agents: {
-				_id: string;
-				username: string;
-				name: string;
-				active: boolean;
-				averageServiceTimeInSeconds: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/agents/total-service-time': {
-		GET: (params: LivechatAnalyticsAgentsTotalServiceTimeProps) => PaginatedResult<{
-			agents: {
-				_id: string;
-				username: string;
-				chats: number;
-				serviceTimeDuration: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/agents/available-for-service-history': {
-		GET: (params: LivechatAnalyticsAgentsAvailableForServiceHistoryProps) => PaginatedResult<{
-			agents: ILivechatAgentActivity[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/amount-of-chats': {
-		GET: (params: LivechatAnalyticsDepartmentsAmountOfChatsProps) => PaginatedResult<{
-			departments: IOmnichannelRoom[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/average-service-time': {
-		GET: (params: LivechatAnalyticsDepartmentsAverageServiceTimeProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				averageServiceTimeInSeconds: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/average-chat-duration-time': {
-		GET: (params: LivechatAnalyticsDepartmentsAverageChatDurationTimeProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				averageChatDurationTimeInSeconds: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/total-service-time': {
-		GET: (params: LivechatAnalyticsDepartmentsTotalServiceTimeProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				serviceTimeDuration: number;
-				chats: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/average-waiting-time': {
-		GET: (params: LivechatAnalyticsDepartmentsAverageWaitingTimeProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				averageWaitingTimeInSeconds: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/total-transferred-chats': {
-		GET: (params: LivechatAnalyticsDepartmentsTotalTransferredChatsProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				numberOfTransferredRooms: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/total-abandoned-chats': {
-		GET: (params: LivechatAnalyticsDepartmentsTotalAbandonedChatsProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				abandonedRooms: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/percentage-abandoned-chats': {
-		GET: (params: LivechatAnalyticsDepartmentsPercentageAbandonedChatsProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				percentageOfAbandonedRooms: number;
-			}[];
-		}>;
-	};
-	'/v1/omnichannel/:rid/request-transcript': {
-		POST: () => void;
-	};
-	'/v1/omnichannel/integrations': {
-		POST: (params: POSTomnichannelIntegrations) => void;
-	};
-	'/v1/livechat/inquiry.setSLA': {
-		PUT: (params: { roomId: string; sla: string }) => void;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-source': {
-		GET: (params: GETDashboardConversationsByType) => ReportResult;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-status': {
-		GET: (params: GETDashboardConversationsByType) => ReportResult;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-department': {
-		GET: (params: GETDashboardConversationsByType) => ReportWithUnmatchingElements;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-tags': {
-		GET: (params: GETDashboardConversationsByType) => ReportWithUnmatchingElements;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-agent': {
-		GET: (params: GETDashboardConversationsByType) => ReportWithUnmatchingElements;
-	};
-	'/v1/livechat/webhook.test': {
-		POST: () => void;
-	};
 };

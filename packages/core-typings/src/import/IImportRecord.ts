@@ -1,3 +1,4 @@
+import type { IRocketChatRecord } from '../IRocketChatRecord';
 import type { IImportChannel } from './IImportChannel';
 import type { IImportContact } from './IImportContact';
 import type { IImportMessage } from './IImportMessage';
@@ -6,10 +7,9 @@ import type { IImportUser } from './IImportUser';
 export type IImportRecordType = 'user' | 'channel' | 'message' | 'contact';
 export type IImportData = IImportUser | IImportChannel | IImportMessage | IImportContact;
 
-export interface IImportRecord {
+export interface IImportRecord extends IRocketChatRecord {
 	data: IImportData;
 	dataType: IImportRecordType;
-	_id: string;
 	options?: Record<string, any>;
 	errors?: Array<{
 		message: string;

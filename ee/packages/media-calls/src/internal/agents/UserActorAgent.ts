@@ -1,60 +1,82 @@
 import type { IMediaCall, MediaCallSignedContact } from '@rocket.chat/core-typings';
-import { isBusyState } from '@rocket.chat/media-signaling';
-import type { ClientMediaSignal, ServerMediaSignal, CallFeature } from '@rocket.chat/media-signaling';
+import { isBusyState, isCallHangupReason } from '@rocket.chat/media-signaling';
+import type { ClientMediaSignal, ServerMediaSignal, CallFeature, CallHangupReason } from '@rocket.chat/media-signaling';
 import { MediaCallNegotiations, MediaCalls } from '@rocket.chat/models';
 
-import { UserActorSignalProcessor } from './CallSignalProcessor';
 import { BaseMediaCallAgent } from '../../base/BaseAgent';
+import type { SignalProcessingOptions } from '../../definition/common';
+import type { VoipPushNotificationEventType } from '../../definition/IMediaCallServer';
 import { logger } from '../../logger';
-import { buildNewCallSignal } from '../../server/buildNewCallSignal';
 import { getMediaCallServer } from '../../server/injection';
+import { getInitialOfferSignal } from '../../server/signals/getInitialOfferSignal';
+import { getNewCallSignal } from '../../server/signals/getNewCallSignal';
+import { getStateNotification } from '../../server/signals/getStateNotification';
+import { UserActorSignalProcessor } from './CallSignalProcessor';
 
 export class UserActorAgent extends BaseMediaCallAgent {
-	public async processSignal(call: IMediaCall, signal: ClientMediaSignal): Promise<void> {
-		const channel = await this.getOrCreateChannel(call, signal.contractId);
-
-		const signalProcessor = new UserActorSignalProcessor(this, call, channel);
-		return signalProcessor.processSignal(signal);
+	public async processSignal(call: IMediaCall, signal: ClientMediaSignal, options?: SignalProcessingOptions): Promise<void> {
+		const signalProcessor = new UserActorSignalProcessor(this, call, signal.contractId);
+		return signalProcessor.processSignal(signal, options);
 	}
 
 	public async sendSignal(signal: ServerMediaSignal): Promise<void> {
 		getMediaCallServer().sendSignal(this.actorId, signal);
 	}
 
-	public async onCallAccepted(callId: string, data: { signedContractId: string; features: CallFeature[] }): Promise<void> {
-		await this.sendSignal({
-			callId,
-			type: 'notification',
-			notification: 'accepted',
-			...data,
-		});
+	public async onCallAccepted(call: IMediaCall): Promise<void> {
+		const stateSignal = getStateNotification(call, this.role);
+		if (stateSignal?.notification !== 'accepted') {
+			return;
+		}
+
+		await this.sendSignal(stateSignal);
 
 		if (this.role !== 'callee') {
 			return;
 		}
 
-		const negotiation = await MediaCallNegotiations.findLatestByCallId(callId);
-		if (!negotiation?.offer) {
+		this.sendPushNotification({ callId: call._id, event: 'answer' });
+
+		const initialOfferSignal = await getInitialOfferSignal(call, this.role);
+		if (!initialOfferSignal) {
 			logger.debug('The call was accepted but the webrtc offer is not yet available.');
 			return;
 		}
-
-		await this.sendSignal({
-			callId,
-			toContractId: data.signedContractId,
-			type: 'remote-sdp',
-			sdp: negotiation.offer,
-			negotiationId: negotiation._id,
-			streams: negotiation.offerStreams,
-		});
+		await this.sendSignal(initialOfferSignal);
 	}
 
 	public async onCallEnded(callId: string): Promise<void> {
+		if (this.role === 'callee') {
+			this.sendPushNotification({ callId, event: 'end' });
+		}
+
 		return this.sendSignal({
 			callId,
 			type: 'notification',
 			notification: 'hangup',
+			hangupReason: await this.getCallHangupReasonForClient(callId).catch(() => 'remote' as const),
 		});
+	}
+
+	private async getCallHangupReasonForClient(callId: string): Promise<CallHangupReason> {
+		const call = await MediaCalls.findOneById<Pick<IMediaCall, '_id' | 'endedBy' | 'hangupReason'>>(callId, {
+			projection: { endedBy: 1, hangupReason: 1 },
+		});
+		if (!call) {
+			return 'remote';
+		}
+
+		const { endedBy, hangupReason } = call;
+
+		if (endedBy?.type !== this.actorType || endedBy?.id !== this.actorId) {
+			return 'remote';
+		}
+
+		if (hangupReason && isCallHangupReason(hangupReason)) {
+			return hangupReason;
+		}
+
+		return 'remote';
 	}
 
 	public async onCallActive(callId: string): Promise<void> {
@@ -66,12 +88,10 @@ export class UserActorAgent extends BaseMediaCallAgent {
 	}
 
 	public async onCallCreated(call: IMediaCall): Promise<void> {
-		if (this.role === 'caller' && call.caller.contractId) {
-			// Pre-create the channel for the contractId that requested the call
-			await this.getOrCreateChannel(call, call.caller.contractId);
+		await this.sendSignal(getNewCallSignal(call, this.role));
+		if (this.role === 'callee') {
+			this.sendPushNotification({ callId: call._id, event: 'new' });
 		}
-
-		await this.sendSignal(buildNewCallSignal(call, this.role));
 	}
 
 	public async onRemoteDescriptionChanged(callId: string, negotiationId: string): Promise<void> {
@@ -151,11 +171,16 @@ export class UserActorAgent extends BaseMediaCallAgent {
 			requestedService: call.service,
 			requestedBy: call.transferredBy,
 			parentCallId: call._id,
+			features: call.features as CallFeature[],
 		});
 	}
 
 	public async onDTMF(callId: string, dtmf: string, duration: number): Promise<void> {
 		logger.debug({ msg: 'UserActorAgent.onDTMF', callId, dtmf, duration, role: this.role });
 		// internal calls have nothing to do with DTMFs
+	}
+
+	private sendPushNotification(params: { callId: string; event: VoipPushNotificationEventType }): void {
+		getMediaCallServer().sendPushNotification(params);
 	}
 }
