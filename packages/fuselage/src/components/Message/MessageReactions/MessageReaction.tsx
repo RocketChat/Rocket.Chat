@@ -37,10 +37,6 @@ const messageReactionFrame = {
 	boxShadow: {
 		'focus-visible': '0 0 0 2px rcx-stroke-extra-light-highlight',
 	},
-	fontSize: '0.75rem',
-	lineHeight: '1rem',
-	fontWeight: '400',
-	letterSpacing: 0,
 } as const;
 
 const messageReactionMine = {
@@ -60,7 +56,6 @@ const messageReactionMine = {
 
 // end of generated
 
-// @ts-expect-error -- its children inherit this font, on the web only
 const ReactionFrame = styled(View, {
 	...messageReactionFrame,
 	variants: { mine: { true: messageReactionMine, false: {} } },

@@ -20,6 +20,10 @@ const messageReactionCounterFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	marginInline: 2,
+	fontSize: '0.75rem',
+	lineHeight: '1rem',
+	fontWeight: '400',
+	letterSpacing: 0,
 } as const;
 
 // end of generated
