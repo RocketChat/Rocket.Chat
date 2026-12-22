@@ -42,7 +42,9 @@ The intent stays as it was accepted. Where the two differ, this spec holds:
 - what an unauthorized user does to a hosted room, such as removing a member or changing
   the topic, is still sent to its remote occupants (R43);
 - a ping and a presence probe addressed to an unauthorized user are answered as for a
-  username nobody holds, not with `service-unavailable` or silence (R11, R33).
+  username nobody holds, not with `service-unavailable` or silence (R11, R33);
+- a DM partner whose server probed a user while they were unauthorized no longer
+  subscribes to them, and has to ask again once they hold the permission (R33).
 
 ## Behaviour
 
@@ -91,12 +93,15 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
 - **R35** An unauthorized user MUST NOT create an XMPP room, join one, or be added to one
   by someone else, whatever the room's role: the API refuses with
   `error-not-authorized-federation`, the error Matrix federation gives a user without the
-  permission, and no room and no subscription is created. This holds on every path that
+  permission, and no room and no subscription is created. A call that names several
+  users, one of them unauthorized, MUST be refused whole: a room that lists them when it
+  is created is not created, as R17 says for a refused JID, and a call that adds several
+  users adds none of them. This holds on every path that
   adds a user to a room. A path with no caller to refuse, such as a default channel joined
   on sign-up, a channel synced from LDAP or from a team, or an import, MUST skip the user
   for that room, creating no subscription, and log it. Memberships they already hold
-  stay (R8), which is what R4, R6 and R7 are about (a Rocket.Chat decision, as Matrix
-  federation does, Q5, Q23).
+  stay (R8), which is what R4, R6 and R7 are about (a Rocket.Chat decision, Q5, Q23,
+  Q34).
 - **R4** A message an unauthorized user saves in an XMPP room, whatever the room's role, is
   stored in Rocket.Chat and MUST NOT be sent to any XMPP entity, and neither is an edit
   they make of it while unauthorized. It is not sent once the user holds the permission
@@ -152,7 +157,11 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   not banned and is not an occupant, as after R28 treated them as unauthorized, MUST be
   published the same way when they save or edit a message in the room, before that
   message or correction is sent, as [remote-muc R8](remote-muc.md) joins a member who has no session
-  (XEP-0045 §7.14, §7.2.2).
+  (XEP-0045 §7.14, §7.2.2). Their typing does not publish them, and while they are not an
+  occupant it MUST NOT be sent to the room's remote occupants, as remote-muc R8 sends
+  none for a member without a session; [chat-states R7](chat-states.md), which sends the
+  typing of every local member, changes in the same PR as the code (a Rocket.Chat
+  decision, Q36).
 - **R7** An unauthorized user MUST have no session in a remote room
   ([ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md)). They are not joined
   on service start or by saving a message in a mirrored channel
@@ -389,6 +398,16 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   until then. This is the one place a failure leaves an authorization in force, and it is
   accepted so that a failed read does not cut off every authorized domain (a Rocket.Chat
   decision, Q13).
+- **R46** When a suspension begins or ends and the rooms it affects cannot be read, or a
+  system message (R22) or a status (R45) cannot be stored, the failure MUST be logged with
+  the domain and, when it is known, the id of the room or user, and it is not tried again,
+  at a restart included: a room left without its first message gets no second (R22), and
+  a user left online stays so until the suspension has ended and their next presence
+  arrives. The suspension holds either way, since the lists alone decide it (R14, R15).
+  The same holds when the DM partners of R42 cannot be read: the failure is logged with
+  the user's id, no `unavailable` is sent, and the partners keep the status they last
+  received. The log entry is the record of what a room's history then lacks (a
+  Rocket.Chat decision, Q33).
 - **R29** Nothing this spec decides is kept in memory alone. After a restart of the service,
   a JID refused before MUST be refused again, an unauthorized user MUST be neither an
   occupant (R6) nor joined (R7), and a suspension that was in effect MUST still be in
@@ -425,6 +444,11 @@ Decided in the plan.
   domain suspended, R5 and R15 send none.
 - File links during a suspension: [file-transfer R1](file-transfer.md) has a link sent
   before it stop working when it begins.
+- Ending a file link when its author loses the permission. A link sent while they held it
+  keeps working until it expires or its message is deleted
+  ([file-transfer R1](file-transfer.md)): it was delivered to a domain that may still
+  receive, as their earlier messages were, and R5 only keeps them from sending another
+  (a Rocket.Chat decision, Q35).
 - The status Rocket.Chat shows for a remote user whose every local DM partner is
   unauthorized or deactivated: R12 ignores their presence, so it stays as it last was, as
   it does for a user whose server went down (a Rocket.Chat decision, Q26).
@@ -449,6 +473,13 @@ Decided in the plan.
   service stops or starts or when a suspension ends, which [presence](presence.md) Q1 and
   Q2 leave open. Such a partner shows the user's status as it last received it (a
   Rocket.Chat decision, Q31).
+- Restoring the subscription of a DM partner whose server probed a user while they were
+  unauthorized. The `unsubscribed` that answers the probe (R33) ends it on the partner's
+  server, as it does for a username nobody holds, and the presence R42 sends once the
+  user holds the permission again does not bring it back: the partner sees them offline
+  until they ask again, and their `subscribe` is then accepted as
+  [presence R3](presence.md) says. Messages resume on their own (a Rocket.Chat decision,
+  Q32).
 - Deactivating or deleting the record of a remote user: it has no effect on federation.
   The lists are the only gate on remote identities, and R30 is about users of this server
   (a Rocket.Chat decision, Q30).
@@ -561,6 +592,46 @@ None; not implemented.
 - **Q31** ~~A user loses the permission, or changes status, while a DM partner's domain is
   suspended: R42 sends that partner nothing, and nothing is sent when the suspension ends.
   Is their current presence sent then?~~ No, the stale status is accepted: Out of scope.
+- **Q32** ~~A DM partner whose server probes a user while they are unauthorized is answered
+  `unsubscribed` (R33), which ends the partner's subscription to them
+  ([ADR 0018](../adr/0018-presence-probes-are-answered-for-dm-partners.md)), and a
+  partner's server probes at each login. When the user holds the permission again, R42
+  sends their presence to a partner that no longer subscribes to them, and nothing
+  restores the subscription until the partner asks again
+  ([presence R3](presence.md)). The intent has a restored authorization resume traffic
+  with nothing to rebuild. Is that accepted, as an Out of scope entry and a departure
+  under Motivation, or is the probe of a DM partner left unanswered instead, which then
+  differs from the answer a username nobody holds gets?~~ Accepted: the partner asks
+  again: Out of scope.
+- **Q33** ~~A suspension begins or ends and the rooms it affects cannot be read, or a system
+  message (R22), a status (R45) or the log entry (R26) cannot be written. R22 has a
+  restart during the suspension post nothing, and a room that got no first message gets
+  no second. Is the room left without its message, or does it get it on the next start or
+  the next time the configuration is applied, as a change made while the service was
+  stopped does? The same for the DM partners R42 cannot read when a permission is lost.
+  Proposed: logged, and posted at the next start for each affected room that has none.~~
+  Logged and not tried again: R46.
+- **Q34** ~~A call that names several users, one of them unauthorized: a hosted room created
+  with an unauthorized local user in its member list, or several users added at once. R35
+  says the API refuses and no room is created, and R17 says so for a refused JID, but
+  Matrix federation, which R35 follows, checks only the owner when the room is created.
+  Is the whole call refused, creating no room and adding no one, or is that user alone
+  left out? Proposed: the whole call is refused, as R17.~~ The whole call is refused:
+  R35.
+- **Q35** ~~A file link sent before its author lost the permission.
+  [file-transfer R1](file-transfer.md) ends a link when it expires, when its message is
+  deleted and when the recipient's domain is suspended; the intent has a revoked
+  authorization stop files at once. Does the link stop working when its author loses the
+  permission, and work again when they hold it? Proposed: it keeps working until it
+  expires, as an Out of scope entry here.~~ It keeps working until it expires: Out of
+  scope.
+- **Q36** ~~A member of a hosted room who holds the permission and is not an occupant, as
+  after R28, is published when they save or edit a message (R6). Their typing is sent
+  from `<room>/<username>` ([chat-states R7](chat-states.md)), a nick no remote occupant
+  has seen join. Is it kept back without publishing them, as
+  [remote-muc R8](remote-muc.md) does for a member without a session, or does it publish
+  them? Proposed: kept back, and they are not published for it.~~ Kept back, and they
+  are not published for it: R6.
 
 ## References
 
