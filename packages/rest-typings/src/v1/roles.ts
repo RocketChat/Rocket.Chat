@@ -87,14 +87,17 @@ const RolesGetUsersInRolePropsSchema = {
 		roomId: {
 			type: 'string',
 			nullable: true,
+			description: 'The room ID.',
 		},
 		role: {
 			type: 'string',
+			description: 'The ID of the role',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 	},
 	required: ['role'],

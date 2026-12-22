@@ -44,7 +44,7 @@ import type { ExtractRoutesFromAPI } from '../ApiClass';
 import type { TypedAction } from '../definition';
 import { addUserToFileObj } from '../lib/addUserToFileObj';
 import { composeRoomWithLastMessage } from '../lib/composeRoomWithLastMessage';
-import { documentedQuery, paginationQuery, sortQuery } from '../lib/documentedQuery';
+import { documentedParameters, paginationQuery, sortQuery } from '../lib/documentedParameters';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
 const findDirectMessageRoom = async (
@@ -469,8 +469,8 @@ type DmCountersProps = {
 const isDmCountersProps = ajvQuery.compile<DmCountersProps>({
 	type: 'object',
 	properties: {
-		roomId: { type: 'string' },
-		userId: { type: 'string', nullable: true },
+		roomId: { type: 'string', description: 'The DM room ID' },
+		userId: { type: 'string', nullable: true, description: 'The user ID to provide counters for.' },
 	},
 	required: ['roomId'],
 	additionalProperties: false,
@@ -535,10 +535,6 @@ const dmCountersEndpointsProps = {
 				},
 			},
 		},
-	},
-	parameterDescriptions: {
-		roomId: 'The DM room ID',
-		userId: 'The user ID to provide counters for.',
 	},
 	authRequired: true,
 	query: isDmCountersProps,
@@ -680,24 +676,6 @@ const dmFilesEndpointsProps = {
 			},
 		},
 	},
-	parameterDescriptions: {
-		onlyConfirmed: 'When truthy, only returns confirmed files, leaving out files that still have an expiration date.',
-		offset:
-			'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		count:
-			'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		typeGroup: `Filter results by the type of file. Available options:
-- \`all\`: Return all file types.
-- \`image\`: Filter by image files.
-- \`video\`: Filter by video files.
-- \`audio\`: Filter by audio files.
-- \`text\`: Filter by text documents.
-- \`application\`: Filter by other file types.`,
-		name: 'The name of the file to search for.',
-		roomId: 'The roomId of the DM. It is required if `username` is not provided.',
-		username: 'The username of the user in the DM. It is required if `roomId` is not provided.',
-	},
 	authRequired: true,
 	query: isDmFileProps,
 	response: {
@@ -837,17 +815,6 @@ const dmMembersEndpointsProps = {
 				},
 			},
 		},
-	},
-	parameterDescriptions: {
-		filter: 'Text to search the members by, matched against the fields listed in the `Accounts_SearchFields` setting.',
-		status: 'Only returns members whose status is one of the given values.',
-		offset:
-			'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		count:
-			'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		roomId: 'The room ID of the DM. It is required if `username` is not provided.',
-		username: 'The username of the user in the DM. It is required if `roomId` is not provided.',
 	},
 	authRequired: true,
 	query: isDmMemberProps,
@@ -1077,24 +1044,6 @@ const dmMessagesEndpointsProps = {
 			},
 		},
 	},
-	parameterDescriptions: {
-		offset:
-			'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		count:
-			'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		roomId: 'The room ID of the DM. It is required if `username` is not provided.',
-		username: 'The username of the user in the DM. It is required if `roomId` is not provided.',
-		mentionIds:
-			'Filter the messages where a user has been mentioned by the userId. For a set of userIds, use an array (`["838ndhd79w", "dud0wu900"]`).',
-		starredIds: 'Filter the messages a user have starred by userId. For a set of userIds, use an array (`["838ndhd79w", "dud0wu900"]`).',
-		pinned: 'Filter pinned messages.',
-		sort: `Sort the order in which messages are returned, ascending (\`1\`) or descending (\`-1\`). The options are:
- * \`ts\`: Sort by message timestamp. For example, \`{"ts": -1}\`, this is the default sorting mechanism.
- * \`u.username\`: Sort by username. For example, \`{"u.username": 1}\`.
- * \`msg\`: Sort by message content. For example, \`{"msg": 1}\`.
- * \`_id\`: Sort by message ID. For example, \`{"_id": -1}\`.
- * \`mentions._id\`: Sort by mentioned user IDs. For example, \`{"mentions._id": 1}\`.`,
-	},
 	authRequired: true,
 	query: isDmMessagesProps,
 	response: {
@@ -1263,19 +1212,6 @@ const dmHistoryEndpointsProps = {
 				},
 			},
 		},
-	},
-	parameterDescriptions: {
-		roomId: 'The room ID.',
-		offset:
-			'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		count:
-			'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		latest: 'The end of time range of messages to retrieve.',
-		oldest: 'The start of the time range of messages to retrieve.',
-		inclusive: 'Whether messages which land on the `latest` and `oldest` dates should be included.',
-		showThreadMessages: 'Choose to display thread message in the message history.',
-		unreads: 'Whether the number of unread messages should be included.',
 	},
 	authRequired: true,
 	query: isDmHistoryProps,
@@ -1470,7 +1406,7 @@ Permission required: \`view-room-administration\`.
 			},
 		},
 	},
-	querySchema: documentedQuery({ roomId: z.string().describe('The room ID.'), ...paginationQuery, ...sortQuery }),
+	querySchema: documentedParameters({ roomId: z.string().describe('The room ID.'), ...paginationQuery, ...sortQuery }),
 	authRequired: true as const,
 	permissionsRequired: ['view-room-administration'],
 	response: {
@@ -1656,7 +1592,7 @@ const dmListEndpointsProps = {
 			},
 		},
 	},
-	querySchema: documentedQuery({ ...paginationQuery, ...sortQuery }),
+	querySchema: documentedParameters({ ...paginationQuery, ...sortQuery }),
 	authRequired: true as const,
 	response: {
 		200: paginatedImsResponseSchema,
@@ -1825,7 +1761,7 @@ https://github.com/RocketChat/Rocket.Chat/releases/tag/6.2.8`,
 			},
 		},
 	},
-	querySchema: documentedQuery({ ...paginationQuery, ...sortQuery }),
+	querySchema: documentedParameters({ ...paginationQuery, ...sortQuery }),
 	authRequired: true as const,
 	permissionsRequired: ['view-room-administration'],
 	response: {

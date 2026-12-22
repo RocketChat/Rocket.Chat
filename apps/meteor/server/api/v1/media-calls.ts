@@ -109,6 +109,7 @@ const MediaCallsStateSignalsSchema: JSONSchemaType<MediaCallsStateSignalsParams>
 	properties: {
 		contractId: {
 			type: 'string',
+			description: 'Identifier of the calling client session (contract) the state signals are built for.',
 		},
 	},
 	required: ['contractId'],
@@ -265,9 +266,6 @@ const mediaCallsStateEndpoints = API.v1
 		{
 			summary: 'Get Media Call State Signals',
 			tags: ['Media Calls'],
-			parameterDescriptions: {
-				contractId: 'Identifier of the calling client session (contract) the state signals are built for.',
-			},
 			response: {
 				200: ajv.compile<{
 					signals: ServerMediaCallSignal[];
@@ -329,6 +327,7 @@ const MediaCallsInfoSchema: JSONSchemaType<MediaCallsInfoParams> = {
 	properties: {
 		callId: {
 			type: 'string',
+			description: 'The media call ID.',
 		},
 	},
 	required: ['callId'],
@@ -415,9 +414,6 @@ const mediaCallsInfoEndpoints = API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			callId: 'The media call ID.',
 		},
 		response: {
 			200: ajv.compile<{

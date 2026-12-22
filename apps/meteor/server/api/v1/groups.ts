@@ -67,7 +67,7 @@ import { settings } from '../../settings';
 import { API } from '../api';
 import { addUserToFileObj } from '../lib/addUserToFileObj';
 import { composeRoomWithLastMessage } from '../lib/composeRoomWithLastMessage';
-import { documentedQuery, paginationQuery, sortQuery } from '../lib/documentedQuery';
+import { documentedParameters, paginationQuery, sortQuery } from '../lib/documentedParameters';
 import { getPaginationItems } from '../lib/getPaginationItems';
 import { getUserFromParams, getUserListFromParams, getUsernameListFromParams } from '../lib/getUserFromParams';
 
@@ -628,12 +628,6 @@ Permission required: \`view-room-administration\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
-			userId:
-				'Counters for provided user ID (you need to have the `view-room-administration` permission for calling user). This parameter is optional',
-		},
 		authRequired: true,
 		query: isGroupsCountersProps,
 		response: {
@@ -1119,24 +1113,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			onlyConfirmed: 'When truthy, only returns confirmed files, leaving out files that still have an expiration date.',
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			typeGroup: `Filter results by the type of file. Available options:
-- \`all\`: Return all file types.
-- \`image\`: Filter by image files.
-- \`video\`: Filter by video files.
-- \`audio\`: Filter by audio files.
-- \`text\`: Filter by text documents.
-- \`application\`: Filter by other file types.`,
-			name: 'The name of the file to search for.',
-		},
 		authRequired: true,
 		query: isGroupsFilesProps,
 		response: {
@@ -1193,11 +1169,23 @@ const groupsGetIntegrationsQuery = ajvQuery.compile<{
 }>({
 	type: 'object',
 	properties: {
-		roomId: { type: 'string' },
-		roomName: { type: 'string' },
-		includeAllPrivateGroups: { type: 'string' },
+		roomId: {
+			type: 'string',
+			description: `Enter the private channel's ID. Alternatively, you can enter the room name using the \`roomName\` query parameter. You can find the IDs by using any of the following endpoints:
+* <a href='https://docs.rocket.chat/apidocs/get-list-of-user-groups' target='_blank'>Get List of User Groups</a>: This endpoint returns all private channels in the workspace, if you have the required permissions to view them.
+* <a href='https://docs.rocket.chat/apidocs/get-groups' target='_blank'>Get Groups</a>: This endpoint returns the private channels that you are a member of.`,
+		},
+		roomName: { type: 'string', description: 'Name of the private group; an alternative to `roomId`.' },
+		includeAllPrivateGroups: {
+			type: 'string',
+			description: 'Set to `false` to leave out integrations that target all private groups; defaults to `true`.',
+		},
 		...paginationQueryProperties,
-		sort: { type: 'string' },
+		sort: {
+			type: 'string',
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 	},
 	anyOf: [{ required: ['roomId'] }, { required: ['roomName'] }],
 	additionalProperties: false,
@@ -1341,18 +1329,6 @@ class Script {
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			includeAllPrivateGroups: 'Set to `false` to leave out integrations that target all private groups; defaults to `true`.',
-			roomName: 'Name of the private group; an alternative to `roomId`.',
-			roomId: `Enter the private channel's ID. Alternatively, you can enter the room name using the \`roomName\` query parameter. You can find the IDs by using any of the following endpoints:
-* <a href='https://docs.rocket.chat/apidocs/get-list-of-user-groups' target='_blank'>Get List of User Groups</a>: This endpoint returns all private channels in the workspace, if you have the required permissions to view them.
-* <a href='https://docs.rocket.chat/apidocs/get-groups' target='_blank'>Get Groups</a>: This endpoint returns the private channels that you are a member of.`,
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		authRequired: true,
 		query: groupsGetIntegrationsQuery,
@@ -1522,20 +1498,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			roomName: 'Name of the private group; an alternative to `roomId`.',
-			showThreadMessages: 'Set to `false` to leave out messages that belong to threads; defaults to including them.',
-			sort: 'Accepted for compatibility; not used by this endpoint.',
-			roomId: 'The room id.',
-			latest: 'The end of the time range of messages to retrieve. The default value is the current date and time.',
-			oldest: 'The start of the time range to retrieve messages.',
-			inclusive: 'Whether messages sent on the latest and oldest dates should be included. The default value is false.',
-			unreads: 'Whether unread messages should be included in the response. The default value is false.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		},
 		authRequired: true,
 		query: isGroupsHistoryProps,
 		response: {
@@ -1652,10 +1614,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
 		},
 		authRequired: true,
 		query: isGroupsInfoProps,
@@ -2057,7 +2015,7 @@ API.v1.get(
 				},
 			},
 		},
-		querySchema: documentedQuery({
+		querySchema: documentedParameters({
 			...paginationQuery,
 			sort: z.string().optional()
 				.describe(`Sort the channels in ascending (\`1\`) or descending (\`-1\`) order. The value must be entered as a JSON object. The options are as follows:
@@ -2160,7 +2118,7 @@ Permission required: \`view-room-administration\`
 				},
 			},
 		},
-		querySchema: documentedQuery({ ...paginationQuery, ...sortQuery }),
+		querySchema: documentedParameters({ ...paginationQuery, ...sortQuery }),
 		authRequired: true,
 		query: isGroupsListProps,
 		permissionsRequired: ['view-room-administration'],
@@ -2206,12 +2164,19 @@ const groupsMembersQuery = ajvQuery.compile<{
 }>({
 	type: 'object',
 	properties: {
-		roomId: { type: 'string' },
-		roomName: { type: 'string' },
-		filter: { type: 'string' },
-		status: { type: 'array', items: { type: 'string' } },
+		roomId: { type: 'string', description: 'The room ID. It is required if the `roomName` is not provided.' },
+		roomName: { type: 'string', description: 'The room name.  It is required if the `roomId` is not provided.' },
+		filter: {
+			type: 'string',
+			description: 'Extra search filters to be applied to the fields defined in the `Accounts_SearchFields` setting.',
+		},
+		status: { type: 'array', items: { type: 'string' }, description: "The user's status (search filter)." },
 		...paginationQueryProperties,
-		sort: { type: 'string' },
+		sort: {
+			type: 'string',
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 	},
 	anyOf: [{ required: ['roomId'] }, { required: ['roomName'] }],
 	additionalProperties: false,
@@ -2306,17 +2271,6 @@ Permission required if the room is broadcast.: \`view-broadcast-member-list\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			status: "The user's status (search filter).",
-			filter: 'Extra search filters to be applied to the fields defined in the `Accounts_SearchFields` setting.',
-		},
 		authRequired: true,
 		query: groupsMembersQuery,
 		response: {
@@ -2377,13 +2331,24 @@ const groupsMessagesQuery = ajvQuery.compile<{
 }>({
 	type: 'object',
 	properties: {
-		roomId: { type: 'string' },
-		roomName: { type: 'string' },
-		mentionIds: { type: 'string' },
-		starredIds: { type: 'string' },
-		pinned: { type: 'string' },
+		roomId: { type: 'string', description: 'The room ID. It is required if the `roomName` is not provided.' },
+		roomName: { type: 'string', description: 'The room name.  It is required if the `roomId` is not provided.' },
+		mentionIds: {
+			type: 'string',
+			description:
+				'Filter the messages where a user has been mentioned by the userId. For a set of userIds, use an array (`["838ndhd79w", "dud0wu900"]`).',
+		},
+		starredIds: {
+			type: 'string',
+			description: 'Filter the messages a user have starred by userId. For a set of userIds, use an array (`["838ndhd79w", "dud0wu900"]`).',
+		},
+		pinned: { type: 'string', description: 'Filter pinned messages.' },
 		...paginationQueryProperties,
-		sort: { type: 'string' },
+		sort: {
+			type: 'string',
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 	},
 	oneOf: [{ required: ['roomId'] }, { required: ['roomName'] }],
 	additionalProperties: false,
@@ -2483,19 +2448,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			mentionIds:
-				'Filter the messages where a user has been mentioned by the userId. For a set of userIds, use an array (`["838ndhd79w", "dud0wu900"]`).',
-			starredIds: 'Filter the messages a user have starred by userId. For a set of userIds, use an array (`["838ndhd79w", "dud0wu900"]`).',
-			pinned: 'Filter pinned messages.',
 		},
 		authRequired: true,
 		query: groupsMessagesQuery,
@@ -2619,11 +2571,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			_id: `Enter the group's ID. You can find list of groups IDs using any of the following endpoints:
-* <a href='https://docs.rocket.chat/apidocs/get-list-of-user-groups' target='_blank'>Get List of User Groups</a>: This endpoint returns all private channels in the workspace, if you have the required permissions to view them.
-* <a href='https://docs.rocket.chat/apidocs/get-groups' target='_blank'>Get Groups</a>: This endpoint returns the private channels that you are a member of.`,
 		},
 		authRequired: true,
 		query: isGroupsOnlineProps,
@@ -3712,10 +3659,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			roomName: 'Name of the private group; an alternative to `roomId`.',
-			roomId: "Enter the private channel ID. Alternatively, you can use the `roomName` parameter and enter the private channel's name.",
-		},
 		authRequired: true,
 		query: isGroupsRolesProps,
 		response: {
@@ -3798,10 +3741,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
 		},
 		authRequired: true,
 		query: isGroupsModeratorsProps,

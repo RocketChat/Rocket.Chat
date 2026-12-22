@@ -8,6 +8,7 @@ import {
 	validateBadRequestErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { findOrCreateInvite } from '../../lib/rooms/invites/findOrCreateInvite';
 import { listInvites } from '../../lib/rooms/invites/listInvites';
@@ -17,6 +18,7 @@ import { useInviteToken } from '../../lib/rooms/invites/useInviteToken';
 import { validateInviteToken } from '../../lib/rooms/invites/validateInviteToken';
 import { API } from '../api';
 import type { ExtractRoutesFromAPI } from '../ApiClass';
+import { documentedParameters } from '../lib/documentedParameters';
 
 const removeInviteResponseSchema = ajv.compile<boolean>({
 	type: 'boolean',
@@ -352,9 +354,7 @@ const invites = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				_id: 'The invite ID to be deleted.',
-			},
+			params: documentedParameters({ _id: z.string().describe('The invite ID to be deleted.') }),
 			authRequired: true,
 			response: {
 				200: removeInviteResponseSchema,

@@ -193,10 +193,6 @@ Permission required: \`view-engagement-dashboard\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			start: 'The start date as an ISO 8601 date-time string, for example `2023-10-29T14:48:00.000Z`. Required.',
-			end: 'The end date as an ISO 8601 date-time string, for example `2023-11-05T14:48:00.000Z`. Required.',
-		},
 		authRequired: true,
 		permissionsRequired: ['view-engagement-dashboard'],
 		license: ['engagement-dashboard'],
@@ -260,10 +256,6 @@ Permission required: \`view-engagement-dashboard\`
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			start: 'The start date as an ISO 8601 date-time string, for example `2023-10-29T14:48:00.000Z`. Required.',
-			end: 'The end date as an ISO 8601 date-time string, for example `2023-11-05T14:48:00.000Z`. Required.',
 		},
 		authRequired: true,
 		permissionsRequired: ['view-engagement-dashboard'],
@@ -341,10 +333,6 @@ Permission required: \`view-engagement-dashboard\`
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			start: 'The start date as an ISO 8601 date-time string, for example `2023-10-29T14:48:00.000Z`. Required.',
-			end: 'The end date as an ISO 8601 date-time string, for example `2023-11-05T14:48:00.000Z`. Required.',
 		},
 		authRequired: true,
 		permissionsRequired: ['view-engagement-dashboard'],

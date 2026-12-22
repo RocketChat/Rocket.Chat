@@ -12,7 +12,7 @@ import * as z from 'zod';
 import { getStatistics, getLastStatistics } from '../../lib/statistics';
 import telemetryEvent from '../../lib/statistics/lib/telemetryEvents';
 import { API } from '../api';
-import { documentedQuery, paginationQuery, sortQuery } from '../lib/documentedQuery';
+import { documentedParameters, paginationQuery, sortQuery } from '../lib/documentedParameters';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
 const statisticsResponseSchema = ajv.compile<IStats>({
@@ -567,7 +567,7 @@ Permission required: \`view-statistics\`
 				},
 			},
 		},
-		querySchema: documentedQuery({ refresh: z.enum(['true', 'false']).optional().describe('Set to true to refresh the statistics.') }),
+		querySchema: documentedParameters({ refresh: z.enum(['true', 'false']).optional().describe('Set to true to refresh the statistics.') }),
 		authRequired: true,
 		response: {
 			200: statisticsResponseSchema,
@@ -1118,7 +1118,7 @@ Permission required: \`view-statistics\`
 				},
 			},
 		},
-		querySchema: documentedQuery({ ...paginationQuery, ...sortQuery }),
+		querySchema: documentedParameters({ ...paginationQuery, ...sortQuery }),
 		authRequired: true,
 		response: {
 			200: statisticsListResponseSchema,

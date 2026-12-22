@@ -26,7 +26,13 @@ import { getUserFromParams } from '../lib/getUserFromParams';
 
 const rolesSyncQuerySchema = ajvQuery.compile<{ updatedSince?: string }>({
 	type: 'object',
-	properties: { updatedSince: { type: 'string' } },
+	properties: {
+		updatedSince: {
+			type: 'string',
+			description:
+				'Date as an ISO string. Roles updated at or after this date are returned in `update`, and roles deleted after this date are returned in `remove`.',
+		},
+	},
 	additionalProperties: false,
 });
 
@@ -238,10 +244,6 @@ const rolesRoutes = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				updatedSince:
-					'Date as an ISO string. Roles updated at or after this date are returned in `update`, and roles deleted after this date are returned in `remove`.',
-			},
 			authRequired: true,
 			query: rolesSyncQuerySchema,
 			response: {
@@ -447,15 +449,6 @@ const rolesRoutes = API.v1
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				sort: 'Accepted for compatibility; not used by this endpoint.',
-				role: 'The ID of the role',
-				roomId: 'The room ID.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'How many items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			},
 			authRequired: true,
 			permissionsRequired: ['access-permissions'],

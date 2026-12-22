@@ -136,12 +136,6 @@ const emojiCustomCreateEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				_updatedAt: 'Only returns emojis updated after this ISO 8601 date and time.',
-				updatedSince:
-					'Date since the emojis were updated. Format: ISO string. When you provide the `updatedSince` query parameter in the URL then the `update` and `remove` in the response will contain only those updated and removed since this date and time.',
-				_id: 'Filter list by custom emoji id.',
-			},
 			authRequired: true,
 			query: isEmojiCustomList,
 			response: {
@@ -226,23 +220,26 @@ const emojiCustomCreateEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				sort: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"name": 1}`.',
-				name: 'Enter the emoji name you want to find. This parameter is optional.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			},
 			authRequired: true,
 			// open schema (no additionalProperties: false): pagination/query helpers travel alongside `name`
 			query: ajvQuery.compile<PaginatedRequest<{ name?: string }, 'name'>>({
 				type: 'object',
 				properties: {
-					name: { type: 'string' },
-					count: { type: 'number' },
-					offset: { type: 'number' },
-					sort: { type: 'string' },
+					name: { type: 'string', description: 'Enter the emoji name you want to find. This parameter is optional.' },
+					count: {
+						type: 'number',
+						description:
+							'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+					},
+					offset: {
+						type: 'number',
+						description:
+							'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+					},
+					sort: {
+						type: 'string',
+						description: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"name": 1}`.',
+					},
 				},
 			}),
 			response: {

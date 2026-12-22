@@ -24,7 +24,7 @@ export const sortQuery = {
 };
 
 /**
- * `querySchema` for a route that does not validate its query: it only feeds the API document, so
- * requests the route accepts today are not rejected.
+ * Schema for the `params` of a route, or for the `querySchema` of one that does not validate its query.
+ * It only feeds the API document. A route with a `query` validator describes its parameters there.
  */
-export const documentedQuery = (shape: z.ZodRawShape) => z.toJSONSchema(z.object(shape), { io: 'input' });
+export const documentedParameters = (shape: z.ZodRawShape) => z.toJSONSchema(z.object(shape), { io: 'input' });

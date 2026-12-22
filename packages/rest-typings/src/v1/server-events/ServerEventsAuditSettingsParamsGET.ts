@@ -17,19 +17,24 @@ const ServerEventsAuditSettingsParamsGetSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'JSON object ordering by timestamp, `{"ts": 1}` or `{"ts": -1}`; only the `ts` key is honored and the default is `{"ts": -1}`.',
 		},
 		...paginationQueryProperties,
 		start: {
 			type: 'string',
 			nullable: true,
+			description: 'Only returns events since this date and time (defaults to the epoch); must be a valid date.',
 		},
 		end: {
 			type: 'string',
 			nullable: true,
+			description: 'Only returns events up to this date and time (defaults to now); must be a valid date.',
 		},
 		settingId: {
 			type: 'string',
 			nullable: true,
+			description: 'Only returns events that changed the setting with this ID.',
 		},
 		actor: {
 			type: 'object',
@@ -60,6 +65,8 @@ const ServerEventsAuditSettingsParamsGetSchema = {
 					nullable: true,
 				},
 			},
+			description:
+				'Only returns events performed by this actor; an object whose properties (`type`, `_id`, `username`, `ip`, `useragent`, `reason`) must all match.',
 		},
 	},
 	additionalProperties: false,

@@ -81,6 +81,14 @@ describe('buildOperation', () => {
 		]);
 	});
 
+	it('should take the params schema without a compiled validator', () => {
+		const operation = build('GET', '/api/v1/banners/:id', {
+			params: { type: 'object', properties: { id: { type: 'string', description: 'The id of the banner' } } },
+		});
+
+		expect(operation.parameters).toEqual([expect.objectContaining({ name: 'id', in: 'path', description: 'The id of the banner' })]);
+	});
+
 	it('should explode the query schema into one parameter per property', () => {
 		const operation = build('GET', '/api/v1/banners', { query: querySchema });
 
@@ -94,19 +102,6 @@ describe('buildOperation', () => {
 				schema: { type: 'string', enum: ['web', 'mobile'], description: 'The platform rendering the banner', example: 'web' },
 			},
 			{ name: 'count', in: 'query', required: false, schema: { type: 'number' } },
-		]);
-	});
-
-	it('should describe parameters from parameterDescriptions when their schema does not', () => {
-		const operation = build('GET', '/api/v1/banners/:id', {
-			query: querySchema,
-			parameterDescriptions: { id: 'The id of the banner', platform: 'Ignored: the schema describes it', count: 'How many to return' },
-		});
-
-		expect(operation.parameters?.map(({ name, description }) => ({ name, description }))).toEqual([
-			{ name: 'id', description: 'The id of the banner' },
-			{ name: 'platform', description: 'The platform rendering the banner' },
-			{ name: 'count', description: 'How many to return' },
 		]);
 	});
 

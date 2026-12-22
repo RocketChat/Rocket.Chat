@@ -11,9 +11,11 @@ import {
 	validateNotFoundErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { sendTestEmailToInbox } from '../../features/EmailInbox/EmailInbox_Outgoing';
 import { API } from '../api';
+import { documentedParameters } from '../lib/documentedParameters';
 import { findEmailInboxes, insertOneEmailInbox, removeEmailInbox, updateEmailInbox } from '../lib/emailInbox';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
@@ -90,13 +92,6 @@ Permissions required:- \`manage-email-inbox\`
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		authRequired: true,
 		permissionsRequired: ['manage-email-inbox'],
@@ -298,9 +293,7 @@ Permissions required: \`manage-email-inbox\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			_id: 'Enter the email inbox ID.',
-		},
+		params: documentedParameters({ _id: z.string().describe('Enter the email inbox ID.') }),
 		authRequired: true,
 		permissionsRequired: ['manage-email-inbox'],
 		response: {
@@ -373,9 +366,7 @@ Permissions required: \`manage-email-inbox\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			_id: 'Enter the email inbox ID.',
-		},
+		params: documentedParameters({ _id: z.string().describe('Enter the email inbox ID.') }),
 		authRequired: true,
 		permissionsRequired: ['manage-email-inbox'],
 		response: {
@@ -462,9 +453,6 @@ Permissions required: \`manage-email-inbox\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			email: 'Enter the email inbox address.',
-		},
 		authRequired: true,
 		permissionsRequired: ['manage-email-inbox'],
 		query: isEmailInboxSearch,
@@ -524,9 +512,7 @@ Permission required: \`manage-email-inbox\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			_id: 'Enter the email inbox ID.',
-		},
+		params: documentedParameters({ _id: z.string().describe('Enter the email inbox ID.') }),
 		authRequired: true,
 		permissionsRequired: ['manage-email-inbox'],
 		response: {
