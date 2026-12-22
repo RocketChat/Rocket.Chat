@@ -87,11 +87,16 @@ const AuthenticationProvider = ({ children }: AuthenticationProviderProps) => {
 					throw error;
 				}),
 			loginWithTokenRoute: (token: string, callback) =>
-				callLoginMethod({ methodArguments: [{ token }] }).catch((error) => {
-					console.error(error);
-					callback?.(error);
-					throw error;
-				}),
+				callLoginMethod({ methodArguments: [{ loginToken: token }] }).then(
+					() => {
+						callback?.(undefined);
+					},
+					(error) => {
+						console.error(error);
+						callback?.(error);
+						throw error;
+					},
+				),
 			loginWithSamlToken,
 			getLoginToken: () => getStoredItem(STORAGE_KEYS.LOGIN_TOKEN),
 			wipeLocalAuth: () => {

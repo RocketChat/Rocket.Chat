@@ -6,10 +6,12 @@ const LoginTokenRoute = () => {
 	const loginMethod = useLoginWithTokenRoute();
 
 	useEffect(() => {
-		loginMethod(router.getRouteParameters().token, (error) => {
-			console.error(error);
+		void loginMethod(router.getRouteParameters().token, (error) => {
+			if (error) {
+				console.error(error);
+			}
 			router.navigate('/');
-		});
+		}).catch(() => undefined);
 	}, [loginMethod, router]);
 
 	return null;
