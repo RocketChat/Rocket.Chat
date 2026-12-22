@@ -119,6 +119,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 			setSession({ sdk, serverUrl: url, uid: result.userId, token: result.authToken });
 			setStatus('loggedIn');
 		} catch (error) {
+			sdk?.connection.close();
 			setStatus('loggedOut');
 			throw error;
 		}

@@ -133,7 +133,7 @@ function Action({ label, onPress, destructive }: { label: string; onPress: () =>
 	const theme = useTheme();
 	return (
 		<Pressable onPress={onPress} style={styles.action}>
-			<Text style={[styles.actionText, destructive && { color: theme.colors.r400 }]}>{label}</Text>
+			<Text style={[styles.actionText, { color: destructive ? theme.colors.r400 : theme.font.default }]}>{label}</Text>
 		</Pressable>
 	);
 }
