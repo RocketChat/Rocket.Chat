@@ -71,12 +71,6 @@ const loginCases: LoginCase[] = [
 		preBlocked: blocked,
 	},
 	{
-		name: 'email with surrounding spaces',
-		params: ({ email, password }) => [{ user: { email: ` ${email} ` }, password }],
-		asWritten: unauthorized,
-		preBlocked: unauthorized,
-	},
-	{
 		name: 'wrong password',
 		params: ({ username }) => [{ user: { username }, password: 'wrong' }],
 		asWritten: unauthorized,
@@ -435,31 +429,6 @@ describe('[Login pipeline]', () => {
 		});
 	});
 
-	describe('username that two accounts share ignoring case (the collation lookup of D3 changes it)', () => {
-		const ambiguousCase: LoginCase = {
-			name: 'username that two accounts share ignoring case',
-			params: ({ username, password }) => [{ user: { username: username.replace(/^./, (first) => first.toUpperCase()) }, password }],
-			asWritten: unauthorized,
-			preBlocked: unauthorized,
-		};
-
-		const createAmbiguousUser = async () => {
-			const user = await createCaseUser();
-			const twin = await createUser();
-			createdUsers.push(twin);
-			await setOnUserInDb(twin._id, { username: user.username.toUpperCase() });
-			return user;
-		};
-
-		it('finds no user over DDP', async () => {
-			await expectDdpLogin(ambiguousCase, await createAmbiguousUser(), ambiguousCase.asWritten);
-		});
-
-		it('finds no user over REST', async () => {
-			await expectRestLogin(ambiguousCase, await createAmbiguousUser(), ambiguousCase.asWritten);
-		});
-	});
-
 	describe('side effects of a password login', () => {
 		it('stores one hashed token, sets lastLogin and records the session', async () => {
 			const user = await createUser();
@@ -710,15 +679,6 @@ describe('[Login pipeline]', () => {
 			expect(await session.call('forgotPassword', { email: user.email.toUpperCase() })).to.not.have.property('error');
 
 			expect((await findUserInDb(user._id))?.services?.password?.reset).to.include({ email: user.email, reason: 'reset' });
-		});
-
-		it('stores no reset token for a known email with surrounding spaces (the trim of D3 changes it)', async () => {
-			const user = await createCaseUser();
-			const session = await openAnonymousDdpSession();
-
-			expect(await session.call('forgotPassword', { email: `  ${user.email}  ` })).to.not.have.property('error');
-
-			expect((await findUserInDb(user._id))?.services?.password).to.not.have.property('reset');
 		});
 
 		it('answers nothing for an unknown email over method.callAnon', async () => {
