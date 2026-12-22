@@ -171,7 +171,7 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 				type: 'boolean',
 				public: true,
 				enterprise: true,
-				modules: ['federation'],
+				modules: ['xmpp-federation'],
 				i18nLabel: 'Enabled',
 				invalidValue: false,
 				alert: 'XMPP_Server_Enabled_Alert',
@@ -182,7 +182,7 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 			await this.add('XMPP_Server_Domain', '', {
 				type: 'string',
 				enterprise: true,
-				modules: ['federation'],
+				modules: ['xmpp-federation'],
 				invalidValue: '',
 				alert: 'XMPP_Server_Domain_Alert',
 				enableQuery,
@@ -191,7 +191,7 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 			await this.add('XMPP_Server_Port', XMPP_SERVER_DEFAULTS.port, {
 				type: 'int',
 				enterprise: true,
-				modules: ['federation'],
+				modules: ['xmpp-federation'],
 				invalidValue: XMPP_SERVER_DEFAULTS.port,
 				enableQuery,
 			});
@@ -200,7 +200,7 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 				type: 'string',
 				multiline: true,
 				enterprise: true,
-				modules: ['federation'],
+				modules: ['xmpp-federation'],
 				invalidValue: '',
 				secret: true,
 				enableQuery,
@@ -210,7 +210,7 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 				type: 'string',
 				enterprise: true,
 				multiline: true,
-				modules: ['federation'],
+				modules: ['xmpp-federation'],
 				invalidValue: '',
 				secret: true,
 				enableQuery,
@@ -219,7 +219,7 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 			await this.add('XMPP_Server_MUC_Subdomain', XMPP_SERVER_DEFAULTS.mucSubdomain, {
 				type: 'string',
 				enterprise: true,
-				modules: ['federation'],
+				modules: ['xmpp-federation'],
 				invalidValue: XMPP_SERVER_DEFAULTS.mucSubdomain,
 				enableQuery,
 			});
@@ -227,7 +227,7 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 			await this.add('XMPP_Server_Domain_Allow_List', '', {
 				type: 'string',
 				enterprise: true,
-				modules: ['federation'],
+				modules: ['xmpp-federation'],
 				invalidValue: '',
 				enableQuery,
 			});
@@ -235,7 +235,7 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 			await this.add('XMPP_Server_Presence_Enabled', true, {
 				type: 'boolean',
 				enterprise: true,
-				modules: ['federation'],
+				modules: ['xmpp-federation'],
 				invalidValue: false,
 				enableQuery,
 			});
@@ -243,7 +243,7 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 			await this.add('XMPP_Server_Chat_States_Enabled', XMPP_SERVER_DEFAULTS.chatStatesEnabled, {
 				type: 'boolean',
 				enterprise: true,
-				modules: ['federation'],
+				modules: ['xmpp-federation'],
 				invalidValue: false,
 				enableQuery,
 			});

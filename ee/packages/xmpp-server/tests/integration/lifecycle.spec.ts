@@ -96,6 +96,9 @@ const mockRemoteRoomWithTwoMembers = (): void => {
 
 const warningsOf = (service: XMPPServerService): jest.Mock => (service as unknown as { logger: { warn: jest.Mock } }).logger.warn;
 
+const licenseModuleHandlerOf = (service: XMPPServerService): ((event: { module: string }) => Promise<void>) =>
+	(service as unknown as { onEvent: jest.Mock }).onEvent.mock.calls.find(([event]) => event === 'license.module')[1];
+
 const settingChangeHandlerOf = (service: XMPPServerService): ((event: { setting: { _id: string } }) => Promise<void>) =>
 	(service as unknown as { onEvent: jest.Mock }).onEvent.mock.calls.find(([event]) => event === 'watch.settings')[1];
 
@@ -116,7 +119,7 @@ describe('XMPPServerService lifecycle', () => {
 		jest.restoreAllMocks();
 	});
 
-	it('starts once the license gains federation, even when no license.module event arrives (configuration-and-lifecycle R14)', async () => {
+	it('starts once the license gains xmpp-federation, even when no license.module event arrives (configuration-and-lifecycle R14)', async () => {
 		settings.set('XMPP_Server_Enabled', true);
 		hasModule.mockResolvedValue(false);
 
@@ -125,6 +128,30 @@ describe('XMPPServerService lifecycle', () => {
 
 		hasModule.mockResolvedValue(true);
 		await waitFor(() => service.isRunning());
+	});
+
+	it('does not start with the federation module alone (configuration-and-lifecycle R2)', async () => {
+		settings.set('XMPP_Server_Enabled', true);
+		hasModule.mockImplementation(async (module) => module === 'federation');
+
+		await service.started();
+
+		expect(service.isRunning()).toBe(false);
+	});
+
+	it('follows license.module events for xmpp-federation, not for federation (configuration-and-lifecycle R5)', async () => {
+		settings.set('XMPP_Server_Enabled', true);
+		let granted = true;
+		hasModule.mockImplementation(async (module) => module === 'xmpp-federation' && granted);
+		await service.started();
+		expect(service.isRunning()).toBe(true);
+
+		granted = false;
+		await licenseModuleHandlerOf(service)({ module: 'federation' });
+		expect(service.isRunning()).toBe(true);
+
+		await licenseModuleHandlerOf(service)({ module: 'xmpp-federation' });
+		expect(service.isRunning()).toBe(false);
 	});
 
 	it('keeps reading after a failed read of the license (configuration-and-lifecycle R14)', async () => {

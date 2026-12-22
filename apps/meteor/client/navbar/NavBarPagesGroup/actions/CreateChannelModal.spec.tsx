@@ -1,3 +1,4 @@
+import type { LicenseModule } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -598,6 +599,45 @@ describe('CreateChannelModal', () => {
 			expect(federated).not.toBeChecked();
 			expect(federated).not.toBeDisabled();
 			expect(federated).toHaveAccessibleDescription('Federation_Matrix_Federated_Description');
+		});
+	});
+
+	describe('XMPP federation', () => {
+		const xmppRoot = (activeModules: LicenseModule[]) =>
+			mockAppRoot()
+				.withJohnDoe()
+				.withSetting('Federation_Service_Enabled', true)
+				.withSetting('XMPP_Server_Enabled', true)
+				.withPermission('access-federation')
+				.withEndpoint(
+					'GET',
+					'/v1/licenses.info',
+					jest.fn().mockImplementation(() => ({ license: createFakeLicenseInfo({ activeModules }) })),
+				)
+				.build();
+
+		it('should offer only Matrix federation with the federation module alone', async () => {
+			render(<CreateChannelModal onClose={() => null} />, { wrapper: xmppRoot(['federation']) });
+
+			await userEvent.click(screen.getByText('Advanced_settings'));
+			await waitFor(() => expect(screen.getByLabelText('Federation_Matrix_Federated')).toBeEnabled());
+
+			const xmppFederated = screen.getByLabelText('XMPP_Federated');
+			expect(xmppFederated).toBeDisabled();
+			expect(xmppFederated).toHaveAccessibleDescription('error-this-is-a-premium-feature');
+		});
+
+		it('should offer only XMPP federation with the xmpp-federation module alone', async () => {
+			render(<CreateChannelModal onClose={() => null} />, { wrapper: xmppRoot(['xmpp-federation']) });
+
+			await userEvent.click(screen.getByText('Advanced_settings'));
+			const xmppFederated = screen.getByLabelText('XMPP_Federated');
+			await waitFor(() => expect(xmppFederated).toBeEnabled());
+			expect(xmppFederated).toHaveAccessibleDescription('XMPP_Federated_Description');
+
+			const federated = screen.getByLabelText('Federation_Matrix_Federated');
+			expect(federated).toBeDisabled();
+			expect(federated).toHaveAccessibleDescription('error-this-is-a-premium-feature');
 		});
 	});
 });

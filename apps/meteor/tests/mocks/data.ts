@@ -270,6 +270,7 @@ export const createFakeLicenseInfo = (partial: Partial<Omit<LicenseInfo, 'licens
 		'outbound-messaging',
 		'abac',
 		'video-conference-native',
+		'xmpp-federation',
 	]),
 	externalModules: [],
 	preventedActions: {

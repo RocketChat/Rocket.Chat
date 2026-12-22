@@ -52,7 +52,7 @@ the end-to-end suite, and tears everything down:
 Arguments after -- replace the suite's default file list, e.g.
   $(basename "$0") -- --test-name-pattern='stores a message' tests/end-to-end/remote-muc.spec.ts
 
-ENTERPRISE_LICENSE (a license with the federation module) must be set in the environment or
+ENTERPRISE_LICENSE (a license with the xmpp-federation module) must be set in the environment or
 in $PACKAGE_ROOT/.env. The license is checked against XMPP_STACK_ROOT_URL, http://rc.host by
 default.
 EOF

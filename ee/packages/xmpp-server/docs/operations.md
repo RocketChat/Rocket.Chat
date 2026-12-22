@@ -7,8 +7,8 @@ is run. Behaviour is specified in [specs/](specs/); the code layout in
 Rocket.Chat acts as a native XMPP server: it federates directly with any other XMPP server
 over the standard server-to-server (S2S) protocol, without bridges. This is independent from,
 and can coexist with, the XMPP support offered through the Matrix federation appservice bridge
-(`Federation_XMPP_*` settings). It requires an enterprise license with the `federation` module
-and the `xmpp-server-service` microservice.
+(`Federation_XMPP_*` settings). It requires an enterprise license with the `xmpp-federation`
+module and the `xmpp-server-service` microservice.
 
 ## Admin settings
 
@@ -205,7 +205,7 @@ up:
   and replies arrive in the same room. The remote user shows up like any other federated user.
 - **Create an XMPP room**: in the channel-creation dialog, under **Advanced settings**, turn
   on **XMPP Federated**. The toggle is enabled when the XMPP server is on, the license has the
-  `federation` module and you hold `access-federation`. It cannot be combined with Matrix
+  `xmpp-federation` module and you hold `access-federation`. It cannot be combined with Matrix
   federation, encryption, broadcast or read-only. This creates a normal Rocket.Chat channel
   or group that is also a MUC room at `<name>@conference.chat.example.com`, with the name
   escaped as XEP-0106 requires. Public channels can be joined by anyone on the XMPP network,
@@ -300,7 +300,7 @@ default configuration, already federating with each other. `yarn test:e2e:stack`
 from the working tree, starts the stack, runs the suite against it and tears it down:
 
 ```sh
-echo 'ENTERPRISE_LICENSE=<license with the federation module>' > ee/packages/xmpp-server/.env
+echo 'ENTERPRISE_LICENSE=<license with the xmpp-federation module>' > ee/packages/xmpp-server/.env
 yarn workspace @rocket.chat/xmpp-server test:e2e:stack
 ```
 
