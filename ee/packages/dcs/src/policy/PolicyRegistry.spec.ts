@@ -1,6 +1,6 @@
 import { SpifError, UnknownPolicyError } from '../errors';
-import { PolicyRegistry } from './PolicyRegistry';
 import { exerciseSpif } from '../fixtures/exercisePolicy';
+import { PolicyRegistry } from './PolicyRegistry';
 
 const otherSpif = exerciseSpif.replace('name="EXERCISE" id="2.999.1"', 'name="OTHER" id="2.999.2"');
 

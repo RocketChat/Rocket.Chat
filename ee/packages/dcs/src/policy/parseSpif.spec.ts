@@ -1,6 +1,4 @@
 import { SpifError } from '../errors';
-import { parseSpif } from './parseSpif';
-import { categoryKey } from './types';
 import {
 	ATOMAL,
 	CRYPTO,
@@ -13,6 +11,8 @@ import {
 	UNCLASSIFIED,
 	RESTRICTED,
 } from '../fixtures/exercisePolicy';
+import { parseSpif } from './parseSpif';
+import { categoryKey } from './types';
 
 const spif = (body: string, policy = '<spif:securityPolicyId name="P" id="2.999.9"/>') =>
 	`<spif:SPIF xmlns:spif="http://www.xmlspif.org/spif">${policy}<spif:securityClassifications>${body}</spif:securityClassifications></spif:SPIF>`;
