@@ -1,5 +1,30 @@
 # @rocket.chat/meteor
 
+## 9.0.2
+
+### Patch Changes
+
+- Bump @rocket.chat/meteor version.
+
+- Bump @rocket.chat/meteor version.
+
+- ([#44174](https://github.com/RocketChat/Rocket.Chat/pull/44174) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes Custom OAuth logins creating users without an email, which also fixes user accounts merging issues from different providers.
+
+- ([#44681](https://github.com/RocketChat/Rocket.Chat/pull/44681) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes `getRoomByTypeAndName` not validating that the room type and name are strings
+
+- ([#44738](https://github.com/RocketChat/Rocket.Chat/pull/44738) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes resetting a password or verifying an email failing with "Invalid login attempt"
+
+- ([#44725](https://github.com/RocketChat/Rocket.Chat/pull/44725) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes the author information saved on user removal and ban system messages
+
+- ([#44646](https://github.com/RocketChat/Rocket.Chat/pull/44646) by [@dionisio-bot](https://github.com/dionisio-bot)) Security Hotfix (https://docs.rocket.chat/docs/security-fixes-and-updates)
+
+- <details><summary>Updated dependencies [aad586ad2bda22c54c9e2d6eb7182cbe0855c000, 3dc2ef027bb88465a51ee33daf6493339a63d3f6]:</summary>
+  - @rocket.chat/xmpp-server@0.2.1
+  - @rocket.chat/core-typings@9.0.2
+  - @rocket.chat/rest-typings@9.0.2
+
+  </details>
+
 ## 9.0.1
 
 ### Patch Changes

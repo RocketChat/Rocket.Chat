@@ -1,5 +1,18 @@
 # @rocket.chat/xmpp-server
 
+## 0.2.1
+
+### Patch Changes
+
+- ([#44724](https://github.com/RocketChat/Rocket.Chat/pull/44724) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes XMPP invitations that let a user on any accepted XMPP server add a local user to a room the workspace hosts, including a private group nobody added them to or one they were banned from, which also lifted the ban. An invitation naming a room on the workspace's own XMPP domains is now ignored, so only Rocket.Chat decides who joins the rooms it hosts. Invitations into rooms on other XMPP servers work as before.
+
+- ([#44722](https://github.com/RocketChat/Rocket.Chat/pull/44722) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes the XMPP service running out of memory and stopping when a remote server floods it during server-to-server negotiation. Any host that could reach the server-to-server port could trigger this without an account, by claiming a domain it controls that the Domain Allow List accepts. With the list empty, which is the default, every domain is accepted. An outbound connection now holds at most 4 negotiation elements that were not asked for while it negotiates, and none once authenticated. One more closes it with `policy-violation`, and a domain verification closed this way fails. At most 64 domain verifications now run at once; a request past that fails without connecting to the claimed domain.
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@9.0.2
+
+  </details>
+
 ## 0.2.0
 
 ### Minor Changes
