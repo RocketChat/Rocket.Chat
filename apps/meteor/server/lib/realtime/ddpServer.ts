@@ -4,10 +4,12 @@ import {
 	registerAccountMethods,
 	registerAutoupdatePublication,
 	registerLoginServiceConfigurationPublication,
+	registerPresenceMethods,
 } from '@rocket.chat/ddp-server';
 import { Users } from '@rocket.chat/models';
 
 import { SystemLogger } from '../logger/system';
+import { limitMethodPerUser } from '../rateLimiting/ddpRateLimiter';
 import { checkDdpRateLimit } from '../utils/checkDdpRateLimit';
 import { getBaseUserFields } from '../utils/functions/getBaseUserFields';
 import { announceConnection } from './meteorConnection';
@@ -35,6 +37,11 @@ export const meteorCollections = {
 };
 
 registerAccountMethods(ddpServer, lifecycle, sessionAccounts);
+registerPresenceMethods(ddpServer);
+
+if (process.env.TEST_MODE !== 'true' && process.env.TEST_MODE !== 'api') {
+	limitMethodPerUser('setUserStatus', 1, 1000);
+}
 
 lifecycle.on('connected', announceConnection);
 

@@ -76,5 +76,3 @@ import './users/saveUserPreferences';
 import './users/saveUserProfile';
 import './users/setEmail';
 import './users/setUserActiveStatus';
-import './users/setUserStatus';
-import './users/userPresence';
