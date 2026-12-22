@@ -421,6 +421,18 @@ describe('VideoConfService: conferences in federated rooms', () => {
 			expect(VideoConferenceModelMock.createGroup.calledTwice).to.be.true;
 		});
 
+		it('joins the conference a third instance started while an ended one was giving the session up', async () => {
+			VideoConferenceModelMock.createGroup.onFirstCall().rejects(duplicateKey());
+			VideoConferenceModelMock.createGroup.onSecondCall().callsFake(losingTheRace);
+			VideoConferenceModelMock.setEndedStatusOfEndedByFederationSession.resolves(true);
+
+			try {
+				await expect(service.start('alice', 'room1', {})).to.eventually.include({ callId: 'other-instance' });
+			} finally {
+				VideoConferenceModelMock.createGroup.resetBehavior();
+			}
+		});
+
 		it('fails a start on any other error, without looking for another conference', async () => {
 			VideoConferenceModelMock.createGroup.rejects(new Error('database down'));
 

@@ -96,6 +96,8 @@ const FEDERATED_CALL_PROVIDER = 'livekit';
 /** Members of other servers are in the call for as long as their memberships count, which their own server renews. */
 const holdsPresenceLease = (member: IVideoConferenceUser): boolean => member.federation?.local !== false;
 
+const FEDERATED_SESSION_CREATE_ATTEMPTS = 3;
+
 const isDuplicateKeyError = (err: unknown): boolean => (err as { code?: unknown } | null)?.code === 11000;
 
 export class VideoConfService extends ServiceClassInternal implements IVideoConfService {
@@ -2018,28 +2020,29 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 	/**
 	 * Creates a session's conference, or, when another instance created one first, hands over that one instead: the
 	 * database holds one running conference per session. A conference whose ending left it a running status gets the
-	 * ended one, and the creation is tried once more.
+	 * ended one, and the creation is tried again, a few times, since yet another instance can win in between.
 	 */
 	private async createInFederatedSession<T>(
 		session: VideoConferenceFederation,
 		create: () => Promise<T>,
 		adoptRunning: (running: VideoConference) => T,
 	): Promise<T> {
-		try {
-			return await create();
-		} catch (err) {
-			if (!isDuplicateKeyError(err)) {
-				throw err;
+		for (let attempt = 1; ; attempt++) {
+			try {
+				return await create();
+			} catch (err) {
+				if (!isDuplicateKeyError(err) || attempt >= FEDERATED_SESSION_CREATE_ATTEMPTS) {
+					throw err;
+				}
 			}
-		}
 
-		const running = await this.findRunningFederatedCall(session);
-		if (running) {
-			return adoptRunning(running);
-		}
+			const running = await this.findRunningFederatedCall(session);
+			if (running) {
+				return adoptRunning(running);
+			}
 
-		await VideoConferenceModel.setEndedStatusOfEndedByFederationSession(session.mrid, session.slotId);
-		return create();
+			await VideoConferenceModel.setEndedStatusOfEndedByFederationSession(session.mrid, session.slotId);
+		}
 	}
 
 	private readonly federatedSessionTails = new Map<string, Promise<unknown>>();
