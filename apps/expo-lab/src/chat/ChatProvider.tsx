@@ -71,13 +71,18 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 				if (live) setStatus('loggedOut');
 				return;
 			}
+			let sdk: Awaited<ReturnType<typeof connect>> | undefined;
 			try {
-				const sdk = await connect(stored.serverUrl);
+				sdk = await connect(stored.serverUrl);
 				await sdk.account.loginWithToken(stored.authToken);
-				if (!live) return;
+				if (!live) {
+					sdk.connection.close();
+					return;
+				}
 				setSession({ sdk, serverUrl: stored.serverUrl, uid: stored.userId, token: stored.authToken });
 				setStatus('loggedIn');
 			} catch {
+				sdk?.connection.close();
 				await clearSession();
 				if (live) setStatus('loggedOut');
 			}
@@ -90,8 +95,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 	const login = useCallback<Auth['login']>(async (serverUrl, user, password, askCode) => {
 		const url = normalizeUrl(serverUrl);
 		setStatus('connecting');
+		let sdk: Awaited<ReturnType<typeof connect>> | undefined;
 		try {
-			let sdk: Awaited<ReturnType<typeof connect>>;
 			try {
 				sdk = await Promise.race([
 					connect(url),
