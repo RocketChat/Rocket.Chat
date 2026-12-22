@@ -11,9 +11,11 @@ import {
 	validateNotFoundErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../../../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
+import { documentedParameters } from '../../../../../server/api/lib/documentedParameters';
 import { getPaginationItems } from '../../../../../server/api/lib/getPaginationItems';
 import { LivechatEnterprise } from '../../../lib/omnichannel/LivechatEnterprise';
 import { findTags, findTagById } from './lib/tags';
@@ -99,21 +101,6 @@ At least one of the following permissions is required:
 					},
 				},
 			},
-			parameterDescriptions: {
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				text: 'Filter the search result with the text.',
-				department: 'Enter the department ID.',
-				viewAll: 'Select whether you want to view all tags.',
-				sort: `Sort tags in ascending (\`1\`) or descending (\`-1\`) order. The options are:
- * \`name\`: Sort by tag name. \`sort={"name": 1}\` (default) or \`sort={"name": -1}\`
- * \`description\`: Sort by tag description. \`sort={"description": 1}\` or \`sort={"description": -1}\`
- * \`numDepartments\`: Sort by number of departments associated with the tag.
- * \`_createdAt\`: Sort by date of tag creation.
- * \`_updatedAt\`: Sort by the update timestamp.`,
-			},
 			authRequired: true,
 			permissionsRequired: { GET: { permissions: ['view-l-room', 'manage-livechat-tags'], operation: 'hasAny' } },
 			license: ['livechat-enterprise'],
@@ -194,9 +181,7 @@ At least one of the following permissions is required:
 					},
 				},
 			},
-			parameterDescriptions: {
-				tagId: 'The tag ID.',
-			},
+			params: documentedParameters({ tagId: z.string().describe('The tag ID.') }),
 			authRequired: true,
 			permissionsRequired: { GET: { permissions: ['view-l-room', 'manage-livechat-tags'], operation: 'hasAny' } },
 			license: ['livechat-enterprise'],

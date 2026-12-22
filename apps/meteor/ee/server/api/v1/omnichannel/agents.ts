@@ -83,15 +83,6 @@ Permission required: \`view-livechat-manager\``,
 					},
 				},
 			},
-			parameterDescriptions: {
-				sort: 'Accepted for compatibility; not used by this endpoint.',
-				start: 'The start date.',
-				end: 'The end date.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			query: isLivechatAnalyticsAgentsAverageServiceTimeProps,
@@ -195,15 +186,6 @@ Permission required: \`view-livechat-manager\`
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				sort: 'Accepted for compatibility; not used by this endpoint.',
-				start: 'The start date.',
-				end: 'The end date.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
@@ -348,17 +330,6 @@ Permission required: \`view-livechat-manager\``,
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				sort: 'Accepted for compatibility; not used by this endpoint.',
-				start: 'The start date.',
-				end: 'The end date.',
-				fullReport:
-					'If set to true, it shares the service history which will contain more granular data such as the time of the day the agent was available.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],

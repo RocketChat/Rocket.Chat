@@ -13,9 +13,11 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import type { PaginatedResult, PaginatedRequest } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../../../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
+import { documentedParameters } from '../../../../../server/api/lib/documentedParameters';
 import { getPaginationItems } from '../../../../../server/api/lib/getPaginationItems';
 import { hasPermissionAsync } from '../../../../../server/lib/authorization/hasPermission';
 import { findAllDepartmentsAvailable, findAllDepartmentsByUnit } from '../../../lib/omnichannel/Department';
@@ -65,8 +67,13 @@ const isUnitsListProps = ajvQuery.compile<PaginatedRequest<{ text?: string }>>({
 	type: 'object',
 	properties: {
 		...paginationQueryProperties,
-		sort: { type: 'string', nullable: true },
-		text: { type: 'string', nullable: true },
+		sort: {
+			type: 'string',
+			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
+		text: { type: 'string', nullable: true, description: 'Enter some text to filter the results.' },
 	},
 	additionalProperties: false,
 });
@@ -83,9 +90,14 @@ const isUnitAvailableDepartmentsProps = ajvQuery.compile<PaginatedRequest<{ text
 	type: 'object',
 	properties: {
 		...paginationQueryProperties,
-		sort: { type: 'string', nullable: true },
-		text: { type: 'string', nullable: true },
-		onlyMyDepartments: { type: 'string', enum: ['true', 'false'], nullable: true },
+		sort: { type: 'string', nullable: true, description: 'Accepted for compatibility; not used by this endpoint.' },
+		text: { type: 'string', nullable: true, description: 'Filter the result with the text.' },
+		onlyMyDepartments: {
+			type: 'string',
+			enum: ['true', 'false'],
+			nullable: true,
+			description: 'Whether you want the result for the departments that you are part of.',
+		},
 	},
 	additionalProperties: false,
 });
@@ -165,9 +177,7 @@ Permission required: \`manage-livechat-units\``,
 					},
 				},
 			},
-			parameterDescriptions: {
-				unitId: 'The unit ID.',
-			},
+			params: documentedParameters({ unitId: z.string().describe('The unit ID.') }),
 			authRequired: true,
 			permissionsRequired: ['manage-livechat-monitors'],
 			license: ['livechat-enterprise'],
@@ -303,14 +313,6 @@ Permission required: \`manage-livechat-units\``,
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				text: 'Enter some text to filter the results.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			},
 			authRequired: true,
 			license: ['livechat-enterprise'],
@@ -475,9 +477,7 @@ Permission required: \`manage-livechat-units\``,
 					},
 				},
 			},
-			parameterDescriptions: {
-				id: 'The unit ID.',
-			},
+			params: documentedParameters({ id: z.string().describe('The unit ID.') }),
 			authRequired: true,
 			permissionsRequired: ['manage-livechat-units'],
 			license: ['livechat-enterprise'],
@@ -565,9 +565,7 @@ Permission required: \`manage-livechat-units\`
 					},
 				},
 			},
-			parameterDescriptions: {
-				id: 'The unit ID.',
-			},
+			params: documentedParameters({ id: z.string().describe('The unit ID.') }),
 			authRequired: true,
 			permissionsRequired: ['manage-livechat-units'],
 			license: ['livechat-enterprise'],
@@ -607,9 +605,7 @@ Permission required: \`manage-livechat-units\`
 | Version      | Description |
 | ------------ | ------------|
 |4.2.0         | Added       |`,
-			parameterDescriptions: {
-				id: 'The unit ID.',
-			},
+			params: documentedParameters({ id: z.string().describe('The unit ID.') }),
 			authRequired: true,
 			permissionsRequired: ['manage-livechat-units'],
 			license: ['livechat-enterprise'],
@@ -676,13 +672,7 @@ Permission required: \`manage-livechat-units\``,
 					},
 				},
 			},
-			parameterDescriptions: {
-				unitId: 'The unit ID.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			},
+			params: documentedParameters({ unitId: z.string().describe('The unit ID.') }),
 			authRequired: true,
 			permissionsRequired: ['manage-livechat-units'],
 			license: ['livechat-enterprise'],
@@ -757,16 +747,7 @@ Permission required: \`manage-livechat-units\``,
 					},
 				},
 			},
-			parameterDescriptions: {
-				sort: 'Accepted for compatibility; not used by this endpoint.',
-				unitId: 'The unit ID.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				text: 'Filter the result with the text.',
-				onlyMyDepartments: 'Whether you want the result for the departments that you are part of.',
-			},
+			params: documentedParameters({ unitId: z.string().describe('The unit ID.') }),
 			authRequired: true,
 			permissionsRequired: ['manage-livechat-units'],
 			license: ['livechat-enterprise'],

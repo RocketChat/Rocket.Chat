@@ -10,6 +10,7 @@ import {
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../..';
 import { callbacks } from '../../../lib/callbacks';
@@ -19,6 +20,7 @@ import { livechatLogger } from '../../../lib/omnichannel/logger';
 import { saveRoomInfo } from '../../../lib/omnichannel/rooms';
 import { settings } from '../../../settings';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { documentedParameters } from '../../lib/documentedParameters';
 import { findGuest, normalizeHttpHeaderData } from './lib/livechat';
 
 const livechatVisitorEndpoints = API.v1
@@ -219,9 +221,7 @@ The response may include \`externalIds\` when the visitor has been linked to an 
 					},
 				},
 			},
-			parameterDescriptions: {
-				token: 'The visitor token.',
-			},
+			params: documentedParameters({ token: z.string().describe('The visitor token.') }),
 			response: {
 				200: ajv.compile<{ visitor: ILivechatVisitor }>({
 					type: 'object',
@@ -265,9 +265,7 @@ The response may include \`externalIds\` when the visitor has been linked to an 
 					},
 				},
 			},
-			parameterDescriptions: {
-				token: 'The visitor token.',
-			},
+			params: documentedParameters({ token: z.string().describe('The visitor token.') }),
 			response: {
 				200: ajv.compile<{ visitor: { _id: string; ts: string } }>({
 					type: 'object',
@@ -359,9 +357,7 @@ The response may include \`externalIds\` when the visitor has been linked to an 
 					},
 				},
 			},
-			parameterDescriptions: {
-				token: 'The visitor token.',
-			},
+			params: documentedParameters({ token: z.string().describe('The visitor token.') }),
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			response: {

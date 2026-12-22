@@ -13,13 +13,13 @@ export type TeamsMembersProps = PaginatedRequest<
 const teamsMembersPropsSchema = {
 	type: 'object',
 	properties: {
-		teamId: { type: 'string' },
-		teamName: { type: 'string' },
-		status: { type: 'array', items: { type: 'string' }, nullable: true },
-		username: { type: 'string', nullable: true },
-		name: { type: 'string', nullable: true },
+		teamId: { type: 'string', description: 'The team id.  It is required if the `teamName` is not provided.' },
+		teamName: { type: 'string', description: 'The team name.  It is required if the `teamId` is not provided.' },
+		status: { type: 'array', items: { type: 'string' }, nullable: true, description: "Search filter for the user's status" },
+		username: { type: 'string', nullable: true, description: "Search filter for the user's username" },
+		name: { type: 'string', nullable: true, description: "Search filter for the user's name" },
 		...paginationQueryProperties,
-		sort: { type: 'string', nullable: true },
+		sort: { type: 'string', nullable: true, description: 'Accepted for compatibility; not used by this endpoint.' },
 	},
 	oneOf: [
 		{ type: 'object', required: ['teamId'] },

@@ -16,6 +16,7 @@ import {
 } from '@rocket.chat/rest-typings';
 import type { FindOptions } from 'mongodb';
 import _ from 'underscore';
+import * as z from 'zod';
 
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { notifyOnSettingChanged, notifyOnSettingChangedById } from '../../lib/notifyListener';
@@ -31,6 +32,7 @@ import { saveSettingsBulk } from '../../settings/lib/saveSettingsBulk';
 import { setValue } from '../../settings/raw';
 import type { FetchedSetting } from '../../settings/SettingsRegistry';
 import { API } from '../api';
+import { documentedParameters } from '../lib/documentedParameters';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
 async function fetchSettings(
@@ -165,16 +167,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'How many items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			_id: 'Filter by the `_id` of the settings.',
-			sort: `Sort the settings in ascending or descending order. By default, settings are sorted by setting ID in ascending order. The sort options are:
- * \`createdAt\`: Sort by creation date. \`sort={"createdAt": 1}\` or \`sort={"createdAt": -1}\`
- * \`_id\`: Sort by setting ID. \`sort={"_id": 1}\` or \`sort={"_id": -1}\``,
 		},
 		authRequired: false,
 		query: isSettingsPublicWithPaginationProps,
@@ -561,14 +553,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			sort: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"_id": 1}`.',
-			includeDefaults: 'When set to true, it fetches both the current value and the default value (packageValue) of the settings',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'How many items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		},
 		authRequired: true,
 		query: isSettingsGetParams,
 		response: {
@@ -628,9 +612,7 @@ Permission required: \`view-privileged-setting\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			_id: 'The unique ID of the setting that you want to update or fetch.',
-		},
+		params: documentedParameters({ _id: z.string().describe('The unique ID of the setting that you want to update or fetch.') }),
 		authRequired: true,
 		permissionsRequired: {
 			GET: { permissions: ['view-privileged-setting'], operation: 'hasAll' },
@@ -684,9 +666,7 @@ For example, the following code in \`settings.js\` file:
   |9.2.0             | Removed the \`execute\` option. Settings buttons call their own endpoints. |
   |0.65.0            | Added option to set a color and trigger an action       |
   |0.42.0            | Added       |`,
-		parameterDescriptions: {
-			_id: 'The unique ID of the setting that you want to update or fetch.',
-		},
+		params: documentedParameters({ _id: z.string().describe('The unique ID of the setting that you want to update or fetch.') }),
 		authRequired: true,
 		permissionsRequired: {
 			POST: { permissions: ['edit-privileged-setting'], operation: 'hasAll' },

@@ -111,9 +111,6 @@ When the <a href='https://docs.rocket.chat/docs/microsoft-exchange-integration' 
 				},
 			},
 		},
-		parameterDescriptions: {
-			date: 'Enter the date for which you want to view the calendar events. Use the format YYYY-MM-DD.',
-		},
 		authRequired: true,
 		query: isCalendarEventListProps,
 		rateLimiterOptions: { numRequestsAllowed: 3, intervalTimeInMS: 1000 },
@@ -187,9 +184,6 @@ If the event was imported by the <a href='https://docs.rocket.chat/docs/microsof
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			id: 'Enter the event ID.',
 		},
 		authRequired: true,
 		query: isCalendarEventInfoProps,

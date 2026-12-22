@@ -9,18 +9,21 @@ const channelsModeratorsPropsSchema = {
 		{
 			type: 'object',
 			properties: {
-				roomId: { type: 'string' },
+				roomId: { type: 'string', description: 'The room ID. It is required if the `roomName` is not provided.' },
 				userId: {
 					type: 'string',
 					nullable: true,
+					description: 'Accepted for compatibility; not used by this endpoint.',
 				},
 				username: {
 					type: 'string',
 					nullable: true,
+					description: 'Accepted for compatibility; not used by this endpoint.',
 				},
 				user: {
 					type: 'string',
 					nullable: true,
+					description: 'Accepted for compatibility; not used by this endpoint.',
 				},
 			},
 			required: ['roomId'],
@@ -30,18 +33,21 @@ const channelsModeratorsPropsSchema = {
 		{
 			type: 'object',
 			properties: {
-				roomName: { type: 'string' },
+				roomName: { type: 'string', description: 'The room name.  It is required if the `roomId` is not provided.' },
 				userId: {
 					type: 'string',
 					nullable: true,
+					description: 'Accepted for compatibility; not used by this endpoint.',
 				},
 				username: {
 					type: 'string',
 					nullable: true,
+					description: 'Accepted for compatibility; not used by this endpoint.',
 				},
 				user: {
 					type: 'string',
 					nullable: true,
+					description: 'Accepted for compatibility; not used by this endpoint.',
 				},
 			},
 			required: ['roomName'],

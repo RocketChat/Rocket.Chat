@@ -89,10 +89,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			updatedSince:
-				'Date and time from which to fetch changes. Format: ISO 8601 datetime. Optional seconds, optional milliseconds, optional timezone, always with colon time separators.',
-		},
 		authRequired: true,
 		query: isSubscriptionsGetProps,
 		response: {
@@ -186,9 +182,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			roomId: 'The room ID.',
 		},
 		authRequired: true,
 		query: isSubscriptionsGetOneProps,

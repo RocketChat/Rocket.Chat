@@ -7,9 +7,11 @@ import {
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../../../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
+import { documentedParameters } from '../../../../../server/api/lib/documentedParameters';
 import { settings } from '../../../../../server/settings';
 import { callTriggerExternalService } from './lib/triggers';
 
@@ -180,9 +182,7 @@ API.v1.post(
 	{
 		summary: "Call a Trigger's External Service",
 		tags: ['Livechat Triggers'],
-		parameterDescriptions: {
-			_id: 'ID of the Livechat trigger whose external service is called.',
-		},
+		params: documentedParameters({ _id: z.string().describe('ID of the Livechat trigger whose external service is called.') }),
 		authRequired: false,
 		rateLimiterOptions: {
 			numRequestsAllowed: 10,

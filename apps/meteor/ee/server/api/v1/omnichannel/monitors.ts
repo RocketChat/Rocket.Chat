@@ -12,9 +12,11 @@ import {
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../../../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
+import { documentedParameters } from '../../../../../server/api/lib/documentedParameters';
 import { getPaginationItems } from '../../../../../server/api/lib/getPaginationItems';
 import { LivechatEnterprise } from '../../../lib/omnichannel/LivechatEnterprise';
 import { findMonitors, findMonitorByUsername } from './lib/monitors';
@@ -89,14 +91,6 @@ Permission required: \`manage-livechat-monitors\``,
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				text: 'Filter the result with the text.',
 			},
 			authRequired: true,
 			permissionsRequired: ['manage-livechat-monitors'],
@@ -174,9 +168,7 @@ Permission required: \`manage-livechat-monitors\``,
 					},
 				},
 			},
-			parameterDescriptions: {
-				username: 'The username of the person monitoring.',
-			},
+			params: documentedParameters({ username: z.string().describe('The username of the person monitoring.') }),
 			authRequired: true,
 			permissionsRequired: ['manage-livechat-monitors'],
 			license: ['livechat-enterprise'],
