@@ -1,11 +1,26 @@
-import type { RefAttributes } from 'react';
+import { mergeRefs } from '../../helpers/mergeRefs';
+import type { FieldElement, FieldProps } from './InputField';
+import InputField from './InputField';
+import { useInputValidity } from './useInputValidity';
 
-import { Box, type BoxProps } from '../Box';
+export type InputProps<T extends FieldElement> = FieldProps<T> & {
+	/** Leaves the outline out, for a field that sits inside the box of another control. */
+	undecorated?: boolean;
+};
 
-export type InputProps<T extends HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement> = Omit<BoxProps, 'ref'> & RefAttributes<T>;
+/** A field without the addons of an input box. */
+function Input<T extends FieldElement>({ ref, undecorated, ...props }: InputProps<T>) {
+	const [validity, validityRef] = useInputValidity(undefined);
 
-function Input<T extends HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(props: InputProps<T>) {
-	return <Box is='input' animated rcx-input-box {...props} />;
+	return (
+		<InputField
+			{...props}
+			ref={mergeRefs(ref, validityRef)}
+			validity={validity}
+			box={undecorated ? 'bare' : 'regular'}
+			modifiers={undecorated ? ['undecorated'] : []}
+		/>
+	);
 }
 
 export default Input;

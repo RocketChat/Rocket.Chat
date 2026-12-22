@@ -9,9 +9,13 @@ type UsersGetStatusParamsGET = {
 const UsersGetStatusParamsGetSchema = {
 	type: 'object',
 	properties: {
-		userId: { type: 'string' },
-		username: { type: 'string' },
-		user: { type: 'string' },
+		userId: {
+			type: 'string',
+			description:
+				'The `userId` of the user. Alternatively, you can use the `username` property and value. If the value is not provided, the authenticated user is used.',
+		},
+		username: { type: 'string', description: 'Username of the user; an alternative to `userId`.' },
+		user: { type: 'string', description: 'Username of the user; an alternative to `userId` and `username`.' },
 	},
 	additionalProperties: false,
 };

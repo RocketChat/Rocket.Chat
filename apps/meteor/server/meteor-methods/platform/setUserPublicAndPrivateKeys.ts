@@ -1,10 +1,10 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import { Rooms, Users } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
 
 import { notifyOnRoomChangedById } from '../../lib/notifyListener';
 
-const isKeysResult = (result: any): result is { public_key: string; private_key: string } => {
-	return result.private_key && result.public_key;
+const isKeysResult = (result: { public_key?: string; private_key?: string }): result is { public_key: string; private_key: string } => {
+	return Boolean(result.private_key && result.public_key);
 };
 
 export const setUserPublicAndPrivateKeysMethod = async (
@@ -15,7 +15,7 @@ export const setUserPublicAndPrivateKeysMethod = async (
 		const keys = await Users.fetchKeysByUserId(userId);
 
 		if (isKeysResult(keys)) {
-			throw new Meteor.Error('error-keys-already-set', 'Keys already set', {
+			throw new ClientSafeError('error-keys-already-set', 'Keys already set', {
 				method: 'e2e.setUserPublicAndPrivateKeys',
 			});
 		}

@@ -12,14 +12,13 @@ import { isArrayBufferView } from 'node:util/types';
 import { hashLoginToken } from '@rocket.chat/account-utils';
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
+import { ClientSafeError } from '@rocket.chat/core-services';
 import { isE2EEUpload, type IUpload } from '@rocket.chat/core-typings';
 import { Users, Avatars, UserDataFiles, Uploads, Settings, Subscriptions, Messages, Rooms } from '@rocket.chat/models';
 import { streamToBuffer } from '@rocket.chat/tools';
 import type { NextFunction } from 'connect';
+import { parseCookie } from 'cookie';
 import filesize from 'filesize';
-import { Match } from 'meteor/check';
-import { Meteor } from 'meteor/meteor';
-import { Cookies } from 'meteor/ostrio:cookies';
 import type { ClientSession, OptionalId } from 'mongodb';
 import sharp from 'sharp';
 import type { WritableStreamBuffer } from 'stream-buffers';
@@ -39,8 +38,6 @@ import { roomCoordinator } from '../../../rooms/roomCoordinator';
 import { getURL } from '../../../utils/getURL';
 import { validateAndDecodeJWT, generateJWT } from '../../../utils/lib/JWTHelper';
 import { fileUploadIsValidContentType } from '../../../utils/restrictions';
-
-const cookie = new Cookies();
 
 // Caps GIF frames decoded per thumbnail; limitInputPixels doesn't bound frame count.
 const MAX_ANIMATED_THUMBNAIL_PAGES = 100;
@@ -65,7 +62,7 @@ const defaults: Record<string, () => Partial<StoreOptions>> = {
 				onCheck: FileUpload.validateFileUpload,
 			}),
 			getPath(file: IUpload) {
-				return `${settings.get('uniqueID')}/uploads/${file.rid}/${file.userId}/${file._id}`;
+				return `${settings.get<string>('uniqueID')}/uploads/${file.rid}/${file.userId}/${file._id}`;
 			},
 			onValidate: FileUpload.uploadsOnValidate,
 		};
@@ -78,8 +75,8 @@ const defaults: Record<string, () => Partial<StoreOptions>> = {
 				onCheck: FileUpload.validateAvatarUpload,
 			}),
 			getPath(file: IUpload) {
-				const avatarFile = file.rid ? `room-${file.rid}` : file.userId;
-				return `${settings.get('uniqueID')}/avatars/${avatarFile}`;
+				const avatarFile = (file.rid && `room-${file.rid}`) || (file.contactId && `contact-${file._id}`) || file.userId;
+				return `${settings.get<string>('uniqueID')}/avatars/${avatarFile}`;
 			},
 			onValidate: FileUpload.avatarsOnValidate,
 			onFinishUpload: FileUpload.avatarsOnFinishUpload,
@@ -90,12 +87,24 @@ const defaults: Record<string, () => Partial<StoreOptions>> = {
 		return {
 			collection: UserDataFiles,
 			getPath(file: IUpload) {
-				return `${settings.get('uniqueID')}/uploads/userData/${file.userId}/${file._id}`;
+				return `${settings.get<string>('uniqueID')}/uploads/userData/${file.userId}/${file._id}`;
 			},
 			onValidate: FileUpload.uploadsOnValidate,
 		};
 	},
 };
+
+async function triggerPreFileUploadEvent(file: IUpload, content?: Buffer | string) {
+	try {
+		await Apps.self?.triggerEvent(AppEvents.IPreFileUpload, { file, content });
+	} catch (error: any) {
+		if (error.name === AppsEngineException.name) {
+			throw new ClientSafeError('error-app-prevented', error.message);
+		}
+
+		throw error;
+	}
+}
 
 export const FileUpload = {
 	handlers,
@@ -126,7 +135,7 @@ export const FileUpload = {
 	async validateFileUpload(file: IUpload, content?: Buffer | string) {
 		const isFederationUpload = Boolean(file.federation?.mxcUri);
 
-		if (!isFederationUpload && !Match.test(file.rid, String)) {
+		if (!isFederationUpload && typeof file.rid !== 'string') {
 			return false;
 		}
 
@@ -145,12 +154,12 @@ export const FileUpload = {
 		const language = user?.language || 'en';
 		if (!fileUploadAllowed) {
 			const reason = i18n.t('FileUpload_Disabled', { lng: language });
-			throw new Meteor.Error('error-file-upload-disabled', reason);
+			throw new ClientSafeError('error-file-upload-disabled', reason);
 		}
 
 		if (room && !directMessageAllowed && room.t === 'd') {
 			const reason = i18n.t('File_not_allowed_direct_messages', { lng: language });
-			throw new Meteor.Error('error-direct-message-file-upload-not-allowed', reason);
+			throw new ClientSafeError('error-direct-message-file-upload-not-allowed', reason);
 		}
 
 		// -1 maxFileSize means there is no limit
@@ -159,12 +168,12 @@ export const FileUpload = {
 				size: filesize(maxFileSize),
 				lng: language,
 			});
-			throw new Meteor.Error('error-file-too-large', reason);
+			throw new ClientSafeError('error-file-too-large', reason);
 		}
 
 		if (!settings.get('E2E_Enable_Encrypt_Files') && isE2EEUpload(file)) {
 			const reason = i18n.t('Encrypted_file_not_allowed', { lng: language });
-			throw new Meteor.Error('error-invalid-file-type', reason);
+			throw new ClientSafeError('error-invalid-file-type', reason);
 		}
 
 		// E2EE files should be of type application/octet-stream. no information about them should be disclosed on upload if they are encrypted
@@ -175,25 +184,17 @@ export const FileUpload = {
 		// E2EE files are of type application/octet-stream, which is whitelisted for E2EE files
 		if (!fileUploadIsValidContentType(file?.type, isE2EEUpload(file) ? 'application/octet-stream' : undefined)) {
 			const reason = i18n.t('File_type_is_not_accepted', { lng: language });
-			throw new Meteor.Error('error-invalid-file-type', reason);
+			throw new ClientSafeError('error-invalid-file-type', reason);
 		}
 
 		// App IPreFileUpload event hook
-		try {
-			await Apps.self?.triggerEvent(AppEvents.IPreFileUpload, { file, content });
-		} catch (error: any) {
-			if (error.name === AppsEngineException.name) {
-				throw new Meteor.Error('error-app-prevented', error.message);
-			}
-
-			throw error;
-		}
+		await triggerPreFileUploadEvent(file, content);
 
 		return true;
 	},
 
 	async validateAvatarUpload(file: IUpload) {
-		if (!Match.test(file.rid, String) && !Match.test(file.userId, String)) {
+		if (typeof file.rid !== 'string' && typeof file.userId !== 'string') {
 			return false;
 		}
 
@@ -203,7 +204,7 @@ export const FileUpload = {
 		// accept only images the browser can display as an avatar
 		if (!isRenderableImageType(file.type)) {
 			const reason = i18n.t('File_type_is_not_accepted', { lng: language });
-			throw new Meteor.Error('error-invalid-file-type', reason);
+			throw new ClientSafeError('error-invalid-file-type', reason);
 		}
 
 		// -1 maxFileSize means there is no limit
@@ -212,7 +213,7 @@ export const FileUpload = {
 				size: filesize(maxFileSize),
 				lng: language,
 			});
-			throw new Meteor.Error('error-file-too-large', reason);
+			throw new ClientSafeError('error-file-too-large', reason);
 		}
 
 		return true;
@@ -228,7 +229,7 @@ export const FileUpload = {
 		const tempFilePath = UploadFS.getTempFilePath(file._id);
 
 		const height = settings.get('Accounts_AvatarSize') as number;
-		const width = height as number;
+		const width = height;
 
 		const s = sharp(tempFilePath);
 		if (settings.get('FileUpload_RotateImages') === true) {
@@ -326,7 +327,7 @@ export const FileUpload = {
 			height: pageHeight ?? height,
 			thumbFileType: (mime.lookup(format) as string) || '',
 			thumbFileName: file?.name as string,
-			originalFileId: file?._id as string,
+			originalFileId: file?._id,
 		}));
 		image.pipe(transformer);
 
@@ -421,18 +422,18 @@ export const FileUpload = {
 	},
 
 	async avatarsOnFinishUpload(file: IUpload) {
-		if (file.rid) {
+		if (file.rid || file.contactId) {
 			return;
 		}
 
 		if (!file.userId) {
-			throw new Meteor.Error('error-not-allowed', 'Change avatar is not allowed');
+			throw new ClientSafeError('error-not-allowed', 'Change avatar is not allowed');
 		}
 
 		// update file record to match user's username
 		const user = await Users.findOneById(file.userId);
 		if (!user?.username) {
-			throw new Meteor.Error('error-not-allowed', 'Change avatar is not allowed');
+			throw new ClientSafeError('error-not-allowed', 'Change avatar is not allowed');
 		}
 		const oldAvatar = await Avatars.findOneByName(user.username);
 		if (oldAvatar) {
@@ -451,8 +452,7 @@ export const FileUpload = {
 		let { rc_uid, rc_token } = query as Record<string, string | undefined>;
 
 		if (!rc_uid && headers.cookie) {
-			rc_uid = cookie.get('rc_uid', headers.cookie);
-			rc_token = cookie.get('rc_token', headers.cookie);
+			({ rc_uid, rc_token } = parseCookie(headers.cookie));
 		}
 
 		const uid = rc_uid || (headers['x-user-id'] as string);
@@ -477,10 +477,7 @@ export const FileUpload = {
 		const { token } = query;
 
 		if (!rc_uid && headers.cookie) {
-			rc_uid = cookie.get('rc_uid', headers.cookie);
-			rc_token = cookie.get('rc_token', headers.cookie);
-			rc_rid = cookie.get('rc_rid', headers.cookie);
-			rc_room_type = cookie.get('rc_room_type', headers.cookie);
+			({ rc_uid, rc_token, rc_rid, rc_room_type } = parseCookie(headers.cookie));
 		}
 
 		const isAuthorizedByRoom = async () =>
@@ -571,7 +568,7 @@ export const FileUpload = {
 	},
 
 	getStore(modelName: string) {
-		const storageType = settings.get('FileUpload_Storage_Type');
+		const storageType = settings.get<string>('FileUpload_Storage_Type');
 		const handlerName = `${storageType}:${modelName}`;
 
 		return this.getStoreByName(handlerName);
@@ -619,7 +616,7 @@ export const FileUpload = {
 			buffer.on('finish', () => {
 				const contents = buffer.getContents();
 				if (contents === false) {
-					return reject();
+					return reject(new Error('Failed to get file contents'));
 				}
 				resolve(contents);
 			});
@@ -684,7 +681,12 @@ export const FileUpload = {
 		const { range, 'if-range': ifRange } = req.headers;
 		const headers: http.OutgoingHttpHeaders = { ...(range && { range }), ...(typeof ifRange === 'string' && { 'if-range': ifRange }) };
 
-		request.get(fileUrl, { headers }, (fileRes) => {
+		const storageRequest = request.get(fileUrl, { headers }, (fileRes) => {
+			if (res.destroyed) {
+				fileRes.destroy();
+				return;
+			}
+
 			const { statusCode = 500 } = fileRes;
 
 			if (statusCode === 416) {
@@ -720,11 +722,36 @@ export const FileUpload = {
 			];
 
 			headersToProxy.forEach((header) => {
-				fileRes.headers[header] && res.setHeader(header, String(fileRes.headers[header]));
+				if (fileRes.headers[header]) {
+					res.setHeader(header, String(fileRes.headers[header]));
+				}
 			});
 
 			res.statusCode = statusCode;
 			stream.pipeline(fileRes, res, () => undefined);
+		});
+
+		storageRequest.on('error', (err) => {
+			if (res.destroyed) {
+				return;
+			}
+
+			SystemLogger.error({ msg: 'Error proxying a file from the storage', err });
+
+			if (res.headersSent) {
+				res.destroy();
+				return;
+			}
+
+			res.setHeader('content-length', 0);
+			res.writeHead(500);
+			res.end();
+		});
+
+		res.once('close', () => {
+			if (!res.writableFinished) {
+				storageRequest.destroy();
+			}
 		});
 	},
 
@@ -753,21 +780,19 @@ export const FileUpload = {
 		const cursor = Messages.find(
 			{
 				rid,
-				'files._id': {
-					$exists: true,
-				},
+				$or: [{ 'file._id': { $exists: true } }, { 'files._id': { $exists: true } }],
 			},
 			{
 				projection: {
+					'file._id': 1,
 					'files._id': 1,
 				},
 			},
 		);
 
 		for await (const document of cursor) {
-			if (document.files) {
-				await Promise.all(document.files.map((file) => FileUpload.getStore('Uploads').deleteById(file._id)));
-			}
+			const fileIds = new Set([document.file, ...(document.files ?? [])].flatMap((file) => file?._id ?? []));
+			await Promise.all([...fileIds].map((fileId) => FileUpload.getStore('Uploads').deleteById(fileId)));
 		}
 	},
 };
@@ -900,12 +925,8 @@ export class FileUploadClass {
 			content = Buffer.from(content.buffer, content.byteOffset, content.byteLength);
 		}
 
-		try {
-			await filter.check(fileData, content);
-			return content;
-		} catch (e) {
-			throw e;
-		}
+		await filter.check(fileData, content);
+		return content;
 	}
 
 	async _doInsert(
@@ -916,34 +937,30 @@ export class FileUploadClass {
 		const fileId = await this.store.create(fileData, { session: options?.session });
 		const tmpFile = UploadFS.getTempFilePath(fileId);
 
-		try {
-			if (typeof content === 'string') {
-				await fs.promises.rename(content, tmpFile);
-			} else if (isArrayBufferView(content)) {
-				await fs.promises.writeFile(tmpFile, content);
-			} else if (content instanceof stream.Readable) {
-				await finished(content.pipe(fs.createWriteStream(tmpFile)), { cleanup: true });
-			} else {
-				throw new Error('Invalid file type');
-			}
-
-			const file = await ufsComplete(fileId, this.name, { session: options?.session });
-
-			// `/ufs` used to serve every store generically; it was replaced by per-store routes.
-			// Persist the store-aware public path/url so anything reading `IUpload.url`/`.path`
-			// (apps, integrations, …) keeps getting a link that resolves.
-			const path = this.getPublicPath(file);
-			if (path) {
-				const url = getURL(path, { cdn: false, full: true });
-				await this.model.updateOne({ _id: file._id }, { $set: { path, url } }, { session: options?.session });
-				file.path = path;
-				file.url = url;
-			}
-
-			return file;
-		} catch (e) {
-			throw e;
+		if (typeof content === 'string') {
+			await fs.promises.rename(content, tmpFile);
+		} else if (isArrayBufferView(content)) {
+			await fs.promises.writeFile(tmpFile, content);
+		} else if (content instanceof stream.Readable) {
+			await finished(content.pipe(fs.createWriteStream(tmpFile)), { cleanup: true });
+		} else {
+			throw new Error('Invalid file type');
 		}
+
+		const file = await ufsComplete(fileId, this.name, { session: options?.session });
+
+		// `/ufs` used to serve every store generically; it was replaced by per-store routes.
+		// Persist the store-aware public path/url so anything reading `IUpload.url`/`.path`
+		// (apps, integrations, …) keeps getting a link that resolves.
+		const path = this.getPublicPath(file);
+		if (path) {
+			const url = getURL(path, { cdn: false, full: true });
+			await this.model.updateOne({ _id: file._id }, { $set: { path, url } }, { session: options?.session });
+			file.path = path;
+			file.url = url;
+		}
+
+		return file;
 	}
 
 	// The modern route depends on which store the file lives in (the old `/ufs` path served all of them).

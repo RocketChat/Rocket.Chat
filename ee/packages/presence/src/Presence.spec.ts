@@ -3,7 +3,7 @@ import { LocalBroker, ClientSafeError, ServiceClass, api } from '@rocket.chat/co
 import type { IUser, SettingValue } from '@rocket.chat/core-typings';
 import { UserStatus } from '@rocket.chat/core-typings';
 import { cronJobs } from '@rocket.chat/cron';
-import { registerModel } from '@rocket.chat/models';
+import { mockModel } from '@rocket.chat/models/testing';
 
 import { Presence } from './Presence';
 
@@ -17,7 +17,7 @@ const usersModel = {
 const sessionsModel = {
 	findOneById: jest.fn(),
 	addConnectionById: jest.fn(),
-	removeConnectionByConnectionId: jest.fn(),
+	removeConnectionById: jest.fn(),
 	updateOne: jest.fn(),
 	updateConnectionStatusById: jest.fn(),
 	findByInstanceId: jest.fn(),
@@ -26,13 +26,14 @@ const sessionsModel = {
 	removeConnectionsFromOtherInstanceIds: jest.fn(),
 };
 
-registerModel('IUsersModel', usersModel as any);
-registerModel('IUsersSessionsModel', sessionsModel as any);
-
-class SettingsService extends ServiceClass implements Pick<ISettingsService, 'set'> {
+class SettingsService extends ServiceClass implements Pick<ISettingsService, 'get' | 'set'> {
 	protected name = 'settings';
 
 	values = new Map<string, SettingValue>();
+
+	async get<T extends SettingValue>(settingId: string): Promise<T> {
+		return this.values.get(settingId) as T;
+	}
 
 	async set<T extends SettingValue>(settingId: string, value: T): Promise<void> {
 		this.values.set(settingId, value);
@@ -93,6 +94,11 @@ const instanceConnections = (instanceId: string, conns: number) =>
 	emit('watch.instanceStatus', { clientAction: 'updated', id: instanceId, diff: { 'extraInformation.conns': conns } });
 
 describe('Presence', () => {
+	beforeAll(() => {
+		mockModel('Users', usersModel);
+		mockModel('UsersSessions', sessionsModel);
+	});
+
 	let presence: Presence;
 
 	beforeAll(() => {
@@ -195,6 +201,62 @@ describe('Presence', () => {
 		});
 	});
 
+	describe('status a user sets for themselves', () => {
+		const allow = (message: boolean, invisible: boolean) => {
+			settings.values.set('Accounts_AllowUserStatusMessageChange', message);
+			settings.values.set('Accounts_AllowInvisibleStatusOption', invisible);
+		};
+
+		it('should apply the status and message when the workspace allows them', async () => {
+			allow(true, true);
+			aliceIsConnected();
+
+			await presence.setOwnStatus('alice', UserStatus.OFFLINE, 'Heads down');
+
+			expect(listener.received).toEqual([expect.objectContaining({ statusDefault: UserStatus.OFFLINE, statusText: 'Heads down' })]);
+		});
+
+		it('should keep the chosen status when only a message is given', async () => {
+			allow(true, true);
+			usersModel.findOneById.mockResolvedValue(alice({ statusDefault: UserStatus.BUSY }));
+			aliceIsConnected();
+
+			await presence.setOwnStatus('alice', undefined, 'Lunch');
+
+			expect(listener.received).toEqual([expect.objectContaining({ statusDefault: UserStatus.BUSY, statusText: 'Lunch' })]);
+		});
+
+		it('should refuse a message when status messages are disabled', async () => {
+			allow(false, true);
+
+			await expect(presence.setOwnStatus('alice', UserStatus.BUSY, 'Lunch')).rejects.toMatchObject({ error: 'error-not-allowed' });
+			expect(usersModel.updatePresenceAndStatus).not.toHaveBeenCalled();
+		});
+
+		it('should refuse going invisible when the invisible status is disabled, also through the chosen status', async () => {
+			allow(true, false);
+
+			await expect(presence.setOwnStatus('alice', UserStatus.OFFLINE)).rejects.toMatchObject({ error: 'error-status-not-allowed' });
+
+			usersModel.findOneById.mockResolvedValue(alice({ statusDefault: UserStatus.OFFLINE }));
+			await expect(presence.setOwnStatus('alice', undefined, 'Lunch')).rejects.toMatchObject({ error: 'error-status-not-allowed' });
+			expect(usersModel.updatePresenceAndStatus).not.toHaveBeenCalled();
+		});
+
+		it('should refuse a status or message that is not one a client can choose', async () => {
+			allow(true, true);
+
+			await expect(presence.setOwnStatus('alice', 'not-a-status' as UserStatus)).rejects.toMatchObject({ error: 'error-invalid-status' });
+			await expect(presence.setOwnStatus('alice', { nested: 'object' } as unknown as UserStatus)).rejects.toMatchObject({
+				error: 'error-invalid-status',
+			});
+			await expect(presence.setOwnStatus('alice', UserStatus.BUSY, { text: 'x' } as unknown as string)).rejects.toMatchObject({
+				error: 'error-invalid-status',
+			});
+			expect(usersModel.updatePresenceAndStatus).not.toHaveBeenCalled();
+		});
+	});
+
 	describe('claims from integrations', () => {
 		it('should apply a claim with its expiration and a trimmed message', async () => {
 			const expiresAt = new Date(Date.now() + 3600_000);
@@ -283,6 +345,7 @@ describe('Presence', () => {
 			aliceIsDisconnected();
 
 			await expect(presence.removeConnection('alice', 'alice-desktop')).resolves.toEqual({ uid: 'alice', session: 'alice-desktop' });
+			expect(sessionsModel.removeConnectionById).toHaveBeenCalledWith('alice', 'alice-desktop');
 			expect(broadcastStatuses()).toEqual([UserStatus.ONLINE, UserStatus.OFFLINE]);
 		});
 
@@ -300,6 +363,20 @@ describe('Presence', () => {
 
 			await expect(presence.updateConnection('alice', 'unknown-session')).resolves.toBeUndefined();
 			await expect(presence.updateConnection('alice', 'alice-desktop')).resolves.toEqual({ uid: 'alice', connectionId: 'alice-desktop' });
+		});
+
+		it('should write and broadcast a heartbeat only when it changes the status', async () => {
+			sessionsModel.updateOne.mockResolvedValue({ modifiedCount: 1 });
+			aliceIsConnected();
+
+			await presence.updateConnection('alice', 'alice-desktop');
+			expect(usersModel.updatePresenceAndStatus).not.toHaveBeenCalled();
+			expect(listener.received).toEqual([]);
+
+			aliceIsConnected(UserStatus.AWAY);
+
+			await presence.updateConnection('alice', 'alice-desktop');
+			expect(broadcastStatuses()).toEqual([UserStatus.AWAY]);
 		});
 
 		it('should mark the user away when their connection reports away', async () => {

@@ -1,6 +1,7 @@
 import type { IOmnichannelRoom, Serialized } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 import type { OperationParams, OperationResult } from '@rocket.chat/rest-typings';
+import { isValidAppId } from '@rocket.chat/ui-kit';
 
 import { DDPSDK } from '../DDPSDK';
 import type { StreamerCallbackArgs } from '../types/streams';
@@ -24,12 +25,12 @@ export class LivechatClientImpl extends DDPSDK implements LivechatStream, Livech
 		delete: StreamerCallbackArgs<'notify-room', `${string}/deleteMessage`>;
 	}>();
 
-	subscribeRoom(rid: string) {
-		return Promise.all([
+	async subscribeRoom(rid: string) {
+		return [
 			this.onRoomMessage(rid, (...args) => this.ev.emit('message', args)),
 			this.onRoomUserActivity(rid, (...args) => this.ev.emit('userActivity', args)),
 			this.onRoomDeleteMessage(rid, (...args) => this.ev.emit('delete', args)),
-		]);
+		];
 	}
 
 	onMessage(cb: (...args: StreamerCallbackArgs<'room-messages', string>) => void): () => void {
@@ -297,6 +298,9 @@ export class LivechatClientImpl extends DDPSDK implements LivechatStream, Livech
 		if (!this.token) {
 			throw new Error('Invalid token');
 		}
+		if (!isValidAppId(appId)) {
+			throw new Error('Invalid app id');
+		}
 		return this.rest.post(`/apps/ui.interaction/${appId}`, payload, { headers: { 'x-visitor-token': this.token } });
 	}
 
@@ -329,6 +333,4 @@ export class LivechatClientImpl extends DDPSDK implements LivechatStream, Livech
 		const subscriptions = Array.from(this.client.subscriptions.keys());
 		return Promise.all(subscriptions.map((subscription) => this.client.unsubscribe(subscription)));
 	}
-
-	protected static override defaultOptions = { retryCount: 3, retryTime: 10000 };
 }

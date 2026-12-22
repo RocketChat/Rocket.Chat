@@ -1,7 +1,14 @@
 {
 	"name": "@rocket.chat/gazzodown-alt",
-	"version": "0.0.1",
+	"version": "1.0.1",
 	"private": true,
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",
 	"files": [
@@ -10,8 +17,10 @@
 	"scripts": {
 		"build": "rm -rf dist && tsc -p tsconfig.build.json",
 		"dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
-		"lint": "eslint .",
-		"lint:fix": "eslint --fix .",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
+		"lint": "yarn run -T oxlint",
+		"lint:fix": "yarn run -T oxlint --fix",
 		"testunit": "jest",
 		"typecheck": "tsc --noEmit"
 	},
@@ -21,11 +30,10 @@
 		"@rocket.chat/tsconfig": "workspace:*",
 		"@types/react": "~19.2.18",
 		"@types/react-dom": "~19.2.7",
-		"eslint": "~10.12.0",
 		"fast-check": "~4.6.0",
 		"jest": "~30.5.2",
-		"react": "~19.2.8",
-		"react-dom": "~19.2.8",
+		"react": "~19.2.9",
+		"react-dom": "~19.2.9",
 		"typescript": "~7.0.2"
 	},
 	"peerDependencies": {

@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { useFireGlobalEvent } from './useFireGlobalEvent';
 import { fireGlobalEventBase } from '../lib/utils/fireGlobalEventBase';
+import { useFireGlobalEvent } from './useFireGlobalEvent';
 
 jest.mock('../lib/utils/fireGlobalEventBase', () => ({
 	fireGlobalEventBase: jest.fn(() => () => undefined),

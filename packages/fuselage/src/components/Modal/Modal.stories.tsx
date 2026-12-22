@@ -1,8 +1,10 @@
-import type { Meta, StoryObj } from '@storybook/react-webpack5';
+import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
+import { userEvent, within } from 'storybook/test';
 
 import {
 	Modal,
+	ModalBackdrop,
 	ModalClose,
 	ModalContent,
 	ModalFooter,
@@ -16,7 +18,7 @@ import {
 	ModalThumb,
 	ModalTitle,
 } from '.';
-import { Box, type BoxProps } from '../Box';
+import { Box } from '../Box';
 import { Button } from '../Button';
 import { Field, FieldLabel, FieldRow } from '../Field';
 import { FieldGroup } from '../FieldGroup';
@@ -60,15 +62,15 @@ export default {
 			description: 'Modal sections (header, content, footer) rendered inside the dialog wrapper.',
 			table: { category: 'Content' },
 		},
-		wrapper: {
+		onSubmit: {
 			control: false,
 			description:
-				'Component type used to wrap `children` inside the dialog; defaults to `Box`. Receives `elevation`, `className` and `children`.',
+				'Renders the dialog surface as a form that calls this handler on submit, so a `type="submit"` button inside it confirms the modal.',
 			table: { category: 'Composition' },
 		},
-		wrapperFunction: {
+		formId: {
 			control: false,
-			description: 'Function alternative to `wrapper` for rendering the inner wrapper; takes precedence over `wrapper` when provided.',
+			description: 'The `id` of the form rendered when `onSubmit` is given.',
 			table: { category: 'Composition' },
 		},
 	},
@@ -89,7 +91,7 @@ export const Default: Story = {
 			<ModalFooter>
 				<ModalFooterControllers>
 					<Button>Cancel</Button>
-					<Button primary onClick={action('click')}>
+					<Button variant='primary' onClick={action('click')}>
 						Submit
 					</Button>
 				</ModalFooterControllers>
@@ -112,7 +114,7 @@ export const _WithThumb: Story = {
 			<ModalFooter>
 				<ModalFooterControllers>
 					<Button>Cancel</Button>
-					<Button primary onClick={action('click')}>
+					<Button variant='primary' onClick={action('click')}>
 						Submit
 					</Button>
 				</ModalFooterControllers>
@@ -135,7 +137,7 @@ export const _WithIcon: Story = {
 			<ModalFooter>
 				<ModalFooterControllers>
 					<Button>Cancel</Button>
-					<Button primary onClick={action('click')}>
+					<Button variant='primary' onClick={action('click')}>
 						Submit
 					</Button>
 				</ModalFooterControllers>
@@ -158,7 +160,7 @@ export const _WithTagline: Story = {
 			<ModalFooter>
 				<ModalFooterControllers>
 					<Button>Cancel</Button>
-					<Button primary onClick={action('click')}>
+					<Button variant='primary' onClick={action('click')}>
 						Submit
 					</Button>
 				</ModalFooterControllers>
@@ -171,7 +173,7 @@ export const _WithIconAndTagline: Story = {
 	render: () => (
 		<Modal>
 			<ModalHeader>
-				<ModalIcon alignItems='end' name='info' />
+				<ModalIcon align='end' name='info' />
 				<ModalHeaderText>
 					<ModalTagline>Tagline</ModalTagline>
 					<ModalTitle>Modal Header</ModalTitle>
@@ -182,11 +184,90 @@ export const _WithIconAndTagline: Story = {
 			<ModalFooter>
 				<ModalFooterControllers>
 					<Button>Cancel</Button>
-					<Button primary onClick={action('click')}>
+					<Button variant='primary' onClick={action('click')}>
 						Submit
 					</Button>
 				</ModalFooterControllers>
 			</ModalFooter>
+		</Modal>
+	),
+};
+
+export const _WithIconVariants: Story = {
+	render: () => (
+		<Box display='flex' flexDirection='column' gap={16}>
+			{(['danger', 'warning', 'info', 'success'] as const).map((variant) => (
+				<Modal key={variant}>
+					<ModalHeader>
+						<ModalIcon variant={variant} name='info' />
+						<ModalHeaderText>
+							<ModalTitle>Modal Header ({variant})</ModalTitle>
+						</ModalHeaderText>
+						<ModalClose />
+					</ModalHeader>
+					<ModalContent>Modal Body</ModalContent>
+				</Modal>
+			))}
+		</Box>
+	),
+};
+
+export const _WithSubtleTagline: Story = {
+	render: () => (
+		<Modal>
+			<ModalHeader>
+				<ModalHeaderText>
+					<ModalTagline subtle>Premium capability</ModalTagline>
+					<ModalTitle>Modal Header</ModalTitle>
+				</ModalHeaderText>
+				<ModalClose />
+			</ModalHeader>
+			<ModalContent>Modal Body</ModalContent>
+			<ModalFooter>
+				<ModalFooterControllers>
+					<Button>Cancel</Button>
+					<Button variant='primary' onClick={action('click')}>
+						Upgrade
+					</Button>
+				</ModalFooterControllers>
+			</ModalFooter>
+		</Modal>
+	),
+};
+
+export const _WithFixedSize: Story = {
+	render: () => (
+		<Modal width='x480' height='x360'>
+			<ModalHeader>
+				<ModalHeaderText>
+					<ModalTitle>Modal Header</ModalTitle>
+				</ModalHeaderText>
+				<ModalClose />
+			</ModalHeader>
+			<ModalContent>Modal Body</ModalContent>
+		</Modal>
+	),
+};
+
+export const _WithFillContent: Story = {
+	render: () => (
+		<Modal height='x360'>
+			<ModalHeader>
+				<ModalHeaderText>
+					<ModalTitle>Modal Header</ModalTitle>
+				</ModalHeaderText>
+				<ModalClose />
+			</ModalHeader>
+			<ModalContent fill>
+				<Box display='flex' flexDirection='column' justifyContent='space-between' height='100%'>
+					Content that brings its own footer
+					<Box display='flex' justifyContent='end'>
+						<Button variant='primary' onClick={action('click')}>
+							Next
+						</Button>
+					</Box>
+				</Box>
+			</ModalContent>
 		</Modal>
 	),
 };
@@ -201,11 +282,11 @@ export const _WithAnnotation: Story = {
 				<ModalClose />
 			</ModalHeader>
 			<ModalContent>Modal Body</ModalContent>
-			<ModalFooter justifyContent='space-between'>
+			<ModalFooter justify='space-between'>
 				<ModalFooterAnnotation>Anototation</ModalFooterAnnotation>
 				<ModalFooterControllers>
 					<Button>Cancel</Button>
-					<Button primary onClick={action('click')}>
+					<Button variant='primary' onClick={action('click')}>
 						Submit
 					</Button>
 				</ModalFooterControllers>
@@ -234,7 +315,7 @@ export const _WithHeroImage: Story = {
 			<ModalFooter>
 				<ModalFooterControllers>
 					<Button>Cancel</Button>
-					<Button primary onClick={action('click')}>
+					<Button variant='primary' onClick={action('click')}>
 						Submit
 					</Button>
 				</ModalFooterControllers>
@@ -243,20 +324,9 @@ export const _WithHeroImage: Story = {
 	),
 };
 
-const FormContainer = (props: BoxProps) => (
-	<Box
-		{...props}
-		is='form'
-		onSubmit={(e) => {
-			e.preventDefault();
-			action('form submitted')(e);
-		}}
-	/>
-);
-
 export const _WithForm: Story = {
 	render: () => (
-		<Modal wrapper={FormContainer}>
+		<Modal onSubmit={action('form submitted')}>
 			<ModalHeader>
 				<ModalHeaderText>
 					<ModalTitle>Modal Header</ModalTitle>
@@ -276,11 +346,36 @@ export const _WithForm: Story = {
 			<ModalFooter>
 				<ModalFooterControllers>
 					<Button>Cancel</Button>
-					<Button type='submit' primary>
+					<Button type='submit' variant='primary'>
 						Submit
 					</Button>
 				</ModalFooterControllers>
 			</ModalFooter>
 		</Modal>
+	),
+};
+
+export const _WithFocusedField: Story = {
+	..._WithForm,
+	play: async ({ canvasElement }) => {
+		await userEvent.click(within(canvasElement.ownerDocument.body).getByPlaceholderText('Placeholder'));
+	},
+};
+
+export const _ContainedBackdrop: Story = {
+	render: () => (
+		<Box position='relative' height={320} width={480}>
+			<ModalBackdrop contained>
+				<Modal>
+					<ModalHeader>
+						<ModalHeaderText>
+							<ModalTitle>Modal Header</ModalTitle>
+						</ModalHeaderText>
+						<ModalClose />
+					</ModalHeader>
+					<ModalContent>Modal Body</ModalContent>
+				</Modal>
+			</ModalBackdrop>
+		</Box>
 	),
 };

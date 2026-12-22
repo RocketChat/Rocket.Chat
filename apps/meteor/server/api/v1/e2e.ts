@@ -21,8 +21,8 @@ import { setRoomKeyIDMethod } from '../../meteor-methods/platform/setRoomKeyID';
 import { setUserPublicAndPrivateKeysMethod } from '../../meteor-methods/platform/setUserPublicAndPrivateKeys';
 import { updateGroupKey } from '../../meteor-methods/platform/updateGroupKey';
 import { settings } from '../../settings';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 
 // After 10s the room lock will expire, meaning that if for some reason the process never completed
 // The next reset will be available 10s after
@@ -74,6 +74,7 @@ const e2eGetUsersOfRoomWithoutKeyParamsGETSchema = {
 	properties: {
 		rid: {
 			type: 'string',
+			description: 'The room ID.',
 		},
 	},
 	additionalProperties: false,
@@ -105,6 +106,8 @@ const E2EFetchUsersWaitingForGroupKeySchema = {
 			items: {
 				type: 'string',
 			},
+			description:
+				'The IDs of the rooms to check. To check several rooms, repeat the parameter, for example `roomIds=wCiXndNp5NqNY3uCc&roomIds=GENERAL`.',
 		},
 	},
 	required: ['roomIds'],
@@ -178,6 +181,39 @@ const e2eEndpoints = API.v1
 	.post(
 		'e2e.setRoomKeyID',
 		{
+			summary: 'Set Room E2E Key',
+			tags: ['E2E'],
+			examples: {
+				body: {
+					Example: {
+						value: {
+							rid: 'wCiXndNp5NqNY3uCc',
+							keyID: 'my-UniQu3_ke4_Id',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Invalid Params': {
+							value: {
+								success: false,
+								error: "must have required property 'rid' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'E2E Key Exists': {
+							value: {
+								success: false,
+								error: 'E2E Key ID already exists [error-room-e2e-key-already-exists]',
+								errorType: 'error-room-e2e-key-already-exists',
+								details: {
+									method: 'e2e.setRoomKeyID',
+								},
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			body: isE2eSetRoomKeyIdProps,
 			response: {
@@ -200,6 +236,14 @@ const e2eEndpoints = API.v1
 	.post(
 		'e2e.requestSubscriptionKeys',
 		{
+			summary: 'Request Subscription Keys',
+			tags: ['E2E'],
+			description: `Requests the E2E encryption keys for the rooms the authenticated user is subscribed to. Other room members are notified to share their keys with the requesting user. This endpoint replaces the \`e2e.requestSubscriptionKeys\` DDP method, which was removed in 9.0.0. 
+
+### Changelog
+| Version | Description |
+| ------- | ------------|
+| 8.6.0   | Added       |`,
 			authRequired: true,
 			response: {
 				401: validateUnauthorizedErrorResponse,
@@ -218,6 +262,24 @@ const e2eEndpoints = API.v1
 	.get(
 		'e2e.fetchMyKeys',
 		{
+			summary: 'Get E2E Keys',
+			tags: ['E2E'],
+			description: 'Retrieves E2E keys of logged in user.',
+			examples: {
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								public_key:
+									'{"alg":"RSA-OAEP-256","e":"AQAB","ext":true,"key_ops":["encrypt"],"kty":"RSA","n":"oP23XEagSGIdo18Yc7TUwsM1qoRDa-pMg64lEctMQ6Dx-Q"}',
+								private_key:
+									'{"$binary":"2j5AaYO39PcQNK7lT3h5Zv7j7y3rVKsqlERVgty+Z2pjzuG5pCMnx63WFJCrt8Sx2KDwWvYycGs0V5TzXJhKFEpE3l5hpoP51wO1Xztnfl9TdVtCZ5ERSDhXp+t3ays0QLdD2EtZu9M+Ffgiy2gqTasB0UFXAZyDA=="}',
+								success: true,
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			query: undefined,
 			response: {
@@ -241,6 +303,48 @@ const e2eEndpoints = API.v1
 	.get(
 		'e2e.getUsersOfRoomWithoutKey',
 		{
+			summary: 'Get Users of Room Without E2E key',
+			tags: ['E2E'],
+			description: 'Retrieves user IDs Of room without E2E key.',
+			examples: {
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								users: [
+									{
+										_id: 'XycfA5CetCPuEjqxw',
+										e2e: {
+											public_key:
+												'{"alg":"RSA-OAEP-256","e":"AQAB","ext":true,"key_ops":["encrypt"],"kty":"RSA","n":"oMO9ydjRxD3JzcAgMvyBZAc_pIOBIxOLVUChZ8mB3JNtLREC751hHT-WPZVZquWA6X4CihHejFfpIyAD_w-0MIToudTGO-f1aeE4Wc9-SBKjSQPphCuZMTwZ7iRtfUwHeGy5yM94uQPp07sEi9BmJSZqHscHc-6G520MyBhNU6uznQf-Sp85Q4etl4Ifs09khM-VMnBqKwh2QJx8w0880Vc3Zufve6udg0aSQ"}',
+										},
+									},
+								],
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Invalid Params': {
+							value: {
+								success: false,
+								error: "must have required property 'rid' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Invalid Room': {
+							value: {
+								success: false,
+								error: 'Invalid room [error-invalid-room]',
+								errorType: 'error-invalid-room',
+								details: {
+									method: 'e2e.getUsersOfRoomWithoutKey',
+								},
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			query: ise2eGetUsersOfRoomWithoutKeyParamsGET,
 			response: {
@@ -285,6 +389,54 @@ const e2eEndpoints = API.v1
 	.post(
 		'e2e.rejectSuggestedGroupKey',
 		{
+			summary: 'Reject Suggested Group Key',
+			tags: ['E2E'],
+			description: `Rejects the E2E group key that another room member suggested for the authenticated user in an encrypted room. The suggested key and suggested previous room keys are discarded, and the user is added back to the room's queue of users waiting for a key.
+
+### Changelog
+| Version | Description |
+| ------- | ------------|
+| 6.0.0   | Added       |`,
+			examples: {
+				body: {
+					Example: {
+						value: {
+							rid: 'wCiXndNp5NqNY3uCc',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Invalid Params': {
+							value: {
+								success: false,
+								error: "must have required property 'rid'",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Subscription Not Found': {
+							value: {
+								success: false,
+								error: 'Subscription not found [error-subscription-not-found]',
+								errorType: 'error-subscription-not-found',
+								details: {
+									method: 'e2e.rejectSuggestedGroupKey',
+								},
+							},
+						},
+						'No Suggested Key': {
+							value: {
+								success: false,
+								error: 'No suggested key available [error-no-suggested-key-available]',
+								errorType: 'error-no-suggested-key-available',
+								details: {
+									method: 'e2e.rejectSuggestedGroupKey',
+								},
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			body: ise2eGetUsersOfRoomWithoutKeyParamsGET,
 			response: {
@@ -307,6 +459,54 @@ const e2eEndpoints = API.v1
 	.post(
 		'e2e.acceptSuggestedGroupKey',
 		{
+			summary: 'Accept Suggested Group Key',
+			tags: ['E2E'],
+			description: `Accepts the E2E group key that another room member suggested for the authenticated user in an encrypted room. The suggested key becomes the user's room key, and the user is removed from the room's queue of users waiting for a key. If the user has no previous room keys, the suggested previous room keys are also saved.
+
+### Changelog
+| Version | Description |
+| ------- | ------------|
+| 6.0.0   | Added       |`,
+			examples: {
+				body: {
+					Example: {
+						value: {
+							rid: 'wCiXndNp5NqNY3uCc',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Invalid Params': {
+							value: {
+								success: false,
+								error: "must have required property 'rid'",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Subscription Not Found': {
+							value: {
+								success: false,
+								error: 'Subscription not found [error-subscription-not-found]',
+								errorType: 'error-subscription-not-found',
+								details: {
+									method: 'e2e.acceptSuggestedGroupKey',
+								},
+							},
+						},
+						'No Suggested Key': {
+							value: {
+								success: false,
+								error: 'No suggested key available [error-no-suggested-key-available]',
+								errorType: 'error-no-suggested-key-available',
+								details: {
+									method: 'e2e.acceptSuggestedGroupKey',
+								},
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			body: ise2eGetUsersOfRoomWithoutKeyParamsGET,
 			response: {
@@ -329,6 +529,48 @@ const e2eEndpoints = API.v1
 	.get(
 		'e2e.fetchUsersWaitingForGroupKey',
 		{
+			summary: 'Get Users Waiting for Group Key',
+			tags: ['E2E'],
+			description: `Retrieves, for each of the specified encrypted rooms, the members who are waiting for the room's E2E key and have an E2E public key. Members who already have a room key or a suggested key are not returned, and the authenticated user is excluded. Up to 50 users are returned per room, and rooms with no waiting users are left out of the response.
+
+If E2E encryption is disabled in the workspace, \`usersWaitingForE2EKeys\` is an empty object.
+
+### Changelog
+| Version | Description |
+| ------- | ------------|
+| 6.10.0  | Added       |`,
+			examples: {
+				query: {
+					roomIds: ['wCiXndNp5NqNY3uCc'],
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								usersWaitingForE2EKeys: {
+									wCiXndNp5NqNY3uCc: [
+										{
+											_id: 'XycfA5CetCPuEjqxw',
+											public_key:
+												'{"alg":"RSA-OAEP-256","e":"AQAB","ext":true,"key_ops":["encrypt"],"kty":"RSA","n":"oMO9ydjRxD3JzcAgMvyBZAc_pIOBIxOLVUChZ8mB3JNtLREC751hHT"}',
+										},
+									],
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Invalid Params': {
+							value: {
+								success: false,
+								error: "must have required property 'roomIds'",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			query: isE2EFetchUsersWaitingForGroupKeyProps,
 			response: {
@@ -378,6 +620,30 @@ const e2eEndpoints = API.v1
 	.post(
 		'e2e.updateGroupKey',
 		{
+			summary: 'Update User E2E Key in Room',
+			tags: ['E2E'],
+			examples: {
+				body: {
+					Example: {
+						value: {
+							uid: 'd26x6zSkaPSe5gCyy',
+							rid: '9R1V4t3_k3Y',
+							key: 'M4-Ubd4T3d-k39',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Invalid Params': {
+							value: {
+								success: false,
+								error: "must have required property 'rid' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			body: ise2eUpdateGroupKeyParamsPOST,
 			response: {
@@ -399,6 +665,50 @@ const e2eEndpoints = API.v1
 	.post(
 		'e2e.provideUsersSuggestedGroupKeys',
 		{
+			summary: 'Provide Suggested Group Keys to Users',
+			tags: ['E2E'],
+			description: `Suggests E2E group keys to members of encrypted rooms who are waiting for a key. For each room, list the users and the room key encrypted with each user's public key. Each user then accepts or rejects the suggested key. The users are removed from the room's queue of users waiting for a key.
+
+Rooms that the authenticated user can't access are skipped, and users who aren't members of a room are ignored. If E2E encryption is disabled in the workspace, the request succeeds without making any changes.
+
+### Changelog
+| Version | Description |
+| ------- | ------------|
+| 6.10.0  | Added       |`,
+			examples: {
+				body: {
+					Example: {
+						value: {
+							usersSuggestedGroupKeys: {
+								wCiXndNp5NqNY3uCc: [
+									{
+										_id: 'XycfA5CetCPuEjqxw',
+										key: '8ee4c64e1012bm9lbmNyeXB0ZWQta2V5',
+										oldKeys: [
+											{
+												e2eKeyId: '3f2a9c1b7d4e',
+												ts: '2026-01-15T10:30:00.000Z',
+												E2EKey: '3f2a9c1b7d4eb2xkLWVuY3J5cHRlZC1rZXk',
+											},
+										],
+									},
+								],
+							},
+						},
+					},
+				},
+				response: {
+					400: {
+						'Invalid Params': {
+							value: {
+								success: false,
+								error: "must have required property 'usersSuggestedGroupKeys'",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			body: isE2EProvideUsersGroupKeyProps,
 			response: {
@@ -424,6 +734,70 @@ const e2eEndpoints = API.v1
 	.post(
 		'e2e.resetRoomKey',
 		{
+			summary: 'Reset Room E2E Key',
+			tags: ['E2E'],
+			description: `Resets the E2E key of an encrypted room. For every member who has a key for the room, the current key is moved to their previous room keys, and the latest 10 previous keys are kept. Members other than the authenticated user are added to the room's queue of users waiting for the new key, up to 50 members. The new key is set for the authenticated user.
+
+The authenticated user must have E2E keys, and the room must already be encrypted. Only one reset can run for a room at a time.
+
+Permission required: \`toggle-room-e2e-encryption\`
+
+### Changelog
+| Version | Description |
+| ------- | ------------|
+|9.0.0            | Returns \`403\` with \`errorType: error-forbidden\` instead of \`400\` when the request is refused.       |
+| 8.3.0   | The \`403\` response returns \`error-not-allowed\` instead of \`unauthorized\` |
+| 7.0.0   | Added       |`,
+			examples: {
+				body: {
+					Example: {
+						value: {
+							rid: 'wCiXndNp5NqNY3uCc',
+							e2eKey: '9b7c2e4f1a6dbmV3LWVuY3J5cHRlZC1rZXk',
+							e2eKeyId: '9b7c2e4f1a6d',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Invalid Params': {
+							value: {
+								success: false,
+								error: "must have required property 'e2eKeyId'",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Reset in Progress': {
+							value: {
+								success: false,
+								error: 'error-e2e-key-reset-in-progress',
+							},
+						},
+						'Reset Failed': {
+							value: {
+								success: false,
+								error: 'error-e2e-key-reset-failed',
+							},
+						},
+					},
+					403: {
+						'No Room Access': {
+							value: {
+								success: false,
+								error: 'error-not-allowed',
+								errorType: 'error-forbidden',
+							},
+						},
+						'Permission Error': {
+							value: {
+								success: false,
+								error: 'error-not-allowed',
+								errorType: 'error-forbidden',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			body: isE2EResetRoomKeyProps,
 			response: {
@@ -439,7 +813,7 @@ const e2eEndpoints = API.v1
 		async function action() {
 			const { rid, e2eKey, e2eKeyId } = this.bodyParams;
 			if (!(await hasPermissionAsync(this.user, 'toggle-room-e2e-encryption', rid))) {
-				return API.v1.forbidden('error-not-allowed');
+				return API.v1.forbidden('User does not have the permissions required for this action');
 			}
 			if (LockMap.has(rid)) {
 				throw new Error('error-e2e-key-reset-in-progress');
@@ -465,6 +839,29 @@ const e2eEndpoints = API.v1
 	.post(
 		'e2e.setUserPublicAndPrivateKeys',
 		{
+			summary: 'Set User Key',
+			tags: ['E2E'],
+			examples: {
+				body: {
+					Example: {
+						value: {
+							public_key: 'My-9UbLiK-k34',
+							private_key: '9R1V4t3_k3Y',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Invalid Params': {
+							value: {
+								success: false,
+								error: "must have required property 'public_key' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			body: ise2eSetUserPublicAndPrivateKeysParamsPOST,
 			response: {
@@ -528,6 +925,6 @@ const e2eEndpoints = API.v1
 type E2eEndpoints = ExtractRoutesFromAPI<typeof e2eEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends E2eEndpoints {}
 }

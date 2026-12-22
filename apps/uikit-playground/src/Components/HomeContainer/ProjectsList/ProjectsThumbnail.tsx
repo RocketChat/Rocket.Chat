@@ -10,8 +10,8 @@ import type { ILayoutBlock } from '../../../Context/initialState';
 import routes from '../../../Routes/Routes';
 import { formatDate } from '../../../utils/formatDate';
 import RenderPayload from '../../RenderPayload/RenderPayload';
-import EditMenu from '../../ScreenThumbnail/EditMenu';
 import EditableLabel from '../../ScreenThumbnail/EditableLabel/EditableLabel';
+import EditMenu from '../../ScreenThumbnail/EditMenu';
 import ScreenThumbnailWrapper from '../../ScreenThumbnail/ScreenThumbnailWrapper';
 import Thumbnail from '../../ScreenThumbnail/Thumbnail';
 
@@ -24,7 +24,7 @@ const ProjectsThumbnail = ({ id, name: _name, date, blocks }: ProjectsThumbnailP
 	const toast = useToastBarDispatch();
 	const activeProjectHandler = () => {
 		dispatch(activeProjectAction(id));
-		navigate(`/${id}/${routes.project}`);
+		void navigate(`/${id}/${routes.project}`);
 	};
 
 	const deleteScreenHandler = () => {
@@ -63,7 +63,7 @@ const ProjectsThumbnail = ({ id, name: _name, date, blocks }: ProjectsThumbnailP
 				onBlur={nameSaveHandler}
 				labelProps={{ fontScale: 'h5' }}
 			/>
-			<ScreenThumbnailWrapper onClick={activeProjectHandler} width='200px' height='260px' padding='30px'>
+			<ScreenThumbnailWrapper onClick={activeProjectHandler} width='200px' height='260px' padding='32px'>
 				<Thumbnail of={<RenderPayload blocks={blocks} />} />
 				<Box onClick={(e) => e.stopPropagation()}></Box>
 			</ScreenThumbnailWrapper>

@@ -4,10 +4,10 @@ import { useEffect } from 'preact/hooks';
 import { parse } from 'query-string';
 import { I18nextProvider } from 'react-i18next';
 
-import App from './App';
 import SDKProvider from '../../providers/SDKProvider';
 import ServerProvider from '../../providers/ServerProvider';
 import { Provider as StoreProvider, Consumer as StoreConsumer } from '../../store';
+import App from './App';
 
 const serverURL =
 	window.SERVER_URL ?? parse(window.location.search).serverUrl ?? (process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : null);

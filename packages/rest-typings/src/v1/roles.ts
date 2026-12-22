@@ -1,8 +1,8 @@
 import type { RocketChatRecordDeleted, IRole, IUserInRole } from '@rocket.chat/core-typings';
 
+import type { PaginatedRequest } from '../helpers/PaginatedRequest';
 import { ajv, ajvQuery } from './Ajv';
 import { paginationQueryProperties } from './pagination';
-import type { PaginatedRequest } from '../helpers/PaginatedRequest';
 
 type RoleDeleteProps = { roleId: IRole['_id'] };
 
@@ -87,14 +87,17 @@ const RolesGetUsersInRolePropsSchema = {
 		roomId: {
 			type: 'string',
 			nullable: true,
+			description: 'The room ID.',
 		},
 		role: {
 			type: 'string',
+			description: 'The ID of the role',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 	},
 	required: ['role'],

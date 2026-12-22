@@ -1,5 +1,10 @@
-import { AI_SEARCH_PAGE_SIZE, MAX_INTELLIGENT_SEARCH_RESULTS, MAX_SEARCH_FILTER_VALUES } from '@rocket.chat/ai-search';
-import { AISearch } from '@rocket.chat/core-services';
+import {
+	AI_SEARCH_PAGE_SIZE,
+	isIntelligentSearchErrorCode,
+	MAX_INTELLIGENT_SEARCH_RESULTS,
+	MAX_SEARCH_FILTER_VALUES,
+} from '@rocket.chat/ai-search';
+import { AISearch, ClientSafeError } from '@rocket.chat/core-services';
 import { isBannedSubscription, type IRoom } from '@rocket.chat/core-typings';
 import { Messages, Rooms, Subscriptions } from '@rocket.chat/models';
 import {
@@ -11,7 +16,6 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import type { AISearchResult, SearchAnswer } from '@rocket.chat/rest-typings';
-import { Meteor } from 'meteor/meteor';
 
 import { getSettingPermissionId } from '../../../lib/authorization';
 import { hasAllPermissionAsync, hasAtLeastOnePermissionAsync } from '../../lib/authorization/hasPermission';
@@ -194,7 +198,7 @@ const getSearchAnswerMessagesForUser = async (userId: string, messages: SearchAn
 		scoreByMessageId.set(_id, clampScore(score));
 	}
 	if (!messageIds.length) {
-		throw new Meteor.Error('error-invalid-search-answer-sources');
+		throw new ClientSafeError('error-invalid-search-answer-sources');
 	}
 
 	const docs = await Messages.findVisibleByIds(messageIds, {
@@ -205,7 +209,7 @@ const getSearchAnswerMessagesForUser = async (userId: string, messages: SearchAn
 		docs.map((message) => message.rid),
 	);
 	if (docs.length !== messageIds.length || docs.some((message) => !subscribedRoomIds.has(message.rid))) {
-		throw new Meteor.Error('error-invalid-search-answer-sources');
+		throw new ClientSafeError('error-invalid-search-answer-sources');
 	}
 
 	const normalizedDocs = await normalizeMessagesForUser(docs, userId);
@@ -229,7 +233,7 @@ const getSearchAnswerMessagesForUser = async (userId: string, messages: SearchAn
 	}
 
 	if (!answerMessages.length) {
-		throw new Meteor.Error('error-invalid-search-answer-sources');
+		throw new ClientSafeError('error-invalid-search-answer-sources');
 	}
 
 	return answerMessages;
@@ -238,7 +242,15 @@ const getSearchAnswerMessagesForUser = async (userId: string, messages: SearchAn
 API.v1.get(
 	'ai.search',
 	{
+		summary: 'Search Messages with AI',
+		tags: ['AI'],
 		authRequired: true,
+		description: `Searches the messages of the rooms the caller is a member of, by meaning, by exact terms, or both. Returns \`intelligent\`, a ranked list of messages: each \`_id\` is the message id, and each entry has the room, the author and the text. An entry has a \`score\` only when similarity decides the order. When intelligent search is off or not configured, \`intelligent\` is empty and \`meta\` says which part is missing.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 8.7.0   | Added       |`,
 		query: isAISearchProps,
 		rateLimiterOptions: {
 			numRequestsAllowed: 120,
@@ -296,7 +308,8 @@ API.v1.get(
 				});
 			} catch (error) {
 				this.logger.warn({ msg: 'AI search request failed', err: error });
-				intelligentResults = [];
+				const message = error instanceof Error ? error.message : '';
+				throw new ClientSafeError(isIntelligentSearchErrorCode(message) ? message : 'error-ai-search-request-failed');
 			}
 		}
 
@@ -314,6 +327,8 @@ API.v1.get(
 API.v1.get(
 	'ai.llm.models',
 	{
+		summary: 'List LLM Models',
+		tags: ['AI'],
 		authRequired: true,
 		rateLimiterOptions: {
 			numRequestsAllowed: 5,
@@ -344,7 +359,15 @@ API.v1.get(
 API.v1.post(
 	'ai.search.answer',
 	{
+		summary: 'Answer a Question from Messages',
+		tags: ['AI'],
 		authRequired: true,
+		description: `Writes an answer to \`query\` with the LLM provider the workspace configured, from the \`ai.search\` results whose \`_id\` is sent in \`messages\`. Fails with \`error-ai-not-enabled\` when answer generation is not available and with \`error-invalid-search-answer-sources\` when a message is missing or the caller cannot access it.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 8.7.0   | Added       |`,
 		body: isSearchAnswerProps,
 		rateLimiterOptions: {
 			numRequestsAllowed: 10,
@@ -366,7 +389,7 @@ API.v1.post(
 			!aiSearchStatus.intelligentSearchEnabled ||
 			!aiSearchStatus.answerGenerationConfigured
 		) {
-			throw new Meteor.Error('error-ai-not-enabled');
+			throw new ClientSafeError('error-ai-not-enabled');
 		}
 
 		const answerMessages = await getSearchAnswerMessagesForUser(this.userId, messages);
@@ -380,15 +403,15 @@ API.v1.post(
 		} catch (error) {
 			const message = error instanceof Error ? error.message : '';
 			if (message === 'error-ai-not-enabled') {
-				throw new Meteor.Error('error-ai-not-enabled');
+				throw new ClientSafeError('error-ai-not-enabled');
 			}
 			if (message === 'error-ai-provider-not-configured') {
-				throw new Meteor.Error('error-ai-provider-not-configured');
+				throw new ClientSafeError('error-ai-provider-not-configured');
 			}
 			if (message === 'error-ai-provider-empty-response') {
-				throw new Meteor.Error('error-ai-provider-empty-response');
+				throw new ClientSafeError('error-ai-provider-empty-response');
 			}
-			throw new Meteor.Error('error-ai-provider-request-failed');
+			throw new ClientSafeError('error-ai-provider-request-failed');
 		}
 	},
 );

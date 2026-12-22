@@ -6,7 +6,7 @@ jest.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-jest.mock('../../views/navigation/sidebar/RoomList/useSidebarListNavigation', () => ({
+jest.mock('./useSidebarListNavigation', () => ({
 	useSidebarListNavigation: () => () => undefined,
 }));
 
@@ -32,5 +32,15 @@ describe('RoomListWrapper', () => {
 		expect(screen.getByRole('list', { name: 'Channels' })).toBeInTheDocument();
 		expect(screen.getByTestId('room-list-wrapper')).toHaveStyle({ height: '100%' });
 		expect(screen.getByText('general')).toBeInTheDocument();
+	});
+
+	it('takes the name the caller gives the list', () => {
+		render(
+			<RoomListWrapper aria-label='Teams' style={{ height: '100%' }}>
+				<div>engineering</div>
+			</RoomListWrapper>,
+		);
+
+		expect(screen.getByRole('list', { name: 'Teams' })).toBeInTheDocument();
 	});
 });

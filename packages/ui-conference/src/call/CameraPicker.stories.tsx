@@ -1,14 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import { action } from 'storybook/actions';
 import { userEvent, within } from 'storybook/test';
 
-import CameraPicker from './CameraPicker';
-import { withCall } from '../fixtures/callFixtures';
-import { CallSurface, conferenceAppRoot, withConferenceWindow } from '../fixtures/storyFixtures';
+import { withCall } from '../fixtures/callFixtures.js';
+import { CallSurface, conferenceAppRoot, withConferenceWindow } from '../fixtures/storyFixtures.js';
+import CameraPicker from './CameraPicker.js';
 
 /** The camera menu of a call running in this window: which camera, how much detail, and what is done to the background. */
 const meta = {
 	component: CameraPicker,
 	parameters: { layout: 'centered' },
+	args: { onOpenBackgrounds: action('openBackgrounds') },
 	decorators: [
 		(Story) => (
 			<CallSurface>
@@ -23,6 +25,10 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+const openMenu = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+	await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Camera options' }));
+};
+
 export const CameraOn: Story = {
 	decorators: [withCall({ state: { self: { cameraOn: true } } })],
 };
@@ -32,12 +38,16 @@ export const CameraOff: Story = {
 	decorators: [withCall()],
 };
 
-/** The menu itself: the cameras, then the choices about their picture. */
+/** The menu itself: cameras, background and quality. */
 export const Open: Story = {
 	decorators: [withCall({ state: { self: { cameraOn: true } } })],
-	play: async ({ canvasElement }) => {
-		await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Camera options' }));
-	},
+	play: openMenu,
+};
+
+/** A browser that cannot run background effects. */
+export const OpenWithoutEffects: Story = {
+	decorators: [withCall({ state: { self: { cameraOn: true } }, backgroundEffect: { supported: false } })],
+	play: openMenu,
 };
 
 /** No camera to list: the menu has nothing to offer, so it cannot be opened. */

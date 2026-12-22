@@ -1,11 +1,16 @@
-import type { Conditions } from '../../rendering/Conditions';
-import type { LayoutBlockish } from '../LayoutBlockish';
-import type { RenderableLayoutBlock } from '../RenderableLayoutBlock';
+import * as z from 'zod';
 
-export type ConditionalBlock = LayoutBlockish<{
-	type: 'conditional';
-	when?: {
-		[K in keyof Conditions]: readonly Conditions[K][];
-	};
-	render: readonly RenderableLayoutBlock[];
-}>;
+import { ConditionsSchema } from '../../rendering/Conditions.js';
+import { layoutBlockishShape } from '../LayoutBlockish.js';
+import { RenderableLayoutBlockSchema } from '../RenderableLayoutBlock.js';
+
+export const ConditionalBlockSchema = z.object({
+	type: z.literal('conditional'),
+	when: z.object({ engine: z.array(ConditionsSchema.shape.engine).readonly().optional() }).optional(),
+	get render() {
+		return z.array(RenderableLayoutBlockSchema).readonly();
+	},
+	...layoutBlockishShape,
+});
+
+export type ConditionalBlock = z.infer<typeof ConditionalBlockSchema>;

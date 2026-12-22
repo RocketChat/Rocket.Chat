@@ -1,5 +1,5 @@
-import { turnServersSchema } from './turnServersSchema';
 import { settingsRegistry } from '../../../server/settings';
+import { turnServersSchema } from './turnServersSchema';
 
 export function addSettings(): Promise<void> {
 	return settingsRegistry.addGroup('VoIP_TeamCollab', async function () {
@@ -60,6 +60,13 @@ export function addSettings(): Promise<void> {
 						public: true,
 						invalidValue: false,
 						alert: 'VoIP_TeamCollab_Internal_SIP_Beta_Alert',
+					});
+
+					await this.add('VoIP_TeamCollab_SIP_Integration_Normalize_Caller_Numbers', true, {
+						type: 'boolean',
+						public: false,
+						invalidValue: false,
+						i18nDescription: 'VoIP_TeamCollab_SIP_Integration_Normalize_Caller_Numbers_Description',
 					});
 
 					await this.add('VoIP_TeamCollab_Drachtio_Host', '', {

@@ -1,5 +1,5 @@
-import type { IWithManageableCache } from './CachedStore';
 import { getDdpSdk } from '../sdk/ddpSdk';
+import type { IWithManageableCache } from './CachedStore';
 
 class CachedStoresManager {
 	private items = new Set<IWithManageableCache>();

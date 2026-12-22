@@ -24,6 +24,8 @@ export const registerAppGeneralLogsHandler = ({ api, _orch }: AppsRestApi) =>
 	void api.get(
 		'logs',
 		{
+			summary: 'Get Logs of All Apps',
+			tags: ['Apps'],
 			authRequired: true,
 			permissionsRequired: ['manage-apps'],
 			query: isAppLogsProps,

@@ -9,8 +9,8 @@ import type {
 import type { FindPaginated, IModerationReportsModel, PaginationParams } from '@rocket.chat/model-typings';
 import type { AggregationCursor, Collection, Db, Document, FindCursor, FindOptions, IndexDescription, UpdateResult } from 'mongodb';
 
+import { readSecondaryPreferred } from '../database/database';
 import { BaseRaw } from './BaseRaw';
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
 
 export class ModerationReportsRaw extends BaseRaw<IModerationReport> implements IModerationReportsModel {
 	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<IModerationReport>>) {
@@ -129,7 +129,7 @@ export class ModerationReportsRaw extends BaseRaw<IModerationReport> implements 
 			},
 		];
 
-		return this.col.aggregate(params, { allowDiskUse: true });
+		return this.aggregate(params, { allowDiskUse: true });
 	}
 
 	findUserReports(
@@ -186,7 +186,7 @@ export class ModerationReportsRaw extends BaseRaw<IModerationReport> implements 
 			},
 		];
 
-		return this.col.aggregate(pipeline, { allowDiskUse: true, readPreference: readSecondaryPreferred() });
+		return this.aggregate(pipeline, { allowDiskUse: true, readPreference: readSecondaryPreferred() });
 	}
 
 	async getTotalUniqueReportedUsers(latest: Date, oldest: Date, selector: string, isMessageReports?: boolean): Promise<number> {
@@ -204,7 +204,7 @@ export class ModerationReportsRaw extends BaseRaw<IModerationReport> implements 
 		const field = isMessageReports ? 'message.u._id' : 'reportedUser._id';
 		const pipeline = [{ $match: query }, { $group: { _id: `$${field}` } }, { $group: { _id: null, count: { $sum: 1 } } }];
 
-		const result = await this.col.aggregate(pipeline).toArray();
+		const result = await this.aggregate<{ count: number }>(pipeline).toArray();
 		return result[0]?.count || 0;
 	}
 

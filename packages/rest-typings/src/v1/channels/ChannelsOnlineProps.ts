@@ -6,6 +6,7 @@ const channelsOnlyPropsSchema = {
 	properties: {
 		_id: {
 			type: 'string',
+			description: "The channel's id.",
 		},
 	},
 	required: ['_id'],

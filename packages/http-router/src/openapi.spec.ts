@@ -81,6 +81,14 @@ describe('buildOperation', () => {
 		]);
 	});
 
+	it('should take the params schema without a compiled validator', () => {
+		const operation = build('GET', '/api/v1/banners/:id', {
+			params: { type: 'object', properties: { id: { type: 'string', description: 'The id of the banner' } } },
+		});
+
+		expect(operation.parameters).toEqual([expect.objectContaining({ name: 'id', in: 'path', description: 'The id of the banner' })]);
+	});
+
 	it('should explode the query schema into one parameter per property', () => {
 		const operation = build('GET', '/api/v1/banners', { query: querySchema });
 
@@ -120,6 +128,31 @@ describe('buildOperation', () => {
 		const operation = build('GET', '/api/v1/weird', { query });
 
 		expect(operation.parameters).toEqual([{ name: 'query', in: 'query', required: false, schema: { type: 'string' } }]);
+	});
+
+	it('should document the query of a route that does not validate it', () => {
+		const operation = build('GET', '/api/v1/rooms.info', {
+			querySchema: { type: 'object', properties: { roomId: { type: 'string', description: 'The room ID' } }, required: ['roomId'] },
+		});
+
+		expect(operation.parameters).toEqual([
+			{ name: 'roomId', in: 'query', required: true, schema: { type: 'string', description: 'The room ID' }, description: 'The room ID' },
+		]);
+	});
+
+	it('should document every content type the body may be sent as', () => {
+		const multipart = { type: 'object', properties: { image: { type: 'string', format: 'binary' } } };
+		const operation = build('POST', '/api/v1/users.setAvatar', {
+			body: ajv.compile({ type: 'object', properties: { avatarUrl: { type: 'string' } } }),
+			alternativeBodySchemas: { 'multipart/form-data': multipart },
+		});
+
+		expect(Object.keys(operation.requestBody?.content ?? {})).toEqual(['application/json', 'multipart/form-data']);
+		expect(operation.requestBody?.content['multipart/form-data'].schema).toEqual(multipart);
+	});
+
+	it('should let a route declare its own security requirement', () => {
+		expect(build('POST', '/hooks/:integrationId/:token', { authRequired: true, security: [] }).security).toEqual([]);
 	});
 
 	it('should inject the error responses implied by the route options', () => {
@@ -188,10 +221,18 @@ describe('buildOperation', () => {
 			required: true,
 			content: { 'application/json': { schema: body.schema, example: { bannerId: 'ByehQjC44FwMeiLbX' } } },
 		});
+	});
 
-		expect(build('POST', '/api/v1/rooms.media', { body, bodyContentType: 'multipart/form-data' }).requestBody?.content).toHaveProperty(
-			'multipart/form-data',
-		);
+	it('documents multipart fields that are required by the stream handler', () => {
+		const body = ajv.compile({ type: 'object' });
+		const operation = build('POST', '/api/v1/rooms.media/{rid}', {
+			body,
+			bodyContentType: 'multipart/form-data',
+			bodySchema: { type: 'object', properties: { file: { type: 'string' } }, required: ['file'] },
+		});
+
+		expect(operation.requestBody?.content['multipart/form-data'].schema).toMatchObject({ required: ['file'] });
+		expect(body({})).toBe(true);
 	});
 
 	it('should only carry an operation id when the route declares one', () => {
@@ -256,6 +297,15 @@ describe('buildOperation', () => {
 
 		expect(Object.keys(operation.responses[200].content ?? {})).toEqual(['image/svg+xml']);
 		expect(Object.keys(operation.responses[400].content ?? {})).toEqual(['application/json']);
+	});
+
+	it('omits content for an empty success response and keeps JSON errors', () => {
+		const operation = build('POST', '/api/v1/logout', { responseContentType: { 200: null } });
+
+		expect(operation.responses[200]).not.toHaveProperty('content');
+		expect(buildOperation('POST', '/api/v1/logout', { responseContentType: { 200: null } }).responses[200]).not.toHaveProperty('content');
+		expect(operation.responses[200].headers).toHaveProperty('X-RateLimit-Limit');
+		expect(operation.responses[400].content).toHaveProperty('application/json');
 	});
 
 	it('should merge declared response headers with the rate limit ones', () => {

@@ -1,4 +1,6 @@
 import { proxify } from './lib/proxify';
+import type { IAbacService } from './types/IAbacService';
+import type { IAccount, ILoginResult } from './types/IAccount';
 import type {
 	IAISearchService,
 	AISearchAnswerMessage,
@@ -9,15 +11,13 @@ import type {
 	AISearchStatus,
 	AISearchType,
 } from './types/IAISearchService';
-import type { IAbacService } from './types/IAbacService';
-import type { IAccount, ILoginResult } from './types/IAccount';
 import type { IAnalyticsService } from './types/IAnalyticsService';
 import type { IApiService } from './types/IApiService';
 import type { IAppsEngineService } from './types/IAppsEngineService';
 import type { IAuthorization, RoomAccessValidator, UserWithRoles } from './types/IAuthorization';
 import type { IAuthorizationLivechat } from './types/IAuthorizationLivechat';
 import type { IBannerService } from './types/IBannerService';
-import type { ICalendarService } from './types/ICalendarService';
+import type { CalendarBatchOptions, CalendarBatchResult, ICalendarService } from './types/ICalendarService';
 import type { ICallHistoryService } from './types/ICallHistoryService';
 import type { IDeviceManagementService } from './types/IDeviceManagementService';
 import type { IEnterpriseSettings } from './types/IEnterpriseSettings';
@@ -62,12 +62,28 @@ import type {
 	IUiKitCoreApp,
 	IUiKitCoreAppService,
 } from './types/IUiKitCoreApp';
-import type { ISendFileLivechatMessageParams, ISendFileMessageParams, IUploadFileParams, IUploadService } from './types/IUploadService';
+import type {
+	IInsertContactAvatarParams,
+	ISendFileLivechatMessageParams,
+	ISendFileMessageParams,
+	IUploadFileParams,
+	IUploadService,
+} from './types/IUploadService';
 import type { IUserService } from './types/IUserService';
-import type { IVideoConfService, VideoConferenceJoinOptions } from './types/IVideoConfService';
+import type { AnnouncedRemoteMemberships, IVideoConfService, VideoConferenceJoinOptions } from './types/IVideoConfService';
+import type { IXMPPServerService } from './types/IXMPPServerService';
 
 export type { AppStatusReport } from './types/IAppsEngineService';
-export type { IAbacService, AbacActor } from './types/IAbacService';
+export type {
+	IAbacService,
+	AbacActor,
+	AbacCreationAttributesDenialReason,
+	AbacCreationAttributesResult,
+	AbacMembershipPreviewResult,
+	AbacRoomAttributesGrant,
+	AbacRoomMembershipPreviewPage,
+	AbacUsersAllowedInRoomResult,
+} from './types/IAbacService';
 export type { PresenceScope } from './types/IStatusVisibilityService';
 export { asyncLocalStorage } from './lib/asyncLocalStorage';
 export { ClientSafeError, isClientSafeError } from './ClientSafeError';
@@ -82,6 +98,7 @@ export type { IServiceContext, IServiceClass } from './types/ServiceClass';
 export { ServiceClass, ServiceClassInternal } from './types/ServiceClass';
 
 export type { IFederationMatrixService } from './types/IFederationMatrixService';
+export type { IXMPPServerService } from './types/IXMPPServerService';
 
 export type {
 	ConversationData,
@@ -95,7 +112,6 @@ export type {
 export { getInstanceMethods } from './lib/getInstanceMethods';
 export { LocalServiceRegistry, getCallableMethods } from './lib/LocalServiceRegistry';
 export type { LocalHandler } from './lib/LocalServiceRegistry';
-export { getConnection, getTrashCollection } from './lib/mongo';
 export { ServiceStarter } from './lib/ServiceStarter';
 
 export type { ICreateRoomOptions } from './types/IRoomService';
@@ -142,6 +158,7 @@ export type {
 	IUiKitCoreApp,
 	IUiKitCoreAppService,
 	IVideoConfService,
+	AnnouncedRemoteMemberships,
 	NPSCreatePayload,
 	NPSVotePayload,
 	ResizeResult,
@@ -150,10 +167,13 @@ export type {
 	TelemetryEvents,
 	TelemetryMap,
 	VideoConferenceJoinOptions,
+	IInsertContactAvatarParams,
 	ISendFileLivechatMessageParams,
 	ISendFileMessageParams,
 	IUploadFileParams,
 	IUploadService,
+	CalendarBatchOptions,
+	CalendarBatchResult,
 	ICalendarService,
 	IAISearchService,
 	AISearchAnswerMessage,
@@ -220,5 +240,6 @@ export const Push = proxify<IPushService>('push');
 export const EnterpriseSettings = proxify<IEnterpriseSettings>('ee-settings');
 
 export const FederationMatrix = proxify<IFederationMatrixService>('federation-matrix');
+export const XMPPServer = proxify<IXMPPServerService>('xmpp-server');
 export const Abac = proxify<IAbacService>('abac');
 export const AISearch = proxify<IAISearchService>('ai-search');

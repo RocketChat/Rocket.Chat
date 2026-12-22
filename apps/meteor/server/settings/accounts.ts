@@ -457,6 +457,11 @@ export const createAccountSettings = () =>
 				public: true,
 				i18nLabel: 'Notification_Desktop_show_voice_calls',
 			});
+			await this.add('Accounts_Default_User_Preferences_receiveReactionNotifications', true, {
+				type: 'boolean',
+				public: true,
+				i18nLabel: 'Receive_Reaction_Notifications',
+			});
 			await this.add('Accounts_Default_User_Preferences_pushNotifications', 'all', {
 				type: 'select',
 				values: [
@@ -834,7 +839,6 @@ export const createAccountSettings = () =>
 
 			return this.add('Accounts_SetDefaultAvatar', true, {
 				type: 'boolean',
-				alert: 'Accounts_SetDefaultAvatar_Deprecation_Alert',
 			});
 		});
 

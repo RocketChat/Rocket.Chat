@@ -4,15 +4,15 @@ import type { Keys as IconName } from '@rocket.chat/icons';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import RoomListFiltersItemBadge from './RoomListFiltersItemBadge';
 import {
 	type SidePanelFiltersKeys,
 	sidePanelFiltersConfig,
 	useSidePanelFilter,
 	useSwitchSidePanelTab,
+	useUnreadGroupData,
 } from '../../contexts/RoomsNavigationContext';
-import { useUnreadGroupData } from '../../contexts/RoomsNavigationContext';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
+import RoomListFiltersItemBadge from './RoomListFiltersItemBadge';
 
 export type RoomListFiltersItemProps = {
 	group: SidePanelFiltersKeys;

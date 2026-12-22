@@ -5,8 +5,8 @@ import type {
 	ProviderMetadata,
 } from '@rocket.chat/apps-engine/definition/outboundCommunication';
 
-import type { ProxiedApp } from '../ProxiedApp';
 import { AppOutboundProcessError } from '../errors/AppOutboundProcessError';
+import type { ProxiedApp } from '../ProxiedApp';
 import type { AppLogStorage } from '../storage';
 
 export class OutboundMessageProvider {
@@ -43,7 +43,7 @@ export class OutboundMessageProvider {
 			return result as T;
 		} catch (e) {
 			if (e?.message === 'error-invalid-provider') {
-				throw new Error('error-provider-not-registered');
+				throw new Error('error-provider-not-registered', { cause: e });
 			}
 			throw new AppOutboundProcessError(e.message, method);
 		}

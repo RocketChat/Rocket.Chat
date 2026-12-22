@@ -1,7 +1,7 @@
 import { usePermission } from '@rocket.chat/ui-contexts';
 
-import DepartmentsPage from './DepartmentsPage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import DepartmentsPage from './DepartmentsPage';
 
 const DepartmentsRoute = () => {
 	const canViewDepartments = usePermission('manage-livechat-departments');

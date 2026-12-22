@@ -1,7 +1,7 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IIntegration, INewIncomingIntegration, IUpdateIncomingIntegration } from '@rocket.chat/core-typings';
 import { Integrations, Subscriptions, Users, Rooms } from '@rocket.chat/models';
 import { wrapExceptions } from '@rocket.chat/tools';
-import { Meteor } from 'meteor/meteor';
 
 import { hasAllPermissionAsync, hasPermissionAsync } from '../../../lib/authorization/hasPermission';
 import { isScriptEngineFrozen, validateScriptEngine } from '../../../lib/integrations/lib/validateScriptEngine';
@@ -12,7 +12,7 @@ const validChannelChars = ['@', '#'];
 
 function validateChannels(channelString: string | undefined): string[] {
 	if (!channelString || typeof channelString.valueOf() !== 'string' || channelString.trim() === '') {
-		throw new Meteor.Error('error-invalid-channel', 'Invalid channel', {
+		throw new ClientSafeError('error-invalid-channel', 'Invalid channel', {
 			method: 'updateIncomingIntegration',
 		});
 	}
@@ -21,7 +21,7 @@ function validateChannels(channelString: string | undefined): string[] {
 
 	for (const channel of channels) {
 		if (!validChannelChars.includes(channel[0])) {
-			throw new Meteor.Error('error-invalid-channel-start-with-chars', 'Invalid channel. Start with @ or #', {
+			throw new ClientSafeError('error-invalid-channel-start-with-chars', 'Invalid channel. Start with @ or #', {
 				method: 'updateIncomingIntegration',
 			});
 		}
@@ -30,70 +30,30 @@ function validateChannels(channelString: string | undefined): string[] {
 	return channels;
 }
 
-export const updateIncomingIntegration = async (
-	userId: string,
-	integrationId: string,
-	integration: INewIncomingIntegration | IUpdateIncomingIntegration,
-): Promise<IIntegration | null> => {
-	const channels = validateChannels(integration.channel);
-
-	let currentIntegration;
-
-	if (await hasPermissionAsync(userId, 'manage-incoming-integrations')) {
-		currentIntegration = await Integrations.findOneById(integrationId);
-	} else if (await hasPermissionAsync(userId, 'manage-own-incoming-integrations')) {
-		currentIntegration = await Integrations.findOne({
-			'_id': integrationId,
-			'_createdBy._id': userId,
-		});
+async function saveCompiledIntegrationScript(integrationId: string, script: string): Promise<void> {
+	// isolated-vm embeds modern V8 and runs the script natively, so no
+	// transpilation is needed. Syntax is still validated at save time.
+	const { script: compiledScript, error } = validateScriptSyntax(script);
+	if (error) {
+		await Integrations.updateOne(
+			{ _id: integrationId },
+			{
+				$set: { scriptError: error },
+				$unset: { scriptCompiled: 1 as const },
+			},
+		);
 	} else {
-		throw new Meteor.Error('not_authorized', 'Unauthorized', {
-			method: 'updateIncomingIntegration',
-		});
+		await Integrations.updateOne(
+			{ _id: integrationId },
+			{
+				$set: { scriptCompiled: compiledScript },
+				$unset: { scriptError: 1 as const },
+			},
+		);
 	}
+}
 
-	if (!currentIntegration) {
-		throw new Meteor.Error('error-invalid-integration', 'Invalid integration', {
-			method: 'updateIncomingIntegration',
-		});
-	}
-
-	const oldScriptEngine = currentIntegration.scriptEngine;
-	const scriptEngine = integration.scriptEngine ?? oldScriptEngine ?? 'isolated-vm';
-	if (
-		integration.script?.trim() &&
-		(scriptEngine !== oldScriptEngine || integration.script?.trim() !== currentIntegration.script?.trim())
-	) {
-		wrapExceptions(() => validateScriptEngine(scriptEngine)).catch((e) => {
-			throw new Meteor.Error(e.message);
-		});
-	}
-
-	const isFrozen = isScriptEngineFrozen(scriptEngine);
-
-	if (!isFrozen && integration.scriptEnabled === true && integration.script && integration.script.trim() !== '') {
-		// isolated-vm embeds modern V8 and runs the script natively, so no
-		// transpilation is needed. Syntax is still validated at save time.
-		const { script, error } = validateScriptSyntax(integration.script);
-		if (error) {
-			await Integrations.updateOne(
-				{ _id: integrationId },
-				{
-					$set: { scriptError: error },
-					$unset: { scriptCompiled: 1 as const },
-				},
-			);
-		} else {
-			await Integrations.updateOne(
-				{ _id: integrationId },
-				{
-					$set: { scriptCompiled: script },
-					$unset: { scriptError: 1 as const },
-				},
-			);
-		}
-	}
-
+async function validateChannelRecords(userId: string, channels: string[]): Promise<void> {
 	for (let channel of channels) {
 		const channelType = channel[0];
 		channel = channel.slice(1);
@@ -113,7 +73,7 @@ export const updateIncomingIntegration = async (
 		}
 
 		if (!record) {
-			throw new Meteor.Error('error-invalid-room', 'Invalid room', {
+			throw new ClientSafeError('error-invalid-room', 'Invalid room', {
 				method: 'updateIncomingIntegration',
 			});
 		}
@@ -122,23 +82,71 @@ export const updateIncomingIntegration = async (
 			!(await hasAllPermissionAsync(userId, ['manage-incoming-integrations', 'manage-own-incoming-integrations'])) &&
 			!(await Subscriptions.findOneByRoomIdAndUserId(record._id, userId, { projection: { _id: 1 } }))
 		) {
-			throw new Meteor.Error('error-invalid-channel', 'Invalid Channel', {
+			throw new ClientSafeError('error-invalid-channel', 'Invalid Channel', {
 				method: 'updateIncomingIntegration',
 			});
 		}
 	}
+}
+
+export const updateIncomingIntegration = async (
+	userId: string,
+	integrationId: string,
+	integration: INewIncomingIntegration | IUpdateIncomingIntegration,
+): Promise<IIntegration | null> => {
+	const channels = validateChannels(integration.channel);
+
+	let currentIntegration;
+
+	if (await hasPermissionAsync(userId, 'manage-incoming-integrations')) {
+		currentIntegration = await Integrations.findOneById(integrationId);
+	} else if (await hasPermissionAsync(userId, 'manage-own-incoming-integrations')) {
+		currentIntegration = await Integrations.findOne({
+			'_id': integrationId,
+			'_createdBy._id': userId,
+		});
+	} else {
+		throw new ClientSafeError('not_authorized', 'Unauthorized', {
+			method: 'updateIncomingIntegration',
+		});
+	}
+
+	if (!currentIntegration) {
+		throw new ClientSafeError('error-invalid-integration', 'Invalid integration', {
+			method: 'updateIncomingIntegration',
+		});
+	}
+
+	const oldScriptEngine = currentIntegration.scriptEngine;
+	const scriptEngine = integration.scriptEngine ?? oldScriptEngine ?? 'isolated-vm';
+	if (
+		integration.script?.trim() &&
+		(scriptEngine !== oldScriptEngine || integration.script?.trim() !== currentIntegration.script?.trim())
+	) {
+		wrapExceptions(() => validateScriptEngine(scriptEngine)).catch((e) => {
+			throw new ClientSafeError(e.message);
+		});
+	}
+
+	const isFrozen = isScriptEngineFrozen(scriptEngine);
+
+	if (!isFrozen && integration.scriptEnabled === true && integration.script && integration.script.trim() !== '') {
+		await saveCompiledIntegrationScript(integrationId, integration.script);
+	}
+
+	await validateChannelRecords(userId, channels);
 
 	const username = 'username' in integration ? integration.username : currentIntegration.username;
 	const user = await Users.findOneByUsername(username, { projection: { _id: 1, username: 1 } });
 
 	if (!user) {
-		throw new Meteor.Error('error-invalid-post-as-user', 'Invalid Post As User', {
+		throw new ClientSafeError('error-invalid-post-as-user', 'Invalid Post As User', {
 			method: 'updateIncomingIntegration',
 		});
 	}
 
 	if (!(await hasPermissionAsync(user._id, 'message-impersonate'))) {
-		throw new Meteor.Error(
+		throw new ClientSafeError(
 			'error-user-lacks-message-impersonate-permission',
 			"User selected for the incoming integration lacks the 'message-impersonate' permission.",
 			{

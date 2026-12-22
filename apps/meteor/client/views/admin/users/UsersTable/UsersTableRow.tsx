@@ -1,6 +1,6 @@
 import { UserStatus as Status } from '@rocket.chat/core-typings';
 import type { IUser, Serialized } from '@rocket.chat/core-typings';
-import { Box, Button } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, Text } from '@rocket.chat/fuselage';
 import type { DefaultUserInfo } from '@rocket.chat/rest-typings';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import { GenericMenu, GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
@@ -8,6 +8,7 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import IdentityCell from '../../../../components/IdentityCell';
 import { UserStatus } from '../../../../components/UserStatus';
 import { Roles } from '../../../../stores';
 import type { AdminUsersTab } from '../AdminUsersPage';
@@ -55,7 +56,7 @@ const UsersTableRow = ({ user, tab, isMobile, isLaptop, isSeatsCapExceeded, show
 		}
 	}, [active, lastLogin, t, type, federated]);
 
-	const roleNames = Roles.use((state) => {
+	const roleNames = Roles.useStore((state) => {
 		return roles
 			?.map((roleId) => state.get(roleId)?.name)
 			.filter((roleName): roleName is string => !!roleName)
@@ -122,47 +123,50 @@ const UsersTableRow = ({ user, tab, isMobile, isLaptop, isSeatsCapExceeded, show
 	const handleResendWelcomeEmail = () => resendWelcomeEmail.mutateAsync({ email: emails?.[0].address });
 
 	return (
-		<GenericTableRow onKeyDown={(e) => onClick(_id, e)} onClick={(e) => onClick(_id, e)} tabIndex={0} role='link' action qa-user-id={_id}>
-			<GenericTableCell withTruncatedText>
-				<Box display='flex' alignItems='center'>
-					{username && <UserAvatar size={isMobile || isLaptop ? 'x28' : 'x40'} username={username} etag={avatarETag} />}
-					<Box display='flex' flexGrow={1} flexShrink={1} flexBasis='0%' alignSelf='center' alignItems='center' withTruncatedText>
-						<Box marginInline={8}>
+		<GenericTableRow
+			onKeyDown={(e) => onClick(_id, e)}
+			onClick={(e) => onClick(_id, e)}
+			tabIndex={0}
+			role='link'
+			action
+			data-qa-user-id={_id}
+		>
+			<GenericTableCell truncate>
+				<IdentityCell
+					media={
+						<>
+							{username && <UserAvatar size={isMobile || isLaptop ? 'x28' : 'x40'} username={username} etag={avatarETag} />}
 							<UserStatus status={status || Status.OFFLINE} />
-						</Box>
-						<Box fontScale='p2' withTruncatedText>
-							{name || username}
-						</Box>
-					</Box>
-				</Box>
+						</>
+					}
+					title={name || username}
+				/>
 			</GenericTableCell>
 
 			<GenericTableCell>
-				<Box fontScale='p2m' color='hint' withTruncatedText>
+				<Text fontScale='p2m' color='hint' truncate>
 					{username}
-				</Box>
+				</Text>
 			</GenericTableCell>
 
-			{!isLaptop && <GenericTableCell withTruncatedText>{emails?.length && emails[0].address}</GenericTableCell>}
+			{!isLaptop && <GenericTableCell truncate>{emails?.length && emails[0].address}</GenericTableCell>}
 
-			{!isLaptop && <GenericTableCell withTruncatedText>{roleNames}</GenericTableCell>}
+			{!isLaptop && <GenericTableCell truncate>{roleNames}</GenericTableCell>}
 
 			{tab === 'all' && !isMobile && (
-				<GenericTableCell fontScale='p2' color='hint' withTruncatedText>
+				<GenericTableCell color='hint' truncate>
 					{registrationStatusText}
 				</GenericTableCell>
 			)}
 
 			{tab === 'pending' && !isMobile && (
-				<GenericTableCell fontScale='p2' color='hint' withTruncatedText>
-					<Box display='flex' flexDirection='row' alignContent='flex-end'>
-						{active ? t('User_first_log_in') : t('Activation')}
-					</Box>
+				<GenericTableCell color='hint' truncate>
+					{active ? t('User_first_log_in') : t('Activation')}
 				</GenericTableCell>
 			)}
 
 			{tab === 'all' && showVoipExtension && (
-				<GenericTableCell fontScale='p2' color='hint' withTruncatedText>
+				<GenericTableCell color='hint' truncate>
 					{sipExtension || t('Not_assigned')}
 				</GenericTableCell>
 			)}
@@ -172,22 +176,22 @@ const UsersTableRow = ({ user, tab, isMobile, isLaptop, isSeatsCapExceeded, show
 					e.stopPropagation();
 				}}
 			>
-				<Box display='flex' justifyContent='flex-end'>
+				<ButtonGroup align='end'>
 					{tab === 'pending' && (
 						<>
 							{active ? (
-								<Button small secondary onClick={handleResendWelcomeEmail}>
+								<Button size='small' variant='secondary' onClick={handleResendWelcomeEmail}>
 									{t('Resend_welcome_email')}
 								</Button>
 							) : (
-								<Button small primary onClick={changeUserStatusAction?.onClick} disabled={isSeatsCapExceeded}>
+								<Button size='small' variant='primary' onClick={changeUserStatusAction?.onClick} disabled={isSeatsCapExceeded}>
 									{t('Activate')}
 								</Button>
 							)}
 						</>
 					)}
 					<GenericMenu detached title={t('More_actions')} sections={[{ title: '', items: menuOptions }]} placement='bottom-end' />
-				</Box>
+				</ButtonGroup>
 			</GenericTableCell>
 		</GenericTableRow>
 	);

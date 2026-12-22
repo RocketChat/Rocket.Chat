@@ -1,5 +1,4 @@
-import { useRouter, useToastMessageDispatch, useSearchParameter } from '@rocket.chat/ui-contexts';
-import { Meteor } from 'meteor/meteor';
+import { useLoginWithSamlToken, useRouter, useToastMessageDispatch, useSearchParameter } from '@rocket.chat/ui-contexts';
 import { useEffect, useRef } from 'react';
 
 import { buildSamlDeepLinkURL } from '../../lib/buildAuthDeeplinkURL';
@@ -7,6 +6,7 @@ import { useSamlInviteToken } from '../invite/hooks/useSamlInviteToken';
 
 const SAMLLoginRoute = () => {
 	const router = useRouter();
+	const loginWithSamlToken = useLoginWithSamlToken();
 	const dispatchToastMessage = useToastMessageDispatch();
 	const [inviteToken] = useSamlInviteToken();
 	const loginClient = useSearchParameter('loginClient');
@@ -31,7 +31,7 @@ const SAMLLoginRoute = () => {
 			return () => clearTimeout(timeout);
 		}
 
-		Meteor.loginWithSamlToken(token, (error?: unknown) => {
+		void loginWithSamlToken(token, (error?: unknown) => {
 			if (error) {
 				dispatchToastMessage({ type: 'error', message: error });
 			}
@@ -52,7 +52,7 @@ const SAMLLoginRoute = () => {
 				);
 			}
 		});
-	}, [dispatchToastMessage, inviteToken, loginClient, router]);
+	}, [dispatchToastMessage, inviteToken, loginClient, loginWithSamlToken, router]);
 
 	return null;
 };

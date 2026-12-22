@@ -1,19 +1,21 @@
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
+
 import type { Credentials } from '@rocket.chat/api-client';
 import type { IMessage, IRoom, ISubscription, IThreadMessage, IUser } from '@rocket.chat/core-typings';
 import { Random } from '@rocket.chat/random';
 import { expect } from 'chai';
-import { after, before, beforeEach, describe, it } from 'mocha';
 import type { Response } from 'supertest';
 
-import { retry } from './helpers/retry';
 import { sleep } from '../../../lib/utils/sleep';
 import { getCredentials, api, request, credentials, apiUrl } from '../../data/api-data';
-import { followMessage, sendMessage, sendSimpleMessage, deleteMessage, updateMessage } from '../../data/chat.helper';
+import { followMessage, getMessageById, sendMessage, sendSimpleMessage, deleteMessage, updateMessage } from '../../data/chat.helper';
+import { withDatabase } from '../../data/database.helper';
 import { imgURL } from '../../data/interactions';
 import { mockServerHealthy, mockServerReset, mockServerSet } from '../../data/mock-server.helper';
 import { updatePermission, updateSetting } from '../../data/permissions.helper';
+import { retry } from '../../data/retry';
 import { addUserToRoom, createRoom, deleteRoom, getSubscriptionByRoomId } from '../../data/rooms.helper';
-import { password } from '../../data/user';
+import { adminUsername, password } from '../../data/user';
 import type { TestUser } from '../../data/users.helper';
 import { createUser, deleteUser, login } from '../../data/users.helper';
 
@@ -32,7 +34,7 @@ describe('[Chat]', () => {
 	let message: { _id: IMessage['_id'] };
 	let protectedChannel: IRoom;
 
-	before((done) => getCredentials(done));
+	before((_t, done) => getCredentials(done));
 
 	before(async () => {
 		testChannel = (await createRoom({ type: 'c', name: `chat.api-test-${Date.now()}` })).body.channel;
@@ -671,7 +673,7 @@ describe('[Chat]', () => {
 		});
 
 		it('should not parse urls when parseUrls=false is provided', async () => {
-			return request
+			await request
 				.post(api('chat.postMessage'))
 				.set(credentials)
 				.send({
@@ -689,7 +691,7 @@ describe('[Chat]', () => {
 		});
 
 		it('should parse urls when parseUrls=true is provided', async () => {
-			return request
+			await request
 				.post(api('chat.postMessage'))
 				.set(credentials)
 				.send({
@@ -707,7 +709,7 @@ describe('[Chat]', () => {
 		});
 
 		it('should parse urls when parseUrls is not provided', async () => {
-			return request
+			await request
 				.post(api('chat.postMessage'))
 				.set(credentials)
 				.send({
@@ -935,6 +937,27 @@ describe('[Chat]', () => {
 		});
 	});
 
+	describe('/chat.postMessage attachments', () => {
+		it('should not keep markdown trees sent inside attachments', async () => {
+			const tree = [{ type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'forged' }] }];
+
+			const res = await request
+				.post(api('chat.postMessage'))
+				.set(credentials)
+				.send({
+					roomId: testChannel._id,
+					text: 'with forged attachment trees',
+					attachments: [{ text: 'first', md: tree, descriptionMd: tree, attachments: [{ md: tree }] }],
+				})
+				.expect(200);
+
+			const serialized = JSON.stringify(res.body.message.attachments);
+			expect(serialized).to.not.include('forged"');
+			expect(serialized).to.not.include('descriptionMd');
+			expect(res.body.message.attachments[0]).to.have.property('text', 'first');
+		});
+	});
+
 	describe('/chat.sendMessage', () => {
 		it("should throw an error when the required param 'rid' is not sent", async () => {
 			const res = await request
@@ -953,6 +976,112 @@ describe('[Chat]', () => {
 
 			expect(res.body).to.have.property('success', false);
 			expect(res.body).to.have.property('error', "The 'rid' property on the message object is missing.");
+		});
+
+		describe('message fields owned by the server', () => {
+			const send = (message: Record<string, unknown>) => request.post(api('chat.sendMessage')).set(credentials).send({ message });
+
+			it('should reject the fields a caller cannot set', async () => {
+				const res = await send({
+					rid: testChannel._id,
+					msg: 'message with forged fields',
+					md: 'forged',
+					reactions: { ':smile:': {} },
+					actionLinks: [null],
+					starred: [{ _id: 'someone' }],
+					pinned: true,
+					pinnedAt: '2026-08-28T10:00:00.000Z',
+					pinnedBy: { _id: 'fake-admin-id', username: 'administrator' },
+					editedAt: '2026-08-28T09:15:00.000Z',
+					editedBy: { _id: 'fake-user-id', username: 'someone' },
+					urls: [{ url: 'https://example.com/', ignoreParse: true, meta: { oembedHtml: '<iframe src="https://example.com/"></iframe>' } }],
+					parseUrls: false,
+				}).expect(400);
+
+				expect(res.body).to.have.property('success', false);
+				expect(res.body).to.have.property(
+					'error',
+					"The message fields cannot be set through 'chat.sendMessage': md, reactions, actionLinks, starred, pinned, pinnedAt, pinnedBy, editedAt, editedBy, urls",
+				);
+			});
+
+			it('should reject a md tree on a message with no text', async () => {
+				const res = await send({
+					rid: testChannel._id,
+					msg: '',
+					md: [{ type: 'HIDDEN_BLOCK', value: [{ type: 'MENTION_USER', value: { type: 'PLAIN_TEXT', value: 'rocket.cat' } }] }],
+				}).expect(400);
+
+				expect(res.body).to.have.property('success', false);
+				expect(res.body).to.have.property('error', "The message fields cannot be set through 'chat.sendMessage': md");
+			});
+
+			it('should not keep markdown trees sent inside attachments', async () => {
+				const tree = [{ type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'forged' }] }];
+
+				const res = await send({
+					rid: testChannel._id,
+					msg: 'with forged attachment trees',
+					attachments: [
+						{ text: 'first', md: tree, descriptionMd: tree },
+						{ image_url: 'https://example.com/a.png', descriptionMd: tree, attachments: [{ md: tree }] },
+					],
+				}).expect(200);
+
+				const serialized = JSON.stringify(res.body.message.attachments);
+				expect(serialized).to.not.include('forged"');
+				expect(serialized).to.not.include('descriptionMd');
+				expect(res.body.message.attachments[0]).to.have.property('text', 'first');
+			});
+
+			it('should keep accepting the fields that callers use', async () => {
+				const parent = await sendSimpleMessage({ roomId: testChannel._id });
+
+				await send({ rid: testChannel._id, msg: 'with parseUrls', parseUrls: false }).expect(200);
+				await send({ rid: testChannel._id, text: 'with text' }).expect(200);
+				await send({ rid: testChannel._id, msg: 'with attachments', attachments: [{ text: 'attachment text' }] }).expect(200);
+				await send({ tmid: parent.body.message._id, msg: 'thread reply that sends only the tmid' }).expect(200);
+
+				const location = { type: 'Point', coordinates: [-46.633, -23.55] };
+				const res = await send({ rid: testChannel._id, location }).expect(200);
+				expect(res.body.message.location).to.deep.equal(location);
+			});
+
+			it('should sanitize the names of rejected fields in the error', async () => {
+				const res = await send({ 'rid': testChannel._id, 'msg': 'with an unsafe field name', 'bad\nname': true, 'имя': true }).expect(400);
+
+				expect(res.body).to.have.property('success', false);
+				expect(res.body).to.have.property('error', "The message fields cannot be set through 'chat.sendMessage': bad?name, ???");
+			});
+
+			describe('blocks', () => {
+				const text = { type: 'plain_text', text: 'hi' };
+
+				it('should accept blocks that the renderer can walk', async () => {
+					await send({ rid: testChannel._id, blocks: [{ type: 'section', text }] }).expect(200);
+				});
+
+				(
+					[
+						['actions without elements', [{ type: 'actions' }], /must have required property 'elements'/],
+						['context without elements', [{ type: 'context' }], /must have required property 'elements'/],
+						['an input without an element', [{ type: 'input' }], /must have required property 'element'/],
+						['a section with null fields', [{ type: 'section', fields: [null] }], /must be object/],
+						[
+							'a linear scale with too many points',
+							[{ type: 'actions', elements: [{ type: 'linear_scale', maxValue: 4294967295 }] }],
+							/^Invalid blocks: /,
+						],
+					] as const
+				).forEach(([name, blocks, error]) => {
+					it(`should reject ${name}`, async () => {
+						const res = await send({ rid: testChannel._id, blocks }).expect(400);
+
+						expect(res.body).to.have.property('success', false);
+						expect(res.body.error).to.match(error);
+					});
+				});
+			});
 		});
 
 		describe('should throw an error when the sensitive properties contain malicious XSS values', () => {
@@ -1112,7 +1241,7 @@ describe('[Chat]', () => {
 			expect(res.body).to.have.property('error');
 		});
 
-		it('should send a message successfully', (done) => {
+		it('should send a message successfully', (_t, done) => {
 			message._id = `id-${Date.now()}`;
 			void request
 				.post(api('chat.sendMessage'))
@@ -1350,7 +1479,7 @@ describe('[Chat]', () => {
 				);
 			});
 
-			it('should embed an image preview if message has an image url', (done) => {
+			it('should embed an image preview if message has an image url', (_t, done) => {
 				setTimeout(() => {
 					void request
 						.get(api('chat.getMessage'))
@@ -1653,7 +1782,7 @@ describe('[Chat]', () => {
 				expect(res.body).to.have.property('success', true);
 				expect(res.body).to.have.property('message').and.to.be.an('object');
 			});
-			it('Inviting regular user to read-only channel', (done) => {
+			it('Inviting regular user to read-only channel', (_t, done) => {
 				void request
 					.post(api('channels.invite'))
 					.set(credentials)
@@ -1745,9 +1874,9 @@ describe('[Chat]', () => {
 			expect(res.body).to.have.property('error', 'Not enough permission');
 		});
 
-		it('should fail if message is a system message', () => {
+		it('should fail if message is a system message', async () => {
 			const msgId = Random.id();
-			return request
+			await request
 				.post(api('chat.sendMessage'))
 				.set(credentials)
 				.send({
@@ -1992,8 +2121,6 @@ describe('[Chat]', () => {
 			});
 		});
 
-		// TODO: Auto-close unclosed markdown code blocks on backend - Remove in 9.0.0
-		// In 9.0.0, this behavior is handled entirely on the client side and should no longer be done on the backend.
 		it('should auto-close an unclosed code block when sending a message', async () => {
 			const unclosedMsg = '```\nsome code';
 			const expectedMsg = '```\nsome code\n```';
@@ -2013,13 +2140,57 @@ describe('[Chat]', () => {
 					expect(res.body).to.have.nested.property('message.msg', expectedMsg);
 				});
 		});
+
+		describe('a group mention together with a user mention', () => {
+			let sender: TestUser<IUser>;
+			let mentioned: TestUser<IUser>;
+			let member: TestUser<IUser>;
+			let senderCredentials: Credentials;
+			let mentionedCredentials: Credentials;
+			let memberCredentials: Credentials;
+			let channel: IRoom;
+
+			before(async () => {
+				[sender, mentioned, member] = await Promise.all([createUser(), createUser(), createUser()]);
+				[senderCredentials, mentionedCredentials, memberCredentials] = await Promise.all([
+					login(sender.username, password),
+					login(mentioned.username, password),
+					login(member.username, password),
+				]);
+				channel = (
+					await createRoom({
+						type: 'c',
+						name: `group-and-user-mention-${Date.now()}`,
+						members: [sender.username, mentioned.username, member.username],
+					})
+				).body.channel;
+			});
+
+			after(() =>
+				Promise.all([deleteRoom({ type: 'c', roomId: channel._id }), deleteUser(sender), deleteUser(mentioned), deleteUser(member)]),
+			);
+
+			it('should count the user mention for the mentioned user and the group mention for everyone else', async () => {
+				await sendMessage({
+					message: { rid: channel._id, msg: `@all @${mentioned.username} hello` },
+					requestCredentials: senderCredentials,
+				}).expect(200);
+
+				const [mentionedSubscription, memberSubscription] = await Promise.all([
+					getSubscriptionByRoomId(channel._id, mentionedCredentials),
+					getSubscriptionByRoomId(channel._id, memberCredentials),
+				]);
+				expect(mentionedSubscription).to.include({ unread: 1, userMentions: 1, groupMentions: 0 });
+				expect(memberSubscription).to.include({ unread: 1, userMentions: 0, groupMentions: 1 });
+			});
+		});
 	});
 
 	describe('/chat.update', () => {
 		const siteUrl = process.env.SITE_URL || process.env.TEST_API_URL || 'http://localhost:3000';
 		let simpleMessageId: IMessage['_id'];
 
-		before('should send simple message in room', async () => {
+		before(async () => {
 			await updateSetting('Message_CustomFields_Enabled', true);
 			await updateSetting('Message_CustomFields', JSON.stringify({ properties: { test: { type: 'string' } } }));
 			const res = await sendSimpleMessage({ roomId: 'GENERAL' });
@@ -2030,8 +2201,8 @@ describe('[Chat]', () => {
 			await updateSetting('Message_CustomFields_Enabled', false);
 			await updateSetting('Message_CustomFields', '');
 		});
-		it('should fail updating a message if no room id is provided', () => {
-			return request
+		it('should fail updating a message if no room id is provided', async () => {
+			await request
 				.post(api('chat.update'))
 				.set(credentials)
 				.send({
@@ -2042,12 +2213,12 @@ describe('[Chat]', () => {
 				.expect(400)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('errorType', 'invalid-params');
+					expect(res.body).to.have.property('errorType', 'error-invalid-params');
 				});
 		});
 
-		it('should fail updating a message if no message id is provided', () => {
-			return request
+		it('should fail updating a message if no message id is provided', async () => {
+			await request
 				.post(api('chat.update'))
 				.set(credentials)
 				.send({
@@ -2058,12 +2229,12 @@ describe('[Chat]', () => {
 				.expect(400)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('errorType', 'invalid-params');
+					expect(res.body).to.have.property('errorType', 'error-invalid-params');
 				});
 		});
 
-		it('should fail updating a message if no  text is provided', () => {
-			return request
+		it('should fail updating a message if no  text is provided', async () => {
+			await request
 				.post(api('chat.update'))
 				.set(credentials)
 				.send({
@@ -2074,12 +2245,12 @@ describe('[Chat]', () => {
 				.expect(400)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('errorType', 'invalid-params');
+					expect(res.body).to.have.property('errorType', 'error-invalid-params');
 				});
 		});
 
-		it('should fail updating a message if an invalid message id is provided', () => {
-			return request
+		it('should fail updating a message if an invalid message id is provided', async () => {
+			await request
 				.post(api('chat.update'))
 				.set(credentials)
 				.send({
@@ -2095,8 +2266,8 @@ describe('[Chat]', () => {
 				});
 		});
 
-		it('should fail updating a message if it is not in the provided room', () => {
-			return request
+		it('should fail updating a message if it is not in the provided room', async () => {
+			await request
 				.post(api('chat.update'))
 				.set(credentials)
 				.send({
@@ -2314,6 +2485,126 @@ describe('[Chat]', () => {
 					});
 			});
 		});
+
+		describe('Edit rules', () => {
+			let author: TestUser<IUser>;
+			let authorCredentials: Credentials;
+			let member: TestUser<IUser>;
+			let memberCredentials: Credentials;
+			let owner: TestUser<IUser>;
+			let ownerCredentials: Credentials;
+			let room: IRoom;
+			let msgId: IMessage['_id'];
+
+			const edit = (userCredentials: Credentials, text: string) =>
+				request.post(api('chat.update')).set(userCredentials).send({ roomId: room._id, msgId, text });
+
+			const storedText = async () => (await getMessageById({ msgId })).msg;
+
+			before(async () => {
+				[author, member, owner] = await Promise.all([createUser(), createUser(), createUser()]);
+				[authorCredentials, memberCredentials, ownerCredentials] = await Promise.all([
+					login(author.username, password),
+					login(member.username, password),
+					login(owner.username, password),
+				]);
+				room = (
+					await createRoom({
+						type: 'c',
+						name: `chat.edit-rules-${Date.now()}`,
+						members: [author.username, member.username, owner.username],
+					})
+				).body.channel;
+				await request.post(api('channels.addOwner')).set(credentials).send({ roomId: room._id, userId: owner._id }).expect(200);
+			});
+
+			beforeEach(async () => {
+				msgId = (await sendMessage({ message: { rid: room._id, msg: 'original' }, requestCredentials: authorCredentials })).body.message
+					._id;
+			});
+
+			after(() => Promise.all([deleteRoom({ type: 'c', roomId: room._id }), deleteUser(author), deleteUser(member), deleteUser(owner)]));
+
+			it('should let the author edit their own message', async () => {
+				await edit(authorCredentials, 'edited by the author').expect(200);
+
+				expect(await storedText()).to.equal('edited by the author');
+			});
+
+			it('should refuse a member who edits the message of another user, and keep the text', async () => {
+				const res = await edit(memberCredentials, 'edited by a member').expect(400);
+
+				expect(res.body).to.have.property('errorType', 'error-action-not-allowed');
+				expect(await storedText()).to.equal('original');
+			});
+
+			it('should let a room owner edit the message of another user', async () => {
+				await edit(ownerCredentials, 'edited by the owner').expect(200);
+
+				expect(await storedText()).to.equal('edited by the owner');
+			});
+
+			describe('when message editing is turned off', () => {
+				before(() => updateSetting('Message_AllowEditing', false));
+
+				after(() => updateSetting('Message_AllowEditing', true));
+
+				it('should refuse the author and keep the text', async () => {
+					const res = await edit(authorCredentials, 'edited while editing is off').expect(400);
+
+					expect(res.body).to.have.property('errorType', 'error-action-not-allowed');
+					expect(await storedText()).to.equal('original');
+				});
+			});
+
+			describe('when the edit time limit has passed', () => {
+				before(() => updateSetting('Message_AllowEditing_BlockEditInMinutes', 5));
+
+				after(() => updateSetting('Message_AllowEditing_BlockEditInMinutes', 0));
+
+				beforeEach(() =>
+					withDatabase((db) =>
+						db
+							.collection<IMessage>('rocketchat_message')
+							.updateOne({ _id: msgId }, { $set: { ts: new Date(Date.now() - 10 * 60 * 1000) } }),
+					),
+				);
+
+				it('should refuse the author and keep the text', async () => {
+					const res = await edit(authorCredentials, 'edited too late').expect(400);
+
+					expect(res.body).to.have.property('errorType', 'error-message-editing-blocked');
+					expect(await storedText()).to.equal('original');
+				});
+
+				describe('with the bypass-time-limit-edit-and-delete permission', () => {
+					before(() => updatePermission('bypass-time-limit-edit-and-delete', ['bot', 'app', 'user']));
+
+					after(() => updatePermission('bypass-time-limit-edit-and-delete', ['bot', 'app']));
+
+					it('should let the author edit', async () => {
+						await edit(authorCredentials, 'edited with the bypass').expect(200);
+
+						expect(await storedText()).to.equal('edited with the bypass');
+					});
+				});
+			});
+
+			describe('when the author is muted in the room', () => {
+				beforeEach(() =>
+					request.post(api('rooms.muteUser')).set(credentials).send({ roomId: room._id, username: author.username }).expect(200),
+				);
+
+				afterEach(() => request.post(api('rooms.unmuteUser')).set(credentials).send({ roomId: room._id, username: author.username }));
+
+				it('should refuse the author and keep the text', async () => {
+					const res = await edit(authorCredentials, 'edited while muted').expect(400);
+
+					expect(res.body).to.have.property('error', 'You_have_been_muted');
+					expect(await storedText()).to.equal('original');
+				});
+			});
+		});
 	});
 
 	describe('[/chat.delete]', () => {
@@ -2328,7 +2619,7 @@ describe('[Chat]', () => {
 
 		after(() => deleteUser(user));
 
-		beforeEach((done) => {
+		beforeEach((_t, done) => {
 			void request
 				.post(api('chat.sendMessage'))
 				.set(credentials)
@@ -2347,7 +2638,7 @@ describe('[Chat]', () => {
 				.end(done);
 		});
 		it('should fail deleting a message if no message id is provided', async () => {
-			return request
+			await request
 				.post(api('chat.delete'))
 				.set(credentials)
 				.send({
@@ -2357,11 +2648,11 @@ describe('[Chat]', () => {
 				.expect(400)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('errorType', 'invalid-params');
+					expect(res.body).to.have.property('errorType', 'error-invalid-params');
 				});
 		});
 		it('should fail deleting a message if no room id is provided', async () => {
-			return request
+			await request
 				.post(api('chat.delete'))
 				.set(credentials)
 				.send({
@@ -2371,11 +2662,11 @@ describe('[Chat]', () => {
 				.expect(400)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('errorType', 'invalid-params');
+					expect(res.body).to.have.property('errorType', 'error-invalid-params');
 				});
 		});
 		it('should fail deleting a message if it is not in the provided room', async () => {
-			return request
+			await request
 				.post(api('chat.delete'))
 				.set(credentials)
 				.send({
@@ -2390,7 +2681,7 @@ describe('[Chat]', () => {
 				});
 		});
 		it('should fail deleting a message if an invalid id is provided', async () => {
-			return request
+			await request
 				.post(api('chat.delete'))
 				.set(credentials)
 				.send({
@@ -2446,6 +2737,30 @@ describe('[Chat]', () => {
 				.expect(200);
 
 			expect(res.body).to.have.property('success', true);
+		});
+
+		describe('as another user', () => {
+			let user: TestUser<IUser>;
+			let userCredentials: Credentials;
+
+			before(async () => {
+				user = await createUser();
+				userCredentials = await login(user.username, password);
+			});
+
+			after(() => deleteUser(user));
+
+			it('should refuse to delete the message of another user as that user without the permission', async () => {
+				const { body } = await sendSimpleMessage({ roomId: testChannel._id });
+
+				await request
+					.post(api('chat.delete'))
+					.set(userCredentials)
+					.send({ roomId: testChannel._id, msgId: body.message._id, asUser: true })
+					.expect(403);
+
+				await request.get(api('chat.getMessage')).set(credentials).query({ msgId: body.message._id }).expect(200);
+			});
 		});
 
 		describe('when deleting by fileId', () => {
@@ -2516,7 +2831,7 @@ describe('[Chat]', () => {
 					.expect(400)
 					.expect((res) => {
 						expect(res.body).to.have.property('success', false);
-						expect(res.body).to.have.property('errorType', 'invalid-params');
+						expect(res.body).to.have.property('errorType', 'error-invalid-params');
 					});
 			});
 		});
@@ -2971,11 +3286,7 @@ describe('[Chat]', () => {
 	describe('[/chat.getMessageReadReceipts]', () => {
 		const isEnterprise = typeof process.env.IS_EE === 'string' ? process.env.IS_EE === 'true' : !!process.env.IS_EE;
 		describe('when execute successfully', () => {
-			it('should return statusCode: 200 and an array of receipts when running EE', function (done) {
-				if (!isEnterprise) {
-					this.skip();
-				}
-
+			it('should return statusCode: 200 and an array of receipts when running EE', { skip: !isEnterprise }, (_t, done) => {
 				void request
 					.get(api(`chat.getMessageReadReceipts`))
 					.set(credentials)
@@ -2993,12 +3304,9 @@ describe('[Chat]', () => {
 		});
 
 		describe('when an error occurs', () => {
-			it('should throw error-action-not-allowed error when not running EE', function (done) {
-				// TODO this is not the right way to do it. We're doing this way for now just because we have separate CI jobs for EE and CE,
-				// ideally we should have a single CI job that adds a license and runs both CE and EE tests.
-				if (isEnterprise) {
-					this.skip();
-				}
+			// TODO this is not the right way to do it. We're doing this way for now just because we have separate CI jobs for EE and CE,
+			// ideally we should have a single CI job that adds a license and runs both CE and EE tests.
+			it('should throw error-action-not-allowed error when not running EE', { skip: isEnterprise }, (_t, done) => {
 				void request
 					.get(api(`chat.getMessageReadReceipts`))
 					.set(credentials)
@@ -3015,11 +3323,7 @@ describe('[Chat]', () => {
 					.end(done);
 			});
 
-			it('should return statusCode: 400 and an error when no messageId is provided', function (done) {
-				if (!isEnterprise) {
-					this.skip();
-				}
-
+			it('should return statusCode: 400 and an error when no messageId is provided', { skip: !isEnterprise }, (_t, done) => {
 				void request
 					.get(api('chat.getMessageReadReceipts'))
 					.set(credentials)
@@ -3216,7 +3520,7 @@ describe('[Chat]', () => {
 					messageId: message._id,
 				})
 				.expect('Content-Type', 'application/json')
-				.expect(400);
+				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
 			expect(res.body).to.have.property('error');
@@ -3302,7 +3606,7 @@ describe('[Chat]', () => {
 					messageId: message._id,
 				})
 				.expect('Content-Type', 'application/json')
-				.expect(400);
+				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
 			expect(res.body).to.have.property('error');
@@ -3418,61 +3722,58 @@ describe('[Chat]', () => {
 
 		after(() => Promise.all([deleteRoom({ type: 'd', roomId: testDM.rid }), deleteUser(user)]));
 
-		it('should fail if invalid roomId', (done) => {
-			void request
+		it('should fail if invalid roomId', async () => {
+			await request
 				.get(api('chat.ignoreUser'))
 				.set(credentials)
 				.query({
 					rid: 'invalid',
 					userId: 'rocket.cat',
+					ignore: true,
 				})
 				.expect('Content-Type', 'application/json')
 				.expect(400)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
 					expect(res.body).to.have.property('errorType', 'error-invalid-subscription');
-				})
-				.end(() => {
-					done();
 				});
 		});
-		it('should fail if invalid userId', (done) => {
-			void request
+		it('should fail if invalid userId', async () => {
+			await request
 				.get(api('chat.ignoreUser'))
 				.set(credentials)
 				.query({
 					rid: testDM.rid,
 					userId: 'invalid',
+					ignore: true,
 				})
 				.expect('Content-Type', 'application/json')
 				.expect(400)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
 					expect(res.body).to.have.property('errorType', 'error-invalid-subscription');
-				})
-				.end(() => {
-					done();
 				});
 		});
-		it('should successfully ignore user', (done) => {
-			void request
+		it('should successfully ignore user', async () => {
+			await request
 				.get(api('chat.ignoreUser'))
 				.set(credentials)
 				.query({
 					rid: testDM.rid,
 					userId: user._id,
+					ignore: true,
 				})
 				.expect('Content-Type', 'application/json')
 				.expect(200)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', true);
-				})
-				.end(() => {
-					done();
 				});
+
+			const subscription = await getSubscriptionByRoomId(testDM.rid);
+			expect(subscription.ignored).to.include(user._id);
 		});
-		it('should successfully unignore user', (done) => {
-			void request
+		it('should successfully unignore user', async () => {
+			await request
 				.get(api('chat.ignoreUser'))
 				.set(credentials)
 				.query({
@@ -3484,10 +3785,96 @@ describe('[Chat]', () => {
 				.expect(200)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', true);
-				})
-				.end(() => {
-					done();
 				});
+
+			const subscription = await getSubscriptionByRoomId(testDM.rid);
+			expect(subscription.ignored).to.not.include(user._id);
+		});
+
+		describe('when the ignored user posts', () => {
+			let ignoredUser: TestUser<IUser>;
+			let ignoredUserCredentials: Credentials;
+			let otherUser: TestUser<IUser>;
+			let otherUserCredentials: Credentials;
+			let channel: IRoom;
+			let parentMessage: IMessage;
+
+			before(async () => {
+				[ignoredUser, otherUser] = await Promise.all([createUser(), createUser()]);
+				[ignoredUserCredentials, otherUserCredentials] = await Promise.all([
+					login(ignoredUser.username, password),
+					login(otherUser.username, password),
+				]);
+				channel = (
+					await createRoom({
+						type: 'c',
+						name: `ignore-unread-${Date.now()}`,
+						members: [ignoredUser.username, otherUser.username],
+					})
+				).body.channel;
+				parentMessage = (await sendSimpleMessage({ roomId: channel._id })).body.message;
+				await request
+					.get(api('chat.ignoreUser'))
+					.set(credentials)
+					.query({ rid: channel._id, userId: ignoredUser._id, ignore: true })
+					.expect(200);
+			});
+
+			beforeEach(() => request.post(api('subscriptions.read')).set(credentials).send({ rid: channel._id }).expect(200));
+
+			after(() => Promise.all([deleteRoom({ type: 'c', roomId: channel._id }), deleteUser(ignoredUser), deleteUser(otherUser)]));
+
+			it('should not mark the room as unread for a message mentioning the ignorer', async () => {
+				await sendMessage({ message: { rid: channel._id, msg: `@${adminUsername} hi` }, requestCredentials: ignoredUserCredentials });
+
+				const subscription = await getSubscriptionByRoomId(channel._id);
+				expect(subscription).to.include({ alert: false, unread: 0, userMentions: 0 });
+			});
+
+			it('should not mark the room as unread for an @all mention', async () => {
+				await sendMessage({ message: { rid: channel._id, msg: '@all hi' }, requestCredentials: ignoredUserCredentials });
+
+				const subscription = await getSubscriptionByRoomId(channel._id);
+				expect(subscription).to.include({ alert: false, unread: 0, groupMentions: 0 });
+			});
+
+			it('should not mark a DM as unread for a message from the ignored user', async () => {
+				const dm = (await request.post(api('im.create')).set(credentials).send({ username: ignoredUser.username }).expect(200)).body.room;
+				await request
+					.get(api('chat.ignoreUser'))
+					.set(credentials)
+					.query({ rid: dm.rid, userId: ignoredUser._id, ignore: true })
+					.expect(200);
+
+				await sendSimpleMessage({ roomId: dm.rid, userCredentials: ignoredUserCredentials });
+
+				const subscription = await getSubscriptionByRoomId(dm.rid);
+				await deleteRoom({ type: 'd', roomId: dm.rid });
+				expect(subscription).to.include({ alert: false, unread: 0 });
+			});
+
+			it('should not mark the thread as unread for a reply', async () => {
+				await sendSimpleMessage({ roomId: channel._id, tmid: parentMessage._id, userCredentials: ignoredUserCredentials });
+
+				const subscription = await getSubscriptionByRoomId(channel._id);
+				expect(subscription.alert).to.be.false;
+				expect(subscription.tunread ?? []).to.not.include(parentMessage._id);
+			});
+
+			it('should still mark the room as unread for a mention from a user who is not ignored', async () => {
+				await sendMessage({ message: { rid: channel._id, msg: `@${adminUsername} hi` }, requestCredentials: otherUserCredentials });
+
+				const subscription = await getSubscriptionByRoomId(channel._id);
+				expect(subscription).to.include({ alert: true, userMentions: 1 });
+			});
+
+			it('should still mark the thread as unread for a reply from a user who is not ignored', async () => {
+				await sendSimpleMessage({ roomId: channel._id, tmid: parentMessage._id, userCredentials: otherUserCredentials });
+
+				const subscription = await getSubscriptionByRoomId(channel._id);
+				expect(subscription.alert).to.be.true;
+				expect(subscription.tunread).to.include(parentMessage._id);
+			});
 		});
 	});
 
@@ -3605,10 +3992,10 @@ describe('[Chat]', () => {
 				.query({ roomId: 'invalid-room' })
 				.set(credentials)
 				.expect('Content-Type', 'application/json')
-				.expect(400);
+				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body.error).to.be.equal('error-not-allowed');
+			expect(res.body.errorType).to.be.equal('error-forbidden');
 		});
 
 		it('should return the mentioned messages', async () => {
@@ -3654,10 +4041,10 @@ describe('[Chat]', () => {
 				.query({ roomId: 'invalid-room' })
 				.set(credentials)
 				.expect('Content-Type', 'application/json')
-				.expect(400);
+				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body.error).to.be.equal('error-not-allowed');
+			expect(res.body.errorType).to.be.equal('error-forbidden');
 		});
 
 		it('should return the starred messages', async () => {
@@ -3719,10 +4106,10 @@ describe('[Chat]', () => {
 				.query({ roomId: 'invalid-room' })
 				.set(credentials)
 				.expect('Content-Type', 'application/json')
-				.expect(400);
+				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body.error).to.be.equal('error-not-allowed');
+			expect(res.body.errorType).to.be.equal('error-forbidden');
 		});
 
 		it('should return the discussions of a room', async () => {
@@ -3805,6 +4192,61 @@ describe('[Chat]', () => {
 		messageWords.forEach((text) => {
 			filterDiscussionsByText(text);
 		});
+
+		describe('when a discussion is started from a message inside another discussion', () => {
+			let parentChannel: IRoom;
+			let originDiscussion: IRoom;
+			let originMessage: IMessage;
+			let discussionFromMessage: IRoom;
+
+			const getDiscussionIds = async (roomId: string) =>
+				(await request.get(api('chat.getDiscussions')).set(credentials).query({ roomId }).expect(200)).body.messages.map(
+					(message: IMessage) => message.drid,
+				);
+
+			before(async () => {
+				parentChannel = (await createRoom({ type: 'c', name: `channel.test.getDiscussions.nested.${Date.now()}` })).body.channel;
+
+				originDiscussion = (
+					await request
+						.post(api('rooms.createDiscussion'))
+						.set(credentials)
+						.send({ prid: parentChannel._id, t_name: `origin-discussion-${Date.now()}` })
+						.expect(200)
+				).body.discussion;
+
+				originMessage = (await sendSimpleMessage({ roomId: originDiscussion._id })).body.message;
+
+				discussionFromMessage = (
+					await request
+						.post(api('rooms.createDiscussion'))
+						.set(credentials)
+						.send({ prid: parentChannel._id, pmid: originMessage._id, t_name: `discussion-from-message-${Date.now()}` })
+						.expect(200)
+				).body.discussion;
+			});
+
+			after(() => deleteRoom({ type: 'c', roomId: parentChannel._id }));
+
+			it('should list the discussion in the parent channel', async () => {
+				expect(await getDiscussionIds(parentChannel._id)).to.have.members([originDiscussion._id, discussionFromMessage._id]);
+			});
+
+			it('should not list the discussion in the discussion the origin message belongs to', async () => {
+				expect(await getDiscussionIds(originDiscussion._id)).to.be.an('array').that.is.empty;
+			});
+
+			it('should keep the card quoting the origin message in the discussion it belongs to', async () => {
+				const res = await request
+					.get(api('channels.history'))
+					.set(credentials)
+					.query({ roomId: originDiscussion._id, count: 50 })
+					.expect(200);
+				const card = res.body.messages.find((message: IMessage) => message.drid === discussionFromMessage._id);
+
+				expect(card.attachments[0]).to.have.property('text', originMessage.msg);
+			});
+		});
 	});
 
 	describe('[/chat.syncMessages]', () => {
@@ -3856,11 +4298,10 @@ describe('[Chat]', () => {
 				.set(credentials)
 				.query({ roomId: 'invalid-room', lastUpdate: new Date().toISOString() })
 				.expect('Content-Type', 'application/json')
-				.expect(400);
+				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body.errorType).to.be.equal('error-not-allowed');
-			expect(res.body.error).to.include('Not allowed');
+			expect(res.body.errorType).to.be.equal('error-forbidden');
 		});
 
 		it('should return an error when the "type" parameter is not supported', async () => {
@@ -4209,7 +4650,7 @@ describe('[Chat]', () => {
 describe('Threads', () => {
 	let testThreadChannel: IRoom;
 
-	before((done) => getCredentials(done));
+	before((_t, done) => getCredentials(done));
 
 	before(async () => {
 		testThreadChannel = (await createRoom({ type: 'c', name: `chat.api-test-${Date.now()}` })).body.channel;
@@ -4290,14 +4731,13 @@ describe('Threads', () => {
 					rid: testChannel._id,
 				})
 				.expect('Content-Type', 'application/json')
-				.expect(400);
+				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('errorType', 'error-not-allowed');
-			expect(res.body).to.have.property('error', 'Threads Disabled [error-not-allowed]');
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
 		});
 
-		it('should return an error when the user is not allowed access the room', (done) => {
+		it('should return an error when the user is not allowed access the room', (_t, done) => {
 			void createUser().then((createdUser) => {
 				user = createdUser;
 				void login(createdUser.username, password).then((userCredentials) => {
@@ -4310,11 +4750,10 @@ describe('Threads', () => {
 									rid: testChannel._id,
 								})
 								.expect('Content-Type', 'application/json')
-								.expect(400)
+								.expect(403)
 								.expect((res) => {
 									expect(res.body).to.have.property('success', false);
-									expect(res.body).to.have.property('errorType', 'error-not-allowed');
-									expect(res.body).to.have.property('error', 'Not Allowed [error-not-allowed]');
+									expect(res.body).to.have.property('errorType', 'error-forbidden');
 								})
 								.end(done);
 						});
@@ -4346,7 +4785,7 @@ describe('Threads', () => {
 
 		it("should fail returning a room's thread list if no roomId is provided", async () => {
 			await updatePermission('view-c-room', ['admin', 'user']);
-			return request
+			await request
 				.get(api('chat.getThreadsList'))
 				.set(credentials)
 				.query({})
@@ -4359,7 +4798,7 @@ describe('Threads', () => {
 		});
 
 		it("should fail returning a room's thread list if an invalid type is provided", async () => {
-			return request
+			await request
 				.get(api('chat.getThreadsList'))
 				.set(credentials)
 				.query({
@@ -4375,7 +4814,7 @@ describe('Threads', () => {
 		});
 
 		it("should return the room's thread list", async () => {
-			return request
+			await request
 				.get(api('chat.getThreadsList'))
 				.set(credentials)
 				.query({
@@ -4526,11 +4965,10 @@ describe('Threads', () => {
 					rid: testChannel._id,
 				})
 				.expect('Content-Type', 'application/json')
-				.expect(400);
+				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('errorType', 'error-not-allowed');
-			expect(res.body).to.have.property('error', 'Threads Disabled [error-not-allowed]');
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
 		});
 
 		it('should return an error when the required param "rid" is missing', async () => {
@@ -4580,7 +5018,7 @@ describe('Threads', () => {
 			expect(res.body).to.have.property('errorType', 'error-invalid-params');
 		});
 
-		it('should return an error when the user is not allowed access the room', (done) => {
+		it('should return an error when the user is not allowed access the room', (_t, done) => {
 			void createUser().then((createdUser) => {
 				user = createdUser;
 				void login(createdUser.username, password).then((userCredentials) => {
@@ -4593,11 +5031,10 @@ describe('Threads', () => {
 								updatedSince: new Date().toISOString(),
 							})
 							.expect('Content-Type', 'application/json')
-							.expect(400)
+							.expect(403)
 							.expect((res) => {
 								expect(res.body).to.have.property('success', false);
-								expect(res.body).to.have.property('errorType', 'error-not-allowed');
-								expect(res.body).to.have.property('error', 'Not Allowed [error-not-allowed]');
+								expect(res.body).to.have.property('errorType', 'error-forbidden');
 							})
 							.end(done);
 					});
@@ -4671,14 +5108,13 @@ describe('Threads', () => {
 					tmid: threadMessage.tmid,
 				})
 				.expect('Content-Type', 'application/json')
-				.expect(400);
+				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('errorType', 'error-not-allowed');
-			expect(res.body).to.have.property('error', 'Threads Disabled [error-not-allowed]');
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
 		});
 
-		it('should return an error when the user is not allowed access the room', (done) => {
+		it('should return an error when the user is not allowed access the room', (_t, done) => {
 			void createUser().then((createdUser) => {
 				user = createdUser;
 				void login(createdUser.username, password).then((userCredentials) => {
@@ -4691,11 +5127,10 @@ describe('Threads', () => {
 									tmid: threadMessage.tmid,
 								})
 								.expect('Content-Type', 'application/json')
-								.expect(400)
+								.expect(403)
 								.expect((res) => {
 									expect(res.body).to.have.property('success', false);
-									expect(res.body).to.have.property('errorType', 'error-not-allowed');
-									expect(res.body).to.have.property('error', 'Not Allowed [error-not-allowed]');
+									expect(res.body).to.have.property('errorType', 'error-forbidden');
 								})
 								.end(done);
 						});
@@ -4810,10 +5245,10 @@ describe('Threads', () => {
 					.set(credentials)
 					.send({ tmid: parentMessage._id })
 					.expect('Content-Type', 'application/json')
-					.expect(400)
+					.expect(403)
 					.expect((res) => {
 						expect(res.body).to.have.property('success', false);
-						expect(res.body).to.have.property('errorType', 'error-not-allowed');
+						expect(res.body).to.have.property('errorType', 'error-forbidden');
 					});
 			} finally {
 				await updateSetting('Threads_enabled', true);
@@ -4842,7 +5277,7 @@ describe('Threads', () => {
 				.expect(400)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('errorType', 'invalid-params');
+					expect(res.body).to.have.property('errorType', 'error-invalid-params');
 				});
 		});
 
@@ -4871,6 +5306,85 @@ describe('Threads', () => {
 
 			const subscription = await getSubscriptionByRoomId(testChannel._id);
 			expect(subscription.tunread ?? []).to.not.include(parentMessage._id);
+		});
+	});
+
+	describe('a reply also sent to the channel', () => {
+		let sender: TestUser<IUser>;
+		let follower: TestUser<IUser>;
+		let member: TestUser<IUser>;
+		let senderCredentials: Credentials;
+		let followerCredentials: Credentials;
+		let memberCredentials: Credentials;
+		let channel: IRoom;
+		let parentMessage: IMessage;
+
+		const replyToChannel = (msg: string) =>
+			sendMessage({
+				message: { rid: channel._id, msg, tmid: parentMessage._id, tshow: true },
+				requestCredentials: senderCredentials,
+			}).expect(200);
+
+		before(async () => {
+			[sender, follower, member] = await Promise.all([createUser(), createUser(), createUser()]);
+			[senderCredentials, followerCredentials, memberCredentials] = await Promise.all([
+				login(sender.username, password),
+				login(follower.username, password),
+				login(member.username, password),
+			]);
+			channel = (
+				await createRoom({
+					type: 'c',
+					name: `thread-reply-unread-${Date.now()}`,
+					members: [sender.username, follower.username, member.username],
+				})
+			).body.channel;
+		});
+
+		beforeEach(async () => {
+			parentMessage = (await sendSimpleMessage({ roomId: channel._id, userCredentials: followerCredentials })).body.message;
+			await Promise.all(
+				[followerCredentials, memberCredentials].map((userCredentials) =>
+					request.post(api('subscriptions.read')).set(userCredentials).send({ rid: channel._id, readThreads: true }).expect(200),
+				),
+			);
+		});
+
+		after(() =>
+			Promise.all([deleteRoom({ type: 'c', roomId: channel._id }), deleteUser(sender), deleteUser(follower), deleteUser(member)]),
+		);
+
+		it('should mark the channel unread for every member but the sender', async () => {
+			await replyToChannel('hello');
+
+			const [senderSubscription, followerSubscription, memberSubscription] = await Promise.all([
+				getSubscriptionByRoomId(channel._id, senderCredentials),
+				getSubscriptionByRoomId(channel._id, followerCredentials),
+				getSubscriptionByRoomId(channel._id, memberCredentials),
+			]);
+			expect(senderSubscription.alert).to.be.false;
+			expect(followerSubscription.alert).to.be.true;
+			expect(memberSubscription.alert).to.be.true;
+		});
+
+		it('should count a group mention in the room only for members who do not follow the thread', async () => {
+			await replyToChannel('@all hello');
+
+			const [followerSubscription, memberSubscription] = await Promise.all([
+				getSubscriptionByRoomId(channel._id, followerCredentials),
+				getSubscriptionByRoomId(channel._id, memberCredentials),
+			]);
+			expect(memberSubscription).to.include({ unread: 1, groupMentions: 1 });
+			expect(followerSubscription).to.include({ unread: 0, groupMentions: 0 });
+			expect(followerSubscription.tunread).to.include(parentMessage._id);
+		});
+
+		it('should count a user mention in the thread instead of the room', async () => {
+			await replyToChannel(`@${member.username} hello`);
+
+			const memberSubscription = await getSubscriptionByRoomId(channel._id, memberCredentials);
+			expect(memberSubscription).to.include({ alert: true, unread: 0, userMentions: 0 });
+			expect(memberSubscription.tunreadUser).to.include(parentMessage._id);
 		});
 	});
 
@@ -4918,11 +5432,10 @@ describe('Threads', () => {
 					updatedSince: new Date().toISOString(),
 				})
 				.expect('Content-Type', 'application/json')
-				.expect(400);
+				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('errorType', 'error-not-allowed');
-			expect(res.body).to.have.property('error', 'Threads Disabled [error-not-allowed]');
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
 		});
 
 		it('should return an error when the required param "tmid" is missing', async () => {
@@ -4972,7 +5485,7 @@ describe('Threads', () => {
 			expect(res.body).to.have.property('errorType', 'error-invalid-params');
 		});
 
-		it('should return an error when the user is not allowed access the room', (done) => {
+		it('should return an error when the user is not allowed access the room', (_t, done) => {
 			void createUser().then((createdUser) => {
 				user = createdUser;
 				void login(createdUser.username, password).then((userCredentials) => {
@@ -4985,11 +5498,10 @@ describe('Threads', () => {
 								updatedSince: new Date().toISOString(),
 							})
 							.expect('Content-Type', 'application/json')
-							.expect(400)
+							.expect(403)
 							.expect((res) => {
 								expect(res.body).to.have.property('success', false);
-								expect(res.body).to.have.property('errorType', 'error-not-allowed');
-								expect(res.body).to.have.property('error', 'Not Allowed [error-not-allowed]');
+								expect(res.body).to.have.property('errorType', 'error-forbidden');
 							})
 							.end(done);
 					});
@@ -5060,11 +5572,10 @@ describe('Threads', () => {
 					mid: threadMessage.tmid,
 				})
 				.expect('Content-Type', 'application/json')
-				.expect(400);
+				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('errorType', 'error-not-allowed');
-			expect(res.body).to.have.property('error', 'not-allowed [error-not-allowed]');
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
 		});
 
 		it('should return an error when the message does not exist', async () => {
@@ -5084,7 +5595,7 @@ describe('Threads', () => {
 			expect(res.body).to.have.property('error', 'Invalid message [error-invalid-message]');
 		});
 
-		it('should return an error when the user is not allowed access the room', (done) => {
+		it('should return an error when the user is not allowed access the room', (_t, done) => {
 			void createUser().then((createdUser) => {
 				user = createdUser;
 				void login(createdUser.username, password).then((userCredentials) => {
@@ -5096,11 +5607,10 @@ describe('Threads', () => {
 								mid: threadMessage.tmid,
 							})
 							.expect('Content-Type', 'application/json')
-							.expect(400)
+							.expect(403)
 							.expect((res) => {
 								expect(res.body).to.have.property('success', false);
-								expect(res.body).to.have.property('errorType', 'error-not-allowed');
-								expect(res.body).to.have.property('error', 'not-allowed [error-not-allowed]');
+								expect(res.body).to.have.property('errorType', 'error-forbidden');
 							})
 							.end(done);
 					});
@@ -5163,11 +5673,10 @@ describe('Threads', () => {
 					mid: threadMessage.tmid,
 				})
 				.expect('Content-Type', 'application/json')
-				.expect(400);
+				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('errorType', 'error-not-allowed');
-			expect(res.body).to.have.property('error', 'not-allowed [error-not-allowed]');
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
 		});
 
 		it('should return an error when the message does not exist', async () => {
@@ -5187,7 +5696,7 @@ describe('Threads', () => {
 			expect(res.body).to.have.property('error', 'Invalid message [error-invalid-message]');
 		});
 
-		it('should return an error when the user is not allowed access the room', (done) => {
+		it('should return an error when the user is not allowed access the room', (_t, done) => {
 			void createUser().then((createdUser) => {
 				user = createdUser;
 				void login(createdUser.username, password).then((userCredentials) => {
@@ -5199,11 +5708,10 @@ describe('Threads', () => {
 								mid: threadMessage.tmid,
 							})
 							.expect('Content-Type', 'application/json')
-							.expect(400)
+							.expect(403)
 							.expect((res) => {
 								expect(res.body).to.have.property('success', false);
-								expect(res.body).to.have.property('errorType', 'error-not-allowed');
-								expect(res.body).to.have.property('error', 'not-allowed [error-not-allowed]');
+								expect(res.body).to.have.property('errorType', 'error-forbidden');
 							})
 							.end(done);
 					});
@@ -5283,10 +5791,10 @@ describe('Threads', () => {
 						url,
 					})
 					.expect('Content-Type', 'application/json')
-					.expect(400)
+					.expect(403)
 					.expect((res) => {
 						expect(res.body).to.have.property('success', false);
-						expect(res.body.errorType).to.be.equal('error-not-allowed');
+						expect(res.body.errorType).to.be.equal('error-forbidden');
 					});
 			});
 		});

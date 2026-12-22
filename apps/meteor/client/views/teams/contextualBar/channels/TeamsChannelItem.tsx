@@ -18,8 +18,8 @@ import { useDeferredMenuMount } from '@rocket.chat/ui-client';
 import { usePermission } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import TeamsChannelItemMenu from './TeamsChannelItemMenu';
 import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
+import TeamsChannelItemMenu from './TeamsChannelItemMenu';
 
 export type TeamsChannelItemProps = {
 	room: IRoom;
@@ -46,7 +46,7 @@ const TeamsChannelItem = ({ room, mainRoom, onClickView, reload }: TeamsChannelI
 	}
 
 	return (
-		<Item role='listitem' inset='lg' id={room._id} data-rid={room._id} onFocus={mountNow} onPointerEnter={requestMount}>
+		<Item role='listitem' inset='lg' interactive id={room._id} data-rid={room._id} onFocus={mountNow} onPointerEnter={requestMount}>
 			<ItemMedia>
 				<RoomAvatar room={room} size={ITEM_MEDIA_SIZE.medium} />
 			</ItemMedia>
@@ -60,6 +60,7 @@ const TeamsChannelItem = ({ room, mainRoom, onClickView, reload }: TeamsChannelI
 							{roomCoordinator.getRoomName(room.t, room)}
 						</ItemLink>
 					</ItemTitle>
+					{room.archived && <Tag>{t('Archived')}</Tag>}
 					{room.teamDefault && <Tag>{t('Team_Auto-join')}</Tag>}
 				</ItemRow>
 			</ItemContent>
@@ -68,7 +69,7 @@ const TeamsChannelItem = ({ room, mainRoom, onClickView, reload }: TeamsChannelI
 					{menuVisibility ? (
 						<TeamsChannelItemMenu room={room} mainRoom={mainRoom} reload={reload} />
 					) : (
-						<IconButton small icon='kebab' aria-hidden tabIndex={-1} onPointerDown={mountNow} />
+						<IconButton size='small' icon='kebab' aria-hidden tabIndex={-1} onPointerDown={mountNow} />
 					)}
 				</ItemActions>
 			)}

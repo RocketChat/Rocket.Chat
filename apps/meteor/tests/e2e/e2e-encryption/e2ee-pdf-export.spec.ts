@@ -1,6 +1,5 @@
 import { faker } from '@faker-js/faker';
 
-import { resetOwnE2EKey } from './resetOwnE2EKey';
 import { ADMIN_CREDENTIALS } from '../config/constants';
 import { Users } from '../fixtures/userStates';
 import { EncryptedRoomPage } from '../page-objects/encrypted-room';
@@ -10,6 +9,7 @@ import { LoginPage } from '../page-objects/login';
 import { deletePrivateRoomsByName } from '../utils';
 import { preserveSettings } from '../utils/preserveSettings';
 import { test, expect } from '../utils/test';
+import { resetOwnE2EKey } from './resetOwnE2EKey';
 
 const settingsList = [
 	'E2E_Enable',
@@ -59,8 +59,9 @@ test.describe('E2EE PDF Export', () => {
 		await expect(encryptedRoomPage.encryptedRoomHeaderIcon).toBeVisible();
 
 		await encryptedRoomPage.showExportMessagesTab();
-		await expect(exportMessagesTab.method).toContainClass('disabled'); // FIXME: looks like the component have an a11y issue
-		await expect(exportMessagesTab.method).toHaveAccessibleName('Download file Method');
+		await expect(exportMessagesTab.method).toBeDisabled();
+		await expect(exportMessagesTab.method).toHaveAccessibleName('Method');
+		await expect(exportMessagesTab.method).toContainText('Download file');
 	});
 
 	test('should allow exporting messages as PDF in an encrypted room', async ({ page }) => {
@@ -75,7 +76,8 @@ test.describe('E2EE PDF Export', () => {
 
 		await encryptedRoomPage.sendMessage('This is a message to export as PDF.');
 		await encryptedRoomPage.showExportMessagesTab();
-		await expect(exportMessagesTab.method).toHaveAccessibleName('Download file Method');
+		await expect(exportMessagesTab.method).toHaveAccessibleName('Method');
+		await expect(exportMessagesTab.method).toContainText('Download file');
 
 		// Select Output format as PDF
 		await exportMessagesTab.setOutputFormat('PDF');

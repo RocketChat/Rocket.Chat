@@ -1,14 +1,15 @@
 import { screen } from '@testing-library/react';
 
-import Banner from './Banner';
 import { withResizeObserverMock } from '../../../mocks/withResizeObserverMock';
 import { render } from '../../testing';
+import Banner from './Banner';
 
 withResizeObserverMock();
 
 describe('[Banner Component]', () => {
 	it('renders without crashing', () => {
 		render(<Banner />);
+		expect(screen.getByRole('banner')).toHaveClass('rcx-banner');
 	});
 
 	it('renders with link', () => {

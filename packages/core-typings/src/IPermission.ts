@@ -1,13 +1,17 @@
-import type { IRocketChatRecord } from './IRocketChatRecord';
+import * as z from 'zod';
 
-export interface IPermission extends IRocketChatRecord {
-	roles: string[];
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
+
+export const IPermissionSchema = IRocketChatRecordSchema.extend({
+	roles: z.array(z.string()),
 	// TODO: migrate settings with group and section with null to undefined
-	group?: string | null;
-	section?: string | null;
-	groupPermissionId?: string;
-	level?: 'settings';
-	sectionPermissionId?: string;
-	settingId?: string;
-	sorter?: number;
-}
+	group: z.string().nullable().optional(),
+	section: z.string().nullable().optional(),
+	groupPermissionId: z.string().optional(),
+	level: z.literal('settings').optional(),
+	sectionPermissionId: z.string().optional(),
+	settingId: z.string().optional(),
+	sorter: z.number().optional(),
+});
+
+export type IPermission = z.infer<typeof IPermissionSchema>;

@@ -3,11 +3,11 @@ import type { ILivechatAgent, IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 import type { Filter } from 'mongodb';
 
-import { RoutingManager } from './RoutingManager';
-import { businessHourManager } from './business-hour';
-import type { AKeyOf } from './localTypes';
 import { callbacks } from '../callbacks';
 import { notifyOnUserChange } from '../notifyListener';
+import { businessHourManager } from './business-hour';
+import type { AKeyOf } from './localTypes';
+import { RoutingManager } from './RoutingManager';
 
 export function showConnecting() {
 	return RoutingManager.getConfig()?.showConnecting || false;

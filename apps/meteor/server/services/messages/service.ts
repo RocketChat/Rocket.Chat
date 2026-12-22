@@ -5,17 +5,7 @@ import { isEditedMessage } from '@rocket.chat/core-typings';
 import type { MessageUrl, IMessage, MessageTypesValues, IUser, IRoom, AtLeast } from '@rocket.chat/core-typings';
 import { Messages, Rooms } from '@rocket.chat/models';
 
-import { OEmbed } from './hooks/AfterSaveOEmbed';
 import { BeforeSaveCannedResponse } from '../../../ee/server/hooks/messages/BeforeSaveCannedResponse';
-import { FederationMatrixInvalidConfigurationError } from '../federation/utils';
-import { FederationActions } from './hooks/BeforeFederationActions';
-import { BeforeSaveBadWords } from './hooks/BeforeSaveBadWords';
-import { BeforeSaveCheckMAC } from './hooks/BeforeSaveCheckMAC';
-import { BeforeSaveJumpToMessage } from './hooks/BeforeSaveJumpToMessage';
-import { BeforeSaveMarkdownParser } from './hooks/BeforeSaveMarkdownParser';
-import { mentionServer } from './hooks/BeforeSaveMentions';
-import { BeforeSavePreventMention } from './hooks/BeforeSavePreventMention';
-import { BeforeSaveSpotify } from './hooks/BeforeSaveSpotify';
 import { closeUnclosedCodeBlock } from '../../../lib/utils/closeUnclosedCodeBlock';
 import { notifyUsersOnSystemMessage } from '../../hooks/messages/notifyUsersOnMessage';
 import { SystemLogger } from '../../lib/logger/system';
@@ -26,10 +16,19 @@ import { updateMessage } from '../../lib/messages/updateMessage';
 import { incrementAndNotifyParentRoomWithParentMessage } from '../../lib/messaging/discussions/updateAndNotifyParentRoomWithParentMessage';
 import { executeSetReaction } from '../../lib/messaging/reactions/setReaction';
 import { notifyOnRoomChangedById, notifyOnMessageChange } from '../../lib/notifyListener';
-import { shouldBreakInVersion } from '../../lib/shouldBreakInVersion';
 import { getUserAvatarURL } from '../../lib/utils/getUserAvatarURL';
 import { executeSendMessage } from '../../meteor-methods/messages/sendMessage';
 import { settings } from '../../settings';
+import { FederationMatrixInvalidConfigurationError } from '../federation/utils';
+import { OEmbed } from './hooks/AfterSaveOEmbed';
+import { FederationActions } from './hooks/BeforeFederationActions';
+import { BeforeSaveBadWords } from './hooks/BeforeSaveBadWords';
+import { BeforeSaveCheckMAC } from './hooks/BeforeSaveCheckMAC';
+import { BeforeSaveJumpToMessage } from './hooks/BeforeSaveJumpToMessage';
+import { BeforeSaveMarkdownParser } from './hooks/BeforeSaveMarkdownParser';
+import { mentionServer } from './hooks/BeforeSaveMentions';
+import { BeforeSavePreventMention } from './hooks/BeforeSavePreventMention';
+import { BeforeSaveSpotify } from './hooks/BeforeSaveSpotify';
 
 const disableMarkdownParser = ['yes', 'true'].includes(String(process.env.DISABLE_MESSAGE_PARSER).toLowerCase());
 
@@ -89,10 +88,12 @@ export class MessageService extends ServiceClassInternal implements IMessageServ
 	}
 
 	async sendMessage({ fromId, rid, msg }: { fromId: string; rid: string; msg: string }): Promise<IMessage> {
+		// oxlint-disable-next-line typescript/no-unsafe-return -- executeSendMessage result is untyped (any)
 		return executeSendMessage(fromId, { rid, msg });
 	}
 
 	async saveMessageFromFederation({
+		_id,
 		fromId,
 		rid,
 		federation_event_id,
@@ -104,6 +105,7 @@ export class MessageService extends ServiceClassInternal implements IMessageServ
 		thread,
 		ts,
 	}: {
+		_id?: string;
 		fromId: string;
 		rid: string;
 		federation_event_id: string;
@@ -118,9 +120,11 @@ export class MessageService extends ServiceClassInternal implements IMessageServ
 		thread?: { tmid: string; tshow: boolean };
 		ts: Date;
 	}): Promise<IMessage> {
+		// oxlint-disable-next-line typescript/no-unsafe-return -- executeSendMessage result is untyped (any)
 		return executeSendMessage(
 			fromId,
 			{
+				...(_id && { _id }),
 				rid,
 				msg,
 				...thread,
@@ -141,6 +145,7 @@ export class MessageService extends ServiceClassInternal implements IMessageServ
 	}
 
 	async sendMessageWithValidation(user: IUser, message: Partial<IMessage>, room: Partial<IRoom>, upsert = false): Promise<IMessage> {
+		// oxlint-disable-next-line typescript/no-unsafe-return -- lib sendMessage is untyped (any parameters, any result)
 		return sendMessage(user, message, room, { upsert });
 	}
 
@@ -248,9 +253,7 @@ export class MessageService extends ServiceClassInternal implements IMessageServ
 
 		message = await this.cannedResponse.replacePlaceholders({ message, room, user });
 		message = await this.badWords.filterBadWords({ message });
-		// TODO: Auto-close unclosed markdown code blocks for server versions below 9.0.0
-		// In 9.0.0, this behavior is handled on the client side, so this block should be removed.
-		if (!shouldBreakInVersion('9.0.0') && message.msg) {
+		if (message.msg) {
 			message = { ...message, msg: closeUnclosedCodeBlock(message.msg) };
 		}
 		message = await this.markdownParser.parseMarkdown({ message, config: this.getMarkdownConfig() });

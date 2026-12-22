@@ -1,10 +1,6 @@
-import { Users } from '@rocket.chat/models';
-import { MongoInternals } from 'meteor/mongo';
+import { readSecondaryPreferred, Users } from '@rocket.chat/models';
 
-import { readSecondaryPreferred } from '../../../database/readSecondaryPreferred';
 import { settings } from '../../../settings';
-
-const { db } = MongoInternals.defaultRemoteCollectionDriver().mongo;
 
 async function getCustomOAuthServices(): Promise<
 	Record<
@@ -16,7 +12,7 @@ async function getCustomOAuthServices(): Promise<
 		}
 	>
 > {
-	const readPreference = readSecondaryPreferred(db);
+	const readPreference = readSecondaryPreferred();
 
 	const customOauth = settings.getByRegexp(/Accounts_OAuth_Custom-[^-]+$/im);
 	return Object.fromEntries(
@@ -32,14 +28,14 @@ async function getCustomOAuthServices(): Promise<
 						mapChannels: settings.get<boolean>(`Accounts_OAuth_Custom-${name}-map_channels`),
 						rolesToSync: !!settings.get<string>(`Accounts_OAuth_Custom-${name}-roles_to_sync`),
 					},
-				];
+				] as const;
 			}),
 		),
 	);
 }
 
 export async function getServicesStatistics(): Promise<Record<string, unknown>> {
-	const readPreference = readSecondaryPreferred(db);
+	const readPreference = readSecondaryPreferred();
 
 	return {
 		ldap: {

@@ -1,20 +1,19 @@
 import type { IDirectMessageRoom, IRoom } from '@rocket.chat/core-typings';
 import {
 	ajv,
+	ajvQuery,
 	paginatedResponseProperties,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
-import { check, Match } from 'meteor/check';
 
 import { API } from '../../../../server/api';
 import { getPaginationItems } from '../../../../server/api/lib/getPaginationItems';
 import { findChannelsWithNumberOfMessages } from '../../lib/engagementDashboard/channels';
-import { isDateISOString, mapDateForAPI } from '../../lib/engagementDashboard/date';
+import { isoDateStringSchema, mapDateForAPI } from '../../lib/engagementDashboard/date';
 
 declare module '@rocket.chat/rest-typings' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention
 	interface Endpoints {
 		'/v1/engagement-dashboard/channels/list': {
 			GET: (params: { start: string; end: string; offset?: number; count?: number }) => {
@@ -38,6 +37,32 @@ declare module '@rocket.chat/rest-typings' {
 		};
 	}
 }
+
+const isChannelsListParams = ajvQuery.compile<{ start: string; end: string; offset?: string; count?: string }>({
+	type: 'object',
+	properties: {
+		start: {
+			...isoDateStringSchema,
+			description: 'The start date as an ISO 8601 date-time string, for example `2023-10-29T14:48:00.000Z`. Required.',
+		},
+		end: {
+			...isoDateStringSchema,
+			description: 'The end date as an ISO 8601 date-time string, for example `2023-11-05T14:48:00.000Z`. Required.',
+		},
+		offset: {
+			type: 'string',
+			description:
+				'Number of items to "skip" in the query, i.e. requests return `count` items, skipping the first `offset` items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
+		count: {
+			type: 'string',
+			description:
+				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
+	},
+	required: ['start', 'end'],
+	additionalProperties: false,
+});
 
 const channelsListResponseSchema = ajv.compile<{
 	channels: {
@@ -95,9 +120,56 @@ const channelsListResponseSchema = ajv.compile<{
 API.v1.get(
 	'engagement-dashboard/channels/list',
 	{
+		summary: 'Get Channels Engagement',
+		tags: ['Channels Engagement'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Retrieve all active channels and the number of messages in each channel within a specific period.
+
+Permission required: \`view-engagement-dashboard\` 
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|9.1.0            | Unknown query parameters return \`400\`. Validation error messages changed. |
+|3.1.0            | Added       |`,
+		examples: {
+			query: {
+				start: '2023-10-29T14:48:00.000Z',
+				end: '2023-11-05T14:48:00.000Z',
+				count: 50,
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							channels: [
+								{
+									room: {
+										_id: 'string',
+										name: 'string',
+										ts: 'string',
+										t: 'string',
+										_updatedAt: 'string',
+									},
+									messages: 0,
+									lastWeekMessages: 0,
+									diffFromLastWeek: 0,
+								},
+							],
+							total: 0,
+							offset: 0,
+							count: 0,
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		permissionsRequired: ['view-engagement-dashboard'],
 		license: ['engagement-dashboard'],
+		query: isChannelsListParams,
 		response: {
 			200: channelsListResponseSchema,
 			400: validateBadRequestErrorResponse,
@@ -106,16 +178,6 @@ API.v1.get(
 		},
 	},
 	async function action() {
-		check(
-			this.queryParams,
-			Match.ObjectIncluding({
-				start: Match.Where(isDateISOString),
-				end: Match.Where(isDateISOString),
-				offset: Match.Maybe(String),
-				count: Match.Maybe(String),
-			}),
-		);
-
 		const { start, end } = this.queryParams;
 		const { offset, count } = await getPaginationItems(this.queryParams);
 

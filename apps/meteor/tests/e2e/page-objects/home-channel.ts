@@ -21,6 +21,8 @@ import {
 	EditRoomFlexTab,
 	UserInfoFlexTab,
 	FilesFlexTab,
+	ABACAttributesFlexTab,
+	ABACManageAttributesFlexTab,
 } from './fragments';
 import { SidebarRail } from './fragments/siderail';
 import { RoomToolbar } from './fragments/toolbar';
@@ -56,6 +58,8 @@ export class HomeChannel extends RoutedPage {
 		searchMessages: SearchMessagesFlexTab;
 		threads: ThreadsFlexTab;
 		files: FilesFlexTab;
+		abacAttributes: ABACAttributesFlexTab;
+		abacManageAttributes: ABACManageAttributesFlexTab;
 	};
 
 	readonly roomToolbar: RoomToolbar;
@@ -92,6 +96,8 @@ export class HomeChannel extends RoutedPage {
 			searchMessages: new SearchMessagesFlexTab(page),
 			threads: new ThreadsFlexTab(page),
 			files: new FilesFlexTab(page),
+			abacAttributes: new ABACAttributesFlexTab(page),
+			abacManageAttributes: new ABACManageAttributesFlexTab(page),
 		};
 		this.roomToolbar = new RoomToolbar(page);
 		this.voiceCalls = new VoiceCalls(page);
@@ -114,6 +120,10 @@ export class HomeChannel extends RoutedPage {
 
 	async gotoGroup(name: string): Promise<void> {
 		await this.navigateTo(`/group/${name}`, () => this.content.waitForChannel());
+	}
+
+	async gotoDirect(username: string): Promise<void> {
+		await this.navigateTo(`/direct/${username}`, () => this.content.waitForChannel());
 	}
 
 	/** Opens a DM by username in the embedded layout, which hides the room header. */
@@ -147,18 +157,6 @@ export class HomeChannel extends RoutedPage {
 
 	get btnContextualbarClose(): Locator {
 		return this.page.locator('[data-qa="ContextualbarActionClose"]');
-	}
-
-	getRoomHeaderFavoriteBtn(isEnterprise: boolean): Locator {
-		return isEnterprise ? this.btnCategorySelector : this.roomHeaderFavoriteBtn;
-	}
-
-	private get roomHeaderFavoriteBtn(): Locator {
-		return this.page.getByRole('main').getByRole('button', { name: 'Favorite' });
-	}
-
-	private get btnCategorySelector(): Locator {
-		return this.page.getByRole('main').getByRole('button', { name: 'Move to', exact: true });
 	}
 
 	// TODO: this button should name open room info or something instead of the room name

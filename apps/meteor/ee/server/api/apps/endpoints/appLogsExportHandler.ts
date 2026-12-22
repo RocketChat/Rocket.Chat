@@ -1,13 +1,14 @@
 import type { IUser } from '@rocket.chat/core-typings';
-import { isAppLogsExportProps } from '@rocket.chat/rest-typings';
-import { ajv } from '@rocket.chat/rest-typings/src/v1/Ajv';
-import { parse } from 'cookie';
+import { ajv, isAppLogsExportProps } from '@rocket.chat/rest-typings';
+import { parseCookie } from 'cookie';
 import { json2csv } from 'json-2-csv';
+import * as z from 'zod';
 
+import { APIClass } from '../../../../../server/api/ApiClass';
+import { documentedParameters } from '../../../../../server/api/lib/documentedParameters';
+import type { APIActionContext } from '../../../../../server/api/router';
 import type { AppsRestApi } from '../rest';
 import { makeAppLogsQuery } from './lib/makeAppLogsQuery';
-import { APIClass } from '../../../../../server/api/ApiClass';
-import type { APIActionContext } from '../../../../../server/api/router';
 
 const isErrorResponse = ajv.compile<{
 	success: false;
@@ -27,7 +28,7 @@ const isErrorResponse = ajv.compile<{
 
 class ExportHandlerAPI extends APIClass {
 	public override async authenticatedRoute(routeContext: APIActionContext): Promise<IUser | null> {
-		const { rc_uid, rc_token } = parse(routeContext.request.headers.get('cookie') || '');
+		const { rc_uid, rc_token } = parseCookie(routeContext.request.headers.get('cookie') || '');
 
 		if (rc_uid) {
 			routeContext.request.headers.set('x-user-id', rc_uid);
@@ -50,6 +51,9 @@ export const registerAppLogsExportHandler = ({ api, _manager, _orch }: AppsRestA
 	adhocApi.get(
 		':id/export-logs',
 		{
+			summary: 'Export App Logs',
+			tags: ['Apps'],
+			params: documentedParameters({ id: z.string().describe('ID of the app whose logs are exported.') }),
 			authRequired: true,
 			permissionsRequired: ['manage-apps'],
 			query: isAppLogsExportProps,

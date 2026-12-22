@@ -1,18 +1,17 @@
-import type { ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import { mountNodeHandler } from '@rocket.chat/http-router';
 import { License } from '@rocket.chat/license';
 import bodyParser from 'body-parser';
 import express from 'express';
-import { Meteor } from 'meteor/meteor';
-import { RoutePolicy } from 'meteor/routepolicy';
-import { WebApp } from 'meteor/webapp';
 
+import { httpApp } from '../../../../server/lib/http/httpServer';
+import { SystemLogger } from '../../../../server/lib/logger/system';
+import { getRootUrlPathPrefix } from '../../../../server/lib/rootUrl';
+import { getWorkspaceURL } from '../../../../server/lib/utils/getURL';
 import type { ISAMLAction } from './definition/ISAMLAction';
 import { SAML } from './lib/SAML';
 import { SAMLUtils } from './lib/Utils';
-import { SystemLogger } from '../../../../server/lib/logger/system';
-
-RoutePolicy.declare('/_saml/', 'network');
 
 const samlUrlToObject = function (url: string | undefined): ISAMLAction | null {
 	// req.url will be '/_saml/<action>/<service name>/<credentialToken>'
@@ -43,7 +42,7 @@ const middleware = async function (req: express.Request, res: ServerResponse, ne
 	// Make sure to catch any exceptions because otherwise we'd crash
 	// the runner
 	try {
-		const samlObject = samlUrlToObject(req.originalUrl);
+		const samlObject = samlUrlToObject(req.url);
 		if (!samlObject?.serviceName) {
 			next();
 			return;
@@ -68,7 +67,7 @@ const middleware = async function (req: express.Request, res: ServerResponse, ne
 		SystemLogger.error({ err });
 
 		if (!res.headersSent) {
-			const url = Meteor.absoluteUrl('home');
+			const url = getWorkspaceURL('home');
 			res.writeHead(302, {
 				Location: url,
 			});
@@ -77,21 +76,20 @@ const middleware = async function (req: express.Request, res: ServerResponse, ne
 	}
 };
 
-// eslint-disable-next-line new-cap
-const samlRouter = express.Router().use(
+const samlApp = express();
+samlApp.disable('x-powered-by');
+samlApp.set('query parser', 'simple');
+samlApp.use(
+	(_req, res, next) => (License.hasModule('saml-enterprise') ? next() : res.status(404).end()),
 	bodyParser.json(),
 	express.urlencoded({
 		extended: true,
 		limit: '50mb',
 	}),
 	middleware,
+	(_req, res) => res.status(404).end(),
 );
 
-// Listen to incoming SAML http requests
-// In Meteor 3 connectHandlers is an express app (multi-middleware use), but
-// @types/meteor still types it as connect.Server (1-2 args).
-(WebApp.connectHandlers as unknown as express.Application).use(
-	/^\/_saml/,
-	(req: express.Request, res: express.Response, next: express.NextFunction) =>
-		License.hasModule('saml-enterprise') ? samlRouter(req, res, next) : next(),
-);
+const handle: (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => unknown = samlApp;
+
+mountNodeHandler(httpApp, handle, { prefix: getRootUrlPathPrefix(), paths: ['/_saml'] });

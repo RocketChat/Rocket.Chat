@@ -1,9 +1,9 @@
 import { CheckBox, Box } from '@rocket.chat/fuselage';
 import type * as UiKit from '@rocket.chat/ui-kit';
 
-import OptionLabel from './OptionLabel';
 import { useUiKitState } from '../hooks/useUiKitState';
 import type { BlockProps } from '../utils/BlockProps';
+import OptionLabel from './OptionLabel';
 
 export type CheckboxElementProps = BlockProps<UiKit.CheckboxElement>;
 
@@ -14,7 +14,7 @@ const CheckboxElement = ({ block, context, surfaceRenderer }: CheckboxElementPro
 	return (
 		<Box>
 			{options.map((option: UiKit.Option, index) => {
-				const isChecked = value?.includes(option.value);
+				const isChecked = value?.includes(option.value) ?? false;
 				const id = `${block.actionId}-${option.value}`;
 
 				return (
