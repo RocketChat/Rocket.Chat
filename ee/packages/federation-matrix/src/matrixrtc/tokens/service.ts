@@ -2,6 +2,7 @@ import type { IMatrixRTCMembership } from '@rocket.chat/core-typings';
 import { federationSDK } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 
+import { isFederationDomainAllowed } from '../../allowList';
 import { isMatrixRTCEnabled } from '../config';
 import { MATRIXRTC_ROOM_CALL_SLOT_ID, legacyLiveKitIdentityFor, liveKitRoomAliasFor, sfuGetLiveKitIdentityFor } from '../derive';
 import { issueOpenIdToken } from '../openid';
@@ -120,6 +121,16 @@ function refuseOwnToken({ matrix_server_name: serverName }: OpenIdToken): void {
 	}
 }
 
+/**
+ * Refuses, before asking it about the token, a homeserver this server does not federate with: its requests never reach
+ * the federation API, so neither may its users' tokens reach this SFU.
+ */
+async function requireAllowedHomeserver({ matrix_server_name: serverName }: OpenIdToken): Promise<void> {
+	if (!(await isFederationDomainAllowed(serverName))) {
+		throw new MatrixRTCTokenError(403, 'M_FORBIDDEN', 'Federation from this domain is not allowed.');
+	}
+}
+
 /** Only the room-wide call is run here, so only its SFU room is ever handed out. */
 function requireRoomCall(slotId: string): void {
 	if (slotId !== MATRIXRTC_ROOM_CALL_SLOT_ID) {
@@ -195,6 +206,7 @@ export async function grantServiceToken(body: unknown): Promise<{ url: string; j
 	refuseOwnToken(request.openid_token);
 	requireRoomCall(request.slot_id);
 	await requireJoinedHomeserver(request.room_id, request.openid_token, request.member.claimed_user_id);
+	await requireAllowedHomeserver(request.openid_token);
 	const userId = await verifyOpenIdToken(request.openid_token, request.member.claimed_user_id);
 
 	return grantToJoinedUser(sfu, {
@@ -211,6 +223,7 @@ export async function grantSfuGetToken(body: unknown): Promise<{ url: string; jw
 	const sfu = requireOwnSFU();
 	refuseOwnToken(request.openid_token);
 	await requireJoinedHomeserver(request.room, request.openid_token);
+	await requireAllowedHomeserver(request.openid_token);
 	const userId = await verifyOpenIdToken(request.openid_token);
 
 	return grantToJoinedUser(sfu, {

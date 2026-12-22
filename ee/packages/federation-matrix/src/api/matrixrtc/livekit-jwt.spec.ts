@@ -76,9 +76,9 @@ describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () 
 		jest.clearAllMocks();
 		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
 		setMatrixRTCLiveKitIssuer(issuer);
-		mockSettingsGet.mockResolvedValue(true);
+		mockSettingsGet.mockImplementation(async (key: string) => (key === 'Federation_Service_Allow_List' ? 'rc1, hs1' : true));
 		mockGetConfig.mockImplementation(((key: string) => (key === 'serverName' ? 'rc1' : undefined)) as typeof federationSDK.getConfig);
-		joined('@alice:rc1', '@carol:hs1');
+		joined('@alice:rc1', '@carol:hs1', '@dave:hs2');
 		mockMakeSignedRequest.mockResolvedValue(userInfoAnswer({ sub: '@carol:hs1' }));
 	});
 
@@ -292,6 +292,19 @@ describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () 
 			expect(mockMakeSignedRequest).not.toHaveBeenCalled();
 		});
 
+		it('refuses a member of a homeserver off the allow list, without asking it', async () => {
+			const response = await post('/get_token', {
+				...getTokenRequest,
+				openid_token: { ...openidToken, matrix_server_name: 'hs2' },
+				member: { ...getTokenRequest.member, claimed_user_id: '@dave:hs2' },
+			});
+
+			expect(response.status).toBe(403);
+			expect(await response.json()).toMatchObject({ errcode: 'M_FORBIDDEN' });
+			expect(mockMakeSignedRequest).not.toHaveBeenCalled();
+			expect(issuer.mintToken).not.toHaveBeenCalled();
+		});
+
 		it('refuses a room this server does not federate, without asking anyone', async () => {
 			const response = await post('/get_token', {
 				...getTokenRequest,
@@ -365,6 +378,14 @@ describe('lk-jwt-service compatible token service (/matrixrtc/livekit-jwt)', () 
 
 			expect(response.status).toBe(403);
 			expect(mockMakeSignedRequest).not.toHaveBeenCalled();
+		});
+
+		it('refuses a homeserver off the allow list, without asking it', async () => {
+			const response = await post('/sfu/get', { ...sfuGetRequest, openid_token: { ...openidToken, matrix_server_name: 'hs2' } });
+
+			expect(response.status).toBe(403);
+			expect(mockMakeSignedRequest).not.toHaveBeenCalled();
+			expect(issuer.mintToken).not.toHaveBeenCalled();
 		});
 
 		it('refuses a room this server does not federate, without asking anyone', async () => {

@@ -188,6 +188,10 @@ users get their tokens from `video-conference.callConfig`, never through this en
 one handed to another server's token service, presented back here. `/get_token` also refuses a slot other than
 `m.call#ROOM`, the only call this server runs, whether or not the member announced one.
 
+When `Federation_Service_Allow_List` is set, both also refuse a token from a homeserver not on it (403
+`M_FORBIDDEN`), before asking that homeserver about it: its users reach this SFU no more than its requests reach the
+federation API.
+
 OpenID tokens this server issues last an hour, as Synapse's do. They are kept, by their hash only, in the database,
 so whichever instance another server's token service reaches answers userinfo for them. Refusing them here keeps the token service that
 received one from using it on this server. It can still present it, within the hour, to a third server's token
