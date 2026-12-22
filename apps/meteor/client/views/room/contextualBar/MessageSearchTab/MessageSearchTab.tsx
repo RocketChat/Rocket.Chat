@@ -1,4 +1,4 @@
-import { MessageDivider } from '@rocket.chat/fuselage';
+import { MessageDivider, Throbber } from '@rocket.chat/fuselage';
 import { MessageTypes } from '@rocket.chat/message-types';
 import {
 	ContextualbarClose,
@@ -12,7 +12,7 @@ import {
 	ContextualbarEmptyContent,
 	ContextualbarSkeletonContent,
 } from '@rocket.chat/ui-client';
-import { useRoomToolbox, useUserPreference, useSetting } from '@rocket.chat/ui-contexts';
+import { useE2EESearchActions, useRoomToolbox, useUserPreference } from '@rocket.chat/ui-contexts';
 import { useState, memo, Fragment, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
@@ -23,32 +23,52 @@ import SystemMessage from '../../../../components/message/variants/SystemMessage
 import ResultsLiveRegion from '../../../../components/ResultsLiveRegion';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import { useMessageRowListNavigation } from '../../../../hooks/useMessageRowListNavigation';
-import { useRoomSubscription } from '../../contexts/RoomContext';
+import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
 import { isMessageNewDay } from '../../MessageList/lib/isMessageNewDay';
 import MessageListErrorBoundary from '../../MessageList/MessageListErrorBoundary';
 import MessageListProvider from '../../MessageList/providers/MessageListProvider';
+import LocalMessageSearchResults from './components/LocalMessageSearchResults';
+import LocalSearchIndexRoomPromptWithData from './components/LocalSearchIndexRoomPromptWithData';
+import LocalSearchIndexStatusWithData from './components/LocalSearchIndexStatusWithData';
+import LocalSearchIndexUnavailable from './components/LocalSearchIndexUnavailable';
 import MessageSearchForm from './components/MessageSearchForm';
 import { useMessageSearchProviderQuery } from './hooks/useMessageSearchProviderQuery';
-import { useMessageSearchQuery } from './hooks/useMessageSearchQuery';
+import { useRoomMessageSearch } from './hooks/useRoomMessageSearch';
 
-// TODO: Refactor this component to isolate the data from the visual
 const MessageSearchTab = () => {
 	const { t } = useTranslation();
 	const searchListId = useId();
 	const searchListRef = useMessageRowListNavigation();
 	const formatDate = useFormatDate();
 	const { closeTab } = useRoomToolbox();
-	const pageSize = useSetting('PageSize', 10);
-
-	const [limit, setLimit] = useState(pageSize);
 	const subscription = useRoomSubscription();
 	const showUserAvatar = !!useUserPreference<boolean>('displayAvatars');
+	const { openSettings } = useE2EESearchActions();
+	const room = useRoom();
 
 	const providerQuery = useMessageSearchProviderQuery();
 
 	const [{ searchText, globalSearch }, handleSearch] = useState({ searchText: '', globalSearch: false });
-	const { isSuccess, data: messageSearchData, isPending } = useMessageSearchQuery({ searchText, limit, globalSearch });
-	const itemCount = messageSearchData?.length ?? 0;
+	const {
+		localSearch,
+		roomChosen,
+		localIndex,
+		indexOpen,
+		indexStatus,
+		hits,
+		serverMessages,
+		isServerSearchSuccess,
+		isServerSearchPending,
+		showHitList,
+		showLoading,
+		showNoResults,
+		resultsShown,
+		shouldAnnounceResults,
+		itemCount,
+		loadingMore,
+		loadMore,
+		onEndReached,
+	} = useRoomMessageSearch({ searchText, globalSearch });
 
 	return (
 		<ContextualbarDialog>
@@ -59,27 +79,55 @@ const MessageSearchTab = () => {
 			</ContextualbarHeader>
 			{providerQuery.data && (
 				<ContextualbarSection>
-					<MessageSearchForm provider={providerQuery.data} onSearch={handleSearch} searchListId={searchListId} isSuccess={isSuccess} />
+					<MessageSearchForm
+						provider={providerQuery.data}
+						onSearch={handleSearch}
+						searchListId={searchListId}
+						isSuccess={resultsShown}
+						localSearch={localSearch}
+						localIndexUnavailable={indexStatus === 'unavailable'}
+					/>
 				</ContextualbarSection>
 			)}
 			<ContextualbarContent flush>
-				<ResultsLiveRegion shouldAnnounce={isSuccess} itemCount={itemCount} />
-				{providerQuery.isSuccess && (
+				<ResultsLiveRegion shouldAnnounce={shouldAnnounceResults} itemCount={itemCount} />
+				{providerQuery.isSuccess && localSearch && (
 					<>
-						{searchText && isPending && <ContextualbarSkeletonContent />}
-						{isSuccess && (
+						{roomChosen ? (
+							<LocalSearchIndexStatusWithData index={localIndex} rid={room._id} />
+						) : (
+							<LocalSearchIndexRoomPromptWithData rid={room._id} />
+						)}
+						{!indexOpen && indexStatus !== 'opening' && <LocalSearchIndexUnavailable status={indexStatus} onOpenSettings={openSettings} />}
+						{showLoading && <Throbber />}
+						{showNoResults && <ContextualbarEmptyContent title={t('No_results_found')} />}
+						{showHitList && (
+							<LocalMessageSearchResults
+								id={searchListId}
+								hits={hits}
+								showUserAvatar={showUserAvatar}
+								onEndReached={onEndReached}
+								loadingMore={loadingMore}
+							/>
+						)}
+					</>
+				)}
+				{providerQuery.isSuccess && !localSearch && (
+					<>
+						{searchText && isServerSearchPending && <ContextualbarSkeletonContent />}
+						{isServerSearchSuccess && (
 							<ListViewport id={searchListId} ref={searchListRef}>
-								{messageSearchData.length === 0 && <ContextualbarEmptyContent title={t('No_results_found')} />}
-								{messageSearchData.length > 0 && (
+								{serverMessages.length === 0 && <ContextualbarEmptyContent title={t('No_results_found')} />}
+								{serverMessages.length > 0 && (
 									<MessageListErrorBoundary>
 										<MessageListProvider>
 											<VirtualizedScrollbars>
 												<Virtuoso
-													totalCount={messageSearchData.length}
+													totalCount={serverMessages.length}
 													overscan={25}
-													data={messageSearchData}
+													data={serverMessages}
 													itemContent={(index, message) => {
-														const previous = messageSearchData[index - 1];
+														const previous = serverMessages[index - 1];
 
 														const newDay = isMessageNewDay(message, previous);
 
@@ -110,9 +158,7 @@ const MessageSearchTab = () => {
 															</Fragment>
 														);
 													}}
-													endReached={() => {
-														setLimit((limit) => limit + pageSize);
-													}}
+													endReached={loadMore}
 												/>
 											</VirtualizedScrollbars>
 										</MessageListProvider>

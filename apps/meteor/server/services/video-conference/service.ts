@@ -45,7 +45,15 @@ import {
 import { MATRIXRTC_ROOM_CALL_SLOT_ID } from '@rocket.chat/federation-matrix';
 import { Logger } from '@rocket.chat/logger';
 import type { InsertionModel } from '@rocket.chat/model-typings';
-import { Users, VideoConference as VideoConferenceModel, MatrixRTCMemberships, Rooms, Messages, Subscriptions } from '@rocket.chat/models';
+import {
+	MatrixRTCMemberships,
+	Messages,
+	readSecondaryPreferred,
+	Rooms,
+	Subscriptions,
+	Users,
+	VideoConference as VideoConferenceModel,
+} from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import type { PaginatedResult } from '@rocket.chat/rest-typings';
 import { wrapExceptions } from '@rocket.chat/tools';
@@ -57,8 +65,6 @@ import { conferenceNameFor } from '../../../lib/videoConference/conferenceName';
 import { availabilityErrors, CALL_FACES_SHOWN, EMPTY_CALL_GRACE_MS, shouldRingRecipients } from '../../../lib/videoConference/constants';
 import { canRingConferenceMember, isUnaskedConferenceMember } from '../../../lib/videoConference/memberStatus';
 import { expiredPresenceLeases, INFERRED_LEAVE_REASONS } from '../../../lib/videoConference/presence';
-import { readSecondaryPreferred } from '../../database/readSecondaryPreferred';
-import { db } from '../../database/utils';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import { hasAtLeastOnePermissionAsync } from '../../lib/authorization/hasPermission';
 import { callbacks } from '../../lib/callbacks';
@@ -89,6 +95,8 @@ const FEDERATED_CALL_PROVIDER = 'livekit';
 
 /** Members of other servers are in the call for as long as their memberships count, which their own server renews. */
 const holdsPresenceLease = (member: IVideoConferenceUser): boolean => member.federation?.local !== false;
+
+const FEDERATED_SESSION_CREATE_ATTEMPTS = 3;
 
 const isDuplicateKeyError = (err: unknown): boolean => (err as { code?: unknown } | null)?.code === 11000;
 
@@ -465,7 +473,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 
 	public async getStatistics(): Promise<IStats['videoConf']> {
 		const options = {
-			readPreference: readSecondaryPreferred(db),
+			readPreference: readSecondaryPreferred(),
 		};
 
 		const [videoConferenceStarted, videoConferenceEnded, directCalling, directStarted, directEnded, livechatStarted, livechatEnded] =
@@ -1866,13 +1874,11 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 					await this.releaseBusyForCall(uid);
 				}
 
-				// This server stands in for its members' Matrix clients, so it is the one to tell the other servers.
-				const announced = expired.filter(({ uid }) => call.users.some(({ _id, federation }) => _id === uid && federation?.local));
-				if (announced.length) {
-					const federatedCall = await this.getUnfiltered(call._id);
-					if (federatedCall?.federation) {
-						await Promise.all(announced.map(({ uid }) => this.leaveFederatedSession(federatedCall, uid)));
-					}
+				// This server stands in for its members' Matrix clients, so it is the one to tell the other servers — about
+				// everyone whose lease ran out, since a roster entry can miss an announcement that did go out.
+				const federatedCall = await this.getUnfiltered(call._id);
+				if (federatedCall?.federation) {
+					await Promise.all(expired.map(({ uid }) => this.leaveFederatedSession(federatedCall, uid)));
 				}
 
 				this.notifyVideoConfUpdate(call.rid, call._id);
@@ -2014,28 +2020,29 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 	/**
 	 * Creates a session's conference, or, when another instance created one first, hands over that one instead: the
 	 * database holds one running conference per session. A conference whose ending left it a running status gets the
-	 * ended one, and the creation is tried once more.
+	 * ended one, and the creation is tried again, a few times, since yet another instance can win in between.
 	 */
 	private async createInFederatedSession<T>(
 		session: VideoConferenceFederation,
 		create: () => Promise<T>,
 		adoptRunning: (running: VideoConference) => T,
 	): Promise<T> {
-		try {
-			return await create();
-		} catch (err) {
-			if (!isDuplicateKeyError(err)) {
-				throw err;
+		for (let attempt = 1; ; attempt++) {
+			try {
+				return await create();
+			} catch (err) {
+				if (!isDuplicateKeyError(err) || attempt >= FEDERATED_SESSION_CREATE_ATTEMPTS) {
+					throw err;
+				}
 			}
-		}
 
-		const running = await this.findRunningFederatedCall(session);
-		if (running) {
-			return adoptRunning(running);
-		}
+			const running = await this.findRunningFederatedCall(session);
+			if (running) {
+				return adoptRunning(running);
+			}
 
-		await VideoConferenceModel.setEndedStatusOfEndedByFederationSession(session.mrid, session.slotId);
-		return create();
+			await VideoConferenceModel.setEndedStatusOfEndedByFederationSession(session.mrid, session.slotId);
+		}
 	}
 
 	private readonly federatedSessionTails = new Map<string, Promise<unknown>>();

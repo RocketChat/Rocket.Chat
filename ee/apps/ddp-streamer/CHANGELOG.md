@@ -1,5 +1,16 @@
 # @rocket.chat/ddp-streamer
 
+## 0.4.5
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [c9283c8d95a2fc5bd0730a94c313d77b93053346]:</summary>
+  - @rocket.chat/ddp-server@0.0.3
+  - @rocket.chat/core-typings@9.1.1
+  - @rocket.chat/rest-typings@9.1.1
+
+  </details>
+
 ## 0.4.4
 
 ### Patch Changes

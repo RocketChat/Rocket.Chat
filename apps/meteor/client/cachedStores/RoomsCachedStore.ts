@@ -4,6 +4,7 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
 import { PrivateCachedStore } from '../lib/cachedStores/CachedStore';
 import { Rooms, Subscriptions } from '../stores';
+import { SubscriptionsCachedStore } from './SubscriptionsCachedStore';
 
 class RoomsCachedStore extends PrivateCachedStore<IRoom> {
 	constructor() {
@@ -17,7 +18,7 @@ class RoomsCachedStore extends PrivateCachedStore<IRoom> {
 	private merge(room: IRoom, sub: SubscriptionWithRoom): SubscriptionWithRoom {
 		return {
 			...sub,
-			encrypted: room.encrypted,
+			encrypted: !!room.encrypted,
 			description: room.description,
 			cl: room.cl,
 			topic: room.topic,
@@ -78,10 +79,26 @@ class RoomsCachedStore extends PrivateCachedStore<IRoom> {
 
 			if (!sub) return [];
 
+			this.rewriteWhenEncryptionLearned(room, sub);
 			return this.merge(room, sub);
 		});
 
 		Subscriptions.useStore.getState().storeMany(subscriptionsWithRoom);
+	}
+
+	// A room that turns encrypted after its subscription was saved as plain left the draft on the disk.
+	private rewriteWhenEncryptionLearned(room: IRoom, sub: SubscriptionWithRoom) {
+		if (room.encrypted && sub.encrypted === false) SubscriptionsCachedStore.scheduleSave();
+	}
+
+	private mergeIntoSubscriptions(room: IRoom) {
+		Subscriptions.useStore.getState().update(
+			(record) => record.rid === room._id,
+			(sub) => {
+				this.rewriteWhenEncryptionLearned(room, sub);
+				return this.merge(room, sub);
+			},
+		);
 	}
 
 	protected override async handleRecordEvent(action: 'removed' | 'changed', room: IRoom) {
@@ -89,19 +106,13 @@ class RoomsCachedStore extends PrivateCachedStore<IRoom> {
 
 		if (action === 'removed') return;
 
-		Subscriptions.useStore.getState().update(
-			(record) => record.rid === room._id,
-			(sub) => this.merge(room, sub),
-		);
+		this.mergeIntoSubscriptions(room);
 	}
 
 	protected override handleSyncEvent(action: 'removed' | 'changed', room: IRoom): void {
 		if (action === 'removed') return;
 
-		Subscriptions.useStore.getState().update(
-			(record) => record.rid === room._id,
-			(sub) => this.merge(room, sub),
-		);
+		this.mergeIntoSubscriptions(room);
 	}
 
 	protected override deserializeFromCache(record: unknown) {

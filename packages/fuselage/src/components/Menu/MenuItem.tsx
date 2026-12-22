@@ -20,7 +20,7 @@ type MenuItemProps = {
  * Renders a menu item as an `Item` row, so its content is composed from `Item` parts.
  */
 function MenuItem({ item, state }: MenuItemProps) {
-	const ref = useRef<HTMLLabelElement>(null);
+	const ref = useRef<HTMLDivElement>(null);
 	const { isFocusVisible } = useFocusVisible();
 	const {
 		menuItemProps: { onPointerUp, ...menuItemProps },
@@ -37,7 +37,7 @@ function MenuItem({ item, state }: MenuItemProps) {
 		<Item
 			{...mergeProps(menuItemProps, { onPointerDown: onPointerUp })}
 			ref={ref}
-			is='label'
+			is='div'
 			inset='md'
 			focused={isFocused}
 			focusVisible={isFocused && isFocusVisible}

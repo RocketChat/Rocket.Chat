@@ -14,6 +14,7 @@ import {
 	CallDiagnosticsProvider,
 	CallStateProvider,
 	NoiseSuppressionProvider,
+	ScreenInkProvider,
 	BackgroundEffectProvider,
 	VideoQualityProvider,
 	playJoinChime,
@@ -44,6 +45,7 @@ import { useLiveKitTransport } from './useLiveKitTransport.js';
 import { useNoiseSuppression } from './useNoiseSuppression.js';
 import { useRemoteSFUParticipants } from './useRemoteSFUParticipants.js';
 import { useRemoteSpeakerSync } from './useRemoteSpeakerSync.js';
+import { useScreenInk } from './useScreenInk.js';
 import { useSendResolution } from './useSendResolution.js';
 import { useSpeakingWhileMuted } from './useSpeakingWhileMuted.js';
 import { useVideoQuality } from './useVideoQuality.js';
@@ -302,6 +304,8 @@ export const LiveKitCallProvider = ({
 		},
 	);
 
+	const screenInk = useScreenInk(room, localParticipant, screenEnabled);
+
 	const deviceSelection = useCallDeviceSwitching(room, arrival);
 
 	const { cameraStarting, toggleCamera } = useCameraToggle({
@@ -419,11 +423,13 @@ export const LiveKitCallProvider = ({
 						<NoiseSuppressionProvider value={noiseSuppression}>
 							<BackgroundEffectProvider value={background.selection}>
 								<CallDiagnosticsProvider value={diagnostics ?? null}>
-									{children}
-									<RoomAudioRenderer room={room} />
-									{remoteSFUs.map(({ sfu, room: remoteRoom }) => (
-										<RoomAudioRenderer key={sfu.key} room={remoteRoom} />
-									))}
+									<ScreenInkProvider value={screenInk}>
+										{children}
+										<RoomAudioRenderer room={room} />
+										{remoteSFUs.map(({ sfu, room: remoteRoom }) => (
+											<RoomAudioRenderer key={sfu.key} room={remoteRoom} />
+										))}
+									</ScreenInkProvider>
 								</CallDiagnosticsProvider>
 							</BackgroundEffectProvider>
 						</NoiseSuppressionProvider>

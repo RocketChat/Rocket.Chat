@@ -253,7 +253,9 @@ async function announceClaimed(claim: IMatrixRTCMembership, now: Date): Promise<
 
 	if (!(await MatrixRTCMemberships.setAnnouncedById(_id, deviceId, announcement))) {
 		await announceLeave({ ...claim, ...announcement }, now);
-		throw new Error(`User ${claim.uid} left conference ${claim.callId} while their membership was being announced`);
+		throw new Error(
+			`User ${claim.uid}'s claim on conference ${claim.callId} was withdrawn while it was being announced: they left, or the claim lapsed`,
+		);
 	}
 
 	const { pending: _, ...membership } = claim;

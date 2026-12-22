@@ -1,6 +1,6 @@
 import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { mockModel } from '@rocket.chat/models/testing';
+import { mockDatabase, mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -24,7 +24,6 @@ const modelsMock = {
 const createIndexStub = sinon.stub();
 const databaseUtilsMock = {
 	db: { collection: sinon.stub().returns({ createIndex: createIndexStub }) },
-	client: { db: sinon.stub() },
 };
 const livechatMock = { closeRoom: sinon.stub() };
 const settingsMock = { settings: { get: sinon.stub() } };
@@ -38,7 +37,7 @@ describe('OmnichannelQueueInactivityMonitorClass', () => {
 				Agenda: sinon.stub().returns(AgendaStub),
 			},
 		});
-		mock.module('../../../../server/database/utils', { exports: { default: databaseUtilsMock } });
+		mockDatabase(databaseUtilsMock);
 		mock.module('../../../../server/lib/omnichannel/closeRoom', { exports: { default: livechatMock } });
 		mock.module('../../../../server/settings', { exports: { default: settingsMock } });
 		mock.module('../../../../server/lib/i18n', { exports: { i18n: { t: sinon.stub().returns('Closed automatically') } } });

@@ -125,6 +125,7 @@ export const useCallDataChannel = (
 					});
 					return;
 				}
+				if (msg.type !== 'reaction') return;
 				const reaction = createReaction(sender?.id ?? selfId, msg.emoji, Date.now(), msg.reactionId);
 				setActiveReactions((prev) => [...prev, reaction]);
 			};

@@ -6,8 +6,10 @@ import { useState } from 'react';
 import { action } from 'storybook/actions';
 
 import CallPinScope from '../call/CallPinScope.js';
-import type { CallActions, CallDiagnosticsData, CallSelf, CallState, RemoteParticipantInfo } from '../call/context.js';
-import { CallActionsProvider, CallDiagnosticsProvider, CallStateProvider } from '../call/context.js';
+import type { CallActions, CallDiagnosticsData, CallSelf, CallState, RemoteParticipantInfo, ScreenInk } from '../call/context.js';
+import { CallActionsProvider, CallDiagnosticsProvider, CallStateProvider, ScreenInkProvider } from '../call/context.js';
+import type { InkShape } from '../call/lib/ink.js';
+import { putInkShape } from '../call/lib/ink.js';
 import type { NoiseSuppressionSelection } from '../devices/NoiseSuppressionContext.js';
 import { NoiseSuppressionProvider } from '../devices/NoiseSuppressionContext.js';
 import type { VideoQualitySelection } from '../devices/VideoQualityContext.js';
@@ -164,8 +166,22 @@ export const diagnosticsSample: CallDiagnosticsData = {
 	timestamp: 0,
 };
 
+/** Ink that stays in the story: what the reader draws on their own screen is kept, and sent nowhere. */
+const useStoryScreenInk = (selfId: string, drawn: ScreenInk['shapes'] = {}): ScreenInk => {
+	const [shapes, setShapes] = useState(drawn);
+	const change = (own: (shapes: InkShape[]) => InkShape[]) => setShapes((all) => ({ ...all, [selfId]: own(all[selfId] ?? []) }));
+
+	return {
+		shapes,
+		draw: (shape) => change((own) => putInkShape(own, shape)),
+		erase: (shapeId) => change((own) => own.filter(({ id }) => id !== shapeId)),
+		clear: () => change(() => []),
+	};
+};
+
 export type CallFixture = {
 	state?: Parameters<typeof buildCallState>[0];
+	screenInk?: ScreenInk['shapes'];
 	deviceSelection?: Partial<DeviceSelection>;
 	videoQuality?: Partial<VideoQualitySelection>;
 	noiseSuppression?: Partial<NoiseSuppressionSelection>;
@@ -180,6 +196,7 @@ const CallContexts = ({
 	noiseSuppression,
 	backgroundEffect,
 	diagnostics = null,
+	screenInk,
 	children,
 }: CallFixture & { children: ReactNode }) => {
 	// Built on mount, so the call starts when the story does and the timer in a snapshot always reads zero.
@@ -188,6 +205,7 @@ const CallContexts = ({
 	const [devices] = useState(() => buildDeviceSelection(deviceSelection));
 	const [quality] = useState(() => buildVideoQuality(videoQuality));
 	const [noise] = useState(() => buildNoiseSuppression(noiseSuppression));
+	const ink = useStoryScreenInk(callState.self.id, screenInk);
 
 	return (
 		<CallStateProvider value={callState}>
@@ -197,7 +215,9 @@ const CallContexts = ({
 						<NoiseSuppressionProvider value={noise}>
 							<FakeBackgroundEffectProvider {...backgroundEffect}>
 								<CallDiagnosticsProvider value={diagnostics}>
-									<CallPinScope>{children}</CallPinScope>
+									<ScreenInkProvider value={ink}>
+										<CallPinScope>{children}</CallPinScope>
+									</ScreenInkProvider>
 								</CallDiagnosticsProvider>
 							</FakeBackgroundEffectProvider>
 						</NoiseSuppressionProvider>
@@ -220,6 +240,7 @@ export const withCall =
 			noiseSuppression={fixture.noiseSuppression}
 			backgroundEffect={fixture.backgroundEffect}
 			diagnostics={fixture.diagnostics}
+			screenInk={fixture.screenInk}
 		>
 			<Story />
 		</CallContexts>

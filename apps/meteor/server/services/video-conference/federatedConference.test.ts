@@ -424,6 +424,18 @@ describe('VideoConfService: conferences in federated rooms', () => {
 			expect(VideoConferenceModelMock.createGroup.calledTwice).to.be.true;
 		});
 
+		it('joins the conference a third instance started while an ended one was giving the session up', async () => {
+			VideoConferenceModelMock.createGroup.onFirstCall().rejects(duplicateKey());
+			VideoConferenceModelMock.createGroup.onSecondCall().callsFake(losingTheRace);
+			VideoConferenceModelMock.setEndedStatusOfEndedByFederationSession.resolves(true);
+
+			try {
+				await expect(service.start('alice', 'room1', {})).to.eventually.include({ callId: 'other-instance' });
+			} finally {
+				VideoConferenceModelMock.createGroup.resetBehavior();
+			}
+		});
+
 		it('fails a start on any other error, without looking for another conference', async () => {
 			VideoConferenceModelMock.createGroup.rejects(new Error('database down'));
 
@@ -582,6 +594,17 @@ describe('VideoConfService: conferences in federated rooms', () => {
 
 			expect(conference().status).to.not.equal(VideoConferenceStatus.ENDED);
 			FederationMatrixMock.leaveRTCSession.resolves();
+		});
+
+		it('withdraws a member whose lease ran out even when their roster entry never recorded the announcement', async () => {
+			fixture = buildGroupCall([buildMember({ _id: 'alice', lastSeenAt: new Date(NOW.getTime() - PRESENCE_LEASE_MS - 1000) })], {
+				providerName: 'livekit',
+				federation: session,
+			});
+
+			await service.expirePresenceLeases(NOW);
+
+			expect(FederationMatrixMock.leaveRTCSession.calledWith(sinon.match.any, 'alice')).to.be.true;
 		});
 
 		// Bob's membership is on record but not yet on the roster: his sync waits for the sweep's turn in the session.

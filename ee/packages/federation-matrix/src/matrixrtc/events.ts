@@ -40,6 +40,9 @@ export const RAISED_HAND_REACTION_KEY = '🖐️';
 /** A reaction in a call, which Element Call shows over the reacting member's tile. */
 export const CALL_REACTION_EVENT_TYPE = 'io.element.call.reaction';
 
+/** As long as a reaction this server sends may be: one emoji with its modifiers and joiners. */
+const MAX_CALL_REACTION_LENGTH = 32;
+
 /** Beyond this gap between `sender_ts` and `origin_server_ts`, Element Web trusts the server's clock. */
 const SENDER_CLOCK_TOLERANCE_MS = 15_000;
 
@@ -473,7 +476,14 @@ export function parseRaisedHand(event: MatrixRTCPdu): { membershipEventId: strin
 export function parseCallReaction(event: MatrixRTCPdu): { membershipEventId: string; emoji: string } | undefined {
 	const relation = event.content['m.relates_to'];
 	const { emoji } = event.content;
-	if (!isRecord(relation) || relation.rel_type !== 'm.reference' || !isString(relation.event_id) || !isString(emoji) || !emoji.trim()) {
+	if (
+		!isRecord(relation) ||
+		relation.rel_type !== 'm.reference' ||
+		!isString(relation.event_id) ||
+		!isString(emoji) ||
+		!emoji.trim() ||
+		[...emoji].length > MAX_CALL_REACTION_LENGTH
+	) {
 		return undefined;
 	}
 
