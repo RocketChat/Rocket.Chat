@@ -330,7 +330,7 @@ const buildQueryParameters = (options: OpenAPIDocsOptions): OpenAPIParameter[] =
 	if (!collected) {
 		// ponytail: non-object query schemas ($ref, primitives) keep the legacy single-parameter
 		// shape; explode them too if such a schema ever shows up.
-		return [{ name: 'query', in: 'query', required: false, schema }];
+		return [{ name: 'query', in: 'query', required: false, schema, ...describeParameter(schema as { description?: unknown }) }];
 	}
 
 	return Object.entries(collected.properties).map(([name, propertySchema]) => ({

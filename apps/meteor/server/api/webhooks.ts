@@ -16,6 +16,7 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import _ from 'underscore';
+import * as z from 'zod';
 
 import { isPlainObject } from '../../lib/utils/isPlainObject';
 import { hasPermissionAsync } from '../lib/authorization/hasPermission';
@@ -33,6 +34,7 @@ import { API, defaultRateLimiterOptions } from './api';
 import type { ExtractRoutesFromAPI } from './ApiClass';
 import { APIClass, refusalErrorCodes } from './ApiClass';
 import type { FailureResult, ForbiddenResult, InternalError, NotFoundResult, SuccessResult, UnavailableResult } from './definition';
+import { documentedParameters } from './lib/documentedParameters';
 import type { RateLimiterOptionsToCheck } from './lib/routeRateLimiters';
 import type { APIActionContext } from './router';
 import { loggerMiddleware } from './v1/middlewares/logger';
@@ -477,7 +479,17 @@ Api.router
 	.use(loggerMiddleware(integrationLogger));
 
 // the token in the path authenticates the request, not the `X-User-Id` and `X-Auth-Token` headers
-const hookOptions = { authRequired: true as const, security: [] };
+const hookOptions = {
+	authRequired: true as const,
+	security: [],
+	params: documentedParameters({
+		integrationId: z.string().describe('The ID of the incoming integration.'),
+		userId: z
+			.string()
+			.describe('Accepted for compatibility; it does not identify the user. Integration scripts receive it in `url_params`.'),
+		token: z.string().describe('The token of the incoming integration. It authenticates the request.'),
+	}),
+};
 const commonErrors = {
 	400: validateBadRequestErrorResponse,
 	401: validateUnauthorizedErrorResponse,
@@ -505,7 +517,10 @@ const executeErrorResponse = ajv.compile<{ success: false; [key: string]: unknow
 	],
 });
 
-const executeQuery = ajvQuery.compile<Record<string, unknown>>({ type: 'object' });
+const executeQuery = ajvQuery.compile<Record<string, unknown>>({
+	type: 'object',
+	description: 'Any query parameters. The integration script receives them in `request.url.query`.',
+});
 
 const executeBody = ajv.compile<unknown>({});
 
