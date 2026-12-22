@@ -113,7 +113,10 @@ describe('LocalStore', () => {
 				const expected = 0o644 & ~process.umask();
 				const actual = stat.mode & 0o777;
 
-				expect(actual).to.equal(expected);
+				if (process.platform !== 'win32') {
+					expect(actual).to.equal(expected);
+				}
+
 				expect(actual & 0o111).to.equal(0);
 			} finally {
 				await fsPromises.rm(filePath, { force: true });
@@ -127,7 +130,10 @@ describe('LocalStore', () => {
 			const expected = 0o744 & ~process.umask();
 			const actual = stat.mode & 0o777;
 
-			expect(actual).to.equal(expected);
+			if (process.platform !== 'win32') {
+				expect(actual).to.equal(expected);
+			}
+
 			expect(actual & 0o100).to.not.equal(0);
 		});
 	});
