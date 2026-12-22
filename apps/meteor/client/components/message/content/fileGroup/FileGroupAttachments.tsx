@@ -5,16 +5,16 @@ import { useLayout } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import FileGroupDocumentItem from './FileGroupDocumentItem';
-import FileGroupFileRow from './FileGroupFileRow';
-import FileGroupMediaTile from './FileGroupMediaTile';
-import { FILE_ROW_LIMIT, getFileGroupItems } from './getFileGroupItems';
-import { useDownloadAttachments } from './hooks/useDownloadAttachments';
 import { useCollapse } from '../../hooks/useCollapse';
 import { useMessageListNormalizer } from '../../list/MessageListContext';
 import { useLoadImage } from '../attachments/file/hooks/useLoadImage';
 import Load from '../attachments/structure/image/Load';
 import CollapsibleContent from '../collapsible/CollapsibleContent';
+import FileGroupDocumentItem from './FileGroupDocumentItem';
+import FileGroupFileRow from './FileGroupFileRow';
+import FileGroupMediaTile from './FileGroupMediaTile';
+import { FILE_ROW_LIMIT, getFileGroupItems } from './getFileGroupItems';
+import { useDownloadAttachments } from './hooks/useDownloadAttachments';
 
 const itemKey = ({ message, attachmentIndex }: { message: IMessage; attachmentIndex: number }) => `${message._id}-${attachmentIndex}`;
 
@@ -86,9 +86,7 @@ const FileGroupAttachments = ({ messages }: { messages: IMessage[] }) => {
 			)}
 			<MessageMediaMeta
 				icon={count === images.length ? 'image' : undefined}
-				action={
-					downloadable.length > 0 && <LinkButton onPress={() => downloadAttachments(downloadable)}>{t('Download_all')}</LinkButton>
-				}
+				action={downloadable.length > 0 && <LinkButton onPress={() => downloadAttachments(downloadable)}>{t('Download_all')}</LinkButton>}
 			>
 				{t('Files_count', { count })}
 				<CollapsibleContent collapsed={collapsed} onClick={toggleCollapsed} />

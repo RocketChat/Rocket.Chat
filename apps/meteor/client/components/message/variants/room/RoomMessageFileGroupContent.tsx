@@ -3,16 +3,16 @@ import { isE2EEMessage } from '@rocket.chat/core-typings';
 import { useUserId } from '@rocket.chat/ui-contexts';
 import { memo, useContext, useMemo } from 'react';
 
-import MessageContentBody from '../../MessageContentBody';
-import ReadReceiptIndicator from '../../ReadReceiptIndicator';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
-import Reactions from '../../content/Reactions';
 import FileGroupAttachments from '../../content/fileGroup/FileGroupAttachments';
 import { mergeFileGroupReactions } from '../../content/fileGroup/mergeFileGroupReactions';
+import Reactions from '../../content/Reactions';
 import { useToggleReactionMutation } from '../../content/reactions/useToggleReactionMutation';
 import { useNormalizedMessage } from '../../hooks/useNormalizedMessage';
 import { MessageGroupContext } from '../../list/MessageGroupContext';
 import { MessageListContext, useMessageListIsBroadcast, useMessageListReadReceipts } from '../../list/MessageListContext';
+import MessageContentBody from '../../MessageContentBody';
+import ReadReceiptIndicator from '../../ReadReceiptIndicator';
 
 type RoomMessageFileGroupContentProps = {
 	messages: IMessage[];
