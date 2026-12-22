@@ -23,6 +23,10 @@ const threadBodyFrame = {
 	textOverflow: 'ellipsis',
 	whiteSpace: 'nowrap',
 	color: 'rcx-font-default',
+	fontSize: '0.75rem',
+	lineHeight: '1rem',
+	fontWeight: '400',
+	letterSpacing: 0,
 } as const;
 
 // end of generated

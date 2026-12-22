@@ -11,14 +11,15 @@ const component = (file: string) => join(import.meta.dirname, '../../src/compone
 
 const constant = (name: string, value: Value) => `const ${name} = ${literal(value)} as const;`;
 
+// Every text part is in small text
 const textFrame = (style: Record<string, Value>) => {
-	const frame = webDefaults(style);
+	const frame = webDefaults({ ...style, ...fontScale('c1') });
 	return { ...textFrameDefaults(frame), ...frame };
 };
 
 const truncated = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
-// The preview's column: the place of an `ItemContent`, in small text of the info color
+// The preview's column: the place of an `ItemContent`, in the info color
 const generateThreadMessage = () =>
 	constant(
 		'threadContentFrame',
@@ -31,7 +32,6 @@ const generateThreadMessage = () =>
 			gap: space('x8'),
 			...truncated,
 			color: themed('font-info'),
-			...fontScale('c1'),
 		}),
 	);
 
