@@ -1127,45 +1127,37 @@ describe('[Users]', () => {
 			});
 
 			it('should tell whether a registration secret is the one set for the secret URL', async () => {
-				await request
+				const validRes = await request
 					.post(api('users.checkRegistrationSecret'))
 					.send({ secret: 'valid-secret' })
 					.expect('Content-Type', 'application/json')
-					.expect(200)
-					.expect((res: Response) => {
-						expect(res.body).to.have.property('valid', true);
-					});
+					.expect(200);
+				expect(validRes.body).to.have.property('valid', true);
 
-				await request
+				const invalidRes = await request
 					.post(api('users.checkRegistrationSecret'))
 					.send({ secret: 'invalid-secret' })
 					.expect('Content-Type', 'application/json')
-					.expect(200)
-					.expect((res: Response) => {
-						expect(res.body).to.have.property('valid', false);
-					});
+					.expect(200);
+				expect(invalidRes.body).to.have.property('valid', false);
 			});
 
 			it('should reject a registration secret check without a secret', async () => {
-				await request
+				const res = await request
 					.post(api('users.checkRegistrationSecret'))
 					.send({})
 					.expect('Content-Type', 'application/json')
-					.expect(400)
-					.expect((res: Response) => {
-						expect(res.body).to.have.property('errorType', 'error-invalid-params');
-					});
+					.expect(400);
+				expect(res.body).to.have.property('errorType', 'error-invalid-params');
 			});
 
 			it('should reject an empty registration secret', async () => {
-				await request
+				const res = await request
 					.post(api('users.checkRegistrationSecret'))
 					.send({ secret: '' })
 					.expect('Content-Type', 'application/json')
-					.expect(400)
-					.expect((res: Response) => {
-						expect(res.body).to.have.property('errorType', 'error-invalid-params');
-					});
+					.expect(400);
+				expect(res.body).to.have.property('errorType', 'error-invalid-params');
 			});
 
 			it('should reject registration without a secret when registration is limited to a secret URL', async () => {
