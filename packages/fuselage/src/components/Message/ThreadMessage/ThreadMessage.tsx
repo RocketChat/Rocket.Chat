@@ -23,15 +23,10 @@ const threadContentFrame = {
 	textOverflow: 'ellipsis',
 	whiteSpace: 'nowrap',
 	color: 'rcx-font-info',
-	fontSize: '0.75rem',
-	lineHeight: '1rem',
-	fontWeight: '400',
-	letterSpacing: 0,
 } as const;
 
 // end of generated
 
-// @ts-expect-error -- its children inherit this font, on the web only
 const ThreadContentFrame = styled(View, { ...threadContentFrame });
 
 /**

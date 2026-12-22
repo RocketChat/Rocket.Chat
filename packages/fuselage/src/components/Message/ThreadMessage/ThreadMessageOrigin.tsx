@@ -22,6 +22,10 @@ const threadOriginFrame = {
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
 	whiteSpace: 'nowrap',
+	fontSize: '0.75rem',
+	lineHeight: '1rem',
+	fontWeight: '400',
+	letterSpacing: 0,
 } as const;
 const threadOriginSystem = {
 	color: 'rcx-font-default',
