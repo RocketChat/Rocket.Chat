@@ -74,6 +74,7 @@ jest.mock('@rocket.chat/ui-conference/window', () => ({
 	BackgroundEffectProvider: ({ children }: { children: ReactNode }) => children,
 	CameraWithoutEffectModal: () => null,
 	CallDiagnosticsProvider: ({ children }: { children: ReactNode }) => children,
+	ScreenInkProvider: ({ children }: { children: ReactNode }) => children,
 	playJoinChime: jest.fn(),
 	playMutedReminder: jest.fn(),
 	useUpdateCallPreferences: () => jest.fn(),
@@ -87,6 +88,7 @@ jest.mock('./useCallDataChannel', () => ({
 	useCallDataChannel: () => ({ raisedHands: [], localHandRaised: false, activeReactions: [] }),
 }));
 jest.mock('./useCallDiagnostics', () => ({ useCallDiagnostics: () => null }));
+jest.mock('./useScreenInk', () => ({ useScreenInk: () => ({ shapes: {} }) }));
 jest.mock('./useSendResolution', () => ({ useSendResolution: () => undefined }));
 jest.mock('./useSpeakingWhileMuted', () => ({ useSpeakingWhileMuted: () => false }));
 jest.mock('./useVideoQuality', () => ({ useVideoQuality: () => ({}) }));

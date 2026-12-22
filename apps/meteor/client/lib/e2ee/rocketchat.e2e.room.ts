@@ -31,6 +31,27 @@ import { e2e } from './rocketchat.e2e';
 
 const log = createLogger('E2E:Room');
 
+const isPlainObject = (value: unknown): boolean => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+// The sender controls the decrypted payload, so only the fields the client encrypts, with the expected shape, may reach the record.
+const CONTENT_FIELDS = {
+	message: {
+		msg: (value) => typeof value === 'string',
+		attachments: Array.isArray,
+		files: Array.isArray,
+		file: isPlainObject,
+	},
+	upload: {
+		type: (value) => typeof value === 'string',
+		typeGroup: (value) => typeof value === 'string',
+		name: (value) => typeof value === 'string',
+		encryption: isPlainObject,
+		hashes: isPlainObject,
+	},
+} satisfies Record<string, Record<string, (value: unknown) => boolean>>;
+
+type ContentKind = keyof typeof CONTENT_FIELDS;
+
 const KEY_ID = Symbol('keyID');
 const PAUSED = Symbol('PAUSED');
 
@@ -97,6 +118,8 @@ export class E2ERoom extends Emitter {
 
 	sessionKeyExported: Aes.Jwk | undefined;
 
+	private oldRoomKeysLoaded: Promise<void> = Promise.resolve();
+
 	constructor(userId: string, room: IRoom) {
 		super();
 
@@ -106,13 +129,19 @@ export class E2ERoom extends Emitter {
 		this.roomKeyId = room.e2eKeyId;
 
 		this.once('READY', async () => {
-			await this.decryptOldRoomKeys();
+			this.oldRoomKeysLoaded = this.decryptOldRoomKeys();
+			await this.oldRoomKeysLoaded;
 			return this.decryptPendingMessages();
 		});
 		this.once('READY', () => this.decryptSubscription());
 		this.on('STATE_CHANGED', () => this.handshake());
 
 		this.setState('NOT_STARTED');
+	}
+
+	/** Resolves when the old room keys, which the first `READY` loads, are in memory. */
+	whenOldRoomKeysLoaded(): Promise<void> {
+		return this.oldRoomKeysLoaded;
 	}
 
 	hasSessionKey() {
@@ -228,14 +257,22 @@ export class E2ERoom extends Emitter {
 			return;
 		}
 
+		// A room that is not open has no message stream: its last message is how a new message reaches the search index.
+		const indexDecrypted = e2e.bindSearchIndex();
 		const message = await this.decryptMessage(lastMessage);
+		indexDecrypted(message);
 
 		if (message.msg !== subscription.lastMessage?.msg) {
 			span.info('decryptSubscriptions updating lastMessage');
-			Subscriptions.state.store({
-				...subscription,
-				lastMessage: message,
-			});
+			Subscriptions.state.update(
+				(record) => record.rid === this.roomId,
+				(record) =>
+					record.lastMessage?._id === lastMessage._id &&
+					record.lastMessage.msg === lastMessage.msg &&
+					record.lastMessage.content?.ciphertext === lastMessage.content?.ciphertext
+						? { ...record, lastMessage: message }
+						: record,
+			);
 		}
 
 		span.info('decryptSubscriptions Done');
@@ -695,7 +732,7 @@ export class E2ERoom extends Emitter {
 	}
 
 	async decryptContent<T extends EncryptedMessageContent>(data: T) {
-		const content = await this.decrypt(data.content);
+		const content = await this.decrypt(data.content, 'upload');
 		Object.assign(data, content);
 		return data;
 	}
@@ -766,10 +803,15 @@ export class E2ERoom extends Emitter {
 			...message,
 			msg: typeof data.msg === 'string' ? data.msg : message.msg,
 			e2e: 'done' as const,
+			...(data.decryptFailed && { decryptFailed: true as const }),
 		};
 	}
 
-	async decrypt(message: string | EncryptedContent): Promise<Pick<Partial<IMessage>, 'attachments' | 'files' | 'file' | 'msg'>> {
+	/** `decryptFailed` is set when the key is missing or wrong: `msg` is then the placeholder text, not the message. */
+	async decrypt(
+		message: string | EncryptedContent,
+		kind: ContentKind = 'message',
+	): Promise<Record<string, unknown> & Pick<Partial<IMessage>, 'attachments' | 'files' | 'file' | 'msg'> & { decryptFailed?: true }> {
 		const span = log.span('decrypt').set('rid', this.roomId);
 		const payload = decodeEncryptedContent(message);
 		span.set('payload', payload);
@@ -779,7 +821,7 @@ export class E2ERoom extends Emitter {
 
 		if (!key) {
 			span.error('No decryption key found.');
-			return { msg: t('E2E_indecipherable') };
+			return { msg: t('E2E_indecipherable'), decryptFailed: true };
 		}
 		span.set('algorithm', key.algorithm.name);
 		span.set('extractable', key.extractable);
@@ -787,26 +829,28 @@ export class E2ERoom extends Emitter {
 		span.set('usages', key.usages.toString());
 		try {
 			const result = await Aes.decrypt(key, { iv, ciphertext });
-			const ret: unknown = EJSON.parse(result);
-			if (typeof ret !== 'object' || ret === null) {
+			const parsed: unknown = EJSON.parse(result);
+			if (typeof parsed !== 'object' || parsed === null) {
 				span.error('Decrypted message is not an object');
-				return { msg: t('E2E_indecipherable') };
+				return { msg: t('E2E_indecipherable'), decryptFailed: true };
 			}
 
-			if ('text' in ret && typeof ret.text === 'string' && !('msg' in ret)) {
-				const { text, ...rest } = ret;
-				return { msg: text, ...rest };
+			const payload: Record<string, unknown> = { ...parsed };
+			if (kind === 'message' && typeof payload.text === 'string' && !('msg' in payload)) {
+				payload.msg = payload.text;
 			}
 
-			if ('msg' in ret && typeof ret.msg === 'string') {
-				const { msg, ...rest } = ret;
-				return { msg, ...rest };
+			const content: Record<string, unknown> = {};
+			for (const [field, isValid] of Object.entries<(value: unknown) => boolean>(CONTENT_FIELDS[kind])) {
+				if (isValid(payload[field])) {
+					content[field] = payload[field];
+				}
 			}
 
-			return { ...ret };
+			return content;
 		} catch (error) {
 			span.set('error', error).error('Error decrypting message');
-			return { msg: t('E2E_Key_Error') };
+			return { msg: t('E2E_Key_Error'), decryptFailed: true };
 		}
 	}
 

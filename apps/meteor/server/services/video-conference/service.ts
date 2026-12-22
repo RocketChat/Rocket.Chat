@@ -45,7 +45,15 @@ import {
 import { MATRIXRTC_ROOM_CALL_SLOT_ID } from '@rocket.chat/federation-matrix';
 import { Logger } from '@rocket.chat/logger';
 import type { InsertionModel } from '@rocket.chat/model-typings';
-import { Users, VideoConference as VideoConferenceModel, MatrixRTCMemberships, Rooms, Messages, Subscriptions } from '@rocket.chat/models';
+import {
+	MatrixRTCMemberships,
+	Messages,
+	readSecondaryPreferred,
+	Rooms,
+	Subscriptions,
+	Users,
+	VideoConference as VideoConferenceModel,
+} from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import type { PaginatedResult } from '@rocket.chat/rest-typings';
 import { wrapExceptions } from '@rocket.chat/tools';
@@ -57,8 +65,6 @@ import { conferenceNameFor } from '../../../lib/videoConference/conferenceName';
 import { availabilityErrors, CALL_FACES_SHOWN, EMPTY_CALL_GRACE_MS, shouldRingRecipients } from '../../../lib/videoConference/constants';
 import { canRingConferenceMember, isUnaskedConferenceMember } from '../../../lib/videoConference/memberStatus';
 import { expiredPresenceLeases, INFERRED_LEAVE_REASONS } from '../../../lib/videoConference/presence';
-import { readSecondaryPreferred } from '../../database/readSecondaryPreferred';
-import { db } from '../../database/utils';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import { hasAtLeastOnePermissionAsync } from '../../lib/authorization/hasPermission';
 import { callbacks } from '../../lib/callbacks';
@@ -465,7 +471,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 
 	public async getStatistics(): Promise<IStats['videoConf']> {
 		const options = {
-			readPreference: readSecondaryPreferred(db),
+			readPreference: readSecondaryPreferred(),
 		};
 
 		const [videoConferenceStarted, videoConferenceEnded, directCalling, directStarted, directEnded, livechatStarted, livechatEnded] =

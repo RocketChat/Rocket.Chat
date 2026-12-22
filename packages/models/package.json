@@ -21,6 +21,8 @@
 	},
 	"dependencies": {
 		"@rocket.chat/core-typings": "workspace:^",
+		"@rocket.chat/emitter": "workspace:~",
+		"@rocket.chat/logger": "workspace:^",
 		"@rocket.chat/model-typings": "workspace:~",
 		"@rocket.chat/random": "workspace:^",
 		"@rocket.chat/rest-typings": "workspace:^",
@@ -28,6 +30,7 @@
 		"@rocket.chat/tools": "workspace:~",
 		"@rocket.chat/tracing": "workspace:^",
 		"date-fns": "~4.1.0",
+		"mongodb": "6.16.0",
 		"node-rsa": "^1.1.1"
 	},
 	"devDependencies": {

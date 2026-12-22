@@ -1,6 +1,6 @@
 import { hashPassword } from '@rocket.chat/account-utils';
 import { Apps, AppEvents } from '@rocket.chat/apps';
-import { ClientSafeError } from '@rocket.chat/core-services';
+import { ClientSafeError, Presence } from '@rocket.chat/core-services';
 import type { IUserPhoneNumber, UserStatus, IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 import type { UpdateFilter } from 'mongodb';
@@ -17,7 +17,6 @@ import { validateUserEditing } from '../../lib/users/saveUser';
 import { saveUserIdentity } from '../../lib/users/saveUserIdentity';
 import { settings as rcSettings } from '../../settings';
 import { setEmailFunction } from './setEmail';
-import { setUserStatusMethod } from './setUserStatus';
 
 const MAX_BIO_LENGTH = 260;
 const MAX_NICKNAME_LENGTH = 120;
@@ -155,7 +154,7 @@ async function saveUserProfile(
 	}
 
 	if (settings.statusType || settings.statusText != null) {
-		await setUserStatusMethod(user, settings.statusType as UserStatus, settings.statusText);
+		await Presence.setOwnStatus(user._id, settings.statusType as UserStatus, settings.statusText);
 	}
 
 	await saveUserBio(user, settings.bio);

@@ -1,5 +1,26 @@
 # @rocket.chat/meteor
 
+## 9.1.1
+
+### Patch Changes
+
+- Bump @rocket.chat/meteor version.
+
+- Bump @rocket.chat/meteor version.
+
+- ([#44591](https://github.com/RocketChat/Rocket.Chat/pull/44591) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes desktop app users who stayed away while active after a reconnection, by letting the desktop app report their current idle state instead of repeating the last one
+
+- ([#44600](https://github.com/RocketChat/Rocket.Chat/pull/44600) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes resetting a password or verifying an email failing with "Invalid login attempt"
+
+- ([#44592](https://github.com/RocketChat/Rocket.Chat/pull/44592) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes users who stayed offline while their connection was still open, after the server lost the record of that connection
+
+- <details><summary>Updated dependencies [c9283c8d95a2fc5bd0730a94c313d77b93053346]:</summary>
+  - @rocket.chat/ddp-server@0.0.3
+  - @rocket.chat/core-typings@9.1.1
+  - @rocket.chat/rest-typings@9.1.1
+
+  </details>
+
 ## 9.1.0
 
 ### Minor Changes

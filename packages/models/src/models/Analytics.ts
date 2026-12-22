@@ -3,13 +3,13 @@ import type { IAnalyticsModel, IChannelsWithNumberOfMessagesBetweenDate } from '
 import { Random } from '@rocket.chat/random';
 import type { AggregationCursor, Db, IndexDescription, FindOptions, UpdateResult, Document, Collection } from 'mongodb';
 
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { readSecondaryPreferred } from '../database/database';
 import { BaseRaw } from './BaseRaw';
 
 export class AnalyticsRaw extends BaseRaw<IAnalytics> implements IAnalyticsModel {
 	constructor(db: Db) {
 		super(db, 'analytics', undefined, {
-			collection: { readPreference: readSecondaryPreferred(db) },
+			collection: { readPreference: readSecondaryPreferred() },
 		});
 	}
 
