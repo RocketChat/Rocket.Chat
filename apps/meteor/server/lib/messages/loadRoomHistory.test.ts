@@ -1,6 +1,6 @@
 import { after, before, describe, it, mock } from 'node:test';
 
-import { mockModel } from '@rocket.chat/models/testing';
+import { fakeCursor, mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -8,9 +8,7 @@ const findBefore = sinon.stub();
 
 let loadRoomHistory: any;
 
-const pageOf = (...timestamps: number[]) => ({
-	toArray: async () => timestamps.map((ts, i) => ({ _id: `m${i}`, rid: 'room', ts: new Date(ts) })),
-});
+const pageOf = (...timestamps: number[]) => fakeCursor(timestamps.map((ts, i) => ({ _id: `m${i}`, rid: 'room', ts: new Date(ts) })));
 
 describe('loadRoomHistory', () => {
 	before(async () => {

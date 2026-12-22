@@ -3,7 +3,7 @@ import { after, before, beforeEach, describe, it, mock } from 'node:test';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IRoomService } from '@rocket.chat/core-services';
 import type { ISubscription, IUser } from '@rocket.chat/core-typings';
-import { mockModel } from '@rocket.chat/models/testing';
+import { fakeCursor, mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -67,8 +67,6 @@ const roleMethods = {
 };
 
 let RoomService: typeof import('./service').RoomService;
-
-const cursorOf = <T>(docs: T[]) => ({ toArray: async () => docs });
 
 const renamedTo = (_id: string, fname: string, name: string) => [{ _id }, { $set: { fname, name } }] as const;
 
@@ -143,7 +141,7 @@ describe('RoomService', () => {
 		const carol = { _id: 'carol-id', name: 'Carol', username: 'carol' };
 
 		beforeEach(() => {
-			Users.findUsersByIds.callsFake((ids: string[]) => cursorOf([alice, bob, carol].filter(({ _id }) => ids.includes(_id))));
+			Users.findUsersByIds.callsFake((ids: string[]) => fakeCursor([alice, bob, carol].filter(({ _id }) => ids.includes(_id))));
 		});
 
 		it('rejects rooms that are not direct messages without touching their subscriptions', async () => {
@@ -155,7 +153,7 @@ describe('RoomService', () => {
 
 		it('names each member subscription after the other members and notifies the update', async () => {
 			Subscriptions.findByRoomId.returns(
-				cursorOf([createDirectMessageSubscription('alice-sub', alice), createDirectMessageSubscription('bob-sub', bob)]),
+				fakeCursor([createDirectMessageSubscription('alice-sub', alice), createDirectMessageSubscription('bob-sub', bob)]),
 			);
 
 			expect(await service.updateDirectMessageRoomName(dm)).to.be.true;
@@ -172,7 +170,7 @@ describe('RoomService', () => {
 
 		it('uses the supplied names instead of loading those users from the database', async () => {
 			Subscriptions.findByRoomId.returns(
-				cursorOf([
+				fakeCursor([
 					createDirectMessageSubscription('alice-sub', alice),
 					createDirectMessageSubscription('bob-sub', bob),
 					createDirectMessageSubscription('carol-sub', carol),
@@ -192,7 +190,7 @@ describe('RoomService', () => {
 
 		it('leaves pending invitations untouched', async () => {
 			Subscriptions.findByRoomId.returns(
-				cursorOf([createDirectMessageSubscription('alice-sub', alice, 'INVITED'), createDirectMessageSubscription('bob-sub', bob)]),
+				fakeCursor([createDirectMessageSubscription('alice-sub', alice, 'INVITED'), createDirectMessageSubscription('bob-sub', bob)]),
 			);
 
 			await service.updateDirectMessageRoomName(dm);
@@ -203,7 +201,7 @@ describe('RoomService', () => {
 
 		it('renames a pending invitation whose id is explicitly ignored', async () => {
 			Subscriptions.findByRoomId.returns(
-				cursorOf([createDirectMessageSubscription('alice-sub', alice, 'INVITED'), createDirectMessageSubscription('bob-sub', bob)]),
+				fakeCursor([createDirectMessageSubscription('alice-sub', alice, 'INVITED'), createDirectMessageSubscription('bob-sub', bob)]),
 			);
 
 			await service.updateDirectMessageRoomName(dm, ['alice-sub']);
