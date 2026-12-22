@@ -30,7 +30,7 @@ import type {
 	WithId,
 } from 'mongodb';
 
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { readSecondaryPreferred } from '../database/database';
 import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {

@@ -54,8 +54,10 @@ export async function registerFederationRoutes(): Promise<void> {
 		const logRequest = nodeHandler(nodeLoggerMiddleware(logger));
 		httpApp.use(`${routes.matrix.base}/*`, logRequest);
 		httpApp.use(`${routes.wellKnown.base}/*`, logRequest);
+		httpApp.use(`${routes.matrixRTC.base}/*`, logRequest);
 		mountRouter(httpApp, routes.matrix);
 		mountRouter(httpApp, routes.wellKnown);
+		mountRouter(httpApp, routes.matrixRTC);
 	} catch (error) {
 		logger.error({ msg: '[Federation] Failed to register routes:', err: error });
 		throw error;

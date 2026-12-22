@@ -72,6 +72,45 @@ export const VideoConferenceLeaveReasonSchema = z.enum(['reported', 'timeout']);
 
 export type VideoConferenceLeaveReason = z.infer<typeof VideoConferenceLeaveReasonSchema>;
 
+/**
+ * Where a member of a federated conference publishes their media. Each homeserver's members publish on that
+ * homeserver's SFU, so this is what tells a client which connection carries whose media.
+ */
+export const VideoConferenceMemberFederationSchema = z
+	.object({
+		/** The member's homeserver, which owns the SFU they publish on. */
+		serverName: z.string().describe("The member's homeserver, which owns the SFU they publish on."),
+		/** Tells that SFU apart from others on the same homeserver: see `getMatrixRTCTransportKey`. */
+		transport: z.string().describe('Tells that SFU apart from others on the same homeserver: see `getMatrixRTCTransportKey`.'),
+		/** The LiveKit identity the member publishes as. */
+		livekitIdentity: z.string().describe('The LiveKit identity the member publishes as.'),
+		/**
+		 * When a member of another server raised their hand, as the room says. Hands of this server's members travel over
+		 * the call itself, so theirs are never here.
+		 */
+		handRaisedAt: TimestampSchema.optional().describe(
+			"When a member of another server raised their hand, as the room says. Hands of this server's members travel over the call itself, so theirs are never here.",
+		),
+		/** A member of this server, publishing on its own SFU. */
+		local: z.boolean().describe('A member of this server, publishing on its own SFU.'),
+	})
+	.describe(
+		"Where a member of a federated conference publishes their media. Each homeserver's members publish on that homeserver's SFU, so this is what tells a client which connection carries whose media.",
+	);
+
+export type VideoConferenceMemberFederation = z.infer<typeof VideoConferenceMemberFederationSchema>;
+
+/** The MatrixRTC session a conference in a federated room mirrors. */
+export const VideoConferenceFederationSchema = z
+	.object({
+		/** The Matrix room the session lives in. */
+		mrid: z.string().describe('The Matrix room the session lives in.'),
+		slotId: z.string(),
+	})
+	.describe('The MatrixRTC session a conference in a federated room mirrors.');
+
+export type VideoConferenceFederation = z.infer<typeof VideoConferenceFederationSchema>;
+
 export const IVideoConferenceUserSchema = IUserSchema.pick({ _id: true, username: true, name: true })
 	.required()
 	.extend({
@@ -98,6 +137,10 @@ export const IVideoConferenceUserSchema = IUserSchema.pick({ _id: true, username
 		lastSeenAt: TimestampSchema.optional().describe('When there was last evidence this member was still in the call.'),
 		/** When they were last rung. Tells a phone ringing now from one rung and ignored. */
 		ringingAt: TimestampSchema.optional().describe('When they were last rung. Tells a phone ringing now from one rung and ignored.'),
+		/** Where the member publishes, in a conference mirroring a MatrixRTC session. */
+		federation: VideoConferenceMemberFederationSchema.optional().describe(
+			'Where the member publishes, in a conference mirroring a MatrixRTC session.',
+		),
 	});
 
 export type IVideoConferenceUser = z.infer<typeof IVideoConferenceUserSchema>;
@@ -159,6 +202,10 @@ export const IVideoConferenceSchema = IRocketChatRecordSchema.extend({
 
 	ringing: z.boolean().optional(),
 	discussionRid: z.string().optional(),
+	/** Present when the conference runs in a federated room, as one MatrixRTC session shared with other homeservers. */
+	federation: VideoConferenceFederationSchema.optional().describe(
+		'Present when the conference runs in a federated room, as one MatrixRTC session shared with other homeservers.',
+	),
 });
 
 export type IVideoConference = z.infer<typeof IVideoConferenceSchema>;

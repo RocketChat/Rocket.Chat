@@ -70,7 +70,7 @@ import type {
 	IUploadService,
 } from './types/IUploadService';
 import type { IUserService } from './types/IUserService';
-import type { IVideoConfService, VideoConferenceJoinOptions } from './types/IVideoConfService';
+import type { AnnouncedRemoteMemberships, IVideoConfService, VideoConferenceJoinOptions } from './types/IVideoConfService';
 import type { IXMPPServerService } from './types/IXMPPServerService';
 
 export type { AppStatusReport } from './types/IAppsEngineService';
@@ -112,7 +112,6 @@ export type {
 export { getInstanceMethods } from './lib/getInstanceMethods';
 export { LocalServiceRegistry, getCallableMethods } from './lib/LocalServiceRegistry';
 export type { LocalHandler } from './lib/LocalServiceRegistry';
-export { getConnection } from './lib/mongo';
 export { ServiceStarter } from './lib/ServiceStarter';
 
 export type { ICreateRoomOptions } from './types/IRoomService';
@@ -159,6 +158,7 @@ export type {
 	IUiKitCoreApp,
 	IUiKitCoreAppService,
 	IVideoConfService,
+	AnnouncedRemoteMemberships,
 	NPSCreatePayload,
 	NPSVotePayload,
 	ResizeResult,

@@ -9,7 +9,7 @@ const settingsGet = sinon.stub();
 const hashPassword = sinon.stub();
 const triggerEvent = sinon.stub();
 const setEmailFunction = sinon.stub();
-const setUserStatusMethod = sinon.stub();
+const setOwnStatus = sinon.stub();
 const getUserInfo = sinon.stub();
 const twoFactorCall = sinon.stub();
 const passwordPolicyValidate = sinon.stub();
@@ -32,9 +32,8 @@ describe('executeSaveUserProfile', () => {
 		mock.module('@rocket.chat/apps', {
 			exports: { Apps: { self: { triggerEvent } }, AppEvents: { IPostUserUpdated: 'IPostUserUpdated' } },
 		});
-		mock.module('@rocket.chat/core-services', { exports: { ClientSafeError } });
+		mock.module('@rocket.chat/core-services', { exports: { ClientSafeError, Presence: { setOwnStatus } } });
 		mock.module('./setEmail', { exports: { setEmailFunction } });
-		mock.module('./setUserStatus', { exports: { setUserStatusMethod } });
 		mock.module('../../api/lib/getUserInfo', { exports: { getUserInfo } });
 		mock.module('../../lib/2fa/twoFactorRequired', {
 			exports: {
@@ -86,7 +85,7 @@ describe('executeSaveUserProfile', () => {
 			hashPassword,
 			triggerEvent,
 			setEmailFunction,
-			setUserStatusMethod,
+			setOwnStatus,
 			getUserInfo,
 			twoFactorCall,
 			passwordPolicyValidate,
@@ -213,19 +212,19 @@ describe('executeSaveUserProfile', () => {
 		it('sets the status type and text', async () => {
 			await executeSaveUserProfile.call(context, user, { statusType: 'away', statusText: 'lunch' });
 
-			expect(setUserStatusMethod.calledOnceWith(user, 'away', 'lunch')).to.be.true;
+			expect(setOwnStatus.calledOnceWith(user._id, 'away', 'lunch')).to.be.true;
 		});
 
 		it('sets an empty status text without a type', async () => {
 			await executeSaveUserProfile.call(context, user, { statusText: '' });
 
-			expect(setUserStatusMethod.calledOnceWith(user, undefined, '')).to.be.true;
+			expect(setOwnStatus.calledOnceWith(user._id, undefined, '')).to.be.true;
 		});
 
 		it('leaves the status alone when neither type nor text is given', async () => {
 			await executeSaveUserProfile.call(context, user, {});
 
-			expect(setUserStatusMethod.called).to.be.false;
+			expect(setOwnStatus.called).to.be.false;
 		});
 	});
 
@@ -456,7 +455,7 @@ describe('executeSaveUserProfile', () => {
 
 		sinon.assert.callOrder(
 			saveUserIdentity,
-			setUserStatusMethod,
+			setOwnStatus,
 			Users.setBio,
 			Users.setNickname,
 			Users.setPhones,

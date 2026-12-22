@@ -165,9 +165,9 @@ Some client writes need a server-side reaction, such as forwarding typing to fed
 `NotificationsModule` publishes these as domain events with `emitToOne()`, from whichever
 process received the write, and the consumer subscribes with `onEvent()`:
 
-| client write                        | event                | consumer           |
-| ----------------------------------- | -------------------- | ------------------ |
-| `notify-room` `<rid>/user-activity` | `room.user-activity` | `FederationMatrix` |
+| client write                        | event                | consumers                               |
+| ----------------------------------- | -------------------- | --------------------------------------- |
+| `notify-room` `<rid>/user-activity` | `room.user-activity` | `FederationMatrix`, `XMPPServerService` |
 
 Use `emitToOne()`, not `broadcast()`: a broadcast reaches every instance of the consumer, so a
 multi-instance deployment would react once per instance. Never listen on the stream itself

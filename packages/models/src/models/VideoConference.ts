@@ -7,9 +7,16 @@ import type {
 	RocketChatRecordDeleted,
 	IVoIPVideoConference,
 	VideoConferenceLeaveReason,
+	VideoConferenceMemberFederation,
 } from '@rocket.chat/core-typings';
 import { VideoConferenceStatus } from '@rocket.chat/core-typings';
-import type { FindPaginated, InsertionModel, IVideoConferenceModel } from '@rocket.chat/model-typings';
+import type {
+	FindPaginated,
+	InsertionModel,
+	IVideoConferenceModel,
+	DocumentWithProjection,
+	FindOptionsWithProjection,
+} from '@rocket.chat/model-typings';
 import type {
 	FindCursor,
 	UpdateOptions,
@@ -19,6 +26,7 @@ import type {
 	Collection,
 	Db,
 	CountDocumentsOptions,
+	Document,
 } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
@@ -41,6 +49,15 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 				key: { status: 1, createdAt: -1 },
 				unique: false,
 				partialFilterExpression: { status: { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] } },
+			},
+			// One running conference per federated session, whichever instance creates it.
+			{
+				key: { 'federation.mrid': 1, 'federation.slotId': 1 },
+				unique: true,
+				partialFilterExpression: {
+					'status': { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] },
+					'federation.mrid': { $exists: true },
+				},
 			},
 		];
 	}
@@ -256,21 +273,64 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 		);
 	}
 
-	/** Marks an existing member as being in the call, mutating their entry in place. */
-	public async setUserJoinedById(callId: string, uid: IUser['_id'], joinedAt = new Date()): Promise<void> {
-		await this.updateOne(
-			{ _id: callId },
+	/**
+	 * Marks an existing member as being in the call, mutating their entry in place. A member of another server arrives
+	 * with where they publish, so they are never on the roster as present without it.
+	 */
+	public async setUserJoinedById(
+		callId: string,
+		uid: IUser['_id'],
+		joinedAt = new Date(),
+		federation?: VideoConferenceMemberFederation,
+	): Promise<void> {
+		await this.updateOne({ _id: callId }, this.joinUpdateFor(joinedAt, federation), { arrayFilters: [{ 'user._id': uid }] });
+	}
+
+	public async setUserJoinedInOngoingCallById(
+		callId: string,
+		uid: IUser['_id'],
+		joinedAt = new Date(),
+		federation?: VideoConferenceMemberFederation,
+	): Promise<boolean> {
+		const { matchedCount } = await this.updateOne({ _id: callId, endedAt: { $exists: false } }, this.joinUpdateFor(joinedAt, federation), {
+			arrayFilters: [{ 'user._id': uid }],
+		});
+		return matchedCount > 0;
+	}
+
+	public async setEndedIfEmptyById(callId: string, endedAt = new Date(), leftBefore?: Date): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne(
 			{
-				// Joining is the first renewal of the member's presence lease: it is the strongest evidence there
-				// is that they are in the call, and stamping it here saves a second write to say so.
-				$set: { 'users.$[user].joined': true, 'users.$[user].joinedAt': joinedAt, 'users.$[user].lastSeenAt': joinedAt },
-				// Rejoining makes an earlier departure meaningless: leaving it behind would report the member as
-				// gone while they are on the call, and could end the call under them.  Clearing ringingAt stops
-				// the caller's ringback tone — the person answered.
-				$unset: { 'users.$[user].leftAt': 1, 'users.$[user].leftReason': 1, 'users.$[user].ringingAt': 1 },
+				_id: callId,
+				endedAt: { $exists: false },
+				users: {
+					$not: {
+						$elemMatch: {
+							$or: [{ joined: { $ne: false }, leftAt: null }, ...(leftBefore ? [{ leftAt: { $gt: leftBefore } }] : [])],
+						},
+					},
+				},
 			},
-			{ arrayFilters: [{ 'user._id': uid }] },
+			{ $set: { endedAt, status: VideoConferenceStatus.ENDED } },
 		);
+		return modifiedCount > 0;
+	}
+
+	private joinUpdateFor(joinedAt: Date, federation?: VideoConferenceMemberFederation): UpdateFilter<VideoConference> {
+		return {
+			// Joining is the first renewal of the member's presence lease: it is the strongest evidence there
+			// is that they are in the call, and stamping it here saves a second write to say so.
+			$set: {
+				'users.$[user].joined': true,
+				'users.$[user].joinedAt': joinedAt,
+				'users.$[user].lastSeenAt': joinedAt,
+				...(federation && { 'users.$[user].federation': federation }),
+			},
+			// Rejoining makes an earlier departure meaningless: leaving it behind would report the member as
+			// gone while they are on the call, and could end the call under them.  Clearing ringingAt stops
+			// the caller's ringback tone — the person answered.
+			$unset: { 'users.$[user].leftAt': 1, 'users.$[user].leftReason': 1, 'users.$[user].ringingAt': 1 },
+		};
 	}
 
 	/**
@@ -284,7 +344,7 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 		uid: IUser['_id'],
 		lastSeenAt = new Date(),
 		inferredReasons: VideoConferenceLeaveReason[] = ['timeout'],
-	): Promise<{ revived: boolean; rid: IRoom['_id']; providerName: string } | null> {
+	): Promise<{ revived: boolean; joined: boolean; rid: IRoom['_id']; providerName: string } | null> {
 		const before = await this.findOneAndUpdate(
 			{
 				_id: callId,
@@ -309,6 +369,7 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 		const member = before.users.find(({ _id }) => _id === uid);
 		return {
 			revived: !!member?.leftAt && !!member.leftReason && inferredReasons.includes(member.leftReason),
+			joined: member?.joined !== false,
 			rid: before.rid,
 			providerName: before.providerName,
 		};
@@ -324,6 +385,14 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 			{ _id: callId },
 			{ $set: { 'users.$[user].ringingAt': ringingAt } },
 			{ arrayFilters: [{ 'user._id': { $in: uids } }] },
+		);
+	}
+
+	public setMemberFederationById(callId: string, uid: IUser['_id'], federation: VideoConferenceMemberFederation): Promise<UpdateResult> {
+		// Matching only a different entry keeps an identical write from counting as a change.
+		return this.updateOne(
+			{ _id: callId, users: { $elemMatch: { _id: uid, federation: { $ne: federation } } } },
+			{ $set: { 'users.$.federation': federation } },
 		);
 	}
 
@@ -440,6 +509,47 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 				endedAt: { $exists: false },
 			},
 			{ projection: { _id: 1, rid: 1, users: 1, providerName: 1 } },
+		);
+	}
+
+	public findActiveFederated<T extends Document = VideoConference, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>(
+			{
+				'status': { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] },
+				'endedAt': { $exists: false },
+				'federation.mrid': { $exists: true },
+			},
+			options,
+		);
+	}
+
+	public async setEndedStatusOfEndedByFederationSession(mrid: string, slotId: string): Promise<boolean> {
+		const { modifiedCount } = await this.updateMany(
+			{
+				'federation.mrid': mrid,
+				'federation.slotId': slotId,
+				'status': { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] },
+				'endedAt': { $exists: true },
+			},
+			{ $set: { status: VideoConferenceStatus.ENDED } },
+		);
+		return modifiedCount > 0;
+	}
+
+	public findOneActiveByFederationSession<
+		T extends Document = VideoConference,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(mrid: string, slotId: string, options?: O): Promise<DocumentWithProjection<T, O> | null> {
+		return this.findOne<T, O>(
+			{
+				'federation.mrid': mrid,
+				'federation.slotId': slotId,
+				'status': { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] },
+				'endedAt': { $exists: false },
+			},
+			options,
 		);
 	}
 }

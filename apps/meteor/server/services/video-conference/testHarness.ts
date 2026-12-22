@@ -55,12 +55,11 @@ export const commonServiceStubs = {
 			}
 		},
 	},
+	'@rocket.chat/federation-matrix': { MATRIXRTC_ROOM_CALL_SLOT_ID: 'm.call#ROOM' },
 	'@rocket.chat/random': { Random: { id: () => 'randomId' } },
 	'@rocket.chat/tools': { wrapExceptions: (fn: () => unknown) => fn() },
 	'../../../definition/IRoomTypeConfig': { RoomMemberActions: {} },
 	'../../../lib/videoConference/chatAccess': { resolveChatAccessMode: () => undefined },
-	'../../database/readSecondaryPreferred': { readSecondaryPreferred: () => undefined },
-	'../../database/utils': { db: {} },
 	'../../lib/authorization/canAccessRoom': { canAccessRoomIdAsync: async () => true },
 	'../../lib/authorization/hasPermission': { hasAtLeastOnePermissionAsync: async () => true },
 	'../../lib/callbacks': { callbacks: { runAsync: () => undefined, run: () => undefined } },
@@ -120,15 +119,18 @@ export const appManagedCalls = { videoConfTypes: { isCallManagedByApp: () => tru
  * @param broadcast the stub to observe `api.broadcast` through.
  * @param models the `@rocket.chat/models` collections this spec stubs; the rest default to inert. They are registered
  * each time the service is constructed, because the model registry is shared by every spec file in the run.
+ * @param services the `@rocket.chat/core-services` services this spec stubs, beside the inert ones.
  * @param overrides any other module to replace — where a spec is testing something `commonServiceStubs` fakes.
  */
 export const createService = ({
 	broadcast = sinon.stub().resolves(),
 	models = {},
+	services = {},
 	overrides = {},
 }: {
 	broadcast?: sinon.SinonStub;
 	models?: Partial<Record<ModelName, object>>;
+	services?: Record<string, unknown>;
 	overrides?: Record<string, Record<string, unknown>>;
 } = {}) => {
 	const stubs: Record<string, Record<string, unknown>> = {
@@ -142,6 +144,12 @@ export const createService = ({
 			},
 			Message: { saveSystemMessage: sinon.stub().resolves() },
 			Room: { addUserToRoom: sinon.stub().resolves() },
+			FederationMatrix: {
+				joinRTCSession: sinon.stub().resolves(),
+				leaveRTCSession: sinon.stub().resolves(),
+				closeRTCMediaRoom: sinon.stub().resolves(),
+			},
+			...services,
 		},
 		...overrides,
 	};
@@ -157,7 +165,11 @@ export const createService = ({
 		Users: { findOneById: sinon.stub().resolves(null) },
 		Rooms: { findOneById: sinon.stub().resolves(null) },
 		Messages: { setBlocksById: sinon.stub().resolves() },
-		Subscriptions: { findByRoomId: sinon.stub().returns({ toArray: sinon.stub().resolves([]) }) },
+		Subscriptions: {
+			findByRoomId: sinon.stub().returns({ toArray: sinon.stub().resolves([]) }),
+			countByRoomIdAndUserId: sinon.stub().resolves(1),
+		},
+		MatrixRTCMemberships: { findLocalByCallId: sinon.stub().returns({ toArray: sinon.stub().resolves([]) }) },
 		...models,
 	};
 
@@ -168,6 +180,37 @@ export const createService = ({
 		}
 	} as new () => any;
 };
+
+/**
+ * The model's conditional writes, played against a spec's fixture through its own unconditional ones, so what a spec
+ * already observes of a join or an ending stays where it looks.
+ */
+export const conditionalWritesOn = (model: {
+	findOneById: (callId: string) => Promise<VideoConference | null | undefined>;
+	setUserJoinedById?: (...args: any[]) => Promise<unknown>;
+	setDataById?: (...args: any[]) => Promise<unknown>;
+}) => ({
+	setUserJoinedInOngoingCallById: sinon.stub().callsFake(async (callId: string, ...rest: unknown[]) => {
+		const call = await model.findOneById(callId);
+		if (!call || call.endedAt) {
+			return false;
+		}
+		await model.setUserJoinedById?.(callId, ...rest);
+		return true;
+	}),
+	setEndedIfEmptyById: sinon.stub().callsFake(async (callId: string, endedAt = new Date(), leftBefore?: Date) => {
+		const call = await model.findOneById(callId);
+		if (
+			!call ||
+			call.endedAt ||
+			call.users.some(({ joined, leftAt }) => (joined !== false && !leftAt) || (leftBefore && leftAt && leftAt > leftBefore))
+		) {
+			return false;
+		}
+		await model.setDataById?.(callId, { endedAt, status: VideoConferenceStatus.ENDED });
+		return true;
+	}),
+});
 
 /**
  * Bare `sinon.stub()`s live outside sinon's default sandbox, so `sinon.resetHistory()` is a no-op for them —

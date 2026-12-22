@@ -4171,11 +4171,11 @@ __metadata:
 
 "@file-type/xml@patch:@file-type/xml@npm%3A0.4.4#~/.yarn/patches/@file-type-xml-npm-0.4.4-meteor-main.patch":
   version: 0.4.4
-  resolution: "@file-type/xml@patch:@file-type/xml@npm%3A0.4.4#~/.yarn/patches/@file-type-xml-npm-0.4.4-meteor-main.patch::version=0.4.4&hash=5fcc57"
+  resolution: "@file-type/xml@patch:@file-type/xml@npm%3A0.4.4#~/.yarn/patches/@file-type-xml-npm-0.4.4-meteor-main.patch::version=0.4.4&hash=8bf320"
   dependencies:
     sax: "npm:^1.4.1"
     strtok3: "npm:^10.3.4"
-  checksum: 10/730b5c546d9ef09ef7ce787605e939e1de24d78c99e77d2faffa9f02caa704475265f8271e19b5b9ecf60c4acd1b7085e28045adeccf7425674f13994721de50
+  checksum: 10/bc41df7c73e84c011ea836e9f6e21576877c358ece652a50b1c79e22cbb6d4ca563a1670894be84837513933764f8a284fd5c7c72bd26eede7010db3648dae08
   languageName: node
   linkType: hard
 
@@ -11698,7 +11698,9 @@ __metadata:
   resolution: "@rocket.chat/models@workspace:packages/models"
   dependencies:
     "@rocket.chat/core-typings": "workspace:^"
+    "@rocket.chat/emitter": "workspace:~"
     "@rocket.chat/jest-presets": "workspace:~"
+    "@rocket.chat/logger": "workspace:^"
     "@rocket.chat/model-typings": "workspace:~"
     "@rocket.chat/random": "workspace:^"
     "@rocket.chat/rest-typings": "workspace:^"
@@ -11709,6 +11711,7 @@ __metadata:
     "@types/node-rsa": "npm:^1.1.4"
     date-fns: "npm:~4.1.0"
     jest: "npm:~30.5.2"
+    mongodb: "npm:6.16.0"
     node-rsa: "npm:^1.1.1"
     typescript: "npm:~7.0.2"
   languageName: unknown
@@ -12705,6 +12708,7 @@ __metadata:
   dependencies:
     "@livekit/components-react": "npm:2.9.26"
     "@livekit/track-processors": "npm:0.9.0"
+    "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/emitter": "workspace:~"
     "@rocket.chat/fuselage-hooks": "workspace:^"
     "@rocket.chat/jest-presets": "workspace:~"
@@ -12729,6 +12733,7 @@ __metadata:
     react-i18next: "npm:~17.0.21"
     typescript: "npm:~7.0.2"
   peerDependencies:
+    "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/emitter": "workspace:~"
     "@rocket.chat/fuselage-hooks": 0.44.1
     "@rocket.chat/ui-client": "workspace:^"

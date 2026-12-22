@@ -3954,6 +3954,35 @@ describe('[Users]', () => {
 			});
 		});
 
+		describe('custom fields', () => {
+			let customFieldsUser: TestUser<IUser>;
+			let customFieldsUserCredentials: Credentials;
+			let previousCustomFields: Awaited<ReturnType<typeof getSettingValueById>>;
+
+			before(async () => {
+				previousCustomFields = await getSettingValueById('Accounts_CustomFields');
+				await setCustomFields({ customFieldText: { ...customFieldText, required: false } });
+				customFieldsUser = await createUser();
+				customFieldsUserCredentials = await login(customFieldsUser.username, password);
+			});
+
+			after(() => Promise.all([deleteUser(customFieldsUser), updateSetting('Accounts_CustomFields', previousCustomFields)]));
+
+			it('should save the username when none of the custom fields sent is configured', async () => {
+				const username = `basicInfo.customFields${Date.now()}`;
+
+				const res = await request
+					.post(api('users.updateOwnBasicInfo'))
+					.set(customFieldsUserCredentials)
+					.send({ data: { username }, customFields: { customFields: { customFieldText: 'value' } } })
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(res.body).to.have.property('success', true);
+				expect(res.body.user.username).to.be.equal(username);
+			});
+		});
+
 		it('should update the user own phones', async () => {
 			await request
 				.post(api('users.updateOwnBasicInfo'))
