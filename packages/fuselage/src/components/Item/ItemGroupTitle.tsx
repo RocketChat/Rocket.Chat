@@ -1,11 +1,11 @@
-/* oxlint-disable jsx-a11y/heading-has-content -- the children are the consumer's title */
-import { styled, Text } from '@tamagui/core';
 import { useContext, useEffect, useId, useLayoutEffect } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+/* oxlint-disable jsx-a11y/heading-has-content -- the children are the consumer's title */
+import { styled, Text } from '../../primitives';
 import type { WebButtonRef, WebDivRef, WebHeadingRef } from '../../types/WebElementAttributes';
 import type { ItemGroupTitleContract } from './Item.contract';
 import { ItemGroupHeaderContext } from './ItemContext';

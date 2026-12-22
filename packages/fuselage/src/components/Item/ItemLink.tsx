@@ -1,8 +1,7 @@
-import { styled, Text } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import { styled, Text } from '../../primitives';
 import type { WebAnchorAttributes, WebAnchorRef, WebButtonFormAttributes, WebButtonRef } from '../../types/WebElementAttributes';
 import { joinClasses } from './classes';
 import type { ItemLinkContract } from './Item.contract';

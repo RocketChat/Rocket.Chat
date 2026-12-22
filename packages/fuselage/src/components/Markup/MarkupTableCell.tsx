@@ -1,8 +1,8 @@
-import { styled, Text } from '@tamagui/core';
 import { useContext } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
+import { styled, Text } from '../../primitives';
 import type { WebPartAttributes } from '../../types/WebAttributes';
 import type { MarkupTableCellContract } from './Markup.contract';
 import { MarkupTableHeaderContext } from './MarkupContext';

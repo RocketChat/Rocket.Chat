@@ -1,5 +1,4 @@
-import { styled, Text, View } from '@tamagui/core';
-
+import { styled, Text, View } from '../../../primitives';
 import { Icon, type IconProps } from '../../Icon';
 
 export type MessageGenericPreviewIconProps = Omit<IconProps, 'color'> & {

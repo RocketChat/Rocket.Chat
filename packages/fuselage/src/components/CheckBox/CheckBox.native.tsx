@@ -1,8 +1,8 @@
 import nameToCharacterMapping from '@rocket.chat/icons';
-import { styled, Text as TamaguiText, View as TamaguiView } from '@tamagui/core';
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 
+import { styled, Text as TamaguiText, View as TamaguiView } from '../../primitives';
 import type { ChangeEvents } from '../../types/Attributes.contract';
 import type { CheckBoxContract } from './CheckBox.contract';
 import { CheckBoxFakeFrame, checkBoxPalette } from './CheckBox.frames';

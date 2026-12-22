@@ -1,7 +1,6 @@
-import { styled, Text, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, Text, View } from '../../primitives';
 import type { WebDivRef, WebElementProps, WebHrRef } from '../../types/WebElementProps';
 import type { DividerContract } from './Divider.contract';
 

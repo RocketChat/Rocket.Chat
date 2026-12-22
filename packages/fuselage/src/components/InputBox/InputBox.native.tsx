@@ -1,10 +1,11 @@
-import { styled, useTheme, View as TamaguiView } from '@tamagui/core';
+import { useTheme } from '@tamagui/core';
 import { Children, isValidElement, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, Text as RNText, TextInput, View } from 'react-native';
 import type { KeyboardTypeOptions } from 'react-native';
 
 import { mapPressHandlers } from '../../helpers/mapPressHandlers';
+import { styled, View as TamaguiView } from '../../primitives';
 import type { InputBoxContract } from './InputBox.contract';
 
 export type InputBoxProps = InputBoxContract & {

@@ -1,10 +1,10 @@
-import { styled, Text, View } from '@tamagui/core';
 import { useContext, useEffect, useState } from 'react';
 
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
+import { styled, Text, View } from '../../../primitives';
 import type { WebButtonProps } from '../../../types/WebBoundProps';
 import { PressTarget } from '../../PressTarget';
 import type { MessageMediaTileContract } from './MessageMedia.contract';

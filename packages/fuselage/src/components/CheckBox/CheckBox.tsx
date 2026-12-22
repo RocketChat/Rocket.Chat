@@ -1,6 +1,5 @@
-import { styled, Text, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
+import { styled, Text, View } from '../../primitives';
 import type { WebInputProps } from '../../types/WebAttributes';
 import type { CheckBoxContract } from './CheckBox.contract';
 import { useIndeterminate } from './useIndeterminate';

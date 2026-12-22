@@ -1,6 +1,5 @@
-import { styled, Text } from '@tamagui/core';
-
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
+import { styled, Text } from '../../primitives';
 import type { WebFieldAttributes, WebFieldElement, WebInputRef, WebSelectRef, WebTextAreaRef } from '../../types/WebBoundProps';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
 import type { InputValidity } from './useInputValidity';

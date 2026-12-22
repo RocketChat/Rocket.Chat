@@ -1,8 +1,7 @@
-import { styled, Text } from '@tamagui/core';
-
 import { mergeRefs } from '../../helpers/mergeRefs';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import { styled, Text } from '../../primitives';
 import type { WebFullButtonProps } from '../../types/WebBoundProps';
 import { PressTarget } from '../PressTarget';
 import { useElementDisabled } from '../Select/useElementDisabled';

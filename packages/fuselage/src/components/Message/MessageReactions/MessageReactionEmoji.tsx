@@ -1,7 +1,6 @@
-import { styled, Text } from '@tamagui/core';
-
 import { openStyle } from '../../../helpers/openStyle';
 import { pickWebAttributes } from '../../../helpers/pickWebAttributes';
+import { styled, Text } from '../../../primitives';
 import type { WebEverySpanAttribute } from '../../../types/WebBoundProps';
 
 export type MessageReactionEmojiProps = {

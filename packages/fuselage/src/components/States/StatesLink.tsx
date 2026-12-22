@@ -1,9 +1,8 @@
-import { styled, Text } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, Text } from '../../primitives';
 import type { WebAnchorProps } from '../../types/WebElementAttributes';
 import { PressTarget } from '../PressTarget';
 import type { StatesPartContract } from './States.contract';

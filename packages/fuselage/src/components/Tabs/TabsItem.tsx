@@ -1,10 +1,10 @@
-import { styled, Text } from '@tamagui/core';
 import { useContext } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, Text } from '../../primitives';
 import type { WebButtonProps } from '../../types/WebAttributes';
 import { PressTarget } from '../PressTarget';
 import type { TabsItemContract } from './Tabs.contract';

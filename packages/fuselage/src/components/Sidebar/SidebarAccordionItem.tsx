@@ -1,9 +1,8 @@
-/* oxlint-disable jsx-a11y/heading-has-content -- the title is the consumer's */
-import { styled, Text, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+/* oxlint-disable jsx-a11y/heading-has-content -- the title is the consumer's */
+import { styled, Text, View } from '../../primitives';
 import type { WebSectionProps } from '../../types/WebBoundProps';
 import { Chevron } from '../Chevron';
 import { useCollapse } from './hooks/useCollapse';

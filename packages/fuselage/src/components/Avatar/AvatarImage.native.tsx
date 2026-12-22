@@ -1,7 +1,7 @@
-import { styled } from '@tamagui/core';
 import { useContext } from 'react';
 import { Image } from 'react-native';
 
+import { styled } from '../../primitives';
 import { PressTarget } from '../PressTarget';
 import type { AvatarContract } from './Avatar.contract';
 import { AvatarStackContext } from './AvatarStackContext';

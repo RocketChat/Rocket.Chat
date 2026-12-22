@@ -1,7 +1,7 @@
-import { styled, Text } from '@tamagui/core';
 import { useContext, useId, useLayoutEffect } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
+import { styled, Text } from '../../primitives';
 import type { WebOutputProps } from '../../types/WebAttributes';
 import { StepperContext } from './StepperContext';
 import type { StepperValueContract } from './StepperValue.contract';

@@ -1,9 +1,9 @@
-import { styled, View, Text } from '@tamagui/core';
 import type { RefObject } from 'react';
 import { useState } from 'react';
 
 import { useOwnerDocument } from '../../contexts';
 import { formatMediaTime } from '../../helpers/formatMediaTime';
+import { styled, View, Text } from '../../primitives';
 import type { WebButtonElement, WebVideoElement } from '../../types/WebElementProps';
 import { Icon } from '../Icon';
 import VideoPlayerButton from './VideoPlayerButton';

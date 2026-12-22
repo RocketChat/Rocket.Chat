@@ -1,9 +1,9 @@
 import { useMergedRefs, useResizeObserver } from '@rocket.chat/fuselage-hooks';
-import { styled, Text, View } from '@tamagui/core';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, Text, View } from '../../primitives';
 import type { WebSectionElement, WebSectionProps } from '../../types/WebElementProps';
 import { Icon } from '../Icon';
 import { PressTarget } from '../PressTarget';

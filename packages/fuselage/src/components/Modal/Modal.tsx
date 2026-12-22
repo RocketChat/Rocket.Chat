@@ -1,8 +1,7 @@
-import { styled, Text, View } from '@tamagui/core';
-
 import { openStyle } from '../../helpers/openStyle';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, Text, View } from '../../primitives';
 import { dialogRef, modalSizes, type ModalProps } from './ModalWebProps';
 
 export type { ModalProps, ModalSize } from './ModalWebProps';

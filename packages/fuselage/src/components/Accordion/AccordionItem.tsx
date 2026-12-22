@@ -1,9 +1,8 @@
-/* oxlint-disable jsx-a11y/heading-has-content -- the title is the consumer's */
-import { styled, Text, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import { useCollapse } from '../../hooks/useCollapse';
+/* oxlint-disable jsx-a11y/heading-has-content -- the title is the consumer's */
+import { styled, Text, View } from '../../primitives';
 import { Chevron } from '../Chevron';
 import { PressTarget } from '../PressTarget';
 import type { AccordionItemWebProps } from './AccordionWebProps';
