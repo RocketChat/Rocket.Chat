@@ -26,6 +26,7 @@ it('shows a required field error for an empty email without sending a request', 
 
 	expect(await screen.findByText('registration.component.form.requiredField')).toBeInTheDocument();
 	expect(input).toHaveAttribute('aria-invalid', 'true');
+	expect(input).toHaveAccessibleDescription('registration.component.form.requiredField');
 	expect(sendConfirmation).not.toHaveBeenCalled();
 });
 
@@ -34,13 +35,15 @@ it('rejects a malformed email before requesting a confirmation email', async () 
 
 	expect(await screen.findByText('registration.component.form.invalidEmail')).toBeInTheDocument();
 	expect(input).toHaveAttribute('aria-invalid', 'true');
+	expect(input).toHaveAccessibleDescription('registration.component.form.invalidEmail');
 	expect(sendConfirmation).not.toHaveBeenCalled();
 });
 
 it('requests a confirmation email once for a valid address', async () => {
-	const { sendConfirmation } = await submitEmail('test@example.com');
+	const { input, sendConfirmation } = await submitEmail('test@example.com');
 
 	expect(await screen.findByText('registration.page.emailVerification.sent')).toBeInTheDocument();
+	expect(input).not.toHaveAttribute('aria-describedby');
 	expect(sendConfirmation).toHaveBeenCalledTimes(1);
 	expect(sendConfirmation).toHaveBeenCalledWith({ email: 'test@example.com' });
 });

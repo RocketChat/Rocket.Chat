@@ -1,5 +1,6 @@
 import { FieldGroup, TextInput, Field, FieldLabel, FieldRow, FieldError, ButtonGroup, Button, Callout } from '@rocket.chat/fuselage';
 import { Form, FormContainer, FormFooter, FormHeader, FormSubtitle, FormTitle, ActionLink } from '@rocket.chat/layout';
+import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -8,6 +9,7 @@ import { EMAIL_PATTERN } from './lib/emailPattern.js';
 
 export const EmailConfirmationForm = ({ email, onBackToLogin }: { email?: string; onBackToLogin: () => void }) => {
 	const { t } = useTranslation();
+	const emailErrorId = useId();
 
 	const basicEmailRegex = /^[^@]+@[^@]+$/;
 	const isEmail = basicEmailRegex.test(email || '');
@@ -54,11 +56,12 @@ export const EmailConfirmationForm = ({ email, onBackToLogin }: { email?: string
 								})}
 								error={errors.email?.message}
 								aria-invalid={Boolean(errors.email)}
+								aria-describedby={errors.email ? emailErrorId : undefined}
 								placeholder={t('registration.component.form.emailPlaceholder')}
 								id='email'
 							/>
 						</FieldRow>
-						{errors.email && <FieldError>{errors.email.message}</FieldError>}
+						{errors.email && <FieldError id={emailErrorId}>{errors.email.message}</FieldError>}
 					</Field>
 				</FieldGroup>
 				{sendEmail.isSuccess && (
