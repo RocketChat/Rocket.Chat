@@ -35,7 +35,7 @@ export {
 	type E2EESearchSettings,
 	type E2EESearchStatus,
 } from './E2EESearchContext';
-export { ActionManagerContext, type IActionManager } from './ActionManagerContext';
+export { ActionManagerContext, type IActionManager, type ComposerServerInteraction } from './ActionManagerContext';
 
 export { useAbsoluteUrl } from './hooks/useAbsoluteUrl';
 export { useAllPermissions } from './hooks/useAllPermissions';

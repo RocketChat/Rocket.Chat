@@ -82,6 +82,23 @@ const ReportErrorsServerInteractionSchema = z.object({
 	errors: z.array(z.record(z.string(), z.string())),
 });
 
+const ComposerInsertServerInteractionSchema = z.object({
+	type: z.literal('composer.insert'),
+	...serverInteractionBase,
+	rid: z.string(),
+	tmid: z.string().optional(),
+	text: z.string(),
+	mode: z.enum(['replace', 'append']).optional(),
+});
+
+const ComposerQuoteServerInteractionSchema = z.object({
+	type: z.literal('composer.quote'),
+	...serverInteractionBase,
+	rid: z.string(),
+	tmid: z.string().optional(),
+	mid: z.string(),
+});
+
 export const ServerInteractionSchema = z.discriminatedUnion('type', [
 	OpenModalServerInteractionSchema,
 	PushModalServerInteractionSchema,
@@ -95,6 +112,8 @@ export const ServerInteractionSchema = z.discriminatedUnion('type', [
 	UpdateContextualBarServerInteractionSchema,
 	CloseContextualBarServerInteractionSchema,
 	ReportErrorsServerInteractionSchema,
+	ComposerInsertServerInteractionSchema,
+	ComposerQuoteServerInteractionSchema,
 ]);
 
 export type ServerInteraction = z.infer<typeof ServerInteractionSchema>;
@@ -137,6 +156,12 @@ export const isCloseContextualBarServerInteraction = (input: unknown): input is 
 export const isReportErrorsServerInteraction = (input: unknown): input is z.infer<typeof ReportErrorsServerInteractionSchema> =>
 	ReportErrorsServerInteractionSchema.safeParse(input).success;
 
+export const isComposerInsertServerInteraction = (input: unknown): input is z.infer<typeof ComposerInsertServerInteractionSchema> =>
+	ComposerInsertServerInteractionSchema.safeParse(input).success;
+
+export const isComposerQuoteServerInteraction = (input: unknown): input is z.infer<typeof ComposerQuoteServerInteractionSchema> =>
+	ComposerQuoteServerInteractionSchema.safeParse(input).success;
+
 export const isServerInteraction = (input: unknown): input is ServerInteraction =>
 	isOpenModalServerInteraction(input) ||
 	isPushModalServerInteraction(input) ||
@@ -149,4 +174,6 @@ export const isServerInteraction = (input: unknown): input is ServerInteraction 
 	isOpenContextualBarServerInteraction(input) ||
 	isUpdateContextualBarServerInteraction(input) ||
 	isCloseContextualBarServerInteraction(input) ||
-	isReportErrorsServerInteraction(input);
+	isReportErrorsServerInteraction(input) ||
+	isComposerInsertServerInteraction(input) ||
+	isComposerQuoteServerInteraction(input);

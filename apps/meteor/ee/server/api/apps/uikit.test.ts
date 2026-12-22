@@ -12,6 +12,9 @@ let AppUIKitInteractionApi: any;
 
 const withRecordedView = sinon.stub();
 const recordInteractionView = sinon.stub();
+const isComposerInteractionAllowed = sinon.stub();
+const coreApp = { isRegistered: sinon.stub(), blockAction: sinon.stub(), viewSubmit: sinon.stub(), viewClosed: sinon.stub() };
+const routerPosts: ((req: unknown, res: unknown, next: () => void) => Promise<void>)[] = [];
 
 const convertToApp = sinon.stub();
 const convertMessageById = sinon.stub();
@@ -36,12 +39,20 @@ describe('AppUIKitInteractionApi routeHandler', () => {
 	before(async () => {
 		const interactionResponses = await import('../../../../server/lib/uikit/interactionResponses');
 		mock.module('@rocket.chat/apps', { exports: { AppEvents } });
-		mock.module('@rocket.chat/core-services', { exports: { UiKitCoreApp: { isRegistered: sinon.stub() } } });
+		mock.module('@rocket.chat/core-services', { exports: { UiKitCoreApp: coreApp } });
+		mock.module('express', {
+			exports: {
+				default: Object.assign(() => ({ disable: sinon.stub(), use: sinon.stub() }), {
+					Router: () => ({ use: sinon.stub(), post: (_path: string, handler: (typeof routerPosts)[number]) => routerPosts.push(handler) }),
+				}),
+			},
+		});
 		mock.module('@rocket.chat/http-router', { exports: { nodeHandler: () => () => undefined } });
 		mock.module('@rocket.chat/logger', { exports: { Logger: class {} } });
 		mock.module('../../../../server/api/v1/middlewares/authentication', { exports: { authenticationMiddleware: () => () => undefined } });
 		mock.module('../../../../server/api/v1/middlewares/logger', { exports: { nodeLoggerMiddleware: () => () => undefined } });
 		mock.module('../../../../server/lib/http/httpServer', { exports: { httpApp: { use: sinon.stub() } } });
+		mock.module('../../../../server/lib/uikit/composerInteractions', { exports: { isComposerInteractionAllowed } });
 		mock.module('../../../../server/lib/uikit/confirmViewFiles', { exports: { confirmViewFiles: sinon.stub().resolves() } });
 		mock.module('../../../../server/lib/uikit/interactionResponses', {
 			exports: { ...interactionResponses, withDefaultCloseTarget: sinon.stub().resolves() },
@@ -68,6 +79,12 @@ describe('AppUIKitInteractionApi routeHandler', () => {
 		getConverters.reset();
 		withRecordedView.reset();
 		recordInteractionView.reset();
+		isComposerInteractionAllowed.reset();
+		isComposerInteractionAllowed.resolves(true);
+		coreApp.isRegistered.reset();
+		coreApp.blockAction.reset();
+		coreApp.viewSubmit.reset();
+		coreApp.viewClosed.reset();
 
 		convertToApp.returns(appUser);
 		convertMessageById.resolves(appMessage);
@@ -85,6 +102,110 @@ describe('AppUIKitInteractionApi routeHandler', () => {
 
 		api = new AppUIKitInteractionApi(orch);
 		res = buildRes();
+	});
+
+	describe('composer interactions', () => {
+		const composerInsert = { type: 'composer.insert', triggerId: 'trigger-id', appId: 'app-id', rid: 'room-id', text: 'hello' };
+		const messageBlockAction = {
+			type: 'blockAction',
+			actionId: 'action-id',
+			triggerId: 'trigger-id',
+			payload: {},
+			container: { type: 'message', id: 'container-id' },
+			mid: 'message-id',
+			tmid: 'thread-id',
+			rid: 'room-id',
+		};
+		const view = { id: 'view-id', state: {} };
+		const bodies = {
+			blockAction: messageBlockAction,
+			viewClosed: { type: 'viewClosed', rid: 'room-id', triggerId: 'trigger-id', payload: { view, isCleared: true } },
+			viewSubmit: { type: 'viewSubmit', actionId: 'action-id', triggerId: 'trigger-id', rid: 'room-id', payload: { view } },
+			actionButton: {
+				type: 'actionButton',
+				actionId: 'action-id',
+				triggerId: 'trigger-id',
+				rid: 'room-id',
+				mid: 'message-id',
+				tmid: 'thread-id',
+				payload: { context: 'messageAction' },
+			},
+		};
+		const expectedSource = {
+			blockAction: { rid: 'room-id', mid: 'message-id', thread: { tmid: 'thread-id' } },
+			viewClosed: { rid: 'room-id' },
+			viewSubmit: { rid: 'room-id' },
+			actionButton: { rid: 'room-id', mid: 'message-id', thread: { tmid: 'thread-id' } },
+		};
+
+		Object.entries(bodies).forEach(([name, body]) => {
+			describe(`the answer to a ${name} of an Apps-Engine app`, () => {
+				it('is checked against the room, message and thread of the interaction and sent when allowed', async () => {
+					triggerEvent.resolves(composerInsert);
+
+					await api.routeHandler({ params: { id: 'app-id' }, user: reqUser, body }, res);
+
+					sinon.assert.calledOnceWithExactly(isComposerInteractionAllowed, composerInsert, {
+						appId: 'app-id',
+						userId: 'user-id',
+						...expectedSource[name as keyof typeof expectedSource],
+					});
+					expect(res.send.calledOnceWithExactly(composerInsert)).to.equal(true);
+				});
+
+				it('is dropped when it is not allowed', async () => {
+					triggerEvent.resolves(composerInsert);
+					isComposerInteractionAllowed.resolves(false);
+
+					await api.routeHandler({ params: { id: 'app-id' }, user: reqUser, body }, res);
+
+					expect(res.send.calledOnceWithExactly({})).to.equal(true);
+				});
+			});
+		});
+
+		for (const name of ['blockAction', 'viewSubmit', 'viewClosed'] as const) {
+			describe(`the answer to a ${name} of a core app`, () => {
+				const body = bodies[name];
+
+				const post = async () => {
+					const response = buildRes();
+					const next = sinon.stub();
+					await routerPosts[0]({ params: { id: 'app-id' }, user: reqUser, body }, response, next);
+					return response;
+				};
+
+				beforeEach(() => {
+					coreApp.isRegistered.resolves(true);
+					coreApp[name].resolves(composerInsert);
+				});
+
+				it('is checked against the room of the interaction and sent when allowed', async () => {
+					const response = await post();
+
+					sinon.assert.calledOnceWithMatch(isComposerInteractionAllowed, composerInsert, {
+						appId: 'app-id',
+						userId: 'user-id',
+						rid: 'room-id',
+					});
+					expect(response.send.calledOnceWithExactly(composerInsert)).to.equal(true);
+				});
+
+				it('reaches the core app with the room and, for a block action, the thread', async () => {
+					await post();
+
+					sinon.assert.calledOnceWithMatch(coreApp[name], { room: 'room-id', ...(name === 'blockAction' && { tmid: 'thread-id' }) });
+				});
+
+				it('is dropped when it is not allowed', async () => {
+					isComposerInteractionAllowed.resolves(false);
+
+					const response = await post();
+
+					expect(response.send.calledOnceWithExactly({})).to.equal(true);
+				});
+			});
+		}
 	});
 
 	describe('blockAction', () => {
@@ -119,6 +240,7 @@ describe('AppUIKitInteractionApi routeHandler', () => {
 						appId: 'app-id',
 						actionId: 'action-id',
 						message: appMessage,
+						tmid: undefined,
 						triggerId: 'trigger-id',
 						payload: { blockId: 'block-id', value: 'value' },
 						user: appUser,

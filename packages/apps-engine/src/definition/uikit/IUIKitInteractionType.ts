@@ -12,6 +12,8 @@ export enum UIKitInteractionType {
 	CONTEXTUAL_BAR_CLOSE = 'contextual_bar.close',
 	CONTEXTUAL_BAR_UPDATE = 'contextual_bar.update',
 	ERRORS = 'errors',
+	COMPOSER_INSERT = 'composer.insert',
+	COMPOSER_QUOTE = 'composer.quote',
 }
 
 export interface IUIKitResponse {
@@ -54,8 +56,25 @@ export interface IUIKitContextualBarInteraction extends IUIKitInteraction {
 	view: IUIKitSurface;
 }
 
+export interface IUIKitComposerInsertInteraction extends IUIKitInteraction {
+	type: UIKitInteractionType.COMPOSER_INSERT;
+	rid: string;
+	tmid?: string;
+	text: string;
+	mode?: 'replace' | 'append';
+}
+
+export interface IUIKitComposerQuoteInteraction extends IUIKitInteraction {
+	type: UIKitInteractionType.COMPOSER_QUOTE;
+	rid: string;
+	tmid?: string;
+	mid: string;
+}
+
 export interface IUIKitModalResponse extends IUIKitModalInteraction, IUIKitResponse {}
 export interface IUIKitModalCloseResponse extends IUIKitModalCloseInteraction, IUIKitResponse {}
 export interface IUIKitModalClearResponse extends IUIKitModalClearInteraction, IUIKitResponse {}
 export interface IUIKitContextualBarResponse extends IUIKitContextualBarInteraction, IUIKitResponse {}
 export interface IUIKitErrorResponse extends IUIKitErrorInteraction, IUIKitResponse {}
+export interface IUIKitComposerInsertResponse extends IUIKitComposerInsertInteraction, IUIKitResponse {}
+export interface IUIKitComposerQuoteResponse extends IUIKitComposerQuoteInteraction, IUIKitResponse {}

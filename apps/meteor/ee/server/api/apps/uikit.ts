@@ -12,6 +12,7 @@ import rateLimit from 'express-rate-limit';
 import { authenticationMiddleware } from '../../../../server/api/v1/middlewares/authentication';
 import { nodeLoggerMiddleware } from '../../../../server/api/v1/middlewares/logger';
 import { httpApp } from '../../../../server/lib/http/httpServer';
+import { isComposerInteractionAllowed } from '../../../../server/lib/uikit/composerInteractions';
 import { confirmViewFiles } from '../../../../server/lib/uikit/confirmViewFiles';
 import { viewSubmitAnswer, withDefaultCloseTarget } from '../../../../server/lib/uikit/interactionResponses';
 import { recordInteractionView, withRecordedView } from '../../../../server/lib/uikit/recordedViews';
@@ -134,6 +135,7 @@ router.post('/:id', async (req: UiKitUserInteractionRequest, res, next) => {
 				const { type, actionId, triggerId, payload, container, visitor } = req.body;
 				const message = 'mid' in req.body ? req.body.mid : undefined;
 				const room = 'rid' in req.body ? req.body.rid : undefined;
+				const thread = 'mid' in req.body ? { tmid: req.body.tmid } : undefined;
 
 				const result = await UiKitCoreApp.blockAction({
 					appId,
@@ -146,7 +148,13 @@ router.post('/:id', async (req: UiKitUserInteractionRequest, res, next) => {
 					user,
 					visitor,
 					room,
+					tmid: thread?.tmid,
 				});
+
+				if (!(await isComposerInteractionAllowed(result, { appId, userId: user?._id, rid: room, mid: message, thread }))) {
+					res.send({});
+					return;
+				}
 
 				// Using ?? to always send something in the response, even if the app had no result.
 				res.send(result ?? {});
@@ -156,6 +164,7 @@ router.post('/:id', async (req: UiKitUserInteractionRequest, res, next) => {
 
 			case 'viewSubmit': {
 				const { type, actionId, triggerId, payload } = req.body;
+				const room = 'rid' in req.body ? req.body.rid : undefined;
 
 				const result = await UiKitCoreApp.viewSubmit({
 					appId,
@@ -164,7 +173,13 @@ router.post('/:id', async (req: UiKitUserInteractionRequest, res, next) => {
 					triggerId,
 					payload,
 					user,
+					room,
 				});
+
+				if (!(await isComposerInteractionAllowed(result, { appId, userId: user?._id, rid: room }))) {
+					res.send({});
+					return;
+				}
 
 				// Using ?? to always send something in the response, even if the app had no result.
 				res.send(result ?? {});
@@ -178,17 +193,24 @@ router.post('/:id', async (req: UiKitUserInteractionRequest, res, next) => {
 					payload: { view, isCleared },
 					triggerId,
 				} = req.body;
+				const room = 'rid' in req.body ? req.body.rid : undefined;
 
 				const result = await UiKitCoreApp.viewClosed({
 					appId,
 					triggerId,
 					type,
 					user,
+					room,
 					payload: {
 						view,
 						isCleared,
 					},
 				});
+
+				if (!(await isComposerInteractionAllowed(result, { appId, userId: user?._id, rid: room }))) {
+					res.send({});
+					return;
+				}
 
 				// Using ?? to always send something in the response, even if the app had no result.
 				res.send(result ?? {});
@@ -224,6 +246,7 @@ export class AppUIKitInteractionApi {
 
 		const { type, actionId, triggerId, payload, container, rid } = body;
 		const mid = 'mid' in body ? body.mid : undefined;
+		const tmid = 'tmid' in body ? body.tmid : undefined;
 
 		const { visitor } = body;
 		const user = orch.getConverters()?.get('users').convertToApp(reqUser);
@@ -231,6 +254,7 @@ export class AppUIKitInteractionApi {
 		const room = rid ? await orch.getConverters()?.get('rooms').convertById(rid) : undefined;
 
 		const action = {
+			tmid,
 			type,
 			container,
 			appId,
@@ -249,6 +273,11 @@ export class AppUIKitInteractionApi {
 			const result = await orch.triggerEvent(eventInterface, action);
 
 			if (reportInvalidInteractionBlocks(result, { where: 'ui.interaction', appId, userId: reqUser?._id })) {
+				res.send({});
+				return;
+			}
+
+			if (!(await isComposerInteractionAllowed(result, { appId, userId: reqUser?._id, rid, mid, thread: mid ? { tmid } : undefined }))) {
 				res.send({});
 				return;
 			}
@@ -339,6 +368,11 @@ export class AppUIKitInteractionApi {
 				return;
 			}
 
+			if (!(await isComposerInteractionAllowed(result, { appId, userId: reqUser?._id, rid }))) {
+				res.send({});
+				return;
+			}
+
 			const delivered = await recordInteractionView(result, appId, reqUser?._id);
 			res.send(delivered ? (result ?? {}) : {});
 		} catch (e) {
@@ -386,6 +420,11 @@ export class AppUIKitInteractionApi {
 			);
 
 			if (reportInvalidInteractionBlocks(result, { where: 'ui.interaction', appId, userId: reqUser?._id })) {
+				res.send({});
+				return;
+			}
+
+			if (!(await isComposerInteractionAllowed(result, { appId, userId: reqUser?._id, rid }))) {
 				res.send({});
 				return;
 			}
@@ -443,6 +482,11 @@ export class AppUIKitInteractionApi {
 			const result = await orch.triggerEvent(AppEvents.IUIKitInteractionHandler, action);
 
 			if (reportInvalidInteractionBlocks(result, { where: 'ui.interaction', appId, userId: reqUser?._id })) {
+				res.send({});
+				return;
+			}
+
+			if (!(await isComposerInteractionAllowed(result, { appId, userId: reqUser?._id, rid, mid, thread: { tmid } }))) {
 				res.send({});
 				return;
 			}

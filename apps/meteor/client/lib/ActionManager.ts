@@ -2,7 +2,7 @@ import type { DistributiveOmit } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 import { Random } from '@rocket.chat/random';
 import { imperativeModal } from '@rocket.chat/ui-client';
-import type { RouterContext, IActionManager } from '@rocket.chat/ui-contexts';
+import type { RouterContext, IActionManager, ComposerServerInteraction } from '@rocket.chat/ui-contexts';
 import { isValidAppId } from '@rocket.chat/ui-kit';
 import type * as UiKit from '@rocket.chat/ui-kit';
 import { t } from 'i18next';
@@ -49,6 +49,8 @@ export class ActionManager implements IActionManager {
 		return appId;
 	}
 
+	public on(eventName: 'composer', listener: (interaction: ComposerServerInteraction) => void): void;
+
 	public on(viewId: string, listener: (data: any) => void): void;
 
 	public on(eventName: 'busy', listener: ({ busy }: { busy: boolean }) => void): void;
@@ -56,6 +58,8 @@ export class ActionManager implements IActionManager {
 	public on(eventName: string, listener: (data: any) => void) {
 		return this.events.on(eventName, listener);
 	}
+
+	public off(eventName: 'composer', listener: (interaction: ComposerServerInteraction) => void): void;
 
 	public off(viewId: string, listener: (data: any) => any): void;
 
@@ -260,6 +264,16 @@ export class ActionManager implements IActionManager {
 			case 'contextual_bar.close': {
 				const { view } = interaction;
 				this.disposeView(view.id);
+				break;
+			}
+
+			case 'composer.insert':
+			case 'composer.quote': {
+				// Only the app that got the trigger may answer it, so one app cannot use another's.
+				if (interaction.appId !== appId) {
+					break;
+				}
+				this.events.emit('composer', interaction);
 				break;
 			}
 

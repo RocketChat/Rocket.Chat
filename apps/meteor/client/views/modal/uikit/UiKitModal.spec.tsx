@@ -9,7 +9,8 @@ import { uploadUiKitFile } from '../../../lib/uikit/uploadUiKitFile';
 import UiKitModal from './UiKitModal';
 
 jest.mock('../../../lib/getURL', () => ({ getURL: (path: string) => path }));
-jest.mock('../../../lib/RoomManager', () => ({ useOpenedRoom: () => 'GENERAL' }));
+let openedRoom = 'GENERAL';
+jest.mock('../../../lib/RoomManager', () => ({ useOpenedRoom: () => openedRoom }));
 jest.mock('../../../lib/uikit/uploadUiKitFile', () => ({ uploadUiKitFile: jest.fn() }));
 
 const emitInteraction = jest.fn(async () => undefined);
@@ -105,6 +106,7 @@ const sentState = (type: 'viewSubmit' | 'viewClosed') =>
 let modalRoot: HTMLElement;
 
 beforeEach(() => {
+	openedRoom = 'GENERAL';
 	jest.clearAllMocks();
 	modalRoot = document.createElement('div');
 	modalRoot.id = 'modal-root';
@@ -404,4 +406,18 @@ it('shows and submits the room on screen in a multi conversations select that de
 	await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
 	expect(sentState('viewSubmit')).toEqual({ 'where-block': { where: ['GENERAL'] } });
+});
+
+it('names the room the modal was opened in on every interaction, even after the user opens another room', async () => {
+	const { rerender } = renderModal();
+
+	openedRoom = 'OTHER';
+	rerender(<UiKitModal key='view-id' initialView={view()} />);
+	await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+	await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+	await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+	expect(sentInteraction('blockAction')).toMatchObject({ rid: 'GENERAL' });
+	expect(sentInteraction('viewSubmit')).toMatchObject({ rid: 'GENERAL' });
+	expect(sentInteraction('viewClosed')).toMatchObject({ rid: 'GENERAL' });
 });

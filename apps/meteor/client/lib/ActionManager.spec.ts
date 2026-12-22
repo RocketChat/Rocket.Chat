@@ -236,3 +236,57 @@ describe('suggestOptions', () => {
 		expect(sdk.rest.post).not.toHaveBeenCalled();
 	});
 });
+
+describe('composer interactions', () => {
+	const interactions = {
+		'composer.insert': (triggerId: string): UiKit.ServerInteraction => ({
+			type: 'composer.insert',
+			triggerId,
+			appId,
+			rid: 'rid',
+			text: 'hello',
+		}),
+		'composer.quote': (triggerId: string): UiKit.ServerInteraction => ({
+			type: 'composer.quote',
+			triggerId,
+			appId,
+			rid: 'rid',
+			mid: 'mid',
+		}),
+	};
+
+	it.each(['composer.insert', 'composer.quote'] as const)('emits the %s interaction to composer listeners', (type) => {
+		const actionManager = new ActionManager({} as ContextType<typeof RouterContext>);
+		const listener = jest.fn();
+		actionManager.on('composer', listener);
+		const interaction = interactions[type](actionManager.generateTriggerId(appId));
+
+		expect(actionManager.handleServerInteraction(interaction)).toBe(type);
+
+		expect(listener).toHaveBeenCalledWith(interaction);
+	});
+
+	it.each(['composer.insert', 'composer.quote'] as const)('ignores the %s interaction when the trigger id is not valid', (type) => {
+		const actionManager = new ActionManager({} as ContextType<typeof RouterContext>);
+		const listener = jest.fn();
+		actionManager.on('composer', listener);
+
+		expect(actionManager.handleServerInteraction(interactions[type]('unknown'))).toBeUndefined();
+
+		expect(listener).not.toHaveBeenCalled();
+	});
+
+	it.each(['composer.insert', 'composer.quote'] as const)(
+		'ignores the %s interaction of an app other than the one the trigger was issued to',
+		(type) => {
+			const actionManager = new ActionManager({} as ContextType<typeof RouterContext>);
+			const listener = jest.fn();
+			actionManager.on('composer', listener);
+			const interaction = { ...interactions[type](actionManager.generateTriggerId(appId)), appId: 'other-app' };
+
+			actionManager.handleServerInteraction(interaction);
+
+			expect(listener).not.toHaveBeenCalled();
+		},
+	);
+});

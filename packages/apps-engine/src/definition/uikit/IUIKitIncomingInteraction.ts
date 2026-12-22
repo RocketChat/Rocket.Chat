@@ -27,6 +27,8 @@ export interface IUIKitIncomingInteraction {
 	triggerId?: string;
 	room?: IRoom;
 	message?: IMessage;
+	/** The thread the interaction came from, when it came from a message of a thread. */
+	tmid?: string;
 }
 
 /** Sent while the user types in an external select, to ask the app for options. */

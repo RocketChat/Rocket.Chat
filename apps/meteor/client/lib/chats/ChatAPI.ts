@@ -130,6 +130,7 @@ export type UploadsAPI = {
 
 export type ChatAPI = {
 	readonly uid: string | undefined;
+	readonly tmid?: IMessage['_id'];
 	readonly composer?: ComposerAPI;
 	readonly setComposerAPI: (composer?: ComposerAPI) => void;
 	readonly subscribeToComposer: (callback: () => void) => () => void;
