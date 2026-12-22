@@ -221,8 +221,13 @@ const livechatSmsIncomingEndpoints = API.v1.post(
 
 			try {
 				const uploadedFile = await getUploadFile(details, smsUrl);
-				const name = uploadedFile.name || 'file';
-				file = { _id: uploadedFile._id, name, type: uploadedFile.type, format: getFileExtension(name), size: uploadedFile.size };
+				file = {
+					_id: uploadedFile._id,
+					name: uploadedFile.name || 'file',
+					type: uploadedFile.type,
+					format: uploadedFile.identify?.format,
+					size: uploadedFile.size,
+				};
 				const fileUrl = FileUpload.getPath(`${file._id}/${encodeURI(file.name || 'file')}`);
 
 				const fileType = file.type as string;
