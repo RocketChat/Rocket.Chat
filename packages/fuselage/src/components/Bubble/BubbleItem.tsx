@@ -95,6 +95,7 @@ const BubbleItemFrame = styled(View, {
 	...bubbleItem,
 	variants: {
 		paint: bubbleItemPaints,
+		// @ts-expect-error -- its children inherit this font, on the web only
 		sizing: bubbleSizes,
 		trail: bubbleTrails,
 		corners: bubbleCorners,

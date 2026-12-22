@@ -74,6 +74,8 @@ describe('A frame made from another', () => {
 		];
 		// @ts-expect-error a default is an option of the variant
 		styled(Base, { size: 'tiny' });
+		// @ts-expect-error a box sets no font, through a frame either
+		styled(Derived, { fontSize: 14 });
 		// @ts-expect-error `minHeight` is a variant of the base, and not a style of its frames
 		styled(styled(View, { variants: { minHeight: { low: { minWidth: 10 } } } }), { variants: { tone: { calm: { minHeight: 20 } } } });
 

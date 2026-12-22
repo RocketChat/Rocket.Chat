@@ -14,13 +14,18 @@ import type { ReactNode, Ref } from 'react';
 
 export type FrameKind = 'view' | 'text';
 
+/** On native, text does not inherit a font from the box around it. */
+type NoFont = {
+	[TStyle in 'font' | 'fontFamily' | 'fontSize' | 'fontStyle' | 'fontVariant' | 'fontWeight' | 'letterSpacing' | 'lineHeight']?: never;
+};
+
 export type FrameProps<TVariants, TKind extends FrameKind> = {
-	view: GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleBase, TVariants> & { ref?: Ref<TamaguiElement> };
+	view: GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleBase, TVariants> & NoFont & { ref?: Ref<TamaguiElement> };
 	text: GetFinalProps<RNTamaguiTextNonStyleProps, TextStylePropsBase, TVariants> & { ref?: Ref<TamaguiTextElement> };
 }[TKind];
 
 export type FrameStyle<TKind extends FrameKind> = {
-	view: Partial<InferStyleProps<typeof View, object>>;
+	view: Omit<Partial<InferStyleProps<typeof View, object>>, keyof NoFont>;
 	text: Partial<InferStyleProps<typeof Text, object>>;
 }[TKind];
 

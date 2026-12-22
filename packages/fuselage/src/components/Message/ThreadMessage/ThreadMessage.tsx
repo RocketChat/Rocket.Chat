@@ -31,6 +31,7 @@ const threadContentFrame = {
 
 // end of generated
 
+// @ts-expect-error -- its children inherit this font, on the web only
 const ThreadContentFrame = styled(View, { ...threadContentFrame });
 
 /**

@@ -546,6 +546,7 @@ const ItemIndentFrame = styled(View, { ...itemIndentFrame, variants: { indent: i
 
 const ItemDisclosureSpacerFrame = styled(View, itemDisclosureSpacerFrame);
 
+// @ts-expect-error -- its children inherit this font, on the web only
 const ItemFrame = styled(View, {
 	...itemFrame,
 	group: 'item',

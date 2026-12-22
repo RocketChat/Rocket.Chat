@@ -147,6 +147,7 @@ const BubbleButtonFrame = styled(View, {
 	group: 'bubble',
 	variants: {
 		paint: bubblePaints,
+		// @ts-expect-error -- its children inherit this font, on the web only
 		sizing: bubbleSizes,
 		trail: bubbleTrails,
 		corners: bubbleCorners,

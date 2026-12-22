@@ -38,6 +38,7 @@ const itemIconHighlighted = {
 
 const ItemIconFrame = styled(View, {
 	...itemIconFrame,
+	// @ts-expect-error -- its children inherit this font, on the web only
 	variants: { highlighted: { true: itemIconHighlighted, false: {} } },
 });
 

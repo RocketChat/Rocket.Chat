@@ -144,6 +144,7 @@ const itemGroupHeaderSurfaces = {
 // end of generated
 
 // The header is a group of the same name as a row, so the actions it holds follow its hover and its focus as they do a row's
+// @ts-expect-error -- its children inherit this font, on the web only
 const ItemGroupHeaderFrame = styled(View, {
 	...itemGroupHeaderFrame,
 	group: 'item',
