@@ -66,10 +66,12 @@ export const RichTextBroadcastElementSchema = z.object({
 export type RichTextBroadcastElement = z.infer<typeof RichTextBroadcastElementSchema>;
 
 /** A colour swatch with its hex value, as `#RRGGBB` or `#RRGGBBAA`. */
-export const RichTextColorElementSchema = z.object({
-	type: z.literal('color'),
-	value: z.string(),
-});
+export const RichTextColorElementSchema = z
+	.object({
+		type: z.literal('color'),
+		value: z.string(),
+	})
+	.describe('A colour swatch with its hex value, as `#RRGGBB` or `#RRGGBBAA`.');
 
 export type RichTextColorElement = z.infer<typeof RichTextColorElementSchema>;
 
@@ -78,12 +80,14 @@ export const RichTextTagColorSchema = z.enum(['gray', 'brown', 'purple', 'indigo
 export type RichTextTagColor = z.infer<typeof RichTextTagColorSchema>;
 
 /** A short label drawn as a chip. */
-export const RichTextTagElementSchema = z.object({
-	type: z.literal('tag'),
-	text: z.string(),
-	color: RichTextTagColorSchema.optional(),
-	style: RichTextStyleSchema.optional(),
-});
+export const RichTextTagElementSchema = z
+	.object({
+		type: z.literal('tag'),
+		text: z.string(),
+		color: RichTextTagColorSchema.optional(),
+		style: RichTextStyleSchema.optional(),
+	})
+	.describe('A short label drawn as a chip.');
 
 export type RichTextTagElement = z.infer<typeof RichTextTagElementSchema>;
 
@@ -114,27 +118,31 @@ export const RichTextCitationDetailsSchema = z.discriminatedUnion('citation_type
 export type RichTextCitationDetails = z.infer<typeof RichTextCitationDetailsSchema>;
 
 /** A numbered reference to a source, drawn as a link labelled with its `index`. */
-export const RichTextCitationElementSchema = z.object({
-	type: z.literal('citation'),
-	url: z.string(),
-	text: z.string(),
-	index: z.number(),
-	details: RichTextCitationDetailsSchema.optional(),
-	from_llm: z.boolean().optional(),
-});
+export const RichTextCitationElementSchema = z
+	.object({
+		type: z.literal('citation'),
+		url: z.string(),
+		text: z.string(),
+		index: z.number(),
+		details: RichTextCitationDetailsSchema.optional(),
+		from_llm: z.boolean().optional(),
+	})
+	.describe('A numbered reference to a source, drawn as a link labelled with its `index`.');
 
 export type RichTextCitationElement = z.infer<typeof RichTextCitationElementSchema>;
 
 /** A link to a message, by the id of the room that holds it and the id of the message. */
-export const RichTextMessageMentionElementSchema = z.object({
-	type: z.literal('message_mention'),
-	channel_id: z.string(),
-	message_id: z.string(),
-	text: z.string().optional(),
-	url: z.string().optional(),
-	author_id: z.string().optional(),
-	style: RichTextStyleSchema.optional(),
-});
+export const RichTextMessageMentionElementSchema = z
+	.object({
+		type: z.literal('message_mention'),
+		channel_id: z.string(),
+		message_id: z.string(),
+		text: z.string().optional(),
+		url: z.string().optional(),
+		author_id: z.string().optional(),
+		style: RichTextStyleSchema.optional(),
+	})
+	.describe('A link to a message, by the id of the room that holds it and the id of the message.');
 
 export type RichTextMessageMentionElement = z.infer<typeof RichTextMessageMentionElementSchema>;
 
@@ -150,20 +158,24 @@ export const RichTextAttachmentMentionElementSchema = z.object({
 export type RichTextAttachmentMentionElement = z.infer<typeof RichTextAttachmentMentionElementSchema>;
 
 /** Mentions a team's members; Rocket.Chat has no user groups, so the id is a team id. */
-export const RichTextUsergroupElementSchema = z.object({
-	type: z.literal('usergroup'),
-	usergroup_id: z.string(),
-	style: RichTextStyleSchema.optional(),
-});
+export const RichTextUsergroupElementSchema = z
+	.object({
+		type: z.literal('usergroup'),
+		usergroup_id: z.string(),
+		style: RichTextStyleSchema.optional(),
+	})
+	.describe("Mentions a team's members; Rocket.Chat has no user groups, so the id is a team id.");
 
 export type RichTextUsergroupElement = z.infer<typeof RichTextUsergroupElementSchema>;
 
 /** Mentions a team's main room by team id. */
-export const RichTextTeamElementSchema = z.object({
-	type: z.literal('team'),
-	team_id: z.string(),
-	style: RichTextStyleSchema.optional(),
-});
+export const RichTextTeamElementSchema = z
+	.object({
+		type: z.literal('team'),
+		team_id: z.string(),
+		style: RichTextStyleSchema.optional(),
+	})
+	.describe("Mentions a team's main room by team id.");
 
 export type RichTextTeamElement = z.infer<typeof RichTextTeamElementSchema>;
 
@@ -226,10 +238,12 @@ export const RichTextContainerSchema = z.discriminatedUnion('type', [
 export type RichTextContainer = z.infer<typeof RichTextContainerSchema>;
 
 /** Structured rich text: sections, lists, quotes and code, with mentions given by id. */
-export const RichTextBlockSchema = z.object({
-	type: z.literal('rich_text'),
-	elements: z.array(RichTextContainerSchema),
-	...layoutBlockishShape,
-});
+export const RichTextBlockSchema = z
+	.object({
+		type: z.literal('rich_text'),
+		elements: z.array(RichTextContainerSchema),
+		...layoutBlockishShape,
+	})
+	.describe('Structured rich text: sections, lists, quotes and code, with mentions given by id.');
 
 export type RichTextBlock = z.infer<typeof RichTextBlockSchema>;

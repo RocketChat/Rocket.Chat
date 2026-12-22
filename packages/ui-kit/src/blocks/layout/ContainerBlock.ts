@@ -86,18 +86,25 @@ export type ContainerChildBlock =
 	| TableBlock
 	| VideoBlock;
 
-export const ContainerBlockSchema = z.object({
-	type: z.literal('container'),
-	title: PlainTextSchema.optional(),
-	rich_text_title: RichTextBlockSchema.optional(),
-	subtitle: TextObjectSchema.optional(),
-	get child_blocks(): z.ZodReadonly<z.ZodArray<z.ZodType<ContainerChildBlock>>> {
-		return z.array(z.union([LayoutGridBlockSchema, ContainerLeafChildBlockSchema])).readonly();
-	},
-	width: z.enum(['narrow', 'standard', 'wide', 'full']).optional(),
-	icon: CardImageSchema.optional(),
-	is_collapsible: z.boolean().optional(),
-	default_collapsed: z.boolean().optional(),
-	has_header_divider: z.boolean().optional(),
-	...layoutBlockishShape,
-}) satisfies z.ZodType<ContainerBlock>;
+export const ContainerBlockSchema = z
+	.object({
+		type: z.literal('container'),
+		title: PlainTextSchema.optional().describe('At most 150 characters.'),
+		rich_text_title: RichTextBlockSchema.optional().describe('Wins over `title` when both are given.'),
+		subtitle: TextObjectSchema.optional().describe('At most 150 characters.'),
+		get child_blocks(): z.ZodReadonly<z.ZodArray<z.ZodType<ContainerChildBlock>>> {
+			return z
+				.array(z.union([LayoutGridBlockSchema, ContainerLeafChildBlockSchema]))
+				.readonly()
+				.describe('From 1 to 10 blocks.');
+		},
+		width: z.enum(['narrow', 'standard', 'wide', 'full']).optional().describe('Defaults to `standard`; `full` fills the available space.'),
+		icon: CardImageSchema.optional().describe('A small image beside the title and subtitle.'),
+		is_collapsible: z.boolean().optional().describe('Lets the reader hide everything but the header. Defaults to false.'),
+		default_collapsed: z.boolean().optional().describe('Starts collapsed; only applies when `is_collapsible` is true.'),
+		has_header_divider: z.boolean().optional().describe('Draws a line under the header; only applies when `is_collapsible` is not true.'),
+		...layoutBlockishShape,
+	})
+	.describe(
+		'A titled frame around up to 10 blocks, optionally collapsible. One of `title` and `rich_text_title` is required.',
+	) satisfies z.ZodType<ContainerBlock>;

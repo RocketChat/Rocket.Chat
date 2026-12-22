@@ -29,7 +29,10 @@ const MessageAttachmentDefaultShape = z.object({
 
 	image_url: z.string().optional(),
 	/** Accessibility alternative text for the image. Kept separate from `description` so it is not rendered as a visible caption. */
-	image_alt: z.string().optional(),
+	image_alt: z
+		.string()
+		.optional()
+		.describe('Accessibility alternative text for the image. Kept separate from `description` so it is not rendered as a visible caption.'),
 	image_dimensions: z
 		.object({
 			width: z.number(),
@@ -47,7 +50,11 @@ const MessageAttachmentDefaultShape = z.object({
 	color: z.string().optional(),
 
 	/** Encrypted content from e2e messages, preserved in pin attachments */
-	content: z.custom<object>((value) => typeof value === 'object' && value !== null).optional(), // TODO: check if MessageAttachmentDefault[content] is a valid type it does not seem to be used anywhere
+	content: z
+		.custom<object>((value) => typeof value === 'object' && value !== null)
+		.meta({ type: 'object' })
+		.optional()
+		.describe('Encrypted content from e2e messages, preserved in pin attachments'), // TODO: check if MessageAttachmentDefault[content] is a valid type it does not seem to be used anywhere
 });
 
 export type MessageAttachmentDefault = z.infer<typeof MessageAttachmentDefaultShape> & {

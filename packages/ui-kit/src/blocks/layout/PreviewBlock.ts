@@ -5,7 +5,7 @@ import { layoutBlockishShape } from '../LayoutBlockish.js';
 import { TextObjectSchema } from '../TextObject.js';
 import { ContextBlockSchema } from './ContextBlock.js';
 
-const ImageSchema = z.object({
+export const ImageSchema = z.object({
 	url: z.string(),
 	dimensions: z
 		.object({

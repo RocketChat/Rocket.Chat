@@ -108,7 +108,7 @@ export const IRoomSchema = z.object({
 	/**
 	 * @deprecated Using `boolean` is deprecated. Use `number` instead.
 	 */
-	rolePrioritiesCreated: z.union([z.number(), z.boolean()]).optional(),
+	rolePrioritiesCreated: z.union([z.number(), z.boolean()]).optional().meta({ deprecated: true }),
 });
 
 export type IRoom = z.infer<typeof IRoomSchema>;

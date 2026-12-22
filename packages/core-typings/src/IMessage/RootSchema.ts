@@ -93,7 +93,7 @@ export const LinkSchema: z.ZodType<MP.Link> = z.object({
 	value: z.object({ src: PlainSchema, label: z.union([MarkupSchema, z.array(MarkupSchema)]) }),
 });
 
-export const ImageSchema = z.object({
+export const MarkdownImageSchema = z.object({
 	type: z.literal('IMAGE'),
 	value: z.object({ src: PlainSchema, label: MarkupSchema }),
 }) satisfies z.ZodType<MP.Image>;
@@ -112,7 +112,7 @@ export const SpoilerSchema = z.object({
 			StrikeSchema,
 			TimestampSchema,
 			ColorSchema,
-			ImageSchema,
+			MarkdownImageSchema,
 			InlineKaTeXSchema,
 			PlainSchema,
 		]),
@@ -127,7 +127,7 @@ export const InlinesSchema = z.union([
 	ItalicSchema,
 	StrikeSchema,
 	InlineCodeSchema,
-	ImageSchema,
+	MarkdownImageSchema,
 	LinkSchema,
 	UserMentionSchema,
 	ChannelMentionSchema,

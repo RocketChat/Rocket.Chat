@@ -7,7 +7,7 @@ export const UsersSelectElementSchema = z.object({
 	type: z.literal('users_select'),
 	placeholder: PlainTextSchema.optional(),
 	/** Username of the user selected when the view opens. */
-	initial_user: z.string().optional(),
+	initial_user: z.string().optional().describe('Username of the user selected when the view opens.'),
 	focus_on_load: z.boolean().optional(),
 	...actionableShape,
 });

@@ -11,7 +11,10 @@ export const ButtonElementSchema = z.object({
 	style: z.enum(['primary', 'secondary', 'danger', 'warning', 'success']).optional(),
 	secondary: z.boolean().optional(),
 	/** What assistive technology announces instead of `text`, when the visible text alone is ambiguous. */
-	accessibility_label: z.string().optional(),
+	accessibility_label: z
+		.string()
+		.optional()
+		.describe('What assistive technology announces instead of `text`, when the visible text alone is ambiguous.'),
 	...actionableShape,
 });
 
