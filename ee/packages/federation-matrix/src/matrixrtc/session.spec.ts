@@ -339,7 +339,7 @@ describe('joinRTCSession', () => {
 			return { eventId: '$join' } as any;
 		});
 
-		await expect(joinRTCSession(call, alice)).rejects.toThrow(/left conference call1/);
+		await expect(joinRTCSession(call, alice)).rejects.toThrow(/claim on conference call1 was withdrawn/);
 
 		const [[, , joinedKey], [, , leftKey, leftContent]] = sdk.sendStateEvent.mock.calls;
 		expect(leftKey).toBe(joinedKey);
