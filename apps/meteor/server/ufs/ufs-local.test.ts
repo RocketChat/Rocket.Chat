@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 import { promises as fsPromises } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -87,7 +88,7 @@ describe('LocalStore', () => {
 	});
 
 	describe('file write permissions', () => {
-		const fileId = 'testfile';
+		const fileId = `testfile-${randomUUID()}`;
 		const file = { extension: 'txt' };
 
 		it('writes uploaded files without execute bit (0644)', async () => {
