@@ -30,7 +30,16 @@ it.each(['', '   '])('shows a required field error for blank email input %j with
 	expect(sendConfirmation).not.toHaveBeenCalled();
 });
 
-it.each(['not-an-email', 'user@@example.com', 'first last@example.com'])('rejects malformed address %s', async (email) => {
+it.each([
+	'not-an-email',
+	'user@@example.com',
+	'first last@example.com',
+	'a..b@example.com',
+	'.first@example.com',
+	'last.@example.com',
+	'user@bad..de',
+	'"first last@example.com',
+])('rejects malformed address %s', async (email) => {
 	const { input, sendConfirmation } = await submitEmail(email);
 
 	expect(await screen.findByText('registration.component.form.invalidEmail')).toBeInTheDocument();
@@ -39,7 +48,14 @@ it.each(['not-an-email', 'user@@example.com', 'first last@example.com'])('reject
 	expect(sendConfirmation).not.toHaveBeenCalled();
 });
 
-it.each(['test@example.com', "o'brien@example.com"])('requests a confirmation email once for %s', async (email) => {
+it.each([
+	'test@example.com',
+	"o'brien@example.com",
+	'"first last"@example.com',
+	'user@bücher.de',
+	'first.last+tag@example.com',
+	'josé@example.org',
+])('requests a confirmation email once for %s', async (email) => {
 	const { input, sendConfirmation } = await submitEmail(email);
 
 	expect(await screen.findByText('registration.page.emailVerification.sent')).toBeInTheDocument();

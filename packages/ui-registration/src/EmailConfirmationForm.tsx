@@ -7,6 +7,22 @@ import { useTranslation } from 'react-i18next';
 
 import { useLoginSendEmailConfirmation } from './hooks/useLoginSendEmailConfirmation.js';
 
+const emailAtom = /^[\p{L}\p{M}\p{N}!#$%&'*+/=?^_`{|}~-]+$/u;
+const quotedLocalPart = /^"(?:[^"\\\p{Cc}]|\\[^\p{Cc}])+"$/u;
+const domainLabel = /^[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}-]{0,61}[\p{L}\p{M}\p{N}])?$/u;
+
+// Existing accounts can have quoted local parts or internationalized addresses.
+const isConfirmationEmail = (value: string): boolean => {
+	if (!validateEmail(value)) {
+		return false;
+	}
+
+	const [local, domain] = value.split('@');
+	const validLocal = quotedLocalPart.test(local) || local.split('.').every((part) => emailAtom.test(part));
+
+	return validLocal && domain.split('.').every((label) => domainLabel.test(label));
+};
+
 export const EmailConfirmationForm = ({ email, onBackToLogin }: { email?: string; onBackToLogin: () => void }) => {
 	const { t } = useTranslation();
 	const emailErrorId = useId();
@@ -49,7 +65,7 @@ export const EmailConfirmationForm = ({ email, onBackToLogin }: { email?: string
 								{...register('email', {
 									setValueAs: (value: string) => value.trim(),
 									required: t('registration.component.form.requiredField'),
-									validate: (value) => validateEmail(value, { style: 'rfc' }) || t('registration.component.form.invalidEmail'),
+									validate: (value) => isConfirmationEmail(value) || t('registration.component.form.invalidEmail'),
 								})}
 								error={errors.email?.message}
 								aria-invalid={Boolean(errors.email)}
