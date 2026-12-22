@@ -57,6 +57,7 @@ type POP3Events = {
 	'list': [boolean, number, number | undefined, string[] | null, string];
 	'stat': [boolean, { count: string; octets: string } | null, string];
 	'uidl': [boolean, number | undefined, string[] | null, string];
+	/** The message has one character per byte (latin1): only its headers tell the charset of the text. */
 	'retr': [boolean, number, string | null, string];
 	'dele': [boolean, number, string];
 	'noop': StatusEvent;
@@ -268,7 +269,7 @@ class POP3Client {
 		};
 
 		function onData(chunk: Buffer) {
-			const data = chunk.toString('ascii');
+			const data = chunk.toString('latin1');
 			bufferedData += data;
 
 			if (debug) console.log('Server: ' + util.inspect(data));
