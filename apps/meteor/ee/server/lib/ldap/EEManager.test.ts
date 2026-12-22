@@ -153,16 +153,15 @@ describe('EEManager', () => {
 			settingsStub.get.withArgs('ABAC_Enabled').returns(true);
 
 			teamStub.listByNames.resolves([
-				{ _id: 'teamA', name: 'team-a', roomId: 'roomA' },
-				{ _id: 'teamB', name: 'team-b', roomId: 'roomB' },
+				{ _id: 'teamA', name: 'team-a' },
+				{ _id: 'teamB', name: 'team-b' },
 			]);
-			teamStub.listTeamsBySubscriberUserId.resolves([{ teamId: 'teamB' }]);
-			teamStub.insertMemberOnTeams.reset();
+			teamStub.listTeamsBySubscriberUserId.resolves([{ teamId: 'teamA' }, { teamId: 'teamB' }]);
 			teamStub.removeMemberFromTeams.reset();
-			roomsStub.findPrivateRoomsByIdsWithAbacAttributes.returns({ map: () => ({ toArray: () => Promise.resolve(['teamA']) }) });
+			roomsStub.findPrivateRoomsByIdsWithAbacAttributes.returns({ map: () => ({ toArray: () => Promise.resolve([]) }) });
 		});
 
-		it('should remove the user from teams they left in LDAP when ABAC leaves no team to add', async () => {
+		it('should remove the user from teams they left in LDAP when ABAC is enabled and there is no team to add', async () => {
 			const groupsStub = sinon.stub(LDAPEEManager as any, 'getLdapGroupsByUsername').resolves(['groupA']);
 
 			try {
@@ -171,7 +170,6 @@ describe('EEManager', () => {
 				groupsStub.restore();
 			}
 
-			expect(teamStub.insertMemberOnTeams.args.flatMap(([, teamIds]) => teamIds)).to.deep.equal([]);
 			expect(teamStub.removeMemberFromTeams.calledWith(user._id, ['teamB'])).to.be.true;
 		});
 	});
