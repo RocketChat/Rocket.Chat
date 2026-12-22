@@ -49,6 +49,7 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import { isTruthy } from '@rocket.chat/tools';
+import * as z from 'zod';
 
 import { adminFields } from '../../../lib/rooms/adminFields';
 import { omit } from '../../../lib/utils/omit';
@@ -88,6 +89,7 @@ import { settings } from '../../settings';
 import { API } from '../api';
 import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { composeRoomWithLastMessage } from '../lib/composeRoomWithLastMessage';
+import { documentedQuery, paginationQuery } from '../lib/documentedQuery';
 import { getPaginationItems } from '../lib/getPaginationItems';
 import { getRoomClassificationBanner } from '../lib/getRoomClassificationBanner';
 import { getUserFromParams } from '../lib/getUserFromParams';
@@ -480,10 +482,14 @@ https://github.com/RocketChat/Rocket.Chat/releases/tag/6.10.0`,
 				},
 			},
 		},
-		parameterDescriptions: {
-			updatedSince:
-				'A date as an ISO string. When you provide the `updatedSince` query parameter, then the update and remove in the response will contain only those updated and removed since the specified date and time.',
-		},
+		querySchema: documentedQuery({
+			updatedSince: z
+				.string()
+				.optional()
+				.describe(
+					'A date as an ISO string. When you provide the `updatedSince` query parameter, then the update and remove in the response will contain only those updated and removed since the specified date and time.',
+				),
+		}),
 		authRequired: true,
 		response: {
 			200: ajv.compile<{ update: IRoom[]; remove: IRoom[] }>({
@@ -1009,10 +1015,10 @@ The endpoint ignores the removed \`fields\` and \`query\` parameters and returns
 				},
 			},
 		},
-		parameterDescriptions: {
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
-		},
+		querySchema: documentedQuery({
+			roomId: z.string().optional().describe('The room ID. It is required if the `roomName` is not provided.'),
+			roomName: z.string().optional().describe('The room name.  It is required if the `roomId` is not provided.'),
+		}),
 		authRequired: true,
 		response: {
 			200: ajv.compile<{ room: IRoom | null }>({
@@ -1259,18 +1265,16 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: `Sort the channels in ascending (\`1\`) or descending (\`-1\`) order. The value must be entered as a JSON object. The options are as follows:
+		querySchema: documentedQuery({
+			roomId: z.string().optional().describe('The room ID. It is required if the `roomName` is not provided.'),
+			roomName: z.string().optional().describe('The room name.  It is required if the `roomId` is not provided.'),
+			...paginationQuery,
+			sort: z.string().optional()
+				.describe(`Sort the channels in ascending (\`1\`) or descending (\`-1\`) order. The value must be entered as a JSON object. The options are as follows:
  * \`fname\`: Sort by discussion name. For example, \`sort={"fname":1}\` (this is the default sorting mechanism).
  * \`ts\`: Sort by creation timestamp. For example, \`sort={"ts":-1}\`
- * \`usersCount\`: Sort by number of users. For example, \`sort={"usersCount":1}\``,
-		},
+ * \`usersCount\`: Sort by number of users. For example, \`sort={"usersCount":1}\``),
+		}),
 		authRequired: true,
 		response: {
 			200: ajv.compile<{ discussions: IRoom[]; count: number; offset: number; total: number }>({

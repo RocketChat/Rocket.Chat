@@ -135,6 +135,31 @@ describe('buildOperation', () => {
 		expect(operation.parameters).toEqual([{ name: 'query', in: 'query', required: false, schema: { type: 'string' } }]);
 	});
 
+	it('should document the query of a route that does not validate it', () => {
+		const operation = build('GET', '/api/v1/rooms.info', {
+			querySchema: { type: 'object', properties: { roomId: { type: 'string', description: 'The room ID' } }, required: ['roomId'] },
+		});
+
+		expect(operation.parameters).toEqual([
+			{ name: 'roomId', in: 'query', required: true, schema: { type: 'string', description: 'The room ID' }, description: 'The room ID' },
+		]);
+	});
+
+	it('should document every content type the body may be sent as', () => {
+		const multipart = { type: 'object', properties: { image: { type: 'string', format: 'binary' } } };
+		const operation = build('POST', '/api/v1/users.setAvatar', {
+			body: ajv.compile({ type: 'object', properties: { avatarUrl: { type: 'string' } } }),
+			alternativeBodySchemas: { 'multipart/form-data': multipart },
+		});
+
+		expect(Object.keys(operation.requestBody?.content ?? {})).toEqual(['application/json', 'multipart/form-data']);
+		expect(operation.requestBody?.content['multipart/form-data'].schema).toEqual(multipart);
+	});
+
+	it('should let a route declare its own security requirement', () => {
+		expect(build('POST', '/hooks/:integrationId/:token', { authRequired: true, security: [] }).security).toEqual([]);
+	});
+
 	it('should inject the error responses implied by the route options', () => {
 		const operation = build('POST', '/api/v1/rooms.create', {
 			authRequired: true,

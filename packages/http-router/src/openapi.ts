@@ -68,10 +68,16 @@ export type OpenAPIDocumentation = {
 	 * ponytail: no runtime validation until an endpoint actually needs it.
 	 */
 	params?: ValidateFunction;
+	/** Query schema, used for documentation only — for routes that do not validate their query with `query`. */
+	querySchema?: AnySchema;
 	/** Defaults to `application/json`; use for `multipart/form-data` uploads and friends. */
 	bodyContentType?: string;
 	/** Schema on the wire when the handler parses the body itself, e.g. a multipart stream. */
 	bodySchema?: AnySchema;
+	/** Schemas of the other content types the body may be sent as, for documentation only. */
+	alternativeBodySchemas?: Record<string, AnySchema>;
+	/** Overrides the requirement derived from `authRequired`, for routes that take their credentials elsewhere. */
+	security?: SecurityRequirement[];
 	/** Defaults to `application/json`; set null for a response with no body. */
 	responseContentType?: Partial<Record<number, string | null>>;
 	responseDescriptions?: Partial<Record<number, string>>;
@@ -318,7 +324,7 @@ const buildPathParameters = (path: string, options: OpenAPIDocsOptions): OpenAPI
 };
 
 const buildQueryParameters = (options: OpenAPIDocsOptions): OpenAPIParameter[] => {
-	const schema = getSchema(options.query);
+	const schema = getSchema(options.querySchema ?? options.query);
 
 	if (!schema) {
 		return [];
@@ -420,6 +426,10 @@ const implicitErrorStatuses = (method: string, options: OpenAPIDocsOptions): num
 const AUTH_HEADERS: SecurityRequirement = { userId: [] as [], authToken: [] as [] };
 
 const buildSecurity = (options: OpenAPIDocsOptions): SecurityRequirement[] => {
+	if (options.security) {
+		return options.security;
+	}
+
 	if (options.authOrAnonRequired) {
 		return [AUTH_HEADERS, {}];
 	}
@@ -529,6 +539,12 @@ export const buildOperation = (method: string, path: string, options: OpenAPIDoc
 						schema: referenceSchema(bodySchema),
 						...buildMediaExamples(options.examples?.body),
 					},
+					...Object.fromEntries(
+						Object.entries(options.alternativeBodySchemas ?? {}).map(([contentType, schema]) => [
+							contentType,
+							{ schema: getSchema(schema) },
+						]),
+					),
 				},
 			},
 		}),

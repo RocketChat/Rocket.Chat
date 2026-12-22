@@ -7,10 +7,12 @@ import {
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { getStatistics, getLastStatistics } from '../../lib/statistics';
 import telemetryEvent from '../../lib/statistics/lib/telemetryEvents';
 import { API } from '../api';
+import { documentedQuery, paginationQuery, sortQuery } from '../lib/documentedQuery';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
 const statisticsResponseSchema = ajv.compile<IStats>({
@@ -565,9 +567,7 @@ Permission required: \`view-statistics\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			refresh: 'Set to true to refresh the statistics.',
-		},
+		querySchema: documentedQuery({ refresh: z.enum(['true', 'false']).optional().describe('Set to true to refresh the statistics.') }),
 		authRequired: true,
 		response: {
 			200: statisticsResponseSchema,
@@ -1118,13 +1118,7 @@ Permission required: \`view-statistics\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return `count` items, skipping the first `offset` items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{"value": -1, "_id": 1}`.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		},
+		querySchema: documentedQuery({ ...paginationQuery, ...sortQuery }),
 		authRequired: true,
 		response: {
 			200: statisticsListResponseSchema,

@@ -21,6 +21,7 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import type { FindOptions } from 'mongodb';
+import * as z from 'zod';
 
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
@@ -43,6 +44,7 @@ import type { ExtractRoutesFromAPI } from '../ApiClass';
 import type { TypedAction } from '../definition';
 import { addUserToFileObj } from '../lib/addUserToFileObj';
 import { composeRoomWithLastMessage } from '../lib/composeRoomWithLastMessage';
+import { documentedQuery, paginationQuery, sortQuery } from '../lib/documentedQuery';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
 const findDirectMessageRoom = async (
@@ -1468,14 +1470,7 @@ Permission required: \`view-room-administration\`.
 			},
 		},
 	},
-	parameterDescriptions: {
-		roomId: 'The room ID.',
-		offset:
-			'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		count:
-			'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-	},
+	querySchema: documentedQuery({ roomId: z.string().describe('The room ID.'), ...paginationQuery, ...sortQuery }),
 	authRequired: true as const,
 	permissionsRequired: ['view-room-administration'],
 	response: {
@@ -1661,13 +1656,7 @@ const dmListEndpointsProps = {
 			},
 		},
 	},
-	parameterDescriptions: {
-		offset:
-			'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		count:
-			'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-	},
+	querySchema: documentedQuery({ ...paginationQuery, ...sortQuery }),
 	authRequired: true as const,
 	response: {
 		200: paginatedImsResponseSchema,
@@ -1836,13 +1825,7 @@ https://github.com/RocketChat/Rocket.Chat/releases/tag/6.2.8`,
 			},
 		},
 	},
-	parameterDescriptions: {
-		offset:
-			'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		count:
-			'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-	},
+	querySchema: documentedQuery({ ...paginationQuery, ...sortQuery }),
 	authRequired: true as const,
 	permissionsRequired: ['view-room-administration'],
 	response: {

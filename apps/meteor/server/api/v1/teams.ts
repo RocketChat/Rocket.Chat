@@ -41,6 +41,7 @@ import { getUsersHiddenFrom, redactHiddenMembers } from '../../lib/statusVisibil
 import { settings } from '../../settings';
 import { API } from '../api';
 import type { ExtractRoutesFromAPI } from '../ApiClass';
+import { documentedQuery, paginationQuery, sortQuery } from '../lib/documentedQuery';
 import { eraseTeam } from '../lib/eraseTeam';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
@@ -152,13 +153,7 @@ const teamsEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			},
+			querySchema: documentedQuery({ ...paginationQuery, ...sortQuery }),
 			authRequired: true,
 			response: {
 				200: paginatedTeamsResponseSchema,
@@ -250,12 +245,7 @@ Permission required: \`view-all-teams\``,
 					},
 				},
 			},
-			parameterDescriptions: {
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			},
+			querySchema: documentedQuery({ ...paginationQuery }),
 			authRequired: true,
 			permissionsRequired: ['view-all-teams'],
 			response: {

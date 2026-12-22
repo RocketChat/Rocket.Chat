@@ -93,6 +93,15 @@ describe('[OpenAPI]', () => {
 		expect(invalid).to.be.empty;
 	});
 
+	it('should document the query of routes that do not validate it', () => {
+		const queryOf = (path: string) =>
+			(document.paths[path].get.parameters ?? []).filter(({ in: location }) => location === 'query').map(({ name }) => name);
+
+		expect(queryOf('/api/v1/rooms.info')).to.have.members(['roomId', 'roomName']);
+		expect(queryOf('/api/v1/teams.list')).to.have.members(['offset', 'count', 'sort']);
+		expect(queryOf('/api/v1/groups.list')).to.have.members(['offset', 'count', 'sort']);
+	});
+
 	it('should hide the undocumented routes from the default document', () => {
 		const undocumented = (document: OpenAPIDocument) =>
 			operations(document)

@@ -624,6 +624,18 @@ Use \`statusVisibilityDenied\` to specify the usernames of people who cannot see
 			},
 			authRequired: true,
 			body: isUsersSetAvatarProps,
+			alternativeBodySchemas: {
+				'multipart/form-data': {
+					type: 'object',
+					properties: {
+						image: { type: 'string', format: 'binary', description: 'The image file to use as the avatar.' },
+						userId: { type: 'string', description: 'The user whose avatar changes; the caller when omitted.' },
+						username: { type: 'string', description: 'The username of the user whose avatar changes, instead of `userId`.' },
+						service: { type: 'string', description: 'The OAuth service that suggested the avatar, stored as `avatarOrigin`.' },
+					},
+					required: ['image'],
+				},
+			},
 			response: {
 				200: voidSuccessResponse,
 				400: validateBadRequestErrorResponse,

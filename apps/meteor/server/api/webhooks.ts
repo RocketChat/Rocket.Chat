@@ -476,7 +476,8 @@ Api.router
 	.use(tracerSpanMiddleware)
 	.use(loggerMiddleware(integrationLogger));
 
-const hookOptions = { authRequired: true as const };
+// the token in the path authenticates the request, not the `X-User-Id` and `X-Auth-Token` headers
+const hookOptions = { authRequired: true as const, security: [] };
 const commonErrors = {
 	400: validateBadRequestErrorResponse,
 	401: validateUnauthorizedErrorResponse,
