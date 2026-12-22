@@ -106,20 +106,23 @@ describe('LocalStore', () => {
 			});
 
 			const filePath = await store.getFilePath(fileId, file);
-			const stats = await fsPromises.stat(filePath);
-			const mode = stats.mode & 0o777;
+		  const stat = await fsPromises.stat(filePath);
+		  const expected = 0o644 & ~process.umask();
+		  const actual = stat.mode & 0o777;
 
-			expect(mode).to.equal(0o644);
-			expect(mode & 0o111).to.equal(0);
+		  expect(actual).to.equal(expected);
+		  expect(actual & 0o111).to.equal(0);
 		});
 
 		it('creates the store directory with execute bit for traversal (0744)', async () => {
 			await waitForDir(TMP_DIR);
 
-			const stats = await fsPromises.stat(TMP_DIR);
-			const mode = stats.mode & 0o777;
+		  const stat = await fsPromises.stat(TMP_DIR);
+		  const expected = 0o744 & ~process.umask();
+		  const actual = stat.mode & 0o777;
 
-			expect(mode & 0o100).to.not.equal(0);
+		  expect(actual).to.equal(expected);
+		  expect(actual & 0o100).to.not.equal(0);
 		});
 	});
 });
