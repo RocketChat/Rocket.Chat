@@ -1,5 +1,24 @@
 # @rocket.chat/meteor
 
+## 9.1.2
+
+### Patch Changes
+
+- Bump @rocket.chat/meteor version.
+
+- Bump @rocket.chat/meteor version.
+
+- ([#44680](https://github.com/RocketChat/Rocket.Chat/pull/44680) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes `getRoomByTypeAndName` not validating that the room type and name are strings
+
+- ([#44645](https://github.com/RocketChat/Rocket.Chat/pull/44645) by [@dionisio-bot](https://github.com/dionisio-bot)) Security Hotfix (https://docs.rocket.chat/docs/security-fixes-and-updates)
+
+- <details><summary>Updated dependencies [0ad7f53fd6f48004375dc3e9339c1a164d61512b, e692455efd893c5108008488bc75555289a0a803]:</summary>
+  - @rocket.chat/xmpp-server@0.2.2
+  - @rocket.chat/core-typings@9.1.2
+  - @rocket.chat/rest-typings@9.1.2
+
+  </details>
+
 ## 9.1.1
 
 ### Patch Changes

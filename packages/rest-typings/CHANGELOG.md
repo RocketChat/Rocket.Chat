@@ -1,5 +1,14 @@
 # @rocket.chat/rest-typings
 
+## 9.1.2
+
+### Patch Changes
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@9.1.2
+
+  </details>
+
 ## 9.1.1
 
 ### Patch Changes
