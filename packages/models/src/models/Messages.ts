@@ -426,6 +426,19 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		);
 	}
 
+	async setBlocksByIdWhenActionPresent(
+		_id: string,
+		{ appId, actionId }: { appId: string; actionId: string },
+		blocks: Required<IMessage>['blocks'],
+	): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne(
+			{ _id, blocks: { $elemMatch: { type: 'actions', elements: { $elemMatch: { appId, actionId } } } } },
+			{ $set: { blocks } },
+		);
+
+		return modifiedCount === 1;
+	}
+
 	async countRoomsWithStarredMessages(options: AggregateOptions): Promise<number> {
 		const queryResult = await this.aggregate<{ _id: null; total: number }>(
 			[

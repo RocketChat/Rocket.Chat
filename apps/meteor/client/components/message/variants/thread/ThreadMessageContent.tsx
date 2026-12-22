@@ -37,7 +37,7 @@ const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
 
 	const isMessageEncrypted = encrypted && normalizedMessage?.e2e === 'pending';
 
-	const { quotes, attachments } = splitQuoteAttachments(normalizedMessage.attachments);
+	const { quotes, attachments, attachmentIndexes } = splitQuoteAttachments(normalizedMessage.attachments, normalizedMessage);
 
 	return (
 		<>
@@ -80,6 +80,7 @@ const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
 				<Attachments
 					id={message.files?.[0]?._id}
 					attachments={attachments}
+					messageIndexes={attachmentIndexes}
 					source={{ rid: message.rid, mid: message._id, username: message.u.username, name: message.u.name }}
 				/>
 			)}

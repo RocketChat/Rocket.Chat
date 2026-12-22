@@ -9,14 +9,25 @@ export type AttachmentsProps = {
 	source?: AudioAttachmentSource;
 	/** Prefixes nested attachments' collapse-state keys so they don't collide with the top-level ones. */
 	keyPrefix?: string;
+	/** The position of each of the attachments in the stored message, when they are top-level ones. */
+	messageIndexes?: readonly number[];
 };
 
-const Attachments = ({ attachments, id, source, keyPrefix }: AttachmentsProps) => {
+const Attachments = ({ attachments, id, source, keyPrefix, messageIndexes }: AttachmentsProps) => {
 	return (
 		<>
 			{attachments?.map((attachment, index) => {
 				const path = keyPrefix ? `${keyPrefix}-${index}` : String(index);
-				return <AttachmentsItem key={index} id={id} attachment={{ ...attachment }} source={source} path={path} />;
+				return (
+					<AttachmentsItem
+						key={index}
+						id={id}
+						attachment={{ ...attachment }}
+						source={source}
+						path={path}
+						messageIndex={messageIndexes?.[index]}
+					/>
+				);
 			})}
 		</>
 	);

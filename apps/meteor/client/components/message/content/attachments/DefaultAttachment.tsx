@@ -5,6 +5,7 @@ import type { ReactNode, ComponentProps } from 'react';
 import MarkdownText from '../../../MarkdownText';
 import { useCollapse } from '../../hooks/useCollapse';
 import CollapsibleContent from '../collapsible/CollapsibleContent';
+import type { ActionAttachmentProps } from './default/ActionAttachtment';
 import { ActionAttachment } from './default/ActionAttachtment';
 import FieldsAttachment from './default/FieldsAttachment';
 import AttachmentAuthor from './structure/AttachmentAuthor';
@@ -27,9 +28,11 @@ const applyMarkdownIfRequires = (
 
 export type DefaultAttachmentProps = MessageAttachmentDefault & {
 	collapseKey?: string;
+	/** Where this attachment is in the stored message, when it is known. */
+	location?: ActionAttachmentProps['location'];
 };
 
-const DefaultAttachment = ({ collapseKey, ...attachment }: DefaultAttachmentProps) => {
+const DefaultAttachment = ({ collapseKey, location, ...attachment }: DefaultAttachmentProps) => {
 	const [collapsed, toggleCollapse] = useCollapse(!!attachment.collapsed, collapseKey);
 
 	return (
@@ -103,7 +106,7 @@ const DefaultAttachment = ({ collapseKey, ...attachment }: DefaultAttachmentProp
 							<AttachmentImage {...(attachment.image_dimensions as any)} src={attachment.image_url} alt={attachment.image_alt || ''} />
 						)}
 						{/* DEPRECATED */}
-						{isActionAttachment(attachment) && <ActionAttachment {...attachment} />}
+						{isActionAttachment(attachment) && <ActionAttachment {...attachment} location={location} />}
 					</>
 				)}
 			</AttachmentContent>
