@@ -1,18 +1,17 @@
 import { FieldGroup, TextInput, Field, FieldLabel, FieldRow, FieldError, ButtonGroup, Button, Callout } from '@rocket.chat/fuselage';
 import { Form, FormContainer, FormFooter, FormHeader, FormSubtitle, FormTitle, ActionLink } from '@rocket.chat/layout';
+import { validateEmail } from '@rocket.chat/tools';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { useLoginSendEmailConfirmation } from './hooks/useLoginSendEmailConfirmation.js';
-import { EMAIL_PATTERN } from './lib/emailPattern.js';
 
 export const EmailConfirmationForm = ({ email, onBackToLogin }: { email?: string; onBackToLogin: () => void }) => {
 	const { t } = useTranslation();
 	const emailErrorId = useId();
 
-	const basicEmailRegex = /^[^@]+@[^@]+$/;
-	const isEmail = basicEmailRegex.test(email || '');
+	const isEmail = validateEmail(email ?? '');
 
 	const {
 		register,
@@ -49,10 +48,7 @@ export const EmailConfirmationForm = ({ email, onBackToLogin }: { email?: string
 							<TextInput
 								{...register('email', {
 									required: t('registration.component.form.requiredField'),
-									pattern: {
-										value: EMAIL_PATTERN,
-										message: t('registration.component.form.invalidEmail'),
-									},
+									validate: (value) => validateEmail(value, { style: 'rfc' }) || t('registration.component.form.invalidEmail'),
 								})}
 								error={errors.email?.message}
 								aria-invalid={Boolean(errors.email)}

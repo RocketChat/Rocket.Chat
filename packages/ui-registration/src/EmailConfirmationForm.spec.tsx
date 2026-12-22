@@ -30,8 +30,8 @@ it('shows a required field error for an empty email without sending a request', 
 	expect(sendConfirmation).not.toHaveBeenCalled();
 });
 
-it('rejects a malformed email before requesting a confirmation email', async () => {
-	const { input, sendConfirmation } = await submitEmail('not-an-email');
+it.each(['not-an-email', 'user@@example.com', 'first last@example.com'])('rejects malformed address %s', async (email) => {
+	const { input, sendConfirmation } = await submitEmail(email);
 
 	expect(await screen.findByText('registration.component.form.invalidEmail')).toBeInTheDocument();
 	expect(input).toHaveAttribute('aria-invalid', 'true');
@@ -39,11 +39,11 @@ it('rejects a malformed email before requesting a confirmation email', async () 
 	expect(sendConfirmation).not.toHaveBeenCalled();
 });
 
-it('requests a confirmation email once for a valid address', async () => {
-	const { input, sendConfirmation } = await submitEmail('test@example.com');
+it.each(['test@example.com', "o'brien@example.com"])('requests a confirmation email once for %s', async (email) => {
+	const { input, sendConfirmation } = await submitEmail(email);
 
 	expect(await screen.findByText('registration.page.emailVerification.sent')).toBeInTheDocument();
 	expect(input).not.toHaveAttribute('aria-describedby');
 	expect(sendConfirmation).toHaveBeenCalledTimes(1);
-	expect(sendConfirmation).toHaveBeenCalledWith({ email: 'test@example.com' });
+	expect(sendConfirmation).toHaveBeenCalledWith({ email });
 });
