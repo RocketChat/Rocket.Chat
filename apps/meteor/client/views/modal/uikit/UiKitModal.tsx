@@ -3,6 +3,7 @@ import { UiKitContext } from '@rocket.chat/fuselage-ui-kit';
 import { MarkupInteractionContext } from '@rocket.chat/gazzodown';
 import { useUserPreference } from '@rocket.chat/ui-contexts';
 import type * as UiKit from '@rocket.chat/ui-kit';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { useUiKitActionManager } from '../../../hooks/uikit/useUiKitActionManager';
@@ -21,8 +22,8 @@ export type UiKitModalProps = {
 const UiKitModal = ({ initialView }: UiKitModalProps) => {
 	const actionManager = useUiKitActionManager();
 	const { view, errors, values, updateValues, state } = useUiKitView(initialView);
-	// The room on screen, for the elements that default to the current conversation.
-	const rid = useOpenedRoom();
+	// The room the modal was opened in, so interactions keep naming it after the user navigates elsewhere.
+	const [rid] = useState(useOpenedRoom());
 	const contextValue = useModalContextValue({ view, errors, values, updateValues, rid });
 	const useEmoji = useUserPreference<boolean>('useEmojis', true);
 	const convertAsciiToEmoji = useUserPreference<boolean>('convertAsciiEmoji', true);

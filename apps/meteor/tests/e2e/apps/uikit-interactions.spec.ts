@@ -141,9 +141,9 @@ test.describe.serial('Apps > UIKit interactions data', () => {
 		const containerEntry = blockActionLog?.entries.find((e) => e.args[0] === 'block_action_container');
 		expect(containerEntry?.args[1], 'Container type should be view for modal').toBe('view');
 
-		await test.step('room is intentionally absent for modal block actions (modals have no room context)', async () => {
+		await test.step('the room the modal was opened in is sent with the block action', async () => {
 			const roomEntry = blockActionLog?.entries.find((e) => e.args[0] === 'block_action_room');
-			expect(roomEntry?.args[1], 'Room entry should not be present for modal block action').toBe('no-room');
+			expect(roomEntry?.args[1], 'Room id should be present for modal block action').toBe('GENERAL');
 		});
 
 		// Close the modal for the next test

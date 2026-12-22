@@ -85,14 +85,16 @@ After a `viewSubmit`, the view is disposed unless the response is `errors`, `mod
 
 Both carry `rid` and may carry `tmid`. They are valid only as the direct answer to an interaction of the user: an app cannot push them with `UIController` (the `uiInteraction` bridge drops them and logs a warning), because nothing then says which room is meant.
 
-The client applies them only to the composer of that room, and without `tmid` only to the main composer of the room, never to a thread's; with `tmid`, only to that thread's. If no such composer is on screen, nothing happens, and the client does not navigate to the room. Like the other responses, they apply only to the app that got the trigger ID (`appId` must match). The livechat widget ignores them.
+The client applies them only to the composer of that room, and without `tmid` only to the main composer of the room, never to a thread's; with `tmid`, only to that thread's. If no such composer is on screen, or the user is editing a message in it, nothing happens, and the client does not navigate to the room. Like the other responses, they apply only to the app that got the trigger ID (`appId` must match). The livechat widget ignores them.
 
 The server answers `{}` instead of the response, and logs a warning, unless all of these hold (`isComposerInteractionAllowed`, run for core apps and Apps-Engine apps alike on `blockAction`, `viewSubmit`, `viewClosed` and `actionButton` answers):
 
 - the payload is valid and there is a logged-in user (not a visitor) who can access the room;
-- `rid` is the room of the interaction the app is answering (the `rid` of the request, or the room of its `mid`; modals send the opened room's `rid`);
+- `rid` is the room of the interaction the app is answering (the `rid` of the request, or the room of its `mid`; a modal sends the room it was opened in on every interaction, even after the user opens another room, so apps get `room` on modal block actions, submits and closes);
 - `tmid` is the thread of the interaction when it says which (a message block action or an action button), and otherwise absent or a thread of that room;
 - for `composer.quote`, `mid` is a message of that room.
+
+Core apps get the same context in their payloads: `room` on block actions, submits and closes, and `tmid` on block actions from a thread. Apps-Engine apps get `room` and `threadId` the same way, and `triggerId` on closes.
 
 `UIKitInteractionResponder` has `composerInsertResponse({ text, mode? })` and `composerQuoteResponse({ messageId })`. They take the room, and the thread when the interaction came from a message of one, from the interaction; with no room they answer `{ success: false }`, which the client ignores. An app built with an Apps-Engine that has these methods needs a server that supports the interactions; an older server does not recognize them and the click does nothing.
 
