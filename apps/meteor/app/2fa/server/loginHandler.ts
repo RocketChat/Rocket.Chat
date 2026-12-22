@@ -4,6 +4,7 @@ import { OAuth } from 'meteor/oauth';
 
 import { checkCodeForUser } from './code/index';
 import { callbacks } from '../../../server/lib/callbacks';
+import { getLoginOptions } from '../../authentication/server/ILoginAttempt';
 
 const isMeteorError = (error: any): error is Meteor.Error => {
 	return error?.meteorError !== undefined;
@@ -36,8 +37,7 @@ callbacks.add(
 			return login;
 		}
 
-		const [loginArgs] = login.methodArguments;
-		const { totp } = loginArgs;
+		const { totp } = getLoginOptions(login) ?? {};
 
 		await checkCodeForUser({
 			user: login.user,
