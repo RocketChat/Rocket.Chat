@@ -171,7 +171,7 @@ describe('EEManager', () => {
 				groupsStub.restore();
 			}
 
-			expect(teamStub.insertMemberOnTeams.calledWith(user._id, ['teamA'])).to.be.false;
+			expect(teamStub.insertMemberOnTeams.args.flatMap(([, teamIds]) => teamIds)).to.deep.equal([]);
 			expect(teamStub.removeMemberFromTeams.calledWith(user._id, ['teamB'])).to.be.true;
 		});
 	});
