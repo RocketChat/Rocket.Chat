@@ -58,6 +58,7 @@ const messageReactionActionFrame = {
 
 // end of generated
 
+// @ts-expect-error -- its children inherit this font, on the web only
 const ActionFrame = styled(View, { ...messageReactionActionFrame });
 
 /**

@@ -650,6 +650,7 @@ const iconButtonCorners = {
 
 // end of generated
 
+// @ts-expect-error -- its children inherit this font, on the web only
 const IconButtonFrame = styled(View, {
 	...iconButtonFrame,
 	group: 'button',

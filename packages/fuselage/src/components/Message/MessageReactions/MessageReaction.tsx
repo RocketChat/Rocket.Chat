@@ -60,6 +60,7 @@ const messageReactionMine = {
 
 // end of generated
 
+// @ts-expect-error -- its children inherit this font, on the web only
 const ReactionFrame = styled(View, {
 	...messageReactionFrame,
 	variants: { mine: { true: messageReactionMine, false: {} } },

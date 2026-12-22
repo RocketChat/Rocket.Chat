@@ -452,6 +452,7 @@ const ButtonFrame = styled(View, {
 	group: 'button',
 	variants: {
 		// Each variant sets properties no other one does: font by size, box by size, compact and square, layout by square
+		// @ts-expect-error -- its children inherit this font, on the web only
 		fontScale: buttonFonts,
 		box: {
 			'compact': buttonCompact,

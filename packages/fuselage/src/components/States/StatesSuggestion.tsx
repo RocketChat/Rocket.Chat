@@ -34,6 +34,7 @@ const statesSuggestionFrame = {
 
 // end of generated
 
+// @ts-expect-error -- its children inherit this font, on the web only
 const StatesSuggestionFrame = styled(View, { render: 'div', ...statesSuggestionFrame });
 
 /** What the user can try, as a line of text and a list. */

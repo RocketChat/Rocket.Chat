@@ -277,6 +277,7 @@ const itemRings = {
 
 // end of generated
 
+// @ts-expect-error -- its children inherit this font, on the web only
 export const ItemFrame = styled(View, {
 	...itemFrame,
 	group: 'item',

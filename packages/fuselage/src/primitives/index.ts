@@ -16,13 +16,18 @@ import type { ReactElement, ReactNode, Ref } from 'react';
 
 type FrameKind = 'box' | 'text';
 
+/** On native, text does not inherit a font from the box around it. */
+type NoFont = {
+	[TStyle in 'font' | 'fontFamily' | 'fontSize' | 'fontStyle' | 'fontVariant' | 'fontWeight' | 'letterSpacing' | 'lineHeight']?: never;
+};
+
 type FrameProps<TVariants, TKind extends FrameKind> = {
-	box: GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleBase, TVariants> & { ref?: Ref<TamaguiElement> };
+	box: GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleBase, TVariants> & NoFont & { ref?: Ref<TamaguiElement> };
 	text: GetFinalProps<RNTamaguiTextNonStyleProps, TextStylePropsBase, TVariants> & { ref?: Ref<TamaguiTextElement> };
 }[TKind];
 
 type FrameStyle<TKind extends FrameKind> = {
-	box: Partial<InferStyleProps<typeof TamaguiView, object>>;
+	box: Omit<Partial<InferStyleProps<typeof TamaguiView, object>>, keyof NoFont>;
 	text: Partial<InferStyleProps<typeof TamaguiText, object>>;
 }[TKind];
 
@@ -65,7 +70,7 @@ type FrameOptions<TTable, TKind extends FrameKind> = Omit<FrameProps<object, TKi
 /** The box every layout frame is made of. */
 export const View = TamaguiView as unknown as Frame & Primitive<'box'>;
 
-/** The text every frame that sets a font is made of: on native, text does not inherit the font of a box around it. */
+/** The text every frame that sets a font is made of. */
 export const Text = TamaguiText as unknown as Frame<unknown, 'text'> & Primitive<'text'>;
 
 /** Declares a frame: a `View` or a `Text` with its own look and variants. */
