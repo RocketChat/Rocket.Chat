@@ -570,8 +570,6 @@
   "Body": "본문",
   "bold": "굵게",
   "bot_request": "봇(bot) 요청",
-  "BotHelpers_userFields": "사용자 필드",
-  "BotHelpers_userFields_Description": "bots helper methods 가 접근할 수 있는 사용자 필드에 대한 CSV.",
   "Bots": "봇",
   "Branch": "분기",
   "Broadcast": "송출",

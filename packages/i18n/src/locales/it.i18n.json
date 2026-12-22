@@ -451,8 +451,6 @@
   "Bold": "Grassetto",
   "bold": "grassetto",
   "bot_request": "Richiesta bot",
-  "BotHelpers_userFields": "Campi utente",
-  "BotHelpers_userFields_Description": "File CSV con i campi utente a cui il bot può accedere tramite i metodi helper.",
   "Bots": "Motori di ricerca",
   "Branch": "Ramo",
   "Broadcast_channel": "Canale di trasmissione",

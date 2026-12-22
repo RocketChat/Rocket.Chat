@@ -333,8 +333,6 @@
   "Body": "Telo",
   "bold": "krepko",
   "bot_request": "Zahtevek bota",
-  "BotHelpers_userFields": "Uporabniška polja",
-  "BotHelpers_userFields_Description": "CSV uporabniških polj, do katere lahko dostopate s pomočjo metod bots helper.",
   "Bots": "Bots",
   "Branch": "Veja",
   "Broadcast_channel": "Kanal za oddajanje",

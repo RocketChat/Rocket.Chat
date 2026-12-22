@@ -335,8 +335,6 @@
   "Body": "Corp",
   "bold": "îngroșat",
   "bot_request": "Cerere bot",
-  "BotHelpers_userFields": "Câmpuri utilizator",
-  "BotHelpers_userFields_Description": "CSV de câmpuri de utilizator care pot fi accesate prin intermediul metodelor de ajutor bots.",
   "Bots": "Motoare de cautare",
   "Branch": "ramură",
   "Broadcast_channel": "Canal difuzat",

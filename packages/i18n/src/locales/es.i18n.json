@@ -630,8 +630,6 @@
   "Body": "Cuerpo",
   "bold": "negrita",
   "bot_request": "Solicitud de bot",
-  "BotHelpers_userFields": "Campos de usuario",
-  "BotHelpers_userFields_Description": "CSV de los campos de usuario a los que se puede acceder mediante los métodos de asistente de bots.",
   "Bots": "Bots",
   "Branch": "Rama",
   "Broadcast": "Transmitir",

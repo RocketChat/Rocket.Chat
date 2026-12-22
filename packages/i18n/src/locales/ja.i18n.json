@@ -608,8 +608,6 @@
   "Body": "本文",
   "bold": "太字",
   "bot_request": "ボット要求",
-  "BotHelpers_userFields": "ユーザーフィールド",
-  "BotHelpers_userFields_Description": "ボットヘルパーメソッドでアクセスできるユーザーフィールドのCSV。",
   "Bots": "ボット",
   "Branch": "ブランチ",
   "Broadcast": "ブロードキャスト",

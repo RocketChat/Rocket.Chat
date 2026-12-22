@@ -335,8 +335,6 @@
   "Body": "тяло",
   "bold": "смел",
   "bot_request": "Bot request",
-  "BotHelpers_userFields": "Потребителски полета",
-  "BotHelpers_userFields_Description": "CSV на потребителски полета, до които можете да получите достъп чрез помощни методи на ботове.",
   "Bots": "Bots",
   "Branch": "Клон",
   "Broadcast_channel": "Канал за излъчване",

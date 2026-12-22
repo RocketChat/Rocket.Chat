@@ -341,8 +341,6 @@
   "Body": "Pamatteksts",
   "bold": "treknraksts",
   "bot_request": "Bota pieprasījums",
-  "BotHelpers_userFields": "Lietotāja lauki",
-  "BotHelpers_userFields_Description": "Lietotāja lauku CSV, kuriem var piekļūt ar bota palīdzbas metodēm.",
   "Bots": "Boti",
   "Branch": "Filiāle",
   "Broadcast_channel": "Pārraides kanāls",

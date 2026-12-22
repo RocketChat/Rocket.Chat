@@ -613,8 +613,6 @@
   "Body": "النص",
   "bold": "بالخط العريض",
   "bot_request": "طلب الروبوت",
-  "BotHelpers_userFields": "حقول المستخدم",
-  "BotHelpers_userFields_Description": "ملف CSV لحقول المستخدم التي يمكن الوصول إليها عبر وسائل مساعد الروبوتات.",
   "Bots": "الروبوتات",
   "Branch": "الفرع",
   "Broadcast": "البث",
