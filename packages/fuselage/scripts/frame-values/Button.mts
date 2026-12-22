@@ -50,6 +50,9 @@ const generateButton = () => {
 	return [
 		constant('buttonFrame', {
 			render: 'button',
+			// A Text frame is a content box on the runtime and a border box when compiled
+			boxSizing: 'border-box',
+			wordWrap: 'inherit',
 			display: 'inline-block',
 			flexShrink: 1,
 			alignItems: 'unset',
