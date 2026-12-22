@@ -3,9 +3,9 @@ import { isFileAttachment, isQuoteAttachment } from '@rocket.chat/core-typings';
 import { memo } from 'react';
 
 import DefaultAttachment from './DefaultAttachment';
+import type { AudioAttachmentSource } from './file/AudioAttachment';
 import FileAttachment from './FileAttachment';
 import { QuoteAttachment } from './QuoteAttachment';
-import type { AudioAttachmentSource } from './file/AudioAttachment';
 
 export type AttachmentsItemProps = {
 	attachment: MessageAttachmentBase;

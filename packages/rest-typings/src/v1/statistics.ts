@@ -1,8 +1,8 @@
 import type { IStats } from '@rocket.chat/core-typings';
 
+import type { PaginatedRequest } from '../helpers/PaginatedRequest';
 import { ajv } from './Ajv';
 import { paginationQueryProperties } from './pagination';
-import type { PaginatedRequest } from '../helpers/PaginatedRequest';
 
 type SlashCommand = { command: string };
 
@@ -37,7 +37,7 @@ const StatisticsSchema = {
 
 export const isStatisticsProps = ajv.compile<StatisticsProps>(StatisticsSchema);
 
-type StatisticsListProps = PaginatedRequest<{}>;
+type StatisticsListProps = PaginatedRequest<Record<never, never>>;
 
 const StatisticsListSchema = {
 	type: 'object',

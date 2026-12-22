@@ -115,8 +115,16 @@ export async function findDiscussionsFromRoom({
 		throw new Error('error-not-allowed');
 	}
 
-	const { cursor, totalCount } = await Messages.findDiscussionsByRoomAndText(
-		roomId,
+	const drids = await Rooms.findDiscussionsByParentRoomId(roomId, { projection: { _id: 1 } })
+		.map(({ _id }) => _id)
+		.toArray();
+
+	if (!drids.length) {
+		return { messages: [], count: 0, offset, total: 0 };
+	}
+
+	const { cursor, totalCount } = Messages.findDiscussionsByIdsAndText(
+		drids,
 		text,
 		{
 			sort: sort || { ts: -1 },

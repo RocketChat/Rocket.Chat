@@ -1,8 +1,8 @@
 import type { RefObject } from 'react';
 import { useRef, useEffect } from 'react';
 
-import { extractContentBoxSizeFromObserver, extractBorderBoxSizeFromObserver } from './extractSizeFromObserver';
-import { useDebouncedState } from './useDebouncedState';
+import { extractContentBoxSizeFromObserver, extractBorderBoxSizeFromObserver } from './extractSizeFromObserver.js';
+import { useDebouncedState } from './useDebouncedState.js';
 
 /**
  * @ignore
@@ -43,6 +43,10 @@ export const useResizeObserver = <T extends Element>({ debounceDelay = 0 }: UseR
 	);
 
 	useEffect(() => {
+		if (typeof ResizeObserver === 'undefined') {
+			return;
+		}
+
 		const observer = new ResizeObserver(([entry]) => {
 			setSizes({
 				contentBoxSize: extractContentBoxSizeFromObserver(entry),

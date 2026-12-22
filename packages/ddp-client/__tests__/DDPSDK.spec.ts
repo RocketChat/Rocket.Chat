@@ -3,20 +3,20 @@ import util from 'node:util';
 import WS from 'jest-websocket-mock';
 import { WebSocket } from 'ws';
 
-import { fireStreamChange, fireStreamAdded, fireStreamRemove, handleConnection, handleSubscription, handleMethod } from './helpers';
 import { ConnectionLostError } from '../src/ClientStream';
 import type { ConnectionImpl } from '../src/Connection';
 import { DDPSDK, toRestUrl } from '../src/DDPSDK';
 import { LivechatClientImpl } from '../src/livechat/LivechatClientImpl';
+import { fireStreamChange, fireStreamAdded, fireStreamRemove, handleConnection, handleSubscription, handleMethod } from './helpers';
 
 (global as any).WebSocket = (global as any).WebSocket || WebSocket;
 
-export let server: WS;
+let server: WS;
 
 const callXTimes = <F extends (...args: any) => any>(fn: F, times: number): F => {
 	return (async (...args) => {
 		const methods = [].concat(...Array(times));
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
+		// oxlint-disable-next-line @typescript-eslint/no-unused-vars
 		for (const _ of methods) {
 			await fn(...args);
 		}
@@ -285,6 +285,7 @@ it('should create and connect to a stream', async () => {
 	const promise = DDPSDK.createAndConnect('ws://localhost:1234');
 	await handleConnection(server, promise);
 	const sdk = await promise;
+	expect(sdk.connection.status).toBe('connected');
 	sdk.connection.close();
 });
 
@@ -342,11 +343,11 @@ it('should encode and decode frames with the given codec', async () => {
 	sdk.connection.close();
 });
 
-it('should build instances of the subclass it is called on, with the subclass defaults', () => {
+it('should build instances of the subclass it is called on, reconnecting without a retry limit', () => {
 	const livechat = LivechatClientImpl.create('ws://localhost:1234');
 
 	expect(livechat).toBeInstanceOf(LivechatClientImpl);
-	expect((livechat.connection as ConnectionImpl).retryOptions).toMatchObject({ retryCount: 3, retryTime: 10000 });
+	expect((livechat.connection as ConnectionImpl).retryOptions).toMatchObject({ retryCount: Infinity, retryTime: 1000 });
 });
 
 it('should publish an event on a stream', async () => {

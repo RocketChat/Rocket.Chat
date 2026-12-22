@@ -8,12 +8,12 @@ import { TimeoutControl } from './TimeoutControl';
 import type { Account } from './types/Account';
 import { AccountImpl } from './types/Account';
 import type { ClientStream } from './types/ClientStream';
-import type { OutgoingPayload } from './types/OutgoingPayload';
-import type { SDK } from './types/SDK';
-import type { Subscription } from './types/Subscription';
 import type { ServerMethodName, ServerMethodParameters, ServerMethodReturn } from './types/methods';
+import type { OutgoingPayload } from './types/OutgoingPayload';
 import type { ChangedPayload, PublicationPayloads } from './types/publicationPayloads';
+import type { SDK } from './types/SDK';
 import type { StreamKeys, StreamNames, StreamerCallbackArgs } from './types/streams';
+import type { Subscription } from './types/Subscription';
 
 type StreamEvent = ChangedPayload & { fields: { eventName: string; args: unknown[] } };
 

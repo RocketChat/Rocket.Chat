@@ -1,5 +1,7 @@
 import type { IRole, IRoom, ITeam, IUser } from '@rocket.chat/core-typings';
 
+import type { PaginatedRequest } from '../../helpers/PaginatedRequest';
+import type { PaginatedResult } from '../../helpers/PaginatedResult';
 import type { TeamsAddMembersProps } from './TeamsAddMembersProps';
 import type { TeamsConvertToChannelProps } from './TeamsConvertToChannelProps';
 import type { TeamsCreateProps } from './TeamsCreateProps';
@@ -11,8 +13,6 @@ import type { TeamsRemoveMemberProps } from './TeamsRemoveMemberProps';
 import type { TeamsRemoveRoomProps } from './TeamsRemoveRoomProps';
 import type { TeamsUpdateMemberProps } from './TeamsUpdateMemberProps';
 import type { TeamsUpdateProps } from './TeamsUpdateProps';
-import type { PaginatedRequest } from '../../helpers/PaginatedRequest';
-import type { PaginatedResult } from '../../helpers/PaginatedResult';
 
 export * from './TeamsAddMembersProps';
 export * from './TeamsAddRoomsProps';
@@ -76,7 +76,7 @@ export type TeamsEndpoints = {
 		GET: (params?: never) => { teams: ITeam[]; total: number; count: number; offset: number };
 	};
 	'/v1/teams.create': {
-		POST: (params: TeamsCreateProps) => { team: ITeam };
+		POST: (params: TeamsCreateProps) => { team: ITeam; skippedMembers?: string[] };
 	};
 
 	'/v1/teams.convertToChannel': {

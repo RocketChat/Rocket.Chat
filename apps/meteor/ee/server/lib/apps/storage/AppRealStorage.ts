@@ -1,9 +1,9 @@
-import type { IMarketplaceInfo } from '@rocket.chat/apps/dist/server/marketplace/IMarketplaceInfo';
-import { AppMetadataStorage } from '@rocket.chat/apps/dist/server/storage/AppMetadataStorage';
-import type { IAppStorageItem } from '@rocket.chat/apps/dist/server/storage/IAppStorageItem';
 import type { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { IAppInfo } from '@rocket.chat/apps-engine/definition/metadata';
 import type { ISetting } from '@rocket.chat/apps-engine/definition/settings';
+import type { IMarketplaceInfo } from '@rocket.chat/apps/dist/server/marketplace/IMarketplaceInfo';
+import { AppMetadataStorage } from '@rocket.chat/apps/dist/server/storage/AppMetadataStorage';
+import type { IAppStorageItem } from '@rocket.chat/apps/dist/server/storage/IAppStorageItem';
 import type { Apps } from '@rocket.chat/models';
 import { removeEmpty } from '@rocket.chat/tools';
 import type { UpdateFilter } from 'mongodb';
@@ -30,8 +30,8 @@ export class AppRealStorage extends AppMetadataStorage {
 		return nonEmptyItem;
 	}
 
-	public async retrieveOne(id: string): Promise<IAppStorageItem> {
-		return this.db.findOne({ $or: [{ _id: id }, { id }] });
+	public async retrieveOne(id: string): Promise<IAppStorageItem | null> {
+		return this.db.findOne<IAppStorageItem>({ $or: [{ _id: id }, { id }] });
 	}
 
 	public async retrieveAll(): Promise<Map<string, IAppStorageItem>> {

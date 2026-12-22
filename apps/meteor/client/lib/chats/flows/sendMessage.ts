@@ -1,10 +1,20 @@
 import type { IMessage } from '@rocket.chat/core-typings';
+import { clientCallbacks } from '@rocket.chat/ui-client';
 
 import { t } from '../../../../lib/i18n';
 import { closeUnclosedCodeBlock } from '../../../../lib/utils/closeUnclosedCodeBlock';
+import { trim } from '../../../../lib/utils/stringUtils';
 import { Messages, Rooms } from '../../../stores';
 import { onClientBeforeSendMessage } from '../../onClientBeforeSendMessage';
+import { onClientMessageReceived } from '../../onClientMessageReceived';
+import { messagesBeingUpserted } from '../../RoomHistoryManager';
+import { sdk } from '../../SDKClient';
+import { selectedSecurityLabels } from '../../securityLabels/selectedSecurityLabels';
+import { settings } from '../../settings';
 import { dispatchToastMessage } from '../../toast';
+import { getUserId, getUser } from '../../user';
+import { mapMessageFromApi } from '../../utils/mapMessageFromApi';
+import { upsertThreadMessageInCache } from '../../utils/threadMessageUtils';
 import type { ChatAPI } from '../ChatAPI';
 import { afterSendMessageCallback } from './afterSendMessageCallback';
 import { processMessageEditing } from './processMessageEditing';
@@ -12,13 +22,6 @@ import { processMessageUploads } from './processMessageUploads';
 import { processSetReaction } from './processSetReaction';
 import { processSlashCommand } from './processSlashCommand';
 import { processTooLongMessage } from './processTooLongMessage';
-import { trim } from '../../../../lib/utils/stringUtils';
-import { sdk } from '../../SDKClient';
-import { onClientMessageReceived } from '../../onClientMessageReceived';
-import { selectedSecurityLabels } from '../../securityLabels/selectedSecurityLabels';
-import { settings } from '../../settings';
-import { getUserId, getUser } from '../../user';
-import { upsertThreadMessageInCache } from '../../utils/threadMessageUtils';
 
 const runOptimisticSendMessage = async (message: Partial<IMessage> & { rid: IMessage['rid']; msg: IMessage['msg'] }): Promise<void> => {
 	const uid = getUserId();
@@ -97,7 +100,9 @@ const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[],
 	}
 	await runOptimisticSendMessage(message);
 
-	await sdk.rest.post('/v1/chat.sendMessage', { message, previewUrls });
+	const { message: sentMessage } = await sdk.rest.post('/v1/chat.sendMessage', { message, previewUrls });
+
+	const isStillPending = Messages.state.some((record) => record._id === message._id && record.temp === true);
 
 	// Clear the optimistic `temp` flag only if the messages stream hasn't already
 	// replaced the record. Overwriting with the server response can clobber stream
@@ -107,6 +112,10 @@ const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[],
 		(record) => record._id === message._id && record.temp === true,
 		({ temp: _, ...record }) => record,
 	);
+
+	if (isStillPending && !messagesBeingUpserted.has(message._id)) {
+		void clientCallbacks.run('streamNewMessage', mapMessageFromApi(sentMessage));
+	}
 };
 
 export const sendMessage = async (
@@ -135,7 +144,8 @@ export const sendMessage = async (
 	text = closeUnclosedCodeBlock(text);
 	const mid = chat.currentEditingMessage.getMID();
 
-	const hasFiles = uploadsStore && uploadsStore.get().length > 0;
+	// Uploads wait in the composer while a message is edited, and go with the next new message instead.
+	const hasFiles = !mid && !!uploadsStore && uploadsStore.get().length > 0;
 	if (!text && !mid && !hasFiles) {
 		// Nothing to do
 		return false;

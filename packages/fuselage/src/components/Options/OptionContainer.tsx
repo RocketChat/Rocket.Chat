@@ -1,20 +1,20 @@
-import type { RefAttributes } from 'react';
-
-import { Box, type BoxProps } from '../Box';
+import { PopoverSurface } from '../PopoverSurface';
 import { Scrollable } from '../Scrollable';
-import { Tile } from '../Tile';
+import OptionsList from './OptionsList';
+import OptionsRoot, { type OptionsRootProps } from './OptionsRoot';
 
-export type OptionContainerProps = Omit<BoxProps, 'ref'> & RefAttributes<HTMLElement>;
+export type OptionContainerProps = OptionsRootProps;
 
-function OptionContainer(props: OptionContainerProps) {
+/** A popup for options its consumer lays out, such as a `Listbox`. */
+function OptionContainer({ style, ...props }: OptionContainerProps) {
 	return (
-		<Box rcx-options>
-			<Tile padding={0} paddingBlock='x12' paddingInline={0}>
+		<OptionsRoot style={style}>
+			<PopoverSurface elevation='1'>
 				<Scrollable vertical smooth>
-					<Tile elevation='0' padding='none' maxHeight='x240' {...props} />
+					<OptionsList {...props} is='div' cap='x240' modifiers={['container']} />
 				</Scrollable>
-			</Tile>
-		</Box>
+			</PopoverSurface>
+		</OptionsRoot>
 	);
 }
 

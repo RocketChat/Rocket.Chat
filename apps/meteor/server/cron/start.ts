@@ -1,6 +1,6 @@
 import { cronJobs } from '@rocket.chat/cron';
-import { MongoInternals } from 'meteor/mongo';
+import { getDb } from '@rocket.chat/models';
 
 export const startCron = async () => {
-	return cronJobs.start((MongoInternals.defaultRemoteCollectionDriver().mongo as any).client.db());
+	return cronJobs.start(getDb());
 };

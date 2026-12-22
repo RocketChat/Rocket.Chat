@@ -71,6 +71,221 @@ const licensesMaxActiveUsersResponseSchema = ajv.compile<{ maxActiveUsers: numbe
 API.v1.get(
 	'licenses.info',
 	{
+		summary: 'Get Licenses',
+		tags: ['Licenses'],
+		description: `Retrieves a list of all registered licenses and the details in the workspace.
+
+Permission required: \`view-privileged-setting\`.
+
+The \`licenses.isEnterprise\` and \`licenses.get\` endpoints have been removed from 7.0. Use this endpoint instead.`,
+		examples: {
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							license: {
+								license: {
+									version: '3.0',
+									information: {
+										id: '6569155ab286e50001b78ec1',
+										autoRenew: true,
+										createdAt: '2024-03-17T00:51:43.529361607Z',
+										visualExpiration: '2024-03-10T00:00:00Z',
+										notifyAdminsAt: '2024-03-10T00:00:00Z',
+										notifyUsersAt: '2024-03-10T00:00:00Z',
+										trial: true,
+										cancellable: true,
+										offline: false,
+										grantedBy: {},
+										grantedTo: {},
+										tags: [
+											{
+												name: 'Enterprise trial',
+												color: '#F3BE08',
+											},
+										],
+									},
+									validation: {
+										serverUrls: [
+											{
+												value: 'testspace.rocket.chat',
+												type: 'url',
+											},
+										],
+										cloudWorkspaceId: '64df890111e1f20001d201b4',
+										serverUniqueId: 'tgxSuzXmWe68S3kWR',
+										validPeriods: [
+											{
+												validUntil: '2024-03-24T00:00:00Z',
+												invalidBehavior: 'invalidate_license',
+											},
+										],
+										legalTextAgreement: {
+											type: 'required',
+											acceptedVia: 'cloud',
+										},
+										statisticsReport: {
+											required: true,
+											allowedStaleInDays: 2,
+										},
+									},
+									grantedModules: [
+										{
+											module: 'auditing',
+										},
+										{
+											module: 'canned-responses',
+										},
+										{
+											module: 'ldap-enterprise',
+										},
+										{
+											module: 'livechat-enterprise',
+										},
+										{
+											module: 'voip-enterprise',
+										},
+										{
+											module: 'omnichannel-mobile-enterprise',
+										},
+										{
+											module: 'engagement-dashboard',
+										},
+										{
+											module: 'push-privacy',
+										},
+										{
+											module: 'scalability',
+										},
+										{
+											module: 'teams-mention',
+										},
+										{
+											module: 'saml-enterprise',
+										},
+										{
+											module: 'oauth-enterprise',
+										},
+										{
+											module: 'device-management',
+										},
+										{
+											module: 'federation',
+										},
+										{
+											module: 'videoconference-enterprise',
+										},
+										{
+											module: 'message-read-receipt',
+										},
+										{
+											module: 'outlook-calendar',
+										},
+										{
+											module: 'hide-watermark',
+										},
+										{
+											module: 'custom-roles',
+										},
+										{
+											module: 'accessibility-certification',
+										},
+									],
+									limits: {
+										guestUsers: [
+											{
+												max: 235,
+												behavior: 'start_fair_policy',
+											},
+											{
+												max: 235,
+												behavior: 'prevent_action',
+											},
+										],
+										roomsPerGuest: [
+											{
+												max: 1,
+												behavior: 'start_fair_policy',
+											},
+											{
+												max: 1,
+												behavior: 'prevent_action',
+											},
+										],
+										monthlyActiveContacts: [
+											{
+												max: -1,
+												behavior: 'start_fair_policy',
+											},
+											{
+												max: -1,
+												behavior: 'prevent_action',
+											},
+										],
+									},
+									cloudMeta: {},
+								},
+								activeModules: [
+									'auditing',
+									'canned-responses',
+									'ldap-enterprise',
+									'livechat-enterprise',
+									'voip-enterprise',
+									'omnichannel-mobile-enterprise',
+									'engagement-dashboard',
+									'push-privacy',
+									'scalability',
+									'teams-mention',
+									'saml-enterprise',
+									'oauth-enterprise',
+									'device-management',
+									'federation',
+									'videoconference-enterprise',
+									'message-read-receipt',
+									'outlook-calendar',
+									'hide-watermark',
+									'custom-roles',
+									'accessibility-certification',
+								],
+								preventedActions: {
+									activeUsers: false,
+									guestUsers: false,
+									roomsPerGuest: false,
+									privateApps: false,
+									marketplaceApps: false,
+									monthlyActiveContacts: false,
+								},
+								limits: {
+									activeUsers: {
+										max: -1,
+									},
+									guestUsers: {
+										max: 235,
+									},
+									privateApps: {
+										max: -1,
+									},
+									marketplaceApps: {
+										max: -1,
+									},
+									monthlyActiveContacts: {
+										max: -1,
+									},
+								},
+								tags: [
+									{
+										name: 'Enterprise trial',
+										color: '#F3BE08',
+									},
+								],
+								trial: true,
+							},
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: isLicensesInfoProps,
 		response: {
@@ -108,6 +323,40 @@ API.v1.get(
 API.v1.post(
 	'licenses.add',
 	{
+		summary: 'Add License',
+		tags: ['Licenses'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+You may want to <a href="https://docs.rocket.chat/docs/rocketchat-air-gapped-deployment" target="_blank">deploy your workspace in an air-gapped environment</a>. Since the server has no internet to communicate with the cloud, we provide a license for your subscribed plan that you can apply manually to upgrade your workspace.
+
+Permission required: \`edit-privileged-setting\`.
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|3.10.0         | Added       |
+
+A successful response only means the license provided follows the accepted format. Check your <a href="https://docs.rocket.chat/docs/subscription" target="_blank">workspace subscription</a> to confirm if the license is valid and was applied to your workspace. Alternatively, you can check <b><a href="https://docs.rocket.chat/apidocs/get-licenses-1" target="_blank">Get Licenses</a></b> endpoint.`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						license:
+							'VFJ0vHf3Jm9AR0minB342MLaHRlZdc3Du5nf0E5Sv0QJ4SUkEIaU2boCYaDsxQ2N1UL4uhLjCF9M7iCZ/yxafJjxbHvOu1D5rOfdgO4RKlAGE9tGHDidJR9crJyXVb16jPHHvLSkUFzb7HoIq/nUXxU8gEgT3uJ9u2+Dw5ukDLX3SG2AFq1hLoPSZqsP6g2AQo=',
+					},
+				},
+			},
+			response: {
+				400: {
+					'Missing Parameter': {
+						value: {
+							success: false,
+							errorType: 'error-invalid-params',
+							error: "must have required property 'license'",
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		permissionsRequired: ['edit-privileged-setting'],
 		body: isLicensesAddProps,
@@ -131,8 +380,9 @@ API.v1.post(
 			useragent: this.request.headers.get('user-agent') || '',
 		});
 
-		(await auditSettingOperation(Settings.updateValueById, 'Enterprise_License', license)).modifiedCount &&
+		if ((await auditSettingOperation(Settings.updateValueById, 'Enterprise_License', license)).modifiedCount) {
 			void notifyOnSettingChangedById('Enterprise_License');
+		}
 
 		return API.v1.success();
 	},
@@ -141,6 +391,45 @@ API.v1.post(
 API.v1.post(
 	'licenses.validate',
 	{
+		summary: 'Validate License',
+		tags: ['Licenses'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Validates a Rocket.Chat license against the current workspace without applying it. Use this endpoint to preview a license before applying it with the <b><a href="https://docs.rocket.chat/apidocs/add-license" target="_blank">Add License</a></b> endpoint. It accepts both V2 and V3 (JWT) license formats.
+
+A valid license returns a success response. An invalid license returns a failure response with the validation behaviors that rejected it listed in the \`reasons\` array.
+
+Permission required: \`edit-privileged-setting\`.
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|8.7.0         | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						license:
+							'VFJ0vHf3Jm9AR0minB342MLaHRlZdc3Du5nf0E5Sv0QJ4SUkEIaU2boCYaDsxQ2N1UL4uhLjCF9M7iCZ/yxafJjxbHvOu1D5rOfdgO4RKlAGE9tGHDidJR9crJyXVb16jPHHvLSkUFzb7HoIq/nUXxU8gEgT3uJ9u2+Dw5ukDLX3SG2AFq1hLoPSZqsP6g2AQo=',
+					},
+				},
+			},
+			response: {
+				400: {
+					'Invalid License': {
+						value: {
+							success: false,
+							error: 'license-invalid',
+							reasons: [
+								{
+									behavior: 'invalidate_license',
+									reason: 'url',
+								},
+							],
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		permissionsRequired: ['edit-privileged-setting'],
 		body: isLicensesValidateProps,
@@ -167,6 +456,29 @@ API.v1.post(
 API.v1.get(
 	'licenses.maxActiveUsers',
 	{
+		summary: 'Get Maximum Active User',
+		tags: ['Licenses'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Retrieves a list of the maximum active users.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|4.0.0         | Added       |`,
+		examples: {
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							maxActiveUsers: 25,
+							activeUsers: 0,
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		response: {
 			200: licensesMaxActiveUsersResponseSchema,

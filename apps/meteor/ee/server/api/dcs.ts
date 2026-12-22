@@ -8,9 +8,11 @@ import {
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings/src/v1/Ajv';
+import * as z from 'zod';
 
 import { API } from '../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../server/api/ApiClass';
+import { documentedParameters } from '../../../server/api/lib/documentedParameters';
 import { canAccessRoomIdAsync } from '../../../server/lib/authorization/canAccessRoom';
 import { notifyOnRoomChangedById } from '../../../server/lib/notifyListener';
 import { settings } from '../../../server/settings';
@@ -78,6 +80,9 @@ const dcsEndpoints = API.v1
 	.get(
 		'dcs/rooms/:rid/catalog',
 		{
+			summary: 'Get Room Security Label Catalog',
+			tags: ['ABAC'],
+			params: documentedParameters({ rid: z.string().describe('ID of the room whose permitted labels are listed.') }),
 			authRequired: true,
 			query: ajvQuery.compile<Record<string, never>>({ type: 'object', additionalProperties: true }),
 			response: {
@@ -132,6 +137,9 @@ const dcsEndpoints = API.v1
 	.post(
 		'dcs/users/:userId/clearances',
 		{
+			summary: 'Set User Security Clearances',
+			tags: ['ABAC'],
+			params: documentedParameters({ userId: z.string().describe('ID of the user whose clearances are replaced.') }),
 			authRequired: true,
 			permissionsRequired: ['abac-management'],
 			body: ajv.compile<{ clearances: ISecurityClearance[] }>({
@@ -168,6 +176,9 @@ const dcsEndpoints = API.v1
 	.post(
 		'dcs/rooms/:rid/clearance',
 		{
+			summary: 'Set Room Security Clearance',
+			tags: ['ABAC'],
+			params: documentedParameters({ rid: z.string().describe('ID of the room whose clearance and default label are set.') }),
 			authRequired: true,
 			permissionsRequired: ['abac-management'],
 			body: ajv.compile<{ clearance: ISecurityClearance; defaultLabel: ISecurityLabel }>({
@@ -213,6 +224,6 @@ const dcsEndpoints = API.v1
 export type DcsEndpoints = ExtractRoutesFromAPI<typeof dcsEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends DcsEndpoints {}
 }

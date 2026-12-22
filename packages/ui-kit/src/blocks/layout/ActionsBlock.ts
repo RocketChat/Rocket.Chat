@@ -1,41 +1,54 @@
-import type { LayoutBlockish } from '../LayoutBlockish';
-import type { ButtonElement } from '../elements/ButtonElement';
-import type { ChannelsSelectElement } from '../elements/ChannelsSelectElement';
-import type { CheckboxElement } from '../elements/CheckboxElement';
-import type { ConversationsSelectElement } from '../elements/ConversationsSelectElement';
-import type { DatePickerElement } from '../elements/DatePickerElement';
-import type { DateTimePickerElement } from '../elements/DateTimePickerElement';
-import type { LinearScaleElement } from '../elements/LinearScaleElement';
-import type { MultiChannelsSelectElement } from '../elements/MultiChannelsSelectElement';
-import type { MultiConversationsSelectElement } from '../elements/MultiConversationsSelectElement';
-import type { MultiStaticSelectElement } from '../elements/MultiStaticSelectElement';
-import type { MultiUsersSelectElement } from '../elements/MultiUsersSelectElement';
-import type { OverflowElement } from '../elements/OverflowElement';
-import type { RadioButtonElement } from '../elements/RadioButtonElement';
-import type { StaticSelectElement } from '../elements/StaticSelectElement';
-import type { TimePickerElement } from '../elements/TimePickerElement';
-import type { ToggleSwitchElement } from '../elements/ToggleSwitchElement';
-import type { UsersSelectElement } from '../elements/UsersSelectElement';
+import * as z from 'zod';
 
-export type ActionsBlock = LayoutBlockish<{
-	type: 'actions';
-	elements: readonly (
-		| ButtonElement
-		| ChannelsSelectElement
-		| ConversationsSelectElement
-		| DatePickerElement
-		| DateTimePickerElement
-		| LinearScaleElement
-		| MultiChannelsSelectElement
-		| MultiConversationsSelectElement
-		| MultiStaticSelectElement
-		| MultiUsersSelectElement
-		| OverflowElement
-		| StaticSelectElement
-		| UsersSelectElement
-		| ToggleSwitchElement
-		| CheckboxElement
-		| RadioButtonElement
-		| TimePickerElement
-	)[];
-}>;
+import { ButtonElementSchema } from '../elements/ButtonElement.js';
+import { ChannelsSelectElementSchema } from '../elements/ChannelsSelectElement.js';
+import { CheckboxElementSchema } from '../elements/CheckboxElement.js';
+import { ConversationsSelectElementSchema } from '../elements/ConversationsSelectElement.js';
+import { DatePickerElementSchema } from '../elements/DatePickerElement.js';
+import { DateTimePickerElementSchema } from '../elements/DateTimePickerElement.js';
+import { ExternalSelectElementSchema } from '../elements/ExternalSelectElement.js';
+import { LinearScaleElementSchema } from '../elements/LinearScaleElement.js';
+import { MultiChannelsSelectElementSchema } from '../elements/MultiChannelsSelectElement.js';
+import { MultiConversationsSelectElementSchema } from '../elements/MultiConversationsSelectElement.js';
+import { MultiExternalSelectElementSchema } from '../elements/MultiExternalSelectElement.js';
+import { MultiStaticSelectElementSchema } from '../elements/MultiStaticSelectElement.js';
+import { MultiUsersSelectElementSchema } from '../elements/MultiUsersSelectElement.js';
+import { OverflowElementSchema } from '../elements/OverflowElement.js';
+import { RadioButtonElementSchema } from '../elements/RadioButtonElement.js';
+import { StaticSelectElementSchema } from '../elements/StaticSelectElement.js';
+import { TimePickerElementSchema } from '../elements/TimePickerElement.js';
+import { ToggleSwitchElementSchema } from '../elements/ToggleSwitchElement.js';
+import { UsersSelectElementSchema } from '../elements/UsersSelectElement.js';
+import { layoutBlockishShape } from '../LayoutBlockish.js';
+
+export const ActionsBlockSchema = z.object({
+	type: z.literal('actions'),
+	elements: z
+		.array(
+			z.discriminatedUnion('type', [
+				ButtonElementSchema,
+				ChannelsSelectElementSchema,
+				ConversationsSelectElementSchema,
+				DatePickerElementSchema,
+				DateTimePickerElementSchema,
+				ExternalSelectElementSchema,
+				LinearScaleElementSchema,
+				MultiChannelsSelectElementSchema,
+				MultiConversationsSelectElementSchema,
+				MultiExternalSelectElementSchema,
+				MultiStaticSelectElementSchema,
+				MultiUsersSelectElementSchema,
+				OverflowElementSchema,
+				StaticSelectElementSchema,
+				UsersSelectElementSchema,
+				ToggleSwitchElementSchema,
+				CheckboxElementSchema,
+				RadioButtonElementSchema,
+				TimePickerElementSchema,
+			]),
+		)
+		.readonly(),
+	...layoutBlockishShape,
+});
+
+export type ActionsBlock = z.infer<typeof ActionsBlockSchema>;

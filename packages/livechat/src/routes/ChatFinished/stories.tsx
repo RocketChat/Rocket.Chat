@@ -1,8 +1,8 @@
 import type { Meta, StoryFn } from '@storybook/preact';
 
-import ChatFinished, { type ChatFinishedProps } from './index';
 import { loremIpsum, screenDecorator, storeDecorator } from '../../../.storybook/helpers';
 import store, { type StoreState } from '../../store';
+import ChatFinished, { type ChatFinishedProps } from './index';
 
 type StoryArgs = ChatFinishedProps & Partial<StoreState>;
 

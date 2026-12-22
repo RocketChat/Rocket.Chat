@@ -4,10 +4,10 @@ import { ITEM_MEDIA_SIZE, UserAvatar } from '@rocket.chat/ui-avatar';
 import type * as UiKit from '@rocket.chat/ui-kit';
 import { useCallback, useState } from 'react';
 
-import { useUsersData } from './hooks/useUsersData';
 import { useAutoCompleteKey } from '../../hooks/useAutoCompleteKey';
 import { useUiKitState } from '../../hooks/useUiKitState';
 import type { BlockProps } from '../../utils/BlockProps';
+import { useUsersData } from './hooks/useUsersData';
 
 export type UsersSelectElementProps = BlockProps<UiKit.UsersSelectElement>;
 
@@ -44,7 +44,7 @@ const UsersSelectElement = ({ block, context }: UsersSelectElementProps) => {
 			filter={filter}
 			setFilter={setFilter}
 			renderSelected={({ selected: { value, label } }) => (
-				<Chip height='x20' value={value} marginInlineEnd={4}>
+				<Chip value={value}>
 					<UserAvatar size='x20' username={value} />
 					<Box verticalAlign='middle' is='span' margin='none' marginInline={4}>
 						{label}

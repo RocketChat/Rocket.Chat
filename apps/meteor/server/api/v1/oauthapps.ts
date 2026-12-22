@@ -12,8 +12,8 @@ import { addOAuthApp } from '../../lib/auth/oauth2-server/addOAuthApp';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { deleteOAuthApp } from '../../meteor-methods/auth/deleteOAuthApp';
 import { updateOAuthApp } from '../../meteor-methods/auth/updateOAuthApp';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 
 type DeleteOAuthAppParams = {
 	appId: string;
@@ -97,6 +97,7 @@ const oauthAppsGetParamsSchema = {
 			properties: {
 				_id: {
 					type: 'string',
+					description: 'The app ID. This value is required if `clientId` is not used.',
 				},
 			},
 			required: ['_id'],
@@ -107,6 +108,7 @@ const oauthAppsGetParamsSchema = {
 			properties: {
 				clientId: {
 					type: 'string',
+					description: 'The client ID. This value is required if `_id` is not used.',
 				},
 			},
 			required: ['clientId'],
@@ -121,12 +123,47 @@ const oauthAppsEndpoints = API.v1
 	.get(
 		'oauth-apps.list',
 		{
+			summary: 'Get List of OAuth Apps',
+			tags: ['OAuth Apps'],
+			description: `Use this endpoint to get the list of apps. Permission required: \`manage-oauth-apps\`
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|2.4.0            | Added       |`,
+			examples: {
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								oauthApps: [
+									{
+										_id: 'zapier',
+										name: 'Zapier',
+										active: true,
+										clientId: 'zapier',
+										clientSecret: 'RTK6TlndaCIolhQhZ7_KHIGOKj41RnlaOq_o-7JKwLr',
+										redirectUri: 'https://zapier.com/dashboard/auth/oauth/return/RocketChatDevAPI/',
+										_createdAt: '2019-10-17T22:55:32.787Z',
+										_createdBy: {
+											_id: 'system',
+											username: 'system',
+										},
+										_updatedAt: '2019-10-17T22:55:32.787Z',
+									},
+								],
+								success: true,
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			query: ajvQuery.compile<{ uid?: string }>({
 				type: 'object',
 				properties: {
 					uid: {
 						type: 'string',
+						description: 'Accepted for compatibility; not used by this endpoint.',
 					},
 				},
 				additionalProperties: false,
@@ -165,6 +202,39 @@ const oauthAppsEndpoints = API.v1
 	.post(
 		'oauth-apps.delete',
 		{
+			summary: 'Delete OAuth App',
+			tags: ['OAuth Apps'],
+			description: 'Permission required: `manage-oauth-apps`',
+			examples: {
+				response: {
+					200: {
+						Success: {
+							value: {
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'appId' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: 'Application not found [error-application-not-found]',
+								errorType: 'error-application-not-found',
+								details: {
+									method: 'deleteOAuthApp',
+								},
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			body: isDeleteOAuthAppParams,
 			permissionsRequired: ['manage-oauth-apps'],
@@ -187,6 +257,67 @@ const oauthAppsEndpoints = API.v1
 	.post(
 		'oauth-apps.create',
 		{
+			summary: 'Create OAuth App',
+			tags: ['OAuth Apps'],
+			description:
+				"Create an app to log in to third-party applications. For details, you can refer to the <a href='https://docs.rocket.chat/docs/third-party-login' target='_blank'> Third-party login user guide</a>. Permission required: `manage-oauth-apps`'",
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							name: 'test-oauth-app',
+							redirectUri: 'https://testuri.com',
+							active: true,
+						},
+					},
+				},
+				response: {
+					200: {
+						'Example 1': {
+							value: {
+								application: {
+									name: 'test-oauth-app',
+									redirectUri: 'https://testuri.com',
+									active: true,
+									clientId: 'bN9D5TjY8Cv8GqWfE',
+									clientSecret: 'l3HAl0lSr2VaTYZVED6EabyhNzovS8Je2JYmbjNT-V1',
+									_createdAt: '2024-01-17T13:30:41.521Z',
+									_updatedAt: '2024-01-17T13:30:41.521Z',
+									_createdBy: {
+										_id: 'JFTcMhEAFbNPfnp49',
+										username: 'math.bar',
+									},
+									_id: '65a7d68142a7e12453052d56',
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'name' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: "must have required property 'active' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 3': {
+							value: {
+								success: false,
+								error: "must have required property 'redirectUri' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			body: isOauthAppsAddParams,
 			permissionsRequired: ['manage-oauth-apps'],
@@ -218,6 +349,75 @@ const oauthAppsEndpoints = API.v1
 	.post(
 		'oauth-apps.update',
 		{
+			summary: 'Update OAuth App',
+			tags: ['OAuth Apps'],
+			description: 'Update an existing app. Permission required: `manage-oauth-apps`',
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							name: 'test-oauth-app',
+							redirectUri: 'https://testuri.com',
+							active: true,
+						},
+					},
+				},
+				response: {
+					200: {
+						'Example 1': {
+							value: {
+								_id: '65a7d77142a7e12453052d59',
+								name: 'test-oauth-app2',
+								redirectUri: 'https://testuri2.com',
+								active: false,
+								clientId: 'fxHAgLRjP3RswMe67',
+								clientSecret: 'QwIAYE1_8M02p-Js8SHZyTPg7HpJm-1ZtbjuSp8bXpP',
+								_createdAt: '2024-01-17T13:34:41.445Z',
+								_updatedAt: '2024-01-17T13:37:16.966Z',
+								_createdBy: {
+									_id: 'JFTcMhEAFbNPfnp49',
+									username: 'math.bar',
+								},
+								_updatedBy: {
+									_id: 'JFTcMhEAFbNPfnp49',
+									username: 'math.bar',
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'name' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: "must have required property 'active' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 3': {
+							value: {
+								success: false,
+								error: "must have required property 'redirectUri' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 4': {
+							value: {
+								success: false,
+								error: "must have required property 'appId' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			body: isUpdateOAuthAppParams,
 			permissionsRequired: ['manage-oauth-apps'],
@@ -250,6 +450,62 @@ const oauthAppsEndpoints = API.v1
 	.get(
 		'oauth-apps.get',
 		{
+			summary: 'Get OAuth App',
+			tags: ['OAuth Apps'],
+			description: `Retrieves an OAuth app by ID or client ID.
+
+Permission required: \`manage-oauth-apps\`. The endpoint can be accessed even without this permission, but sensitive information (such as client secrets) will be filtered out.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|2.4.0            | Added       |`,
+			examples: {
+				query: {
+					clientId: 'nkn8jk67b8b99b78',
+				},
+				response: {
+					200: {
+						'Example 1': {
+							value: {
+								oauthApp: {
+									_id: 'zapier',
+									name: 'Zapier',
+									active: true,
+									clientId: 'zapier',
+									clientSecret: 'RTK6TlndaCIolhQhZ7_KHIGOKj41RnlaOq_o-7JKwLr',
+									redirectUri: 'https://zapier.com/dashboard/auth/oauth/return/RocketChatDevAPI/',
+									_createdAt: '2019-10-17T22:55:32.787Z',
+									_createdBy: {
+										_id: 'system',
+										username: 'system',
+									},
+									_updatedAt: '2019-10-17T22:55:32.787Z',
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: `must have required property '_id'
+ must have required property 'clientId'
+ must have required property 'appId'
+ must match exactly one schema in oneOf [error-invalid-params]`,
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: 'OAuth app not found.',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			query: isOauthAppsGetParams,
 			response: {
@@ -291,6 +547,6 @@ const oauthAppsEndpoints = API.v1
 export type OauthAppsEndpoints = ExtractRoutesFromAPI<typeof oauthAppsEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends OauthAppsEndpoints {}
 }

@@ -9,6 +9,7 @@ const AutotranslateGetSupportedLanguagesParamsGETSchema = {
 	properties: {
 		targetLanguage: {
 			type: 'string',
+			description: 'Language in which the language names will be returned.',
 		},
 	},
 	required: ['targetLanguage'],

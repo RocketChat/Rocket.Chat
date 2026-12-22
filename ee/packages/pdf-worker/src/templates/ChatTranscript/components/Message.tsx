@@ -3,6 +3,7 @@ import typography from '@rocket.chat/fuselage-tokens/dist/typography.json';
 
 import type { PDFMessage } from '../../../types/ChatTranscriptData';
 import { Markup } from '../markup';
+import { canRenderMarkup } from '../markup/canRenderMarkup';
 import { Divider } from './Divider';
 import { Files } from './Files';
 import { MessageHeader } from './MessageHeader';
@@ -34,7 +35,7 @@ const processMd = (message: PDFMessage) =>
 	));
 
 const processMessage = (message: PDFMessage) => {
-	if (message.md) {
+	if (message.md && canRenderMarkup(message.md)) {
 		if (markupEntriesGreaterThan10(message.md)) {
 			return processMd(message);
 		}

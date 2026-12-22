@@ -16,7 +16,6 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
-import { Match, check } from 'meteor/check';
 import type { Filter } from 'mongodb';
 
 import { clearIntegrationHistoryMethod, replayOutgoingIntegrationMethod } from '../../lib/integrations/functions/clearIntegrationHistory';
@@ -47,6 +46,122 @@ const integrationSuccessSchema = ajv.compile<{ integration: IIntegration | null 
 API.v1.post(
 	'integrations.create',
 	{
+		summary: 'Create Integration',
+		tags: ['Integration'],
+		description: `Use this endpoint to create an incoming or outgoing integration. For details, see <a href='https://docs.rocket.chat/docs/integrations' target='_blank'>Integrations</a>.
+
+From Rocket.Chat 9.0.0, scripts are stored and run as written, without Babel. Existing scripts keep their transpiled version until they're edited and saved on Rocket.Chat 9.0.0 or later. See <a href='https://docs.rocket.chat/docs/integrations#script-compatibility' target='_blank'>Script compatibility</a> for the script patterns that must be updated.
+
+Permissions required to create incoming integrations:
+* \`manage-incoming-integrations\`
+* \`manage-own-incoming-integrations\`
+
+Permissions required to create outgoing integrations:
+* \`manage-outgoing-integrations\`
+* \`manage-own-outgoing-integrations\`
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|9.0.0            | Removed \`skipTranspile\`.       |
+|8.4.0            | Added \`skipTranspile\` field to opt-out of Babel transpilation |
+|1.1.0            | Separate permissions in incoming and outgoing.       |
+|0.49.0            | Added       |`,
+		examples: {
+			body: {
+				'Incoming integration example': {
+					value: {
+						type: 'webhook-incoming',
+						username: 'test.cat',
+						channel: '#general',
+						scriptEnabled: true,
+						name: 'test.cat',
+						enabled: true,
+					},
+				},
+				'Outgoing integration example': {
+					value: {
+						type: 'webhook-outgoing',
+						username: 'test.cat',
+						channel: '#general',
+						scriptEnabled: true,
+						name: 'test.cat',
+						enabled: true,
+						event: 'sendMessage',
+						urls: ['https://text2gif.guggy.com/guggify'],
+					},
+				},
+			},
+			response: {
+				200: {
+					'Incoming integration example': {
+						value: {
+							integration: {
+								type: 'webhook-incoming',
+								username: 'test.cat',
+								channel: ['#general'],
+								scriptEnabled: true,
+								name: 'test.cat',
+								enabled: true,
+								scriptEngine: 'isolated-vm',
+								overrideDestinationChannelEnabled: false,
+								token: 'XuHp73MccmCvJ9m3fKdQK6HKW9tjhBcbTKKHCSSLsv7qn4fk',
+								userId: 'CkCPNcvsvCDfmWLqC',
+								_createdAt: '2024-01-10T14:12:07.739Z',
+								_createdBy: {
+									_id: 'CkCPNcvsvCDfmWLqC',
+									username: 'test.cat',
+								},
+								_id: '659ea5b72dd9f928ada3e43e',
+							},
+							success: true,
+						},
+					},
+					'Outgoing integration example': {
+						value: {
+							integration: {
+								type: 'webhook-outgoing',
+								username: 'test.cat',
+								channel: ['#general'],
+								scriptEnabled: true,
+								name: 'test.cat',
+								enabled: true,
+								event: 'sendMessage',
+								urls: ['https://text2gif.guggy.com/guggify'],
+								scriptEngine: 'isolated-vm',
+								userId: 'CkCPNcvsvCDfmWLqC',
+								_createdAt: '2024-01-10T14:12:52.201Z',
+								_createdBy: {
+									_id: 'CkCPNcvsvCDfmWLqC',
+									username: 'test.cat',
+								},
+								_id: '659ea5e42dd9f928ada3e451',
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Example 1': {
+						value: {
+							success: false,
+							error: `must have required property 'type'
+ must have required property 'type'
+ must match exactly one schema in oneOf [error-invalid-params]`,
+							errorType: 'error-invalid-params',
+						},
+					},
+					'Example 2': {
+						value: {
+							success: false,
+							error: `must have required property 'username'
+ must have required property 'username'
+ must match exactly one schema in oneOf [error-invalid-params]`,
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isIntegrationsCreateProps,
 		response: {
@@ -74,6 +189,50 @@ API.v1.post(
 API.v1.get(
 	'integrations.history',
 	{
+		summary: 'Get Integration History',
+		tags: ['Integration'],
+		description: `Any of the following permissions is required:
+ * \`manage-incoming-integrations\`
+ * \`manage-own-incoming-integrations\`
+ * \`manage-outgoing-integrations\`
+ * \`manage-own-outgoing-integrations\`
+ 
+ The endpoint returns the integration history based on the user permissions.
+ ### Changelog
+ |Version      | Description | 
+ | ---------------- | ------------|
+ |9.0.0            | Removed the \`fields\` and \`query\` parameters.       |
+ |1.1.0            | Separate permissions in incoming and outgoing.       |
+ |0.53.0            | Added       |`,
+		examples: {
+			query: {
+				id: 'nvdQuJQ6tE9HRFBzd',
+				offset: 50,
+				count: 50,
+			},
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							history: [],
+							offset: 0,
+							items: 0,
+							total: 0,
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Example 1': {
+						value: {
+							success: false,
+							error: "must have required property 'id' [error-invalid-params]",
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: isIntegrationsHistoryProps,
 		permissionsRequired: {
@@ -130,6 +289,86 @@ API.v1.get(
 API.v1.get(
 	'integrations.list',
 	{
+		summary: 'Get List of Integrations',
+		tags: ['Integration'],
+		description: `Any of the following permissions is required:
+* \`manage-incoming-integrations\`
+* \`manage-own-incoming-integrations\`
+* \`manage-outgoing-integrations\`
+* \`manage-own-outgoing-integrations\`
+
+The endpoint returns the integrations based on the user permissions.
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|9.0.0            | Removed the \`fields\` and \`query\` parameters.       |
+|7.0.0            | Added \`name\` and \`type\` query parameters for filtering.       |
+|1.1.0            | Separate permissions in incoming and outgoing.       |
+|0.49.0            | Added       |`,
+		examples: {
+			query: {
+				offset: 50,
+				count: 50,
+				name: 'test',
+				type: 'webhook-incoming',
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							integrations: [
+								{
+									_id: 'WMQDChpnYTRmFre9h',
+									enabled: true,
+									username: 'rocket.cat',
+									alias: 'Guggy',
+									avatar: 'https://image.crisp.im/avatar/website/17651a90-e082-43f6-b308-957cea6e323c/128',
+									name: 'Guggy',
+									triggerWords: ['!guggy', 'guggy', 'gif+'],
+									urls: ['http://text2gif.guggy.com/guggify'],
+									token: 'aobEdbYhXfu5hkeqG',
+									script: '...',
+									scriptEnabled: true,
+									impersonateUser: false,
+									scriptCompiled: '...',
+									scriptError: null,
+									type: 'webhook-outgoing',
+									userId: 'rocket.cat',
+									channel: [],
+									_createdAt: '2017-01-05T17:06:05.660Z',
+									_createdBy: {
+										username: 'graywolf336',
+										_id: 'R4jgcQaQhvvK6K3iY',
+									},
+									_updatedAt: '2017-01-05T17:06:05.660Z',
+								},
+								{
+									_id: '3aazpZ2WzoBP8msi9',
+									type: 'webhook-outgoing',
+									name: 'Testing via REST API',
+									enabled: false,
+									username: 'rocket.cat',
+									urls: ['http://text2gif.guggy.com/guggify'],
+									scriptEnabled: false,
+									userId: 'rocket.cat',
+									channel: [],
+									_createdAt: '2017-01-06T13:23:46.018Z',
+									_createdBy: {
+										username: 'graywolf336',
+										_id: 'R4jgcQaQhvvK6K3iY',
+									},
+									_updatedAt: '2017-01-06T13:23:46.018Z',
+								},
+							],
+							offset: 0,
+							items: 2,
+							total: 2,
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: isIntegrationsListProps,
 		permissionsRequired: {
@@ -199,6 +438,96 @@ API.v1.get(
 API.v1.post(
 	'integrations.remove',
 	{
+		summary: 'Remove Integration',
+		tags: ['Integration'],
+		description: `Remove an integration from the workspace.
+
+Any of the following permissions is required:
+* \`manage-incoming-integrations\`
+* \`manage-own-incoming-integrations\`
+* \`manage-outgoing-integrations\`
+* \`manage-own-outgoing-integrations\`
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|1.1.0            | Separate permissions in incoming and outgoing.       |
+|0.49.0            | Added       |`,
+		examples: {
+			body: {
+				'Example 1': {
+					value: {
+						integrationId: 'oNLthAt9RwMw39N2B',
+						type: 'webhook-outgoing',
+					},
+				},
+			},
+			response: {
+				200: {
+					'Incoming integration example': {
+						value: {
+							integration: {
+								type: 'webhook-incoming',
+								username: 'rocket.cat',
+								channel: false,
+								scriptEnabled: 'sendMessage',
+								name: 'sendMessage',
+								enabled: 'sendMessage',
+							},
+						},
+					},
+					'Outgoing integration example': {
+						value: {
+							integration: {
+								_id: 'oNLthAt9RwMw39N2B',
+								type: 'webhook-outgoing',
+								name: 'Testing via REST API',
+								enabled: false,
+								username: 'rocket.cat',
+								urls: ['http://text2gif.guggy.com/guggify'],
+								scriptEnabled: false,
+								userId: 'rocket.cat',
+								channel: [],
+								_createdAt: '2017-01-06T13:42:14.143Z',
+								_createdBy: {
+									username: 'graywolf336',
+									_id: 'R4jgcQaQhvvK6K3iY',
+								},
+								_updatedAt: '2017-01-06T13:42:14.144Z',
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Example 1': {
+						value: {
+							success: false,
+							error: `must have required property 'type'
+ must have required property 'type'
+ must have required property 'type'
+ must match exactly one schema in oneOf [error-invalid-params]`,
+							errorType: 'error-invalid-params',
+						},
+					},
+					'Example 2': {
+						value: {
+							success: false,
+							error: `must have required property 'integrationId'
+ must have required property 'target_url'
+ must have required property 'integrationId'
+ must match exactly one schema in oneOf [error-invalid-params]`,
+							errorType: 'error-invalid-params',
+						},
+					},
+					'Example 3': {
+						value: {
+							success: false,
+							error: 'No integration found.',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isIntegrationsRemoveProps,
 		permissionsRequired: {
@@ -224,7 +553,7 @@ API.v1.post(
 
 		let integration: IIntegration | null = null;
 		switch (bodyParams.type) {
-			case 'webhook-outgoing':
+			case 'webhook-outgoing': {
 				if (!bodyParams.target_url && !bodyParams.integrationId) {
 					return API.v1.failure('An integrationId or target_url needs to be provided.');
 				}
@@ -246,14 +575,8 @@ API.v1.post(
 				return API.v1.success({
 					integration,
 				});
-			case 'webhook-incoming':
-				check(
-					bodyParams,
-					Match.ObjectIncluding({
-						integrationId: String,
-					}),
-				);
-
+			}
+			case 'webhook-incoming': {
 				integration = await Integrations.findOne({ _id: bodyParams.integrationId });
 
 				if (!integration) {
@@ -266,6 +589,7 @@ API.v1.post(
 				return API.v1.success({
 					integration,
 				});
+			}
 			default:
 				return API.v1.failure('Invalid integration type.');
 		}
@@ -275,6 +599,69 @@ API.v1.post(
 API.v1.get(
 	'integrations.get',
 	{
+		summary: 'Get Integration',
+		tags: ['Integration'],
+		description: `Get the information of a specific incoming or outgoing integration.
+
+Permissions required:
+* \`manage-incoming-integrations\`
+* \`manage-own-incoming-integrations\`
+* \`manage-outgoing-integrations\`
+* \`manage-own-outgoing-integrations\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|2.4.0            | Added       |`,
+		examples: {
+			query: {
+				integrationId: 'ByehQjC44FwMeiLbX',
+				createdBy: 'fn5u45ui34fvb',
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							integration: {
+								_id: '659ea5e42dd9f928ada3e451',
+								type: 'webhook-outgoing',
+								username: 'test.cat',
+								channel: ['#general'],
+								scriptEnabled: true,
+								name: 'test.cat',
+								enabled: true,
+								event: 'sendMessage',
+								urls: ['https://text2gif.guggy.com/guggify'],
+								scriptEngine: 'isolated-vm',
+								userId: 'CkCPNcvsvCDfmWLqC',
+								_createdAt: '2024-01-10T14:12:52.201Z',
+								_createdBy: {
+									_id: 'CkCPNcvsvCDfmWLqC',
+									username: 'test.cat',
+								},
+								_updatedAt: '2024-01-10T14:12:52.203Z',
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Example 1': {
+						value: {
+							success: false,
+							error: "must have required property 'integrationId' [error-invalid-params]",
+							errorType: 'error-invalid-params',
+						},
+					},
+					'Example 2': {
+						value: {
+							success: false,
+							error: 'The integration does not exists.',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: isIntegrationsGetProps,
 		response: {
@@ -312,6 +699,99 @@ API.v1.get(
 API.v1.put(
 	'integrations.update',
 	{
+		summary: 'Update Integration',
+		tags: ['Integration'],
+		description: `Update an existing integration.
+
+From Rocket.Chat 9.0.0, scripts are stored and run as written, without Babel. Existing scripts keep their transpiled version until they're edited and saved on Rocket.Chat 9.0.0 or later. See <a href='https://docs.rocket.chat/docs/integrations#script-compatibility' target='_blank'>Script compatibility</a> for the script patterns that must be updated.
+
+Permissions required:
+* \`manage-incoming-integrations\`
+* \`manage-own-incoming-integrations\`
+* \`manage-outgoing-integrations\`
+* \`manage-own-outgoing-integrations\`
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|9.0.0            | Removed \`skipTranspile\`.       |
+|8.4.0   | Added \`skipTranspile\` field to opt-out of Babel transpilation |
+|3.4.0            | Added       |`,
+		examples: {
+			body: {
+				'Example 1': {
+					value: {
+						type: 'webhook-incoming',
+						name: 'Test',
+						enabled: false,
+						username: 'rocket.cat',
+						scriptEnabled: false,
+						channel: '#test',
+						integrationId: 'x3tPXa9XXRqW6Xp2M',
+					},
+				},
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							integration: {
+								_id: 'x3tPXa9XXRqW6Xp2M',
+								enabled: false,
+								channel: ['#test'],
+								username: 'rodriq',
+								name: 'Test',
+								alias: 'Jim',
+								avatarUrl: '',
+								emoji: ':ghost:',
+								scriptEnabled: false,
+								script: 'console.log("MANNNNN ---------------------------------------------------------")',
+								type: 'webhook-incoming',
+								token: 'XYsrkngRr5PBkWhCqJWk5ZfKzQoxSv4QhxkK5trSgJENwbRL',
+								userId: 'd26x6zSkaPSe5gCyy',
+								_createdAt: '2021-10-22T14:48:46.025Z',
+								_createdBy: {
+									_id: 'd26x6zSkaPSe5gCyy',
+									username: 'rod',
+								},
+								_updatedAt: '2021-10-22T16:08:39.843Z',
+								_updatedBy: {
+									_id: 'd26x6zSkaPSe5gCyy',
+									username: 'rod',
+								},
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Example 1': {
+						value: {
+							success: false,
+							error: `must have required property 'type'
+ must have required property 'type'
+ must match exactly one schema in oneOf [error-invalid-params]`,
+							errorType: 'error-invalid-params',
+						},
+					},
+					'Example 2': {
+						value: {
+							success: false,
+							error: `must have required property 'integrationId'
+ must have required property 'type'
+ must match exactly one schema in oneOf [error-invalid-params]`,
+							errorType: 'error-invalid-params',
+						},
+					},
+					'Example 3': {
+						value: {
+							success: false,
+							error: 'No integration found.',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isIntegrationsUpdateProps,
 		response: {
@@ -373,6 +853,59 @@ const voidIntegrationsResponse = ajv.compile<void>({
 API.v1.post(
 	'integrations.clearHistory',
 	{
+		summary: 'Clear Integration History',
+		tags: ['Integration'],
+		description: `Clear the history of an outgoing <a href='https://docs.rocket.chat/docs/integrations' target='_blank'>integration</a>. 
+
+Any of the following permissions is required:
+  * \`manage-outgoing-integrations\`
+  * \`manage-own-outgoing-integrations\` (clears history only for integrations created by the calling user)
+
+### Changelog
+|Version      | Description |
+| ---------------- | ------------|
+|8.7.0            | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						integrationId: 'nvdQuJQ6tE9HRFBzd',
+					},
+				},
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Invalid Parameter': {
+						value: {
+							success: false,
+							error: "must have required property 'integrationId' [error-invalid-params]",
+							errorType: 'error-invalid-params',
+						},
+					},
+					'Invalid Integration': {
+						value: {
+							success: false,
+							error: 'Invalid integration [error-invalid-integration]',
+							errorType: 'error-invalid-integration',
+						},
+					},
+					'Not Authorized for this Integration': {
+						value: {
+							success: false,
+							error: 'Unauthorized [not_authorized]',
+							errorType: 'not_authorized',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isIntegrationsClearHistoryProps,
 		response: {
@@ -391,6 +924,66 @@ API.v1.post(
 API.v1.post(
 	'integrations.replayOutgoing',
 	{
+		summary: 'Replay Outgoing Integration',
+		tags: ['Integration'],
+		description: `Replay a history entry of an outgoing <a href='https://docs.rocket.chat/docs/integrations' target='_blank'>integration</a>, triggering the integration again with the recorded data. 
+
+Any of the following permissions is required:
+  * \`manage-outgoing-integrations\`
+  * \`manage-own-outgoing-integrations\` (replays only integrations created by the calling user)
+
+### Changelog
+|Version      | Description |
+| ---------------- | ------------|
+|8.7.0            | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						integrationId: 'nvdQuJQ6tE9HRFBzd',
+						historyId: '8G2GfBz3prSampleId',
+					},
+				},
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Invalid Parameter': {
+						value: {
+							success: false,
+							errorType: 'error-invalid-params',
+							error: "must have required property 'historyId'",
+						},
+					},
+					'Invalid Integration': {
+						value: {
+							success: false,
+							error: 'Invalid integration [error-invalid-integration]',
+							errorType: 'error-invalid-integration',
+							details: {
+								method: 'replayOutgoingIntegration',
+							},
+						},
+					},
+					'Invalid Integration History': {
+						value: {
+							success: false,
+							error: 'Invalid Integration History [error-invalid-integration-history]',
+							errorType: 'error-invalid-integration-history',
+							details: {
+								method: 'replayOutgoingIntegration',
+							},
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isIntegrationsReplayProps,
 		response: {

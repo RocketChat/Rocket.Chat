@@ -49,7 +49,6 @@ const AutoCompleteContact = ({ value, placeholder, disabled, renderItem, onChang
 			aria-disabled={isPending || disabled}
 			disabled={isPending || disabled}
 			value={value}
-			flexShrink={0}
 			filter={contactsFilter}
 			setFilter={setContactFilter as (value: string | number | undefined) => void}
 			options={contactsItems}

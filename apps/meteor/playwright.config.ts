@@ -48,6 +48,7 @@ export default {
 				draft: process.env.REPORTER_ROCKETCHAT_DRAFT === 'true',
 			},
 		],
+		process.env.FLAKINESS_PROJECT && ['@flakiness/playwright', { flakinessProject: process.env.FLAKINESS_PROJECT }],
 		[
 			'playwright-qase-reporter',
 			{

@@ -1,3 +1,4 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMessage, IReadReceiptWithUser } from '@rocket.chat/core-typings';
 import { License } from '@rocket.chat/license';
 import {
@@ -6,7 +7,6 @@ import {
 	validateBadRequestErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
-import { Meteor } from 'meteor/meteor';
 
 import { API } from '../../../server/api/api';
 import { getReadReceiptsFunction } from '../meteor-methods/getReadReceipts';
@@ -16,7 +16,6 @@ type GetMessageReadReceiptsProps = {
 };
 
 declare module '@rocket.chat/rest-typings' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention
 	interface Endpoints {
 		'/v1/chat.getMessageReadReceipts': {
 			GET: (params: GetMessageReadReceiptsProps) => {
@@ -39,6 +38,54 @@ const getMessageReadReceiptsResponseSchema = ajv.compile<{ receipts: IReadReceip
 API.v1.get(
 	'chat.getMessageReadReceipts',
 	{
+		summary: 'Get Message Read Receipts',
+		tags: ['Chat'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Get the <a href='https://docs.rocket.chat/docs/message-actions#read-receipts' target='_blank'>read receipts</a> of messages.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+| 0.63.0          | Added       |`,
+		examples: {
+			query: {
+				offset: 50,
+				count: 50,
+				messageId: 'ByehQjC44FwMeiLbX',
+			},
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							receipts: [
+								{
+									_id: 'HksCYdTpCiM9DZ7Sa',
+									roomId: 'GENERAL',
+									userId: 'nvw6PBrXTejp4sfQt',
+									messageId: 'WyDsZzjk2wHogtWK2',
+									ts: '2018-02-26T20:34:03.907Z',
+									user: {
+										username: 'rocket.cat',
+										name: 'Rocket cat',
+										_id: 'nvw6PBrXTejp4sfQt',
+									},
+								},
+							],
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Example 1': {
+						value: {
+							error: "The required 'messageId' param is missing.",
+							success: false,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: isChatGetMessageReadReceiptsProps,
 		response: {
@@ -49,7 +96,7 @@ API.v1.get(
 	},
 	async function action() {
 		if (!License.hasModule('message-read-receipt')) {
-			throw new Meteor.Error('error-action-not-allowed', 'This is an enterprise feature');
+			throw new ClientSafeError('error-action-not-allowed', 'This is an enterprise feature');
 		}
 
 		const { messageId } = this.queryParams;

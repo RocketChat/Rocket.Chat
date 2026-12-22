@@ -1,5 +1,9 @@
+import { isClientSafeError } from '@rocket.chat/core-services';
 import type { ILivechatMonitor } from '@rocket.chat/core-typings';
+import type { PaginatedResult } from '@rocket.chat/rest-typings';
 import {
+	ajv,
+	isLivechatMonitorsListProps,
 	isPOSTLivechatMonitorCreateRequest,
 	isPOSTLivechatMonitorsDeleteRequest,
 	POSTLivechatMonitorsCreateSuccessResponse,
@@ -8,23 +12,109 @@ import {
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
-import { Meteor } from 'meteor/meteor';
+import * as z from 'zod';
 
-import { findMonitors, findMonitorByUsername } from './lib/monitors';
 import { API } from '../../../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
+import { documentedParameters } from '../../../../../server/api/lib/documentedParameters';
 import { getPaginationItems } from '../../../../../server/api/lib/getPaginationItems';
 import { LivechatEnterprise } from '../../../lib/omnichannel/LivechatEnterprise';
+import { findMonitors, findMonitorByUsername } from './lib/monitors';
 
-API.v1.addRoute(
-	'livechat/monitors',
-	{
-		authRequired: true,
-		permissionsRequired: ['manage-livechat-monitors'],
-		license: ['livechat-enterprise'],
+const monitorSchema = {
+	type: 'object',
+	properties: {
+		_id: { type: 'string' },
+		username: { type: 'string' },
+		name: { type: 'string' },
+		status: { type: 'string' },
+		statusLivechat: { type: 'string' },
+		emails: { type: 'array', items: { type: 'object' } },
+		livechat: { type: 'object' },
 	},
-	{
-		async get() {
+	required: ['_id', 'username'],
+	additionalProperties: false,
+};
+
+const livechatMonitorsEndpoints = API.v1
+	.get(
+		'livechat/monitors',
+		{
+			summary: 'Get List of Monitors',
+			tags: ['Omnichannel Monitors'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto;"></div>
+
+Retrieves a list of <a href='https://docs.rocket.chat/docs/monitors' target='_blank'>monitors</a>.
+Permission required: \`manage-livechat-monitors\``,
+			examples: {
+				query: {
+					offset: 50,
+					count: 25,
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								monitors: [
+									{
+										_id: 'gxcJTYapi5mPxuAme',
+										username: 'Bruno',
+										emails: [
+											{
+												address: '',
+												verified: false,
+											},
+										],
+										status: 'offline',
+										name: 'Bruno',
+										statusLivechat: 'not-available',
+									},
+									{
+										_id: 'QDHWqcubZunM8C4NR',
+										username: 'gomes',
+										emails: [
+											{
+												address: '',
+												verified: true,
+											},
+										],
+										status: 'offline',
+										name: 'Gomes',
+										statusLivechat: 'not-available',
+									},
+								],
+								count: 2,
+								offset: 0,
+								total: 2,
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			authRequired: true,
+			permissionsRequired: ['manage-livechat-monitors'],
+			license: ['livechat-enterprise'],
+			query: isLivechatMonitorsListProps,
+			response: {
+				200: ajv.compile<PaginatedResult<{ monitors: ILivechatMonitor[] }>>({
+					type: 'object',
+					properties: {
+						monitors: { type: 'array', items: monitorSchema },
+						count: { type: 'number' },
+						offset: { type: 'number' },
+						total: { type: 'number' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['monitors', 'count', 'offset', 'total', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { offset, count } = await getPaginationItems(this.queryParams);
 			const { sort } = await this.parseJsonQuery();
 			const { text } = this.queryParams;
@@ -40,18 +130,60 @@ API.v1.addRoute(
 				}),
 			);
 		},
-	},
-);
+	)
+	.get(
+		'livechat/monitors/:username',
+		{
+			summary: 'Get a Monitor',
+			tags: ['Omnichannel Monitors'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto;"></div>
 
-API.v1.addRoute(
-	'livechat/monitors/:username',
-	{
-		authRequired: true,
-		permissionsRequired: ['manage-livechat-monitors'],
-		license: ['livechat-enterprise'],
-	},
-	{
-		async get() {
+Get details of a specific monitor.
+Permission required: \`manage-livechat-monitors\``,
+			examples: {
+				params: {
+					username: '1-agent',
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								_id: 'RSb7exHJsiKqwRjPF',
+								username: '1-agent',
+								emails: [
+									{
+										address: '1-agent@g.c',
+										verified: false,
+									},
+								],
+								status: 'offline',
+								name: '1-agent',
+								statusLivechat: 'not-available',
+								livechat: {
+									maxNumberSimultaneousChat: '4',
+								},
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			params: documentedParameters({ username: z.string().describe('The username of the person monitoring.') }),
+			authRequired: true,
+			permissionsRequired: ['manage-livechat-monitors'],
+			license: ['livechat-enterprise'],
+			response: {
+				200: ajv.compile<ILivechatMonitor>({
+					...monitorSchema,
+					properties: { ...monitorSchema.properties, success: { type: 'boolean', enum: [true] } },
+					required: [...monitorSchema.required, 'success'],
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { username } = this.urlParams;
 
 			return API.v1.success(
@@ -60,13 +192,45 @@ API.v1.addRoute(
 				})) as unknown as ILivechatMonitor,
 			);
 		},
-	},
-);
-
-const livechatMonitorsEndpoints = API.v1
+	)
 	.post(
 		'livechat/monitors.create',
 		{
+			summary: 'Create a Monitor',
+			tags: ['Omnichannel Monitors'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto;"></div>
+
+Add a user as monitor. Permission required: \`manage-livechat-monitors\``,
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							username: 'cat.kat',
+						},
+					},
+				},
+				response: {
+					200: {
+						'Example 1': {
+							value: {
+								_id: 'J6Q87AnWP5aNc9xhx',
+								username: 'cat.kat',
+								roles: ['user', 'livechat-agent'],
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								errorType: 'error-invalid-params',
+								error: "must have required property 'username'",
+							},
+						},
+					},
+				},
+			},
 			response: {
 				200: POSTLivechatMonitorsCreateSuccessResponse,
 				400: validateBadRequestErrorResponse,
@@ -89,6 +253,31 @@ const livechatMonitorsEndpoints = API.v1
 	.post(
 		'livechat/monitors.delete',
 		{
+			summary: 'Delete a Monitor',
+			tags: ['Omnichannel Monitors'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto;"></div>
+
+Delete an Omnichannel monitor. Permission required: \`manage-livechat-monitors\``,
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							username: 'test.user',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								errorType: 'error-invalid-params',
+								error: "must have required property 'username'",
+							},
+						},
+					},
+				},
+			},
 			response: {
 				200: POSTLivechatMonitorsDeleteSuccessResponse,
 				400: validateBadRequestErrorResponse,
@@ -111,7 +300,7 @@ const livechatMonitorsEndpoints = API.v1
 
 				return API.v1.success();
 			} catch (error: unknown) {
-				if (error instanceof Meteor.Error) {
+				if (isClientSafeError(error)) {
 					return API.v1.failure(error.reason);
 				}
 
@@ -123,6 +312,6 @@ const livechatMonitorsEndpoints = API.v1
 type LivechatMonitorsEndpoints = ExtractRoutesFromAPI<typeof livechatMonitorsEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends LivechatMonitorsEndpoints {}
 }

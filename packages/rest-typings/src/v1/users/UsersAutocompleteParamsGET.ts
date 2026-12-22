@@ -7,6 +7,7 @@ const UsersAutocompleteParamsGetSchema = {
 	properties: {
 		selector: {
 			type: 'string',
+			description: 'Filter the response with the parameters.',
 		},
 	},
 	required: ['selector'],

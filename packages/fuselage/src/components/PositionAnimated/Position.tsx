@@ -1,21 +1,28 @@
 import type { UsePositionOptions } from '@rocket.chat/fuselage-hooks';
-import { usePosition } from '@rocket.chat/fuselage-hooks';
+import { useBorderBoxSize, usePosition, usePreventScrollOutside } from '@rocket.chat/fuselage-hooks';
 import type { RefObject, ReactElement } from 'react';
-import { useRef, useMemo, cloneElement, useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import { useRef, useMemo, cloneElement } from 'react';
 
-import { useOwnerDocument } from '../../contexts';
-import type { BoxProps } from '../Box';
+import { cx } from '../../helpers/composeClassNames';
+import type { ElementProps } from '../../types/ElementProps';
+import { Overlay } from '../Overlay';
 
-export type PositionProps = Omit<BoxProps, 'children' | 'margin'> & {
+export type PositionProps = Omit<ElementProps<HTMLElement>, 'children'> & {
 	anchor: RefObject<Element | null>;
 	children: ReactElement<any>;
 	margin?: number;
 	placement?: UsePositionOptions['placement'];
+	/** Holds the page still while the element is shown, so it cannot drift away from its anchor; it keeps scrolling itself. */
+	preventScroll?: boolean;
+	/** Gives the element the width of its anchor, and keeps it as the anchor resizes. */
+	width?: 'anchor';
 };
 
-const Position = ({ anchor, children, placement, margin, className: _className, ...props }: PositionProps) => {
+const unmeasured = { current: null };
+
+const Position = ({ anchor, children, placement, margin, preventScroll = false, width, className, ...props }: PositionProps) => {
 	const target = useRef<Element>(null);
+	const { inlineSize } = useBorderBoxSize(width === 'anchor' ? (anchor as RefObject<HTMLElement | null>) : unmeasured);
 	const { style: positionStyle, placement: positionPlacement } =
 		usePosition(
 			anchor,
@@ -23,40 +30,23 @@ const Position = ({ anchor, children, placement, margin, className: _className, 
 			useMemo(() => ({ placement, margin }), [placement, margin]),
 		) || {};
 
-	const style = useMemo(() => ({ position: 'fixed', ...positionStyle }), [positionStyle]);
+	usePreventScrollOutside(target, preventScroll);
 
-	const { document: ownerDocument } = useOwnerDocument();
-
-	const [portalContainer] = useState(() => {
-		const prev = ownerDocument.getElementById('position-container');
-		if (prev) {
-			return prev;
-		}
-		const element = ownerDocument.createElement('div');
-
-		element.id = 'position-container';
-
-		ownerDocument.body.appendChild(element);
-		return element;
-	});
-
-	useEffect(
-		() => () => {
-			if (portalContainer.childNodes.length === 0) {
-				ownerDocument.body.removeChild(portalContainer);
-			}
-		},
-		[portalContainer, ownerDocument],
+	const style = useMemo(
+		() => ({ position: 'fixed', ...positionStyle, ...(width === 'anchor' && { width: inlineSize }) }),
+		[positionStyle, width, inlineSize],
 	);
 
-	return createPortal(
-		cloneElement(children, {
-			ref: target,
-			style,
-			...props,
-			placement: positionPlacement,
-		}),
-		portalContainer,
+	return (
+		<Overlay containerId='position-container'>
+			{cloneElement(children, {
+				ref: target,
+				style: { ...children.props.style, ...style },
+				...props,
+				className: cx(children.props.className, className) || undefined,
+				placement: positionPlacement,
+			})}
+		</Overlay>
 	);
 };
 

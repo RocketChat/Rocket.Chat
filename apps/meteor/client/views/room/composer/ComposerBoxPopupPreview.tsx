@@ -1,14 +1,14 @@
 import { css } from '@rocket.chat/css-in-js';
-import { Box, Item, ItemContent, ItemGroupHeader, ItemGroupTitle, ItemTitle, Skeleton, Tile } from '@rocket.chat/fuselage';
+import { Box, Item, ItemContent, ItemGroupHeader, ItemGroupTitle, ItemTitle, PopoverSurface, Skeleton } from '@rocket.chat/fuselage';
 import { Random } from '@rocket.chat/random';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import type { ForwardedRef, ReactNode } from 'react';
-import { forwardRef, useEffect, useId, useImperativeHandle } from 'react';
+import { forwardRef, useId, useImperativeHandle } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { ComposerBoxPopupProps } from './ComposerBoxPopup';
-import { getActiveDescendantOptionProps } from '../../../hooks/useActiveDescendant';
+import { getActiveDescendantOptionProps } from '../../../hooks/getActiveDescendantOptionProps';
 import { useChat } from '../contexts/ChatContext';
+import type { ComposerBoxPopupProps } from './ComposerBoxPopup';
 
 type ComposerBoxPopupPreviewItem = { _id: string; type: 'image' | 'video' | 'audio' | 'text' | 'other'; value: string; sort?: number };
 
@@ -17,6 +17,8 @@ const optionsStyle = css`
 		flex-shrink: 0;
 	}
 `;
+
+const scrollIntoViewNearest = (element: HTMLElement | null) => element?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
 export type ComposerBoxPopupPreviewProps = ComposerBoxPopupProps<ComposerBoxPopupPreviewItem> & {
 	title?: ReactNode;
@@ -100,22 +102,13 @@ const ComposerBoxPopupPreview = forwardRef(function ComposerBoxPopupPreview(
 
 	const isLoading = items.some((item) => item.isLoading && item.fetchStatus !== 'idle');
 
-	useEffect(() => {
-		if (focused) {
-			const element = document.getElementById(`popup-item-${focused._id}`);
-			if (element) {
-				element.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-			}
-		}
-	}, [focused]);
-
 	if (suspended) {
 		return null;
 	}
 
 	return (
-		<Box position='relative'>
-			<Tile padding={0} marginBlockEnd={8} overflow='hidden'>
+		<Box position='relative' marginBlockEnd={8}>
+			<PopoverSurface elevation='1' flush>
 				{title && (
 					<Box backgroundColor='tint'>
 						<ItemGroupHeader inset='md'>
@@ -145,6 +138,7 @@ const ComposerBoxPopupPreview = forwardRef(function ComposerBoxPopupPreview(
 							<Item
 								key={item._id}
 								id={`popup-item-${item._id}`}
+								ref={item === focused ? scrollIntoViewNearest : undefined}
 								role='option'
 								{...getActiveDescendantOptionProps(item === focused, focusVisible, () => hover?.(item))}
 								onClick={() => select(item)}
@@ -174,7 +168,7 @@ const ComposerBoxPopupPreview = forwardRef(function ComposerBoxPopupPreview(
 							</Item>
 						))}
 				</Box>
-			</Tile>
+			</PopoverSurface>
 		</Box>
 	);
 });

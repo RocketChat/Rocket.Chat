@@ -1,10 +1,11 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
 import { Meteor } from 'meteor/meteor';
 
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
+import { methodDeprecationLogger } from '../../lib/deprecationWarningLogger';
 
 declare module '@rocket.chat/ddp-client' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention
 	interface ServerMethods {
 		restart_server(): {
 			message: string;
@@ -15,14 +16,15 @@ declare module '@rocket.chat/ddp-client' {
 
 Meteor.methods<ServerMethods>({
 	async restart_server() {
+		methodDeprecationLogger.method('restart_server', '10.0.0', '/v1/server.restart');
 		const uid = Meteor.userId();
 
 		if (!uid) {
-			throw new Meteor.Error('error-invalid-user', 'Invalid user', { method: 'restart_server' });
+			throw new ClientSafeError('error-unauthenticated', 'Unauthenticated', { method: 'restart_server' });
 		}
 
 		if ((await hasPermissionAsync(uid, 'restart-server')) !== true) {
-			throw new Meteor.Error('error-not-allowed', 'Not allowed', { method: 'restart_server' });
+			throw new ClientSafeError('error-not-allowed', 'Not allowed', { method: 'restart_server' });
 		}
 
 		setTimeout(() => {

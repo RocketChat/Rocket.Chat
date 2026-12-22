@@ -1,7 +1,6 @@
 import { DuplicatedLicenseError } from '@rocket.chat/license';
 import { Settings } from '@rocket.chat/models';
 
-import { fetchWorkspaceSyncPayload } from './fetchWorkspaceSyncPayload';
 import { CloudWorkspaceAccessError } from '../../../../lib/errors/CloudWorkspaceAccessError';
 import { CloudWorkspaceRegistrationError } from '../../../../lib/errors/CloudWorkspaceRegistrationError';
 import { callbacks } from '../../callbacks';
@@ -9,15 +8,16 @@ import { SystemLogger } from '../../logger/system';
 import { buildWorkspaceRegistrationData } from '../buildRegistrationData';
 import { CloudWorkspaceAccessTokenEmptyError, getWorkspaceAccessToken } from '../getWorkspaceAccessToken';
 import { retrieveRegistrationStatus } from '../retrieveRegistrationStatus';
+import { fetchWorkspaceSyncPayload } from './fetchWorkspaceSyncPayload';
 
-export async function syncCloudData() {
+export async function syncCloudData({ ignoreOfflineLicense = false }: { ignoreOfflineLicense?: boolean } = {}) {
 	try {
 		const { workspaceRegistered } = await retrieveRegistrationStatus();
 		if (!workspaceRegistered) {
 			throw new CloudWorkspaceRegistrationError('Workspace is not registered');
 		}
 
-		const token = await getWorkspaceAccessToken(true);
+		const token = await getWorkspaceAccessToken(true, '', true, false, ignoreOfflineLicense);
 		if (!token) {
 			throw new CloudWorkspaceAccessTokenEmptyError();
 		}

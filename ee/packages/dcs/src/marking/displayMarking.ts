@@ -1,8 +1,8 @@
 import type { ISecurityLabel, SecurityLabelDisplayMarking } from '@rocket.chat/core-typings';
 
-import { readableTextColor } from './colors';
 import { categoryKey } from '../policy/types';
 import type { Marking, MarkingLocation, MarkingPhrase, Markings, SecurityCategoryDefinition, SecurityPolicy } from '../policy/types';
+import { readableTextColor } from './colors';
 
 export type DisplayMarkingOptions = {
 	/** `xml:lang` to render in; its base language, then untagged markings, fill whatever it does not define */
@@ -36,7 +36,7 @@ const elementPhrase = (marking: Marking | undefined, location: MarkingLocation, 
 
 const policyReplacement = (marking: Marking | undefined, location: MarkingLocation, name: string): string | undefined => {
 	const entry = marking?.phrases.find((phrase) => appliesAt(location)(phrase) && phrase.replacePolicy);
-	return entry && (entry.phrase ?? name);
+	return entry ? (entry.phrase ?? name) : undefined;
 };
 
 /**

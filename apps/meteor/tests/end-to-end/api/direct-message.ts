@@ -1,12 +1,14 @@
+import { after, before, describe, it } from 'node:test';
+
 import type { Credentials } from '@rocket.chat/api-client';
 import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
 import { Random } from '@rocket.chat/random';
 import { expect } from 'chai';
-import { after, before, describe, it } from 'mocha';
 
 import { getCredentials, api, request, credentials, apiUsername, apiEmail } from '../../data/api-data';
 import { pinMessage, sendMessage, starMessage, updateMessage } from '../../data/chat.helper';
 import { updateSetting, updatePermission } from '../../data/permissions.helper';
+import { retry } from '../../data/retry';
 import { deleteRoom } from '../../data/rooms.helper';
 import { testFileUploads } from '../../data/uploads.helper';
 import { password, adminUsername } from '../../data/user';
@@ -18,7 +20,7 @@ describe('[Direct Messages]', () => {
 	let user: TestUser<IUser>;
 	let directMessage: { _id: IRoom['_id'] };
 
-	before((done) => getCredentials(done));
+	before((_t, done) => getCredentials(done));
 
 	before(async () => {
 		user = await createUser();
@@ -37,7 +39,7 @@ describe('[Direct Messages]', () => {
 			});
 	});
 
-	before('/chat.postMessage', (done) => {
+	before((_t, done) => {
 		void request
 			.post(api('chat.postMessage'))
 			.set(credentials)
@@ -397,7 +399,7 @@ describe('[Direct Messages]', () => {
 				.expect(403)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('error', 'User does not have the permissions required for this action [error-unauthorized]');
+					expect(res.body).to.have.property('errorType', 'error-forbidden');
 				});
 		});
 	});
@@ -474,7 +476,8 @@ describe('[Direct Messages]', () => {
 				.expect('Content-Type', 'application/json')
 				.expect(401)
 				.expect((res) => {
-					expect(res.body).to.have.property('status', 'error');
+					expect(res.body).to.have.property('success', false);
+					expect(res.body).to.have.property('error', 'You must be logged in to do this.');
 				});
 		});
 		it('should require a roomId', async () => {
@@ -630,12 +633,10 @@ describe('[Direct Messages]', () => {
 				{
 					rid: testUserDMRoom._id,
 					msg: `@${adminUsername} youre being mentioned`,
-					mentions: [{ username: adminUsername, _id: adminUsername, name: adminUsername }],
 				},
 				{
 					rid: testUserDMRoom._id,
 					msg: `@${testUser.username} youre being mentioned`,
-					mentions: [{ username: testUser.username, _id: testUser._id, name: testUser.name }],
 				},
 				{
 					rid: testUserDMRoom._id,
@@ -739,7 +740,7 @@ describe('[Direct Messages]', () => {
 				.expect(403)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('error', 'unauthorized');
+					expect(res.body).to.have.property('errorType', 'error-forbidden');
 				});
 		});
 
@@ -930,7 +931,7 @@ describe('[Direct Messages]', () => {
 				.expect(403)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('error', 'User does not have the permissions required for this action [error-unauthorized]');
+					expect(res.body).to.have.property('errorType', 'error-forbidden');
 				});
 		});
 		it('should fail when the endpoint is enabled but the user doesnt have permission', async () => {
@@ -946,7 +947,7 @@ describe('[Direct Messages]', () => {
 				.expect(403)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('error', 'User does not have the permissions required for this action [error-unauthorized]');
+					expect(res.body).to.have.property('errorType', 'error-forbidden');
 				});
 		});
 		it('should succeed when the endpoint is enabled and user has permission', async () => {
@@ -992,7 +993,7 @@ describe('[Direct Messages]', () => {
 		let directMessageId: IMessage['_id'];
 		let user: TestUser<IUser>;
 
-		before((done) => {
+		before((_t, done) => {
 			void request
 				.post(api('users.create'))
 				.set(credentials)
@@ -1013,7 +1014,7 @@ describe('[Direct Messages]', () => {
 				.end(done);
 		});
 
-		before((done) => {
+		before((_t, done) => {
 			void request
 				.post(api('chat.postMessage'))
 				.set(credentials)
@@ -1067,18 +1068,22 @@ describe('[Direct Messages]', () => {
 		});
 
 		it('should have fname property updated', async () => {
-			const res = await request
-				.get(api('subscriptions.getOne'))
-				.set(credentials)
-				.query({
-					roomId: directMessageId,
-				})
-				.expect('Content-Type', 'application/json')
-				.expect(200);
+			await retry(
+				'subscription has the new fname',
+				async () => {
+					const res = await request
+						.get(api('subscriptions.getOne'))
+						.set(credentials)
+						.query({ roomId: directMessageId })
+						.expect('Content-Type', 'application/json')
+						.expect(200);
 
-			expect(res.body).to.have.property('success', true);
-			expect(res.body.subscription).to.have.property('name', username);
-			expect(res.body.subscription).to.have.property('fname', updatedName);
+					expect(res.body).to.have.property('success', true);
+					expect(res.body.subscription).to.have.property('name', username);
+					expect(res.body.subscription).to.have.property('fname', updatedName);
+				},
+				{ retries: 20, delayMs: 200 },
+			);
 		});
 	});
 
@@ -1209,11 +1214,11 @@ describe('[Direct Messages]', () => {
 					usernames: [user.username, otherUser.username].join(','),
 					excludeSelf: true,
 				})
-				.expect(400)
+				.expect(403)
 				.expect('Content-Type', 'application/json');
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('errorType', 'error-not-allowed');
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
 		});
 
 		it('rejects users with view-room-administration but without create-d-other-users', async () => {
@@ -1227,11 +1232,11 @@ describe('[Direct Messages]', () => {
 						usernames: [user.username, otherUser.username].join(','),
 						excludeSelf: true,
 					})
-					.expect(400)
+					.expect(403)
 					.expect('Content-Type', 'application/json');
 
 				expect(res.body).to.have.property('success', false);
-				expect(res.body).to.have.property('errorType', 'error-not-allowed');
+				expect(res.body).to.have.property('errorType', 'error-forbidden');
 			} finally {
 				await updatePermission('view-room-administration', ['admin']);
 			}
@@ -1475,7 +1480,7 @@ describe('[Direct Messages]', () => {
 				.expect('Content-Type', 'application/json');
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('error', 'unauthorized');
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
 		});
 
 		describe('when authenticated as a non-admin user', () => {
@@ -1511,10 +1516,11 @@ describe('[Direct Messages]', () => {
 					.send({
 						roomId: testDM._id,
 					})
-					.expect(400)
+					.expect(403)
 					.expect('Content-Type', 'application/json');
 
 				expect(res.body).to.have.property('success', false);
+				expect(res.body).to.have.property('errorType', 'error-forbidden');
 			});
 		});
 	});

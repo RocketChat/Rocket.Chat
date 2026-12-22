@@ -1,13 +1,13 @@
 import type { ISettingBase, SettingEditor, SettingValue } from '@rocket.chat/core-typings';
-import { Box, Callout, Field, Margins } from '@rocket.chat/fuselage';
+import { Callout } from '@rocket.chat/fuselage';
 import type { ElementType, ReactNode } from 'react';
 import { memo } from 'react';
 
-import ActionSettingInput from './inputs/ActionSettingInput';
 import AssetSettingInput from './inputs/AssetSettingInput';
 import BooleanSettingInput from './inputs/BooleanSettingInput';
 import CodeSettingInput from './inputs/CodeSettingInput';
 import ColorSettingInput from './inputs/ColorSettingInput';
+import EndpointActionInput from './inputs/EndpointActionInput';
 import FontSettingInput from './inputs/FontSettingInput';
 import GenericSettingInput from './inputs/GenericSettingInput';
 import IntSettingInput from './inputs/IntSettingInput';
@@ -23,6 +23,7 @@ import SelectSettingInput from './inputs/SelectSettingInput';
 import SelectTimezoneSettingInput from './inputs/SelectTimezoneSettingInput';
 import StringSettingInput from './inputs/StringSettingInput';
 import TimespanSettingInput from './inputs/TimespanSettingInput';
+import SettingFrame from './layout/SettingFrame';
 
 // @todo: the props are loosely typed because `Setting` needs to typecheck them.
 const inputsByType: Record<ISettingBase['type'], ElementType<any>> = {
@@ -37,7 +38,7 @@ const inputsByType: Record<ISettingBase['type'], ElementType<any>> = {
 	color: ColorSettingInput,
 	font: FontSettingInput,
 	code: CodeSettingInput,
-	action: ActionSettingInput,
+	action: EndpointActionInput,
 	asset: AssetSettingInput,
 	roomPick: RoomPickSettingInput,
 	timezone: SelectTimezoneSettingInput,
@@ -92,25 +93,19 @@ const MemoizedSetting = ({
 	const InputComponent = inputsByType[type];
 
 	return (
-		<Field className={className} flexDirection='row' justifyContent='space-between' alignItems='flex-start'>
-			<Box flexDirection='column' flexGrow={1} wordBreak='break-word' width='full'>
-				<InputComponent
-					value={value}
-					hint={hint}
-					editor={editor}
-					onChangeValue={onChangeValue}
-					onChangeEditor={onChangeEditor}
-					disabled={disabled}
-					{...inputProps}
-				/>
-				{callout && (
-					<Margins block={16}>
-						<Callout type='warning'>{callout}</Callout>
-					</Margins>
-				)}
-				{showUpgradeButton}
-			</Box>
-		</Field>
+		<SettingFrame className={className}>
+			<InputComponent
+				value={value}
+				hint={hint}
+				editor={editor}
+				onChangeValue={onChangeValue}
+				onChangeEditor={onChangeEditor}
+				disabled={disabled}
+				{...inputProps}
+			/>
+			{callout && <Callout type='warning'>{callout}</Callout>}
+			{showUpgradeButton}
+		</SettingFrame>
 	);
 };
 

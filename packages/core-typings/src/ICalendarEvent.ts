@@ -1,20 +1,32 @@
-import type { IRocketChatRecord } from './IRocketChatRecord';
-import type { IUser } from './IUser';
+import * as z from 'zod';
 
-export interface ICalendarEvent extends IRocketChatRecord {
-	startTime: Date;
-	endTime?: Date;
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
+import { TimestampSchema } from './utils';
 
-	uid: IUser['_id'];
-	subject: string;
-	description: string;
-	notificationSent: boolean;
+/** The integration that owns the event. Absent on a local one and on anything the legacy desktop import wrote. */
+export const CalendarEventSourceSchema = z.literal('outlook');
 
-	externalId?: string | null;
-	meetingUrl?: string | null;
+export type CalendarEventSource = z.infer<typeof CalendarEventSourceSchema>;
 
-	reminderMinutesBeforeStart?: number;
-	reminderTime?: Date;
+export const ICalendarEventSchema = IRocketChatRecordSchema.extend({
+	startTime: TimestampSchema,
+	endTime: TimestampSchema.optional(),
 
-	busy?: boolean;
-}
+	uid: z.string(),
+	subject: z.string(),
+	description: z.string(),
+	notificationSent: z.boolean(),
+
+	externalId: z.string().nullable().optional(),
+	source: CalendarEventSourceSchema.optional(),
+	// External id of a recurring master event
+	seriesMasterId: z.string().optional(),
+	meetingUrl: z.string().nullable().optional(),
+
+	reminderMinutesBeforeStart: z.number().optional(),
+	reminderTime: TimestampSchema.optional(),
+
+	busy: z.boolean().optional(),
+});
+
+export type ICalendarEvent = z.infer<typeof ICalendarEventSchema>;

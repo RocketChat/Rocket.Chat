@@ -1,6 +1,6 @@
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
-import SidePanelTag from './SidePanelTag';
+import SidePanelTag from './layout/SidePanelTag';
 import SidePanelTagIcon from './SidePanelTagIcon';
 import { useParentTeamData } from './useParentTeamData';
 
@@ -13,12 +13,7 @@ const SidePanelParentTeam = ({ room }: SidePanelParentTeamProps) => {
 		return null;
 	}
 
-	return (
-		<SidePanelTag>
-			<SidePanelTagIcon icon={{ name: isTeamPublic ? 'team' : 'team-lock' }} />
-			{teamName}
-		</SidePanelTag>
-	);
+	return <SidePanelTag icon={<SidePanelTagIcon icon={{ name: isTeamPublic ? 'team' : 'team-lock' }} />}>{teamName}</SidePanelTag>;
 };
 
 export default SidePanelParentTeam;

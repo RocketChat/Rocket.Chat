@@ -4,10 +4,10 @@ import { AnnouncementBanner } from '@rocket.chat/ui-client';
 import { useSetModal } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import { ConferenceContext, useConference, useConferenceViewer } from '../../context/ConferenceContext';
-import type { ConferenceChatAccess } from '../../context/definitions';
-import { hasConferenceChatAccess } from '../../lib/chatAccess';
-import ChatAccessModal from '../ChatAccessModal/ChatAccessModal';
+import { ConferenceContext, useConference, useConferenceViewer } from '../../context/ConferenceContext.js';
+import type { ConferenceChatAccess } from '../../context/definitions.js';
+import { hasConferenceChatAccess } from '../../lib/chatAccess.js';
+import ChatAccessModal from '../ChatAccessModal/ChatAccessModal.js';
 
 type ChatAccessNoticeProps = {
 	access: ConferenceChatAccess;
@@ -51,7 +51,7 @@ const ChatAccessNotice = ({ access, onDismiss }: ChatAccessNoticeProps) => {
 				</Box>
 				<Box display='flex' alignItems='center' flexShrink={0} gap={4}>
 					<Button
-						small
+						size='small'
 						// Carried across because the app's modal region is mounted above this window: see
 						// `CallMembersPanel`, which opens its own modal the same way and for the same reason.
 						onClick={() =>
@@ -64,7 +64,7 @@ const ChatAccessNotice = ({ access, onDismiss }: ChatAccessNoticeProps) => {
 					>
 						{t('Review')}
 					</Button>
-					{onDismiss && <IconButton small secondary icon='cross' aria-label={t('Dismiss')} onClick={onDismiss} />}
+					{onDismiss && <IconButton size='small' variant='secondary' icon='cross' aria-label={t('Dismiss')} onClick={onDismiss} />}
 				</Box>
 			</Box>
 		</AnnouncementBanner>

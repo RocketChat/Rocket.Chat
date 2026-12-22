@@ -20,7 +20,7 @@ App authors usually get these types through [`@rocket.chat/apps-engine`](https:/
 npm install @rocket.chat/ui-kit @rocket.chat/icons
 ```
 
-`@rocket.chat/icons` is a peer dependency; the banner view uses its icon names. The package is compiled to ES2024 JavaScript with ES module syntax and ships TypeScript declarations. It depends on [`typia`](https://typia.io/) for its runtime validators.
+`@rocket.chat/icons` is a peer dependency; the banner view uses its icon names. The package is compiled to ES2024 JavaScript with ES module syntax and ships TypeScript declarations. Every block, element and view type is inferred from a [zod](https://zod.dev/) schema that is exported next to it as `<Type>Schema`; the runtime validators use those schemas.
 
 ## Usage
 
@@ -198,7 +198,7 @@ The [UiKit feature notes](https://github.com/RocketChat/Rocket.Chat/tree/develop
 
 | Group                | Exports                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Layout blocks        | `LayoutBlock`, `ActionsBlock`, `CalloutBlock`, `ConditionalBlock`, `ContextBlock`, `DividerBlock`, `ImageBlock`, `InfoCardBlock`, `InputBlock`, `PreviewBlock`, `SectionBlock`, `VideoConferenceBlock`, `ExperimentalTabNavigationBlock`                                                                                                                                                                                                                                                                              |
+| Layout blocks        | `LayoutBlock`, `ActionsBlock`, `AlertBlock`, `CalloutBlock`, `CardBlock`, `CarouselBlock`, `ConditionalBlock`, `ContainerBlock`, `ContextBlock`, `DataTableBlock`, `DataVisualizationBlock`, `DividerBlock`, `ImageBlock`, `InfoCardBlock`, `InputBlock`, `LayoutGridBlock`, `PreviewBlock`, `SectionBlock`, `VideoConferenceBlock`, `ExperimentalTabNavigationBlock`                                                                                                                                                                                                                                                                              |
 | Elements             | `BlockElement`, `ButtonElement`, `CheckboxElement`, `ChannelsSelectElement`, `ConversationsSelectElement`, `DatePickerElement`, `IconElement`, `IconButtonElement`, `ImageElement`, `LinearScaleElement`, `MultiChannelsSelectElement`, `MultiConversationsSelectElement`, `MultiStaticSelectElement`, `MultiUsersSelectElement`, `OverflowElement`, `PlainTextInputElement`, `RadioButtonElement`, `StaticSelectElement`, `TimePickerElement`, `ToggleSwitchElement`, `UsersSelectElement`, `ExperimentalTabElement` |
 | Text and composition | `TextObject`, `PlainText`, `Markdown`, `Option`, `OptionGroup`, `ConfirmationDialog`, `InputElementDispatchAction`                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Views                | `View`, `ModalView`, `BannerView`, `ContextualBarView`                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -231,8 +231,6 @@ yarn workspace @rocket.chat/ui-kit testunit
 yarn workspace @rocket.chat/ui-kit lint
 yarn workspace @rocket.chat/ui-kit typecheck
 ```
-
-The build patches TypeScript with `ts-patch` and `typia` so that the `typia.createIs<T>()` calls are turned into validators at compile time.
 
 When you add or change a block, follow [adding-a-block.md](https://github.com/RocketChat/Rocket.Chat/blob/develop/docs/features/uikit/adding-a-block.md): a block has to be wired in this package, in the renderers and in the Apps-Engine.
 

@@ -3,10 +3,10 @@ import type { IMessage, IRoom, ISecurityReaderAccess, MessageTypesValues } from 
 import { Messages } from '@rocket.chat/models';
 import type { FindOptions } from 'mongodb';
 
-import { getReaderAccess } from './securityLabels';
 import { settings } from '../../settings/cached';
 import { getHiddenSystemMessages } from '../messaging/getHiddenSystemMessages';
 import { normalizeMessagesForUser } from '../utils/lib/normalizeMessagesForUser';
+import { getReaderAccess } from './securityLabels';
 
 // The range query needs a closed upper bound; `new Date()` would drop client-stamped future `ts`.
 const FAR_FUTURE = new Date(8640000000000000);

@@ -1,5 +1,10 @@
-import type { LayoutBlockish } from '../LayoutBlockish';
+import * as z from 'zod';
 
-export type DividerBlock = LayoutBlockish<{
-	type: 'divider';
-}>;
+import { layoutBlockishShape } from '../LayoutBlockish.js';
+
+export const DividerBlockSchema = z.object({
+	type: z.literal('divider'),
+	...layoutBlockishShape,
+});
+
+export type DividerBlock = z.infer<typeof DividerBlockSchema>;

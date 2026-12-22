@@ -1,25 +1,19 @@
-import { Box } from '@rocket.chat/fuselage';
-import { useEndpoint, useSetting } from '@rocket.chat/ui-contexts';
-import { useQuery } from '@tanstack/react-query';
+import { Box, Text } from '@rocket.chat/fuselage';
+import { useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import { roomsQueryKeys } from '../../../lib/queryKeys';
-import { useIsABACManagedRoom } from '../../admin/ABAC/hooks/useIsABACManagedRoom';
 import { useRoom } from '../contexts/RoomContext';
+import { useRoomAbacInfo } from '../hooks/useRoomAbacInfo';
 
 const ClassificationBanner = () => {
 	const { t } = useTranslation();
 	const room = useRoom();
-	const isABACRoom = useIsABACManagedRoom(room);
 	const bannersEnabled = useSetting('ABAC_Classification_Banners_Enabled', false);
 	const securityLabelsEnabled = useSetting('DCS_Enabled', false);
-	const enabled = (bannersEnabled && isABACRoom) || (securityLabelsEnabled && !!room.defaultSecurityLabel);
-	const getRoomInfo = useEndpoint('GET', '/v1/rooms.info');
-
-	const { data: banner } = useQuery({
-		queryKey: [...roomsQueryKeys.info(room._id), 'classificationBanner', room.abacAttributes, room.defaultSecurityLabel],
-		queryFn: async () => (await getRoomInfo({ roomId: room._id })).classificationBanner ?? null,
+	const enabled = bannersEnabled || (securityLabelsEnabled && !!room.defaultSecurityLabel);
+	const { data: banner } = useRoomAbacInfo(room._id, room.abacAttributes, {
 		enabled,
+		select: (data) => data.classificationBanner,
 	});
 
 	if (!enabled || !banner) {
@@ -30,7 +24,7 @@ const ClassificationBanner = () => {
 		<Box
 			role='region'
 			aria-live='polite'
-			aria-label={t('ABAC_Room_Attributes')}
+			aria-label={t('ABAC_Classification_Banner')}
 			{...(banner.monospace && { fontFamily: 'mono' })}
 			backgroundColor={banner.backgroundColor}
 			color={banner.color}
@@ -41,9 +35,9 @@ const ClassificationBanner = () => {
 			alignItems='center'
 			justifyContent='center'
 		>
-			<Box is='span' withTruncatedText>
+			<Text is='span' truncate>
 				{banner.text}
-			</Box>
+			</Text>
 		</Box>
 	);
 };

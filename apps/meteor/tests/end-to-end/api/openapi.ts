@@ -1,12 +1,13 @@
+import { before, describe, it } from 'node:test';
+
 import { expect } from 'chai';
-import { before, describe, it } from 'mocha';
 
 import { getCredentials, request, credentials } from '../../data/api-data';
 
 type OpenAPIOperation = {
 	operationId?: string;
 	responses: Record<string, { description?: string; content?: Record<string, { schema?: unknown }> }>;
-	parameters?: { name?: string; in?: string; schema?: unknown }[];
+	parameters?: { name?: string; in?: string; description?: string; schema?: unknown }[];
 	requestBody?: { content?: Record<string, { schema?: unknown }> };
 	tags?: string[];
 };
@@ -28,7 +29,7 @@ describe('[OpenAPI]', () => {
 	let document: OpenAPIDocument;
 	let documentWithUndocumented: OpenAPIDocument;
 
-	before((done) => getCredentials(done));
+	before((_t, done) => getCredentials(done));
 
 	before(async () => {
 		document = (await request.get('/api/docs/json').set(credentials).expect(200)).body;
@@ -92,6 +93,23 @@ describe('[OpenAPI]', () => {
 		expect(invalid).to.be.empty;
 	});
 
+	it('should describe every query and path parameter', () => {
+		const undescribed = operations(document).flatMap(({ path, method, operation }) =>
+			(operation.parameters ?? []).filter(({ description }) => !description).map(({ name }) => `${method} ${path}: ${name}`),
+		);
+
+		expect(undescribed).to.be.empty;
+	});
+
+	it('should document the query of routes that do not validate it', () => {
+		const queryOf = (path: string) =>
+			(document.paths[path].get.parameters ?? []).filter(({ in: location }) => location === 'query').map(({ name }) => name);
+
+		expect(queryOf('/api/v1/rooms.info')).to.have.members(['roomId', 'roomName']);
+		expect(queryOf('/api/v1/teams.list')).to.have.members(['offset', 'count', 'sort']);
+		expect(queryOf('/api/v1/groups.list')).to.have.members(['offset', 'count', 'sort']);
+	});
+
 	it('should hide the undocumented routes from the default document', () => {
 		const undocumented = (document: OpenAPIDocument) =>
 			operations(document)
@@ -103,5 +121,47 @@ describe('[OpenAPI]', () => {
 		// stated as a relation, not as a count: the untyped routes are meant to disappear over time
 		expect(undocumented(document)).to.be.empty;
 		expect(undocumented(documentWithUndocumented).filter((route) => documented.includes(route))).to.be.empty;
+	});
+});
+
+describe('[Swagger page]', () => {
+	it('should redirect the bare mount path to the page', async () => {
+		await request.get('/api-docs').expect(301).expect('Location', '/api-docs/');
+	});
+
+	it('should serve the page, readable from any origin, ahead of the browser check', async () => {
+		const res = await request
+			.get('/api-docs/')
+			.set('Cookie', 'browser_version_check=force')
+			.expect(200)
+			.expect('Content-Type', /text\/html/);
+
+		expect(res.text).to.include('<div id="swagger-ui"></div>');
+		expect(res.headers).to.have.property('access-control-allow-origin', '*');
+		expect(res.headers).to.not.have.property('x-powered-by');
+	});
+
+	it('should serve its assets, gzipped', async () => {
+		const res = await request
+			.get('/api-docs/swagger-ui.css')
+			.set('Accept-Encoding', 'gzip')
+			.expect(200)
+			.expect('Content-Type', /text\/css/);
+
+		expect(res.headers).to.have.property('content-encoding', 'gzip');
+		expect(res.headers).to.have.property('access-control-allow-origin', '*');
+	});
+
+	it('should point the page at the document the REST API serves beside it', async () => {
+		const init = await request
+			.get('/api-docs/swagger-ui-init.js')
+			.expect(200)
+			.expect('Content-Type', /javascript/);
+		expect(init.text).to.include('"url": "../api/docs/json"');
+
+		await request
+			.get('/api/docs/json')
+			.expect(200)
+			.expect('Content-Type', /application\/json/);
 	});
 });

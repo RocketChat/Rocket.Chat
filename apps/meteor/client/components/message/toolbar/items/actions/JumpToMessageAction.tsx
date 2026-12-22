@@ -1,7 +1,7 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { useTranslation } from 'react-i18next';
 
-import { setMessageJumpQueryStringParameter } from '../../../../../lib/utils/setMessageJumpQueryStringParameter';
+import { useJumpToMessage } from '../../../../../hooks/useJumpToMessage';
 import MessageToolbarItem from '../../MessageToolbarItem';
 
 export type JumpToMessageActionProps = {
@@ -11,6 +11,7 @@ export type JumpToMessageActionProps = {
 
 const JumpToMessageAction = ({ id, message }: JumpToMessageActionProps) => {
 	const { t } = useTranslation();
+	const jumpToMessage = useJumpToMessage();
 
 	return (
 		<MessageToolbarItem
@@ -18,7 +19,7 @@ const JumpToMessageAction = ({ id, message }: JumpToMessageActionProps) => {
 			icon='jump'
 			title={t('Jump_to_message')}
 			onClick={() => {
-				setMessageJumpQueryStringParameter(message._id);
+				jumpToMessage(message._id);
 			}}
 		/>
 	);

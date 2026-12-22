@@ -3,8 +3,6 @@ import type { IUser } from '@rocket.chat/core-typings';
 import { makeFunction } from '@rocket.chat/patch-injection';
 import escape from 'lodash.escape';
 
-import type { SaveUserData } from './saveUser';
-import { isUpdateUserData } from './saveUser';
 import { trim } from '../../../../lib/utils/stringUtils';
 import { settings } from '../../../settings';
 import { getRoleIds } from '../../authorization/getRoles';
@@ -12,6 +10,28 @@ import { hasPermissionAsync } from '../../authorization/hasPermission';
 import { isAdminHidingAllowed } from '../../statusVisibility/settings';
 import { checkEmailAvailability } from '../checkEmailAvailability';
 import { checkUsernameAvailability } from '../checkUsernameAvailability';
+import type { SaveUserData } from './saveUser';
+import { isUpdateUserData } from './saveUser';
+
+async function checkNewUserAvailability(userData: SaveUserData): Promise<void> {
+	if (isUpdateUserData(userData)) {
+		return;
+	}
+
+	if (userData.username && !(await checkUsernameAvailability(userData.username))) {
+		throw new ClientSafeError('error-field-unavailable', `${escape(userData.username)} is already in use :(`, {
+			method: 'insertOrUpdateUser',
+			field: userData.username,
+		});
+	}
+
+	if (userData.email && !(await checkEmailAvailability(userData.email))) {
+		throw new ClientSafeError('error-field-unavailable', `${escape(userData.email)} is already in use :(`, {
+			method: 'insertOrUpdateUser',
+			field: userData.email,
+		});
+	}
+}
 
 export const validateUserData = makeFunction(async (userId: IUser['_id'], userData: SaveUserData): Promise<void> => {
 	const existingRoles = await getRoleIds();
@@ -48,14 +68,11 @@ export const validateUserData = makeFunction(async (userId: IUser['_id'], userDa
 		});
 	}
 
-	if (userData.roles) {
-		const newRoles = userData.roles.filter((roleId) => !existingRoles.includes(roleId));
-		if (newRoles.length > 0) {
-			throw new ClientSafeError('error-action-not-allowed', 'The field Roles consist invalid role id', {
-				method: 'insertOrUpdateUser',
-				action: 'Assign_role',
-			});
-		}
+	if (userData.roles?.some((roleId) => !existingRoles.includes(roleId))) {
+		throw new ClientSafeError('error-action-not-allowed', 'The field Roles consist invalid role id', {
+			method: 'insertOrUpdateUser',
+			action: 'Assign_role',
+		});
 	}
 
 	if (userData.roles?.includes('admin') && !(await hasPermissionAsync(userId, 'assign-admin-role'))) {
@@ -82,7 +99,7 @@ export const validateUserData = makeFunction(async (userId: IUser['_id'], userDa
 	let nameValidation;
 
 	try {
-		nameValidation = new RegExp(`^${settings.get('UTF8_User_Names_Validation')}$`);
+		nameValidation = new RegExp(`^${settings.get<string>('UTF8_User_Names_Validation')}$`);
 	} catch (e) {
 		nameValidation = new RegExp('^[0-9a-zA-Z-_.]+$');
 	}
@@ -102,19 +119,5 @@ export const validateUserData = makeFunction(async (userId: IUser['_id'], userDa
 		});
 	}
 
-	if (!isUpdateUserData(userData)) {
-		if (userData.username && !(await checkUsernameAvailability(userData.username))) {
-			throw new ClientSafeError('error-field-unavailable', `${escape(userData.username)} is already in use :(`, {
-				method: 'insertOrUpdateUser',
-				field: userData.username,
-			});
-		}
-
-		if (userData.email && !(await checkEmailAvailability(userData.email))) {
-			throw new ClientSafeError('error-field-unavailable', `${escape(userData.email)} is already in use :(`, {
-				method: 'insertOrUpdateUser',
-				field: userData.email,
-			});
-		}
-	}
+	await checkNewUserAvailability(userData);
 });

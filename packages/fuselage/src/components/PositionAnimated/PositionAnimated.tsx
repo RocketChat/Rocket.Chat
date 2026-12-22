@@ -1,19 +1,22 @@
 import type { UsePositionOptions } from '@rocket.chat/fuselage-hooks';
 import type { ReactElement, RefObject } from 'react';
 
+import type { ElementProps } from '../../types/ElementProps';
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import type { BoxProps } from '../Box';
 import Position from './Position';
 
-export type PositionAnimatedProps = Omit<BoxProps, 'children' | 'margin'> & {
+export type PositionAnimatedProps = Omit<ElementProps<HTMLElement>, 'children'> & {
 	anchor: RefObject<Element | null>;
 	children: ReactElement<any>;
 	margin?: number;
 	placement?: UsePositionOptions['placement'];
+	preventScroll?: boolean;
+	/** Gives the element the width of its anchor, and keeps it as the anchor resizes. */
+	width?: 'anchor';
 	visible?: 'hidden' | 'visible' | 'hiding' | 'unhiding';
 };
 
-const PositionAnimated = ({ width: _width, visible, children, ...props }: PositionAnimatedProps) => (
+const PositionAnimated = ({ visible, children, ...props }: PositionAnimatedProps) => (
 	<AnimatedVisibility visibility={visible}>
 		<Position {...props}>{children}</Position>
 	</AnimatedVisibility>

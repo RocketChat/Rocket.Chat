@@ -1,7 +1,6 @@
-import { Team, Room } from '@rocket.chat/core-services';
+import { Team, Room, ClientSafeError } from '@rocket.chat/core-services';
 import {
 	TeamType,
-	isRoomNativeFederated,
 	type IIntegration,
 	type IMessage,
 	type IRoom,
@@ -44,7 +43,6 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import { isTruthy } from '@rocket.chat/tools';
-import { Meteor } from 'meteor/meteor';
 import type { Filter } from 'mongodb';
 
 import { canAccessRoomAsync } from '../../lib/authorization';
@@ -54,6 +52,7 @@ import { findUsersOfRoom } from '../../lib/findUsersOfRoom';
 import { mountIntegrationQueryBasedOnPermissions } from '../../lib/integrations/lib/mountQueriesBasedOnPermission';
 import { getReaderAccess } from '../../lib/messages/securityLabels';
 import { openRoom } from '../../lib/openRoom';
+import { invitesByRawUsername } from '../../lib/rooms/invitesByRawUsername';
 import { getUsersHiddenFrom, filterHiddenUsers, redactHiddenUsers } from '../../lib/statusVisibility/hiddenUsers';
 import { normalizeMessagesForUser } from '../../lib/utils/lib/normalizeMessagesForUser';
 import { getChannelHistory } from '../../meteor-methods/messages/getChannelHistory';
@@ -107,11 +106,11 @@ async function findChannelByIdOrName({
 	}
 
 	if (!room || (room.t !== 'c' && room.t !== 'l')) {
-		throw new Meteor.Error('error-room-not-found', 'The required "roomId" or "roomName" param provided does not match any channel');
+		throw new ClientSafeError('error-room-not-found', 'The required "roomId" or "roomName" param provided does not match any channel');
 	}
 
 	if (checkedArchived && room.archived) {
-		throw new Meteor.Error('error-room-archived', `The channel, ${room.name}, is archived`);
+		throw new ClientSafeError('error-room-archived', `The channel, ${room.name}, is archived`);
 	}
 	if (userId && room.lastMessage) {
 		const [lastMessage] = await normalizeMessagesForUser([room.lastMessage], userId);
@@ -204,8 +203,8 @@ const roomTargetBody = <T>() =>
 const roomTargetQuery = ajvQuery.compile<{ roomId?: string; roomName?: string }>({
 	type: 'object',
 	properties: {
-		roomId: { type: 'string' },
-		roomName: { type: 'string' },
+		roomId: { type: 'string', description: 'The room ID. It is required if the `roomName` is not provided.' },
+		roomName: { type: 'string', description: 'The room name.  It is required if the `roomId` is not provided.' },
 	},
 	anyOf: [{ required: ['roomId'] }, { required: ['roomName'] }],
 	additionalProperties: false,
@@ -225,6 +224,47 @@ const channelsListResponseSchema = ajv.compile<{ channels: IRoom[]; count: numbe
 API.v1.post(
 	'channels.addAll',
 	{
+		summary: 'Add all Users to a Channel',
+		tags: ['Channels'],
+		description: `Adds all users in the workspace to a public room. Permission required: \`add-all-to-room\`.
+The maximum number of users you can add at once depends on your workspace's REST API settings. To access this setting, go to **Manage** > **Workspace** > **Settings** > **General** > **REST API** > **User Limit for Adding All Users to Channel**.
+
+### Changelog
+| Version | Description               |
+| ------- | ------------------------- |
+|0.55.0   | Added \`activeUsersOnly\` param |
+|0.48.0   | Renamed to \`channels.addAll\` from \`channel.addAll\`|`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'WDuJLFkjwk6L7LdFC',
+						activeUsersOnly: true,
+					},
+				},
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							channel: {
+								_id: 'ByehQjC44FwMeiLbX',
+								name: 'channelname',
+								t: 'c',
+								usernames: ['example', 'rocket.cat'],
+								msgs: 0,
+								u: {
+									_id: 'aobEdbYhXfu5hkeqG',
+									username: 'example',
+								},
+								ts: '2016-05-30T13:42:25.304Z',
+							},
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isChannelsAddAllProps,
 		response: {
@@ -248,6 +288,33 @@ API.v1.post(
 API.v1.post(
 	'channels.archive',
 	{
+		summary: 'Archive Channel',
+		tags: ['Channels'],
+		description: `Archive a channel. Permission required: \`archive-room\`
+### Changelog
+| Version | Description               |
+| ------- | ------------------------- |
+| 0.48.0  | Added                    |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'ByehQjC44FwMeiLbX',
+					},
+				},
+			},
+			response: {
+				400: {
+					'Channel is already archived': {
+						value: {
+							success: false,
+							error: 'The channel, add-room-websocket, is archived [error-room-archived]',
+							errorType: 'error-room-archived',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isChannelsArchiveProps,
 		response: {
@@ -268,6 +335,14 @@ API.v1.post(
 API.v1.post(
 	'channels.unarchive',
 	{
+		summary: 'Unarchive a Channel',
+		tags: ['Channels'],
+		description: `Unarchive a channel. Permission required: \`unarchive-room\`
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|0.48.0   | Added       |`,
 		authRequired: true,
 		body: isChannelsUnarchiveProps,
 		response: {
@@ -307,6 +382,89 @@ const channelsHistoryResponseSchema = ajv.compile<{ messages: IMessage[]; firstU
 API.v1.get(
 	'channels.history',
 	{
+		summary: 'Get Channel History',
+		tags: ['Channels'],
+		description: `Retrieves the history of a channel. You must be a member of the channel or have the \`preview-c-room\` permission.
+
+### Changelog
+| Version | Description               |
+| ------- | ------------------------- |
+| 0.75.0 | Added offset property      |
+| 0.47.0  | Added                     |`,
+		examples: {
+			query: {
+				roomId: 'dlpfuijw7ej',
+				roomName: 'general',
+				count: 50,
+				offset: 50,
+				latest: '2016-09-30T13:42:25.304Z',
+				oldest: '2016-05-30T13:42:25.304Z',
+				inclusive: true,
+				showThreadMessages: true,
+				unreads: false,
+			},
+			response: {
+				200: {
+					Example: {
+						value: {
+							messages: [
+								{
+									_id: 'AkzpHAvZpdnuchw2a',
+									rid: 'ByehQjC44FwMeiLbX',
+									msg: 'hi',
+									ts: '2016-12-09T12:50:51.555Z',
+									u: {
+										_id: 'y65tAmHs93aDChMWu',
+										username: 'testing',
+									},
+									_updatedAt: '2016-12-09T12:50:51.562Z',
+								},
+								{
+									_id: 'vkLMxcctR4MuTxreF',
+									t: 'uj',
+									rid: 'ByehQjC44FwMeiLbX',
+									ts: '2016-12-08T15:41:37.730Z',
+									msg: 'testing2',
+									u: {
+										_id: 'bRtgdhzM6PD9F8pSx',
+										username: 'testing2',
+									},
+									groupable: false,
+									_updatedAt: '2016-12-08T16:03:25.235Z',
+								},
+								{
+									_id: 'bfRW658nEyEBg75rc',
+									t: 'uj',
+									rid: 'ByehQjC44FwMeiLbX',
+									ts: '2016-12-07T15:47:49.099Z',
+									msg: 'testing',
+									u: {
+										_id: 'nSYqWzZ4GsKTX4dyK',
+										username: 'testing1',
+									},
+									groupable: false,
+									_updatedAt: '2016-12-07T15:47:49.099Z',
+								},
+								{
+									_id: 'pbuFiGadhRZTKouhB',
+									t: 'uj',
+									rid: 'ByehQjC44FwMeiLbX',
+									ts: '2016-12-06T17:57:38.635Z',
+									msg: 'testing',
+									u: {
+										_id: 'y65tAmHs93aDChMWu',
+										username: 'testing',
+									},
+									groupable: false,
+									_updatedAt: '2016-12-06T17:57:38.635Z',
+								},
+							],
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: isChannelsHistoryProps,
 		response: {
@@ -378,12 +536,58 @@ const rolesResponseSchema = ajv.compile<{
 API.v1.get(
 	'channels.roles',
 	{
+		summary: 'Get Channel Roles',
+		tags: ['Channels'],
+		description: `Lists all user's roles in the channel.
+
+### Changelog
+
+| Version | Description |
+| ------- | ----------- |
+|0.65.0  | Added        |`,
+		examples: {
+			query: {
+				roomId: 'dlpfuijw7ej',
+				roomName: 'general',
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							roles: [
+								{
+									_id: 'rGNoXwYuZshq9FENQ',
+									rid: 'WDuJLFkjwk6L7LdFC',
+									u: {
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'roxie',
+									},
+									roles: ['owner'],
+								},
+								{
+									_id: '64ef8a982c26843a68c1f7ae',
+									rid: 'WDuJLFkjwk6L7LdFC',
+									u: {
+										_id: '5fRTXMt7DMJbpPJfh',
+										username: 'test.test',
+										name: 'Testtest',
+									},
+									roles: ['leader'],
+								},
+							],
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: isChannelsRolesProps,
 		response: {
 			200: rolesResponseSchema,
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
+			403: validateForbiddenErrorResponse,
 		},
 	},
 	async function action() {
@@ -400,6 +604,54 @@ API.v1.get(
 API.v1.post(
 	'channels.join',
 	{
+		summary: 'Join a Channel',
+		tags: ['Channels'],
+		description: `Join a public channel.
+
+### Changelog
+| Version | Description               |
+| ------- | ------------------------- |
+| 0.49.0  | Added                  |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'ByehQjC44FwMeiLbX',
+						joinCode: '1234',
+					},
+				},
+			},
+			response: {
+				200: {
+					Example: {
+						value: {
+							channel: {
+								_id: 'nxXKHF2o2nzKYtFMM',
+								name: 'test',
+								fname: 'test',
+								t: 'c',
+								msgs: 8,
+								usersCount: 2,
+								u: {
+									_id: 'rocketchat.internal.admin.test',
+									username: 'rocketchat.internal.admin.test',
+								},
+								customFields: {},
+								broadcast: false,
+								encrypted: false,
+								ts: '2019-01-16T12:00:04.783Z',
+								ro: false,
+								sysMes: true,
+								default: false,
+								_updatedAt: '2019-01-16T12:06:30.426Z',
+								joinCodeRequired: true,
+							},
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isChannelsJoinProps,
 		response: {
@@ -423,6 +675,52 @@ API.v1.post(
 API.v1.post(
 	'channels.kick',
 	{
+		summary: 'Remove User from Channel',
+		tags: ['Channels'],
+		description: `Remove a user from the channel.
+
+Permissions required:
+* \`remove-user\`: To remove a user from any room.
+* \`kick-user-from-any-c-room\`: To remove a user from a public channel. You also need the \`remove-user\` permission.
+
+### Changelog
+| Version | Description               |
+| ------- | ------------------------- |
+| 0.48.0  | Added                     |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'WDuJLFkjwk6L7LdFC',
+						userId: 'rYhzFRd2QZjNwAAXX',
+					},
+				},
+			},
+			response: {
+				200: {
+					Example: {
+						value: {
+							channel: {
+								_id: 'ByehQjC44FwMeiLbX',
+								name: 'invite-me',
+								t: 'c',
+								usernames: ['testing1'],
+								msgs: 0,
+								u: {
+									_id: 'aobEdbYhXfu5hkeqG',
+									username: 'testing1',
+								},
+								ts: '2016-12-09T15:08:58.042Z',
+								ro: false,
+								sysMes: true,
+								_updatedAt: '2016-12-09T15:22:40.656Z',
+							},
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isChannelsKickProps,
 		response: {
@@ -451,6 +749,39 @@ API.v1.post(
 API.v1.post(
 	'channels.leave',
 	{
+		summary: 'Leave  Channel',
+		tags: ['Channels'],
+		description: `Leave a public channel. Permission required: \`leave-c\`
+### Changelog
+| Version | Description               |
+| ------- | ------------------------- |
+| 0.48.0  | Added                  |`,
+		examples: {
+			response: {
+				200: {
+					Example: {
+						value: {
+							channel: {
+								_id: 'ByehQjC44FwMeiLbX',
+								name: 'invite-me',
+								t: 'c',
+								usernames: ['testing2'],
+								msgs: 0,
+								u: {
+									_id: 'aobEdbYhXfu5hkeqG',
+									username: 'testing1',
+								},
+								ts: '2016-12-09T15:08:58.042Z',
+								ro: false,
+								sysMes: true,
+								_updatedAt: '2016-12-09T15:22:40.656Z',
+							},
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isChannelsLeaveProps,
 		response: {
@@ -489,6 +820,155 @@ const channelsMessagesResponseSchema = ajv.compile<{ messages: IMessage[]; count
 API.v1.get(
 	'channels.messages',
 	{
+		summary: 'Get Channel Messages',
+		tags: ['Channels'],
+		description: `Lists all the channel's messages. Permissions required: \`view-c-room\`, \`view-joined-room\`
+
+### Changelog
+
+| Version | Description                                  |
+| ------- | -------------------------------------------- |
+|9.0.0   | Removed the \`query\` parameter.       |
+| 7.0.0  | Added \`mentionIds\`, \`starredIds\`, \`pinned\` query parameters.|        
+| 0.59.0  | Added                                        |`,
+		examples: {
+			query: {
+				roomId: 'jdiue8TGkodp',
+				count: 50,
+				offset: 50,
+				mentionIds: '838ndhd79w',
+				starredIds: 'dud0wu900',
+				pinned: 'true',
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							messages: [
+								{
+									_id: 'uASTuwBEu7SBDAxxh',
+									rid: '6513afeda2f73c7460e18c86',
+									msg: 'threaads produced links',
+									ts: '2023-09-27T04:36:47.522Z',
+									u: {
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'roxie',
+										name: 'test test',
+									},
+									_updatedAt: '2023-09-27T04:36:47.698Z',
+									urls: [],
+									mentions: [],
+									channels: [],
+									md: [
+										{
+											type: 'PARAGRAPH',
+											value: [
+												{
+													type: 'PLAIN_TEXT',
+													value: 'threaads produced links',
+												},
+											],
+										},
+									],
+								},
+								{
+									_id: 'B7Yms4bCvgJsitrBq',
+									rid: '6513afeda2f73c7460e18c86',
+									msg: 'always do',
+									ts: '2023-09-27T04:34:38.818Z',
+									u: {
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'roxie',
+										name: 'test test',
+									},
+									_updatedAt: '2023-09-27T04:34:38.900Z',
+									urls: [],
+									mentions: [],
+									channels: [],
+									md: [
+										{
+											type: 'PARAGRAPH',
+											value: [
+												{
+													type: 'PLAIN_TEXT',
+													value: 'always do',
+												},
+											],
+										},
+									],
+								},
+								{
+									_id: '3rfQYmS8MzCKnQbcu',
+									rid: '6513afeda2f73c7460e18c86',
+									msg: '',
+									ts: '2023-09-27T04:34:34.259Z',
+									u: {
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'roxie',
+										name: 'test test',
+									},
+									_updatedAt: '2023-09-27T04:36:38.258Z',
+									urls: [],
+									mentions: [],
+									channels: [],
+									replies: ['rbAXPnMktTFbNpwtJ'],
+									tcount: 0,
+									tlm: '2023-09-27T04:34:50.746Z',
+									attachments: [],
+									editedAt: '2023-09-27T04:36:19.494Z',
+									editedBy: {
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'roxie',
+									},
+									reactions: {},
+									t: 'rm',
+								},
+								{
+									_id: '6513b143a2f73c7460e18c88',
+									rid: '6513afeda2f73c7460e18c86',
+									msg: 'test messages',
+									ts: '2023-09-27T04:34:34.259Z',
+									u: {
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'roxie',
+										name: 'test test',
+									},
+									_updatedAt: '2023-09-27T04:36:19.486Z',
+									urls: [],
+									mentions: [],
+									channels: [],
+									md: [
+										{
+											type: 'PARAGRAPH',
+											value: [
+												{
+													type: 'PLAIN_TEXT',
+													value: 'test messages',
+												},
+											],
+										},
+									],
+									replies: ['rbAXPnMktTFbNpwtJ'],
+									tcount: 1,
+									tlm: '2023-09-27T04:34:50.746Z',
+									_hidden: true,
+									parent: '3rfQYmS8MzCKnQbcu',
+									editedAt: '2023-09-27T04:36:19.485Z',
+									editedBy: {
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'roxie',
+									},
+								},
+							],
+							count: 4,
+							offset: 0,
+							total: 4,
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: isChannelsMessagesProps,
 		permissionsRequired: ['view-c-room'],
@@ -554,6 +1034,24 @@ API.v1.get(
 API.v1.post(
 	'channels.open',
 	{
+		summary: 'Add Channel to User List',
+		tags: ['Channels'],
+		description: `Add a channel back to the user's list of channels in the workspace's sidebar.
+### Changelog
+
+| Version | Description |
+| ------- | ----------- |
+|9.0.0   | Removed the \`query\` parameter.       |
+|0.48.0   | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'ByehQjC44FwMeiLbX',
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isChannelsOpenProps,
 		response: {
@@ -589,6 +1087,50 @@ API.v1.post(
 API.v1.post(
 	'channels.setReadOnly',
 	{
+		summary: 'Set Channel ReadOnly',
+		tags: ['Channels'],
+		description: `Set a channel to be read-only or not. Permission required: \`edit-room\`
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|0.49.0  | Added        |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'ByehQjC44FwMeiLbX',
+						readOnly: true,
+					},
+				},
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							channel: {
+								_id: 'ByehQjC44FwMeiLbX',
+								name: 'testing0',
+								t: 'c',
+								msgs: 0,
+								u: {
+									_id: 'aiPqNoGkjpNDiRx6d',
+									username: 'goose160',
+								},
+								ts: '2017-01-05T18:02:50.754Z',
+								ro: true,
+								sysMes: true,
+								_updatedAt: '2017-01-05T19:02:24.429Z',
+								usernames: ['goose160', 'graywolf336'],
+								joinCodeRequired: true,
+								muted: [],
+							},
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isChannelsSetReadOnlyProps,
 		response: {
@@ -625,6 +1167,34 @@ const announcementResponseSchema = ajv.compile<{ announcement?: string }>({
 API.v1.post(
 	'channels.setAnnouncement',
 	{
+		summary: 'Set Channel Announcement',
+		tags: ['Channels'],
+		description: `Set an announcement for the channel. Permission required: \`edit-room\`
+### Changelog
+
+| Version | Description |
+| ------- | ----------- |
+|0.63.0  | Added        |`,
+		examples: {
+			body: {
+				Success: {
+					value: {
+						roomId: 'WDuJLFkjwk6L7LdFC',
+						announcement: 'Test out everything',
+					},
+				},
+			},
+			response: {
+				200: {
+					Example: {
+						value: {
+							announcement: 'Test out everything',
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isChannelsSetAnnouncementProps,
 		response: {
@@ -660,6 +1230,72 @@ const channelsMentionsResponseSchema = ajv.compile<{ mentions: IMessage[]; count
 API.v1.get(
 	'channels.getAllUserMentionsByChannel',
 	{
+		summary: 'Get User Mentions in a Channel',
+		tags: ['Channels'],
+		description: `Get all the mentions of the authenticated user in a channel.
+
+### Changelog
+| Version | Description|
+| ------- | -----------|
+|9.0.0   | Removed the \`query\` parameter.       |
+|0.63.0  | Added       |`,
+		examples: {
+			query: {
+				roomId: 'jdiue8TGkodp',
+				offset: 50,
+				count: 50,
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							mentions: [
+								{
+									_id: 'mPmJ6cPAazzphJmGe',
+									rid: '6513afeda2f73c7460e18c86',
+									msg: '@roxie',
+									ts: '2023-09-27T20:32:58.994Z',
+									u: {
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'roxie',
+										name: 'test test',
+									},
+									_updatedAt: '2023-09-27T20:32:59.171Z',
+									urls: [],
+									mentions: [
+										{
+											_id: 'rbAXPnMktTFbNpwtJ',
+											username: 'roxie',
+											name: 'test test',
+											type: 'user',
+										},
+									],
+									channels: [],
+									md: [
+										{
+											type: 'PARAGRAPH',
+											value: [
+												{
+													type: 'MENTION_USER',
+													value: {
+														type: 'PLAIN_TEXT',
+														value: 'roxie',
+													},
+												},
+											],
+										},
+									],
+								},
+							],
+							count: 1,
+							offset: 0,
+							total: 1,
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: isChannelsGetAllUserMentionsByChannelProps,
 		response: {
@@ -711,6 +1347,37 @@ const moderatorsResponseSchema = ajv.compile<{ moderators: { _id: string; userna
 API.v1.get(
 	'channels.moderators',
 	{
+		summary: 'Get Channel Moderators',
+		tags: ['Channels'],
+		description: `
+List all the moderators in a channel.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 0.70.0 | Added        |`,
+		examples: {
+			query: {
+				roomId: 'dlpfuijw7ej',
+				roomName: 'general',
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							moderators: [
+								{
+									_id: 'rocket.cat',
+									username: 'rocket.cat',
+									name: 'Rocket.Cat',
+								},
+							],
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: isChannelsModeratorsProps,
 		response: {
@@ -744,6 +1411,18 @@ API.v1.get(
 API.v1.post(
 	'channels.delete',
 	{
+		summary: 'Delete Channel',
+		tags: ['Channels'],
+		description: `Delete a channel. Any of the permssions are required:
+* \`delete-c\`: Delete a public channel.
+* \`delete-team-channel\`: Delete a channel part of a team. You also need the \`delete-c\` permission.
+
+### Changelog
+
+| Version | Description               |
+| ------- | ------------------------- |
+| 0.71.0  | Removed \`channel\` property|
+| 0.49.0  | Added                     |`,
 		authRequired: true,
 		body: isChannelsDeleteProps,
 		response: {
@@ -777,6 +1456,60 @@ const channelsConvertToTeamResponseSchema = ajv.compile<{ team: ITeam }>({
 API.v1.post(
 	'channels.convertToTeam',
 	{
+		summary: 'Convert Channel to Team',
+		tags: ['Channels'],
+		description: `Convert a channel to a team.
+
+Permissions required: \`create-team\`, \`edit-room\`. Both permissions are checked against the target channel, whether you identify it by \`channelId\` or \`channelName\`.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 8.7.0   | Enforced room permission checks regardless of whether the channel is identified by ID or name. |
+| 3.13.0  | Added |`,
+		examples: {
+			body: {
+				'Convert channel by ID': {
+					value: {
+						channelId: '6513afeda2f73c7460e18c86',
+					},
+				},
+				'Convert channel by name': {
+					value: {
+						channelName: 'messages',
+					},
+				},
+			},
+			response: {
+				200: {
+					'Channel converted to team': {
+						value: {
+							team: {
+								_id: '65149c7ea2f73c7460e18cab',
+								name: 'messages',
+								type: 0,
+								createdAt: '2023-09-27T21:19:58.972Z',
+								createdBy: {
+									_id: 'rbAXPnMktTFbNpwtJ',
+									username: 'roxie',
+								},
+								_updatedAt: '2023-09-27T21:19:58.972Z',
+								roomId: '6513afeda2f73c7460e18c86',
+							},
+							success: true,
+						},
+					},
+				},
+				403: {
+					'Missing channel permissions': {
+						value: {
+							success: false,
+							error: 'forbidden',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isChannelsConvertToTeamProps,
 		permissionsRequired: ['create-team'],
@@ -807,7 +1540,7 @@ API.v1.post(
 			return API.v1.forbidden();
 		}
 
-		const subscriptions = await Subscriptions.findByRoomId(room._id, {
+		const subscriptions = Subscriptions.findByRoomId(room._id, {
 			projection: { 'u._id': 1 },
 		});
 
@@ -834,6 +1567,37 @@ API.v1.post(
 API.v1.post(
 	'channels.addModerator',
 	{
+		summary: 'Add Channel Moderator',
+		tags: ['Channels'],
+		description: `Assign the \`moderator\` role to a channel member. See <a href='https://docs.rocket.chat/docs/room-roles' target='_blank'>Room Roles</a> for details about the roles.
+
+Permission required: \`set-moderator\`
+
+### Changelog
+| Version | Description               |
+| ------- | ------------------------- |
+| 0.49.4  | Added                     |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'WDuJLFkjwk6L7LdFC',
+						userId: 'b66oZ8i9pkeSko33v',
+					},
+				},
+			},
+			response: {
+				400: {
+					'User is already a moderator': {
+						value: {
+							success: false,
+							error: 'User is already a moderator [error-user-already-moderator]',
+							errorType: 'error-user-already-moderator',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isChannelsModeratorsProps,
 		response: {
@@ -856,6 +1620,39 @@ API.v1.post(
 API.v1.post(
 	'channels.addOwner',
 	{
+		summary: 'Add Channel Owner',
+		tags: ['Channels'],
+		description: `Assign the \`owner\` role to a channel member. See <a href='https://docs.rocket.chat/docs/room-roles' target='_blank'>Room Roles</a> for details about the roles.
+
+Permission required:  \`set-owner\`
+### Changelog
+| Version | Description               |
+| ------- | ------------------------- |
+| 0.49.4   | Added                    |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'WDuJLFkjwk6L7LdFC',
+						userId: 'b66oZ8i9pkeSko33v',
+					},
+				},
+			},
+			response: {
+				400: {
+					'User is alrready an owner': {
+						value: {
+							success: false,
+							error: 'User is already an owner [error-user-already-owner]',
+							errorType: 'error-user-already-owner',
+							details: {
+								method: 'addRoomOwner',
+							},
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isChannelsModeratorsProps,
 		response: {
@@ -878,6 +1675,32 @@ API.v1.post(
 API.v1.post(
 	'channels.close',
 	{
+		summary: 'Close Channel',
+		tags: ['Channels'],
+		description: `Remove a channel from the user's list of channels in the workspace sidebar. You can access it again from the **Directory**.
+### Changelog
+| Version | Description               |
+| ------- | ------------------------- |
+| 0.48.0  | Added                     |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'ByehQjC44FwMeiLbX',
+					},
+				},
+			},
+			response: {
+				400: {
+					'Channel is already closed': {
+						value: {
+							success: false,
+							error: 'The channel, dlp, is already closed to the sender',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: roomTargetBody<{ roomId?: string; roomName?: string }>(),
 		response: {
@@ -935,13 +1758,45 @@ const countersResponseSchema = ajv.compile<{
 API.v1.get(
 	'channels.counters',
 	{
+		summary: 'Get Channel Counters',
+		tags: ['Channels'],
+		description: `Gets channel counter for the authenticated user.
+
+Permission required: \`view-room-administration\`
+### Changelog
+| Version | Description               |
+| ------- | ------------------------- |
+| 0.65.0  | Added                     |`,
+		examples: {
+			query: {
+				roomId: 'dlpfuijw7ej',
+				roomName: 'general',
+				userId: 'RtycPC29hqLJfT9xj',
+			},
+			response: {
+				200: {
+					Example: {
+						value: {
+							joined: true,
+							members: 23,
+							unreads: 2,
+							unreadsFrom: '2023-09-12T16:33:11.644Z',
+							msgs: 7345,
+							latest: '2023-09-25T22:50:07.979Z',
+							userMentions: 0,
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: ajvQuery.compile<{ roomId?: string; roomName?: string; userId?: string }>({
 			type: 'object',
 			properties: {
-				roomId: { type: 'string' },
-				roomName: { type: 'string' },
-				userId: { type: 'string' },
+				roomId: { type: 'string', description: 'The room ID. It is required if the `roomName` is not provided.' },
+				roomName: { type: 'string', description: 'The room name.  It is required if the `roomId` is not provided.' },
+				userId: { type: 'string', description: 'The user ID.' },
 			},
 			anyOf: [{ required: ['roomId'] }, { required: ['roomName'] }],
 			additionalProperties: false,
@@ -1079,6 +1934,58 @@ API.channels = {
 API.v1.post(
 	'channels.create',
 	{
+		summary: 'Create Channel',
+		tags: ['Channels'],
+		description: `Create a public channel. Optionally, include specified users. The channel creator is included as a member by default. Permission required: \`create-c\`.
+Channel naming has restraints following the regex filter \`[0-9a-zA-Z-_.]+\` by default. See <a href="https://docs.rocket.chat/docs/general#utf8" target="_blank">UTF8 Settings</a> to modify regex filter for channel names. Channel names must not allow for any whitespaces.
+
+### Changelog
+
+| Version | Description               |
+| ------- | ------------------------- |
+| 6.4.1   | Added \`excludeSelf\` param |
+| 0.13.0  | Added                     |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						name: 'channelname',
+						members: ['rocket.cat'],
+						readOnly: true,
+						excludeSelf: true,
+						customFields: {
+							type: 'default',
+						},
+						extraData: {
+							broadcast: true,
+							encrypted: false,
+							teamId: '658441562dd9f928ad9951aa',
+						},
+					},
+				},
+			},
+			response: {
+				200: {
+					Example: {
+						value: {
+							channel: {
+								_id: 'ByehQjC44FwMeiLbX',
+								name: 'channelname',
+								t: 'c',
+								usernames: ['example'],
+								msgs: 0,
+								u: {
+									_id: 'aobEdbYhXfu5hkeqG',
+									username: 'example',
+								},
+								ts: '2016-05-30T13:42:25.304Z',
+							},
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isChannelsCreateProps,
 		response: {
@@ -1091,37 +1998,27 @@ API.v1.post(
 	async function action() {
 		const { userId, bodyParams } = this;
 
-		try {
-			// create.validate throws a plain Error('unauthorized') on permission failure; the global
-			// wrapper would surface its message verbatim, so map it to forbidden() here to keep the
-			// stable `error: 'unauthorized'` (403) contract the clients/tests rely on.
-			await API.channels?.create.validate({
-				user: {
-					value: userId,
-				},
-				name: {
-					value: bodyParams.name,
-					key: 'name',
-				},
-				members: {
-					value: bodyParams.members,
-					key: 'members',
-				},
-				teams: {
-					value: bodyParams.teams,
-					key: 'teams',
-				},
-				teamId: {
-					value: bodyParams.extraData?.teamId,
-					key: 'teamId',
-				},
-			});
-		} catch (e: any) {
-			if (e.message === 'unauthorized') {
-				return API.v1.forbidden();
-			}
-			return API.v1.failure(e.message);
-		}
+		await API.channels?.create.validate({
+			user: {
+				value: userId,
+			},
+			name: {
+				value: bodyParams.name,
+				key: 'name',
+			},
+			members: {
+				value: bodyParams.members,
+				key: 'members',
+			},
+			teams: {
+				value: bodyParams.teams,
+				key: 'teams',
+			},
+			teamId: {
+				value: bodyParams.extraData?.teamId,
+				key: 'teamId',
+			},
+		});
 
 		if (bodyParams.teams) {
 			const canSeeAllTeams = await hasPermissionAsync(this.user, 'view-all-teams');
@@ -1175,6 +2072,95 @@ const channelsFilesResponseSchema = ajv.compile<{ files: IUploadWithUser[]; coun
 API.v1.get(
 	'channels.files',
 	{
+		summary: 'Get Channel Files',
+		tags: ['Channels'],
+		description: `Retrieves all the media files from a channel.
+
+### Changelog
+| Version | Description               |
+| ------- | ------------------------- |
+|9.0.0   | Removed the \`fields\` and \`query\` parameters.       |
+| 0.64.0 | Change userId to user object in response                    |
+| 0.59.0  | Added                  |`,
+		examples: {
+			query: {
+				roomId: 'dlpfuijw7ej',
+				roomName: 'general',
+				count: 50,
+				offset: 50,
+				typeGroup: 'images',
+				name: 'logo',
+			},
+			response: {
+				200: {
+					Example: {
+						value: {
+							files: [
+								{
+									_id: '651227bea2f73c7460e18c63',
+									name: 'Screenshot (317).png',
+									size: 288727,
+									type: 'image/png',
+									rid: 'siyr2oWQJBjQjhLwr',
+									userId: 'rbAXPnMktTFbNpwtJ',
+									store: 'GridFS:Uploads',
+									_updatedAt: '2023-09-26T00:37:19.598Z',
+									identify: {
+										format: 'png',
+										size: {
+											width: 1920,
+											height: 1080,
+										},
+									},
+									complete: true,
+									etag: '2Q2D8hSxCdhQLzcpx',
+									path: '/file-upload/651227bea2f73c7460e18c63/Screenshot%20(317).png',
+									progress: 1,
+									token: 'da2aCAf88a',
+									uploadedAt: '2023-09-26T00:37:18.168Z',
+									uploading: false,
+									url: 'http://localhost:3000/file-upload/651227bea2f73c7460e18c63/Screenshot%20(317).png',
+									typeGroup: 'image',
+									user: {
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'roxie',
+										name: 'test test',
+									},
+								},
+								{
+									_id: '64b589e6aa5ad4273bfc4db6',
+									name: 'eicar.zip',
+									size: 266,
+									type: 'application/x-zip-compressed',
+									rid: 'siyr2oWQJBjQjhLwr',
+									userId: 'rbAXPnMktTFbNpwtJ',
+									store: 'GridFS:Uploads',
+									_updatedAt: '2023-07-17T18:35:18.242Z',
+									complete: true,
+									etag: 'JYaAzzFQSnxYQ7rWW',
+									path: '/file-upload/64b589e6aa5ad4273bfc4db6/eicar.zip',
+									progress: 1,
+									token: '7a1A38Cb5a',
+									uploadedAt: '2023-07-17T18:35:18.216Z',
+									uploading: false,
+									url: 'http://localhost:3000/file-upload/64b589e6aa5ad4273bfc4db6/eicar.zip',
+									typeGroup: 'application',
+									user: {
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'roxie',
+										name: 'test test',
+									},
+								},
+							],
+							count: 2,
+							offset: 0,
+							total: 2,
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: isChannelsFilesListProps,
 		response: {
@@ -1209,7 +2195,7 @@ API.v1.get(
 			...(onlyConfirmed && { expiresAt: { $exists: false } }),
 		};
 
-		const { cursor, totalCount } = await Uploads.findPaginatedWithoutThumbs(filter, {
+		const { cursor, totalCount } = Uploads.findPaginatedWithoutThumbs(filter, {
 			sort: sort || { name: 1 },
 			skip: offset,
 			limit: count,
@@ -1237,11 +2223,18 @@ const channelsGetIntegrationsQuery = ajvQuery.compile<{
 }>({
 	type: 'object',
 	properties: {
-		roomId: { type: 'string' },
-		roomName: { type: 'string' },
-		includeAllPublicChannels: { type: 'string' },
+		roomId: { type: 'string', description: 'The room id.' },
+		roomName: { type: 'string', description: 'Name of the channel; an alternative to `roomId`.' },
+		includeAllPublicChannels: {
+			type: 'string',
+			description: 'Set to `false` to leave out integrations that target all public channels; defaults to `true`.',
+		},
 		...paginationQueryProperties,
-		sort: { type: 'string' },
+		sort: {
+			type: 'string',
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 	},
 	anyOf: [{ required: ['roomId'] }, { required: ['roomName'] }],
 	additionalProperties: false,
@@ -1271,6 +2264,66 @@ const channelsGetIntegrationsResponseSchema = ajv.compile<{
 API.v1.get(
 	'channels.getIntegrations',
 	{
+		summary: 'Get Channel Integrations',
+		tags: ['Channels'],
+		description: `Retrieves the integrations that the channel has.
+The endpoint requires at least one of the following integration permissions: 
+- \`manage-incoming-integrations\`
+- \`manage-own-incoming-integrations\`
+- \`manage-outgoing-integrations\`
+- \`manage-own-outgoing-integrations\`. 
+
+It will return the integrations based on the user's permission. 
+
+### Changelog
+| Version | Description                                     |
+| ------- | -------------------------------------------------- |
+|9.0.0   | Removed the \`fields\` and \`query\` parameters.       |
+| 1.1.0   | Separate permissions in \`incoming\` and \`outgoing\`. |
+| 0.49.0  | Added                                              |`,
+		examples: {
+			query: {
+				roomId: 'jdiue8TGkodp',
+				offset: 50,
+				count: 50,
+			},
+			response: {
+				200: {
+					Example: {
+						value: {
+							integrations: [
+								{
+									_id: 'WMQDChpnYTRmFre9h',
+									enabled: true,
+									username: 'rocket.cat',
+									alias: 'Guggy',
+									avatar: 'http://res.guggy.com/logo_128.png',
+									name: 'Guggy',
+									triggerWords: ['!guggy', 'guggy', 'gif+'],
+									urls: ['http://text2gif.guggy.com/guggify'],
+									token: '8DFS89DMKLWEN',
+									script: "const config = {color: '#ffffff'};class Script{}",
+									scriptEnabled: true,
+									impersonateUser: false,
+									scriptCompiled: 'function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor));',
+									scriptError: '',
+									type: 'webhook-outgoing',
+									userId: 'rocket.cat',
+									channel: [],
+									_createdAt: '2017-01-05T17:06:05.660Z',
+									_createdBy: {
+										username: 'graywolf336',
+										_id: 'R4jgcQaQhvvK6K3iY',
+									},
+									_updatedAt: '2017-01-05T17:06:05.660Z',
+								},
+							],
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: channelsGetIntegrationsQuery,
 		permissionsRequired: {
@@ -1322,7 +2375,7 @@ API.v1.get(
 
 		ourQuery = Object.assign({}, ourQuery, await mountIntegrationQueryBasedOnPermissions(this.userId));
 
-		const { cursor, totalCount } = await Integrations.findPaginated(ourQuery, {
+		const { cursor, totalCount } = Integrations.findPaginated(ourQuery, {
 			sort: sort || { _createdAt: 1 },
 			skip: offset,
 			limit: count,
@@ -1343,6 +2396,49 @@ API.v1.get(
 API.v1.get(
 	'channels.info',
 	{
+		summary: 'Get Channel Information',
+		tags: ['Channels'],
+		description: `Retrieves the information about the channel. This does not include archived channels. You must be a member of the channel.
+
+### Changelog
+| Version | Description               |
+| ------- | ------------------------- |
+| 0.48.0  | Added                  |`,
+		examples: {
+			query: {
+				roomId: 'dlpfuijw7ej',
+				roomName: 'general',
+			},
+			response: {
+				200: {
+					Example: {
+						value: {
+							channel: {
+								_id: 'ByehQjC44FwMeiLbX',
+								name: 'testing',
+								fname: 'testing',
+								t: 'c',
+								msgs: 0,
+								usersCount: 2,
+								u: {
+									_id: 'HKKPmF8rZh45GMHWH',
+									username: 'marcos.defendi',
+								},
+								customFields: {},
+								broadcast: false,
+								encrypted: false,
+								ts: '2020-05-21T13:14:07.070Z',
+								ro: false,
+								default: false,
+								sysMes: true,
+								_updatedAt: '2020-05-21T13:14:07.096Z',
+							},
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: roomTargetQuery,
 		response: {
@@ -1369,24 +2465,156 @@ API.v1.get(
 	},
 );
 
-const channelsInviteBody = ajv.compile<({ roomId: string } | { roomName: string }) & { userId?: string; username?: string; user?: string }>(
-	{
-		type: 'object',
-		properties: {
-			roomId: { type: 'string' },
-			roomName: { type: 'string' },
-			userId: { type: 'string' },
-			username: { type: 'string' },
-			user: { type: 'string' },
-		},
-		anyOf: [{ required: ['roomId'] }, { required: ['roomName'] }],
-		additionalProperties: false,
+const channelsInviteBody = ajv.compile<
+	({ roomId: string } | { roomName: string }) &
+		({ userId?: string; userIds?: string[] } | { username?: string; user?: string; usernames?: string[] })
+>({
+	type: 'object',
+	properties: {
+		roomId: { type: 'string' },
+		roomName: { type: 'string' },
+		userId: { type: 'string' },
+		username: { type: 'string' },
+		user: { type: 'string' },
+		userIds: { type: 'array', items: { type: 'string' } },
+		usernames: { type: 'array', items: { type: 'string' } },
 	},
-);
+	anyOf: [{ required: ['roomId'] }, { required: ['roomName'] }],
+	not: {
+		allOf: [
+			{ anyOf: [{ required: ['userId'] }, { required: ['userIds'] }] },
+			{ anyOf: [{ required: ['username'] }, { required: ['user'] }, { required: ['usernames'] }] },
+		],
+	},
+	additionalProperties: false,
+});
 
 API.v1.post(
 	'channels.invite',
 	{
+		summary: 'Add Users to Channel',
+		tags: ['Channels'],
+		description: `Add a user or bulk users to a channel.
+
+For a user to invite other users, they must match at least one of the following premises:
+- The user is a member of the channel and has the \`add-user-to-joined-room\` (Add user to any joined channel) permission.
+- The user has the \`add-user-to-any-c-room\` (Add user to any public channel) permission.
+
+You can identify the channel by \`roomId\` or \`roomName\`, and the users either by ID (\`userId\`, \`userIds\`) or by username (\`username\`, \`user\`, \`usernames\`). You cannot mix IDs and usernames in the same request.
+
+Users that do not exist are skipped and the valid users are invited. If none of the users you provide exist, the request fails with \`invalid-user-invite-list\`. Users who are already members of the channel are ignored, and the request still succeeds.
+
+### Changelog
+
+| Version | Description               |
+| ------- | ------------------------- |
+| 9.0.0   | Added the \`userIds\` and \`usernames\` parameters to invite multiple users in one request. |
+| 0.48.0  | Added                  |`,
+		examples: {
+			body: {
+				'Invite by ID': {
+					value: {
+						roomId: 'nSYqWzZ4GsKTX4dyK',
+						userId: 'ByehQjC44FwMeiLbX',
+					},
+				},
+				'Invite multiple users by ID': {
+					value: {
+						roomId: 'nSYqWzZ4GsKTX4dyK',
+						userIds: ['ByehQjC44FwMeiLbX', 'Wq3kLm8TzR2vNpX5d'],
+					},
+				},
+				'Invite multiple users by username': {
+					value: {
+						roomName: 'general',
+						usernames: ['john.doe', 'jane.doe'],
+					},
+				},
+			},
+			response: {
+				200: {
+					'Add bulk users': {
+						value: {
+							channel: {
+								_id: 'nSYqWzZ4GsKTX4dyK',
+								fname: 'testing',
+								_updatedAt: '2026-11-02T20:32:22.790Z',
+								name: 'testing',
+								t: 'c',
+								msgs: 2,
+								usersCount: 3,
+								u: {
+									_id: 'uXquEbv7EkGHfBLa3',
+									username: 'admin',
+									name: 'Admin',
+								},
+								ts: '2026-11-02T20:32:22.614Z',
+								ro: false,
+								default: false,
+								sysMes: true,
+							},
+							success: true,
+						},
+					},
+					'Add a user': {
+						value: {
+							channel: {
+								_id: 'nSYqWzZ4GsKTX4dyK',
+								fname: 'testing',
+								_updatedAt: '2026-11-02T20:32:22.790Z',
+								name: 'testing',
+								t: 'c',
+								msgs: 1,
+								usersCount: 2,
+								u: {
+									_id: 'uXquEbv7EkGHfBLa3',
+									username: 'admin',
+									name: 'Admin',
+								},
+								ts: '2026-11-02T20:32:22.614Z',
+								ro: false,
+								default: false,
+								sysMes: true,
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'IDs and Usernames Combined': {
+						value: {
+							success: false,
+							errorType: 'error-invalid-params',
+							error: 'must NOT be valid',
+						},
+					},
+					'User parameter required': {
+						value: {
+							success: false,
+							error: 'Please provide "userId" or "username" or "userIds" or "usernames" as param [error-users-params-not-provided]',
+							errorType: 'error-users-params-not-provided',
+						},
+					},
+					'Not allowed': {
+						value: {
+							success: false,
+							error: 'Not allowed [error-not-allowed]',
+							errorType: 'error-not-allowed',
+							details: {
+								method: 'addUsersToRoom',
+							},
+						},
+					},
+					'No users to invite': {
+						value: {
+							success: false,
+							error: 'invalid-user-invite-list',
+							errorType: 'Cannot invite if no users are provided',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: channelsInviteBody,
 		response: {
@@ -1398,9 +2626,7 @@ API.v1.post(
 	async function action() {
 		const findResult = await findChannelByIdOrName({ params: this.bodyParams });
 
-		// Federated rooms invite by raw username: the federated user record is created
-		// lazily inside addUsersToRoomMethod, so we must not require it to exist locally yet.
-		if (isRoomNativeFederated(findResult)) {
+		if (invitesByRawUsername(findResult)) {
 			const users = await getUsernameListFromParams(this.bodyParams);
 
 			await addUsersToRoomMethod(this.userId, { rid: findResult._id, users }, this.user);
@@ -1427,6 +2653,76 @@ API.v1.post(
 API.v1.get(
 	'channels.list',
 	{
+		summary: 'Get Channel List',
+		tags: ['Channels'],
+		description: `Lists all the channels in the workspace. Any of the following permissions are required:
+* \`view-c-room\`
+* \`view-joined-room\`
+
+### Changelog
+| Version | Description                                  |
+| ------- | -------------------------------------------- |
+|9.0.0   | Removed the \`fields\` and \`query\` parameters.       |
+| 0.49.0  | Count and offset query parameters supported. |
+| 0.48.0  | Added                                        |`,
+		examples: {
+			query: {
+				offset: 50,
+				count: 50,
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							channels: [
+								{
+									_id: 'GENERAL',
+									ts: '2024-02-14T14:34:49.365Z',
+									t: 'c',
+									name: 'general',
+									usernames: [],
+									msgs: 6,
+									usersCount: 6,
+									_updatedAt: '2024-03-26T17:40:18.321Z',
+									u: {
+										_id: 'rocket.cat',
+										username: 'rocket.cat',
+										name: 'Rocket.Cat',
+									},
+									default: true,
+								},
+								{
+									_id: '65fd8a6bf581e473b56471ba',
+									fname: 'test-channel',
+									_updatedAt: '2024-03-22T13:40:59.620Z',
+									customFields: {},
+									topic: '',
+									broadcast: false,
+									encrypted: false,
+									name: 'test-channel',
+									t: 'c',
+									msgs: 0,
+									usersCount: 1,
+									u: {
+										_id: 'GdEsNbLxzoBgG8XoQ',
+										username: 'apiadmin',
+										name: 'apiadmin',
+									},
+									ts: '2024-03-22T13:40:59.577Z',
+									ro: false,
+									default: false,
+									sysMes: true,
+								},
+							],
+							count: 2,
+							offset: 0,
+							total: 3,
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		permissionsRequired: {
 			GET: { permissions: ['view-c-room', 'view-joined-room'], operation: 'hasAny' },
@@ -1461,9 +2757,7 @@ API.v1.get(
 		}
 
 		// teams filter - I would love to have a way to apply this filter @ db level :(
-		const ids = (await Subscriptions.findByUserId(this.userId, { projection: { rid: 1 } }).toArray()).map(
-			(item: Record<string, any>) => item.rid,
-		);
+		const ids = (await Subscriptions.findByUserId(this.userId, { projection: { rid: 1 } }).toArray()).map((item) => item.rid);
 
 		ourQuery.$or = [
 			{
@@ -1511,11 +2805,15 @@ const channelsListJoinedQuery = ajvQuery.compile<{
 }>({
 	type: 'object',
 	properties: {
-		_id: { type: 'string' },
-		roomId: { type: 'string' },
-		roomName: { type: 'string' },
+		_id: { type: 'string', description: 'Accepted for compatibility; not used by this endpoint.' },
+		roomId: { type: 'string', description: 'Accepted for compatibility; not used by this endpoint.' },
+		roomName: { type: 'string', description: 'Accepted for compatibility; not used by this endpoint.' },
 		...paginationQueryProperties,
-		sort: { type: 'string' },
+		sort: {
+			type: 'string',
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 	},
 	required: [],
 	additionalProperties: false,
@@ -1524,6 +2822,48 @@ const channelsListJoinedQuery = ajvQuery.compile<{
 API.v1.get(
 	'channels.list.joined',
 	{
+		summary: 'Get List of Joined Channels',
+		tags: ['Channels'],
+		description: `Lists all the channels the authenticated user has joined. 
+### Changelog
+| Version | Description                                  |
+| ------- | -------------------------------------------- |
+|9.0.0   | Removed the \`fields\` and \`query\` parameters.       |
+| 0.62.0  | Add \`query\` parameter support.               |
+| 0.49.0  | Count and offset query parameters supported. |
+| 0.48.0  | Added                                        |`,
+		examples: {
+			query: {
+				offset: 50,
+				count: 50,
+			},
+			response: {
+				200: {
+					Example: {
+						value: {
+							channels: [
+								{
+									_id: 'ByehQjC44FwMeiLbX',
+									name: 'invite-me',
+									t: 'c',
+									usernames: ['testing1'],
+									msgs: 0,
+									u: {
+										_id: 'aobEdbYhXfu5hkeqG',
+										username: 'testing1',
+									},
+									ts: '2016-12-09T15:08:58.042Z',
+									ro: false,
+									sysMes: true,
+									_updatedAt: '2016-12-09T15:22:40.656Z',
+								},
+							],
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: channelsListJoinedQuery,
 		response: {
@@ -1577,12 +2917,19 @@ const channelsMembersQuery = ajvQuery.compile<{
 }>({
 	type: 'object',
 	properties: {
-		roomId: { type: 'string' },
-		roomName: { type: 'string' },
-		filter: { type: 'string' },
-		status: { type: 'array', items: { type: 'string' } },
+		roomId: { type: 'string', description: 'The room ID. It is required if the `roomName` is not provided.' },
+		roomName: { type: 'string', description: 'The room name.  It is required if the `roomId` is not provided.' },
+		filter: {
+			type: 'string',
+			description: 'Extra search filters to be applied to the fields defined in the `Accounts_SearchFields`setting.',
+		},
+		status: { type: 'array', items: { type: 'string' }, description: "The user's status (search filter)." },
 		...paginationQueryProperties,
-		sort: { type: 'string' },
+		sort: {
+			type: 'string',
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 	},
 	anyOf: [{ required: ['roomId'] }, { required: ['roomName'] }],
 	additionalProperties: false,
@@ -1621,6 +2968,57 @@ const channelsMembersResponseSchema = ajv.compile<{ members: IUser[]; count: num
 API.v1.get(
 	'channels.members',
 	{
+		summary: 'Get Members of a Channel',
+		tags: ['Channels'],
+		description: `Lists all channel users. The list of elements a user can use to sort the list is limited. The current sortable element is: \`username\`.
+
+If the channel is a broadcast channel, you need the \`view-broadcast-member-list\` permission.
+
+### Changelog
+| Version | Description                                  |
+| ------- | -------------------------------------------- |
+| 0.59.0  | Added                                        |`,
+		examples: {
+			query: {
+				roomId: 'dlpfuijw7ej',
+				roomName: 'general',
+				status: "['online', 'away']",
+				filter: 'my-nickname',
+				count: 50,
+				offset: 50,
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							members: [
+								{
+									_id: 'rbAXPnMktTFbNpwtJ',
+									username: 'roxie',
+									status: 'offline',
+									_updatedAt: '2023-09-24T22:27:33.610Z',
+									name: 'test test',
+									nickname: 'baby girl',
+								},
+								{
+									_id: '5fRTXMt7DMJbpPJfh',
+									username: 'test.test',
+									status: 'offline',
+									_updatedAt: '2023-09-16T08:33:38.123Z',
+									name: 'Testtest',
+									avatarETag: 'GFoEi6wv3uAxnzDcD',
+									nickname: 'test.test',
+								},
+							],
+							count: 2,
+							offset: 0,
+							total: 2,
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: channelsMembersQuery,
 		response: {
@@ -1693,6 +3091,39 @@ const channelsOnlineResponseSchema = ajv.compile<{ online: Pick<IUser, '_id' | '
 API.v1.get(
 	'channels.online',
 	{
+		summary: 'List Online Users in a Channel',
+		tags: ['Channels'],
+		description: `List all online users in a particular channel. 
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|9.0.0   | Made the \`_id\` parameter required.       |
+|0.52.0   | Added       |
+|7.0.0   | Replaced \`query\` parameter with \`_id\` parameter       |`,
+		examples: {
+			query: {
+				_id: '5HmCfpoB7jp2uibTC',
+			},
+			response: {
+				200: {
+					Example: {
+						value: {
+							online: [
+								{
+									_id: '47cRd58HnWwpqxhaZ',
+									username: 'test',
+								},
+								{
+									_id: 'BsxzC22xQ43taWdff',
+									username: 'uniqueusername',
+								},
+							],
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: isChannelsOnlineProps,
 		response: {
@@ -1710,7 +3141,7 @@ API.v1.get(
 		}
 
 		if (!(await canAccessRoomAsync(room, this.user))) {
-			throw new Meteor.Error('error-not-allowed', 'Not Allowed');
+			throw new ClientSafeError('error-not-allowed', 'Not Allowed');
 		}
 
 		const hidden = await getUsersHiddenFrom(this.userId);
@@ -1745,6 +3176,41 @@ API.v1.get(
 API.v1.post(
 	'channels.removeModerator',
 	{
+		summary: 'Remove Channel Moderator',
+		tags: ['Channels'],
+		description: `Remove the \`moderator\` role from a user in a channel.
+
+Permission required: \`set-moderator\`.
+
+### Changelog
+
+| Version | Description |
+| ------- | ----------- |
+|0.49.4  | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'ByehQjC44FwMeiLbX',
+						userId: 'oCHkav5Zf6vmpu2W2',
+					},
+				},
+			},
+			response: {
+				400: {
+					'User is not a moderator': {
+						value: {
+							success: false,
+							error: 'User is not a moderator [error-user-not-moderator]',
+							errorType: 'error-user-not-moderator',
+							details: {
+								method: 'removeRoomModerator',
+							},
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isChannelsModeratorsProps,
 		response: {
@@ -1767,6 +3233,27 @@ API.v1.post(
 API.v1.post(
 	'channels.removeOwner',
 	{
+		summary: 'Remove Channel Owner',
+		tags: ['Channels'],
+		description: `Remove the \`owner\` role from a user in a channel. 
+
+Permission required:\`set-owner\`.
+
+### Changelog
+
+| Version | Description |
+| ------- | ----------- |
+|0.49.4  | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'ByehQjC44FwMeiLbX',
+						userId: 'oCHkav5Zf6vmpu2W2',
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isChannelsModeratorsProps,
 		response: {
@@ -1789,6 +3276,61 @@ API.v1.post(
 API.v1.post(
 	'channels.rename',
 	{
+		summary: 'Rename a Channel',
+		tags: ['Channels'],
+		description: `Change the name of a channel. Permission required: \`edit-room\`
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|0.48.0  | Added        |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'WDuJLFkjwk6L7LdFC',
+						name: 'newName',
+					},
+				},
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							channel: {
+								_id: 'ByehQjC44FwMeiLbX',
+								name: 'new-name',
+								t: 'c',
+								usernames: ['testing1'],
+								msgs: 4,
+								u: {
+									_id: 'aobEdbYhXfu5hkeqG',
+									username: 'testing1',
+								},
+								ts: '2016-12-09T15:08:58.042Z',
+								ro: false,
+								sysMes: true,
+								_updatedAt: '2016-12-09T15:57:44.686Z',
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'No permission': {
+						value: {
+							success: false,
+							error: 'Editing room is not allowed [error-action-not-allowed]',
+							errorType: 'error-action-not-allowed',
+							details: {
+								method: 'saveRoomSettings',
+								action: 'Editing_room',
+							},
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: roomSettingBody<{ roomId?: string; roomName?: string; name: string }>('name', { type: 'string' }),
 		response: {
@@ -1822,6 +3364,88 @@ API.v1.post(
 API.v1.post(
 	'channels.setCustomFields',
 	{
+		summary: 'Set Channel Custom Fields',
+		tags: ['Channels'],
+		description: `Sets the custom fields for a channel. Permission required: \`edit-room\`.
+
+See the <a href='https://docs.rocket.chat/docs/custom-fields' target='_blank'>Configure Custom Fields for Users</a> document for configuration information.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|0.62.0  | Added        |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'GENERAL',
+						customFields: {
+							organization: 'tra-la-la',
+						},
+					},
+				},
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							channel: {
+								_id: 'WDuJLFkjwk6L7LdFC',
+								fname: 'new',
+								customFields: {
+									organization: 'tra-la-la',
+								},
+								topic: '',
+								broadcast: false,
+								encrypted: false,
+								name: 'new',
+								t: 'c',
+								msgs: 72,
+								usersCount: 45,
+								u: {
+									_id: 'rbAXPnMktTFbNpwtJ',
+									username: 'roxie',
+								},
+								ts: '2023-04-05T22:34:38.936Z',
+								ro: false,
+								default: false,
+								sysMes: true,
+								_updatedAt: '2023-09-27T05:24:34.363Z',
+								lastMessage: {
+									_id: 'mBfC3sbNhfwcL4AQu',
+									rid: 'WDuJLFkjwk6L7LdFC',
+									msg: 'It should be good',
+									ts: '2023-09-16T07:37:59.691Z',
+									u: {
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'test.test',
+										name: 'test test',
+									},
+									_updatedAt: '2023-09-16T07:37:59.815Z',
+									urls: [],
+									mentions: [],
+									channels: [],
+									md: [
+										{
+											type: 'PARAGRAPH',
+											value: [
+												{
+													type: 'PLAIN_TEXT',
+													value: 'It should be good',
+												},
+											],
+										},
+									],
+								},
+								lm: '2023-09-16T07:37:59.691Z',
+								announcement: 'Test out everything',
+							},
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: roomSettingBody<{ roomId?: string; roomName?: string; customFields: Record<string, unknown> }>('customFields', {
 			type: 'object',
@@ -1850,6 +3474,51 @@ API.v1.post(
 API.v1.post(
 	'channels.setDefault',
 	{
+		summary: 'Set Default Channel',
+		tags: ['Channels'],
+		description: `Set whether the channel is a default channel or not. All new users will automatically join this channel. Permission required: \`edit-room\`
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|0.66.0  | Added        |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'ByehQjC44FwMeiLbX',
+						default: true,
+					},
+				},
+			},
+			response: {
+				200: {
+					Example: {
+						value: {
+							channel: {
+								_id: 'ByehQjC44FwMeiLbX',
+								name: 'testing0',
+								t: 'c',
+								msgs: 0,
+								u: {
+									_id: 'aiPqNoGkjpNDiRx6d',
+									username: 'goose160',
+								},
+								ts: '2017-01-05T18:02:50.754Z',
+								ro: true,
+								sysMes: true,
+								_updatedAt: '2017-01-05T19:02:24.429Z',
+								usernames: ['goose160', 'graywolf336'],
+								joinCodeRequired: true,
+								muted: [],
+								default: true,
+							},
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: roomSettingBody<{ roomId?: string; roomName?: string; default: boolean | string }>('default', { type: ['boolean', 'string'] }),
 		response: {
@@ -1888,6 +3557,34 @@ API.v1.post(
 API.v1.post(
 	'channels.setDescription',
 	{
+		summary: 'Set Channel Description',
+		tags: ['Channels'],
+		description: `Set the description for a channel. Permission required: \`edit-room\`.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|0.48.4  | Added        |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'ByehQjC44FwMeiLbX',
+						description: 'Test out everything',
+					},
+				},
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							description: 'Testing the room',
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: roomSettingBody<{ roomId?: string; roomName?: string; description: string }>('description', { type: 'string' }),
 		response: {
@@ -1914,6 +3611,35 @@ API.v1.post(
 API.v1.post(
 	'channels.setPurpose',
 	{
+		summary: 'Set Channel Purpose',
+		tags: ['Channels'],
+		description: `Set the purpose or description of the channel.
+It is the same as Set Channel Description. Permission required: \`edit-room\`
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|0.48.0  | Added        |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'WDuJLFkjwk6L7LdFC',
+						purpose: 'greetings',
+					},
+				},
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							purpose: 'greetings',
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: roomSettingBody<{ roomId?: string; roomName?: string; purpose: string }>('purpose', { type: 'string' }),
 		response: {
@@ -1940,6 +3666,34 @@ API.v1.post(
 API.v1.post(
 	'channels.setTopic',
 	{
+		summary: 'Set Channel Topic',
+		tags: ['Channels'],
+		description: `Set the topic for a channel. Permission required: \`edit-room\`.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|0.13.0  | Added        |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'WDuJLFkjwk6L7LdFC',
+						topic: 'Discuss all of the testing',
+					},
+				},
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							topic: 'Discuss all of the testing',
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: roomSettingBody<{ roomId?: string; roomName?: string; topic: string }>('topic', { type: 'string' }),
 		response: {
@@ -1966,6 +3720,69 @@ API.v1.post(
 API.v1.post(
 	'channels.setType',
 	{
+		summary: 'Set Channel Type',
+		tags: ['Channels'],
+		description: `Set the channel type. The channel type can be either \`c\` (public) or \`p\` (private). The following permissions are required:
+* \`create-c\`: To change a private group to a public channel.
+* \`create-p\`: To change a public channel to a private room.
+
+For ABAC-managed private rooms, changing the type from \`p\` to \`c\` is rejected with \`error-action-not-allowed\`.
+When the type changes to \`c\` (public) and the room has ABAC attributes, all ABAC attributes on the room are cleared as part of the conversion.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 8.5.0   | Added ABAC behavior for \`p\` -> \`c\`: ABAC-managed private rooms are rejected, and successful conversions to public clear room ABAC attributes. |
+| 0.49.0  | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'WDuJLFkjwk6L7LdFC',
+						type: 'p',
+					},
+				},
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							channel: {
+								_id: 'ByehQjC44FwMeiLbX',
+								name: 'testing0',
+								t: 'p',
+								msgs: 0,
+								u: {
+									_id: 'aiPqNoGkjpNDiRx6d',
+									username: 'goose160',
+								},
+								ts: '2017-01-05T18:02:50.754Z',
+								ro: false,
+								sysMes: true,
+								_updatedAt: '2017-01-05T19:02:24.429Z',
+								usernames: ['goose160', 'graywolf336'],
+								joinCodeRequired: true,
+								muted: [],
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'ABAC-managed room conversion blocked': {
+						value: {
+							success: false,
+							error: 'Changing an ABAC managed private room to public is not allowed [error-action-not-allowed]',
+							errorType: 'error-action-not-allowed',
+							details: {
+								method: 'saveRoomSettings',
+								action: 'Change_Room_Type',
+							},
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: roomSettingBody<{ roomId?: string; roomName?: string; type: string }>('type', { type: 'string' }),
 		response: {
@@ -2002,6 +3819,36 @@ API.v1.post(
 API.v1.post(
 	'channels.addLeader',
 	{
+		summary: 'Add Channel Leader',
+		tags: ['Channels'],
+		description: `Assign the role of \`leader\` to a channel member. See <a href='https://docs.rocket.chat/docs/room-roles' target='_blank'>Room Roles</a> for details about the roles.
+
+Permission required: \`set-leader\`
+### Changelog
+| Version | Description               |
+| ------- | ------------------------- |
+| 0.75.0   | Added                    |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'WDuJLFkjwk6L7LdFC',
+						userId: 'b66oZ8i9pkeSko33v',
+					},
+				},
+			},
+			response: {
+				400: {
+					'User is a leader': {
+						value: {
+							success: false,
+							error: 'User is already a leader [error-user-already-leader]',
+							errorType: 'error-user-already-leader',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isChannelsModeratorsProps,
 		response: {
@@ -2024,6 +3871,38 @@ API.v1.post(
 API.v1.post(
 	'channels.removeLeader',
 	{
+		summary: 'Remove Channel  Leader',
+		tags: ['Channels'],
+		description: `Remove the \`leader\` role from a user in a channel. 
+
+Permission required: \`set-leader\` .
+
+### Changelog
+
+| Version | Description |
+| ------- | ----------- |
+|0.75.0  | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'ByehQjC44FwMeiLbX',
+						userId: 'oCHkav5Zf6vmpu2W2',
+					},
+				},
+			},
+			response: {
+				400: {
+					'User is not a leader': {
+						value: {
+							success: false,
+							error: 'User is not a leader [error-user-not-leader]',
+							errorType: 'error-user-not-leader',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isChannelsModeratorsProps,
 		response: {
@@ -2046,6 +3925,86 @@ API.v1.post(
 API.v1.post(
 	'channels.setJoinCode',
 	{
+		summary: 'Set Channel Join Code',
+		tags: ['Channels'],
+		description: `Set the code required to join the channel. If it is set, users must use the join code to successfully join the channel. Permission required: \`edit-room\`
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|0.49.0  | Added        |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'ByehQjC44FwMeiLbX',
+						joinCode: '87hsyi9',
+					},
+				},
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							channel: {
+								_id: 'WDuJLFkjwk6L7LdFC',
+								fname: 'new',
+								customFields: {
+									organization: 'tra-la-la',
+								},
+								topic: '',
+								broadcast: false,
+								encrypted: false,
+								name: 'new',
+								t: 'c',
+								msgs: 73,
+								usersCount: 45,
+								u: {
+									_id: 'rbAXPnMktTFbNpwtJ',
+									username: 'roxie',
+								},
+								ts: '2023-04-05T22:34:38.936Z',
+								ro: false,
+								default: true,
+								sysMes: true,
+								_updatedAt: '2023-09-27T05:40:39.687Z',
+								lastMessage: {
+									_id: 'mBfC3sbNhfwcL4AQu',
+									rid: 'WDuJLFkjwk6L7LdFC',
+									msg: 'It should be good',
+									ts: '2023-09-16T07:37:59.691Z',
+									u: {
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'test.test',
+										name: 'test test',
+									},
+									_updatedAt: '2023-09-16T07:37:59.815Z',
+									urls: [],
+									mentions: [],
+									channels: [],
+									md: [
+										{
+											type: 'PARAGRAPH',
+											value: [
+												{
+													type: 'PLAIN_TEXT',
+													value: 'It should be good',
+												},
+											],
+										},
+									],
+								},
+								lm: '2023-09-16T07:37:59.691Z',
+								announcement: 'Test out everything',
+								description: 'Testing the room',
+								joinCodeRequired: true,
+							},
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: roomSettingBody<{ roomId?: string; roomName?: string; joinCode: string }>('joinCode', { type: 'string' }),
 		response: {
@@ -2078,10 +4037,14 @@ const channelsAnonymousReadQuery = ajvQuery.compile<{
 }>({
 	type: 'object',
 	properties: {
-		roomId: { type: 'string' },
-		roomName: { type: 'string' },
+		roomId: { type: 'string', description: 'The room ID. It is required if the `roomName` is not provided.' },
+		roomName: { type: 'string', description: 'The room name.  It is required if the `roomId` is not provided.' },
 		...paginationQueryProperties,
-		sort: { type: 'string' },
+		sort: {
+			type: 'string',
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 	},
 	anyOf: [{ required: ['roomId'] }, { required: ['roomName'] }],
 	additionalProperties: false,
@@ -2090,6 +4053,143 @@ const channelsAnonymousReadQuery = ajvQuery.compile<{
 API.v1.get(
 	'channels.anonymousread',
 	{
+		summary: 'Read Channel Messages Anonymously',
+		tags: ['Channels'],
+		description: `Fetch the messages in a public channel to an anonymous user. You must enable \`Accounts_AllowAnonymousRead\` <a href="https://docs.rocket.chat/docs/accounts" target="_blank">setting</a> in the workspace.
+
+### Changelog
+| Version | Description               |
+| ------- | ------------------------- |
+|9.0.0   | Removed the \`fields\` and \`query\` parameters.       |
+| 1.2.0   | Added                     |`,
+		examples: {
+			query: {
+				roomId: 'dlpfuijw7ej',
+				roomName: 'general',
+				offset: 50,
+				count: 50,
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							messages: [
+								{
+									_id: 'xadufzmxzYQp4H9py',
+									alias: 'test',
+									msg: 'Example message',
+									attachments: [],
+									parseUrls: true,
+									bot: {
+										i: 'MnQyfhWt5LqZotyfc',
+									},
+									groupable: false,
+									ts: '2018-10-05T01:10:47.524Z',
+									u: {
+										_id: 'rocket.cat',
+										username: 'rocket.cat',
+										name: 'Rocket.Cat',
+									},
+									rid: 'GENERAL',
+									_updatedAt: '2018-10-05T13:42:51.163Z',
+									reactions: {
+										':grin:': {
+											usernames: ['marco.zoo'],
+										},
+									},
+									mentions: [],
+									channels: [],
+									starred: {
+										_id: 'KPkEYwKKBKZnEEPpt',
+									},
+								},
+								{
+									_id: 'id-1538701845987',
+									rid: 'GENERAL',
+									msg: 'This message was edited via API',
+									alias: 'Gruggy',
+									emoji: ':smirk:',
+									avatar: 'http://res.guggy.com/logo_128.png',
+									attachments: [
+										{
+											collapsed: false,
+											color: '#ff0000',
+											text: 'Yay for gruggy!',
+											ts: '2016-12-09T16:53:06.761Z',
+											message_link: 'https://google.com',
+											thumb_url: 'http://res.guggy.com/logo_128.png',
+											author_name: 'Bradley Hilton',
+											author_link: 'https://rocket.chat/',
+											author_icon: 'https://avatars.githubusercontent.com/u/850391?v=3',
+											title: 'Attachment Example',
+											title_link: 'https://youtube.com',
+											title_link_download: true,
+											image_url: 'http://res.guggy.com/logo_128.png',
+											audio_url: 'http://www.w3schools.com/tags/horse.mp3',
+											video_url: 'http://www.w3schools.com/tags/movie.mp4',
+											fields: [
+												{
+													short: true,
+													title: 'Test',
+													value: 'Testing out something or other',
+												},
+												{
+													short: true,
+													title: 'Another Test',
+													value: '<a href="https://google.com" target="_blank">Link</a> something and this and that.',
+												},
+											],
+										},
+									],
+									ts: '2018-10-05T01:10:45.994Z',
+									u: {
+										_id: 'rocketchat.internal.admin.test',
+										username: 'rocketchat.internal.admin.test',
+										name: 'RocketChat Internal Admin Test',
+									},
+									_updatedAt: '2018-10-05T01:10:47.064Z',
+									editedBy: {
+										_id: 'rocketchat.internal.admin.test',
+										username: 'rocketchat.internal.admin.test',
+									},
+									editedAt: '2018-10-05T01:10:46.384Z',
+									reactions: {
+										':smile:': {
+											usernames: ['rocketchat.internal.admin.test'],
+										},
+										':squid:': {
+											usernames: ['rocketchat.internal.admin.test'],
+										},
+										':bee:': {
+											usernames: ['rocketchat.internal.admin.test'],
+										},
+										':ant:': {
+											usernames: ['rocketchat.internal.admin.test'],
+										},
+									},
+									mentions: [],
+									channels: [],
+									urls: [],
+								},
+							],
+							count: 2,
+							offset: 0,
+							total: 2,
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Example 1': {
+						value: {
+							success: false,
+							error: 'The required "roomId" or "roomName" param provided does not match any channel [error-room-not-found]',
+							errorType: 'error-room-not-found',
+						},
+					},
+				},
+			},
+		},
 		authOrAnonRequired: true,
 		query: channelsAnonymousReadQuery,
 		response: {
@@ -2110,7 +4210,7 @@ API.v1.get(
 		const ourQuery = { rid: findResult._id, ...Messages.readableBy(await getReaderAccess(this.userId)) };
 
 		if (!settings.get<boolean>('Accounts_AllowAnonymousRead')) {
-			throw new Meteor.Error('error-not-allowed', 'Enable "Allow Anonymous Read"', {
+			throw new ClientSafeError('error-not-allowed', 'Enable "Allow Anonymous Read"', {
 				method: 'channels.anonymousread',
 			});
 		}
@@ -2125,7 +4225,7 @@ API.v1.get(
 			}
 		}
 
-		const { cursor, totalCount } = await Messages.findPaginated(ourQuery, {
+		const { cursor, totalCount } = Messages.findPaginated(ourQuery, {
 			sort: sort || { ts: -1 },
 			skip: offset,
 			limit: count,

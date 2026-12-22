@@ -1,10 +1,10 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { ModalProvider, ModalRegion } from '@rocket.chat/ui-client';
 import { renderHook, screen, waitFor, act } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
-import { PermissionRequestCancelledCallRejectedError, useDevicePermissionPrompt2 } from './useDevicePermissionPrompt';
+import { PermissionRequestCancelledCallRejectedError, useDevicePermissionPrompt2 } from './useDevicePermissionPrompt.js';
 
 const types = ['device-change', 'outgoing', 'incoming'] as const;
 
@@ -67,7 +67,7 @@ describe.each(types)('useDevicePermissionPrompt2 - Action: %s', (actionType) => 
 		act(() => {
 			rejectPromise = result.current({ actionType });
 		});
-		// eslint-disable-next-line jest/valid-expect
+		// oxlint-disable-next-line jest/valid-expect
 		const rejectionExpectation = expect(rejectPromise).rejects.toThrow(PermissionRequestCancelledCallRejectedError);
 
 		const cancel = await screen.findByText('Continue without mic');
@@ -110,7 +110,7 @@ describe('useDevicePermissionPrompt2 - Permission state: prompt', () => {
 		act(() => {
 			rejectPromise = result.current({ actionType: 'incoming' });
 		});
-		// eslint-disable-next-line jest/valid-expect
+		// oxlint-disable-next-line jest/valid-expect
 		const rejectionExpectation = expect(rejectPromise).rejects.toThrow(PermissionRequestCancelledCallRejectedError);
 
 		const cancel = await screen.findByText('Accept without mic');
@@ -150,7 +150,7 @@ describe('useDevicePermissionPrompt2 - Permission state: prompt', () => {
 		act(() => {
 			rejectPromise = result.current({ actionType: 'outgoing' });
 		});
-		// eslint-disable-next-line jest/valid-expect
+		// oxlint-disable-next-line jest/valid-expect
 		const rejectionExpectation = expect(rejectPromise).rejects.toThrow(PermissionRequestCancelledCallRejectedError);
 
 		const cancel = await screen.findByText('Call without mic');
@@ -190,7 +190,7 @@ describe('useDevicePermissionPrompt2 - Permission state: prompt', () => {
 		act(() => {
 			rejectPromise = result.current({ actionType: 'device-change' });
 		});
-		// eslint-disable-next-line jest/valid-expect
+		// oxlint-disable-next-line jest/valid-expect
 		const rejectionExpectation = expect(rejectPromise).rejects.toThrow(PermissionRequestCancelledCallRejectedError);
 
 		const cancel = await screen.findByText('Cancel');

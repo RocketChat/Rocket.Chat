@@ -1,8 +1,8 @@
-import { replyBroadcast } from './replyBroadcast';
 import { createFakeMessage } from '../../../../tests/mocks/data';
 import { router } from '../../../providers/RouterProvider';
 import { roomCoordinator } from '../../rooms/roomCoordinator';
 import type { ChatAPI } from '../ChatAPI';
+import { replyBroadcast } from './replyBroadcast';
 
 jest.mock('../../rooms/roomCoordinator', () => ({
 	roomCoordinator: {

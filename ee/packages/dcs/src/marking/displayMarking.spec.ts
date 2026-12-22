@@ -1,5 +1,3 @@
-import { readableTextColor } from './colors';
-import { displayMarking } from './displayMarking';
 import {
 	ATOMAL,
 	CRYPTO,
@@ -14,6 +12,8 @@ import {
 	exercisePolicy,
 	label,
 } from '../fixtures/exercisePolicy';
+import { readableTextColor } from './colors';
+import { displayMarking } from './displayMarking';
 
 describe('displayMarking', () => {
 	it('renders policy, classification and the classification color', () => {

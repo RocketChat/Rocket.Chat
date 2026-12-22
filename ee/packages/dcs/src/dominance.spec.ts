@@ -1,3 +1,5 @@
+import type { ISecurityClearance, ISecurityLabel } from '@rocket.chat/core-typings';
+
 import { canAccess } from './accessControl';
 import { dominates } from './dominance';
 import {
@@ -58,17 +60,19 @@ describe('dominates', () => {
 		);
 
 		let dominated = 0;
+		const violations: { higher: ISecurityLabel; lower: ISecurityLabel; clearance: ISecurityClearance }[] = [];
 		for (const higher of labels) {
 			for (const lower of labels) {
 				if (!dominates(exercisePolicy, higher, lower)) continue;
 				dominated++;
 				for (const someClearance of clearances) {
-					if (canAccess(exercisePolicy, higher, someClearance)) {
-						expect(canAccess(exercisePolicy, lower, someClearance)).toBe(true);
+					if (canAccess(exercisePolicy, higher, someClearance) && !canAccess(exercisePolicy, lower, someClearance)) {
+						violations.push({ higher, lower, clearance: someClearance });
 					}
 				}
 			}
 		}
+		expect(violations).toEqual([]);
 		expect(dominated).toBeGreaterThan(1000);
 	});
 });

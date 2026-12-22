@@ -1,8 +1,8 @@
-import { composeStories } from '@storybook/react-webpack5';
+import { composeStories } from '@storybook/react';
 import { axe } from 'jest-axe';
 
-import * as stories from './Table.stories';
 import { render } from '../../testing';
+import * as stories from './Table.stories';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
@@ -12,5 +12,13 @@ describe('[Table Rendering]', () => {
 
 		const results = await axe(container);
 		expect(results).toHaveNoViolations();
+	});
+
+	test('renders one col per declared column', () => {
+		const { Columns } = composeStories(stories);
+		const { container } = render(<Columns />);
+
+		// oxlint-disable-next-line testing-library/no-container -- `col` elements have no ARIA role
+		expect(container.querySelectorAll('table > colgroup > col')).toHaveLength(4);
 	});
 });

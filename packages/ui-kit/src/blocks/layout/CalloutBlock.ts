@@ -1,12 +1,17 @@
-import type { LayoutBlockish } from '../LayoutBlockish';
-import type { TextObject } from '../TextObject';
-import type { ButtonElement } from '../elements/ButtonElement';
-import type { OverflowElement } from '../elements/OverflowElement';
+import * as z from 'zod';
 
-export type CalloutBlock = LayoutBlockish<{
-	type: 'callout';
-	title?: TextObject;
-	text: TextObject;
-	variant?: 'info' | 'danger' | 'warning' | 'success';
-	accessory?: ButtonElement | OverflowElement;
-}>;
+import { ButtonElementSchema } from '../elements/ButtonElement.js';
+import { OverflowElementSchema } from '../elements/OverflowElement.js';
+import { layoutBlockishShape } from '../LayoutBlockish.js';
+import { TextObjectSchema } from '../TextObject.js';
+
+export const CalloutBlockSchema = z.object({
+	type: z.literal('callout'),
+	title: TextObjectSchema.optional(),
+	text: TextObjectSchema,
+	variant: z.enum(['info', 'danger', 'warning', 'success']).optional(),
+	accessory: z.discriminatedUnion('type', [ButtonElementSchema, OverflowElementSchema]).optional(),
+	...layoutBlockishShape,
+});
+
+export type CalloutBlock = z.infer<typeof CalloutBlockSchema>;

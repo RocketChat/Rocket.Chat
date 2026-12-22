@@ -1,13 +1,13 @@
 {
 	"extends": "@rocket.chat/tsconfig/base.json",
 	"compilerOptions": {
+		"module": "nodenext",
+		"moduleResolution": "nodenext",
 		"target": "es2024",
-		"module": "esnext",
 		"lib": ["ES2023"],
 		"declaration": true,
 		"declarationMap": true,
 		"sourceMap": true,
-		"plugins": [{ "transform": "typia/lib/transform" }],
 	},
 	"include": ["./src/**/*.ts"],
 	"exclude": [],

@@ -5,19 +5,18 @@ import { makeFunction } from '@rocket.chat/patch-injection';
  * A copy of a labeled message that carries its label but none of its content, for channels that leave the
  * deployment (push, email) even when the receiver is cleared.
  */
-export const toContentFreeMessage = <T extends Partial<IMessage>>(message: T): T =>
-	({
-		...message,
-		msg: '',
-		md: undefined,
-		attachments: undefined,
-		file: undefined,
-		files: undefined,
-		urls: undefined,
-		blocks: undefined,
-		translations: undefined,
-		content: undefined,
-	}) as T;
+export const toContentFreeMessage = <T extends Partial<IMessage>>(message: T): T => ({
+	...message,
+	msg: '',
+	md: undefined,
+	attachments: undefined,
+	file: undefined,
+	files: undefined,
+	urls: undefined,
+	blocks: undefined,
+	translations: undefined,
+	content: undefined,
+});
 
 /**
  * Settles the confidentiality label a message is stored with, rejecting the message when it may not be sent.

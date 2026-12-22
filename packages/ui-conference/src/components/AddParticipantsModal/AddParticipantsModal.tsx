@@ -7,8 +7,8 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { useConferenceActions, useConferenceSlots, useConferenceViewer } from '../../context/ConferenceContext';
-import { useCallRingPreference } from '../../hooks/useCallDevicesInitialState';
+import { useConferenceActions, useConferenceSlots, useConferenceViewer } from '../../context/ConferenceContext.js';
+import { useCallRingPreference } from '../../hooks/useCallDevicesInitialState.js';
 
 type AddParticipantsModalProps = {
 	onClose: () => void;
@@ -74,7 +74,7 @@ const AddParticipantsModal = ({ onClose }: AddParticipantsModalProps) => {
 			confirmText={t('Add')}
 			confirmDisabled={!users.length || tooMany}
 			confirmLoading={adding}
-			wrapperFunction={(props) => <Box is='form' onSubmit={handleSubmit(handleAdd)} {...props} />}
+			onSubmit={handleSubmit(handleAdd)}
 			onCancel={onClose}
 		>
 			<FieldGroup>
@@ -109,10 +109,12 @@ const AddParticipantsModal = ({ onClose }: AddParticipantsModalProps) => {
 				{/* Under the names, because it is a question about the people just chosen. */}
 				{canRingUsers && (
 					<Field>
-						<FieldRow justifyContent='flex-start'>
-							<CheckBox checked={ring} onChange={toggleRing} />
-							<Box marginInlineStart={8}>
-								<FieldLabel>{t('Ring_people')}</FieldLabel>
+						<FieldRow>
+							<Box display='flex' alignItems='center'>
+								<CheckBox checked={ring} onChange={toggleRing} />
+								<Box marginInlineStart={8}>
+									<FieldLabel>{t('Ring_people')}</FieldLabel>
+								</Box>
 							</Box>
 						</FieldRow>
 					</Field>

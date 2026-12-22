@@ -1,11 +1,34 @@
 import type { IMessage, IRoom, MessageAttachment, IReadReceiptWithUser, MessageUrl, IThreadMainMessage } from '@rocket.chat/core-typings';
 
+import type { PaginatedRequest } from '../helpers/PaginatedRequest';
 import { ajv, ajvQuery } from './Ajv';
 import { paginationQueryProperties } from './pagination';
-import type { PaginatedRequest } from '../helpers/PaginatedRequest';
+
+type ChatSendMessageFields = Partial<
+	Pick<
+		IMessage,
+		| '_id'
+		| 'rid'
+		| 'tmid'
+		| 'tshow'
+		| 'msg'
+		| 'alias'
+		| 'emoji'
+		| 'avatar'
+		| 'attachments'
+		| 'blocks'
+		| 'customFields'
+		| 'location'
+		| 'groupable'
+		| 't'
+		| 'e2e'
+		| 'e2eMentions'
+		| 'content'
+	>
+> & { parseUrls?: boolean; text?: string };
 
 type ChatSendMessage = {
-	message: Partial<IMessage>;
+	message: ChatSendMessageFields;
 	previewUrls?: string[];
 };
 
@@ -57,10 +80,56 @@ const chatSendMessageSchema = {
 					type: 'array',
 					items: {
 						type: 'object',
+						allOf: [
+							{
+								if: { properties: { type: { enum: ['actions', 'context'] } }, required: ['type'] },
+								then: { properties: { elements: { type: 'array', items: { type: 'object' } } }, required: ['elements'] },
+							},
+							{
+								if: { properties: { type: { const: 'section' } }, required: ['type'] },
+								then: { properties: { fields: { type: 'array', items: { type: 'object' } } } },
+							},
+							{
+								if: { properties: { type: { const: 'input' } }, required: ['type'] },
+								then: { properties: { element: { type: 'object' } }, required: ['element'] },
+							},
+						],
 					},
 					nullable: true,
 				},
 				customFields: {
+					type: 'object',
+					nullable: true,
+				},
+				location: {
+					type: 'object',
+					nullable: true,
+				},
+				parseUrls: {
+					type: 'boolean',
+					nullable: true,
+				},
+				text: {
+					type: 'string',
+					nullable: true,
+				},
+				groupable: {
+					type: 'boolean',
+					nullable: true,
+				},
+				t: {
+					type: 'string',
+					nullable: true,
+				},
+				e2e: {
+					type: 'string',
+					nullable: true,
+				},
+				e2eMentions: {
+					type: 'object',
+					nullable: true,
+				},
+				content: {
 					type: 'object',
 					nullable: true,
 				},
@@ -105,6 +174,8 @@ const chatSendMessageSchema = {
 };
 
 export const isChatSendMessageProps = ajv.compile<ChatSendMessage>(chatSendMessageSchema);
+
+export const chatSendMessageFieldNames: readonly string[] = Object.keys(chatSendMessageSchema.properties.message.properties);
 
 type ChatGetMessage = {
 	msgId: IMessage['_id'];
@@ -162,9 +233,11 @@ const ChatGetDiscussionsSchema = {
 		roomId: {
 			type: 'string',
 			minLength: 1,
+			description: 'The room ID.',
 		},
 		text: {
 			type: 'string',
+			description: 'Filter the thread list by search term.',
 		},
 		...paginationQueryProperties,
 	},
@@ -206,20 +279,27 @@ const ChatGetThreadsListSchema = {
 	properties: {
 		rid: {
 			type: 'string',
+			description: 'The room ID.',
 		},
 		type: {
 			type: 'string',
 			enum: ['following', 'unread'],
 			nullable: true,
+			description: `Filter the thread by type. It can either be: 
+- \`unread\`: returns the threads you follow which has unread messages. 
+- \`following\`: returns all the thread you follow.`,
 		},
 		text: {
 			type: 'string',
 			nullable: true,
+			description: 'Filter the thread list by search term.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: ['rid'],
@@ -239,10 +319,13 @@ const ChatSyncThreadsListSchema = {
 		rid: {
 			type: 'string',
 			minLength: 1,
+			description: 'The room ID.',
 		},
 		updatedSince: {
 			type: 'string',
 			format: 'iso-date-time',
+			description:
+				'Date as an ISO string. When you provide the `updatedSince` query parameter, then the `update` and `remove` parameters in the response will contain only those updated and removed since this date and time.',
 		},
 	},
 	required: ['rid', 'updatedSince'],
@@ -348,14 +431,17 @@ const ChatIgnoreUserSchema = {
 		rid: {
 			type: 'string',
 			minLength: 1,
+			description: 'The room ID.',
 		},
 		userId: {
 			type: 'string',
 			minLength: 1,
+			description: 'The user ID.',
 		},
 		ignore: {
 			type: 'string',
 			minLength: 1,
+			description: 'If the user is to be ignored or not, default is true.',
 		},
 	},
 	required: ['rid', 'userId', 'ignore'],
@@ -374,9 +460,11 @@ const ChatSearchSchema = {
 	properties: {
 		roomId: {
 			type: 'string',
+			description: 'The room ID.',
 		},
 		searchText: {
 			type: 'string',
+			description: 'The text to search for in messages.',
 		},
 		...paginationQueryProperties,
 	},
@@ -522,6 +610,7 @@ const ChatGetMessageReadReceiptsSchema = {
 	properties: {
 		messageId: {
 			type: 'string',
+			description: 'The message id',
 		},
 	},
 	required: ['messageId'],
@@ -543,11 +632,14 @@ const GetStarredMessagesSchema = {
 		roomId: {
 			type: 'string',
 			minLength: 1,
+			description: 'The room ID.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: ['roomId'],
@@ -569,11 +661,13 @@ const GetPinnedMessagesSchema = {
 		roomId: {
 			type: 'string',
 			minLength: 1,
+			description: 'The room ID.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 	},
 	required: ['roomId'],
@@ -595,11 +689,14 @@ const GetMentionedMessagesSchema = {
 		roomId: {
 			type: 'string',
 			minLength: 1,
+			description: 'The room ID.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: ['roomId'],
@@ -623,31 +720,41 @@ const ChatSyncMessagesSchema = {
 	properties: {
 		roomId: {
 			type: 'string',
+			description: 'The room ID.',
 		},
 		lastUpdate: {
 			type: 'string',
 			nullable: true,
+			description: 'The date and time after which message updates and deletions should be returned.',
 		},
 		fromTs: {
 			type: 'string',
 			format: 'iso-date-time',
+			description:
+				'The inclusive date and time boundary for the original message timestamp. Only messages originally sent at or after this date are considered. You must use this parameter together with `lastUpdate`.',
 		},
 		count: {
 			type: 'number',
 			nullable: true,
+			description:
+				'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		next: {
 			type: 'string',
 			nullable: true,
+			description: 'The cursor returned in `result.cursor.next` to retrieve the next page. Use either `next` or `previous`.',
 		},
 		previous: {
 			type: 'string',
 			nullable: true,
+			description: 'The cursor returned in `result.cursor.previous` to retrieve the previous page. Use either `next` or `previous`.',
 		},
 		type: {
 			type: 'string',
 			enum: ['UPDATED', 'DELETED'],
 			nullable: true,
+			description:
+				'The message change type to retrieve when using cursor pagination. This parameter is required with `next` or `previous`.',
 		},
 	},
 	required: ['roomId'],
@@ -667,15 +774,20 @@ const ChatSyncThreadMessagesSchema = {
 		tmid: {
 			type: 'string',
 			minLength: 1,
+			description: "Thread's message ID.",
 		},
 		updatedSince: {
 			type: 'string',
 			format: 'iso-date-time',
+			description:
+				'Date as an ISO string. When you provide the `updatedSince` query parameter, the `update` and `remove` parameters in the response will contain only those updated and removed since this date and time.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: ['tmid', 'updatedSince'],
@@ -695,16 +807,21 @@ const ChatGetThreadMessagesSchema = {
 		tmid: {
 			type: 'string',
 			minLength: 1,
+			description: 'The thread message ID.',
 		},
 		aroundId: {
 			type: 'string',
 			minLength: 1,
 			nullable: true,
+			description:
+				"The ID of the thread's main message or one of its replies. The endpoint returns a page of replies surrounding this message. When you provide this parameter, the server calculates the page offset and ignores the requested `offset` value. The message must belong to the thread specified by `tmid`.",
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: ['tmid'],
@@ -724,16 +841,20 @@ const ChatGetDeletedMessagesSchema = {
 		roomId: {
 			type: 'string',
 			minLength: 1,
+			description: 'The room ID.',
 		},
 		since: {
 			type: 'string',
 			minLength: 1,
 			format: 'iso-date-time',
+			description: 'A valid ISO date format from which you want to search the deleted messages.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: ['roomId', 'since'],
@@ -899,9 +1020,11 @@ const ChatGetURLPreviewSchema = {
 	properties: {
 		roomId: {
 			type: 'string',
+			description: 'Enter the room ID where you want to send or update the message.',
 		},
 		url: {
 			type: 'string',
+			description: 'Enter the URL that you want to preview.',
 		},
 	},
 	required: ['roomId', 'url'],
