@@ -19,6 +19,23 @@ const fakeCollection = {
 
 let LocalStore: typeof LocalStoreClass;
 
+async function waitForDir(dir: string, timeoutMs = 1000) {
+  const start = Date.now();
+
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const stat = await fsPromises.stat(dir);
+      if (stat.isDirectory()) return;
+    } catch {
+      // not ready yet
+    }
+
+    await new Promise((r) => setTimeout(r, 10));
+  }
+
+  throw new Error(`Directory ${dir} was not created within ${timeoutMs}ms`);
+}
+
 describe('LocalStore', () => {
 	before(async () => {
 		mock.module('./ufs-store', { exports: { Store: Object } });
@@ -79,6 +96,8 @@ describe('LocalStore', () => {
 		});
 
 		it('writes uploaded files without execute bit (0644)', async () => {
+			await waitForDir(TMP_DIR);
+
 			const writeStream = await store.getWriteStream(fileId, file);
 			await new Promise<void>((resolve, reject) => {
 				writeStream.on('error', reject);
@@ -95,6 +114,8 @@ describe('LocalStore', () => {
 		});
 
 		it('creates the store directory with execute bit for traversal (0744)', async () => {
+			await waitForDir(TMP_DIR);
+
 			const stats = await fsPromises.stat(TMP_DIR);
 			const mode = stats.mode & 0o777;
 
