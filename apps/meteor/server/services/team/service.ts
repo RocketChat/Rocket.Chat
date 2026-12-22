@@ -910,7 +910,6 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 				}
 
 				await removeUserFromRoom(team.roomId, user);
-				await this.removeMember(team._id, userId);
 			}),
 		);
 	}

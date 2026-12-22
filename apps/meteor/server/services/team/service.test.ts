@@ -24,15 +24,13 @@ const Message = {
 
 const Room = { create: sinon.stub() };
 
-const Team = { insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub(), findOneById: sinon.stub() };
+const Team = { insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub() };
 
-const TeamMember = { insertMany: sinon.stub(), deleteByUserIdAndTeamId: sinon.stub() };
+const TeamMember = { insertMany: sinon.stub() };
 
 const checkUsernameAvailability = sinon.stub();
 
 const addUserToRoom = sinon.stub();
-
-const removeUserFromRoom = sinon.stub();
 
 const filterDefaultChannelsForUser = sinon.stub();
 
@@ -86,7 +84,7 @@ describe('Team service', () => {
 		});
 		mock.module('../../lib/rooms/removeUserFromRoom', {
 			exports: {
-				removeUserFromRoom,
+				removeUserFromRoom: sinon.stub(),
 			},
 		});
 		mock.module('../../lib/notifyListener', {
@@ -116,10 +114,6 @@ describe('Team service', () => {
 
 	beforeEach(() => {
 		addUserToRoom.reset();
-		removeUserFromRoom.reset();
-		TeamMember.deleteByUserIdAndTeamId.reset();
-		Team.findOneById.reset();
-		Users.findOneById.reset();
 		Rooms.findDefaultRoomsForTeam.reset();
 		Rooms.findOneById.reset();
 		Rooms.unsetTeamId.reset();
@@ -222,29 +216,6 @@ describe('Team service', () => {
 		expect(filterDefaultChannelsForUser.calledOnce).to.be.true;
 		expect(filterDefaultChannelsForUser.firstCall.args[2]?.refreshUserAttributes).to.not.be.true;
 		expect(filterDefaultChannelsForUser.firstCall.args[2]?.audit).to.equal(false);
-	});
-
-	describe('removeMemberFromTeams', () => {
-		beforeEach(() => {
-			Team.findOneById.withArgs('teamA').resolves({ _id: 'teamA', roomId: 'roomA' });
-			Users.findOneById.resolves({ _id: 'userId', username: 'john' });
-		});
-
-		it('should clear a leftover team membership when the user already left the team main room', async () => {
-			removeUserFromRoom.resolves();
-
-			await service.removeMemberFromTeams('userId', ['teamA']);
-
-			expect(TeamMember.deleteByUserIdAndTeamId.calledWith('userId', 'teamA')).to.be.true;
-		});
-
-		it('should keep the team membership when leaving the team main room is prevented', async () => {
-			removeUserFromRoom.rejects(new Error('error-app-prevented'));
-
-			await expect(service.removeMemberFromTeams('userId', ['teamA'])).to.be.rejectedWith('error-app-prevented');
-
-			expect(TeamMember.deleteByUserIdAndTeamId.called).to.be.false;
-		});
 	});
 
 	describe('unsetTeamIdOfRooms', () => {
