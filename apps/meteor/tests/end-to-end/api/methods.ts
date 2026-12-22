@@ -1,6 +1,7 @@
 import type { Credentials } from '@rocket.chat/api-client';
-import type { IMessage, IOmnichannelRoom, IRoom, IThreadMessage, IUser } from '@rocket.chat/core-typings';
+import type { IIntegration, IMessage, IOmnichannelRoom, IRoom, IThreadMessage, IUser } from '@rocket.chat/core-typings';
 import { Random } from '@rocket.chat/random';
+import type { IntegrationsCreateProps } from '@rocket.chat/rest-typings';
 import { expect } from 'chai';
 import { after, before, describe, it } from 'mocha';
 
@@ -8,6 +9,7 @@ import { retry } from './helpers/retry';
 import { api, credentials, getCredentials, methodCall, methodCallAnon, request } from '../../data/api-data';
 import { sendMessage, sendSimpleMessage } from '../../data/chat.helper';
 import { CI_MAX_ROOMS_PER_GUEST as maxRoomsPerGuest } from '../../data/constants';
+import { createIntegration, removeIntegration } from '../../data/integration.helper';
 import { closeOmnichannelRoom, createAgent, createLivechatRoom, createVisitor, makeAgentAvailable } from '../../data/livechat/rooms';
 import { updatePermission, updateSetting } from '../../data/permissions.helper';
 import { createRoom, deleteRoom } from '../../data/rooms.helper';
@@ -3862,6 +3864,97 @@ describe('Meteor.methods', () => {
 					expect(messageTexts).to.include('Message 4.1 (Reply)');
 					expect(messageTexts).to.include('Message 4.2 (Reply)');
 				});
+		});
+	});
+
+	const integrationUpdateMethods: {
+		method: 'updateIncomingIntegration' | 'updateOutgoingIntegration';
+		permission: string;
+		type: 'incoming' | 'outgoing';
+		integration: IntegrationsCreateProps;
+	}[] = [
+		{
+			method: 'updateIncomingIntegration',
+			permission: 'manage-own-incoming-integrations',
+			type: 'incoming',
+			integration: {
+				type: 'webhook-incoming',
+				name: 'integration-id-test',
+				enabled: true,
+				username: 'rocket.cat',
+				channel: '#general',
+				scriptEnabled: false,
+			},
+		},
+		{
+			method: 'updateOutgoingIntegration',
+			permission: 'manage-own-outgoing-integrations',
+			type: 'outgoing',
+			integration: {
+				type: 'webhook-outgoing',
+				name: 'integration-id-test',
+				enabled: true,
+				event: 'sendMessage',
+				username: 'rocket.cat',
+				channel: '#general',
+				urls: ['http://example.com/hook'],
+				triggerWords: ['!integrationidtest'],
+				token: 'integration-id-test-token',
+				scriptEnabled: false,
+			},
+		},
+	];
+
+	integrationUpdateMethods.forEach(({ method, permission, type, integration }) => {
+		describe(`[@${method}]`, () => {
+			let user: TestUser<IUser>;
+			let userCredentials: Credentials;
+			let adminIntegration: IIntegration;
+			let userIntegration: IIntegration;
+
+			before(async () => {
+				await updatePermission(permission, ['admin', 'user']);
+				user = await createUser({ joinDefaultChannels: true });
+				userCredentials = await login(user.username, password);
+				adminIntegration = await createIntegration({ ...integration, name: `admin-${method}-${Date.now()}` }, credentials);
+				userIntegration = await createIntegration({ ...integration, name: `user-${method}-${Date.now()}` }, userCredentials);
+			});
+
+			after(() =>
+				Promise.all([
+					removeIntegration(adminIntegration._id, type),
+					removeIntegration(userIntegration._id, type),
+					deleteUser(user),
+					updatePermission(permission, ['admin']),
+				]),
+			);
+
+			it("should throw an error if the integration id isn't a string", async () => {
+				const res = await request
+					.post(methodCall(method))
+					.set(userCredentials)
+					.send({
+						message: JSON.stringify({
+							method,
+							params: [{ $in: [adminIntegration._id, userIntegration._id] }, { ...integration, name: 'renamed' }],
+							id: 'id',
+							msg: 'method',
+						}),
+					});
+
+				const parsedResponse = JSON.parse(res.body.message);
+
+				expect(parsedResponse).to.have.property('error');
+				expect(parsedResponse).to.not.have.property('result');
+
+				const { body } = await request
+					.get(api('integrations.get'))
+					.set(credentials)
+					.query({ integrationId: adminIntegration._id })
+					.expect(200);
+
+				expect(body.integration).to.have.property('name', adminIntegration.name);
+			});
 		});
 	});
 });
