@@ -2,6 +2,7 @@ import { after, before, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -14,6 +15,8 @@ const Accounts = {
 	onLoginFailure: sinon.stub(),
 	onLogout: sinon.stub(),
 };
+
+const findOneById = sinon.stub();
 
 const connection = { id: 'connection-id' } as LoginConnection;
 const makeAttempt = (): ILoginAttempt => ({
@@ -30,10 +33,14 @@ describe('meteorBridge', () => {
 	let result: unknown;
 	let rejection: unknown;
 
+	let hooks: typeof import('./hooks');
+
 	before(async () => {
+		mockModel('Users', { findOneById });
 		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts } });
 		mock.module('../../error-handler/reportException', { exports: { reportException: sinon.stub() } });
-		const { loginHooks } = await import('./hooks');
+		hooks = await import('./hooks');
+		const { loginHooks } = hooks;
 		await import('./meteorBridge');
 		loginHooks.validateLoginAttempt(() => result);
 		loginHooks.validateLoginAttempt(() => {
@@ -73,5 +80,34 @@ describe('meteorBridge', () => {
 		rejection = undefined;
 
 		expect(await validate({ ...makeAttempt(), allowed: false, error: new ClientSafeError('error-earlier') })).to.be.false;
+	});
+
+	it('hands onLogin and onLoginFailure callbacks the attempt with its connection', async () => {
+		const onLogin = sinon.stub();
+		const onLoginFailure = sinon.stub();
+		hooks.loginHooks.onLogin(onLogin);
+		hooks.loginHooks.onLoginFailure(onLoginFailure);
+		const [[onLoginAdapter]] = Accounts.onLogin.args;
+		const [[onLoginFailureAdapter]] = Accounts.onLoginFailure.args;
+
+		await onLoginAdapter(makeAttempt());
+		await onLoginFailureAdapter({ ...makeAttempt(), allowed: false });
+
+		expect(onLogin.firstCall.args[0]).to.deep.equal(makeAttempt());
+		expect(onLogin.firstCall.args[0].connection).to.equal(connection);
+		expect(onLoginFailure.firstCall.args[0]).to.deep.equal({ ...makeAttempt(), allowed: false });
+		expect(onLoginFailure.firstCall.args[0].connection).to.equal(connection);
+	});
+
+	it('hands onLogout callbacks the logged-out user without fetching it again', async () => {
+		const onLogout = sinon.stub();
+		hooks.loginHooks.onLogout(onLogout);
+		const [[onLogoutAdapter]] = Accounts.onLogout.args;
+		const user = { _id: 'user-id' } as IUser;
+
+		await onLogoutAdapter({ user, connection });
+
+		expect(findOneById.called).to.be.false;
+		expect(onLogout.calledOnceWithExactly({ user, connection })).to.be.true;
 	});
 });

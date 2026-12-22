@@ -184,4 +184,15 @@ describe('login hooks', () => {
 		expect(first.secondCall.args[0]).to.deep.equal({ user: given, connection });
 		expect(first.thirdCall.args[0]).to.deep.equal({ user: undefined, connection });
 	});
+
+	it('passes user undefined when the fetched user does not exist', async () => {
+		findOneById.resolves(null);
+		const onLogout = sinon.stub();
+		hooks.loginHooks.onLogout(onLogout);
+
+		await hooks.runOnLogout(connection, 'user-id');
+
+		expect(findOneById.calledOnceWithExactly('user-id')).to.be.true;
+		expect(onLogout.calledOnceWithExactly({ user: undefined, connection })).to.be.true;
+	});
 });
