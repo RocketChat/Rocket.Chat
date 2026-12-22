@@ -4,11 +4,11 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
-import RoomMessageFileGroup from './RoomMessageFileGroup';
 import { createFakeUser } from '../../../../tests/mocks/data';
 import { ImageGalleryContext } from '../../../contexts/ImageGalleryContext';
 import { selectedMessageStore } from '../../../views/room/providers/SelectedMessagesProvider';
 import { MessageListContext, messageListContextDefaultValue } from '../list/MessageListContext';
+import RoomMessageFileGroup from './RoomMessageFileGroup';
 
 const fileMessage = (_id: string, attachment: MessageAttachment, overrides: Partial<IMessage> = {}): IMessage => ({
 	_id,
@@ -102,6 +102,12 @@ describe('opening files', () => {
 		await userEvent.click(screen.getByRole('button', { name: 'two.png' }));
 
 		expect(open).toHaveBeenCalledWith('legacy-two');
+	});
+
+	it('should link the title of a document to its file', () => {
+		renderGroup([fileMessage('a', document('one.pdf')), fileMessage('b', document('two.pdf'))]);
+
+		expect(screen.getByRole('link', { name: 'two.pdf' })).toHaveAttribute('href', expect.stringContaining('/file-upload/two.pdf'));
 	});
 });
 

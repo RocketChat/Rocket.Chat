@@ -1,15 +1,16 @@
 import type { FileAttachmentProps } from '@rocket.chat/core-typings';
-import { IconButton, MessageFileListItem, type MessageFileListItemProps } from '@rocket.chat/fuselage';
+import { IconButton, MessageFileListItem, MessageGenericPreviewTitle, type MessageFileListItemProps } from '@rocket.chat/fuselage';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useFormatMemorySize } from '../../../../hooks/useFormatMemorySize';
+import { useIsMessageHighlight } from '../../../../views/room/MessageList/contexts/MessageHighlightContext';
+import { useIsSelecting } from '../../../../views/room/MessageList/contexts/SelectedMessagesContext';
+import { useFileTitleProps } from '../attachments/file/hooks/useFileTitleProps';
 import FileGroupItemToolbarHolder from './FileGroupItemToolbarHolder';
 import { fileGroupItemHighlighted, fileGroupItemScope } from './FileGroupItemToolbarReveal';
 import type { FileGroupItem } from './getFileGroupItems';
 import { useDownloadAttachments } from './hooks/useDownloadAttachments';
-import { useFormatMemorySize } from '../../../../hooks/useFormatMemorySize';
-import { useIsMessageHighlight } from '../../../../views/room/MessageList/contexts/MessageHighlightContext';
-import { useIsSelecting } from '../../../../views/room/MessageList/contexts/SelectedMessagesContext';
 
 const SHEET_FORMATS = ['CSV', 'ODS', 'XLS', 'XLSX'];
 
@@ -34,12 +35,19 @@ const FileGroupDocumentItem = ({ item: { message, attachment } }: FileGroupDocum
 	const formatSize = useFormatMemorySize();
 	const downloadAttachments = useDownloadAttachments();
 	const title = attachment.title ?? '';
+	const titleProps = useFileTitleProps({
+		title,
+		link: attachment.title_link,
+		hasDownload: attachment.title_link_download,
+		size: attachment.size,
+		format: attachment.format,
+	});
 
 	return (
 		<div className={[fileGroupItemScope, highlighted && fileGroupItemHighlighted].filter(Boolean).join(' ')} data-mid={message._id}>
 			<MessageFileListItem
 				{...getDocumentIcon(attachment)}
-				title={title}
+				title={<MessageGenericPreviewTitle {...titleProps}>{title}</MessageGenericPreviewTitle>}
 				subtitle={[attachment.format, attachment.size && formatSize(attachment.size)].filter(Boolean).join(' · ')}
 				actions={
 					attachment.title_link_download && (
