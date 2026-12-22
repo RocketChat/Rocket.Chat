@@ -692,6 +692,35 @@ describe('[Login pipeline]', () => {
 			expect(response).to.not.have.property('result');
 		});
 
+		it('stores a reset token for a known email that resetPassword then accepts', async () => {
+			const user = await createCaseUser();
+			const session = await openAnonymousDdpSession();
+
+			expect(await session.call('forgotPassword', { email: user.email })).to.not.have.property('error');
+
+			const reset = (await findUserInDb(user._id))?.services?.password?.reset;
+			expect(reset).to.include({ email: user.email, reason: 'reset' });
+			await expectMethodOutcome(() => session.call('resetPassword', reset?.token, 'a-new-password'), 'pass', user._id);
+		});
+
+		it('stores a reset token for a known email in another case', async () => {
+			const user = await createCaseUser();
+			const session = await openAnonymousDdpSession();
+
+			expect(await session.call('forgotPassword', { email: user.email.toUpperCase() })).to.not.have.property('error');
+
+			expect((await findUserInDb(user._id))?.services?.password?.reset).to.include({ email: user.email, reason: 'reset' });
+		});
+
+		it('stores no reset token for a known email with surrounding spaces (the trim of D3 changes it)', async () => {
+			const user = await createCaseUser();
+			const session = await openAnonymousDdpSession();
+
+			expect(await session.call('forgotPassword', { email: `  ${user.email}  ` })).to.not.have.property('error');
+
+			expect((await findUserInDb(user._id))?.services?.password).to.not.have.property('reset');
+		});
+
 		it('answers nothing for an unknown email over method.callAnon', async () => {
 			const response = await request.post(methodCallAnon('forgotPassword')).send({
 				message: JSON.stringify({
