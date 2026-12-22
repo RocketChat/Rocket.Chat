@@ -36,6 +36,25 @@ describe('[Modal Component]', () => {
 		expect(screen.getByText('content', { selector: '.rcx-modal__inner *' })).toBeInTheDocument();
 	});
 
+	test('switches between a plain surface and a form without breaking the hooks order', () => {
+		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		const { rerender } = render(
+			<Modal onSubmit={() => undefined}>
+				<ModalFooter>content</ModalFooter>
+			</Modal>,
+		);
+
+		rerender(
+			<Modal>
+				<ModalFooter>content</ModalFooter>
+			</Modal>,
+		);
+
+		expect(screen.queryByText('content', { selector: 'form *' })).not.toBeInTheDocument();
+		expect(consoleError).not.toHaveBeenCalled();
+		consoleError.mockRestore();
+	});
+
 	test('renders the surface as a form that calls onSubmit, with formId', async () => {
 		const user = userEvent.setup();
 		const onSubmit = jest.fn();
