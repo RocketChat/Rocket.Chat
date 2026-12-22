@@ -12,6 +12,7 @@ const isLiveKitLicensed = sinon.stub();
 const createLiveKitAccessToken = sinon.stub();
 const settingsGet = sinon.stub();
 const joinRTCSession = sinon.stub();
+const countByRoomIdAndUserId = sinon.stub();
 
 let getCallConfig: typeof import('./callConfig').getCallConfig;
 
@@ -44,6 +45,7 @@ describe('getCallConfig', () => {
 
 	before(() => {
 		mockModel('VideoConference', { findOneById });
+		mockModel('Subscriptions', { countByRoomIdAndUserId });
 	});
 
 	beforeEach(() => {
@@ -55,7 +57,9 @@ describe('getCallConfig', () => {
 			createLiveKitAccessToken,
 			settingsGet,
 			joinRTCSession,
+			countByRoomIdAndUserId,
 		].forEach((stub) => stub.reset());
+		countByRoomIdAndUserId.resolves(1);
 		findOneById.resolves({ _id: 'call', rid: 'rid', providerName: 'livekit' });
 		canAccessConference.resolves(true);
 		isLiveKitFullyConfigured.returns(true);
@@ -179,6 +183,15 @@ describe('getCallConfig', () => {
 			joinRTCSession.rejects(new Error('federation is off'));
 
 			expect(await getCallConfig('call', user)).to.deep.equal({ error: 'error-videoconf-federation-failed' });
+			expect(createLiveKitAccessToken.called).to.be.false;
+		});
+
+		it('announces nothing and mints nothing for someone not joined to the room, even with access to the conference', async () => {
+			countByRoomIdAndUserId.resolves(0);
+
+			expect(await getCallConfig('call', user)).to.deep.equal({ error: 'error-videoconf-federation-non-member' });
+			expect(countByRoomIdAndUserId.firstCall.args).to.deep.equal(['rid', 'uid']);
+			expect(joinRTCSession.called).to.be.false;
 			expect(createLiveKitAccessToken.called).to.be.false;
 		});
 

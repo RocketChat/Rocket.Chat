@@ -93,7 +93,8 @@ of a federated room.
   and Matrix clients show their own call banner.
 - Only users joined to the room can be in its call: being in it means being in the room's MatrixRTC session, which
   only the room's members can announce themselves in or get tokens from other servers' SFUs for. Starting, joining
-  or declining a call, and adding people to it (`video-conference.add-participants`), refuse anyone who is not
+  or declining a call, adding people to it (`video-conference.add-participants`), and asking for its call
+  configuration, a token for another server's SFU, or to send a hand or reaction, refuse anyone who is not
   (`error-videoconf-federation-non-member`); an add refuses the whole request, and an invitation to the room is not
   enough. A ring from another server rings only this server's users joined to the room. A direct call's other side
   is the DM's other member, and is put on the roster as in any direct call. The call window offers no "Add people" in
@@ -166,7 +167,9 @@ membership, notification and decline types.
   rooms with calls. Rebuilds are queued and coalesced per room. A room's events reach one instance at a time, in
   order, while the federation SDK holds the room's processing lock, so instances do not race each other over them.
 - A membership counts only when its sender is on another server, is joined to the room, is in slot `m.call#ROOM`
-  and has not expired. Each remote row carries every identity the sender may publish as (§4.1 of the protocol).
+  and has not expired. Its expiry is the sender's, but never more than two expiry periods past the event, counted from
+  when it arrived if it claims to be from the future. Each remote row carries every identity the sender may publish as
+  (§4.1 of the protocol).
 - The session's conference is then found or started, and roster entries are joined or left.
 - A live `ring` rings the local users it mentions (or every local member of a DM when it mentions the room),
   through the existing ring path. Only local users joined to the room are rung, since being rung makes them members
@@ -204,6 +207,10 @@ Both refuse an OpenID token this server issued (403 `M_FORBIDDEN`), before anyth
 users get their tokens from `video-conference.callConfig`, never through this endpoint, so such a token can only be
 one handed to another server's token service, presented back here. `/get_token` also refuses a slot other than
 `m.call#ROOM`, the only call this server runs, whether or not the member announced one.
+
+When `Federation_Service_Allow_List` is set, both also refuse a token from a homeserver not on it (403
+`M_FORBIDDEN`), before asking that homeserver about it: its users reach this SFU no more than its requests reach the
+federation API.
 
 OpenID tokens this server issues last an hour, as Synapse's do. They are kept, by their hash only, in the database,
 so whichever instance another server's token service reaches answers userinfo for them. Refusing them here keeps the token service that
