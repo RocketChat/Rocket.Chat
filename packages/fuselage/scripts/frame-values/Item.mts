@@ -259,7 +259,6 @@ const generateItemGroupHeader = () => {
 		color: themed('font-secondary-info'),
 		borderRadius: radius('small'),
 		gap: space('x4'),
-		...fontScale('c2'),
 	});
 
 	const sticky = { position: 'sticky', zIndex: zIndex('overlap'), top: 0 };
@@ -571,6 +570,7 @@ const generateItemGroupTitle = () => {
 		textOverflow: 'ellipsis',
 		color: 'inherit',
 		...inheritedFont,
+		...fontScale('c2'),
 	});
 
 	return [
