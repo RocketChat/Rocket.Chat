@@ -317,7 +317,9 @@ const generateItemMedia = () =>
 	);
 
 const generateItemIcon = () =>
-	[constant('itemIconFrame', viewFrame({ ...slot, ...iconBox })), constant('itemIconHighlighted', highlighted)].join('\n\n');
+	[constant('itemIconFrame', viewFrame({ ...slot, ...iconBox })), constant('itemIconHighlighted', { color: highlighted.color })].join(
+		'\n\n',
+	);
 
 // What a part rendered as a button, as a link or a group title is, reads from the row: the browser gives it its own font
 const inheritedFont = {

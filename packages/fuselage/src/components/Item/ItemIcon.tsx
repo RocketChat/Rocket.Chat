@@ -31,14 +31,12 @@ const itemIconFrame = {
 
 const itemIconHighlighted = {
 	color: 'rcx-font-titles-labels',
-	fontWeight: '500',
 } as const;
 
 // end of generated
 
 const ItemIconFrame = styled(View, {
 	...itemIconFrame,
-	// @ts-expect-error -- its children inherit this font, on the web only
 	variants: { highlighted: { true: itemIconHighlighted, false: {} } },
 });
 
