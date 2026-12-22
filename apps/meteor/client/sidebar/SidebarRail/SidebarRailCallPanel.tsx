@@ -15,7 +15,7 @@ const SidebarRailCallPanel = () => {
 			<FeaturePreviewOn>
 				<SidebarPortal>
 					<Sidepanel role='complementary' aria-label={t('Calls')}>
-						<Box padding={16}>
+						<Box padding={16} display='grid' justifyContent='center'>
 							<InlineMediaCallWidget />
 						</Box>
 					</Sidepanel>
