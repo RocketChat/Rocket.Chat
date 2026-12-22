@@ -29,10 +29,18 @@ The intent stays as it was accepted. Where the two differ, this spec holds:
 - an edit made after a suspension delivers a message posted during it (R44);
 - the lists read last stay in force when the lists cannot be read (R32);
 - a user who has left every XMPP room can be renamed, though they have federated (R20);
-- the log of a suspension does not name who changed the lists (R26);
+- the log of a suspension does not name who changed the lists, which the
+  `settings.changed` audit event does (R26);
+- a user losing or regaining the permission posts no system message in their rooms and is
+  not logged (a Rocket.Chat decision): the user is shown a notice when they save or edit a
+  message while without it (R41);
 - the permission is checked before the lists when a user types or adds a JID (R16);
-- an account on a refused domain, met in a room on an allowed one, can leave a user record
-  and stored messages (R34);
+- an account on a refused domain, met through a room on an allowed one, can leave a user
+  record, stored messages, and a room and subscription when it invites a user (R34);
+- the history a remote room replays after a suspension is stored, what was said there
+  during it included (R25);
+- what an unauthorized user does to a hosted room, such as removing a member or changing
+  the topic, is still sent to its remote occupants (R43);
 - a ping and a presence probe addressed to an unauthorized user are answered as for a
   username nobody holds, not with `service-unavailable` or silence (R11, R33).
 
