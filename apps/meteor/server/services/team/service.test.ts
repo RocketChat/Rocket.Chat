@@ -223,12 +223,15 @@ describe('Team service', () => {
 		Users.findActiveByIds.returns({
 			toArray: () => Promise.resolve([{ _id: 'user-1', username: 'user-1' }]),
 		});
-		Users.findOneById.resolves({ _id: 'inviter' });
+		const inviter = { _id: 'inviter', language: 'pt-BR', roles: ['user'] };
+		Users.findOneById.resolves(inviter);
 		Team.findOneById.resolves({ roomId: 'team-main-room' });
 		canAccessRoom.withArgs(sinon.match({ _id: 'hidden-room' })).resolves(false);
 
 		await service.addMembersToDefaultRooms({ _id: 'inviter', username: 'inviter' }, 'team-id', [{ userId: 'user-1' }]);
 
+		expect(Users.findOneById.calledOnceWithExactly('inviter')).to.be.true;
+		expect(canAccessRoom.firstCall.args[1]).to.equal(inviter);
 		expect(translate.firstCall.args[1].rooms).to.deep.equal(['#room-a']);
 		expect(broadcast.firstCall.args[3].channels).to.deep.equal([{ _id: 'room-a', name: 'room-a', fname: undefined }]);
 	});

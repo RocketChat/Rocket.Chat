@@ -1080,7 +1080,7 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 		user: Pick<IUser, '_id' | 'username'>,
 		rooms: IRoom[],
 	): Promise<void> {
-		const recipient = await Users.findOneById<Pick<IUser, '_id' | 'language'>>(inviter._id, { projection: { language: 1 } });
+		const recipient = await Users.findOneById(inviter._id);
 		if (!recipient) {
 			return;
 		}
