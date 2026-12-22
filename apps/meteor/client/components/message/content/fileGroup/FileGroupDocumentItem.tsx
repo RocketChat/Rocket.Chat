@@ -16,6 +16,7 @@ import { useFormatMemorySize } from '../../../../hooks/useFormatMemorySize';
 import { useIsMessageHighlight } from '../../../../views/room/MessageList/contexts/MessageHighlightContext';
 import { useIsSelecting } from '../../../../views/room/MessageList/contexts/SelectedMessagesContext';
 import { useFileTitleProps } from '../attachments/file/hooks/useFileTitleProps';
+import FileGroupItemStatus from './FileGroupItemStatus';
 import FileGroupItemToolbarHolder from './FileGroupItemToolbarHolder';
 import { fileGroupItemHighlighted, fileGroupItemScope } from './FileGroupItemToolbarReveal';
 import type { FileGroupItem } from './getFileGroupItems';
@@ -77,7 +78,7 @@ const FileGroupDocumentItem = ({ item }: FileGroupDocumentItemProps) => {
 			<MessageFileListItem
 				{...getDocumentIcon(attachment)}
 				title={<MessageGenericPreviewTitle {...titleProps}>{title}</MessageGenericPreviewTitle>}
-				subtitle={[format, size && formatSize(size)].filter(Boolean).join(' · ')}
+				subtitle={[format, size && formatSize(size), attachment.description].filter(Boolean).join(' · ')}
 				actions={
 					attachment.title_link_download && (
 						<IconButton
@@ -89,6 +90,7 @@ const FileGroupDocumentItem = ({ item }: FileGroupDocumentItemProps) => {
 					)
 				}
 			/>
+			<FileGroupItemStatus message={message} />
 			{!selecting && <FileGroupItemToolbarHolder message={message} attachment={attachment} />}
 		</div>
 	);

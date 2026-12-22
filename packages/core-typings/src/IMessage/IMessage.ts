@@ -234,9 +234,9 @@ export const IMessageSchema = z.object({
 		})
 		.optional(),
 	files: z.array(FilePropSchema).optional(),
-	/** Shared by the messages of files sent together, which clients may show as one. Scoped to the room and the sender. */
+	/** On each file sent as part of a media group: the `_id` of the group's main message. */
 	mediaGroupId: z.string().optional(),
-	/** How to show the media group, decided when it is sent: `album` for images only, `files` for any other mix. */
+	/** On the main message of a media group: show its files as an `album` of images, or as a list of `files`. */
 	mediaGroupType: z.enum(['album', 'files']).optional(),
 	get attachments() {
 		return z.array(MessageAttachmentSchema).optional();

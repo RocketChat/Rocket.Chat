@@ -389,13 +389,23 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 		);
 	}
 
+	/** The main message of a media group is not sent when it has no caption, so its first file stands for it on other servers. */
+	private async getEventId(message: IMessage): Promise<string | undefined> {
+		if (message.federation?.eventId || !message.mediaGroupType) {
+			return message.federation?.eventId;
+		}
+
+		const [firstFile] = await Messages.findVisibleFilesByMediaGroupIds([message._id], { limit: 1 }).toArray();
+		return firstFile?.federation?.eventId;
+	}
+
 	private async handleThreadedMessage(message: IMessage, matrixRoomId: string, matrixUserId: string, matrixDomain: string) {
 		if (!message.tmid) {
 			return;
 		}
 
 		const threadRootMessage = await Messages.findOneById(message.tmid);
-		const threadRootEventId = threadRootMessage?.federation?.eventId;
+		const threadRootEventId = threadRootMessage && (await this.getEventId(threadRootMessage));
 
 		if (!threadRootEventId) {
 			throw new Error('Thread root event ID not found');
@@ -567,7 +577,7 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 				throw new Error(`No Matrix room mapping found for room ${message.rid}`);
 			}
 
-			const matrixEventId = message.federation?.eventId;
+			const matrixEventId = await this.getEventId(message);
 			if (!matrixEventId) {
 				throw new Error(`No Matrix event ID mapping found for message ${messageId}`);
 			}
@@ -600,7 +610,7 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 				return;
 			}
 
-			const targetEventId = message.federation?.eventId;
+			const targetEventId = await this.getEventId(message);
 			if (!targetEventId) {
 				this.logger.warn({ msg: 'No federation event ID found for message', messageId });
 				return;

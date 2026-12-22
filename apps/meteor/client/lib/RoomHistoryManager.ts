@@ -51,6 +51,8 @@ export async function upsertMessageBulk({
 	Messages.state.storeMany(processedMsgs);
 }
 
+const isMissingMainMessage = ({ mediaGroupId }: IMessage) => !!mediaGroupId && !Messages.state.has(mediaGroupId);
+
 const defaultLimit = parseInt(getConfig('roomListLimit') ?? '50') || 50;
 
 export type RoomHistoryState = {
@@ -146,7 +148,10 @@ class RoomHistoryManagerClass extends Emitter {
 		this.run(() => this.emit(requestId));
 	}
 
-	public async getMore(rid: IRoom['_id'], { limit = defaultLimit }: { limit?: number } = {}): Promise<void> {
+	public async getMore(
+		rid: IRoom['_id'],
+		{ limit = defaultLimit, completingMediaGroup = false }: { limit?: number; completingMediaGroup?: boolean } = {},
+	): Promise<void> {
 		const room = this.getRoom(rid);
 
 		if (room.hasMore !== true || !canReadHistory()) {
@@ -221,6 +226,11 @@ class RoomHistoryManagerClass extends Emitter {
 			// `count` bounds raw messages, so a whole page can render as nothing and stall the scroll.
 			if (room.hasMore && visibleMessages.length === 0) {
 				return this.getMore(rid);
+			}
+
+			// The page may end between a media group's main message and its files.
+			if (room.hasMore && !completingMediaGroup && messages.some(isMissingMainMessage)) {
+				return this.getMore(rid, { completingMediaGroup: true });
 			}
 
 			this.emit('loaded-messages');

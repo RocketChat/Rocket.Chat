@@ -1,6 +1,5 @@
 import type { FileAttachmentProps, IMessage, IUploadToConfirm } from '@rocket.chat/core-typings';
-import { Random } from '@rocket.chat/random';
-import type { RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
+import type { RoomsMediaConfirmGroupProps, RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import { imperativeModal, GenericModal } from '@rocket.chat/ui-client';
 
 import { t } from '../../../../lib/i18n';
@@ -78,10 +77,8 @@ const getEncryptedContent = async (filesToUpload: readonly EncryptedUpload[], e2
 	});
 };
 
-const createMediaGroup = (uploads: readonly Upload[]): Pick<RoomsMediaConfirmProps, 'mediaGroupId' | 'mediaGroupType'> => ({
-	mediaGroupId: Random.id(),
-	mediaGroupType: uploads.every(({ file }) => isImagePreviewSupported(file.type)) ? 'album' : 'files',
-});
+const getMediaGroupType = (uploads: readonly Upload[]): RoomsMediaConfirmGroupProps['mediaGroupType'] =>
+	uploads.every(({ file }) => isImagePreviewSupported(file.type)) ? 'album' : 'files';
 
 async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 	const { msg, rid, tmid } = message;
@@ -93,18 +90,13 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 		composedMessage: RoomsMediaConfirmProps;
 	})[] = [];
 
-	const validFiles = filesToUpload.filter((file) => !file.error);
+	const validFiles = filesToUpload.filter((file) => !file.error && file.url && file.id);
+	const isGroup = validFiles.length > 1;
+	const isEncrypted = !!e2eRoom && validFiles.some(isEncryptedUpload);
 
 	for (const upload of validFiles) {
-		if (!upload.url || !upload.id) {
-			continue;
-		}
-
-		/**
-		 * The first message will keep the composedMessage,
-		 * subsequent messages will have a empty text
-		 * */
-		const currentMsg = upload === validFiles[0] ? msg : '';
+		// The text of a group goes in its main message.
+		const currentMsg = isGroup ? '' : msg;
 
 		let content;
 		if (!e2eRoom || !isEncryptedUpload(upload)) {
@@ -133,12 +125,37 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 		confirmFilesQueue.push({ _id: upload.id, name: upload.file.name, content: fileContent, composedMessage });
 	}
 
-	const mediaGroup = confirmFilesQueue.length > 1 ? createMediaGroup(validFiles) : undefined;
-
 	try {
 		store.setProcessingUploads(true);
+
+		if (isGroup) {
+			const { files: sentFiles } = await sdk.rest.post(`/v1/rooms.mediaConfirmGroup/${rid}`, {
+				mediaGroupType: getMediaGroupType(validFiles),
+				tmid,
+				...(isEncrypted
+					? { t: 'e2e', msg: '', content: shouldConvertSentMessages ? await e2eRoom.encryptMessageContent({ msg }) : undefined }
+					: { msg }),
+				files: confirmFilesQueue.map(({ _id, composedMessage: { content, fileName, description, fileContent } }) => ({
+					_id,
+					content,
+					fileName,
+					description,
+					fileContent,
+				})),
+			});
+
+			const sentFileIds = new Set(sentFiles.flatMap(({ files = [] }) => files.map(({ _id }) => _id)));
+			confirmFilesQueue.filter(({ _id }) => sentFileIds.has(_id)).forEach(({ _id }) => store.removeUpload(_id));
+
+			const failedCount = confirmFilesQueue.length - sentFiles.length;
+			if (failedCount > 0) {
+				dispatchToastMessage({ type: 'error', message: t('Files_not_sent', { count: failedCount }) });
+			}
+			return true;
+		}
+
 		for (const fileToConfirm of confirmFilesQueue) {
-			await sdk.rest.post(`/v1/rooms.mediaConfirm/${rid}/${fileToConfirm._id}`, { ...fileToConfirm.composedMessage, ...mediaGroup });
+			await sdk.rest.post(`/v1/rooms.mediaConfirm/${rid}/${fileToConfirm._id}`, fileToConfirm.composedMessage);
 			store.removeUpload(fileToConfirm._id);
 		}
 	} catch (error: unknown) {

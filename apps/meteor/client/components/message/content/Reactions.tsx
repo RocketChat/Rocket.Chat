@@ -12,17 +12,15 @@ import { useToggleReactionMutation } from './reactions/useToggleReactionMutation
 
 export type ReactionsProps = {
 	message: IMessage;
-	onToggleReaction?: (reaction: string) => void;
 } & HTMLAttributes<HTMLDivElement>;
 
-const Reactions = ({ message, onToggleReaction, ...props }: ReactionsProps) => {
+const Reactions = ({ message, ...props }: ReactionsProps) => {
 	const { t } = useTranslation();
 	const ref = useRef(null);
 	const hasReacted = useUserHasReacted(message);
 	const openEmojiPicker = useOpenEmojiPicker(message);
 	const { username } = useContext(MessageListContext);
 	const toggleReactionMutation = useToggleReactionMutation();
-	const toggleReaction = onToggleReaction ?? ((reaction: string) => toggleReactionMutation.mutate({ mid: message._id, reaction }));
 	const { toolbarProps } = useToolbar(props, ref);
 	const buttonProps = useButtonPattern(openEmojiPicker);
 
@@ -37,7 +35,7 @@ const Reactions = ({ message, onToggleReaction, ...props }: ReactionsProps) => {
 						name={name}
 						names={reactions.usernames.filter((user) => user !== username).map((username) => `@${username}`)}
 						messageId={message._id}
-						onClick={() => toggleReaction(name)}
+						onClick={() => toggleReactionMutation.mutate({ mid: message._id, reaction: name })}
 					/>
 				))}
 			<MessageReactionAction title={t('Add_Reaction')} {...buttonProps} />

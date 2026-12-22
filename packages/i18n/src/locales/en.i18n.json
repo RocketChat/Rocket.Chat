@@ -3180,6 +3180,10 @@
     "one": "{{count}} file",
     "other": "{{count}} files"
   },
+  "Files_not_sent": {
+    "one": "{{count}} file could not be sent",
+    "other": "{{count}} files could not be sent"
+  },
   "Files_from_user": {
     "one": "{{count}} file from {{name}}",
     "other": "{{count}} files from {{name}}"
@@ -7594,6 +7598,10 @@
   "User_uploaded_a_file_on_channel": "<strong>{{username}}</strong> uploaded a file on <strong>{{channel}}</strong>",
   "User_uploaded_a_file_to_you": "<strong>{{username}}</strong> sent you a file",
   "User_uploaded_file": "Uploaded a file",
+  "User_uploaded_files": {
+    "one": "Uploaded {{count}} file",
+    "other": "Uploaded {{count}} files"
+  },
   "User_uploaded_files_on_channel": "<strong>{{username}}</strong> uploaded {{count}} files on <strong>{{channel}}</strong>",
   "User_uploaded_files_to_you": "<strong>{{username}}</strong> sent you {{count}} files",
   "User_uploaded_image": "Uploaded an image",

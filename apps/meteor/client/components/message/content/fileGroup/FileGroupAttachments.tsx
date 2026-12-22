@@ -12,15 +12,23 @@ import Load from '../attachments/structure/image/Load';
 import CollapsibleContent from '../collapsible/CollapsibleContent';
 import FileGroupDocumentItem from './FileGroupDocumentItem';
 import FileGroupFileRow from './FileGroupFileRow';
+import FileGroupItemStatus from './FileGroupItemStatus';
 import FileGroupMediaTile from './FileGroupMediaTile';
+import { getFileGroupId } from './getFileGroupId';
 import { FILE_ROW_LIMIT, getFileGroupItems } from './getFileGroupItems';
 import { useDownloadAttachments } from './hooks/useDownloadAttachments';
+import { useRevealHighlightedItem } from './hooks/useRevealHighlightedItem';
 
 const itemKey = ({ message, attachmentIndex }: { message: IMessage; attachmentIndex: number }) => `${message._id}-${attachmentIndex}`;
 
-const FileGroupAttachments = ({ messages }: { messages: IMessage[] }) => {
+export type FileGroupAttachmentsProps = {
+	/** The main message of the group. */
+	message: IMessage;
+	files: IMessage[];
+};
+
+const FileGroupAttachments = ({ message: { _id: groupId, u: sender, mediaGroupType }, files }: FileGroupAttachmentsProps) => {
 	const { t } = useTranslation();
-	const [{ _id: groupId, u: sender, mediaGroupType }] = messages;
 	const senderName = useUserDisplayName(sender);
 	const normalize = useMessageListNormalizer();
 	const downloadAttachments = useDownloadAttachments();
@@ -30,23 +38,31 @@ const FileGroupAttachments = ({ messages }: { messages: IMessage[] }) => {
 	const { images, players, documents } = useMemo(
 		() =>
 			getFileGroupItems(
-				messages.map((message) => normalize(message)),
+				files.map((file) => normalize(file)),
 				mediaGroupType,
 			),
-		[messages, normalize, mediaGroupType],
+		[files, normalize, mediaGroupType],
 	);
 	const all = [...images, ...players, ...documents];
 	const count = all.length;
 
 	const [collapsed, toggleCollapsed] = useCollapse(
 		all.some(({ attachment }) => attachment.collapsed),
-		`${groupId}-file-group`,
+		getFileGroupId(groupId),
 	);
 	const [folded, toggleFolded] = useCollapse(true, `${groupId}-file-group-folded`);
 
 	const hiddenDocuments = folded ? Math.max(documents.length - FILE_ROW_LIMIT, 0) : 0;
 	const visibleDocuments = documents.slice(0, documents.length - hiddenDocuments);
 	const downloadable = all.map(({ attachment }) => attachment).filter((attachment) => attachment.title_link_download);
+
+	useRevealHighlightedItem({
+		images,
+		hiddenDocuments: documents.slice(visibleDocuments.length),
+		collapsed,
+		toggleCollapsed,
+		toggleFolded,
+	});
 
 	return (
 		<Stack
@@ -55,7 +71,7 @@ const FileGroupAttachments = ({ messages }: { messages: IMessage[] }) => {
 			gap='x4'
 			role='group'
 			aria-label={t('Files_from_user', { count, name: senderName })}
-			id={`${groupId}-file-group`}
+			id={getFileGroupId(groupId)}
 		>
 			{!collapsed && (
 				<>
@@ -71,6 +87,9 @@ const FileGroupAttachments = ({ messages }: { messages: IMessage[] }) => {
 							))}
 						</MessageMediaMosaic>
 					)}
+					{images.map((item) => (
+						<FileGroupItemStatus key={itemKey(item)} message={item.message} name={item.attachment.title} />
+					))}
 					{players.map((item) => (
 						<FileGroupFileRow key={itemKey(item)} item={item} />
 					))}

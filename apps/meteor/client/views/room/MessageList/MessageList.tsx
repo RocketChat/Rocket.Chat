@@ -91,11 +91,7 @@ export const MessageList = function MessageList({
 	const firstUnreadMessageId = useFirstUnreadMessageId();
 	const subscription = useRoomSubscription();
 	const messageGroupingPeriod = useSetting('Message_GroupingPeriod', 300);
-	const ignoredUserIds = subscription?.ignored;
-	const groupedMessages = useMemo(
-		() => groupFileMessages(messages, { firstUnreadMessageId, ignoredUserIds }),
-		[messages, firstUnreadMessageId, ignoredUserIds],
-	);
+	const groupedMessages = useMemo(() => groupFileMessages(messages), [messages]);
 	const messageIndexById = useMemo(() => getMessageIndexById(groupedMessages), [groupedMessages]);
 	const shift = usePrependShift(groupedMessages[0]?.message._id, messageIndexById);
 
@@ -330,9 +326,9 @@ export const MessageList = function MessageList({
 							)}
 						</>
 					) : null}
-					{groupedMessages.map(({ message, previous, group }, index) => {
+					{groupedMessages.map(({ message, previous, files }, index) => {
 						const sequential = isMessageSequential(message, previous, messageGroupingPeriod);
-						const showUnreadDivider = firstUnreadMessageId === message._id;
+						const showUnreadDivider = !!firstUnreadMessageId && messageIndexById.get(firstUnreadMessageId) === index;
 						const system = MessageTypes.isSystemMessage(message);
 						const visible = !isThreadMessage(message) && !system;
 
@@ -344,7 +340,7 @@ export const MessageList = function MessageList({
 							<Fragment key={message._id}>
 								<MessageListItem
 									message={message}
-									fileGroup={group.length > 1 ? group : undefined}
+									files={message.mediaGroupType ? files : undefined}
 									newDay={isMessageNewDay(message, previous)}
 									showUnreadDivider={showUnreadDivider}
 									showUserAvatar={showUserAvatar}

@@ -6,9 +6,11 @@ import { axe } from 'jest-axe';
 
 import { createFakeUser } from '../../../../tests/mocks/data';
 import { ImageGalleryContext } from '../../../contexts/ImageGalleryContext';
+import { Messages } from '../../../stores';
+import MessageHighlightContext from '../../../views/room/MessageList/contexts/MessageHighlightContext';
 import { selectedMessageStore } from '../../../views/room/providers/SelectedMessagesProvider';
 import { MessageListContext, messageListContextDefaultValue } from '../list/MessageListContext';
-import RoomMessageFileGroup from './RoomMessageFileGroup';
+import RoomMessage from './RoomMessage';
 
 const fileMessage = (_id: string, attachment: MessageAttachment, overrides: Partial<IMessage> = {}): IMessage => ({
 	_id,
@@ -18,11 +20,34 @@ const fileMessage = (_id: string, attachment: MessageAttachment, overrides: Part
 	_updatedAt: new Date('2026-01-10T10:00:00.000Z'),
 	u: { _id: 'userId', username: 'alice', name: 'Alice' },
 	urls: [],
-	mediaGroupId: 'group',
-	mediaGroupType: 'album',
+	mediaGroupId: 'main',
 	attachments: [attachment],
 	...overrides,
 });
+
+const mainMessage = (overrides: Partial<IMessage> = {}): IMessage => ({
+	_id: 'main',
+	rid: 'roomId',
+	msg: '',
+	ts: new Date('2026-01-10T10:00:00.000Z'),
+	_updatedAt: new Date('2026-01-10T10:00:00.000Z'),
+	u: { _id: 'userId', username: 'alice', name: 'Alice' },
+	urls: [],
+	mediaGroupType: 'album',
+	...overrides,
+});
+
+const row = (files: IMessage[] | undefined, overrides?: Partial<IMessage>) => (
+	<RoomMessage
+		message={mainMessage(overrides)}
+		files={files}
+		showUserAvatar
+		sequential={false}
+		unread={false}
+		mention={false}
+		all={false}
+	/>
+);
 
 const image = (name: string): MessageAttachment => ({
 	type: 'file',
@@ -43,20 +68,16 @@ const document = (name: string): MessageAttachment => ({
 	size: 100,
 });
 
-const renderGroup = (messages: IMessage[]) =>
-	render(<RoomMessageFileGroup messages={messages} showUserAvatar sequential={false} unread={false} />, {
+const renderGroup = (files: IMessage[] | undefined, overrides?: Partial<IMessage>) =>
+	render(row(files, overrides), {
 		wrapper: mockAppRoot().build(),
 	});
 
 it('should show the files of the group in one message with one header', () => {
-	renderGroup([
-		fileMessage('a', image('one.png'), {
-			msg: 'screenshots',
-			md: [{ type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'screenshots' }] }],
-		}),
-		fileMessage('b', image('two.png')),
-		fileMessage('c', document('report.pdf')),
-	]);
+	renderGroup([fileMessage('a', image('one.png')), fileMessage('b', image('two.png')), fileMessage('c', document('report.pdf'))], {
+		msg: 'screenshots',
+		md: [{ type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'screenshots' }] }],
+	});
 
 	expect(screen.getAllByRole('listitem', { name: /./ })).toHaveLength(1);
 	expect(screen.getByText('screenshots')).toBeInTheDocument();
@@ -70,8 +91,8 @@ it('should show the files of the group in one message with one header', () => {
 describe('opening files', () => {
 	const open = jest.fn();
 
-	const renderWithGallery = (messages: IMessage[]) =>
-		render(<RoomMessageFileGroup messages={messages} showUserAvatar sequential={false} unread={false} />, {
+	const renderWithGallery = (files: IMessage[], overrides?: Partial<IMessage>) =>
+		render(row(files, overrides), {
 			wrapper: mockAppRoot()
 				.wrap((children) => (
 					<ImageGalleryContext.Provider value={{ imageId: '', isOpen: false, onClose: () => undefined, open }}>
@@ -107,10 +128,7 @@ describe('opening files', () => {
 	});
 
 	it('should list the images of a group of files and open them in the gallery', async () => {
-		renderWithGallery([
-			fileMessage('a', image('one.png'), { mediaGroupType: 'files' }),
-			fileMessage('b', document('two.pdf'), { mediaGroupType: 'files' }),
-		]);
+		renderWithGallery([fileMessage('a', image('one.png')), fileMessage('b', document('two.pdf'))], { mediaGroupType: 'files' });
 
 		expect(screen.queryByRole('group', { name: 'Images_count' })).not.toBeInTheDocument();
 
@@ -123,12 +141,12 @@ describe('opening files', () => {
 		'should select the group instead of opening an image of type %s while selecting',
 		async (mediaGroupType) => {
 			selectedMessageStore.setIsSelecting(true);
-			renderWithGallery([fileMessage('a', image('one.png'), { mediaGroupType }), fileMessage('b', image('two.png'), { mediaGroupType })]);
+			renderWithGallery([fileMessage('a', image('one.png')), fileMessage('b', image('two.png'))], { mediaGroupType });
 
 			await userEvent.click(screen.getByRole(mediaGroupType === 'album' ? 'button' : 'link', { name: 'one.png' }));
 
 			expect(open).not.toHaveBeenCalled();
-			expect(selectedMessageStore.getSelectedMessages()).toEqual(['a', 'b']);
+			expect(selectedMessageStore.getSelectedMessages()).toEqual(['main', 'a', 'b']);
 			selectedMessageStore.reset();
 		},
 	);
@@ -147,12 +165,7 @@ it('should have no accessibility violations', async () => {
 		fileMessage('c', document('report.pdf')),
 	];
 	// a message is a row of the message list
-	const { container } = render(
-		<div role='list'>
-			<RoomMessageFileGroup messages={messages} showUserAvatar sequential={false} unread={false} />
-		</div>,
-		{ wrapper: mockAppRoot().build() },
-	);
+	const { container } = render(<div role='list'>{row(messages)}</div>, { wrapper: mockAppRoot().build() });
 
 	expect(await axe(container)).toHaveNoViolations();
 });
@@ -187,8 +200,12 @@ it('should hide the files when the group is collapsed', async () => {
 describe('reactions', () => {
 	const react = jest.fn();
 
-	const renderWithReactions = (messages: IMessage[]) =>
-		render(<RoomMessageFileGroup messages={messages} showUserAvatar sequential={false} unread={false} />, {
+	beforeEach(() => {
+		react.mockClear();
+	});
+
+	const renderWithReactions = (files: IMessage[], overrides?: Partial<IMessage>) =>
+		render(row(files, overrides), {
 			wrapper: mockAppRoot()
 				.withUser(createFakeUser({ username: 'bob' }))
 				.withEndpoint('POST', '/v1/chat.react', react)
@@ -200,46 +217,82 @@ describe('reactions', () => {
 				.build(),
 		});
 
-	beforeEach(() => {
-		react.mockClear();
+	it('should react to the main message from the reactions of the group', async () => {
+		renderWithReactions([fileMessage('a', image('one.png'))], { reactions: { ':tada:': { usernames: ['carol'] } } });
+
+		await userEvent.click(screen.getByRole('button', { name: 'React_with__reaction__' }));
+
+		await waitFor(() => expect(react).toHaveBeenCalledWith({ messageId: 'main', reaction: ':tada:' }));
 	});
 
-	it('should show the reactions of every file together, counting each user once', () => {
-		renderWithReactions([
-			fileMessage('a', image('one.png'), { reactions: { ':smile:': { usernames: ['bob'] } } }),
-			fileMessage('b', image('two.png'), { reactions: { ':smile:': { usernames: ['bob', 'carol'] }, ':tada:': { usernames: ['carol'] } } }),
-		]);
-
-		const [smile, tada] = screen.getAllByRole('button', { name: 'React_with__reaction__' });
-
-		expect(within(smile).getByText('2')).toBeInTheDocument();
-		expect(within(tada).getByText('1')).toBeInTheDocument();
-	});
-
-	it('should add a reaction to the first file of the group', async () => {
+	it('should show the reactions of one file apart, and react to that file', async () => {
 		renderWithReactions([
 			fileMessage('a', image('one.png')),
 			fileMessage('b', image('two.png'), { reactions: { ':tada:': { usernames: ['carol'] } } }),
 		]);
 
-		await userEvent.click(screen.getByRole('button', { name: 'React_with__reaction__' }));
+		const status = screen.getByRole('group', { name: 'two.png' });
+		await userEvent.click(within(status).getByRole('button', { name: 'React_with__reaction__' }));
 
-		await waitFor(() => expect(react).toHaveBeenCalledTimes(1));
-		expect(react).toHaveBeenCalledWith({ messageId: 'a', reaction: ':tada:' });
+		await waitFor(() => expect(react).toHaveBeenCalledWith({ messageId: 'b', reaction: ':tada:' }));
+	});
+});
+
+describe('a link to one file', () => {
+	const open = jest.fn();
+
+	const highlight = (_id: string, files: IMessage[]) =>
+		render(row(files), {
+			wrapper: mockAppRoot()
+				.wrap((children) => (
+					<ImageGalleryContext.Provider value={{ imageId: '', isOpen: false, onClose: () => undefined, open }}>
+						<MessageHighlightContext.Provider value={{ highlightMessageId: _id }}>{children}</MessageHighlightContext.Provider>
+					</ImageGalleryContext.Provider>
+				))
+				.build(),
+		});
+
+	beforeEach(() => {
+		open.mockClear();
 	});
 
-	it('should remove a reaction from every file the user reacted to', async () => {
-		renderWithReactions([
-			fileMessage('a', image('one.png')),
-			fileMessage('b', image('two.png'), { reactions: { ':tada:': { usernames: ['bob'] } } }),
-			fileMessage('c', image('three.png'), { reactions: { ':tada:': { usernames: ['bob', 'carol'] } } }),
-		]);
+	it('should unfold the list when the file is hidden in it', () => {
+		highlight(
+			'5',
+			['1', '2', '3', '4', '5'].map((n) => fileMessage(n, document(`${n}.pdf`))),
+		);
 
-		await userEvent.click(screen.getByRole('button', { name: 'React_with__reaction__' }));
+		expect(screen.getByText('5.pdf')).toBeInTheDocument();
+	});
 
-		await waitFor(() => expect(react).toHaveBeenCalledTimes(2));
-		expect(react).toHaveBeenCalledWith({ messageId: 'b', reaction: ':tada:' });
-		expect(react).toHaveBeenCalledWith({ messageId: 'c', reaction: ':tada:' });
+	it('should open the gallery on an image past the last tile, and not on one that is shown', () => {
+		const files = ['1', '2', '3', '4', '5', '6', '7'].map((n) => fileMessage(n, image(`${n}.png`)));
+
+		highlight('2', files);
+		expect(open).not.toHaveBeenCalled();
+
+		highlight('7', files);
+		expect(open).toHaveBeenCalledWith('file-7.png');
+	});
+});
+
+describe('listed without its files', () => {
+	afterEach(() => {
+		Messages.state.replaceAll([]);
+	});
+
+	it('should show the files that are loaded', () => {
+		Messages.state.replaceAll([fileMessage('b', image('two.png')), fileMessage('x', image('other.png'), { mediaGroupId: 'another' })]);
+		renderGroup(undefined);
+
+		expect(screen.getByRole('button', { name: 'two.png' })).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'other.png' })).not.toBeInTheDocument();
+	});
+
+	it('should tell that there are files when none is loaded', () => {
+		renderGroup(undefined);
+
+		expect(screen.getByText('Message_with_attachment')).toBeInTheDocument();
 	});
 });
 
@@ -258,7 +311,7 @@ describe('selecting messages', () => {
 
 		await userEvent.click(screen.getByRole('listitem', { name: /./ }));
 
-		expect(selectedMessageStore.getSelectedMessages()).toEqual(['a', 'b']);
+		expect(selectedMessageStore.getSelectedMessages()).toEqual(['main', 'a', 'b']);
 
 		await userEvent.click(screen.getByRole('listitem', { name: /./ }));
 
@@ -272,12 +325,12 @@ describe('selecting messages', () => {
 
 		await userEvent.click(screen.getByRole('listitem', { name: /./ }));
 
-		expect(selectedMessageStore.getSelectedMessages().sort()).toEqual(['a', 'b']);
+		expect(selectedMessageStore.getSelectedMessages().sort()).toEqual(['a', 'b', 'main']);
 	});
 
 	it('should offer every message of the group to select all', () => {
 		renderGroup(messages);
 
-		expect([...selectedMessageStore.availableMessages].sort()).toEqual(['a', 'b']);
+		expect([...selectedMessageStore.availableMessages].sort()).toEqual(['a', 'b', 'main']);
 	});
 });

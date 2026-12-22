@@ -888,8 +888,11 @@ export type RoomsMediaConfirmProps = {
 	content?: IE2EEMessage['content'];
 	fileName?: string;
 	fileContent?: IE2EEMessage['content'];
-	mediaGroupId?: string;
-	mediaGroupType?: IMessage['mediaGroupType'];
+};
+
+export type RoomsMediaConfirmGroupProps = Pick<RoomsMediaConfirmProps, 'msg' | 'tmid' | 't' | 'content'> & {
+	mediaGroupType: NonNullable<IMessage['mediaGroupType']>;
+	files: (Pick<RoomsMediaConfirmProps, 'description' | 'content' | 'fileName' | 'fileContent'> & { _id: IUpload['_id'] })[];
 };
 
 export type RoomsEndpoints = {
@@ -968,6 +971,13 @@ export type RoomsEndpoints = {
 
 	'/v1/rooms.media/:rid': {
 		POST: (params: { file: File }) => { file: { _id: string; url?: string } };
+	};
+
+	'/v1/rooms.mediaConfirmGroup/:rid': {
+		POST: (params: RoomsMediaConfirmGroupProps) => {
+			message: IMessage;
+			files: IMessage[];
+		};
 	};
 
 	'/v1/rooms.mediaConfirm/:rid/:fileId': {

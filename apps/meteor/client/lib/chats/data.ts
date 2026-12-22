@@ -100,6 +100,8 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 				record.rid === rid &&
 				(tmid ? record.tmid === tmid : !record.tmid) &&
 				record.u._id === uid &&
+				// the text of a media group is in its main message
+				!record.mediaGroupId &&
 				record._hidden !== true &&
 				record.ts.getTime() < (message?.ts.getTime() ?? Date.now()),
 			(a, b) => b.ts.getTime() - a.ts.getTime(),
@@ -138,6 +140,8 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 				record.rid === rid &&
 				(tmid ? record.tmid === tmid : !record.tmid) &&
 				record.u._id === uid &&
+				// the text of a media group is in its main message
+				!record.mediaGroupId &&
 				record._hidden !== true &&
 				record.ts.getTime() > message.ts.getTime(),
 			(a, b) => a.ts.getTime() - b.ts.getTime(),

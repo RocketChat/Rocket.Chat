@@ -31,7 +31,7 @@ const FileGroupMediaTile = ({ item }: FileGroupMediaTileProps) => {
 	return (
 		<MessageMediaTile
 			src={getURL(attachment.image_url)}
-			alt={attachment.image_alt || attachment.title || ''}
+			alt={attachment.image_alt || attachment.description || attachment.title || ''}
 			className={highlighted ? fileGroupItemHighlighted : undefined}
 			data-mid={message._id}
 			onPress={openImage}

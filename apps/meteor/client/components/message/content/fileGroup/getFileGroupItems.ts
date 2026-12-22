@@ -18,6 +18,8 @@ export type FileGroupItems = {
 
 export const FILE_ROW_LIMIT = 3;
 
+export const getImageId = ({ message, attachment }: FileGroupItem): string | undefined => attachment.fileId ?? message.files?.[0]?._id;
+
 const kindOf = (attachment: FileAttachmentProps, type: IMessage['mediaGroupType']): keyof FileGroupItems => {
 	if (type === 'album' && isFileImageAttachment(attachment)) {
 		return 'images';

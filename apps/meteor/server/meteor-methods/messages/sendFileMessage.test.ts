@@ -122,19 +122,19 @@ describe('sendFileMessage', () => {
 			expect(executeSendMessage.calledOnce).to.equal(true);
 		});
 
-		it('should store the media group the file was sent in', async () => {
-			await sendFileMessage('user123', { roomId: 'room123', file, msgData: { mediaGroupId: 'group123', mediaGroupType: 'album' } });
+		it('should store the media group the file was sent in, without notifying about the file', async () => {
+			await sendFileMessage('user123', { roomId: 'room123', file, mediaGroupId: 'main123' });
 
-			expect(executeSendMessage.firstCall.args[1]).to.include({ mediaGroupId: 'group123', mediaGroupType: 'album' });
+			expect(executeSendMessage.firstCall.args[1]).to.include({ mediaGroupId: 'main123', groupable: true });
+			expect(executeSendMessage.firstCall.args[2].options).to.include({ skipNotifications: true, skipUnread: true });
 		});
 
 		[
 			{ u: { _id: 'other' } },
 			{ msg: {} },
 			{ groupable: 'yes' },
-			{ mediaGroupId: '' },
-			{ mediaGroupType: 'other' },
-			{ mediaGroupId: 'a'.repeat(65) },
+			{ mediaGroupId: 'main123' },
+			{ mediaGroupType: 'album' },
 			{ content: { algorithm: 'a' } },
 			{ content: null },
 		].forEach((msgData) => {

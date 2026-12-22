@@ -8,6 +8,7 @@ import { isTruthy } from '@rocket.chat/tools';
 import { settings } from '../../../settings';
 import { canAccessRoomAsync, roomAccessAttributes } from '../../authorization';
 import { hasPermissionAsync } from '../../authorization/hasPermission';
+import { includeMediaGroupAttachments } from '../../messages/includeMediaGroupAttachments';
 import { isTheLastMessage } from '../../messages/isTheLastMessage';
 import { notifyOnRoomChangedById, notifyOnMessageChange } from '../../notifyListener';
 import { getUserAvatarURL } from '../../utils/getUserAvatarURL';
@@ -86,8 +87,9 @@ export async function pinMessage(message: IMessage, userId: string, pinnedAt?: D
 
 	const attachments: MessageAttachment[] = [];
 
-	if (Array.isArray(originalMessage.attachments)) {
-		originalMessage.attachments.forEach((attachment) => {
+	const [{ attachments: pinnedAttachments }] = await includeMediaGroupAttachments([originalMessage]);
+	if (Array.isArray(pinnedAttachments)) {
+		pinnedAttachments.forEach((attachment) => {
 			if (!isQuoteAttachment(attachment) || shouldAdd(attachments, attachment)) {
 				attachments.push(attachment);
 			}

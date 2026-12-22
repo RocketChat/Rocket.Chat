@@ -1,6 +1,6 @@
 import { AppEvents, Apps } from '@rocket.chat/apps';
 import { Message } from '@rocket.chat/core-services';
-import type { IMessage, IRoom } from '@rocket.chat/core-typings';
+import type { FileProp, IMessage, IRoom } from '@rocket.chat/core-typings';
 import { Messages } from '@rocket.chat/models';
 import { isAbsoluteURL, isRecord } from '@rocket.chat/tools';
 
@@ -17,6 +17,10 @@ export type SendMessageOptions = {
 	upsert?: boolean;
 	previewUrls?: string[];
 	skipNotifications?: boolean;
+	/** Leaves the unread counters alone, for a message that another one already accounts for. */
+	skipUnread?: boolean;
+	/** The files about to follow the main message of a media group, which its notification tells about. */
+	mediaGroupFiles?: FileProp[];
 };
 
 // TODO: most of the types here are wrong, but I don't want to change them now

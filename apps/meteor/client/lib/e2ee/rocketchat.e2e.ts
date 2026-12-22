@@ -17,6 +17,7 @@ import { absoluteUrl } from '../absoluteUrl';
 import * as banners from '../banners';
 import type { LegacyBannerPayload } from '../banners';
 import { baseURI } from '../baseURI';
+import { includeLoadedMediaGroupAttachments } from '../chats/includeLoadedMediaGroupAttachments';
 import { getSearchIndexBackend } from '../e2eeSearch/desktopSearchIndexBackend';
 import { roomMessageDeletes } from '../e2eeSearch/roomMessageDeletes';
 import { applyDeleteMessageBulkToSearchIndex } from '../e2eeSearch/searchIndexDeletes';
@@ -942,7 +943,7 @@ class E2E extends Emitter {
 				message.attachments = message.attachments || [];
 				const useRealName = settings.peek('UI_Use_Real_Name');
 				const quoteAttachment = createQuoteAttachment(
-					decryptedQuoteMessage,
+					includeLoadedMediaGroupAttachments(decryptedQuoteMessage),
 					url,
 					useRealName,
 					getUserAvatarURL(decryptedQuoteMessage.u.username || '') as string,

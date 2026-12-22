@@ -1,76 +1,58 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import { isDiscussionMessage, isEditedMessage, isFileAttachment, isThreadMainMessage } from '@rocket.chat/core-typings';
+import { isDiscussionMessage, isFileAttachment, isThreadMainMessage } from '@rocket.chat/core-typings';
 import { MessageTypes } from '@rocket.chat/message-types';
 
-import { isMessageNewDay } from './isMessageNewDay';
-
-export type GroupedMessage = {
-	/** The message shown in the list: it carries the divider, the header and the identity of its file group, if any. */
-	message: IMessage;
-	/** The message rendered right before it. */
-	previous: IMessage | undefined;
-	/** `message` and the files grouped under it, in order. More than one means a file group. */
-	group: IMessage[];
+export type GroupedMessage<TMessage extends IMessage = IMessage> = {
+	/** The message shown in the list. */
+	message: TMessage;
+	/** The message shown right before it. */
+	previous: TMessage | undefined;
+	/** The files sent with `message`, shown as part of it, in the order sent. */
+	files: TMessage[];
 };
 
-export type GroupFileMessagesOptions = {
-	/** A file group never spans the unread divider. */
-	firstUnreadMessageId?: IMessage['_id'];
-	ignoredUserIds?: string[];
-};
-
-/** A file with a description is shown on its own, since a group has no place for that text. */
-export const isGroupableFileMessage = (message: IMessage): boolean => {
-	if (MessageTypes.isSystemMessage(message) || message.tmid || message.private || message.temp || message.e2e === 'pending') {
+/** A file with a text, a thread or a discussion of its own is shown on its own, since a group has no place for those. */
+const isGroupableFileMessage = (message: IMessage): boolean => {
+	if (MessageTypes.isSystemMessage(message) || message.msg || message.e2e === 'pending') {
 		return false;
 	}
 
-	if (isThreadMainMessage(message) || isDiscussionMessage(message) || message.pinned || isEditedMessage(message)) {
+	if (isThreadMainMessage(message) || isDiscussionMessage(message)) {
 		return false;
 	}
 
-	if (message.blocks?.length || message.location || message.actionLinks?.length || message.urls?.length) {
-		return false;
-	}
-
-	const attachments = message.attachments ?? [];
-
-	return (
-		(message.files?.length ?? 0) > 0 &&
-		attachments.length > 0 &&
-		attachments.every((attachment) => isFileAttachment(attachment) && !attachment.description)
-	);
+	return !!message.attachments?.length && message.attachments.every((attachment) => isFileAttachment(attachment));
 };
 
-export const continuesFileGroup = (
-	current: IMessage,
-	previous: IMessage,
-	{ firstUnreadMessageId, ignoredUserIds }: GroupFileMessagesOptions,
-): boolean =>
-	!!current.mediaGroupId &&
-	current.mediaGroupId === previous.mediaGroupId &&
-	isGroupableFileMessage(current) &&
-	isGroupableFileMessage(previous) &&
-	!current.msg &&
-	current._id !== firstUnreadMessageId &&
-	current.u._id === previous.u._id &&
-	current.alias === previous.alias &&
-	!ignoredUserIds?.includes(current.u._id) &&
-	!isMessageNewDay(current, previous);
+const isMainMessage = (message: IMessage): boolean => !!message.mediaGroupType && !MessageTypes.isSystemMessage(message);
 
-export const groupFileMessages = (messages: IMessage[], options: GroupFileMessagesOptions = {}): GroupedMessage[] =>
-	messages.reduce<GroupedMessage[]>((groupedMessages, message, index) => {
-		const previous = messages[index - 1];
-		const last = groupedMessages.at(-1);
+/** Shows the files of each media group with its main message. A file whose main message is not listed is shown on its own. */
+export const groupFileMessages = <TMessage extends IMessage>(messages: TMessage[]): GroupedMessage<TMessage>[] => {
+	const mainMessages = new Map(messages.filter(isMainMessage).map((message) => [message._id, message]));
 
-		if (last && previous && continuesFileGroup(message, previous, options)) {
-			last.group.push(message);
-			return groupedMessages;
+	const getMainMessage = (message: TMessage): TMessage | undefined => {
+		const mainMessage = message.mediaGroupId ? mainMessages.get(message.mediaGroupId) : undefined;
+		return mainMessage?.u._id === message.u._id && isGroupableFileMessage(message) ? mainMessage : undefined;
+	};
+
+	const filesByMainMessageId = new Map<IMessage['_id'], TMessage[]>();
+	const listed: TMessage[] = [];
+
+	for (const message of messages) {
+		const mainMessage = getMainMessage(message);
+		if (!mainMessage) {
+			listed.push(message);
+			continue;
 		}
+		filesByMainMessageId.set(mainMessage._id, [...(filesByMainMessageId.get(mainMessage._id) ?? []), message]);
+	}
 
-		groupedMessages.push({ message, previous, group: [message] });
-		return groupedMessages;
-	}, []);
+	return listed.map((message, index) => ({
+		message,
+		previous: listed[index - 1],
+		files: filesByMainMessageId.get(message._id) ?? [],
+	}));
+};
 
 export const getMessageIndexById = (groupedMessages: GroupedMessage[]): Map<IMessage['_id'], number> =>
-	new Map(groupedMessages.flatMap(({ group }, index) => group.map((message) => [message._id, index] as const)));
+	new Map(groupedMessages.flatMap(({ message, files }, index) => [message, ...files].map(({ _id }) => [_id, index] as const)));
