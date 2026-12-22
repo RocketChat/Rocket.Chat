@@ -1042,6 +1042,7 @@ export class AppListenerManager {
 						view,
 						room: data.room,
 						isCleared,
+						triggerId,
 						user,
 					})
 					.catch(handleError(method));
