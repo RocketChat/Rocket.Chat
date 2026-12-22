@@ -11,7 +11,7 @@ export const EmailConfirmationForm = ({ email, onBackToLogin }: { email?: string
 	const { t } = useTranslation();
 	const emailErrorId = useId();
 
-	const isEmail = validateEmail(email ?? '');
+	const initialEmail = email?.trim() ?? '';
 
 	const {
 		register,
@@ -21,7 +21,7 @@ export const EmailConfirmationForm = ({ email, onBackToLogin }: { email?: string
 		email: string;
 	}>({
 		defaultValues: {
-			email: isEmail ? email : '',
+			email: validateEmail(initialEmail) ? initialEmail : '',
 		},
 	});
 
@@ -47,6 +47,7 @@ export const EmailConfirmationForm = ({ email, onBackToLogin }: { email?: string
 						<FieldRow>
 							<TextInput
 								{...register('email', {
+									setValueAs: (value: string) => value.trim(),
 									required: t('registration.component.form.requiredField'),
 									validate: (value) => validateEmail(value, { style: 'rfc' }) || t('registration.component.form.invalidEmail'),
 								})}

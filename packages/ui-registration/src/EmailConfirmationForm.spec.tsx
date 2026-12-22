@@ -21,8 +21,8 @@ const submitEmail = async (email: string) => {
 	return { input, sendConfirmation };
 };
 
-it('shows a required field error for an empty email without sending a request', async () => {
-	const { input, sendConfirmation } = await submitEmail('');
+it.each(['', '   '])('shows a required field error for blank email input %j without sending a request', async (email) => {
+	const { input, sendConfirmation } = await submitEmail(email);
 
 	expect(await screen.findByText('registration.component.form.requiredField')).toBeInTheDocument();
 	expect(input).toHaveAttribute('aria-invalid', 'true');
@@ -46,4 +46,12 @@ it.each(['test@example.com', "o'brien@example.com"])('requests a confirmation em
 	expect(input).not.toHaveAttribute('aria-describedby');
 	expect(sendConfirmation).toHaveBeenCalledTimes(1);
 	expect(sendConfirmation).toHaveBeenCalledWith({ email });
+});
+
+it('trims surrounding whitespace before validating and submitting the email', async () => {
+	const { sendConfirmation } = await submitEmail('  test@example.com  ');
+
+	expect(await screen.findByText('registration.page.emailVerification.sent')).toBeInTheDocument();
+	expect(sendConfirmation).toHaveBeenCalledTimes(1);
+	expect(sendConfirmation).toHaveBeenCalledWith({ email: 'test@example.com' });
 });
