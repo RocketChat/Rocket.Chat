@@ -25,11 +25,14 @@ export type UiKitCoreAppBlockActionPayload = Pick<
 		  }
 		| undefined;
 	room: IRoom['_id'] | undefined;
+	/** The thread the interaction came from, when it came from one. */
+	tmid?: IMessage['_id'];
 };
 
 export type UiKitCoreAppViewClosedPayload = Pick<UiKit.ViewClosedUserInteraction, 'type' | 'triggerId'> & {
 	appId: string;
 	user: IUser | undefined;
+	room?: IRoom['_id'];
 	payload: {
 		view: UiKit.View & {
 			viewId?: string;
@@ -43,6 +46,7 @@ export type UiKitCoreAppViewClosedPayload = Pick<UiKit.ViewClosedUserInteraction
 export type UiKitCoreAppViewSubmitPayload = Pick<UiKit.ViewSubmitUserInteraction, 'type' | 'actionId' | 'triggerId' | 'payload'> & {
 	appId: string;
 	user: IUser | undefined;
+	room?: IRoom['_id'];
 };
 
 export interface IUiKitCoreApp {

@@ -191,6 +191,12 @@ describe('AppUIKitInteractionApi routeHandler', () => {
 					expect(response.send.calledOnceWithExactly(composerInsert)).to.equal(true);
 				});
 
+				it('reaches the core app with the room and, for a block action, the thread', async () => {
+					await post();
+
+					sinon.assert.calledOnceWithMatch(coreApp[name], { room: 'room-id', ...(name === 'blockAction' && { tmid: 'thread-id' }) });
+				});
+
 				it('is dropped when it is not allowed', async () => {
 					isComposerInteractionAllowed.resolves(false);
 

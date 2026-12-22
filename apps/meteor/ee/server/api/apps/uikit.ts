@@ -148,6 +148,7 @@ router.post('/:id', async (req: UiKitUserInteractionRequest, res, next) => {
 					user,
 					visitor,
 					room,
+					tmid: thread?.tmid,
 				});
 
 				if (!(await isComposerInteractionAllowed(result, { appId, userId: user?._id, rid: room, mid: message, thread }))) {
@@ -172,6 +173,7 @@ router.post('/:id', async (req: UiKitUserInteractionRequest, res, next) => {
 					triggerId,
 					payload,
 					user,
+					room,
 				});
 
 				if (!(await isComposerInteractionAllowed(result, { appId, userId: user?._id, rid: room }))) {
@@ -198,6 +200,7 @@ router.post('/:id', async (req: UiKitUserInteractionRequest, res, next) => {
 					triggerId,
 					type,
 					user,
+					room,
 					payload: {
 						view,
 						isCleared,
