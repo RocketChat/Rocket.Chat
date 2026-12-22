@@ -2,13 +2,15 @@ import { createHash, randomBytes } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 
 import type { IUser } from '@rocket.chat/core-typings';
+import bcrypt from 'bcrypt';
 import { expect } from 'chai';
+import speakeasy from 'speakeasy';
 
 import { api, getCredentials, methodCall, methodCallAnon, request } from '../../data/api-data';
 import { withDatabase } from '../../data/database.helper';
 import type { MethodResult } from '../../data/ddp.helper';
 import { closeDdpSessions, closesWithin, openAnonymousDdpSession, openDdpSession } from '../../data/ddp.helper';
-import { updateSetting } from '../../data/permissions.helper';
+import { getSettingValueById, updateSetting } from '../../data/permissions.helper';
 import { retry } from '../../data/retry';
 import { password } from '../../data/user';
 import { createUser, deleteUser } from '../../data/users.helper';
@@ -36,6 +38,10 @@ const unauthorized = { code: 401, rows: 1 } as const;
 const internalError = { code: 500, rows: 0 } as const;
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('base64');
+
+const sha256Hex = (value: string) => createHash('sha256').update(value).digest('hex');
+
+const dayMs = 86_400_000;
 
 const loginCases: LoginCase[] = [
 	{
@@ -215,6 +221,12 @@ const createCaseUser = async ({ password: userPassword = password, active = true
 		],
 	});
 	return { _id: user._id, username: user.username, email: `${user.username}@rocket.chat`, password: userPassword, token, expiredToken };
+};
+
+const enableTotp = async (user: CaseUser) => {
+	const { base32 } = speakeasy.generateSecret();
+	await setOnUserInDb(user._id, { 'services.totp': { enabled: true, secret: base32, hashedBackup: [] } });
+	return base32;
 };
 
 const waitForSessionRecord = (userId: string, sessionId: string) =>
@@ -654,6 +666,409 @@ describe('[Login pipeline]', () => {
 			await request.post(api('logout')).set({ 'X-Auth-Token': user.token, 'X-User-Id': user._id }).expect(200);
 
 			expect(await closesWithin(session, 5000)).to.equal(true);
+		});
+	});
+
+	describe('second factor on login', () => {
+		it('lets a TOTP user log in with a password and no code', async () => {
+			const user = await createCaseUser();
+			await enableTotp(user);
+			const session = await openAnonymousDdpSession();
+
+			await expectMethodOutcome(() => session.call('login', { user: { username: user.username }, password }), 'pass', user._id);
+		});
+
+		it('lets a TOTP user log in through the totp handler with a valid code', async () => {
+			const user = await createCaseUser();
+			const secret = await enableTotp(user);
+			const session = await openAnonymousDdpSession();
+
+			await expectMethodOutcome(
+				() =>
+					session.call('login', {
+						totp: { login: { user: { username: user.username }, password }, code: speakeasy.totp({ secret, encoding: 'base32' }) },
+					}),
+				'pass',
+				user._id,
+			);
+		});
+
+		it('lets a TOTP user log in through the totp handler with a wrong code', async () => {
+			const user = await createCaseUser();
+			await enableTotp(user);
+			const session = await openAnonymousDdpSession();
+
+			await expectMethodOutcome(
+				() => session.call('login', { totp: { login: { user: { username: user.username }, password }, code: '000000' } }),
+				'pass',
+				user._id,
+			);
+		});
+
+		it('fails through the totp handler with the wrong password', async () => {
+			const user = await createCaseUser();
+			await enableTotp(user);
+			const session = await openAnonymousDdpSession();
+
+			await expectMethodOutcome(
+				() => session.call('login', { totp: { login: { user: { username: user.username }, password: 'wrong' }, code: '000000' } }),
+				unauthorized,
+				user._id,
+			);
+		});
+
+		it('lets an email 2FA user log in with a password and no code', async () => {
+			const user = await createCaseUser();
+			await setOnUserInDb(user._id, { 'services.email2fa': { enabled: true, changedAt: new Date() }, 'emails.0.verified': true });
+			const session = await openAnonymousDdpSession();
+
+			await expectMethodOutcome(() => session.call('login', { user: { username: user.username }, password }), 'pass', user._id);
+		});
+	});
+
+	describe('second factor on a REST call that requires it', () => {
+		const newPassword = '1Tsn3wP@ssw0rd1234.!';
+		let totpEnabled: unknown;
+
+		before(async () => {
+			totpEnabled = await getSettingValueById('Accounts_TwoFactorAuthentication_By_TOTP_Enabled');
+			await updateSetting('Accounts_TwoFactorAuthentication_By_TOTP_Enabled', true);
+		});
+
+		after(() => updateSetting('Accounts_TwoFactorAuthentication_By_TOTP_Enabled', totpEnabled as boolean));
+
+		const rememberedTokenOf = async (user: CaseUser) =>
+			(await findUserInDb(user._id))?.services?.resume?.loginTokens?.find(({ hashedToken }) => hashedToken === hashToken(user.token));
+
+		it('answers totp-required without a code', async () => {
+			const user = await createCaseUser();
+
+			const response = await request
+				.post(api('users.updateOwnBasicInfo'))
+				.set({ 'X-Auth-Token': user.token, 'X-User-Id': user._id })
+				.send({ data: { newPassword } });
+
+			expect(response.status).to.equal(400);
+			expect(response.body).to.have.property('errorType', 'totp-required');
+		});
+
+		it('answers totp-invalid with the wrong password as the code', async () => {
+			const user = await createCaseUser();
+
+			const response = await request
+				.post(api('users.updateOwnBasicInfo'))
+				.set({ 'X-Auth-Token': user.token, 'X-User-Id': user._id })
+				.send({ data: { newPassword, currentPassword: sha256Hex('wrong') } });
+
+			expect(response.status).to.equal(400);
+			expect(response.body).to.have.property('errorType', 'totp-invalid');
+		});
+
+		it('passes with the password as the code and remembers it on the request token', async () => {
+			const user = await createCaseUser();
+
+			const response = await request
+				.post(api('users.updateOwnBasicInfo'))
+				.set({ 'X-Auth-Token': user.token, 'X-User-Id': user._id })
+				.send({ data: { newPassword, currentPassword: sha256Hex(password) } });
+
+			expect(response.status).to.equal(200);
+			expect(await rememberedTokenOf(user)).to.have.property('twoFactorAuthorizedUntil');
+		});
+
+		it('passes with a TOTP code in the headers and remembers it on the request token', async () => {
+			const user = await createCaseUser();
+			const secret = await enableTotp(user);
+
+			const response = await request
+				.post(api('users.updateOwnBasicInfo'))
+				.set({
+					'X-Auth-Token': user.token,
+					'X-User-Id': user._id,
+					'X-2fa-code': speakeasy.totp({ secret, encoding: 'base32' }),
+					'X-2fa-method': 'totp',
+				})
+				.send({ data: { newPassword } });
+
+			expect(response.status).to.equal(200);
+			expect(await rememberedTokenOf(user)).to.have.property('twoFactorAuthorizedUntil');
+		});
+
+		it('passes with an email code in the headers', async () => {
+			const user = await createCaseUser();
+			await setOnUserInDb(user._id, {
+				'services.email2fa': { enabled: true, changedAt: new Date() },
+				'emails.0.verified': true,
+				'services.emailCode': { code: await bcrypt.hash('123456', 10), expire: new Date(Date.now() + 3_600_000), attempts: 0 },
+			});
+
+			const response = await request
+				.post(api('users.updateOwnBasicInfo'))
+				.set({ 'X-Auth-Token': user.token, 'X-User-Id': user._id, 'X-2fa-code': '123456', 'X-2fa-method': 'email' })
+				.send({ data: { newPassword } });
+
+			expect(response.status).to.equal(200);
+		});
+	});
+
+	describe('resume token storage', () => {
+		it('upgrades a legacy unhashed token to its hashed copy', async () => {
+			const user = await createCaseUser();
+			const token = randomBytes(32).toString('hex');
+			await setOnUserInDb(user._id, { 'services.resume.loginTokens': [{ token, when: new Date() }] });
+			const session = await openAnonymousDdpSession();
+
+			await expectMethodOutcome(() => session.call('login', { resume: token }), 'pass', user._id);
+
+			const tokens = (await findUserInDb(user._id))?.services?.resume?.loginTokens;
+			expect(tokens).to.have.lengthOf(1);
+			expect(tokens?.[0]).to.have.all.keys('hashedToken', 'when');
+			expect(tokens?.[0]).to.have.property('hashedToken', hashToken(token));
+		});
+
+		for (const [kind, toWhen] of [
+			['a Date', (ms: number) => new Date(ms)],
+			['a number', (ms: number) => ms],
+		] as const) {
+			it(`fails with an expired token whose when is ${kind}`, async () => {
+				const user = await createCaseUser();
+				const token = randomBytes(32).toString('hex');
+				await setOnUserInDb(user._id, { 'services.resume.loginTokens': [{ hashedToken: hashToken(token), when: toWhen(0) }] });
+				const session = await openAnonymousDdpSession();
+
+				await expectMethodOutcome(() => session.call('login', { resume: token }), unauthorized, user._id);
+			});
+
+			it(`derives tokenExpires from a valid token whose when is ${kind}`, async () => {
+				const user = await createCaseUser();
+				const token = randomBytes(32).toString('hex');
+				const when = Date.now() - dayMs;
+				await setOnUserInDb(user._id, { 'services.resume.loginTokens': [{ hashedToken: hashToken(token), when: toWhen(when) }] });
+				const session = await openAnonymousDdpSession();
+
+				const { result } = await expectMethodOutcome(() => session.call('login', { resume: token }), 'pass', user._id);
+
+				expect(result).to.have.deep.property('tokenExpires', {
+					$date: when + Number(await getSettingValueById('Accounts_LoginExpiration')) * dayMs,
+				});
+			});
+		}
+
+		it('getNewToken keeps the when of the current token', async () => {
+			const user = await createCaseUser();
+			const when = new Date(Date.now() - dayMs);
+			await setOnUserInDb(user._id, { 'services.resume.loginTokens': [{ hashedToken: hashToken(user.token), when }] });
+			const session = await openDdpSession(user.token);
+
+			const { result } = await session.call('getNewToken');
+
+			expect(result).to.have.deep.property('tokenExpires', {
+				$date: when.getTime() + Number(await getSettingValueById('Accounts_LoginExpiration')) * dayMs,
+			});
+			const tokens = (await findUserInDb(user._id))?.services?.resume?.loginTokens;
+			expect(tokens?.find(({ hashedToken }) => hashedToken === hashToken((result as { token: string }).token))).to.have.deep.property(
+				'when',
+				when,
+			);
+		});
+	});
+
+	describe('password hash cost', () => {
+		it('logs in with a cost-12 hash and rewrites it at cost 10', async () => {
+			const user = await createCaseUser();
+			await setOnUserInDb(user._id, { 'services.password.bcrypt': await bcrypt.hash(sha256Hex(password), 12) });
+			const session = await openAnonymousDdpSession();
+
+			await expectMethodOutcome(() => session.call('login', { user: { username: user.username }, password }), 'pass', user._id);
+
+			await retry(
+				'the hash is rewritten after the login answers',
+				async () => {
+					const hash = (await findUserInDb(user._id))?.services?.password?.bcrypt ?? '';
+					expect(bcrypt.getRounds(hash)).to.equal(10);
+					expect(await bcrypt.compare(sha256Hex(password), hash)).to.equal(true);
+				},
+				{ retries: 20, delayMs: 250 },
+			);
+		});
+	});
+
+	describe('login-token and iframe handlers', () => {
+		it('logs in with a stored login token and unsets it', async () => {
+			const user = await createCaseUser();
+			const loginToken = randomBytes(16).toString('hex');
+			await setOnUserInDb(user._id, { 'services.loginToken': { token: loginToken } });
+			const session = await openAnonymousDdpSession();
+
+			await expectMethodOutcome(() => session.call('login', { loginToken }), 'pass', user._id);
+			expect((await findUserInDb(user._id))?.services).to.not.have.property('loginToken');
+		});
+
+		it('fails with an unknown login token', async () => {
+			const session = await openAnonymousDdpSession();
+
+			await expectMethodOutcome(() => session.call('login', { loginToken: randomBytes(16).toString('hex') }), unauthorized, '');
+		});
+
+		it('fails with a login token that is not a string', async () => {
+			const session = await openAnonymousDdpSession();
+
+			await expectMethodOutcome(() => session.call('login', { loginToken: 1 }), invalid, '');
+		});
+
+		it('logs in with a stored iframe token', async () => {
+			const user = await createCaseUser();
+			const token = randomBytes(16).toString('hex');
+			await setOnUserInDb(user._id, { 'services.iframe': { token } });
+			const session = await openAnonymousDdpSession();
+
+			await expectMethodOutcome(() => session.call('login', { iframe: true, token }), 'pass', user._id);
+		});
+
+		it('fails with an unknown iframe token', async () => {
+			const session = await openAnonymousDdpSession();
+
+			await expectMethodOutcome(() => session.call('login', { iframe: true, token: randomBytes(16).toString('hex') }), unauthorized, '');
+		});
+
+		it('fails with an iframe token that is not a string', async () => {
+			const session = await openAnonymousDdpSession();
+
+			await expectMethodOutcome(() => session.call('login', { iframe: true, token: 1 }), invalid, '');
+		});
+	});
+
+	describe('login and logout hooks', () => {
+		it('records a successful login event', async () => {
+			const user = await createCaseUser();
+			const session = await openAnonymousDdpSession();
+
+			await session.call('login', { user: { username: user.username }, password });
+
+			await retry(
+				'the login event is written after the login answers',
+				async () => {
+					expect(
+						await withDatabase((db) => db.collection('rocketchat_server_events').countDocuments({ 't': 'login', 'u._id': user._id })),
+					).to.equal(1);
+				},
+				{ retries: 20, delayMs: 250 },
+			);
+		});
+
+		it('trims the login tokens of a user at the limit', async () => {
+			const user = await createCaseUser();
+			await setOnUserInDb(user._id, {
+				'services.resume.loginTokens': Array.from({ length: 50 }, (_, index) => ({
+					hashedToken: hashToken(randomBytes(32).toString('hex')),
+					when: new Date(Date.now() - (50 - index) * 60_000),
+				})),
+			});
+			const session = await openAnonymousDdpSession();
+
+			await expectMethodOutcome(() => session.call('login', { user: { username: user.username }, password }), 'pass', user._id);
+
+			expect(await loginTokensOf(user._id)).to.have.lengthOf(50);
+		});
+
+		it('sets the user online on login and offline on logout', async () => {
+			const user = await createCaseUser();
+			const session = await openDdpSession(user.token);
+			await waitForSessionRecord(user._id, session.id);
+
+			await retry(
+				'presence marks the user online',
+				async () => {
+					expect(await findUserInDb(user._id)).to.have.property('status', 'online');
+				},
+				{ retries: 20, delayMs: 250 },
+			);
+
+			await session.call('logout');
+
+			await retry(
+				'presence marks the user offline',
+				async () => {
+					expect(await findUserInDb(user._id)).to.have.property('status', 'offline');
+				},
+				{ retries: 20, delayMs: 250 },
+			);
+		});
+
+		it('records logoutAt on the session after logout', async () => {
+			const user = await createCaseUser();
+			const session = await openDdpSession(user.token);
+			await waitForSessionRecord(user._id, session.id);
+
+			await session.call('logout');
+
+			await retry(
+				'the SAU monitor closes the session',
+				async () => {
+					expect(
+						await withDatabase((db) => db.collection('rocketchat_sessions').findOne({ userId: user._id, sessionId: session.id })),
+					).to.have.property('logoutAt');
+				},
+				{ retries: 20, delayMs: 250 },
+			);
+		});
+
+		it('makes a system-modified livechat agent available on login and not available on logout', async () => {
+			const agent = await createUser({ roles: ['user', 'livechat-agent'] });
+			createdUsers.push(agent);
+			const token = randomBytes(32).toString('hex');
+			await setOnUserInDb(agent._id, {
+				'statusLivechat': 'not-available',
+				'livechatStatusSystemModified': true,
+				'services.resume.loginTokens': [{ hashedToken: hashToken(token), when: new Date() }],
+			});
+			const session = await openDdpSession(token);
+			await waitForSessionRecord(agent._id, session.id);
+
+			await retry(
+				'the business hour manager marks the agent available',
+				async () => {
+					expect(await findUserInDb(agent._id)).to.have.property('statusLivechat', 'available');
+				},
+				{ retries: 20, delayMs: 250 },
+			);
+
+			await session.call('logout');
+
+			await retry(
+				'the omnichannel logout hook marks the agent not available',
+				async () => {
+					expect(await findUserInDb(agent._id)).to.have.property('statusLivechat', 'not-available');
+				},
+				{ retries: 20, delayMs: 250 },
+			);
+		});
+	});
+
+	describe('transport limits', () => {
+		it('refuses the sixth login on one DDP connection within 10 seconds', async () => {
+			const user = await createCaseUser();
+			const session = await openAnonymousDdpSession();
+
+			for (let attempt = 0; attempt < 5; attempt++) {
+				expect(await session.call('login', { resume: user.token })).to.not.have.property('error');
+			}
+
+			expect(await session.call('login', { resume: user.token })).to.have.property('error');
+		});
+
+		it('logs in over an authenticated method.call', async () => {
+			const user = await createCaseUser();
+
+			const response = await request
+				.post(methodCall('login'))
+				.set({ 'X-Auth-Token': user.token, 'X-User-Id': user._id })
+				.send({
+					message: JSON.stringify({ msg: 'method', id: '1', method: 'login', params: [{ user: { username: user.username }, password }] }),
+				});
+
+			expect(response.status).to.equal(200);
+			expect(JSON.parse(response.body.message).result).to.have.property('id', user._id);
 		});
 	});
 });
