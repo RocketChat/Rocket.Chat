@@ -3,12 +3,12 @@ import { MessageMediaTile } from '@rocket.chat/fuselage';
 import { useMediaUrl } from '@rocket.chat/ui-contexts';
 import { memo, useContext, useState } from 'react';
 
-import FileGroupItemToolbarLoader from './FileGroupItemToolbarLoader';
-import { fileGroupItemHighlighted } from './FileGroupItemToolbarReveal';
-import type { FileGroupItem } from './getFileGroupItems';
 import { ImageGalleryContext } from '../../../../contexts/ImageGalleryContext';
 import { useIsMessageHighlight } from '../../../../views/room/MessageList/contexts/MessageHighlightContext';
 import { useIsSelecting } from '../../../../views/room/MessageList/contexts/SelectedMessagesContext';
+import FileGroupItemToolbarLoader from './FileGroupItemToolbarLoader';
+import { fileGroupItemHighlighted } from './FileGroupItemToolbarReveal';
+import type { FileGroupItem } from './getFileGroupItems';
 
 export type FileGroupMediaTileProps = {
 	item: FileGroupItem;
@@ -23,6 +23,8 @@ const FileGroupMediaTile = ({ item: { message, attachment } }: FileGroupMediaTil
 	const [toolbarEnabled, setToolbarEnabled] = useState(false);
 	const enableToolbar = () => setToolbarEnabled(true);
 
+	const imageId = attachment.fileId ?? message.files?.[0]?._id;
+
 	if (!isFileImageAttachment(attachment)) {
 		return null;
 	}
@@ -33,7 +35,7 @@ const FileGroupMediaTile = ({ item: { message, attachment } }: FileGroupMediaTil
 			alt={attachment.image_alt || attachment.title || ''}
 			className={highlighted ? fileGroupItemHighlighted : undefined}
 			data-mid={message._id}
-			onPress={() => attachment.fileId && open(attachment.fileId)}
+			onPress={() => imageId && open(imageId)}
 			onPointerEnter={enableToolbar}
 			onFocus={enableToolbar}
 			toolbar={!selecting && <FileGroupItemToolbarLoader message={message} attachment={attachment} enabled={toolbarEnabled} />}

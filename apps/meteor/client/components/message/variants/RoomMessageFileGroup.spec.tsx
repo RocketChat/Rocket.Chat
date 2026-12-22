@@ -65,19 +65,44 @@ it('should show the files of the group in one message with one header', () => {
 	expect(screen.getByText('report.pdf')).toBeInTheDocument();
 });
 
-it('should open the image gallery on the image pressed', async () => {
+describe('opening files', () => {
 	const open = jest.fn();
-	render(<RoomMessageFileGroup messages={[fileMessage('a', image('one.png')), fileMessage('b', image('two.png'))]} showUserAvatar sequential={false} unread={false} />, {
-		wrapper: mockAppRoot()
-			.wrap((children) => (
-				<ImageGalleryContext.Provider value={{ imageId: '', isOpen: false, onClose: () => undefined, open }}>{children}</ImageGalleryContext.Provider>
-			))
-			.build(),
+
+	const renderWithGallery = (messages: IMessage[]) =>
+		render(<RoomMessageFileGroup messages={messages} showUserAvatar sequential={false} unread={false} />, {
+			wrapper: mockAppRoot()
+				.wrap((children) => (
+					<ImageGalleryContext.Provider value={{ imageId: '', isOpen: false, onClose: () => undefined, open }}>
+						{children}
+					</ImageGalleryContext.Provider>
+				))
+				.build(),
+		});
+
+	beforeEach(() => {
+		open.mockClear();
 	});
 
-	await userEvent.click(screen.getByRole('button', { name: 'two.png' }));
+	it('should open the image gallery on the image pressed', async () => {
+		renderWithGallery([fileMessage('a', image('one.png')), fileMessage('b', image('two.png'))]);
 
-	expect(open).toHaveBeenCalledWith('file-two.png');
+		await userEvent.click(screen.getByRole('button', { name: 'two.png' }));
+
+		expect(open).toHaveBeenCalledWith('file-two.png');
+	});
+
+	it('should open the image gallery on images sent before attachments stored their file id', async () => {
+		renderWithGallery([
+			fileMessage('a', image('one.png')),
+			fileMessage('b', { ...image('two.png'), fileId: undefined } as MessageAttachment, {
+				files: [{ _id: 'legacy-two', name: 'two.png', type: 'image/png', size: 10, format: 'png' }],
+			}),
+		]);
+
+		await userEvent.click(screen.getByRole('button', { name: 'two.png' }));
+
+		expect(open).toHaveBeenCalledWith('legacy-two');
+	});
 });
 
 it('should have no accessibility violations', async () => {
