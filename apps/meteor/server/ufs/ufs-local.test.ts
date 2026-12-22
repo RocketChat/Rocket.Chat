@@ -23,20 +23,20 @@ let storeDir: string;
 let LocalStore: typeof LocalStoreClass;
 
 async function waitForDir(dir: string, timeoutMs = 1000) {
-  const start = Date.now();
+	const start = Date.now();
 
-  while (Date.now() - start < timeoutMs) {
-    try {
-      const stat = await fsPromises.stat(dir);
-      if (stat.isDirectory()) return;
-    } catch {
-      // not ready yet
-    }
+	while (Date.now() - start < timeoutMs) {
+		try {
+			const stat = await fsPromises.stat(dir);
+			if (stat.isDirectory()) return;
+		} catch {
+			// not ready yet
+		}
 
-    await new Promise((r) => setTimeout(r, 10));
-  }
+		await new Promise((r) => setTimeout(r, 10));
+	}
 
-  throw new Error(`Directory ${dir} was not created within ${timeoutMs}ms`);
+	throw new Error(`Directory ${dir} was not created within ${timeoutMs}ms`);
 }
 
 describe('LocalStore', () => {
@@ -72,7 +72,7 @@ describe('LocalStore', () => {
 	});
 
 	after(async () => {
-	  await fsPromises.rm(tmpDir, { recursive: true, force: true });
+		await fsPromises.rm(tmpDir, { recursive: true, force: true });
 	});
 
 	it('should not throw if file does not exist (ENOENT)', async () => {
@@ -123,12 +123,12 @@ describe('LocalStore', () => {
 		it('creates the store directory with execute bit for traversal (0744)', async () => {
 			await waitForDir(storeDir);
 
-		  const stat = await fsPromises.stat(storeDir);
-		  const expected = 0o744 & ~process.umask();
-		  const actual = stat.mode & 0o777;
+			const stat = await fsPromises.stat(storeDir);
+			const expected = 0o744 & ~process.umask();
+			const actual = stat.mode & 0o777;
 
-		  expect(actual).to.equal(expected);
-		  expect(actual & 0o100).to.not.equal(0);
+			expect(actual).to.equal(expected);
+			expect(actual & 0o100).to.not.equal(0);
 		});
 	});
 });
