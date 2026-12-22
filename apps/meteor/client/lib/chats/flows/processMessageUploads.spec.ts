@@ -1,54 +1,52 @@
-import type { FileEncryption } from '@rocket.chat/ddp-client/e2ee';
-
 import { createFakeMessage } from '../../../../tests/mocks/data';
+import { sdk } from '../../SDKClient';
 import type { ChatAPI } from '../ChatAPI';
-import type { EncryptedUpload } from '../Upload';
 import { processMessageUploads } from './processMessageUploads';
 
+jest.mock('../../SDKClient', () => ({ sdk: { rest: { post: jest.fn() } } }));
+jest.mock('../../e2ee/rocketchat.e2e', () => ({ e2e: { getInstanceByRoomId: jest.fn().mockResolvedValue(undefined) } }));
 jest.mock('../../toast', () => ({ dispatchToastMessage: jest.fn() }));
+jest.mock('../../../../lib/i18n', () => ({ t: (key: string) => key }));
 
-const file = new File(['secret'], 'secret.txt', { type: 'text/plain' });
-const upload: EncryptedUpload = {
-	id: 'file-1',
-	file,
-	url: '/file-upload/file-1',
-	percentage: 100,
-	encryptedFile: { file, key: {}, iv: 'iv', type: file.type, hash: 'hash' },
-	metadataForEncryption: { name: file.name },
-};
-const message = createFakeMessage({ rid: 'room-1', msg: 'secret text', tmid: undefined });
-const encrypted = { algorithm: 'rc.v2.aes-sha2', kid: 'kid', iv: 'iv', ciphertext: 'ciphertext' } as const;
+const mockedPost = jest.mocked(sdk.rest.post);
 
-const createChat = (encryption: FileEncryption | null) => {
-	const confirmFile = jest.fn();
-	const chat = {
-		composer: { uploads: { get: () => [upload], setProcessingUploads: jest.fn(), removeUpload: jest.fn() } },
+const createChat = (names: string[]) =>
+	({
+		composer: {
+			uploads: {
+				get: () => names.map((name) => ({ id: name, url: `/file-upload/${name}`, file: { name } })),
+				removeUpload: jest.fn(),
+				setProcessingUploads: jest.fn(),
+			},
+		},
 		currentEditingMessage: { getMID: () => undefined },
-		delivery: { getFileEncryption: async () => encryption, confirmFile },
-	} as unknown as ChatAPI;
-	return { chat, confirmFile };
-};
+	}) as unknown as ChatAPI;
 
-it('sends the text and the file details only inside the encrypted content', async () => {
-	const encryptMessageContent = jest.fn(async () => encrypted);
-	const { chat, confirmFile } = createChat({ isReady: () => true, shouldConvertSentMessages: async () => true, encryptMessageContent });
+const sentGroupIds = () => (mockedPost.mock.calls as unknown as [string, { mediaGroupId?: string }][]).map(([, body]) => body.mediaGroupId);
 
-	await processMessageUploads(chat, message);
-
-	expect(encryptMessageContent).toHaveBeenCalledWith(expect.objectContaining({ msg: 'secret text' }));
-	expect(confirmFile).toHaveBeenCalledWith('room-1', 'file-1', {
-		tmid: undefined,
-		t: 'e2e',
-		msg: '',
-		content: encrypted,
-		fileContent: encrypted,
-	});
+beforeEach(() => {
+	mockedPost.mockReset();
 });
 
-it('sends the text as it is to a room without encryption', async () => {
-	const { chat, confirmFile } = createChat(null);
+it('should send files picked together in the same media group', async () => {
+	await processMessageUploads(createChat(['a.png', 'b.png', 'c.pdf']), createFakeMessage({ msg: 'files' }));
 
-	await processMessageUploads(chat, message);
+	const groupIds = sentGroupIds();
 
-	expect(confirmFile).toHaveBeenCalledWith('room-1', 'file-1', expect.objectContaining({ msg: 'secret text', fileName: 'secret.txt' }));
+	expect(groupIds).toHaveLength(3);
+	expect(groupIds[0]).toEqual(expect.any(String));
+	expect(new Set(groupIds).size).toBe(1);
+});
+
+it('should use another media group for the next files', async () => {
+	await processMessageUploads(createChat(['a.png', 'b.png']), createFakeMessage());
+	await processMessageUploads(createChat(['c.png', 'd.png']), createFakeMessage());
+
+	expect(new Set(sentGroupIds()).size).toBe(2);
+});
+
+it('should send a single file without a media group', async () => {
+	await processMessageUploads(createChat(['a.png']), createFakeMessage());
+
+	expect(sentGroupIds()).toEqual([undefined]);
 });

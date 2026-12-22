@@ -168,6 +168,7 @@ export const fileMessageDataSchema = {
 		emoji: { type: 'string' },
 		alias: { type: 'string' },
 		groupable: { type: 'boolean' },
+		mediaGroupId: { type: 'string', minLength: 1, maxLength: 64 },
 		msg: { type: 'string' },
 		tmid: { type: 'string' },
 		customFields: { type: 'string' },

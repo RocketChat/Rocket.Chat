@@ -225,18 +225,16 @@ export const IMessageSchema = z.object({
 		.meta({ deprecated: true }),
 
 	/** @deprecated Deprecated in favor of files */
-	file: FilePropSchema.optional().meta({ deprecated: true }),
-	fileUpload: z
-		.object({
-			publicFilePath: z.string(),
-			type: z.string().optional(),
-			size: z.number().optional(),
-		})
-		.optional(),
-	files: z.array(FilePropSchema).optional(),
-	get attachments() {
-		return z.array(MessageAttachmentSchema).optional();
-	},
+	file?: FileProp;
+	fileUpload?: {
+		publicFilePath: string;
+		type?: string;
+		size?: number;
+	};
+	files?: FileProp[];
+	/** Shared by the messages of files sent together, which clients may show as one. Scoped to the room and the sender. */
+	mediaGroupId?: string;
+	attachments?: MessageAttachment[];
 
 	reactions: z
 		.record(

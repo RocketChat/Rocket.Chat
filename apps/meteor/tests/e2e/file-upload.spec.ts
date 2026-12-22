@@ -105,6 +105,54 @@ test.describe.serial('file-upload', () => {
 		});
 	});
 
+	test('should attach multiple files and show them as one message', async () => {
+		await poHomeChannel.content.dragAndDropTxtFile();
+		await poHomeChannel.content.dragAndDropLstFile();
+
+		await expect(poHomeChannel.composer.inputMessage).toBeFocused();
+		await expect(poHomeChannel.composer.getFileByName(TEST_FILE_TXT)).toBeVisible();
+		await expect(poHomeChannel.composer.getFileByName(TEST_FILE_LST)).toBeVisible();
+
+		await poHomeChannel.composer.btnSend.click();
+		await expect(poHomeChannel.content.lastUserMessage.getByRole('link', { name: TEST_FILE_TXT })).toBeVisible();
+		await expect(poHomeChannel.content.lastUserMessage.getByRole('link', { name: TEST_FILE_LST })).toBeVisible();
+	});
+
+	test('should not be able to attach files when editing a message', async () => {
+		await poHomeChannel.content.sendMessage('message to be edited');
+		const editedMessageId = await poHomeChannel.content.lastUserMessage.getAttribute('data-mid');
+		await poHomeChannel.content.openLastMessageMenu();
+		await poHomeChannel.content.btnOptionEditMessage.click();
+
+		await poHomeChannel.content.dragAndDropTxtFile({ waitForResponse: false });
+		await poHomeChannel.content.pasteImage();
+		await poHomeChannel.composer.inputMessage.fill('updated text');
+		await poHomeChannel.composer.btnSend.click();
+
+		await expect(poHomeChannel.content.messageById(editedMessageId ?? '')).toContainText('updated text');
+		await expect(poHomeChannel.content.lastUserMessage).toHaveAttribute('data-mid', editedMessageId ?? '');
+		await expect(poHomeChannel.composer.getFilesInComposer()).toHaveCount(0);
+	});
+
+	test('should send lst file successfully', async () => {
+		await poHomeChannel.content.dragAndDropLstFile();
+		await poHomeChannel.composer.inputMessage.fill('lst_description');
+		await poHomeChannel.composer.btnSend.click();
+
+		await expect(poHomeChannel.content.getFileDescription).toHaveText('lst_description');
+		await expect(poHomeChannel.content.getLastMessageByFileName(TEST_FILE_LST)).toBeVisible();
+	});
+
+	test('should send drawio (unknown media type) file successfully', async ({ page }) => {
+		await page.reload();
+		await poHomeChannel.content.sendFileMessage(TEST_FILE_DRAWIO);
+		await poHomeChannel.composer.inputMessage.fill('drawio_description');
+		await poHomeChannel.composer.btnSend.click();
+
+		await expect(poHomeChannel.content.getFileDescription).toHaveText('drawio_description');
+		await expect(poHomeChannel.content.getLastMessageByFileName(TEST_FILE_DRAWIO)).toBeVisible();
+	});
+
 	test('should not to send drawio file (unknown media type) when the default media type is blocked', async ({ api }) => {
 		await setSettingValueById(api, 'FileUpload_MediaTypeBlackList', 'application/octet-stream');
 		await poHomeChannel.gotoChannel(targetChannel);

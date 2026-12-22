@@ -1,7 +1,6 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { isDiscussionMessage, isEditedMessage, isFileAttachment, isThreadMainMessage } from '@rocket.chat/core-typings';
 import { MessageTypes } from '@rocket.chat/message-types';
-import { differenceInSeconds } from 'date-fns/differenceInSeconds';
 
 import { isMessageNewDay } from './isMessageNewDay';
 
@@ -15,7 +14,6 @@ export type GroupedMessage = {
 };
 
 export type GroupFileMessagesOptions = {
-	groupingPeriod: number;
 	/** A file group never spans the unread divider. */
 	firstUnreadMessageId?: IMessage['_id'];
 	ignoredUserIds?: string[];
@@ -37,14 +35,20 @@ export const isGroupableFileMessage = (message: IMessage): boolean => {
 
 	const attachments = message.attachments ?? [];
 
-	return (message.files?.length ?? 0) > 0 && attachments.length > 0 && attachments.every((attachment) => isFileAttachment(attachment) && !attachment.description);
+	return (
+		(message.files?.length ?? 0) > 0 &&
+		attachments.length > 0 &&
+		attachments.every((attachment) => isFileAttachment(attachment) && !attachment.description)
+	);
 };
 
 export const continuesFileGroup = (
 	current: IMessage,
 	previous: IMessage,
-	{ groupingPeriod, firstUnreadMessageId, ignoredUserIds }: GroupFileMessagesOptions,
+	{ firstUnreadMessageId, ignoredUserIds }: GroupFileMessagesOptions,
 ): boolean =>
+	!!current.mediaGroupId &&
+	current.mediaGroupId === previous.mediaGroupId &&
 	isGroupableFileMessage(current) &&
 	isGroupableFileMessage(previous) &&
 	!current.msg &&
@@ -52,10 +56,9 @@ export const continuesFileGroup = (
 	current.u._id === previous.u._id &&
 	current.alias === previous.alias &&
 	!ignoredUserIds?.includes(current.u._id) &&
-	differenceInSeconds(current.ts, previous.ts) < groupingPeriod &&
 	!isMessageNewDay(current, previous);
 
-export const groupFileMessages = (messages: IMessage[], options: GroupFileMessagesOptions): GroupedMessage[] =>
+export const groupFileMessages = (messages: IMessage[], options: GroupFileMessagesOptions = {}): GroupedMessage[] =>
 	messages.reduce<GroupedMessage[]>((groupedMessages, message, index) => {
 		const previous = messages[index - 1];
 		const last = groupedMessages.at(-1);

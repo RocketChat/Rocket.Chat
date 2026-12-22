@@ -1,5 +1,5 @@
 import type { FileAttachmentProps, IMessage, IUploadToConfirm } from '@rocket.chat/core-typings';
-import type { FileEncryption } from '@rocket.chat/ddp-client/e2ee';
+import { Random } from '@rocket.chat/random';
 import type { RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import { imperativeModal, GenericModal } from '@rocket.chat/ui-client';
 
@@ -124,10 +124,12 @@ async function continueSendingMessage(delivery: MessageDelivery, store: UploadsA
 		confirmFilesQueue.push({ _id: upload.id, name: upload.file.name, content: fileContent, composedMessage });
 	}
 
+	const mediaGroupId = confirmFilesQueue.length > 1 ? Random.id() : undefined;
+
 	try {
 		store.setProcessingUploads(true);
 		for (const fileToConfirm of confirmFilesQueue) {
-			await delivery.confirmFile(rid, fileToConfirm._id, fileToConfirm.composedMessage);
+			await sdk.rest.post(`/v1/rooms.mediaConfirm/${rid}/${fileToConfirm._id}`, { ...fileToConfirm.composedMessage, mediaGroupId });
 			store.removeUpload(fileToConfirm._id);
 		}
 	} catch (error: unknown) {
