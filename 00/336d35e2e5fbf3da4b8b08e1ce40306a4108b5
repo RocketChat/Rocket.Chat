@@ -1,6 +1,7 @@
 apps/meteor/server/lib/oauth/configureOAuthServices.test.ts
   s_0a304bdf8a7b6c::t_64b2727da0f002 13,67-69
   s_0a304bdf8a7b6c::t_0c6b693255a2fa 70
+  s_6aae8e8a279b74::t_a84168aae1ed8e 32
 apps/meteor/server/lib/oauth/ensureServiceIdIndex.ts
   s_0a304bdf8a7b6c::t_64b2727da0f002 1-20
 apps/meteor/server/lib/oauth/addPassportCustomOAuth.ts
@@ -10,14 +11,17 @@ apps/meteor/server/lib/oauth/addPassportCustomOAuth.ts
   s_0a304bdf8a7b6c::t_64b2727da0f002 1-7
 apps/meteor/server/lib/oauth/ensureServiceIdIndex.test.ts
   s_0a304bdf8a7b6c::t_64b2727da0f002 2,4,5-9,11-12,21-46
+  s_6aae8e8a279b74::t_a84168aae1ed8e 1,3,10,13-20
 apps/meteor/server/lib/oauth/addPassportCustomOAuth.test.ts
   s_0a304bdf8a7b6c::t_64b2727da0f002 10,43-51
   s_0a304bdf8a7b6c::t_80abab703d3b30 52
+  s_6aae8e8a279b74::t_a84168aae1ed8e 18
 apps/meteor/server/lib/oauth/configureOAuthServices.ts
   s_0a304bdf8a7b6c::t_64b2727da0f002 10,22
   s_0a304bdf8a7b6c::t_ae749d218480c5 23
 apps/meteor/server/lib/auth-providers/apple/applePassportOAuth.ts
   s_0a304bdf8a7b6c::t_64b2727da0f002 17
+  s_6aae8e8a279b74::t_a84168aae1ed8e 86-87
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -30,6 +34,14 @@ apps/meteor/server/lib/auth-providers/apple/applePassportOAuth.ts
         "tool": "claude",
         "id": "69423af9-a854-412a-a9fd-51adaed2a934",
         "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    },
+    "s_6aae8e8a279b74": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6b450740-69cf-4753-a2fd-1ac656ce3421",
+        "model": "claude-opus-5-6"
       },
       "human_author": "Diego Sampaio <chinello@gmail.com>"
     }
