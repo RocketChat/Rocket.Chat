@@ -2,7 +2,7 @@ import { mockModel } from '@rocket.chat/models/testing';
 
 import { InvalidJidError } from '../../errors';
 import { domainOfJid, toBareJid } from './jid';
-import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './xmppUser';
+import { createOrUpdateRemoteAuthor, createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './xmppUser';
 
 const upsertXMPPUser = jest.fn();
 
@@ -82,5 +82,23 @@ describe('createOrUpdateRoomOccupant (addressing R9)', () => {
 
 		expect(upsertXMPPUser).toHaveBeenNthCalledWith(1, 'Bob#dev@conference.remote.tld', 'conference.remote.tld', 'Bob');
 		expect(upsertXMPPUser).toHaveBeenNthCalledWith(2, 'bob#dev@conference.remote.tld', 'conference.remote.tld', 'bob');
+	});
+});
+
+describe('createOrUpdateRemoteAuthor (remote-muc R6)', () => {
+	beforeAll(() => {
+		mockModel('Users', { upsertXMPPUser: (...args: unknown[]) => upsertXMPPUser(...args) });
+	});
+
+	beforeEach(() => {
+		upsertXMPPUser.mockReset().mockResolvedValue({ _id: 'u1' });
+	});
+
+	it('keeps the record of the disclosed real JID, or of the nick in that room, under the nick as name', async () => {
+		await createOrUpdateRemoteAuthor({ roomJid: 'dev@conference.remote.tld', nick: 'Bob', fromJid: 'bob@remote.tld/phone' });
+		await createOrUpdateRemoteAuthor({ roomJid: 'dev@conference.remote.tld', nick: 'Bob' });
+
+		expect(upsertXMPPUser).toHaveBeenNthCalledWith(1, 'bob@remote.tld', 'remote.tld', 'Bob');
+		expect(upsertXMPPUser).toHaveBeenNthCalledWith(2, 'Bob#dev@conference.remote.tld', 'conference.remote.tld', 'Bob');
 	});
 });

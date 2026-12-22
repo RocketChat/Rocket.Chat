@@ -3,43 +3,14 @@ import { after, before, describe, it } from 'node:test';
 import type { IUser } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
 
-import { api, apiUrl, credentials, getCredentials, request } from '../../data/api-data';
+import { api, credentials, getCredentials, request } from '../../data/api-data';
+import type { DdpSession } from '../../data/ddp.helper';
+import { closeDdpSessions, openDdpSession } from '../../data/ddp.helper';
 import { retry } from '../../data/retry';
 import { password } from '../../data/user';
 import type { TestUser } from '../../data/users.helper';
 import { createUser, deleteUser, login } from '../../data/users.helper';
 import { IS_EE } from '../../e2e/config/constants';
-
-type DdpSession = { id: string; closed: Promise<void> };
-
-const sockets: WebSocket[] = [];
-
-const openDdpSession = (authToken: string) =>
-	new Promise<DdpSession>((resolve, reject) => {
-		const socket = new WebSocket(`${apiUrl.replace(/^http/, 'ws')}/websocket`);
-		sockets.push(socket);
-		const closed = new Promise<void>((resolveClosed) => socket.addEventListener('close', () => resolveClosed()));
-		let id = '';
-		socket.addEventListener('open', () => socket.send(JSON.stringify({ msg: 'connect', version: '1', support: ['1'] })));
-		socket.addEventListener('error', () => reject(new Error('the DDP socket failed')));
-		socket.addEventListener('message', ({ data }) => {
-			const message = JSON.parse(String(data));
-			if (message.msg === 'ping') {
-				socket.send(JSON.stringify({ msg: 'pong' }));
-			}
-			if (message.msg === 'connected') {
-				id = message.session;
-				socket.send(JSON.stringify({ msg: 'method', id: 'login', method: 'login', params: [{ resume: authToken }] }));
-			}
-			if (message.msg === 'result' && message.id === 'login') {
-				if (message.error) {
-					reject(new Error(`login failed: ${message.error.reason}`));
-					return;
-				}
-				resolve({ id, closed });
-			}
-		});
-	});
 
 const closesWithin = (session: DdpSession, ms: number) =>
 	Promise.race([session.closed.then(() => true), new Promise<boolean>((resolve) => setTimeout(() => resolve(false), ms))]);
@@ -56,7 +27,7 @@ describe('[Forced logout of DDP sessions]', () => {
 	});
 
 	after(async () => {
-		sockets.forEach((socket) => socket.close());
+		closeDdpSessions();
 		await deleteUser(user);
 	});
 

@@ -14,6 +14,7 @@ import {
 	CallDiagnosticsProvider,
 	CallStateProvider,
 	NoiseSuppressionProvider,
+	ScreenInkProvider,
 	BackgroundEffectProvider,
 	VideoQualityProvider,
 	playJoinChime,
@@ -37,6 +38,7 @@ import { useCallDiagnostics } from './useCallDiagnostics.js';
 import { useCameraToggle } from './useCameraToggle.js';
 import { useLiveKitTransport } from './useLiveKitTransport.js';
 import { useNoiseSuppression } from './useNoiseSuppression.js';
+import { useScreenInk } from './useScreenInk.js';
 import { useSendResolution } from './useSendResolution.js';
 import { useSpeakingWhileMuted } from './useSpeakingWhileMuted.js';
 import { useVideoQuality } from './useVideoQuality.js';
@@ -208,6 +210,8 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 		localParticipant,
 	);
 
+	const screenInk = useScreenInk(room, localParticipant, screenEnabled);
+
 	const deviceSelection = useCallDeviceSwitching(room, arrival);
 
 	const { cameraStarting, toggleCamera } = useCameraToggle({
@@ -324,8 +328,10 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 						<NoiseSuppressionProvider value={noiseSuppression}>
 							<BackgroundEffectProvider value={background.selection}>
 								<CallDiagnosticsProvider value={diagnostics ?? null}>
-									{children}
-									<RoomAudioRenderer room={room} />
+									<ScreenInkProvider value={screenInk}>
+										{children}
+										<RoomAudioRenderer room={room} />
+									</ScreenInkProvider>
 								</CallDiagnosticsProvider>
 							</BackgroundEffectProvider>
 						</NoiseSuppressionProvider>
