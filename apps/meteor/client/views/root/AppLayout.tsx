@@ -1,20 +1,23 @@
+import { useRedirectToSetupWizard } from '@rocket.chat/ui-setup-wizard';
 import { useEffect, Suspense, useSyncExternalStore } from 'react';
 
+import PageLoading from '../../components/PageLoading';
+import { appLayout } from '../../lib/appLayout';
 import DocumentTitleWrapper from './DocumentTitleWrapper';
-import PageLoading from './PageLoading';
 import { useAnalytics } from './hooks/useAnalytics';
 import { useAnalyticsEventTracking } from './hooks/useAnalyticsEventTracking';
 import { useAutoupdate } from './hooks/useAutoupdate';
 import { useCodeHighlight } from './hooks/useCodeHighlight';
-import { useCorsSSLConfig } from './hooks/useCorsSSLConfig';
+import { useDesktopBridgeContract } from './hooks/useDesktopBridgeContract';
 import { useDesktopFavicon } from './hooks/useDesktopFavicon';
+import { useDesktopOutlookCredentials } from './hooks/useDesktopOutlookCredentials';
 import { useDesktopTitle } from './hooks/useDesktopTitle';
+import { useDesktopUserLoggedIn } from './hooks/useDesktopUserLoggedIn';
+import { useDesktopUserPresence } from './hooks/useDesktopUserPresence';
 import { useDesktopUserRoles } from './hooks/useDesktopUserRoles';
-import { useEscapeKeyStroke } from './hooks/useEscapeKeyStroke';
 import { useGoogleTagManager } from './hooks/useGoogleTagManager';
 import { useIframeCommands } from './hooks/useIframeCommands';
 import { useIframeLoginListener } from './hooks/useIframeLoginListener';
-import { useKeyboardShortcutsHotkey } from './hooks/useKeyboardShortcutsHotkey';
 import { useLivechatEnterprise } from './hooks/useLivechatEnterprise';
 import { useLoadMissedMessages } from './hooks/useLoadMissedMessages';
 import { useLoadRoomForAllowedAnonymousRead } from './hooks/useLoadRoomForAllowedAnonymousRead';
@@ -25,11 +28,9 @@ import { useNativeEmoji } from './hooks/useNativeEmoji';
 import { useNotificationPermission } from './hooks/useNotificationPermission';
 import { useOAuthLogin } from './hooks/useOAuthLogin';
 import { useOAuthPopupCommands } from './hooks/useOAuthPopupCommands';
-import { useRedirectToSetupWizard } from './hooks/useRedirectToSetupWizard';
 import { useSettingsOnLoadSiteUrl } from './hooks/useSettingsOnLoadSiteUrl';
 import { useShareSessionWithOtherClients } from './hooks/useShareSessionWithOtherClients';
 import { useStartupEvent } from './hooks/useStartupEvent';
-import { appLayout } from '../../lib/appLayout';
 
 const AppLayout = () => {
 	useEffect(() => {
@@ -44,8 +45,6 @@ const AppLayout = () => {
 	useMessageLinkClicks();
 	useGoogleTagManager();
 	useAnalytics();
-	useEscapeKeyStroke();
-	useKeyboardShortcutsHotkey();
 	useAnalyticsEventTracking();
 	useLoadRoomForAllowedAnonymousRead();
 	useNotificationPermission();
@@ -53,7 +52,6 @@ const AppLayout = () => {
 	useRedirectToSetupWizard();
 	useSettingsOnLoadSiteUrl();
 	useLivechatEnterprise();
-	useCorsSSLConfig();
 	useAutoupdate();
 	useCodeHighlight();
 	useLoginViaQuery();
@@ -62,9 +60,13 @@ const AppLayout = () => {
 	useOAuthPopupCommands();
 	useShareSessionWithOtherClients();
 	useLoadMissedMessages();
+	useDesktopBridgeContract();
 	useDesktopFavicon();
 	useDesktopTitle();
+	useDesktopUserLoggedIn();
+	useDesktopOutlookCredentials();
 	useDesktopUserRoles();
+	useDesktopUserPresence();
 	useStartupEvent();
 	useIframeCommands();
 

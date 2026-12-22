@@ -1,9 +1,9 @@
 import type { IRoom } from '@rocket.chat/core-typings';
-import { isDiscussion, isPrivateRoom, isRoomFederated } from '@rocket.chat/core-typings';
+import { isDiscussion, isPrivateRoom, isRoomFederated, isRoomXMPPFederated } from '@rocket.chat/core-typings';
 import { useAllPermissions, usePermission } from '@rocket.chat/ui-contexts';
 
-import { useIsRoomAbacLocked } from './useIsRoomAbacLocked';
 import { useIsABACAvailable } from '../../admin/ABAC/hooks/useIsABACAvailable';
+import { useIsRoomAbacLocked } from './useIsRoomAbacLocked';
 
 const ABAC_ADMIN_PERMISSIONS = ['abac-management', 'manage-abac-admin-rooms'];
 
@@ -18,7 +18,7 @@ export const useCanManageRoomAbacAttributes = (room: IRoom): boolean => {
 		return false;
 	}
 
-	if (!isPrivateRoom(room) || isDiscussion(room) || isRoomFederated(room)) {
+	if (!isPrivateRoom(room) || isDiscussion(room) || isRoomFederated(room) || isRoomXMPPFederated(room)) {
 		return false;
 	}
 

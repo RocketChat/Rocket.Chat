@@ -1,10 +1,10 @@
-import { Button } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup } from '@rocket.chat/fuselage';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { Meta, StoryObj } from '@storybook/react';
 
-import MediaCallWidget from './MediaCallWidget';
 import { useMediaCallInstance, useMediaCallView, useWidgetExternalControls } from '../../context';
 import MockedMediaCallProvider from '../../providers/MockedMediaCallProvider';
+import MediaCallWidget from './MediaCallWidget';
 
 const mockedContexts = mockAppRoot()
 	.withTranslations('en', 'core', {
@@ -52,12 +52,14 @@ export const MediaCallWidgetManualTesting: Story = {
 		const { state } = sessionState;
 		return (
 			<>
-				<Button onClick={() => toggleWidget()} disabled={state !== 'none'} marginInlineEnd={8}>
-					Toggle widget
-				</Button>
-				<Button onClick={() => onCall()} disabled={targetWidgetVisibility !== 'closed'}>
-					Receive call
-				</Button>
+				<ButtonGroup>
+					<Button onClick={() => toggleWidget()} disabled={state !== 'none'}>
+						Toggle widget
+					</Button>
+					<Button onClick={() => onCall()} disabled={targetWidgetVisibility !== 'closed'}>
+						Receive call
+					</Button>
+				</ButtonGroup>
 				<MediaCallWidget />
 			</>
 		);

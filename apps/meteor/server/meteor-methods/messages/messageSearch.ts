@@ -1,9 +1,8 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ISubscription } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
-import { Messages, Subscriptions, Users } from '@rocket.chat/models';
-import { Match, check } from 'meteor/check';
+import { Messages, readSecondaryPreferred, Subscriptions, Users } from '@rocket.chat/models';
 
-import { readSecondaryPreferred } from '../../database/readSecondaryPreferred';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import { parseMessageSearchQuery } from '../../lib/parseMessageSearchQuery';
 import type { IRawSearchResult } from '../../lib/search/model/ISearchResult';
@@ -17,10 +16,11 @@ export const messageSearch = async function (
 	limit?: number,
 	offset?: number,
 ): Promise<IRawSearchResult | false> {
-	check(text, String);
-	check(rid, Match.Maybe(String));
-	check(limit, Match.Optional(Number));
-	check(offset, Match.Optional(Number));
+	if (typeof text !== 'string' || (rid != null && typeof rid !== 'string') || (limit !== undefined && typeof limit !== 'number')) {
+		throw new ClientSafeError('error-invalid-arguments', 'Invalid arguments', {
+			method: 'messageSearch',
+		});
+	}
 
 	// Don't process anything else if the user can't access the room
 	if (rid) {
@@ -83,8 +83,7 @@ export const messageSearch = async function (
 		return {
 			message: {
 				docs: await Messages.find(query, {
-					// @ts-expect-error col.s.db is not typed
-					readPreference: readSecondaryPreferred(Messages.col.s.db),
+					readPreference: readSecondaryPreferred(),
 					...options,
 				}).toArray(),
 			},

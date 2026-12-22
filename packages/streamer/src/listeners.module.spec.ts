@@ -65,13 +65,36 @@ describe('ListenersModule', () => {
 			expect(emit).toHaveBeenCalledWith('call1/updated', [], undefined, false);
 		});
 
+		it('delivers video-conference.reaction to this instance only', () => {
+			const emit = jest.spyOn(notifications.streamVideoConference, '_emit');
+
+			fire('video-conference.reaction', { callId: 'call1', uid: 'user1', emoji: '🎉', reactionId: '$reaction' });
+
+			expect(emit).toHaveBeenCalledTimes(1);
+			expect(emit).toHaveBeenCalledWith('call1/reaction', [{ uid: 'user1', emoji: '🎉', reactionId: '$reaction' }], undefined, false);
+		});
+
 		it('does not relay video conference events to other processes', () => {
 			const broadcast = jest.mocked(api.broadcast);
 
 			fire('room.video-conference', { rid: 'room1', callId: 'call1' });
 			fire('video-conference.updated', { callId: 'call1' });
+			fire('video-conference.reaction', { callId: 'call1', uid: 'user1', emoji: '🎉', reactionId: '$reaction' });
 
 			expect(broadcast).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('ephemeral messages', () => {
+		it('gives each message dispatched in the same millisecond its own id', () => {
+			jest.spyOn(Date, 'now').mockReturnValue(1);
+			const emit = jest.spyOn(notifications.streamUser, '_emit');
+
+			fire('notify.ephemeralMessage', 'user1', 'room1', { msg: 'Users added' });
+			fire('notify.ephemeralMessage', 'user1', 'room1', { msg: 'Members not added' });
+
+			const [first, second] = emit.mock.calls.map(([, [message]]) => message._id);
+			expect(first).not.toBe(second);
 		});
 	});
 

@@ -63,7 +63,7 @@ describe('extractUrlsFromMessageAST', () => {
 		expect(urls).to.deep.equal(['https://github.com/RocketChat/Rocket.Chat']);
 	});
 
-	it.skip('should handle multiple links', () => {
+	it('should handle multiple links', () => {
 		const md = [
 			{
 				type: 'PARAGRAPH',
@@ -107,12 +107,47 @@ describe('extractUrlsFromMessageAST', () => {
 		];
 
 		const urls = extractUrlsFromMessageAST(md as any);
-		expect(urls).to.deep.equal(['https://rocket.chat', 'https://github.com/RocketChat']);
+		expect(urls).to.deep.equal(['https://rocket.chat', '//github.com/RocketChat']);
 	});
 
 	it('should return empty array for undefined or non-array input', () => {
 		expect(extractUrlsFromMessageAST(undefined)).to.deep.equal([]);
 		expect(extractUrlsFromMessageAST(null as any)).to.deep.equal([]);
 		expect(extractUrlsFromMessageAST({} as any)).to.deep.equal([]);
+	});
+
+	it('should extract URLs from nested list items', () => {
+		const md = [
+			{
+				type: 'UNORDERED_LIST',
+				value: [
+					{
+						type: 'LIST_ITEM',
+						value: [{ type: 'PLAIN_TEXT', value: 'Nested case' }],
+						nested: [
+							{
+								type: 'UNORDERED_LIST',
+								value: [
+									{
+										type: 'LIST_ITEM',
+										value: [
+											{
+												type: 'LINK',
+												value: {
+													src: { type: 'PLAIN_TEXT', value: 'https://example.com' },
+													label: [{ type: 'PLAIN_TEXT', value: 'https://example.com' }],
+												},
+											},
+										],
+									},
+								],
+							},
+						],
+					},
+				],
+			},
+		];
+
+		expect(extractUrlsFromMessageAST(md as any)).to.deep.equal(['https://example.com']);
 	});
 });

@@ -41,4 +41,10 @@ describe('validateSettings', () => {
 	it('should throw an error expecting multiLookup receiving string', () => {
 		expect(() => validateSetting('test', 'multiLookup', '[]')).to.throw();
 	});
+	it('should validate the type action receiving an endpoint', () => {
+		expect(() => validateSetting('test', 'action', { method: 'POST', path: '/v1/smtp.test' })).to.not.throw();
+	});
+	it('should throw an error expecting action receiving a method name', () => {
+		expect(() => validateSetting('test', 'action', 'sendSMTPTestEmail')).to.throw();
+	});
 });

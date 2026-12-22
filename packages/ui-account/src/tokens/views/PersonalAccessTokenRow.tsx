@@ -2,7 +2,7 @@ import { ButtonGroup, IconButton } from '@rocket.chat/fuselage';
 import { GenericTableRow, GenericTableCell, useFormatDateAndTime } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import type { PersonalAccessToken } from '../logic/personalAccessTokens';
+import type { PersonalAccessToken } from '../logic/personalAccessTokens.js';
 
 type PersonalAccessTokenRowProps = {
 	token: PersonalAccessToken;
@@ -21,17 +21,17 @@ const PersonalAccessTokenRow = ({
 	const formatDateAndTime = useFormatDateAndTime();
 
 	return (
-		<GenericTableRow tabIndex={0} role='link' qa-token-name={name}>
-			<GenericTableCell withTruncatedText color='default' fontScale='p2m'>
+		<GenericTableRow tabIndex={0} role='link' data-qa-token-name={name}>
+			<GenericTableCell truncate color='default' strong>
 				{name}
 			</GenericTableCell>
-			{isMedium && <GenericTableCell withTruncatedText>{formatDateAndTime(createdAt)}</GenericTableCell>}
-			<GenericTableCell withTruncatedText>...{lastTokenPart}</GenericTableCell>
-			<GenericTableCell withTruncatedText>{bypassTwoFactor ? t('Ignore') : t('Require')}</GenericTableCell>
-			<GenericTableCell withTruncatedText>
+			{isMedium && <GenericTableCell truncate>{formatDateAndTime(createdAt)}</GenericTableCell>}
+			<GenericTableCell truncate>...{lastTokenPart}</GenericTableCell>
+			<GenericTableCell truncate>{bypassTwoFactor ? t('Ignore') : t('Require')}</GenericTableCell>
+			<GenericTableCell truncate>
 				<ButtonGroup>
-					<IconButton title={t('Refresh')} icon='refresh' small secondary onClick={() => onRegenerate(name)} />
-					<IconButton title={t('Remove')} icon='trash' small secondary onClick={() => onRemove(name)} />
+					<IconButton title={t('Refresh')} icon='refresh' size='small' variant='secondary' onClick={() => onRegenerate(name)} />
+					<IconButton title={t('Remove')} icon='trash' size='small' variant='secondary' onClick={() => onRemove(name)} />
 				</ButtonGroup>
 			</GenericTableCell>
 		</GenericTableRow>

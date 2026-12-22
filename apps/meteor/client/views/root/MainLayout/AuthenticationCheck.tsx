@@ -1,13 +1,13 @@
-import { useConnectionStatus, useSession, useUser, useSetting } from '@rocket.chat/ui-contexts';
-import RegistrationRoute from '@rocket.chat/web-ui-registration';
+import { useConnectionStatus, useSearchParameter, useSession, useSessionDispatch, useUser, useSetting } from '@rocket.chat/ui-contexts';
+import RegistrationRoute from '@rocket.chat/ui-registration';
 import type { ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
+import { useStoredItem } from '../../../hooks/useStoredItem';
+import { STORAGE_KEYS } from '../../../lib/sdk/storage';
 import LoggedInArea from './LoggedInArea';
 import LoginPage from './LoginPage';
 import UsernameCheck from './UsernameCheck';
-import { useStoredItem } from '../../../hooks/useStoredItem';
-import { STORAGE_KEYS } from '../../../lib/sdk/storage';
 
 /*
  * Anonymous and guest are similar in some way
@@ -37,7 +37,15 @@ const hasGivenUp = (status: ReturnType<typeof useConnectionStatus>['status']): b
 const AuthenticationCheck = ({ children, guest, loadingElement }: AuthenticationCheckProps) => {
 	const user = useUser();
 	const allowAnonymousRead = useSetting('Accounts_AllowAnonymousRead');
-	const forceLogin = useSession('forceLogin');
+	const oauthError = useSearchParameter('oauthError');
+	const setForceLogin = useSessionDispatch('forceLogin');
+	const forceLogin = useSession('forceLogin') || !!oauthError;
+
+	useEffect(() => {
+		if (oauthError) {
+			setForceLogin(true);
+		}
+	}, [oauthError, setForceLogin]);
 
 	const { status } = useConnectionStatus();
 
@@ -70,10 +78,13 @@ const AuthenticationCheck = ({ children, guest, loadingElement }: Authentication
 	 * remembering to clear the stored token on its way out: deleting your own account does not, and left the
 	 * skeleton up for good.
 	 */
-	const hasSeenUser = useRef(false);
-	if (user) {
-		hasSeenUser.current = true;
-	}
+	const [hasSeenUser, setHasSeenUser] = useState(false);
+
+	useEffect(() => {
+		if (user) {
+			setHasSeenUser(true);
+		}
+	}, [user]);
 
 	/**
 	 * A window that opens with a session already stored — a call popout, or any plain reload — has no user until
@@ -94,7 +105,7 @@ const AuthenticationCheck = ({ children, guest, loadingElement }: Authentication
 	 */
 	const loginToken = useStoredItem(STORAGE_KEYS.LOGIN_TOKEN);
 
-	const isResumingSession = !user && !hasSeenUser.current && !forceLogin && !unreachable && !!loginToken;
+	const isResumingSession = !user && !hasSeenUser && !forceLogin && !unreachable && !!loginToken;
 
 	if (isResumingSession) {
 		return <>{loadingElement}</>;

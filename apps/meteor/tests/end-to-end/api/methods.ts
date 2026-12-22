@@ -35,8 +35,8 @@ describe('Meteor.methods', () => {
 				.expect('Content-Type', 'application/json')
 				.expect(401);
 
-			expect(res.body).to.have.property('status', 'error');
-			expect(res.body).to.have.property('message');
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.have.property('error', 'You must be logged in to do this.');
 		});
 
 		it('should return all permissions', async () => {
@@ -105,8 +105,8 @@ describe('Meteor.methods', () => {
 				.expect('Content-Type', 'application/json')
 				.expect(401);
 
-			expect(res.body).to.have.property('status', 'error');
-			expect(res.body).to.have.property('message');
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.have.property('error', 'You must be logged in to do this.');
 		});
 
 		it('should return the list of public settings', async () => {
@@ -159,8 +159,8 @@ describe('Meteor.methods', () => {
 				.expect('Content-Type', 'application/json')
 				.expect(401);
 
-			expect(res.body).to.have.property('status', 'error');
-			expect(res.body).to.have.property('message');
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.have.property('error', 'You must be logged in to do this.');
 		});
 
 		it('should return nothing when user doesnt have any permission', (_t, done) => {
@@ -270,8 +270,8 @@ describe('Meteor.methods', () => {
 				.expect('Content-Type', 'application/json')
 				.expect(401);
 
-			expect(res.body).to.have.property('status', 'error');
-			expect(res.body).to.have.property('message');
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.have.property('error', 'You must be logged in to do this.');
 		});
 
 		it('should return all subscriptions', async () => {
@@ -395,7 +395,7 @@ describe('Meteor.methods', () => {
 
 			expect(parsedMessage).to.have.property('error');
 			expect(parsedMessage.error).to.have.property('error');
-			expect(parsedMessage.error.error).to.equal('error-invalid-user');
+			expect(parsedMessage.error.error).to.equal('error-unauthenticated');
 
 			await updateSetting('Accounts_AllowAnonymousRead', false);
 		});
@@ -412,9 +412,8 @@ describe('Meteor.methods', () => {
 					}),
 				})
 				.end((_err, res) => {
-					expect(res.body).to.have.property('status', 'error');
-					expect(res.body).to.have.property('message');
-					expect(res.body.message).to.be.equal('You must be logged in to do this.');
+					expect(res.body).to.have.property('success', false);
+					expect(res.body).to.have.property('error', 'You must be logged in to do this.');
 					done();
 				});
 		});
@@ -465,6 +464,64 @@ describe('Meteor.methods', () => {
 					expect(parsedResponse.error.error).to.equal('error-invalid-room');
 					done();
 				});
+		});
+
+		it("should throw an error if name isn't a string for a private room", async () => {
+			const res = await request
+				.post(methodCall('getRoomByTypeAndName'))
+				.set(testUserCredentials)
+				.send({
+					message: JSON.stringify({
+						method: 'getRoomByTypeAndName',
+						params: ['p', { $regex: `^${privateRoom.name?.slice(0, 7)}` }],
+						id: 'id',
+						msg: 'method',
+					}),
+				});
+
+			const parsedResponse = JSON.parse(res.body.message);
+
+			expect(parsedResponse).to.have.property('error');
+			expect(parsedResponse.error.error).to.equal('error-invalid-room');
+		});
+
+		it("should throw an error if name isn't a string for a public channel", async () => {
+			const res = await request
+				.post(methodCall('getRoomByTypeAndName'))
+				.set(testUserCredentials)
+				.send({
+					message: JSON.stringify({
+						method: 'getRoomByTypeAndName',
+						params: ['c', { $regex: `^${room.name?.slice(0, 7)}` }],
+						id: 'id',
+						msg: 'method',
+					}),
+				});
+
+			const parsedResponse = JSON.parse(res.body.message);
+
+			expect(parsedResponse).to.have.property('error');
+			expect(parsedResponse.error.error).to.equal('error-invalid-room');
+			expect(parsedResponse).to.not.have.property('result');
+		});
+
+		it("should throw an error if type isn't a string", async () => {
+			const res = await request
+				.post(methodCall('getRoomByTypeAndName'))
+				.set(testUserCredentials)
+				.send({
+					message: JSON.stringify({
+						method: 'getRoomByTypeAndName',
+						params: [{ $ne: 'x' }, privateRoom.name],
+						id: 'id',
+						msg: 'method',
+					}),
+				});
+
+			const parsedResponse = JSON.parse(res.body.message);
+
+			expect(parsedResponse).to.have.property('error');
+			expect(parsedResponse.error.error).to.equal('error-invalid-room');
 		});
 
 		it("should throw an error if the user doesn't have access to the room", (_t, done) => {

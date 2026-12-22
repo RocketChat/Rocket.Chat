@@ -1,6 +1,7 @@
-import type { IUserSettings } from '@rocket.chat/core-typings';
+import type { IUserPhoneNumber, IUserSettings } from '@rocket.chat/core-typings';
 
 import { ajv } from '../Ajv';
+import { phonesSchema } from './phonesSchema';
 
 export type UserCreateParamsPOST = {
 	email: string;
@@ -21,6 +22,7 @@ export type UserCreateParamsPOST = {
 	customFields?: Record<string, any>;
 	settings?: IUserSettings;
 	sipExtension?: string;
+	phones?: IUserPhoneNumber[];
 };
 
 const userCreateParamsPostSchema = {
@@ -28,7 +30,7 @@ const userCreateParamsPostSchema = {
 	properties: {
 		email: { type: 'string' },
 		name: { type: 'string' },
-		password: { type: 'string' },
+		password: { type: 'string', maxLength: 256 },
 		username: { type: 'string' },
 		active: { type: 'boolean', nullable: true },
 		presenceDisabledByAdmin: { type: 'boolean', nullable: true },
@@ -43,6 +45,7 @@ const userCreateParamsPostSchema = {
 		verified: { type: 'boolean', nullable: true },
 		customFields: { type: 'object' },
 		sipExtension: { type: 'string', nullable: true },
+		phones: phonesSchema,
 	},
 	additionalProperties: false,
 	required: ['email', 'name', 'password', 'username'],

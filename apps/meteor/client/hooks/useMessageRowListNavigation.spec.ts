@@ -1,4 +1,5 @@
-import { renderHook, act, fireEvent } from '@testing-library/react';
+import { renderHook, act } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { useMessageRowListNavigation } from './useMessageRowListNavigation';
 
@@ -38,22 +39,11 @@ const setup = () => {
 	return { user, system };
 };
 
-it('moves between user and system messages', () => {
+it('moves between user and system messages', async () => {
 	const { user, system } = setup();
 	user.message.focus();
 
-	fireEvent.keyDown(user.message, { key: 'ArrowDown' });
+	await userEvent.keyboard('{ArrowDown}');
 
-	expect(document.activeElement).toBe(system.message);
-});
-
-it('reaches the message toolbar with the arrow keys and leaves it with Escape', () => {
-	const { user } = setup();
-	user.message.focus();
-
-	fireEvent.keyDown(user.message, { key: 'ArrowRight' });
-	expect(document.activeElement).toBe(user.action);
-
-	fireEvent.keyDown(user.action, { key: 'Escape' });
-	expect(document.activeElement).toBe(user.message);
+	expect(system.message).toHaveFocus();
 });

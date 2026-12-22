@@ -17,6 +17,8 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
+import WarningModal from '../../WarningModal';
+import AbacErrorCallout from '../AbacErrorCallout';
 import AbacRoomPreviewGroupHeader from './AbacRoomPreviewGroupHeader';
 import type { AbacRoomPreviewListContext } from './AbacRoomPreviewList';
 import AbacRoomPreviewList from './AbacRoomPreviewList';
@@ -27,8 +29,6 @@ import AbacRoomPreviewSkeleton from './AbacRoomPreviewSkeleton';
 import { useRoomMembershipPreview } from './useRoomMembershipPreview';
 import { useRoomMembershipPreviewEditor } from './useRoomMembershipPreviewEditor';
 import { useRoomMembershipPreviewRemoved } from './useRoomMembershipPreviewRemoved';
-import WarningModal from '../../WarningModal';
-import AbacErrorCallout from '../AbacErrorCallout';
 
 const groupLabels: Record<AbacMembershipGroup, TranslationKey> = {
 	loses: 'ABAC_Preview_Loses_access',
@@ -180,7 +180,7 @@ const AbacRoomMembershipPreview = ({ rid, roomName, attributes, isSaving, onBack
 					/>
 				</Box>
 			</ContextualbarSection>
-			<ContextualbarContent paddingInline={0}>
+			<ContextualbarContent flush>
 				{isError && (
 					<Box paddingInline={24} paddingBlock={12}>
 						<AbacErrorCallout
@@ -237,7 +237,7 @@ const AbacRoomMembershipPreview = ({ rid, roomName, attributes, isSaving, onBack
 					<Button onClick={onBack} disabled={isSaving}>
 						{t('Back')}
 					</Button>
-					<Button primary onClick={handleSave} disabled={!editor} loading={isSaving}>
+					<Button variant='primary' onClick={handleSave} disabled={!editor} loading={isSaving}>
 						{t('Save')}
 					</Button>
 				</ButtonGroup>

@@ -1,76 +1,78 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const addMessageStub = sinon.stub().resolves();
 const settingsStub = { get: sinon.stub() };
 
-const { SlackImporter } = proxyquire.noCallThru().load('./SlackImporter', {
-	'@rocket.chat/models': {
-		'Messages': { find: sinon.stub().returns({ toArray: () => [] }) },
-		'Settings': { findOneById: sinon.stub().resolves(null) },
-		'ImportData': {},
-		'@global': true,
-	},
-	'..': {
-		Importer: class MockImporter {
-			logger = { debug: sinon.stub(), error: sinon.stub(), info: sinon.stub(), warn: sinon.stub() };
-
-			progress = { count: { total: 0 } };
-
-			converter = {
-				addMessage: addMessageStub,
-				addUser: sinon.stub().resolves(),
-				addChannel: sinon.stub().resolves(),
-			};
-
-			_useUpsert = false;
-
-			reportProgress() {
-				// no-op
-			}
-
-			async updateProgress() {
-				// no-op
-			}
-
-			async updateRecord() {
-				// no-op
-			}
-
-			getProgress() {
-				return this.progress;
-			}
-		},
-		ProgressStep: {
-			PREPARING_STARTED: 'preparing_started',
-			IMPORTING_USERS: 'importing_users',
-			IMPORTING_CHANNELS: 'importing_channels',
-			IMPORTING_MESSAGES: 'importing_messages',
-			DONE: 'done',
-			ERROR: 'error',
-		},
-		ImporterWebsocket: { progressUpdated: sinon.stub() },
-	},
-	'../../notifyListener': { notifyOnSettingChanged: sinon.stub() },
-	'../../../../lib/MentionsParser': {
-		MentionsParser: class {
-			getUserMentions() {
-				return [];
-			}
-
-			getChannelMentions() {
-				return [];
-			}
-		},
-	},
-	'../../../settings': { settings: settingsStub },
-	'../../utils/getUserAvatarURL': { getUserAvatarURL: sinon.stub().returns('/avatar/user') },
-});
+let SlackImporter: any;
 
 describe('SlackImporter', () => {
+	before(async () => {
+		mock.module('..', {
+			exports: {
+				Importer: class MockImporter {
+					logger = { debug: sinon.stub(), error: sinon.stub(), info: sinon.stub(), warn: sinon.stub() };
+
+					progress = { count: { total: 0 } };
+
+					converter = {
+						addMessage: addMessageStub,
+						addUser: sinon.stub().resolves(),
+						addChannel: sinon.stub().resolves(),
+					};
+
+					_useUpsert = false;
+
+					reportProgress() {
+						// no-op
+					}
+
+					async updateProgress() {
+						// no-op
+					}
+
+					async updateRecord() {
+						// no-op
+					}
+
+					getProgress() {
+						return this.progress;
+					}
+				},
+				ProgressStep: {
+					PREPARING_STARTED: 'preparing_started',
+					IMPORTING_USERS: 'importing_users',
+					IMPORTING_CHANNELS: 'importing_channels',
+					IMPORTING_MESSAGES: 'importing_messages',
+					DONE: 'done',
+					ERROR: 'error',
+				},
+				ImporterWebsocket: { progressUpdated: sinon.stub() },
+			},
+		});
+		mock.module('../../notifyListener', { exports: { notifyOnSettingChanged: sinon.stub() } });
+		mock.module('../../../../lib/MentionsParser', {
+			exports: {
+				MentionsParser: class {
+					getUserMentions() {
+						return [];
+					}
+
+					getChannelMentions() {
+						return [];
+					}
+				},
+			},
+		});
+		mock.module('../../../settings', { exports: { settings: settingsStub } });
+		mock.module('../../utils/getUserAvatarURL', { exports: { getUserAvatarURL: sinon.stub().returns('/avatar/user') } });
+		({ SlackImporter } = await import('./SlackImporter'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let importer: any;
 
 	beforeEach(() => {

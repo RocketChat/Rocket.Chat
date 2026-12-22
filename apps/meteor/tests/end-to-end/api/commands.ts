@@ -232,7 +232,8 @@ describe('[Commands]', () => {
 					.send({ command: 'archive', roomId: 'GENERAL' })
 					.expect(401)
 					.expect((res) => {
-						expect(res.body).to.have.property('status', 'error');
+						expect(res.body).to.have.property('success', false);
+						expect(res.body).to.have.property('error', 'You must be logged in to do this.');
 					});
 			});
 
@@ -245,10 +246,11 @@ describe('[Commands]', () => {
 						roomId: 'GENERAL',
 					})
 					.expect('Content-Type', 'application/json')
-					.expect(400)
+					.expect(403)
 					.expect((res) => {
 						expect(res.body).to.have.property('success', false);
-						expect(res.body).to.have.property('errorType', 'error-not-authorized');
+
+						expect(res.body.errorType).to.be.equal('error-forbidden');
 					});
 			});
 		});
@@ -307,7 +309,8 @@ describe('[Commands]', () => {
 					.send({ command: 'unarchive', roomId: 'GENERAL' })
 					.expect(401)
 					.expect((res) => {
-						expect(res.body).to.have.property('status', 'error');
+						expect(res.body).to.have.property('success', false);
+						expect(res.body).to.have.property('error', 'You must be logged in to do this.');
 					});
 			});
 
@@ -320,10 +323,11 @@ describe('[Commands]', () => {
 						roomId: 'GENERAL',
 					})
 					.expect('Content-Type', 'application/json')
-					.expect(400)
+					.expect(403)
 					.expect((res) => {
 						expect(res.body).to.have.property('success', false);
-						expect(res.body).to.have.property('errorType', 'error-not-authorized');
+
+						expect(res.body.errorType).to.be.equal('error-forbidden');
 					});
 			});
 		});
@@ -376,10 +380,11 @@ describe('[Commands]', () => {
 				.post(api('commands.run'))
 				.set(userCredentials)
 				.send({ command: 'topic', roomId: 'GENERAL', params: 'new topic' })
-				.expect(400)
+				.expect(403)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('errorType', 'error-not-authorized');
+
+					expect(res.body.errorType).to.be.equal('error-forbidden');
 				});
 		});
 	});
@@ -458,7 +463,7 @@ describe('[Commands]', () => {
 				})
 				.expect(403)
 				.expect((res) => {
-					expect(res.body).to.have.a.property('error', 'unauthorized');
+					expect(res.body).to.have.a.property('errorType', 'error-forbidden');
 				});
 		});
 
@@ -524,7 +529,7 @@ describe('[Commands]', () => {
 				.post(api('commands.run'))
 				.set(user1Credentials)
 				.send({ command: 'kick', roomId: directMessageRoom._id, params: user1.username })
-				.expect(400);
+				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
 			expect(res.body).to.have.property('error').that.is.a('string');
@@ -559,24 +564,22 @@ describe('[Commands]', () => {
 				.post(api('commands.run'))
 				.set(user1Credentials)
 				.send({ command: 'leave', roomId: directMessageRoom._id })
-				.expect(400);
+				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
 			expect(res.body).to.have.property('error').that.is.a('string');
 		});
 	});
 
-	// TODO: invite never fails
-	describe.skip('Command "invite"', () => {
+	describe('Command "invite"', () => {
 		let directMessageRoom: IRoom;
 		let user1: TestUser<IUser>;
 		let user2: TestUser<IUser>;
-		let user1Credentials: Credentials;
+		let user2Credentials: Credentials;
 		before(async () => {
 			user1 = await createUser();
 			user2 = await createUser();
-
-			[user1Credentials] = await Promise.all([login(user1.username, password)]);
+			user2Credentials = await login(user2.username, password);
 		});
 
 		before(async () => {
@@ -591,16 +594,106 @@ describe('[Commands]', () => {
 			await Promise.all([deleteUser(user1), deleteUser(user2)]);
 		});
 
-		it('should fail when trying to invite a user to a direct message room', async () => {
-			const res = await request
+		it('should not add a user invited to a direct message room', async () => {
+			await request
 				.post(api('commands.run'))
-				.set(user1Credentials)
-				.send({ command: 'invite', roomId: directMessageRoom._id, params: 'g1' })
-				.expect(403);
+				.set(credentials)
+				.send({ command: 'invite', roomId: directMessageRoom._id, params: user2.username })
+				.expect(200);
 
-			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('error').that.is.a('string');
-			expect(res.body.error).to.equal('unauthorized');
+			const res = await request.get(api('subscriptions.getOne')).set(user2Credentials).query({ roomId: directMessageRoom._id }).expect(200);
+			expect(res.body.subscription).to.be.null;
+		});
+	});
+
+	describe('[/commands.preview]', () => {
+		const previewItem = { id: 'item-1', type: 'text', value: 'picked' };
+		let privateRoom: IRoom;
+		let otherRoom: IRoom;
+		let outsider: TestUser<IUser>;
+		let outsiderCredentials: Credentials;
+
+		before(async () => {
+			outsider = await createUser();
+			outsiderCredentials = await login(outsider.username, password);
+			[privateRoom, otherRoom] = await Promise.all([
+				createRoom({ type: 'p', name: `commands-preview-${Date.now()}` }).then((res) => res.body.group),
+				createRoom({ type: 'p', name: `commands-preview-other-${Date.now()}` }).then((res) => res.body.group),
+			]);
+		});
+
+		after(() =>
+			Promise.all([
+				deleteRoom({ type: 'p', roomId: privateRoom._id }),
+				deleteRoom({ type: 'p', roomId: otherRoom._id }),
+				deleteUser(outsider),
+			]),
+		);
+
+		it('should return an error when the command does not provide previews', async () => {
+			const res = await request
+				.get(api('commands.preview'))
+				.set(credentials)
+				.query({ command: 'shrug', params: 'hello', roomId: privateRoom._id })
+				.expect(400);
+
+			expect(res.body.errorType).to.equal('error-invalid-command');
+		});
+
+		it('should return an error when the command does not exist', async () => {
+			const res = await request
+				.get(api('commands.preview'))
+				.set(credentials)
+				.query({ command: `missing-${Date.now()}`, roomId: privateRoom._id })
+				.expect(400);
+
+			expect(res.body.error).to.equal('The command provided does not exist (or is disabled).');
+		});
+
+		it('should return an error when the user cannot access the room', async () => {
+			await request.get(api('commands.preview')).set(outsiderCredentials).query({ command: 'shrug', roomId: privateRoom._id }).expect(403);
+		});
+
+		it('should accept a preview item picked in a thread of the room and refuse it only at the command', async () => {
+			const thread = (await sendSimpleMessage({ roomId: privateRoom._id })).body.message;
+
+			const res = await request
+				.post(api('commands.preview'))
+				.set(credentials)
+				.send({ command: 'shrug', roomId: privateRoom._id, tmid: thread._id, previewItem })
+				.expect(400);
+
+			expect(res.body.errorType).to.equal('error-invalid-command');
+		});
+
+		it('should return an error when the picked preview item is for a thread of another room', async () => {
+			const thread = (await sendSimpleMessage({ roomId: otherRoom._id })).body.message;
+
+			const res = await request
+				.post(api('commands.preview'))
+				.set(credentials)
+				.send({ command: 'shrug', roomId: privateRoom._id, tmid: thread._id, previewItem })
+				.expect(400);
+
+			expect(res.body.error).to.equal('Invalid thread.');
+		});
+
+		it('should return an error when the picked preview item is for a command that does not exist', async () => {
+			const res = await request
+				.post(api('commands.preview'))
+				.set(credentials)
+				.send({ command: `missing-${Date.now()}`, roomId: privateRoom._id, previewItem })
+				.expect(400);
+
+			expect(res.body.error).to.equal('The command provided does not exist (or is disabled).');
+		});
+
+		it('should return an error when the user picks a preview item in a room they cannot access', async () => {
+			await request
+				.post(api('commands.preview'))
+				.set(outsiderCredentials)
+				.send({ command: 'shrug', roomId: privateRoom._id, previewItem })
+				.expect(403);
 		});
 	});
 });

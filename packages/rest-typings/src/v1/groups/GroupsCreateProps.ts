@@ -1,6 +1,6 @@
-import { ajv } from '../Ajv';
 import type { AbacCreationAttributes } from '../abacCreationAttributes';
 import { abacCreationAttributesSchema } from '../abacCreationAttributes';
+import { ajv } from '../Ajv';
 
 export type GroupsCreateProps = {
 	name: string;
@@ -11,6 +11,9 @@ export type GroupsCreateProps = {
 		broadcast: boolean;
 		encrypted: boolean;
 		teamId?: string;
+		federated?: boolean;
+		topic?: string;
+		xmppFederated?: boolean;
 	};
 	excludeSelf?: boolean;
 	abacAttributes?: AbacCreationAttributes;
@@ -59,6 +62,10 @@ const GroupsCreatePropsSchema = {
 				},
 				topic: {
 					type: 'string',
+					nullable: true,
+				},
+				xmppFederated: {
+					type: 'boolean',
 					nullable: true,
 				},
 			},

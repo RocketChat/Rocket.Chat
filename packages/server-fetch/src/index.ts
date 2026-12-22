@@ -4,10 +4,9 @@ import type { Readable } from 'node:stream';
 
 import { Logger } from '@rocket.chat/logger';
 import { censorUrl } from '@rocket.chat/tools';
-import { AbortController } from 'abort-controller';
 import { HttpProxyAgent } from 'http-proxy-agent';
 import { HttpsProxyAgent } from 'https-proxy-agent';
-import fetch, { FetchError, Response } from 'node-fetch';
+import fetch, { FetchError, Headers as NodeFetchHeaders, Response } from 'node-fetch';
 import { getProxyForUrl } from 'proxy-from-env';
 
 import { checkForSsrfWithIp, parseSsrfAllowlist } from './checkForSsrf';
@@ -38,7 +37,10 @@ function getFetchAgent<U extends string>(
 	const agentOptions: https.AgentOptions = {};
 
 	if (originalHostname) {
-		agentOptions.servername = originalHostname;
+		// Node rejects an IP address as the TLS server name (DEP0123)
+		if (!checkDirectIp(originalHostname)) {
+			agentOptions.servername = originalHostname;
+		}
 		agentOptions.rejectUnauthorized = true;
 	} else if (allowSelfSignedCerts) {
 		// For self-signed certificates, do not disable certificate validation.
@@ -137,7 +139,7 @@ export async function serverFetch(input: string, options?: ExtendedFetchOptions,
 			const headers: Record<string, string> = {};
 
 			if (existingHeaders && typeof existingHeaders === 'object') {
-				if (existingHeaders instanceof Headers) {
+				if (existingHeaders instanceof Headers || existingHeaders instanceof NodeFetchHeaders) {
 					existingHeaders.forEach((value, key) => {
 						headers[key] = value;
 					});
@@ -162,7 +164,6 @@ export async function serverFetch(input: string, options?: ExtendedFetchOptions,
 			}
 
 			const response = await fetch(url.toString(), {
-				// @ts-expect-error - This complained when types were moved to file :/
 				signal: controller.signal,
 				...parsedOptions,
 				redirect: 'manual',

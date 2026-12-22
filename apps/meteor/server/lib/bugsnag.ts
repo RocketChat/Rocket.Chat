@@ -1,30 +1,26 @@
 import Bugsnag from '@bugsnag/js';
 import { Logger } from '@rocket.chat/logger';
-import { Meteor } from 'meteor/meteor';
 
 import { Info } from '../../rocketchat.info';
 import { settings } from '../settings';
 
 const logger = new Logger('bugsnag');
 
-const originalMeteorDebug = Meteor._debug;
+export function notifyBugsnag(message: string, stack: unknown): void {
+	if (!Bugsnag.isStarted()) {
+		return;
+	}
 
-function _bugsnagDebug(message: any, stack: any, ...args: any): void {
 	if (stack instanceof Error) {
 		Bugsnag.notify(stack, (event) => {
 			event.context = message;
 		});
 	} else {
-		if (typeof stack === 'string') {
-			message += ` ${stack}`;
-		}
-
-		const error = new Error(message);
-		error.stack = stack;
+		const details = typeof stack === 'string' ? stack : undefined;
+		const error = new Error(details ? `${message} ${details}` : message);
+		error.stack = details;
 		Bugsnag.notify(error);
 	}
-
-	return originalMeteorDebug(message, stack, ...args);
 }
 
 settings.watch('Bugsnag_api_key', (value) => {
@@ -38,6 +34,4 @@ settings.watch('Bugsnag_api_key', (value) => {
 		logger,
 		metadata: Info,
 	});
-
-	Meteor._debug = _bugsnagDebug;
 });

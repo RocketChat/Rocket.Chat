@@ -1,29 +1,11 @@
-import type { Keys } from '@rocket.chat/icons';
-import type { AllHTMLAttributes } from 'react';
+import type { WebProps } from '../../types/WebAttributes';
+import type { IconProps } from '../Icon';
+import type { FramedIconContract } from './FramedIcon.contract';
 
-import { Icon } from '../Icon';
+export type { FramedIconContract } from './FramedIcon.contract';
 
-export type FramedIconProps = {
-	info?: boolean;
-	success?: boolean;
-	warning?: boolean;
-	danger?: boolean;
-	neutral?: boolean;
-	icon: Keys;
-} & Omit<AllHTMLAttributes<HTMLElement>, 'is'>;
+/** The contract as the web renderer takes it, with the web attributes of an Icon. */
+export type FramedIconProps = WebProps<FramedIconContract, HTMLElement> &
+	Pick<IconProps, 'title' | 'onClick' | 'onKeyDown' | 'onMouseEnter'>;
 
-const FramedIcon = ({ info, success, warning, danger, neutral, icon, ...props }: FramedIconProps) => (
-	<Icon
-		{...props}
-		rcx-framed-icon
-		rcx-framed-icon--info={info}
-		rcx-framed-icon--success={success}
-		rcx-framed-icon--warning={warning}
-		rcx-framed-icon--danger={danger}
-		rcx-framed-icon--neutral={neutral || (!info && !success && !warning && !danger)}
-		name={icon}
-		size={20}
-	/>
-);
-
-export default FramedIcon;
+export { default } from './FramedIcon.web';

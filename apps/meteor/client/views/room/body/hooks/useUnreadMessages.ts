@@ -4,10 +4,10 @@ import type { Dispatch, SetStateAction } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { withDebouncing } from '../../../../../lib/utils/highOrderFunctions';
+import { useJumpToMessage } from '../../../../hooks/useJumpToMessage';
 import { RoomHistoryManager, useRoomHistoryState } from '../../../../lib/RoomHistoryManager';
 import { useOpenedRoomUnreadSince } from '../../../../lib/RoomManager';
 import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
-import { setMessageJumpQueryStringParameter } from '../../../../lib/utils/setMessageJumpQueryStringParameter';
 import { Messages } from '../../../../stores';
 import { useChat } from '../../contexts/ChatContext';
 
@@ -51,12 +51,13 @@ export const useHandleUnread = (
 
 	const chat = useChat();
 
-	const findFirstMessage = Messages.use((state) => state.findFirst);
-	const filterMessages = Messages.use((state) => state.filter);
+	const findFirstMessage = Messages.useStore((state) => state.findFirst);
+	const filterMessages = Messages.useStore((state) => state.filter);
 
 	if (!chat) {
 		throw new Error('No ChatContext provided');
 	}
+	const jumpToMessage = useJumpToMessage();
 	const handleUnreadBarJumpToButtonClick = useCallback(() => {
 		const rid = room._id;
 		const { firstUnread } = RoomHistoryManager.getRoom(rid);
@@ -71,10 +72,10 @@ export const useHandleUnread = (
 		if (!message) {
 			return;
 		}
-		setMessageJumpQueryStringParameter(message?._id, 'jumpToUnread');
+		jumpToMessage(message._id, 'jumpToUnread');
 		chat.readStateManager.markAsRead();
 		setUnreadCount(0);
-	}, [room._id, setUnreadCount, findFirstMessage, unread?.since, chat.readStateManager]);
+	}, [room._id, jumpToMessage, setUnreadCount, findFirstMessage, unread?.since, chat.readStateManager]);
 
 	const handleMarkAsReadButtonClick = useCallback(() => {
 		chat.readStateManager.markAsRead();

@@ -3,8 +3,6 @@ import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useMemo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const style = { width: '100%' };
-
 const AgentOverview = ({
 	type,
 	dateRange,
@@ -27,7 +25,7 @@ const AgentOverview = ({
 		[departmentId, end, start, type],
 	);
 
-	const [displayData, setDisplayData] = useState<{ head: { name: string }[]; data: { name: string; value: number | string }[] }>({
+	const [displayData, setDisplayData] = useState<{ head?: { name: string }[]; data?: { name: string; value: number | string }[] }>({
 		head: [],
 		data: [],
 	});
@@ -46,7 +44,7 @@ const AgentOverview = ({
 	}, [start, end, loadData, params]);
 
 	return (
-		<Table style={style} fixed>
+		<Table fixed>
 			<TableHead>
 				<TableRow>
 					{displayData.head?.map(({ name }, i) => (

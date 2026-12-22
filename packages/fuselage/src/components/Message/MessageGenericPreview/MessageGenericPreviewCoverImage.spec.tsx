@@ -1,11 +1,12 @@
 import { screen } from '@testing-library/react';
 
-import MessageGenericPreviewCoverImage from './MessageGenericPreviewCoverImage';
 import { render } from '../../../testing';
+import MessageGenericPreviewCoverImage from './MessageGenericPreviewCoverImage';
 
 describe('MessageGenericPreviewCoverImage', () => {
 	it('renders without crashing', () => {
 		render(<MessageGenericPreviewCoverImage url='' width={200} height={200} />);
+		expect(screen.getByTestId('preview-image')).toHaveClass('rcx-message-generic-preview__preview');
 	});
 
 	it('should render div with background image', () => {

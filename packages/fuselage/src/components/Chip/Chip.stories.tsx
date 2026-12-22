@@ -1,9 +1,8 @@
-import type { Meta, StoryObj } from '@storybook/react-webpack5';
+import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
 import { exampleAvatar, blankAvatar } from '../../../.storybook/helpers';
 import { Box } from '../Box';
-import { Margins } from '../Margins';
 import Chip from './Chip';
 
 export default {
@@ -41,6 +40,21 @@ export default {
 			control: false,
 			description: 'Custom renderer for the dismiss icon.',
 			table: { category: 'Content' },
+		},
+		small: {
+			control: 'boolean',
+			description: 'Renders a 20px tall chip.',
+			table: { category: 'Appearance' },
+		},
+		label: {
+			control: 'boolean',
+			description: 'Renders the text in uppercase, for chips that categorize rather than select.',
+			table: { category: 'Appearance' },
+		},
+		capped: {
+			control: 'boolean',
+			description: 'Truncates the chip past 150px, for a row of chips whose labels can be long.',
+			table: { category: 'Appearance' },
 		},
 		disabled: {
 			control: 'boolean',
@@ -85,15 +99,36 @@ export const Disabled: Story = {
 	},
 };
 
+export const Small: Story = {
+	args: {
+		children: 'Marie Rowe',
+		small: true,
+		onClick: action('click'),
+	},
+};
+
+export const Label: Story = {
+	args: {
+		children: 'Productivity',
+		label: true,
+	},
+};
+
+export const Capped: Story = {
+	args: {
+		children: 'A selected option whose label runs long',
+		capped: true,
+		onClick: action('click'),
+	},
+};
+
 export const WithThumb: Story = {
 	render: () => (
-		<Box display='flex' margin='-x4'>
-			<Margins all='x4'>
-				<Chip thumbUrl={blankAvatar}>Chip</Chip>
-				<Chip thumbUrl={blankAvatar} onClick={action('click')}>
-					Chip
-				</Chip>
-			</Margins>
+		<Box display='flex' gap='x8'>
+			<Chip thumbUrl={blankAvatar}>Chip</Chip>
+			<Chip thumbUrl={blankAvatar} onClick={action('click')}>
+				Chip
+			</Chip>
 		</Box>
 	),
 };

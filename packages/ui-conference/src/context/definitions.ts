@@ -2,8 +2,8 @@ import type { IRoom, IUser, IVideoConferenceUser, VideoConferenceCapabilities, V
 import type { Badge } from '@rocket.chat/fuselage';
 import type { ComponentProps, ComponentType, ReactNode } from 'react';
 
-import type { PreviewVideoProviderProps } from '../call/previewVideo';
-import type { CallPreferences } from '../hooks/useCallDevicesInitialState';
+import type { PreviewVideoProviderProps } from '../call/previewVideo.js';
+import type { CallPreferences } from '../hooks/useCallDevicesInitialState.js';
 
 /**
  * A member of the call, as this window holds them: who they are, and where they stand with the call.
@@ -54,6 +54,8 @@ export type ConferenceCall = {
 	createdAt?: Date;
 	/** Naming a call is the creator's to do, and only a group call has a name of its own. */
 	canRename: boolean;
+	/** Whether people from outside the room can be added. A federated call takes only the room's members, who can already join. */
+	canAddPeople: boolean;
 	/** Which devices the provider can actually be told about, which is all the preflight offers. */
 	capabilities: VideoConferenceCapabilities;
 	/**
@@ -87,6 +89,19 @@ export type ConferenceRoom = {
 		variant?: ComponentProps<typeof Badge>['variant'];
 		title?: string;
 	};
+	/** Calls `listener` with each message someone else sends to the call's chat after the reader joined, and returns how to stop. */
+	onNewMessage: (listener: (message: ConferenceNewMessage) => void) => () => void;
+	/** Takes the call's chat to a message. */
+	jumpToMessage: (mid: string) => void;
+};
+
+/** A chat message as the window previews it: who sent it, and what it says as plain text. */
+export type ConferenceNewMessage = {
+	_id: string;
+	username: string;
+	name?: string;
+	/** Absent for an encrypted message this window could not read. */
+	text?: string;
 };
 
 /** This window's own standing with the call: whether it holds a session, and what it has to show for one. */

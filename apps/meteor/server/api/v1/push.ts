@@ -1,4 +1,5 @@
-import { Push } from '@rocket.chat/core-services';
+import { hashLoginToken } from '@rocket.chat/account-utils';
+import { Push, ClientSafeError } from '@rocket.chat/core-services';
 import { pushTokenTypes } from '@rocket.chat/core-typings';
 import type { IMessage, IPushNotificationConfig, IPushToken, IPushTokenTypes, PushTokenTarget } from '@rocket.chat/core-typings';
 import { Messages, PushToken, Users, Rooms, Settings } from '@rocket.chat/models';
@@ -11,15 +12,13 @@ import {
 	validateForbiddenErrorResponse,
 } from '@rocket.chat/rest-typings';
 import type { JSONSchemaType } from 'ajv';
-import { Accounts } from 'meteor/accounts-base';
-import { Meteor } from 'meteor/meteor';
 
 import { canAccessRoomAsync } from '../../lib/authorization/canAccessRoom';
 import PushNotification from '../../lib/notifications/push-config/lib/PushNotification';
 import { executePushTest } from '../../lib/pushConfig';
 import { settings } from '../../settings';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import type { SuccessResult } from '../definition';
 
 type PushTokenPOST = {
@@ -102,6 +101,52 @@ const pushTokenEndpoints = API.v1
 	.post(
 		'push.token',
 		{
+			summary: 'Create Push Token',
+			tags: ['Push Notifications'],
+			description: `### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|9.0.0   | Changed response to flat \`tokenType\` and \`tokenValue\`.       |
+|0.60.0            | Added       |`,
+			examples: {
+				body: {
+					Example: {
+						value: {
+							type: 'gcm',
+							value: 'TOKEN',
+							appName: 'MyApp',
+						},
+					},
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								result: {
+									tokenType: 'gcm',
+									tokenValue: 'TOKEN',
+									appName: 'RocketAPP',
+									userId: '52d5Rw8LT3TeDa59Z',
+									enabled: true,
+									createdAt: '2018-09-11T18:22:55.006Z',
+									_updatedAt: '2018-09-11T18:22:55.006Z',
+									_id: 'DMMjKG2hFoLvM2hk7',
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Invalid Token Param': {
+							value: {
+								success: false,
+								error: "must have required property 'type' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
 			response: {
 				200: ajv.compile<SuccessResult<{ result: PushTokenResult }>['body']>({
 					additionalProperties: false,
@@ -159,9 +204,9 @@ const pushTokenEndpoints = API.v1
 
 			const rawToken = this.request.headers.get('x-auth-token');
 			if (!rawToken) {
-				throw new Meteor.Error('error-authToken-param-not-valid', 'The required "authToken" header param is missing or invalid.');
+				throw new ClientSafeError('error-authToken-param-not-valid', 'The required "authToken" header param is missing or invalid.');
 			}
-			const authToken = Accounts._hashLoginToken(rawToken);
+			const authToken = hashLoginToken(rawToken);
 
 			const result = await Push.registerPushToken({
 				...(id && { _id: id }),
@@ -178,6 +223,33 @@ const pushTokenEndpoints = API.v1
 	.delete(
 		'push.token',
 		{
+			summary: 'Delete Push Token',
+			tags: ['Push Notifications'],
+			description: `Removes push token from the workspace.
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|0.60.0            | Added       |`,
+			examples: {
+				body: {
+					Example: {
+						value: {
+							token: 'abc',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Invalid Token Parameter': {
+							value: {
+								success: false,
+								error: "must have required property 'token' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
 			response: {
 				200: ajv.compile<void>({
 					additionalProperties: false,
@@ -281,6 +353,97 @@ const pushGetInfoEndpoints = API.v1
 	.get(
 		'push.get',
 		{
+			summary: 'Get Push Notification',
+			tags: ['Push Notifications'],
+			description: `Get push notification for a message.
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|3.5.0            | Added       |`,
+			examples: {
+				query: {
+					id: 'WkbwSntxt8D3jLp8G',
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								data: {
+									message: {
+										_id: 'WkbwSntxt8D3jLp8G',
+										rid: 'iu7jtPAhvEeAS5tNq',
+										msg: 'fsfs',
+										ts: '2021-10-22T14:29:23.581Z',
+										u: {
+											_id: 'd26x6zSkaPSe5gCyy',
+											username: 'rodriq',
+											name: 'Rodriq',
+										},
+										urls: [],
+										mentions: [],
+										channels: [],
+										md: [
+											{
+												type: 'PARAGRAPH',
+												value: [
+													{
+														type: 'PLAIN_TEXT',
+														value: 'fsfs',
+													},
+												],
+											},
+										],
+										_updatedAt: '2021-10-22T14:29:23.603Z',
+									},
+									notification: {
+										from: 'push',
+										badge: 2,
+										sound: 'default',
+										priority: 10,
+										title: '#vb',
+										text: 'rodriq: fsfs',
+										payload: {
+											host: 'http://localhost:3000/',
+											messageId: 'WkbwSntxt8D3jLp8G',
+											notificationType: 'message',
+											rid: 'iu7jtPAhvEeAS5tNq',
+											sender: {
+												_id: 'd26x6zSkaPSe5gCyy',
+												username: 'rodriq',
+												name: 'Rodriq',
+											},
+											senderName: 'rodriq',
+											type: 'c',
+											name: 'vb',
+										},
+										userId: 'd26x6zSkaPSe5gCyy',
+										notId: 654494840,
+										gcm: {
+											style: 'inbox',
+											image: 'http://localhost:3000/images/logo/android-chrome-192x192.png',
+										},
+										apn: {
+											category: 'MESSAGE',
+										},
+									},
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						Example: {
+							value: {
+								success: false,
+								error: "Match error: Missing key 'id'",
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				id: 'The message ID.',
+			},
 			authRequired: true,
 			query: isPushGetProps,
 			response: {
@@ -319,6 +482,22 @@ const pushGetInfoEndpoints = API.v1
 	.get(
 		'push.info',
 		{
+			summary: 'Get Push Info',
+			tags: ['Push Notifications'],
+			description: 'This endpoint returns the status of push gateway in your workspace.',
+			examples: {
+				response: {
+					200: {
+						'Example 1': {
+							value: {
+								pushGatewayEnabled: true,
+								defaultPushGateway: true,
+								success: true,
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			response: {
 				200: pushInfoResponseSchema,
@@ -338,6 +517,33 @@ const pushGetInfoEndpoints = API.v1
 const pushTestEndpoints = API.v1.post(
 	'push.test',
 	{
+		summary: 'Test Push Notifications',
+		tags: ['Push Notifications'],
+		description: `Use this endpoint to test the push notifications configuration. The response indicates how many registered devices received the test notification.
+
+To test successfully, make sure that you have logged into the workspace on the Rocket.Chat mobile app. By default, one request is allowed every 1000 milliseconds.
+
+**Permission required**:
+- \`test-push-notifications\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|8.8.0            | Added the \`message\` and \`params\` response fields. |`,
+		examples: {
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							tokensCount: 1,
+							message: 'Your_push_was_sent_to_s_devices',
+							params: [1],
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		rateLimiterOptions: {
 			numRequestsAllowed: 1,
@@ -369,7 +575,7 @@ const pushTestEndpoints = API.v1.post(
 
 	async function action() {
 		if (settings.get('Push_enable') !== true) {
-			throw new Meteor.Error('error-push-disabled', 'Push is disabled', {
+			throw new ClientSafeError('error-push-disabled', 'Push is disabled', {
 				method: 'push_test',
 			});
 		}
@@ -388,6 +594,6 @@ type PushGetInfoEndpoints = ExtractRoutesFromAPI<typeof pushGetInfoEndpoints>;
 type PushEndpoints = PushTestEndpoints & PushTokenEndpoints & PushGetInfoEndpoints;
 
 declare module '@rocket.chat/rest-typings' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends PushEndpoints {}
 }

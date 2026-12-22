@@ -1,8 +1,8 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
+import * as coreServices from '@rocket.chat/core-services';
 import type { IRoom, IUser } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
-import p from 'proxyquire';
 import sinon from 'sinon';
 
 type RoomToCreate = Omit<IRoom, '_id' | '_updatedAt'>;
@@ -16,32 +16,43 @@ const validateCreationAttributesMock = sinon.stub();
 
 let guard: Guard;
 
-p.noCallThru().load('./beforeCreateRoom.ts', {
-	'@rocket.chat/core-services': { Abac: { validateCreationAttributes: validateCreationAttributesMock } },
-	'@rocket.chat/license': { License: licenseMock },
-	'../../../../server/lib/authorization/getRoomAbacLockContext': { getRoomAbacLockContext: getRoomAbacLockContextMock },
-	'../../../../server/lib/authorization/hasPermission': { hasPermissionAsync: hasPermissionAsyncMock },
-	'../../../../server/lib/callbacks': { callbacks: { priority: { HIGH: 1 } } },
-	'../../../../server/lib/callbacks/beforeCreateRoomCallback': {
-		beforeCreateRoomCallback: {
-			add: (fn: Guard) => {
-				guard = fn;
-			},
-		},
-	},
-	'../../../../server/settings': { settings: settingsMock },
-});
-
 const owner = { _id: 'owner', username: 'owner', name: 'Owner' } as IUser;
 
 const privateRoom = (extra: Partial<RoomToCreate> = {}): RoomToCreate => ({ t: 'p', name: 'room', ...extra }) as RoomToCreate;
 
 const run = (room: RoomToCreate, members: string[] = ['owner']) => guard({ owner, room, members });
 
+const xmppFederation = { version: 1, role: 'host-muc', muc: 'room@conference.example.com', origin: 'example.com' } as const;
+
 const enforcement = (requiredAttributeKeys: string[] = []) =>
 	getRoomAbacLockContextMock.returns({ enforcementOn: true, requiredAttributeKeys });
 
 describe('beforeCreateRoom (ABAC)', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', {
+			exports: { ...coreServices, Abac: { validateCreationAttributes: validateCreationAttributesMock } },
+		});
+		mock.module('@rocket.chat/license', { exports: { License: licenseMock } });
+		mock.module('../../../../server/lib/authorization/getRoomAbacLockContext', {
+			exports: { getRoomAbacLockContext: getRoomAbacLockContextMock },
+		});
+		mock.module('../../../../server/lib/authorization/hasPermission', { exports: { hasPermissionAsync: hasPermissionAsyncMock } });
+		mock.module('../../../../server/lib/callbacks', { exports: { callbacks: { priority: { HIGH: 1 } } } });
+		mock.module('../../../../server/lib/callbacks/beforeCreateRoomCallback', {
+			exports: {
+				beforeCreateRoomCallback: {
+					add: (fn: Guard) => {
+						guard = fn;
+					},
+				},
+			},
+		});
+		mock.module('../../../../server/settings', { exports: { settings: settingsMock } });
+		await import('./beforeCreateRoom');
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		settingsMock.get.reset();
 		licenseMock.hasModule.reset();
@@ -77,6 +88,10 @@ describe('beforeCreateRoom (ABAC)', () => {
 
 		it('should be refused when federated, whether or not enforcement is on', async () => {
 			await expect(run(privateRoom({ abacAttributes, federated: true }))).to.be.rejectedWith('error-abac-federated-room-attributes');
+		});
+
+		it('should be refused when XMPP federated, whether or not enforcement is on', async () => {
+			await expect(run(privateRoom({ abacAttributes, xmppFederation }))).to.be.rejectedWith('error-abac-federated-room-attributes');
 		});
 
 		it('should be refused unless it is a private room', async () => {
@@ -162,6 +177,11 @@ describe('beforeCreateRoom (ABAC)', () => {
 			await expect(run(privateRoom({ federated: true }))).to.be.fulfilled;
 			await expect(run(privateRoom({ t: 'c', federated: true }))).to.be.fulfilled;
 			await expect(run(privateRoom({ prid: 'parent', federated: true }))).to.be.fulfilled;
+		});
+
+		it('should leave XMPP federated rooms alone, public channels included', async () => {
+			await expect(run(privateRoom({ xmppFederation }))).to.be.fulfilled;
+			await expect(run(privateRoom({ t: 'c', xmppFederation }))).to.be.fulfilled;
 		});
 
 		it('should refuse public channels and discussions', async () => {

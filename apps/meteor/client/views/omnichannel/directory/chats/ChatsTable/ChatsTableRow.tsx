@@ -1,13 +1,16 @@
 import type { IOmnichannelRoomWithDepartment } from '@rocket.chat/core-typings';
 import { css } from '@rocket.chat/css-in-js';
-import { Tag, Box } from '@rocket.chat/fuselage';
+import { useStyle } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { GenericTableCell, GenericTableRow } from '@rocket.chat/ui-client';
 import { usePermission } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import RemoveChatButton from './RemoveChatButton';
+import IdentityCell from '../../../../../components/IdentityCell';
 import { OmnichannelRoomIcon } from '../../../../../components/RoomIcon/OmnichannelRoomIcon';
+import TableIconLabel from '../../../../../components/TableCells/TableIconLabel';
+import TableTimestamp from '../../../../../components/TableCells/TableTimestamp';
+import TagList from '../../../../../components/TagList';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
 import { useTimeFromNow } from '../../../../../hooks/useTimeFromNow';
 import OmnichannelVerificationTag from '../../../components/OmnichannelVerificationTag';
@@ -16,6 +19,7 @@ import { useOmnichannelPriorities } from '../../../hooks/useOmnichannelPrioritie
 import { useOmnichannelSource } from '../../../hooks/useOmnichannelSource';
 import { PriorityIcon } from '../../../priorities/PriorityIcon';
 import { useOmnichannelDirectoryRouter } from '../../hooks/useOmnichannelDirectoryRouter';
+import RemoveChatButton from './RemoveChatButton';
 
 /**
  * TODO: We should have a variant for aligning row cell instead of using custom CSS
@@ -27,6 +31,7 @@ const customAlignTop = css`
 `;
 
 const ChatsTableRow = (room: IOmnichannelRoomWithDepartment) => {
+	const customAlignTopClassName = useStyle(customAlignTop);
 	const { t } = useTranslation();
 	const { _id, fname, tags, servedBy, ts, department, open, priorityWeight, lm, onHold, source, verified } = room;
 	const { enabled: isPriorityEnabled } = useOmnichannelPriorities();
@@ -58,64 +63,29 @@ const ChatsTableRow = (room: IOmnichannelRoomWithDepartment) => {
 	);
 
 	return (
-		<GenericTableRow className={customAlignTop} key={_id} tabIndex={0} onClick={() => onRowClick(_id)} action>
-			<GenericTableCell withTruncatedText>
-				<Box display='flex' flexDirection='column'>
-					<Box withTruncatedText fontScale='p2m' color='default'>
-						{fname}
-					</Box>
-					{tags && (
-						<Box color='hint' display='flex' flex-direction='row'>
-							{tags.map((tag: string) => (
-								<Box marginBlockStart={4} marginInlineEnd={4} withTruncatedText overflow={tag.length > 10 ? 'hidden' : 'visible'} key={tag}>
-									<Tag style={{ display: 'inline' }} disabled>
-										{tag}
-									</Tag>
-								</Box>
-							))}
-						</Box>
-					)}
-				</Box>
+		<GenericTableRow className={customAlignTopClassName} key={_id} tabIndex={0} onClick={() => onRowClick(_id)} action>
+			<GenericTableCell truncate>
+				<IdentityCell title={fname}>{tags && tags.length > 0 && <TagList tags={tags} disabled />}</IdentityCell>
 			</GenericTableCell>
 			{isPriorityEnabled && (
 				<GenericTableCell>
 					<PriorityIcon level={priorityWeight} />
 				</GenericTableCell>
 			)}
-			<GenericTableCell withTruncatedText>
-				<Box display='flex' alignItems='center'>
-					<OmnichannelRoomIcon size='x20' source={source} />
-					<Box marginInlineStart={8}>{getSourceLabel(source)}</Box>
-				</Box>
+			<GenericTableCell truncate>
+				<TableIconLabel icon={<OmnichannelRoomIcon size='x20' source={source} />}>{getSourceLabel(source)}</TableIconLabel>
 			</GenericTableCell>
-			<GenericTableCell withTruncatedText>{servedBy?.username}</GenericTableCell>
+			<GenericTableCell truncate>{servedBy?.username}</GenericTableCell>
 			<GenericTableCell>
-				<Box display='flex'>
-					<OmnichannelVerificationTag verified={verified} />
-				</Box>
+				<OmnichannelVerificationTag verified={verified} />
 			</GenericTableCell>
-			<GenericTableCell withTruncatedText>{department?.name}</GenericTableCell>
-			<GenericTableCell withTruncatedText>
-				<Box display='flex' flexDirection='column'>
-					<Box fontScale='p2m' withTruncatedText color='default'>
-						{formatDate(ts)}
-					</Box>
-					<Box withTruncatedText>{getTimeFromNow(ts)}</Box>
-				</Box>
+			<GenericTableCell truncate>{department?.name}</GenericTableCell>
+			<GenericTableCell truncate>
+				<TableTimestamp date={formatDate(ts)} relative={getTimeFromNow(ts)} />
 			</GenericTableCell>
-			<GenericTableCell withTruncatedText>
-				{lm && (
-					<Box display='flex' flexDirection='column'>
-						<Box fontScale='p2m' withTruncatedText color='default'>
-							{formatDate(lm)}
-						</Box>
-						<Box withTruncatedText>{getTimeFromNow(lm)}</Box>
-					</Box>
-				)}
-			</GenericTableCell>
-			<GenericTableCell withTruncatedText>
-				<RoomActivityIcon room={room} />
-				{getStatusText(open, onHold)}
+			<GenericTableCell truncate>{lm && <TableTimestamp date={formatDate(lm)} relative={getTimeFromNow(lm)} />}</GenericTableCell>
+			<GenericTableCell truncate>
+				<TableIconLabel icon={<RoomActivityIcon room={room} />}>{getStatusText(open, onHold)}</TableIconLabel>
 			</GenericTableCell>
 			{canRemoveClosedChats && <GenericTableCell>{!open && <RemoveChatButton _id={_id} />}</GenericTableCell>}
 		</GenericTableRow>

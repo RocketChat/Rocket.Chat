@@ -70,11 +70,15 @@ export type OpenAPIDocumentation = {
 	params?: ValidateFunction;
 	/** Defaults to `application/json`; use for `multipart/form-data` uploads and friends. */
 	bodyContentType?: string;
-	/** Defaults to `application/json`; per status code, for endpoints answering images, text or files. */
-	responseContentType?: Partial<Record<number, string>>;
+	/** Schema on the wire when the handler parses the body itself, e.g. a multipart stream. */
+	bodySchema?: AnySchema;
+	/** Defaults to `application/json`; set null for a response with no body. */
+	responseContentType?: Partial<Record<number, string | null>>;
 	responseDescriptions?: Partial<Record<number, string>>;
 	/** Response headers worth documenting, per status code. Rate limit headers are added on their own. */
 	responseHeaders?: Partial<Record<number, Record<string, { description?: string; schema: AnySchema }>>>;
+	/** Query and path parameter descriptions, for parameters whose schema does not describe them. */
+	parameterDescriptions?: Record<string, string>;
 	examples?: {
 		query?: Record<string, unknown>;
 		params?: Record<string, unknown>;
@@ -95,7 +99,7 @@ export type NamedExamples = Record<string, { summary?: string; description?: str
  * the Meteor API class) structurally satisfy it.
  */
 export type OpenAPIDocsOptions = OpenAPIDocumentation & {
-	tags?: string[];
+	tags?: readonly string[];
 	query?: unknown;
 	body?: unknown;
 	response?: Record<string | number, unknown>;
@@ -246,7 +250,7 @@ const referenceSchema = (schema: AnySchema): AnySchema => {
 
 	const { $id, ...definition } = schema;
 
-	sharedSchemas.set($id, definition as AnySchema);
+	sharedSchemas.set($id, definition);
 
 	return { $ref: `#/components/schemas/${$id}` };
 };
@@ -288,6 +292,12 @@ export const toOpenAPIPath = (path: string): string => path.replace(/:([A-Za-z0-
 /** Every path parameter is required: an optional express segment is a different path, not an optional one. */
 const extractPathParameterNames = (path: string): string[] => [...path.matchAll(/:([A-Za-z0-9_]+)\??/g)].map(([, name]) => name);
 
+const describeParameter = (name: string, schema: { description?: unknown } | undefined, options: OpenAPIDocsOptions) => {
+	const description = typeof schema?.description === 'string' ? schema.description : options.parameterDescriptions?.[name];
+
+	return description ? { description } : {};
+};
+
 const buildPathParameters = (path: string, options: OpenAPIDocsOptions): OpenAPIParameter[] => {
 	const documented = collectProperties(getSchema(options.params));
 
@@ -299,7 +309,7 @@ const buildPathParameters = (path: string, options: OpenAPIDocsOptions): OpenAPI
 			in: 'path',
 			required: true,
 			schema: (schema as AnySchema) ?? { type: 'string' },
-			...(typeof schema?.description === 'string' && { description: schema.description }),
+			...describeParameter(name, schema, options),
 			...(options.examples?.params?.[name] !== undefined
 				? { example: options.examples.params[name] }
 				: schema?.example !== undefined && { example: schema.example }),
@@ -327,7 +337,7 @@ const buildQueryParameters = (options: OpenAPIDocsOptions): OpenAPIParameter[] =
 		in: 'query',
 		required: collected.required.has(name),
 		schema: propertySchema as AnySchema,
-		...(typeof propertySchema.description === 'string' && { description: propertySchema.description }),
+		...describeParameter(name, propertySchema, options),
 		...(typeof propertySchema.deprecated === 'boolean' && { deprecated: propertySchema.deprecated }),
 		...(options.examples?.query?.[name] !== undefined
 			? { example: options.examples.query[name] }
@@ -458,17 +468,20 @@ export const buildOperation = (method: string, path: string, options: OpenAPIDoc
 		}
 
 		const code = Number(status);
+		const contentType = options.responseContentType?.[code];
 
 		responses[code] = {
 			description: describeStatus(code, options),
-			content: {
-				[options.responseContentType?.[code] ?? 'application/json']: {
+			...buildResponseHeaders(code, options, rateLimited),
+		};
+		if (contentType !== null) {
+			responses[code].content = {
+				[contentType ?? 'application/json']: {
 					schema: referenceSchema(getSchema(validator)),
 					...buildMediaExamples(options.examples?.response?.[code]),
 				},
-			},
-			...buildResponseHeaders(code, options, rateLimited),
-		};
+			};
+		}
 	}
 
 	// `responses` is required by the spec, and undocumented (legacy) routes declare none. A declared
@@ -476,7 +489,7 @@ export const buildOperation = (method: string, path: string, options: OpenAPIDoc
 	if (!Object.keys(responses).some((status) => Number(status) < 400)) {
 		responses[200] = {
 			description: describeStatus(200, options),
-			content: { 'application/json': { schema: SUCCESS_RESPONSE_REF } },
+			...(options.responseContentType?.[200] !== null && { content: { 'application/json': { schema: SUCCESS_RESPONSE_REF } } }),
 			...buildResponseHeaders(200, options, rateLimited),
 		};
 	}
@@ -496,7 +509,7 @@ export const buildOperation = (method: string, path: string, options: OpenAPIDoc
 		...(options.twoFactorRequired ? TWO_FACTOR_PARAMETERS : []),
 	];
 
-	const bodySchema = getSchema(options.body);
+	const bodySchema = getSchema(options.bodySchema ?? options.body);
 	const permissions = normalizePermissions(method, options.permissionsRequired);
 	const description = buildDescription(method, options);
 
@@ -525,7 +538,7 @@ export const buildOperation = (method: string, path: string, options: OpenAPIDoc
 		...(permissions.length && { 'x-permissions': permissions }),
 		...(options.license?.length && { 'x-license': [...options.license] }),
 		...(options.twoFactorRequired && { 'x-two-factor-required': true }),
-		tags: options.tags,
+		...(options.tags && { tags: [...options.tags] }),
 	};
 };
 

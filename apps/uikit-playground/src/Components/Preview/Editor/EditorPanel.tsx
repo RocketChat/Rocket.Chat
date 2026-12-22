@@ -2,12 +2,12 @@ import { css } from '@rocket.chat/css-in-js';
 import { Box } from '@rocket.chat/fuselage';
 import { Fragment, useContext } from 'react';
 
-import ActionBlockEditor from './ActionBlockEditor';
-import ActionPreviewEditor from './ActionPreviewEditor';
 import { context, editorTabsToggleAction } from '../../../Context';
 import FlowDiagram from '../../../Pages/FlowDiagram';
 import PrototypeContainer from '../../PtototypeContainer/PrototypeContainer';
 import ToggleTabs from '../../ToggleTabs';
+import ActionBlockEditor from './ActionBlockEditor';
+import ActionPreviewEditor from './ActionPreviewEditor';
 
 enum TabsItem {
 	ActionBlock,

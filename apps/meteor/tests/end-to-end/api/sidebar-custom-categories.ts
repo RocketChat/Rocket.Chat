@@ -9,7 +9,6 @@ import { getCredentials, api, request, credentials } from '../../data/api-data';
 import { createRoom, deleteRoom, getSubscriptionByRoomId, addUserToRoom } from '../../data/rooms.helper';
 import { password } from '../../data/user';
 import { createUser, login, deleteUser } from '../../data/users.helper';
-import { IS_EE } from '../../e2e/config/constants';
 
 const experimentalEndpoint = (path: string) => `/api/experimental/${path}`;
 
@@ -127,7 +126,7 @@ describe('[Sidebar Custom Categories]', () => {
 	describe('validation', () => {
 		const expectInvalid = (res: { body: { success: boolean; errorType: string } }) => {
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('errorType', 'invalid-params');
+			expect(res.body).to.have.property('errorType', 'error-invalid-params');
 		};
 
 		// NOTE: the shared ajv instance runs with `coerceTypes`, so a scalar type mismatch on a coercible
@@ -195,7 +194,7 @@ describe('[Sidebar Custom Categories]', () => {
 		});
 	});
 
-	(IS_EE ? describe : describe.skip)('[Experimental] rooms.setCategory', () => {
+	describe('[Experimental] rooms.setCategory', () => {
 		let catId: string;
 		let roomId: string;
 		let roomId2: string;

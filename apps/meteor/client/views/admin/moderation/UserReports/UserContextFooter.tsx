@@ -1,4 +1,4 @@
-import { Button, ButtonGroup, Box } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup } from '@rocket.chat/fuselage';
 import { GenericMenu } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
@@ -17,12 +17,10 @@ const UserContextFooter = ({ userId, deleted }: UserContextFooterProps) => {
 	return (
 		<ButtonGroup stretch>
 			<Button onClick={dismissUserAction.onClick}>{t('Moderation_Dismiss_all_reports')}</Button>
-			<Button disabled={deleted} onClick={deactivateUserAction.onClick} secondary danger>
+			<Button disabled={deleted} onClick={deactivateUserAction.onClick} variant='secondary-danger'>
 				{t('Moderation_Deactivate_User')}
 			</Button>
-			<Box display='flex' flexGrow={0} marginInlineStart={8}>
-				<GenericMenu large title={t('More')} items={[{ ...useResetAvatarAction(userId), disabled: deleted }]} placement='top-end' />
-			</Box>
+			<GenericMenu size='large' title={t('More')} items={[{ ...useResetAvatarAction(userId), disabled: deleted }]} placement='top-end' />
 		</ButtonGroup>
 	);
 };

@@ -4,15 +4,13 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 
+import { getDb } from '@rocket.chat/models';
 import type { ObjectId } from 'bson';
-import { MongoInternals } from 'meteor/mongo';
-import { NpmModuleMongodb } from 'meteor/npm-mongo';
 import mime from 'mime-type/with-db';
 import mkdirp from 'mkdirp';
+import { GridFSBucket, type GridFSBucketReadStream } from 'mongodb';
 
 import { sanitizeFileName } from './functions/sanitizeFileName';
-
-const { db } = MongoInternals.defaultRemoteCollectionDriver().mongo;
 
 type IFile = {
 	buffer: Buffer;
@@ -30,7 +28,7 @@ interface IRocketChatFileStore {
 
 	getFileWithReadStream(fileName: string): Promise<
 		| {
-				readStream: NpmModuleMongodb.GridFSBucketReadStream | ReadStream;
+				readStream: GridFSBucketReadStream | ReadStream;
 				contentType?: string;
 				length: number;
 				uploadDate?: Date;
@@ -46,12 +44,12 @@ interface IRocketChatFileStore {
 class GridFS implements IRocketChatFileStore {
 	private name: string;
 
-	private bucket: NpmModuleMongodb.GridFSBucket;
+	private bucket: GridFSBucket;
 
 	constructor({ name = 'file' } = {}) {
 		this.name = name;
 
-		this.bucket = new NpmModuleMongodb.GridFSBucket(db as any, { bucketName: this.name });
+		this.bucket = new GridFSBucket(getDb(), { bucketName: this.name });
 	}
 
 	private async findOne(filename: string) {
@@ -127,7 +125,7 @@ class GridFS implements IRocketChatFileStore {
 }
 
 class FileSystem implements IRocketChatFileStore {
-	private absolutePath: string;
+	readonly absolutePath: string;
 
 	constructor({ absolutePath = '~/uploads' } = {}) {
 		if (absolutePath.split(path.sep)[0] === '~') {

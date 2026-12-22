@@ -2,8 +2,8 @@ import type { IThreadMainMessage } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 
-import { useNormalizedThreadTitleHtml } from './useNormalizedThreadTitleHtml';
 import { filterMarkdown } from '../../../../../../lib/markdown/parser/filtered/filtered';
+import { useNormalizedThreadTitleHtml } from './useNormalizedThreadTitleHtml';
 
 jest.mock('../../../../../../lib/markdown/parser/filtered/filtered', () => ({
 	filterMarkdown: jest.fn((text: string) => text),

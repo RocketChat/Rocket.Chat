@@ -2,14 +2,14 @@ import type { ISettingColor, SettingEditor, SettingValue } from '@rocket.chat/co
 import { isSettingColor, isSetting } from '@rocket.chat/core-typings';
 import { useDebouncedCallback } from '@rocket.chat/fuselage-hooks';
 import { useSettingsDispatch, useSettingStructure } from '@rocket.chat/ui-contexts';
-import DOMPurify from 'dompurify';
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import MarkdownText from '../../../../components/MarkdownText';
 import { useEditableSetting, useEditableSettingVisibilityQuery } from '../../EditableSettingsContext';
-import MemoizedSetting from '../../settings/Setting/MemoizedSetting';
 import { useHasSettingModule } from '../../settings/hooks/useHasSettingModule';
+import { useSettingAlert } from '../../settings/hooks/useSettingAlert';
+import MemoizedSetting from '../../settings/Setting/MemoizedSetting';
 
 export type SettingFieldProps = {
 	className?: string;
@@ -64,7 +64,7 @@ function SettingField({ className = undefined, settingId, sectionChanged, disabl
 
 	useEffect(() => {
 		setEditor(isSettingColor(setting) ? setting.editor : undefined);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// oxlint-disable-next-line react-hooks/exhaustive-deps
 	}, [(setting as ISettingColor).editor]);
 
 	const onChangeValue = useCallback(
@@ -108,7 +108,7 @@ function SettingField({ className = undefined, settingId, sectionChanged, disabl
 		}
 
 		apply();
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// oxlint-disable-next-line react-hooks/exhaustive-deps
 	}, [setting.value, (setting as ISettingColor).editor, update, persistedSetting, onBeforeChange]);
 
 	const { _id, readonly, type, packageValue, i18nLabel, i18nDescription, alert } = setting;
@@ -123,11 +123,7 @@ function SettingField({ className = undefined, settingId, sectionChanged, disabl
 		[i18n, i18nDescription, t],
 	);
 
-	const callout = useMemo(
-		() =>
-			alert && <span dangerouslySetInnerHTML={{ __html: i18n.exists(alert) ? DOMPurify.sanitize(t(alert)) : DOMPurify.sanitize(alert) }} />,
-		[alert, i18n, t],
-	);
+	const callout = useSettingAlert(alert);
 
 	const shouldDisableEnterprise = setting.enterprise && !hasSettingModule;
 

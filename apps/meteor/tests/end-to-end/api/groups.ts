@@ -10,7 +10,7 @@ import { CI_MAX_ROOMS_PER_GUEST as maxRoomsPerGuest } from '../../data/constants
 import { createGroup, deleteGroup } from '../../data/groups.helper';
 import { createIntegration, removeIntegration } from '../../data/integration.helper';
 import { updatePermission, updateSetting } from '../../data/permissions.helper';
-import { createRoom, deleteRoom } from '../../data/rooms.helper';
+import { createRoom, deleteRoom, getRoomMembers } from '../../data/rooms.helper';
 import { createTeam, deleteTeam } from '../../data/teams.helper';
 import { testFileUploads } from '../../data/uploads.helper';
 import { adminUsername, password } from '../../data/user';
@@ -218,7 +218,7 @@ describe('[Groups]', () => {
 						},
 					})
 					.expect('Content-Type', 'application/json')
-					.expect(400)
+					.expect(403)
 					.expect((res) => {
 						expect(res.body).to.have.property('success', false);
 						expect(res.body).to.have.property('error').that.is.a('string');
@@ -416,10 +416,10 @@ describe('[Groups]', () => {
 					name: `team-group-${Date.now()}`,
 					extraData: { teamId },
 				})
-				.expect(400)
+				.expect(403)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('errorType', 'error-not-allowed');
+					expect(res.body).to.have.property('errorType', 'error-forbidden');
 				});
 		});
 	});
@@ -612,12 +612,10 @@ describe('[Groups]', () => {
 				{
 					rid: testGroup._id,
 					msg: `@${firstUser.username} youre being mentioned`,
-					mentions: [{ username: firstUser.username, _id: firstUser._id, name: firstUser.name }],
 				},
 				{
 					rid: testGroup._id,
 					msg: `@${secondUser.username} youre being mentioned`,
-					mentions: [{ username: secondUser.username, _id: secondUser._id, name: secondUser.name }],
 				},
 				{
 					rid: testGroup._id,
@@ -1119,10 +1117,10 @@ describe('[Groups]', () => {
 				})
 				.expect('Content-Type', 'application/json')
 
-				.expect(400)
+				.expect(403)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('errorType', 'error-not-allowed');
+					expect(res.body).to.have.property('errorType', 'error-forbidden');
 				});
 		});
 
@@ -1694,10 +1692,10 @@ describe('[Groups]', () => {
 				.query({
 					_id: room._id,
 				})
-				.expect(400)
+				.expect(403)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('errorType', 'error-not-allowed');
+					expect(res.body).to.have.property('errorType', 'error-forbidden');
 				});
 		});
 	});
@@ -1773,13 +1771,14 @@ describe('[Groups]', () => {
 				.expect(403)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('error', 'User does not have the permissions required for this action [error-unauthorized]');
+					expect(res.body).to.have.property('errorType', 'error-forbidden');
 				});
 		});
 	});
 
 	describe('/groups.counters', () => {
 		let room: IRoom;
+		let user1Room: IRoom;
 		let user1: IUser;
 		let user2: IUser;
 		let user1Creds: { 'X-Auth-Token': string; 'X-User-Id': string };
@@ -1798,11 +1797,13 @@ describe('[Groups]', () => {
 					members: [user1.username as string, user2.username as string],
 				})
 			).body.group;
+			user1Room = (await createRoom({ type: 'p', name: `counters-user1-${Date.now()}`, credentials: user1Creds })).body.group;
 		});
 
 		after(async () => {
 			// Delete room first
 			await deleteRoom({ type: 'p', roomId: room._id });
+			await request.post(api('groups.delete')).set(user1Creds).send({ roomId: user1Room._id }).expect(200);
 			// Then delete users
 			await Promise.all([deleteUser(user1), deleteUser(user2)]);
 		});
@@ -1813,7 +1814,8 @@ describe('[Groups]', () => {
 				.expect('Content-Type', 'application/json')
 				.expect(401)
 				.expect((res) => {
-					expect(res.body).to.have.property('status', 'error');
+					expect(res.body).to.have.property('success', false);
+					expect(res.body).to.have.property('error', 'You must be logged in to do this.');
 				});
 		});
 
@@ -1844,6 +1846,17 @@ describe('[Groups]', () => {
 					expect(res.body).to.have.property('latest');
 					expect(res.body).to.have.property('joined', true);
 				});
+		});
+
+		it('should return the counters of another user to an admin', async () => {
+			const res = await request
+				.get(api('groups.counters'))
+				.set(credentials)
+				.query({ roomId: user1Room._id, userId: user1._id })
+				.expect(200);
+
+			expect(res.body).to.include({ joined: true, members: 1 });
+			expect(res.body.unreads).to.be.a('number');
 		});
 
 		it('should not include deactivated users in members count', async () => {
@@ -1996,7 +2009,7 @@ describe('[Groups]', () => {
 				.expect(403)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('error', 'User does not have the permissions required for this action [error-unauthorized]');
+					expect(res.body).to.have.property('errorType', 'error-forbidden');
 				});
 		});
 	});
@@ -2017,18 +2030,80 @@ describe('[Groups]', () => {
 		});
 	});
 
-	describe.skip('/groups.leave', () => {
-		it('should allow the user to leave the group', async () => {
+	describe('/groups.leave', () => {
+		let leaver: TestUser<IUser>;
+		let leaverCredentials: Credentials;
+		let leftGroup: IRoom;
+
+		before(async () => {
+			leaver = await createUser();
+			leaverCredentials = await login(leaver.username, password);
+			leftGroup = (await createRoom({ type: 'p', name: `group.leave.${Date.now()}`, members: [leaver.username] })).body.group;
+		});
+
+		after(() => Promise.all([deleteRoom({ type: 'p', roomId: leftGroup._id }), deleteUser(leaver)]));
+
+		it('should allow the user to leave the group, who is then no longer a member', async () => {
 			const res = await request
 				.post(api('groups.leave'))
-				.set(credentials)
+				.set(leaverCredentials)
 				.send({
-					roomId: group._id,
+					roomId: leftGroup._id,
 				})
 				.expect('Content-Type', 'application/json')
 				.expect(200);
 
 			expect(res.body).to.have.property('success', true);
+			const { members } = await getRoomMembers(leftGroup._id);
+			expect(members.map(({ username }) => username)).to.not.include(leaver.username);
+		});
+	});
+
+	describe('/groups.invite refusals', () => {
+		let inviter: TestUser<IUser>;
+		let invitee: TestUser<IUser>;
+		let inviterCredentials: Credentials;
+		let joinedGroup: IRoom;
+		let otherGroup: IRoom;
+
+		const inviteAs = (roomId: IRoom['_id']) =>
+			request.post(api('groups.invite')).set(inviterCredentials).send({ roomId, userId: invitee._id }).expect(403);
+
+		const memberUsernames = async (roomId: IRoom['_id']) => (await getRoomMembers(roomId)).members.map(({ username }) => username);
+
+		before(async () => {
+			[inviter, invitee] = await Promise.all([createUser(), createUser()]);
+			inviterCredentials = await login(inviter.username, password);
+			[joinedGroup, otherGroup] = await Promise.all([
+				createRoom({ type: 'p', name: `group.invite.joined.${Date.now()}`, members: [inviter.username] }).then((res) => res.body.group),
+				createRoom({ type: 'p', name: `group.invite.other.${Date.now()}` }).then((res) => res.body.group),
+			]);
+		});
+
+		after(() =>
+			Promise.all([
+				updatePermission('add-user-to-joined-room', ['admin', 'owner', 'moderator']),
+				deleteRoom({ type: 'p', roomId: joinedGroup._id }),
+				deleteRoom({ type: 'p', roomId: otherGroup._id }),
+				deleteUser(inviter),
+				deleteUser(invitee),
+			]),
+		);
+
+		it('should refuse an invite from a member without permission to add users', async () => {
+			const res = await inviteAs(joinedGroup._id);
+
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
+			expect(await memberUsernames(joinedGroup._id)).to.not.include(invitee.username);
+		});
+
+		it('should refuse an invite from a user who is not a member of the group', async () => {
+			await updatePermission('add-user-to-joined-room', ['admin', 'owner', 'moderator', 'user']);
+
+			const res = await inviteAs(otherGroup._id);
+
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
+			expect(await memberUsernames(otherGroup._id)).to.not.include(invitee.username);
 		});
 	});
 
@@ -2503,11 +2578,11 @@ describe('[Groups]', () => {
 					roomName: testTeamGroup.name,
 				})
 				.expect('Content-Type', 'application/json')
-				.expect(400)
+				.expect(403)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
 					expect(res.body).to.have.a.property('error');
-					expect(res.body).to.have.a.property('errorType', 'error-not-allowed');
+					expect(res.body).to.have.a.property('errorType', 'error-forbidden');
 				});
 		});
 		it(`should fail deleting a team's group when member has the necessary permission in the team, but not in the deleted room`, async () => {

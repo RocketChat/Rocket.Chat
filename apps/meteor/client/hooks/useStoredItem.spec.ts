@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 
-import { useStoredItem } from './useStoredItem';
 import { STORAGE_KEYS, removeStoredItem, setStoredItem } from '../lib/sdk/storage';
+import { useStoredItem } from './useStoredItem';
 
 afterEach(() => {
 	localStorage.clear();

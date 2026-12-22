@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
+import { ClientSafeError } from '@rocket.chat/core-services';
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 describe('setUsername', () => {
@@ -16,8 +17,8 @@ describe('setUsername', () => {
 		Subscriptions: {
 			findUserFederatedRoomIds: sinon.stub(),
 		},
-		Accounts: {
-			sendEnrollmentEmail: sinon.stub(),
+		accountEmails: {
+			sendEnrollmentEmail: sinon.stub().resolves(),
 		},
 		settings: {
 			get: sinon.stub(),
@@ -46,25 +47,32 @@ describe('setUsername', () => {
 		SystemLogger: sinon.stub(),
 	};
 
-	const { setUsernameWithValidation, _setUsername } = proxyquire.noCallThru().load('./setUsername', {
-		'../../database/utils': { onceTransactionCommitedSuccessfully: async (cb: any, _sess: any) => cb() },
-		'meteor/meteor': { Meteor: { Error } },
-		'@rocket.chat/core-services': { api: stubs.api },
-		'@rocket.chat/models': { Users: stubs.Users, Invites: stubs.Invites, Subscriptions: stubs.Subscriptions },
-		'meteor/accounts-base': { Accounts: stubs.Accounts },
-		'underscore': stubs.underscore,
-		'../../settings': { settings: stubs.settings },
-		'../notifyListener': { notifyOnUserChange: stubs.notifyOnUserChange },
-		'../rooms/addUserToRoom': { addUserToRoom: stubs.addUserToRoom },
-		'./checkUsernameAvailability': { checkUsernameAvailability: stubs.checkUsernameAvailability },
-		'./getAvatarSuggestionForUser': { getAvatarSuggestionForUser: stubs.getAvatarSuggestionForUser },
-		'../rooms/joinDefaultChannels': { joinDefaultChannels: stubs.joinDefaultChannels },
-		'./saveUserIdentity': { saveUserIdentity: stubs.saveUserIdentity },
-		'./setUserAvatar': { setUserAvatar: stubs.setUserAvatar },
-		'./validateUsername': { validateUsername: stubs.validateUsername },
-		'../callbacks': { callbacks: stubs.callbacks },
-		'../logger/system': { SystemLogger: stubs.SystemLogger },
+	let setUsernameWithValidation: any;
+	let _setUsername: any;
+
+	before(async () => {
+		mock.module('@rocket.chat/core-services', { exports: { api: stubs.api, ClientSafeError } });
+		mock.module('../auth/accountEmails', { exports: stubs.accountEmails });
+		mock.module('underscore', { exports: { default: stubs.underscore } });
+		mock.module('../../settings', { exports: { settings: stubs.settings } });
+		mock.module('../notifyListener', { exports: { notifyOnUserChange: stubs.notifyOnUserChange } });
+		mock.module('../rooms/addUserToRoom', { exports: { addUserToRoom: stubs.addUserToRoom } });
+		mock.module('./checkUsernameAvailability', { exports: { checkUsernameAvailability: stubs.checkUsernameAvailability } });
+		mock.module('./getAvatarSuggestionForUser', { exports: { getAvatarSuggestionForUser: stubs.getAvatarSuggestionForUser } });
+		mock.module('../rooms/joinDefaultChannels', { exports: { joinDefaultChannels: stubs.joinDefaultChannels } });
+		mock.module('./saveUserIdentity', { exports: { saveUserIdentity: stubs.saveUserIdentity } });
+		mock.module('./setUserAvatar', { exports: { setUserAvatar: stubs.setUserAvatar } });
+		mock.module('./validateUsername', { exports: { validateUsername: stubs.validateUsername } });
+		mock.module('../callbacks', { exports: { callbacks: stubs.callbacks } });
+		mock.module('../logger/system', { exports: { SystemLogger: stubs.SystemLogger } });
+		({ setUsernameWithValidation, _setUsername } = await import('./setUsername'));
+
+		mockModel('Users', stubs.Users);
+		mockModel('Invites', stubs.Invites);
+		mockModel('Subscriptions', stubs.Subscriptions);
 	});
+
+	after(() => mock.restoreAll());
 
 	beforeEach(() => {
 		stubs.Subscriptions.findUserFederatedRoomIds.returns({
@@ -77,7 +85,7 @@ describe('setUsername', () => {
 		stubs.Users.findOneById.reset();
 		stubs.Users.setUsername.reset();
 		stubs.Subscriptions.findUserFederatedRoomIds.reset();
-		stubs.Accounts.sendEnrollmentEmail.reset();
+		stubs.accountEmails.sendEnrollmentEmail.resetHistory();
 		stubs.settings.get.reset();
 		stubs.api.broadcast.reset();
 		stubs.Invites.findOneById.reset();
@@ -100,7 +108,7 @@ describe('setUsername', () => {
 			try {
 				await setUsernameWithValidation(userId, '');
 			} catch (error: any) {
-				expect(error.message).to.equal('error-invalid-username');
+				expect(error.error).to.equal('error-invalid-username');
 			}
 		});
 
@@ -111,7 +119,7 @@ describe('setUsername', () => {
 				await setUsernameWithValidation(userId, username);
 			} catch (error: any) {
 				expect(stubs.Users.findOneById.calledOnce).to.be.true;
-				expect(error.message).to.equal('error-invalid-user');
+				expect(error.error).to.equal('error-invalid-user');
 			}
 		});
 
@@ -123,7 +131,7 @@ describe('setUsername', () => {
 				await setUsernameWithValidation(userId, username);
 			} catch (error: any) {
 				expect(stubs.settings.get.calledOnce).to.be.true;
-				expect(error.message).to.equal('error-not-allowed');
+				expect(error.error).to.equal('error-not-allowed');
 			}
 		});
 
@@ -135,7 +143,7 @@ describe('setUsername', () => {
 				await setUsernameWithValidation(userId, 'invalid-username');
 			} catch (error: any) {
 				expect(stubs.validateUsername.calledOnce).to.be.true;
-				expect(error.message).to.equal('username-invalid');
+				expect(error.error).to.equal('username-invalid');
 			}
 		});
 
@@ -148,7 +156,7 @@ describe('setUsername', () => {
 				await setUsernameWithValidation(userId, 'existingUsername');
 			} catch (error: any) {
 				expect(stubs.checkUsernameAvailability.calledOnce).to.be.true;
-				expect(error.message).to.equal('error-field-unavailable');
+				expect(error.error).to.equal('error-field-unavailable');
 			}
 		});
 
@@ -165,7 +173,7 @@ describe('setUsername', () => {
 				await setUsernameWithValidation(userId, 'newUsername');
 			} catch (error: any) {
 				expect(stubs.Subscriptions.findUserFederatedRoomIds.calledOnce).to.be.true;
-				expect(error.message).to.equal('error-not-allowed');
+				expect(error.error).to.equal('error-not-allowed');
 			}
 		});
 
@@ -183,7 +191,7 @@ describe('setUsername', () => {
 				await setUsernameWithValidation(userId, 'newUsername');
 			} catch (error: any) {
 				expect(stubs.Subscriptions.findUserFederatedRoomIds.notCalled).to.be.true;
-				expect(error.message).to.equal('error-not-allowed');
+				expect(error.error).to.equal('error-not-allowed');
 			}
 		});
 

@@ -1,66 +1,76 @@
-import type { ComponentType, MouseEventHandler, ReactNode, RefAttributes } from 'react';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import type { ComponentType, MouseEventHandler, ReactNode } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef } from 'react';
 
 import { prevent } from '../../helpers/prevent';
-import { Box, type BoxProps } from '../Box';
 import { ItemDivider } from '../Item';
 import { Option, OptionHeader } from '../Option';
+import { PopoverSurface } from '../PopoverSurface';
 import { Scrollable } from '../Scrollable';
-import { Tile } from '../Tile';
-import type { OptionType } from './OptionType';
 import OptionsEmpty from './OptionsEmpty';
+import OptionsList from './OptionsList';
+import OptionsRoot, { type OptionsRootProps } from './OptionsRoot';
+import type { OptionType } from './OptionType';
 
-export type OptionsProps<TValue extends string | number = string | number, TLabel = ReactNode> = Omit<BoxProps, 'ref' | 'onSelect'> &
-	RefAttributes<HTMLElement> & {
-		multiple?: boolean;
-		options: OptionType<TValue, TLabel>[];
-		cursor: number;
-		renderItem?: ComponentType<{
-			role?: string;
-			label: TLabel;
-			value: TValue;
-			selected?: boolean;
-			focus?: boolean;
-			disabled?: boolean;
-			onMouseDown: MouseEventHandler;
-		}>;
-		renderEmpty?: ComponentType<{
-			customEmpty?: string;
-		}>;
-		onSelect: (option: OptionType<TValue, TLabel>) => void;
+export type OptionsProps<TValue extends string | number = string | number, TLabel = ReactNode> = Omit<OptionsRootProps, 'onSelect'> & {
+	/** How tall the list grows before it scrolls: 144px unless stated, 200px, or as tall as its options. */
+	maxHeight?: 'x144' | 'x200' | 'max-content';
+	multiple?: boolean;
+	options: OptionType<TValue, TLabel>[];
+	cursor: number;
+	renderItem?: ComponentType<{
+		id?: string;
+		role?: string;
+		label: TLabel;
+		value: TValue;
+		selected?: boolean;
+		focus?: boolean;
+		disabled?: boolean;
+		onMouseDown: MouseEventHandler;
+	}>;
+	renderEmpty?: ComponentType<{
 		customEmpty?: string;
-	};
+	}>;
+	onSelect: (option: OptionType<TValue, TLabel>) => void;
+	customEmpty?: string;
+};
 
 /**
  * An input for selection of options.
  */
 function Options<TValue extends string | number = string | number, TLabel = ReactNode>({
-	maxHeight = 'x144',
+	maxHeight,
 	multiple,
-	renderEmpty: EmptyComponent = OptionsEmpty,
+	'renderEmpty': EmptyComponent = OptionsEmpty,
 	options,
 	cursor,
-	renderItem: OptionComponent = Option,
+	'renderItem': OptionComponent = Option,
 	onSelect,
 	customEmpty,
 	id,
+	'aria-label': ariaLabel,
+	'aria-labelledby': ariaLabelledBy,
 	...props
 }: OptionsProps<TValue, TLabel>) {
 	const liRef = useRef<HTMLElement>(null);
+	const optionIdPrefix = useId();
 
 	useLayoutEffect(() => {
 		if (!liRef.current) {
 			return;
 		}
 		const { current } = liRef;
-		const li = current?.querySelector<HTMLLIElement>('.rcx-option--focus, .rcx-item--focused');
+		const li = current.querySelector<HTMLElement>(`[id="${optionIdPrefix}-${cursor}"]`);
 		if (!li) {
 			return;
 		}
 		if (li.offsetTop + li.clientHeight > current.scrollTop + current.clientHeight || li.offsetTop - li.clientHeight < current.scrollTop) {
 			current.scrollTop = li.offsetTop;
 		}
-	}, [cursor]);
+	}, [cursor, optionIdPrefix]);
+
+	const activeType = options[cursor]?.[4];
+	const activeDescendant =
+		options[cursor] && activeType !== 'heading' && activeType !== 'divider' ? `${optionIdPrefix}-${cursor}` : undefined;
 
 	const optionsMemoized = useMemo(
 		() =>
@@ -73,6 +83,7 @@ function Options<TValue extends string | number = string | number, TLabel = Reac
 					default:
 						return (
 							<OptionComponent
+								id={`${optionIdPrefix}-${i}`}
 								role='option'
 								label={label}
 								onMouseDown={(e) => {
@@ -90,32 +101,33 @@ function Options<TValue extends string | number = string | number, TLabel = Reac
 						);
 				}
 			}),
-		[options, cursor, onSelect, OptionComponent],
+		[options, cursor, onSelect, OptionComponent, optionIdPrefix],
 	);
 
 	return (
-		<Box rcx-options {...props}>
-			<Tile padding={0} paddingBlock='x12' paddingInline={0} elevation='2'>
+		<OptionsRoot {...props}>
+			<PopoverSurface>
 				<Scrollable vertical smooth>
-					<Tile
+					<OptionsList
 						ref={liRef}
-						elevation='0'
-						padding='none'
-						maxHeight={maxHeight}
+						is='ol'
+						cap={maxHeight ?? 'x144'}
+						modifiers={maxHeight && maxHeight !== 'x144' ? [maxHeight] : []}
 						onMouseDown={prevent}
 						onClick={prevent}
-						is='ol'
-						aria-multiselectable={multiple || true}
+						aria-multiselectable={!!multiple}
 						role='listbox'
 						id={id}
-						aria-activedescendant={options?.[cursor]?.[0] ? String(options?.[cursor]?.[0]) : undefined}
+						aria-label={ariaLabel}
+						aria-labelledby={ariaLabelledBy}
+						aria-activedescendant={activeDescendant}
 					>
 						{!options.length && <EmptyComponent customEmpty={customEmpty} />}
 						{optionsMemoized}
-					</Tile>
+					</OptionsList>
 				</Scrollable>
-			</Tile>
-		</Box>
+			</PopoverSurface>
+		</OptionsRoot>
 	);
 }
 

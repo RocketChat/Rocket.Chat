@@ -4,9 +4,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
+import { createFakeRoom } from '../../../../../tests/mocks/data';
 import RoomFormAutocomplete from './RoomFormAutocomplete';
 import * as stories from './RoomFormAutocomplete.stories';
-import { createFakeRoom } from '../../../../../tests/mocks/data';
 
 const mockRoom1 = createFakeRoom({ t: 'p', name: 'Room 1', fname: 'Room 1' });
 const mockRoom2 = createFakeRoom({ t: 'p', name: 'Room 2', fname: 'Room 2' });

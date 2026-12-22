@@ -1,8 +1,8 @@
 import { UserStatus } from '@rocket.chat/core-typings';
 import type { Meta } from '@storybook/react';
 
-import UsersTable from './UsersTable';
 import { createMockedPagination } from '../../../../../tests/mocks/data';
+import UsersTable from './UsersTable';
 
 export default {
 	component: UsersTable,

@@ -1,12 +1,12 @@
-/* eslint-disable complexity */
+/* oxlint-disable complexity */
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 
-import type { UpdateUserData } from './saveUser';
 import { settings } from '../../../settings';
 import { hasPermissionAsync } from '../../authorization/hasPermission';
 import { isAdminHidingAllowed } from '../../statusVisibility/settings';
+import type { UpdateUserData } from './saveUser';
 
 const isEditingUserRoles = (previousRoles: IUser['roles'], newRoles?: IUser['roles']) =>
 	newRoles !== undefined &&

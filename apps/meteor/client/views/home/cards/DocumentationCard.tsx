@@ -1,10 +1,10 @@
 import type { Card } from '@rocket.chat/fuselage';
+import { links } from '@rocket.chat/ui-client';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { GenericCard, GenericCardButton } from '../../../components/GenericCard';
 import { useExternalLink } from '../../../hooks/useExternalLink';
-import { links } from '../../../lib/links';
 
 const DOCS_URL = links.go.documentation;
 
@@ -21,7 +21,6 @@ const DocumentationCard = (props: Omit<ComponentProps<typeof Card>, 'type'>) => 
 					{t('See_documentation')}
 				</GenericCardButton>,
 			]}
-			width='x340'
 			{...props}
 		/>
 	);

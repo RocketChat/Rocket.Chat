@@ -1,16 +1,16 @@
 import type { IMediaCall, IUser, MediaCallContact, MediaCallActorType } from '@rocket.chat/core-typings';
 import type { VoipPushNotificationEventType } from '@rocket.chat/media-calls';
 import { MediaCalls, Users } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
 
-import { getPushNotificationType } from './getPushNotificationType';
 import { metrics } from '../../../lib/metrics/lib/metrics';
-import { Push } from '../../../lib/notifications/push/push';
 import PushNotification from '../../../lib/notifications/push-config/lib/PushNotification';
+import { Push } from '../../../lib/notifications/push/push';
+import { getWorkspaceURL } from '../../../lib/utils/getURL';
 import { getUserAvatarURL } from '../../../lib/utils/getUserAvatarURL';
 import { getUserPreference } from '../../../lib/utils/lib/getUserPreference';
 import { settings } from '../../../settings';
 import { logger } from '../logger';
+import { getPushNotificationType } from './getPushNotificationType';
 
 async function getActorUser(actor: MediaCallContact): Promise<Pick<IUser, '_id' | 'name' | 'username' | 'sipExtension'> | null> {
 	const options = { projection: { name: 1, username: 1, sipExtension: 1 } };
@@ -101,7 +101,7 @@ async function sendVoipPushNotificationAsync(callId: IMediaCall['_id'], event: V
 		useVoipToken,
 		priority: 10,
 		payload: {
-			host: Meteor.absoluteUrl(),
+			host: `${getWorkspaceURL()}/`,
 			hostName: settings.get<string>('Site_Name'),
 			notificationType: 'voip',
 			type,

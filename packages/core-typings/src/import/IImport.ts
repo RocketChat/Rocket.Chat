@@ -1,24 +1,29 @@
-import type { IRocketChatRecord } from '../IRocketChatRecord';
-import type { IUser } from '../IUser';
-import type { ProgressStep } from './IImportProgress';
+import * as z from 'zod';
 
-export interface IImport extends IRocketChatRecord {
-	type: string;
-	importerKey: string;
-	ts: Date;
-	status: ProgressStep;
-	valid: boolean;
-	user: IUser['_id'];
-	_updatedAt: Date;
-	contentType?: string;
-	file?: string;
-	count?: {
-		total?: number;
-		completed?: number;
-		error?: number;
-		users?: number;
-		messages?: number;
-		channels?: number;
-		contacts?: number;
-	};
-}
+import { IRocketChatRecordSchema } from '../IRocketChatRecord';
+import { TimestampSchema } from '../utils';
+import { ProgressStepSchema } from './IImportProgress';
+
+export const IImportSchema = IRocketChatRecordSchema.extend({
+	type: z.string(),
+	importerKey: z.string(),
+	ts: TimestampSchema,
+	status: ProgressStepSchema,
+	valid: z.boolean(),
+	user: z.string(),
+	contentType: z.string().optional(),
+	file: z.string().optional(),
+	count: z
+		.object({
+			total: z.number().optional(),
+			completed: z.number().optional(),
+			error: z.number().optional(),
+			users: z.number().optional(),
+			messages: z.number().optional(),
+			channels: z.number().optional(),
+			contacts: z.number().optional(),
+		})
+		.optional(),
+});
+
+export type IImport = z.infer<typeof IImportSchema>;

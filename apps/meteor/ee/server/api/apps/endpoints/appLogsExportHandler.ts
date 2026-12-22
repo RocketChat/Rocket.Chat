@@ -1,13 +1,12 @@
 import type { IUser } from '@rocket.chat/core-typings';
-import { isAppLogsExportProps } from '@rocket.chat/rest-typings';
-import { ajv } from '@rocket.chat/rest-typings/src/v1/Ajv';
-import { parse } from 'cookie';
+import { ajv, isAppLogsExportProps } from '@rocket.chat/rest-typings';
+import { parseCookie } from 'cookie';
 import { json2csv } from 'json-2-csv';
 
-import type { AppsRestApi } from '../rest';
-import { makeAppLogsQuery } from './lib/makeAppLogsQuery';
 import { APIClass } from '../../../../../server/api/ApiClass';
 import type { APIActionContext } from '../../../../../server/api/router';
+import type { AppsRestApi } from '../rest';
+import { makeAppLogsQuery } from './lib/makeAppLogsQuery';
 
 const isErrorResponse = ajv.compile<{
 	success: false;
@@ -27,7 +26,7 @@ const isErrorResponse = ajv.compile<{
 
 class ExportHandlerAPI extends APIClass {
 	public override async authenticatedRoute(routeContext: APIActionContext): Promise<IUser | null> {
-		const { rc_uid, rc_token } = parse(routeContext.request.headers.get('cookie') || '');
+		const { rc_uid, rc_token } = parseCookie(routeContext.request.headers.get('cookie') || '');
 
 		if (rc_uid) {
 			routeContext.request.headers.set('x-user-id', rc_uid);
@@ -50,6 +49,20 @@ export const registerAppLogsExportHandler = ({ api, _manager, _orch }: AppsRestA
 	adhocApi.get(
 		':id/export-logs',
 		{
+			summary: 'Export App Logs',
+			tags: ['Apps'],
+			parameterDescriptions: {
+				count: 'Maximum number of log entries to export; defaults to 100 and is capped at 2000.',
+				endDate: 'Only exports logs updated up to this ISO 8601 date and time; must be later than `startDate`.',
+				id: 'ID of the app whose logs are exported.',
+				instanceId: 'Only exports logs recorded by this server instance.',
+				logLevel:
+					'Verbosity of the entries to include: `0` for errors only, `1` to add warning, info and log entries, `2` to also add debug and success entries.',
+				method: 'Only exports logs produced by this app method.',
+				sort: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"_updatedAt": -1}` (the default).',
+				startDate: 'Only exports logs updated since this ISO 8601 date and time.',
+				type: 'File format of the export, either `json` or `csv`.',
+			},
 			authRequired: true,
 			permissionsRequired: ['manage-apps'],
 			query: isAppLogsExportProps,

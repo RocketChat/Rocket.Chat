@@ -1,9 +1,10 @@
 import type { SelectOption } from '@rocket.chat/fuselage';
-import { Box, Button, FieldError, FieldRow, MultiSelectFiltered, SelectFiltered } from '@rocket.chat/fuselage';
+import { Button, FieldError, FieldRow, MultiSelectFiltered, SelectFiltered } from '@rocket.chat/fuselage';
 import { useCallback, useMemo } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import RepeatableInputs from '../layout/RepeatableInputs';
 import type { RoomFormData } from './RoomForm';
 
 type ABACAttributeAutocompleteProps = {
@@ -69,20 +70,26 @@ const RoomFormAttributeField = ({
 	}, [attributeList, keyField.value]);
 
 	return (
-		<Box display='flex' flexDirection='column' width='full'>
+		<RepeatableInputs
+			action={
+				index !== 0 &&
+				removable && (
+					<Button onClick={onRemove} title={t('Remove')} disabled={disabled}>
+						{t('Remove')}
+					</Button>
+				)
+			}
+		>
 			<FieldRow>
 				<SelectFiltered
 					{...keyField}
 					options={options}
-					required={required}
 					aria-required={required}
 					aria-labelledby={labelId}
 					aria-invalid={keyFieldState.error ? 'true' : 'false'}
 					aria-describedby={keyFieldState.error ? `${keyField.name}-error` : undefined}
 					placeholder={t('ABAC_Search_Attribute')}
-					marginBlockEnd={4}
 					error={keyFieldState.error?.message}
-					withTruncatedText
 					disabled={disabled || lockKey}
 					onChange={(value) => {
 						keyField.onChange(value);
@@ -97,12 +104,10 @@ const RoomFormAttributeField = ({
 			)}
 			<FieldRow>
 				<MultiSelectFiltered
-					required={required}
 					aria-required={required}
 					aria-labelledby={labelId}
 					aria-invalid={valuesFieldState.error ? 'true' : 'false'}
 					aria-describedby={valuesFieldState.error ? `${valuesField.name}-error` : undefined}
-					withTruncatedText
 					{...valuesField}
 					options={valueOptions}
 					placeholder={t('ABAC_Select_Attribute_Values')}
@@ -115,12 +120,7 @@ const RoomFormAttributeField = ({
 					{valuesFieldState.error.message}
 				</FieldError>
 			)}
-			{index !== 0 && removable && (
-				<Button onClick={onRemove} title={t('Remove')} marginBlockStart={8} disabled={disabled}>
-					{t('Remove')}
-				</Button>
-			)}
-		</Box>
+		</RepeatableInputs>
 	);
 };
 

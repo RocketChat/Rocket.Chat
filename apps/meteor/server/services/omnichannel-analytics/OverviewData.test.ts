@@ -1,12 +1,12 @@
-/* eslint-disable new-cap */
+/* oxlint-disable new-cap */
 import { describe, it } from 'node:test';
 
 import { expect } from 'chai';
 import moment from 'moment-timezone';
 import sinon from 'sinon';
 
-import { OverviewData } from './OverviewData';
 import { conversations } from '../../../tests/mocks/server/services/omnichannel-analytics/mockData';
+import { OverviewData } from './OverviewData';
 
 const analytics = (date: { gte: Date; lte: Date }) => {
 	// filter the mockData array with the date param with moment

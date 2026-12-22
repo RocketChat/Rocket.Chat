@@ -1,7 +1,12 @@
-import type { LayoutBlockish } from '../LayoutBlockish';
-import type { ExperimentalTabElement } from '../elements/ExperimentalTabElement';
+import * as z from 'zod';
 
-export type ExperimentalTabNavigationBlock = LayoutBlockish<{
-	type: 'tab_navigation';
-	tabs: readonly ExperimentalTabElement[];
-}>;
+import { ExperimentalTabElementSchema } from '../elements/ExperimentalTabElement.js';
+import { layoutBlockishShape } from '../LayoutBlockish.js';
+
+export const ExperimentalTabNavigationBlockSchema = z.object({
+	type: z.literal('tab_navigation'),
+	tabs: z.array(ExperimentalTabElementSchema).readonly(),
+	...layoutBlockishShape,
+});
+
+export type ExperimentalTabNavigationBlock = z.infer<typeof ExperimentalTabNavigationBlockSchema>;

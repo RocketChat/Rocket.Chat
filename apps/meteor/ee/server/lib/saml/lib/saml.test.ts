@@ -1,18 +1,13 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 import zlib from 'node:zlib';
 
+import { ClientSafeError } from '@rocket.chat/core-services';
+import { mockModel } from '@rocket.chat/models/testing';
 import { isTruthy } from '@rocket.chat/tools';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
-import { SAMLUtils } from './Utils';
-import { AuthorizeRequest } from './generators/AuthorizeRequest';
-import { LogoutRequest } from './generators/LogoutRequest';
-import { LogoutResponse } from './generators/LogoutResponse';
-import { LogoutRequestParser } from './parsers/LogoutRequest';
-import { LogoutResponseParser } from './parsers/LogoutResponse';
-import { ResponseParser } from './parsers/Response';
+import { getURLWithoutSettings } from '../../../../../lib/getURL';
 import {
 	serviceProviderOptions,
 	simpleMetadata,
@@ -44,27 +39,37 @@ import {
 	privateKey,
 } from '../../../../../tests/mocks/server/lib/saml/data';
 import {
+	forgeNestedSignature,
+	forgeSignatureObject,
 	makeLoginResponseEnvelope,
 	makeLogoutRequestEnvelope,
 	makeLogoutResponseEnvelope,
+	makeSignedLoginResponse,
 } from '../../../../../tests/mocks/server/lib/saml/helpers';
+import { AuthorizeRequest } from './generators/AuthorizeRequest';
+import { LogoutRequest } from './generators/LogoutRequest';
+import { LogoutResponse } from './generators/LogoutResponse';
+import { LogoutRequestParser } from './parsers/LogoutRequest';
+import { LogoutResponseParser } from './parsers/LogoutResponse';
+import { ResponseParser } from './parsers/Response';
+import type { SAML as SAMLClass } from './SAML';
+import { SAMLUtils } from './Utils';
 
-const meteorStub = {
-	'meteor/meteor': {
-		'@global': true,
-		'Meteor': {
-			absoluteUrl() {
-				return 'http://localhost:3000/';
-			},
-		},
-	},
+const getURLStub = {
+	getWorkspaceURL: (path = '') => getURLWithoutSettings(path, { full: true, cdn: false }, '', 'http://localhost:3000', ''),
 };
 
-const { ServiceProviderMetadata } = proxyquire.noCallThru().load('./generators/ServiceProviderMetadata', meteorStub);
-
-const { SAMLServiceProvider } = proxyquire.noCallThru().load('./ServiceProvider', meteorStub);
+let ServiceProviderMetadata: any;
+let SAMLServiceProvider: any;
 
 describe('SAML', () => {
+	before(async () => {
+		mock.module('../../../../../server/lib/utils/getURL', { exports: getURLStub });
+		({ ServiceProviderMetadata } = await import('./generators/ServiceProviderMetadata'));
+		({ SAMLServiceProvider } = await import('./ServiceProvider'));
+		mock.restoreAll();
+	});
+
 	describe('[AuthorizeRequest]', () => {
 		describe('AuthorizeRequest.generate', () => {
 			it('should use the custom templates to generate the request', () => {
@@ -163,9 +168,9 @@ describe('SAML', () => {
 					expect(data).to.be.an('object');
 					expect(data).to.have.property('idpSession');
 					expect(data).to.have.property('nameID');
-					// @ts-ignore -- chai already ensured the object exists
+					// @ts-expect-error -- chai already ensured the object exists
 					expect(data.idpSession).to.be.equal('_d6ad0e25459aaddd0433a81e159aa79e55dc52c280');
-					// @ts-ignore -- chai already ensured the object exists
+					// @ts-expect-error -- chai already ensured the object exists
 					expect(data.nameID).to.be.equal('_ab7e1d9a603473e92148d569d50176bafa60bcb2e9');
 				});
 			});
@@ -289,7 +294,11 @@ describe('SAML', () => {
 		});
 
 		describe('logoutResponseToUrl', () => {
-			const serviceProvider = new SAMLServiceProvider(serviceProviderOptions);
+			let serviceProvider: any;
+
+			before(() => {
+				serviceProvider = new SAMLServiceProvider(serviceProviderOptions);
+			});
 
 			const generateUrl = (relayState: string | undefined): Promise<string> =>
 				new Promise((resolve, reject) => {
@@ -442,6 +451,62 @@ describe('SAML', () => {
 					expect(err).to.be.an('error').that.has.property('message').that.is.equal('NotBefore / NotOnOrAfter assertion failed');
 					expect(profile).to.be.null;
 					expect(loggedOut).to.be.false;
+				});
+			});
+
+			it('should accept a response that starts within the allowed clock drift', () => {
+				const notBefore = new Date();
+				notBefore.setMinutes(notBefore.getMinutes() + 1);
+
+				const notOnOrAfter = new Date();
+				notOnOrAfter.setMinutes(notOnOrAfter.getMinutes() + 10);
+
+				const response = samlResponseWithConditions
+					.replace('[NOTBEFORE]', notBefore.toISOString())
+					.replace('[NOTONORAFTER]', notOnOrAfter.toISOString());
+
+				const parser = new ResponseParser({ ...serviceProviderOptions, allowedClockDrift: 2 * 60 * 1000 });
+				parser.validate(makeLoginResponseEnvelope(response), (err, profile) => {
+					expect(err).to.be.null;
+					expect(profile).to.be.an('object');
+				});
+			});
+
+			it('should refuse a response that expires within the allowed clock drift', () => {
+				const notBefore = new Date();
+				notBefore.setMinutes(notBefore.getMinutes() - 3);
+
+				const notOnOrAfter = new Date();
+				notOnOrAfter.setMinutes(notOnOrAfter.getMinutes() + 1);
+
+				const response = samlResponseWithConditions
+					.replace('[NOTBEFORE]', notBefore.toISOString())
+					.replace('[NOTONORAFTER]', notOnOrAfter.toISOString());
+
+				const parser = new ResponseParser({ ...serviceProviderOptions, allowedClockDrift: 2 * 60 * 1000 });
+				parser.validate(makeLoginResponseEnvelope(response), (err, profile) => {
+					expect(err).to.be.an('error').that.has.property('message').that.is.equal('NotBefore / NotOnOrAfter assertion failed');
+					expect(profile).to.be.null;
+				});
+			});
+
+			it('should use an email NameID as the email when the response has no email attribute', () => {
+				const notBefore = new Date();
+				notBefore.setMinutes(notBefore.getMinutes() - 3);
+
+				const notOnOrAfter = new Date();
+				notOnOrAfter.setMinutes(notOnOrAfter.getMinutes() + 3);
+
+				const response = samlResponseWithConditions
+					.replace('nameid-format:transient', 'nameid-format:emailAddress')
+					.replace('[NAMEID]', 'alice@example.com')
+					.replace('[NOTBEFORE]', notBefore.toISOString())
+					.replace('[NOTONORAFTER]', notOnOrAfter.toISOString());
+
+				const parser = new ResponseParser(serviceProviderOptions);
+				parser.validate(makeLoginResponseEnvelope(response), (err, profile) => {
+					expect(err).to.be.null;
+					expect(profile).to.have.property('email').equal('alice@example.com');
 				});
 			});
 
@@ -783,6 +848,60 @@ describe('SAML', () => {
 						expect(profile).to.not.exist;
 						expect(loggedOut).to.be.false;
 					});
+				});
+			}
+		});
+
+		describe('[Signed content]', () => {
+			const attacker = 'attacker@example.test';
+			const victim = 'victim@example.test';
+			const certificateBody = privateKeyCert.replace(/-----[^-]+-----|\s/g, '');
+			const signatureValidationTypes = ['Response', 'Assertion', 'Either', 'All'];
+
+			const validate = (signatureValidationType: string, xml: string) => {
+				let result: { err: unknown; profile: Record<string, any> | null | undefined } | undefined;
+				new ResponseParser({ ...serviceProviderOptions, signatureValidationType, cert: certificateBody }).validate(
+					makeLoginResponseEnvelope(xml),
+					(err, profile) => {
+						result = { err, profile };
+					},
+				);
+
+				if (!result) {
+					throw new Error('The parser never called back');
+				}
+				return result;
+			};
+
+			for (const signatureValidationType of signatureValidationTypes) {
+				describe(`signatureValidationType ${signatureValidationType}`, () => {
+					it('should read the identity of a genuinely signed response', () => {
+						const { err, profile } = validate(signatureValidationType, makeSignedLoginResponse(attacker));
+
+						expect(err).to.be.null;
+						expect(profile).to.have.property('nameID').equal(attacker);
+						expect(profile).to.have.property('email').equal(attacker);
+					});
+
+					it('should reject a signed response whose identity was edited', () => {
+						const { err, profile } = validate(signatureValidationType, makeSignedLoginResponse(attacker).replaceAll(attacker, victim));
+
+						expect(err).to.be.an('error');
+						expect(profile).to.not.exist;
+					});
+
+					for (const [name, forge] of [
+						['a nested Signature repeating the Response SignatureValue', forgeNestedSignature],
+						['a ds:Object inside the Assertion Signature', forgeSignatureObject],
+					] as const) {
+						it(`should never read an identity hidden in ${name}`, () => {
+							const { profile } = validate(signatureValidationType, forge(makeSignedLoginResponse(attacker), victim));
+
+							expect(profile?.nameID).to.not.equal(victim);
+							expect(profile?.email).to.not.equal(victim);
+							expect(profile?.expireAt?.getFullYear()).to.not.equal(2099);
+						});
+					}
 				});
 			}
 		});
@@ -1170,52 +1289,37 @@ describe('SAML', () => {
 		});
 	});
 
-	describe('[SAML.processRequest] validate action - assertion replay protection', () => {
-		const markUsed = sinon.stub();
-		const credentialCreate = sinon.stub().resolves();
-
-		// `pending` captures the promise returned by the (async) validateResponse callback,
-		// because processValidateAction does not await it. Awaiting it in the test guarantees
-		// markUsed / storeCredential / redirect have already run before we assert.
-		let pending: Promise<unknown> | undefined;
+	describe('[SAML.processRequest]', () => {
+		let status: number | undefined;
 		let lastRedirect: string | undefined;
 
-		// A profile as produced by ResponseParser, carrying the replay-guard fields.
-		const replayProfile = {
-			assertionId: samlResponseAssertionId,
-			issuer: '[ISSUER]',
-			expireAt: new Date(Date.now() + 5 * 60 * 1000),
-		};
-
 		const res = {
-			writeHead: (_code: number, headers?: Record<string, string>) => {
+			writeHead: (code: number, headers?: Record<string, string>) => {
+				status = code;
 				lastRedirect = headers?.Location;
 			},
 			write: () => undefined,
 			end: () => undefined,
 		};
 
-		const loadSAML = () =>
-			proxyquire.noCallThru().load('./SAML', {
-				'@rocket.chat/models': {
-					SamlUsedAssertions: { markUsed },
-					CredentialTokens: { create: credentialCreate },
-					Users: {},
-					Rooms: {},
-					Roles: {},
-				},
-				'@rocket.chat/random': { Random: { id: () => '__credentialToken__' } },
-				'@rocket.chat/tools': { escapeRegExp: (s: string) => s, escapeHTML: (s: string) => s },
-				'meteor/accounts-base': { Accounts: { _generateStampedLoginToken: () => ({ token: 't' }) } },
-				'meteor/meteor': { Meteor: { absoluteUrl: (path = '') => `http://localhost:3000/${path}`, Error } },
-				'./ServiceProvider': {
+		let SAML: typeof SAMLClass;
+		const validateResponse = sinon.stub();
+
+		before(async () => {
+			mock.module('@rocket.chat/core-services', { exports: { ClientSafeError } });
+			mock.module('@rocket.chat/random', { exports: { Random: { id: () => '__credentialToken__' } } });
+			mock.module('@rocket.chat/tools', { exports: { escapeRegExp: (s: string) => s, escapeHTML: (s: string) => s } });
+			mock.module('../../../../../server/lib/auth/insertUser', { exports: {} });
+			mock.module('../../../../../server/lib/utils/getURL', { exports: getURLStub });
+			mock.module('./ServiceProvider', {
+				exports: {
 					SAMLServiceProvider: class {
-						validateResponse(_envelope: unknown, cb: (err: Error | null, profile: any) => Promise<void>) {
-							pending = cb(null, replayProfile);
-						}
+						validateResponse = validateResponse;
 					},
 				},
-				'./Utils': {
+			});
+			mock.module('./Utils', {
+				exports: {
 					SAMLUtils: {
 						relayState: null,
 						error: sinon.stub(),
@@ -1225,50 +1329,149 @@ describe('SAML', () => {
 						decodeAuthorizeRelayState: (provider: string) => ({ provider }),
 					},
 				},
-				'./getSAMLEnvelope': { getSAMLEnvelope: async () => ({ relayState: null }) },
-				'../../../../../lib/utils/arrayUtils': { ensureArray: (v: any) => v },
-				'../../../../../server/lib/logger/system': { SystemLogger: { error: sinon.stub(), warn: sinon.stub() } },
-				'../../../../../server/lib/rooms/addUserToRoom': { addUserToRoom: sinon.stub() },
-				'../../../../../server/lib/rooms/createRoom': { createRoom: sinon.stub() },
-				'../../../../../server/lib/users/getUsernameSuggestion': { generateUsernameSuggestion: sinon.stub() },
-				'../../../../../server/lib/users/saveUserIdentity': { saveUserIdentity: sinon.stub() },
-				'../../../../../server/settings': { settings: { get: sinon.stub() } },
-				'../../../../../lib/i18n': { i18n: { t: (s: string) => s, languages: [] } },
-			}).SAML;
+			});
+			mock.module('./getSAMLEnvelope', { exports: { getSAMLEnvelope: async () => ({ relayState: null }) } });
+			mock.module('../../../../../lib/utils/arrayUtils', { exports: { ensureArray: (v: any) => v } });
+			mock.module('../../../../../server/lib/logger/system', { exports: { SystemLogger: { error: sinon.stub(), warn: sinon.stub() } } });
+			mock.module('../../../../../server/lib/rooms/addUserToRoom', { exports: { addUserToRoom: sinon.stub() } });
+			mock.module('../../../../../server/lib/rooms/createRoom', { exports: { createRoom: sinon.stub() } });
+			mock.module('../../../../../server/lib/users/getUsernameSuggestion', { exports: { generateUsernameSuggestion: sinon.stub() } });
+			mock.module('../../../../../server/lib/users/saveUserIdentity', { exports: { saveUserIdentity: sinon.stub() } });
+			mock.module('../../../../../server/settings', { exports: { settings: { get: sinon.stub() } } });
+			mock.module('../../../../../lib/i18n', { exports: { i18n: { t: (s: string) => s, languages: [] } } });
+			// Load the handler only after its service dependencies have been mocked.
+			({ SAML } = await import('./SAML'));
+		});
 
-		const service = { ...serviceProviderOptions } as any;
-		const samlObject = { actionName: 'validate', serviceName: 'test-sp', credentialToken: '' } as any;
+		after(() => mock.restoreAll());
+
+		const samlObject = (actionName: string) => ({ actionName, serviceName: 'test-sp', credentialToken: '' });
 
 		beforeEach(() => {
-			markUsed.reset();
-			credentialCreate.reset();
-			credentialCreate.resolves();
-			pending = undefined;
+			status = undefined;
 			lastRedirect = undefined;
 		});
 
-		it('should mark the assertion as used and store the credential for a fresh assertion', async () => {
-			markUsed.resolves(true);
-			const SAML = loadSAML();
+		describe('validate action - assertion replay protection', () => {
+			const markUsed = sinon.stub();
+			const credentialCreate = sinon.stub().resolves();
 
-			await SAML.processRequest({} as any, res as any, service, samlObject);
-			await pending;
+			// `pending` captures the promise returned by the (async) validateResponse callback,
+			// because processValidateAction does not await it. Awaiting it in the test guarantees
+			// markUsed / storeCredential / redirect have already run before we assert.
+			let pending: Promise<unknown> | undefined;
 
-			expect(markUsed.calledOnceWithExactly(replayProfile.assertionId, replayProfile.issuer, replayProfile.expireAt)).to.be.true;
-			expect(credentialCreate.calledOnce).to.be.true;
-			expect(lastRedirect).to.equal('http://localhost:3000/_saml/validate/__credentialToken__');
+			// A profile as produced by ResponseParser, carrying the replay-guard fields.
+			const replayProfile = {
+				assertionId: samlResponseAssertionId,
+				issuer: '[ISSUER]',
+				expireAt: new Date(Date.now() + 5 * 60 * 1000),
+			};
+
+			const service = { ...serviceProviderOptions };
+
+			before(() => {
+				validateResponse.callsFake((_envelope, callback) => {
+					pending = callback(null, replayProfile);
+				});
+				mockModel('SamlUsedAssertions', { markUsed });
+				mockModel('CredentialTokens', { create: credentialCreate });
+			});
+
+			beforeEach(() => {
+				markUsed.reset();
+				credentialCreate.reset();
+				credentialCreate.resolves();
+				pending = undefined;
+			});
+
+			it('should mark the assertion as used and store the credential for a fresh assertion', async () => {
+				markUsed.resolves(true);
+
+				await SAML.processRequest({} as any, res as any, service, samlObject('validate'));
+				await pending;
+
+				expect(markUsed.calledOnceWithExactly(replayProfile.assertionId, replayProfile.issuer, replayProfile.expireAt)).to.be.true;
+				expect(credentialCreate.calledOnce).to.be.true;
+				expect(lastRedirect).to.equal('http://localhost:3000/_saml/validate/__credentialToken__');
+			});
+
+			it('should reject a replayed assertion: no credential stored and redirect to the base url', async () => {
+				markUsed.resolves(false);
+
+				await SAML.processRequest({} as any, res as any, service, samlObject('validate'));
+				await pending;
+
+				expect(markUsed.calledOnce).to.be.true;
+				expect(credentialCreate.called).to.be.false;
+				expect(lastRedirect).to.equal('http://localhost:3000/');
+			});
 		});
 
-		it('should reject a replayed assertion: no credential stored and redirect to the base url', async () => {
-			markUsed.resolves(false);
-			const SAML = loadSAML();
+		describe('sloRedirect action', () => {
+			const idpSLORedirectURL = 'https://idp.example.com/simplesaml/saml2/idp/SingleLogoutService.php';
 
-			await SAML.processRequest({} as any, res as any, service, samlObject);
-			await pending;
+			const sloRedirect = (redirect: string, configuredURL = idpSLORedirectURL): Promise<void> =>
+				SAML.processRequest(
+					{ query: { redirect } } as any,
+					res as any,
+					{ ...serviceProviderOptions, idpSLORedirectURL: configuredURL },
+					samlObject('sloRedirect'),
+				);
 
-			expect(markUsed.calledOnce).to.be.true;
-			expect(credentialCreate.called).to.be.false;
-			expect(lastRedirect).to.equal('http://localhost:3000/');
+			const buildLogoutUrl = (configuredURL: string): Promise<string> =>
+				new SAMLServiceProvider({ ...serviceProviderOptions, idpSLORedirectURL: configuredURL }).requestToUrl('logout-request', 'logout');
+
+			it('should redirect to the logout URL the service provider builds from the configured endpoint', async () => {
+				const logoutUrl = await buildLogoutUrl(idpSLORedirectURL);
+
+				await sloRedirect(logoutUrl);
+
+				expect(status).to.equal(302);
+				expect(lastRedirect).to.equal(new URL(logoutUrl).toString());
+			});
+
+			it('should redirect to the logout URL when the configured endpoint already has a query string', async () => {
+				const configuredURL = `${idpSLORedirectURL}?tenant=acme`;
+				const logoutUrl = await buildLogoutUrl(configuredURL);
+
+				await sloRedirect(logoutUrl, configuredURL);
+
+				expect(status).to.equal(302);
+				expect(lastRedirect).to.equal(new URL(logoutUrl).toString());
+			});
+
+			it('should reject a redirect to another origin', async () => {
+				await sloRedirect('https://evil.example.com/simplesaml/saml2/idp/SingleLogoutService.php');
+
+				expect(status).to.equal(403);
+				expect(lastRedirect).to.be.undefined;
+			});
+
+			it('should reject a redirect to another path on the IdP origin', async () => {
+				await sloRedirect('https://idp.example.com/simplesaml/module.php/core/frontpage_welcome.php');
+
+				expect(status).to.equal(403);
+				expect(lastRedirect).to.be.undefined;
+			});
+
+			it('should reject a redirect whose path only adds a trailing slash to the configured endpoint', async () => {
+				await sloRedirect(`${idpSLORedirectURL}/?SAMLRequest=logout-request`);
+
+				expect(status).to.equal(403);
+				expect(lastRedirect).to.be.undefined;
+			});
+
+			// TODO: migrate to a proper benchmark test
+			it('should quickly reject a path of 100k slashes followed by another character', async () => {
+				const startedAt = performance.now();
+				await sloRedirect(`https://idp.example.com${'/'.repeat(100_000)}x`);
+				const elapsedMs = performance.now() - startedAt;
+
+				expect(status).to.equal(403);
+				expect(lastRedirect).to.be.undefined;
+				expect(elapsedMs).to.be.lessThan(500);
+			});
 		});
 	});
 });

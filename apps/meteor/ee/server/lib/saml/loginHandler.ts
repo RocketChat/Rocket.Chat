@@ -1,19 +1,18 @@
-import { isClientSafeError } from '@rocket.chat/core-services';
+import { isClientSafeError, ClientSafeError } from '@rocket.chat/core-services';
 import { License } from '@rocket.chat/license';
 import { CredentialTokens } from '@rocket.chat/models';
 import { Accounts } from 'meteor/accounts-base';
-import { Meteor } from 'meteor/meteor';
 
-import { SAML } from './lib/SAML';
-import { SAMLUtils } from './lib/Utils';
 import { getUserForCheck } from '../../../../server/lib/2fa/code';
 import { i18n } from '../../../../server/lib/i18n';
 import { SystemLogger } from '../../../../server/lib/logger/system';
 import { doesUserRequire2FA } from '../../../../server/lib/oauth/twoFactorAuth';
+import { SAML } from './lib/SAML';
+import { SAMLUtils } from './lib/Utils';
 
 const makeError = (message: string): Record<string, any> => ({
 	type: 'saml',
-	error: new Meteor.Error(Accounts.LoginCancelledError.numericError, message),
+	error: new ClientSafeError(Accounts.LoginCancelledError.numericError, message),
 });
 
 Accounts.registerLoginHandler('saml', async (loginRequest) => {
@@ -56,10 +55,10 @@ Accounts.registerLoginHandler('saml', async (loginRequest) => {
 		}
 
 		return updatedUser;
-	} catch (err: any) {
+	} catch (err) {
 		SystemLogger.error({ err });
 
-		let message = err.toString();
+		let message = (err as Error).toString();
 		let errorCode = '';
 
 		if (isClientSafeError(err)) {

@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test';
 
-import { FlexTab } from './flextab';
 import { Listbox } from '../listbox';
 import { MenuMore } from '../menu';
 import { ConfirmRemoveModal } from '../modals';
-import { UserInfoFlexTab } from './user-info-flextab';
 import { Modal } from '../modals/modal';
+import { FlexTab } from './flextab';
+import { UserInfoFlexTab } from './user-info-flextab';
 
 export class ConfirmMuteModal extends Modal {
 	constructor(page: Page) {
@@ -155,7 +155,7 @@ export class MembersFlexTab extends FlexTab {
 	}
 
 	async showAllUsers() {
-		await this.root.getByRole('button', { name: 'Online' }).click();
+		await this.root.getByRole('combobox', { name: 'Status' }).click();
 		await this.listbox.selectOption('All');
 	}
 

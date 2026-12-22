@@ -1,6 +1,5 @@
-import { Settings } from '@rocket.chat/models';
+import { getDb, Settings } from '@rocket.chat/models';
 
-import { db } from '../../database/utils';
 import { addMigration } from '../../lib/migrations';
 
 addMigration({
@@ -10,6 +9,8 @@ addMigration({
 		await Settings.deleteMany({
 			_id: { $in: ['Accounts_OAuth_Use_Modern_Flow', 'Accounts_OAuth_Proxy_host', 'Accounts_OAuth_Proxy_services'] },
 		});
-		await db.dropCollection('meteor_oauth_pendingCredentials').catch(() => undefined);
+		await getDb()
+			.dropCollection('meteor_oauth_pendingCredentials')
+			.catch(() => undefined);
 	},
 });

@@ -33,6 +33,11 @@ export const registerAppLogsDistinctInstanceHandler = ({ api, _orch }: AppsRestA
 	void api.get(
 		':id/logs/distinctValues',
 		{
+			summary: "Get the Distinct Values in an App's Logs",
+			tags: ['Apps'],
+			parameterDescriptions: {
+				id: 'ID of the app whose distinct log instances and methods are listed.',
+			},
 			authRequired: true,
 			permissionsRequired: ['manage-apps'],
 			response: {
@@ -52,7 +57,7 @@ export const registerAppLogsDistinctInstanceHandler = ({ api, _orch }: AppsRestA
 			},
 		},
 		async function action() {
-			const app = await _orch.getManager()?.getOneById(this.urlParams.id);
+			const app = _orch.getManager()?.getOneById(this.urlParams.id);
 
 			if (!app) {
 				return api.notFound(`No app found with id: ${this.urlParams.id}`);
