@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import CategoryMenu from '../categories/CategoryMenu';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
+import RoomListActivityFilterChip from './RoomListActivityFilterChip';
 
 type RoomListCollapserProps = {
 	group: SidebarRoomListGroup;
@@ -13,6 +14,8 @@ type RoomListCollapserProps = {
 	canMoveDown: boolean;
 	onMoveUp: () => void;
 	onMoveDown: () => void;
+	onToggleInactive: () => void;
+	onActivityFilterChange: (activityFilterHours: number | undefined) => void;
 	onClick: () => void;
 	noncollapsible?: boolean;
 	dragging?: boolean;
@@ -24,6 +27,8 @@ const RoomListCollapser = ({
 	canMoveDown,
 	onMoveUp,
 	onMoveDown,
+	onToggleInactive,
+	onActivityFilterChange,
 	onClick,
 	noncollapsible,
 	...props
@@ -36,6 +41,16 @@ const RoomListCollapser = ({
 	// The Unread group can neither be reordered nor hold unread options, so it has nothing to open a menu for.
 	const hasMenu = group.key !== 'Unread';
 	const toggleLabel = group.collapsed ? t('Expand_group', { group: title }) : t('Collapse_group', { group: title });
+
+	const filterChip =
+		!group.collapsed && !noncollapsible && group.activityFilterHours ? (
+			<RoomListActivityFilterChip
+				activityFilterHours={group.activityFilterHours}
+				inactiveCount={group.inactiveCount}
+				applied={!group.showingInactive}
+				onToggle={onToggleInactive}
+			/>
+		) : undefined;
 
 	return (
 		<SidebarCollapseGroup
@@ -51,6 +66,7 @@ const RoomListCollapser = ({
 					</Badge>
 				) : undefined
 			}
+			actions={filterChip}
 			menu={
 				hasMenu ? (
 					<SidebarCollapseGroupMenu>
@@ -60,10 +76,12 @@ const RoomListCollapser = ({
 								groupKey={group.key}
 								showUnreads={group.showUnreads}
 								keepUnreadsOnTop={group.keepUnreadsOnTop}
+								activityFilterHours={group.activityFilterHours}
 								canMoveUp={canMoveUp}
 								canMoveDown={canMoveDown}
 								onMoveUp={onMoveUp}
 								onMoveDown={onMoveDown}
+								onActivityFilterChange={onActivityFilterChange}
 							/>
 						) : (
 							<IconButton tabIndex={-1} aria-hidden size='mini' icon='kebab' onPointerDown={mountNow} />
