@@ -1,13 +1,22 @@
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { styled, View } from '@tamagui/core';
 
-export type MessageBlockProps = {
-	children?: ReactNode;
-	fixedWidth?: boolean;
-};
+import type { MessageBlockContract } from './Message.contract';
 
-const MessageBlock = ({ children, fixedWidth }: MessageBlockProps) => (
-	<View style={{ flexDirection: 'column', ...(fixedWidth ? { maxWidth: 368 } : undefined) }}>{children}</View>
-);
+export type MessageBlockProps = Pick<MessageBlockContract, 'children' | 'fixedWidth'>;
+
+const BlockFrame = styled(View, {
+	flexDirection: 'column',
+
+	variants: {
+		fixedWidth: {
+			true: { maxWidth: 368 },
+			false: {},
+		},
+	} as const,
+});
+
+function MessageBlock({ children, fixedWidth }: MessageBlockProps) {
+	return <BlockFrame fixedWidth={!!fixedWidth}>{children}</BlockFrame>;
+}
 
 export default MessageBlock;

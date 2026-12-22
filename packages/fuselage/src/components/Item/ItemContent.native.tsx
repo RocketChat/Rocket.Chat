@@ -1,12 +1,16 @@
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { styled, View } from '@tamagui/core';
 
 export type ItemContentProps = {
-	children?: ReactNode;
+	children?: import('react').ReactNode;
 };
 
-const ItemContent = ({ children }: ItemContentProps) => (
-	<View style={{ flexDirection: 'column', flexShrink: 1, flexGrow: 1, minWidth: 0 }}>{children}</View>
-);
+const ItemContentFrame = styled(View, {
+	flexDirection: 'column',
+	flexShrink: 1,
+	flexGrow: 1,
+	minWidth: 0,
+});
+
+const ItemContent = ({ children }: ItemContentProps) => <ItemContentFrame>{children}</ItemContentFrame>;
 
 export default ItemContent;
