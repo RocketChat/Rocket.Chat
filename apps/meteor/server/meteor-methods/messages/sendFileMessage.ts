@@ -169,6 +169,7 @@ export const fileMessageDataSchema = {
 		alias: { type: 'string' },
 		groupable: { type: 'boolean' },
 		mediaGroupId: { type: 'string', minLength: 1, maxLength: 64 },
+		mediaGroupType: { type: 'string', enum: ['album', 'files'] },
 		msg: { type: 'string' },
 		tmid: { type: 'string' },
 		customFields: { type: 'string' },

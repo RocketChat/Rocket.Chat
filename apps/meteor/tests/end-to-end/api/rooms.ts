@@ -509,10 +509,10 @@ describe('[Rooms]', () => {
 			await request
 				.post(api(`rooms.mediaConfirm/${testChannel._id}/${body.file._id}`))
 				.set(credentials)
-				.send({ mediaGroupId: 'group-1' })
+				.send({ mediaGroupId: 'group-1', mediaGroupType: 'album' })
 				.expect(200)
 				.expect((res) => {
-					expect(res.body.message).to.have.property('mediaGroupId', 'group-1');
+					expect(res.body.message).to.include({ mediaGroupId: 'group-1', mediaGroupType: 'album' });
 				});
 		});
 

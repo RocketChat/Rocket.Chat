@@ -123,9 +123,9 @@ describe('sendFileMessage', () => {
 		});
 
 		it('should store the media group the file was sent in', async () => {
-			await sendFileMessage('user123', { roomId: 'room123', file, msgData: { mediaGroupId: 'group123' } });
+			await sendFileMessage('user123', { roomId: 'room123', file, msgData: { mediaGroupId: 'group123', mediaGroupType: 'album' } });
 
-			expect(executeSendMessage.firstCall.args[1]).to.include({ mediaGroupId: 'group123' });
+			expect(executeSendMessage.firstCall.args[1]).to.include({ mediaGroupId: 'group123', mediaGroupType: 'album' });
 		});
 
 		[
@@ -133,6 +133,7 @@ describe('sendFileMessage', () => {
 			{ msg: {} },
 			{ groupable: 'yes' },
 			{ mediaGroupId: '' },
+			{ mediaGroupType: 'other' },
 			{ mediaGroupId: 'a'.repeat(65) },
 			{ content: { algorithm: 'a' } },
 			{ content: null },
