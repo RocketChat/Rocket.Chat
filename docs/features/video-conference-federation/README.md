@@ -299,7 +299,9 @@ audio and video in calls between them, lives in
   ten minutes after its last refresh, which adds four hours to an expiry at most ten minutes away:
   - the membership event was sent but recording it failed, so a later leave does not find it;
   - a join, heartbeat or token request was already on its way when the member left or the call ended, and announced
-    the member afterwards.
+    the member afterwards;
+  - the instance announcing a member's leave stopped before the leave went out, and a later join took that membership
+    over, announcing a new device: the old device's membership is never withdrawn.
 - A direct call's first ring to another server is lost if announcing the caller failed when they arrived: a later
   heartbeat announces them, but does not ring again.
 - A conference whose call message could not be sent is still used, without a message, by the next start or by
