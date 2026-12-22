@@ -21,6 +21,7 @@ export type GroupFileMessagesOptions = {
 	ignoredUserIds?: string[];
 };
 
+/** A file with a description is shown on its own, since a group has no place for that text. */
 export const isGroupableFileMessage = (message: IMessage): boolean => {
 	if (MessageTypes.isSystemMessage(message) || message.tmid || message.private || message.temp || message.e2e === 'pending') {
 		return false;
@@ -36,7 +37,7 @@ export const isGroupableFileMessage = (message: IMessage): boolean => {
 
 	const attachments = message.attachments ?? [];
 
-	return (message.files?.length ?? 0) > 0 && attachments.length > 0 && attachments.every(isFileAttachment);
+	return (message.files?.length ?? 0) > 0 && attachments.length > 0 && attachments.every((attachment) => isFileAttachment(attachment) && !attachment.description);
 };
 
 export const continuesFileGroup = (

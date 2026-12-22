@@ -76,6 +76,10 @@ it.each<[string, Partial<IEditedMessage>]>([
 	['a message still encrypted', { e2e: 'pending' }],
 	['a message with a link preview', { urls: [{ url: 'https://rocket.chat', meta: {} }] }],
 	[
+		'a file with a description',
+		{ attachments: [{ type: 'file', title: 'b.png', title_link: '/file-upload/file-b/b.png', fileId: 'file-b', description: 'Before' }] },
+	],
+	[
 		'a file sent with a quote',
 		{
 			attachments: [
