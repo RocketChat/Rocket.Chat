@@ -38,10 +38,6 @@ const iconButtonFrame = {
 	flexShrink: 0,
 	flexGrow: 0,
 	flexBasis: 'auto',
-	fontSize: '0.875rem',
-	lineHeight: '0',
-	fontWeight: '500',
-	letterSpacing: 0,
 } as const;
 
 const iconButtonPaints = {
@@ -655,6 +651,10 @@ const iconButtonContent = {
 	minWidth: 0,
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
+	fontSize: '0.875rem',
+	lineHeight: '0',
+	fontWeight: '500',
+	letterSpacing: 0,
 	transform: {
 		'default': 'none',
 		'group-press/button': 'translateY(1px)',
@@ -677,6 +677,10 @@ const iconButtonBadge = {
 	display: 'flex',
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
+	fontSize: '0.875rem',
+	lineHeight: '0',
+	fontWeight: '500',
+	letterSpacing: 0,
 	transform: {
 		'default': 'none',
 		'group-press/button': 'translateY(1px)',
@@ -696,7 +700,6 @@ const iconButtonCorners = {
 
 // end of generated
 
-// @ts-expect-error -- its children inherit this font, on the web only
 const IconButtonFrame = styled(View, {
 	...iconButtonFrame,
 	group: 'button',

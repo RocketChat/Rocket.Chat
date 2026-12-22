@@ -124,8 +124,6 @@ const generateIconButton = () => {
 			...buttonChrome,
 			render: 'button',
 			...squareLayout,
-			...fontScale('p2m'),
-			lineHeight: '0',
 		}),
 		constant('iconButtonPaints', paints),
 		constant('iconButtonBoxes', {
@@ -153,6 +151,8 @@ const generateIconButton = () => {
 			minWidth: 0,
 			whiteSpace: 'inherit',
 			wordWrap: 'inherit',
+			...fontScale('p2m'),
+			lineHeight: '0',
 			...pressNudge,
 		}),
 		constant('iconButtonGlyphs', {
@@ -166,6 +166,8 @@ const generateIconButton = () => {
 			display: 'flex',
 			whiteSpace: 'inherit',
 			wordWrap: 'inherit',
+			...fontScale('p2m'),
+			lineHeight: '0',
 			...pressNudge,
 		}),
 		constant('iconButtonCorners', { 'top-end': corner('insetBlockStart'), 'bottom-end': corner('insetBlockEnd') }),
