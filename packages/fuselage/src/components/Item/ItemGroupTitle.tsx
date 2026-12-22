@@ -38,10 +38,10 @@ const itemGroupTitleFrame = {
 	color: 'inherit',
 	fontVariantNumeric: 'inherit',
 	fontFamily: 'inherit',
-	fontSize: 'inherit',
-	fontWeight: 'inherit',
-	lineHeight: 'inherit',
-	letterSpacing: 'inherit',
+	fontSize: '0.75rem',
+	fontWeight: '700',
+	lineHeight: '1rem',
+	letterSpacing: 0,
 } as const;
 
 const itemGroupTitleButton = {
