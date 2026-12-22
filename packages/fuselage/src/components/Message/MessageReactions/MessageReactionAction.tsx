@@ -38,10 +38,6 @@ const messageReactionActionFrame = {
 	boxShadow: {
 		'focus-visible': '0 0 0 2px rcx-stroke-extra-light-highlight',
 	},
-	fontSize: '0.75rem',
-	lineHeight: '1rem',
-	fontWeight: '400',
-	letterSpacing: 0,
 	opacity: {
 		'default': 0,
 		'group-hover/item': 1,
@@ -58,7 +54,6 @@ const messageReactionActionFrame = {
 
 // end of generated
 
-// @ts-expect-error -- its children inherit this font, on the web only
 const ActionFrame = styled(View, { ...messageReactionActionFrame });
 
 /**
