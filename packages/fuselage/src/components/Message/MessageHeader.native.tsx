@@ -1,20 +1,15 @@
-import { styled, View } from '@tamagui/core';
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
 
 import { MessageHeaderContext } from './MessageContext';
 
 export type MessageHeaderProps = {
-	children?: import('react').ReactNode;
+	children?: ReactNode;
 };
-
-const HeaderFrame = styled(View, {
-	flexDirection: 'row',
-	alignItems: 'center',
-	gap: '$x4',
-});
 
 const MessageHeader = ({ children }: MessageHeaderProps) => (
 	<MessageHeaderContext.Provider value>
-		<HeaderFrame>{children}</HeaderFrame>
+		<View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>{children}</View>
 	</MessageHeaderContext.Provider>
 );
 
