@@ -2,7 +2,6 @@ import net from 'node:net';
 
 import { Room } from '@rocket.chat/core-services';
 import type { IRoom } from '@rocket.chat/core-typings';
-import { mockModel } from '@rocket.chat/models/testing';
 
 import { XMPPServer } from '../../src/XMPPServer';
 import type { Logger } from '../../src/logger';
@@ -20,6 +19,26 @@ jest.mock('@rocket.chat/core-services', () => ({
 	api: { broadcast: jest.fn() },
 	Message: {},
 	Room: { addUserToRoom: jest.fn(), create: jest.fn() },
+}));
+
+const localUser = { _id: 'alice-id', username: 'alice' };
+const inviter = { _id: 'bob-id', username: 'bob@b.localhost' };
+let roomWithThatJid: Partial<IRoom> | null = null;
+const upsertXMPPUser = jest.fn(async () => inviter);
+
+jest.mock('@rocket.chat/models', () => ({
+	Users: {
+		findOneByUsername: async (username: string) => (username === localUser.username ? localUser : null),
+		findOneById: async () => null,
+		upsertXMPPUser: () => upsertXMPPUser(),
+	},
+	Rooms: {
+		findByXMPPRole: () => ({ toArray: async () => [] }),
+		findOneByXMPPMucJid: async () => roomWithThatJid,
+		findOneById: async () => null,
+	},
+	Subscriptions: {},
+	Messages: {},
 }));
 
 jest.mock('@rocket.chat/logger', () => ({
@@ -71,23 +90,6 @@ const waitFor = (check: () => boolean, timeoutMs = 15000): Promise<void> =>
 describe('XMPPServerService: invitations', () => {
 	const mockRoom = jest.mocked(Room);
 	const roomJid = 'team@conference.b.localhost';
-	const localUser = { _id: 'alice-id', username: 'alice' };
-	const inviter = { _id: 'bob-id', username: 'bob@b.localhost' };
-	let roomWithThatJid: Partial<IRoom> | null = null;
-	const upsertXMPPUser = jest.fn(async () => inviter);
-
-	beforeAll(() => {
-		mockModel('Users', {
-			findOneByUsername: async (username: string) => (username === localUser.username ? localUser : null),
-			findOneById: async () => null,
-			upsertXMPPUser,
-		});
-		mockModel('Rooms', {
-			findByXMPPRole: () => ({ toArray: async () => [] }),
-			findOneByXMPPMucJid: async () => roomWithThatJid,
-			findOneById: async () => null,
-		});
-	});
 
 	const ports = new Map<string, number>();
 	const resolver: XmppDnsResolver = async (domain) => [
