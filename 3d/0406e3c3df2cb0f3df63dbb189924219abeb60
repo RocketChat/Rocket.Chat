@@ -1,0 +1,26 @@
+ee/packages/xmpp-server/docs/specs/federation-authorization.md
+  s_a7b7365b08fd4f::t_60ce864f2afb45 78-81
+  s_a7b7365b08fd4f::t_b0a363d0f978c7 76,99-100,209,212-213,241,332,395,488-489,653-654
+  s_a7b7365b08fd4f::t_f970f831d77ab3 154-156
+  s_a7b7365b08fd4f::t_2f9ae456bd3b05 225-228
+  s_a7b7365b08fd4f::t_0945d5fe3de44f 411-415
+  s_a7b7365b08fd4f::t_f9f6c5bf30c311 565-566
+  s_a7b7365b08fd4f::t_0ed25ab99c8ed9 190-195,436-441
+  s_a7b7365b08fd4f::t_ec303e35be0e81 77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3d0406e3c3df2cb0f3df63dbb189924219abeb60",
+  "prompts": {},
+  "sessions": {
+    "s_a7b7365b08fd4f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ab13a123-a690-49a6-b3ee-025f03ea92d4",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
