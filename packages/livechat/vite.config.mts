@@ -121,6 +121,14 @@ const zeroStylesheetWithWidget = (): Plugin => {
 	};
 };
 
+// Lets the compiler below lower the frames Fuselage makes from its own primitives.
+const fuselagePrimitives = async (): Promise<Plugin> => {
+	const { resolvePrimitives } = (await import(pathToFileURL(join(fuselageRoot, 'scripts/resolve-primitives.mjs')).href)) as {
+		resolvePrimitives: () => Plugin;
+	};
+	return resolvePrimitives();
+};
+
 export default defineConfig(({ command }) => ({
 	root: join(here, 'src'),
 	publicDir: false,
@@ -132,6 +140,7 @@ export default defineConfig(({ command }) => ({
 		withoutFuselageGlobalStylesheet(),
 		// Fuselage's `styled()` frames compile to static classes and CSS, so no Tamagui code ships to the browser.
 		// `components` stays empty: warming up Fuselage evaluates its stylesheets outside this config and fails.
+		fuselagePrimitives(),
 		tamaguiPlugin({
 			config: join(fuselageRoot, 'src/tamagui.config.ts'),
 			components: [],

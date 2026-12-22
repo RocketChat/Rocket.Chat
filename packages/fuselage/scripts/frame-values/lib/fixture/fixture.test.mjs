@@ -1,4 +1,4 @@
-// The generator end to end: its output for the fixture, compiled by the zero-runtime build the apps use, leaves no
+// The generator end to end: its output for the fixture, a frame made of the primitives, compiled by the zero-runtime build the apps use, leaves no
 // token for the unresolved-token gate to find.
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import { tamaguiPlugin } from '@tamagui/vite-plugin';
 import { build } from 'vite';
 
+import { resolvePrimitives } from '../../../resolve-primitives.mjs';
 import { unresolvedTokens } from '../../../verify/zero-stylesheet.mjs';
 import { generateFrameValues, loadModules } from '../generate.mts';
 import { size } from '../tokens.mts';
@@ -25,6 +26,7 @@ const zeroStylesheet = async () => {
 			configFile: false,
 			logLevel: 'error',
 			plugins: [
+				resolvePrimitives(),
 				tamaguiPlugin({
 					config: join(fuselageRoot, 'src/tamagui.config.ts'),
 					components: [],
