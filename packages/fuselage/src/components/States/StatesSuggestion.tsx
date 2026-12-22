@@ -26,15 +26,10 @@ const statesSuggestionFrame = {
 	padding: 0,
 	textAlign: 'center',
 	marginBlockEnd: 'x24',
-	fontSize: '0.875rem',
-	lineHeight: '1.25rem',
-	fontWeight: '500',
-	letterSpacing: 0,
 } as const;
 
 // end of generated
 
-// @ts-expect-error -- its children inherit this font, on the web only
 const StatesSuggestionFrame = styled(View, { render: 'div', ...statesSuggestionFrame });
 
 /** What the user can try, as a line of text and a list. */

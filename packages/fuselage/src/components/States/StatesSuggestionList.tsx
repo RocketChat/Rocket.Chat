@@ -25,15 +25,10 @@ const statesSuggestionListFrame = {
 	margin: 0,
 	padding: 0,
 	textAlign: 'center',
-	fontSize: '0.875rem',
-	lineHeight: '1.25rem',
-	fontWeight: '500',
-	letterSpacing: 0,
 } as const;
 
 // end of generated
 
-// @ts-expect-error -- its children inherit this font, on the web only
 const StatesSuggestionListFrame = styled(View, { render: 'ul', ...statesSuggestionListFrame });
 
 /** The suggestions, one item each. */
