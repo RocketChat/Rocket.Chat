@@ -682,7 +682,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			if (!isRoomXMPPRemoteMuc(room)) {
 				continue;
 			}
-			const subscriptions = await Subscriptions.findByRoomId(room._id, { projection: { 'u._id': 1 } }).toArray();
+			const subscriptions = await Subscriptions.findByRoomIdExceptBanned(room._id, { projection: { 'u._id': 1 } }).toArray();
 			for (const { u } of subscriptions) {
 				if (this.stopRequested) {
 					return;
@@ -1216,7 +1216,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 		const inviter = await createOrUpdateXMPPUser({ jid: toBareJid(event.fromJid) });
 		if (room) {
-			await Room.addUserToRoom(room._id, localUser, inviter);
+			if (!(await Room.addUserToRoom(room._id, localUser, inviter))) {
+				return;
+			}
 		} else {
 			const created = await Room.create(localUser._id, {
 				type: 'p',

@@ -71,6 +71,8 @@ network already uses. Entry is by invitation only ([ADR 0008](../adr/0008-only-d
   and the second invitation Openfire sends when the inviter grants membership before
   inviting.
 
+- **R17** An invitation for a local user banned from the mirrored channel is dropped: the ban
+  stays, and the user is not joined into the remote room.
 - **R13** ABAC treats the mirrored channel as a federated room, as in
   [hosted-muc R18](hosted-muc.md): it never carries ABAC attributes and ABAC enforcement
   never locks it, so an invitation creates it, and its members write to it, while
@@ -184,18 +186,6 @@ the winner created (R12).
 - Unescaping XEP-0106 localparts (`team\20room`) for the displayed name.
 
 ## Known defects
-
-### D2 A member banned in Rocket.Chat stays in the remote room
-
-A ban keeps the member's subscription with status `BANNED` and runs `afterBanFromRoomCallback`,
-not the removal callbacks, so the member's session never leaves the remote room: the room
-keeps listing them as an occupant and sending them its messages, which are stored in the
-mirrored channel they can no longer open. On the next service start their session joins the
-room again, because the rejoin reads every subscription of the channel, banned ones
-included. Where: the XMPP hooks in `apps/meteor/ee/server/hooks/xmpp/index.ts` act on a ban
-only for hosted rooms, and `XMPPServerService.rejoinRemoteMucRooms` reads
-`Subscriptions.findByRoomId`. Test: `remote-muc.spec.ts`, "leaves the room for a member
-banned in Rocket.Chat".
 
 Defects that show in remote rooms but are owned elsewhere:
 
