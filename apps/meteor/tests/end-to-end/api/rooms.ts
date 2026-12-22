@@ -499,6 +499,23 @@ describe('[Rooms]', () => {
 				});
 		});
 
+		it('should keep the media group a file was sent in', async () => {
+			const { body } = await request
+				.post(api(`rooms.media/${testChannel._id}`))
+				.set(credentials)
+				.attach('file', imgURL)
+				.expect(200);
+
+			await request
+				.post(api(`rooms.mediaConfirm/${testChannel._id}/${body.file._id}`))
+				.set(credentials)
+				.send({ mediaGroupId: 'group-1' })
+				.expect(200)
+				.expect((res) => {
+					expect(res.body.message).to.have.property('mediaGroupId', 'group-1');
+				});
+		});
+
 		it('should upload a LST file to room', async () => {
 			let fileId;
 			await request

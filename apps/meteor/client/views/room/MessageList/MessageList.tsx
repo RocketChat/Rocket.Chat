@@ -93,8 +93,8 @@ export const MessageList = function MessageList({
 	const messageGroupingPeriod = useSetting('Message_GroupingPeriod', 300);
 	const ignoredUserIds = subscription?.ignored;
 	const groupedMessages = useMemo(
-		() => groupFileMessages(messages, { groupingPeriod: messageGroupingPeriod, firstUnreadMessageId, ignoredUserIds }),
-		[messages, messageGroupingPeriod, firstUnreadMessageId, ignoredUserIds],
+		() => groupFileMessages(messages, { firstUnreadMessageId, ignoredUserIds }),
+		[messages, firstUnreadMessageId, ignoredUserIds],
 	);
 	const messageIndexById = useMemo(() => getMessageIndexById(groupedMessages), [groupedMessages]);
 	const shift = usePrependShift(groupedMessages[0]?.message._id, messageIndexById);

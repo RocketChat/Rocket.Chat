@@ -199,6 +199,8 @@ export interface IMessage extends IRocketChatRecord {
 		size?: number;
 	};
 	files?: FileProp[];
+	/** Shared by the messages of files sent together, which clients may show as one. Scoped to the room and the sender. */
+	mediaGroupId?: string;
 	attachments?: MessageAttachment[];
 
 	reactions?: {

@@ -136,6 +136,7 @@ const createFileMessage = (_id: string, ts = new Date()): IMessage => ({
 	...createMessage(_id, ts),
 	msg: '',
 	files: [{ _id: `file-${_id}`, name: `${_id}.png`, type: 'image/png', size: 10, format: 'png' }],
+	mediaGroupId: 'group',
 	attachments: [{ type: 'file', title: `${_id}.png`, image_url: `/${_id}.png`, fileId: `file-${_id}` }],
 });
 
@@ -419,7 +420,7 @@ describe('MessageList accessibility', () => {
 		expect(within(list).getAllByRole('listitem')).toHaveLength(3);
 	});
 
-	it('should show files sent in a row as one list item', () => {
+	it('should show files sent together as one list item', () => {
 		(useMessages as jest.Mock).mockReturnValue([createMessage('message-1'), createFileMessage('file-1'), createFileMessage('file-2')]);
 
 		render(<MessageList {...defaultProps} />, { wrapper: root.build() });

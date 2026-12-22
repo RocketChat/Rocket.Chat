@@ -122,7 +122,21 @@ describe('sendFileMessage', () => {
 			expect(executeSendMessage.calledOnce).to.equal(true);
 		});
 
-		[{ u: { _id: 'other' } }, { msg: {} }, { groupable: 'yes' }, { content: { algorithm: 'a' } }, { content: null }].forEach((msgData) => {
+		it('should store the media group the file was sent in', async () => {
+			await sendFileMessage('user123', { roomId: 'room123', file, msgData: { mediaGroupId: 'group123' } });
+
+			expect(executeSendMessage.firstCall.args[1]).to.include({ mediaGroupId: 'group123' });
+		});
+
+		[
+			{ u: { _id: 'other' } },
+			{ msg: {} },
+			{ groupable: 'yes' },
+			{ mediaGroupId: '' },
+			{ mediaGroupId: 'a'.repeat(65) },
+			{ content: { algorithm: 'a' } },
+			{ content: null },
+		].forEach((msgData) => {
 			it(`should reject msgData ${JSON.stringify(msgData)}`, async () => {
 				await expect(sendFileMessage('user123', { roomId: 'room123', file, msgData })).to.be.rejectedWith('Invalid arguments');
 				expect(executeSendMessage.called).to.equal(false);

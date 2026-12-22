@@ -888,6 +888,7 @@ export type RoomsMediaConfirmProps = {
 	content?: IE2EEMessage['content'];
 	fileName?: string;
 	fileContent?: IE2EEMessage['content'];
+	mediaGroupId?: string;
 };
 
 export type RoomsEndpoints = {
