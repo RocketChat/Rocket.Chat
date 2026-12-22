@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 
 import { styled } from '.';
-import { View } from '..';
+import { Text, View } from '..';
 import { render } from '../../testing';
 
 const Base = styled(View, {
@@ -55,6 +55,14 @@ describe('A frame made from another', () => {
 
 		expect(frame()).toHaveStyle({ opacity: '0.5', minHeight: '40px' });
 		expect(frame()).not.toHaveStyle({ maxHeight: '50px' });
+	});
+
+	it('is made from a frame of any frameable primitive', () => {
+		const Label = styled(styled(Text, { fontSize: 14 }), { fontWeight: '700' });
+
+		render(<Label>Ada</Label>);
+
+		expect(screen.getByText('Ada')).toHaveStyle({ fontSize: '14px', fontWeight: '700' });
 	});
 
 	it('is checked against the variants and the kind of its base', () => {

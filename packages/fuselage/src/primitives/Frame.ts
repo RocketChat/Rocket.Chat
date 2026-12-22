@@ -1,24 +1,41 @@
-import type { GetFinalProps, InferStyleProps, RNTamaguiViewNonStyleProps, StackStyleBase, TamaguiElement, View } from '@tamagui/core';
+import type {
+	GetFinalProps,
+	InferStyleProps,
+	RNTamaguiTextNonStyleProps,
+	RNTamaguiViewNonStyleProps,
+	StackStyleBase,
+	TamaguiElement,
+	TamaguiTextElement,
+	Text,
+	TextStylePropsBase,
+	View,
+} from '@tamagui/core';
 import type { ReactNode, Ref } from 'react';
 
-export type FrameProps<TVariants> = GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleBase, TVariants> & {
-	ref?: Ref<TamaguiElement>;
-};
+export type FrameKind = 'view' | 'text';
 
-export type FrameStyle = Partial<InferStyleProps<typeof View, object>>;
+export type FrameProps<TVariants, TKind extends FrameKind> = {
+	view: GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleBase, TVariants> & { ref?: Ref<TamaguiElement> };
+	text: GetFinalProps<RNTamaguiTextNonStyleProps, TextStylePropsBase, TVariants> & { ref?: Ref<TamaguiTextElement> };
+}[TKind];
+
+export type FrameStyle<TKind extends FrameKind> = {
+	view: Partial<InferStyleProps<typeof View, object>>;
+	text: Partial<InferStyleProps<typeof Text, object>>;
+}[TKind];
 
 declare const frameable: unique symbol;
 
 /** What a frame can be declared from: a frameable primitive, or another frame. */
-export interface Frameable<TVariants> {
-	readonly [frameable]?: [TVariants];
+export interface Frameable<TVariants, TKind extends FrameKind> {
+	readonly [frameable]?: [TVariants, TKind];
 }
 
-/** A box that takes the design system's style values and the variants it declares. */
-export interface Frame<TVariants = unknown> extends Frameable<TVariants> {
-	(props: FrameProps<TVariants>): ReactNode;
+/** An element that takes the design system's style values and the variants it declares. */
+export interface Frame<TVariants = unknown, TKind extends FrameKind = 'view'> extends Frameable<TVariants, TKind> {
+	(props: FrameProps<TVariants, TKind>): ReactNode;
 	displayName?: string;
 }
 
 /** A primitive that frames can be declared from. */
-export type FrameablePrimitive = Frame;
+export type FrameablePrimitive<TKind extends FrameKind> = Frame<unknown, TKind>;
