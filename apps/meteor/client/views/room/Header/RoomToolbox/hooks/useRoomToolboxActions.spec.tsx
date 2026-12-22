@@ -207,8 +207,6 @@ describe('useRoomToolboxActions', () => {
 			sidebar: {
 				overlayed: false,
 				setOverlayed: () => undefined,
-				fixedWidth: false,
-				setFixedWidth: () => undefined,
 				isCollapsed: false,
 				shouldToggle: false,
 				toggle: () => undefined,

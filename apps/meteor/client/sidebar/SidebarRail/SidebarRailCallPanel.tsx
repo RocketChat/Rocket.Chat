@@ -13,8 +13,8 @@ const SidebarRailCallPanel = () => {
 	return (
 		<FeaturePreview feature='sidebarRail' disabled={embeddedLayout || isMobile}>
 			<FeaturePreviewOn>
-				<SidebarPortal fixedWidth>
-					<Sidepanel role='complementary' aria-label={t('Calls')}>
+				<SidebarPortal>
+					<Sidepanel className='rcx-sidebar__fixed-width' role='complementary' aria-label={t('Calls')}>
 						<Box padding={16}>
 							<InlineMediaCallWidget />
 						</Box>

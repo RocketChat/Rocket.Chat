@@ -20,7 +20,6 @@ const LayoutProvider = ({ children }: LayoutProviderProps) => {
 	const [isCollapsed, setIsCollapsed] = useState(false);
 	const [displaySidePanel, setDisplaySidePanel] = useState(true);
 	const [overlayed, setOverlayed] = useState(false);
-	const [fixedWidth, setFixedWidth] = useState(false);
 	const [navBarSearchExpanded, setNavBarSearchExpanded] = useState(false);
 	const breakpoints = useBreakpoints(); // ["xs", "sm", "md", "lg", "xl", xxl"]
 	const [hiddenActions, setHiddenActions] = useState(hiddenActionsDefaultValue);
@@ -69,8 +68,6 @@ const LayoutProvider = ({ children }: LayoutProviderProps) => {
 					sidebar: {
 						overlayed,
 						setOverlayed,
-						fixedWidth,
-						setFixedWidth,
 						isCollapsed,
 						shouldToggle,
 						toggle: shouldToggle ? () => setIsCollapsed((isCollapsed) => !isCollapsed) : () => undefined,
@@ -101,7 +98,6 @@ const LayoutProvider = ({ children }: LayoutProviderProps) => {
 					showTopNavbarEmbeddedLayout,
 					navBarSearchExpanded,
 					overlayed,
-					fixedWidth,
 					isCollapsed,
 					shouldToggle,
 					shouldDisplaySidePanel,

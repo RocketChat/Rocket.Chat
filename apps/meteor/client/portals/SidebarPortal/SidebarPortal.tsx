@@ -4,16 +4,12 @@ import type { ReactNode } from 'react';
 import { memo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
-export type SidebarPortalProps = {
-	/** Keeps the sidebar at its narrowest width on wide screens while this content covers it. */
-	fixedWidth?: boolean;
-	children: ReactNode;
-};
+export type SidebarPortalProps = { children: ReactNode };
 
-const SidebarPortal = ({ fixedWidth = false, children }: SidebarPortalProps) => {
+const SidebarPortal = ({ children }: SidebarPortalProps) => {
 	const sidebarRoot = document.getElementById('sidebar-region');
 	const {
-		sidebar: { setOverlayed, setFixedWidth },
+		sidebar: { setOverlayed },
 	} = useLayout();
 
 	useEffect(() => {
@@ -23,15 +19,6 @@ const SidebarPortal = ({ fixedWidth = false, children }: SidebarPortalProps) => 
 
 		return () => setOverlayed(false);
 	}, [setOverlayed, sidebarRoot]);
-
-	useEffect(() => {
-		if (!sidebarRoot || !fixedWidth) {
-			return;
-		}
-
-		setFixedWidth(true);
-		return () => setFixedWidth(false);
-	}, [setFixedWidth, sidebarRoot, fixedWidth]);
 
 	if (!sidebarRoot) {
 		return null;

@@ -22,7 +22,6 @@ const SidebarRegion = ({ collapsed = false }: SidebarRegionProps) => {
 				open={overlay ? !sidebar.isCollapsed : !collapsed}
 				onClose={() => sidebar.collapse()}
 				aria-label={t('Sidebar')}
-				fixedWidth={sidebar.fixedWidth}
 				covered={sidebar.overlayed}
 			>
 				<Sidebar />

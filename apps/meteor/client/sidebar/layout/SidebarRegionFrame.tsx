@@ -1,5 +1,5 @@
+import { css } from '@rocket.chat/css-in-js';
 import { Box, Drawer } from '@rocket.chat/fuselage';
-import { useMediaQuery } from '@rocket.chat/fuselage-hooks';
 import type { ReactNode } from 'react';
 
 import { NAVIGATION_DRAWER_ID } from '../../lib/constants';
@@ -13,63 +13,47 @@ export type SidebarRegionFrameProps = {
 	'onClose': () => void;
 	/** Names the overlaid sidebar, a dialog. */
 	'aria-label': string;
-	/** Keeps the narrowest width on wide screens, for content laid over the sidebar that needs it. */
-	'fixedWidth': boolean;
 	/** Hides the sidebar while the admin, account or rail content is laid over it. */
 	'covered': boolean;
 	'children': ReactNode;
 };
 
-const useSidebarWidth = (fixedWidth: boolean) => {
-	const wide = useMediaQuery('(min-width: 100em)');
-	const wider = useMediaQuery('(min-width: 120em)');
+// Content laid over the sidebar that needs the narrowest width carries `rcx-sidebar__fixed-width`
+const sidebarWidth = css`
+	width: var(--sidebar-width);
+	min-width: var(--sidebar-width);
 
-	if (fixedWidth || !wide) {
-		return 'var(--sidebar-width)';
+	&:not(:has(.rcx-sidebar__fixed-width)) {
+		@media (min-width: 100em) {
+			width: var(--sidebar-md-width);
+			min-width: var(--sidebar-md-width);
+		}
+
+		@media (min-width: 120em) {
+			width: var(--sidebar-lg-width);
+			min-width: var(--sidebar-lg-width);
+		}
 	}
-
-	return wider ? 'var(--sidebar-lg-width)' : 'var(--sidebar-md-width)';
-};
+`;
 
 /**
  * The sidebar's region beside the main content, wider on wide screens, or slid over the content on phones. The admin,
  * account and rail content is portalled into it, over the sidebar.
  */
-const SidebarRegionFrame = ({
-	overlay,
-	open,
-	onClose,
-	'aria-label': ariaLabel,
-	fixedWidth,
-	covered,
-	children,
-}: SidebarRegionFrameProps) => {
-	const width = useSidebarWidth(fixedWidth);
-
-	return (
-		<Drawer
-			id={NAVIGATION_DRAWER_ID}
-			type={overlay ? 'overlay' : 'inline'}
-			open={open}
-			onOpenChange={(next) => !next && onClose()}
-			aria-label={overlay ? ariaLabel : undefined}
-		>
-			<Box
-				id='sidebar-region'
-				position='relative'
-				zIndex={2}
-				display='flex'
-				flexDirection='column'
-				height='100%'
-				width={width}
-				minWidth={width}
-			>
-				<Box display='flex' flexDirection='column' height='100%' invisible={covered}>
-					{children}
-				</Box>
+const SidebarRegionFrame = ({ overlay, open, onClose, 'aria-label': ariaLabel, covered, children }: SidebarRegionFrameProps) => (
+	<Drawer
+		id={NAVIGATION_DRAWER_ID}
+		type={overlay ? 'overlay' : 'inline'}
+		open={open}
+		onOpenChange={(next) => !next && onClose()}
+		aria-label={overlay ? ariaLabel : undefined}
+	>
+		<Box id='sidebar-region' position='relative' zIndex={2} display='flex' flexDirection='column' height='100%' className={sidebarWidth}>
+			<Box display='flex' flexDirection='column' height='100%' invisible={covered}>
+				{children}
 			</Box>
-		</Drawer>
-	);
-};
+		</Box>
+	</Drawer>
+);
 
 export default SidebarRegionFrame;
