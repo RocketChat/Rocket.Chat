@@ -1,5 +1,14 @@
 # @rocket.chat/rest-typings
 
+## 8.6.6
+
+### Patch Changes
+
+- <details><summary>Updated dependencies []:</summary>
+
+  - @rocket.chat/core-typings@8.6.6
+  </details>
+
 ## 8.6.5
 
 ### Patch Changes
