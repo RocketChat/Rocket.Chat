@@ -5,8 +5,8 @@ export type TeamsInfoProps = { teamId: string } | { teamName: string };
 const teamsInfoPropsSchema = {
 	type: 'object',
 	properties: {
-		teamId: { type: 'string' },
-		teamName: { type: 'string' },
+		teamId: { type: 'string', description: 'The team id.  It is required if the `teamName` is not provided.' },
+		teamName: { type: 'string', description: 'The team name.  It is required if the `teamId` is not provided.' },
 	},
 	oneOf: [
 		{ type: 'object', required: ['teamId'] },

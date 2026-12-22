@@ -10,6 +10,7 @@ const routes = { get: sandbox.stub() };
 const authenticate = sandbox.stub();
 const loginCallback = sandbox.stub();
 const loginErrorCallback = sandbox.stub();
+const ensureServiceIdIndex = sandbox.stub();
 
 let configureOAuthServices: any;
 
@@ -28,6 +29,7 @@ describe('configureOAuthServices', () => {
 		mock.module('../auth/updateOrCreateUserFromExternalService', { exports: { updateOrCreateUserFromExternalService } });
 		mock.module('passport', { exports: { default: { use: sandbox.stub(), unuse: sandbox.stub(), authenticate } } });
 		mock.module('./allowPassportOAuthMiddleware', { exports: { allowPassportOAuthMiddleware: () => sandbox.stub() } });
+		mock.module('./ensureServiceIdIndex', { exports: { ensureServiceIdIndex } });
 		mock.module('./passportOAuthCallback', {
 			exports: { passportOAuthCallback: () => loginCallback, passportOAuthErrorCallback: () => loginErrorCallback },
 		});
@@ -61,5 +63,9 @@ describe('configureOAuthServices', () => {
 
 		expect(callbackRoute?.slice(-2)).to.deep.equal([loginCallback, loginErrorCallback]);
 		expect(authenticate.calledWithMatch('google', { failWithError: true, failureRedirect: 'https://chat.example.com/login' })).to.be.true;
+	});
+
+	it('should index the service id of every configured provider', () => {
+		expect(ensureServiceIdIndex.calledOnceWithExactly('google')).to.be.true;
 	});
 });

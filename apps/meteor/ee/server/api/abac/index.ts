@@ -9,9 +9,11 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import { convertSubObjectsIntoPaths } from '@rocket.chat/tools';
+import * as z from 'zod';
 
 import { API } from '../../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../../server/api/ApiClass';
+import { documentedParameters } from '../../../../server/api/lib/documentedParameters';
 import { getPaginationItems } from '../../../../server/api/lib/getPaginationItems';
 import { getRoomAbacLockContext } from '../../../../server/lib/authorization/getRoomAbacLockContext';
 import { hasAllPermissionAsync, hasPermissionAsync } from '../../../../server/lib/authorization/hasPermission';
@@ -68,9 +70,7 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Replace room ABAC attributes',
 			tags: ['ABAC'],
-			parameterDescriptions: {
-				rid: 'ID of the room whose ABAC attributes are replaced.',
-			},
+			params: documentedParameters({ rid: z.string().describe('ID of the room whose ABAC attributes are replaced.') }),
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Replaces the full ABAC attribute set for a room.
@@ -217,9 +217,7 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Delete all ABAC attributes',
 			tags: ['ABAC'],
-			parameterDescriptions: {
-				rid: 'ID of the room whose ABAC attributes are all removed.',
-			},
+			params: documentedParameters({ rid: z.string().describe('ID of the room whose ABAC attributes are all removed.') }),
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Clears all ABAC attributes from a room.
@@ -291,10 +289,10 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Add ABAC attribute key to room',
 			tags: ['ABAC'],
-			parameterDescriptions: {
-				key: 'Key of the ABAC attribute to add to the room.',
-				rid: 'ID of the room to add the attribute to.',
-			},
+			params: documentedParameters({
+				key: z.string().describe('Key of the ABAC attribute to add to the room.'),
+				rid: z.string().describe('ID of the room to add the attribute to.'),
+			}),
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Adds a single ABAC attribute key to a room.
@@ -421,10 +419,10 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Set room ABAC attribute values',
 			tags: ['ABAC'],
-			parameterDescriptions: {
-				key: 'Key of the room ABAC attribute whose values are set.',
-				rid: 'ID of the room whose attribute values are set.',
-			},
+			params: documentedParameters({
+				key: z.string().describe('Key of the room ABAC attribute whose values are set.'),
+				rid: z.string().describe('ID of the room whose attribute values are set.'),
+			}),
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Sets the values of a single ABAC attribute on a room.
@@ -551,10 +549,10 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Delete room ABAC attribute key',
 			tags: ['ABAC'],
-			parameterDescriptions: {
-				key: 'Key of the ABAC attribute to remove from the room.',
-				rid: 'ID of the room to remove the attribute from.',
-			},
+			params: documentedParameters({
+				key: z.string().describe('Key of the ABAC attribute to remove from the room.'),
+				rid: z.string().describe('ID of the room to remove the attribute from.'),
+			}),
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Removes a single ABAC attribute key from a room.
@@ -685,12 +683,6 @@ const abacEndpoints = API.v1
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				offset: 'Pagination offset (default: 0)',
-				count: 'Number of items per page (default: 25)',
-				key: 'Filter attribute definitions by key (case-insensitive match)',
-				values: 'Filter attribute definitions by values (case-insensitive match)',
 			},
 			authRequired: true,
 			permissionsRequired: ['abac-management', 'manage-abac-admin-room-attributes'],
@@ -916,9 +908,7 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Update ABAC attribute definition',
 			tags: ['ABAC'],
-			parameterDescriptions: {
-				_id: 'ID of the ABAC attribute definition to update.',
-			},
+			params: documentedParameters({ _id: z.string().describe('ID of the ABAC attribute definition to update.') }),
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Updates an existing ABAC attribute definition.
@@ -1018,9 +1008,7 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Get ABAC attribute definition by ID',
 			tags: ['ABAC'],
-			parameterDescriptions: {
-				_id: 'ID of the ABAC attribute definition.',
-			},
+			params: documentedParameters({ _id: z.string().describe('ID of the ABAC attribute definition.') }),
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Retrieves a single ABAC attribute definition by ID.
@@ -1093,9 +1081,7 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Delete ABAC attribute definition by ID',
 			tags: ['ABAC'],
-			parameterDescriptions: {
-				_id: 'ID of the ABAC attribute definition to delete.',
-			},
+			params: documentedParameters({ _id: z.string().describe('ID of the ABAC attribute definition to delete.') }),
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Deletes an ABAC attribute definition by ID.
@@ -1172,9 +1158,7 @@ const abacEndpoints = API.v1
 		{
 			summary: 'Check if ABAC attribute is in use',
 			tags: ['ABAC'],
-			parameterDescriptions: {
-				key: 'Key of the ABAC attribute definition to check.',
-			},
+			params: documentedParameters({ key: z.string().describe('Key of the ABAC attribute definition to check.') }),
 			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Defense.svg" alt="Defense" style="display: block; margin: auto"></div>
 
 - Checks whether an ABAC attribute definition is currently used by any room.
@@ -1297,12 +1281,6 @@ const abacEndpoints = API.v1
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				offset: 'Pagination offset (default 0)',
-				count: 'Page size (default 25)',
-				filter: 'Search text',
-				filterType: 'One of: all, roomName, attribute, value',
 			},
 			authRequired: true,
 			permissionsRequired: ['abac-management', 'manage-abac-admin-rooms'],
@@ -1505,14 +1483,6 @@ Permissions required: \`abac-management\` and \`manage-abac-admin-settings\`.
 					},
 				},
 			},
-			parameterDescriptions: {
-				start: 'start of time range (defaults to epoch if omitted)',
-				end: 'end of time range (defaults to now if omitted)',
-				actor: 'Filter by actor fields',
-				offset: 'Pagination offset (default 0)',
-				count: 'Page size (default 25)',
-				sort: 'Sorting, typically { "ts": -1 } or { "ts": 1 }',
-			},
 			response: {
 				200: GETAbacAuditEventsResponseSchema,
 				400: GenericErrorSchema,
@@ -1698,9 +1668,6 @@ With the local attribute store, the list contains every attribute definition. Wh
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				rid: 'Optional. The ID of an existing room. Include it to list the attributes you can assign to that room. Omit it to list the attributes you can assign when creating a room.',
 			},
 			authRequired: true,
 			license: ['abac'],

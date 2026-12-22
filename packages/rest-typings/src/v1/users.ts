@@ -395,6 +395,10 @@ export type UsersEndpoints = {
 		POST: (params: { password: string; confirmRelinquish?: boolean }) => void;
 	};
 
+	'/v1/users.checkRegistrationSecret': {
+		POST: (params: { secret: string }) => { valid: boolean };
+	};
+
 	'/v1/users.verifyEmail': {
 		POST: (params: { token: string }) => void;
 	};

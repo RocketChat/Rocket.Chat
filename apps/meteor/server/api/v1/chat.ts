@@ -1384,17 +1384,6 @@ You can also paginate updated or deleted messages with the \`next\`, \`previous\
 					},
 				},
 			},
-			parameterDescriptions: {
-				roomId: 'The room ID.',
-				count:
-					'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				lastUpdate: 'The date and time after which message updates and deletions should be returned.',
-				fromTs:
-					'The inclusive date and time boundary for the original message timestamp. Only messages originally sent at or after this date are considered. You must use this parameter together with `lastUpdate`.',
-				next: 'The cursor returned in `result.cursor.next` to retrieve the next page. Use either `next` or `previous`.',
-				previous: 'The cursor returned in `result.cursor.previous` to retrieve the previous page. Use either `next` or `previous`.',
-				type: 'The message change type to retrieve when using cursor pagination. This parameter is required with `next` or `previous`.',
-			},
 			authRequired: true,
 			query: isChatSyncMessagesProps,
 			response: {
@@ -1546,9 +1535,6 @@ You can also paginate updated or deleted messages with the \`next\`, \`previous\
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				msgId: 'The message ID.',
 			},
 			authRequired: true,
 			query: isChatGetMessageProps,
@@ -1869,14 +1855,6 @@ The request body accepts only the top-level properties listed here. Any other pr
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				count:
-					'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				roomId: 'The room ID.',
-				searchText: 'The text to search for in messages.',
 			},
 			authRequired: true,
 			query: isChatSearchProps,
@@ -2289,11 +2267,6 @@ The server removes markdown trees (\`md\` and \`descriptionMd\`) from \`attachme
 					},
 				},
 			},
-			parameterDescriptions: {
-				rid: 'The room ID.',
-				userId: 'The user ID.',
-				ignore: 'If the user is to be ignored or not, default is true.',
-			},
 			authRequired: true,
 			query: isChatIgnoreUserProps,
 			response: {
@@ -2385,15 +2358,6 @@ The server removes markdown trees (\`md\` and \`descriptionMd\`) from \`attachme
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				since: 'A valid ISO date format from which you want to search the deleted messages.',
-				roomId: 'The room ID.',
 			},
 			authRequired: true,
 			query: isChatGetDeletedMessagesProps,
@@ -2592,14 +2556,6 @@ The server removes markdown trees (\`md\` and \`descriptionMd\`) from \`attachme
 					},
 				},
 			},
-			parameterDescriptions: {
-				roomId: 'The room ID.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			},
 			authRequired: true,
 			query: isChatGetPinnedMessagesProps,
 			response: {
@@ -2713,18 +2669,6 @@ The server removes markdown trees (\`md\` and \`descriptionMd\`) from \`attachme
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				rid: 'The room ID.',
-				type: `Filter the thread by type. It can either be: 
-- \`unread\`: returns the threads you follow which has unread messages. 
-- \`following\`: returns all the thread you follow.`,
-				text: 'Filter the thread list by search term.',
 			},
 			authRequired: true,
 			rateLimiterOptions: { numRequestsAllowed: 20, intervalTimeInMS: 10000 },
@@ -2894,12 +2838,6 @@ The server removes markdown trees (\`md\` and \`descriptionMd\`) from \`attachme
 					},
 				},
 			},
-			parameterDescriptions: {
-				sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				rid: 'The room ID.',
-				updatedSince:
-					'Date as an ISO string. When you provide the `updatedSince` query parameter, then the `update` and `remove` parameters in the response will contain only those updated and removed since this date and time.',
-			},
 			authRequired: true,
 			query: isChatSyncThreadsListProps,
 			response: {
@@ -3056,16 +2994,6 @@ Use \`aroundId\` to load the replies surrounding a specific message. When you pr
 					},
 				},
 			},
-			parameterDescriptions: {
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				tmid: 'The thread message ID.',
-				aroundId:
-					"The ID of the thread's main message or one of its replies. The endpoint returns a page of replies surrounding this message. When you provide this parameter, the server calculates the page offset and ignores the requested `offset` value. The message must belong to the thread specified by `tmid`.",
-			},
 			authRequired: true,
 			rateLimiterOptions: { numRequestsAllowed: 20, intervalTimeInMS: 10000 },
 			query: isChatGetThreadMessagesProps,
@@ -3202,16 +3130,6 @@ Use \`aroundId\` to load the replies surrounding a specific message. When you pr
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				updatedSince:
-					'Date as an ISO string. When you provide the `updatedSince` query parameter, the `update` and `remove` parameters in the response will contain only those updated and removed since this date and time.',
-				tmid: "Thread's message ID.",
 			},
 			authRequired: true,
 			query: isChatSyncThreadMessagesProps,
@@ -3397,14 +3315,6 @@ Use \`aroundId\` to load the replies surrounding a specific message. When you pr
 					},
 				},
 			},
-			parameterDescriptions: {
-				roomId: 'The room ID.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			},
 			authRequired: true,
 			query: isChatGetMentionedMessagesProps,
 			response: {
@@ -3513,14 +3423,6 @@ Use \`aroundId\` to load the replies surrounding a specific message. When you pr
 					},
 				},
 			},
-			parameterDescriptions: {
-				roomId: 'The room ID.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			},
 			authRequired: true,
 			query: isChatGetStarredMessagesProps,
 			response: {
@@ -3626,15 +3528,6 @@ Use \`aroundId\` to load the replies surrounding a specific message. When you pr
 					},
 				},
 			},
-			parameterDescriptions: {
-				roomId: 'The room ID.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				text: 'Filter the thread list by search term.',
-			},
 			authRequired: true,
 			query: isChatGetDiscussionsProps,
 			response: {
@@ -3715,10 +3608,6 @@ Use \`aroundId\` to load the replies surrounding a specific message. When you pr
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				roomId: 'Enter the room ID where you want to send or update the message.',
-				url: 'Enter the URL that you want to preview.',
 			},
 			authRequired: true,
 			query: isChatGetURLPreviewProps,

@@ -125,9 +125,6 @@ API.default.get(
 	{
 		summary: 'Get the OpenAPI Document',
 		tags: ['Miscellaneous'],
-		parameterDescriptions: {
-			withUndocumented: 'Set to `true` to also include the endpoints tagged `Missing Documentation`, which are left out by default.',
-		},
 		authRequired: false,
 		query: isOpenAPIJSONEndpoint,
 		response: {

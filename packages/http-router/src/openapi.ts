@@ -67,18 +67,22 @@ export type OpenAPIDocumentation = {
 	 * Path parameters schema, used for documentation only — path values always arrive as strings.
 	 * ponytail: no runtime validation until an endpoint actually needs it.
 	 */
-	params?: ValidateFunction;
+	params?: ValidateFunction | AnySchema;
+	/** Query schema, used for documentation only — for routes that do not validate their query with `query`. */
+	querySchema?: AnySchema;
 	/** Defaults to `application/json`; use for `multipart/form-data` uploads and friends. */
 	bodyContentType?: string;
 	/** Schema on the wire when the handler parses the body itself, e.g. a multipart stream. */
 	bodySchema?: AnySchema;
+	/** Schemas of the other content types the body may be sent as, for documentation only. */
+	alternativeBodySchemas?: Record<string, AnySchema>;
+	/** Overrides the requirement derived from `authRequired`, for routes that take their credentials elsewhere. */
+	security?: SecurityRequirement[];
 	/** Defaults to `application/json`; set null for a response with no body. */
 	responseContentType?: Partial<Record<number, string | null>>;
 	responseDescriptions?: Partial<Record<number, string>>;
 	/** Response headers worth documenting, per status code. Rate limit headers are added on their own. */
 	responseHeaders?: Partial<Record<number, Record<string, { description?: string; schema: AnySchema }>>>;
-	/** Query and path parameter descriptions, for parameters whose schema does not describe them. */
-	parameterDescriptions?: Record<string, string>;
 	examples?: {
 		query?: Record<string, unknown>;
 		params?: Record<string, unknown>;
@@ -292,11 +296,8 @@ export const toOpenAPIPath = (path: string): string => path.replace(/:([A-Za-z0-
 /** Every path parameter is required: an optional express segment is a different path, not an optional one. */
 const extractPathParameterNames = (path: string): string[] => [...path.matchAll(/:([A-Za-z0-9_]+)\??/g)].map(([, name]) => name);
 
-const describeParameter = (name: string, schema: { description?: unknown } | undefined, options: OpenAPIDocsOptions) => {
-	const description = typeof schema?.description === 'string' ? schema.description : options.parameterDescriptions?.[name];
-
-	return description ? { description } : {};
-};
+const describeParameter = (schema: { description?: unknown } | undefined) =>
+	typeof schema?.description === 'string' && schema.description ? { description: schema.description } : {};
 
 const buildPathParameters = (path: string, options: OpenAPIDocsOptions): OpenAPIParameter[] => {
 	const documented = collectProperties(getSchema(options.params));
@@ -309,7 +310,7 @@ const buildPathParameters = (path: string, options: OpenAPIDocsOptions): OpenAPI
 			in: 'path',
 			required: true,
 			schema: (schema as AnySchema) ?? { type: 'string' },
-			...describeParameter(name, schema, options),
+			...describeParameter(schema),
 			...(options.examples?.params?.[name] !== undefined
 				? { example: options.examples.params[name] }
 				: schema?.example !== undefined && { example: schema.example }),
@@ -318,7 +319,7 @@ const buildPathParameters = (path: string, options: OpenAPIDocsOptions): OpenAPI
 };
 
 const buildQueryParameters = (options: OpenAPIDocsOptions): OpenAPIParameter[] => {
-	const schema = getSchema(options.query);
+	const schema = getSchema(options.querySchema ?? options.query);
 
 	if (!schema) {
 		return [];
@@ -329,7 +330,7 @@ const buildQueryParameters = (options: OpenAPIDocsOptions): OpenAPIParameter[] =
 	if (!collected) {
 		// ponytail: non-object query schemas ($ref, primitives) keep the legacy single-parameter
 		// shape; explode them too if such a schema ever shows up.
-		return [{ name: 'query', in: 'query', required: false, schema }];
+		return [{ name: 'query', in: 'query', required: false, schema, ...describeParameter(schema as { description?: unknown }) }];
 	}
 
 	return Object.entries(collected.properties).map(([name, propertySchema]) => ({
@@ -337,7 +338,7 @@ const buildQueryParameters = (options: OpenAPIDocsOptions): OpenAPIParameter[] =
 		in: 'query',
 		required: collected.required.has(name),
 		schema: propertySchema as AnySchema,
-		...describeParameter(name, propertySchema, options),
+		...describeParameter(propertySchema),
 		...(typeof propertySchema.deprecated === 'boolean' && { deprecated: propertySchema.deprecated }),
 		...(options.examples?.query?.[name] !== undefined
 			? { example: options.examples.query[name] }
@@ -420,6 +421,10 @@ const implicitErrorStatuses = (method: string, options: OpenAPIDocsOptions): num
 const AUTH_HEADERS: SecurityRequirement = { userId: [] as [], authToken: [] as [] };
 
 const buildSecurity = (options: OpenAPIDocsOptions): SecurityRequirement[] => {
+	if (options.security) {
+		return options.security;
+	}
+
 	if (options.authOrAnonRequired) {
 		return [AUTH_HEADERS, {}];
 	}
@@ -529,6 +534,12 @@ export const buildOperation = (method: string, path: string, options: OpenAPIDoc
 						schema: referenceSchema(bodySchema),
 						...buildMediaExamples(options.examples?.body),
 					},
+					...Object.fromEntries(
+						Object.entries(options.alternativeBodySchemas ?? {}).map(([contentType, schema]) => [
+							contentType,
+							{ schema: getSchema(schema) },
+						]),
+					),
 				},
 			},
 		}),

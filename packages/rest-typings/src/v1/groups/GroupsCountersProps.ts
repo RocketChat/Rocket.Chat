@@ -8,6 +8,8 @@ const GroupsCountersPropsSchema = withGroupBaseProperties({
 	userId: {
 		type: 'string',
 		nullable: true,
+		description:
+			'Counters for provided user ID (you need to have the `view-room-administration` permission for calling user). This parameter is optional',
 	},
 });
 

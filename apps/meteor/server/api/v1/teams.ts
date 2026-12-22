@@ -41,6 +41,7 @@ import { getUsersHiddenFrom, redactHiddenMembers } from '../../lib/statusVisibil
 import { settings } from '../../settings';
 import { API } from '../api';
 import type { ExtractRoutesFromAPI } from '../ApiClass';
+import { documentedParameters, paginationQuery, sortQuery } from '../lib/documentedParameters';
 import { eraseTeam } from '../lib/eraseTeam';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
@@ -152,13 +153,7 @@ const teamsEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			},
+			querySchema: documentedParameters({ ...paginationQuery, ...sortQuery }),
 			authRequired: true,
 			response: {
 				200: paginatedTeamsResponseSchema,
@@ -250,12 +245,7 @@ Permission required: \`view-all-teams\``,
 					},
 				},
 			},
-			parameterDescriptions: {
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			},
+			querySchema: documentedParameters({ ...paginationQuery }),
 			authRequired: true,
 			permissionsRequired: ['view-all-teams'],
 			response: {
@@ -1020,17 +1010,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			filter: "Text used to filter the team's rooms by name.",
-			sort: 'Accepted for compatibility; not used by this endpoint.',
-			teamId: 'The team id.  It is required if the `teamName` is not provided.',
-			teamName: 'The team name.  It is required if the `teamId` is not provided.',
-			type: "The room's type (search filter).",
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		},
 		authRequired: true,
 		query: isTeamsListRoomsProps,
 		response: {
@@ -1154,17 +1133,6 @@ Permissions required: \`view-all-teams\`, \`view-all-team-channels\``,
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			canUserDelete: 'Set to `true` to only list rooms the user is allowed to delete.',
-			sort: 'Accepted for compatibility; not used by this endpoint.',
-			teamName: 'The team name.  It is required if the `teamId` is not provided.',
-			teamId: 'The team id.  It is required if the `teamName` is not provided.',
-			userId: 'The user ID.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		authRequired: true,
 		query: isTeamsListRoomsOfUserProps,
@@ -1365,18 +1333,6 @@ Currently, this endpoint returns the discussions from the parent team rooms only
 				},
 			},
 		},
-		parameterDescriptions: {
-			teamName: 'The team name.  It is required if the `teamId` is not provided.',
-			teamId: 'The team id.  It is required if the `teamName` is not provided.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			filter: 'Filter the results using the text you want to find.',
-			type: "You can choose the type of rooms you want in the response. Enter the value as `channels` or `discussions`. If you don't enter any value, both types are returned.",
-			roomId: 'The room ID. This parameter is required if you have not provided the `teamId` or the `teamName`.',
-		},
 		authRequired: true,
 		query: isTeamsListChildrenProps,
 		response: {
@@ -1475,14 +1431,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			sort: 'Accepted for compatibility; not used by this endpoint.',
-			teamName: 'The team name.  It is required if the `teamId` is not provided.',
-			teamId: 'The team id.  It is required if the `teamName` is not provided.',
-			name: "Search filter for the user's name",
-			username: "Search filter for the user's username",
-			status: "Search filter for the user's status",
 		},
 		authRequired: true,
 		query: isTeamsMembersProps,
@@ -1853,10 +1801,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			teamId: 'The team id.  It is required if the `teamName` is not provided.',
-			teamName: 'The team name.  It is required if the `teamId` is not provided.',
-		},
 		authRequired: true,
 		query: isTeamsInfoProps,
 		response: {
@@ -1978,9 +1922,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			name: 'The pattern (search filter for team names).',
 		},
 		authRequired: true,
 		query: isTeamsAutocompleteProps,

@@ -15,11 +15,13 @@ import {
 } from '@rocket.chat/rest-typings';
 import type { PaginatedResult, VisitorSearchChatsResult } from '@rocket.chat/rest-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
+import * as z from 'zod';
 
 import { API } from '../..';
 import { canAccessRoomAsync } from '../../../lib/authorization';
 import { normalizeMessagesForUser } from '../../../lib/utils/lib/normalizeMessagesForUser';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { documentedParameters } from '../../lib/documentedParameters';
 import { getPaginationItems } from '../../lib/getPaginationItems';
 import {
 	findVisitorInfo,
@@ -93,9 +95,6 @@ The response may include \`externalIds\` when the visitor has been linked to an 
 					},
 				},
 			},
-			parameterDescriptions: {
-				visitorId: 'The visitor ID.',
-			},
 			authRequired: true,
 			permissionsRequired: ['view-l-room'],
 			query: isLivechatVisitorsInfoProps,
@@ -165,10 +164,7 @@ The response may include \`externalIds\` when the visitor has been linked to an 
 					},
 				},
 			},
-			parameterDescriptions: {
-				sort: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"ts": -1}`.',
-				roomId: 'The room ID.',
-			},
+			params: documentedParameters({ roomId: z.string().describe('The room ID.') }),
 			authRequired: true,
 			permissionsRequired: ['view-l-room'],
 			query: isGETLivechatVisitorsPagesVisitedRoomIdParams,
@@ -304,15 +300,7 @@ The response may include \`externalIds\` when the visitor has been linked to an 
 					},
 				},
 			},
-			parameterDescriptions: {
-				roomId: 'The room ID.',
-				visitorId: 'The visitor ID.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			},
+			params: documentedParameters({ roomId: z.string().describe('The room ID.'), visitorId: z.string().describe('The visitor ID.') }),
 			authRequired: true,
 			permissionsRequired: ['view-l-room'],
 			query: isGETLivechatVisitorsChatHistoryRoomRoomIdVisitorVisitorIdParams,
@@ -396,19 +384,7 @@ The response omits the visitor \`token\` from \`v\` and from \`closingMessage\`.
 					},
 				},
 			},
-			parameterDescriptions: {
-				roomId: 'The room ID.',
-				visitorId: 'The visitor ID.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'Sort the events in the ascending (`1`) or descending (`-1`) order. By default, the result is sorted in descending order. The most recent chats are returned first. Enter the value as: `sort[ts]=1` or `sort[ts]=-1`. Here `ts` refers to timestamp.',
-				searchText: 'Enter the text to search for within the chat.',
-				closedChatsOnly: 'Filter the results to display only closed chats. The value can be `"true"` or `"false"`.',
-				servedChatsOnly: 'Filter the results to display only chats that are joined by agents. The value can be `"true"` or `"false"`.',
-				source: 'Filter the results by the source of the chat. The value can be: `widget`, `sms`, `api`, `email`, `app`, `other`.',
-			},
+			params: documentedParameters({ roomId: z.string().describe('The room ID.'), visitorId: z.string().describe('The visitor ID.') }),
 			authRequired: true,
 			permissionsRequired: ['view-l-room'],
 			query: isGETLivechatVisitorsSearchChatsRoomRoomIdVisitorVisitorIdParams,
@@ -497,9 +473,6 @@ Permission required: \`view-l-room\`
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				selector: 'A JSON string containing the search `term` and an optional array of visitor IDs to exclude in `exceptions`.',
 			},
 			authRequired: true,
 			permissionsRequired: ['view-l-room'],
@@ -605,18 +578,6 @@ Permission required: \`view-l-room\`
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				term: "The visitor's name, username, email, or phone.",
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: `Sort the results by ascending (\`1\`) or descending (\`-1\`) order. The following options are available:
- * \`ts\`: Sort by timestamp. For example, \`sort={"ts":1}\` or \`sort={"ts":-1}\`. By default, results are sorted in descending order of timestamp.
- * \`lastChat.ts\`: Last chat timestamp. For example, \`sort={"lastChat.ts":1}\` or \`sort={"lastChat":-1}\`.
- * \`name\`: Visitor name. For example, \`sort={"name":1}\` or \`sort={"name":-1}\`.
- * \`username\`: Visitor username. For example, \`sort={"username":1}\` or \`sort={"username":-1}\`.`,
 			},
 			authRequired: true,
 			permissionsRequired: ['view-l-room'],
@@ -827,15 +788,7 @@ Permission required: \`view-l-room\``,
 					},
 				},
 			},
-			parameterDescriptions: {
-				rid: 'The room ID.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				searchTerm: 'Enter a term that you want to search in the messages.',
-			},
+			params: documentedParameters({ rid: z.string().describe('The room ID.') }),
 			authRequired: true,
 			permissionsRequired: ['view-l-room'],
 			query: isLivechatRidMessagesProps,
