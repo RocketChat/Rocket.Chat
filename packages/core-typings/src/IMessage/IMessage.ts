@@ -1,26 +1,38 @@
-import type { UrlWithStringQuery } from 'node:url';
+import Icons, { type Keys as IconName } from '@rocket.chat/icons';
+import { MessageSurfaceLayoutSchema } from '@rocket.chat/ui-kit';
+import * as z from 'zod';
 
-import type Icons from '@rocket.chat/icons';
-import type { Root } from '@rocket.chat/message-parser';
-import type { MessageSurfaceLayout } from '@rocket.chat/ui-kit';
-
-import type { ILivechatPriority } from '../ILivechatPriority';
+import { ILivechatPrioritySchema } from '../ILivechatPriority';
 import type { ILivechatVisitor } from '../ILivechatVisitor';
-import type { IOmnichannelServiceLevelAgreements } from '../IOmnichannelServiceLevelAgreements';
-import type { IRocketChatRecord } from '../IRocketChatRecord';
-import type { IRoom } from '../IRoom';
-import type { IUser } from '../IUser';
-import type { FileProp } from './MessageAttachment/Files/FileProp';
-import type { MessageAttachment } from './MessageAttachment/MessageAttachment';
+import { IOmnichannelServiceLevelAgreementsSchema } from '../IOmnichannelServiceLevelAgreements';
+import { IRocketChatRecordSchema } from '../IRocketChatRecord';
+import { IUserSchema, type IUser } from '../IUser';
+import { TimestampSchema } from '../utils';
+import { FilePropSchema } from './MessageAttachment/Files/FileProp';
+import { MessageAttachmentSchema, type MessageAttachment } from './MessageAttachment/MessageAttachment';
+import { RootSchema } from './RootSchema';
 
-export type MessageUrl = {
-	url: string;
-	source?: string;
-	meta: Record<string, string>;
-	headers?: { contentLength?: string; contentType?: string };
-	ignoreParse?: boolean;
-	parsedUrl?: Pick<UrlWithStringQuery, 'host' | 'hash' | 'pathname' | 'protocol' | 'port' | 'query' | 'search' | 'hostname'>;
-};
+export const MessageUrlSchema = z.object({
+	url: z.string(),
+	source: z.string().optional(),
+	meta: z.record(z.string(), z.string()),
+	headers: z.object({ contentLength: z.string().optional(), contentType: z.string().optional() }).optional(),
+	ignoreParse: z.boolean().optional(),
+	parsedUrl: z
+		.object({
+			host: z.string().nullable(),
+			hash: z.string().nullable(),
+			pathname: z.string().nullable(),
+			protocol: z.string().nullable(),
+			port: z.string().nullable(),
+			query: z.string().nullable(),
+			search: z.string().nullable(),
+			hostname: z.string().nullable(),
+		})
+		.optional(),
+});
+
+export type MessageUrl = z.infer<typeof MessageUrlSchema>;
 
 const TeamMessageTypesValues = [
 	'removed-user-from-team',
@@ -96,154 +108,198 @@ const MessageTypes = [
 	...TeamMessageTypesValues,
 	...LivechatMessageTypesValues,
 ] as const;
-export type MessageTypesValues = (typeof MessageTypes)[number];
+export const MessageTypesValuesSchema = z.enum(MessageTypes);
+export type MessageTypesValues = z.infer<typeof MessageTypesValuesSchema>;
 
-export type TokenType = 'code' | 'inlinecode' | 'bold' | 'italic' | 'strike' | 'link';
-export type Token = {
-	token: string;
-	text: string;
-	type?: TokenType;
-	noHtml?: string;
-} & TokenExtra;
+export const TokenTypeSchema = z.enum(['code', 'inlinecode', 'bold', 'italic', 'strike', 'link']);
+export type TokenType = z.infer<typeof TokenTypeSchema>;
 
-export type TokenExtra = {
-	highlight?: boolean;
-	noHtml?: string;
-};
+export const TokenExtraSchema = z.object({
+	highlight: z.boolean().optional(),
+	noHtml: z.string().optional(),
+});
 
-export type MessageMention = {
-	type?: 'user' | 'team'; // mentions for 'all' and 'here' doesn't have type
-	_id: string;
-	name?: string;
-	username?: string;
-	fname?: string; // incase of channel mentions
-};
+export type TokenExtra = z.infer<typeof TokenExtraSchema>;
 
-interface IEncryptedContent {
-	algorithm: string;
-	ciphertext: string;
-}
+export const TokenSchema = TokenExtraSchema.extend({
+	token: z.string(),
+	text: z.string(),
+	type: TokenTypeSchema.optional(),
+});
 
-interface IEncryptedContentV1 extends IEncryptedContent {
-	algorithm: 'rc.v1.aes-sha2';
-	ciphertext: string;
-}
+export type Token = z.infer<typeof TokenSchema>;
 
-interface IEncryptedContentV2 extends IEncryptedContent {
-	algorithm: 'rc.v2.aes-sha2';
-	ciphertext: string;
-	iv: string; // Initialization Vector
-	kid: string; // ID of the key used to encrypt the message
-}
+export const MessageMentionSchema = z.object({
+	type: z.enum(['user', 'team']).optional(), // mentions for 'all' and 'here' doesn't have type
+	_id: z.string(),
+	name: z.string().optional(),
+	username: z.string().optional(),
+	fname: z.string().optional(), // incase of channel mentions
+});
 
-interface IEncryptedContentFederation extends IEncryptedContent {
-	algorithm: 'm.megolm.v1.aes-sha2';
-	ciphertext: string;
-}
+export type MessageMention = z.infer<typeof MessageMentionSchema>;
 
-export type EncryptedContent = IEncryptedContentV1 | IEncryptedContentV2 | IEncryptedContentFederation;
+const EncryptedContentV1Schema = z.object({
+	algorithm: z.literal('rc.v1.aes-sha2'),
+	ciphertext: z.string(),
+});
 
-export interface IMessage extends IRocketChatRecord {
-	rid: IRoom['_id'];
-	msg: string;
-	tmid?: string;
-	tshow?: boolean;
-	ts: Date;
-	mentions?: MessageMention[];
+const EncryptedContentV2Schema = z.object({
+	algorithm: z.literal('rc.v2.aes-sha2'),
+	ciphertext: z.string(),
+	iv: z.string(), // Initialization Vector
+	kid: z.string(), // ID of the key used to encrypt the message
+});
 
-	groupable?: boolean;
-	channels?: Pick<IRoom, '_id' | 'name' | 'fname'>[];
-	u: Required<Pick<IUser, '_id' | 'username'>> & Pick<IUser, 'name'>;
-	blocks?: MessageSurfaceLayout;
-	alias?: string;
-	md?: Root;
+const EncryptedContentFederationSchema = z.object({
+	algorithm: z.literal('m.megolm.v1.aes-sha2'),
+	ciphertext: z.string(),
+});
 
-	_hidden?: boolean;
-	imported?: boolean;
-	replies?: IUser['_id'][];
-	location?: {
-		type: 'Point';
-		coordinates: [number, number];
-	};
-	starred?: { _id: IUser['_id'] }[];
-	pinned?: boolean;
-	pinnedAt?: Date;
-	pinnedBy?: Pick<IUser, '_id' | 'username'>;
-	unread?: boolean;
-	temp?: boolean;
-	drid?: IRoom['_id'];
-	tlm?: Date;
+export const EncryptedContentSchema = z
+	.discriminatedUnion('algorithm', [EncryptedContentV1Schema, EncryptedContentV2Schema, EncryptedContentFederationSchema])
+	.meta({ type: 'object', discriminator: { propertyName: 'algorithm' } });
 
-	dcount?: number;
-	tcount?: number;
-	t?: MessageTypesValues;
-	e2e?: 'pending' | 'done';
-	e2eMentions?: { e2eUserMentions?: string[]; e2eChannelMentions?: string[] };
+export type EncryptedContent = z.infer<typeof EncryptedContentSchema>;
 
-	urls?: MessageUrl[];
+export const IMessageSchema = z.object({
+	...IRocketChatRecordSchema.shape,
+	rid: z.string(),
+	msg: z.string(),
+	tmid: z.string().optional(),
+	tshow: z.boolean().optional(),
+	ts: TimestampSchema,
+	mentions: z.array(MessageMentionSchema).optional(),
+
+	groupable: z.boolean().optional(),
+	get channels() {
+		return z.array(z.object({ _id: z.string(), name: z.string().optional(), fname: z.string().optional() })).optional();
+	},
+	get u() {
+		return IUserSchema.pick({ _id: true, username: true, name: true }).required({ _id: true, username: true });
+	},
+	blocks: MessageSurfaceLayoutSchema.optional(),
+	alias: z.string().optional(),
+	md: RootSchema.optional(),
+
+	_hidden: z.boolean().optional(),
+	imported: z.boolean().optional(),
+	replies: z.array(z.string()).optional(),
+	location: z
+		.object({
+			type: z.literal('Point'),
+			coordinates: z.tuple([z.number(), z.number()]),
+		})
+		.optional(),
+	starred: z.array(z.object({ _id: z.string() })).optional(),
+	pinned: z.boolean().optional(),
+	pinnedAt: TimestampSchema.optional(),
+	get pinnedBy() {
+		return IUserSchema.pick({ _id: true, username: true }).optional();
+	},
+	unread: z.boolean().optional(),
+	temp: z.boolean().optional(),
+	drid: z.string().optional(),
+	tlm: TimestampSchema.optional(),
+
+	dcount: z.number().optional(),
+	tcount: z.number().optional(),
+	t: MessageTypesValuesSchema.optional(),
+	e2e: z.enum(['pending', 'done']).optional(),
+	e2eMentions: z.object({ e2eUserMentions: z.array(z.string()).optional(), e2eChannelMentions: z.array(z.string()).optional() }).optional(),
+
+	urls: z.array(MessageUrlSchema).optional(),
 
 	/** @deprecated Deprecated */
-	actionLinks?: {
-		icon: keyof typeof Icons;
-		i18nLabel: unknown;
-		label: string;
-		method_id: string;
-		params: string;
-	}[];
+	actionLinks: z
+		.array(
+			z.object({
+				icon: z.enum(Object.keys(Icons) as [IconName, ...IconName[]]),
+				i18nLabel: z.unknown(),
+				label: z.string(),
+				method_id: z.string(),
+				params: z.string(),
+			}),
+		)
+		.optional()
+		.meta({ deprecated: true }),
 
 	/** @deprecated Deprecated in favor of files */
-	file?: FileProp;
-	fileUpload?: {
-		publicFilePath: string;
-		type?: string;
-		size?: number;
-	};
-	files?: FileProp[];
-	attachments?: MessageAttachment[];
+	file: FilePropSchema.optional().meta({ deprecated: true }),
+	fileUpload: z
+		.object({
+			publicFilePath: z.string(),
+			type: z.string().optional(),
+			size: z.number().optional(),
+		})
+		.optional(),
+	files: z.array(FilePropSchema).optional(),
+	get attachments() {
+		return z.array(MessageAttachmentSchema).optional();
+	},
 
-	reactions?: {
-		[key: string]: { names?: string[]; usernames: string[]; federationReactionEventIds?: Record<string, string> };
-	};
+	reactions: z
+		.record(
+			z.string(),
+			z.object({
+				names: z.array(z.string()).optional(),
+				usernames: z.array(z.string()),
+				federationReactionEventIds: z.record(z.string(), z.string()).optional(),
+			}),
+		)
+		.optional(),
 
-	private?: boolean;
+	private: z.boolean().optional(),
 	/* @deprecated */
-	bot?: Record<string, any>;
-	sentByEmail?: boolean;
-	webRtcCallEndTs?: Date;
-	role?: string;
+	bot: z.record(z.string(), z.any()).optional(),
+	sentByEmail: z.boolean().optional(),
+	webRtcCallEndTs: TimestampSchema.optional(),
+	role: z.string().optional(),
 
-	avatar?: string;
-	emoji?: string;
+	avatar: z.string().optional(),
+	emoji: z.string().optional(),
 
 	// Tokenization fields
-	tokens?: Token[];
-	html?: string;
+	tokens: z.array(TokenSchema).optional(),
+	html: z.string().optional(),
 	// Messages sent from visitors have this field
-	token?: string;
-	federation?: {
-		eventId: string;
-		version?: number;
-	};
+	token: z.string().optional(),
+	federation: z
+		.object({
+			eventId: z.string(),
+			version: z.number().optional(),
+		})
+		.optional(),
 
 	/* used when message type is "omnichannel_sla_change_history" */
-	slaData?: {
-		definedBy: Pick<IUser, '_id' | 'username'>;
-		sla?: Pick<IOmnichannelServiceLevelAgreements, 'name'>;
-	};
+	slaData: z
+		.object({
+			get definedBy() {
+				return IUserSchema.pick({ _id: true, username: true });
+			},
+			sla: IOmnichannelServiceLevelAgreementsSchema.pick({ name: true }).optional(),
+		})
+		.optional(),
 
 	/* used when message type is "omnichannel_priority_change_history" */
-	priorityData?: {
-		definedBy: Pick<IUser, '_id' | 'username'>;
-		priority?: Pick<ILivechatPriority, 'name' | 'i18n'>;
-	};
+	priorityData: z
+		.object({
+			get definedBy() {
+				return IUserSchema.pick({ _id: true, username: true });
+			},
+			priority: ILivechatPrioritySchema.pick({ name: true, i18n: true }).optional(),
+		})
+		.optional(),
 
-	customFields?: Record<string, any>;
+	customFields: z.record(z.string(), z.any()).optional(),
 
-	content?: EncryptedContent;
+	content: EncryptedContentSchema.optional(),
 
 	// Read receipts migration flag
-	receiptsArchived?: boolean;
-}
+	receiptsArchived: z.boolean().optional(),
+});
+
+export type IMessage = z.infer<typeof IMessageSchema>;
 
 export type EncryptedMessageContent = Required<Pick<IMessage, 'content'>>;
 

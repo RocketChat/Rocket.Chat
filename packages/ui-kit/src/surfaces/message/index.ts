@@ -1,2 +1,7 @@
-export { UiKitParserMessage, type MessageSurfaceLayout, messageSurfaceLayoutBlockTypes } from './UiKitParserMessage.js';
+export {
+	UiKitParserMessage,
+	type MessageSurfaceLayout,
+	MessageSurfaceLayoutSchema,
+	messageSurfaceLayoutBlockTypes,
+} from './UiKitParserMessage.js';
 export { uiKitMessage } from './uiKitMessage.js';

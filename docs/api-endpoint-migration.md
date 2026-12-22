@@ -180,7 +180,7 @@ The `validateParams` option is deprecated. Do not use it in new code.
 
 ### 4. Create response schemas
 
-Define response schemas using `ajv.compile<T>()` **before** the endpoint registration. Every response schema must include the `success` field. When the response contains complex types from `@rocket.chat/core-typings`, prefer using `$ref` instead of `{ type: 'object' }` (see [Using Typia `$ref` for Complex Types](#using-typia-ref-for-complex-types)).
+Define response schemas using `ajv.compile<T>()` **before** the endpoint registration. Every response schema must include the `success` field. When the response contains complex types from `@rocket.chat/core-typings`, prefer using `$ref` instead of `{ type: 'object' }` (see [Using `$ref` for Complex Types](#using-ref-for-complex-types)).
 
 ```typescript
 const myResponseSchema = ajv.compile<{ items: SomeType[]; count: number }>({
@@ -232,47 +232,16 @@ import {
 } from '@rocket.chat/rest-typings';
 ```
 
-## Using Typia `$ref` for Complex Types
+## Using `$ref` for Complex Types
 
-For response fields that use complex types already defined in `@rocket.chat/core-typings` (like `IMessage`, `ISubscription`, `ICustomSound`, `IPermission`, etc.), **do not rewrite the JSON schema manually**. Instead, use `$ref` to link to the typia-generated schema.
+For response fields that use complex types already defined in `@rocket.chat/core-typings` (like `IMessage`, `ISubscription`, `ICustomSound`, `IPermission`, etc.), **do not rewrite the JSON schema manually**. Instead, use `$ref` to link to the schema generated from the type's zod schema.
 
 ### How it works
 
-1. **`packages/core-typings/src/Ajv.ts`** generates JSON schemas from TypeScript types at compile time using typia:
-
-   ```typescript
-   import typia from 'typia';
-   import type { ICustomSound } from './ICustomSound';
-   // ...
-
-   export const schemas = typia.json.schemas<
-   	[
-   		ISubscription | IInvite | ICustomSound | IMessage | IOAuthApps | IPermission | IMediaCall,
-   		CallHistoryItem,
-   		ICustomUserStatus,
-   		SlashCommand,
-   	],
-   	'3.0'
-   >();
-   ```
-
-2. **`apps/meteor/app/api/server/ajv.ts`** registers all generated schemas into the shared AJV instance:
-
-   ```typescript
-   import { schemas } from '@rocket.chat/core-typings';
-   import { ajv } from '@rocket.chat/rest-typings';
-
-   const components = schemas.components?.schemas;
-   if (components) {
-   	for (const key in components) {
-   		if (Object.prototype.hasOwnProperty.call(components, key)) {
-   			ajv.addSchema(components[key], `#/components/schemas/${key}`);
-   		}
-   	}
-   }
-   ```
-
-3. **Endpoints** reference the schema by `$ref` instead of writing it inline:
+1. Each core type is declared as a zod schema, and the TypeScript type is inferred from it (`type ICustomSound = z.infer<typeof ICustomSoundSchema>`).
+2. **`packages/core-typings/src/Ajv.ts`** registers those schemas, plus every UiKit schema from `@rocket.chat/ui-kit`, and turns them into JSON schemas with `z.toJSONSchema` on first access. Each one is named after its type, without the `Schema` suffix.
+3. **`apps/meteor/server/api/validation/ajv.ts`** adds every generated schema to the shared Ajv instances under `#/components/schemas/<name>`.
+4. **Endpoints** reference the schema by `$ref` instead of writing it inline:
 
    ```typescript
    const customSoundsResponseSchema = ajv.compile<PaginatedResult<{ sounds: ICustomSound[] }>>({
@@ -294,108 +263,19 @@ For response fields that use complex types already defined in `@rocket.chat/core
 
 Source: `apps/meteor/app/api/server/v1/custom-sounds.ts`
 
-### Available `$ref` schemas
-
-These types are already registered and available via `$ref`:
-
-- `#/components/schemas/ISubscription`
-- `#/components/schemas/IInvite`
-- `#/components/schemas/ICustomSound`
-- `#/components/schemas/IMessage`
-- `#/components/schemas/IOAuthApps`
-- `#/components/schemas/IPermission`
-- `#/components/schemas/IMediaCall`
-- `#/components/schemas/IEmailInbox`
-- `#/components/schemas/IImport`
-- `#/components/schemas/IIntegrationHistory`
-- `#/components/schemas/ICalendarEvent`
-- `#/components/schemas/IRole`
-- `#/components/schemas/IRoom`
-- `#/components/schemas/IUser`
-- `#/components/schemas/IModerationAudit`
-- `#/components/schemas/IModerationReport`
-- `#/components/schemas/IBanner`
-- `#/components/schemas/CallHistoryItem`
-- `#/components/schemas/ICustomUserStatus`
-- `#/components/schemas/SlashCommand`
-- `#/components/schemas/VideoConferenceCapabilities`
-- `#/components/schemas/CloudRegistrationIntentData`
-- `#/components/schemas/CloudRegistrationStatus`
-
-**Union types** — these TypeScript types are unions, so typia generates individual schemas for each variant instead of a single named schema. Use `oneOf` to reference them (see below):
-
-| TypeScript type               | Generated schemas                                                                                     |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `IIntegration`                | `IIncomingIntegration`, `IOutgoingIntegration`                                                        |
-| `VideoConference`             | `IDirectVideoConference`, `IGroupVideoConference`, `ILivechatVideoConference`, `IVoIPVideoConference` |
-| `VideoConferenceInstructions` | `DirectCallInstructions`, `ConferenceInstructions`, `LivechatInstructions`                            |
-| `CloudConfirmationPollData`   | `CloudConfirmationPollDataPending`, `CloudConfirmationPollDataSuccess`                                |
-
-Plus any sub-types that these reference internally (e.g., `MessageMention`, `IVideoConferenceUser`, `VideoConferenceStatus`, etc.).
-
-### Handling union types with `oneOf`
-
-When a TypeScript type is a union (e.g., `IIntegration = IIncomingIntegration | IOutgoingIntegration`), typia generates separate schemas for each variant but **no single named schema** for the union itself. Use `oneOf` to reference the variants:
-
-```typescript
-// Single field
-integration: {
-  oneOf: [
-    { $ref: '#/components/schemas/IIncomingIntegration' },
-    { $ref: '#/components/schemas/IOutgoingIntegration' },
-  ],
-},
-
-// Array of union type
-integrations: {
-  type: 'array',
-  items: {
-    oneOf: [
-      { $ref: '#/components/schemas/IIncomingIntegration' },
-      { $ref: '#/components/schemas/IOutgoingIntegration' },
-    ],
-  },
-},
-```
+The registered names are the keys of the `components` object in `packages/core-typings/src/Ajv.ts`, plus the UiKit, message attachment and message-parser schemas. For a union type that has no name of its own there, such as `IIntegration`, reference its variants with `anyOf`: `{ anyOf: [{ $ref: '#/components/schemas/IIncomingIntegration' }, { $ref: '#/components/schemas/IOutgoingIntegration' }] }`.
 
 ### Handling nullable types
 
 When a field can be `null`, combine `nullable: true` with `$ref`:
 
 ```typescript
-// Nullable $ref
 report: { nullable: true, $ref: '#/components/schemas/IModerationReport' },
-
-// Nullable union
-integration: {
-  nullable: true,
-  oneOf: [
-    { $ref: '#/components/schemas/IIncomingIntegration' },
-    { $ref: '#/components/schemas/IOutgoingIntegration' },
-  ],
-},
 ```
 
 ### Handling intersection types with `allOf`
 
-When a response intersects a type with additional properties (e.g., `VideoConferenceInstructions & { providerName: string }`), use `allOf`:
-
-```typescript
-data: {
-  allOf: [
-    {
-      oneOf: [
-        { $ref: '#/components/schemas/DirectCallInstructions' },
-        { $ref: '#/components/schemas/ConferenceInstructions' },
-        { $ref: '#/components/schemas/LivechatInstructions' },
-      ],
-    },
-    { type: 'object', properties: { providerName: { type: 'string' } }, required: ['providerName'] },
-  ],
-},
-```
-
-This also applies when the API spreads a type at root level alongside `success` (e.g., `API.v1.success(emailInbox)` producing `{ ...emailInbox, success: true }`):
+When the API spreads a type at root level alongside `success` (e.g., `API.v1.success(emailInbox)` producing `{ ...emailInbox, success: true }`), use `allOf`:
 
 ```typescript
 {
@@ -408,48 +288,14 @@ This also applies when the API spreads a type at root level alongside `success` 
 
 ### Types that are NOT good `$ref` candidates
 
-Some TypeScript types cannot (or should not) be represented as a single `$ref`:
+- **`Pick<>` / `Omit<>` types**: `Pick<IUser, 'username' | 'name' | '_id'>` has no schema of its own. Leave these as `{ type: 'object' }` or `{ type: ['object', 'null'] }`.
+- **Types without a zod schema**, such as `ISetting` or `LoginServiceConfiguration`: keep using `{ type: 'object' }` as a placeholder.
 
-- **Complex union types with many variants**: `ISetting` (union of `ISettingBase | ISettingEnterprise | ISettingColor | ...`) generates too many individual schemas without a clean single reference.
-- **`Pick<>` / `Omit<>` types**: `Pick<IUser, 'username' | 'name' | '_id'>` is not registered in typia as a standalone schema. Leave these as `{ type: 'object' }` or `{ type: ['object', 'null'] }`.
-- **Intersection + union types**: `LoginServiceConfiguration` and similar complex composed types.
-- **Types with `Date | string` fields**: See [Known Pitfall: `Date | string` unions](#known-pitfall-date--string-unions) below.
+### Adding a new type
 
-For these cases, keep using `{ type: 'object' }` as a placeholder.
-
-### Known Pitfall: `Date | string` unions
-
-Some core-typings define timestamp fields as `Date | string` (e.g., `IModerationAudit.ts`, `IModerationReport.ts`). When typia generates the JSON Schema for these fields, it creates a `oneOf` with two branches: one for `Date` (which maps to `{ type: "string", format: "date-time" }`) and one for `string` (which maps to `{ type: "string" }`).
-
-The problem: an ISO date string like `"2026-03-11T16:07:21.755Z"` satisfies **both** schemas simultaneously, causing AJV to fail with:
-
-```
-must match exactly one schema in oneOf (passingSchemas: 0,1)
-```
-
-This happens because `oneOf` requires **exactly one** match, but the value is both a valid `date-time` string and a valid `string`.
-
-**Workaround**: Use a relaxed inline schema instead of `$ref` for these types, defining `ts` as `{ type: 'string' }`. Add a `TODO` comment referencing this issue so it can be tracked:
-
-```typescript
-// TODO: IModerationAudit defines `ts` as `Date | string` which generates a oneOf in JSON Schema.
-// When the aggregation returns `ts` as an ISO date string, it matches both `Date` (format: "date-time")
-// and `string` schemas simultaneously, causing AJV oneOf validation to fail with "passingSchemas: 0,1".
-// Until the core-typings type is revised (either narrowing `ts` to `string` to match what MongoDB
-// aggregation actually returns, or adjusting the AJV schema generation for union types), we use a
-// relaxed inline schema here that accepts `ts` as a string.
-```
-
-**Long-term fix**: Revise the core-typings to narrow `ts` to `string` (which is what MongoDB aggregation pipelines and `JSON.stringify` actually return), or adjust the AJV/typia schema generation to handle `Date | string` unions correctly (e.g., using `anyOf` instead of `oneOf`, or collapsing `Date` into `string`).
-
-### Adding a new type to typia
-
-If you need a `$ref` for a type that is not yet registered:
-
-1. Edit `packages/core-typings/src/Ajv.ts`
-2. Import the type and add it to the `typia.json.schemas<[...]>()` type parameter list
-3. Rebuild `core-typings`: `yarn workspace @rocket.chat/core-typings run build`
-4. The new schema will be automatically registered at startup via `apps/meteor/app/api/server/ajv.ts`
+1. Declare the type as a zod schema in its core-typings file and infer the type from it.
+2. Add the schema to the `components` object in `packages/core-typings/src/Ajv.ts`, keyed by the type's name.
+3. Rebuild `core-typings`: `yarn workspace @rocket.chat/core-typings build`.
 
 ## Chaining Endpoints and Type Augmentation
 
@@ -627,12 +473,12 @@ When migrating an endpoint, search for its tests and update:
 | -------------------------------- | ------------------------------------------------ |
 | Chaining + augmentation          | `apps/meteor/app/api/server/v1/invites.ts`       |
 | Chaining + augmentation + `$ref` | `apps/meteor/app/api/server/v1/custom-sounds.ts` |
-| GET with `$ref` to typia schemas | `apps/meteor/app/api/server/v1/custom-sounds.ts` |
+| GET with `$ref` to core schemas  | `apps/meteor/app/api/server/v1/custom-sounds.ts` |
 | GET with pagination              | `apps/meteor/app/api/server/v1/moderation.ts`    |
 | POST endpoint                    | `apps/meteor/app/api/server/v1/import.ts`        |
 | Multiple endpoints (misc)        | `apps/meteor/app/api/server/v1/misc.ts`          |
 | GET with permissions             | `apps/meteor/app/api/server/v1/permissions.ts`   |
-| Typia schema generation          | `packages/core-typings/src/Ajv.ts`               |
+| JSON schema generation           | `packages/core-typings/src/Ajv.ts`               |
 | AJV schema registration          | `apps/meteor/app/api/server/ajv.ts`              |
 | Error response validators        | `packages/rest-typings/src/v1/Ajv.ts`            |
 | Request validators (examples)    | `packages/rest-typings/src/v1/moderation/`       |

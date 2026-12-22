@@ -5,14 +5,7 @@ import type { PaginatedResult } from '../helpers/PaginatedResult';
 import { ajv, ajvQuery } from './Ajv';
 import { paginationQueryProperties } from './pagination';
 
-type SettingsUpdateProps = SettingsUpdatePropDefault | SettingsUpdatePropsActions | SettingsUpdatePropsColor;
-
-type SettingsUpdatePropsActions = {
-	execute: boolean;
-};
-
-export const isSettingsUpdatePropsActions = (props: Partial<SettingsUpdateProps>): props is SettingsUpdatePropsActions =>
-	'execute' in props;
+type SettingsUpdateProps = SettingsUpdatePropDefault | SettingsUpdatePropsColor;
 
 type SettingsUpdatePropsColor = {
 	editor: ISettingColor['editor'];

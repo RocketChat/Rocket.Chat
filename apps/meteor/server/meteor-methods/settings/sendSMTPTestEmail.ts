@@ -2,6 +2,7 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
 import { Meteor } from 'meteor/meteor';
 
+import { methodDeprecationLogger } from '../../lib/deprecationWarningLogger';
 import * as Mailer from '../../lib/notifications/email/api';
 import { limitMethodPerUser } from '../../lib/rateLimiting/ddpRateLimiter';
 import { settings } from '../../settings';
@@ -17,6 +18,7 @@ declare module '@rocket.chat/ddp-client' {
 
 Meteor.methods<ServerMethods>({
 	async sendSMTPTestEmail() {
+		methodDeprecationLogger.method('sendSMTPTestEmail', '10.0.0', '/v1/smtp.test');
 		if (!Meteor.userId()) {
 			throw new ClientSafeError('error-unauthenticated', 'Unauthenticated', {
 				method: 'sendSMTPTestEmail',

@@ -3,11 +3,11 @@ import { Callout } from '@rocket.chat/fuselage';
 import type { ElementType, ReactNode } from 'react';
 import { memo } from 'react';
 
-import ActionSettingInput from './inputs/ActionSettingInput';
 import AssetSettingInput from './inputs/AssetSettingInput';
 import BooleanSettingInput from './inputs/BooleanSettingInput';
 import CodeSettingInput from './inputs/CodeSettingInput';
 import ColorSettingInput from './inputs/ColorSettingInput';
+import EndpointActionInput from './inputs/EndpointActionInput';
 import FontSettingInput from './inputs/FontSettingInput';
 import GenericSettingInput from './inputs/GenericSettingInput';
 import IntSettingInput from './inputs/IntSettingInput';
@@ -38,7 +38,7 @@ const inputsByType: Record<ISettingBase['type'], ElementType<any>> = {
 	color: ColorSettingInput,
 	font: FontSettingInput,
 	code: CodeSettingInput,
-	action: ActionSettingInput,
+	action: EndpointActionInput,
 	asset: AssetSettingInput,
 	roomPick: RoomPickSettingInput,
 	timezone: SelectTimezoneSettingInput,

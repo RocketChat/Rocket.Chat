@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 
-import * as ts from 'typescript';
 import { z } from 'zod';
 
 const loadCommonJS = createRequire(__filename);
 const entryPoints = ['zod', 'zod/v4', 'zod/mini', 'zod/v4/mini', 'zod/v4/core'];
 
-test('ESM and CommonJS consumers reject unavailable locale barrels while accepting explicit locales', () => {
+test('ESM and CommonJS consumers reject unavailable locale barrels while accepting explicit locales', (t) => {
 	const source = `
 import { z } from 'zod';
 import * as classic from 'zod/v4';
@@ -27,25 +28,28 @@ ${['z', 'classic', 'mini', 'v4Mini', 'core', 'z.core', 'mini.core']
 	.map((entry) => `// @ts-expect-error The locale barrel is unavailable at runtime.\n${entry}.locales;`)
 	.join('\n')}
 `;
-	const options: ts.CompilerOptions = {
-		module: ts.ModuleKind.NodeNext,
-		moduleResolution: ts.ModuleResolutionKind.NodeNext,
-		target: ts.ScriptTarget.ESNext,
-		strict: true,
-		noEmit: true,
-		skipLibCheck: true,
-		types: [],
-	};
-	const fixtures = ['mts', 'cts'].map((extension) => join(__dirname, `zod-locale-consumer.${extension}`));
-	const host = ts.createCompilerHost(options);
-	const { getSourceFile } = host;
-	host.getSourceFile = (fileName, languageVersion, ...args) =>
-		fixtures.includes(fileName)
-			? ts.createSourceFile(fileName, source, languageVersion)
-			: getSourceFile(fileName, languageVersion, ...args);
-	const program = ts.createProgram(fixtures, options, host);
-	const diagnostics = ts.getPreEmitDiagnostics(program).map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
-	assert.deepEqual(diagnostics, []);
+	const dir = mkdtempSync(join(__dirname, '.zod-locale-consumer-'));
+	t.after(() => rmSync(dir, { recursive: true, force: true }));
+	const fixtures = ['mts', 'cts'].map((extension) => join(dir, `consumer.${extension}`));
+	fixtures.forEach((fixture) => writeFileSync(fixture, source));
+	const tsc = join(dirname(loadCommonJS.resolve('typescript/package.json')), 'bin', 'tsc');
+	const flags = [
+		'--ignoreConfig',
+		'--module',
+		'nodenext',
+		'--moduleResolution',
+		'nodenext',
+		'--target',
+		'esnext',
+		'--strict',
+		'--noEmit',
+		'--skipLibCheck',
+		'--types',
+		'',
+	];
+	const { stdout, status } = spawnSync(process.execPath, [tsc, ...flags, ...fixtures], { encoding: 'utf8' });
+	assert.equal(stdout, '');
+	assert.equal(status, 0);
 });
 
 test('both runtime formats omit locale barrels and preserve explicit English error messages', async () => {

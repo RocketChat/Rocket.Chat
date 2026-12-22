@@ -1,18 +1,17 @@
-import type { ServerMethods } from '@rocket.chat/ddp-client';
 import type { Meta } from '@storybook/react';
 
-import ActionSettingInput from './ActionSettingInput';
+import EndpointActionInput from './EndpointActionInput';
 
 export default {
-	component: ActionSettingInput,
-} satisfies Meta<typeof ActionSettingInput>;
+	component: EndpointActionInput,
+} satisfies Meta<typeof EndpointActionInput>;
 
 export const Default = {
 	args: {
 		_id: 'setting_id',
 		label: 'Test SMTP settings',
 		actionText: 'Action text',
-		value: 'methodName' as keyof ServerMethods,
+		value: { method: 'POST', path: '/v1/smtp.test' },
 	},
 };
 
@@ -21,7 +20,7 @@ export const Disabled = {
 		_id: 'setting_id',
 		label: 'Test SMTP settings',
 		actionText: 'Action text',
-		value: 'methodName' as keyof ServerMethods,
+		value: { method: 'POST', path: '/v1/smtp.test' },
 		disabled: true,
 	},
 };
@@ -31,7 +30,7 @@ export const WithinChangedSection = {
 		_id: 'setting_id',
 		label: 'Test SMTP settings',
 		actionText: 'Action text',
-		value: 'methodName' as keyof ServerMethods,
+		value: { method: 'POST', path: '/v1/smtp.test' },
 		sectionChanged: true,
 	},
 };
