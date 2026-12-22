@@ -35,6 +35,7 @@ export abstract class UiKitParserBanner<T> extends SurfaceRenderer<T, BannerSurf
 
 export const BannerSurfaceLayoutSchema: z.ZodType<BannerSurfaceLayout> = z.array(
 	z.discriminatedUnion('type', [
+		PreviewBlockSchema,
 		ActionsBlockSchema,
 		CalloutBlockSchema,
 		ContextBlockSchema,
@@ -42,7 +43,6 @@ export const BannerSurfaceLayoutSchema: z.ZodType<BannerSurfaceLayout> = z.array
 		ImageBlockSchema,
 		InfoCardBlockSchema,
 		InputBlockSchema,
-		PreviewBlockSchema,
 		SectionBlockSchema,
 	]),
 );

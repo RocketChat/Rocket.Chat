@@ -61,6 +61,7 @@ export abstract class UiKitParserContextualBar<OutputElement> extends SurfaceRen
 
 export const ContextualBarSurfaceLayoutSchema: z.ZodType<ContextualBarSurfaceLayout> = z.array(
 	z.discriminatedUnion('type', [
+		PreviewBlockSchema,
 		ActionsBlockSchema,
 		AlertBlockSchema,
 		CalloutBlockSchema,
@@ -77,7 +78,6 @@ export const ContextualBarSurfaceLayoutSchema: z.ZodType<ContextualBarSurfaceLay
 		LayoutGridBlockSchema,
 		MarkdownBlockSchema,
 		PlanBlockSchema,
-		PreviewBlockSchema,
 		RichTextBlockSchema,
 		SectionBlockSchema,
 		TableBlockSchema,

@@ -59,6 +59,7 @@ export abstract class UiKitParserModal<OutputElement> extends SurfaceRenderer<Ou
 
 export const ModalSurfaceLayoutSchema: z.ZodType<ModalSurfaceLayout> = z.array(
 	z.discriminatedUnion('type', [
+		PreviewBlockSchema,
 		ActionsBlockSchema,
 		AlertBlockSchema,
 		CalloutBlockSchema,
@@ -74,7 +75,6 @@ export const ModalSurfaceLayoutSchema: z.ZodType<ModalSurfaceLayout> = z.array(
 		LayoutGridBlockSchema,
 		MarkdownBlockSchema,
 		PlanBlockSchema,
-		PreviewBlockSchema,
 		RichTextBlockSchema,
 		SectionBlockSchema,
 		TableBlockSchema,

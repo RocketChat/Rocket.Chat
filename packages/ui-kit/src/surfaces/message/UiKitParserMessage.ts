@@ -69,6 +69,7 @@ export abstract class UiKitParserMessage<OutputElement> extends SurfaceRenderer<
 
 export const MessageSurfaceLayoutSchema: z.ZodType<MessageSurfaceLayout> = z.array(
 	z.discriminatedUnion('type', [
+		PreviewBlockSchema,
 		ActionsBlockSchema,
 		AlertBlockSchema,
 		CalloutBlockSchema,
@@ -88,7 +89,6 @@ export const MessageSurfaceLayoutSchema: z.ZodType<MessageSurfaceLayout> = z.arr
 		LayoutGridBlockSchema,
 		MarkdownBlockSchema,
 		PlanBlockSchema,
-		PreviewBlockSchema,
 		RichTextBlockSchema,
 		SectionBlockSchema,
 		TableBlockSchema,

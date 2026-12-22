@@ -2,6 +2,7 @@ import * as z from 'zod';
 
 import { OptionSchema } from '../blocks/Option.js';
 import { OptionGroupSchema } from '../blocks/OptionGroup.js';
+import { keyMayBeMissing } from '../keyMayBeMissing.js';
 import { ViewSchema } from '../surfaces/View.js';
 
 export const MessageBlockActionUserInteractionSchema = z.object({
@@ -9,7 +10,7 @@ export const MessageBlockActionUserInteractionSchema = z.object({
 	actionId: z.string(),
 	payload: z.object({
 		blockId: z.string(),
-		value: z.unknown(),
+		value: keyMayBeMissing(z.unknown()),
 	}),
 	container: z.object({
 		type: z.literal('message'),
@@ -28,7 +29,7 @@ export const ViewBlockActionUserInteractionSchema = z.object({
 	actionId: z.string(),
 	payload: z.object({
 		blockId: z.string(),
-		value: z.unknown(),
+		value: keyMayBeMissing(z.unknown()),
 	}),
 	container: z.object({
 		type: z.literal('view'),

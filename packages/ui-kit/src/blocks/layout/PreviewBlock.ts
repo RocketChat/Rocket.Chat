@@ -1,5 +1,6 @@
 import * as z from 'zod';
 
+import { keyMayBeMissing } from '../../keyMayBeMissing.js';
 import { layoutBlockishShape } from '../LayoutBlockish.js';
 import { TextObjectSchema } from '../TextObject.js';
 import { ContextBlockSchema } from './ContextBlock.js';
@@ -30,23 +31,42 @@ export const PreviewBlockWithThumbSchema = PreviewBlockBaseSchema.extend({
 
 export type PreviewBlockWithThumb = z.infer<typeof PreviewBlockWithThumbSchema>;
 
+export type PreviewBlockWithPreview = PreviewBlockBase & {
+	preview: z.infer<typeof ImageSchema>;
+	externalUrl?: string;
+	oembedUrl?: string;
+	thumb: undefined;
+};
+
 export const PreviewBlockWithPreviewSchema = PreviewBlockBaseSchema.extend({
 	preview: ImageSchema,
 	externalUrl: z.string().optional(),
 	oembedUrl: z.string().optional(),
-	thumb: z.undefined(),
-});
+	thumb: keyMayBeMissing(z.undefined()),
+}) satisfies z.ZodType<PreviewBlockWithPreview>;
 
-export type PreviewBlockWithPreview = z.infer<typeof PreviewBlockWithPreviewSchema>;
+export type PreviewBlock = PreviewBlockBase | PreviewBlockWithThumb | PreviewBlockWithPreview;
 
+/**
+ * A block with `preview`, `externalUrl` or `oembedUrl` is a `PreviewBlockWithPreview`; any other is checked as a
+ * `PreviewBlockBase`, which every variant extends.
+ */
 export const PreviewBlockSchema = PreviewBlockBaseSchema.extend({
-	thumb: ImageSchema.optional(),
+	thumb: z.unknown().optional(),
 	preview: ImageSchema.optional(),
 	externalUrl: z.string().optional(),
 	oembedUrl: z.string().optional(),
-});
-
-export type PreviewBlock = z.infer<typeof PreviewBlockSchema>;
+}).superRefine((block, ctx) => {
+	if (block.preview === undefined && block.externalUrl === undefined && block.oembedUrl === undefined) {
+		return;
+	}
+	if (block.preview === undefined) {
+		ctx.addIssue({ code: 'invalid_type', expected: 'object', input: block.preview, path: ['preview'] });
+	}
+	if (block.thumb !== undefined) {
+		ctx.addIssue({ code: 'invalid_type', expected: 'undefined', input: block.thumb, path: ['thumb'] });
+	}
+}) satisfies z.ZodType<PreviewBlock>;
 
 export const isPreviewBlockWithThumb = (previewBlock: PreviewBlock): previewBlock is PreviewBlockWithThumb => 'thumb' in previewBlock;
 
