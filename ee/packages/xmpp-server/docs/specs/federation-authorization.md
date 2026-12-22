@@ -24,6 +24,18 @@ began and ended, and local members keep talking.
 Today only the domain is checked, so any local user can message any JID on an allowed domain
 and the other way round. Defense and coalition deployments need to name the people.
 
+The intent stays as it was accepted. Where the two differ, this spec holds:
+
+- an edit made after a suspension delivers a message posted during it (R44);
+- the lists read last stay in force when the lists cannot be read (R32);
+- a user who has left every XMPP room can be renamed, though they have federated (R20);
+- the log of a suspension does not name who changed the lists (R26);
+- the permission is checked before the lists when a user types or adds a JID (R16);
+- an account on a refused domain, met in a room on an allowed one, can leave a user record
+  and stored messages (R34);
+- a ping and a presence probe addressed to an unauthorized user are answered as for a
+  username nobody holds, not with `service-unavailable` or silence (R11, R33).
+
 ## Behaviour
 
 In this spec, **the permission** is `access-federation`, the one Matrix federation reads (R1). **An unauthorized
