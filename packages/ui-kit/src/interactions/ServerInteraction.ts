@@ -1,120 +1,141 @@
-import typia from 'typia';
+import * as z from 'zod';
 
-import type { BannerView } from '../surfaces/banner/index.js';
-import type { ContextualBarView } from '../surfaces/contextualBar/index.js';
-import type { ModalView } from '../surfaces/modal/index.js';
+import { BannerViewSchema } from '../surfaces/banner/BannerView.js';
+import { ContextualBarViewSchema } from '../surfaces/contextualBar/ContextualBarView.js';
+import { ModalViewSchema } from '../surfaces/modal/ModalView.js';
 
-type OpenModalServerInteraction = {
-	type: 'modal.open';
-	triggerId: string;
-	appId: string;
-	view: ModalView;
+const serverInteractionBase = {
+	triggerId: z.string(),
+	appId: z.string(),
 };
 
-type PushModalServerInteraction = {
-	type: 'modal.push';
-	triggerId: string;
-	appId: string;
-	view: ModalView;
-};
+const OpenModalServerInteractionSchema = z.object({
+	type: z.literal('modal.open'),
+	...serverInteractionBase,
+	view: ModalViewSchema,
+});
 
-type ClearModalsServerInteraction = {
-	type: 'modal.clear';
-	triggerId: string;
-	appId: string;
-};
+const PushModalServerInteractionSchema = z.object({
+	type: z.literal('modal.push'),
+	...serverInteractionBase,
+	view: ModalViewSchema,
+});
 
-type UpdateModalServerInteraction = {
-	type: 'modal.update';
-	triggerId: string;
-	appId: string;
-	view: ModalView;
-};
+const ClearModalsServerInteractionSchema = z.object({
+	type: z.literal('modal.clear'),
+	...serverInteractionBase,
+});
 
-type CloseModalServerInteraction = {
-	type: 'modal.close';
-	triggerId: string;
-	appId: string;
-	viewId?: ModalView['id'];
-	view?: ModalView;
-};
+const UpdateModalServerInteractionSchema = z.object({
+	type: z.literal('modal.update'),
+	...serverInteractionBase,
+	view: ModalViewSchema,
+});
 
-type OpenBannerServerInteraction = {
-	type: 'banner.open';
-	triggerId: string;
-	appId: string;
-} & BannerView;
+const CloseModalServerInteractionSchema = z.object({
+	type: z.literal('modal.close'),
+	...serverInteractionBase,
+	viewId: ModalViewSchema.shape.id.optional(),
+	view: ModalViewSchema.optional(),
+});
 
-type UpdateBannerServerInteraction = {
-	type: 'banner.update';
-	triggerId: string;
-	appId: string;
-	view: BannerView;
-};
+const OpenBannerServerInteractionSchema = z.object({
+	type: z.literal('banner.open'),
+	...serverInteractionBase,
+	...BannerViewSchema.shape,
+});
 
-type CloseBannerServerInteraction = {
-	type: 'banner.close';
-	triggerId: string;
-	appId: string;
-	viewId: BannerView['viewId'];
-};
+const UpdateBannerServerInteractionSchema = z.object({
+	type: z.literal('banner.update'),
+	...serverInteractionBase,
+	view: BannerViewSchema,
+});
 
-type OpenContextualBarServerInteraction = {
-	type: 'contextual_bar.open';
-	triggerId: string;
-	appId: string;
-	view: ContextualBarView;
-};
+const CloseBannerServerInteractionSchema = z.object({
+	type: z.literal('banner.close'),
+	...serverInteractionBase,
+	viewId: BannerViewSchema.shape.viewId,
+});
 
-type UpdateContextualBarServerInteraction = {
-	type: 'contextual_bar.update';
-	triggerId: string;
-	appId: string;
-	view: ContextualBarView;
-};
+const OpenContextualBarServerInteractionSchema = z.object({
+	type: z.literal('contextual_bar.open'),
+	...serverInteractionBase,
+	view: ContextualBarViewSchema,
+});
 
-type CloseContextualBarServerInteraction = {
-	type: 'contextual_bar.close';
-	triggerId: string;
-	appId: string;
-	view: ContextualBarView;
-};
+const UpdateContextualBarServerInteractionSchema = z.object({
+	type: z.literal('contextual_bar.update'),
+	...serverInteractionBase,
+	view: ContextualBarViewSchema,
+});
 
-type ReportErrorsServerInteraction = {
-	type: 'errors';
-	triggerId: string;
-	appId: string;
-	// oxlint-disable-next-line @typescript-eslint/no-duplicate-type-constituents
-	viewId: ModalView['id'] | BannerView['viewId'] | ContextualBarView['id'];
-	errors: { [field: string]: string }[];
-};
+const CloseContextualBarServerInteractionSchema = z.object({
+	type: z.literal('contextual_bar.close'),
+	...serverInteractionBase,
+	view: ContextualBarViewSchema,
+});
 
-export type ServerInteraction =
-	| OpenModalServerInteraction
-	| PushModalServerInteraction
-	| ClearModalsServerInteraction
-	| UpdateModalServerInteraction
-	| CloseModalServerInteraction
-	| OpenBannerServerInteraction
-	| UpdateBannerServerInteraction
-	| CloseBannerServerInteraction
-	| OpenContextualBarServerInteraction
-	| UpdateContextualBarServerInteraction
-	| CloseContextualBarServerInteraction
-	| ReportErrorsServerInteraction;
+const ReportErrorsServerInteractionSchema = z.object({
+	type: z.literal('errors'),
+	...serverInteractionBase,
+	viewId: z.union([ModalViewSchema.shape.id, BannerViewSchema.shape.viewId, ContextualBarViewSchema.shape.id]),
+	errors: z.array(z.record(z.string(), z.string())),
+});
 
-export const isOpenModalServerInteraction = typia.createIs<OpenModalServerInteraction>();
-export const isPushModalServerInteraction = typia.createIs<PushModalServerInteraction>();
-export const isClearModalsServerInteraction = typia.createIs<ClearModalsServerInteraction>();
-export const isUpdateModalServerInteraction = typia.createIs<UpdateModalServerInteraction>();
-export const isCloseModalServerInteraction = typia.createIs<CloseModalServerInteraction>();
-export const isOpenBannerServerInteraction = typia.createIs<OpenBannerServerInteraction>();
-export const isUpdateBannerServerInteraction = typia.createIs<UpdateBannerServerInteraction>();
-export const isCloseBannerServerInteraction = typia.createIs<CloseBannerServerInteraction>();
-export const isOpenContextualBarServerInteraction = typia.createIs<OpenContextualBarServerInteraction>();
-export const isUpdateContextualBarServerInteraction = typia.createIs<UpdateContextualBarServerInteraction>();
-export const isCloseContextualBarServerInteraction = typia.createIs<CloseContextualBarServerInteraction>();
-export const isReportErrorsServerInteraction = typia.createIs<ReportErrorsServerInteraction>();
+export const ServerInteractionSchema = z.discriminatedUnion('type', [
+	OpenModalServerInteractionSchema,
+	PushModalServerInteractionSchema,
+	ClearModalsServerInteractionSchema,
+	UpdateModalServerInteractionSchema,
+	CloseModalServerInteractionSchema,
+	OpenBannerServerInteractionSchema,
+	UpdateBannerServerInteractionSchema,
+	CloseBannerServerInteractionSchema,
+	OpenContextualBarServerInteractionSchema,
+	UpdateContextualBarServerInteractionSchema,
+	CloseContextualBarServerInteractionSchema,
+	ReportErrorsServerInteractionSchema,
+]);
+
+export type ServerInteraction = z.infer<typeof ServerInteractionSchema>;
+
+export const isOpenModalServerInteraction = (input: unknown): input is z.infer<typeof OpenModalServerInteractionSchema> =>
+	OpenModalServerInteractionSchema.safeParse(input).success;
+
+export const isPushModalServerInteraction = (input: unknown): input is z.infer<typeof PushModalServerInteractionSchema> =>
+	PushModalServerInteractionSchema.safeParse(input).success;
+
+export const isClearModalsServerInteraction = (input: unknown): input is z.infer<typeof ClearModalsServerInteractionSchema> =>
+	ClearModalsServerInteractionSchema.safeParse(input).success;
+
+export const isUpdateModalServerInteraction = (input: unknown): input is z.infer<typeof UpdateModalServerInteractionSchema> =>
+	UpdateModalServerInteractionSchema.safeParse(input).success;
+
+export const isCloseModalServerInteraction = (input: unknown): input is z.infer<typeof CloseModalServerInteractionSchema> =>
+	CloseModalServerInteractionSchema.safeParse(input).success;
+
+export const isOpenBannerServerInteraction = (input: unknown): input is z.infer<typeof OpenBannerServerInteractionSchema> =>
+	OpenBannerServerInteractionSchema.safeParse(input).success;
+
+export const isUpdateBannerServerInteraction = (input: unknown): input is z.infer<typeof UpdateBannerServerInteractionSchema> =>
+	UpdateBannerServerInteractionSchema.safeParse(input).success;
+
+export const isCloseBannerServerInteraction = (input: unknown): input is z.infer<typeof CloseBannerServerInteractionSchema> =>
+	CloseBannerServerInteractionSchema.safeParse(input).success;
+
+export const isOpenContextualBarServerInteraction = (input: unknown): input is z.infer<typeof OpenContextualBarServerInteractionSchema> =>
+	OpenContextualBarServerInteractionSchema.safeParse(input).success;
+
+export const isUpdateContextualBarServerInteraction = (
+	input: unknown,
+): input is z.infer<typeof UpdateContextualBarServerInteractionSchema> =>
+	UpdateContextualBarServerInteractionSchema.safeParse(input).success;
+
+export const isCloseContextualBarServerInteraction = (input: unknown): input is z.infer<typeof CloseContextualBarServerInteractionSchema> =>
+	CloseContextualBarServerInteractionSchema.safeParse(input).success;
+
+export const isReportErrorsServerInteraction = (input: unknown): input is z.infer<typeof ReportErrorsServerInteractionSchema> =>
+	ReportErrorsServerInteractionSchema.safeParse(input).success;
 
 export const isServerInteraction = (input: unknown): input is ServerInteraction =>
 	isOpenModalServerInteraction(input) ||

@@ -1,9 +1,14 @@
-import type { LayoutBlockish } from '../LayoutBlockish.js';
-import type { PlainText } from '../text/PlainText.js';
+import * as z from 'zod';
 
-export type ImageBlock = LayoutBlockish<{
-	type: 'image';
-	imageUrl: string;
-	altText: string;
-	title?: PlainText;
-}>;
+import { layoutBlockishShape } from '../LayoutBlockish.js';
+import { PlainTextSchema } from '../text/PlainText.js';
+
+export const ImageBlockSchema = z.object({
+	type: z.literal('image'),
+	imageUrl: z.string(),
+	altText: z.string(),
+	title: PlainTextSchema.optional(),
+	...layoutBlockishShape,
+});
+
+export type ImageBlock = z.infer<typeof ImageBlockSchema>;

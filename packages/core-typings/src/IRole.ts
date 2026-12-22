@@ -1,9 +1,13 @@
-import type { IRocketChatRecord } from './IRocketChatRecord';
+import * as z from 'zod';
 
-export interface IRole extends IRocketChatRecord {
-	description: string;
-	mandatory2fa?: boolean;
-	name: string;
-	protected: boolean;
-	scope: 'Users' | 'Subscriptions';
-}
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
+
+export const IRoleSchema = IRocketChatRecordSchema.extend({
+	description: z.string(),
+	mandatory2fa: z.boolean().optional(),
+	name: z.string(),
+	protected: z.boolean(),
+	scope: z.enum(['Users', 'Subscriptions']),
+});
+
+export type IRole = z.infer<typeof IRoleSchema>;

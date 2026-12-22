@@ -1,9 +1,16 @@
-import type { FeedbackButtonsElement } from '../elements/FeedbackButtonsElement.js';
-import type { IconButtonElement } from '../elements/IconButtonElement.js';
-import type { LayoutBlockish } from '../LayoutBlockish.js';
+import * as z from 'zod';
+
+import { FeedbackButtonsElementSchema } from '../elements/FeedbackButtonsElement.js';
+import { IconButtonElementSchema } from '../elements/IconButtonElement.js';
+import { layoutBlockishShape } from '../LayoutBlockish.js';
 
 /** A compact row of actions about the message it closes, such as copying or reporting it. */
-export type ContextActionsBlock = LayoutBlockish<{
-	type: 'context_actions';
-	elements: readonly (FeedbackButtonsElement | IconButtonElement)[];
-}>;
+export const ContextActionsBlockSchema = z
+	.object({
+		type: z.literal('context_actions'),
+		elements: z.array(z.discriminatedUnion('type', [FeedbackButtonsElementSchema, IconButtonElementSchema])).readonly(),
+		...layoutBlockishShape,
+	})
+	.describe('A compact row of actions about the message it closes, such as copying or reporting it.');
+
+export type ContextActionsBlock = z.infer<typeof ContextActionsBlockSchema>;
