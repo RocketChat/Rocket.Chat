@@ -49,6 +49,8 @@ The intent stays as it was accepted. Where the two differ, this spec holds:
   subscribes to them, and has to ask again once they hold the permission (R33);
 - a suspension that begins or ends while the server is not running leaves no system
   message, no offline status and no log entry, then or later (R21, R22);
+- a room whose suspension message could not be stored, or a user whose status could not
+  be set, is left without it, the log entry being the record (R46);
 - a file link sent before its author lost the permission keeps working until it expires,
   and a stanza of theirs still waiting for its connection is sent (Out of scope, R5);
 - display names are carried in neither direction until a spec of their own is agreed
@@ -76,8 +78,8 @@ that says so and points here. A requirement whose behaviour changes for every us
 named where it changes, such as in R5, R6, R10, R12, R14, R28 and R31.
 
 What this spec refuses or tells a user in an XMPP room, the rename of R20, the joining and
-adding of R35, the notice of R41 and the topic of R43, depends on the room's stamp and on
-nothing else: it holds while XMPP is turned off, the license is missing or the service is
+adding of R35, the notice of R41 and the topic of R43, depends on the room's stamp and the
+user's permission, not on whether XMPP is running: it holds while XMPP is turned off, the license is missing or the service is
 stopped, so that turning XMPP off and on is no way round it (a Rocket.Chat decision).
 
 **The permission**
@@ -96,7 +98,7 @@ stopped, so that turning XMPP off and on is no way round it (a Rocket.Chat decis
   of its roles, and one that federated before this spec stops when it takes effect.
   [operations.md](../operations.md) and the changeset say so in the same PR as the code
   (a Rocket.Chat decision). It MUST be read each time the user would federate: on every
-  operation of R2 to R7 and for every stanza addressed to them that reaches no session
+  operation of R2 to R7, R35 and R43 and for every stanza addressed to them that reaches no session
   of theirs (R9, R28). Granting or removing
   it, on a role or by giving or taking a role, a role synced from LDAP or SAML included,
   takes effect without a restart of the service (a Rocket.Chat decision, Q1). What R6, R7
@@ -169,7 +171,7 @@ stopped, so that turning XMPP off and on is no way round it (a Rocket.Chat decis
   message, dated when the edit was made and carrying the edited text, as this server does
   for one it receives ([message-corrections](message-corrections.md) Q1). So an edit
   delivers a message that was kept back, which is accepted: its author may federate when
-  they make it, and could post the same text again. An edit by an unauthorized user is
+  they make it, and could post the same text again. An edit an unauthorized user makes of their own message is
   not sent, whether or not the message was sent before they lost the permission (R5), and
   R41 shows them its notice each time (a Rocket.Chat decision, Q18).
 - **R5** A stanza of any kind MUST NOT be sent on behalf of an unauthorized user, such as
@@ -210,11 +212,12 @@ stopped, so that turning XMPP off and on is no way round it (a Rocket.Chat decis
   ([hosted-muc R2](hosted-muc.md)), and they cannot be added
   to it or join it (R35). Registering the room again because its settings changed
   (hosted-muc R2) reads no permission and changes nobody's occupancy: of what this spec adds, only a
-  change of permission (R1) and a saved or edited message do (Q39). When a member who is an
+  change of permission (R1, R30) and a saved or edited message do (Q39). When a member who is an
   occupant loses the permission, the remote occupants MUST receive their `unavailable`
   presence as [hosted-muc R10](hosted-muc.md) sends it for a member who leaves; when they
   hold it again they MUST be published as hosted-muc R16 publishes a new member, unless
-  they are banned from the room (hosted-muc R2). A member who holds the permission, is
+  they are banned from the room (hosted-muc R2). A member who holds the permission, has a JID
+  ([addressing R13](addressing.md)), is
   not banned and is not an occupant, as after R28 treated them as unauthorized, MUST be
   published the same way when they save or edit a message in the room, before that
   message or correction is sent, as [remote-muc R8](remote-muc.md) joins a member who has no session
@@ -444,7 +447,8 @@ stopped, so that turning XMPP off and on is no way round it (a Rocket.Chat decis
   ends, unless it is edited after it ends (R44); remote occupants of a hosted room on other domains still receive it
   ([hosted-muc R14](hosted-muc.md)). The sender is shown no notice for that message: R22's
   message is the notice, where a link that is merely down reports each undelivered message
-  ([connection-recovery](../intents/connection-recovery.md)) (a Rocket.Chat decision).
+  ([connection-recovery](../intents/connection-recovery.md)); an unauthorized sender is
+  still shown R41's (a Rocket.Chat decision).
 - **R45** When a suspension begins, every remote user whose record has the suspended domain
   as `xmppFederation.origin` and is not offline MUST be set offline, stored and broadcast
   as [presence R2](presence.md) does for an `unavailable` presence, whether or not presence
@@ -688,8 +692,8 @@ None; not implemented.
   the permission again or the suspension has ended: is the correction sent? And is R41's
   notice shown when an unauthorized user edits a message that was sent before they lost
   the permission?~~ Sent, as any edit by an author who may federate, since nothing records
-  which messages were sent; the notice is shown for every edit an unauthorized user makes:
-  R44.
+  which messages were sent; the notice is shown for every edit an unauthorized user makes of a
+  message of their own: R41, R44.
 - **Q20** ~~The status Rocket.Chat shows for the users of a suspended domain: one who was
   online when the suspension began stays online to local users until it ends.~~ Each is
   set offline when the suspension begins, and their next presence after it ends sets it
