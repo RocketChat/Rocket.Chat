@@ -11,6 +11,10 @@ export const useComposerServerInteractions = (chat: ChatAPI, { rid, tmid }: { ri
 				return;
 			}
 
+			if (chat.currentEditingMessage.getMID()) {
+				return;
+			}
+
 			if (interaction.type === 'composer.quote') {
 				const message = await chat.data.getMessageByID(interaction.mid);
 				await chat.composer?.quoteMessage(message);

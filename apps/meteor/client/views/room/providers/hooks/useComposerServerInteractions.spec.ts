@@ -13,10 +13,11 @@ const createChat = () => {
 	const chat = {
 		composer,
 		data: { getMessageByID },
+		currentEditingMessage: { getMID: jest.fn() },
 		ActionManager: { on: events.on.bind(events), off: events.off.bind(events) },
 	} as unknown as ChatAPI;
 
-	return { chat, events, composer, getMessageByID, message };
+	return { chat, editing: jest.mocked(chat.currentEditingMessage.getMID), events, composer, getMessageByID, message };
 };
 
 const base = { triggerId: 't', appId: 'app', rid: 'rid' };
@@ -76,6 +77,21 @@ describe('useComposerServerInteractions', () => {
 		events.emit('composer', { ...base, tmid: 'thread', type: 'composer.insert', text: 'hello' });
 
 		await waitFor(() => expect(composer.replyWith).toHaveBeenCalledWith('hello'));
+	});
+
+	it('leaves the composer alone while a message is being edited', async () => {
+		const { chat, events, editing, composer, getMessageByID } = createChat();
+		editing.mockReturnValue('edited');
+		renderHook(() => useComposerServerInteractions(chat, { rid: 'rid' }));
+
+		events.emit('composer', { ...base, type: 'composer.insert', text: 'hello', mode: 'append' });
+		events.emit('composer', { ...base, type: 'composer.insert', text: 'hello' });
+		events.emit('composer', { ...base, type: 'composer.quote', mid: 'mid' });
+		await Promise.resolve();
+
+		expect(composer.replyWith).not.toHaveBeenCalled();
+		expect(composer.insertText).not.toHaveBeenCalled();
+		expect(getMessageByID).not.toHaveBeenCalled();
 	});
 
 	it('stops listening on unmount', async () => {
