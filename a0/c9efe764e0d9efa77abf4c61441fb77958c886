@@ -1,0 +1,35 @@
+apps/meteor/server/lib/oauth/removeServiceIdIndex.ts
+  s_6aae8e8a279b74::t_bd877183c9feeb 1-18
+apps/meteor/server/meteor-methods/auth/removeOAuthService.test.ts
+  s_6aae8e8a279b74::t_bd877183c9feeb 1-45
+packages/model-typings/src/models/IUsersModel.ts
+  s_6aae8e8a279b74::t_bd877183c9feeb 630
+.changeset/oauth-service-id-index.md
+  s_6aae8e8a279b74::t_9ef5f8a66175fc 7
+apps/meteor/server/lib/oauth/removeServiceIdIndex.test.ts
+  s_6aae8e8a279b74::t_bd877183c9feeb 1-51
+packages/models/src/models/Users.ts
+  s_6aae8e8a279b74::t_bd877183c9feeb 3143-3146
+apps/meteor/server/meteor-methods/auth/removeOAuthService.ts
+  s_6aae8e8a279b74::t_9ef5f8a66175fc 51,60
+  s_6aae8e8a279b74::t_bd877183c9feeb 6,50,53,58-59,61-62
+  s_6aae8e8a279b74::t_df02696bb62ab4 52
+apps/meteor/server/lib/oauth/ensureServiceIdIndex.test.ts
+  s_6aae8e8a279b74::t_bd877183c9feeb 26,32,35-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a0c9efe764e0d9efa77abf4c61441fb77958c886",
+  "prompts": {},
+  "sessions": {
+    "s_6aae8e8a279b74": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6b450740-69cf-4753-a2fd-1ac656ce3421",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
