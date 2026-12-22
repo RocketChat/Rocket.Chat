@@ -1,4 +1,4 @@
-import type { IThreadMainMessage, IThreadMessage } from '@rocket.chat/core-typings';
+import type { IMessage, IThreadMainMessage, IThreadMessage } from '@rocket.chat/core-typings';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { useUserId, useUserPresence } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
@@ -6,6 +6,7 @@ import { memo } from 'react';
 import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachments';
 import Attachments from '../../content/Attachments';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
+import FileGroup from '../../content/fileGroup/FileGroup';
 import Location from '../../content/Location';
 import MessageActions from '../../content/MessageActions';
 import MessageText from '../../content/MessageText';
@@ -18,9 +19,10 @@ import UiKitMessageBlock from '../../uikit/UiKitMessageBlock';
 
 export type ThreadMessageContentProps = {
 	message: IThreadMessage | IThreadMainMessage;
+	files?: IMessage[];
 };
 
-const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
+const ThreadMessageContent = ({ message, files }: ThreadMessageContentProps) => {
 	const oembedEnabled = useMessageListOembedEnabled();
 	const broadcast = useMessageListIsBroadcast();
 	const uid = useUserId();
@@ -34,6 +36,8 @@ const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
 	return (
 		<>
 			<MessageText message={message} normalizedMessage={normalizedMessage} quotes={quotes} />
+
+			{normalizedMessage.mediaGroupType && <FileGroup message={normalizedMessage} files={files} />}
 
 			{normalizedMessage.blocks && (
 				<UiKitMessageBlock

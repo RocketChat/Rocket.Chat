@@ -42,8 +42,8 @@ export const useKeepMountedMessages = (
 
 /** `leadingRows` counts the rows the list renders above the first message, such as a header or a loader. */
 export const useKeepMountedGroupedMessages = (groupedMessages: GroupedMessage[], leadingRows: number): number[] => {
-	return groupedMessages.reduce<number[]>((acc, { group }, index) => {
-		if (group.some(hasLiveEmbed)) {
+	return groupedMessages.reduce<number[]>((acc, { message, files }, index) => {
+		if ([message, ...files].some(hasLiveEmbed)) {
 			acc.push(index + leadingRows);
 		}
 		return acc;

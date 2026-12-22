@@ -4,6 +4,7 @@ import type { Updater } from '@rocket.chat/models';
 import { Messages, Subscriptions, Rooms } from '@rocket.chat/models';
 
 import { callbacks } from '../../lib/callbacks';
+import type { SendMessageOptions } from '../../lib/messages/sendMessage';
 import { messageContainsHighlight } from '../../lib/notifications/message/messageContainsHighlight';
 import {
 	notifyOnSubscriptionChanged,
@@ -201,7 +202,12 @@ export async function updateThreadUsersSubscriptions(message: IMessage, replies:
 	}
 }
 
-export async function notifyUsersOnMessage(message: IMessage, room: IRoom, roomUpdater: Updater<IRoom>): Promise<IMessage> {
+export async function notifyUsersOnMessage(
+	message: IMessage,
+	room: IRoom,
+	roomUpdater: Updater<IRoom>,
+	{ skipUnread }: Pick<SendMessageOptions, 'skipUnread'> = {},
+): Promise<IMessage> {
 	// Skips this callback if the message was edited and increments it if the edit was way in the past (aka imported)
 	if (isEditedMessage(message)) {
 		if (Math.abs(new Date(message.editedAt).getTime() - Date.now()) > 60000) {
@@ -235,6 +241,11 @@ export async function notifyUsersOnMessage(message: IMessage, room: IRoom, roomU
 
 	// Update all the room activity tracker fields
 	Rooms.setIncMsgCountAndSetLastMessageUpdateQuery(1, message, !!settings.get('Store_Last_Message'), roomUpdater);
+
+	if (skipUnread) {
+		return message;
+	}
+
 	const threadParentMessage = message.tmid
 		? await Messages.findOneById<ThreadParentMessage>(message.tmid, { projection: { u: 1, tcount: 1, replies: 1 } })
 		: null;
@@ -259,12 +270,12 @@ export async function notifyUsersOnSystemMessage(message: IMessage, room: IRoom)
 
 callbacks.add(
 	'afterSaveMessage',
-	async (message, { room, roomUpdater }) => {
+	async (message, { room, roomUpdater, options }) => {
 		if (!roomUpdater) {
 			return message;
 		}
 
-		await notifyUsersOnMessage(message, room, roomUpdater);
+		await notifyUsersOnMessage(message, room, roomUpdater, options);
 
 		return message;
 	},

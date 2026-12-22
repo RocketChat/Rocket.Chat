@@ -15,8 +15,13 @@ export async function parseMessageTextPerUser(
 	messageText: string,
 	message: Pick<IMessage, 'u' | 'msg' | 't' | 'attachments'>,
 	receiver: Pick<IUser, 'language'>,
+	mediaGroupFileCount = 0,
 ): Promise<string> {
 	const lng = receiver.language || settings.get('Language') || 'en';
+
+	if (!message.msg && mediaGroupFileCount > 0) {
+		return i18n.t('User_uploaded_files', { count: mediaGroupFileCount, lng });
+	}
 
 	const firstAttachment = message.attachments?.[0];
 	if (!message.msg && firstAttachment && isFileAttachment(firstAttachment) && isFileImageAttachment(firstAttachment)) {

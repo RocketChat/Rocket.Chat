@@ -63,10 +63,6 @@ const ReactionTooltip = ({ emojiName, usernames, mine, messageId, showRealName, 
 				return [];
 			}
 
-			if (!reactions[emojiName]) {
-				return usernames;
-			}
-
 			if (username) {
 				const index = reactions[emojiName].usernames.indexOf(username);
 				if (index >= 0) {

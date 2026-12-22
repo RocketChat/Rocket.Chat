@@ -225,18 +225,22 @@ export const IMessageSchema = z.object({
 		.meta({ deprecated: true }),
 
 	/** @deprecated Deprecated in favor of files */
-	file?: FileProp;
-	fileUpload?: {
-		publicFilePath: string;
-		type?: string;
-		size?: number;
-	};
-	files?: FileProp[];
-	/** Shared by the messages of files sent together, which clients may show as one. Scoped to the room and the sender. */
-	mediaGroupId?: string;
-	/** How to show the media group, decided when it is sent: `album` for images only, `files` for any other mix. */
-	mediaGroupType?: 'album' | 'files';
-	attachments?: MessageAttachment[];
+	file: FilePropSchema.optional().meta({ deprecated: true }),
+	fileUpload: z
+		.object({
+			publicFilePath: z.string(),
+			type: z.string().optional(),
+			size: z.number().optional(),
+		})
+		.optional(),
+	files: z.array(FilePropSchema).optional(),
+	/** On each file sent as part of a media group: the `_id` of the group's main message. */
+	mediaGroupId: z.string().optional(),
+	/** On the main message of a media group: show its files as an `album` of images, or as a list of `files`. */
+	mediaGroupType: z.enum(['album', 'files']).optional(),
+	get attachments() {
+		return z.array(MessageAttachmentSchema).optional();
+	},
 
 	reactions: z
 		.record(

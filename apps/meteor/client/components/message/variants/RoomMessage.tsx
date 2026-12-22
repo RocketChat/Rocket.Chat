@@ -12,11 +12,12 @@ import type { MessageActionContext } from '../../../lib/MessageAction';
 import { useIsMessageHighlight } from '../../../views/room/MessageList/contexts/MessageHighlightContext';
 import {
 	useIsSelecting,
-	useToggleSelect,
-	useIsSelectedMessage,
+	useToggleSelectMessages,
+	useIsSelectedMessages,
 	useCountSelected,
 } from '../../../views/room/MessageList/contexts/SelectedMessagesContext';
 import Emoji from '../../Emoji';
+import { getFileGroupId } from '../content/fileGroup/getFileGroupId';
 import { getCheckboxLabel } from '../helpers/getCheckboxLabel';
 import IgnoredContent from '../IgnoredContent';
 import { useMessageListReadReceipts } from '../list/MessageListContext';
@@ -29,6 +30,8 @@ import RoomMessageContent from './room/RoomMessageContent';
 
 export type RoomMessageProps = {
 	message: IMessage & { ignored?: boolean };
+	/** The files sent with the message, when it is listed together with them. */
+	files?: IMessage[];
 	showUserAvatar: boolean;
 	sequential: boolean;
 	unread: boolean;
@@ -43,10 +46,12 @@ const getAriaLabelledBy = ({
 	readReceiptEnabled,
 	messageId,
 	sequential,
+	hasFileGroup,
 }: {
 	readReceiptEnabled: boolean;
 	messageId: string;
 	sequential: boolean;
+	hasFileGroup: boolean;
 }) => {
 	const labels: string[] = [];
 
@@ -55,6 +60,10 @@ const getAriaLabelledBy = ({
 	}
 
 	labels.push(`${messageId}-content`);
+
+	if (hasFileGroup) {
+		labels.push(getFileGroupId(messageId));
+	}
 
 	if (readReceiptEnabled) {
 		labels.push(`${messageId}-read-status`);
@@ -65,6 +74,7 @@ const getAriaLabelledBy = ({
 
 const RoomMessage = ({
 	message,
+	files,
 	showUserAvatar,
 	sequential,
 	all,
@@ -84,8 +94,9 @@ const RoomMessage = ({
 
 	const selecting = useIsSelecting();
 
-	const toggleSelected = useToggleSelect(message._id);
-	const selected = useIsSelectedMessage(message._id);
+	const ids = [message, ...(files ?? [])].map(({ _id }) => _id);
+	const toggleSelected = useToggleSelectMessages(ids);
+	const selected = useIsSelectedMessages(ids);
 
 	const { enabled: readReceiptEnabled } = useMessageListReadReceipts();
 
@@ -100,7 +111,10 @@ const RoomMessage = ({
 		toggleSelected();
 	};
 
-	const checkboxLabel = getCheckboxLabel(message, t);
+	const checkboxLabel =
+		files?.length && !message.msg
+			? t('Select_files_from_user', { count: files.length, username: message.u.name || message.u.username })
+			: getCheckboxLabel(message, t);
 
 	return (
 		<Message
@@ -108,7 +122,12 @@ const RoomMessage = ({
 			role='listitem'
 			tabIndex={0}
 			aria-roledescription={t('message')}
-			aria-labelledby={getAriaLabelledBy({ readReceiptEnabled, messageId: message._id, sequential })}
+			aria-labelledby={getAriaLabelledBy({
+				readReceiptEnabled,
+				messageId: message._id,
+				sequential,
+				hasFileGroup: !!message.mediaGroupType,
+			})}
 			onClick={selecting ? toggleSelected : undefined}
 			onKeyDown={handleKeyDown}
 			isSelected={selected}
@@ -149,8 +168,8 @@ const RoomMessage = ({
 				{ignored ? (
 					<IgnoredContent messageId={message._id} onShowMessageIgnored={toggleDisplayIgnoredMessage} />
 				) : (
-					<ErrorBoundary fallback={<MessageContentFallback id={`${message._id}-content`} />} resetKeys={[message]}>
-						<RoomMessageContent message={message} unread={unread} mention={mention} all={all} searchText={searchText} />
+					<ErrorBoundary fallback={<MessageContentFallback id={`${message._id}-content`} />} resetKeys={[message, files]}>
+						<RoomMessageContent message={message} files={files} unread={unread} mention={mention} all={all} searchText={searchText} />
 					</ErrorBoundary>
 				)}
 			</MessageContainer>

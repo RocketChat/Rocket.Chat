@@ -13,7 +13,6 @@ import { useTranslation } from 'react-i18next';
 
 import { roomCoordinator } from '../../../../../lib/rooms/roomCoordinator';
 import { useChat } from '../../../../../views/room/contexts/ChatContext';
-import { useGroupParentMessage } from '../../../list/MessageGroupContext';
 import MessageToolbarItem from '../../MessageToolbarItem';
 
 export type ReactionMessageActionProps = {
@@ -29,7 +28,6 @@ const ReactionMessageAction = ({ message, room, subscription, onChangeMenuVisibi
 	const setReaction = useEndpoint('POST', '/v1/chat.react');
 	const { quickReactions, addRecentEmoji } = useEmojiPickerData();
 	const { t } = useTranslation();
-	const reactionMessage = useGroupParentMessage() ?? message;
 
 	const isFederated = room && isRoomFederated(room);
 	const isFederationBlocked = isFederated && !isRoomNativeFederated(room);
@@ -42,7 +40,7 @@ const ReactionMessageAction = ({ message, room, subscription, onChangeMenuVisibi
 				return false;
 			}
 
-			if (!chat || isOmnichannelRoom(room) || !subscription || reactionMessage.private || !user) {
+			if (!chat || isOmnichannelRoom(room) || !subscription || message.private || !user) {
 				return false;
 			}
 
@@ -53,7 +51,7 @@ const ReactionMessageAction = ({ message, room, subscription, onChangeMenuVisibi
 			return true;
 		},
 		// oxlint-disable-next-line react-hooks/exhaustive-deps
-		[chat, room, subscription, reactionMessage.private, user, isFederationBlocked, postReadOnly],
+		[chat, room, subscription, message.private, user, isFederationBlocked, postReadOnly],
 	);
 
 	if (!enabled) {
@@ -63,7 +61,7 @@ const ReactionMessageAction = ({ message, room, subscription, onChangeMenuVisibi
 	const toggleReaction = (emoji: string) => {
 		setReaction({
 			emoji: `:${emoji}:`,
-			messageId: reactionMessage._id,
+			messageId: message._id,
 		});
 		addRecentEmoji(emoji);
 	};

@@ -1,6 +1,14 @@
 import { AppEvents, Apps } from '@rocket.chat/apps';
 import { api, Message, ClientSafeError } from '@rocket.chat/core-services';
-import { isThreadMessage, type AtLeast, type IMessage, type IRoom, type IThreadMessage, type IUser } from '@rocket.chat/core-typings';
+import {
+	isE2EEMessage,
+	isThreadMessage,
+	type AtLeast,
+	type IMessage,
+	type IRoom,
+	type IThreadMessage,
+	type IUser,
+} from '@rocket.chat/core-typings';
 import { Messages, Rooms, Uploads, Users, ReadReceipts, ReadReceiptsArchive, Subscriptions } from '@rocket.chat/models';
 
 import { settings } from '../../settings';
@@ -27,11 +35,16 @@ export const deleteMessageValidatingPermission = async (message: AtLeast<IMessag
 	return deleteMessage(originalMessage, user);
 };
 
-export async function deleteMessage(message: IMessage, user: IUser): Promise<void> {
+type DeleteMessageOptions = {
+	/** The rest of the media group is being deleted too, so the message goes without a "message removed" notice of its own. */
+	asPartOfMediaGroup?: boolean;
+};
+
+export async function deleteMessage(message: IMessage, user: IUser, { asPartOfMediaGroup }: DeleteMessageOptions = {}): Promise<void> {
 	const deletedMsg: IMessage | null = await Messages.findOneById(message._id);
 	const isThread = (deletedMsg?.tcount || 0) > 0;
 	const keepHistory = settings.get('Message_KeepHistory') || isThread;
-	const showDeletedStatus = settings.get('Message_ShowDeletedStatus') || isThread;
+	const showDeletedStatus = (!asPartOfMediaGroup && settings.get('Message_ShowDeletedStatus')) || isThread;
 
 	const room = await Rooms.findOneById(message.rid, { projection: { lastMessage: 1, prid: 1, mid: 1, federated: 1, federation: 1 } });
 
@@ -43,6 +56,13 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 
 		if (room) {
 			await Message.beforeDelete(deletedMsg, room);
+		}
+	}
+
+	// The files go first: if an app keeps one of them, the main message is still there to show it.
+	if (deletedMsg?.mediaGroupType && !asPartOfMediaGroup) {
+		for await (const file of Messages.findVisibleFilesByMediaGroupIds([deletedMsg._id])) {
+			await deleteMessage(file, user, { asPartOfMediaGroup: true });
 		}
 	}
 
@@ -106,6 +126,25 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 
 	if (deletedMsg) {
 		void Apps.self?.triggerEvent(AppEvents.IPostMessageDeleted, deletedMsg, user);
+	}
+
+	if (deletedMsg?.mediaGroupId && !asPartOfMediaGroup) {
+		await deleteEmptyMediaGroup(deletedMsg.mediaGroupId, user);
+	}
+}
+
+/** Removes the main message of a media group that has nothing left to show. */
+async function deleteEmptyMediaGroup(mediaGroupId: IMessage['_id'], user: IUser): Promise<void> {
+	const mainMessage = await Messages.findOneById(mediaGroupId);
+
+	// An encrypted caption can't be told from an empty one here, so it is kept.
+	if (!mainMessage?.mediaGroupType || mainMessage.msg || mainMessage.tcount || isE2EEMessage(mainMessage)) {
+		return;
+	}
+
+	const [remainingFile] = await Messages.findVisibleFilesByMediaGroupIds([mediaGroupId], { projection: { _id: 1 }, limit: 1 }).toArray();
+	if (!remainingFile) {
+		await deleteMessage(mainMessage, user, { asPartOfMediaGroup: true });
 	}
 }
 

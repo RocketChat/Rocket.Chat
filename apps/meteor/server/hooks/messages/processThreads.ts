@@ -1,4 +1,4 @@
-import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
+import type { FileProp, IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
 import { isEditedMessage } from '@rocket.chat/core-typings';
 import { Messages } from '@rocket.chat/models';
 
@@ -27,14 +27,14 @@ async function metaData(message: IMessage, parentMessage: IMessage, followers: s
 	return message;
 }
 
-const notification = async (message: IMessage, room: IRoom, replies: string[]) => {
+const notification = async (message: IMessage, room: IRoom, replies: string[], mediaGroupFiles?: FileProp[]) => {
 	// skips this callback if the message was edited
 	if (isEditedMessage(message)) {
 		return message;
 	}
 
 	// will send a notification to everyone who replied/followed the thread except the owner of the message
-	await sendMessageNotifications(message, room, replies);
+	await sendMessageNotifications(message, room, replies, mediaGroupFiles);
 
 	return message;
 };
@@ -67,7 +67,7 @@ export async function processThreads(message: IMessage, room: IRoom, options?: S
 	}
 
 	if (!options?.skipNotifications) {
-		await notification(message, room, replies);
+		await notification(message, room, replies, options?.mediaGroupFiles);
 	}
 	void notifyOnMessageChange({
 		id: message.tmid,

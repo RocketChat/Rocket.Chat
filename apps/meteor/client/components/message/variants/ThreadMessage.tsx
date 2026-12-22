@@ -1,4 +1,4 @@
-import { type IThreadMessage, type IThreadMainMessage, isVideoConfMessage } from '@rocket.chat/core-typings';
+import { type IMessage, type IThreadMessage, type IThreadMainMessage, isVideoConfMessage } from '@rocket.chat/core-typings';
 import { Message, MessageLeftContainer, MessageContainer } from '@rocket.chat/fuselage';
 import { useToggle } from '@rocket.chat/fuselage-hooks';
 import { MessageAvatar } from '@rocket.chat/ui-avatar';
@@ -20,13 +20,15 @@ import ThreadMessageContent from './thread/ThreadMessageContent';
 
 export type ThreadMessageProps = {
 	message: IThreadMessage | IThreadMainMessage;
+	/** The files sent with the message, when it is listed together with them. */
+	files?: IMessage[];
 	unread: boolean;
 	sequential: boolean;
 	showUserAvatar: boolean;
 	ignoredUser?: boolean;
 };
 
-const ThreadMessage = ({ message, sequential, unread, showUserAvatar, ignoredUser }: ThreadMessageProps) => {
+const ThreadMessage = ({ message, files, sequential, unread, showUserAvatar, ignoredUser }: ThreadMessageProps) => {
 	const { t } = useTranslation();
 	const uid = useUserId();
 	const editing = useIsMessageHighlight(message._id);
@@ -76,8 +78,8 @@ const ThreadMessage = ({ message, sequential, unread, showUserAvatar, ignoredUse
 				{ignored ? (
 					<IgnoredContent messageId={message._id} onShowMessageIgnored={toggleDisplayIgnoredMessage} />
 				) : (
-					<ErrorBoundary fallback={<MessageContentFallback />} resetKeys={[message]}>
-						<ThreadMessageContent message={message} />
+					<ErrorBoundary fallback={<MessageContentFallback />} resetKeys={[message, files]}>
+						<ThreadMessageContent message={message} files={files} />
 					</ErrorBoundary>
 				)}
 			</MessageContainer>

@@ -7,7 +7,7 @@ import type { TOptions } from 'i18next';
 import { canSendMessageAsync } from '../../lib/authorization/canSendMessage';
 import { i18n } from '../../lib/i18n';
 import { SystemLogger } from '../../lib/logger/system';
-import { sendMessage } from '../../lib/messages/sendMessage';
+import { sendMessage, type SendMessageOptions } from '../../lib/messages/sendMessage';
 import { metrics } from '../../lib/metrics';
 import { settings } from '../../settings';
 
@@ -46,7 +46,11 @@ function applyMessageTimestamp(message: AtLeast<IMessage, 'rid'>, extraInfo?: { 
 export async function executeSendMessage(
 	uid: IUser['_id'] | IUser,
 	message: AtLeast<IMessage, 'rid'>,
-	extraInfo?: { ts?: Date; previewUrls?: string[] },
+	extraInfo?: {
+		ts?: Date;
+		previewUrls?: string[];
+		options?: Pick<SendMessageOptions, 'skipNotifications' | 'skipUnread' | 'mediaGroupFiles'>;
+	},
 ) {
 	if (message.tshow && !message.tmid) {
 		throw new ClientSafeError('invalid-params', 'tshow provided but missing tmid', {
@@ -100,7 +104,7 @@ export async function executeSendMessage(
 			});
 		}
 
-		const result = await sendMessage(user, message, room, { previewUrls: extraInfo?.previewUrls });
+		const result = await sendMessage(user, message, room, { ...extraInfo?.options, previewUrls: extraInfo?.previewUrls });
 
 		metrics.messagesSent.inc();
 		metrics.messagesSentTotal.inc();

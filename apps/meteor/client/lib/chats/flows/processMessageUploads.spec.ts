@@ -1,5 +1,7 @@
 import { createFakeMessage } from '../../../../tests/mocks/data';
+import { e2e } from '../../e2ee/rocketchat.e2e';
 import { sdk } from '../../SDKClient';
+import { dispatchToastMessage } from '../../toast';
 import type { ChatAPI } from '../ChatAPI';
 import { processMessageUploads } from './processMessageUploads';
 
@@ -18,45 +20,74 @@ const mimeTypes: Record<string, string> = {
 	mp4: 'video/mp4',
 };
 
+const removeUpload = jest.fn();
+
 const createChat = (names: string[]) =>
 	({
 		composer: {
 			uploads: {
 				get: () => names.map((name) => ({ id: name, url: `/file-upload/${name}`, file: { name, type: mimeTypes[name.split('.')[1]] } })),
-				removeUpload: jest.fn(),
+				removeUpload,
 				setProcessingUploads: jest.fn(),
 			},
 		},
 		currentEditingMessage: { getMID: () => undefined },
 	}) as unknown as ChatAPI;
 
-const sentGroupIds = () => (mockedPost.mock.calls as unknown as [string, { mediaGroupId?: string }][]).map(([, body]) => body.mediaGroupId);
+const sent = (names: string[]) => ({ files: names.map((name) => ({ files: [{ _id: name }] })) }) as never;
 
 beforeEach(() => {
 	mockedPost.mockReset();
+	jest.clearAllMocks();
 });
 
-it('should send files picked together in the same media group', async () => {
-	await processMessageUploads(createChat(['a.png', 'b.png', 'c.pdf']), createFakeMessage({ msg: 'files' }));
+it('should send files picked together in one request, with the text apart from them', async () => {
+	mockedPost.mockResolvedValue(sent(['a.png', 'b.pdf']));
 
-	const groupIds = sentGroupIds();
+	await processMessageUploads(createChat(['a.png', 'b.pdf']), createFakeMessage({ rid: 'room', msg: 'files' }));
 
-	expect(groupIds).toHaveLength(3);
-	expect(groupIds[0]).toEqual(expect.any(String));
-	expect(new Set(groupIds).size).toBe(1);
+	expect(mockedPost).toHaveBeenCalledTimes(1);
+	expect(mockedPost).toHaveBeenCalledWith(
+		'/v1/rooms.mediaConfirmGroup/room',
+		expect.objectContaining({
+			msg: 'files',
+			mediaGroupType: 'files',
+			files: [expect.objectContaining({ _id: 'a.png' }), expect.objectContaining({ _id: 'b.pdf' })],
+		}),
+	);
+	expect(removeUpload.mock.calls).toEqual([['a.png'], ['b.pdf']]);
 });
 
-it('should use another media group for the next files', async () => {
+it('should send a single file with its text, without a group', async () => {
+	await processMessageUploads(createChat(['a.png']), createFakeMessage({ rid: 'room', msg: 'one' }));
+
+	expect(mockedPost.mock.calls).toEqual([['/v1/rooms.mediaConfirm/room/a.png', expect.objectContaining({ msg: 'one' })]]);
+});
+
+it('should keep the files that were not sent in the composer', async () => {
+	mockedPost.mockResolvedValue(sent(['a.png']));
+
 	await processMessageUploads(createChat(['a.png', 'b.png']), createFakeMessage());
-	await processMessageUploads(createChat(['c.png', 'd.png']), createFakeMessage());
 
-	expect(new Set(sentGroupIds()).size).toBe(2);
+	expect(removeUpload.mock.calls).toEqual([['a.png']]);
+	expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: 'Files_not_sent' });
 });
 
-it('should send a single file without a media group', async () => {
-	await processMessageUploads(createChat(['a.png']), createFakeMessage());
+it('should encrypt the text of a group in an encrypted room', async () => {
+	const encryptMessageContent = jest.fn(async ({ msg }) => ({ algorithm: 'rc.v2.aes-sha2', ciphertext: `encrypted ${msg}` }));
+	jest
+		.mocked(e2e.getInstanceByRoomId)
+		.mockResolvedValueOnce({ shouldConvertSentMessages: async () => true, encryptMessageContent } as never);
+	mockedPost.mockResolvedValue(sent(['a.png', 'b.png']));
+	const chat = createChat(['a.png', 'b.png']);
+	const uploads = chat.composer?.uploads.get().map((upload) => ({ ...upload, encryptedFile: {}, metadataForEncryption: {} }));
+	Object.assign(chat.composer?.uploads ?? {}, { get: () => uploads });
 
-	expect(sentGroupIds()).toEqual([undefined]);
+	await processMessageUploads(chat, createFakeMessage({ msg: 'secret' }));
+
+	const [, body] = mockedPost.mock.calls[0] as unknown as [string, Record<string, unknown>];
+	expect(body).toMatchObject({ t: 'e2e', msg: '', content: { ciphertext: 'encrypted secret' } });
+	expect(JSON.stringify(body)).not.toContain('"secret"');
 });
 
 it.each([
@@ -66,7 +97,9 @@ it.each([
 	['a list of files when images are sent with a video', ['a.png', 'b.mp4'], 'files'],
 	['a list of files when there is no image', ['a.pdf', 'b.pdf'], 'files'],
 ])('should send %s', async (_case, names, mediaGroupType) => {
+	mockedPost.mockResolvedValue(sent(names));
+
 	await processMessageUploads(createChat(names), createFakeMessage());
 
-	expect(mockedPost.mock.calls.map(([, body]) => body)).toEqual(names.map(() => expect.objectContaining({ mediaGroupType })));
+	expect(mockedPost.mock.calls[0][1]).toEqual(expect.objectContaining({ mediaGroupType }));
 });

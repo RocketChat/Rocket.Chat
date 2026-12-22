@@ -3,6 +3,7 @@ import { memo } from 'react';
 import { useIsMessageHighlight } from '../../../../views/room/MessageList/contexts/MessageHighlightContext';
 import { useIsSelecting } from '../../../../views/room/MessageList/contexts/SelectedMessagesContext';
 import FileAttachment from '../attachments/FileAttachment';
+import FileGroupItemStatus from './FileGroupItemStatus';
 import FileGroupItemToolbarHolder from './FileGroupItemToolbarHolder';
 import { fileGroupItemHighlighted, fileGroupItemScope } from './FileGroupItemToolbarReveal';
 import type { FileGroupItem } from './getFileGroupItems';
@@ -20,6 +21,7 @@ const FileGroupFileRow = ({ item: { message, attachment } }: FileGroupFileRowPro
 	return (
 		<div className={[fileGroupItemScope, highlighted && fileGroupItemHighlighted].filter(Boolean).join(' ')} data-mid={mid}>
 			<FileAttachment {...attachment} source={{ rid, mid, username: u.username, name: u.name }} />
+			<FileGroupItemStatus message={message} />
 			{!selecting && <FileGroupItemToolbarHolder message={message} attachment={attachment} />}
 		</div>
 	);

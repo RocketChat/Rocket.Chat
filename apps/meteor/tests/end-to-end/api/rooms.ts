@@ -585,21 +585,177 @@ describe('[Rooms]', () => {
 				});
 		});
 
-		it('should keep the media group a file was sent in', async () => {
-			const { body } = await request
-				.post(api(`rooms.media/${testChannel._id}`))
-				.set(credentials)
-				.attach('file', imgURL)
-				.expect(200);
+		describe('files sent as a group', () => {
+			const uploadFile = async (): Promise<string> => {
+				const { body } = await request
+					.post(api(`rooms.media/${testChannel._id}`))
+					.set(credentials)
+					.attach('file', imgURL)
+					.expect(200);
+				return body.file._id;
+			};
 
-			await request
-				.post(api(`rooms.mediaConfirm/${testChannel._id}/${body.file._id}`))
-				.set(credentials)
-				.send({ mediaGroupId: 'group-1', mediaGroupType: 'album' })
-				.expect(200)
-				.expect((res) => {
-					expect(res.body.message).to.include({ mediaGroupId: 'group-1', mediaGroupType: 'album' });
+			const sendGroup = async (extra: Record<string, unknown> = {}) => {
+				const files = [{ _id: await uploadFile() }, { _id: await uploadFile(), description: 'second' }];
+				const { body } = await request
+					.post(api(`rooms.mediaConfirmGroup/${testChannel._id}`))
+					.set(credentials)
+					.send({ mediaGroupType: 'album', files, ...extra })
+					.expect(200);
+				return body as { message: IMessage; files: IMessage[] };
+			};
+
+			const exists = async (msgId: string) => {
+				const { status } = await request.get(api('chat.getMessage')).set(credentials).query({ msgId });
+				return status === 200;
+			};
+
+			const deleteMessage = (msgId: string) =>
+				request.post(api('chat.delete')).set(credentials).send({ roomId: testChannel._id, msgId }).expect(200);
+
+			it('should send a main message with the text, followed by one message for each file', async () => {
+				const { message, files } = await sendGroup({ msg: 'team photos' });
+
+				expect(message).to.include({ msg: 'team photos', mediaGroupType: 'album' });
+				expect(message).to.not.have.property('files');
+				expect(files).to.have.lengthOf(2);
+				files.forEach((file) => {
+					expect(file).to.include({ msg: '', mediaGroupId: message._id });
+					expect(file.attachments).to.have.lengthOf(1);
 				});
+				expect(files[1].attachments?.[0]).to.have.property('image_alt', 'second');
+			});
+
+			it('should send the whole group to a thread', async () => {
+				const { message: parent } = await sendGroup({ msg: 'parent' });
+				const { message, files } = await sendGroup({ tmid: parent._id });
+
+				expect([message, ...files].map(({ tmid }) => tmid)).to.deep.equal([parent._id, parent._id, parent._id]);
+			});
+
+			it('should send nothing when one of the files is not valid', async () => {
+				const file = await uploadFile();
+				await request
+					.post(api(`rooms.mediaConfirmGroup/${testChannel._id}`))
+					.set(credentials)
+					.send({ mediaGroupType: 'album', msg: 'never sent', files: [{ _id: file }, { _id: 'missing' }] })
+					.expect(400)
+					.expect((res) => {
+						expect(res.body).to.have.property('errorType', 'invalid-file');
+					});
+
+				const { body } = await request.get(api('channels.messages')).set(credentials).query({ roomId: testChannel._id, count: 5 });
+				expect(body.messages.map(({ msg }: IMessage) => msg)).to.not.include('never sent');
+			});
+
+			it('should reject a single file', async () => {
+				await request
+					.post(api(`rooms.mediaConfirmGroup/${testChannel._id}`))
+					.set(credentials)
+					.send({ mediaGroupType: 'album', files: [{ _id: await uploadFile() }] })
+					.expect(400);
+			});
+
+			it('should reject a user who is not in the room', async () => {
+				const outsider = await createUser();
+				const outsiderCredentials = await login(outsider.username, password);
+				const privateRoom = (await createRoom({ type: 'p', name: `media-group-${Date.now()}` })).body.group;
+
+				await request
+					.post(api(`rooms.mediaConfirmGroup/${privateRoom._id}`))
+					.set(outsiderCredentials)
+					.send({ mediaGroupType: 'album', files: [{ _id: 'a' }, { _id: 'b' }] })
+					.expect(403);
+
+				await Promise.all([deleteUser(outsider), deleteRoom({ type: 'p', roomId: privateRoom._id })]);
+			});
+
+			it('should delete the files with the main message', async () => {
+				const { message, files } = await sendGroup();
+
+				await deleteMessage(message._id);
+
+				expect(await Promise.all([message, ...files].map(({ _id }) => exists(_id)))).to.deep.equal([false, false, false]);
+			});
+
+			it('should delete a main message without text when its last file is deleted', async () => {
+				const { message, files } = await sendGroup();
+
+				await deleteMessage(files[0]._id);
+				expect(await exists(message._id)).to.be.true;
+
+				await deleteMessage(files[1]._id);
+				expect(await exists(message._id)).to.be.false;
+			});
+
+			it('should count as one unread message', async () => {
+				const reader = await createUser();
+				const readerCredentials = await login(reader.username, password);
+				await request.post(api('channels.invite')).set(credentials).send({ roomId: testChannel._id, userId: reader._id }).expect(200);
+				await request.post(api('subscriptions.read')).set(readerCredentials).send({ rid: testChannel._id }).expect(200);
+
+				await sendGroup({ msg: `@${reader.username} look` });
+
+				const { body } = await request.get(api('subscriptions.getOne')).set(readerCredentials).query({ roomId: testChannel._id });
+				expect(body.subscription).to.include({ unread: 1, userMentions: 1 });
+
+				await deleteUser(reader);
+			});
+
+			it('should quote the files with the main message', async () => {
+				const { message } = await sendGroup({ msg: 'quoted group' });
+				const siteUrl = await getSettingValueById('Site_Url');
+
+				const { body } = await request
+					.post(api('chat.sendMessage'))
+					.set(credentials)
+					.send({ message: { rid: testChannel._id, msg: `[ ](${siteUrl}/channel/${testChannel.name}?msg=${message._id}) see` } })
+					.expect(200);
+
+				expect(body.message.attachments[0]).to.have.property('text', 'quoted group');
+				expect(body.message.attachments[0].attachments).to.have.lengthOf(2);
+			});
+
+			it('should pin the files with the main message', async () => {
+				const { message } = await sendGroup({ msg: 'pinned group' });
+
+				const { body } = await request.post(api('chat.pinMessage')).set(credentials).send({ messageId: message._id }).expect(200);
+
+				const [quote] = body.message.attachments;
+				expect(quote).to.have.property('text', 'pinned group');
+				expect(quote.attachments.map((attachment: MessageAttachment) => isFileAttachment(attachment))).to.deep.equal([true, true]);
+			});
+
+			it('should prune every file of a group when the limit falls in the middle of it', async () => {
+				const room = (await createRoom({ type: 'c', name: `media-group-prune-${Date.now()}` })).body.channel;
+				const upload = async () => {
+					const { body } = await request
+						.post(api(`rooms.media/${room._id}`))
+						.set(credentials)
+						.attach('file', imgURL)
+						.expect(200);
+					return { _id: body.file._id };
+				};
+				const { body } = await request
+					.post(api(`rooms.mediaConfirmGroup/${room._id}`))
+					.set(credentials)
+					.send({ mediaGroupType: 'album', files: [await upload(), await upload()] })
+					.expect(200);
+
+				await request
+					.post(api('rooms.cleanHistory'))
+					.set(credentials)
+					.send({ roomId: room._id, latest: body.message.ts, oldest: '2016-09-30T13:42:25.304Z', inclusive: true })
+					.expect(200);
+
+				expect(await Promise.all([body.message, ...body.files].map(({ _id }: IMessage) => exists(_id)))).to.deep.equal([
+					false,
+					false,
+					false,
+				]);
+
+				await deleteRoom({ type: 'c', roomId: room._id });
+			});
 		});
 
 		it('should upload a LST file to room', async () => {

@@ -168,8 +168,6 @@ export const fileMessageDataSchema = {
 		emoji: { type: 'string' },
 		alias: { type: 'string' },
 		groupable: { type: 'boolean' },
-		mediaGroupId: { type: 'string', minLength: 1, maxLength: 64 },
-		mediaGroupType: { type: 'string', enum: ['album', 'files'] },
 		msg: { type: 'string' },
 		tmid: { type: 'string' },
 		customFields: { type: 'string' },
@@ -191,10 +189,13 @@ export const sendFileMessage = async (
 		roomId,
 		file,
 		msgData,
+		mediaGroupId,
 	}: {
 		roomId: string;
 		file: Partial<IUpload>;
 		msgData?: Record<string, any>;
+		/** The main message of the group the file belongs to, which already notified about it. */
+		mediaGroupId?: IMessage['_id'];
 	},
 ): Promise<boolean> => {
 	const user = await Users.findOneById(userId, { projection: { services: 0 } });
@@ -227,6 +228,7 @@ export const sendFileMessage = async (
 		...(msgData?.customFields && { customFields: JSON.parse(msgData.customFields) }),
 		msg: msgData?.msg ?? '',
 		groupable: msgData?.groupable ?? false,
+		...(mediaGroupId && { mediaGroupId, groupable: true }),
 	};
 
 	const { files, attachments } = await parseFileIntoMessageAttachments(file, roomId, user);
@@ -234,7 +236,7 @@ export const sendFileMessage = async (
 	data.files = files;
 	data.attachments = attachments;
 
-	const msg = await executeSendMessage(userId, data);
+	const msg = await executeSendMessage(userId, data, mediaGroupId ? { options: { skipNotifications: true, skipUnread: true } } : undefined);
 
 	callbacks.runAsync('afterFileUpload', { user, room, message: msg });
 
