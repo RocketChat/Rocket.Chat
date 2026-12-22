@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { join } from 'node:path';
 import { promises as fsPromises } from 'node:fs';
 import { randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -11,13 +13,13 @@ import type { SinonStub } from 'sinon';
 // import { UploadFS } from './ufs';
 import type { LocalStore as LocalStoreClass } from './ufs-local';
 
-const TMP_DIR = '/tmp/ufs-local'
-
 const fakeCollection = {
 	removeById: sinon.stub(),
 	findOne: sinon.stub(),
 };
 
+let tmpDir: string;
+let storeDir: string;
 let LocalStore: typeof LocalStoreClass;
 
 async function waitForDir(dir: string, timeoutMs = 1000) {
@@ -45,6 +47,9 @@ describe('LocalStore', () => {
 
 		mock.module('./index', { exports: { UploadFS } });
 		({ LocalStore } = await import('./ufs-local'));
+
+		tmpDir = await fsPromises.mkdtemp(join(tmpdir(), 'ufs-local-'));
+		storeDir = join(tmpDir, 'store');
 	});
 
 	let store: LocalStoreClass;
@@ -53,7 +58,7 @@ describe('LocalStore', () => {
 	before(() => {
 		fakeCollection.removeById.resolves();
 		fakeCollection.findOne.resolves({ _id: 'test', name: 'file.txt' });
-		store = new LocalStore({ name: 'test', collection: fakeCollection as any, path: TMP_DIR });
+		store = new LocalStore({ name: 'test', collection: fakeCollection as any, path: storeDir });
 	});
 
 	beforeEach(() => {
@@ -67,7 +72,7 @@ describe('LocalStore', () => {
 	});
 
 	after(async () => {
-	  await fsPromises.rm(TMP_DIR, { recursive: true, force: true });
+	  await fsPromises.rm(tmpDir, { recursive: true, force: true });
 	});
 
 	it('should not throw if file does not exist (ENOENT)', async () => {
@@ -92,7 +97,7 @@ describe('LocalStore', () => {
 		const file = { extension: 'txt' };
 
 		it('writes uploaded files without execute bit (0644)', async () => {
-			await waitForDir(TMP_DIR);
+			await waitForDir(storeDir);
 
 			const filePath = await store.getFilePath(fileId, file);
 
@@ -116,9 +121,9 @@ describe('LocalStore', () => {
 		});
 
 		it('creates the store directory with execute bit for traversal (0744)', async () => {
-			await waitForDir(TMP_DIR);
+			await waitForDir(storeDir);
 
-		  const stat = await fsPromises.stat(TMP_DIR);
+		  const stat = await fsPromises.stat(storeDir);
 		  const expected = 0o744 & ~process.umask();
 		  const actual = stat.mode & 0o777;
 
