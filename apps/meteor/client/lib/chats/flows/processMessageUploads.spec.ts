@@ -10,7 +10,13 @@ jest.mock('../../../../lib/i18n', () => ({ t: (key: string) => key }));
 
 const mockedPost = jest.mocked(sdk.rest.post);
 
-const mimeTypes: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', pdf: 'application/pdf', mp4: 'video/mp4' };
+const mimeTypes: Record<string, string> = {
+	png: 'image/png',
+	jpg: 'image/jpeg',
+	heic: 'image/heic',
+	pdf: 'application/pdf',
+	mp4: 'video/mp4',
+};
 
 const createChat = (names: string[]) =>
 	({
@@ -56,6 +62,7 @@ it('should send a single file without a media group', async () => {
 it.each([
 	['an album when every file is an image', ['a.png', 'b.jpg'], 'album'],
 	['a list of files when images are sent with documents', ['a.png', 'b.pdf'], 'files'],
+	['a list of files when an image cannot be previewed', ['a.png', 'b.heic'], 'files'],
 	['a list of files when images are sent with a video', ['a.png', 'b.mp4'], 'files'],
 	['a list of files when there is no image', ['a.pdf', 'b.pdf'], 'files'],
 ])('should send %s', async (_case, names, mediaGroupType) => {

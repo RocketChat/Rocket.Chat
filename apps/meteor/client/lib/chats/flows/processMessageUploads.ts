@@ -5,6 +5,7 @@ import { imperativeModal, GenericModal } from '@rocket.chat/ui-client';
 
 import { t } from '../../../../lib/i18n';
 import { getFileExtension } from '../../../../lib/utils/getFileExtension';
+import { isImagePreviewSupported } from '../../../../lib/utils/isImagePreviewSupported';
 import { e2e } from '../../e2ee/rocketchat.e2e';
 import type { E2ERoom } from '../../e2ee/rocketchat.e2e.room';
 import { sdk } from '../../SDKClient';
@@ -79,7 +80,7 @@ const getEncryptedContent = async (filesToUpload: readonly EncryptedUpload[], e2
 
 const createMediaGroup = (uploads: readonly Upload[]): Pick<RoomsMediaConfirmProps, 'mediaGroupId' | 'mediaGroupType'> => ({
 	mediaGroupId: Random.id(),
-	mediaGroupType: uploads.every(({ file }) => file.type.startsWith('image/')) ? 'album' : 'files',
+	mediaGroupType: uploads.every(({ file }) => isImagePreviewSupported(file.type)) ? 'album' : 'files',
 });
 
 async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
