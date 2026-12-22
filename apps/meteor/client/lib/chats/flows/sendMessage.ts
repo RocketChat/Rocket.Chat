@@ -149,7 +149,7 @@ export const sendMessage = async (
 	if (text || hasFiles) {
 		const message = await chat.data.composeMessage(text, {
 			sendToChannel: tshow,
-			quotedMessages: chat.composer?.quotedMessages.get() ?? [],
+			quotedMessages: mid ? [] : (chat.composer?.quotedMessages.get() ?? []),
 			originalMessage: mid ? await chat.data.findMessageByID(mid) : null,
 		});
 
@@ -170,7 +170,9 @@ export const sendMessage = async (
 			// regardless of whether the send request resolves. Keeping it coupled to a
 			// resolved request leaves the quote stuck in the composer when the REST call
 			// rejects even though the message was already broadcast over the stream.
-			chat.composer?.dismissAllQuotedMessages();
+			if (!mid) {
+				chat.composer?.dismissAllQuotedMessages();
+			}
 			await process(chat, message, previewUrls, isSlashCommandAllowed);
 			await afterSendMessageCallback(message, message.rid);
 		} catch (error) {
