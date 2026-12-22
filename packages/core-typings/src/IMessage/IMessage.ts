@@ -234,6 +234,8 @@ export const IMessageSchema = z.object({
 	files?: FileProp[];
 	/** Shared by the messages of files sent together, which clients may show as one. Scoped to the room and the sender. */
 	mediaGroupId?: string;
+	/** How to show the media group, decided when it is sent: `album` for images only, `files` for any other mix. */
+	mediaGroupType?: 'album' | 'files';
 	attachments?: MessageAttachment[];
 
 	reactions: z

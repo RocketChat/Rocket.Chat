@@ -20,7 +20,7 @@ const itemKey = ({ message, attachmentIndex }: { message: IMessage; attachmentIn
 
 const FileGroupAttachments = ({ messages }: { messages: IMessage[] }) => {
 	const { t } = useTranslation();
-	const [{ _id: groupId, u: sender }] = messages;
+	const [{ _id: groupId, u: sender, mediaGroupType }] = messages;
 	const senderName = useUserDisplayName(sender);
 	const normalize = useMessageListNormalizer();
 	const downloadAttachments = useDownloadAttachments();
@@ -28,8 +28,12 @@ const FileGroupAttachments = ({ messages }: { messages: IMessage[] }) => {
 	const { isMobile } = useLayout();
 
 	const { images, players, documents } = useMemo(
-		() => getFileGroupItems(messages.map((message) => normalize(message))),
-		[messages, normalize],
+		() =>
+			getFileGroupItems(
+				messages.map((message) => normalize(message)),
+				mediaGroupType,
+			),
+		[messages, normalize, mediaGroupType],
 	);
 	const all = [...images, ...players, ...documents];
 	const count = all.length;

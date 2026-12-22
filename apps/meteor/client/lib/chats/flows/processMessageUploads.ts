@@ -6,8 +6,8 @@ import { imperativeModal, GenericModal } from '@rocket.chat/ui-client';
 import { t } from '../../../../lib/i18n';
 import { getFileExtension } from '../../../../lib/utils/getFileExtension';
 import { dispatchToastMessage } from '../../toast';
-import type { ChatAPI, MessageDelivery, UploadsAPI } from '../ChatAPI';
-import { isEncryptedUpload, type EncryptedUpload } from '../Upload';
+import type { ChatAPI, UploadsAPI } from '../ChatAPI';
+import { isEncryptedUpload, type EncryptedUpload, type Upload } from '../Upload';
 
 const getAttachmentForFile = (fileToUpload: EncryptedUpload): FileAttachmentProps => {
 	const attachment: FileAttachmentProps = {
@@ -74,7 +74,12 @@ const getEncryptedContent = async (filesToUpload: readonly EncryptedUpload[], en
 	});
 };
 
-async function continueSendingMessage(delivery: MessageDelivery, store: UploadsAPI, message: IMessage) {
+const createMediaGroup = (uploads: readonly Upload[]): Pick<RoomsMediaConfirmProps, 'mediaGroupId' | 'mediaGroupType'> => ({
+	mediaGroupId: Random.id(),
+	mediaGroupType: uploads.every(({ file }) => file.type.startsWith('image/')) ? 'album' : 'files',
+});
+
+async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 	const { msg, rid, tmid } = message;
 	const encryption = await delivery.getFileEncryption(rid);
 	const shouldConvertSentMessages = await encryption?.shouldConvertSentMessages({ msg });
@@ -124,12 +129,12 @@ async function continueSendingMessage(delivery: MessageDelivery, store: UploadsA
 		confirmFilesQueue.push({ _id: upload.id, name: upload.file.name, content: fileContent, composedMessage });
 	}
 
-	const mediaGroupId = confirmFilesQueue.length > 1 ? Random.id() : undefined;
+	const mediaGroup = confirmFilesQueue.length > 1 ? createMediaGroup(validFiles) : undefined;
 
 	try {
 		store.setProcessingUploads(true);
 		for (const fileToConfirm of confirmFilesQueue) {
-			await sdk.rest.post(`/v1/rooms.mediaConfirm/${rid}/${fileToConfirm._id}`, { ...fileToConfirm.composedMessage, mediaGroupId });
+			await sdk.rest.post(`/v1/rooms.mediaConfirm/${rid}/${fileToConfirm._id}`, { ...fileToConfirm.composedMessage, ...mediaGroup });
 			store.removeUpload(fileToConfirm._id);
 		}
 	} catch (error: unknown) {

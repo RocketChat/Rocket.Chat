@@ -18,6 +18,8 @@ const fileMessage = (_id: string, attachment: MessageAttachment, overrides: Part
 	_updatedAt: new Date('2026-01-10T10:00:00.000Z'),
 	u: { _id: 'userId', username: 'alice', name: 'Alice' },
 	urls: [],
+	mediaGroupId: 'group',
+	mediaGroupType: 'album',
 	attachments: [attachment],
 	...overrides,
 });
@@ -103,6 +105,33 @@ describe('opening files', () => {
 
 		expect(open).toHaveBeenCalledWith('legacy-two');
 	});
+
+	it('should list the images of a group of files and open them in the gallery', async () => {
+		renderWithGallery([
+			fileMessage('a', image('one.png'), { mediaGroupType: 'files' }),
+			fileMessage('b', document('two.pdf'), { mediaGroupType: 'files' }),
+		]);
+
+		expect(screen.queryByRole('group', { name: 'Images_count' })).not.toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole('link', { name: 'one.png' }));
+
+		expect(open).toHaveBeenCalledWith('file-one.png');
+	});
+
+	it.each(['album', 'files'] as const)(
+		'should select the group instead of opening an image of type %s while selecting',
+		async (mediaGroupType) => {
+			selectedMessageStore.setIsSelecting(true);
+			renderWithGallery([fileMessage('a', image('one.png'), { mediaGroupType }), fileMessage('b', image('two.png'), { mediaGroupType })]);
+
+			await userEvent.click(screen.getByRole(mediaGroupType === 'album' ? 'button' : 'link', { name: 'one.png' }));
+
+			expect(open).not.toHaveBeenCalled();
+			expect(selectedMessageStore.getSelectedMessages()).toEqual(['a', 'b']);
+			selectedMessageStore.reset();
+		},
+	);
 
 	it('should link the title of a document to its file', () => {
 		renderGroup([fileMessage('a', document('one.pdf')), fileMessage('b', document('two.pdf'))]);
