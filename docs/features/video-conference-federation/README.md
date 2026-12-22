@@ -82,7 +82,8 @@ of a federated room.
   and Matrix clients show their own call banner.
 - Only users joined to the room can be in its call: being in it means being in the room's MatrixRTC session, which
   only the room's members can announce themselves in or get tokens from other servers' SFUs for. Starting, joining
-  or declining a call, and adding people to it (`video-conference.add-participants`), refuse anyone who is not
+  or declining a call, adding people to it (`video-conference.add-participants`), and asking for its call
+  configuration, a token for another server's SFU, or to send a hand or reaction, refuse anyone who is not
   (`error-videoconf-federation-non-member`); an add refuses the whole request, and an invitation to the room is not
   enough. A ring from another server rings only this server's users joined to the room. A direct call's other side
   is the DM's other member, and is put on the roster as in any direct call. The call window offers no "Add people" in
