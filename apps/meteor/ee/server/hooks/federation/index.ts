@@ -279,17 +279,6 @@ beforeChangeRoomRole.add(
 	'federation-matrix-before-change-room-role',
 );
 
-callbacks.add(
-	'beforeCreateDirectRoom',
-	async (members, room): Promise<void> => {
-		if (FederationActions.shouldPerformFederationAction(room)) {
-			await FederationMatrix.ensureFederatedUsersExistLocally(members);
-		}
-	},
-	callbacks.priority.HIGH,
-	'federation-matrix-before-create-direct-room',
-);
-
 callbacks.add('federation.beforeCreateDirectMessage', async (roomUsers, extraData) => {
 	// TODO: use a shared helper to check whether a user is federated
 	// since the DM creation API doesn't tell us if the room is federated (unlike normal channels),
@@ -303,23 +292,6 @@ callbacks.add('federation.beforeCreateDirectMessage', async (roomUsers, extraDat
 		};
 	}
 });
-
-callbacks.add(
-	'afterCreateDirectRoom',
-	async (room: IRoom, params: { members: IUser[]; creatorId: IUser['_id'] }): Promise<void> => {
-		if (!FederationActions.shouldPerformFederationAction(room)) {
-			return;
-		}
-
-		// as per federation.beforeCreateDirectMessage we create a DM without federation data because we still don't have it.
-		if (!room.federation.mrid) {
-			// so after the DM is created we call the federation to create the DM on Matrix side and then updated the reference here
-			await FederationMatrix.createDirectMessageRoom(room, params.members, params.creatorId);
-		}
-	},
-	callbacks.priority.HIGH,
-	'federation-matrix-after-create-direct-room',
-);
 
 prepareCreateRoomCallback.add(async ({ extraData }) => {
 	if (!extraData.federated || isRoomNativeFederated(extraData)) {
