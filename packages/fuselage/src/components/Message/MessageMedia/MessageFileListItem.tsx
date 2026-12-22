@@ -1,7 +1,7 @@
-import { styled, View } from '@tamagui/core';
 import { useContext } from 'react';
 
 import { cx } from '../../../helpers/composeClassNames';
+import { styled, View } from '../../../primitives';
 import { Icon } from '../../Icon';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '../../Item';
 import type { MessageFileListItemContract } from './MessageMedia.contract';

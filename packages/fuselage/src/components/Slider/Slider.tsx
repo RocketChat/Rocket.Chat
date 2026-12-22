@@ -1,4 +1,3 @@
-import { styled, View } from '@tamagui/core';
 import type { Ref } from 'react';
 import { useRef } from 'react';
 import type { AriaSliderProps } from 'react-aria';
@@ -7,6 +6,7 @@ import { useSliderState } from 'react-stately';
 
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, View } from '../../primitives';
 import type { WebDivElement } from '../../types/WebElementProps';
 import type { SliderContract } from './Slider.contract';
 import { SliderHead } from './SliderHead';

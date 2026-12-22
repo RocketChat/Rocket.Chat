@@ -1,8 +1,7 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, View } from '../../primitives';
 import { PressTarget } from '../PressTarget';
 import type { TableColumnWidth } from './Table.contract';
 import { TableStickyContext } from './TableContext';

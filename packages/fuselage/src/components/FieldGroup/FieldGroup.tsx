@@ -1,11 +1,10 @@
-import { styled, View } from '@tamagui/core';
-
 import { appendClassName } from '../../helpers/appendClassName';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { patchChildren } from '../../helpers/patchChildren';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, View } from '../../primitives';
 import type { WebFieldsetProps } from '../../types/WebElementAttributes';
 import type { FieldGroupContract } from './FieldGroup.contract';
 

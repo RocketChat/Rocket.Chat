@@ -1,5 +1,3 @@
-/* oxlint-disable jsx-a11y/label-has-associated-control -- the consumer sets the control of the row */
-import { styled, View } from '@tamagui/core';
 import { isValidElement, useCallback, useMemo, useState } from 'react';
 import type { ElementType, ReactNode } from 'react';
 
@@ -7,6 +5,8 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { pickWebRowHandlers } from '../../helpers/pickWebRowHandlers';
+/* oxlint-disable jsx-a11y/label-has-associated-control -- the consumer sets the control of the row */
+import { styled, View } from '../../primitives';
 import type { WebAnchorRef, WebDivRef, WebLabelRef, WebLiRef } from '../../types/WebElementAttributes';
 import { PressTarget } from '../PressTarget';
 import type { ItemContract } from './Item.contract';

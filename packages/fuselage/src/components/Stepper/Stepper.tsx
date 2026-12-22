@@ -1,7 +1,7 @@
-import { styled, View } from '@tamagui/core';
 import { useCallback, useContext, useLayoutEffect, useMemo, useState } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
+import { styled, View } from '../../primitives';
 import type { WebGroupProps } from '../../types/WebAttributes';
 import { positionOf, SegmentContext, segmentsOf, segmentValue } from '../Button/SegmentContext';
 import type { StepperContract } from './Stepper.contract';

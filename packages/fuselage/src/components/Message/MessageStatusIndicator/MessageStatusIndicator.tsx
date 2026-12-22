@@ -1,10 +1,10 @@
-import { styled, View } from '@tamagui/core';
 import { Children } from 'react';
 
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
+import { styled, View } from '../../../primitives';
 import type { WebInteractiveDivProps } from '../../../types/WebAttributes';
 import { PressTarget } from '../../PressTarget';
 import type { MessageStatusIndicatorContract } from './MessageStatusIndicator.contract';

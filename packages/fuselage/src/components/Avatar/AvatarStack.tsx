@@ -1,9 +1,9 @@
-import { styled, View } from '@tamagui/core';
 import flattenChildren from 'react-keyed-flatten-children';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, View } from '../../primitives';
 import type { WebPressableDivProps } from '../../types/WebTriggerProps';
 import type { AvatarStackContract } from './AvatarStack.contract';
 import { AvatarStackContext } from './AvatarStackContext';

@@ -1,7 +1,7 @@
-import { styled, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 
+import { styled, View } from '../../primitives';
 import { SelectWrapperContext, type SelectFieldState } from './SelectWrapperContext';
 
 export type SelectWrapperProps = {

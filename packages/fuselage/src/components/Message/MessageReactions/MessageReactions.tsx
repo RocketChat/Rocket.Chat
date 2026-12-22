@@ -1,8 +1,7 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
+import { styled, View } from '../../../primitives';
 import type { WebToolbarDivProps } from '../../../types/WebBoundProps';
 import type { MessageReactionsContract } from './MessageReactions.contract';
 

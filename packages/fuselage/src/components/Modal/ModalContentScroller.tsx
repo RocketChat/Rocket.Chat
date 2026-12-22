@@ -1,6 +1,6 @@
-import { styled, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
+import { styled, View } from '../../primitives';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
 

@@ -1,8 +1,7 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../../helpers/prependClassName';
+import { styled, View } from '../../../primitives';
 import type { WebDivProps } from '../../../types/WebBoundProps';
 import type { SidebarMediaContract } from '../Sidebar.contract';
 

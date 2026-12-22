@@ -1,9 +1,9 @@
-import { styled, View } from '@tamagui/core';
 import { createContext, useContext } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, View } from '../../primitives';
 import { PressTarget } from '../PressTarget';
 import { TableStickyContext } from './TableContext';
 import type { WebTableSectionProps } from './TableWebProps';

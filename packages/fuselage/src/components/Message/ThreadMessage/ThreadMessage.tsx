@@ -1,6 +1,5 @@
-import { styled, View } from '@tamagui/core';
-
 import { cx } from '../../../helpers/composeClassNames';
+import { styled, View } from '../../../primitives';
 import Item from '../../Item/Item';
 import { ItemRowContext } from '../../Item/ItemContext';
 import { countLines } from '../../Item/lines';
