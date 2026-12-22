@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 import { promises as fsPromises } from 'node:fs';
 
 import { expect } from 'chai';
@@ -46,6 +46,10 @@ describe('LocalStore', () => {
 
 	afterEach(() => {
 		unlinkStub.restore();
+	});
+
+	after(async () => {
+	  await fsPromises.rm(TMP_DIR, { recursive: true, force: true });
 	});
 
 	it('should not throw if file does not exist (ENOENT)', async () => {
