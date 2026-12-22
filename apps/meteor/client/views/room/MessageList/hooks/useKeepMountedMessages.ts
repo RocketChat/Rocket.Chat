@@ -5,7 +5,9 @@ const KEEP_MOUNTED_EMBEDS_LIMIT = 5;
 /** `leadingRows` counts the rows the list renders above the first message, such as a header or a loader. */
 export const useKeepMountedMessages = (messages: IMessage[], leadingRows: number): number[] => {
 	const olderEmbeds = new Set(
-		messages.filter((message) => message.urls?.some((url) => url.meta?.oembedHtml)).slice(0, -KEEP_MOUNTED_EMBEDS_LIMIT),
+		messages
+			.filter((message) => message.urls?.some(({ meta }) => meta?.oembedHtml && ['rich', 'video'].includes(meta.ogType || meta.oembedType)))
+			.slice(0, -KEEP_MOUNTED_EMBEDS_LIMIT),
 	);
 
 	return messages.reduce<number[]>((acc, message, index) => {
