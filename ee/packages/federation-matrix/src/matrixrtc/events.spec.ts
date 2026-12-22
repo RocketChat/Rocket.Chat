@@ -280,6 +280,16 @@ describe('call reactions', () => {
 		expect(parseCallReaction(event)).toEqual({ membershipEventId: '$member', emoji: '👍' });
 	});
 
+	it('ignores one longer than this server would send, which no emoji is', () => {
+		const event = {
+			sender: '@alice:example.com',
+			origin_server_ts: 1,
+			content: { 'm.relates_to': { rel_type: 'm.reference', event_id: '$member' }, 'emoji': '👍'.repeat(33) },
+		};
+
+		expect(parseCallReaction(event)).toBeUndefined();
+	});
+
 	it('ignores one without an emoji, as Element Call does', () => {
 		const event = {
 			sender: '@alice:example.com',
