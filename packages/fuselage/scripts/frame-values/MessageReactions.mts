@@ -54,7 +54,7 @@ const generateAction = () =>
 	constant('messageReactionActionFrame', { ...pill, opacity: shown(0, 1), pointerEvents: shown('none', 'auto') });
 
 const generateCounter = () => {
-	const frame = webDefaults({ render: 'div', marginInline: offScale(2) });
+	const frame = webDefaults({ render: 'div', marginInline: offScale(2), ...fontScale('c1') });
 	return constant('messageReactionCounterFrame', { ...textFrameDefaults(frame), ...frame });
 };
 
@@ -83,7 +83,7 @@ export default [
 	{ file: component('MessageReactions.tsx'), generate: generateReactions },
 	{
 		file: component('MessageReaction.tsx'),
-		generate: () => [constant('messageReactionFrame', { ...pill, ...fontScale('c1') }), constant('messageReactionMine', mine)].join('\n\n'),
+		generate: () => [constant('messageReactionFrame', pill), constant('messageReactionMine', mine)].join('\n\n'),
 	},
 	{ file: component('MessageReactionAction.tsx'), generate: generateAction },
 	{ file: component('MessageReactionCounter.tsx'), generate: generateCounter },
