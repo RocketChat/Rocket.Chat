@@ -135,6 +135,21 @@ describe('login hooks', () => {
 		expect(calls).to.deep.equal(['first', 'second']);
 	});
 
+	it('awaits onLoginFailure callbacks in order', async () => {
+		const calls: string[] = [];
+		hooks.loginHooks.onLoginFailure(async () => {
+			await flush();
+			calls.push('first');
+		});
+		hooks.loginHooks.onLoginFailure(() => {
+			calls.push('second');
+		});
+
+		await hooks.runOnLoginFailure(connection, { ...makeAttempt(), allowed: false });
+
+		expect(calls).to.deep.equal(['first', 'second']);
+	});
+
 	it('runOnLogout resolves after the user fetch, before its callbacks settle, and reports their rejections', async () => {
 		const fetched = Promise.withResolvers<IUser>();
 		const callback = Promise.withResolvers<void>();
