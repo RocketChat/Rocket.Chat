@@ -69,6 +69,13 @@ export interface IModerationReportsModel extends IBaseModel<IModerationReport> {
 		action: string,
 	): Promise<UpdateResult | Document>;
 
+	hideMessageReportsByMessageIds(
+		messageIds: IMessage['_id'][],
+		userId: string,
+		reason: string,
+		action: string,
+	): Promise<UpdateResult | Document>;
+
 	hideMessageReportsByUserId(userId: string, moderatorId: string, reason: string, action: string): Promise<UpdateResult | Document>;
 
 	hideUserReportsByUserId(userId: string, moderatorId: string, reason: string, action: string): Promise<UpdateResult | Document>;

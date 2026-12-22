@@ -343,6 +343,27 @@ export class ModerationReportsRaw extends BaseRaw<IModerationReport> implements 
 		return this.updateMany(query, update);
 	}
 
+	async hideMessageReportsByMessageIds(
+		messageIds: string[],
+		userId: string,
+		reason: string,
+		action: string,
+	): Promise<UpdateResult | Document> {
+		const query = {
+			'message._id': { $in: messageIds },
+			'_hidden': { $ne: true },
+		};
+
+		const update = {
+			$set: {
+				_hidden: true,
+				moderationInfo: { hiddenAt: new Date(), moderatedBy: userId, reason, action },
+			},
+		};
+
+		return this.updateMany(query, update);
+	}
+
 	async hideMessageReportsByUserId(userId: string, moderatorId: string, reason: string, action: string): Promise<UpdateResult | Document> {
 		const query = {
 			'message.u._id': userId,
