@@ -1,6 +1,8 @@
 import type { Readable } from 'node:stream';
 
+import { Users } from '@rocket.chat/models';
 import {
+	ajv,
 	isSamlParseMetadata,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
@@ -13,6 +15,8 @@ import { API } from '../../../server/api/api';
 import type { ExtractRoutesFromAPI } from '../../../server/api/ApiClass';
 import { settings } from '../../../server/settings';
 import { parseIdpMetadata } from '../lib/saml/lib/parsers/IdpMetadata';
+import { SAMLServiceProvider } from '../lib/saml/lib/ServiceProvider';
+import { SAMLUtils } from '../lib/saml/lib/Utils';
 
 const samlEndpoints = API.v1.post(
 	'saml.parseMetadata',
@@ -164,7 +168,92 @@ MIIDdzCCAl+gAwIBAgIEXAMPLEONLY
 	},
 );
 
-export type SAMLEndpoints = ExtractRoutesFromAPI<typeof samlEndpoints>;
+const samlLogoutEndpoints = API.v1.post(
+	'saml.logout',
+	{
+		summary: 'Start a SAML Single Logout',
+		tags: ['SAML'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Builds the logout request that ends the caller's session at the SAML identity provider of \`provider\`, and returns the identity provider \`url\` to send it to. The web client calls it on logout when **Logout Behaviour** is set to end the SAML session. The response has no \`url\` when the caller has no SAML session with that provider; the client then logs out locally.
+
+SAML is available on Starter workspaces and on all premium plans (Commercial, Government, and Defense). It is not available on Community workspaces, where this endpoint returns \`error-action-not-allowed\`. See <a href="https://docs.rocket.chat/docs/our-plans" target="_blank">Our Plans</a> for details.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.2.0   | Added. Replaces the \`samlLogout\` method. |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						provider: 'saml-provider',
+					},
+				},
+			},
+			response: {
+				200: {
+					'SAML session found': {
+						value: {
+							url: 'https://idp.example.com/slo/saml?SAMLRequest=fZJNb4MwDIb%2FCsqdEsLHaFSoNO0yqZet1Q67RE4wLRIkLA7T9u8X2m7SDu0lvth%2BHr929mieDMNi9H1Vrl0GzcjtJ',
+							success: true,
+						},
+					},
+					'No SAML session': {
+						value: {
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		authRequired: true,
+		license: ['saml-enterprise'],
+		body: ajv.compile<{ provider: string }>({
+			type: 'object',
+			properties: {
+				provider: { type: 'string', minLength: 1 },
+			},
+			required: ['provider'],
+			additionalProperties: false,
+		}),
+		response: {
+			200: ajv.compile<{ url?: string }>({
+				type: 'object',
+				properties: {
+					url: { type: 'string' },
+					success: { type: 'boolean', enum: [true] },
+				},
+				required: ['success'],
+				additionalProperties: false,
+			}),
+			400: validateBadRequestErrorResponse,
+			401: validateUnauthorizedErrorResponse,
+		},
+	},
+	async function action() {
+		const { provider } = this.bodyParams;
+		const providerConfig = SAMLUtils.serviceProviders.find((serviceProvider) => serviceProvider.provider === provider);
+		const user = await Users.getSAMLByIdAndSAMLProvider(this.userId, provider);
+		const { nameID, idpSession } = user?.services?.saml ?? {};
+
+		if (!providerConfig || !nameID || !idpSession) {
+			SAMLUtils.log({ msg: 'No SAML session to end for the user', userId: this.userId, provider });
+			return API.v1.success({});
+		}
+
+		const serviceProvider = new SAMLServiceProvider(providerConfig);
+		const request = serviceProvider.generateLogoutRequest({ nameID, sessionIndex: idpSession });
+		await Users.setSamlInResponseTo(this.userId, request.id);
+
+		const url = await serviceProvider.requestToUrl(request.request, 'logout');
+		SAMLUtils.log({ msg: 'SAML Logout Request URL generated', url });
+
+		return API.v1.success({ url });
+	},
+);
+
+export type SAMLEndpoints = ExtractRoutesFromAPI<typeof samlEndpoints> & ExtractRoutesFromAPI<typeof samlLogoutEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
 	// oxlint-disable-next-line @typescript-eslint/no-empty-interface, @typescript-eslint/no-empty-object-type

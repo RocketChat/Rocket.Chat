@@ -4365,6 +4365,67 @@ API.v1
 	);
 
 API.v1.post(
+	'users.checkRegistrationSecret',
+	{
+		summary: 'Check a Registration Secret',
+		tags: ['Users'],
+		description: `Tells whether \`secret\` is the secret of the registration URL, set in **Registration form secret URL**. The registration page uses it when **Registration Form** is set to **Secret URL**. Ten requests are allowed per minute.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.2.0   | Added. Replaces the \`checkRegistrationSecretURL\` method. |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						secret: 'hf5Wf4Kj9R3mR7cQ2',
+					},
+				},
+			},
+			response: {
+				200: {
+					'Valid secret': {
+						value: {
+							valid: true,
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		authRequired: false,
+		rateLimiterOptions: {
+			numRequestsAllowed: 10,
+			intervalTimeInMS: 60000,
+		},
+		body: ajv.compile<{ secret: string }>({
+			type: 'object',
+			properties: {
+				secret: { type: 'string', minLength: 1 },
+			},
+			required: ['secret'],
+			additionalProperties: false,
+		}),
+		response: {
+			200: ajv.compile<{ valid: boolean }>({
+				type: 'object',
+				properties: {
+					valid: { type: 'boolean' },
+					success: { type: 'boolean', enum: [true] },
+				},
+				required: ['valid', 'success'],
+				additionalProperties: false,
+			}),
+			400: validateBadRequestErrorResponse,
+		},
+	},
+	async function action() {
+		return API.v1.success({ valid: this.bodyParams.secret === settings.get('Accounts_RegistrationForm_SecretURL') });
+	},
+);
+
+API.v1.post(
 	'users.verifyEmail',
 	{
 		summary: 'Verify User Email',

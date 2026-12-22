@@ -2,7 +2,7 @@ import { STORAGE_KEYS, getStoredItem, setStoredItem } from '../../lib/sdk/storag
 import { loginWithSamlToken, logoutFromSamlIdp } from './saml';
 
 const mockCallLoginMethod = jest.fn();
-const mockSdkCall = jest.fn();
+const mockRestPost = jest.fn();
 const mockSettings: Record<string, unknown> = {
 	SAML_Custom_Default: true,
 	SAML_Custom_Default_logout_behaviour: 'SAML',
@@ -20,7 +20,7 @@ jest.mock('../../lib/settings', () => ({
 }));
 
 jest.mock('../../lib/SDKClient', () => ({
-	sdk: { call: (...args: unknown[]) => mockSdkCall(...args) },
+	sdk: { rest: { post: (...args: unknown[]) => mockRestPost(...args) } },
 }));
 
 jest.mock('@rocket.chat/ui-client', () => ({
@@ -48,16 +48,16 @@ describe('logoutFromSamlIdp', () => {
 	});
 
 	it('asks for a local logout when the identity provider gives no logout request', async () => {
-		mockSdkCall.mockResolvedValue(undefined);
+		mockRestPost.mockResolvedValue({ success: true });
 
 		await expect(logoutFromSamlIdp()).resolves.toBe(false);
 
-		expect(mockSdkCall).toHaveBeenCalledWith('samlLogout', 'idp');
+		expect(mockRestPost).toHaveBeenCalledWith('/v1/saml.logout', { provider: 'idp' });
 		expect(getStoredItem(STORAGE_KEYS.USER_ID)).toBe('user-id');
 	});
 
 	it('asks for a local logout when the single logout call fails', async () => {
-		mockSdkCall.mockRejectedValue(new Error('network'));
+		mockRestPost.mockRejectedValue(new Error('network'));
 
 		await expect(logoutFromSamlIdp()).resolves.toBe(false);
 
