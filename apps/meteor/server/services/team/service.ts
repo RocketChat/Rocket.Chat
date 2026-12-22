@@ -28,6 +28,7 @@ import { Team, Rooms, Subscriptions, Users, TeamMember } from '@rocket.chat/mode
 import { escapeRegExp } from '@rocket.chat/tools';
 import type { Document, FindOptions, Filter } from 'mongodb';
 
+import { i18n } from '../../lib/i18n';
 import { notifyOnSubscriptionChangedByRoomIdAndUserId, notifyOnRoomChangedById } from '../../lib/notifyListener';
 import { addUserToRoom } from '../../lib/rooms/addUserToRoom';
 import { filterDefaultChannelsForUser } from '../../lib/rooms/filterDefaultChannelsForUser';
@@ -1038,16 +1039,63 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 
 		for (const user of users) {
 			const joinable = await filterDefaultChannelsForUser(defaultRooms, user, { audit: false });
+			const notJoined: IRoom[] = [];
 
 			// at this point, users are already part of the team so we won't check for membership
 			await Promise.all(
 				joinable.map((room) =>
 					addUserToRoom(room._id, user, inviter, { skipSystemMessage: false }).catch((err) => {
 						logger.error({ msg: 'Could not add the user to a default room of the team', teamId, roomId: room._id, userId: user._id, err });
+						notJoined.push(room);
 					}),
 				),
 			);
+
+			if (notJoined.length) {
+				await this.notifyDefaultRoomsNotJoined(inviter, teamId, user, notJoined).catch((err) => {
+					logger.error({
+						msg: 'Could not tell the inviter which default rooms of the team the user could not join',
+						teamId,
+						userId: user._id,
+						err,
+					});
+				});
+			}
 		}
+	}
+
+	private async notifyDefaultRoomsNotJoined(
+		inviter: Pick<IUser, '_id'>,
+		teamId: string,
+		user: Pick<IUser, '_id' | 'username'>,
+		rooms: IRoom[],
+	): Promise<void> {
+		const recipient = await Users.findOneById<Pick<IUser, '_id' | 'language'>>(inviter._id, { projection: { language: 1 } });
+		if (!recipient) {
+			return;
+		}
+
+		const canAccess = await Promise.all(rooms.map((room) => Authorization.canAccessRoom(room, recipient)));
+		const visibleRooms = rooms.filter((_room, index) => canAccess[index]);
+		if (!visibleRooms.length) {
+			return;
+		}
+
+		const team = await Team.findOneById<Pick<ITeam, 'roomId'>>(teamId, { projection: { roomId: 1 } });
+		if (!team) {
+			return;
+		}
+
+		void api.broadcast('notify.ephemeralMessage', inviter._id, team.roomId, {
+			msg: i18n.t('User_not_added_to_team_default_rooms', {
+				interpolation: { escapeValue: false },
+				username: user.username,
+				rooms: visibleRooms.map((room) => `#${room.name}`),
+				lng: recipient.language || settings.get<string>('Language') || 'en',
+			}),
+			mentions: [{ _id: user._id, username: user.username, type: 'user' }],
+			channels: visibleRooms.map(({ _id, name, fname }) => ({ _id, name, fname })),
+		});
 	}
 
 	async deleteById(teamId: string): Promise<boolean> {

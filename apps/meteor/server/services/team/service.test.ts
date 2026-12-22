@@ -24,7 +24,7 @@ const Message = {
 
 const Room = { create: sinon.stub() };
 
-const Team = { insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub() };
+const Team = { insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub(), findOneById: sinon.stub() };
 
 const TeamMember = { insertMany: sinon.stub() };
 
@@ -36,6 +36,12 @@ const filterDefaultChannelsForUser = sinon.stub();
 
 const logError = sinon.stub();
 
+const broadcast = sinon.stub();
+
+const translate = sinon.stub();
+
+const canAccessRoom = sinon.stub();
+
 let service: any;
 
 describe('Team service', () => {
@@ -43,10 +49,10 @@ describe('Team service', () => {
 		mock.module('@rocket.chat/core-services', {
 			exports: {
 				Room,
-				Authorization: {},
+				Authorization: { canAccessRoom },
 				Message,
 				ServiceClassInternal: class {},
-				api: {},
+				api: { broadcast },
 			},
 		});
 		mock.module('@rocket.chat/logger', {
@@ -69,6 +75,11 @@ describe('Team service', () => {
 		mock.module('../../lib/rooms/settings/saveRoomType', {
 			exports: {
 				saveRoomType: sinon.stub(),
+			},
+		});
+		mock.module('../../lib/i18n', {
+			exports: {
+				i18n: { t: translate },
 			},
 		});
 		mock.module('../../lib/rooms/addUserToRoom', {
@@ -131,6 +142,13 @@ describe('Team service', () => {
 		Message.saveSystemMessage.reset();
 		filterDefaultChannelsForUser.reset();
 		logError.reset();
+		broadcast.reset();
+		translate.reset();
+		translate.callsFake((key: string) => key);
+		Team.findOneById.reset();
+		Users.findOneById.reset();
+		canAccessRoom.reset();
+		canAccessRoom.resolves(true);
 		filterDefaultChannelsForUser.callsFake((rooms: unknown[]) => Promise.resolve(rooms));
 	});
 
@@ -154,8 +172,14 @@ describe('Team service', () => {
 		const error = new Error('room-add-failed');
 		addUserToRoom.withArgs('room-a', sinon.match({ _id: 'user-1' })).rejects(error);
 		Rooms.findDefaultRoomsForTeam.returns({
-			toArray: () => Promise.resolve([{ _id: 'room-a' }, { _id: 'room-b' }]),
+			toArray: () =>
+				Promise.resolve([
+					{ _id: 'room-a', name: 'room-a' },
+					{ _id: 'room-b', name: 'room-b' },
+				]),
 		});
+		Team.findOneById.resolves({ roomId: 'team-main-room' });
+		Users.findOneById.resolves({ _id: 'inviter', language: 'pt-BR' });
 		Users.findActiveByIds.returns({
 			toArray: () =>
 				Promise.resolve([
@@ -177,6 +201,58 @@ describe('Team service', () => {
 		]);
 		expect(logError.calledOnce).to.be.true;
 		expect(logError.firstCall.args[0]).to.include({ teamId: 'team-id', roomId: 'room-a', userId: 'user-1', err: error });
+		expect(broadcast.calledOnceWith('notify.ephemeralMessage', 'inviter', 'team-main-room')).to.be.true;
+		expect(broadcast.firstCall.args[3]).to.deep.include({
+			mentions: [{ _id: 'user-1', username: 'user-1', type: 'user' }],
+			channels: [{ _id: 'room-a', name: 'room-a', fname: undefined }],
+		});
+		expect(translate.firstCall.args[1]).to.include({ username: 'user-1', lng: 'pt-BR' });
+		expect(translate.firstCall.args[1].rooms).to.deep.equal(['#room-a']);
+	});
+
+	it('should name only the failed default rooms the inviter can access', async () => {
+		addUserToRoom.rejects(new Error('room-add-failed'));
+		Rooms.findDefaultRoomsForTeam.returns({
+			toArray: () =>
+				Promise.resolve([
+					{ _id: 'room-a', name: 'room-a', t: 'c' },
+					{ _id: 'hidden-room', name: 'hidden-room', t: 'p' },
+				]),
+		});
+		Users.findActiveByIds.returns({
+			toArray: () => Promise.resolve([{ _id: 'user-1', username: 'user-1' }]),
+		});
+		Users.findOneById.resolves({ _id: 'inviter' });
+		Team.findOneById.resolves({ roomId: 'team-main-room' });
+		canAccessRoom.withArgs(sinon.match({ _id: 'hidden-room' })).resolves(false);
+
+		await service.addMembersToDefaultRooms({ _id: 'inviter', username: 'inviter' }, 'team-id', [{ userId: 'user-1' }]);
+
+		expect(translate.firstCall.args[1].rooms).to.deep.equal(['#room-a']);
+		expect(broadcast.firstCall.args[3].channels).to.deep.equal([{ _id: 'room-a', name: 'room-a', fname: undefined }]);
+	});
+
+	it('should still resolve when telling the inviter about the failed default rooms fails', async () => {
+		addUserToRoom.rejects(new Error('room-add-failed'));
+		Rooms.findDefaultRoomsForTeam.returns({
+			toArray: () => Promise.resolve([{ _id: 'room-a', name: 'room-a' }]),
+		});
+		Users.findActiveByIds.returns({
+			toArray: () =>
+				Promise.resolve([
+					{ _id: 'user-1', username: 'user-1' },
+					{ _id: 'user-2', username: 'user-2' },
+				]),
+		});
+		Users.findOneById.rejects(new Error('db-down'));
+
+		await service.addMembersToDefaultRooms({ _id: 'inviter', username: 'inviter' }, 'team-id', [
+			{ userId: 'user-1' },
+			{ userId: 'user-2' },
+		]);
+
+		expect(addUserToRoom.callCount).to.equal(2);
+		expect(broadcast.called).to.be.false;
 	});
 
 	it('should leave out the default rooms the user is not allowed to join', async () => {
