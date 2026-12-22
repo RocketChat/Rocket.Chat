@@ -27,7 +27,6 @@ const pill = webDefaults({
 	...border('stroke-light'),
 	outlineWidth: { 'focus-visible': 0 },
 	boxShadow: { 'focus-visible': `0 0 0 2px ${themed('stroke-extra-light-highlight')}` },
-	...fontScale('c1'),
 });
 
 // Hover wins over a reaction of the user's own for the background
@@ -84,7 +83,7 @@ export default [
 	{ file: component('MessageReactions.tsx'), generate: generateReactions },
 	{
 		file: component('MessageReaction.tsx'),
-		generate: () => [constant('messageReactionFrame', pill), constant('messageReactionMine', mine)].join('\n\n'),
+		generate: () => [constant('messageReactionFrame', { ...pill, ...fontScale('c1') }), constant('messageReactionMine', mine)].join('\n\n'),
 	},
 	{ file: component('MessageReactionAction.tsx'), generate: generateAction },
 	{ file: component('MessageReactionCounter.tsx'), generate: generateCounter },
