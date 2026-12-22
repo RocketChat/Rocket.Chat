@@ -7,6 +7,7 @@ import { VideoConference as VideoConferenceModel } from '@rocket.chat/models';
 
 import { settings } from '../../../../server/settings';
 import { getLiveKitConfig, isLiveKitFullyConfigured, isLiveKitLicensed } from './config';
+import { isJoinedToFederatedCallRoom } from './federatedCall';
 import { FEDERATED_CALL_TOKEN_TTL_SECONDS } from './federatedCallTokens';
 import { createLiveKitAccessToken } from './token';
 
@@ -26,6 +27,7 @@ export type CallConfigError =
 	| 'error-videoconf-livekit-not-configured'
 	| 'error-videoconf-livekit-token-failed'
 	| 'error-videoconf-federation-disabled'
+	| 'error-videoconf-federation-non-member'
 	| 'error-videoconf-federation-failed';
 
 export type CallConfigResult = { config: CallConfig } | { error: CallConfigError };
@@ -118,6 +120,10 @@ export async function getCallConfig(callId: string, user: IUser): Promise<CallCo
 	if (call.federation) {
 		if (!settings.get<boolean>('Federation_Service_MatrixRTC_Enabled')) {
 			return { error: 'error-videoconf-federation-disabled' };
+		}
+
+		if (!(await isJoinedToFederatedCallRoom(call, user._id))) {
+			return { error: 'error-videoconf-federation-non-member' };
 		}
 
 		return getFederatedCallConfig(call, call.federation, user);

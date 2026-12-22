@@ -58,6 +58,7 @@ API.v1.get(
 | Version | Description |
 | ------- | ----------- |
 | 9.2.0   | Answers a \`federation\` block in a federated call: the member's server name, transport and LiveKit identity. |
+| 9.2.0   | Refuses, in a federated call, a caller not joined to the call's room (\`error-videoconf-federation-non-member\`). |
 | 8.10.0  | Added |`,
 		parameterDescriptions: {
 			callId: 'ID of the video conference call whose configuration is returned.',

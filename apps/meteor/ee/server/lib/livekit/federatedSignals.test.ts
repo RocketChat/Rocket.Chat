@@ -10,6 +10,7 @@ const findOneById = sinon.stub();
 const canAccessConference = sinon.stub();
 const sendRTCHand = sinon.stub();
 const sendRTCReaction = sinon.stub();
+const countByRoomIdAndUserId = sinon.stub();
 
 let sendFederatedHand: typeof import('./federatedSignals').sendFederatedHand;
 let sendFederatedReaction: typeof import('./federatedSignals').sendFederatedReaction;
@@ -42,14 +43,25 @@ describe('federated hands and reactions', () => {
 
 	before(() => {
 		mockModel('VideoConference', { findOneById });
+		mockModel('Subscriptions', { countByRoomIdAndUserId });
 	});
 
 	beforeEach(() => {
-		[findOneById, canAccessConference, sendRTCHand, sendRTCReaction].forEach((stub) => stub.reset());
+		[findOneById, canAccessConference, sendRTCHand, sendRTCReaction, countByRoomIdAndUserId].forEach((stub) => stub.reset());
+		countByRoomIdAndUserId.resolves(1);
 		findOneById.resolves(federatedCall);
 		canAccessConference.resolves(true);
 		sendRTCHand.resolves();
 		sendRTCReaction.resolves();
+	});
+
+	it('sends no hand and no reaction for someone not joined to the room', async () => {
+		countByRoomIdAndUserId.resolves(0);
+
+		expect(await sendFederatedHand('call', user, true)).to.deep.equal({ error: 'error-videoconf-federation-non-member' });
+		expect(await sendFederatedReaction('call', user, '👍')).to.deep.equal({ error: 'error-videoconf-federation-non-member' });
+		expect(sendRTCHand.called).to.be.false;
+		expect(sendRTCReaction.called).to.be.false;
 	});
 
 	it('raises and lowers the member hand for the other homeservers', async () => {

@@ -8,6 +8,7 @@ import sinon from 'sinon';
 const findOneById = sinon.stub();
 const canAccessConference = sinon.stub();
 const getRemoteLiveKitToken = sinon.stub();
+const countByRoomIdAndUserId = sinon.stub();
 
 let getFederatedToken: typeof import('./federatedToken').getFederatedToken;
 
@@ -39,10 +40,12 @@ describe('getFederatedToken', () => {
 
 	before(() => {
 		mockModel('VideoConference', { findOneById });
+		mockModel('Subscriptions', { countByRoomIdAndUserId });
 	});
 
 	beforeEach(() => {
-		[findOneById, canAccessConference, getRemoteLiveKitToken].forEach((stub) => stub.reset());
+		[findOneById, canAccessConference, getRemoteLiveKitToken, countByRoomIdAndUserId].forEach((stub) => stub.reset());
+		countByRoomIdAndUserId.resolves(1);
 		findOneById.resolves(federatedCall);
 		canAccessConference.resolves(true);
 		getRemoteLiveKitToken.resolves({ serverUrl: 'wss://livekit.rc2', token: 'remote-jwt' });
@@ -59,6 +62,15 @@ describe('getFederatedToken', () => {
 		findOneById.resolves({ ...federatedCall, status: 0 });
 
 		expect(await getFederatedToken('call', user, 'rc2', 'wss://livekit.rc2')).to.have.property('token');
+	});
+
+	it('announces nothing and asks no other homeserver for someone not joined to the room', async () => {
+		countByRoomIdAndUserId.resolves(0);
+
+		expect(await getFederatedToken('call', user, 'rc2', 'wss://livekit.rc2')).to.deep.equal({
+			error: 'error-videoconf-federation-non-member',
+		});
+		expect(getRemoteLiveKitToken.called).to.be.false;
 	});
 
 	it('refuses a call that does not exist', async () => {
