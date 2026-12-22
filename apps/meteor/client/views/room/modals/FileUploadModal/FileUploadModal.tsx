@@ -1,6 +1,5 @@
 import {
 	Modal,
-	Box,
 	Button,
 	ModalHeader,
 	ModalTitle,
@@ -24,8 +23,10 @@ import { Controller, useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { getMimeTypeFromFileName } from '../../../../../lib/mimeTypes';
+import ModalBody from '../../../../components/ModalBody';
 import { fileUploadIsValidContentType } from '../../../../lib/utils/restrictions';
 import FilePreview from './FilePreview';
+import FilePreviewFrame from './layout/FilePreviewFrame';
 
 export type FileUploadModalProps = {
 	onClose: () => void;
@@ -63,15 +64,15 @@ const FileUploadModal = ({ onClose, file, previewUrl, fileName, fileAltText = ''
 			onSubmit={handleSubmit(({ name, altText }) => onSubmit(name, altText?.trim()))}
 			formId={fileUploadFormId}
 		>
-			<Box display='flex' flexDirection='column' height='100%'>
-				<ModalHeader>
-					<ModalTitle id={`${fileUploadFormId}-title`}>{t('FileUpload')}</ModalTitle>
-					<ModalClose tabIndex={-1} onClick={onClose} />
-				</ModalHeader>
-				<ModalContent>
-					<Box display='flex' maxHeight='x360' width='full' justifyContent='center' alignContent='center' marginBlockEnd={16}>
+			<ModalHeader>
+				<ModalTitle id={`${fileUploadFormId}-title`}>{t('FileUpload')}</ModalTitle>
+				<ModalClose tabIndex={-1} onClick={onClose} />
+			</ModalHeader>
+			<ModalContent>
+				<ModalBody>
+					<FilePreviewFrame>
 						<FilePreview file={file} url={previewUrl} altText={fileAltText} />
-					</Box>
+					</FilePreviewFrame>
 					<FieldGroup>
 						<Field>
 							<FieldLabel>{t('Upload_file_name')}</FieldLabel>
@@ -98,18 +99,18 @@ const FileUploadModal = ({ onClose, file, previewUrl, fileName, fileAltText = ''
 							</Field>
 						)}
 					</FieldGroup>
-				</ModalContent>
-				<ModalFooter>
-					<ModalFooterControllers>
-						<Button variant='secondary' onClick={onClose}>
-							{t('Cancel')}
-						</Button>
-						<Button variant='primary' type='submit' disabled={!isDirty} loading={isSubmitting}>
-							{t('Update')}
-						</Button>
-					</ModalFooterControllers>
-				</ModalFooter>
-			</Box>
+				</ModalBody>
+			</ModalContent>
+			<ModalFooter>
+				<ModalFooterControllers>
+					<Button variant='secondary' onClick={onClose}>
+						{t('Cancel')}
+					</Button>
+					<Button variant='primary' type='submit' disabled={!isDirty} loading={isSubmitting}>
+						{t('Update')}
+					</Button>
+				</ModalFooterControllers>
+			</ModalFooter>
 		</Modal>
 	);
 };

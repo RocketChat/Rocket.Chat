@@ -1,14 +1,14 @@
-import { Box, Icon } from '@rocket.chat/fuselage';
+import { Text } from '@rocket.chat/fuselage';
 
 import { formatBytes } from '../../../../lib/utils/formatBytes';
+import FilePreviewLabel from './layout/FilePreviewLabel';
 
 export type GenericPreviewProps = { file: File };
 
 const GenericPreview = ({ file }: GenericPreviewProps) => (
-	<Box display='flex' alignItems='center' width='full' fontScale='h4' gap={4}>
-		<Icon name='file' size='x24' />
-		{`${file.name} - ${formatBytes(file.size, 2)}`}
-	</Box>
+	<FilePreviewLabel icon='file'>
+		<Text fontScale='h4'>{`${file.name} - ${formatBytes(file.size, 2)}`}</Text>
+	</FilePreviewLabel>
 );
 
 export default GenericPreview;

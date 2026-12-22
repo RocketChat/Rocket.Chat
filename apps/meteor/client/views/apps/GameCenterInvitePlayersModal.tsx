@@ -1,10 +1,11 @@
 import type { IUser } from '@rocket.chat/core-typings';
-import { Box } from '@rocket.chat/fuselage';
 import { Random } from '@rocket.chat/random';
 import { GenericModal } from '@rocket.chat/ui-client';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import ModalBody from '../../components/ModalBody';
+import ModalParagraph from '../../components/ModalParagraph';
 import UserAutoCompleteMultiple from '../../components/UserAutoCompleteMultiple';
 import { useOpenedRoom } from '../../lib/RoomManager';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
@@ -51,10 +52,10 @@ const GameCenterInvitePlayersModal = ({ game, onClose }: IGameCenterInvitePlayer
 	return (
 		<>
 			<GenericModal onClose={onClose} onCancel={onClose} onConfirm={sendInvite} title={t('Apps_Game_Center_Invite_Friends')}>
-				<Box marginBlockEnd={16}>{t('Invite_Users')}</Box>
-				<Box marginBlockEnd={16} display='flex' justifyContent='stretch'>
+				<ModalBody>
+					<ModalParagraph>{t('Invite_Users')}</ModalParagraph>
 					<UserAutoCompleteMultiple value={users} onChange={setUsers} federated />
-				</Box>
+				</ModalBody>
 			</GenericModal>
 		</>
 	);
