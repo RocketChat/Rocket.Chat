@@ -1,0 +1,21 @@
+packages/models/src/models/Users.ts
+  s_0a304bdf8a7b6c::t_64b2727da0f002 3139,3141-3142
+packages/model-typings/src/models/IUsersModel.ts
+  s_0a304bdf8a7b6c::t_64b2727da0f002 629
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2b09ab74683ef1fd301837e430a0d13804f22c6a",
+  "prompts": {},
+  "sessions": {
+    "s_0a304bdf8a7b6c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "69423af9-a854-412a-a9fd-51adaed2a934",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
