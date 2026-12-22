@@ -146,7 +146,6 @@ const generateFileList = () =>
 		width: percent(100),
 		maxWidth: offScale(480),
 		marginBlock: space('x4'),
-		overflow: 'hidden',
 		backgroundColor: themed('surface-light'),
 		borderRadius: radius('medium'),
 		...hairline,
